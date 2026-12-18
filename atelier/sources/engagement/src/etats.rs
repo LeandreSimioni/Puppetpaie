@@ -53,7 +53,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use droit::contexte::IdSalarie;
+use droit::contexte::{IdSalarie, LuDeLaCompagnie};
 
 use crate::calcul::Paie;
 use crate::departs::{Depart, Departs, Envoi, Papier};
@@ -480,7 +480,7 @@ fn validees_lues(
     for c in stock.refusees_du_mois(mois)? {
         if Valide::de(c.objet.clone()).is_some_and(|v| garder(&v)) {
             if lire == Lire::TouteLaPaie {
-                return Err(c.refus_pour(mois));
+                return Err(c.refus_pour(&ctx.lu, mois));
             }
             de_cote.push(PaieDeCote {
                 mois,
@@ -1888,7 +1888,7 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
         }
         let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
         let valides = match stock.vue_lue(mois)? {
-            Some(_) => engagements_valides_du_mois(&stock, mois, Some(salarie), compagnie.validation())?,
+            Some(_) => engagements_valides_du_mois(&ctx.lu, &stock, mois, Some(salarie), compagnie.validation())?,
             None => Vec::new(),
         };
         let valides = valides.into_iter().map(|(_, v)| {
@@ -2010,7 +2010,7 @@ impl LuDUnMois {
             let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
             let saisie = stock.vue_lue(mois)?;
             let valides = match &saisie {
-                Some(_) => engagements_valides_du_mois(&stock, mois, Some(salarie), compagnie.validation())?,
+                Some(_) => engagements_valides_du_mois(&ctx.lu, &stock, mois, Some(salarie), compagnie.validation())?,
                 None => Vec::new(),
             };
             let valides = valides.into_iter().map(|(i, v)| {
@@ -2335,9 +2335,9 @@ impl CommeLeurValidation {
 /// LES CARTES VALIDES DE `salarie` DANS L'ECRAN DE `mois`, telles que sa saisie les dit, sans rien calculer : un
 /// engagement de la validation `validation` (aussi celui dont `CommeLeurValidation::pour_la_carte` calcule la carte comme sa
 /// validation) y compte valide, comme son calcul le compte.
-pub(crate) fn cartes_validees(stock: &stock::Stock, mois: Mois, salarie: &IdSalarie, validation: &EnValidation) -> R<Vec<crate::saisie::Carte>> {
+pub(crate) fn cartes_validees(lu: &LuDeLaCompagnie, stock: &stock::Stock, mois: Mois, salarie: &IdSalarie, validation: &EnValidation) -> R<Vec<crate::saisie::Carte>> {
     let Some(s) = stock.vue_lue(mois)? else { return Ok(Vec::new()) };
-    stock.les_validees_de_se_lisent(mois, Some(salarie))?;
+    stock.les_validees_de_se_lisent(lu, mois, Some(salarie))?;
     let mut vue = (*s).clone();
     if let Some(en_cours) = validation.place() {
         for (i, o) in RangDansLeMois::de_chacun(stock.du_mois(mois)?) {
@@ -2356,11 +2356,11 @@ pub(crate) fn cartes_validees(stock: &stock::Stock, mois: Mois, salarie: &IdSala
 /// lus sur leur carte, sans rien calculer : ce que le compteur de conges lit du mois meme d'une paie quand aucun mois
 /// d'avant n'a la paie d'un contrat paye au mois (`conges::compte_sans_la_reprise`). Une paie qui n'est pas ecrite n'y
 /// entre pas : la calculer ici referait le calcul qui la demande. `validation` : celle en cours (`EnValidation`).
-pub(crate) fn debuts_des_paies_ecrites(stock: &stock::Stock, racine: &std::path::Path, mois: Mois, salarie: &IdSalarie, validation: &EnValidation) -> R<Vec<Jour>> {
+pub(crate) fn debuts_des_paies_ecrites(lu: &LuDeLaCompagnie, stock: &stock::Stock, mois: Mois, salarie: &IdSalarie, validation: &EnValidation) -> R<Vec<Jour>> {
     let mut debuts = Vec::new();
-    for (_, v) in engagements_valides_du_mois(stock, mois, Some(salarie), validation)? {
+    for (_, v) in engagements_valides_du_mois(lu, stock, mois, Some(salarie), validation)? {
         let carte = v.objet().carte();
-        if carte.mensuelle()? && v.paie_ecrite(racine, mois)?.is_some() {
+        if carte.mensuelle()? && v.paie_ecrite(&lu.racine, mois)?.is_some() {
             debuts.push(carte.contrat()?.ok_or_else(|| socle::echec::paie_illisible("debut"))?.debut());
         }
     }
@@ -2372,9 +2372,9 @@ pub(crate) fn debuts_des_paies_ecrites(stock: &stock::Stock, racine: &std::path:
 /// seulement elles (un engagement deja valide, ses paies ecrites a cote). Ce qui est parti n'y change rien (une paie
 /// partie se lit comme une paie validee) : le journal des envois ne se lit pas, et un calcul qui lit ces paies ne depend
 /// que d'elles (`paies <mois> <salarie>`).
-fn engagements_valides_du_mois(stock: &stock::Stock, mois: Mois, salarie: Option<&IdSalarie>, en_cours: &EnValidation) -> R<Vec<(RangDansLeMois, Valide)>> {
+fn engagements_valides_du_mois(lu: &LuDeLaCompagnie, stock: &stock::Stock, mois: Mois, salarie: Option<&IdSalarie>, en_cours: &EnValidation) -> R<Vec<(RangDansLeMois, Valide)>> {
     let mut out = Vec::new();
-    stock.les_validees_de_se_lisent(mois, salarie)?;
+    stock.les_validees_de_se_lisent(lu, mois, salarie)?;
     for (i, o) in RangDansLeMois::de_chacun(stock.du_mois(mois)?) {
         if salarie.is_some_and(|s| o.carte().salarie.as_ref() != Some(s)) {
             continue;
@@ -2724,7 +2724,7 @@ fn mois_lu(data: &crate::saisie::VueDuMois) -> crate::saisie::CeQueLeMoisDit {
 /// DE SON SALARIE : le calcul ne prend qu'eux, et ce qui refuse la paie d'un salarie n'empeche pas celle d'un autre.
 fn calculer_les_rangs(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, rangs: &[RangDansLeMois], rien_n_attend: RienNAttend) -> R<Vec<PaieEcrite>> {
     let ctx = &ctx.du_mois(mois)?;
-    let (data, places, objets) = saisie_des_rangs(&ctx.racine, &*stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?, mois, rangs)?;
+    let (data, places, objets) = saisie_des_rangs(&ctx.lu, &*stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?, mois, rangs)?;
     let s = crate::charger_donnees(ctx, compagnie, &data, crate::LectureDesCartes::Saisie, &[], rien_n_attend)?;
     let mois_lu = mois_lu(&data);
     rangs
@@ -2833,7 +2833,7 @@ pub(crate) fn rappels_verses_avant(lu: &droit::contexte::LuDeLaCompagnie, o: &Ob
             out.extend(v.lignes.iter().filter(|l| o.rappelle(l, r) || nomme(l, &numero, r)).cloned());
         }
         if let Some(s) = &salarie {
-            stock.les_validees_de_se_lisent(m, Some(s))?;
+            stock.les_validees_de_se_lisent(lu, m, Some(s))?;
         }
         for autre in stock.du_mois(m)? {
             if autre.place == o.place || autre.carte().salarie != salarie || !autre.est_valide() {
@@ -3333,7 +3333,7 @@ fn paie_rappelee(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaComp
 /// LA SAISIE DE `mois` QUE LE CALCUL DES ENGAGEMENTS DE RANGS `rangs` LIT (`calculer_les_rangs`), au stock
 /// (`stock`) : la place de chacun dans le calcul, et les engagements du mois.
 pub(crate) fn saisie_des_rangs(
-    racine: &Path,
+    lu: &LuDeLaCompagnie,
     stock: &stock::Stock,
     mois: Mois,
     rangs: &[RangDansLeMois],
@@ -3345,13 +3345,13 @@ pub(crate) fn saisie_des_rangs(
     // Le calcul de ces salaries prend leurs autres cartes validees du mois : celle qui ne se lit pas le fait refuser ; celle
     // d'un autre salarie ne le regarde pas.
     for s in &salaries {
-        stock.les_validees_de_se_lisent(mois, Some(s))?;
+        stock.les_validees_de_se_lisent(lu, mois, Some(s))?;
     }
     let mut gardes = Vec::new();
     // La place, dans le calcul, de chaque engagement du mois qu'il prend.
     let mut places: BTreeMap<RangDansLeMois, usize> = BTreeMap::new();
     let objets = stock.du_mois(mois)?;
-    poser_les_paies_ecrites(racine, mois, &objets, &mut tous, |e| e.salarie.as_ref().is_some_and(|s| salaries.contains(s)))?;
+    poser_les_paies_ecrites(&lu.racine, mois, &objets, &mut tous, |e| e.salarie.as_ref().is_some_and(|s| salaries.contains(s)))?;
     for (i, mut e) in RangDansLeMois::de_chacun(tous) {
         let des_siens = e.salarie.as_ref().is_some_and(|s| salaries.contains(s));
         if rangs.contains(&i) && e.valide.is_none() {

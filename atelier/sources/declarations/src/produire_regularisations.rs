@@ -81,7 +81,7 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
         let Some(data) = stock.vue_du_mois(mois)? else { continue };
         // Ce qu'une regularisation corrige ne se dit pas sans chaque carte validee du mois.
-        stock.toutes_les_validees_se_lisent(mois)?;
+        stock.toutes_les_validees_se_lisent(&ctx.lu, mois)?;
         for c in engagement::etats::corrections_dues(ctx, compagnie, mois, Some(mois_courant), departs, rien_n_attend, engagement::etats::tout_le_mois)? {
             let c = c?;
             let Some(declarees) = c.due.map_err(|m| m.reclasser(Classe::MoisNonRegularisable))? else { continue };

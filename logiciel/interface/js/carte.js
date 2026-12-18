@@ -900,7 +900,13 @@ async function viserLeMontant(div) {
 function dessinerLaLigne(div) {
   // Sa ligne pas encore lue (`etat-par-engagement`), la carte attend : `peindreEtats` la dessine quand elle arrive ;
   // refusée, la carte dit le refus (`peindreLesEtats`).
-  if (!div._ligne) { div.innerHTML = '<div class="e-imprevus"></div><div class="etats"></div>'; peindreLesEtats(div); return; }
+  // Validée, elle s'ouvre encore d'un clic : sa carte se lit seule (`ouvrirEnModification`).
+  if (!div._ligne) {
+    div.innerHTML = '<div class="e-imprevus"></div><div class="etats"></div>';
+    peindreLesEtats(div);
+    if (carteValidee(div)) rendreOuvrable(div.querySelector(".etats"), () => ouvrirEnModification(div));
+    return;
+  }
   const ligne = div._ligne, p = div._paie;
   const q = p ? p.quand : null;
   const pourquoi = [ligne.pour_quoi, p && p.paye_dit, ligne.repris_dit].filter(Boolean).join(" · ");
@@ -980,7 +986,7 @@ function poserLaCarteRendue(div, carte) {
 
 /** LES LIGNES DES ENGAGEMENTS DU MOIS (`lu` : `{ lignes }`, par identité d'engagement, ou `{ refus }`), posées sur leurs
  *  cartes écrites : une carte qui change d'état (validée, ou plus) se redessine, une autre ne repeint que son état. Une
- *  ligne ouverte est sa carte (`sorte`, `poserLaCarteRendue`) ; une ligne fermée n'a pas de gestes. Le mois refusé, la
+ *  ligne ouverte est sa carte (`sorte`, `poserLaCarteRendue`) ; une ligne fermée garde les gestes que la saisie du mois a rendus. Le mois refusé, la
  *  carte garde ses gestes et dit le refus à la place de ses carrés ; une carte écrite que le mois ne rend plus perd sa
  *  ligne d'avant, et garde ses gestes. Une carte neuve n'a pas d'engagement dans le mois : seules ses propres réponses
  *  la portent. Une carte ouverte d'un clic que le mois ne rend que fermée (validée, rien de changé) reste telle que sa
@@ -992,8 +998,9 @@ function peindreEtats(lu) {
     if (ligne && div._ouverte && !ligne.sorte) return;
     const avant = carteValidee(div);
     if (ligne && ligne.sorte) poserLaCarteRendue(div, ligne);
-    // Une ligne fermée est celle d'une carte validée, telle quelle.
-    else if (ligne) { div._ligne = ligne; div._gestes = null; div._validee = true; div._refusDeLaCarte = null; }
+    // Une ligne fermée est celle d'une carte validée, telle quelle ; ses gestes restent ceux que la saisie du mois a
+    // rendus (`gestes`).
+    else if (ligne) { div._ligne = ligne; div._validee = true; div._refusDeLaCarte = null; }
     else { div._ligne = null; div._refusDeLaCarte = lu.refus || null; }
     const valide = carteValidee(div);
     poserLEtatDeLaCarte(div);
@@ -1298,7 +1305,7 @@ function poserLesCartes(r, quitte, pose) {
   cible.innerHTML = "";
   r.saisie.engagements.forEach((e, i) => {
     const garde = r.adresses[i] && !r.fermees[i] ? gardees.get(JSON.stringify(r.adresses[i])) : null;
-    const div = carteDEngagement(e, r.adresses[i], r.ouvertes[i], { _fermee: r.fermees[i], _aCompleter: r.a_completer[i], _seRevalide: r.se_revalide_en_partant[i] });
+    const div = carteDEngagement(e, r.adresses[i], r.ouvertes[i], { _fermee: r.fermees[i], _aCompleter: r.a_completer[i], _seRevalide: r.se_revalide_en_partant[i], _gestes: r.gestes[i] });
     if (garde) {
       Object.assign(div, garde);
       dessinerCarte(div);

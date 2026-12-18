@@ -5128,7 +5128,7 @@ pub fn paies_declarees_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     };
     // Une carte validee du mois qui ne se lit pas : ce qui est declare ne se dit pas sans elle.
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-    stock.toutes_les_validees_se_lisent(mois)?;
+    stock.toutes_les_validees_se_lisent(&ctx.lu, mois)?;
     Ok(stock.vue_du_mois(mois)?.map(declarees).transpose()?.into_iter().flatten().collect())
 }
 

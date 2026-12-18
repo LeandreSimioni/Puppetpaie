@@ -1161,11 +1161,17 @@ pub struct CarteRefusee {
 }
 
 impl CarteRefusee {
-    /// Son salarie, tel que sa carte le nomme (la cle de sa fiche), pour un refus.
-    pub fn qui(&self) -> String {
-        match &self.objet.carte().salarie {
-            Some(s) => s.as_str().to_string(),
-            None => "une carte sans salarié".to_string(),
+    /// Son salarie et son contrat, tels que l'ecran les nomme (son nom, comme `etats::qui_de`), pour un refus.
+    pub fn qui(&self, lu: &droit::contexte::LuDeLaCompagnie) -> String {
+        let debut = crate::debut_brut(&self.objet.brut);
+        // Sa fiche, telle qu'elle est au premier jour du contrat ; sans nom, ou sans ce jour, sa cle.
+        let nom = match &self.objet.carte().salarie {
+            Some(c) => debut.and_then(|d| lu.salaries.fiches.get(c).and_then(|f| f.au(&d).nomme())).unwrap_or_else(|| c.to_string()),
+            None => "Cet engagement".to_string(),
+        };
+        match debut {
+            Some(d) => format!("{} (contrat du {})", nom, d.jj_mm_aaaa()),
+            None => nom,
         }
     }
 
@@ -1179,10 +1185,11 @@ impl CarteRefusee {
         self.objet.brut.valide.as_ref().map(|x| crate::saisie::Validee { le: Some(x.le.clone()), paie_ecrite: None })
     }
 
-    /// LE REFUS DE CE QUI A BESOIN D'ELLE, validee, dans `mois` (une declaration, un document, un total) : il la nomme et
-    /// dit le sien.
-    pub fn refus_pour(&self, mois: Mois) -> socle::echec::Echec {
-        self.refus.clone().reformuler(|p| format!("{} : la carte validée de {} ne se lit pas : {}", mois.libelle(Graphie::Accentuee), self.qui(), p))
+    /// LE REFUS DE CE QUI A BESOIN D'ELLE dans `mois` (une declaration, un document, un total, le bilan du mois) : il la
+    /// nomme et dit le sien.
+    pub fn refus_pour(&self, lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> socle::echec::Echec {
+        let sorte = if self.est_validee() { "la carte validée" } else { "la carte" };
+        self.refus.clone().reformuler(|p| format!("{} : {} de {} ne se lit pas : {}", mois.libelle(Graphie::Accentuee), sorte, self.qui(lu), p))
     }
 }
 
@@ -1363,17 +1370,17 @@ impl Stock {
     /// CE QUI A BESOIN DE TOUTES LES PAIES VALIDEES DE `mois` (une declaration, un document, un total) refuse si l'une
     /// d'elles ne se lit pas : une carte validee de ce mois en refus (`refusees_du_mois`), ou le fichier d'un mois
     /// jusqu'a lui qui ne se lit pas (ses engagements peuvent courir jusqu'ici). Le refus nomme la carte et dit le sien.
-    pub fn toutes_les_validees_se_lisent(&self, mois: Mois) -> R<()> {
+    pub fn toutes_les_validees_se_lisent(&self, lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<()> {
         self.les_fichiers_se_lisent_jusqu_a(mois)?;
-        self.les_validees_de_se_lisent(mois, None)
+        self.les_validees_de_se_lisent(lu, mois, None)
     }
 
     /// CE QUI A BESOIN DES PAIES VALIDEES DE `mois` D'UN SALARIE (`salarie` ; `None` : de tous) refuse si une carte
     /// validee de ce salarie ne s'y lit pas ; celle d'un autre ne le regarde pas. Le refus nomme la carte et dit le sien.
-    pub fn les_validees_de_se_lisent(&self, mois: Mois, salarie: Option<&IdSalarie>) -> R<()> {
+    pub fn les_validees_de_se_lisent(&self, lu: &droit::contexte::LuDeLaCompagnie, mois: Mois, salarie: Option<&IdSalarie>) -> R<()> {
         let de_lui = |c: &&CarteRefusee| salarie.is_none_or(|s| c.objet.carte().salarie.as_ref() == Some(s));
         match self.lu_du_mois(mois)?.refusees.iter().filter(de_lui).find(|c| c.est_validee()) {
-            Some(c) => Err(c.refus_pour(mois)),
+            Some(c) => Err(c.refus_pour(lu, mois)),
             None => Ok(()),
         }
     }

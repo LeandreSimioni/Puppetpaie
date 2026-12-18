@@ -70,8 +70,6 @@ pub const ROUTES: &[Fiche] = &[
     },
 ];
 
-pub(crate) type Paire = (IdSalarie, NumeroContrat);
-
 // ------------------------------------------------------------------ les charges
 
 charge! {
@@ -1279,15 +1277,48 @@ fn radical(nom: &str) -> &str {
     }
 }
 
+/// LES LIGNES D'UN MOIS (`Moteur::etat_par_engagement`) : celle de chaque carte qui se lit, et a part chaque carte qui
+/// ne se lit pas ou dont la ligne refuse (`engagement::stock::CarteRefusee`), avec son refus, pour elle seule. Ce qui a
+/// besoin de toutes (le bilan du mois, les embauches) refuse en nommant la premiere ; l'ecran montre chacune.
+#[derive(Default)]
+pub(crate) struct LignesDuMois {
+    pub(crate) lignes: Vec<Ligne>,
+    pub(crate) refusees: Vec<LigneRefusee>,
+}
+
+/// UNE CARTE DU MOIS SANS LIGNE (`LignesDuMois`) : la carte qui ne se lit pas ou dont la ligne refuse
+/// (`engagement::stock::CarteRefusee`), et, quand elle a une adresse, ses gestes, tires de ce qui est ecrit sans calcul :
+/// son refus ne lui retire aucun bouton.
+pub(crate) struct LigneRefusee {
+    pub(crate) carte: engagement::stock::CarteRefusee,
+    pub(crate) gestes: Option<crate::engagement::GestesDeLaCarte>,
+}
+
+impl LigneRefusee {
+    /// La carte d'un engagement : ses gestes se tirent de ce qu'il a d'ecrit (`mois::gestes_de_l_objet`).
+    fn de_l_engagement(carte: engagement::stock::CarteRefusee, mois: Mois) -> LigneRefusee {
+        let gestes = carte.adresse.as_ref().map(|a| crate::mois::gestes_de_l_objet(&carte.objet, mois, a));
+        LigneRefusee { carte, gestes }
+    }
+}
+
+impl LignesDuMois {
+    /// La seule ligne lue (`Seule`) : son refus, s'il refuse ; `None` si le mois ne la montre pas.
+    fn la_seule(self) -> R<Option<Ligne>> {
+        match self.refusees.into_iter().next() {
+            Some(c) => Err(c.carte.refus),
+            None => Ok(self.lignes.into_iter().next()),
+        }
+    }
+}
+
 /// Ce qu'une saisie chargee sans calcul porte : une « embauche » par engagement (le salarie, le spectacle, les dates,
 /// la nature et le numero du contrat ; aucun montant).
 pub(crate) struct SaisieMois {
-    pub(crate) paies: Vec<Paie>,
-    /// Le rang de chaque engagement de `paies` parmi tous les engagements du mois (`Stock::du_mois`, l'ordre de
-    /// `manques`).
-    pub(crate) rangs: Vec<usize>,
-    /// Ce qui manque a chaque engagement du mois (`None` : rien), dans l'ordre de `Stock::du_mois` :
-    /// `paies` ne porte que ceux qui ne manquent de rien.
+    /// La paie de chaque engagement du mois, dans l'ordre de `Stock::du_mois` : `None` quand il lui manque un fait
+    /// (`manques`), sinon sa paie lue sans paie, ou le refus de sa lecture, pour lui seul.
+    pub(crate) paies: Vec<Option<R<Paie>>>,
+    /// Ce qui manque a chaque engagement du mois (`None` : rien), dans l'ordre de `Stock::du_mois`.
     pub(crate) manques: Vec<Option<socle::echec::Echec>>,
 }
 
@@ -2029,7 +2060,7 @@ pub struct Moteur<'a> {
     saisies: HashMap<Mois, Rc<SaisieMois>>,
     refaire: HashMap<(Mois, IdSalarie, NumeroContrat), Rc<Vec<ARefaire>>>,
     /// Partagees (`Arc`) : l'ecran d'un mois les prend telles quelles (`LesDeuxEtats`), sans les recopier.
-    lignes: HashMap<Mois, std::sync::Arc<Vec<Ligne>>>,
+    lignes: HashMap<Mois, std::sync::Arc<LignesDuMois>>,
 }
 
 impl<'a> Moteur<'a> {
@@ -2097,15 +2128,47 @@ impl<'a> Moteur<'a> {
         Ok(r)
     }
 
+    /// LA SAISIE DE `lu`, CHAQUE ENGAGEMENT POUR LUI SEUL : ceux qui ne manquent de rien se lisent ensemble ; si cette
+    /// lecture refuse, chacun se relit avec les engagements de son salarie, ce que son calcul lit (`mois::manque_de`), et
+    /// le refus reste sur ceux qu'il touche. Seul le disque qui refuse remonte.
     fn saisie_chargee(&mut self, lu: Mois, rien_n_attend: RienNAttend) -> R<SaisieMois> {
-        let mut data = engagement::vue_requise(&self.ctx.lu, lu).map_err(classer_saisie)?;
+        let data = engagement::vue_requise(&self.ctx.lu, lu).map_err(classer_saisie)?;
         let manques = super::mois::manques_de_la_saisie(self.ctx, self.compagnie, &data);
-        let rangs: Vec<usize> = manques.iter().enumerate().filter(|(_, m)| m.is_none()).map(|(j, _)| j).collect();
-        let mut m = manques.iter();
-        data.engagements.retain(|_| m.next().is_some_and(Option::is_none));
-        let mut paies = engagement::lue_sans_paie(self.ctx, self.compagnie, &data, rien_n_attend).map_err(classer_saisie)?;
-        engagement::numeros::numeroter_les_contrats(self.ctx, &mut paies, &self.departs()?)?;
-        Ok(SaisieMois { paies, rangs, manques })
+        let gardes: Vec<usize> = manques.iter().enumerate().filter(|(_, m)| m.is_none()).map(|(j, _)| j).collect();
+        let lue = engagement::saisie::VueDuMois { engagements: gardes.iter().map(|j| data.engagements[*j].clone()).collect(), ..data.clone() };
+        let mut lues: Vec<R<Paie>> = match engagement::lue_sans_paie(self.ctx, self.compagnie, &lue, rien_n_attend) {
+            Ok(p) => p.into_iter().map(Ok).collect(),
+            Err(e) if e.vient_du_disque() => return Err(e),
+            Err(_) => (0..lue.engagements.len()).map(|k| self.lue_avec_les_siens(&lue, k, rien_n_attend)).collect::<R<Vec<_>>>()?,
+        };
+        engagement::numeros::numeroter_les_contrats(self.ctx, &mut lues, &self.departs()?);
+        let mut lues = lues.into_iter();
+        let paies = manques.iter().map(|m| if m.is_some() { None } else { lues.next().map(|p| p.map_err(classer_saisie)) }).collect();
+        Ok(SaisieMois { paies, manques })
+    }
+
+    /// La paie de l'engagement de rang `k` de la saisie `lue`, lue avec les seuls engagements de son salarie : ce que son
+    /// calcul lit (une paie ne lit que les cartes de son salarie, `engagement::engagements`). `Ok(Err)` : son refus, a
+    /// lui ; `Err` : le disque.
+    fn lue_avec_les_siens(&self, lue: &engagement::saisie::VueDuMois, k: usize, rien_n_attend: RienNAttend) -> R<R<Paie>> {
+        let cle = &lue.engagements[k].salarie;
+        let mut rang = 0;
+        let mut siens = Vec::new();
+        for (j, x) in lue.engagements.iter().enumerate() {
+            if j == k {
+                rang = siens.len();
+            }
+            if j == k || (cle.is_some() && x.salarie == *cle) {
+                siens.push(x.clone());
+            }
+        }
+        let vue = engagement::saisie::VueDuMois { engagements: siens, ..lue.clone() };
+        match engagement::lue_sans_paie(self.ctx, self.compagnie, &vue, rien_n_attend) {
+            Ok(mut p) if rang < p.len() => Ok(Ok(p.swap_remove(rang))),
+            Ok(_) => Ok(Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un engagement du mois n'a pas sa paie dans la saisie de son salarié."))),
+            Err(e) if e.vient_du_disque() => Err(e),
+            Err(e) => Ok(Err(e)),
+        }
     }
 
     /// LES EMBAUCHES DES ENGAGEMENTS VALIDES de `mois`, lues sans paie : ce que la DPAE declare. Une carte en saisie n'a
@@ -2139,7 +2202,7 @@ impl<'a> Moteur<'a> {
 
     /// `etat_par_engagement` : ou en est CHAQUE engagement du mois (ce que les etapes lisent ; la route n'en rend que ce
     /// que la page lit, `LigneDePage`).
-    pub(crate) fn etat_par_engagement(&mut self, le_mois: Mois, rien_n_attend: RienNAttend) -> R<std::sync::Arc<Vec<Ligne>>> {
+    pub(crate) fn etat_par_engagement(&mut self, le_mois: Mois, rien_n_attend: RienNAttend) -> R<std::sync::Arc<LignesDuMois>> {
         if let Some(l) = self.lignes.get(&le_mois) {
             return Ok(l.clone());
         }
@@ -2149,10 +2212,13 @@ impl<'a> Moteur<'a> {
     }
 
     /// Les lignes du mois : celles de ses engagements (`lignes_des_engagements`), puis celles de ses versements de rappels
-    /// de contrats finis (`lignes_des_versements`), dans l'ordre de l'ecran (`engagement::etats::cartes_de_l_ecran`).
-    fn lignes_du_mois(&mut self, le_mois: Mois, rien_n_attend: RienNAttend) -> R<Vec<Ligne>> {
+    /// de contrats finis (`lignes_des_versements`), dans l'ordre de l'ecran (`engagement::etats::cartes_de_l_ecran`) ; et
+    /// chaque carte dont la ligne refuse, a part, avec son refus.
+    fn lignes_du_mois(&mut self, le_mois: Mois, rien_n_attend: RienNAttend) -> R<LignesDuMois> {
         let mut out = self.lignes_des_engagements(le_mois, None, rien_n_attend)?;
-        out.extend(self.lignes_des_versements(le_mois, None)?);
+        let versements = self.lignes_des_versements(le_mois, None)?;
+        out.lignes.extend(versements.lignes);
+        out.refusees.extend(versements.refusees);
         Ok(out)
     }
 
@@ -2161,18 +2227,36 @@ impl<'a> Moteur<'a> {
     /// est fini : sa DPAE et son contrat sont d'avant ; ce qui part ce mois-ci est le bulletin du versement, avec les
     /// documents du mois (`envois::journal::versions_du_mois`), et sa DSN. Avec `seule`, celle de la carte de cette
     /// adresse, lue seule (`engagement::etats::versement_a_l_adresse`).
-    fn lignes_des_versements(&mut self, mois: Mois, seule: Option<&engagement::stock::AdresseDeLaCarte>) -> R<Vec<Ligne>> {
+    fn lignes_des_versements(&mut self, mois: Mois, seule: Option<&engagement::stock::AdresseDeLaCarte>) -> R<LignesDuMois> {
         let versements: Vec<(engagement::etats::CarteDeVersement, engagement::stock::AdresseDeLaCarte)> = match seule {
             Some(a) => engagement::etats::versement_a_l_adresse(self.ctx, mois, a)?.map(|v| (v, a.clone())).into_iter().collect(),
             None => engagement::etats::cartes_de_l_ecran(self.ctx, mois)?.versements,
         };
+        let mut out = LignesDuMois::default();
         if versements.is_empty() {
-            return Ok(Vec::new());
+            return Ok(out);
         }
         let departs = self.departs()?;
         let signee = crate::contrats::signature_posee(self.ctx)?;
-        let mut out = Vec::new();
+        let stock = engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?;
         for (v, id) in versements {
+            // UNE LIGNE QUI REFUSE reste sur sa carte : les autres se lisent. Seul le disque qui refuse remonte.
+            match self.ligne_du_versement(mois, &v, &id, &departs, signee) {
+                Ok(l) => out.lignes.push(l),
+                Err(e) if e.vient_du_disque() => return Err(e),
+                Err(refus) => {
+                    let objet = stock.du_contrat(&v.salarie, &v.numero).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le contrat d'un versement de rappels du mois ne se trouve plus."))?;
+                    let gestes = crate::mois::gestes_du_versement(&v, mois, &id);
+                    out.refusees.push(LigneRefusee { carte: engagement::stock::CarteRefusee { objet, adresse: Some(id), refus }, gestes: Some(gestes) });
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// La ligne du versement de rappels `v` de `mois`, d'adresse `id` (`lignes_des_versements`).
+    fn ligne_du_versement(&self, mois: Mois, v: &engagement::etats::CarteDeVersement, id: &engagement::stock::AdresseDeLaCarte, departs: &engagement::departs::Departs, signee: bool) -> R<Ligne> {
+        {
             let c = &v.carte;
             // Un contrat fini a son debut et sa fin (`engagement::etats::cartes_de_l_ecran`) : sans eux, c'est un defaut.
             let borne = |quoi: &str| {
@@ -2217,60 +2301,62 @@ impl<'a> Moteur<'a> {
                 a_completer: None,
             };
             let modifiee = v.versement.brouillon.as_ref().is_some_and(|b| b.mois == mois);
-            out.push(Ligne::de(vue, mois, None, id, c.debut_lu(), signee, modifiee)?);
+            Ligne::de(vue, mois, None, id.clone(), c.debut_lu(), signee, modifiee)
         }
-        Ok(out)
     }
 
     /// LA LIGNE DE L'ENGAGEMENT `numero` (de `salarie`, quand il est dit) de `le_mois`, telle que `etat_par_engagement` la
-    /// rend : ce qui vaut pour le mois entier (ses paies, les etats de ses envois, ses embauches a declarer) se lit comme
-    /// pour l'ecran du mois, et seule cette ligne se construit. Aucune : le mois ne la montre pas.
+    /// rend : ce qui vaut pour le mois entier (ses paies, les etats de ses envois) se lit comme pour l'ecran du mois, et
+    /// seule cette ligne se construit. Aucune : le mois ne la montre pas. Refus : celui de sa ligne.
     pub(crate) fn ligne_d_un_engagement(&mut self, le_mois: Mois, numero: &NumeroContrat, salarie: Option<&IdSalarie>, rien_n_attend: RienNAttend) -> R<Option<Ligne>> {
-        Ok(self.lignes_des_engagements(le_mois, Some(Seule::Contrat(numero, salarie)), rien_n_attend)?.into_iter().next())
+        self.lignes_des_engagements(le_mois, Some(Seule::Contrat(numero, salarie)), rien_n_attend)?.la_seule()
     }
 
     /// LA LIGNE DE LA CARTE D'ADRESSE `id` de `le_mois` (`CarteRendue::de`) : celle de son engagement, ou de son versement
-    /// de rappels, que son adresse dit ; aucune : le mois ne la montre pas.
+    /// de rappels, que son adresse dit ; aucune : le mois ne la montre pas. Refus : celui de sa ligne.
     fn ligne_de_la_carte(&mut self, le_mois: Mois, id: &engagement::stock::AdresseDeLaCarte, rien_n_attend: RienNAttend) -> R<Option<Ligne>> {
-        Ok(match id.sorte {
-            engagement::stock::SorteDeCarte::Engagement => self.lignes_des_engagements(le_mois, Some(Seule::Carte(id)), rien_n_attend)?.into_iter().next(),
-            engagement::stock::SorteDeCarte::Versement => self.lignes_des_versements(le_mois, Some(id))?.into_iter().next(),
-        })
+        match id.sorte {
+            engagement::stock::SorteDeCarte::Engagement => self.lignes_des_engagements(le_mois, Some(Seule::Carte(id)), rien_n_attend)?.la_seule(),
+            engagement::stock::SorteDeCarte::Versement => self.lignes_des_versements(le_mois, Some(id))?.la_seule(),
+        }
     }
 
-    /// Les lignes des engagements de `le_mois` ; avec `seul`, celle de ce contrat ou de cette carte, et elle seule.
-    fn lignes_des_engagements(&mut self, le_mois: Mois, seul: Option<Seule<'_>>, rien_n_attend: RienNAttend) -> R<Vec<Ligne>> {
+    /// Les lignes des engagements de `le_mois`, et a part chaque carte qui ne se lit pas ou dont la ligne refuse, avec
+    /// son refus (`LignesDuMois`) ; avec `seul`, celle de ce contrat ou de cette carte, et elle seule.
+    fn lignes_des_engagements(&mut self, le_mois: Mois, seul: Option<Seule<'_>>, rien_n_attend: RienNAttend) -> R<LignesDuMois> {
         let mois = le_mois;
         let stock = engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?;
+        let mut out = LignesDuMois::default();
         // UN MOIS SANS ENGAGEMENT N'EST PAS UNE ERREUR.
         if !stock.a_une_saisie(le_mois)? {
-            return Ok(Vec::new());
+            return Ok(out);
         }
         // UNE CARTE QUI NE SE LIT PAS (`engagement::stock::CarteRefusee`) n'a pas de ligne : son refus est le sien, et
         // celui d'elle seule.
-        if let Some(Seule::Carte(i)) = seul {
-            if let Some(c) = stock.refusees_du_mois(le_mois)?.into_iter().find(|c| c.adresse.as_ref() == Some(i)) {
-                return Err(c.refus);
+        for c in stock.refusees_du_mois(le_mois)? {
+            let elle = match seul {
+                None => true,
+                Some(Seule::Contrat(n, qui)) => c.objet.carte().numero.as_ref() == Some(n) && qui.is_none_or(|q| c.objet.carte().salarie.as_ref() == Some(q)),
+                Some(Seule::Carte(i)) => c.adresse.as_ref() == Some(i),
+            };
+            if elle {
+                out.refusees.push(LigneRefusee::de_l_engagement(c, le_mois));
             }
+        }
+        if seul.is_some() && !out.refusees.is_empty() {
+            return Ok(out);
         }
         let s = self.charger_saisie(mois, rien_n_attend)?;
         // Valide, ou parti : la date de la validation (`engagement::etats`), engagement par engagement, chacun avec
         // l'adresse de sa carte (`engagement::stock::AdresseDeLaCarte`).
         let etats_eng = self.etats_du_mois(le_mois)?;
         let ids = stock.adresses_du_mois(le_mois)?;
-        let g = self.globales()?;
         let departs = self.departs()?;
-        // Ce qui est a refaire de chacun, compare une fois : la liste des DPAE, la ligne et la DSN du mois le lisent.
-        for e in &etats_eng {
-            self.a_refaire_du_mois(mois, e, &departs)?;
-        }
-        // LES DPAE A DEPOSER DU MOIS : la seule liste (`embauches_a_declarer`), que lisent aussi les rappels et le depot.
-        let a_declarer: HashSet<Paire> = self.embauches_a_declarer(Some(le_mois), rien_n_attend)?.into_iter().map(|d| (d.salarie, d.numero)).collect();
         let signee = crate::contrats::signature_posee(self.ctx)?;
 
         // Chaque ligne porte `engagement` : l'adresse de sa carte. Un engagement auquel il manque un fait a sa ligne a lui
-        // (`ligne_a_completer`) ; les autres retrouvent leur paie parmi ceux qui ne manquent de rien, a leur rang.
-        let mut out = Vec::new();
+        // (`ligne_a_completer`) ; les autres retrouvent leur paie dans la saisie du mois, a leur rang. UNE LIGNE QUI
+        // REFUSE reste sur sa carte, avec son refus : les autres se lisent. Seul le disque qui refuse remonte.
         for (j, (e, id)) in etats_eng.iter().zip(&ids).enumerate() {
             let carte = &e.objet().brut.saisie.carte;
             let autre = match seul {
@@ -2281,20 +2367,35 @@ impl<'a> Moteur<'a> {
             if autre {
                 continue;
             }
+            match self.ligne_de_l_engagement(le_mois, j, e, id, &s, &departs, signee) {
+                Ok(l) => out.lignes.push(l),
+                Err(refus) if refus.vient_du_disque() => return Err(refus),
+                Err(refus) => out.refusees.push(LigneRefusee::de_l_engagement(engagement::stock::CarteRefusee { objet: e.objet().clone(), adresse: Some(id.clone()), refus }, le_mois)),
+            }
+        }
+        Ok(out)
+    }
+
+    /// LA LIGNE DE L'ENGAGEMENT `e` (de rang `j` dans `le_mois`, d'adresse `id`), depuis la saisie du mois `s`
+    /// (`lignes_des_engagements`) : ce qui la fait refuser n'est qu'a elle.
+    #[allow(clippy::too_many_arguments)]
+    fn ligne_de_l_engagement(&mut self, le_mois: Mois, j: usize, e: &engagement::etats::Etat, id: &engagement::stock::AdresseDeLaCarte, s: &SaisieMois, departs: &engagement::departs::Departs, signee: bool) -> R<Ligne> {
+        let mois = le_mois;
+        let g = self.globales()?;
+        {
             if let Some(Some(manque)) = s.manques.get(j) {
                 let vue = self.ligne_a_completer(mois, e.objet(), &manque.phrase)?;
-                out.push(Ligne::de(vue, le_mois, None, id.clone(), e.objet().carte().debut_lu(), signee, false)?);
-                continue;
+                return Ligne::de(vue, le_mois, None, id.clone(), e.objet().carte().debut_lu(), signee, false);
             }
             // Un engagement ecrit qui ne manque de rien a sa paie dans la saisie du mois (`saisie_chargee`, les memes
-            // engagements dans le meme ordre) : ne pas la trouver est un defaut du logiciel, qui se dit.
-            let Some(k) = s.rangs.iter().position(|x| *x == j) else {
-                return Err(erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : l'engagement de {} n'a pas sa paie dans la saisie du mois.", engagement::etats::qui_de(self.ctx, e.objet()))));
+            // engagements dans le meme ordre), ou le refus de sa lecture ; ne pas la trouver est un defaut du logiciel.
+            let p = match s.paies.get(j) {
+                Some(Some(p)) => p.as_ref().map_err(Clone::clone)?,
+                _ => return Err(erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : l'engagement de {} n'a pas sa paie dans la saisie du mois.", engagement::etats::qui_de(self.ctx, e.objet())))),
             };
-            let p = &s.paies[k];
             let cle = p.salarie.id.clone();
             // CE QUI EST A REFAIRE : le present compare a la version sur laquelle chaque envoi est parti.
-            let refaire = self.a_refaire_du_mois(mois, e, &departs)?;
+            let refaire = self.a_refaire_du_mois(mois, e, departs)?;
             let sal = &p.salarie;
             let nat = p.engagement.nat()?;
             let spectacle = match &p.spectacle {
@@ -2312,7 +2413,7 @@ impl<'a> Moteur<'a> {
             // Son etablissement (NIC) : la DSN qui le porte.
             let etablissement = nic_de_l_engagement(self.ctx, e)?;
             // SES PAPIERS A SIGNER, leur seule decision.
-            let papier = papiers_de(self.ctx, self.compagnie, e, &departs)?;
+            let papier = papiers_de(self.ctx, self.compagnie, e, departs)?;
             let papier = papier.as_ref();
             // LES ECHEANCES de l'engagement : sa DPAE (L. 1221-10) et la remise de son contrat (L. 1242-13, ou la couche
             // de la convention), `droit::echeances`. Les documents n'en ont pas : chaque compagnie les envoie quand elle
@@ -2391,9 +2492,15 @@ impl<'a> Moteur<'a> {
                 None if refusee => dpae_v.map(|d| d.quand),
                 None => None,
             };
+            // A DECLARER : son embauche est de celles que la DPAE du mois depose (`embauche_due`, la seule regle, que lit
+            // aussi la liste du mois, `embauches_a_declarer`).
+            let a_declarer = match e.valide() {
+                Some(v) => self.embauche_due(le_mois, v, p, departs)?.is_some_and(|d| numero == Some(&d.numero)),
+                None => false,
+            };
             let dpae = EtatDpae {
                 date_changee,
-                a_declarer: numero.is_some_and(|n| a_declarer.contains(&(cle.clone(), n.clone()))),
+                a_declarer,
                 fait,
                 passee: dpae_v.is_some_and(|d| d.passee),
                 refusee,
@@ -2432,13 +2539,12 @@ impl<'a> Moteur<'a> {
             };
             // SES VERSIONS : un engagement modifie apres un envoi le dit sous sa carte ; ses versions se lisent quand on les ouvre.
             let frise = match e.valide() {
-                Some(v) => engagement::versions::ligne_des_versions(self.ctx, self.compagnie, v, &departs, le_mois)?,
+                Some(v) => engagement::versions::ligne_des_versions(self.ctx, self.compagnie, v, departs, le_mois)?,
                 None => None,
             };
             let modifiee = e.objet().brut.brouillon.as_ref().is_some_and(|b| b.mois == le_mois);
-            out.push(Ligne::de(vue, le_mois, frise, id.clone(), e.objet().carte().debut_lu(), signee, modifiee)?);
+            Ligne::de(vue, le_mois, frise, id.clone(), e.objet().carte().debut_lu(), signee, modifiee)
         }
-        Ok(out)
     }
 
     /// LA LIGNE D'UN ENGAGEMENT JAMAIS VALIDE AUQUEL IL MANQUE UN FAIT : rien ne se calcule sur lui, rien n'est parti ;
@@ -2838,7 +2944,13 @@ impl<'a> Moteur<'a> {
             let ou_en_est = OuEnEstLeMois::de(self.ctx, le_mois, &lignes, &etapes);
             return Ok(Bilan { mois: le_mois, phrase: phrase_du_mois(None, &etapes), colonnes, etapes, ou_en_est });
         }
-        let paies = self.etat_par_engagement(le_mois, rien_n_attend)?;
+        // LE BILAN COMPTE CHAQUE CARTE DU MOIS : une carte qui ne se lit pas le fait refuser, en la nommant ; l'ecran la
+        // montre a sa place, avec ses gestes.
+        let du_mois = self.etat_par_engagement(le_mois, rien_n_attend)?;
+        if let Some(c) = du_mois.refusees.first() {
+            return Err(c.carte.refus_pour(&self.ctx.lu, le_mois));
+        }
+        let paies = &du_mois.lignes;
         let signee = crate::contrats::signature_posee(self.ctx)?;
         let echeance_de = |ps: &[&Vue], dpae: bool| -> Option<Echeance> {
             ps.iter().filter_map(|p| p.echeances.as_ref()).map(|e| if dpae { &e.dpae } else { &e.contrat }).min_by_key(|e| e.jour()).cloned()
@@ -3207,76 +3319,89 @@ impl<'a> Moteur<'a> {
             if !engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?.a_une_saisie(le_mois)? {
                 continue;
             }
+            // La saisie du mois deja lue garde la paie de chaque engagement, ou son refus : celui d'un engagement valide
+            // ferme la liste, qui a besoin de lui.
             let complete = self.saisies.get(&le_mois).cloned();
-            let validees;
-            let paies: &[Paie] = match &complete {
-                Some(s) => &s.paies,
-                None => {
-                    validees = self.embauches_validees(le_mois, rien_n_attend)?;
-                    &validees
-                }
+            let validees = match &complete {
+                Some(_) => Vec::new(),
+                None => self.embauches_validees(le_mois, rien_n_attend)?,
             };
             let etats_m = engagement::etats::tels_qu_ecrits(self.ctx, le_mois, &departs)?;
             // La DPAE part de l'engagement valide : un engagement en saisie n'a rien a declarer. Chacun retrouve son embauche
             // par son identite (salarie, numero du contrat).
-            for e in &etats_m {
+            for (j, e) in etats_m.iter().enumerate() {
                 let Some(v) = e.valide() else { continue };
                 let brut = &*v.objet().brut;
                 let (Some(cle), Some(numero)) = (&brut.saisie.carte.salarie, &brut.saisie.carte.numero) else { continue };
-                let Some(p) = paies.iter().find(|p| p.salarie.id == *cle && p.engagement.numero.as_ref() == Some(numero)) else {
-                    continue;
+                let p = match &complete {
+                    Some(s) => match s.paies.get(j) {
+                        Some(Some(Ok(p))) if p.salarie.id == *cle && p.engagement.numero.as_ref() == Some(numero) => Some(p),
+                        Some(Some(Err(refus))) => return Err(refus.clone()),
+                        _ => None,
+                    },
+                    None => validees.iter().find(|p| p.salarie.id == *cle && p.engagement.numero.as_ref() == Some(numero)),
                 };
-                // Seule la DPAE partie se compare (`debut_declare`) : les paies parties ne se relisent pas ici, sauf
-                // quand le mois a deja compare tout ce qui est a refaire (`a_refaire_du_mois`).
-                let refaire: Vec<ARefaire> = match self.refaire.get(&(le_mois, cle.clone(), numero.clone())) {
-                    Some(r) => r.iter().filter(|a| matches!(a, ARefaire::Dpae { .. })).cloned().collect(),
-                    None => engagement::etats::a_refaire_parmi(self.ctx, self.compagnie, v, &departs, &|s| s == engagement::departs::Envoi::Dpae)?,
-                };
-                // UNE DPAE PAR EMBAUCHE, reconnue a sa date : « L'embauche d'un salarié ne peut intervenir qu'après
-                // déclaration nominative » (code du travail, L. 1221-10), et la DPAE porte la « Date et heure
-                // d'embauche » (R. 1221-1, 3°) ; `atelier/reference/sources/code-du-travail/xml/L1221-10.xml` et
-                // `R1221-1.xml`. INFERENCE : un cachet ajoute a une date nouvelle d'un engagement deja declare prolonge le
-                // meme engagement (un avenant) ; l'embauche et sa date ne changent pas, aucune DPAE ne ressort -- aucun texte
-                // depose n'en demande une nouvelle quand la duree (R. 1221-1, 4°) s'allonge. Une date d'embauche avancee,
-                // elle, en appelle une (`dpae_d_une_date_changee`, plus bas).
-                // La DPAE de cet engagement est partie (`departs`) ; sa date d'embauche n'a pas change depuis (`ARefaire::Dpae`).
-                let partie = departs.de(cle, numero).iter().any(|d| d.envoi == engagement::departs::Envoi::Dpae);
-                let ancienne = debut_declare(&refaire);
-                if partie && ancienne.is_none() {
-                    continue;
+                let Some(p) = p else { continue };
+                if let Some(d) = self.embauche_due(le_mois, v, p, &departs)? {
+                    attente.push(d);
                 }
-                // Un contrat en cours se declare avec son premier mois.
-                if let engagement::PlaceDuMois::Dernier | engagement::PlaceDuMois::Milieu = p.engagement.place_du_mois()? {
-                    continue;
-                }
-                // UNE DATE D'EMBAUCHE CHANGEE depuis la version sur laquelle la DPAE est partie : reculee, la DPAE de l'ancienne
-                // date vaut ; avancee, une DPAE est a deposer, et la phrase dit pourquoi (`dpae_d_une_date_changee`). Seulement
-                // quand une date d'embauche a change : le reste du temps, rien a dire.
-                let pourquoi = match ancienne {
-                    Some(a) => {
-                        let (vaut, phrase) = crate::regularisation::dpae_d_une_date_changee(a, p.engagement.contrat().debut())?;
-                        if vaut {
-                            continue;
-                        }
-                        Some(phrase)
-                    }
-                    None => None,
-                };
-                let titre = p.spectacle.as_ref().and_then(|s| s.titre.dite()).filter(|t| !t.is_empty()).cloned();
-                let Some(numero) = p.engagement.numero.clone() else { continue };
-                attente.push(DpaeDue {
-                    mois: le_mois,
-                    salarie: cle.clone(),
-                    numero,
-                    nom: super::nom_a_l_ecran(&p.salarie, cle),
-                    spectacle: titre,
-                    contrat: p.engagement.contrat(),
-                    empreinte: empreinte_de_l_embauche(&p.engagement, &p.salarie),
-                    pourquoi,
-                });
             }
         }
         Ok(attente)
+    }
+
+    /// L'EMBAUCHE A DECLARER de l'engagement valide `v` de `le_mois`, dont `p` est la paie lue sans paie ; `None` : sa
+    /// DPAE est partie et vaut encore, ou son contrat est en cours.
+    fn embauche_due(&self, le_mois: Mois, v: &engagement::etats::Valide, p: &Paie, departs: &engagement::departs::Departs) -> R<Option<DpaeDue>> {
+        let brut = &*v.objet().brut;
+        let (Some(cle), Some(numero)) = (&brut.saisie.carte.salarie, &brut.saisie.carte.numero) else { return Ok(None) };
+        // Seule la DPAE partie se compare (`debut_declare`) : les paies parties ne se relisent pas ici, sauf quand le mois
+        // a deja compare tout ce qui est a refaire (`a_refaire_du_mois`).
+        let refaire: Vec<ARefaire> = match self.refaire.get(&(le_mois, cle.clone(), numero.clone())) {
+            Some(r) => r.iter().filter(|a| matches!(a, ARefaire::Dpae { .. })).cloned().collect(),
+            None => engagement::etats::a_refaire_parmi(self.ctx, self.compagnie, v, departs, &|s| s == engagement::departs::Envoi::Dpae)?,
+        };
+        // UNE DPAE PAR EMBAUCHE, reconnue a sa date : « L'embauche d'un salarié ne peut intervenir qu'après déclaration
+        // nominative » (code du travail, L. 1221-10), et la DPAE porte la « Date et heure d'embauche » (R. 1221-1, 3°) ;
+        // `atelier/reference/sources/code-du-travail/xml/L1221-10.xml` et `R1221-1.xml`. INFERENCE : un cachet ajoute a
+        // une date nouvelle d'un engagement deja declare prolonge le meme engagement (un avenant) ; l'embauche et sa date
+        // ne changent pas, aucune DPAE ne ressort -- aucun texte depose n'en demande une nouvelle quand la duree
+        // (R. 1221-1, 4°) s'allonge. Une date d'embauche avancee, elle, en appelle une (`dpae_d_une_date_changee`, plus bas).
+        // La DPAE de cet engagement est partie (`departs`) ; sa date d'embauche n'a pas change depuis (`ARefaire::Dpae`).
+        let partie = departs.de(cle, numero).iter().any(|d| d.envoi == engagement::departs::Envoi::Dpae);
+        let ancienne = debut_declare(&refaire);
+        if partie && ancienne.is_none() {
+            return Ok(None);
+        }
+        // Un contrat en cours se declare avec son premier mois.
+        if let engagement::PlaceDuMois::Dernier | engagement::PlaceDuMois::Milieu = p.engagement.place_du_mois()? {
+            return Ok(None);
+        }
+        // UNE DATE D'EMBAUCHE CHANGEE depuis la version sur laquelle la DPAE est partie : reculee, la DPAE de l'ancienne
+        // date vaut ; avancee, une DPAE est a deposer, et la phrase dit pourquoi (`dpae_d_une_date_changee`). Seulement
+        // quand une date d'embauche a change : le reste du temps, rien a dire.
+        let pourquoi = match ancienne {
+            Some(a) => {
+                let (vaut, phrase) = crate::regularisation::dpae_d_une_date_changee(a, p.engagement.contrat().debut())?;
+                if vaut {
+                    return Ok(None);
+                }
+                Some(phrase)
+            }
+            None => None,
+        };
+        let titre = p.spectacle.as_ref().and_then(|s| s.titre.dite()).filter(|t| !t.is_empty()).cloned();
+        let Some(numero) = p.engagement.numero.clone() else { return Ok(None) };
+        Ok(Some(DpaeDue {
+            mois: le_mois,
+            salarie: cle.clone(),
+            numero,
+            nom: super::nom_a_l_ecran(&p.salarie, cle),
+            spectacle: titre,
+            contrat: p.engagement.contrat(),
+            empreinte: empreinte_de_l_embauche(&p.engagement, &p.salarie),
+            pourquoi,
+        }))
     }
 }
 
@@ -3769,10 +3894,12 @@ impl Dite for MoisAOuvrir {
 /// (`envois_en_fond::EnvoisDuMois`) se disent a la place des gestes qu'ils font, dans l'un comme dans l'autre.
 pub(crate) struct LesDeuxEtats {
     mois: Mois,
-    lignes: std::sync::Arc<Vec<Ligne>>,
-    /// Les cartes du mois qui ne se lisent pas (`engagement::stock::CarteRefusee`) et ont une adresse : chacune rendue
-    /// avec ses gestes et son refus, apres les lignes.
+    lignes: std::sync::Arc<LignesDuMois>,
+    /// Les cartes du mois sans ligne (`LigneRefusee`) qui ont une adresse : chacune rendue avec ses gestes et son refus,
+    /// apres les lignes.
     refusees: Vec<CarteRendue>,
+    /// Le refus de la boite des embauches : une carte validee du mois sans ligne, que sa DPAE peut attendre, la nomme.
+    refus_des_embauches: Option<socle::echec::Echec>,
     non_actifs: Vec<NonActif>,
     /// Le bilan, ou son refus : il ne ferme pas les lignes des engagements.
     bilan: R<Bilan>,
@@ -3797,7 +3924,7 @@ impl LesDeuxEtats {
 
     /// La phrase du mois : combien d'engagements il a.
     fn phrase_du_mois(&self) -> Phrase {
-        match self.lignes.len() + self.refusees.len() {
+        match self.lignes.lignes.len() + self.lignes.refusees.len() {
             0 => socle::phrase!("Aucun engagement enregistré en {}.", self.mois.libelle(socle::mois::Graphie::Accentuee)),
             n => socle::phrase!("Engagements du mois : {}.", n),
         }
@@ -3807,13 +3934,16 @@ impl LesDeuxEtats {
     /// qu'il se montre. Un envoi en cours de ce mois se dit a la place des gestes de son etape. Ce que montre la boite
     /// d'un carre se lit a son ouverture (`boite_du_carre`, `pieces-parties`).
     pub(crate) fn par_engagement(&self, envois: &crate::envois_en_fond::EnvoisDuMois) -> R<EtatParEngagement<'_>> {
-        let engagements = self.lignes.iter().map(|l| LigneLue::de(l, self.mois, envois)).chain(self.refusees.iter().cloned().map(LigneLue::Ouverte)).collect();
+        let engagements = self.lignes.lignes.iter().map(|l| LigneLue::de(l, self.mois, envois)).chain(self.refusees.iter().cloned().map(LigneLue::Ouverte)).collect();
         Ok(EtatParEngagement { phrase: self.phrase_du_mois(), mois: self.mois, engagements, non_actifs: &self.non_actifs })
     }
 
     /// `embauches-du-mois` : la boite des DPAE ; une DPAE en cours d'envoi y dit son envoi a la place de son choix.
     pub(crate) fn embauches(&self, envois: &crate::envois_en_fond::EnvoisDuMois) -> R<EmbauchesDuMois<'_>> {
-        let embauches: Vec<EmbaucheDeLaBoite> = self.lignes.iter().map(|l| EmbaucheDeLaBoite::de(l, envois)).collect();
+        if let Some(refus) = &self.refus_des_embauches {
+            return Err(refus.clone());
+        }
+        let embauches: Vec<EmbaucheDeLaBoite> = self.lignes.lignes.iter().map(|l| EmbaucheDeLaBoite::de(l, envois)).collect();
         // Les embauches cochees partent par l'apercu du depot, qui ecrit leur DPAE ; son test part tout de suite. Celles
         // dont la DPAE est en cours d'envoi ne se cochent pas.
         let envoyer = embauches.iter().any(|l| l.choix.cochable).then(|| {
@@ -3866,16 +3996,16 @@ pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::
     let lignes = m.etat_par_engagement(mois, rien_n_attend)?;
     let non_actifs = non_actifs(ctx, mois)?;
     let bilan = m.bilan_du_mois(mois, rien_n_attend);
-    let refusees = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?
-        .refusees_du_mois(mois)?
-        .into_iter()
-        .filter_map(|c| {
-            let a = c.adresse.clone()?;
-            let gestes = crate::mois::gestes_de_l_objet(&c.objet, mois, &a);
-            Some(CarteRendue::Ecrite { engagement: a, gestes, etats: Err(crate::enveloppe::Refus::de(Some(Route::EtatParEngagement), c.refus)) })
+    let refusees = lignes
+        .refusees
+        .iter()
+        .filter_map(|r| {
+            let (a, gestes) = (r.carte.adresse.clone()?, r.gestes.clone()?);
+            Some(CarteRendue::Ecrite { engagement: a, gestes, etats: Err(crate::enveloppe::Refus::de(Some(Route::EtatParEngagement), r.carte.refus.clone())) })
         })
         .collect();
-    Ok(LesDeuxEtats { mois, lignes, refusees, non_actifs, bilan })
+    let refus_des_embauches = lignes.refusees.iter().find(|r| r.carte.est_validee()).map(|r| r.carte.refus_pour(&ctx.lu, mois));
+    Ok(LesDeuxEtats { mois, lignes, refusees, refus_des_embauches, non_actifs, bilan })
 }
 
 /// Les gestes de la carte de la ligne `l` de l'ecran de `mois` : ceux d'un versement de rappels quand son contrat est

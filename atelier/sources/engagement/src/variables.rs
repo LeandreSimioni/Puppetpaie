@@ -201,7 +201,7 @@ impl VariablesDeLaCompagnie {
     pub(crate) fn cartes_validees(&self, mois: Mois, salarie: &IdSalarie) -> R<Vec<crate::saisie::Carte>> {
         self.noter(
             || Question::CartesValidees { mois, salarie: salarie.clone() },
-            || crate::etats::cartes_validees(&*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, mois, salarie, &self.validation),
+            || crate::etats::cartes_validees(&self.lu, &*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, mois, salarie, &self.validation),
         )
     }
 
@@ -215,7 +215,7 @@ impl VariablesDeLaCompagnie {
     pub(crate) fn debuts_des_paies_ecrites(&self, mois: Mois, salarie: &IdSalarie) -> R<Vec<socle::date::Jour>> {
         self.noter(
             || Question::DebutsDesPaiesEcrites { mois, salarie: salarie.clone() },
-            || crate::etats::debuts_des_paies_ecrites(&*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, &self.lu.racine, mois, salarie, &self.validation),
+            || crate::etats::debuts_des_paies_ecrites(&self.lu, &*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, mois, salarie, &self.validation),
         )
     }
 
@@ -244,7 +244,7 @@ impl VariablesDeLaCompagnie {
     pub(crate) fn saisie_des_rangs(&self, mois: Mois, rangs: &[crate::saisie::RangDansLeMois]) -> R<(crate::saisie::VueDuMois, BTreeMap<crate::saisie::RangDansLeMois, usize>, Vec<crate::stock::Objet>)> {
         self.noter(
             || Question::SaisieDesRangs { mois, rangs: rangs.to_vec() },
-            || crate::etats::saisie_des_rangs(&self.lu.racine, &*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, mois, rangs),
+            || crate::etats::saisie_des_rangs(&self.lu, &*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, mois, rangs),
         )
     }
 

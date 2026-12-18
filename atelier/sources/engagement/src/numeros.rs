@@ -489,15 +489,18 @@ fn proposer(ctx: &Contexte, p: &mut crate::calcul::Contenu, pris: &mut HashMap<A
 
 /// LES NUMEROS DE CONTRAT QUE DES PAIES PORTERAIENT, en memoire : un engagement qui porte deja le sien le garde ; un
 /// engagement qui n'a pas encore le sien (pas encore valide) recoit celui que sa validation lui donnerait (`proposer`).
-pub fn numeroter_les_contrats(ctx: &Contexte, paies: &mut [crate::calcul::Paie], departs: &Departs) -> R<()> {
+/// Chaque paie le recoit pour elle seule : celle dont le numero ne se forme pas devient son refus, les autres le leur.
+pub fn numeroter_les_contrats(ctx: &Contexte, paies: &mut [R<crate::calcul::Paie>], departs: &Departs) {
     let mut pris = HashMap::new();
     for paie in paies.iter_mut() {
-        if paie.engagement.numero.is_some() {
+        let Ok(p) = paie else { continue };
+        if p.engagement.numero.is_some() {
             continue;
         }
-        proposer(ctx, paie.ecrire(), &mut pris, departs)?;
+        if let Err(e) = proposer(ctx, p.ecrire(), &mut pris, departs) {
+            *paie = Err(e);
+        }
     }
-    Ok(())
 }
 
 /// LES NUMEROS QUE DES PAIES PORTERAIENT, en memoire : les numeros de contrat (`numeroter_les_contrats`) ; une paie dont le bulletin est
