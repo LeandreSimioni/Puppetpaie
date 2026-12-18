@@ -1115,12 +1115,13 @@ fn lus(racine: &Path) -> R<(Lus, Illisibles)> {
 
 /// LE REFUS D'UN FICHIER D'ENGAGEMENTS QUI NE SE LIT PAS (celui de `mois`) : ce qui ne s'y lit pas, quoi faire, et ce qui
 /// l'attend. Ses cartes ne se montrent pas et rien de ce mois ne se calcule tant qu'il ne se lit pas ; ce qui a besoin
-/// de ses engagements attend aussi (`Stock::les_fichiers_se_lisent_jusqu_a`, `Stock::tous_les_fichiers_se_lisent`) ; les
-/// cartes des autres mois se lisent. Remis, il se relit au geste suivant.
+/// de ses engagements attend aussi (`Stock::les_fichiers_se_lisent_jusqu_a`, `Stock::tous_les_fichiers_se_lisent`) : les
+/// mois d'apres, ou un de ses engagements peut courir, comme ce qui lit tous les engagements ; les mois d'avant se
+/// lisent. Remis, il se relit au geste suivant.
 fn illisible(mois: Mois, e: socle::echec::Echec) -> socle::echec::Echec {
     e.reformuler(|p| {
         format!(
-            "{} : le fichier de ses engagements ({}/{}.json) ne se lit pas : {} Le remettre tel qu'il était, d'une sauvegarde. D'ici là, ce mois ne se montre pas, et ce qui a besoin de ses engagements attend : les déclarations et les totaux des mois d'après, un numéro de contrat à donner, l'historique d'un salarié. Les cartes des autres mois se lisent.",
+            "{} : le fichier de ses engagements ({}/{}.json) ne se lit pas : {} Le remettre tel qu'il était, d'une sauvegarde. D'ici là, ce mois et les mois d'après, où un de ses engagements peut courir, attendent ce fichier, comme un numéro de contrat à donner et l'historique d'un salarié. Les mois d'avant se lisent.",
             mois.libelle(Graphie::Accentuee),
             DOSSIER.texte(),
             mois,
