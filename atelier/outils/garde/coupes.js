@@ -45,8 +45,10 @@ function coupes(racine) {
     if (!montre.trim()) continue;
     const st = getComputedStyle(e);
     sonde.style.font = st.font; sonde.style.letterSpacing = st.letterSpacing; sonde.textContent = montre;
-    // Une liste garde à droite la place de sa flèche (son `padding-right`) : le choix tient avant.
-    const place = e.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
+    // Une liste garde à droite la place de sa flèche (son `padding-right`) : le choix tient avant. La place se prend
+    // de la largeur entière : dans Chromium, le `clientWidth` d'une case de texte a déjà ôté ses marges intérieures.
+    const place = e.getBoundingClientRect().width - parseFloat(st.borderLeftWidth) - parseFloat(st.borderRightWidth)
+      - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
     if (sonde.getBoundingClientRect().width > place + 1) noter(`${e.matches("select") ? "liste" : "case"} coupée (${dire(e)})`, montre);
   }
   sonde.remove();
