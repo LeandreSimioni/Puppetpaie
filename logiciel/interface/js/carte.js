@@ -764,7 +764,8 @@ function peindreLaPaie(div) {
 
 /** LE MONTANT DE CHAQUE LIGNE, tel que la paie rendue le dit (`carte.lignes`), sous la colonne du montant : il suit la
  *  touche, même quand la carte ne se redessine pas sous les doigts (`onYTape`). Un montant `null` vide sa cellule ; un
- *  montant qui arrive s'y pose, là où la ligne a sa cellule (`montantDeLaLigne`). Une ligne sans montant dont des cases
+ *  montant qui arrive s'y pose, là où la ligne a sa cellule (`montantDeLaLigne`). Une ligne au montant le tape sous la
+ *  colonne (sa case `montant`) : il y est déjà. Une ligne sans montant dont des cases
  *  se posent sur la ligne n'en a pas (`cellule`, `avance.js`) : le montant qui lui arrive change sa mise en page, et la
  *  carte se redessine, tout de suite si le curseur n'est pas dans une de ses cases de texte, sinon quand il la quitte. */
 function peindreLesMontantsDesLignes(div) {
@@ -776,7 +777,7 @@ function peindreLesMontantsDesLignes(div) {
     const rendue = r.lignes.find((x) => x.ligne === i);
     const cellule = rangee.querySelector(":scope > .colonne.montant-rendu");
     if (cellule) cellule.outerHTML = montantDeLaLigne(rendue, i);
-    else if (rendue && rendue.montant != null) sansCellule = true;
+    else if (rendue && rendue.montant != null && !rangee.querySelector('[data-case][data-cle="montant"]')) sansCellule = true;
   });
   if (!sansCellule) return;
   if (curseurDansUneCase(div) || CALENDRIER_OUVERT) div._aRedessiner = true;

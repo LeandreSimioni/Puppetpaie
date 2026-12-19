@@ -1443,7 +1443,7 @@ fn aide_de_la_cle(c: engagement::ligne::Cle) -> Option<engagement::ligne::AideCi
 /// UNE COLONNE FIXE DES LIGNES D'UNE CARTE (`engagement::ligne::COLONNES` : « Rubrique, Jours, Quantité, Taux,
 /// Montant »), toujours la, meme vide, sur toutes les lignes : son rang (`colonne`), la cle qui la titre (`cle`), son titre, la forme de la cle qui la
 /// titre (sa largeur), son etoile (celle de la seule rubrique) et son survol, ceux de cette cle (`CeQueLitUneCase`). Le
-/// montant que le moteur calcule d'une ligne s'y montre toujours, en texte.
+/// montant que le moteur calcule d'une ligne s'y montre, en texte ; une ligne au montant l'y tape.
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct ColonneDeLigne {
     colonne: usize,

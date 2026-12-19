@@ -204,7 +204,9 @@ function poserLesCalendriers(racine, o = {}) {
     if (x.dataset.calendrier === "jour") {
       x.addEventListener("click", () => {
         if (x.disabled) return;
-        const pose = /^\d{4}-\d{2}-\d{2}$/.test(lireUnJour(x)) ? lireUnJour(x) : null;
+        // Le jour que la case montre (JJ/MM/AAAA), pour ouvrir le calendrier sur lui : le seul confort de la main.
+        const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(x.value.trim());
+        const pose = m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : null;
         ouvrirLeCalendrier(x, {
           vue: moisDOuverture(pose),
           pris: (iso) => iso === pose,

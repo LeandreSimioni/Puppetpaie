@@ -1979,7 +1979,7 @@ impl SorteDeCase {
             SorteDeCase::Chiffres => "chiffres uniquement",
             SorteDeCase::Courriel => "adresse de courriel",
             SorteDeCase::Html => "du HTML colle, nettoye par le moteur, 150 Ko au plus",
-            SorteDeCase::Jour => "AAAA-MM-JJ",
+            SorteDeCase::Jour => "JJ/MM/AAAA ou AAAA-MM-JJ",
             SorteDeCase::Mois => "AAAA-MM",
             SorteDeCase::Moment => "un jour et une heure",
             SorteDeCase::Montant => "un montant en euros",

@@ -599,7 +599,9 @@ const CASES = {
   date: {
     html: (v, o) => `<input type="text" data-case data-calendrier="jour" autocomplete="off"${
       o.prerempli == null ? ` placeholder="jj/mm/aaaa"` : prerempliDe(o, jjmmaaaa)}${valeurDeDepart(v == null ? null : jjmmaaaa(v))}>`,
-    lire: lireUnJour,
+    // Un jour part tel qu'il est tapé : le moteur le met en forme (`socle::date::Jour`, lu dans une saisie) et refuse sur
+    // sa case, en le citant, ce qui n'est pas une date.
+    lire: (x) => x.value.trim() || null,
   },
   // Des jours : le bouton qui les dit ouvre le calendrier où l'on coche ; chaque jour garde ce qu'il dit de lui-même (sa
   // quantité, son lieu, son détail : `{jour, quantite, lieu, detail}`) tant qu'il reste coché. `o.mois` : le mois dont les jours se cochent
@@ -734,15 +736,6 @@ CASES.dossier = CASES.texte;
 /** L'ADRESSE OÙ LA FENÊTRE SERT UN DOCUMENT QUE LA ROUTE NOMME (`adresse`, `routes::ouverture::DocumentMontre`), refaite à
  *  chaque fois : le document a pu changer depuis. */
 const adresseDuDocument = (d) => `${d.adresse}${d.adresse.includes("?") ? "&" : "?"}jeton=${encodeURIComponent(JETON)}&t=${Date.now()}`;
-
-/** Un jour tapé : JJ/MM/AAAA (un ou deux chiffres pour le jour et le mois) devient AAAA-MM-JJ ; ce qui ne se lit pas
- *  comme un jour part tel quel, et le moteur le refuse en nommant sa case. */
-function lireUnJour(x) {
-  const t = x.value.trim();
-  if (!t) return null;
-  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);
-  return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : t;
-}
 
 /** Ce que dit le bouton des jours cochés : « 5–6, 9, 12–13 », sans mois quand tous sont dans celui de la case (`mois`,
  *  AAAA-MM), sinon chaque mois après ses jours (« 17–18 déc. · 9 janv. ») ; ou l'invitation. */
@@ -1001,7 +994,7 @@ function clesDeLaLigne(r, communs) {
  *  rubriques des lignes y rangent (`colonne`). Les jours du mois et ceux des mois suivants s'y cochent dans un seul
  *  calendrier. Une clé sans colonne (`colonne` vide), une liste à cocher et une clé que la route place ailleurs
  *  (`place`) se posent sous leur ligne ou dans son détail. Le montant que la route rend d'une ligne se montre sous la
- *  colonne du montant (sa clé, `montant`) ; il se clique quand la route le dit (`se_vise`). */
+ *  colonne du montant (sa clé, `montant`) ; il se clique quand la route le dit (`se_vise`). Une ligne au montant y a sa case. */
 function colonnesDesLignes(lignes, communs) {
   const colonnes = TROUSSE.colonnes_de_ligne.map((x) => ({ ...x, cles: [] }));
   (lignes.length ? lignes : [{}]).forEach((l) => clesDeLaLigne(rubriqueDe(l.rubrique), communs).forEach((c) => {
