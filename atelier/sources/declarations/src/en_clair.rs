@@ -4,7 +4,8 @@
 //! plus possible tel qu'il est ») : le fichier deja ecrit, lu morceau par morceau, chaque morceau tel qu'il est ecrit,
 //! avec ce qu'il est et ce qu'il dit. Rien ne s'y recalcule et rien n'y change : le fichier reste tel qu'il part.
 //!
-//! - UNE DSN OU UN SIGNALEMENT (`dsn`) : une rangee par ligne du fichier, une partie par bloc qui commence. Le nom d'un
+//! - UNE DSN OU UN SIGNALEMENT (`dsn`) : une rangee par ligne du fichier, une partie par bloc qui commence (chaque
+//!   cotisation, chaque contrat). Le nom d'un
 //!   bloc et celui d'une rubrique sont ceux du tableau des usages (`usages-dsn-base.json` : « S21.G00.40 Contrat
 //!   (Contrat de travail, convention, mandat) », « S21.G00.40.021 Motif de recours ») ; le sens d'un code, celui de sa
 //!   liste de valeurs (`formats-dsn-base.json` : « 02 » -> « Accroissement temporaire de l'activité de l'entreprise ») :
@@ -44,14 +45,16 @@ pub fn dsn(texte: &str) -> R<Vec<RangeeEnClair>> {
     let (usages, formats) = (crate::usages::table_de(&norme)?, crate::formats::table_de(&norme)?);
     let toutes = crate::norme::versions()?.iter().map(crate::formats::table_de).collect::<R<Vec<_>>>()?;
     let mut out = Vec::new();
-    let mut bloc = None;
+    let mut precedente: Option<droit::natures::RubriqueDeLaNorme> = None;
     for ligne in lignes(texte) {
         let Some((rubrique, ecrit)) = rubrique_valeur(ligne) else { continue };
-        if bloc != Some(rubrique.bloc()) {
-            bloc = Some(rubrique.bloc());
+        // Un bloc commence quand la rubrique change de bloc, ou que son numero ne monte plus (une seconde cotisation
+        // a la suite de la premiere).
+        if !precedente.is_some_and(|p| p.du_meme_bloc(rubrique) && p < rubrique) {
             // Un bloc que le tableau ne nomme pas se dit par ce que le fichier en ecrit.
             out.push(RangeeEnClair::Partie(usages.blocs.get(&rubrique.bloc()).cloned().unwrap_or_else(|| rubrique.bloc().to_string())));
         }
+        precedente = Some(rubrique);
         let code = formats.formats.get(&rubrique).and_then(|f| f.valeurs.as_ref()).and_then(|v| v.get(ecrit));
         let forme = toutes.iter().find_map(|t| t.formats.get(&rubrique).and_then(|f| f.forme));
         let dit = match (code, forme) {
@@ -69,6 +72,10 @@ pub fn dsn(texte: &str) -> R<Vec<RangeeEnClair>> {
 /// precedent la premiere remplie).
 pub fn dpae(texte: &str) -> Vec<RangeeEnClair> {
     let enregistrements = crate::dpae::lire_enregistrements(texte);
+    // Un fichier qui ne se decoupe pas en enregistrements se montre entier, tel qu'il est ecrit.
+    if enregistrements.is_empty() {
+        return vec![RangeeEnClair::Valeur { nom: None, dit: texte.trim().to_string(), fichier: texte.to_string() }];
+    }
     let plusieurs = enregistrements.len() > 1;
     let mut out = Vec::new();
     for (i, e) in enregistrements.iter().enumerate() {
@@ -88,8 +95,8 @@ pub fn dpae(texte: &str) -> Vec<RangeeEnClair> {
                 }
                 (true, None) => avant.push_str(&morceau),
                 (false, _) => {
-                    let dit = match (z.codes.iter().find(|(c, _)| *c == ecrit), z.forme) {
-                        (Some((_, libelle)), _) => libelle.to_string(),
+                    let dit = match (z.sens.and_then(|s| s(ecrit)), z.forme) {
+                        (Some(libelle), _) => libelle.to_string(),
                         (None, Some(forme)) => forme.dire(ecrit),
                         (None, None) => ecrit.to_string(),
                     };

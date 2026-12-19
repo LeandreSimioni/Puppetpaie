@@ -79,11 +79,7 @@ pub const CHAMPS: [(&str, &str, &str); 14] = [
     ("jours_essai", "N_JJ_ESSAI", "N_JJ_ESSAI"),
 ];
 
-/// L'EMPLOYEUR. Ces zones restaient celles du gabarit -- un
-/// enregistrement REEL de la compagnie du poste --, et toute autre compagnie
-/// aurait declare ses embauches sous le SIRET, la raison sociale, l'adresse et
-/// le telephone de celle-la. Releve par les compagnies fictives. Elles
-/// viennent maintenant de la fiche Employeur (`employeur`), chacune a sa zone du dessin (`DESSIN`).
+/// L'EMPLOYEUR : chaque zone que la DPAE ecrit de la fiche Employeur (`employeur`), et sa zone du dessin (`DESSIN`).
 pub const EMPLOYEUR: [(&str, &str); 10] = [
     ("siret", "N_SIRET"),
     ("raison_sociale", "L_RAISON_SOC_1"),
@@ -101,7 +97,7 @@ pub const EMPLOYEUR: [(&str, &str); 10] = [
 /// v5.3_FormatDPAE_EMAIL.txt`, onglet « Format enreg ») : son libelle dans la norme (`nom`, « Réservé » pour des blancs),
 /// sa premiere et sa derniere position, comptees a partir de 1 comme le dessin les compte, ce qu'elle est (sa
 /// « Description », que montre la DPAE en clair), comment sa valeur se lit (aucune forme : telle qu'elle est ecrite) et,
-/// quand la norme les dit, ses codes et leur sens.
+/// quand la norme dit ses codes, le sens d'un code (le type qui les dit : `TypeContratDpae`, `sens_de_la_version`).
 #[derive(Debug, Clone, Copy)]
 pub struct ZoneDuDessin {
     pub nom: &'static str,
@@ -109,11 +105,11 @@ pub struct ZoneDuDessin {
     pub fin: usize,
     pub libelle: &'static str,
     pub forme: Option<crate::formats::FormeEnClair>,
-    pub codes: &'static [(&'static str, &'static str)],
+    pub sens: Option<fn(&str) -> Option<&'static str>>,
 }
 
 const fn la_zone(nom: &'static str, debut: usize, fin: usize, libelle: &'static str) -> ZoneDuDessin {
-    ZoneDuDessin { nom, debut, fin, libelle, forme: None, codes: &[] }
+    ZoneDuDessin { nom, debut, fin, libelle, forme: None, sens: None }
 }
 
 const fn une_date(nom: &'static str, debut: usize, fin: usize, libelle: &'static str) -> ZoneDuDessin {
@@ -124,18 +120,42 @@ const fn une_heure(nom: &'static str, debut: usize, fin: usize, libelle: &'stati
     ZoneDuDessin { forme: Some(crate::formats::FormeEnClair::Heure), ..la_zone(nom, debut, fin, libelle) }
 }
 
-const fn a_codes(nom: &'static str, debut: usize, fin: usize, libelle: &'static str, codes: &'static [(&'static str, &'static str)]) -> ZoneDuDessin {
-    ZoneDuDessin { codes, ..la_zone(nom, debut, fin, libelle) }
+const fn a_codes(nom: &'static str, debut: usize, fin: usize, libelle: &'static str, sens: fn(&str) -> Option<&'static str>) -> ZoneDuDessin {
+    ZoneDuDessin { sens: Some(sens), ..la_zone(nom, debut, fin, libelle) }
 }
 
 const fn reservee(debut: usize, fin: usize) -> ZoneDuDessin {
     la_zone("Réservé", debut, fin, "Réservé")
 }
 
+/// C_VERSION d'une DPAE qui part pour de vrai, et d'une DPAE de test : « « TST » pour un message de test, « 120 » pour
+/// un message d'exploitation » (Format 120 v5.3, C_VERSION).
+pub const VERSION_REELLE: &str = "120";
+pub const VERSION_DE_TEST: &str = "TST";
+
+/// Le sens d'un C_VERSION.
+fn sens_de_la_version(code: &str) -> Option<&'static str> {
+    match code {
+        VERSION_REELLE => Some("Message d'exploitation"),
+        VERSION_DE_TEST => Some("Message de test"),
+        _ => None,
+    }
+}
+
+/// Le sens d'un C_TYPE_CONTRAT.
+fn sens_du_type_de_contrat(code: &str) -> Option<&'static str> {
+    natures::TypeContratDpae::du_code(code).map(natures::TypeContratDpae::libelle)
+}
+
+/// La zone C_VERSION, en positions comptees a partir de 0, [debut, fin) : ce qui dit une DPAE de test.
+pub fn zone_de_la_version() -> (usize, usize) {
+    zone_du_dessin("C_VERSION")
+}
+
 /// LE DESSIN D'ENREGISTREMENT DE LA DPAE, zone par zone, de la position 1 a la 989 (la 990e est la fin de ligne) : la
 /// seule table des positions, que l'ecriture (`CHAMPS`, `EMPLOYEUR`) et la DPAE en clair (`en_clair::dpae`) lisent.
 /// Chaque libelle est la « Description » du dessin, sans ce qu'elle dit du format ; celui des quatre indicateurs que le
-/// systeme positionne (I_CERTIF...) est celui de leur formalite (onglet « Formalités »). Les codes sont ceux que la
+/// systeme positionne (I_CERTIF...) est celui de leur formalite (onglet « Formalités »). Le sens d'un code est celui que la
 /// description donne (C_VERSION, C_TYPE_CONTRAT).
 pub const DESSIN: [ZoneDuDessin; 56] = [
     la_zone("L_IDENT_EMT", 1, 14, "Identifiant de l'émetteur de l'enregistrement"),
@@ -143,7 +163,7 @@ pub const DESSIN: [ZoneDuDessin; 56] = [
     reservee(19, 34),
     la_zone("C_ADR_RET_AR", 35, 64, "Adresse de retour des AR vers l'employeur"),
     la_zone("N_LG_MESS", 65, 72, "Longueur de l'enregistrement (hors entête) en nombre de caractères"),
-    a_codes("C_VERSION", 73, 75, "Version du message", &[("TST", "Message de test"), ("120", "Message d'exploitation")]),
+    a_codes("C_VERSION", 73, 75, "Version du message", sens_de_la_version),
     la_zone("C_RET_AR_LOT", 76, 77, "Code erreur traitement du lot"),
     la_zone("LIBRE", 78, 92, "Libre"),
     la_zone("LIBRE", 93, 107, "Libre"),
@@ -181,7 +201,7 @@ pub const DESSIN: [ZoneDuDessin; 56] = [
     reservee(732, 827),
     la_zone("C_DEPT_NAISS_SAL", 828, 829, "Code du département de naissance"),
     reservee(830, 864),
-    a_codes("C_TYPE_CONTRAT", 865, 865, "Code type de contrat", &[("1", "CDD"), ("2", "CDI"), ("3", "CTT")]),
+    a_codes("C_TYPE_CONTRAT", 865, 865, "Code type de contrat", sens_du_type_de_contrat),
     une_date("D_FIN_CDD", 866, 873, "Date de fin de CDD"),
     reservee(874, 884),
     la_zone("N_JJ_ESSAI", 885, 887, "Durée de la période d'essai (en jours)"),
@@ -1120,15 +1140,15 @@ impl EtatDeLaDpae {
     }
 }
 
-/// 0-based, [debut, fin). Positions du Format 120 moins un.
-pub const ZONES_RETOUR: [(&str, usize, usize); 7] = [
-    ("ret_ar_lot", 75, 77), // C_RET_AR_LOT
-    ("dossier", 424, 429),  // R_DOSSIER, la reference sous laquelle la DPAE est enregistree
-    ("retour_ar", 429, 431), // C_RETOUR_AR
-    ("certif", 970, 971),   // I_CERTIF : donnees transmises pour la DADS (CRAM)
-    ("imma", 973, 974),     // I_IMMA : demande d'immatriculation (CPAM)
-    ("mt", 974, 975),       // I_MT : medecine du travail informee
-    ("pmf5", 975, 976),     // I_PMF5 : premiere embauche dans l'etablissement (CFE-Urssaf)
+/// Chaque zone que le certificat de conformite remplit, et sa zone du dessin (`DESSIN`).
+pub const ZONES_RETOUR: [(&str, &str); 7] = [
+    ("ret_ar_lot", "C_RET_AR_LOT"),
+    ("dossier", "R_DOSSIER"), // la reference sous laquelle la DPAE est enregistree
+    ("retour_ar", "C_RETOUR_AR"),
+    ("certif", "I_CERTIF"), // donnees transmises pour la DADS (CRAM)
+    ("imma", "I_IMMA"),     // demande d'immatriculation (CPAM)
+    ("mt", "I_MT"),         // medecine du travail informee
+    ("pmf5", "I_PMF5"),     // premiere embauche dans l'etablissement (CFE-Urssaf)
 ];
 /// UNE FORMALITE QUE LE CERTIFICAT D'UNE DPAE DIT FAITE (`O` a sa zone) : I_CERTIF, I_IMMA, I_MT, I_PMF5, « Positionné
 /// par le système » (Format 120, positions 971, 974, 975, 976 :
@@ -1159,8 +1179,8 @@ impl FormaliteDpae {
 }
 
 fn zone_retour(nom: &str) -> (usize, usize) {
-    let (_, a, b) = ZONES_RETOUR.iter().find(|(n, _, _)| *n == nom).expect("zone de retour de la DPAE");
-    (*a, *b)
+    let (_, z) = ZONES_RETOUR.iter().find(|(n, _)| *n == nom).expect("zone de retour de la DPAE");
+    zone_du_dessin(z)
 }
 
 /// Une DPAE du certificat de conformite (nature 41) : chaque zone telle que l'enregistrement la porte, sans ses blancs.
@@ -1586,7 +1606,11 @@ mod tests {
         for (nom, _) in EMPLOYEUR {
             zone_employeur(nom);
         }
+        for (nom, _) in ZONES_RETOUR {
+            zone_retour(nom);
+        }
+        // « Réservé », 393-412, « 20 blancs », apres le lieu de naissance.
+        assert_eq!(reserve_apres_lieu(), (392, 412));
         assert_eq!(CodeRetourDpae::TOUS.len(), 26);
-        assert!(ZONES_RETOUR.iter().all(|z| z.2 < LONGUEUR));
     }
 }

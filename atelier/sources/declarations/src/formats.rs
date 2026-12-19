@@ -390,7 +390,7 @@ pub struct Format {
     pub forme: Option<FormeEnClair>,
 }
 
-/// COMMENT UNE VALEUR D'UNE RUBRIQUE DE LA NORME DSN SE LIT, relevee au classeur
+/// COMMENT UNE VALEUR ECRITE DANS UNE DECLARATION SE LIT ; pour une rubrique de la DSN, relevee au classeur
 /// `dsn-tableaux-categories-controles-datatypes-usages-2027.1.2-20251224.xlsx` (`moteur-atelier extraire formats`) : une
 /// date JJMMAAAA (la « Nature » Date de son type, ou sa description qui le dit), un nombre au point decimal (la
 /// « Nature » Numeric) ; ou une heure HHMM, que dit le dessin de la DPAE (`dpae::DESSIN`).

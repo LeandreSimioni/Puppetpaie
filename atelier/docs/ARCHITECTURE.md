@@ -733,7 +733,7 @@ un libellé, chacun sa forme.
 | état d'un texte de la DILA | `EtatDuTexteDila` | `droit/src/dila.rs` |
 | type d'une capture | `TypeDeCapture` | `compagnie/src/problemes.rs` |
 | rubrique de la norme | `RubriqueDeLaNorme` | `droit/src/natures.rs` |
-| comment une valeur d'une rubrique de la norme DSN se lit (une date JJMMAAAA, un nombre au point décimal), relevé au classeur de la norme ; il dit comment elle se montre en clair | `FormeEnClair` | `declarations/src/formats.rs` |
+| comment une valeur écrite dans une déclaration se lit (une date JJMMAAAA, un nombre au point décimal, une heure HHMM) : pour une rubrique de la DSN, relevé au classeur de la norme ; pour une zone de la DPAE, dit par son dessin (`dpae::DESSIN`) ; il dit comment elle se montre en clair | `FormeEnClair` | `declarations/src/formats.rs` |
 | bloc de la norme DSN (`S21.G00.40`), la rubrique sans son numéro ; le tableau des usages dit son nom (`blocs`) | `BlocDeLaNorme` | `droit/src/natures.rs` |
 | rangée d'une déclaration en clair (une DSN, un signalement, une DPAE) : le titre de la partie qui commence (un bloc, une embauche), ou un morceau du fichier tel qu'il est écrit, ce qu'il est et ce qu'il dit (`declarations::en_clair`, que montre `fichier-de-la-declaration`) | `RangeeEnClair` | `declarations/src/en_clair.rs` |
 | zone du dessin d'enregistrement de la DPAE (Format 120) : son nom à la norme, ses positions, ce qu'elle est, comment sa valeur se lit et ses codes ; la seule table des positions (`dpae::DESSIN`) | `ZoneDuDessin` | `declarations/src/dpae.rs` |

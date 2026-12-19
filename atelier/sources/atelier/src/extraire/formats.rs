@@ -491,6 +491,7 @@ fn relever_xlsx(
         };
         let description = match champ_exige(e, &r, "Description", "Fields")? {
             Some(Cellule::Texte(s)) => s.clone(),
+            Some(c) if c.vrai() => return Err(refus!("{} : la description de la rubrique n'est pas un texte ({})", rid, c.en_texte())),
             _ => String::new(),
         };
         let forme = if nature == "Date" || description.contains("JJMMAAAA") {
