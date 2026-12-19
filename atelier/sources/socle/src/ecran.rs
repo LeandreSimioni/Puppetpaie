@@ -150,6 +150,10 @@ pub struct FichierEcrit {
     #[serde(serialize_with = "crate::fichiers::ecrire_chemin")]
     pub dossier: std::path::PathBuf,
     pub ouvrir: &'static str,
+    /// Les fichiers ecrits avec lui, dans le meme dossier (le fichier pour la banque de l'etat des virements) : chacun sa
+    /// phrase et son bouton, dans la meme boite.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub avec: Vec<FichierEcrit>,
 }
 
 impl FichierEcrit {
@@ -175,12 +179,19 @@ impl FichierEcrit {
             telecharger: if zip { "Télécharger le zip" } else { TELECHARGER_LE_FICHIER },
             dossier,
             ouvrir: "Ouvrir le dossier",
+            avec: Vec::new(),
         }
     }
 
     /// Le meme, et ce qu'il faut savoir de lui (un message chacun, dans sa boite).
     pub fn sachant(self, a_savoir: Vec<String>) -> FichierEcrit {
         FichierEcrit { a_savoir, ..self }
+    }
+
+    /// Le meme, et le fichier `autre`, ecrit avec lui, que la meme boite propose sous son bouton `telecharger`.
+    pub fn avec(mut self, autre: FichierEcrit, telecharger: &'static str) -> FichierEcrit {
+        self.avec.push(FichierEcrit { telecharger, ..autre });
+        self
     }
 }
 

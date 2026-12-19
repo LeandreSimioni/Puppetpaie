@@ -833,6 +833,10 @@ pub struct Tableau {
     pub format: FormatDExport,
     #[serde(serialize_with = "nom_du_fichier")]
     pub fichier: Option<PathBuf>,
+    /// Le fichier de virements pour la banque que l'etat des virements ecrit a cote de son PDF
+    /// (`virement_sepa::RemiseDeVirements`) ; aucun pour un autre etat, ni quand un compte manque.
+    #[serde(serialize_with = "nom_du_fichier", skip_serializing_if = "Option::is_none")]
+    pub fichier_pour_la_banque: Option<PathBuf>,
     pub sous_totaux: bool,
     pub avec_total: bool,
     pub donnees_personnelles: bool,
@@ -887,6 +891,7 @@ impl Tableau {
             mois: Vec::new(),
             format: FormatDExport::Csv,
             fichier: None,
+            fichier_pour_la_banque: None,
             sous_totaux: true,
             avec_total: true,
             donnees_personnelles: false,

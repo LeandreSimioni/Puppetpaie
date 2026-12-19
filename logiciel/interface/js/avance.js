@@ -2357,6 +2357,7 @@ async function demanderSiEnregistrer() {
  *  l'explorateur). Ils se branchent par `brancherLeFichier`. */
 function gestesDuFichier(f) {
   return `<button class="primaire" data-fichier-telecharger>${echapper(f.telecharger)}</button>${
+    (f.avec || []).map((a, i) => `<button class="primaire" data-fichier-avec="${i}">${echapper(a.telecharger)}</button>`).join("")}${
     fenetreDuPoste() ? `<button class="secondaire" data-fichier-dossier>${echapper(f.ouvrir)}</button>` : ""}`;
 }
 
@@ -2391,6 +2392,11 @@ function brancherLeFichier(bloc, f) {
   const t = bloc.querySelector("[data-fichier-telecharger]");
   const enregistrer = window.pywebview && window.pywebview.api && window.pywebview.api.enregistrer_sous;
   if (t) t.onclick = () => (enregistrer ? enregistrerLeFichier(f.chemin) : telechargerLeFichier(f.adresse, f.nom));
+  // Les fichiers écrits avec lui (`avec`), chacun son bouton.
+  bloc.querySelectorAll("[data-fichier-avec]").forEach((b) => {
+    const a = f.avec[Number(b.dataset.fichierAvec)];
+    b.onclick = () => (enregistrer ? enregistrerLeFichier(a.chemin) : telechargerLeFichier(a.adresse, a.nom));
+  });
   const o = bloc.querySelector("[data-fichier-dossier]");
   if (o) o.onclick = () => ouvrirEtDire(f.dossier);
 }
@@ -2401,6 +2407,7 @@ function brancherLeFichier(bloc, f) {
 function proposerLeFichier(f) {
   ouvrirBoite(`<h3>${echapper(f.titre)}</h3>
     <p>${echapper(f.dit)}</p>
+    ${(f.avec || []).map((a) => `<p>${echapper(a.dit)}</p>`).join("")}
     ${(f.a_savoir || []).map((a) => `<div class="encart info">${echapper(a)}</div>`).join("")}
     ${encarts(f.encarts || [])}
     <div class="actions">${gestesDuFichier(f)}</div>`);

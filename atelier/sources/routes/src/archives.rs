@@ -93,7 +93,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Exporter un état (livre de paie, charges…) en tableau ou en fichier.",
         charge: &ChargeExporter::CHARGE,
         exemple: r#"{"etat":"livre-de-paie","periode":"2026-11","regroupement":"salarie","format":"csv"}"#,
-        rend: "l'état, et le fichier écrit (fichier_ecrit : celui du livre ou du tableau, et sa boîte : le télécharger, ou ouvrir son dossier) ; l'écran de ce qu'il dit et de son tableau (la régularisation CASC-SVP : ses étapes, ses gestes, dont l'envoi, une date par année ; encarts : chaque paie restée hors du journal comptable, avec la case qui la règle, remplir), qui se pose sous les gestes de l'écran des états (apres : poser_dessous)",
+        rend: "l'état, et le fichier écrit (fichier_ecrit : celui du livre ou du tableau, et sa boîte : le télécharger, ou ouvrir son dossier ; pour l'état des virements, avec lui le fichier pour la banque, avec : le télécharger) ; l'écran de ce qu'il dit et de son tableau (la régularisation CASC-SVP : ses étapes, ses gestes, dont l'envoi, une date par année ; encarts : chaque paie restée hors du journal comptable, avec la case qui la règle, remplir), qui se pose sous les gestes de l'écran des états (apres : poser_dessous)",
         refus: &[OPERATION, MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -920,7 +920,7 @@ const PREPARER_LES_VIREMENTS: Affiche = Affiche::new("Préparer les virements");
 
 /// « PRÉPARER LES VIREMENTS » DE `mois` (Leandre, 02/12/2026 : « un petit bouton préparer les virements ») : l'etat des
 /// virements de salaires du mois (`documents::etats_paie::etat_des_virements` : un virement par salarie et par date de
-/// paiement, son net, son motif, ses paies sous lui, le total), ecrit en PDF par `exporter`, qui rend son chemin. Il part
+/// paiement, son net, son motif, ses paies sous lui, le total), ecrit en PDF par `exporter`, et a cote le fichier pour la banque (`documents::virement_sepa`), dont il rend les chemins. Il part
 /// sans case.
 pub(crate) fn geste_des_virements(mois: Mois) -> GesteDeRoute<ChargeDesVirements, SansCharge, SansCharge> {
     let charge = ChargeDesVirements { etat: EtatDExport::EtatDesVirements, periode: mois, format: FormatDExport::Pdf };
@@ -1156,8 +1156,18 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
                 let lignes = t.sources.iter().map(|x| crate::ecran::LigneDuDepliant { titre: None, dit: vec![x.clone()] }).collect();
                 ecran.replis.push(crate::ecran::Depliant::de("Sources".to_string(), lignes));
             }
-            fichier_ecrit = propose(&t.fichier, &t.titre)?;
-            (t.titre.clone(), nom(&t.fichier)?.into_iter().collect(), EtatRendu::Tableau(t))
+            // Le fichier pour la banque, ecrit a cote de l'etat des virements, se propose dans la meme boite.
+            fichier_ecrit = match (propose(&t.fichier, &t.titre)?, t.fichier_pour_la_banque.as_deref()) {
+                (Some(pdf), Some(banque)) => {
+                    let dit = format!("{} : les mêmes virements, à déposer dans l'espace en ligne de la banque (virements groupés, ou remise de fichier).", NomDeFichier::du(banque)?);
+                    let autre = socle::ecran::FichierEcrit::de(&ctx.racine, banque, "Fichier pour la banque".to_string(), dit)?;
+                    Some(pdf.avec(autre, "Télécharger le fichier pour la banque"))
+                }
+                (f, _) => f,
+            };
+            let mut ecrits: Vec<String> = nom(&t.fichier)?.into_iter().collect();
+            ecrits.extend(nom(&t.fichier_pour_la_banque)?);
+            (t.titre.clone(), ecrits, EtatRendu::Tableau(t))
         }
     };
     // Le nom de chaque fichier ecrit part dans la reponse (`fichier`, `fichiers`) : la phrase le dit en mots.

@@ -1413,6 +1413,8 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     // Le nom de la compagnie tel que le bulletin l'imprime (`bulletin`, `nom_affichage`).
     let compagnie = ctx.entreprise.nom_affichage.remplie();
     let mut motif_refuse: Option<socle::echec::Echec> = None;
+    // Les virements du fichier pour la banque, et les salaries dont la fiche n'a pas d'IBAN.
+    let (mut pour_la_banque, mut sans_iban): (Vec<crate::virement_sepa::VirementPourLaBanque>, Vec<String>) = (Vec::new(), Vec::new());
     let (mut sections, mut virements, mut a_recuperer) = (Vec::new(), 0usize, false);
     let mut sans_date = Vec::new();
     for &m in &p.mois {
@@ -1441,7 +1443,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                         }
                     }
                     match crate::motif_de_virement::MotifDeVirement::de(nom, m, &contrats) {
-                        Ok(motif) => Some(motif.texte().to_string()),
+                        Ok(motif) => Some(motif),
                         Err(e) => {
                             motif_refuse.get_or_insert(e);
                             None
@@ -1453,6 +1455,15 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             if v.compte {
                 virements += 1;
             }
+            // Un virement qui a son motif part dans le fichier pour la banque, avec le compte de la fiche du salarie.
+            if let (Some(motif), Some(net), Some(le)) = (motif.clone(), v.net.filter(|n| *n > Montant::ZERO), premiere.verse_le) {
+                let compte = ctx.salaries.get(&premiere.cle_salarie).and_then(|f| f.champs.banque.clone()).filter(|b| b.iban.is_some());
+                match compte {
+                    Some(compte) => pour_la_banque.push(crate::virement_sepa::VirementPourLaBanque { nom: premiere.salarie.clone(), compte, montant: net, le, motif }),
+                    None => sans_iban.push(premiere.salarie.clone()),
+                }
+            }
+            let motif = motif.map(|x| x.texte().to_string());
             a_recuperer |= premiere.a_recuperer.is_some();
             let mut x = Ligne::nouvelle();
             x.t(C::Salarie, premiere.salarie.clone());
@@ -1482,6 +1493,27 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         avert.push(e.phrase);
     }
     avert.extend(sans_date);
+    // Le fichier pour la banque d'un mois (`virement_sepa`) : chaque virement qui a son motif, quand chaque salarie a son
+    // IBAN ; sinon il ne s'ecrit pas, et l'etat dit qui le retient.
+    let mut message_pour_la_banque = None;
+    // Un virement n'a de motif, et n'entre ici, que si la compagnie a son nom d'usage (`compagnie`).
+    if let ([mois], Some(nom), false) = (p.mois.as_slice(), compagnie, pour_la_banque.is_empty() && sans_iban.is_empty()) {
+        match (sans_iban.as_slice(), ctx.entreprise.banque.clone().filter(|b| b.iban.is_some())) {
+            ([], Some(compte)) => {
+                let remise = crate::virement_sepa::RemiseDeVirements { compagnie: nom.to_string(), compte, mois: *mois, virements: pour_la_banque };
+                match remise.message(socle::temps::secondes()) {
+                    Ok(x) => message_pour_la_banque = Some(x),
+                    Err(e) => avert.push(e.phrase),
+                }
+            }
+            ([], None) => avert.push("Le fichier pour la banque ne s'écrit pas : l'IBAN de la compagnie manque (fiche Employeur).".to_string()),
+            (manquent, _) => avert.push(format!(
+                "Le fichier pour la banque ne s'écrit pas : l'IBAN de {} manque ({}).",
+                manquent.join(", "),
+                if manquent.len() == 1 { "sa fiche" } else { "leur fiche" }
+            )),
+        }
+    }
     let mut t = Tableau::nouveau(EtatDExport::EtatDesVirements, "État des virements de salaires", p.libelle.clone());
     t.orientation = OrientationDeLaPage::Portrait;
     t.mois = p.mois.clone();
@@ -1501,6 +1533,12 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     t.sources = vec!["net à payer de chaque bulletin, prélèvement à la source déduit, et date de paiement de la paie validée (la date de versement que la DSN déclare, S21.G00.50.001) ; l'écart de chaque bulletin rectificatif que la DSN du mois porte, au dernier jour du mois, ou, quand il baisse le net, ce qui est à récupérer sur le salarié, hors des virements ; un virement par salarié et par date de paiement".to_string()];
     let total = format!("{} · {} {}", TOTAL_GENERAL, virements, if virements == 1 { "virement" } else { "virements" });
     finir_sous(ctx, &mut t, Some(&p), "etat-des-virements", d.format, d.ecrire, &total)?;
+    // Le fichier pour la banque s'ecrit a cote du PDF, sous le meme nom (`.xml`).
+    if let (true, Some(x), Some(pdf)) = (d.ecrire, message_pour_la_banque, t.fichier.clone()) {
+        let chemin = pdf.with_file_name(format!("virements-pour-la-banque-{}.xml", p.nom()));
+        std::fs::write(&chemin, x).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(socle::echec::Classe::Disque))?;
+        t.fichier_pour_la_banque = Some(chemin);
+    }
     Ok(t)
 }
 

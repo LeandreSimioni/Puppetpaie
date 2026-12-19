@@ -1,6 +1,6 @@
 //! LE MOTIF D'UN VIREMENT DE SALAIRE : ce que la banque transmet au salarie avec l'argent (le « motif du paiement non
 //! structure », `Ustrd`, AT-05 du virement SEPA). Il se fabrique ici, une fois, et se lit tel quel : l'etat des
-//! virements le montre (`etats_paie::etat_des_virements`), un fichier de virements le portera.
+//! virements le montre (`etats_paie::etat_des_virements`), le fichier pour la banque le porte (`virement_sepa`).
 //!
 //! Sa longueur : 140 caracteres au plus (`Max140Text` du guide du CFONB, index 2.99, et « 140 caracteres maximum » des
 //! Implementation Guidelines suisses : `atelier/reference/sources/iban/cfonb-guide-pain001-v2.1-extraits-20261202.md`,
@@ -89,7 +89,7 @@ fn sans_ligature(t: &str) -> String {
 
 /// Le texte translittere (« é » devient « e », `socle::texte::ascii_nfkd`), sans les caracteres que le motif ne garde
 /// pas, ses blancs ramenes a une espace ; une apostrophe separe deux mots (« L'Echappee » se lit « L Echappee »).
-fn epure(t: &str) -> String {
+pub(crate) fn epure(t: &str) -> String {
     let separe = |c: char| socle::texte::blanc(c) || matches!(c, '\'' | '’');
     let espaces: String = sans_ligature(t).chars().map(|c| if separe(c) { ' ' } else { c }).collect();
     let garde: String = socle::texte::ascii_nfkd(&espaces).chars().map(|c| if socle::texte::blanc(c) { ' ' } else { c }).filter(|c| admis(*c)).collect();
