@@ -802,21 +802,6 @@ fn deriver_par_la_table<F: SorteDeFiche>(p: &mut F::Plate, forcer: bool, source:
             (true, MotEcrit::Mot(d)) if !d.is_empty() => Some(d),
             _ => None,
         };
-        // La forme declaree tapee d'une case dont la forme lisible est vide : ce qu'on a tape est aussi ce qui se montre
-        // (« Lucie » se lit « Lucie » dans les listes, et se declare « LUCIE »).
-        if let (Some(d), Some(src)) = (&saisie, c.derive_de) {
-            let vide = match p.ecrite(src) {
-                MotEcrit::Vide => true,
-                MotEcrit::Mot(l) => l.is_empty(),
-                _ => false,
-            };
-            if vide {
-                match FauteDeCase::pose::<F::Changement>(src, d) {
-                    Ok(ch) => F::appliquer(p, ch),
-                    Err(f) => fautes.push(f),
-                }
-            }
-        }
         let lisible = match (saisie, c.derive_de) {
             (Some(d), _) => d,
             (None, Some(src)) => match (source(src), p.ecrite(src)) {
@@ -1975,7 +1960,8 @@ pub(crate) fn verdict(nom: NomDeFiche, anomalies: &[Anomalie]) -> R<(socle::text
     let phrase = match (erreurs, phrases.len()) {
         (_, 0) => socle::texte::Phrase::fixe("La fiche est juste."),
         (0, n) => socle::phrase!("À savoir sur la fiche : {}.", n),
-        (e, _) => socle::phrase!("Anomalies de la fiche : {}.", e),
+        (e, n) if e == n => socle::phrase!("Anomalies de la fiche : {}.", e),
+        (e, n) => socle::phrase!("Anomalies de la fiche : {} ; à savoir : {}.", e, n - e),
     };
     Ok((phrase, phrases))
 }

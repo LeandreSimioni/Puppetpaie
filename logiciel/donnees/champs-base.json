@@ -1391,7 +1391,6 @@
    "cle": "code_postal", "bloc": "Coordonnées", "largeur": "demie",   "exige_par": ["dsn"],
    "exige_si": {"residence_a_l_etranger": [""]},
    "libelle": "Code postal",
-   "texte": "chiffres",
    "aide": "",
    "longueur": 5,
    "exemple": "",
