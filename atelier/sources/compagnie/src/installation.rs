@@ -15,16 +15,7 @@ use socle::echec::R;
 use socle::fichiers::{dossier_du_code, CheminRelatif, NomDeFichier};
 
 /// Le journal de la fenetre, sous la racine de la compagnie qu'elle sert.
-pupub fn est_celle_du_rejeu(inst: &Path) -> R<bool> {
-    let rejeu = match BASE_DU_REJEU.read() {
-        Ok(b) => b.clone(),
-        Err(tombe) => tombe.into_inner().clone(),
-    };
-    match rejeu {
-        Some(b) => meme_dossier(&b, inst),
-        None => Ok(false),
-    }
-} const JOURNAL_INTERFACE: CheminRelatif = CheminRelatif::du_moteur("journal/interface.log");
+pub const JOURNAL_INTERFACE: CheminRelatif = CheminRelatif::du_moteur("journal/interface.log");
 /// La memoire de l'horloge d'une fictive (`horloge`), sous la racine de la compagnie : la compagnie d'essai ne la copie
 /// pas (`essai`).
 pub const FICHIER_HORLOGE: CheminRelatif = CheminRelatif::du_moteur("config/horloge.json");
