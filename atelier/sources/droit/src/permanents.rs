@@ -1072,11 +1072,7 @@ impl BrutDuMoisDeReference {
 /// articles-20261110.md`) : « selon la formule la plus avantageuse pour le salarié : 1° Soit la moyenne mensuelle des
 /// douze derniers mois [...] ; 2° Soit le tiers des trois derniers mois. Dans ce cas, toute prime ou gratification de
 /// caractère annuel ou exceptionnel, versée au salarié pendant cette période, n'est prise en compte que dans la limite
-/// d'un montant calculé à due proportion. » L'accord des laboratoires cinematographiques de la convention 3252 le redit
-/// (21/02/2008, art. 7, `atelier/reference/sources/convention-3252-accords/legifrance-accord-laboratoires-20080221-
-/// 20261204.txt` : « toute prime ou gratification de caractère annuel ou exceptionnel qui aurait été versée au salarié
-/// pendant cette période ne serait prise en compte qu'au prorata du temps de travail »), et la convention 3252 elle-meme,
-/// pour l'indemnite de licenciement (art. 4.1.3, B, KALIARTI000051948399 : « toute prime ou gratification de caractère
+/// d'un montant calculé à due proportion. » La convention 3252 le redit, pour l'indemnite de licenciement (art. 4.1.3, B, KALIARTI000051948399 : « toute prime ou gratification de caractère
 /// annuel ou exceptionnel, versée au salarié pendant cette période, n'est prise en compte que dans la limite d'un montant
 /// calculé à due proportion »). L'indemnite de depart a la retraite prend le meme salaire par le meme chemin (C. trav.
 /// D. 1237-2, `atelier/reference/sources/code-du-travail/articles-20260919.md` : « soit le douzième de la rémunération

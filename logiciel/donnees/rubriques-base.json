@@ -1274,7 +1274,7 @@
       "imposable": true,
       "conges_spectacles": true,
       "dit": "La prime versée en une fois pour l'année ; une gratification versée par douzièmes chaque mois se paie sous « Prime ».",
-      "source": "La prime ou gratification versee en une fois pour l'annee (la gratification annuelle d'un mois de salaire de l'accord des laboratoires cinematographiques de la convention 3252, art. 5, atelier/reference/sources/convention-3252-accords/legifrance-accord-laboratoires-20080221-20261204.txt) : le regime commun de `prime`, sous son nom. Seule sa place la distingue (`primes_annuelles`) : le tiers des trois derniers mois du salaire de reference d'une indemnite de fin de contrat ne la prend qu'a due proportion, trois douziemes (C. trav. R. 1234-4, 2° ; `droit::permanents::salaire_de_reference`). Une gratification versee par douziemes chaque mois se paie sous `prime` : chaque douzieme paie son mois, et le ranger ici le reduirait a trois douziemes de lui-meme, au detriment du salarie.",
+      "source": "La prime ou gratification versee en une fois pour l'annee : le regime commun de `prime`, sous son nom. Seule sa place la distingue (`primes_annuelles`) : le tiers des trois derniers mois du salaire de reference d'une indemnite de fin de contrat ne la prend qu'a due proportion, trois douziemes (C. trav. R. 1234-4, 2° ; `droit::permanents::salaire_de_reference`). Une gratification versee par douziemes chaque mois se paie sous `prime` : chaque douzieme paie son mois, et le ranger ici le reduirait a trois douziemes de lui-meme, au detriment du salarie.",
       "fondement": {
         "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
         "emetteur": "loi",
