@@ -59,4 +59,8 @@ fn le_fichier_pour_la_banque_suit_le_guide_du_virement_sepa() {
     let mut sans = remise;
     sans.virements[1].compte = compte("{}");
     assert!(sans.message(cree_le).is_err());
+    // Un BIC que la fiche admet et que le schema du message refuse (un 1 en septieme place) : pas de fichier.
+    let mut mauvais_bic = sans;
+    mauvais_bic.virements[1].compte = compte(r#"{"iban": "FR7630001000640000000000040", "bic": "ABCDFR1A"}"#);
+    assert!(mauvais_bic.message(cree_le).is_err());
 }

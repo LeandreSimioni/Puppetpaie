@@ -1164,8 +1164,7 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
             fichier_ecrit = match (propose(&t.fichier, &t.titre)?, t.fichier_pour_la_banque.as_deref()) {
                 (Some(pdf), Some(banque)) => {
                     let dit = format!("{} : les mêmes virements, à déposer dans l'espace en ligne de la banque (virements groupés, ou remise de fichier).", NomDeFichier::du(banque)?);
-                    let autre = socle::ecran::FichierEcrit::de(&ctx.racine, banque, "Fichier pour la banque".to_string(), dit)?;
-                    Some(pdf.avec(autre, "Télécharger le fichier pour la banque"))
+                    Some(pdf.avec(socle::ecran::FichierJoint::de(&ctx.racine, banque, dit, "Télécharger le fichier pour la banque")?))
                 }
                 (f, _) => f,
             };

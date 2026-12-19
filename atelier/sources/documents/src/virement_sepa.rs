@@ -43,23 +43,38 @@ pub struct RemiseDeVirements {
 
 /// Le nom tel qu'un virement l'ecrit : dans le jeu latin des banques francaises (§ 1.10), par la meme epuration que le
 /// motif (`motif_de_virement::epure`) ; refuse s'il passe 70 caracteres, ou s'il n'en reste rien.
-fn nom_du_virement(nom: &str, qui: &str) -> R<String> {
+fn nom_du_virement(nom: &str, qui: &str, fiche: &str) -> R<String> {
     let n = crate::motif_de_virement::epure(nom);
     if n.is_empty() {
         return Err(refus(format!("Le nom de {} ne s'écrit pas en lettres latines : le fichier pour la banque ne peut pas le nommer.", qui)));
     }
     if n.chars().count() > LONGUEUR_D_UN_NOM {
-        return Err(refus(format!("Le nom de {} passe {} caractères, ce qu'un virement SEPA admet : le raccourcir dans sa fiche (nom d'usage).", qui, LONGUEUR_D_UN_NOM)));
+        return Err(refus(format!("Le nom de {} passe les {} caractères qu'un virement SEPA admet : le raccourcir dans {}.", qui, LONGUEUR_D_UN_NOM, fiche)));
     }
     Ok(n)
 }
 
-/// L'IBAN d'un compte, compacte (sans blancs, en majuscules), et son BIC s'il est dit ; refuse sans IBAN.
+/// L'IBAN d'un compte, compacte (sans blancs, en majuscules), et son BIC s'il est dit ; refuse sans IBAN, ou avec un BIC
+/// que le message n'admet pas. Le schema du message (`iso20022-pain.001.001.03-20261219.xsd`, `BICIdentifier`) veut
+/// « [A-Z]{6,6}[A-Z2-9][A-NP-Z0-9]([A-Z0-9]{3,3}){0,1} » : plus etroit que la fiche (`socle::iban::faute_bic`, la regle
+/// de la DSN), il refuse un 0 ou un 1 en septieme place et un O en huitieme.
 fn iban_et_bic(compte: &droit::fiche::Banque, qui: &str) -> R<(String, Option<String>)> {
     use droit::fiche::Lue;
     let iban = compte.iban.remplie().ok_or_else(|| refus(format!("L'IBAN de {} manque (sa fiche) : le fichier pour la banque n'est pas écrit.", qui)))?;
-    Ok((socle::iban::iban_compact(iban), compte.bic.remplie().map(socle::iban::iban_compact)))
+    let bic = compte.bic.remplie().map(socle::iban::iban_compact);
+    if let Some(b) = &bic {
+        let c: Vec<char> = b.chars().collect();
+        let lettres = c.len() >= 6 && c[..6].iter().all(char::is_ascii_uppercase);
+        let septieme = c.get(6).is_some_and(|x| x.is_ascii_uppercase() || ('2'..='9').contains(x));
+        let huitieme = c.get(7).is_some_and(|x| (x.is_ascii_uppercase() && *x != 'O') || x.is_ascii_digit());
+        let agence = c.len() == 8 || (c.len() == 11 && c[8..].iter().all(|x| x.is_ascii_uppercase() || x.is_ascii_digit()));
+        if !(lettres && septieme && huitieme && agence) {
+            return Err(refus(format!("Le BIC de {} ({}) n'est pas un BIC qu'un virement SEPA admet : le vérifier dans sa fiche.", qui, b)));
+        }
+    }
+    Ok((socle::iban::iban_compact(iban), bic))
 }
+
 /// L'IBAN tel que l'etat des virements le montre : compacte, ses quatre premiers et ses quatre derniers caracteres,
 /// d'un seul mot pour ne pas se couper dans sa colonne (« FR76…0185 ») ; de quoi reconnaitre le compte sans l'ecrire en
 /// entier sur un papier qui circule.
@@ -83,7 +98,7 @@ impl RemiseDeVirements {
         if self.virements.is_empty() {
             return Err(refus("Aucun virement à écrire : le fichier pour la banque n'est pas écrit."));
         }
-        let compagnie = nom_du_virement(&self.compagnie, "la compagnie")?;
+        let compagnie = nom_du_virement(&self.compagnie, "la compagnie", "la fiche Employeur (nom d'usage)")?;
         let (iban_compagnie, bic_compagnie) = iban_et_bic(&self.compte, "la compagnie")?;
         let instant = socle::paris::ecrit::seconde::texte(cree_le);
         let aaaamm = format!("{}{}", self.mois.annee(), self.mois.mm());
@@ -127,7 +142,7 @@ impl RemiseDeVirements {
             x.push_str("<ChrgBr>SLEV</ChrgBr>\n");
             for v in du_jour {
                 rang += 1;
-                let nom = nom_du_virement(&v.nom, &v.nom)?;
+                let nom = nom_du_virement(&v.nom, &v.nom, "sa fiche")?;
                 let (iban, bic) = iban_et_bic(&v.compte, &v.nom)?;
                 x.push_str(&format!("<CdtTrfTxInf>\n<PmtId>\n<EndToEndId>SALAIRE-{}-{}</EndToEndId>\n</PmtId>\n", aaaamm, rang));
                 x.push_str(&format!("<Amt>\n<InstdAmt Ccy=\"EUR\">{}</InstdAmt>\n</Amt>\n", montant(v.montant)?));

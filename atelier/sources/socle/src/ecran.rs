@@ -150,10 +150,10 @@ pub struct FichierEcrit {
     #[serde(serialize_with = "crate::fichiers::ecrire_chemin")]
     pub dossier: std::path::PathBuf,
     pub ouvrir: &'static str,
-    /// Les fichiers ecrits avec lui, dans le meme dossier (le fichier pour la banque de l'etat des virements) : chacun sa
-    /// phrase et son bouton, dans la meme boite.
+    /// Les fichiers ecrits avec lui, dans le meme dossier (`FichierJoint`) : chacun sa phrase et son bouton, dans la
+    /// meme boite.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub avec: Vec<FichierEcrit>,
+    pub avec: Vec<FichierJoint>,
 }
 
 impl FichierEcrit {
@@ -188,13 +188,33 @@ impl FichierEcrit {
         FichierEcrit { a_savoir, ..self }
     }
 
-    /// Le meme, et le fichier `autre`, ecrit avec lui, que la meme boite propose sous son bouton `telecharger`.
-    pub fn avec(mut self, autre: FichierEcrit, telecharger: &'static str) -> FichierEcrit {
-        self.avec.push(FichierEcrit { telecharger, ..autre });
+    /// Le meme, et le fichier `joint`, ecrit avec lui, que la meme boite propose.
+    pub fn avec(mut self, joint: FichierJoint) -> FichierEcrit {
+        self.avec.push(joint);
         self
     }
 }
 
+
+/// UN FICHIER ECRIT AVEC UN AUTRE, dans le meme dossier, que la boite de l'autre propose (le fichier pour la banque de
+/// l'etat des virements, `FichierEcrit::avec`) : sa phrase, le fichier sous la compagnie et son nom, l'adresse ou la
+/// fenetre le sert et le bouton qui le telecharge ; son dossier et son titre sont ceux de l'autre.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct FichierJoint {
+    pub dit: String,
+    pub chemin: crate::fichiers::CheminRelatif,
+    pub nom: crate::fichiers::NomDeFichier,
+    pub adresse: String,
+    pub telecharger: &'static str,
+}
+
+impl FichierJoint {
+    /// Le fichier `fichier`, ecrit sous la compagnie `racine`, sa phrase `dit` et son bouton `telecharger`.
+    pub fn de(racine: &std::path::Path, fichier: &std::path::Path, dit: String, telecharger: &'static str) -> crate::echec::R<FichierJoint> {
+        let chemin = crate::fichiers::CheminRelatif::sous(racine, fichier)?;
+        Ok(FichierJoint { dit, nom: chemin.nom(), adresse: adresse_du_fichier_ecrit(&chemin), chemin, telecharger })
+    }
+}
 /// LES RANGEES QUI SE SAISISSENT DANS UN TABLEAU (les lignes prevues dans le tableau des paies de `droits-des-pieces`) :
 /// la case de la charge dont elles sont les rangees, et le bouton qui en retire une ; une rangee vide attend toujours en
 /// bas, et se remplit pour en ajouter une. Chaque colonne dit les parties qu'elle tient (`ColonneRendue::parties`), chaque rangee son rang dans la case

@@ -1336,9 +1336,8 @@ pub fn masse_salariale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 /// ce qui part au salarie (`LigneLivre::a_verser`) et son jour. Le jour d'un ecart est celui que la DSN qui le porte
 /// declare pour son versement, le dernier du mois (S21.G00.50.001, `declarations::dsn::bloc_regularisation`). UN ECART
 /// QUI REPREND UN TROP-VERSE (`LigneLivre::indu`, ce que l'ecart dit : `engagement::etats::EcartDeclare::indu`) n'est
-/// pas un virement : ni net, ni jour, ni
-/// motif ; ce que le salarie doit se dit dans sa colonne, « À récupérer sur le salarié » (`a_recuperer`, positif), hors du
-/// total des virements.
+/// pas un virement : ni net, ni jour de versement, ni motif ; ce que le salarie doit se dit dans sa colonne, « À récupérer
+/// sur le salarié » (`a_recuperer`, positif), hors du total des virements, sous le jour de sa ligne du livre (`jour`).
 struct AVerser {
     salarie: String,
     cle_salarie: droit::contexte::IdSalarie,
@@ -1346,6 +1345,7 @@ struct AVerser {
     spectacle: String,
     net: Option<Montant>,
     verse_le: Option<Jour>,
+    jour: Option<Jour>,
     a_recuperer: Option<Montant>,
 }
 
@@ -1353,7 +1353,7 @@ impl AVerser {
     /// Une ligne du livre du mois : une paie, ou un ecart.
     fn de_la_ligne(l: &LigneLivre) -> AVerser {
         let Some(origine) = l.ecart_de else {
-            return AVerser { salarie: l.salarie.clone(), cle_salarie: l.cle_salarie.clone(), contrat: l.contrat.clone(), spectacle: l.spectacle.clone(), net: l.a_verser, verse_le: l.verse_le, a_recuperer: None };
+            return AVerser { salarie: l.salarie.clone(), cle_salarie: l.cle_salarie.clone(), contrat: l.contrat.clone(), spectacle: l.spectacle.clone(), net: l.a_verser, verse_le: l.verse_le, jour: l.verse_le, a_recuperer: None };
         };
         let rectificatif = format!("écart du bulletin rectificatif {}", socle::texte::de(&origine.libelle(socle::mois::Graphie::Accentuee)));
         let spectacle = if l.spectacle.is_empty() { rectificatif } else { format!("{}, {}", l.spectacle, rectificatif) };
@@ -1361,13 +1361,13 @@ impl AVerser {
             true => (None, None, l.a_verser.map(|n| Montant::ZERO - n)),
             false => (l.a_verser, l.verse_le, None),
         };
-        AVerser { salarie: l.salarie.clone(), cle_salarie: l.cle_salarie.clone(), contrat: l.contrat.clone(), spectacle, net, verse_le, a_recuperer }
+        AVerser { salarie: l.salarie.clone(), cle_salarie: l.cle_salarie.clone(), contrat: l.contrat.clone(), spectacle, net, verse_le, jour: l.verse_le, a_recuperer }
     }
 }
 
 /// UN VIREMENT DE L'ETAT DES VIREMENTS : ce qu'un mois verse a un salarie (sa cle, pas son nom) le meme jour
-/// (`AVerser`), et son net (`net`, la somme de leurs nets verses). Ce qui n'a pas de net ou pas de date de paiement n'en est pas un
-/// (`compte` faux) : il s'ecrit a part, seul, sans motif, et ne se joint a rien.
+/// (`AVerser`), et son net (`net`, la somme de leurs nets verses). Ce qui n'a pas de net positif ou pas de date de
+/// paiement n'en est pas un (`compte` faux) : il s'ecrit a part, seul, sans motif, et ne se joint a rien.
 struct Virement<'l> {
     paies: Vec<&'l AVerser>,
     net: Option<Montant>,
@@ -1379,10 +1379,10 @@ fn virements_du_mois<'l>(lignes: &[&'l AVerser]) -> Vec<Virement<'l>> {
     let mut out: Vec<Virement<'l>> = Vec::new();
     for &l in lignes {
         let net = l.net;
-        let compte = net.is_some() && l.verse_le.is_some();
-        // Le virement du meme salarie au meme jour, quand la paie a son net et sa date.
-        let joint = match (net, l.verse_le) {
-            (Some(n), Some(jour)) => out.iter_mut().find(|v| v.compte && v.paies[0].cle_salarie == l.cle_salarie && v.paies[0].verse_le == Some(jour)).map(|v| (v, n)),
+        let compte = net.is_some_and(|n| n > Montant::ZERO) && l.verse_le.is_some();
+        // Le virement du meme salarie au meme jour, quand la paie a son net (positif) et sa date.
+        let joint = match (compte, net, l.verse_le) {
+            (true, Some(n), Some(jour)) => out.iter_mut().find(|v| v.compte && v.paies[0].cle_salarie == l.cle_salarie && v.paies[0].verse_le == Some(jour)).map(|v| (v, n)),
             _ => None,
         };
         match joint {
@@ -1413,8 +1413,8 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     // Le nom de la compagnie tel que le bulletin l'imprime (`bulletin`, `nom_affichage`).
     let compagnie = ctx.entreprise.nom_affichage.remplie();
     let mut motif_refuse: Option<socle::echec::Echec> = None;
-    // Les virements du fichier pour la banque, et les salaries dont la fiche n'a pas d'IBAN.
-    let (mut pour_la_banque, mut sans_iban): (Vec<crate::virement_sepa::VirementPourLaBanque>, Vec<String>) = (Vec::new(), Vec::new());
+    // Les virements du fichier pour la banque, et les salaries dont la fiche n'a pas d'IBAN (chacun une fois).
+    let (mut pour_la_banque, mut sans_iban): (Vec<crate::virement_sepa::VirementPourLaBanque>, Vec<(droit::contexte::IdSalarie, String)>) = (Vec::new(), Vec::new());
     let (mut sections, mut virements, mut a_recuperer) = (Vec::new(), 0usize, false);
     let mut sans_date = Vec::new();
     for &m in &p.mois {
@@ -1456,11 +1456,12 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 virements += 1;
             }
             // Un virement qui a son motif part dans le fichier pour la banque, avec le compte de la fiche du salarie.
-            if let (Some(motif), Some(net), Some(le)) = (motif.clone(), v.net.filter(|n| *n > Montant::ZERO), premiere.verse_le) {
+            if let (Some(motif), Some(net), Some(le)) = (motif.clone(), v.net, premiere.verse_le) {
                 let compte = ctx.salaries.get(&premiere.cle_salarie).and_then(|f| f.champs.banque.clone()).filter(|b| b.iban.is_some());
                 match compte {
                     Some(compte) => pour_la_banque.push(crate::virement_sepa::VirementPourLaBanque { nom: premiere.salarie.clone(), compte, montant: net, le, motif }),
-                    None => sans_iban.push(premiere.salarie.clone()),
+                    None if sans_iban.iter().any(|(cle, _)| *cle == premiere.cle_salarie) => {}
+                    None => sans_iban.push((premiere.cle_salarie.clone(), premiere.salarie.clone())),
                 }
             }
             let motif = motif.map(|x| x.texte().to_string());
@@ -1485,7 +1486,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             let iban = ctx.salaries.get(&premiere.cle_salarie).and_then(|f| f.champs.banque.as_ref()).and_then(|b| b.iban.remplie()).map(crate::virement_sepa::iban_abrege);
             x.ot(C::Iban, iban);
             x.om(C::NetPaye, v.net).om(C::ARecuperer, premiere.a_recuperer).ot(C::VerseLe, premiere.verse_le.map(|j| j.jj_mm_aaaa())).ot(C::Motif, motif);
-            rangs.push((premiere.verse_le, x));
+            rangs.push((premiere.jour, x));
         }
         // Une section par date de paiement, comme les lots du fichier pour la banque : chacune son total, celui que la
         // banque montre pour son lot ; les paies sans date a la fin.
@@ -1504,16 +1505,19 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     if compagnie.is_none() && virements > 0 {
         avert.push("Remplir le nom d'usage (fiche Employeur) : sans lui, les virements n'ont pas de motif.".to_string());
     }
+    let un_motif_manque = motif_refuse.is_some();
     if let Some(e) = motif_refuse {
         avert.push(e.phrase);
     }
     avert.extend(sans_date);
-    // Le fichier pour la banque d'un mois (`virement_sepa`) : chaque virement qui a son motif, quand chaque salarie a son
-    // IBAN ; sinon il ne s'ecrit pas, et l'etat dit qui le retient.
+    // Le fichier pour la banque d'un mois (`virement_sepa`) : chaque virement du mois, quand chacun a son motif et que
+    // chaque salarie a son IBAN ; sinon il ne s'ecrit pas, et l'etat dit ce qui le retient. Il compte les virements que
+    // l'etat compte : un virement a un net positif et une date (`Virement::compte`), et son motif (`compagnie`).
     let mut message_pour_la_banque = None;
-    // Un virement n'a de motif, et n'entre ici, que si la compagnie a son nom d'usage (`compagnie`).
-    if let ([mois], Some(nom), false) = (p.mois.as_slice(), compagnie, pour_la_banque.is_empty() && sans_iban.is_empty()) {
-        match (sans_iban.as_slice(), ctx.entreprise.banque.clone().filter(|b| b.iban.is_some())) {
+    match (p.mois.as_slice(), compagnie, virements > 0) {
+        (_, _, false) | (_, None, true) => {}
+        (_, Some(_), true) if un_motif_manque => avert.push("Le fichier pour la banque ne s'écrit pas : un virement n'a pas de motif.".to_string()),
+        ([mois], Some(nom), true) => match (sans_iban.as_slice(), ctx.entreprise.banque.clone().filter(|b| b.iban.is_some())) {
             ([], Some(compte)) => {
                 let remise = crate::virement_sepa::RemiseDeVirements { compagnie: nom.to_string(), compte, mois: *mois, virements: pour_la_banque };
                 match remise.message(socle::temps::secondes()) {
@@ -1524,10 +1528,11 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             ([], None) => avert.push("Le fichier pour la banque ne s'écrit pas : l'IBAN de la compagnie manque (fiche Employeur).".to_string()),
             (manquent, _) => avert.push(format!(
                 "Le fichier pour la banque ne s'écrit pas : l'IBAN de {} manque ({}).",
-                manquent.join(", "),
+                manquent.iter().map(|(_, n)| n.as_str()).collect::<Vec<_>>().join(", "),
                 if manquent.len() == 1 { "sa fiche" } else { "leur fiche" }
             )),
-        }
+        },
+        (_, Some(_), true) => avert.push("Le fichier pour la banque s'écrit pour un mois : choisir un seul mois.".to_string()),
     }
     let mut t = Tableau::nouveau(EtatDExport::EtatDesVirements, "État des virements de salaires", p.libelle.clone());
     t.orientation = OrientationDeLaPage::Portrait;
@@ -1551,11 +1556,22 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     t.sources = vec!["net à payer de chaque bulletin, prélèvement à la source déduit, et date de paiement de la paie validée (la date de versement que la DSN déclare, S21.G00.50.001) ; l'écart de chaque bulletin rectificatif que la DSN du mois porte, au dernier jour du mois, ou, quand il baisse le net, ce qui est à récupérer sur le salarié, hors des virements ; un virement par salarié et par date de paiement, un total par date (un lot du fichier pour la banque) ; le compte de chaque salarié et celui de la compagnie, abrégés, tels que leur fiche les dit".to_string()];
     let total = format!("{} · {} {}", TOTAL_GENERAL, virements, if virements == 1 { "virement" } else { "virements" });
     finir_sous(ctx, &mut t, Some(&p), "etat-des-virements", d.format, d.ecrire, &total)?;
-    // Le fichier pour la banque s'ecrit a cote du PDF, sous le meme nom (`.xml`).
-    if let (true, Some(x), Some(pdf)) = (d.ecrire, message_pour_la_banque, t.fichier.clone()) {
+    // Le fichier pour la banque s'ecrit a cote du PDF (`virements-pour-la-banque-<periode>.xml`). Quand il ne s'ecrit
+    // pas, celui d'un export d'avant s'efface : le dossier ne garde pas des virements que l'etat ne montre plus.
+    if let (true, Some(pdf)) = (d.ecrire, t.fichier.clone()) {
         let chemin = pdf.with_file_name(format!("virements-pour-la-banque-{}.xml", p.nom()));
-        std::fs::write(&chemin, x).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(socle::echec::Classe::Disque))?;
-        t.fichier_pour_la_banque = Some(chemin);
+        let disque = |e: std::io::Error| socle::echec::du_disque(&chemin, &e).reclasser(socle::echec::Classe::Disque);
+        match message_pour_la_banque {
+            Some(x) => {
+                std::fs::write(&chemin, x).map_err(disque)?;
+                t.fichier_pour_la_banque = Some(chemin.clone());
+            }
+            None => match std::fs::remove_file(&chemin) {
+                Ok(()) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(disque(e)),
+            },
+        }
     }
     Ok(t)
 }
