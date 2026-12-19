@@ -1194,7 +1194,7 @@ pub enum GesteDeLigne {
     /// LA LIGNE `ligne` PREND LA QUANTITE `quantite` (`null` : sa case se vide), comme si on la tapait dans sa case :
     /// une ligne qui se compte jour par jour la repartit sur ses jours (`LigneDonnee::ranger`).
     Quantite { ligne: crate::ligne::RangDeLigne, quantite: Option<crate::ligne::QuantiteDeLigne> },
-    /// LE JOUR `jour` S'AJOUTE A LA LIGNE `ligne`, nu, comme une case qu'on coche dans son calendrier : un jour d'un mois
+    /// LE JOUR `jour` S'AJOUTE A LA LIGNE `ligne`, comme une case qu'on coche dans son calendrier : un jour d'un mois
     /// suivant va a son planning (`LigneDonnee::ranger`) ; un jour qu'elle a deja ne change rien ; une ligne qui n'a pas
     /// de jours se refuse en le disant.
     AjouterUnJour { ligne: crate::ligne::RangDeLigne, jour: Jour },
@@ -1284,6 +1284,17 @@ impl GesteDeLigne {
                     match l.dates.as_mut() {
                         Some(_) if deja => {}
                         Some(dates) => {
+                            // Comme un jour coche dans son calendrier : ses jours gardent chacun sa quantite, la ligne n'en
+                            // dit plus, et le jour neuf arrive sans la sienne (`LignePaie::jours_tenus` : 4 · 3 · 3 puis un
+                            // jour ajoute, 4 · 3 · 3 · vide, 10 heures ; un cachet par jour coche, 2 cachets pour 2 jours).
+                            let unite = ctx.lu.catalogues()?.rubrique(l.rubrique.as_ref().ok_or_else(|| socle::refus!("{} : cette ligne n'a pas de rubrique.", qui))?, &mois.premier_jour())?.unite;
+                            if crate::ligne::QuantiteDeLigne::se_compte_par_jour(unite) && !dates.is_empty() {
+                                if let Some(q) = l.quantite.flatten().filter(|_| dates.iter().all(|d| d.quantite().is_none())) {
+                                    let parts = q.repartie(dates.len());
+                                    *dates = dates.iter().zip(parts).map(|(d, p)| d.portant(Some(p))).collect();
+                                }
+                                l.quantite = None;
+                            }
                             dates.push(crate::ligne::DateDeLigne::Nue(jour));
                             dates.sort_by_key(|d| d.jour());
                         }
