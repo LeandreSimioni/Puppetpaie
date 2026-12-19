@@ -802,6 +802,21 @@ fn deriver_par_la_table<F: SorteDeFiche>(p: &mut F::Plate, forcer: bool, source:
             (true, MotEcrit::Mot(d)) if !d.is_empty() => Some(d),
             _ => None,
         };
+        // La forme declaree tapee d'une case dont la forme lisible est vide : ce qu'on a tape est aussi ce qui se montre
+        // (« Lucie » se lit « Lucie » dans les listes, et se declare « LUCIE »).
+        if let (Some(d), Some(src)) = (&saisie, c.derive_de) {
+            let vide = match p.ecrite(src) {
+                MotEcrit::Vide => true,
+                MotEcrit::Mot(l) => l.is_empty(),
+                _ => false,
+            };
+            if vide {
+                match FauteDeCase::pose::<F::Changement>(src, d) {
+                    Ok(ch) => F::appliquer(p, ch),
+                    Err(f) => fautes.push(f),
+                }
+            }
+        }
         let lisible = match (saisie, c.derive_de) {
             (Some(d), _) => d,
             (None, Some(src)) => match (source(src), p.ecrite(src)) {
@@ -1952,10 +1967,16 @@ fn phrase_d_anomalie(nom: NomDeFiche, a: &Anomalie) -> R<String> {
 }
 
 /// Ce que la verification d'une fiche `nom` dit de ses anomalies : sa phrase, et une ligne par anomalie
-/// (`phrase_d_anomalie`).
+/// (`phrase_d_anomalie`). Seule une erreur est une anomalie ; un avertissement (un salarie pas encore immatricule) est
+/// une chose a savoir, et la phrase le dit sans alarmer.
 pub(crate) fn verdict(nom: NomDeFiche, anomalies: &[Anomalie]) -> R<(socle::texte::Phrase, Vec<String>)> {
     let phrases: Vec<String> = anomalies.iter().map(|a| phrase_d_anomalie(nom, a)).collect::<R<_>>()?;
-    let phrase = if phrases.is_empty() { socle::texte::Phrase::fixe("La fiche est juste.") } else { socle::phrase!("Anomalies de la fiche : {}.", phrases.len()) };
+    let erreurs = anomalies.iter().filter(|a| a.gravite == Gravite::Erreur).count();
+    let phrase = match (erreurs, phrases.len()) {
+        (_, 0) => socle::texte::Phrase::fixe("La fiche est juste."),
+        (0, n) => socle::phrase!("À savoir sur la fiche : {}.", n),
+        (e, _) => socle::phrase!("Anomalies de la fiche : {}.", e),
+    };
     Ok((phrase, phrases))
 }
 

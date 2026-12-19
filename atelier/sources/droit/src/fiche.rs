@@ -3813,7 +3813,7 @@ fiche! {
         PaysNationaliteHorsListe(String) = "pays_nationalite_hors_liste" => pays_nationalite_hors_liste,
         Adresse(String) = "adresse" => adresse,
         AdresseAffichage(String) = "adresse_affichage" => adresse_affichage,
-        CodePostal(String) = "code_postal" => code_postal,
+        CodePostal(CodePostal) = "code_postal" => code_postal,
         Commune(String) = "commune" => commune,
         CommuneAffichage(String) = "commune_affichage" => commune_affichage,
         ResidenceALEtranger(ResidenceALEtranger) = "residence_a_l_etranger" => residence_a_l_etranger,

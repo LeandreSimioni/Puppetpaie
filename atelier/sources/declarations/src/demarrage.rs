@@ -1015,7 +1015,9 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
 /// Ce qui suit le refus d'un acte quand la compagnie n'a pas fini de demarrer : toute la liste, d'un coup, sans ce que
 /// le refus `deja_dit` dit deja (un manque que le refus nomme, ou dont il donne l'explication, ne se redit pas).
 pub fn a_la_suite(ctx: &Contexte, deja_dit: &str) -> R<Option<String>> {
-    let lignes: Vec<String> = manques(ctx)?
+    // Les cases d'un meme endroit, pour un meme geste, se disent ensemble : l'endroit ne se redit pas a chaque case.
+    let mut groupes: Vec<(String, String, Vec<String>)> = Vec::new();
+    for (x, b) in manques(ctx)?
         .iter()
         .filter_map(|x| x.bloque.as_ref().map(|b| (x, b)))
         .filter(|(x, _)| {
@@ -1023,10 +1025,16 @@ pub fn a_la_suite(ctx: &Contexte, deja_dit: &str) -> R<Option<String>> {
             t.is_empty() || !deja_dit.contains(t)
         })
         .filter(|(x, _)| !(deja_dit.contains(&x.libelle) && x.qui.as_deref().is_none_or(|q| deja_dit.contains(q))))
-        .map(|(x, b)| format!("« {} » pour {}, dans {}", x.libelle, b, x.endroit()))
-        .collect();
-    if lignes.is_empty() {
+    {
+        let (pour, ou) = (b.to_string(), x.endroit());
+        match groupes.iter_mut().find(|(p, o, _)| *p == pour && *o == ou) {
+            Some((_, _, cases)) => cases.push(format!("« {} »", x.libelle)),
+            None => groupes.push((pour, ou, vec![format!("« {} »", x.libelle)])),
+        }
+    }
+    if groupes.is_empty() {
         return Ok(None);
     }
-    Ok(Some(format!(" Pour démarrer, il manque encore : {}.", lignes.join(" ; "))))
+    let lignes: Vec<String> = groupes.iter().map(|(pour, ou, cases)| format!("{} pour {}, dans {}", cases.join(", "), pour, ou)).collect();
+    Ok(Some(format!(" Il manque aussi {}.", lignes.join(" ; "))))
 }

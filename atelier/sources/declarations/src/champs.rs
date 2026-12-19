@@ -1947,7 +1947,7 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
             out.push(constat(
                 S::Nir,
                 Gravite::Avertissement,
-                "pas de NIR : ce salarie sera declare sous un numero technique temporaire, qui l'identifie dans la DSN mais n'ouvre aucun droit. Des que la caisse notifie le NIR ou le NIA, le saisir ici -- la premiere declaration suivante portera les deux, pour faire le lien.",
+                "sans lui, le salarié est déclaré sous un numéro temporaire, qui l'identifie dans la DSN mais ne lui ouvre aucun droit. Dès que la caisse lui donne son numéro, saisissez-le ici : la déclaration suivante portera les deux, pour faire le lien.",
             ));
         }
         if let (Some(attendue), Some(cle)) = (nir.as_deref().and_then(cle_nir), &cle) {
