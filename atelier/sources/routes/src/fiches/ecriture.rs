@@ -1760,10 +1760,17 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
                 continue;
             }
             // LA CASE QU'UNE VALEUR REDITE REMPLIT EN SE COUPANT (`droit::fiche::SaisieCollee` : le NIR redit avec sa cle)
-            // ne s'ecrit pas : la demande n'ecrit que ce qu'elle attend. La cle se saisit au geste d'apres, et la verification
-            // de la fiche la juge contre le NIR redit.
-            if coupees.iter().any(|s| s.suite == k && illisibles.contains(&s.case)) {
-                continue;
+            // n'est pas ce que la demande attend : telle que la fiche la montre, elle ne change rien ; autre, la demande
+            // ne l'ecrit pas et le dit.
+            if let Some(s) = coupees.iter().find(|s| s.suite == k && illisibles.contains(&s.case)) {
+                let Some(montree) = montree.as_ref() else { return Err(attente) };
+                let mut apres = montree.clone();
+                F::appliquer(&mut apres, ch);
+                if F::differentes(montree, &apres).is_empty() {
+                    continue;
+                }
+                let (case, suite) = (crate::redire::libelle_dit(F::NOM, s.case)?, crate::redire::libelle_dit(F::NOM, s.suite)?);
+                return Err(refus(format!("Saisissez d'abord {} seul, puis {} : rien n'est écrit.", case, suite)));
             }
             let (Some(montree), Some(proposee)) = (montree.as_ref(), proposee.as_ref()) else { return Err(attente) };
             let mut apres = montree.clone();

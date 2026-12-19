@@ -815,12 +815,12 @@ impl Nir {
     }
 
     /// UN NIR SAISI AVEC SA CLE, tel que la carte Vitale l'imprime (« 1 90 03 69 123 456 55 ») : range (`Nir::rangee`),
-    /// ses quinze caracteres se coupent en le NIR et sa cle (`Nir::et_sa_cle`) ; treize, ou une autre longueur : aucune
-    /// coupe.
+    /// ses quinze caracteres, dont les deux derniers sont des chiffres, se coupent en le NIR et sa cle (`Nir::et_sa_cle`) ;
+    /// une autre forme : aucune coupe.
     pub fn colle_a_sa_cle(texte: &str) -> Option<(String, String)> {
         match Nir::et_sa_cle(&Nir::rangee(texte))? {
-            (nir, Some(cle)) => Some((nir.to_string(), cle.to_string())),
-            (_, None) => None,
+            (nir, Some(cle)) if cle.chars().all(|c| c.is_ascii_digit()) => Some((nir.to_string(), cle.to_string())),
+            _ => None,
         }
     }
 

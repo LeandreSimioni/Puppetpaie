@@ -639,26 +639,24 @@ impl Liste {
 
     /// UNE SAISIE QUI PORTE AUSSI LA CASE QUI LA SUIT (un numero colle avec sa cle) : le dernier element dont la case (sa
     /// cle `cle`) est `case` et dont la valeur `sous` est un texte que `couper` coupe en deux garde la premiere partie ; la
-    /// seconde va a la case `suite`, si la liste ne la dit pas, ou si elle la dit avec la meme valeur, aux blancs pres.
-    /// La liste coupee ; `None` : rien ne se coupe, et une `suite` dite autrement laisse la saisie entiere, son type dira
-    /// ce qui ne va pas.
+    /// seconde est la valeur de la case `suite`, que la liste la dise ou non : on vient de la taper avec le numero. La
+    /// liste coupee ; `None` : rien ne se coupe.
     pub fn coupee(&self, cle: &str, sous: &str, case: &str, suite: &str, couper: impl Fn(&str) -> Option<(String, String)>) -> Option<Liste> {
         let nomme = |v: &Value, c: &str| v.get(cle).and_then(Value::as_str) == Some(c);
         let i = self.0.iter().rposition(|v| nomme(v, case))?;
         let (tete, reste) = couper(self.0[i].get(sous).and_then(Value::as_str)?)?;
         let mut out = self.0.clone();
-        match self.0.iter().rfind(|v| nomme(v, suite)).map(|v| v.get(sous)) {
-            None => {
-                let mut entree = serde_json::Map::new();
-                entree.insert(cle.to_string(), Value::String(suite.to_string()));
-                entree.insert(sous.to_string(), Value::String(reste));
-                out.push(Value::Object(entree));
-            }
-            Some(Some(Value::String(t))) if t.chars().filter(|c| !c.is_whitespace()).eq(reste.chars()) => {}
-            Some(_) => return None,
+        out[i][sous] = Value::String(tete);
+        let mut dite = false;
+        for v in out.iter_mut().filter(|v| nomme(v, suite)) {
+            v[sous] = Value::String(reste.clone());
+            dite = true;
         }
-        if let Some(o) = out[i].as_object_mut() {
-            o.insert(sous.to_string(), Value::String(tete));
+        if !dite {
+            let mut entree = serde_json::Map::new();
+            entree.insert(cle.to_string(), Value::String(suite.to_string()));
+            entree.insert(sous.to_string(), Value::String(reste));
+            out.push(Value::Object(entree));
         }
         Some(Liste(out))
     }
