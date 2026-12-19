@@ -1947,7 +1947,7 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
             out.push(constat(
                 S::Nir,
                 Gravite::Avertissement,
-                "pas de NIR : ce salarie sera declare sous un numero technique temporaire, qui l'identifie dans la DSN mais n'ouvre aucun droit. Des que la caisse notifie le NIR ou le NIA, le saisir ici -- la premiere declaration suivante portera les deux, pour faire le lien.",
+                "sans lui, le salarié est déclaré sous un numéro temporaire, qui l'identifie dans la DSN mais ne lui ouvre aucun droit. Dès que la caisse lui donne son numéro, saisissez-le ici : la déclaration suivante portera les deux, pour faire le lien.",
             ));
         }
         if let (Some(attendue), Some(cle)) = (nir.as_deref().and_then(cle_nir), &cle) {
@@ -1955,7 +1955,7 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
                 out.push(constat(
                     S::NirCle,
                     Gravite::Erreur,
-                    format!("cle incoherente avec le NIR : {} attendue. Un NIR faux passe les controles de format et se voit des mois plus tard, dans un bilan d'identification.", attendue),
+                    format!("clé incohérente avec le NIR : {} attendue. Un NIR faux passe les contrôles de format et se voit des mois plus tard, dans un bilan d'identification.", attendue),
                 ));
             }
         }
@@ -1963,9 +1963,9 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
             (None, Some(_)) => out.push(constat(
                 S::Nir,
                 Gravite::Erreur,
-                "le NIR et sa cle vont ensemble : une cle sans NIR ne verifie rien -- si le salarie n'est pas immatricule, effacer aussi la cle",
+                "le NIR et sa clé vont ensemble : une clé sans NIR ne vérifie rien ; si le salarié n'est pas immatriculé, effacer aussi la clé",
             )),
-            (Some(_), None) => out.push(constat(S::NirCle, Gravite::Erreur, "le NIR et sa cle vont ensemble : il manque la cle, les deux chiffres qui le suivent")),
+            (Some(_), None) => out.push(constat(S::NirCle, Gravite::Erreur, "le NIR et sa clé vont ensemble : il manque la clé, les deux chiffres qui le suivent")),
             _ => {}
         }
         if let (Some(nee), Some(nir)) = (d.date_naissance.dite(), &nir) {

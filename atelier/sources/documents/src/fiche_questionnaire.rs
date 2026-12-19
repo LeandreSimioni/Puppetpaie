@@ -1157,7 +1157,7 @@ pub fn fiche_depuis_reponses(rep: &ReponseLue) -> R<FicheDesReponses> {
     // sa cle, si elle est dite, celle de ses treize caracteres (`droit::fiche::CleNir::du_nir`). Une cle fausse rend la
     // reponse entiere illisible : rien ne s'ecrit, elle se redemande.
     if let Some(r) = rep.ecrite(Question::Nir) {
-        let n: String = Nir::rangee(r).chars().filter(|c| !matches!(c, '.' | '-')).collect();
+        let n = Nir::rangee(r);
         match Nir::et_sa_cle(&n).filter(|(treize, _)| forme_d_un_nir(treize)) {
             Some((treize, cle)) => {
                 let nir = Nir::lire(treize)?;

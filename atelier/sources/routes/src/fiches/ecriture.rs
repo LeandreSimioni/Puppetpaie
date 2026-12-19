@@ -87,11 +87,11 @@ pub(crate) trait SorteDeFiche: FicheDatee<Plate: FicheSaisie> {
     fn entete(_ctx: &Contexte, _cle: Option<&Self::Cle>, _p: &Self::Plate) -> R<super::rendue::EnteteDeLaFiche> {
         Ok(super::rendue::EnteteDeLaFiche::aucun())
     }
-    /// CE QUE LA ROUTE `fiche` RECRIT DE LA SAISIE `liste`, posee sur la fiche `plate` (celle qu'on saisit), a chaque
+    /// CE QUE LA ROUTE `fiche` RECRIT DE LA SAISIE, posee sur la fiche `plate` (celle qu'on saisit), a chaque
     /// relecture, d'apres les cases qui viennent de changer (`changees`, de la plus ancienne a la plus recente) ; rend
     /// les cases recrites, que la page montre telles que la route les rend, et retire de `fautes` celles qu'elle a
     /// levees. Rien pour une fiche qui n'en recrit rien.
-    fn reprendre_la_saisie(_ctx: &Contexte, _liste: &socle::forme::Liste, _changees: &[CaseDeFiche], _plate: &mut Self::Plate, _fautes: &mut Vec<FauteDeCase>) -> R<Vec<CaseDeFiche>> {
+    fn reprendre_la_saisie(_ctx: &Contexte, _changees: &[CaseDeFiche], _plate: &mut Self::Plate, _fautes: &mut Vec<FauteDeCase>) -> R<Vec<CaseDeFiche>> {
         Ok(Vec::new())
     }
     /// CE QUE LA ROUTE `fiche` PROPOSE DANS LES CASES VIDES de la fiche `plate` qu'elle rend, a l'ouverture (`changees`
@@ -554,8 +554,8 @@ impl SorteDeFiche for FicheSalarieDatee {
     fn entete(ctx: &Contexte, cle: Option<&IdSalarie>, p: &ChampsSalarie) -> R<super::rendue::EnteteDeLaFiche> {
         super::rendue::entete_du_salarie(ctx, cle, p)
     }
-    fn reprendre_la_saisie(ctx: &Contexte, liste: &socle::forme::Liste, changees: &[CaseDeFiche], plate: &mut ChampsSalarie, fautes: &mut Vec<FauteDeCase>) -> R<Vec<CaseDeFiche>> {
-        super::rendue::reprendre_le_salarie(ctx, liste, changees, plate, fautes)
+    fn reprendre_la_saisie(ctx: &Contexte, changees: &[CaseDeFiche], plate: &mut ChampsSalarie, fautes: &mut Vec<FauteDeCase>) -> R<Vec<CaseDeFiche>> {
+        super::rendue::reprendre_le_salarie(ctx, changees, plate, fautes)
     }
     fn proposer(plate: &mut ChampsSalarie, changees: Option<&[CaseDeFiche]>) -> R<Vec<CaseDeFiche>> {
         super::rendue::proposer_au_salarie(plate, changees)
@@ -1727,7 +1727,7 @@ pub(crate) fn reessayer_les_refus(ctx: &Contexte, salarie: Option<&IdSalarie>) -
 fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<FicheEnregistree<F::Cle>> {
     let Enregistrement { cle, changements, depuis, note, forcer, confirme } = e;
     // UNE CASE QUE SON TYPE REFUSE refuse la fiche, avec toutes les autres : rien n'est ecrit.
-    let (changements, fautes) = droit::fiche::Changements::<F::Changement>::lire(&changements, F::montree(ctx, cle.as_ref()).as_ref()).map_err(|e| e.reclasser(Classe::MalFormee))?;
+    let (changements, fautes, coupees) = droit::fiche::Changements::<F::Changement>::lire(&changements, F::montree(ctx, cle.as_ref()).as_ref()).map_err(|e| e.reclasser(Classe::MalFormee))?;
     if !fautes.is_empty() {
         return Err(fiche_refusee(F::NOM, &champs::des_fautes(F::NOM, &fautes)?)?);
     }
@@ -1758,6 +1758,19 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
             if illisibles.contains(&k) {
                 a_redire.push(ch);
                 continue;
+            }
+            // LA CASE QU'UNE VALEUR REDITE REMPLIT EN SE COUPANT (`droit::fiche::SaisieCollee` : le NIR redit avec sa cle)
+            // n'est pas ce que la demande attend : telle que la fiche la montre, elle ne change rien ; autre, la demande
+            // ne l'ecrit pas et le dit.
+            if let Some(s) = coupees.iter().find(|s| s.suite == k && illisibles.contains(&s.case)) {
+                let Some(montree) = montree.as_ref() else { return Err(attente) };
+                let mut apres = montree.clone();
+                F::appliquer(&mut apres, ch);
+                if F::differentes(montree, &apres).is_empty() {
+                    continue;
+                }
+                let (case, suite) = (crate::redire::libelle_dit(F::NOM, s.case)?, crate::redire::libelle_dit(F::NOM, s.suite)?);
+                return Err(refus(format!("Saisissez d'abord {} seul, puis {} : rien n'est écrit.", case, suite)));
             }
             let (Some(montree), Some(proposee)) = (montree.as_ref(), proposee.as_ref()) else { return Err(attente) };
             let mut apres = montree.clone();
@@ -1952,10 +1965,17 @@ fn phrase_d_anomalie(nom: NomDeFiche, a: &Anomalie) -> R<String> {
 }
 
 /// Ce que la verification d'une fiche `nom` dit de ses anomalies : sa phrase, et une ligne par anomalie
-/// (`phrase_d_anomalie`).
+/// (`phrase_d_anomalie`). Seule une erreur est une anomalie ; un avertissement (un salarie pas encore immatricule) est
+/// une chose a savoir, et la phrase le dit sans alarmer.
 pub(crate) fn verdict(nom: NomDeFiche, anomalies: &[Anomalie]) -> R<(socle::texte::Phrase, Vec<String>)> {
     let phrases: Vec<String> = anomalies.iter().map(|a| phrase_d_anomalie(nom, a)).collect::<R<_>>()?;
-    let phrase = if phrases.is_empty() { socle::texte::Phrase::fixe("La fiche est juste.") } else { socle::phrase!("Anomalies de la fiche : {}.", phrases.len()) };
+    let erreurs = anomalies.iter().filter(|a| a.gravite == Gravite::Erreur).count();
+    let phrase = match (erreurs, phrases.len()) {
+        (_, 0) => socle::texte::Phrase::fixe("La fiche est juste."),
+        (0, n) => socle::phrase!("À savoir sur la fiche : {}.", n),
+        (e, n) if e == n => socle::phrase!("Anomalies de la fiche : {}.", e),
+        (e, n) => socle::phrase!("Anomalies de la fiche : {} ; à savoir : {}.", e, n - e),
+    };
     Ok((phrase, phrases))
 }
 

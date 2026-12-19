@@ -641,7 +641,7 @@ un libellé, chacun sa forme.
 | matricule ; celui que le moteur a donné d'office à une fiche neuve, que la fiche datée garde (`matricule_d_office`, une de ses mémoires : ni case ni note, hors de la fiche à un jour) | `Matricule` | `droit/src/fiche.rs` |
 | licence | du texte : la norme ne lui donne qu'une longueur | — |
 | nationalité déclarée | `CodeNationalite` | `droit/src/fiche.rs` |
-| code NAF, code postal | `CodeNaf`, `CodePostal` | `droit/src/fiche.rs` |
+| code NAF, code postal ; celui du salarié, que sa fiche garde tel qu’il est écrit (sa forme est une anomalie qui se force) | `CodeNaf`, `CodePostal`, `CodePostalDuSalarie` | `droit/src/fiche.rs` |
 | pays | `CodePays` | `socle/src/pays.rs` |
 | pays de résidence hors du système postal français (S21.G00.30.011, table PAY : ni la France, ni ses DROM-COM, ni Monaco) | `PaysHorsDuSystemePostal` | `socle/src/pays.rs` |
 | adresse d'un salarié hors du système postal français (son pays, son code de distribution à l'étranger S21.G00.30.012, et s'il garde son domicile fiscal en France, une case à cocher, et si une convention réserve l'impôt à son pays, une autre ; la voie et la localité restent `adresse` et `commune`) | `ResidenceALEtranger`, `CodeDeDistributionALEtranger` | `droit/src/fiche.rs` |
@@ -854,7 +854,7 @@ un libellé, chacun sa forme.
 
 **Le détail**
 
-- **NIR** : le numéro de sécurité sociale ; treize caractères, saisi il se range sans aucun blanc et en capitales
+- **NIR** : le numéro de sécurité sociale ; treize caractères, saisi il se range sans blanc, point ni tiret, et en capitales
   (`Nir::rangee`). Celui d'une pièce importée se lit par `Nir::d_une_piece` (hors forme : aucun), coupé de sa clé par
   `Nir::et_sa_cle` ; le sexe qu'il dit, `Nir::sexe`, et celui d'une fiche, `ChampsSalarie::sexe` ; sa clé, `CleNir`
   (`droit/src/fiche.rs`), celle d'un `Nir` par `CleNir::du_nir`. Que portent la fiche, l'identité qu'une DSN partie a
@@ -1538,7 +1538,6 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce que le moteur sait de plus sur les cases d'une fiche qu'on saisit (celles de l'entreprise, celles d'un salarié) | `routes::fiches::Completer` | `routes/src/fiches/rendue.rs` |
 | listes que la fiche d'un salarié offre, lues une fois par réponse (les pays de naissance et de nationalité, les métiers, ce que l'entreprise dit de la déduction forfaitaire) | `routes::fiches::ListesDuSalarie` | `routes/src/fiches/rendue.rs` |
 | complémentaire santé d'un salarié au mois telle que sa fiche la fait dire (hors fiche, ce qui manque pour la payer, ou les niveaux où l'on choisit) | `routes::fiches::SanteDuSalarie` | `routes/src/fiches/rendue.rs` |
-| texte tapé d'une case que son type refuse (les quinze chiffres d'un NIR collé) | `routes::fiches::CaseTapee` | `routes/src/fiches/rendue.rs` |
 | niveau de garantie de la complémentaire santé que le barème du jour offre (son code et son libellé) | `routes::ouverture::NiveauDeSante` | `routes/src/ouverture.rs` |
 | choix d'une liste qu'une route rend (son code et son libellé ; s'il est le défaut, ce qu'il dit de lui-même une fois choisi, son groupe, le document qui le montre ; ce qu'il ouvre, `ouvre` : les parties d'une valeur faite de parties, le type d'un préavis ouvrant ses dates, ou les cases de son geste qui ne valent que pour lui, la nature d'un contrat repris ouvrant ce qu'elle demande ; une partie ou une case qu'aucun choix n'ouvre est toujours là, une autre seulement quand l'un de ceux qui l'ouvrent est choisi) | `routes::ouverture::Choix` | `routes/src/ouverture.rs` |
 | liste longue (une liste qu'un écran ne porte pas : son nom seul, les métiers au masculin ou au féminin, les rubriques d'une ligne au jour de la carte avec celles qui sont citées pour le salarié, les « Pour » de l'onglet Rubriques ; ses choix, la route `liste` les rend quand on l'ouvre) | `routes::liste::ListeLongue` | `routes/src/liste.rs` |
@@ -1769,6 +1768,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | préavis que la convention dit pour un salarié (sa durée en mois de salaire, en jours quand elle le dit ainsi, son article, ou pourquoi elle n'en donne pas ; ce que la convention en écrit est une forme de `clauses-base.json`, `SectionDuPreavis`, et ce que la loi en dit, une forme de `permanents-base.json`, `droit::permanents::ReglesDuPreavis`) | `PreavisDit` | `droit/src/clauses.rs` |
 | fiche saisie (une fiche que la table des cases juge) | `FicheSaisie` | `droit/src/fiche.rs` |
 | faute d'une case saisie | `FauteDeCase` | `droit/src/fiche.rs` |
+| saisie qui colle deux cases (le NIR et sa clé, tels que la carte Vitale les imprime), coupée avant d’être lue | `SaisieCollee` | `droit/src/fiche.rs` |
 | fiche proposée (par l'import, l'une des trois, typée) | `FicheProposee` | `import/src/proposee.rs` |
 | note d'une fiche | `NoteDeFiche` | `droit/src/fiche.rs` |
 | fiche à juger (l'une des trois, typée) | `FicheAJuger` | `declarations/src/champs.rs` |

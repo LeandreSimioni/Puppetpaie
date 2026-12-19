@@ -129,7 +129,15 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Changer des cases d'une carte ; validée, son brouillon se pose par-dessus elle.",
         charge: &ChargeCase::CHARGE,
         exemple: r#"{"mois":"2026-11","carte":{"neuve":"cddu_spectacle"},"changements":[{"case":"salarie","valeur":"FULLER"},{"case":"spectacle","valeur":"le-banc-des-menteurs"},{"case":"lignes","valeur":[{"rubrique":"cachet","quantite":{"cachets":1},"taux":150,"lieu":null,"dates":["2026-11-20"],"planning":[]}]}]}"#,
-        rend: "engagement (l'adresse de la carte écrite, à passer à valider-engagement), brouillon (chacune des cases de sa nature, null tant qu'elle n'est pas remplie ; chaque grandeur écrite par elle-même), ouvertes (quand cette écriture a fait naître sa première ligne, ce que la carte montre jusqu'à ce que l'aperçu rende sa paie : cases, chacune sa place, sa ligne née comprise, et gestes_des_lignes ; null sinon), a_completer (ce qui lui manque pour être validé, ou null), apercu (la réponse de la route apercu sur le mois qui montre la carte, une fois écrite : le net de la carte et les nombres du mois), etat_du_mois (la réponse de la route etat-du-mois sur ce mois : ses étapes telles que la carte écrite les laisse ; seulement quand l'écriture change ce qu'elles lisent de la carte : elle naît, elle part, elle devient complète ou à compléter, modifiée ou plus, ou son salarié, son spectacle, sa nature, son modèle de contrat, son début, sa fin, son métier, son numéro ou son établissement change ; absente sinon, et quand la carte part dans un autre mois), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé, et qu'il reste à compléter), carte (la carte telle que l'écriture l'a laissée, comme etat-par-engagement la rend : sorte ecrite, engagement, gestes, et etats, sa ligne entière, ou refus à leur place ; gestes : en saisie, retirer, dès la première écriture d'une carte neuve, et valider quand rien ne lui manque ; validée, tels que son brouillon les laisse : retirer, la porte des imprévus, et annuler et modifier avec lui)",
+        rend: "les clés de la réponse :
+      engagement : l'adresse de la carte écrite, à passer à valider-engagement ;
+      carte : la carte telle que l'écriture l'a laissée, comme etat-par-engagement la rend (sorte ecrite, engagement, gestes, et etats, sa ligne entière, ou refus à leur place) ; ses gestes disent ce qui se fait ensuite : en saisie, retirer, dès la première écriture d'une carte neuve, et valider quand rien ne lui manque ; validée, tels que son brouillon les laisse : retirer, la porte des imprévus, et annuler et modifier avec lui ;
+      a_completer : ce qui lui manque pour être validé, ou null ;
+      brouillon : chacune des cases de sa nature, null tant qu'elle n'est pas remplie ; chaque grandeur écrite par elle-même ;
+      apercu : la réponse de la route apercu sur le mois qui montre la carte, une fois écrite : le net de la carte et les nombres du mois ;
+      ouvertes : quand cette écriture a fait naître sa première ligne, ce que la carte montre jusqu'à ce que l'aperçu rende sa paie (cases, chacune sa place, sa ligne née comprise, et gestes_des_lignes) ; null sinon ;
+      etat_du_mois : la réponse de la route etat-du-mois sur ce mois, ses étapes telles que la carte écrite les laisse ; seulement quand l'écriture change ce qu'elles lisent de la carte (elle naît, elle part, elle devient complète ou à compléter, modifiée ou plus, ou son salarié, son spectacle, sa nature, son modèle de contrat, son début, sa fin, son métier, son numéro ou son établissement change) ; absente sinon, et quand la carte part dans un autre mois ;
+      enregistre_a : vide si rien n'a changé ; enregistre_dit : la note à montrer, l'heure de l'enregistrement, ou que rien n'a changé, et qu'il reste à compléter",
         refus: &[OPERATION, FORME, MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Brouillon,
@@ -4282,7 +4290,8 @@ pub(crate) struct Prerempli {
     /// dit pas non (`engagement::solde`). La case se montre cochee ; decochee, elle s'ecrit non.
     precarite_due: Option<bool>,
     /// CE QU'UNE LIGNE NEUVE DE CHAQUE RUBRIQUE PREND, sous son code (`lignes_preremplies`) : une ligne de cachet, le
-    /// taux du cachet du mois ou du dossier ; une ligne d'abonnement de transport, la part obligatoire.
+    /// taux du cachet du mois ou du dossier ; une ligne d'heures, celui de la derniere heure du mois ou du dossier ; une
+    /// ligne d'abonnement de transport, la part obligatoire.
     lignes: LignesPreremplies,
 }
 
@@ -4316,7 +4325,7 @@ impl Prerempli {
 pub(crate) type LignesPreremplies = BTreeMap<droit::catalogue::CodeDeRubrique, LignePreremplie>;
 
 /// Ce qu'une ligne neuve d'une rubrique prend (`Prerempli::lignes`), sous la cle de la ligne : son taux (une ligne de
-/// cachet), ou son pourcentage (`taux_majoration` : celui que la convention fixe, seul, au metier de la carte,
+/// cachet ou d'heures de travail), ou son pourcentage (`taux_majoration` : celui que la convention fixe, seul, au metier de la carte,
 /// `pourcentages_du_metier`). Chacun ne s'ecrit que dit.
 #[derive(Debug, Clone, Default, Serialize)]
 pub(crate) struct LignePreremplie {
@@ -4361,7 +4370,9 @@ fn lignes_du_metier(ctx: &Contexte, lignes: LignesPreremplies, e: &SaisieCarte, 
 /// taux saisi du dossier (`dernier_taux`) ; rien quand aucun cachet n'en dit (regle 1 : aucun texte ne fixe un taux de
 /// cachet, la compagnie saisit le sien). Chaque rubrique de cachet du catalogue de la compagnie le prend. Un mois du
 /// dossier qui ne se lit pas fait la faute de chaque carte (`CarteRendue::faute`, par `Prerempli`), pas de l'apercu. Et
-/// la part d'une ligne d'abonnement de transport neuve : la prise en charge obligatoire (C. trav. R. 3261-1).
+/// la part d'une ligne d'abonnement de transport neuve : la prise en charge obligatoire (C. trav. R. 3261-1). Et le taux
+/// d'une ligne d'heures de travail neuve, de la meme facon : celui de la derniere heure du mois, sinon du dossier
+/// (`dernier_taux_horaire`) ; rien quand aucune n'en dit.
 pub(crate) fn lignes_preremplies(ctx: &Contexte, data: &VueDuMois) -> R<LignesPreremplies> {
     // L'abonnement de transport, et chacune de ses copies, propose la prise en charge obligatoire
     // (`engagement::PART_OBLIGATOIRE_DE_L_ABONNEMENT`).
@@ -4372,13 +4383,17 @@ pub(crate) fn lignes_preremplies(ctx: &Contexte, data: &VueDuMois) -> R<LignesPr
         .map(|r| (r.code.clone(), LignePreremplie { taux: None, taux_majoration: Some(engagement::PART_OBLIGATOIRE_DE_L_ABONNEMENT) }))
         .collect();
     let taux = match engagement::stock::taux_du_mois(ctx, data)? {
-        Some(t) => t,
-        None => match engagement::stock::dernier_taux(ctx)? {
-            Some(t) => t,
-            None => return Ok(out),
-        },
+        Some(t) => Some(t),
+        None => engagement::stock::dernier_taux(ctx)?,
     };
-    out.extend(cat.iter().filter(|r| r.unite == droit::catalogue::Unite::Cachet).map(|r| (r.code.clone(), LignePreremplie { taux: Some(taux), taux_majoration: None })));
+    if let Some(taux) = taux {
+        out.extend(cat.iter().filter(|r| r.unite == droit::catalogue::Unite::Cachet).map(|r| (r.code.clone(), LignePreremplie { taux: Some(taux), taux_majoration: None })));
+    }
+    // L'heure de travail, et chacune de ses copies : un mois du dossier qui ne se lit pas ne lui laisse que sa case
+    // vide, et ne retire rien au cachet ni a l'abonnement (le mois qui ne se lit pas se dit la ou il se regarde).
+    if let Some(t) = socle::echec::de_cote(engagement::stock::dernier_taux_horaire(ctx, data))?.flatten() {
+        out.extend(cat.iter().filter(|r| r.regle() == droit::catalogue::HEURE).map(|r| (r.code.clone(), LignePreremplie { taux: Some(t), taux_majoration: None })));
+    }
     Ok(out)
 }
 

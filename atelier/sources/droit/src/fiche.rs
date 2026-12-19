@@ -131,6 +131,22 @@ struct CaseSeule {
     _valeur: socle::forme::NonLue,
 }
 
+/// UNE SAISIE QUI COLLE DEUX CASES : la case ou elle se tape, celle qui la suit, et la coupe
+/// (`socle::forme::Liste::coupee`). Le NIR colle a sa cle, tel que la carte Vitale l'imprime, se coupe en ses deux cases :
+/// c'est au logiciel de mettre en forme (atelier/AGENTS.md, « C'est au logiciel de mettre en forme »). Ses cases sont
+/// celles du salarie : seule sa fiche les nomme.
+#[derive(Debug, Clone, Copy)]
+pub struct SaisieCollee {
+    pub case: CaseDeFiche,
+    pub suite: CaseDeFiche,
+    couper: fn(&str) -> Option<(String, String)>,
+}
+
+/// Les saisies qui collent deux cases.
+fn saisies_collees() -> [SaisieCollee; 1] {
+    [SaisieCollee { case: CaseSalarie::Nir.into(), suite: CaseSalarie::NirCle.into(), couper: Nir::colle_a_sa_cle }]
+}
+
 /// UN CHANGEMENT D'UNE CASE D'UNE FICHE (`fiche!`) : il dit, case par case, si le type de la case se dit partie par
 /// partie (`FormeDeCase::PARTIES_SEPAREES`).
 pub trait ChangementDeFiche: DeserializeOwned {
@@ -145,18 +161,22 @@ impl<C: ChangementDeFiche> Changements<C> {
     /// dit partie par partie (`FormeDeCase::PARTIES_SEPAREES`) ne dit que celles qui changent, comme la liste ne dit que
     /// les cases qui changent : elle se pose sur la case telle que la fiche `montree` la montre (une fiche s'ecrit a plat,
     /// chaque case sous son nom) ; une partie qu'elle ne nomme pas garde sa valeur, une partie `null` se vide
-    /// (`socle::forme::Liste::posee_sur`). Toute autre se dit entiere.
-    pub fn lire<P: Serialize>(liste: &socle::forme::Liste, montree: Option<&P>) -> R<(Changements<C>, Vec<FauteDeCase>)> {
+    /// (`socle::forme::Liste::posee_sur`). Toute autre se dit entiere. Une saisie qui colle deux cases se coupe avant
+    /// d'etre lue (`SaisieCollee`) : les saisies coupees se rendent avec.
+    pub fn lire<P: Serialize>(liste: &socle::forme::Liste, montree: Option<&P>) -> R<(Changements<C>, Vec<FauteDeCase>, Vec<SaisieCollee>)> {
         let mut lus = Vec::new();
         let mut fautes = Vec::new();
-        let posee;
-        let liste = match montree {
-            Some(m) => {
-                posee = liste.posee_sur("case", "valeur", m, C::parties_separees);
-                &posee
-            }
-            None => liste,
+        let mut liste = match montree {
+            Some(m) => liste.posee_sur("case", "valeur", m, C::parties_separees),
+            None => liste.clone(),
         };
+        let mut coupees = Vec::new();
+        for s in saisies_collees() {
+            if let Some(l) = liste.coupee("case", "valeur", s.case.nom(), s.suite.nom(), s.couper) {
+                liste = l;
+                coupees.push(s);
+            }
+        }
         for (case, lu) in liste.chacun::<CaseSeule>("valeur").into_iter().zip(liste.chacun::<C>("valeur")) {
             let case = case.map_err(|(_, detail)| socle::echec::refus(format!("`changements` : {}", detail)))?.case;
             match lu {
@@ -164,7 +184,7 @@ impl<C: ChangementDeFiche> Changements<C> {
                 Err((chemin, phrase)) => fautes.push(FauteDeCase::de(case, chemin, phrase)),
             }
         }
-        Ok((Changements(lus), fautes))
+        Ok((Changements(lus), fautes, coupees))
     }
 }
 
@@ -762,7 +782,7 @@ impl DepartementNaissance {
 texte_borne! {
     /// LE NUMERO DE SECURITE SOCIALE d'un salarie, sans sa cle : 13 caracteres. La DPAE en ecrit 13 (N_SECU_SOC, positions
     /// 348-360 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 309-315) ; la DSN aussi (S21.G00.30.001,
-    /// X [13,13] : `logiciel/donnees/formats-dsn-base.json`). Saisi, il se range sans aucun blanc et en capitales
+    /// X [13,13] : `logiciel/donnees/formats-dsn-base.json`). Saisi, il se range sans blanc, point ni tiret, et en capitales
     /// (`Nir::rangee`) : un departement corse saisi « 2a » s'ecrit « 2A ».
     pub struct Nir : Exactement 13 "caractères" par caracteres rangee par Nir::rangee, sorte Chiffres,
         "« {texte} » a {n} caractères : un numéro de sécurité sociale en a {max}, sans sa clé, ce que la DPAE et la DSN \
@@ -770,9 +790,10 @@ texte_borne! {
 }
 
 impl Nir {
-    /// Le texte saisi `texte` dans sa forme, avant d'etre lu (`FormeDeCase::RANGER`) : sans aucun blanc, en capitales.
+    /// Le texte saisi `texte` dans sa forme, avant d'etre lu (`FormeDeCase::RANGER`) : sans aucun blanc, ni les points ou
+    /// les tirets qui en separent les groupes, en capitales.
     pub fn rangee(texte: &str) -> String {
-        sans_blancs(texte).to_uppercase()
+        sans_blancs(texte).replace(['.', '-'], "").to_uppercase()
     }
 
     /// Le sexe que dit son premier chiffre (`Sexe::du_nir`).
@@ -789,6 +810,16 @@ impl Nir {
                 let (i, _) = texte.char_indices().nth(13)?;
                 Some((&texte[..i], Some(&texte[i..])))
             }
+            _ => None,
+        }
+    }
+
+    /// UN NIR SAISI AVEC SA CLE, tel que la carte Vitale l'imprime (« 1 90 03 69 123 456 55 ») : range (`Nir::rangee`),
+    /// ses quinze caracteres, dont les deux derniers sont des chiffres, se coupent en le NIR et sa cle (`Nir::et_sa_cle`) ;
+    /// une autre forme : aucune coupe.
+    pub fn colle_a_sa_cle(texte: &str) -> Option<(String, String)> {
+        match Nir::et_sa_cle(&Nir::rangee(texte))? {
+            (nir, Some(cle)) if cle.chars().all(|c| c.is_ascii_digit()) => Some((nir.to_string(), cle.to_string())),
             _ => None,
         }
     }
@@ -1040,6 +1071,28 @@ impl Idcc {
 }
 
 notion_lue!(Idcc rangee par sans_blancs, sorte Chiffres);
+
+/// LE CODE POSTAL DU SALARIE, tel que sa fiche l'ecrit. Sa saisie se range sans aucun blanc (« 71 100 » s'ecrit
+/// « 71100 »). Sa forme (5 chiffres, comme `CodePostal`) est une anomalie de la fiche, qui se force
+/// (`declarations::champs`, la sorte et la longueur de sa ligne de `champs-base.json`) : le fichier garde ce que la
+/// compagnie a voulu, et il se lit tel qu'il est ecrit.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
+#[serde(transparent)]
+pub struct CodePostalDuSalarie(String);
+
+impl CodePostalDuSalarie {
+    /// Le code postal `texte`, tel qu'il est ecrit : sa forme est une anomalie de la fiche, pas un refus du type.
+    pub fn lire(texte: &str) -> R<CodePostalDuSalarie> {
+        Ok(CodePostalDuSalarie(texte.to_string()))
+    }
+
+    /// Le type ne refuse rien : la fiche dit l'anomalie, qui se force.
+    pub fn faute(_texte: &str) -> Option<String> {
+        None
+    }
+}
+
+notion_lue!(CodePostalDuSalarie rangee par sans_blancs, sorte Chiffres, faute a part);
 
 /// Les conventions que le moteur nomme lui-meme (une regle propre a l'une d'elles), par leur IDCC ; la CCNEAC :
 /// `clauses::IDCC_CCNEAC`.
@@ -3813,7 +3866,7 @@ fiche! {
         PaysNationaliteHorsListe(String) = "pays_nationalite_hors_liste" => pays_nationalite_hors_liste,
         Adresse(String) = "adresse" => adresse,
         AdresseAffichage(String) = "adresse_affichage" => adresse_affichage,
-        CodePostal(String) = "code_postal" => code_postal,
+        CodePostal(CodePostalDuSalarie) = "code_postal" => code_postal,
         Commune(String) = "commune" => commune,
         CommuneAffichage(String) = "commune_affichage" => commune_affichage,
         ResidenceALEtranger(ResidenceALEtranger) = "residence_a_l_etranger" => residence_a_l_etranger,
