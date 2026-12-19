@@ -1378,8 +1378,25 @@ const MARGE_CELLULE: pdf::Mesure = mesure!("3");
 /// La ligne de texte la plus longue, en caracteres, avant qu'elle raccourcisse.
 const LIGNE_DE_TEXTE: usize = 40;
 
+/// La largeur d'un mot, en caracteres moyens (`CHASSE`) : une majuscule, un « … », un M sont plus larges que la
+/// moyenne, un i ou un point plus etroits (les avances de Liberation Sans, la police des etats, en milliemes : 556 pour
+/// un chiffre, 667 a 778 pour une majuscule, 833 pour M et m, 1000 pour « … », 222 a 278 pour i, l, le point). Le mot le
+/// plus long d'une colonne s'y mesure ainsi : il ne se coupe jamais en son milieu.
+fn largeur_d_un_mot(mot: &str) -> pdf::Mesure {
+    mot.chars()
+        .map(|c| match c {
+            'M' | 'W' | 'm' | '…' => mesure!("1.8"),
+            'C' | 'D' | 'G' | 'H' | 'N' | 'O' | 'Q' | 'R' | 'U' | 'w' => mesure!("1.4"),
+            'i' | 'j' | 'l' | 'f' | 't' | 'r' | 'I' | '.' | ',' | ':' | ';' | '\'' | '!' | '|' => mesure!("0.6"),
+            c if c.is_uppercase() => mesure!("1.25"),
+            _ => pdf::Mesure::UN,
+        })
+        .sum()
+}
+
 /// La largeur de chaque colonne, en fraction de la largeur utile. Une longueur s'y compte en caracteres (gonfles d'un
-/// dixieme pour un total, de trois pour le total general), une largeur en points.
+/// dixieme pour un total, de trois pour le total general), le mot le plus long par `largeur_d_un_mot` ; une largeur en
+/// points.
 pub(crate) fn fractions(entetes: &[(String, bool)], rangees: &[(Vec<String>, SorteDeRangee)], utile: pdf::Mesure) -> Vec<pdf::Mesure> {
     use pdf::Mesure;
     let n = entetes.len();
@@ -1389,7 +1406,7 @@ pub(crate) fn fractions(entetes: &[(String, bool)], rangees: &[(Vec<String>, Sor
     for (i, (libelle, _)) in entetes.iter().enumerate() {
         mot_entete[i] = libelle.split(socle::texte::blanc).map(|m| m.chars().count()).fold(0, usize::max) * Mesure::UN;
     }
-    let gonfle = |caracteres: usize, genre: SorteDeRangee| {
+    let gonfle = |caracteres: Mesure, genre: SorteDeRangee| {
         let gonflement = match genre {
             SorteDeRangee::SousTotal | SorteDeRangee::Partie => mesure!("1.1"),
             SorteDeRangee::TotalGeneral => mesure!("1.3"),
@@ -1399,9 +1416,9 @@ pub(crate) fn fractions(entetes: &[(String, bool)], rangees: &[(Vec<String>, Sor
     };
     for (cellules, genre) in rangees {
         for (i, c) in cellules.iter().take(n).enumerate() {
-            plus_long[i] = plus_long[i].max(gonfle(c.chars().count(), *genre));
+            plus_long[i] = plus_long[i].max(gonfle(c.chars().count() * Mesure::UN, *genre));
             for m in c.split(socle::texte::blanc).filter(|m| !m.is_empty()) {
-                plus_long_mot[i] = plus_long_mot[i].max(gonfle(m.chars().count(), *genre));
+                plus_long_mot[i] = plus_long_mot[i].max(gonfle(largeur_d_un_mot(m), *genre));
             }
         }
     }
