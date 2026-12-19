@@ -33,7 +33,7 @@ fn le_fichier_pour_la_banque_suit_le_guide_du_virement_sepa() {
         mois: mars,
         virements: vec![
             virement("MARCHETOT Solène", r#"{"iban": "FR7612345007943252044000023", "bic": "AGRIFRPP"}"#, "812.40", "2026-03-31"),
-            virement("FERRAND Basile", r#"{"iban": "FR7630001000000000000000185"}"#, "1000", "2026-03-31"),
+            virement("FERRAND Basile", r#"{"iban": "FR7630001000640000000000040"}"#, "1000", "2026-03-31"),
             virement("L'ÉCUYER Zoé", r#"{"iban": "BE68539007547034"}"#, "95.05", "2026-04-02"),
         ],
     };
