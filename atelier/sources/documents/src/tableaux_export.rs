@@ -1606,8 +1606,12 @@ fn en_retrait(mut cellules: Vec<String>, genre: SorteDeRangee) -> Vec<String> {
 /// `pdf_tableau` : A4 dans le sens de l'etat (`Tableau::orientation`), l'en-tete des colonnes a chaque page, un pied
 /// numerote.
 pub fn pdf_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
-    let precise = t.sous_titre.as_ref().map(|s| format!(" — {}", s)).unwrap_or_default();
-    let sous = format!("{}{}{}", t.periode, precise, if t.donnees_personnelles { " — porte des données personnelles" } else { "" });
+    // Sous le titre : la periode, ce qui la precise quand l'etat le dit, et s'il porte des donnees personnelles.
+    let morceaux: Vec<&str> = std::iter::once(t.periode.as_str())
+        .chain(t.sous_titre.as_deref())
+        .chain(t.donnees_personnelles.then_some("porte des données personnelles"))
+        .collect();
+    let sous = morceaux.join(" — ");
     let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangees(t).into_iter().map(|(d, genre)| (t.colonnes.iter().map(|c| cellule_lisible(d, c, genre)).collect(), genre)).collect();
     let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangs.into_iter().map(|(cellules, genre)| (en_retrait(cellules, genre), genre)).collect();
     let entetes: Vec<(String, bool)> = t.colonnes.iter().map(|c| (c.libelle.clone(), c.a_droite())).collect();

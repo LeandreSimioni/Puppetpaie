@@ -524,7 +524,7 @@ pub fn ajouter_venant(inst: &Path, nom: &str, venue: Venue) -> R<Compagnie> {
     if matches!(venue, Venue::LogicielPrecedent) && compagnie::demo::dans_le_navigateur() {
         return Err(socle::echec::refus(compagnie::demo::REFUS_D_IMPORT_EN_LIGNE));
     }
-    let fictive = compagnie::demo::le_plus_ajoute_une_fictive();
+    let fictive = compagnie::demo::le_plus_ajoute_une_fictive(inst);
     let (id, dossier) = if fictive {
         IdDeCompagnie::libre(inst, IdDeCompagnie::Fictive, &NomDeFichier::lire(&format!("{}{}", PREFIXE_AJOUTEE, nom_de_dossier(&nom)))?)?
     } else {

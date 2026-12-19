@@ -684,7 +684,7 @@ un libellé, chacun sa forme.
 | numéro du ticket qui suit un retour chez l'éditeur (que le serveur du filet rend ; pas le numéro du retour, `NumeroDeRetour`) | `NumeroDeTicket` | `compagnie/src/editeur.rs` |
 | système | `Systeme` | `compagnie/src/maj.rs` |
 | clé d'archive | `CleDArchive` | `compagnie/src/maj.rs` |
-| lieu où tourne le logiciel (le navigateur de la démo en ligne, un poste, la fabrique des fictives) | `Lieu` | `compagnie/src/demo.rs` |
+| lieu où tourne une installation (le navigateur de la démo en ligne, un poste, la fabrique des fictives : l'installation d'un rejeu ou du banc) | `LieuDuLogiciel` | `compagnie/src/demo.rs` |
 | conditions d'utilisation, lues dans la page du site (`atelier/site/utilisation/index.html`, le même fichier pris dans le moteur) : leur titre, leur tête, leurs parties, leur version | `ConditionsDUtilisation` | `routes/src/accueil/conditions.rs` |
 | version des conditions d'utilisation : l'empreinte de leur texte lu | `VersionDesConditions` | `routes/src/accueil/conditions.rs` |
 | acceptation des conditions par une installation (`.conditions.json`, à côté de `logiciel/`) : la version acceptée et le jour | `AcceptationDesConditions` | `routes/src/accueil/conditions.rs` |
@@ -1060,10 +1060,10 @@ un libellé, chacun sa forme.
 - **clé d'archive** : la clé d'une archive de mise à jour publiée dans `derniere.json` : celle d'un système, ou
   `tout-systeme` (le dossier portable, qui les porte tous). `Du(Systeme)` ou `DeTous`, écrite par son texte ; que
   portent les archives prises d'une version prête (`prete.json`), les noms des archives d'une version.
-- **lieu où tourne le logiciel** : le navigateur (la démo en ligne : les fictives seules, ni import, ni envoi), un
+- **lieu où tourne une installation** : le navigateur (la démo en ligne : les fictives seules, ni import, ni envoi), un
   poste (le « + » ajoute une compagnie réelle ; une fictive n'importe pas de pièces, rien n'en part), la fabrique des
   fictives (le rejeu et le banc de l'atelier : le « + » ajoute une fictive, l'import s'y fait). Il se lit à la
-  cible et au lancement, rien ne l'écrit : `.edition.json` et `logiciel/EDITION.json`, qu'écrivaient les versions
+  cible et à l'installation, rien ne l'écrit : `.edition.json` et `logiciel/EDITION.json`, qu'écrivaient les versions
   d'avant, ne se lisent plus, et la clé `edition` d'un incident se lit et ne dit rien (`NonLue`).
 - **sorte d'une copie** : ce qu'une copie de compagnie est : une fictive (ses envois sont joués), la compagnie d'essai
   (ses dépôts partent en test), une copie de développement. Une liste du logiciel ; le marqueur

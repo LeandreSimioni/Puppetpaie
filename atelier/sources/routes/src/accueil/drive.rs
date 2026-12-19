@@ -577,7 +577,7 @@ pub(crate) fn compagnies(inst: &Path) -> R<CompagniesDuDrive> {
             }
             CeQuOnEnFait::Neuve => {
                 let mut boite = vec![format!("« {} » revient sur ce poste dans un dossier neuf. Son coffre revient aussi ; l'écran de fin de reprise dit ce qu'il reste à faire pour lui.", vu.nom)];
-                boite.extend(la_main_qu_elle_prendra(vu, compagnie::demo::le_plus_ajoute_une_fictive(), &ce_poste));
+                boite.extend(la_main_qu_elle_prendra(vu, compagnie::demo::le_plus_ajoute_une_fictive(inst), &ce_poste));
                 let gestes = if se_reprend { vec![geste_reprendre(&vu.id, boite)] } else { Vec::new() };
                 (Pastille::de(EtatDEcran::Information, "dans le Drive"), gestes)
             }
@@ -683,7 +683,7 @@ pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
     // `compagnies/` reste reelle, quelle que soit l'installation quand elle continue ; une neuve suit l'installation.
     let fictive = match commencee {
         Some((id, _, _)) => matches!(id, IdDeCompagnie::Fictive(_)),
-        None => compagnie::demo::le_plus_ajoute_une_fictive(),
+        None => compagnie::demo::le_plus_ajoute_une_fictive(inst),
     };
     if let Some((id, _, _)) = commencee.filter(|(id, _, _)| reelle_en_demo(id)) {
         return Ok(arretee(&vu, id.clone(), REELLE_EN_DEMO, "Reprise pas finie : elle ne continue pas sur ce logiciel en démo.", None, false));

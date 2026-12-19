@@ -144,12 +144,20 @@ pub fn poser_l_installation_du_rejeu(inst: Option<PathBuf>) {
     }
 }
 
-/// Un rejeu de scenario tourne (`poser_l_installation_du_rejeu`) : la fabrique des fictives (`demo::Lieu::Fabrique`).
-pub fn rejeu_en_cours() -> bool {
-    match BASE_DU_REJEU.read() {
-        Ok(b) => b.is_some(),
-        Err(tombe) => tombe.into_inner().is_some(),
-    }
+/// `inst` est l'installation d'un rejeu de scenario en cours (`poser_l_installation_du_rejeu`) : la fabrique des fictives
+/// (`demo::LieuDuLogiciel::Fabrique`).
+pub fn est_celle_du_rejeu(inst: &Path) -> bool {
+    let rejeu = match BASE_DU_REJEU.read() {
+        Ok(b) => b.clone(),
+        Err(tombe) => tombe.into_inner().clone(),
+    };
+    rejeu.is_some_and(|b| meme_dossier(&b, inst))
+}
+
+/// `a` et `b` nomment le meme dossier (`absolu` de l'un et de l'autre) ; un chemin qui ne s'ecrit pas en absolu n'en
+/// nomme aucun.
+pub fn meme_dossier(a: &Path, b: &Path) -> bool {
+    matches!((absolu(a), absolu(b)), (Ok(x), Ok(y)) if x == y)
 }
 
 /// Le fichier `p` lu en sa forme, s'il est la : `None` sans fichier.

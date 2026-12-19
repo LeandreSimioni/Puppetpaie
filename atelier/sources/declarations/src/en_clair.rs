@@ -24,7 +24,8 @@ use socle::echec::R;
 /// morceau tel qu'il est ecrit, blancs compris.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RangeeEnClair {
-    Partie(String),
+    /// Une partie : son titre (aucun : la norme ne nomme pas le bloc), et ce que le fichier ecrit d'elle (le code d'un bloc).
+    Partie { titre: Option<String>, fichier: Option<String> },
     Valeur { nom: Option<String>, dit: String, fichier: String },
 }
 
@@ -51,8 +52,8 @@ pub fn dsn(texte: &str) -> R<Vec<RangeeEnClair>> {
         // Un bloc commence quand la rubrique change de bloc, ou que son numero ne monte plus (une seconde cotisation
         // a la suite de la premiere).
         if !precedente.is_some_and(|p| p.du_meme_bloc(rubrique) && p < rubrique) {
-            // Un bloc que le tableau ne nomme pas se dit par ce que le fichier en ecrit.
-            out.push(RangeeEnClair::Partie(usages.blocs.get(&rubrique.bloc()).cloned().unwrap_or_else(|| rubrique.bloc().to_string())));
+            // Le bloc, sous le nom que le tableau lui donne, et son code tel que le fichier l'ecrit.
+            out.push(RangeeEnClair::Partie { titre: usages.blocs.get(&rubrique.bloc()).cloned(), fichier: Some(rubrique.bloc().to_string()) });
         }
         precedente = Some(rubrique);
         let code = formats.formats.get(&rubrique).and_then(|f| f.valeurs.as_ref()).and_then(|v| v.get(ecrit));
@@ -80,7 +81,7 @@ pub fn dpae(texte: &str) -> Vec<RangeeEnClair> {
     let mut out = Vec::new();
     for (i, e) in enregistrements.iter().enumerate() {
         if plusieurs {
-            out.push(RangeeEnClair::Partie(format!("Embauche {}", i + 1)));
+            out.push(RangeeEnClair::Partie { titre: Some(format!("Embauche {}", i + 1)), fichier: None });
         }
         let mut avant = String::new();
         let mut derniere: Option<usize> = None;

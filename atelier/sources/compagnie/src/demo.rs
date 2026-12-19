@@ -1,60 +1,65 @@
 //! LA DEMO. Il n'y a qu'un logiciel ; sa demo, ce sont ses COMPAGNIES FICTIVES (`installation::est_fictive`), sur un
 //! poste comme dans le navigateur (Leandre, 19/12/2026 : « Dans le vrai logiciel, on doit pouvoir faire des démos […]
-//! dans le navigateur, il n'y a que cette partie-là »). Ce qui depend de l'endroit ou il tourne (`Lieu`) se choisit ici,
-//! et nulle part ailleurs :
+//! dans le navigateur, il n'y a que cette partie-là »). Ce qui depend de l'endroit ou tourne une installation
+//! (`LieuDuLogiciel`) se choisit ici, et nulle part ailleurs :
 //! - DANS LE NAVIGATEUR (la demo en ligne, compilee pour `wasm32-wasip1`) : l'accueil ne propose que les compagnies
 //!   fictives, et son « + » ajoute une FICTIVE AJOUTEE (`installation::est_ajoutee`) ; il n'envoie a l'editeur que ce
 //!   que `editeur::ACTIONS_DU_NAVIGATEUR` nomme ;
 //! - SUR UN POSTE : toutes les compagnies, et son « + » ajoute une compagnie reelle ;
-//! - A LA FABRIQUE DES FICTIVES (le rejeu d'un scenario, le banc d'essai de l'atelier) : son « + » ajoute une fictive.
+//! - A LA FABRIQUE DES FICTIVES (l'installation d'un rejeu de scenario, celle du banc d'essai de l'atelier) : son « + »
+//!   ajoute une fictive.
 //!
 //! L'IMPORT ne reprend des pieces que dans une compagnie reelle (Leandre, 19/12/2026 : « on peut créer une fictive, on
 //! peut modifier une fictive, mais on ne peut pas importer des pièces dans une version démo ») ; seule la fabrique en
 //! reprend dans une fictive : c'est ainsi qu'une fictive livree a son passe.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use socle::echec::R;
 
-/// OU TOURNE LE LOGICIEL.
+/// OU TOURNE UNE INSTALLATION.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Lieu {
+pub enum LieuDuLogiciel {
     /// La demo en ligne.
     Navigateur,
     /// Une installation : l'installeur, une archive decompressee, un dossier portable.
     Poste,
-    /// Le rejeu d'un scenario (`installation::rejeu_en_cours`), ou le banc d'essai qui l'enregistre (`ouvrir_le_banc`).
+    /// L'installation d'un rejeu de scenario (`installation::est_celle_du_rejeu`), ou celle du banc d'essai qui
+    /// l'enregistre (`ouvrir_le_banc`).
     Fabrique,
 }
 
-/// Le banc d'essai de l'atelier, ouvert pour tout le processus (`ouvrir_le_banc`).
-static BANC: OnceLock<()> = OnceLock::new();
+/// L'installation du banc d'essai de l'atelier, pour tout le processus (`ouvrir_le_banc`).
+static BANC: OnceLock<PathBuf> = OnceLock::new();
 
-/// Le processus est le banc d'essai de l'atelier, qui enregistre un scenario (`routes::scenario::Enregistreur`).
-pub fn ouvrir_le_banc() {
-    let _ = BANC.set(());
+/// Le processus est le banc d'essai de l'atelier, qui enregistre un scenario dans l'installation `inst`
+/// (`routes::scenario::Enregistreur`).
+pub fn ouvrir_le_banc(inst: &Path) {
+    let _ = BANC.set(inst.to_path_buf());
 }
 
-/// Ou tourne le logiciel, maintenant.
-pub fn lieu() -> Lieu {
+/// Ou tourne l'installation `inst` (le dossier qui porte `logiciel/`, `compagnies/`, `fictives/`).
+pub fn lieu_de(inst: &Path) -> LieuDuLogiciel {
+    let du_banc = BANC.get().is_some_and(|b| crate::installation::meme_dossier(b, inst));
     if cfg!(target_os = "wasi") {
-        Lieu::Navigateur
-    } else if crate::installation::rejeu_en_cours() || BANC.get().is_some() {
-        Lieu::Fabrique
+        LieuDuLogiciel::Navigateur
+    } else if du_banc || crate::installation::est_celle_du_rejeu(inst) {
+        LieuDuLogiciel::Fabrique
     } else {
-        Lieu::Poste
+        LieuDuLogiciel::Poste
     }
 }
 
-/// La demo en ligne.
+/// La demo en ligne : le programme est compile pour le navigateur.
 pub fn dans_le_navigateur() -> bool {
-    lieu() == Lieu::Navigateur
+    cfg!(target_os = "wasi")
 }
 
-/// Le « + » de l'accueil ajoute une fictive (la demo en ligne, la fabrique), ou une compagnie reelle (un poste).
-pub fn le_plus_ajoute_une_fictive() -> bool {
-    lieu() != Lieu::Poste
+/// Le « + » de l'accueil de l'installation `inst` ajoute une fictive (la demo en ligne, la fabrique), ou une compagnie
+/// reelle (un poste).
+pub fn le_plus_ajoute_une_fictive(inst: &Path) -> bool {
+    lieu_de(inst) != LieuDuLogiciel::Poste
 }
 
 /// LE REFUS D'UN ENVOI DEPUIS UNE FICTIVE AJOUTEE, mot pour mot : le meme pour tout geste qui ferait partir quelque chose
@@ -90,11 +95,12 @@ pub const REFUS_D_IMPORT_EN_LIGNE: &str = "L'import n'est pas possible dans la d
 pub const REFUS_D_IMPORT_FICTIVE: &str = "L'import n'est pas possible dans une compagnie fictive : ajoutez votre compagnie par le « + » de l'accueil pour reprendre vos pièces.";
 
 /// L'import reprend-il des pieces dans la compagnie `racine` ? Rien s'il le fait ; sinon la phrase qui dit pourquoi :
-/// fermé dans la demo en ligne, et dans une fictive d'un poste ; ouvert a la fabrique.
+/// ferme dans la demo en ligne, et dans une fictive d'un poste ; ouvert a la fabrique (l'installation de `racine`).
 pub fn import_ferme(racine: &Path) -> R<Option<&'static str>> {
-    Ok(match lieu() {
-        Lieu::Navigateur => Some(REFUS_D_IMPORT_EN_LIGNE),
-        Lieu::Fabrique => None,
-        Lieu::Poste => crate::installation::est_fictive(racine)?.then_some(REFUS_D_IMPORT_FICTIVE),
+    let inst = crate::installation::IdDeCompagnie::installation_de(racine);
+    Ok(match lieu_de(&inst) {
+        LieuDuLogiciel::Navigateur => Some(REFUS_D_IMPORT_EN_LIGNE),
+        LieuDuLogiciel::Fabrique => None,
+        LieuDuLogiciel::Poste => crate::installation::est_fictive(racine)?.then_some(REFUS_D_IMPORT_FICTIVE),
     })
 }

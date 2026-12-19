@@ -433,7 +433,7 @@ fn en_clair(rangees: Vec<declarations::en_clair::RangeeEnClair>) -> socle::ecran
     let rangees = rangees
         .into_iter()
         .map(|r| match r {
-            RangeeEnClair::Partie(titre) => RangeeRendue::de(SorteDeRangee::Partie, vec![Some(titre), None]),
+            RangeeEnClair::Partie { titre, fichier } => RangeeRendue::de(SorteDeRangee::Partie, vec![titre, fichier]),
             RangeeEnClair::Valeur { nom, dit, fichier } => {
                 let rangee = RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(dit), Some(fichier)]);
                 match nom {

@@ -580,8 +580,8 @@ pub fn rejouer_et_lire(scenario: &Path, inst: &Path, options: &OptionsRejeu, arr
     let travail = inst.join("pieces-deposees");
     socle::temps::liberer();
     socle::temps::aleas_fixes();
-    // L'INSTALLATION DU REJEU : comme le banc, la fabrique des fictives (`compagnie::demo::Lieu::Fabrique`), et le moteur
-    // ne lit qu'elle (`compagnies::base`) -- rien du depot ni du poste ou l'on rejoue.
+    // L'INSTALLATION DU REJEU : comme celle du banc, la fabrique des fictives (`compagnie::demo::LieuDuLogiciel`), et le
+    // moteur ne lit qu'elle (`compagnies::base`) -- rien du depot ni du poste ou l'on rejoue.
     compagnie::installation::poser_l_installation_du_rejeu(Some(inst.clone()));
     let rendu = rejouer_les_gestes(scenario, &inst, &travail, &gestes, &instants, options, arrets, lire_au);
     compagnie::installation::poser_l_installation_du_rejeu(None);
@@ -1338,7 +1338,7 @@ mod enregistreur {
             let e = Enregistreur { dossier: dossier.to_path_buf(), inst: inst.to_path_buf(), tour: Mutex::new(deja), lectures };
             ENREGISTREUR.set(e).map_err(|_| refus("Un enregistreur est deja pose dans ce processus."))?;
             // Le banc qui enregistre est la fabrique des fictives : son « + » en ajoute une, et l'import s'y fait.
-            compagnie::demo::ouvrir_le_banc();
+            compagnie::demo::ouvrir_le_banc(inst);
             Ok(ENREGISTREUR.get().expect("pose"))
         }
 
