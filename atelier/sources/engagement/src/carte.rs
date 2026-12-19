@@ -1191,6 +1191,13 @@ pub enum GesteDeLigne {
         #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
         taux: Option<MontantUnitaire>,
     },
+    /// LA LIGNE `ligne` PREND LA QUANTITE `quantite` (`null` : sa case se vide), comme si on la tapait dans sa case :
+    /// une ligne qui se compte jour par jour la repartit sur ses jours (`LigneDonnee::ranger`).
+    Quantite { ligne: crate::ligne::RangDeLigne, quantite: Option<crate::ligne::QuantiteDeLigne> },
+    /// LE JOUR `jour` S'AJOUTE A LA LIGNE `ligne`, nu, comme une case qu'on coche dans son calendrier : un jour d'un mois
+    /// suivant va a son planning (`LigneDonnee::ranger`) ; un jour qu'elle a deja ne change rien ; une ligne qui n'a pas
+    /// de jours se refuse en le disant.
+    AjouterUnJour { ligne: crate::ligne::RangDeLigne, jour: Jour },
     /// Le jour `jour` quitte la ligne `ligne`, avec tout ce qu'il y dit (sa quantite, ses heures, son lieu).
     RetirerUnJour { ligne: crate::ligne::RangDeLigne, jour: Jour },
     /// La ligne `ligne` passe au rang `vers` (compte sans elle).
@@ -1262,6 +1269,26 @@ impl GesteDeLigne {
                 let i = rang(ligne, lignes.len())?;
                 if let Some(l) = lignes[i].as_mut() {
                     l.taux = Some(taux);
+                }
+            }
+            GesteDeLigne::Quantite { ligne, quantite } => {
+                let i = rang(ligne, lignes.len())?;
+                if let Some(l) = lignes[i].as_mut() {
+                    l.quantite = Some(quantite);
+                }
+            }
+            GesteDeLigne::AjouterUnJour { ligne, jour } => {
+                let i = rang(ligne, lignes.len())?;
+                if let Some(l) = lignes[i].as_mut() {
+                    let deja = [&l.dates, &l.planning].into_iter().flatten().flatten().any(|d| d.jour() == jour);
+                    match l.dates.as_mut() {
+                        Some(_) if deja => {}
+                        Some(dates) => {
+                            dates.push(crate::ligne::DateDeLigne::Nue(jour));
+                            dates.sort_by_key(|d| d.jour());
+                        }
+                        None => return Err(socle::refus!("{} : cette ligne ne se compte pas en jours, elle n'en prend aucun. Rien n'est écrit.", qui)),
+                    }
                 }
             }
             GesteDeLigne::RetirerUnJour { ligne, jour } => {
