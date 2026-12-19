@@ -1223,6 +1223,23 @@ impl Serialize for AucunGeste {
 /// la carte (`prerempli.lignes`).
 pub type LignesNeuves<'a> = dyn Fn(&Carte, &droit::catalogue::CodeDeRubrique) -> R<LigneDonnee> + 'a;
 
+/// La ligne `l` (de la carte du salarie `qui`, au `mois`) se compte-t-elle jour par jour (`QuantiteDeLigne::se_compte_par_jour`) ?
+fn par_jour(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, l: &LigneDonnee, qui: &str) -> R<bool> {
+    let code = l.rubrique.as_ref().ok_or_else(|| socle::refus!("{} : cette ligne n'a pas de rubrique.", qui))?;
+    Ok(crate::ligne::QuantiteDeLigne::se_compte_par_jour(ctx.lu.catalogues()?.rubrique(code, &mois.premier_jour())?.unite))
+}
+
+/// CHACUN DES JOURS DE LA LIGNE `l` DIT LA QUANTITE QU'IL PORTE, comme la page les envoie quand on coche ou qu'on vide
+/// une case (le « Détail » montre la part de chaque jour) : des jours nus prennent leur part de sa quantite
+/// (`QuantiteDeLigne::repartie`) ; des jours qui disent deja la leur ne changent pas.
+fn jours_dits(l: &mut LigneDonnee) {
+    let Some(q) = l.quantite.flatten() else { return };
+    if let Some(dates) = l.dates.as_mut().filter(|d| !d.is_empty() && d.iter().all(|x| x.quantite().is_none())) {
+        let parts = q.repartie(dates.len());
+        *dates = dates.iter().zip(parts).map(|(d, p)| d.portant(Some(p))).collect();
+    }
+}
+
 impl GesteDeLigne {
     /// Les lignes de la carte `c` une fois ce geste fait, telles qu'elles se donnent (`LignePaie::donnee`) ; `neuve` :
     /// ce qu'une ligne neuve prend. Un rang que la carte n'a pas se refuse en le disant ; `qui` : le salarie qu'il nomme.
@@ -1274,31 +1291,33 @@ impl GesteDeLigne {
             GesteDeLigne::Quantite { ligne, quantite } => {
                 let i = rang(ligne, lignes.len())?;
                 if let Some(l) = lignes[i].as_mut() {
+                    // Vider la case, comme la page : ses jours disent chacun ce qu'ils portaient, et la quantite videe a la
+                    // main reste vide (`LignePaie::jours_tenus`, une quantite tapee).
+                    if quantite.is_none() && par_jour(ctx, mois, l, qui)? {
+                        jours_dits(l);
+                    }
                     l.quantite = Some(quantite);
                 }
             }
             GesteDeLigne::AjouterUnJour { ligne, jour } => {
                 let i = rang(ligne, lignes.len())?;
                 if let Some(l) = lignes[i].as_mut() {
+                    let r = ctx.lu.catalogues()?.rubrique(l.rubrique.as_ref().ok_or_else(|| socle::refus!("{} : cette ligne n'a pas de rubrique.", qui))?, &mois.premier_jour())?;
+                    if !crate::ligne::FormeSaisie::de(&r)?.is_some_and(|f| f.cles().contains(&crate::ligne::Cle::Dates)) {
+                        return Err(socle::refus!("{} : la ligne « {} » ne se compte pas en jours, elle n'en prend aucun. Rien n'est écrit.", qui, r.libelle));
+                    }
                     let deja = [&l.dates, &l.planning].into_iter().flatten().flatten().any(|d| d.jour() == jour);
-                    match l.dates.as_mut() {
-                        Some(_) if deja => {}
-                        Some(dates) => {
-                            // Comme un jour coche dans son calendrier : ses jours gardent chacun sa quantite, la ligne n'en
-                            // dit plus, et le jour neuf arrive sans la sienne (`LignePaie::jours_tenus` : 4 · 3 · 3 puis un
-                            // jour ajoute, 4 · 3 · 3 · vide, 10 heures ; un cachet par jour coche, 2 cachets pour 2 jours).
-                            let unite = ctx.lu.catalogues()?.rubrique(l.rubrique.as_ref().ok_or_else(|| socle::refus!("{} : cette ligne n'a pas de rubrique.", qui))?, &mois.premier_jour())?.unite;
-                            if crate::ligne::QuantiteDeLigne::se_compte_par_jour(unite) && !dates.is_empty() {
-                                if let Some(q) = l.quantite.flatten().filter(|_| dates.iter().all(|d| d.quantite().is_none())) {
-                                    let parts = q.repartie(dates.len());
-                                    *dates = dates.iter().zip(parts).map(|(d, p)| d.portant(Some(p))).collect();
-                                }
-                                l.quantite = None;
-                            }
-                            dates.push(crate::ligne::DateDeLigne::Nue(jour));
-                            dates.sort_by_key(|d| d.jour());
+                    if !deja {
+                        // Comme un jour coche dans son calendrier : ses jours gardent chacun sa quantite, la ligne n'en dit
+                        // plus, et le jour neuf arrive sans la sienne (`LignePaie::jours_tenus` : 4 · 3 · 3 puis un jour
+                        // ajoute, 4 · 3 · 3 · vide, 10 heures ; un cachet par jour coche, 2 cachets pour 2 jours).
+                        if crate::ligne::QuantiteDeLigne::se_compte_par_jour(r.unite) && l.dates.as_ref().is_some_and(|d| !d.is_empty()) {
+                            jours_dits(l);
+                            l.quantite = None;
                         }
-                        None => return Err(socle::refus!("{} : cette ligne ne se compte pas en jours, elle n'en prend aucun. Rien n'est écrit.", qui)),
+                        let dates = l.dates.get_or_insert_with(Vec::new);
+                        dates.push(crate::ligne::DateDeLigne::Nue(jour));
+                        dates.sort_by_key(|d| d.jour());
                     }
                 }
             }
