@@ -4282,8 +4282,7 @@ pub(crate) struct Prerempli {
     /// dit pas non (`engagement::solde`). La case se montre cochee ; decochee, elle s'ecrit non.
     precarite_due: Option<bool>,
     /// CE QU'UNE LIGNE NEUVE DE CHAQUE RUBRIQUE PREND, sous son code (`lignes_preremplies`) : une ligne de cachet, le
-    /// taux du cachet du mois ou du dossier ; une ligne d'heures, le SMIC horaire du mois ; une ligne d'abonnement de
-    /// transport, la part obligatoire.
+    /// taux du cachet du mois ou du dossier ; une ligne d'abonnement de transport, la part obligatoire.
     lignes: LignesPreremplies,
 }
 
@@ -4362,8 +4361,7 @@ fn lignes_du_metier(ctx: &Contexte, lignes: LignesPreremplies, e: &SaisieCarte, 
 /// taux saisi du dossier (`dernier_taux`) ; rien quand aucun cachet n'en dit (regle 1 : aucun texte ne fixe un taux de
 /// cachet, la compagnie saisit le sien). Chaque rubrique de cachet du catalogue de la compagnie le prend. Un mois du
 /// dossier qui ne se lit pas fait la faute de chaque carte (`CarteRendue::faute`, par `Prerempli`), pas de l'apercu. Et
-/// la part d'une ligne d'abonnement de transport neuve : la prise en charge obligatoire (C. trav. R. 3261-1) ; le taux
-/// d'une ligne d'heures neuve : le SMIC horaire du mois.
+/// la part d'une ligne d'abonnement de transport neuve : la prise en charge obligatoire (C. trav. R. 3261-1).
 pub(crate) fn lignes_preremplies(ctx: &Contexte, data: &VueDuMois) -> R<LignesPreremplies> {
     // L'abonnement de transport, et chacune de ses copies, propose la prise en charge obligatoire
     // (`engagement::PART_OBLIGATOIRE_DE_L_ABONNEMENT`).
@@ -4373,12 +4371,6 @@ pub(crate) fn lignes_preremplies(ctx: &Contexte, data: &VueDuMois) -> R<LignesPr
         .filter(|r| r.regle() == engagement::ABONNEMENT_TRANSPORT)
         .map(|r| (r.code.clone(), LignePreremplie { taux: None, taux_majoration: Some(engagement::PART_OBLIGATOIRE_DE_L_ABONNEMENT) }))
         .collect();
-    // L'heure de travail, et chacune de ses copies, propose le SMIC horaire du premier jour du mois : le minimum que la
-    // loi fixe a tous (C. trav. L. 3231-2 ; `Contexte::smic`, le bareme livre et ses textes). Un pre-remplissage ne
-    // refuse rien : sans SMIC ce jour-la dans le bareme livre, la case reste vide ; le disque qui refuse remonte.
-    if let Ok(Some(smic)) = ctx.smic_livre(&data.mois.premier_jour())? {
-        out.extend(cat.iter().filter(|r| r.regle() == droit::catalogue::HEURE).map(|r| (r.code.clone(), LignePreremplie { taux: Some(smic), taux_majoration: None })));
-    }
     let taux = match engagement::stock::taux_du_mois(ctx, data)? {
         Some(t) => t,
         None => match engagement::stock::dernier_taux(ctx)? {
