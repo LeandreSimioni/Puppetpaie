@@ -733,6 +733,7 @@ un libellé, chacun sa forme.
 | état d'un texte de la DILA | `EtatDuTexteDila` | `droit/src/dila.rs` |
 | type d'une capture | `TypeDeCapture` | `compagnie/src/problemes.rs` |
 | rubrique de la norme | `RubriqueDeLaNorme` | `droit/src/natures.rs` |
+| rubrique écrite dans une DSN ou un signalement, en clair : la rubrique et ce qui y est écrit, tels quels, son nom au tableau des usages de la version du fichier, et le libellé du code écrit quand sa liste de valeurs le dit (`declarations::en_clair::rubriques`, que montre `fichier-de-la-declaration`) | `RubriqueEnClair` | `declarations/src/en_clair.rs` |
 | nom de fichier | `NomDeFichier` | `socle/src/fichiers.rs` |
 | chemin relatif | `CheminRelatif` | `socle/src/fichiers.rs` |
 | nom d'un fichier d'export | `documents::etats_paie::NomDExport` | `documents/src/etats_paie.rs` |
