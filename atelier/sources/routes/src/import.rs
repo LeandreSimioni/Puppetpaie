@@ -86,7 +86,7 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::importation::nature::ChargeNature::CHARGE,
         exemple: r#"{"salarie":"TARTEMPION","nature":"cdi"}"#,
         rend: "ecrits, a_dire (ce qui reste à dire), permanents_declares ; ce que la charge tait se prend sur la DSN reprise",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié, la nature ou le champ que la phrase nomme ; rien n'est écrit" }, FORME],
+        refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié, la nature ou le champ que la phrase nomme ; dans la démo en ligne, rien : elle ne reprend pas de pièces ; rien n'est écrit" }, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
@@ -99,7 +99,7 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::importation::brut::ChargeBrut::CHARGE,
         exemple: r#"{"salarie":"TARTEMPION","mois":"2025-05","paie":{"bulletin":"15/2025"},"brut":"640.00"}"#,
         rend: "phrase, a_dire (les paies reprises dont les pièces ne disent pas le brut) ; le brut s'écrit à côté des pièces, une pièce qui le dit fait foi",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "la paie ou le brut que la phrase nomme ; rien n'est écrit" }, FORME],
+        refus: &[Refus { classe: Classe::Refuse, corriger: "la paie ou le brut que la phrase nomme ; dans la démo en ligne, rien : elle ne reprend pas de pièces ; rien n'est écrit" }, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
@@ -112,7 +112,7 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::importation::identite::ChargeIdentite::CHARGE,
         exemple: r#"{"nir":"2850799999124","salarie":"TARTEMPION","reponse":"autre"}"#,
         rend: "phrase",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié ou la réponse que la phrase nomme ; rien n'est écrit" }, FORME],
+        refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié ou la réponse que la phrase nomme ; dans la démo en ligne, rien : elle ne reprend pas de pièces ; rien n'est écrit" }, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
@@ -174,11 +174,20 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             en_json(CompteRenduDeLImport::de(ecran, lu, &BTreeMap::new(), apres.as_ref().ok())?)
         }
         // La nature des contrats repris qu'aucun bulletin ne dit.
-        Route::ImportationNature => en_json(crate::importation::nature::dire(ctx, &charge.lire()?)?),
+        Route::ImportationNature => {
+            import_ouvert()?;
+            en_json(crate::importation::nature::dire(ctx, &charge.lire()?)?)
+        }
         // Le brut d'une paie reprise que ses pieces taisent.
-        Route::ImportationBrut => en_json(crate::importation::brut::dire(ctx, &charge.lire()?)?),
+        Route::ImportationBrut => {
+            import_ouvert()?;
+            en_json(crate::importation::brut::dire(ctx, &charge.lire()?)?)
+        }
         // La reponse a une question d'identite (`importation::identite`).
-        Route::ImportationIdentite => en_json(crate::importation::identite::repondre(ctx, &charge.lire()?)?),
+        Route::ImportationIdentite => {
+            import_ouvert()?;
+            en_json(crate::importation::identite::repondre(ctx, &charge.lire()?)?)
+        }
         Route::ImportationDeposer => {
             import_ouvert()?;
             let mises = deposer(ctx, &charge.lire::<ChargeDesPieces>()?.pieces)?;
@@ -1042,12 +1051,15 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
     // UN HISTORIQUE EST REPRIS des qu'une reprise ou un contrat l'est : la phrase qui dit quoi faire n'a plus a se dire.
     let repris = !reprises.is_empty() || !contrats.is_empty();
     let guide = import::guide::guide();
-    let a_dire: Vec<ChoseADire> = crate::importation::nature::a_dire(ctx)?
-        .into_iter()
-        .map(ChoseADire::Nature)
-        .chain(crate::importation::brut::a_dire(ctx)?.into_iter().map(ChoseADire::Brut))
-        .collect();
-    let (titre_identites, non_relues, questions) = crate::importation::identite::en_attente(ctx)?.en_parties();
+    // CE QUI RESTE A DIRE d'un import (la nature, le brut, les personnes a reconnaitre) : la demo en ligne, ou l'import est
+    // ferme, ne le demande pas.
+    let (a_dire, (titre_identites, non_relues, questions)): (Vec<ChoseADire>, _) = match ferme {
+        Some(_) => (Vec::new(), (crate::importation::identite::LA_MEME_PERSONNE, None, Vec::new())),
+        None => (
+            crate::importation::nature::a_dire(ctx)?.into_iter().map(ChoseADire::Nature).chain(crate::importation::brut::a_dire(ctx)?.into_iter().map(ChoseADire::Brut)).collect(),
+            crate::importation::identite::en_attente(ctx)?.en_parties(),
+        ),
+    };
     let mut encarts = Vec::new();
     if let Some(p) = ferme {
         encarts.push(crate::Encart::de(EtatDEcran::Information, "Version démo", p));
