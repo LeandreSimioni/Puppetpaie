@@ -96,7 +96,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::CompagnieOuvrir,
         geste: "Désigner une compagnie de ce poste à ouvrir : la fenêtre l'ouvre.",
         charge: &ChargeOuvrir::CHARGE,
-        exemple: r#"{"compagnie":"fictive:ajoutee-la-reprise-d-essai"}"#,
+        exemple: r#"{"compagnie":"cie:la-reprise-d-essai"}"#,
         rend: "apres (ouvrir), ouvrir (la compagnie, que la fenêtre ouvre), nom, chemin (le --racine de ses routes), phrase",
         refus: &[MANQUE, Refus { classe: Classe::Refuse, corriger: "une compagnie que compagnies montre (une reprise pas finie n'en est pas encore une) ; rien n'est ouvert" }],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
