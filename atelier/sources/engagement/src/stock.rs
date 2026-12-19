@@ -2058,6 +2058,46 @@ pub fn taux_du_mois(ctx: &Contexte, data: &VueDuMois) -> R<Option<MontantUnitair
     Ok(data.taux_cachet.filter(|t| !t.est_nul()))
 }
 
+/// LE TAUX DE L'HEURE DE TRAVAIL LE PLUS RECEMMENT SAISI, comme celui du cachet (`taux_du_mois`, `dernier_taux`) : celui
+/// de la derniere ligne d'heures de la saisie `data` (l'heure de travail et ses copies, `droit::catalogue::HEURE`), sinon
+/// celui du dernier mois du dossier qui en a une ; `None` quand aucune n'en dit : la compagnie saisit le sien. Ce n'est
+/// pas un minimum : c'est ce que la compagnie a paye la derniere fois. Le dossier se lit une fois par geste.
+pub fn dernier_taux_horaire(ctx: &Contexte, data: &VueDuMois) -> R<Option<MontantUnitaire>> {
+    if let Some(t) = taux_horaire_du_mois(ctx, data)? {
+        return Ok(Some(t));
+    }
+    /// Le dernier taux horaire du dossier, tel que le geste l'a lu.
+    struct DernierTauxHoraire(Option<MontantUnitaire>);
+    let lu = socle::forme::une_fois_par_geste(&ctx.racine, || -> R<DernierTauxHoraire> {
+        let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+        let mut mois = stock.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
+        mois.reverse();
+        for m in mois {
+            let Some(data) = stock.vue_du_mois(m)? else { continue };
+            if let Some(t) = taux_horaire_du_mois(ctx, &data)? {
+                return Ok(DernierTauxHoraire(Some(t)));
+            }
+        }
+        Ok(DernierTauxHoraire(None))
+    })?;
+    Ok(lu.0)
+}
+
+/// Le taux de la derniere ligne d'heures de travail de la saisie `data` (un taux nul ne dit rien).
+fn taux_horaire_du_mois(ctx: &Contexte, data: &VueDuMois) -> R<Option<MontantUnitaire>> {
+    for e in data.engagements.iter().rev() {
+        for l in e.lignes().iter().rev() {
+            if ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?.regle() != droit::catalogue::HEURE {
+                continue;
+            }
+            if let Some(t) = l.taux().and_then(crate::ligne::TauxDeLigne::par_unite).filter(|t| !t.est_nul()) {
+                return Ok(Some(t));
+            }
+        }
+    }
+    Ok(None)
+}
+
 /// Le taux d'une ligne de cachet ; rien pour une autre ligne, ou un cachet sans taux.
 fn taux_d_une_ligne(ctx: &Contexte, l: &crate::LignePaie) -> R<Option<MontantUnitaire>> {
     if ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?.unite != droit::catalogue::Unite::Cachet {
