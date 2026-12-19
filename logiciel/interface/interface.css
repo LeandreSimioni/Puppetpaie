@@ -356,6 +356,12 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
    les lignes de paie en rangées aux colonnes fixes, « Plus » replié, puis sa paie et son état. */
 .e-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 10px; align-items: end; }
 .case { display: flex; flex-direction: column; gap: 3px; font-size: var(--t-detail); color: var(--discret); min-width: 0; }
+/* La rangée du haut de la carte (le salarié, le spectacle, le métier, et ce que sa nature y ajoute) : chaque case fait au moins la largeur d'une
+   colonne de la grille et s'élargit à ce qu'elle montre, plutôt que de le couper ; la rangée passe à la ligne quand la
+   place manque. */
+.engagement > .e-cases { display: flex; flex-wrap: wrap; }
+.engagement > .e-cases > .case { flex: 0 0 auto; min-width: 12rem; max-width: 100%; }
+.engagement > .e-cases .liste-tape { field-sizing: content; min-width: 100%; }
 .case > [data-case] { color: var(--texte); }
 /* Un oui-non est une coche de la charte (`label.coche`) : sa coche avant son mot, dans la ligne de son texte, à la
    hauteur d'une case de la rangée ; ce qu'il dit passe dessous. */
@@ -508,7 +514,9 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-paie .colonne { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: var(--t-detail); color: var(--discret); }
 .ligne-paie .colonne > [data-case] { flex: 1; min-width: 0; color: var(--texte); }
 .ligne-paie .colonne input[type="text"], .ligne-paie .colonne select { width: 100%; min-width: 0; }
-.ligne-paie .colonne > .liste-tape { flex: 1; min-width: 0; }
+/* Une liste de la ligne (la rubrique) montre son choix entier : sa colonne prend au moins sa largeur (`LARGEUR_DE_COLONNE`,
+   js/avance.js) ; on ne coupe jamais un texte. */
+.ligne-paie .colonne > .liste-tape { flex: 1; min-width: 0; field-sizing: content; }
 .ligne-paie .colonne-libelle { display: none; }
 .ligne-paie .mot { flex: none; font-size: var(--t-detail); }
 /* Les mots d'une case de la rangée (« à », « € ») redisent le titre de sa colonne : ils ne se montrent pas. */
@@ -1006,7 +1014,7 @@ input.x-court { width: auto; }
    entre leurs flèches ; dessous, les jours, les douze mois ou des années, dans la même hauteur. Il s'ouvre sous sa case,
    par-dessus la page, sans en sortir. */
 .cal {
-  position: absolute; z-index: 30; width: 272px; max-width: calc(100vw - 16px); box-sizing: border-box;
+  position: absolute; z-index: 60; width: 272px; max-width: calc(100vw - 16px); box-sizing: border-box;
   background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon);
   box-shadow: var(--ombre); padding: 8px 10px 10px; font-size: var(--t-detail);
   display: flex; flex-direction: column; gap: 6px; user-select: none; -webkit-user-select: none;

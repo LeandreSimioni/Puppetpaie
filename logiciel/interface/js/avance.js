@@ -216,6 +216,8 @@ function ouvrirLaListe(tape, filtre) {
   const rang = (o) => {
     // L'invite d'une case exigée ne se choisit pas.
     if (o.disabled) return "";
+    // Le vide sans libellé sert à effacer un choix : rien n'étant choisi, il n'efface rien.
+    if (o.value === "" && !o.text.trim() && o.selected) return "";
     if (q && (o.value === "" || !commeCherche(o.text).includes(q))) return "";
     // Un choix que la route sépare des précédents (`trait_avant`) : un trait, quand quelque chose le précède.
     const trait = o.dataset.trait != null && l.rangs.length ? `<div class="liste-trait"></div>` : "";
@@ -228,7 +230,8 @@ function ouvrirLaListe(tape, filtre) {
     return dedans ? `<div class="liste-groupe">${echapper(x.label)}</div>${dedans}` : "";
   }).join("");
   const choisi = l.rangs.findIndex((o) => o.selected);
-  l.actif = !l.rangs.length ? null : q || choisi < 0 ? 0 : choisi;
+  // Rien de choisi ni de tapé : aucun rang actif, et Entrée ne choisit rien ; la flèche descend au premier.
+  l.actif = !l.rangs.length ? null : q ? 0 : choisi < 0 ? null : choisi;
   const r = tape.getBoundingClientRect();
   l.el.style.left = `${r.left}px`;
   l.el.style.minWidth = `${r.width}px`;
@@ -293,9 +296,12 @@ window.addEventListener("keydown", (ev) => {
   if (!tape.classList || !tape.classList.contains("liste-tape")) return;
   const l = LISTE_OUVERTE && LISTE_OUVERTE.tape === tape ? LISTE_OUVERTE : null;
   if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
-    if (!l) ouvrirLaListe(tape, "");
-    else if (l.actif != null) {
-      l.actif = Math.min(l.rangs.length - 1, Math.max(0, l.actif + (ev.key === "ArrowDown" ? 1 : -1)));
+    // La flèche ouvre la liste sur son premier rang quand rien n'y est choisi.
+    if (!l) {
+      ouvrirLaListe(tape, "");
+      if (LISTE_OUVERTE && LISTE_OUVERTE.actif == null && LISTE_OUVERTE.rangs.length) { LISTE_OUVERTE.actif = 0; marquerLActif(); }
+    } else if (l.rangs.length) {
+      l.actif = l.actif == null ? (ev.key === "ArrowDown" ? 0 : l.rangs.length - 1) : Math.min(l.rangs.length - 1, Math.max(0, l.actif + (ev.key === "ArrowDown" ? 1 : -1)));
       marquerLActif();
     }
   } else if (ev.key === "Enter" && l) {
@@ -1014,9 +1020,10 @@ function titreDeCase(t, porte = "") {
   return `<span${survol}>${echapper(t.titre || "")}</span>${t.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}${porte}`;
 }
 
-/** La largeur d'une colonne, par sa forme : une liste où l'on choisit et un texte s'élargissent, un nombre reste court. */
+/** La largeur d'une colonne, par sa forme : une liste où l'on choisit prend au moins celle de son choix (on ne coupe
+ *  jamais un texte), un texte s'élargit, un nombre reste court. */
 const LARGEUR_DE_COLONNE = {
-  choix_rendu: "minmax(8rem, 1.4fr)", choix: "minmax(8rem, 1.4fr)", texte: "minmax(8rem, 2fr)",
+  choix_rendu: "minmax(max-content, 1.4fr)", choix: "minmax(max-content, 1.4fr)", texte: "minmax(8rem, 2fr)",
   quantite: "minmax(4rem, .5fr)", nombre: "minmax(4.5rem, .6fr)", montant: "minmax(5rem, .7fr)", jours: "minmax(10rem, 2fr)",
 };
 
@@ -2327,8 +2334,8 @@ function ecranModifie(bloc) {
   ECRANS_RETENUS.filter((e) => e.quandChange && e.bloc.contains(ev.target)).forEach((e) => e.quandChange(aChange(e)));
 }));
 
-/** LA BOÎTE DES CHANGEMENTS NON ENREGISTRÉS, la même pour tout écran retenu : « enregistrer », « jeter », ou « rester »
- *  quand on la ferme d'un clic à côté. La boîte ouverte dessous (celle de l'ouverture) est mise de côté, et revient sauf
+/** LA BOÎTE DES CHANGEMENTS NON ENREGISTRÉS, la même pour tout écran retenu : « enregistrer », « jeter », ou « rester » (son
+ *  bouton, ou un clic à côté). La boîte ouverte dessous (celle de l'ouverture) est mise de côté, et revient sauf
  *  si l'on jette. */
 async function demanderSiEnregistrer() {
   const rendre = mettreDeCote();
@@ -2340,11 +2347,13 @@ async function demanderSiEnregistrer() {
       <div class="actions">
         <button class="primaire" id="q-enregistrer">${echapper(motDe("garder_changements"))}</button>
         <button class="secondaire" id="q-jeter">${echapper(motDe("jeter_changements"))}</button>
+        <button class="secondaire" id="q-rester">${echapper(motDe("rester"))}</button>
       </div>`, () => repondre("rester"));
     // Répondre d'abord, fermer ensuite : dans l'autre ordre, `fermerBoite` appellerait le rappel de fermeture
     // (« rester ») avant le bouton.
     document.getElementById("q-enregistrer").onclick = () => { repondre("enregistrer"); fermerBoite(); };
     document.getElementById("q-jeter").onclick = () => { repondre("jeter"); fermerBoite(); };
+    document.getElementById("q-rester").onclick = () => { repondre("rester"); fermerBoite(); };
   });
   // La boîte mise de côté revient, quel que soit le choix, avec son rappel de fermeture : celui qui la quitte la ferme
   // ensuite (`fermerBoite`), et ce qui attendait sa fermeture reçoit sa réponse.

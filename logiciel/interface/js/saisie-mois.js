@@ -117,6 +117,7 @@ async function poserLaSaisieDuMois(mois, r, lu, repeint) {
   // Le mois que l'écran montrait : s'il se redessine, ses cartes modifiées et neuves restent (`poserLesCartes`).
   const quitte = MOIS_AFFICHE;
   MOIS_AFFICHE = mois;
+  retenirLeMois(mois);
   if (!repeint) oublierLesBulles();
   document.getElementById("mois").value = mois;
   afficherMoisChoisi();
@@ -312,6 +313,19 @@ function afficherMoisChoisi() {
   const x = moisLu(document.getElementById("mois").value);
   const nom = document.getElementById("mois-nom");
   nom.textContent = x ? `${MOIS_FR[x[1] - 1].replace(/^./, (c) => c.toUpperCase())} ${x[0]}` : "—";
+}
+
+/* LE MOIS OÙ L'ON TRAVAILLE, retenu par la fenêtre (`sessionStorage`) : la page rechargée y revient ; ouverte
+ * autrement (le logiciel lancé, la compagnie prise à l'accueil), elle s'ouvre sur celui que le moteur dit
+ * (`mois-a-ouvrir`). Rechargée, c'est la même compagnie : le mois retenu est le sien. */
+const MOIS_RETENU = "mois-ouvert";
+function retenirLeMois(mois) {
+  try { sessionStorage.setItem(MOIS_RETENU, mois); } catch (e) { dire(e, "erreur"); }
+}
+function moisRetenu() {
+  const navigation = performance.getEntriesByType("navigation")[0];
+  if (!navigation || navigation.type !== "reload") return null;
+  try { return sessionStorage.getItem(MOIS_RETENU); } catch (e) { dire(e, "erreur"); return null; }
 }
 
 /** Aller à un mois : le nom et le chargement, tout de suite. */
