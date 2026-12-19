@@ -637,6 +637,32 @@ impl Liste {
         self.0.iter().map(|v| une_entree(v, sous)).collect()
     }
 
+    /// UNE SAISIE QUI PORTE AUSSI LA CASE QUI LA SUIT (un numero colle avec sa cle) : l'element dont la case (sa cle `cle`)
+    /// est `case` et dont la valeur `sous` est un texte que `couper` coupe en deux garde la premiere partie ; la seconde
+    /// va a la case `suite`, si la liste ne la dit pas, ou si elle la dit avec la meme valeur. Une `suite` dite autrement
+    /// laisse la saisie entiere : son type dira ce qui ne va pas. Tout autre element reste tel quel.
+    pub fn coupee(&self, cle: &str, sous: &str, case: &str, suite: &str, couper: impl Fn(&str) -> Option<(String, String)>) -> Liste {
+        let nomme = |v: &Value, c: &str| v.get(cle).and_then(Value::as_str) == Some(c);
+        let Some(i) = self.0.iter().position(|v| nomme(v, case)) else { return self.clone() };
+        let Some((tete, reste)) = self.0[i].get(sous).and_then(Value::as_str).and_then(|t| couper(t)) else { return self.clone() };
+        let dite = self.0.iter().find(|v| nomme(v, suite)).map(|v| v.get(sous));
+        let mut out = self.0.clone();
+        match dite {
+            None => {
+                let mut entree = serde_json::Map::new();
+                entree.insert(cle.to_string(), Value::String(suite.to_string()));
+                entree.insert(sous.to_string(), Value::String(reste));
+                out.push(Value::Object(entree));
+            }
+            Some(Some(Value::String(t))) if t.trim() == reste => {}
+            Some(_) => return self.clone(),
+        }
+        if let Some(o) = out[i].as_object_mut() {
+            o.insert(sous.to_string(), Value::String(tete));
+        }
+        Liste(out)
+    }
+
     /// UNE VALEUR FAITE DE PARTIES SEPAREES NE DIT QUE CE QUI CHANGE, comme la liste ne dit que les cases qui changent :
     /// chaque element dont la case (sa cle `cle`) se dit partie par partie (`separees`) et dont la valeur `sous` est un
     /// objet se pose sur la case du meme nom de `ecrite`, une forme qui s'ecrit a plat, chaque case sous son nom (une

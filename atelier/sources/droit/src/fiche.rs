@@ -131,6 +131,11 @@ struct CaseSeule {
     _valeur: socle::forme::NonLue,
 }
 
+/// LES CASES QU'UNE SAISIE COLLE ENSEMBLE : la case, celle qui la suit, et la coupe (`socle::forme::Liste::coupee`). Le
+/// NIR colle a sa cle, tel que la carte Vitale l'imprime, se coupe en ses deux cases : c'est au logiciel de mettre en
+/// forme (atelier/AGENTS.md, « C'est au logiciel de mettre en forme »).
+const SAISIES_COLLEES: [(&str, &str, fn(&str) -> Option<(String, String)>); 1] = [("nir", "nir_cle", Nir::colle_a_sa_cle)];
+
 /// UN CHANGEMENT D'UNE CASE D'UNE FICHE (`fiche!`) : il dit, case par case, si le type de la case se dit partie par
 /// partie (`FormeDeCase::PARTIES_SEPAREES`).
 pub trait ChangementDeFiche: DeserializeOwned {
@@ -145,18 +150,16 @@ impl<C: ChangementDeFiche> Changements<C> {
     /// dit partie par partie (`FormeDeCase::PARTIES_SEPAREES`) ne dit que celles qui changent, comme la liste ne dit que
     /// les cases qui changent : elle se pose sur la case telle que la fiche `montree` la montre (une fiche s'ecrit a plat,
     /// chaque case sous son nom) ; une partie qu'elle ne nomme pas garde sa valeur, une partie `null` se vide
-    /// (`socle::forme::Liste::posee_sur`). Toute autre se dit entiere.
+    /// (`socle::forme::Liste::posee_sur`). Toute autre se dit entiere. Une saisie qui colle deux cases se coupe avant
+    /// d'etre lue (`SAISIES_COLLEES`).
     pub fn lire<P: Serialize>(liste: &socle::forme::Liste, montree: Option<&P>) -> R<(Changements<C>, Vec<FauteDeCase>)> {
         let mut lus = Vec::new();
         let mut fautes = Vec::new();
-        let posee;
-        let liste = match montree {
-            Some(m) => {
-                posee = liste.posee_sur("case", "valeur", m, C::parties_separees);
-                &posee
-            }
-            None => liste,
+        let posee = match montree {
+            Some(m) => liste.posee_sur("case", "valeur", m, C::parties_separees),
+            None => liste.clone(),
         };
+        let liste = &SAISIES_COLLEES.iter().fold(posee, |l, (case, suite, couper)| l.coupee("case", "valeur", case, suite, couper));
         for (case, lu) in liste.chacun::<CaseSeule>("valeur").into_iter().zip(liste.chacun::<C>("valeur")) {
             let case = case.map_err(|(_, detail)| socle::echec::refus(format!("`changements` : {}", detail)))?.case;
             match lu {
@@ -790,6 +793,16 @@ impl Nir {
                 Some((&texte[..i], Some(&texte[i..])))
             }
             _ => None,
+        }
+    }
+
+    /// UN NIR SAISI AVEC SA CLE, tel que la carte Vitale l'imprime (« 1 90 03 69 123 456 55 ») : range (`Nir::rangee`),
+    /// ses quinze caracteres se coupent en le NIR et sa cle (`Nir::et_sa_cle`) ; treize, ou une autre longueur : aucune
+    /// coupe.
+    pub fn colle_a_sa_cle(texte: &str) -> Option<(String, String)> {
+        match Nir::et_sa_cle(&Nir::rangee(texte))? {
+            (nir, Some(cle)) => Some((nir.to_string(), cle.to_string())),
+            (_, None) => None,
         }
     }
 

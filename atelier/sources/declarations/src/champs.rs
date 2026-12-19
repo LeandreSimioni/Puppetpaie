@@ -1955,7 +1955,7 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
                 out.push(constat(
                     S::NirCle,
                     Gravite::Erreur,
-                    format!("cle incoherente avec le NIR : {} attendue. Un NIR faux passe les controles de format et se voit des mois plus tard, dans un bilan d'identification.", attendue),
+                    format!("clé incohérente avec le NIR : {} attendue. Un NIR faux passe les contrôles de format et se voit des mois plus tard, dans un bilan d'identification.", attendue),
                 ));
             }
         }
@@ -1963,9 +1963,9 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
             (None, Some(_)) => out.push(constat(
                 S::Nir,
                 Gravite::Erreur,
-                "le NIR et sa cle vont ensemble : une cle sans NIR ne verifie rien -- si le salarie n'est pas immatricule, effacer aussi la cle",
+                "le NIR et sa clé vont ensemble : une clé sans NIR ne vérifie rien ; si le salarié n'est pas immatriculé, effacer aussi la clé",
             )),
-            (Some(_), None) => out.push(constat(S::NirCle, Gravite::Erreur, "le NIR et sa cle vont ensemble : il manque la cle, les deux chiffres qui le suivent")),
+            (Some(_), None) => out.push(constat(S::NirCle, Gravite::Erreur, "le NIR et sa clé vont ensemble : il manque la clé, les deux chiffres qui le suivent")),
             _ => {}
         }
         if let (Some(nee), Some(nir)) = (d.date_naissance.dite(), &nir) {
