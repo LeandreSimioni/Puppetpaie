@@ -2307,6 +2307,18 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
         },
     };
     let passee = engagement::etats::version_du_papier(&siens, depuis)?;
+    // Le jour ou le papier de cette version est parti (le signe d'abord ; sinon celui qui attend) : l'ancien texte cite la
+    // fiche Employeur de ce jour-la (`ent_du_contrat_parti`). Une ancienne ligne qui ne disait pas sa version se retrouve
+    // comme `version_dite` la retrouve.
+    let de_cette_version: Vec<&engagement::departs::Papier> =
+        departs.papiers(salarie, numero_parti).iter().filter(|p| engagement::etats::version_dite(&siens, p) == Some(depuis)).collect();
+    let parti_le = de_cette_version
+        .iter()
+        .rev()
+        .find(|p| p.signe.is_some())
+        .or(de_cette_version.last())
+        .map(|p| p.le.jour())
+        .ok_or_else(|| engagement::etats::papier_sans_version(&siens))?;
     let mois_effet = engagement::etats::mois_du_changement(&ctx.lu, &siens, passee)?.filter(|m| *m > mois_paie);
     let (paies, i, mois_compare) = match mois_effet {
         Some(me) => {
@@ -2354,7 +2366,8 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     }
     let modifications = match trouvee {
         Some(ancienne) => {
-            let avant = documents::avenant::valeurs_de_la_paie(ctx, &ent, &ancienne, numero_porte)?;
+            let ent_parti = documents::avenant::ent_du_contrat_parti(ctx, &parti_le, mois_parti);
+            let avant = documents::avenant::valeurs_de_la_paie(ctx, &ent_parti, &ancienne, numero_porte)?;
             documents::avenant::modifications(&modele, &avant, &vals)?
                 .into_iter()
                 .map(|x| ArticleModifie { numero: Some(x.numero), article: x.article, avant: x.avant, apres: x.apres, blocs: x.blocs, phrase: None, jour: None })

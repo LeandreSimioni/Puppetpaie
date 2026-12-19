@@ -57,7 +57,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Écrire ou reprendre la DSN ou la DPAE du mois ; dire ce qu'elle déclare.",
         charge: &Designation::CHARGE,
         exemple: DPAE_DE_L_EXEMPLE,
-        rend: "le fichier (mode, mois, deja_depose, repetition : où en est son test), phrase, demande (du mot de passe, avant le dépôt réel) ; la boîte : titre (la déclaration et son mois), fermer, encarts (d'une DSN, l'encart de son état en tête : prête, à faire ou bloquée, ce qu'elle est, et chaque chose vraie, la comparaison à la paie, les avertissements de son écriture, le test, ce qui ferme le réel ; d'une DPAE, ce qu'elle déclare, ce que l'écriture a dit, où en est son test, pourquoi le réel n'est pas ouvert), tableaux (d'une DSN, les contrats, puis les prélèvements, organisme, montant et date, ce qu'ils paient et ce qui fixe la date dans le « i », et leur total ; d'une DPAE, les embauches), rangs (les contrats de la paie absents du fichier ; ce que le certificat dit de chaque personne), gestes, à la fin (« Voir le fichier », fichier-de-la-declaration, son mois et son nom ; puis les dépôts ouverts maintenant, chacun un geste de deposer : le principal par son rang, le test, ou le réel une fois le test conforme ; le réel sans test, avec son motif), attendre (un test qui attend son compte rendu : bilan-repetition, sa charge, dans relire_ms ; puis relire)",
+        rend: "le fichier (mode, mois, deja_depose, repetition : où en est son test), phrase, demande (du mot de passe, avant le dépôt réel) ; la boîte : titre (la déclaration et son mois), fermer, encarts (d'une DSN, l'encart de son état en tête : prête, à faire, bloquée ou déposée, ce qu'elle est, et chaque chose vraie, la comparaison à la paie, les avertissements de son écriture, le test, ce qui ferme le réel ; d'une DPAE, ce qu'elle déclare, ce que l'écriture a dit, où en est son test, pourquoi le réel n'est pas ouvert), tableaux (d'une DSN, les contrats, puis les prélèvements, organisme, montant et date, ce qu'ils paient et ce qui fixe la date dans le « i », et leur total ; d'une DPAE, les embauches), rangs (les contrats de la paie absents du fichier ; ce que le certificat dit de chaque personne), gestes, à la fin (« Voir le fichier », fichier-de-la-declaration, son mois et son nom ; puis les dépôts ouverts maintenant, chacun un geste de deposer : le principal par son rang, le test, ou le réel une fois le test conforme ; le réel sans test, avec son motif), attendre (un test qui attend son compte rendu : bilan-repetition, sa charge, dans relire_ms ; puis relire)",
         refus: &[ILLISIBLE_FICHIER, MANQUE, OPERATION, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -608,10 +608,15 @@ impl Dite for BilanDuTest {
 }
 
 /// CE QUE LA BOITE DU DEPOT D'UNE DPAE DIT DU FICHIER, encart par encart, dans l'ordre ou elle les montre : les
-/// embauches deja declarees, le fichier deja depose, le fichier code envoi de test. Celle d'une DSN le dit dans l'encart
+/// embauches deja declarees, le fichier code envoi de test ; deja deposee en reel, cela seul. Celle d'une DSN le dit dans l'encart
 /// de son etat (`ApercuDsn::encart_d_etat`).
 fn encarts_du_depot(a: &ApercuDpae) -> Vec<Encart> {
     let mut e = Vec::new();
+    // Deja deposee en reel, ses embauches sont celles qu'elle a declarees elle-meme : rien n'est a reecrire.
+    if let Some(deja) = &a.deja_depose {
+        e.push(Encart::de(socle::ecran::EtatDEcran::Fait, crate::apercu_dsn::deja_depose_le(deja, "Déposée"), "La déposer de nouveau ne déclare rien de plus."));
+        return e;
+    }
     let deja = a.embauches.iter().filter(|x| x.deja_declaree).count();
     if deja > 0 {
         e.push(Encart::de(
@@ -619,10 +624,6 @@ fn encarts_du_depot(a: &ApercuDpae) -> Vec<Encart> {
             format!("{} déjà envoyée{}", socle::ecran::compte(deja, "embauche", "embauches"), if deja > 1 { "s" } else { "" }),
             "Une embauche ne se déclare qu'une fois : écrivez les DPAE du mois de nouveau, pour celles qui restent à déclarer.",
         ));
-    }
-    if let Some(deja) = &a.deja_depose {
-        let (titre, phrase) = crate::apercu_dsn::deja_depose_dit(deja);
-        e.push(Encart::de(socle::ecran::EtatDEcran::AFaire, titre, phrase));
     }
     if a.mode != Some(Mode::Reel) {
         e.push(Encart::de(socle::ecran::EtatDEcran::Information, ENVOI_DE_TEST.0, ENVOI_DE_TEST.1));

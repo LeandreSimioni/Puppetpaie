@@ -255,8 +255,12 @@ pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, 
     let retraite = org.retraite().ok_or_else(|| socle::echec::refus_avec(format!("Le contrat de {} nomme sa caisse de retraite complémentaire (L. 1242-12, 8°), et la table livrée des versements n'en nomme aucune : le signaler au développeur. Rien n'est écrit.", nom), socle::echec::Lieu { fichier: Some(droit::organismes::BASE), cle: Some("131".into()), ..Default::default() }))?;
     let manque_adresse = |o: &Organisme| socle::refus!("Le contrat de {} donne « le nom et l'adresse » de {} (L. 1242-12, 8°), et cette adresse n'est pas connue du logiciel. Rien n'est écrit.", nom, o.nom);
     m.insert(Marqueur::OrganismesRetraite, retraite.nom_et_adresse().ok_or_else(|| manque_adresse(&retraite))?);
-    use droit::organismes::{INTERBRANCHE, PREVOYANCE_PERMANENTS, SANTE_PERMANENTS, TSINTERMITTENTS};
-    let (cle_prevoyance, cle_sante) = if nat.permanent() { (&PREVOYANCE_PERMANENTS, &SANTE_PERMANENTS) } else { (&INTERBRANCHE, &TSINTERMITTENTS) };
+    use droit::organismes::{INTERBRANCHE, PREVOYANCE_PERMANENTS, SANTE_PERMANENTS};
+    // L'INTERMITTENT n'est affilie par son contrat qu'a la prevoyance de l'accord interbranche : la Garantie Sante
+    // Intermittents, il choisit d'y souscrire, et le Fonds collectif du spectacle pour la sante l'aide a la payer
+    // (`reference/sources/accord-interbranche-prevoyance-intermittents/LISEZ-MOI.md`, avenant 8) ; TSINTERMITTENTS est sa
+    // sante au travail (Thalie Sante, `organismes-base.json`), pas des frais de sante.
+    let (cle_prevoyance, cle_sante) = if nat.permanent() { (&PREVOYANCE_PERMANENTS, Some(&SANTE_PERMANENTS)) } else { (&INTERBRANCHE, None) };
     let prevoyance = org.adhesion(cle_prevoyance);
     m.insert(
         Marqueur::OrganismesPrevoyance,
@@ -280,7 +284,7 @@ pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, 
     };
     let aupres = |nom: &str| format!("auprès {}{}", de_devant(nom), nom);
     let mut protection = format!("{} ; sa retraite complémentaire est celle du régime Agirc-Arrco, {}", regime, aupres(&retraite.nom));
-    let sante = org.adhesion(cle_sante);
+    let sante = cle_sante.and_then(|c| org.adhesion(c));
     let collectifs: Vec<String> = match (&prevoyance, &sante) {
         (Some(p), Some(s)) if p.nom == s.nom => vec![format!("de prévoyance et de frais de santé {}", aupres(&p.nom))],
         _ => [prevoyance.as_ref().map(|p| format!("de prévoyance {}", aupres(&p.nom))), sante.as_ref().map(|s| format!("de frais de santé {}", aupres(&s.nom)))].into_iter().flatten().collect(),
