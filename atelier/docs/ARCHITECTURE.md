@@ -641,7 +641,7 @@ un libellé, chacun sa forme.
 | matricule ; celui que le moteur a donné d'office à une fiche neuve, que la fiche datée garde (`matricule_d_office`, une de ses mémoires : ni case ni note, hors de la fiche à un jour) | `Matricule` | `droit/src/fiche.rs` |
 | licence | du texte : la norme ne lui donne qu'une longueur | — |
 | nationalité déclarée | `CodeNationalite` | `droit/src/fiche.rs` |
-| code NAF, code postal | `CodeNaf`, `CodePostal` | `droit/src/fiche.rs` |
+| code NAF, code postal ; celui du salarié, que sa fiche garde tel qu’il est écrit (sa forme est une anomalie qui se force) | `CodeNaf`, `CodePostal`, `CodePostalDuSalarie` | `droit/src/fiche.rs` |
 | pays | `CodePays` | `socle/src/pays.rs` |
 | pays de résidence hors du système postal français (S21.G00.30.011, table PAY : ni la France, ni ses DROM-COM, ni Monaco) | `PaysHorsDuSystemePostal` | `socle/src/pays.rs` |
 | adresse d'un salarié hors du système postal français (son pays, son code de distribution à l'étranger S21.G00.30.012, et s'il garde son domicile fiscal en France, une case à cocher, et si une convention réserve l'impôt à son pays, une autre ; la voie et la localité restent `adresse` et `commune`) | `ResidenceALEtranger`, `CodeDeDistributionALEtranger` | `droit/src/fiche.rs` |

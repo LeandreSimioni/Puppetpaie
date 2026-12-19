@@ -4317,7 +4317,7 @@ impl Prerempli {
 pub(crate) type LignesPreremplies = BTreeMap<droit::catalogue::CodeDeRubrique, LignePreremplie>;
 
 /// Ce qu'une ligne neuve d'une rubrique prend (`Prerempli::lignes`), sous la cle de la ligne : son taux (une ligne de
-/// cachet), ou son pourcentage (`taux_majoration` : celui que la convention fixe, seul, au metier de la carte,
+/// cachet ou d'heures de travail), ou son pourcentage (`taux_majoration` : celui que la convention fixe, seul, au metier de la carte,
 /// `pourcentages_du_metier`). Chacun ne s'ecrit que dit.
 #[derive(Debug, Clone, Default, Serialize)]
 pub(crate) struct LignePreremplie {
@@ -4374,18 +4374,18 @@ pub(crate) fn lignes_preremplies(ctx: &Contexte, data: &VueDuMois) -> R<LignesPr
         .filter(|r| r.regle() == engagement::ABONNEMENT_TRANSPORT)
         .map(|r| (r.code.clone(), LignePreremplie { taux: None, taux_majoration: Some(engagement::PART_OBLIGATOIRE_DE_L_ABONNEMENT) }))
         .collect();
-    // L'heure de travail, et chacune de ses copies.
-    if let Some(t) = engagement::stock::dernier_taux_horaire(ctx, data)? {
+    let taux = match engagement::stock::taux_du_mois(ctx, data)? {
+        Some(t) => Some(t),
+        None => engagement::stock::dernier_taux(ctx)?,
+    };
+    if let Some(taux) = taux {
+        out.extend(cat.iter().filter(|r| r.unite == droit::catalogue::Unite::Cachet).map(|r| (r.code.clone(), LignePreremplie { taux: Some(taux), taux_majoration: None })));
+    }
+    // L'heure de travail, et chacune de ses copies : un mois du dossier qui ne se lit pas ne lui laisse que sa case
+    // vide, et ne retire rien au cachet ni a l'abonnement (le mois qui ne se lit pas se dit la ou il se regarde).
+    if let Some(t) = socle::echec::de_cote(engagement::stock::dernier_taux_horaire(ctx, data))?.flatten() {
         out.extend(cat.iter().filter(|r| r.regle() == droit::catalogue::HEURE).map(|r| (r.code.clone(), LignePreremplie { taux: Some(t), taux_majoration: None })));
     }
-    let taux = match engagement::stock::taux_du_mois(ctx, data)? {
-        Some(t) => t,
-        None => match engagement::stock::dernier_taux(ctx)? {
-            Some(t) => t,
-            None => return Ok(out),
-        },
-    };
-    out.extend(cat.iter().filter(|r| r.unite == droit::catalogue::Unite::Cachet).map(|r| (r.code.clone(), LignePreremplie { taux: Some(taux), taux_majoration: None })));
     Ok(out)
 }
 

@@ -1041,6 +1041,28 @@ impl Idcc {
 
 notion_lue!(Idcc rangee par sans_blancs, sorte Chiffres);
 
+/// LE CODE POSTAL DU SALARIE, tel que sa fiche l'ecrit. Sa saisie se range sans aucun blanc (« 71 100 » s'ecrit
+/// « 71100 »). Sa forme (5 chiffres, comme `CodePostal`) est une anomalie de la fiche, qui se force
+/// (`declarations::champs`, la sorte et la longueur de sa ligne de `champs-base.json`) : le fichier garde ce que la
+/// compagnie a voulu, et il se lit tel qu'il est ecrit.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
+#[serde(transparent)]
+pub struct CodePostalDuSalarie(String);
+
+impl CodePostalDuSalarie {
+    /// Le code postal `texte`, tel qu'il est ecrit : sa forme est une anomalie de la fiche, pas un refus du type.
+    pub fn lire(texte: &str) -> R<CodePostalDuSalarie> {
+        Ok(CodePostalDuSalarie(texte.to_string()))
+    }
+
+    /// Le type ne refuse rien : la fiche dit l'anomalie, qui se force.
+    pub fn faute(_texte: &str) -> Option<String> {
+        None
+    }
+}
+
+notion_lue!(CodePostalDuSalarie rangee par sans_blancs, sorte Chiffres, faute a part);
+
 /// Les conventions que le moteur nomme lui-meme (une regle propre a l'une d'elles), par leur IDCC ; la CCNEAC :
 /// `clauses::IDCC_CCNEAC`.
 pub const IDCC_1734: Idcc = Idcc::du_moteur("1734");
@@ -3813,7 +3835,7 @@ fiche! {
         PaysNationaliteHorsListe(String) = "pays_nationalite_hors_liste" => pays_nationalite_hors_liste,
         Adresse(String) = "adresse" => adresse,
         AdresseAffichage(String) = "adresse_affichage" => adresse_affichage,
-        CodePostal(CodePostal) = "code_postal" => code_postal,
+        CodePostal(CodePostalDuSalarie) = "code_postal" => code_postal,
         Commune(String) = "commune" => commune,
         CommuneAffichage(String) = "commune_affichage" => commune_affichage,
         ResidenceALEtranger(ResidenceALEtranger) = "residence_a_l_etranger" => residence_a_l_etranger,
