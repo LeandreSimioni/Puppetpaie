@@ -87,11 +87,11 @@ pub(crate) trait SorteDeFiche: FicheDatee<Plate: FicheSaisie> {
     fn entete(_ctx: &Contexte, _cle: Option<&Self::Cle>, _p: &Self::Plate) -> R<super::rendue::EnteteDeLaFiche> {
         Ok(super::rendue::EnteteDeLaFiche::aucun())
     }
-    /// CE QUE LA ROUTE `fiche` RECRIT DE LA SAISIE `liste`, posee sur la fiche `plate` (celle qu'on saisit), a chaque
+    /// CE QUE LA ROUTE `fiche` RECRIT DE LA SAISIE, posee sur la fiche `plate` (celle qu'on saisit), a chaque
     /// relecture, d'apres les cases qui viennent de changer (`changees`, de la plus ancienne a la plus recente) ; rend
     /// les cases recrites, que la page montre telles que la route les rend, et retire de `fautes` celles qu'elle a
     /// levees. Rien pour une fiche qui n'en recrit rien.
-    fn reprendre_la_saisie(_ctx: &Contexte, _liste: &socle::forme::Liste, _changees: &[CaseDeFiche], _plate: &mut Self::Plate, _fautes: &mut Vec<FauteDeCase>) -> R<Vec<CaseDeFiche>> {
+    fn reprendre_la_saisie(_ctx: &Contexte, _changees: &[CaseDeFiche], _plate: &mut Self::Plate, _fautes: &mut Vec<FauteDeCase>) -> R<Vec<CaseDeFiche>> {
         Ok(Vec::new())
     }
     /// CE QUE LA ROUTE `fiche` PROPOSE DANS LES CASES VIDES de la fiche `plate` qu'elle rend, a l'ouverture (`changees`
@@ -554,8 +554,8 @@ impl SorteDeFiche for FicheSalarieDatee {
     fn entete(ctx: &Contexte, cle: Option<&IdSalarie>, p: &ChampsSalarie) -> R<super::rendue::EnteteDeLaFiche> {
         super::rendue::entete_du_salarie(ctx, cle, p)
     }
-    fn reprendre_la_saisie(ctx: &Contexte, liste: &socle::forme::Liste, changees: &[CaseDeFiche], plate: &mut ChampsSalarie, fautes: &mut Vec<FauteDeCase>) -> R<Vec<CaseDeFiche>> {
-        super::rendue::reprendre_le_salarie(ctx, liste, changees, plate, fautes)
+    fn reprendre_la_saisie(ctx: &Contexte, changees: &[CaseDeFiche], plate: &mut ChampsSalarie, fautes: &mut Vec<FauteDeCase>) -> R<Vec<CaseDeFiche>> {
+        super::rendue::reprendre_le_salarie(ctx, changees, plate, fautes)
     }
     fn proposer(plate: &mut ChampsSalarie, changees: Option<&[CaseDeFiche]>) -> R<Vec<CaseDeFiche>> {
         super::rendue::proposer_au_salarie(plate, changees)
@@ -1727,7 +1727,7 @@ pub(crate) fn reessayer_les_refus(ctx: &Contexte, salarie: Option<&IdSalarie>) -
 fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<FicheEnregistree<F::Cle>> {
     let Enregistrement { cle, changements, depuis, note, forcer, confirme } = e;
     // UNE CASE QUE SON TYPE REFUSE refuse la fiche, avec toutes les autres : rien n'est ecrit.
-    let (changements, fautes) = droit::fiche::Changements::<F::Changement>::lire(&changements, F::montree(ctx, cle.as_ref()).as_ref()).map_err(|e| e.reclasser(Classe::MalFormee))?;
+    let (changements, fautes, coupees) = droit::fiche::Changements::<F::Changement>::lire(&changements, F::montree(ctx, cle.as_ref()).as_ref()).map_err(|e| e.reclasser(Classe::MalFormee))?;
     if !fautes.is_empty() {
         return Err(fiche_refusee(F::NOM, &champs::des_fautes(F::NOM, &fautes)?)?);
     }
@@ -1757,6 +1757,12 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
             let k = F::case_changee(&ch);
             if illisibles.contains(&k) {
                 a_redire.push(ch);
+                continue;
+            }
+            // LA CASE QU'UNE VALEUR REDITE REMPLIT EN SE COUPANT (`droit::fiche::SaisieCollee` : le NIR redit avec sa cle)
+            // ne s'ecrit pas : la demande n'ecrit que ce qu'elle attend. La cle se saisit au geste d'apres, et la verification
+            // de la fiche la juge contre le NIR redit.
+            if coupees.iter().any(|s| s.suite == k && illisibles.contains(&s.case)) {
                 continue;
             }
             let (Some(montree), Some(proposee)) = (montree.as_ref(), proposee.as_ref()) else { return Err(attente) };

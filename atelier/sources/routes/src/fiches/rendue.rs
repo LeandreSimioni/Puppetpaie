@@ -617,7 +617,7 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
     let (mut reecrites, fautes, saisie) = match &changements {
         None => (Vec::new(), Vec::new(), false),
         Some(liste) => {
-            let (lus, mut fautes) = Changements::<F::Changement>::lire(liste, Some(&depart)).map_err(|e| e.reclasser(Classe::MalFormee))?;
+            let (lus, mut fautes, coupees) = Changements::<F::Changement>::lire(liste, Some(&depart)).map_err(|e| e.reclasser(Classe::MalFormee))?;
             for ch in lus.0 {
                 F::appliquer(&mut plate, ch);
             }
@@ -626,7 +626,10 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
                 Some(l) => l,
                 None => &[],
             };
-            (F::reprendre_la_saisie(ctx, liste, changees, &mut plate, &mut fautes)?, fautes, true)
+            // Une saisie coupee en deux cases (`droit::fiche::SaisieCollee`) les recrit toutes deux.
+            let mut reecrites: Vec<CaseDeFiche> = coupees.iter().flat_map(|s| [s.case, s.suite]).collect();
+            reecrites.extend(F::reprendre_la_saisie(ctx, changees, &mut plate, &mut fautes)?);
+            (reecrites, fautes, true)
         }
     };
     // A l'ouverture, aucune liste ; a une relecture, les cases qui viennent de changer (aucune nommee : aucune).
@@ -1283,9 +1286,7 @@ fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes:
 }
 
 /// CE QUE LA ROUTE RECRIT DE LA SAISIE D'UN SALARIE (`fiche`, a chaque relecture), posee sur `plate` ; les cases recrites.
-/// LES QUINZE CHIFFRES DE LA CARTE VITALE, collees dans « Numéro de sécurité sociale », se repartissent entre le numero
-/// (les treize premiers) et sa cle (les deux derniers) : la fiche les garde en deux cases, la cle verifiant le numero
-/// (S21.G00.30.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`). LE METIER QU'ON VIENT DE CHOISIR (le code
+/// LE METIER QU'ON VIENT DE CHOISIR (le code
 /// de la nomenclature est dans `changees`) remplit les cases que le metier decide (`emplois::ChampsDuMetier::CASES`) :
 /// l'intitule de l'emploi, le PCS-ESE, le statut et les classements, comme sur la carte (`emplois::resoudre`, le cadre
 /// du metier dans la convention de la compagnie), au feminin pour une salariee ; une case changee apres lui dans la meme
@@ -1294,29 +1295,12 @@ fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes:
 /// dit sur sa case.
 pub(super) fn reprendre_le_salarie(
     ctx: &Contexte,
-    liste: &socle::forme::Liste,
     changees: &[CaseDeFiche],
     plate: &mut droit::fiche::ChampsSalarie,
     fautes: &mut Vec<FauteDeCase>,
 ) -> R<Vec<CaseDeFiche>> {
-    use droit::fiche::{CaseSalarie as S, ChangementSalarie};
+    use droit::fiche::CaseSalarie as S;
     let mut reecrites: Vec<CaseDeFiche> = Vec::new();
-    for lu in liste.chacun::<CaseTapee>("valeur") {
-        let Ok(CaseTapee { case, valeur }) = lu else { continue };
-        let chiffres: String = valeur.chars().filter(|c| !matches!(c, ' ' | '.' | '-')).collect();
-        if case != CaseDeFiche::from(S::Nir) || chiffres.len() != 15 || !chiffres.chars().all(|c| c.is_ascii_digit()) {
-            continue;
-        }
-        let (numero, cle) = chiffres.split_at(13);
-        fautes.retain(|f| f.case != CaseDeFiche::from(S::Nir) && f.case != CaseDeFiche::from(S::NirCle));
-        for (k, t) in [(S::Nir, numero), (S::NirCle, cle)] {
-            match FauteDeCase::pose::<ChangementSalarie>(k.into(), t) {
-                Ok(ch) => FicheSalarieDatee::appliquer(plate, ch),
-                Err(f) => fautes.push(f),
-            }
-            reecrites.push(k.into());
-        }
-    }
     let Some(rang) = changees.iter().rposition(|k| *k == CaseDeFiche::from(S::CodeEmploiFt)) else { return Ok(reecrites) };
     let tapees_apres = &changees[rang + 1..];
     let Some(code) = plate.code_emploi_ft.clone() else { return Ok(reecrites) };
@@ -1345,15 +1329,6 @@ pub(super) fn reprendre_le_salarie(
     remplir!(statut_conventionnel, S::StatutConventionnel, m.statut_conventionnel);
     remplir!(statut_categoriel_rc, S::StatutCategorielRc, Some(m.statut_categoriel_rc));
     Ok(reecrites)
-}
-
-/// UN CHANGEMENT TAPE DONT LA VALEUR EST UN TEXTE : sa case et ce texte, lus tels quels (les quinze chiffres d'un NIR que
-/// le type de sa case refuse).
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct CaseTapee {
-    case: CaseDeFiche,
-    valeur: String,
 }
 
 /// CE QUE LE MOTEUR SAIT DE PLUS SUR UNE CASE DE LA FICHE ENTREPRISE `e` (telle qu'on la saisit), qu'il rend avec elle :

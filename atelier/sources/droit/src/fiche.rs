@@ -131,10 +131,21 @@ struct CaseSeule {
     _valeur: socle::forme::NonLue,
 }
 
-/// LES CASES QU'UNE SAISIE COLLE ENSEMBLE : la case, celle qui la suit, et la coupe (`socle::forme::Liste::coupee`). Le
-/// NIR colle a sa cle, tel que la carte Vitale l'imprime, se coupe en ses deux cases : c'est au logiciel de mettre en
-/// forme (atelier/AGENTS.md, « C'est au logiciel de mettre en forme »).
-const SAISIES_COLLEES: [(&str, &str, fn(&str) -> Option<(String, String)>); 1] = [("nir", "nir_cle", Nir::colle_a_sa_cle)];
+/// UNE SAISIE QUI COLLE DEUX CASES : la case ou elle se tape, celle qui la suit, et la coupe
+/// (`socle::forme::Liste::coupee`). Le NIR colle a sa cle, tel que la carte Vitale l'imprime, se coupe en ses deux cases :
+/// c'est au logiciel de mettre en forme (atelier/AGENTS.md, « C'est au logiciel de mettre en forme »). Ses cases sont
+/// celles du salarie : seule sa fiche les nomme.
+#[derive(Debug, Clone, Copy)]
+pub struct SaisieCollee {
+    pub case: CaseDeFiche,
+    pub suite: CaseDeFiche,
+    couper: fn(&str) -> Option<(String, String)>,
+}
+
+/// Les saisies qui collent deux cases.
+fn saisies_collees() -> [SaisieCollee; 1] {
+    [SaisieCollee { case: CaseSalarie::Nir.into(), suite: CaseSalarie::NirCle.into(), couper: Nir::colle_a_sa_cle }]
+}
 
 /// UN CHANGEMENT D'UNE CASE D'UNE FICHE (`fiche!`) : il dit, case par case, si le type de la case se dit partie par
 /// partie (`FormeDeCase::PARTIES_SEPAREES`).
@@ -151,15 +162,21 @@ impl<C: ChangementDeFiche> Changements<C> {
     /// les cases qui changent : elle se pose sur la case telle que la fiche `montree` la montre (une fiche s'ecrit a plat,
     /// chaque case sous son nom) ; une partie qu'elle ne nomme pas garde sa valeur, une partie `null` se vide
     /// (`socle::forme::Liste::posee_sur`). Toute autre se dit entiere. Une saisie qui colle deux cases se coupe avant
-    /// d'etre lue (`SAISIES_COLLEES`).
-    pub fn lire<P: Serialize>(liste: &socle::forme::Liste, montree: Option<&P>) -> R<(Changements<C>, Vec<FauteDeCase>)> {
+    /// d'etre lue (`SaisieCollee`) : les saisies coupees se rendent avec.
+    pub fn lire<P: Serialize>(liste: &socle::forme::Liste, montree: Option<&P>) -> R<(Changements<C>, Vec<FauteDeCase>, Vec<SaisieCollee>)> {
         let mut lus = Vec::new();
         let mut fautes = Vec::new();
-        let posee = match montree {
+        let mut liste = match montree {
             Some(m) => liste.posee_sur("case", "valeur", m, C::parties_separees),
             None => liste.clone(),
         };
-        let liste = &SAISIES_COLLEES.iter().fold(posee, |l, (case, suite, couper)| l.coupee("case", "valeur", case, suite, couper));
+        let mut coupees = Vec::new();
+        for s in saisies_collees() {
+            if let Some(l) = liste.coupee("case", "valeur", s.case.nom(), s.suite.nom(), s.couper) {
+                liste = l;
+                coupees.push(s);
+            }
+        }
         for (case, lu) in liste.chacun::<CaseSeule>("valeur").into_iter().zip(liste.chacun::<C>("valeur")) {
             let case = case.map_err(|(_, detail)| socle::echec::refus(format!("`changements` : {}", detail)))?.case;
             match lu {
@@ -167,7 +184,7 @@ impl<C: ChangementDeFiche> Changements<C> {
                 Err((chemin, phrase)) => fautes.push(FauteDeCase::de(case, chemin, phrase)),
             }
         }
-        Ok((Changements(lus), fautes))
+        Ok((Changements(lus), fautes, coupees))
     }
 }
 
@@ -765,7 +782,7 @@ impl DepartementNaissance {
 texte_borne! {
     /// LE NUMERO DE SECURITE SOCIALE d'un salarie, sans sa cle : 13 caracteres. La DPAE en ecrit 13 (N_SECU_SOC, positions
     /// 348-360 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 309-315) ; la DSN aussi (S21.G00.30.001,
-    /// X [13,13] : `logiciel/donnees/formats-dsn-base.json`). Saisi, il se range sans aucun blanc et en capitales
+    /// X [13,13] : `logiciel/donnees/formats-dsn-base.json`). Saisi, il se range sans blanc, point ni tiret, et en capitales
     /// (`Nir::rangee`) : un departement corse saisi « 2a » s'ecrit « 2A ».
     pub struct Nir : Exactement 13 "caractères" par caracteres rangee par Nir::rangee, sorte Chiffres,
         "« {texte} » a {n} caractères : un numéro de sécurité sociale en a {max}, sans sa clé, ce que la DPAE et la DSN \
@@ -773,9 +790,10 @@ texte_borne! {
 }
 
 impl Nir {
-    /// Le texte saisi `texte` dans sa forme, avant d'etre lu (`FormeDeCase::RANGER`) : sans aucun blanc, en capitales.
+    /// Le texte saisi `texte` dans sa forme, avant d'etre lu (`FormeDeCase::RANGER`) : sans aucun blanc, ni les points ou
+    /// les tirets qui en separent les groupes, en capitales.
     pub fn rangee(texte: &str) -> String {
-        sans_blancs(texte).to_uppercase()
+        sans_blancs(texte).replace(['.', '-'], "").to_uppercase()
     }
 
     /// Le sexe que dit son premier chiffre (`Sexe::du_nir`).
