@@ -14,7 +14,7 @@ use crate::ouverture::{Choix, DocumentMontre};
 use crate::temps::{CaseDatee, TempsDeLaCase};
 use declarations::champs::{self, Anomalie, Case, Champ, CheminDeFiche, FicheAJuger, Gravite, Largeur, Libelles};
 use droit::contexte::{Contexte, IdSalarie, IdSpectacle};
-use droit::fiche::{CaseDeFiche, CaseEntreprise, Changements, ChampsEntreprise, FauteDeCase, FicheDatee as _, FicheEntrepriseDatee, FicheSaisie, FicheSalarieDatee, FicheSpectacleDatee, Lue as _, MotEcrit, NomDeFiche, SorteDeCase, ValeurDeCase};
+use droit::fiche::{CaseDeFiche, CaseEntreprise, Changements, ChampsEntreprise, FauteDeCase, FicheEntrepriseDatee, FicheSaisie, FicheSalarieDatee, FicheSpectacleDatee, Lue as _, MotEcrit, NomDeFiche, SorteDeCase, ValeurDeCase};
 use crate::ecran::{EcranRendu, LectureDessous};
 use crate::imprevus::GesteDeRoute;
 use crate::liste::{CaseALaListe, ListeLongue};
