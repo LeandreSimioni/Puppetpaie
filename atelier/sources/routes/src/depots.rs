@@ -71,7 +71,7 @@ pub const ROUTES: &[Fiche] = &[
         // La DPAE de novembre, sous le nom que lui donne l'exemple de `depot-apercu` (celui que lit aussi l'exemple de
         // `piece-partie`).
         exemple: r#"{"mois":"2026-11","fichier":"DPAE_Novembre2026.txt"}"#,
-        rend: "phrase ; la boîte : titre (le nom du fichier), fermer, texte_du_fichier (le fichier tel qu'il part, lu en latin-1, fins de ligne comprises)",
+        rend: "phrase ; la boîte : titre (le nom du fichier), fermer ; d'une DSN, d'un amorçage ou d'un signalement, tableaux (en clair, une rangée par rubrique, dans l'ordre du fichier : la rubrique, ce que c'est, ce qui y est écrit, ce que veut dire le code écrit) ; d'une DPAE, texte_du_fichier (le fichier tel qu'il part, lu en latin-1, fins de ligne comprises)",
         refus: &[
             crate::catalogue::FORME,
             Refus { classe: Classe::Refuse, corriger: "le fichier : une DSN, une DPAE ou un signalement des sorties du mois ; rien n'est lu" },
@@ -394,20 +394,47 @@ impl Dite for FichierDeLaDeclaration {
 
 /// `fichier-de-la-declaration` : la declaration, trouvee a la porte des sorties de son mois (`DeclarationEcrite::ouvrir`),
 /// lue telle qu'elle est, rien n'y change. Une DSN et une DPAE s'ecrivent en latin-1 (`declarations::dsn`, en tete :
-/// « ecrites en latin-1 » ; la DPAE, `latin1`) : chaque octet est son caractere, fins de ligne comprises.
+/// « ecrites en latin-1 » ; la DPAE, `latin1`) : chaque octet est son caractere, fins de ligne comprises. Une DSN, un
+/// amorcage ou un signalement se montre en clair, une rangee par rubrique ecrite (`en_clair`) ; une DPAE, une ligne a
+/// positions fixes sans rubriques, se montre telle qu'elle part.
 fn fichier_de_la_declaration(ctx: &Contexte, c: ChargeDuFichier) -> R<FichierDeLaDeclaration> {
     let d = DeclarationEcrite::de(c.mois, c.fichier)?;
     let texte = socle::texte::texte_latin1(&lire_octets(&d.ouvrir(&ctx.racine)?)?);
-    let nom = d.nom;
+    let (phrase, ecran) = if d.sorte == SorteDePieceProduite::Dpae {
+        (
+            socle::phrase!("Le fichier tel qu'il part : rien n'y change."),
+            crate::ecran::EcranRendu { texte_du_fichier: Some(texte), ..crate::ecran::EcranRendu::vide() },
+        )
+    } else {
+        (
+            socle::phrase!("Le fichier tel qu'il part, une ligne par rubrique : rien n'y change."),
+            crate::ecran::EcranRendu { tableaux: vec![en_clair(&texte)?], ..crate::ecran::EcranRendu::vide() },
+        )
+    };
     Ok(FichierDeLaDeclaration {
-        phrase: socle::phrase!("Le fichier tel qu'il part : rien n'y change."),
+        phrase,
         boite: crate::ecran::EcranEnBoite {
-            titre: nom.texte().to_string(),
+            titre: d.nom.texte().to_string(),
             fermer: crate::FERMER,
             se_ferme_apres_un_geste: false,
-            ecran: crate::ecran::EcranRendu { texte_du_fichier: Some(texte), ..crate::ecran::EcranRendu::vide() },
+            ecran,
         },
     })
+}
+
+/// LA DSN OU LE SIGNALEMENT `texte`, EN CLAIR (`declarations::en_clair`), dans le tableau de la charte : une rangee par
+/// rubrique ecrite, dans l'ordre du fichier, avec la rubrique, son nom, ce qui y est ecrit tel quel, et ce que dit le
+/// code ecrit quand sa liste le dit.
+fn en_clair(texte: &str) -> R<socle::ecran::TableauRendu> {
+    use socle::ecran::ColonneRendue;
+    let lignes = declarations::en_clair::rubriques(texte)?.into_iter().map(|r| vec![Some(r.rubrique.to_string()), r.nom, Some(r.ecrit), r.sens]);
+    let colonnes = vec![
+        ColonneRendue::de_texte("Rubrique"),
+        ColonneRendue::de_texte("Ce que c'est"),
+        ColonneRendue::de_texte("Écrit"),
+        ColonneRendue::de_texte("Ce que ça veut dire"),
+    ];
+    Ok(socle::ecran::TableauRendu::de_lignes(colonnes, lignes))
 }
 
 /// LA BOITE DU DEPOT, telle qu'elle se montre : son titre (la declaration et son mois), ce que le fichier declare (ses
@@ -1290,13 +1317,15 @@ pub(crate) fn bilan_repetition_route(escalier: &crate::guichet::Escalier, charge
 pub(crate) struct DeclarationEcrite {
     mois: Mois,
     nom: NomDeFichier,
+    /// Sa sorte, que son nom dit (`SorteDePieceProduite::du_nom`) : une DSN, une DPAE, un amorcage, un signalement.
+    sorte: SorteDePieceProduite,
 }
 
 impl DeclarationEcrite {
     /// La declaration `nom` des sorties du mois `mois` ; un nom qui n'est pas celui d'une declaration se refuse.
     pub(crate) fn de(mois: Mois, nom: NomDeFichier) -> R<DeclarationEcrite> {
         match SorteDePieceProduite::du_nom(nom.texte()) {
-            Some((s, _)) if s.est_une_declaration() => Ok(DeclarationEcrite { mois, nom }),
+            Some((s, _)) if s.est_une_declaration() => Ok(DeclarationEcrite { mois, nom, sorte: s }),
             _ => Err(socle::refus!("{} n'est pas une déclaration : une DSN, une DPAE ou un signalement.", nom)),
         }
     }

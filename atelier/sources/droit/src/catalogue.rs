@@ -413,6 +413,10 @@ pub struct Rubrique {
     /// ELLE PAIE LA RUPTURE D'UN CONTRAT A DUREE INDETERMINEE : une rubrique livree rangee dans `ruptures_d_un_cdi` de
     /// `rubriques-base.json` (`RuptureDUnCdi`). Lue par `hors_d_un_contrat_d_usage`.
     pub rupture_d_un_cdi: bool,
+    /// ELLE PAIE UNE PRIME OU UNE GRATIFICATION DE CARACTERE ANNUEL : une rubrique livree rangee dans `primes_annuelles`
+    /// de `rubriques-base.json` (`PrimeAnnuelle`). Lue par un seul chemin, le salaire de reference des indemnites de fin
+    /// de contrat (`engagement::solde`, `droit::permanents::BrutDuMoisDeReference`).
+    pub prime_annuelle: bool,
     pub origine: OrigineDeRubrique,
     /// Ce que la ligne fait, que l'ecran dit sous elle quand son nom ne le dit pas (l'acompte).
     pub dit: Option<String>,
@@ -626,6 +630,10 @@ struct Base {
     /// leur place le dit. Lues par un seul chemin, `Rubrique::hors_d_un_contrat_d_usage`.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
     ruptures_d_un_cdi: Vec<(CodeDeRubrique, RuptureDUnCdi)>,
+    /// LES RUBRIQUES D'UNE PRIME OU D'UNE GRATIFICATION DE CARACTERE ANNUEL (`PrimeAnnuelle`), chacune avec le texte qui
+    /// le fonde : leur place le dit. Lues par un seul chemin, le salaire de reference (`Rubrique::prime_annuelle`).
+    #[serde(deserialize_with = "socle::forme::en_ordre")]
+    primes_annuelles: Vec<(CodeDeRubrique, PrimeAnnuelle)>,
     /// LES RUBRIQUES QUI PAIENT UNE REPETITION (`PaieUneRepetition`), chacune avec le texte qui le fonde : leur place le
     /// dit. Lues par un seul chemin, `travail_du_spectacle`.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
@@ -687,6 +695,18 @@ pub struct RuptureDUnCdi {
     pub source: crate::source::Fondement,
 }
 
+/// UNE RUBRIQUE D'UNE PRIME OU D'UNE GRATIFICATION DE CARACTERE ANNUEL (`primes_annuelles` de `rubriques-base.json`) :
+/// ce qu'une de ses lignes paie couvre l'annee. Le tiers des trois derniers mois du salaire de reference ne la prend
+/// qu'a due proportion (C. trav. R. 1234-4, 2° : « toute prime ou gratification de caractère annuel ou exceptionnel,
+/// versée au salarié pendant cette période, n'est prise en compte que dans la limite d'un montant calculé à due
+/// proportion », `atelier/reference/sources/code-du-travail/articles-20261110.md` ;
+/// `droit::permanents::BrutDuMoisDeReference`). `source` : le texte qui dit qu'elle est annuelle.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PrimeAnnuelle {
+    pub source: crate::source::Fondement,
+}
+
 /// POURQUOI UNE LIGNE NE SE PAIE PAS SUR UN CONTRAT D'USAGE (`Rubrique::hors_d_un_contrat_d_usage`) : un texte le dit, ou
 /// le calcul d'un contrat d'usage ne sait pas la payer. Le refus de la ligne le dit (`engagement`, sur sa carte seule).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -723,10 +743,12 @@ impl Base {
     fn rangees(self) -> Vec<(CodeDeRubrique, ChampsRubrique, Place)> {
         let comptees: Vec<CodeDeRubrique> = self.heures_deja_comptees.into_iter().map(|(c, _)| c).collect();
         let ruptures: Vec<CodeDeRubrique> = self.ruptures_d_un_cdi.into_iter().map(|(c, _)| c).collect();
+        let annuelles: Vec<CodeDeRubrique> = self.primes_annuelles.into_iter().map(|(c, _)| c).collect();
         let place = |c: &CodeDeRubrique, piece: Option<Piece>, fondement: Option<crate::source::Fondement>| Place {
             piece,
             heures_deja_comptees: comptees.contains(c),
             rupture_d_un_cdi: ruptures.contains(c),
+            prime_annuelle: annuelles.contains(c),
             fondement,
         };
         let communes = self.rubriques.into_iter().map(|(c, v)| {
@@ -749,6 +771,7 @@ struct Place {
     piece: Option<Piece>,
     heures_deja_comptees: bool,
     rupture_d_un_cdi: bool,
+    prime_annuelle: bool,
     fondement: Option<crate::source::Fondement>,
 }
 
@@ -829,6 +852,7 @@ fn verifiee(b: &Base) -> R<()> {
         ("hors_du_contrat", b.hors_du_contrat.iter().map(|(c, _)| c).collect::<Vec<_>>()),
         ("heures_deja_comptees", b.heures_deja_comptees.iter().map(|(c, _)| c).collect()),
         ("ruptures_d_un_cdi", b.ruptures_d_un_cdi.iter().map(|(c, _)| c).collect()),
+        ("primes_annuelles", b.primes_annuelles.iter().map(|(c, _)| c).collect()),
         ("repetitions", b.repetitions.iter().map(|(c, _)| c).collect()),
         ("representations", b.representations.iter().map(|(c, _)| c).collect()),
     ] {
@@ -1110,6 +1134,7 @@ fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubriqu
         piece: place.piece,
         heures_deja_comptees: place.heures_deja_comptees,
         rupture_d_un_cdi: place.rupture_d_un_cdi,
+        prime_annuelle: place.prime_annuelle,
         origine,
         dit: f.dit,
         hors_des_choix: f.hors_des_choix == Some(true),

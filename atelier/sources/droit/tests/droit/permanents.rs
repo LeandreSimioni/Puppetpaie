@@ -42,6 +42,14 @@ struct SalaireDeReference {
     regle: String,
 }
 
+/// Le brut d'un mois du salaire de reference : sa part ordinaire et ses primes annuelles (`BrutDuMoisDeReference`).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MoisDeReference {
+    ordinaire: M,
+    primes_annuelles: M,
+}
+
 /// Une indemnite de la reference ; ses annees d'anciennete ecrites en texte (`8.333333333333333333333333333`).
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -153,9 +161,13 @@ fn preavis_mois(a: &(A, Motif)) -> Rendu<Option<String>> {
 fn mois_du_salaire_de_reference(a: &(socle::mois::Mois, Jour, Option<Jour>)) -> Rendu<Vec<socle::mois::Mois>> {
     p::mois_du_salaire_de_reference(a.0, &a.1, a.2.as_ref()).into()
 }
-fn salaire_de_reference(a: &(Vec<M>, Vec<M>)) -> SalaireDeReference {
-    let montants = |l: &[M]| l.iter().map(|m| m.0).collect::<Vec<Montant>>();
-    let s = p::salaire_de_reference(&montants(&a.0), &montants(&a.1)).unwrap();
+/// Les mois du plus recent au plus ancien. Les cas : l'exemple du ticket (une gratification annuelle le dernier mois, le
+/// tiers egal a la moyenne) ; un salaire qui monte les trois derniers mois avec une gratification annuelle, le tiers
+/// proratise reste retenu ; le tiers retenu ; moins de douze mois de service (R1234-4, 1° : la moyenne de l'ensemble des
+/// mois) ; des mois a zero parmi les douze.
+fn salaire_de_reference(a: &(Vec<MoisDeReference>,)) -> SalaireDeReference {
+    let mois: Vec<p::BrutDuMoisDeReference> = a.0.iter().map(|m| p::BrutDuMoisDeReference { ordinaire: m.ordinaire.0, primes_annuelles: m.primes_annuelles.0 }).collect();
+    let s = p::salaire_de_reference(&mois).unwrap();
     SalaireDeReference { moyenne_12_mois: M(s.moyenne_12_mois), tiers_3_mois: M(s.tiers_3_mois), retenu: M(s.retenu), regle: s.regle.to_string() }
 }
 fn indemnite_licenciement(a: &(A, M, Motif)) -> Rendu<IndemniteLegale> {
