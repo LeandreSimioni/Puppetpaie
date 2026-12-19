@@ -200,12 +200,19 @@ const CHOIX: usize = 100;
 
 /// Les Treteaux du Banc au 02/11, avant son premier jour joue : une compagnie configuree, FULLER en saisie.
 fn treteaux(test: &str) -> PathBuf {
+    treteaux_avec(test, |_| None)
+}
+
+/// Les Treteaux du Banc de `treteaux`, et le geste que `de_plus` ajoute a la fin de leur scenario, avec ce qu'il pose
+/// dans le dossier du scenario (des pieces a importer : la fabrique des fictives les reprend).
+fn treteaux_avec(test: &str, de_plus: impl FnOnce(&Path) -> Option<Value>) -> PathBuf {
     let d = dossier_de_test("structure", test);
     let sc = d.join("scenario");
     std::fs::create_dir_all(&sc).unwrap();
     let gestes = std::fs::read_to_string(scenario("treteaux-du-banc").join("gestes.jsonl")).unwrap();
-    let debut: Vec<&str> = gestes.lines().take_while(|l| !l.contains("\"geste\":\"jour\"")).collect();
-    std::fs::write(sc.join("gestes.jsonl"), debut.join("\n") + "\n").unwrap();
+    let mut lignes: Vec<String> = gestes.lines().take_while(|l| !l.contains("\"geste\":\"jour\"")).map(String::from).collect();
+    lignes.extend(de_plus(&sc).map(|g| g.to_string()));
+    std::fs::write(sc.join("gestes.jsonl"), lignes.join("\n") + "\n").unwrap();
     rejouer_dossier(&sc, &d).1
 }
 
@@ -214,7 +221,28 @@ fn treteaux(test: &str) -> PathBuf {
 /// place.
 #[test]
 fn l_exemple_de_chaque_fiche_est_accepte() {
-    let c = treteaux("exemples");
+    // Les bulletins d'un ancien logiciel : un artiste (janvier 2026) et un permanent (mai 2025) dont aucune pièce ne dit
+    // la nature du contrat.
+    let (mut artiste, mut permanent) = (a_repetitions(), a_heures());
+    for a in [&mut artiste, &mut permanent] {
+        a.id.siret = "32520440200011";
+        a.id.entreprise[0] = "Les Tréteaux du Banc";
+    }
+    permanent.id.nom = "TARTEMPION";
+    permanent.id.nir = "185079999912388";
+    permanent.id.conges_spectacles = None;
+    permanent.cotisations.retain(|c| c.2 != "CONGÉS SPECTACLES");
+    // La fictive reprend son passe a la fabrique, par son scenario, comme une fictive livree : ces bulletins, et la DSN de
+    // mai 2025 de l'ancien logiciel, deposee sans la CASC-SVP (aucune adhesion, aucun rattachement), qui declare un
+    // contrat de l'artiste, et que la regularisation de 2025 lit (`casc-regularise`).
+    let c = treteaux_avec("exemples", |sc| {
+        let papiers = sc.join("papiers");
+        std::fs::create_dir_all(&papiers).unwrap();
+        pdf(vec![page_a(&artiste)], &papiers.join("artiste.pdf"));
+        pdf(vec![page_a(&permanent)], &papiers.join("permanent.pdf"));
+        std::fs::write(papiers.join("DSN_Mai2025.dsn"), DSN_MAI_2025_SANS_CASC).unwrap();
+        Some(json!({"route": "importer", "charge": {}, "pieces": {"dossier": {"chemin": "papiers", "dans_la_compagnie": "import"}}}))
+    });
     // Le serveur du filet et du développeur : un faux, sur cette machine ; il donne une identité de poste et accepte tout,
     // chaque action rendant sa forme (`editeur.rs`).
     let (filet, _) = crate::outils::serveur(|r| {
@@ -231,23 +259,7 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
     let boite = compagnie::problemes::boite_de(&c);
     std::fs::create_dir_all(boite.dossier().join("config")).unwrap();
     std::fs::write(boite.dossier().join("config/diagnostic.json"), json!({"serveur": filet}).to_string()).unwrap();
-    // Les bulletins d'un ancien logiciel, dans la boîte de l'import : un artiste (janvier 2026) et un
-    // permanent (mai 2025) dont aucune pièce ne dit la nature du contrat.
-    let (mut artiste, mut permanent) = (a_repetitions(), a_heures());
-    for a in [&mut artiste, &mut permanent] {
-        a.id.siret = "32520440200011";
-        a.id.entreprise[0] = "Les Tréteaux du Banc";
-    }
-    permanent.id.nom = "TARTEMPION";
-    permanent.id.nir = "185079999912388";
-    permanent.id.conges_spectacles = None;
-    permanent.cotisations.retain(|c| c.2 != "CONGÉS SPECTACLES");
-    std::fs::create_dir_all(c.join("import")).unwrap();
-    pdf(vec![page_a(&artiste)], &c.join("import/artiste.pdf"));
-    pdf(vec![page_a(&permanent)], &c.join("import/permanent.pdf"));
-    // La DSN de mai 2025 de l'ancien logiciel, deposee sans la CASC-SVP (aucune adhesion, aucun rattachement) : elle
-    // declare un contrat de l'artiste, et c'est elle que la regularisation de 2025 lit (`casc-regularise`).
-    std::fs::write(c.join("import/DSN_Mai2025.dsn"), DSN_MAI_2025_SANS_CASC).unwrap();    // Un permanent en CDI, arrete deux fois (un accident du travail, un deuil d'enfant) : ce que seul un contrat paye au mois
+    // Un permanent en CDI, arrete deux fois (un accident du travail, un deuil d'enfant) : ce que seul un contrat paye au mois
     // appelle (le maintien de salaire), et ce que ces motifs font declarer hors DSN.
     let cases = json!({"prenom_affichage": "Josef",
         "nom_affichage": "Svoboda", "nir": "1750544999001", "nir_cle": "19", "date_naissance": "1975-05-10", "lieu_naissance_affichage": "Villeneuve-sur-Loire",
