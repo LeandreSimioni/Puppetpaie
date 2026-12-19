@@ -60,14 +60,13 @@ fn iban_et_bic(compte: &droit::fiche::Banque, qui: &str) -> R<(String, Option<St
     let iban = compte.iban.remplie().ok_or_else(|| refus(format!("L'IBAN de {} manque (sa fiche) : le fichier pour la banque n'est pas écrit.", qui)))?;
     Ok((socle::iban::iban_compact(iban), compte.bic.remplie().map(socle::iban::iban_compact)))
 }
-
-/// L'IBAN tel que l'etat des virements le montre : compacte, ses quatre premiers et ses quatre derniers caracteres
-/// (« FR76 … 0185 ») ; de quoi reconnaitre le compte sans l'ecrire en entier sur un papier qui circule (Leandre,
-/// 19/12/2026).
+/// L'IBAN tel que l'etat des virements le montre : compacte, ses quatre premiers et ses quatre derniers caracteres,
+/// d'un seul mot pour ne pas se couper dans sa colonne (« FR76…0185 ») ; de quoi reconnaitre le compte sans l'ecrire en
+/// entier sur un papier qui circule.
 pub fn iban_abrege(iban: &str) -> String {
     let c: Vec<char> = socle::iban::iban_compact(iban).chars().collect();
     match c.len() {
-        n if n > 8 => format!("{} … {}", c[..4].iter().collect::<String>(), c[n - 4..].iter().collect::<String>()),
+        n if n > 8 => format!("{}…{}", c[..4].iter().collect::<String>(), c[n - 4..].iter().collect::<String>()),
         _ => c.into_iter().collect(),
     }
 }
