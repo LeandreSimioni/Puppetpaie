@@ -17,7 +17,7 @@ URL de téléchargement n'ont pas été notées au dépôt : chacun se retrouve 
 ## Où le moteur s'en sert
 
 - `atelier/sources/declarations/src/dpae.rs` : l'enregistrement de la DPAE, zone par zone, selon le Format 120
-  (`v5.3_FormatDPAE_EMAIL.txt`). La zone N_JJ_ESSAI (positions 885-887, l. 474-478 : « Durée de la période d'essai (en
+  (`v5.3_FormatDPAE_EMAIL.txt`), relevé une fois dans `DESSIN`, la seule table des positions, avec le libellé de chaque zone, que montre aussi la DPAE en clair (`en_clair.rs`). La zone N_JJ_ESSAI (positions 885-887, l. 474-478 : « Durée de la période d'essai (en
   jours) ») porte, pour un CDDU, la période d'essai que sa carte stipule (code du travail L1242-10,
   `../sources/code-du-travail/LISEZ-MOI.md`, « La période d'essai et sa durée maximale ») ; `000` sans essai ; trois blancs pour un CDI ou un
   CDD, dont le logiciel ne connaît pas l'essai (code retour 99, `5491-API-DPAE-Fonctionnement.pdf`, p. 8-9). Le code

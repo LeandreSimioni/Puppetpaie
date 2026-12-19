@@ -38,9 +38,9 @@ pub const LONGUEUR: usize = 990;
 /// L'heure d'embauche que porte la DPAE : 8 h. Rien ne la demande.
 const HEURE_EMBAUCHE: HeureDuJour = HeureDuJour::a(8, 0);
 
-/// POSITIONS 0-BASED, [debut, fin). Le dessin d'enregistrement officiel
-/// (Format 120, `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.pdf`) compte a
-/// partir de 1 : sa position 122 est notre 121.
+/// LES ZONES QUE LA DPAE ECRIT, par leur nom au dessin d'enregistrement officiel (Format 120,
+/// `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.pdf`), qui compte a partir de 1 : sa position 122 est la 121e
+/// d'une chaine comptee a partir de 0 (`zone_du_dessin`).
 ///
 /// LE PIEGE DE L'HORODATAGE (le refus « Code URSSAF invalide »). Le gabarit de CoolPaie porte `28082026` `1512`
 /// `11` `7...` puis le SIRET : il ne se lit pas JJMMAAAAHHMMSS puis le SIRET.
@@ -61,54 +61,161 @@ const HEURE_EMBAUCHE: HeureDuJour = HeureDuJour::a(8, 0);
 /// un CDI serait parti declare a duree determinee, sans terme a mettre dans
 /// la case suivante. La valeur vient maintenant de la nature du contrat
 /// (`donnees/contrats-base.json`).
-pub const CHAMPS: [(&str, usize, usize); 14] = [
-    ("horodatage", 121, 133),      // JJMMAAAAHHMM, sans secondes
-    ("code_urssaf", 133, 136),     // C_URSSAF, 3 chiffres, annexe II.1
-    ("nom", 283, 315),
-    ("prenom", 315, 347),
-    ("nir", 347, 360),
-    ("date_naissance", 360, 368),  // JJMMAAAA
-    ("lieu_naissance", 368, 392),  // L_LIEU_NAISS_SAL, 24 ; puis 20 blancs reserves (RESERVE_APRES_LIEU)
-    ("date_embauche", 412, 420),   // JJMMAAAA
-    ("heure_embauche", 420, 424),  // HHMM
-    ("sexe", 730, 731),            // M / F
-    ("dept_naissance", 827, 829),
-    ("type_contrat", 864, 865),
-    ("date_fin", 865, 873),        // JJMMAAAA, fin prevue du CDD
-    ("jours_essai", 884, 887),     // N_JJ_ESSAI, la periode d'essai en jours
+/// Chaque zone que la DPAE ecrit d'une embauche, par la premiere et la derniere zone du dessin (`DESSIN`) qu'elle couvre.
+pub const CHAMPS: [(&str, &str, &str); 14] = [
+    ("horodatage", "D_CREATION", "H_CREATION"), // JJMMAAAAHHMM, sans secondes
+    ("code_urssaf", "C_URSSAF", "C_URSSAF"),    // 3 chiffres, annexe II.1
+    ("nom", "L_NOM_PATRO_SAL", "L_NOM_PATRO_SAL"),
+    ("prenom", "L_PRENOMS_SAL", "L_PRENOMS_SAL"),
+    ("nir", "N_SECU_SOC", "N_SECU_SOC"),
+    ("date_naissance", "D_NAISSANCE_SAL", "D_NAISSANCE_SAL"),
+    ("lieu_naissance", "L_LIEU_NAISS_SAL", "L_LIEU_NAISS_SAL"), // puis 20 blancs reserves (`reserve_apres_lieu`)
+    ("date_embauche", "D_EMBAUCHE", "D_EMBAUCHE"),
+    ("heure_embauche", "H_EMBAUCHE", "H_EMBAUCHE"),
+    ("sexe", "C_SEXE_SAL", "C_SEXE_SAL"),
+    ("dept_naissance", "C_DEPT_NAISS_SAL", "C_DEPT_NAISS_SAL"),
+    ("type_contrat", "C_TYPE_CONTRAT", "C_TYPE_CONTRAT"),
+    ("date_fin", "D_FIN_CDD", "D_FIN_CDD"), // fin prevue du CDD
+    ("jours_essai", "N_JJ_ESSAI", "N_JJ_ESSAI"),
 ];
 
 /// L'EMPLOYEUR. Ces zones restaient celles du gabarit -- un
 /// enregistrement REEL de la compagnie du poste --, et toute autre compagnie
 /// aurait declare ses embauches sous le SIRET, la raison sociale, l'adresse et
 /// le telephone de celle-la. Releve par les compagnies fictives. Elles
-/// viennent maintenant de la fiche Employeur (`employeur`), positions du
-/// dessin Format 120 v5.3, categories II et III, comptees a partir de 0.
-pub const EMPLOYEUR: [(&str, usize, usize); 10] = [
-    ("siret", 136, 150),            // N_SIRET
-    ("raison_sociale", 151, 183),   // L_RAISON_SOC_1
-    ("adresse", 187, 219),          // L_ADR_EMP_1
-    ("adresse_2", 219, 251),        // L_ADR_EMP_2
-    ("code_postal", 251, 256),      // C_POSTAL_EMP
-    ("commune", 256, 283),          // L_BUR_DIST_EMP
-    ("raison_sociale_2", 509, 541), // L_RAISON_SOC_2
-    ("tel", 541, 552),              // N_TEL_EMP
-    ("naf", 660, 665),              // C_NAF_NN
-    ("medecine_travail", 937, 947), // C_MT_DCL, cadre a droite comme le gabarit
+/// viennent maintenant de la fiche Employeur (`employeur`), chacune a sa zone du dessin (`DESSIN`).
+pub const EMPLOYEUR: [(&str, &str); 10] = [
+    ("siret", "N_SIRET"),
+    ("raison_sociale", "L_RAISON_SOC_1"),
+    ("adresse", "L_ADR_EMP_1"),
+    ("adresse_2", "L_ADR_EMP_2"),
+    ("code_postal", "C_POSTAL_EMP"),
+    ("commune", "L_BUR_DIST_EMP"),
+    ("raison_sociale_2", "L_RAISON_SOC_2"),
+    ("tel", "N_TEL_EMP"),
+    ("naf", "C_NAF_NN"),
+    ("medecine_travail", "C_MT_DCL"), // cadre a droite comme le gabarit
 ];
 
-/// « Réservé », 393-412, « 20 blancs » (`atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 333-337), apres le
-/// lieu de naissance.
-const RESERVE_APRES_LIEU: (usize, usize) = (392, 412);
+/// UNE ZONE DU DESSIN D'ENREGISTREMENT DE LA DPAE (Format 120 v5.3, `atelier/reference/norme-dpae/
+/// v5.3_FormatDPAE_EMAIL.txt`, onglet « Format enreg ») : son libelle dans la norme (`nom`, « Réservé » pour des blancs),
+/// sa premiere et sa derniere position, comptees a partir de 1 comme le dessin les compte, ce qu'elle est (sa
+/// « Description », que montre la DPAE en clair), comment sa valeur se lit (aucune forme : telle qu'elle est ecrite) et,
+/// quand la norme les dit, ses codes et leur sens.
+#[derive(Debug, Clone, Copy)]
+pub struct ZoneDuDessin {
+    pub nom: &'static str,
+    pub debut: usize,
+    pub fin: usize,
+    pub libelle: &'static str,
+    pub forme: Option<crate::formats::FormeEnClair>,
+    pub codes: &'static [(&'static str, &'static str)],
+}
+
+const fn la_zone(nom: &'static str, debut: usize, fin: usize, libelle: &'static str) -> ZoneDuDessin {
+    ZoneDuDessin { nom, debut, fin, libelle, forme: None, codes: &[] }
+}
+
+const fn une_date(nom: &'static str, debut: usize, fin: usize, libelle: &'static str) -> ZoneDuDessin {
+    ZoneDuDessin { forme: Some(crate::formats::FormeEnClair::Date), ..la_zone(nom, debut, fin, libelle) }
+}
+
+const fn une_heure(nom: &'static str, debut: usize, fin: usize, libelle: &'static str) -> ZoneDuDessin {
+    ZoneDuDessin { forme: Some(crate::formats::FormeEnClair::Heure), ..la_zone(nom, debut, fin, libelle) }
+}
+
+const fn a_codes(nom: &'static str, debut: usize, fin: usize, libelle: &'static str, codes: &'static [(&'static str, &'static str)]) -> ZoneDuDessin {
+    ZoneDuDessin { codes, ..la_zone(nom, debut, fin, libelle) }
+}
+
+const fn reservee(debut: usize, fin: usize) -> ZoneDuDessin {
+    la_zone("Réservé", debut, fin, "Réservé")
+}
+
+/// LE DESSIN D'ENREGISTREMENT DE LA DPAE, zone par zone, de la position 1 a la 989 (la 990e est la fin de ligne) : la
+/// seule table des positions, que l'ecriture (`CHAMPS`, `EMPLOYEUR`) et la DPAE en clair (`en_clair::dpae`) lisent.
+/// Chaque libelle est la « Description » du dessin, sans ce qu'elle dit du format ; celui des quatre indicateurs que le
+/// systeme positionne (I_CERTIF...) est celui de leur formalite (onglet « Formalités »). Les codes sont ceux que la
+/// description donne (C_VERSION, C_TYPE_CONTRAT).
+pub const DESSIN: [ZoneDuDessin; 56] = [
+    la_zone("L_IDENT_EMT", 1, 14, "Identifiant de l'émetteur de l'enregistrement"),
+    la_zone("C_APPLICATION", 15, 18, "Code de l'application à lancer"),
+    reservee(19, 34),
+    la_zone("C_ADR_RET_AR", 35, 64, "Adresse de retour des AR vers l'employeur"),
+    la_zone("N_LG_MESS", 65, 72, "Longueur de l'enregistrement (hors entête) en nombre de caractères"),
+    a_codes("C_VERSION", 73, 75, "Version du message", &[("TST", "Message de test"), ("120", "Message d'exploitation")]),
+    la_zone("C_RET_AR_LOT", 76, 77, "Code erreur traitement du lot"),
+    la_zone("LIBRE", 78, 92, "Libre"),
+    la_zone("LIBRE", 93, 107, "Libre"),
+    la_zone("LIBRE", 108, 121, "Libre"),
+    une_date("D_CREATION", 122, 129, "Date de création de l'enregistrement"),
+    une_heure("H_CREATION", 130, 133, "Heure de création de l'enregistrement"),
+    la_zone("C_URSSAF", 134, 136, "Code de l'URSSAF réceptrice des données"),
+    la_zone("N_SIRET", 137, 150, "SIRET de l'employeur"),
+    reservee(151, 151),
+    la_zone("L_RAISON_SOC_1", 152, 183, "Nom ou raison sociale (ligne 1)"),
+    reservee(184, 187),
+    la_zone("L_ADR_EMP_1", 188, 219, "Adresse de l'établissement (1ere ligne)"),
+    la_zone("L_ADR_EMP_2", 220, 251, "Adresse de l'établissement (2nde ligne)"),
+    la_zone("C_POSTAL_EMP", 252, 256, "Code postal de l'établissement"),
+    la_zone("L_BUR_DIST_EMP", 257, 283, "Commune de l'établissement"),
+    la_zone("L_NOM_PATRO_SAL", 284, 315, "Nom du salarié"),
+    la_zone("L_PRENOMS_SAL", 316, 347, "Prénom du salarié"),
+    la_zone("N_SECU_SOC", 348, 360, "Numéro de sécurité sociale"),
+    une_date("D_NAISSANCE_SAL", 361, 368, "Date de naissance"),
+    la_zone("L_LIEU_NAISS_SAL", 369, 392, "Lieu de naissance du salarié (commune ou pays)"),
+    reservee(393, 412),
+    une_date("D_EMBAUCHE", 413, 420, "Date d'embauche"),
+    une_heure("H_EMBAUCHE", 421, 424, "Heure d'embauche"),
+    la_zone("R_DOSSIER", 425, 429, "Référence du dossier"),
+    la_zone("C_RETOUR_AR", 430, 431, "Code retour accusé de réception"),
+    reservee(432, 509),
+    la_zone("L_RAISON_SOC_2", 510, 541, "Nom ou raison sociale (ligne 2)"),
+    la_zone("N_TEL_EMP", 542, 552, "Numéro de téléphone"),
+    reservee(553, 659),
+    la_zone("C_ORIG_SAISIE", 660, 660, "Constante \"I\" (i majuscule)"),
+    la_zone("C_NAF_NN", 661, 665, "Code NAF Nouvelle Nomenclature 2008"),
+    reservee(666, 698),
+    la_zone("L_NOM_EPX_SAL", 699, 730, "Nom d'époux"),
+    la_zone("C_SEXE_SAL", 731, 731, "Sexe du salarié (M ou F)"),
+    reservee(732, 827),
+    la_zone("C_DEPT_NAISS_SAL", 828, 829, "Code du département de naissance"),
+    reservee(830, 864),
+    a_codes("C_TYPE_CONTRAT", 865, 865, "Code type de contrat", &[("1", "CDD"), ("2", "CDI"), ("3", "CTT")]),
+    une_date("D_FIN_CDD", 866, 873, "Date de fin de CDD"),
+    reservee(874, 884),
+    la_zone("N_JJ_ESSAI", 885, 887, "Durée de la période d'essai (en jours)"),
+    reservee(888, 937),
+    la_zone("C_MT_DCL", 938, 947, "Code centre de médecine du travail"),
+    reservee(948, 970),
+    la_zone("I_CERTIF", 971, 971, "Données utiles au pré-établissement de la D.A.D.S"),
+    reservee(972, 973),
+    la_zone("I_IMMA", 974, 974, "Demande d'immatriculation d'un salarié dépourvu de numéro de sécurité sociale"),
+    la_zone("I_MT", 975, 975, "Information du service de médecine du travail"),
+    la_zone("I_PMF5", 976, 976, "Première embauche dans un établissement"),
+    reservee(977, 989),
+];
+
+/// La zone `nom` du dessin, en positions comptees a partir de 0, [debut, fin).
+fn zone_du_dessin(nom: &str) -> (usize, usize) {
+    let z = DESSIN.iter().find(|z| z.nom == nom).expect("zone du dessin de la DPAE");
+    (z.debut - 1, z.fin)
+}
+
+/// « Réservé », 393-412, « 20 blancs », apres le lieu de naissance.
+fn reserve_apres_lieu() -> (usize, usize) {
+    let lieu = DESSIN.iter().position(|z| z.nom == "L_LIEU_NAISS_SAL").expect("zone du dessin de la DPAE");
+    (DESSIN[lieu + 1].debut - 1, DESSIN[lieu + 1].fin)
+}
 
 fn champ(nom: &str) -> (usize, usize) {
-    let (_, a, b) = CHAMPS.iter().find(|(n, _, _)| *n == nom).expect("zone de la DPAE");
-    (*a, *b)
+    let (_, de, a) = CHAMPS.iter().find(|(n, _, _)| *n == nom).expect("zone de la DPAE");
+    (zone_du_dessin(de).0, zone_du_dessin(a).1)
 }
 
 fn zone_employeur(nom: &str) -> (usize, usize) {
-    let (_, a, b) = EMPLOYEUR.iter().find(|(n, _, _)| *n == nom).expect("zone employeur de la DPAE");
-    (*a, *b)
+    let (_, z) = EMPLOYEUR.iter().find(|(n, _)| *n == nom).expect("zone employeur de la DPAE");
+    zone_du_dessin(z)
 }
 
 // ------------------------------------------------------------- les textes
@@ -451,7 +558,7 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
     poser(&mut buf, "nir", &nir)?;
     poser(&mut buf, "date_naissance", &s.date_naissance.exigee("date_naissance")?.jjmmaaaa())?;
     poser(&mut buf, "lieu_naissance", &zone_texte(s.lieu_naissance.ecrite("lieu_naissance")?, &LIEU, zone("lieu_naissance"), droit::fiche::LieuNaissance::faute)?)?;
-    let (a, b) = RESERVE_APRES_LIEU;
+    let (a, b) = reserve_apres_lieu();
     ecrire_zone(&mut buf, "reserve", a, b, &" ".repeat(b - a))?;
     let embauche = e.instant()?;
     poser(&mut buf, "date_embauche", &embauche.jour_de_paris().jjmmaaaa())?;
@@ -1467,13 +1574,18 @@ mod tests {
 
     #[test]
     fn les_tables_n_ont_ni_trou_ni_recouvrement() {
-        let mut zones: Vec<(usize, usize, &str)> = CHAMPS.iter().map(|(n, a, b)| (*a, *b, *n)).collect();
-        zones.extend(EMPLOYEUR.iter().map(|(n, a, b)| (*a, *b, *n)));
-        zones.sort();
-        for w in zones.windows(2) {
-            assert!(w[0].1 <= w[1].0, "{} recouvre {}", w[0].2, w[1].2);
+        // Le dessin va de 1 a 989, zone apres zone ; chaque zone ecrite y est.
+        assert_eq!(DESSIN[0].debut, 1);
+        for w in DESSIN.windows(2) {
+            assert_eq!(w[0].fin + 1, w[1].debut, "{} puis {}", w[0].nom, w[1].nom);
         }
-        assert!(zones.iter().all(|z| z.1 <= LONGUEUR - 1));
+        assert_eq!(DESSIN[DESSIN.len() - 1].fin, LONGUEUR - 1);
+        for (nom, _, _) in CHAMPS {
+            champ(nom);
+        }
+        for (nom, _) in EMPLOYEUR {
+            zone_employeur(nom);
+        }
         assert_eq!(CodeRetourDpae::TOUS.len(), 26);
         assert!(ZONES_RETOUR.iter().all(|z| z.2 < LONGUEUR));
     }

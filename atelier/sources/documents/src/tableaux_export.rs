@@ -1034,7 +1034,7 @@ fn classe_html(sorte: SorteDeRangee) -> Option<&'static str> {
     match sorte {
         SorteDeRangee::Ligne => None,
         SorteDeRangee::Detail => Some("detail"),
-        SorteDeRangee::SousTotal => Some("total"),
+        SorteDeRangee::SousTotal | SorteDeRangee::Partie => Some("total"),
         SorteDeRangee::TotalGeneral => Some("general"),
     }
 }
@@ -1062,7 +1062,7 @@ fn rangees(t: &Tableau) -> Vec<(&Ligne, SorteDeRangee)> {
 /// quand il y en a plusieurs ; chaque cellule deja dite, comme au fichier.
 pub fn ecran(t: &Tableau) -> socle::ecran::TableauRendu {
     use socle::ecran::{ColonneRendue, RangeeRendue, TableauRendu};
-    let colonnes = t.colonnes.iter().map(|c| ColonneRendue { libelle: c.libelle.clone().into(), a_droite: c.a_droite(), discrete: false, parties: &[], visee: false, pastille: false }).collect();
+    let colonnes = t.colonnes.iter().map(|c| ColonneRendue { libelle: c.libelle.clone().into(), a_droite: c.a_droite(), discrete: false, parties: &[], visee: false, pastille: false, fichier: false }).collect();
     let rangee = |l: &Ligne, sorte: SorteDeRangee| RangeeRendue::de(sorte, t.colonnes.iter().map(|c| Some(cellule_lisible(l, c, sorte)).filter(|s| !s.is_empty())).collect());
     let plusieurs = t.sections.len() > 1;
     let mut out = Vec::new();
@@ -1274,7 +1274,7 @@ pub fn xlsx_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
     for (d, genre) in rangees(t) {
         let (gras, corps) = match genre {
             SorteDeRangee::TotalGeneral => (true, 12),
-            SorteDeRangee::SousTotal => (true, CORPS_DU_CLASSEUR),
+            SorteDeRangee::SousTotal | SorteDeRangee::Partie => (true, CORPS_DU_CLASSEUR),
             SorteDeRangee::Ligne | SorteDeRangee::Detail => (false, CORPS_DU_CLASSEUR),
         };
         // Le detail d'une ligne, comme au PDF : en gris, sa premiere case ecrite en retrait (`en_retrait`).
@@ -1378,7 +1378,7 @@ pub(crate) fn fractions(entetes: &[(String, bool)], rangees: &[(Vec<String>, Sor
     }
     let gonfle = |caracteres: usize, genre: SorteDeRangee| {
         let gonflement = match genre {
-            SorteDeRangee::SousTotal => mesure!("1.1"),
+            SorteDeRangee::SousTotal | SorteDeRangee::Partie => mesure!("1.1"),
             SorteDeRangee::TotalGeneral => mesure!("1.3"),
             SorteDeRangee::Ligne | SorteDeRangee::Detail => Mesure::UN,
         };

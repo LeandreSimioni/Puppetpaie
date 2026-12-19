@@ -53,6 +53,8 @@ struct Usages {
     empreinte: Empreinte,
     natures: EnOrdre<String>,
     valeurs: Valeurs,
+    /// Le libelle de chaque bloc (« Libelle bloc »), dans l'ordre du tableau.
+    blocs: EnOrdre<String>,
     usages: EnOrdre<Usage>,
 }
 
@@ -350,15 +352,28 @@ pub fn relever(source: &Path, jour: &Jour) -> R<Releve> {
             }
         }
     }
-    let mut usages: EnOrdre<Usage> = EnOrdre::new();
+    let (mut usages, mut blocs): (EnOrdre<Usage>, EnOrdre<String>) = (EnOrdre::new(), EnOrdre::new());
     for r in &lignes {
         let rubrique = remplie(r, 2, "une ligne de rubrique")?;
+        // Le libelle d'un bloc est en colonne B, sur une des lignes de ses rubriques (le classeur : la premiere) ; le
+        // cahier en PDF le coupe parfois sur deux (« Contrat (Contrat de travail, convention, » puis « mandat) ») : ses
+        // morceaux se recollent dans l'ordre, separes d'une espace.
+        let libelle_du_bloc = blocs.entree(rubrique[..10].to_string(), String::new);
+        if let Some(morceau) = case(r, 1) {
+            if !libelle_du_bloc.is_empty() {
+                libelle_du_bloc.push(' ');
+            }
+            libelle_du_bloc.push_str(morceau);
+        }
         let libelle = remplie(r, 3, rubrique)?;
         let mut par_nature = EnOrdre::new();
         for (n, colonne, _) in &natures {
             par_nature.poser(n.clone(), remplie(r, *colonne, &format!("{} (nature {})", rubrique, n))?.to_string());
         }
         usages.poser(rubrique.to_string(), Usage { libelle: libelle.to_string(), par_nature });
+    }
+    if let Some((bloc, _)) = blocs.0.iter().find(|(_, l)| l.is_empty()) {
+        return Err(refus!("le bloc {} n'a pas de libelle dans le tableau", bloc));
     }
     let libelles = EnOrdre(natures.iter().map(|(n, _, l)| (n.clone(), l.clone())).collect());
     let (n_usages, n_natures) = (usages.len(), natures.len());
@@ -372,6 +387,7 @@ pub fn relever(source: &Path, jour: &Jour) -> R<Releve> {
         empreinte: if classeur { Empreinte::Classeur(empreinte) } else { Empreinte::Pdf(empreinte) },
         natures: libelles,
         valeurs: Valeurs { o: "obligatoire", c: "conditionnelle", i: "interdite", n: "sans objet / non prevue" },
+        blocs,
         usages,
     };
     Ok(Releve::nouveau(QUOI, note, corps, 1, false, vec![format!("{} rubriques, {} natures", n_usages, n_natures)]))

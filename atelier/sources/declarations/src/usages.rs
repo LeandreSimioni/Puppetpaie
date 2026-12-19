@@ -6,7 +6,7 @@
 
 use crate::norme::Norme;
 use droit::nature_declaration::NatureDeLaDeclaration;
-use droit::natures::{ListeDeLaNorme, RubriqueDeLaNorme};
+use droit::natures::{BlocDeLaNorme, ListeDeLaNorme, RubriqueDeLaNorme};
 use socle::echec::{refus_avec, Lieu, R};
 use serde::de::{Error as _, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer};
@@ -52,6 +52,8 @@ pub struct Table {
     /// Le sens de chaque lettre du tableau (O, C, I, N) : pour qui le lit.
     #[serde(deserialize_with = "socle::forme::non_lue")]
     valeurs: socle::forme::NonLue,
+    /// Le nom de chaque bloc (« Libellé bloc »), que montre une declaration en clair (`en_clair`).
+    pub blocs: BTreeMap<BlocDeLaNorme, String>,
     /// Chaque rubrique du tableau.
     pub usages: BTreeMap<RubriqueDeLaNorme, Entree>,
 }

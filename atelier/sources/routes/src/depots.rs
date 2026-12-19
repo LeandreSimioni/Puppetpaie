@@ -71,7 +71,7 @@ pub const ROUTES: &[Fiche] = &[
         // La DPAE de novembre, sous le nom que lui donne l'exemple de `depot-apercu` (celui que lit aussi l'exemple de
         // `piece-partie`).
         exemple: r#"{"mois":"2026-11","fichier":"DPAE_Novembre2026.txt"}"#,
-        rend: "phrase ; la boîte : titre (le nom du fichier), fermer ; d'une DSN, d'un amorçage ou d'un signalement, tableaux (en clair, une rangée par rubrique, dans l'ordre du fichier : la rubrique, ce que c'est, ce qui y est écrit, ce que veut dire le code écrit) ; d'une DPAE, texte_du_fichier (le fichier tel qu'il part, lu en latin-1, fins de ligne comprises)",
+        rend: "phrase ; la boîte : titre (le nom du fichier), fermer, rangs (le fichier lui-même, qui s'ouvre avec les outils de l'ordinateur ou se télécharge), tableaux (le fichier en clair, dans son ordre : à gauche, ce que dit chaque morceau, précédé de ce qu'il est ; à droite, le morceau tel qu'il est écrit, en légende et colonne du fichier ; d'une DSN ou d'un signalement, une ligne par rubrique et une partie par bloc ; d'une DPAE, une ligne par zone remplie, les blancs qui la suivent compris, et une partie par embauche quand il y en a plusieurs)",
         refus: &[
             crate::catalogue::FORME,
             Refus { classe: Classe::Refuse, corriger: "le fichier : une DSN, une DPAE ou un signalement des sorties du mois ; rien n'est lu" },
@@ -394,25 +394,26 @@ impl Dite for FichierDeLaDeclaration {
 
 /// `fichier-de-la-declaration` : la declaration, trouvee a la porte des sorties de son mois (`DeclarationEcrite::ouvrir`),
 /// lue telle qu'elle est, rien n'y change. Une DSN et une DPAE s'ecrivent en latin-1 (`declarations::dsn`, en tete :
-/// « ecrites en latin-1 » ; la DPAE, `latin1`) : chaque octet est son caractere, fins de ligne comprises. Une DSN, un
-/// amorcage ou un signalement se montre en clair, une rangee par rubrique ecrite (`en_clair`) ; une DPAE, une ligne a
-/// positions fixes sans rubriques, se montre telle qu'elle part.
+/// « ecrites en latin-1 » ; la DPAE, `latin1`) : chaque octet est son caractere. Elle se montre en clair
+/// (`declarations::en_clair`, `en_clair`), et le fichier lui-meme s'ouvre avec les outils de l'ordinateur, ou se
+/// telecharge dans un navigateur (Leandre, 19/12/2026 : « un bouton aussi pour télécharger le fichier […] ou pour le
+/// voir avec les outils de l'ordinateur ») : le document du mois de son rang (`OuEstLeDossier::document_du_mois`).
 fn fichier_de_la_declaration(ctx: &Contexte, c: ChargeDuFichier) -> R<FichierDeLaDeclaration> {
     let d = DeclarationEcrite::de(c.mois, c.fichier)?;
     let texte = socle::texte::texte_latin1(&lire_octets(&d.ouvrir(&ctx.racine)?)?);
-    let (phrase, ecran) = if d.sorte == SorteDePieceProduite::Dpae {
-        (
-            socle::phrase!("Le fichier tel qu'il part : rien n'y change."),
-            crate::ecran::EcranRendu { texte_du_fichier: Some(texte), ..crate::ecran::EcranRendu::vide() },
-        )
-    } else {
-        (
-            socle::phrase!("Le fichier tel qu'il part, une ligne par rubrique : rien n'y change."),
-            crate::ecran::EcranRendu { tableaux: vec![en_clair(&texte)?], ..crate::ecran::EcranRendu::vide() },
-        )
+    let rangees = if d.sorte == SorteDePieceProduite::Dpae { declarations::en_clair::dpae(&texte) } else { declarations::en_clair::dsn(&texte)? };
+    let fichier = crate::ecran::DossierDuRang {
+        dit: String::new(),
+        ou: crate::ecran::OuEstLeDossier::document_du_mois(d.chemin()),
+        ouvrir: "Ouvrir le fichier",
+    };
+    let ecran = crate::ecran::EcranRendu {
+        rangs: vec![crate::ecran::RangDeLEcran { dossiers: vec![fichier], ..crate::ecran::RangDeLEcran::dit(String::new(), Vec::new()) }],
+        tableaux: vec![en_clair(rangees)],
+        ..crate::ecran::EcranRendu::vide()
     };
     Ok(FichierDeLaDeclaration {
-        phrase,
+        phrase: socle::phrase!("Le fichier tel qu'il part : rien n'y change."),
         boite: crate::ecran::EcranEnBoite {
             titre: d.nom.texte().to_string(),
             fermer: crate::FERMER,
@@ -422,19 +423,27 @@ fn fichier_de_la_declaration(ctx: &Contexte, c: ChargeDuFichier) -> R<FichierDeL
     })
 }
 
-/// LA DSN OU LE SIGNALEMENT `texte`, EN CLAIR (`declarations::en_clair`), dans le tableau de la charte : une rangee par
-/// rubrique ecrite, dans l'ordre du fichier, avec la rubrique, son nom, ce qui y est ecrit tel quel, et ce que dit le
-/// code ecrit quand sa liste le dit.
-fn en_clair(texte: &str) -> R<socle::ecran::TableauRendu> {
-    use socle::ecran::ColonneRendue;
-    let lignes = declarations::en_clair::rubriques(texte)?.into_iter().map(|r| vec![Some(r.rubrique.to_string()), r.nom, Some(r.ecrit), r.sens]);
-    let colonnes = vec![
-        ColonneRendue::de_texte("Rubrique"),
-        ColonneRendue::de_texte("Ce que c'est"),
-        ColonneRendue::de_texte("Écrit"),
-        ColonneRendue::de_texte("Ce que ça veut dire"),
-    ];
-    Ok(socle::ecran::TableauRendu::de_lignes(colonnes, lignes))
+/// LA DECLARATION EN CLAIR (`declarations::en_clair::RangeeEnClair`), dans le tableau de la charte : a gauche, ce que dit
+/// chaque morceau du fichier, precede de ce qu'il est ; a droite, le morceau tel qu'il est ecrit ; chaque partie (un
+/// bloc, une embauche) sous son titre.
+fn en_clair(rangees: Vec<declarations::en_clair::RangeeEnClair>) -> socle::ecran::TableauRendu {
+    use declarations::en_clair::RangeeEnClair;
+    use socle::ecran::{ColonneRendue, RangeeRendue, SorteDeRangee};
+    let colonnes = vec![ColonneRendue::de_texte("Ce que ça veut dire"), ColonneRendue::du_fichier("Le fichier")];
+    let rangees = rangees
+        .into_iter()
+        .map(|r| match r {
+            RangeeEnClair::Partie(titre) => RangeeRendue::de(SorteDeRangee::Partie, vec![Some(titre), None]),
+            RangeeEnClair::Valeur { nom, dit, fichier } => {
+                let rangee = RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(dit), Some(fichier)]);
+                match nom {
+                    Some(nom) => rangee.avec_la_legende(0, nom),
+                    None => rangee,
+                }
+            }
+        })
+        .collect();
+    socle::ecran::TableauRendu::de(colonnes, rangees)
 }
 
 /// LA BOITE DU DEPOT, telle qu'elle se montre : son titre (la declaration et son mois), ce que le fichier declare (ses

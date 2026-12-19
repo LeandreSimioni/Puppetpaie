@@ -119,10 +119,6 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// qui partirait, puis on agit) ; non : sous ce qu'il dit en tete.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) gestes_a_la_fin: bool,
-    /// LE TEXTE D'UN FICHIER, TEL QU'IL EST (une declaration telle qu'elle part) : la page le montre en lecture seule,
-    /// sans rien en changer, fins de ligne comprises ; aucun : rien.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) texte_du_fichier: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) rangs: Vec<RangDeLEcran<C, V, X>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -262,7 +258,6 @@ impl<C, K, V, X> EcranRendu<C, K, V, X> {
             encarts: Vec::new(),
             gestes: Vec::new(),
             gestes_a_la_fin: false,
-            texte_du_fichier: None,
             rangs: Vec::new(),
             cases: Vec::new(),
             disposition: DispositionDesCases::EnGrille,

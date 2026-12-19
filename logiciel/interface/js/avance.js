@@ -2592,16 +2592,27 @@ function chercherDansLesBlocs(bloc) {
  *  seul dessin pour tout le logiciel. Le nom prend la largeur ; les nombres se serrent à droite, sans se couper, leur
  *  titre au-dessus d'eux ; une colonne discrète précise la ligne ; la colonne de l'état (`pastille`) dit sa cellule en
  *  pastille, de la couleur de sa rangée (`couleur`) ; un sous-total et le total général s'appuient ; une
- *  cellule qui ne dit rien (`null`) reste vide. */
+ *  cellule qui ne dit rien (`null`) reste vide. La colonne d'un fichier (`fichier` : une déclaration en clair) le dit
+ *  tel qu'il est écrit ; une partie (`partie`) s'ouvre sur son titre. */
 function dessinerUnTableau(t) {
-  const classe = (c) => (c.a_droite ? ' class="nombre"' : c.discrete ? ' class="discret"' : "");
-  const sorte = { sous_total: "sous-total", total_general: "total-general", detail: "detail" };
+  const classe = (c) => (c.a_droite ? ' class="nombre"' : c.discrete ? ' class="discret"' : c.fichier ? ' class="fichier"' : "");
+  const sorte = { sous_total: "sous-total", total_general: "total-general", detail: "detail", partie: "partie" };
+  // Un morceau d'un fichier tel qu'il est écrit (`fichier`) : les blancs qui l'ouvrent ou le ferment, un point pâle
+  // chacun, pour qu'on les voie sans qu'ils prennent une ligne.
+  const blancs = (m) => `<span class="blanc">${"·".repeat(m.length)}</span>`;
+  const duFichier = (v) => echapper(v).replace(/^ +| +$/g, blancs);
+  // Ce que dit la cellule (`legendes`) la précède, la cellule en gras.
+  const cellule = (x, v, k) => (t.colonnes[k].pastille && x.couleur ? pastilleDeLEtat({ couleur: x.couleur, mots: v })
+    : t.colonnes[k].fichier ? duFichier(v)
+    : x.legendes && x.legendes[k] ? `${echapper(x.legendes[k])} : <b>${echapper(v)}</b>` : echapper(v));
   // Replié (`replie`), il se montre fermé sous ce qu'il dit, comme un pli de l'écran.
   if (t.replie) return `<details class="relire"><summary>${echapper(t.replie)}</summary>${dessinerUnTableau({ ...t, replie: null })}</details>`;
   return `<table class="tableau">${t.titre ? `<caption>${echapper(t.titre)}</caption>` : ""}
     <thead><tr>${t.colonnes.map((c) => `<th${classe(c)}>${echapper(c.libelle)}</th>`).join("")}</tr></thead>
-    <tbody>${t.rangees.map((x) => `<tr${sorte[x.sorte] ? ` class="${sorte[x.sorte]}"` : ""}>${x.cellules.map((v, k) => `<td${
-      classe(t.colonnes[k])}>${v == null ? "" : t.colonnes[k].pastille && x.couleur ? pastilleDeLEtat({ couleur: x.couleur, mots: v }) : echapper(v)}${
+    <tbody>${t.rangees.map((x) => `<tr${sorte[x.sorte] ? ` class="${sorte[x.sorte]}"` : ""}>${x.sorte === "partie"
+      // Le titre d'une partie (`partie`) prend toute la largeur.
+      ? `<td colspan="${t.colonnes.length}">${echapper(x.cellules[0] || "")}</td>`
+      : x.cellules.map((v, k) => `<td${classe(t.colonnes[k])}>${v == null ? "" : cellule(x, v, k)}${
       // Ce qui fonde la cellule (`infos`), dans son « i ».
       x.infos && x.infos[k] ? ` ${infoDuChamp(x.infos[k])}` : ""}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
@@ -2983,13 +2994,10 @@ function poserLEcranRendu(cible, r, relire) {
   const tuiles = r.tuiles || [];
   // Ce qu'il pose d'une autre lecture (`dessous`) : à sa fin, ou en tête quand la route le dit (`en_tete`).
   const zonesDessous = (enTete) => (r.dessous || []).map((d, k) => (!!d.en_tete === enTete ? `<div class="ecran-dessous" data-dessous="${k}"></div>` : "")).join("");
-  // LE TEXTE D'UN FICHIER TEL QU'IL EST (`texte_du_fichier` : une déclaration telle qu'elle part), en lecture seule,
-  // sans rien en changer (la pièce de la charte du texte tel quel, `pre.reponse`).
-  const dessinTexte = r.texte_du_fichier == null ? "" : `<pre class="reponse">${echapper(r.texte_du_fichier)}</pre>`;
   // SES GESTES À LA FIN (`gestes_a_la_fin` : la boîte du dépôt, où l'on lit avant d'agir), sous ses tableaux.
   const gestesALaFin = !cochables && !prennent && !!r.gestes_a_la_fin;
   const gestesEnTete = !cochables && !prennent && !r.gestes_a_la_fin;
-  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${gestesEnTete ? dessinGestes : ""}${dessinListes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTexte}${dessinTableaux}${dessinSuite}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
+  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${gestesEnTete ? dessinGestes : ""}${dessinListes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinSuite}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);

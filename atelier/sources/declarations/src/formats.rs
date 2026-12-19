@@ -385,6 +385,35 @@ pub struct Format {
     pub longueur: [usize; 2],
     pub csl: Option<Vec<String>>,
     pub valeurs: Option<BTreeMap<String, String>>,
+    /// Comment une valeur ecrite se lit, quand le texte releve le dit (le classeur de la norme 2027) : elle dit comment
+    /// la valeur se montre en clair (`en_clair`), rien d'autre ; aucune : elle se montre telle qu'elle est ecrite.
+    pub forme: Option<FormeEnClair>,
+}
+
+/// COMMENT UNE VALEUR D'UNE RUBRIQUE DE LA NORME DSN SE LIT, relevee au classeur
+/// `dsn-tableaux-categories-controles-datatypes-usages-2027.1.2-20251224.xlsx` (`moteur-atelier extraire formats`) : une
+/// date JJMMAAAA (la « Nature » Date de son type, ou sa description qui le dit), un nombre au point decimal (la
+/// « Nature » Numeric) ; ou une heure HHMM, que dit le dessin de la DPAE (`dpae::DESSIN`).
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum FormeEnClair {
+    Date,
+    Nombre,
+    Heure,
+}
+
+impl FormeEnClair {
+    /// La valeur ecrite `ecrit`, telle qu'elle se lit : une date JJMMAAAA en 05/12/2025, une heure HHMM en 08:00, un
+    /// nombre a la virgule ; ce qui n'a pas la forme dite se montre tel qu'il est ecrit.
+    pub fn dire(self, ecrit: &str) -> String {
+        let chiffres = |n: usize| ecrit.len() == n && ecrit.bytes().all(|o| o.is_ascii_digit());
+        match self {
+            FormeEnClair::Date if chiffres(8) => format!("{}/{}/{}", &ecrit[..2], &ecrit[2..4], &ecrit[4..]),
+            FormeEnClair::Heure if chiffres(4) => format!("{}:{}", &ecrit[..2], &ecrit[2..]),
+            FormeEnClair::Nombre => ecrit.replace('.', ","),
+            _ => ecrit.to_string(),
+        }
+    }
 }
 
 /// Le format de la rubrique dans la table de cette version, `None` si la table ne la connait pas.
