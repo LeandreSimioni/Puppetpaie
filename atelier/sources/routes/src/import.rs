@@ -73,7 +73,7 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeImporter::CHARGE,
         exemple: r#"{}"#,
         rend: "ce que importation-apercu rend, écrit : les fiches créées ou complétées, les mois importés, dsn_fait_foi (ce que la DSN qui arrive déclare autrement qu'une carte ou une fiche, et son sort), l'écran et son compte rendu (ce qui est repris, les fichiers écrits et ses notes ; chaque fiche créée avec des valeurs fausses, et enregistrer-fiche qui corrige dans sa boîte ces seules cases ; avant d'écrire, ce que Reprendre reprendrait et les questions des personnes mises de côté) ; compagnie dite (des pièces de plusieurs entreprises) : l'import la prend pour la compagnie, sa fiche Employeur s'écrit avec le reste, et les pièces des autres sont « autre entreprise »",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "les pièces que la phrase nomme ; ou la compagnie, à choisir parmi les entreprises des pièces que la phrase nomme quand elles en portent plusieurs et que rien ne dit laquelle elle est ; rien n'est écrit" }, FORME],
+        refus: &[Refus { classe: Classe::Refuse, corriger: "les pièces que la phrase nomme ; ou la compagnie, à choisir parmi les entreprises des pièces que la phrase nomme quand elles en portent plusieurs et que rien ne dit laquelle elle est ; dans la démo en ligne, rien : elle ne reprend pas de pièces ; rien n'est écrit" }, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
@@ -124,7 +124,7 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeDesPieces::CHARGE,
         exemple: r#"{"pieces":[{"nom":"bulletin-mars.pdf","contenu":"JVBERi0xLjQK"}]}"#,
         rend: "phrase (les pièces mises, et le nom de celle qui en prend un autre parce que le dossier en a déjà une de ce nom, différente) ; puis ce que importation-apercu rend du dossier, à la place de l'écran de l'import ; un aperçu qui refuse : sa phrase suit, et l'écran de l'import se relit",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "la pièce que la phrase nomme (vide, ou illisible) ; rien n'est écrit" }, FORME],
+        refus: &[Refus { classe: Classe::Refuse, corriger: "la pièce que la phrase nomme (vide, ou illisible) ; dans la démo en ligne, rien : elle ne reprend pas de pièces ; rien n'est écrit" }, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
@@ -154,6 +154,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         // Les mots lus sur les pieces scannees se rangent d'abord, l'import les lit ; s'il refuse, rien ne reste ecrit.
         Route::Importer => {
+            import_ouvert()?;
             let c: ChargeImporter = charge.lire()?;
             let ecrites = match &c.lu_sur_image {
                 Some(lus) => ranger_les_mots_lus(ctx, lus)?,
@@ -179,6 +180,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         // La reponse a une question d'identite (`importation::identite`).
         Route::ImportationIdentite => en_json(crate::importation::identite::repondre(ctx, &charge.lire()?)?),
         Route::ImportationDeposer => {
+            import_ouvert()?;
             let mises = deposer(ctx, &charge.lire::<ChargeDesPieces>()?.pieces)?;
             match crate::importation::bulletins::apercu_dossier(ctx) {
                 Ok((mut lu, a_dire)) => {
@@ -980,12 +982,16 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
     // repris. Regarder n'est jamais refuse : des pieces qui ne se lisent pas, le geste le dit dans sa boite, et
     // `importer`, qui les relit, le refusera de meme ; une panne remonte.
     let rien_de_repris = contrats.is_empty() && paies.is_empty() && reprises.is_empty();
-    let importer = match (rien_de_repris, lues) {
-        (false, _) => geste_importer(IMPORTER, &BTreeMap::new()),
-        (true, Some(a_dire)) => geste_importer(IMPORTER, a_dire),
-        (true, None) => match entreprises_a_dire(ctx) {
-            Ok(a_dire) => geste_importer(IMPORTER, &a_dire),
-            Err(e) if e.dit_un_manque() => geste_importer(IMPORTER, &BTreeMap::new()).disant(vec![e.phrase.clone()]),
+    // DANS LA DEMO EN LIGNE, l'import est ferme (`compagnie::bridage::import_ferme`) : ni geste, ni dossier ; l'ecran le dit,
+    // et montre ce qui est deja repris.
+    let ferme = compagnie::bridage::import_ferme();
+    let importer = match (ferme, rien_de_repris, lues) {
+        (Some(_), _, _) => None,
+        (None, false, _) => Some(geste_importer(IMPORTER, &BTreeMap::new())),
+        (None, true, Some(a_dire)) => Some(geste_importer(IMPORTER, a_dire)),
+        (None, true, None) => match entreprises_a_dire(ctx) {
+            Ok(a_dire) => Some(geste_importer(IMPORTER, &a_dire)),
+            Err(e) if e.dit_un_manque() => Some(geste_importer(IMPORTER, &BTreeMap::new()).disant(vec![e.phrase.clone()])),
             Err(e) => return Err(e),
         },
     };
@@ -1027,7 +1033,11 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
             socle::phrase!("Repris le {} : {} contrats, {} salariés, du {} au {}.", le.jj_mm_aaaa(), contrats.len(), salaries.len(), du.jj_mm_aaaa(), au.jj_mm_aaaa())
         }
         (Some(le), _, _) => socle::phrase!("Repris le {} : {} contrats, {} salariés.", le.jj_mm_aaaa(), contrats.len(), salaries.len()),
-        (None, _, _) => Phrase::fixe("Rien n'est repris d'un ancien logiciel : mettez ses bulletins de paie et une DSN déposée dans le dossier d'import, puis importez."),
+        (None, _, _) => match ferme {
+            // La demo le dit dans son encart.
+            Some(_) => Phrase::fixe("Rien n'est repris d'un ancien logiciel."),
+            None => Phrase::fixe("Rien n'est repris d'un ancien logiciel : mettez ses bulletins de paie et une DSN déposée dans le dossier d'import, puis importez."),
+        },
     };
     // UN HISTORIQUE EST REPRIS des qu'une reprise ou un contrat l'est : la phrase qui dit quoi faire n'a plus a se dire.
     let repris = !reprises.is_empty() || !contrats.is_empty();
@@ -1039,6 +1049,9 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
         .collect();
     let (titre_identites, non_relues, questions) = crate::importation::identite::en_attente(ctx)?.en_parties();
     let mut encarts = Vec::new();
+    if let Some(p) = ferme {
+        encarts.push(crate::Encart::de(EtatDEcran::Information, "Version démo", p));
+    }
     if let Some(p) = non_relues {
         encarts.push(crate::Encart::de(EtatDEcran::AFaire, "", p.to_string()));
     }
@@ -1048,14 +1061,18 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
     // LE DOSSIER D'IMPORT : tant que rien n'est repris, l'essentiel de ce qu'on y met ; ensuite, ce qu'on fait d'un
     // document oublie. Les fichiers s'y mettent en les glissant sur l'ecran, ou par « Parcourir » ; le dossier s'ouvre.
     // Puis l'historique repris.
-    let dossier = DossierDuRang { dit: racine.join(import::BOITE_AUX_LETTRES).display().to_string(), ou: OuEstLeDossier::Poste { chemin: racine.join(import::BOITE_AUX_LETTRES) }, ouvrir: guide.ouvrir };
-    let dit_du_dossier = match repris {
-        false => guide.essentiel.to_vec(),
-        true => vec![guide.rejouer],
-    };
-    let dit_du_dossier = dit_du_dossier.into_iter().chain([GLISSER]).map(String::from).collect();
-    let mut rangs = vec![rang(None, "Dossier d'import".to_string(), dit_du_dossier, Pastille::de(EtatDEcran::Information, "sur ce poste"), vec![geste_deposer()])];
-    rangs[0].dossiers = vec![dossier];
+    let mut rangs = Vec::new();
+    if ferme.is_none() {
+        let dossier = DossierDuRang { dit: racine.join(import::BOITE_AUX_LETTRES).display().to_string(), ou: OuEstLeDossier::Poste { chemin: racine.join(import::BOITE_AUX_LETTRES) }, ouvrir: guide.ouvrir };
+        let dit_du_dossier = match repris {
+            false => guide.essentiel.to_vec(),
+            true => vec![guide.rejouer],
+        };
+        let dit_du_dossier = dit_du_dossier.into_iter().chain([GLISSER]).map(String::from).collect();
+        let mut r = rang(None, "Dossier d'import".to_string(), dit_du_dossier, Pastille::de(EtatDEcran::Information, "sur ce poste"), vec![geste_deposer()]);
+        r.dossiers = vec![dossier];
+        rangs.push(r);
+    }
     if let Some(dit) = repris_dit {
         rangs.push(rang(None, repris_titre, vec![dit], Pastille::de(EtatDEcran::Fait, "fait"), Vec::new()));
     }
@@ -1087,7 +1104,10 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
     for m in editeur {
         rangs.push(rang(Some("Ce qui attend l'éditeur"), m.titre_dit, vec![m.resume], m.pastille, Vec::new()));
     }
-    let gestes = vec![importer.principal(), geste_de_l_import(Route::ImportationApercu, APERCU)].into_iter().map(GesteDeLImport::dans_l_ecran).collect();
+    let gestes = match importer {
+        Some(importer) => vec![importer.principal(), geste_de_l_import(Route::ImportationApercu, APERCU)].into_iter().map(GesteDeLImport::dans_l_ecran).collect(),
+        None => Vec::new(),
+    };
     let ecran = EcranRendu {
         encarts,
         gestes,
@@ -1177,6 +1197,15 @@ impl GesteDeLImport {
 enum ChoseADire {
     Nature(crate::importation::nature::ADire),
     Brut(crate::importation::brut::BrutADire),
+}
+
+/// L'IMPORT OUVERT, avant que rien ne s'ecrive dans le dossier d'import ou dans la compagnie : la demo en ligne ne
+/// reprend pas de pieces (`compagnie::bridage::import_ferme`), elle le dit.
+fn import_ouvert() -> R<()> {
+    match compagnie::bridage::import_ferme() {
+        Some(phrase) => Err(socle::echec::refus(phrase)),
+        None => Ok(()),
+    }
 }
 
 /// UN GESTE DE L'IMPORT (`imprevus::GesteDeRoute`) : il part sans case, sauf `importer` quand la compagnie doit dire

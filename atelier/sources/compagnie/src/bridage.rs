@@ -135,6 +135,17 @@ pub fn branchement(racine: &Path) -> socle::echec::R<envois::branchement::Branch
     })
 }
 
+/// L'IMPORT DANS LA DEMO EN LIGNE, mot pour mot (Leandre, 19/12/2026 : « les gens ne sont pas censés devoir importer,
+/// ils doivent télécharger le logiciel ») : le paquet soude (`paquet_soude`, la demo du navigateur) ne reprend pas de
+/// pieces ; le logiciel telecharge, bride ou non, les reprend.
+pub const REFUS_D_IMPORT: &str = "L'import n'est pas possible dans la démo en ligne : téléchargez le logiciel pour reprendre vos pièces.";
+
+/// L'import ferme pour le logiciel qui tourne, choisi ici et nulle part ailleurs : `REFUS_D_IMPORT` dans le paquet soude ;
+/// rien sinon.
+pub fn import_ferme() -> Option<&'static str> {
+    paquet_soude().then_some(REFUS_D_IMPORT)
+}
+
 /// Ce qu'il est, pour le logiciel qui tourne (le journal des incidents, la description du poste).
 pub fn etat() -> EtatDuBridage {
     if est_bride() {
