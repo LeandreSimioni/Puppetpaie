@@ -553,6 +553,11 @@ pub fn ajouter_venant(inst: &Path, nom: &str, venue: Venue) -> R<Compagnie> {
     if nom.chars().count() < 2 {
         return Err(socle::echec::refus("Le nom de la compagnie, s'il vous plait."));
     }
+    // DANS LA DEMO EN LIGNE, l'import est ferme (`compagnie::bridage::import_ferme`) : une compagnie n'y vient pas d'un
+    // logiciel precedent.
+    if let (Venue::LogicielPrecedent, Some(phrase)) = (venue, compagnie::bridage::import_ferme()) {
+        return Err(socle::echec::refus(phrase));
+    }
     let bride = compagnie::bridage::est_bride_de(inst);
     let (id, dossier) = if bride {
         IdDeCompagnie::libre(inst, IdDeCompagnie::Fictive, &NomDeFichier::lire(&format!("{}{}", PREFIXE_AJOUTEE, nom_de_dossier(&nom)))?)?

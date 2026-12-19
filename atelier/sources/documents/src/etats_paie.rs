@@ -1503,11 +1503,11 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         }
     }
     if compagnie.is_none() && virements > 0 {
-        avert.push("Remplir le nom d'usage (fiche Employeur) : sans lui, les virements n'ont pas de motif.".to_string());
+        avert.push("Remplir le nom d'usage (fiche Employeur) : sans lui, les virements n'ont pas de motif, et le fichier pour la banque ne s'écrit pas.".to_string());
     }
     let un_motif_manque = motif_refuse.is_some();
     if let Some(e) = motif_refuse {
-        avert.push(e.phrase);
+        avert.push(format!("{} Le fichier pour la banque ne s'écrit pas.", socle::texte::avec_son_point(&e.phrase)));
     }
     avert.extend(sans_date);
     // Le fichier pour la banque d'un mois (`virement_sepa`) : chaque virement du mois, quand chacun a son motif et que
@@ -1516,7 +1516,8 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut message_pour_la_banque = None;
     match (p.mois.as_slice(), compagnie, virements > 0) {
         (_, _, false) | (_, None, true) => {}
-        (_, Some(_), true) if un_motif_manque => avert.push("Le fichier pour la banque ne s'écrit pas : un virement n'a pas de motif.".to_string()),
+        // Le refus du motif le dit deja.
+        (_, Some(_), true) if un_motif_manque => {}
         ([mois], Some(nom), true) => match (sans_iban.as_slice(), ctx.entreprise.banque.clone().filter(|b| b.iban.is_some())) {
             ([], Some(compte)) => {
                 let remise = crate::virement_sepa::RemiseDeVirements { compagnie: nom.to_string(), compte, mois: *mois, virements: pour_la_banque };

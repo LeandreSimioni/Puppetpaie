@@ -1112,7 +1112,8 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
         encarts,
         gestes,
         rangs,
-        replis: vec![depliant_du_guide(&guide)],
+        // Le guide dit quoi mettre dans le dossier d'import : la demo, ou l'import est ferme, ne le montre pas.
+        replis: if ferme.is_none() { vec![depliant_du_guide(&guide)] } else { Vec::new() },
         ..EcranRendu::vide()
     };
     Ok(EtatImportation { phrase, ecran })
@@ -1482,11 +1483,15 @@ impl CompteRenduDeLImport {
     fn de(mut ecran: EcranDeLImport, mut lu: Importation, a_dire: &BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>, apres: Option<&Contexte>) -> R<CompteRenduDeLImport> {
         let mots = MOTS_DU_COMPTE_RENDU;
         let a_reprendre = !(lu.ecrit || lu.rien_a_faire);
-        let mut gestes: Vec<GesteDeLImport> = match a_reprendre {
-            true => vec![geste_importer(REPRENDRE, a_dire).principal()],
-            false => Vec::new(),
+        // Dans la demo en ligne, l'import est ferme (`compagnie::bridage::import_ferme`) : ni « Reprendre », ni la lecture.
+        let ouvert = compagnie::bridage::import_ferme().is_none();
+        let mut gestes: Vec<GesteDeLImport> = match (ouvert, a_reprendre) {
+            (true, true) => vec![geste_importer(REPRENDRE, a_dire).principal()],
+            (true, false) | (false, _) => Vec::new(),
         };
-        gestes.extend(geste_lire_les_scans(&lu.tri.fichiers));
+        if ouvert {
+            gestes.extend(geste_lire_les_scans(&lu.tri.fichiers));
+        }
         if !gestes.is_empty() {
             ecran.gestes = gestes.into_iter().map(GesteDeLImport::dans_l_ecran).collect();
         }

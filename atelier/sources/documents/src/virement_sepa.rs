@@ -58,18 +58,24 @@ fn nom_du_virement(nom: &str, qui: &str, fiche: &str) -> R<String> {
 /// que le message n'admet pas. Le schema du message (`iso20022-pain.001.001.03-20261219.xsd`, `BICIdentifier`) veut
 /// « [A-Z]{6,6}[A-Z2-9][A-NP-Z0-9]([A-Z0-9]{3,3}){0,1} » : plus etroit que la fiche (`socle::iban::faute_bic`, la regle
 /// de la DSN), il refuse un 0 ou un 1 en septieme place et un O en huitieme.
-fn iban_et_bic(compte: &droit::fiche::Banque, qui: &str) -> R<(String, Option<String>)> {
+fn iban_et_bic(compte: &droit::fiche::Banque, qui: &str, fiche: &str) -> R<(String, Option<String>)> {
     use droit::fiche::Lue;
-    let iban = compte.iban.remplie().ok_or_else(|| refus(format!("L'IBAN de {} manque (sa fiche) : le fichier pour la banque n'est pas écrit.", qui)))?;
+    let iban = compte.iban.remplie().ok_or_else(|| refus(format!("L'IBAN de {} manque ({}) : le fichier pour la banque n'est pas écrit.", qui, fiche)))?;
     let bic = compte.bic.remplie().map(socle::iban::iban_compact);
     if let Some(b) = &bic {
         let c: Vec<char> = b.chars().collect();
         let lettres = c.len() >= 6 && c[..6].iter().all(char::is_ascii_uppercase);
+        let agence = c.len() == 8 || (c.len() == 11 && c[8..].iter().all(|x| x.is_ascii_uppercase() || x.is_ascii_digit()));
         let septieme = c.get(6).is_some_and(|x| x.is_ascii_uppercase() || ('2'..='9').contains(x));
         let huitieme = c.get(7).is_some_and(|x| (x.is_ascii_uppercase() && *x != 'O') || x.is_ascii_digit());
-        let agence = c.len() == 8 || (c.len() == 11 && c[8..].iter().all(|x| x.is_ascii_uppercase() || x.is_ascii_digit()));
-        if !(lettres && septieme && huitieme && agence) {
-            return Err(refus(format!("Le BIC de {} ({}) n'est pas un BIC qu'un virement SEPA admet : le vérifier dans sa fiche.", qui, b)));
+        let faute = match (lettres && agence, septieme, huitieme) {
+            (true, true, true) => None,
+            (true, false, _) => Some("son septième caractère ne peut être ni 0 ni 1"),
+            (true, true, false) => Some("son huitième caractère ne peut pas être la lettre O"),
+            (false, _, _) => Some("il a 8 ou 11 caractères, les six premiers en lettres"),
+        };
+        if let Some(f) = faute {
+            return Err(refus(format!("Le BIC de {} ({}) ne passe pas dans un virement SEPA : {}. Le corriger dans {}.", qui, b, f, fiche)));
         }
     }
     Ok((socle::iban::iban_compact(iban), bic))
@@ -99,7 +105,7 @@ impl RemiseDeVirements {
             return Err(refus("Aucun virement à écrire : le fichier pour la banque n'est pas écrit."));
         }
         let compagnie = nom_du_virement(&self.compagnie, "la compagnie", "la fiche Employeur (nom d'usage)")?;
-        let (iban_compagnie, bic_compagnie) = iban_et_bic(&self.compte, "la compagnie")?;
+        let (iban_compagnie, bic_compagnie) = iban_et_bic(&self.compte, "la compagnie", "la fiche Employeur")?;
         let instant = socle::paris::ecrit::seconde::texte(cree_le);
         let aaaamm = format!("{}{}", self.mois.annee(), self.mois.mm());
         let reference = format!("SALAIRES-{}-{}", aaaamm, instant.replace(['-', ':'], ""));
@@ -143,7 +149,7 @@ impl RemiseDeVirements {
             for v in du_jour {
                 rang += 1;
                 let nom = nom_du_virement(&v.nom, &v.nom, "sa fiche")?;
-                let (iban, bic) = iban_et_bic(&v.compte, &v.nom)?;
+                let (iban, bic) = iban_et_bic(&v.compte, &v.nom, "sa fiche")?;
                 x.push_str(&format!("<CdtTrfTxInf>\n<PmtId>\n<EndToEndId>SALAIRE-{}-{}</EndToEndId>\n</PmtId>\n", aaaamm, rang));
                 x.push_str(&format!("<Amt>\n<InstdAmt Ccy=\"EUR\">{}</InstdAmt>\n</Amt>\n", montant(v.montant)?));
                 // Sans BIC, l'element du PSP du beneficiaire, facultatif, ne s'ecrit pas (§ 3.2.1.2).

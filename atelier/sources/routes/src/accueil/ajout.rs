@@ -135,7 +135,13 @@ impl Provenance {
 }
 
 /// Ce que chaque provenance veut dire, dans le « i » de la liste.
-const PROVENANCES_DITES: &str = "Une compagnie neuve : elle commence ses paies ici ; vous la configurez, puis vous engagez vos salariés. D'un logiciel précédent : vous faisiez vos paies ailleurs ; vous mettez dans un dossier ce que votre ancien logiciel vous a laissé (bulletins, déclarations), et PuppetPaie se paramètre avec. De mon Drive : PuppetPaie l'a sauvegardée dans votre Drive ; elle revient sur ce poste, telle qu'elle y est.";
+/// Dans la demo en ligne, ou l'import est ferme (`compagnie::bridage::import_ferme`), ni le choix d'un logiciel precedent
+/// ni sa phrase.
+const PROVENANCES_DITES: [(Provenance, &str); 3] = [
+    (Provenance::Neuve, "Une compagnie neuve : elle commence ses paies ici ; vous la configurez, puis vous engagez vos salariés."),
+    (Provenance::LogicielPrecedent, "D'un logiciel précédent : vous faisiez vos paies ailleurs ; vous mettez dans un dossier ce que votre ancien logiciel vous a laissé (bulletins, déclarations), et PuppetPaie se paramètre avec."),
+    (Provenance::Drive, "De mon Drive : PuppetPaie l'a sauvegardée dans votre Drive ; elle revient sur ce poste, telle qu'elle y est."),
+];
 
 charge! {
     /// La charge de `compagnie-a-ajouter` : d'ou vient la compagnie, pas encore dit.
@@ -181,10 +187,12 @@ const CREER_ET_OUVRIR: Affiche = Affiche::new("Créer et ouvrir");
 /// l'ecran du Drive pose dessous (`drive-compagnies`). Logiciel bride, ce qu'on y ajoute est une compagnie de la demo.
 fn a_ajouter(inst: &Path, provenance: Option<Provenance>) -> R<AAjouter> {
     use socle::liste::ListeFermee;
-    let choix = Provenance::TOUTES.iter().map(|p| Ok(crate::ouverture::Choix::de(p.code()?, p.libelle()?))).collect::<R<Vec<_>>>()?;
+    let offertes: Vec<Provenance> = Provenance::TOUTES.iter().copied().filter(|p| !(*p == Provenance::LogicielPrecedent && compagnie::bridage::import_ferme().is_some())).collect();
+    let choix = offertes.iter().map(|p| Ok(crate::ouverture::Choix::de(p.code()?, p.libelle()?))).collect::<R<Vec<_>>>()?;
+    let dites = PROVENANCES_DITES.iter().filter(|(p, _)| offertes.contains(p)).map(|(_, dit)| *dit).collect::<Vec<_>>().join(" ");
     let liste = GesteDeRoute::avec_cases(Route::CompagnieAAjouter, ChargeDeLAccueil::Provenance(ProvenanceChoisie::default()), D_OU_VIENT_ELLE, Vec::new(), ProvenanceChoisie { provenance }, ChoixDeLaProvenance { provenance: choix })
         .en_liste("provenance")
-        .disant_de("provenance", PROVENANCES_DITES.to_string());
+        .disant_de("provenance", dites);
     let mut encarts = Vec::new();
     if compagnie::bridage::est_bride_de(inst) {
         encarts.push(Encart::de(EtatDEcran::Information, "Logiciel en démo", "Vos vraies données s'y regardent ; rien ne part vers les organismes."));
