@@ -228,7 +228,10 @@ async function avantDeQuitter() {
   if (!(await quitterLEcran())) return false;
   clearTimeout(MINUTEUR_SAISIE);
   await enregistrerSaisie();
-  return toutEstEcrit();
+  const ecrit = toutEstEcrit();
+  // On quitte la compagnie : la prochaine ouverture prend le mois que le moteur dit.
+  if (ecrit) oublierLeMoisRetenu();
+  return ecrit;
 }
 window.avantDeQuitter = avantDeQuitter;
 function boutonAccueil(api) {

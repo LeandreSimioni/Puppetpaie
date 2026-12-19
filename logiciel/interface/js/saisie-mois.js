@@ -315,17 +315,18 @@ function afficherMoisChoisi() {
   nom.textContent = x ? `${MOIS_FR[x[1] - 1].replace(/^./, (c) => c.toUpperCase())} ${x[0]}` : "—";
 }
 
-/* LE MOIS OÙ L'ON TRAVAILLE, retenu par la fenêtre (`sessionStorage`) : la page rechargée y revient ; ouverte
- * autrement (le logiciel lancé, la compagnie prise à l'accueil), elle s'ouvre sur celui que le moteur dit
- * (`mois-a-ouvrir`). Rechargée, c'est la même compagnie : le mois retenu est le sien. */
+/* LE MOIS OÙ L'ON TRAVAILLE, retenu par la fenêtre (`sessionStorage`) : la page rechargée y revient. Il s'oublie
+ * quand on quitte la compagnie (`avantDeQuitter`) ; le logiciel lancé a une mémoire neuve : ouverte ainsi, la
+ * compagnie s'ouvre sur le mois que le moteur dit (`mois-a-ouvrir`). */
 const MOIS_RETENU = "mois-ouvert";
 function retenirLeMois(mois) {
   try { sessionStorage.setItem(MOIS_RETENU, mois); } catch (e) { dire(e, "erreur"); }
 }
 function moisRetenu() {
-  const navigation = performance.getEntriesByType("navigation")[0];
-  if (!navigation || navigation.type !== "reload") return null;
   try { return sessionStorage.getItem(MOIS_RETENU); } catch (e) { dire(e, "erreur"); return null; }
+}
+function oublierLeMoisRetenu() {
+  try { sessionStorage.removeItem(MOIS_RETENU); } catch (e) { dire(e, "erreur"); }
 }
 
 /** Aller à un mois : le nom et le chargement, tout de suite. */
