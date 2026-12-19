@@ -1481,10 +1481,25 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                     .collect();
                 x.detaillee(detail);
             }
+            // Le compte ou va le virement, abrege, pour le reconnaitre avant de deposer le fichier pour la banque.
+            let iban = ctx.salaries.get(&premiere.cle_salarie).and_then(|f| f.champs.banque.as_ref()).and_then(|b| b.iban.remplie()).map(crate::virement_sepa::iban_abrege);
+            x.ot(C::Iban, iban);
             x.om(C::NetPaye, v.net).om(C::ARecuperer, premiere.a_recuperer).ot(C::VerseLe, premiere.verse_le.map(|j| j.jj_mm_aaaa())).ot(C::Motif, motif);
-            rangs.push(x);
+            rangs.push((premiere.verse_le, x));
         }
-        sections.push(Section::nouvelle(libelle_mois(m), rangs));
+        // Une section par date de paiement, comme les lots du fichier pour la banque : chacune son total, celui que la
+        // banque montre pour son lot ; les paies sans date a la fin.
+        let mut dates: Vec<Option<Jour>> = rangs.iter().map(|(le, _)| *le).collect();
+        dates.sort_by_key(|d| (d.is_none(), *d));
+        dates.dedup();
+        for date in dates {
+            let du_jour: Vec<Ligne> = rangs.iter().filter(|(le, _)| *le == date).map(|(_, x)| x.clone()).collect();
+            let libelle = match date {
+                Some(j) => format!("{}, payé le {}", libelle_mois(m), j.jj_mm_aaaa()),
+                None => format!("{}, sans date de paiement", libelle_mois(m)),
+            };
+            sections.push(Section::nouvelle(libelle, du_jour));
+        }
     }
     if compagnie.is_none() && virements > 0 {
         avert.push("Remplir le nom d'usage (fiche Employeur) : sans lui, les virements n'ont pas de motif.".to_string());
@@ -1519,8 +1534,11 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     t.mois = p.mois.clone();
     t.avertissements = avert;
     t.sections = sections;
+    // Le compte de la compagnie qui est debite, sous le titre.
+    t.sous_titre = ctx.entreprise.banque.as_ref().and_then(|b| b.iban.remplie()).map(|i| format!("débité du compte {}", crate::virement_sepa::iban_abrege(i)));
     t.colonnes = vec![
         C::Salarie.colonne(),
+        C::Iban.colonne(),
         C::Contrat.colonne(),
         C::Spectacle.colonne(),
         C::NetPaye.colonne(),
@@ -1530,7 +1548,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         t.colonnes.push(C::ARecuperer.colonne());
     }
     t.colonnes.extend([C::VerseLe.colonne(), C::Motif.colonne()]);
-    t.sources = vec!["net à payer de chaque bulletin, prélèvement à la source déduit, et date de paiement de la paie validée (la date de versement que la DSN déclare, S21.G00.50.001) ; l'écart de chaque bulletin rectificatif que la DSN du mois porte, au dernier jour du mois, ou, quand il baisse le net, ce qui est à récupérer sur le salarié, hors des virements ; un virement par salarié et par date de paiement".to_string()];
+    t.sources = vec!["net à payer de chaque bulletin, prélèvement à la source déduit, et date de paiement de la paie validée (la date de versement que la DSN déclare, S21.G00.50.001) ; l'écart de chaque bulletin rectificatif que la DSN du mois porte, au dernier jour du mois, ou, quand il baisse le net, ce qui est à récupérer sur le salarié, hors des virements ; un virement par salarié et par date de paiement, un total par date (un lot du fichier pour la banque) ; le compte de chaque salarié et celui de la compagnie, abrégés, tels que leur fiche les dit".to_string()];
     let total = format!("{} · {} {}", TOTAL_GENERAL, virements, if virements == 1 { "virement" } else { "virements" });
     finir_sous(ctx, &mut t, Some(&p), "etat-des-virements", d.format, d.ecrire, &total)?;
     // Le fichier pour la banque s'ecrit a cote du PDF, sous le meme nom (`.xml`).

@@ -61,6 +61,17 @@ fn iban_et_bic(compte: &droit::fiche::Banque, qui: &str) -> R<(String, Option<St
     Ok((socle::iban::iban_compact(iban), compte.bic.remplie().map(socle::iban::iban_compact)))
 }
 
+/// L'IBAN tel que l'etat des virements le montre : compacte, ses quatre premiers et ses quatre derniers caracteres
+/// (« FR76 … 0185 ») ; de quoi reconnaitre le compte sans l'ecrire en entier sur un papier qui circule (Leandre,
+/// 19/12/2026).
+pub fn iban_abrege(iban: &str) -> String {
+    let c: Vec<char> = socle::iban::iban_compact(iban).chars().collect();
+    match c.len() {
+        n if n > 8 => format!("{} … {}", c[..4].iter().collect::<String>(), c[n - 4..].iter().collect::<String>()),
+        _ => c.into_iter().collect(),
+    }
+}
+
 /// Un montant au centime, point decimal (§ 1.11 ; deux decimales au plus pour la somme d'un message SEPA, § 1.12).
 fn montant(m: Montant) -> R<String> {
     socle::grandeurs::ecrit::centimes::texte(m.au_centime()).map_err(refus)

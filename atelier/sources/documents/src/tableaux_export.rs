@@ -384,6 +384,9 @@ colonnes_des_etats! {
         Code = "code", "Code";
         Commune = "commune", "Commune";
         Compte = "compte", "Compte";
+        /// Le compte d'un salarie ou se vire son salaire, abrege a ses quatre premiers et quatre derniers caracteres
+        /// (`virement_sepa::iban_abrege`).
+        Iban = "iban", "IBAN";
         Contrat = "contrat", "Contrat";
         ContratType = "contrat_type", "Type de contrat";
         Cp = "cp", "Code postal";
@@ -837,6 +840,10 @@ pub struct Tableau {
     /// (`virement_sepa::RemiseDeVirements`) ; aucun pour un autre etat, ni quand un compte manque.
     #[serde(serialize_with = "nom_du_fichier", skip_serializing_if = "Option::is_none")]
     pub fichier_pour_la_banque: Option<PathBuf>,
+    /// Ce que l'etat dit sous son titre, apres sa periode (l'etat des virements : le compte debite) ; le PDF l'ecrit dans
+    /// son sous-titre, la route dans le rang de son titre.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sous_titre: Option<String>,
     pub sous_totaux: bool,
     pub avec_total: bool,
     pub donnees_personnelles: bool,
@@ -892,6 +899,7 @@ impl Tableau {
             format: FormatDExport::Csv,
             fichier: None,
             fichier_pour_la_banque: None,
+            sous_titre: None,
             sous_totaux: true,
             avec_total: true,
             donnees_personnelles: false,
@@ -1581,7 +1589,8 @@ fn en_retrait(mut cellules: Vec<String>, genre: SorteDeRangee) -> Vec<String> {
 /// `pdf_tableau` : A4 dans le sens de l'etat (`Tableau::orientation`), l'en-tete des colonnes a chaque page, un pied
 /// numerote.
 pub fn pdf_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
-    let sous = format!("{}{}", t.periode, if t.donnees_personnelles { " — porte des données personnelles" } else { "" });
+    let precise = t.sous_titre.as_ref().map(|s| format!(" — {}", s)).unwrap_or_default();
+    let sous = format!("{}{}{}", t.periode, precise, if t.donnees_personnelles { " — porte des données personnelles" } else { "" });
     let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangees(t).into_iter().map(|(d, genre)| (t.colonnes.iter().map(|c| cellule_lisible(d, c, genre)).collect(), genre)).collect();
     let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangs.into_iter().map(|(cellules, genre)| (en_retrait(cellules, genre), genre)).collect();
     let entetes: Vec<(String, bool)> = t.colonnes.iter().map(|c| (c.libelle.clone(), c.a_droite())).collect();
