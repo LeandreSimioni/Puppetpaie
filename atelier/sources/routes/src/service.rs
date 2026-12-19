@@ -55,12 +55,12 @@ pub(crate) fn compagnie_nommee(o: &Options) -> bool {
 }
 
 /// LA COMPAGNIE `racine` S'OUVRE-T-ELLE ? Comme la fenetre a l'ouverture (`moteur::interface`, `prendre`) : une compagnie
-/// bridee ou fictive, ou sans mot de passe du logiciel pose, s'ouvre telle quelle ; un coffre deja ouvert (la seance, l'ancienne
-/// cle du poste) aussi ; sinon le moteur demande le mot de passe a un humain, une fois, et la seance (12 h) garde la
-/// compagnie ouverte pour les routes suivantes. Refuse, rien ne se sert (sauf la route du controle d'une mise a jour,
-/// `se_sert_sans_ouvrir`, qui ne passe pas par ici).
+/// de la demo en ligne ou fictive, ou sans mot de passe du logiciel pose, s'ouvre telle quelle ; un coffre deja ouvert
+/// (la seance, l'ancienne cle du poste) aussi ; sinon le moteur demande le mot de passe a un humain, une fois, et la
+/// seance (12 h) garde la compagnie ouverte pour les routes suivantes. Refuse, rien ne se sert (sauf la route du controle
+/// d'une mise a jour, `se_sert_sans_ouvrir`, qui ne passe pas par ici).
 fn ouvrir_la_compagnie(racine: &std::path::Path) -> R<()> {
-    if compagnie::bridage::est_bride() || compagnie::installation::est_fictive(racine)? {
+    if compagnie::demo::dans_le_navigateur() || compagnie::installation::est_fictive(racine)? {
         return Ok(());
     }
     let coffre = compagnie::coffre::Coffre::du_poste(racine);

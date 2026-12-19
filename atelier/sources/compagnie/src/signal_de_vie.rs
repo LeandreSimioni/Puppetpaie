@@ -18,8 +18,8 @@
 //! illisible, rien ne part. L'ecran « Ce qui est parti chez l'editeur » le dit (`routes::filet::diagnostic_etat`).
 //!
 //! JAMAIS : depuis une compagnie fictive ni depuis la copie de developpement, ni depuis le binaire de l'atelier
-//! (`nombre_de_paies::empechement_de`, le meme empechement). Un logiciel bride, lui, envoie : une installation en demo est
-//! une installation.
+//! (`nombre_de_paies::empechement_de`, le meme empechement). La demo en ligne ne l'a pas
+//! (`editeur::ACTIONS_DU_NAVIGATEUR`).
 
 use std::sync::Mutex;
 

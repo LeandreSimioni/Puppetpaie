@@ -1581,7 +1581,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     // LE SIMULATEUR REPOND DANS LE GESTE : les salaries d'une compagnie fictive signent aussitot, et la vraie releve lit
     // leur reponse (`releve_signatures::boite_des_signatures`).
     let mut signatures = None;
-    if compagnie::bridage::branchement(&ctx.racine)?.joue() {
+    if compagnie::demo::branchement(&ctx.racine)?.joue() {
         let releve = crate::gestes::releve_signatures::relever_signatures(ctx, None, None, INTERFACE)?;
         let resume = releve.resume();
         if !resume.is_empty() {
@@ -1707,7 +1707,7 @@ pub(crate) fn envoyer_avenants(
         return Err(refus("Aucun avenant coché. Rien n'est parti."));
     }
     // La porte du branchement, avant de rien lire.
-    compagnie::bridage::branchement(&ctx.racine)?.ouvrir()?;
+    compagnie::demo::branchement(&ctx.racine)?.ouvrir()?;
     let (par_salarie, sans): (Vec<_>, Vec<_>) = avenants_a_envoyer(ctx, compagnie, voulus, etats)?.into_iter().partition(|(_, aa)| aa.iter().all(|a| a.destinataire.is_some()));
     let noms_sans: Vec<String> = sans.iter().map(|(k, _)| ctx.nomme(k)).collect();
     if par_salarie.is_empty() {
@@ -1941,7 +1941,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         }
     });
     let phrases: Vec<String> = phrases.into_iter().chain(signature.iter().filter(|_| !signee).map(Encart::en_ligne)).collect();
-    let fictive = boite_liee && compagnie::bridage::branchement(&ctx.racine)?.joue();
+    let fictive = boite_liee && compagnie::demo::branchement(&ctx.racine)?.joue();
     let a_envoyer = contrats.iter().any(|c| c.a_envoyer);
     let mut encarts: Vec<Encart> = signature.into_iter().collect();
     if fictive {

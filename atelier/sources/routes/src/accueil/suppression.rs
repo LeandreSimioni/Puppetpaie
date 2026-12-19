@@ -17,7 +17,7 @@
 //! gardee a cote de la cle des seances (`Coffre::oublier_ouverture_gardee`). La derniere ouverte (la date de son `journal/interface.log`) se lit
 //! sur le disque : rien a defaire.
 //!
-//! AU DEBLOCAGE (`a_garder`, `repondre`). Un logiciel debloque qui porte encore des fictives ajoutees demande, a l'accueil,
+//! LES COMPAGNIES CREEES EN DEMO (`a_garder`, `repondre`). Un poste qui porte des fictives ajoutees demande, a l'accueil,
 //! lesquelles garder ; tant qu'il en reste, la question revient. Celle qu'on GARDE devient une compagnie reelle
 //! (`garder`) : elle passe sous `compagnies/`, perd son marqueur de fictive (`COPIE-DE-DEVELOPPEMENT.json`) et recoit sa
 //! MENTION DE DEMO (`config/demo.json` : quand elle a ete creee, quand elle a ete gardee, les mois saisis jusque-la). Celle
@@ -31,7 +31,7 @@
 //! Son tableau garde se refait seul : son empreinte porte le chemin de la compagnie (`etat_garde::empreinte_de`).
 //!
 //! LES PAIES FAITES EN DEMO n'ont ete ni declarees ni envoyees : en demo, tout envoi est refuse avant d'ecrire au journal
-//! des depots (`bridage::branchement`). La page d'un mois les montre donc a faire (une DPAE « rien n'est parti », meme
+//! des depots (`demo::branchement`). La page d'un mois les montre donc a faire (une DPAE « rien n'est parti », meme
 //! pour une embauche passee : `routes::etapes`, `etats.dpae.fait` nul) ; la mention de demo le dit en plus, sur chaque mois
 //! saisi en demo (`mention`, lue par la route `etat`). ELLES COMPTENT au nombre de paies annuel (`nombre_de_paies`) si
 //! elles sont validees : ce sont des paies que le logiciel a faites, la regle du compte (une paie validee) ne regarde pas
@@ -312,12 +312,12 @@ pub fn effacer_les_restes(inst: &Path) -> R<Restes> {
     Ok(r)
 }
 
-// ------------------------------------------------------------------ au deblocage
+// ------------------------------------------------------------------ les compagnies creees en demo
 
-/// LES FICTIVES AJOUTEES A GARDER OU NON : sur un logiciel debloque, celles qui sont encore la ; bride, aucune (la question
-/// ne se pose pas).
+/// LES FICTIVES AJOUTEES A GARDER OU NON : sur un poste, celles qui sont la ; dans la demo en ligne ou a la fabrique des
+/// fictives (`compagnie::demo::Lieu`), aucune : une fictive ajoutee y reste fictive.
 pub fn a_garder(inst: &Path) -> R<Vec<Compagnie>> {
-    if compagnie::bridage::est_bride_de(inst) {
+    if compagnie::demo::lieu() != compagnie::demo::Lieu::Poste {
         return Ok(Vec::new());
     }
     let mut ajoutees = Vec::new();
@@ -366,8 +366,8 @@ fn garder(inst: &Path, racine: &Path) -> R<Compagnie> {
 /// Chacune de `a_garder` est gardee si elle y est, supprimee sinon. `lacher` : ce que la fenetre tient de chacune (sa file sur le fil des calculs), avant qu'elle
 /// bouge. Rend ce qui est garde, supprime, et chaque echec : un echec sur l'une n'arrete pas les autres.
 pub fn repondre(inst: &Path, garder_ids: &[installation::IdDeCompagnie], poste: &Poste, lacher: &dyn Fn(&Path) -> R<()>) -> R<Reponse> {
-    if compagnie::bridage::est_bride_de(inst) {
-        return Err(refus("Le logiciel est bridé : ses compagnies ajoutées restent des compagnies fictives."));
+    if compagnie::demo::lieu() != compagnie::demo::Lieu::Poste {
+        return Err(refus("Dans la démo, une compagnie ajoutée reste une compagnie fictive."));
     }
     let proposees = a_garder(inst)?;
     let inconnue = garder_ids.iter().find(|id| !proposees.iter().any(|c| &c.id == *id));
@@ -421,7 +421,7 @@ struct FichierDemo {
     quoi: String,
 }
 
-const QUOI_DEMO: &str = "Cette compagnie a ete creee dans la version demo de PuppetPaie, puis gardee au deblocage : rien de ce qui y a ete fait avant n'est parti (ni DPAE, ni contrat a la signature, ni DSN, ni document).";
+const QUOI_DEMO: &str = "Cette compagnie a ete creee dans la version demo de PuppetPaie, puis gardee comme compagnie reelle : rien de ce qui y a ete fait avant n'est parti (ni DPAE, ni contrat a la signature, ni DSN, ni document).";
 
 /// `config/demo.json`, lu par sa forme ; `None` pour une compagnie qui n'a pas ete creee en demo.
 fn lire_la_demo(racine: &Path) -> R<Option<FichierDemo>> {

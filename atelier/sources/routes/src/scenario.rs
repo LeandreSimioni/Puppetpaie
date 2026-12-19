@@ -4,10 +4,10 @@
 //! UN SCENARIO EST UN DOSSIER :
 //! - `gestes.jsonl` : un geste par ligne, dans l'ordre ou ils ont lieu. Les gestes :
 //!   - `{"geste": "debut", "jour", "logiciel"}` : le banc commence (rien a rejouer) ;
-//!   - `{"geste": "ajouter", "nom", "venue"}` : le « + » de l'accueil d'un logiciel bride (`compagnies::ajouter_venant` ;
-//!     `venue` : `logiciel_precedent` quand la compagnie vient d'un logiciel precedent, absente sinon), le decor
-//!     de depart ; le banc y note `compagnie`, le dossier qu'il a cree, relatif a l'installation (`fictives/ajoutee-…`),
-//!     et le rejeu verifie qu'il cree le meme ;
+//!   - `{"geste": "ajouter", "nom", "venue"}` : le « + » de l'accueil a la fabrique des fictives
+//!     (`compagnies::ajouter_venant` ; `venue` : `logiciel_precedent` quand la compagnie vient d'un logiciel precedent,
+//!     absente sinon), le decor de depart ; le banc y note `compagnie`, le dossier qu'il a cree, relatif a l'installation
+//!     (`fictives/ajoutee-…`), et le rejeu verifie qu'il cree le meme ;
 //!   - `{"geste": "simuler"}` : le geste d'atelier qui fait d'une fictive ajoutee une fictive aux envois simules
 //!     (`rendre_simulee`) -- sans lui, ses envois sont refuses et elle ne peut pas vivre sa vie ;
 //!   - `{"geste": "annoncer", "annonce"}` : ce que les organismes de la fictive repondront a partir de ce jour (un taux de
@@ -275,7 +275,7 @@ fn lit_la_boite_aux_lettres(route: Route) -> bool {
 
 /// LE MARQUEUR D'UNE FICTIVE AUX ENVOIS SIMULES, pose sur une fictive ajoutee (le geste `simuler`) : `copie_de` dit
 /// « compagnie fictive … » (`compagnies::est_fictive`) sans la marque `ajoutee` -- ses envois sont joues
-/// (`bridage::branchement`) et son horloge joue ce qui etait du (`horloge`). Le nom (« … sur le banc
+/// (`demo::branchement`) et son horloge joue ce qui etait du (`horloge`). Le nom (« … sur le banc
 /// d'essai ») n'est celui d'aucune fictive livree : la livraison des fictives (`compagnie::maj`) ne la prend jamais pour une
 /// des siennes. Refuse hors d'une fictive ajoutee.
 pub fn rendre_simulee(racine: &Path) -> R<()> {
@@ -576,13 +576,12 @@ pub fn rejouer_et_lire(scenario: &Path, inst: &Path, options: &OptionsRejeu, arr
     let gestes = lire(scenario)?;
     let instants = instants(&gestes)?;
     std::fs::create_dir_all(inst).map_err(|e| du_disque(inst, &e))?;
-    // L'INSTALLATION DU REJEU, BRIDEE EN TOUTES LETTRES (le geste de l'accueil, `bridage.rs`) : comme celle du banc, et le
-    // moteur ne lit qu'elle (`compagnies::base`) -- rien du depot ni du poste ou l'on rejoue.
-    compagnie::bridage::brider(inst)?;
     let inst = socle::fichiers::resolu(inst).map_err(|e| du_disque(inst, &e))?;
     let travail = inst.join("pieces-deposees");
     socle::temps::liberer();
     socle::temps::aleas_fixes();
+    // L'INSTALLATION DU REJEU : comme le banc, la fabrique des fictives (`compagnie::demo::Lieu::Fabrique`), et le moteur
+    // ne lit qu'elle (`compagnies::base`) -- rien du depot ni du poste ou l'on rejoue.
     compagnie::installation::poser_l_installation_du_rejeu(Some(inst.clone()));
     let rendu = rejouer_les_gestes(scenario, &inst, &travail, &gestes, &instants, options, arrets, lire_au);
     compagnie::installation::poser_l_installation_du_rejeu(None);
@@ -704,7 +703,7 @@ fn rejouer_les_gestes(
             CeQueJoueLeGeste::DuBanc(Genre::Annoncer) => {
                 let racine = racine_nommee(&racines, &derniere, compagnie).ok_or_else(|| refus!("Geste {} : on n'annonce qu'à une compagnie que le scénario a ajoutée.", n))?;
                 let annonce = g.annonce.as_ref().ok_or_else(|| refus!("Geste {} : une annonce sans ce qu'elle annonce.", n))?;
-                let b = compagnie::bridage::branchement(&racine).map_err(|m| m.reformuler(|p| format!("geste {} : {}", n, p)))?;
+                let b = compagnie::demo::branchement(&racine).map_err(|m| m.reformuler(|p| format!("geste {} : {}", n, p)))?;
                 envois::organismes_simules::annoncer(&racine, b, annonce).map_err(|e| e.reformuler(|p| format!("geste {} : {}", n, p)))?;
             }
             // L'etat qu'un ancien scenario dit refait en fond : chaque geste qui ecrit refait ce qui en depend, et ce geste
@@ -1338,6 +1337,8 @@ mod enregistreur {
             let deja = if dossier.join(GESTES).is_file() { lire(dossier)?.iter().filter_map(|g| g.n).fold(0, u64::max) } else { 0 };
             let e = Enregistreur { dossier: dossier.to_path_buf(), inst: inst.to_path_buf(), tour: Mutex::new(deja), lectures };
             ENREGISTREUR.set(e).map_err(|_| refus("Un enregistreur est deja pose dans ce processus."))?;
+            // Le banc qui enregistre est la fabrique des fictives : son « + » en ajoute une, et l'import s'y fait.
+            compagnie::demo::ouvrir_le_banc();
             Ok(ENREGISTREUR.get().expect("pose"))
         }
 

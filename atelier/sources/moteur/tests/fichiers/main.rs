@@ -15,7 +15,6 @@ pub mod bulletins_fictifs;
 #[path = "../faux_drive/mod.rs"]
 pub mod faux_drive;
 
-mod bridage;
 mod bulletin_lu;
 mod caviardage;
 mod coffre;

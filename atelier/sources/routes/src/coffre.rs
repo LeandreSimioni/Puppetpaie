@@ -1426,7 +1426,7 @@ pub(crate) fn coffre_etat_de_la_fiche(racine: &Path, entreprise: &droit::fiche::
     let coffre = compagnie::coffre::Coffre::du_poste(racine);
     let secrets = coffre.services()?;
     // UNE COMPAGNIE DONT LES ENVOIS SONT JOUES n'a rien a poser : chaque pastille le dit, en gris.
-    let simule = compagnie::bridage::branchement(racine)?.joue();
+    let simule = compagnie::demo::branchement(racine)?.joue();
     let mut services = Vec::new();
     for s in secrets {
         // Sa pastille : simule, une information ; fourni par l'environnement (il passe devant le coffre), a voir ; pose,
@@ -1535,7 +1535,7 @@ const NE_PLUS_LE_DEMANDER: Affiche = Affiche::new("Ne plus le demander");
 /// fictive (rien ne s'y pose : aucun geste). Le compte Google se dit sans reseau (`compte_autorise`) ;
 /// « Vérifier » l'essaie (`google-etat`).
 fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
-    let fictive = compagnie::bridage::branchement(&ctx.racine)?.joue();
+    let fictive = compagnie::demo::branchement(&ctx.racine)?.joue();
     let pose = e.mot_de_passe_pose;
     // La demande du mot de passe du logiciel avant un geste qui l'exige, quand il est pose.
     let exigee = |geste: &str| -> R<Option<compagnie::demande::DemandeDuMotDePasse>> { if pose { Ok(Some(demande(&ctx.racine, geste)?)) } else { Ok(None) } };

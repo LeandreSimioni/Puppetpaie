@@ -166,7 +166,7 @@ function majAvisDuMois(demo, phrase) {
   noteSaisie(phrase);
 }
 
-/** UN MOIS SAISI EN DÉMO, dans une compagnie gardée au déblocage : la mention du moteur (route `saisie`, `demo`). */
+/** UN MOIS SAISI EN DÉMO, dans une compagnie créée en démo, puis gardée : la mention du moteur (route `saisie`, `demo`). */
 function majAvisDemo(demo) {
   const avis = document.getElementById("avis-demo");
   avis.hidden = !demo;

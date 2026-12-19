@@ -1856,11 +1856,11 @@ fn rappels_dpae(st: &Etat, rien_n_attend: RienNAttend) -> R<Vec<Echeance>> {
 /// LES ACCES AUX ORGANISMES (les mots de passe et les comptes du coffre, `coffre::coffre_etat_de_la_fiche`) : aucun ne bloque.
 /// On configure, on saisit, on fabrique la DPAE et la DSN sans eux ; ils servent a envoyer depuis le logiciel, et chacun
 /// est un choix. « Pour demarrer » propose ceux qui ne sont pas poses, avec ce qu'ils permettent (`sinon` : ce qui se
-/// fait sans eux) ; une compagnie dont rien ne part (envois simules, ou la demo : `bridage::branchement`) n'en propose
+/// fait sans eux) ; une compagnie dont rien ne part (envois simules, ou la demo : `demo::branchement`) n'en propose
 /// aucun et le dit, une fois.
 fn acces_proposes(ctx: &Contexte) -> socle::echec::R<(Vec<Manque>, Option<(Pose, Pastille)>)> {
     use envois::branchement::Branchement;
-    let (texte, mots) = match compagnie::bridage::branchement(&ctx.racine)? {
+    let (texte, mots) = match compagnie::demo::branchement(&ctx.racine)? {
         Branchement::Monde => ("", ""),
         Branchement::Simulateur => ("Les envois de cette compagnie sont simulés : rien ne part, ses mots de passe et ses comptes ne se demandent pas.", "simulé"),
         Branchement::Message(_) => ("Dans la démo, rien ne part de cette compagnie : ses mots de passe et ses comptes ne se demandent pas.", "démo"),

@@ -40,7 +40,7 @@
 //!
 //! ELLE NE JOUE QUE DANS UNE COMPAGNIE FICTIVE.
 //! - `rattraper` commence, dans sa marche, par `HorlogeFictive::verifier` : sans compagnie fictive active
-//!   (`bridage::branchement` : le paquet soude, ou une compagnie dont le marqueur dit « compagnie fictive »), elle rend une
+//!   (`demo::branchement` : la demo en ligne, ou une compagnie dont le marqueur dit « compagnie fictive »), elle rend une
 //!   liste vide et ne touche a rien -- pas meme `config/horloge.json`. Rien ne change le marqueur au milieu de la marche :
 //!   tout geste qui agit recoit la `HorlogeFictive`, la preuve de cette verification.
 //! - Les depots ne passent que par `depot_acte::deposer_dsn` et `deposer_dpae`, qui jouent la reponse `FICTIF-...` quand la
@@ -87,7 +87,7 @@ const QUOI: &str = "L'horloge de la compagnie fictive : le dernier jour joue, ce
 // ------------------------------------------------------------------ la garde
 
 /// LA GARDE : la preuve que la racine est une COMPAGNIE FICTIVE, exigee de tout ce qui agit. Elle ne se fabrique
-/// que par `verifier`, qui lit `bridage::branchement`, en tete de la marche de l'horloge.
+/// que par `verifier`, qui lit `demo::branchement`, en tete de la marche de l'horloge.
 pub struct HorlogeFictive<'a> {
     racine: &'a Path,
     /// LE JOUR JOUE : celui que l'horloge rattrape. Chaque contexte qu'elle ouvre porte ce jour (`aujourdhui` ET `date`),
@@ -99,7 +99,7 @@ pub struct HorlogeFictive<'a> {
 impl<'a> HorlogeFictive<'a> {
     /// `None` si les envois de cette racine ne sont pas joues.
     pub fn verifier(racine: &'a Path) -> R<Option<HorlogeFictive<'a>>> {
-        Ok(compagnie::bridage::branchement(racine)?.joue().then(|| HorlogeFictive { racine, jour: droit::contexte::jour_reel() }))
+        Ok(compagnie::demo::branchement(racine)?.joue().then(|| HorlogeFictive { racine, jour: droit::contexte::jour_reel() }))
     }
 
     /// Le jour que cette compagnie fictive joue.

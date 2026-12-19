@@ -7,8 +7,8 @@
 //! `{"erreur"}`), lu par
 //! `socle::forme`. Les formes sont celles du serveur (`infra/filet/filet_serveur.py` du site de l'editeur, `do_POST`).
 //!
-//! Le PAQUET SOUDE, bride pour toujours (`bridage::paquet_soude`) ne garde que
-//! les actions de l'editeur (et `poste`) : les autres levent `EditionBridee`.
+//! LA DEMO EN LIGNE (`demo::dans_le_navigateur`) ne garde que
+//! les actions de l'editeur (et `poste`) : les autres levent `AbsentDuNavigateur`.
 //!
 //! UNE CLE PAR POSTE, AUCUN SECRET PARTAGE. Le
 //! serveur donne a chaque poste son numero et sa cle (`POST /poste`) ; les
@@ -34,8 +34,8 @@ use ureq::http::StatusCode;
 
 use crate::incidents::{CleDIncident, NumeroDePoste};
 
-/// Ce que le paquet soude (bride pour toujours) peut poster.
-pub const ACTIONS_BRIDEES: [&str; 4] = ["poste", "rapport", "retour", "reponses"];
+/// Ce que la demo en ligne peut poster.
+pub const ACTIONS_DU_NAVIGATEUR: [&str; 4] = ["poste", "rapport", "retour", "reponses"];
 
 /// Ce que dit le moteur a un 401 du serveur sur une action du poste : l'identite se redemande.
 pub const REDEMANDER_IDENTITE: &str = "Le serveur ne reconnait plus ce poste : retirer \"cle\" de config/diagnostic.json pour lui redemander une identite.";
@@ -294,14 +294,9 @@ struct Numeros<'a> {
     numeros: &'a [NumeroDeRetour],
 }
 
-/// Le message d'`EditionBridee(quoi)`.
-fn edition_bridee(quoi: &str) -> String {
-    format!(
-        "Logiciel bride : cet envoi n'existe pas dans ce paquet ({}). Debloque, \
-         c'est ici que le fichier part vers l'organisme ou que le courriel \
-         s'envoie ; ici, rien ne quitte le poste.",
-        quoi
-    )
+/// Le message d'`AbsentDuNavigateur(quoi)`.
+fn absent_du_navigateur(quoi: &str) -> String {
+    format!("Démo en ligne : cette action vers l'éditeur ({}) n'existe pas ici.", quoi)
 }
 
 /// Un code de réponse HTTP en mots : son code, et sa phrase quand le code en a une.
@@ -407,8 +402,8 @@ fn refus_dit(code: StatusCode, corps: &Result<Vec<u8>, Box<Panne>>) -> String {
 
 /// La reponse du serveur a l'action `action`, lue en sa forme, ou l'`ErreurFilet` qu'elle a causee.
 pub fn poster<C: Serialize + ?Sized, T: DeserializeOwned>(serveur: &Url, action: &str, corps: &C, entetes: &[(&str, &str)], delai: std::time::Duration) -> Result<T, ErreurFilet> {
-    if crate::bridage::paquet_soude() && !ACTIONS_BRIDEES.contains(&action) {
-        return Err(ErreurFilet::Autre(socle::echec::erreur(Classe::EditionBridee, edition_bridee(action))));
+    if crate::demo::dans_le_navigateur() && !ACTIONS_DU_NAVIGATEUR.contains(&action) {
+        return Err(ErreurFilet::Autre(socle::echec::erreur(Classe::AbsentDuNavigateur, absent_du_navigateur(action))));
     }
     let donnees = socle::json_ascii::dumps(corps, None, false, false);
     let url = Url::lire(&format!("{}/{}", serveur.texte().trim_end_matches('/'), action)).map_err(ErreurFilet::Autre)?;

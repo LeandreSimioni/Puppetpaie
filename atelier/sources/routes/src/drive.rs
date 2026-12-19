@@ -379,7 +379,7 @@ fn a_recuperer(avant: &Result<Option<compagnie::sauvegarde::LaMain>, socle::eche
 /// (`ensuite`). Sert aussi quand on s'est trompe, ou que le poste qui la tenait est perdu. Une compagnie fictive n'a rien
 /// sur le Drive : rien ne change.
 fn prendre_la_main(racine: &std::path::Path, mdp: Option<&socle::secret::Secret>, lacher: Option<&crate::enveloppe::LacherLaCompagnie>) -> R<MainPrise> {
-    if compagnie::bridage::branchement(racine)?.joue() {
+    if compagnie::demo::branchement(racine)?.joue() {
         return Ok(MainPrise::dite(Phrase::fixe("Compagnie fictive : rien ne part au Drive, il n'y a pas de main à prendre.")));
     }
     crate::coffre::exiger_mot_de_passe(racine, mdp, GESTE_MAIN)?;
@@ -522,7 +522,7 @@ fn le_drive(racine: &Path, compte: String, relire: bool) -> R<DriveLu> {
 /// Le Drive qui ne se lit pas se garde tel quel (`DriveLu::vus`). Un marqueur illisible ou un dossier qui ne se nomme pas
 /// remontent a qui l'a lancee.
 pub fn lire_pour_la_session(racine: &Path) -> R<()> {
-    if compagnie::bridage::branchement(racine)?.joue() {
+    if compagnie::demo::branchement(racine)?.joue() {
         return Ok(());
     }
     match crate::coffre::compte_autorise(racine) {
@@ -565,7 +565,7 @@ fn geste_sauvegarder() -> GesteDeRoute<GesteDuDrive, SansCharge, SansCharge> {
 fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
     let mut encarts = vec![Encart::de(EtatDEcran::Information, "", "Ce que votre compte Google porte dans son dossier PuppetPaie : un dossier par compagnie, et ce qu'ont laissé les anciennes versions.")];
     let fini = |encarts: Vec<Encart>, phrase: Phrase| DriveDit { phrase, ecran: EcranRendu { encarts, ..EcranRendu::vide() } };
-    if compagnie::bridage::branchement(&ctx.racine)?.joue() {
+    if compagnie::demo::branchement(&ctx.racine)?.joue() {
         encarts.push(Encart::de(EtatDEcran::Information, "Compagnie fictive : rien ne part au Drive", "Sa sauvegarde et ses archives sont jouées."));
         return Ok(fini(encarts, Phrase::fixe("Compagnie fictive : rien ne part au Drive.")));
     }
@@ -706,7 +706,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
 /// (`coffre::corbeille_du_drive`), puis le dossier, s'il est sous la racine du Drive lie (relue), va a la corbeille de
 /// Google. Une compagnie fictive n'a rien sur le Drive : rien ne se supprime, et la phrase le dit.
 fn supprimer(ctx: &droit::contexte::Contexte, dossier: &IdDrive, mdp: Option<&socle::secret::Secret>) -> R<DossierSupprime> {
-    if compagnie::bridage::branchement(&ctx.racine)?.joue() {
+    if compagnie::demo::branchement(&ctx.racine)?.joue() {
         return Ok(DossierSupprime { phrase: Phrase::fixe("Compagnie fictive : rien n'est sur le Drive, rien n'est supprimé."), dossier: dossier.to_string() });
     }
     let mut corbeille = crate::coffre::corbeille_du_drive(ctx, mdp, GESTE_SUPPRIMER)?;

@@ -121,13 +121,14 @@ fenêtre s'ouvre, et c'est tout le logiciel.
 | tous | les systèmes publiés à la fois | `puppetpaie-<version>-tout-systeme-installation.zip` | `puppetpaie-<version>-tout-systeme.zip` | celui du système où l'on est | un dossier portable qui passe d'une machine à l'autre ; le repli d'une installation dont le système n'a pas son archive |
 
 **Pour installer, on prend l'installeur (Windows) ou l'archive d'installation**
-(`…-installation.zip`) : `logiciel/` et, à côté, `fictives/`, les
+(`…-installation.zip`) : `logiciel/` et, à côté, `fictives/`,
 les compagnies fictives. Décompressée dans un dossier neuf (Linux, Mac, un
-dossier portable), elle s'ouvre bridée sur ses fictives ; le geste de
-l'accueil la débloque.
+dossier portable), elle s'ouvre sur ses fictives, qui sont la démo : rien
+n'en part, et l'on n'y importe pas de pièces. Le « + » de l'accueil ajoute
+la compagnie de la personne, réelle.
 
-**Bridé, le « + » de l'accueil ajoute une compagnie fictive** (`fictives/ajoutee-<nom>`)
-dont rien ne part. **Au déblocage**, l'accueil demande lesquelles
+**Les compagnies créées en démo** par une installation d'avant
+(`fictives/ajoutee-<nom>`) : l'accueil demande lesquelles
 garder, et redemande tant qu'il en reste : une compagnie gardée passe sous
 `compagnies/`, devient réelle (son mot de passe du logiciel se choisit à sa
 première ouverture, son coffre est gardé) et porte `config/demo.json`, qui fait
@@ -451,7 +452,7 @@ qui ment ailleurs), et le rebut (`*.tmp`).
 
 Tout ce que fait la fenêtre passe par une route, et toute route se sert en ligne de commande. La page ne parle au
 moteur que par ces routes ; la fenêtre ne garde que ses propres gestes (montrer une compagnie, la déverrouiller par son
-mot de passe, ouvrir un fichier, se fermer) et celui qui débride la démo, qui n'existe qu'à l'écran :
+mot de passe, ouvrir un fichier, se fermer) :
 
 ```
 moteur routes                     # le catalogue : le geste de chaque route, sa charge, un exemple (--avance : tout)
@@ -1617,7 +1618,7 @@ y est refusé. Les clés, la suite des commandes et ce qui reste à confirmer :
 
 Pour faire **vivre** une compagnie fictive dans l'interface, comme un testeur,
 mois après mois : `node outils/banc/banc.js lancer <banc> --jour AAAA-MM-JJ`
-pose une installation bridée neuve hors du dépôt et y lance la fenêtre de
+pose une installation neuve hors du dépôt et y lance la fenêtre de
 l'atelier (`moteur-atelier interface --enregistrer … --jour …`) ; on joue dans la
 page avec Playwright (Node), on crée sa compagnie par « + », `simuler` en fait
 une fictive aux envois simulés, `jour <banc> AAAA-MM-JJ` avance le calendrier
@@ -1629,7 +1630,7 @@ Pendant ce temps, **l'enregistreur** (`routes/src/scenario.rs`, dans le seul
 binaire de l'atelier) consigne chaque route que la fenêtre sert, avec sa
 charge, son instant et ce qu'on avait déposé (`gestes.jsonl`, `pieces/`).
 Le scénario se **rejoue** sans navigateur, depuis un dossier vide, dans une
-installation que le rejeu monte lui-même, bridée en toutes lettres :
+installation que le rejeu monte lui-même, où le « + » ajoute une fictive :
 `moteur-atelier scenario rejouer <scénario> <dossier neuf>` (ou, sans le binaire
 de l'atelier, `cargo run --profile essais --example vie_fictive -- rejouer …`) ;
 `outils/demos/les-faisceaux/` en est un, écrit à la main. Un scénario **s'écrit à

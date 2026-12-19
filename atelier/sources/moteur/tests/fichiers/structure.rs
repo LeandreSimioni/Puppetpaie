@@ -455,7 +455,7 @@ fn le_premier_ecran_des_droits_est_ce_que_la_route_rend_sans_charge() {
 
 /// L'exemple de `drive-reprendre`, sur un faux Drive local (rien ne sort de la machine), apres celui de `drive-lier`
 /// (le jeton de l'accueil) : sous `PuppetPaie`, le dossier d'une compagnie (`cie-essai`, sa marque) dont la sauvegarde
-/// ne porte que sa fiche Employeur. L'installation des exemples est bridee : la compagnie reprise est une fictive.
+/// ne porte que sa fiche Employeur. L'installation des exemples est celle d'un poste : la compagnie reprise est reelle.
 fn drive_reprendre(c: &Path, exemple: Value) -> Value {
     let fiche = std::fs::read(c.join("config/entreprise.json")).unwrap();
     let md5 = envois::drive::EmpreinteMd5::des_octets(&fiche).texte().to_string();
@@ -481,8 +481,8 @@ fn drive_reprendre(c: &Path, exemple: Value) -> Value {
     });
     // En ligne de commande, la reprise lie d'abord le compte de l'accueil (rien ne le tient d'une commande a l'autre).
     let r = avec_le_navigateur(c, "drive-reprendre", exemple, &google);
-    let reprise = c.parent().unwrap().join("ajoutee-la-reprise-d-essai");
-    assert!(reprise.join("config/entreprise.json").is_file() && reprise.join("COPIE-DE-DEVELOPPEMENT.json").is_file(), "drive-reprendre : la compagnie reprise n'est pas là : {}", r);
+    let reprise = c.parent().unwrap().parent().unwrap().join("compagnies").join("la-reprise-d-essai");
+    assert!(reprise.join("config/entreprise.json").is_file() && !reprise.join("COPIE-DE-DEVELOPPEMENT.json").exists(), "drive-reprendre : la compagnie reprise n'est pas là : {}", r);
     r
 }
 
@@ -554,13 +554,14 @@ fn avec_le_navigateur(c: &Path, route: &str, exemple: Value, google: &str) -> Va
     serde_json::from_slice(&sortie).unwrap()
 }
 
-/// Une installation debloquee a part, montee pour un exemple : une compagnie creee en demo (`fictive:ajoutee-demo`), une
-/// fictive livree (`fictive:fictive-essai`), une compagnie reelle (`cie:la-compagnie`). Rend l'installation et la reelle.
+/// L'installation d'un poste, a part, montee pour un exemple : une compagnie creee en demo (`fictive:ajoutee-demo`, telle
+/// que la demo en ligne l'ajoute : son marqueur la dit ajoutee), une fictive livree (`fictive:fictive-essai`), une
+/// compagnie reelle (`cie:la-compagnie`). Rend l'installation et la reelle.
 fn installation_a_part(c: &Path, test: &str) -> (PathBuf, PathBuf) {
     let inst = crate::outils::installation(&dossier_de_test("structure", test), "2026.10.22");
-    crate::outils::brider(&inst);
-    ajouter_venant(&inst, "Demo", Venue::Neuve).unwrap();
-    crate::outils::debloquer(&inst);
+    let demo = inst.join("fictives").join("ajoutee-demo");
+    crate::outils::copier(&c.join("config"), &demo.join("config"));
+    std::fs::write(demo.join("COPIE-DE-DEVELOPPEMENT.json"), json!({"copie_de": "compagnie fictive ajoutee sur ce poste", "ajoutee": true, "quand": "2026-10-22T09:00:00", "quoi": "ajoutee"}).to_string()).unwrap();
     let reelle = ajouter_venant(&inst, "La Compagnie", Venue::Neuve).unwrap().racine;
     let livree = inst.join("fictives").join("fictive-essai");
     crate::outils::copier(&c.join("config"), &livree.join("config"));

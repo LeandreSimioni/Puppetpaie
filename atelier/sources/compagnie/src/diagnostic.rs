@@ -21,7 +21,7 @@
 //!   (`#[track_caller]` sur `socle::echec::erreur` et sur les conversions de `socle::echec::Echec`), et les paniques ; un refus de route
 //!   retrouve la chaine des echecs construits pendant la route, et celui qui porte son message.
 //! - LA MACHINE (`machine`) : version et build exacts, systeme, architecture, coeurs, memoire, disque libre, installation
-//!   (installee, portable, atelier ; chemin sans nom de session), edition (bride, debloque), compagnie fictive ou reelle
+//!   (installee, portable, atelier ; chemin sans nom de session), compagnie fictive ou reelle
 //!   (non nommee), duree depuis le lancement, dernieres mises a jour, et ce que la page a vu (ecran, echelle, langue,
 //!   fuseau, moteur de rendu).
 //! - L'ETAT D'UN MOIS (`etat_du_mois`) : ses engagements et ses depots.
@@ -1150,7 +1150,9 @@ pub struct Machine {
     pub disque_libre_mo: Lu<u64>,
     pub installation: String,
     pub chemin: String,
-    pub edition: crate::bridage::EtatDuBridage,
+    /// Une cle que des installations posees ont ecrite dans leur journal des incidents : elle se lit, et ne dit rien.
+    #[serde(default, deserialize_with = "socle::forme::non_lue", skip_serializing)]
+    pub edition: socle::forme::NonLue,
     pub compagnie: String,
     pub langue_systeme: Option<String>,
     /// Depuis combien de temps le moteur tourne, en mots.
@@ -1200,7 +1202,7 @@ pub fn machine(racine: &Path) -> Machine {
         disque_libre_mo: disque_libre(racine),
         installation: installation.to_string(),
         chemin: chemin_sans_session(&base),
-        edition: crate::bridage::etat(),
+        edition: std::marker::PhantomData,
         compagnie: match crate::installation::est_fictive(racine) {
             Ok(true) => "fictive".to_string(),
             Ok(false) => "réelle (non nommée)".to_string(),

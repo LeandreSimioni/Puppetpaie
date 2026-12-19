@@ -921,7 +921,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
     }
     encarts.extend(prets.empechements.into_iter().map(|x| crate::Encart::de(EtatDEcran::AFaire, "", x)));
     encarts.extend(avertissements.into_iter().chain(prets.informations).map(information));
-    if prets.boite_liee && !gestes.is_empty() && compagnie::bridage::branchement(&ctx.racine)?.joue() {
+    if prets.boite_liee && !gestes.is_empty() && compagnie::demo::branchement(&ctx.racine)?.joue() {
         encarts.push(crate::Encart::de(EtatDEcran::Information, "Compagnie fictive", "Rien ne part : les courriels se montrent aussitôt."));
     }
     if !gestes.is_empty() {
@@ -955,7 +955,7 @@ fn changements_dits(r: &envoi::Renvoi) -> Vec<String> {
 /// Employeur le demande) ; sinon l'adresse posee avec le mot de passe (jamais le mot de passe), ou celle de
 /// `COURRIEL_COMPTE` quand elle est posee.
 fn compte_de_la_boite(ctx: &Contexte) -> R<String> {
-    if compagnie::bridage::branchement(&ctx.racine)?.joue() {
+    if compagnie::demo::branchement(&ctx.racine)?.joue() {
         let mail = ctx.entreprise.signataire.dite().and_then(|s| s.email.remplie()).map(String::from);
         return mail.ok_or_else(|| {
             droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::Signataire)
@@ -973,11 +973,11 @@ pub(crate) fn refus(message: impl Into<String>) -> Echec {
     erreur(Classe::Refuse, message)
 }
 
-/// La boite qui envoie, selon le branchement de la compagnie (`bridage::branchement`) : le simulateur ecrit les messages
+/// La boite qui envoie, selon le branchement de la compagnie (`demo::branchement`) : le simulateur ecrit les messages
 /// sans les envoyer ; le message refuse, avant la preuve et avant toute ligne au journal des depots ; le monde prend la
 /// vraie boite, et sans adresse, mot de passe et serveurs, il n'y en a pas (`BoiteAbsente`).
 pub(crate) fn client_courriel(ctx: &Contexte) -> R<Box<dyn Courriel>> {
-    let branchement = compagnie::bridage::branchement(&ctx.racine)?;
+    let branchement = compagnie::demo::branchement(&ctx.racine)?;
     branchement.ouvrir()?;
     if branchement.joue() {
         return Ok(Box::new(BoiteSimulee::du_contexte(ctx)?));

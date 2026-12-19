@@ -332,7 +332,7 @@ pub const VARIABLE_ESSAIS: &str = "PUPPETPAIE_ESSAIS_DEMANDE";
 pub fn canal_de_la_route(racine: &Path) -> R<Rc<dyn Canal>> {
     // Le branchement de la compagnie ne se lit que pour la fausse demande des essais ; s'il ne se lit pas, la route refuse.
     let fausse = match variable(VARIABLE_ESSAIS)? {
-        Some(m) if socle::garde_reseau::en_essai() && crate::bridage::branchement(racine)?.joue() => Some(m),
+        Some(m) if socle::garde_reseau::en_essai() && crate::demo::branchement(racine)?.joue() => Some(m),
         Some(_) | None => None,
     };
     Ok(match fausse {

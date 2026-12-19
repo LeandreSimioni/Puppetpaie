@@ -1439,7 +1439,7 @@ pub(crate) fn relever_fiches(ctx: &Contexte, client: Option<&mut dyn Courriel>, 
         return Ok(r);
     }
     let mut ouverte: Option<Box<dyn Courriel>> = None;
-    let branchement = compagnie::bridage::branchement(&ctx.racine)?;
+    let branchement = compagnie::demo::branchement(&ctx.racine)?;
     let client: &mut dyn Courriel = match client {
         Some(c) => c,
         None if branchement.joue() => {

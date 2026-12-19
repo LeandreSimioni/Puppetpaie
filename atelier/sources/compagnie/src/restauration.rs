@@ -649,7 +649,7 @@ pub fn prendre_la_main(cible: &Path, vu: &DossierVu, client: &mut dyn Drive) -> 
     let GenreDuDossier::Compagnie(identite) = &vu.genre else {
         return MainDeLaReprise::PasAPrendre;
     };
-    match crate::bridage::branchement(cible) {
+    match crate::demo::branchement(cible) {
         Ok(envois::branchement::Branchement::Monde) => {}
         Ok(_) => return MainDeLaReprise::PasAPrendre,
         Err(e) => return MainDeLaReprise::PasPrise(ErreurGoogle::from(e)),

@@ -55,7 +55,6 @@ fn la_cle_de_github_va_dans_le_dossier_maj_de_l_installation() {
 fn le_controle_lit_la_configuration_d_une_compagnie_fermee_par_son_mot_de_passe() {
     use std::io::Write;
     let inst = crate::outils::installation(&dossier_de_test("mise_a_jour", "controle_mot_de_passe"), "2026.12.14");
-    crate::outils::debloquer(&inst);
     let racine = routes::accueil::ajouter_venant(&inst, "Compagnie Fermée", compagnie::installation::Venue::Neuve).unwrap().racine;
     let cle = inst.join("cle-du-poste");
     let maintenant = socle::piece::Zone::lue("2026-12-14T10:00:00", socle::piece::format::InstantIso).valeur().unwrap();

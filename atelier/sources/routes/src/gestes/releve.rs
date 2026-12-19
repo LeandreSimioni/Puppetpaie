@@ -15,7 +15,7 @@ use crate::guichet::{AChercher, Escalier};
 /// seule une compagnie au monde y va. Elle y cherche les retours de `plage` par le client de sa consultation
 /// (net-entreprises dans `environnement` pour la DSN, Urssaf pour la DPAE) ; `flux` : celui d'une DPAE.
 pub fn a_la_boite(ctx: &Contexte, plage: PlageDuReleve, tout: bool, environnement: EnvironnementNetEntreprises, canal: CanalDesRetours, flux: Option<envois::retours::IdDeFlux>) -> R<Option<ALaBoite>> {
-    if compagnie::bridage::branchement(&ctx.racine)? != Branchement::Monde {
+    if compagnie::demo::branchement(&ctx.racine)? != Branchement::Monde {
         return Ok(None);
     }
     let client = match canal {
@@ -38,7 +38,7 @@ impl AChercher for R<ALaBoite> {
     fn aller(self) -> R<Rapporte> { self.map(ALaBoite::aller) }
 
     fn ranger(ctx: &Contexte, rapporte: R<Rapporte>) -> RelevePosee {
-        let branchement = compagnie::bridage::branchement(&ctx.racine)?;
+        let branchement = compagnie::demo::branchement(&ctx.racine)?;
         let rapporte = match rapporte {
             Ok(r) => r,
             Err(e) => return Ok((Err(e), ADire::default())),
@@ -72,7 +72,7 @@ pub(crate) fn rangee(ctx: &Contexte, range: Option<RelevePosee>) -> R<(Releve, A
     }
     let mut releve = Releve::vide();
     let mut dit = ADire::default();
-    if compagnie::bridage::branchement(&ctx.racine)? == Branchement::Simulateur {
+    if compagnie::demo::branchement(&ctx.racine)? == Branchement::Simulateur {
         (releve.rattaches, dit) = rattacher_simulation(ctx)?;
     }
     Ok((releve, dit))

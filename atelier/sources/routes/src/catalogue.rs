@@ -250,7 +250,6 @@ routes! {
         LogicielOu = "logiciel-ou",
         LogicielDeplacer = "logiciel-deplacer",
         LogicielRendrePortable = "logiciel-rendre-portable",
-        Basculer = "basculer",
         MajRecherche = "maj-recherche",
         Routes = "routes",
         PlanDesRoutes = "plan-des-routes",
@@ -438,8 +437,7 @@ pub enum Ecran {
     /// Avancee : une lecture qui nourrit plusieurs ecrans, hors du chemin simple.
     LectureAvancee,
     /// AUCUN ECRAN NE LA MONTRE : la page l'appelle d'elle-meme (ce qui casse en elle), ou d'un geste qui ne se montre
-    /// pas (le geste secret de l'accueil, qui bride ou debloque le logiciel) ; en ligne de commande, on l'appelle par son
-    /// nom. Hors du chemin simple.
+    /// pas ; en ligne de commande, on l'appelle par son nom. Hors du chemin simple.
     SansEcran,
 }
 
@@ -1093,9 +1091,7 @@ struct PortesDeLaPage {
     /// Le suivi d'un dépôt réel qui vient de partir, et les courriels d'une compagnie fictive.
     suivre_depot: Route,
     courriels_fictifs: Route,
-    /// À l'accueil, le geste caché qui bascule vers la copie de développement ; à la page du premier mot de passe, le
-    /// poser.
-    basculer: Route,
+    /// À la page du premier mot de passe, le poser.
     mot_de_passe_changer: Route,
     /// Au pied, à l'accueil comme dans une compagnie : où en est la recherche de la mise à jour, relue quand elle le dit.
     maj: Route,
@@ -1124,7 +1120,6 @@ const PORTES: PortesDeLaPage = PortesDeLaPage {
     dossier_formes: Route::DossierFormes,
     suivre_depot: Route::SuivreDepot,
     courriels_fictifs: Route::CourrielsFictifs,
-    basculer: Route::Basculer,
     mot_de_passe_changer: Route::MotDePasseChanger,
     maj: Route::MajRecherche,
 };
@@ -1234,8 +1229,7 @@ pub const FICHES: [&[Fiche]; 46] = [
     crate::gestes::ouverture::ROUTES,
     crate::obligations::ROUTES,
     crate::accueil::ajout::ROUTES,
-    // Reprendre une compagnie de son Drive, a l'accueil : avant les autres routes de l'accueil, dont la derniere
-    // (`basculer`) debride l'installation des exemples, ou la compagnie reprise est une fictive.
+    // Reprendre une compagnie de son Drive, a l'accueil : avant les autres routes de l'accueil.
     crate::accueil::drive::ROUTES,
     crate::accueil::deplacement::ROUTES,
     crate::accueil::droits_des_pieces::ROUTES,

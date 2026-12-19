@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* LE BANC D'ESSAI DATÉ (#236, phase 2) : une installation bridée neuve, sa fenêtre lancée à un jour donné, chaque geste
+/* LE BANC D'ESSAI DATÉ (#236, phase 2) : une installation neuve, sa fenêtre lancée à un jour donné, chaque geste
  * enregistré dans un scénario rejouable sans navigateur (`routes/src/scenario.rs`), et le calendrier qui avance.
  *
  * Ligne de commande (la notice : LISEZ-MOI.md, à côté) :
@@ -71,7 +71,7 @@ function appeler(etat, chemin, charge, delaiMs = 600000) {
   });
 }
 
-/* LANCER : l'installation (copie de `logiciel/` et `fictives/` du dépôt, bridée : aucun `.edition.json`) si elle n'existe
+/* LANCER : l'installation (copie de `logiciel/` et `fictives/` du dépôt) si elle n'existe
  * pas encore, puis sa fenêtre au jour donné, enregistreur en marche. Un banc déjà commencé reprend son scénario. */
 async function lancer(banc, { jour, moteur, depot } = {}) {
   banc = path.resolve(banc);

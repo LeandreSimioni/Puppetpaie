@@ -11,8 +11,7 @@
 # Ce que l'installeur pose : exactement ce qu'une compagnie Windows recoit (atelier/AGENTS.md, « Où sont les choses ») -- les fichiers
 # suivis par Git de `logiciel/` (ni `logiciel/linux/` ni `logiciel/mac/`, qui ne sont pas suivis), et le catalogue des
 # fictives (`logiciel/donnees/fictives-livrees.json`), sans aucune fictive : chacune se telecharge au premier clic --,
-# et la fenetre fraichement compilee a la place de `logiciel/puppetpaie.exe`. Rien sur le bridage : sans rien qui dise
-# « debloque », le logiciel est bride (ticket #246, compagnie/src/bridage.rs).
+# et la fenetre fraichement compilee a la place de `logiciel/puppetpaie.exe`.
 #
 # Usage :
 #   atelier/installeur/construire.sh                     tout

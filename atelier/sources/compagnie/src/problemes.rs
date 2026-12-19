@@ -746,9 +746,9 @@ fn passage(racine: &Path) -> R<BilanMessages> {
         }
     }
     // Ce qui attend encore, et que ce passage n'a pas fait partir, dit la panne si elle a eu lieu (elle vaut pour tous) ;
-    // sans panne, il part encore : rien ne s'ecrit. Le paquet soudé (la démo, la page des droits) n'a pas de passage
+    // sans panne, il part encore : rien ne s'ecrit. Le navigateur (la démo en ligne, la page des droits) n'a pas de passage
     // suivant de lui-même : un message qui n'est pas parti s'y dit tel.
-    let soude = crate::bridage::paquet_soude();
+    let en_ligne = crate::demo::dans_le_navigateur();
     let reste = modifier(racine, |lignes| {
         let mut n = 0;
         let mut change = false;
@@ -759,7 +759,7 @@ fn passage(racine: &Path) -> R<BilanMessages> {
                     l.envoi.erreur = Some(p.clone());
                     change = true;
                 }
-                (None, None) if soude => {
+                (None, None) if en_ligne => {
                     l.envoi.erreur = Some("Il n'est pas parti.".to_string());
                     change = true;
                 }
@@ -1108,8 +1108,8 @@ pub fn ce_qui_part_pour_les_messages(racine: &Path, envoi: Option<bool>) -> R<Op
 /// garde. Le serveur injoignable ou qui refuse : rien ne change, et le releve suivant le refait. Un fichier des messages
 /// qui ne se lisait pas se met de cote (`mettre_les_messages_de_cote`) et se reecrit depuis ce que le serveur rend.
 pub fn relever_messages(poste: &BoiteDuPoste, sous: &Path) -> R<usize> {
-    // Le paquet soudé (la démo) n'a pas cette action (`editeur::ACTIONS_BRIDEES`) : le serveur ne la lui sert pas.
-    if crate::bridage::paquet_soude() {
+    // La démo en ligne n'a pas cette action (`editeur::ACTIONS_DU_NAVIGATEUR`) : le serveur ne la lui sert pas.
+    if crate::demo::dans_le_navigateur() {
         return Ok(0);
     }
     let c = incidents::lire_config(sous)?;

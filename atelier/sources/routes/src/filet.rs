@@ -803,16 +803,16 @@ fn case_du_message(nom: &'static str) -> R<CaseDeLaFiche<&'static str>> {
 /// l'on etait, que le message emportera. `merci` : ce que la boite dit en tete, juste apres un envoi.
 pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie: bool, ou: Option<String>, merci: Option<crate::Encart>) -> R<Signalements> {
     let liste = problemes::signalements(boite)?;
-    // Le paquet soudé (la démo, la page des droits) ne garde rien d'une ouverture à l'autre, et rien ne repasse de
+    // Le navigateur (la démo en ligne, la page des droits) ne garde rien d'une ouverture à l'autre, et rien ne repasse de
     // lui-même (pas de veille) : il ne promet ni réponse ni renvoi.
-    let soude = compagnie::bridage::paquet_soude();
+    let en_ligne = compagnie::demo::dans_le_navigateur();
     // Les reponses de l'editeur que la boite n'a pas encore montrees.
     let non_lues = non_lues(&liste);
     let en_cours = liste.iter().any(|s| matches!(s.etat, EtatDuMessage::EnCours));
     let n = liste.len();
     // VOS MESSAGES, une poignee ; les autres se deplient dessous, lus quand on l'ouvre.
     let d_abord = crate::ecran::MONTRES_D_ABORD.min(n);
-    let fil = fil_des_messages(&liste[..d_abord], soude);
+    let fil = fil_des_messages(&liste[..d_abord], en_ligne);
     let suite = (n > d_abord).then(|| crate::ecran::RangDeLEcran::les_autres(n - d_abord, Route::Signalements, ChargeDeLaBoiteRendue::Autres(ChargeDeLaBoite { ecran: None, autres: Some(true) })));
     let captures = CaseDesCaptures {
         nombre: problemes::CAPTURES_MAX,
@@ -829,13 +829,13 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
     };
     let texte = case_du_message(crate::declaration::cle!(ChargeMessage, texte))?;
     // Ce qui part avec le message se dit dans le « i » de sa case, et se lit mot pour mot sous elle, par la route qui le
-    // montre (`signalement-apercu`, avec ce que les cases disent). Rien dans le paquet soudé (la démo, la page des droits) :
-    // la page de confidentialité du site le dit (Léandre, 27/11/2026 : « si les gens décident d'envoyer un message ils
-    // envoient un message »).
+    // montre (`signalement-apercu`, avec ce que les cases disent). Rien dans le navigateur (la démo en ligne, la page des
+    // droits) : la page de confidentialité du site le dit (Léandre, 27/11/2026 : « si les gens décident d'envoyer un
+    // message ils envoient un message »).
     let voir = || -> R<crate::fiches::LectureDeLaCase> {
         Ok(crate::fiches::LectureDeLaCase { libelle: CE_QUI_PART_AVEC.texte(), route: Route::SignalementApercu, charge: crate::enveloppe::Charge::de_forme(&OuLOnEtait { ecran: ou.clone() })? })
     };
-    let texte = if soude {
+    let texte = if en_ligne {
         texte
     } else if sans_compagnie {
         texte.informant(String::from("Pour qu'on trouve la panne sans vous redemander, partent avec votre message : cet ordinateur (système, version, mémoire, disque, écran), tout ce que vous et PuppetPaie avez fait ces 3 dernières minutes, et les derniers dysfonctionnements notés. Les NIR, IBAN, courriels et téléphones y sont remplacés par leur forme ; noms, montants, dates et codes restent tels quels.")).faisant_lire(voir()?)
@@ -880,9 +880,9 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
 /// « VOS MESSAGES » (`liste`), LE FIL (`FilRendu`) : chaque message sa question (son texte et son jour : qui l'a ecrit,
 /// c'est toujours la compagnie, la boite ne le redit pas), puis la reponse de l'editeur et son jour, « Nouvelle » tant
 /// qu'elle n'est pas lue ; sans reponse, ou en est le message (pas encore de reponse, il part, ce qui l'a arrete). Aucun
-/// message : aucun fil. `soude` : le paquet soude, qui ne promet ni reponse ni renvoi. Les messages que l'editeur ecrit
+/// message : aucun fil. `en_ligne` : le navigateur, qui ne promet ni reponse ni renvoi. Les messages que l'editeur ecrit
 /// de lui-meme se montrent dans la boite de l'ouverture (`crate::messages`).
-fn fil_des_messages(liste: &[problemes::SignalementVu], soude: bool) -> Option<FilRendu> {
+fn fil_des_messages(liste: &[problemes::SignalementVu], en_ligne: bool) -> Option<FilRendu> {
     let attente = |t: &str| ReponseDuFil::Attente { texte: t.to_string() };
     let messages: Vec<MessageDuFil> = liste
         .iter()
@@ -899,12 +899,12 @@ fn fil_des_messages(liste: &[problemes::SignalementVu], soude: bool) -> Option<F
                     le: vu.garde.repondu_le.map(|q| q.dit()),
                     nouvelle: (vu.garde.lu != Some(true)).then(|| Pastille::de(socle::ecran::EtatDEcran::Information, NOUVELLE)),
                 },
-                (None, EtatDuMessage::Arrive, _) if soude => attente("Il est arrivé chez l'éditeur."),
+                (None, EtatDuMessage::Arrive, _) if en_ligne => attente("Il est arrivé chez l'éditeur."),
                 (None, EtatDuMessage::Arrive, _) => attente("Pas encore de réponse."),
                 (None, EtatDuMessage::EnCours, _) => attente("Pas encore de réponse : il part."),
-                (None, EtatDuMessage::PasParti, Some(raison)) if soude => attente(raison),
+                (None, EtatDuMessage::PasParti, Some(raison)) if en_ligne => attente(raison),
                 (None, EtatDuMessage::PasParti, Some(raison)) => attente(&format!("Pas encore parti : {}", raison)),
-                (None, EtatDuMessage::PasParti, None) if soude => attente("Il n'est pas parti."),
+                (None, EtatDuMessage::PasParti, None) if en_ligne => attente("Il n'est pas parti."),
                 (None, EtatDuMessage::PasParti, None) => attente("Pas encore parti."),
             };
             MessageDuFil { question, le: vu.garde.quand.dit(), reponse }
@@ -931,7 +931,7 @@ impl Dite for AutresMessages {
 fn autres_signalements(boite: &problemes::BoiteDuPoste) -> R<AutresMessages> {
     let liste = problemes::signalements(boite)?;
     let anciens = &liste[crate::ecran::MONTRES_D_ABORD.min(liste.len())..];
-    let fil = fil_des_messages(anciens, compagnie::bridage::paquet_soude());
+    let fil = fil_des_messages(anciens, compagnie::demo::dans_le_navigateur());
     Ok(AutresMessages { phrase: socle::phrase!("Messages à l'éditeur : {} plus anciens.", anciens.len()), ecran: EcranRendu { fil, ..EcranRendu::vide() } })
 }
 

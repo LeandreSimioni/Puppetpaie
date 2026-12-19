@@ -1025,11 +1025,11 @@ fn decider(ctx: &Contexte, opt: &Options, debut: std::time::Instant) -> R<Decisi
         sauvegarder = false;
         signatures = false;
     }
-    // UNE FICTIVE AJOUTEE : rien n'en part (`bridage::branchement`), donc rien n'y revient -- ni retour de DSN ou de
+    // UNE FICTIVE AJOUTEE : rien n'en part (`demo::branchement`), donc rien n'y revient -- ni retour de DSN ou de
     // DPAE, ni contrat signe. La veille ne les releve pas, et ne demande pas les mots de passe qui serviraient a les relever :
     // le bandeau ne presente pas comme une panne ce qui est voulu. Le coffre, lui, s'y pose comme ailleurs (Configuration).
     // Un marqueur qui ne se lit pas ne dit pas si la compagnie envoie : la veille s'arrete la, et le dit.
-    let (branchement, fictive) = match compagnie::bridage::branchement(&ctx.racine).and_then(|b| Ok((b, compagnie::installation::est_fictive(&ctx.racine)?))) {
+    let (branchement, fictive) = match compagnie::demo::branchement(&ctx.racine).and_then(|b| Ok((b, compagnie::installation::est_fictive(&ctx.racine)?))) {
         Ok(x) => x,
         Err(e) => {
             r.incidents.push(nomme(&ctx.racine, &e));
@@ -1220,14 +1220,14 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
             r.incidents.push(format!("Incidents chez l'éditeur : {}", e));
         }
         // LE NOMBRE DE PAIES DE L'ANNEE PASSEE, a partir du 16 janvier, une fois : `nombre_de_paies` decide
-        // seul (ni fictive, ni copie de developpement, ni logiciel bride, ni envoi coupe) et retient ce qui est parti.
+        // seul (ni fictive, ni copie de developpement, ni demo en ligne, ni envoi coupe) et retient ce qui est parti.
         if let Some(e) = compagnie::nombre_de_paies::envoyer_si_du(ctx).erreur {
             r.incidents.push(format!("Nombre de paies chez l'éditeur : {}", e));
         }
         // LE SIGNAL DE VIE DU POSTE, une fois par jour : `signal_de_vie` decide seul (ni fictive, ni copie de
-        // developpement, ni envoi coupe ; un logiciel bride envoie) et retient le jour dans le processus. Il ne sert qu'au
-        // compte de l'editeur : un envoi qui echoue (hors ligne) ne dit rien a la compagnie, il se note au journal du
-        // moteur, et le passage suivant le refait.
+        // developpement, ni envoi coupe ; la demo en ligne ne l'a pas) et retient le jour dans le processus. Il ne sert
+        // qu'au compte de l'editeur : un envoi qui echoue (hors ligne) ne dit rien a la compagnie, il se note au journal
+        // du moteur, et le passage suivant le refait.
         if let Some(e) = compagnie::signal_de_vie::envoyer_si_du(ctx).erreur {
             compagnie::diagnostic::noter_moteur(&format!("Signal de vie chez l'éditeur : {}", e));
         }
@@ -1275,7 +1275,7 @@ fn rouvrir_le_livre(ctx: &Contexte, deja: Option<&compagnie::maj::VersionDuLogic
 /// `sauvegarde_seule` : la seconde moitie de la veille. La copie de developpement et la compagnie fictive ne sauvegardent pas
 /// (rien a faire, la trace n'est pas touchee) ; sinon la sauvegarde, en dernier, et la trace du premier appel completee.
 fn sauvegarder_seulement(ctx: &Contexte, opt: &Options, clients: &mut Clients<'_>, mut r: Ouverture, debut: std::time::Instant, precedente: Option<Trace>) -> R<Ouverture> {
-    let joue = match compagnie::bridage::branchement(&ctx.racine) {
+    let joue = match compagnie::demo::branchement(&ctx.racine) {
         Ok(b) => b.joue(),
         Err(e) => {
             r.incidents.push(nomme(&ctx.racine, &e));

@@ -13,7 +13,7 @@ use sha2::{Digest, Sha256};
 use compagnie::maj::{
     b64, courante, derniere_lue, ecrire_json, lire_depot, Archives, ArchivePubliee, FictivesPubliees, Publiee, nom_d_archive, nom_d_installation, programme_de,
     signature_valide, systeme_du_fichier, VersionDuLogiciel, CLE_PUBLIQUE_GITHUB, DERNIERE, LIVRAISON, LIVREE, LOGICIEL,
-    CleDArchive, Systeme, PROPRES_A_L_INSTALLATION,
+    CleDArchive, Systeme,
 };
 
 use socle::echec::{au_chemin, du_disque, refus, R};
@@ -64,7 +64,7 @@ fn fichiers(code: &Path, rel: &Path, out: &mut Vec<PathBuf>) -> R<()> {
             if !EXCLUS.contains(&nom.as_str()) {
                 fichiers(code, &r, out)?;
             }
-        } else if !nom.ends_with(".pyc") && !nom.ends_with(".pyo") && !(rel == Path::new("") && PROPRES_A_L_INSTALLATION.contains(&nom.as_str())) {
+        } else if !nom.ends_with(".pyc") && !nom.ends_with(".pyo") {
             out.push(r);
         }
     }
@@ -91,7 +91,7 @@ fn hors_d_une_fictive_livree() -> [CheminRelatif; 4] {
 fn fictives_livrees(code: &Path) -> R<Vec<PathBuf>> {
     let dossier = base(code)?.join(compagnie::installation::DOSSIER_FICTIVES);
     if !dossier.is_dir() {
-        return Err(au_chemin("Aucune compagnie fictive : leur dossier n'existe pas, et une archive sans elles s'ouvrirait bridée sur un accueil vide.", &dossier));
+        return Err(au_chemin("Aucune compagnie fictive : leur dossier n'existe pas, et la démo d'une archive sans elles s'ouvrirait sur un accueil vide.", &dossier));
     }
     let mut out = Vec::new();
     let mut n = 0;
@@ -119,7 +119,7 @@ fn fictives_livrees(code: &Path) -> R<Vec<PathBuf>> {
         }
     }
     if n == 0 {
-        return Err(au_chemin("Aucune compagnie fictive dans leur dossier : une archive sans elles s'ouvrirait bridée sur un accueil vide.", &dossier));
+        return Err(au_chemin("Aucune compagnie fictive dans leur dossier : la démo d'une archive sans elles s'ouvrirait sur un accueil vide.", &dossier));
     }
     Ok(out)
 }
@@ -223,7 +223,7 @@ fn archiver_fictives(code: &Path) -> R<(Vec<u8>, Empreinte)> {
 
 /// L'ARCHIVE D'INSTALLATION d'un systeme ou de tous : `logiciel/` (ce que porte l'archive de mise a jour, sous
 /// `logiciel/`), sans fictive. Decompressee dans un dossier neuf, elle donne ce que pose l'installeur Windows : une
-/// installation bridee, dont l'accueil montre les tuiles des fictives du catalogue (`donnees/fictives-livrees.json`),
+/// installation neuve, dont l'accueil montre les tuiles des fictives du catalogue (`donnees/fictives-livrees.json`),
 /// que le premier clic telecharge (`maj::fictive_au_clic`). Elle ne sert qu'a installer : aucune installation ne la
 /// telecharge, et `deballer` la refuse comme mise a jour (`logiciel/` en tete).
 /// Celle de TOUS LES SYSTEMES est le dossier portable : elle porte aussi, a sa racine, le marqueur `PORTABLE.json`

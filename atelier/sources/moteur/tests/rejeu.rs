@@ -25,7 +25,7 @@ fn instant_naif(jour: socle::date::Jour, heure: &str) -> socle::paris::Moment {
 }
 
 /// LES TRETEAUX DU BANC : le petit scenario de la preuve, joue au banc. Une compagnie ajoutee par le « + »
-/// d'un logiciel bride, configuree juste assez pour payer (convention 3090), une comedienne, deux cachets les 20 et
+/// de la fabrique des fictives, configuree juste assez pour payer (convention 3090), une comedienne, deux cachets les 20 et
 /// 21/11/2026 ; puis le geste d'atelier qui rend ses envois simules, et le calendrier avance au 20/11, au 01/12, au 16/12 :
 /// l'horloge de la fictive valide l'engagement, depose la DPAE (test puis reel), fabrique et depose la DSN de novembre et
 /// son signalement d'amorcage (test puis reel, chacun sur le bilan de son test), envoie les documents.
@@ -301,7 +301,7 @@ fn les_organismes_de_la_fictive_rendent_le_taux_du_pas_et_le_refus_annonces() {
         let a: envois::organismes_simules::Annonce = socle::forme::lire(&a, "l'annonce").unwrap();
         // Annoncee avant le depot : le 1er novembre.
         let le = instant_naif(le_jour("2026-11-01"), "12:00");
-        socle::temps::pendant(le, || envois::organismes_simules::annoncer(&racine, compagnie::bridage::branchement(&racine).unwrap(), &a)).unwrap();
+        socle::temps::pendant(le, || envois::organismes_simules::annoncer(&racine, compagnie::demo::branchement(&racine).unwrap(), &a)).unwrap();
     };
     let relever = || {
         socle::temps::pendant(fin, || {

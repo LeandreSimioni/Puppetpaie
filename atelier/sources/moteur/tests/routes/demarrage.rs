@@ -9,7 +9,7 @@
 //! - Le SIREN et le NIC se deduisent du SIRET a l'enregistrement de la fiche (`routes::fiches::deriver`) : un SIRET est un
 //!   SIREN de 9 chiffres suivi d'un NIC de 5.
 //!
-//! Chaque test cree sa compagnie par `compagnies::ajouter_venant`, comme le « + » d'un logiciel bride.
+//! Chaque test cree sa compagnie par `compagnies::ajouter_venant`, comme le « + » d'un poste.
 
 use std::path::PathBuf;
 

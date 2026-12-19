@@ -712,7 +712,7 @@ impl Identite {
 /// Une seule reponse aux deux : la boite est posee, avec ses serveurs (`compagnie::boite::disponible`). Ne lit
 /// jamais ce mot de passe : l'adresse (`compte`), et si un secret existe.
 pub(crate) fn boite_liee(ctx: &Contexte) -> R<bool> {
-    if compagnie::bridage::branchement(&ctx.racine)?.joue() {
+    if compagnie::demo::branchement(&ctx.racine)?.joue() {
         return Ok(true);
     }
     compagnie::boite::disponible(&ctx.racine)
@@ -1971,7 +1971,7 @@ impl CasesDesCartes {
 /// La route `etat` : ce que la page montre en s'ouvrant.
 pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
     let configuration = configuration(ctx)?;
-    let branchement = compagnie::bridage::branchement(&ctx.racine)?;
+    let branchement = compagnie::demo::branchement(&ctx.racine)?;
     let joue = branchement.joue();
 
     Ok(EtatDeLaPage {
@@ -1979,7 +1979,7 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
         bandeau: BandeauDeLaPage::de(&configuration),
         // L'auteur, au pied de la page (`compagnie::auteur`).
         auteur: compagnie::auteur::auteur(),
-        // UNE COMPAGNIE FICTIVE : les envois sont joues (`bridage::branchement`).
+        // UNE COMPAGNIE FICTIVE : les envois sont joues (`demo::branchement`).
         simulation: joue,
         // Ce que la boite d'un envoi joue en dit.
         coulisses: joue.then(coulisses_fictives),

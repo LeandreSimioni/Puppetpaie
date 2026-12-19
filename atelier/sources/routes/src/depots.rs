@@ -1601,7 +1601,7 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
     let ecrite = dit.phrase;
     let fictive = compagnie::installation::est_fictive(&ctx.racine)?;
     // Une compagnie dont rien ne part le dit dans la boite.
-    let joue = compagnie::bridage::branchement(&ctx.racine)?.joue();
+    let joue = compagnie::demo::branchement(&ctx.racine)?.joue();
     // UN TEST QUI ATTEND SON COMPTE RENDU le fait chercher (`bilan-repetition`), tant que son suivi n'a pas passe son delai.
     let attendre = |r: &Repetition| {
         let en_test = r.etat == etats::EtatDuTest::EnTest;

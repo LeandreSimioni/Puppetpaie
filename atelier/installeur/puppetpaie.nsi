@@ -9,8 +9,6 @@
 ;   - PORTABLE : le dossier de son choix (une cle USB) ; le logiciel, ses donnees et la cle qui les scelle y vivent
 ;     ensemble et s'ouvrent sur n'importe quel ordinateur (`PORTABLE.json` a cote de `logiciel\`, lu par le moteur :
 ;     moteur/src/compagnie/coffre.rs, dossier_portable). Ni raccourci, ni entree dans Windows, ni desinstalleur : on efface le dossier.
-; TOUJOURS BRIDE, sans rien poser pour le dire : sans rien qui dise « debloque », le logiciel est bride (ticket #246,
-;   moteur/src/compagnie/bridage.rs). Le geste de l'accueil le debloque (`.edition.json`, a cote de `logiciel\`).
 ; Le desinstalleur retire ce qu'il a pose, fichier par fichier, et laisse tout le reste.
 ;
 ; Les textes lus pour l'ecrire (a deposer, voir prive/journal/finitions/PASSATION-I1.md) : l'exemple NSIS
@@ -84,7 +82,7 @@ Var CaseAutresSystemes
 
 ; --- Les pages de l'installeur ---
 !define MUI_WELCOMEPAGE_TITLE "Installer ${NOM} ${VERSION}"
-!define MUI_WELCOMEPAGE_TEXT "${NOM} est un logiciel de paie du spectacle vivant.$\r$\n$\r$\nLe logiciel s'installe bridé : l'accueil ne propose que des compagnies fictives, et rien ne part vers un organisme.$\r$\n$\r$\nLe logiciel s'installe pour vous seul, dans un dossier où vous écrivez sans être administrateur : vos données naîtront à côté du programme. La page suivante propose une installation par défaut, dans vos Documents, ou portable, sur une clé USB."
+!define MUI_WELCOMEPAGE_TEXT "${NOM} est un logiciel de paie du spectacle vivant.$\r$\n$\r$\nL'accueil propose des compagnies fictives pour essayer, d'où rien ne part vers un organisme, et le « + » pour ajouter la vôtre.$\r$\n$\r$\nLe logiciel s'installe pour vous seul, dans un dossier où vous écrivez sans être administrateur : vos données naîtront à côté du programme. La page suivante propose une installation par défaut, dans vos Documents, ou portable, sur une clé USB."
 !insertmacro MUI_PAGE_WELCOME
 
 Page custom PageMode PageModeQuitter
@@ -101,7 +99,7 @@ Page custom PageMode PageModeQuitter
 !insertmacro MUI_PAGE_FINISH
 
 ; --- Les pages du desinstalleur ---
-!define MUI_UNCONFIRMPAGE_TEXT_TOP "Le désinstalleur retire le programme (« logiciel ») tel qu'il a été installé, la mise à jour préparée (« maj »), le raccourci du menu Démarrer, et le choix bridé / débloqué retenu sur ce poste.$\r$\n$\r$\nIl LAISSE vos données : « prive », « compagnies », et tout ce que le logiciel a écrit dans ce dossier."
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "Le désinstalleur retire le programme (« logiciel ») tel qu'il a été installé, la mise à jour préparée (« maj ») et le raccourci du menu Démarrer.$\r$\n$\r$\nIl LAISSE vos données : « prive », « compagnies », et tout ce que le logiciel a écrit dans ce dossier."
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !define MUI_FINISHPAGE_TITLE "${NOM} est désinstallé"
@@ -214,7 +212,7 @@ Section "PuppetPaie" SecProgramme
 
   ; Ce qu'une compagnie recoit : logiciel\, fichier par fichier (liste tiree de Git par construire.sh, plus le catalogue
   ; des fictives ; les fictives se telechargent au premier clic sur leur tuile),
-  ; et rien d'autre : bride par defaut, le paquet n'est pas soude (le geste de l'accueil reste possible).
+  ; et rien d'autre.
   !include "${PREPA}/poser.nsh"
 
   SetOutPath "$INSTDIR"
@@ -270,8 +268,6 @@ Section "Uninstall"
   ; Ce que l'installeur a pose, et rien d'autre ; un dossier qui garde quelque chose reste.
   !include "${PREPA}/retirer.nsh"
 
-  ; Le choix bride / debloque retenu sur ce poste (le geste de l'accueil) : une reinstallation repart bridee.
-  Delete "$INSTDIR\.edition.json"
   ; La mise a jour de l'installation (moteur/src/compagnie/maj.rs, lot U1) : son reglage, la version prete, son journal.
   RMDir /r "$INSTDIR\maj"
 
