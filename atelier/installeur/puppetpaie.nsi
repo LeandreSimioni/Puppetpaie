@@ -268,6 +268,8 @@ Section "Uninstall"
   ; Ce que l'installeur a pose, et rien d'autre ; un dossier qui garde quelque chose reste.
   !include "${PREPA}/retirer.nsh"
 
+  ; Le fichier qu'une version d'avant le 19/12/2026 ecrivait a cote de `logiciel\` ; plus rien ne le lit.
+  Delete "$INSTDIR\.edition.json"
   ; La mise a jour de l'installation (moteur/src/compagnie/maj.rs, lot U1) : son reglage, la version prete, son journal.
   RMDir /r "$INSTDIR\maj"
 

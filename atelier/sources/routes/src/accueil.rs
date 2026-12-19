@@ -521,10 +521,10 @@ pub fn ajouter_venant(inst: &Path, nom: &str, venue: Venue) -> R<Compagnie> {
     }
     // DANS LA DEMO EN LIGNE, l'import est ferme (`compagnie::demo::import_ferme`) : une compagnie n'y vient pas d'un
     // logiciel precedent.
-    if matches!(venue, Venue::LogicielPrecedent) && compagnie::demo::dans_le_navigateur() {
+    if matches!(venue, Venue::LogicielPrecedent) && compagnie::demo::lieu_de(inst)? == compagnie::demo::LieuDuLogiciel::Navigateur {
         return Err(socle::echec::refus(compagnie::demo::REFUS_D_IMPORT_EN_LIGNE));
     }
-    let fictive = compagnie::demo::le_plus_ajoute_une_fictive(inst);
+    let fictive = compagnie::demo::le_plus_ajoute_une_fictive(inst)?;
     let (id, dossier) = if fictive {
         IdDeCompagnie::libre(inst, IdDeCompagnie::Fictive, &NomDeFichier::lire(&format!("{}{}", PREFIXE_AJOUTEE, nom_de_dossier(&nom)))?)?
     } else {

@@ -1338,7 +1338,7 @@ mod enregistreur {
             let e = Enregistreur { dossier: dossier.to_path_buf(), inst: inst.to_path_buf(), tour: Mutex::new(deja), lectures };
             ENREGISTREUR.set(e).map_err(|_| refus("Un enregistreur est deja pose dans ce processus."))?;
             // Le banc qui enregistre est la fabrique des fictives : son « + » en ajoute une, et l'import s'y fait.
-            compagnie::demo::ouvrir_le_banc(inst);
+            compagnie::demo::ouvrir_le_banc(inst)?;
             Ok(ENREGISTREUR.get().expect("pose"))
         }
 

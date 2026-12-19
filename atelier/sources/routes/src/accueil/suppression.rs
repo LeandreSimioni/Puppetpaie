@@ -317,7 +317,7 @@ pub fn effacer_les_restes(inst: &Path) -> R<Restes> {
 /// LES FICTIVES AJOUTEES A GARDER OU NON : sur un poste, celles qui sont la ; dans la demo en ligne ou a la fabrique des
 /// fictives (`compagnie::demo::lieu_de`), aucune : une fictive ajoutee y reste fictive.
 pub fn a_garder(inst: &Path) -> R<Vec<Compagnie>> {
-    if compagnie::demo::lieu_de(inst) != compagnie::demo::LieuDuLogiciel::Poste {
+    if compagnie::demo::lieu_de(inst)? != compagnie::demo::LieuDuLogiciel::Poste {
         return Ok(Vec::new());
     }
     let mut ajoutees = Vec::new();
@@ -366,8 +366,8 @@ fn garder(inst: &Path, racine: &Path) -> R<Compagnie> {
 /// Chacune de `a_garder` est gardee si elle y est, supprimee sinon. `lacher` : ce que la fenetre tient de chacune (sa file sur le fil des calculs), avant qu'elle
 /// bouge. Rend ce qui est garde, supprime, et chaque echec : un echec sur l'une n'arrete pas les autres.
 pub fn repondre(inst: &Path, garder_ids: &[installation::IdDeCompagnie], poste: &Poste, lacher: &dyn Fn(&Path) -> R<()>) -> R<Reponse> {
-    if compagnie::demo::lieu_de(inst) != compagnie::demo::LieuDuLogiciel::Poste {
-        return Err(refus("Dans la démo, une compagnie ajoutée reste une compagnie fictive."));
+    if compagnie::demo::lieu_de(inst)? != compagnie::demo::LieuDuLogiciel::Poste {
+        return Err(refus("Une compagnie ajoutée ici reste une compagnie fictive."));
     }
     let proposees = a_garder(inst)?;
     let inconnue = garder_ids.iter().find(|id| !proposees.iter().any(|c| &c.id == *id));

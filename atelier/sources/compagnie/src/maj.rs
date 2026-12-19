@@ -2281,7 +2281,7 @@ fn appliquer_depuis(maj: &Path, code: &Path) -> R<Basculee> {
     let avant = code.join(".avant");
     socle::fichiers::effacer(&avant)?;
     std::fs::create_dir_all(&avant).map_err(|e| refus(e.to_string()))?;
-    // Les entrees d'un dossier, par nom, sauf ce que la bascule ne touche pas.
+    // Les entrees d'un dossier, dans l'ordre de leur nom (la bascule se deroule toujours de meme), sauf ce qu'elle ne touche pas.
     let entrees = |d: &Path| -> R<Vec<std::ffi::OsString>> {
         let mut v = Vec::new();
         for e in std::fs::read_dir(d).map_err(|e| socle::echec::du_disque(d, &e))? {
@@ -2290,6 +2290,7 @@ fn appliquer_depuis(maj: &Path, code: &Path) -> R<Basculee> {
                 v.push(nom);
             }
         }
+        v.sort();
         Ok(v)
     };
     let mut deplaces: Vec<std::ffi::OsString> = Vec::new();

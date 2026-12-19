@@ -322,16 +322,11 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
     fiches.sort_by_key(|f| f.route == Route::RetirerEngagement);
     let inst = c.parent().unwrap().parent().unwrap();
     // L'IMPORT ne reprend des pieces que dans une compagnie reelle d'un poste (`compagnie::demo::import_ferme`) : ses
-    // exemples se jouent sur une copie reelle de la compagnie des exemples, dans une installation a part, avec ses fiches et
-    // les pieces de sa boite, sans son coffre.
+    // exemples se jouent sur une compagnie reelle neuve, dans une installation a part : la fiche Employeur de la compagnie
+    // des exemples et les pieces de sa boite, rien de ce que son import a deja pris ; l'import s'y fait pour de bon.
     let importee = installation_a_part(&c, "import").1;
-    crate::outils::copier(&c.join("config"), &importee.join("config"));
+    std::fs::copy(c.join("config/entreprise.json"), importee.join("config/entreprise.json")).unwrap();
     crate::outils::copier(&c.join("import"), &importee.join("import"));
-    for p in ["config/coffre.bin", "config/google-jeton.bin"] {
-        if let Err(e) = std::fs::remove_file(importee.join(p)) {
-            assert_eq!(e.kind(), std::io::ErrorKind::NotFound, "{} : {}", p, e);
-        }
-    }
     // Une compagnie a son mot de passe du logiciel (la fenetre le fait poser a sa premiere ouverture) : celui que tape la
     // fausse demande des essais, qui seul ouvre son coffre ; la seance le garde, comme `moteur coffre seance`.
     let quand = socle::piece::Zone::lue("2026-11-02T00:00:00", socle::piece::format::InstantIso).valeur().unwrap();

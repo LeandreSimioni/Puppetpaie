@@ -35,20 +35,20 @@ static BANC: OnceLock<PathBuf> = OnceLock::new();
 
 /// Le processus est le banc d'essai de l'atelier, qui enregistre un scenario dans l'installation `inst`
 /// (`routes::scenario::Enregistreur`).
-pub fn ouvrir_le_banc(inst: &Path) {
-    let _ = BANC.set(inst.to_path_buf());
+pub fn ouvrir_le_banc(inst: &Path) -> R<()> {
+    BANC.set(inst.to_path_buf()).map_err(|_| socle::echec::refus("Un banc d'essai est deja ouvert dans ce processus."))
 }
 
 /// Ou tourne l'installation `inst` (le dossier qui porte `logiciel/`, `compagnies/`, `fictives/`).
-pub fn lieu_de(inst: &Path) -> LieuDuLogiciel {
-    let du_banc = BANC.get().is_some_and(|b| crate::installation::meme_dossier(b, inst));
+pub fn lieu_de(inst: &Path) -> R<LieuDuLogiciel> {
     if cfg!(target_os = "wasi") {
-        LieuDuLogiciel::Navigateur
-    } else if du_banc || crate::installation::est_celle_du_rejeu(inst) {
-        LieuDuLogiciel::Fabrique
-    } else {
-        LieuDuLogiciel::Poste
+        return Ok(LieuDuLogiciel::Navigateur);
     }
+    let du_banc = match BANC.get() {
+        Some(b) => crate::installation::meme_dossier(b, inst)?,
+        None => false,
+    };
+    Ok(if du_banc || crate::installation::est_celle_du_rejeu(inst)? { LieuDuLogiciel::Fabrique } else { LieuDuLogiciel::Poste })
 }
 
 /// La demo en ligne : le programme est compile pour le navigateur.
@@ -58,8 +58,8 @@ pub fn dans_le_navigateur() -> bool {
 
 /// Le « + » de l'accueil de l'installation `inst` ajoute une fictive (la demo en ligne, la fabrique), ou une compagnie
 /// reelle (un poste).
-pub fn le_plus_ajoute_une_fictive(inst: &Path) -> bool {
-    lieu_de(inst) != LieuDuLogiciel::Poste
+pub fn le_plus_ajoute_une_fictive(inst: &Path) -> R<bool> {
+    Ok(lieu_de(inst)? != LieuDuLogiciel::Poste)
 }
 
 /// LE REFUS D'UN ENVOI DEPUIS UNE FICTIVE AJOUTEE, mot pour mot : le meme pour tout geste qui ferait partir quelque chose
@@ -98,7 +98,7 @@ pub const REFUS_D_IMPORT_FICTIVE: &str = "L'import n'est pas possible dans une c
 /// ferme dans la demo en ligne, et dans une fictive d'un poste ; ouvert a la fabrique (l'installation de `racine`).
 pub fn import_ferme(racine: &Path) -> R<Option<&'static str>> {
     let inst = crate::installation::IdDeCompagnie::installation_de(racine);
-    Ok(match lieu_de(&inst) {
+    Ok(match lieu_de(&inst)? {
         LieuDuLogiciel::Navigateur => Some(REFUS_D_IMPORT_EN_LIGNE),
         LieuDuLogiciel::Fabrique => None,
         LieuDuLogiciel::Poste => crate::installation::est_fictive(racine)?.then_some(REFUS_D_IMPORT_FICTIVE),

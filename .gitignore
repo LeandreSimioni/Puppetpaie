@@ -75,7 +75,7 @@ atelier/prive-dev/config/avant/*.bin.*
 
 # Le mode developpeur de CE poste (moteur/compagnies.py).
 .mode-developpeur.json
-# Le bridage de CE poste, bride ou debloque (le geste secret de l'accueil, moteur/src/compagnie/bridage.rs).
+# Le fichier qu'une version d'avant le 19/12/2026 ecrivait a cote de `logiciel/` ; plus rien ne le lit.
 .edition.json
 
 # LES PAQUETS DU LOGICIEL (outils/exporter.py) : ils se refont d'une
@@ -109,7 +109,7 @@ fictives/*/.livree.json
 # LES FICTIVES DE REFERENCE : leur scenario est dans `atelier/fictives/<nom>/` ; `moteur maj --marquer-fictives` les
 # refait dans `fictives/<nom>` (routes/src/scenario.rs, `livrer`). Elles se refont, elles ne se suivent pas.
 fictives/fictive-fil-de-fer/
-# LES FICTIVES AJOUTEES SUR UN POSTE (ticket #236) : le « + » d'un logiciel bride les pose sous `fictives/ajoutee-…`,
+# LES FICTIVES AJOUTEES (ticket #236) : le « + » de la demo et de la fabrique des fictives les pose sous `fictives/ajoutee-…`,
 # avec les donnees qu'on y met -- de vraies donnees, souvent. Elles n'entrent jamais dans le depot (ni dans une
 # livraison : moteur/src/compagnie/maj.rs, `fictives_livrees`).
 fictives/ajoutee-*/

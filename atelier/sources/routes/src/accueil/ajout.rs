@@ -81,7 +81,7 @@ pub(crate) fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
     match nom {
         Route::CompagnieAAjouter => {
             let c: ChargeAAjouter = charge.lire()?;
-            en_json(a_ajouter(c.provenance)?)
+            en_json(a_ajouter(inst, c.provenance)?)
         }
         Route::CompagnieAjouter => {
             let a: ChargeAjouter = charge.lire()?;
@@ -184,10 +184,11 @@ const CREER_ET_OUVRIR: Affiche = Affiche::new("Créer et ouvrir");
 
 /// « AJOUTER UNE COMPAGNIE » (`compagnie-a-ajouter`) : la liste « D'où vient-elle ? », que
 /// choisir relit ; dite neuve ou d'un logiciel precedent, son nom et le geste qui la cree et l'ouvre ; de son Drive,
-/// l'ecran du Drive pose dessous (`drive-compagnies`). Dans la demo en ligne, ce qu'on y ajoute est une compagnie fictive.
-fn a_ajouter(provenance: Option<Provenance>) -> R<AAjouter> {
+/// l'ecran du Drive pose dessous (`drive-compagnies`). Dans la demo en ligne et a la fabrique, ce qu'on y ajoute est une
+/// compagnie fictive (`compagnie::demo::le_plus_ajoute_une_fictive`) ; le logiciel precedent ne s'offre pas dans la demo en ligne.
+fn a_ajouter(inst: &Path, provenance: Option<Provenance>) -> R<AAjouter> {
     use socle::liste::ListeFermee;
-    let en_ligne = compagnie::demo::dans_le_navigateur();
+    let en_ligne = compagnie::demo::lieu_de(inst)? == compagnie::demo::LieuDuLogiciel::Navigateur;
     let offertes: Vec<Provenance> = Provenance::TOUTES.iter().copied().filter(|p| !(*p == Provenance::LogicielPrecedent && en_ligne)).collect();
     let choix = offertes.iter().map(|p| Ok(crate::ouverture::Choix::de(p.code()?, p.libelle()?))).collect::<R<Vec<_>>>()?;
     let dites = PROVENANCES_DITES.iter().filter(|(p, _)| offertes.contains(p)).map(|(_, dit)| *dit).collect::<Vec<_>>().join(" ");
@@ -195,7 +196,7 @@ fn a_ajouter(provenance: Option<Provenance>) -> R<AAjouter> {
         .en_liste("provenance")
         .disant_de("provenance", dites);
     let mut encarts = Vec::new();
-    if en_ligne {
+    if compagnie::demo::le_plus_ajoute_une_fictive(inst)? {
         encarts.push(Encart::de(EtatDEcran::Information, "Logiciel en démo", "Vos vraies données s'y regardent ; rien ne part vers les organismes."));
     }
     let mut ecran = EcranRendu { encarts, gestes: vec![liste], ..EcranRendu::vide() };
