@@ -575,6 +575,11 @@ de l'éditeur, que le binaire de l'atelier porte au filet (`PUPPETPAIE_ATELIER_P
 
 ## Faire tourner le code dans le conteneur, et les tests
 
+**Rust est celui de GitHub : le dernier stable** (Léandre, 18/12/2026 : « Pourquoi on prendrait pas toujours la
+version à jour plutôt »). Le 18/12, le conteneur, resté en 1.97, n'a pas vu une remarque que GitHub, en 1.100, a
+refusée : « Publier » s'est arrêté. Avant toute compilation d'une séance : `rustup update stable && rustup default
+stable`, puis `rustup target add wasm32-wasip1 x86_64-pc-windows-gnu`.
+
 **Pour reproduire, on ne compile pas** : `echo '{"route":"…","charge":{…}}' | PUPPETPAIE_CODE=logiciel/donnees
 atelier/sources/moteur/bin/linux/moteur route --racine <copie d'une fictive>` (ce binaire est celui de la dernière
 publication : il peut retarder sur les sources). Le binaire de l'atelier (`atelier/sources/atelier/bin/linux/

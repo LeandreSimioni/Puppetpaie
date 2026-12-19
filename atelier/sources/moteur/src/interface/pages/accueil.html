@@ -15,6 +15,8 @@
   #geste::after { content:""; position:absolute; inset:-9px -4px; }
   /* Ou est le logiciel, sous les tuiles : l'ecran que la route rend. */
   .logiciel-ou { margin-top:calc(3 * var(--pas)); border-top:1px solid var(--bord); padding-top:calc(1.5 * var(--pas)); }
+  /* Un écran qui ne montre rien (la démo, `logiciel-ou`) n'a pas de cadre : pas de trait seul sous les tuiles. */
+  .logiciel-ou:has(#logiciel-ou-ecran > [data-fil]:empty:only-child) { display:none; }
 </style>
 <style>
   /* UNE FICTIVE QUI SE TELECHARGE (`fictives-telecharger`, `compagnie-remettre-a-zero`) : l'animation du logo avance

@@ -171,11 +171,11 @@ pub fn a_la_fin_demandee(f: impl FnOnce() + Send + 'static) -> std::io::Result<(
     use std::sync::atomic::Ordering;
     extern "C" {
         fn signal(numero: i32, gestionnaire: extern "C" fn(i32)) -> usize;
-        fn write(fd: i32, octets: *const u8, n: usize) -> isize;
+        fn write(fd: i32, octets: *const std::ffi::c_void, n: usize) -> isize;
     }
     extern "C" fn reveiller(_: i32) {
         // SAFETY : un octet ecrit sur le bout du tuyau pose avant le gestionnaire, et jamais referme.
-        unsafe { write(FIN_DEMANDEE.load(Ordering::SeqCst), [1u8].as_ptr(), 1) };
+        unsafe { write(FIN_DEMANDEE.load(Ordering::SeqCst), [1u8].as_ptr().cast(), 1) };
     }
     const SIGTERM: i32 = 15;
     let (mut lu, ecrit) = std::os::unix::net::UnixStream::pair()?;
