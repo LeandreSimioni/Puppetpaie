@@ -18,7 +18,7 @@ use socle::secret::Secret;
 use droit::fiche::Lue as _;
 use std::path::{Path, PathBuf};
 
-use droit::contexte::{Contexte, EffectifEcrit, FichierEffectifs, SeuilFranchi, TypeDeParametreNeores};
+use droit::contexte::{Contexte, EffectifEcrit, FichierEffectifs, ProvenanceDeLEffectif, TypeDeParametreNeores};
 use std::collections::BTreeMap;
 use socle::echec::R;
 use socle::fichiers::CheminRelatif;
@@ -1370,30 +1370,24 @@ struct Mesure118 {
 }
 
 /// Ce que `config/effectifs.json` dit de lui-meme.
-const QUOI_EFFECTIFS: &str = "Effectifs par année civile. A01 = effectif de sécurité sociale (art. L. 130-1 CSS), celui des seuils de cotisation. Ceux que l'Urssaf calcule et renvoie en compte rendu de nature 118 s'écrivent au relevé des retours ; ceux que la compagnie dit (dit_le) pour une année sans 118, par la route effectif ; ceux que les paies reprises d'un ancien logiciel donnent (repris_le), à l'import. Un 118 remplace les deux autres, ce que la compagnie dit remplace ce que les paies reprises donnent. franchis : les seuils que les pièces reprises disent franchis (le taux que l'ancien logiciel a appliqué), par année de paie.";
+const QUOI_EFFECTIFS: &str = "Effectifs par année civile. A01 = effectif de sécurité sociale (art. L. 130-1 CSS), celui des seuils de cotisation. Ceux que l'Urssaf calcule et renvoie en compte rendu de nature 118 s'écrivent au relevé des retours ; ceux que la compagnie dit (dit_le) pour une année sans 118, par la route effectif ; ceux que les paies reprises d'un ancien logiciel donnent (repris_le), à l'import. Un 118 remplace les deux autres, ce que la compagnie dit remplace ce que les paies reprises donnent.";
 
 /// `config/effectifs.json` tel que le contexte le porte (`Contexte::effectifs_ecrits`) ; aucun s'il n'existe pas.
 fn ecrits(ctx: &Contexte) -> R<Option<&FichierEffectifs>> {
     ctx.effectifs_ecrits().map_err(|m| m.reclasser(Classe::Illisible))
 }
 
-/// Ecrit `config/effectifs.json` s'il change : les effectifs par annee et par code, et les seuils franchis.
-fn ecrire_effectifs(racine: &Path, existant: Option<&FichierEffectifs>, annees: BTreeMap<Annee, BTreeMap<TypeDeParametreNeores, EffectifEcrit>>, franchis: Vec<SeuilFranchi>) -> R<()> {
-    let donnees = FichierEffectifs { quoi: QUOI_EFFECTIFS.to_string(), annees, franchis };
+/// Ecrit `config/effectifs.json` s'il change : les effectifs par annee et par code. Une compagnie qui n'a pas le fichier
+/// et rien a y mettre ne l'a pas davantage : il ne se cree pas vide.
+fn ecrire_effectifs(racine: &Path, existant: Option<&FichierEffectifs>, annees: BTreeMap<Annee, BTreeMap<TypeDeParametreNeores, EffectifEcrit>>) -> R<()> {
+    if existant.is_none() && annees.is_empty() {
+        return Ok(());
+    }
+    let donnees = FichierEffectifs { quoi: QUOI_EFFECTIFS.to_string(), annees };
     if existant != Some(&donnees) {
         socle::ecriture::ecrire_json(&droit::contexte::EFFECTIFS.dans(racine), &donnees, 2).map_err(|m| m.reclasser(Classe::Disque))?;
     }
     Ok(())
-}
-
-/// Les seuils franchis que le fichier `existant` porte.
-fn franchis_de(existant: Option<&FichierEffectifs>) -> Vec<SeuilFranchi> {
-    existant.map(|f| f.franchis.clone()).unwrap_or_default()
-}
-
-/// L'effectif de l'annee `an` est-il celui que la compagnie a dit (`dit_le`), et non celui d'un 118 ?
-pub fn effectif_dit_par_la_compagnie(ctx: &Contexte, an: Annee) -> R<bool> {
-    Ok(dits(ecrits(ctx)?).iter().any(|(a, _)| *a == an))
 }
 
 /// Les effectifs que la compagnie a dits (`dit_le`), par annee.
@@ -1401,19 +1395,19 @@ fn dits(existant: Option<&FichierEffectifs>) -> Vec<(Annee, EffectifEcrit)> {
     hors_118(existant).into_iter().filter(|(_, a)| a.dit_le.is_some()).collect()
 }
 
-/// Les effectifs qui ne viennent pas d'un 118 (`EffectifEcrit::d_un_118`) : ceux que la compagnie a dits, et ceux que les
+/// Les effectifs qui ne viennent pas d'un 118 (`ProvenanceDeLEffectif::Urssaf`) : ceux que la compagnie a dits, et ceux que les
 /// paies reprises donnent, par annee.
 fn hors_118(existant: Option<&FichierEffectifs>) -> Vec<(Annee, EffectifEcrit)> {
     existant
         .into_iter()
         .flat_map(|f| f.annees.iter())
-        .filter_map(|(an, c)| c.get(&TypeDeParametreNeores::EffectifMoyen).filter(|a| !a.d_un_118()).map(|a| (*an, a.clone())))
+        .filter_map(|(an, c)| c.get(&TypeDeParametreNeores::EffectifMoyen).filter(|a| a.provenance() != ProvenanceDeLEffectif::Urssaf).map(|a| (*an, a.clone())))
         .collect()
 }
 
 /// Relit tous les 118 archives et reecrit `config/effectifs.json`. Pour chaque annee
 /// et chaque code, le calcul le plus RECENT l'emporte ; l'effectif qu'une annee sans 118 a recu de la compagnie ou des paies
-/// reprises reste, et les seuils franchis restent.
+/// reprises reste.
 /// Ne touche pas au fichier s'il n'y a aucun 118. Un 118 que son lecteur ne lit pas se rend et ne compte pas (les autres
 /// comptent : ce qu'un 118 lisible a dit reste) ; le disque remonte. `existant` : le fichier tel qu'il est.
 pub fn reconstruire_effectifs(racine: &Path, existant: Option<&FichierEffectifs>) -> R<Vec<crate::retours::PieceIllisible>> {
@@ -1460,7 +1454,7 @@ pub fn reconstruire_effectifs(racine: &Path, existant: Option<&FichierEffectifs>
     for (an, ici) in hors_118(existant) {
         annees.entry(an).or_default().entry(TypeDeParametreNeores::EffectifMoyen).or_insert(ici);
     }
-    ecrire_effectifs(racine, existant, annees, franchis_de(existant))?;
+    ecrire_effectifs(racine, existant, annees)?;
     Ok(illisibles)
 }
 
@@ -1471,32 +1465,35 @@ pub fn reconstruire_effectifs(racine: &Path, existant: Option<&FichierEffectifs>
 pub fn poser_effectif(racine: &Path, existant: Option<&FichierEffectifs>, an: Annee, valeur: Effectif, le: Jour) -> R<bool> {
     let mut annees: BTreeMap<_, _> = existant.iter().flat_map(|f| f.annees.iter()).map(|(an, c)| (*an, c.clone())).collect();
     let codes = annees.entry(an).or_default();
-    if codes.get(&TypeDeParametreNeores::EffectifMoyen).is_some_and(EffectifEcrit::d_un_118) {
+    if codes.get(&TypeDeParametreNeores::EffectifMoyen).is_some_and(|e| e.provenance() == ProvenanceDeLEffectif::Urssaf) {
         return Ok(false);
     }
     codes.insert(TypeDeParametreNeores::EffectifMoyen, EffectifEcrit { valeur, calcule_le: None, source: None, dit_le: Some(le), repris_le: None });
-    ecrire_effectifs(racine, existant, annees, franchis_de(existant))?;
+    ecrire_effectifs(racine, existant, annees)?;
     Ok(true)
 }
 
-/// CE QUE LES PIECES REPRISES D'UN ANCIEN LOGICIEL DISENT DE L'EFFECTIF, a l'import (`routes::importation::ecrite`) :
-/// l'effectif de chaque annee que leurs paies donnent (`repris`, `engagement::effectif_repris`), sous ce qu'un 118 ou la
-/// compagnie a ecrit, qui l'emportent ; et les seuils qu'elles disent franchis (`franchis`). L'un et l'autre remplacent
-/// ce qu'un import d'avant avait ecrit : chaque import relit toutes les pieces du dossier. `le` : le jour de l'import.
-pub fn poser_les_repris(racine: &Path, existant: Option<&FichierEffectifs>, repris: &BTreeMap<Annee, Effectif>, franchis: Vec<SeuilFranchi>, le: Jour) -> R<()> {
+/// CE QUE LES PAIES REPRISES D'UN ANCIEN LOGICIEL DISENT DE L'EFFECTIF, a l'import (`routes::importation::ecrite`) et a
+/// la premiere ouverture d'une version neuve : l'effectif de chaque annee que leurs paies donnent (`repris`,
+/// `engagement::effectif_repris`), sous ce qu'un 118 ou la compagnie a ecrit, qui l'emportent. Il remplace ce qu'un import
+/// d'avant avait ecrit : chaque import relit toutes les pieces du dossier ; une valeur qui ne change pas garde son jour,
+/// et le fichier ne se reecrit pas. `le` : le jour de l'import.
+pub fn poser_les_repris(racine: &Path, existant: Option<&FichierEffectifs>, repris: &BTreeMap<Annee, Effectif>, le: Jour) -> R<()> {
     let mut annees: BTreeMap<Annee, BTreeMap<TypeDeParametreNeores, EffectifEcrit>> = existant.iter().flat_map(|f| f.annees.iter()).map(|(an, c)| (*an, c.clone())).collect();
+    let deja: BTreeMap<Annee, EffectifEcrit> = annees
+        .iter()
+        .filter_map(|(an, c)| c.get(&TypeDeParametreNeores::EffectifMoyen).filter(|e| e.provenance() == ProvenanceDeLEffectif::PaiesReprises).map(|e| (*an, e.clone())))
+        .collect();
     for codes in annees.values_mut() {
-        codes.retain(|_, e| e.repris_le.is_none());
+        codes.retain(|_, e| e.provenance() != ProvenanceDeLEffectif::PaiesReprises);
     }
     annees.retain(|_, codes| !codes.is_empty());
     for (an, valeur) in repris {
-        annees.entry(*an).or_default().entry(TypeDeParametreNeores::EffectifMoyen).or_insert(EffectifEcrit {
-            valeur: *valeur,
-            calcule_le: None,
-            source: None,
-            dit_le: None,
-            repris_le: Some(le),
-        });
+        let ecrit = match deja.get(an) {
+            Some(e) if e.valeur == *valeur => e.clone(),
+            _ => EffectifEcrit { valeur: *valeur, calcule_le: None, source: None, dit_le: None, repris_le: Some(le) },
+        };
+        annees.entry(*an).or_default().entry(TypeDeParametreNeores::EffectifMoyen).or_insert(ecrit);
     }
-    ecrire_effectifs(racine, existant, annees, franchis)
+    ecrire_effectifs(racine, existant, annees)
 }

@@ -313,7 +313,7 @@ dites!(FicheActivee, SalarieSupprime, FichesRelevees, DemandeDeFiche, TauxDemand
 /// Ou une compagnie trouve l'effectif d'une annee : la moyenne de ses effectifs mensuels (L. 130-1, I), chaque salarie a due
 /// proportion de ses jours et de son temps partiel (R. 130-1, II), que l'Urssaf renvoie en compte rendu de nature 118.
 const OU_TROUVER_L_EFFECTIF: &str =
-    "C'est la moyenne de ses effectifs mensuels, chaque salarié compté au prorata de ses jours sous contrat et de son temps partiel (R. 130-1 CSS) ; l'Urssaf la renvoie en compte rendu « Effectifs » (nature 118) : `annee` et `valeur`.";
+    "C'est la moyenne de ses effectifs mensuels, chaque salarié compté au prorata de ses jours sous contrat et de son temps partiel (R. 130-1 CSS) ; l'Urssaf la renvoie en compte rendu « Effectifs » (nature 118).";
 
 /// L'EFFECTIF D'UNE ANNEE (`config/effectifs.json`, A01) : le dire, et le poser quand la compagnie le donne pour une annee
 /// que l'Urssaf n'a pas renvoyee en compte rendu de nature 118 (`envois::releve_retours::poser_effectif`). L'effectif
@@ -329,7 +329,7 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
         // L'effectif connu le plus recent, celui que la paie de l'annee lit (`EffectifsParAnnee::valeur`), et d'ou il vient.
         let dernier = e.annees.range(..an_paie).next_back().map(|(a, v)| (*a, *v));
         let source = match dernier {
-            Some((a, _)) => Some(source_de(ctx, &e, a)?),
+            Some((a, _)) => source_de(ctx, a)?,
             None => None,
         };
         let connu = match (dernier, source) {
@@ -376,7 +376,7 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
     };
     let e = ctx.effectif()?;
     let (valeur, source) = match e.annees.get(&an) {
-        Some(v) => (Some(*v), Some(source_de(ctx, &e, an)?)),
+        Some(v) => (Some(*v), source_de(ctx, an)?),
         None => match e.annee(an) {
             Some(v) => (Some(v), Some("la première embauche")),
             None => (None, None),
@@ -390,16 +390,9 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
     Ok(EffectifDit { phrase, annee: Some(an), valeur, source, a_dire: e.a_dire(an_paie) })
 }
 
-/// D'ou vient l'effectif ecrit de l'annee `an` (`config/effectifs.json`) : la compagnie l'a dit, l'Urssaf l'a renvoye en
-/// 118, ou les paies reprises d'un ancien logiciel le donnent (`EffectifEcrit::repris_le`).
-fn source_de(ctx: &Contexte, e: &droit::contexte::EffectifsParAnnee, an: Annee) -> R<&'static str> {
-    Ok(if envois::releve_retours::effectif_dit_par_la_compagnie(ctx, an)? {
-        "la compagnie"
-    } else if e.sures.contains(&an) {
-        "l'Urssaf"
-    } else {
-        "les paies reprises"
-    })
+/// D'ou vient l'effectif ecrit de l'annee `an` (`config/effectifs.json`, `ProvenanceDeLEffectif`), s'il l'est.
+fn source_de(ctx: &Contexte, an: Annee) -> R<Option<&'static str>> {
+    Ok(ctx.effectifs_ecrits()?.and_then(|f| f.provenance(an)).map(droit::contexte::ProvenanceDeLEffectif::d_apres))
 }
 
 /// Un effectif, dans une charge : un nombre (au centieme).

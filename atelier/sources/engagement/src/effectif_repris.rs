@@ -103,7 +103,11 @@ fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<
 /// - quand une de ses paies a un contrat qui ne se compte pas (`contrat_repris`) ;
 /// - quand c'est l'annee de la premiere embauche dite, et que le mois de cette embauche n'a pas de paie reprise : pour
 ///   cette annee-la, L. 130-1, I, troisieme alinea, ne demande pas une moyenne mais l'effectif present le dernier jour de
-///   ce mois (`droit::effectif::effectif_au_jour`).
+///   ce mois (`droit::effectif::effectif_au_jour`) ;
+/// - quand la premiere embauche n'est pas dite et que c'est l'annee de la plus ancienne paie reprise : elle est peut-etre
+///   celle de la premiere embauche, qui ne se compte pas en moyenne (les annees d'apres ne le sont pas : un salarie y
+///   etait deja paye) ;
+/// - quand elle n'est pas finie : l'effectif annuel est celui d'une annee civile entiere (L. 130-1, I).
 ///
 /// Sinon, l'effectif de chaque mois compte chaque contrat repris qui le touche (`droit::effectif::effectif_du_mois`) ; la
 /// moyenne ne prend que les mois dont une paie est reprise : un mois sans paie reprise n'est pas un mois sans salarie
@@ -128,7 +132,8 @@ pub fn effectifs_repris(ctx: &Contexte) -> R<BTreeMap<Annee, Effectif>> {
         }
     }
     let premiere = ctx.entreprise.premiere_embauche.dite().copied();
-    let annees: BTreeSet<Annee> = repris.iter().copied().map(Mois::annee).collect();
+    let annees: BTreeSet<Annee> = repris.iter().copied().map(Mois::annee).filter(|a| *a < ctx.aujourdhui.annee()).collect();
+    let plus_ancienne = repris.iter().next().map(|m| m.annee());
     let mut out = BTreeMap::new();
     for an in annees.into_iter().filter(|a| !manques.contains(a)) {
         // Les mois que la saisie d'ici touche.
@@ -148,6 +153,7 @@ pub fn effectifs_repris(ctx: &Contexte) -> R<BTreeMap<Annee, Effectif>> {
                 let m = j.mois_civil();
                 repris.contains(&m).then(|| droit::effectif::effectif_au_jour(m.dernier_jour(), &contrats).tronque_au_centieme())
             }
+            None if Some(an) == plus_ancienne => None,
             Some(_) | None => {
                 let par_mois = an.les_mois().into_iter().filter(|m| repris.contains(m)).map(|m| droit::effectif::effectif_du_mois(m, &contrats));
                 droit::effectif::effectif_annuel(par_mois)

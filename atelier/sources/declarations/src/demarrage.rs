@@ -86,28 +86,11 @@ pub struct Manque {
 }
 
 /// UNE VALEUR QUE LE MOTEUR PROPOSE pour la case d'une ligne, que la compagnie valide ou corrige : elle s'ecrit comme la
-/// case la tient, la page en remplit la case (un texte ; un jour en AAAA-MM-JJ), et se dit dans la phrase de la ligne
-/// (`dite` : un jour en JJ/MM/AAAA). Une valeur que `trouver` dit deja avec ce qui la fonde (`DejaDite` : le code d'une
-/// case `choix`, que `trouver` nomme par son libelle ; le titre que les bulletins de l'ancien logiciel portent) ne se
-/// redit pas : elle se dit une fois.
+/// case la tient, et la page en remplit la case. `trouver` la dit deja avec ce qui la fonde (le code d'une case `choix`,
+/// que `trouver` nomme par son libelle ; le titre que les bulletins de l'ancien logiciel portent) : elle se dit une fois.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(untagged)]
-pub enum ValeurProposee {
-    Texte(String),
-    Jour(Jour),
-    DejaDite(String),
-}
-
-impl ValeurProposee {
-    /// Ce que la phrase en dit ; `None` : une valeur que `trouver` dit deja.
-    fn dite(&self) -> Option<String> {
-        match self {
-            ValeurProposee::Texte(t) => Some(t.clone()),
-            ValeurProposee::Jour(j) => Some(j.jj_mm_aaaa()),
-            ValeurProposee::DejaDite(_) => None,
-        }
-    }
-}
+#[serde(transparent)]
+pub struct ValeurProposee(pub String);
 
 impl Manque {
     /// Une ligne qui bloque `bloque`, sur la case `remplir` (sans case : ce qui ne se remplit pas dans une fiche) ; aucune
@@ -419,7 +402,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
         );
         l.qui = Some(format!("Numéro d'objet {}", objet));
         // Le titre propose se dit dans `trouver`, avec la case et le numero d'objet d'ou il vient : une fois.
-        l.propose = propose.map(ValeurProposee::DejaDite);
+        l.propose = propose.map(ValeurProposee);
         out.push(l);
     }
     // La licence d'entrepreneur de spectacles : la DSN l'ecrit dans chaque contrat (S21.G00.40.049) et refuse sans elle
@@ -614,7 +597,7 @@ fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
         let (propose, trouver) = match professions.as_deref() {
             None => (None, format!("{} ; le logiciel n'a pas la déduction forfaitaire spécifique de {} : dites la profession du salarié, si la compagnie l'abat.", debut, an)),
             Some([]) => (None, format!("{} : aucune profession n'a ce taux en {} ; dites la sienne, si la compagnie l'abat.", debut, an)),
-            Some([(p, libelle)]) => (Some(ValeurProposee::DejaDite(p.to_string())), format!("{} : en {}, c'est le taux de la profession « {} ». Validez-la ou corrigez-la.", debut, an, libelle)),
+            Some([(p, libelle)]) => (Some(ValeurProposee(p.to_string())), format!("{} : en {}, c'est le taux de la profession « {} ». Validez-la ou corrigez-la.", debut, an, libelle)),
             Some(plusieurs) => (
                 None,
                 format!(
@@ -836,9 +819,7 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
             (None, Some(u), Some(s)) => format!("utile pour {} ; sinon, {}", u, s),
             _ => return Err(socle::refus!("La ligne « {} » de « Pour démarrer » ne dit ni ce qu'elle bloque ni ce qu'elle sert : le signaler au développeur.", l.libelle)),
         };
-        // Une valeur que le moteur propose (`propose`) se dit dans la phrase : la ligne de commande la lit comme l'ecran.
-        let propose: String = l.propose.iter().filter_map(ValeurProposee::dite).map(|p| format!(" Proposé : « {} ».", p)).collect();
-        l.phrase = Some(format!("{} › {} : {}.{}", l.endroit(), l.libelle, pour, propose));
+        l.phrase = Some(format!("{} › {} : {}.", l.endroit(), l.libelle, pour));
         let mut c = pour.chars();
         let initiale: String = c.next().into_iter().flat_map(char::to_uppercase).collect();
         // La page montre `pour` sous la ligne.

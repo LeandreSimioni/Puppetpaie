@@ -182,8 +182,12 @@ impl EnteteDeLaFiche {
 pub(super) fn entete_de_l_employeur(ctx: &Contexte) -> R<EnteteDeLaFiche> {
     let mut e = EnteteDeLaFiche { annuler: false, ..EnteteDeLaFiche::aucun() };
     let valeurs = ValeursDeLaDemande { annee: Some(ctx.aujourdhui.annee().precedente()?), ..ValeursDeLaDemande::default() };
-    // L'effectif que la paie de l'annee lit, et d'ou il vient, dit sous le geste.
-    let dit = super::effectif(ctx, super::ChargeEffectif { annee: None, valeur: None })?.phrase.to_string();
+    // L'effectif que la paie de l'annee lit, et d'ou il vient, dit sous le geste. REGARDER N'EST JAMAIS REFUSE : un fichier
+    // des effectifs qui ne se lit pas se dit a sa place, et la fiche s'ouvre.
+    let dit = match super::effectif(ctx, super::ChargeEffectif { annee: None, valeur: None }) {
+        Ok(d) => d.phrase.to_string(),
+        Err(m) => m.phrase,
+    };
     e.avance.gestes.push(
         GesteDeRoute::avec_cases(
             crate::catalogue::Route::Effectif,

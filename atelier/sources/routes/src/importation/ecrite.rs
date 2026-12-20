@@ -942,15 +942,14 @@ fn avertissement_differents(differents: &[String], ou: &str) -> String {
 }
 
 /// L'EFFECTIF QUE LES PIECES REPRISES DISENT, ecrit dans `config/effectifs.json` : celui de chaque annee que leurs paies
-/// donnent (`engagement::effectif_repris`) et les seuils que leurs DSN disent franchis (`importation::franchis`).
+/// donnent (`engagement::effectif_repris`).
 pub(crate) fn poser_l_effectif_repris(ctx: &Contexte) -> R<()> {
     let repris = engagement::effectif_repris::effectifs_repris(ctx)?;
-    let franchis = crate::importation::franchis::seuils_franchis(ctx)?;
-    envois::releve_retours::poser_les_repris(&ctx.racine, ctx.effectifs_ecrits()?, &repris, franchis, ctx.aujourdhui)
+    envois::releve_retours::poser_les_repris(&ctx.racine, ctx.effectifs_ecrits()?, &repris, ctx.aujourdhui)
 }
 
 /// Ou l'import du dossier copie ce qu'il reprend.
-pub(crate) fn dossier_bulletins(ctx: &Contexte) -> PathBuf {
+fn dossier_bulletins(ctx: &Contexte) -> PathBuf {
     import::mois::dossier_des_bulletins(&ctx.racine)
 }
 

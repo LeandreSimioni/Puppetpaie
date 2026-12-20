@@ -2051,8 +2051,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | établissement | son `Nic` | `droit/src/fiche.rs` |
 | effectifs par année (les effectifs annuels A01 de la compagnie, et ce qui s'en lit : les seuils, le CSE, cinquante salariés) | `droit::contexte::EffectifsParAnnee` | `droit/src/contexte.rs` |
 | contrat dans l'effectif (un contrat tel que L. 130-1 et R. 130-1 CSS le comptent : sa personne, ses dates, et la part qu'un jour du contrat compte, aucune quand il est exclu du décompte, un CDD de remplacement ou un dispositif de L. 1111-3 du code du travail, `ContratDansLEffectif::de` ; le temps de travail, la part entière ou le rapport des quotités d'un temps partiel, une référence nulle refusée ; la seule règle, `droit::effectif::effectif_du_mois`, `effectif_au_jour` et `effectif_annuel`, que lisent l'Urssaf simulée depuis les DSN et l'effectif repris) | `droit::effectif::ContratDansLEffectif`, `droit::effectif::TempsDansLEffectif` | `droit/src/effectif.rs` |
-| seuil franchi (une année où une DSN reprise d'un ancien logiciel applique le taux d'un seuil d'effectif : les cinq années qui la précèdent comptent au seuil, sauf celles dont un effectif qui fait foi dit le contraire, `EffectifsParAnnee::atteint` ; écrit à l'import, `routes::importation::franchis`) | `droit::contexte::SeuilFranchi` | `droit/src/contexte.rs` |
-| première embauche reprise (le plus ancien début de contrat que les pièces reprises disent, et la pièce qui le dit ; « Pour démarrer » le propose dans la case de la première embauche, la compagnie le valide ou le corrige) | `engagement::effectif_repris::PremiereEmbaucheReprise` | `engagement/src/effectif_repris.rs` |
+| provenance d'un effectif (d'où vient l'effectif écrit d'une année : l'Urssaf, un compte rendu 118 ; la compagnie, la route `effectif` ; les paies reprises d'un ancien logiciel, l'import ; ce que la route `effectif` dit après « d'après ») | `droit::contexte::ProvenanceDeLEffectif` | `droit/src/contexte.rs` |
 | taxe sur les salaires (ce que le texte fixe pour une année : taux, majorations, seuils, franchise, décote, abattement) | `droit::forme_bareme::TaxeSurLesSalaires` | `droit/src/forme_bareme.rs` |
 | taxe d'apprentissage en Alsace-Moselle (le taux unique, sans solde, d'un salarié d'un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle, C. trav. L. 6241-1-1, II ; la pile le pose sur la ligne du bulletin et la cotisation 130, `droit::bareme::bareme_taxe_apprentissage_en_zone`) | `droit::forme_bareme::TaxeApprentissageAlsaceMoselle` | `droit/src/forme_bareme.rs` |
 | limite de l'abattement de la CSG (le nombre de plafonds de la paie sous lequel le brut est abattu de 1,75 %, CSS L. 136-2, I ; l'assiette qu'elle donne, `Pile::assiette_csg`, sur la part abattue que les assiettes plafonnées disent) | `droit::forme_bareme::LimiteDeLAbattementCsg` | `droit/src/forme_bareme.rs` |
@@ -2514,7 +2513,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   établissements (`nic_principal`, `nics`, `etablissement`), la carte et l'engagement, la fiche d'un contrat
   (`SalarieDuContrat`), la DSN fabriquée et lue, le journal des envois, la désignation d'un dépôt ; aucun (`None`) : le
   siège.
-- **effectifs par année** : les effectifs que l'Urssaf calcule, chacun une grandeur `Effectif`. Ceux que la compagnie dit, et ceux que les paies reprises d'un ancien logiciel donnent (`engagement::effectif_repris::effectifs_repris`, écrits à l'import avec leur date, `repris_le`) quand ni l'Urssaf ni la compagnie ne disent l'année ; seuls les deux premiers font foi. Leur fichier, `config/effectifs.json`, a une seule forme,
+- **effectifs par année** : les effectifs que l'Urssaf calcule, chacun une grandeur `Effectif`. Ceux que la compagnie dit, et ceux que les paies reprises d'un ancien logiciel donnent (`engagement::effectif_repris::effectifs_repris`, écrits à l'import avec leur date, `repris_le`) quand ni l'Urssaf ni la compagnie ne disent l'année ; chacun dit d'où il vient (`ProvenanceDeLEffectif`). Leur fichier, `config/effectifs.json`, a une seule forme,
   `droit::contexte::FichierEffectifs` (par `Annee`, puis par `TypeDeParametreNeores`, un `EffectifEcrit`), lue par
   `mur::effectifs_lus` seule, une fois par geste, et rendue par `Contexte::effectifs_ecrits` (l'effectif A01, la CSA et l'OETH, le relevé des retours), écrite par
   `envois::releve_retours` seul.
@@ -4274,13 +4273,9 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   la couche de sa convention : `droit::contexte::RienDeLivre`, que `Contexte::de_quoi_calculer` rend à part) ne l'inscrit pas au registre : la
   version qui le livrera la comparera à l'ouverture. Avant 2026 (`engagement::ecarts::COMPAREE_TOUJOURS_DES`, une
   décision de l'éditeur), ce manque ne fait aucun incident : la paie entre dans l'historique sans comparaison ; à partir
-  de 2026, il en fait un. Une case qui manque à la compagnie reste ce qu'elle est, quelle que soit l'année, sauf
-  l'effectif d'une année d'avant (Léandre, 23/11/2026, « B ») : tant que la compagnie ne l'a pas dit, la comparaison
-  prend celui que « Pour démarrer » propose d'après les paies reprises (`EffectifRepris`), en mémoire et sans rien
-  écrire (`Contexte::avec_les_effectifs_proposes` ; ce que la compagnie a écrit l'emporte), et le dit
-  (`Comparaison::effectif_propose`) ; une paie ainsi comparée n'entre pas au registre pour de bon : elle se compare de
-  nouveau tant que la compagnie n'a pas écrit l'effectif, et ses rapports déjà notés ne se notent pas deux fois (le
-  registre des rapports notés) ; une année qui ne se propose pas reste non comparée. La paie d'un contrat payé au mois se refait comme on la saisit : ses dates
+  de 2026, il en fait un. Une case qui manque à la compagnie reste ce qu'elle est, quelle que soit l'année ;
+  l'effectif n'en est pas une : celui que les paies reprises donnent est écrit à l'import, et une année inconnue compte
+  sous le seuil. La paie d'un contrat payé au mois se refait comme on la saisit : ses dates
   (`Importe::contrat_de_la_paie`, jamais la fin du mois qu'un bulletin paie), son motif de recours (celui que sa DSN
   déclare, S21.G00.40.021 : `Importe::motif_recours`), et son salaire mensuel et ses heures par mois dans les cases de sa
   carte, d'un mois que le contrat et la paie couvrent entier (`ecarts::contrat_au_mois`, `salaire_et_heures`). Le
@@ -4761,41 +4756,29 @@ nommées dans `_ce_qui_depend_de_l_entreprise`, en tête du socle.
 section `seuils_effectif` du socle dit, chemin par chemin, où vit chaque valeur
 qui dépend de l'effectif et ce que le socle y porte (formation des permanents à
 onze salariés ; FNAL, `tdelta` et échéance de la DSN à cinquante).
-`droit/src/contexte.rs` la confronte à l'effectif **calculé par l'Urssaf** — il ne se saisit
-pas : il arrive en CRM de nature 118,
-`envois/src/releve_retours.rs` l'écrit seul dans `config/effectifs.json` à chaque relevé, et
-un seuil n'est franchi qu'après cinq années consécutives (L. 130-1, II) — et
-**refuse de payer** si la surcouche ne suit pas le palier atteint.
+`droit/src/contexte.rs` la confronte à l'effectif de chaque année (`EffectifsParAnnee`), qui se lit dans
+`config/effectifs.json`, écrit par `envois/src/releve_retours.rs` seul, avec d'où il vient
+(`ProvenanceDeLEffectif`) : celui que l'Urssaf calcule et renvoie en CRM de nature 118, au relevé ; sinon celui que la
+compagnie dit (la route `effectif`, sous « Avancé » de la fiche Employeur) ; sinon celui que les paies reprises d'un
+ancien logiciel donnent, écrit à l'import et à la première ouverture d'une version neuve. Un seuil n'est franchi
+qu'après cinq années consécutives connues, toutes au moins au seuil (L. 130-1, II) ; **une année dont l'effectif n'est
+pas connu compte sous le seuil** (Léandre, 20/12/2026 : « Pour justement éviter de bloquer ») : rien ne refuse faute
+d'effectif, et « Pour démarrer » ne le demande pas. Le moteur **refuse de payer** si la surcouche ne suit pas le palier
+atteint.
 
 - **Une compagnie neuve** n'a qu'à renseigner `premiere_embauche` sur sa fiche :
   avant elle, aucun salarié, et pendant cinq ans aucun seuil ne peut être franchi.
-- **Une compagnie venue d'un autre logiciel** se voit proposer, sur la ligne de l'effectif de « Pour démarrer », celui
-  de chaque année demandée dont des paies sont reprises, calculé selon R. 130-1 (`droit::effectif`, la règle même de
-  l'Urssaf simulée) depuis les contrats que ces paies paient (`engagement::effectif_repris`) ; la moyenne ne prend que
-  les mois dont une paie est reprise, et la phrase nomme les autres. Chaque année que la ligne demande est une case,
-  pré-remplie de ce que les paies reprises donnent (vide sinon, et sa phrase courte dit pourquoi), que le même
-  « Enregistrer » que les cases des fiches écrit, comme si elle avait été tapée : `pour-demarrer` rend sur la ligne
-  `a_enregistrer`, les gestes de la route `effectif` (une année chacun, sa case, sa valeur de départ, sa phrase), que la
-  page dessine depuis la fiche de la route et joue après `enregistrer-fiche`, sans nommer l'effectif (`js/rappels.js`) ;
-  la route `effectif` vérifie et refuse comme toujours, et reste aussi sous « Avancé ». Une
-  proposition est juste ou ne se fait pas, et sa phrase dit pourquoi : une paie dont le contrat ne se compte pas (sa
-  nature, son motif de recours d'un CDD, les heures d'un permanent : aucune pièce ne les dit) fait taire l'année de sa
-  paie ; un contrat d'usage connu par son seul bulletin compte sur la période que ce bulletin imprime, celle que l'import
-  lui donne partout (trop haut si elle dépasse le contrat, jamais trop bas) ; une année sans paie reprise, une année dont un mois se paie ici, celle de la première embauche
-  sans paie reprise du mois de l'embauche (L. 130-1, I, troisième alinéa : l'effectif présent le dernier jour de ce mois,
-  qui se propose quand ce mois est repris), et, sans date de première embauche, celle de la plus ancienne paie reprise
-  (peut-être celle de l'embauche) ne se proposent pas. Ce que la compagnie valide avec les valeurs (les exclus de
-  L. 1111-3 du code du travail, qu'aucune paie reprise ne distingue ; le contrat connu par son seul bulletin ; les mois
-  sans paie reprise hors de la moyenne : `EffectifRepris::reserves`) se dit une fois, sur la ligne. Le calcul se fait une fois par `pour-demarrer` (`demarrage::route`), jamais
-  dans `manques`. Sans date de première embauche et sans aucune paie reprise des années demandées, la ligne de la
-  première embauche ne montre aucune case d'effectif (`EffectifRepris::paies_reprises`) : la date suffit, et la ligne de
-  l'effectif dit les années à remplir une fois la date écrite.
-- **Sans date de première embauche**, la même route la propose dans sa case (`Manque::propose`, que la page remplit) :
-  le plus ancien début de contrat que les pièces reprises disent (`engagement::effectif_repris::PremiereEmbaucheReprise` ;
-  une DSN, une AEM ou un certificat Congés Spectacles dit le contrat, un bulletin seulement la période qu'il paie ; la
-  ligne de la case dit d'où vient la date). Rien ne
-  s'écrit sans le geste de la compagnie, qui la valide ou la corrige : le logiciel ne sait pas si les pièces reprises
-  sont toutes les siennes.
+- **Une compagnie venue d'un autre logiciel** reçoit, à l'import, l'effectif de chaque année que ses paies reprises
+  donnent, calculé selon R. 130-1 (`droit::effectif`, la règle même de l'Urssaf simulée) depuis les contrats que ces
+  paies paient (`engagement::effectif_repris::effectifs_repris`) ; la moyenne ne prend que les mois dont une paie est
+  reprise. Une année ne s'écrit pas quand une de ses paies a un contrat qui ne se compte pas (sa nature, son motif de
+  recours d'un CDD, les heures d'un permanent : aucune pièce ne les dit), quand un de ses mois se paie ici, quand elle
+  n'est pas finie, quand c'est l'année de la première embauche sans paie reprise du mois de l'embauche (L. 130-1, I,
+  troisième alinéa : l'effectif présent le dernier jour de ce mois), ni, sans date de première embauche, quand c'est
+  l'année de la plus ancienne paie reprise (peut-être celle de l'embauche). Ce que la compagnie dit ensuite l'emporte,
+  et un 118 l'emporte sur tout. Les taux qu'une pièce reprise a appliqués ne disent pas l'effectif : sur un bulletin,
+  le modèle (arrêté du 25/02/2016) les regroupe en « Autres contributions dues par l'employeur », et dans une DSN le
+  taux d'une cotisation ne se lit qu'avec le contrat qu'elle cotise.
 - Ces seuils-là (formation, FNAL, échéance de la DSN) sont ceux du code de la
   sécurité sociale ; ceux du CSE (CCNEAC, 11 et 50) relèvent du code du travail,
   et le moteur ne les tranche pas avec l'effectif de l'Urssaf : la représentation

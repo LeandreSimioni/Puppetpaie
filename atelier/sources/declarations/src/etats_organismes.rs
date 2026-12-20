@@ -717,23 +717,19 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             .as_ref()
             .ok_or_else(|| socle::fichiers::absent("contribution_conventionnelle_permanents").reclasser(Classe::DefautDuLogiciel))?
             .par_effectif;
-        // LE TAUX DES PERMANENTS SE LIT A L'EFFECTIF DE L'ANNEE (retours de nature 118) : sans lui, il ne se devine pas
-        // (regle 1) ; sans masse de permanents, il n'y a rien a calculer.
-        let taux_p = match ctx.effectif()?.valeur(an) {
-            Some(eff) => Some(
-                tranches
-                    .iter()
-                    .find(|x| x.jusqu_a.is_none_or(|j| eff <= j))
-                    .ok_or_else(|| socle::echec::cle("Le barème de l'année est incomplet : le signaler au développeur.", "tranches").reclasser(Classe::DefautDuLogiciel))?
-                    .taux,
-            ),
-            None if masse_permanents.est_nul() => None,
-            None => {
-                return Err(refus(format!(
-                    "{} : l'effectif de l'année n'est pas connu (retours de nature 118), et le taux de la contribution conventionnelle des permanents en dépend : relever les retours. Rien n'est écrit.",
-                    an
-                )))
-            }
+        // LE TAUX DES PERMANENTS SE LIT A L'EFFECTIF DE L'ANNEE (`EffectifsParAnnee::valeur`). UN EFFECTIF INCONNU COMPTE
+        // SOUS LE SEUIL (Léandre, 20/12/2026 : « Je voulais que l'on suppose de base moins de 11 », « Pour justement éviter
+        // de bloquer ») : la premiere tranche. Sans masse de permanents, il n'y a rien a calculer.
+        let tranche = |eff: Option<socle::grandeurs::Effectif>| {
+            tranches
+                .iter()
+                .find(|x| eff.is_none_or(|e| x.jusqu_a.is_none_or(|j| e <= j)))
+                .ok_or_else(|| socle::echec::cle("Le barème de l'année est incomplet : le signaler au développeur.", "tranches").reclasser(Classe::DefautDuLogiciel))
+                .map(|x| x.taux)
+        };
+        let taux_p = match masse_permanents.est_nul() {
+            true => None,
+            false => Some(tranche(ctx.effectif()?.valeur(an))?),
         };
         let permanents = match taux_p {
             Some(t) => masse_permanents.fois_taux(t).au_centime(),
