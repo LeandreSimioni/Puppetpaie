@@ -294,52 +294,17 @@ impl EffectifsParAnnee {
         fenetre.into_iter().filter(|a| self.annee(*a).is_none()).collect()
     }
 
-    /// Le seuil est-il franchi pour payer en `annee_paie` ? (L. 130-1, II, CSS :
-    /// cinq annees civiles consecutives.)
-    /// Un grand seuil (`GRAND_SEUIL` et plus) n'est atteint que si la fiche dit la compagnie d'au moins cinquante salaries.
+    /// LE SEUIL EST-IL FRANCHI pour payer en `annee_paie` ? Il ne l'est qu'apres cinq annees civiles consecutives au-dessus
+    /// (CSS, L. 130-1, II) : ici, cinq annees connues, chacune au moins au seuil. UNE ANNEE DONT L'EFFECTIF N'EST PAS CONNU
+    /// COMPTE SOUS LE SEUIL (Léandre, 20/12/2026 : « Je voulais que l'on suppose de base moins de 11 », « Pour justement
+    /// éviter de bloquer ») : rien ne refuse faute d'effectif ; les retours 118 de l'Urssaf, ou ce que la compagnie dit
+    /// (« Dire ou poser l'effectif »), le font franchir. Un grand seuil (`GRAND_SEUIL` et plus) n'est atteint que si la
+    /// fiche dit la compagnie d'au moins cinquante salaries.
     pub fn atteint(&self, seuil: socle::grandeurs::Effectif, annee_paie: Annee) -> R<bool> {
-        let grand = seuil >= GRAND_SEUIL;
-        if grand && !self.cinquante_salaries {
+        if seuil >= GRAND_SEUIL && !self.cinquante_salaries {
             return Ok(false);
         }
-        let fenetre = annee_paie.les_precedentes(ANNEES_CONSECUTIVES);
-        let connues: BTreeMap<Annee, socle::grandeurs::Effectif> = fenetre.iter().filter_map(|a| self.annee(*a).map(|v| (*a, v))).collect();
-        if connues.values().any(|v| *v < seuil) {
-            return Ok(false);
-        }
-        if connues.len() == fenetre.len() {
-            return Ok(true);
-        }
-        let manquent: Vec<String> = fenetre.into_iter().filter(|a| !connues.contains_key(a)).map(|a| a.to_string()).collect();
-        // Ce qui manque : la date de la premiere embauche tant qu'elle n'est pas dite ; dite, l'effectif des annees qui
-        // manquent, que la fiche Employeur demande (« Effectif moyen de l'année (Urssaf) »), comme la ligne de « Pour
-        // démarrer ».
-        let a_remplir = match self.premiere_embauche {
-            None => crate::fiche::CaseARemplir::de_l_entreprise(crate::fiche::CaseEntreprise::PremiereEmbauche),
-            Some(_) => crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Entreprise),
-        };
-        Err(a_remplir.refus(socle::echec::Classe::EffectifAbsent, format!(
-            "Effectif de l'entreprise pour payer en {} : {}. Le seuil de {} salariés ne se franchit qu'après cinq années civiles \
-consécutives au-dessus (CSS, art. L. 130-1, II) : il manque l'effectif de {}. Une compagnie de moins de cinq ans dit la date \
-de sa première embauche ; une plus ancienne dit l'effectif de chacune de ces années, tel que l'Urssaf l'a calculé (« Dire \
-ou poser l'effectif »). Le compte rendu de nature 118 de l'Urssaf le remplace à son arrivée.{}",
-            annee_paie,
-            if connues.is_empty() {
-                "rien de connu".to_string()
-            } else {
-                format!(
-                    "connu pour {}",
-                    connues.iter().map(|(a, v)| format!("{} ({})", a, socle::texte::virgule(*v))).collect::<Vec<_>>().join(", ")
-                )
-            },
-            sans_zero::dit(seuil),
-            manquent.join(", "),
-            if grand {
-                " Une compagnie de moins de cinquante salariés décoche « Effectif moyen Urssaf de 50 salariés ou plus » (Avancé)."
-            } else {
-                ""
-            }
-        )))
+        Ok(annee_paie.les_precedentes(ANNEES_CONSECUTIVES).into_iter().all(|a| self.annee(a).is_some_and(|v| v >= seuil)))
     }
 }
 

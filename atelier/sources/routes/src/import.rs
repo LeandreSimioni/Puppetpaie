@@ -272,26 +272,25 @@ const GLISSER: &str = "Glissez vos fichiers sur la page, ou choisissez-les sur c
 /// Ce que dit l'ecran de l'import pendant qu'on y glisse des fichiers.
 const LACHER: &str = "Lâchez pour les déposer dans le dossier d'import";
 
-/// COPIE `pieces` DANS LE DOSSIER D'IMPORT, et dit ce qui y est mis. Toutes se lisent avant que rien ne s'ecrive : une
-/// piece vide ou illisible refuse, en la nommant. Une piece du meme nom qu'une piece du dossier : les memes octets, elle y
-/// est deja ; d'autres, elle prend le premier nom libre (« bulletin (2).pdf »), et la phrase le dit.
+/// COPIE `pieces` DANS LE DOSSIER D'IMPORT, et dit ce qui y est mis, en nombres : la phrase est pour l'ecran, qui ne nomme
+/// pas de fichier (`affiche::defaut`), et la personne voit ses pieces dans le compte rendu de l'import. Toutes se lisent
+/// avant que rien ne s'ecrive : une piece vide ou illisible refuse. Une piece du meme nom qu'une piece du dossier : les
+/// memes octets, elle y est deja ; d'autres, elle prend le premier nom libre (« bulletin (2).pdf »), et la phrase le dit.
 fn deposer(ctx: &Contexte, pieces: &[FichierDuPoste]) -> R<String> {
-    let refus = |nom: &socle::fichiers::NomDeFichier, quoi: &str| socle::refus!("« {} » {} : rien n'est mis dans le dossier d'import.", nom.texte(), quoi);
     let lues = pieces
         .iter()
-        .map(|p| {
-            match compagnie::problemes::base64_strict(&p.contenu) {
-                None => Err(refus(&p.nom, "ne se lit pas (base64 invalide)")),
-                Some(o) if o.is_empty() => Err(refus(&p.nom, "est vide")),
-                Some(o) => Ok((&p.nom, o)),
-            }
+        .enumerate()
+        .map(|(k, p)| match compagnie::problemes::base64_strict(&p.contenu) {
+            None => Err(socle::refus!("La pièce n° {} ne se lit pas : rien n'est mis dans le dossier d'import.", k + 1)),
+            Some(o) if o.is_empty() => Err(socle::refus!("La pièce n° {} est vide : rien n'est mis dans le dossier d'import.", k + 1)),
+            Some(o) => Ok((&p.nom, o)),
         })
         .collect::<R<Vec<_>>>()?;
     if lues.is_empty() {
         return Err(socle::refus!("Aucune pièce à mettre dans le dossier d'import."));
     }
     let boite = boite_d_import(ctx)?;
-    let (mut mises, mut deja, mut renommees) = (0, Vec::new(), Vec::new());
+    let (mut mises, mut deja, mut renommees) = (0usize, 0usize, 0usize);
     for (nom, octets) in lues {
         let mut ici = nom.clone();
         let mut rang = 1;
@@ -301,12 +300,12 @@ fn deposer(ctx: &Contexte, pieces: &[FichierDuPoste]) -> R<String> {
                 socle::ecriture::ecrire_octets_sur_le_disque(&chemin, &octets)?;
                 mises += 1;
                 if rang > 1 {
-                    renommees.push(format!("« {} » s'appelle « {} » (le dossier en a déjà une de ce nom)", nom.texte(), ici.texte()));
+                    renommees += 1;
                 }
                 break;
             }
             if socle::fichiers::octets(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))? == octets {
-                deja.push(format!("« {} »", ici.texte()));
+                deja += 1;
                 break;
             }
             rang += 1;
@@ -319,14 +318,20 @@ fn deposer(ctx: &Contexte, pieces: &[FichierDuPoste]) -> R<String> {
         }
     }
     let mut dit = Vec::new();
-    if mises > 0 {
-        dit.push(format!("{} dans le dossier d'import.", if mises == 1 { "Une pièce déposée".to_string() } else { format!("{} pièces déposées", mises) }));
+    match mises {
+        0 => {}
+        1 => dit.push("Une pièce déposée dans le dossier d'import.".to_string()),
+        n => dit.push(format!("{} pièces déposées dans le dossier d'import.", n)),
     }
-    if !renommees.is_empty() {
-        dit.push(format!("{}.", renommees.join(" ; ")));
+    match renommees {
+        0 => {}
+        1 => dit.push("L'une portait le nom d'une autre pièce du dossier : son nom est suivi d'un numéro.".to_string()),
+        n => dit.push(format!("{} portaient le nom d'une autre pièce du dossier : leur nom est suivi d'un numéro.", n)),
     }
-    if !deja.is_empty() {
-        dit.push(format!("{} {} déjà.", deja.join(", "), if deja.len() == 1 { "y était" } else { "y étaient" }));
+    match deja {
+        0 => {}
+        1 => dit.push("Une pièce y était déjà.".to_string()),
+        n => dit.push(format!("{} pièces y étaient déjà.", n)),
     }
     Ok(dit.join(" "))
 }
@@ -1573,9 +1578,11 @@ impl CompteRenduDeLImport {
             liste.into_iter().map(|mut f| {
                 f.dire_ce_qui_se_montre();
                 // Creee avec des valeurs fausses : « Corriger » ouvre ses cases fausses dans une boite, l'ecran reste.
-                let gestes = match (apres, f.a_completer) {
-                    (Some(ctx), true) => geste_corriger(ctx, &f)?.into_iter().collect(),
-                    (_, _) => Vec::new(),
+                // Reste de cote faute de nom : « Le nommer » (quand ses pieces portent son NIR) cree sa fiche, l'import d'apres y rattache ses pieces.
+                let gestes = match (apres, f.a_completer, &f.non_ecrite) {
+                    (Some(ctx), true, _) => geste_corriger(ctx, &f)?.into_iter().collect(),
+                    (_, _, Some(import::reponse::FicheNonEcrite::SansNom)) if ouvert => geste_nommer(ctx, &f)?.into_iter().collect(),
+                    (_, _, _) => Vec::new(),
                 };
                 let dit = f.lu_dans_dit.iter().cloned()
                     .chain(f.completer.iter().map(|c| format!("{} : {}", c.champ, c.dit)))
@@ -1637,6 +1644,30 @@ fn geste_corriger(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDe
     }))
 }
 
+/// « LE NOMMER » : UN SALARIE QUE SES PIECES NE NOMMENT PAS (`FicheNonEcrite::SansNom`) reste de cote ; sa boite montre son
+/// nom et son prenom, vides, et son numero de securite sociale tel que ses pieces le disent, et cree sa fiche
+/// (`EnregistrerLaCase::de_la_neuve`). L'import d'apres retrouve ce salarie par son numero, et y rattache ses pieces.
+fn geste_nommer(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDeLImport>> {
+    use declarations::champs::{CheminDeFiche, FicheAJuger};
+    use droit::fiche::CaseSalarie;
+    let Some(s) = f.donnees.salarie() else { return Ok(None) };
+    // Sans NIR, la fiche creee ne rattrape pas ses pieces : l'import suivant les laisserait encore de cote.
+    if s.valeur_ecrite(droit::fiche::CaseDeFiche::from(CaseSalarie::Nir)).is_none() {
+        return Ok(None);
+    }
+    let listes = std::cell::OnceCell::new();
+    let mut cases = Vec::new();
+    for champ in [CaseSalarie::Nom, CaseSalarie::Prenom, CaseSalarie::Nir].map(droit::fiche::CaseDeFiche::from) {
+        let case = crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Salarie(s), &CheminDeFiche::de(champ), s.valeur_ecrite(champ), &|k, ch| s.ecrite_au_chemin(k, ch))?;
+        cases.extend(case.map(|c| crate::redire::CaseDUneFiche::de_la_neuve(NomDeFiche::Salarie, c)));
+    }
+    // Les trois cases, ou pas de geste : nommer sans le NIR ne rattache rien.
+    Ok((cases.len() == 3).then(|| {
+        crate::imprevus::GesteDeRoute::corrigeant(NOMMER, cases).parmi(ChargeDUnGesteDeLImport::Sans, ValeursDUnGesteDeLImport::Depart, ChoixDUnGesteDeLImport::Cases)
+    }))
+}
+
+const NOMMER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Le nommer");
 const CORRIGER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Corriger");
 const REMPLIR: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Remplir");
 const POUR_DEMARRER: &str = "Pour démarrer";

@@ -1110,8 +1110,8 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     let en_question = reponse.dire_les_identites();
     let de_cote = match de_cote {
         0 => String::new(),
-        1 => " Un salarié reste de côté, avec ses pièces : elles restent dans import/.".to_string(),
-        n => format!(" {} salariés restent de côté, avec leurs pièces : elles restent dans import/.", n),
+        1 => " Un salarié reste de côté, avec ses pièces : elles restent dans le dossier d'import.".to_string(),
+        n => format!(" {} salariés restent de côté, avec leurs pièces : elles restent dans le dossier d'import.", n),
     };
     reponse.dire();
     let b = &reponse.bulletins;

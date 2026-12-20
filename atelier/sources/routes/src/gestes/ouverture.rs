@@ -1085,6 +1085,8 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     // APRES UNE MISE A JOUR, LE LIVRE SE ROUVRE UNE FOIS (`rouvrir_le_livre`), avant que l'horloge d'une fictive ne joue :
     // une version qui manque a la trace, ou qui differe de celle du logiciel, le demande. Le salarie qui echoue n'ecrit
     // rien, se dit en incident, et laisse la version d'avant : le passage suivant le recommence ; les autres sont ecrits.
+    // La toute premiere ouverture n'est pas une mise a jour : rien ne s'y relit.
+    let mise_a_jour = r.version.is_some();
     match rouvrir_le_livre(ctx, r.version.as_ref()) {
         Ok(Some((v, echecs))) if echecs.is_empty() => {
             r.engagements_reecrits = true;
@@ -1094,6 +1096,14 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
                 Ok(Ok(a)) => r.annonces = a.into_iter().map(|(j, p)| format!("À partir du {} : {}", j.jj_mm_aaaa(), p)).collect(),
                 Ok(Err(sans)) => r.incidents.push(format!("Barème livré : {}", nomme(&ctx.racine, &socle::echec::Echec::from(sans)))),
                 Err(e) => r.incidents.push(format!("Barème livré : {}", nomme(&ctx.racine, &e))),
+            }
+            // Le dossier d'import se relit, sans rien ecrire : ce qui s'y lit desormais se dit (`importation::relecture`).
+            // Regarder n'est jamais refuse : des pieces qui ne se lisent pas ne disent rien de plus ici ; une panne se dit.
+            match mise_a_jour.then(|| crate::importation::relecture::a_reprendre(ctx)).transpose().map(Option::flatten) {
+                Ok(Some(n)) => r.annonces.push(crate::importation::relecture::phrase(n)),
+                Ok(None) => {}
+                Err(e) if e.dit_un_manque() && e.classe != Some(socle::echec::Classe::Abime) => {}
+                Err(e) => r.incidents.push(format!("Dossier d'import : {}", nomme(&ctx.racine, &e))),
             }
         }
         Ok(Some((_, echecs))) => {

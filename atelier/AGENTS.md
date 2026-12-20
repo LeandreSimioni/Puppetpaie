@@ -116,6 +116,9 @@ soient droits.
   ce qui manque se demande, sur la chose à qui il manque, et ne ferme rien d'autre. Seul refuse le calcul ou l'acte qui
   a besoin de la valeur, pour lui seul : la case d'un salarié ne ferme pas le mois des autres, l'effectif qui manque ne
   vide pas la page. Une route de lecture qui refuse en bloc est un bug bloquant, à corriger avant tout le reste.
+  **Un effectif inconnu compte sous le seuil** (Léandre, 20/12/2026 : « Je voulais que l'on suppose de base moins de
+  11 », « Pour justement éviter de bloquer ») : un seuil n'est franchi qu'après cinq années connues, toutes au moins au
+  seuil (`EffectifsParAnnee::atteint`) ; rien ne refuse faute d'effectif, il se demande sans bloquer.
 - **Reconstruire, c'est renommer et rebrancher** : vérifier une fois à la main sur une fictive, puis supprimer l'ancien
   et ses tests dans le même geste ; un lot finit avec moins de lignes et de tests (sauf une forme qu'on déclare). Rien
   sans l'aval de Léandre ; une pause demandée est une pause.

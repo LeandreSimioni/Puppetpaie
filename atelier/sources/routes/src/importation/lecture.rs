@@ -159,15 +159,17 @@ fn pdf_a_texte(pour: PourQui, f: &Fichier, table: &Table, lecteur: &import::cont
         }
         Err(_) => false,
     };
-    let sans_son_texte = match rien && pour == PourQui::LesDroits {
-        false => None,
-        true => Some(match import::releve::du_pdf(&f.disque) {
-            Err(r) => SansSonTexte::Illisible(r.en_echec()),
-            Ok(r) => match lecteur.lire_le_releve(&r)?.filter(est_un_contrat) {
-                Some(c) => SansSonTexte::Contrat(c),
-                None => SansSonTexte::Image(sur_son_image(f, f.pages.len(), Some(&r.releve.pages), mots, table, catalogues)?),
+    // L'import ne lit pas une piece a texte sur son image : il n'y cherche qu'un contrat, qu'il dit tel sans le lire.
+    let sans_son_texte = match (rien, pour) {
+        (false, _) => None,
+        (true, _) => match import::releve::du_pdf(&f.disque) {
+            Err(r) => Some(SansSonTexte::Illisible(r.en_echec())),
+            Ok(r) => match (lecteur.lire_le_releve(&r)?.filter(est_un_contrat), pour) {
+                (Some(c), _) => Some(SansSonTexte::Contrat(c)),
+                (None, PourQui::LesDroits) => Some(SansSonTexte::Image(sur_son_image(f, f.pages.len(), Some(&r.releve.pages), mots, table, catalogues)?)),
+                (None, PourQui::LImport) => None,
             },
-        }),
+        },
     };
     Ok(PdfLu { lu, bulletins, sans_son_texte })
 }

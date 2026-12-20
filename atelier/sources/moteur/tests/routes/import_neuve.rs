@@ -679,6 +679,8 @@ fn le_journal_comptable_d_un_bulletin_importe_compte_ses_cotisations_facultative
     b.apres_total[1].1 = "Complémentaire santé (mutuelle)";
     pdf(vec![page_b(&b)], &import.join("bulletin.pdf"));
     reussi(&route(&racine, "importer", json!({})));
+    // REGARDER N'EST JAMAIS REFUSE (#1049) : le cout de l'annee d'une compagnie qui n'a pas dit son effectif se lit.
+    reussi(&route(&racine, "couts", json!({"annee": 2026, "spectacle": null, "salarie": null})));
     reussi(&route(&racine, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "changements": [{"case": "premiere_embauche", "valeur": "2025-01-02"}]})));
     let r = route(&racine, "exporter-apercu", json!({"etat": "ecritures-comptables", "periode": "2026", "format": "csv"}));
     assert_eq!(r["ok"], json!(true), "{}", r);
@@ -718,4 +720,11 @@ fn un_salarie_sans_nom_reste_de_cote_et_l_import_ecrit_le_reste() {
     assert_eq!(nirs, vec![&json!("2881175999001")], "{}", salaries);
     let contrats = contrats_importes(&racine);
     assert_eq!(contrats.len(), 1, "{:?}", contrats);
+    // « Le nommer » (Leandre, 20/12/2026 : « Il faudrait pouvoir ajouter son nom ») : sa fiche se cree avec le numero que
+    // ses pieces disent, et l'import suivant y rattache son contrat.
+    assert!(tout.contains("Le nommer") && tout.contains("1850799999123"), "{}", tout);
+    reussi(&route(&racine, "enregistrer-fiche", json!({"nom": "salarie", "cle": null, "changements": [
+        {"case": "nom", "valeur": "TARTINE"}, {"case": "prenom", "valeur": "Paul"}, {"case": "nir", "valeur": "1850799999123"}]})));
+    reussi(&route(&racine, "importer", json!({})));
+    assert_eq!(contrats_importes(&racine).len(), 2, "{:?}", contrats_importes(&racine));
 }

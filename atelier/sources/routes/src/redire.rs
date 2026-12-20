@@ -292,6 +292,11 @@ impl CaseDUneFiche {
     pub(crate) fn de(f: &FicheNommee, case: CaseDeLaFiche) -> CaseDUneFiche {
         CaseDUneFiche { case, enregistrer: EnregistrerLaCase::de(f) }
     }
+
+    /// La case `case` d'une fiche neuve de la sorte `nom`, qui se cree a l'enregistrement.
+    pub(crate) fn de_la_neuve(nom: NomDeFiche, case: CaseDeLaFiche) -> CaseDUneFiche {
+        CaseDUneFiche { case, enregistrer: EnregistrerLaCase::de_la_neuve(nom) }
+    }
 }
 
 /// UNE VALEUR A SAISIR DE NOUVEAU, telle que la demande la rend : sa phrase, sa fiche et le libelle de sa case en mots, ce

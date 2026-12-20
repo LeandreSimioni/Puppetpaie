@@ -1,0 +1,38 @@
+//! APRES UNE MISE A JOUR, LE DOSSIER D'IMPORT SE RELIT (Léandre, 20/12/2026 : « il faut dire aussi qu'elles vont être
+//! reprises automatiquement […] tant qu'elles sont dans le dossier import », « avec un clic »). A la premiere ouverture
+//! d'une version neuve (`gestes::ouverture`, quand le livre se rouvre), l'apercu de l'import relit `import/` sans rien
+//! ecrire ; ce qui s'y reprendrait desormais se dit en une phrase, et « Importer » le reprend, avec son apercu.
+
+use droit::contexte::Contexte;
+use import::reponse::Sort;
+use socle::echec::R;
+
+/// COMBIEN DE BULLETINS DU DOSSIER D'IMPORT SE REPRENDRAIENT : ceux dont l'apercu reprend une page au moins (une DSN,
+/// une AEM deja lues ne disent rien de neuf) ; `None` quand l'import n'a rien a faire, ou qu'il est ferme (une fictive), ou que le dossier
+/// n'a rien. Rien ne s'ecrit.
+pub(crate) fn a_reprendre(ctx: &Contexte) -> R<Option<usize>> {
+    if compagnie::demo::import_ferme(&ctx.racine)?.is_some() {
+        return Ok(None);
+    }
+    let boite = ctx.racine.join(import::BOITE_AUX_LETTRES.texte());
+    if socle::fichiers::entrees(&boite)?.is_none_or(|e| e.is_empty()) {
+        return Ok(None);
+    }
+    // Chaque PDF du dossier se releve une fois pour toute la relecture (`import::releve`).
+    let _releves = import::releve::Releves::ouvrir();
+    let (lu, _) = crate::importation::bulletins::apercu_dossier(ctx)?;
+    if lu.rien_a_faire {
+        return Ok(None);
+    }
+    // Des bulletins seulement : une DSN ou une AEM deja lue se redit 'reprise' sans rien apporter de neuf.
+    let n = lu.tri.fichiers.iter().filter(|f| !f.pages.is_empty() && matches!(f.sort, Sort::Repris | Sort::LibelleInconnu)).count();
+    Ok((n > 0).then_some(n))
+}
+
+/// La phrase de l'ouverture qui le dit.
+pub(crate) fn phrase(n: usize) -> String {
+    match n {
+        1 => "Depuis la mise à jour, un document du dossier d'import se lit : « Importer », dans l'import, le reprend.".to_string(),
+        n => format!("Depuis la mise à jour, {} documents du dossier d'import se lisent : « Importer », dans l'import, les reprend.", n),
+    }
+}

@@ -51,7 +51,7 @@ sorts! {
     /// | `sans_entetes` | le rang d'en-tetes de son tableau (« Libellé », « Base », les parts) ne se trouve pas : non repris |
     /// | `ambigu` | la page se lit de deux facons (deux en-tetes, une colonne sans sa part, deux adresses de salarie) : non repris |
     /// | `annexe` | l'annexe d'un bulletin, qui en detaille les cotisations : rien a reprendre |
-    /// | `contrat` | un contrat que PuppetPaie a fait (`tri::Sorte::Contrat`) : l'import ne lit pas les contrats |
+    /// | `contrat` | un contrat, que PuppetPaie l'ait fait (`tri::Sorte::Contrat`) ou un autre logiciel : l'import ne lit pas les contrats |
     /// | `non_reconnu` | ni DSN, ni AEM, ni PDF lisible, ni archive |
     /// | `doublon` | la copie exacte d'un autre fichier du dossier |
     /// | `archive` | un zip, ouvert : son contenu a son propre sort |
@@ -324,7 +324,7 @@ impl FicheNonEcrite {
     /// Ce que la fiche montre.
     pub fn phrase(&self) -> String {
         match self {
-            FicheNonEcrite::SansNom => "Aucune de ses pièces ne dit son nom : elle n'est pas créée, ni ce que ses pièces attestent ; elles restent dans import/.".to_string(),
+            FicheNonEcrite::SansNom => "Aucune de ses pièces ne dit son nom : rien d'elle n'est repris. Dès qu'une fiche porte son NIR et son nom, l'import suivant y ajoute ce que ses pièces attestent.".to_string(),
             FicheNonEcrite::PasCreee(p) => format!("Elle n'est pas créée, ni ce que ses pièces attestent : {}", p),
             FicheNonEcrite::PasCompletee(p) => format!("Rien ne s'y ajoute : {}", p),
         }
