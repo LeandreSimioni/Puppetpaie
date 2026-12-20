@@ -698,3 +698,24 @@ fn une_fictive_d_un_poste_refuse_l_import() {
     assert_eq!(crate::outils::refus(&r).1, compagnie::demo::REFUS_D_IMPORT_FICTIVE);
     assert!(!fictive.join("import").join("bulletin-mars.pdf").exists());
 }
+
+/// UN SALARIE QU'AUCUNE PIECE NE NOMME (#1035 : tout l'import d'une compagnie refusait, « il lui faut au moins un
+/// nom ») : il reste de cote avec ses pieces, l'import ecrit le reste.
+#[test]
+fn un_salarie_sans_nom_reste_de_cote_et_l_import_ecrit_le_reste() {
+    let nomme = certificat("288117599900146", "BRIOCHE", "ARTISTE DRAMATIQUE", "2", "590", false);
+    let mut sans_nom = certificat("185079999912388", "-", "REGISSEUR", "3", "468", true);
+    sans_nom.prenom = "-";
+    let racine = neuve("salarie_sans_nom");
+    std::fs::create_dir_all(racine.join("import")).unwrap();
+    pdf(vec![page_certificat(&nomme), page_certificat(&sans_nom)], &racine.join("import/certificats.pdf"));
+    let r = reussi(&route(&racine, "importer", json!({}))).clone();
+    let tout = r.to_string();
+    assert!(tout.contains("reste de côté"), "{}", tout);
+    assert!(tout.contains("Aucune de ses pièces ne dit son nom"), "{}", tout);
+    let salaries = salaries_lus(&racine);
+    let nirs: Vec<&Value> = salaries.as_object().unwrap().values().map(|s| &s["nir"]).collect();
+    assert_eq!(nirs, vec![&json!("2881175999001")], "{}", salaries);
+    let contrats = contrats_importes(&racine);
+    assert_eq!(contrats.len(), 1, "{:?}", contrats);
+}
