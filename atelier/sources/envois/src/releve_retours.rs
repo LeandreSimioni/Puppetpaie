@@ -582,6 +582,11 @@ pub struct ReleveComplet {
     /// suivant l'ecrit.
     #[serde(default, with = "socle::paris::ecrit::seconde::option", skip_serializing_if = "Option::is_none")]
     pub prochain_appel: Option<Moment>,
+    /// L'etendue maximum d'une plage de recherche que le service a dite (`Cadence::etendue`), en minutes : les tranches du
+    /// releve complet suivant la prennent des la premiere. Absente, il ne l'a pas dite ; un fichier ecrit avant elle la lit
+    /// absente.
+    #[serde(default, with = "socle::temps::ecrit::minutes_opt", skip_serializing_if = "Option::is_none")]
+    pub etendue: Option<std::time::Duration>,
 }
 
 /// Ce que `releve-complet.json` dit de lui-meme.
@@ -605,9 +610,9 @@ fn releve_complet(racine: &Path, canal: CanalDesRetours) -> R<Option<ReleveCompl
 }
 
 /// Ecrit jusqu'ou le releve complet du canal a lu, ce qui reste a reprendre, et ce dont le telechargement a rate.
-fn retenir_le_releve_complet(ctx: &Contexte, canal: CanalDesRetours, lu_jusqu_a: Moment, a_reprendre: Vec<Annonce>, rates: Vec<Annonce>, prochain_appel: Option<Moment>) -> R<()> {
+fn retenir_le_releve_complet(ctx: &Contexte, canal: CanalDesRetours, lu_jusqu_a: Moment, a_reprendre: Vec<Annonce>, rates: Vec<Annonce>, cadence: Cadence) -> R<()> {
     let p = fichier_du_releve_complet(ctx, canal)?;
-    socle::ecriture::ecrire_json(&p, &ReleveComplet { quoi: QUOI_RELEVE_COMPLET.to_string(), lu_jusqu_a, a_reprendre, rates, prochain_appel }, 2)
+    socle::ecriture::ecrire_json(&p, &ReleveComplet { quoi: QUOI_RELEVE_COMPLET.to_string(), lu_jusqu_a, a_reprendre, rates, prochain_appel: cadence.prochain_appel, etendue: cadence.etendue }, 2)
 }
 
 /// LES RETOURS DONT LE TELECHARGEMENT A RATE AU DERNIER RELEVE COMPLET DU CANAL (`ReleveComplet::rates`) : un echec
@@ -985,6 +990,8 @@ struct PlageListee {
     /// L'heure minimum du prochain appel que la derniere recherche en succes a fixee (`Cadence::prochain_appel`), ou celle
     /// que le releve complet precedent avait retenue si aucune recherche n'a repondu.
     prochain_appel: Option<Moment>,
+    /// L'etendue d'une plage que le service a dite en dernier, dans cet aller ou au releve complet precedent.
+    etendue: Option<std::time::Duration>,
 }
 
 /// UNE PIECE QUE L'ORGANISME N'A PAS RENDUE : retiree (HTTP 410, son adresse et le refus), une panne de l'organisme, ou un
@@ -1060,8 +1067,10 @@ impl Rapporte {
         // CE QUE LE RELEVE COMPLET PRECEDENT A LAISSE A REPRENDRE (`ReleveComplet::a_reprendre`) se cherche avec les
         // retours listes ; le rangement juge ce qui en sort (`ranger`).
         let retenus: Vec<Annonce> = precedent.iter().flat_map(|c| c.a_reprendre.iter()).filter(|r| !est_connu(&connus, r)).cloned().collect();
-        // LA PLAGE SE DEMANDE PAR TRANCHES CONTIGUES, de l'etendue que le service a dite a la reponse precedente
-        // (`Cadence::etendue`), d'une journee avant qu'il l'ait dite (`UNE_JOURNEE`).
+        // LA PLAGE SE DEMANDE PAR TRANCHES CONTIGUES, de l'etendue que le service a dite en dernier, dans
+        // cet aller ou au releve complet precedent (`Cadence::etendue`, `ReleveComplet::etendue`), d'une journee tant qu'il
+        // ne l'a pas dite (`UNE_JOURNEE`) : une reponse a l'etendue d'un mois rattrape d'un appel ce qu'une journee ferait
+        // en trente passages.
         // UN 404 SUR UNE TRANCHE VEUT DIRE << RIEN SUR CETTE TRANCHE >> ; tout autre code arrete : un 401 ne
         // s'ameliorera pas au jour suivant.
         // LE RELEVE COMPLET N'APPELLE PAS AVANT « L'HEURE MINIMUM DU PROCHAIN APPEL » (`Cadence::prochain_appel`, guide de
@@ -1074,7 +1083,7 @@ impl Rapporte {
         let (de, a) = (debut.a_la_seconde(), fin.a_la_seconde());
         let mut lu_jusqu_a: Option<Moment> = None;
         let mut prochain_appel = precedent.as_ref().and_then(|c| c.prochain_appel);
-        let mut etendue = UNE_JOURNEE;
+        let mut etendue_dite = precedent.as_ref().and_then(|c| c.etendue);
         // Les hotes qui n'ont pas repondu dans cet aller, avec la phrase de leur panne.
         let mut muets: Vec<(String, String)> = Vec::new();
         let mut t0 = de;
@@ -1082,12 +1091,14 @@ impl Rapporte {
             if complete.is_some() && prochain_appel.is_some_and(|p| p > socle::temps::secondes()) {
                 break;
             }
-            let t1 = fin_de_tranche(t0, a, etendue)?;
+            let t1 = fin_de_tranche(t0, a, etendue_dite.unwrap_or(UNE_JOURNEE))?;
             match client.lister_retours(t0, t1) {
                 Ok((trouves, cadence)) => {
                     self.listes.extend(trouves.into_iter().filter(|r| nature.is_none_or(|n| r.nature_retour == n)));
                     prochain_appel = cadence.prochain_appel;
-                    etendue = cadence.etendue.unwrap_or(etendue);
+                    if cadence.etendue.is_some() {
+                        etendue_dite = cadence.etendue;
+                    }
                 }
                 Err(p) if p.est_api() && p.code == Some(ureq::http::StatusCode::NOT_FOUND) => {}
                 // UN 429 AU RELEVE COMPLET (celui de la veille) : l'appel vient avant « l'heure minimum du prochain
@@ -1115,7 +1126,7 @@ impl Rapporte {
             lu_jusqu_a = Some(t1);
             t0 = t1;
         }
-        self.plage = Some(PlageListee { complete, debut, fin, lu_jusqu_a, prochain_appel });
+        self.plage = Some(PlageListee { complete, debut, fin, lu_jusqu_a, prochain_appel, etendue: etendue_dite });
         let listes: Vec<CleDuRetour> = self.listes.iter().map(Annonce::cle).collect();
         let mut a_chercher = self.listes.clone();
         a_chercher.extend(retenus.into_iter().filter(|r| !est_connu(&listes, r)));
@@ -1216,7 +1227,7 @@ pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suit
         Some(_) | None => (None, false),
     };
     let lu_jusqu_a = plage.as_ref().and_then(|p| p.lu_jusqu_a);
-    let prochain_appel = plage.as_ref().and_then(|p| p.prochain_appel);
+    let cadence = Cadence { prochain_appel: plage.as_ref().and_then(|p| p.prochain_appel), etendue: plage.as_ref().and_then(|p| p.etendue) };
     // JUSQU'OU LE RELEVE COMPLET A LU, apres ce rangement : la fin de ce que l'aller a liste sans echec, jamais avant
     // l'instant qu'un autre releve a retenu entre-temps ; une liste qui n'a lu aucune tranche laisse l'instant ou il etait.
     let retenu_avant = precedent.as_ref().map(|c| c.lu_jusqu_a).filter(|t| *t <= fin);
@@ -1268,7 +1279,7 @@ pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suit
     // echec avance le releve complet.
     if !releve.plateforme_non_lue.is_empty() && releve.trouves.is_empty() {
         if let (true, Some(jusqu_a)) = (complet, avance(lu_jusqu_a).filter(|_| lu_jusqu_a.is_some())) {
-            retenir_le_releve_complet(ctx, canal, jusqu_a, Vec::new(), Vec::new(), prochain_appel)?;
+            retenir_le_releve_complet(ctx, canal, jusqu_a, Vec::new(), Vec::new(), cadence)?;
         }
         return Ok(releve);
     }
@@ -1384,7 +1395,7 @@ pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suit
     if complet {
         if let Some(jusqu_a) = avance(lu_jusqu_a) {
             let a_reprendre: Vec<Annonce> = releve.trouves.iter().filter(|r| !est_connu(&connus, r) && !vus.contains(r)).cloned().collect();
-            retenir_le_releve_complet(ctx, canal, jusqu_a, a_reprendre, rates, prochain_appel)?;
+            retenir_le_releve_complet(ctx, canal, jusqu_a, a_reprendre, rates, cadence)?;
         }
     }
 

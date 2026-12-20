@@ -671,10 +671,10 @@ pub fn pourquoi_rate(ligne: &Ligne) -> String {
     if !anomalies.is_empty() {
         return anomalies.join(" ; ");
     }
-    // Un depot que l'organisme a recu porte sa reponse brute (son XML, son JSON) : elle reste avec les retours, et l'ecran
-    // dit ce qu'elle veut dire. Un depot qui n'est pas parti porte la phrase de son echec.
+    // Un depot que l'organisme a recu porte sa reponse brute (son XML, son JSON), qui n'est pas pour l'ecran : il dit ce
+    // qu'elle veut dire. Un depot qui n'est pas parti porte la phrase de son echec.
     if ligne.accepte() {
-        return "l'organisme l'a refusé sans en écrire le motif : son compte rendu est gardé avec les retours".into();
+        return "l'organisme l'a refusé sans en écrire le motif".into();
     }
     let rep = ligne.reponse().trim();
     if rep.is_empty() {

@@ -82,7 +82,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 120,
-        // La boîte du dépôt la rend en geste (« Voir le fichier »), qui l'ouvre en boîte.
+        // La boîte du dépôt la rend en geste (« Voir le fichier »), et la frise d'un mois en action (le fichier envoyé) :
+        // elle s'ouvre en boîte.
         ecran: Ecran::Boite(Place::Paie),
     },
     Fiche {
@@ -370,12 +371,16 @@ charge! {
 }
 
 impl ChargeDuFichier {
-    /// LA DSN, LA DPAE OU LE SIGNALEMENT `fichier` DES SORTIES DE `mois`, a montrer en clair ; un fichier d'une autre
-    /// sorte (un document, un courriel) : aucun, il s'ouvre tel qu'il est (`piece-partie`).
-    pub(crate) fn d_une_declaration(mois: Mois, fichier: &NomDeFichier) -> Option<ChargeDuFichier> {
+    /// LA DSN, LA DPAE OU LE SIGNALEMENT `fichier` DES SORTIES DE `mois`, a montrer en clair, quand il y est. Aucun pour un
+    /// fichier d'une autre sorte (un document, un courriel), ni pour une declaration dont le fichier manque : ils s'ouvrent
+    /// par `piece-partie`, qui refait une piece absente (`depart::piece_partie`) ; le visualiseur ne fait que lire.
+    pub(crate) fn d_une_declaration(racine: &Path, mois: Mois, fichier: &NomDeFichier) -> R<Option<ChargeDuFichier>> {
         match SorteDePieceProduite::du_nom(fichier.texte()) {
-            Some((s, _)) if s.est_une_declaration() => Some(ChargeDuFichier { mois, fichier: fichier.clone() }),
-            _ => None,
+            Some((s, _)) if s.est_une_declaration() => {
+                let la = documents::sorties_du_mois::SortiesDuMois::du_mois(racine, mois)?.existe(documents::DossierDuMois::Sorties, fichier)?;
+                Ok(la.then(|| ChargeDuFichier { mois, fichier: fichier.clone() }))
+            }
+            _ => Ok(None),
         }
     }
 }

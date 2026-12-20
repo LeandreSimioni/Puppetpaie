@@ -1264,7 +1264,7 @@ un libellé, chacun sa forme.
   l'ouverture) ou `Bornee` (début, fin, et la seule nature prise s'il y en a une : suivre un dépôt, le relevé avant un
   ordre, l'enquête de l'éditeur). Seule la complète avance le relevé complet.
 - **jusqu'où le dernier relevé complet a lu** : par canal, `retours/releve-complet.json` ou
-  `retours/dpae/releve-complet.json`, une seule forme (`quoi`, `lu_jusqu_a`, `a_reprendre`, `rates`, `prochain_appel`), lue et écrite par
+  `retours/dpae/releve-complet.json`, une seule forme (`quoi`, `lu_jusqu_a`, `a_reprendre`, `rates`, `prochain_appel`, `etendue`), lue et écrite par
   `envois::releve_retours` seul : la fin de la dernière tranche qu'un relevé complet a listée sans échec, et les retours
   listés pas encore vus (leur annonce, `retours::Annonce`, telle que la liste l'a rendue). La liste coûte, pas la
   reprise : un retour à reprendre ne retient pas l'instant ; le relevé complet suivant liste depuis l'instant, moins le
@@ -1274,7 +1274,8 @@ un libellé, chacun sa forme.
   sur la publication, la mise à disposition du retour (guide de l'API DSN v6.9, § 3.4.2 et § 3.4.4) : un retour publié
   tard tombe dans le relevé suivant.
   Le relevé complet n'appelle pas la recherche avant l'heure que sa dernière réponse a fixée (`Cadence`, § 8.3.1) : il
-  s'arrête là, et le suivant reprend ; ses tranches ont l'étendue que le service a dite (§ 8.3.2), une journée avant.
+  s'arrête là, et le suivant reprend ; ses tranches ont l'étendue que le service a dite en dernier (§ 8.3.2), gardée
+  d'un relevé à l'autre, une journée tant qu'il ne l'a pas dite.
 - **plate-forme de net-entreprises** : la plate-forme à laquelle le client de la DSN parle : la production, ou la
   plate-forme d'essai de l'éditeur, où rien n'est déclaré (un dépôt réel n'y part pas). Une liste du logiciel :
   `Production`, `Editeur`, nommés `production`, `editeur` (`NOMS`, ce que la ligne de commande propose, lu à sa porte

@@ -56,7 +56,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Montrer ce qui est parti pour la DPAE d'une embauche, et ce qui en est revenu.",
     charge: &ChargeDpaePartie::CHARGE,
     exemple: r#"{"mois":"2026-11","salarie":"FULLER","numero":"FU1.26.01"}"#,
-    rend: "un écran qui s'ouvre en boîte : titre (le salarié, l'embauche), fermer ; encarts (rien n'est parti) ; rangs, un par dépôt, du plus ancien au plus récent (titre, dit : quand, puis chaque pièce reçue sans fichier ; pastille ; dossiers : chaque pièce reçue, qui s'ouvre ; actions : le fichier envoyé, piece-partie), puis le taux de PAS (titre ; dit : reçu le, ou pas encore reçu ; pastille : le dernier reçu ; gestes : le redemander, demande du mot de passe)",
+    rend: "un écran qui s'ouvre en boîte : titre (le salarié, l'embauche), fermer ; encarts (rien n'est parti) ; rangs, un par dépôt, du plus ancien au plus récent (titre, dit : quand, puis chaque pièce reçue sans fichier ; pastille ; dossiers : chaque pièce reçue, qui s'ouvre ; actions : le fichier envoyé, en clair par fichier-de-la-declaration quand il est là, sinon piece-partie, qui le refait), puis le taux de PAS (titre ; dit : reçu le, ou pas encore reçu ; pastille : le dernier reçu ; gestes : le redemander, demande du mot de passe)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
@@ -67,7 +67,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Montrer ce qui est parti pour la DSN d'un mois, et ce qui en est revenu.",
     charge: &ChargeMois::CHARGE,
     exemple: r#"{"mois":"2026-11"}"#,
-    rend: "un écran qui s'ouvre en boîte : titre (le mois), fermer ; encarts (l'échéance, le jour où elle commence à se déposer s'il n'est pas venu, rien n'est parti) ; rangs, un par dépôt, du plus ancien au plus récent (titre, dit : quand, puis chaque pièce reçue sans fichier ; pastille ; dossiers : chaque pièce reçue, qui s'ouvre ; actions : le fichier envoyé, piece-partie)",
+    rend: "un écran qui s'ouvre en boîte : titre (le mois), fermer ; encarts (l'échéance, le jour où elle commence à se déposer s'il n'est pas venu, rien n'est parti) ; rangs, un par dépôt, du plus ancien au plus récent (titre, dit : quand, puis chaque pièce reçue sans fichier ; pastille ; dossiers : chaque pièce reçue, qui s'ouvre ; actions : le fichier envoyé, en clair par fichier-de-la-declaration quand il est là, sinon piece-partie, qui le refait)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
@@ -1348,7 +1348,7 @@ fn depots_partis<'a>(ctx: &Contexte, lignes: impl Iterator<Item = &'a Ligne>, ti
     let mut depots = Vec::new();
     for l in lignes {
         // Le fichier parti s'ouvre par sa piece, dans les sorties de son mois ; une ligne sans mois n'en range aucune.
-        let mut pieces: Vec<PieceDeLaFrise> = l.mois().zip(l.fichier()).map(|(mois, f)| piece_partie(Some("Envoyé :"), mois, f)).into_iter().collect();
+        let mut pieces: Vec<PieceDeLaFrise> = l.mois().zip(l.fichier()).map(|(mois, f)| piece_partie(&ctx.racine, Some("Envoyé :"), mois, f)).transpose()?.into_iter().collect();
         let mut retours: Vec<RetourLu> = l.retours_organisme().iter().map(|r| retour_lu(&ctx.racine, l, r)).collect::<R<_>>()?;
         retours.sort_by(|a, b| a.quand.cmp(&b.quand));
         pieces.extend(retours.into_iter().map(|r| PieceDeLaFrise {
@@ -1426,15 +1426,16 @@ fn rien_n_est_parti(depots: &[DepotParti]) -> Option<crate::Encart> {
 }
 
 /// Le fichier `f` parti de `mois`, dans la frise : son nom, et le geste qui l'ouvre : une DSN, une DPAE ou un
-/// signalement se montre en clair (`fichier-de-la-declaration`, d'ou il s'ouvre aussi tel qu'il est) ; une autre piece
-/// se retrouve dans les sorties du mois (`piece-partie`).
-fn piece_partie(dit: Option<&str>, mois: Mois, f: &NomDeFichier) -> PieceDeLaFrise {
+/// signalement dont le fichier est la se montre en clair (`fichier-de-la-declaration`, d'ou il s'ouvre aussi tel qu'il est) ;
+/// une autre piece, ou une declaration dont le fichier manque, se retrouve dans les sorties du mois (`piece-partie`, qui
+/// la refait).
+fn piece_partie(racine: &std::path::Path, dit: Option<&str>, mois: Mois, f: &NomDeFichier) -> R<PieceDeLaFrise> {
     let nommee = dit.into_iter().chain(std::iter::once(f.texte())).collect::<Vec<_>>().join(" ");
-    let ouvrir = match crate::depots::ChargeDuFichier::d_une_declaration(mois, f) {
+    let ouvrir = match crate::depots::ChargeDuFichier::d_une_declaration(racine, mois, f)? {
         Some(charge) => crate::etapes::action(Route::FichierDeLaDeclaration, charge, None, nommee),
         None => crate::etapes::action(Route::PiecePartie, crate::documents::ChargePiecePartie { mois, fichier: f.clone() }, None, nommee),
     };
-    PieceDeLaFrise { dit: dit.map(str::to_string), nom: f.to_string(), ouvrir: Some(ouvrir), chemin: None, pastille: None }
+    Ok(PieceDeLaFrise { dit: dit.map(str::to_string), nom: f.to_string(), ouvrir: Some(ouvrir), chemin: None, pastille: None })
 }
 
 const REDEMANDER_LE_TAUX: Affiche = Affiche::new("Redemander son taux…");
@@ -1561,7 +1562,7 @@ fn documents_partis(ctx: &Contexte, c: crate::etapes::ChargeDuSalarieDuMois) -> 
             (documents::ModeDeRemise::Imprime, false) => "Imprimés",
             (documents::ModeDeRemise::Imprime, true) => "Réimprimés",
         };
-        let pieces = servi.pieces.iter().map(|f| piece_partie(None, c.mois, f)).collect();
+        let pieces = servi.pieces.iter().map(|f| piece_partie(&ctx.racine, None, c.mois, f)).collect::<R<_>>()?;
         depots.push((l.quand(), DepotParti { titre: titre.into(), jour: format!("le {}", l.quand().dit()), pastille: pastille_de_la_ligne(l), pieces }));
     }
     depots.sort_by(|a, b| a.0.cmp(&b.0));
