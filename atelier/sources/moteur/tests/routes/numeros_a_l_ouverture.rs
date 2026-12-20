@@ -1,0 +1,43 @@
+//! LES CARTES D'AVANT LES NUMEROS (#1026) : l'ouverture donne un numero a chaque engagement qui n'en a pas
+//! (`engagement::numero_d_engagement::numeroter_les_engagements`), et sa trace le dit (`engagements_reecrits`) : la page
+//! relit alors le mois qu'elle montre (`js/veille.js`, `rafraichirApresVeille`), qu'elle avait pu lire avant.
+
+use serde_json::{json, Value};
+
+use crate::outils::rejeu::{rejouer_dossier, scenario};
+use crate::outils::{dossier_de_test, ecrire, le_mois, lire, reussi, route, valider_la_carte};
+
+#[test]
+fn l_ouverture_qui_numerote_le_dit_dans_sa_trace() {
+    let d = dossier_de_test("numeros_a_l_ouverture", "numerote");
+    let sc = d.join("scenario");
+    std::fs::create_dir_all(&sc).unwrap();
+    let gestes = std::fs::read_to_string(scenario("treteaux-du-banc").join("gestes.jsonl")).unwrap();
+    let debut: Vec<&str> = gestes.lines().take_while(|l| !l.contains("\"geste\":\"jour\"")).collect();
+    std::fs::write(sc.join("gestes.jsonl"), debut.join("\n") + "\n").unwrap();
+    let (_, c) = rejouer_dossier(&sc, &d);
+    let jour = "2026-11-20";
+    reussi(&valider_la_carte(&c, le_mois("2026-11"), "FULLER", jour));
+
+    // Une premiere ouverture : le livre rouvert apres la mise a jour ne compte plus dans ce qui suit.
+    reussi(&route(&c, "ouverture", json!({}), jour));
+    assert_eq!(lire(&c, "config/.ouverture.json").get("engagements_reecrits"), None);
+
+    // Le fichier tel qu'une installation d'avant les numeros l'a ecrit.
+    let mut fichier = lire(&c, "engagements/2026-11.json");
+    let mut retires = 0;
+    for e in fichier["engagements"].as_array_mut().unwrap() {
+        retires += e.as_object_mut().unwrap().remove("numero_d_engagement").is_some() as usize;
+    }
+    assert!(retires > 0, "{}", fichier);
+    ecrire(&c, "engagements/2026-11.json", &fichier);
+
+    reussi(&route(&c, "ouverture", json!({}), jour));
+    assert_eq!(lire(&c, "config/.ouverture.json")["engagements_reecrits"], json!(true));
+    let numerotes = lire(&c, "engagements/2026-11.json");
+    assert!(numerotes["engagements"].as_array().unwrap().iter().all(|e| e["numero_d_engagement"] != Value::Null), "{}", numerotes);
+
+    // Rien a numeroter : la trace ne le dit plus.
+    reussi(&route(&c, "ouverture", json!({}), jour));
+    assert_eq!(lire(&c, "config/.ouverture.json").get("engagements_reecrits"), None);
+}

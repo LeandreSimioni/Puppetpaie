@@ -242,6 +242,9 @@ pub struct Ouverture {
     pub etapes: Vec<EtapeMesuree>,
     /// La version du logiciel qui a rouvert le livre de la compagnie, telle que la trace la note (`Trace::version`).
     pub version: Option<compagnie::maj::VersionDuLogiciel>,
+    /// DES ENGAGEMENTS REECRITS PAR CE PASSAGE : un numero d'engagement donne (`numeroter_les_engagements`), ou le livre
+    /// rouvert apres une mise a jour (`rouvrir_le_livre`) ; un mois deja lu a pu changer.
+    pub engagements_reecrits: bool,
     /// L'etape en cours : ce qu'elle dit, et quand elle est entree dans la marche.
     en_cours: Option<(String, std::time::Instant)>,
 }
@@ -267,6 +270,7 @@ impl Ouverture {
             hors_ligne: false,
             injoignables: Vec::new(),
             retenue: false,
+            engagements_reecrits: false,
             etapes: Vec::new(),
             version: None,
             en_cours: None,
@@ -718,6 +722,10 @@ pub struct Trace {
     /// une fois la marche finie. Absente (une trace d'avant, ou une marche qui n'a pas fini) : le passage suivant la fait.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub version: Option<compagnie::maj::VersionDuLogiciel>,
+    /// Des engagements reecrits par le passage (`Ouverture::engagements_reecrits`) : la page relit le mois qu'elle montre.
+    /// Absente : aucun.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub engagements_reecrits: bool,
 }
 
 /// UNE ETAPE D'UN PASSAGE ET SA DUREE, telle que la trace la note : ce que l'etape a dit (`dire_l_etape`), et le temps
@@ -808,6 +816,7 @@ fn noter_ouverture(ctx: &Contexte, r: &mut Ouverture) -> R<()> {
         horloge: r.horloge.clone(),
         etapes: r.etapes.clone(),
         version: r.version.clone(),
+        engagements_reecrits: r.engagements_reecrits,
     };
     socle::ecriture::ecrire_json(&p, &trace, 1)
 }
@@ -926,6 +935,7 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
     trace.a_poser.extend(r.a_poser.iter().cloned());
     trace.manquants.extend(r.manquants.iter().filter(|m| !r.phrases_coffre.contains(m)).cloned());
     trace.etapes.extend(r.etapes.iter().cloned());
+    trace.engagements_reecrits = trace.engagements_reecrits || r.engagements_reecrits;
     socle::ecriture::ecrire_json(&chemin_trace(ctx), &trace, 1)
 }
 
@@ -952,17 +962,9 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
 /// L'OUVERTURE D'UNE COMPAGNIE EST UNE MARCHE, celle de qui l'appelle (la route `ouverture`, la sauvegarde de
 /// `sauvegarder`), fictive ou non : l'horloge d'une compagnie fictive y joue et y depose (`horloge::rattraper`).
 ///
-/// LES NUMEROS D'ENGAGEMENT D'ABORD, quel que soit le passage (`engagement::numero_d_engagement::numeroter_les_engagements`) :
-/// un engagement ecrit avant le numero, ou qui porte le meme qu'un autre, en recoit un, et sa carte a son adresse ; ce
-/// que sa phrase dit (`engagement::stock::AVANT_LES_NUMEROS`) se fait la. Ce qui ne se
-/// numerote pas se dit en incident et ne retient pas le passage.
 pub(crate) fn ouverture(ctx: &Contexte, opt: &Options, clients: Clients<'_>, ranges: Option<RetoursDesCanaux<R<(Releve, ADire)>>>, debut: std::time::Instant) -> R<Ouverture> {
-    let numeros = engagement::numero_d_engagement::numeroter_les_engagements(&ctx.racine, &ctx.aujourdhui);
     let passage = decider(ctx, opt, debut)?;
     let mut r = ouvrir(ctx, opt, clients, passage, ranges, debut)?;
-    if let Err(e) = numeros {
-        r.incidents.insert(0, format!("Numéros d'engagement : {}", nomme(&ctx.racine, &e)));
-    }
     // UN FICHIER D'ENGAGEMENTS QUI NE SE LIT PAS (« Vide et illisible ») : son mois le montre et le demande, les autres se
     // lisent ; l'ouverture le dit, une fois par fichier.
     match engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues) {
@@ -1046,6 +1048,12 @@ fn decider(ctx: &Contexte, opt: &Options, debut: std::time::Instant) -> R<Decisi
 }
 
 /// L'OUVERTURE DU PASSAGE DECIDE (`decider`), dans la meme marche ; `debut` : l'instant ou le passage a commence.
+///
+/// LES NUMEROS D'ENGAGEMENT D'ABORD, dans un passage entier (`engagement::numero_d_engagement::numeroter_les_engagements`) :
+/// un engagement ecrit avant le numero, ou qui porte le meme qu'un autre, en recoit un, et sa carte a son adresse ; ce
+/// que sa phrase dit (`engagement::stock::AVANT_LES_NUMEROS`) se fait la, et la trace le dit
+/// (`Trace::engagements_reecrits`), meme quand la numerotation s'arrete en chemin (un fichier a pu etre ecrit). Ce qui
+/// ne se numerote pas se dit en incident et ne retient pas le passage.
 fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: DecisionDuPassage, ranges: Option<RetoursDesCanaux<R<(Releve, ADire)>>>, debut: std::time::Instant) -> R<Ouverture> {
     let (mut r, branchement, fictive, copie, mut sauvegarder, mut retours, mut signatures) = match passage {
         // Ce qui est revenu des boites se dit, meme d'un passage qui ne releve plus.
@@ -1059,6 +1067,13 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
         }
         DecisionDuPassage::Entier { r, branchement, fictive, copie, sauvegarder, retours, signatures } => (r, branchement, fictive, copie, sauvegarder, retours, signatures),
     };
+    match engagement::numero_d_engagement::numeroter_les_engagements(&ctx.racine, &ctx.aujourdhui) {
+        Ok(n) => r.engagements_reecrits = n > 0,
+        Err(e) => {
+            r.engagements_reecrits = true;
+            r.incidents.push(format!("Numéros d'engagement : {}", nomme(&ctx.racine, &e)));
+        }
+    }
 
     // LES SPECTACLES QUE LE TEMPS RANGE : plus de 24 mois sans engagement ni reactivation, ils s'archivent. Des engagements
     // qui ne se lisent pas ne rangent rien, et le passage le dit.
@@ -1072,6 +1087,7 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     // rien, se dit en incident, et laisse la version d'avant : le passage suivant le recommence ; les autres sont ecrits.
     match rouvrir_le_livre(ctx, r.version.as_ref()) {
         Ok(Some((v, echecs))) if echecs.is_empty() => {
+            r.engagements_reecrits = true;
             r.version = Some(v);
             // Ce que la mise a jour apporte au bareme, a venir : une phrase chacun.
             match droit::forme_bareme::annonces_du_bareme(&ctx.aujourdhui) {
@@ -1080,7 +1096,10 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
                 Err(e) => r.incidents.push(format!("Barème livré : {}", nomme(&ctx.racine, &e))),
             }
         }
-        Ok(Some((_, echecs))) => r.incidents.extend(echecs.iter().map(|e| format!("Paies à recalculer après la mise à jour : {}", nomme(&ctx.racine, e)))),
+        Ok(Some((_, echecs))) => {
+            r.engagements_reecrits = true;
+            r.incidents.extend(echecs.iter().map(|e| format!("Paies à recalculer après la mise à jour : {}", nomme(&ctx.racine, e))));
+        }
         Ok(None) => {}
         Err(e) => r.incidents.push(format!("Paies à recalculer après la mise à jour : {}", nomme(&ctx.racine, &e))),
     }

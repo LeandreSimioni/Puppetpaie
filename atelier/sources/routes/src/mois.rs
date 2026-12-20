@@ -980,6 +980,8 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
                 se_revalide_en_partant.push(false);
                 a_completer.push(None);
             }
+            // Les cartes qui attendent leur numero ont une seule phrase pour toutes : elle se dit une fois.
+            None if c.attend_son_numero && sans_adresse.contains(&c.refus.phrase) => {}
             None => sans_adresse.push(c.refus.phrase),
         }
     }
@@ -2634,7 +2636,7 @@ fn avec_le_brouillon_de(ctx: &Contexte, stock: &engagement::stock::Stock, mois: 
             Err(e) => {
                 let qui = qui_de_la_carte(ctx, ecrit);
                 let refus = e.reclasser(Classe::Refuse).reformuler(|p| format!("{} La modification de la carte de {} ne se lit donc pas : la carte se montre telle qu'elle est validée, et « Annuler » efface la modification.", p, qui));
-                refuses.push(engagement::stock::CarteRefusee { objet: o.clone(), adresse: Some(id.clone()), refus });
+                refuses.push(engagement::stock::CarteRefusee { objet: o.clone(), adresse: Some(id.clone()), refus, attend_son_numero: false });
                 continue;
             }
         };

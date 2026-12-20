@@ -39,3 +39,4 @@ mod technicien_au_service;
 mod technicien_de_la_3090;
 mod avantage_en_nature;
 mod plan_comptable_ancien;
+mod numeros_a_l_ouverture;
