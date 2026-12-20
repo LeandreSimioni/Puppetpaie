@@ -980,8 +980,6 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
                 se_revalide_en_partant.push(false);
                 a_completer.push(None);
             }
-            // Les cartes qui attendent leur numero ont une seule phrase pour toutes : elle se dit une fois.
-            None if c.attend_son_numero && sans_adresse.contains(&c.refus.phrase) => {}
             None => sans_adresse.push(c.refus.phrase),
         }
     }
@@ -1011,6 +1009,10 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     // UNE CARTE A QUI IL MANQUE UNE CASE n'a pas « Valider l'engagement » : ce qui lui manque, qu'on vient de lire, le
     // ferait refuser.
     let gestes: Vec<_> = gestes.into_iter().zip(&a_completer).map(|(g, manque)| g.avec_ce_qui_manque(manque.is_some())).collect();
+    // UNE PHRASE DITE UNE FOIS : les cartes qui attendent leur numero (`engagement::stock::AVANT_LES_NUMEROS`), et les
+    // versements de leurs contrats, ont la meme pour toutes.
+    let mut vues = std::collections::HashSet::new();
+    sans_adresse.retain(|p| vues.insert(p.clone()));
     let phrase = match sans_adresse.is_empty() {
         true => phrase,
         false => Phrase::jointes([phrase, socle::phrase!("{}", sans_adresse.join(" "))], " "),

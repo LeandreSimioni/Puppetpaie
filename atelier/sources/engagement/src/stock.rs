@@ -1675,11 +1675,12 @@ impl Stock {
                         continue;
                     }
                     (_, Ok(None)) => continue,
+                    // Un vrai refus de sa lecture se dit d'abord ; seule une carte qui se lit attend son numero.
+                    (_, Err(e)) => e,
                     (Err(e), _) => {
                         attend_son_numero = true;
                         e
                     }
-                    (_, Err(e)) => e,
                     (Ok(_), Ok(Some(_))) => deux_fois(mois),
                 },
             };

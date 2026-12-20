@@ -1029,11 +1029,17 @@ impl Rapporte {
             match client.lister_retours(t0, t1) {
                 Ok(trouves) => self.listes.extend(trouves.into_iter().filter(|r| nature.is_none_or(|n| r.nature_retour == n))),
                 Err(p) if p.est_api() && p.code == Some(ureq::http::StatusCode::NOT_FOUND) => {}
-                // UN 429 : l'appel vient avant « l'heure minimum du prochain appel » que l'organisme fixe (guide de l'API
-                // DSN v6.9, § 8.3.1, « Intervalle entre 2 requêtes », `atelier/reference/sources/gip-mds-api-dsn/`) ;
-                // rien n'est perdu : la plage reste a lire depuis ou elle s'est arretee (`lu_jusqu_a`), et le passage
-                // suivant la reprend. Ce n'est ni une panne, ni rien que la compagnie ait a savoir.
-                Err(p) if p.est_api() && p.code == Some(ureq::http::StatusCode::TOO_MANY_REQUESTS) => break,
+                // UN 429 AU RELEVE COMPLET (celui de la veille) : l'appel vient avant « l'heure minimum du prochain
+                // appel » que l'organisme fixe, ou la plage passe l'etendue qu'il admet (guide de l'API DSN v6.9, § 8.3.1
+                // et § 9.1.1, `atelier/reference/sources/gip-mds-api-dsn/` ; le canal DPAE reprend ces codes, INFERENCE
+                // du guide de l'API DPAE qui renvoie a celui de la DSN). La plage reste a lire depuis ou elle s'est
+                // arretee (`lu_jusqu_a`), et le passage suivant la reprend : la compagnie n'a rien a en faire, et ne le
+                // lit pas ; l'editeur le recoit a chaque fois (`pannes`), un 429 qui revient se voit chez lui. Hors du
+                // releve complet (les bilans d'une plage bornee, avant un signalement), il se dit comme toute panne.
+                Err(p) if p.est_api() && complete.is_some() && p.code == Some(ureq::http::StatusCode::TOO_MANY_REQUESTS) => {
+                    self.pannes.push(p);
+                    break;
+                }
                 Err(p) if p.est_api() => {
                     self.plateforme_non_lue.push(p.echec.phrase.clone());
                     // UN HOTE QUI NE REPOND PAS (aucun statut HTTP) n'est plus appele dans cet aller (`telecharger`).
