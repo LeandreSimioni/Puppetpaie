@@ -313,9 +313,13 @@ pub(crate) fn noter_les_fiches_non_ecrites(ctx: &Contexte, non_ecrites: &[import
                 "Import : aucune pièce d'un salarié ne dit son nom ; sa fiche reste de côté, avec ses pièces.".to_string(),
                 String::new(),
             ),
-            FicheNonEcrite::Refusee(phrase) => {
+            FicheNonEcrite::PasCreee(phrase) => {
                 let masquee = masquer_avec(phrase, voc);
-                (format!("fiche non écrite : {}", tete(&masquee, 120)), "Import : une fiche refuse ce que l'import y écrit ; rien ne s'y écrit.".to_string(), masquee)
+                (format!("fiche non créée : {}", tete(&masquee, 120)), "Import : la fiche d'un salarié refuse de s'écrire ; elle reste de côté, avec ses pièces.".to_string(), masquee)
+            }
+            FicheNonEcrite::PasCompletee(phrase) => {
+                let masquee = masquer_avec(phrase, voc);
+                (format!("fiche non complétée : {}", tete(&masquee, 120)), "Import : une fiche qui existe refuse ce que l'import y ajoute ; elle reste telle quelle.".to_string(), masquee)
             }
         };
         if deja.contains(&incidents::empreinte(incidents::LOGICIEL, OU, &genre)) {

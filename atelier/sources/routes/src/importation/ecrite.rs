@@ -37,11 +37,11 @@ use socle::echec::{Classe, Echec, R};
 use import::attestes::BlocDImport;
 use import::reponse::{Copie, EtatFiche, FicheNonEcrite, Importation};
 
-/// LE REFUS ORDINAIRE D'UNE FICHE (sans classe, ou `Classe::Refuse` : ce qu'elle porte ne s'ecrit pas) : il ne dit
-/// qu'elle, l'import la laisse et continue. Tout autre echec (le disque, un fichier abime, un defaut du logiciel) est une
-/// panne, qui arrete l'import.
+/// LE REFUS D'UNE FICHE (`Classe::Refuse` : ce qu'elle porte ne s'ecrit pas) : il ne dit qu'elle, l'import la laisse et
+/// continue. Tout autre echec (le disque, un fichier abime, un defaut du logiciel, un echec sans classe) est une panne, qui
+/// arrete l'import.
 fn refus_de_la_fiche(e: &Echec) -> bool {
-    matches!(e.classe, None | Some(Classe::Refuse))
+    e.classe == Some(Classe::Refuse)
 }
 
 /// Le fichier de `config/` ou s'ecrit la fiche `nom`.
@@ -718,7 +718,7 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
         let (fiche, anomalies, emplacement) = match (crate::importation::fiches::ecrire_fiche(ctx, &a.donnees, &a.fautes, note, d_office), emplacement) {
             (Ok((fiche, anomalies)), emplacement) => (fiche, anomalies, emplacement),
             (Err(e), Some(emplacement)) if a.donnees.nom() == NomDeFiche::Salarie && refus_de_la_fiche(&e) => {
-                emplacement.mettre_de_cote(FicheNonEcrite::Refusee(e.phrase.to_string()));
+                emplacement.mettre_de_cote(FicheNonEcrite::PasCreee(e.phrase.to_string()));
                 continue;
             }
             (Err(e), _) => return Err(e),
@@ -745,7 +745,7 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
         let (faits, emplacement) = match (crate::importation::fiches::completer_fiche(ctx, &a.fiche, &a.champs), emplacement) {
             (Ok(f), emplacement) => (f, emplacement),
             (Err(e), Some(emplacement)) if refus_de_la_fiche(&e) => {
-                emplacement.garder_telle_quelle(FicheNonEcrite::Refusee(e.phrase.to_string()));
+                emplacement.garder_telle_quelle(FicheNonEcrite::PasCompletee(e.phrase.to_string()));
                 continue;
             }
             (Err(e), _) => return Err(e),

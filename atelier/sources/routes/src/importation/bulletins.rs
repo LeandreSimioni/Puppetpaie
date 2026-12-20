@@ -1026,7 +1026,9 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
     let mut nouvelles_fiches = 0usize;
     let chemin_de = |l: &Lu| tri.fichiers[l.fichier].chemin.clone();
 
-    // 5. Les salaries, par NIR : champ par champ, le bulletin le plus recent qui l'imprime.
+    // 5. Les salaries, par NIR : champ par champ, le bulletin le plus recent qui l'imprime. Ceux que les DSN et les AEM
+    // deposees creent sont deja dans la reponse : les pieces d'ici ne les comptent pas (`nouvelles_fiches`).
+    let crees_avant = reponse.salaries.len();
     let mut par_salarie: BTreeMap<Nir, Vec<usize>> = BTreeMap::new();
     for (k, l) in lus.iter().enumerate() {
         par_salarie.entry(l.nir.clone()).or_default().push(k);
@@ -1140,7 +1142,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
     // Un salarie que ses pieces ne nomment pas reste de cote : sa fiche ne se compte plus parmi celles a creer, ni ses
     // bulletins parmi ceux repris (6, `sans_nom`).
     let sans_nom = ecarter_les_sans_nom(&mut ap.a_creer, &mut reponse);
-    for e in reponse.salaries.iter().filter(|e| e.etat == EtatFiche::DeCote) {
+    for e in reponse.salaries.iter().skip(crees_avant).filter(|e| e.etat == EtatFiche::DeCote) {
         nouvelles_fiches = nouvelles_fiches.saturating_sub(1);
         if let Some(source) = e.lu_dans.as_ref().map(|o| o.source) {
             for compte in [&mut fiches_certificats, &mut salaries_certificats] {
@@ -1407,8 +1409,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         // LE BULLETIN D'UN SALARIE RESTE DE COTE (`ecarter_les_sans_nom`) ne se reprend pas : sans sa fiche, il ne se
         // rattache a rien ; il reste dans `import/`.
         if sans_nom.contains(&l.nir) {
-            let raison = "son salarié reste de côté : aucune de ses pièces ne dit son nom".to_string();
-            pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort: Sort::Incomplet, raison, infos });
+            pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort: Sort::Incomplet, raison: SALARIE_SANS_NOM.to_string(), infos });
             continue;
         }
         // UNE PAIE IMPORTEE DONT LA CONVENTION DIFFERE DE LA FICHE (ou de celle de l'import) : le bulletin le dit.
@@ -1654,6 +1655,12 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             infos.aem = c.numero.clone();
         } else {
             infos.certificat = c.numero.clone();
+        }
+        // LA PIECE D'UN SALARIE RESTE DE COTE (`ecarter_les_sans_nom`) n'atteste rien : sans sa fiche, son contrat ne se
+        // rattache a rien ; elle reste dans `import/`.
+        if sans_nom.contains(nir) {
+            pages.entry(cl.fichier).or_default().push(PageCr { page: c.page, sort: Sort::Incomplet, raison: SALARIE_SANS_NOM.to_string(), infos });
+            continue;
         }
         // Le nom de la copie de la piece ; un PDF trie a son empreinte, donc sa copie.
         let copie = copie_lue(&tri.fichiers[cl.fichier])?;
@@ -2363,6 +2370,9 @@ fn salarie_propose(s: SalarieLu, metier: &EmploiEngagement) -> R<(ChampsSalarie,
     lisibles_de_la_piece::<FicheSalarieDatee>(&mut f, &mut fautes)?;
     Ok((crate::fiches::comblee::<FicheSalarieDatee>(&f)?, fautes))
 }
+
+/// Ce que dit une page d'un salarie reste de cote (`ecarter_les_sans_nom`).
+const SALARIE_SANS_NOM: &str = "son salarié reste de côté : aucune de ses pièces ne dit son nom";
 
 /// UN SALARIE QUE SES PIECES NE NOMMENT PAS RESTE DE COTE, lui seul, une fois toutes ses pieces lues (une autre piece a
 /// pu dire son nom) : sa fiche ne se cree pas (`fiches::se_nomme`, le refus que son ecriture rendrait), et sans elle, rien

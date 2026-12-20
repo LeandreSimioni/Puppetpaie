@@ -314,8 +314,10 @@ pub enum EtatFiche {
 pub enum FicheNonEcrite {
     /// Aucune de ses pieces ne dit son nom (ni nom, ni nom d'usage, ni pseudonyme) : une fiche neuve se nomme par lui.
     SansNom,
-    /// Son ecriture a refuse, pour une raison de cette fiche seule : la phrase du refus.
-    Refusee(String),
+    /// Une fiche de salarie a creer dont l'ecriture a refuse, pour une raison d'elle seule : la phrase du refus.
+    PasCreee(String),
+    /// Une fiche qui existe et refuse ce que l'import y ajoute : la phrase du refus.
+    PasCompletee(String),
 }
 
 impl FicheNonEcrite {
@@ -323,7 +325,8 @@ impl FicheNonEcrite {
     pub fn phrase(&self) -> String {
         match self {
             FicheNonEcrite::SansNom => "Aucune de ses pièces ne dit son nom : elle n'est pas créée, ni ce que ses pièces attestent ; elles restent dans import/.".to_string(),
-            FicheNonEcrite::Refusee(p) => format!("Rien ne s'y écrit : {}", p),
+            FicheNonEcrite::PasCreee(p) => format!("Elle n'est pas créée, ni ce que ses pièces attestent : {}", p),
+            FicheNonEcrite::PasCompletee(p) => format!("Rien ne s'y ajoute : {}", p),
         }
     }
 }
