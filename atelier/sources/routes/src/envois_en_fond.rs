@@ -172,7 +172,7 @@ pub(crate) fn partir(ctx: &Contexte, ce_qui_part: impl FnOnce() -> R<EnvoiQuiPar
         });
         return Ok(());
     }
-    if compagnie::bridage::branchement(&ctx.racine)?.joue() {
+    if compagnie::demo::branchement(&ctx.racine)?.joue() {
         return Ok(());
     }
     let c = ce_qui_part()?;

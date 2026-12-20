@@ -216,6 +216,8 @@ function ouvrirLaListe(tape, filtre) {
   const rang = (o) => {
     // L'invite d'une case exigée ne se choisit pas.
     if (o.disabled) return "";
+    // Le vide sans libellé sert à effacer un choix : rien n'étant choisi, il n'efface rien.
+    if (o.value === "" && !o.text.trim() && o.selected) return "";
     if (q && (o.value === "" || !commeCherche(o.text).includes(q))) return "";
     // Un choix que la route sépare des précédents (`trait_avant`) : un trait, quand quelque chose le précède.
     const trait = o.dataset.trait != null && l.rangs.length ? `<div class="liste-trait"></div>` : "";
@@ -228,7 +230,8 @@ function ouvrirLaListe(tape, filtre) {
     return dedans ? `<div class="liste-groupe">${echapper(x.label)}</div>${dedans}` : "";
   }).join("");
   const choisi = l.rangs.findIndex((o) => o.selected);
-  l.actif = !l.rangs.length ? null : q || choisi < 0 ? 0 : choisi;
+  // Rien de choisi ni de tapé : aucun rang actif, et Entrée ne choisit rien ; la flèche descend au premier.
+  l.actif = !l.rangs.length ? null : q ? 0 : choisi < 0 ? null : choisi;
   const r = tape.getBoundingClientRect();
   l.el.style.left = `${r.left}px`;
   l.el.style.minWidth = `${r.width}px`;
@@ -293,9 +296,12 @@ window.addEventListener("keydown", (ev) => {
   if (!tape.classList || !tape.classList.contains("liste-tape")) return;
   const l = LISTE_OUVERTE && LISTE_OUVERTE.tape === tape ? LISTE_OUVERTE : null;
   if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
-    if (!l) ouvrirLaListe(tape, "");
-    else if (l.actif != null) {
-      l.actif = Math.min(l.rangs.length - 1, Math.max(0, l.actif + (ev.key === "ArrowDown" ? 1 : -1)));
+    // La flèche ouvre la liste sur son premier rang quand rien n'y est choisi.
+    if (!l) {
+      ouvrirLaListe(tape, "");
+      if (LISTE_OUVERTE && LISTE_OUVERTE.actif == null && LISTE_OUVERTE.rangs.length) { LISTE_OUVERTE.actif = 0; marquerLActif(); }
+    } else if (l.rangs.length) {
+      l.actif = l.actif == null ? (ev.key === "ArrowDown" ? 0 : l.rangs.length - 1) : Math.min(l.rangs.length - 1, Math.max(0, l.actif + (ev.key === "ArrowDown" ? 1 : -1)));
       marquerLActif();
     }
   } else if (ev.key === "Enter" && l) {
@@ -593,7 +599,9 @@ const CASES = {
   date: {
     html: (v, o) => `<input type="text" data-case data-calendrier="jour" autocomplete="off"${
       o.prerempli == null ? ` placeholder="jj/mm/aaaa"` : prerempliDe(o, jjmmaaaa)}${valeurDeDepart(v == null ? null : jjmmaaaa(v))}>`,
-    lire: lireUnJour,
+    // Un jour part tel qu'il est tapé : le moteur le met en forme (`socle::date::Jour`, lu dans une saisie) et refuse sur
+    // sa case, en le citant, ce qui n'est pas une date.
+    lire: (x) => x.value.trim() || null,
   },
   // Des jours : le bouton qui les dit ouvre le calendrier où l'on coche ; chaque jour garde ce qu'il dit de lui-même (sa
   // quantité, son lieu, son détail : `{jour, quantite, lieu, detail}`) tant qu'il reste coché. `o.mois` : le mois dont les jours se cochent
@@ -728,15 +736,6 @@ CASES.dossier = CASES.texte;
 /** L'ADRESSE OÙ LA FENÊTRE SERT UN DOCUMENT QUE LA ROUTE NOMME (`adresse`, `routes::ouverture::DocumentMontre`), refaite à
  *  chaque fois : le document a pu changer depuis. */
 const adresseDuDocument = (d) => `${d.adresse}${d.adresse.includes("?") ? "&" : "?"}jeton=${encodeURIComponent(JETON)}&t=${Date.now()}`;
-
-/** Un jour tapé : JJ/MM/AAAA (un ou deux chiffres pour le jour et le mois) devient AAAA-MM-JJ ; ce qui ne se lit pas
- *  comme un jour part tel quel, et le moteur le refuse en nommant sa case. */
-function lireUnJour(x) {
-  const t = x.value.trim();
-  if (!t) return null;
-  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);
-  return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : t;
-}
 
 /** Ce que dit le bouton des jours cochés : « 5–6, 9, 12–13 », sans mois quand tous sont dans celui de la case (`mois`,
  *  AAAA-MM), sinon chaque mois après ses jours (« 17–18 déc. · 9 janv. ») ; ou l'invitation. */
@@ -995,7 +994,7 @@ function clesDeLaLigne(r, communs) {
  *  rubriques des lignes y rangent (`colonne`). Les jours du mois et ceux des mois suivants s'y cochent dans un seul
  *  calendrier. Une clé sans colonne (`colonne` vide), une liste à cocher et une clé que la route place ailleurs
  *  (`place`) se posent sous leur ligne ou dans son détail. Le montant que la route rend d'une ligne se montre sous la
- *  colonne du montant (sa clé, `montant`) ; il se clique quand la route le dit (`se_vise`). */
+ *  colonne du montant (sa clé, `montant`) ; il se clique quand la route le dit (`se_vise`). Une ligne au montant y a sa case. */
 function colonnesDesLignes(lignes, communs) {
   const colonnes = TROUSSE.colonnes_de_ligne.map((x) => ({ ...x, cles: [] }));
   (lignes.length ? lignes : [{}]).forEach((l) => clesDeLaLigne(rubriqueDe(l.rubrique), communs).forEach((c) => {
@@ -1014,9 +1013,10 @@ function titreDeCase(t, porte = "") {
   return `<span${survol}>${echapper(t.titre || "")}</span>${t.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}${porte}`;
 }
 
-/** La largeur d'une colonne, par sa forme : une liste où l'on choisit et un texte s'élargissent, un nombre reste court. */
+/** La largeur d'une colonne, par sa forme : une liste où l'on choisit prend au moins celle de son choix (on ne coupe
+ *  jamais un texte), un texte s'élargit, un nombre reste court. */
 const LARGEUR_DE_COLONNE = {
-  choix_rendu: "minmax(8rem, 1.4fr)", choix: "minmax(8rem, 1.4fr)", texte: "minmax(8rem, 2fr)",
+  choix_rendu: "minmax(max-content, 1.4fr)", choix: "minmax(max-content, 1.4fr)", texte: "minmax(8rem, 2fr)",
   quantite: "minmax(4rem, .5fr)", nombre: "minmax(4.5rem, .6fr)", montant: "minmax(5rem, .7fr)", jours: "minmax(10rem, 2fr)",
 };
 
@@ -2327,8 +2327,8 @@ function ecranModifie(bloc) {
   ECRANS_RETENUS.filter((e) => e.quandChange && e.bloc.contains(ev.target)).forEach((e) => e.quandChange(aChange(e)));
 }));
 
-/** LA BOÎTE DES CHANGEMENTS NON ENREGISTRÉS, la même pour tout écran retenu : « enregistrer », « jeter », ou « rester »
- *  quand on la ferme d'un clic à côté. La boîte ouverte dessous (celle de l'ouverture) est mise de côté, et revient sauf
+/** LA BOÎTE DES CHANGEMENTS NON ENREGISTRÉS, la même pour tout écran retenu : « enregistrer », « jeter », ou « rester » (son
+ *  bouton, ou un clic à côté). La boîte ouverte dessous (celle de l'ouverture) est mise de côté, et revient sauf
  *  si l'on jette. */
 async function demanderSiEnregistrer() {
   const rendre = mettreDeCote();
@@ -2340,11 +2340,13 @@ async function demanderSiEnregistrer() {
       <div class="actions">
         <button class="primaire" id="q-enregistrer">${echapper(motDe("garder_changements"))}</button>
         <button class="secondaire" id="q-jeter">${echapper(motDe("jeter_changements"))}</button>
+        <button class="secondaire" id="q-rester">${echapper(motDe("rester"))}</button>
       </div>`, () => repondre("rester"));
     // Répondre d'abord, fermer ensuite : dans l'autre ordre, `fermerBoite` appellerait le rappel de fermeture
     // (« rester ») avant le bouton.
     document.getElementById("q-enregistrer").onclick = () => { repondre("enregistrer"); fermerBoite(); };
     document.getElementById("q-jeter").onclick = () => { repondre("jeter"); fermerBoite(); };
+    document.getElementById("q-rester").onclick = () => { repondre("rester"); fermerBoite(); };
   });
   // La boîte mise de côté revient, quel que soit le choix, avec son rappel de fermeture : celui qui la quitte la ferme
   // ensuite (`fermerBoite`), et ce qui attendait sa fermeture reçoit sa réponse.
@@ -2357,6 +2359,7 @@ async function demanderSiEnregistrer() {
  *  l'explorateur). Ils se branchent par `brancherLeFichier`. */
 function gestesDuFichier(f) {
   return `<button class="primaire" data-fichier-telecharger>${echapper(f.telecharger)}</button>${
+    (f.avec || []).map((a, i) => `<button class="primaire" data-fichier-avec="${i}">${echapper(a.telecharger)}</button>`).join("")}${
     fenetreDuPoste() ? `<button class="secondaire" data-fichier-dossier>${echapper(f.ouvrir)}</button>` : ""}`;
 }
 
@@ -2391,6 +2394,11 @@ function brancherLeFichier(bloc, f) {
   const t = bloc.querySelector("[data-fichier-telecharger]");
   const enregistrer = window.pywebview && window.pywebview.api && window.pywebview.api.enregistrer_sous;
   if (t) t.onclick = () => (enregistrer ? enregistrerLeFichier(f.chemin) : telechargerLeFichier(f.adresse, f.nom));
+  // Les fichiers écrits avec lui (`avec`), chacun son bouton.
+  bloc.querySelectorAll("[data-fichier-avec]").forEach((b) => {
+    const a = f.avec[Number(b.dataset.fichierAvec)];
+    b.onclick = () => (enregistrer ? enregistrerLeFichier(a.chemin) : telechargerLeFichier(a.adresse, a.nom));
+  });
   const o = bloc.querySelector("[data-fichier-dossier]");
   if (o) o.onclick = () => ouvrirEtDire(f.dossier);
 }
@@ -2401,6 +2409,7 @@ function brancherLeFichier(bloc, f) {
 function proposerLeFichier(f) {
   ouvrirBoite(`<h3>${echapper(f.titre)}</h3>
     <p>${echapper(f.dit)}</p>
+    ${(f.avec || []).map((a) => `<p>${echapper(a.dit)}</p>`).join("")}
     ${(f.a_savoir || []).map((a) => `<div class="encart info">${echapper(a)}</div>`).join("")}
     ${encarts(f.encarts || [])}
     <div class="actions">${gestesDuFichier(f)}</div>`);
@@ -2592,16 +2601,27 @@ function chercherDansLesBlocs(bloc) {
  *  seul dessin pour tout le logiciel. Le nom prend la largeur ; les nombres se serrent à droite, sans se couper, leur
  *  titre au-dessus d'eux ; une colonne discrète précise la ligne ; la colonne de l'état (`pastille`) dit sa cellule en
  *  pastille, de la couleur de sa rangée (`couleur`) ; un sous-total et le total général s'appuient ; une
- *  cellule qui ne dit rien (`null`) reste vide. */
+ *  cellule qui ne dit rien (`null`) reste vide. La colonne d'un fichier (`fichier` : une déclaration en clair) le dit
+ *  tel qu'il est écrit ; une partie (`partie`) s'ouvre sur son titre. */
 function dessinerUnTableau(t) {
-  const classe = (c) => (c.a_droite ? ' class="nombre"' : c.discrete ? ' class="discret"' : "");
-  const sorte = { sous_total: "sous-total", total_general: "total-general", detail: "detail" };
+  const classe = (c) => (c.a_droite ? ' class="nombre"' : c.discrete ? ' class="discret"' : c.fichier ? ' class="fichier"' : "");
+  const sorte = { sous_total: "sous-total", total_general: "total-general", detail: "detail", partie: "partie" };
+  // Un morceau d'un fichier tel qu'il est écrit (`fichier`) : les blancs qui l'ouvrent ou le ferment, un point pâle
+  // chacun, pour qu'on les voie sans qu'ils prennent une ligne.
+  const blancs = (m) => `<span class="blanc">${"·".repeat(m.length)}</span>`;
+  const duFichier = (v) => echapper(v).replace(/^ +| +$/g, blancs);
+  // Ce que dit la cellule (`legendes`) la précède, la cellule en gras.
+  const cellule = (x, v, k) => (t.colonnes[k].pastille && x.couleur ? pastilleDeLEtat({ couleur: x.couleur, mots: v })
+    : t.colonnes[k].fichier ? duFichier(v)
+    : x.legendes && x.legendes[k] ? `${echapper(x.legendes[k])} : <b>${echapper(v)}</b>` : echapper(v));
   // Replié (`replie`), il se montre fermé sous ce qu'il dit, comme un pli de l'écran.
   if (t.replie) return `<details class="relire"><summary>${echapper(t.replie)}</summary>${dessinerUnTableau({ ...t, replie: null })}</details>`;
   return `<table class="tableau">${t.titre ? `<caption>${echapper(t.titre)}</caption>` : ""}
     <thead><tr>${t.colonnes.map((c) => `<th${classe(c)}>${echapper(c.libelle)}</th>`).join("")}</tr></thead>
-    <tbody>${t.rangees.map((x) => `<tr${sorte[x.sorte] ? ` class="${sorte[x.sorte]}"` : ""}>${x.cellules.map((v, k) => `<td${
-      classe(t.colonnes[k])}>${v == null ? "" : t.colonnes[k].pastille && x.couleur ? pastilleDeLEtat({ couleur: x.couleur, mots: v }) : echapper(v)}${
+    <tbody>${t.rangees.map((x) => `<tr${sorte[x.sorte] ? ` class="${sorte[x.sorte]}"` : ""}>${x.sorte === "partie"
+      // Le titre d'une partie (`partie`) prend toute la largeur.
+      ? `<td colspan="${t.colonnes.length}">${echapper(x.cellules[0] || "")}</td>`
+      : x.cellules.map((v, k) => `<td${classe(t.colonnes[k])}>${v == null ? "" : cellule(x, v, k)}${
       // Ce qui fonde la cellule (`infos`), dans son « i ».
       x.infos && x.infos[k] ? ` ${infoDuChamp(x.infos[k])}` : ""}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
@@ -2983,13 +3003,10 @@ function poserLEcranRendu(cible, r, relire) {
   const tuiles = r.tuiles || [];
   // Ce qu'il pose d'une autre lecture (`dessous`) : à sa fin, ou en tête quand la route le dit (`en_tete`).
   const zonesDessous = (enTete) => (r.dessous || []).map((d, k) => (!!d.en_tete === enTete ? `<div class="ecran-dessous" data-dessous="${k}"></div>` : "")).join("");
-  // LE TEXTE D'UN FICHIER TEL QU'IL EST (`texte_du_fichier` : une déclaration telle qu'elle part), en lecture seule,
-  // sans rien en changer (la pièce de la charte du texte tel quel, `pre.reponse`).
-  const dessinTexte = r.texte_du_fichier == null ? "" : `<pre class="reponse">${echapper(r.texte_du_fichier)}</pre>`;
   // SES GESTES À LA FIN (`gestes_a_la_fin` : la boîte du dépôt, où l'on lit avant d'agir), sous ses tableaux.
   const gestesALaFin = !cochables && !prennent && !!r.gestes_a_la_fin;
   const gestesEnTete = !cochables && !prennent && !r.gestes_a_la_fin;
-  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${gestesEnTete ? dessinGestes : ""}${dessinListes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTexte}${dessinTableaux}${dessinSuite}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
+  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${gestesEnTete ? dessinGestes : ""}${dessinListes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinSuite}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);

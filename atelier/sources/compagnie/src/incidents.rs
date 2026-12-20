@@ -487,7 +487,7 @@ fn ecrire_lignes(p: &Path, toutes: &[Ligne]) -> R<()> {
 /// `noter` : ajoute une ligne, ou compte un doublon sur la sienne, et dit laquelle (`Notee`) ; `None` quand rien n'est a
 /// noter (les faux envois d'une fictive).
 pub fn noter<D: Serialize>(racine: &Path, n: &Note<D>) -> R<Option<Notee>> {
-    if (n.nature == DPAE || n.nature == DSN) && crate::bridage::branchement(racine)?.joue() {
+    if (n.nature == DPAE || n.nature == DSN) && crate::demo::branchement(racine)?.joue() {
         // LES FAUX ENVOIS NE SONT PAS DES INCIDENTS : une fictive joue ses depots.
         return Ok(None);
     }
@@ -692,9 +692,9 @@ pub fn nature_de(classe: Option<Classe>) -> Nature {
         | Classe::AmorcageImpossible
         | Classe::ActeReelRefuse
         | Classe::ModeleIncomplet
-        | Classe::EnvoiBride
+        | Classe::EnvoiDeDemo
         | Classe::CopieDeDeveloppement
-        | Classe::EditionBridee
+        | Classe::AbsentDuNavigateur
         | Classe::BoiteAbsente
         | Classe::SortieAbsente
         | Classe::OrdreTropPetit
@@ -733,7 +733,7 @@ pub fn nature_de(classe: Option<Classe>) -> Nature {
 /// `nature` absente : elle se deduit de la classe. Les copies de developpement ne
 /// notent rien (« rien ne part d'ici », le moteur tient sa porte).
 pub fn depuis_exception<D: Serialize>(racine: &Path, classe: Option<Classe>, message: &str, nature: Option<Nature>, ou: &str, detail: D, trace: Option<&str>) -> R<Option<Notee>> {
-    if matches!(classe, Some(Classe::CopieDeDeveloppement | Classe::EditionBridee | Classe::EnvoiBride)) {
+    if matches!(classe, Some(Classe::CopieDeDeveloppement | Classe::AbsentDuNavigateur | Classe::EnvoiDeDemo)) {
         return Ok(None);
     }
     let nature = match nature {
@@ -971,13 +971,13 @@ fn alleger(c: &mut PourLEditeur) -> usize {
 }
 
 /// La machine, en une ligne -- « Linux Ubuntu 24.04 ·
-/// x86_64 · moteur Rust · complete » : le systeme, l'architecture, le moteur et
-/// l'edition. Rien qui designe la personne. Pas de virgule : le serveur les
+/// x86_64 · moteur Rust » : le systeme, l'architecture et le moteur. Rien qui
+/// designe la personne. Pas de virgule : le serveur les
 /// regroupe par elle.
 pub fn machine() -> String {
     static M: OnceLock<String> = OnceLock::new();
     M.get_or_init(|| {
-        let morceaux = [systeme(), architecture(), "moteur Rust".to_string(), edition()];
+        let morceaux = [systeme(), architecture(), "moteur Rust".to_string()];
         let m: Vec<String> = morceaux.iter().filter(|m| !m.is_empty()).map(|m| m.replace(',', " ")).collect();
         tete(&m.join(" · "), 120)
     })
@@ -1053,11 +1053,6 @@ fn windows_de_ver(sortie: &str) -> String {
         Some(Err(e)) => format!("Windows ({}, build illisible : {})", version, e),
         None => format!("Windows ({})", version),
     }
-}
-
-/// Le bridage du poste, `bride` ou `debloque` (`bridage::etat`).
-pub fn edition() -> String {
-    crate::bridage::etat().to_string()
 }
 
 // -------------------------------------------------------- l'identite du poste et l'interrupteur

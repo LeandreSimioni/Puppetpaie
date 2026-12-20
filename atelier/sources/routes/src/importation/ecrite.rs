@@ -942,10 +942,6 @@ fn copier_repris(ctx: &Contexte, lu: &crate::importation::bulletins::DossierLu) 
         }
         std::fs::create_dir_all(&dossier).map_err(|e| en_os(&e, &dossier))?;
         std::fs::copy(source, &cible).map_err(|e| en_os(&e, source))?;
-        // La copie garde la date de la piece.
-        let m = std::fs::metadata(source).and_then(|m| m.modified()).map_err(|e| en_os(&e, source))?;
-        let f = std::fs::OpenOptions::new().write(true).open(&cible).map_err(|e| en_os(&e, &cible))?;
-        f.set_modified(m).map_err(|e| en_os(&e, &cible))?;
         copies += 1;
         noms.push(nom.clone());
     }

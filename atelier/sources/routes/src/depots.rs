@@ -57,7 +57,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Écrire ou reprendre la DSN ou la DPAE du mois ; dire ce qu'elle déclare.",
         charge: &Designation::CHARGE,
         exemple: DPAE_DE_L_EXEMPLE,
-        rend: "le fichier (mode, mois, deja_depose, repetition : où en est son test), phrase, demande (du mot de passe, avant le dépôt réel) ; la boîte : titre (la déclaration et son mois), fermer, encarts (d'une DSN, l'encart de son état en tête : prête, à faire ou bloquée, ce qu'elle est, et chaque chose vraie, la comparaison à la paie, les avertissements de son écriture, le test, ce qui ferme le réel ; d'une DPAE, ce qu'elle déclare, ce que l'écriture a dit, où en est son test, pourquoi le réel n'est pas ouvert), tableaux (d'une DSN, les contrats, puis les prélèvements, organisme, montant et date, ce qu'ils paient et ce qui fixe la date dans le « i », et leur total ; d'une DPAE, les embauches), rangs (les contrats de la paie absents du fichier ; ce que le certificat dit de chaque personne), gestes, à la fin (« Voir le fichier », fichier-de-la-declaration, son mois et son nom ; puis les dépôts ouverts maintenant, chacun un geste de deposer : le principal par son rang, le test, ou le réel une fois le test conforme ; le réel sans test, avec son motif), attendre (un test qui attend son compte rendu : bilan-repetition, sa charge, dans relire_ms ; puis relire)",
+        rend: "le fichier (mode, mois, deja_depose, repetition : où en est son test), phrase, demande (du mot de passe, avant le dépôt réel) ; la boîte : titre (la déclaration et son mois), fermer, encarts (d'une DSN, l'encart de son état en tête : prête, à faire, bloquée ou déposée, ce qu'elle est, et chaque chose vraie, la comparaison à la paie, les avertissements de son écriture, le test, ce qui ferme le réel ; d'une DPAE, ce qu'elle déclare, ce que l'écriture a dit, où en est son test, pourquoi le réel n'est pas ouvert), tableaux (d'une DSN, les contrats, puis les prélèvements, organisme, montant et date, ce qu'ils paient et ce qui fixe la date dans le « i », et leur total ; d'une DPAE, les embauches), rangs (les contrats de la paie absents du fichier ; ce que le certificat dit de chaque personne), gestes, à la fin (« Voir le fichier », fichier-de-la-declaration, son mois et son nom ; puis les dépôts ouverts maintenant, chacun un geste de deposer : le principal par son rang, le test, ou le réel une fois le test conforme ; le réel sans test, avec son motif), attendre (un test qui attend son compte rendu : bilan-repetition, sa charge, dans relire_ms ; puis relire)",
         refus: &[ILLISIBLE_FICHIER, MANQUE, OPERATION, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -71,7 +71,7 @@ pub const ROUTES: &[Fiche] = &[
         // La DPAE de novembre, sous le nom que lui donne l'exemple de `depot-apercu` (celui que lit aussi l'exemple de
         // `piece-partie`).
         exemple: r#"{"mois":"2026-11","fichier":"DPAE_Novembre2026.txt"}"#,
-        rend: "phrase ; la boîte : titre (le nom du fichier), fermer, texte_du_fichier (le fichier tel qu'il part, lu en latin-1, fins de ligne comprises)",
+        rend: "phrase ; la boîte : titre (le nom du fichier), fermer, rangs (le fichier lui-même, qui s'ouvre avec les outils de l'ordinateur ou se télécharge), tableaux (le fichier en clair, dans son ordre : à gauche, ce que dit chaque morceau, précédé de ce qu'il est ; à droite, le morceau tel qu'il est écrit, en légende et colonne du fichier ; d'une DSN ou d'un signalement, une ligne par rubrique et une partie par bloc ; d'une DPAE, une ligne par zone remplie, les blancs qui la suivent compris, et une partie par embauche quand il y en a plusieurs)",
         refus: &[
             crate::catalogue::FORME,
             Refus { classe: Classe::Refuse, corriger: "le fichier : une DSN, une DPAE ou un signalement des sorties du mois ; rien n'est lu" },
@@ -394,20 +394,56 @@ impl Dite for FichierDeLaDeclaration {
 
 /// `fichier-de-la-declaration` : la declaration, trouvee a la porte des sorties de son mois (`DeclarationEcrite::ouvrir`),
 /// lue telle qu'elle est, rien n'y change. Une DSN et une DPAE s'ecrivent en latin-1 (`declarations::dsn`, en tete :
-/// « ecrites en latin-1 » ; la DPAE, `latin1`) : chaque octet est son caractere, fins de ligne comprises.
+/// « ecrites en latin-1 » ; la DPAE, `latin1`) : chaque octet est son caractere. Elle se montre en clair
+/// (`declarations::en_clair`, `en_clair`), et le fichier lui-meme s'ouvre avec les outils de l'ordinateur, ou se
+/// telecharge dans un navigateur (Leandre, 19/12/2026 : « un bouton aussi pour télécharger le fichier […] ou pour le
+/// voir avec les outils de l'ordinateur ») : le document du mois de son rang (`OuEstLeDossier::document_du_mois`).
 fn fichier_de_la_declaration(ctx: &Contexte, c: ChargeDuFichier) -> R<FichierDeLaDeclaration> {
     let d = DeclarationEcrite::de(c.mois, c.fichier)?;
     let texte = socle::texte::texte_latin1(&lire_octets(&d.ouvrir(&ctx.racine)?)?);
-    let nom = d.nom;
+    let rangees = if d.sorte == SorteDePieceProduite::Dpae { declarations::en_clair::dpae(&texte) } else { declarations::en_clair::dsn(&texte)? };
+    let fichier = crate::ecran::DossierDuRang {
+        dit: String::new(),
+        ou: crate::ecran::OuEstLeDossier::document_du_mois(d.chemin()),
+        ouvrir: "Ouvrir le fichier",
+    };
+    let ecran = crate::ecran::EcranRendu {
+        rangs: vec![crate::ecran::RangDeLEcran { dossiers: vec![fichier], ..crate::ecran::RangDeLEcran::dit(String::new(), Vec::new()) }],
+        tableaux: vec![en_clair(rangees)],
+        ..crate::ecran::EcranRendu::vide()
+    };
     Ok(FichierDeLaDeclaration {
         phrase: socle::phrase!("Le fichier tel qu'il part : rien n'y change."),
         boite: crate::ecran::EcranEnBoite {
-            titre: nom.texte().to_string(),
+            titre: d.nom.texte().to_string(),
             fermer: crate::FERMER,
             se_ferme_apres_un_geste: false,
-            ecran: crate::ecran::EcranRendu { texte_du_fichier: Some(texte), ..crate::ecran::EcranRendu::vide() },
+            ecran,
         },
     })
+}
+
+/// LA DECLARATION EN CLAIR (`declarations::en_clair::RangeeEnClair`), dans le tableau de la charte : a gauche, ce que dit
+/// chaque morceau du fichier, precede de ce qu'il est ; a droite, le morceau tel qu'il est ecrit ; chaque partie (un
+/// bloc, une embauche) sous son titre.
+fn en_clair(rangees: Vec<declarations::en_clair::RangeeEnClair>) -> socle::ecran::TableauRendu {
+    use declarations::en_clair::RangeeEnClair;
+    use socle::ecran::{ColonneRendue, RangeeRendue, SorteDeRangee};
+    let colonnes = vec![ColonneRendue::de_texte("Ce que ça veut dire"), ColonneRendue::du_fichier("Le fichier")];
+    let rangees = rangees
+        .into_iter()
+        .map(|r| match r {
+            RangeeEnClair::Partie { titre, fichier } => RangeeRendue::de(SorteDeRangee::Partie, vec![titre, fichier]),
+            RangeeEnClair::Valeur { nom, dit, fichier } => {
+                let rangee = RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(dit), Some(fichier)]);
+                match nom {
+                    Some(nom) => rangee.avec_la_legende(0, nom),
+                    None => rangee,
+                }
+            }
+        })
+        .collect();
+    socle::ecran::TableauRendu::de(colonnes, rangees)
 }
 
 /// LA BOITE DU DEPOT, telle qu'elle se montre : son titre (la declaration et son mois), ce que le fichier declare (ses
@@ -572,10 +608,15 @@ impl Dite for BilanDuTest {
 }
 
 /// CE QUE LA BOITE DU DEPOT D'UNE DPAE DIT DU FICHIER, encart par encart, dans l'ordre ou elle les montre : les
-/// embauches deja declarees, le fichier deja depose, le fichier code envoi de test. Celle d'une DSN le dit dans l'encart
+/// embauches deja declarees, le fichier code envoi de test ; deja deposee en reel, cela seul. Celle d'une DSN le dit dans l'encart
 /// de son etat (`ApercuDsn::encart_d_etat`).
 fn encarts_du_depot(a: &ApercuDpae) -> Vec<Encart> {
     let mut e = Vec::new();
+    // Deja deposee en reel, ses embauches sont celles qu'elle a declarees elle-meme : rien n'est a reecrire.
+    if let Some(deja) = &a.deja_depose {
+        e.push(Encart::de(socle::ecran::EtatDEcran::Fait, crate::apercu_dsn::deja_depose_le(deja, "Déposée"), "La déposer de nouveau ne déclare rien de plus."));
+        return e;
+    }
     let deja = a.embauches.iter().filter(|x| x.deja_declaree).count();
     if deja > 0 {
         e.push(Encart::de(
@@ -583,10 +624,6 @@ fn encarts_du_depot(a: &ApercuDpae) -> Vec<Encart> {
             format!("{} déjà envoyée{}", socle::ecran::compte(deja, "embauche", "embauches"), if deja > 1 { "s" } else { "" }),
             "Une embauche ne se déclare qu'une fois : écrivez les DPAE du mois de nouveau, pour celles qui restent à déclarer.",
         ));
-    }
-    if let Some(deja) = &a.deja_depose {
-        let (titre, phrase) = crate::apercu_dsn::deja_depose_dit(deja);
-        e.push(Encart::de(socle::ecran::EtatDEcran::AFaire, titre, phrase));
     }
     if a.mode != Some(Mode::Reel) {
         e.push(Encart::de(socle::ecran::EtatDEcran::Information, ENVOI_DE_TEST.0, ENVOI_DE_TEST.1));
@@ -1290,13 +1327,15 @@ pub(crate) fn bilan_repetition_route(escalier: &crate::guichet::Escalier, charge
 pub(crate) struct DeclarationEcrite {
     mois: Mois,
     nom: NomDeFichier,
+    /// Sa sorte, que son nom dit (`SorteDePieceProduite::du_nom`) : une DSN, une DPAE, un amorcage, un signalement.
+    sorte: SorteDePieceProduite,
 }
 
 impl DeclarationEcrite {
     /// La declaration `nom` des sorties du mois `mois` ; un nom qui n'est pas celui d'une declaration se refuse.
     pub(crate) fn de(mois: Mois, nom: NomDeFichier) -> R<DeclarationEcrite> {
         match SorteDePieceProduite::du_nom(nom.texte()) {
-            Some((s, _)) if s.est_une_declaration() => Ok(DeclarationEcrite { mois, nom }),
+            Some((s, _)) if s.est_une_declaration() => Ok(DeclarationEcrite { mois, nom, sorte: s }),
             _ => Err(socle::refus!("{} n'est pas une déclaration : une DSN, une DPAE ou un signalement.", nom)),
         }
     }
@@ -1563,7 +1602,7 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
     let ecrite = dit.phrase;
     let fictive = compagnie::installation::est_fictive(&ctx.racine)?;
     // Une compagnie dont rien ne part le dit dans la boite.
-    let joue = compagnie::bridage::branchement(&ctx.racine)?.joue();
+    let joue = compagnie::demo::branchement(&ctx.racine)?.joue();
     // UN TEST QUI ATTEND SON COMPTE RENDU le fait chercher (`bilan-repetition`), tant que son suivi n'a pas passe son delai.
     let attendre = |r: &Repetition| {
         let en_test = r.etat == etats::EtatDuTest::EnTest;

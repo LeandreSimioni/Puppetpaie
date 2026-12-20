@@ -20,6 +20,7 @@ pub mod fabrique;
 pub mod fin_de_contrat;
 pub mod marqueurs;
 pub mod motif_de_virement;
+pub mod virement_sepa;
 pub mod fiche_questionnaire;
 pub mod fiche_recapitulative;
 pub mod libelles_courts;

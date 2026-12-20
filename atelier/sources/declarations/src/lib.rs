@@ -16,6 +16,7 @@ pub mod dsn;
 pub mod dsn_ecrite;
 pub mod dsn_lue;
 pub mod echeance_dsn;
+pub mod en_clair;
 pub mod etats_organismes;
 pub mod fctu;
 pub mod formats;

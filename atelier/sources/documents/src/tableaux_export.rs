@@ -384,6 +384,9 @@ colonnes_des_etats! {
         Code = "code", "Code";
         Commune = "commune", "Commune";
         Compte = "compte", "Compte";
+        /// Le compte d'un salarie ou se vire son salaire, abrege a ses quatre premiers et quatre derniers caracteres
+        /// (`virement_sepa::iban_abrege`).
+        Iban = "iban", "IBAN";
         Contrat = "contrat", "Contrat";
         ContratType = "contrat_type", "Type de contrat";
         Cp = "cp", "Code postal";
@@ -833,6 +836,14 @@ pub struct Tableau {
     pub format: FormatDExport,
     #[serde(serialize_with = "nom_du_fichier")]
     pub fichier: Option<PathBuf>,
+    /// Le fichier de virements pour la banque que l'etat des virements ecrit a cote de son PDF
+    /// (`virement_sepa::RemiseDeVirements`) ; aucun pour un autre etat, ni quand un compte manque.
+    #[serde(serialize_with = "nom_du_fichier", skip_serializing_if = "Option::is_none")]
+    pub fichier_pour_la_banque: Option<PathBuf>,
+    /// Ce que l'etat dit sous son titre, apres sa periode (l'etat des virements : le compte debite) ; le PDF l'ecrit dans
+    /// son sous-titre, la route dans le rang de son titre.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sous_titre: Option<String>,
     pub sous_totaux: bool,
     pub avec_total: bool,
     pub donnees_personnelles: bool,
@@ -887,6 +898,8 @@ impl Tableau {
             mois: Vec::new(),
             format: FormatDExport::Csv,
             fichier: None,
+            fichier_pour_la_banque: None,
+            sous_titre: None,
             sous_totaux: true,
             avec_total: true,
             donnees_personnelles: false,
@@ -1034,7 +1047,7 @@ fn classe_html(sorte: SorteDeRangee) -> Option<&'static str> {
     match sorte {
         SorteDeRangee::Ligne => None,
         SorteDeRangee::Detail => Some("detail"),
-        SorteDeRangee::SousTotal => Some("total"),
+        SorteDeRangee::SousTotal | SorteDeRangee::Partie => Some("total"),
         SorteDeRangee::TotalGeneral => Some("general"),
     }
 }
@@ -1062,7 +1075,7 @@ fn rangees(t: &Tableau) -> Vec<(&Ligne, SorteDeRangee)> {
 /// quand il y en a plusieurs ; chaque cellule deja dite, comme au fichier.
 pub fn ecran(t: &Tableau) -> socle::ecran::TableauRendu {
     use socle::ecran::{ColonneRendue, RangeeRendue, TableauRendu};
-    let colonnes = t.colonnes.iter().map(|c| ColonneRendue { libelle: c.libelle.clone().into(), a_droite: c.a_droite(), discrete: false, parties: &[], visee: false, pastille: false }).collect();
+    let colonnes = t.colonnes.iter().map(|c| ColonneRendue { libelle: c.libelle.clone().into(), a_droite: c.a_droite(), discrete: false, parties: &[], visee: false, pastille: false, fichier: false }).collect();
     let rangee = |l: &Ligne, sorte: SorteDeRangee| RangeeRendue::de(sorte, t.colonnes.iter().map(|c| Some(cellule_lisible(l, c, sorte)).filter(|s| !s.is_empty())).collect());
     let plusieurs = t.sections.len() > 1;
     let mut out = Vec::new();
@@ -1274,7 +1287,7 @@ pub fn xlsx_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
     for (d, genre) in rangees(t) {
         let (gras, corps) = match genre {
             SorteDeRangee::TotalGeneral => (true, 12),
-            SorteDeRangee::SousTotal => (true, CORPS_DU_CLASSEUR),
+            SorteDeRangee::SousTotal | SorteDeRangee::Partie => (true, CORPS_DU_CLASSEUR),
             SorteDeRangee::Ligne | SorteDeRangee::Detail => (false, CORPS_DU_CLASSEUR),
         };
         // Le detail d'une ligne, comme au PDF : en gris, sa premiere case ecrite en retrait (`en_retrait`).
@@ -1365,8 +1378,25 @@ const MARGE_CELLULE: pdf::Mesure = mesure!("3");
 /// La ligne de texte la plus longue, en caracteres, avant qu'elle raccourcisse.
 const LIGNE_DE_TEXTE: usize = 40;
 
+/// La largeur d'un mot, en caracteres moyens (`CHASSE`) : une majuscule, un « … », un M sont plus larges que la
+/// moyenne, un i ou un point plus etroits (les avances de Liberation Sans, la police des etats, en milliemes : 556 pour
+/// un chiffre, 667 a 778 pour une majuscule, 833 pour M et m, 1000 pour « … », 222 a 278 pour i, l, le point). Le mot le
+/// plus long d'une colonne s'y mesure ainsi : il ne se coupe jamais en son milieu.
+fn largeur_d_un_mot(mot: &str) -> pdf::Mesure {
+    mot.chars()
+        .map(|c| match c {
+            'M' | 'W' | 'm' | '…' => mesure!("1.8"),
+            'C' | 'D' | 'G' | 'H' | 'N' | 'O' | 'Q' | 'R' | 'U' | 'w' => mesure!("1.4"),
+            'i' | 'j' | 'l' | 'f' | 't' | 'r' | 'I' | '.' | ',' | ':' | ';' | '\'' | '!' | '|' => mesure!("0.6"),
+            c if c.is_uppercase() => mesure!("1.25"),
+            _ => pdf::Mesure::UN,
+        })
+        .sum()
+}
+
 /// La largeur de chaque colonne, en fraction de la largeur utile. Une longueur s'y compte en caracteres (gonfles d'un
-/// dixieme pour un total, de trois pour le total general), une largeur en points.
+/// dixieme pour un total, de trois pour le total general), le mot le plus long par `largeur_d_un_mot` ; une largeur en
+/// points.
 pub(crate) fn fractions(entetes: &[(String, bool)], rangees: &[(Vec<String>, SorteDeRangee)], utile: pdf::Mesure) -> Vec<pdf::Mesure> {
     use pdf::Mesure;
     let n = entetes.len();
@@ -1376,9 +1406,9 @@ pub(crate) fn fractions(entetes: &[(String, bool)], rangees: &[(Vec<String>, Sor
     for (i, (libelle, _)) in entetes.iter().enumerate() {
         mot_entete[i] = libelle.split(socle::texte::blanc).map(|m| m.chars().count()).fold(0, usize::max) * Mesure::UN;
     }
-    let gonfle = |caracteres: usize, genre: SorteDeRangee| {
+    let gonfle = |caracteres: Mesure, genre: SorteDeRangee| {
         let gonflement = match genre {
-            SorteDeRangee::SousTotal => mesure!("1.1"),
+            SorteDeRangee::SousTotal | SorteDeRangee::Partie => mesure!("1.1"),
             SorteDeRangee::TotalGeneral => mesure!("1.3"),
             SorteDeRangee::Ligne | SorteDeRangee::Detail => Mesure::UN,
         };
@@ -1386,9 +1416,9 @@ pub(crate) fn fractions(entetes: &[(String, bool)], rangees: &[(Vec<String>, Sor
     };
     for (cellules, genre) in rangees {
         for (i, c) in cellules.iter().take(n).enumerate() {
-            plus_long[i] = plus_long[i].max(gonfle(c.chars().count(), *genre));
+            plus_long[i] = plus_long[i].max(gonfle(c.chars().count() * Mesure::UN, *genre));
             for m in c.split(socle::texte::blanc).filter(|m| !m.is_empty()) {
-                plus_long_mot[i] = plus_long_mot[i].max(gonfle(m.chars().count(), *genre));
+                plus_long_mot[i] = plus_long_mot[i].max(gonfle(largeur_d_un_mot(m), *genre));
             }
         }
     }
@@ -1576,7 +1606,12 @@ fn en_retrait(mut cellules: Vec<String>, genre: SorteDeRangee) -> Vec<String> {
 /// `pdf_tableau` : A4 dans le sens de l'etat (`Tableau::orientation`), l'en-tete des colonnes a chaque page, un pied
 /// numerote.
 pub fn pdf_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
-    let sous = format!("{}{}", t.periode, if t.donnees_personnelles { " — porte des données personnelles" } else { "" });
+    // Sous le titre : la periode, ce qui la precise quand l'etat le dit, et s'il porte des donnees personnelles.
+    let morceaux: Vec<&str> = std::iter::once(t.periode.as_str())
+        .chain(t.sous_titre.as_deref())
+        .chain(t.donnees_personnelles.then_some("porte des données personnelles"))
+        .collect();
+    let sous = morceaux.join(" — ");
     let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangees(t).into_iter().map(|(d, genre)| (t.colonnes.iter().map(|c| cellule_lisible(d, c, genre)).collect(), genre)).collect();
     let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangs.into_iter().map(|(cellules, genre)| (en_retrait(cellules, genre), genre)).collect();
     let entetes: Vec<(String, bool)> = t.colonnes.iter().map(|c| (c.libelle.clone(), c.a_droite())).collect();

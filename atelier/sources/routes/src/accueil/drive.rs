@@ -96,7 +96,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::CompagnieOuvrir,
         geste: "Désigner une compagnie de ce poste à ouvrir : la fenêtre l'ouvre.",
         charge: &ChargeOuvrir::CHARGE,
-        exemple: r#"{"compagnie":"fictive:ajoutee-la-reprise-d-essai"}"#,
+        exemple: r#"{"compagnie":"cie:la-reprise-d-essai"}"#,
         rend: "apres (ouvrir), ouvrir (la compagnie, que la fenêtre ouvre), nom, chemin (le --racine de ses routes), phrase",
         refus: &[MANQUE, Refus { classe: Classe::Refuse, corriger: "une compagnie que compagnies montre (une reprise pas finie n'en est pas encore une) ; rien n'est ouvert" }],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
@@ -388,10 +388,10 @@ fn geste_reprendre(dossier: &IdDrive, boite: Vec<String>) -> GesteDeRoute<GesteD
 
 /// CE QUE LA BOITE DE « REPRENDRE » DIT DE LA MAIN, AVANT LE GESTE : allee au bout, la reprise du dossier `vu` d'une
 /// compagnie la prend (`restauration::prendre_la_main`), et ce que cela change pour le poste qui la tenait. Rien pour
-/// l'ancienne sauvegarde commune, ni pour une compagnie qui ne sauvegarde pas (`bride` : elle revient fictive).
+/// l'ancienne sauvegarde commune, ni pour une compagnie qui ne sauvegarde pas (`fictive` : elle revient fictive).
 /// `ce_poste` : ce poste, tel que la main le nomme (sans lui, la reprise dira pourquoi elle ne la prend pas).
-fn la_main_qu_elle_prendra(vu: &DossierVu, bride: bool, ce_poste: &R<compagnie::sauvegarde::PosteSurLeDrive>) -> Option<String> {
-    if bride || compagnie::bridage::paquet_soude() || !matches!(vu.genre, GenreDuDossier::Compagnie(_)) {
+fn la_main_qu_elle_prendra(vu: &DossierVu, fictive: bool, ce_poste: &R<compagnie::sauvegarde::PosteSurLeDrive>) -> Option<String> {
+    if fictive || !matches!(vu.genre, GenreDuDossier::Compagnie(_)) {
         return None;
     }
     Some(match &vu.main {
@@ -416,15 +416,15 @@ fn geste_abandonner(reprise: &IdDeCompagnie, nom: &str) -> GesteDeRoute<GesteDeL
         .disant(vec![boite])
 }
 
-/// Ce que dit une reprise reelle commencee qui ne continue pas sur une installation en demo (`reelle_en_demo`).
+/// Ce que dit une reprise reelle commencee qui ne continue pas dans la demo en ligne (`reelle_en_demo`).
 const REELLE_EN_DEMO: &str = "Elle a commencé pour une compagnie réelle, et le logiciel est en démo : elle ne continue que hors démo. L'abandonner pour la reprendre en démo.";
 
-/// UNE REPRISE REELLE COMMENCEE (`compagnies/`) NE SE CONTINUE PAS SUR UNE INSTALLATION EN DEMO : allee au bout, elle
+/// UNE REPRISE REELLE COMMENCEE (`compagnies/`) NE SE CONTINUE PAS DANS LA DEMO EN LIGNE : allee au bout, elle
 /// serait une compagnie reelle que la demo ne liste pas (`installation::liste_de`), et « Ouvrir la compagnie » se
-/// refuserait. L'inverse se continue : une installation debloquee liste les fictives, une reprise commencee dans
+/// refuserait. L'inverse se continue : un poste liste les fictives, une reprise commencee dans
 /// `fictives/` y finit fictive et s'ouvre.
-fn reelle_en_demo(inst: &Path, id: &IdDeCompagnie) -> bool {
-    matches!(id, IdDeCompagnie::Cie(_)) && compagnie::bridage::est_bride_de(inst)
+fn reelle_en_demo(id: &IdDeCompagnie) -> bool {
+    matches!(id, IdDeCompagnie::Cie(_)) && compagnie::demo::dans_le_navigateur()
 }
 
 /// Le rang d'une reprise pas finie que rien ne continue d'ici : `titre`, ce qu'elle `dit`, et le geste qui l'abandonne.
@@ -453,7 +453,7 @@ fn rang_a_abandonner(titre: String, dit: Vec<String>, reprise: &IdDeCompagnie, n
 /// encart, en mots, et ne ferme rien ; seul « Reprendre » ne se propose pas tant que ce poste ne se lit pas.
 pub(crate) fn compagnies(inst: &Path) -> R<CompagniesDuDrive> {
     let mut encarts = vec![Encart::de(EtatDEcran::Information, "", "Une compagnie sauvegardée dans votre Drive revient sur ce poste, telle qu'elle y est, dans un dossier neuf.")];
-    if compagnie::bridage::est_bride_de(inst) {
+    if compagnie::demo::le_plus_ajoute_une_fictive(inst)? {
         encarts.push(Encart::de(EtatDEcran::Information, "Logiciel en démo", "La compagnie reprise sera une compagnie fictive : on y regarde tout, rien n'en part."));
     }
     let lu = crate::coffre::compte_de_l_accueil(inst);
@@ -558,7 +558,7 @@ pub(crate) fn compagnies(inst: &Path) -> R<CompagniesDuDrive> {
                 montrees.push(racine);
                 let depuis = socle::paris::ecrit::saisie::texte(r.depuis);
                 let mut gestes = Vec::new();
-                if reelle_en_demo(inst, id) {
+                if reelle_en_demo(id) {
                     dit.push(format!("Une reprise commencée sur ce poste le {} n'est pas finie.", depuis));
                     dit.push(REELLE_EN_DEMO.to_string());
                     gestes.push(geste_abandonner(id, &vu.nom).principal());
@@ -577,7 +577,7 @@ pub(crate) fn compagnies(inst: &Path) -> R<CompagniesDuDrive> {
             }
             CeQuOnEnFait::Neuve => {
                 let mut boite = vec![format!("« {} » revient sur ce poste dans un dossier neuf. Son coffre revient aussi ; l'écran de fin de reprise dit ce qu'il reste à faire pour lui.", vu.nom)];
-                boite.extend(la_main_qu_elle_prendra(vu, compagnie::bridage::est_bride_de(inst), &ce_poste));
+                boite.extend(la_main_qu_elle_prendra(vu, compagnie::demo::le_plus_ajoute_une_fictive(inst)?, &ce_poste));
                 let gestes = if se_reprend { vec![geste_reprendre(&vu.id, boite)] } else { Vec::new() };
                 (Pastille::de(EtatDEcran::Information, "dans le Drive"), gestes)
             }
@@ -628,14 +628,14 @@ pub(crate) fn oublier(inst: &Path) -> R<DriveOublie> {
 }
 
 /// LA COMPAGNIE OU REVIENT LE DOSSIER `vu` : celle de la reprise commencee de ce dossier (`commencee`) ; sinon un dossier
-/// neuf, comme « Ajouter une compagnie » le fait (une fictive ajoutee d'un logiciel bride, une compagnie reelle sinon), ou
+/// neuf, comme « Ajouter une compagnie » le fait (`demo::le_plus_ajoute_une_fictive` : une fictive ajoutee, ou reelle), ou
 /// la reprise pose sa marque avant toute autre chose. Rend son identifiant, sa racine, et si elle est neuve.
-fn ou_revient(inst: &Path, vu: &DossierVu, bride: bool, commencee: Option<&Commencee>) -> R<(IdDeCompagnie, PathBuf, bool)> {
+fn ou_revient(inst: &Path, vu: &DossierVu, fictive: bool, commencee: Option<&Commencee>) -> R<(IdDeCompagnie, PathBuf, bool)> {
     if let Some((id, racine, _)) = commencee {
         return Ok((id.clone(), racine.clone(), false));
     }
     let nom = compagnie::installation::nom_de_dossier(&vu.nom);
-    let (id, racine) = if bride {
+    let (id, racine) = if fictive {
         IdDeCompagnie::libre(inst, IdDeCompagnie::Fictive, &NomDeFichier::lire(&format!("{}{}", PREFIXE_AJOUTEE, nom))?)?
     } else {
         IdDeCompagnie::libre(inst, IdDeCompagnie::Cie, &NomDeFichier::lire(&nom)?)?
@@ -651,7 +651,7 @@ fn ou_revient(inst: &Path, vu: &DossierVu, bride: bool, commencee: Option<&Comme
 /// refuse (`ce_qu_on_en_fait`). ALLEE AU BOUT : chaque fichier est descendu, sauf ceux qui ne descendront jamais par cette
 /// voie (`Restauration::complete` : ni la connexion tombee, que la panne dit, ni un fichier a retenter), et la fiche
 /// Entreprise est revenue et se lit (sans elle, ce ne serait pas une compagnie) ; alors
-/// une fictive (d'un logiciel bride ou commencee dans `fictives/`) recoit sa marque de fictive ajoutee (rien
+/// une fictive (de la demo en ligne, ou commencee dans `fictives/`) recoit sa marque de fictive ajoutee (rien
 /// n'en part), son coffre descendu du Drive se range s'il ne s'ouvrira pas ici (`restauration::a_faire`), sa marque
 /// s'efface, et l'ecran de fin de reprise propose de l'ouvrir. Sinon la marque reste, et l'ecran propose de continuer
 /// quand une nouvelle tentative peut changer quelque chose, et d'abandonner. Un refus de la restauration n'ecrit rien : le
@@ -681,17 +681,17 @@ pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
     };
     // LA DEMO SE LIT SUR LE DOSSIER : une reprise commencee dans `fictives/` reste une fictive, une commencee dans
     // `compagnies/` reste reelle, quelle que soit l'installation quand elle continue ; une neuve suit l'installation.
-    let bride = match commencee {
+    let fictive = match commencee {
         Some((id, _, _)) => matches!(id, IdDeCompagnie::Fictive(_)),
-        None => compagnie::bridage::est_bride_de(inst),
+        None => compagnie::demo::le_plus_ajoute_une_fictive(inst)?,
     };
-    if let Some((id, _, _)) = commencee.filter(|(id, _, _)| reelle_en_demo(inst, id)) {
+    if let Some((id, _, _)) = commencee.filter(|(id, _, _)| reelle_en_demo(id)) {
         return Ok(arretee(&vu, id.clone(), REELLE_EN_DEMO, "Reprise pas finie : elle ne continue pas sur ce logiciel en démo.", None, false));
     }
     // CE QUE LE GESTE « REPRENDRE » D'UNE REPRISE PAS FINIE DIT DE LA MAIN, comme celui de la liste (`compagnies`).
-    let la_main_a_venir = la_main_qu_elle_prendra(&vu, bride, &compagnie::sauvegarde::PosteSurLeDrive::de_ce_poste(inst));
+    let la_main_a_venir = la_main_qu_elle_prendra(&vu, fictive, &compagnie::sauvegarde::PosteSurLeDrive::de_ce_poste(inst));
     let reprendre_dit = |debut: String| -> Vec<String> { std::iter::once(debut).chain(la_main_a_venir.clone()).collect() };
-    let (id, racine, neuve) = ou_revient(inst, &vu, bride, commencee)?;
+    let (id, racine, neuve) = ou_revient(inst, &vu, fictive, commencee)?;
     // Une restauration du dossier a la fois (`VerrouDeRestauration`, que `restaurer` rafraichit a chaque fichier) ; une
     // reprise continuee abandonnee entre-temps ne se recree pas.
     let verrou = compagnie::restauration::VerrouDeRestauration::prendre(&racine)?;
@@ -752,13 +752,13 @@ pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
     let mut main = MainDeLaReprise::PasAPrendre;
     let mut incidents = r.incidents.clone();
     if au_bout {
-        if bride {
+        if fictive {
             let marqueur = Marqueur {
                 copie_de: format!("{} ajoutee sur ce poste", MARQUE_FICTIVE),
                 fictive: None,
                 ajoutee: Some(true),
                 quand: Some(socle::temps::secondes().a_la_seconde()),
-                quoi: "Une compagnie reprise du Drive sur ce poste, le logiciel etant bride : tout s'y fait, rien n'en part vers un organisme ni vers une personne.".to_string(),
+                quoi: "Une compagnie reprise du Drive dans la demo en ligne : tout s'y fait, rien n'en part vers un organisme ni vers une personne.".to_string(),
             };
             socle::ecriture::ecrire_json(&racine.join(MARQUEUR), &marqueur, 2)?;
         } else {

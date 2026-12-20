@@ -10,3 +10,4 @@ mod aer;
 mod bordereau;
 mod contrat_ecrit;
 mod motif_de_virement;
+mod virement_sepa;

@@ -507,12 +507,12 @@ fn page(corps: &str, jeton: &socle::secret::Secret, noms: &[&str]) -> String {
     )
 }
 
-/// L'accueil : son gabarit ; ses tuiles, et au deblocage la question de garder les compagnies creees en demo, sont
+/// L'accueil : son gabarit ; ses tuiles, et la question de garder les compagnies creees en demo, sont
 /// l'ecran que rend la route `compagnies`, que la page pose (`js/avance.js`). La version, sous le nom, comme dans la page
-/// d'une compagnie ; sous elle, rien qu'un logiciel bride ne dise (la demo).
+/// d'une compagnie ; sous elle, ce que la demo en ligne dit d'elle-meme.
 fn page_accueil() -> String {
-    let bride = compagnie::bridage::est_bride_de(&installation::base());
-    ACCUEIL.replace("{{EMPREINTE}}", &empreinte()).replace("{{SOUS_TITRE}}", if bride { "des compagnies fictives, et rien ne part" } else { "" })
+    let en_ligne = compagnie::demo::dans_le_navigateur();
+    ACCUEIL.replace("{{EMPREINTE}}", &empreinte()).replace("{{SOUS_TITRE}}", if en_ligne { "des compagnies fictives, et rien ne part" } else { "" })
 }
 
 /// La couleur de la compagnie, posee dans sa page ; la copie de developpement garde celle de la charte.
@@ -545,7 +545,7 @@ pub fn page_logiciel(racine: &Path, jeton: &socle::secret::Secret, noms: &[&str]
         .replace("{{STYLE_COMPAGNIE}}", &style_de_la_compagnie(racine)?)
         .replace("{{PHRASES}}", &socle::ecriture::json_en_ligne(&PHRASES_DE_LA_FENETRE))
         // La version se lit a cote de « Logiciel a jour » (`maj::Recherche::etat`) ; sous le nom, la demo seule.
-        .replace("{{VERSION_DITE}}", if compagnie::bridage::est_bride() { "d&eacute;mo" } else { "" });
+        .replace("{{VERSION_DITE}}", if compagnie::demo::dans_le_navigateur() { "d&eacute;mo" } else { "" });
     let cale = cale(jeton, noms);
     // Avant le PREMIER script de la page (`/js/montrer.js`, puis `/js/tuyau.js`, qui definit `api`) : la cale doit exister
     // avant eux.
@@ -640,7 +640,7 @@ impl Fenetre {
         std::fs::write(&journal, "").map_err(|e| socle::echec::du_disque(&journal, &e))?;
         *tenu(&self.journal) = Some(journal);
         self.ecrire(&format!("Compagnie : {}\n", racine.display()));
-        if compagnie::bridage::est_bride() || installation::est_fictive(&racine)? {
+        if compagnie::demo::dans_le_navigateur() || installation::est_fictive(&racine)? {
             self.ouvrir(racine)?;
             return Ok(());
         }
@@ -785,7 +785,7 @@ impl Fenetre {
                 secondes: socle::temps::secondes(),
                 scenario: enr.map(|e| e.dossier().display().to_string()),
                 compagnie: ouverte.as_ref().map(|r| r.display().to_string()),
-                simulee: ouverte.as_deref().map(compagnie::bridage::branchement).transpose()?.is_some_and(|b| b.joue()),
+                simulee: ouverte.as_deref().map(compagnie::demo::branchement).transpose()?.is_some_and(|b| b.joue()),
                 ajoutee: ouverte.as_deref().map(installation::est_ajoutee).transpose()?.is_some_and(|a| a),
             }),
             "jour" => {
@@ -1428,7 +1428,7 @@ impl Fenetre {
             return interdit;
         }
         // Une piece fictive ne se sert que d'une compagnie dont les envois sont joues ; un marqueur illisible ne le dit pas.
-        let joue = match compagnie::bridage::branchement(&racine) {
+        let joue = match compagnie::demo::branchement(&racine) {
             Ok(b) => b.joue(),
             Err(e) => {
                 self.ecrire(&format!("{}\n", e.phrase));

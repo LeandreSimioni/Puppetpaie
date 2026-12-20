@@ -2531,10 +2531,12 @@ impl Cle {
             // 03/12/2026).
             Cle::Dates | Cle::Planning | Cle::MoisRappele => Some(1),
             Cle::Quantite | Cle::Base => Some(2),
-            // Le taux majore se choisit la ou les autres lignes disent leur taux. Le montant d'une ligne au montant se saisit
-            // sous le taux, et la colonne « Montant » montre toujours ce que la ligne paie, calcule (maquette validee par
-            // Leandre le 02/12/2026 : « on remplit sous Taux, on lit sous Montant »).
-            Cle::Taux | Cle::Majore | Cle::TauxMajoration | Cle::Montant => Some(3),
+            // Le taux majore se choisit la ou les autres lignes disent leur taux.
+            Cle::Taux | Cle::Majore | Cle::TauxMajoration => Some(3),
+            // Le montant d'une ligne au montant (un defraiement au reel, une prime) se tape la ou il se lit, sous
+            // « Montant » (Leandre, 19/12/2026 : « c'est mieux une case montant ») ; une autre ligne y montre ce qu'elle
+            // paie, calcule.
+            Cle::Montant => Some(4),
             Cle::Heures | Cle::Lieu | Cle::Territoire | Cle::Pays | Cle::Affectation | Cle::Cases | Cle::Genre => None,
         }
     }

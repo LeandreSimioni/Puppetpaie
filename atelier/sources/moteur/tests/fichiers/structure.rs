@@ -200,12 +200,19 @@ const CHOIX: usize = 100;
 
 /// Les Treteaux du Banc au 02/11, avant son premier jour joue : une compagnie configuree, FULLER en saisie.
 fn treteaux(test: &str) -> PathBuf {
+    treteaux_avec(test, |_| None)
+}
+
+/// Les Treteaux du Banc de `treteaux`, et le geste que `de_plus` ajoute a la fin de leur scenario, avec ce qu'il pose
+/// dans le dossier du scenario (des pieces a importer : la fabrique des fictives les reprend).
+fn treteaux_avec(test: &str, de_plus: impl FnOnce(&Path) -> Option<Value>) -> PathBuf {
     let d = dossier_de_test("structure", test);
     let sc = d.join("scenario");
     std::fs::create_dir_all(&sc).unwrap();
     let gestes = std::fs::read_to_string(scenario("treteaux-du-banc").join("gestes.jsonl")).unwrap();
-    let debut: Vec<&str> = gestes.lines().take_while(|l| !l.contains("\"geste\":\"jour\"")).collect();
-    std::fs::write(sc.join("gestes.jsonl"), debut.join("\n") + "\n").unwrap();
+    let mut lignes: Vec<String> = gestes.lines().take_while(|l| !l.contains("\"geste\":\"jour\"")).map(String::from).collect();
+    lignes.extend(de_plus(&sc).map(|g| g.to_string()));
+    std::fs::write(sc.join("gestes.jsonl"), lignes.join("\n") + "\n").unwrap();
     rejouer_dossier(&sc, &d).1
 }
 
@@ -214,7 +221,28 @@ fn treteaux(test: &str) -> PathBuf {
 /// place.
 #[test]
 fn l_exemple_de_chaque_fiche_est_accepte() {
-    let c = treteaux("exemples");
+    // Les bulletins d'un ancien logiciel : un artiste (janvier 2026) et un permanent (mai 2025) dont aucune pièce ne dit
+    // la nature du contrat.
+    let (mut artiste, mut permanent) = (a_repetitions(), a_heures());
+    for a in [&mut artiste, &mut permanent] {
+        a.id.siret = "32520440200011";
+        a.id.entreprise[0] = "Les Tréteaux du Banc";
+    }
+    permanent.id.nom = "TARTEMPION";
+    permanent.id.nir = "185079999912388";
+    permanent.id.conges_spectacles = None;
+    permanent.cotisations.retain(|c| c.2 != "CONGÉS SPECTACLES");
+    // La fictive reprend son passe a la fabrique, par son scenario, comme une fictive livree : ces bulletins, et la DSN de
+    // mai 2025 de l'ancien logiciel, deposee sans la CASC-SVP (aucune adhesion, aucun rattachement), qui declare un
+    // contrat de l'artiste, et que la regularisation de 2025 lit (`casc-regularise`).
+    let c = treteaux_avec("exemples", |sc| {
+        let papiers = sc.join("papiers");
+        std::fs::create_dir_all(&papiers).unwrap();
+        pdf(vec![page_a(&artiste)], &papiers.join("artiste.pdf"));
+        pdf(vec![page_a(&permanent)], &papiers.join("permanent.pdf"));
+        std::fs::write(papiers.join("DSN_Mai2025.dsn"), DSN_MAI_2025_SANS_CASC).unwrap();
+        Some(json!({"route": "importer", "charge": {}, "pieces": {"dossier": {"chemin": "papiers", "dans_la_compagnie": "import"}}}))
+    });
     // Le serveur du filet et du développeur : un faux, sur cette machine ; il donne une identité de poste et accepte tout,
     // chaque action rendant sa forme (`editeur.rs`).
     let (filet, _) = crate::outils::serveur(|r| {
@@ -231,23 +259,7 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
     let boite = compagnie::problemes::boite_de(&c);
     std::fs::create_dir_all(boite.dossier().join("config")).unwrap();
     std::fs::write(boite.dossier().join("config/diagnostic.json"), json!({"serveur": filet}).to_string()).unwrap();
-    // Les bulletins d'un ancien logiciel, dans la boîte de l'import : un artiste (janvier 2026) et un
-    // permanent (mai 2025) dont aucune pièce ne dit la nature du contrat.
-    let (mut artiste, mut permanent) = (a_repetitions(), a_heures());
-    for a in [&mut artiste, &mut permanent] {
-        a.id.siret = "32520440200011";
-        a.id.entreprise[0] = "Les Tréteaux du Banc";
-    }
-    permanent.id.nom = "TARTEMPION";
-    permanent.id.nir = "185079999912388";
-    permanent.id.conges_spectacles = None;
-    permanent.cotisations.retain(|c| c.2 != "CONGÉS SPECTACLES");
-    std::fs::create_dir_all(c.join("import")).unwrap();
-    pdf(vec![page_a(&artiste)], &c.join("import/artiste.pdf"));
-    pdf(vec![page_a(&permanent)], &c.join("import/permanent.pdf"));
-    // La DSN de mai 2025 de l'ancien logiciel, deposee sans la CASC-SVP (aucune adhesion, aucun rattachement) : elle
-    // declare un contrat de l'artiste, et c'est elle que la regularisation de 2025 lit (`casc-regularise`).
-    std::fs::write(c.join("import/DSN_Mai2025.dsn"), DSN_MAI_2025_SANS_CASC).unwrap();    // Un permanent en CDI, arrete deux fois (un accident du travail, un deuil d'enfant) : ce que seul un contrat paye au mois
+    // Un permanent en CDI, arrete deux fois (un accident du travail, un deuil d'enfant) : ce que seul un contrat paye au mois
     // appelle (le maintien de salaire), et ce que ces motifs font declarer hors DSN.
     let cases = json!({"prenom_affichage": "Josef",
         "nom_affichage": "Svoboda", "nir": "1750544999001", "nir_cle": "19", "date_naissance": "1975-05-10", "lieu_naissance_affichage": "Villeneuve-sur-Loire",
@@ -298,16 +310,23 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
     let fuller = json!({"salarie": "FULLER", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs", "lignes": [{"rubrique": "cachet", "quantite": {"cachets": 1}, "taux": 150, "lieu": null, "dates": ["2026-11-27"], "planning": []}, {"rubrique": "repas", "quantite": {"unites": 1}, "taux": 25, "territoire": null, "cases": [], "lieu": null, "dates": ["2026-11-27"], "planning": []}]});
     let r = crate::outils::saisir(&c, "2026-11", None, &fuller, "2026-11-02");
     assert_eq!(r["ok"], json!(true), "la carte des exemples : {}", r);
-    // Les exemples la designent par son adresse : le troisieme engagement de l'annee (celui du scenario, puis le CDI).
+    // Les exemples la designent par son adresse : le sixieme engagement de l'annee (celui du scenario, ceux que la fabrique
+    // a repris des pieces, puis le CDI).
     assert_eq!(
         r["resultat"]["engagement"],
-        json!({"engagement": {"annee": 2026, "rang": 3}, "mois": "2026-11", "sorte": "engagement"}),
+        json!({"engagement": {"annee": 2026, "rang": 6}, "mois": "2026-11", "sorte": "engagement"}),
         "l'adresse de la carte des exemples n'est plus celle que leurs fiches ecrivent"
     );
     // Le retrait de l'engagement en dernier : les exemples des imprevus portent sur celui que valider-engagement pose.
     let mut fiches = catalogue();
     fiches.sort_by_key(|f| f.route == Route::RetirerEngagement);
     let inst = c.parent().unwrap().parent().unwrap();
+    // L'IMPORT ne reprend des pieces que dans une compagnie reelle d'un poste (`compagnie::demo::import_ferme`) : ses
+    // exemples se jouent sur une compagnie reelle neuve, dans une installation a part : la fiche Employeur de la compagnie
+    // des exemples et les pieces de sa boite, rien de ce que son import a deja pris ; l'import s'y fait pour de bon.
+    let importee = installation_a_part(&c, "import").1;
+    std::fs::copy(c.join("config/entreprise.json"), importee.join("config/entreprise.json")).unwrap();
+    crate::outils::copier(&c.join("import"), &importee.join("import"));
     // Une compagnie a son mot de passe du logiciel (la fenetre le fait poser a sa premiere ouverture) : celui que tape la
     // fausse demande des essais, qui seul ouvre son coffre ; la seance le garde, comme `moteur coffre seance`.
     let quand = socle::piece::Zone::lue("2026-11-02T00:00:00", socle::piece::format::InstantIso).valeur().unwrap();
@@ -325,6 +344,9 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
             // Le compte Google de l'accueil : son application et son jeton vivent sous l'installation.
             Route::DriveLier => google_autoriser(&c, &compagnie::installation::IdDeCompagnie::installation_de(&c), f.nom(), exemple),
             Route::DriveReprendre => drive_reprendre(&c, exemple),
+            Route::Importer | Route::ImportationNature | Route::ImportationBrut | Route::ImportationIdentite | Route::ImportationDeposer => {
+                route(&importee, f.nom(), exemple, "2026-11-02")
+            }
             // Une reprise coupee, a abandonner : un dossier de l'installation qui ne porte que sa marque (illisible : elle
             // s'abandonne de meme).
             Route::DriveAbandonner => {
@@ -455,7 +477,7 @@ fn le_premier_ecran_des_droits_est_ce_que_la_route_rend_sans_charge() {
 
 /// L'exemple de `drive-reprendre`, sur un faux Drive local (rien ne sort de la machine), apres celui de `drive-lier`
 /// (le jeton de l'accueil) : sous `PuppetPaie`, le dossier d'une compagnie (`cie-essai`, sa marque) dont la sauvegarde
-/// ne porte que sa fiche Employeur. L'installation des exemples est bridee : la compagnie reprise est une fictive.
+/// ne porte que sa fiche Employeur. L'installation des exemples est celle d'un poste : la compagnie reprise est reelle.
 fn drive_reprendre(c: &Path, exemple: Value) -> Value {
     let fiche = std::fs::read(c.join("config/entreprise.json")).unwrap();
     let md5 = envois::drive::EmpreinteMd5::des_octets(&fiche).texte().to_string();
@@ -481,8 +503,8 @@ fn drive_reprendre(c: &Path, exemple: Value) -> Value {
     });
     // En ligne de commande, la reprise lie d'abord le compte de l'accueil (rien ne le tient d'une commande a l'autre).
     let r = avec_le_navigateur(c, "drive-reprendre", exemple, &google);
-    let reprise = c.parent().unwrap().join("ajoutee-la-reprise-d-essai");
-    assert!(reprise.join("config/entreprise.json").is_file() && reprise.join("COPIE-DE-DEVELOPPEMENT.json").is_file(), "drive-reprendre : la compagnie reprise n'est pas là : {}", r);
+    let reprise = c.parent().unwrap().parent().unwrap().join("compagnies").join("la-reprise-d-essai");
+    assert!(reprise.join("config/entreprise.json").is_file() && !reprise.join("COPIE-DE-DEVELOPPEMENT.json").exists(), "drive-reprendre : la compagnie reprise n'est pas là : {}", r);
     r
 }
 
@@ -554,13 +576,14 @@ fn avec_le_navigateur(c: &Path, route: &str, exemple: Value, google: &str) -> Va
     serde_json::from_slice(&sortie).unwrap()
 }
 
-/// Une installation debloquee a part, montee pour un exemple : une compagnie creee en demo (`fictive:ajoutee-demo`), une
-/// fictive livree (`fictive:fictive-essai`), une compagnie reelle (`cie:la-compagnie`). Rend l'installation et la reelle.
+/// L'installation d'un poste, a part, montee pour un exemple : une compagnie creee en demo (`fictive:ajoutee-demo`, telle
+/// que la demo en ligne l'ajoute : son marqueur la dit ajoutee), une fictive livree (`fictive:fictive-essai`), une
+/// compagnie reelle (`cie:la-compagnie`). Rend l'installation et la reelle.
 fn installation_a_part(c: &Path, test: &str) -> (PathBuf, PathBuf) {
     let inst = crate::outils::installation(&dossier_de_test("structure", test), "2026.10.22");
-    crate::outils::brider(&inst);
-    ajouter_venant(&inst, "Demo", Venue::Neuve).unwrap();
-    crate::outils::debloquer(&inst);
+    let demo = inst.join("fictives").join("ajoutee-demo");
+    crate::outils::copier(&c.join("config"), &demo.join("config"));
+    std::fs::write(demo.join("COPIE-DE-DEVELOPPEMENT.json"), json!({"copie_de": "compagnie fictive ajoutee sur ce poste", "ajoutee": true, "quand": "2026-10-22T09:00:00", "quoi": "ajoutee"}).to_string()).unwrap();
     let reelle = ajouter_venant(&inst, "La Compagnie", Venue::Neuve).unwrap().racine;
     let livree = inst.join("fictives").join("fictive-essai");
     crate::outils::copier(&c.join("config"), &livree.join("config"));

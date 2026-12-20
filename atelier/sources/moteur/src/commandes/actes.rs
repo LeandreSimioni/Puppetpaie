@@ -40,7 +40,7 @@ pub fn pas_redirige(cadre: &super::Cadre, organisme: Organisme) -> bool {
         Organisme::Dsn => envois::redirection::VARIABLE_DSN,
         Organisme::Dpae => envois::redirection::VARIABLE_DPAE,
     };
-    envois::redirection::base(variable).is_none() && !matches!(compagnie::bridage::branchement(&cadre.racine), Ok(b) if b.joue())
+    envois::redirection::base(variable).is_none() && !matches!(compagnie::demo::branchement(&cadre.racine), Ok(b) if b.joue())
 }
 
 #[cfg(not(feature = "atelier"))]

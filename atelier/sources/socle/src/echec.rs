@@ -127,11 +127,11 @@ classes! {
     /// Un modele de contrat incomplet.
     ModeleIncomplet,
     /// Un envoi refuse a une fictive ajoutee (la demo).
-    EnvoiBride,
+    EnvoiDeDemo,
     /// La copie de developpement ne fait pas d'acte reel.
     CopieDeDeveloppement,
-    /// L'edition est bridee (la demo).
-    EditionBridee,
+    /// Une action vers l'editeur qui n'existe pas dans la demo en ligne.
+    AbsentDuNavigateur,
     /// Aucune boite courriel n'est posee.
     BoiteAbsente,
     /// Le contrat n'a pas de sortie.
@@ -218,9 +218,9 @@ impl Classe {
             | Classe::AmorcageImpossible
             | Classe::ActeReelRefuse
             | Classe::ModeleIncomplet
-            | Classe::EnvoiBride
+            | Classe::EnvoiDeDemo
             | Classe::CopieDeDeveloppement
-            | Classe::EditionBridee
+            | Classe::AbsentDuNavigateur
             | Classe::BoiteAbsente
             | Classe::SortieAbsente
             | Classe::OrdreTropPetit

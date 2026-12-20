@@ -1381,18 +1381,24 @@ pub(crate) fn jour_iso(texte: &str) -> Option<Jour> {
 
 
 /// UN JOUR DANS UNE DONNEE LUE (`serde`) : la forme qu'ecrit le moteur, `AAAA-MM-JJ`, et elle seule ; il s'ecrit de meme.
-/// Les autres formats de `lire` sont ceux d'une saisie ou d'une piece, qui se lisent avant d'entrer dans une donnee.
+/// Les autres formats de `lire` sont ceux d'une saisie (sa lecture, ci-dessous) ou d'une piece, qui se lit avant d'entrer
+/// dans une donnee.
 impl serde::Serialize for Jour {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         s.serialize_str(&self.iso())
     }
 }
 
+/// Dans une saisie (la charge d'une route, `forme::lire_saisie`), le jour se tape comme on l'ecrit : la saisie se met en
+/// forme par le logiciel, pas par la personne (atelier/AGENTS.md, « C'est au logiciel de mettre en forme »), et chaque
+/// format de `lire` s'y lit ; ce qui n'est pas une date se refuse tel qu'il est tape.
 impl<'de> serde::Deserialize<'de> for Jour {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Jour, D::Error> {
         let s = String::deserialize(d)?;
-        match Jour::lire(&s) {
-            Ok(j) if j.iso() == s => Ok(j),
+        let saisie = crate::forme::en_saisie();
+        match Jour::du_texte(&s) {
+            Some(j) if saisie || j.iso() == s => Ok(j),
+            _ if saisie => Err(serde::de::Error::custom(format!("« {} » n'est pas une date : jj/mm/aaaa", s.trim()))),
             _ => Err(serde::de::Error::custom(format!("{} n'est pas une date AAAA-MM-JJ", repr_texte(&s)))),
         }
     }
@@ -1449,9 +1455,13 @@ impl<'de> serde::Deserialize<'de> for DateOuJourEtMois {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<DateOuJourEtMois, D::Error> {
         let s = String::deserialize(d)?;
         match Jour::du_texte(&s) {
-            Some(j) if j.iso() == s => Ok(DateOuJourEtMois::Date(j)),
+            Some(j) if crate::forme::en_saisie() || j.iso() == s => Ok(DateOuJourEtMois::Date(j)),
             _ => DateOuJourEtMois::jour_et_mois(&s)
-                .ok_or_else(|| serde::de::Error::custom(format!("{} n'est pas une date AAAA-MM-JJ, ni un jour et un mois JJ/MM", repr_texte(&s)))),
+                .ok_or_else(|| serde::de::Error::custom(if crate::forme::en_saisie() {
+                    format!("« {} » n'est pas une date : jj/mm/aaaa, ou jj/mm", s.trim())
+                } else {
+                    format!("{} n'est pas une date AAAA-MM-JJ, ni un jour et un mois JJ/MM", repr_texte(&s))
+                })),
         }
     }
 }

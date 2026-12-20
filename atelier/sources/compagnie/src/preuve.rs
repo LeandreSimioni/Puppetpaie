@@ -56,7 +56,7 @@ pub fn a_taper(ctx: &Contexte, preuve: Option<&Preuve>) -> R<bool> {
     if preuve.is_some_and(|p| p.donnee.is_some() || p.motdepasse.as_ref().is_some_and(|m| !m.devoiler().is_empty())) {
         return Ok(false);
     }
-    if crate::bridage::branchement(&ctx.racine)?.joue() {
+    if crate::demo::branchement(&ctx.racine)?.joue() {
         return Ok(false);
     }
     #[cfg(not(feature = "atelier"))]
@@ -111,7 +111,7 @@ fn refus_atelier(ctx: &Contexte, _preuve: Option<&Preuve>, _demande: &DemandeDuM
     // UNE COMPAGNIE FICTIVE AUX ENVOIS SIMULES : son « acte reel » est joue (`FICTIF-…`), rien ne part -- comme dans le
     // binaire livre (`verifier_preuve_du_logiciel`). Le banc d'essai en vit : l'horloge y depose la DSN et la DPAE
     // « en reel ». Toute autre compagnie : refuse, mot de passe ou non (la commande `signatures` fait de meme).
-    if crate::bridage::branchement(&ctx.racine)?.joue() {
+    if crate::demo::branchement(&ctx.racine)?.joue() {
         return Ok("fictive".into());
     }
     Err(erreur(Classe::ActeReelRefuse, envois::redirection::REFUS_ACTE_REEL.to_string()))
@@ -120,7 +120,7 @@ fn refus_atelier(ctx: &Contexte, _preuve: Option<&Preuve>, _demande: &DemandeDuM
 #[cfg(not(feature = "atelier"))]
 fn verifier_preuve_du_logiciel(ctx: &Contexte, preuve: Option<&Preuve>, demande: &DemandeDuMotDePasse) -> R<String> {
     // LA COMPAGNIE FICTIVE : rien ne part, il n'y a rien a prouver.
-    if crate::bridage::branchement(&ctx.racine)?.joue() {
+    if crate::demo::branchement(&ctx.racine)?.joue() {
         return Ok("fictive".into());
     }
     refus_avant_la_preuve(ctx)?;

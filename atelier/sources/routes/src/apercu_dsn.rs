@@ -258,7 +258,7 @@ fn recapitulatif_dsn(ctx: &Contexte, compagnie: &engagement::variables::Variable
     let conforme = compare && absents.is_empty() && n_ecarts == 0;
     let s = |n: usize| if n > 1 { "s" } else { "" };
     let phrase = if conforme {
-        "Tous les contrats de la paie sont dans la DSN, tels que la paie les dit.".to_string()
+        "Le fichier porte tous les contrats de la paie, tels qu'elle les dit.".to_string()
     } else if compare {
         let mut p = Vec::new();
         if !absents.is_empty() {
@@ -471,19 +471,13 @@ impl CeQueDitLEtat {
     }
 }
 
-/// L'ENCART DU FICHIER DEJA DEPOSE (`deja`, sa ligne du journal) : redeposer le meme fichier ne remplace rien.
-pub(crate) fn deja_depose_dit(deja: &envois::ligne::Ligne) -> (&'static str, String) {
-    (
-        "Ce fichier a déjà été déposé",
-        format!(
-            "Le {}, en mode {}. Redéposer le même fichier ne remplace rien : un annule-et-remplace se produit, il ne se redépose pas.",
-            deja.quand().dit(),
-            match deja.mode() {
-                Mode::Reel => "réel",
-                Mode::Test => "test",
-            }
-        ),
-    )
+/// CE QUE DIT UNE DSN DEJA DEPOSEE, sous le titre qui dit quand : elle se corrige par sa paie, qui refait le fichier.
+pub(crate) const DSN_DEJA_DEPOSEE: &str = "La déposer de nouveau ne change rien : pour corriger, modifier la paie.";
+
+/// LE TITRE D'UN FICHIER DEJA DEPOSE EN REEL (`deja`, sa ligne du journal, `etats::deja_depose`) : `deposee` (« Déposée »,
+/// « Déposé »), et quand.
+pub(crate) fn deja_depose_le(deja: &envois::ligne::Ligne, deposee: &str) -> String {
+    format!("{} le {}", deposee, deja.quand().dit())
 }
 
 impl ApercuDsn {
@@ -492,13 +486,31 @@ impl ApercuDsn {
     /// refuse) ; sans couleur, rien a faire et pas encore pret (un test qui attend son compte rendu, un fichier code envoi
     /// de test). Son titre dit ce qu'elle est (le mois, ses salaries, ses contrats) ; sa phrase, chaque chose vraie, dans
     /// l'ordre : ce que le fichier dit compare a la paie, un fichier qui ne dit plus ce que disent les paies, le
-    /// remplacement qu'il porte, le prelevement a la source sur la grille par defaut, le fichier deja depose, chaque
-    /// avertissement de son ecriture (`avertissements`, avec les textes qu'il cite), ou en est son test, et ce qui ferme
-    /// le reel (un fichier code envoi de test, `self.mode` ; la raison que les depots ouverts donnent, `reel_ferme`).
+    /// remplacement qu'il porte, le prelevement a la source sur la grille par defaut, chaque avertissement de son ecriture
+    /// (`avertissements`, avec les textes qu'il cite), ou en est son test, et ce qui ferme le reel (un fichier code envoi
+    /// de test, `self.mode` ; la raison que les depots ouverts donnent, `reel_ferme`). DEJA DEPOSE EN REEL, son titre dit
+    /// quand (« Déposée le … »), et sa phrase une seule chose : rien de ce qui precedait le depot.
     pub(crate) fn encart_d_etat(&self, avertissements: &[crate::mois::AvisVu], reel_ferme: Option<&socle::texte::Phrase>) -> crate::Encart {
         use socle::ecran::EtatDEcran;
         let mut dit: Vec<CeQueDitLEtat> = Vec::new();
         let mut lire = Vec::new();
+        // DEJA DEPOSE EN REEL : il est parti ; ce qui se disait avant le depot (le test, ce qui ferme le reel, ce qu'il faut
+        // relever, refaire ou reecrire avant) ne se dit plus. Le titre dit quand ; la phrase, une seule chose : que les paies ont
+        // change depuis, quand le fichier ne dit plus ce qu'elles disent ; ce que la comparaison a la paie trouve a faire
+        // (un ecart, un absent, un recapitulatif illisible) ; sinon, que le deposer de nouveau ne change rien. Un signalement
+        // ne se corrige pas par la paie.
+        if let Some(deja) = &self.deja_depose {
+            let (etat, phrase) = match (self.signalement, &self.recapitulatif) {
+                (true, _) => (EtatDEcran::Fait, "Le déposer de nouveau ne déclare rien de plus.".to_string()),
+                (false, _) if self.ordres.is_none() => (EtatDEcran::AFaire, "Les paies du mois ont changé depuis son dépôt.".to_string()),
+                (false, Some(Recapitulatif::Illisible { titre, erreur })) => (EtatDEcran::AFaire, format!("{}. {}", titre.trim_end_matches('.'), erreur)),
+                (false, Some(Recapitulatif::Lu(r))) if r.etat == EtatDEcran::AFaire => (EtatDEcran::AFaire, r.phrase.clone()),
+                (false, _) => (EtatDEcran::Fait, DSN_DEJA_DEPOSEE.to_string()),
+            };
+            let remplace = self.remplace.iter().map(|r| format!(" Ce fichier remplace la déclaration {}.", r)).collect::<String>();
+            let titre = format!("{} : {}", deja_depose_le(deja, if self.signalement { "Déposé" } else { "Déposée" }), self.ce_qu_elle_est());
+            return crate::Encart::de(etat, titre, format!("{}{}", phrase, remplace));
+        }
         match &self.recapitulatif {
             Some(Recapitulatif::Lu(r)) => dit.push(CeQueDitLEtat::de(r.etat, r.phrase.clone())),
             Some(Recapitulatif::Illisible { titre, erreur }) => dit.push(CeQueDitLEtat::titree(EtatDEcran::AFaire, titre, erreur)),
@@ -532,10 +544,6 @@ impl ApercuDsn {
                 &format!("Prélèvement à la source : {} versement{} sur {} sans taux transmis", n, if n > 1 { "s" } else { "" }, self.pas_versements),
                 "Relever les retours avant de déposer ; sinon, la grille par défaut s'applique.",
             ));
-        }
-        if let Some(deja) = &self.deja_depose {
-            let (titre, phrase) = deja_depose_dit(deja);
-            dit.push(CeQueDitLEtat::titree(EtatDEcran::AFaire, titre, &phrase));
         }
         for a in avertissements {
             let e = a.en_encart(EtatDEcran::AFaire);

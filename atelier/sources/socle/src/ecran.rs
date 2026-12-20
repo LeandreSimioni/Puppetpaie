@@ -62,33 +62,42 @@ pub struct ColonneRendue {
     /// couleur de la rangee (`RangeeRendue::couleur`) ; absente : une autre.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub pastille: bool,
+    /// La colonne du fichier tel qu'il est ecrit (`du_fichier`) ; absente : une autre.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub fichier: bool,
 }
 
 impl ColonneRendue {
     /// Une colonne de texte.
     pub fn de_texte(libelle: &'static str) -> ColonneRendue {
-        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: false, parties: &[], visee: false, pastille: false }
+        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: false, parties: &[], visee: false, pastille: false, fichier: false }
     }
 
     /// Une colonne de nombres, a droite.
     pub fn de_nombres(libelle: &'static str) -> ColonneRendue {
-        ColonneRendue { libelle: libelle.into(), a_droite: true, discrete: false, parties: &[], visee: false, pastille: false }
+        ColonneRendue { libelle: libelle.into(), a_droite: true, discrete: false, parties: &[], visee: false, pastille: false, fichier: false }
     }
 
     /// La colonne de nombres de ce que vise la personne, dont l'en-tete se compose (« Pour 100 € / jour », la valeur que
     /// la charge dit).
     pub fn de_la_visee(libelle: String) -> ColonneRendue {
-        ColonneRendue { libelle: libelle.into(), a_droite: true, discrete: false, parties: &[], visee: true, pastille: false }
+        ColonneRendue { libelle: libelle.into(), a_droite: true, discrete: false, parties: &[], visee: true, pastille: false, fichier: false }
     }
 
     /// Une colonne qui precise la ligne, en retrait.
     pub fn discrete(libelle: &'static str) -> ColonneRendue {
-        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: true, parties: &[], visee: false, pastille: false }
+        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: true, parties: &[], visee: false, pastille: false, fichier: false }
     }
 
     /// La colonne de l'etat de chaque rangee, en pastille.
     pub fn de_l_etat(libelle: &'static str) -> ColonneRendue {
-        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: false, parties: &[], visee: false, pastille: true }
+        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: false, parties: &[], visee: false, pastille: true, fichier: false }
+    }
+
+    /// La colonne d'un fichier tel qu'il est ecrit (une ligne d'une DSN, une zone d'une DPAE) : la page la dit en
+    /// caracteres de machine, chaque caractere a sa place, les blancs qui ouvrent ou ferment une cellule rendus visibles.
+    pub fn du_fichier(libelle: &'static str) -> ColonneRendue {
+        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: false, parties: &[], visee: false, pastille: false, fichier: true }
     }
 
     /// La meme, qui tient les parties `parties` d'une rangee qui se saisit.
@@ -141,6 +150,10 @@ pub struct FichierEcrit {
     #[serde(serialize_with = "crate::fichiers::ecrire_chemin")]
     pub dossier: std::path::PathBuf,
     pub ouvrir: &'static str,
+    /// Les fichiers ecrits avec lui, dans le meme dossier (`FichierJoint`) : chacun sa phrase et son bouton, dans la
+    /// meme boite.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub avec: Vec<FichierJoint>,
 }
 
 impl FichierEcrit {
@@ -166,6 +179,7 @@ impl FichierEcrit {
             telecharger: if zip { "Télécharger le zip" } else { TELECHARGER_LE_FICHIER },
             dossier,
             ouvrir: "Ouvrir le dossier",
+            avec: Vec::new(),
         }
     }
 
@@ -173,8 +187,34 @@ impl FichierEcrit {
     pub fn sachant(self, a_savoir: Vec<String>) -> FichierEcrit {
         FichierEcrit { a_savoir, ..self }
     }
+
+    /// Le meme, et le fichier `joint`, ecrit avec lui, que la meme boite propose.
+    pub fn avec(mut self, joint: FichierJoint) -> FichierEcrit {
+        self.avec.push(joint);
+        self
+    }
 }
 
+
+/// UN FICHIER ECRIT AVEC UN AUTRE, dans le meme dossier, que la boite de l'autre propose (le fichier pour la banque de
+/// l'etat des virements, `FichierEcrit::avec`) : sa phrase, le fichier sous la compagnie et son nom, l'adresse ou la
+/// fenetre le sert et le bouton qui le telecharge ; son dossier et son titre sont ceux de l'autre.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct FichierJoint {
+    pub dit: String,
+    pub chemin: crate::fichiers::CheminRelatif,
+    pub nom: crate::fichiers::NomDeFichier,
+    pub adresse: String,
+    pub telecharger: &'static str,
+}
+
+impl FichierJoint {
+    /// Le fichier `fichier`, ecrit sous la compagnie `racine`, sa phrase `dit` et son bouton `telecharger`.
+    pub fn de(racine: &std::path::Path, fichier: &std::path::Path, dit: String, telecharger: &'static str) -> crate::echec::R<FichierJoint> {
+        let chemin = crate::fichiers::CheminRelatif::sous(racine, fichier)?;
+        Ok(FichierJoint { dit, nom: chemin.nom(), adresse: adresse_du_fichier_ecrit(&chemin), chemin, telecharger })
+    }
+}
 /// LES RANGEES QUI SE SAISISSENT DANS UN TABLEAU (les lignes prevues dans le tableau des paies de `droits-des-pieces`) :
 /// la case de la charge dont elles sont les rangees, et le bouton qui en retire une ; une rangee vide attend toujours en
 /// bas, et se remplit pour en ajouter une. Chaque colonne dit les parties qu'elle tient (`ColonneRendue::parties`), chaque rangee son rang dans la case
@@ -275,22 +315,26 @@ pub struct RangeeRendue {
     /// prelevement), que la page pose dans la bulle « i » de la case ; aucun : rien a dire.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub infos: Vec<Option<String>>,
+    /// CE QUE DIT CHAQUE CELLULE, une par colonne : la page l'ecrit devant elle, la cellule en gras (« Date de début du
+    /// contrat : **05/12/2025** ») ; aucune : la cellule se dit seule.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub legendes: Vec<Option<String>>,
 }
 
 impl RangeeRendue {
     /// Une rangee qui ne se saisit pas.
     pub fn de(sorte: SorteDeRangee, cellules: Vec<Option<String>>) -> RangeeRendue {
-        RangeeRendue { sorte, cellules, saisie: None, corrige: None, couleur: None, infos: Vec::new() }
+        RangeeRendue { sorte, cellules, saisie: None, corrige: None, couleur: None, infos: Vec::new(), legendes: Vec::new() }
     }
 
     /// Une ligne, la rangee `rang` de la case du tableau.
     pub fn saisie(cellules: Vec<Option<String>>, rang: usize) -> RangeeRendue {
-        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: Some(rang), corrige: None, couleur: None, infos: Vec::new() }
+        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: Some(rang), corrige: None, couleur: None, infos: Vec::new(), legendes: Vec::new() }
     }
 
     /// Une ligne deja lue, qui se corrige (`corrige`).
     pub fn a_corriger(cellules: Vec<Option<String>>, corrige: RangeeACorriger) -> RangeeRendue {
-        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: None, corrige: Some(corrige), couleur: None, infos: Vec::new() }
+        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: None, corrige: Some(corrige), couleur: None, infos: Vec::new(), legendes: Vec::new() }
     }
 
     /// La meme, dans l'etat que dit la pastille `p` : sa couleur ; ses mots sont la cellule de la colonne de l'etat.
@@ -306,11 +350,21 @@ impl RangeeRendue {
         self.infos[colonne] = Some(dit);
         self
     }
+
+    /// La meme, la cellule de la colonne `colonne` precedee de ce qu'elle dit (`legendes`).
+    pub fn avec_la_legende(mut self, colonne: usize, legende: String) -> RangeeRendue {
+        if self.legendes.len() <= colonne {
+            self.legendes.resize(colonne + 1, None);
+        }
+        self.legendes[colonne] = Some(legende);
+        self
+    }
 }
 
 /// Ce qu'est une rangee d'un tableau : une ligne, une ligne qui en detaille une autre (une paie sous le virement qui la
 /// compte : `documents::tableaux_export::Ligne::detaillee`), le sous-total d'un groupe, ou le total general (la page les
-/// dit en gras).
+/// dit en gras) ; ou le titre de la partie qui commence (un bloc d'une DSN en clair : sa premiere cellule, en gras, sur
+/// toute la largeur).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SorteDeRangee {
@@ -318,6 +372,7 @@ pub enum SorteDeRangee {
     Detail,
     SousTotal,
     TotalGeneral,
+    Partie,
 }
 
 impl SorteDeRangee {
@@ -328,6 +383,7 @@ impl SorteDeRangee {
             SorteDeRangee::Detail => "detail",
             SorteDeRangee::SousTotal => "sous_total",
             SorteDeRangee::TotalGeneral => "total_general",
+            SorteDeRangee::Partie => "partie",
         }
     }
 
@@ -338,6 +394,7 @@ impl SorteDeRangee {
             SorteDeRangee::Detail => "Détail",
             SorteDeRangee::SousTotal => "Sous-total",
             SorteDeRangee::TotalGeneral => "Total général",
+            SorteDeRangee::Partie => "Partie",
         }
     }
 

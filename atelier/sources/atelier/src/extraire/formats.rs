@@ -93,6 +93,20 @@ struct Format {
     csl: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     valeurs: Option<EnOrdre<String>>,
+    /// Comment une valeur ecrite se lit (`Forme`) ; le classeur seul la donne.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    forme: Option<Forme>,
+}
+
+/// COMMENT UNE VALEUR ECRITE SE LIT, pour la montrer en clair : une date JJMMAAAA (la « Nature » Date de son type, ou sa
+/// description qui le dit : « Renseigner la date de naissance du salarié sous la forme JJMMAAAA », S21.G00.30.006, d'un
+/// type N4DS_DDN de nature Alphanumeric parce qu'il admet 99 pour un jour inconnu), ou un nombre (la « Nature »
+/// Numeric : un point pour separateur decimal).
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Forme {
+    Date,
+    Nombre,
 }
 
 /// Une liste de valeurs, code -> libelle (blancs ramenes a un, forme composee) ; un code deja pose garde son premier
@@ -349,7 +363,7 @@ fn relever_pdf(texte: &str, ecartees: &mut Vec<Ecartee>, notes: &mut Vec<String>
                 ecartees.push(Ecartee { rubrique: rid, coupee: c.clone() });
             }
         }
-        out.poser(rid.to_string(), Format { longueur, csl: Some(bonnes).filter(|b| !b.is_empty()), valeurs });
+        out.poser(rid.to_string(), Format { longueur, csl: Some(bonnes).filter(|b| !b.is_empty()), valeurs, forme: None });
     }
     Ok(out)
 }
@@ -470,8 +484,25 @@ fn relever_xlsx(
             }
             _ => None,
         };
+        let nature = match champ_exige(&entete_types, genre, "Nature", "Data Types")? {
+            Some(Cellule::Texte(s)) => strip(s).to_string(),
+            Some(c) if c.vrai() => return Err(refus!("{} : la nature du type n'est pas un texte ({})", rid, c.en_texte())),
+            _ => String::new(),
+        };
+        let description = match champ_exige(e, &r, "Description", "Fields")? {
+            Some(Cellule::Texte(s)) => s.clone(),
+            Some(c) if c.vrai() => return Err(refus!("{} : la description de la rubrique n'est pas un texte ({})", rid, c.en_texte())),
+            _ => String::new(),
+        };
+        let forme = if nature == "Date" || description.contains("JJMMAAAA") {
+            Some(Forme::Date)
+        } else if nature == "Numeric" {
+            Some(Forme::Nombre)
+        } else {
+            None
+        };
         if longueur.is_some() || csl.is_some() {
-            out.poser(rid.to_string(), Format { longueur, csl, valeurs });
+            out.poser(rid.to_string(), Format { longueur, csl, valeurs, forme });
         } else if valeurs.is_some() {
             notes.push(format!("{} : une liste de valeurs, sans longueur ni expression (non reprise)", rid));
         }

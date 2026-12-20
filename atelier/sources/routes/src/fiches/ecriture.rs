@@ -1,5 +1,5 @@
 //! UNE FICHE SE SAISIT, SE VERIFIE ET S'ECRIT PAR UN SEUL CHEMIN. La fiche est sa forme a un jour (`droit::fiche` :
-//! `ChampsEntreprise`, `ChampsSalarie`, `ChampsSpectacle`) ; ce que l'ecran change, ce sont des cases
+//! `ChampsEntreprise`, `ChampsSalarie`, `ChampsSpecta`) ; ce que l'ecran change, ce sont des cases
 //! (`ChangementEntreprise`…), posees sur la fiche telle qu'il l'a montree. Chaque case tapee s'est typee a la porte
 //! (`droit::fiche::FicheSaisie::lire_cases`, `Changements::lire`), ses fautes a cote ; la fiche typee se derive (la forme
 //! declaree se fabrique de la forme lisible : `SorteDeFiche::deriver`), se verifie (`champs::verifier_fiche`) et se
@@ -1265,7 +1265,7 @@ pub(crate) fn preparer<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&F::Cle>, ch
 
 /// LA CASE `c` EST-ELLE FERMEE DANS CETTE COMPAGNIE ? Seulement dans une compagnie reelle (Leandre, 27/11/2026 : « on
 /// accepte en mode démo mais pas en mode réel ») : une fictive, livree ou ajoutee (son marqueur,
-/// `compagnie::installation::est_fictive`), garde la case ouverte, qu'importe que le logiciel soit bride ou non. La
+/// `compagnie::installation::est_fictive`), garde la case ouverte, ou que tourne le logiciel. La
 /// seule lecture de la regle : la route `fiche` (`rendue::case_du_champ`, qui ne montre pas une case fermee) et
 /// l'ecriture (`refuser_les_fermees`) la prennent ici.
 pub(crate) fn fermee<'c>(ctx: &Contexte, c: &'c champs::Champ) -> R<Option<&'c champs::CaseFermee>> {
@@ -1630,12 +1630,16 @@ fn avertissement_en_phrases(a: &Avertissement) -> Vec<String> {
 
 // ------------------------------------------------------------------ la route enregistrer-fiche
 
-/// La charge de `enregistrer-fiche`, pour une fiche : sa cle (absente : une fiche neuve, ou l'entreprise), ses
-/// changements, la date d'effet de ce qui change et pourquoi, et ce qui est lu et passe outre.
+/// La charge de `enregistrer-fiche` : la fiche nommee (`nom`), sa cle (absente : une fiche neuve, ou l'entreprise ; celle
+/// d'un salarie et celle d'un spectacle ont la meme forme, `IdSalarie`, comme le catalogue la declare), ses changements, la
+/// date d'effet de ce qui change et pourquoi, et ce qui est lu et passe outre. Une structure, et non une enumeration
+/// etiquetee par `nom` : serde lit une enumeration en deux temps et y perd le chemin de la case qu'il refuse, que la
+/// phrase du refus nomme (une date d'effet tapee qui n'existe pas).
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields, bound(deserialize = "K: serde::de::DeserializeOwned"))]
-pub(crate) struct Enregistrement<K> {
-    cle: Option<K>,
+#[serde(deny_unknown_fields)]
+pub(crate) struct ChargeEnregistrer {
+    nom: NomDeFiche,
+    cle: Option<IdSalarie>,
     /// Chacun se lit seul dans le type de sa case (`droit::fiche::Changements::lire`) : toutes les fautes ensemble.
     changements: socle::forme::Liste,
     depuis: Option<Jour>,
@@ -1644,16 +1648,14 @@ pub(crate) struct Enregistrement<K> {
     confirme: Option<bool>,
 }
 
-/// La charge de `enregistrer-fiche` : la fiche nommee (`nom`) et son enregistrement.
-#[derive(Deserialize)]
-#[serde(tag = "nom", deny_unknown_fields)]
-pub(crate) enum ChargeEnregistrer {
-    #[serde(rename = "entreprise")]
-    Entreprise(Enregistrement<()>),
-    #[serde(rename = "salarie")]
-    Salarie(Enregistrement<IdSalarie>),
-    #[serde(rename = "spectacle")]
-    Spectacle(Enregistrement<IdSpectacle>),
+/// L'enregistrement d'une fiche, sa cle dans le type de sa fiche.
+pub(crate) struct Enregistrement<K> {
+    cle: Option<K>,
+    changements: socle::forme::Liste,
+    depuis: Option<Jour>,
+    note: Option<String>,
+    forcer: Option<bool>,
+    confirme: Option<bool>,
 }
 
 /// Ce que rend `enregistrer-fiche` : l'avertissement (rien n'est ecrit), ou ce qui l'est.
@@ -1680,23 +1682,27 @@ pub(crate) fn enregistrer_fiche(ctx: &Contexte, charge: ChargeEnregistrer) -> R<
     // Ce que la fiche ecrit peut etre ce qui manquait a un chapitre refuse : ceux de son salarie (ceux de tous, pour la
     // fiche de l'employeur ou d'un spectacle) se reessaient (`reessayer_les_refus`), dans la meme marche.
     let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
-    let rendu = match charge {
-        ChargeEnregistrer::Entreprise(e) => {
-            let r = enregistrer::<FicheEntrepriseDatee>(ctx, e)?;
+    let ChargeEnregistrer { nom, cle, changements, depuis, note, forcer, confirme } = charge;
+    let rendu = match nom {
+        NomDeFiche::Entreprise => {
+            if cle.is_some() {
+                return Err(erreur(Classe::MalFormee, "La fiche de l'employeur n'a pas de clé : retirez `cle`."));
+            }
+            let r = enregistrer::<FicheEntrepriseDatee>(ctx, Enregistrement { cle: None, changements, depuis, note, forcer, confirme })?;
             reessayer_les_refus(ctx, None)?;
             crate::atmp::recalculer_ce_qui_n_est_pas_parti(ctx)?;
             en_json(r)
         }
-        ChargeEnregistrer::Salarie(e) => {
-            let cle = e.cle.clone();
-            let r = enregistrer::<FicheSalarieDatee>(ctx, e)?;
+        NomDeFiche::Salarie => {
+            let r = enregistrer::<FicheSalarieDatee>(ctx, Enregistrement { cle: cle.clone(), changements, depuis, note, forcer, confirme })?;
             if let Some(c) = &cle {
                 reessayer_les_refus(ctx, Some(c))?;
             }
             en_json(r)
         }
-        ChargeEnregistrer::Spectacle(e) => {
-            let r = enregistrer::<FicheSpectacleDatee>(ctx, e)?;
+        NomDeFiche::Spectacle => {
+            let cle = cle.map(|c| IdSpectacle::lire(c.as_str())).transpose()?;
+            let r = enregistrer::<FicheSpectacleDatee>(ctx, Enregistrement { cle, changements, depuis, note, forcer, confirme })?;
             reessayer_les_refus(ctx, None)?;
             en_json(r)
         }

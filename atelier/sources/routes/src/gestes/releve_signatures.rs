@@ -86,10 +86,10 @@ fn os(m: impl Into<String>) -> Echec {
 }
 
 /// La boite ou chercher les reponses, quand l'appelant n'en donne pas, selon le branchement de la compagnie
-/// (`bridage::branchement`) : le simulateur (les salaries fictifs repondent) ; le message, rien ne se releve (la releve
+/// (`demo::branchement`) : le simulateur (les salaries fictifs repondent) ; le message, rien ne se releve (la releve
 /// renverrait le contrat contresigne au salarie : un envoi) ; le monde, la vraie boite.
 fn boite_de_la_releve(ctx: &Contexte) -> R<BoiteDeLaReleve> {
-    match compagnie::bridage::branchement(&ctx.racine)? {
+    match compagnie::demo::branchement(&ctx.racine)? {
         envois::branchement::Branchement::Simulateur => return Ok(BoiteDeLaReleve::Ouverte(Box::new(boite_des_signatures(ctx)?))),
         envois::branchement::Branchement::Message(r) => return Ok(BoiteDeLaReleve::Aucune(r.phrase.to_string())),
         envois::branchement::Branchement::Monde => {}

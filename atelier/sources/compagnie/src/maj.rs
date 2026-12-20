@@ -3,8 +3,7 @@
 //!
 //! UNE MISE A JOUR PAR INSTALLATION. Il n'y a qu'un logiciel par installation, et c'est lui qui se met a jour, pas une
 //! compagnie : tout se passe dans `<installation>/maj/` (a cote de `logiciel/`, que la bascule ne touche pas), sans
-//! qu'aucune compagnie soit ouverte. Toute installation recoit. Le bridage n'y joue aucun
-//! role.
+//! qu'aucune compagnie soit ouverte. Toute installation recoit.
 //!
 //!   verifier   au lancement, en fond (`chercher_en_fond` ; lance sans reseau, il reprend de lui-meme). Lit
 //!              `derniere.json` au depot ; une version plus recente est
@@ -43,7 +42,7 @@
 //!
 //! L'ARCHIVE D'INSTALLATION, a cote (`puppetpaie-<version>-<systeme>-installation.zip`) : ce que l'installeur Windows
 //! pose, pour Linux, Mac et le dossier portable (la tout-systeme) : `logiciel/`, sans fictive. Decompressee dans un
-//! dossier neuf, elle s'ouvre bridee sur les tuiles des fictives du catalogue, qui se telechargent au premier clic. Elle ne sert qu'a
+//! dossier neuf, elle s'ouvre sur les tuiles des fictives du catalogue, qui se telechargent au premier clic. Elle ne sert qu'a
 //! installer : aucune installation ne la telecharge, `derniere.json` ne la nomme pas, et elle n'est pas signee
 //! (l'installeur Windows non plus) ; la Release la porte a cote des archives de mise a jour. Celle de tous les systemes
 //! porte aussi `PORTABLE.json` a sa racine : decompressee sur une cle USB, elle est portable.
@@ -94,12 +93,6 @@ pub const DEPOT_PAR_DEFAUT: Url = Url::du_moteur("https://github.com/LeandreSimi
 pub const DERNIERE: &str = "derniere.json";
 const AGENT: &str = "PuppetPaie (mise a jour)";
 const NE_PAS_TOUCHER: [&str; 3] = [".git", ".avant", ".apres"];
-/// Ce qui, dans `logiciel/`, dit l'INSTALLATION et non la version : il ne part jamais dans une archive (`archiver`), et la
-/// bascule le laisse EXACTEMENT comme il etait -- remis s'il etait la (copie depuis `.avant/`, qui garde l'image entiere de
-/// la version precedente pour `revenir`), absent s'il n'y etait pas, meme si l'archive en porte un. Une installation
-/// debloquee reste debloquee ; bridee, elle reste bridee. Ce fichier est celui du PAQUET SOUDE (`"edition": "bride"`,
-/// `bridage.rs`) ; le geste, `.edition.json`, vit a cote de `logiciel/` : la bascule n'y touche pas.
-pub const PROPRES_A_L_INSTALLATION: [&str; 1] = ["EDITION.json"];
 
 /// UN SYSTEME, dont une archive porte les programmes : les trois, chacun son archive. Son texte (`windows`, `linux`,
 /// `mac`) est le nom du dossier des programmes de ce systeme dans `logiciel/` (sauf Windows, dont les programmes sont a la
@@ -820,7 +813,7 @@ fn verifier_la_signature(octets: &[u8], signature: &str, cle_publique: &str) -> 
     v.verify_strict(octets, &ed25519_dalek::Signature::from_bytes(&sig)).map_err(|e| refus(e.to_string()))
 }
 
-/// Les compagnies de l'installation (`installation::compagnies`), bridee ou non : la compagnie du poste la ou elle est,
+/// Les compagnies de l'installation (`installation::compagnies`) : la compagnie du poste la ou elle est,
 /// si elle a sa fiche Employeur et n'est pas un dossier cache, les autres (`compagnies/*`), les fictives ; pas une copie
 /// de developpement.
 pub fn compagnies_de(inst: &Path) -> R<Vec<PathBuf>> {
@@ -2263,14 +2256,6 @@ fn deplacer(de: &Path, vers: &Path) -> std::io::Result<()> {
     std::fs::rename(de, vers)
 }
 
-fn copier(de: &Path, vers: &Path) -> std::io::Result<u64> {
-    #[cfg(test)]
-    if tests::echouer_sur(de) {
-        return Err(std::io::Error::other("echec provoque par l'essai"));
-    }
-    std::fs::copy(de, vers)
-}
-
 /// La bascule : `logiciel/` -> `logiciel/.avant/`, la version prete a sa place ; tout revient si ca casse.
 pub fn appliquer(inst: &Path) -> R<Basculee> {
     appliquer_depuis(&dossier_maj(inst), &logiciel_de(inst))
@@ -2296,7 +2281,7 @@ fn appliquer_depuis(maj: &Path, code: &Path) -> R<Basculee> {
     let avant = code.join(".avant");
     socle::fichiers::effacer(&avant)?;
     std::fs::create_dir_all(&avant).map_err(|e| refus(e.to_string()))?;
-    // Les entrees d'un dossier, par nom, sauf ce que la bascule ne touche pas.
+    // Les entrees d'un dossier, dans l'ordre de leur nom (la bascule se deroule toujours de meme), sauf ce qu'elle ne touche pas.
     let entrees = |d: &Path| -> R<Vec<std::ffi::OsString>> {
         let mut v = Vec::new();
         for e in std::fs::read_dir(d).map_err(|e| socle::echec::du_disque(d, &e))? {
@@ -2305,6 +2290,7 @@ fn appliquer_depuis(maj: &Path, code: &Path) -> R<Basculee> {
                 v.push(nom);
             }
         }
+        v.sort();
         Ok(v)
     };
     let mut deplaces: Vec<std::ffi::OsString> = Vec::new();
@@ -2325,14 +2311,6 @@ fn appliquer_depuis(maj: &Path, code: &Path) -> R<Basculee> {
             let p = neuf.join(&nom);
             deplacer(&p, &code.join(&nom)).map_err(|e| socle::echec::du_disque(&p, &e))?;
             arrives.push(nom);
-        }
-        for nom in PROPRES_A_L_INSTALLATION {
-            if code.join(nom).is_file() {
-                std::fs::remove_file(code.join(nom)).map_err(|e| socle::echec::du_disque(&code.join(nom), &e))?;
-            }
-            if avant.join(nom).is_file() {
-                copier(&avant.join(nom), &code.join(nom)).map_err(|e| socle::echec::du_disque(&code.join(nom), &e))?;
-            }
         }
         Ok(())
     };
@@ -2684,51 +2662,24 @@ mod tests {
         ecrire_prete(&racine.join("maj"), &p).unwrap();
     }
 
-    /// Une archive qui porterait un `EDITION.json` ne change pas l'installation : un paquet soude
-    /// garde son `EDITION.json` ; une installation sans `EDITION.json` n'en recoit pas (elle reste bridee ou debloquee par son
-    /// `.edition.json`, a cote de `logiciel/`, que la bascule ne touche pas).
-    #[test]
-    fn la_bascule_laisse_l_edition_de_l_installation_comme_elle_etait() {
-        for avant in [Some("{\"edition\": \"bride\"}"), None] {
-            let base = std::env::temp_dir().join(format!("puppetpaie-maj-edition-{}", socle::processus::numero()));
-            let _ = std::fs::remove_dir_all(&base);
-            let (code, racine) = (base.join("logiciel"), base.clone());
-            arbre(&code, "2026.10.09");
-            if let Some(t) = avant {
-                std::fs::write(code.join("EDITION.json"), t).unwrap();
-            }
-            let neuf = racine.join("maj").join("2026.11.01").join("logiciel");
-            arbre(&neuf, "2026.11.01");
-            std::fs::write(neuf.join("EDITION.json"), "{\"edition\": \"bride\"}").unwrap();
-            poser_la_prete(&racine);
-            appliquer(&racine).unwrap();
-            assert_eq!(courante(&code).unwrap().texte(), "2026.11.01");
-            assert_eq!(std::fs::read_to_string(code.join("EDITION.json")).ok().as_deref(), avant);
-            let _ = std::fs::remove_dir_all(&base);
-        }
-    }
-
-    /// La bascule casse en route, au dernier pas (toute la version neuve est arrivee, l'`EDITION.json` de l'installation ne
-    /// se remet pas) : TOUT revient. L'ancienne version est entiere a sa
-    /// place, la neuve entiere dans `prive/maj/<version>/` (rien de melange), et l'`EDITION.json` de l'installation est la.
+    /// La bascule casse en route, en posant la version neuve (son dossier `interface/` ne se deplace pas) : TOUT revient.
+    /// L'ancienne version est entiere a sa place, la neuve entiere dans `prive/maj/<version>/` (rien de melange).
     #[test]
     fn une_bascule_qui_casse_en_route_remet_l_ancienne_entiere() {
         let base = std::env::temp_dir().join(format!("puppetpaie-maj-bascule-{}", socle::processus::numero()));
         let _ = std::fs::remove_dir_all(&base);
         let (code, racine) = (base.join("logiciel"), base.clone());
         arbre(&code, "2026.10.09");
-        std::fs::write(code.join("EDITION.json"), "{\"edition\": \"bride\"}").unwrap();
         let neuf = racine.join("maj").join("2026.11.01").join("logiciel");
         arbre(&neuf, "2026.11.01");
         poser_la_prete(&racine);
-        ECHOUER_SUR.with(|e| *e.borrow_mut() = Some(code.join(".avant").join("EDITION.json")));
+        ECHOUER_SUR.with(|e| *e.borrow_mut() = Some(neuf.join("interface")));
         let r = appliquer(&racine);
         ECHOUER_SUR.with(|e| *e.borrow_mut() = None);
         assert!(r.unwrap_err().phrase.starts_with("la bascule a echoue"));
         assert_eq!(courante(&code).unwrap().texte(), "2026.10.09");
         assert_eq!(std::fs::read_to_string(code.join("donnees").join("a.json")).unwrap(), "2026.10.09");
         assert_eq!(std::fs::read_to_string(code.join("interface").join("index.html")).unwrap(), "2026.10.09");
-        assert!(code.join("EDITION.json").is_file());
         assert_eq!(courante(&neuf).unwrap().texte(), "2026.11.01");
         assert_eq!(std::fs::read_to_string(neuf.join("donnees").join("a.json")).unwrap(), "2026.11.01");
         assert!(neuf.join("interface").join("index.html").is_file());

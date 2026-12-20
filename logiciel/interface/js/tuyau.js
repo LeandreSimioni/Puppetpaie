@@ -330,7 +330,7 @@ async function appelerMoteur(route, charge = {}) {
   if (d.relire && route !== PORTES?.etat && acteDe(route) !== "brouillon" && typeof relireEtatApresUneEcriture === "function") {
     await relireEtatApresUneEcriture();
   }
-  if (!d.ok && d.refus.classe === "EnvoiBride") montrerEnvoiRefuse(d.refus);
+  if (!d.ok && d.refus.classe === "EnvoiDeDemo") montrerEnvoiRefuse(d.refus);
   // Les gestes que la réponse porte arrivent avec la fiche de leur route : leurs cases se dessinent depuis elle.
   if (d.ok && route !== PORTES?.routes) await lireLesFiches(routesDesGestes([d.resultat], []));
   // APRÈS UN GESTE RENDU QUI ÉCRIT OU ENGAGE, ICI ET NULLE PART AILLEURS : le mois affiché se relit, s'il est à l'écran
@@ -342,7 +342,7 @@ async function appelerMoteur(route, charge = {}) {
 }
 
 /* L'ENVOI REFUSÉ D'UNE FICTIVE AJOUTÉE : le moteur refuse tout
- * geste qui ferait partir quelque chose (bridage::branchement) et rend sa
+ * geste qui ferait partir quelque chose (demo::branchement) et rend sa
  * phrase, toujours la même, et sa boîte à part (`a_part` : son titre, le
  * bouton qui la ferme) ; la page la montre dans une seule boîte, au-dessus
  * de tout, quel que soit le geste. L'adresse de la phrase devient un lien

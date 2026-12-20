@@ -38,7 +38,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Ajouter une compagnie : neuve, ou venant d'un logiciel précédent.",
         charge: &ChargeAjouter::CHARGE,
         exemple: r#"{"nom":"Les Tréteaux d'essai","venue":"neuve"}"#,
-        rend: "apres (ouvrir), ouvrir (la compagnie, que la fenêtre ouvre), nom, chemin (le --racine de ses routes), phrase ; logiciel bridé : une compagnie fictive ajoutée",
+        rend: "apres (ouvrir), ouvrir (la compagnie, que la fenêtre ouvre), nom, chemin (le --racine de ses routes), phrase ; dans la démo en ligne : une compagnie fictive ajoutée",
         refus: &[MANQUE, OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
@@ -135,7 +135,13 @@ impl Provenance {
 }
 
 /// Ce que chaque provenance veut dire, dans le « i » de la liste.
-const PROVENANCES_DITES: &str = "Une compagnie neuve : elle commence ses paies ici ; vous la configurez, puis vous engagez vos salariés. D'un logiciel précédent : vous faisiez vos paies ailleurs ; vous mettez dans un dossier ce que votre ancien logiciel vous a laissé (bulletins, déclarations), et PuppetPaie se paramètre avec. De mon Drive : PuppetPaie l'a sauvegardée dans votre Drive ; elle revient sur ce poste, telle qu'elle y est.";
+/// Dans la demo en ligne, ou l'import est ferme (`compagnie::demo::import_ferme`), ni le choix d'un logiciel precedent
+/// ni sa phrase.
+const PROVENANCES_DITES: [(Provenance, &str); 3] = [
+    (Provenance::Neuve, "Une compagnie neuve : elle commence ses paies ici ; vous la configurez, puis vous engagez vos salariés."),
+    (Provenance::LogicielPrecedent, "D'un logiciel précédent : vous faisiez vos paies ailleurs ; vous mettez dans un dossier ce que votre ancien logiciel vous a laissé (bulletins, déclarations), et PuppetPaie se paramètre avec."),
+    (Provenance::Drive, "De mon Drive : PuppetPaie l'a sauvegardée dans votre Drive ; elle revient sur ce poste, telle qu'elle y est."),
+];
 
 charge! {
     /// La charge de `compagnie-a-ajouter` : d'ou vient la compagnie, pas encore dit.
@@ -176,17 +182,21 @@ impl Dite for AAjouter {
 const D_OU_VIENT_ELLE: Affiche = Affiche::new("D'où vient-elle ?");
 const CREER_ET_OUVRIR: Affiche = Affiche::new("Créer et ouvrir");
 
-/// « AJOUTER UNE COMPAGNIE » (`compagnie-a-ajouter`) dans l'installation `inst` : la liste « D'où vient-elle ? », que
+/// « AJOUTER UNE COMPAGNIE » (`compagnie-a-ajouter`) : la liste « D'où vient-elle ? », que
 /// choisir relit ; dite neuve ou d'un logiciel precedent, son nom et le geste qui la cree et l'ouvre ; de son Drive,
-/// l'ecran du Drive pose dessous (`drive-compagnies`). Logiciel bride, ce qu'on y ajoute est une compagnie de la demo.
+/// l'ecran du Drive pose dessous (`drive-compagnies`). Dans la demo en ligne et a la fabrique, ce qu'on y ajoute est une
+/// compagnie fictive (`compagnie::demo::le_plus_ajoute_une_fictive`) ; le logiciel precedent ne s'offre pas dans la demo en ligne.
 fn a_ajouter(inst: &Path, provenance: Option<Provenance>) -> R<AAjouter> {
     use socle::liste::ListeFermee;
-    let choix = Provenance::TOUTES.iter().map(|p| Ok(crate::ouverture::Choix::de(p.code()?, p.libelle()?))).collect::<R<Vec<_>>>()?;
+    let en_ligne = compagnie::demo::lieu_de(inst)? == compagnie::demo::LieuDuLogiciel::Navigateur;
+    let offertes: Vec<Provenance> = Provenance::TOUTES.iter().copied().filter(|p| !(*p == Provenance::LogicielPrecedent && en_ligne)).collect();
+    let choix = offertes.iter().map(|p| Ok(crate::ouverture::Choix::de(p.code()?, p.libelle()?))).collect::<R<Vec<_>>>()?;
+    let dites = PROVENANCES_DITES.iter().filter(|(p, _)| offertes.contains(p)).map(|(_, dit)| *dit).collect::<Vec<_>>().join(" ");
     let liste = GesteDeRoute::avec_cases(Route::CompagnieAAjouter, ChargeDeLAccueil::Provenance(ProvenanceChoisie::default()), D_OU_VIENT_ELLE, Vec::new(), ProvenanceChoisie { provenance }, ChoixDeLaProvenance { provenance: choix })
         .en_liste("provenance")
-        .disant_de("provenance", PROVENANCES_DITES.to_string());
+        .disant_de("provenance", dites);
     let mut encarts = Vec::new();
-    if compagnie::bridage::est_bride_de(inst) {
+    if compagnie::demo::le_plus_ajoute_une_fictive(inst)? {
         encarts.push(Encart::de(EtatDEcran::Information, "Logiciel en démo", "Vos vraies données s'y regardent ; rien ne part vers les organismes."));
     }
     let mut ecran = EcranRendu { encarts, gestes: vec![liste], ..EcranRendu::vide() };

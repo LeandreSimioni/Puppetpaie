@@ -288,8 +288,8 @@ jobs:
       # LA DEMO DU NAVIGATEUR (atelier/site/demo/, « Essayer dans le navigateur » sur puppetpaie.fr) : le meme moteur,
       # compile pour l'onglet (`onglet.wasm.gz`, la crate `onglet`, compresse ici ; depuis `atelier/sources`, dont le `.cargo/config.toml`
       # donne sa pile au module), et l'installation qu'il ouvre (`demo.tar.gz`) : le code commun de `logiciel/` (donnees,
-      # interface, VERSION ; ni programme, ni l'application Google : la demo ne lie aucun Drive), le paquet soude
-      # (`EDITION.json` : bride, ses envois sont joues), une installation portable (la cle du poste vit dans le dossier),
+      # interface, VERSION ; ni programme, ni l'application Google : la demo ne lie aucun Drive), une installation
+      # portable (la cle du poste vit dans le dossier ; ce qu'est la demo en ligne, le moteur le sait de sa cible, `demo.rs`),
       # catalogue des fictives compris, et AUCUNE FICTIVE : chaque fictive du catalogue a son archive (`<dossier>.tar.gz`,
       # ce que l'archive signee des fictives en porte, aux memes exclusions : `moteur maj --archiver-la-demo`,
       # publier.rs `archiver_la_demo`), que la page telecharge au premier clic sur sa tuile (moteur.js,
@@ -304,7 +304,6 @@ jobs:
           gzip -9 -c "$P/onglet.wasm" > demo/onglet.wasm.gz
           cp -r logiciel/donnees logiciel/interface logiciel/VERSION arbre/logiciel/
           rm -f arbre/logiciel/donnees/google-application.json
-          printf '{"edition": "bride"}\n' > arbre/logiciel/EDITION.json
           printf '{"_quoi": "La demo du navigateur est une installation portable : sa cle vit dans ce dossier, en memoire."}\n' > arbre/PORTABLE.json
           test -f arbre/logiciel/donnees/fictives-livrees.json
           tar -czf demo/demo.tar.gz -C arbre .

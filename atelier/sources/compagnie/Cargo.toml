@@ -5,7 +5,7 @@ workspace = true
 name = "compagnie"
 version = "0.1.0"
 edition = "2021"
-description = "La compagnie de PuppetPaie au-dessus des envois : l'installation qui la porte sur le poste, le coffre, la preuve d'un acte réel, la sauvegarde et la restauration, la mise à jour, le bridage, les incidents."
+description = "La compagnie de PuppetPaie au-dessus des envois : l'installation qui la porte sur le poste, le coffre, la preuve d'un acte réel, la sauvegarde et la restauration, la mise à jour, la démo, les incidents."
 license = "EUPL-1.2"
 publish = false
 

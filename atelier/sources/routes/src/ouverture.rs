@@ -114,6 +114,7 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("non_enregistres_titre", "Changements non enregistrés"),
     ("garder_changements", "Enregistrer les changements"),
     ("jeter_changements", "Annuler les changements"),
+    ("rester", "Rester"),
     ("fiche_annuler", "Annuler"),
     ("compris", "Compris"),
     ("avance", "Avancé"),
@@ -712,7 +713,7 @@ impl Identite {
 /// Une seule reponse aux deux : la boite est posee, avec ses serveurs (`compagnie::boite::disponible`). Ne lit
 /// jamais ce mot de passe : l'adresse (`compte`), et si un secret existe.
 pub(crate) fn boite_liee(ctx: &Contexte) -> R<bool> {
-    if compagnie::bridage::branchement(&ctx.racine)?.joue() {
+    if compagnie::demo::branchement(&ctx.racine)?.joue() {
         return Ok(true);
     }
     compagnie::boite::disponible(&ctx.racine)
@@ -1442,7 +1443,7 @@ fn aide_de_la_cle(c: engagement::ligne::Cle) -> Option<engagement::ligne::AideCi
 /// UNE COLONNE FIXE DES LIGNES D'UNE CARTE (`engagement::ligne::COLONNES` : « Rubrique, Jours, Quantité, Taux,
 /// Montant »), toujours la, meme vide, sur toutes les lignes : son rang (`colonne`), la cle qui la titre (`cle`), son titre, la forme de la cle qui la
 /// titre (sa largeur), son etoile (celle de la seule rubrique) et son survol, ceux de cette cle (`CeQueLitUneCase`). Le
-/// montant que le moteur calcule d'une ligne s'y montre toujours, en texte.
+/// montant que le moteur calcule d'une ligne s'y montre, en texte ; une ligne au montant l'y tape.
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct ColonneDeLigne {
     colonne: usize,
@@ -1971,7 +1972,7 @@ impl CasesDesCartes {
 /// La route `etat` : ce que la page montre en s'ouvrant.
 pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
     let configuration = configuration(ctx)?;
-    let branchement = compagnie::bridage::branchement(&ctx.racine)?;
+    let branchement = compagnie::demo::branchement(&ctx.racine)?;
     let joue = branchement.joue();
 
     Ok(EtatDeLaPage {
@@ -1979,7 +1980,7 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
         bandeau: BandeauDeLaPage::de(&configuration),
         // L'auteur, au pied de la page (`compagnie::auteur`).
         auteur: compagnie::auteur::auteur(),
-        // UNE COMPAGNIE FICTIVE : les envois sont joues (`bridage::branchement`).
+        // UNE COMPAGNIE FICTIVE : les envois sont joues (`demo::branchement`).
         simulation: joue,
         // Ce que la boite d'un envoi joue en dit.
         coulisses: joue.then(coulisses_fictives),

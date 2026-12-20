@@ -61,9 +61,11 @@ async function demarrer() {
 
   // LE MOIS À OUVRIR, le moteur le dit (`mois-a-ouvrir`, et le mois du jour
   // sans lui) : le mois en cours, sauf un mois passé dont une étape n'est pas
-  // verte. Son écran est arrivé avec l'ouverture.
-  poserLeMois(o.mois, o.ecran);
-  await chargerMois(o.mois);
+  // verte. Son écran est arrivé avec l'ouverture. La page rechargée revient au mois où l'on travaillait (`moisRetenu`),
+  // qui se lit par la route `mois`.
+  const mois = moisRetenu() || o.mois;
+  if (mois === o.mois) poserLeMois(o.mois, o.ecran);
+  await chargerMois(mois);
   finirChargement();
 
   // UNE COMPAGNIE QUI COMMENCE PAR L'IMPORT (`commencer_par_l_import`, du
@@ -226,7 +228,10 @@ async function avantDeQuitter() {
   if (!(await quitterLEcran())) return false;
   clearTimeout(MINUTEUR_SAISIE);
   await enregistrerSaisie();
-  return toutEstEcrit();
+  const ecrit = toutEstEcrit();
+  // On quitte la compagnie : la prochaine ouverture prend le mois que le moteur dit.
+  if (ecrit) oublierLeMoisRetenu();
+  return ecrit;
 }
 window.avantDeQuitter = avantDeQuitter;
 function boutonAccueil(api) {

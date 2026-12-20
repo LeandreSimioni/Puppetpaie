@@ -14,7 +14,7 @@ l'installeur NSIS), décrits dans `prive/journal/archives/2026-10-13-finitions/P
 | `nsis-exemple-example2-20261014.nsi` | https://raw.githubusercontent.com/kichik/nsis/master/Examples/example2.nsi | la forme d'un installeur avec désinstalleur |
 
 La documentation de nsis.sourceforge.io a répondu 403 au conteneur : non lue, à redéposer depuis le poste si l'on en a
-besoin. Les décisions prises sans texte (dossier par défaut `%LOCALAPPDATA%\PuppetPaie`, `EDITION.json` toujours démo,
+besoin. Les décisions prises sans texte (dossier par défaut `%LOCALAPPDATA%\PuppetPaie`,
 désinstalleur à la racine) sont des choix, nommés comme tels dans la passation, à valider par Léandre.
 
 ## Dans le dépôt public (15/10/2026)

@@ -250,7 +250,7 @@ function demanderDateDEffet({ lignes = [], depuis: propose, pourquoi, usage }) {
       ${dater ? `<p>${echapper(motDe("dater"))}</p>
       <div class="changements">${blocs}</div>
       <label class="champ-boite">${echapper(motDe("dater_depuis"))}
-        <input type="date" id="b-depuis"${valeurDeDepart(propose)}>
+        <span id="b-depuis">${CASES.date.html(propose, {})}</span>
       </label>
       <p class="note">${pourquoi ? echapper(pourquoi) : ""} ${echapper(motDe("dater_avant"))}</p>
       <details class="b-note-bloc"><summary class="discret">${echapper(motDe("dater_note"))}</summary>
@@ -263,9 +263,11 @@ function demanderDateDEffet({ lignes = [], depuis: propose, pourquoi, usage }) {
       // Fermer la boite sans repondre -- clic a cote -- vaut annuler : c'est
       // ce que l'ecran montre, et rien ne doit s'ecrire en douce.
       () => repondre(null));
+    // La date d'effet est une case d'un jour du dessinateur (`CASES.date`) : elle se tape ou se choisit au calendrier.
+    if (dater) poserLesCalendriers(document.getElementById("b-depuis"));
     document.getElementById("b-annuler").onclick = fermerBoite;
     document.getElementById("b-dater").onclick = () => {
-      repondre(dater ? { depuis: document.getElementById("b-depuis").value,
+      repondre(dater ? { depuis: CASES.date.lire(document.querySelector("#b-depuis > [data-case]")),
                          note: document.getElementById("b-note").value } : {});
       fermerBoite();
     };

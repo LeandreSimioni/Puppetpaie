@@ -1,7 +1,7 @@
 # La démo du logiciel dans le navigateur
 
 Le site l'héberge sous `https://puppetpaie.fr/demo/` (son déploiement prend ce dossier sur `main`, sans ce fichier).
-N'importe qui y essaie le logiciel sans rien installer : le même moteur, bridé (`logiciel/EDITION.json` : « démo »),
+N'importe qui y essaie le logiciel sans rien installer : le même moteur, qui sait de sa cible qu'il est la démo (`compagnie/src/demo.rs`),
 compilé en WebAssembly, tourne dans l'onglet avec une compagnie fictive ; rien ne tourne sur le serveur. **La démo ne
 garde rien** : l'installation est déballée sur un disque en mémoire à chaque ouverture, et fermer l'onglet efface tout
 (ni IndexedDB, ni `localStorage`, ni cache écrit par la page).
@@ -39,7 +39,7 @@ cadre « / »            la page du logiciel, inchangée : `/`, `/js/…`, `/api
 - **Le seul envoi qui sort** va au filet (l'import `poster`, une requête synchrone du worker) ; le moteur ne laisse
   partir que les adresses du filet (`socle::garde_reseau`), et le filet n'admet de la démo que l'identité d'un poste,
   ses incidents et ses messages de « Un problème, une idée ? » (`poste`, `rapport`, `retour` ; les messages venus de
-  puppetpaie.fr, trois par jour et par adresse). La boîte n'y promet ni réponse ni renvoi : le paquet soudé ne garde
+  puppetpaie.fr, trois par jour et par adresse). La boîte n'y promet ni réponse ni renvoi : la démo en ligne ne garde
   rien et n'a pas de veille (`routes::filet`, `ecran_du_message` ; `problemes::passage`).
 - **Ce que le logiciel « ouvre »** (un PDF, un dossier) : sur un poste, un programme du poste le montre ; ici, le
   moteur le passe à la page (l'import `montrer`, `compagnie::poste`), qui l'affiche par-dessus le logiciel : un PDF
@@ -72,7 +72,7 @@ cadre « / »            la page du logiciel, inchangée : `/`, `/js/…`, `/api
     deviennent 9,2 Mo) ; la page le décompresse elle-même, et connaît ainsi le total à télécharger.
   - `demo.tar.gz` : l'installation de démo, `tar czf demo.tar.gz -C <arbre> .`, où l'arbre porte
     `logiciel/donnees/`, `logiciel/interface/` et `logiciel/VERSION` (copies de `logiciel/`),
-    `logiciel/EDITION.json` (`{"edition": "bride"}`) et `PORTABLE.json` (il suffit qu'il existe) ; aucune fictive :
+    et `PORTABLE.json` (il suffit qu'il existe) ; aucune fictive :
     le catalogue en fait les tuiles de l'accueil. Le
     lecteur de tar de `moteur.js` ne prend que des dossiers et des fichiers ordinaires (ustar, GNU, pax).
   - `<dossier>.tar.gz` : une fictive livrée, ce que l'archive signée des fictives en porte, aux mêmes exclusions

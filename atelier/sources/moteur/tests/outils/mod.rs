@@ -41,20 +41,6 @@ pub fn installation(dossier: &Path, version: &str) -> PathBuf {
     dossier.to_path_buf()
 }
 
-/// Le geste de l'accueil sur une installation de test : `.edition.json` « debloque » a cote de `logiciel/`, apres
-/// `brider` (sans `.edition.json`, une installation est debloquee, `compagnie/src/bridage.rs`).
-pub fn debloquer(installation: &Path) {
-    std::fs::create_dir_all(installation).unwrap();
-    std::fs::write(installation.join(".edition.json"), "{\"edition\": \"debloque\"}\n").unwrap();
-}
-
-/// Le geste de l'accueil qui BRIDE une installation de test : `.edition.json` « bride » ; elle ne propose ni ne
-/// rattache de compagnie reelle, et son « + » ajoute une fictive.
-pub fn brider(installation: &Path) {
-    std::fs::create_dir_all(installation).unwrap();
-    std::fs::write(installation.join(".edition.json"), "{\"edition\": \"bride\"}\n").unwrap();
-}
-
 /// Le `PUPPETPAIE_CODE` d'une installation.
 pub fn code_de(installation: &Path) -> String {
     installation.join("logiciel").join("donnees").display().to_string()
@@ -165,9 +151,7 @@ pub mod compagnie {
         }
     }
 
-
 }
-
 
 /// La saisie de `mois` telle que ses engagements la montrent (`engagement::vue_requise`).
 pub fn saisie(racine: &Path, mois: socle::mois::Mois) -> Value {
@@ -304,12 +288,6 @@ pub fn adresse_a(racine: &Path, mois: socle::mois::Mois, k: usize) -> engagement
 pub fn stock(racine: &Path) -> std::sync::Arc<engagement::stock::Stock> {
     engagement::stock::Stock::du_dossier(racine, &mur::catalogues(racine)).unwrap()
 }
-
-
-
-
-
-
 
 /// Le rejeu d'un scenario du banc d'essai et le releve de ses sorties.
 pub mod rejeu;
@@ -472,11 +450,6 @@ pub fn versement(dsn: &str, numero: &str) -> Vec<(String, String)> {
     }
     panic!("aucun versement du contrat {} dans la DSN", numero)
 }
-
-
-
-
-
 
 /// Un enregistrement AEM de 1000 caractères aux offsets que lit `import/dsn_aem.rs` ; `zones` : ce que le cas ajoute
 /// (`(0, "AEMEDIC2")`, `(36, "000123")`, le Siret en 50…).

@@ -502,6 +502,15 @@ pub fn ent_du_mois(ctx: &Contexte, mois: Mois) -> droit::contexte::EntrepriseDuD
     ctx.pour_un_modele(&ent)
 }
 
+/// LA FICHE EMPLOYEUR TELLE QU'UN CONTRAT DU `mois`, PARTI LE `jour`, L'A DITE : ce que la fiche datee portait ce jour-la
+/// (son adresse, sa certification), avec la licence du mois (`ent_du_mois`) et les gabarits de la compagnie. L'ancien
+/// texte d'un avenant cite ce qui a ete signe.
+pub fn ent_du_contrat_parti(ctx: &Contexte, jour: &socle::date::Jour, mois: Mois) -> droit::contexte::EntrepriseDuDocument {
+    let mut ent = ctx.entreprise_au(jour);
+    ent.licence_spectacle = ctx.licence(&mois.premier_jour());
+    ctx.pour_un_modele(&ent)
+}
+
 /// `contrat.marqueurs(p, ent)` pour une paie, celle du mois ou celle qu'une version partie a ecrite
 /// (`engagement::etats::paie_ecrite_relue`). `numero` : le numero de contrat que la paie porte VRAIMENT (lu dans
 /// l'archive), quand il differe de celui de son engagement. Le contrat d'un spectacle lit ses dates, ses cachets et son

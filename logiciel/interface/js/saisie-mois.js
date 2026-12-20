@@ -117,6 +117,7 @@ async function poserLaSaisieDuMois(mois, r, lu, repeint) {
   // Le mois que l'écran montrait : s'il se redessine, ses cartes modifiées et neuves restent (`poserLesCartes`).
   const quitte = MOIS_AFFICHE;
   MOIS_AFFICHE = mois;
+  retenirLeMois(mois);
   if (!repeint) oublierLesBulles();
   document.getElementById("mois").value = mois;
   afficherMoisChoisi();
@@ -166,7 +167,7 @@ function majAvisDuMois(demo, phrase) {
   noteSaisie(phrase);
 }
 
-/** UN MOIS SAISI EN DÉMO, dans une compagnie gardée au déblocage : la mention du moteur (route `saisie`, `demo`). */
+/** UN MOIS SAISI EN DÉMO, dans une compagnie créée en démo, puis gardée : la mention du moteur (route `saisie`, `demo`). */
 function majAvisDemo(demo) {
   const avis = document.getElementById("avis-demo");
   avis.hidden = !demo;
@@ -312,6 +313,20 @@ function afficherMoisChoisi() {
   const x = moisLu(document.getElementById("mois").value);
   const nom = document.getElementById("mois-nom");
   nom.textContent = x ? `${MOIS_FR[x[1] - 1].replace(/^./, (c) => c.toUpperCase())} ${x[0]}` : "—";
+}
+
+/* LE MOIS OÙ L'ON TRAVAILLE, retenu par la fenêtre (`sessionStorage`) : la page rechargée y revient. Il s'oublie
+ * quand on quitte la compagnie (`avantDeQuitter`) ; le logiciel lancé a une mémoire neuve : ouverte ainsi, la
+ * compagnie s'ouvre sur le mois que le moteur dit (`mois-a-ouvrir`). */
+const MOIS_RETENU = "mois-ouvert";
+function retenirLeMois(mois) {
+  try { sessionStorage.setItem(MOIS_RETENU, mois); } catch (e) { dire(e, "erreur"); }
+}
+function moisRetenu() {
+  try { return sessionStorage.getItem(MOIS_RETENU); } catch (e) { dire(e, "erreur"); return null; }
+}
+function oublierLeMoisRetenu() {
+  try { sessionStorage.removeItem(MOIS_RETENU); } catch (e) { dire(e, "erreur"); }
 }
 
 /** Aller à un mois : le nom et le chargement, tout de suite. */

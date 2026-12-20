@@ -1049,27 +1049,59 @@ pub fn mois_du_salaire_de_reference(fin: socle::mois::Mois, debut_du_service: &J
     Ok(mois)
 }
 
-/// Le salaire de reference de l'indemnite de licenciement : la moyenne des
-/// douze derniers mois ou le tiers des trois derniers, le plus favorable.
-/// Sans aucun brut des mois precedents, il ne se calcule pas : le refus le dit.
-pub fn salaire_de_reference(douze_derniers: &[Montant], trois_derniers: &[Montant]) -> R<SalaireDeReference> {
-    let manque = match (douze_derniers.is_empty(), trois_derniers.is_empty()) {
-        (true, true) => Some("des douze et des trois derniers mois"),
-        (true, false) => Some("des douze derniers mois"),
-        (false, true) => Some("des trois derniers mois"),
-        (false, false) => None,
-    };
-    if let Some(manque) = manque {
+/// LE BRUT D'UN MOIS DU SALAIRE DE REFERENCE (R1234-4), en deux parts, parce que ses deux formules ne les prennent pas de
+/// meme : `ordinaire`, tout ce qui a ete verse ce mois hors des primes annuelles, et `primes_annuelles`, ce que les lignes
+/// d'une rubrique de prime ou de gratification de caractere annuel ont verse ce mois (`catalogue::PrimeAnnuelle`, la
+/// place de la rubrique dans `rubriques-base.json`). La moyenne des douze derniers mois prend les deux telles quelles ; le
+/// tiers des trois derniers ne prend une prime annuelle qu'a due proportion (`salaire_de_reference`). La paie reprise
+/// d'un ancien logiciel, telle que l'import la rend au solde, ne garde pas ses lignes : son brut entier est ordinaire.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BrutDuMoisDeReference {
+    pub ordinaire: Montant,
+    pub primes_annuelles: Montant,
+}
+
+impl BrutDuMoisDeReference {
+    /// Tout ce que le mois a verse : ce que la moyenne des douze derniers mois en prend.
+    pub fn total(self) -> Montant {
+        self.ordinaire + self.primes_annuelles
+    }
+}
+
+/// LE SALAIRE DE REFERENCE DE L'INDEMNITE DE LICENCIEMENT (C. trav. R. 1234-4, `atelier/reference/sources/code-du-travail/
+/// articles-20261110.md`) : « selon la formule la plus avantageuse pour le salarié : 1° Soit la moyenne mensuelle des
+/// douze derniers mois [...] ; 2° Soit le tiers des trois derniers mois. Dans ce cas, toute prime ou gratification de
+/// caractère annuel ou exceptionnel, versée au salarié pendant cette période, n'est prise en compte que dans la limite
+/// d'un montant calculé à due proportion. » La convention 3252 le redit, pour l'indemnite de licenciement (art. 4.1.3, B, KALIARTI000051948399 : « toute prime ou gratification de caractère
+/// annuel ou exceptionnel, versée au salarié pendant cette période, n'est prise en compte que dans la limite d'un montant
+/// calculé à due proportion »). L'indemnite de depart a la retraite prend le meme salaire par le meme chemin (C. trav.
+/// D. 1237-2, `atelier/reference/sources/code-du-travail/articles-20260919.md` : « soit le douzième de la rémunération
+/// des douze derniers mois précédant le départ à la retraite, soit le tiers des trois derniers mois. Dans ce cas, toute
+/// prime ou autre élément de salaire annuel ou exceptionnel qui aurait été versé au salarié pendant cette période est
+/// pris en compte à due proportion »).
+///
+/// `mois` : le brut de chaque mois qui compte (`mois_du_salaire_de_reference`), du plus recent au plus ancien ; les trois
+/// premiers sont « les trois derniers mois ». Une prime annuelle versee pendant ces trois mois n'y entre que pour la part
+/// de l'annee qu'ils couvrent, trois douziemes (INFERENCE : la « due proportion » d'une prime qui paie l'annee est la
+/// part de l'annee que la periode couvre ; la convention 3252 la chiffre ainsi pour le depart volontaire a la retraite,
+/// art. 4.1.3, E, KALIARTI000051948399 : « en ajoutant au salaire de base mensuel un douzième de l'élément de
+/// rémunération annuel ou exceptionnel » ; aucun texte depose ne la chiffre autrement). Sans aucun mois, il ne se calcule
+/// pas : le refus le dit.
+pub fn salaire_de_reference(mois: &[BrutDuMoisDeReference]) -> R<SalaireDeReference> {
+    if mois.is_empty() {
         return Err(socle::refus!(
             "Le salaire de référence de l'indemnité de fin de contrat (R1234-4) se calcule sur les bruts des douze et des \
-             trois derniers mois : il manque ceux {}. Produire ou importer les paies de ces mois-là, puis refaire la fin \
-             du contrat.",
-            manque
+             trois derniers mois : il n'en a aucun. Produire ou importer les paies de ces mois-là, puis refaire la fin du \
+             contrat."
         ));
     }
-    let moyenne = douze_derniers.iter().copied().sum::<Montant>().reparti_sur(douze_derniers.len()).au_centime();
-    // R1234-4, 2° : « le tiers des trois derniers mois ».
-    let tiers = trois_derniers.iter().copied().sum::<Montant>().reparti_sur(3).au_centime();
+    let moyenne = mois.iter().map(|m| m.total()).sum::<Montant>().reparti_sur(mois.len()).au_centime();
+    // R1234-4, 2° : « le tiers des trois derniers mois », la prime annuelle pour les trois douziemes de l'annee qu'ils
+    // couvrent.
+    let trois = &mois[..mois.len().min(3)];
+    let ordinaire: Montant = trois.iter().map(|m| m.ordinaire).sum();
+    let primes: Montant = trois.iter().map(|m| m.primes_annuelles).sum();
+    let tiers = (ordinaire + primes.fois(3).reparti_sur(12)).reparti_sur(3).au_centime();
     Ok(SalaireDeReference {
         moyenne_12_mois: moyenne,
         tiers_3_mois: tiers,

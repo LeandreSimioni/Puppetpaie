@@ -5,7 +5,7 @@
 //!
 //! SEUL DANS SON FICHIER : la fictive se livre par le rejeu, qui pose le temps et l'installation du processus
 //! (`socle/src/temps.rs`, `compagnie::installation::poser_l_installation_du_rejeu`). Chaque test joue sur sa copie de la
-//! livraison, dans une installation bridee comme celle du rejeu ; les gestes passent un a la fois (l'installation du
+//! livraison, dans l'installation du rejeu (la fabrique des fictives) ; les gestes passent un a la fois (l'installation du
 //! rejeu est celle du processus), et chacun lit les compteurs de son fil avant de laisser passer le suivant.
 #![forbid(unsafe_code)]
 
@@ -28,12 +28,11 @@ fn livree() -> &'static Path {
     LIVREE.get_or_init(|| outils::rejeu::livrer(&outils::rejeu::reference("fictive-fil-de-fer"), &outils::dossier_du_processus("budgets"), le_jour(JOUR)))
 }
 
-/// La copie de la fictive livree propre au test `test` : sa racine, dans une installation bridee.
+/// La copie de la fictive livree propre au test `test` : sa racine, dans une installation a elle.
 fn copie(test: &str) -> PathBuf {
     let inst = outils::dossier_de_test("budgets", test).join("installation");
     let racine = inst.join("fictives").join("fictive-fil-de-fer");
     outils::copier(livree(), &racine);
-    compagnie::bridage::brider(&inst).unwrap();
     racine
 }
 
@@ -62,7 +61,7 @@ fn rendue(nom: &str, rep: &routes::enveloppe::Reponse) -> Value {
     v
 }
 
-/// `faire`, un geste a la fois, dans l'installation bridee de la copie `racine` (celle du processus, le temps de
+/// `faire`, un geste a la fois, dans l'installation du rejeu de la copie `racine` (celle du processus, le temps de
 /// `faire`), le temps fige a 10 h le jour des gestes sur ce fil.
 fn dans_l_installation<T>(racine: &Path, faire: impl FnOnce() -> T) -> T {
     static UN_A_LA_FOIS: Mutex<()> = Mutex::new(());

@@ -1581,7 +1581,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     // LE SIMULATEUR REPOND DANS LE GESTE : les salaries d'une compagnie fictive signent aussitot, et la vraie releve lit
     // leur reponse (`releve_signatures::boite_des_signatures`).
     let mut signatures = None;
-    if compagnie::bridage::branchement(&ctx.racine)?.joue() {
+    if compagnie::demo::branchement(&ctx.racine)?.joue() {
         let releve = crate::gestes::releve_signatures::relever_signatures(ctx, None, None, INTERFACE)?;
         let resume = releve.resume();
         if !resume.is_empty() {
@@ -1707,7 +1707,7 @@ pub(crate) fn envoyer_avenants(
         return Err(refus("Aucun avenant coché. Rien n'est parti."));
     }
     // La porte du branchement, avant de rien lire.
-    compagnie::bridage::branchement(&ctx.racine)?.ouvrir()?;
+    compagnie::demo::branchement(&ctx.racine)?.ouvrir()?;
     let (par_salarie, sans): (Vec<_>, Vec<_>) = avenants_a_envoyer(ctx, compagnie, voulus, etats)?.into_iter().partition(|(_, aa)| aa.iter().all(|a| a.destinataire.is_some()));
     let noms_sans: Vec<String> = sans.iter().map(|(k, _)| ctx.nomme(k)).collect();
     if par_salarie.is_empty() {
@@ -1941,7 +1941,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         }
     });
     let phrases: Vec<String> = phrases.into_iter().chain(signature.iter().filter(|_| !signee).map(Encart::en_ligne)).collect();
-    let fictive = boite_liee && compagnie::bridage::branchement(&ctx.racine)?.joue();
+    let fictive = boite_liee && compagnie::demo::branchement(&ctx.racine)?.joue();
     let a_envoyer = contrats.iter().any(|c| c.a_envoyer);
     let mut encarts: Vec<Encart> = signature.into_iter().collect();
     if fictive {
@@ -2307,6 +2307,18 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
         },
     };
     let passee = engagement::etats::version_du_papier(&siens, depuis)?;
+    // Le jour ou le papier de cette version est parti (le signe d'abord ; sinon celui qui attend) : l'ancien texte cite la
+    // fiche Employeur de ce jour-la (`ent_du_contrat_parti`). Une ancienne ligne qui ne disait pas sa version se retrouve
+    // comme `version_dite` la retrouve.
+    let de_cette_version: Vec<&engagement::departs::Papier> =
+        departs.papiers(salarie, numero_parti).iter().filter(|p| engagement::etats::version_dite(&siens, p) == Some(depuis)).collect();
+    let parti_le = de_cette_version
+        .iter()
+        .rev()
+        .find(|p| p.signe.is_some())
+        .or(de_cette_version.last())
+        .map(|p| p.le.jour())
+        .ok_or_else(|| engagement::etats::papier_sans_version(&siens))?;
     let mois_effet = engagement::etats::mois_du_changement(&ctx.lu, &siens, passee)?.filter(|m| *m > mois_paie);
     let (paies, i, mois_compare) = match mois_effet {
         Some(me) => {
@@ -2354,7 +2366,8 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     }
     let modifications = match trouvee {
         Some(ancienne) => {
-            let avant = documents::avenant::valeurs_de_la_paie(ctx, &ent, &ancienne, numero_porte)?;
+            let ent_parti = documents::avenant::ent_du_contrat_parti(ctx, &parti_le, mois_parti);
+            let avant = documents::avenant::valeurs_de_la_paie(ctx, &ent_parti, &ancienne, numero_porte)?;
             documents::avenant::modifications(&modele, &avant, &vals)?
                 .into_iter()
                 .map(|x| ArticleModifie { numero: Some(x.numero), article: x.article, avant: x.avant, apres: x.apres, blocs: x.blocs, phrase: None, jour: None })

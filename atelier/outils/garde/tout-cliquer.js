@@ -15,7 +15,9 @@
  *     failli (`FAUTES`) ; un refus ordinaire (une case à remplir, un manque de la compagnie) n'en est pas une ;
  *   - un téléchargement que l'adresse rendue ne sert pas ;
  *   - sur la paie, après un clic, un écran qui ne suit pas le moteur (`ecranSuit`) : une carte ouverte sans « Retirer
- *     cet engagement », ou des étapes qui ne disent pas ce que la route `etat-du-mois` rend.
+ *     cet engagement », ou des étapes qui ne disent pas ce que la route `etat-du-mois` rend ;
+ *   - un texte coupé dans ce qu'une ouverture (une carte, un repli) ou une boîte montre (`coupes.js`) : le garde
+ *     « chaque route se clique » ne regarde que ce qui se voit sans rien ouvrir.
  * Les actes réels (`acte` : `engage`) ne se cliquent jamais.
  *
  *   PUPPETPAIE_ATELIER=<moteur-atelier> node atelier/outils/garde/tout-cliquer.js <dossier de travail neuf> */
@@ -24,6 +26,7 @@ const path = require("path");
 const fs = require("fs");
 const { execFileSync } = require("child_process");
 const banc = require("../banc/banc.js");
+const { coupes } = require("./coupes.js");
 
 const JOUR = "2026-12-12";
 
@@ -64,6 +67,11 @@ async function principal() {
   const lire = (d) => JSON.parse(atelier(["route", "--racine", fil, "--date", JOUR], JSON.stringify(d)));
   // Les cartes validées ouvertes de leur ligne, puis réduites d'un clic à côté (`seReduitDUnClicACote`).
   let cartesVerifiees = 0;
+  // Les textes coupés de ce qu'une ouverture ou une boîte montre (`coupes`), une fois chacun.
+  const coupesVues = new Set();
+  const chercherLesCoupes = async (ou) => {
+    for (const [cle, f] of await page.evaluate(coupes, "body")) if (!coupesVues.has(cle + f)) { coupesVues.add(cle + f); fautes.push(`${ou} : ${f}`); }
+  };
   let ou = "l'ouverture";
   let page, fermer;
   try {
@@ -156,6 +164,7 @@ async function principal() {
           }
           if (cible.ouvre) {
             const vus = chemin.length + 1 < PROFONDEUR ? await releve(page, vue) : null;
+            await chercherLesCoupes(ou);
             if (vue === "paie") for (const e of await ecranSuit(page, lire)) fautes.push(`${ou} : ${e}`);
             if (cible.carte) {
               const faute = await seReduitDUnClicACote(page);
@@ -168,6 +177,8 @@ async function principal() {
             for (const n of vus.filter((c) => !deja.has(cle(c)))) file.push({ chemin: [...chemin, cible], cible: n, connus: vus });
             continue;
           }
+          await posee(page);
+          await chercherLesCoupes(ou);
           if (!(await suivreLaBoite(page, engage, ou, (x) => { ou = x; }))) fautes.push(`${ou} : sa boîte ne se ferme pas d'un clic à côté`);
           else if (vue === "paie") {
             await posee(page);

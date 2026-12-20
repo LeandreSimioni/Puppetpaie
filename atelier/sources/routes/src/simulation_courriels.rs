@@ -17,7 +17,7 @@ crate::declaration::charge! {
 
 /// Les courriels joues de la compagnie fictive ; refuse une compagnie reelle.
 pub fn courriels_fictifs(ctx: &Contexte, charge: &ChargeCourrielsFictifs) -> R<CourrielsJoues> {
-    if !compagnie::bridage::branchement(&ctx.racine)?.joue() {
+    if !compagnie::demo::branchement(&ctx.racine)?.joue() {
         return Err(erreur(socle::echec::Classe::Refuse, "Seulement dans la compagnie fictive."));
     }
     let mut joues = envois::simulation_courriels::courriels_joues(&ctx.racine, charge.apres.as_deref())?;

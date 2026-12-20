@@ -536,7 +536,7 @@ const DUREE_DU_TEXTE_SERVI: std::time::Duration = std::time::Duration::from_secs
 /// pas (404 : le depot ne la suit pas) n'a rien a prendre : rien, ni phrase ni incident.
 ///
 /// SEULE UNE COMPAGNIE DU MONDE REEL va au reseau : l'ouverture, son seul appelant, ne l'appelle que pour elle
-/// (`bridage::branchement` : `Monde`) ; ni une fictive livree, ni une fictive ajoutee (le « + » d'un logiciel bride, la
+/// (`demo::branchement` : `Monde`) ; ni une fictive livree, ni une fictive ajoutee (le « + » de la demo, la
 /// compagnie d'un scenario rejoue), ni la demo.
 ///
 /// RIEN NE SE REFUSE, RIEN NE BLOQUE : sans le fichier servi (injoignable, delai depasse, tout statut hors 2xx autre que

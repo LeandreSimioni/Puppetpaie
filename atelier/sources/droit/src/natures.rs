@@ -175,7 +175,43 @@ impl RubriqueDeLaNorme {
 
     /// Les deux rubriques sont d'un meme bloc : meme structure, meme bloc (`S21.G00.40.001` et `S21.G00.40.009`).
     pub fn du_meme_bloc(self, autre: RubriqueDeLaNorme) -> bool {
-        self.structure == autre.structure && self.bloc == autre.bloc
+        self.bloc() == autre.bloc()
+    }
+
+    /// Le bloc de la rubrique (`S21.G00.40` pour `S21.G00.40.021`).
+    pub fn bloc(self) -> BlocDeLaNorme {
+        BlocDeLaNorme { structure: self.structure, bloc: self.bloc }
+    }
+}
+
+/// UN BLOC DE LA NORME DSN, par son identifiant : la rubrique sans son numero (« Id bloc » du tableau des usages :
+/// `S21.G00.40`, « Contrat (Contrat de travail, convention, mandat) »). Il s'ecrit et se trie comme ce texte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct BlocDeLaNorme {
+    structure: u8,
+    bloc: u8,
+}
+
+impl BlocDeLaNorme {
+    /// Le bloc ecrit `texte` ; refus s'il n'en a pas la forme (`S21.G00.40`).
+    pub fn lire(texte: &str) -> R<BlocDeLaNorme> {
+        match RubriqueDeLaNorme::lue(&format!("{}.000", texte)) {
+            Some(r) if texte.len() == 10 => Ok(r.bloc()),
+            _ => Err(socle::refus!("Bloc {} : un bloc de la norme DSN s'écrit comme S21.G00.40 (structure, groupe, bloc).", repr(texte))),
+        }
+    }
+}
+
+impl std::fmt::Display for BlocDeLaNorme {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "S{:02}.G00.{:02}", self.structure, self.bloc)
+    }
+}
+
+impl<'de> Deserialize<'de> for BlocDeLaNorme {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let texte = String::deserialize(d)?;
+        BlocDeLaNorme::lire(&texte).map_err(serde::de::Error::custom)
     }
 }
 

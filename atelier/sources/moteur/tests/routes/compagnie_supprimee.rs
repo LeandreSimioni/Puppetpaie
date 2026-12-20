@@ -1,6 +1,6 @@
-//! SUPPRIMER UNE COMPAGNIE, ET GARDER AU DEBLOCAGE CELLES QU'ON A AJOUTEES EN DEMO
-//! (`accueil::suppression`). Les contrats : la question du deblocage ne liste que les fictives ajoutees d'un logiciel
-//! debloque ; une compagnie gardee devient reelle (sous `compagnies/`, sans marqueur, son coffre garde, ses mois faits en
+//! SUPPRIMER UNE COMPAGNIE, ET GARDER CELLES QU'ON A AJOUTEES EN DEMO
+//! (`accueil::suppression`). Les contrats : la question ne liste, sur un poste, que les fictives ajoutees ; une
+//! compagnie gardee devient reelle (sous `compagnies/`, sans marqueur, son coffre garde, ses mois faits en
 //! demo montres non declares) ; une compagnie qu'on ne garde pas est effacee ; une fictive livree ne se supprime pas ; une
 //! compagnie reelle ne se supprime que sur le mot de passe du logiciel (code du travail, article L3243-4, `atelier/
 //! reference/sources/code-du-travail/articles-20261021.md` : le double des bulletins se conserve cinq ans) -- refusee,
@@ -15,7 +15,7 @@ use compagnie::installation::{liste_de, Venue};
 use routes::coffre::Poste;
 use serde_json::json;
 
-use crate::outils::{debloquer, dossier_de_test, installation};
+use crate::outils::{dossier_de_test, installation};
 
 /// Le mot de passe du logiciel de ces essais.
 fn mot_de_passe() -> socle::secret::Secret {
@@ -37,7 +37,6 @@ fn sans_rien(_: &Path) -> socle::echec::R<()> {
 #[test]
 fn une_compagnie_reelle_ne_se_supprime_que_sur_le_mot_de_passe_du_logiciel() {
     let i = inst("reelle");
-    debloquer(&i);
     let p = poste(&i);
     let b = ajouter_venant(&i, "Compagnie B", Venue::Neuve).unwrap().racine;
     p.coffre(&b).poser_ouverture(&mot_de_passe(), None).unwrap();

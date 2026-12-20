@@ -1,6 +1,6 @@
 //! L'ACCUEIL DES COMPAGNIES : les routes de l'installation (le dossier qui porte `logiciel/`, `prive/`, `compagnies/`,
 //! `fictives/` : `compagnie/installation.rs`), et non d'une compagnie. Les lister, en ajouter une, choisir sa couleur, remettre
-//! une fictive livree a zero, garder au deblocage les compagnies creees en demo, completer un dossier portable des systemes
+//! une fictive livree a zero, garder ou supprimer les compagnies creees en demo, completer un dossier portable des systemes
 //! qui lui manquent (`maj::completer_le_portable`) ; dire ou est le logiciel et le deplacer (`deplacement`).
 //!
 //! L'INSTALLATION D'UNE ROUTE : celle de la compagnie nommee (`--racine`), sinon celle
@@ -8,11 +8,10 @@
 //! pose. La fenetre sert ces routes a l'accueil, avant toute compagnie ouverte (`interface::api::route_de_l_installation`).
 //!
 //! Ouvrir une compagnie dans la fenetre (sa tuile, son mot de passe) n'est pas une route : la route rend son `chemin`, la
-//! fenetre l'ouvre ; en ligne de commande, on la nomme par `--racine`. Le bridage (la demo) est un reglage de
-//! l'installation : sa route est `basculer`, que le geste secret de l'accueil appelle.
+//! fenetre l'ouvre ; en ligne de commande, on la nomme par `--racine`.
 //!
-//! CE QUE L'ACCUEIL FAIT DES COMPAGNIES : en ajouter une (le « + », `ajouter_venant`), en supprimer une, garder au
-//! deblocage celles qu'on a ajoutees en demo (`suppression`). Ce qu'est une compagnie sur le poste (sa racine, son
+//! CE QUE L'ACCUEIL FAIT DES COMPAGNIES : en ajouter une (le « + », `ajouter_venant`), en supprimer une, garder les
+//! compagnies creees en demo, ou les supprimer (`suppression`). Ce qu'est une compagnie sur le poste (sa racine, son
 //! marqueur, sa tuile) : `compagnie::installation`. Le dossier portable complete (`compagnie::maj::PortableComplete`, la
 //! route `portable-completer`) se dit ici (`Dite`).
 
@@ -66,7 +65,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les compagnies de cette installation, et où est chacune.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "tant que l'installation n'a pas accepté les conditions d'utilisation : elles seules (conditions — leur version —, phrase, et l'écran : un rang par partie, le geste J'accepte, conditions-accepter) ; acceptées : compagnies (id, nom, lieu, chemin — le --racine de ses routes —, reelle, remise_a_zero, a_telecharger — une fictive livrée pas encore là : fictives-telecharger la pose —, couleur), bride, a_garder (au déblocage), phrase, phrases (une par compagnie), auteur (phrase, nom, adresse), et l'écran : ses tuiles (chacune son nom, son lieu, sa tête, le geste de son clic, ses gestes : couleur, remettre à zéro ; le « + », qui ouvre compagnie-a-ajouter)",
+        rend: "tant que l'installation n'a pas accepté les conditions d'utilisation : elles seules (conditions — leur version —, phrase, et l'écran : un rang par partie, le geste J'accepte, conditions-accepter) ; acceptées : compagnies (id, nom, lieu, chemin — le --racine de ses routes —, reelle, remise_a_zero, a_telecharger — une fictive livrée pas encore là : fictives-telecharger la pose —, couleur), a_garder (les compagnies créées en démo), phrase, phrases (une par compagnie), auteur (phrase, nom, adresse), et l'écran : ses tuiles (chacune son nom, son lieu, sa tête, le geste de son clic, ses gestes : couleur, remettre à zéro ; le « + », qui ouvre compagnie-a-ajouter)",
         refus: &[FORME, OPERATION, ILLISIBLE, DISQUE, ABSENT],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -123,29 +122,16 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::CompagniesGarder,
-        geste: "Au déblocage : garder les compagnies créées en démo, ou les supprimer.",
+        geste: "Garder les compagnies créées en démo, ou les supprimer.",
         charge: &ChargeGarder::CHARGE,
         exemple: r#"{"garder":["fictive:ajoutee-demo"]}"#,
         rend: "gardees, supprimees, erreurs, phrase",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "une compagnie créée en démo, d'un logiciel débloqué ; rien n'a changé" }],
+        refus: &[Refus { classe: Classe::Refuse, corriger: "une compagnie créée en démo ; rien n'a changé" }],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 200,
-        // L'accueil d'un logiciel debloque la rend en geste tant qu'il reste des compagnies creees en demo.
+        // L'accueil d'un poste la rend en geste tant qu'il reste des compagnies creees en demo.
         ecran: Ecran::Geste(Place::Accueil),
-    },
-    Fiche {
-        route: Route::Basculer,
-        geste: "Brider le logiciel (la démo) ou le débloquer, sur ce poste.",
-        charge: &crate::SansCharge::CHARGE,
-        exemple: r#"{}"#,
-        rend: "bride (vrai : la démo), phrase ; un paquet soudé ne change pas",
-        refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
-        acte: Acte::Ecrit,
-        phrase: 80,
-        // Le geste secret de l'accueil (appuyer 5 secondes sur le logo) : il ne se montre pas.
-        ecran: Ecran::SansEcran,
     },
     Fiche {
         route: Route::MajRecherche,
@@ -238,7 +224,6 @@ pub struct Tuile {
 pub struct Liste {
     phrase: Phrase,
     pub compagnies: Vec<Tuile>,
-    pub bride: bool,
     pub a_garder: Vec<suppression::Gardee>,
     phrases: Vec<Phrase>,
     pub auteur: compagnie::auteur::Auteur,
@@ -283,13 +268,6 @@ impl Dite for Telechargee {
 struct Couleur {
     phrase: Phrase,
     couleur: CouleurDeCompagnie,
-}
-
-/// Ce que rend `basculer` : l'etat du logiciel sur ce poste, et sa phrase.
-#[derive(Debug, Serialize)]
-struct Bascule {
-    bride: bool,
-    phrase: Phrase,
 }
 
 /// Ce que rend `maj-recherche` : ou en est la recherche que CE programme mene en fond (`compagnie::maj::RECHERCHE`), telle
@@ -342,12 +320,6 @@ impl Dite for Liste {
 }
 
 impl Dite for Couleur {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
-
-impl Dite for Bascule {
     fn phrase(&self) -> &Phrase {
         &self.phrase
     }
@@ -435,12 +407,6 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
         _ if crate::catalogue::dans(conventions_prises::ROUTES, nom).is_some() => conventions_prises::route(&inst, nom, charge),
         _ if crate::catalogue::dans(relecture_des_contrats::ROUTES, nom).is_some() => relecture_des_contrats::route(&inst, nom, charge),
         _ if crate::catalogue::dans(simulation::ROUTES, nom).is_some() => simulation::route(&inst, nom, charge),
-        Route::Basculer => {
-            compagnie::bridage::basculer_de(&inst)?;
-            let bride = compagnie::bridage::est_bride_de(&inst);
-            let phrase = Phrase::fixe(if bride { "Le logiciel est bridé : c'est la démo." } else { "Le logiciel est débloqué." });
-            en_json(Bascule { bride, phrase })
-        }
         Route::MajRecherche => {
             let super::SansCharge {} = charge.lire()?;
             en_json(RechercheDite::de(compagnie::maj::RECHERCHE.etat()))
@@ -504,9 +470,8 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
         .iter()
         .map(|c| socle::phrase!("{}{}", c.nom, if c.reelle { "" } else if c.a_telecharger { ", fictive, à télécharger" } else { ", fictive" }))
         .collect();
-    let bride = compagnie::bridage::est_bride_de(inst);
-    let ecran = ecran_des_tuiles(&cies, bride, sans_catalogue.as_deref(), &a_garder);
-    Ok(Liste { phrase, compagnies: cies, bride, a_garder, phrases, auteur: compagnie::auteur::auteur(), ecran })
+    let ecran = ecran_des_tuiles(&cies, compagnie::demo::dans_le_navigateur(), sans_catalogue.as_deref(), &a_garder);
+    Ok(Liste { phrase, compagnies: cies, a_garder, phrases, auteur: compagnie::auteur::auteur(), ecran })
 }
 
 /// La fictive livree `id` a telecharger : son dossier, et son nom (celui de sa tuile). Deja la, elle est prise telle
@@ -546,15 +511,21 @@ impl Dite for compagnie::maj::AutresSystemesRetires {
 /// « Ajouter une compagnie » (la route `compagnie-ajouter`) dans l'installation `inst`, par le chemin `venue` : le
 /// dossier et les trois fiches sans lesquelles le contexte ne s'ouvre pas.
 ///
-/// LOGICIEL BRIDE : la compagnie ajoutee est une FICTIVE AJOUTEE (`installation::est_ajoutee`) -- sous `fictives/`, dans
-/// un dossier `ajoutee-…`, avec le marqueur d'une fictive et sa marque. Debloque : une compagnie reelle, sous `compagnies/`.
+/// DANS LA DEMO EN LIGNE ET A LA FABRIQUE DES FICTIVES (`compagnie::demo::le_plus_ajoute_une_fictive`), la compagnie
+/// ajoutee est une FICTIVE AJOUTEE (`installation::est_ajoutee`) -- sous `fictives/`, dans un dossier `ajoutee-…`, avec le
+/// marqueur d'une fictive et sa marque. Sur un poste : une compagnie reelle, sous `compagnies/`.
 pub fn ajouter_venant(inst: &Path, nom: &str, venue: Venue) -> R<Compagnie> {
     let nom = nom.split_whitespace().collect::<Vec<_>>().join(" ");
     if nom.chars().count() < 2 {
         return Err(socle::echec::refus("Le nom de la compagnie, s'il vous plait."));
     }
-    let bride = compagnie::bridage::est_bride_de(inst);
-    let (id, dossier) = if bride {
+    // DANS LA DEMO EN LIGNE, l'import est ferme (`compagnie::demo::import_ferme`) : une compagnie n'y vient pas d'un
+    // logiciel precedent.
+    if matches!(venue, Venue::LogicielPrecedent) && compagnie::demo::lieu_de(inst)? == compagnie::demo::LieuDuLogiciel::Navigateur {
+        return Err(socle::echec::refus(compagnie::demo::REFUS_D_IMPORT_EN_LIGNE));
+    }
+    let fictive = compagnie::demo::le_plus_ajoute_une_fictive(inst)?;
+    let (id, dossier) = if fictive {
         IdDeCompagnie::libre(inst, IdDeCompagnie::Fictive, &NomDeFichier::lire(&format!("{}{}", PREFIXE_AJOUTEE, nom_de_dossier(&nom)))?)?
     } else {
         IdDeCompagnie::libre(inst, IdDeCompagnie::Cie, &NomDeFichier::lire(&nom_de_dossier(&nom))?)?
@@ -587,7 +558,7 @@ pub fn ajouter_venant(inst: &Path, nom: &str, venue: Venue) -> R<Compagnie> {
         let import = dossier.join(import::BOITE_AUX_LETTRES);
         std::fs::create_dir_all(&import).map_err(|e| socle::echec::du_disque(&import, &e))?;
     }
-    if !bride {
+    if !fictive {
         return entree(id, &dossier, true);
     }
     // Le marqueur d'une fictive (`est_fictive`), et la marque qui la dit ajoutee. `copie_de` ne dit pas le nom d'une
@@ -597,7 +568,7 @@ pub fn ajouter_venant(inst: &Path, nom: &str, venue: Venue) -> R<Compagnie> {
         fictive: None,
         ajoutee: Some(true),
         quand: Some(socle::temps::secondes().a_la_seconde()),
-        quoi: "Une compagnie fictive ajoutee sur ce poste, le logiciel etant bride : tout s'y fait, rien n'en part vers un organisme ni vers une personne.".to_string(),
+        quoi: "Une compagnie fictive ajoutee dans la demo : tout s'y fait, rien n'en part vers un organisme ni vers une personne.".to_string(),
     };
     socle::ecriture::ecrire_json(&dossier.join(MARQUEUR), &marqueur, 2)?;
     entree(id, &dossier, false)
@@ -616,7 +587,7 @@ pub(crate) enum ChargeDeLAccueil {
 }
 
 /// CE QUE LES CASES D'UN GESTE DE L'ACCUEIL MONTRENT D'ABORD : la couleur d'une tuile, celle de sa compagnie ; les
-/// compagnies a garder au deblocage, toutes. Ce qu'un geste n'a pas ne s'ecrit pas.
+/// compagnies creees en demo a garder, toutes. Ce qu'un geste n'a pas ne s'ecrit pas.
 #[derive(Debug, Clone, Default, Serialize)]
 pub(crate) struct ValeursDeLAccueil {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -625,7 +596,7 @@ pub(crate) struct ValeursDeLAccueil {
     garder: Vec<IdDeCompagnie>,
 }
 
-/// CE QUE LES CASES D'UN GESTE DE L'ACCUEIL OFFRENT : les compagnies creees en demo, a garder au deblocage.
+/// CE QUE LES CASES D'UN GESTE DE L'ACCUEIL OFFRENT : les compagnies creees en demo, a garder.
 #[derive(Debug, Clone, Default, Serialize)]
 pub(crate) struct ChoixDeLAccueil {
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -640,7 +611,7 @@ const OUVRIR: Affiche = Affiche::new("Ouvrir");
 const COULEUR: Affiche = Affiche::new("Couleur");
 const REMETTRE_A_ZERO: Affiche = Affiche::new("Remettre à zéro");
 const AJOUTER: Affiche = Affiche::new("Ajouter une compagnie");
-/// Le bloc des compagnies fictives d'un logiciel debloque, et leur nombre.
+/// Le bloc des compagnies fictives d'un poste, et leur nombre.
 fn bloc_des_fictives(n: usize) -> String {
     format!("Compagnies fictives ({}) — pour essayer, rien ne part", n)
 }
@@ -688,13 +659,13 @@ fn tuile_ajouter() -> TuileDeLEcran<ChargeDeLAccueil, ValeursDeLAccueil, ChoixDe
 
 const GARDER: Affiche = Affiche::new("Choisir celles à garder");
 
-/// AU DEBLOCAGE, LES COMPAGNIES CREEES EN DEMO (`a_garder`) : ce qu'en dit l'accueil, et le geste qui fait cocher celles
+/// LES COMPAGNIES CREEES EN DEMO SUR UN POSTE (`a_garder`) : ce qu'en dit l'accueil, et le geste qui fait cocher celles
 /// qu'on garde (toutes cochees d'abord) ; sa boite dit ce que devient une gardee, et une decochee. Aucune : rien.
-fn garder_au_deblocage(a_garder: &[suppression::Gardee]) -> Option<(Encart, GesteDeLaTuile)> {
+fn garder_les_compagnies_de_demo(a_garder: &[suppression::Gardee]) -> Option<(Encart, GesteDeLaTuile)> {
     if a_garder.is_empty() {
         return None;
     }
-    let encart = Encart::de(EtatDEcran::AFaire, "Vous venez de débloquer le logiciel", "Gardez les compagnies créées en démo, ou supprimez-les.".to_string());
+    let encart = Encart::de(EtatDEcran::AFaire, "Des compagnies créées en démo", "Gardez-les comme compagnies réelles, ou supprimez-les.".to_string());
     let valeurs = ValeursDeLAccueil { garder: a_garder.iter().map(|c| c.id.clone()).collect(), ..ValeursDeLAccueil::default() };
     let choix = ChoixDeLAccueil { garder: a_garder.iter().map(|c| crate::ouverture::Choix::de(c.id.to_string(), c.nom.clone())).collect() };
     let geste = GesteDeRoute::avec_cases(Route::CompagniesGarder, ChargeDeLAccueil::Rien(crate::SansCharge {}), GARDER, vec!["garder"], valeurs, choix)
@@ -702,20 +673,20 @@ fn garder_au_deblocage(a_garder: &[suppression::Gardee]) -> Option<(Encart, Gest
     Some((encart, geste))
 }
 
-/// LES TUILES DE L'ACCUEIL, dans l'ordre ou il les montre : bride, toutes les compagnies, puis le « + » ; debloque, les
-/// compagnies reelles, le « + », puis les fictives, repliees dans leur bloc. En tete, ce qui est a faire : garder les
-/// compagnies creees en demo, au deblocage.
-fn ecran_des_tuiles(cies: &[Tuile], bride: bool, sans_catalogue: Option<&str>, a_garder: &[suppression::Gardee]) -> EcranDesTuiles {
-    let mut tuiles: Vec<_> = if bride { cies.iter().map(|c| tuile_de(c, None)).collect() } else { cies.iter().filter(|c| c.reelle).map(|c| tuile_de(c, None)).collect() };
+/// LES TUILES DE L'ACCUEIL, dans l'ordre ou il les montre : dans la demo en ligne, toutes les compagnies, puis le « + » ;
+/// sur un poste, les compagnies reelles, le « + », puis les fictives, repliees dans leur bloc. En tete, ce qui est a
+/// faire : garder les compagnies creees en demo.
+fn ecran_des_tuiles(cies: &[Tuile], en_ligne: bool, sans_catalogue: Option<&str>, a_garder: &[suppression::Gardee]) -> EcranDesTuiles {
+    let mut tuiles: Vec<_> = if en_ligne { cies.iter().map(|c| tuile_de(c, None)).collect() } else { cies.iter().filter(|c| c.reelle).map(|c| tuile_de(c, None)).collect() };
     tuiles.push(tuile_ajouter());
-    if !bride {
+    if !en_ligne {
         let bloc = bloc_des_fictives(cies.iter().filter(|c| !c.reelle).count());
         tuiles.extend(cies.iter().filter(|c| !c.reelle).map(|c| tuile_de(c, Some(&bloc))));
     }
     // Un catalogue des fictives qui ne se lit pas ne ferme pas l'accueil : il le dit, et ce qu'il faut faire.
     let mut encarts: Vec<Encart> = sans_catalogue.map(|p| Encart::de(EtatDEcran::AFaire, "Les compagnies fictives de cette version ne se lisent pas", p.to_string())).into_iter().collect();
     let mut gestes = Vec::new();
-    if let Some((encart, geste)) = garder_au_deblocage(a_garder) {
+    if let Some((encart, geste)) = garder_les_compagnies_de_demo(a_garder) {
         encarts.push(encart);
         gestes.push(geste);
     }

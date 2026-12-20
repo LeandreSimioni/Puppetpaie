@@ -356,6 +356,12 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
    les lignes de paie en rangées aux colonnes fixes, « Plus » replié, puis sa paie et son état. */
 .e-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 10px; align-items: end; }
 .case { display: flex; flex-direction: column; gap: 3px; font-size: var(--t-detail); color: var(--discret); min-width: 0; }
+/* La rangée du haut de la carte (le salarié, le spectacle, le métier, et ce que sa nature y ajoute) : chaque case fait au moins la largeur d'une
+   colonne de la grille et s'élargit à ce qu'elle montre, plutôt que de le couper ; la rangée passe à la ligne quand la
+   place manque. */
+.engagement > .e-cases { display: flex; flex-wrap: wrap; }
+.engagement > .e-cases > .case { flex: 0 0 auto; min-width: 12rem; max-width: 100%; }
+.engagement > .e-cases .liste-tape { field-sizing: content; min-width: 100%; }
 .case > [data-case] { color: var(--texte); }
 /* Un oui-non est une coche de la charte (`label.coche`) : sa coche avant son mot, dans la ligne de son texte, à la
    hauteur d'une case de la rangée ; ce qu'il dit passe dessous. */
@@ -508,7 +514,9 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-paie .colonne { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: var(--t-detail); color: var(--discret); }
 .ligne-paie .colonne > [data-case] { flex: 1; min-width: 0; color: var(--texte); }
 .ligne-paie .colonne input[type="text"], .ligne-paie .colonne select { width: 100%; min-width: 0; }
-.ligne-paie .colonne > .liste-tape { flex: 1; min-width: 0; }
+/* Une liste de la ligne (la rubrique) montre son choix entier : sa colonne prend au moins sa largeur (`LARGEUR_DE_COLONNE`,
+   js/avance.js) ; on ne coupe jamais un texte. */
+.ligne-paie .colonne > .liste-tape { flex: 1; min-width: 0; field-sizing: content; }
 .ligne-paie .colonne-libelle { display: none; }
 .ligne-paie .mot { flex: none; font-size: var(--t-detail); }
 /* Les mots d'une case de la rangée (« à », « € ») redisent le titre de sa colonne : ils ne se montrent pas. */
@@ -522,6 +530,9 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-paie .colonne-majoree > .mot, .ligne-paie .colonne-majoree > .taux-rendu { flex: none; }
 /* La croix qui retire une ligne ou un jour : rouge. */
 .ligne-paie .retirer-ligne { border: 0; text-decoration: none; color: var(--erreur); font-size: var(--t-partie); justify-self: center; }
+/* Ce qui couvre toutes les colonnes d'une ligne (sa bulle, ce qui est sous elle) prend la largeur des colonnes et ne la fait pas : sa
+   phrase entière (`max-content`) élargirait la seule colonne qui suit son contenu, la rubrique (`LARGEUR_DE_COLONNE`). */
+.ligne-sous, .ligne-bulle { contain: inline-size; }
 .ligne-sous { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--t-detail); padding: 0 0 4px 8px; }
 .ligne-sous .coche { margin-right: 10px; }
 /* L'avis que la route rend d'une ligne, sous elle : un avis, pas un refus. */
@@ -659,6 +670,12 @@ table.tableau tr.total-general td.discret, table.tableau tr.sous-total td.discre
    trait entre elles. */
 table.tableau tr:has(+ tr.detail) td { border-bottom: 0; }
 table.tableau tr.detail td { padding-top: 0; }
+/* Une partie (un bloc d'une déclaration en clair) s'ouvre sur son titre, en gras, sur toute la largeur. */
+table.tableau tr.partie td { font-weight: bold; padding-top: calc(3 * var(--pas)); }
+/* La colonne d'un fichier, tel qu'il est écrit : chaque caractère à sa place, le texte passe à la ligne n'importe où
+   plutôt que de sortir de la boîte ; un blanc qui ouvre ou ferme un morceau, un point pâle. */
+table.tableau td.fichier { font-family: Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+table.tableau td.fichier .blanc { color: var(--discret); opacity: 0.4; }
 /* Un mot plus long que sa colonne (un chemin de fichier dans un message) passe à la ligne, dans la première colonne,
    celle du texte libre : le tableau ne sort pas de sa boîte, et une date ou un montant ne se coupent pas. Elle garde la
    largeur d'un nom (`min-width`) : un tableau serré ne la réduit pas à quelques lettres, un nom ne s'y casse pas. */
@@ -1000,7 +1017,7 @@ input.x-court { width: auto; }
    entre leurs flèches ; dessous, les jours, les douze mois ou des années, dans la même hauteur. Il s'ouvre sous sa case,
    par-dessus la page, sans en sortir. */
 .cal {
-  position: absolute; z-index: 30; width: 272px; max-width: calc(100vw - 16px); box-sizing: border-box;
+  position: absolute; z-index: 60; width: 272px; max-width: calc(100vw - 16px); box-sizing: border-box;
   background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon);
   box-shadow: var(--ombre); padding: 8px 10px 10px; font-size: var(--t-detail);
   display: flex; flex-direction: column; gap: 6px; user-select: none; -webkit-user-select: none;
@@ -1140,16 +1157,6 @@ input.x-court { width: auto; }
 .mois-gros .clair {
   font-size: var(--t-ecran); line-height: 1.1; font-weight: bold;
   color: var(--action); text-transform: capitalize;
-}
-
-
-/* UN TEXTE TEL QUEL, en lecture seule : la réponse d'un organisme, le fichier d'une déclaration tel qu'il part
-   (`texte_du_fichier`). */
-pre.reponse {
-  font: var(--t-detail)/1.45 Consolas, monospace; white-space: pre-wrap;
-  word-break: break-word; max-height: 260px; overflow: auto;
-  background: var(--fond); border: 1px solid var(--bord);
-  border-radius: var(--rayon); padding: 10px; margin: 10px 0 0;
 }
 
 /* Qui reçoit quoi : une case, un nom, ce qu'il a déjà reçu. */

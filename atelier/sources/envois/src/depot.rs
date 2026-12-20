@@ -17,10 +17,7 @@ pub use declarations::dsn_lue::MENSUELLE;
 pub const RUB_NATURE: &str = "S10.G00.00.005";
 
 
-/// Le champ C_VERSION de l'enregistrement DPAE a plat : positions 72 a 75.
-pub const INDICATEUR: (usize, usize) = (72, 75);
-pub const INDICATEUR_REEL: &str = "120";
-pub const INDICATEUR_TEST: &str = "TST";
+use declarations::dpae::{zone_de_la_version, VERSION_DE_TEST, VERSION_REELLE};
 pub const LONGUEUR_DPAE: usize = 990;
 
 #[track_caller]
@@ -155,7 +152,7 @@ pub fn verifier(a: &DsnLue, mode: Mode, presence_prouvee: bool) -> R<()> {
 
 /// C_VERSION du premier enregistrement.
 pub fn indicateur(octets: &[u8]) -> String {
-    let (a, b) = INDICATEUR;
+    let (a, b) = zone_de_la_version();
     let fin = b.min(octets.len());
     if a >= fin {
         return String::new();
@@ -166,8 +163,8 @@ pub fn indicateur(octets: &[u8]) -> String {
 /// Le mode qu'une DPAE dit par C_VERSION (`120` reel, `TST` test) ; aucun pour une autre valeur.
 pub fn mode_dpae(octets: &[u8]) -> Option<Mode> {
     match indicateur(octets).as_str() {
-        INDICATEUR_REEL => Some(Mode::Reel),
-        INDICATEUR_TEST => Some(Mode::Test),
+        VERSION_REELLE => Some(Mode::Reel),
+        VERSION_DE_TEST => Some(Mode::Test),
         _ => None,
     }
 }
@@ -184,12 +181,12 @@ pub fn basculer_dpae(octets: &[u8], longueur: usize) -> R<Vec<u8>> {
         return Err(refus(Classe::Illisible,"flux DPAE de longueur inattendue"));
     }
     let mut sortie = octets.to_vec();
-    let (a, b) = INDICATEUR;
+    let (a, b) = zone_de_la_version();
     for i in 0..n / longueur {
         let long = sortie.len();
         let debut = (i * longueur + a).min(long);
         let fin = (i * longueur + b).clamp(debut, long);
-        sortie.splice(debut..fin, INDICATEUR_TEST.bytes());
+        sortie.splice(debut..fin, VERSION_DE_TEST.bytes());
     }
     Ok(sortie)
 }

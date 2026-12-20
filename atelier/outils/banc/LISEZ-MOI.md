@@ -2,7 +2,7 @@
 
 Faire vivre une compagnie dans l'interface, comme un testeur, en avançant le calendrier — et que tout ce qu'on y fait
 s'enregistre dans un **scénario** rejouable sans navigateur (`routes/src/scenario.rs`). Le banc ne décide rien : il lance
-le binaire de l'atelier (`moteur-atelier`, qui refuse tout acte réel) sur une copie d'installation **bridée** neuve, et lui
+le binaire de l'atelier (`moteur-atelier`, qui refuse tout acte réel) sur une copie d'installation neuve, et lui
 parle par `/atelier/<geste>` (`moteur/src/interface/mod.rs`, `Fenetre::atelier`).
 
 ## La notice d'un agent qui joue au banc
@@ -20,7 +20,8 @@ export PUPPETPAIE_ATELIER=<cible>-atelier/essais/moteur-atelier
 node atelier/outils/banc/banc.js lancer /tmp/banc-<nom> --jour 2026-11-02
 ```
 
-Le banc copie `logiciel/` et `fictives/` du dépôt dans `/tmp/banc-<nom>/installation/` (bridée : aucun `.edition.json`),
+Le banc copie `logiciel/` et `fictives/` du dépôt dans `/tmp/banc-<nom>/installation/` (le binaire de l'atelier y fabrique
+des fictives : son « + » en ajoute une, et l'import s'y fait),
 lance la fenêtre sans navigateur, rien ne sort de la machine (`PUPPETPAIE_ESSAIS_HORS_RESEAU`). L'heure simulée est
 9 h (Paris) ce jour-là, et elle coule ensuite au pas de la montre. Le scénario garde les routes qui écrivent ou
 engagent (l'acte de leur fiche) ; les lectures, servies sans attendre, n'y entrent qu'en lançant la fenêtre avec

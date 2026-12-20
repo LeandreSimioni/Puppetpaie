@@ -991,7 +991,17 @@ fn ce_qu_il_faut_y_mettre(e: &socle::forme::CaseEcartee) -> R<String> {
         Some(p) => parties_de(&e.cle).and_then(|parties| parties.iter().find(|x| x.cle == p.as_str())).map(|x| (x.libelle.texte(), &x.forme)).ok_or_else(defaut)?,
         None => ChargeDroitsDesPieces::CHARGE.champs.iter().find(|c| c.champ.nom == e.cle).map(|c| (c.champ.libelle.texte(), &c.champ.forme)).ok_or_else(defaut)?,
     };
-    let date_bien_formee = |x: &str| x.len() == 10 && x.char_indices().all(|(i, c)| if i == 4 || i == 7 { c == '-' } else { c.is_ascii_digit() });
+    // Une date bien formee, telle qu'elle s'ecrit (AAAA-MM-JJ) ou se tape (JJ/MM/AAAA, un ou deux chiffres au jour et au
+    // mois), qui n'existe pas : le 31/02.
+    let chiffres = |t: &str, n: std::ops::RangeInclusive<usize>| n.contains(&t.len()) && t.bytes().all(|c| c.is_ascii_digit());
+    let date_bien_formee = |x: &str| {
+        let x = x.trim();
+        match (x.split('-').collect::<Vec<_>>().as_slice(), x.split('/').collect::<Vec<_>>().as_slice()) {
+            ([a, m, j], _) => chiffres(a, 4..=4) && chiffres(m, 2..=2) && chiffres(j, 2..=2),
+            (_, [j, m, a]) => chiffres(j, 1..=2) && chiffres(m, 1..=2) && chiffres(a, 4..=4),
+            _ => false,
+        }
+    };
     let quoi = match (forme, e.ecrit.as_deref()) {
         (Forme::Date | Forme::DateOuJourEtMois, None) => "mettez la date.",
         (Forme::Date | Forme::DateOuJourEtMois, Some(x)) if date_bien_formee(x) => "cette date n'existe pas.",

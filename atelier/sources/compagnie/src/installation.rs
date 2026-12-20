@@ -1,10 +1,10 @@
 //! L'INSTALLATION : ce qu'est une compagnie sur le poste, et les compagnies que l'accueil propose.
 //!
 //! A cote du code : `prive/` (la vraie), `compagnies/*` (les autres vraies), `fictives/*` (les compagnies fictives, livrees
-//! avec le logiciel). La copie de developpement (`prive-dev/`) n'est jamais proposee. Bride (`bridage.rs`), l'accueil ne
-//! montre que les fictives. Une compagnie est une copie, une fictive (livree ou ajoutee) d'apres son marqueur ; ajoutee,
-//! elle dit le jour et le chemin de son ajout (`creation.json`). En ajouter une, en supprimer une, garder au deblocage
-//! celles qu'on a ajoutees en demo : `routes::accueil`.
+//! avec le logiciel). La copie de developpement (`prive-dev/`) n'est jamais proposee. Dans la demo en ligne (`demo.rs`),
+//! l'accueil ne montre que les fictives. Une compagnie est une copie, une fictive (livree ou ajoutee) d'apres son
+//! marqueur ; ajoutee, elle dit le jour et le chemin de son ajout (`creation.json`). En ajouter une, en supprimer une,
+//! garder celles qu'on a ajoutees en demo : `routes::accueil`.
 
 use std::path::{Path, PathBuf};
 
@@ -133,9 +133,8 @@ pub fn base() -> PathBuf {
     }
 }
 
-/// L'INSTALLATION DU REJEU : un rejeu de scenario monte sa propre installation, bridee en toutes lettres
-/// (`.edition.json`), et le moteur n'en lit pas d'autre -- ni le `.edition.json` du depot, ni le paquet soude d'a cote du
-/// code. Pose et retiree par `scenario::rejouer` seulement ; un poste n'en a jamais.
+/// L'INSTALLATION DU REJEU : un rejeu de scenario monte sa propre installation, et le moteur n'en lit pas d'autre -- rien
+/// du depot ni du poste ou l'on rejoue. Pose et retiree par `scenario::rejouer` seulement ; un poste n'en a jamais.
 static BASE_DU_REJEU: std::sync::RwLock<Option<PathBuf>> = std::sync::RwLock::new(None);
 
 pub fn poser_l_installation_du_rejeu(inst: Option<PathBuf>) {
@@ -143,6 +142,24 @@ pub fn poser_l_installation_du_rejeu(inst: Option<PathBuf>) {
         Ok(mut b) => *b = inst,
         Err(tombe) => *tombe.into_inner() = inst,
     }
+}
+
+/// `inst` est l'installation d'un rejeu de scenario en cours (`poser_l_installation_du_rejeu`) : la fabrique des fictives
+/// (`demo::LieuDuLogiciel::Fabrique`).
+pub fn est_celle_du_rejeu(inst: &Path) -> R<bool> {
+    let rejeu = match BASE_DU_REJEU.read() {
+        Ok(b) => b.clone(),
+        Err(tombe) => tombe.into_inner().clone(),
+    };
+    match rejeu {
+        Some(b) => meme_dossier(&b, inst),
+        None => Ok(false),
+    }
+}
+
+/// `a` et `b` nomment le meme dossier (`absolu` de l'un et de l'autre) ; le disque qui ne repond pas, l'erreur remonte.
+pub fn meme_dossier(a: &Path, b: &Path) -> R<bool> {
+    Ok(absolu(a)? == absolu(b)?)
 }
 
 /// Le fichier `p` lu en sa forme, s'il est la : `None` sans fichier.
@@ -180,7 +197,7 @@ pub const MARQUE_FICTIVE: &str = "compagnie fictive";
 
 /// LE MARQUEUR D'UNE COPIE (`COPIE-DE-DEVELOPPEMENT.json`) : ce qu'elle copie (`copie_de`), quand, et ce qu'elle est.
 /// Ses ecrivains : la livraison d'une fictive (`scenario::poser_livree` : « compagnie fictive <son dossier> », `quand` le
-/// dernier geste rejoue, s'il en a un), le « + » d'un logiciel bride (`accueil::ajouter_venant`, avec la marque `ajoutee`), le banc
+/// dernier geste rejoue, s'il en a un), le « + » de la demo (`accueil::ajouter_venant`, avec la marque `ajoutee`), le banc
 /// d'essai (`scenario::rendre_simulee`), la compagnie d'essai (`essai::monter`, avec la fictive copiee, `fictive`).
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -235,10 +252,10 @@ pub fn est_fictive(racine: &Path) -> R<bool> {
     Ok(sorte_de_copie(racine)? == Some(SorteDeCopie::Fictive))
 }
 
-/// LA FICTIVE AJOUTEE : la compagnie que le « + » d'un logiciel bride ajoute. C'est une
+/// LA FICTIVE AJOUTEE : la compagnie que le « + » de la demo ajoute (`demo::le_plus_ajoute_une_fictive`). C'est une
 /// fictive (`est_fictive` : elle vit sous `fictives/`, s'ouvre sans mot de passe, ne retient aucune version, rien ne part
 /// d'elle a l'editeur qu'un incident ou un message), mais elle porte des donnees qu'on y a mises, pas celles d'une
-/// fictive livree : ses envois NE SONT PAS JOUES, ILS SONT REFUSES (`bridage::branchement`), elle n'a pas de remise
+/// fictive livree : ses envois NE SONT PAS JOUES, ILS SONT REFUSES (`demo::branchement`), elle n'a pas de remise
 /// a zero, et la livraison des fictives (`compagnie::maj`) ne la touche jamais. SA MARQUE : le champ
 /// `ajoutee` de son marqueur (`Marqueur`, que `accueil::ajouter_venant` ecrit) -- lu ICI et nulle part ailleurs.
 ///
@@ -720,12 +737,13 @@ pub fn nom_dossier(p: &Path) -> R<NomDeFichier> {
 /// Les compagnies de l'installation `b` (le dossier qui porte `logiciel/`, `prive/`, `compagnies/`, `fictives/`), dans
 /// l'ordre des tuiles.
 pub fn liste_de(b: &Path) -> R<Vec<Compagnie>> {
-    let bridee = crate::bridage::est_bride_de(b);
+    let en_ligne = crate::demo::dans_le_navigateur();
     let mut out = Vec::new();
-    // Bridee, l'accueil ne montre que les fictives, et ne lit pas `compagnies/` ; la vraie, quand elle a sa configuration.
-    for (id, r) in compagnies(b, |groupe| !bridee || *groupe == FICTIVES)? {
+    // Dans la demo en ligne, l'accueil ne montre que les fictives, et ne lit pas `compagnies/` ; la vraie, quand elle a sa
+    // configuration.
+    for (id, r) in compagnies(b, |groupe| !en_ligne || *groupe == FICTIVES)? {
         match id {
-            IdDeCompagnie::Reelle if !bridee && r.join(socle::fichiers::CONFIG).is_dir() => out.push(entree(id, &r, true)?),
+            IdDeCompagnie::Reelle if !en_ligne && r.join(socle::fichiers::CONFIG).is_dir() => out.push(entree(id, &r, true)?),
             IdDeCompagnie::Reelle => {}
             IdDeCompagnie::Cie(_) => out.push(entree(id, &r, true)?),
             IdDeCompagnie::Fictive(_) => out.push(entree(id, &r, false)?),
@@ -737,7 +755,7 @@ pub fn liste_de(b: &Path) -> R<Vec<Compagnie>> {
 /// Les groupes de l'installation, sous lesquels chaque dossier est une compagnie : `compagnies/`, `fictives/`.
 const GROUPES: [(CheminRelatif, fn(NomDeFichier) -> IdDeCompagnie); 2] = [(COMPAGNIES, IdDeCompagnie::Cie), (FICTIVES, IdDeCompagnie::Fictive)];
 
-/// LES COMPAGNIES DE L'INSTALLATION `inst`, LA SEULE LISTE, bridee ou non, dans l'ordre des tuiles : la vraie, la ou
+/// LES COMPAGNIES DE L'INSTALLATION `inst`, LA SEULE LISTE, dans l'ordre des tuiles : la vraie, la ou
 /// `IdDeCompagnie::racine` la met (qu'elle y soit ou non), puis celles de chaque groupe (`GROUPES`) qui ont leur fiche
 /// Employeur (`sous_dossiers`), par ordre de dossier. Chaque lecteur dit le filtre qu'il veut ; `lu` dit les groupes
 /// qui se lisent (un groupe qu'il ecarte n'est pas lu sur le disque).

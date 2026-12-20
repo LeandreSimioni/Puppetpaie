@@ -1,7 +1,7 @@
 //! LA COMPAGNIE : ce qui la garde et la fait vivre a cote de ses engagements, sans rien prendre aux routes. L'installation
 //! qui la porte sur le poste (`installation`, `instance`, ce qu'elle demande au poste, l'auteur du logiciel), le coffre et
 //! ses deux mots de passe, la preuve d'un acte reel et le secret de l'organisme, la demande d'un acte reel, la sauvegarde
-//! et la restauration, la mise a jour, le bridage, le filet, les incidents et les signalements, le journal des pieces
+//! et la restauration, la mise a jour, la demo, le filet, les incidents et les signalements, le journal des pieces
 //! ecrites, les clients de la consultation, les organismes et les taux de PAS recus.
 #![forbid(unsafe_code)]
 
@@ -12,7 +12,7 @@ pub mod amorcage_demande;
 pub mod auteur;
 pub mod avant;
 pub mod boite;
-pub mod bridage;
+pub mod demo;
 pub mod claude;
 pub mod coffre;
 pub mod coffre_verifier;

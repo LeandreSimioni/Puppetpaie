@@ -24,10 +24,10 @@
 //! (`routes::filet::diagnostic_etat`).
 //!
 //! JAMAIS : depuis une compagnie fictive ni depuis la copie de developpement (le marqueur `COPIE-DE-DEVELOPPEMENT.json`,
-//! `compagnies::est_copie`, que portent l'une et l'autre) ; depuis un logiciel bride (`bridage::est_bride`), ce qui couvre une
-//! compagnie ajoutee sur un logiciel bride tant qu'il l'est. GARDEE AU DEBLOCAGE, elle est une compagnie reelle (son
-//! marqueur est parti, `accueil::suppression::garder`) : son nombre part, et ses paies validees en demo comptent -- le
-//! logiciel les a faites ; qu'elles ne soient pas parties ne change pas la regle du compte.
+//! `compagnies::est_copie`, que portent l'une et l'autre) ; depuis la demo en ligne (`demo::dans_le_navigateur`). GARDEE
+//! COMME COMPAGNIE REELLE, une compagnie creee en demo l'est (son marqueur est parti, `accueil::suppression::garder`) : son
+//! nombre part, et ses paies validees en demo comptent -- le logiciel les a faites ; qu'elles ne soient pas parties ne
+//! change pas la regle du compte.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -101,7 +101,7 @@ pub(crate) const ENVOI_ILLISIBLE: &str = "reglage de l'envoi illisible";
 
 /// Pourquoi rien de ce qui compte l'usage du logiciel ne part de cette compagnie (le nombre de paies ici, le signal de
 /// vie, `signal_de_vie`), ou `None` si elle peut envoyer. `envoi` : l'interrupteur de l'envoi, deja lu
-/// (`ConfigDiagnostic::envoi_lu` ; `None`, il ne se lit pas). Le bridage n'y est pas : un logiciel en demo est une
+/// (`ConfigDiagnostic::envoi_lu` ; `None`, il ne se lit pas). La demo en ligne n'y est pas : elle est une
 /// installation, que le signal de vie compte ; seul le nombre de paies l'ecarte (`envoyer_si_du`).
 pub(crate) fn empechement_de(racine: &Path, envoi: Option<bool>) -> R<Option<&'static str>> {
     // Le binaire de l'atelier ne porte jamais de compagnie reelle (regle 9) : il n'a aucune paie a compter, et il peut
@@ -145,8 +145,8 @@ pub fn envoyer_si_du(ctx: &Contexte) -> BilanDesPaies {
         Ok(None) => {}
         Err(e) => return bilan(None, false, None, "", &e.phrase),
     }
-    if crate::bridage::est_bride() {
-        return bilan(None, false, None, "logiciel bride", "");
+    if crate::demo::dans_le_navigateur() {
+        return bilan(None, false, None, "demo en ligne", "");
     }
     let annee = match annee_due(ctx.aujourdhui) {
         Ok(Some(a)) => a,

@@ -55,8 +55,6 @@ fn banc() -> (&'static Banc, MutexGuard<'static, ()>) {
         for v in ["LOCALAPPDATA", "HOME", "USERPROFILE", "XDG_DATA_HOME"] {
             std::env::set_var(v, &utilisateur);
         }
-        // Debloquee par le geste : bridee, l'accueil n'ajouterait pas la compagnie reelle d'un test.
-        outils::debloquer(&base);
         let fenetre = Fenetre::nouvelle(std::time::Duration::ZERO, utilisateur.clone(), 1).unwrap();
         Banc { logiciel, fenetre }
     });

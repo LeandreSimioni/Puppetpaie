@@ -14,7 +14,7 @@
 //! journalise, ni affiche, ni renvoye. Un depot de test ne part jamais avec la nature `02` ni l'indicateur
 //! `120` : la bascule se fait en memoire (`depot::basculer_*`), jamais sur le disque.
 //!
-//! Le SIMULATEUR (`bridage::branchement`) joue le depot -- un flux `FICTIF-...` -- et rien ne quitte le poste ;
+//! Le SIMULATEUR (`demo::branchement`) joue le depot -- un flux `FICTIF-...` -- et rien ne quitte le poste ;
 //! le reste (repetition, journal) se deroule comme en vrai.
 
 use droit::fiche::{Lue as _, Nic};
@@ -572,7 +572,7 @@ pub fn deposer_dsn<T>(
 /// depose rien, `ouvrir_le_depot`), un depot reel hors de la production. `deposer_dsn` la juge avant de designer le
 /// fichier (la designation fabrique les bulletins du mois), `poster_dsn` la prend.
 fn porte_du_depot_dsn(ctx: &Contexte, mode: Mode, environnement: EnvironnementNetEntreprises) -> R<envois::branchement::Porte> {
-    let porte = compagnie::bridage::branchement(&ctx.racine)?.ouvrir_le_depot(Acte::Dsn)?;
+    let porte = compagnie::demo::branchement(&ctx.racine)?.ouvrir_le_depot(Acte::Dsn)?;
     if mode == Mode::Reel && environnement != EnvironnementNetEntreprises::Production {
         return Err(erreur(
             Classe::Refuse,
@@ -884,7 +884,7 @@ fn suivre_la_dpae<T>(escalier: &Escalier, fichier: PathBuf, postee: Postee, preu
 /// POSTER UNE DPAE, dans une marche : tout ce qui se verifie, la copie ecrite, la lettre rendue au guichet, des que ses
 /// embauches sont lues (`DeclarationAuGuichet::Dpae`) (`deposer_dpae`).
 fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, contournement: &str) -> R<Preparation> {
-    let branchement = compagnie::bridage::branchement(&ctx.racine)?;
+    let branchement = compagnie::demo::branchement(&ctx.racine)?;
     let porte = branchement.ouvrir_le_depot(Acte::Dpae)?;
     let chemin = fichier.to_path_buf();
     let apercu = crate::depots::apercu_depot_dpae(ctx, &chemin)?;
