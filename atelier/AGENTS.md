@@ -507,7 +507,10 @@ Ce que Léandre veut de l'import, dit le 19/11/2026 ; tout agent qui y touche le
   qui ne rentrent pas dans notre logiciel, on a un incident, on pourra le traiter petit à petit. » Comme pour un
   écart de calcul : l'éditeur le reçoit, améliore le lecteur, et comme la pièce est restée dans `import/`, le
   logiciel la retraite à la version suivante. Rien n'est demandé à la compagnie, rien ne lui est fermé : elle voit
-  son historique.
+  son historique. **Après une mise à jour, le logiciel relit lui-même ce qu'il n'avait pas repris** (Léandre,
+  20/12/2026 : « il faut dire aussi qu'elles vont être reprises automatiquement […] tant qu'elles sont dans le dossier
+  import », « avec un clic ») : à la première ouverture d'une version neuve, les documents non repris du dossier
+  `import/` se relisent sans rien écrire ; ce qui se lit désormais se propose en un clic, avec l'aperçu de l'import.
 - **Une règle de l'import tient en une phrase qu'un administrateur comprend.** Si elle demande un cas particulier,
   un refus de plus ou un mot de plomberie pour s'expliquer, elle est fausse : on revient à ce qui précède.
 
