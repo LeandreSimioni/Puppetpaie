@@ -1102,7 +1102,7 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
             match mise_a_jour.then(|| crate::importation::relecture::a_reprendre(ctx)).transpose().map(Option::flatten) {
                 Ok(Some(n)) => r.annonces.push(crate::importation::relecture::phrase(n)),
                 Ok(None) => {}
-                Err(e) if e.dit_un_manque() && e.classe != Some(socle::echec::Classe::Abime) => {}
+                Err(e) if e.classe.is_some() && e.dit_un_manque() && e.classe != Some(socle::echec::Classe::Abime) => {}
                 Err(e) => r.incidents.push(format!("Dossier d'import : {}", nomme(&ctx.racine, &e))),
             }
         }

@@ -300,11 +300,11 @@ impl EffectifsParAnnee {
     /// éviter de bloquer ») : rien ne refuse faute d'effectif ; les retours 118 de l'Urssaf, ou ce que la compagnie dit
     /// (« Dire ou poser l'effectif »), le font franchir. Un grand seuil (`GRAND_SEUIL` et plus) n'est atteint que si la
     /// fiche dit la compagnie d'au moins cinquante salaries.
-    pub fn atteint(&self, seuil: socle::grandeurs::Effectif, annee_paie: Annee) -> R<bool> {
+    pub fn atteint(&self, seuil: socle::grandeurs::Effectif, annee_paie: Annee) -> bool {
         if seuil >= GRAND_SEUIL && !self.cinquante_salaries {
-            return Ok(false);
+            return false;
         }
-        Ok(annee_paie.les_precedentes(ANNEES_CONSECUTIVES).into_iter().all(|a| self.annee(a).is_some_and(|v| v >= seuil)))
+        annee_paie.les_precedentes(ANNEES_CONSECUTIVES).into_iter().all(|a| self.annee(a).is_some_and(|v| v >= seuil))
     }
 }
 
@@ -747,7 +747,7 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
         if let Some(b) = atteints.get(&s) {
             return Ok(*b);
         }
-        let b = eff.atteint(s, an)?;
+        let b = eff.atteint(s, an);
         atteints.insert(s, b);
         Ok(b)
     };
@@ -1340,7 +1340,7 @@ impl EpoquesDuBareme {
                 )),
             ),
         };
-        let mut controle = controler(&pile, &v.fiche, &v.effectifs, &ou);
+        let controle = controler(&pile, &v.fiche, &v.effectifs, &ou);
         // Le forfait social sur les contributions patronales de prevoyance n'est pas du par une compagnie de moins de onze
         // salaries (CSS L. 137-15 : « ne sont pas assujettis à cette contribution les employeurs de moins de onze salariés
         // au titre des contributions versées [...] pour le financement de prestations complémentaires de prévoyance » ; BOSS,
@@ -1348,10 +1348,7 @@ impl EpoquesDuBareme {
         // sa surcouche ecrit, et elle n'a rien a y ecrire. L'effectif est celui du code de la securite sociale (L. 130-1 :
         // « Au sens du présent code »), lu par `EffectifsParAnnee::atteint` comme tout seuil.
         if let (Ok(()), Some(seuil)) = (&controle, pile.forfait_social.as_ref().map(|f| f.seuil)) {
-            match v.effectifs.atteint(seuil, v.annee) {
-                Ok(du) => pile.forfait_social_du = crate::forme_bareme::ForfaitSocialDu::de_l_effectif(du),
-                Err(pourquoi) => controle = Err(pourquoi),
-            }
+            pile.forfait_social_du = crate::forme_bareme::ForfaitSocialDu::de_l_effectif(v.effectifs.atteint(seuil, v.annee));
         }
         Ok(Empile { pile: Arc::new(pile), controle })
     }
@@ -1623,10 +1620,10 @@ impl Contexte {
         self.effectif_lu(&self.entreprise)
     }
 
-    /// Le 5 a partir de cinquante salaries, le 15 sinon. Un effectif qu'il faudrait et que le moteur ne connait pas se
-    /// refuse en nommant les annees qui manquent (`EffectifsParAnnee::atteint`).
+    /// Le 5 a partir de cinquante salaries, le 15 sinon ; un effectif inconnu compte sous le seuil
+    /// (`EffectifsParAnnee::atteint`).
     pub fn echeance_dsn(&self) -> R<u32> {
-        Ok(match self.effectif()?.atteint(GRAND_SEUIL, self.aujourdhui_lu().annee())? {
+        Ok(match self.effectif()?.atteint(GRAND_SEUIL, self.aujourdhui_lu().annee()) {
             true => 5,
             false => 15,
         })

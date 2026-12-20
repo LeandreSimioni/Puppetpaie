@@ -346,7 +346,7 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
             }
         } else {
             socle::phrase!(
-                "Pour payer en {}, il manque l'effectif de {}. {}",
+                "L'effectif de {1} n'est pas connu : la paie de {0} compte la compagnie sous 11 salariés. {2}",
                 an_paie,
                 manquent.iter().map(Annee::to_string).collect::<Vec<_>>().join(", "),
                 OU_TROUVER_L_EFFECTIF

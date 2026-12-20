@@ -24,7 +24,8 @@ pub(crate) fn a_reprendre(ctx: &Contexte) -> R<Option<usize>> {
     if lu.rien_a_faire {
         return Ok(None);
     }
-    // Des bulletins seulement : une DSN ou une AEM deja lue se redit 'reprise' sans rien apporter de neuf.
+    // Des bulletins seulement : une DSN sans versement, une AEM dont un contrat n'a pas de fiche, se disent reprises sans
+    // rien apporter de neuf.
     let n = lu.tri.fichiers.iter().filter(|f| !f.pages.is_empty() && matches!(f.sort, Sort::Repris | Sort::LibelleInconnu)).count();
     Ok((n > 0).then_some(n))
 }

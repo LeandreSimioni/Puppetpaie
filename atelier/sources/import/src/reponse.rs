@@ -324,7 +324,7 @@ impl FicheNonEcrite {
     /// Ce que la fiche montre.
     pub fn phrase(&self) -> String {
         match self {
-            FicheNonEcrite::SansNom => "Aucune de ses pièces ne dit son nom : rien d'elle n'est repris. Dès qu'une fiche porte son NIR et son nom, l'import suivant y ajoute ce que ses pièces attestent.".to_string(),
+            FicheNonEcrite::SansNom => "Aucune de ses pièces ne dit son nom : rien d'elle n'est repris.".to_string(),
             FicheNonEcrite::PasCreee(p) => format!("Elle n'est pas créée, ni ce que ses pièces attestent : {}", p),
             FicheNonEcrite::PasCompletee(p) => format!("Rien ne s'y ajoute : {}", p),
         }

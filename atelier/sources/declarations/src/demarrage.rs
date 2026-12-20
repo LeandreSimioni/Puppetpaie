@@ -362,6 +362,11 @@ fn piece_de<F: droit::fiche::FicheSaisie>(f: &F, m: &crate::champs::Manquant) ->
     }
 }
 
+/// Ce que l'effectif sert, et ce qu'on fait sans lui (Léandre, 20/12/2026 : « Je voulais que l'on suppose de base moins de
+/// 11 », « Pour justement éviter de bloquer »).
+const EFFECTIF_UTILE: &str = "l'effectif de toute paie (seuils de 11 et 50 salariés)";
+const EFFECTIF_SINON: &str = "la compagnie compte moins de 11 salariés";
+
 /// Tout ce qui manque a la compagnie pour ses premiers actes. Vide : rien ne manque. Une ligne dit ce qu'elle bloque
 /// (`bloque`), ou, quand rien ne se refuse sans elle, ce qu'elle sert (`utile`) et ce qui se passe sinon (`sinon`).
 pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
@@ -447,7 +452,8 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     // La date de la premiere embauche n'est demandee que quand l'effectif ne se connait pas autrement : un seuil d'effectif
     // n'est franchi qu'apres « cinq années civiles consécutives » (CSS, art. L. 130-1, II,
     // `atelier/reference/sources/code-de-la-securite-sociale/articles-20261011.md` l. 296), et des taux de chaque paie en
-    // dependent (onze et cinquante salaries) : elle est exigee pour l'effectif de la paie.
+    // dependent (onze et cinquante salaries). Elle ne bloque rien : un effectif inconnu compte sous le seuil
+    // (`EffectifsParAnnee::atteint`) ; la dire fait franchir le seuil quand il l'est.
     // Une compagnie plus ancienne dit l'effectif de chaque annee qui manque (`EffectifsParAnnee::a_dire`), tel que l'Urssaf l'a
     // calcule (L. 130-1, I) : celle qui arrive d'un autre logiciel n'a pas ses comptes rendus de nature 118.
     let effectif = ctx.effectif()?;
@@ -459,19 +465,18 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     // compagnie a dit ne se demandent pas : ils ne se proposent pas.
     if !effectif.a_dire(an).is_empty() && effectif.premiere_embauche.is_none() {
         let (libelle, _) = champ(CaseEntreprise::PremiereEmbauche)?;
-        let m = match effectif.atteint(socle::grandeurs::Effectif::personnes(11), an) {
-            Err(m) => m.phrase,
-            Ok(_) => format!("L'effectif de {} n'est pas connu.", avant),
-        };
-        let mut l = manque_de_la_case(CaseEntreprise::PremiereEmbauche, libelle, "l'effectif de toute paie (seuils de 11 et 50 salariés)", m)?;
+        let annees = effectif.a_dire(an).iter().map(socle::mois::Annee::to_string).collect::<Vec<_>>().join(", ");
+        let mut l = manque_de_la_case(CaseEntreprise::PremiereEmbauche, libelle, "", format!("L'effectif de {} n'est pas connu.", annees))?;
+        (l.bloque, l.utile, l.sinon) = (None, Some(EFFECTIF_UTILE.to_string()), Some(EFFECTIF_SINON.to_string()));
         l.annees_d_effectif = effectif.a_dire(an);
         out.push(l);
     } else if let Some(manquent) = annees_d_avant_a_dire(&effectif, an) {
         let annees = manquent.iter().map(socle::mois::Annee::to_string).collect::<Vec<_>>().join(", ");
-        let mut l = Manque::bloquante(
-            "effectif",
+        let mut l = Manque::utile(
+            "effectif".to_string(),
             format!("L'effectif de {}", annees),
-            "l'effectif de toute paie (seuils de 11 et 50 salariés)",
+            EFFECTIF_UTILE.to_string(),
+            EFFECTIF_SINON,
             CaseARemplir::page(OuRemplir::Entreprise),
             "Ces années sont d'avant PuppetPaie : leur effectif se dit tel que l'Urssaf l'a calculé (l'effectif annuel moyen de l'année, sur le compte rendu « Effectifs » de nature 118 reçu au début de l'année suivante). Le compte rendu 118 de l'Urssaf le remplace à son arrivée.".to_string(),
         );

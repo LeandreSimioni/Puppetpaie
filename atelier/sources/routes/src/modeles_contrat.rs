@@ -134,7 +134,7 @@ pub const ROUTES: &[Fiche] = &[
     ),
     fiche(
         Route::ApercuModeleContrat,
-        "Faire le PDF du contrat ou de l'avenant d'un modèle, rempli d'un engagement.",
+        "Faire le PDF du contrat ou de l'avenant d'un modèle, rempli d'un engagement ; sans engagement validé, chaque donnée entre crochets.",
         &ChargeApercu::CHARGE,
         r#"{"nature":"cddu_spectacle","id":"m1","partie":"avenant","engagement":null}"#,
         "phrase, apres (garder : l'écran reste), fichier_ecrit (le PDF de l'aperçu : son chemin, et de quoi le télécharger ou ouvrir son dossier)",
@@ -1127,7 +1127,7 @@ fn lire(ctx: &Contexte, c: ChargeLire, devant: &str) -> R<Modeles> {
 /// L'APERCU D'UN MODELE : `{nature, id, partie, engagement}`, le PDF du contrat de cet engagement (le plus recent sans
 /// lui) fait avec ce modele, ou d'un avenant n° 1 a ce contrat, date du jour, qui cite son premier article sans le
 /// changer ; dans `sorties/apercus/`, rien d'autre ne s'ecrit, rien ne part. Un modele qui ne fait pas ce contrat se
-/// refuse comme au depart, et dit pourquoi.
+/// refuse comme au depart, et dit pourquoi. Sans engagement valide de la nature, le modele a trous (`apercu_a_trous`).
 fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
     let nat = c.nature.proprietes()?;
     let m = lus(ctx)?;
@@ -1187,7 +1187,25 @@ fn apercu_a_trous(ctx: &Contexte, nat: &Nature, nom: &str, s: Option<&Special>, 
     let trous: documents::marqueurs::Valeurs = champs.iter().filter_map(|ch| droit::marqueurs::Marqueur::lire(ch.condition).map(|m| (m, format!("[{}]", ch.quoi)))).collect();
     let lu = ModeleLu::lire(&texte_de(nat, s, partie)?, nom).map_err(|m| m.reclasser(Classe::ModeleIncomplet))?;
     let ent = documents::avenant::ent_du_mois(ctx, ctx.aujourdhui.mois_civil());
-    let description = documents::contrat::enveloppe(fabrique_pdf::forme::Style::Contrat, &ent, vec![fabrique_pdf::forme::Document::Modele(documents::contrat::document_modele(&lu, &trous))])?;
+    let (style, un) = match partie {
+        Partie::Contrat => (fabrique_pdf::forme::Style::Contrat, documents::contrat::document_modele(&lu, &trous)),
+        // L'avenant montre son article modifie, a trous lui aussi : le bloc MODIFICATION: ne se pose qu'avec une
+        // modification (`fabrique_pdf::style_contrat`).
+        Partie::Avenant => {
+            let mut trous = trous;
+            trous.insert(droit::marqueurs::Marqueur::ModificationNumero, "[le numéro de l'article modifié]".to_string());
+            let mut un = documents::contrat::document_modele(&lu, &trous);
+            un.modifications = Some(vec![fabrique_pdf::forme::Modification {
+                numero: None,
+                article: "[l'intitulé de l'article modifié]".to_string(),
+                avant: vec!["[son texte d'avant]".to_string()],
+                apres: vec!["[son texte d'après]".to_string()],
+                phrase: None,
+            }]);
+            (fabrique_pdf::forme::Style::Avenant, un)
+        }
+    };
+    let description = documents::contrat::enveloppe(style, &ent, vec![fabrique_pdf::forme::Document::Modele(un)])?;
     let d = documents::DossierDeTravail::Apercus.sous(&ctx.racine);
     std::fs::create_dir_all(&d).map_err(|e| disque(&d, e))?;
     let (sorte, quoi) = match partie {

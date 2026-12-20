@@ -4587,11 +4587,11 @@ impl Seuils {
         Ok(Seuils { effectif: ctx.effectif()?, an: mois.annee() })
     }
 
-    /// La ligne `ctp` du fichier des organismes s'ecrit-elle a l'effectif de ce mois ? Un effectif qu'un seuil demande et
-    /// que le moteur ne connait pas se refuse en nommant les annees qui manquent (`EffectifsParAnnee::atteint`).
-    fn retient(&self, ctp: &Ctp) -> R<bool> {
-        let atteint = |seuil: Option<socle::grandeurs::Effectif>| seuil.map(|s| self.effectif.atteint(s, self.an)).transpose();
-        Ok(atteint(ctp.effectif_au_moins)?.is_none_or(|a| a) && atteint(ctp.effectif_sous)?.is_none_or(|a| !a))
+    /// La ligne `ctp` du fichier des organismes s'ecrit-elle a l'effectif de ce mois ? Un effectif inconnu compte sous le
+    /// seuil (`EffectifsParAnnee::atteint`).
+    fn retient(&self, ctp: &Ctp) -> bool {
+        let atteint = |seuil: Option<socle::grandeurs::Effectif>| seuil.map(|s| self.effectif.atteint(s, self.an));
+        atteint(ctp.effectif_au_moins).is_none_or(|a| a) && atteint(ctp.effectif_sous).is_none_or(|a| !a)
     }
 }
 
@@ -4624,7 +4624,7 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
         ));
     }
     for ctp in ctps {
-        if !effectif.retient(ctp)? || (en_zone && ctp.assiette.is_some_and(AssietteDuBordereau::hors_alsace_moselle)) {
+        if !effectif.retient(ctp) || (en_zone && ctp.assiette.is_some_and(AssietteDuBordereau::hors_alsace_moselle)) {
             continue;
         }
         let (valeur, par_montant) = valeur_ctp(&somme, ctp)?;
@@ -4708,7 +4708,7 @@ fn lignes_regularisees(
     let mut lignes = Vec::new();
     let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois_o)?);
     for ctp in &ctps {
-        if !effectif.retient(ctp)? {
+        if !effectif.retient(ctp) {
             continue;
         }
         let (corrige, par_montant) = valeur_ctp(&apres, ctp)?;

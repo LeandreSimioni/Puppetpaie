@@ -964,20 +964,13 @@ pub fn bareme_casc(mut bar: Pile, ent: &EntrepriseLue) -> Pile {
 /// `atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md`) : sous onze salaries, 1,45 % quel que soit
 /// le comite (III.3.1.b : « Dans les entreprises de moins de 11 salariés, l'entreprise verse au FNAS une contribution
 /// égale à 1,45 % » ; un comite peut y durer jusqu'au terme de son mandat, C. trav. L2313-10) ; a partir de onze, celle
-/// que la fiche dit (III.3.1.a et c), lue avec la cle de l'effectif. Un effectif inconnu se demande : c'est lui qui
-/// decide.
+/// que la fiche dit (III.3.1.a et c), lue avec la cle de l'effectif. Un effectif inconnu compte sous onze (Léandre,
+/// 20/12/2026 : « Je voulais que l'on suppose de base moins de 11 », « Pour justement éviter de bloquer ») : sans la cle
+/// d'un comite possible (`contexte::EffectifsParAnnee::cse`), 1,45 %.
 pub fn representation_du_personnel(ent: &EntrepriseLue) -> R<String> {
-    match ent.effectif {
-        // III.3.1.b : moins de onze salaries, 1,45 %.
-        Some(e) if e < socle::grandeurs::Effectif::personnes(11) => Ok("aucune".to_string()),
-        Some(_) => match ent.cse.as_ref().and_then(|cle| ent.fiche.cse.ouvrir(cle).representation_personnel.code()) {
+    match (ent.effectif, ent.cse.as_ref()) {
+        (Some(e), Some(cle)) if e >= socle::grandeurs::Effectif::personnes(11) => match ent.fiche.cse.ouvrir(cle).representation_personnel.code() {
             Some(v) => Ok(v.to_string()),
-            None if ent.cse.is_none() => Err(socle::echec::erreur(socle::echec::Classe::EffectifAbsent,
-                "L'effectif de la compagnie n'est pas connu pour chacune des cinq années d'avant : la CCNEAC fait dépendre la \
-contribution au FNAS de l'effectif et du comité social et économique (article III.3.1). Dire l'effectif de ces années dans « Pour \
-démarrer »."
-                    .to_string(),
-            )),
             None => Err(CaseARemplir::de_l_entreprise(crate::fiche::CasePieceEntreprise::RepresentationPersonnel).refus(socle::echec::Classe::CaseExigee,
             "Comité social et économique (CSE) : la compagnie compte au moins onze salariés, et la CCNEAC fait dépendre de son CSE \
 la contribution au FNAS (article III.3.1). Le dire : pas de CSE (carence constatée), un CSE \
@@ -986,10 +979,8 @@ conventionnel est la règle « sauf carence »."
                     .to_string(),
             )),
         },
-        // Sans effectif connu, le CSE ne se demande pas : c'est l'effectif qui manque (`contexte::EffectifsParAnnee::a_dire`).
-        None => Err(socle::echec::erreur(socle::echec::Classe::EffectifAbsent, "L'effectif de la compagnie n'est pas connu : sous onze salariés, la CCNEAC fixe la contribution au FNAS \
-sans CSE (article III.3.1). Le dire dans « Pour démarrer »."
-            .to_string())),
+        // III.3.1.b : moins de onze salaries, ou un effectif qui n'est pas connu, 1,45 %.
+        _ => Ok("aucune".to_string()),
     }
 }
 

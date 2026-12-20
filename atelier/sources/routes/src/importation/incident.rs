@@ -157,17 +157,18 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
     let mut vues: HashSet<incidents::CleDIncident> = HashSet::new();
     let mut notes = 0;
     for (f, c) in lu.tri.fichiers.iter().zip(cr.iter()) {
-        // LES PAGES QUE LE LECTEUR N'A PAS LUES (`PourLEditeur::Lecteur`), et elles seules : une page lue (reprise, ou mise
-        // de cote pour ce qu'elle dit : un salarie sans nom, deux bulletins qui different) n'apprend rien a la table de
-        // lecture. Un document dont rien ne se lit page par page (son texte ne se releve pas) part entier.
-        let non_lues: BTreeSet<usize> = c
+        // LES PAGES QUI PARLENT A L'EDITEUR (`PourLEditeur`), et elles seules : celles que le lecteur n'a pas lues, et deux
+        // bulletins de la meme paie qui different (une lecture a peut-etre pris une colonne pour une autre). Une page lue,
+        // reprise ou mise de cote pour ce qu'elle dit (un salarie sans nom), n'apprend rien a la table de lecture.
+        // Un document dont rien ne se lit page par page (son texte ne se releve pas) part entier.
+        let a_voir: BTreeSet<usize> = c
             .pages
             .iter()
-            .filter(|p| matches!(p.pour_l_editeur, Some(import::reponse::PourLEditeur::Lecteur(_))))
+            .filter(|p| p.pour_l_editeur.is_some())
             .map(|p| p.page)
             .collect();
         let tout = c.pages.is_empty();
-        if f.sorte != Sorte::PdfTexte || !(if tout { c.sort.non_repris() } else { !non_lues.is_empty() }) {
+        if f.sorte != Sorte::PdfTexte || !(if tout { c.sort.non_repris() } else { !a_voir.is_empty() }) {
             continue;
         }
         // Un texte que la fabrique ne releve pas part tel : la raison, masquee comme le reste.
@@ -176,13 +177,13 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
                 .iter()
                 .enumerate()
                 .map(|(k, p)| (k + 1, fabrique_pdf::texte::TexteDePage::montre(p)))
-                .filter(|(n, _)| tout || non_lues.contains(n))
+                .filter(|(n, _)| tout || a_voir.contains(n))
                 .collect(),
             Err(r) => vec![(1, format!("le texte du document ne se relève pas : {}", r.phrase))],
         };
         let logiciel = c.pages.iter().find_map(|p| p.infos.logiciel.clone());
         let logiciel = logiciel.as_ref().map(engagement::importe::LogicielDUnBulletin::as_str);
-        // La famille se tire de la premiere page non lue : c'est sa forme que la table de lecture ne connait pas.
+        // La famille se tire de la premiere page a voir : c'est sa forme que la table de lecture ne connait pas.
         let genre = format!("document non lu : famille {}", famille(pages.first().map(|(_, p)| p.as_str()), logiciel, voc));
         let empreinte = incidents::empreinte(incidents::LOGICIEL, OU, &genre);
         if deja.contains(&empreinte) || !vues.insert(empreinte) {
@@ -191,23 +192,21 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
         let forme: Vec<FormeDePage> = c
             .pages
             .iter()
-            .filter(|p| tout || non_lues.contains(&p.page))
-            .map(|p| {
+            .filter_map(|p| {
                 use import::reponse::PourLEditeur;
-                let (raison, deux_bulletins) = match &p.pour_l_editeur {
-                    Some(PourLEditeur::Lecteur(detail)) => (detail.as_str(), None),
-                    Some(PourLEditeur::DeuxBulletins(d)) => ("un autre bulletin donne d'autres montants pour la même paie", Some(*d)),
-                    None => (p.raison.as_str(), None),
+                let (raison, deux_bulletins) = match p.pour_l_editeur.as_ref()? {
+                    PourLEditeur::Lecteur(detail) => (detail.as_str(), None),
+                    PourLEditeur::DeuxBulletins(d) => ("un autre bulletin donne d'autres montants pour la même paie", Some(*d)),
                 };
-                FormeDePage { page: p.page, sort: p.sort, raison: masquer_avec(raison, voc), deux_bulletins, releve: f.pages.get(p.page.saturating_sub(1)) }
+                Some(FormeDePage { page: p.page, sort: p.sort, raison: masquer_avec(raison, voc), deux_bulletins, releve: f.pages.get(p.page.saturating_sub(1)) })
             })
             .collect();
         let detail = Detail { sort: c.sort, logiciel, pages: c.pages.len().max(pages.len()), forme, raison: masquer_avec(&c.raison, voc) };
         let texte: Vec<String> = pages.iter().map(|(n, p)| format!("--- page {} ---\n{}", n, masquer_avec(p.trim_end(), voc))).collect();
         let trace = tete(&texte.join("\n"), TRACE_MAX);
-        let resume = match tout || non_lues.len() == c.pages.len() {
+        let resume = match tout || a_voir.len() == c.pages.len() {
             true => format!("Import : un document accepté n'a pas été lu (« {} »). Sa forme, masquée.", c.sort.en_mots().1),
-            false => format!("Import : {} page(s) d'un document de {} pages n'ont pas été lues. Leur forme, masquée.", non_lues.len(), c.pages.len()),
+            false => format!("Import : {} page(s) d'un document de {} pages sont à voir : non lues, ou deux bulletins de la même paie qui diffèrent. Leur forme, masquée.", a_voir.len(), c.pages.len()),
         };
         let note = incidents::Note {
             nature: incidents::LOGICIEL,
