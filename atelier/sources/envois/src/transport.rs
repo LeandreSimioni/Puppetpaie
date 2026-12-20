@@ -878,13 +878,13 @@ pub fn appeler(canal: crate::releve_retours::CanalDesRetours, url: &Url, jeton: 
 }
 
 /// La consultation d'une plage : l'adresse de base, puis `debut[/fin]` en `AAAAMMJJhhmmss` (des heures de Paris).
-pub fn consulter(canal: crate::releve_retours::CanalDesRetours, base: &Url, jeton: Option<&socle::secret::Secret>, debut: socle::paris::Moment, fin: Option<socle::paris::Moment>) -> Result<Vec<u8>, EchecApi> {
+pub fn consulter(canal: crate::releve_retours::CanalDesRetours, base: &Url, jeton: Option<&socle::secret::Secret>, debut: socle::paris::Moment, fin: Option<socle::paris::Moment>) -> Result<(Vec<u8>, Entetes), EchecApi> {
     let mut suite = horodatage(debut);
     if let Some(fin) = fin {
         suite.push('/');
         suite.push_str(&horodatage(fin));
     }
-    appeler(canal, &base.joindre(&suite), jeton).map(|(corps, _)| corps)
+    appeler(canal, &base.joindre(&suite), jeton)
 }
 
 /// LE DECLARANT QUI S'AUTHENTIFIE : le SIRET, le nom et le prenom du compte ouvert pour le service (vides : la fiche ne

@@ -496,6 +496,9 @@ pub enum Forme {
     /// UN MONTANT (des euros, ou des euros par unite : le taux d'une ligne de paie) : il se montre comme la page ecrit un
     /// montant, et se tape avec une virgule ou un point (`socle::grandeurs::lu::tapee`).
     Montant,
+    /// UN TAUX, EN POURCENT : on tape 7,5 pour 7,5 % (`socle::grandeurs::Taux`) ; il se montre et se tape avec une virgule ou
+    /// un point, comme un montant, et l'ecran ou la ligne de commande le lit pour un pourcentage sans qu'une phrase le dise.
+    Taux,
     /// AAAA-MM.
     Mois,
     /// UNE PERIODE : un mois (`AAAA-MM`), une annee (`AAAA`), ou toutes les annees (`toutes`), parmi celles que la route
@@ -654,6 +657,7 @@ impl Forme {
             Forme::OuiNon => "oui_non",
             Forme::Nombre => "nombre",
             Forme::Montant => "montant",
+            Forme::Taux => "taux",
             Forme::Mois => "mois",
             Forme::Periode => "periode",
             Forme::Date => "date",
@@ -682,7 +686,7 @@ impl Forme {
     fn choix(self) -> R<Option<Vec<Choix>>> {
         match self {
             Forme::Choix(c) | Forme::PlusieursChoix(c) => Ok(Some(c.ecrites()?)),
-            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::Fichier(_) | Forme::Fichiers | Forme::Dossier | Forme::MotDePasse | Forme::Captures => Ok(None),
+            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Taux | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::Fichier(_) | Forme::Fichiers | Forme::Dossier | Forme::MotDePasse | Forme::Captures => Ok(None),
         }
     }
 
@@ -690,7 +694,7 @@ impl Forme {
     fn admis(self) -> Option<&'static [&'static str]> {
         match self {
             Forme::Fichier(a) => Some(a),
-            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::Choix(_) | Forme::PlusieursChoix(_) | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::Fichiers | Forme::Dossier | Forme::MotDePasse | Forme::Captures => None,
+            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Taux | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::Choix(_) | Forme::PlusieursChoix(_) | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::Fichiers | Forme::Dossier | Forme::MotDePasse | Forme::Captures => None,
         }
     }
 
@@ -746,7 +750,8 @@ impl Forme {
         match c {
             C::Dates | C::Planning => Forme::Jours,
             C::Quantite => Forme::Quantite,
-            C::Heures | C::TauxMajoration => Forme::Nombre,
+            C::Heures => Forme::Nombre,
+            C::TauxMajoration => Forme::Taux,
             C::Taux | C::Base | C::Montant => Forme::Montant,
             C::Cases => Forme::Liste,
             C::Rubrique | C::Genre | C::Territoire | C::Pays | C::Affectation | C::Majore | C::MoisRappele => Forme::ChoixRendu,

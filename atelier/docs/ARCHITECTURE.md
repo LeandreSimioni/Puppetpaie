@@ -814,6 +814,7 @@ un libellé, chacun sa forme.
 | ce qu'on faisait quand un organisme ou Google a mal répondu (s'identifier, relever, déposer, se servir du Drive, lier Google : la phrase de la panne en suit le conseil) | `CeQuOnFaisait` | `envois/src/transport.rs` |
 | plage d'un relevé des retours | `PlageDuReleve` | `envois/src/releve_retours.rs` |
 | jusqu'où le dernier relevé complet a lu | `ReleveComplet` | `envois/src/releve_retours.rs` |
+| cadence d'un service de recherche (l'heure minimum du prochain appel, `Expires` ; l'étendue maximum d'une plage, `Accept-Ranges` : guide de l'API DSN v6.9, § 8.3) | `Cadence` | `envois/src/releve_retours.rs` |
 | étape d'une ouverture et ce qu'elle a duré (la trace de l'ouverture les porte, dans l'ordre) | `EtapeMesuree` | `routes/src/gestes/ouverture.rs` |
 | plate-forme de net-entreprises | `EnvironnementNetEntreprises` | `envois/src/releve_retours.rs` |
 | ce qu'une relève a à dire (ses incidents, ce que ses retours laissent à faire, la conduite à tenir après un signalement refusé ; chaque route qui relève le rend en entier, la demande de taux partie avec une DPAE sans la conduite) | `ADire` | `envois/src/suites.rs` |
@@ -1263,7 +1264,7 @@ un libellé, chacun sa forme.
   l'ouverture) ou `Bornee` (début, fin, et la seule nature prise s'il y en a une : suivre un dépôt, le relevé avant un
   ordre, l'enquête de l'éditeur). Seule la complète avance le relevé complet.
 - **jusqu'où le dernier relevé complet a lu** : par canal, `retours/releve-complet.json` ou
-  `retours/dpae/releve-complet.json`, une seule forme (`quoi`, `lu_jusqu_a`, `a_reprendre`), lue et écrite par
+  `retours/dpae/releve-complet.json`, une seule forme (`quoi`, `lu_jusqu_a`, `a_reprendre`, `rates`, `prochain_appel`), lue et écrite par
   `envois::releve_retours` seul : la fin de la dernière tranche qu'un relevé complet a listée sans échec, et les retours
   listés pas encore vus (leur annonce, `retours::Annonce`, telle que la liste l'a rendue). La liste coûte, pas la
   reprise : un retour à reprendre ne retient pas l'instant ; le relevé complet suivant liste depuis l'instant, moins le
@@ -1272,6 +1273,8 @@ un libellé, chacun sa forme.
   sortent notés vus, chez l'éditeur comme un retour retiré. Un retour repris n'est pas compté nouveau. La liste filtre
   sur la publication, la mise à disposition du retour (guide de l'API DSN v6.9, § 3.4.2 et § 3.4.4) : un retour publié
   tard tombe dans le relevé suivant.
+  Le relevé complet n'appelle pas la recherche avant l'heure que sa dernière réponse a fixée (`Cadence`, § 8.3.1) : il
+  s'arrête là, et le suivant reprend ; ses tranches ont l'étendue que le service a dite (§ 8.3.2), une journée avant.
 - **plate-forme de net-entreprises** : la plate-forme à laquelle le client de la DSN parle : la production, ou la
   plate-forme d'essai de l'éditeur, où rien n'est déclaré (un dépôt réel n'y part pas). Une liste du logiciel :
   `Production`, `Editeur`, nommés `production`, `editeur` (`NOMS`, ce que la ligne de commande propose, lu à sa porte

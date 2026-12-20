@@ -369,6 +369,17 @@ charge! {
     }
 }
 
+impl ChargeDuFichier {
+    /// LA DSN, LA DPAE OU LE SIGNALEMENT `fichier` DES SORTIES DE `mois`, a montrer en clair ; un fichier d'une autre
+    /// sorte (un document, un courriel) : aucun, il s'ouvre tel qu'il est (`piece-partie`).
+    pub(crate) fn d_une_declaration(mois: Mois, fichier: &NomDeFichier) -> Option<ChargeDuFichier> {
+        match SorteDePieceProduite::du_nom(fichier.texte()) {
+            Some((s, _)) if s.est_une_declaration() => Some(ChargeDuFichier { mois, fichier: fichier.clone() }),
+            _ => None,
+        }
+    }
+}
+
 /// « Voir le fichier » : le geste de la boite du depot qui ouvre le fichier tel qu'il part (`fichier-de-la-declaration`).
 const VOIR_LE_FICHIER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Voir le fichier");
 
@@ -416,7 +427,7 @@ fn fichier_de_la_declaration(ctx: &Contexte, c: ChargeDuFichier) -> R<FichierDeL
         phrase: socle::phrase!("Le fichier tel qu'il part : rien n'y change."),
         boite: crate::ecran::EcranEnBoite {
             titre: d.nom.texte().to_string(),
-            fermer: crate::FERMER,
+            fermer: "Revenir",
             se_ferme_apres_un_geste: false,
             ecran,
         },

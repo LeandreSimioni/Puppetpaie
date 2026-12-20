@@ -659,7 +659,8 @@ pub fn deja_depose(lignes: &[Ligne], quoi: Acte, empreinte: &EmpreinteCourte) ->
     crate::journal::filtrer(lignes, Some(quoi), None, Some(Mode::Reel)).filter(|l| l.accepte() && l.empreinte() == Some(empreinte)).last().cloned()
 }
 
-/// Ce qui a fait echouer un depot de test, en une phrase : les anomalies des retours refuses, sinon la reponse du depot.
+/// Ce qui a fait echouer un depot de test, en une phrase : les anomalies des retours refuses ; sinon, recu, que l'organisme
+/// l'a refuse sans motif ecrit ; pas parti, la phrase de son echec.
 pub fn pourquoi_rate(ligne: &Ligne) -> String {
     let mut anomalies: Vec<&str> = Vec::new();
     for a in ligne.retours_organisme().iter().filter(|r| r.ko()).flat_map(|r| r.anomalies().into_iter().flatten()) {
@@ -669,6 +670,11 @@ pub fn pourquoi_rate(ligne: &Ligne) -> String {
     }
     if !anomalies.is_empty() {
         return anomalies.join(" ; ");
+    }
+    // Un depot que l'organisme a recu porte sa reponse brute (son XML, son JSON) : elle reste avec les retours, et l'ecran
+    // dit ce qu'elle veut dire. Un depot qui n'est pas parti porte la phrase de son echec.
+    if ligne.accepte() {
+        return "l'organisme l'a refusé sans en écrire le motif : son compte rendu est gardé avec les retours".into();
     }
     let rep = ligne.reponse().trim();
     if rep.is_empty() {

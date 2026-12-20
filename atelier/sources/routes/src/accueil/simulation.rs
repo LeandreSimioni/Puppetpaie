@@ -68,8 +68,8 @@ charge! {
         cadre: Option<bool> = legende("Cadre", "coché : un emploi de cadre ; absent : ce que le métier dit"),
         mois: Option<Mois> = legende("Mois", "le mois de la paie ; vide : le mois en cours"),
         abattement: Option<ProfessionDfs> = legende("Abattement pour frais", "la profession de l'abattement pour frais professionnels, parmi les choix de la case ; vide : aucun"),
-        taux_at: Option<Taux> = legende("Taux accidents du travail", "en pourcent ; vide : le taux collectif des intermittents du spectacle"),
-        taux_impot: Option<Taux> = legende("Taux d'impôt", "le taux du prélèvement à la source de la personne, en pourcent ; vide : la paie se dit avant l'impôt"),
+        taux_at: Option<Taux> = legende("Taux accidents du travail", "vide : le taux collectif des intermittents du spectacle"),
+        taux_impot: Option<Taux> = legende("Taux d'impôt", "le taux du prélèvement à la source de la personne ; vide : la paie se dit avant l'impôt"),
         ouvrir: Option<ListeOuverte> = legende("Ouvrir", "la liste qu'on ouvre (metiers : la case Métier rend tous ses choix) ; absente : une liste longue ne rend que ce qui y est choisi"),
     }
 }
@@ -276,8 +276,9 @@ fn ce_qu_il_faut_y_mettre(cle: &str, ecrit: Option<&str>) -> R<String> {
         .ok_or_else(|| socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la case {} de simuler-une-paie n'a pas de libellé.", cle)))?;
     let negatif = ecrit.is_some_and(|x| x.starts_with('-') || x.starts_with('−'));
     let quoi = match &c.champ.forme {
-        Forme::Nombre | Forme::Montant if negatif => "un nombre positif.",
+        Forme::Nombre | Forme::Montant | Forme::Taux if negatif => "un nombre positif.",
         Forme::Nombre => "en chiffres, par exemple 12 ou 7,5.",
+        Forme::Taux => "en pourcent, par exemple 7,5.",
         Forme::Montant => "en euros, par exemple 244,20.",
         Forme::Mois => "un mois, par exemple 2026-12.",
         Forme::OuiNon => "cochée ou non.",

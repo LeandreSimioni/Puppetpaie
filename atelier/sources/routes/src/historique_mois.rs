@@ -1425,11 +1425,16 @@ fn rien_n_est_parti(depots: &[DepotParti]) -> Option<crate::Encart> {
     depots.is_empty().then(|| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Rien n'est parti."))
 }
 
-/// Le fichier `f` parti de `mois`, dans la frise : son nom, et le geste qui le retrouve dans les sorties du mois.
+/// Le fichier `f` parti de `mois`, dans la frise : son nom, et le geste qui l'ouvre : une DSN, une DPAE ou un
+/// signalement se montre en clair (`fichier-de-la-declaration`, d'ou il s'ouvre aussi tel qu'il est) ; une autre piece
+/// se retrouve dans les sorties du mois (`piece-partie`).
 fn piece_partie(dit: Option<&str>, mois: Mois, f: &NomDeFichier) -> PieceDeLaFrise {
-    let charge = crate::documents::ChargePiecePartie { mois, fichier: f.clone() };
     let nommee = dit.into_iter().chain(std::iter::once(f.texte())).collect::<Vec<_>>().join(" ");
-    PieceDeLaFrise { dit: dit.map(str::to_string), nom: f.to_string(), ouvrir: Some(crate::etapes::action(Route::PiecePartie, charge, None, nommee)), chemin: None, pastille: None }
+    let ouvrir = match crate::depots::ChargeDuFichier::d_une_declaration(mois, f) {
+        Some(charge) => crate::etapes::action(Route::FichierDeLaDeclaration, charge, None, nommee),
+        None => crate::etapes::action(Route::PiecePartie, crate::documents::ChargePiecePartie { mois, fichier: f.clone() }, None, nommee),
+    };
+    PieceDeLaFrise { dit: dit.map(str::to_string), nom: f.to_string(), ouvrir: Some(ouvrir), chemin: None, pastille: None }
 }
 
 const REDEMANDER_LE_TAUX: Affiche = Affiche::new("Redemander son taux…");

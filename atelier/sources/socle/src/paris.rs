@@ -341,7 +341,7 @@ impl<'de> serde::Deserialize<'de> for DelaiEnHeures {
 /// l'implementation ce qu'elle fait d'une forme qu'elle ne decrit pas, pourvu qu'elle ne perde pas le message (§ 4,
 /// l. 1711-1718 : « It is up to the implementation to deal with messages robustly »). Un champ hors
 /// limites (31 fevrier, 24 h, 60 s, decalage de 24 h) est illisible.
-pub(crate) fn date_rfc5322(brut: &str) -> Option<Moment> {
+pub fn date_rfc5322(brut: &str) -> Option<Moment> {
     let (an, mois, jour, h, mi, s, decalage) = champs_rfc5322(brut)?;
     let (an, mois, jour) = match (i32::try_from(an), u32::try_from(mois), u32::try_from(jour)) {
         (Ok(a), Ok(m), Ok(j)) => (a, m, j),
