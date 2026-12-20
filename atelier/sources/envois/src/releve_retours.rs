@@ -1390,11 +1390,6 @@ fn ecrire_effectifs(racine: &Path, existant: Option<&FichierEffectifs>, annees: 
     Ok(())
 }
 
-/// Les effectifs que la compagnie a dits (`dit_le`), par annee.
-fn dits(existant: Option<&FichierEffectifs>) -> Vec<(Annee, EffectifEcrit)> {
-    hors_118(existant).into_iter().filter(|(_, a)| a.dit_le.is_some()).collect()
-}
-
 /// Les effectifs qui ne viennent pas d'un 118 (`ProvenanceDeLEffectif::Urssaf`) : ceux que la compagnie a dits, et ceux que les
 /// paies reprises donnent, par annee.
 fn hors_118(existant: Option<&FichierEffectifs>) -> Vec<(Annee, EffectifEcrit)> {
