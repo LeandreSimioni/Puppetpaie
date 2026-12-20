@@ -715,8 +715,8 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
         // on avise ») : sans elle, ses pieces ne se rattachent a rien (`a_ecrire` : `par_nir`), et le reste de l'import se
         // fait. Seul le refus ordinaire de cette fiche la met de cote ; une panne (le disque, un fichier abime, un defaut du
         // logiciel) arrete l'import, comme le refus d'une fiche dont le reste depend (l'employeur, un spectacle).
-        let (fiche, anomalies) = match (crate::importation::fiches::ecrire_fiche(ctx, &a.donnees, &a.fautes, note, d_office), emplacement) {
-            (Ok(x), _) => x,
+        let (fiche, anomalies, emplacement) = match (crate::importation::fiches::ecrire_fiche(ctx, &a.donnees, &a.fautes, note, d_office), emplacement) {
+            (Ok((fiche, anomalies)), emplacement) => (fiche, anomalies, emplacement),
             (Err(e), Some(emplacement)) if a.donnees.nom() == NomDeFiche::Salarie && refus_de_la_fiche(&e) => {
                 emplacement.mettre_de_cote(FicheNonEcrite::Refusee(e.phrase.to_string()));
                 continue;
