@@ -724,7 +724,7 @@ fn un_salarie_sans_nom_reste_de_cote_et_l_import_ecrit_le_reste() {
     // ses pieces disent, et l'import suivant y rattache son contrat.
     assert!(tout.contains("Le nommer") && tout.contains("1850799999123"), "{}", tout);
     reussi(&route(&racine, "enregistrer-fiche", json!({"nom": "salarie", "cle": null, "changements": [
-        {"case": "nom", "valeur": "TARTINE"}, {"case": "prenom", "valeur": "Paul"}, {"case": "nir", "valeur": "1850799999123"}]})));
+        {"case": "nom_affichage", "valeur": "Tartine"}, {"case": "prenom_affichage", "valeur": "Paul"}, {"case": "nir", "valeur": "1850799999123"}, {"case": "nir_cle", "valeur": "88"}]})));
     reussi(&route(&racine, "importer", json!({})));
     assert_eq!(contrats_importes(&racine).len(), 2, "{:?}", contrats_importes(&racine));
 }

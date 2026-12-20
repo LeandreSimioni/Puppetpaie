@@ -767,6 +767,14 @@ pub(crate) fn case_a_remplir(
     Ok(Some(case))
 }
 
+/// LA CASE D'UNE FICHE A CREER, de valeur `valeur` (`import::geste_nommer`) : dessinee comme dans sa fiche, sans rien
+/// juger de ce qui manque. Aucune pour une case qui ne se saisit pas, ou une cle que la table ne connait pas.
+pub(crate) fn case_de_la_neuve(ctx: &Contexte, nom: NomDeFiche, k: CaseDeFiche, valeur: Option<ValeurDeCase>) -> R<Option<CaseDeLaFiche>> {
+    let Some(c) = champs::champ(nom, k)?.filter(|c| c.ecran && !c.calcule()) else { return Ok(None) };
+    let mobilite = crate::ouverture::versement_mobilite_des_etablissements(ctx);
+    case_du_champ(ctx, nom, &c, valeur, &|_: &[&str]| MotEcrit::Vide, mobilite)
+}
+
 /// LA CASE A SAISIR DE NOUVEAU (`crate::redire`) : la case `k` de la fiche `nom`, dessinee comme dans sa fiche, vide.
 /// Aucune pour une cle que la table ne connait pas, ou pour la ligne de l'histoire.
 pub(crate) fn case_a_redire(ctx: &Contexte, nom: NomDeFiche, k: CaseDeFiche) -> R<Option<CaseDeLaFiche>> {

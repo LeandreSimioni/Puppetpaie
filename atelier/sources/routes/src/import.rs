@@ -1645,24 +1645,23 @@ fn geste_corriger(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDe
 }
 
 /// « LE NOMMER » : UN SALARIE QUE SES PIECES NE NOMMENT PAS (`FicheNonEcrite::SansNom`) reste de cote ; sa boite montre son
-/// nom et son prenom, vides, et son numero de securite sociale tel que ses pieces le disent, et cree sa fiche
+/// nom et son prenom, vides, et son numero de securite sociale et sa cle tels que ses pieces les disent, et cree sa fiche
 /// (`EnregistrerLaCase::de_la_neuve`). L'import d'apres retrouve ce salarie par son numero, et y rattache ses pieces.
 fn geste_nommer(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDeLImport>> {
-    use declarations::champs::{CheminDeFiche, FicheAJuger};
     use droit::fiche::CaseSalarie;
     let Some(s) = f.donnees.salarie() else { return Ok(None) };
     // Sans NIR, la fiche creee ne rattrape pas ses pieces : l'import suivant les laisserait encore de cote.
     if s.valeur_ecrite(droit::fiche::CaseDeFiche::from(CaseSalarie::Nir)).is_none() {
         return Ok(None);
     }
-    let listes = std::cell::OnceCell::new();
+    let a_montrer = [CaseSalarie::NomAffichage, CaseSalarie::PrenomAffichage, CaseSalarie::Nir, CaseSalarie::NirCle].map(droit::fiche::CaseDeFiche::from);
     let mut cases = Vec::new();
-    for champ in [CaseSalarie::Nom, CaseSalarie::Prenom, CaseSalarie::Nir].map(droit::fiche::CaseDeFiche::from) {
-        let case = crate::fiches::case_a_remplir(ctx, &listes, FicheAJuger::Salarie(s), &CheminDeFiche::de(champ), s.valeur_ecrite(champ), &|k, ch| s.ecrite_au_chemin(k, ch))?;
+    for champ in a_montrer {
+        let case = crate::fiches::case_de_la_neuve(ctx, NomDeFiche::Salarie, champ, s.valeur_ecrite(champ))?;
         cases.extend(case.map(|c| crate::redire::CaseDUneFiche::de_la_neuve(NomDeFiche::Salarie, c)));
     }
-    // Les trois cases, ou pas de geste : nommer sans le NIR ne rattache rien.
-    Ok((cases.len() == 3).then(|| {
+    // Toutes ses cases, ou pas de geste : nommer sans le NIR ne rattache rien.
+    Ok((cases.len() == a_montrer.len()).then(|| {
         crate::imprevus::GesteDeRoute::corrigeant(NOMMER, cases).parmi(ChargeDUnGesteDeLImport::Sans, ValeursDUnGesteDeLImport::Depart, ChoixDUnGesteDeLImport::Cases)
     }))
 }

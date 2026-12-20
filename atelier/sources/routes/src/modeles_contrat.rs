@@ -134,7 +134,7 @@ pub const ROUTES: &[Fiche] = &[
     ),
     fiche(
         Route::ApercuModeleContrat,
-        "Faire le PDF du contrat ou de l'avenant d'un modèle, rempli d'un engagement ; sans engagement validé, chaque donnée entre crochets.",
+        "Faire le PDF d'un modèle de contrat ou d'avenant, rempli ou à trous.",
         &ChargeApercu::CHARGE,
         r#"{"nature":"cddu_spectacle","id":"m1","partie":"avenant","engagement":null}"#,
         "phrase, apres (garder : l'écran reste), fichier_ecrit (le PDF de l'aperçu : son chemin, et de quoi le télécharger ou ouvrir son dossier)",
@@ -1212,7 +1212,12 @@ fn apercu_a_trous(ctx: &Contexte, nat: &Nature, nom: &str, s: Option<&Special>, 
         Partie::Contrat => ("contrat", "le contrat"),
         Partie::Avenant => ("avenant", "un avenant"),
     };
-    let chemin = d.join(format!("modele-{}-{}-{}.pdf", nat.cle, id.map_or("base", |i| i.texte()), sorte));
+    // Le fichier porte l'id du special, ou dit la base.
+    let modele_du_fichier = match id {
+        Some(i) => i.texte(),
+        None => "base",
+    };
+    let chemin = d.join(format!("modele-{}-{}-{}.pdf", nat.cle, modele_du_fichier, sorte));
     documents::fabrique::ecrire_pdf(&description, &chemin)?;
     let dit = format!("{}, {} : l'aperçu est fait, chaque donnée entre crochets ; rien n'est parti.", nom, quoi);
     let fichier_ecrit = socle::ecran::FichierEcrit::de(&ctx.racine, &chemin, APERCU_FAIT.to_string(), dit.clone())?;
