@@ -626,6 +626,8 @@ pub struct Table {
     titres: Vec<String>,
     /// Ce qui ouvre l'annexe d'un bulletin.
     annexe: Vec<Vec<String>>,
+    /// Le titre d'un contrat de travail, sur une page sans tableau de paie.
+    contrats: Vec<Vec<String>>,
     /// (famille, titres canoniques).
     familles: Vec<(FamilleDeCotisation, Vec<String>)>,
     /// (cotisation, libelles canoniques) : la cotisation qu'une ligne imprimee est.
@@ -652,6 +654,7 @@ struct TableEcrite {
     resumes: ResumesEcrits,
     titres: Libelles,
     annexe: Libelles,
+    contrats: Libelles,
     /// Chaque famille ecrite comme le bareme l'ecrit (`FamilleDeCotisation`), lue dans son type.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
     familles: Vec<(FamilleDeCotisation, Libelles)>,
@@ -739,7 +742,7 @@ pub fn textes_de_la_table() -> R<Vec<String>> {
     let e = &t.entetes;
     let r = &t.resumes;
     let mut libelles: Vec<&Libelles> = vec![&e.libelle, &e.base, &e.taux, &e.montant, &e.salarie, &e.employeur, &e.periode, &e.cumul];
-    libelles.extend([&r.brut, &r.total, &r.net_social, &r.net_avant_impot, &r.pas, &r.net_imposable, &t.titres, &t.annexe]);
+    libelles.extend([&r.brut, &r.total, &r.net_social, &r.net_avant_impot, &r.pas, &r.net_imposable, &t.titres, &t.annexe, &t.contrats]);
     libelles.extend(t.mentions.iter().map(|(_, l)| l));
     libelles.extend(t.familles.iter().map(|(_, l)| l));
     libelles.extend(t.cotisations.iter().map(|(_, l)| l).chain(t.cumuls.iter().map(|(_, l)| l)));
@@ -844,6 +847,7 @@ impl Table {
             resumes,
             titres: t.titres.canoniques("titres")?,
             annexe: t.annexe.phrases("annexe")?,
+            contrats: t.contrats.phrases("contrats")?,
             familles: groupes(&t.familles, "familles")?,
             cotisations: groupes(&t.cotisations, "cotisations")?,
             cumuls: groupes(&t.cumuls, "cumuls")?,
