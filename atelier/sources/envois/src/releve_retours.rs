@@ -1091,7 +1091,12 @@ impl Rapporte {
             if complete.is_some() && prochain_appel.is_some_and(|p| p > socle::temps::secondes()) {
                 break;
             }
-            let t1 = fin_de_tranche(t0, a, etendue_dite.unwrap_or(UNE_JOURNEE))?;
+            // Tant que le service ne l'a pas dite, une journee : l'inference ecrite a `UNE_JOURNEE`.
+            let etendue = match etendue_dite {
+                Some(e) => e,
+                None => UNE_JOURNEE,
+            };
+            let t1 = fin_de_tranche(t0, a, etendue)?;
             match client.lister_retours(t0, t1) {
                 Ok((trouves, cadence)) => {
                     self.listes.extend(trouves.into_iter().filter(|r| nature.is_none_or(|n| r.nature_retour == n)));
