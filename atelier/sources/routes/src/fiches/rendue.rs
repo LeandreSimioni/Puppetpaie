@@ -175,21 +175,26 @@ impl EnteteDeLaFiche {
 }
 
 /// L'EN-TETE DE L'EMPLOYEUR : aucun titre, aucune liste ou revenir (pas d'« Annuler ») ; dans l'« Avancé » de la fiche,
-/// l'effectif moyen d'une annee (le meme geste que « Pour démarrer » : sans valeur, il dit l'effectif de l'annee ; avec,
+/// l'effectif moyen d'une annee (sous lui, l'effectif que la paie de l'annee lit et d'ou il vient ; sans valeur, il dit l'effectif de l'annee ; avec,
 /// il le pose quand l'Urssaf ne l'a pas renvoye), l'annee finie la plus recente montree d'abord ; puis supprimer la
 /// compagnie quand elle se supprime (une fictive livree se remet a zero, a l'accueil), sa boite disant ce qui s'efface et
 /// demandant le mot de passe du logiciel d'une compagnie reelle.
 pub(super) fn entete_de_l_employeur(ctx: &Contexte) -> R<EnteteDeLaFiche> {
     let mut e = EnteteDeLaFiche { annuler: false, ..EnteteDeLaFiche::aucun() };
     let valeurs = ValeursDeLaDemande { annee: Some(ctx.aujourdhui.annee().precedente()?), ..ValeursDeLaDemande::default() };
-    e.avance.gestes.push(GesteDeRoute::avec_cases(
-        crate::catalogue::Route::Effectif,
-        ChargeDeLEntete::Effectif(super::ChargeEffectif { annee: None, valeur: None }),
-        EFFECTIF_DE_L_ANNEE,
-        vec![crate::declaration::cle!(super::ChargeEffectif, annee), crate::declaration::cle!(super::ChargeEffectif, valeur)],
-        valeurs,
-        crate::imprevus::ChoixDesCases::default(),
-    ));
+    // L'effectif que la paie de l'annee lit, et d'ou il vient, dit sous le geste.
+    let dit = super::effectif(ctx, super::ChargeEffectif { annee: None, valeur: None })?.phrase.to_string();
+    e.avance.gestes.push(
+        GesteDeRoute::avec_cases(
+            crate::catalogue::Route::Effectif,
+            ChargeDeLEntete::Effectif(super::ChargeEffectif { annee: None, valeur: None }),
+            EFFECTIF_DE_L_ANNEE,
+            vec![crate::declaration::cle!(super::ChargeEffectif, annee), crate::declaration::cle!(super::ChargeEffectif, valeur)],
+            valeurs,
+            crate::imprevus::ChoixDesCases::default(),
+        )
+        .disant(vec![dit]),
+    );
     // REGARDER N'EST JAMAIS REFUSE : une question qui ne se lit pas ne ferme pas la fiche ; le geste n'est pas offert.
     if let Ok(Some(q)) = crate::accueil::suppression::ce_qu_on_supprime(&ctx.racine) {
         let charge = ChargeDeLEntete::SupprimerLaCompagnie(crate::accueil::suppression::ChargeSupprimer { confirme: Some(true) });

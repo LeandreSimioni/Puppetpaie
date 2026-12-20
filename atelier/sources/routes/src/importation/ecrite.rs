@@ -941,8 +941,16 @@ fn avertissement_differents(differents: &[String], ou: &str) -> String {
     )
 }
 
+/// L'EFFECTIF QUE LES PIECES REPRISES DISENT, ecrit dans `config/effectifs.json` : celui de chaque annee que leurs paies
+/// donnent (`engagement::effectif_repris`) et les seuils que leurs DSN disent franchis (`importation::franchis`).
+pub(crate) fn poser_l_effectif_repris(ctx: &Contexte) -> R<()> {
+    let repris = engagement::effectif_repris::effectifs_repris(ctx)?;
+    let franchis = crate::importation::franchis::seuils_franchis(ctx)?;
+    envois::releve_retours::poser_les_repris(&ctx.racine, ctx.effectifs_ecrits()?, &repris, franchis, ctx.aujourdhui)
+}
+
 /// Ou l'import du dossier copie ce qu'il reprend.
-fn dossier_bulletins(ctx: &Contexte) -> PathBuf {
+pub(crate) fn dossier_bulletins(ctx: &Contexte) -> PathBuf {
     import::mois::dossier_des_bulletins(&ctx.racine)
 }
 
@@ -1038,6 +1046,11 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     // sans attendre une DSN d'ici ; s'il ne se refait pas, l'import reste fait et le dit.
     if let Err(e) = engagement::proposees::RubriquesDesPaies::classer(&frais.lu) {
         reponse.avertissements.push(format!("Le classement des rubriques ne s'est pas refait : {}", e.phrase));
+    }
+    // L'EFFECTIF QUE LES PIECES REPRISES DISENT s'ecrit tout de suite, sous ce qu'un 118 ou la compagnie a ecrit
+    // (`envois::releve_retours::poser_les_repris`) : chaque paie le lit, et la comparaison des paies reprises aussi.
+    if let Err(e) = poser_l_effectif_repris(&frais) {
+        reponse.avertissements.push(format!("L'effectif des paies reprises ne s'est pas écrit : {}", e.phrase));
     }
     let mut faits = crate::importation::parametrage::parametrer(&frais);
     // La nature des contrats repris des permanents, quand leur DSN reprise la dit.

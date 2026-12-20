@@ -14,6 +14,7 @@ pub mod casc;
 pub mod completer;
 pub mod ecrite;
 pub mod fiches;
+pub mod franchis;
 pub mod identite;
 pub mod lecteur;
 pub mod lecture;

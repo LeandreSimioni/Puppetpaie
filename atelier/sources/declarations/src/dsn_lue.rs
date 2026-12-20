@@ -174,6 +174,7 @@ const S21_70_013: RubriqueDeLaNorme = droit::rubrique!("S21.G00.70.013");
 const S21_78_004: RubriqueDeLaNorme = droit::rubrique!("S21.G00.78.004");
 const S21_78_006: RubriqueDeLaNorme = droit::rubrique!("S21.G00.78.006");
 const S21_81_003: RubriqueDeLaNorme = droit::rubrique!("S21.G00.81.003");
+const S21_81_007: RubriqueDeLaNorme = droit::rubrique!("S21.G00.81.007");
 
 // ------------------------------------------------------------------ la forme
 
@@ -668,6 +669,9 @@ pub struct DsnLue {
     pub adhesions: Vec<Adhesion>,
     /// Les references d'adhesion auxquelles un contrat se rattache (S21.G00.70.013).
     pub rattachements: Vec<String>,
+    /// Le taux que chaque cotisation individuelle declare (S21.G00.81.001, .007), dans l'ordre : ce que l'ancien logiciel a
+    /// applique, qui dit un seuil d'effectif franchi (`routes::importation::franchis`).
+    pub taux_81: Vec<(CodeCotisation81, Taux)>,
     /// Chaque rubrique lue et la valeur qu'elle declare (`declare`).
     rubriques: BTreeSet<(RubriqueDeLaNorme, String)>,
     /// Ce que la DSN porte et qui ne se lit pas, dans l'ordre du fichier (`NonLue`) : chaque case qui en reste vide.
@@ -1306,6 +1310,9 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
     let mut base = false;
     // La cotisation individuelle en cours (81.001) est la part principale de la taxe d'apprentissage (130).
     let mut taxe_apprentissage = false;
+    // Le code de la cotisation individuelle en cours (81.001), et le taux que chacune declare (81.007).
+    let mut code81: Option<CodeCotisation81> = None;
+    let mut taux_81: Vec<(CodeCotisation81, Taux)> = Vec::new();
     // Le contrat dont la DSN declare la fin (S21.G00.62.001) : le dernier contrat lu.
     let mut fin_de: Option<usize> = None;
     // L'emetteur, son contact, le siege et l'APET : ce qui ne sert qu'a defaut, ou sous condition (voir
@@ -1714,7 +1721,14 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
             // Une cotisation individuelle (bloc 81) de la base en cours : seule la part principale de la taxe
             // d'apprentissage (130) se garde ; un autre code ne se lit pas, et ne refuse rien.
             <CodeCotisation81 as ListeDeLaNorme>::RUBRIQUE => {
-                taxe_apprentissage = base && CodeCotisation81::du_code(&v) == Some(CodeCotisation81::TaxeDApprentissage);
+                code81 = CodeCotisation81::du_code(&v);
+                taxe_apprentissage = base && code81 == Some(CodeCotisation81::TaxeDApprentissage);
+            }
+            S21_81_007 => {
+                let t = non_lues.nombre::<Taux>(rub, &v);
+                if let (Some(c), Some(t)) = (code81.take(), t) {
+                    taux_81.push((c, t));
+                }
             }
             S21_81_003 if taxe_apprentissage => {
                 let m = non_lues.euros(rub, &v);
@@ -1805,6 +1819,7 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
         nic_siege,
         adhesions,
         rattachements,
+        taux_81,
         rubriques,
         non_lues: non_lues.lues,
     })

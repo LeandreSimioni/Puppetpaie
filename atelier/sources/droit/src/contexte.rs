@@ -4,7 +4,7 @@
 //!
 //! Les fiches et le bareme se lisent par leurs formes (`fiche`, `forme_bareme`). Un refus est une `String`.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::path::PathBuf;
 
@@ -155,11 +155,17 @@ const ANNEES_CONSECUTIVES: Duree<EnMois> =Duree::annees(5);
 const PLUS_PETIT_SEUIL: socle::grandeurs::Effectif = socle::grandeurs::Effectif::personnes(11);
 
 /// Les effectifs A01 connus, par annee civile (`config/effectifs.json`) : ceux que l'Urssaf renvoie en compte rendu de
-/// nature 118, que le releve des retours y ecrit, et ceux que la compagnie dit pour une annee sans 118
-/// (`envois::releve_retours::poser_effectif`), qu'un 118 de la meme annee remplace.
+/// nature 118, que le releve des retours y ecrit, ceux que la compagnie dit pour une annee sans 118
+/// (`envois::releve_retours::poser_effectif`), qu'un 118 de la meme annee remplace, et ceux que les paies reprises d'un
+/// ancien logiciel donnent (`EffectifEcrit::repris_le`) ; et les seuils que les pieces reprises disent franchis.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EffectifsParAnnee {
     pub annees: BTreeMap<Annee, socle::grandeurs::Effectif>,
+    /// Les annees dont l'effectif fait foi (`EffectifEcrit::fait_foi` : un 118, ou ce que la compagnie a dit) : un seuil
+    /// franchi (`franchis`) ne les contredit pas.
+    pub sures: BTreeSet<Annee>,
+    /// Les seuils que les pieces reprises disent franchis (`SeuilFranchi`) : l'annee de la paie, et le seuil.
+    pub franchis: Vec<(Annee, socle::grandeurs::Effectif)>,
     /// L'annee de la premiere embauche (fiche Employeur) : avant elle, zero.
     pub premiere_embauche: Option<Annee>,
     /// La fiche dit la compagnie d'au moins cinquante salaries (`cinquante_salaries_et_plus`, une compagnie qui emploie des
@@ -202,8 +208,9 @@ pub fn cinquante_salaries_et_plus(fiche: &ChampsEntreprise) -> bool {
 }
 
 /// LE FICHIER DES EFFECTIFS (`config/effectifs.json`), sa seule forme : les effectifs par annee civile et par code, ceux
-/// que l'Urssaf renvoie en 118 (`calcule_le`, `source`) et ceux que la compagnie a dits (`dit_le`). Ecrit par
-/// `envois::releve_retours` seul ; lu par `mur::effectifs_lus` seule.
+/// que l'Urssaf renvoie en 118 (`calcule_le`, `source`), ceux que la compagnie a dits (`dit_le`) et ceux que les paies
+/// reprises d'un ancien logiciel donnent (`repris_le`) ; et les seuils que les pieces reprises disent franchis
+/// (`franchis`). Ecrit par `envois::releve_retours` seul ; lu par `mur::effectifs_lus` seule.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FichierEffectifs {
@@ -211,10 +218,15 @@ pub struct FichierEffectifs {
     pub quoi: String,
     /// Les effectifs par annee, puis par code.
     pub annees: BTreeMap<Annee, BTreeMap<TypeDeParametreNeores, EffectifEcrit>>,
+    /// Les seuils que les pieces reprises disent franchis ; un fichier ecrit avant eux n'en a pas.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub franchis: Vec<SeuilFranchi>,
 }
 
 /// UN EFFECTIF ECRIT : celui qu'un 118 a calcule (`calcule_le`, `source` : le jour du calcul, l'archive du compte rendu),
-/// ou celui que la compagnie a dit (`dit_le`), qu'un 118 de la meme annee remplace.
+/// celui que la compagnie a dit (`dit_le`), ou celui que les paies reprises d'un ancien logiciel donnent (`repris_le` :
+/// le jour de l'import, `engagement::effectif_repris`). Un 118 de la meme annee remplace les deux autres, ce que la
+/// compagnie dit remplace celui des paies reprises.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EffectifEcrit {
@@ -226,6 +238,35 @@ pub struct EffectifEcrit {
     pub source: Option<CheminRelatif>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dit_le: Option<Jour>,
+    /// Un fichier ecrit avant les effectifs repris n'en a pas.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repris_le: Option<Jour>,
+}
+
+impl EffectifEcrit {
+    /// Celui d'un 118, ou celui que la compagnie a dit : il fait foi, contre ce que les pieces reprises disent.
+    pub fn fait_foi(&self) -> bool {
+        self.repris_le.is_none()
+    }
+
+    /// Celui d'un 118 : ni dit par la compagnie, ni donne par les paies reprises.
+    pub fn d_un_118(&self) -> bool {
+        self.dit_le.is_none() && self.repris_le.is_none()
+    }
+}
+
+/// UN SEUIL QUE LES PIECES REPRISES DISENT FRANCHI (CSS L. 130-1, II : « lorsque ce seuil a été atteint ou dépassé
+/// pendant cinq années civiles consécutives ») : pour une paie de `annee`, l'ancien logiciel a applique le taux qu'un
+/// effectif d'au moins `seuil` salaries donne (`forme_bareme::SeuilEffectif`, ses `effets`), dans la piece `source` du
+/// dossier d'import ; les cinq annees d'avant ont donc atteint le seuil. Une piece reprise est juste a priori (une DSN
+/// deposee a ete acceptee) : c'est l'ancien logiciel qui le dit, a la place des annees que PuppetPaie n'a pas.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SeuilFranchi {
+    pub annee: Annee,
+    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize", deserialize_with = "socle::grandeurs::lu::court::deserialize")]
+    pub seuil: socle::grandeurs::Effectif,
+    pub source: CheminRelatif,
 }
 
 impl FichierEffectifs {
@@ -240,12 +281,23 @@ impl EffectifsParAnnee {
     /// pas) et la fiche Employeur `fiche` le disent.
     pub fn des_effectifs(ecrits: Option<&FichierEffectifs>, fiche: &ChampsEntreprise) -> EffectifsParAnnee {
         let mut annees = BTreeMap::new();
+        let mut sures = BTreeSet::new();
         for (an, codes) in ecrits.into_iter().flat_map(|f| f.annees.iter()) {
             if let Some(a01) = codes.get(&TypeDeParametreNeores::EffectifMoyen) {
                 annees.insert(*an, a01.valeur);
+                if a01.fait_foi() {
+                    sures.insert(*an);
+                }
             }
         }
-        EffectifsParAnnee { annees, premiere_embauche: fiche.premiere_embauche.dite().map(Jour::annee), cinquante_salaries: cinquante_salaries_et_plus(fiche) }
+        let franchis = ecrits.into_iter().flat_map(|f| f.franchis.iter()).map(|s| (s.annee, s.seuil)).collect();
+        EffectifsParAnnee {
+            annees,
+            sures,
+            franchis,
+            premiere_embauche: fiche.premiere_embauche.dite().map(Jour::annee),
+            cinquante_salaries: cinquante_salaries_et_plus(fiche),
+        }
     }
 
     pub fn annee(&self, a: Annee) -> Option<socle::grandeurs::Effectif> {
@@ -288,23 +340,39 @@ impl EffectifsParAnnee {
     pub fn a_dire(&self, annee_paie: Annee) -> Vec<Annee> {
         let fenetre = annee_paie.les_precedentes(ANNEES_CONSECUTIVES);
         // Une annee connue sous le seuil le departage deja : il n'est pas franchi (`atteint`).
-        if fenetre.iter().copied().any(|a| self.annee(a).is_some_and(|v| v < PLUS_PETIT_SEUIL)) {
+        if fenetre.iter().copied().any(|a| self.annee(a).is_some_and(|v| v < PLUS_PETIT_SEUIL) && (self.fait_foi(a) || !self.franchi(PLUS_PETIT_SEUIL, a))) {
             return Vec::new();
         }
-        fenetre.into_iter().filter(|a| self.annee(*a).is_none()).collect()
+        // Une annee qu'une piece reprise dit au-dessus du seuil (`franchi`) ne manque pas.
+        fenetre.into_iter().filter(|a| self.annee(*a).is_none() && !self.franchi(PLUS_PETIT_SEUIL, *a)).collect()
     }
 
     /// LE SEUIL EST-IL FRANCHI pour payer en `annee_paie` ? Il ne l'est qu'apres cinq annees civiles consecutives au-dessus
-    /// (CSS, L. 130-1, II) : ici, cinq annees connues, chacune au moins au seuil. UNE ANNEE DONT L'EFFECTIF N'EST PAS CONNU
-    /// COMPTE SOUS LE SEUIL (Léandre, 20/12/2026 : « Je voulais que l'on suppose de base moins de 11 », « Pour justement
-    /// éviter de bloquer ») : rien ne refuse faute d'effectif ; les retours 118 de l'Urssaf, ou ce que la compagnie dit
-    /// (« Dire ou poser l'effectif »), le font franchir. Un grand seuil (`GRAND_SEUIL` et plus) n'est atteint que si la
-    /// fiche dit la compagnie d'au moins cinquante salaries.
+    /// (CSS, L. 130-1, II) : ici, cinq annees, chacune au moins au seuil. Une annee y est quand son effectif l'atteint, ou,
+    /// quand il ne fait pas foi (inconnu, ou celui des paies reprises), qu'une piece reprise dit le seuil franchi pour une
+    /// paie des cinq annees qui la suivent (`franchis`) : l'ancien logiciel le savait. UNE ANNEE DONT L'EFFECTIF N'EST PAS
+    /// CONNU COMPTE SOUS LE SEUIL (Léandre, 20/12/2026 : « Je voulais que l'on suppose de base moins de 11 », « Pour
+    /// justement éviter de bloquer ») : rien ne refuse faute d'effectif. Un grand seuil (`GRAND_SEUIL` et plus) n'est
+    /// atteint que si la fiche dit la compagnie d'au moins cinquante salaries.
     pub fn atteint(&self, seuil: socle::grandeurs::Effectif, annee_paie: Annee) -> bool {
         if seuil >= GRAND_SEUIL && !self.cinquante_salaries {
             return false;
         }
-        annee_paie.les_precedentes(ANNEES_CONSECUTIVES).into_iter().all(|a| self.annee(a).is_some_and(|v| v >= seuil))
+        annee_paie.les_precedentes(ANNEES_CONSECUTIVES).into_iter().all(|a| match self.annee(a) {
+            Some(v) if v >= seuil => true,
+            Some(_) if self.fait_foi(a) => false,
+            Some(_) | None => self.franchi(seuil, a),
+        })
+    }
+
+    /// L'effectif de l'annee `a` fait foi : un 118, ce que la compagnie a dit, ou zero avant la premiere embauche.
+    fn fait_foi(&self, a: Annee) -> bool {
+        self.sures.contains(&a) || self.premiere_embauche.is_some_and(|p| a < p)
+    }
+
+    /// Une piece reprise dit `seuil` franchi pour une paie des cinq annees qui suivent `a` (`franchis`) : `a` l'a atteint.
+    fn franchi(&self, seuil: socle::grandeurs::Effectif, a: Annee) -> bool {
+        self.franchis.iter().any(|(z, s)| *s >= seuil && z.les_precedentes(ANNEES_CONSECUTIVES).contains(&a))
     }
 }
 
@@ -1175,9 +1243,6 @@ pub struct Contexte {
     /// Le taux AT/MP d'une annee qu'une piece atteste, pour une compagnie qui n'en a pas encore pose
     /// (`avec_le_taux_atmp_lu`) ; en memoire seulement.
     atmp_lu: Option<(Annee, socle::grandeurs::Taux)>,
-    /// Les effectifs d'annees d'avant que la compagnie n'a pas dits, tels que ses paies reprises les proposent, pour la
-    /// seule comparaison des paies importees (`avec_les_effectifs_proposes`) ; en memoire seulement.
-    effectifs_proposes: BTreeMap<Annee, socle::grandeurs::Effectif>,
     /// Les taux qu'un ancien logiciel a appliques autrement que le texte, pour la seule comparaison d'une paie importee
     /// qui retombe sur ses ecarts connus (`avec_les_taux_appliques`) ; en memoire seulement.
     taux_appliques: Vec<TauxApplique>,
@@ -1468,7 +1533,6 @@ impl Contexte {
             spectacles: spectacles_au(&lu.spectacles, &date),
             lu,
             atmp_lu: None,
-            effectifs_proposes: BTreeMap::new(),
             taux_appliques: Vec::new(),
         }
     }
@@ -1489,7 +1553,6 @@ impl Contexte {
             spectacles: spectacles_au(&self.lu.spectacles, jour),
             lu: self.lu.clone(),
             atmp_lu: self.atmp_lu.clone(),
-            effectifs_proposes: self.effectifs_proposes.clone(),
             taux_appliques: self.taux_appliques.clone(),
         })
     }
@@ -1503,31 +1566,15 @@ impl Contexte {
         self
     }
 
-    /// LES EFFECTIFS QUE LES PAIES REPRISES PROPOSENT (`engagement::effectif_repris::EffectifRepris`) : le meme contexte,
-    /// qui lit pour chaque annee de `proposes` l'effectif propose tant que la compagnie n'a rien ecrit pour elle (ce
-    /// qu'elle a ecrit l'emporte toujours, `effectif_lu`). Pour la seule comparaison d'une paie importee (Léandre,
-    /// 23/11/2026) : rien ne s'ecrit.
-    pub fn avec_les_effectifs_proposes(mut self, proposes: BTreeMap<Annee, socle::grandeurs::Effectif>) -> Contexte {
-        self.effectifs_proposes = proposes;
-        self
-    }
-
     /// LES EFFECTIFS QUE LA COMPAGNIE A ECRITS (`config/effectifs.json`, lu par le mur) ; aucun s'il n'existe pas.
     pub fn effectifs_ecrits(&self) -> R<Option<&FichierEffectifs>> {
         Ok(self.lu.effectifs.as_ref().map_err(Echec::clone)?.as_ref())
     }
 
     /// L'effectif de la compagnie tel que la fiche `fiche` et `config/effectifs.json` le disent
-    /// (`EffectifsParAnnee::des_effectifs`), et, pour une annee qu'ils ne disent pas, celui que ses paies reprises
-    /// proposent (`avec_les_effectifs_proposes`).
+    /// (`EffectifsParAnnee::des_effectifs`).
     fn effectif_lu(&self, fiche: &ChampsEntreprise) -> R<EffectifsParAnnee> {
-        let mut lu = EffectifsParAnnee::des_effectifs(self.effectifs_ecrits()?, fiche);
-        for (an, v) in &self.effectifs_proposes {
-            if !lu.annees.contains_key(an) {
-                lu.annees.insert(*an, *v);
-            }
-        }
-        Ok(lu)
+        Ok(EffectifsParAnnee::des_effectifs(self.effectifs_ecrits()?, fiche))
     }
 
     /// LE TAUX AT/MP QU'UNE PIECE ATTESTE : le meme contexte, qui lit pour l'annee `an` le taux AT/MP `valeur` (en
@@ -1542,10 +1589,10 @@ impl Contexte {
 
     /// CE QU'UN CALCUL FAIT AU CONTEXTE D'UN MOIS (`du_mois`) PREND DE CELUI-CI, en plus du mois : la compagnie, le jour de
     /// la declaration, aujourd'hui, et ce qu'il porte en memoire seulement (le taux AT/MP qu'une piece atteste, les
-    /// effectifs proposes, les taux appliques). Deux contextes qui le disent egal calculent un mois de meme ; ce qu'un
+    /// taux appliques). Deux contextes qui le disent egal calculent un mois de meme ; ce qu'un
     /// geste garde d'un tel calcul se garde sous lui (`engagement::etats::cle_du_mois`).
     pub fn ce_que_prend_un_calcul(&self) -> String {
-        format!("{}|{:?}|{:?}|{:?}|{:?}|{:?}", self.racine.display(), self.date, self.aujourdhui, self.atmp_lu, self.effectifs_proposes, self.taux_appliques)
+        format!("{}|{:?}|{:?}|{:?}|{:?}", self.racine.display(), self.date, self.aujourdhui, self.atmp_lu, self.taux_appliques)
     }
 
     /// Le contexte du mois : sa configuration lue au dernier jour du mois.
@@ -2227,4 +2274,28 @@ fn forme_de_nir(s: &str) -> bool {
     let chiffres = |de: usize, a: usize| c[de..a].iter().all(char::is_ascii_digit);
     let dep = chiffres(5, 7) || (c[5] == '2' && matches!(c[6], 'A' | 'B'));
     chiffres(1, 5) && dep && chiffres(7, 13) && (c.len() == 13 || chiffres(13, 15))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// UN SEUIL N'EST FRANCHI QU'APRES CINQ ANNEES CIVILES CONSECUTIVES AU-DESSUS (CSS L. 130-1, II,
+    /// `atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md`) : sans rien de connu, la compagnie
+    /// compte sous le seuil ; une DSN reprise qui applique le taux du seuil en 2026 dit les cinq annees d'avant au-dessus ;
+    /// un 118 sous le seuil la contredit. Un fichier ecrit avant `franchis` et `repris_le` se lit.
+    #[test]
+    fn un_seuil_ne_se_franchit_qu_apres_cinq_annees_au_dessus() {
+        let fiche = socle::forme::lire_texte::<ChampsEntreprise>("{}", "la fiche").unwrap();
+        let an = |ecrit: &str| -> Annee { socle::forme::lire_texte(ecrit, "l'annee du test").unwrap() };
+        let onze = socle::grandeurs::Effectif::personnes(11);
+        let lire = |texte: &str| EffectifsParAnnee::des_effectifs(Some(&socle::forme::lire_texte::<FichierEffectifs>(texte, "les effectifs").unwrap()), &fiche);
+        assert!(!EffectifsParAnnee::des_effectifs(None, &fiche).atteint(onze, an("2026")));
+        let ancien = lire(r#"{"quoi": "q", "annees": {"2023": {"A01": {"valeur": 3.0, "calcule_le": "2024-07-01T00:00:00", "source": "s"}}}}"#);
+        assert!(!ancien.atteint(onze, an("2026")));
+        let franchi = r#"{"quoi": "q", "annees": {"2023": {"A01": {"valeur": 3.0, "repris_le": "2026-12-20"}}}, "franchis": [{"annee": 2026, "seuil": 11, "source": "import/a.dsn"}]}"#;
+        assert!(lire(franchi).atteint(onze, an("2026")));
+        let contredit = franchi.replace(r#""repris_le": "2026-12-20""#, r#""dit_le": "2026-12-20""#);
+        assert!(!lire(&contredit).atteint(onze, an("2026")));
+    }
 }

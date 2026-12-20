@@ -1097,6 +1097,13 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
                 Ok(Err(sans)) => r.incidents.push(format!("Barème livré : {}", nomme(&ctx.racine, &socle::echec::Echec::from(sans)))),
                 Err(e) => r.incidents.push(format!("Barème livré : {}", nomme(&ctx.racine, &e))),
             }
+            // L'effectif que les pieces deja reprises disent s'ecrit (`importation::ecrite::poser_l_effectif_repris`) : une
+            // compagnie importee avant cette lecture l'a sans rien refaire.
+            if mise_a_jour {
+                if let Err(e) = crate::importation::ecrite::poser_l_effectif_repris(ctx) {
+                    r.incidents.push(format!("Effectif des paies reprises : {}", nomme(&ctx.racine, &e)));
+                }
+            }
             // Le dossier d'import se relit, sans rien ecrire : ce qui s'y lit desormais se dit (`importation::relecture`).
             // Regarder n'est jamais refuse : des pieces qui ne se lisent pas ne disent rien de plus ici ; une panne se dit.
             match mise_a_jour.then(|| crate::importation::relecture::a_reprendre(ctx)).transpose().map(Option::flatten) {
