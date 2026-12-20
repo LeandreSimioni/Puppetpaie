@@ -61,6 +61,8 @@ const CODE_EMPLOI: &str = "un code emploi (2 à 6 caractères)";
 const PCS_ESE: &str = "un code PCS-ESE (4 caractères)";
 /// Ce que portent le code APEN et l'APET (S21.G00.06.003, S21.G00.11.002) : `droit::fiche::CodeNaf`.
 const NAF: &str = "un code APE";
+/// Ce que porte l'identifiant du service de sante au travail (S21.G00.11.025) : `droit::fiche::IdentifiantSpst`.
+const SPST: &str = "un identifiant de service de santé au travail (MT01, ou MT suivi de trois chiffres)";
 /// Ce que porte un code postal (S21.G00.06.005, S21.G00.11.004, S21.G00.30.009) : `droit::fiche::CodePostal`.
 const CODE_POSTAL: &str = "un code postal";
 /// Ce que porte le NIR d'un individu (S21.G00.30.001) : `droit::fiche::Nir`.
@@ -1317,7 +1319,7 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
     let mut adhesions: Vec<Adhesion> = Vec::new();
     let mut rattachements: Vec<String> = Vec::new();
     let mut rubriques: BTreeSet<(RubriqueDeLaNorme, String)> = BTreeSet::new();
-    let mut spst = String::new();
+    let mut spst: Option<droit::fiche::IdentifiantSpst> = None;
     // La mesure (53.002) de l'activite en cours, telle qu'ecrite, jusqu'a son unite (53.003).
     let mut mesure_ecrite: Option<(String, socle::forme::Nombre)> = None;
     for ligne in &lignes {
@@ -1424,7 +1426,7 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
             S21_11_004 => premier(&mut e.code_postal, &non_lues.lue(rub, &v, CODE_POSTAL, CodePostal::d_une_piece)),
             S21_11_005 => premier(&mut e.commune, &plein),
             S21_11_022 => premier(&mut e.idcc, &non_lues.lue(rub, &v, IDCC, Idcc::lire)),
-            S21_11_025 => spst = v,
+            S21_11_025 => premier(&mut spst, &non_lues.lue(rub, &v, SPST, droit::fiche::IdentifiantSpst::lire)),
             S21_15_001 => adhesions.push(Adhesion::de(v)),
             S21_15_002 => {
                 let organisme = non_lues.lue(rub, &v, ORGANISME, IdentifiantDOrganisme::lire);
@@ -1775,11 +1777,11 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
     // (`CodeMedecine::du_referentiel` : MT01, la medecine interne, s'y ecrit MT999). Qu'il soit le code de la DPAE est une
     // inference : les deux viennent du meme referentiel. La lecture prend ce que toute DSN porte : la rubrique existe des
     // la norme 2026 (`norme-dsn/texte/bloc-S21.G00.11.txt` l. 38), ou rien ne dit encore quoi y ecrire (la fiche 3370
-    // ne l'attend qu'a partir de P27V01). Une valeur qui n'a pas la forme d'un identifiant du referentiel ne dit donc pas
-    // de service et ne met pas la piece en faute : la case reste vide, et « Pour demarrer » la demande.
-    match droit::fiche::IdentifiantSpst::lire(&spst) {
-        Ok(id) => e.medecine_travail = Some(CodeMedecine::du_referentiel(&id)?),
-        Err(_) => {}
+    // ne l'attend qu'a partir de P27V01). Une valeur qui n'a pas la forme d'un identifiant du referentiel ne
+    // dit donc pas de service et ne met pas la piece en faute : elle ne se lit pas (`NonLue`), la case reste vide, et
+    // « Pour demarrer » la demande.
+    if let Some(id) = &spst {
+        e.medecine_travail = Some(CodeMedecine::du_referentiel(id)?);
     }
     Ok(DsnLue {
         logiciel,

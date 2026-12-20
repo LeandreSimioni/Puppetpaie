@@ -1182,6 +1182,8 @@ pub struct CarteRefusee {
     pub objet: Objet,
     pub adresse: Option<AdresseDeLaCarte>,
     pub refus: socle::echec::Echec,
+    /// Elle n'a pas encore de numero (`AVANT_LES_NUMEROS`) : rien d'elle n'est faux, l'ouverture le lui donne.
+    pub attend_son_numero: bool,
 }
 
 impl CarteRefusee {
@@ -1201,8 +1203,11 @@ impl CarteRefusee {
     }
 
     /// LE REFUS DE CE QUI A BESOIN D'ELLE dans `mois` (une declaration, un document, un total, le bilan du mois) : il la
-    /// nomme et dit le sien.
+    /// nomme et dit le sien. Celle qui attend son numero (`AVANT_LES_NUMEROS`) se lit bien : son refus se dit seul.
     pub fn refus_pour(&self, lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> socle::echec::Echec {
+        if self.attend_son_numero {
+            return self.refus.clone();
+        }
         refus_d_une_carte(mois, self.est_validee(), &self.qui(lu), &self.refus)
     }
 }
@@ -1510,7 +1515,7 @@ impl Stock {
                 Ok(true) => out.push(Ok(o.clone())),
                 Ok(false) => {}
                 Err(e) if e.vient_du_disque() => return Err(e),
-                Err(refus) => out.push(Err(CarteRefusee { objet: o.clone(), adresse: None, refus })),
+                Err(refus) => out.push(Err(CarteRefusee { objet: o.clone(), adresse: None, refus, attend_son_numero: false })),
             }
         }
         Ok(out)
@@ -1655,6 +1660,7 @@ impl Stock {
         let mut lu = MoisLu { vue: None, objets: Vec::new(), adresses: Vec::new(), refusees: Vec::new() };
         let mut cartes = Vec::new();
         for (i, o) in self.objets.iter().enumerate() {
+            let mut attend_son_numero = false;
             let refus = match self.touche(i, mois) {
                 Touche::Non => continue,
                 Touche::Refuse(e) => e,
@@ -1669,12 +1675,17 @@ impl Stock {
                         continue;
                     }
                     (_, Ok(None)) => continue,
-                    (Err(e), _) | (_, Err(e)) => e,
+                    // Un vrai refus de sa lecture se dit d'abord ; seule une carte qui se lit attend son numero.
+                    (_, Err(e)) => e,
+                    (Err(e), _) => {
+                        attend_son_numero = true;
+                        e
+                    }
                     (Ok(_), Ok(Some(_))) => deux_fois(mois),
                 },
             };
             let adresse = AdresseDeLaCarte::de_l_engagement(o, mois).ok().filter(|a| !self.doublons.contains(&a.engagement));
-            lu.refusees.push(CarteRefusee { objet: o.clone(), adresse, refus });
+            lu.refusees.push(CarteRefusee { objet: o.clone(), adresse, refus, attend_son_numero });
         }
         if fichier.is_some_and(|_| !self.importes_seuls(mois)) || !lu.objets.is_empty() || !lu.refusees.is_empty() {
             lu.vue = Some(std::sync::Arc::new(VueDuMois { mois, taux_cachet: fichier.and_then(|f| f.taux_cachet.clone()), engagements: cartes }));
@@ -1864,9 +1875,10 @@ pub fn hors_de_ce_mois(mois: Mois, qui: &str) -> socle::echec::Echec {
     a_relire(mois, format_args!("{} : cet engagement ne touche pas {}", qui, mois.libelle(Graphie::Accentuee)))
 }
 
-/// Ce qu'on dit d'une carte dont l'engagement n'a pas encore de numero (`NumeroDEngagement`) : la route `ouverture` les
-/// donne (`numero_d_engagement::numeroter_les_engagements`), et le mois relu la montre a son adresse (`a_relire`).
-const AVANT_LES_NUMEROS: &str = "cette carte vient d'avant la mise à jour ; rouvrir la compagnie la met à jour";
+/// Ce qu'on dit des cartes dont l'engagement n'a pas encore de numero (`NumeroDEngagement`) : la route `ouverture` les
+/// donne (`numero_d_engagement::numeroter_les_engagements`), la page relit alors le mois (`Trace::engagements_reecrits`),
+/// et le mois relu les montre a leur adresse. Rien n'y est faux ni a faire : une phrase pour toutes, dite une fois.
+const AVANT_LES_NUMEROS: &str = "ces cartes se rangent après la mise à jour du logiciel.";
 
 /// LA SORTE D'UNE CARTE : celle d'un engagement, ou celle du versement de rappels de salaire d'un contrat fini de cet
 /// engagement, au mois de son ecran (`etats::CarteDeVersement`).
@@ -1915,7 +1927,7 @@ impl AdresseDeLaCarte {
 
 /// Le numero d'engagement que porte `o`, a l'ecran de `mois` ; refus : il n'en a pas encore (`AVANT_LES_NUMEROS`).
 fn numero_porte(o: &Objet, mois: Mois) -> R<NumeroDEngagement> {
-    o.brut.numero_d_engagement.ok_or_else(|| a_relire(mois, format_args!("{} : {}", mois.libelle(Graphie::Accentuee), AVANT_LES_NUMEROS)))
+    o.brut.numero_d_engagement.ok_or_else(|| socle::echec::refus_avec(format!("{} : {}", mois.libelle(Graphie::Accentuee), AVANT_LES_NUMEROS), socle::echec::APart::forme(MoisARelire { mois })))
 }
 
 /// LE REFUS D'UN NUMERO D'ENGAGEMENT QUE DEUX ENGAGEMENTS PORTENT, a l'ecran de `mois` (un dossier recopie a la main,

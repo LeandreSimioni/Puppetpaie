@@ -25,12 +25,16 @@ async function rafraichirApresVeille(v) {
   const envoisAuBout = envoisArrives(v);
   const passageNeuf = !!apres && apres !== avant && !v.en_cours;
   if (!envoisAuBout && !passageNeuf) return;
-  // Une fiche de salarié reçue (`dernier.fiches`) change ce que les cases d'une carte offrent : la lecture du mois
-  // s'oublie, comme après un envoi arrivé au bout.
-  if (envoisAuBout || (passageNeuf && v.dernier.fiches)) oublierLeMois();
+  // Une fiche de salarié reçue (`dernier.fiches`) change ce que les cases d'une carte offrent, et des engagements
+  // réécrits par le passage (`dernier.engagements_reecrits` : un numéro donné, le livre rouvert après une mise à jour)
+  // changent les cartes : la lecture du mois s'oublie, comme après un envoi arrivé au bout.
+  const reecrits = passageNeuf && v.dernier.engagements_reecrits;
+  if (envoisAuBout || (passageNeuf && v.dernier.fiches) || reecrits) oublierLeMois();
   const mois = document.getElementById("mois").value;
   try {
-    await dessinerEtatsDesEngagements(mois);
+    // Les cartes réécrites se redessinent, avec l'état de chaque engagement ; les cartes en saisie restent.
+    if (reecrits) await relireLeMoisAffiche();
+    else await dessinerEtatsDesEngagements(mois);
     await rafraichirActions();
     // La liste des salariés ne se relit que si une fiche est revenue ou qu'une demande est partie au bout.
     if (envoisAuBout || (passageNeuf && v.dernier.fiches)) await relireFichesAttendues();

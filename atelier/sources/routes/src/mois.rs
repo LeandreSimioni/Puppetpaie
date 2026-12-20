@@ -1009,6 +1009,10 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     // UNE CARTE A QUI IL MANQUE UNE CASE n'a pas « Valider l'engagement » : ce qui lui manque, qu'on vient de lire, le
     // ferait refuser.
     let gestes: Vec<_> = gestes.into_iter().zip(&a_completer).map(|(g, manque)| g.avec_ce_qui_manque(manque.is_some())).collect();
+    // UNE PHRASE DITE UNE FOIS : les cartes qui attendent leur numero (`engagement::stock::AVANT_LES_NUMEROS`), et les
+    // versements de leurs contrats, ont la meme pour toutes.
+    let mut vues = std::collections::HashSet::new();
+    sans_adresse.retain(|p| vues.insert(p.clone()));
     let phrase = match sans_adresse.is_empty() {
         true => phrase,
         false => Phrase::jointes([phrase, socle::phrase!("{}", sans_adresse.join(" "))], " "),
@@ -2634,7 +2638,7 @@ fn avec_le_brouillon_de(ctx: &Contexte, stock: &engagement::stock::Stock, mois: 
             Err(e) => {
                 let qui = qui_de_la_carte(ctx, ecrit);
                 let refus = e.reclasser(Classe::Refuse).reformuler(|p| format!("{} La modification de la carte de {} ne se lit donc pas : la carte se montre telle qu'elle est validée, et « Annuler » efface la modification.", p, qui));
-                refuses.push(engagement::stock::CarteRefusee { objet: o.clone(), adresse: Some(id.clone()), refus });
+                refuses.push(engagement::stock::CarteRefusee { objet: o.clone(), adresse: Some(id.clone()), refus, attend_son_numero: false });
                 continue;
             }
         };

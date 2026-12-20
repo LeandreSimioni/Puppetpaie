@@ -84,8 +84,8 @@ use droit::contexte::IdSalarie;
 use engagement::etats::IdentiteDePaie;
 use socle::mois::Graphie;
 use import::reponse::{
-    Attestant, BlocBulletins, BlocPieces, ChampDEcart, DitPar, Ecart, EcartPaie, EtatContrat, EtatFiche, EtatPaie, FicheImportee, FicheVisee, FichierVu, Importation, InfosPage, NonRepris, NonReprisVu,
-    Origine, PageVu, ParSort, Sort, Source, TriVu,
+    Attestant, BlocBulletins, BlocPieces, ChampDEcart, DitPar, Ecart, EcartPaie, EtatContrat, EtatFiche, EtatPaie, FicheImportee, FicheNonEcrite, FicheVisee, FichierVu, Importation, InfosPage, NonRepris, NonReprisVu,
+    DeuxBulletins, NumerosImprimes, Origine, PageVu, ParSort, PourLEditeur, Sort, Source, TriVu,
 };
 
 /// Ce que l'encart dit d'un import qui laisse des documents : il n'est pas bloquant, et se rejoue.
@@ -107,7 +107,14 @@ struct PageCr {
     sort: Sort,
     raison: String,
     infos: InfosPage,
+    pour_l_editeur: Option<PourLEditeur>,
 }
+
+/// CE QUE LA PERSONNE LIT D'UNE PAGE QUE LE LECTEUR DES BULLETINS NE LIT PAS : ce qui manquait au lecteur ne la concerne
+/// pas (il part chez l'editeur, `PourLEditeur::Lecteur`), et elle n'a rien a faire : la piece reste dans `import/`.
+const PAGE_NON_LUE: &str = "le logiciel ne sait pas lire cette page : elle n'est pas reprise, et reste dans le dossier d'import";
+/// Un document dont aucune page ne se lit.
+const DOCUMENT_NON_LU: &str = "le logiciel ne sait pas lire ce document : il n'est pas repris, et reste dans le dossier d'import";
 
 /// Un bulletin lu qui peut etre repris.
 #[derive(Clone)]
@@ -553,7 +560,7 @@ fn prendre_le_texte(
     for pc in certificats_du_fichier {
         match pc.resultat {
             Ok(c) => certificats.push(Attestee { fichier: i, c, aem: None }),
-            Err((raison, _)) => cr.push(PageCr { page: pc.page, sort: Sort::Incomplet, raison, infos: InfosPage::default() }),
+            Err((raison, _)) => cr.push(PageCr { page: pc.page, sort: Sort::Incomplet, raison, infos: InfosPage::default(), pour_l_editeur: None }),
         }
     }
     if aer {
@@ -569,16 +576,19 @@ fn prendre_le_texte(
                 let c = a.commun();
                 certificats.push(Attestee { fichier: i, c, aem: Some(a) });
             }
-            import::aem_lu::Lecture::Refusee { sort, raison, .. } => cr.push(PageCr { page: pa.page, sort, raison, infos: InfosPage::default() }),
+            import::aem_lu::Lecture::Refusee { sort, raison, .. } => cr.push(PageCr { page: pa.page, sort, raison, infos: InfosPage::default(), pour_l_editeur: None }),
             import::aem_lu::Lecture::Notice if aer => {}
-            import::aem_lu::Lecture::Notice => cr.push(PageCr { page: pa.page, sort: Sort::Annexe, raison: "la notice de l'AEM : rien à reprendre".into(), infos: InfosPage::default() }),
+            import::aem_lu::Lecture::Notice => cr.push(PageCr { page: pa.page, sort: Sort::Annexe, raison: "la notice de l'AEM : rien à reprendre".into(), infos: InfosPage::default(), pour_l_editeur: None }),
         }
     }
     for l in lectures {
         compte.pages += 1;
         match l.resultat {
             Ok(b) => prendre_la_page(i, l.page, b, saisis, cr, lus, compte),
-            Err(r) => cr.push(PageCr { page: l.page, sort: r.code(), raison: r.raison(), infos: InfosPage::default() }),
+            Err(r) if r.code().non_repris() && r.code() != Sort::SansTexte => {
+                cr.push(PageCr { page: l.page, sort: r.code(), raison: PAGE_NON_LUE.to_string(), infos: InfosPage::default(), pour_l_editeur: Some(PourLEditeur::Lecteur(r.raison())) })
+            }
+            Err(r) => cr.push(PageCr { page: l.page, sort: r.code(), raison: r.raison(), infos: InfosPage::default(), pour_l_editeur: None }),
         }
     }
 }
@@ -602,14 +612,14 @@ fn prendre_l_image(
         compte.pages += 1;
         match page_sur_image(p.dit) {
             Ok(b) => prendre_la_page(i, page, b, saisis, cr, lus, compte),
-            Err((sort, raison)) => cr.push(PageCr { page, sort, raison, infos: InfosPage::default() }),
+            Err((sort, raison)) => cr.push(PageCr { page, sort, raison, infos: InfosPage::default(), pour_l_editeur: None }),
         }
     }
     // UNE PAGE QUE LA LECTURE N'A PAS RENDUE (la piece en a plus que de pages lues) a sa ligne : rien ne se perd sans le
     // dire. Elle est incomplete, pas « sans texte » : relire la piece ne la rendrait pas, le geste ne la repropose donc pas.
     for page in n_lues + 1..=n_pages_de_l_image {
         compte.pages += 1;
-        cr.push(PageCr { page, sort: Sort::Incomplet, raison: PAGE_PAS_LUE.to_string(), infos: InfosPage::default() });
+        cr.push(PageCr { page, sort: Sort::Incomplet, raison: PAGE_PAS_LUE.to_string(), infos: InfosPage::default(), pour_l_editeur: None });
     }
 }
 
@@ -695,7 +705,7 @@ fn prendre_la_page(i: usize, page: usize, b: BulletinLu, saisis: &HashSet<Mois>,
         mois: Some(mois),
         ..InfosPage::default()
     };
-    let refus = |sort: Sort, raison: String, infos: InfosPage| PageCr { page, sort, raison, infos };
+    let refus = |sort: Sort, raison: String, infos: InfosPage| PageCr { page, sort, raison, infos, pour_l_editeur: None };
     let mois_saisi = saisis.contains(&mois);
     // LE BULLETIN FAIT FOI : une page qui se contredit (un centime sur le net) est reprise telle qu'imprimee.
     let incoherences: Vec<String> = b.avertissements.iter().filter(|a| matches!(a, bulletin_lu::Avertissement::Incoherence(_))).map(bulletin_lu::Avertissement::texte).collect();
@@ -740,7 +750,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             _ => None,
         };
         match ecart {
-            Some((sort, raison)) => pages.entry(c.fichier).or_default().push(PageCr { page: c.c.page, sort, raison, infos: InfosPage::default() }),
+            Some((sort, raison)) => pages.entry(c.fichier).or_default().push(PageCr { page: c.c.page, sort, raison, infos: InfosPage::default(), pour_l_editeur: None }),
             None => gardes_cert.push(c),
         }
     }
@@ -759,7 +769,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         match ecart {
             Some((sort, raison)) => {
                 let infos = infos_de(&l, None);
-                pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort, raison, infos });
+                pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort, raison, infos, pour_l_editeur: None });
             }
             None => gardes.push(l),
         }
@@ -892,7 +902,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             Some(p) if l.mois_saisi && paye_ici(l.mois, Some(&p)) && !complete(&p) => {
                 payees_ici.push((l.mois, p.salarie, None));
                 let raison = "déjà payé dans ce logiciel".to_string();
-                pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort: Sort::DejaSaisi, raison, infos: infos_de(&l, None) });
+                pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort: Sort::DejaSaisi, raison, infos: infos_de(&l, None), pour_l_editeur: None });
             }
             _ => gardes.push(l),
         }
@@ -1026,7 +1036,9 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
     let mut nouvelles_fiches = 0usize;
     let chemin_de = |l: &Lu| tri.fichiers[l.fichier].chemin.clone();
 
-    // 5. Les salaries, par NIR : champ par champ, le bulletin le plus recent qui l'imprime.
+    // 5. Les salaries, par NIR : champ par champ, le bulletin le plus recent qui l'imprime. Ceux que les DSN et les AEM
+    // deposees creent sont deja dans la reponse : les pieces d'ici ne les comptent pas (`nouvelles_fiches`).
+    let crees_avant = reponse.salaries.len();
     let mut par_salarie: BTreeMap<Nir, Vec<usize>> = BTreeMap::new();
     for (k, l) in lus.iter().enumerate() {
         par_salarie.entry(l.nir.clone()).or_default().push(k);
@@ -1133,6 +1145,19 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             None => {
                 if let Some(p) = c.c.periode {
                     d.contrat(p.fin());
+                }
+            }
+        }
+    }
+    // Un salarie que ses pieces ne nomment pas reste de cote : sa fiche ne se compte plus parmi celles a creer, ni ses
+    // bulletins parmi ceux repris (6, `sans_nom`).
+    let sans_nom = ecarter_les_sans_nom(&mut ap.a_creer, &mut reponse);
+    for e in reponse.salaries.iter().skip(crees_avant).filter(|e| e.etat == EtatFiche::DeCote) {
+        nouvelles_fiches = nouvelles_fiches.saturating_sub(1);
+        if let Some(source) = e.lu_dans.as_ref().map(|o| o.source) {
+            for compte in [&mut fiches_certificats, &mut salaries_certificats] {
+                if let Some(n) = compte.get_mut(&source) {
+                    *n = n.saturating_sub(1);
                 }
             }
         }
@@ -1374,8 +1399,17 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         Declaree(Mois, CleDePaieVersee),
         Datee(socle::date::Periode, Option<String>),
     }
-    // Deux pages qui disent la meme paie du meme salarie : la copie et la page de la premiere, ses montants.
-    let mut prises: HashMap<(Nir, PaieDeLaPage), (CheminRelatif, usize, Montant, Option<Montant>)> = HashMap::new();
+    /// La premiere page qui dit une paie : ou elle se lit, ses montants, le numero qu'elle imprime.
+    struct Prise {
+        chemin: CheminRelatif,
+        page: usize,
+        brut: Montant,
+        net: Option<Montant>,
+        numero: Option<String>,
+        fichier: usize,
+    }
+    // Deux pages qui disent la meme paie du meme salarie : la premiere.
+    let mut prises: HashMap<(Nir, PaieDeLaPage), Prise> = HashMap::new();
     let (mut paies_nouvelles, mut paies_completees) = (0usize, 0usize);
     let mut paies_liste: Vec<PaieLue> = Vec::new();
     let mut contrats_liste: Vec<ContratLu> = Vec::new();
@@ -1391,6 +1425,12 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         let nb_pages = tri.fichiers[l.fichier].pages.len();
         let salarie = cle_de(&l.nir);
         let mut infos = infos_de(l, Some(&salarie));
+        // LE BULLETIN D'UN SALARIE RESTE DE COTE (`ecarter_les_sans_nom`) ne se reprend pas : sans sa fiche, il ne se
+        // rattache a rien ; il reste dans `import/`.
+        if sans_nom.contains(&l.nir) {
+            pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort: Sort::Incomplet, raison: SALARIE_SANS_NOM.to_string(), infos, pour_l_editeur: None });
+            continue;
+        }
         // UNE PAIE IMPORTEE DONT LA CONVENTION DIFFERE DE LA FICHE (ou de celle de l'import) : le bulletin le dit.
         if let (Some(lue), Some(reference)) = (&idcc_lus[rang], &convention) {
             if lue != reference {
@@ -1420,7 +1460,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         let candidats = les_plus_proches(proches, l.mois);
         if candidats.len() > 1 {
             let raison = format!("plusieurs paies déclarées pour le même contrat ({}) : le bulletin ne se rattache à aucune", mois_lus.join(", "));
-            pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort: Sort::Incoherent, raison, infos });
+            pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort: Sort::Incoherent, raison, infos, pour_l_editeur: None });
             continue;
         }
         let cible = candidats.into_iter().next();
@@ -1431,28 +1471,39 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
                 None => PaieDeLaPage::Datee(l.b.periode, l.b.numero.clone()),
             },
         );
-        if let Some((autre, page, brut, net)) = prises.get(&ident) {
+        if let Some(Prise { chemin: autre, page, brut, net, numero, fichier }) = prises.get(&ident) {
             // Un net que l'une des deux ne garde pas (une image dont la chaine des nets ne se recoupe pas) ne les departage pas.
             let meme_net = match (net, &l.b.net_a_payer) {
                 (Some(a), Some(b)) => a == b,
                 (None, _) | (_, None) => true,
             };
-            let (sort, raison) = if *brut == l.b.brut && meme_net {
-                (Sort::DejaRepris, format!("le même bulletin est déjà lu : {} page {}", autre, page))
+            let (sort, raison, pour_l_editeur) = if *brut == l.b.brut && meme_net {
+                (Sort::DejaRepris, format!("le même bulletin est déjà lu : {} page {}", autre, page), None)
             } else {
-                (Sort::Incoherent, format!("un autre bulletin ({} page {}) donne d'autres montants pour la même paie : aucun des deux ne l'emporte", autre, page))
+                let deux = DeuxBulletins {
+                    paie_declaree: matches!(ident.1, PaieDeLaPage::Declaree(..)),
+                    numeros: NumerosImprimes::de(numero.as_deref(), l.b.numero.as_deref()),
+                    meme_fichier: *fichier == l.fichier,
+                    meme_brut: *brut == l.b.brut,
+                    meme_net: net.zip(l.b.net_a_payer).map(|(a, b)| a == b),
+                };
+                (
+                    Sort::Incoherent,
+                    format!("un autre bulletin ({} page {}) donne d'autres montants pour la même paie : seul celui-là est repris", autre, page),
+                    Some(PourLEditeur::DeuxBulletins(deux)),
+                )
             };
-            pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort, raison, infos });
+            pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort, raison, infos, pour_l_editeur });
             continue;
         }
         let lignes = match lignes_imprimees(&l.b, ctx.lu.catalogues())? {
             Ok(x) => x,
             Err(raison) => {
-                pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort: Sort::Incomplet, raison, infos });
+                pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort: Sort::Incomplet, raison, infos, pour_l_editeur: None });
                 continue;
             }
         };
-        prises.insert(ident,(chemin.clone(), l.page, l.b.brut, l.b.net_a_payer));
+        prises.insert(ident, Prise { chemin: chemin.clone(), page: l.page, brut: l.b.brut, net: l.b.net_a_payer, numero: l.b.numero.clone(), fichier: l.fichier });
 
         // La paie.
         let (mut ligne, source, avant): (PaieLue, Attestant, Option<PaieLue>) = match &cible {
@@ -1605,7 +1656,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             phrases.push(format!("le bulletin fait foi, ses montants imprimés sont repris malgré : {}", l.incoherences.join(" ; ")));
             infos.avertissements.extend(l.incoherences.iter().cloned());
         }
-        pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort, raison: phrases.join(" ; "), infos });
+        pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort, raison: phrases.join(" ; "), infos, pour_l_editeur: None });
     }
 
     // 8b. Les contrats des certificats Congés Spectacles et des AEM en PDF, les AEM d'abord (elles disent les heures, les
@@ -1635,6 +1686,12 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         } else {
             infos.certificat = c.numero.clone();
         }
+        // LA PIECE D'UN SALARIE RESTE DE COTE (`ecarter_les_sans_nom`) n'atteste rien : sans sa fiche, son contrat ne se
+        // rattache a rien ; elle reste dans `import/`.
+        if sans_nom.contains(nir) {
+            pages.entry(cl.fichier).or_default().push(PageCr { page: c.page, sort: Sort::Incomplet, raison: SALARIE_SANS_NOM.to_string(), infos, pour_l_editeur: None });
+            continue;
+        }
         // Le nom de la copie de la piece ; un PDF trie a son empreinte, donc sa copie.
         let copie = copie_lue(&tri.fichiers[cl.fichier])?;
         // UN CERTIFICAT DEJA REPRIS SE RELIT : le contrat qu'il a fait entrer se reecrit comme le certificat se lit
@@ -1645,7 +1702,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             if let Ok((frais, _)) = contrat_du_certificat(c, statut, cle_de(nir), &copie) {
                 if let Some(phrase) = registre.relire_le_certificat(nir, &frais, periode)? {
                     infos.contrat = Some(EtatContrat::Nouveau);
-                    pages.entry(cl.fichier).or_default().push(PageCr { page: c.page, sort: Sort::Repris, raison: format!("{} {} : {}", nom, du_au, phrase), infos });
+                    pages.entry(cl.fichier).or_default().push(PageCr { page: c.page, sort: Sort::Repris, raison: format!("{} {} : {}", nom, du_au, phrase), infos, pour_l_editeur: None });
                     continue;
                 }
             }
@@ -1720,7 +1777,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
                 }
             }
             infos.contrat = Some(EtatContrat::Deja);
-            pages.entry(cl.fichier).or_default().push(PageCr { page: c.page, sort: Sort::DejaRepris, raison: phrases.join(" ; "), infos });
+            pages.entry(cl.fichier).or_default().push(PageCr { page: c.page, sort: Sort::DejaRepris, raison: phrases.join(" ; "), infos, pour_l_editeur: None });
             continue;
         }
         // Le reste d'un certificat : ses dates et ses compteurs sont ceux du reste.
@@ -1746,7 +1803,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
                 autres.join(", ")
             );
             infos.contrat = Some(EtatContrat::Ecart);
-            pages.entry(cl.fichier).or_default().push(PageCr { page: c.page, sort: Sort::DejaRepris, raison, infos });
+            pages.entry(cl.fichier).or_default().push(PageCr { page: c.page, sort: Sort::DejaRepris, raison, infos, pour_l_editeur: None });
             continue;
         }
         let est_reste = reste.is_some();
@@ -1769,7 +1826,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         match lu {
             Err(raison) => {
                 infos.contrat = Some(EtatContrat::Inconnu);
-                pages.entry(cl.fichier).or_default().push(PageCr { page: c.page, sort: Sort::Incomplet, raison: format!("{} {} : {}", nom, du_au, raison.phrase), infos });
+                pages.entry(cl.fichier).or_default().push(PageCr { page: c.page, sort: Sort::Incomplet, raison: format!("{} {} : {}", nom, du_au, raison.phrase), infos, pour_l_editeur: None });
             }
             Ok((ligne, quoi)) => {
                 infos.contrat = Some(EtatContrat::Nouveau);
@@ -1782,7 +1839,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
                 };
                 let bloc = if est_aem { BlocDImport::AemPdf } else { BlocDImport::Certificats };
                 let raison = std::iter::once(raison).chain(registre.ajouter(nir, ligne, dates, cl.piece(), bloc)?).collect::<Vec<_>>().join(" ; ");
-                pages.entry(cl.fichier).or_default().push(PageCr { page: c.page, sort: Sort::Repris, raison, infos });
+                pages.entry(cl.fichier).or_default().push(PageCr { page: c.page, sort: Sort::Repris, raison, infos, pour_l_editeur: None });
             }
         }
     }
@@ -1828,6 +1885,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
                     let raison = match lues.as_slice() {
                         [] => "PDF sans page".to_string(),
                         [p] => p.raison.clone(),
+                        _ if lues.iter().all(|q| matches!(q.pour_l_editeur, Some(PourLEditeur::Lecteur(_)))) => DOCUMENT_NON_LU.to_string(),
                         _ => {
                             let par: Vec<String> = Sort::GRAVITE
                                 .iter()
@@ -1836,7 +1894,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
                             format!("{} pages : {}", lues.len(), par.join(", "))
                         }
                     };
-                    ps = lues.into_iter().map(|p| PageVu::new(p.page, p.sort, p.raison, p.infos)).collect();
+                    ps = lues.into_iter().map(|p| PageVu::new(p.page, p.sort, p.raison, p.infos, p.pour_l_editeur)).collect();
                     (sort, raison)
                 }
             },
@@ -2342,6 +2400,26 @@ fn salarie_propose(s: SalarieLu, metier: &EmploiEngagement) -> R<(ChampsSalarie,
     fautes.extend(fautes_du_metier);
     lisibles_de_la_piece::<FicheSalarieDatee>(&mut f, &mut fautes)?;
     Ok((crate::fiches::comblee::<FicheSalarieDatee>(&f)?, fautes))
+}
+
+/// Ce que dit une page d'un salarie reste de cote (`ecarter_les_sans_nom`).
+const SALARIE_SANS_NOM: &str = "son salarié reste de côté : aucune de ses pièces ne dit son nom";
+
+/// UN SALARIE QUE SES PIECES NE NOMMENT PAS RESTE DE COTE, lui seul, une fois toutes ses pieces lues (une autre piece a
+/// pu dire son nom) : sa fiche ne se cree pas (`fiches::se_nomme`, le refus que son ecriture rendrait), et sans elle, rien
+/// de ses pieces ne se rattache ; le reste de l'import se fait. Rend leurs NIR, pour que l'apercu ne compte rien d'eux.
+fn ecarter_les_sans_nom(a_creer: &mut Vec<ACreer>, reponse: &mut Importation) -> HashSet<Nir> {
+    let mut ecartes = HashSet::new();
+    a_creer.retain(|a| {
+        let (Some(s), Some(entree)) = (a.donnees.salarie(), a.rang.and_then(|i| reponse.salaries.get_mut(i))) else { return true };
+        if crate::fiches::se_nomme::<FicheSalarieDatee>(s).is_ok() {
+            return true;
+        }
+        entree.mettre_de_cote(FicheNonEcrite::SansNom);
+        ecartes.extend(a.nir().cloned());
+        false
+    });
+    ecartes
 }
 
 /// ACTIVE OU ARCHIVEE : chaque fiche de salarie que l'import cree, une fois toutes ses pieces lues
