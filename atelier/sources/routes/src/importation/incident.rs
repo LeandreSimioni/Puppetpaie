@@ -286,6 +286,54 @@ pub(crate) fn noter_les_contrats_dits_autrement(ctx: &Contexte, dits: &[ContratD
     notes
 }
 
+/// A l'ecriture d'un import : ce que l'import n'a pas ecrit d'une fiche (`FicheNonEcrite`), une fois par sorte au journal
+/// des incidents, puis l'envoi ordinaire : l'editeur ameliore le lecteur, et comme les pieces restent dans `import/`, un
+/// import d'apres les reprend. Un salarie sans nom se dit en clair (rien de lui n'y est) ; la phrase d'un refus se masque
+/// comme une piece (`masquer_avec`) : elle peut porter une valeur lue. Un incident qui ne s'ecrit pas, ou un journal qui
+/// ne se lit pas, se dit et l'import continue ; une table de lecture qui ne se lit plus (l'import vient de la lire), non.
+/// Rend le nombre d'incidents notes.
+pub(crate) fn noter_les_fiches_non_ecrites(ctx: &Contexte, non_ecrites: &[import::reponse::FicheNonEcrite]) -> socle::echec::R<usize> {
+    use import::reponse::FicheNonEcrite;
+    if non_ecrites.is_empty() {
+        return Ok(0);
+    }
+    let voc = vocabulaire()?;
+    let deja: BTreeSet<incidents::CleDIncident> = match incidents::lire(&ctx.racine) {
+        Ok(lignes) => lignes.iter().map(|l| l.empreinte.clone()).collect(),
+        Err(e) => {
+            eprintln!("Le journal des incidents ne se lit pas : une fiche que l'import n'a pas écrite ne s'y note pas : {}", e.en_lignes());
+            return Ok(0);
+        }
+    };
+    let mut notes = 0;
+    for n in non_ecrites {
+        let (genre, resume, detail) = match n {
+            FicheNonEcrite::SansNom => (
+                "fiche non écrite : sans nom".to_string(),
+                "Import : aucune pièce d'un salarié ne dit son nom ; sa fiche reste de côté, avec ses pièces.".to_string(),
+                String::new(),
+            ),
+            FicheNonEcrite::Refusee(phrase) => {
+                let masquee = masquer_avec(phrase, voc);
+                (format!("fiche non écrite : {}", tete(&masquee, 120)), "Import : une fiche refuse ce que l'import y écrit ; rien ne s'y écrit.".to_string(), masquee)
+            }
+        };
+        if deja.contains(&incidents::empreinte(incidents::LOGICIEL, OU, &genre)) {
+            continue;
+        }
+        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail: &detail, trace: None, sans_contexte: true };
+        match incidents::noter(&ctx.racine, &note) {
+            Ok(Some(_)) => notes += 1,
+            Ok(None) => {}
+            Err(e) => eprintln!("Une fiche que l'import n'a pas écrite ne se note pas au journal des incidents : {}", e.en_lignes()),
+        }
+    }
+    if notes > 0 && incidents::envoi_actif(&ctx.racine) {
+        incidents::envoyer(&ctx.racine);
+    }
+    Ok(notes)
+}
+
 /// Ce que l'incident dit d'un document non lu : son sort, le logiciel reconnu, ses pages, sa forme page par page et la
 /// raison, masquees.
 #[derive(serde::Serialize)]

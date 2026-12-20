@@ -301,6 +301,31 @@ pub enum EtatFiche {
     Existante,
     Creee,
     Completee,
+    /// Une fiche de salarie a creer qui ne s'ecrit pas (`FicheImportee::mettre_de_cote`) : ni elle, ni ce que ses pieces
+    /// attestent, qui ne se rattachent qu'a elle par son NIR.
+    DeCote,
+}
+
+/// CE QUE L'IMPORT N'A PAS ECRIT D'UNE FICHE, ET POURQUOI : une fiche de salarie a creer qui reste de cote
+/// (`FicheImportee::mettre_de_cote`), ou une fiche qui existe et refuse ce que l'import y ajoute
+/// (`FicheImportee::garder_telle_quelle`). La fiche le montre dans ses fautes ; l'editeur le recoit en incident, la phrase
+/// d'un refus masquee (elle peut porter une valeur lue).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FicheNonEcrite {
+    /// Aucune de ses pieces ne dit son nom (ni nom, ni nom d'usage, ni pseudonyme) : une fiche neuve se nomme par lui.
+    SansNom,
+    /// Son ecriture a refuse, pour une raison de cette fiche seule : la phrase du refus.
+    Refusee(String),
+}
+
+impl FicheNonEcrite {
+    /// Ce que la fiche montre.
+    pub fn phrase(&self) -> String {
+        match self {
+            FicheNonEcrite::SansNom => "Aucune de ses pièces ne dit son nom : elle n'est pas créée, ni ce que ses pièces attestent ; elles restent dans import/.".to_string(),
+            FicheNonEcrite::Refusee(p) => format!("Rien ne s'y écrit : {}", p),
+        }
+    }
 }
 
 /// Une case vide d'une fiche qu'une piece remplit : sa valeur et d'ou elle vient.
@@ -415,6 +440,10 @@ pub struct FicheImportee {
     /// pas> » ; une case vide n'est pas une faute (ce qu'un acte exige, « Pour démarrer » le dit apres l'import).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub fautes: Vec<String>,
+    /// CE QUE L'IMPORT N'A PAS ECRIT D'ELLE, et pourquoi (`FicheNonEcrite`) : la premiere de ses fautes
+    /// (`dire_ce_qui_se_montre`), c'est la qu'elle se montre.
+    #[serde(skip)]
+    pub non_ecrite: Option<FicheNonEcrite>,
     /// ELLE S'OUVRE POUR SE COMPLETER : creee, nommee, avec une faute (`dire_ce_qui_se_montre`) ; le compte rendu de
     /// l'import en rend le geste (`routes::import`).
     #[serde(skip)]
@@ -435,6 +464,7 @@ impl FicheImportee {
             lu_dans_dit: None,
             pastille: Pastille::de(EtatDEcran::AFaire, "à créer"),
             fautes: Vec::new(),
+            non_ecrite: None,
             a_completer: false,
         };
         f.ajouter_ecarts(ecarts);
@@ -442,20 +472,31 @@ impl FicheImportee {
         f
     }
 
-    /// CE QUI SE MONTRE D'ELLE, une fois tout ce que l'import en dit pose : ses fautes (ses anomalies de gravite
-    /// `Erreur`, sous le libelle de leur case), et si elle s'ouvre pour se completer, creee et nommee, quand elle en a.
+    /// CE QUI SE MONTRE D'ELLE, une fois tout ce que l'import en dit pose : pourquoi elle reste de cote, puis ses fautes
+    /// (ses anomalies de gravite `Erreur`, sous le libelle de leur case), et si elle s'ouvre pour se completer, creee et
+    /// nommee, quand elle en a.
     pub fn dire_ce_qui_se_montre(&mut self) {
-        self.fautes = self
-            .anomalies
-            .iter()
-            .filter(|a| a.gravite == declarations::champs::Gravite::Erreur)
-            // Une anomalie se dit sous le libelle de sa case ; celle d'une case sans libelle, sous son champ.
-            .map(|a| match &a.libelle {
-                Some(l) => format!("{} : {}", l, a.message),
-                None => format!("{} : {}", a.champ, a.message),
-            })
-            .collect();
+        // Une anomalie se dit sous le libelle de sa case ; celle d'une case sans libelle, sous son champ.
+        let anomalies = self.anomalies.iter().filter(|a| a.gravite == declarations::champs::Gravite::Erreur).map(|a| match &a.libelle {
+            Some(l) => format!("{} : {}", l, a.message),
+            None => format!("{} : {}", a.champ, a.message),
+        });
+        self.fautes = self.non_ecrite.iter().map(FicheNonEcrite::phrase).chain(anomalies).collect();
         self.a_completer = self.etat == EtatFiche::Creee && self.fiche.nommee().is_some() && !self.fautes.is_empty();
+    }
+
+    /// UNE FICHE DE SALARIE A CREER RESTE DE COTE (`EtatFiche::DeCote`), pour la raison `pourquoi` : elle ne s'ecrit pas,
+    /// ni ce que ses pieces attestent ; ses pieces restent dans `import/`, qu'un import d'apres relira.
+    pub fn mettre_de_cote(&mut self, pourquoi: FicheNonEcrite) {
+        self.etat = EtatFiche::DeCote;
+        self.non_ecrite = Some(pourquoi);
+    }
+
+    /// UNE FICHE QUI EXISTE ET REFUSE CE QUE L'IMPORT Y AJOUTE reste telle qu'elle est : rien ne s'y ajoute, et elle le
+    /// dit (`pourquoi`) ; ses pieces s'y rattachent comme avant.
+    pub fn garder_telle_quelle(&mut self, pourquoi: FicheNonEcrite) {
+        self.completer.clear();
+        self.non_ecrite = Some(pourquoi);
     }
 
     /// Ce que porte la fiche a creer (ses cases, sans ses notes), et ses anomalies.
@@ -510,6 +551,7 @@ impl FicheImportee {
             EtatFiche::Existante => Pastille::de(EtatDEcran::Fait, "existe déjà"),
             EtatFiche::Creee => Pastille::de(EtatDEcran::Fait, "créée"),
             EtatFiche::ACreer => Pastille::de(EtatDEcran::AFaire, "à créer"),
+            EtatFiche::DeCote => Pastille::de(EtatDEcran::Refuse, "reste de côté"),
         };
         self.lu_dans_dit = self.lu_dans.as_ref().map(|o| format!("Lu dans {}", o.en_mots()));
         let completee = self.etat == EtatFiche::Completee;

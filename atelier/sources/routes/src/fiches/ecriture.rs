@@ -524,10 +524,14 @@ impl SorteDeFiche for FicheSalarieDatee {
         }
         Ok(fautes)
     }
-    /// Le nom (declare, sinon lisible), puis le nom et le prenom.
+    /// Le nom (declare, sinon lisible, sinon le nom d'usage ou le pseudonyme : un certificat ou une AEM peuvent ne porter
+    /// qu'eux), puis le nom et le prenom.
     fn candidats_de_cle(p: &ChampsSalarie) -> Vec<String> {
         let dit = |t: Option<&str>| t.map(str::trim).filter(|t| !t.is_empty()).map(|t| propre(t, false));
-        let base = dit(p.nom.portee()).or_else(|| dit(p.nom_affichage.portee()));
+        let base = dit(p.nom.portee())
+            .or_else(|| dit(p.nom_affichage.portee()))
+            .or_else(|| dit(p.nom_usage.portee()))
+            .or_else(|| dit(p.pseudonyme.portee()));
         let prenom = dit(p.prenom.portee()).or_else(|| dit(p.prenom_affichage.portee()));
         let ensemble = base.as_ref().map(|b| format!("{}-{}", b, prenom.iter().cloned().collect::<String>()));
         base.into_iter().chain(ensemble).collect()
@@ -1371,11 +1375,23 @@ fn propre(texte: &str, bas: bool) -> String {
     }
 }
 
-fn cle_neuve<F: SorteDeFiche>(d: &F::Plate, existants: &F::Fichier, lire: fn(&str) -> R<F::Cle>) -> R<F::Cle> {
+/// Les cles qu'une fiche neuve peut prendre, dans l'ordre, et la derniere ; refus : aucune, elle n'a ni nom ni titre.
+fn candidats<F: SorteDeFiche>(d: &F::Plate) -> R<(Vec<String>, String)> {
     let candidats: Vec<String> = F::candidats_de_cle(d).into_iter().filter(|c| !c.is_empty() && !c.starts_with('-') && !c.ends_with('-')).collect();
-    let Some(dernier) = candidats.last() else {
+    let Some(dernier) = candidats.last().cloned() else {
         return Err(refus(format!("Impossible de nommer cette fiche {} : il lui faut au moins un {}.", F::NOM, if F::NOM == NomDeFiche::Salarie { "nom" } else { "titre" })));
     };
+    Ok((candidats, dernier))
+}
+
+/// UNE FICHE NEUVE SE NOMME-T-ELLE ? Le refus que son ecriture rendrait (`cle_neuve`), sans rien ecrire : l'apercu de
+/// l'import le dit avant d'ecrire.
+pub(crate) fn se_nomme<F: SorteDeFiche>(d: &F::Plate) -> R<()> {
+    candidats::<F>(d).map(|_| ())
+}
+
+fn cle_neuve<F: SorteDeFiche>(d: &F::Plate, existants: &F::Fichier, lire: fn(&str) -> R<F::Cle>) -> R<F::Cle> {
+    let (candidats, dernier) = candidats::<F>(d)?;
     for c in &candidats {
         let cle = lire(c)?;
         if !F::contient(existants, &cle) {

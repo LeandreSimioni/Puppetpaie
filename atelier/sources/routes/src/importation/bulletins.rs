@@ -84,7 +84,7 @@ use droit::contexte::IdSalarie;
 use engagement::etats::IdentiteDePaie;
 use socle::mois::Graphie;
 use import::reponse::{
-    Attestant, BlocBulletins, BlocPieces, ChampDEcart, DitPar, Ecart, EcartPaie, EtatContrat, EtatFiche, EtatPaie, FicheImportee, FicheVisee, FichierVu, Importation, InfosPage, NonRepris, NonReprisVu,
+    Attestant, BlocBulletins, BlocPieces, ChampDEcart, DitPar, Ecart, EcartPaie, EtatContrat, EtatFiche, EtatPaie, FicheImportee, FicheNonEcrite, FicheVisee, FichierVu, Importation, InfosPage, NonRepris, NonReprisVu,
     Origine, PageVu, ParSort, Sort, Source, TriVu,
 };
 
@@ -1137,6 +1137,19 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             }
         }
     }
+    // Un salarie que ses pieces ne nomment pas reste de cote : sa fiche ne se compte plus parmi celles a creer, ni ses
+    // bulletins parmi ceux repris (6, `sans_nom`).
+    let sans_nom = ecarter_les_sans_nom(&mut ap.a_creer, &mut reponse);
+    for e in reponse.salaries.iter().filter(|e| e.etat == EtatFiche::DeCote) {
+        nouvelles_fiches = nouvelles_fiches.saturating_sub(1);
+        if let Some(source) = e.lu_dans.as_ref().map(|o| o.source) {
+            for compte in [&mut fiches_certificats, &mut salaries_certificats] {
+                if let Some(n) = compte.get_mut(&source) {
+                    *n = n.saturating_sub(1);
+                }
+            }
+        }
+    }
     ranger_les_salaries(&mut ap.a_creer, &mut reponse, &ap.derniere_piece, ctx.aujourdhui)?;
 
     // 6. L'entreprise : creee des bulletins si ni la fiche ni une DSN ne la donne ; sinon ses ecarts.
@@ -1391,6 +1404,13 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         let nb_pages = tri.fichiers[l.fichier].pages.len();
         let salarie = cle_de(&l.nir);
         let mut infos = infos_de(l, Some(&salarie));
+        // LE BULLETIN D'UN SALARIE RESTE DE COTE (`ecarter_les_sans_nom`) ne se reprend pas : sans sa fiche, il ne se
+        // rattache a rien ; il reste dans `import/`.
+        if sans_nom.contains(&l.nir) {
+            let raison = "son salarié reste de côté : aucune de ses pièces ne dit son nom".to_string();
+            pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort: Sort::Incomplet, raison, infos });
+            continue;
+        }
         // UNE PAIE IMPORTEE DONT LA CONVENTION DIFFERE DE LA FICHE (ou de celle de l'import) : le bulletin le dit.
         if let (Some(lue), Some(reference)) = (&idcc_lus[rang], &convention) {
             if lue != reference {
@@ -2342,6 +2362,23 @@ fn salarie_propose(s: SalarieLu, metier: &EmploiEngagement) -> R<(ChampsSalarie,
     fautes.extend(fautes_du_metier);
     lisibles_de_la_piece::<FicheSalarieDatee>(&mut f, &mut fautes)?;
     Ok((crate::fiches::comblee::<FicheSalarieDatee>(&f)?, fautes))
+}
+
+/// UN SALARIE QUE SES PIECES NE NOMMENT PAS RESTE DE COTE, lui seul, une fois toutes ses pieces lues (une autre piece a
+/// pu dire son nom) : sa fiche ne se cree pas (`fiches::se_nomme`, le refus que son ecriture rendrait), et sans elle, rien
+/// de ses pieces ne se rattache ; le reste de l'import se fait. Rend leurs NIR, pour que l'apercu ne compte rien d'eux.
+fn ecarter_les_sans_nom(a_creer: &mut Vec<ACreer>, reponse: &mut Importation) -> HashSet<Nir> {
+    let mut ecartes = HashSet::new();
+    a_creer.retain(|a| {
+        let (Some(s), Some(entree)) = (a.donnees.salarie(), a.rang.and_then(|i| reponse.salaries.get_mut(i))) else { return true };
+        if crate::fiches::se_nomme::<FicheSalarieDatee>(s).is_ok() {
+            return true;
+        }
+        entree.mettre_de_cote(FicheNonEcrite::SansNom);
+        ecartes.extend(a.nir().cloned());
+        false
+    });
+    ecartes
 }
 
 /// ACTIVE OU ARCHIVEE : chaque fiche de salarie que l'import cree, une fois toutes ses pieces lues

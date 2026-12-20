@@ -35,7 +35,14 @@ use socle::fichiers::NomDeFichier;
 use socle::mois::Mois;
 use socle::echec::{Classe, Echec, R};
 use import::attestes::BlocDImport;
-use import::reponse::{Copie, EtatFiche, Importation};
+use import::reponse::{Copie, EtatFiche, FicheNonEcrite, Importation};
+
+/// LE REFUS ORDINAIRE D'UNE FICHE (sans classe, ou `Classe::Refuse` : ce qu'elle porte ne s'ecrit pas) : il ne dit
+/// qu'elle, l'import la laisse et continue. Tout autre echec (le disque, un fichier abime, un defaut du logiciel) est une
+/// panne, qui arrete l'import.
+fn refus_de_la_fiche(e: &Echec) -> bool {
+    matches!(e.classe, None | Some(Classe::Refuse))
+}
 
 /// Le fichier de `config/` ou s'ecrit la fiche `nom`.
 fn fichier_de(nom: NomDeFiche) -> &'static str {
@@ -698,12 +705,23 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
     let mut ecrits: BTreeSet<PathBuf> = BTreeSet::new();
     let mut restent_a_creer = 0usize;
     for (a, d_office) in imp.a_creer.iter().zip(d_office) {
-        let (fiche, anomalies) = crate::importation::fiches::ecrire_fiche(ctx, &a.donnees, &a.fautes, note, d_office)?;
         let emplacement = match (a.donnees.nom(), a.rang) {
             (NomDeFiche::Entreprise, _) => reponse.entreprise.as_mut(),
             (NomDeFiche::Salarie, Some(i)) => reponse.salaries.get_mut(i),
             (NomDeFiche::Spectacle, Some(i)) => reponse.spectacles.get_mut(i),
             (NomDeFiche::Salarie | NomDeFiche::Spectacle, None) => None,
+        };
+        // UNE FICHE DE SALARIE QUI REFUSE DE S'ECRIRE RESTE DE COTE, ELLE SEULE (« Ce qui ne rentre pas fait un incident, et
+        // on avise ») : sans elle, ses pieces ne se rattachent a rien (`a_ecrire` : `par_nir`), et le reste de l'import se
+        // fait. Seul le refus ordinaire de cette fiche la met de cote ; une panne (le disque, un fichier abime, un defaut du
+        // logiciel) arrete l'import, comme le refus d'une fiche dont le reste depend (l'employeur, un spectacle).
+        let (fiche, anomalies) = match (crate::importation::fiches::ecrire_fiche(ctx, &a.donnees, &a.fautes, note, d_office), emplacement) {
+            (Ok(x), _) => x,
+            (Err(e), Some(emplacement)) if a.donnees.nom() == NomDeFiche::Salarie && refus_de_la_fiche(&e) => {
+                emplacement.mettre_de_cote(FicheNonEcrite::Refusee(e.phrase.to_string()));
+                continue;
+            }
+            (Err(e), _) => return Err(e),
         };
         let Some(emplacement) = emplacement else {
             restent_a_creer += 1;
@@ -717,15 +735,24 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
     // Les fiches qui existent : ce qui y est vide ou « A COMPLETER » (`import::completer`), rien d'autre.
     let mut completees = 0usize;
     for a in &imp.a_completer {
-        let faits = crate::importation::fiches::completer_fiche(ctx, &a.fiche, &a.champs)?;
-        if !faits.est_dite() {
-            continue;
-        }
         let emplacement = match &a.fiche {
             FicheNommee::Entreprise => reponse.entreprise.as_mut(),
             FicheNommee::Salarie(_) => reponse.salaries.iter_mut().find(|e| e.fiche.nommee() == Some(&a.fiche)),
             FicheNommee::Spectacle(_) => reponse.spectacles.iter_mut().find(|e| e.fiche.nommee() == Some(&a.fiche)),
         };
+        // UNE FICHE QUI EXISTE ET REFUSE CE QUE L'IMPORT Y AJOUTE reste telle qu'elle est, elle seule, et le dit ; ses
+        // pieces s'y rattachent comme avant (comme ci-dessus, une panne arrete l'import).
+        let (faits, emplacement) = match (crate::importation::fiches::completer_fiche(ctx, &a.fiche, &a.champs), emplacement) {
+            (Ok(f), emplacement) => (f, emplacement),
+            (Err(e), Some(emplacement)) if refus_de_la_fiche(&e) => {
+                emplacement.garder_telle_quelle(FicheNonEcrite::Refusee(e.phrase.to_string()));
+                continue;
+            }
+            (Err(e), _) => return Err(e),
+        };
+        if !faits.est_dite() {
+            continue;
+        }
         if let Some(e) = emplacement {
             e.etat = EtatFiche::Completee;
             e.completer.retain(|c| faits.valeur_ecrite(c.champ).is_some());
@@ -984,6 +1011,12 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     let e = ecrire(ctx, &mut imp, &note, &matricules)?;
     let mut reponse = imp.reponse;
     reponse.avertissements.extend(e.avertissements.iter().cloned());
+    // CE QUE L'IMPORT N'A PAS ECRIT D'UNE FICHE, a l'apercu (`bulletins::ecarter_les_sans_nom`) ou a l'ecriture :
+    // l'editeur le recoit.
+    let non_ecrites: Vec<FicheNonEcrite> =
+        reponse.entreprise.iter().chain(&reponse.salaries).chain(&reponse.spectacles).filter_map(|f| f.non_ecrite.clone()).collect();
+    crate::importation::incident::noter_les_fiches_non_ecrites(ctx, &non_ecrites)?;
+    let de_cote = reponse.salaries.iter().filter(|f| f.etat == EtatFiche::DeCote).count();
     reponse.contrats_nouveaux = e.contrats_aem;
     reponse.contrats_gagnes = e.contrats;
     reponse.bulletins.contrats_nouveaux = e.contrats_bulletins;
@@ -993,7 +1026,7 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     if let Some(c) = reponse.aem_pdf.as_mut() {
         c.contrats_nouveaux = e.contrats_aem_pdf;
     }
-    reponse.rien_a_faire = e.rien();
+    reponse.rien_a_faire = e.rien() && non_ecrites.is_empty();
     reponse.ecrit = true;
     reponse.fichiers = e.fichiers;
     reponse.copie = Some(copie);
@@ -1075,13 +1108,19 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     // LES INDIVIDUS MIS DE COTE (`importation::identite`) : rien d'eux n'est repris, la phrase le dit, et chacun sa
     // question.
     let en_question = reponse.dire_les_identites();
+    let de_cote = match de_cote {
+        0 => String::new(),
+        1 => " Un salarié reste de côté, avec ses pièces : elles restent dans import/.".to_string(),
+        n => format!(" {} salariés restent de côté, avec leurs pièces : elles restent dans import/.", n),
+    };
     reponse.dire();
     let b = &reponse.bulletins;
     reponse.phrase = socle::phrase!(
-        "Repris : {}, {} ; fiches écrites : {}.{}{}{}{}",
+        "Repris : {}, {} ; fiches écrites : {}.{}{}{}{}{}",
         socle::ecran::compte(e.contrats, "contrat", "contrats"),
         socle::ecran::compte(b.paies_nouvelles + b.paies_completees, "bulletin", "bulletins"),
         if fiches.is_empty() { "aucune".to_string() } else { fiches.join(", ") },
+        de_cote,
         archives,
         titres,
         en_question,
