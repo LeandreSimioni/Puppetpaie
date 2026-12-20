@@ -683,6 +683,51 @@ pub struct InfosPage {
     pub contrat_bulletin: Option<ContratLu>,
 }
 
+/// CE QUE L'EDITEUR LIT D'UNE PAGE NON REPRISE, et que la personne ne lit pas (Léandre, 20/12/2026 : « dans l'incident,
+/// j'ai tout ce qu'il faut […] Mais il faut un message clair pour l'utilisateur ») : la page dit a la personne, en clair,
+/// qu'elle n'est pas reprise ; l'incident porte ce qui sert a ameliorer le lecteur (`importation::incident`).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PourLEditeur {
+    /// Ce que le lecteur des bulletins n'a pas trouve sur la page (`bulletin_lu::Refus::raison`) : il part masque.
+    Lecteur(String),
+    /// Deux bulletins pour la meme paie, aux montants differents : comment ils se ressemblent, sans un montant.
+    DeuxBulletins(DeuxBulletins),
+}
+
+/// Deux bulletins qu'un import rattache a la meme paie sans qu'ils disent les memes montants : ce qui les rapproche.
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct DeuxBulletins {
+    /// La paie qu'ils disent est une paie declaree en DSN ; sinon, leurs dates et leur numero seuls.
+    pub paie_declaree: bool,
+    pub numeros: NumerosImprimes,
+    pub meme_fichier: bool,
+    pub meme_brut: bool,
+    /// Vide quand l'un des deux ne garde pas son net.
+    pub meme_net: Option<bool>,
+}
+
+/// Les numeros que deux bulletins impriment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NumerosImprimes {
+    Aucun,
+    UnSeul,
+    LesMemes,
+    Differents,
+}
+
+impl NumerosImprimes {
+    pub fn de(a: Option<&str>, b: Option<&str>) -> NumerosImprimes {
+        match (a, b) {
+            (None, None) => NumerosImprimes::Aucun,
+            (Some(a), Some(b)) if a == b => NumerosImprimes::LesMemes,
+            (Some(_), Some(_)) => NumerosImprimes::Differents,
+            _ => NumerosImprimes::UnSeul,
+        }
+    }
+}
+
 /// Le compte rendu d'une page de PDF.
 #[derive(Debug, Clone, Serialize)]
 pub struct PageVu {
@@ -695,11 +740,14 @@ pub struct PageVu {
     pub page_dit: String,
     /// Ou se lit un ecart de la page : le fichier, et sa page s'il en a plusieurs.
     pub ou_dit: String,
+    /// Ce qui part chez l'editeur, et ne s'affiche pas.
+    #[serde(skip)]
+    pub pour_l_editeur: Option<PourLEditeur>,
 }
 
 impl PageVu {
-    pub fn new(page: usize, sort: Sort, raison: String, infos: InfosPage) -> PageVu {
-        PageVu { page, sort, raison, infos, page_dit: String::new(), ou_dit: String::new() }
+    pub fn new(page: usize, sort: Sort, raison: String, infos: InfosPage, pour_l_editeur: Option<PourLEditeur>) -> PageVu {
+        PageVu { page, sort, raison, infos, page_dit: String::new(), ou_dit: String::new(), pour_l_editeur }
     }
 }
 

@@ -60,6 +60,21 @@ const MOTS_DES_PIECES: &[&str] = &[
     "CACHET", "RAISON", "SOCIALE", "ENTREPRISE", "ETABLISSEMENT", "ORGANISME", "CAISSE", "RETRAITE", "PREVOYANCE",
     "EMPLOYE", "EMPLOYEE", "QUALIFICATION", "FONCTION", "CATEGORIE", "PROFESSIONNELLE", "TRAVAILLES", "EFFECTUES",
     "VERSES", "VERSE", "CERTIFIE", "EXACTES", "INFORMATIONS", "FAIT", "LE", "CACHET",
+    // Les mots qui disent ce qu'est un document qui n'est pas un bulletin (un recapitulatif de DSN, un document unique du
+    // GUSO, un contrat) : des mots de liaison et de declaration, aucun prenom ni nom de famille.
+    "CE", "CECI", "CET", "CETTE", "CES", "EST", "SONT", "IL", "ILS", "ELLE", "AGIT", "PAS", "QUI", "QUE", "QU", "DONT",
+    "SE", "SA", "SES", "LEUR", "LEURS", "VOTRE", "NOTRE", "NOS", "AVEC", "SANS", "DANS", "APRES", "AVANT",
+    "ENTRE", "MEME", "TOUT", "TOUS", "TOUTE", "TOUTES", "AUTRE", "AUTRES", "CI", "DESSUS", "DESSOUS", "VAUT", "ETRE",
+    "PEUT", "DOIT", "NOUS", "VOUS", "DSN", "PDF", "FICHIER", "DEPOSER", "DEPOT", "ETAT", "RECAPITULATIF", "DECLARATION",
+    "DECLARATIONS", "DECLARANT", "TYPE", "NORMALE", "REEL", "ENVOI", "VERSION", "NORME", "TAUX", "BASE", "ASSIETTE",
+    "CONTRIBUTION", "CONTRIBUTIONS", "CONTRIB", "COTISATION", "COTISATIONS", "REGIME", "GENERAL", "ABATTEMENT",
+    "PLAFONNEE", "DEPLAFONNEE", "CHOMAGE", "ASSURANCE", "MALADIE", "VIEILLESSE", "ALLOCATIONS", "FAMILIALES", "ACCIDENTS",
+    "MALADIES", "PROFESSIONNELLES", "FORMATION", "DOCUMENT", "UNIQUE", "SIMPLIFIE", "GUSO", "ORGANISATEUR",
+    "ORGANISATEURS", "ARTICLE", "ARTICLES", "DUREE", "DETERMINEE", "INDETERMINEE", "USAGE", "PREVUES", "PREVU",
+    "OBLIGATIONS", "EXEMPLAIRE", "APPROUVE", "PRECISE", "INITIATIVE", "COMMUN", "ACCORD", "MENTIONS",
+    "REMUNERATION", "RETENUE", "SOURCE", "IMPOT", "REVENU", "PRELEVEMENT", "BULLETIN", "PAIE", "REPRESENTATION",
+    "REPRESENTATIONS", "REPETITION", "REPETITIONS", "VIVANT", "ACTIVITE", "PRINCIPALE", "ENTREPRENEUR", "ENTREPRENEURS",
+    "IMPOSABLE", "PAYER", "VERSEMENT", "COMPLEMENTAIRE", "CSG", "CRDS", "TRANCHE", "PLAFOND", "SANTE", "MUTUELLE",
 ];
 
 /// Un code de rubrique DSN, ou un mot (lettres et chiffres d'un seul tenant).
@@ -159,7 +174,15 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
         let forme: Vec<FormeDePage> = c
             .pages
             .iter()
-            .map(|p| FormeDePage { page: p.page, sort: p.sort, raison: masquer_avec(&p.raison, voc), releve: f.pages.get(p.page.saturating_sub(1)) })
+            .map(|p| {
+                use import::reponse::PourLEditeur;
+                let (raison, deux_bulletins) = match &p.pour_l_editeur {
+                    Some(PourLEditeur::Lecteur(detail)) => (detail.as_str(), None),
+                    Some(PourLEditeur::DeuxBulletins(d)) => ("un autre bulletin donne d'autres montants pour la même paie", Some(*d)),
+                    None => (p.raison.as_str(), None),
+                };
+                FormeDePage { page: p.page, sort: p.sort, raison: masquer_avec(raison, voc), deux_bulletins, releve: f.pages.get(p.page.saturating_sub(1)) }
+            })
             .collect();
         let detail = Detail { sort: c.sort, logiciel, pages: pages.len(), forme, raison: masquer_avec(&c.raison, voc) };
         let texte: Vec<String> = pages.iter().enumerate().map(|(k, p)| format!("--- page {} ---\n{}", k + 1, masquer_avec(p.trim_end(), voc))).collect();
@@ -362,13 +385,16 @@ struct PasUneDsnNotee {
     manque: droit::natures::RubriqueDeLaNorme,
 }
 
-/// Une page : son sort, sa raison masquee, et ce que la fabrique en a releve (ses mots, ses polices, ses images, ses
-/// traits ; rien pour une page qu'elle n'a pas relevee).
+/// Une page : son sort ; ce que le lecteur n'y a pas trouve (`PourLEditeur::Lecteur`), sinon la phrase que la personne
+/// lit, masque ; deux bulletins de la meme paie, ce qui les rapproche ; et ce que la fabrique en a releve (ses mots, ses
+/// polices, ses images, ses traits ; rien pour une page qu'elle n'a pas relevee).
 #[derive(serde::Serialize)]
 struct FormeDePage<'a> {
     page: usize,
     sort: import::reponse::Sort,
     raison: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    deux_bulletins: Option<import::reponse::DeuxBulletins>,
     #[serde(flatten)]
     releve: Option<&'a import::tri::PageLue>,
 }
