@@ -1005,8 +1005,8 @@ fn ecrivain(format: FormatDExport) -> Option<Ecrivain> {
 const COMPTA: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/compta.json");
 
 /// `config/compta.json` : le logiciel du comptable (absent : aucun) et l'analytique, qu'une installation a pu ecrire.
-/// Lu par `ChoixCompta::lu` seule : il propose le logiciel et l'analytique des ecritures comptables ; plus rien ne
-/// l'ecrit, l'export dit son logiciel a chaque fois.
+/// Lu par `ChoixCompta::lu` : il propose le logiciel et l'analytique des ecritures comptables ; l'export des
+/// ecritures comptables ecrit ceux qu'il dit (`ChoixCompta::retenir`).
 #[derive(Debug, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ChoixCompta {
@@ -1030,6 +1030,19 @@ impl ChoixCompta {
             return Ok(ChoixCompta::nouveau(None, false));
         }
         socle::forme::lire_fichier(&chemin, "Le logiciel du comptable retenu (config/compta.json) ne se lit pas.").map_err(|m| m.reclasser(Classe::Illisible))
+    }
+
+    /// RETENIR LE LOGICIEL `logiciel` ET L'ANALYTIQUE `analytique` (l'export des ecritures comptables qui les dit) : ils
+    /// s'ecrivent s'ils changent ce qui est retenu (rien de retenu : aucun logiciel, pas d'analytique), et rien ne
+    /// s'ecrit sinon. Un choix ecrit qui ne se lit plus se remplace par celui que l'export vient de dire : c'est la
+    /// reponse qu'il attendait.
+    pub fn retenir(racine: &std::path::Path, logiciel: Option<LogicielComptable>, analytique: bool) -> R<()> {
+        match ChoixCompta::lu(racine) {
+            Ok(retenu) if retenu.logiciel == logiciel && retenu.analytique == analytique => return Ok(()),
+            Err(m) if m.vient_du_disque() => return Err(m),
+            _ => {}
+        }
+        socle::ecriture::ecrire_json(&COMPTA.dans(racine), &ChoixCompta::nouveau(logiciel, analytique), 2).map_err(|m| m.reclasser(Classe::Disque))
     }
 
     /// Le logiciel retenu, s'il en est un.

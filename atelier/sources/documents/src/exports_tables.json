@@ -1,17 +1,17 @@
 {
- "quoi":"Les tables fixes des etats exportes (ETATS, FAMILLES, FORMES, FORMATS_CONNUS, REGROUPEMENTS_CONNUS, ETATS_SI_CONVENTION ; sous au_mois, les etats de la piece d'un salarie au mois, que seul un permanent propose ou du ouvre) et des ecritures de paie (LOGICIELS, ECRIVAINS, LIMITES, FORMAT_LISIBLE).",
+ "quoi":"Les tables fixes des etats exportes (ETATS et leur BESOIN, FORMES, FORMATS_CONNUS, REGROUPEMENTS_CONNUS, ETATS_SI_CONVENTION ; sous au_mois, les etats de la piece d'un salarie au mois, que seul un permanent propose ou du ouvre) et des ecritures de paie (LOGICIELS, ECRIVAINS, LIMITES, FORMAT_LISIBLE).",
  "etats": [
   {
    "etat": "livre-de-paie",
    "quoi": "une ligne par bulletin : brut, cotisations, net, PAS, coût employeur",
-   "famille": "États de paie",
+   "besoin": "garder",
    "questions": [
     "periode",
     "regroupement",
     "format",
     "coordonnees"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire le livre de paie",
    "apercu": true,
    "formats": [
     "csv",
@@ -32,12 +32,12 @@
   {
    "etat": "livre-de-paie-detaille",
    "quoi": "chaque bulletin ligne à ligne : rémunération, puis chaque cotisation avec sa base, ses taux et ses deux parts",
-   "famille": "États de paie",
+   "besoin": "garder",
    "questions": [
     "periode",
     "format"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire le livre de paie détaillé",
    "apercu": true,
    "formats": [
     "csv",
@@ -57,7 +57,7 @@
   {
    "etat": "recapitulatif-annuel",
    "quoi": "une ligne par salarié, le brut des douze mois, les cumuls de l'année (net imposable, PAS, net payé, coût)",
-   "famille": "États de paie",
+   "besoin": "garder",
    "questions": [
     "periode",
     "format"
@@ -66,7 +66,7 @@
     "annee",
     "toutes"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire le récapitulatif annuel",
    "apercu": true,
    "formats": [
     "csv",
@@ -81,12 +81,12 @@
   {
    "etat": "masse-salariale",
    "quoi": "un mois par ligne : salariés, bulletins, brut, cotisations, net, PAS, coût employeur",
-   "famille": "États de paie",
+   "besoin": "garder",
    "questions": [
     "periode",
     "format"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire la masse salariale",
    "apercu": true,
    "formats": [
     "csv",
@@ -106,38 +106,12 @@
   {
    "etat": "etat-des-virements",
    "quoi": "un virement par salarié et par date de paiement, son net et son motif — à rapprocher du relevé bancaire",
-   "famille": "États de paie",
+   "besoin": "salaires",
    "questions": [
     "periode",
     "format"
    ],
-   "bouton": "Écrire le fichier",
-   "apercu": true,
-   "formats": [
-    "csv",
-    "tsv",
-    "xlsx",
-    "pdf",
-    "html",
-    "json"
-   ],
-   "regroupements": [],
-   "periodes": [
-    "annee",
-    "mois",
-    "toutes"
-   ]
-  },
-  {
-   "etat": "prelevement-a-la-source",
-   "quoi": "l'impôt retenu : assiette, type de taux, taux, montant — ce qui est reversé à la DGFiP",
-   "famille": "États de paie",
-   "questions": [
-    "periode",
-    "format",
-    "coordonnees"
-   ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire les virements",
    "apercu": true,
    "formats": [
     "csv",
@@ -157,7 +131,7 @@
   {
    "etat": "cotisations-par-organisme",
    "quoi": "Urssaf, Audiens, France Travail, Congés Spectacles… : base, taux, part salariale, part patronale",
-   "famille": "Cotisations et organismes",
+   "besoin": "caisses",
    "questions": [
     "periode",
     "regroupement",
@@ -167,7 +141,7 @@
     "organisme",
     "mois"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire les cotisations par organisme",
    "apercu": true,
    "formats": [
     "csv",
@@ -185,13 +159,13 @@
   },
   {
    "etat": "versements-organismes",
-   "quoi": "ce que chaque DSN déposée a ordonné de payer (bloc 20) : organisme, montant, date de prélèvement",
-   "famille": "Cotisations et organismes",
+   "quoi": "ce que chaque DSN déposée a fait prélever : organisme, montant, date",
+   "besoin": "caisses",
    "questions": [
     "periode",
     "format"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire les versements",
    "apercu": true,
    "formats": [
     "csv",
@@ -210,13 +184,39 @@
   },
   {
    "etat": "bordereau-urssaf",
-   "quoi": "le bordereau Urssaf de chaque DSN déposée : CTP, assiettes, total dû (blocs 22 et 23)",
-   "famille": "Cotisations et organismes",
+   "quoi": "le bordereau Urssaf de chaque DSN déposée : assiettes et total dû",
+   "besoin": "caisses",
    "questions": [
     "periode",
     "format"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire le bordereau Urssaf",
+   "apercu": true,
+   "formats": [
+    "csv",
+    "tsv",
+    "xlsx",
+    "pdf",
+    "html",
+    "json"
+   ],
+   "regroupements": [],
+   "periodes": [
+    "annee",
+    "mois",
+    "toutes"
+   ]
+  },
+  {
+   "etat": "prelevement-a-la-source",
+   "quoi": "l'impôt retenu : assiette, type de taux, taux, montant — ce qui est reversé à la DGFiP",
+   "besoin": "caisses",
+   "questions": [
+    "periode",
+    "format",
+    "coordonnees"
+   ],
+   "bouton": "Écrire le prélèvement à la source",
    "apercu": true,
    "formats": [
     "csv",
@@ -236,12 +236,12 @@
   {
    "etat": "reduction-generale",
    "quoi": "la réduction générale bulletin par bulletin : coefficient, montant, parts Urssaf, chômage, retraite",
-   "famille": "Cotisations et organismes",
+   "besoin": "garder",
    "questions": [
     "periode",
     "format"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire la réduction générale",
    "apercu": true,
    "formats": [
     "csv",
@@ -261,12 +261,12 @@
   {
    "etat": "assiettes",
    "quoi": "les assiettes de cotisation de chaque bulletin, et le plafond appliqué",
-   "famille": "Cotisations et organismes",
+   "besoin": "garder",
    "questions": [
     "periode",
     "format"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire les assiettes",
    "apercu": true,
    "formats": [
     "csv",
@@ -286,7 +286,7 @@
   {
    "etat": "regularisation-casc-svp",
    "quoi": "la CASC-SVP qu'une DSN n'a pas portée depuis 2025 : masses par mois, virements, courriels, liste nominative",
-   "famille": "Cotisations et organismes",
+   "besoin": "contributions",
    "questions": [],
    "bouton": "Préparer la régularisation",
    "apercu": false,
@@ -300,8 +300,8 @@
   },
   {
    "etat": "fcap-svp",
-   "quoi": "le FCAP-SVP de la 3090 : 0,1 % de la tranche A de l'année (plancher 80 €, plafond 300 €), payé hors DSN en début d'année",
-   "famille": "Cotisations et organismes",
+   "quoi": "le FCAP-SVP : 0,1 % de la tranche A de l'année (80 € au moins, 300 € au plus), à payer en début d'année",
+   "besoin": "contributions",
    "questions": [
     "periode",
     "format"
@@ -310,7 +310,7 @@
     "annee",
     "toutes"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire le FCAP-SVP",
    "apercu": true,
    "formats": [
     "csv",
@@ -324,8 +324,8 @@
   },
   {
    "etat": "afdas-2642",
-   "quoi": "les contributions Afdas de la production audiovisuelle et cinématographique (CPNEF et contribution conventionnelle des permanents) ou des espaces de loisirs (formation des permanents), payées hors DSN avant le 28 février",
-   "famille": "Cotisations et organismes",
+   "quoi": "les contributions Afdas que la DSN ne porte pas, à payer avant le 28 février",
+   "besoin": "contributions",
    "questions": [
     "periode",
     "format"
@@ -334,7 +334,7 @@
     "annee",
     "toutes"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire les contributions Afdas",
    "apercu": true,
    "formats": [
     "csv",
@@ -348,8 +348,8 @@
   },
   {
    "etat": "paritarisme-branche",
-   "quoi": "le financement du paritarisme de la branche, annuel et hors DSN (3252, 3241…) : masse de l'année, taux, contribution",
-   "famille": "Cotisations et organismes",
+   "quoi": "la contribution annuelle au paritarisme de la branche : masse de l'année, taux, montant",
+   "besoin": "contributions",
    "questions": [
     "periode",
     "format"
@@ -358,7 +358,7 @@
     "annee",
     "toutes"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire le paritarisme de la branche",
    "apercu": true,
    "formats": [
     "csv",
@@ -372,8 +372,8 @@
   },
   {
    "etat": "ecritures-comptables",
-   "quoi": "le journal de paie, une pièce par mois, équilibrée — pour le logiciel du comptable (Oxygène, Sage 100, Sage 50, Quadra, EBP, Pennylane…) ou en tableau",
-   "famille": "Comptabilité",
+   "quoi": "le journal de paie, une pièce par mois, pour le logiciel du comptable ou en tableau",
+   "besoin": "comptable",
    "questions": [
     "periode",
     "format",
@@ -394,7 +394,7 @@
     "ebp",
     "pennylane"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire les écritures comptables",
    "apercu": true,
    "regroupements": [],
    "periodes": [
@@ -406,12 +406,12 @@
   {
    "etat": "grand-livre-paie",
    "quoi": "les écritures de paie rangées par compte, un solde par compte",
-   "famille": "Comptabilité",
+   "besoin": "comptable",
    "questions": [
     "periode",
     "format"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire le grand livre",
    "apercu": true,
    "formats": [
     "csv",
@@ -431,12 +431,12 @@
   {
    "etat": "balance-paie",
    "quoi": "une ligne par compte de paie : total débit, total crédit, solde",
-   "famille": "Comptabilité",
+   "besoin": "comptable",
    "questions": [
     "periode",
     "format"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire la balance",
    "apercu": true,
    "formats": [
     "csv",
@@ -455,8 +455,8 @@
   },
   {
    "etat": "taxe-sur-les-salaires",
-   "quoi": "la taxe sur les salaires de l'année (employeur non assujetti à la TVA) : base, taux majorés, franchise, décote, abattement des associations",
-   "famille": "Comptabilité",
+   "quoi": "la taxe sur les salaires de l'année, pour un employeur qui ne paie pas la TVA",
+   "besoin": "comptable",
    "questions": [
     "periode",
     "format"
@@ -464,7 +464,7 @@
    "periodes": [
     "annee"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire la taxe sur les salaires",
    "apercu": true,
    "formats": [
     "csv",
@@ -479,12 +479,12 @@
   {
    "etat": "cout-par-spectacle",
    "quoi": "le coût employeur de chaque spectacle, salarié par salarié — les justificatifs de subvention",
-   "famille": "Spectacles et intermittence",
+   "besoin": "garder",
    "questions": [
     "periode",
     "format"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire le coût par spectacle",
    "apercu": true,
    "formats": [
     "csv",
@@ -504,12 +504,12 @@
   {
    "etat": "heures-et-cachets",
    "quoi": "cachets, heures (annexes 8 et 10), jours et brut, contrat par contrat — AEM comprises pour les années d'avant",
-   "famille": "Spectacles et intermittence",
+   "besoin": "garder",
    "questions": [
     "periode",
     "format"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire les heures et cachets",
    "apercu": true,
    "formats": [
     "csv",
@@ -529,12 +529,12 @@
   {
    "etat": "contrats",
    "quoi": "la liste des contrats : numéro, nature, emploi, spectacle, dates, brut",
-   "famille": "Spectacles et intermittence",
+   "besoin": "garder",
    "questions": [
     "periode",
     "format"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire la liste des contrats",
    "apercu": true,
    "formats": [
     "csv",
@@ -553,13 +553,13 @@
   },
   {
    "etat": "registre-du-personnel",
-   "quoi": "le registre unique du personnel (L1221-13, D1221-23) : une ligne par embauche, les mentions obligatoires",
-   "famille": "Personnel et contrôle",
+   "quoi": "le registre unique du personnel : une ligne par embauche, avec les mentions obligatoires",
+   "besoin": "garder",
    "questions": [
     "periode",
     "format"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire le registre du personnel",
    "apercu": true,
    "formats": [
     "csv",
@@ -579,11 +579,11 @@
   {
    "etat": "fichier-du-personnel",
    "quoi": "les fiches des salariés, coordonnées comprises — pour ouvrir un dossier chez le comptable",
-   "famille": "Personnel et contrôle",
+   "besoin": "garder",
    "questions": [
     "format"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire le fichier du personnel",
    "apercu": true,
    "formats": [
     "csv",
@@ -602,13 +602,13 @@
   },
   {
    "etat": "journal-des-declarations",
-   "quoi": "chaque DSN, DPAE, envoi et signature : date, mode, issue, fichier — la piste d'audit",
-   "famille": "Personnel et contrôle",
+   "quoi": "chaque DSN, DPAE, envoi et signature : date, issue, fichier",
+   "besoin": "garder",
    "questions": [
     "periode",
     "format"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire le journal des déclarations",
    "apercu": true,
    "formats": [
     "csv",
@@ -629,8 +629,8 @@
  "au_mois": [
   {
    "etat": "provision-conges",
-   "quoi": "la dette de congés payés des salariés au mois à une date : jours non pris, indemnité, charges au taux réel, et l'écriture de clôture (4282, 4382)",
-   "famille": "Comptabilité",
+   "quoi": "la dette de congés payés des salariés au mois : jours non pris, indemnité, charges",
+   "besoin": "comptable",
    "questions": [
     "periode",
     "format"
@@ -639,7 +639,7 @@
     "annee",
     "mois"
    ],
-   "bouton": "Écrire le fichier",
+   "bouton": "Écrire la provision pour congés",
    "apercu": true,
    "formats": [
     "csv",

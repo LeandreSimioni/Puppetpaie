@@ -3006,7 +3006,9 @@ function poserLEcranRendu(cible, r, relire) {
   // SES GESTES À LA FIN (`gestes_a_la_fin` : la boîte du dépôt, où l'on lit avant d'agir), sous ses tableaux.
   const gestesALaFin = !cochables && !prennent && !!r.gestes_a_la_fin;
   const gestesEnTete = !cochables && !prennent && !r.gestes_a_la_fin;
-  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${gestesEnTete ? dessinGestes : ""}${dessinListes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinSuite}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
+  // SES RANGS SOUS SES GESTES (`rangs_sous_les_gestes` : un besoin des Exports, l'état ouvert puis les autres), sinon au-dessus de ses cases.
+  const rangsDessous = !!r.rangs_sous_les_gestes;
+  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${gestesEnTete ? dessinGestes : ""}${dessinListes}${dessinDesTuiles(tuiles)}${rangsDessous ? "" : dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${rangsDessous ? dessinRangs : ""}${dessinTableaux}${dessinSuite}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);

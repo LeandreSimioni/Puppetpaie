@@ -144,6 +144,31 @@ liste_des_exports! {
 }
 
 liste_des_exports! {
+    /// CE QUE L'EMPLOYEUR VIENT CHERCHER DANS LES EXPORTS (`besoin` de chaque etat des tables) : chaque etat sert un
+    /// besoin, et l'ecran des exports les range ainsi, le premier etat d'un besoin s'ouvrant d'abord.
+    pub enum BesoinDExport, "Besoin inconnu" {
+        Comptable = "comptable" : "Envoyer la paie à mon comptable",
+        Salaires = "salaires" : "Payer les salaires",
+        Caisses = "caisses" : "Payer les caisses",
+        Contributions = "contributions" : "Une contribution de l'année",
+        Garder = "garder" : "Garder et contrôler",
+    }
+}
+
+impl BesoinDExport {
+    /// Ce que l'ecran dit sous son nom : un exemple de ce qu'on y trouve.
+    pub fn exemple(self) -> &'static str {
+        match self {
+            BesoinDExport::Comptable => "Les écritures de paie, au format de son logiciel ; le grand livre, la balance.",
+            BesoinDExport::Salaires => "Le net de chaque salarié à virer, et le fichier pour la banque.",
+            BesoinDExport::Caisses => "Ce qu'on doit, organisme par organisme : l'Urssaf, Audiens, les impôts…",
+            BesoinDExport::Contributions => "Ce qui se paie une fois l'an, hors DSN.",
+            BesoinDExport::Garder => "Le livre de paie, le registre du personnel, le journal des déclarations…",
+        }
+    }
+}
+
+liste_des_exports! {
     /// LE FORMAT D'UN EXPORT : les six de la machinerie des tableaux (`tableaux_export::FORMATS_TABLEAU`), puis ceux des
     /// logiciels du comptable (`etats_compta::FORMATS_ECRITURES`).
     pub enum FormatDExport, "Format inconnu" {
@@ -255,7 +280,7 @@ impl Tables {
 pub struct EtatLivre {
     pub etat: EtatDExport,
     pub quoi: String,
-    pub famille: String,
+    pub besoin: BesoinDExport,
     pub questions: Vec<String>,
     pub bouton: String,
     pub apercu: bool,
