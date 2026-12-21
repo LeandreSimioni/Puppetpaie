@@ -2993,14 +2993,19 @@ function poserLEcranRendu(cible, r, relire) {
   const tousLesRangs = r.suite ? [...rangs, r.suite] : rangs;
   const dessinSuite = r.suite ? `<div class="rangs">${unRang(r.suite, rangs.length)}</div>` : "";
   const g = r.enregistrer;
-  const lesCases = () => (disposition.blocs_replies ? blocsReplies(r.cases, disposition.blocs_replies.chercher)
-    : casesDeLaFiche({ cases: r.cases, historique: r.historique || [] }, {}, disposition.en_tableau));
+  // LA CASE À CÔTÉ DU BOUTON (`a_cote` : « Urgent », à côté de « Envoyer ») : hors de la grille des cases, dans la rangée du
+  // bouton, et dans le bloc des cases, d'où elle part avec elles.
+  const aCote = g && g.a_cote ? (r.cases || []).find((c) => c.cle === g.a_cote) : null;
+  const lesAutres = aCote ? r.cases.filter((c) => c !== aCote) : r.cases;
+  const lesCases = () => (disposition.blocs_replies ? blocsReplies(lesAutres, disposition.blocs_replies.chercher)
+    : casesDeLaFiche({ cases: lesAutres, historique: r.historique || [] }, {}, disposition.en_tableau));
+  const rangeeDuBouton = !g ? "" : `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button>${aCote ? `<div class="a-cote">${caseDeRoute(aCote)}</div>` : ""}</div>`;
   // Ce qui s'insère dans le texte qu'on écrit (`a_inserer`) : une colonne à côté des cases, ses marqueurs lus à
   // l'ouverture de l'écran, où ils se voient (`marqueursAInserer`).
   const ins = r.a_inserer;
-  const dessinCases = `<div data-ecran-cases>${r.cases ? lesCases() : ""}</div>`;
+  const dessinCases = `<div data-ecran-cases>${r.cases ? lesCases() : ""}${aCote ? rangeeDuBouton : ""}</div>`;
   const cases = !r.cases ? "" : `${!ins ? dessinCases : `<div class="avec-marqueurs">${dessinCases}<aside class="marqueurs" data-marqueurs><h3 class="bloc-titre">${echapper(ins.libelle)}</h3><div data-marqueurs-liste></div></aside></div>`}
-    ${g ? `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button></div>` : ""}`;
+    ${aCote ? "" : rangeeDuBouton}`;
   // Les gestes de l'écran entier, sous ce qu'il dit en tête : la réponse d'un geste est l'écran, qui se pose.
   const gestes = r.gestes || [];
   // DES GESTES QUI PRENNENT LES CASES DE L'ÉCRAN (il n'a pas d'« Enregistrer » : l'avenant et sa date d'effet, l'état

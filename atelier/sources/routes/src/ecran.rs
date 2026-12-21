@@ -568,17 +568,26 @@ pub(crate) struct EnregistrerLEcran<C> {
     #[serde(skip_serializing_if = "Option::is_none")]
     dans: Option<&'static str>,
     libelle: &'static str,
+    /// LA CASE DE L'ECRAN QUI SE POSE A COTE DU BOUTON, dans sa rangee (sa cle, parmi `cases`) : elle dit comment il part
+    /// (« Urgent », a cote de « Envoyer »).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    a_cote: Option<&'static str>,
 }
 
 impl<C> EnregistrerLEcran<C> {
     /// Les cases vont toutes dans le champ `dans` de la charge (sa route rend l'ecran enregistre).
     pub(crate) fn de(route: Route, charge: C, dans: &'static str, libelle: Affiche) -> EnregistrerLEcran<C> {
-        EnregistrerLEcran { route, charge, dans: Some(dans), libelle: libelle.texte() }
+        EnregistrerLEcran { route, charge, dans: Some(dans), libelle: libelle.texte(), a_cote: None }
     }
 
     /// Les cases vont chacune sous sa cle dans la charge meme.
     pub(crate) fn a_plat(route: Route, charge: C, libelle: Affiche) -> EnregistrerLEcran<C> {
-        EnregistrerLEcran { route, charge, dans: None, libelle: libelle.texte() }
+        EnregistrerLEcran { route, charge, dans: None, libelle: libelle.texte(), a_cote: None }
+    }
+
+    /// La case `cle` de l'ecran se pose a cote du bouton (`a_cote`).
+    pub(crate) fn avec_a_cote(self, cle: &'static str) -> EnregistrerLEcran<C> {
+        EnregistrerLEcran { a_cote: Some(cle), ..self }
     }
 }
 

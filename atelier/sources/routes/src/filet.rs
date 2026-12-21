@@ -946,6 +946,9 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
     if urgent {
         cases.push(case_du_message(crate::declaration::cle!(ChargeMessage, urgent))?);
     }
+    // « Urgent » se pose a cote de « Envoyer » : elle dit comment le message part (Léandre, 21/12/2026).
+    let envoyer = EnregistrerLEcran::a_plat(Route::SignalementEnvoyer, ChargeDeLaBoiteRendue::Envoi(OuLOnEtait { ecran: ou }), ENVOYER);
+    let envoyer = if urgent { envoyer.avec_a_cote(crate::declaration::cle!(ChargeMessage, urgent)) } else { envoyer };
     let reponses_dit = reponses_dit(non_lues);
     Ok(Signalements {
         phrase: socle::phrase!("Messages à l'éditeur : {} ; réponses non lues : {}.", n, non_lues),
@@ -962,7 +965,7 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
                 Route::DiagnosticEtat,
                 ChargeDeLaBoiteRendue::CeQuiPart(ChargeCeQuiPart { empreinte: None, le: None, autres: None }),
             )],
-            enregistrer: Some(EnregistrerLEcran::a_plat(Route::SignalementEnvoyer, ChargeDeLaBoiteRendue::Envoi(OuLOnEtait { ecran: ou }), ENVOYER)),
+            enregistrer: Some(envoyer),
             // Ouvrir la boite rend lues les reponses qui ne l'etaient pas.
             en_se_montrant: (non_lues > 0).then_some(Route::SignalementsLus),
             ..EcranRendu::vide()
