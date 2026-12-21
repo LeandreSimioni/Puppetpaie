@@ -137,7 +137,7 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: ETAT,
-        refus: &[Refus { classe: Classe::Refuse, corriger: "le coffre est ouvert : changer le mot de passe dans Configuration, Mots de passe" }, OPERATION],
+        refus: &[Refus { classe: Classe::Refuse, corriger: "le mot de passe du logiciel ouvre déjà la compagnie : rien n'est oublié" }, OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
@@ -914,14 +914,10 @@ fn mot_de_passe_changer(ctx: &Contexte, c: ChargeChanger, mdp: Option<&socle::se
     coffre_etat(ctx)
 }
 
-/// LE MOT DE PASSE DU LOGICIEL OUBLIE : le coffre s'efface (`Coffre::effacer_oublie`), et la compagnie demande un mot de
-/// passe neuf. Un coffre ouvert n'a rien d'oublie : son mot de passe se change.
+/// LE MOT DE PASSE DU LOGICIEL OUBLIE : le coffre s'efface (`Coffre::effacer_oublie`, qui refuse s'il s'ouvre encore), et
+/// la compagnie demande un mot de passe neuf.
 fn mot_de_passe_oublie(ctx: &Contexte) -> R<EtatDuCoffre> {
-    let c = coffre(ctx);
-    if c.est_ouvert()? {
-        return Err(refus("Le mot de passe du logiciel a déjà été tapé : changez-le dans Configuration, Mots de passe. Rien n'a été modifié."));
-    }
-    c.effacer_oublie()?;
+    coffre(ctx).effacer_oublie()?;
     coffre_etat(ctx)
 }
 

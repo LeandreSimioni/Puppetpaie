@@ -2008,6 +2008,7 @@ const PHRASES_DE_L_ACCUEIL: &[(&str, &str)] = &[
     ("mdp_oublie", "Mot de passe oublié ?"),
     ("mdp_oublie_dit", "Le mot de passe du logiciel protège les mots de passe que vous y avez enregistrés : net-entreprises, Urssaf, votre boîte mail, et le lien au Drive. Sans lui, ils ne se relisent plus : ils seront effacés, et vous les saisirez de nouveau dans Configuration, Mots de passe. Les paies, les fiches et les déclarations restent."),
     ("mdp_oublie_effacer", "Effacer ces mots de passe et en choisir un nouveau"),
+    ("annuler", "Annuler"),
 ];
 
 /// POURQUOI UN FICHIER ECRIT NE SE PREND PAS (`fichier_ecrit_sous`).
