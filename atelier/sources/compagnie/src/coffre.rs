@@ -1472,6 +1472,15 @@ impl Coffre {
         }
         Ok(false)
     }
+
+    /// LE MOT DE PASSE DU LOGICIEL OUBLIE : rien ne rouvre le coffre sans lui. Le coffre s'efface, avec ce qu'il scelle
+    /// (le jeton de Google) et sa seance gardee ; la compagnie se rouvre ensuite sur le choix d'un mot de passe neuf. Ses
+    /// paies, ses fiches et ses declarations ne sont pas scellees : elles restent.
+    pub fn effacer_oublie(&self) -> R<()> {
+        effacer(&self.chemin_gardee()?)?;
+        effacer(&socle::fichiers::JETON_GOOGLE.dans(&self.racine))?;
+        effacer(&self.chemin())
+    }
 }
 
 /// Le service du coffre nomme `service`, ou le refus d'un nom qu'aucun ne porte.

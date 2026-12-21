@@ -1156,6 +1156,8 @@ impl Fenetre {
             Phase::Ouverte { racine, veille } if cle_du_dossier(&racine) == nommee => (racine, Some(veille)),
             // Une compagnie sans mot de passe pose se sert comme la page la sert, pendant que la fenetre demande de le choisir.
             Phase::MotDePasse { racine, premiere: true } if cle_du_dossier(&racine) == nommee => (racine, None),
+            // Le mot de passe oublie se sert pendant que la fenetre le demande : c'est le seul geste qui s'y passe de lui.
+            Phase::MotDePasse { racine, premiere: false } if cle_du_dossier(&racine) == nommee && d.route == Route::MotDePasseOublie => (racine, None),
             Phase::MotDePasse { racine, premiere: false } if cle_du_dossier(&racine) == nommee => {
                 return Reponse::json(200, &RouteReponse::refusee_par(d.route, Refus::nouveau(Classe::Refuse, MOT_DE_PASSE_A_TAPER)));
             }
@@ -1252,6 +1254,14 @@ impl Fenetre {
             }
             rendu
         };
+        // LE MOT DE PASSE OUBLIE : le coffre efface, la fenetre demande d'en choisir un neuf, sur la meme compagnie.
+        if nom == Route::MotDePasseOublie && rendu.est_rendue() {
+            if let Phase::MotDePasse { racine: r, premiere: false } = self.phase() {
+                if cle_du_dossier(&r) == cle_du_dossier(&racine) {
+                    self.poser_phase(Phase::MotDePasse { racine: r, premiere: true });
+                }
+            }
+        }
         self.ecrire(&ligne_de_route(nom, debut.elapsed(), &rendu));
         rendu
     }
@@ -1323,6 +1333,7 @@ impl Fenetre {
                 let (racine, veille) = match self.phase() {
                     Phase::Ouverte { racine, veille } => (racine, Some(veille)),
                     Phase::MotDePasse { racine, premiere: true } => (racine, None),
+                    Phase::MotDePasse { racine, premiere: false } if nom == Route::MotDePasseOublie => (racine, None),
                     // « Un probleme, une idee ? » sans compagnie ouverte (l'accueil) : la boite du poste, comme en ligne
                     // de commande sans `--racine` (`routes::filet::route_sans_compagnie`).
                     _ if routes::catalogue::dans(routes::filet::ROUTES, nom).is_some() => {
@@ -1994,6 +2005,9 @@ const PHRASES_DE_L_ACCUEIL: &[(&str, &str)] = &[
     ("retour_choix", "Revenir au choix de la compagnie"),
     ("mdp_logiciel", "Mot de passe du logiciel"),
     ("mdp_redemande", "Celui du logiciel, pas celui d'un organisme."),
+    ("mdp_oublie", "Mot de passe oublié ?"),
+    ("mdp_oublie_dit", "Sans lui, le coffre ne se rouvre pas. Le coffre va s’effacer : les mots de passe des organismes (net-entreprises, Urssaf, courriel) et le lien au Drive seront à reposer. Les paies, les fiches et les déclarations restent."),
+    ("mdp_oublie_effacer", "Effacer le coffre et choisir un nouveau mot de passe"),
 ];
 
 /// POURQUOI UN FICHIER ECRIT NE SE PREND PAS (`fichier_ecrit_sous`).

@@ -132,6 +132,18 @@ pub const ROUTES: &[Fiche] = &[
         ecran: GESTE,
     },
     Fiche {
+        route: Route::MotDePasseOublie,
+        geste: "Le mot de passe du logiciel est oublié : effacer le coffre pour en choisir un neuf.",
+        charge: &SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: ETAT,
+        refus: &[Refus { classe: Classe::Refuse, corriger: "le coffre est ouvert : changer le mot de passe dans Configuration, Mots de passe" }, OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Ecrit,
+        phrase: 0,
+        ecran: Ecran::SansEcran,
+    },
+    Fiche {
         route: Route::MotDePasseRetirer,
         geste: "Retire le mot de passe du logiciel : il ne se demandera plus.",
         charge: &SeulLeMotDePasse::CHARGE,
@@ -409,6 +421,12 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::MotDePasseChanger => {
             let etat: EtatDuCoffre = mot_de_passe_changer(ctx, charge.lire()?, mdp)?.dit("Mot de passe du logiciel posé. ");
+            en_json(etat)
+        }
+        Route::MotDePasseOublie => {
+            let SansCharge {} = charge.lire()?;
+            let etat: EtatDuCoffre = mot_de_passe_oublie(ctx)?
+                .dit("Coffre effacé : choisissez un mot de passe neuf, puis reposez les mots de passe des organismes et le lien au Drive. ");
             en_json(etat)
         }
         Route::MotDePasseRetirer => {
@@ -893,6 +911,17 @@ fn mot_de_passe_changer(ctx: &Contexte, c: ChargeChanger, mdp: Option<&socle::se
     }
     let actuel = actuel(mdp);
     coffre(ctx).poser_ouverture(&nouveau, actuel.as_ref()).map_err(en_operation)?;
+    coffre_etat(ctx)
+}
+
+/// LE MOT DE PASSE DU LOGICIEL OUBLIE : le coffre s'efface (`Coffre::effacer_oublie`), et la compagnie demande un mot de
+/// passe neuf. Un coffre ouvert n'a rien d'oublie : son mot de passe se change.
+fn mot_de_passe_oublie(ctx: &Contexte) -> R<EtatDuCoffre> {
+    let c = coffre(ctx);
+    if c.est_ouvert()? {
+        return Err(refus("Le coffre est ouvert : changez le mot de passe dans Configuration, Mots de passe. Rien n'a été modifié."));
+    }
+    c.effacer_oublie()?;
     coffre_etat(ctx)
 }
 
