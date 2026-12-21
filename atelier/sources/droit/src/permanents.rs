@@ -999,7 +999,7 @@ pub struct IndemniteDuDepart {
 /// avant le mois du `debut_du_service`.
 ///
 /// Quand le salarie est en arret pour sa sante a la rupture, les mois sont ceux qui precedent le mois ou cet arret
-/// commence (`arret_de_sante`, le premier jour de l'arret, ou du temps partiel therapeutique et de l'arret qui l'a
+/// commence (`absence`, le premier jour de l'arret, ou du temps partiel therapeutique et de l'arret qui l'a
 /// precede) : « le salaire de référence [...] est, selon la formule la plus avantageuse pour le salarié, celui des douze
 /// ou des trois derniers mois précédant l'arrêt de travail pour maladie » (Cass. soc. 23/05/2017, n° 15-22.223, au visa
 /// de L1132-1, l'etat de sante ; `atelier/reference/sources/salaire-de-reference-suspension/
@@ -1015,17 +1015,21 @@ pub struct IndemniteDuDepart {
 /// l'indemnité de licenciement prévue à l'article L. 1234-9 », `atelier/reference/sources/code-du-travail/xml/`)
 /// renvoient a cette indemnite-la : leur plancher se calcule comme elle, arret compris (lecture du renvoi). Le depart a
 /// la retraite a son propre texte, sans renvoi (D1237-2 : « des douze derniers mois précédant le départ à la
-/// retraite ») : aucun texte depose ne lui etend la regle, il prend ses mois a la lettre (`arret_de_sante` vide).
+/// retraite ») : aucun texte depose ne lui etend la regle, il prend ses mois a la lettre (`absence` vide).
 ///
-/// LES AUTRES SUSPENSIONS SANS SALAIRE (conge sans solde, sabbatique, mise a pied, greve, conge parental a temps
-/// plein) ne deplacent rien : aucun texte depose n'etend ces arrets a une suspension sans lien avec la sante (recherche
-/// du 03/12/2026, `salaire-de-reference-suspension/LISEZ-MOI.md`, « Ce qu'aucun texte trouvé ne dit »). Le texte est
-/// donc celui de R1234-4 a la lettre : leurs mois sont parmi « les douze derniers mois », et comptent pour ce qu'ils ont
-/// verse, zero s'ils n'ont rien verse (`salaire_de_reference`). La question reste ouverte pour le conge parental a
-/// temps plein : la clause 2, point 6, de l'accord-cadre (CJUE 08/05/2019, C-486/18) maintient les droits acquis
-/// pendant le conge, et aucun texte depose ne l'applique au salaire de reference d'un conge a temps plein.
-pub fn mois_du_salaire_de_reference(fin: socle::mois::Mois, debut_du_service: &Jour, arret_de_sante: Option<&Jour>) -> R<Vec<socle::mois::Mois>> {
-    let avant = match arret_de_sante.map(Jour::mois_civil) {
+/// LE CONGE PARENTAL D'EDUCATION A TEMPS PLEIN en cours a la rupture (la suspension 632) deplace les mois de meme, avant
+/// son premier jour : aucun texte depose ne le tranche (recherche du 03/12/2026, `salaire-de-reference-suspension/
+/// LISEZ-MOI.md`, « Ce qu'aucun texte trouvé ne dit ») ; la clause 2, point 6, de l'accord-cadre maintient les droits
+/// acquis pendant le conge (CJUE 08/05/2019, C-486/18), et R1234-4 a la lettre donnerait une indemnite presque nulle a
+/// qui est licencie pendant son conge. L'editeur a choisi le salaire d'avant le conge, celui que les arrets ci-dessus
+/// prennent pour un arret de sante (Leandre, 21/12/2026 : « Salaire d'avant le congé »).
+///
+/// LES AUTRES SUSPENSIONS SANS SALAIRE (conge sans solde, sabbatique, mise a pied, greve) ne deplacent rien : aucun texte
+/// depose n'etend ces arrets a une suspension sans lien avec la sante (meme recherche). Le texte est donc celui de
+/// R1234-4 a la lettre : leurs mois sont parmi « les douze derniers mois », et comptent pour ce qu'ils ont verse, zero
+/// s'ils n'ont rien verse (`salaire_de_reference`).
+pub fn mois_du_salaire_de_reference(fin: socle::mois::Mois, debut_du_service: &Jour, absence: Option<&Jour>) -> R<Vec<socle::mois::Mois>> {
+    let avant = match absence.map(Jour::mois_civil) {
         Some(m) if m < fin => m,
         Some(_) | None => fin,
     };
@@ -1037,12 +1041,12 @@ pub fn mois_du_salaire_de_reference(fin: socle::mois::Mois, debut_du_service: &J
         }
         mois.push(m);
     }
-    // Un arret qui commence le mois du debut du service, ou avant, ne laisse aucun mois avant lui : aucun texte depose ne
-    // dit alors quel salaire prendre, et le calcul refuse en le disant.
-    if let (Some(arret), true) = (arret_de_sante, mois.is_empty()) {
+    // Une absence qui commence le mois du debut du service, ou avant, ne laisse aucun mois avant elle : aucun texte
+    // depose ne dit alors quel salaire prendre, et le calcul refuse en le disant.
+    if let (Some(debut), true) = (absence, mois.is_empty()) {
         return Err(socle::refus!(
-            "Le salaire de référence de l'indemnité de fin de contrat (R1234-4) se prend sur les mois qui précèdent l'arrêt de travail pour sa santé en cours à la fin du contrat, et cet arrêt commence le {}, avant tout mois payé depuis le début du service (le {}) : aucun texte ne dit alors quel salaire prendre, et le logiciel ne le choisit pas.",
-            arret.jj_mm_aaaa(),
+            "Le salaire de référence de l'indemnité de fin de contrat (R1234-4) se prend sur les mois qui précèdent l'absence en cours à la fin du contrat (un arrêt pour sa santé ou un congé parental à temps plein), et cette absence commence le {}, avant tout mois payé depuis le début du service (le {}) : aucun texte ne dit alors quel salaire prendre, et le logiciel ne le choisit pas.",
+            debut.jj_mm_aaaa(),
             debut_du_service.jj_mm_aaaa()
         ));
     }
@@ -1349,6 +1353,7 @@ pub enum FaitDeRupture {
     EnDroitALaRetraite,
     PreavisNonEffectue,
     PrecariteDue,
+    SalaireReconstitue,
 }
 
 /// LES FAITS DE LA FIN QU'UN MOTIF APPELLE, et eux seuls (« si compagnie simple, interface simple ») : les cases de la
@@ -1397,6 +1402,11 @@ pub fn faits_de_rupture(n: &Nature, motif: Option<MotifDeRupture>) -> R<Vec<Fait
     }
     if licenciement || matches!(m, MiseALaRetraite | PriseDActe) {
         faits.push(F::Transaction);
+    }
+    // L1226-16 : l'indemnite speciale d'une inaptitude d'origine professionnelle se calcule sur le salaire « qui aurait ete
+    // percu » ; seule la compagnie le connait (le moteur le propose : `engagement::solde::salaire_reconstitue_propose`).
+    if m == InaptitudeProfessionnelle {
+        faits.push(F::SalaireReconstitue);
     }
     Ok(faits)
 }

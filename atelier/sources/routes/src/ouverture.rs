@@ -57,6 +57,7 @@ const AIDES: &[(&str, &str)] = &[
     ("en_droit_a_la_retraite", "CGI, art. 80 duodecies, 6° : l'indemnité n'est imposable que si le salarié est en droit de bénéficier d'une pension de retraite d'un régime obligatoire."),
     ("preavis_non_effectue", "L1234-5 : le préavis dont l'employeur dispense le salarié est payé en indemnité compensatrice."),
     ("preavis_mois", "La durée du préavis, en mois ; vide : celle de la loi et de la convention."),
+    ("salaire_reconstitue", "L1226-16 : le salaire mensuel qu'il aurait reçu s'il avait continué à travailler à son poste, primes comprises. Vide, c'est le salaire du contrat : ajoutez-y ses primes."),
     ("precarite_due", "L1243-10 : deux cas ne se lisent pas dans le contrat, l'étudiant pendant ses vacances et le salarié qui refuse un CDI ; dire lequel."),
     ("date_paiement", "Le jour du virement de ce contrat, s'il diffère de celui de la configuration."),
     ("lieu", "Le lieu que le contrat imprime quand une ligne de paie n'en dit pas."),

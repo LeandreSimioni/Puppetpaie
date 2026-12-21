@@ -124,6 +124,18 @@ Ce que chaque motif connu du moteur (`contrats-base.json`, natures `cdi` et `cdd
 | 038 (mise à la retraite) | L1237-6 : le préavis de L1234-1 ; aucun renvoi à L1234-5 | **à trancher** : paie comme avant, et le dit |
 | 058 (prise d'acte), 065 (décès de l'employeur) | aucun article du code relevé | **à trancher** : paie comme avant, et le dit |
 
+**L'indemnité spéciale de licenciement (092, inaptitude professionnelle)** : **L1226-14**, al. 1, « une indemnité spéciale de
+licenciement qui, sauf dispositions conventionnelles plus favorables, est égale au double de l'indemnité prévue par
+l'article L. 1234-9 », et **L1226-16** (`xml/L1226-16.xml`, domaine `indemnite_speciale` de `moteur-atelier releve-codes`) :
+« calculées sur la base du salaire moyen qui aurait été perçu par l'intéressé au cours des trois derniers mois s'il avait
+continué à travailler au poste qu'il occupait avant la suspension ». Le moteur (`engagement::solde::indemnite_de_licenciement`)
+compte le double de L1234-9 sur ce salaire, la case « Salaire reconstitué » de la fin du contrat ; vide, il prend le salaire
+mensuel du contrat (`salaire_reconstitue_propose` ; choix de l'éditeur, Léandre, 21/12/2026 : « Proposé, puis validé »). La
+rubrique `indemnite_speciale_licenciement` se déclare en « 009 ». L'indemnité compensatrice de préavis du 092 (032) se compte sur le même
+salaire, L1226-16 nommant les deux indemnités de L1226-14. Avant huit mois d'ancienneté, le moteur refuse : L1226-14
+renvoie à L1234-9 pour le montant, et aucun texte déposé ne dit si sa condition d'ancienneté vaut ici (des arrêts la
+disent due sans condition : Cass. soc. 10/11/1988 n° 86-41.100, 25/05/1994 n° 91-40.442, que le nuage n'atteint pas).
+
 **Lectures, écrites comme telles** : L1234-5 se lit dans son chapitre (le licenciement d'un CDI) ; un article qui renvoie à L1234-1
 pour la **durée** (L1237-6, L1237-10) ne renvoie pas pour autant à L1234-5. Pour la démission, le départ à la retraite et le 037,
 c'est le salarié qui doit le préavis : aucun texte ne lui paie celui qu'il n'exécute pas. Ce que la jurisprudence dit d'un

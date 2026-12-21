@@ -4992,7 +4992,9 @@ décident. Les articles sont relevés et datés dans
     part que perd le salaire (Cass. soc. 12/05/1980, 02/04/2025, `prime-anciennete-absence/`) ;
   - le **salaire de référence** (R1234-4) d'un salarié en arrêt pour sa santé à la rupture se prend sur les mois qui
     précèdent l'arrêt, et des arrêts de santé qu'aucun jour travaillé ne sépare (Cass. soc. 23/05/2017, 12/06/2024,
-    05/03/2025 ; `permanents::mois_du_salaire_de_reference`, `imprevus::debut_de_l_arret_de_sante_a_la_fin`) ; la
+    05/03/2025 ; `permanents::mois_du_salaire_de_reference`, `imprevus::debut_de_l_absence_qui_deplace_la_reference`) ;
+    un congé parental d'éducation à temps plein en cours à la fin les déplace de même (choix de l'éditeur,
+    21/12/2026) ; la
     rupture conventionnelle et la mise à la retraite suivent par leur renvoi à L1234-9, le départ à la retraite prend
     D1237-2 à la lettre ; un arrêt qui ne laisse aucun mois avant lui refuse ; une autre suspension ne déplace rien, et
     ses mois comptent pour ce qu'ils ont versé (`salaire-de-reference-suspension/`).

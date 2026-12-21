@@ -2530,6 +2530,31 @@
         "citation": "Le salarié titulaire d'un contrat de travail à durée indéterminée, licencié alors qu'il compte 8 mois d'ancienneté ininterrompus au service du même employeur, a droit, sauf en cas de faute grave, à une indemnité de licenciement."
       }
     },
+    "indemnite_speciale_licenciement": {
+      "libelle": "Indemnité spéciale de licenciement",
+      "unite": "forfait",
+      "nature": "indemnite",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [
+        "montant"
+      ],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_bloc52": "009",
+      "soumis": false,
+      "imposable": false,
+      "conges_spectacles": false,
+      "source": "Art. L1226-14 et L1226-16 : l'inaptitude d'origine professionnelle ouvre une indemnite speciale, le double de l'indemnite de L1234-9, sur le salaire que le salarie aurait recu s'il avait continue a travailler. Le moteur la calcule sur la case « Salaire reconstitue » de la fin du contrat. Meme regime que l'indemnite legale de licenciement (`indemnite_licenciement`) ; ce que la convention donne de plus se declare en 021. Declaree en S21.G00.52.001 = « 009 - Indemnite legale speciale de licenciement ».",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L1226-14.xml",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1226-14", "id": "LEGIARTI000006900981"},
+        "citation": "une indemnité spéciale de licenciement qui, sauf dispositions conventionnelles plus favorables, est égale au double de l'indemnité prévue par l'article L. 1234-9"
+      }
+    },
     "indemnite_rupture_conventionnelle": {
       "libelle": "Indemnité spécifique de rupture conventionnelle",
       "unite": "forfait",

@@ -205,6 +205,9 @@ pub static TEXTES: &[Texte] = &[
             // majeure d'un CDI (L1234-12, L1234-13), la periode d'essai
             // (L1221-25, L1221-26 : un delai de prevenance, pas un preavis).
             Domaine { cle: "preavis_non_effectue", titre: "Le preavis non effectue : ce que chaque fin de contrat en fait", numeros: &["L1237-1", "L1237-2", "L1226-4", "L1226-12", "L1226-14", "L1234-12", "L1234-13", "L1221-25", "L1221-26"] },
+            // L'INDEMNITE SPECIALE DE L'INAPTITUDE PROFESSIONNELLE (L1226-14, au domaine du preavis) : son salaire, celui qu'il
+            // aurait recu s'il avait continue a travailler (L1226-16 ; `engagement::solde::salaire_reconstitue_propose`).
+            Domaine { cle: "indemnite_speciale", titre: "L'indemnite speciale de licenciement : son salaire", numeros: &["L1226-16"] },
             // UN MOIS ENTIER DE SUSPENSION NON REMUNEREE : lus dans l'entrepot par la recherche du jour
             // (`atelier/reference/sources/suspension-non-remuneree/legi-extrait-code-du-travail-20261015.md`), suivis
             // depuis. Le conge parental d'education (L1225-54 : sa duree compte pour moitie dans l'anciennete,

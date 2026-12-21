@@ -422,6 +422,7 @@ nature! {
             preavis_mois: Coefficient = PreavisMois ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
             precarite_due: bool = PrecariteDue si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
             precarite_pourquoi: String = PrecaritePourquoi si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
+            salaire_reconstitue: MontantUnitaire = SalaireReconstitue ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::SalaireReconstitue)) => Imprevu,
         }
         du_motif {}
     }
@@ -990,6 +991,7 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::PreavisMois
             | Champ::PrecariteDue
             | Champ::PrecaritePourquoi
+            | Champ::SalaireReconstitue
             | Champ::JoursContrat
             | Champ::DateModification
             | Champ::Avant
@@ -1557,6 +1559,7 @@ changements! {
     PreavisMois(Coefficient) = "preavis_mois" => preavis_mois,
     PrecariteDue(bool) = "precarite_due" => precarite_due,
     PrecaritePourquoi(String) = "precarite_pourquoi" => precarite_pourquoi,
+    SalaireReconstitue(MontantUnitaire) = "salaire_reconstitue" => salaire_reconstitue,
 }
 
 /// LES CHANGEMENTS D'UN APPEL (`changements` de la route `enregistrer-saisie`), appliques dans
@@ -1949,6 +1952,9 @@ fn sans_les_faits_que_le_motif_n_a_pas(b: &mut Brouillon, qui: &impl Fn(&Brouill
         vide |= c.precarite_due.take().is_some();
         vide |= c.precarite_pourquoi.take().is_some();
     }
+    if !garde(D::SalaireReconstitue) {
+        vide |= c.salaire_reconstitue.take().is_some();
+    }
     if vide {
         *b = Brouillon::de_la_carte(&c, &qui(b))?;
     }
@@ -2042,6 +2048,7 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::PreavisMois => "Mois de préavis",
         Champ::PrecariteDue => "Indemnité de fin de contrat",
         Champ::PrecaritePourquoi => "Pourquoi elle n'est pas due",
+        Champ::SalaireReconstitue => "Salaire reconstitué",
         Champ::JoursContrat => "Jours du contrat",
         Champ::DateModification => "Date de la modification",
         Champ::Avant => "Termes d'avant",

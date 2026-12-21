@@ -556,7 +556,10 @@ pub(crate) fn solde_de_tout_compte(
                 // La rubrique, et avec elle le code du bloc 52, suit le motif : 023, ou 032 pour le 092 (L1226-14).
                 let rubrique = permanents::rubrique_de_l_indemnite_de_preavis(motif)?;
                 // Les mois du preavis sont la part du mois que la ligne paie (sa rubrique compte des mois).
-                stc.lignes.push(LignePaie::composee(rubrique, PaiementDeLigne::PartDuMois(courte(m), courte(salaire))));
+                // L1226-16 : « Les indemnités prévues aux articles L. 1226-14 et L. 1226-15 sont calculées sur la base du
+                // salaire moyen qui aurait été perçu » ; celle du preavis du 092 en est (`salaire_reconstitue`).
+                let par_mois = if motif == Some(MotifDeRupture::InaptitudeProfessionnelle) { salaire_reconstitue(ctx, e)? } else { salaire };
+                stc.lignes.push(LignePaie::composee(rubrique, PaiementDeLigne::PartDuMois(courte(m), courte(par_mois))));
                 let article = match indemnite {
                     IndemniteDePreavis::AutreArticle(t) => format!(" Pour ce motif, l'indemnite vient d'un autre article : {}", t),
                     IndemniteDePreavis::ATrancher(t) => format!(
@@ -601,8 +604,8 @@ pub(crate) fn solde_de_tout_compte(
     delai_de_prevenance(ctx, au, e, emploi, mois, deja, &fin, salaire, motif, &nat, &qui, compagnie.premier_engagement(salarie_de(e)?), &mut stc)?;
 
     // --- l'indemnite de rupture, et laquelle depend du motif
-    let arret_de_sante = || arret_de_sante_a_la_fin(ctx, compagnie, au, e, &fin);
-    indemnite_de_rupture(ctx, compagnie, e, emploi, mois, &arret_de_sante, anciennete_de_l_indemnite, motif, &nat, &mut stc)?;
+    let absence = || absence_qui_deplace_la_reference(ctx, compagnie, au, e, &fin);
+    indemnite_de_rupture(ctx, compagnie, e, emploi, mois, &absence, anciennete_de_l_indemnite, motif, &nat, &mut stc)?;
 
     // --- le type de preavis que le signalement declarera (S21.G00.63.001) et ce que ce solde verse : le
     // signalement refuse un desaccord (`fctu::generer`) ; le solde le dit des la saisie.
@@ -828,15 +831,15 @@ impl Conventionnelle {
 
 /// Ce que la fin d'un contrat ouvre au salarie, selon sa cause : licenciement,
 /// rupture conventionnelle (043), mise a la retraite (038), depart (039).
-/// `arret_de_sante` : le premier jour de l'arret pour sa sante en cours a la fin (`arret_de_sante_a_la_fin`), que le
-/// salaire de reference lit quand il est demande.
+/// `absence` : le premier jour de l'absence en cours a la fin qui deplace le salaire de reference (arret pour sa sante,
+/// conge parental a temps plein : `absence_qui_deplace_la_reference`), que le salaire de reference lit quand il est demande.
 fn indemnite_de_rupture(
     ctx: &Contexte,
     compagnie: &VariablesDeLaCompagnie,
     e: &Carte,
     emploi: &EmploiEngagement,
     mois: Mois,
-    arret_de_sante: &dyn Fn() -> R<Option<socle::date::Jour>>,
+    absence: &dyn Fn() -> R<Option<socle::date::Jour>>,
     anciennete: Anciennete,
     motif: Option<MotifDeRupture>,
     nat: &Nature,
@@ -844,7 +847,7 @@ fn indemnite_de_rupture(
 ) -> R<()> {
     let qui = qui(ctx, e);
     let Some((fin_cdi, rubrique_sec)) = permanents::rupture(motif)? else {
-        return indemnite_de_licenciement(ctx, compagnie, e, emploi, mois, arret_de_sante, anciennete, motif, nat, stc);
+        return indemnite_de_licenciement(ctx, compagnie, e, emploi, mois, absence, anciennete, motif, nat, stc);
     };
     if !nat.duree_indeterminee {
         return Err(socle::refus!(
@@ -863,10 +866,10 @@ fn indemnite_de_rupture(
     // Le depart a la retraite prend ses mois a la lettre de D1237-2 ; la rupture conventionnelle et la mise a la
     // retraite renvoient a l'indemnite de licenciement, arret compris (`permanents::mois_du_salaire_de_reference`).
     let a_la_lettre = || -> R<Option<socle::date::Jour>> { Ok(None) };
-    let arret_de_sante: &dyn Fn() -> R<Option<socle::date::Jour>> =
-        if fin_cdi == permanents::FinDeCdi::DepartALaRetraite { &a_la_lettre } else { arret_de_sante };
+    let absence: &dyn Fn() -> R<Option<socle::date::Jour>> =
+        if fin_cdi == permanents::FinDeCdi::DepartALaRetraite { &a_la_lettre } else { absence };
     let mut lue = None;
-    let mut retenu = || -> R<Montant> { Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, arret_de_sante)?.retenu) };
+    let mut retenu = || -> R<Montant> { Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?.retenu) };
     let mut rubrique = rubrique_sec.clone();
     // Le montant de ces indemnites ne se saisit pas : la carte n'a de case que pour celle du licenciement
     // (`indemnite_licenciement`).
@@ -1055,7 +1058,7 @@ fn indemnite_de_rupture(
         )));
         return Ok(());
     }
-    let reference = salaire_de_reference(&mut lue, ctx, compagnie, e, mois, arret_de_sante)?;
+    let reference = salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?;
     verifier_les_plafonds(ctx, mois, montant, quoi, &qui)?;
     let part_legale = plus_petit(montant, m_legal);
     let supplement = montant - part_legale;
@@ -1190,7 +1193,7 @@ fn indemnite_de_licenciement(
     e: &Carte,
     emploi: &EmploiEngagement,
     mois: Mois,
-    arret_de_sante: &dyn Fn() -> R<Option<socle::date::Jour>>,
+    absence: &dyn Fn() -> R<Option<socle::date::Jour>>,
     anciennete: Anciennete,
     motif: Option<MotifDeRupture>,
     nat: &Nature,
@@ -1203,20 +1206,32 @@ fn indemnite_de_licenciement(
     }
     // L1226-14, al. 1 (atelier/reference/sources/code-du-travail/xml/L1226-14.xml) : l'inaptitude d'origine
     // professionnelle ouvre « une indemnité spéciale de licenciement qui, sauf dispositions conventionnelles plus
-    // favorables, est égale au double de l'indemnité prévue par l'article L. 1234-9 », sur le salaire de L1226-16. Le
-    // moteur ne la calcule pas : il refuse plutôt que de payer l'indemnité simple.
-    if motif == Some(MotifDeRupture::InaptitudeProfessionnelle) {
+    // favorables, est égale au double de l'indemnité prévue par l'article L. 1234-9 », et L1226-16
+    // (atelier/reference/sources/code-du-travail/xml/L1226-16.xml) la calcule « sur la base du salaire moyen qui aurait
+    // été perçu par l'intéressé au cours des trois derniers mois s'il avait continué à travailler au poste qu'il
+    // occupait » : ce salaire remplace celui de référence (R1234-4), la loi compte le double, la convention son
+    // indemnité sur le même salaire (INFERENCE : « sauf dispositions conventionnelles plus favorables » compare les deux
+    // sur la base que L1226-16 donne aux indemnités de L1226-14).
+    let speciale = motif == Some(MotifDeRupture::InaptitudeProfessionnelle);
+    let mut lue = None;
+    let legale = permanents::indemnite_licenciement(anciennete, &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence), motif)?;
+    let conv = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence), motif)?;
+    // L1226-14 renvoie a L1234-9 pour le montant ; aucun texte depose ne dit si sa condition d'anciennete (huit mois)
+    // vaut pour l'indemnite speciale (des arrets la disent due sans condition : Cass. soc. 10/11/1988 n° 86-41.100,
+    // 25/05/1994 n° 91-40.442, que le nuage n'atteint pas) : le moteur refuse plutot que de ne rien payer.
+    if speciale && !legale.du {
         return Err(socle::refus!(
-            "{} : licenciement pour inaptitude d'origine professionnelle. Son indemnité spéciale (le double de \
-             l'indemnité légale, article L1226-14 du code du travail) n'est pas calculée par le logiciel : faites ce \
-             solde de tout compte en dehors.",
+            "{} : licenciement pour inaptitude d'origine professionnelle avant huit mois d'ancienneté. Le code du \
+             travail ne dit pas si l'indemnité spéciale (article L1226-14) est alors due : le logiciel ne la calcule \
+             pas, faites ce solde de tout compte en dehors.",
             qui
         ));
     }
-    let mut lue = None;
-    let legale = permanents::indemnite_licenciement(anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, arret_de_sante)?.retenu), motif)?;
-    let conv = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, arret_de_sante)?.retenu), motif)?;
-    let m_legal = if legale.du { legale.montant } else { Montant::ZERO };
+    let m_legal = match (legale.du, speciale) {
+        (false, _) => Montant::ZERO,
+        (true, false) => legale.montant,
+        (true, true) => legale.montant + legale.montant,
+    };
     let conv_du = conv.du;
     let (conv_bas, conv_haut) = (conv.bas, conv.haut);
     let bas = plus_grand(m_legal, if conv_du { du_ou_rien(conv_bas) } else { Montant::ZERO });
@@ -1274,24 +1289,37 @@ fn indemnite_de_licenciement(
         }
         return Ok(());
     }
-    let reference = salaire_de_reference(&mut lue, ctx, compagnie, e, mois, arret_de_sante)?;
     verifier_les_plafonds(ctx, mois, montant, "licenciement", &qui)?;
     let part_legale = plus_petit(montant, m_legal);
+    // L'indemnite speciale se declare sous son code (S21.G00.52.001 « 009 - Indemnité légale spéciale de licenciement »),
+    // l'indemnite simple sous le sien ; ce que la convention donne de plus, en 021.
+    let rubrique_legale = if speciale {
+        const { droit::catalogue::CodeDeRubrique::du_moteur("indemnite_speciale_licenciement") }
+    } else {
+        permanents::regles()?.indemnite_licenciement.rubrique.clone()
+    };
     if part_legale > Montant::ZERO {
-        stc.lignes.push(ligne_unique(ctx, &permanents::regles()?.indemnite_licenciement.rubrique, part_legale)?);
+        stc.lignes.push(ligne_unique(ctx, &rubrique_legale, part_legale)?);
     }
     let supplement = montant - part_legale;
     if supplement > Montant::ZERO {
         stc.lignes.push(ligne_unique(ctx, &const { droit::catalogue::CodeDeRubrique::du_moteur("indemnite_licenciement_conventionnelle") }, supplement)?);
     }
+    let (quoi, base, loi) = match speciale {
+        true => ("indemnité spéciale de licenciement", format!("salaire reconstitué {}", euros(salaire_reconstitue(ctx, e)?.fois(1))), "le double de l'indemnité légale (L1226-14)"),
+        false => {
+            let reference = salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?;
+            ("indemnité de licenciement", format!("salaire de référence {} par {}", euros(reference.retenu), reference.regle), "loi (L1234-9 et R1234-2)")
+        }
+    };
     stc.avertissements.push(info(format!(
-        "{} : indemnité de licenciement {} ({} mois d'ancienneté, salaire \
-         de référence {} par {}) -- loi (L1234-9 et R1234-2) : {} ; {}.{}",
+        "{} : {} {} ({} mois d'ancienneté, {}) -- {} : {} ; {}.{}",
         qui,
+        quoi,
         euros(montant),
         anciennete.au_demi_mois_superieur().mois_dits(),
-        euros(reference.retenu),
-        reference.regle,
+        base,
+        loi,
         euros(m_legal),
         phrase_conventionnelle(&conv, m_legal)?,
         if supplement > Montant::ZERO {
@@ -1301,13 +1329,15 @@ fn indemnite_de_licenciement(
         }
     )));
     if conv.hors_primes && supplement > Montant::ZERO {
+        let pris = if speciale { "le salaire reconstitué" } else { "les bruts des derniers mois" };
         stc.avertissements.push(avertir(format!(
             "{} : l'assiette de {} est le salaire de BASE, hors primes ; le \
-             logiciel a pris les bruts des derniers mois. S'ils comptent des \
-             primes, ajouter a la paie une ligne « Indemnite de \
-             licenciement » avec le montant recalcule.",
+             logiciel a pris {}. Si ce salaire compte des primes, ajoutez à la \
+             paie une ligne « Indemnité de licenciement » avec le montant \
+             recalculé sans elles.",
             qui,
-            article_de(&conv)?
+            article_de(&conv)?,
+            pris
         )));
     }
     Ok(())
@@ -1396,6 +1426,42 @@ fn phrase_conventionnelle(conv: &clauses::Indemnite, m_legal: Montant) -> R<Stri
     })
 }
 
+/// LE SALAIRE RECONSTITUE QUE LE MOTEUR PROPOSE pour l'indemnite speciale de la carte `e` (L1226-16, « le salaire moyen
+/// qui aurait été perçu par l'intéressé au cours des trois derniers mois s'il avait continué à travailler au poste qu'il
+/// occupait avant la suspension ») : le salaire mensuel que dit son contrat. Seule la compagnie connait les primes et
+/// avantages qu'il aurait recus ; elle les ajoute dans la case « Salaire reconstitué » (choix de l'editeur, Leandre,
+/// 21/12/2026 : « Proposé, puis validé »). La case le montre vide (`prerempli`) ; le calcul le prend tant qu'elle ne dit
+/// rien d'autre (`salaire_reconstitue`).
+pub fn salaire_reconstitue_propose(e: &Carte) -> Option<MontantUnitaire> {
+    e.salaire_mensuel
+}
+
+/// Le salaire reconstitue de la carte `e` : celui que sa case dit, sinon celui que le moteur propose
+/// (`salaire_reconstitue_propose`), que le calcul demande quand le contrat ne dit pas son salaire.
+fn salaire_reconstitue(ctx: &Contexte, e: &Carte) -> R<MontantUnitaire> {
+    match e.salaire_reconstitue {
+        Some(s) => Ok(s),
+        None => crate::conges::salaire_mensuel(ctx, e),
+    }
+}
+
+/// Le salaire sur lequel l'indemnite de licenciement se compte : le salaire reconstitue de l'indemnite speciale
+/// (`speciale`, L1226-16), sinon le salaire de reference (R1234-4). Chacun ne se lit que quand l'indemnite le demande.
+fn reference_de_l_indemnite(
+    speciale: bool,
+    lue: &mut Option<permanents::SalaireDeReference>,
+    ctx: &Contexte,
+    compagnie: &VariablesDeLaCompagnie,
+    e: &Carte,
+    mois: Mois,
+    absence: &dyn Fn() -> R<Option<socle::date::Jour>>,
+) -> R<Montant> {
+    match speciale {
+        true => Ok(salaire_reconstitue(ctx, e)?.fois(1)),
+        false => Ok(salaire_de_reference(lue, ctx, compagnie, e, mois, absence)?.retenu),
+    }
+}
+
 /// Le salaire de reference des indemnites de fin de contrat (R1234-4), sur les bruts des derniers mois. Il se lit une
 /// fois, et seulement quand une indemnite le demande (`lue` le garde) : sans paies precedentes il refuse, et une
 /// indemnite qui n'est pas due ne doit pas refuser pour lui.
@@ -1405,12 +1471,12 @@ fn salaire_de_reference(
     compagnie: &VariablesDeLaCompagnie,
     e: &Carte,
     mois: Mois,
-    arret_de_sante: &dyn Fn() -> R<Option<socle::date::Jour>>,
+    absence: &dyn Fn() -> R<Option<socle::date::Jour>>,
 ) -> R<permanents::SalaireDeReference> {
     if let Some(r) = lue {
         return Ok(r.clone());
     }
-    let r = permanents::salaire_de_reference(&bruts_precedents(ctx, compagnie, e, mois, arret_de_sante()?)?)?;
+    let r = permanents::salaire_de_reference(&bruts_precedents(ctx, compagnie, e, mois, absence()?)?)?;
     *lue = Some(r.clone());
     Ok(r)
 }
@@ -1449,13 +1515,13 @@ fn bruts_precedents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Cart
     Ok(bruts)
 }
 
-/// LE PREMIER JOUR DE L'ARRET POUR SA SANTE EN COURS A LA FIN `fin` du contrat de la carte `e`
-/// (`imprevus::debut_de_l_arret_de_sante_a_la_fin`), sur l'horaire du salarie (ses jours travailles, les feries que
+/// LE PREMIER JOUR DE L'ABSENCE EN COURS A LA FIN `fin` du contrat de la carte `e` QUI DEPLACE LE SALAIRE DE REFERENCE
+/// (`imprevus::debut_de_l_absence_qui_deplace_la_reference`), sur l'horaire du salarie (ses jours travailles, les feries que
 /// l'entreprise chome), qui dit ce qu'est une reprise.
-fn arret_de_sante_a_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, au: &AuMois, e: &Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
+fn absence_qui_deplace_la_reference(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, au: &AuMois, e: &Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
     let salarie = salarie_de(e)?;
     let jours = droit::conges::JoursTravailles::de_la_fiche(&ctx.fiche_de(salarie)?, au)?;
-    crate::imprevus::debut_de_l_arret_de_sante_a_la_fin(compagnie, salarie, fin, &jours, ctx.entreprise.feries_chomes())
+    crate::imprevus::debut_de_l_absence_qui_deplace_la_reference(compagnie, salarie, fin, &jours, ctx.entreprise.feries_chomes())
 }
 
 /// Le brut que portent des lignes deja construites, sans les charger : la
