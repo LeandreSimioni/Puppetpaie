@@ -2006,8 +2006,8 @@ const PHRASES_DE_L_ACCUEIL: &[(&str, &str)] = &[
     ("mdp_logiciel", "Mot de passe du logiciel"),
     ("mdp_redemande", "Celui du logiciel, pas celui d'un organisme."),
     ("mdp_oublie", "Mot de passe oublié ?"),
-    ("mdp_oublie_dit", "Sans lui, le coffre ne se rouvre pas. Le coffre va s’effacer : les mots de passe des organismes (net-entreprises, Urssaf, courriel) et le lien au Drive seront à reposer. Les paies, les fiches et les déclarations restent."),
-    ("mdp_oublie_effacer", "Effacer le coffre et choisir un nouveau mot de passe"),
+    ("mdp_oublie_dit", "Le mot de passe du logiciel protège les mots de passe que vous y avez enregistrés : net-entreprises, Urssaf, votre boîte mail, et le lien au Drive. Sans lui, ils ne se relisent plus : ils seront effacés, et vous les saisirez de nouveau dans Configuration, Mots de passe. Les paies, les fiches et les déclarations restent."),
+    ("mdp_oublie_effacer", "Effacer ces mots de passe et en choisir un nouveau"),
 ];
 
 /// POURQUOI UN FICHIER ECRIT NE SE PREND PAS (`fichier_ecrit_sous`).

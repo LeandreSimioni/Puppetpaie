@@ -426,7 +426,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::MotDePasseOublie => {
             let SansCharge {} = charge.lire()?;
             let etat: EtatDuCoffre = mot_de_passe_oublie(ctx)?
-                .dit("Coffre effacé : choisissez un mot de passe neuf, puis reposez les mots de passe des organismes et le lien au Drive. ");
+                .dit("Mots de passe enregistrés effacés : choisissez un nouveau mot de passe du logiciel, puis saisissez de nouveau ceux des organismes et le lien au Drive. ");
             en_json(etat)
         }
         Route::MotDePasseRetirer => {
@@ -919,7 +919,7 @@ fn mot_de_passe_changer(ctx: &Contexte, c: ChargeChanger, mdp: Option<&socle::se
 fn mot_de_passe_oublie(ctx: &Contexte) -> R<EtatDuCoffre> {
     let c = coffre(ctx);
     if c.est_ouvert()? {
-        return Err(refus("Le coffre est ouvert : changez le mot de passe dans Configuration, Mots de passe. Rien n'a été modifié."));
+        return Err(refus("Le mot de passe du logiciel a déjà été tapé : changez-le dans Configuration, Mots de passe. Rien n'a été modifié."));
     }
     c.effacer_oublie()?;
     coffre_etat(ctx)
