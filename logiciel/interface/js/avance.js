@@ -2076,14 +2076,19 @@ async function confirmerLeGeste(c, e) {
     ouvrirBoite(`<h3>${echapper(c.titre)}</h3>
       ${e ? `<div class="encart attention">${htmlDuRefus(e)}</div>` : ""}${encarts(c.encarts || [])}
       ${j ? `<p>${echapper(j.dit)}</p><label>${echapper(j.libelle)} <input data-jour class="jour-du-mois" type="text" inputmode="numeric" value="${echapper(j.propose)}"></label>` : ""}
+      ${c.mot_de_passe ? `<label>${echapper(c.mot_de_passe)} <input data-mdp type="password" autocomplete="current-password"></label>` : ""}
       <div class="actions">
         <button class="secondaire" data-non>${echapper(c.non)}</button>
         <button class="primaire" data-oui>${echapper(c.oui)}</button>
       </div>`, () => repondre(null));
-    document.querySelector("#boite [data-non]").onclick = () => { repondre(null); fermerBoite(); };
+    // « NON » QUI REFAIT LE GESTE (`non_refait` : le message urgent part en ticket normal), la case `cle` fausse ; sinon rien.
+    document.querySelector("#boite [data-non]").onclick = () => { repondre(c.non_refait ? { [c.cle]: false } : null); fermerBoite(); };
     document.querySelector("#boite [data-oui]").onclick = () => {
       const x = document.querySelector("#boite [data-jour]");
-      repondre({ [c.cle]: true, ...(j ? { [j.cle]: x && x.value.trim() ? x.value.trim() : null } : {}) });
+      // LE MOT DE PASSE QUE « OUI » DEMANDE (`mot_de_passe`) : sans lui, rien ne part, la case le redemande.
+      const m = document.querySelector("#boite [data-mdp]");
+      if (m && !m.value) { m.focus(); return; }
+      repondre({ [c.cle]: true, ...(j ? { [j.cle]: x && x.value.trim() ? x.value.trim() : null } : {}), ...(m ? { motdepasse: m.value } : {}) });
       fermerBoite();
     };
   });
@@ -3176,8 +3181,18 @@ function poserLEcranRendu(cible, r, relire) {
     let x;
     // Les cases vont dans le champ `dans` de la charge, ou chacune sous sa clé dans la charge même.
     const lues = lireLesCases(bloc);
-    try { x = await api(g.route, g.dans ? { ...g.charge, [g.dans]: lues } : { ...g.charge, ...lues }); }
-    catch (e) { dire(e, "erreur"); marquerLaCaseRefusee(bloc, e); return false; }
+    const charge = g.dans ? { ...g.charge, [g.dans]: lues } : { ...g.charge, ...lues };
+    try { x = await api(g.route, charge); }
+    catch (e) {
+      // UN REFUS QUI SE CONFIRME (`a_part.confirmer` : le message urgent) : sa boîte, et sa réponse refait l'envoi avec
+      // ce qu'elle ajoute à la charge ; fermée sans réponse, rien ne part.
+      const confirmer = (refusDe(e).a_part || {}).confirmer;
+      if (!confirmer) { dire(e, "erreur"); marquerLaCaseRefusee(bloc, e); return false; }
+      const reponse = await confirmerLeGeste(confirmer, e);
+      if (!reponse) return false;
+      try { x = await api(g.route, { ...charge, ...reponse }); }
+      catch (e2) { dire(e2, "erreur"); marquerLaCaseRefusee(bloc, e2); return false; }
+    }
     if (cible.quandEnregistre) { oublierLEcran(bloc); return cible.quandEnregistre(x); }
     dire(x.phrase);
     if (x.apres === "ouvrir") { await ouvrirLaCompagnie(x); return true; }

@@ -387,6 +387,8 @@ fn avertir(engagements: Vec<Touche>, depuis: Option<socle::date::Jour>) -> Avert
         non: "Annuler".into(),
         oui: "Modifier l'engagement".into(),
         cle: crate::declaration::cle!(ChargeModifier, confirme).into(),
+        mot_de_passe: None,
+        non_refait: false,
     }
 }
 
@@ -866,6 +868,8 @@ fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<(Retrait, Opti
                         non: "Garder l'engagement".into(),
                         oui: "Le rendre non actif".into(),
                         cle: crate::declaration::cle!(ChargeRetirer, confirme).into(),
+                        mot_de_passe: None,
+                        non_refait: false,
                     }),
                 },
                 Some(GestesDeLaCarte::de_l_engagement(mois, &charge.engagement, &o)),

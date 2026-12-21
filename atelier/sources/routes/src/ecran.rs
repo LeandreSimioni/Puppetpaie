@@ -79,6 +79,13 @@ pub(crate) struct ConfirmerLeGeste {
     pub(crate) non: Cow<'static, str>,
     pub(crate) oui: Cow<'static, str>,
     pub(crate) cle: Cow<'static, str>,
+    /// LE MOT DE PASSE DU LOGICIEL QUE « OUI » DEMANDE (un acte reel : le courriel urgent) : la boite le fait taper sous
+    /// ce libelle, et « oui » le porte dans la charge (`motdepasse`) ; aucun : « oui » part sans lui.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) mot_de_passe: Option<Cow<'static, str>>,
+    /// « NON » REFAIT LE GESTE, la case `cle` fausse (le message urgent part en ticket normal) ; faux : « non » ne fait rien.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) non_refait: bool,
 }
 
 /// LE JOUR D'OU VAUT CE QU'ON CONFIRME (un terme qui change en cours de mois) : d'ou il vaut, en une phrase (`dit`), et
