@@ -3039,9 +3039,9 @@ fn que_faire(a_cocher: &str, a_des_jours: bool) -> String {
 }
 
 /// CE QU'UNE LIGNE DE FRAIS DIT SOUS ELLE quand une part entre dans le brut (`soumis`), sans rien ouvrir : faute de
-/// facture, ou, quand un jour en dit une (`avec_facture`), au-dessus d'elle.
+/// facture, ou, quand un jour en dit une (`avec_facture`), ce qu'elles ne couvrent pas.
 fn avis_du_brut(soumis: Montant, avec_facture: bool) -> String {
-    let pourquoi = if avec_facture { "au-dessus de la limite et des factures" } else { "faute de facture" };
+    let pourquoi = if avec_facture { "ce que ses factures ne couvrent pas" } else { "faute de facture" };
     format!("{} entrent dans le brut, {} : ses cotisations se retiennent au salarié et s'ajoutent pour la compagnie.", socle::texte::euros(soumis.au_centime()), pourquoi)
 }
 
