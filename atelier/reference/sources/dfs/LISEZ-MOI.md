@@ -1,3 +1,4 @@
+ L'aide des cases « Paris » et « Restaurant » et celle d'une journée à l'étranger ouvrent ce texte par cet ELI (`engagement::TexteDesFrais::Arrete2025`). |
 # La déduction forfaitaire spécifique (DFS) — les textes (lot R9, 11/10/2026)
 
 Tout ce qui est ici vient de la **base LEGI de la DILA** (open data, `echanges.dila.gouv.fr/OPENDATA/LEGI/`, l'archive

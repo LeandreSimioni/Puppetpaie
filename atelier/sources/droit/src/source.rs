@@ -407,6 +407,26 @@ pub fn lus<'a>(cites: impl IntoIterator<Item = (&'a Source, Option<&'a crate::fi
     lus
 }
 
+/// LES TEXTES QU'UNE PHRASE CITE, A LIRE, quand sa reference est deja ecrite a cote (un conseil « Le saviez-vous ? » :
+/// le nom de chaque source cite) : de chaque source qui a une adresse, un lien « lire » (« lire (2) » quand il y en a
+/// plusieurs) : l'article de sa convention, le passage surligne, ou son article sur Legifrance ; une source sans adresse
+/// n'en donne pas (son nom est deja dit).
+pub fn a_lire<'a>(cites: impl IntoIterator<Item = &'a Source>) -> Vec<TexteALire> {
+    let adresses: Vec<String> = cites
+        .into_iter()
+        .filter_map(|s| match s.article_de_convention() {
+            Some((idcc, article)) => Some(crate::texte_de_convention::adresse(idcc, Some(article), Some(&s.citation), None)),
+            None => s.legifrance.as_ref().map(crate::dila::ArticleDeLegifrance::adresse),
+        })
+        .collect();
+    let n = adresses.len();
+    adresses
+        .into_iter()
+        .enumerate()
+        .map(|(i, adresse)| TexteALire { libelle: if n == 1 { "lire".to_string() } else { format!("lire ({})", i + 1) }, adresse: Some(adresse) })
+        .collect()
+}
+
 /// Ce qui fonde une valeur : les textes d'un meme emetteur (`Texte`), ou des textes d'emetteurs distincts qui convergent,
 /// avec le raisonnement qui les joint. Dans un fichier, une source seule s'ecrit a plat (`{fichier, emetteur, article,
 /// citation}`), plusieurs textes d'un emetteur `{sources}`, une convergence `{sources, raisonnement}`.

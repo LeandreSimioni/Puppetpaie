@@ -1427,15 +1427,22 @@ pub(crate) struct CleDeLaLigne {
     aide: Option<engagement::ligne::AideCitee>,
 }
 
+/// La fiche 827 de net-entreprises, que l'aide du genre d'un avantage en nature cite (`aide_de_la_cle`).
+const FICHE_827: socle::garde_reseau::Url = socle::garde_reseau::Url::du_moteur("https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/827/");
+
 /// L'AIDE D'UNE CLE D'UNE LIGNE, sous son « i », et sa reference (`engagement::ligne::AideCitee`) : le genre d'un avantage
 /// en nature, que la DSN declare (type d'autre element de revenu brut, S21.G00.54.001, `droit::autre_revenu_brut`) ;
 /// aucune ailleurs.
 fn aide_de_la_cle(c: engagement::ligne::Cle) -> Option<engagement::ligne::AideCitee> {
     match c {
-        engagement::ligne::Cle::Genre => Some(engagement::ligne::AideCitee::de(
-            "Un bien ou un service que la compagnie met à disposition du salarié ou lui fournit, gratuitement ou à un prix inférieur à sa valeur réelle : des repas, un logement, un véhicule, un téléphone ou un ordinateur, ou un autre avantage.",
-            "Net-entreprises, fiche 827 : « Les avantages en nature sont constitués par la mise à disposition ou la fourniture par l'employeur à ses salariés d'un bien ou d'un service à titre gratuit ou à un prix inférieur à leur valeur réelle. Les différents types d'avantages en nature sont la fourniture de repas, de logement, de véhicule, d'outils issus des nouvelles technologies de l'information et de la communication (NTIC - téléphone mobile, micro-ordinateur, etc.) ou de tout autre avantage. »",
-        )),
+        engagement::ligne::Cle::Genre => Some(engagement::ligne::AideCitee {
+            // La fiche, en un clic : son adresse est deposee (`atelier/reference/sources/net-entreprises-base-connaissances/LISEZ-MOI.md`).
+            lire: vec![droit::source::TexteALire::page("Lire la fiche 827", &FICHE_827)],
+            ..engagement::ligne::AideCitee::de(
+                "Un bien ou un service que la compagnie met à disposition du salarié ou lui fournit, gratuitement ou à un prix inférieur à sa valeur réelle : des repas, un logement, un véhicule, un téléphone ou un ordinateur, ou un autre avantage.",
+                "Net-entreprises, fiche 827 : « Les avantages en nature sont constitués par la mise à disposition ou la fourniture par l'employeur à ses salariés d'un bien ou d'un service à titre gratuit ou à un prix inférieur à leur valeur réelle. Les différents types d'avantages en nature sont la fourniture de repas, de logement, de véhicule, d'outils issus des nouvelles technologies de l'information et de la communication (NTIC - téléphone mobile, micro-ordinateur, etc.) ou de tout autre avantage. »",
+            )
+        }),
         _ => None,
     }
 }

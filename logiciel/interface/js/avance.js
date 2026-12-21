@@ -1495,7 +1495,7 @@ function bulleDeLaLigne(b, ouverte) {
   const f = b.fondement;
   return `<div class="ligne-bulle"${ouverte ? "" : " hidden"}>
     ${f ? fondementDansLaBulle(f) : ""}
-    ${b.aide ? `<div>${echapper(b.aide.aide)}</div>${b.aide.reference ? `<div>${echapper(b.aide.reference)}</div>` : ""}` : ""}
+    ${b.aide ? `<div>${echapper(b.aide.aide)}</div>${b.aide.reference || b.aide.lire.length ? `<div>${b.aide.reference ? echapper(b.aide.reference) + " " : ""}${textesALire(b.aide.lire)}</div>` : ""}` : ""}
     ${c ? `${c.tete ? `<div><b>${echapper(c.tete)}</b></div>` : ""}
     ${c.manque ? `<div>${echapper(c.manque)}</div>` : ""}
     ${c.convention && c.convention.length ? `<ul>${c.convention.map(reglesDuPersonnel).join("")}</ul>` : ""}

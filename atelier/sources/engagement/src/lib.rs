@@ -2373,22 +2373,55 @@ fn reference_de_case(case: CaseCochee) -> Option<&'static str> {
 pub fn aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, MontantUnitaire)>) -> Option<ligne::AideCitee> {
     let reference = reference_de_case(case)?;
     let aide = texte_de_l_aide_de_case(case, limites)?;
-    // Une reference qui cite le BOSS se lit sur sa page des frais professionnels, en un clic (#1052).
+    // Chaque texte que la reference cite se lit en un clic (#1052).
     let lire = match case {
-        RESTAURANT | LOGE | JUSTIFICATIF => vec![droit::source::TexteALire::page(LIRE_LE_BOSS, &BOSS_FRAIS_PROFESSIONNELS)],
+        RESTAURANT => vec![TexteDesFrais::Arrete2025.a_lire(), TexteDesFrais::Boss.a_lire()],
+        PARIS => vec![TexteDesFrais::Arrete2025.a_lire()],
+        LOGE | JUSTIFICATIF => vec![TexteDesFrais::Boss.a_lire()],
+        MIDI_OFFERT | SOIR_OFFERT => vec![TexteDesFrais::Arrete2006.a_lire()],
         _ => Vec::new(),
     };
     Some(ligne::AideCitee { lire, ..ligne::AideCitee::de(aide, reference) })
 }
 
-/// LA PAGE DU BOSS DES FRAIS PROFESSIONNELS, celle d'ou vient le texte depose
-/// (`atelier/reference/sources/boss/LISEZ-MOI.md`, `boss-frais-professionnels-20261013`) : les references des cases
-/// `RESTAURANT`, `LOGE` et `JUSTIFICATIF` y renvoient (`aide_de_case`).
-const BOSS_FRAIS_PROFESSIONNELS: socle::garde_reseau::Url =
-    socle::garde_reseau::Url::du_moteur("https://boss.gouv.fr/portail/accueil/autres-elements-de-remuneration/frais-professionnels.html");
+/// LES TEXTES QUE CITENT LES AIDES DES FRAIS (`reference_de_case`, `REFERENCE_JOURNEE_A_L_ETRANGER`), chacun avec la page
+/// d'ou vient son texte depose, que l'aide ouvre en un clic (#1052, Léandre, 21/12/2026 : « C'est dommage de l'avoir et
+/// de pas le donner »).
+#[derive(Debug, Clone, Copy)]
+enum TexteDesFrais {
+    /// L'arrete du 4 septembre 2025 : son ELI, ecrit en tete du texte depose
+    /// (`atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt`).
+    Arrete2025,
+    /// L'arrete du 3 juillet 2006 : son ELI, fait de son NOR comme celui de 2025 (inference : le texte depose ne porte
+    /// que le NOR, `atelier/reference/sources/arrete-2006-indemnites-de-mission/LISEZ-MOI.md`).
+    Arrete2006,
+    /// Le BOSS, frais professionnels : la page d'ou vient le texte depose (`atelier/reference/sources/boss/LISEZ-MOI.md`).
+    Boss,
+}
 
-/// Le libelle du lien vers `BOSS_FRAIS_PROFESSIONNELS`.
-const LIRE_LE_BOSS: &str = "Lire le BOSS";
+impl TexteDesFrais {
+    /// Le lien vers lui : son libelle et sa page.
+    fn a_lire(self) -> droit::source::TexteALire {
+        use socle::garde_reseau::Url;
+        const ARRETE_2025: Url = Url::du_moteur("https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte");
+        const ARRETE_2006: Url = Url::du_moteur("https://www.legifrance.gouv.fr/eli/arrete/2006/7/3/BUDB0620004A/jo/texte");
+        const BOSS: Url = Url::du_moteur("https://boss.gouv.fr/portail/accueil/autres-elements-de-remuneration/frais-professionnels.html");
+        match self {
+            TexteDesFrais::Arrete2025 => droit::source::TexteALire::page("Lire l'arrêté de 2025", &ARRETE_2025),
+            TexteDesFrais::Arrete2006 => droit::source::TexteALire::page("Lire l'arrêté de 2006", &ARRETE_2006),
+            TexteDesFrais::Boss => droit::source::TexteALire::page("Lire le BOSS", &BOSS),
+        }
+    }
+}
+
+/// L'AIDE D'UNE JOURNEE A L'ETRANGER, et les textes qu'elle cite, a lire.
+fn aide_journee_a_l_etranger() -> ligne::Aide {
+    ligne::AideCitee {
+        lire: vec![TexteDesFrais::Arrete2025.a_lire(), TexteDesFrais::Boss.a_lire()],
+        ..ligne::AideCitee::de(AIDE_JOURNEE_A_L_ETRANGER, REFERENCE_JOURNEE_A_L_ETRANGER)
+    }
+    .into()
+}
 
 /// Ce que dit l'aide d'une case (`aide_de_case`).
 fn texte_de_l_aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, MontantUnitaire)>) -> Option<String> {
@@ -2667,7 +2700,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                     let cases = cases_d_une_journee(&f);
                     marquer_les_cases(&mut f, &cases, None)
                 }
-                f.marques.aide = Some(ligne::AideCitee::de(AIDE_JOURNEE_A_L_ETRANGER, REFERENCE_JOURNEE_A_L_ETRANGER).into());
+                f.marques.aide = Some(aide_journee_a_l_etranger());
                 out.push(LignePaie::Frais(f));
                 continue;
             }
@@ -3050,7 +3083,7 @@ pub fn aide_de_la_rubrique(code: &RegleDeRubrique) -> Option<ligne::Aide> {
     if *code == INDEMNITE_KILOMETRIQUE {
         Some(ligne::Aide::de(AIDE_KILOMETRIQUE))
     } else if *code == JOURNEE_A_L_ETRANGER {
-        Some(ligne::AideCitee::de(AIDE_JOURNEE_A_L_ETRANGER, REFERENCE_JOURNEE_A_L_ETRANGER).into())
+        Some(aide_journee_a_l_etranger())
     } else {
         None
     }
