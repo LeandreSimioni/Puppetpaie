@@ -12,7 +12,7 @@ rien au serveur : tout ce qu'elle sait est dans le fragment du lien.
   sien). `moteur-atelier formulaire-fiche` l'écrit ; un test de structure tient que le fichier commité est celui que le
   moteur déclare.
 - `communes/<deux chiffres>.js` : les communes de la base officielle des codes postaux de La Poste livrée avec le
-  logiciel (`logiciel/donnees/laposte-codes-postaux.csv`), par code postal, un fichier par début de code postal. Après
+  logiciel (`logiciel/donnees/communes.csv`), par code postal, un fichier par début de code postal. Après
   un code postal, la page charge le sien, et la commune se choisit dans sa liste ; un code postal que La Poste n'a pas
   (un CEDEX, une adresse à l'étranger) la laisse s'écrire. `moteur-atelier formulaire-fiche` les écrit avec le
   formulaire ; le même test de structure tient qu'ils sont la table livrée.

@@ -287,12 +287,12 @@
       "version": "table vivante, modifiée le 11/12/2026",
       "version_lue_dans": "la date de modification de la page du jeu",
       "releve_le": "2026-12-21",
-      "fichier": "urssaf-taux-versement-mobilite.csv",
+      "fichier": "versement-mobilite/urssaf-table-taux-vm-vma-vmrr-20261211.csv",
       "sha256": "c68600d8d94960ca62fa2ee59239e3b838406933e98dce40a9dd321905ca8616",
       "verification": "telechargement",
-      "verification_comment": "La table bouge à chaque délibération d'une autorité organisatrice : un condensat qui ne colle plus dit qu'elle a été republiée ; la recopier telle quelle, et déposer la nouvelle dans atelier/reference/sources/versement-mobilite/.",
+      "verification_comment": "La table bouge à chaque délibération d'une autorité organisatrice : un condensat qui ne colle plus dit qu'elle a été republiée ; déposer la nouvelle dans atelier/reference/sources/versement-mobilite/, puis refaire la table livrée (moteur-atelier reduire-tables atelier/reference/sources logiciel/donnees).",
       "nourrit": [
-        "droit/src/mobilite.rs (copie livrée avec le logiciel : les taux du versement mobilité de la commune du siège)"
+        "droit/src/mobilite.rs (logiciel/donnees/versement-mobilite.csv, ce qu'une paie en lit, moteur-atelier reduire-tables : les taux du versement mobilité de la commune du siège ou d'un établissement)"
       ]
     },
     "laposte-codes-postaux": {
@@ -304,12 +304,12 @@
       "version": "table vivante, publiée le 17/11/2026",
       "version_lue_dans": "la date de modification de la ressource sur data.gouv.fr",
       "releve_le": "2026-12-21",
-      "fichier": "laposte-codes-postaux.csv",
+      "fichier": "laposte-codes-postaux/laposte-hexasmal-20261221.csv",
       "sha256": "f921ac020ca3b9efebd8f0d01782555fb70d63d1ae36535109c67e4a74bd6e22",
       "verification": "telechargement",
-      "verification_comment": "La table bouge quand une commune naît, fusionne ou change de code postal : la recopier telle quelle, et déposer la nouvelle dans atelier/reference/sources/laposte-codes-postaux/.",
+      "verification_comment": "La table bouge quand une commune naît, fusionne ou change de code postal : déposer la nouvelle dans atelier/reference/sources/laposte-codes-postaux/, puis refaire la table livrée (moteur-atelier reduire-tables atelier/reference/sources logiciel/donnees).",
       "nourrit": [
-        "droit/src/communes.rs (copie livrée avec le logiciel : les communes d'un code postal, et leur code INSEE)"
+        "droit/src/communes.rs (logiciel/donnees/communes.csv, ce que le logiciel en lit, moteur-atelier reduire-tables : les communes d'un code postal, et leur code INSEE)"
       ]
     },
     "urssaf-codes-types-personnel": {

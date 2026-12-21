@@ -1,7 +1,7 @@
 //! LES COMMUNES D'UN CODE POSTAL, lues dans la base officielle des codes postaux de La Poste livree avec le logiciel
-//! (`logiciel/donnees/laposte-codes-postaux.csv`, copie de « laposte-hexasmal », data.laposte.fr, que `sources.json`
-//! verifie ; deposee dans `atelier/reference/sources/laposte-codes-postaux/`) : une ligne par commune et par code postal,
-//! son code INSEE, son nom tel que La Poste l'ecrit, son libelle d'acheminement et un lieu-dit (`Ligne_5`).
+//! (`logiciel/donnees/communes.csv` : ce que le logiciel lit de « laposte-hexasmal », data.laposte.fr, deposee entiere
+//! dans `atelier/reference/sources/laposte-codes-postaux/` et reduite par `pour_le_logiciel`) : par code postal, chaque
+//! commune, son code INSEE, son nom et son libelle d'acheminement.
 //!
 //! L'adresse d'une fiche choisit sa commune parmi celles de son code postal ; le code INSEE s'en deduit (le versement
 //! mobilite : `contexte::versement_mobilite_du_siege`). Un code postal que la table n'a pas (un CEDEX, une adresse a
@@ -44,36 +44,58 @@ fn fautive(detail: &str) -> socle::echec::Echec {
     socle::echec::a_la_cle("La table des codes postaux livrée avec le logiciel ne se lit pas : le signaler au développeur.", "ligne", detail)
 }
 
-/// La table, lue d'un texte a point-virgule (son en-tete commence par `#`) : par code postal, ses communes, chacune une
-/// fois (une commune a une ligne de plus par lieu-dit), dans l'ordre de leurs acheminements, puis de leurs noms.
+/// La table livree, lue d'un texte a point-virgule (`pour_le_logiciel` l'ecrit) : par code postal, ses communes, dans
+/// l'ordre de leurs acheminements, puis de leurs noms. Un acheminement vide est le nom de la commune.
 fn lire(texte: &str) -> R<Table> {
     let mut lignes = texte.lines();
-    let entete: Vec<&str> = lignes.next().ok_or_else(|| fautive("la table est vide"))?.trim_start_matches('#').split(';').map(str::trim).collect();
-    let col = |nom: &str| entete.iter().position(|c| *c == nom).ok_or_else(|| fautive(nom));
-    let (c_insee, c_nom, c_cp, c_ach) = (col("Code_commune_INSEE")?, col("Nom_de_la_commune")?, col("Code_postal")?, col("Libellé_d_acheminement")?);
+    if lignes.next() != Some(ENTETE) {
+        return Err(fautive("l'en-tête"));
+    }
     let mut table = Table::new();
     for ligne in lignes.filter(|l| !l.trim().is_empty()) {
-        let r: Vec<&str> = ligne.split(';').collect();
-        let v = |c: usize| r.get(c).map(|x| x.trim()).ok_or_else(|| fautive(ligne));
-        let commune = CommuneDeLaPoste { code_insee: CodeInsee::lire(v(c_insee)?).map_err(|_| fautive(ligne))?, nom: v(c_nom)?.to_string(), acheminement: v(c_ach)?.to_string() };
-        let communes = table.entry(v(c_cp)?.to_string()).or_default();
-        if !communes.contains(&commune) {
-            communes.push(commune);
-        }
-    }
-    for communes in table.values_mut() {
-        communes.sort_by(|a, b| (&a.acheminement, &a.nom).cmp(&(&b.acheminement, &b.nom)));
+        let [cp, insee, nom, acheminement] = ligne.split(';').collect::<Vec<_>>()[..] else { return Err(fautive(ligne)) };
+        let acheminement = if acheminement.is_empty() { nom } else { acheminement };
+        let commune = CommuneDeLaPoste { code_insee: CodeInsee::lire(insee).map_err(|_| fautive(ligne))?, nom: nom.to_string(), acheminement: acheminement.to_string() };
+        table.entry(cp.to_string()).or_default().push(commune);
     }
     Ok(table)
 }
 
-/// La table, donnee livree rangee dans le programme, lue une fois par processus. Son en-tete est en Latin-1 (« Libellé »),
-/// ses lignes en ASCII : chaque octet est son caractere.
+/// L'en-tete de la table livree.
+const ENTETE: &str = "code_postal;code_insee;nom;acheminement";
+
+/// CE QUE LE LOGICIEL LIT DE LA BASE DE LA POSTE (`moteur-atelier reduire-tables`) : chaque commune d'un code postal une
+/// fois (la base a une ligne de plus par lieu-dit, que le logiciel ne lit pas), son code INSEE, son nom et son
+/// acheminement, ecrit vide quand c'est son nom ; par code postal, puis acheminement, puis nom. `texte` est la base
+/// deposee (`atelier/reference/sources/laposte-codes-postaux/`), son en-tete en Latin-1 lu octet pour caractere.
+pub fn pour_le_logiciel(texte: &str) -> R<String> {
+    let mut lignes = texte.lines();
+    let entete: Vec<&str> = lignes.next().ok_or_else(|| fautive("la table est vide"))?.trim_start_matches('#').split(';').map(str::trim).collect();
+    let col = |nom: &str| entete.iter().position(|c| *c == nom).ok_or_else(|| fautive(nom));
+    let (c_insee, c_nom, c_cp, c_ach) = (col("Code_commune_INSEE")?, col("Nom_de_la_commune")?, col("Code_postal")?, col("Libellé_d_acheminement")?);
+    let mut communes = std::collections::BTreeSet::new();
+    for ligne in lignes.filter(|l| !l.trim().is_empty()) {
+        let r: Vec<&str> = ligne.split(';').collect();
+        let v = |c: usize| r.get(c).map(|x| x.trim()).ok_or_else(|| fautive(ligne));
+        let (insee, nom, ach) = (v(c_insee)?, v(c_nom)?, v(c_ach)?);
+        CodeInsee::lire(insee).map_err(|_| fautive(ligne))?;
+        if [insee, nom, ach].iter().any(|x| x.contains(';') || !x.is_ascii()) {
+            return Err(fautive(ligne));
+        }
+        communes.insert((v(c_cp)?, ach, nom, insee));
+    }
+    let mut out = format!("{}\n", ENTETE);
+    for (cp, ach, nom, insee) in communes {
+        out.push_str(&format!("{};{};{};{}\n", cp, insee, nom, if ach == nom { "" } else { ach }));
+    }
+    lire(&out)?;
+    Ok(out)
+}
+
+/// La table, donnee livree rangee dans le programme, lue une fois par processus.
 fn table() -> R<Arc<Table>> {
     static CACHE: OnceLock<Arc<Table>> = OnceLock::new();
-    static TEXTE: OnceLock<String> = OnceLock::new();
-    let texte = TEXTE.get_or_init(|| include_bytes!("../../../../logiciel/donnees/laposte-codes-postaux.csv").iter().map(|&o| o as char).collect());
-    socle::forme::livree_en_texte(&CACHE, texte, lire)
+    socle::forme::livree_en_texte(&CACHE, include_str!("../../../../logiciel/donnees/communes.csv"), lire)
 }
 
 /// LES COMMUNES DU CODE POSTAL `code_postal` (ses blancs retires), dans l'ordre de leurs acheminements ; aucune pour un

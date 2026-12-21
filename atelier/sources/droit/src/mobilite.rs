@@ -1,8 +1,8 @@
 //! LES TAUX DU VERSEMENT MOBILITE D'UNE COMMUNE, lus dans la table de l'Urssaf livree avec le logiciel
-//! (`logiciel/donnees/urssaf-taux-versement-mobilite.csv`, copie de « Table_Taux_VM_VMA_VMRR », open.urssaf.fr, que
-//! `sources.json` verifie ; deposee dans `atelier/reference/sources/versement-mobilite/`). Par commune (code INSEE) et
-//! par periode : le versement mobilite (CGCT L2333-64, L2531-2), l'additionnel (`taux_vma`) et le regional et rural
-//! (`taux_vmr`), en pourcent.
+//! (`logiciel/donnees/versement-mobilite.csv` : ce qu'une paie peut lire de « Table_Taux_VM_VMA_VMRR », open.urssaf.fr,
+//! deposee entiere dans `atelier/reference/sources/versement-mobilite/` et reduite par `pour_les_paies`). Par commune
+//! (code INSEE) et par periode : le versement mobilite (CGCT L2333-64, L2531-2), l'additionnel (`taux_vma`) et le
+//! regional et rural (`taux_vmr`), en pourcent.
 //!
 //! Inference (`versement-mobilite/LISEZ-MOI.md`) : la table recense les communes ou un versement est institue ; une
 //! commune qu'elle n'a pas n'en doit aucun.
@@ -91,7 +91,7 @@ fn lire(texte: &str) -> R<Table> {
 /// La table, donnee livree rangee dans le programme, lue une fois par processus, quand un versement mobilite se calcule.
 fn table() -> R<Arc<Table>> {
     static CACHE: OnceLock<Arc<Table>> = OnceLock::new();
-    socle::forme::livree_en_texte(&CACHE, include_str!("../../../../logiciel/donnees/urssaf-taux-versement-mobilite.csv"), lire)
+    socle::forme::livree_en_texte(&CACHE, include_str!("../../../../logiciel/donnees/versement-mobilite.csv"), lire)
 }
 
 /// LES TAUX DE LA COMMUNE `code` AU JOUR `jour` : ceux de la periode qui le couvre (debut et fin compris ; sans fin, en
@@ -106,3 +106,28 @@ pub fn de_la_commune(code: &CodeInsee, jour: &Jour) -> R<TauxDeLaCommune> {
     Ok(p.taux)
 }
 
+
+/// CE QU'UNE PAIE PEUT LIRE DE LA TABLE DE L'URSSAF (`moteur-atelier reduire-tables`) : les periodes encore en vigueur le
+/// jour `depuis` ou apres (sans fin, ou finies ce jour-la ou plus tard), et les seules colonnes que `lire` prend. La table
+/// entiere, depuis 1991 et avec le nom, la region et les codes des organismes de chaque commune, reste deposee dans
+/// `atelier/reference/sources/versement-mobilite/`. L'ordre des lignes reste.
+pub fn pour_les_paies(texte: &str, depuis: &Jour) -> R<String> {
+    const GARDEES: [&str; 6] = ["code_commune", "date_debut", "date_fin", "taux_vm", "taux_vma", "taux_vmr"];
+    let texte = texte.strip_prefix('\u{feff}').unwrap_or(texte);
+    let mut lignes = texte.lines();
+    let entete: Vec<&str> = lignes.next().ok_or_else(|| fautive("la table est vide"))?.split(';').map(str::trim).collect();
+    let cols: Vec<usize> = GARDEES.iter().map(|nom| entete.iter().position(|c| c == nom).ok_or_else(|| fautive(nom))).collect::<R<_>>()?;
+    let mut out = GARDEES.join(";");
+    out.push('\n');
+    for ligne in lignes.filter(|l| !l.trim().is_empty()) {
+        let r: Vec<&str> = ligne.split(';').collect();
+        let v = |c: usize| r.get(c).map(|x| x.trim()).ok_or_else(|| fautive(ligne));
+        if date(v(cols[2])?)?.is_some_and(|fin| fin < *depuis) {
+            continue;
+        }
+        out.push_str(&cols.iter().map(|c| v(*c)).collect::<R<Vec<_>>>()?.join(";"));
+        out.push('\n');
+    }
+    lire(&out)?;
+    Ok(out)
+}

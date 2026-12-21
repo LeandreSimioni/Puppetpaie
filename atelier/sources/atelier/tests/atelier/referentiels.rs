@@ -106,6 +106,15 @@ fn chaque_referentiel_livre_et_chaque_table_sont_ce_que_les_textes_deposes_donne
     let r = extraire::spst::relever(&reference(&format!("sources/urssaf-sst-dpae/{}", x)), &jour);
     redonne_le_livre(r.unwrap(), "spst-base.json", "moteur extraire spst", &[x]);
 
+    // Le versement mobilite et les communes livres : ce que le moteur lit des tables de l'Urssaf et de La Poste deposees.
+    for (nom, contenu) in atelier::releve::tables_livrees::reduire(&reference("sources"), &jour).unwrap() {
+        let chemin = code_livre().join(nom);
+        if std::fs::read_to_string(&chemin).unwrap() != contenu {
+            assert!(reecrire_oracles(), "{} n'est pas ce que son texte depose donne : moteur-atelier reduire-tables atelier/reference/sources logiciel/donnees", nom);
+            std::fs::write(&chemin, contenu).unwrap();
+        }
+    }
+
     // Les tables Unicode compilees dans le socle et les envois.
     let fichiers = generer(&reference("sources")).unwrap();
     let mut ecarts = Vec::new();

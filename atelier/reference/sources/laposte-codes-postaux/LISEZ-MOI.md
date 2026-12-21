@@ -19,7 +19,9 @@ Données sous Licence Ouverte (Etalab 2.0) : republiées ici telles quelles, ave
 
 ## Où le moteur s'en sert
 
-- `logiciel/donnees/laposte-codes-postaux.csv` en est la copie livrée (`sources.json`, `laposte-codes-postaux`), lue par
+- `logiciel/donnees/communes.csv` est ce que le logiciel en lit (`sources.json`, `laposte-codes-postaux`) : chaque commune d'un code
+  postal une fois, sans ses lieux-dits, son acheminement écrit vide quand c'est son nom (`moteur-atelier reduire-tables`,
+  `droit::communes::pour_le_logiciel` ; la base déposée reste entière, et le test `referentiels` vérifie l'une par l'autre). Elle est lue par
   `droit::communes` : après un code postal, la commune d'une adresse se choisit dans la liste de ses communes (les
   fiches Employeur et Salarié, le simulateur, la page « Remplir ma fiche », `atelier/site/fiche/communes/`), et son code
   INSEE s'en déduit : celui de la commune du siège, ou d'un autre établissement, dit son versement mobilité (`droit::contexte`,

@@ -4788,7 +4788,7 @@ fiche Employeur dit : sa commune se choisit dans la liste de son code postal (la
 que la commune n'est pas l'une de celles de son code postal, les paies d'une compagnie d'au moins onze salariés la
 demandent en la nommant (`contexte::controler_le_versement_mobilite`). Ses taux (le versement mobilité, l'additionnel, le
 régional et rural) se lisent au jour de la paie dans la table de l'Urssaf livrée (`droit::mobilite`,
-`logiciel/donnees/urssaf-taux-versement-mobilite.csv`) ; chacun fait sa ligne de paie et sa ligne du bordereau
+`logiciel/donnees/versement-mobilite.csv`) ; chacun fait sa ligne de paie et sa ligne du bordereau
 (`bareme::versements_mobilite`). Une surcouche qui écrit un versement mobilité sous onze salariés refuse, comme celle
 qui écrit autrement ce que le socle pose au-delà d'un seuil (`contexte::controler_l_au_dela`).
 
