@@ -980,14 +980,13 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
 }
 
 /// LE CHRONO EN MOTS (Léandre, 21/12/2026 : du message envoyé à la mise à jour publiée qui le règle, les problèmes réglés
-/// seuls, en moyenne) : aucun sous cinq problemes (`jours` vide), ni pour une duree negative, que le filet ne rend pas.
-/// Un jour et plus, au dixième ; moins, « moins d'un jour ».
+/// seuls, en moyenne) : aucun sous cinq problemes (`dixiemes_de_jour` vide). Un jour et plus, au dixième ; moins,
+/// « moins d'un jour ».
 fn chrono_dit(d: &compagnie::editeur::ChronoDesProblemes) -> Option<crate::Encart> {
-    let j = d.jours.filter(|j| *j >= 0.0)?;
-    let duree = if j < 1.0 {
+    let dixiemes = d.dixiemes_de_jour?;
+    let duree = if dixiemes < 10 {
         "moins d'un jour".to_string()
     } else {
-        let dixiemes = (j * 10.0).round() as u64;
         let ecrit = match dixiemes % 10 {
             0 => (dixiemes / 10).to_string(),
             d => format!("{},{}", dixiemes / 10, d),

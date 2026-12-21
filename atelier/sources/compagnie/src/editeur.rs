@@ -245,16 +245,16 @@ pub struct MessageDuServeur {
 
 /// `POST /delais` (version 19 du filet) : LE CHRONO DES PROBLEMES REGLES, public : combien de problemes signales ont ete
 /// regles par une mise a jour publiee ces `periode` derniers jours, et en combien de jours en moyenne, du message a la
-/// publication (un dixieme de jour pres) ; `jours` vide sous cinq problemes. Rien d'autre, ni numero ni texte.
-/// Le poste le garde tel quel dans sa boite (`problemes::chrono`). CETTE FORME NE CHANGE PLUS : chaque installation posee la
-/// lit en stricte, et une cle de plus la lui rendrait illisible (comme `derniere.json`) ; un besoin neuf prend une
-/// action neuve.
+/// publication (`dixiemes_de_jour` : en dixiemes de jour, 16 pour 1,6 jour) ; vide sous cinq problemes. Rien d'autre, ni
+/// numero ni texte. Le poste le garde tel quel dans sa boite (`problemes::chrono`). CETTE FORME NE CHANGE PLUS : chaque
+/// installation posee la lit en stricte, et une cle de plus la lui rendrait illisible (comme `derniere.json`) ; un besoin
+/// neuf prend une action neuve.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ChronoDesProblemes {
     pub regles: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub jours: Option<f64>,
+    pub dixiemes_de_jour: Option<u32>,
     pub periode: u32,
 }
 

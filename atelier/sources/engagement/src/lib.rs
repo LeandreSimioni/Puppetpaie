@@ -2373,8 +2373,22 @@ fn reference_de_case(case: CaseCochee) -> Option<&'static str> {
 pub fn aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, MontantUnitaire)>) -> Option<ligne::AideCitee> {
     let reference = reference_de_case(case)?;
     let aide = texte_de_l_aide_de_case(case, limites)?;
-    Some(ligne::AideCitee::de(aide, reference))
+    // Une reference qui cite le BOSS se lit sur sa page des frais professionnels, en un clic (#1052).
+    let lire = match case {
+        RESTAURANT | LOGE | JUSTIFICATIF => vec![droit::source::TexteALire::page(LIRE_LE_BOSS, &BOSS_FRAIS_PROFESSIONNELS)],
+        _ => Vec::new(),
+    };
+    Some(ligne::AideCitee { lire, ..ligne::AideCitee::de(aide, reference) })
 }
+
+/// LA PAGE DU BOSS DES FRAIS PROFESSIONNELS, celle d'ou vient le texte depose
+/// (`atelier/reference/sources/boss/LISEZ-MOI.md`, `boss-frais-professionnels-20261013`) : les references des cases
+/// `RESTAURANT`, `LOGE` et `JUSTIFICATIF` y renvoient (`aide_de_case`).
+const BOSS_FRAIS_PROFESSIONNELS: socle::garde_reseau::Url =
+    socle::garde_reseau::Url::du_moteur("https://boss.gouv.fr/portail/accueil/autres-elements-de-remuneration/frais-professionnels.html");
+
+/// Le libelle du lien vers `BOSS_FRAIS_PROFESSIONNELS`.
+const LIRE_LE_BOSS: &str = "Lire le BOSS";
 
 /// Ce que dit l'aide d'une case (`aide_de_case`).
 fn texte_de_l_aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, MontantUnitaire)>) -> Option<String> {
