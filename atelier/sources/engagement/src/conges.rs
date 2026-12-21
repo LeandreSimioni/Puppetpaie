@@ -1050,7 +1050,7 @@ sur les plafonds de l'année (Audiens, Paramètres) : sans ce mois, rien n'est c
     Ok(annee)
 }
 
-/// Les heures supplementaires payees au salarie de `v` dans les mois de la meme annee civile, strictement avant `mois` :
+/// Les heures supplementaires payees au salarie de `v` dans les mois `avant` de l'annee des heures supplementaires (`variables::mois_de_l_annee_des_heures`), strictement avant `mois` :
 /// les paliers annuels d'une convention et son contingent les comptent (`droit::heures_en_plus::supplementaires`). Une
 /// paie reprise les dit quand son bulletin a ete lu, que chacune de ses lignes de remuneration est rattachee a sa
 /// rubrique (`importe::LigneImprimee`, sa rubrique et son montant) et que celles des heures supplementaires disent leurs
@@ -1131,7 +1131,7 @@ struct Cumul {
     case: droit::fiche::CaseCumulsReprise,
 }
 
-/// LE CUMUL DE L'ANNEE CIVILE, strictement avant `mois`, de ce que `de` lit de chaque paie versee au salarie de `v`,
+/// LE CUMUL DE L'ANNEE, sur les mois `avant`, strictement avant `mois`, de ce que `de` lit de chaque paie versee au salarie de `v`,
 /// validee ou reprise d'un ancien logiciel (`VariablesDUnePaie::versees`), depuis `zero`. Le cumul de l'annee ne se devine pas : un
 /// mois qui ne se lit pas refuse.
 ///
@@ -1144,7 +1144,7 @@ struct Cumul {
 ///
 /// `avant` : les mois qu'il compte, ceux de l'annee civile avant `mois` (`variables::mois_lus`), ou ceux d'une autre annee
 /// pour les heures supplementaires (`variables::mois_de_l_annee_des_heures`). La reprise des cumuls dit l'annee civile :
-/// sur une autre annee, elle ne dit pas le cumul, et le calcul refuse en le disant.
+/// sur une autre annee, elle ne dit rien de ce cumul, et chaque paie reprise se lit seule.
 fn cumul_de_l_annee<T: Copy + std::ops::Add<Output = T>>(
     ctx: &Contexte,
     mois: Mois,
@@ -1194,15 +1194,13 @@ ne se connaît pas. Rien n'est calculé.",
             qui, cle
         )));
     }
-    let datee = reprise.as_ref().and_then(|r| r.date.dite().copied().map(|d| (d, r))).filter(|(d, _)| d.annee() == mois.annee());
-    if datee.is_some() && avant != civils(mois).as_slice() {
-        return Err(a_reprendre(Some(*case), format!(
-            "{} de {} : la reprise des cumuls de l'ancien logiciel compte l'année civile, et l'année des heures \
-             supplémentaires de la compagnie commence un autre mois. Rien n'est calculé : écrivez à l'éditeur par « Un \
-             problème, une idée ? ».",
-            qui, cle
-        )));
-    }
+    // La reprise dit le cumul de l'annee civile : sur une autre annee, elle ne dit rien de ce cumul-ci, et chaque paie
+    // reprise se lit seule.
+    let civile = avant == civils(mois).as_slice();
+    let datee = reprise
+        .as_ref()
+        .and_then(|r| r.date.dite().copied().map(|d| (d, r)))
+        .filter(|(d, _)| civile && d.annee() == mois.annee());
     let (depuis, mut total) = match datee {
         Some((date, r)) => {
             if date.mois_civil() > mois {
@@ -1261,6 +1259,20 @@ ne se connaît pas. Rien n'est calculé.",
                         date.jj_mm_aaaa(),
                         m.libelle(socle::mois::Graphie::Accentuee)
                     )));
+                }
+                (None, None) if !civile => {
+                    return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CasePieceEntreprise::DebutAnneeHeuresSupplementaires).refus(
+                        socle::echec::Classe::Refuse,
+                        format!(
+                            "{} de {} : la paie reprise de l'ancien logiciel en {} ne dit pas {}, et l'année des heures \
+                             supplémentaires de la compagnie ne commence pas en janvier : ce mois ne se compte pas. \
+                             Rien n'est calculé.",
+                            qui,
+                            cle,
+                            m.libelle(socle::mois::Graphie::Accentuee),
+                            manque
+                        ),
+                    ))
                 }
                 (None, None) => {
                     return Err(a_reprendre(None, format!(
@@ -1502,7 +1514,7 @@ pub(crate) fn lignes_du_mois(
         Some(m) => m == droit::natures::ModaliteDuTempsDeTravail::TempsPartiel,
         None => quotite < reference,
     };
-    let (l, a) = crate::heures_en_plus::lignes(ctx, compagnie, e, mois, salaire, quotite, partiel)?;
+    let (l, a) = crate::heures_en_plus::lignes(ctx, compagnie, au, e, mois, salaire, quotite, partiel)?;
     lignes.extend(l);
     avert.extend(a);
 

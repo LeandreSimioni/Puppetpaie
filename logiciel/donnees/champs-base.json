@@ -676,16 +676,15 @@
    "ecran": true
   },
   {
-   "note": "LE PREMIER MOIS DE L'ANNEE DES HEURES SUPPLEMENTAIRES. Le contingent annuel (C. trav. L3121-30) et les paliers annuels\nd'une convention (1285, VI.9) se comptent sur une annee qu'aucun texte en vigueur ne date ; l'accord collectif la fixe\n(L3121-33). Vide : l'annee civile, choix de l'editeur (Leandre, 21/12/2026). Une autre se dit seulement quand un accord\nla fixe. Lecteur : `engagement::conges::heures_supplementaires_des_mois_anterieurs`. Textes :\natelier/reference/sources/code-du-travail/LISEZ-MOI.md.",
+   "note": "LE PREMIER MOIS DE L'ANNEE DES HEURES SUPPLEMENTAIRES. Le contingent annuel (C. trav. L3121-30) et les paliers annuels\nd'une convention (1285, VI.9) se comptent sur une annee qu'aucun texte en vigueur ne date ; l'accord collectif la fixe\n(L3121-33). Vide : l'annee civile, choix de l'editeur (Leandre, 21/12/2026). Une autre se dit seulement quand un accord\nla fixe. Lecteur : `engagement::heures_en_plus::lignes`. Textes :\natelier/reference/sources/code-du-travail/LISEZ-MOI.md.",
    "cle": "debut_annee_heures_supplementaires", "bloc": "Vos salariés", "largeur": "pleine",
    "avance": "cas_particulier",
-   "libelles": {"": "Janvier : l'année civile, le cas ordinaire"},
+   "libelles": {"": "L'année civile (janvier), le cas ordinaire"},
    "libelle": "Début de l'année des heures supplémentaires",   "aide": "Le contingent annuel d'heures supplémentaires se compte sur l'année civile. À changer seulement si un accord collectif de la compagnie fixe une autre année (par exemple de septembre à août).",
    "longueur": null,
    "exemple": "",
    "choix": [
     "",
-    "janvier",
     "février",
     "mars",
     "avril",

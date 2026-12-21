@@ -57,7 +57,7 @@ pub fn decomptees_par_semaine(ctx: &Contexte) -> R<bool> {
 /// par mois, a temps `partiel` ou non : une ligne par majoration, au taux horaire du contrat majore. INFERENCE, ecrite
 /// comme telle : le taux horaire est le salaire mensuel du contrat sur ses heures par mois ; le BOSS (§ 310) y ajoute les
 /// primes qui sont la contrepartie du travail, que la carte ne distingue pas des autres.
-pub(crate) fn lignes(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, e: &Carte, mois: Mois, salaire: MontantUnitaire, quotite: Heures, partiel: bool) -> R<(Vec<crate::LignePaie>, Vec<Avis>)> {
+pub(crate) fn lignes(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &droit::natures::AuMois, e: &Carte, mois: Mois, salaire: MontantUnitaire, quotite: Heures, partiel: bool) -> R<(Vec<crate::LignePaie>, Vec<Avis>)> {
     let heures = |x: &Option<Heures>, nom: &str| crate::conges::heures_dites(ctx, e, x, nom);
     let (sup, a_50, comp) = (
         heures(&e.heures_supplementaires, "Heures supplémentaires")?,
@@ -94,10 +94,7 @@ pub(crate) fn lignes(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLa
             {
                 // L'annee des heures supplementaires : l'annee civile, ou celle qu'un accord fixe
                 // (`ChampsEntreprise::debut_annee_heures_supplementaires`, une case des permanents).
-                let debut = match e.nature_lue()?.au_mois() {
-                    Some(au_mois) => ctx.entreprise.permanent.ouvrir(&au_mois).debut_annee_heures_supplementaires.dite().map(|d| d.mois()),
-                    None => None,
-                };
+                let debut = ctx.entreprise.permanent.ouvrir(au).debut_annee_heures_supplementaires.dite().map(|d| d.mois());
                 let avant = crate::variables::mois_de_l_annee_des_heures(mois, debut)?;
                 crate::conges::heures_supplementaires_des_mois_anterieurs(ctx, &crate::variables::panier_des_mois(ctx, compagnie, &salarie, avant.clone()), &avant, mois)?
             }

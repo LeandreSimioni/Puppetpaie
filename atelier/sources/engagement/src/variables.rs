@@ -309,8 +309,8 @@ impl VariablesDeLaCompagnie {
 
 /// LES MOIS D'AVANT QUE LIT LA PAIE D'UN ENGAGEMENT DE `mois`, et eux seuls : ceux de son annee civile avant lui. Les
 /// cumuls de l'annee les parcourent tous (`conges::cumul_de_l_annee`, les transports, les kilometres, le plafond, la
-/// retraite, les heures en plus), quelle que soit la ligne qui les demande : le versé de l'annee se prend entier. Les
-/// lecteurs du passe qui ne sont pas la paie d'un engagement disent leurs mois eux-memes, chacun par sa regle (le
+/// retraite), quelle que soit la ligne qui les demande : le versé de l'annee se prend entier. Les heures
+/// supplementaires comptent l'annee que dit la compagnie (`mois_de_l_annee_des_heures`). Les lecteurs du passe qui ne sont pas la paie d'un engagement disent leurs mois eux-memes, chacun par sa regle (le
 /// compteur de conges, `conges::avant_le_mois` ; le solde, `solde::bruts_precedents` ; les indemnites journalieres,
 /// `maintien::ij_de_principe`).
 pub(crate) fn mois_lus(mois: Mois) -> BTreeSet<Mois> {

@@ -3390,11 +3390,11 @@ choix! {
 
 choix! {
     /// LE PREMIER MOIS DE L'ANNEE DES HEURES SUPPLEMENTAIRES (le contingent annuel et les paliers annuels d'une convention,
-    /// C. trav. L3121-30 et L3121-33) : seul un accord collectif fixe une autre annee que l'annee civile, que le logiciel
-    /// prend quand la case est vide (aucun texte en vigueur ne date l'annee ; choix de l'editeur, Leandre, 21/12/2026 :
+    /// C. trav. L3121-30 et L3121-33) quand un accord collectif fixe une autre annee que l'annee civile ; vide, la case dit l'annee civile
+    /// (aucun texte en vigueur ne date l'annee ; choix de l'editeur, Leandre, 21/12/2026 :
     /// « année civile avec une case pour changer dans avancé »).
     pub enum DebutAnneeHeuresSupplementaires {
-        Janvier = "janvier", Fevrier = "février", Mars = "mars", Avril = "avril", Mai = "mai", Juin = "juin",
+        Fevrier = "février", Mars = "mars", Avril = "avril", Mai = "mai", Juin = "juin",
         Juillet = "juillet", Aout = "août", Septembre = "septembre", Octobre = "octobre", Novembre = "novembre", Decembre = "décembre",
     }
 }
@@ -3404,7 +3404,7 @@ impl DebutAnneeHeuresSupplementaires {
     pub fn mois(self) -> socle::mois::MoisDeLAnnee {
         use DebutAnneeHeuresSupplementaires as D;
         let rang = match self {
-            D::Janvier => 0, D::Fevrier => 1, D::Mars => 2, D::Avril => 3, D::Mai => 4, D::Juin => 5,
+            D::Fevrier => 1, D::Mars => 2, D::Avril => 3, D::Mai => 4, D::Juin => 5,
             D::Juillet => 6, D::Aout => 7, D::Septembre => 8, D::Octobre => 9, D::Novembre => 10, D::Decembre => 11,
         };
         socle::mois::MoisDeLAnnee::TOUS[rang]
@@ -4010,7 +4010,7 @@ fiche! {
     pieces CasePieceEntreprise {
         /// LES CASES DE L'ENTREPRISE QUE SEUL LE CALCUL D'UN SALARIE AU MOIS LIT : la subrogation de son maintien, le
         /// jour de son versement, sa prevoyance et sa sante, son plafond a temps partiel, sa sante pendant une suspension
-        /// non indemnisee (`natures::AuMois`).
+        /// non indemnisee, le debut de l'annee de ses heures supplementaires (`natures::AuMois`).
         permanent: Permanent, CasesDesPermanents, crate::natures::AuMois {
             SubrogationIj(Subrogation) = "subrogation_ij" => subrogation_ij,
             DateDeVersementPermanents(crate::versement::Versement) = "date_de_versement_permanents" => date_de_versement_permanents,
