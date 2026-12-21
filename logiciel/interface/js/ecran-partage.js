@@ -13,8 +13,8 @@
   let EN_COURS = 0;
   const fetchDeLaPage = window.fetch.bind(window);
   window.fetch = (adresse, ...reste) => {
-    // L'attente d'un geste de l'agent n'est pas un travail de la page.
-    if (String(adresse).startsWith("/lanceur/ecran_")) return fetchDeLaPage(adresse, ...reste);
+    // Ce qui attend la fenêtre (un geste de l'agent, les routes servies) n'est pas un travail de la page.
+    if (window.ATTENTES_DE_LA_FENETRE.includes(String(adresse))) return fetchDeLaPage(adresse, ...reste);
     EN_COURS += 1;
     return fetchDeLaPage(adresse, ...reste).finally(() => { EN_COURS -= 1; });
   };
@@ -259,7 +259,12 @@
       const d = await api.ecran_attendre(page);
       // La fenêtre ne répond plus, ou une autre page suit l'écran : la page qui suit reprend la boucle.
       if (!d || !d.ok) return;
-      const ecran = await faire(d);
+      // Aucun geste pendant l'attente : la page la redemande.
+      if (d.numero === undefined) continue;
+      // Tant qu'elle fait le geste, la page fait signe qu'elle est là : une page qui se tait est partie.
+      const signe = setInterval(() => api.ecran_travaille(String(d.numero)), 2000);
+      let ecran;
+      try { ecran = await faire(d); } finally { clearInterval(signe); }
       await api.ecran_rendre(String(d.numero), ecran);
     }
   }

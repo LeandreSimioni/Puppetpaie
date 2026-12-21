@@ -16,14 +16,17 @@
  *   - `moteur maj` : son code lit `derniere.json`, télécharge, vérifie la signature, contrôle la neuve sur chaque compagnie
  *     (`compagnie::maj::controler`), la pose prête (`maj/prete.json`) ;
  *   - `moteur maj --appliquer` : la bascule ; `logiciel/VERSION` dit la neuve ;
- *   - la neuve sert l'accueil et ouvre chaque compagnie que l'ancienne avait ouverte.
+ *   - la neuve sert l'accueil et ouvre chaque compagnie que l'ancienne avait ouverte ;
+ *   - l'ancienne a d'abord ouvert sa fenêtre (`moteur interface`) : ce qu'elle a écrit à la racine de l'installation, la
+ *     neuve le lit, et son serveur d'outils (`moteur mcp`, l'agent) sert une route sur chaque compagnie (Léandre,
+ *     21/12/2026 : l'agent tournait en boucle sur le `.fenetre.json` d'une version d'avant).
  * Rien ne sort de la machine (`PUPPETPAIE_ESSAIS_HORS_RESEAU`, `socle::garde_reseau`).
  */
 "use strict";
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { execFileSync } = require("child_process");
+const { execFileSync, spawn } = require("child_process");
 
 const SYSTEME = process.platform === "darwin" ? "mac" : "linux";
 
@@ -46,9 +49,52 @@ function route(programme, nom, racine) {
   return r.resultat;
 }
 
+// LA FENÊTRE DE L'INSTALLATION D'AVANT, ouverte puis fermée : elle écrit à la racine ce qu'une fenêtre y écrit. On
+// attend qu'elle soit arrêtée : la mise à jour ne part jamais pendant qu'elle tourne.
+function ouvrirLaFenetre(moteur, inst) {
+  return new Promise((ok, ko) => {
+    const p = spawn(moteur, ["interface", "--sans-navigateur", "--veille", "0"], {
+      env: { ...env, PUPPETPAIE_CLE: path.join(inst, ".cle-du-garde"), XDG_DATA_HOME: path.join(inst, ".local-du-garde") },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let t = "";
+    let erreurs = "";
+    let faute = null;
+    const arreter = (f) => {
+      if (faute !== null) return;
+      faute = f;
+      p.kill();
+      setTimeout(() => p.kill("SIGKILL"), 5000).unref();
+    };
+    const delai = setTimeout(() => arreter(new Error("la fenêtre d'avant ne dit pas son adresse")), 60000);
+    p.stderr.on("data", (m) => { erreurs += m; });
+    p.stdout.on("data", (m) => {
+      t += m;
+      if (t.split("\n").some((l) => l.startsWith("http"))) arreter(false);
+    });
+    p.on("exit", (c) => {
+      clearTimeout(delai);
+      if (faute === false) ok();
+      else ko(faute || new Error(`la fenêtre d'avant s'arrête (${c}) : ${erreurs.trim().slice(-500)}`));
+    });
+  });
+}
+
+// L'AGENT, PAR LE SERVEUR D'OUTILS DE LA NEUVE : la route `nom` sur la compagnie `racine`, par l'outil `route`.
+function parLAgent(moteur, nom, racine) {
+  const messages = [
+    { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "garde", version: "1" } } },
+    { jsonrpc: "2.0", method: "notifications/initialized" },
+    { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "route", arguments: { route: nom, charge: {}, compagnie: racine } } },
+  ];
+  const lignes = lancer(moteur, ["mcp"], messages.map((m) => JSON.stringify(m)).join("\n") + "\n").trim().split("\n");
+  const r = lignes.map((l) => JSON.parse(l)).find((m) => m.id === 2);
+  if (!r || !r.result || r.result.isError) throw new Error(`l'agent ne sert pas « ${nom} » sur ${path.basename(racine)} : ${JSON.stringify(r || lignes).slice(0, 300)}`);
+}
+
 const version = (inst) => fs.readFileSync(path.join(inst, "logiciel", "VERSION"), "utf8").trim();
 
-function principal() {
+async function principal() {
   const [depot, ancienne, fictives] = process.argv.slice(2).map((p) => p && path.resolve(p));
   if (!depot || !ancienne || !fictives || ![depot, ancienne, fictives].every((p) => fs.existsSync(p))) {
     process.stderr.write("usage : mise-a-jour.js <dépôt neuf> <installation d'avant.zip> <fictives d'avant.zip>\n");
@@ -77,6 +123,8 @@ function principal() {
   }
   for (const c of compagnies) route(moteur, "ouverture", c);
   process.stderr.write(`— la ${avant} ouvre ses ${compagnies.length} compagnies\n`);
+  await ouvrirLaFenetre(moteur, inst);
+  process.stderr.write(`— la ${avant} a ouvert sa fenêtre\n`);
 
   // Elle reçoit du dépôt neuf, par son propre code.
   fs.mkdirSync(path.join(inst, "maj"), { recursive: true });
@@ -103,13 +151,12 @@ function principal() {
   for (const c of compagnies) {
     route(moteur, "ouverture", c);
     route(moteur, "configuration", c);
+    parLAgent(moteur, "ouverture", c);
   }
-  process.stdout.write(`La mise à jour de la ${avant} à la ${neuve} passe, et ses ${compagnies.length} compagnies s'ouvrent.\n`);
+  process.stdout.write(`La mise à jour de la ${avant} à la ${neuve} passe, et ses ${compagnies.length} compagnies s'ouvrent, l'agent compris.\n`);
 }
 
-try {
-  principal();
-} catch (e) {
+principal().catch((e) => {
   process.stdout.write(`La mise à jour ne passe pas : ${e.message}\n`);
   process.exit(1);
-}
+});
