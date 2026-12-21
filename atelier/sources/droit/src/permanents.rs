@@ -1136,6 +1136,17 @@ pub fn indemnite_licenciement(
     Ok(IndemniteLegale { montant, du: true, pourquoi: None, annees: Some(annees) })
 }
 
+/// L'INDEMNITE SPECIALE DE LICENCIEMENT de l'inaptitude d'origine professionnelle : « égale au double de l'indemnité
+/// prévue par l'article L. 1234-9 » (L1226-14, atelier/reference/sources/code-du-travail/xml/L1226-14.xml), sans la
+/// condition d'anciennete de L1234-9 : « l'article L. 122-32-6 ne prévoit aucune condition de durée d'emploi pour l'octroi
+/// de ladite indemnité, la référence qui y est faite à l'article L. 122-9 concernant exclusivement le montant »
+/// (Cass. soc. 10/11/1988, n° 86-41.100, et 25/05/1994, n° 91-40.442, sur les articles devenus L1226-14 et L1234-9 :
+/// atelier/reference/sources/cassation-indemnite-speciale/). `reference` est le salaire de L1226-16.
+pub fn indemnite_speciale_licenciement(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<Montant>) -> R<IndemniteLegale> {
+    let (montant, annees) = bareme_licenciement(anciennete, reference()?)?;
+    Ok(IndemniteLegale { montant: (montant + montant), du: true, pourquoi: None, annees: Some(annees) })
+}
+
 /// Le montant de R1234-2, sans condition ni exclusion : un quart de mois
 /// par annee jusqu'a dix ans, un tiers au-dela. Sert au licenciement, a la
 /// mise a la retraite et a la rupture conventionnelle.
@@ -1354,6 +1365,7 @@ pub enum FaitDeRupture {
     PreavisNonEffectue,
     PrecariteDue,
     SalaireReconstitue,
+    CongeParentalPartiel,
 }
 
 /// LES FAITS DE LA FIN QU'UN MOTIF APPELLE, et eux seuls (« si compagnie simple, interface simple ») : les cases de la
@@ -1407,6 +1419,13 @@ pub fn faits_de_rupture(n: &Nature, motif: Option<MotifDeRupture>) -> R<Vec<Fait
     // percu » ; seule la compagnie le connait (le moteur le propose : `engagement::solde::salaire_reconstitue_propose`).
     if m == InaptitudeProfessionnelle {
         faits.push(F::SalaireReconstitue);
+    }
+    // Un licenciement qui ouvre l'indemnite de L1234-9 sur le salaire de R1234-4 : un salarie en conge parental a temps
+    // partiel la prend sur sa remuneration a temps complet (CJUE 08/05/2019 C-486/18 ; Cass. soc. 18/03/2020
+    // n° 16-27.825, atelier/reference/sources/salaire-de-reference-suspension/). La DSN ne le declare pas (un temps
+    // partiel n'est pas une suspension) : seule la compagnie le sait, et le dit par sa date.
+    if n.duree_indeterminee && matches!(m, LicenciementEconomique | LicenciementAutreMotif | InaptitudeNonProfessionnelle) {
+        faits.push(F::CongeParentalPartiel);
     }
     Ok(faits)
 }

@@ -423,6 +423,7 @@ nature! {
             precarite_due: bool = PrecariteDue si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
             precarite_pourquoi: String = PrecaritePourquoi si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
             salaire_reconstitue: MontantUnitaire = SalaireReconstitue ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::SalaireReconstitue)) => Imprevu,
+            conge_parental_partiel: Jour = CongeParentalPartiel si Ouverture::Si(F::DuMotif(D::CongeParentalPartiel)) => Imprevu,
         }
         du_motif {}
     }
@@ -992,6 +993,7 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::PrecariteDue
             | Champ::PrecaritePourquoi
             | Champ::SalaireReconstitue
+            | Champ::CongeParentalPartiel
             | Champ::JoursContrat
             | Champ::DateModification
             | Champ::Avant
@@ -1560,6 +1562,7 @@ changements! {
     PrecariteDue(bool) = "precarite_due" => precarite_due,
     PrecaritePourquoi(String) = "precarite_pourquoi" => precarite_pourquoi,
     SalaireReconstitue(MontantUnitaire) = "salaire_reconstitue" => salaire_reconstitue,
+    CongeParentalPartiel(Jour) = "conge_parental_partiel" => conge_parental_partiel,
 }
 
 /// LES CHANGEMENTS D'UN APPEL (`changements` de la route `enregistrer-saisie`), appliques dans
@@ -1955,6 +1958,9 @@ fn sans_les_faits_que_le_motif_n_a_pas(b: &mut Brouillon, qui: &impl Fn(&Brouill
     if !garde(D::SalaireReconstitue) {
         vide |= c.salaire_reconstitue.take().is_some();
     }
+    if !garde(D::CongeParentalPartiel) {
+        vide |= c.conge_parental_partiel.take().is_some();
+    }
     if vide {
         *b = Brouillon::de_la_carte(&c, &qui(b))?;
     }
@@ -2049,6 +2055,7 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::PrecariteDue => "Indemnité de fin de contrat",
         Champ::PrecaritePourquoi => "Pourquoi elle n'est pas due",
         Champ::SalaireReconstitue => "Salaire reconstitué",
+        Champ::CongeParentalPartiel => "Congé parental à temps partiel depuis le",
         Champ::JoursContrat => "Jours du contrat",
         Champ::DateModification => "Date de la modification",
         Champ::Avant => "Termes d'avant",

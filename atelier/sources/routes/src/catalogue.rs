@@ -713,7 +713,7 @@ impl Forme {
     pub const fn de_la_case(c: engagement::saisie::Champ) -> Forme {
         use engagement::saisie::Champ as C;
         match c {
-            C::Debut | C::Fin | C::DatePaiement | C::NotificationRupture | C::EngagementLicenciement | C::SignatureConvention | C::DernierJourPaye | C::DateModification => Forme::Date,
+            C::Debut | C::Fin | C::DatePaiement | C::NotificationRupture | C::EngagementLicenciement | C::SignatureConvention | C::DernierJourPaye | C::DateModification | C::CongeParentalPartiel => Forme::Date,
             C::QuotiteContrat
             | C::QuotiteReference
             | C::PeriodeEssaiJours

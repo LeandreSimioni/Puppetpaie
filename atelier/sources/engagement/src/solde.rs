@@ -1214,24 +1214,13 @@ fn indemnite_de_licenciement(
     // sur la base que L1226-16 donne aux indemnités de L1226-14).
     let speciale = motif == Some(MotifDeRupture::InaptitudeProfessionnelle);
     let mut lue = None;
-    let legale = permanents::indemnite_licenciement(anciennete, &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence), motif)?;
-    let conv = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence), motif)?;
-    // L1226-14 renvoie a L1234-9 pour le montant ; aucun texte depose ne dit si sa condition d'anciennete (huit mois)
-    // vaut pour l'indemnite speciale (des arrets la disent due sans condition : Cass. soc. 10/11/1988 n° 86-41.100,
-    // 25/05/1994 n° 91-40.442, que le nuage n'atteint pas) : le moteur refuse plutot que de ne rien payer.
-    if speciale && !legale.du {
-        return Err(socle::refus!(
-            "{} : licenciement pour inaptitude d'origine professionnelle avant huit mois d'ancienneté. Le code du \
-             travail ne dit pas si l'indemnité spéciale (article L1226-14) est alors due : le logiciel ne la calcule \
-             pas, faites ce solde de tout compte en dehors.",
-            qui
-        ));
-    }
-    let m_legal = match (legale.du, speciale) {
-        (false, _) => Montant::ZERO,
-        (true, false) => legale.montant,
-        (true, true) => legale.montant + legale.montant,
+    let legale = if speciale {
+        permanents::indemnite_speciale_licenciement(anciennete, &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence))?
+    } else {
+        permanents::indemnite_licenciement(anciennete, &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence), motif)?
     };
+    let conv = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence), motif)?;
+    let m_legal = if legale.du { legale.montant } else { Montant::ZERO };
     let conv_du = conv.du;
     let (conv_bas, conv_haut) = (conv.bas, conv.haut);
     let bas = plus_grand(m_legal, if conv_du { du_ou_rien(conv_bas) } else { Montant::ZERO });
@@ -1517,11 +1506,19 @@ fn bruts_precedents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Cart
 
 /// LE PREMIER JOUR DE L'ABSENCE EN COURS A LA FIN `fin` du contrat de la carte `e` QUI DEPLACE LE SALAIRE DE REFERENCE
 /// (`imprevus::debut_de_l_absence_qui_deplace_la_reference`), sur l'horaire du salarie (ses jours travailles, les feries que
-/// l'entreprise chome), qui dit ce qu'est une reprise.
+/// l'entreprise chome), qui dit ce qu'est une reprise. Le conge parental a temps partiel que la carte dit
+/// (`conge_parental_partiel`) la deplace aussi, a son premier jour : l'indemnite se compte « entièrement sur la base de sa
+/// rémunération à temps complet » (Cass. soc. 18/03/2020, n° 16-27.825, apres CJUE 08/05/2019, C-486/18,
+/// atelier/reference/sources/salaire-de-reference-suspension/), celle des mois d'avant ce conge ; une absence qui
+/// commence plus tot l'emporte, ses mois d'avant etant aussi a temps complet.
 fn absence_qui_deplace_la_reference(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, au: &AuMois, e: &Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
     let salarie = salarie_de(e)?;
     let jours = droit::conges::JoursTravailles::de_la_fiche(&ctx.fiche_de(salarie)?, au)?;
-    crate::imprevus::debut_de_l_absence_qui_deplace_la_reference(compagnie, salarie, fin, &jours, ctx.entreprise.feries_chomes())
+    let absence = crate::imprevus::debut_de_l_absence_qui_deplace_la_reference(compagnie, salarie, fin, &jours, ctx.entreprise.feries_chomes())?;
+    Ok(match (absence, e.conge_parental_partiel) {
+        (Some(a), Some(c)) => Some(a.min(c)),
+        (a, c) => a.or(c),
+    })
 }
 
 /// Le brut que portent des lignes deja construites, sans les charger : la
