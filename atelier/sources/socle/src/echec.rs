@@ -555,7 +555,7 @@ pub struct CaseRefusee {
     pub case: CaseDeLaSaisie,
     pub cle: String,
     pub detail: String,
-    /// La case est ecrite vide (nulle, ou un texte blanc : `forme::Objet::ecrite_vide`) : si la forme l'exige, la
+    /// La case est ecrite vide (nulle, un texte blanc ou une liste sans element : `forme::Objet::ecrite_vide`) : si la forme l'exige, la
     /// personne ne l'a pas remplie (`routes::case_nommee`).
     #[serde(skip)]
     pub ecrite_vide: bool,
