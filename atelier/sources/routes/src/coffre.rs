@@ -133,7 +133,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::MotDePasseOublie,
-        geste: "Le mot de passe du logiciel est oublié : effacer le coffre pour en choisir un neuf.",
+        geste: "Mot de passe du logiciel oublié : effacer le coffre, en choisir un neuf.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: ETAT,
