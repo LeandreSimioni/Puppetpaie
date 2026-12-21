@@ -113,6 +113,8 @@ formes! {
         droit::fiche::Nir,
         droit::fiche::CodePcsEse,
         droit::fiche::Courriel,
+        droit::fiche::CodePostal,
+        droit::fiche::CodeInsee,
         droit::fiche::Idcc,
         droit::dila::Kaliarti,
         // Le nom d'une case d'une fiche : ses libelles sont dans la table des fiches, et propres a chacune.

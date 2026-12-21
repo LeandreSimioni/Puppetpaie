@@ -306,6 +306,11 @@ carte! {
         pub precarite_due: Option<bool>,
         #[champ(Fin, PrecaritePourquoi)]
         pub precarite_pourquoi: Option<String>,
+        #[champ(Fin, SalaireReconstitue)]
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+        pub salaire_reconstitue: Option<MontantUnitaire>,
+        #[champ(Fin, CongeParentalPartiel)]
+        pub conge_parental_partiel: Option<Jour>,
         #[champ(Deduit, JoursContrat)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         pub jours_contrat: Option<Jours>,

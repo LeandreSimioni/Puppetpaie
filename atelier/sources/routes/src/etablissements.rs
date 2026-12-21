@@ -41,10 +41,10 @@ fn nom(e: &Etablissement) -> String {
 }
 
 /// Ce qu'une ligne dit, sans ce qui ne se date pas : son ouverture, son NIC qui se lit dans le SIRET, la forme lisible de
-/// son adresse, d'ou vient son taux AT/MP ; une structure vide n'y est pas.
+/// son adresse, d'ou vient son taux AT/MP ; une structure vide n'y est pas. Le versement mobilite se compare a part
+/// (`meme_ligne`).
 fn comparable(e: &Etablissement) -> Etablissement {
     let taux_atmp = e.taux_atmp.clone().map(|t| droit::fiche::TauxAtmp { provenance: None, notification: None, ..t }).filter(|t| !t.est_vide());
-    let versement_mobilite = e.versement_mobilite.clone().filter(|v| !v.est_vide());
     Etablissement {
         ouverture: None,
         nic: None,
@@ -52,9 +52,18 @@ fn comparable(e: &Etablissement) -> Etablissement {
         complement_adresse_affichage: None,
         commune_affichage: None,
         taux_atmp,
-        versement_mobilite,
+        moins_de_onze_salaries: None,
+        versement_mobilite: None,
         ..e.clone()
     }
+}
+
+/// Deux lignes disent-elles la meme chose ? Ce qui se compare (`comparable`), et la coche. Une ligne qui porte encore
+/// l'ancien zero (`Etablissement::ancien_zero`) ne se compare pas par sa coche : la reecrire (`fiches::ecriture`,
+/// `deriver_etablissements`) n'est pas un changement que la compagnie fait.
+fn meme_ligne(a: &Etablissement, b: &Etablissement) -> bool {
+    use droit::fiche::cochee;
+    comparable(a) == comparable(b) && (a.ancien_zero() || b.ancien_zero() || cochee(a.moins_de_onze_salaries) == cochee(b.moins_de_onze_salaries))
 }
 
 /// Une ligne lisible : ce que la boite « Ce qui change » montre.
@@ -76,9 +85,16 @@ fn lisible(e: &Etablissement) -> String {
             morceaux.push(format!("code risque {}{}", code, taux));
         }
     }
-    if let Some(vm) = &e.versement_mobilite {
-        let taux = vm.taux.map(socle::texte::virgule).into_iter().collect::<String>();
-        morceaux.push(format!("versement mobilité {} %", taux));
+    if droit::fiche::cochee(e.moins_de_onze_salaries) {
+        morceaux.push("moins de 11 salariés dans sa zone".to_string());
+    }
+    if let Some(v) = &e.versement_mobilite {
+        if let Some(t) = v.taux {
+            morceaux.push(format!("versement mobilité {} %", socle::texte::virgule(t)));
+        }
+        if let Some(c) = &v.code_insee {
+            morceaux.push(format!("versement mobilité de la commune {}", c));
+        }
     }
     morceaux.into_iter().filter(|s| !s.trim().is_empty()).collect::<Vec<_>>().join(" · ")
 }
@@ -110,7 +126,7 @@ pub(crate) fn a_dater(anciens: &[Etablissement], nouveaux: &[Etablissement]) -> 
     for a in anciens {
         match nouveaux.iter().find(|n| nic(n) == nic(a)) {
             None => out.push(Changement { nom: nom(a), avant: a.clone(), apres: None }),
-            Some(n) if comparable(n) != comparable(a) => out.push(Changement { nom: nom(a), avant: a.clone(), apres: Some(n.clone()) }),
+            Some(n) if !meme_ligne(n, a) => out.push(Changement { nom: nom(a), avant: a.clone(), apres: Some(n.clone()) }),
             Some(_) => {}
         }
     }
@@ -176,12 +192,6 @@ pub(crate) fn ecrire(ctx: &Contexte, contenu: &mut FicheEntrepriseDatee, siege: 
         for (dite, mot) in [(o.adresse.portee().is_some(), "son adresse"), (o.code_postal.portee().is_some(), "son code postal"), (o.commune.portee().is_some(), "sa commune")] {
             if !dite {
                 griefs.push(format!("{} : {}", nom, mot));
-            }
-        }
-        if let Some(vm) = &o.versement_mobilite {
-            let paye = vm.taux.is_some_and(|t| !t.est_nul());
-            if paye && vm.code_insee.remplie().map(|c| c.trim().chars().count()) != Some(5) {
-                griefs.push(format!("{} : le code INSEE de sa commune (cinq caractères), que la DSN déclare avec le versement mobilité", nom));
             }
         }
         let Some(ouverture) = o.ouverture else {
@@ -311,18 +321,9 @@ valeur, et la date ne se devine pas. Rien n'a été enregistré.",
         precedente = valeur;
     }
 
-    // Le controle que toute lecture de la configuration fait (`droit::contexte`), sur ce qui est ouvert, avant d'ecrire :
-    // contre le bareme au 1er janvier de cette annee et de l'annee de chaque ouverture (un bareme livre sans valeur ce
-    // jour-la, `SansValeur`, ne controle rien).
+    // Le controle que toute lecture de la configuration fait (`droit::contexte`), sur ce qui est ouvert, avant d'ecrire.
     let fiche = ChampsEntreprise { siren: siege.siren.clone(), nic: siege.nic.clone(), etablissements: Some(lignes), ..ChampsEntreprise::default() };
-    let mut annees: Vec<socle::mois::Annee> = std::iter::once(ctx.aujourdhui.annee()).chain(nouvelles.iter().map(|(o, _)| o.annee())).collect();
-    annees.sort();
-    annees.dedup();
-    for an in annees {
-        if let Ok(bar) = ctx.bareme_fondu(&an.premier_jour()).map_err(|e| e.reclasser(Classe::Refuse))? {
-            droit::contexte::controler_etablissements(&fiche, &bar).map_err(|e| e.reclasser(Classe::Refuse))?;
-        }
-    }
+    droit::contexte::controler_etablissements(&fiche).map_err(|e| e.reclasser(Classe::Refuse))?;
     contenu.etablissements = Some(datee);
     Ok(())
 }

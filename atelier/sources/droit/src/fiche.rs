@@ -1294,7 +1294,7 @@ impl NumeroObjetSpectacle {
             Ok(NumeroObjetSpectacle(texte.to_string()))
         } else {
             Err(socle::refus!(
-                "« {} » n'est pas un numéro d'objet : il a {} lettres ou chiffres, sans espace, tel que le CNCS l'attribue (DSN, S21.G00.40.050)",
+                "« {} » n'est pas un numéro d'objet : il a {} lettres ou chiffres, sans espace, tel que le CNCS l'attribue",
                 texte,
                 Self::LONGUEUR
             ))
@@ -3389,6 +3389,29 @@ choix! {
 }
 
 choix! {
+    /// LE PREMIER MOIS DE L'ANNEE DES HEURES SUPPLEMENTAIRES (le contingent annuel et les paliers annuels d'une convention,
+    /// C. trav. L3121-30 et L3121-33) quand un accord collectif fixe une autre annee que l'annee civile ; vide, la case dit l'annee civile
+    /// (aucun texte en vigueur ne date l'annee ; choix de l'editeur, Leandre, 21/12/2026 :
+    /// « année civile avec une case pour changer dans avancé »).
+    pub enum DebutAnneeHeuresSupplementaires {
+        Fevrier = "février", Mars = "mars", Avril = "avril", Mai = "mai", Juin = "juin",
+        Juillet = "juillet", Aout = "août", Septembre = "septembre", Octobre = "octobre", Novembre = "novembre", Decembre = "décembre",
+    }
+}
+
+impl DebutAnneeHeuresSupplementaires {
+    /// Son mois de l'annee.
+    pub fn mois(self) -> socle::mois::MoisDeLAnnee {
+        use DebutAnneeHeuresSupplementaires as D;
+        let rang = match self {
+            D::Fevrier => 1, D::Mars => 2, D::Avril => 3, D::Mai => 4, D::Juin => 5,
+            D::Juillet => 6, D::Aout => 7, D::Septembre => 8, D::Octobre => 9, D::Novembre => 10, D::Decembre => 11,
+        };
+        socle::mois::MoisDeLAnnee::TOUS[rang]
+    }
+}
+
+choix! {
     pub enum OptionDfs { AccordCollectif = "accord_collectif", AccordCse = "accord_cse", AccordIndividuel = "accord_individuel" }
 }
 
@@ -3778,6 +3801,11 @@ cases! {
 }
 
 cases! {
+    /// L'ANCIENNE FORME du versement mobilite d'un etablissement, tapee a la main : son taux et le code INSEE de sa commune.
+    /// Elle se lit encore (une installation l'a ecrite) : un taux de zero y disait que l'etablissement n'en paie pas, ce que
+    /// dit aujourd'hui `Etablissement::moins_de_onze_salaries` ; le reste se lit desormais de son adresse et de la table de
+    /// l'Urssaf (`bareme::surcharger`). Le premier enregistrement de la fiche la reecrit dans la neuve, et n'en garde que le
+    /// code INSEE tant que l'adresse ne donne pas la commune.
     pub struct VersementMobilite, cles CaseVersementMobilite {
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         Taux(Taux) = "taux" => taux,
@@ -3787,7 +3815,8 @@ cases! {
 
 cases! {
     /// UN AUTRE ETABLISSEMENT que le siege : son SIRET (et le NIC qui s'en lit), son adresse (et la forme declaree qui se
-    /// fabrique de la lisible), son ouverture, son taux AT/MP et son versement mobilite.
+    /// fabrique de la lisible), son ouverture, son taux AT/MP, et s'il emploie moins de onze salaries dans la zone de son
+    /// versement mobilite.
     pub struct Etablissement, cles CaseEtablissement {
         Libelle(String) = "libelle" => libelle,
         Siret(Siret) = "siret" => siret,
@@ -3801,7 +3830,52 @@ cases! {
         Commune(CommuneEmployeur) = "commune" => commune,
         Ouverture(Jour) = "ouverture" => ouverture,
         TauxAtmp(TauxAtmp) = "taux_atmp" => taux_atmp,
+        /// Moins de onze salaries dans la zone de sa commune : il n'y paie pas le versement mobilite (CGCT, L. 2333-64, I :
+        /// « l'effectif salarie employe dans chacune des zones »).
+        MoinsDeOnzeSalaries(bool) = "moins_de_onze_salaries" => moins_de_onze_salaries,
         VersementMobilite(VersementMobilite) = "versement_mobilite" => versement_mobilite,
+    }
+}
+
+impl Etablissement {
+    /// L'ANCIENNE FORME ECRIVAIT UN TAUX DE ZERO (`VersementMobilite`) : il disait soit que la commune de l'etablissement
+    /// n'avait pas de versement mobilite, soit qu'il y employait moins de onze salaries. La table de l'Urssaf tranche au
+    /// jour de la paie (`moins_de_onze_au`, `bareme::versements_mobilite`).
+    pub fn ancien_zero(&self) -> bool {
+        self.versement_mobilite.as_ref().and_then(|v| v.taux).is_some_and(Taux::est_nul)
+    }
+
+    /// IL EMPLOIE MOINS DE ONZE SALARIES DANS LA ZONE DE SA COMMUNE, au jour `jour` : la coche. L'ancien zero
+    /// (`ancien_zero`) ne le disait que si sa commune avait un versement mobilite ce jour-la ; sans elle, ou sans commune
+    /// connue, il ne dit rien de l'effectif.
+    pub fn moins_de_onze_au(&self, jour: &Jour) -> R<bool> {
+        if cochee(self.moins_de_onze_salaries) {
+            return Ok(true);
+        }
+        if !self.ancien_zero() {
+            return Ok(false);
+        }
+        match self.commune_du_versement_mobilite()? {
+            Some(c) => Ok(crate::mobilite::de_la_commune(&c, jour)?.vm.is_some()),
+            None => Ok(false),
+        }
+    }
+
+    /// LA COMMUNE DE SON ADRESSE, par son code postal et le nom ecrit (`communes::de_l_adresse`).
+    pub fn commune_de_l_adresse(&self) -> R<Option<crate::communes::CommuneDeLaPoste>> {
+        match self.code_postal.portee() {
+            Some(cp) => crate::communes::de_l_adresse(cp.as_ref(), self.commune_affichage.remplie().or(self.commune.portee()).as_deref()),
+            None => Ok(None),
+        }
+    }
+
+    /// LA COMMUNE DE SON VERSEMENT MOBILITE : celle de son adresse ; sinon (un CEDEX, un nom que La Poste n'ecrit pas
+    /// ainsi) le code INSEE que l'ancienne forme a ecrit (`VersementMobilite`), qui disait deja la commune.
+    pub fn commune_du_versement_mobilite(&self) -> R<Option<CodeInsee>> {
+        Ok(match self.commune_de_l_adresse()? {
+            Some(c) => Some(c.code_insee),
+            None => self.versement_mobilite.as_ref().and_then(|v| v.code_insee.clone()),
+        })
     }
 }
 
@@ -3987,7 +4061,7 @@ fiche! {
     pieces CasePieceEntreprise {
         /// LES CASES DE L'ENTREPRISE QUE SEUL LE CALCUL D'UN SALARIE AU MOIS LIT : la subrogation de son maintien, le
         /// jour de son versement, sa prevoyance et sa sante, son plafond a temps partiel, sa sante pendant une suspension
-        /// non indemnisee (`natures::AuMois`).
+        /// non indemnisee, le debut de l'annee de ses heures supplementaires (`natures::AuMois`).
         permanent: Permanent, CasesDesPermanents, crate::natures::AuMois {
             SubrogationIj(Subrogation) = "subrogation_ij" => subrogation_ij,
             DateDeVersementPermanents(crate::versement::Versement) = "date_de_versement_permanents" => date_de_versement_permanents,
@@ -3995,6 +4069,7 @@ fiche! {
             PlafondTempsPartiel(PlafondTempsPartiel) = "plafond_temps_partiel" => plafond_temps_partiel,
             SantePermanents(SantePermanents) = "sante_permanents" => sante_permanents,
             SanteSuspensionNonIndemnisee(SanteSuspension) = "sante_suspension_non_indemnisee" => sante_suspension_non_indemnisee,
+            DebutAnneeHeuresSupplementaires(DebutAnneeHeuresSupplementaires) = "debut_annee_heures_supplementaires" => debut_annee_heures_supplementaires,
         }
         /// LES CASES D'UNE COMPAGNIE QUI EMPLOIE DES PERMANENTS : « au moins cinquante salaries », que seule la case
         /// « emploie des permanents » cochee ouvre (`ChampsEntreprise::avec_permanents`).

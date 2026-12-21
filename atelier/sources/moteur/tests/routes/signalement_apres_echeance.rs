@@ -30,32 +30,11 @@ fn la_fin_signalee_apres_l_echeance_de_la_dsn_part_le_jour_de_son_delai() {
     std::fs::write(sc.join("gestes.jsonl"), gestes.join("\n") + "\n").unwrap();
     let (_, c) = rejouer_dossier(&sc, &d);
 
-    // Cinquante salaries et plus depuis cinq ans (CSS L. 130-1, II), et la fiche le dit : la DSN est due le 5. La surcouche dit ce que le
-    // bareme exige a cet effectif (`seuils_effectif` du socle 2026).
+    // Cinquante salaries et plus depuis cinq ans (CSS L. 130-1, II), et la fiche le dit : la DSN est due le 5. Le socle pose ce que le
+    // bareme exige a cet effectif (`seuils_effectif`) ; la surcouche ne dit que le versement mobilite.
     ecrire(&c, "config/effectifs.json", &json!({"quoi": "effectifs du banc", "annees": (2021..=2025).map(|a| (a.to_string(), json!({"A01": {"valeur": 60}}))).collect::<serde_json::Map<String, Value>>()}));
     let mut bareme = json!({"annee": 2026, "socle": 2026});
-    let surcouche: Value = serde_json::from_str(
-        r#"{
-        "versement_mobilite": "aucun",
-        "cotisations_dsn": {"049": {"taux": 0.35, "base": "brut_x115"}},
-        "rubriques": {"autres_2": {"taux_pat": 0.35, "base": "brut_x115"}},
-        "par_statut": {"technicien": {
-            "cotisations_dsn": {"049": {"taux": 0.5, "base": "brut_x115"}},
-            "rubriques": {"autres_2": {"taux_pat": 0.5, "base": "brut_x115"}},
-            "reduction_generale": {"tdelta": 0.3821}
-        }},
-        "par_nature": {"permanent": {
-            "cotisations_dsn": {"049": {"taux": 0.5, "base": "brut_x115", "base78": "brut"}, "128": {"taux": 1.0}},
-            "rubriques": {"autres_2": {"taux_pat": 0.5, "base": "brut_x115"}},
-            "rubriques_ajoutees": {"autres_4": {"taux_pat": 1.0, "composants": [1.0]}},
-            "par_statut": {"artiste": {
-                "cotisations_dsn": {"049": {"taux": 0.35}},
-                "rubriques": {"autres_2": {"taux_pat": 0.35}}
-            }}
-        }}
-    }"#,
-    )
-    .unwrap();
+    let surcouche = json!({"versement_mobilite": "aucun"});
     bareme.as_object_mut().unwrap().extend(surcouche.as_object().unwrap().clone());
     ecrire(&c, "config/baremes/2026.json", &bareme);
 

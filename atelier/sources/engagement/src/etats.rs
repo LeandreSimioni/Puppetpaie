@@ -1908,14 +1908,21 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
         }
         Ok((valides.collect(), versements))
     })();
-    let versements = |garder: &dyn Fn(&Objet) -> R<bool>, ajouter: &dyn Fn(&mut droit::plafond::AnneeAnterieure, &Paie) -> R<()>| -> R<Vec<droit::plafond::AnneeAnterieure>> {
+    let versements = |garder: &dyn Fn(&Objet) -> R<bool>, sans_page: &dyn Fn(&Objet) -> R<bool>, ajouter: &dyn Fn(&mut droit::plafond::AnneeAnterieure, &Paie) -> R<()>| -> R<Vec<droit::plafond::AnneeAnterieure>> {
         let mut out = Vec::new();
         for (o, fait) in &lus.as_ref().map_err(Clone::clone)?.1 {
             let o = o.clone()?;
-            if garder(&o)? {
-                let mut a = droit::plafond::AnneeAnterieure::debut();
-                ajouter(&mut a, &fait.en_paie(&derniere_paie(ctx, compagnie, &o, mois)?, mois))?;
-                out.push(a);
+            if !garder(&o)? {
+                continue;
+            }
+            match derniere_paie(ctx, compagnie, &o, mois) {
+                Ok(p) => {
+                    let mut a = droit::plafond::AnneeAnterieure::debut();
+                    ajouter(&mut a, &fait.en_paie(&p, mois))?;
+                    out.push(a);
+                }
+                Err(e) if e.refuse_un_chapitre() && !sans_page(&o)? => {}
+                Err(e) => return Err(e),
             }
         }
         Ok(out)
@@ -1942,11 +1949,11 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
         for (v, a) in &lus.as_ref().map_err(Clone::clone)?.0 {
             match a {
                 Ok(a) => out.push(a.plafond),
-                Err(e) if e.refuse_un_chapitre() && !se_regularise_sans_page(ctx, mois, v)? => {}
+                Err(e) if e.refuse_un_chapitre() && !se_regularise_sans_page(ctx, mois, v.objet())? => {}
                 Err(e) => return Err(e.clone()),
             }
         }
-        out.extend(versements(&|_| Ok(true), &crate::calcul::ajouter_a_l_annee)?);
+        out.extend(versements(&|_| Ok(true), &|o| se_regularise_sans_page(ctx, o.dernier_mois()?.ok_or_else(|| socle::fichiers::absent("fin"))?, o), &crate::calcul::ajouter_a_l_annee)?);
         Ok(out)
     })();
     let intermittentes = (|| -> R<Vec<droit::plafond::AnneeAnterieure>> {
@@ -1956,7 +1963,7 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
                 out.push(a.clone()?.retraite.ok_or_else(|| refus(format!("{} : la paie d'intermittent de {} ne dit pas ce qu'elle apporte à l'année de sa retraite : le signaler au développeur.", qui_de(ctx, v.objet()), mois)))?);
             }
         }
-        out.extend(versements(&contrat_intermittent, &crate::calcul::ajouter_a_la_retraite_de_l_annee)?);
+        out.extend(versements(&contrat_intermittent, &|_| Ok(true), &crate::calcul::ajouter_a_la_retraite_de_l_annee)?);
         Ok(out)
     })();
     // Ce que chaque paie validee compte pour la limite de la prevoyance : ce que son apport porte ; un apport ecrit avant
@@ -1990,16 +1997,17 @@ fn page_a_recalculer(mois: Mois) -> Echec {
     )
 }
 
-/// LA PAIE DE `mois` DE L'ENGAGEMENT VALIDE `v`, DONT LE CHAPITRE EST ECRIT REFUSE (`Echec::refuse_un_chapitre`), SE
+/// LA PAIE DE `mois` DE L'ENGAGEMENT VALIDE `o`, DONT LE CHAPITRE EST ECRIT REFUSE (`Echec::refuse_un_chapitre`), SE
 /// REGULARISERAIT-ELLE ? Sur ce que son calcul lirait (`calcul::fiche_de_l_engagement`) : l'emploi de la carte
 /// (`emploi_de_la_carte`, qui l'emporte sur la fiche, `droit::emplois::emploi_de`), ou la fiche du salarie au debut du
 /// contrat, ou, paye au mois, au debut de chaque periode ou sa paie se coupe pour la fiche (`periodes::jours_de_la_fiche`,
 /// ce que `periodes::bornes` coupe) : seule celle d'un artiste ne se regularise pas (`droit::plafond::se_regularise`). Une
 /// paie qui ne se calcule pas ne ferme donc pas le plafond d'un autre mois (`lire_les_apports`). Seul l'emploi que la carte
 /// porte aujourd'hui se lit : un avenant qui change l'emploi en cours de mois n'y coupe rien, ce qui ne joue que quand le
-/// calcul de la paie refuse.
-fn se_regularise_sans_page(ctx: &Contexte, mois: Mois, v: &Valide) -> R<bool> {
-    let carte = v.objet().carte();
+/// calcul de la paie refuse. Le versement d'un rappel sur un contrat fini, dont la derniere paie a un chapitre refuse,
+/// se lit de meme, au dernier mois du contrat : celui d'un artiste n'entre pas dans la masse, et ne la ferme donc pas.
+fn se_regularise_sans_page(ctx: &Contexte, mois: Mois, o: &Objet) -> R<bool> {
+    let carte = o.carte();
     let qui = crate::salarie_nomme(ctx, carte.salarie.as_ref());
     let regularise = |s: droit::fiche::Statut| droit::plafond::se_regularise(s == droit::fiche::Statut::Artiste);
     if let Some(s) = crate::emploi_de_la_carte(ctx, carte, &qui)?.ecrit.statut {

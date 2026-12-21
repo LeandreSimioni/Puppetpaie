@@ -605,11 +605,11 @@ pub enum SituationDuTaux {
 impl SituationDuTaux {
     pub fn libelle(self) -> &'static str {
         match self {
-            SituationDuTaux::Valide => "taux DGFiP en cours de validite",
-            SituationDuTaux::Perime => "taux DGFiP perime -- ce n'est plus le taux du salarie",
-            SituationDuTaux::Bareme => "aucun taux personnalise : c'est le bareme qui s'applique",
+            SituationDuTaux::Valide => "taux transmis par les impôts, en cours de validité",
+            SituationDuTaux::Perime => "taux transmis par les impôts, périmé : ce n'est plus le taux du salarié",
+            SituationDuTaux::Bareme => "aucun taux personnalisé : c'est le barème qui s'applique",
             SituationDuTaux::Inconnu => "aucun taux connu",
-            SituationDuTaux::SansNir => "pas de NIR : la DGFiP n'a personne a qui repondre",
+            SituationDuTaux::SansNir => "pas de numéro de sécurité sociale : les impôts ne donnent pas de taux sans lui",
         }
     }
 }

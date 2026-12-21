@@ -35,6 +35,8 @@ pub fn lancer(nom: &str, args: &[socle::ligne::Argument]) -> Option<std::process
         // Les codes (LEGI) et les conventions collectives (KALI) releves chez la DILA, dans `atelier/reference/sources`.
         // Les tables des missions a l'etranger de la DGFiP, relevees avant chaque publication.
         "releve-missions" => super::releve::missions::commande(args),
+        // Les tables livrees tirees d'un texte depose entier (le versement mobilite, les communes), reduites a ce qu'on en lit.
+        "reduire-tables" => super::releve::tables_livrees::commande(args),
         "releve-codes" => super::releve::codes::commande(args),
         "releve-conventions" => super::releve::conventions::commande(args),
         // Outil d'atelier : la veille du contexte d'un sous-agent (`guet.rs`).

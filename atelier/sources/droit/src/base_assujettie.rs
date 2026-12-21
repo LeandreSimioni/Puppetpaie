@@ -90,6 +90,9 @@ impl BaseAssujettie {
                 | BaseAssujettie::BruteDeplafonnee
                 | BaseAssujettie::ExceptionnelleAgircArrco
                 | BaseAssujettie::PlafonneeExceptionnelleAgircArrco
+                // L'assiette du versement mobilite (57) : celle de la securite sociale, que la deduction abat comme le
+                // bulletin (`bareme.json`, `deduction_forfaitaire.rubriques_abattues`).
+                | BaseAssujettie::VersementMobilite
         )
     }
 

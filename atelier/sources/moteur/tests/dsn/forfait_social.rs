@@ -23,9 +23,8 @@ use crate::outils::{dossier_de_test, adresse, ecrire, grandeur, individu, le_moi
 const JOUR: &str = "2026-12-01";
 
 /// Les Treteaux du banc, la carte de FULLER de novembre 2026 encore en saisie, avec `effectifs` salaries de 2021 a 2025.
-/// `du` : le seuil est franchi, et la compagnie a la surcouche qu'un tel effectif demande (`seuils_effectif` du socle
-/// 2026 : la formation a 1 % a partir de onze, le versement mobilite dit). La carte validee ensuite ; la DSN de novembre,
-/// son texte.
+/// `du` : le seuil est franchi (le socle pose alors ce qu'un tel effectif demande, `seuils_effectif`), et la surcouche ne
+/// dit que le versement mobilite. La carte validee ensuite ; la DSN de novembre, son texte.
 fn novembre_a(effectifs: [u32; 5], du: bool, test: &str) -> (PathBuf, String) {
     let d = dossier_de_test("forfait_social", test);
     let sc = d.join("scenario");
@@ -40,13 +39,7 @@ fn novembre_a(effectifs: [u32; 5], du: bool, test: &str) -> (PathBuf, String) {
         let mut bareme = surcouche_ecrite(&c);
         fondre(
             &mut bareme,
-            json!({
-                "versement_mobilite": "aucun",
-                "par_nature": {"permanent": {
-                    "cotisations_dsn": {"128": {"taux": 1.0}},
-                    "rubriques_ajoutees": {"autres_4": {"taux_pat": 1.0, "composants": [1.0]}}
-                }}
-            }),
+            json!({"versement_mobilite": "aucun"}),
         );
         ecrire(&c, "config/baremes/2026.json", &bareme);
     }

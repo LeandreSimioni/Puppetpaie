@@ -3,7 +3,8 @@
 // questions à poser (q), le code de la demande (code), l'adresse de la compagnie (a) et l'objet de la réponse (s).
 // Elle charge le formulaire que le moteur publie (formulaires/<f>.js, qui appelle ficheFormulaire), dessine les
 // questions que le lien nomme, vérifie ce que leur forme dit (une politesse : le logiciel revérifie tout à la relève),
-// puis compose la réponse selon la grammaire du formulaire et ouvre la messagerie du salarié. Elle ne garde rien :
+// puis compose la réponse selon la grammaire du formulaire et ouvre la messagerie du salarié. Après un code postal, elle
+// charge ses communes (communes/<deux premiers chiffres>.js, qui appelle ficheCommunes). Elle ne garde rien :
 // ni stockage, ni requête.
 "use strict";
 
@@ -90,8 +91,8 @@
 
   var lien = null;
   var formulaire = null;
-  // Par clé : { question, bloc, champ, aucun, choix, faute }. Sans prototype : une clé du lien comme « constructor »
-  // n'y trouve rien.
+  // Par clé : { question, bloc, champ, liste (les communes d'un code postal), cpDeLaListe, aucun, choix, faute }.
+  // Sans prototype : une clé du lien comme « constructor » n'y trouve rien.
   var cases = Object.create(null);
 
   function element(nom, classe, texte) {
@@ -123,7 +124,7 @@
     if (q.forme !== "choix") titre.htmlFor = id;
     if (q.facultative) titre.appendChild(element("span", "facultatif", " (facultatif)"));
     bloc.appendChild(titre);
-    var c = { question: q, bloc: bloc, champ: null, aucun: null, choix: [], faute: element("p", "faute cache") };
+    var c = { question: q, bloc: bloc, champ: null, liste: null, cpDeLaListe: null, aucun: null, choix: [], faute: element("p", "faute cache") };
     if (q.forme === "choix") {
       var liste = element("div", "choix");
       (q.choix || []).forEach(function (ch) {
@@ -165,6 +166,15 @@
       champ.addEventListener("input", function () { c.faute.classList.add("cache"); });
       bloc.appendChild(champ);
       c.champ = champ;
+      // Une commune : la liste de son code postal, qui remplace la case quand La Poste le connaît (poserLesCommunes).
+      if (q.forme === "commune") {
+        var communesDuCp = document.createElement("select");
+        communesDuCp.className = "cache";
+        communesDuCp.autocomplete = q.autocomplete || "off";
+        communesDuCp.addEventListener("change", function () { c.faute.classList.add("cache"); });
+        bloc.appendChild(communesDuCp);
+        c.liste = communesDuCp;
+      }
     }
     if (q.aide) bloc.appendChild(element("p", "aide", q.aide));
     // L'explication longue que le formulaire déclare : derrière « En savoir plus », sans script.
@@ -220,6 +230,7 @@
 
   function valeur(c) {
     if (c.aucun && c.aucun.checked) return formulaire.reponse.aucun;
+    if (c.liste && !c.liste.classList.contains("cache")) return c.liste.value;
     if (c.champ) return c.champ.value.trim();
     for (var i = 0; i < c.choix.length; i++) if (c.choix[i].checked) return c.choix[i].value;
     return "";
@@ -232,6 +243,94 @@
     c.faute.textContent = faute || "";
     c.faute.classList.toggle("cache", !faute);
     return !faute;
+  }
+
+  // ---------------------------------------------------------------- les communes de La Poste
+
+  // Par les deux premiers chiffres d'un code postal : ses codes postaux et leurs communes, tels que communes/<deux>.js
+  // les donne (il appelle ficheCommunes) ; null tant qu'il se charge ; vide s'il ne se charge pas (la commune s'écrit).
+  var communes = Object.create(null);
+
+  window.ficheCommunes = function (debut, parCodePostal) {
+    communes[debut] = parCodePostal;
+    poserLesCommunes();
+  };
+
+  // Le code postal qu'une question « commune » suit, cinq chiffres, ou "".
+  function codePostalDe(c) {
+    var q = cases[c.question.communes_du];
+    var cp = q && q.champ ? q.champ.value.replace(/\s/g, "") : "";
+    return /^\d{5}$/.test(cp) ? cp : "";
+  }
+
+  function chargerLesCommunes(cp) {
+    var debut = cp.slice(0, 2);
+    if (debut in communes) return;
+    communes[debut] = null;
+    var s = document.createElement("script");
+    s.src = "communes/" + debut + ".js";
+    s.onerror = function () { communes[debut] = Object.create(null); poserLesCommunes(); };
+    document.body.appendChild(s);
+  }
+
+  // Comme le moteur compare un nom à celui de La Poste (droit::communes) : capitales sans accents, « SAINT » en « ST ».
+  function comparable(t) {
+    return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim()
+      .split(" ").map(function (m) { return m === "SAINT" ? "ST" : m === "SAINTE" ? "STE" : m; }).join(" ");
+  }
+
+  // Une commune se choisit dans la liste de son code postal quand La Poste la connaît ; sinon (un CEDEX, une adresse à
+  // l'étranger, la liste pas encore chargée), elle s'écrit.
+  function poserLesCommunes() {
+    Object.keys(cases).forEach(function (cle) {
+      var c = cases[cle];
+      if (!c.liste) return;
+      var cp = codePostalDe(c);
+      var parCp = cp ? communes[cp.slice(0, 2)] : null;
+      var liste = parCp && parCp[cp];
+      if (liste && liste.length) {
+        if (c.cpDeLaListe !== cp) {
+          var ecrite = comparable(c.champ.value);
+          c.liste.textContent = "";
+          if (liste.length > 1) {
+            var vide = document.createElement("option");
+            vide.value = "";
+            vide.textContent = "— à choisir —";
+            c.liste.appendChild(vide);
+          }
+          // Chaque commune : ce que la liste en montre, son acheminement (ce que la réponse écrit), son nom.
+          liste.forEach(function (commune) {
+            var o = document.createElement("option");
+            o.value = commune[1];
+            o.textContent = commune[0];
+            if (ecrite && (comparable(commune[1]) === ecrite || comparable(commune[2]) === ecrite)) o.selected = true;
+            c.liste.appendChild(o);
+          });
+          c.cpDeLaListe = cp;
+        }
+        c.champ.classList.add("cache");
+        c.champ.removeAttribute("id");
+        c.liste.id = "q-" + cle;
+        c.liste.classList.remove("cache");
+      } else {
+        if (c.cpDeLaListe && c.liste.value) c.champ.value = c.liste.value;
+        c.cpDeLaListe = null;
+        c.liste.classList.add("cache");
+        c.liste.removeAttribute("id");
+        c.champ.id = "q-" + cle;
+        c.champ.classList.remove("cache");
+      }
+    });
+  }
+
+  function quandLeCodePostalChange() {
+    Object.keys(cases).forEach(function (cle) {
+      var c = cases[cle];
+      if (!c.liste) return;
+      var cp = codePostalDe(c);
+      if (cp) chargerLesCommunes(cp);
+    });
+    poserLesCommunes();
   }
 
   // ---------------------------------------------------------------- la réponse
@@ -317,6 +416,11 @@
       zone.appendChild(c.bloc);
     });
     montrerLesConditions();
+    // Le code postal que suit une commune : à chaque chiffre, la liste de ses communes.
+    Object.keys(cases).forEach(function (cle) {
+      var cp = cases[cle].liste && cases[cases[cle].question.communes_du];
+      if (cp && cp.champ) cp.champ.addEventListener("input", quandLeCodePostalChange);
+    });
     var chapeau = $("chapeau");
     chapeau.textContent = "";
     chapeau.appendChild(document.createTextNode("Ta réponse ira à "));

@@ -247,6 +247,13 @@ impl SorteDeFiche for FicheEntrepriseDatee {
     fn entete(ctx: &Contexte, _cle: Option<&()>, _p: &ChampsEntreprise) -> R<super::rendue::EnteteDeLaFiche> {
         super::rendue::entete_de_l_employeur(ctx)
     }
+    fn proposer(plate: &mut ChampsEntreprise, changees: Option<&[CaseDeFiche]>) -> R<Vec<CaseDeFiche>> {
+        let cp = plate.code_postal.clone();
+        Ok(match super::rendue::proposer_la_commune(cp.as_ref().map(|c| c.as_ref()), &mut plate.commune_affichage, changees, CaseEntreprise::CodePostal.into())? {
+            true => vec![CaseEntreprise::CommuneAffichage.into()],
+            false => Vec::new(),
+        })
+    }
     fn differentes(a: &ChampsEntreprise, b: &ChampsEntreprise) -> Vec<CaseDeFiche> {
         a.cases_differentes(b)
     }
@@ -575,9 +582,9 @@ impl SorteDeFiche for FicheSalarieDatee {
         if let (Some(_), Some(a), Some(b)) = (cle, avant.code_salarie.remplie(), apres.code_salarie.remplie()) {
             if a != b && apres.nir.portee().is_none() && avant.nir.portee().is_none() {
                 return Err(refus(format!(
-                    "Le matricule de cette fiche passerait de {} a {}, et le salarie n'a pas de NIR : il est declare sous un numero \
-                     technique temporaire qui FINIT par son matricule. Le changer ferait apparaitre un deuxieme individu dans la DSN, \
-                     que rien ne rattacherait au premier. Saisir d'abord le NIR notifie par la caisse.",
+                    "Le matricule de cette fiche passerait de {} à {}, et le salarié n'a pas de numéro de sécurité sociale : il est \
+                     déclaré sous un numéro provisoire qui finit par son matricule. Le changer ferait de lui une deuxième personne pour \
+                     les organismes. Saisissez d'abord le numéro que la caisse lui a donné.",
                     a, b
                 )));
             }
@@ -688,8 +695,8 @@ impl SorteDeFiche for FicheSpectacleDatee {
         ctx.spectacle_brut(cle?.as_str())
     }
     /// L'EN-TETE D'UN SPECTACLE : son titre (« Nouveau spectacle » pour une fiche neuve, « Spectacle à nommer » pour un
-    /// numero que l'import a lu sans titre, sinon le titre, ou la cle), puis son numero d'objet, ou sa cle ; une fiche
-    /// neuve dit d'ou viendra sa cle. Une fiche titree montre son cout de l'annee, que la route `couts` range par titre.
+    /// numero que l'import a lu sans titre, sinon le titre, ou la cle), puis son numero d'objet, ou sa cle.
+    /// Une fiche titree montre son cout de l'annee, que la route `couts` range par titre.
     fn entete(ctx: &Contexte, cle: Option<&IdSpectacle>, p: &ChampsSpectacle) -> R<super::rendue::EnteteDeLaFiche> {
         let titre = p.titre.as_deref().filter(|t| !t.is_empty());
         // Le cout se lit sous le titre tel que `couts` le range.
@@ -697,7 +704,7 @@ impl SorteDeFiche for FicheSpectacleDatee {
         let numero = p.ecrite(droit::fiche::CaseSpectacle::NumeroObjet.into()).mot().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
         let titre = titre.map(str::trim).filter(|t| !t.is_empty());
         Ok(match cle {
-            None => super::rendue::EnteteDeLaFiche::de("Nouveau spectacle".to_string(), None, Some("La clé de la fiche se fabrique à l'enregistrement.")),
+            None => super::rendue::EnteteDeLaFiche::de("Nouveau spectacle".to_string(), None, None),
             Some(c) => {
                 let titre = match titre {
                     Some(t) if !crate::ouverture::a_nommer(Some(t)) => t.to_string(),
@@ -888,8 +895,8 @@ fn deriver_siren_nic(p: &mut ChampsEntreprise, source: &dyn Fn(CaseDeFiche) -> b
 
 /// LES AUTRES ETABLISSEMENTS S'ECRIVENT COMME LE SIEGE : le NIC se lit dans le SIRET (ses cinq derniers chiffres),
 /// l'adresse et la commune declarees se fabriquent depuis leur forme lisible comme celles du siege (`champs::normaliser`
-/// de sa ligne), puis se lisent par leur type (ce qu'il refuse se dit, l'etablissement nomme) ; un versement mobilite
-/// sans aucune case dite n'en est pas un. Le code risque et le taux se sont types a la porte.
+/// de sa ligne), puis se lisent par leur type (ce qu'il refuse se dit, l'etablissement nomme) ; l'ancienne forme du
+/// versement mobilite se reecrit dans la neuve. Le code risque et le taux se sont types a la porte.
 fn deriver_etablissements(p: &mut ChampsEntreprise) -> R<Vec<FauteDeCase>> {
     use droit::fiche::{CaseEntreprise as E, CommuneEmployeur, LigneAdresse};
     let mut fautes = Vec::new();
@@ -897,6 +904,7 @@ fn deriver_etablissements(p: &mut ChampsEntreprise) -> R<Vec<FauteDeCase>> {
     let fiche = champs::fiche(NomDeFiche::Entreprise)?;
     let regle = |cle: E| fiche.iter().find(|c| c.cle == cle.into()).cloned();
     let (adresse, commune) = (regle(E::Adresse), regle(E::Commune));
+    let aujourdhui = droit::contexte::aujourdhui()?;
     for o in lignes.iter_mut() {
         if let Some(siret) = o.siret.as_ref() {
             o.nic = Some(siret.nic());
@@ -924,8 +932,21 @@ fn deriver_etablissements(p: &mut ChampsEntreprise) -> R<Vec<FauteDeCase>> {
                 Err(e) => faute(Some(e.phrase)),
             }
         }
-        if o.versement_mobilite.as_ref().is_some_and(droit::fiche::VersementMobilite::est_vide) {
-            o.versement_mobilite = None;
+        // L'ancienne forme du versement mobilite se reecrit dans la neuve. Son taux de zero devient la coche si la commune
+        // de l'etablissement a un versement mobilite ce jour (il ne pouvait dire que l'effectif), et s'efface sinon (il
+        // disait l'absence de ce versement) ; sans commune connue, la forme reste telle qu'elle est ecrite, et la paie
+        // demande la commune ou la coche (`Etablissement::moins_de_onze_au`). Le code INSEE qu'elle portait ne s'efface
+        // que lorsque l'adresse donne la commune (`droit::bareme::surcharger` lit l'une, sinon l'autre) ; un taux non
+        // nul, que la table de l'Urssaf remplace, ne se garde pas.
+        let reste_ecrite = o.ancien_zero() && o.commune_du_versement_mobilite()?.is_none();
+        if !reste_ecrite {
+            if o.moins_de_onze_au(&aujourdhui)? {
+                o.moins_de_onze_salaries = Some(true);
+            }
+            o.versement_mobilite = match o.commune_de_l_adresse()? {
+                Some(_) => None,
+                None => o.versement_mobilite.take().and_then(|v| v.code_insee).map(|c| droit::fiche::VersementMobilite { code_insee: Some(c), taux: None }),
+            };
         }
     }
     Ok(fautes)

@@ -3,12 +3,12 @@
  "global": "Freemium_legi_global_20261108-140000.tar.gz",
  "texte": "Code du travail",
  "legitext": "LEGITEXT000006072050",
- "livraisons_lues": 37,
- "livraisons_totales": 37,
+ "livraisons_lues": 46,
+ "livraisons_totales": 46,
  "complet": true,
- "derniere_livraison": "20261211-214211",
+ "derniere_livraison": "20261220-212727",
  "changes_depuis_le_global": [],
- "releve_le": "2026-12-12",
+ "releve_le": "2026-12-21",
  "articles": {
   "D1221-23": {
    "debut": "2008-05-01",
@@ -780,6 +780,19 @@
      "fichier": "L1226-14-20080501.xml",
      "fin": "2999-01-01",
      "id": "LEGIARTI000006900981"
+    }
+   ]
+  },
+  "L1226-16": {
+   "debut": "2008-05-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000006900983",
+   "versions": [
+    {
+     "debut": "2008-05-01",
+     "fichier": "L1226-16-20080501.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000006900983"
     }
    ]
   },

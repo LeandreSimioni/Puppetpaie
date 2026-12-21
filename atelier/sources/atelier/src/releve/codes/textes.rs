@@ -126,7 +126,7 @@ pub static TEXTES: &[Texte] = &[
             // franchissement de son seuil de onze se comptent selon L130-1 du
             // code de la securite sociale -- cinq ans pour le franchir a la
             // hausse, et une annee sous le seuil fait recourir le delai (le
-            // controle `seuils_effectif` de `contexte.rs`).
+            // `franchir_les_seuils` de `contexte.rs`).
             Domaine { cle: "assujettissement_fiscal", titre: "Qui doit la formation professionnelle et la taxe d'apprentissage (bloc S21.G00.44 de la DSN)", numeros: &["L6131-1", "L6241-1-1", "L6331-1 A", "L6331-1", "L6331-3", "D6331-72", "L6321-9"] },
             // LE TEMPS PARTIEL ET LA DUREE LEGALE. R242-2
             // du code de la securite sociale permet a l'employeur de corriger
@@ -205,6 +205,9 @@ pub static TEXTES: &[Texte] = &[
             // majeure d'un CDI (L1234-12, L1234-13), la periode d'essai
             // (L1221-25, L1221-26 : un delai de prevenance, pas un preavis).
             Domaine { cle: "preavis_non_effectue", titre: "Le preavis non effectue : ce que chaque fin de contrat en fait", numeros: &["L1237-1", "L1237-2", "L1226-4", "L1226-12", "L1226-14", "L1234-12", "L1234-13", "L1221-25", "L1221-26"] },
+            // L'INDEMNITE SPECIALE DE L'INAPTITUDE PROFESSIONNELLE (L1226-14, au domaine du preavis) : son salaire, celui qu'il
+            // aurait recu s'il avait continue a travailler (L1226-16 ; `engagement::solde::salaire_reconstitue_propose`).
+            Domaine { cle: "indemnite_speciale", titre: "L'indemnite speciale de licenciement : son salaire", numeros: &["L1226-16"] },
             // UN MOIS ENTIER DE SUSPENSION NON REMUNEREE : lus dans l'entrepot par la recherche du jour
             // (`atelier/reference/sources/suspension-non-remuneree/legi-extrait-code-du-travail-20261015.md`), suivis
             // depuis. Le conge parental d'education (L1225-54 : sa duree compte pour moitie dans l'anciennete,

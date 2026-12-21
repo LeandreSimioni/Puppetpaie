@@ -30,8 +30,3 @@ est la référence citée sous l'aide des cases « Nourri le midi » et « Nourr
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
 
 - `legifrance-arrete-20060703-indemnites-de-mission-20261103.txt` : `d109d1a0b5b6034f2cb1d76cef00aaf4ffbbce1566432b085049c1969bc38dbb`
-
-**Le lien.** L'aide des cases « nourri le midi » et « nourri le soir » d'une ligne de frais renvoie au texte sur Légifrance
-(`engagement::TexteDesFrais::Arrete2006`), par son ELI : `https://www.legifrance.gouv.fr/eli/arrete/2006/7/3/BUDB0620004A/jo/texte`.
-C'est une inférence : le texte déposé ne porte que son NOR (BUDB0620004A), et l'adresse suit la forme de l'ELI que porte
-le texte déposé de l'arrêté du 4 septembre 2025 (`../dfs/arrete-2025-frais-professionnels/`).

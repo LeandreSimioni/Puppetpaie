@@ -29,8 +29,8 @@
 //! La table vit a cote du code (`donnees/urssaf-codes-types-personnel.csv`, la
 //! copie de la source `urssaf-codes-types-personnel` de `sources.json`) : le
 //! calcul d'un mois depend de la version du logiciel, pas de la veille du
-//! poste -- c'est ce qui rend le rejeu possible. ATTENTION, ses dates sont en
-//! AAAA-JJ-MM (l'AGS passe a 0,25 le << 2024-01-07 >>, le 1er juillet 2024).
+//! poste -- c'est ce qui rend le rejeu possible. Ses dates sont en AAAA-MM-JJ
+//! (releve du 21/12/2026 : `atelier/reference/sources/urssaf-codes-types-personnel-20261221.LISEZ-MOI.md`).
 //! Preuves : `tests/calcul/bordereau.rs`, dont le rejeu des 75 bordereaux
 //! (`tests/donnees/bordereaux-reels.json`).
 
@@ -84,15 +84,14 @@ struct Ligne {
 
 type Table = HashMap<CodeCtp, Vec<Ligne>>;
 
-/// Une date de la table : AAAA-JJ-MM, sauf quand le jour depasse 12 (alors
-/// AAAA-MM-JJ) ; vide, rien.
+/// Une date de la table : AAAA-MM-JJ ; vide, rien.
 fn date_table(texte: &str) -> R<Option<Jour>> {
     let texte = texte.trim();
     if texte.is_empty() {
         return Ok(None);
     }
     use socle::piece::{format, DateMalEcrite, Zone};
-    match Zone::lue(texte, format::AaaaJjMm).valeur() {
+    match Zone::lue(texte, format::AaaaMmJj).valeur() {
         Ok(jour) => Ok(Some(jour)),
         Err(DateMalEcrite::Illisible(morceau)) => {
             Err(socle::echec::a_la_cle("La table des cotisations livrée avec le logiciel porte une date illisible : le signaler au développeur.", "date", &morceau))
@@ -253,7 +252,10 @@ urssaf-codes-types-personnel). Rien n'est ecrit.",
             let m = l.montant.ok_or_else(|| socle::fichiers::absent("montant"))?;
             Ok(-m.a_l_euro())
         }
-        FormatDeCtp::Z => {
+        // Z, Y et V portent leur taux en 23.003 (guide Urssaf v5.2, `editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt`,
+        // l. 376-384 : « Y » pour le seul « CTP 901 Versement Mobilité Additionnel », « Z » pour « les lignes mobilité (hors
+        // VMRR) », « V Taux à renseigner hors taux AT », « CTP 820 VMRR ») : le montant est l'assiette a ce taux.
+        FormatDeCtp::Z | FormatDeCtp::Y | FormatDeCtp::V => {
             let a = l.assiette.ok_or_else(|| socle::fichiers::absent("assiette"))?;
             part_at(a).ok_or_else(|| socle::fichiers::absent("taux_at"))
         }
@@ -279,7 +281,7 @@ Rien n'est ecrit.",
                 None => principale,
             })
         }
-        fmt @ (FormatDeCtp::B | FormatDeCtp::V | FormatDeCtp::Y) => Err(socle::refus!(
+        fmt @ FormatDeCtp::B => Err(socle::refus!(
             "CTP {} ({}) : format {} de la table de l'Urssaf, que le moteur ne sait pas \
 valoriser. Rien n'est ecrit.",
             l.code, t.libelle, fmt

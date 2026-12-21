@@ -5,5 +5,5 @@
     l'autorité organisatrice (« Taux AOT »), celui du syndicat mixte, la date d'effet et les codes postaux.
   - `urssaf-taux-vmrr-20260101.xlsx` (« tauxVMRR », au 01/01/2026) : les communes concernées par le versement mobilité
     régional et rural.
-- **Où le moteur s'en sert** : nulle part encore (le versement mobilité de la compagnie est dit sur sa fiche,
-  `bareme::versement_mobilite`). Les lire est un geste à part.
+- **Où le moteur s'en sert** : nulle part : le moteur lit la table déposée le 11/12/2026
+  (`versement-mobilite/urssaf-table-taux-vm-vma-vmrr-20261211.csv`, sa copie livrée, `droit::mobilite`).

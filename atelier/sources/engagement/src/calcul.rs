@@ -1268,7 +1268,7 @@ pub(crate) fn bareme_pour_ranger(ctx: &Contexte, sal: &SalarieDuContrat, nat: &N
 fn pile(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, fin: &Jour, caisse: bool, cpf_cdd: bool, majoration: bool, taux_lus: bool) -> R<Arc<Pile>> {
     let ent = droit::bareme::EntrepriseLue { taux_lus, ..ctx.entreprise_lue(fin)? };
     let partage = ctx.bareme_lu(fin, &ent)?;
-    Ok(Arc::new(bareme_applique(&partage, &ent, sal, nat, Some(fin), caisse, cpf_cdd, majoration)?))
+    Ok(Arc::new(bareme_applique(&partage, &ent, sal, nat, fin, caisse, cpf_cdd, majoration)?))
 }
 
 /// La fiche salarie telle qu'elle vaut pour l'engagement `eng`, emploi compris (`emplois::emploi_de`). Un contrat

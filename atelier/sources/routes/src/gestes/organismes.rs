@@ -203,14 +203,14 @@ fn dire(lu: Lus, enregistre: bool, mut temps: Vec<TempsDeLaCase<ContratSaisi>>) 
         let mut parties = Vec::new();
         if ligne.organisme_fixe {
             if let Some(o) = &ligne.organisme {
-                dit.push(format!("{} : {}, donné par les textes.", ORGANISME.texte(), o.as_str()));
+                dit.push(format!("{} {} : déjà connu, rien à saisir.", ORGANISME.texte(), o.as_str()));
             }
         } else {
             parties.push(PartieDeLaFiche::texte("organisme", ORGANISME, "De 5 à 9 caractères, sans espace : sur le certificat d'adhésion et la fiche de paramétrage DSN.".to_string(), Some("P0983".to_string())));
         }
         if ligne.libelle_fixe {
             if let Some(l) = &ligne.libelle {
-                dit.push(format!("{} : {}, donnée par les textes.", REFERENCE.texte(), l));
+                dit.push(format!("{} {} : déjà connue, rien à saisir.", REFERENCE.texte(), l));
             }
         } else {
             parties.push(PartieDeLaFiche::texte("libelle", REFERENCE, "De 1 à 30 caractères : sur la fiche de paramétrage DSN de l'organisme.".to_string(), None));

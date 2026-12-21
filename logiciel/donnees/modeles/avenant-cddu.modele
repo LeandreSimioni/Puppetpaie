@@ -36,7 +36,7 @@ L'employeur : **{{employeur.raison_sociale}}**, {{employeur.adresse}}, {{employe
 
 **Et**
 
-L'artiste : **{{salarie.nom_complet}}**, né(e) le {{salarie.date_naissance}} à {{salarie.lieu_naissance}}, ci-après dénommé(e) **l'artiste**,
+L'artiste : **{{salarie.nom_complet}}**, né{{salarie.e}} le {{salarie.date_naissance}} à {{salarie.lieu_naissance}}, ci-après dénommé{{salarie.e}} **l'artiste**,
 
 Les parties sont liées par le contrat d'engagement {{avenant.reference}}, conclu pour le spectacle **{{spectacle.titre}}**. Elles conviennent de le modifier comme suit.
 

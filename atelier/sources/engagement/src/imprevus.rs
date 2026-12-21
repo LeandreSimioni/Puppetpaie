@@ -745,19 +745,19 @@ la compte, a reprendre a la main.",
     Ok((depuis.apres(retranches)?, dit))
 }
 
-/// LE PREMIER JOUR DE L'ARRET POUR SA SANTE QUI DURE JUSQU'A LA FIN `fin` DU CONTRAT du salarie `cle`, ou `None` s'il
-/// n'est pas arrete pour sa sante a la fin : l'arret d'une maladie ou d'un accident (le motif porte une `origine`,
-/// `arrets-base.json`) ou un temps partiel therapeutique (`temps_partiel_therapeutique`), dont le dernier jour d'absence
-/// mene jusqu'a la fin sans reprise ; et, quand d'autres arrets de sante le precedent sans reprise entre eux, le premier
-/// jour du premier. Le salaire de reference se prend avant lui (`droit::permanents::mois_du_salaire_de_reference`,
-/// Cass. soc. 23/05/2017, 12/06/2024, 05/03/2025).
+/// LE PREMIER JOUR DE L'ABSENCE QUI DURE JUSQU'A LA FIN `fin` DU CONTRAT du salarie `cle` ET DEPLACE SON SALAIRE DE
+/// REFERENCE, ou `None` s'il n'est pas absent ainsi a la fin : l'arret d'une maladie ou d'un accident (le motif porte une
+/// `origine`, `arrets-base.json`), un temps partiel therapeutique (`temps_partiel_therapeutique`) ou un conge parental
+/// d'education a temps plein (la suspension 632), dont le dernier jour d'absence mene jusqu'a la fin sans reprise ; et,
+/// quand d'autres de ces absences le precedent sans reprise entre elles, le premier jour de la premiere. Le salaire de
+/// reference se prend avant lui (`droit::permanents::mois_du_salaire_de_reference`, qui en dit les raisons).
 ///
 /// SANS REPRISE : aucun jour que le salarie travaille entre les deux (`sans_reprise`). La reprise est le « premier jour
 /// travaille et paye suite a l'arret de travail » (S21.G00.60.010, cahier technique DSN 2026.1, p. 269). INFERENCE : les
 /// jours qui separent deux arrets et que son horaire ne travaille pas (les jours de la semaine hors de `jours`, les
 /// feries que l'entreprise chome, `chomes`) ne sont pas une reprise : un arret du lundi au vendredi suivi d'un autre le
 /// lundi ne fait qu'un arret.
-pub fn debut_de_l_arret_de_sante_a_la_fin(
+pub fn debut_de_l_absence_qui_deplace_la_reference(
     compagnie: &VariablesDeLaCompagnie,
     cle: &IdSalarie,
     fin: &Jour,
@@ -766,7 +766,15 @@ pub fn debut_de_l_arret_de_sante_a_la_fin(
 ) -> R<Option<Jour>> {
     let mut absences = Vec::new();
     for imp in compagnie.imprevus_du_salarie(cle)? {
-        let Imprevu::Arret(a) = imp else { continue };
+        let a = match imp {
+            Imprevu::Arret(a) => a,
+            Imprevu::Suspension(s) => {
+                if s.motif == MotifDeSuspension::ParentalDEducation {
+                    absences.push(Periode::du_au(s.debut, s.fin)?);
+                }
+                continue;
+            }
+        };
         let Some(motif) = droit::arrets::motif_d_arret(a.motif)? else {
             return Err(socle::echec::cle(
                 format!(

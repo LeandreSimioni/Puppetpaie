@@ -759,6 +759,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `net-entreprises-fiche2958-declarer-un-cdd-20260209.txt` : `20056e9e95cf416f51e1af9404fed91775b5474ce1047d8539d4cbe1f3a9bbdf`
 - `net-entreprises-fiche2963-contribution-supplementaire-apprentissage-20250326.html` : `a00fc5bbf5c5cc620e59a3502f5522a7fa8ec702543e6420885f67a2d5663a0f`
 - `net-entreprises-fiche2963-contribution-supplementaire-apprentissage-20250326.txt` : `7a9ccb853b0f5b4d9e71fb4624ecc23725146015cd00102c346a11dba7344890`
+- `net-entreprises-fiche2981-ras-pas-non-residents-20260309.html` : `5bb74b4ddbe5743d377d1b0df3aefc3f1bf7d516b5a21ca82d76418b1369b8cb`
+- `net-entreprises-fiche2981-ras-pas-non-residents-20260309.txt` : `8d01c49ea94cd9fc80e148106a89d0bd2b502e3ffa6e9bece02a6b073e5606a9`
 - `net-entreprises-fiche2983-montant-net-social-20261009.html` : `f55abf366e0335555488da26312907569d97a639520224dbed8d1ce012c9af16`
 - `net-entreprises-fiche2983-montant-net-social-20261009.txt` : `21e1759f4d539eba8e87e9b5937f918474568a45d05284a9e354e61777ede0a7`
 - `net-entreprises-fiche3037-attestation-employeur-aed-fctu-20250323.html` : `9d584634c4868f162e210a1ebf7ea223d9950658bfc6773e506faa71046595f2`
@@ -804,27 +806,3 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `net-entreprises-fiche863-code-risque-taux-atmp-20250409.txt` : `f7c112583e8997dd25469991df309577d84d44923732178e4de7bbbf13829121`
 - `net-entreprises-fiche898-individu-contrat-declare-a-tort-20250703.txt` : `81bae6192872139869c9ff3c72a55bfe003693d0bec0477e037cc100e88773fa`
 - `net-entreprises-mandat-social-nature-du-contrat-extrait-20261119.md` : `997deabcee3414f15d967d9a5ec85a4402ea685ebda5c365412e2ae47c04cc07`
-
-## Fiche 2981 — Retenue à la source et prélèvement à la source pour les non-résidents fiscaux
-
-- URL : https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2981
-- Relevée le 12/12/2026 ; « Date de modification : 09/03/2026 ». Le brut (`.html`, empreinte SHA-256, 16 premiers
-  caractères : `5bb74b4ddbe5743d`) et sa transcription (`.txt`, 306 lignes, du titre « Comment déclarer la retenue… » au
-  numéro de la fiche).
-
-**Ce qu'on en lit** (`.txt`, lignes citées) :
-- l. 5-21 : le tableau : un non-résident fiscal a la retenue et pas de PAS, « même si la DGFiP transmet au verseur de
-  revenus un taux » ; si la convention « prévoit l'imposition exclusive dans le pays de résidence (exemple, cas des
-  "travailleurs frontaliers") », ni retenue ni PAS (la case de la fiche « Impôt réservé à son pays par une convention »).
-- l. 27 : la base de la retenue est le net imposable, « après abattement de 10% pour frais professionnels ».
-- l. 31-52 : les tranches 2026 de CGI 182 A (par mois : 0 % jusqu'à 1 440 €, 12 % de 1 440 € à 4 176 €, 20 % au-delà).
-- l. 71-96 : le bloc 50 d'un non-résident : 50.002 le net imposable, 50.006 à « 0.00 », 50.007 « 13 - Barème mensuel
-  métropole », 50.009 et 50.013 à « 0.00 ».
-- l. 98-108 : la retenue se déclare en cotisation **077** (S21.G00.81.001), son montant en 81.004.
-- l. 112-114 : le mois du départ à l'étranger, PAS et pas de retenue ; l. 202 : le mois du retour, retenue et pas de PAS.
-- l. 180-195 : l'exemple : un net imposable de 2 000 €, abattu de 10 % (1 800 €), retient 12 % × (1 800 − 1 440) =
-  43,20 €.
-
-**Où le moteur s'en sert** : `droit::pas::retenue_du_mois` et `droit::pas::non_resident` (le versement d'un
-non-résident), `engagement::etats::prelevement`, `declarations::dsn::bases_et_cotisations` (la 077) ; le barème,
-`non_residents` et `tranches_de_la_retenue` (`logiciel/donnees/bareme.json`).

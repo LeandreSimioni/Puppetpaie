@@ -124,6 +124,9 @@ pub(crate) fn par_dessus(base: &mut RubriqueModifiee, m: &RubriqueModifiee) {
 
 /// Ce qu'une couche ecrit d'une cotisation de la DSN remplace ce qu'elle portait.
 pub(crate) fn modifier_cotisation(c: &mut CotisationDsn, m: &CotisationModifiee) {
+    if let Some(b) = &m.bloc78 {
+        c.bloc78 = b.clone();
+    }
     if let Some(t) = m.taux {
         c.taux = Some(crate::forme_bareme::TauxDate(t));
     }
@@ -155,7 +158,7 @@ pub(crate) fn cotisation_par_dessus(base: &mut CotisationModifiee, m: &Cotisatio
     macro_rules! si {
         ($($c:ident),*) => { $( if m.$c.is_some() { base.$c = m.$c.clone(); } )* };
     }
-    si!(composants, base, base78, lignes, source, note);
+    si!(bloc78, composants, base, base78, lignes, source, note);
     // La derniere couche dit le taux : celui qu'elle pose n'est plus efface, celui qu'elle efface n'est plus pose.
     if m.taux.is_some() {
         base.taux = m.taux;
@@ -1262,7 +1265,7 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
 ///
 /// `ent` : la compagnie telle que la pile la lit, au jour du bareme `partage` (`Contexte::entreprise_lue`).
 pub fn bareme_applique(
-    partage: &Pile, ent: &EntrepriseLue, sal: &SalarieDuContrat, nat: &Nature, fin_periode: Option<&Jour>, caisse_conges: bool,
+    partage: &Pile, ent: &EntrepriseLue, sal: &SalarieDuContrat, nat: &Nature, fin_periode: &Jour, caisse_conges: bool,
     cpf_cdd: bool, majoration_chomage: bool,
 ) -> R<Pile> {
     let fiche = &ent.fiche;
@@ -1289,17 +1292,17 @@ pub fn bareme_applique(
     // Une paie importee a ete payee et declaree par l'ancien logiciel : ses taux se lisent sur ses pieces
     // (`EntrepriseLue::taux_lus`), son chomage ne se rejoue pas.
     bar = bareme_chomage_hors_des_annexes(bar, !ent.taux_lus && crate::caisse_conges::cddu_hors_des_annexes(nat, sal)?)?;
-    bar = bareme_taxe_apprentissage(bar, fiche, fin_periode)?;
+    bar = bareme_taxe_apprentissage(bar, fiche, Some(fin_periode))?;
     bar = bareme_taxe_apprentissage_en_zone(bar, fiche, sal)?;
     bar = bareme_convention(bar, ent, Some(nat))?;
     bar = bareme_casc(bar, ent);
-    bar = bareme_sante(bar, fiche, sal, Some(nat), fin_periode)?;
+    bar = bareme_sante(bar, fiche, sal, Some(nat), Some(fin_periode))?;
     bar = bareme_retraite_t1(bar, fiche, sal, Some(nat))?;
     bar = bareme_cadre(bar, sal, Some(nat))?;
-    bar = bareme_prevoyance(bar, fiche, sal, Some(nat), fin_periode)?;
+    bar = bareme_prevoyance(bar, fiche, sal, Some(nat), Some(fin_periode))?;
     bar = bareme_regime_local(bar, fiche, sal)?;
     bar = bareme_non_resident(bar, sal)?;
-    bar = bareme_vm(bar, sal)?;
+    bar = bareme_vm(bar, sal, fin_periode)?;
     bar = bareme_forfait_social(bar)?;
     Ok(bareme_taux_appliques(bar, &ent.taux_appliques))
 }
@@ -1485,26 +1488,38 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
             None => (None, None),
         },
     };
-    // « aucun », ou un taux de zero : la commune de l'etablissement n'en a pas, ou il y emploie moins de onze salaries
-    // (CGCT, L. 2333-64, I, l'effectif « employe dans chacune des zones »).
-    let vm = e.versement_mobilite.dite();
-    let taux_vm: Option<Taux> = vm.and_then(|v| v.taux.dite()).copied();
-    let aucun = taux_vm.is_some_and(Taux::est_nul);
-    if aucun || (e.versement_mobilite.is_none() && bar.versement_mobilite.is_none()) {
+    // LE VERSEMENT MOBILITE DE L'ETABLISSEMENT, quand la compagnie en paie un (`verse_un_versement_mobilite` : elle a au
+    // moins onze salaries) : celui de la commune de SON adresse (`Etablissement::commune_du_versement_mobilite`), dont les
+    // taux se lisent dans la table de l'Urssaf au jour de la paie, comme au siege. Il n'en paie pas s'il emploie moins de
+    // onze salaries dans la zone de sa commune (CGCT, L. 2333-64, I, l'effectif « employe dans chacune des zones »), ce
+    // que seule la compagnie sait : sa coche le dit, ou l'ancien zero quand sa commune a un versement mobilite au jour de
+    // la paie (`Etablissement::ancien_zero`).
+    if crate::fiche::cochee(e.moins_de_onze_salaries) || !verse_un_versement_mobilite(&bar) {
         bar.versement_mobilite = None;
-    } else if let Some(v) = vm {
-        // La case de l'etablissement se lit en versement mobilite, une fois ; sans son taux ou sans sa commune, c'est elle
-        // qui se refuse.
-        let (Some(taux), Some(code_insee)) = (taux_vm, v.code_insee.dite().cloned()) else {
+    } else {
+        let Some(commune) = e.commune_du_versement_mobilite()? else {
+            let que_faire = match e.code_postal.portee() {
+                None => "écrivez son code postal".to_string(),
+                Some(cp) => match crate::communes::du_code_postal(cp.as_ref())?.as_slice() {
+                    [] => "son code postal n'est pas dans la base de La Poste (un CEDEX) : écrivez celui de sa commune".to_string(),
+                    communes => format!(
+                        "sa commune n'est pas l'une de celles de son code postal : choisissez-la ({})",
+                        communes.iter().map(|c| c.libelle()).collect::<Vec<_>>().join(", ")
+                    ),
+                },
+            };
             return Err(CaseARemplir::de_l_entreprise(CaseEntreprise::Etablissements).refus(
-                socle::echec::Classe::Refuse,
+                socle::echec::Classe::Manque,
                 format!(
-                    "Établissement « {} » : son versement mobilité n'a pas son taux ou le code INSEE de sa commune ; les deux se lisent sur le bordereau Urssaf de l'établissement.",
-                    nom
+                    "Établissement « {} » : {}, ou cochez « Moins de 11 salariés dans sa zone » s'il n'y emploie pas plus (Configuration › Employeur › Avancé, « Autres établissements »).",
+                    nom, que_faire
                 ),
             ));
         };
-        bar.versement_mobilite = Some(VersementMobiliteDit::Du(VersementMobilite { taux, code_insee, autorite: None }));
+        bar.versement_mobilite = Some(match e.ancien_zero() {
+            true => VersementMobiliteDit::DeLaCommuneSaufMoinsDeOnze(commune),
+            false => VersementMobiliteDit::DeLaCommune(commune),
+        });
     }
     bar.etablissement = Some(e.nic.exigee("nic")?.clone());
     Ok(bar)
@@ -1529,12 +1544,18 @@ pub struct VersementMobilite {
 
 /// CE QUE LA COMPAGNIE DIT DE SON VERSEMENT MOBILITE, lu une fois : dans sa surcouche (`VersementMobiliteDit::lu`, a
 /// l'empilement, `contexte::fondre_la_surcouche`), ou dans la fiche de l'etablissement du salarie, qui le remplace
-/// (`surcharger`). Le versement qu'elle doit, ou la reponse qui dit qu'elle n'en doit pas (« aucun » :
-/// `seuils_effectif.non_portees`).
+/// (`surcharger`). Le versement qu'elle doit, ou la reponse qui dit qu'elle n'en doit pas (« aucun »).
 #[derive(Debug, Clone, PartialEq)]
 pub enum VersementMobiliteDit {
     Du(VersementMobilite),
     Reponse(crate::forme_bareme::ReponseAuVersementMobilite),
+    /// La commune du siege que la fiche Employeur dit (`contexte::versement_mobilite_du_siege`) : ses taux se lisent dans
+    /// la table de l'Urssaf au jour de la paie (`versements_mobilite`).
+    DeLaCommune(crate::fiche::CodeInsee),
+    /// La commune d'un etablissement dont l'ancienne forme ecrivait un taux de zero (`fiche::Etablissement::ancien_zero`) :
+    /// si elle a un versement mobilite au jour de la paie, le zero disait qu'il y emploie moins de onze salaries, et il n'en
+    /// paie aucun ; sinon, il ne disait que l'absence de ce versement, et l'etablissement paie ceux que sa commune a.
+    DeLaCommuneSaufMoinsDeOnze(crate::fiche::CodeInsee),
 }
 
 impl VersementMobiliteDit {
@@ -1562,12 +1583,108 @@ organisatrice ou sur le bordereau Urssaf :\n    \
     }
 }
 
-/// Le versement mobilite que la paie doit (`VersementMobiliteDit::Du`), ou `None` (rien de dit, ou « aucun »).
-pub fn versement_mobilite(bar: &Pile) -> Option<&VersementMobilite> {
-    match &bar.versement_mobilite {
-        Some(VersementMobiliteDit::Du(v)) => Some(v),
-        Some(VersementMobiliteDit::Reponse(_)) | None => None,
+/// LES TROIS VERSEMENTS QU'UNE AUTORITE DE LA MOBILITE PEUT INSTITUER : le versement mobilite (CGCT L2333-64, L2531-2),
+/// l'additionnel d'un syndicat mixte et le regional et rural, chacun sa colonne dans la table de l'Urssaf (`mobilite`),
+/// sa ligne au bulletin, son code au bloc 81 (fiche net-entreprises 1265, base 57 : « 081 - Versement mobilité »,
+/// « 082 - Versement mobilité additionnel », « 918 - Versement mobilité régional et rural ») et ses CTP (table des CTP de
+/// l'Urssaf : 900 et 921 « MOBILITE ARTISTES TX MINORE 30% », 901 et 927 « MOBILITE ADD ARTISTES TX MINO 30% », 820 et
+/// 822 « VM REGIONAL ET RURAL-TX MINO »).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SorteDeMobilite {
+    Mobilite,
+    Additionnel,
+    RegionalEtRural,
+}
+
+impl SorteDeMobilite {
+    /// La ligne du bulletin.
+    pub fn rubrique(self) -> IdDeCotisation {
+        match self {
+            SorteDeMobilite::Mobilite => VERSEMENT_MOBILITE,
+            SorteDeMobilite::Additionnel => crate::forme_bareme::VERSEMENT_MOBILITE_ADDITIONNEL,
+            SorteDeMobilite::RegionalEtRural => crate::forme_bareme::VERSEMENT_MOBILITE_REGIONAL,
+        }
     }
+
+    /// Son libelle au bulletin.
+    pub fn libelle(self) -> &'static str {
+        match self {
+            SorteDeMobilite::Mobilite => "Versement mobilité",
+            SorteDeMobilite::Additionnel => "Versement mobilité additionnel",
+            SorteDeMobilite::RegionalEtRural => "Versement mobilité régional et rural",
+        }
+    }
+
+    /// Son code au bloc 81 de la DSN.
+    pub fn code81(self) -> CodeCotisation81 {
+        match self {
+            SorteDeMobilite::Mobilite => CodeCotisation81::VersementMobilite,
+            SorteDeMobilite::Additionnel => CodeCotisation81::VersementMobiliteAdditionnel,
+            SorteDeMobilite::RegionalEtRural => CodeCotisation81::VersementMobiliteRegional,
+        }
+    }
+
+    /// La sorte dont `code81` est le code de cotisation (le bloc 81 d'une paie, `dsn::lignes_bordereau`).
+    pub fn du_code81(code81: CodeCotisation81) -> Option<SorteDeMobilite> {
+        [SorteDeMobilite::Mobilite, SorteDeMobilite::Additionnel, SorteDeMobilite::RegionalEtRural].into_iter().find(|s| s.code81() == code81)
+    }
+
+    /// Son CTP au bordereau Urssaf : celui des artistes, a taux minore (leur taux abattu de 30 %,
+    /// `PART_DES_TAUX_D_UN_ARTISTE`), ou celui des autres (la table des CTP : 921 et 927 « MOBILITE ARTISTES TX MINORE
+    /// 30% », 822 « VM REGIONAL ET RURAL-TX MINO », `logiciel/donnees/urssaf-codes-types-personnel.csv`). Le 822 aux
+    /// artistes : l'Urssaf range le versement mobilite parmi leurs « taux réduits » (« La réduction de taux est de 30 % »,
+    /// `urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt`, l. 40-53), et Bercy infos dit « En
+    /// cas d'application de taux réduits, c'est le CTP 822 qui doit être utilisé pour déclarer le VMRR »
+    /// (`versement-mobilite/economie-gouv-versement-mobilite-20260622.txt`, l. 172-173). Que ces « taux réduits » soient
+    /// ceux des artistes, et non le taux qu'une region baisse sur certains EPCI (qui est le taux de la commune dans la
+    /// table de l'Urssaf, sous le 820), est une INFERENCE : la convergence des deux textes, et le « TX MINO » du libelle,
+    /// comme au 921.
+    pub fn ctp(self, artistes: bool) -> crate::organismes::CodeCtp {
+        use crate::organismes::CodeCtp;
+        match (self, artistes) {
+            (SorteDeMobilite::Mobilite, false) => CodeCtp::du_moteur("900"),
+            (SorteDeMobilite::Mobilite, true) => CodeCtp::du_moteur("921"),
+            (SorteDeMobilite::Additionnel, false) => CodeCtp::du_moteur("901"),
+            (SorteDeMobilite::Additionnel, true) => CodeCtp::du_moteur("927"),
+            (SorteDeMobilite::RegionalEtRural, false) => CodeCtp::du_moteur("820"),
+            (SorteDeMobilite::RegionalEtRural, true) => CodeCtp::du_moteur("822"),
+        }
+    }
+}
+
+/// UN VERSEMENT DE MOBILITE QUE LA PAIE DOIT : sa sorte, son taux (non abattu) et la commune ou il est du.
+#[derive(Debug, Clone, PartialEq)]
+pub struct VersementDeMobilite {
+    pub sorte: SorteDeMobilite,
+    pub taux: Taux,
+    pub code_insee: crate::fiche::CodeInsee,
+}
+
+/// LES VERSEMENTS DE MOBILITE QUE DOIT UNE PAIE DONT LA PERIODE FINIT LE `jour` : celui qu'une surcouche ou la ligne de
+/// l'etablissement ecrit (`Du`), ou ceux de la commune du siege, lus dans la table de l'Urssaf a ce jour (un taux nul n'en
+/// fait pas). Rien de dit, ou « aucun » : aucun. Les taux de la table changent au premier jour d'un mois : le dernier
+/// jour de la periode d'une paie du mois, ou le dernier jour du mois, lisent le meme.
+pub fn versements_mobilite(bar: &Pile, jour: &Jour) -> R<Vec<VersementDeMobilite>> {
+    Ok(match &bar.versement_mobilite {
+        Some(VersementMobiliteDit::Du(v)) => vec![VersementDeMobilite { sorte: SorteDeMobilite::Mobilite, taux: v.taux, code_insee: v.code_insee.clone() }],
+        Some(VersementMobiliteDit::DeLaCommune(c) | VersementMobiliteDit::DeLaCommuneSaufMoinsDeOnze(c)) => {
+            let t = crate::mobilite::de_la_commune(c, jour)?;
+            if matches!(bar.versement_mobilite, Some(VersementMobiliteDit::DeLaCommuneSaufMoinsDeOnze(_))) && t.vm.is_some() {
+                return Ok(Vec::new());
+            }
+            [(SorteDeMobilite::Mobilite, t.vm), (SorteDeMobilite::Additionnel, t.vma), (SorteDeMobilite::RegionalEtRural, t.vmr)]
+                .into_iter()
+                .filter_map(|(sorte, taux)| taux.filter(|t| !t.est_nul()).map(|taux| VersementDeMobilite { sorte, taux, code_insee: c.clone() }))
+                .collect()
+        }
+        Some(VersementMobiliteDit::Reponse(_)) | None => Vec::new(),
+    })
+}
+
+/// La paie doit-elle un versement mobilite (`Du`, ou la commune du siege) : les autres etablissements disent alors le leur
+/// (`contexte::controler_etablissements`).
+pub fn verse_un_versement_mobilite(bar: &Pile) -> bool {
+    matches!(bar.versement_mobilite, Some(VersementMobiliteDit::Du(_) | VersementMobiliteDit::DeLaCommune(_) | VersementMobiliteDit::DeLaCommuneSaufMoinsDeOnze(_)))
 }
 
 /// L'organisme du premier 075 de la DSN : l'Urssaf, que le bareme dit.
@@ -1578,32 +1695,36 @@ fn org_urssaf(bar: &Pile) -> R<crate::organismes::IdentifiantDOrganisme> {
         .ok_or_else(|| socle::fichiers::absent("cotisations_dsn[075].org"))
 }
 
-/// La ligne du versement mobilite, au bulletin et dans la DSN.
-pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat) -> R<Pile> {
-    let vm = match versement_mobilite(&bar) {
-        Some(v) => v.clone(),
-        None => return Ok(bar),
-    };
+/// LES LIGNES DU VERSEMENT MOBILITE (`versements_mobilite`, a la fin de la periode `fin_periode`), au bulletin et dans la
+/// DSN : chacune sous la base 57, « Assiette du versement mobilité » (fiche net-entreprises 1265, onglet URSSAF CN :
+/// 081, 082 et 918 n'y sont que sous elle).
+pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat, fin_periode: &Jour) -> R<Pile> {
+    if !verse_un_versement_mobilite(&bar) {
+        return Ok(bar);
+    }
+    let versements = versements_mobilite(&bar, fin_periode)?;
     let artiste = *sal.statut.exigee("statut")? == Statut::Artiste;
     let facteur = if artiste { PART_DES_TAUX_D_UN_ARTISTE.en_coefficient() } else { Coefficient::UN };
-    let taux = (vm.taux * facteur).au_pair(3);
     let org = org_urssaf(&bar)?;
-    // L'ASSIETTE MAJOREE (CSS L. 243-1-3, 1° ; D. 243-0-2, 1° : 11,5 %) : l'employeur affilie a une caisse de conges
-    // acquitte le versement mobilite du sur les indemnites de conges par une majoration de son assiette (lettre
-    // circulaire Acoss 2013-019, § 1.3) -- celle du FNAL, `majoration_conges_115`, qui vaut 1 pour un permanent.
-    // Le 78.004 reste le brut. Textes : atelier/reference/sources/majoration-caisses-conges/LISEZ-MOI.md.
-    bar.rubriques_bulletin.push(Rubrique {
-        famille: Some(FamilleDeCotisation::du_moteur("AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR")),
-        libelle: Some("Versement mobilité".into()),
-        base: Some(Assiette::BrutX115),
-        taux_pat: Some(TauxDate(taux)),
-        ..Rubrique::nommee(VERSEMENT_MOBILITE)
-    });
-    bar.cotisations_dsn.push(CotisationDsn {
-        code_insee: Some(vm.code_insee),
-        paie_la_ligne: Some(VERSEMENT_MOBILITE),
-        ..CotisationDsn::sur_le_brut(BaseAssujettie::BruteDeplafonnee, CodeCotisation81::VersementMobilite, org, Assiette::BrutX115, taux)
-    });
+    for v in versements {
+        let taux = (v.taux * facteur).au_pair(3);
+        // L'ASSIETTE MAJOREE (CSS L. 243-1-3, 1° ; D. 243-0-2, 1° : 11,5 %) : l'employeur affilie a une caisse de conges
+        // acquitte le versement mobilite du sur les indemnites de conges par une majoration de son assiette (lettre
+        // circulaire Acoss 2013-019, § 1.3) -- celle du FNAL, `majoration_conges_115`, qui vaut 1 pour un permanent.
+        // Le 78.004 reste le brut. Textes : atelier/reference/sources/majoration-caisses-conges/LISEZ-MOI.md.
+        bar.rubriques_bulletin.push(Rubrique {
+            famille: Some(FamilleDeCotisation::du_moteur("AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR")),
+            libelle: Some(v.sorte.libelle().into()),
+            base: Some(Assiette::BrutX115),
+            taux_pat: Some(TauxDate(taux)),
+            ..Rubrique::nommee(v.sorte.rubrique())
+        });
+        bar.cotisations_dsn.push(CotisationDsn {
+            code_insee: Some(v.code_insee),
+            paie_la_ligne: Some(v.sorte.rubrique()),
+            ..CotisationDsn::sur_le_brut(BaseAssujettie::VersementMobilite, v.sorte.code81(), org.clone(), Assiette::BrutX115, taux)
+        });
+    }
     Ok(bar)
 }
 

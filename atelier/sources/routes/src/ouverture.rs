@@ -57,6 +57,8 @@ const AIDES: &[(&str, &str)] = &[
     ("en_droit_a_la_retraite", "CGI, art. 80 duodecies, 6° : l'indemnité n'est imposable que si le salarié est en droit de bénéficier d'une pension de retraite d'un régime obligatoire."),
     ("preavis_non_effectue", "L1234-5 : le préavis dont l'employeur dispense le salarié est payé en indemnité compensatrice."),
     ("preavis_mois", "La durée du préavis, en mois ; vide : celle de la loi et de la convention."),
+    ("salaire_reconstitue", "L1226-16 : le salaire mensuel qu'il aurait reçu s'il avait continué à travailler à son poste, primes comprises. Vide, c'est le salaire du contrat : ajoutez-y ses primes."),
+    ("conge_parental_partiel", "Le premier jour du congé parental à temps partiel en cours au licenciement, pour un salarié engagé à temps plein : l'indemnité se calcule sur son salaire à temps complet (CJUE, 8 mai 2019, C-486/18)."),
     ("precarite_due", "L1243-10 : deux cas ne se lisent pas dans le contrat, l'étudiant pendant ses vacances et le salarié qui refuse un CDI ; dire lequel."),
     ("date_paiement", "Le jour du virement de ce contrat, s'il diffère de celui de la configuration."),
     ("lieu", "Le lieu que le contrat imprime quand une ligne de paie n'en dit pas."),
@@ -536,15 +538,12 @@ pub(crate) fn choix_d_etablissement(ctx: &Contexte) -> R<Option<Vec<ChoixEtablis
     Ok(Some(out))
 }
 
-/// Les lignes des autres etablissements demandent-elles leur versement mobilite ? Oui quand le siege en paie un : le
-/// controle des etablissements l'exige alors de chacun (`droit::contexte::controler_etablissements`). Un bareme du jour qui
-/// ne se compose pas ne le demande pas : la configuration s'ouvre quand meme (c'est la qu'on la corrige), et « Pour
-/// démarrer » dit ce qui lui manque (`declarations::demarrage::route`).
-pub(crate) fn versement_mobilite_des_etablissements(ctx: &Contexte) -> bool {
-    match ctx.bareme_fondu(&ctx.aujourdhui) {
-        Ok(Ok(b)) => droit::bareme::versement_mobilite(&b).is_some(),
-        Ok(Err(_)) | Err(_) => false,
-    }
+/// Les lignes des autres etablissements demandent-elles s'ils emploient moins de onze salaries dans leur zone ? Oui quand
+/// la compagnie en a au moins onze (`EffectifsParAnnee::onze`) : son siege paie alors un versement mobilite, et chaque
+/// etablissement celui de sa commune s'il n'est pas coche (`droit::bareme::surcharger`). Un effectif inconnu compte sous
+/// le seuil : la coche ne se montre pas.
+pub(crate) fn versement_mobilite_des_etablissements(ctx: &Contexte) -> R<bool> {
+    Ok(ctx.effectif()?.onze(ctx.aujourdhui.annee()))
 }
 
 /// La racine des donnees du poste (`contexte.RACINE`) : `PUPPETPAIE_DONNEES`,

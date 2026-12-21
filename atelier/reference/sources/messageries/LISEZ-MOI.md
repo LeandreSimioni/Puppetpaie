@@ -69,3 +69,18 @@ markdown -t plain --wrap=none`. Les originaux, d'entreprises privées, vont au d
   `coffre-poser` les nomme dans son refus quand un serveur manque.
 - `envois::courriel::mot_de_passe_refuse` : la phrase d'un mot de passe refusé vaut pour toute messagerie, Gmail, iCloud
   et Yahoo Mail disant chacune qu'un logiciel de messagerie s'y connecte par un mot de passe d'application.
+
+## Empreintes
+
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+
+- `apple-icloud-reglages-serveur-mail-20261214.txt` : `e4c133f953de75f54dd12124e8b2339936431f22a0e752de1d7e178f2ac42e54`
+- `free-email-application-de-messagerie-20261214.txt` : `3a3f3db8a3eed50af6964a642384c841f48d239721f2780e42ca1de797c98319`
+- `google-gmail-imap-smtp-20261214.txt` : `93f99238dffd9017c85c291795c6c2a5cde63f6ffccebce0380cb2962baf45a2`
+- `google-mots-de-passe-d-application-20261214.txt` : `f69b123f6dc3a37ce68a06c530f4a6bf1ac82f97add7df74670085a51dc17a22`
+- `laposte-parametrer-logiciel-de-messagerie-20261214.txt` : `424ce08fbea45be50aafee2046a0bc43b72c465f5a7d7a85dda17e2de06e6c7a`
+- `microsoft-outlook-com-pop-imap-smtp-20261214.txt` : `0bc601c18bf1744dc3d4cbfc4b93adc0c7c4a11181c76243fc8ec10b13d8feaa`
+- `orange-mail-orange-configurer-manuellement-20261214.txt` : `3370ac52e3bac90b4ea0c422d732d27f70c69e4e2873b21445c256557e95fdaa`
+- `ovh-mx-plan-premiers-pas-20261214.txt` : `055af709d4fde983cc6cd9558344f9109a0ce69d97d1b999b1ee2da44ea0d729`
+- `sfr-configurer-messagerie-20261214.txt` : `d4a7c2a933e1b5c2ef9c6cffa402318a138b8624609aab9f71576632e47c199d`
+- `yahoo-imap-reglages-20261214.txt` : `aa9002ed0aa2a8c8c6622325c38a5c5fbffc0f0cdd6df82af729723382d76892`

@@ -74,13 +74,17 @@ déposé ne l'applique au salaire de référence d'un congé à temps plein.
 
 `droit::permanents::mois_du_salaire_de_reference` (les mois de la fenêtre) et `engagement::solde::bruts_precedents` :
 un salarié en arrêt pour sa santé à la fin du contrat (maladie, accident, temps partiel thérapeutique, et les arrêts
-qui le précèdent sans un jour travaillé entre eux : `engagement::imprevus::debut_de_l_arret_de_sante_a_la_fin`) prend
+qui le précèdent sans un jour travaillé entre eux : `engagement::imprevus::debut_de_l_absence_qui_deplace_la_reference`) prend
 les douze et les trois mois qui précèdent le mois où l'arrêt commence (2017, 2024, 2025), pour le licenciement et, par
 leur renvoi à L1234-9, la rupture conventionnelle (L1237-13) et la mise à la retraite (L1237-7) ; le départ à la
-retraite (D1237-2, son propre texte) prend ses mois à la lettre ; un arrêt qui commence avant tout mois payé refuse ; une autre suspension ne déplace rien, et ses
+retraite (D1237-2, son propre texte) prend ses mois à la lettre ; un arrêt qui commence avant tout mois payé refuse. Le congé parental d'éducation à temps plein en cours à la fin (la
+suspension 632) déplace les mois de même : aucun texte ne le tranche, et c'est le choix de l'éditeur (Léandre,
+21/12/2026 : « Salaire d'avant le congé »), appuyé sur la clause 2, point 6, de l'accord-cadre. Une autre suspension ne
+déplace rien, et ses
 mois comptent pour ce qu'ils ont versé, zéro s'ils n'ont rien versé (R1234-4 à la lettre). Le congé parental à temps
-partiel (CJUE 2019, Cass. 2020) et L1226-16 ne sont pas appliqués : le moteur ne sait pas dire qu'un mois est en congé
-parental à temps partiel, et n'a pas l'indemnité spéciale de L1226-14.
+partiel (CJUE 2019, Cass. 2020) déplace les mois de même, à son premier jour : la DSN ne le déclare pas (un temps partiel
+n'est pas une suspension), la carte d'un licenciement le dit, case « Congé parental à temps partiel depuis le »
+(`conge_parental_partiel`, `engagement::solde::absence_qui_deplace_la_reference`). L1226-16 (le salaire de l'indemnité spéciale) : `code-du-travail/LISEZ-MOI.md`.
 
 ## Empreintes
 

@@ -155,9 +155,8 @@ annule-et-remplace ou un annule."
     if paie.salarie.nir.dite().is_none() {
         let qui = paie.salarie.id.to_string();
         return impossible(format!(
-            "{} n'a pas de NIR : il se declare sous numero technique temporaire, et la DGFiP n'a alors personne a \
-qui repondre. Son taux de PAS restera le bareme de l'article 204 H jusqu'a son immatriculation -- c'est la loi, pas \
-un manque du logiciel.",
+            "{} n'a pas de numéro de sécurité sociale : les impôts ne donnent pas de taux sans lui. Son prélèvement à la \
+source suit le barème jusqu'à ce que la caisse lui donne son numéro ; saisissez-le alors sur sa fiche.",
             qui
         ));
     }

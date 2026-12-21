@@ -60,9 +60,8 @@ de 430 et 635 (taux plein, comme son nominatif 102 à 1,80 et 907 à 6,00) : `lo
 50 salariés et plus : 0,35 % » (l. 89-92), « CTP 316 : FNAL artistes totalité ; CTP 334 : FNAL artistes plafonné »
 (l. 148-149). `organismes-base.json` : 334 porte `effectif_sous: 50`, 316 (920, `brut_x115_artiste`, la totalité du brut
 majoré) `effectif_au_moins: 50` ; `dsn::Seuils` lit l'effectif de `config/effectifs.json` (cinq années consécutives,
-`EffectifsParAnnee::atteint`) pour l'année du mois ; un fichier composé avant, sans 316, refuse à cinquante salariés
-(`dsn::fnal_des_artistes`). **Inférence** : à cinquante, le 316 *remplace* le 334 (la page donne un seul taux par tranche).
-Preuve : `tests/plafond_intermittents.rs` (`a_cinquante_salaries_…`).
+`EffectifsParAnnee::atteint`) pour l'année du mois. **Inférence** : à cinquante, le 316 *remplace* le 334 (la page
+donne un seul taux par tranche). Le taux de 0,35 % et la base totale du bulletin et du nominatif (049 sous la base 03) sont dans le socle, au-delà du seuil du FNAL (`bareme.json`, `seuils_effectif`, `au_dela`) : le moteur les pose quand le seuil est franchi (`droit::contexte::franchir_les_seuils`).
 
 **Alsace-Moselle (#483)** : « Cotisation maladie supplémentaire pour les départements du Haut-Rhin, Bas-Rhin et de la
 Moselle 0,91 % » (l. 127-128), sous les artistes, là où les autres professions de la page ont 1,30 % : la cotisation du

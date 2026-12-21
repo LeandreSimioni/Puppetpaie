@@ -20,3 +20,9 @@ Où le bouton « Installer pour Claude » (Configuration › Mots de passe) écr
   quelles et ne réécrit que l'entrée `puppetpaie`.
 - **Relancer**, l. 144 : « After saving the configuration file, completely quit Claude Desktop and restart it. The
   application needs to restart to load the new configuration and start the MCP server. »
+
+## Empreintes
+
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+
+- `modelcontextprotocol-connect-local-servers-20261212.md` : `8d7736dcffe7de4f83d375db9871f673525bced1c12c14cbdd791da618f6fc5a`

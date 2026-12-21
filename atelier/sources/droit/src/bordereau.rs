@@ -18,6 +18,10 @@ noms_fermes! {
         CsgPermanent = "csg_permanent",
         T1Permanent = "t1_permanent",
         T1X115Permanent = "t1_x115_permanent",
+        /// Le brut majore de 11,5 % des permanents qui ne sont pas artistes (`Assiette::BrutX115`, le brut pour un contrat
+        /// que l'employeur ne declare pas a la caisse des Conges Spectacles) : le FNAL sur la totalite a partir de cinquante
+        /// salaries (CTP 236).
+        BrutX115Permanent = "brut_x115_permanent",
         ChomagePermanent = "chomage_permanent",
         CpfCdd = "cpf_cdd",
         CfpPermanent = "cfp_permanent",
