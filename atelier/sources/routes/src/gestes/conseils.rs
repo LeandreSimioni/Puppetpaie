@@ -541,13 +541,15 @@ fn rendre(g: &Gabarit, d: &Donnees, vals: &Valeurs) -> R<Option<Phrase>> {
 }
 
 /// LE CONSEIL RENDU POUR L'ECRAN : son identifiant, son titre, son texte (la phrase courte d'un conseil de saisie), son
-/// detail quand la banque en a un, sa reference (celle de chaque source citee), et le mot qui les deplie sous une carte.
+/// detail quand la banque en a un, sa reference (celle de chaque source citee), les textes cites a lire (`droit::source::a_lire`), et
+/// le mot qui les deplie sous une carte.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct ConseilVu {
     id: String,
     titre: &'static str,
     texte: Phrase,
     reference: Phrase,
+    lire: Vec<droit::source::TexteALire>,
     #[serde(skip_serializing_if = "Option::is_none")]
     detail: Option<Phrase>,
     pourquoi: &'static str,
@@ -557,11 +559,12 @@ pub(crate) struct ConseilVu {
 /// « VIII ») n'est citee que si cette annexe est en jeu (`annexes` : celles des salaries dont le conseil parle) ; une
 /// source sans annexe l'est toujours.
 fn vue(b: &Banque, c: &Conseil, d: &Donnees, vals: &Valeurs, annexes: &[Annexe]) -> R<Option<ConseilVu>> {
-    let mut references = Vec::new();
+    let (mut references, mut citees) = (Vec::new(), Vec::new());
     for s in &c.source {
         let d_une_autre_annexe = matches!(s.annexe, Some(a) if !annexes.contains(&a));
         if !d_une_autre_annexe {
             references.push(b.reference_de(s)?);
+            citees.push(s);
         }
     }
     let Some(texte) = rendre(&c.texte, d, vals)? else { return Ok(None) };
@@ -572,7 +575,7 @@ fn vue(b: &Banque, c: &Conseil, d: &Donnees, vals: &Valeurs, annexes: &[Annexe])
         },
         None => None,
     };
-    Ok(Some(ConseilVu { id: c.id.clone(), titre: LE_SAVIEZ_VOUS, texte, reference: Phrase::jointes(references, " ; "), detail, pourquoi: "pourquoi ?" }))
+    Ok(Some(ConseilVu { id: c.id.clone(), titre: LE_SAVIEZ_VOUS, texte, reference: Phrase::jointes(references, " ; "), lire: droit::source::a_lire(citees), detail, pourquoi: "pourquoi ?" }))
 }
 
 /// Le premier conseil de la banque pour cette condition (`quand`), rendu avec ces valeurs : un conseil dont un gabarit
@@ -1246,9 +1249,9 @@ struct ConseilDuJour {
 /// Le titre de l'encart d'un conseil.
 const LE_SAVIEZ_VOUS: &str = "Le saviez-vous ?";
 
-/// L'encart d'un conseil : son texte, suivi de sa reference.
+/// L'encart d'un conseil : son texte, suivi de sa reference, et les textes qu'il cite, a lire.
 fn encart(c: &ConseilVu) -> crate::Encart {
-    crate::Encart::de(socle::ecran::EtatDEcran::Information, c.titre, format!("{} ({})", c.texte, c.reference))
+    crate::Encart::de(socle::ecran::EtatDEcran::Information, c.titre, format!("{} ({})", c.texte, c.reference)).lisant(c.lire.clone())
 }
 
 /// Ce que rend `conseils-salarie` : les conseils, et le texte de chacun, une phrase par conseil.
@@ -1318,7 +1321,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::ConseilsSalarie => {
             let ChargeConseilsSalarie { salarie } = charge.lire()?;
             let conseils = Conseils::de(du_salarie(ctx, &salarie)?);
-            let encarts = conseils.conseils.iter().map(|c| crate::Encart::de(socle::ecran::EtatDEcran::Information, "Ses droits", format!("{} ({})", c.texte, c.reference))).collect();
+            let encarts = conseils.conseils.iter().map(|c| crate::Encart::de(socle::ecran::EtatDEcran::Information, "Ses droits", format!("{} ({})", c.texte, c.reference)).lisant(c.lire.clone())).collect();
             en_json(ConseilsDuSalarie { conseils, ecran: crate::ecran::EcranRendu { encarts, ..crate::ecran::EcranRendu::vide() } })
         }
         autre => Err(route_inconnue(autre.nom())),

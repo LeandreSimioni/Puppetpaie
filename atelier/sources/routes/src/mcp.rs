@@ -28,6 +28,47 @@ const REGARD: Duration = Duration::from_millis(200);
 /// L'adresse ou la fenetre recoit un geste de l'agent sur son ecran (`moteur::interface`).
 pub const ECRAN: &str = "/ecran";
 
+/// UN GESTE DE L'AGENT QUE LA PAGE N'A PAS RENDU : la fenetre le dit au lieu d'attendre, par le code de sa reponse.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum GestePasFait {
+    /// Aucune page ne l'a pris (la fenetre tourne, son onglet ferme) : il ne s'est pas fait ; l'agent fait revenir la
+    /// fenetre devant et le refait (`ServeurDOutils::sur_l_ecran`).
+    SansPage,
+    /// La page qui l'a pris s'est tue (partie au milieu, ou cachee) : il s'est peut-etre fait ; l'agent regarde avant
+    /// de le refaire.
+    PagePartie,
+}
+
+impl GestePasFait {
+    pub const fn code(self) -> u16 {
+        match self {
+            GestePasFait::SansPage => 409,
+            GestePasFait::PagePartie => 410,
+        }
+    }
+
+    /// Le geste pas fait que dit ce code de la fenetre ; un autre code n'en est pas un.
+    pub fn du_code(code: u16) -> Option<GestePasFait> {
+        [GestePasFait::SansPage, GestePasFait::PagePartie].into_iter().find(|g| g.code() == code)
+    }
+
+    pub const fn phrase(self) -> &'static str {
+        match self {
+            GestePasFait::SansPage => "Aucune page de PuppetPaie ne suit l'écran.",
+            GestePasFait::PagePartie => "La page de PuppetPaie s'est tue pendant le geste (partie, ou cachée) : regarder l'écran, puis recommencer s'il le faut.",
+        }
+    }
+}
+
+/// Le temps qu'a la page pour prendre un geste de l'agent (une page qui se charge compris) : au-dela, aucune page ne
+/// suit l'ecran.
+pub const PRISE_PAR_LA_PAGE: Duration = Duration::from_secs(10);
+/// Le plus long qu'une page attend un geste avant de le redemander : l'attente d'un onglet ferme ne dure pas plus.
+pub const ATTENTE_D_UN_GESTE: Duration = Duration::from_secs(2);
+/// La page qui fait un geste fait signe toutes les deux secondes (`js/ecran-partage.js`) ; plus longtemps sans signe (la
+/// page suivante qui se charge compris), elle est partie.
+pub const SILENCE_DE_LA_PAGE: Duration = Duration::from_secs(15);
+
 /// UN GESTE DE L'AGENT SUR L'ECRAN : regarder ; cliquer sur ce que le repere `[n]` du dernier regard nomme (un bouton, un
 /// lien, « Avancé ») ; remplir la case qu'il nomme (un texte, un choix de sa liste, « oui » ou « non » pour une case a
 /// cocher).
@@ -40,8 +81,9 @@ pub enum GesteALEcran {
 }
 
 /// Ce que dit le serveur a l'agent a l'ouverture.
-const INSTRUCTIONS: &str = "PuppetPaie, logiciel de paie du spectacle vivant. Vous utilisez la même fenêtre que la personne, qui voit chacun de vos gestes : regardez l'écran, cliquez sur un bouton, remplissez une case, par le repère [n] que le dernier regard donne. \
+const INSTRUCTIONS: &str = "PuppetPaie, logiciel de paie du spectacle vivant. Deux façons de s'en servir, au choix. À l'écran : vous utilisez la même fenêtre que la personne, qui voit chacun de vos gestes : regardez l'écran, cliquez sur un bouton, remplissez une case, par le repère [n] que le dernier regard donne. \
 Chaque geste rend l'écran qui en résulte. Une boîte ouverte couvre l'écran : seule elle se lit, jusqu'à ce qu'on la ferme. \
+Par les routes : l'outil route appelle la même route que la page, avec la même réponse ; plan-des-routes en donne le catalogue, compagnies le chemin de chaque compagnie. Quand la fenêtre est ouverte sur la compagnie, la personne y voit le résultat. \
 Un mot de passe ne se tape que par la personne, dans la fenêtre.";
 /// UN MESSAGE DU CLIENT : une demande (avec `id`) ou une notification (sans).
 #[derive(Deserialize)]
@@ -188,6 +230,11 @@ impl Schema {
             d_autres_cles: false,
         }
     }
+
+    /// La charge aux champs `champs`, dont `facultatifs` peuvent manquer.
+    fn avec_des_facultatifs(champs: &[(&'static str, &'static str, &'static str)], facultatifs: &[&str]) -> Schema {
+        Schema { required: champs.iter().map(|(nom, _, _)| *nom).filter(|n| !facultatifs.contains(n)).collect(), ..Schema::de(champs) }
+    }
 }
 
 #[derive(Serialize)]
@@ -202,8 +249,10 @@ struct Annotations {
 
 const REPERE: (&str, &str, &str) = ("repere", "integer", "Le repère [n] que le dernier regard donne.");
 
-/// Les trois gestes de l'agent : regarder ne change rien ; un clic ou une case remplie fait ce qu'il fait pour la
-/// personne, jusqu'a un depot ou un envoi.
+/// Les gestes de l'agent a l'ecran : regarder ne change rien ; un clic ou une case remplie fait ce qu'il fait pour la
+/// personne, jusqu'a un depot ou un envoi. Et la route, sans l'ecran (Léandre, 21/12/2026 : « Soit il ouvre l'écran et il
+/// montre tout, soit il montre pas l'écran et il fait tout ») : la meme que `moteur route`, servie par la fenetre quand
+/// elle tient la compagnie (`service::servir_l_entree`).
 fn outils() -> Vec<Outil> {
     vec![
         Outil {
@@ -224,6 +273,19 @@ fn outils() -> Vec<Outil> {
             schema: Schema::de(&[REPERE, ("valeur", "string", "Ce que la case reçoit.")]),
             annotations: Annotations { lit: false, ecrit: true, sort: false },
         },
+        Outil {
+            name: "route",
+            description: "Appeler une route de PuppetPaie, la même que la page : sa réponse, ses phrases et ses refus. plan-des-routes donne le catalogue ; compagnies, le chemin de chaque compagnie, à donner en compagnie pour ses routes (sans compagnie : les routes de l'installation).",
+            schema: Schema::avec_des_facultatifs(
+                &[
+                    ("route", "string", "Le nom de la route (plan-des-routes : le catalogue)."),
+                    ("charge", "object", "Sa charge, telle que sa fiche la dit ({} : aucune)."),
+                    ("compagnie", "string", "Le chemin de la compagnie, que la route compagnies rend."),
+                ],
+                &["compagnie"],
+            ),
+            annotations: Annotations { lit: false, ecrit: true, sort: true },
+        },
     ]
 }
 
@@ -243,6 +305,15 @@ struct ChargeCliquer {
 struct ChargeRemplir {
     repere: u32,
     valeur: String,
+}
+
+/// La charge de l'outil `route` : la route, sa charge, et la compagnie (`--racine`) ; sans elle, l'installation.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ChargeRoute {
+    route: String,
+    charge: Charge,
+    compagnie: Option<String>,
 }
 #[derive(Serialize)]
 struct ResultatDAppel {
@@ -370,11 +441,17 @@ impl ServeurDOutils {
             Some(c) => c,
             None => Charge::vide(),
         };
+        if appel.name == "route" {
+            return match charge.lire::<ChargeRoute>() {
+                Ok(c) => par_la_route(c),
+                Err(e) => ResultatDAppel::texte(true, e.en_lignes()),
+            };
+        }
         let geste = match appel.name.as_str() {
             "regarder" => charge.lire::<ChargeVide>().map(|ChargeVide {}| GesteALEcran::Regarder),
             "cliquer" => charge.lire::<ChargeCliquer>().map(|c| GesteALEcran::Cliquer { repere: c.repere }),
             "remplir" => charge.lire::<ChargeRemplir>().map(|c| GesteALEcran::Remplir { repere: c.repere, valeur: c.valeur }),
-            autre => Err(socle::refus!("Outil inconnu : {}. Les outils sont regarder, cliquer et remplir.", autre)),
+            autre => Err(socle::refus!("Outil inconnu : {}. Les outils sont regarder, cliquer, remplir et route.", autre)),
         };
         match geste.and_then(|g| self.sur_l_ecran(&g)) {
             Ok(ecran) => ResultatDAppel::texte(false, ecran),
@@ -386,12 +463,27 @@ impl ServeurDOutils {
     fn sur_l_ecran(&self, geste: &GesteALEcran) -> R<String> {
         let (port, jeton) = self.la_fenetre()?;
         let corps = socle::ecriture::json_en_ligne(geste);
-        let repondu = compagnie::instance::poster(port, ECRAN, &jeton, corps.as_bytes())
-            .map_err(|e| socle::echec::erreur(Classe::Refuse, format!("La fenêtre PuppetPaie ne répond pas : {}.", e)))?;
-        let texte = String::from_utf8(repondu.corps).map_err(|e| socle::echec::erreur(Classe::DefautDuLogiciel, format!("La fenêtre a répondu autre chose que du texte : {}.", e)))?;
-        match repondu.code {
-            200 => Ok(texte),
-            _ => Err(socle::echec::erreur(Classe::DefautDuLogiciel, texte)),
+        // Depuis quand la fenetre est ramenee devant : elle a le temps de s'ouvrir pour que le geste s'y refasse.
+        let mut ramenee: Option<Instant> = None;
+        loop {
+            let repondu = compagnie::instance::poster(port, ECRAN, &jeton, corps.as_bytes())
+                .map_err(|e| socle::echec::erreur(Classe::Refuse, format!("La fenêtre PuppetPaie ne répond pas : {}.", e)))?;
+            let texte = String::from_utf8(repondu.corps).map_err(|e| socle::echec::erreur(Classe::DefautDuLogiciel, format!("La fenêtre a répondu autre chose que du texte : {}.", e)))?;
+            match (repondu.code, GestePasFait::du_code(repondu.code), ramenee) {
+                (200, _, _) => return Ok(texte),
+                // La fenetre tourne, sans page a l'ecran, et le geste ne s'est pas fait : la lancer de nouveau la fait
+                // revenir devant, page comprise (`compagnie::instance::Instance::Devant`), et il se refait sur elle.
+                (_, Some(GestePasFait::SansPage), None) => {
+                    (self.lancer)().map_err(|e| socle::echec::erreur(Classe::Refuse, format!("La fenêtre PuppetPaie ne revient pas devant : {}.", e)))?;
+                    ramenee = Some(Instant::now());
+                }
+                (_, Some(GestePasFait::SansPage), Some(depuis)) if depuis.elapsed() < ATTENTE_DE_LA_FENETRE => {}
+                (_, Some(GestePasFait::SansPage), Some(_)) => return Err(socle::echec::refus("La fenêtre PuppetPaie est ouverte sans page à l'écran : la ramener devant, puis recommencer.")),
+                // Le geste s'est peut-etre fait : il ne se refait pas sans regarder.
+                (_, Some(GestePasFait::PagePartie), _) => return Err(socle::echec::refus(GestePasFait::PagePartie.phrase())),
+                // Un autre code : la fenetre a refuse la demande (sa phrase le dit).
+                (_, None, _) => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, texte)),
+            }
         }
     }
 
@@ -427,4 +519,21 @@ fn des_params<T: socle::forme::ReponseDUnTiers>(params: &Charge) -> R<T> {
 /// La reponse reussie a la demande `id`.
 fn reussie<T: Serialize>(id: &IdDuMessage, result: &T) -> Option<String> {
     Some(socle::ecriture::json_en_ligne(&Reussie { jsonrpc: "2.0", id: id.clone(), result }))
+}
+
+/// L'OUTIL `route` : la route servie comme par `moteur route --racine <compagnie>` (`service::servir_l_entree`) -- par la
+/// fenetre quand elle tient la compagnie, et la personne y voit le resultat ; sinon ici. Sa reponse en JSON, telle que la
+/// ligne de commande l'ecrit, attendue jusqu'a sa fin comme par elle (`au_terminal`) ; un refus est une erreur de l'outil, que l'agent lit.
+fn par_la_route(c: ChargeRoute) -> ResultatDAppel {
+    let racine = c.compagnie.map(std::path::PathBuf::from);
+    let o = crate::enveloppe::Options { racine, date: None, lacher: None, au_terminal: true };
+    let entree = socle::ecriture::json_en_ligne(&crate::enveloppe::DemandeEcrite { route: c.route, charge: c.charge });
+    // Le mot de passe du logiciel ne se tape jamais ici : la personne le tape dans la fenetre.
+    let canal = match compagnie::demande::canal_de_l_agent(&crate::service::racine_de(&o)) {
+        Ok(c) => c,
+        Err(e) => return ResultatDAppel::texte(true, crate::enveloppe::Reponse::refusee(crate::enveloppe::Refus::de(None, e)).en_json()),
+    };
+    let _canal = compagnie::demande::installer(canal);
+    let (_, reponse, _) = crate::service::servir_l_entree(&o, &entree);
+    ResultatDAppel::texte(!reponse.est_rendue(), reponse.en_json())
 }

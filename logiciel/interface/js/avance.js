@@ -1398,10 +1398,13 @@ function lignesDePaie(lignes, choixDe, o) {
 /** LE MONTANT QUE LA ROUTE REND D'UNE LIGNE (`rendue`, la ligne de rang `i`), sous la colonne du montant. Un montant que
  *  la route dit se viser (`se_vise`, sa cible) se clique : la carte ouvre sous lui la boîte qui le vise, sur cette cible.
  *  Sans montant rendu (`null`, ou pas de ligne rendue), la cellule est là, vide : le montant qui arrive s'y pose (sauf
- *  sur une ligne qui pose des cases sur elle, `lignesDePaie`). */
+ *  sur une ligne qui pose des cases sur elle, `lignesDePaie`). Ce qu'il dit au survol (`survol_du_montant` : la part d'un
+ *  frais qui entre dans le brut), la pièce « survol » de la charte le porte. */
 function montantDeLaLigne(rendue, i) {
   if (!rendue || rendue.montant == null) return `<span class="colonne montant-rendu"></span>`;
-  const montant = echapper(euros(rendue.montant));
+  const montant = rendue.survol_du_montant
+    ? `<span class="survol" title="${echapper(rendue.survol_du_montant)}">${echapper(euros(rendue.montant))}</span>`
+    : echapper(euros(rendue.montant));
   return rendue.se_vise
     ? `<span class="colonne montant-rendu"><button type="button" class="lien montant-vise" data-viser-ligne="${i}" data-viser-cible="${echapper(rendue.se_vise)}">${montant}</button></span>`
     : `<span class="colonne montant-rendu">${montant}</span>`;
@@ -1495,7 +1498,7 @@ function bulleDeLaLigne(b, ouverte) {
   const f = b.fondement;
   return `<div class="ligne-bulle"${ouverte ? "" : " hidden"}>
     ${f ? fondementDansLaBulle(f) : ""}
-    ${b.aide ? `<div>${echapper(b.aide.aide)}</div>${b.aide.reference ? `<div>${echapper(b.aide.reference)}</div>` : ""}` : ""}
+    ${b.aide ? `<div>${echapper(b.aide.aide)}</div>${b.aide.reference || b.aide.lire.length ? `<div>${b.aide.reference ? echapper(b.aide.reference) + " " : ""}${textesALire(b.aide.lire)}</div>` : ""}` : ""}
     ${c ? `${c.tete ? `<div><b>${echapper(c.tete)}</b></div>` : ""}
     ${c.manque ? `<div>${echapper(c.manque)}</div>` : ""}
     ${c.convention && c.convention.length ? `<ul>${c.convention.map(reglesDuPersonnel).join("")}</ul>` : ""}
@@ -2076,16 +2079,24 @@ async function confirmerLeGeste(c, e) {
     ouvrirBoite(`<h3>${echapper(c.titre)}</h3>
       ${e ? `<div class="encart attention">${htmlDuRefus(e)}</div>` : ""}${encarts(c.encarts || [])}
       ${j ? `<p>${echapper(j.dit)}</p><label>${echapper(j.libelle)} <input data-jour class="jour-du-mois" type="text" inputmode="numeric" value="${echapper(j.propose)}"></label>` : ""}
+      ${c.mot_de_passe ? `<label class="champ-boite">${echapper(c.mot_de_passe)}<input data-mdp type="password" autocomplete="current-password"></label>` : ""}
       <div class="actions">
         <button class="secondaire" data-non>${echapper(c.non)}</button>
         <button class="primaire" data-oui>${echapper(c.oui)}</button>
       </div>`, () => repondre(null));
-    document.querySelector("#boite [data-non]").onclick = () => { repondre(null); fermerBoite(); };
+    // « NON » QUI REFAIT LE GESTE (`non_refait` : le message urgent part en ticket normal), la case `cle` fausse ; sinon rien.
+    document.querySelector("#boite [data-non]").onclick = () => { repondre(c.non_refait ? { [c.cle]: false } : null); fermerBoite(); };
     document.querySelector("#boite [data-oui]").onclick = () => {
       const x = document.querySelector("#boite [data-jour]");
-      repondre({ [c.cle]: true, ...(j ? { [j.cle]: x && x.value.trim() ? x.value.trim() : null } : {}) });
+      // LE MOT DE PASSE QUE « OUI » DEMANDE (`mot_de_passe`) : sans lui, rien ne part, la case le redemande.
+      const m = document.querySelector("#boite [data-mdp]");
+      if (m && !m.value) { m.focus(); return; }
+      repondre({ [c.cle]: true, ...(j ? { [j.cle]: x && x.value.trim() ? x.value.trim() : null } : {}), ...(m ? { motdepasse: m.value } : {}) });
       fermerBoite();
     };
+    // Entrée dans la case du mot de passe vaut « oui », comme dans la boîte du mot de passe.
+    const mdp = document.querySelector("#boite [data-mdp]");
+    if (mdp) { mdp.focus(); mdp.onkeydown = (ev) => { if (ev.key === "Enter") document.querySelector("#boite [data-oui]").click(); }; }
   });
   if (rendre) rendre();
   return oui;
@@ -2985,14 +2996,19 @@ function poserLEcranRendu(cible, r, relire) {
   const tousLesRangs = r.suite ? [...rangs, r.suite] : rangs;
   const dessinSuite = r.suite ? `<div class="rangs">${unRang(r.suite, rangs.length)}</div>` : "";
   const g = r.enregistrer;
-  const lesCases = () => (disposition.blocs_replies ? blocsReplies(r.cases, disposition.blocs_replies.chercher)
-    : casesDeLaFiche({ cases: r.cases, historique: r.historique || [] }, {}, disposition.en_tableau));
+  // LA CASE À CÔTÉ DU BOUTON (`a_cote` : « Urgent », à côté de « Envoyer ») : hors de la grille des cases, dans la rangée du
+  // bouton, et dans le bloc des cases, d'où elle part avec elles.
+  const aCote = g && g.a_cote ? (r.cases || []).find((c) => c.cle === g.a_cote) : null;
+  const lesAutres = aCote ? r.cases.filter((c) => c !== aCote) : r.cases;
+  const lesCases = () => (disposition.blocs_replies ? blocsReplies(lesAutres, disposition.blocs_replies.chercher)
+    : casesDeLaFiche({ cases: lesAutres, historique: r.historique || [] }, {}, disposition.en_tableau));
+  const rangeeDuBouton = !g ? "" : `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button>${aCote ? `<div class="a-cote">${caseDeRoute(aCote)}</div>` : ""}</div>`;
   // Ce qui s'insère dans le texte qu'on écrit (`a_inserer`) : une colonne à côté des cases, ses marqueurs lus à
   // l'ouverture de l'écran, où ils se voient (`marqueursAInserer`).
   const ins = r.a_inserer;
-  const dessinCases = `<div data-ecran-cases>${r.cases ? lesCases() : ""}</div>`;
+  const dessinCases = `<div data-ecran-cases>${r.cases ? lesCases() : ""}${aCote ? rangeeDuBouton : ""}</div>`;
   const cases = !r.cases ? "" : `${!ins ? dessinCases : `<div class="avec-marqueurs">${dessinCases}<aside class="marqueurs" data-marqueurs><h3 class="bloc-titre">${echapper(ins.libelle)}</h3><div data-marqueurs-liste></div></aside></div>`}
-    ${g ? `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button></div>` : ""}`;
+    ${aCote ? "" : rangeeDuBouton}`;
   // Les gestes de l'écran entier, sous ce qu'il dit en tête : la réponse d'un geste est l'écran, qui se pose.
   const gestes = r.gestes || [];
   // DES GESTES QUI PRENNENT LES CASES DE L'ÉCRAN (il n'a pas d'« Enregistrer » : l'avenant et sa date d'effet, l'état
@@ -3176,8 +3192,18 @@ function poserLEcranRendu(cible, r, relire) {
     let x;
     // Les cases vont dans le champ `dans` de la charge, ou chacune sous sa clé dans la charge même.
     const lues = lireLesCases(bloc);
-    try { x = await api(g.route, g.dans ? { ...g.charge, [g.dans]: lues } : { ...g.charge, ...lues }); }
-    catch (e) { dire(e, "erreur"); marquerLaCaseRefusee(bloc, e); return false; }
+    const charge = g.dans ? { ...g.charge, [g.dans]: lues } : { ...g.charge, ...lues };
+    try { x = await api(g.route, charge); }
+    catch (e) {
+      // UN REFUS QUI SE CONFIRME (`a_part.confirmer` : le message urgent) : sa boîte, et sa réponse refait l'envoi avec
+      // ce qu'elle ajoute à la charge ; fermée sans réponse, rien ne part.
+      const confirmer = (refusDe(e).a_part || {}).confirmer;
+      if (!confirmer) { dire(e, "erreur"); marquerLaCaseRefusee(bloc, e); return false; }
+      const reponse = await confirmerLeGeste(confirmer, e);
+      if (!reponse) return false;
+      try { x = await api(g.route, { ...charge, ...reponse }); }
+      catch (e2) { dire(e2, "erreur"); marquerLaCaseRefusee(bloc, e2); return false; }
+    }
     if (cible.quandEnregistre) { oublierLEcran(bloc); return cible.quandEnregistre(x); }
     dire(x.phrase);
     if (x.apres === "ouvrir") { await ouvrirLaCompagnie(x); return true; }

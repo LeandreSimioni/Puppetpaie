@@ -310,8 +310,8 @@ pub fn depart(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMo
 }
 
 /// CE QUE LA FACTURE CHANGE A LA CARTE, pour la ligne de frais `k` de l'engagement `i` (BOSS, frais professionnels,
-/// § 120 et § 270) : la carte calculee sans justificatif sur aucun jour de la ligne, moins la carte qui le garde pour
-/// chacun ; le reste de la saisie tel qu'il est.
+/// § 120 et § 270) : la carte calculee sans facture sur aucun jour de la ligne, moins la carte qui en garde une a son
+/// taux sur chacun (tout ce que la ligne paie, justifie) ; le reste de la saisie tel qu'il est.
 #[derive(Debug, Clone, Copy)]
 pub struct CeQueChangeLaFacture {
     /// Ce qui entre dans le brut sans la facture.
@@ -324,14 +324,23 @@ pub struct CeQueChangeLaFacture {
 
 pub fn la_facture(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: RangDansLeMois, k: RangDeLigne, rien_n_attend: RienNAttend) -> R<CeQueChangeLaFacture> {
     let data = preparee(ctx, data, i, false)?;
-    let justificatif = |garde: bool| -> R<Vec<Paie>> {
+    let facture = |f: Option<MontantUnitaire>| -> R<Vec<Paie>> {
         let mut d = data.clone();
         let mois = d.mois;
         let frais = ligne_de(engagement_de(&mut d, i)?, k, mois)?.frais_mut().ok_or_else(|| refus("Seule une ligne de frais garde une facture."))?;
-        frais.cocher_partout(crate::CaseCochee::Justificatif, garde);
+        frais.facture_partout(f);
         paies_de(ctx, compagnie, &d, rien_n_attend)
     };
-    let (sans, avec) = (justificatif(false)?, justificatif(true)?);
+    let sans = facture(None)?;
+    // Le taux de la ligne, tel que le calcul l'a pris (celui de la convention quand la carte le laisse vide) : la facture
+    // qui le couvre justifie tout ce que la ligne paie. Sans taux, la ligne ne paie rien, et la facture ne change rien.
+    let p = i.dans(&sans).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
+    let calculee = p.engagement.lignes.iter().filter(|x| x.marques().is_some_and(|m| m.rang == Some(k))).find_map(|x| x.frais()).ok_or_else(|| refus("le calcul du mois n'a pas cette ligne de frais : le signaler au développeur"))?;
+    let taux = calculee.marques.taux_saisi.or(calculee.taux);
+    let avec = match taux {
+        Some(t) => facture(Some(t))?,
+        None => sans.clone(),
+    };
     let ecart = |c: Cible| -> R<Montant> { Ok(montant_de(&sans, i, c)? - montant_de(&avec, i, c)?) };
     let brut = ecart(Cible::Brut)?;
     Ok(CeQueChangeLaFacture { brut, net: -ecart(Cible::Net)?, cotisations: ecart(Cible::Cout)? - brut })

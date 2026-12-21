@@ -1773,7 +1773,7 @@ const DOUBLE_RESIDENCE: RegleDeRubrique = RegleDeRubrique::du_moteur("indemnite_
 const DOUBLE_RESIDENCE_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("indemnite_double_residence_au_dela");
 const INSTALLATION: RegleDeRubrique = RegleDeRubrique::du_moteur("indemnite_installation");
 const INSTALLATION_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("indemnite_installation_au_dela");
-use ligne::CaseCochee::{Justificatif as JUSTIFICATIF, Loge as LOGE, MidiOffert as MIDI_OFFERT, Paris as PARIS, Restaurant as RESTAURANT, SoirOffert as SOIR_OFFERT};
+use ligne::CaseCochee::{Loge as LOGE, MidiOffert as MIDI_OFFERT, Paris as PARIS, Restaurant as RESTAURANT, SoirOffert as SOIR_OFFERT};
 pub use ligne::CaseCochee;
 
 pub use ligne::{PalierDAffectation, TerritoireHorsMetropole};
@@ -1868,7 +1868,7 @@ enum SorteDeLimite {
     },
     /// Une seule limite au bareme, sans lieu ni case qui la choisisse : la restauration sur le lieu de travail (arrete
     /// du 4 septembre 2025, art. 3, 2° ; BOSS, Frais professionnels, § 180), l'hebergement provisoire d'une mobilite
-    /// (art. 8 ; § 1580). Sa ligne n'a que la case du justificatif.
+    /// (art. 8 ; § 1580). Sa ligne n'a que la facture de chaque jour.
     Seule(fn(&LimitesDuBareme) -> Option<MontantUnitaire>),
 }
 
@@ -1969,8 +1969,8 @@ pub(crate) fn avantage_du_mois(r: &droit::catalogue::Rubrique, l: &LignePaie) ->
 }
 
 /// Les limites de cette rubrique dependent-elles du lieu et d'une case de la ligne (un repas ou une nuitee en
-/// deplacement) ? Sa ligne les dit alors (`ligne::FormeSaisie::Frais`) ; une limite seule n'a que la case du
-/// justificatif (`ligne::FormeSaisie::FraisALimiteSeule`).
+/// deplacement) ? Sa ligne les dit alors (`ligne::FormeSaisie::Frais`) ; une limite seule n'a que la facture de
+/// chaque jour (`ligne::FormeSaisie::FraisALimiteSeule`).
 pub fn a_un_lieu(code: &RegleDeRubrique) -> bool {
     FRAIS_LIMITES.iter().any(|x| x.rubrique == *code && matches!(x.sorte, SorteDeLimite::Deplacement { .. }))
 }
@@ -2354,7 +2354,7 @@ impl Engagement {
 /// I, 1°, `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md`), la limite d'un jour a
 /// l'etranger reduite quand le salarie est loge ou nourri (arrete du 3 juillet 2006, art. 2,
 /// `atelier/reference/sources/arrete-2006-indemnites-de-mission/` ; art. 5, I, 4° de l'arrete de 2025), l'exoneration de
-/// ce qui la depasse quand la compagnie le justifie (BOSS, § 120, l. 195-196 ; § 270).
+/// ce qui la depasse quand la compagnie le justifie se dit par la facture (`aide_de_la_facture`).
 fn reference_de_case(case: CaseCochee) -> Option<&'static str> {
     match case {
         RESTAURANT => Some("Arrêté du 4 septembre 2025, art. 3, 1° ; BOSS, frais professionnels, § 240 à 260."),
@@ -2363,7 +2363,6 @@ fn reference_de_case(case: CaseCochee) -> Option<&'static str> {
             "BOSS, frais professionnels, § 1390 : « logé gratuitement, c'est-à-dire lorsque l'employeur fournit le logement ou prend en charge directement les frais d'hébergement en réglant directement l'hôtelier ».",
         ),
         MIDI_OFFERT | SOIR_OFFERT => Some("Arrêté du 3 juillet 2006, art. 2 : « lorsqu'il est nourri à l'un des repas du midi ou du soir »."),
-        JUSTIFICATIF => Some(REFERENCE_DU_JUSTIFICATIF),
         _ => None,
     }
 }
@@ -2373,7 +2372,54 @@ fn reference_de_case(case: CaseCochee) -> Option<&'static str> {
 pub fn aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, MontantUnitaire)>) -> Option<ligne::AideCitee> {
     let reference = reference_de_case(case)?;
     let aide = texte_de_l_aide_de_case(case, limites)?;
-    Some(ligne::AideCitee::de(aide, reference))
+    // Chaque texte que la reference cite se lit en un clic (#1052).
+    let lire = match case {
+        RESTAURANT => vec![TexteDesFrais::Arrete2025.a_lire(), TexteDesFrais::Boss.a_lire()],
+        PARIS => vec![TexteDesFrais::Arrete2025.a_lire()],
+        LOGE => vec![TexteDesFrais::Boss.a_lire()],
+        MIDI_OFFERT | SOIR_OFFERT => vec![TexteDesFrais::Arrete2006.a_lire()],
+        _ => Vec::new(),
+    };
+    Some(ligne::AideCitee { lire, ..ligne::AideCitee::de(aide, reference) })
+}
+
+/// LES TEXTES QUE CITENT LES AIDES DES FRAIS (`reference_de_case`, `REFERENCE_JOURNEE_A_L_ETRANGER`), chacun avec la page
+/// d'ou vient son texte depose, que l'aide ouvre en un clic (#1052, Léandre, 21/12/2026 : « C'est dommage de l'avoir et
+/// de pas le donner »).
+#[derive(Debug, Clone, Copy)]
+enum TexteDesFrais {
+    /// L'arrete du 4 septembre 2025 : son ELI, ecrit en tete du texte depose
+    /// (`atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt`).
+    Arrete2025,
+    /// L'arrete du 3 juillet 2006 : son ELI, fait de son NOR comme celui de 2025 (inference : le texte depose ne porte
+    /// que le NOR, `atelier/reference/sources/arrete-2006-indemnites-de-mission/LISEZ-MOI.md`).
+    Arrete2006,
+    /// Le BOSS, frais professionnels : la page d'ou vient le texte depose (`atelier/reference/sources/boss/LISEZ-MOI.md`).
+    Boss,
+}
+
+impl TexteDesFrais {
+    /// Le lien vers lui : son libelle et sa page.
+    fn a_lire(self) -> droit::source::TexteALire {
+        use socle::garde_reseau::Url;
+        const ARRETE_2025: Url = Url::du_moteur("https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte");
+        const ARRETE_2006: Url = Url::du_moteur("https://www.legifrance.gouv.fr/eli/arrete/2006/7/3/BUDB0620004A/jo/texte");
+        const BOSS: Url = Url::du_moteur("https://boss.gouv.fr/portail/accueil/autres-elements-de-remuneration/frais-professionnels.html");
+        match self {
+            TexteDesFrais::Arrete2025 => droit::source::TexteALire::page("Lire l'arrêté de 2025", &ARRETE_2025),
+            TexteDesFrais::Arrete2006 => droit::source::TexteALire::page("Lire l'arrêté de 2006", &ARRETE_2006),
+            TexteDesFrais::Boss => droit::source::TexteALire::page("Lire le BOSS", &BOSS),
+        }
+    }
+}
+
+/// L'AIDE D'UNE JOURNEE A L'ETRANGER, et les textes qu'elle cite, a lire.
+fn aide_journee_a_l_etranger() -> ligne::Aide {
+    ligne::AideCitee {
+        lire: vec![TexteDesFrais::Arrete2025.a_lire(), TexteDesFrais::Boss.a_lire()],
+        ..ligne::AideCitee::de(AIDE_JOURNEE_A_L_ETRANGER, REFERENCE_JOURNEE_A_L_ETRANGER)
+    }
+    .into()
 }
 
 /// Ce que dit l'aide d'une case (`aide_de_case`).
@@ -2391,7 +2437,6 @@ fn texte_de_l_aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, M
             eur(b)
         )),
         (RESTAURANT, None) => Some("Cocher si le salarié, en déplacement et empêché de rentrer chez lui ou à son lieu habituel de travail, était contraint de manger au restaurant, ou si les usages de la profession l'y conduisent : la limite sans cotisations du repas est alors plus haute.".to_string()),
-        (JUSTIFICATIF, _) => Some(TEXTE_DU_JUSTIFICATIF.to_string()),
         (LOGE, _) => Some("Le salarié est logé gratuitement : la compagnie fournit le logement, ou règle directement l'hôtelier.".to_string()),
         (MIDI_OFFERT, _) => Some("Le salarié est nourri gratuitement au repas du midi.".to_string()),
         (SOIR_OFFERT, _) => Some("Le salarié est nourri gratuitement au repas du soir.".to_string()),
@@ -2399,13 +2444,8 @@ fn texte_de_l_aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, M
     }
 }
 
-/// Le texte qui fonde la case du justificatif.
-const REFERENCE_DU_JUSTIFICATIF: &str = "BOSS, frais professionnels, § 120 et § 270.";
-
-/// CE QUE DIT LA CASE DU JUSTIFICATIF (BOSS, frais professionnels, § 120 et § 270) ; ce qu'elle change sur la ligne se
-/// chiffre a l'ouverture de son aide (`viser::la_facture`).
-const TEXTE_DU_JUSTIFICATIF: &str =
-    "Cocher si la compagnie garde la facture : tout le montant est alors sans cotisations. Sinon, ce qui dépasse la limite entre dans le brut.";
+/// Le texte qui fonde la facture de chaque jour (`aide_de_la_facture`).
+const REFERENCE_DE_LA_FACTURE: &str = "BOSS, frais professionnels, § 120 et § 270.";
 
 /// LES LIMITES D'EXONERATION DES FRAIS QUE LE BAREME PORTE A UN JOUR, et elles seules (`du_bareme`) : ce qu'une ligne de
 /// frais a limite lit du bareme (`FRAIS_LIMITES`). `None` : le bareme ne porte pas la limite, et la ligne qui en a besoin
@@ -2598,7 +2638,7 @@ pub(crate) fn proposer_les_paliers(stock: &stock::Stock, regles: &Regles, carte:
 
 /// LES FRAIS DE DEPLACEMENT AU-DELA DE LEUR LIMITE. Au-dela, la fraction excedentaire entre dans l'assiette, sauf si
 /// l'employeur prouve qu'elle a ete utilisee conformement a son objet (BOSS § 270 ; § 1280) : une ligne soumise
-/// (`au_dela`), sauf quand la ligne dit que la compagnie garde le justificatif (`JUSTIFICATIF`). La ligne de frais garde
+/// (`au_dela`), sauf ce que la facture de chaque jour justifie (`ligne::JourDeLigne::facture`). La ligne de frais garde
 /// la limite, hors assiette. Le lieu de la ligne (`LignePaie::territoire`) dit la limite :
 /// - EN METROPOLE (arrete du 4 septembre 2025,
 ///   `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md`, montants revalorises chaque
@@ -2650,10 +2690,10 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                 if journee_comptee(de_l_annexe(au, &JOURNEE_A_L_ETRANGER), f.taux) {
                     journees.push(out.len());
                 } else {
-                    let cases = cases_d_une_journee(&f);
+                    let cases = cases_d_une_journee();
                     marquer_les_cases(&mut f, &cases, None)
                 }
-                f.marques.aide = Some(ligne::AideCitee::de(AIDE_JOURNEE_A_L_ETRANGER, REFERENCE_JOURNEE_A_L_ETRANGER).into());
+                f.marques.aide = Some(aide_journee_a_l_etranger());
                 out.push(LignePaie::Frais(f));
                 continue;
             }
@@ -2764,19 +2804,21 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                 cases.push(*case);
             }
         }
-        // LA LIMITE DE CHAQUE JOUR, ET SON JUSTIFICATIF. La limite et ce qui la depasse se comptent par repas, par nuit
+        // LA LIMITE DE CHAQUE JOUR, ET SA FACTURE. La limite et ce qui la depasse se comptent par repas, par nuit
         // (arrete du 4 septembre 2025, art. 3, 1° : « pour la fraction qui n'excède pas » son montant « par repas » ; art.
         // 5) ; la case d'un frais de deplacement se coche jour par jour (`ligne::frais_coches_par_jour`), celle qu'une ligne
         // porte vaut pour chacun de ses jours (`ligne::Frais::cochee_le`). Chaque jour a la limite du I que sa case choisit, a son palier
         // (des jours a plusieurs paliers : le 4e mois commence au milieu de la ligne), et ses jours se groupent par limite
-        // et justificatif ; une ligne sans jour, une fois, avec ses cases.
-        let faits: Vec<(bool, bool, Option<DateDeLigne>)> = if dates.is_empty() {
-            vec![(case_de_la_ligne.is_some_and(|k| l.cochee(k)), l.cochee(JUSTIFICATIF), None)]
+        // et facture ; une ligne sans jour, une fois, avec ses cases, sans facture.
+        let a_des_jours = !dates.is_empty();
+        let une_facture = l.facture_un_jour();
+        let faits: Vec<(bool, Option<MontantUnitaire>, Option<DateDeLigne>)> = if dates.is_empty() {
+            vec![(case_de_la_ligne.is_some_and(|k| l.cochee(k)), None, None)]
         } else {
-            dates.iter().map(|d| (case_de_la_ligne.is_some_and(|k| l.cochee_le(k, d)), l.cochee_le(JUSTIFICATIF, d), Some(d.clone()))).collect()
+            dates.iter().map(|d| (case_de_la_ligne.is_some_and(|k| l.cochee_le(k, d)), d.facture(), Some(d.clone()))).collect()
         };
         let mut groupes: Vec<JoursALaMemeLimite> = Vec::new();
-        for (coche, justificatif, d) in faits {
+        for (coche, facture, d) in faits {
             let limite_du_i = limite_du_i_de(coche, en_grand_deplacement_le(d.as_ref())?)?;
             let palier = palier_de(d.as_ref())?;
             if let Some(p) = palier.filter(|p| p.part().is_some()) {
@@ -2784,51 +2826,64 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                     paliers.push((d.as_ref().map(DateDeLigne::jour), p));
                 }
             }
-            let plafond = match (limite_du_i, palier) {
+            let limite = match (limite_du_i, palier) {
                 (Some(base), Some(p)) => Some(p.limite(base)),
                 (base, _) => base,
             };
-            match groupes.iter_mut().find(|g| g.plafond == plafond && g.justificatif == justificatif) {
+            // LA FACTURE DU JOUR MONTE SA LIMITE JUSQU'A ELLE, sans depasser le taux : la fraction excedentaire s'exonere
+            // quand l'employeur justifie son utilisation (BOSS, Frais professionnels, `boss-frais-professionnels-20261013.txt`,
+            // § 120, l. 195-196 : « l'employeur doit justifier leur utilisation conformément à leur objet pour obtenir
+            // l'exonération de la fraction excédentaire » ; § 270), et seulement ce que la facture justifie.
+            let plafond = match (limite, facture, taux) {
+                (Some(lim), Some(f), Some(t)) if f > lim => Some(f.min(t)),
+                (lim, _, _) => lim,
+            };
+            match groupes.iter_mut().find(|g| g.plafond == plafond && g.limite == limite) {
                 Some(g) => g.jours.extend(d),
-                None => groupes.push(JoursALaMemeLimite { coche, justificatif, limite_du_i, plafond, jours: d.into_iter().collect() }),
+                None => groupes.push(JoursALaMemeLimite { coche, limite_du_i, limite, plafond, jours: d.into_iter().collect() }),
             }
         }
         // La limite du I que la ligne dit (celle de son premier jour).
         let limite_du_i = groupes.first().and_then(|g| g.limite_du_i);
+        // La ligne appelle la facture de chaque jour quand un jour depasse sa limite, ou qu'un jour en dit une ; ce qui entre
+        // dans le brut se dit sous elle.
+        let mut appelle_la_facture = l.facture_un_jour();
+        let mut soumis_de_la_ligne = Montant::ZERO;
         if let (Some(taux), [_, _, ..]) = (taux, groupes.as_slice()) {
-            // DES JOURS A PLUSIEURS LIMITES : chaque groupe au-dessus de la sienne, sans justificatif conserve, se coupe
+            // DES JOURS A PLUSIEURS LIMITES : chaque groupe au-dessus de la sienne (sa facture comprise) se coupe
             // comme une ligne a une seule limite : ses jours se paient a sa limite, et ce qui la depasse entre dans le brut
             // (une ligne au-dela a lui). Les autres jours restent sur la ligne, a son taux : un taux saisi ne se
             // reecrit pas en une moyenne qu'aucun texte ne dit. Une ligne de frais a lui porte les jours d'un groupe coupe ;
             // la ligne saisie garde son rang (la case de l'ecran le lit), et devient le premier groupe coupe quand aucun
             // jour ne reste a son taux.
             if groupes.iter().any(|g| g.plafond.is_some_and(|p| taux > p)) {
-                cases.push(JUSTIFICATIF);
+                appelle_la_facture = true;
                 let unites = unites_des_jours(l.quantite, &dates)?;
                 let unites_de = |jours: &[DateDeLigne]| dates.iter().zip(&unites).filter(|(d, _)| jours.contains(d)).filter_map(|(_, u)| *u).reduce(|s, u| s + u);
                 let mut restent: Vec<DateDeLigne> = Vec::new();
                 let mut coupes: Vec<(&JoursALaMemeLimite, MontantUnitaire, socle::grandeurs::Unites)> = Vec::new();
                 for g in &groupes {
-                    match (g.plafond.filter(|p| taux > *p && !g.justificatif), unites_de(&g.jours).filter(|q| !q.est_nul())) {
+                    match (g.plafond.filter(|p| taux > *p), unites_de(&g.jours).filter(|q| !q.est_nul())) {
                         (Some(plafond), Some(q)) => coupes.push((g, plafond, q)),
                         _ => restent.extend(g.jours.iter().cloned()),
                     }
                 }
                 if !coupes.is_empty() {
                     let soumis = coupes.iter().fold(Montant::ZERO, |s, (_, plafond, q)| s + *q * (taux - *plafond));
+                    soumis_de_la_ligne = soumis;
                     let dans_l_ordre = |jours: &[DateDeLigne]| dates.iter().filter(|d| jours.contains(d)).cloned().collect::<Vec<_>>();
                     let a_cocher = match case_de_la_ligne {
                         Some(k) if ou.is_none() && coupes.iter().any(|(g, _, _)| !g.coche && g.limite_du_i != metropole.map(|m| m.0)) => {
-                            if k == PARIS { "« Paris ou petite couronne » si c'est le lieu, ou " } else { "« contraint d'aller au restaurant » si c'est le cas, ou " }
+                            if k == PARIS { "« Paris ou petite couronne » si c'est le lieu" } else { "« contraint d'aller au restaurant » si c'est le cas" }
                         }
                         _ => "",
                     };
                     aides.push(format!(
-                        "{} de {} au-dessus des limites de ses jours : {} entrent dans le brut. Cocher {}« justificatif conservé » si la compagnie garde la facture.",
+                        "{} de {} au-dessus des limites de ses jours : {} entrent dans le brut. {}",
                         quoi,
                         socle::texte::euros(taux),
                         socle::texte::euros(soumis),
-                        a_cocher
+                        que_faire(a_cocher, a_des_jours)
                     ));
                     let au_taux = unites_de(&restent).filter(|q| !q.est_nul());
                     let mut coupes = coupes.into_iter();
@@ -2872,31 +2927,25 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         if !paliers.is_empty() {
             aides.push(affectation::aide(&paliers, choisi.is_some(), limite_du_i));
         }
-        // Au-dela de la limite, la part entre dans le brut, sauf quand la ligne dit que la compagnie garde le
-        // justificatif : la fraction excedentaire d'une allocation forfaitaire s'exonere si l'employeur justifie son
-        // utilisation (BOSS, Frais professionnels, `boss-frais-professionnels-20261013.txt`, § 120, l. 195-196 : « Pour
-        // les allocations forfaitaires dont le montant dépasse les limites […], l'employeur doit justifier leur
-        // utilisation conformément à leur objet pour obtenir l'exonération de la fraction excédentaire » ; § 270), une
-        // limite seule comme les autres.
+        // Au-dela de la limite, la part entre dans le brut, sauf ce que la facture du jour justifie (`plafond`, ci-dessus) :
+        // une limite seule comme les autres.
         let mut part = None;
         if let (Some(taux), [g]) = (taux, groupes.as_slice()) {
-            if let Some(limite) = g.plafond.filter(|p| taux > *p) {
-                cases.push(JUSTIFICATIF);
-                if !g.justificatif {
-                    part = Some((taux, limite, g.coche, g.limite_du_i));
-                }
+            if let (Some(plafond), Some(limite)) = (g.plafond.filter(|p| taux > *p), g.limite) {
+                appelle_la_facture = true;
+                part = Some((taux, plafond, limite, g.coche, g.limite_du_i));
             }
         }
-        let cochables = case_de_la_ligne.filter(|_| ou.is_none()).into_iter().chain([JUSTIFICATIF]);
-        for k in cochables {
+        if let Some(k) = case_de_la_ligne.filter(|_| ou.is_none()) {
             if l.cochee_un_jour(k) && !cases.contains(&k) {
                 cases.push(k);
             }
         }
         marquer_les_cases(&mut l, &cases, metropole);
-        if let Some((taux, limite, coche, limite_du_i)) = part {
+        if let Some((taux, plafond, limite, coche, limite_du_i)) = part {
             let quantite = l.quantite.ok_or_else(|| socle::fichiers::absent("quantite"))?;
-            let paiement = ligne::PaiementDeLigne::de(quantite, socle::grandeurs::sans_zero(taux - limite));
+            let paiement = ligne::PaiementDeLigne::de(quantite, socle::grandeurs::sans_zero(taux - plafond));
+            soumis_de_la_ligne = paiement.montant();
             au_dela.push(LignePaie::Composee(ligne::Composee {
                 rubrique: lim.au_dela.clone(),
                 paiement,
@@ -2905,28 +2954,44 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                 libelle: None,
                 dates,
             }));
-            // LA LIGNE COUPEE SE DIT, dans son aide : la limite, ce qui entre dans le brut, et la case qui l'eviterait.
-            // C'est la facon de remplir la ligne, pas un fait qui serait une erreur : ni un avertissement, ni une
-            // information sous la carte.
+            // LA LIGNE COUPEE SE DIT, dans son aide : la limite, la facture qui la monte, ce qui entre dans le brut, et ce
+            // qui l'eviterait. C'est la facon de remplir la ligne, pas un fait qui serait une erreur : ni un
+            // avertissement, ni une information sous la carte.
             let haute = metropole.map(|m| m.0);
             let a_cocher = match case_de_la_ligne {
                 None => "",
                 Some(PARIS) if ou.is_some() || coche || limite_du_i == haute => "",
-                Some(PARIS) => "« Paris ou petite couronne » si c'est le lieu, ou ",
+                Some(PARIS) => "« Paris ou petite couronne » si c'est le lieu",
                 Some(_) if ou.is_some() || coche || limite_du_i == haute => "",
-                Some(_) => "« contraint d'aller au restaurant » si c'est le cas, ou ",
+                Some(_) => "« contraint d'aller au restaurant » si c'est le cas",
+            };
+            let au_dessus = if plafond > limite {
+                format!("de la limite de {} et de la facture de {}", socle::texte::euros(limite), socle::texte::euros(plafond))
+            } else {
+                format!("de la limite de {}", socle::texte::euros(limite))
             };
             aides.push(format!(
-                "{} de {} au-dessus de la limite de {} : {} par {} entrent dans le brut. Cocher {}« justificatif conservé » si la compagnie garde la facture.",
+                "{} de {} au-dessus {} : {} par {} entrent dans le brut. {}",
                 quoi,
                 socle::texte::euros(taux),
-                socle::texte::euros(limite),
-                socle::texte::euros(taux - limite),
+                au_dessus,
+                socle::texte::euros(taux - plafond),
                 unite,
-                a_cocher
+                que_faire(a_cocher, a_des_jours)
             ));
             l.marques.taux_saisi = Some(socle::grandeurs::sans_zero(taux));
-            l.taux = Some(socle::grandeurs::sans_zero(limite));
+            l.taux = Some(socle::grandeurs::sans_zero(plafond));
+        }
+        // LA FACTURE DE CHAQUE JOUR, quand la ligne l'appelle : sa colonne et son aide, avec la limite de la ligne ; et, au
+        // survol de son montant, ce qui entre dans le brut faute de facture.
+        if appelle_la_facture && a_des_jours && !de_l_annexe {
+            // Un palier d'affectation baisse la limite, jour par jour : l'aide de la facture ne redit pas la limite, que
+            // l'aide du palier dit (`affectation::aide`).
+            let jusqu_a = if paliers.is_empty() { jusqu_a_la_limite(unite, limite_du_i, metropole.filter(|_| ou.is_none()), case_de_la_ligne) } else { None };
+            l.marques.facture = Some(aide_de_la_facture(quoi, unite, jusqu_a));
+        }
+        if soumis_de_la_ligne > Montant::ZERO {
+            l.marques.dans_le_brut = Some(part_dans_le_brut(soumis_de_la_ligne, une_facture));
         }
         // LA REGLE QUE LE CALCUL NE TRANCHE PAS SE DIT, dans l'aide de la ligne, la ou le texte qui la porte vaut : en
         // metropole, hors de la deduction forfaitaire qui met la ligne hors assiette.
@@ -2945,16 +3010,67 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
     Ok(out)
 }
 
-/// LES JOURS D'UNE LIGNE DE FRAIS QUI ONT LA MEME LIMITE ET LE MEME JUSTIFICATIF (`frais_au_dela`) : la case qui choisit
-/// la plus haute limite de la metropole, cochee sur le premier d'entre eux (`coche`), le justificatif conserve, la limite
-/// du I (`limite_du_i`), celle de leur palier (`plafond` ; `None` : aucune, la ligne n'a pas de taux ou est hors
-/// assiette), et ces jours (aucun : une ligne qui n'en dit pas).
+/// LES JOURS D'UNE LIGNE DE FRAIS QUI ONT LA MEME LIMITE ET LA MEME PART SANS COTISATIONS (`frais_au_dela`) : la case qui
+/// choisit la plus haute limite de la metropole, cochee sur le premier d'entre eux (`coche`), la limite du I
+/// (`limite_du_i`), celle de leur palier (`limite`), ce qui s'en exonere par jour, leur facture comprise (`plafond` ;
+/// `None` pour les deux : aucune, la ligne n'a pas de taux ou est hors assiette), et ces jours (aucun : une ligne qui
+/// n'en dit pas).
 struct JoursALaMemeLimite {
     coche: bool,
-    justificatif: bool,
     limite_du_i: Option<MontantUnitaire>,
+    limite: Option<MontantUnitaire>,
     plafond: Option<MontantUnitaire>,
     jours: Vec<DateDeLigne>,
+}
+
+/// CE QUE LA PERSONNE PEUT FAIRE d'une ligne de frais au-dela de sa limite, dans son aide : cocher la case qui monte la
+/// limite (`a_cocher`, ce qu'elle dit ; vide : aucune), ou taper la facture de chaque jour ; une ligne qui ne dit pas
+/// ses jours (`a_des_jours` faux) les dit d'abord : la facture se tape jour par jour.
+fn que_faire(a_cocher: &str, a_des_jours: bool) -> String {
+    const FACTURE: &str = "la facture de chaque jour dans le « Détail » si la compagnie la garde.";
+    if !a_des_jours {
+        format!("{}Dire ses jours, puis taper {}", if a_cocher.is_empty() { String::new() } else { format!("Cocher {}, ou ", a_cocher) }, FACTURE)
+    } else if a_cocher.is_empty() {
+        format!("Taper {}", FACTURE)
+    } else {
+        format!("Cocher {}, ou taper {}", a_cocher, FACTURE)
+    }
+}
+
+/// CE QUE LE MONTANT D'UNE LIGNE DE FRAIS DIT AU SURVOL quand une part entre dans le brut (`soumis`) : faute de facture,
+/// ou, quand un jour en dit une (`avec_facture`), ce qu'elles ne couvrent pas (Léandre, 21/12/2026 : le survol du
+/// montant, plutôt qu'une ligne sous elle).
+fn part_dans_le_brut(soumis: Montant, avec_facture: bool) -> String {
+    let pourquoi = if avec_facture { "ce que les factures ne couvrent pas" } else { "faute de facture" };
+    format!("Dont {} dans le brut, {}.", socle::texte::euros(soumis.au_centime()), pourquoi)
+}
+
+/// LA LIMITE QUE DIT L'AIDE DE LA FACTURE d'une ligne de frais compte par `unite` : la limite que la ligne lit
+/// (`limite`), et, en metropole, les deux que sa case choisit (`metropole`, `case`) ; `None` : la ligne n'a pas de
+/// limite (hors assiette).
+fn jusqu_a_la_limite(unite: &str, limite: Option<MontantUnitaire>, metropole: Option<(MontantUnitaire, MontantUnitaire)>, case: Option<CaseCochee>) -> Option<String> {
+    Some(match (metropole, case) {
+        (Some((haute, basse)), Some(PARIS)) => format!("Jusqu'à {} par {} ({} à Paris ou en petite couronne)", socle::texte::euros(basse), unite, socle::texte::euros(haute)),
+        (Some((haute, basse)), Some(_)) => format!("Jusqu'à {} par {} ({} au restaurant ou en grand déplacement)", socle::texte::euros(basse), unite, socle::texte::euros(haute)),
+        _ => format!("Jusqu'à {} par {}", socle::texte::euros(limite?), unite),
+    })
+}
+
+/// L'AIDE DE LA FACTURE DE CHAQUE JOUR (`ligne::JourDeLigne::facture`) d'une ligne de frais (`quoi`, compte par
+/// `unite`), jusqu'a sa limite (`jusqu_a`, `jusqu_a_la_limite` ; `None` : elle n'en a pas) ; ce qu'elle change sur la
+/// carte se chiffre a l'ouverture (`viser::la_facture`). BOSS, frais professionnels, § 120 et § 270 : sous la limite,
+/// l'allocation est presumee utilisee conformement a son objet ; au-dessus, la fraction excedentaire ne s'exonere que
+/// justifiee.
+fn aide_de_la_facture(quoi: &str, unite: &str, jusqu_a: Option<String>) -> ligne::AideCitee {
+    let dessous = match jusqu_a {
+        Some(j) => format!("{}, la ligne « {} » est sans cotisations, sans rien prouver. Au-dessus, elle", j, quoi),
+        None => format!("Au-dessus de sa limite, la ligne « {} »", quoi),
+    };
+    let aide = format!(
+        "{} n'est sans cotisations que jusqu'au montant de la facture que la compagnie garde, à taper ici, par {}. Le salarié touche toujours le montant de la ligne.",
+        dessous, unite
+    );
+    ligne::AideCitee { lire: vec![TexteDesFrais::Boss.a_lire()], ..ligne::AideCitee::de(aide, REFERENCE_DE_LA_FACTURE) }
 }
 
 /// LA PART AU-DELA D'UN GROUPE DE JOURS COUPE A SA LIMITE (`frais_au_dela`) : `q` unites a ce qui depasse la limite
@@ -3001,14 +3117,9 @@ fn marquer_les_cases(l: &mut ligne::Frais, cases: &[CaseCochee], metropole: Opti
 const CASES_D_UNE_JOURNEE: [CaseCochee; 3] = [LOGE, MIDI_OFFERT, SOIR_OFFERT];
 
 /// Les cases qu'une journee a l'etranger porte avant de savoir si elle depasse sa limite : les siennes
-/// (`CASES_D_UNE_JOURNEE`), et le justificatif conserve quand elle le coche ; celle qui depasse l'appelle aussi
-/// (`journees_a_l_etranger`).
-fn cases_d_une_journee(f: &ligne::Frais) -> Vec<CaseCochee> {
-    let mut cases = CASES_D_UNE_JOURNEE.to_vec();
-    if f.cochee_un_jour(JUSTIFICATIF) {
-        cases.push(JUSTIFICATIF);
-    }
-    cases
+/// (`CASES_D_UNE_JOURNEE`) ; celle qui depasse appelle aussi la facture de chaque jour (`journees_a_l_etranger`).
+fn cases_d_une_journee() -> Vec<CaseCochee> {
+    CASES_D_UNE_JOURNEE.to_vec()
 }
 
 /// LES CASES QU'UNE LIGNE APPELLE AVANT QUE SA PAIE SE CALCULE (une carte a completer : une journee sans pays, une fiche
@@ -3016,7 +3127,7 @@ fn cases_d_une_journee(f: &ligne::Frais) -> Vec<CaseCochee> {
 /// une carte qui se calcule les pose (`frais_au_dela`). `regle` : celle que suit la rubrique de `l`.
 pub fn cases_avant_le_calcul(l: &LignePaie, regle: &RegleDeRubrique) -> Vec<(CaseCochee, Option<ligne::AideCitee>)> {
     match l.frais() {
-        Some(f) if *regle == JOURNEE_A_L_ETRANGER => cases_d_une_journee(f).into_iter().map(|k| (k, aide_de_case(k, None))).collect(),
+        Some(_) if *regle == JOURNEE_A_L_ETRANGER => cases_d_une_journee().into_iter().map(|k| (k, aide_de_case(k, None))).collect(),
         _ => Vec::new(),
     }
 }
@@ -3036,7 +3147,7 @@ pub fn aide_de_la_rubrique(code: &RegleDeRubrique) -> Option<ligne::Aide> {
     if *code == INDEMNITE_KILOMETRIQUE {
         Some(ligne::Aide::de(AIDE_KILOMETRIQUE))
     } else if *code == JOURNEE_A_L_ETRANGER {
-        Some(ligne::AideCitee::de(AIDE_JOURNEE_A_L_ETRANGER, REFERENCE_JOURNEE_A_L_ETRANGER).into())
+        Some(aide_journee_a_l_etranger())
     } else {
         None
     }
@@ -3046,14 +3157,17 @@ pub fn aide_de_la_rubrique(code: &RegleDeRubrique) -> Option<ligne::Aide> {
 /// n'en porte aucun.
 const SANS_UNITES: &str = "un écart de frais à l'étranger sur une ligne sans quantité : le signaler au développeur";
 
+/// LA LIMITE D'UNE JOURNEE A L'ETRANGER, telle que l'aide de sa facture la dit (`journees_a_l_etranger`).
+const JUSQU_A_L_INDEMNITE: &str = "Jusqu'à l'indemnité du pays, réduite de ce que la compagnie paie elle-même";
+
 /// LES JOURNEES A L'ETRANGER (`journees`, leurs rangs dans `lignes`),
 /// jour par jour. Le logement et les repas d'un salarie en deplacement a l'etranger sont hors assiette dans une
 /// seule limite par jour, l'indemnite journaliere de mission du pays (BOSS, Frais professionnels, § 1380-1390 ;
 /// `droit::missions::du_jour`), reduite de 65 % quand la compagnie a paye l'hotel (`LOGE`), de 17,5 % par repas qu'elle a
 /// paye (`MIDI_OFFERT`, `SOIR_OFFERT`) (arrete du 3 juillet 2006, art. 2 ; `droit::missions::reduite`). Le montant du jour
 /// d'une ligne est son taux par sa quantite d'un jour ; deux journees d'un meme jour se comptent ensemble, a la limite du
-/// pays de la premiere, chaque case cochee sur l'une valant pour le jour. Ce qui depasse entre dans le brut, hors des
-/// lignes au justificatif conserve (`JUSTIFICATIF`) : une part soumise par ecart d'un jour
+/// pays de la premiere, chaque case cochee sur l'une valant pour le jour. Ce qui depasse entre dans le brut, au-dessus de ce que
+/// justifient les factures du jour (`ligne::JourDeLigne::facture`) : une part soumise par ecart d'un jour
 /// (`JOURNEE_A_L_ETRANGER_AU_DELA`), et la ligne garde ce qui reste exonere sur toute sa quantite ; chaque ligne coupee
 /// le dit dans son aide. Au-dela de trois mois sur un meme lieu, l'indemnite du jour suit le palier de l'affectation que
 /// la ligne choisit (`ligne::Frais::affectation`), sinon celui du jour (`ligne::JourDeLigne::affectation`) ; aucun : l'indemnite entiere (arrete du 4 septembre 2025, art. 5, II, « des indemnités prévues au
@@ -3078,15 +3192,15 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         loge: Vec<bool>,
         midi: Vec<bool>,
         soir: Vec<bool>,
-        /// La compagnie garde le justificatif de ce jour (`JUSTIFICATIF`) : ce qui depasse sa limite ne s'impute pas sur
-        /// lui.
-        justificatif: Vec<bool>,
+        /// La facture de chacun de ses jours, par unite, dans l'ordre de `jours` (`ligne::JourDeLigne::facture`) ; aucune :
+        /// `None`.
+        factures: Vec<Option<MontantUnitaire>>,
     }
     let mut es: Vec<Journee> = Vec::new();
     for i in journees {
         let i = *i;
         let f = frais(&mut lignes[i])?;
-        let cases = cases_d_une_journee(f);
+        let cases = cases_d_une_journee();
         marquer_les_cases(f, &cases, None);
         let Some(taux) = f.taux else { continue };
         // Le pays fait la limite : une journee qui ne le dit pas ne se calcule pas.
@@ -3108,15 +3222,16 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         // Chaque jour dit ce que la compagnie a paye ce jour-la (maquette validee par Leandre le 02/12/2026 : une case par
         // jour ; arrete du 3 juillet 2006, art. 2 : la limite de chaque jour se reduit de ce qui est offert ce jour).
         let par_jour_coche = |k: CaseCochee| jours.iter().map(|(_, d)| f.cochee_le(k, d)).collect::<Vec<bool>>();
-        let (loge, midi, soir, justificatif) = (par_jour_coche(LOGE), par_jour_coche(MIDI_OFFERT), par_jour_coche(SOIR_OFFERT), par_jour_coche(JUSTIFICATIF));
-        es.push(Journee { rang: i, pays, jours, par_jour: unites * taux, unites, taux, paliers, loge, midi, soir, justificatif });
+        let (loge, midi, soir) = (par_jour_coche(LOGE), par_jour_coche(MIDI_OFFERT), par_jour_coche(SOIR_OFFERT));
+        let factures: Vec<Option<MontantUnitaire>> = jours.iter().map(|(_, d)| d.facture()).collect();
+        es.push(Journee { rang: i, pays, jours, par_jour: unites * taux, unites, taux, paliers, loge, midi, soir, factures });
     }
     let mut tous_les_jours: Vec<Jour> = es.iter().flat_map(|e| e.jours.iter().map(|(j, _)| *j)).collect();
     tous_les_jours.sort();
     tous_les_jours.dedup();
     // L'ecart de chaque ligne, jour par jour.
     let mut ecarts: Vec<Vec<Montant>> = es.iter().map(|e| vec![Montant::ZERO; e.jours.len()]).collect();
-    // Les lignes d'un jour qui depasse sa limite : elles appellent le justificatif conserve.
+    // Les lignes d'un jour qui depasse sa limite : elles appellent la facture de chaque jour.
     let mut depassent: Vec<bool> = vec![false; es.len()];
     let mut limites_du_jour: Vec<(Jour, Montant, String)> = Vec::new();
     for j in &tous_les_jours {
@@ -3133,16 +3248,17 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         let gratuites = droit::missions::Gratuites { loge: paye(|e| &e.loge), repas: droit::missions::RepasOfferts::de(paye(|e| &e.midi), paye(|e| &e.soir)) };
         let limite = droit::missions::reduite(du_palier, gratuites);
         let total: Montant = du_jour.iter().map(|(k, _)| es[*k].par_jour).sum();
-        let mut reste = (total - limite).max(Montant::ZERO);
-        // Ce qui depasse s'impute sur les lignes du jour, hors de celles au justificatif conserve : la fraction
-        // excedentaire d'une allocation forfaitaire s'exonere quand l'employeur justifie son utilisation (BOSS, Frais
-        // professionnels, `boss-frais-professionnels-20261013.txt`, § 120, l. 195-196 ; § 270), comme en France
-        // (`frais_au_dela`).
-        for (k, p) in &du_jour {
-            depassent[*k] |= reste > Montant::ZERO && !es[*k].justificatif[*p];
+        // LES FACTURES DU JOUR MONTENT SA LIMITE JUSQU'A ELLES : la fraction excedentaire d'une allocation forfaitaire
+        // s'exonere quand l'employeur justifie son utilisation (BOSS, Frais professionnels,
+        // `boss-frais-professionnels-20261013.txt`, § 120, l. 195-196 ; § 270), et seulement ce que la facture justifie,
+        // comme en France (`frais_au_dela`). Ce qui depasse s'impute sur les lignes du jour, dans leur ordre.
+        let factures: Montant = du_jour.iter().filter_map(|(k, p)| es[*k].factures[*p].map(|f| es[*k].unites * f.min(es[*k].taux))).sum();
+        let mut reste = (total - limite.max(factures)).max(Montant::ZERO);
+        for (k, _) in &du_jour {
+            depassent[*k] |= reste > Montant::ZERO;
         }
         for (k, p) in du_jour.iter().copied() {
-            if reste <= Montant::ZERO || es[k].justificatif[p] {
+            if reste <= Montant::ZERO {
                 continue;
             }
             let pris = reste.min(es[k].par_jour);
@@ -3158,15 +3274,10 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
     }
     let mut parts = Vec::new();
     for (k, e) in es.iter().enumerate() {
-        // Une ligne dont un jour sans justificatif depasse appelle le justificatif conserve, comme une ligne de frais
-        // au-dela de sa limite.
-        if depassent[k] {
-            let l = frais(&mut lignes[e.rang])?;
-            if !l.marques.cases.contains(&JUSTIFICATIF) {
-                let mut cases = l.marques.cases.clone();
-                cases.push(JUSTIFICATIF);
-                marquer_les_cases(l, &cases, None);
-            }
+        // Une ligne dont un jour depasse, ou qui dit une facture, appelle la facture de chaque jour, comme une ligne de
+        // frais au-dela de sa limite.
+        if depassent[k] || e.factures.iter().any(Option::is_some) {
+            frais(&mut lignes[e.rang])?.marques.facture = Some(aide_de_la_facture("Journée à l'étranger", "jour", Some(JUSQU_A_L_INDEMNITE.to_string())));
         }
         // Les jours groupes par ecart : une part soumise par groupe ; la ligne garde ce qui reste exonere, sur toute sa
         // quantite.
@@ -3183,6 +3294,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
             let l = frais(&mut lignes[e.rang])?;
             l.marques.taux_saisi = Some(sans_zero(e.taux));
             l.taux = Some(sans_zero(e.taux - soumis_par_unite));
+            l.marques.dans_le_brut = Some(part_dans_le_brut(soumis, e.factures.iter().any(Option::is_some)));
         }
         let mut aides: Vec<String> = Vec::new();
         for (ecart, dates) in groupes.into_iter().filter(|(g, _)| *g > Montant::ZERO) {
@@ -3209,7 +3321,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
             }
         }
         if !aides.is_empty() {
-            aides.push("Cocher « justificatif conservé » si la compagnie garde la facture.".to_string());
+            aides.push(que_faire("", true));
             let m = &mut frais(&mut lignes[e.rang])?.marques;
             // L'aide que la ligne disait deja vient d'abord, et garde sa reference.
             m.aide = Some(match m.aide.take() {

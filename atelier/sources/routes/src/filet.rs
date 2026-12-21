@@ -11,11 +11,13 @@
 
 use std::path::Path;
 
+use droit::contexte::Contexte;
+
 use serde::Serialize;
 
 use compagnie::incidents::{self, Ligne, Nature, DEPOSE, EN_ATTENTE};
 use compagnie::problemes::{self, CaptureDeLaPage, EtatDuMessage};
-use crate::catalogue::{Acte, Affiche, Fiche, FORME, OPERATION};
+use crate::catalogue::{Acte, Affiche, Fiche, Refus, FORME, OPERATION};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
 use crate::declaration::{charge, dit, ChampDuType, ChargeDuType, Legende};
@@ -24,7 +26,7 @@ use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::fiches::CaseDeLaFiche;
 use crate::SansCharge;
 use socle::ecran::Pastille;
-use socle::echec::R;
+use socle::echec::{Classe, R};
 use socle::forme::TexteDit;
 use socle::paris::Moment;
 
@@ -61,11 +63,18 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::SignalementEnvoyer,
-        geste: "Écrire à l'éditeur (un problème, une idée) ; le message part seul.",
+        geste: "Écrire à l'éditeur (un problème, une idée) ; urgent, un courriel en plus.",
         charge: &ChargeMessage::CHARGE,
         exemple: r#"{"texte":"La phrase de la DSN est coupée.","ecran":"Engagements, novembre 2026","captures":[{"type":"image/png","donnees":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="}]}"#,
         rend: "ce que rend signalements, la boîte vidée pour un message neuf, qui dit merci ; id, deja (vrai : il était déjà enregistré)",
-        refus: &[OPERATION, FORME],
+        refus: &[
+            OPERATION,
+            FORME,
+            // L'urgent : sa boite (a_part : confirmer), puis le mot de passe et la boite courriel de la compagnie.
+            Refus { classe: Classe::Refuse, corriger: "répondre à la boîte du message urgent (confirme vrai ou faux), ou décocher « Urgent »" },
+            Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est parti" },
+            Refus { classe: Classe::BoiteAbsente, corriger: "poser la boîte courriel (Configuration, Mots de passe), ou envoyer en ticket normal" },
+        ],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 0,
@@ -153,7 +162,7 @@ pub const ROUTES: &[Fiche] = &[
 /// Une route de ce module, pour la compagnie de la porte, branchee sur l'enveloppe : ses messages vont a la boite du poste
 /// (`problemes::boite_de`), avec ce qui part de la compagnie.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
-    route_de(&problemes::boite_de(&porte.ctx.racine), Some(&porte.ctx.racine), porte.route, charge)
+    route_de(&problemes::boite_de(&porte.ctx.racine), Some(porte.ctx), porte.route, charge)
 }
 
 /// UNE ROUTE DE CE MODULE, SANS COMPAGNIE (l'accueil, la ligne de commande sans `--racine`) : la boite du poste de
@@ -252,6 +261,8 @@ charge! {
         texte: TexteDit = dit("Ce qui ne va pas, ce qui vous manque", "le message, en mots").longue(),
         ecran: Option<String> = OU_L_ON_ETAIT,
         captures: Option<Vec<CaptureDeLaPage>> = dit("Captures d'écran", "les captures que la personne a montrées, chacune {type : image/png ou image/jpeg, donnees : l'image en base64} ; cinq au plus, de 1,5 Mo chacune au plus"),
+        urgent: Option<bool> = dit("Urgent", "cochée : un courriel part aussi, tout de suite, de la boîte de la compagnie au développeur ; une compagnie réelle seulement"),
+        confirme: Option<bool> = dit("Confirmé", "la réponse à la boîte du message urgent : vrai, il part en urgent, sous le mot de passe du logiciel ; faux, en message normal"),
     }
 }
 
@@ -430,7 +441,8 @@ impl Dite for IncidentNote {
 
 /// `boite` : la boite du poste, ou vont les messages. `compagnie` : la racine de la compagnie de la route, dont le journal
 /// des incidents se lit et d'ou part ce qui accompagne un message ; aucune sans compagnie, et tout se lit dans la boite.
-fn route_de(boite: &problemes::BoiteDuPoste, compagnie: Option<&Path>, nom: Route, charge: &Charge) -> R<Rendu> {
+fn route_de(boite: &problemes::BoiteDuPoste, ctx: Option<&Contexte>, nom: Route, charge: &Charge) -> R<Rendu> {
+    let compagnie = ctx.map(|c| c.racine.as_path());
     let racine = match compagnie {
         Some(r) => r,
         None => boite.dossier(),
@@ -440,7 +452,7 @@ fn route_de(boite: &problemes::BoiteDuPoste, compagnie: Option<&Path>, nom: Rout
             let c: ChargeDeLaBoite = charge.lire()?;
             match c.autres {
                 Some(true) => en_json(autres_signalements(boite)?),
-                _ => en_json(signalements_route(boite, compagnie.is_none(), c.ecran, None)?),
+                _ => en_json(signalements_route(boite, compagnie.is_none(), urgent_possible(ctx)?, c.ecran, None)?),
             }
         }
         Route::IncidentNavigateur => {
@@ -488,15 +500,29 @@ fn route_de(boite: &problemes::BoiteDuPoste, compagnie: Option<&Path>, nom: Rout
         }
         Route::SignalementEnvoyer => {
             let c: ChargeMessage = charge.lire()?;
+            let urgent = urgent_possible(ctx)?;
+            // L'URGENT : la boite le fait confirmer d'abord (`confirmer_l_urgent`) ; confirme, le courriel part avant que le
+            // message s'enregistre (refuse : rien n'est enregistre) ; « Ticket normal », le message part seul.
+            let parti = match (c.urgent == Some(true), c.confirme, ctx) {
+                (false, _, _) | (true, Some(false), _) => None,
+                (true, _, Some(ctx)) if urgent => match c.confirme {
+                    Some(true) => Some(envoyer_l_urgent(ctx, &c.texte, charge.mot_de_passe())?),
+                    _ => return Err(confirmer_l_urgent(ctx)?),
+                },
+                (true, _, _) => return Err(socle::echec::erreur(Classe::Refuse, URGENT_IMPOSSIBLE)),
+            };
             let e = problemes::envoyer(boite, compagnie, &c.texte, c.ecran.as_deref(), c.captures())?;
-            let mut boite_vue = signalements_route(boite, compagnie.is_none(), c.ecran.clone(), Some(merci_du_message(e.deja)))?;
+            let mut boite_vue = signalements_route(boite, compagnie.is_none(), urgent, c.ecran.clone(), Some(merci_du_message(e.deja)))?;
             let dit = if e.deja { "Ce message est déjà enregistré" } else { "Message enregistré pour l'éditeur" };
             let avec = match c.captures().len() {
                 0 => String::from("sans capture"),
                 1 => String::from("avec 1 capture"),
                 n => format!("avec {n} captures"),
             };
-            boite_vue.phrase = socle::phrase!("{}, {}.", dit, avec);
+            boite_vue.phrase = match parti {
+                Some(de) => socle::phrase!("{}, {} ; le courriel urgent est parti de {} au développeur.", dit, avec, de),
+                None => socle::phrase!("{}, {}.", dit, avec),
+            };
             en_json(Envoye { id: e.id, deja: e.deja, boite: boite_vue })
         }
         Route::SignalementsLus => {
@@ -508,6 +534,73 @@ fn route_de(boite: &problemes::BoiteDuPoste, compagnie: Option<&Path>, nom: Rout
     }
 }
 
+
+// ------------------------------------------------------------------ l'urgent
+
+/// L'ADRESSE DU DEVELOPPEUR, ou part un message urgent (Léandre, 21/12/2026).
+const ADRESSE_URGENTE: &str = "pupp.et.paie@gmail.com";
+/// Le geste de l'urgent, tel que la demande du mot de passe le dit.
+const GESTE_URGENT: &str = "envoyer de votre part un courriel urgent au développeur";
+/// CE QUE DIT LA BOITE DE L'URGENT, avant qu'il parte (Léandre, 21/12/2026 : « On conscientise ») : la phrase du refus qui la porte.
+const URGENT_DIT: &str = "Les mises à jour sortent souvent, et chaque message y est lu et traité. « Envoyer en urgent » envoie aussi, tout de suite, un courriel de votre boîte au développeur, à votre nom. Gardez-le pour ce qui vous bloque.";
+/// Le refus de l'urgent sans boite courriel posee : il part de cette boite.
+const URGENT_SANS_BOITE: &str = "Un message urgent part de votre boîte courriel, qui n'est pas posée : posez-la dans Configuration › Mots de passe, ou décochez « Urgent ». Rien n'a été enregistré.";
+/// Le refus de l'urgent la ou la boite ne l'offre pas.
+const URGENT_IMPOSSIBLE: &str = "Un message urgent ne part que d'une compagnie réelle, ouverte dans le logiciel : décochez « Urgent ». Rien n'a été enregistré.";
+
+/// L'URGENT S'OFFRE a une compagnie reelle dont les envois partent pour de bon : ni une fictive, ni la demo du navigateur
+/// (son branchement est joue), ni la boite sans compagnie (l'accueil).
+fn urgent_possible(ctx: Option<&Contexte>) -> R<bool> {
+    let Some(ctx) = ctx else { return Ok(false) };
+    Ok(matches!(compagnie::demo::branchement(&ctx.racine)?, envois::branchement::Branchement::Monde))
+}
+
+/// LA BOITE DE L'URGENT, que le refus porte (`ConfirmerLeGeste`) : ce que fait l'urgent, le mot de passe du logiciel
+/// quand la compagnie le demande aux actes reels, « Envoyer en urgent » (la case `confirme` vraie) ou « Ticket normal »
+/// (fausse). Rien n'est enregistre.
+fn confirmer_l_urgent(ctx: &Contexte) -> R<socle::echec::Echec> {
+    // Sans boite courriel, l'urgent ne partirait pas : le refus le dit avant la boite et le mot de passe.
+    if !compagnie::boite::disponible(&ctx.racine)? {
+        return Ok(socle::echec::erreur(Classe::BoiteAbsente, URGENT_SANS_BOITE));
+    }
+    let demande = crate::coffre::demande_d_un_acte(&ctx.racine, GESTE_URGENT)?;
+    let confirmer = crate::ecran::ConfirmerLeGeste {
+        titre: "Message urgent".into(),
+        encarts: Vec::new(),
+        jour: None,
+        non: "Ticket normal".into(),
+        oui: "Envoyer en urgent".into(),
+        cle: crate::declaration::cle!(ChargeMessage, confirme).into(),
+        mot_de_passe: demande.map(|_| "Mot de passe du logiciel".into()),
+        non_refait: true,
+    };
+    let a_part = crate::enveloppe::APart { confirmer: Some(confirmer), ..Default::default() };
+    Ok(a_part.refus(socle::echec::erreur(Classe::Refuse, URGENT_DIT)))
+}
+
+/// LE COURRIEL URGENT : de la boite de la compagnie au developpeur, sous le mot de passe du logiciel (un acte reel :
+/// `verifier_preuve`), le message tel qu'on l'a ecrit, a son nom. Rend l'adresse d'ou il est parti.
+fn envoyer_l_urgent(ctx: &Contexte, texte: &TexteDit, mot_de_passe: Option<&socle::secret::Secret>) -> R<String> {
+    let mut client = crate::documents::client_courriel(ctx)?;
+    compagnie::preuve::verifier_preuve(ctx, Some(&compagnie::preuve::Preuve::du_mot_de_passe(mot_de_passe.cloned())), &crate::coffre::demande(&ctx.racine, GESTE_URGENT)?)?;
+    let expediteur = client.compte().to_lowercase();
+    // La compagnie se nomme quand sa fiche dit son nom ; l'adresse d'ou il part la dit toujours.
+    let nom = match ctx.entreprise.nommee() {
+        Some(n) => format!(" ({n})"),
+        None => String::new(),
+    };
+    let message = envois::envoi::Message {
+        pour: (),
+        nom: String::from("PuppetPaie"),
+        destinataire: ADRESSE_URGENTE.to_string(),
+        sujet: format!("PuppetPaie, urgent : {}{}", expediteur, nom),
+        corps: format!("Message urgent de {}{}, écrit dans PuppetPaie :\n\n{}\n", expediteur, nom, texte),
+        pieces: Vec::new(),
+        html: None,
+    };
+    envois::envoi::envoyer(&[message], &expediteur, client.as_mut(), None, None)?;
+    Ok(expediteur)
+}
 /// Le nom d'une sorte d'incident, tel que « Ce qui part chez l'éditeur » le dit en titre de son rang.
 fn quoi_dit(quoi: Nature) -> &'static str {
     match quoi {
@@ -801,7 +894,7 @@ fn case_du_message(nom: &'static str) -> R<CaseDeLaFiche<&'static str>> {
 /// La route `signalements` : la boite « Un problème, une idée ? », les messages faits depuis ce poste (la boite `boite`)
 /// et leurs reponses. `sans_compagnie` : lue sans compagnie, rien d'une compagnie ne partirait avec un message. `ou` : ou
 /// l'on etait, que le message emportera. `merci` : ce que la boite dit en tete, juste apres un envoi.
-pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie: bool, ou: Option<String>, merci: Option<crate::Encart>) -> R<Signalements> {
+pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie: bool, urgent: bool, ou: Option<String>, merci: Option<crate::Encart>) -> R<Signalements> {
     let liste = problemes::signalements(boite)?;
     // Le navigateur (la démo en ligne, la page des droits) ne garde rien d'une ouverture à l'autre, et rien ne repasse de
     // lui-même (pas de veille) : il ne promet ni réponse ni renvoi.
@@ -848,12 +941,21 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
             .informant(format!("{} au plus : collez-les (Ctrl+V), choisissez des images ou capturez l'écran.", problemes::CAPTURES_MAX))
             .limitee(captures),
     ];
+    let mut cases = cases;
+    // « URGENT » : une compagnie reelle seulement (`urgent_possible`) ; « Envoyer » le fait confirmer (`confirmer_l_urgent`).
+    if urgent {
+        cases.push(case_du_message(crate::declaration::cle!(ChargeMessage, urgent))?);
+    }
+    // « Urgent » se pose a cote de « Envoyer » : elle dit comment le message part (Léandre, 21/12/2026).
+    let envoyer = EnregistrerLEcran::a_plat(Route::SignalementEnvoyer, ChargeDeLaBoiteRendue::Envoi(OuLOnEtait { ecran: ou }), ENVOYER);
+    let envoyer = if urgent { envoyer.avec_a_cote(crate::declaration::cle!(ChargeMessage, urgent)) } else { envoyer };
     let reponses_dit = reponses_dit(non_lues);
     Ok(Signalements {
         phrase: socle::phrase!("Messages à l'éditeur : {} ; réponses non lues : {}.", n, non_lues),
         titre: Place::Signaler.nom(),
         ecran: EcranRendu {
-            encarts: merci.into_iter().collect(),
+            // LE CHRONO DES PROBLEMES REGLES, sous le merci : ce que le dernier releve a rendu (`problemes::chrono`).
+            encarts: merci.into_iter().chain(problemes::chrono(boite).as_ref().and_then(chrono_dit)).collect(),
             cases,
             fil,
             suite,
@@ -864,7 +966,7 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
                 Route::DiagnosticEtat,
                 ChargeDeLaBoiteRendue::CeQuiPart(ChargeCeQuiPart { empreinte: None, le: None, autres: None }),
             )],
-            enregistrer: Some(EnregistrerLEcran::a_plat(Route::SignalementEnvoyer, ChargeDeLaBoiteRendue::Envoi(OuLOnEtait { ecran: ou }), ENVOYER)),
+            enregistrer: Some(envoyer),
             // Ouvrir la boite rend lues les reponses qui ne l'etaient pas.
             en_se_montrant: (non_lues > 0).then_some(Route::SignalementsLus),
             ..EcranRendu::vide()
@@ -875,6 +977,27 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
         reduire: REDUIRE.texte(),
         reprendre: REPRENDRE.texte(),
     })
+}
+
+/// LE CHRONO EN MOTS (Léandre, 21/12/2026 : du message envoyé à la mise à jour publiée qui le règle, les problèmes réglés
+/// seuls, en moyenne) : aucun sous cinq problemes (`dixiemes_de_jour` vide). Un jour et plus, au dixième ; moins,
+/// « moins d'un jour ».
+fn chrono_dit(d: &compagnie::editeur::ChronoDesProblemes) -> Option<crate::Encart> {
+    let dixiemes = d.dixiemes_de_jour?;
+    let duree = if dixiemes < 10 {
+        "moins d'un jour".to_string()
+    } else {
+        let ecrit = match dixiemes % 10 {
+            0 => (dixiemes / 10).to_string(),
+            d => format!("{},{}", dixiemes / 10, d),
+        };
+        format!("{} {}", ecrit, if dixiemes < 20 { "jour" } else { "jours" })
+    };
+    Some(crate::Encart::de(
+        socle::ecran::EtatDEcran::Information,
+        format!("Les problèmes réglés ces {} derniers jours l'ont été en {} en moyenne.", d.periode, duree),
+        format!("{} problèmes, du message envoyé à la mise à jour qui le règle.", d.regles),
+    ))
 }
 
 /// « VOS MESSAGES » (`liste`), LE FIL (`FilRendu`) : chaque message sa question (son texte et son jour : qui l'a ecrit,

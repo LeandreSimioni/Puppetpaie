@@ -11,6 +11,12 @@
     <div class="erreur" id="erreur"></div>
   </form>
   <div class="discret">{{P:mdp_redemande}}</div>
+  <div class="discret"><button id="oubli" type="button" class="lien">{{P:mdp_oublie}}</button></div>
+  <div id="oubli-boite" hidden>
+    <p>{{P:mdp_oublie_dit}}</p>
+    <button id="oubli-ok" type="button">{{P:mdp_oublie_effacer}}</button>
+    <button id="oubli-non" type="button" class="lien">{{P:annuler}}</button>
+  </div>
 </div>
 </main>
 <script>
@@ -26,6 +32,20 @@
   });
   window.addEventListener("pywebviewready", () => mdp.focus());
   function dire(texte) { err.textContent = texte || ""; }
+  // MOT DE PASSE OUBLIE : la boite dit ce qui s'efface ; le confirmer appelle sa route, puis la fenetre, qui demande
+  // alors d'en choisir un neuf, se recharge sur cette page-la.
+  const oubli = document.getElementById("oubli"), boite = document.getElementById("oubli-boite"),
+        oubliOk = document.getElementById("oubli-ok");
+  oubli.addEventListener("click", () => { boite.hidden = false; oubli.hidden = true; });
+  document.getElementById("oubli-non").addEventListener("click", () => { boite.hidden = true; oubli.hidden = false; });
+  oubliOk.addEventListener("click", async () => {
+    oubliOk.disabled = true; err.textContent = "";
+    try { await PLAN_LU; }
+    catch (x) { err.textContent = x.message; oubliOk.disabled = false; return; }
+    const r = await appel(PORTES.mot_de_passe_oublie, {});
+    if (r.ok) { location.replace("/"); return; }
+    err.textContent = r.refus.phrase; oubliOk.disabled = false;
+  });
   // « Retour » et Echap : revenir au choix de la compagnie. La reponse du geste dit `recharger` et la cale ramene la
   // fenetre sur `/`, ou le serveur sert l'accueil. Un refus s'affiche, rien ne se tait.
   async function retour() {

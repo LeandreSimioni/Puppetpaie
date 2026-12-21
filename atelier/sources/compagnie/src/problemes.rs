@@ -1008,6 +1008,51 @@ fn chemin_messages(racine: &Path) -> PathBuf {
     chemin_signalements(racine).with_file_name(MESSAGES_DE_L_EDITEUR)
 }
 
+/// LE CHRONO DES PROBLEMES REGLES que la boite garde (`journal/chrono-editeur.json`), tel que le filet l'a rendu au
+/// dernier releve (`relever_messages`) : « Un problème, une idée ? » le montre (Léandre, 21/12/2026 : « Moyenne ça va nous
+/// pousser à résoudre »).
+const CHRONO_DE_L_EDITEUR: &str = "chrono-editeur.json";
+
+/// UN CHRONO SE MONTRE SEPT JOURS APRES SON RELEVE, pas plus : il dit « ces 90 derniers jours », et un poste qui ne le
+/// releve plus (l'envoi coupe depuis, le filet qui ne le rend plus) ne montre pas un chiffre d'il y a des mois.
+const CHRONO_VALABLE: std::time::Duration = std::time::Duration::from_secs(7 * 86_400);
+
+fn chemin_chrono(racine: &Path) -> PathBuf {
+    chemin_signalements(racine).with_file_name(CHRONO_DE_L_EDITEUR)
+}
+
+/// `chrono` : le chrono que garde la boite `boite`, releve ces sept derniers jours (`CHRONO_VALABLE`, la date du
+/// fichier, que seul le releve ecrit) ; aucun tant qu'aucun releve ne l'a rendu, ni plus tard. Un fichier qui ne se lit
+/// pas ne montre rien et ne ferme rien : la panne se note au journal du moteur une fois par lancement, et le releve
+/// suivant le reecrit.
+pub fn chrono(boite: &BoiteDuPoste) -> Option<crate::editeur::ChronoDesProblemes> {
+    let p = chemin_chrono(boite.dossier());
+    if !p.is_file() {
+        return None;
+    }
+    static DIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    let lu = std::fs::metadata(&p).map_err(|e| socle::echec::du_disque(&p, &e)).and_then(|m| {
+        // Un fichier que le systeme date hors du calendrier (`mtime` : `None`) ne se dit pas recent.
+        let releve = socle::paris::mtime(&m);
+        let depuis = socle::temps::secondes().moins_duree(CHRONO_VALABLE);
+        match (releve, depuis) {
+            (Some(r), Some(d)) if r >= d => {
+                socle::forme::lire_fichier(&p, "Le chrono des problèmes réglés gardé sur ce poste ne se lit pas.").map(Some)
+            }
+            _ => Ok(None),
+        }
+    });
+    match lu {
+        Ok(c) => c,
+        Err(e) => {
+            if !DIT.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                crate::diagnostic::noter_moteur(&format!("Chrono de l'éditeur ({}) : {} Le prochain relevé le réécrit.", p.display(), e.phrase));
+            }
+            None
+        }
+    }
+}
+
 /// LES MESSAGES DE L'EDITEUR QUE GARDE LA BOITE, dans l'ordre ou ils sont arrives : aucun sans fichier. Un fichier qui ne
 /// se lit pas ne ferme rien (`None`) : les messages ne se montrent pas, rien d'autre ne s'arrete, la panne se note au
 /// journal du moteur une fois par lancement (chaque pose du bandeau le relit), et le releve suivant le met de cote puis
@@ -1086,8 +1131,8 @@ pub fn message_lu(boite: &BoiteDuPoste, numero: crate::editeur::NumeroDeMessage)
 pub fn ce_qui_part_pour_les_messages(racine: &Path, envoi: Option<bool>) -> R<Option<String>> {
     Ok(match crate::nombre_de_paies::empechement_de(racine, envoi)? {
         None => Some(match incidents::version() {
-            Some(v) => format!("À chaque ouverture, pour recevoir les messages de l'éditeur : le numéro de ce poste et sa version ({}).", v),
-            None => "À chaque ouverture, pour recevoir les messages de l'éditeur : le numéro de ce poste (sa version ne se lit pas).".to_string(),
+            Some(v) => format!("À chaque ouverture, pour recevoir les messages de l'éditeur : le numéro de ce poste et sa version ({}) ; pour le délai moyen des problèmes réglés : rien.", v),
+            None => "À chaque ouverture, pour recevoir les messages de l'éditeur : le numéro de ce poste (sa version ne se lit pas) ; pour le délai moyen des problèmes réglés : rien.".to_string(),
         }),
         Some(crate::nombre_de_paies::ENVOI_COUPE) => {
             Some("Les messages de l'éditeur se demanderaient avec le numéro de ce poste et sa version : l'envoi est coupé, rien ne part.".to_string())
@@ -1105,7 +1150,8 @@ pub fn ce_qui_part_pour_les_messages(racine: &Path, envoi: Option<bool>) -> R<Op
 /// illisible, une compagnie fictive, la copie de developpement, le binaire de l'atelier), et son identite de poste, deja
 /// posee, porte la demande (partent le
 /// numero du poste et sa version, `editeur::Client::messages`) : aucune identite ne se demande pour cela. Rend le nombre
-/// garde. Le serveur injoignable ou qui refuse : rien ne change, et le releve suivant le refait. Un fichier des messages
+/// garde. Au meme passage, le chrono des problemes regles (`chrono`), qui ne porte rien. Le serveur injoignable ou qui
+/// refuse : rien ne change, et le releve suivant le refait. Un fichier des messages
 /// qui ne se lisait pas se met de cote (`mettre_les_messages_de_cote`) et se reecrit depuis ce que le serveur rend.
 pub fn relever_messages(poste: &BoiteDuPoste, sous: &Path) -> R<usize> {
     // La démo en ligne n'a pas cette action (`editeur::ACTIONS_DU_NAVIGATEUR`) : le serveur ne la lui sert pas.
@@ -1121,6 +1167,17 @@ pub fn relever_messages(poste: &BoiteDuPoste, sous: &Path) -> R<usize> {
         Ok(m) => m,
         Err(e) if e.est_filet() => return Ok(0), // le releve suivant le refait
         Err(e) => return Err(e.en_echec()),
+    };
+    // LE CHRONO DES PROBLEMES REGLES, demande au meme passage, sans rien envoyer (`editeur::Client::delais`). Un filet
+    // injoignable, ou d'avant sa version 19 (qui ne connait pas l'action) : le chrono garde reste. Ce qui le
+    // concerne ne retient jamais les messages : une autre panne se note au journal du moteur.
+    let chrono = match client.delais() {
+        Ok(d) => Some(d),
+        Err(e) if e.est_filet() => None,
+        Err(e) => {
+            crate::diagnostic::noter_moteur(&format!("Chrono de l'éditeur : {}", e.en_echec().phrase));
+            None
+        }
     };
     // La boite se relit sous son verrou apres l'appel : un message garde par un autre releve pendant ce temps ne se double pas.
     let boite = poste.dossier();
@@ -1144,6 +1201,11 @@ pub fn relever_messages(poste: &BoiteDuPoste, sous: &Path) -> R<usize> {
     }
     if n > 0 || a_reecrire {
         ecrire_entier(&chemin_messages(boite), &gardes)?;
+    }
+    if let Some(d) = &chrono {
+        if let Err(e) = ecrire_entier(&chemin_chrono(boite), d) {
+            crate::diagnostic::noter_moteur(&format!("Chrono de l'éditeur : {}", e.phrase));
+        }
     }
     Ok(n)
 }

@@ -91,11 +91,13 @@ pub enum Instance {
     Devant,
 }
 
-/// `.fenetre.json` : le creneau que l'installation a retenu.
+/// `.fenetre.json` : le creneau que l'installation a retenu. Sa note s'est ecrite `_commentaire` avant `quoi` : une
+/// installation qui la porte encore se lit (le serveur d'outils y cherche la fenetre ouverte, `port_de_la_page`).
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Retenu {
     creneau: u16,
+    #[serde(alias = "_commentaire")]
     quoi: String,
 }
 
@@ -410,3 +412,18 @@ pub fn sans_heritage(l: &TcpListener) {
 /// Hors de Windows, la prise que la bibliotheque standard cree n'est pas heritable, et aucun fournisseur ne s'intercale.
 #[cfg(not(windows))]
 pub fn sans_heritage(_l: &TcpListener) {}
+
+#[cfg(test)]
+mod tests {
+    /// UN `.fenetre.json` ECRIT AVANT `quoi` (sa note sous `_commentaire`) se lit : le serveur d'outils y trouvait la
+    /// fenetre ouverte et echouait a chaque geste de l'agent (Léandre, 21/12/2026 : « il était en train de tourner en
+    /// boucle à essayer de regarder »).
+    #[test]
+    fn le_creneau_ecrit_avec_l_ancienne_note_se_lit() {
+        let d = std::env::temp_dir().join(format!("creneau-ancien-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join(super::FICHIER), r#"{"creneau": 3, "_commentaire": "Le creneau de la fenetre de cette installation."}"#).unwrap();
+        assert_eq!(super::creneau_retenu(&d, super::Plage::DU_POSTE).unwrap(), Some(3));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+}

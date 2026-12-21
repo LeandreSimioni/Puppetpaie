@@ -1472,6 +1472,30 @@ impl Coffre {
         }
         Ok(false)
     }
+
+    /// LE MOT DE PASSE DU LOGICIEL OUBLIE : rien ne rouvre le coffre sans lui. Le coffre s'efface, avec ce qu'il scelle
+    /// (le jeton de Google) et sa seance gardee ; la compagnie se rouvre ensuite sur le choix d'un mot de passe neuf. Ses
+    /// paies, ses fiches et ses declarations ne sont pas scellees : elles restent. Un coffre qu'une voie ouvre encore (la
+    /// fenetre qui le tient, la seance gardee, le mot de passe tape, l'ancienne cle du poste) n'a rien d'oublie : il ne
+    /// s'efface pas. Chaque voie s'essaie seule : un mot de passe tape qui n'ouvre pas ne cache pas une seance qui ouvre.
+    pub fn effacer_oublie(&self) -> R<()> {
+        if let Some(contenu) = self.lire_fichier()? {
+            let mut voies: Vec<Secret> = Vec::new();
+            voies.extend(self.tenu()?);
+            voies.extend(self.ouverture_gardee()?);
+            voies.extend(mot_de_passe_tape());
+            let mut ouvre = self.ouvrir_a_l_ancienne(&contenu)?.is_some();
+            for v in &voies {
+                ouvre = ouvre || self.ouvrir_par(&contenu, v)?.is_some();
+            }
+            if ouvre {
+                return Err(echec(Classe::Refuse, "Le mot de passe du logiciel ouvre déjà cette compagnie : rien n'est oublié, rien n'a été effacé."));
+            }
+        }
+        effacer(&self.chemin_gardee()?)?;
+        effacer(&socle::fichiers::JETON_GOOGLE.dans(&self.racine))?;
+        effacer(&self.chemin())
+    }
 }
 
 /// Le service du coffre nomme `service`, ou le refus d'un nom qu'aucun ne porte.

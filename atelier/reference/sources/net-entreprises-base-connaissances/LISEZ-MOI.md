@@ -285,6 +285,7 @@ URL https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3308/ ; mod
 
 - URL : https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/827/ ; « Date de modification : 22/03/2025 ». Fichier :
   `net-entreprises-fiche827-avantages-en-nature-autre-element-revenu-brut-20250322.{html,txt}`.
+- **Le lien** : l'aide du genre d'un avantage en nature ouvre cette URL (« Lire la fiche 827 », `routes::ouverture::FICHE_827`).
 - **Ce qu'on en lit** : le montant du bloc 54 (types 02 à 06, avantages en nature) est « le montant brut de l'avantage en nature,
   tel qu'il figure dans le bulletin de salaire avant déduction des cotisations sociales » ; « **Si le salarié bénéficie de la
   déduction forfaitaire spécifique pour frais professionnels, le montant de l'avantage en nature à reporter en bloc "Autre élément

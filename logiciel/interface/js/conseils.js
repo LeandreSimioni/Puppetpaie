@@ -20,7 +20,8 @@
  * `replie` : la phrase seule, le détail et la référence derrière `pourquoi` ; sinon la référence suit le texte. */
 function conseilHtml(c, replie) {
   if (!c || !c.texte) return "";
-  const source = c.reference ? `<span class="conseil-source">(${echapper(c.reference)})</span>` : "";
+  // Sa reference, et les textes qu'il cite, en lien (`lire`).
+  const source = c.reference ? `<span class="conseil-source">(${echapper(c.reference)}) ${textesALire(c.lire)}</span>` : "";
   const suite = replie && (c.detail || source)
     ? `<details class="conseil-pourquoi"><summary>${echapper(c.pourquoi)}</summary>${
         c.detail ? echapper(c.detail) + " " : ""}${source}</details>`

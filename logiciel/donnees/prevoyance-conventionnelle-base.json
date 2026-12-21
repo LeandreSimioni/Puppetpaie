@@ -86,7 +86,7 @@
       "organisme": "AUDIENS (Audiens Prevoyance) -- designe par la branche (XII.2.3.2)",
       "texte": "CCN du 01/01/1984, titre XII << Retraite et prevoyance >>, article XII.2 (XII.2.1.2 pour les cadres permanents, XII.2.1.5 pour les non cadres)",
       "en_vigueur": "2016-01-01",
-      "etat": "taux au 01/01/2016, repris sans changement par toutes les versions de l'article depuis, jusqu'a celle du 01/03/2026 (non etendue : elle ne change que les frais de sante)",
+      "etat": "taux au 01/01/2016, repris sans changement par toutes les versions de l'article depuis, jusqu'a celle du 01/03/2026 (etendue ; elle ne change que les frais de sante)",
       "applicable": true,
       "note": "Confirme le 23/09/2026 sur la base KALI de la DILA, version en vigueur de l'article XII.2 (KALIARTI000054375135, du 01/03/2026) et toutes les versions intermediaires. Article XII.3 (depuis le 01/10/2025) : l'entreprise a la FACULTE de faire beneficier ses agents de maitrise du regime des cadres, et doit formaliser ce choix ; ils sortent alors du regime des non cadres. C'est une decision de l'entreprise : elle se dit sur la fiche du salarie, dont le statut categoriel de retraite complementaire (S21.G00.40.003) le range en cadre, et c'est lui que la prevoyance lit. Le complement que la CCNEAC ajoute a l'accord interbranches pour ses intermittents (XII.2.2) est dans la couche 1285 du bareme.",
       "obligatoire": {
@@ -134,22 +134,19 @@
         "taux": {
           "2023-10-01": 0.62,
           "2025-07-01": 0.74,
-          "2026-01-01": 0.81,
-          "2027-01-01": 0.89
+          "2026-01-01": 0.81
         },
         "taux_alsace_moselle": {
           "2023-10-01": 0.44,
           "2025-07-01": 0.53,
-          "2026-01-01": 0.58,
-          "2027-01-01": 0.64
+          "2026-01-01": 0.58
         },
         "part_patronale_minimum": 50,
         "quoi": "Les frais de sante des permanents (XII.2.1.7 a XII.2.1.11), lus par `droit::bareme::bareme_sante` quand la convention de l'entreprise est la 1285 : un taux unique au titre du seul salarie, et non les trois niveaux du contrat de la 3090.",
-        "note": "XII.2.1.10 (cotisations, au titre de la couverture du seul salarie) et XII.2.1.11 (l'employeur prend en charge au moins 50 % de la cotisation), dans trois versions de l'article : celle du 01/10/2023, celle du 01/03/2026 (les taux du 01/07/2025 et du 01/01/2026) et celle du 01/01/2027. Les dispenses d'affiliation (XII.2.1.8) se decident salarie par salarie, sur sa demande ecrite : `sante_dispense` sur sa fiche, avec le motif ; sans elle, le salarie est affilie.",
+        "note": "XII.2.1.10 (cotisations, au titre de la couverture du seul salarie) et XII.2.1.11 (l'employeur prend en charge au moins 50 % de la cotisation), dans deux versions de l'article : celle du 01/10/2023 et celle du 01/03/2026, etendue (les taux du 01/07/2025 et du 01/01/2026, sans date de fin). La version qui portait 0,89 % et 0,64 % au 01/01/2027 (KALIARTI000053128484) est remplacee par celle du 01/03/2026 sans etre jamais entree en vigueur (base KALI au 20/12/2026). Les dispenses d'affiliation (XII.2.1.8) se decident salarie par salarie, sur sa demande ecrite : `sante_dispense` sur sa fiche, avec le motif ; sans elle, le salarie est affilie.",
         "source": {"sources": [
           {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000048162263", "citation": "les cotisations frais de santé s'élèvent à 0,62 % du plafond mensuel de la sécurité sociale au titre de la couverture du seul salarié […] le montant de la cotisation frais de santé est fixé à 0,44 % du plafond mensuel de la sécurité sociale au titre de la couverture du seul salarié"},
-          {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000054375135", "citation": "À compter du 1er juillet 2025 […] les cotisations frais de santé s'élèvent à 0,74 % du plafond mensuel de la sécurité sociale […] le montant de la cotisation frais de santé est fixé à 0,53 % du plafond mensuel de la sécurité sociale […] À compter du 1er janvier 2026 […] les cotisations frais de santé s'élèvent à 0,81 % du plafond mensuel de la sécurité sociale […] le montant de la cotisation frais de santé est fixé à 0,58 % du plafond mensuel de la sécurité sociale […] ont l'obligation de prendre en charge au moins 50 % du montant de la cotisation brute globale"},
-          {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000053128484", "citation": "les cotisations frais de santé s'élèvent à 0,89 % du plafond mensuel de la sécurité sociale […] le montant de la cotisation frais de santé est fixé à 0,64 % du plafond mensuel de la sécurité sociale"}
+          {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000054375135", "citation": "À compter du 1er juillet 2025 […] les cotisations frais de santé s'élèvent à 0,74 % du plafond mensuel de la sécurité sociale […] le montant de la cotisation frais de santé est fixé à 0,53 % du plafond mensuel de la sécurité sociale […] À compter du 1er janvier 2026 […] les cotisations frais de santé s'élèvent à 0,81 % du plafond mensuel de la sécurité sociale […] le montant de la cotisation frais de santé est fixé à 0,58 % du plafond mensuel de la sécurité sociale […] ont l'obligation de prendre en charge au moins 50 % du montant de la cotisation brute globale"}
         ]}
       }
     },

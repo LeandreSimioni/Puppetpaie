@@ -379,6 +379,28 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
                 compagnie::coffre::Coffre::sur(&seule, seule.join("pas-de-cle"), quand).poser_ouverture(&socle::secret::Secret::nouveau("exemple"), None).unwrap();
                 route_avec(&seule, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")])
             }
+            // Le mot de passe oublie efface le coffre d'une compagnie a part, qui ne s'ouvre par aucune voie (ni seance
+            // gardee, ni mot de passe tape) : le coffre, le jeton de Google et la seance gardee s'en vont, le reste de
+            // `config/` reste.
+            Route::MotDePasseOublie => {
+                let oubliee = c.parent().unwrap().join("mot-de-passe-oublie");
+                crate::outils::copier(&c.join("config"), &oubliee.join("config"));
+                for p in ["config/coffre.bin", "config/google-jeton.bin"] {
+                    if let Err(e) = std::fs::remove_file(oubliee.join(p)) {
+                        assert_eq!(e.kind(), std::io::ErrorKind::NotFound, "{} : {}", p, e);
+                    }
+                }
+                std::fs::copy(c.join("COPIE-DE-DEVELOPPEMENT.json"), oubliee.join("COPIE-DE-DEVELOPPEMENT.json")).unwrap();
+                let coffre = compagnie::coffre::Coffre::sur(&oubliee, oubliee.join("pas-de-cle"), quand);
+                coffre.poser_ouverture(&socle::secret::Secret::nouveau("exemple"), None).unwrap();
+                std::fs::write(oubliee.join("config/google-jeton.bin"), "jeton").unwrap();
+                let r = route(&oubliee, f.nom(), exemple, "2026-11-02");
+                for p in ["config/coffre.bin", "config/google-jeton.bin"] {
+                    assert!(!oubliee.join(p).exists(), "{} : {} est encore la", f.nom(), p);
+                }
+                assert!(oubliee.join("config/entreprise.json").is_file(), "{} : la fiche Employeur s'en est allee", f.nom());
+                r
+            }
             // Ce qui ne porte que sur une compagnie reelle, une fictive livree ou une compagnie creee en demo se joue dans
             // une installation a part.
             Route::CompagnieCouleur | Route::CompagniesGarder => route(&installation_a_part(&c, f.nom()).1, f.nom(), exemple, "2026-11-02"),

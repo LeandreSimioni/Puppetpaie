@@ -330,15 +330,41 @@ pub const VARIABLE_ESSAIS: &str = "PUPPETPAIE_ESSAIS_DEMANDE";
 /// ni n'y engage), la fausse demande tape ce que `VARIABLE_ESSAIS` dit : les exemples des fiches du coffre se jouent ainsi
 /// sans humain. Une compagnie reelle n'a jamais que le canal du poste.
 pub fn canal_de_la_route(racine: &Path) -> R<Rc<dyn Canal>> {
-    // Le branchement de la compagnie ne se lit que pour la fausse demande des essais ; s'il ne se lit pas, la route refuse.
-    let fausse = match variable(VARIABLE_ESSAIS)? {
-        Some(m) if socle::garde_reseau::en_essai() && crate::demo::branchement(racine)?.joue() => Some(m),
-        Some(_) | None => None,
-    };
-    Ok(match fausse {
-        Some(m) => Rc::new(Fausse::mot(&m)),
+    Ok(match fausse_des_essais(racine)? {
+        Some(f) => f,
         None => Rc::new(Reel::du_poste()?),
     })
+}
+
+/// LE CANAL D'UNE ROUTE QUE L'AGENT FAIT SERVIR (le serveur d'outils, `routes::mcp`) hors de la fenetre : jamais le
+/// terminal, qui est celui du programme qui l'a lance ; le mot de passe se tape dans la fenetre (`ParLaFenetre`). La
+/// fausse demande des essais, comme pour `moteur route`.
+pub fn canal_de_l_agent(racine: &Path) -> R<Rc<dyn Canal>> {
+    Ok(match fausse_des_essais(racine)? {
+        Some(f) => f,
+        None => Rc::new(ParLaFenetre),
+    })
+}
+
+/// La fausse demande des essais, quand ils la posent pour une compagnie dont les envois sont joues.
+fn fausse_des_essais(racine: &Path) -> R<Option<Rc<dyn Canal>>> {
+    // Le branchement de la compagnie ne se lit que pour la fausse demande des essais ; s'il ne se lit pas, la route refuse.
+    Ok(match variable(VARIABLE_ESSAIS)? {
+        Some(m) if socle::garde_reseau::en_essai() && crate::demo::branchement(racine)?.joue() => Some(Rc::new(Fausse::mot(&m)) as Rc<dyn Canal>),
+        Some(_) | None => None,
+    })
+}
+
+/// Ce que dit une route de l'agent qui a besoin du mot de passe du logiciel hors de la fenetre.
+pub const DANS_LA_FENETRE: &str = "Le mot de passe du logiciel se tape dans la fenêtre PuppetPaie : y ouvrir la compagnie, puis recommencer ; la route passera par elle.";
+
+/// Le canal de l'agent hors de la fenetre : il ne tape pas le mot de passe, la personne le tape dans la fenetre.
+pub struct ParLaFenetre;
+
+impl Canal for ParLaFenetre {
+    fn demander(&self, _: &Question) -> Reponse {
+        Reponse::Refus(refus(DANS_LA_FENETRE))
+    }
 }
 
 // ------------------------------------------------------------------ la case de la fenetre

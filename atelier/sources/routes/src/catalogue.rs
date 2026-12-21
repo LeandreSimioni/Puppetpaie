@@ -130,6 +130,7 @@ routes! {
         CoffreVerifier = "coffre-verifier",
         CoffreOublier = "coffre-oublier",
         MotDePasseChanger = "mot-de-passe-changer",
+        MotDePasseOublie = "mot-de-passe-oublie",
         MotDePasseRetirer = "mot-de-passe-retirer",
         MotDePasseAuxActes = "mot-de-passe-aux-actes",
         ClaudeInstaller = "claude-installer",
@@ -1098,6 +1099,8 @@ struct PortesDeLaPage {
     courriels_fictifs: Route,
     /// À la page du premier mot de passe, le poser.
     mot_de_passe_changer: Route,
+    /// À la page du mot de passe, l'oublier : le coffre s'efface et la compagnie demande un mot de passe neuf.
+    mot_de_passe_oublie: Route,
     /// Au pied, à l'accueil comme dans une compagnie : où en est la recherche de la mise à jour, relue quand elle le dit.
     maj: Route,
 }
@@ -1126,6 +1129,7 @@ const PORTES: PortesDeLaPage = PortesDeLaPage {
     suivre_depot: Route::SuivreDepot,
     courriels_fictifs: Route::CourrielsFictifs,
     mot_de_passe_changer: Route::MotDePasseChanger,
+    mot_de_passe_oublie: Route::MotDePasseOublie,
     maj: Route::MajRecherche,
 };
 

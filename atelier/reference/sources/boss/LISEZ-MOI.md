@@ -58,6 +58,9 @@ chapitres ; le moteur lit le **chapitre 9, « Déduction forfaitaire spécifique
 l. 2614-2956 de la transcription). Les règles de la DFS elles-mêmes (taux, plafond, option, annexe 2) sont dans l'arrêté
 du 4 septembre 2025, déposé dans `../dfs/` ; le BOSS y ajoute la doctrine et les tolérances ci-dessous.
 
+L'aide des cases « Restaurant », « Logé » et « Justificatif conservé » d'une ligne de frais renvoie à cette page, par son
+URL, en un clic (`engagement::TexteDesFrais::Boss`, « Lire le BOSS ») ; de même l'aide d'une journée à l'étranger.
+
 Hors du chapitre 9, le moteur s'en sert aussi pour les limites des frais d'une convention (`engagement::frais_au_dela`) :
 **§ 180** (restauration sur le lieu de travail, 7,50 € en 2026), **§ 1270** (le grand déplacement suppose des « frais de
 double résidence » : la limite de `indemnite_double_residence`), **§ 1550-1580** (la mobilité professionnelle,

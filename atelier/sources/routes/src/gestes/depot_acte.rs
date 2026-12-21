@@ -63,6 +63,8 @@ fn dsn_deja_partie(message: impl Into<String>, etat: &compagnie::etat_dsn::EtatD
         non: "Ne pas renvoyer".into(),
         oui: "Renvoyer quand même".into(),
         cle: crate::declaration::cle!(crate::depots::ChargeDeposer, forcer).into(),
+        mot_de_passe: None,
+        non_refait: false,
     };
     let a_part = crate::enveloppe::APart { etat: Some(crate::enveloppe::EtatAPart::Dsn(etat.clone())), confirmer: Some(confirmer), ..Default::default() };
     a_part.refus(erreur(Classe::DsnDejaDeposee, message))

@@ -532,7 +532,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-paie .retirer-ligne { border: 0; text-decoration: none; color: var(--erreur); font-size: var(--t-partie); justify-self: center; }
 /* Ce qui couvre toutes les colonnes d'une ligne (sa bulle, ce qui est sous elle) prend la largeur des colonnes et ne la fait pas : sa
    phrase entière (`max-content`) élargirait la seule colonne qui suit son contenu, la rubrique (`LARGEUR_DE_COLONNE`). */
-.ligne-sous, .ligne-bulle { contain: inline-size; }
+.ligne-sous, .ligne-bulle, .aide-case { contain: inline-size; }
 .ligne-sous { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--t-detail); padding: 0 0 4px 8px; }
 .ligne-sous .coche { margin-right: 10px; }
 /* L'avis que la route rend d'une ligne, sous elle : un avis, pas un refus. */
@@ -960,7 +960,7 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
 #voile-mdp { z-index: 55; }
 /* L'envoi refuse d'une fictive ajoutee : au-dessus de la boite du geste. */
 #voile-envoi-refuse { z-index: 56; }
-.boite-mdp input[type="password"] { width: 100%; box-sizing: border-box; font-size: var(--t-texte); }
+.boite-mdp input[type="password"], #boite input[data-mdp] { width: 100%; box-sizing: border-box; font-size: var(--t-texte); }
 
 .message {
   position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
@@ -1175,6 +1175,11 @@ input.x-court { width: auto; }
 button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 /* Des réponses longues, l'une sous l'autre. */
 .actions.en-colonne { flex-direction: column; align-items: stretch; gap: 8px; }
+/* LA COCHE À CÔTÉ D'UN BOUTON, la pièce de la charte (`a_cote` de la route ; validée par Léandre le 21/12/2026 : « Urgent »
+   à côté de « Envoyer ») : la coche de la charte, avec son texte, dans la rangée du bouton, à sa droite, centrée sur lui ;
+   l'écart est celui de la rangée. Ni couleur, ni taille, ni marge à elle. */
+.actions .a-cote { display: flex; align-items: center; }
+.actions .a-cote > * { margin: 0; }
 
 /* ------------------------------------------------------- l'écran par engagement
    Chaque engagement porte son état. Le bandeau est SOUS la ligne

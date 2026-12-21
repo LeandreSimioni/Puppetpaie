@@ -64,9 +64,10 @@ impl Attente {
 }
 
 /// UN GESTE QUI SE CONFIRME (une DSN reelle deja partie pour le mois, refusee ; un engagement dont un envoi est parti,
-/// qu'on retire ou qu'on modifie) : sa boite, son titre, ce qu'elle dit (`encarts` ; un refus, sa phrase), quand un
-/// terme vaut d'un autre jour, la case de ce jour (`jour`), le choix par defaut (`non`), et celui qui refait le meme
-/// geste, la case `cle` de sa charge vraie (`oui`). En ligne de commande, on rappelle la route avec cette case vraie.
+/// qu'on retire ou qu'on modifie ; un message urgent) : sa boite, son titre, ce qu'elle dit (`encarts` ; un refus, sa phrase),
+/// quand un terme vaut d'un autre jour, la case de ce jour (`jour`), le mot de passe du logiciel que « oui » demande
+/// (`mot_de_passe`, quand la compagnie le demande aux actes reels), le choix par defaut (`non`, qui refait le geste la
+/// case `cle` fausse quand `non_refait` le dit), et celui qui refait le meme geste, la case `cle` de sa charge vraie (`oui`). En ligne de commande, on rappelle la route avec cette case vraie.
 /// Porte par un refus (la DSN deja partie), il se relit dans ce qu'il porte a part (`enveloppe::APart`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -79,6 +80,13 @@ pub(crate) struct ConfirmerLeGeste {
     pub(crate) non: Cow<'static, str>,
     pub(crate) oui: Cow<'static, str>,
     pub(crate) cle: Cow<'static, str>,
+    /// LE MOT DE PASSE DU LOGICIEL QUE « OUI » DEMANDE (un acte reel : le courriel urgent) : la boite le fait taper sous
+    /// ce libelle, et « oui » le porte dans la charge (`motdepasse`) ; aucun : « oui » part sans lui.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) mot_de_passe: Option<Cow<'static, str>>,
+    /// « NON » REFAIT LE GESTE, la case `cle` fausse (le message urgent part en ticket normal) ; faux : « non » ne fait rien.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) non_refait: bool,
 }
 
 /// LE JOUR D'OU VAUT CE QU'ON CONFIRME (un terme qui change en cours de mois) : d'ou il vaut, en une phrase (`dit`), et
@@ -560,17 +568,26 @@ pub(crate) struct EnregistrerLEcran<C> {
     #[serde(skip_serializing_if = "Option::is_none")]
     dans: Option<&'static str>,
     libelle: &'static str,
+    /// LA CASE DE L'ECRAN QUI SE POSE A COTE DU BOUTON, dans sa rangee (sa cle, parmi `cases`) : elle dit comment il part
+    /// (« Urgent », a cote de « Envoyer »).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    a_cote: Option<&'static str>,
 }
 
 impl<C> EnregistrerLEcran<C> {
     /// Les cases vont toutes dans le champ `dans` de la charge (sa route rend l'ecran enregistre).
     pub(crate) fn de(route: Route, charge: C, dans: &'static str, libelle: Affiche) -> EnregistrerLEcran<C> {
-        EnregistrerLEcran { route, charge, dans: Some(dans), libelle: libelle.texte() }
+        EnregistrerLEcran { route, charge, dans: Some(dans), libelle: libelle.texte(), a_cote: None }
     }
 
     /// Les cases vont chacune sous sa cle dans la charge meme.
     pub(crate) fn a_plat(route: Route, charge: C, libelle: Affiche) -> EnregistrerLEcran<C> {
-        EnregistrerLEcran { route, charge, dans: None, libelle: libelle.texte() }
+        EnregistrerLEcran { route, charge, dans: None, libelle: libelle.texte(), a_cote: None }
+    }
+
+    /// La case `cle` de l'ecran se pose a cote du bouton (`a_cote`).
+    pub(crate) fn avec_a_cote(self, cle: &'static str) -> EnregistrerLEcran<C> {
+        EnregistrerLEcran { a_cote: Some(cle), ..self }
     }
 }
 
