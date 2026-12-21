@@ -2982,9 +2982,8 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
             l.marques.taux_saisi = Some(socle::grandeurs::sans_zero(taux));
             l.taux = Some(socle::grandeurs::sans_zero(plafond));
         }
-        // LA FACTURE DE CHAQUE JOUR, quand la ligne l'appelle : sa colonne et son aide, avec la limite de la ligne ; et, sous
-        // la ligne, ce qui entre dans le brut faute de facture (Leandre, 21/12/2026 : « je pense que ça vaut le coup de leur
-        // rappeler, tres brievement »).
+        // LA FACTURE DE CHAQUE JOUR, quand la ligne l'appelle : sa colonne et son aide, avec la limite de la ligne ; et, au
+        // survol de son montant, ce qui entre dans le brut faute de facture.
         if appelle_la_facture && a_des_jours && !de_l_annexe {
             // Un palier d'affectation baisse la limite, jour par jour : l'aide de la facture ne redit pas la limite, que
             // l'aide du palier dit (`affectation::aide`).
@@ -2992,7 +2991,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
             l.marques.facture = Some(aide_de_la_facture(quoi, unite, jusqu_a));
         }
         if soumis_de_la_ligne > Montant::ZERO {
-            l.marques.avis = Some(avis_du_brut(soumis_de_la_ligne, une_facture));
+            l.marques.dans_le_brut = Some(part_dans_le_brut(soumis_de_la_ligne, une_facture));
         }
         // LA REGLE QUE LE CALCUL NE TRANCHE PAS SE DIT, dans l'aide de la ligne, la ou le texte qui la porte vaut : en
         // metropole, hors de la deduction forfaitaire qui met la ligne hors assiette.
@@ -3038,11 +3037,12 @@ fn que_faire(a_cocher: &str, a_des_jours: bool) -> String {
     }
 }
 
-/// CE QU'UNE LIGNE DE FRAIS DIT SOUS ELLE quand une part entre dans le brut (`soumis`), sans rien ouvrir : faute de
-/// facture, ou, quand un jour en dit une (`avec_facture`), ce qu'elles ne couvrent pas.
-fn avis_du_brut(soumis: Montant, avec_facture: bool) -> String {
-    let pourquoi = if avec_facture { "ce que ses factures ne couvrent pas" } else { "faute de facture" };
-    format!("{} entrent dans le brut, {} : ses cotisations se retiennent au salarié et s'ajoutent pour la compagnie.", socle::texte::euros(soumis.au_centime()), pourquoi)
+/// CE QUE LE MONTANT D'UNE LIGNE DE FRAIS DIT AU SURVOL quand une part entre dans le brut (`soumis`) : faute de facture,
+/// ou, quand un jour en dit une (`avec_facture`), ce qu'elles ne couvrent pas (Léandre, 21/12/2026 : le survol du
+/// montant, plutôt qu'une ligne sous elle).
+fn part_dans_le_brut(soumis: Montant, avec_facture: bool) -> String {
+    let pourquoi = if avec_facture { "ce que les factures ne couvrent pas" } else { "faute de facture" };
+    format!("Dont {} dans le brut, {}.", socle::texte::euros(soumis.au_centime()), pourquoi)
 }
 
 /// LA LIMITE QUE DIT L'AIDE DE LA FACTURE d'une ligne de frais compte par `unite` : la limite que la ligne lit
@@ -3294,7 +3294,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
             let l = frais(&mut lignes[e.rang])?;
             l.marques.taux_saisi = Some(sans_zero(e.taux));
             l.taux = Some(sans_zero(e.taux - soumis_par_unite));
-            l.marques.avis = Some(avis_du_brut(soumis, e.factures.iter().any(Option::is_some)));
+            l.marques.dans_le_brut = Some(part_dans_le_brut(soumis, e.factures.iter().any(Option::is_some)));
         }
         let mut aides: Vec<String> = Vec::new();
         for (ecart, dates) in groupes.into_iter().filter(|(g, _)| *g > Montant::ZERO) {

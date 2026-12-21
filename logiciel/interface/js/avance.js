@@ -1230,7 +1230,7 @@ function boutonDeLigne(classe, g, marque) {
 /** DES LIGNES DE PAIE, une par rangée, aux colonnes fixes et titrées une fois : chaque clé que sa rubrique dit, chacune
  *  sa case, puis la croix qui retire la ligne, au bout. Sous la ligne : ses cases à cocher (une liste, quand des valeurs
  *  sont offertes : sans elles, rien ne se coche et la valeur reste), ce que sa rubrique dit d'elle-même (`dit`), puis,
- *  à part, l'avis que la route rend de la ligne (`avis` : un abonnement pris en charge à moins de la moitié, ce qu'un frais met dans le brut). Les
+ *  à part, l'avis que la route rend de la ligne (`avis` : un abonnement pris en charge à moins de la moitié). Les
  *  mots de la rubrique (`mots` : « à », « € ») suivent ses nombres. `o.choix` : ce que les choix offrent à toutes les
  *  lignes (la rubrique) ; `choixDe(i)` et `choix` de ce que la route rend de la ligne (`o.rendues`) : ce qu'ils offrent
  *  en plus à la ligne `i` ; `o.mois`, `o.salarie` : ceux de ses
@@ -1398,10 +1398,13 @@ function lignesDePaie(lignes, choixDe, o) {
 /** LE MONTANT QUE LA ROUTE REND D'UNE LIGNE (`rendue`, la ligne de rang `i`), sous la colonne du montant. Un montant que
  *  la route dit se viser (`se_vise`, sa cible) se clique : la carte ouvre sous lui la boîte qui le vise, sur cette cible.
  *  Sans montant rendu (`null`, ou pas de ligne rendue), la cellule est là, vide : le montant qui arrive s'y pose (sauf
- *  sur une ligne qui pose des cases sur elle, `lignesDePaie`). */
+ *  sur une ligne qui pose des cases sur elle, `lignesDePaie`). Ce qu'il dit au survol (`survol_du_montant` : la part d'un
+ *  frais qui entre dans le brut), la pièce « survol » de la charte le porte. */
 function montantDeLaLigne(rendue, i) {
   if (!rendue || rendue.montant == null) return `<span class="colonne montant-rendu"></span>`;
-  const montant = echapper(euros(rendue.montant));
+  const montant = rendue.survol_du_montant
+    ? `<span class="survol" title="${echapper(rendue.survol_du_montant)}">${echapper(euros(rendue.montant))}</span>`
+    : echapper(euros(rendue.montant));
   return rendue.se_vise
     ? `<span class="colonne montant-rendu"><button type="button" class="lien montant-vise" data-viser-ligne="${i}" data-viser-cible="${echapper(rendue.se_vise)}">${montant}</button></span>`
     : `<span class="colonne montant-rendu">${montant}</span>`;

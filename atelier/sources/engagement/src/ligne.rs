@@ -1075,10 +1075,10 @@ pub struct Marques {
     /// limite, ou en dit une (`crate::frais_au_dela`). `None` : sa colonne n'a pas lieu d'etre.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub facture: Option<AideCitee>,
-    /// CE QUE LA LIGNE DIT SOUS ELLE, sans rien ouvrir : ce qui entre dans le brut faute de facture
-    /// (`crate::frais_au_dela`).
+    /// LA PART DE SON MONTANT QUI ENTRE DANS LE BRUT, au-dessus de sa limite et de ses factures (`crate::frais_au_dela`) :
+    /// le survol de son montant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub avis: Option<String>,
+    pub dans_le_brut: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none", with = "texte_option")]
     pub taux_saisi: Option<MontantUnitaire>,
     /// La quantite saisie d'une ligne de frais dont des jours, coupes a leur limite, se paient sur une ligne a eux

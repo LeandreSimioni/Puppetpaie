@@ -135,8 +135,8 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     assert_eq!(n(&paris["brut"]), n(&sans["brut"]));
     assert_eq!(n(&paris["net_a_payer"]) - n(&sans["net_a_payer"]), grandeur("176.26"));
     assert_eq!(n(&paris["cout_employeur"]), n(&sans["cout_employeur"]));
-    // Sous la ligne, sans rien ouvrir : ce qui entre dans le brut faute de facture.
-    assert!(tournee["carte"]["lignes"][2]["avis"].as_str().unwrap().starts_with("26,96\u{a0}€ entrent dans le brut, faute de facture"), "{}", tournee["carte"]["lignes"][2]);
+    // Au survol de son montant, sans rien ouvrir : ce qui entre dans le brut faute de facture.
+    assert_eq!(tournee["carte"]["lignes"][2]["survol_du_montant"], "Dont 26,96\u{a0}€ dans le brut, faute de facture.", "{}", tournee["carte"]["lignes"][2]);
     // LA FACTURE DE CHAQUE NUIT (BOSS § 120, § 270) : ce qui dépasse la limite n'est sans cotisations que jusqu'à elle.
     // 62 € : 2 × 8,28 = 16,56 entrent dans le brut ; 70,28 € ou plus : rien.
     let nuits = |facture: &str| -> Value {
