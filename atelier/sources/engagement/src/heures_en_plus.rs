@@ -91,7 +91,16 @@ pub(crate) fn lignes(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLa
     } else {
         let salarie = crate::conges::salarie_de(e)?;
         let deja = if droit::heures_en_plus::paliers_conventionnels(idcc)? || droit::clauses::releve(idcc)?.is_some_and(|c| c.heures_supplementaires.is_some()) {
-            crate::conges::heures_supplementaires_des_mois_anterieurs(ctx, &crate::variables::panier_de_l_annee(ctx, compagnie, &salarie, mois), mois)?
+            {
+                // L'annee des heures supplementaires : l'annee civile, ou celle qu'un accord fixe
+                // (`ChampsEntreprise::debut_annee_heures_supplementaires`, une case des permanents).
+                let debut = match e.nature_lue()?.au_mois() {
+                    Some(au_mois) => ctx.entreprise.permanent.ouvrir(&au_mois).debut_annee_heures_supplementaires.dite().map(|d| d.mois()),
+                    None => None,
+                };
+                let avant = crate::variables::mois_de_l_annee_des_heures(mois, debut)?;
+                crate::conges::heures_supplementaires_des_mois_anterieurs(ctx, &crate::variables::panier_des_mois(ctx, compagnie, &salarie, avant.clone()), &avant, mois)?
+            }
         } else {
             Heures::ZERO
         };

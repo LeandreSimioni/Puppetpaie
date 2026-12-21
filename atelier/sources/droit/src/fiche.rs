@@ -3389,6 +3389,29 @@ choix! {
 }
 
 choix! {
+    /// LE PREMIER MOIS DE L'ANNEE DES HEURES SUPPLEMENTAIRES (le contingent annuel et les paliers annuels d'une convention,
+    /// C. trav. L3121-30 et L3121-33) : seul un accord collectif fixe une autre annee que l'annee civile, que le logiciel
+    /// prend quand la case est vide (aucun texte en vigueur ne date l'annee ; choix de l'editeur, Leandre, 21/12/2026 :
+    /// « année civile avec une case pour changer dans avancé »).
+    pub enum DebutAnneeHeuresSupplementaires {
+        Janvier = "janvier", Fevrier = "février", Mars = "mars", Avril = "avril", Mai = "mai", Juin = "juin",
+        Juillet = "juillet", Aout = "août", Septembre = "septembre", Octobre = "octobre", Novembre = "novembre", Decembre = "décembre",
+    }
+}
+
+impl DebutAnneeHeuresSupplementaires {
+    /// Son mois de l'annee.
+    pub fn mois(self) -> socle::mois::MoisDeLAnnee {
+        use DebutAnneeHeuresSupplementaires as D;
+        let rang = match self {
+            D::Janvier => 0, D::Fevrier => 1, D::Mars => 2, D::Avril => 3, D::Mai => 4, D::Juin => 5,
+            D::Juillet => 6, D::Aout => 7, D::Septembre => 8, D::Octobre => 9, D::Novembre => 10, D::Decembre => 11,
+        };
+        socle::mois::MoisDeLAnnee::TOUS[rang]
+    }
+}
+
+choix! {
     pub enum OptionDfs { AccordCollectif = "accord_collectif", AccordCse = "accord_cse", AccordIndividuel = "accord_individuel" }
 }
 
@@ -3995,6 +4018,7 @@ fiche! {
             PlafondTempsPartiel(PlafondTempsPartiel) = "plafond_temps_partiel" => plafond_temps_partiel,
             SantePermanents(SantePermanents) = "sante_permanents" => sante_permanents,
             SanteSuspensionNonIndemnisee(SanteSuspension) = "sante_suspension_non_indemnisee" => sante_suspension_non_indemnisee,
+            DebutAnneeHeuresSupplementaires(DebutAnneeHeuresSupplementaires) = "debut_annee_heures_supplementaires" => debut_annee_heures_supplementaires,
         }
         /// LES CASES D'UNE COMPAGNIE QUI EMPLOIE DES PERMANENTS : « au moins cinquante salaries », que seule la case
         /// « emploie des permanents » cochee ouvre (`ChampsEntreprise::avec_permanents`).

@@ -812,7 +812,7 @@ pub(crate) fn dfs_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, moi
         cumule: "la déduction forfaitaire spécifique déjà pratiquée",
         case: droit::fiche::CaseCumulsReprise::DeductionForfaitaire,
     };
-    cumul_de_l_annee(ctx, mois, v, Montant::ZERO, de, |r| r.deduction_forfaitaire, &cumul)
+    cumul_de_l_annee(ctx, mois, &civils(mois), v, Montant::ZERO, de, |r| r.deduction_forfaitaire, &cumul)
 }
 
 /// CE QUE LA COMPAGNIE A PRIS EN CHARGE DES TRAJETS DU SALARIE DE `v` DANS LES MOIS DE L'ANNEE CIVILE, strictement avant
@@ -1056,7 +1056,7 @@ sur les plafonds de l'année (Audiens, Paramètres) : sans ce mois, rien n'est c
 /// rubrique (`importe::LigneImprimee`, sa rubrique et son montant) et que celles des heures supplementaires disent leurs
 /// heures ; une ligne qu'elle ne rattache pas peut en payer : la reprise des cumuls de la fiche les dit
 /// (`CumulsReprise::heures_supplementaires`), sinon le cumul refuse.
-pub(crate) fn heures_supplementaires_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois) -> R<Heures> {
+pub(crate) fn heures_supplementaires_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, avant: &[Mois], mois: Mois) -> R<Heures> {
     let regles = ctx.lu.regles()?;
     let de = |p: &VerseeDansLAnnee| -> R<Option<Heures>> {
         let lignes = match p {
@@ -1083,7 +1083,7 @@ pub(crate) fn heures_supplementaires_des_mois_anterieurs(ctx: &Contexte, v: &Var
         cumule: "les heures supplémentaires déjà payées",
         case: droit::fiche::CaseCumulsReprise::HeuresSupplementaires,
     };
-    cumul_de_l_annee(ctx, mois, v, Heures::ZERO, de, |r| r.heures_supplementaires, &cumul)
+    cumul_de_l_annee(ctx, mois, avant, v, Heures::ZERO, de, |r| r.heures_supplementaires, &cumul)
 }
 
 /// LES LIGNES DE REMUNERATION D'UNE PAIE REPRISE, CHACUNE SOUS SA RUBRIQUE, quand toutes le sont : une ligne qu'aucune
@@ -1117,7 +1117,7 @@ pub(crate) fn exonere_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie,
         cumule: "le montant net des heures en plus déjà exonéré d'impôt",
         case: droit::fiche::CaseCumulsReprise::HeuresEnPlusExonerees,
     };
-    cumul_de_l_annee(ctx, mois, v, Montant::ZERO, de, |r| r.heures_en_plus_exonerees, &cumul)
+    cumul_de_l_annee(ctx, mois, &civils(mois), v, Montant::ZERO, de, |r| r.heures_en_plus_exonerees, &cumul)
 }
 
 /// CE QU'UN CUMUL DE L'ANNEE DIT DE LUI DANS SES REFUS : ce qu'il compte (`qui`), sa regle (`regle`), ce qu'une paie
@@ -1141,9 +1141,14 @@ struct Cumul {
 /// et des suivants s'y ajoutent. Un cumul qu'elle tait se refuse en nommant sa case ; une paie validee ici avant sa date,
 /// ou une reprise datee apres `mois`, se contredisent, et le refus nomme sa date. Sans reprise de cette annee, une paie
 /// reprise qui ne dit pas ce que `de` lit (`None`) refuse en nommant son mois, ce qui lui manque et la case.
+///
+/// `avant` : les mois qu'il compte, ceux de l'annee civile avant `mois` (`variables::mois_lus`), ou ceux d'une autre annee
+/// pour les heures supplementaires (`variables::mois_de_l_annee_des_heures`). La reprise des cumuls dit l'annee civile :
+/// sur une autre annee, elle ne dit pas le cumul, et le calcul refuse en le disant.
 fn cumul_de_l_annee<T: Copy + std::ops::Add<Output = T>>(
     ctx: &Contexte,
     mois: Mois,
+    avant: &[Mois],
     v: &VariablesDUnePaie,
     zero: T,
     de: impl Fn(&VerseeDansLAnnee) -> R<Option<T>>,
@@ -1162,7 +1167,7 @@ ne se connaît pas. Rien n'est calculé.",
         ))
     };
     let mut lues = Vec::new();
-    for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
+    for &m in avant {
         let paies = v.versees_dans_l_annee(m).map_err(|e| illisible(m, e))?;
         lues.push((m, paies));
     }
@@ -1190,6 +1195,14 @@ ne se connaît pas. Rien n'est calculé.",
         )));
     }
     let datee = reprise.as_ref().and_then(|r| r.date.dite().copied().map(|d| (d, r))).filter(|(d, _)| d.annee() == mois.annee());
+    if datee.is_some() && avant != civils(mois).as_slice() {
+        return Err(a_reprendre(Some(*case), format!(
+            "{} de {} : la reprise des cumuls de l'ancien logiciel compte l'année civile, et l'année des heures \
+             supplémentaires de la compagnie commence un autre mois. Rien n'est calculé : écrivez à l'éditeur par « Un \
+             problème, une idée ? ».",
+            qui, cle
+        )));
+    }
     let (depuis, mut total) = match datee {
         Some((date, r)) => {
             if date.mois_civil() > mois {
@@ -1733,4 +1746,9 @@ pub fn provision_du_compteur(cpt: CompteurConges, mois: Mois, salaire: MontantUn
 pub fn compteur_a_la_reprise(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &AuMois, cle_salarie: &IdSalarie) -> R<Option<CompteurConges>> {
     let Some(r) = reprise_conges(ctx, au, cle_salarie)? else { return Ok(None) };
     compteur_conges(ctx, compagnie, au, cle_salarie, &r.date, r.date.mois_civil()).map(Some)
+}
+
+/// Les mois de l'annee civile avant `mois`, que comptent les cumuls de l'annee civile (`cumul_de_l_annee`).
+fn civils(mois: Mois) -> Vec<Mois> {
+    crate::variables::mois_lus(mois).into_iter().collect()
 }

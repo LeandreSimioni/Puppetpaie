@@ -551,12 +551,15 @@ du contrat, 25 % jusqu'au tiers) ; avec, déjà relevés, L3121-28, L3123-20, L3
 20261102.md` et `kali-3090-titre-viii-duree-du-travail-20261102.md`, relevés le même jour par `moteur-atelier releve-conventions`.
 Les heures supplémentaires déjà payées dans l'année par un ancien logiciel, que le contingent annuel compte : la case
 `cumuls_reprise.heures_supplementaires` de la fiche du salarié (`droit::fiche::CumulsReprise`, lue par
-`engagement::conges::heures_supplementaires_des_mois_anterieurs`). INFÉRENCE, écrite comme telle : L3121-30 dit le
-contingent « annuel » sans dire l'année, que l'accord définit (L3121-33) ; le moteur le compte sur l'année civile.
+`engagement::conges::heures_supplementaires_des_mois_anterieurs`). L3121-30 dit le contingent « annuel » sans dire
+l'année, que l'accord définit (L3121-33) ; le moteur le compte sur l'année civile, choix de l'éditeur (Léandre, 21/12/2026),
+et une compagnie dont un accord fixe une autre année la dit dans Configuration › Employeur, sous « Avancé »
+(`debut_annee_heures_supplementaires`, `engagement::variables::mois_de_l_annee_des_heures`).
 La circulaire DGT n° 20 du 13/11/2008 (`../circulaire-dgt-2008-20/`, fiche 10) redit les 220 heures à défaut d'accord,
 sans dire l'année ; ni la 3090 (art. 8.6 : « par salarié et par an ») ni la 1285 (VI.9.1 : « contingent annuel », le
-décompte des heures suivant la période de VI.3) ne la fixent non plus. Le texte qui dirait l'année civile (la circulaire
-DRT n° 94-4 du 21/04/1994, selon des documents de branche) n'est pas déposé : l'inférence reste une inférence.
+décompte des heures suivant la période de VI.3) ne la fixent non plus. La circulaire DRT n° 94-4 du 21/04/1994, que des
+documents de branche citent pour l'année civile, est « réputée abrogée » (non reprise sur le site des circulaires en 2009,
+décret n° 2008-1281) : elle ne fonde rien.
 
 ## Ceux que l'effectif ne compte pas : L1111-3 (relevé par Léandre sur Légifrance le 18/11/2026, #489)
 

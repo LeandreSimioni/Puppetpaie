@@ -317,6 +317,26 @@ pub(crate) fn mois_lus(mois: Mois) -> BTreeSet<Mois> {
     mois.annee().les_mois().into_iter().filter(|m| *m < mois).collect()
 }
 
+/// LES MOIS D'AVANT `mois` DANS L'ANNEE DES HEURES SUPPLEMENTAIRES qui commence en `debut` : l'annee civile quand `debut`
+/// est vide (`droit::fiche::DebutAnneeHeuresSupplementaires`) ; sinon, depuis le dernier `debut` qui n'est pas apres
+/// `mois`, ce qui peut prendre des mois de l'annee civile d'avant (septembre a decembre pour une annee de septembre).
+pub(crate) fn mois_de_l_annee_des_heures(mois: Mois, debut: Option<socle::mois::MoisDeLAnnee>) -> R<Vec<Mois>> {
+    let Some(debut) = debut else { return Ok(mois_lus(mois).into_iter().collect()) };
+    let cette_annee = mois.annee().mois(debut);
+    let premier = if cette_annee <= mois { cette_annee } else { mois.annee().precedente()?.mois(debut) };
+    Ok(premier.jusqu_a(mois).into_iter().filter(|m| *m < mois).collect())
+}
+
+/// LE PANIER D'UNE PAIE DU SALARIE `salarie`, REMPLI D'AVANCE de ce que chacun des mois `lus` lui a apporte
+/// (`etats::apports_du_mois`), comme `panier_de_l_annee` mais sur d'autres mois que l'annee civile (l'annee des heures
+/// supplementaires, `mois_de_l_annee_des_heures`).
+pub(crate) fn panier_des_mois<'c>(ctx: &Contexte, compagnie: &'c VariablesDeLaCompagnie, salarie: &IdSalarie, lus: Vec<Mois>) -> VariablesDUnePaie<'c> {
+    let apports = lus.into_iter().map(|m| (m, crate::etats::apports_du_mois(ctx, compagnie, m, salarie))).collect();
+    let imprevus = compagnie.imprevus_lus(ctx.fiche_de(salarie).map(|f| f.id));
+    let premier_engagement = compagnie.premier_engagement(salarie);
+    VariablesDUnePaie { salarie: salarie.clone(), passe: BTreeMap::new(), apports, du_mois: &[], imprevus, premier_engagement }
+}
+
 /// LE PANIER DU SALARIE `salarie` (la cle de sa fiche), REMPLI D'AVANCE sur les mois `lus` : le passe de chacun
 /// (`etats::passe_du_mois`, sa relecture faite une fois par geste), et son refus a lui.
 pub(crate) fn panier<'c>(ctx: &Contexte, compagnie: &'c VariablesDeLaCompagnie, salarie: &IdSalarie, lus: BTreeSet<Mois>) -> VariablesDUnePaie<'c> {
