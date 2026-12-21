@@ -1045,7 +1045,7 @@ pub fn mois_du_salaire_de_reference(fin: socle::mois::Mois, debut_du_service: &J
     // depose ne dit alors quel salaire prendre, et le calcul refuse en le disant.
     if let (Some(debut), true) = (absence, mois.is_empty()) {
         return Err(socle::refus!(
-            "Le salaire de référence de l'indemnité de fin de contrat (R1234-4) se prend sur les mois qui précèdent l'absence en cours à la fin du contrat (un arrêt pour sa santé ou un congé parental à temps plein), et cette absence commence le {}, avant tout mois payé depuis le début du service (le {}) : aucun texte ne dit alors quel salaire prendre, et le logiciel ne le choisit pas.",
+            "Le salaire de référence de l'indemnité de fin de contrat (R1234-4) se prend sur les mois qui précèdent l'absence en cours à la fin du contrat (un arrêt pour sa santé, un congé parental à temps plein, ou le congé parental à temps partiel que dit la carte), et cette absence commence le {}, avant tout mois payé depuis le début du service (le {}) : aucun texte ne dit alors quel salaire prendre, et le logiciel ne le choisit pas.",
             debut.jj_mm_aaaa(),
             debut_du_service.jj_mm_aaaa()
         ));

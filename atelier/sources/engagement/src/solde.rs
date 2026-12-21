@@ -832,7 +832,7 @@ impl Conventionnelle {
 /// Ce que la fin d'un contrat ouvre au salarie, selon sa cause : licenciement,
 /// rupture conventionnelle (043), mise a la retraite (038), depart (039).
 /// `absence` : le premier jour de l'absence en cours a la fin qui deplace le salaire de reference (arret pour sa sante,
-/// conge parental a temps plein : `absence_qui_deplace_la_reference`), que le salaire de reference lit quand il est demande.
+/// conge parental a temps plein, conge parental a temps partiel que la carte dit : `absence_qui_deplace_la_reference`), que le salaire de reference lit quand il est demande.
 fn indemnite_de_rupture(
     ctx: &Contexte,
     compagnie: &VariablesDeLaCompagnie,
@@ -1515,6 +1515,18 @@ fn absence_qui_deplace_la_reference(ctx: &Contexte, compagnie: &VariablesDeLaCom
     let salarie = salarie_de(e)?;
     let jours = droit::conges::JoursTravailles::de_la_fiche(&ctx.fiche_de(salarie)?, au)?;
     let absence = crate::imprevus::debut_de_l_absence_qui_deplace_la_reference(compagnie, salarie, fin, &jours, ctx.entreprise.feries_chomes())?;
+    // Un conge en cours a la fin commence avant elle ; un mois du salaire de reference commence avant le sien
+    // (`permanents::mois_du_salaire_de_reference`) : une date au mois de la fin, ou apres, ne deplacerait rien.
+    if let Some(c) = e.conge_parental_partiel.filter(|c| socle::mois::Mois::du_jour(c) >= socle::mois::Mois::du_jour(fin)) {
+        return Err(socle::echec::cle(
+            format!(
+                "{} : le congé parental à temps partiel commence le {}, le mois de la fin du contrat ou après : dites le jour où il a commencé, avant le mois de la fin.",
+                qui(ctx, e),
+                c.jj_mm_aaaa()
+            ),
+            "conge_parental_partiel",
+        ));
+    }
     Ok(match (absence, e.conge_parental_partiel) {
         (Some(a), Some(c)) => Some(a.min(c)),
         (a, c) => a.or(c),
