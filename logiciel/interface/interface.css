@@ -1175,7 +1175,9 @@ input.x-court { width: auto; }
 button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 /* Des réponses longues, l'une sous l'autre. */
 .actions.en-colonne { flex-direction: column; align-items: stretch; gap: 8px; }
-/* LA CASE À CÔTÉ DU BOUTON (`a_cote`) : dans sa rangée, centrée sur lui. */
+/* LA COCHE À CÔTÉ D'UN BOUTON, la pièce de la charte (`a_cote` de la route ; validée par Léandre le 21/12/2026 : « Urgent »
+   à côté de « Envoyer ») : la coche de la charte, avec son texte, dans la rangée du bouton, à sa droite, centrée sur lui ;
+   l'écart est celui de la rangée. Ni couleur, ni taille, ni marge à elle. */
 .actions .a-cote { display: flex; align-items: center; }
 .actions .a-cote > * { margin: 0; }
 
