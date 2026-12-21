@@ -104,6 +104,8 @@
   var saisie = {};
   // La liste des métiers, ouverte une fois : la route rend alors tous ses choix (`ouvrir`), sinon le seul métier pris.
   var metiersOuverts = false;
+  // Le bulletin en clair, ouvert ou non (`en_clair`, une case à cocher) : ouvert, la route le rend à chaque calcul.
+  var enClairOuvert = false;
   // Le numéro de la dernière demande : une réponse plus ancienne ne se montre pas.
   var derniere = 0;
 
@@ -114,6 +116,7 @@
       if (v !== "" && v !== null && v !== undefined) c[k] = v;
     });
     if (metiersOuverts) c.ouvrir = "metiers";
+    c.en_clair = enClairOuvert;
     return c;
   }
 
@@ -358,6 +361,44 @@
     return table;
   }
 
+  // LE BULLETIN EN CLAIR : le tableau que la route rend (`bulletin`), ses colonnes et ses rangées telles qu'elles sont ;
+  // une partie sur toute la largeur, un total en gras, et dans la bulle d'une ligne le texte qui fonde son taux.
+  function bulletin(t) {
+    var table = el("table", "bulletin");
+    var tete = el("thead");
+    var tr = el("tr");
+    t.colonnes.forEach(function (c) { tr.append(el("th", c.a_droite ? "n" : null, c.libelle)); });
+    tete.append(tr);
+    var corps = el("tbody");
+    t.rangees.forEach(function (r) {
+      var ligne = el("tr", r.sorte === "partie" ? "partie" : (r.sorte === "sous_total" || r.sorte === "total_general") ? "total" : null);
+      if (r.sorte === "partie") {
+        var td = el("td", null, r.cellules[0] || "");
+        td.colSpan = t.colonnes.length;
+        ligne.append(td);
+      } else {
+        t.colonnes.forEach(function (c, i) {
+          var texte = r.cellules[i] || "";
+          var info = r.infos && r.infos[i];
+          var td = el("td", c.a_droite ? "n" : null);
+          if (info) {
+            var b = el("span", "bulle source", texte);
+            b.tabIndex = 0;
+            b.setAttribute("data-bulle", info);
+            td.append(b);
+          } else {
+            td.textContent = texte;
+          }
+          if (c.a_droite) td.setAttribute("data-libelle", c.libelle);
+          ligne.append(td);
+        });
+      }
+      corps.append(ligne);
+    });
+    table.append(tete, corps);
+    return table;
+  }
+
   function montrer(r) {
     poserLesCases(r.cases);
     var out = $("resultat");
@@ -372,6 +413,17 @@
     if (r.barres) out.append(barres(r.barres));
     if (r.detail) {
       out.append(el("h2", null, "Le détail"), detail(r.detail));
+      // Le bulletin en clair se demande quand on l'ouvre : la route ne le fait pas sans cela.
+      var repli = el("details", "avance");
+      repli.append(el("summary", null, "Le bulletin en clair"));
+      if (r.bulletin) repli.append(bulletin(r.bulletin));
+      repli.open = enClairOuvert;
+      repli.addEventListener("toggle", function () {
+        if (repli.open === enClairOuvert) return;
+        enClairOuvert = repli.open;
+        if (enClairOuvert && !r.bulletin) calculer();
+      });
+      out.append(repli);
     }
     if (r.droits) {
       out.append(el("h2", null, "Droits"));

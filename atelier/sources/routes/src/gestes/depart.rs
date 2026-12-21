@@ -1104,8 +1104,10 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
 /// ecrites (`validees_du_mois_parmi`, rien ne se recalcule), par la meme fabrique que le depart
 /// (`documents::bulletin::jeux_et_description`), SANS NUMERO (`None` : le bulletin se dit « aperçu » la ou il porte son
 /// numero), dans le dossier des apercus (`signature::dossier_des_apercus`). Aucun numero ne se reserve, rien ne s'ecrit
-/// dans les sorties du mois ni au journal, rien ne part. Sans paie validee de lui ce mois-ci, rien a montrer : refus.
-pub(crate) fn bulletin_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<PathBuf> {
+/// dans les sorties du mois ni au journal, rien ne part. Sans paie validee de lui ce mois-ci, rien a montrer : refus. Avec le PDF,
+/// le bulletin en clair de chaque paie (`crate::documents::bulletin_en_clair`), au prelevement que le PDF imprime ; a plusieurs
+/// paies, chacune sous sa periode.
+pub(crate) fn bulletin_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<(PathBuf, Vec<socle::ecran::TableauRendu>)> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let de_lui = |v: &engagement::etats::Valide| v.objet().carte().salarie.as_ref() == Some(salarie);
     let mut paies: Vec<Paie> = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &de_lui)?.into_iter().flat_map(|(_, p)| p).collect();
@@ -1126,7 +1128,17 @@ pub(crate) fn bulletin_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let nom = envois::envoi::nom_de_la_piece(documents::PieceDuMois::Bulletin, salarie, &mois.etiquette())?;
     let f = crate::gestes::signature::dossier_des_apercus(ctx)?.join(format!("Apercu_{}", nom.texte()));
     documents::fabrique::ecrire_pdf(&description, &f)?;
-    Ok(f)
+    let pas = documents::prelevement::des_paies(ctx, compagnie, &paies, &departs)?;
+    let plusieurs = paies.len() > 1;
+    let mut en_clair = Vec::new();
+    for (p, pas) in paies.iter().zip(&pas) {
+        // Une paie qui n'est pas un mois sans paie porte son prelevement (`prelevement::des_paies`), comme au PDF.
+        let pas = pas.as_ref().ok_or_else(|| socle::refus!("{} : la paie de {} n'a pas de prélèvement à la source.", salarie, p.engagement.mois))?;
+        let periode = p.engagement.periode_payee()?;
+        let titre = plusieurs.then(|| format!("Du {} au {}", periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa()));
+        en_clair.push(crate::documents::bulletin_en_clair(ctx, p, Some(documents::bulletin::ImpotDuBulletin::du_versement(pas)), titre)?);
+    }
+    Ok((f, en_clair))
 }
 
 /// Ce qu'un envoi de documents imprime : les paies du mois, au meme rang le numero de bulletin de chacune (`None` : elle

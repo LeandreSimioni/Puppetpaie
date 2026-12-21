@@ -480,7 +480,7 @@ pub fn du_versement(
 
 /// LE PRELEVEMENT D'UN VERSEMENT AU TAUX QUE LA DGFiP A TRANSMIS `taux` : le montant soumis (la remuneration nette fiscale
 /// au centime, sans abattement) et l'impot preleve au centime. Le chemin d'un taux recu (`du_versement`), et celui d'un
-/// taux qu'une paie importee imprime (`engagement::etats::prelevement_au_taux_imprime`).
+/// taux qu'une paie importee imprime (`engagement::etats::pas_au_taux_imprime`).
 pub fn au_taux_transmis(taux: TauxDePas, remuneration_nette_fiscale: Montant) -> (Montant, Montant) {
     // UNE REMUNERATION NETTE FISCALE NEGATIVE N'EST PAS UNE ASSIETTE NEGATIVE. Fiche DSN 1810 « Remuneration nette fiscale
     // negative » (`atelier/reference/sources/suspension-non-remuneree/net-entreprises-fiche1810-rnf-negative-pas-20250322.txt`) :

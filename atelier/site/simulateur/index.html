@@ -98,6 +98,10 @@ td .discret{display:block;font-size:.8rem;color:var(--gris)}
 .bulle:hover::after,.bulle:focus::after{content:attr(data-bulle);position:absolute;left:0;top:calc(100% + .4rem);z-index:5;width:min(22rem,80vw);
   padding:.6rem .75rem;background:var(--encre);color:#fff;font-size:.85rem;font-weight:400;line-height:1.4;border-radius:6px;white-space:normal}
 .bulle:focus{outline:none}
+/* Le texte d'une source garde ses lignes ; une partie du bulletin en clair, sur toute la largeur. */
+.bulle.source::after{white-space:pre-line}
+table.bulletin tr.partie td{font-weight:600;padding-top:.8rem;border-bottom:1px solid var(--encre)}
+@media (max-width:40rem){table.bulletin tr.partie{display:block}}
 .droits{background:var(--voile);border-radius:6px;padding:1rem 1.1rem;margin:.6rem 0 0}
 .droits p{margin:0}
 .suppose{font-size:.9rem;color:var(--gris);margin:.4rem 0 0;padding-left:1.1rem}

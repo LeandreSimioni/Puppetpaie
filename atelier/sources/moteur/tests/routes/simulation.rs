@@ -13,7 +13,7 @@ use crate::outils::{dossier_de_test, reussi, route};
 fn la_simulation_rend_la_paie_de_la_carte_au_centime() {
     let inst = crate::outils::installation(&dossier_de_test("simulation", "marchetot"), "2026.10.22");
     let c = routes::accueil::ajouter_venant(&inst, "Demo", Venue::Neuve).unwrap().racine;
-    let charge = json!({"rubrique": "cachet", "quantite": 2, "montant": 140, "mois": "2026-12", "convention": "3090", "metier": "MAR010"});
+    let charge = json!({"rubrique": "cachet", "quantite": 2, "montant": 140, "mois": "2026-12", "convention": "3090", "metier": "MAR010", "en_clair": true});
     let r = reussi(&route(&c, "simuler-une-paie", charge, "2026-12-14")).clone();
     let dit = |v: &serde_json::Value| v["dit"].as_str().map(|s| s.to_string());
     let euros = |s: &str| Some(format!("{}\u{a0}€", s));
@@ -24,6 +24,11 @@ fn la_simulation_rend_la_paie_de_la_carte_au_centime() {
     assert_eq!(dit(&r["barres"]["salariales"]), euros("63,19"), "{}", r);
     assert_eq!(dit(&r["barres"]["patronales"]), euros("161,17"), "{}", r);
     assert_eq!(dit(&r["detail"]["en_tout"]["total"]), euros("441,17"), "{}", r);
+    // Le bulletin en clair dit les memes montants : le net avant impot, et le total verse par l'employeur, dans sa colonne.
+    let rangees = r["bulletin"]["rangees"].as_array().unwrap_or_else(|| panic!("le bulletin en clair : {}", r));
+    let montant = |libelle: &str, colonne: usize| rangees.iter().find(|x| x["cellules"][0] == libelle).map(|x| x["cellules"][colonne].as_str().map(str::to_string)).unwrap_or_else(|| panic!("{} : {}", libelle, r));
+    assert_eq!(montant("MONTANT NET À PAYER AVANT IMPÔT SUR LE REVENU", 3), euros("216,81"), "{}", r);
+    assert_eq!(montant("TOTAL VERSÉ PAR L'EMPLOYEUR", 5), euros("441,17"), "{}", r);
     let installation = compagnie::installation::IdDeCompagnie::installation_de(&c);
     assert!(!installation.join("simulation-d-une-paie").exists(), "la simulation n'écrit rien : {}", r);
 }

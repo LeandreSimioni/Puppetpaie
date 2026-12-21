@@ -2581,11 +2581,11 @@ fn assiette_du_pas(p: &Paie) -> R<Montant> {
     Ok(avance.into_iter().fold(net_imposable, |a, m| a + m))
 }
 
-/// L'IMPOT PRELEVE SUR LA PAIE `p` AU TAUX `taux` que son bulletin imprime (une paie importee, que ce moteur refait :
-/// `ecarts::calculee`) : le taux transmis par la DGFiP s'applique tel quel a l'assiette de la paie
-/// (`droit::pas::au_taux_transmis`), comme celui d'une paie validee.
-pub fn prelevement_au_taux_imprime(p: &Paie, taux: droit::pas::TauxDePas) -> R<Montant> {
-    Ok(droit::pas::au_taux_transmis(taux, assiette_du_pas(p)?).1)
+/// LE PRELEVEMENT SUR LA PAIE `p` AU TAUX `taux` qu'un bulletin imprime (une paie importee, que ce moteur refait :
+/// `ecarts::calculee` ; le taux que le simulateur recoit) : le montant soumis et l'impot preleve, le taux s'appliquant tel
+/// quel a l'assiette de la paie (`droit::pas::au_taux_transmis`), comme celui d'une paie validee.
+pub fn pas_au_taux_imprime(p: &Paie, taux: droit::pas::TauxDePas) -> R<(Montant, Montant)> {
+    Ok(droit::pas::au_taux_transmis(taux, assiette_du_pas(p)?))
 }
 
 /// Le prelevement a la source du versement d'une correction, verse avec le mois `mois_du_versement` : la difference de

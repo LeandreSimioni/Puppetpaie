@@ -536,8 +536,8 @@ impl OuEstLeDossier {
         OuEstLeDossier::EnLigne { adresse: format!("https://drive.google.com/drive/folders/{}", id) }
     }
 
-    /// Le document `fichier` d'un mois (`documents::DossierDuMois::chemin` : sous `sorties/<mois>/`, ce que
-    /// `/fichier-ecrit` sert), qui s'ouvre ou se telecharge.
+    /// Un document ecrit `fichier` que `/fichier-ecrit` sert (le document d'un mois, `documents::DossierDuMois::chemin`,
+    /// sous `sorties/<mois>/` ; un apercu, dans le dossier des apercus), qui s'ouvre ou se telecharge.
     pub(crate) fn document_du_mois(fichier: socle::fichiers::CheminRelatif) -> OuEstLeDossier {
         let telecharger_a = socle::ecran::adresse_du_fichier_ecrit(&fichier);
         OuEstLeDossier::DocumentDuMois { nom: fichier.nom(), fichier, telecharger_a, telecharger: socle::ecran::TELECHARGER_LE_FICHIER }

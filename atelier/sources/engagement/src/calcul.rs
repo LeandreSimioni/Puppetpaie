@@ -1457,8 +1457,9 @@ fn part_patronale(r: &Rubrique) -> Option<Taux> {
     r.taux_pat.map(|t| t.0)
 }
 
-/// La pile de bareme sur laquelle se calcule la paie `p` (celle de `calculer_periode`, du meme cache).
-pub(crate) fn pile_de_la_paie(ctx: &Contexte, p: &Paie) -> R<Arc<Pile>> {
+/// La pile de bareme sur laquelle se calcule la paie `p` (celle de `calculer_periode`, du meme cache) : le bulletin en clair
+/// y lit le texte qui fonde chaque ligne (`Rubrique::source`).
+pub fn pile_de_la_paie(ctx: &Contexte, p: &Paie) -> R<Arc<Pile>> {
     let eng = &p.engagement;
     let nat = eng.nat()?;
     let caisse = droit::caisse_conges::affilie(&nat, &p.salarie, &eng.contrat())?;

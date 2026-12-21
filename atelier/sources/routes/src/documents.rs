@@ -105,13 +105,13 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer le bulletin d'un salarié pour un mois, sans rien envoyer.",
         charge: &crate::etapes::ChargeDuSalarieDuMois::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"SVOBODA"}"#,
-        rend: "phrase, fichier_ecrit (le PDF, marqué aperçu à la place du numéro, dans le dossier des aperçus, hors des sorties du mois : son chemin, son adresse, qui se télécharge ; aucun numéro pris, rien au journal, rien ne part)",
+        rend: "phrase ; la boîte : titre (le bulletin, son mois et son salarié), fermer, rangs (le PDF, marqué aperçu à la place du numéro, dans le dossier des aperçus, hors des sorties du mois, qui s'ouvre ou se télécharge ; aucun numéro pris, rien au journal, rien ne part), tableaux (le bulletin en clair de chaque paie, sous sa période quand il y en a plusieurs : ses lignes de rémunération, le brut, chaque cotisation sous la ligne du bulletin qui la porte avec sa base, ses taux et ses parts salarié et employeur, le texte qui fonde son taux dans son « i », les totaux, le net social, les remboursements, le net avant impôt, le net imposable, l'impôt prélevé et le net à payer, le total versé par l'employeur)",
         refus: &[Refus { classe: Classe::AucunDocument, corriger: "valider un engagement de ce salarié pour ce mois" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         // La carte d'un engagement valide la rend sur son carre Documents (`etapes::carres`).
-        ecran: Ecran::Geste(Place::Paie),
+        ecran: Ecran::Boite(Place::Paie),
     },
 ];
 
@@ -219,12 +219,13 @@ struct PiecePartie {
     a_regarder: CheminRelatif,
 }
 
-/// Ce que rend `apercu-du-bulletin` : sa phrase, et le PDF ecrit (`fichier_ecrit` : la page le propose, a telecharger ou a
-/// ouvrir).
+/// Ce que rend `apercu-du-bulletin` : sa phrase, et la boite qui montre le bulletin : le PDF (qui s'ouvre ou se telecharge),
+/// puis le bulletin en clair de chaque paie (`bulletin_en_clair`).
 #[derive(Debug, Serialize)]
 struct BulletinVu {
     phrase: Phrase,
-    fichier_ecrit: socle::ecran::FichierEcrit,
+    #[serde(flatten)]
+    boite: crate::ecran::EcranEnBoite<crate::ecran::EcranRendu<crate::SansCharge>>,
 }
 
 /// Un message de l'apercu : a qui, la sorte de chaque piece (ce que l'ecran en dit), et, pour un
@@ -326,12 +327,120 @@ fn piece_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargePie
 // ------------------------------------------------------------------ apercu-du-bulletin
 
 /// `apercu-du-bulletin` : le bulletin du salarie pour le mois, fait depuis sa paie validee (`depart::bulletin_a_part`) ;
-/// rien n'est numerote, note ni envoye.
+/// rien n'est numerote, note ni envoye. La boite le montre comme celle d'une declaration (`depots::fichier_de_la_declaration`) :
+/// le fichier, puis ce qu'il dit en clair.
 fn apercu_du_bulletin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: crate::etapes::ChargeDuSalarieDuMois) -> R<BulletinVu> {
-    let pdf = crate::gestes::depart::bulletin_a_part(ctx, compagnie, c.mois, &c.salarie)?;
-    let phrase = socle::phrase!("Bulletin {} de {}, en aperçu : rien ne part.", socle::texte::de(&c.mois.libelle(Graphie::Accentuee)), ctx.nomme(&c.salarie));
-    let fichier_ecrit = socle::ecran::FichierEcrit::de(&ctx.racine, &pdf, "Aperçu du bulletin".to_string(), phrase.to_string())?;
-    Ok(BulletinVu { phrase, fichier_ecrit })
+    let (pdf, tableaux) = crate::gestes::depart::bulletin_a_part(ctx, compagnie, c.mois, &c.salarie)?;
+    let fichier = crate::ecran::DossierDuRang {
+        dit: String::new(),
+        ou: crate::ecran::OuEstLeDossier::document_du_mois(CheminRelatif::sous(&ctx.racine, &pdf)?),
+        ouvrir: "Ouvrir le bulletin",
+    };
+    let ecran = crate::ecran::EcranRendu {
+        rangs: vec![crate::ecran::RangDeLEcran { dossiers: vec![fichier], ..crate::ecran::RangDeLEcran::dit(String::new(), Vec::new()) }],
+        tableaux,
+        ..crate::ecran::EcranRendu::vide()
+    };
+    Ok(BulletinVu {
+        phrase: socle::phrase!("Bulletin {} de {}, en aperçu : rien ne part.", socle::texte::de(&c.mois.libelle(Graphie::Accentuee)), ctx.nomme(&c.salarie)),
+        boite: crate::ecran::EcranEnBoite {
+            titre: format!("Bulletin {} de {}", socle::texte::de(&c.mois.libelle(Graphie::Accentuee)), ctx.nomme(&c.salarie)),
+            fermer: "Revenir",
+            se_ferme_apres_un_geste: false,
+            ecran,
+        },
+    })
+}
+
+/// LES LIGNES QUE LE CALCUL COMPOSE HORS DU BAREME : la reduction generale (`engagement::calcul::ligne_de_reduction`) et
+/// celles des heures en plus (`engagement::heures_en_plus`). Aucune rubrique de la pile ne les porte.
+const HORS_DU_BAREME: [droit::forme_bareme::IdDeCotisation; 3] =
+    [droit::forme_bareme::REDUCTION_GENERALE, engagement::heures_en_plus::REDUCTION, engagement::heures_en_plus::DEDUCTION];
+
+/// LE BULLETIN EN CLAIR DE LA PAIE `p` (`documents::bulletin::en_clair`), dans le tableau de la charte : chaque ligne, sa
+/// base, le taux et le montant de la part salariale et de la part employeur ; dans le « i » d'une cotisation, le texte qui
+/// fonde son taux (la source de sa rubrique dans la pile de la paie, `engagement::calcul::pile_de_la_paie`). `impot` :
+/// l'impot sur le revenu de la paie (aucun : elle se dit avant l'impot) ; `titre` : la partie qui le titre, a plusieurs
+/// paies. La boite d'un bulletin (`apercu-du-bulletin`) et le simulateur (`simuler-une-paie`) le montrent.
+pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, impot: Option<documents::bulletin::ImpotDuBulletin>, titre: Option<String>) -> R<socle::ecran::TableauRendu> {
+    use documents::bulletin::{RangeeDuBulletin, RangeeDuDetail, SorteDeMontantDuBulletin};
+    use socle::ecran::{ColonneRendue, RangeeRendue, SorteDeRangee};
+    use socle::grandeurs::Montant;
+    let pile = engagement::calcul::pile_de_la_paie(ctx, p)?;
+    let euros = |m: Montant| (!m.est_nul()).then(|| socle::texte::euros(m));
+    let taux = |t: socle::grandeurs::Taux| format!("{} %", socle::texte::taux_au_millieme(t));
+    let colonnes = vec![
+        ColonneRendue::de_texte("Ligne"),
+        ColonneRendue::de_nombres("Base"),
+        ColonneRendue::de_nombres("Taux salarié"),
+        ColonneRendue::de_nombres("Part salarié"),
+        ColonneRendue::de_nombres("Taux employeur"),
+        ColonneRendue::de_nombres("Part employeur"),
+    ];
+    // Une ligne de cotisation : base et taux ne se disent pas la ou le bareme les masque, comme au bulletin.
+    let cotisation = |l: &engagement::calcul::LigneCotisation| {
+        let (base, ts, tp) = if l.masquer_base_et_taux {
+            (None, None, None)
+        } else {
+            let base = match l.base {
+                engagement::calcul::BaseDeCotisation::Montant(m) => socle::texte::euros(m),
+                engagement::calcul::BaseDeCotisation::Heures(h) => format!("{} h", socle::texte::chiffres_d_heures(h)),
+            };
+            (Some(base), l.taux_sal.map(taux), l.taux_pat.map(taux))
+        };
+        RangeeRendue::de(SorteDeRangee::Detail, vec![Some(l.libelle.clone()), base, ts, euros(l.montant_sal), tp, euros(l.montant_pat)])
+    };
+    // Ce qui fonde un taux, tel qu'une compagnie de sa convention le lit (`Fondement::pour_la_convention`) ; le passage d'une
+    // autre convention se dit tel.
+    let ce_qui_fonde = |f: &droit::source::Fondement| {
+        let lus = f.pour_la_convention(ctx.entreprise.idcc.dite());
+        let textes = lus.sources().iter().map(|s| s.recopie()).collect::<Vec<_>>().join("\n");
+        match lus {
+            droit::source::PassagesLus::SesTextes(_) => textes,
+            droit::source::PassagesLus::DUneAutreConvention(_) => format!("D'une autre convention :\n{}", textes),
+        }
+    };
+    let mut rangees: Vec<RangeeRendue> = titre.into_iter().map(|t| RangeeRendue::de(SorteDeRangee::Partie, vec![Some(t)])).collect();
+    for r in documents::bulletin::en_clair(ctx, p, impot)? {
+        rangees.push(match r {
+            RangeeDuBulletin::Detail(RangeeDuDetail::Partie(t)) | RangeeDuBulletin::Detail(RangeeDuDetail::Groupe(t)) => RangeeRendue::de(SorteDeRangee::Partie, vec![Some(t)]),
+            RangeeDuBulletin::Detail(RangeeDuDetail::Cotisation(l)) => {
+                let rangee = cotisation(&l);
+                // Le texte qui fonde le taux : celui de sa rubrique dans la pile de la paie. Les lignes que le calcul
+                // compose hors du bareme (les allegements) n'y sont pas ; toute autre y est, sinon la paie ne s'est pas
+                // faite sur cette pile.
+                match pile.rubrique(&l.id) {
+                    Some(r) => match &r.source {
+                        Some(f) => rangee.avec_le_i(0, ce_qui_fonde(f)),
+                        None => rangee,
+                    },
+                    None if HORS_DU_BAREME.contains(&l.id) => rangee,
+                    None => return Err(socle::refus!("La ligne « {} » de la paie n'est pas dans le barème sur lequel elle s'est calculée.", l.libelle)),
+                }
+            }
+            // La ligne d'un rappel est la difference de deux calculs (`engagement::rappel::lignes_en_difference`), pas le taux
+            // d'une rubrique : sans « i ».
+            RangeeDuBulletin::Rappel(l) => cotisation(&l),
+            RangeeDuBulletin::Detail(RangeeDuDetail::Total { libelle, salarie, employeur }) => {
+                RangeeRendue::de(SorteDeRangee::SousTotal, vec![Some(libelle), None, None, euros(salarie), None, Some(socle::texte::euros(employeur))])
+            }
+            RangeeDuBulletin::Versement { designation, montant } => RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(designation), None, None, Some(socle::texte::euros(montant))]),
+            RangeeDuBulletin::Montant { libelle, montant, sorte } => {
+                let dit = Some(socle::texte::euros(montant));
+                match sorte {
+                    SorteDeMontantDuBulletin::MisEnValeur => RangeeRendue::de(SorteDeRangee::TotalGeneral, vec![Some(libelle), None, None, dit]),
+                    SorteDeMontantDuBulletin::Dit => RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(libelle), None, None, dit]),
+                    // Ce que l'employeur verse en tout, dans sa colonne.
+                    SorteDeMontantDuBulletin::VerseParLEmployeur => RangeeRendue::de(SorteDeRangee::TotalGeneral, vec![Some(libelle), None, None, None, None, dit]),
+                }
+            }
+            RangeeDuBulletin::Impot(i) => RangeeRendue::de(
+                SorteDeRangee::Ligne,
+                vec![Some(i.libelle.to_string()), i.base.map(socle::texte::euros), i.taux.map(|t| taux(t.taux())), Some(socle::texte::euros(i.montant))],
+            ),
+        });
+    }
+    Ok(socle::ecran::TableauRendu::de(colonnes, rangees))
 }
 
 // ------------------------------------------------------------------ les outils
