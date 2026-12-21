@@ -502,7 +502,6 @@
 
 
 
-
 <LIEN cidtexte="JORFTEXT000037444514" datesignatexte="2018-09-27" id="LEGIARTI000037446965" naturetexte="DECRET" nortexte="CPAS1808550D" num="12" numtexte="2018-821" sens="cible" typelien="CITATION">Décret n°2018-821 du 27 septembre 2018 - art. 12</LIEN>
 <LIEN cidtexte="JORFTEXT000037444514" datesignatexte="2018-09-27" id="LEGIARTI000037446917" naturetexte="DECRET" nortexte="CPAS1808550D" num="18" numtexte="2018-821" sens="cible" typelien="CITATION">Décret n°2018-821 du 27 septembre 2018 - art. 18</LIEN>
 <LIEN cidtexte="JORFTEXT000037444514" datesignatexte="2018-09-27" id="LEGIARTI000037446941" naturetexte="DECRET" nortexte="CPAS1808550D" num="3" numtexte="2018-821" sens="cible" typelien="CITATION">Décret n°2018-821 du 27 septembre 2018 - art. 3</LIEN>
@@ -588,14 +587,11 @@
 
 
 
-
 <LIEN cidtexte="JORFTEXT000046186723" datesignatexte="2022-08-16" id="LEGIARTI000048488870" naturetexte="LOI" nortexte="ECOX2217989L" num="1" numtexte="2022-1158" sens="cible" typelien="CITATION">LOI n°2022-1158 du 16 août 2022 - art. 1 (V)</LIEN>
 
 
 <LIEN cidtexte="JORFTEXT000046317057" datesignatexte="2022-09-20" id="LEGITEXT000046317451" naturetexte="DECRET" nortexte="TFPF2138232D" num="" numtexte="2022-1244" sens="cible" typelien="CITATION">Décret n°2022-1244 du 20 septembre 2022 (V)</LIEN>
 <LIEN cidtexte="JORFTEXT000046317057" datesignatexte="2022-09-20" id="LEGIARTI000046317463" naturetexte="DECRET" nortexte="TFPF2138232D" num="2" numtexte="2022-1244" sens="cible" typelien="CITATION">Décret n°2022-1244 du 20 septembre 2022 - art. 2 (V)</LIEN>
-
-
 
 
 
@@ -732,12 +728,15 @@
 
 
 
+
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006307082" naturetexte="CODE" nortexte="" num="80 bis" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 80 bis</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006302559" naturetexte="CODE" nortexte="" num="80 quaterdecies" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 80 quaterdecies</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006302540" naturetexte="CODE" nortexte="" num="80 ter" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 80 ter</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006903020" naturetexte="CODE" nortexte="" num="L3324-5" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3324-5</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006903052" naturetexte="CODE" nortexte="" num="L3332-11" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3332-11</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006903091" naturetexte="CODE" nortexte="" num="L3334-6" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3334-6</LIEN>
+
+
 
 
 
@@ -972,6 +971,8 @@
 <LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000030067288" naturetexte="CODE" nortexte="" num="D741-102" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. D741-102 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000051434593" naturetexte="CODE" nortexte="" num="D741-104" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. D741-104 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000051373868" naturetexte="CODE" nortexte="" num="L741-10" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. L741-10 (V)</LIEN>
+
+
 
 
 

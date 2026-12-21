@@ -149,7 +149,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `formulaires/impots-2502-sd-2025-notice.txt` : `a94dfe761e611c731a998cb6b29fb3990b6bd5195db763ae9e88bb18b4444551`
 - `legifrance/legifrance-cgi-articles-79-a-90-20261204.pdf` : `c2fd39ad4bd2c0d985bad9a4c5c6fd7229f03ef76dff36b0c8afcd7416076b8c`
 - `legifrance/legifrance-cgi-articles-79-a-90-20261204.txt` : `40d66dc96808fdb5e33cfc8f897f260f2f84644d54773d0ec1224f4d9c608c3e`
-- `releve.json` : `3bf69fdb682cef6d719f144737164200c8bb3d4a1f5df92a64a8717d22c4d3cf`
+- `releve.json` : `f32c1de0a11ea75c89addd90fa9cbd291a23901e91b099bdff11d7f7091f98aa`
 - `xml/154_quinquies.xml` : `defdff156357a556e7d82d086557748004e59ac7eabb6c6a6037643b03829f96`
 - `xml/1671.xml` : `44f430a37a535e841beee6e1da24f2a01bd45f56bf4e84b9740eb081db6da8b9`
 - `xml/1679.xml` : `5343b9318796e66bbbfad79aec67724287c5a2a1321d96e9d2de9da2660db90d`

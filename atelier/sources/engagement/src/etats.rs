@@ -1942,11 +1942,11 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
         for (v, a) in &lus.as_ref().map_err(Clone::clone)?.0 {
             match a {
                 Ok(a) => out.push(a.plafond),
-                Err(e) if e.refuse_un_chapitre() && !se_regularise_sans_page(ctx, mois, v)? => {}
+                Err(e) if e.refuse_un_chapitre() && !se_regularise_sans_page(ctx, Some(mois), v.objet())? => {}
                 Err(e) => return Err(e.clone()),
             }
         }
-        out.extend(versements(&|_| Ok(true), &crate::calcul::ajouter_a_l_annee)?);
+        out.extend(versements(&|o| se_regularise_sans_page(ctx, None, o), &crate::calcul::ajouter_a_l_annee)?);
         Ok(out)
     })();
     let intermittentes = (|| -> R<Vec<droit::plafond::AnneeAnterieure>> {
@@ -1990,16 +1990,18 @@ fn page_a_recalculer(mois: Mois) -> Echec {
     )
 }
 
-/// LA PAIE DE `mois` DE L'ENGAGEMENT VALIDE `v`, DONT LE CHAPITRE EST ECRIT REFUSE (`Echec::refuse_un_chapitre`), SE
+/// LA PAIE DE `mois` DE L'ENGAGEMENT VALIDE `o`, DONT LE CHAPITRE EST ECRIT REFUSE (`Echec::refuse_un_chapitre`), SE
 /// REGULARISERAIT-ELLE ? Sur ce que son calcul lirait (`calcul::fiche_de_l_engagement`) : l'emploi de la carte
 /// (`emploi_de_la_carte`, qui l'emporte sur la fiche, `droit::emplois::emploi_de`), ou la fiche du salarie au debut du
 /// contrat, ou, paye au mois, au debut de chaque periode ou sa paie se coupe pour la fiche (`periodes::jours_de_la_fiche`,
 /// ce que `periodes::bornes` coupe) : seule celle d'un artiste ne se regularise pas (`droit::plafond::se_regularise`). Une
 /// paie qui ne se calcule pas ne ferme donc pas le plafond d'un autre mois (`lire_les_apports`). Seul l'emploi que la carte
 /// porte aujourd'hui se lit : un avenant qui change l'emploi en cours de mois n'y coupe rien, ce qui ne joue que quand le
-/// calcul de la paie refuse.
-fn se_regularise_sans_page(ctx: &Contexte, mois: Mois, v: &Valide) -> R<bool> {
-    let carte = v.objet().carte();
+/// calcul de la paie refuse. Le versement d'un rappel sur ce contrat (`mois` vide : il ne paie aucun jour du mois) se lit
+/// de meme, sur la fiche au debut du contrat : celui d'un artiste n'entre pas dans la masse, et ne la ferme donc pas
+/// quand sa derniere paie ne se calcule pas.
+fn se_regularise_sans_page(ctx: &Contexte, mois: Option<Mois>, o: &Objet) -> R<bool> {
+    let carte = o.carte();
     let qui = crate::salarie_nomme(ctx, carte.salarie.as_ref());
     let regularise = |s: droit::fiche::Statut| droit::plafond::se_regularise(s == droit::fiche::Statut::Artiste);
     if let Some(s) = crate::emploi_de_la_carte(ctx, carte, &qui)?.ecrit.statut {
@@ -2007,7 +2009,7 @@ fn se_regularise_sans_page(ctx: &Contexte, mois: Mois, v: &Valide) -> R<bool> {
     }
     let cle = crate::conges::salarie_de(carte)?;
     let contrat = carte.contrat()?.ok_or_else(|| socle::fichiers::absent("debut"))?;
-    let jours = if carte.mensuelle()? {
+    let jours = if let (true, Some(mois)) = (carte.mensuelle()?, mois) {
         let payee = crate::contrat_dans_le_mois(&contrat, mois, &qui)?;
         droit::periodes::decouper(payee, crate::periodes::jours_de_la_fiche(ctx, cle, &payee)?)?.iter().map(|p| p.debut()).collect()
     } else {

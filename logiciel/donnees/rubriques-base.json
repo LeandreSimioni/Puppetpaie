@@ -2549,7 +2549,7 @@
       "conges_spectacles": false,
       "source": "Art. L1226-14 et L1226-16 : l'inaptitude d'origine professionnelle ouvre une indemnite speciale, le double de l'indemnite de L1234-9, sur le salaire que le salarie aurait recu s'il avait continue a travailler. Le moteur la calcule sur la case « Salaire reconstitue » de la fin du contrat. Meme regime que l'indemnite legale de licenciement (`indemnite_licenciement`) ; ce que la convention donne de plus se declare en 021. Declaree en S21.G00.52.001 = « 009 - Indemnite legale speciale de licenciement ».",
       "fondement": {
-        "fichier": "atelier/reference/sources/code-du-travail/xml/L1226-14.xml",
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261203.md",
         "emetteur": "loi",
         "legifrance": {"code": "travail", "article": "L1226-14", "id": "LEGIARTI000006900981"},
         "citation": "une indemnité spéciale de licenciement qui, sauf dispositions conventionnelles plus favorables, est égale au double de l'indemnité prévue par l'article L. 1234-9"

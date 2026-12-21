@@ -615,7 +615,7 @@
       "quoi": "L'horloge de la compagnie fictive : le dernier jour joue, ce qui n'est plus a regarder, et ce qu'elle a fait en dernier (le bandeau le dit).",
       "le": "2026-12-16",
       "mois_faits": {
-        "2026-11": "9a458f741dffea4f"
+        "2026-11": "5649c82e96b005c8"
       },
       "annees_faites": [
         2026
@@ -1306,6 +1306,7 @@
               "preavis_mois": null,
               "precarite_due": null,
               "precarite_pourquoi": null,
+              "salaire_reconstitue": null,
               "jours_contrat": null,
               "date_modification": null,
               "avant": null,
@@ -1387,6 +1388,7 @@
                 "preavis_mois": null,
                 "precarite_due": null,
                 "precarite_pourquoi": null,
+                "salaire_reconstitue": null,
                 "jours_contrat": null,
                 "date_modification": null,
                 "avant": null,
@@ -1474,6 +1476,7 @@
                   "preavis_mois": null,
                   "precarite_due": null,
                   "precarite_pourquoi": null,
+                  "salaire_reconstitue": null,
                   "jours_contrat": null,
                   "date_modification": null,
                   "avant": null,

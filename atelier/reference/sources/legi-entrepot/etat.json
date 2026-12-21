@@ -65215,6 +65215,4614 @@
    "depuis": "2028-01-01",
    "livraison": "20261211-214211",
    "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006742362",
+   "article": "L241-13",
+   "avant": "LEGIARTI000053284930",
+   "depuis": "2000-12-24",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742368",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742362",
+   "depuis": "2006-12-27",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742360",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742368",
+   "depuis": "1998-06-14",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742363",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742360",
+   "depuis": "2003-01-18",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742357",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742363",
+   "depuis": "1996-06-12",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742356",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742357",
+   "depuis": "1995-12-31",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742366",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742356",
+   "depuis": "2005-05-21",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742369",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742366",
+   "depuis": "2007-03-06",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742370",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742369",
+   "depuis": "2007-08-22",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742365",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742370",
+   "depuis": "2004-12-31",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742361",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742365",
+   "depuis": "1998-12-31",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742364",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742361",
+   "depuis": "2003-12-31",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742367",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742364",
+   "depuis": "2006-01-06",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742359",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742367",
+   "depuis": "1998-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742358",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742359",
+   "depuis": "1998-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742355",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742358",
+   "depuis": "1995-08-05",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000028417918",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000054466922",
+   "depuis": "2014-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000031685084",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742355",
+   "depuis": "2015-12-23",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000031684872",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000028417918",
+   "depuis": "2016-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000031086621",
+   "article": "L241-13",
+   "avant": "LEGIARTI000031685084",
+   "depuis": "2016-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000031284320",
+   "article": "L241-13",
+   "avant": "LEGIARTI000031086621",
+   "depuis": "2015-10-09",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000036390483",
+   "article": "L241-13",
+   "avant": "LEGIARTI000031284320",
+   "depuis": "2019-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000037947519",
+   "article": "L241-13",
+   "avant": "LEGIARTI000036390483",
+   "depuis": "2019-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000037947488",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000031684872",
+   "depuis": "2019-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000037074767",
+   "article": "L241-13",
+   "avant": "LEGIARTI000037947519",
+   "depuis": "2018-09-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000037074606",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000037947488",
+   "depuis": "2018-09-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000038952255",
+   "article": "L241-13",
+   "avant": "LEGIARTI000037074767",
+   "depuis": "2019-08-23",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000038834546",
+   "article": "L241-13",
+   "avant": "LEGIARTI000038952255",
+   "depuis": "2019-09-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000038610219",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000037074606",
+   "depuis": "2020-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000041394713",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000038610219",
+   "depuis": "2019-12-28",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000042683758",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000041394713",
+   "depuis": "2021-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000042674257",
+   "article": "L241-13",
+   "avant": "LEGIARTI000038834546",
+   "depuis": "2021-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000042912368",
+   "article": "L241-13",
+   "avant": "LEGIARTI000042674257",
+   "depuis": "2021-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000054466849",
+   "article": "L241-13",
+   "avant": "LEGIARTI000042912368",
+   "depuis": "2028-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000054466922",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000042683758",
+   "depuis": "2028-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000017825415",
+   "article": "L241-13",
+   "avant": "LEGIARTI000054466849",
+   "depuis": "2007-12-22",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000023383974",
+   "article": "L241-13",
+   "avant": "LEGIARTI000017825415",
+   "depuis": "2011-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000023271900",
+   "article": "L241-13",
+   "avant": "LEGIARTI000023383974",
+   "depuis": "2010-12-22",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000023417400",
+   "article": "L241-13",
+   "avant": "LEGIARTI000023271900",
+   "depuis": "2013-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000029354274",
+   "article": "L241-13",
+   "avant": "LEGIARTI000023417400",
+   "depuis": "2015-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000021664593",
+   "article": "L241-13",
+   "avant": "LEGIARTI000029354274",
+   "depuis": "2010-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000022267358",
+   "article": "L241-13",
+   "avant": "LEGIARTI000021664593",
+   "depuis": "2010-05-08",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000025013320",
+   "article": "L241-13",
+   "avant": "LEGIARTI000022267358",
+   "depuis": "2011-12-23",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000025075915",
+   "article": "L241-13",
+   "avant": "LEGIARTI000025013320",
+   "depuis": "2012-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000025515726",
+   "article": "L241-13",
+   "avant": "LEGIARTI000025075915",
+   "depuis": "2012-03-16",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000025515758",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000054466922",
+   "depuis": "2012-03-16",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000026295896",
+   "article": "L241-13",
+   "avant": "LEGIARTI000025515726",
+   "depuis": "2012-08-18",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000026974413",
+   "article": "L241-13",
+   "avant": "LEGIARTI000026295896",
+   "depuis": "2008-03-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000033021440",
+   "article": "L241-13",
+   "avant": "LEGIARTI000026974413",
+   "depuis": "2016-08-10",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000033712509",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000025515758",
+   "depuis": "2016-12-25",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000051285243",
+   "article": "L241-13",
+   "avant": "LEGIARTI000033021440",
+   "depuis": "2025-02-28",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000051286005",
+   "article": "L241-13",
+   "avant": "LEGIARTI000051285243",
+   "depuis": "2026-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000051285467",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000033712509",
+   "depuis": "2025-02-28",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000019870727",
+   "article": "L241-13",
+   "avant": "LEGIARTI000051286005",
+   "depuis": "2009-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000019896712",
+   "article": "L241-13",
+   "avant": "LEGIARTI000019870727",
+   "depuis": "2011-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000030065891",
+   "article": "L241-13",
+   "avant": "LEGIARTI000019896712",
+   "depuis": "2015-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000053280526",
+   "article": "L241-13",
+   "avant": "LEGIARTI000030065891",
+   "depuis": "2026-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000053284930",
+   "article": "L241-13",
+   "avant": "LEGIARTI000053280526",
+   "depuis": "2025-12-31",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000053280451",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000051285467",
+   "depuis": "2026-01-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000053285063",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000053280451",
+   "depuis": "2026-07-01",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000020039058",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000053285063",
+   "depuis": "2008-12-29",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000020675659",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000020039058",
+   "depuis": "2009-05-29",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000024500744",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000020675659",
+   "depuis": "2011-09-30",
+   "livraison": "20261212-211306",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000031219893",
+   "article": "L111-4-1",
+   "avant": "LEGIARTI000028027013",
+   "depuis": "2016-01-01",
+   "livraison": "20261214-215912",
+   "texte": "construction"
+  },
+  {
+   "apres": "LEGIARTI000055250281",
+   "article": "L132-5",
+   "avant": "LEGIARTI000041588033",
+   "depuis": "2026-12-13",
+   "livraison": "20261214-215912",
+   "texte": "construction"
+  },
+  {
+   "apres": "LEGIARTI000055250288",
+   "article": "L132-6",
+   "avant": "LEGIARTI000041565667",
+   "depuis": "2026-12-13",
+   "livraison": "20261214-215912",
+   "texte": "construction"
+  },
+  {
+   "apres": "LEGIARTI000055250276",
+   "article": "L132-7",
+   "avant": "LEGIARTI000041565669",
+   "depuis": "2026-12-13",
+   "livraison": "20261214-215912",
+   "texte": "construction"
+  },
+  {
+   "apres": "LEGIARTI000055250269",
+   "article": "L132-8",
+   "avant": "LEGIARTI000047109095",
+   "depuis": "2026-12-13",
+   "livraison": "20261214-215912",
+   "texte": "construction"
+  },
+  {
+   "apres": "LEGIARTI000006904235",
+   "article": "L6323-13",
+   "avant": "LEGIARTI000053151869",
+   "depuis": "2008-05-01",
+   "livraison": "20261214-215912",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000018523962",
+   "article": "R6223-24",
+   "avant": "LEGIARTI000021493959",
+   "depuis": "2008-05-01",
+   "livraison": "20261214-215912",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000028697879",
+   "article": "L6323-13",
+   "avant": "LEGIARTI000006904235",
+   "depuis": "2015-01-01",
+   "livraison": "20261214-215912",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000038610061",
+   "article": "L6323-13",
+   "avant": "LEGIARTI000028697879",
+   "depuis": "2020-01-01",
+   "livraison": "20261214-215912",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000037385025",
+   "article": "L6323-13",
+   "avant": "LEGIARTI000038610061",
+   "depuis": "2019-01-01",
+   "livraison": "20261214-215912",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000043701794",
+   "article": "L6323-13",
+   "avant": "LEGIARTI000037385025",
+   "depuis": "2022-01-01",
+   "livraison": "20261214-215912",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000024719625",
+   "article": "R6223-24",
+   "avant": "LEGIARTI000018523962",
+   "depuis": "2011-10-28",
+   "livraison": "20261214-215912",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000052437094",
+   "article": "L6323-13",
+   "avant": "LEGIARTI000043701794",
+   "depuis": "2025-10-26",
+   "livraison": "20261214-215912",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000021493959",
+   "article": "R6223-24",
+   "avant": "LEGIARTI000024719625",
+   "depuis": "2009-12-13",
+   "livraison": "20261214-215912",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000053151869",
+   "article": "L6323-13",
+   "avant": "LEGIARTI000052437094",
+   "depuis": "2027-01-01",
+   "livraison": "20261214-215912",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000022170374",
+   "article": "R6223-24",
+   "avant": "LEGIARTI000021493959",
+   "depuis": "2010-05-01",
+   "livraison": "20261214-215912",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000006742362",
+   "article": "L241-13",
+   "avant": "LEGIARTI000053284930",
+   "depuis": "2000-12-24",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742368",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742362",
+   "depuis": "2006-12-27",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742360",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742368",
+   "depuis": "1998-06-14",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742363",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742360",
+   "depuis": "2003-01-18",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742357",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742363",
+   "depuis": "1996-06-12",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742356",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742357",
+   "depuis": "1995-12-31",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742366",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742356",
+   "depuis": "2005-05-21",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742369",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742366",
+   "depuis": "2007-03-06",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742370",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742369",
+   "depuis": "2007-08-22",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742365",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742370",
+   "depuis": "2004-12-31",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742361",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742365",
+   "depuis": "1998-12-31",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742364",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742361",
+   "depuis": "2003-12-31",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742367",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742364",
+   "depuis": "2006-01-06",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742359",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742367",
+   "depuis": "1998-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742358",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742359",
+   "depuis": "1998-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742355",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742358",
+   "depuis": "1995-08-05",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742481",
+   "article": "L322-2",
+   "avant": "LEGIARTI000017845159",
+   "depuis": "2005-12-20",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742479",
+   "article": "L322-2",
+   "avant": "LEGIARTI000006742481",
+   "depuis": "1985-12-21",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742480",
+   "article": "L322-2",
+   "avant": "LEGIARTI000006742479",
+   "depuis": "2004-08-17",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000031685084",
+   "article": "L241-13",
+   "avant": "LEGIARTI000006742355",
+   "depuis": "2015-12-23",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000031684872",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000024500744",
+   "depuis": "2016-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000031086621",
+   "article": "L241-13",
+   "avant": "LEGIARTI000031685084",
+   "depuis": "2016-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000031284320",
+   "article": "L241-13",
+   "avant": "LEGIARTI000031086621",
+   "depuis": "2015-10-09",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000041394713",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000031684872",
+   "depuis": "2019-12-28",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000042683758",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000041394713",
+   "depuis": "2021-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000042674257",
+   "article": "L241-13",
+   "avant": "LEGIARTI000031284320",
+   "depuis": "2021-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000042912368",
+   "article": "L241-13",
+   "avant": "LEGIARTI000042674257",
+   "depuis": "2021-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000051285243",
+   "article": "L241-13",
+   "avant": "LEGIARTI000042912368",
+   "depuis": "2025-02-28",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000051286005",
+   "article": "L241-13",
+   "avant": "LEGIARTI000051285243",
+   "depuis": "2026-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000051285467",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000042683758",
+   "depuis": "2025-02-28",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000054466849",
+   "article": "L241-13",
+   "avant": "LEGIARTI000051286005",
+   "depuis": "2028-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000054466922",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000051285467",
+   "depuis": "2028-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000019870727",
+   "article": "L241-13",
+   "avant": "LEGIARTI000054466849",
+   "depuis": "2009-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000019896712",
+   "article": "L241-13",
+   "avant": "LEGIARTI000019870727",
+   "depuis": "2011-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000022267358",
+   "article": "L241-13",
+   "avant": "LEGIARTI000019896712",
+   "depuis": "2010-05-08",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000033712509",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000054466922",
+   "depuis": "2016-12-25",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000033021440",
+   "article": "L241-13",
+   "avant": "LEGIARTI000022267358",
+   "depuis": "2016-08-10",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000028417918",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000033712509",
+   "depuis": "2014-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000036390483",
+   "article": "L241-13",
+   "avant": "LEGIARTI000033021440",
+   "depuis": "2019-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000037947519",
+   "article": "L241-13",
+   "avant": "LEGIARTI000036390483",
+   "depuis": "2019-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000037947488",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000028417918",
+   "depuis": "2019-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000037074767",
+   "article": "L241-13",
+   "avant": "LEGIARTI000037947519",
+   "depuis": "2018-09-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000037074606",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000037947488",
+   "depuis": "2018-09-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000038952255",
+   "article": "L241-13",
+   "avant": "LEGIARTI000037074767",
+   "depuis": "2019-08-23",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000038834546",
+   "article": "L241-13",
+   "avant": "LEGIARTI000038952255",
+   "depuis": "2019-09-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000038610219",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000037074606",
+   "depuis": "2020-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000017845159",
+   "article": "L322-2",
+   "avant": "LEGIARTI000006742480",
+   "depuis": "2007-12-22",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000017825415",
+   "article": "L241-13",
+   "avant": "LEGIARTI000038834546",
+   "depuis": "2007-12-22",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000023383974",
+   "article": "L241-13",
+   "avant": "LEGIARTI000017825415",
+   "depuis": "2011-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000023271900",
+   "article": "L241-13",
+   "avant": "LEGIARTI000023383974",
+   "depuis": "2010-12-22",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000023417400",
+   "article": "L241-13",
+   "avant": "LEGIARTI000023271900",
+   "depuis": "2013-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000029354274",
+   "article": "L241-13",
+   "avant": "LEGIARTI000023417400",
+   "depuis": "2015-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000021664593",
+   "article": "L241-13",
+   "avant": "LEGIARTI000029354274",
+   "depuis": "2010-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000025013320",
+   "article": "L241-13",
+   "avant": "LEGIARTI000021664593",
+   "depuis": "2011-12-23",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000025013117",
+   "article": "L322-2",
+   "avant": "LEGIARTI000017845159",
+   "depuis": "2011-12-23",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000025075915",
+   "article": "L241-13",
+   "avant": "LEGIARTI000025013320",
+   "depuis": "2012-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000025515726",
+   "article": "L241-13",
+   "avant": "LEGIARTI000025075915",
+   "depuis": "2012-03-16",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000025515758",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000038610219",
+   "depuis": "2012-03-16",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000026295896",
+   "article": "L241-13",
+   "avant": "LEGIARTI000025515726",
+   "depuis": "2012-08-18",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000026974413",
+   "article": "L241-13",
+   "avant": "LEGIARTI000026295896",
+   "depuis": "2008-03-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000030065891",
+   "article": "L241-13",
+   "avant": "LEGIARTI000026974413",
+   "depuis": "2015-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000053280526",
+   "article": "L241-13",
+   "avant": "LEGIARTI000030065891",
+   "depuis": "2026-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000053284930",
+   "article": "L241-13",
+   "avant": "LEGIARTI000053280526",
+   "depuis": "2025-12-31",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000053280451",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000025515758",
+   "depuis": "2026-01-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000053285063",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000053280451",
+   "depuis": "2026-07-01",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000024500744",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000053285063",
+   "depuis": "2011-09-30",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000020039058",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000024500744",
+   "depuis": "2008-12-29",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000020675659",
+   "article": "L752-3-2",
+   "avant": "LEGIARTI000020039058",
+   "depuis": "2009-05-29",
+   "livraison": "20261214-215912",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006308520",
+   "article": "207",
+   "avant": "LEGIARTI000054373456",
+   "depuis": "2006-04-19",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308510",
+   "article": "207",
+   "avant": "LEGIARTI000006308520",
+   "depuis": "1996-05-12",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308506",
+   "article": "207",
+   "avant": "LEGIARTI000006308510",
+   "depuis": "1992-07-04",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308512",
+   "article": "207",
+   "avant": "LEGIARTI000006308506",
+   "depuis": "2001-03-31",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308514",
+   "article": "207",
+   "avant": "LEGIARTI000006308512",
+   "depuis": "2004-08-11",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308504",
+   "article": "207",
+   "avant": "LEGIARTI000006308514",
+   "depuis": "1988-01-23",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308518",
+   "article": "207",
+   "avant": "LEGIARTI000006308504",
+   "depuis": "2005-12-31",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308522",
+   "article": "207",
+   "avant": "LEGIARTI000006308518",
+   "depuis": "2007-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308509",
+   "article": "207",
+   "avant": "LEGIARTI000006308522",
+   "depuis": "1995-10-27",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308508",
+   "article": "207",
+   "avant": "LEGIARTI000006308509",
+   "depuis": "1993-08-18",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308513",
+   "article": "207",
+   "avant": "LEGIARTI000006308508",
+   "depuis": "2002-03-31",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308505",
+   "article": "207",
+   "avant": "LEGIARTI000006308513",
+   "depuis": "1990-12-30",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308517",
+   "article": "207",
+   "avant": "LEGIARTI000006308505",
+   "depuis": "2005-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308511",
+   "article": "207",
+   "avant": "LEGIARTI000006308517",
+   "depuis": "1999-07-13",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308516",
+   "article": "207",
+   "avant": "LEGIARTI000006308511",
+   "depuis": "2005-01-19",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308515",
+   "article": "207",
+   "avant": "LEGIARTI000006308516",
+   "depuis": "2005-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308507",
+   "article": "207",
+   "avant": "LEGIARTI000006308515",
+   "depuis": "1993-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308521",
+   "article": "207",
+   "avant": "LEGIARTI000006308507",
+   "depuis": "2006-07-16",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308519",
+   "article": "207",
+   "avant": "LEGIARTI000006308521",
+   "depuis": "2006-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308500",
+   "article": "207",
+   "avant": "LEGIARTI000006308519",
+   "depuis": "1982-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308503",
+   "article": "207",
+   "avant": "LEGIARTI000006308500",
+   "depuis": "1985-07-19",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308501",
+   "article": "207",
+   "avant": "LEGIARTI000006308503",
+   "depuis": "1983-12-30",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308502",
+   "article": "207",
+   "avant": "LEGIARTI000006308501",
+   "depuis": "1985-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308499",
+   "article": "207",
+   "avant": "LEGIARTI000006308502",
+   "depuis": "1982-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006308498",
+   "article": "207",
+   "avant": "LEGIARTI000006308499",
+   "depuis": "1979-07-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006313639",
+   "article": "1698 D",
+   "avant": "LEGIARTI000031816838",
+   "depuis": "2007-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006313638",
+   "article": "1698 D",
+   "avant": "LEGIARTI000006313639",
+   "depuis": "2004-07-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006313636",
+   "article": "1698 D",
+   "avant": "LEGIARTI000006313638",
+   "depuis": "2000-03-31",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006313637",
+   "article": "1698 D",
+   "avant": "LEGIARTI000006313636",
+   "depuis": "2002-03-31",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006314333",
+   "article": "1754",
+   "avant": "LEGIARTI000053881346",
+   "depuis": "2006-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006313913",
+   "article": "1804 C",
+   "avant": "LEGIARTI000054591303",
+   "depuis": "2000-03-31",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000018619825",
+   "article": "207",
+   "avant": "LEGIARTI000006308498",
+   "depuis": "2008-04-03",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000020465340",
+   "article": "207",
+   "avant": "LEGIARTI000018619825",
+   "depuis": "2009-03-28",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000020058576",
+   "article": "1698 D",
+   "avant": "LEGIARTI000006313637",
+   "depuis": "2009-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000020051900",
+   "article": "1754",
+   "avant": "LEGIARTI000006314333",
+   "depuis": "2009-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000022201200",
+   "article": "207",
+   "avant": "LEGIARTI000020465340",
+   "depuis": "2010-05-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000024189285",
+   "article": "207",
+   "avant": "LEGIARTI000022201200",
+   "depuis": "2011-06-12",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000024453175",
+   "article": "1754",
+   "avant": "LEGIARTI000020051900",
+   "depuis": "2011-07-31",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000025092537",
+   "article": "207",
+   "avant": "LEGIARTI000024189285",
+   "depuis": "2011-12-30",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000027518111",
+   "article": "207",
+   "avant": "LEGIARTI000025092537",
+   "depuis": "2013-06-07",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000028808761",
+   "article": "207",
+   "avant": "LEGIARTI000027518111",
+   "depuis": "2014-03-27",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000029042067",
+   "article": "207",
+   "avant": "LEGIARTI000028808761",
+   "depuis": "2014-05-30",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000031816020",
+   "article": "207",
+   "avant": "LEGIARTI000029042067",
+   "depuis": "2016-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000031816838",
+   "article": "1698 D",
+   "avant": "LEGIARTI000020058576",
+   "depuis": "2016-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000031816283",
+   "article": "1754",
+   "avant": "LEGIARTI000024453175",
+   "depuis": "2016-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000031781508",
+   "article": "1770 duodecies",
+   "avant": "LEGIARTI000054567638",
+   "depuis": "2018-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000033283512",
+   "article": "207",
+   "avant": "LEGIARTI000031816020",
+   "depuis": "2016-10-22",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000033805600",
+   "article": "207",
+   "avant": "LEGIARTI000033283512",
+   "depuis": "2017-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000037668806",
+   "article": "207",
+   "avant": "LEGIARTI000033805600",
+   "depuis": "2018-11-25",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000037992292",
+   "article": "207",
+   "avant": "LEGIARTI000037668806",
+   "depuis": "2020-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000037986393",
+   "article": "1698 D",
+   "avant": "LEGIARTI000031816838",
+   "depuis": "2019-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000037100434",
+   "article": "1770 duodecies",
+   "avant": "LEGIARTI000031781508",
+   "depuis": "2018-06-23",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000038171378",
+   "article": "207",
+   "avant": "LEGIARTI000037992292",
+   "depuis": "2018-05-31",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000039455385",
+   "article": "207",
+   "avant": "LEGIARTI000038171378",
+   "depuis": "2019-09-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000041467234",
+   "article": "207",
+   "avant": "LEGIARTI000039455385",
+   "depuis": "2019-12-30",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000041466075",
+   "article": "1698 D",
+   "avant": "LEGIARTI000037986393",
+   "depuis": "2020-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000041465231",
+   "article": "1754",
+   "avant": "LEGIARTI000031816283",
+   "depuis": "2023-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000041535305",
+   "article": "1698 D",
+   "avant": "LEGIARTI000041466075",
+   "depuis": "2027-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000043499928",
+   "article": "207",
+   "avant": "LEGIARTI000041467234",
+   "depuis": "2021-05-14",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000044873656",
+   "article": "207",
+   "avant": "LEGIARTI000043499928",
+   "depuis": "2022-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000044875929",
+   "article": "207",
+   "avant": "LEGIARTI000044873656",
+   "depuis": "2026-04-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000044873098",
+   "article": "1698 D",
+   "avant": "LEGIARTI000041535305",
+   "depuis": "2022-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000053154521",
+   "article": "207",
+   "avant": "LEGIARTI000044875929",
+   "depuis": "2027-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000053188946",
+   "article": "1698 D",
+   "avant": "LEGIARTI000044873098",
+   "depuis": "2027-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000053189001",
+   "article": "1754",
+   "avant": "LEGIARTI000041465231",
+   "depuis": "2027-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000053189017",
+   "article": "1770 duodecies",
+   "avant": "LEGIARTI000037100434",
+   "depuis": "2026-09-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000053189053",
+   "article": "1804 C",
+   "avant": "LEGIARTI000006313913",
+   "depuis": "2027-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000053881346",
+   "article": "1754",
+   "avant": "LEGIARTI000053189001",
+   "depuis": "2026-05-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000053546759",
+   "article": "1770 duodecies",
+   "avant": "LEGIARTI000053189017",
+   "depuis": "2026-02-21",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000054373456",
+   "article": "207",
+   "avant": "LEGIARTI000053154521",
+   "depuis": "2026-07-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000054567638",
+   "article": "1770 duodecies",
+   "avant": "LEGIARTI000053546759",
+   "depuis": "2027-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000054591303",
+   "article": "1804 C",
+   "avant": "LEGIARTI000053189053",
+   "depuis": "2029-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000048201858",
+   "article": "207",
+   "avant": "LEGIARTI000054373456",
+   "depuis": "1950-04-30",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000048834532",
+   "article": "1698 D",
+   "avant": "LEGIARTI000053188946",
+   "depuis": "2023-12-31",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000049371711",
+   "article": "207",
+   "avant": "LEGIARTI000048201858",
+   "depuis": "1951-12-19",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000049489341",
+   "article": "207",
+   "avant": "LEGIARTI000049371711",
+   "depuis": "1954-08-17",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000049514009",
+   "article": "207",
+   "avant": "LEGIARTI000049489341",
+   "depuis": "1954-08-15",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000049654035",
+   "article": "207",
+   "avant": "LEGIARTI000049514009",
+   "depuis": "1955-01-27",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000049243496",
+   "article": "1754",
+   "avant": "LEGIARTI000053881346",
+   "depuis": "1950-04-30",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000049624966",
+   "article": "1754",
+   "avant": "LEGIARTI000049243496",
+   "depuis": "1954-08-15",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000030021889",
+   "article": "1698 D",
+   "avant": "LEGIARTI000048834532",
+   "depuis": "2015-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000034596302",
+   "article": "1698 D",
+   "avant": "LEGIARTI000030021889",
+   "depuis": "2017-05-05",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000051200688",
+   "article": "1698 D",
+   "avant": "LEGIARTI000034596302",
+   "depuis": "2025-02-16",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000051203251",
+   "article": "1770 duodecies",
+   "avant": "LEGIARTI000054567638",
+   "depuis": "2025-02-16",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000046872803",
+   "article": "1754",
+   "avant": "LEGIARTI000049624966",
+   "depuis": "2023-04-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000036432350",
+   "article": "1770 duodecies",
+   "avant": "LEGIARTI000051203251",
+   "depuis": "2018-01-01",
+   "livraison": "20261214-215912",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006419311",
+   "article": "16-12",
+   "avant": "LEGIARTI000052848060",
+   "depuis": "2004-08-07",
+   "livraison": "20261215-215752",
+   "texte": "civil"
+  },
+  {
+   "apres": "LEGIARTI000006419310",
+   "article": "16-12",
+   "avant": "LEGIARTI000006419311",
+   "depuis": "1994-07-30",
+   "livraison": "20261215-215752",
+   "texte": "civil"
+  },
+  {
+   "apres": "LEGIARTI000042656312",
+   "article": "16-12",
+   "avant": "LEGIARTI000006419310",
+   "depuis": "2020-12-09",
+   "livraison": "20261215-215752",
+   "texte": "civil"
+  },
+  {
+   "apres": "LEGIARTI000052848060",
+   "article": "16-12",
+   "avant": "LEGIARTI000042656312",
+   "depuis": "2029-01-01",
+   "livraison": "20261215-215752",
+   "texte": "civil"
+  },
+  {
+   "apres": "LEGIARTI000006902091",
+   "article": "L2325-35",
+   "avant": "LEGIARTI000020627433",
+   "depuis": "2008-05-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000006647011",
+   "article": "L132-8",
+   "avant": "LEGIARTI000006647009",
+   "depuis": "1985-01-04",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000006647010",
+   "article": "L132-8",
+   "avant": "LEGIARTI000006647011",
+   "depuis": "1982-11-14",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000006647015",
+   "article": "L132-10",
+   "avant": "LEGIARTI000006647014",
+   "depuis": "1982-11-14",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000006647017",
+   "article": "L132-10",
+   "avant": "LEGIARTI000006647015",
+   "depuis": "2004-05-05",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000006647016",
+   "article": "L132-10",
+   "avant": "LEGIARTI000006647017",
+   "depuis": "1985-01-04",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000006647009",
+   "article": "L132-8",
+   "avant": "LEGIARTI000006647010",
+   "depuis": "1973-11-23",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000006647014",
+   "article": "L132-10",
+   "avant": "LEGIARTI000006647016",
+   "depuis": "1973-11-23",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000031086107",
+   "article": "L2325-35",
+   "avant": "LEGIARTI000006902091",
+   "depuis": "2016-01-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000048590766",
+   "article": "L6123-5",
+   "avant": "LEGIARTI000053549490",
+   "depuis": "2024-01-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000048600396",
+   "article": "L6123-5",
+   "avant": "LEGIARTI000048590766",
+   "depuis": "2024-01-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000048700924",
+   "article": "L6123-5",
+   "avant": "LEGIARTI000048600396",
+   "depuis": "2024-01-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000033023148",
+   "article": "L2325-35",
+   "avant": "LEGIARTI000031086107",
+   "depuis": "2016-08-10",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000033747923",
+   "article": "R3324-22",
+   "avant": "LEGIARTI000052845711",
+   "depuis": "2017-01-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000038951852",
+   "article": "L6123-5",
+   "avant": "LEGIARTI000048700924",
+   "depuis": "2019-08-23",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000038036486",
+   "article": "R6123-25",
+   "avant": "LEGIARTI000055061686",
+   "depuis": "2019-01-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000042915859",
+   "article": "L6123-5",
+   "avant": "LEGIARTI000038951852",
+   "depuis": "2020-12-31",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000042563598",
+   "article": "R6123-25",
+   "avant": "LEGIARTI000038036486",
+   "depuis": "2020-11-26",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000042589008",
+   "article": "R6123-25",
+   "avant": "LEGIARTI000042563598",
+   "depuis": "2020-12-02",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000042907336",
+   "article": "R6123-25",
+   "avant": "LEGIARTI000042589008",
+   "depuis": "2020-12-31",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000020627433",
+   "article": "L2325-35",
+   "avant": "LEGIARTI000033023148",
+   "depuis": "2009-05-14",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000020464924",
+   "article": "R3324-22",
+   "avant": "LEGIARTI000033747923",
+   "depuis": "2009-04-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000025578855",
+   "article": "L2325-35",
+   "avant": "LEGIARTI000020627433",
+   "depuis": "2012-03-24",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000027565569",
+   "article": "L2325-35",
+   "avant": "LEGIARTI000025578855",
+   "depuis": "2013-07-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000028813819",
+   "article": "L2325-35",
+   "avant": "LEGIARTI000027565569",
+   "depuis": "2014-04-02",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000028699079",
+   "article": "L6123-5",
+   "avant": "LEGIARTI000042915859",
+   "depuis": "2014-03-07",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000041973737",
+   "article": "R3324-22",
+   "avant": "LEGIARTI000020464924",
+   "depuis": "2020-06-07",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000044981847",
+   "article": "L6123-5",
+   "avant": "LEGIARTI000028699079",
+   "depuis": "2022-01-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000044970026",
+   "article": "R6123-25",
+   "avant": "LEGIARTI000042907336",
+   "depuis": "2022-01-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000021340988",
+   "article": "L6123-5",
+   "avant": "LEGIARTI000044981847",
+   "depuis": "2009-11-26",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000018533241",
+   "article": "R3324-22",
+   "avant": "LEGIARTI000041973737",
+   "depuis": "2008-05-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000053549490",
+   "article": "L6123-5",
+   "avant": "LEGIARTI000021340988",
+   "depuis": "2026-02-21",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000053428201",
+   "article": "R6123-25",
+   "avant": "LEGIARTI000044970026",
+   "depuis": "2026-02-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000037386793",
+   "article": "L6123-5",
+   "avant": "LEGIARTI000053549490",
+   "depuis": "2019-01-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000043701685",
+   "article": "L6123-5",
+   "avant": "LEGIARTI000037386793",
+   "depuis": "2022-01-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000043841218",
+   "article": "R3324-22",
+   "avant": "LEGIARTI000018533241",
+   "depuis": "2021-07-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000045178424",
+   "article": "L6123-5",
+   "avant": "LEGIARTI000043701685",
+   "depuis": "2022-09-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000045562905",
+   "article": "R6123-25",
+   "avant": "LEGIARTI000053428201",
+   "depuis": "2022-04-14",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000047452277",
+   "article": "L6123-5",
+   "avant": "LEGIARTI000045178424",
+   "depuis": "2023-04-16",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000052437250",
+   "article": "L6123-5",
+   "avant": "LEGIARTI000047452277",
+   "depuis": "2026-01-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000052437578",
+   "article": "L6123-5",
+   "avant": "LEGIARTI000052437250",
+   "depuis": "2027-01-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000052845711",
+   "article": "R3324-22",
+   "avant": "LEGIARTI000043841218",
+   "depuis": "2029-01-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000049905590",
+   "article": "R3324-22",
+   "avant": "LEGIARTI000052845711",
+   "depuis": "2024-07-07",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000049915629",
+   "article": "R6123-25",
+   "avant": "LEGIARTI000045562905",
+   "depuis": "2024-07-10",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000051777116",
+   "article": "R6123-25",
+   "avant": "LEGIARTI000049915629",
+   "depuis": "2025-06-23",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000055061686",
+   "article": "R6123-25",
+   "avant": "LEGIARTI000051777116",
+   "depuis": "2027-01-01",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000039476646",
+   "article": "R6123-25",
+   "avant": "LEGIARTI000055061686",
+   "depuis": "2019-12-12",
+   "livraison": "20261215-215752",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000006745387",
+   "article": "L861-3",
+   "avant": "LEGIARTI000048702084",
+   "depuis": "2006-12-22",
+   "livraison": "20261215-215752",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006745386",
+   "article": "L861-3",
+   "avant": "LEGIARTI000006745387",
+   "depuis": "2005-12-20",
+   "livraison": "20261215-215752",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006745384",
+   "article": "L861-3",
+   "avant": "LEGIARTI000006745386",
+   "depuis": "2000-07-06",
+   "livraison": "20261215-215752",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006745385",
+   "article": "L861-3",
+   "avant": "LEGIARTI000006745384",
+   "depuis": "2001-12-26",
+   "livraison": "20261215-215752",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006745383",
+   "article": "L861-3",
+   "avant": "LEGIARTI000006745385",
+   "depuis": "2000-01-01",
+   "livraison": "20261215-215752",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000031699522",
+   "article": "L861-3",
+   "avant": "LEGIARTI000006745383",
+   "depuis": "2016-01-01",
+   "livraison": "20261215-215752",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000041397565",
+   "article": "L861-3",
+   "avant": "LEGIARTI000031699522",
+   "depuis": "2019-12-28",
+   "livraison": "20261215-215752",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000046812151",
+   "article": "L861-3",
+   "avant": "LEGIARTI000041397565",
+   "depuis": "2022-12-25",
+   "livraison": "20261215-215752",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000048702084",
+   "article": "L861-3",
+   "avant": "LEGIARTI000046812151",
+   "depuis": "2222-02-22",
+   "livraison": "20261215-215752",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000017841949",
+   "article": "L861-3",
+   "avant": "LEGIARTI000048702084",
+   "depuis": "2007-12-22",
+   "livraison": "20261215-215752",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000037950230",
+   "article": "L861-3",
+   "avant": "LEGIARTI000017841949",
+   "depuis": "2019-11-01",
+   "livraison": "20261215-215752",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000029962402",
+   "article": "L861-3",
+   "avant": "LEGIARTI000037950230",
+   "depuis": "2014-12-25",
+   "livraison": "20261215-215752",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000038051763",
+   "article": "L861-3",
+   "avant": "LEGIARTI000029962402",
+   "depuis": "2019-01-01",
+   "livraison": "20261215-215752",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006303805",
+   "article": "231 quater",
+   "avant": "LEGIARTI000054374077",
+   "depuis": "1996-05-12",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309031",
+   "article": "235 ter X",
+   "avant": "LEGIARTI000053154614",
+   "depuis": "1987-12-31",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309033",
+   "article": "235 ter X",
+   "avant": "LEGIARTI000006309031",
+   "depuis": "2002-03-31",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309034",
+   "article": "235 ter X",
+   "avant": "LEGIARTI000006309033",
+   "depuis": "2005-12-31",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309032",
+   "article": "235 ter X",
+   "avant": "LEGIARTI000006309034",
+   "depuis": "1989-12-30",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309029",
+   "article": "235 ter X",
+   "avant": "LEGIARTI000006309032",
+   "depuis": "1983-12-30",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309030",
+   "article": "235 ter X",
+   "avant": "LEGIARTI000006309029",
+   "depuis": "1986-12-31",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309028",
+   "article": "235 ter X",
+   "avant": "LEGIARTI000006309030",
+   "depuis": "1983-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006304395",
+   "article": "281 octies",
+   "avant": "LEGIARTI000042686056",
+   "depuis": "1989-12-30",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006304398",
+   "article": "281 octies",
+   "avant": "LEGIARTI000006304395",
+   "depuis": "2001-03-31",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006304397",
+   "article": "281 octies",
+   "avant": "LEGIARTI000006304398",
+   "depuis": "1998-04-22",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006304396",
+   "article": "281 octies",
+   "avant": "LEGIARTI000006304397",
+   "depuis": "1993-08-18",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006304435",
+   "article": "286 ter",
+   "avant": "LEGIARTI000041615640",
+   "depuis": "1993-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006304437",
+   "article": "286 ter",
+   "avant": "LEGIARTI000006304435",
+   "depuis": "2002-03-31",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006304436",
+   "article": "286 ter",
+   "avant": "LEGIARTI000006304437",
+   "depuis": "1994-09-02",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311592",
+   "article": "1411",
+   "avant": "LEGIARTI000031599721",
+   "depuis": "1991-06-24",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311591",
+   "article": "1411",
+   "avant": "LEGIARTI000006311592",
+   "depuis": "1982-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311596",
+   "article": "1411",
+   "avant": "LEGIARTI000006311591",
+   "depuis": "1999-03-31",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311595",
+   "article": "1411",
+   "avant": "LEGIARTI000006311596",
+   "depuis": "1997-04-11",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311593",
+   "article": "1411",
+   "avant": "LEGIARTI000006311595",
+   "depuis": "1994-09-02",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311597",
+   "article": "1411",
+   "avant": "LEGIARTI000006311593",
+   "depuis": "2000-03-31",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311599",
+   "article": "1411",
+   "avant": "LEGIARTI000006311597",
+   "depuis": "2003-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311598",
+   "article": "1411",
+   "avant": "LEGIARTI000006311599",
+   "depuis": "2002-03-31",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311594",
+   "article": "1411",
+   "avant": "LEGIARTI000006311598",
+   "depuis": "1996-05-12",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311589",
+   "article": "1411",
+   "avant": "LEGIARTI000006311594",
+   "depuis": "1979-07-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311590",
+   "article": "1411",
+   "avant": "LEGIARTI000006311589",
+   "depuis": "1980-12-31",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311600",
+   "article": "1411",
+   "avant": "LEGIARTI000006311590",
+   "depuis": "2006-12-31",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311615",
+   "article": "1414",
+   "avant": "LEGIARTI000019869344",
+   "depuis": "2000-03-31",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311613",
+   "article": "1414",
+   "avant": "LEGIARTI000006311615",
+   "depuis": "1997-04-11",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311617",
+   "article": "1414",
+   "avant": "LEGIARTI000006311613",
+   "depuis": "2002-03-31",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311618",
+   "article": "1414",
+   "avant": "LEGIARTI000006311617",
+   "depuis": "2003-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311614",
+   "article": "1414",
+   "avant": "LEGIARTI000006311618",
+   "depuis": "1999-03-31",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311616",
+   "article": "1414",
+   "avant": "LEGIARTI000006311614",
+   "depuis": "2001-03-31",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311607",
+   "article": "1414",
+   "avant": "LEGIARTI000006311616",
+   "depuis": "1986-07-12",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311611",
+   "article": "1414",
+   "avant": "LEGIARTI000006311607",
+   "depuis": "1994-09-02",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311608",
+   "article": "1414",
+   "avant": "LEGIARTI000006311611",
+   "depuis": "1991-06-24",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311610",
+   "article": "1414",
+   "avant": "LEGIARTI000006311608",
+   "depuis": "1992-07-04",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311609",
+   "article": "1414",
+   "avant": "LEGIARTI000006311610",
+   "depuis": "1991-12-31",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311612",
+   "article": "1414",
+   "avant": "LEGIARTI000006311609",
+   "depuis": "1995-10-27",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311604",
+   "article": "1414",
+   "avant": "LEGIARTI000006311612",
+   "depuis": "1979-07-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311605",
+   "article": "1414",
+   "avant": "LEGIARTI000006311604",
+   "depuis": "1980-12-31",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006311606",
+   "article": "1414",
+   "avant": "LEGIARTI000006311605",
+   "depuis": "1982-06-29",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000046872754",
+   "article": "231 quater",
+   "avant": "LEGIARTI000006303805",
+   "depuis": "2023-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000046196039",
+   "article": "1414",
+   "avant": "LEGIARTI000006311606",
+   "depuis": "2022-08-18",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000048846445",
+   "article": "231 quater",
+   "avant": "LEGIARTI000046872754",
+   "depuis": "2025-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000048826954",
+   "article": "286 ter",
+   "avant": "LEGIARTI000006304436",
+   "depuis": "2025-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000049641607",
+   "article": "231 quater",
+   "avant": "LEGIARTI000048846445",
+   "depuis": "2024-06-02",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000049164954",
+   "article": "1411",
+   "avant": "LEGIARTI000006311600",
+   "depuis": "2999-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000049165079",
+   "article": "1414",
+   "avant": "LEGIARTI000046196039",
+   "depuis": "1950-04-30",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000051219749",
+   "article": "231 quater",
+   "avant": "LEGIARTI000049641607",
+   "depuis": "2025-02-16",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000051764833",
+   "article": "231 quater",
+   "avant": "LEGIARTI000051219749",
+   "depuis": "2025-06-19",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000051191113",
+   "article": "235 ter X",
+   "avant": "LEGIARTI000006309028",
+   "depuis": "2027-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000051190967",
+   "article": "235 ter ZD bis",
+   "avant": "LEGIARTI000053154676",
+   "depuis": "2027-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000051190942",
+   "article": "256 C",
+   "avant": "LEGIARTI000046872949",
+   "depuis": "2027-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000053154619",
+   "article": "231 quater",
+   "avant": "LEGIARTI000051764833",
+   "depuis": "2027-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000053154614",
+   "article": "235 ter X",
+   "avant": "LEGIARTI000051191113",
+   "depuis": "2027-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000053154676",
+   "article": "235 ter ZD bis",
+   "avant": "LEGIARTI000051190967",
+   "depuis": "2027-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000053546004",
+   "article": "231 quater",
+   "avant": "LEGIARTI000053154619",
+   "depuis": "2026-02-21",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000053560785",
+   "article": "231 quater",
+   "avant": "LEGIARTI000053546004",
+   "depuis": "2026-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000054374077",
+   "article": "231 quater",
+   "avant": "LEGIARTI000053560785",
+   "depuis": "2026-07-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000018619530",
+   "article": "235 ter X",
+   "avant": "LEGIARTI000053154614",
+   "depuis": "2008-04-03",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000018619122",
+   "article": "1411",
+   "avant": "LEGIARTI000049164954",
+   "depuis": "2008-04-03",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000018619106",
+   "article": "1414",
+   "avant": "LEGIARTI000049165079",
+   "depuis": "2008-04-03",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000028447783",
+   "article": "235 ter X",
+   "avant": "LEGIARTI000018619530",
+   "depuis": "2014-02-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000028447781",
+   "article": "235 ter ZD bis",
+   "avant": "LEGIARTI000053154676",
+   "depuis": "2014-02-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000030059687",
+   "article": "235 ter X",
+   "avant": "LEGIARTI000028447783",
+   "depuis": "2014-12-30",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000025512808",
+   "article": "235 ter ZD bis",
+   "avant": "LEGIARTI000028447781",
+   "depuis": "2012-03-16",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000025518507",
+   "article": "1411",
+   "avant": "LEGIARTI000018619122",
+   "depuis": "2012-03-16",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000025092065",
+   "article": "1411",
+   "avant": "LEGIARTI000025518507",
+   "depuis": "2012-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000042862062",
+   "article": "256 C",
+   "avant": "LEGIARTI000051190942",
+   "depuis": "2022-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000042686056",
+   "article": "281 octies",
+   "avant": "LEGIARTI000006304396",
+   "depuis": "2021-07-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000042910108",
+   "article": "281 octies",
+   "avant": "LEGIARTI000042686056",
+   "depuis": "2021-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000042914646",
+   "article": "286 ter",
+   "avant": "LEGIARTI000048826954",
+   "depuis": "2022-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000044983676",
+   "article": "281 octies",
+   "avant": "LEGIARTI000042910108",
+   "depuis": "2022-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000021642709",
+   "article": "286 ter",
+   "avant": "LEGIARTI000042914646",
+   "depuis": "2010-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000021642232",
+   "article": "1411",
+   "avant": "LEGIARTI000025092065",
+   "depuis": "2010-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000021664553",
+   "article": "1414",
+   "avant": "LEGIARTI000018619106",
+   "depuis": "2010-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000026949956",
+   "article": "286 ter",
+   "avant": "LEGIARTI000021642709",
+   "depuis": "2013-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000026294681",
+   "article": "1411",
+   "avant": "LEGIARTI000021642232",
+   "depuis": "2012-08-18",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000041471109",
+   "article": "286 ter",
+   "avant": "LEGIARTI000026949956",
+   "depuis": "2021-07-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000041615640",
+   "article": "286 ter",
+   "avant": "LEGIARTI000041471109",
+   "depuis": "2022-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000041465180",
+   "article": "1414",
+   "avant": "LEGIARTI000021664553",
+   "depuis": "2021-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000041558535",
+   "article": "1414",
+   "avant": "LEGIARTI000041465180",
+   "depuis": "2023-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000023381070",
+   "article": "1411",
+   "avant": "LEGIARTI000026294681",
+   "depuis": "2011-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000024188959",
+   "article": "1411",
+   "avant": "LEGIARTI000023381070",
+   "depuis": "2011-06-12",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000031599721",
+   "article": "1411",
+   "avant": "LEGIARTI000024188959",
+   "depuis": "2016-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000031781760",
+   "article": "1411",
+   "avant": "LEGIARTI000031599721",
+   "depuis": "2016-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000031844214",
+   "article": "1414",
+   "avant": "LEGIARTI000041558535",
+   "depuis": "2016-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000033220348",
+   "article": "1411",
+   "avant": "LEGIARTI000031781760",
+   "depuis": "2017-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000019869344",
+   "article": "1414",
+   "avant": "LEGIARTI000031844214",
+   "depuis": "2009-06-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000036442554",
+   "article": "1414",
+   "avant": "LEGIARTI000019869344",
+   "depuis": "2020-01-01",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000043662291",
+   "article": "1414",
+   "avant": "LEGIARTI000036442554",
+   "depuis": "2021-06-12",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000045765184",
+   "article": "1414",
+   "avant": "LEGIARTI000043662291",
+   "depuis": "2022-05-07",
+   "livraison": "20261215-215752",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006740644",
+   "article": "L162-22-3",
+   "avant": "LEGIARTI000053284332",
+   "depuis": "1999-12-30",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006740645",
+   "article": "L162-22-3",
+   "avant": "LEGIARTI000006740644",
+   "depuis": "2000-12-24",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006740642",
+   "article": "L162-22-3",
+   "avant": "LEGIARTI000006740645",
+   "depuis": "1991-08-01",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006740643",
+   "article": "L162-22-3",
+   "avant": "LEGIARTI000006740642",
+   "depuis": "1992-01-04",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006740647",
+   "article": "L162-22-3",
+   "avant": "LEGIARTI000006740643",
+   "depuis": "2005-01-01",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006740648",
+   "article": "L162-22-3",
+   "avant": "LEGIARTI000006740647",
+   "depuis": "2006-12-22",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006740646",
+   "article": "L162-22-3",
+   "avant": "LEGIARTI000006740648",
+   "depuis": "2002-12-24",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742481",
+   "article": "L322-2",
+   "avant": "LEGIARTI000025013117",
+   "depuis": "2005-12-20",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742479",
+   "article": "L322-2",
+   "avant": "LEGIARTI000006742481",
+   "depuis": "1985-12-21",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006742480",
+   "article": "L322-2",
+   "avant": "LEGIARTI000006742479",
+   "depuis": "2004-08-17",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000019955045",
+   "article": "L162-22-3",
+   "avant": "LEGIARTI000006740646",
+   "depuis": "2008-12-19",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000025013117",
+   "article": "L322-2",
+   "avant": "LEGIARTI000006742480",
+   "depuis": "2011-12-23",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000029962780",
+   "article": "L162-22-3",
+   "avant": "LEGIARTI000019955045",
+   "depuis": "2014-12-25",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000037064856",
+   "article": "L162-22-3",
+   "avant": "LEGIARTI000029962780",
+   "depuis": "2018-06-14",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000048702931",
+   "article": "L162-22-3",
+   "avant": "LEGIARTI000037064856",
+   "depuis": "2024-01-01",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000048726042",
+   "article": "L162-22-3",
+   "avant": "LEGIARTI000048702931",
+   "depuis": "2025-10-01",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000053283383",
+   "article": "L162-22-3",
+   "avant": "LEGIARTI000048726042",
+   "depuis": "2025-12-31",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000053284332",
+   "article": "L162-22-3",
+   "avant": "LEGIARTI000053283383",
+   "depuis": "2027-01-01",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000017845159",
+   "article": "L322-2",
+   "avant": "LEGIARTI000025013117",
+   "depuis": "2007-12-22",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000021940671",
+   "article": "L162-22-3",
+   "avant": "LEGIARTI000053284332",
+   "depuis": "2010-02-26",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000055271346",
+   "article": "D621-3",
+   "avant": "LEGIARTI000055052937",
+   "depuis": "2026-12-17",
+   "livraison": "20261216-221227",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006304395",
+   "article": "281 octies",
+   "avant": "LEGIARTI000044983676",
+   "depuis": "1989-12-30",
+   "livraison": "20261216-221227",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006304398",
+   "article": "281 octies",
+   "avant": "LEGIARTI000006304395",
+   "depuis": "2001-03-31",
+   "livraison": "20261216-221227",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006304397",
+   "article": "281 octies",
+   "avant": "LEGIARTI000006304398",
+   "depuis": "1998-04-22",
+   "livraison": "20261216-221227",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006304396",
+   "article": "281 octies",
+   "avant": "LEGIARTI000006304397",
+   "depuis": "1993-08-18",
+   "livraison": "20261216-221227",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000042686056",
+   "article": "281 octies",
+   "avant": "LEGIARTI000006304396",
+   "depuis": "2021-07-01",
+   "livraison": "20261216-221227",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000042910108",
+   "article": "281 octies",
+   "avant": "LEGIARTI000042686056",
+   "depuis": "2021-01-01",
+   "livraison": "20261216-221227",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000044983676",
+   "article": "281 octies",
+   "avant": "LEGIARTI000042910108",
+   "depuis": "2022-01-01",
+   "livraison": "20261216-221227",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000018515091",
+   "article": "R323-8",
+   "avant": "LEGIARTI000006809193",
+   "depuis": "1988-01-23",
+   "livraison": "20261217-214803",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000055275648",
+   "article": "R5214-21",
+   "avant": "LEGIARTI000018525812",
+   "depuis": "2026-12-18",
+   "livraison": "20261217-214803",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000006745387",
+   "article": "L861-3",
+   "avant": "LEGIARTI000038051763",
+   "depuis": "2006-12-22",
+   "livraison": "20261217-214803",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006745386",
+   "article": "L861-3",
+   "avant": "LEGIARTI000006745387",
+   "depuis": "2005-12-20",
+   "livraison": "20261217-214803",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006745384",
+   "article": "L861-3",
+   "avant": "LEGIARTI000006745386",
+   "depuis": "2000-07-06",
+   "livraison": "20261217-214803",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006745385",
+   "article": "L861-3",
+   "avant": "LEGIARTI000006745384",
+   "depuis": "2001-12-26",
+   "livraison": "20261217-214803",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006745383",
+   "article": "L861-3",
+   "avant": "LEGIARTI000006745385",
+   "depuis": "2000-01-01",
+   "livraison": "20261217-214803",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000048702084",
+   "article": "L861-3",
+   "avant": "LEGIARTI000006745383",
+   "depuis": "2222-02-22",
+   "livraison": "20261217-214803",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000031699522",
+   "article": "L861-3",
+   "avant": "LEGIARTI000048702084",
+   "depuis": "2016-01-01",
+   "livraison": "20261217-214803",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000041397565",
+   "article": "L861-3",
+   "avant": "LEGIARTI000031699522",
+   "depuis": "2019-12-28",
+   "livraison": "20261217-214803",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000046812151",
+   "article": "L861-3",
+   "avant": "LEGIARTI000041397565",
+   "depuis": "2022-12-25",
+   "livraison": "20261217-214803",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000029962402",
+   "article": "L861-3",
+   "avant": "LEGIARTI000046812151",
+   "depuis": "2014-12-25",
+   "livraison": "20261217-214803",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000037950230",
+   "article": "L861-3",
+   "avant": "LEGIARTI000029962402",
+   "depuis": "2019-11-01",
+   "livraison": "20261217-214803",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000017841949",
+   "article": "L861-3",
+   "avant": "LEGIARTI000037950230",
+   "depuis": "2007-12-22",
+   "livraison": "20261217-214803",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000038051763",
+   "article": "L861-3",
+   "avant": "LEGIARTI000017841949",
+   "depuis": "2019-01-01",
+   "livraison": "20261217-214803",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000006314774",
+   "article": "200",
+   "avant": "LEGIARTI000053543932",
+   "depuis": "2001-03-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006314775",
+   "article": "200",
+   "avant": "LEGIARTI000006314774",
+   "depuis": "2001-12-29",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006314776",
+   "article": "200",
+   "avant": "LEGIARTI000006314775",
+   "depuis": "2002-03-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006314777",
+   "article": "200",
+   "avant": "LEGIARTI000006314776",
+   "depuis": "2003-08-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006314778",
+   "article": "200",
+   "avant": "LEGIARTI000006314777",
+   "depuis": "2003-12-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006314779",
+   "article": "200",
+   "avant": "LEGIARTI000006314778",
+   "depuis": "2004-06-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006314780",
+   "article": "200",
+   "avant": "LEGIARTI000006314779",
+   "depuis": "2004-12-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006314781",
+   "article": "200",
+   "avant": "LEGIARTI000006314780",
+   "depuis": "2005-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006314782",
+   "article": "200",
+   "avant": "LEGIARTI000006314781",
+   "depuis": "2006-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006314783",
+   "article": "200",
+   "avant": "LEGIARTI000006314782",
+   "depuis": "2006-05-25",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006314784",
+   "article": "200",
+   "avant": "LEGIARTI000006314783",
+   "depuis": "2007-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006314785",
+   "article": "200",
+   "avant": "LEGIARTI000006314784",
+   "depuis": "2007-08-11",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309094",
+   "article": "238 bis",
+   "avant": "LEGIARTI000054402913",
+   "depuis": "2002-03-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309087",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309094",
+   "depuis": "1990-12-30",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309090",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309087",
+   "depuis": "1997-04-11",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309095",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309090",
+   "depuis": "2003-08-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309083",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309095",
+   "depuis": "1988-12-28",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309097",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309083",
+   "depuis": "2003-12-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309093",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309097",
+   "depuis": "2001-12-29",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309098",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309093",
+   "depuis": "2007-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309092",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309098",
+   "depuis": "2001-03-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309084",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309092",
+   "depuis": "1989-07-14",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309099",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309084",
+   "depuis": "2007-08-11",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309096",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309099",
+   "depuis": "2003-08-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309091",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309096",
+   "depuis": "2000-03-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309086",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309091",
+   "depuis": "1990-06-15",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309089",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309086",
+   "depuis": "1995-10-27",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309088",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309089",
+   "depuis": "1991-06-24",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309085",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309088",
+   "depuis": "1989-12-30",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309076",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309085",
+   "depuis": "1979-07-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309078",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309076",
+   "depuis": "1984-07-11",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309082",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309078",
+   "depuis": "1988-03-12",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309079",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309082",
+   "depuis": "1985-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309080",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309079",
+   "depuis": "1986-12-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309081",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309080",
+   "depuis": "1987-07-24",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006309077",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309081",
+   "depuis": "1982-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006304395",
+   "article": "281 octies",
+   "avant": "LEGIARTI000044983676",
+   "depuis": "1989-12-30",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006304398",
+   "article": "281 octies",
+   "avant": "LEGIARTI000006304395",
+   "depuis": "2001-03-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006304397",
+   "article": "281 octies",
+   "avant": "LEGIARTI000006304398",
+   "depuis": "1998-04-22",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006304396",
+   "article": "281 octies",
+   "avant": "LEGIARTI000006304397",
+   "depuis": "1993-08-18",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000017887114",
+   "article": "200",
+   "avant": "LEGIARTI000006314785",
+   "depuis": "2007-12-28",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000018014455",
+   "article": "200",
+   "avant": "LEGIARTI000017887114",
+   "depuis": "2007-12-29",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000018014446",
+   "article": "238 bis",
+   "avant": "LEGIARTI000006309077",
+   "depuis": "2007-12-29",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000018619914",
+   "article": "200",
+   "avant": "LEGIARTI000018014455",
+   "depuis": "2008-04-03",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000019299645",
+   "article": "200",
+   "avant": "LEGIARTI000018619914",
+   "depuis": "2008-08-06",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000019299665",
+   "article": "238 bis",
+   "avant": "LEGIARTI000018014446",
+   "depuis": "2008-08-06",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000020279191",
+   "article": "200",
+   "avant": "LEGIARTI000019299645",
+   "depuis": "2009-02-19",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000020279202",
+   "article": "238 bis",
+   "avant": "LEGIARTI000019299665",
+   "depuis": "2009-02-19",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000020549210",
+   "article": "200",
+   "avant": "LEGIARTI000020279191",
+   "depuis": "2009-04-10",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000020011731",
+   "article": "238 bis",
+   "avant": "LEGIARTI000020279202",
+   "depuis": "2008-12-29",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000020059063",
+   "article": "238 bis",
+   "avant": "LEGIARTI000020011731",
+   "depuis": "2009-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000020355840",
+   "article": "238 bis",
+   "avant": "LEGIARTI000020059063",
+   "depuis": "2009-03-08",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000021658132",
+   "article": "200",
+   "avant": "LEGIARTI000020549210",
+   "depuis": "2010-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000021658127",
+   "article": "238 bis",
+   "avant": "LEGIARTI000020355840",
+   "depuis": "2010-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000022201267",
+   "article": "200",
+   "avant": "LEGIARTI000021658132",
+   "depuis": "2010-05-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000022201580",
+   "article": "238 bis",
+   "avant": "LEGIARTI000021658127",
+   "depuis": "2010-05-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000024189326",
+   "article": "200",
+   "avant": "LEGIARTI000022201267",
+   "depuis": "2011-06-12",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000025091670",
+   "article": "200",
+   "avant": "LEGIARTI000024189326",
+   "depuis": "2012-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000025842354",
+   "article": "200",
+   "avant": "LEGIARTI000025091670",
+   "depuis": "2012-05-07",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000025070885",
+   "article": "238 bis",
+   "avant": "LEGIARTI000022201580",
+   "depuis": "2011-12-30",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000025515860",
+   "article": "238 bis",
+   "avant": "LEGIARTI000025070885",
+   "depuis": "2012-03-16",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000028447547",
+   "article": "200",
+   "avant": "LEGIARTI000025842354",
+   "depuis": "2014-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000029042127",
+   "article": "200",
+   "avant": "LEGIARTI000028447547",
+   "depuis": "2014-05-30",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000029355721",
+   "article": "200",
+   "avant": "LEGIARTI000029042127",
+   "depuis": "2015-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000029947375",
+   "article": "238 bis",
+   "avant": "LEGIARTI000025515860",
+   "depuis": "2014-12-22",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000030399326",
+   "article": "200",
+   "avant": "LEGIARTI000029355721",
+   "depuis": "2015-03-22",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000030508112",
+   "article": "200",
+   "avant": "LEGIARTI000030399326",
+   "depuis": "2015-04-19",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000030700755",
+   "article": "200",
+   "avant": "LEGIARTI000030508112",
+   "depuis": "2015-06-06",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000031816059",
+   "article": "200",
+   "avant": "LEGIARTI000030700755",
+   "depuis": "2016-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000031816002",
+   "article": "238 bis",
+   "avant": "LEGIARTI000029947375",
+   "depuis": "2016-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000032701722",
+   "article": "200",
+   "avant": "LEGIARTI000031816059",
+   "depuis": "2016-06-13",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000033816035",
+   "article": "200",
+   "avant": "LEGIARTI000032701722",
+   "depuis": "2017-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000033805693",
+   "article": "238 bis",
+   "avant": "LEGIARTI000031816002",
+   "depuis": "2017-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000034597042",
+   "article": "200",
+   "avant": "LEGIARTI000033816035",
+   "depuis": "2017-05-05",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000036431396",
+   "article": "200",
+   "avant": "LEGIARTI000034597042",
+   "depuis": "2018-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000037099596",
+   "article": "200",
+   "avant": "LEGIARTI000036431396",
+   "depuis": "2018-06-23",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000037988798",
+   "article": "200",
+   "avant": "LEGIARTI000037099596",
+   "depuis": "2018-12-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000037988777",
+   "article": "238 bis",
+   "avant": "LEGIARTI000033805693",
+   "depuis": "2018-12-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000038687356",
+   "article": "200",
+   "avant": "LEGIARTI000037988798",
+   "depuis": "2019-06-08",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000038032278",
+   "article": "238 bis",
+   "avant": "LEGIARTI000037988777",
+   "depuis": "2019-12-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000041822893",
+   "article": "200",
+   "avant": "LEGIARTI000038687356",
+   "depuis": "2020-04-26",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000041470858",
+   "article": "238 bis",
+   "avant": "LEGIARTI000038032278",
+   "depuis": "2020-12-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000042159351",
+   "article": "200",
+   "avant": "LEGIARTI000041822893",
+   "depuis": "2020-07-25",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000042915075",
+   "article": "200",
+   "avant": "LEGIARTI000042159351",
+   "depuis": "2020-12-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000042913824",
+   "article": "238 bis",
+   "avant": "LEGIARTI000041470858",
+   "depuis": "2021-12-31",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000042910108",
+   "article": "281 octies",
+   "avant": "LEGIARTI000006304396",
+   "depuis": "2021-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000042686056",
+   "article": "281 octies",
+   "avant": "LEGIARTI000042910108",
+   "depuis": "2021-07-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000043662579",
+   "article": "200",
+   "avant": "LEGIARTI000042915075",
+   "depuis": "2021-06-12",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000043984257",
+   "article": "238 bis",
+   "avant": "LEGIARTI000042913824",
+   "depuis": "2022-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000044983156",
+   "article": "200",
+   "avant": "LEGIARTI000043662579",
+   "depuis": "2022-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000044983676",
+   "article": "281 octies",
+   "avant": "LEGIARTI000042686056",
+   "depuis": "2022-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000045764695",
+   "article": "200",
+   "avant": "LEGIARTI000044983156",
+   "depuis": "2022-05-07",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000046197369",
+   "article": "200",
+   "avant": "LEGIARTI000045764695",
+   "depuis": "2022-08-18",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000046861095",
+   "article": "200",
+   "avant": "LEGIARTI000046197369",
+   "depuis": "2023-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000046861121",
+   "article": "238 bis",
+   "avant": "LEGIARTI000043984257",
+   "depuis": "2023-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000047622511",
+   "article": "200",
+   "avant": "LEGIARTI000046861095",
+   "depuis": "2023-06-03",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000048806475",
+   "article": "200",
+   "avant": "LEGIARTI000047622511",
+   "depuis": "2024-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000048806502",
+   "article": "238 bis",
+   "avant": "LEGIARTI000046861121",
+   "depuis": "2024-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000049641751",
+   "article": "200",
+   "avant": "LEGIARTI000048806475",
+   "depuis": "2024-06-02",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000049553843",
+   "article": "238 bis",
+   "avant": "LEGIARTI000048806502",
+   "depuis": "1954-08-15",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000051200406",
+   "article": "200",
+   "avant": "LEGIARTI000049641751",
+   "depuis": "2025-02-16",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000051217200",
+   "article": "238 bis",
+   "avant": "LEGIARTI000049553843",
+   "depuis": "2025-02-16",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000053154489",
+   "article": "200",
+   "avant": "LEGIARTI000051200406",
+   "depuis": "2027-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000053543932",
+   "article": "200",
+   "avant": "LEGIARTI000053154489",
+   "depuis": "2026-02-21",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000054140350",
+   "article": "238 bis",
+   "avant": "LEGIARTI000051217200",
+   "depuis": "2027-01-01",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000054402913",
+   "article": "238 bis",
+   "avant": "LEGIARTI000054140350",
+   "depuis": "2026-07-10",
+   "livraison": "20261217-214803",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006313718",
+   "article": "1737",
+   "avant": "LEGIARTI000054567168",
+   "depuis": "1979-07-01",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006313720",
+   "article": "1737",
+   "avant": "LEGIARTI000006313718",
+   "depuis": "2002-03-31",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006313719",
+   "article": "1737",
+   "avant": "LEGIARTI000006313720",
+   "depuis": "1993-01-05",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006313721",
+   "article": "1737",
+   "avant": "LEGIARTI000006313719",
+   "depuis": "2006-01-01",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006304395",
+   "article": "281 octies",
+   "avant": "LEGIARTI000044983676",
+   "depuis": "1989-12-30",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006304398",
+   "article": "281 octies",
+   "avant": "LEGIARTI000006304395",
+   "depuis": "2001-03-31",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006304397",
+   "article": "281 octies",
+   "avant": "LEGIARTI000006304398",
+   "depuis": "1998-04-22",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000006304396",
+   "article": "281 octies",
+   "avant": "LEGIARTI000006304397",
+   "depuis": "1993-08-18",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000042686056",
+   "article": "281 octies",
+   "avant": "LEGIARTI000006304396",
+   "depuis": "2021-07-01",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000042910108",
+   "article": "281 octies",
+   "avant": "LEGIARTI000042686056",
+   "depuis": "2021-01-01",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000046195595",
+   "article": "1737",
+   "avant": "LEGIARTI000006313721",
+   "depuis": "2022-08-18",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000046869201",
+   "article": "1737",
+   "avant": "LEGIARTI000046195595",
+   "depuis": "2023-01-01",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000049243095",
+   "article": "1737",
+   "avant": "LEGIARTI000046869201",
+   "depuis": "1950-04-30",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000053546686",
+   "article": "1737",
+   "avant": "LEGIARTI000049243095",
+   "depuis": "2026-02-21",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000053188971",
+   "article": "1737",
+   "avant": "LEGIARTI000053546686",
+   "depuis": "2027-01-01",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000053293950",
+   "article": "1737",
+   "avant": "LEGIARTI000053188971",
+   "depuis": "2030-07-01",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000054567168",
+   "article": "1737",
+   "avant": "LEGIARTI000053293950",
+   "depuis": "2027-01-01",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000044983676",
+   "article": "281 octies",
+   "avant": "LEGIARTI000042910108",
+   "depuis": "2022-01-01",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000044981436",
+   "article": "1737",
+   "avant": "LEGIARTI000054567168",
+   "depuis": "2022-01-01",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000044051158",
+   "article": "1737",
+   "avant": "LEGIARTI000044981436",
+   "depuis": "2021-09-17",
+   "livraison": "20261218-213518",
+   "texte": "impots"
+  },
+  {
+   "apres": "LEGIARTI000031796245",
+   "article": "R160-5",
+   "avant": "LEGIARTI000047913149",
+   "depuis": "2016-01-01",
+   "livraison": "20261219-212351",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000042068557",
+   "article": "R160-5",
+   "avant": "LEGIARTI000031796245",
+   "depuis": "2020-07-01",
+   "livraison": "20261219-212351",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000045186866",
+   "article": "R160-5",
+   "avant": "LEGIARTI000042068557",
+   "depuis": "2022-02-19",
+   "livraison": "20261219-212351",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000046884625",
+   "article": "R160-5",
+   "avant": "LEGIARTI000045186866",
+   "depuis": "2023-01-01",
+   "livraison": "20261219-212351",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000054739003",
+   "article": "R160-5",
+   "avant": "LEGIARTI000046884625",
+   "depuis": "2027-01-01",
+   "livraison": "20261219-212351",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000037018771",
+   "article": "R160-5",
+   "avant": "LEGIARTI000054739003",
+   "depuis": "2018-06-07",
+   "livraison": "20261219-212351",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000053285637",
+   "article": "R160-5",
+   "avant": "LEGIARTI000037018771",
+   "depuis": "2026-01-01",
+   "livraison": "20261219-212351",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000053912456",
+   "article": "R160-5",
+   "avant": "LEGIARTI000053285637",
+   "depuis": "2026-04-19",
+   "livraison": "20261219-212351",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000034102276",
+   "article": "R160-5",
+   "avant": "LEGIARTI000053912456",
+   "depuis": "2017-03-01",
+   "livraison": "20261219-212351",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000034405555",
+   "article": "R160-5",
+   "avant": "LEGIARTI000034102276",
+   "depuis": "2017-04-09",
+   "livraison": "20261219-212351",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000039011835",
+   "article": "R160-5",
+   "avant": "LEGIARTI000034405555",
+   "depuis": "2019-09-01",
+   "livraison": "20261219-212351",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000043188289",
+   "article": "R160-5",
+   "avant": "LEGIARTI000039011835",
+   "depuis": "2021-02-27",
+   "livraison": "20261219-212351",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000043188759",
+   "article": "R160-5",
+   "avant": "LEGIARTI000043188289",
+   "depuis": "2021-09-01",
+   "livraison": "20261219-212351",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000047384055",
+   "article": "R160-5",
+   "avant": "LEGIARTI000043188759",
+   "depuis": "2023-04-01",
+   "livraison": "20261219-212351",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000047567142",
+   "article": "R160-5",
+   "avant": "LEGIARTI000047384055",
+   "depuis": "2023-05-21",
+   "livraison": "20261219-212351",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000047913149",
+   "article": "R160-5",
+   "avant": "LEGIARTI000047567142",
+   "depuis": "2023-08-02",
+   "livraison": "20261219-212351",
+   "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000052861581",
+   "article": "R160-5",
+   "avant": "LEGIARTI000047913149",
+   "depuis": "2025-11-28",
+   "livraison": "20261219-212351",
+   "texte": "securite-sociale"
   }
  ],
  "construit_le": "2026-12-03",
@@ -65256,9 +69864,18 @@
   "20261208-215442",
   "20261209-215857",
   "20261210-221953",
-  "20261211-214211"
+  "20261211-214211",
+  "20261212-211306",
+  "20261213-212749",
+  "20261214-215912",
+  "20261215-215752",
+  "20261216-221227",
+  "20261217-214803",
+  "20261218-213518",
+  "20261219-212351",
+  "20261220-212727"
  ],
- "mis_a_jour_le": "2026-12-12",
+ "mis_a_jour_le": "2026-12-21",
  "servies": [
   "20261108-210452",
   "20261109-212854",
@@ -65296,6 +69913,15 @@
   "20261208-215442",
   "20261209-215857",
   "20261210-221953",
-  "20261211-214211"
+  "20261211-214211",
+  "20261212-211306",
+  "20261213-212749",
+  "20261214-215912",
+  "20261215-215752",
+  "20261216-221227",
+  "20261217-214803",
+  "20261218-213518",
+  "20261219-212351",
+  "20261220-212727"
  ]
 }
