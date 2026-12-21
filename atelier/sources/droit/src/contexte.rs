@@ -801,6 +801,8 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
     };
     let ou = if ou.is_empty() { "config/baremes/<annee>.json" } else { ou };
     let (mut griefs, mut noms): (Vec<String>, Vec<String>) = (vec![], vec![]);
+    // Le seuil de chaque valeur en cause, et si l'effectif l'atteint : la phrase dit le plus petit.
+    let mut seuils: Vec<(socle::grandeurs::Effectif, bool)> = vec![];
 
     for v in &decl.valeurs {
         if !atteint(v.seuil)? {
@@ -819,6 +821,7 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
                 if !autres.is_empty() {
                     autres.sort();
                     noms.push(format!("{} (sous le seuil)", v.cle));
+                    seuils.push((v.seuil, false));
                     griefs.push(format!(
                         "  - {} : l'effectif n'atteint pas le seuil de {} salaries, et la surcouche ecrit une autre valeur que celle du socle
     {}
@@ -843,6 +846,7 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
         }
         restees.sort();
         noms.push(v.cle.clone());
+        seuils.push((v.seuil, true));
         griefs.push(format!(
             "  - {} (a partir de {} salaries)\n    {}\n    A ECRIRE : {}\n    Encore au taux du socle : {}\n    Source : {}",
             v.cle,
@@ -863,6 +867,7 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
             if taux_ecrit {
                 // Un taux ecrit sous le seuil : la compagnie paierait ce qu'elle ne doit pas.
                 noms.push(format!("{} (sous le seuil)", cle));
+                seuils.push((v.seuil, false));
                 griefs.push(format!(
                     "  - {} : un taux est ecrit dans la surcouche, et il n'est \
 du qu'a partir de {} salaries (CGCT L2333-64, L2531-2). \
@@ -882,6 +887,7 @@ L'effacer, ou ecrire \"aucun\".",
             None => None,
         };
         noms.push(format!("{} (non porte)", cle));
+        seuils.push((v.seuil, true));
         let constat = match r {
             None => "Rien n'est ecrit sur ce point.".to_string(),
             Some(r) => format!(
@@ -908,28 +914,47 @@ taux ne le ferait pas cotiser.",
         ));
     }
 
-    if griefs.is_empty() {
-        return Ok(());
-    }
     // La personne lit ce qu'elle peut faire ; le detail (chaque valeur, le fichier ou elle s'ecrit, son texte) va a part,
-    // pour qui ecrit la surcouche du bareme.
-    let effectif = match eff.valeur(an) {
-        Some(n) => format!("la compagnie compte {} salariés", socle::texte::virgule(n.a_deux_decimales())),
-        None => "l'effectif de la compagnie n'est pas connu".to_string(),
-    };
-    let tous_sous_le_seuil = noms.iter().all(|n| n.ends_with("(sous le seuil)"));
-    let phrase = if tous_sous_le_seuil {
-        format!(
-            "Paie de {} : {}, et le barème de la compagnie écrit des cotisations qui ne sont dues qu'au-delà. Le logiciel \
-             ne calcule pas ces paies plutôt que de les faire fausses. Signalez-le à l'éditeur par « Un problème, une idée ? ».",
-            an, effectif
-        )
-    } else {
-        format!(
-            "Paie de {} : {}, et des cotisations changent à partir de 11 salariés. Le logiciel ne les calcule pas encore : \
+    // pour qui ecrit la surcouche du bareme. La phrase dit le plus petit seuil en cause : celui que l'effectif atteint, ou,
+    // s'il n'en atteint aucun, celui sous lequel le bareme ecrit une valeur.
+    let plus_petit = |atteint: bool| seuils.iter().filter(|(_, a)| *a == atteint).map(|(s, _)| *s).min();
+    let phrase = match (plus_petit(true), plus_petit(false), eff.valeur(an)) {
+        (None, None, _) => return Ok(()),
+        (Some(n), _, compte) => format!(
+            "Paies de {} : {}, et des cotisations changent à partir de {} salariés. Le logiciel ne les calcule pas encore : \
              il ne fait pas ces paies plutôt que de les faire fausses. Signalez-le à l'éditeur par « Un problème, une idée ? ».",
-            an, effectif
-        )
+            an,
+            match compte {
+                Some(x) => format!("la compagnie compte {} salariés", socle::texte::virgule(x.a_deux_decimales())),
+                None => "l'effectif de la compagnie n'est pas connu".to_string(),
+            },
+            sans_zero::dit(n)
+        ),
+        (None, Some(n), compte) => {
+            let effectif = match compte {
+                None => "l'effectif de la compagnie n'est pas connu, et il compte alors sous ce seuil : saisissez-le dans \
+                         Configuration › Employeur, case « Effectif annuel moyen »"
+                    .to_string(),
+                Some(x) if x >= n && n >= GRAND_SEUIL => format!(
+                    "la compagnie compte {} salariés, mais ce seuil ne compte qu'après cinq années de suite à ce niveau, et \
+                     quand la fiche de la compagnie dit qu'elle a au moins 50 salariés",
+                    socle::texte::virgule(x.a_deux_decimales())
+                ),
+                Some(x) if x >= n => format!(
+                    "la compagnie compte {} salariés, mais ce seuil ne compte qu'après cinq années de suite à ce niveau",
+                    socle::texte::virgule(x.a_deux_decimales())
+                ),
+                Some(x) => format!("la compagnie compte {} salariés", socle::texte::virgule(x.a_deux_decimales())),
+            };
+            format!(
+                "Paies de {} : le barème de la compagnie écrit des cotisations qui ne sont dues qu'à partir de {} salariés, et \
+                 {}. Le logiciel ne fait pas ces paies plutôt que de les faire fausses. Signalez-le à l'éditeur par « Un \
+                 problème, une idée ? ».",
+                an,
+                sans_zero::dit(n),
+                effectif
+            )
+        }
     };
     let detail = format!(
         "Seuils d'effectif du barème {} ({}) :\n{}\nUne valeur surchargée est tenue pour décidée : le moteur vérifie qu'une \
