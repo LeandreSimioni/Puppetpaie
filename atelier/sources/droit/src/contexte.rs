@@ -911,26 +911,34 @@ taux ne le ferait pas cotiser.",
     if griefs.is_empty() {
         return Ok(());
     }
-    Err(socle::refus!(
-        "Bareme {}, {} : le moteur REFUSE de payer \
--- {}.\n\
-\x20 Le socle livre avec le logiciel est ecrit pour le plus petit \
-palier -- moins de onze salaries --, et ce qui change au-dessus n'est \
-pas ecrit ici. Produire quand meme donnerait des bulletins et une DSN \
-faux, sans un mot : c'est ce que le moteur faisait avant le \
-21/09/2026.\n\
-\x20 Ce qui manque, et ou :\n{}\n\
-\x20 Une valeur SURCHARGEE est tenue pour decidee : le moteur verifie \
-qu'une decision a ete prise, pas laquelle -- comme pour le taux \
-AT/MP, que lui seul ne peut pas connaitre.",
+    // La personne lit ce qu'elle peut faire ; le detail (chaque valeur, le fichier ou elle s'ecrit, son texte) va a part,
+    // pour qui ecrit la surcouche du bareme.
+    let effectif = match eff.valeur(an) {
+        Some(n) => format!("la compagnie compte {} salariés", socle::texte::virgule(n.a_deux_decimales())),
+        None => "l'effectif de la compagnie n'est pas connu".to_string(),
+    };
+    let tous_sous_le_seuil = noms.iter().all(|n| n.ends_with("(sous le seuil)"));
+    let phrase = if tous_sous_le_seuil {
+        format!(
+            "Paie de {} : {}, et le barème de la compagnie écrit des cotisations qui ne sont dues qu'au-delà. Le logiciel \
+             ne calcule pas ces paies plutôt que de les faire fausses. Signalez-le à l'éditeur par « Un problème, une idée ? ».",
+            an, effectif
+        )
+    } else {
+        format!(
+            "Paie de {} : {}, et des cotisations changent à partir de 11 salariés. Le logiciel ne les calcule pas encore : \
+             il ne fait pas ces paies plutôt que de les faire fausses. Signalez-le à l'éditeur par « Un problème, une idée ? ».",
+            an, effectif
+        )
+    };
+    let detail = format!(
+        "Seuils d'effectif du barème {} ({}) :\n{}\nUne valeur surchargée est tenue pour décidée : le moteur vérifie qu'une \
+         décision a été prise, pas laquelle.",
         an,
-        match eff.valeur(an) {
-            Some(n) => format!("entreprise de {} salaries", sans_zero::dit(n)),
-            None => "entreprise dont l'effectif n'est pas dit".to_string(),
-        },
         noms.join(", "),
         griefs.join("\n")
-    ))
+    );
+    Err(socle::echec::refus_avec(phrase, Lieu { cle: Some("seuils_effectif".into()), detail: Some(detail), ..Lieu::default() }))
 }
 
 /// LE TAUX AT/MP DU SIEGE QUE LA PILE EMPILEE N'A PAS (`EpoquesDuBareme::empiler`, `taux_atmp_manque`) : toute paie calculee ici
