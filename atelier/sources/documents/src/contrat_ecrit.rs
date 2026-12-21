@@ -477,6 +477,7 @@ pub const CHAMPS: &[(Marqueur, &str, &[NatureDeContrat])] = &[
     (Marqueur::SalarieNir, "le numéro de sécurité sociale du salarié", TOUS),
     (Marqueur::SalarieEmploi, "l'emploi du salarié (le métier de l'engagement)", TOUS),
     (Marqueur::SalarieQualiteDe, "« d' » ou « de », à écrire juste avant l'emploi du salarié (« en qualité d'actrice »)", TOUS),
+    (Marqueur::SalarieAccord, "e pour une salariée", TOUS),
     (Marqueur::SalarieCategorie, "la catégorie d'emploi du salarié (son classement dans la convention)", TOUS),
     (Marqueur::ContratNumero, "le numéro du contrat", TOUS),
     (Marqueur::ContratDebut, "la date d'embauche", TOUS),

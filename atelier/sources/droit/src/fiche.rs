@@ -1294,7 +1294,7 @@ impl NumeroObjetSpectacle {
             Ok(NumeroObjetSpectacle(texte.to_string()))
         } else {
             Err(socle::refus!(
-                "« {} » n'est pas un numéro d'objet : il a {} lettres ou chiffres, sans espace, tel que le CNCS l'attribue (DSN, S21.G00.40.050)",
+                "« {} » n'est pas un numéro d'objet : il a {} lettres ou chiffres, sans espace, tel que le CNCS l'attribue",
                 texte,
                 Self::LONGUEUR
             ))

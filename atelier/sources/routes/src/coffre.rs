@@ -907,7 +907,7 @@ fn mot_de_passe_changer(ctx: &Contexte, c: ChargeChanger, mdp: Option<&socle::se
         }
     };
     if !nouveau.egal_a(confirmation.devoiler()) {
-        return Err(refus("Les deux saisies du nouveau mot de passe different. Rien n'a ete modifie."));
+        return Err(refus("Les deux saisies du nouveau mot de passe diffèrent. Rien n'a été modifié."));
     }
     let actuel = actuel(mdp);
     coffre(ctx).poser_ouverture(&nouveau, actuel.as_ref()).map_err(en_operation)?;

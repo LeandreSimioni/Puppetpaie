@@ -114,7 +114,7 @@ pub const ROUTES: &[Fiche] = &[
         rend: "note (vrai : noté), neuve (vrai : sur une ligne neuve, qui partira ; faux : compté sur sa ligne), empreinte",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
-        acte: Acte::Ecrit,
+        acte: Acte::Note,
         phrase: 0,
         // La page l'appelle d'elle-meme, quand quelque chose casse en elle (`js/tuyau.js`).
         ecran: Ecran::SansEcran,

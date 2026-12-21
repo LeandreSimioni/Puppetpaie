@@ -575,9 +575,9 @@ impl SorteDeFiche for FicheSalarieDatee {
         if let (Some(_), Some(a), Some(b)) = (cle, avant.code_salarie.remplie(), apres.code_salarie.remplie()) {
             if a != b && apres.nir.portee().is_none() && avant.nir.portee().is_none() {
                 return Err(refus(format!(
-                    "Le matricule de cette fiche passerait de {} a {}, et le salarie n'a pas de NIR : il est declare sous un numero \
-                     technique temporaire qui FINIT par son matricule. Le changer ferait apparaitre un deuxieme individu dans la DSN, \
-                     que rien ne rattacherait au premier. Saisir d'abord le NIR notifie par la caisse.",
+                    "Le matricule de cette fiche passerait de {} à {}, et le salarié n'a pas de numéro de sécurité sociale : il est \
+                     déclaré sous un numéro provisoire qui finit par son matricule. Le changer ferait de lui une deuxième personne pour \
+                     les organismes. Saisissez d'abord le numéro que la caisse lui a donné.",
                     a, b
                 )));
             }
@@ -688,8 +688,8 @@ impl SorteDeFiche for FicheSpectacleDatee {
         ctx.spectacle_brut(cle?.as_str())
     }
     /// L'EN-TETE D'UN SPECTACLE : son titre (« Nouveau spectacle » pour une fiche neuve, « Spectacle à nommer » pour un
-    /// numero que l'import a lu sans titre, sinon le titre, ou la cle), puis son numero d'objet, ou sa cle ; une fiche
-    /// neuve dit d'ou viendra sa cle. Une fiche titree montre son cout de l'annee, que la route `couts` range par titre.
+    /// numero que l'import a lu sans titre, sinon le titre, ou la cle), puis son numero d'objet, ou sa cle.
+    /// Une fiche titree montre son cout de l'annee, que la route `couts` range par titre.
     fn entete(ctx: &Contexte, cle: Option<&IdSpectacle>, p: &ChampsSpectacle) -> R<super::rendue::EnteteDeLaFiche> {
         let titre = p.titre.as_deref().filter(|t| !t.is_empty());
         // Le cout se lit sous le titre tel que `couts` le range.
@@ -697,7 +697,7 @@ impl SorteDeFiche for FicheSpectacleDatee {
         let numero = p.ecrite(droit::fiche::CaseSpectacle::NumeroObjet.into()).mot().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
         let titre = titre.map(str::trim).filter(|t| !t.is_empty());
         Ok(match cle {
-            None => super::rendue::EnteteDeLaFiche::de("Nouveau spectacle".to_string(), None, Some("La clé de la fiche se fabrique à l'enregistrement.")),
+            None => super::rendue::EnteteDeLaFiche::de("Nouveau spectacle".to_string(), None, None),
             Some(c) => {
                 let titre = match titre {
                     Some(t) if !crate::ouverture::a_nommer(Some(t)) => t.to_string(),

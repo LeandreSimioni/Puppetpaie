@@ -34,7 +34,7 @@ L'employeur : **{{employeur.raison_sociale}}**, {{employeur.adresse}}, {{employe
 
 **Et**
 
-Le salarié : **{{salarie.nom_complet}}**, né(e) le {{salarie.date_naissance}} à {{salarie.lieu_naissance}}, ci-après dénommé(e) **le salarié**,
+Le salarié : **{{salarie.nom_complet}}**, né{{salarie.e}} le {{salarie.date_naissance}} à {{salarie.lieu_naissance}}, ci-après dénommé{{salarie.e}} **le salarié**,
 
 Les parties sont liées par le contrat de travail {{avenant.reference}}. Elles conviennent de le modifier comme suit.
 

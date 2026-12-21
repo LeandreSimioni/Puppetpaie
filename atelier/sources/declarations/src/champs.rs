@@ -1950,12 +1950,13 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
                 "sans lui, le salarié est déclaré sous un numéro temporaire, qui l'identifie dans la DSN mais ne lui ouvre aucun droit. Dès que la caisse lui donne son numéro, saisissez-le ici : la déclaration suivante portera les deux, pour faire le lien.",
             ));
         }
+        // La cle attendue ne se dit pas : quand c'est le numero qui est mal tape, elle serait fausse elle aussi.
         if let (Some(attendue), Some(cle)) = (nir.as_deref().and_then(cle_nir), &cle) {
             if *attendue != **cle {
                 out.push(constat(
                     S::NirCle,
                     Gravite::Erreur,
-                    format!("clé incohérente avec le NIR : {} attendue. Un NIR faux passe les contrôles de format et se voit des mois plus tard, dans un bilan d'identification.", attendue),
+                    "la clé ne correspond pas au numéro : vérifiez le numéro et la clé sur la carte Vitale ou l'attestation de sécurité sociale.".to_string(),
                 ));
             }
         }

@@ -93,6 +93,16 @@ pub(crate) fn de_devant(mot: &str) -> &'static str {
     }
 }
 
+/// La fin d'un mot qui s'accorde au salarié (« né{{salarie.e}} ») : « e » pour une femme, rien pour un homme, « (e) »
+/// quand ni son NIR ni sa fiche ne le disent.
+pub(crate) fn accord(sexe: Option<droit::fiche::Sexe>) -> &'static str {
+    match sexe {
+        Some(droit::fiche::Sexe::Feminin) => "e",
+        Some(droit::fiche::Sexe::Masculin) => "",
+        None => "(e)",
+    }
+}
+
 /// « a, b et c ».
 pub(crate) fn et(morceaux: &[String]) -> String {
     match morceaux.len() {
@@ -421,6 +431,7 @@ pub(crate) fn parties(ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalari
     let emploi_texte = lisible(&s.emploi_affichage, &s.emploi, "emploi")?;
     poser(Marqueur::SalarieEmploi, emploi_texte.to_lowercase());
     poser(Marqueur::SalarieQualiteDe, de_devant(&emploi_texte).to_string());
+    poser(Marqueur::SalarieAccord, accord(s.sexe()).to_string());
     // Un numero que le moteur ne porte pas (contrat pas encore numerote) n'est pas devine ni pris au compteur (regle 4).
     let Some(numero) = numero.or(e.numero.as_ref()) else {
         return Err(socle::refus!(

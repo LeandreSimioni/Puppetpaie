@@ -23,7 +23,7 @@ use socle::echec::R;
 use std::sync::Arc;
 
 /// Ce que rendent les routes de ce module.
-const REND: &str = "phrase, apres (poser_l_ecran), l'écran des rubriques : encarts, gestes (copier une rubrique : les rubriques à copier en choix), rangs (les rubriques de la compagnie, chacune le geste qui la renomme ; « Pour » qui l'on regarde, le geste qui en choisit un autre (sa case : la liste des « Pour », que liste rend quand on l'ouvre : tous les salariés, le code vide, puis chaque métier dont la convention cite des rubriques), et celui qui remet les rubriques de la convention, quand une est décochée), cases (une coche par rubrique citée pour lui, sous son code, cochée quand elle est en tête de liste ; fermée quand elle est décochée pour tous), enregistrer (rubriques-proposees), tableaux (toutes les rubriques : leur unité, livrée ou de la compagnie)";
+const REND: &str = "phrase, apres (poser_l_ecran), l'écran des rubriques : encarts, gestes (copier une rubrique : les rubriques à copier en choix), rangs (les rubriques de la compagnie, chacune le geste qui la renomme ; « Pour » qui l'on regarde, le geste qui en choisit un autre (sa case : la liste des « Pour », que liste rend quand on l'ouvre : tous les salariés, le code vide, puis chaque métier dont la convention cite des rubriques), et celui qui remet les rubriques de la convention, quand une est décochée), cases (une coche par rubrique citée pour lui, sous son code, cochée quand elle est en tête de liste ; fermée quand elle est décochée pour tous), enregistrer (rubriques-proposees), tableaux (toutes les rubriques : leur unité, et qui l'a créée : PuppetPaie ou la compagnie)";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -324,8 +324,8 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
     }
     rangs.push(RangDeLEcran { bloc: Some(EN_TETE.to_string()), titre: String::new(), dit: vec![CE_QUI_EST_EN_TETE.to_string()], pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: gestes_du_pour, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None });
     let tableau = TableauRendu::de_lignes(
-        vec![ColonneRendue::de_texte("Rubrique"), ColonneRendue::de_texte("Unité"), ColonneRendue::discrete("Origine")],
-        cat.iter().map(|r| vec![Some(r.libelle.clone()), Some(r.unite.cle().to_string()), Some(if r.origine == OrigineDeRubrique::Compagnie { "de la compagnie" } else { "livrée" }.to_string())]),
+        vec![ColonneRendue::de_texte("Rubrique"), ColonneRendue::de_texte("Unité"), ColonneRendue::discrete("Créée par")],
+        cat.iter().map(|r| vec![Some(r.libelle.clone()), Some(r.unite.cle().to_string()), Some(if r.origine == OrigineDeRubrique::Compagnie { "la compagnie" } else { "PuppetPaie" }.to_string())]),
     )
     .intitule("Toutes les rubriques");
     let phrase = match faite {

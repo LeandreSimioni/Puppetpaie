@@ -29,7 +29,7 @@ SOUSTITRE: Article L1234-19 du code du travail
 PREAMBULE:
 Je soussigné(e) **{{employeur.signataire}}**, {{employeur.signataire_fonction}} de **{{employeur.raison_sociale}}**, {{employeur.adresse}}, {{employeur.code_postal}} {{employeur.commune}} — SIRET {{employeur.siret}}, code APE {{employeur.naf}},
 
-certifie que **{{salarie.nom_complet}}**, né(e) le {{salarie.date_naissance}} à {{salarie.lieu_naissance}}, demeurant {{salarie.adresse}}, {{salarie.code_postal}} {{salarie.commune}}, a été employé(e) dans notre entreprise dans les conditions suivantes.
+certifie que **{{salarie.nom_complet}}**, né{{salarie.e}} le {{salarie.date_naissance}} à {{salarie.lieu_naissance}}, demeurant {{salarie.adresse}}, {{salarie.code_postal}} {{salarie.commune}}, a été employé{{salarie.e}} dans notre entreprise dans les conditions suivantes.
 
 ARTICLE: Dates d'entrée et de sortie
 Date d'entrée : **{{contrat.debut}}**.

@@ -33,12 +33,12 @@ L'employeur : **{{employeur.raison_sociale}}**, {{employeur.adresse}}, {{employe
 
 **Et**
 
-L'artiste : **{{salarie.nom_complet}}**, né(e) le {{salarie.date_naissance}} à {{salarie.lieu_naissance}}, demeurant {{salarie.adresse}}, {{salarie.code_postal}} {{salarie.commune}}, n° de sécurité sociale {{salarie.nir}}, ci-après dénommé(e) **l'artiste**,
+L'artiste : **{{salarie.nom_complet}}**, né{{salarie.e}} le {{salarie.date_naissance}} à {{salarie.lieu_naissance}}, demeurant {{salarie.adresse}}, {{salarie.code_postal}} {{salarie.commune}}, n° de sécurité sociale {{salarie.nir}}, ci-après dénommé{{salarie.e}} **l'artiste**,
 
 Il a été convenu et arrêté ce qui suit.
 
 ARTICLE: Objet et nature du contrat
-L'artiste est engagé(e) en qualité {{salarie.qualite_de}}**{{salarie.emploi}}** (catégorie d'emploi : {{salarie.categorie}}) pour le spectacle **{{spectacle.titre}}**.
+L'artiste est engagé{{salarie.e}} en qualité {{salarie.qualite_de}}**{{salarie.emploi}}** (catégorie d'emploi : {{salarie.categorie}}) pour le spectacle **{{spectacle.titre}}**.
 
 [si spectacle.numero_objet] Numéro d'objet France Travail du spectacle : {{spectacle.numero_objet}}.
 
@@ -78,7 +78,7 @@ ARTICLE: Formation
 {{mentions.formation}}
 
 ARTICLE: Absence et maladie
-En cas de maladie ou d'empêchement d'assurer une répétition ou une représentation, l'artiste est tenu(e) d'en aviser l'employeur dans un délai de 24 heures en précisant la durée probable de son absence, et de transmettre dans les plus brefs délais un certificat médical.
+En cas de maladie ou d'empêchement d'assurer une répétition ou une représentation, l'artiste est tenu{{salarie.e}} d'en aviser l'employeur dans un délai de 24 heures en précisant la durée probable de son absence, et de transmettre dans les plus brefs délais un certificat médical.
 
 ARTICLE: Obligations de l'artiste
 L'artiste s'engage à se conformer aux horaires de répétition et de représentation, à respecter les consignes de sécurité et à n'accepter aucun engagement incompatible avec les dates ci-dessus.
@@ -90,7 +90,7 @@ ARTICLE: Médecine du travail
 L'artiste déclare avoir satisfait aux obligations relatives à la médecine du travail et communiquera à l'employeur l'attestation annuelle qui lui a été délivrée par cet organisme.
 
 ARTICLE: Assurances
-L'artiste est tenu(e) d'assurer contre tous les risques les objets lui appartenant. L'employeur déclare avoir souscrit les assurances nécessaires à la couverture des risques liés aux représentations du spectacle.
+L'artiste est tenu{{salarie.e}} d'assurer contre tous les risques les objets lui appartenant. L'employeur déclare avoir souscrit les assurances nécessaires à la couverture des risques liés aux représentations du spectacle.
 
 ARTICLE: Droits voisins
 La rémunération ci-dessus couvre la seule prestation de travail. Toute fixation, reproduction ou communication au public de l'interprétation fera l'objet d'une autorisation écrite distincte et, le cas échéant, d'une rémunération séparée.

@@ -51,6 +51,7 @@ marqueurs! {
     SalarieNir = "salarie.nir",
     SalarieEmploi = "salarie.emploi",
     SalarieQualiteDe = "salarie.qualite_de",
+    SalarieAccord = "salarie.e",
     ContratNumero = "contrat.numero",
     ContratDebut = "contrat.debut",
     ContratFin = "contrat.fin",

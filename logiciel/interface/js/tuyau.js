@@ -193,7 +193,7 @@ async function api(route, charge = {}) {
     if (route in lu.lectures) return structuredClone(lireReponse(lu.lectures[route]));
   }
   // Un brouillon ne touche rien autour de lui : il n'attend pas le mois (`Acte::Brouillon`).
-  if (acteDe(route) && acteDe(route) !== "lit" && acteDe(route) !== "brouillon") oublierLeMois();
+  if (["ecrit", "engage"].includes(acteDe(route))) oublierLeMois();
   return appelerMoteur(route, charge);
 }
 
@@ -327,7 +327,7 @@ async function appelerMoteur(route, charge = {}) {
   // ET L'ÉTAT SE RELIT ICI, ET NULLE PART AILLEURS : après une route qui a écrit dans la compagnie, une fois. Pas après un
   // brouillon (la touche du piano ne touche rien autour d'elle), ni après une lecture. Le garde « chaque route se
   // clique » compte les appels de chaque clic.
-  if (d.relire && route !== PORTES?.etat && acteDe(route) !== "brouillon" && typeof relireEtatApresUneEcriture === "function") {
+  if (d.relire && route !== PORTES?.etat && !["brouillon", "note"].includes(acteDe(route)) && typeof relireEtatApresUneEcriture === "function") {
     await relireEtatApresUneEcriture();
   }
   if (!d.ok && d.refus.classe === "EnvoiDeDemo") montrerEnvoiRefuse(d.refus);
