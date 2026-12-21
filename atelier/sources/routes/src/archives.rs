@@ -1163,7 +1163,7 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
                 None => format!("{} — {}", t.titre, t.periode),
             };
             ecran.rangs.push(RangDeLEcran::dit(titre_de_l_etat, dit));
-            ecran.tableaux.push(documents::tableaux_export::ecran(&t));
+            ecran.tableaux.extend(documents::tableaux_export::ecran(&t));
             if !t.sources.is_empty() {
                 let lignes = t.sources.iter().map(|x| crate::ecran::LigneDuDepliant { titre: None, dit: vec![x.clone()] }).collect();
                 ecran.replis.push(crate::ecran::Depliant::de("Sources".to_string(), lignes));
