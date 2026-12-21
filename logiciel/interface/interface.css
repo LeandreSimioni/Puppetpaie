@@ -960,7 +960,7 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
 #voile-mdp { z-index: 55; }
 /* L'envoi refuse d'une fictive ajoutee : au-dessus de la boite du geste. */
 #voile-envoi-refuse { z-index: 56; }
-.boite-mdp input[type="password"] { width: 100%; box-sizing: border-box; font-size: var(--t-texte); }
+.boite-mdp input[type="password"], #boite input[data-mdp] { width: 100%; box-sizing: border-box; font-size: var(--t-texte); }
 
 .message {
   position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);

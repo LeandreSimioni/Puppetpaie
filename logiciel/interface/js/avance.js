@@ -2076,7 +2076,7 @@ async function confirmerLeGeste(c, e) {
     ouvrirBoite(`<h3>${echapper(c.titre)}</h3>
       ${e ? `<div class="encart attention">${htmlDuRefus(e)}</div>` : ""}${encarts(c.encarts || [])}
       ${j ? `<p>${echapper(j.dit)}</p><label>${echapper(j.libelle)} <input data-jour class="jour-du-mois" type="text" inputmode="numeric" value="${echapper(j.propose)}"></label>` : ""}
-      ${c.mot_de_passe ? `<label>${echapper(c.mot_de_passe)} <input data-mdp type="password" autocomplete="current-password"></label>` : ""}
+      ${c.mot_de_passe ? `<label class="champ-boite">${echapper(c.mot_de_passe)}<input data-mdp type="password" autocomplete="current-password"></label>` : ""}
       <div class="actions">
         <button class="secondaire" data-non>${echapper(c.non)}</button>
         <button class="primaire" data-oui>${echapper(c.oui)}</button>
@@ -2091,6 +2091,9 @@ async function confirmerLeGeste(c, e) {
       repondre({ [c.cle]: true, ...(j ? { [j.cle]: x && x.value.trim() ? x.value.trim() : null } : {}), ...(m ? { motdepasse: m.value } : {}) });
       fermerBoite();
     };
+    // Entrée dans la case du mot de passe vaut « oui », comme dans la boîte du mot de passe.
+    const mdp = document.querySelector("#boite [data-mdp]");
+    if (mdp) { mdp.focus(); mdp.onkeydown = (ev) => { if (ev.key === "Enter") document.querySelector("#boite [data-oui]").click(); }; }
   });
   if (rendre) rendre();
   return oui;

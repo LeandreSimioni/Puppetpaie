@@ -550,13 +550,15 @@ const URGENT_IMPOSSIBLE: &str = "Un message urgent ne part que d'une compagnie r
 /// (son branchement est joue), ni la boite sans compagnie (l'accueil).
 fn urgent_possible(ctx: Option<&Contexte>) -> R<bool> {
     let Some(ctx) = ctx else { return Ok(false) };
-    Ok(!compagnie::demo::branchement(&ctx.racine)?.joue())
+    Ok(matches!(compagnie::demo::branchement(&ctx.racine)?, envois::branchement::Branchement::Monde))
 }
 
 /// LA BOITE DE L'URGENT, que le refus porte (`ConfirmerLeGeste`) : ce que fait l'urgent, le mot de passe du logiciel
 /// quand la compagnie le demande aux actes reels, « Envoyer en urgent » (la case `confirme` vraie) ou « Ticket normal »
 /// (fausse). Rien n'est enregistre.
 fn confirmer_l_urgent(ctx: &Contexte) -> R<socle::echec::Echec> {
+    // Sans boite courriel, l'urgent ne partirait pas : le refus le dit avant la boite et le mot de passe.
+    crate::documents::client_courriel(ctx)?;
     let demande = crate::coffre::demande_d_un_acte(&ctx.racine, GESTE_URGENT)?;
     let confirmer = crate::ecran::ConfirmerLeGeste {
         titre: "Message urgent".into(),
@@ -579,7 +581,10 @@ fn envoyer_l_urgent(ctx: &Contexte, texte: &TexteDit, mot_de_passe: Option<&socl
     compagnie::preuve::verifier_preuve(ctx, Some(&compagnie::preuve::Preuve::du_mot_de_passe(mot_de_passe.cloned())), &crate::coffre::demande(&ctx.racine, GESTE_URGENT)?)?;
     let expediteur = client.compte().to_lowercase();
     // La compagnie se nomme quand sa fiche dit son nom ; l'adresse d'ou il part la dit toujours.
-    let nom: String = ctx.entreprise.nommee().map(|n| format!(" ({})", n)).unwrap_or_default();
+    let nom = match ctx.entreprise.nommee() {
+        Some(n) => format!(" ({n})"),
+        None => String::new(),
+    };
     let message = envois::envoi::Message {
         pour: (),
         nom: String::from("PuppetPaie"),
