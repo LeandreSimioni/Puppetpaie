@@ -309,9 +309,6 @@ pub struct Comparaison {
     /// pas des ecarts, la carte de la paie importee les explique a la compagnie ; rien n'en part chez l'editeur. Vide
     /// quand la paie ne se compare pas (`ecarts`, `Err`) : ils remplacent ceux de sa paie quand elle se compare.
     pub connus: Vec<crate::ecarts_connus::EcartConnuConstate>,
-    /// Les annees dont la comparaison a pris l'effectif que les paies reprises proposent, la compagnie ne l'ayant pas dit
-    /// (`Contexte::avec_les_effectifs_proposes`) ; vide : celui de la compagnie, ou aucun.
-    pub effectif_propose: Vec<socle::mois::Annee>,
 }
 
 impl Comparaison {
@@ -540,7 +537,7 @@ pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &Variabl
                 }
                 suivi = Suivi { connus, ..refait };
             }
-            let Suivi { statut, cadre, taux_atmp, rien_de_livre, sorte, non_rattachees, connus, effectif_propose, appliques: _ } = suivi;
+            let Suivi { statut, cadre, taux_atmp, rien_de_livre, sorte, non_rattachees, connus, appliques: _ } = suivi;
             if rien_de_livre && mois.annee() < COMPAREE_TOUJOURS_DES {
                 return None;
             }
@@ -550,7 +547,7 @@ pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &Variabl
                 false => Vec::new(),
             };
             let ecarts = ecarts.map_err(|raison| NonComparee { sorte: SorteDeNonComparaison::du_refus(&raison, rien_de_livre, sorte), raison });
-            Some(Comparaison { empreinte, mois, logiciel, nature, statut, cadre, taux_atmp, ecarts, non_rattachees, connus, effectif_propose })
+            Some(Comparaison { empreinte, mois, logiciel, nature, statut, cadre, taux_atmp, ecarts, non_rattachees, connus })
         })
         .collect()
 }
@@ -644,7 +641,6 @@ struct Suivi {
     sorte: Option<SorteDeNonComparaison>,
     non_rattachees: Vec<String>,
     connus: Vec<crate::ecarts_connus::EcartConnuConstate>,
-    effectif_propose: Vec<socle::mois::Annee>,
     /// Les taux que l'ancien logiciel a appliques aux lignes des ecarts connus constates (`confronter`), auxquels la
     /// paie se refait (`comparer`).
     appliques: Vec<droit::contexte::TauxApplique>,
@@ -701,19 +697,6 @@ fn refaire<'a>(
     // La convention fait la couche du bareme (regle 8) : sans elle, le calcul n'est pas celui de la compagnie.
     if !ctx.entreprise.idcc.est_dite() {
         return Err(a_refaire(c, refus("la convention collective de l'employeur n'est pas renseignée : le calcul n'aurait pas sa couche").reclasser(socle::echec::Classe::Manque)));
-    }
-    // L'EFFECTIF D'UNE ANNEE D'AVANT QUE LA COMPAGNIE N'A PAS DIT (Léandre, 23/11/2026, « B ») : la comparaison prend celui
-    // que « Pour démarrer » propose d'apres les paies reprises (`effectif_repris::effectifs_repris`, le meme calcul), sans
-    // rien ecrire ; ce que la compagnie a ecrit l'emporte (`Contexte::avec_les_effectifs_proposes`). Une annee qui ne se
-    // propose pas reste a dire : le calcul refuse, et la paie se compare quand la compagnie l'a dite.
-    let manquent = ctx.effectif().map_err(|m| a_refaire(c, m))?.a_dire(annee);
-    if !manquent.is_empty() {
-        let (repris, _) = crate::effectif_repris::effectifs_repris(&ctx, &manquent).map_err(|m| a_refaire(c, m))?;
-        let proposes: BTreeMap<socle::mois::Annee, socle::grandeurs::Effectif> = repris.iter().filter_map(|e| e.valeur.map(|v| (e.annee, v))).collect();
-        if !proposes.is_empty() {
-            c.effectif_propose = proposes.keys().copied().collect();
-            ctx = ctx.avec_les_effectifs_proposes(proposes);
-        }
     }
     let brut = imp.objet().carte();
     let salarie = brut.salarie.as_ref().ok_or_else(|| refus("l'engagement importé ne nomme pas son salarié"))?;

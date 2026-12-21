@@ -178,8 +178,7 @@ pub fn declaration(ctx: &Contexte, compagnie: &engagement::variables::VariablesD
     // un grand seuil, que seule une fiche de cinquante salaries et plus atteint (`EffectifsParAnnee::atteint`).
     let assujettie = ctx
         .effectif()?
-        .atteint(SEUIL, declaree)
-        .map_err(|m| m.reformuler(|m| format!("DSN de mars {}, contribution supplementaire a l'apprentissage {} : {}", declaree, n, m)))?;
+        .atteint(SEUIL, declaree);
     if !assujettie {
         return Ok(None);
     }

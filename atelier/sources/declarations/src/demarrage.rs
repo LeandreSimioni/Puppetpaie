@@ -74,15 +74,6 @@ pub struct Manque {
     /// (`routes::rappels::ManqueVu`).
     #[serde(skip)]
     pub depart: Option<droit::fiche::ValeurDeCase>,
-    /// LES ANNEES DONT LA LIGNE DEMANDE L'EFFECTIF (`manques`) : chacune se dit par la route `effectif`, que
-    /// `pour-demarrer` rend en case, pre-remplie de ce que les paies reprises en donnent, et que son « Enregistrer »
-    /// joue (`effectifs`, `routes::rappels::ManqueVu`).
-    #[serde(skip)]
-    pub annees_d_effectif: Vec<socle::mois::Annee>,
-    /// L'EFFECTIF QUE LES PAIES REPRISES DONNENT de ces annees (`engagement::effectif_repris`), un par annee, que `route`
-    /// calcule une fois pour toutes les lignes ; `pour-demarrer` en fait les cases de la ligne.
-    #[serde(skip)]
-    pub effectifs: Vec<engagement::effectif_repris::EffectifRepris>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub phrase: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -95,28 +86,11 @@ pub struct Manque {
 }
 
 /// UNE VALEUR QUE LE MOTEUR PROPOSE pour la case d'une ligne, que la compagnie valide ou corrige : elle s'ecrit comme la
-/// case la tient, la page en remplit la case (un texte ; un jour en AAAA-MM-JJ), et se dit dans la phrase de la ligne
-/// (`dite` : un jour en JJ/MM/AAAA). Une valeur que `trouver` dit deja avec ce qui la fonde (`DejaDite` : le code d'une
-/// case `choix`, que `trouver` nomme par son libelle ; le titre que les bulletins de l'ancien logiciel portent) ne se
-/// redit pas : elle se dit une fois.
+/// case la tient, et la page en remplit la case. `trouver` la dit deja avec ce qui la fonde (le code d'une case `choix`,
+/// que `trouver` nomme par son libelle ; le titre que les bulletins de l'ancien logiciel portent) : elle se dit une fois.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(untagged)]
-pub enum ValeurProposee {
-    Texte(String),
-    Jour(Jour),
-    DejaDite(String),
-}
-
-impl ValeurProposee {
-    /// Ce que la phrase en dit ; `None` : une valeur que `trouver` dit deja.
-    fn dite(&self) -> Option<String> {
-        match self {
-            ValeurProposee::Texte(t) => Some(t.clone()),
-            ValeurProposee::Jour(j) => Some(j.jj_mm_aaaa()),
-            ValeurProposee::DejaDite(_) => None,
-        }
-    }
-}
+#[serde(transparent)]
+pub struct ValeurProposee(pub String);
 
 impl Manque {
     /// Une ligne qui bloque `bloque`, sur la case `remplir` (sans case : ce qui ne se remplit pas dans une fiche) ; aucune
@@ -135,8 +109,6 @@ impl Manque {
             qui: None,
             propose: None,
             depart: None,
-            annees_d_effectif: Vec::new(),
-            effectifs: Vec::new(),
             phrase: None,
             pour: None,
             piece: None,
@@ -340,8 +312,6 @@ fn ligne(m: crate::champs::Manquant, piece: PieceQuiLaPorte, ou: OuRemplir) -> M
         qui,
         propose: None,
         depart: None,
-        annees_d_effectif: Vec::new(),
-        effectifs: Vec::new(),
         phrase: None,
         pour: None,
         piece: Some(piece),
@@ -361,6 +331,7 @@ fn piece_de<F: droit::fiche::FicheSaisie>(f: &F, m: &crate::champs::Manquant) ->
         PieceQuiLaPorte::de_la_case(F::NOM, &m.cle)
     }
 }
+
 
 /// Tout ce qui manque a la compagnie pour ses premiers actes. Vide : rien ne manque. Une ligne dit ce qu'elle bloque
 /// (`bloque`), ou, quand rien ne se refuse sans elle, ce qu'elle sert (`utile`) et ce qui se passe sinon (`sinon`).
@@ -431,7 +402,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
         );
         l.qui = Some(format!("Numéro d'objet {}", objet));
         // Le titre propose se dit dans `trouver`, avec la case et le numero d'objet d'ou il vient : une fois.
-        l.propose = propose.map(ValeurProposee::DejaDite);
+        l.propose = propose.map(ValeurProposee);
         out.push(l);
     }
     // La licence d'entrepreneur de spectacles : la DSN l'ecrit dans chaque contrat (S21.G00.40.049) et refuse sans elle
@@ -442,76 +413,30 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
         let (libelle, aide) = champ(CaseEntreprise::LicenceSpectacle)?;
         out.push(manque_de_la_case(CaseEntreprise::LicenceSpectacle, libelle, "la DSN", aide)?);
     }
-    // L'EFFECTIF, puis le reste du bareme de l'annee : le contexte refuse lui-meme, avec la phrase qui dit ou trouver ce
-    // qui manque. L'effectif a part : le bareme s'arrete au premier refus (le taux AT/MP), et tout doit sortir d'un coup.
-    // La date de la premiere embauche n'est demandee que quand l'effectif ne se connait pas autrement : un seuil d'effectif
-    // n'est franchi qu'apres « cinq années civiles consécutives » (CSS, art. L. 130-1, II,
-    // `atelier/reference/sources/code-de-la-securite-sociale/articles-20261011.md` l. 296), et des taux de chaque paie en
-    // dependent (onze et cinquante salaries) : elle est exigee pour l'effectif de la paie.
-    // Une compagnie plus ancienne dit l'effectif de chaque annee qui manque (`EffectifsParAnnee::a_dire`), tel que l'Urssaf l'a
-    // calcule (L. 130-1, I) : celle qui arrive d'un autre logiciel n'a pas ses comptes rendus de nature 118.
+    // L'EFFECTIF DE LA PAIE ne se demande pas : un effectif inconnu compte sous le seuil (`EffectifsParAnnee::atteint`, Léandre,
+    // 20/12/2026 : « Je voulais que l'on suppose de base moins de 11 », « Pour justement éviter de bloquer ») ; les 118 de
+    // l'Urssaf, les paies reprises et ce que la compagnie dit le font connaitre (`droit::contexte::FichierEffectifs`).
     let effectif = ctx.effectif()?;
     let jour = jour_de_la_premiere_paie(ctx, &effectif);
     let an = jour.annee();
-    let avant = an.precedente()?;
-    // Chaque ligne qui demande l'effectif dit ses annees (`annees_d_effectif`) : chacune a sa case, que la route
-    // `effectif` ecrit, et ce que les paies reprises en donnent s'y propose (`route`). Ce que l'Urssaf a renvoye et ce que la
-    // compagnie a dit ne se demandent pas : ils ne se proposent pas.
-    if !effectif.a_dire(an).is_empty() && effectif.premiere_embauche.is_none() {
-        let (libelle, _) = champ(CaseEntreprise::PremiereEmbauche)?;
-        let m = match effectif.atteint(socle::grandeurs::Effectif::personnes(11), an) {
-            Err(m) => m.phrase,
-            Ok(_) => format!("L'effectif de {} n'est pas connu.", avant),
-        };
-        let mut l = manque_de_la_case(CaseEntreprise::PremiereEmbauche, libelle, "l'effectif de toute paie (seuils de 11 et 50 salariés)", m)?;
-        l.annees_d_effectif = effectif.a_dire(an);
-        out.push(l);
-    } else if let Some(manquent) = annees_d_avant_a_dire(&effectif, an) {
-        let annees = manquent.iter().map(socle::mois::Annee::to_string).collect::<Vec<_>>().join(", ");
-        let mut l = Manque::bloquante(
-            "effectif",
-            format!("L'effectif de {}", annees),
-            "l'effectif de toute paie (seuils de 11 et 50 salariés)",
-            CaseARemplir::page(OuRemplir::Entreprise),
-            "Ces années sont d'avant PuppetPaie : leur effectif se dit tel que l'Urssaf l'a calculé (l'effectif annuel moyen de l'année, sur le compte rendu « Effectifs » de nature 118 reçu au début de l'année suivante). Le compte rendu 118 de l'Urssaf le remplace à son arrivée.".to_string(),
-        );
-        l.annees_d_effectif = manquent;
-        out.push(l);
-    }
     // LE CSE, la ou la convention en fait dependre une contribution (`par_representation` : le FNAS de la CCNEAC,
     // article III.3.1) et seulement quand l'effectif de la paie compte au moins onze salaries : en dessous, la question
     // ne se pose pas (III.3.1.b, `droit::bareme::representation_du_personnel`). Il ne se lit qu'avec la cle de l'effectif
     // (`droit::contexte::EffectifsParAnnee::cse`). Un bareme qui ne se lit pas se dit plus bas, ce qui lui manque.
     let bareme = ctx.bareme(&jour);
     let cle = droit::fiche::CasePieceEntreprise::RepresentationPersonnel;
-    // C'est l'effectif de la paie (celui de l'annee d'avant, L. 130-1, I) qui decide (III.3.1.a et b) : inconnu, c'est
-    // lui que la contribution demande, pas le CSE.
+    // C'est l'effectif de la paie (celui de l'annee d'avant, L. 130-1, I) qui decide (III.3.1.a et b) : inconnu, la
+    // compagnie compte sous onze salaries, et le CSE ne se demande pas.
     match bareme {
         Ok(b) if par_representation(&b) => {
             let cse = effectif.cse(an);
             let dit = cse.as_ref().is_some_and(|k| ent.cse.ouvrir(k).representation_personnel.est_dite());
-            match effectif.valeur(an) {
-                Some(e) if e >= socle::grandeurs::Effectif::personnes(11) && cse.is_some() && !dit => {
-                    let (libelle, aide) = champ(cle)?;
-                    out.push(manque_de_la_case(cle, libelle, "la contribution au FNAS de chaque paie", aide)?);
-                }
-                // Sans la cle, l'effectif d'une des cinq annees d'avant manque : `a_dire` l'a demande plus haut.
-                Some(_) => {}
-                None => {
-                    let mut l = Manque::bloquante(
-                        "effectif",
-                        format!("L'effectif de {}", avant),
-                        "la contribution au FNAS de chaque paie",
-                        CaseARemplir::page(OuRemplir::Entreprise),
-                        format!("La CCNEAC fixe la contribution au FNAS par l'effectif (article III.3.1) : celui de {} tel que l'Urssaf l'a calculé (compte rendu « Effectifs » de nature 118).", avant),
-                    );
-                    l.annees_d_effectif = vec![avant];
-                    out.push(l);
-                }
+            if effectif.valeur(an).is_some_and(|e| e >= socle::grandeurs::Effectif::personnes(11)) && cse.is_some() && !dit {
+                let (libelle, aide) = champ(cle)?;
+                out.push(manque_de_la_case(cle, libelle, "la contribution au FNAS de chaque paie", aide)?);
             }
         }
         Ok(_) => {}
-        // L'effectif qui manque est demande plus haut.
         Err(e) => match e.classe {
             Some(Classe::TauxAtmpAbsent) => out.push(manque_de_la_case(CaseEntreprise::TauxAtmp, format!("Le taux AT/MP {}", an), "toute paie", e.phrase)?),
             Some(Classe::EffectifAbsent) => {}
@@ -672,7 +597,7 @@ fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
         let (propose, trouver) = match professions.as_deref() {
             None => (None, format!("{} ; le logiciel n'a pas la déduction forfaitaire spécifique de {} : dites la profession du salarié, si la compagnie l'abat.", debut, an)),
             Some([]) => (None, format!("{} : aucune profession n'a ce taux en {} ; dites la sienne, si la compagnie l'abat.", debut, an)),
-            Some([(p, libelle)]) => (Some(ValeurProposee::DejaDite(p.to_string())), format!("{} : en {}, c'est le taux de la profession « {} ». Validez-la ou corrigez-la.", debut, an, libelle)),
+            Some([(p, libelle)]) => (Some(ValeurProposee(p.to_string())), format!("{} : en {}, c'est le taux de la profession « {} ». Validez-la ou corrigez-la.", debut, an, libelle)),
             Some(plusieurs) => (
                 None,
                 format!(
@@ -698,12 +623,6 @@ fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
     Ok(out)
 }
 
-/// Les annees d'avant PuppetPaie dont l'effectif manque (`EffectifsParAnnee::a_dire`) quand la premiere embauche est dite, et
-/// qu'elle ne remplace donc pas ; aucune sinon.
-fn annees_d_avant_a_dire(effectif: &droit::contexte::EffectifsParAnnee, an: socle::mois::Annee) -> Option<Vec<socle::mois::Annee>> {
-    let manquent = effectif.a_dire(an);
-    (!manquent.is_empty() && effectif.premiere_embauche.is_some()).then_some(manquent)
-}
 
 /// LE JOUR DONT « POUR DEMARRER » LIT LE BAREME : celui de la premiere paie qui viendra. Une compagnie dont la premiere
 /// embauche est dans une annee qui n'a pas commence ne paie rien avant elle : c'est le bareme de cette annee-la, son taux
@@ -721,22 +640,6 @@ fn par_representation(b: &droit::forme_bareme::Pile) -> bool {
     b.contributions_conventionnelles.iter().flatten().any(|c| c.par_representation.as_ref().is_some_and(|p| !p.is_empty()))
 }
 
-/// L'EFFECTIF QUE « POUR DEMARRER » DEMANDE (sa ligne `effectif`, `manques`) : celui des annees d'avant PuppetPaie qui
-/// manquent (`annees_d_avant_a_dire`), ou celui de l'annee d'avant que la contribution au FNAS lit quand il n'est pas
-/// connu.
-pub fn effectif_a_dire(ctx: &Contexte) -> R<bool> {
-    let effectif = ctx.effectif()?;
-    let jour = jour_de_la_premiere_paie(ctx, &effectif);
-    let an = jour.annee();
-    if annees_d_avant_a_dire(&effectif, an).is_some() {
-        return Ok(true);
-    }
-    Ok(match ctx.bareme(&jour) {
-        Ok(b) => par_representation(&b) && effectif.valeur(an).is_none(),
-        // Un bareme qui ne se lit pas a sa propre ligne (`bareme`, `manques`) : ce n'est pas l'effectif qu'elle demande.
-        Err(_) => false,
-    })
-}
 
 /// LA LIGNE QUI DEMANDE LES CONGES ACQUIS AVANT PUPPETPAIE d'un salarie au mois (`salarie`, `nom` tel que l'ecran le dit),
 /// paye ici depuis `depuis` : la case `conges_reprise` de sa fiche, ou elle mene. « Pour démarrer » la dit, et la carte
@@ -910,69 +813,17 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
         }
         lignes.extend(natures_par_une_dsn(ctx, natures_a_dire));
     }
-    // L'EFFECTIF QUE LES PAIES REPRISES DONNENT (`engagement::effectif_repris`), calcule une fois pour les annees que les
-    // lignes demandent, et rendu a chacune pour les siennes ; avec lui, la date de la premiere embauche que les pieces
-    // reprises disent, proposee dans sa case (la compagnie la valide ou la corrige : rien ne s'ecrit sans son geste).
-    let mut demandees: Vec<socle::mois::Annee> = lignes.iter().flat_map(|l| l.annees_d_effectif.iter().copied()).collect();
-    demandees.sort();
-    demandees.dedup();
-    let premiere_embauche = Some(CaseDeFiche::from(CaseEntreprise::PremiereEmbauche));
-    // D'ou vient la date proposee pour la premiere embauche : la ligne de sa case le dit, a la page comme en ligne de commande.
-    let mut d_ou_l_embauche: Option<String> = None;
-    // Des paies reprises qui ne se lisent pas ne proposent rien : la ligne demande l'effectif sans proposition.
-    let des_paies_reprises = match demandees.is_empty() {
-        true => None,
-        false => de_cote(engagement::effectif_repris::effectifs_repris(ctx, &demandees))?,
-    };
-    if let Some((repris, embauche)) = des_paies_reprises {
-        d_ou_l_embauche = embauche.as_ref().map(|e| e.d_ou.clone());
-        for l in lignes.iter_mut() {
-            l.effectifs = repris.iter().filter(|e| l.annees_d_effectif.contains(&e.annee)).cloned().collect();
-            if l.remplir.ou == OuRemplir::Entreprise && l.remplir.case == premiere_embauche {
-                l.propose = embauche.as_ref().map(|e| ValeurProposee::Jour(e.jour));
-                // Sans date de premiere embauche et sans aucune paie reprise de ces annees, la date suffit : l'effectif
-                // ne se demande que pour les annees depuis l'embauche, que la ligne de l'effectif dira une fois la date
-                // ecrite.
-                if !l.effectifs.iter().any(|e| e.paies_reprises) {
-                    l.effectifs.clear();
-                }
-            }
-        }
-    }
     for l in lignes.iter_mut() {
         let pour = match (&l.bloque, &l.utile, &l.sinon) {
             (Some(b), _, _) => format!("case exigée pour {}", b),
             (None, Some(u), Some(s)) => format!("utile pour {} ; sinon, {}", u, s),
             _ => return Err(socle::refus!("La ligne « {} » de « Pour démarrer » ne dit ni ce qu'elle bloque ni ce qu'elle sert : le signaler au développeur.", l.libelle)),
         };
-        // Une valeur que le moteur propose (`propose`) se dit dans la phrase : la ligne de commande la lit comme l'ecran.
-        let de_l_embauche = match (&l.propose, &d_ou_l_embauche) {
-            (Some(p), Some(d)) if l.remplir.ou == OuRemplir::Entreprise && l.remplir.case == premiere_embauche =>p.dite().map(|p| format!(" Proposé : « {} », {}. Validez-la ou corrigez-la.", p, d)),
-            _ => None,
-        };
-        let propose: String = match &de_l_embauche {
-            Some(p) => p.clone(),
-            None => l.propose.iter().filter_map(ValeurProposee::dite).map(|p| format!(" Proposé : « {} ».", p)).collect(),
-        };
-        // L'effectif que les paies reprises donnent, annee par annee, ou ce qui manque pour le calculer ; ce que la
-        // compagnie valide avec ces valeurs (`EffectifRepris::reserves`, le meme d'une annee a l'autre) se dit une fois.
-        let effectifs: String = l.effectifs.iter().map(|e| format!(" {}", e.phrase)).collect();
-        let mut reserves: Vec<&'static str> = Vec::new();
-        for r in l.effectifs.iter().flat_map(|e| e.reserves.iter().copied()) {
-            if !reserves.contains(&r) {
-                reserves.push(r);
-            }
-        }
-        let reserves: String = reserves.iter().map(|r| format!(" {}", r)).collect();
-        l.phrase = Some(format!("{} › {} : {}.{}{}{}", l.endroit(), l.libelle, pour, propose, effectifs, reserves));
+        l.phrase = Some(format!("{} › {} : {}.", l.endroit(), l.libelle, pour));
         let mut c = pour.chars();
         let initiale: String = c.next().into_iter().flat_map(char::to_uppercase).collect();
-        // La page montre `pour` sous la ligne : la provenance de la date proposee et ce que valident les effectifs
-        // proposes s'y lisent.
-        l.pour = Some(match de_l_embauche {
-            Some(d) => format!("{}{}.{}{}", initiale, c.as_str(), d, reserves),
-            None => format!("{}{}.{}", initiale, c.as_str(), reserves),
-        });
+        // La page montre `pour` sous la ligne.
+        l.pour = Some(format!("{}{}.", initiale, c.as_str()));
     }
     let (par_une_dsn, mut lignes): (Vec<Manque>, Vec<Manque>) = match repris {
         Some(CeQueLImportARepris::SansDsn { .. }) => lignes.into_iter().partition(|l| l.piece == Some(PieceQuiLaPorte::Dsn)),

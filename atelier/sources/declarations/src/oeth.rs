@@ -425,13 +425,13 @@ pub fn smic_au_31_decembre(millesime: Annee) -> R<MontantUnitaire> {
 }
 
 /// L'effectif dit-il l'entreprise assujettie pour ce millesime ? Le code A04 du 118 l'emporte s'il est la et sous le
-/// seuil ; sinon la regle des cinq ans (L. 130-1, II, CSS) : un effectif qu'elle ne departage pas refuse, en disant
-/// quelles annees manquent (`EffectifsParAnnee::atteint`).
+/// seuil ; sinon la regle des cinq ans (L. 130-1, II, CSS) : un effectif inconnu compte sous le seuil
+/// (`EffectifsParAnnee::atteint`).
 fn assujetti_selon_l_effectif(ctx: &Contexte, millesime: Annee) -> R<bool> {
     if let Some(a04) = crate::csa::effectif_du_118(ctx.effectifs_ecrits()?, millesime, droit::contexte::TypeDeParametreNeores::EffectifOeth) {
         if a04 < SEUIL {
             return Ok(false);
         }
     }
-    ctx.effectif()?.atteint(SEUIL, millesime.suivante()?).map_err(|m| m.reformuler(|m| format!("Déclaration OETH de {} : {}", millesime, m)))
+    Ok(ctx.effectif()?.atteint(SEUIL, millesime.suivante()?))
 }

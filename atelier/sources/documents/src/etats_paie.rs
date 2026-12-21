@@ -1730,17 +1730,51 @@ pub fn reduction_generale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 
 // ===================================================== 10. les assiettes
 
-/// Les assiettes que l'etat nomme, dans son ordre ; les autres suivent sous leur nom.
-const ASSIETTES: [(Assiette, &str); 8] = [
-    (Assiette::Brut, "Brut"),
-    (Assiette::BrutCs, "Assiette Congés Spectacles"),
-    (Assiette::Csg, "Assiette CSG/CRDS"),
-    (Assiette::BrutX115, "Brut majoré 115 %"),
-    (Assiette::BrutX110, "Brut majoré 110 %"),
-    (Assiette::Apec, "Assiette APEC"),
-    (Assiette::Cet, "Assiette CET"),
-    (Assiette::BrutDfs, "Brut après DFS"),
-];
+/// LE TITRE DE LA COLONNE D'UNE ASSIETTE, dans l'etat des assiettes : chaque assiette a le sien, en mots de qui le lit
+/// (le compilateur tient la liste entiere).
+fn titre_de_l_assiette(a: Assiette) -> &'static str {
+    match a {
+        Assiette::Brut => "Brut",
+        Assiette::BrutCs => "Assiette Congés Spectacles",
+        Assiette::Csg => "Assiette CSG/CRDS",
+        Assiette::BrutX115 => "Brut majoré 115 %",
+        Assiette::BrutX110 => "Brut majoré 110 %",
+        Assiette::BrutDfs => "Brut après DFS",
+        Assiette::BrutX115Dfs => "Brut majoré 115 % après DFS",
+        Assiette::BrutX110Dfs => "Brut majoré 110 % après DFS",
+        Assiette::T1Journaliere => "Tranche 1 (plafond du jour)",
+        Assiette::T2Journaliere => "Tranche 2 (plafond du jour)",
+        Assiette::T2PrevoyanceJournaliere => "Tranche 2 prévoyance (plafond du jour)",
+        Assiette::Apec => "APEC (plafond du jour)",
+        Assiette::ApecT2Journaliere => "APEC tranche 2 (plafond du jour)",
+        Assiette::Cet => "CET (plafond du jour)",
+        Assiette::T1Annuelle => "Tranche 1 (plafond de l'année)",
+        Assiette::T2Annuelle => "Tranche 2 (plafond de l'année)",
+        Assiette::CetAnnuelle => "CET (plafond de l'année)",
+        Assiette::T1Mensuelle => "Tranche 1 (plafond du mois)",
+        Assiette::T1MensuelleX115 => "Tranche 1 majorée 115 % (plafond du mois)",
+        Assiette::T2Mensuelle => "Tranche 2 (plafond du mois)",
+        Assiette::ApecMensuelle => "APEC (plafond du mois)",
+        Assiette::CetMensuelle => "CET (plafond du mois)",
+        Assiette::T1T2Mensuelle => "Tranches 1 et 2 (plafond du mois)",
+        Assiette::T2Conventionnelle => "Tranche 2 prévoyance (plafond du mois)",
+        Assiette::PssPeriode => "Plafond de la période (forfait santé)",
+        Assiette::BrutChomage => "Brut chômage et AGS",
+        Assiette::BrutPlafonne => "Brut plafonné",
+        Assiette::BrutX115Plafonne => "Brut majoré 115 % plafonné",
+        Assiette::BrutPlafonneDfs => "Brut plafonné après DFS",
+        Assiette::BrutX115PlafonneDfs => "Brut majoré 115 % plafonné après DFS",
+        Assiette::ForfaitSocial => "Assiette forfait social",
+        Assiette::Zero => "Sans assiette",
+        Assiette::RemunerationPercueHorsEna => "Rémunération perçue (absence)",
+        Assiette::RemunerationHabituelleHorsEna => "Rémunération habituelle (absence)",
+        Assiette::HeuresEnPlus => "Heures en plus",
+        Assiette::HeuresEnPlusHeures => "Heures en plus (nombre)",
+        Assiette::HeuresEnPlusExonere => "Heures en plus, net exonéré",
+        Assiette::IjSubrogeesNettes => "IJ subrogées nettes",
+        Assiette::IjSubrogeesAssiettePas => "IJ subrogées, assiette PAS",
+    }
+}
 
 /// Les assiettes de cotisation de chaque paie de la periode, et son plafond.
 pub fn assiettes(ctx: &Contexte, d: &Demande) -> R<Tableau> {
@@ -1784,15 +1818,8 @@ pub fn assiettes(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         }
     }
     let mut cols = vec![C::Mois.colonne(), C::Salarie.colonne(), C::Contrat.colonne()];
-    for (k, lib) in ASSIETTES {
-        if vues.contains(&k) {
-            cols.push(C::DeLAssiette(k).titree(lib));
-        }
-    }
-    for k in &vues {
-        if !ASSIETTES.iter().any(|(a, _)| a == k) {
-            cols.push(C::DeLAssiette(*k).colonne());
-        }
+    for k in Assiette::TOUTES.iter().copied().filter(|k| vues.contains(k)) {
+        cols.push(C::DeLAssiette(k).titree(titre_de_l_assiette(k)));
     }
     cols.push(C::Plafond.colonne());
     let mut t = Tableau::nouveau(EtatDExport::Assiettes, "Assiettes de cotisation", p.libelle.clone());

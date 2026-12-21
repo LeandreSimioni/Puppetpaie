@@ -1,6 +1,6 @@
-/* LES EXPORTS : l'écran que rend la route `exports-ecran`, posé par le dessinateur commun (js/avance.js) : un état
-   (un tableau des paies), les documents d'un salarié, les heures et cachets ; chacun se déplie sur la lecture qui le
-   rend. Rien ne part d'ici sans son geste. */
+/* LES EXPORTS : l'écran que rend la route `exports-ecran`, posé par le dessinateur commun (js/avance.js) : un rang par
+   besoin de l'employeur (son comptable, les salaires, les caisses…, les papiers d'un salarié, les heures d'un
+   intermittent) ; chacun se déplie sur la lecture qui le rend. Rien ne part d'ici sans son geste. */
 "use strict";
 
 /** L'écran des Exports ; venu d'une fiche salarié (« Exporter ses documents »), ses documents s'ouvrent, lui coché. */

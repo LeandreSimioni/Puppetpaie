@@ -45,9 +45,10 @@ brut de ce que l'archive ne contient pas (la fiche 692, deux pages de net-entrep
   (`envois::releve_retours::HORIZON_DU_RELEVE_COMPLET`), et un retour qu'il a retenu à reprendre, publié depuis plus
   longtemps, en sort, noté vu, chez l'éditeur comme un retour retiré (`envois::releve_retours::hors_de_l_horizon`).
 - §8.3 « Contraintes de polling » (p. 93-94) : l'intervalle entre deux recherches (en-tête `Expires`) et l'étendue
-  d'une plage (en-tête `Accept-Ranges`) ; 429 quand on ne les respecte pas (§9.1.1, p. 95). Le relevé des retours ne
-  lit pas l'`Accept-Ranges` (v6.9 l. 5155-5164, dont l'exemple est `minutes=0-60`) : il découpe sa plage par journée
-  (`envois::releve_retours::tranches`). Aucun texte ne fixe une journée pour les retours ; le seul « 24h » écrit est
+  d'une plage (en-tête `Accept-Ranges`) ; 429 quand on ne les respecte pas (§9.1.1, p. 95). Le relevé des retours lit
+  les deux sur chaque recherche en succès (`envois::releve_retours::Cadence`, v6.9 l. 5134-5164) : le relevé complet
+  n'appelle pas avant l'heure d'`Expires`, et ses tranches prennent l'étendue maximum d'`Accept-Ranges`. Avant la
+  première réponse, une tranche est d'une journée : aucun texte ne la fixe pour les retours, le seul « 24h » écrit est
   celui de la consultation des **dépôts** (§3.3.1, « La plage de recherche est limitée à 24h », v6.9 l. 1393).
   INFERENCE : une journée est l'étendue que le service accepte de fait, les relevés réels passent ainsi.
 - §3.4.2 « Recherche par déclarant et plage horaire » (v6.9 l. 1608-1619) : le début et la fin de la plage sont

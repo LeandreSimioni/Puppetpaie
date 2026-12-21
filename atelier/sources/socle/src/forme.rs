@@ -487,12 +487,14 @@ impl Objet {
         self.0.keys().map(String::as_str).collect()
     }
 
-    /// LA CASE `cle` EST-ELLE ECRITE VIDE ? Ecrite nulle, ou un texte blanc. Absente, elle n'est pas ecrite : une charge
-    /// qui ne la porte pas est mal faite, pas laissee vide.
+    /// LA CASE `cle` EST-ELLE ECRITE VIDE ? Ecrite nulle, un texte blanc, ou une liste sans element (des cases a cocher
+    /// dont aucune n'est cochee). Absente, elle n'est pas ecrite : une
+    /// charge qui ne la porte pas est mal faite, pas laissee vide.
     pub fn ecrite_vide(&self, cle: &str) -> bool {
         match self.0.get(cle) {
             Some(Value::Null) => true,
             Some(Value::String(s)) => s.chars().all(blanc),
+            Some(Value::Array(a)) => a.is_empty(),
             None | Some(_) => false,
         }
     }

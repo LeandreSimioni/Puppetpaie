@@ -2,10 +2,11 @@
 //! (`compagnie::incidents`), pour que la table de lecture (`bulletins-lecture-base.json`) apprenne sa forme. Rien ne
 //! s'en demande a la personne : l'encart de l'import dit seulement quels documents ne sont pas repris, et pourquoi.
 //!
-//! CE QUI EST ACCEPTE SANS ETRE LU : un PDF qui a du texte (`tri::Sorte::PdfTexte`) dont le compte rendu dit qu'il n'est
-//! pas repris (`bulletins::non_repris`). Un scan (`PdfSansTexte`) et un fichier qui n'est ni PDF, ni DSN, ni AEM sont
-//! refuses a l'ecran avec leur raison (`tri`) : ils ne font pas d'incident. Un contrat que PuppetPaie a fait
-//! (`tri::Sorte::Contrat`) se dit tel a l'ecran, sans incident : un contrat n'apprend rien a la table de lecture.
+//! CE QUI EST ACCEPTE SANS ETRE LU : un PDF qui a du texte (`tri::Sorte::PdfTexte`) dont une page au moins n'est pas
+//! reprise (`Sort::non_repris`) ; seules ses pages non lues partent. Un scan (`PdfSansTexte`) et un fichier qui n'est ni
+//! PDF, ni DSN, ni AEM sont refuses a l'ecran avec leur raison (`tri`) : ils ne font pas d'incident. Un contrat, que
+//! PuppetPaie l'ait fait (`tri::Sorte::Contrat`) ou qu'un autre logiciel l'ait fait (`Sort::Contrat`), se dit tel a
+//! l'ecran, sans incident : un contrat n'apprend rien a la table de lecture.
 //!
 //! UNE VALEUR QU'UNE DSN PORTE ET QUI NE SE LIT PAS (`dsn_lue::NonLue`) part de meme, une fois par rubrique et par ce
 //! qu'elle attendait : la DSN est lue au mieux, sa case reste vide (et se demande la ou elle manque), et l'editeur voit
@@ -156,17 +157,34 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
     let mut vues: HashSet<incidents::CleDIncident> = HashSet::new();
     let mut notes = 0;
     for (f, c) in lu.tri.fichiers.iter().zip(cr.iter()) {
-        if f.sorte != Sorte::PdfTexte || !c.sort.non_repris() {
+        // LES PAGES QUI PARLENT A L'EDITEUR (`PourLEditeur`), et elles seules : celles que le lecteur n'a pas lues, et deux
+        // bulletins de la meme paie qui different (une lecture a peut-etre pris une colonne pour une autre). Une page lue,
+        // reprise ou mise de cote pour ce qu'elle dit (un salarie sans nom), n'apprend rien a la table de lecture.
+        // Un document dont rien ne se lit page par page (son texte ne se releve pas) part entier.
+        let a_voir: BTreeSet<usize> = c
+            .pages
+            .iter()
+            .filter(|p| p.pour_l_editeur.is_some())
+            .map(|p| p.page)
+            .collect();
+        let tout = c.pages.is_empty();
+        if f.sorte != Sorte::PdfTexte || !(if tout { c.sort.non_repris() } else { !a_voir.is_empty() }) {
             continue;
         }
         // Un texte que la fabrique ne releve pas part tel : la raison, masquee comme le reste.
-        let pages = match fabrique_pdf::lecture::texte(&f.disque) {
-            Ok((pages, _)) => pages.iter().map(fabrique_pdf::texte::TexteDePage::montre).collect(),
-            Err(r) => vec![format!("le texte du document ne se relève pas : {}", r.phrase)],
+        let pages: Vec<(usize, String)> = match fabrique_pdf::lecture::texte(&f.disque) {
+            Ok((pages, _)) => pages
+                .iter()
+                .enumerate()
+                .map(|(k, p)| (k + 1, fabrique_pdf::texte::TexteDePage::montre(p)))
+                .filter(|(n, _)| tout || a_voir.contains(n))
+                .collect(),
+            Err(r) => vec![(1, format!("le texte du document ne se relève pas : {}", r.phrase))],
         };
         let logiciel = c.pages.iter().find_map(|p| p.infos.logiciel.clone());
         let logiciel = logiciel.as_ref().map(engagement::importe::LogicielDUnBulletin::as_str);
-        let genre = format!("document non lu : famille {}", famille(pages.first().map(String::as_str), logiciel, voc));
+        // La famille se tire de la premiere page a voir : c'est sa forme que la table de lecture ne connait pas.
+        let genre = format!("document non lu : famille {}", famille(pages.first().map(|(_, p)| p.as_str()), logiciel, voc));
         let empreinte = incidents::empreinte(incidents::LOGICIEL, OU, &genre);
         if deja.contains(&empreinte) || !vues.insert(empreinte) {
             continue;
@@ -174,20 +192,22 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
         let forme: Vec<FormeDePage> = c
             .pages
             .iter()
-            .map(|p| {
+            .filter_map(|p| {
                 use import::reponse::PourLEditeur;
-                let (raison, deux_bulletins) = match &p.pour_l_editeur {
-                    Some(PourLEditeur::Lecteur(detail)) => (detail.as_str(), None),
-                    Some(PourLEditeur::DeuxBulletins(d)) => ("un autre bulletin donne d'autres montants pour la même paie", Some(*d)),
-                    None => (p.raison.as_str(), None),
+                let (raison, deux_bulletins) = match p.pour_l_editeur.as_ref()? {
+                    PourLEditeur::Lecteur(detail) => (detail.as_str(), None),
+                    PourLEditeur::DeuxBulletins(d) => ("un autre bulletin donne d'autres montants pour la même paie", Some(*d)),
                 };
-                FormeDePage { page: p.page, sort: p.sort, raison: masquer_avec(raison, voc), deux_bulletins, releve: f.pages.get(p.page.saturating_sub(1)) }
+                Some(FormeDePage { page: p.page, sort: p.sort, raison: masquer_avec(raison, voc), deux_bulletins, releve: f.pages.get(p.page.saturating_sub(1)) })
             })
             .collect();
-        let detail = Detail { sort: c.sort, logiciel, pages: pages.len(), forme, raison: masquer_avec(&c.raison, voc) };
-        let texte: Vec<String> = pages.iter().enumerate().map(|(k, p)| format!("--- page {} ---\n{}", k + 1, masquer_avec(p.trim_end(), voc))).collect();
+        let detail = Detail { sort: c.sort, logiciel, pages: c.pages.len().max(pages.len()), forme, raison: masquer_avec(&c.raison, voc) };
+        let texte: Vec<String> = pages.iter().map(|(n, p)| format!("--- page {} ---\n{}", n, masquer_avec(p.trim_end(), voc))).collect();
         let trace = tete(&texte.join("\n"), TRACE_MAX);
-        let resume = format!("Import : un document accepté n'a pas été lu (« {} »). Sa forme, masquée.", c.sort.en_mots().1);
+        let resume = match tout || a_voir.len() == c.pages.len() {
+            true => format!("Import : un document accepté n'a pas été lu (« {} »). Sa forme, masquée.", c.sort.en_mots().1),
+            false => format!("Import : {} page(s) d'un document de {} pages sont à voir : non lues, ou deux bulletins de la même paie qui diffèrent. Leur forme, masquée.", a_voir.len(), c.pages.len()),
+        };
         let note = incidents::Note {
             nature: incidents::LOGICIEL,
             resume: &resume,

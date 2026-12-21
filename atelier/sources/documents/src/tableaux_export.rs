@@ -1070,19 +1070,39 @@ fn rangees(t: &Tableau) -> Vec<(&Ligne, SorteDeRangee)> {
     out
 }
 
+/// AU PLUS TANT DE COLONNES APRES LA TETE dans un tableau que l'ecran montre : au-dela, il ne tient pas dans sa boite
+/// (trois pas entre deux colonnes, la charte de la page) et se montre en plusieurs (`ecran`).
+const COLONNES_PAR_TABLEAU: usize = 10;
+
 /// CE QUE L'ECRAN DIT DU TABLEAU `t`, tel qu'il se lit (`socle::ecran::TableauRendu`) : ses colonnes (a droite celles
 /// d'un nombre), puis ses rangees dans l'ordre de ses fichiers (`rangees`), chaque section precedee de son libelle
-/// quand il y en a plusieurs ; chaque cellule deja dite, comme au fichier.
-pub fn ecran(t: &Tableau) -> socle::ecran::TableauRendu {
+/// quand il y en a plusieurs ; chaque cellule deja dite, comme au fichier. Un tableau large (plus de
+/// `COLONNES_PAR_TABLEAU` colonnes apres sa tete, celles qui precedent son premier nombre) se montre en plusieurs, a
+/// parts egales, chacun avec la tete : on y lit encore de qui est chaque rangee. Le fichier, lui, garde toutes ses
+/// colonnes.
+pub fn ecran(t: &Tableau) -> Vec<socle::ecran::TableauRendu> {
+    let tete = t.colonnes.iter().take_while(|c| !c.a_droite()).count();
+    let reste = t.colonnes.len() - tete;
+    let parts = reste.div_ceil(COLONNES_PAR_TABLEAU).max(1);
+    let par = reste.div_ceil(parts);
+    (0..parts)
+        .map(|k| (0..tete).chain(tete + k * par..(tete + (k + 1) * par).min(t.colonnes.len())).collect::<Vec<_>>())
+        .map(|g| ecran_des_colonnes(t, &g))
+        .collect()
+}
+
+/// Le tableau `t` que l'ecran montre, de ses seules colonnes `g` (leurs rangs, dans l'ordre).
+fn ecran_des_colonnes(t: &Tableau, g: &[usize]) -> socle::ecran::TableauRendu {
     use socle::ecran::{ColonneRendue, RangeeRendue, TableauRendu};
-    let colonnes = t.colonnes.iter().map(|c| ColonneRendue { libelle: c.libelle.clone().into(), a_droite: c.a_droite(), discrete: false, parties: &[], visee: false, pastille: false, fichier: false }).collect();
-    let rangee = |l: &Ligne, sorte: SorteDeRangee| RangeeRendue::de(sorte, t.colonnes.iter().map(|c| Some(cellule_lisible(l, c, sorte)).filter(|s| !s.is_empty())).collect());
+    let cols: Vec<&Colonne> = g.iter().map(|&i| &t.colonnes[i]).collect();
+    let colonnes = cols.iter().map(|c| ColonneRendue { libelle: c.libelle.clone().into(), a_droite: c.a_droite(), discrete: false, parties: &[], visee: false, pastille: false, fichier: false }).collect();
+    let rangee = |l: &Ligne, sorte: SorteDeRangee| RangeeRendue::de(sorte, cols.iter().map(|c| Some(cellule_lisible(l, c, sorte)).filter(|s| !s.is_empty())).collect());
     let plusieurs = t.sections.len() > 1;
     let mut out = Vec::new();
     for s in &t.sections {
         if plusieurs && !s.libelle.is_empty() {
             // Le libelle de la section, seul sur sa rangee, appuye comme un sous-total.
-            out.push(RangeeRendue::de(SorteDeRangee::SousTotal, std::iter::once(Some(s.libelle.clone())).chain(t.colonnes.iter().skip(1).map(|_| None)).collect()));
+            out.push(RangeeRendue::de(SorteDeRangee::SousTotal, std::iter::once(Some(s.libelle.clone())).chain(cols.iter().skip(1).map(|_| None)).collect()));
         }
         out.extend(s.a_plat().into_iter().map(|(l, sorte)| rangee(l, sorte)));
         if plusieurs && t.sous_totaux {

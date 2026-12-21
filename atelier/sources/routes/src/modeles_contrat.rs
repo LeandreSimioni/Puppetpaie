@@ -134,7 +134,7 @@ pub const ROUTES: &[Fiche] = &[
     ),
     fiche(
         Route::ApercuModeleContrat,
-        "Faire le PDF du contrat ou de l'avenant d'un modèle, rempli d'un engagement.",
+        "Faire le PDF d'un modèle de contrat ou d'avenant, rempli ou à trous.",
         &ChargeApercu::CHARGE,
         r#"{"nature":"cddu_spectacle","id":"m1","partie":"avenant","engagement":null}"#,
         "phrase, apres (garder : l'écran reste), fichier_ecrit (le PDF de l'aperçu : son chemin, et de quoi le télécharger ou ouvrir son dossier)",
@@ -1127,18 +1127,19 @@ fn lire(ctx: &Contexte, c: ChargeLire, devant: &str) -> R<Modeles> {
 /// L'APERCU D'UN MODELE : `{nature, id, partie, engagement}`, le PDF du contrat de cet engagement (le plus recent sans
 /// lui) fait avec ce modele, ou d'un avenant n° 1 a ce contrat, date du jour, qui cite son premier article sans le
 /// changer ; dans `sorties/apercus/`, rien d'autre ne s'ecrit, rien ne part. Un modele qui ne fait pas ce contrat se
-/// refuse comme au depart, et dit pourquoi.
+/// refuse comme au depart, et dit pourquoi. Sans engagement valide de la nature, le modele a trous (`apercu_a_trous`).
 fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
     let nat = c.nature.proprietes()?;
     let m = lus(ctx)?;
     let (nom, s) = designe(&m, &nat, c.id.as_ref())?;
     let vise = match c.engagement {
         Some(v) => v,
-        None => engagements_de(ctx, nat.cle)?
-            .into_iter()
-            .next()
-            .map(|(e, _)| e)
-            .ok_or_else(|| refus(format!("La compagnie n'a encore aucun engagement validé de {} : l'aperçu remplit le modèle avec l'un d'eux.", nat.nom_du_contrat())))?,
+        None => match engagements_de(ctx, nat.cle)?.into_iter().next() {
+            Some((e, _)) => e,
+            // Aucun engagement valide de cette nature (Léandre, 20/12/2026 : « le modèle avec ses trous visibles ») : le
+            // modele se montre, chaque donnee a la place de ce qu'elle imprime.
+            None => return apercu_a_trous(ctx, &nat, &nom, s, c.partie, c.id.as_ref()),
+        },
     };
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
@@ -1173,6 +1174,52 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
         }
     }
     let dit = format!("{}, {} de {} du {} : l'aperçu est fait, rien n'est parti.", nom, quoi, p.engagement.nom, p.engagement.contrat().debut().jj_mm_aaaa());
+    let fichier_ecrit = socle::ecran::FichierEcrit::de(&ctx.racine, &chemin, APERCU_FAIT.to_string(), dit.clone())?;
+    Ok(Apercu { phrase: socle::phrase!("{}", dit), apres: ApresLeGeste::Garder, fichier_ecrit })
+}
+
+/// L'APERCU D'UN MODELE SANS ENGAGEMENT A Y METTRE : le PDF de la partie `partie` du modele, chaque donnee qu'elle cite
+/// ecrite « [ce qu'elle imprime] » (`contrat_ecrit::champs_des_modeles`), dans `sorties/apercus/` ; rien d'autre ne
+/// s'ecrit, rien ne part. Toutes les donnees sont dites : chaque alinea a condition se montre.
+fn apercu_a_trous(ctx: &Contexte, nat: &Nature, nom: &str, s: Option<&Special>, partie: Partie, id: Option<&IdDeModele>) -> R<Apercu> {
+    let avenant = partie == Partie::Avenant;
+    let champs = documents::contrat_ecrit::champs_des_modeles(nat, avenant).map_err(|m| m.reclasser(Classe::Illisible))?;
+    let trous: documents::marqueurs::Valeurs = champs.iter().filter_map(|ch| droit::marqueurs::Marqueur::lire(ch.condition).map(|m| (m, format!("[{}]", ch.quoi)))).collect();
+    let lu = ModeleLu::lire(&texte_de(nat, s, partie)?, nom).map_err(|m| m.reclasser(Classe::ModeleIncomplet))?;
+    let ent = documents::avenant::ent_du_mois(ctx, ctx.aujourdhui.mois_civil());
+    let (style, un) = match partie {
+        Partie::Contrat => (fabrique_pdf::forme::Style::Contrat, documents::contrat::document_modele(&lu, &trous)),
+        // L'avenant montre son article modifie, a trous lui aussi : le bloc MODIFICATION: ne se pose qu'avec une
+        // modification (`fabrique_pdf::style_contrat`).
+        Partie::Avenant => {
+            let mut trous = trous;
+            trous.insert(droit::marqueurs::Marqueur::ModificationNumero, "[le numéro de l'article modifié]".to_string());
+            let mut un = documents::contrat::document_modele(&lu, &trous);
+            un.modifications = Some(vec![fabrique_pdf::forme::Modification {
+                numero: None,
+                article: "[l'intitulé de l'article modifié]".to_string(),
+                avant: vec!["[son texte d'avant]".to_string()],
+                apres: vec!["[son texte d'après]".to_string()],
+                phrase: None,
+            }]);
+            (fabrique_pdf::forme::Style::Avenant, un)
+        }
+    };
+    let description = documents::contrat::enveloppe(style, &ent, vec![fabrique_pdf::forme::Document::Modele(un)])?;
+    let d = documents::DossierDeTravail::Apercus.sous(&ctx.racine);
+    std::fs::create_dir_all(&d).map_err(|e| disque(&d, e))?;
+    let (sorte, quoi) = match partie {
+        Partie::Contrat => ("contrat", "le contrat"),
+        Partie::Avenant => ("avenant", "un avenant"),
+    };
+    // Le fichier porte l'id du special, ou dit la base.
+    let modele_du_fichier = match id {
+        Some(i) => i.texte(),
+        None => "base",
+    };
+    let chemin = d.join(format!("modele-{}-{}-{}.pdf", nat.cle, modele_du_fichier, sorte));
+    documents::fabrique::ecrire_pdf(&description, &chemin)?;
+    let dit = format!("{}, {} : l'aperçu est fait, chaque donnée entre crochets ; rien n'est parti.", nom, quoi);
     let fichier_ecrit = socle::ecran::FichierEcrit::de(&ctx.racine, &chemin, APERCU_FAIT.to_string(), dit.clone())?;
     Ok(Apercu { phrase: socle::phrase!("{}", dit), apres: ApresLeGeste::Garder, fichier_ecrit })
 }

@@ -155,8 +155,9 @@ const ANNEES_CONSECUTIVES: Duree<EnMois> =Duree::annees(5);
 const PLUS_PETIT_SEUIL: socle::grandeurs::Effectif = socle::grandeurs::Effectif::personnes(11);
 
 /// Les effectifs A01 connus, par annee civile (`config/effectifs.json`) : ceux que l'Urssaf renvoie en compte rendu de
-/// nature 118, que le releve des retours y ecrit, et ceux que la compagnie dit pour une annee sans 118
-/// (`envois::releve_retours::poser_effectif`), qu'un 118 de la meme annee remplace.
+/// nature 118, que le releve des retours y ecrit, ceux que la compagnie dit pour une annee sans 118
+/// (`envois::releve_retours::poser_effectif`), qu'un 118 de la meme annee remplace, et ceux que les paies reprises d'un
+/// ancien logiciel donnent (`EffectifEcrit::repris_le`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct EffectifsParAnnee {
     pub annees: BTreeMap<Annee, socle::grandeurs::Effectif>,
@@ -202,8 +203,9 @@ pub fn cinquante_salaries_et_plus(fiche: &ChampsEntreprise) -> bool {
 }
 
 /// LE FICHIER DES EFFECTIFS (`config/effectifs.json`), sa seule forme : les effectifs par annee civile et par code, ceux
-/// que l'Urssaf renvoie en 118 (`calcule_le`, `source`) et ceux que la compagnie a dits (`dit_le`). Ecrit par
-/// `envois::releve_retours` seul ; lu par `mur::effectifs_lus` seule.
+/// que l'Urssaf renvoie en 118 (`calcule_le`, `source`), ceux que la compagnie a dits (`dit_le`) et ceux que les paies
+/// reprises d'un ancien logiciel donnent (`repris_le`). Ecrit par `envois::releve_retours` seul ; lu par
+/// `mur::effectifs_lus` seule.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FichierEffectifs {
@@ -214,7 +216,9 @@ pub struct FichierEffectifs {
 }
 
 /// UN EFFECTIF ECRIT : celui qu'un 118 a calcule (`calcule_le`, `source` : le jour du calcul, l'archive du compte rendu),
-/// ou celui que la compagnie a dit (`dit_le`), qu'un 118 de la meme annee remplace.
+/// celui que la compagnie a dit (`dit_le`), ou celui que les paies reprises d'un ancien logiciel donnent (`repris_le` :
+/// le jour de l'import, `engagement::effectif_repris`). Un 118 de la meme annee remplace les deux autres, ce que la
+/// compagnie dit remplace celui des paies reprises ; un seul des deux jours s'ecrit (`provenance`).
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EffectifEcrit {
@@ -226,12 +230,52 @@ pub struct EffectifEcrit {
     pub source: Option<CheminRelatif>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dit_le: Option<Jour>,
+    /// Un fichier ecrit avant les effectifs repris n'en a pas.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repris_le: Option<Jour>,
+}
+
+/// D'OU VIENT UN EFFECTIF ECRIT : l'Urssaf (un compte rendu 118), la compagnie (la route `effectif`), ou les paies
+/// reprises d'un ancien logiciel (l'import). Une liste du logiciel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProvenanceDeLEffectif {
+    Urssaf,
+    Compagnie,
+    PaiesReprises,
+}
+
+impl ProvenanceDeLEffectif {
+    /// Ce que la phrase dit apres « d'après ».
+    pub fn d_apres(self) -> &'static str {
+        match self {
+            ProvenanceDeLEffectif::Urssaf => "l'Urssaf",
+            ProvenanceDeLEffectif::Compagnie => "la compagnie",
+            ProvenanceDeLEffectif::PaiesReprises => "les paies reprises",
+        }
+    }
+}
+
+impl EffectifEcrit {
+    /// D'ou il vient : le jour ou les paies reprises l'ont donne, ou celui ou la compagnie l'a dit ; ni l'un ni l'autre,
+    /// un 118.
+    pub fn provenance(&self) -> ProvenanceDeLEffectif {
+        match (self.repris_le, self.dit_le) {
+            (Some(_), _) => ProvenanceDeLEffectif::PaiesReprises,
+            (None, Some(_)) => ProvenanceDeLEffectif::Compagnie,
+            (None, None) => ProvenanceDeLEffectif::Urssaf,
+        }
+    }
 }
 
 impl FichierEffectifs {
     /// L'effectif du code `code` pour l'annee `annee`, s'il est ecrit.
     pub fn du_118(&self, annee: Annee, code: TypeDeParametreNeores) -> Option<socle::grandeurs::Effectif> {
         self.annees.get(&annee).and_then(|c| c.get(&code)).map(|e| e.valeur)
+    }
+
+    /// D'ou vient l'effectif A01 ecrit pour `annee`, s'il l'est.
+    pub fn provenance(&self, annee: Annee) -> Option<ProvenanceDeLEffectif> {
+        self.annees.get(&annee).and_then(|c| c.get(&TypeDeParametreNeores::EffectifMoyen)).map(EffectifEcrit::provenance)
     }
 }
 
@@ -245,7 +289,11 @@ impl EffectifsParAnnee {
                 annees.insert(*an, a01.valeur);
             }
         }
-        EffectifsParAnnee { annees, premiere_embauche: fiche.premiere_embauche.dite().map(Jour::annee), cinquante_salaries: cinquante_salaries_et_plus(fiche) }
+        EffectifsParAnnee {
+            annees,
+            premiere_embauche: fiche.premiere_embauche.dite().map(Jour::annee),
+            cinquante_salaries: cinquante_salaries_et_plus(fiche),
+        }
     }
 
     pub fn annee(&self, a: Annee) -> Option<socle::grandeurs::Effectif> {
@@ -282,9 +330,9 @@ impl EffectifsParAnnee {
     }
 
     /// LES ANNEES DONT L'EFFECTIF MANQUE POUR LES TAUX DE LA PAIE EN `annee_paie` : celles des cinq dernieres que le plus
-    /// petit seuil ne departage pas (`atteint`, L. 130-1, II, CSS) ; ce sont elles qui font les taux a seuil
-    /// (`controler_effectif`). Vide : les seuils de la paie sont connus. Ce qui lit l'effectif de l'annee d'avant
-    /// (`valeur` : le FNAS de la CCNEAC sans CSE dit) le demande lui-meme.
+    /// petit seuil ne departage pas (`atteint`, L. 130-1, II, CSS). Vide : les seuils de la paie sont connus. Ce qui lit
+    /// l'effectif de l'annee d'avant (`valeur` : le FNAS de la CCNEAC sans CSE dit) le demande lui-meme. Rien n'attend
+    /// une annee qui manque : elle compte sous le seuil.
     pub fn a_dire(&self, annee_paie: Annee) -> Vec<Annee> {
         let fenetre = annee_paie.les_precedentes(ANNEES_CONSECUTIVES);
         // Une annee connue sous le seuil le departage deja : il n'est pas franchi (`atteint`).
@@ -294,52 +342,17 @@ impl EffectifsParAnnee {
         fenetre.into_iter().filter(|a| self.annee(*a).is_none()).collect()
     }
 
-    /// Le seuil est-il franchi pour payer en `annee_paie` ? (L. 130-1, II, CSS :
-    /// cinq annees civiles consecutives.)
-    /// Un grand seuil (`GRAND_SEUIL` et plus) n'est atteint que si la fiche dit la compagnie d'au moins cinquante salaries.
-    pub fn atteint(&self, seuil: socle::grandeurs::Effectif, annee_paie: Annee) -> R<bool> {
-        let grand = seuil >= GRAND_SEUIL;
-        if grand && !self.cinquante_salaries {
-            return Ok(false);
+    /// LE SEUIL EST-IL FRANCHI pour payer en `annee_paie` ? Il ne l'est qu'apres cinq annees civiles consecutives au-dessus
+    /// (CSS, L. 130-1, II) : ici, cinq annees connues, chacune au moins au seuil (un 118, ce que la compagnie dit, ce que
+    /// les paies reprises donnent). UNE ANNEE DONT L'EFFECTIF N'EST PAS CONNU COMPTE SOUS LE SEUIL (Léandre, 20/12/2026 :
+    /// « Je voulais que l'on suppose de base moins de 11 », « Pour justement éviter de bloquer ») : rien ne refuse faute
+    /// d'effectif. Un grand seuil (`GRAND_SEUIL` et plus) n'est atteint que si la fiche dit la compagnie d'au moins
+    /// cinquante salaries.
+    pub fn atteint(&self, seuil: socle::grandeurs::Effectif, annee_paie: Annee) -> bool {
+        if seuil >= GRAND_SEUIL && !self.cinquante_salaries {
+            return false;
         }
-        let fenetre = annee_paie.les_precedentes(ANNEES_CONSECUTIVES);
-        let connues: BTreeMap<Annee, socle::grandeurs::Effectif> = fenetre.iter().filter_map(|a| self.annee(*a).map(|v| (*a, v))).collect();
-        if connues.values().any(|v| *v < seuil) {
-            return Ok(false);
-        }
-        if connues.len() == fenetre.len() {
-            return Ok(true);
-        }
-        let manquent: Vec<String> = fenetre.into_iter().filter(|a| !connues.contains_key(a)).map(|a| a.to_string()).collect();
-        // Ce qui manque : la date de la premiere embauche tant qu'elle n'est pas dite ; dite, l'effectif des annees qui
-        // manquent, que la fiche Employeur demande (« Effectif moyen de l'année (Urssaf) »), comme la ligne de « Pour
-        // démarrer ».
-        let a_remplir = match self.premiere_embauche {
-            None => crate::fiche::CaseARemplir::de_l_entreprise(crate::fiche::CaseEntreprise::PremiereEmbauche),
-            Some(_) => crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Entreprise),
-        };
-        Err(a_remplir.refus(socle::echec::Classe::EffectifAbsent, format!(
-            "Effectif de l'entreprise pour payer en {} : {}. Le seuil de {} salariés ne se franchit qu'après cinq années civiles \
-consécutives au-dessus (CSS, art. L. 130-1, II) : il manque l'effectif de {}. Une compagnie de moins de cinq ans dit la date \
-de sa première embauche ; une plus ancienne dit l'effectif de chacune de ces années, tel que l'Urssaf l'a calculé (« Dire \
-ou poser l'effectif »). Le compte rendu de nature 118 de l'Urssaf le remplace à son arrivée.{}",
-            annee_paie,
-            if connues.is_empty() {
-                "rien de connu".to_string()
-            } else {
-                format!(
-                    "connu pour {}",
-                    connues.iter().map(|(a, v)| format!("{} ({})", a, socle::texte::virgule(*v))).collect::<Vec<_>>().join(", ")
-                )
-            },
-            sans_zero::dit(seuil),
-            manquent.join(", "),
-            if grand {
-                " Une compagnie de moins de cinquante salariés décoche « Effectif moyen Urssaf de 50 salariés ou plus » (Avancé)."
-            } else {
-                ""
-            }
-        )))
+        annee_paie.les_precedentes(ANNEES_CONSECUTIVES).into_iter().all(|a| self.annee(a).is_some_and(|v| v >= seuil))
     }
 }
 
@@ -782,7 +795,7 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
         if let Some(b) = atteints.get(&s) {
             return Ok(*b);
         }
-        let b = eff.atteint(s, an)?;
+        let b = eff.atteint(s, an);
         atteints.insert(s, b);
         Ok(b)
     };
@@ -1210,9 +1223,6 @@ pub struct Contexte {
     /// Le taux AT/MP d'une annee qu'une piece atteste, pour une compagnie qui n'en a pas encore pose
     /// (`avec_le_taux_atmp_lu`) ; en memoire seulement.
     atmp_lu: Option<(Annee, socle::grandeurs::Taux)>,
-    /// Les effectifs d'annees d'avant que la compagnie n'a pas dits, tels que ses paies reprises les proposent, pour la
-    /// seule comparaison des paies importees (`avec_les_effectifs_proposes`) ; en memoire seulement.
-    effectifs_proposes: BTreeMap<Annee, socle::grandeurs::Effectif>,
     /// Les taux qu'un ancien logiciel a appliques autrement que le texte, pour la seule comparaison d'une paie importee
     /// qui retombe sur ses ecarts connus (`avec_les_taux_appliques`) ; en memoire seulement.
     taux_appliques: Vec<TauxApplique>,
@@ -1375,7 +1385,7 @@ impl EpoquesDuBareme {
                 )),
             ),
         };
-        let mut controle = controler(&pile, &v.fiche, &v.effectifs, &ou);
+        let controle = controler(&pile, &v.fiche, &v.effectifs, &ou);
         // Le forfait social sur les contributions patronales de prevoyance n'est pas du par une compagnie de moins de onze
         // salaries (CSS L. 137-15 : « ne sont pas assujettis à cette contribution les employeurs de moins de onze salariés
         // au titre des contributions versées [...] pour le financement de prestations complémentaires de prévoyance » ; BOSS,
@@ -1383,10 +1393,7 @@ impl EpoquesDuBareme {
         // sa surcouche ecrit, et elle n'a rien a y ecrire. L'effectif est celui du code de la securite sociale (L. 130-1 :
         // « Au sens du présent code »), lu par `EffectifsParAnnee::atteint` comme tout seuil.
         if let (Ok(()), Some(seuil)) = (&controle, pile.forfait_social.as_ref().map(|f| f.seuil)) {
-            match v.effectifs.atteint(seuil, v.annee) {
-                Ok(du) => pile.forfait_social_du = crate::forme_bareme::ForfaitSocialDu::de_l_effectif(du),
-                Err(pourquoi) => controle = Err(pourquoi),
-            }
+            pile.forfait_social_du = crate::forme_bareme::ForfaitSocialDu::de_l_effectif(v.effectifs.atteint(seuil, v.annee));
         }
         Ok(Empile { pile: Arc::new(pile), controle })
     }
@@ -1506,7 +1513,6 @@ impl Contexte {
             spectacles: spectacles_au(&lu.spectacles, &date),
             lu,
             atmp_lu: None,
-            effectifs_proposes: BTreeMap::new(),
             taux_appliques: Vec::new(),
         }
     }
@@ -1527,7 +1533,6 @@ impl Contexte {
             spectacles: spectacles_au(&self.lu.spectacles, jour),
             lu: self.lu.clone(),
             atmp_lu: self.atmp_lu.clone(),
-            effectifs_proposes: self.effectifs_proposes.clone(),
             taux_appliques: self.taux_appliques.clone(),
         })
     }
@@ -1541,31 +1546,15 @@ impl Contexte {
         self
     }
 
-    /// LES EFFECTIFS QUE LES PAIES REPRISES PROPOSENT (`engagement::effectif_repris::EffectifRepris`) : le meme contexte,
-    /// qui lit pour chaque annee de `proposes` l'effectif propose tant que la compagnie n'a rien ecrit pour elle (ce
-    /// qu'elle a ecrit l'emporte toujours, `effectif_lu`). Pour la seule comparaison d'une paie importee (Léandre,
-    /// 23/11/2026) : rien ne s'ecrit.
-    pub fn avec_les_effectifs_proposes(mut self, proposes: BTreeMap<Annee, socle::grandeurs::Effectif>) -> Contexte {
-        self.effectifs_proposes = proposes;
-        self
-    }
-
     /// LES EFFECTIFS QUE LA COMPAGNIE A ECRITS (`config/effectifs.json`, lu par le mur) ; aucun s'il n'existe pas.
     pub fn effectifs_ecrits(&self) -> R<Option<&FichierEffectifs>> {
         Ok(self.lu.effectifs.as_ref().map_err(Echec::clone)?.as_ref())
     }
 
     /// L'effectif de la compagnie tel que la fiche `fiche` et `config/effectifs.json` le disent
-    /// (`EffectifsParAnnee::des_effectifs`), et, pour une annee qu'ils ne disent pas, celui que ses paies reprises
-    /// proposent (`avec_les_effectifs_proposes`).
+    /// (`EffectifsParAnnee::des_effectifs`).
     fn effectif_lu(&self, fiche: &ChampsEntreprise) -> R<EffectifsParAnnee> {
-        let mut lu = EffectifsParAnnee::des_effectifs(self.effectifs_ecrits()?, fiche);
-        for (an, v) in &self.effectifs_proposes {
-            if !lu.annees.contains_key(an) {
-                lu.annees.insert(*an, *v);
-            }
-        }
-        Ok(lu)
+        Ok(EffectifsParAnnee::des_effectifs(self.effectifs_ecrits()?, fiche))
     }
 
     /// LE TAUX AT/MP QU'UNE PIECE ATTESTE : le meme contexte, qui lit pour l'annee `an` le taux AT/MP `valeur` (en
@@ -1580,10 +1569,10 @@ impl Contexte {
 
     /// CE QU'UN CALCUL FAIT AU CONTEXTE D'UN MOIS (`du_mois`) PREND DE CELUI-CI, en plus du mois : la compagnie, le jour de
     /// la declaration, aujourd'hui, et ce qu'il porte en memoire seulement (le taux AT/MP qu'une piece atteste, les
-    /// effectifs proposes, les taux appliques). Deux contextes qui le disent egal calculent un mois de meme ; ce qu'un
+    /// taux appliques). Deux contextes qui le disent egal calculent un mois de meme ; ce qu'un
     /// geste garde d'un tel calcul se garde sous lui (`engagement::etats::cle_du_mois`).
     pub fn ce_que_prend_un_calcul(&self) -> String {
-        format!("{}|{:?}|{:?}|{:?}|{:?}|{:?}", self.racine.display(), self.date, self.aujourdhui, self.atmp_lu, self.effectifs_proposes, self.taux_appliques)
+        format!("{}|{:?}|{:?}|{:?}|{:?}", self.racine.display(), self.date, self.aujourdhui, self.atmp_lu, self.taux_appliques)
     }
 
     /// Le contexte du mois : sa configuration lue au dernier jour du mois.
@@ -1658,10 +1647,10 @@ impl Contexte {
         self.effectif_lu(&self.entreprise)
     }
 
-    /// Le 5 a partir de cinquante salaries, le 15 sinon. Un effectif qu'il faudrait et que le moteur ne connait pas se
-    /// refuse en nommant les annees qui manquent (`EffectifsParAnnee::atteint`).
+    /// Le 5 a partir de cinquante salaries, le 15 sinon ; un effectif inconnu compte sous le seuil
+    /// (`EffectifsParAnnee::atteint`).
     pub fn echeance_dsn(&self) -> R<u32> {
-        Ok(match self.effectif()?.atteint(GRAND_SEUIL, self.aujourdhui_lu().annee())? {
+        Ok(match self.effectif()?.atteint(GRAND_SEUIL, self.aujourdhui_lu().annee()) {
             true => 5,
             false => 15,
         })
@@ -2265,4 +2254,31 @@ fn forme_de_nir(s: &str) -> bool {
     let chiffres = |de: usize, a: usize| c[de..a].iter().all(char::is_ascii_digit);
     let dep = chiffres(5, 7) || (c[5] == '2' && matches!(c[6], 'A' | 'B'));
     chiffres(1, 5) && dep && chiffres(7, 13) && (c.len() == 13 || chiffres(13, 15))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// UN SEUIL N'EST FRANCHI QU'APRES CINQ ANNEES CIVILES CONSECUTIVES AU-DESSUS (CSS L. 130-1, II,
+    /// `atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md`) : sans rien de connu, la compagnie
+    /// compte sous le seuil ; cinq annees au-dessus, que les paies reprises donnent, le franchissent. Un fichier ecrit
+    /// avant `repris_le` se lit, et chaque effectif dit d'ou il vient.
+    #[test]
+    fn un_seuil_ne_se_franchit_qu_apres_cinq_annees_au_dessus() {
+        let fiche = socle::forme::lire_texte::<ChampsEntreprise>("{}", "la fiche").unwrap();
+        let an = |ecrit: &str| -> Annee { socle::forme::lire_texte(ecrit, "l'annee du test").unwrap() };
+        let onze = socle::grandeurs::Effectif::personnes(11);
+        let fichier = |texte: &str| socle::forme::lire_texte::<FichierEffectifs>(texte, "les effectifs").unwrap();
+        assert!(!EffectifsParAnnee::des_effectifs(None, &fiche).atteint(onze, an("2026")));
+        let ancien = fichier(r#"{"quoi": "q", "annees": {"2023": {"A01": {"valeur": 3.0, "calcule_le": "2024-07-01T00:00:00", "source": "s"}}}}"#);
+        assert!(!EffectifsParAnnee::des_effectifs(Some(&ancien), &fiche).atteint(onze, an("2026")));
+        assert_eq!(ancien.provenance(an("2023")), Some(ProvenanceDeLEffectif::Urssaf));
+        let annee = |a: u32, quoi: &str| format!(r#""{}": {{"A01": {{"valeur": 12.0, "{}": "2026-12-20"}}}}"#, a, quoi);
+        let repris = fichier(&format!(r#"{{"quoi": "q", "annees": {{{}}}}}"#, (2021..=2025).map(|a| annee(a, "repris_le")).collect::<Vec<_>>().join(", ")));
+        assert!(EffectifsParAnnee::des_effectifs(Some(&repris), &fiche).atteint(onze, an("2026")));
+        assert_eq!(repris.provenance(an("2025")), Some(ProvenanceDeLEffectif::PaiesReprises));
+        let dit = fichier(&format!(r#"{{"quoi": "q", "annees": {{{}}}}}"#, annee(2025, "dit_le")));
+        assert_eq!(dit.provenance(an("2025")), Some(ProvenanceDeLEffectif::Compagnie));
+    }
 }

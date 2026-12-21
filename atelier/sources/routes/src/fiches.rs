@@ -37,7 +37,7 @@ use socle::texte::{capitaliser, strip};
 
 mod ecriture;
 mod rendue;
-pub(crate) use rendue::{case_a_redire, case_a_remplir, CaseARemplirVue, CaseDeLaFiche, HistoireDUneCase, LectureDeLaCase, ListesDuSalarie, PartieDeLaFiche};
+pub(crate) use rendue::{case_a_redire, case_a_remplir, case_de_la_neuve, CaseARemplirVue, CaseDeLaFiche, HistoireDUneCase, LectureDeLaCase, ListesDuSalarie, PartieDeLaFiche};
 pub(crate) use rendue::{valeur_en_mots, choix_de_la_case, metiers_d_une_fiche, pays_de_naissance, pays_de_nationalite};
 pub(crate) use ecriture::{anomalies_enregistrees, se_nomme, avec_les_illisibles, avec_libelles, case_vide, comblee, ecrire_fiche, ecrire_fichier, inscrire_etablissements, inscrire_taux_atmp, lire_fichier, poser, poser_au, preparer, ChangementDit, Forcer, SorteDeFiche};
 
@@ -196,14 +196,13 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Donne l'effectif moyen d'une année, si l'Urssaf ne l'a pas renvoyé.",
         charge: &ChargeEffectif::CHARGE,
         exemple: r#"{"annee":2024,"valeur":6.5}"#,
-        rend: "annee, valeur et d'où elle vient (l'Urssaf, la compagnie, la première embauche), a_dire (les années qui manquent pour payer cette année), phrase",
+        rend: "annee, valeur et d'où elle vient (l'Urssaf, la compagnie, les paies reprises, la première embauche ; sans annee, l'année connue la plus récente), a_dire (les années inconnues pour payer cette année : elles comptent sous 11 salariés), phrase",
         refus: &[OPERATION, FORME, ILLISIBLE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
-        phrase: 300,
+        phrase: 450,
         // La fiche de l'employeur la rend en geste, dans son « Avancé », d'ou l'effectif d'une annee se dit et se corrige
-        // toujours (`rendue::entete_de_l_employeur`) ; « Pour démarrer » (`pour-demarrer`, `routes::rappels::ManqueVu`) la rend
-        // aussi, une case par annee sur la ligne qui demande l'effectif, que son « Enregistrer » joue.
+        // toujours (`rendue::entete_de_l_employeur`), sa phrase dite sous le geste.
         ecran: Ecran::Geste(Place::Fiches),
     },
     Fiche {
@@ -314,47 +313,42 @@ dites!(FicheActivee, SalarieSupprime, FichesRelevees, DemandeDeFiche, TauxDemand
 /// Ou une compagnie trouve l'effectif d'une annee : la moyenne de ses effectifs mensuels (L. 130-1, I), chaque salarie a due
 /// proportion de ses jours et de son temps partiel (R. 130-1, II), que l'Urssaf renvoie en compte rendu de nature 118.
 const OU_TROUVER_L_EFFECTIF: &str =
-    "C'est la moyenne de ses effectifs mensuels, chaque salarié compté au prorata de ses jours sous contrat et de son temps partiel (R. 130-1 CSS) ; l'Urssaf la renvoie en compte rendu « Effectifs » (nature 118) : `annee` et `valeur`.";
+    "C'est la moyenne de ses effectifs mensuels, chaque salarié compté au prorata de ses jours sous contrat et de son temps partiel (R. 130-1 CSS) ; l'Urssaf la renvoie en compte rendu « Effectifs » (nature 118).";
 
 /// L'EFFECTIF D'UNE ANNEE (`config/effectifs.json`, A01) : le dire, et le poser quand la compagnie le donne pour une annee
 /// que l'Urssaf n'a pas renvoyee en compte rendu de nature 118 (`envois::releve_retours::poser_effectif`). L'effectif
 /// annuel est la moyenne des mois de l'annee civile, tronquee au centieme (CSS, L. 130-1, I, et R. 130-1, I :
 /// `atelier/reference/sources/code-de-la-securite-sociale/LISEZ-MOI.md`) ; il ne se dit qu'une annee finie. Sans
-/// `annee` : les annees qui manquent pour payer cette annee (`EffectifsParAnnee::a_dire`).
+/// `annee` : l'annee connue la plus recente, et les annees inconnues pour payer cette annee (`EffectifsParAnnee::a_dire`).
 fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
     let an_paie = ctx.aujourdhui.annee();
-    // Les annees qui manquent : celles des seuils (`EffectifsParAnnee::a_dire`), et celle d'avant quand la paie la lit elle-meme et
-    // ne la connait pas (le FNAS de la CCNEAC sans CSE dit) : ce que « Pour démarrer » demande (`demarrage::manques`).
-    let a_dire = |ctx: &Contexte| -> R<Vec<Annee>> {
-        let e = ctx.effectif()?;
-        let mut v = e.a_dire(an_paie);
-        let demande = declarations::demarrage::effectif_a_dire(ctx)?;
-        let avant = an_paie.precedente()?;
-        if demande && e.valeur(an_paie).is_none() && !v.contains(&avant) {
-            v.push(avant);
-            v.sort();
-        }
-        Ok(v)
-    };
+    let en_clair = |x: Effectif| socle::texte::virgule(x.a_deux_decimales());
     let Some(an) = charge.annee else {
-        let manquent = a_dire(ctx)?;
+        let e = ctx.effectif()?;
+        let manquent = e.a_dire(an_paie);
+        // L'effectif connu le plus recent, celui que la paie de l'annee lit (`EffectifsParAnnee::valeur`), et d'ou il vient.
+        let dernier = e.annees.range(..an_paie).next_back().map(|(a, v)| (*a, *v));
+        let source = match dernier {
+            Some((a, _)) => source_de(ctx, a)?,
+            None => None,
+        };
+        let connu = match (dernier, source) {
+            (Some((a, v)), Some(s)) => format!("Effectif de {} : {}, d'après {}. ", a, en_clair(v), s),
+            _ => String::new(),
+        };
         let phrase = if manquent.is_empty() {
-            // La valeur que la paie de l'annee lit (`EffectifsParAnnee::valeur`), dite avec elle.
-            match ctx.effectif()?.valeur(an_paie) {
-                Some(v) => socle::phrase!("Effectif pour payer en {} : {}.", an_paie, socle::texte::virgule(v.a_deux_decimales())),
-                None => socle::phrase!("Les seuils d'effectif de la paie de {} sont connus.", an_paie),
-            }
+            socle::phrase!("{}Les seuils d'effectif de la paie de {} sont connus.", connu, an_paie)
         } else {
             socle::phrase!(
-                "Pour payer en {}, il manque l'effectif de {}. {}",
-                an_paie,
+                "{}L'effectif de {} n'est pas connu : la paie de {} compte la compagnie sous 11 salariés. {}",
+                connu,
                 manquent.iter().map(Annee::to_string).collect::<Vec<_>>().join(", "),
+                an_paie,
                 OU_TROUVER_L_EFFECTIF
             )
         };
-        return Ok(EffectifDit { phrase, annee: None, valeur: None, source: None, a_dire: manquent });
+        return Ok(EffectifDit { phrase, annee: dernier.map(|d| d.0), valeur: dernier.map(|d| d.1), source, a_dire: manquent });
     };
-    let en_clair = |x: Effectif| socle::texte::virgule(x.a_deux_decimales());
     let mut pose = None;
     if let Some(x) = charge.valeur {
         if an >= an_paie {
@@ -381,9 +375,8 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
         ctx
     };
     let e = ctx.effectif()?;
-    let dit = envois::releve_retours::effectif_dit_par_la_compagnie(ctx, an)?;
     let (valeur, source) = match e.annees.get(&an) {
-        Some(v) => (Some(*v), Some(if dit { "la compagnie" } else { "l'Urssaf" })),
+        Some(v) => (Some(*v), source_de(ctx, an)?),
         None => match e.annee(an) {
             Some(v) => (Some(v), Some("la première embauche")),
             None => (None, None),
@@ -394,7 +387,12 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
         (None, Some(v), Some(s)) => socle::phrase!("Effectif de {} : {}, d'après {}.", an, en_clair(v), s),
         (None, _, _) => socle::phrase!("L'effectif de {} n'est pas connu. {}", an, OU_TROUVER_L_EFFECTIF),
     };
-    Ok(EffectifDit { phrase, annee: Some(an), valeur, source, a_dire: a_dire(ctx)? })
+    Ok(EffectifDit { phrase, annee: Some(an), valeur, source, a_dire: e.a_dire(an_paie) })
+}
+
+/// D'ou vient l'effectif ecrit de l'annee `an` (`config/effectifs.json`, `ProvenanceDeLEffectif`), s'il l'est.
+fn source_de(ctx: &Contexte, an: Annee) -> R<Option<&'static str>> {
+    Ok(ctx.effectifs_ecrits()?.and_then(|f| f.provenance(an)).map(droit::contexte::ProvenanceDeLEffectif::d_apres))
 }
 
 /// Un effectif, dans une charge : un nombre (au centieme).
@@ -404,7 +402,6 @@ impl ValeurDeLaCharge<ParSaForme> for Effectif {
 
 charge! {
     /// La charge de `effectif` : l'annee mesuree (absente : celles qui manquent), et l'effectif que la compagnie en dit.
-    /// « Pour démarrer » l'ecrit aussi (`routes::rappels::ManqueVu`) : sans valeur, sa case la fait saisir.
     #[derive(Debug, Clone, serde::Serialize)]
     pub(crate) struct ChargeEffectif {
         #[serde(default)]
@@ -414,8 +411,8 @@ charge! {
     }
 }
 
-/// Ce que rend `effectif` : l'annee, son effectif et d'ou il vient (l'Urssaf, la compagnie, la premiere embauche), les
-/// annees qui manquent pour payer cette annee.
+/// Ce que rend `effectif` : l'annee, son effectif et d'ou il vient (l'Urssaf, la compagnie, les paies reprises, la premiere
+/// embauche), les annees inconnues pour payer cette annee.
 #[derive(Debug, serde::Serialize)]
 struct EffectifDit {
     phrase: Phrase,

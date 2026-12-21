@@ -941,6 +941,13 @@ fn avertissement_differents(differents: &[String], ou: &str) -> String {
     )
 }
 
+/// L'EFFECTIF QUE LES PIECES REPRISES DISENT, ecrit dans `config/effectifs.json` : celui de chaque annee que leurs paies
+/// donnent (`engagement::effectif_repris`).
+pub(crate) fn poser_l_effectif_repris(ctx: &Contexte) -> R<()> {
+    let repris = engagement::effectif_repris::effectifs_repris(ctx)?;
+    envois::releve_retours::poser_les_repris(&ctx.racine, ctx.effectifs_ecrits()?, &repris, ctx.aujourdhui)
+}
+
 /// Ou l'import du dossier copie ce qu'il reprend.
 fn dossier_bulletins(ctx: &Contexte) -> PathBuf {
     import::mois::dossier_des_bulletins(&ctx.racine)
@@ -1039,6 +1046,11 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     if let Err(e) = engagement::proposees::RubriquesDesPaies::classer(&frais.lu) {
         reponse.avertissements.push(format!("Le classement des rubriques ne s'est pas refait : {}", e.phrase));
     }
+    // L'EFFECTIF QUE LES PIECES REPRISES DISENT s'ecrit tout de suite, sous ce qu'un 118 ou la compagnie a ecrit
+    // (`envois::releve_retours::poser_les_repris`) : chaque paie le lit, et la comparaison des paies reprises aussi.
+    if let Err(e) = poser_l_effectif_repris(&frais) {
+        reponse.avertissements.push(format!("L'effectif des paies reprises ne s'est pas écrit : {}", e.phrase));
+    }
     let mut faits = crate::importation::parametrage::parametrer(&frais);
     // La nature des contrats repris des permanents, quand leur DSN reprise la dit.
     faits.extend(crate::importation::nature::dire_depuis_les_dsn(&ctx.lu, &ctx.date)?);
@@ -1110,8 +1122,8 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     let en_question = reponse.dire_les_identites();
     let de_cote = match de_cote {
         0 => String::new(),
-        1 => " Un salarié reste de côté, avec ses pièces : elles restent dans import/.".to_string(),
-        n => format!(" {} salariés restent de côté, avec leurs pièces : elles restent dans import/.", n),
+        1 => " Un salarié reste de côté, avec ses pièces : elles restent dans le dossier d'import.".to_string(),
+        n => format!(" {} salariés restent de côté, avec leurs pièces : elles restent dans le dossier d'import.", n),
     };
     reponse.dire();
     let b = &reponse.bulletins;

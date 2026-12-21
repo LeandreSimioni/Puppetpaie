@@ -465,7 +465,7 @@ function objetEnClair(v) {
 }
 
 /** Les formes qui se tapent ou se choisissent d'une valeur simple : une valeur composée ne s'y écrit pas. */
-const FORMES_SIMPLES = new Set(["texte", "texte_propose", "texte_long", "nombre", "montant", "oui_non", "mois", "date", "choix", "choix_rendu"]);
+const FORMES_SIMPLES = new Set(["texte", "texte_propose", "texte_long", "nombre", "montant", "taux", "oui_non", "mois", "date", "choix", "choix_rendu"]);
 
 /** Ce que le moteur prend pour une case vide (`o.prerempli`), montré dans la case sans y être écrit ; sans lui, l'exemple
  *  que la route donne d'une case vide (`o.exemple`), grisé. */
@@ -545,6 +545,10 @@ const attributsDesParties = (v, o) => ` data-valeur="${echapper(JSON.stringify(v
  *  après lui) ; il se tape avec une virgule ou un point, et le moteur le lit. */
 const montantEcrit = (v) => (v == null || v === "" ? null : enEuros(v));
 
+/** UN TAUX DANS SA CASE (en pourcent, ce que sa forme dit) s'écrit avec la virgule de la page ; laissé tel quel, il repart
+ *  tel que le moteur l'a écrit. */
+const tauxEcrit = (v) => (v == null || v === "" ? null : String(v).replace(".", ","));
+
 /** UNE COCHE (ou un rond) ET SON TEXTE, le seul dessin de toutes : `champ`, son <input> ; `texte`, ce qu'il dit (du HTML
  *  déjà échappé) ; `classe` et `titre` (son survol) s'il en a. Rien entre la coche et son texte : sa marge fait l'écart,
  *  et la deuxième ligne d'un texte long s'aligne sur la première (`label.coche`, interface.css). */
@@ -579,6 +583,11 @@ const CASES = {
     html: (v, o) => `<input type="text" inputmode="decimal" data-case${valeurDeDepart(montantEcrit(v))}${
       v == null ? "" : ` data-ecrit="${echapper(String(v))}"`}${prerempliDe(o, montantEcrit)}>`,
     lire: (x) => (x.dataset.ecrit != null && tape(x) === montantEcrit(x.dataset.ecrit) ? x.dataset.ecrit : tape(x)),
+  },
+  taux: {
+    html: (v, o) => `<input type="text" inputmode="decimal" data-case${valeurDeDepart(tauxEcrit(v))}${
+      v == null ? "" : ` data-ecrit="${echapper(String(v))}"`}${prerempliDe(o, tauxEcrit)}>`,
+    lire: (x) => (x.dataset.ecrit != null && tape(x) === tauxEcrit(x.dataset.ecrit) ? x.dataset.ecrit : tape(x)),
   },
   quantite: {
     html: (v, o) => `<input type="text" inputmode="numeric" data-case data-unite="${echapper(o.unite)}"${
@@ -1017,7 +1026,7 @@ function titreDeCase(t, porte = "") {
  *  jamais un texte), un texte s'élargit, un nombre reste court. */
 const LARGEUR_DE_COLONNE = {
   choix_rendu: "minmax(max-content, 1.4fr)", choix: "minmax(max-content, 1.4fr)", texte: "minmax(8rem, 2fr)",
-  quantite: "minmax(4rem, .5fr)", nombre: "minmax(4.5rem, .6fr)", montant: "minmax(5rem, .7fr)", jours: "minmax(10rem, 2fr)",
+  quantite: "minmax(4rem, .5fr)", nombre: "minmax(4.5rem, .6fr)", taux: "minmax(4.5rem, .6fr)", montant: "minmax(5rem, .7fr)", jours: "minmax(10rem, 2fr)",
 };
 
 /** LE DÉTAIL DES JOURS D'UNE LIGNE (`p` : `par_jour` de ce que la route rend de la ligne) : replié, son titre (`titre`)
@@ -1265,7 +1274,7 @@ function lignesDePaie(lignes, choixDe, o) {
     const manque = (c) => !!(rendue && rendue.a_remplir && rendue.a_remplir.includes(c.cle));
     // Les mots de sa rubrique autour de ses nombres (`mots`) : après le premier ; avant et après le second ; après le
     // seul.
-    const nombres = cles.filter((c) => c.forme === "quantite" || c.forme === "nombre" || c.forme === "montant").map((c) => c.cle);
+    const nombres = cles.filter((c) => c.forme === "quantite" || c.forme === "nombre" || c.forme === "montant" || c.forme === "taux").map((c) => c.cle);
     const mot = (k, sorte = "") => (k ? `<span class="mot${sorte}">${echapper(k)}</span>` : "");
     const mots = (cle) => {
       const k = nombres.indexOf(cle);
@@ -2820,7 +2829,9 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace } = {
   if (aLaPlace) fermerBoite();
   const dessous = mettreDeCote();
   let ecrit = false;
-  ouvrirBoite(`<h3 data-titre></h3><div data-ecran></div><div class="actions"><button class="secondaire" data-fermer></button></div>`, () => {
+  // Ouverte par-dessus une autre, elle se referme aussi d'en haut : on y revient sans chercher le bas.
+  const haut = dessous ? `<div class="actions"><button class="secondaire" data-fermer></button></div>` : "";
+  ouvrirBoite(`${haut}<h3 data-titre></h3><div data-ecran></div><div class="actions"><button class="secondaire" data-fermer></button></div>`, () => {
     if (!dessous) return;
     dessous();
     const sous = document.querySelector("#boite [data-ecran]");
@@ -2830,7 +2841,7 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace } = {
   const cible = boite.querySelector("[data-ecran]");
   const poser = (x) => {
     boite.querySelector("[data-titre]").textContent = x.titre;
-    boite.querySelector("[data-fermer]").textContent = x.fermer;
+    for (const b of boite.querySelectorAll("[data-fermer]")) b.textContent = x.fermer;
     poserLEcranRendu(cible, x, relire);
   };
   // Une relecture suit une écriture : la boîte de dessous se relira aussi. Une boîte qui se ferme après son geste
@@ -2854,7 +2865,7 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace } = {
     await ouvrirGeste(a, action.charge.mois);
     if (cible.isConnected && CATALOGUE[a.route].acte !== "lit") relire();
   };
-  boite.querySelector("[data-fermer]").onclick = () => fermerBoite();
+  for (const b of boite.querySelectorAll("[data-fermer]")) b.onclick = () => fermerBoite();
   poser(r);
 }
 
@@ -3006,7 +3017,9 @@ function poserLEcranRendu(cible, r, relire) {
   // SES GESTES À LA FIN (`gestes_a_la_fin` : la boîte du dépôt, où l'on lit avant d'agir), sous ses tableaux.
   const gestesALaFin = !cochables && !prennent && !!r.gestes_a_la_fin;
   const gestesEnTete = !cochables && !prennent && !r.gestes_a_la_fin;
-  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${gestesEnTete ? dessinGestes : ""}${dessinListes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinSuite}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
+  // SES RANGS SOUS SES GESTES (`rangs_sous_les_gestes` : un besoin des Exports, l'état ouvert puis les autres), sinon au-dessus de ses cases.
+  const rangsDessous = !!r.rangs_sous_les_gestes;
+  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${gestesEnTete ? dessinGestes : ""}${dessinListes}${dessinDesTuiles(tuiles)}${rangsDessous ? "" : dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${rangsDessous ? dessinRangs : ""}${dessinTableaux}${dessinSuite}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);

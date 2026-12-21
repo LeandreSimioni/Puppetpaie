@@ -1,7 +1,7 @@
 //! L'EFFECTIF SALARIE ANNUEL, COMME L. 130-1 ET R. 130-1 DU CODE DE LA SECURITE SOCIALE LE COMPTENT
 //! (`atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md`, « L'effectif au sens de la securite
 //! sociale ») : la seule regle, que lisent l'Urssaf simulee des fictives (`envois::organismes_simules`, depuis les DSN
-//! deposees) et l'effectif propose d'apres les paies reprises d'un ancien logiciel (`engagement::effectif_repris`).
+//! deposees) et l'effectif ecrit d'apres les paies reprises d'un ancien logiciel (`engagement::effectif_repris`).
 //! Chacun dit ses contrats dans la forme qu'elle lit (`ContratDansLEffectif`) ; elle ne va rien chercher.
 
 use std::collections::BTreeMap;

@@ -149,7 +149,7 @@
   // Le signe qui suit une case qui se tape : l'euro d'un montant, le pourcent d'un taux.
   function signe(c) {
     if (c.forme === "montant") return "€";
-    if (c.cle.indexOf("taux_") === 0) return "%";
+    if (c.forme === "taux") return "%";
     return null;
   }
 
@@ -197,7 +197,7 @@
       } else {
         i = el("input");
         i.type = c.forme === "mois" ? "month" : "text";
-        if (c.forme === "montant" || c.forme === "nombre") i.inputMode = "decimal";
+        if (c.forme === "montant" || c.forme === "nombre" || c.forme === "taux") i.inputMode = "decimal";
         i.value = texteDe(valeurMontree(c));
         // Une case de mois n'a pas de texte d'exemple : la valeur prise s'y montre.
         if (c.forme === "mois" && i.value === "") i.value = texteDe(c.prerempli);

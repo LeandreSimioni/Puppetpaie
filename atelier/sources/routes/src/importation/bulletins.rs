@@ -52,7 +52,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 use import::bulletin_lu::{self, BulletinLu, Compteurs};
-use crate::importation::lecture::{CeQueDitLaPage, LectureDUnFichier, LectureDuDossier, PdfLu, PdfOuvert};
+use crate::importation::lecture::{CeQueDitLaPage, LectureDUnFichier, LectureDuDossier, PdfLu, PdfOuvert, SansSonTexte};
 use socle::echec::Echec;
 use droit::contexte::Contexte;
 use droit::natures::NatureDeContrat;
@@ -88,8 +88,9 @@ use import::reponse::{
     DeuxBulletins, NumerosImprimes, Origine, PageVu, ParSort, PourLEditeur, Sort, Source, TriVu,
 };
 
-/// Ce que l'encart dit d'un import qui laisse des documents : il n'est pas bloquant, et se rejoue.
-pub const REESSAYER: &str = "Le logiciel s'améliore sans cesse : réessayez ces documents plus tard ; ce qui sera repris s'ajoutera à votre historique.";
+/// Ce que l'encart dit d'un import qui laisse des documents : ils restent, et la premiere ouverture d'une version neuve les
+/// relit et propose ce qui se lit desormais (`importation::relecture`).
+pub const REESSAYER: &str = "Ils restent dans le dossier d'import : quand le logiciel saura les lire, il vous proposera de les reprendre.";
 
 /// Ce qu'un bulletin compte du contrat qu'il atteste : ses heures, ses cachets, ses jours, son brut.
 pub(crate) struct Compte {
@@ -115,6 +116,8 @@ struct PageCr {
 const PAGE_NON_LUE: &str = "le logiciel ne sait pas lire cette page : elle n'est pas reprise, et reste dans le dossier d'import";
 /// Un document dont aucune page ne se lit.
 const DOCUMENT_NON_LU: &str = "le logiciel ne sait pas lire ce document : il n'est pas repris, et reste dans le dossier d'import";
+/// Le contrat d'un autre logiciel, que le lecteur des contrats reconnait (`import::contrat_lu`) : il n'a pas de paie.
+const CONTRAT_D_UN_AUTRE_LOGICIEL: &str = "un contrat de travail : l'import ne lit pas les contrats, seulement les DSN, les AEM, les bulletins et les certificats";
 
 /// Un bulletin lu qui peut etre repris.
 #[derive(Clone)]
@@ -332,6 +335,8 @@ struct PiecesLues {
     illisibles: BTreeMap<usize, String>,
     /// Les pieces qui se lisent sur leur image et dont les mots ne sont pas ranges : ce que l'import en dit.
     sans_mots: BTreeMap<usize, String>,
+    /// Les PDF a texte qui sont le contrat d'un autre logiciel (`SansSonTexte::Contrat`) : ce que l'import en dit.
+    contrats: BTreeMap<usize, String>,
     lus: Vec<Lu>,
     certificats: Vec<Attestee>,
     comptes: BTreeMap<usize, PagesDUnFichier>,
@@ -375,7 +380,7 @@ impl PiecesLues {
         let mut ordre: Vec<(usize, &NomDeFichier)> = copiees.iter().map(|(i, nom)| (*i, nom)).collect();
         ordre.sort_by(|a, b| a.1.texte().cmp(b.1.texte()));
         let rang: HashMap<usize, usize> = ordre.iter().enumerate().map(|(k, (i, _))| (*i, k)).collect();
-        let PiecesLues { tri, pieces, pages, illisibles, sans_mots, lus, certificats, comptes } = self;
+        let PiecesLues { tri, pieces, pages, illisibles, sans_mots, contrats, lus, certificats, comptes } = self;
         let fichiers = ordre
             .iter()
             .map(|(i, nom)| {
@@ -398,6 +403,7 @@ impl PiecesLues {
             pages: au_rang(pages, &rang),
             illisibles: au_rang(illisibles, &rang),
             sans_mots: au_rang(sans_mots, &rang),
+            contrats: au_rang(contrats, &rang),
             lus,
             certificats,
             comptes: au_rang(comptes, &rang),
@@ -495,6 +501,7 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path) -> R<PiecesLu
     let mut pages: BTreeMap<usize, Vec<PageCr>> = BTreeMap::new();
     let mut illisibles: BTreeMap<usize, String> = BTreeMap::new();
     let mut sans_mots: BTreeMap<usize, String> = BTreeMap::new();
+    let mut contrats: BTreeMap<usize, String> = BTreeMap::new();
     let mut lus_: Vec<Lu> = Vec::new();
     let mut certificats: Vec<Attestee> = Vec::new();
     let mut comptes: BTreeMap<usize, PagesDUnFichier> = BTreeMap::new();
@@ -503,10 +510,15 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path) -> R<PiecesLu
         let illisible = |m: Echec| m.phrase.replace(&*f.disque.to_string_lossy(), f.chemin.texte());
         let image = match lu {
             LectureDUnFichier::Image(image) => image,
-            // UN PDF A TEXTE se reprend par son texte. Quand rien ne s'y reconnait, la page des droits le lit aussi sur son
-            // image (`SansSonTexte`) pour en tirer une AEM imprimee, que l'import ne reprend pas sur une image : pour l'import,
-            // la lecture ne le fait pas (`PourQui::LImport`), et l'import dit ses pages comme son texte les dit.
-            LectureDUnFichier::Texte(PdfLu { lu, bulletins, sans_son_texte: _ }) => {
+            // UN PDF A TEXTE se reprend par son texte. Quand aucune page n'y a le tableau d'un bulletin, la lecture y cherche
+            // le contrat d'un autre logiciel : il est dit tel, sans etre lu. L'import ne lit pas une piece a texte sur son
+            // image (`PourQui::LImport`) : sinon, ou quand son releve ne se fait pas, il dit ses pages comme son texte les
+            // dit, chacune sans tableau, et chacune fait son incident.
+            LectureDUnFichier::Texte(PdfLu { sans_son_texte: Some(SansSonTexte::Contrat(_)), .. }) => {
+                contrats.insert(i, CONTRAT_D_UN_AUTRE_LOGICIEL.to_string());
+                continue;
+            }
+            LectureDUnFichier::Texte(PdfLu { lu, bulletins, sans_son_texte: None | Some(SansSonTexte::Illisible(_) | SansSonTexte::Image(_)) }) => {
                 // Un fichier dont une de ces lectures ne se fait pas n'est pas repris, et le dit.
                 let (o, lectures) = match (lu, bulletins) {
                     (_, Err(m)) | (Err(m), _) => {
@@ -532,7 +544,7 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path) -> R<PiecesLu
             }
         }
     }
-    Ok(PiecesLues { tri, pieces, pages, illisibles, sans_mots, lus: lus_, certificats, comptes })
+    Ok(PiecesLues { tri, pieces, pages, illisibles, sans_mots, contrats, lus: lus_, certificats, comptes })
 }
 
 /// Ce qu'une pièce en image dit tant qu'on ne l'a pas lue : le geste qui la lit (`crate::import`, « Lire les pièces
@@ -738,7 +750,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         None => entreprises,
     };
     let siren = reference.clone().or_else(|| choisie.map(|c| c.siren().clone()));
-    let PiecesLues { tri, pieces, mut pages, illisibles, sans_mots, lus, certificats, comptes: pages_des_fichiers } = p;
+    let PiecesLues { tri, pieces, mut pages, illisibles, sans_mots, contrats, lus, certificats, comptes: pages_des_fichiers } = p;
     let siren_fiche = ctx.entreprise.siren.portee().map(|s| s.trim().to_string());
     let mut gardes_cert: Vec<Attestee> = Vec::new();
     for c in certificats {
@@ -1855,7 +1867,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             None => format!("fichier {}", f.sorte.nom()),
         };
         let mut ps: Vec<PageVu> = Vec::new();
-        let sans_texte = sans_mots.get(&i).map(|r| (Sort::SansTexte, r.clone()));
+        let sans_texte = sans_mots.get(&i).map(|r| (Sort::SansTexte, r.clone())).or_else(|| contrats.get(&i).map(|r| (Sort::Contrat, r.clone())));
         let (sort, raison): (Sort, String) = match (sans_texte, f.sorte) {
             (Some(s), _) => s,
             // Chaque DSN et chaque AEM du dossier a son sort (`sorts_export`).
@@ -1877,8 +1889,11 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
                 None => {
                     let mut lues: Vec<PageCr> = pages.remove(&i).into_iter().flatten().collect();
                     lues.sort_by_key(|p| p.page);
-                    // Un PDF sans page lue n'est pas reconnu.
-                    let sort = match Sort::GRAVITE.iter().find(|g| lues.iter().any(|p| p.sort == **g)) {
+                    // Le pire sort de ses pages ; mais un fichier dont une page est prise est repris, et ses pages non lues
+                    // se disent une a une : son sort est le pire de ce qu'il a pris ou laisse expres. Un PDF sans page lue
+                    // n'est pas reconnu.
+                    let prise = lues.iter().any(|p| matches!(p.sort, Sort::Repris | Sort::LibelleInconnu | Sort::DejaRepris));
+                    let sort = match Sort::GRAVITE.iter().filter(|g| !(prise && g.non_repris())).find(|g| lues.iter().any(|p| p.sort == **g)) {
                         Some(g) => *g,
                         None => Sort::NonReconnu,
                     };

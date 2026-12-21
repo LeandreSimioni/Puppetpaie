@@ -145,9 +145,6 @@ pub struct Cas {
     leur_taux: Option<socle::grandeurs::Taux>,
     #[serde(skip_serializing_if = "Option::is_none", serialize_with = "socle::grandeurs::ecrit::sans_zero::option::serialize")]
     ecart_relatif: Option<socle::grandeurs::Coefficient>,
-    /// Les annees dont le calcul a pris l'effectif que les paies reprises proposent (`Comparaison::effectif_propose`).
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    effectif_propose: Vec<socle::mois::Annee>,
 }
 
 fn montant() -> &'static Regex {
@@ -316,13 +313,10 @@ fn rapports(ctx: &Contexte, deja: &RegistreLu<BTreeSet<EmpreinteCourte>>, rien_n
     };
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let comparaisons: Vec<Comparaison> = importes.iter().flat_map(|i| engagement::ecarts::comparer(&ctx.lu, ctx.aujourdhui, compagnie, i, &comparee, rien_n_attend)).collect();
-    // UNE PAIE COMPAREE AVEC CE QUI N'EST QUE PROPOSE (l'effectif d'une annee que la compagnie n'a pas dit :
-    // `Comparaison::effectif_propose`) n'entre pas au registre pour de bon : elle se compare de nouveau tant que la
-    // compagnie n'a pas ecrit sa valeur, et ses rapports deja notes ne se notent pas deux fois (leur registre).
-    let pour_de_bon = |c: &&Comparaison| !c.a_refaire() && c.effectif_propose.is_empty();
-    let faites: Vec<EmpreinteCourte> = comparaisons.iter().filter(pour_de_bon).map(|c| c.empreinte.clone()).collect();
-    // LES ECARTS CONNUS D'UNE PAIE sont ceux de sa derniere comparaison, la paie fut-elle comparee avec ce qui n'est que
-    // propose : leur registre est a part de celui des paies comparees, et la carte de la paie les montre. Une comparaison
+    // Une paie qui ne se compare pas et se comparera de nouveau (`Comparaison::a_refaire`) n'entre pas au registre.
+    let faites: Vec<EmpreinteCourte> = comparaisons.iter().filter(|c| !c.a_refaire()).map(|c| c.empreinte.clone()).collect();
+    // LES ECARTS CONNUS D'UNE PAIE sont ceux de sa derniere comparaison : leur registre est a part de celui des paies
+    // comparees, et la carte de la paie les montre. Une comparaison
     // qui echoue n'en constate aucun (`comparer` les vide) : elle retire ceux qu'une comparaison d'avant avait notes.
     let connus = comparaisons.iter().map(|c| (c.empreinte.clone(), c.connus.clone())).collect();
     Ok(Revue { rapports: rapports_de(ctx, &comparaisons)?, faites, connus })
@@ -347,7 +341,6 @@ fn rapports_de(ctx: &Contexte, comparaisons: &[Comparaison]) -> R<Vec<Rapport>> 
         notre_taux: None,
         leur_taux: None,
         ecart_relatif: None,
-        effectif_propose: c.effectif_propose.clone(),
     };
 
     let mut ecarts: BTreeMap<(RegroupementDeComparaison, CeQuiDiffere, LogicielDuRapport), (Vec<String>, Vec<Cas>)> = BTreeMap::new();

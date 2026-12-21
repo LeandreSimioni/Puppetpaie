@@ -175,21 +175,30 @@ impl EnteteDeLaFiche {
 }
 
 /// L'EN-TETE DE L'EMPLOYEUR : aucun titre, aucune liste ou revenir (pas d'« Annuler ») ; dans l'« Avancé » de la fiche,
-/// l'effectif moyen d'une annee (le meme geste que « Pour démarrer » : sans valeur, il dit l'effectif de l'annee ; avec,
+/// l'effectif moyen d'une annee (sous lui, l'effectif que la paie de l'annee lit et d'ou il vient ; sans valeur, il dit l'effectif de l'annee ; avec,
 /// il le pose quand l'Urssaf ne l'a pas renvoye), l'annee finie la plus recente montree d'abord ; puis supprimer la
 /// compagnie quand elle se supprime (une fictive livree se remet a zero, a l'accueil), sa boite disant ce qui s'efface et
 /// demandant le mot de passe du logiciel d'une compagnie reelle.
 pub(super) fn entete_de_l_employeur(ctx: &Contexte) -> R<EnteteDeLaFiche> {
     let mut e = EnteteDeLaFiche { annuler: false, ..EnteteDeLaFiche::aucun() };
     let valeurs = ValeursDeLaDemande { annee: Some(ctx.aujourdhui.annee().precedente()?), ..ValeursDeLaDemande::default() };
-    e.avance.gestes.push(GesteDeRoute::avec_cases(
-        crate::catalogue::Route::Effectif,
-        ChargeDeLEntete::Effectif(super::ChargeEffectif { annee: None, valeur: None }),
-        EFFECTIF_DE_L_ANNEE,
-        vec![crate::declaration::cle!(super::ChargeEffectif, annee), crate::declaration::cle!(super::ChargeEffectif, valeur)],
-        valeurs,
-        crate::imprevus::ChoixDesCases::default(),
-    ));
+    // L'effectif que la paie de l'annee lit, et d'ou il vient, dit sous le geste. REGARDER N'EST JAMAIS REFUSE : un fichier
+    // des effectifs qui ne se lit pas se dit a sa place, et la fiche s'ouvre.
+    let dit = match super::effectif(ctx, super::ChargeEffectif { annee: None, valeur: None }) {
+        Ok(d) => d.phrase.to_string(),
+        Err(m) => m.phrase,
+    };
+    e.avance.gestes.push(
+        GesteDeRoute::avec_cases(
+            crate::catalogue::Route::Effectif,
+            ChargeDeLEntete::Effectif(super::ChargeEffectif { annee: None, valeur: None }),
+            EFFECTIF_DE_L_ANNEE,
+            vec![crate::declaration::cle!(super::ChargeEffectif, annee), crate::declaration::cle!(super::ChargeEffectif, valeur)],
+            valeurs,
+            crate::imprevus::ChoixDesCases::default(),
+        )
+        .disant(vec![dit]),
+    );
     // REGARDER N'EST JAMAIS REFUSE : une question qui ne se lit pas ne ferme pas la fiche ; le geste n'est pas offert.
     if let Ok(Some(q)) = crate::accueil::suppression::ce_qu_on_supprime(&ctx.racine) {
         let charge = ChargeDeLEntete::SupprimerLaCompagnie(crate::accueil::suppression::ChargeSupprimer { confirme: Some(true) });
@@ -767,6 +776,14 @@ pub(crate) fn case_a_remplir(
     Ok(Some(case))
 }
 
+/// LA CASE D'UNE FICHE A CREER, de valeur `valeur` (`import::geste_nommer`) : dessinee comme dans sa fiche, sans rien
+/// juger de ce qui manque. Aucune pour une case qui ne se saisit pas, ou une cle que la table ne connait pas.
+pub(crate) fn case_de_la_neuve(ctx: &Contexte, nom: NomDeFiche, k: CaseDeFiche, valeur: Option<ValeurDeCase>) -> R<Option<CaseDeLaFiche>> {
+    let Some(c) = champs::champ(nom, k)?.filter(|c| c.ecran && !c.calcule()) else { return Ok(None) };
+    let mobilite = crate::ouverture::versement_mobilite_des_etablissements(ctx);
+    case_du_champ(ctx, nom, &c, valeur, &|_: &[&str]| MotEcrit::Vide, mobilite)
+}
+
 /// LA CASE A SAISIR DE NOUVEAU (`crate::redire`) : la case `k` de la fiche `nom`, dessinee comme dans sa fiche, vide.
 /// Aucune pour une cle que la table ne connait pas, ou pour la ligne de l'histoire.
 pub(crate) fn case_a_redire(ctx: &Contexte, nom: NomDeFiche, k: CaseDeFiche) -> R<Option<CaseDeLaFiche>> {
@@ -986,7 +1003,8 @@ fn forme_de(s: SorteDeCase) -> Forme {
         S::Texte | S::Officiel | S::Chiffres | S::Courriel | S::CodeRisque | S::Pays | S::Moment => Forme::Texte,
         S::Jour => Forme::Date,
         S::Mois => Forme::Mois,
-        S::Montant | S::Taux => Forme::Montant,
+        S::Montant => Forme::Montant,
+        S::Taux => Forme::Taux,
         S::Nombre => Forme::Nombre,
         S::Choix => Forme::ChoixRendu,
         S::OuiNon => Forme::OuiNon,

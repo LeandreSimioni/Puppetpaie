@@ -82,7 +82,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 120,
-        // La boîte du dépôt la rend en geste (« Voir le fichier »), qui l'ouvre en boîte.
+        // La boîte du dépôt la rend en geste (« Voir le fichier »), et la frise d'un mois en action (le fichier envoyé) :
+        // elle s'ouvre en boîte.
         ecran: Ecran::Boite(Place::Paie),
     },
     Fiche {
@@ -369,6 +370,21 @@ charge! {
     }
 }
 
+impl ChargeDuFichier {
+    /// LA DSN, LA DPAE OU LE SIGNALEMENT `fichier` DES SORTIES DE `mois`, a montrer en clair, quand il y est. Aucun pour un
+    /// fichier d'une autre sorte (un document, un courriel), ni pour une declaration dont le fichier manque : ils s'ouvrent
+    /// par `piece-partie`, qui refait une piece absente (`depart::piece_partie`) ; le visualiseur ne fait que lire.
+    pub(crate) fn d_une_declaration(racine: &Path, mois: Mois, fichier: &NomDeFichier) -> R<Option<ChargeDuFichier>> {
+        match SorteDePieceProduite::du_nom(fichier.texte()) {
+            Some((s, _)) if s.est_une_declaration() => {
+                let la = documents::sorties_du_mois::SortiesDuMois::du_mois(racine, mois)?.existe(documents::DossierDuMois::Sorties, fichier)?;
+                Ok(la.then(|| ChargeDuFichier { mois, fichier: fichier.clone() }))
+            }
+            _ => Ok(None),
+        }
+    }
+}
+
 /// « Voir le fichier » : le geste de la boite du depot qui ouvre le fichier tel qu'il part (`fichier-de-la-declaration`).
 const VOIR_LE_FICHIER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Voir le fichier");
 
@@ -416,7 +432,7 @@ fn fichier_de_la_declaration(ctx: &Contexte, c: ChargeDuFichier) -> R<FichierDeL
         phrase: socle::phrase!("Le fichier tel qu'il part : rien n'y change."),
         boite: crate::ecran::EcranEnBoite {
             titre: d.nom.texte().to_string(),
-            fermer: crate::FERMER,
+            fermer: "Revenir",
             se_ferme_apres_un_geste: false,
             ecran,
         },

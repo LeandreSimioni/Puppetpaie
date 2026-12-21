@@ -18,7 +18,7 @@ use socle::secret::Secret;
 use droit::fiche::Lue as _;
 use std::path::{Path, PathBuf};
 
-use droit::contexte::{Contexte, EffectifEcrit, FichierEffectifs, TypeDeParametreNeores};
+use droit::contexte::{Contexte, EffectifEcrit, FichierEffectifs, ProvenanceDeLEffectif, TypeDeParametreNeores};
 use std::collections::BTreeMap;
 use socle::echec::R;
 use socle::fichiers::CheminRelatif;
@@ -264,23 +264,25 @@ impl Client {
         Ok(crate::transport::appeler(self.canal, url, self.jeton.as_ref())?)
     }
 
-    /// La consultation d'une plage.
-    fn consulter(&mut self, base: &Url, debut: Moment, fin: Option<Moment>) -> Result<Vec<u8>, Panne> {
+    /// La consultation d'une plage, et la cadence que le service y fixe (`Cadence`).
+    fn consulter(&mut self, base: &Url, debut: Moment, fin: Option<Moment>) -> Result<(Vec<u8>, Cadence), Panne> {
         self.assurer_session()?;
-        Ok(crate::transport::consulter(self.canal, base, self.jeton.as_ref(), debut, fin)?)
+        let (brut, entetes) = crate::transport::consulter(self.canal, base, self.jeton.as_ref(), debut, fin)?;
+        Ok((brut, Cadence::des_entetes(&entetes)))
     }
 
-    pub fn lister_retours(&mut self, debut: Moment, fin: Moment) -> Result<Vec<Annonce>, Panne> {
+    /// Les retours publies sur une plage, et la cadence que le service fixe pour la recherche suivante.
+    pub fn lister_retours(&mut self, debut: Moment, fin: Moment) -> Result<(Vec<Annonce>, Cadence), Panne> {
         let base = self.adresses.retours.clone();
-        let brut = self.consulter(&base, debut, Some(fin))?;
-        crate::retours::liste_retours_d_octets(&brut).map_err(de_lecture)
+        let (brut, cadence) = self.consulter(&base, debut, Some(fin))?;
+        Ok((crate::retours::liste_retours_d_octets(&brut).map_err(de_lecture)?, cadence))
     }
 
     /// `Client.lister_depots` : les depots que net-entreprises a vus sur une plage. L'adresse est celle de la consultation
     /// des retours, dont seul le service change (`lister-depots/1.0/` au lieu de `lister-retours-declarant/1.0/`).
     pub fn lister_depots(&mut self, debut: Moment, fin: Moment) -> Result<Vec<Depot>, Panne> {
         let base = Url::lire(&self.adresses.retours.texte().replace("lister-retours-declarant", "lister-depots"))?;
-        let brut = self.consulter(&base, debut, Some(fin))?;
+        let (brut, _) = self.consulter(&base, debut, Some(fin))?;
         crate::retours::liste_depots_d_octets(&brut).map_err(de_lecture)
     }
 
@@ -575,10 +577,20 @@ pub struct ReleveComplet {
     pub a_reprendre: Vec<Annonce>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rates: Vec<Annonce>,
+    /// L'heure minimum du prochain appel d'une recherche (`Cadence::prochain_appel`) : le releve complet suivant ne
+    /// consulte pas avant. Absente, rien ne l'a fixee ; un fichier ecrit avant elle la lit absente, et le releve complet
+    /// suivant l'ecrit.
+    #[serde(default, with = "socle::paris::ecrit::seconde::option", skip_serializing_if = "Option::is_none")]
+    pub prochain_appel: Option<Moment>,
+    /// L'etendue maximum d'une plage de recherche que le service a dite (`Cadence::etendue`), en minutes : les tranches du
+    /// releve complet suivant la prennent des la premiere. Absente, il ne l'a pas dite ; un fichier ecrit avant elle la lit
+    /// absente.
+    #[serde(default, with = "socle::temps::ecrit::minutes_opt", skip_serializing_if = "Option::is_none")]
+    pub etendue: Option<std::time::Duration>,
 }
 
 /// Ce que `releve-complet.json` dit de lui-meme.
-const QUOI_RELEVE_COMPLET: &str = "Jusqu'où le dernier relevé complet des retours (celui de l'ouverture) a lu ce canal, les retours listés pas encore vus, à reprendre (le relevé suivant repart une journée avant, et reprend ceux-là sans relister), et ceux dont le téléchargement a raté.";
+const QUOI_RELEVE_COMPLET: &str = "Jusqu'où le dernier relevé complet des retours (celui de l'ouverture) a lu ce canal, les retours listés pas encore vus, à reprendre (le relevé suivant repart une journée avant, et reprend ceux-là sans relister), et ceux dont le téléchargement a raté ; l'heure avant laquelle la recherche ne se rappelle pas.";
 
 /// Le nom du fichier de `ReleveComplet`, dans le dossier de son canal.
 const RELEVE_COMPLET: &str = "releve-complet.json";
@@ -598,9 +610,9 @@ fn releve_complet(racine: &Path, canal: CanalDesRetours) -> R<Option<ReleveCompl
 }
 
 /// Ecrit jusqu'ou le releve complet du canal a lu, ce qui reste a reprendre, et ce dont le telechargement a rate.
-fn retenir_le_releve_complet(ctx: &Contexte, canal: CanalDesRetours, lu_jusqu_a: Moment, a_reprendre: Vec<Annonce>, rates: Vec<Annonce>) -> R<()> {
+fn retenir_le_releve_complet(ctx: &Contexte, canal: CanalDesRetours, lu_jusqu_a: Moment, a_reprendre: Vec<Annonce>, rates: Vec<Annonce>, cadence: Cadence) -> R<()> {
     let p = fichier_du_releve_complet(ctx, canal)?;
-    socle::ecriture::ecrire_json(&p, &ReleveComplet { quoi: QUOI_RELEVE_COMPLET.to_string(), lu_jusqu_a, a_reprendre, rates }, 2)
+    socle::ecriture::ecrire_json(&p, &ReleveComplet { quoi: QUOI_RELEVE_COMPLET.to_string(), lu_jusqu_a, a_reprendre, rates, prochain_appel: cadence.prochain_appel, etendue: cadence.etendue }, 2)
 }
 
 /// LES RETOURS DONT LE TELECHARGEMENT A RATE AU DERNIER RELEVE COMPLET DU CANAL (`ReleveComplet::rates`) : un echec
@@ -750,14 +762,49 @@ fn en_echec(p: Panne) -> Echec {
     p.en_echec()
 }
 
-/// UNE TRANCHE DE RECHERCHE : vingt-quatre heures. Pour la consultation des depots, c'est le texte : « La plage de
-/// recherche est limitée à 24h » (guide de l'API DSN v6.9, § 3.3.1,
+/// UNE TRANCHE DE RECHERCHE, tant que le service n'a pas dit son etendue : vingt-quatre heures. Pour la consultation des
+/// depots, c'est le texte : « La plage de recherche est limitée à 24h » (guide de l'API DSN v6.9, § 3.3.1,
 /// `atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.9-20260904.txt`, l. 1393). Pour les
-/// retours, aucun texte ne fixe une journee : § 8.3.2 (l. 5155-5164) dit que le service annonce l'etendue permise dans
-/// l'en-tete `Accept-Ranges`, et donne en exemple `minutes=0-60`. INFERENCE : une journee est l'etendue que le service
-/// accepte de fait, les releves reels passent par tranches d'une journee ; on ne lit pas l'en-tete, qui, s'il disait
-/// soixante minutes, ferait d'un releve de trente jours sept cent vingt appels.
+/// retours, le service dit l'etendue permise dans l'en-tete `Accept-Ranges` de chaque reponse (§ 8.3.2, l. 5155-5164 ;
+/// `Cadence`) ; la premiere tranche d'un aller, avant toute reponse, est d'une journee : INFERENCE, l'etendue que le
+/// service accepte de fait.
 const UNE_JOURNEE: std::time::Duration = std::time::Duration::from_secs(86_400);
+
+/// LA CADENCE QUE LE SERVICE DE RECHERCHE FIXE, dans les en-tetes d'une reponse en succes (guide de l'API DSN v6.9, § 8.3,
+/// « Contraintes de polling », l. 5131-5164) : `prochain_appel`, « l'heure minimum du prochain appel », l'en-tete
+/// `Expires` (« Expires: Thu, 01 Dec 1994 16:00:00 GMT », la date d'un en-tete, `socle::paris::date_rfc5322`) ;
+/// `etendue`, l'etendue maximum d'une plage de recherche, l'en-tete `Accept-Ranges` (« Accept-Ranges: minutes=0-60, ou 0
+/// et 60 sont l'étendue minimum et maximum, en minutes »). Un en-tete absent, ou qu'on ne lit pas, ne fixe rien. Le canal
+/// DPAE suit le meme guide : INFERENCE du guide de l'API DPAE, qui renvoie a celui de la DSN.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Cadence {
+    pub prochain_appel: Option<Moment>,
+    pub etendue: Option<std::time::Duration>,
+}
+
+impl Cadence {
+    fn des_entetes(entetes: &crate::transport::Entetes) -> Cadence {
+        let prochain_appel = crate::transport::entete(entetes, "Expires").and_then(socle::paris::date_rfc5322);
+        // `minutes=0-60` : le maximum, apres le tiret ; une etendue nulle ne permet aucune plage, elle ne se lit pas.
+        let etendue = crate::transport::entete(entetes, "Accept-Ranges")
+            .and_then(|v| v.trim().strip_prefix("minutes="))
+            .and_then(|v| v.split_once('-'))
+            .and_then(|(_, max)| max.trim().parse::<u64>().ok())
+            .filter(|m| *m > 0)
+            .and_then(|m| m.checked_mul(60))
+            .map(std::time::Duration::from_secs);
+        Cadence { prochain_appel, etendue }
+    }
+}
+
+/// La fin de la tranche qui part de `t`, d'`etendue` au plus, sans passer `fin`.
+fn fin_de_tranche(t: Moment, fin: Moment, etendue: std::time::Duration) -> R<Moment> {
+    if fin.depuis(t).is_some_and(|d| d > etendue) {
+        t.plus_duree(etendue).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))
+    } else {
+        Ok(fin)
+    }
+}
 
 /// Une plage decoupee par journee (`UNE_JOURNEE`), en tranches contigues : la fin de l'une est le debut de la suivante.
 pub fn tranches(debut: Moment, fin: Moment) -> R<Vec<(Moment, Moment)>> {
@@ -766,11 +813,7 @@ pub fn tranches(debut: Moment, fin: Moment) -> R<Vec<(Moment, Moment)>> {
     let mut v = Vec::new();
     let mut t = debut;
     while t < fin {
-        let suivant = if fin.depuis(t).is_some_and(|d| d > UNE_JOURNEE) {
-            t.plus_duree(UNE_JOURNEE).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))?
-        } else {
-            fin
-        };
+        let suivant = fin_de_tranche(t, fin, UNE_JOURNEE)?;
         v.push((t, suivant));
         t = suivant;
     }
@@ -944,6 +987,11 @@ struct PlageListee {
     debut: Moment,
     fin: Moment,
     lu_jusqu_a: Option<Moment>,
+    /// L'heure minimum du prochain appel que la derniere recherche en succes a fixee (`Cadence::prochain_appel`), ou celle
+    /// que le releve complet precedent avait retenue si aucune recherche n'a repondu.
+    prochain_appel: Option<Moment>,
+    /// L'etendue d'une plage que le service a dite en dernier, dans cet aller ou au releve complet precedent.
+    etendue: Option<std::time::Duration>,
 }
 
 /// UNE PIECE QUE L'ORGANISME N'A PAS RENDUE : retiree (HTTP 410, son adresse et le refus), une panne de l'organisme, ou un
@@ -981,7 +1029,7 @@ impl ALaBoite {
 }
 
 impl Rapporte {
-    /// La liste (par flux, ou la plage par tranches d'une journee) puis les pieces, hors de toute marche.
+    /// La liste (par flux, ou la plage par tranches, `Cadence`) puis les pieces, hors de toute marche.
     fn chercher(&mut self, racine: &Path, client: &mut Client, plage: PlageDuReleve, flux: Option<&IdDeFlux>) -> R<()> {
         let canal = self.canal;
         if let Some(flux) = flux {
@@ -1019,15 +1067,44 @@ impl Rapporte {
         // CE QUE LE RELEVE COMPLET PRECEDENT A LAISSE A REPRENDRE (`ReleveComplet::a_reprendre`) se cherche avec les
         // retours listes ; le rangement juge ce qui en sort (`ranger`).
         let retenus: Vec<Annonce> = precedent.iter().flat_map(|c| c.a_reprendre.iter()).filter(|r| !est_connu(&connus, r)).cloned().collect();
-        // LA PLAGE SE DEMANDE PAR TRANCHES D'UNE JOURNEE (`UNE_JOURNEE`), contigues.
+        // LA PLAGE SE DEMANDE PAR TRANCHES CONTIGUES, de l'etendue que le service a dite en dernier, dans
+        // cet aller ou au releve complet precedent (`Cadence::etendue`, `ReleveComplet::etendue`), d'une journee tant qu'il
+        // ne l'a pas dite (`UNE_JOURNEE`) : une reponse a l'etendue d'un mois rattrape d'un appel ce qu'une journee ferait
+        // en trente passages.
         // UN 404 SUR UNE TRANCHE VEUT DIRE << RIEN SUR CETTE TRANCHE >> ; tout autre code arrete : un 401 ne
         // s'ameliorera pas au jour suivant.
+        // LE RELEVE COMPLET N'APPELLE PAS AVANT « L'HEURE MINIMUM DU PROCHAIN APPEL » (`Cadence::prochain_appel`, guide de
+        // l'API DSN v6.9, § 8.3.1) : ni au debut de l'aller, avant l'heure que la reponse d'un releve complet precedent a
+        // fixee, ni entre deux tranches. La plage reste a lire depuis ou elle s'est arretee (`lu_jusqu_a`), et le passage
+        // suivant la reprend, comme apres un 429 ; ce qui est a reprendre se cherche quand meme (le telechargement n'a pas
+        // cette contrainte : « pas de restriction d'utilisation des services de dépôt et de téléchargement »). Une plage
+        // bornee (suivre un depot, les bilans avant un signalement) se lit d'un tenant, a la demande.
+        // La requete ecrit ses bornes a la seconde : une fraction ne fait pas une tranche de plus.
+        let (de, a) = (debut.a_la_seconde(), fin.a_la_seconde());
         let mut lu_jusqu_a: Option<Moment> = None;
+        let mut prochain_appel = precedent.as_ref().and_then(|c| c.prochain_appel);
+        let mut etendue_dite = precedent.as_ref().and_then(|c| c.etendue);
         // Les hotes qui n'ont pas repondu dans cet aller, avec la phrase de leur panne.
         let mut muets: Vec<(String, String)> = Vec::new();
-        for (t0, t1) in tranches(debut, fin)? {
+        let mut t0 = de;
+        while t0 < a {
+            if complete.is_some() && prochain_appel.is_some_and(|p| p > socle::temps::secondes()) {
+                break;
+            }
+            // Tant que le service ne l'a pas dite, une journee : l'inference ecrite a `UNE_JOURNEE`.
+            let etendue = match etendue_dite {
+                Some(e) => e,
+                None => UNE_JOURNEE,
+            };
+            let t1 = fin_de_tranche(t0, a, etendue)?;
             match client.lister_retours(t0, t1) {
-                Ok(trouves) => self.listes.extend(trouves.into_iter().filter(|r| nature.is_none_or(|n| r.nature_retour == n))),
+                Ok((trouves, cadence)) => {
+                    self.listes.extend(trouves.into_iter().filter(|r| nature.is_none_or(|n| r.nature_retour == n)));
+                    prochain_appel = cadence.prochain_appel;
+                    if cadence.etendue.is_some() {
+                        etendue_dite = cadence.etendue;
+                    }
+                }
                 Err(p) if p.est_api() && p.code == Some(ureq::http::StatusCode::NOT_FOUND) => {}
                 // UN 429 AU RELEVE COMPLET (celui de la veille) : l'appel vient avant « l'heure minimum du prochain
                 // appel » que l'organisme fixe, ou la plage passe l'etendue qu'il admet (guide de l'API DSN v6.9, § 8.3.1
@@ -1052,8 +1129,9 @@ impl Rapporte {
                 Err(p) => return Err(en_echec(p)),
             }
             lu_jusqu_a = Some(t1);
+            t0 = t1;
         }
-        self.plage = Some(PlageListee { complete, debut, fin, lu_jusqu_a });
+        self.plage = Some(PlageListee { complete, debut, fin, lu_jusqu_a, prochain_appel, etendue: etendue_dite });
         let listes: Vec<CleDuRetour> = self.listes.iter().map(Annonce::cle).collect();
         let mut a_chercher = self.listes.clone();
         a_chercher.extend(retenus.into_iter().filter(|r| !est_connu(&listes, r)));
@@ -1154,6 +1232,7 @@ pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suit
         Some(_) | None => (None, false),
     };
     let lu_jusqu_a = plage.as_ref().and_then(|p| p.lu_jusqu_a);
+    let cadence = Cadence { prochain_appel: plage.as_ref().and_then(|p| p.prochain_appel), etendue: plage.as_ref().and_then(|p| p.etendue) };
     // JUSQU'OU LE RELEVE COMPLET A LU, apres ce rangement : la fin de ce que l'aller a liste sans echec, jamais avant
     // l'instant qu'un autre releve a retenu entre-temps ; une liste qui n'a lu aucune tranche laisse l'instant ou il etait.
     let retenu_avant = precedent.as_ref().map(|c| c.lu_jusqu_a).filter(|t| *t <= fin);
@@ -1205,7 +1284,7 @@ pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suit
     // echec avance le releve complet.
     if !releve.plateforme_non_lue.is_empty() && releve.trouves.is_empty() {
         if let (true, Some(jusqu_a)) = (complet, avance(lu_jusqu_a).filter(|_| lu_jusqu_a.is_some())) {
-            retenir_le_releve_complet(ctx, canal, jusqu_a, Vec::new(), Vec::new())?;
+            retenir_le_releve_complet(ctx, canal, jusqu_a, Vec::new(), Vec::new(), cadence)?;
         }
         return Ok(releve);
     }
@@ -1321,7 +1400,7 @@ pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suit
     if complet {
         if let Some(jusqu_a) = avance(lu_jusqu_a) {
             let a_reprendre: Vec<Annonce> = releve.trouves.iter().filter(|r| !est_connu(&connus, r) && !vus.contains(r)).cloned().collect();
-            retenir_le_releve_complet(ctx, canal, jusqu_a, a_reprendre, rates)?;
+            retenir_le_releve_complet(ctx, canal, jusqu_a, a_reprendre, rates, cadence)?;
         }
     }
 
@@ -1370,15 +1449,19 @@ struct Mesure118 {
 }
 
 /// Ce que `config/effectifs.json` dit de lui-meme.
-const QUOI_EFFECTIFS: &str = "Effectifs par année civile. A01 = effectif de sécurité sociale (art. L. 130-1 CSS), celui des seuils de cotisation. Ceux que l'Urssaf calcule et renvoie en compte rendu de nature 118 s'écrivent au relevé des retours ; ceux que la compagnie dit (dit_le) pour une année sans 118, par la route effectif, jusqu'à ce qu'un 118 de cette année les remplace.";
+const QUOI_EFFECTIFS: &str = "Effectifs par année civile. A01 = effectif de sécurité sociale (art. L. 130-1 CSS), celui des seuils de cotisation. Ceux que l'Urssaf calcule et renvoie en compte rendu de nature 118 s'écrivent au relevé des retours ; ceux que la compagnie dit (dit_le) pour une année sans 118, par la route effectif ; ceux que les paies reprises d'un ancien logiciel donnent (repris_le), à l'import. Un 118 remplace les deux autres, ce que la compagnie dit remplace ce que les paies reprises donnent.";
 
 /// `config/effectifs.json` tel que le contexte le porte (`Contexte::effectifs_ecrits`) ; aucun s'il n'existe pas.
 fn ecrits(ctx: &Contexte) -> R<Option<&FichierEffectifs>> {
     ctx.effectifs_ecrits().map_err(|m| m.reclasser(Classe::Illisible))
 }
 
-/// Ecrit `config/effectifs.json` s'il change : les effectifs par annee et par code.
+/// Ecrit `config/effectifs.json` s'il change : les effectifs par annee et par code. Une compagnie qui n'a pas le fichier
+/// et rien a y mettre ne l'a pas davantage : il ne se cree pas vide.
 fn ecrire_effectifs(racine: &Path, existant: Option<&FichierEffectifs>, annees: BTreeMap<Annee, BTreeMap<TypeDeParametreNeores, EffectifEcrit>>) -> R<()> {
+    if existant.is_none() && annees.is_empty() {
+        return Ok(());
+    }
     let donnees = FichierEffectifs { quoi: QUOI_EFFECTIFS.to_string(), annees };
     if existant != Some(&donnees) {
         socle::ecriture::ecrire_json(&droit::contexte::EFFECTIFS.dans(racine), &donnees, 2).map_err(|m| m.reclasser(Classe::Disque))?;
@@ -1386,22 +1469,19 @@ fn ecrire_effectifs(racine: &Path, existant: Option<&FichierEffectifs>, annees: 
     Ok(())
 }
 
-/// L'effectif de l'annee `an` est-il celui que la compagnie a dit (`dit_le`), et non celui d'un 118 ?
-pub fn effectif_dit_par_la_compagnie(ctx: &Contexte, an: Annee) -> R<bool> {
-    Ok(dits(ecrits(ctx)?).iter().any(|(a, _)| *a == an))
-}
-
-/// Les effectifs que la compagnie a dits (`dit_le`), par annee.
-fn dits(existant: Option<&FichierEffectifs>) -> Vec<(Annee, EffectifEcrit)> {
+/// Les effectifs qui ne viennent pas d'un 118 (`ProvenanceDeLEffectif::Urssaf`) : ceux que la compagnie a dits, et ceux que les
+/// paies reprises donnent, par annee.
+fn hors_118(existant: Option<&FichierEffectifs>) -> Vec<(Annee, EffectifEcrit)> {
     existant
         .into_iter()
         .flat_map(|f| f.annees.iter())
-        .filter_map(|(an, c)| c.get(&TypeDeParametreNeores::EffectifMoyen).filter(|a| a.dit_le.is_some()).map(|a| (*an, a.clone())))
+        .filter_map(|(an, c)| c.get(&TypeDeParametreNeores::EffectifMoyen).filter(|a| a.provenance() != ProvenanceDeLEffectif::Urssaf).map(|a| (*an, a.clone())))
         .collect()
 }
 
 /// Relit tous les 118 archives et reecrit `config/effectifs.json`. Pour chaque annee
-/// et chaque code, le calcul le plus RECENT l'emporte ; l'effectif qu'une annee sans 118 a recu de la compagnie reste.
+/// et chaque code, le calcul le plus RECENT l'emporte ; l'effectif qu'une annee sans 118 a recu de la compagnie ou des paies
+/// reprises reste.
 /// Ne touche pas au fichier s'il n'y a aucun 118. Un 118 que son lecteur ne lit pas se rend et ne compte pas (les autres
 /// comptent : ce qu'un 118 lisible a dit reste) ; le disque remonte. `existant` : le fichier tel qu'il est.
 pub fn reconstruire_effectifs(racine: &Path, existant: Option<&FichierEffectifs>) -> R<Vec<crate::retours::PieceIllisible>> {
@@ -1439,14 +1519,14 @@ pub fn reconstruire_effectifs(racine: &Path, existant: Option<&FichierEffectifs>
             if codes.get(&m.code).is_some_and(|deja| deja.calcule_le > m.calcule_le) {
                 continue;
             }
-            codes.insert(m.code, EffectifEcrit { valeur: m.valeur, calcule_le: m.calcule_le, source: Some(CheminRelatif::sous(racine, &p)?), dit_le: None });
+            codes.insert(m.code, EffectifEcrit { valeur: m.valeur, calcule_le: m.calcule_le, source: Some(CheminRelatif::sous(racine, &p)?), dit_le: None, repris_le: None });
         }
     }
     if annees.is_empty() {
         return Ok(illisibles);
     }
-    for (an, dit) in dits(existant) {
-        annees.entry(an).or_default().entry(TypeDeParametreNeores::EffectifMoyen).or_insert(dit);
+    for (an, ici) in hors_118(existant) {
+        annees.entry(an).or_default().entry(TypeDeParametreNeores::EffectifMoyen).or_insert(ici);
     }
     ecrire_effectifs(racine, existant, annees)?;
     Ok(illisibles)
@@ -1459,10 +1539,35 @@ pub fn reconstruire_effectifs(racine: &Path, existant: Option<&FichierEffectifs>
 pub fn poser_effectif(racine: &Path, existant: Option<&FichierEffectifs>, an: Annee, valeur: Effectif, le: Jour) -> R<bool> {
     let mut annees: BTreeMap<_, _> = existant.iter().flat_map(|f| f.annees.iter()).map(|(an, c)| (*an, c.clone())).collect();
     let codes = annees.entry(an).or_default();
-    if codes.get(&TypeDeParametreNeores::EffectifMoyen).is_some_and(|a| a.dit_le.is_none()) {
+    if codes.get(&TypeDeParametreNeores::EffectifMoyen).is_some_and(|e| e.provenance() == ProvenanceDeLEffectif::Urssaf) {
         return Ok(false);
     }
-    codes.insert(TypeDeParametreNeores::EffectifMoyen, EffectifEcrit { valeur, calcule_le: None, source: None, dit_le: Some(le) });
+    codes.insert(TypeDeParametreNeores::EffectifMoyen, EffectifEcrit { valeur, calcule_le: None, source: None, dit_le: Some(le), repris_le: None });
     ecrire_effectifs(racine, existant, annees)?;
     Ok(true)
+}
+
+/// CE QUE LES PAIES REPRISES D'UN ANCIEN LOGICIEL DISENT DE L'EFFECTIF, a l'import (`routes::importation::ecrite`) et a
+/// la premiere ouverture d'une version neuve : l'effectif de chaque annee que leurs paies donnent (`repris`,
+/// `engagement::effectif_repris`), sous ce qu'un 118 ou la compagnie a ecrit, qui l'emportent. Il remplace ce qu'un import
+/// d'avant avait ecrit : chaque import relit toutes les pieces du dossier ; une valeur qui ne change pas garde son jour,
+/// et le fichier ne se reecrit pas. `le` : le jour de l'import.
+pub fn poser_les_repris(racine: &Path, existant: Option<&FichierEffectifs>, repris: &BTreeMap<Annee, Effectif>, le: Jour) -> R<()> {
+    let mut annees: BTreeMap<Annee, BTreeMap<TypeDeParametreNeores, EffectifEcrit>> = existant.iter().flat_map(|f| f.annees.iter()).map(|(an, c)| (*an, c.clone())).collect();
+    let deja: BTreeMap<Annee, EffectifEcrit> = annees
+        .iter()
+        .filter_map(|(an, c)| c.get(&TypeDeParametreNeores::EffectifMoyen).filter(|e| e.provenance() == ProvenanceDeLEffectif::PaiesReprises).map(|e| (*an, e.clone())))
+        .collect();
+    for codes in annees.values_mut() {
+        codes.retain(|_, e| e.provenance() != ProvenanceDeLEffectif::PaiesReprises);
+    }
+    annees.retain(|_, codes| !codes.is_empty());
+    for (an, valeur) in repris {
+        let ecrit = match deja.get(an) {
+            Some(e) if e.valeur == *valeur => e.clone(),
+            _ => EffectifEcrit { valeur: *valeur, calcule_le: None, source: None, dit_le: None, repris_le: Some(le) },
+        };
+        annees.entry(*an).or_default().entry(TypeDeParametreNeores::EffectifMoyen).or_insert(ecrit);
+    }
+    ecrire_effectifs(racine, existant, annees)
 }

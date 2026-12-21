@@ -155,7 +155,7 @@ impl Charge {
     }
 
     /// UNE FAUTE A LA PORTE DE LA CHARGE : une demande mal formee (`MalFormee`). La case que la charge ecrit vide (nulle,
-    /// un texte blanc : `socle::forme::Objet::ecrite_vide`) le dit a part (`CaseRefusee::ecrite_vide`) : si la charge de
+    /// un texte blanc, une liste sans element : `socle::forme::Objet::ecrite_vide`) le dit a part (`CaseRefusee::ecrite_vide`) : si la charge de
     /// la route l'exige (son type n'est pas `Option`), la route en fait une saisie a finir (`crate::case_nommee`).
     fn a_la_porte(&self, m: Echec) -> Echec {
         use socle::echec::{APart, CaseDeLaSaisie};

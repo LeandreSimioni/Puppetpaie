@@ -23,7 +23,7 @@ use engagement;
 use compagnie::etat_dsn;
 use crate::catalogue::{Acte, Forme, Fiche, Refus as RefusFiche, FORME, OPERATION};
 use crate::catalogue::Route;
-use crate::declaration::{charge, cle, dit, ParSaForme, ValeurDeLaCharge};
+use crate::declaration::{charge, dit, ParSaForme, ValeurDeLaCharge};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Phrase, Porte, Rendu};
 use crate::imprevus::{FinASignaler, FinLue, ResumeDArret};
 use crate::SansCharge;
@@ -72,7 +72,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce que la compagnie peut remplir d'avance pour ses premiers actes.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "manques (ce qui se saisit : chacun son libellé, où il se remplit, qui il vise, à quoi il sert, la valeur que le moteur propose), dsn (après un import sans DSN, ce qu'une DSN pourrait donner), poses (ce que le moteur a posé) ; l'écran : encarts (le titre et la note, ce qu'une DSN donnerait), rangs (une ligne par chose à remplir, rangée sous qui elle vise, qui dit à quoi elle sert et, quand elle ne se remplit pas ici, où elle se remplit et où trouver la valeur ; l'effectif d'une année, son geste et sa case pré-remplie de ce que les paies reprises en donnent ; ce qu'une DSN donnerait ; ce que le moteur a posé, en information), gestes (« Remplir » : les cases des fiches qui se remplissent ici, une écriture par fiche)",
+        rend: "manques (ce qui se saisit : chacun son libellé, où il se remplit, qui il vise, à quoi il sert, la valeur que le moteur propose), dsn (après un import sans DSN, ce qu'une DSN pourrait donner), poses (ce que le moteur a posé) ; l'écran : encarts (le titre et la note, ce qu'une DSN donnerait), rangs (une ligne par chose à remplir, rangée sous qui elle vise, qui dit à quoi elle sert et, quand elle ne se remplit pas ici, où elle se remplit et où trouver la valeur ; ce qu'une DSN donnerait ; ce que le moteur a posé, en information), gestes (« Remplir » : les cases des fiches qui se remplissent ici, une écriture par fiche)",
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -402,33 +402,9 @@ fn pour_demarrer_vu(ctx: &Contexte, (d, pastille_simulee): (declarations::demarr
     Ok(PourDemarrerVu { phrase: socle::phrase!("{}", d.phrase), phrases: d.phrases, manques, dsn: d.dsn, poses, ecran })
 }
 
-/// L'ecran de « Pour démarrer » : ses gestes sont « Remplir » (les cases de fiche) et l'effectif d'une annee.
-type EcranPourDemarrer = EcranRendu<ChargeDeDemarrage, droit::fiche::CaseDeFiche, ValeursDeDemarrage, ChoixDeDemarrage>;
-type RangPourDemarrer = RangDeLEcran<ChargeDeDemarrage, ValeursDeDemarrage, ChoixDeDemarrage>;
-
-/// La charge d'un geste de « Pour démarrer » : aucune (« Remplir », qui ecrit chaque fiche), ou l'effectif d'une annee.
-#[derive(Debug, Serialize)]
-#[serde(untagged)]
-enum ChargeDeDemarrage {
-    Sans(SansCharge),
-    Effectif(crate::fiches::ChargeEffectif),
-}
-
-/// Ce que les cases d'un geste de « Pour démarrer » montrent d'abord.
-#[derive(Debug, Serialize)]
-#[serde(untagged)]
-enum ValeursDeDemarrage {
-    Fiches(crate::imprevus::ValeursDeDepart),
-    Effectif(EffectifDeDepart),
-}
-
-/// Ce qu'offrent les cases d'un geste de « Pour démarrer ».
-#[derive(Debug, Serialize)]
-#[serde(untagged)]
-enum ChoixDeDemarrage {
-    Fiches(crate::imprevus::ChoixDesCases),
-    Aucun(SansChoix),
-}
+/// L'ecran de « Pour démarrer » : son geste est « Remplir » (les cases de fiche).
+type EcranPourDemarrer = EcranRendu<SansCharge, droit::fiche::CaseDeFiche, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>;
+type RangPourDemarrer = RangDeLEcran<SansCharge, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>;
 
 /// Les mots de l'ecran de « Pour démarrer ».
 const REMPLIR: Affiche = Affiche::new("Remplir");
@@ -438,9 +414,8 @@ const PAR_UNE_DSN: &str = "Ce qu'une DSN donnerait";
 
 /// L'ECRAN DE « POUR DÉMARRER », le meme sous la boite de l'ouverture et en tete de Configuration › Employeur : en tete,
 /// son titre et sa note ; une ligne par chose a remplir, rangee sous qui elle vise (un salarie, un spectacle), qui dit a
-/// quoi elle sert, et, quand elle ne se remplit pas ici, ou elle se remplit et ou trouver la valeur ; l'effectif d'une
-/// annee y a son geste. Les cases des fiches qui se remplissent ici partent ensemble par « Remplir » (une ecriture par
-/// fiche, `GesteDeRoute::corrigeant`). Puis ce qu'une DSN donnerait, et ce que le moteur a pose de lui-meme.
+/// quoi elle sert, et, quand elle ne se remplit pas ici, ou elle se remplit et ou trouver la valeur. Les cases des
+/// fiches qui se remplissent ici partent ensemble par « Remplir » (une ecriture par fiche, `GesteDeRoute::corrigeant`). Puis ce qu'une DSN donnerait, et ce que le moteur a pose de lui-meme.
 fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: Option<&declarations::demarrage::ParUneDsn>, poses: &[PoseVue]) -> EcranPourDemarrer {
     use socle::ecran::EtatDEcran;
     let mut encarts = Vec::new();
@@ -460,8 +435,7 @@ fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: O
             dit.extend(m.trouver.iter().cloned());
         }
         cases.extend(ici);
-        let gestes = std::mem::take(&mut m.a_enregistrer).into_iter().map(|g| g.parmi(ChargeDeDemarrage::Effectif, ValeursDeDemarrage::Effectif, ChoixDeDemarrage::Aucun)).collect();
-        let rang = RangDeLEcran { pastille: Some(Pastille::de(EtatDEcran::AFaire, A_REMPLIR)), gestes, ..RangDeLEcran::dit(m.libelle.clone(), dit) };
+        let rang = RangDeLEcran { pastille: Some(Pastille::de(EtatDEcran::AFaire, A_REMPLIR)), ..RangDeLEcran::dit(m.libelle.clone(), dit) };
         rangs.push(match &m.qui {
             Some(q) => rang.dans(q),
             None => rang,
@@ -479,7 +453,6 @@ fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: O
         .then(|| {
             crate::imprevus::GesteDeRoute::corrigeant(REMPLIR, cases)
                 .principal()
-                .parmi(ChargeDeDemarrage::Sans, ValeursDeDemarrage::Fiches, ChoixDeDemarrage::Fiches)
         })
         .into_iter()
         .collect();
@@ -1899,10 +1872,7 @@ struct PoseVue {
     pastille: Pastille,
 }
 
-/// UNE LIGNE DE « POUR DEMARRER », AVEC LES GESTES QUE SON « ENREGISTRER » JOUE (`a_enregistrer`) : l'effectif de
-/// chaque annee qu'elle demande (`Manque::effectifs`), une case chacune, que la page dessine sur la ligne depuis la fiche
-/// de la route (`js/avance.js`, `casesDuGeste`) et que « Enregistrer » envoie avec les cases des fiches, comme si elle
-/// avait ete tapee (Léandre, 21/11/2026 : « il faut que ça se valide automatiquement quand on met Enregistrer »).
+/// UNE LIGNE DE « POUR DEMARRER ».
 ///
 /// La ligne ne porte que ce que la page en montre : son libelle, l'endroit de sa case et son lien (`remplir`), le
 /// salarie ou le spectacle sous lequel elle se range (`qui`), ce qu'elle sert (`pour`), la valeur que le moteur
@@ -1920,9 +1890,6 @@ struct ManqueVu {
     propose: Option<declarations::demarrage::ValeurProposee>,
     #[serde(skip_serializing_if = "Option::is_none")]
     trouver: Option<String>,
-    /// Les gestes de l'effectif, et la case a remplir ici : l'ecran les prend (`ecran_pour_demarrer`).
-    #[serde(skip)]
-    a_enregistrer: Vec<crate::imprevus::GesteDeRoute<crate::fiches::ChargeEffectif, EffectifDeDepart, SansChoix>>,
     /// LA CASE A REMPLIR ICI D'UNE LIGNE QUI NOMME UN SPECTACLE OU UN SALARIE, OU UNE CASE DE L'ENTREPRISE, et ce qui
     /// l'enregistre (`redire::CaseDUneFiche` : `case`, `enregistrer`) : sa valeur est celle que le moteur propose
     /// (`propose`), sinon celle de la fiche ; une ecriture par fiche.
@@ -1930,21 +1897,10 @@ struct ManqueVu {
     ici: Option<crate::redire::CaseDUneFiche>,
 }
 
-/// Ce que la case de l'effectif montre d'abord : l'effectif que les paies reprises donnent, s'il se propose.
-#[derive(Debug, Serialize)]
-struct EffectifDeDepart {
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    valeur: Option<socle::grandeurs::Effectif>,
-}
-
-/// Aucune case de l'effectif ne se choisit dans une liste.
-#[derive(Debug, Serialize)]
-struct SansChoix {}
-
 impl ManqueVu {
-    /// Chaque annee que la ligne demande (`Manque::effectifs`, un par annee) : sa case, pre-remplie de ce que les paies
-    /// reprises donnent, et sa phrase. `listes` : celles de la fiche d'un salarie, lues une fois pour toutes les lignes.
-    fn de(ctx: &Contexte, listes: &std::cell::OnceCell<crate::fiches::ListesDuSalarie>, mut manque: Manque) -> socle::echec::R<ManqueVu> {
+    /// La ligne `manque`, et sa case a remplir ici quand elle en a une. `listes` : celles de la fiche d'un salarie, lues
+    /// une fois pour toutes les lignes.
+    fn de(ctx: &Contexte, listes: &std::cell::OnceCell<crate::fiches::ListesDuSalarie>, manque: Manque) -> socle::echec::R<ManqueVu> {
         // Ce que la case montre d'abord : ce que le moteur propose, sinon ce que la ligne ouvre (`Manque::depart`), sinon
         // ce que la fiche ecrit.
         let proposee = manque.propose.as_ref().and_then(droit::fiche::ValeurDeCase::de).or_else(|| manque.depart.clone());
@@ -1985,23 +1941,6 @@ impl ManqueVu {
                 _,
             ) => None,
         };
-        let a_enregistrer = std::mem::take(&mut manque.effectifs)
-            .into_iter()
-            // L'EFFECTIF D'UNE ANNEE, en geste que « Enregistrer » joue : sa case (la valeur), ce qu'elle montre d'abord
-            // (ce que les paies reprises donnent ; vide sinon) et sa phrase (d'ou vient la valeur, ou pourquoi aucune ne se
-            // propose). Une case vide n'envoie rien.
-            .map(|e| {
-                crate::imprevus::GesteDeRoute::avec_cases(
-                    Route::Effectif,
-                    crate::fiches::ChargeEffectif { annee: Some(e.annee), valeur: None },
-                    EFFECTIF_DE_L_ANNEE,
-                    vec![cle!(crate::fiches::ChargeEffectif, valeur)],
-                    EffectifDeDepart { valeur: e.valeur },
-                    SansChoix {},
-                )
-                .disant(vec![e.phrase])
-            })
-            .collect();
         let ici = match (case_rendue, fiche) {
             (Some(c), Some(f)) => Some(crate::redire::CaseDUneFiche::de(&f, c)),
             _ => None,
@@ -2013,7 +1952,6 @@ impl ManqueVu {
             qui: manque.qui,
             pour: manque.pour,
             propose: manque.propose,
-            a_enregistrer,
             ici,
         })
     }
@@ -2051,5 +1989,3 @@ mod tests {
     }
 }
 
-/// Le libelle du geste qui enregistre l'effectif d'une annee (son annee est dans sa charge, et dans sa phrase).
-const EFFECTIF_DE_L_ANNEE: crate::affiche::Affiche = crate::affiche::Affiche::new("L'effectif");

@@ -93,8 +93,8 @@ fn dossier_salarie(ctx: &Contexte, demande: &DemandeDeDossier) -> R<DossierRendu
         Some(_) => socle::phrase!("Dossier de {} ({}) : écrit.", qui, d.periode),
         None => socle::phrase!("Dossier de {} ({}) : rien n'est écrit.", qui, d.periode),
     };
-    let gestes = crate::archives::gestes_apres_le_dossier(ctx, demande.salaries.clone(), demande.periode, demande.categories.clone())?;
-    DossierRendu::de(d, p, None, ecrit, gestes)
+    let questions = crate::archives::questions_apres_le_dossier(ctx, demande.salaries.clone(), demande.periode, demande.categories.clone())?;
+    DossierRendu::de(d, p, None, ecrit, questions)
 }
 
 /// CE QUE LE DOSSIER ECRIT, et donc ce qu'on en fait : un fichier pour tous (`UnFichierPourTous`, `dossier-salarie` : on
@@ -231,8 +231,8 @@ pub(crate) struct DossierRendu {
 impl DossierRendu {
     /// Le dossier rendu, le fichier ecrit que sa boite propose (`fichier` : le telecharger, ou ouvrir son dossier), et
     /// l'ecran du dossier : ses refus et ses avertissements, son rang (son titre, une ligne par salarie, ses pages par
-    /// categorie, et les fichiers ecrits quand aucune boite ne les propose), puis `gestes`.
-    pub(crate) fn de<E: RangementDuDossier>(d: Dossier<E>, phrase: Phrase, envoi: Option<DossierEnvoye>, fichier: Option<socle::ecran::FichierEcrit>, gestes: Vec<crate::archives::GesteDuDossier>) -> R<DossierRendu> {
+    /// categorie, et les fichiers ecrits quand aucune boite ne les propose), puis `questions` : ses cases et ses gestes.
+    pub(crate) fn de<E: RangementDuDossier>(d: Dossier<E>, phrase: Phrase, envoi: Option<DossierEnvoye>, fichier: Option<socle::ecran::FichierEcrit>, questions: crate::archives::QuestionsDuDossier) -> R<DossierRendu> {
         let phrases = d.avertissements.iter().chain(&d.refus).cloned().collect();
         let lignes = d
             .salaries
@@ -258,7 +258,7 @@ impl DossierRendu {
         use socle::ecran::EtatDEcran;
         let encarts = d.refus.iter().map(|r| crate::Encart::de(EtatDEcran::Refuse, "", r.as_str())).chain(d.avertissements.iter().map(|a| crate::Encart::de(EtatDEcran::Information, "", a.as_str()))).collect();
         let rang = crate::ecran::RangDeLEcran::dit(format!("Dossier — {}", d.periode), lignes);
-        let ecran = crate::ecran::EcranRendu { encarts, gestes, rangs: vec![rang], ..crate::ecran::EcranRendu::vide() };
+        let ecran = crate::ecran::EcranRendu { encarts, cases: questions.cases, gestes: questions.gestes, rangs: vec![rang], ..crate::ecran::EcranRendu::vide() };
         Ok(DossierRendu {
             apres: crate::ecran::ApresLeGeste::PoserLEcran,
             ecran,
