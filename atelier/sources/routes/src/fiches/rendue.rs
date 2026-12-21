@@ -677,7 +677,6 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
         NomDeFiche::Entreprise => crate::ouverture::temps_des_etablissements(ctx, &jour)?.map(|t| t.dits(&|v| v.map(|v| v.en_mots()))),
         NomDeFiche::Salarie | NomDeFiche::Spectacle => None,
     };
-    let mobilite = crate::ouverture::versement_mobilite_des_etablissements(ctx)?;
     // L'organisme Urssaf que le code postal de la compagnie donne : le cas ordinaire du code Urssaf (`Avance::DuCodePostal`).
     let du_code_postal = match entreprise.code_postal.portee() {
         Some(cp) => declarations::urssaf::base()?.du_code_postal(cp),
@@ -689,7 +688,7 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
     let mut avance_ouvert = false;
     for c in table.iter().filter(|c| montres.contains(&c.cle)) {
         let ecrite = |chemin: &[&str]| plate.ecrite_au_chemin(c.cle, chemin);
-        let Some(mut case) = case_du_champ(ctx, F::NOM, c, plate.valeur_ecrite(c.cle), &ecrite, mobilite)? else { continue };
+        let Some(mut case) = case_du_champ(ctx, F::NOM, c, plate.valeur_ecrite(c.cle), &ecrite)? else { continue };
         if !completer.case(ctx, &mut case)? {
             continue;
         }
@@ -763,8 +762,7 @@ pub(crate) fn case_a_remplir(
     ecrite: &dyn Fn(CaseDeFiche, &[&str]) -> MotEcrit,
 ) -> R<Option<CaseDeLaFiche>> {
     let Some(c) = champs::champ(fiche.nom(), chemin.champ)?.filter(|c| c.ecran && !c.calcule()) else { return Ok(None) };
-    let mobilite = crate::ouverture::versement_mobilite_des_etablissements(ctx)?;
-    let Some(mut case) = case_du_champ(ctx, fiche.nom(), &c, valeur, &|ch: &[&str]| ecrite(c.cle, ch), mobilite)? else { return Ok(None) };
+    let Some(mut case) = case_du_champ(ctx, fiche.nom(), &c, valeur, &|ch: &[&str]| ecrite(c.cle, ch))? else { return Ok(None) };
     if !Completer::de(ctx, fiche, &|k| k == c.cle, listes)?.case(ctx, &mut case)? {
         return Ok(None);
     }
@@ -780,16 +778,14 @@ pub(crate) fn case_a_remplir(
 /// juger de ce qui manque. Aucune pour une case qui ne se saisit pas, ou une cle que la table ne connait pas.
 pub(crate) fn case_de_la_neuve(ctx: &Contexte, nom: NomDeFiche, k: CaseDeFiche, valeur: Option<ValeurDeCase>) -> R<Option<CaseDeLaFiche>> {
     let Some(c) = champs::champ(nom, k)?.filter(|c| c.ecran && !c.calcule()) else { return Ok(None) };
-    let mobilite = crate::ouverture::versement_mobilite_des_etablissements(ctx)?;
-    case_du_champ(ctx, nom, &c, valeur, &|_: &[&str]| MotEcrit::Vide, mobilite)
+    case_du_champ(ctx, nom, &c, valeur, &|_: &[&str]| MotEcrit::Vide)
 }
 
 /// LA CASE A SAISIR DE NOUVEAU (`crate::redire`) : la case `k` de la fiche `nom`, dessinee comme dans sa fiche, vide.
 /// Aucune pour une cle que la table ne connait pas, ou pour la ligne de l'histoire.
 pub(crate) fn case_a_redire(ctx: &Contexte, nom: NomDeFiche, k: CaseDeFiche) -> R<Option<CaseDeLaFiche>> {
     let Some(c) = champs::champ(nom, k)? else { return Ok(None) };
-    let mobilite = crate::ouverture::versement_mobilite_des_etablissements(ctx)?;
-    case_du_champ(ctx, nom, &c, None, &|_: &[&str]| MotEcrit::Vide, mobilite)
+    case_du_champ(ctx, nom, &c, None, &|_: &[&str]| MotEcrit::Vide)
 }
 
 /// Le libelle du lien qui ouvre une fiche sur la case a remplir, et celui qui ouvre une page de la Configuration.
@@ -870,9 +866,9 @@ fn a_l_ecran(table: &[Champ], k: CaseDeFiche) -> CaseDeFiche {
 }
 
 /// LA CASE DU CHAMP `c` de valeur `valeur`, sans temps ni faute (`ecrite` : ce qu'ecrit la fiche au bout d'un chemin
-/// dans la case ; `mobilite` : les autres etablissements disent leur versement mobilite) ; aucune pour la ligne de
+/// dans la case) ; aucune pour la ligne de
 /// l'histoire, qui n'est pas une case. Une case faite de cases rend ses parties ; une liste de cases, ses rangees.
-fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<ValeurDeCase>, ecrite: &dyn Fn(&[&str]) -> MotEcrit, mobilite: bool) -> R<Option<CaseDeLaFiche>> {
+fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<ValeurDeCase>, ecrite: &dyn Fn(&[&str]) -> MotEcrit) -> R<Option<CaseDeLaFiche>> {
     let parties_decrites = c.champs.as_deref().filter(|l| !l.is_empty());
     // UNE LISTE DE VALEURS D'UNE LISTE FERMEE (les jours travailles) : sa forme les declare (`Declaree::valeurs`), elle se
     // coche valeur par valeur.
@@ -900,7 +896,7 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
     };
     let montrees: Vec<&Case> = parties_decrites.into_iter().flatten().filter(|s| s.ecran && !s.calcule()).collect();
     let parties = match parties_decrites {
-        Some(_) => Some(montrees.iter().map(|s| partie_de(s, ecrite, mobilite)).collect::<R<Vec<_>>>()?),
+        Some(_) => Some(montrees.iter().map(|s| partie_de(ctx, s, ecrite)).collect::<R<Vec<_>>>()?),
         None => None,
     };
     let place = match c.avance {
@@ -969,10 +965,10 @@ pub(crate) fn choix_de_la_case(nom: NomDeFiche, case: CaseDeFiche) -> R<Vec<Choi
 /// LA PARTIE `s` D'UNE CASE FAITE DE CASES : ouverte quand les autres cases de sa structure l'ouvrent (`si`, sur ce que la
 /// fiche ecrit dans la structure) et que la compagnie en a l'usage (`si_configuration` : le versement mobilite des autres
 /// etablissements).
-fn partie_de(s: &Case, ecrite: &dyn Fn(&[&str]) -> MotEcrit, mobilite: bool) -> R<PartieDeLaFiche> {
+fn partie_de(ctx: &Contexte, s: &Case, ecrite: &dyn Fn(&[&str]) -> MotEcrit) -> R<PartieDeLaFiche> {
     let configuration = match s.si_configuration.as_deref() {
         None => true,
-        Some("versement_mobilite_des_etablissements") => mobilite,
+        Some("versement_mobilite_des_etablissements") => crate::ouverture::versement_mobilite_des_etablissements(ctx)?,
         Some(autre) => return Err(socle::echec::livree(&champs::BASE, &format!("{} : la configuration ne dit pas « {} »", s.cle, autre))),
     };
     let ouverte = configuration && s.si.as_ref().is_none_or(|si| si.remplie_par(&|n| ecrite(&[n.nom()])));

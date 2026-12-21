@@ -3838,10 +3838,27 @@ cases! {
 }
 
 impl Etablissement {
-    /// Il ne paie pas le versement mobilite dans la zone de sa commune : la coche, ou l'ancienne forme qui en ecrivait un
-    /// taux de zero.
-    pub fn sans_versement_mobilite(&self) -> bool {
-        cochee(self.moins_de_onze_salaries) || self.versement_mobilite.as_ref().and_then(|v| v.taux).is_some_and(Taux::est_nul)
+    /// L'ANCIENNE FORME ECRIVAIT UN TAUX DE ZERO (`VersementMobilite`) : il disait soit que la commune de l'etablissement
+    /// n'avait pas de versement mobilite, soit qu'il y employait moins de onze salaries. La table de l'Urssaf tranche au
+    /// jour de la paie (`moins_de_onze_au`, `bareme::versements_mobilite`).
+    pub fn ancien_zero(&self) -> bool {
+        self.versement_mobilite.as_ref().and_then(|v| v.taux).is_some_and(Taux::est_nul)
+    }
+
+    /// IL EMPLOIE MOINS DE ONZE SALARIES DANS LA ZONE DE SA COMMUNE, au jour `jour` : la coche. L'ancien zero
+    /// (`ancien_zero`) ne le disait que si sa commune avait un versement mobilite ce jour-la ; sans elle, ou sans commune
+    /// connue, il ne dit rien de l'effectif.
+    pub fn moins_de_onze_au(&self, jour: &Jour) -> R<bool> {
+        if cochee(self.moins_de_onze_salaries) {
+            return Ok(true);
+        }
+        if !self.ancien_zero() {
+            return Ok(false);
+        }
+        match self.commune_du_versement_mobilite()? {
+            Some(c) => Ok(crate::mobilite::de_la_commune(&c, jour)?.vm.is_some()),
+            None => Ok(false),
+        }
     }
 
     /// LA COMMUNE DE SON ADRESSE, par son code postal et le nom ecrit (`communes::de_l_adresse`).

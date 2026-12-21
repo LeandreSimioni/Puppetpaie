@@ -102,7 +102,10 @@ fn table() -> R<Arc<Table>> {
 /// code que La Poste n'a pas (un CEDEX, une adresse a l'etranger).
 pub fn du_code_postal(code_postal: &str) -> R<Vec<CommuneDeLaPoste>> {
     let cp: String = code_postal.chars().filter(|c| !c.is_whitespace()).collect();
-    Ok(table()?.get(&cp).cloned().unwrap_or_default())
+    Ok(match table()?.get(&cp) {
+        Some(communes) => communes.clone(),
+        None => Vec::new(),
+    })
 }
 
 /// LE NOM D'UNE COMMUNE TEL QU'ON LE COMPARE A CELUI DE LA POSTE : en capitales, sans accents, un blanc a la place de ce

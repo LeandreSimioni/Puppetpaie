@@ -904,6 +904,7 @@ fn deriver_etablissements(p: &mut ChampsEntreprise) -> R<Vec<FauteDeCase>> {
     let fiche = champs::fiche(NomDeFiche::Entreprise)?;
     let regle = |cle: E| fiche.iter().find(|c| c.cle == cle.into()).cloned();
     let (adresse, commune) = (regle(E::Adresse), regle(E::Commune));
+    let aujourdhui = droit::contexte::aujourdhui()?;
     for o in lignes.iter_mut() {
         if let Some(siret) = o.siret.as_ref() {
             o.nic = Some(siret.nic());
@@ -931,20 +932,21 @@ fn deriver_etablissements(p: &mut ChampsEntreprise) -> R<Vec<FauteDeCase>> {
                 Err(e) => faute(Some(e.phrase)),
             }
         }
-        // L'ancienne forme du versement mobilite se reecrit dans la neuve : un taux de zero devient la coche ; le code INSEE
-        // qu'elle portait ne s'efface que lorsque l'adresse donne la commune (`droit::bareme::surcharger` lit l'une, sinon
-        // l'autre), et son taux, que la table de l'Urssaf remplace, ne se garde pas.
-        if o.sans_versement_mobilite() {
-            o.moins_de_onze_salaries = Some(true);
-            o.versement_mobilite = None;
-        } else if o.commune_de_l_adresse()?.is_some() {
-            o.versement_mobilite = None;
-        } else {
-            o.versement_mobilite = o
-                .versement_mobilite
-                .take()
-                .and_then(|v| v.code_insee)
-                .map(|c| droit::fiche::VersementMobilite { code_insee: Some(c), taux: None });
+        // L'ancienne forme du versement mobilite se reecrit dans la neuve. Son taux de zero devient la coche si la commune
+        // de l'etablissement a un versement mobilite ce jour (il ne pouvait dire que l'effectif), et s'efface sinon (il
+        // disait l'absence de ce versement) ; sans commune connue, la forme reste telle qu'elle est ecrite, et la paie
+        // demande la commune ou la coche (`Etablissement::moins_de_onze_au`). Le code INSEE qu'elle portait ne s'efface
+        // que lorsque l'adresse donne la commune (`droit::bareme::surcharger` lit l'une, sinon l'autre) ; un taux non
+        // nul, que la table de l'Urssaf remplace, ne se garde pas.
+        let reste_ecrite = o.ancien_zero() && o.commune_du_versement_mobilite()?.is_none();
+        if !reste_ecrite {
+            if o.moins_de_onze_au(&aujourdhui)? {
+                o.moins_de_onze_salaries = Some(true);
+            }
+            o.versement_mobilite = match o.commune_de_l_adresse()? {
+                Some(_) => None,
+                None => o.versement_mobilite.take().and_then(|v| v.code_insee).map(|c| droit::fiche::VersementMobilite { code_insee: Some(c), taux: None }),
+            };
         }
     }
     Ok(fautes)

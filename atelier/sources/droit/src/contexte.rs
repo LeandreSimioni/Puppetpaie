@@ -915,7 +915,10 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
         }
         autres.sort();
         noms.push(v.cle.clone());
-        seuil_le_plus_petit = Some(seuil_le_plus_petit.map_or(v.seuil, |s| s.min(v.seuil)));
+        seuil_le_plus_petit = Some(match seuil_le_plus_petit {
+            Some(s) => s.min(v.seuil),
+            None => v.seuil,
+        });
         griefs.push(format!(
             "  - {} : l'effectif n'atteint pas le seuil de {} salaries, et la surcouche ecrit une autre valeur que celle du socle
     {}

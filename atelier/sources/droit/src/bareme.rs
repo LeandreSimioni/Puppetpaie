@@ -1492,21 +1492,21 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
     // moins onze salaries) : celui de la commune de SON adresse (`Etablissement::commune_du_versement_mobilite`), dont les
     // taux se lisent dans la table de l'Urssaf au jour de la paie, comme au siege. Il n'en paie pas s'il emploie moins de
     // onze salaries dans la zone de sa commune (CGCT, L. 2333-64, I, l'effectif « employe dans chacune des zones »), ce
-    // que seule la compagnie sait : sa coche le dit.
-    if e.sans_versement_mobilite() || !verse_un_versement_mobilite(&bar) {
+    // que seule la compagnie sait : sa coche le dit, ou l'ancien zero quand sa commune a un versement mobilite au jour de
+    // la paie (`Etablissement::ancien_zero`).
+    if crate::fiche::cochee(e.moins_de_onze_salaries) || !verse_un_versement_mobilite(&bar) {
         bar.versement_mobilite = None;
     } else {
         let Some(commune) = e.commune_du_versement_mobilite()? else {
-            let communes = match e.code_postal.portee() {
-                Some(cp) => crate::communes::du_code_postal(cp.as_ref())?,
-                None => Vec::new(),
-            };
-            let que_faire = match communes.as_slice() {
-                [] => "son code postal n'est pas dans la base de La Poste (un CEDEX) : donnez celui de sa commune".to_string(),
-                _ => format!(
-                    "sa commune n'est pas l'une de celles de son code postal : écrivez-la comme La Poste ({})",
-                    communes.iter().map(|c| c.nom.as_str()).collect::<Vec<_>>().join(", ")
-                ),
+            let que_faire = match e.code_postal.portee() {
+                None => "écrivez son code postal".to_string(),
+                Some(cp) => match crate::communes::du_code_postal(cp.as_ref())?.as_slice() {
+                    [] => "son code postal n'est pas dans la base de La Poste (un CEDEX) : écrivez celui de sa commune".to_string(),
+                    communes => format!(
+                        "sa commune n'est pas l'une de celles de son code postal : choisissez-la ({})",
+                        communes.iter().map(|c| c.libelle()).collect::<Vec<_>>().join(", ")
+                    ),
+                },
             };
             return Err(CaseARemplir::de_l_entreprise(CaseEntreprise::Etablissements).refus(
                 socle::echec::Classe::Manque,
@@ -1516,7 +1516,10 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
                 ),
             ));
         };
-        bar.versement_mobilite = Some(VersementMobiliteDit::DeLaCommune(commune));
+        bar.versement_mobilite = Some(match e.ancien_zero() {
+            true => VersementMobiliteDit::DeLaCommuneSaufMoinsDeOnze(commune),
+            false => VersementMobiliteDit::DeLaCommune(commune),
+        });
     }
     bar.etablissement = Some(e.nic.exigee("nic")?.clone());
     Ok(bar)
@@ -1549,6 +1552,10 @@ pub enum VersementMobiliteDit {
     /// La commune du siege que la fiche Employeur dit (`contexte::versement_mobilite_du_siege`) : ses taux se lisent dans
     /// la table de l'Urssaf au jour de la paie (`versements_mobilite`).
     DeLaCommune(crate::fiche::CodeInsee),
+    /// La commune d'un etablissement dont l'ancienne forme ecrivait un taux de zero (`fiche::Etablissement::ancien_zero`) :
+    /// si elle a un versement mobilite au jour de la paie, le zero disait qu'il y emploie moins de onze salaries, et il n'en
+    /// paie aucun ; sinon, il ne disait que l'absence de ce versement, et l'etablissement paie ceux que sa commune a.
+    DeLaCommuneSaufMoinsDeOnze(crate::fiche::CodeInsee),
 }
 
 impl VersementMobiliteDit {
@@ -1660,8 +1667,11 @@ pub struct VersementDeMobilite {
 pub fn versements_mobilite(bar: &Pile, jour: &Jour) -> R<Vec<VersementDeMobilite>> {
     Ok(match &bar.versement_mobilite {
         Some(VersementMobiliteDit::Du(v)) => vec![VersementDeMobilite { sorte: SorteDeMobilite::Mobilite, taux: v.taux, code_insee: v.code_insee.clone() }],
-        Some(VersementMobiliteDit::DeLaCommune(c)) => {
+        Some(VersementMobiliteDit::DeLaCommune(c) | VersementMobiliteDit::DeLaCommuneSaufMoinsDeOnze(c)) => {
             let t = crate::mobilite::de_la_commune(c, jour)?;
+            if matches!(bar.versement_mobilite, Some(VersementMobiliteDit::DeLaCommuneSaufMoinsDeOnze(_))) && t.vm.is_some() {
+                return Ok(Vec::new());
+            }
             [(SorteDeMobilite::Mobilite, t.vm), (SorteDeMobilite::Additionnel, t.vma), (SorteDeMobilite::RegionalEtRural, t.vmr)]
                 .into_iter()
                 .filter_map(|(sorte, taux)| taux.filter(|t| !t.est_nul()).map(|taux| VersementDeMobilite { sorte, taux, code_insee: c.clone() }))
@@ -1674,7 +1684,7 @@ pub fn versements_mobilite(bar: &Pile, jour: &Jour) -> R<Vec<VersementDeMobilite
 /// La paie doit-elle un versement mobilite (`Du`, ou la commune du siege) : les autres etablissements disent alors le leur
 /// (`contexte::controler_etablissements`).
 pub fn verse_un_versement_mobilite(bar: &Pile) -> bool {
-    matches!(bar.versement_mobilite, Some(VersementMobiliteDit::Du(_) | VersementMobiliteDit::DeLaCommune(_)))
+    matches!(bar.versement_mobilite, Some(VersementMobiliteDit::Du(_) | VersementMobiliteDit::DeLaCommune(_) | VersementMobiliteDit::DeLaCommuneSaufMoinsDeOnze(_)))
 }
 
 /// L'organisme du premier 075 de la DSN : l'Urssaf, que le bareme dit.
