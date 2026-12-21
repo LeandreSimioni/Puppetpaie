@@ -66,7 +66,7 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     let detail = |p: &Value| p["carte"]["lignes"][1]["par_jour"].clone();
     let titres = |p: &Value| detail(p)["tetes"].as_array().unwrap().iter().map(|x| x["titre"].as_str().unwrap().to_string()).collect::<Vec<_>>();
     assert!(cases(&repas, 1).is_empty(), "{}", repas["cases"]);
-    assert_eq!(titres(&repas), ["Repas", "Contraint d'aller au restaurant", "Justificatif conservé"], "{}", detail(&repas));
+    assert_eq!(titres(&repas), ["Repas", "Contraint d'aller au restaurant", "Facture"], "{}", detail(&repas));
     // Au restaurant : 17,85 sous 21,40, hors assiette au tarif de la convention. Une ligne qui le dit d'elle-même (sa
     // forme d'avant) : il vaut pour chacun de ses jours, et s'y écrit.
     let restaurant = paie(&[("repas", &["restaurant"])]);
@@ -76,7 +76,7 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     let ecrite = vue["engagements"].as_array().unwrap().iter().flat_map(|e| e["lignes"].as_array().into_iter().flatten()).find(|l| l["rubrique"] == "repas").expect("la ligne du repas");
     assert_eq!((&ecrite["cases"], &ecrite["dates"][0]["cases"], &ecrite["dates"][1]["cases"]), (&json!([]), &json!(["restaurant"]), &json!(["restaurant"])), "{}", ecrite);
 
-    // AU RESTAURANT, JUSTIFICATIF CONSERVÉ : JOUR PAR JOUR, chaque repas à sa limite (arrêté du 4 septembre 2025, art. 3,
+    // AU RESTAURANT, LA FACTURE : JOUR PAR JOUR, chaque repas à sa limite (arrêté du 4 septembre 2025, art. 3,
     // 1° et 3° : « par repas » ; BOSS § 240-270). Un repas le 20, au restaurant (17,85 sous 21,40 : rien), un le 21, pas
     // au restaurant (17,85 au-delà de 10,40 : 7,45 € entrent dans le brut).
     let un_repas = |jour: &str, cases: &[&str]| json!({"jour": jour, "quantite": {"unites": 1}, "cases": cases});
@@ -90,8 +90,9 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     assert_eq!(taux_des_repas, vec![grandeur::<MontantUnitaire>("17.85"), grandeur("10.4")], "{}", jour_par_jour["remuneration"]);
     let coche = |p: &Value, j: usize, k: usize| detail(p)["jours"][j]["cases"][k]["valeur"].clone();
     assert_eq!((coche(&jour_par_jour, 0, 1), coche(&jour_par_jour, 1, 1), coche(&jour_par_jour, 1, 2)), (json!(true), json!(null), json!(null)), "{}", detail(&jour_par_jour));
-    // Le justificatif conservé le 21 : sa part reste hors de l'assiette.
-    let justifie_le_21 = apercu_de(vec![cachets.clone(), repas_du_jour(json!([un_repas("2026-11-20", &["restaurant"]), un_repas("2026-11-21", &["justificatif"])]))]);
+    // La facture du 21, à son taux : sa part reste hors de l'assiette (BOSS § 120, § 270).
+    let facture_du_21 = json!({"jour": "2026-11-21", "quantite": {"unites": 1}, "facture": "17.85"});
+    let justifie_le_21 = apercu_de(vec![cachets.clone(), repas_du_jour(json!([un_repas("2026-11-20", &["restaurant"]), facture_du_21]))]);
     assert!(ligne(&justifie_le_21, "repas_au_dela").is_none());
     assert_eq!(n(&justifie_le_21["brut"]), n(&sans["brut"]));
     // Ce que la facture change à la carte (BOSS § 120, § 270), quels que soient les jours cochés : sans aucune, les 7,45 €
@@ -127,17 +128,42 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     // Ses cases se cochent jour par jour, dans son « Détail », comme celles du repas : rien sous la ligne.
     assert_eq!((cases(&tournee, 1), cases(&tournee, 2)), (Vec::<String>::new(), Vec::<String>::new()));
     let titres_de_la_nuitee = tournee["carte"]["lignes"][2]["par_jour"]["tetes"].as_array().unwrap().iter().map(|x| x["titre"].as_str().unwrap().to_string()).collect::<Vec<_>>();
-    assert_eq!(titres_de_la_nuitee, ["Nuitée", "Paris ou petite couronne", "Justificatif conservé"], "{}", tournee["carte"]["lignes"][2]);
+    assert_eq!(titres_de_la_nuitee, ["Nuitée", "Paris ou petite couronne", "Facture"], "{}", tournee["carte"]["lignes"][2]);
     // À Paris : 70,28 sous 76,60 ; tout est hors assiette.
     let paris = paie(&[("repas", &[]), ("nuitee", &["paris"])]);
     assert!(ligne(&paris, "nuitee_au_dela").is_none());
     assert_eq!(n(&paris["brut"]), n(&sans["brut"]));
     assert_eq!(n(&paris["net_a_payer"]) - n(&sans["net_a_payer"]), grandeur("176.26"));
     assert_eq!(n(&paris["cout_employeur"]), n(&sans["cout_employeur"]));
-    // Le justificatif conservé : la fraction excédentaire reste hors de l'assiette.
-    let justifie = paie(&[("repas", &[]), ("nuitee", &["justificatif"])]);
+    // Sous la ligne, sans rien ouvrir : ce qui entre dans le brut faute de facture.
+    assert!(tournee["carte"]["lignes"][2]["avis"].as_str().unwrap().starts_with("26,96\u{a0}€ entrent dans le brut, faute de facture"), "{}", tournee["carte"]["lignes"][2]);
+    // LA FACTURE DE CHAQUE NUIT (BOSS § 120, § 270) : ce qui dépasse la limite n'est sans cotisations que jusqu'à elle.
+    // 62 € : 2 × 8,28 = 16,56 entrent dans le brut ; 70,28 € ou plus : rien.
+    let nuits = |facture: &str| -> Value {
+        let dates = json!([{"jour": "2026-11-20", "facture": facture}, {"jour": "2026-11-21", "facture": facture}]);
+        apercu_de(vec![json!({"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": jours, "planning": []}), json!({"rubrique": "nuitee", "quantite": {"unites": 2}, "taux": null, "dates": dates, "planning": []})])
+    };
+    assert_eq!(n(&ligne(&nuits("62"), "nuitee_au_dela").expect("la part au-delà de la facture")["montant"]), grandeur("16.56"));
+    let justifie = nuits("70.28");
     assert!(ligne(&justifie, "nuitee_au_dela").is_none());
     assert_eq!(n(&justifie["brut"]), n(&sans["brut"]));
+    // L'ANCIEN « JUSTIFICATIF CONSERVÉ » qu'une compagnie a écrit se lit et ne dit rien : il ne disait pas la facture.
+    let mut ecrit: Value = serde_json::from_slice(&std::fs::read(&fichier).unwrap()).unwrap();
+    fn coche_d_avant(v: &mut Value) {
+        match v {
+            Value::Object(m) if m.get("rubrique") == Some(&json!("nuitee")) => {
+                m.insert("cases".into(), json!(["justificatif"]));
+                m.insert("dates".into(), json!([{"jour": "2026-11-20", "cases": ["justificatif"]}, "2026-11-21"]));
+            }
+            Value::Object(m) => m.values_mut().for_each(coche_d_avant),
+            Value::Array(a) => a.iter_mut().for_each(coche_d_avant),
+            _ => {}
+        }
+    }
+    coche_d_avant(&mut ecrit);
+    std::fs::write(&fichier, serde_json::to_vec_pretty(&ecrit).unwrap()).unwrap();
+    let ancienne_coche = reussi(&route(&c, "apercu", json!({"mois": "2026-11"}), "2026-11-02"))["paies"][0].clone();
+    assert_eq!(n(&ligne(&ancienne_coche, "nuitee_au_dela").expect("la part de la nuitée au-delà")["montant"]), grandeur("26.96"), "{}", ancienne_coche["remuneration"]);
 
     // AU-DELÀ DE TROIS MOIS SUR UN MÊME LIEU (arrêté du 4 septembre 2025, art. 5, II,
     // `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt`,

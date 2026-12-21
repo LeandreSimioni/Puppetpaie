@@ -1230,7 +1230,7 @@ function boutonDeLigne(classe, g, marque) {
 /** DES LIGNES DE PAIE, une par rangée, aux colonnes fixes et titrées une fois : chaque clé que sa rubrique dit, chacune
  *  sa case, puis la croix qui retire la ligne, au bout. Sous la ligne : ses cases à cocher (une liste, quand des valeurs
  *  sont offertes : sans elles, rien ne se coche et la valeur reste), ce que sa rubrique dit d'elle-même (`dit`), puis,
- *  à part, l'avis que la route rend de la ligne (`avis` : un abonnement pris en charge à moins de la moitié). Les
+ *  à part, l'avis que la route rend de la ligne (`avis` : un abonnement pris en charge à moins de la moitié, ce qu'un frais met dans le brut). Les
  *  mots de la rubrique (`mots` : « à », « € ») suivent ses nombres. `o.choix` : ce que les choix offrent à toutes les
  *  lignes (la rubrique) ; `choixDe(i)` et `choix` de ce que la route rend de la ligne (`o.rendues`) : ce qu'ils offrent
  *  en plus à la ligne `i` ; `o.mois`, `o.salarie` : ceux de ses

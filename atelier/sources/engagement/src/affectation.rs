@@ -323,7 +323,7 @@ pub(crate) fn aide(paliers: &[(Option<Jour>, PalierDAffectation)], choisi: bool,
         None => "85 % du 4e au 24e mois, 70 % du 25e au 60e".to_string(),
     };
     let mut phrases = vec![format!(
-        "Au-delà de 3 mois sur un même lieu de travail, continus ou non, la limite d'un grand déplacement baisse (arrêté du 4 septembre 2025, art. 5, II) : {} ; au-delà du 60e mois, plus aucun forfait n'est exonéré, seuls les frais réels justifiés le sont (« justificatif conservé »).",
+        "Au-delà de 3 mois sur un même lieu de travail, continus ou non, la limite d'un grand déplacement baisse (arrêté du 4 septembre 2025, art. 5, II) : {} ; au-delà du 60e mois, plus aucun forfait n'est exonéré, seuls les frais réels justifiés le sont (la facture de chaque jour, dans le « Détail »).",
         regle
     )];
     for (depuis, p) in paliers {

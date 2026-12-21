@@ -1493,8 +1493,8 @@ fn colonnes_de_ligne() -> Vec<ColonneDeLigne> {
 ///   l'ecrit ;
 /// - l'amplitude d'un jour : la paie la lit (`engagement::amplitude`) ; vide, elle vaut non, sauf un jour dont les
 ///   heures passent forcement l'amplitude, que la paie compte coche : elle n'est obligatoire que ce jour-la
-///   (`mois::lignes_rendues`, `engagement::amplitude::jours_au_dela`) ; le restaurant et le justificatif d'un jour
-///   d'un repas : la paie les lit (`engagement::frais_au_dela`) ; vides, ils valent non ;
+///   (`mois::lignes_rendues`, `engagement::amplitude::jours_au_dela`) ; le restaurant d'un jour
+///   d'un repas : la paie le lit (`engagement::frais_au_dela`) ; vide, il vaut non ; la facture d'un jour, la paie la lit ; vide, elle ne relève rien ;
 /// - ce qu'une ligne de frais dit sous elle (son territoire, son pays, son palier, ses cases) : la paie les lit ;
 /// - le mois rappele d'un rappel de salaire : il dit la paie qui le paie (`engagement::lignes_du_calcul`), donc le mois
 ///   que la DSN regularise (`declarations::produire_regularisations`).

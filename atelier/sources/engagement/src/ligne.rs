@@ -58,8 +58,14 @@ pub struct JourDeLigne {
     pub lieu: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, deserialize_with = "cases_lues", skip_serializing_if = "Vec::is_empty")]
     pub cases: Vec<CaseCochee>,
+    /// LA FACTURE DE CE JOUR, par unite (celle d'une nuit, d'un repas, d'une journee), que la compagnie garde : ce qui
+    /// depasse la limite d'un frais s'exonere jusqu'a elle, sans depasser son taux (BOSS, frais professionnels, § 120 et
+    /// § 270 ; `crate::frais_au_dela`). Vide : aucune facture, ce qui depasse la limite entre dans le brut. Elle ne
+    /// s'ecrit que tapee.
+    #[serde(default, with = "texte_option", skip_serializing_if = "Option::is_none")]
+    pub facture: Option<MontantUnitaire>,
     /// Le palier de l'affectation sur un meme lieu ce jour-la, quand il baisse la limite d'un grand deplacement : a partir
     /// du 4e mois (arrete du 4 septembre 2025, art. 5, II). Le moteur le compte a l'ecriture de la carte
     /// (`crate::proposer_les_paliers`) ; la limite le lit (`crate::frais_au_dela`). Absent : la limite du I.
@@ -124,18 +130,18 @@ impl DateDeLigne {
     /// Le jour `jour`, sa quantite `quantite`, son lieu `lieu` et son detail `detail` quand ils sont dits (un lieu vide, un
     /// detail fait de blancs ne le sont pas) ; aucun : nu.
     pub fn de(jour: Jour, quantite: Option<QuantiteDeLigne>, lieu: Option<String>, detail: Option<String>) -> DateDeLigne {
-        DateDeLigne::rangee(JourDeLigne { jour, quantite, heures: None, lieu, detail, cases: Vec::new(), affectation: None })
+        DateDeLigne::rangee(JourDeLigne { jour, quantite, heures: None, lieu, detail, cases: Vec::new(), facture: None, affectation: None })
     }
 
     /// LE JOUR `j`, TEL QU'IL S'ECRIT : un lieu vide, un detail fait de blancs ne sont pas dits, ses cases une fois
-    /// chacune ; ni quantite, ni heures, ni lieu, ni detail, ni case, ni palier : nu.
+    /// chacune ; ni quantite, ni heures, ni lieu, ni detail, ni case, ni facture, ni palier : nu.
     fn rangee(mut j: JourDeLigne) -> DateDeLigne {
         j.lieu = j.lieu.filter(|l| !l.is_empty());
         j.detail = j.detail.filter(|d| !d.trim().is_empty());
         j.cases.sort();
         j.cases.dedup();
         match j {
-            JourDeLigne { jour, quantite: None, heures: None, lieu: None, detail: None, ref cases, affectation: None } if cases.is_empty() => DateDeLigne::Nue(jour),
+            JourDeLigne { jour, quantite: None, heures: None, lieu: None, detail: None, ref cases, facture: None, affectation: None } if cases.is_empty() => DateDeLigne::Nue(jour),
             j => DateDeLigne::Detaillee(j),
         }
     }
@@ -144,7 +150,7 @@ impl DateDeLigne {
     fn ce_qu_il_dit(&self) -> JourDeLigne {
         match self {
             DateDeLigne::Detaillee(d) => d.clone(),
-            DateDeLigne::Nue(jour) => JourDeLigne { jour: *jour, quantite: None, heures: None, lieu: None, detail: None, cases: Vec::new(), affectation: None },
+            DateDeLigne::Nue(jour) => JourDeLigne { jour: *jour, quantite: None, heures: None, lieu: None, detail: None, cases: Vec::new(), facture: None, affectation: None },
         }
     }
 
@@ -167,6 +173,19 @@ impl DateDeLigne {
             DateDeLigne::Detaillee(d) => &d.cases,
             DateDeLigne::Nue(_) => &[],
         }
+    }
+
+    /// La facture que le jour dit, par unite (`JourDeLigne::facture`) ; `None` : aucune.
+    pub fn facture(&self) -> Option<MontantUnitaire> {
+        match self {
+            DateDeLigne::Detaillee(d) => d.facture,
+            DateDeLigne::Nue(_) => None,
+        }
+    }
+
+    /// La meme date, disant la facture `f` (`None` : aucune), le reste garde.
+    pub fn avec_la_facture(&self, f: Option<MontantUnitaire>) -> DateDeLigne {
+        DateDeLigne::rangee(JourDeLigne { facture: f, ..self.ce_qu_il_dit() })
     }
 
     /// Le jour coche-t-il `case` ?
@@ -200,7 +219,7 @@ impl DateDeLigne {
 }
 
 /// UNE CASE COCHEE, sur une ligne (ses `cases`, `Frais::cases`) ou sur un de ses jours (`JourDeLigne::cases`), le meme
-/// type aux deux endroits : la compagnie garde le justificatif de la depense ; la nuit est a Paris ou en petite
+/// type aux deux endroits : la nuit est a Paris ou en petite
 /// couronne ; le salarie est contraint de prendre son repas au restaurant (`crate::frais_au_dela`) ; sur une journee a
 /// l'etranger, la compagnie a paye elle-meme l'hotel, le repas de midi, le repas du soir, chacun des jours de la ligne
 /// (arrete du 3 juillet 2006, art. 2 : « logé gratuitement », « nourri à l'un des repas du midi ou du soir » ;
@@ -211,7 +230,6 @@ impl DateDeLigne {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CaseCochee {
-    Justificatif,
     Paris,
     Restaurant,
     Loge,
@@ -224,7 +242,6 @@ impl CaseCochee {
     /// Sa cle, telle que la ligne, le jour et l'ecran l'ecrivent.
     pub fn cle(self) -> &'static str {
         match self {
-            CaseCochee::Justificatif => "justificatif",
             CaseCochee::Paris => "paris",
             CaseCochee::Restaurant => "restaurant",
             CaseCochee::Loge => "loge",
@@ -235,34 +252,57 @@ impl CaseCochee {
     }
 }
 
+/// UNE CASE COCHEE TELLE QU'ELLE S'ECRIVAIT : les cases d'aujourd'hui (`CaseCochee`), et le « justificatif conservé »
+/// qu'un jour ou une ligne de frais cochait avant que la facture se tape (`JourDeLigne::facture`). Il se lit et ne dit
+/// rien (`cases_lues`) : il ne disait pas le montant de la facture, que le calcul compare a la limite ; le premier
+/// enregistrement l'efface.
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum CaseCocheeEcrite {
+    Justificatif,
+    #[serde(untagged)]
+    Case(CaseCochee),
+}
+
+/// LES CASES COCHEES D'UN JOUR OU D'UNE LIGNE, telles qu'elles s'ecrivent (`CaseCocheeEcrite`) : l'ancien justificatif tombe.
+fn cases_lues<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<CaseCochee>, D::Error> {
+    let ecrites: Vec<CaseCocheeEcrite> = Deserialize::deserialize(d)?;
+    Ok(ecrites
+        .into_iter()
+        .filter_map(|c| match c {
+            CaseCocheeEcrite::Justificatif => None,
+            CaseCocheeEcrite::Case(k) => Some(k),
+        })
+        .collect())
+}
+
 /// LES CASES QU'UN FRAIS DE LA RUBRIQUE `code` SE COCHE JOUR PAR JOUR, dans son « Détail » (maquettes validees par
-/// Leandre le 02/12/2026 : une case par jour) : le repas (« Au restaurant », « Justificatif conservé »), dont la limite
-/// et ce qui la depasse se comptent par repas (arrete du 4 septembre 2025, art. 3, 1° et 3° ; BOSS, Frais
-/// professionnels, § 240-270, `crate::frais_au_dela`) ; la nuitee et la double residence (« Paris ou petite
-/// couronne », « Justificatif conservé »), dont la limite est par jour (art. 5, I, 1° : « par jour ») ; la journee a
-/// l'etranger (« Logé », « Nourri le midi », « Nourri le soir », « Justificatif conservé »), dont la limite est celle
-/// de chaque jour, reduite de ce que la compagnie a paye ce jour-la (arrete du 3 juillet 2006, art. 2,
-/// `crate::journees_a_l_etranger`) ; la restauration sur le lieu de travail (« Justificatif conservé »), dont la limite
-/// est « par repas » (art. 3, 2°), et l'indemnite d'installation, celle de l'hebergement provisoire, « par jour » (art. 8,
-/// 1°, `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt`
-/// l. 245-248) : les deux limites seules (`crate::a_une_limite`). Un autre frais n'a pas de case.
-///
-/// Que le justificatif se coche jour par jour est une INFERENCE, pour chacune : aucun texte ne dit ou il se coche. La
-/// limite se compte par repas ou par jour (les articles ci-dessus), et ce qui la depasse s'exonere sur justificatif
-/// (BOSS, Frais professionnels, § 270) : le justificatif est celui de la depense de ce repas ou de ce jour-la, qui se
-/// compare a sa limite.
+/// Leandre le 02/12/2026 : une case par jour) : le repas (« Au restaurant »), dont la limite et ce qui la depasse se
+/// comptent par repas (arrete du 4 septembre 2025, art. 3, 1° et 3° ; BOSS, Frais professionnels, § 240-270,
+/// `crate::frais_au_dela`) ; la nuitee et la double residence (« Paris ou petite couronne »), dont la limite est par jour
+/// (art. 5, I, 1° : « par jour ») ; la journee a l'etranger (« Logé », « Nourri le midi », « Nourri le soir »), dont la
+/// limite est celle de chaque jour, reduite de ce que la compagnie a paye ce jour-la (arrete du 3 juillet 2006, art. 2,
+/// `crate::journees_a_l_etranger`). Un autre frais n'a pas de case.
 pub fn frais_coches_par_jour(code: &RegleDeRubrique) -> &'static [CaseCochee] {
     if *code == crate::REPAS {
-        &[CaseCochee::Restaurant, CaseCochee::Justificatif]
+        &[CaseCochee::Restaurant]
     } else if crate::a_un_lieu(code) {
-        &[CaseCochee::Paris, CaseCochee::Justificatif]
+        &[CaseCochee::Paris]
     } else if *code == crate::JOURNEE_A_L_ETRANGER {
-        &[CaseCochee::Loge, CaseCochee::MidiOffert, CaseCochee::SoirOffert, CaseCochee::Justificatif]
-    } else if crate::a_une_limite(code) {
-        &[CaseCochee::Justificatif]
+        &[CaseCochee::Loge, CaseCochee::MidiOffert, CaseCochee::SoirOffert]
     } else {
         &[]
     }
+}
+
+/// UN FRAIS DE LA RUBRIQUE `code` PREND-IL LA FACTURE DE CHAQUE JOUR (`JourDeLigne::facture`), dans son « Détail » : le
+/// repas, la nuitee et la double residence, la journee a l'etranger, la restauration sur le lieu de travail et
+/// l'indemnite d'installation (`crate::a_une_limite`), ceux dont ce qui depasse la limite s'exonere sur justificatif
+/// (BOSS, Frais professionnels, § 120 et § 270). La limite se compte par repas ou par jour (arrete du 4 septembre 2025,
+/// art. 3, 5 et 8) : la facture est celle de ce repas ou de ce jour-la, par unite, qui se compare a sa limite
+/// (INFERENCE : aucun texte ne dit ou elle se saisit).
+pub fn prend_la_facture(code: &RegleDeRubrique) -> bool {
+    *code == crate::REPAS || crate::a_un_lieu(code) || *code == crate::JOURNEE_A_L_ETRANGER || crate::a_une_limite(code)
 }
 
 /// LES CASES QU'UN JOUR D'UNE LIGNE DE LA RUBRIQUE `r` PEUT COCHER (`JourDeLigne::cases`) : celles d'un frais qui se
@@ -514,6 +554,7 @@ struct FraisEcrit {
     pays: Option<droit::missions::LieuDeMission>,
     #[serde(default)]
     affectation: Option<PalierDAffectation>,
+    #[serde(deserialize_with = "cases_lues")]
     cases: Vec<CaseCochee>,
     lieu: Option<String>,
     dates: Vec<DateDeLigne>,
@@ -573,20 +614,16 @@ impl Frais {
         self.cochee(case) || self.dates.iter().any(|d| d.coche(case))
     }
 
-    /// LA CASE `case` COCHEE (`cochee`) OU NON PARTOUT : chacun de ses jours la dit, ou, sans jour, la ligne.
-    pub fn cocher_partout(&mut self, case: CaseCochee, cochee: bool) {
-        self.cases.retain(|k| *k != case);
-        let sans_jour = self.dates.is_empty() && self.planning.is_empty();
-        for d in self.dates.iter_mut().chain(self.planning.iter_mut()) {
-            let mut cases: Vec<CaseCochee> = d.cases().iter().copied().filter(|k| *k != case).collect();
-            if cochee {
-                cases.push(case);
-            }
-            *d = DateDeLigne::rangee(JourDeLigne { cases, ..d.ce_qu_il_dit() });
+    /// LA MEME FACTURE `f` SUR CHACUN DE SES JOURS DU MOIS (`None` : aucune ; `JourDeLigne::facture`).
+    pub fn facture_partout(&mut self, f: Option<MontantUnitaire>) {
+        for d in self.dates.iter_mut() {
+            *d = d.avec_la_facture(f);
         }
-        if cochee && sans_jour {
-            self.cases.push(case);
-        }
+    }
+
+    /// Un de ses jours du mois dit-il sa facture ?
+    pub fn facture_un_jour(&self) -> bool {
+        self.dates.iter().any(|d| d.facture().is_some())
     }
 }
 
@@ -651,7 +688,7 @@ socle::noms_fermes! {
     /// 85 % au-dela et jusqu'au 24e mois ; 70 % au-dela et jusqu'au 60e ; au-dela du 60e, aucune deduction d'un forfait
     /// (l. 176-177 : « L'employeur ne peut bénéficier de la déduction pour les périodes d'affectation au-delà du
     /// soixantième mois ») : seuls les frais reels justifies s'exonerent (BOSS, Frais professionnels, § 120,
-    /// `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` ; la case « justificatif conservé »). Ce que choisit le choix « Durée sur ce lieu » d'une ligne de frais (absent : le moteur
+    /// `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` ; la facture de chaque jour, `JourDeLigne::facture`). Ce que choisit le choix « Durée sur ce lieu » d'une ligne de frais (absent : le moteur
     /// le compte), dans cet ordre (`TOUTES`), chacun son code et son libelle (`socle::liste::ListeFermee`).
     PalierDAffectation, "Durée sur ce lieu" {
         TroisPremiersMois = "trois_premiers_mois" : "Moins de 3 mois",
@@ -1034,6 +1071,14 @@ pub struct Marques {
     pub cases: Vec<CaseCochee>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub aides: BTreeMap<CaseCochee, AideCitee>,
+    /// L'AIDE DE LA FACTURE DE CHAQUE JOUR (`JourDeLigne::facture`), quand la ligne l'appelle : un de ses jours depasse sa
+    /// limite, ou en dit une (`crate::frais_au_dela`). `None` : sa colonne n'a pas lieu d'etre.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub facture: Option<AideCitee>,
+    /// CE QUE LA LIGNE DIT SOUS ELLE, sans rien ouvrir : ce qui entre dans le brut faute de facture
+    /// (`crate::frais_au_dela`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avis: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none", with = "texte_option")]
     pub taux_saisi: Option<MontantUnitaire>,
     /// La quantite saisie d'une ligne de frais dont des jours, coupes a leur limite, se paient sur une ligne a eux
@@ -2082,6 +2127,11 @@ impl LignePaie {
             let sans = |x: &[DateDeLigne]| x.iter().map(|d| d.ne_cochant_que(garde)).collect::<Vec<_>>();
             return self.avec_les_jours(sans(self.dates()), sans(self.planning())).jours_tenus(donnee, r);
         }
+        // Un jour ne dit sa facture que sur un frais qui la prend (`prend_la_facture`) : une autre rubrique, elle tombe.
+        if !prend_la_facture(&r.regle()) && self.dates().iter().chain(self.planning()).any(|d| d.facture().is_some()) {
+            let sans = |x: &[DateDeLigne]| x.iter().map(|d| d.avec_la_facture(None)).collect::<Vec<_>>();
+            return self.avec_les_jours(sans(self.dates()), sans(self.planning())).jours_tenus(donnee, r);
+        }
         let dits: Vec<QuantiteDeLigne> = self.dates().iter().filter_map(DateDeLigne::quantite).collect();
         // Leur somme ; `None` : deux unites, qui ne s'ajoutent pas (aucune quantite ne l'egale).
         let mut somme: Option<Option<QuantiteDeLigne>> = Some(None);
@@ -2583,12 +2633,11 @@ pub enum FormeSaisie {
     /// `crate::a_un_lieu`) ; son territoire et son palier se choisissent au pied de ce detail (`Cle::place`).
     Frais,
     /// Une journee a l'etranger (`crate::JOURNEE_A_L_ETRANGER`) : son pays, et ce que la compagnie a paye elle-meme, qui
-    /// reduisent sa limite, le palier de son affectation sur un meme lieu, et le justificatif conserve qui exonere ce qui
+    /// reduisent sa limite, le palier de son affectation sur un meme lieu, et la facture de chaque jour qui exonere ce qui
     /// la depasse (`crate::journees_a_l_etranger`).
     JourneeALEtranger,
     /// Un frais au forfait a une limite seule (la restauration sur le lieu de travail, l'installation, `frais_au_dela`) : ni lieu ni case
-    /// qui choisisse sa limite, la seule case du justificatif conserve, cochee jour par jour dans son « Détail »
-    /// (`frais_coches_par_jour`).
+    /// qui choisisse sa limite ; la facture de chaque jour se tape dans son « Détail » (`prend_la_facture`).
     FraisALimiteSeule,
     /// Les autres frais au forfait : ni lieu, ni limite, ni case.
     FraisSansLieu,
@@ -2675,7 +2724,7 @@ impl FormeSaisie {
             // des jours qu'elle prend.
             FormeSaisie::Frais => &[Dates, Planning, Quantite, Rubrique, Taux, Territoire, Affectation, Cases],
             // Une journee a l'etranger : son pays, le palier de son affectation sur un meme lieu, et ses cases, jour par
-            // jour (ce que la compagnie a paye, le justificatif conserve), comme un frais de deplacement.
+            // jour (ce que la compagnie a paye) et sa facture, comme un frais de deplacement.
             FormeSaisie::JourneeALEtranger => &[Dates, Planning, Quantite, Rubrique, Taux, Pays, Affectation, Cases],
             FormeSaisie::FraisALimiteSeule => &[Dates, Planning, Quantite, Rubrique, Taux, Cases],
             FormeSaisie::FraisSansLieu => &[Dates, Planning, Quantite, Rubrique, Taux],
