@@ -459,7 +459,7 @@ impl<'de> Deserialize<'de> for ParPopulation {
 }
 
 /// LE VERSEMENT MOBILITE QUE LA SURCOUCHE DE LA COMPAGNIE ECRIT : son taux et la commune de l'etablissement, ou une
-/// reponse en mots (`ReponseAuVersementMobilite`, `seuils_effectif.non_portees`). Il se lit une fois
+/// reponse en mots (`ReponseAuVersementMobilite`). Il se lit une fois
 /// (`bareme::VersementMobiliteDit::lu`) ; une reponse inconnue refuse en disant celles qui se donnent.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(try_from = "VersementMobiliteLu")]
@@ -486,7 +486,7 @@ impl TryFrom<VersementMobiliteLu> for VersementMobiliteEcrit {
     }
 }
 
-/// LA REPONSE QU'UNE COMPAGNIE ECRIT AU LIEU D'UN VERSEMENT MOBILITE (`seuils_effectif.non_portees`, ses `reponses`) :
+/// LA REPONSE QU'UNE COMPAGNIE ECRIT AU LIEU D'UN VERSEMENT MOBILITE :
 /// « aucun », aucune autorite ne le lui reclame.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(try_from = "String")]
@@ -1198,6 +1198,9 @@ forme! {
     /// (absente ou nulle) ne change pas ; `efface` retire le taux.
     #[derive(Default, PartialEq)]
     pub struct CotisationModifiee {
+        /// Le bloc 78 qui la porte : le FNAL d'une compagnie de cinquante salaries et plus passe de la base plafonnee (02)
+        /// a la base deplafonnee (03) (table d'equivalence Urssaf, CTP 236 et 316 sous la base 03).
+        pub bloc78: Option<BaseAssujettie>,
         #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
         pub taux: Option<Taux>,
         pub efface: Option<Vec<CaseCotisation>>,
@@ -1519,7 +1522,6 @@ forme! {
     /// Les valeurs du bareme qui changent avec l'effectif (`contexte::controler_effectif`).
     pub struct SeuilsEffectif {
         pub valeurs: Vec<SeuilEffectif>,
-        pub non_portees: Vec<SeuilNonPorte>,
     }
 }
 
@@ -1528,12 +1530,27 @@ forme! {
         pub cle: String,
         pub seuil: socle::grandeurs::Effectif,
         pub quoi: String,
-        pub au_dela: String,
+        /// Ce que le bareme porte une fois le seuil franchi, pose par-dessus la convention (`contexte::franchir_les_seuils`).
+        pub au_dela: AuDelaDuSeuil,
         pub sous_le_seuil: Option<String>,
         /// Les textes qui fondent le seuil, en clair.
         pub texte: String,
         /// Chaque valeur du bareme que le seuil change, et sa valeur sous le seuil.
         pub effets: Vec<Effet>,
+    }
+}
+
+forme! {
+    /// CE QUE LE BAREME PORTE AU-DELA D'UN SEUIL D'EFFECTIF : les rubriques et les cotisations que le seuil change, ecrites
+    /// comme une surcouche les ecrit (par leur `id`, leur code), chacune avec le texte qui dit sa valeur. Le moteur les pose
+    /// lui-meme quand l'effectif franchit le seuil (`contexte::franchir_les_seuils`) : la compagnie n'a rien a ecrire.
+    pub struct AuDelaDuSeuil {
+        pub quoi: Option<String>,
+        pub rubriques: Option<BTreeMap<IdDeCotisation, RubriqueModifiee>>,
+        pub cotisations_dsn: Option<BTreeMap<CleDeCotisationDsn, CotisationModifiee>>,
+        pub par_statut: Option<BTreeMap<Statut, StatutModifie>>,
+        #[serde(default, deserialize_with = "crate::natures::population::cles::option::deserialize")]
+        pub par_nature: Option<BTreeMap<Paie, NatureModifiee>>,
     }
 }
 
@@ -1700,35 +1717,6 @@ impl std::fmt::Display for Effet {
                 }
             ),
         }
-    }
-}
-
-/// CE QUE LE MOTEUR NE PORTE PAS au-dela d'un seuil, et que la compagnie dit elle-meme dans sa surcouche : chacun sa
-/// forme, et les reponses qu'il admet (`cle` le nomme).
-#[derive(Debug, Clone, Deserialize)]
-#[serde(tag = "cle", rename_all = "snake_case", deny_unknown_fields)]
-pub enum SeuilNonPorte {
-    /// Le versement mobilite (`Pile::versement_mobilite`) : un taux et la commune, ou une reponse.
-    VersementMobilite(SeuilDuVersementMobilite),
-}
-
-impl SeuilNonPorte {
-    /// Son nom, tel qu'il s'ecrit (`cle`) et que la surcouche le nomme.
-    pub fn cle(&self) -> &'static str {
-        match self {
-            SeuilNonPorte::VersementMobilite(_) => "versement_mobilite",
-        }
-    }
-}
-
-forme! {
-    /// Le seuil du versement mobilite, que le moteur ne porte pas au-dela, et les reponses qu'une compagnie peut ecrire
-    /// au lieu de son taux.
-    pub struct SeuilDuVersementMobilite {
-        pub seuil: socle::grandeurs::Effectif,
-        pub quoi: String,
-        pub texte: Option<String>,
-        pub reponses: BTreeMap<ReponseAuVersementMobilite, String>,
     }
 }
 

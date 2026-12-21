@@ -4084,6 +4084,7 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
             }
         }),
         CleCtp::Assiette(A::T1X115Permanent) => si(plein, &|| base(t1_ou_majoree)),
+        CleCtp::Assiette(A::BrutX115Permanent) => si(plein, &|| base(Assiette::BrutX115)),
         CleCtp::Montant(M::ReductionGeneralePermanent) => si(a_l_urssaf, &|| l.reduction_a_l_urssaf(&l81)),
         // Les 81.003 de la cotisation 129 deposee (aucune, pour un mois depose sans elles : la correction declare
         // alors toute la contribution, qui etait due).
@@ -4419,6 +4420,8 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     // Le FNAL plafonne des permanents (CTP 332 sous 921) : la tranche 1, majoree pour un contrat declare a la caisse
     // (`calcul::calculer`, `t1_mensuelle_x115`). Le 100 sous 921 garde `t1_permanent`.
     out.insert(CleCtp::Assiette(A::T1X115Permanent), t1_x115);
+    // Le FNAL sur la totalite des permanents a partir de cinquante salaries (CTP 236) : leur brut majore.
+    out.insert(CleCtp::Assiette(A::BrutX115Permanent), somme(&perm_plein, &|i| assiette(&b[i], Assiette::BrutX115)));
     let tech = |i: usize| population[i] == PopulationDuBordereau::TechnicienIntermittent;
     out.insert(CleCtp::Assiette(A::BrutTechnicien), somme(&tech, &|i| assiette(&b[i], Assiette::Brut)));
     out.insert(CleCtp::Assiette(A::BrutX115Technicien), somme(&tech, &|i| assiette(&b[i], Assiette::BrutX115)));

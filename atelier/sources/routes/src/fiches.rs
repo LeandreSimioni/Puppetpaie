@@ -467,6 +467,8 @@ pub(crate) fn montres(ctx: &Contexte, donnees: FicheAJuger<'_>, cle: Option<&IdS
         (NomDeFiche::Salarie, Some(c)) => engagement::importe::reprise_des_cumuls_de(&ctx.lu, c)?.is_some(),
         _ => false,
     };
+    // Le versement mobilite du siege : a partir de onze salaries (`droit::contexte::EffectifsParAnnee::onze`).
+    let mobilite = nom == NomDeFiche::Entreprise && ctx.effectif()?.onze(ctx.aujourdhui.annee()).is_some();
     let ouverte = |piece: Piece, case: CaseDeFiche| match piece {
         Piece::Permanent => au_mois,
         Piece::EmploieDesPermanents => avec_permanents,
@@ -474,6 +476,7 @@ pub(crate) fn montres(ctx: &Contexte, donnees: FicheAJuger<'_>, cle: Option<&IdS
         Piece::Cse => cse,
         Piece::Casc => casc,
         Piece::Reprise => reprise,
+        Piece::Mobilite => mobilite,
     };
     let etablissements = super::ouverture::choix_d_etablissement(ctx)?.is_some();
     let autre = (nom != NomDeFiche::Entreprise).then_some(entreprise);

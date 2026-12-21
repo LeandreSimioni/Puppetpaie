@@ -124,6 +124,9 @@ pub(crate) fn par_dessus(base: &mut RubriqueModifiee, m: &RubriqueModifiee) {
 
 /// Ce qu'une couche ecrit d'une cotisation de la DSN remplace ce qu'elle portait.
 pub(crate) fn modifier_cotisation(c: &mut CotisationDsn, m: &CotisationModifiee) {
+    if let Some(b) = &m.bloc78 {
+        c.bloc78 = b.clone();
+    }
     if let Some(t) = m.taux {
         c.taux = Some(crate::forme_bareme::TauxDate(t));
     }
@@ -155,7 +158,7 @@ pub(crate) fn cotisation_par_dessus(base: &mut CotisationModifiee, m: &Cotisatio
     macro_rules! si {
         ($($c:ident),*) => { $( if m.$c.is_some() { base.$c = m.$c.clone(); } )* };
     }
-    si!(composants, base, base78, lignes, source, note);
+    si!(bloc78, composants, base, base78, lignes, source, note);
     // La derniere couche dit le taux : celui qu'elle pose n'est plus efface, celui qu'elle efface n'est plus pose.
     if m.taux.is_some() {
         base.taux = m.taux;
@@ -1529,8 +1532,7 @@ pub struct VersementMobilite {
 
 /// CE QUE LA COMPAGNIE DIT DE SON VERSEMENT MOBILITE, lu une fois : dans sa surcouche (`VersementMobiliteDit::lu`, a
 /// l'empilement, `contexte::fondre_la_surcouche`), ou dans la fiche de l'etablissement du salarie, qui le remplace
-/// (`surcharger`). Le versement qu'elle doit, ou la reponse qui dit qu'elle n'en doit pas (« aucun » :
-/// `seuils_effectif.non_portees`).
+/// (`surcharger`). Le versement qu'elle doit, ou la reponse qui dit qu'elle n'en doit pas (« aucun »).
 #[derive(Debug, Clone, PartialEq)]
 pub enum VersementMobiliteDit {
     Du(VersementMobilite),

@@ -2251,6 +2251,8 @@ pub enum Piece {
     /// Les cumuls de l'annee qu'un ancien logiciel avait faits : seule une paie que la compagnie a reprise de lui
     /// l'ouvre (`RepriseDesCumuls`).
     Reprise,
+    /// Le versement mobilite du siege : seul un effectif d'au moins onze salaries l'ouvre (`contexte::OnzeSalaries`).
+    Mobilite,
 }
 
 /// LA CLE DE LA REPRISE DES CUMULS DE L'ANNEE (`ChampsSalarie::reprise`) : ce que l'ancien logiciel avait cumule dans
@@ -4040,6 +4042,12 @@ fiche! {
         /// comite l'ouvre (`ChampsEntreprise::exemption_casc`).
         casc: Casc, CasesDeLaCasc, ExemptionCasc {
             CascSvpExemptee(bool) = "casc_svp_exemptee" => casc_svp_exemptee,
+        }
+        /// LE VERSEMENT MOBILITE DU SIEGE (CGCT L2333-64, L2531-2) : son taux et la commune, que seule une compagnie d'au
+        /// moins onze salaries ouvre (`contexte::OnzeSalaries`). Celui d'un autre etablissement est sur sa ligne
+        /// (`Etablissement::versement_mobilite`).
+        mobilite: Mobilite, CasesDuVersementMobilite, crate::contexte::OnzeSalaries {
+            VersementMobilite(VersementMobilite) = "versement_mobilite" => versement_mobilite,
         }
     }
     notes {

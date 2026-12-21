@@ -1721,7 +1721,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce qui a changé pour un salarié dont les documents du mois sont partis et dont un bulletin est à refaire : les lignes que dit le courriel de renvoi, ou l'empêchement (la phrase du refus qui empêche de les lire), qui ne fait aucun renvoi, ne se coche pas et ne part dans aucun courriel | `routes::documents::CeQuiAChange` | `routes/src/documents.rs` |
 | ligne de cotisation (celle que le calcul rend ; la forme de la zone `importe`, la ligne qu'un bulletin importé imprime, `importe::CotisationImprimee`, ce qu'il ne dit pas vide ; la forme écrite, la ligne du calcul elle-même, lue sa base en nombre puis relue (`LigneCotisation::relue`). Un état la lit d'une paie du mois sans recopie, `etats::CotisationDuMois` : la ligne calculée, ou celle du bulletin importé) | `engagement::calcul::LigneCotisation` | `engagement/src/calcul.rs` |
 | versement mobilité (son taux, la commune de l'établissement, l'autorité qui l'institue ; ses formes : la case d'une fiche, `droit::fiche::VersementMobilite`, ce que la surcouche du barème écrit, `forme_bareme::VersementMobiliteEcrit`, `VersementMobiliteTaux`) | `droit::bareme::VersementMobilite` | `droit/src/bareme.rs` |
-| réponse au versement mobilité (ce qu'une compagnie écrit au lieu d'un taux, un choix : « aucun » ; une réponse inconnue refuse à la lecture en disant celles qui se donnent ; les clés des `reponses` du seuil du versement mobilité dans `seuils_effectif.non_portees`, `forme_bareme::SeuilNonPorte::VersementMobilite`, chaque chose non portée sa forme et ses réponses) | `droit::forme_bareme::ReponseAuVersementMobilite` | `droit/src/forme_bareme.rs` |
+| réponse au versement mobilité (ce qu'une compagnie écrit au lieu d'un taux, un choix : « aucun » ; une réponse inconnue refuse à la lecture en disant celles qui se donnent ; la surcouche d'une compagnie l'écrit ; la fiche Employeur dit 0) | `droit::forme_bareme::ReponseAuVersementMobilite` | `droit/src/forme_bareme.rs` |
 | ce que la compagnie dit de son versement mobilité (le versement qu'elle doit, ou sa réponse qu'elle n'en doit pas, `ReponseAuVersementMobilite`), lu une fois : de sa surcouche à l'empilement (`VersementMobiliteDit::lu`), ou de la case de l'établissement du salarié, qui le remplace (`bareme::surcharger`) ; la paie, la DSN, les contrôles et l'ouverture le lisent sur la pile | `droit::bareme::VersementMobiliteDit` | `droit/src/bareme.rs` |
 | salarié | `IdSalarie`, `droit::fiche::FicheSalarie` | `droit/src/contexte.rs`, `droit/src/fiche.rs` |
 | compagnie | `compagnie::installation::Compagnie` | `compagnie/src/installation.rs` |
@@ -2040,6 +2040,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | déduction forfaitaire spécifique d'une paie (sa catégorie, sa profession, son taux, ses lignes abattues, ce qu'elle retient, les frais qu'elle réintègre, ce que l'année avait déjà déduit) | `DeductionForfaitaire` | `engagement/src/calcul.rs` |
 | option de l'employeur pour la DFS (une case de sa fiche, une condition de la DFS d'un salarié) | `droit::fiche::OptionDfs` | `droit/src/fiche.rs` |
 | premier mois de l'année des heures supplémentaires (une case des permanents de la fiche Employeur : vide, l'année civile ; un autre mois quand un accord collectif le fixe) | `droit::fiche::DebutAnneeHeuresSupplementaires` | `droit/src/fiche.rs` |
+| clé du versement mobilité du siège (seul un effectif qui a franchi onze salariés la donne : `EffectifsParAnnee::onze` ; elle ouvre la case `versement_mobilite` de la fiche Employeur) | `droit::contexte::OnzeSalaries` | `droit/src/contexte.rs` |
+| ce que le barème porte au-delà d'un seuil d'effectif (les rubriques et les cotisations qu'il change, écrites comme une surcouche, chacune avec son texte ; le moteur les pose quand le seuil est franchi) | `droit::forme_bareme::AuDelaDuSeuil` | `droit/src/forme_bareme.rs` |
 | jour du versement des salaires que la compagnie choisit (à la fin du mois, à la fin du contrat, un jour du mois, un jour du mois suivant ; les cases `date_de_versement_permanents` et `date_de_versement_intermittents` de la fiche Employeur l'écrivent dans sa forme, `droit::fiche::VersementEcrit` : un choix, `droit::fiche::QuandDuVersement`, et le numéro du jour pour les deux derniers) | `droit::versement::Versement` | `droit/src/versement.rs` |
 | taux de PAS reçu (son taux, son type, son identifiant, l'instant de sa mise à disposition, la DSN mensuelle à laquelle il répond ; la case `taux_pas` de la fiche d'un salarié le porte, qui ne se saisit pas ; il se reçoit pour un salarié, la clé de sa fiche à côté ; la paie applique celui en vigueur, `taux_dgfip`. Ses formes, à leur porte : ce qu'un compte rendu de nature 94 dit, `envois::retours::ReleveTauxPas` ; ce qu'un scénario du banc annonce, `envois::organismes_simules::TauxPasAnnonce` ; la situation du taux d'un salarié, `Situation`) | `droit::pas::TauxRecu` | `droit/src/pas.rs` |
 | prélèvement d'un versement (le taux appliqué, son type et son identifiant, l'abattement, le montant soumis, l'impôt prélevé : S21.G00.50.006 à .013, et la retenue d'un salarié domicilié hors de France, sa cotisation 077 ; ce que les pièces d'une paie importée en disent, sans abattement ni montant soumis, `engagement::importe::PasImporte`) | `droit::pas::Versement` | `droit/src/pas.rs` |
@@ -4755,15 +4757,17 @@ du 24/01/1975), 1 pour tout le monde d'autre — et `droit::bareme::bareme_atmp`
 **Trois valeurs du socle supposent une entreprise de moins de onze
 salariés** : le FNAL à 0,10 % (0,50 % à partir de 50), la formation
 professionnelle des permanents à 0,55 % (1,00 % à partir de 11), et le
-`tdelta` de la réduction générale, 0,3781 au FNAL 0,10. Elles sont écrites et
-nommées dans `_ce_qui_depend_de_l_entreprise`, en tête du socle.
+`tdelta` de la réduction générale, 0,3781 au FNAL 0,10. Au-delà de chaque seuil, le socle porte aussi la valeur due,
+avec son texte (`seuils_effectif.valeurs[].au_dela`, `droit::forme_bareme::AuDelaDuSeuil`).
 
-### L'effectif, ses seuils, et ce que le moteur refuse
+### L'effectif et ses seuils
 
 **Ce que l'effectif change est écrit pour être LU** : la
-section `seuils_effectif` du socle dit, chemin par chemin, où vit chaque valeur
-qui dépend de l'effectif et ce que le socle y porte (formation des permanents à
-onze salariés ; FNAL, `tdelta` et échéance de la DSN à cinquante).
+section `seuils_effectif` du socle dit, pour chaque seuil, ce qu'il change (formation des permanents à onze salariés ;
+FNAL, son assiette, son bloc 78 et `tdelta` à cinquante) : la valeur sous le seuil (`effets`) et celle au-delà
+(`au_dela`), écrite comme une surcouche l'écrit et fondue par le même chemin (`contexte::fondre_les_modifications`).
+Les CTP du bordereau qui changent avec eux (959 et 971, 332 et 236) se choisissent par l'effectif (`effectif_sous`,
+`effectif_au_moins` de `organismes-base.json`), et l'échéance de la DSN aussi.
 `droit/src/contexte.rs` la confronte à l'effectif de chaque année (`EffectifsParAnnee`), qui se lit dans
 `config/effectifs.json`, écrit par `envois/src/releve_retours.rs` seul, avec d'où il vient
 (`ProvenanceDeLEffectif`) : celui que l'Urssaf calcule et renvoie en CRM de nature 118, au relevé ; sinon celui que la
@@ -4771,8 +4775,13 @@ compagnie dit (la route `effectif`, sous « Avancé » de la fiche Employeur) ; 
 ancien logiciel donnent, écrit à l'import et à la première ouverture d'une version neuve. Un seuil n'est franchi
 qu'après cinq années consécutives connues, toutes au moins au seuil (L. 130-1, II) ; **une année dont l'effectif n'est
 pas connu compte sous le seuil** (Léandre, 20/12/2026 : « Pour justement éviter de bloquer ») : rien ne refuse faute
-d'effectif, et « Pour démarrer » ne le demande pas. Le moteur **refuse de payer** si la surcouche ne suit pas le palier
-atteint.
+d'effectif, et « Pour démarrer » ne le demande pas. **Un seuil franchi, le moteur pose lui-même ce que le socle porte
+au-delà** (`contexte::franchir_les_seuils`), avant la surcouche de la compagnie, qui n'a rien à écrire ; il ne refuse
+que la surcouche qui écrit, sous un seuil, une autre valeur que celle du socle (`contexte::controler_effectif`). **À
+partir de onze salariés, le versement mobilité se dit** : son taux est celui de la commune du siège, que seule la
+compagnie connaît ; la case de la fiche Employeur (`versement_mobilite`, son taux et le code INSEE, 0 s'il n'y en a
+pas) ne s'ouvre que par `droit::contexte::OnzeSalaries` (`EffectifsParAnnee::onze`), et les paies le demandent en la
+nommant tant qu'elle est vide (`contexte::controler_le_versement_mobilite`).
 
 - **Une compagnie neuve** n'a qu'à renseigner `premiere_embauche` sur sa fiche :
   avant elle, aucun salarié, et pendant cinq ans aucun seuil ne peut être franchi.
@@ -4791,10 +4800,9 @@ atteint.
   sécurité sociale ; ceux du CSE (CCNEAC, 11 et 50) relèvent du code du travail,
   et le moteur ne les tranche pas avec l'effectif de l'Urssaf : la représentation
   déclarée fait foi (`droit::bareme::representation_du_personnel`).
-- Une valeur surchargée dans la surcouche est tenue pour décidée.
 - Le FNAL de l'artiste en CDI a sa propre valeur, dans la section de son statut sous la nature
-  (`par_nature.permanent.par_statut.artiste`, `Section::StatutDansLaNature`) : à cinquante salariés, la compagnie y
-  écrit 0,35 (la page Urssaf des taux réduits), sinon le moteur refuse de payer, comme pour les autres effets du FNAL.
+  (`par_nature.permanent.par_statut.artiste`, `Section::StatutDansLaNature`) : à cinquante salariés, le socle y porte
+  0,35 (la page Urssaf des taux réduits).
 - Le même module refuse une **adhésion à une organisation patronale** dont la
   couche n'est pas relevée (`par_organisation_patronale`) et un **second
   établissement** incomplet (adresse, taux AT/MP) ; complet, il a sa propre DSN
