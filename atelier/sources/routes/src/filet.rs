@@ -542,7 +542,7 @@ const ADRESSE_URGENTE: &str = "pupp.et.paie@gmail.com";
 /// Le geste de l'urgent, tel que la demande du mot de passe le dit.
 const GESTE_URGENT: &str = "envoyer de votre part un courriel urgent au développeur";
 /// CE QUE DIT LA BOITE DE L'URGENT, avant qu'il parte (Léandre, 21/12/2026 : « On conscientise ») : la phrase du refus qui la porte.
-const URGENT_DIT: &str = "Une mise à jour sort chaque semaine, et chaque message y est lu et traité. « Envoyer en urgent » envoie aussi, tout de suite, un courriel de votre boîte au développeur, à votre nom. Gardez-le pour ce qui vous bloque.";
+const URGENT_DIT: &str = "Les mises à jour sortent souvent, et chaque message y est lu et traité. « Envoyer en urgent » envoie aussi, tout de suite, un courriel de votre boîte au développeur, à votre nom. Gardez-le pour ce qui vous bloque.";
 /// Le refus de l'urgent sans boite courriel posee : il part de cette boite.
 const URGENT_SANS_BOITE: &str = "Un message urgent part de votre boîte courriel, qui n'est pas posée : posez-la dans Configuration › Mots de passe, ou décochez « Urgent ». Rien n'a été enregistré.";
 /// Le refus de l'urgent la ou la boite ne l'offre pas.
