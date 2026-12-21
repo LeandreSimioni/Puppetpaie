@@ -954,7 +954,8 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
         phrase: socle::phrase!("Messages à l'éditeur : {} ; réponses non lues : {}.", n, non_lues),
         titre: Place::Signaler.nom(),
         ecran: EcranRendu {
-            encarts: merci.into_iter().collect(),
+            // LE CHRONO DES PROBLEMES REGLES, sous le merci : ce que le dernier releve a rendu (`problemes::chrono`).
+            encarts: merci.into_iter().chain(problemes::chrono(boite).as_ref().and_then(chrono_dit)).collect(),
             cases,
             fil,
             suite,
@@ -976,6 +977,28 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
         reduire: REDUIRE.texte(),
         reprendre: REPRENDRE.texte(),
     })
+}
+
+/// LE CHRONO EN MOTS (Léandre, 21/12/2026 : du message envoyé à la mise à jour publiée qui le règle, les problèmes réglés
+/// seuls, en moyenne) : aucun sous cinq problemes (`jours` vide), ni pour une duree negative, que le filet ne rend pas.
+/// Un jour et plus, au dixième ; moins, « moins d'un jour ».
+fn chrono_dit(d: &compagnie::editeur::ChronoDesProblemes) -> Option<crate::Encart> {
+    let j = d.jours.filter(|j| *j >= 0.0)?;
+    let duree = if j < 1.0 {
+        "moins d'un jour".to_string()
+    } else {
+        let dixiemes = (j * 10.0).round() as u64;
+        let ecrit = match dixiemes % 10 {
+            0 => (dixiemes / 10).to_string(),
+            d => format!("{},{}", dixiemes / 10, d),
+        };
+        format!("{} {}", ecrit, if dixiemes < 20 { "jour" } else { "jours" })
+    };
+    Some(crate::Encart::de(
+        socle::ecran::EtatDEcran::Information,
+        format!("Les problèmes réglés ces {} derniers jours l'ont été en {} en moyenne.", d.periode, duree),
+        format!("{} problèmes, du message envoyé à la mise à jour qui le règle.", d.regles),
+    ))
 }
 
 /// « VOS MESSAGES » (`liste`), LE FIL (`FilRendu`) : chaque message sa question (son texte et son jour : qui l'a ecrit,

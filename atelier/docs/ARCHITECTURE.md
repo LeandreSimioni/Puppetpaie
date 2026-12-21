@@ -721,6 +721,7 @@ un libellé, chacun sa forme.
 | identifiant d'un message | `IdDeMessage` | `compagnie/src/problemes.rs` |
 | numéro d'un message de l'éditeur (celui du ticket `message` qui le porte chez l'éditeur ; le poste retient par lui ceux qu'il garde) | `NumeroDeMessage` | `compagnie/src/editeur.rs` |
 | message de l'éditeur à un poste (à tous, à ce poste, ou aux postes restés sur une vieille version), gardé dans la boîte du poste : son numéro, son texte entier, son jour, s'il est lu ; relevé à l'ouverture d'une compagnie, sous son interrupteur, jamais au lancement (`problemes::relever_messages`) ; montré, tant qu'il n'est pas lu, dans la boîte de l'ouverture d'une compagnie (`rappels`, un rang chacun : `routes::messages::MessageDit`), avec son geste « Lu » (`message-lu`), qui le note lu dans la boîte du poste (`problemes::message_lu`) | `MessageDeLEditeur`, `MessageDit` | `compagnie/src/problemes.rs`, `routes/src/messages.rs` |
+| le chrono des problèmes réglés : combien de problèmes signalés une mise à jour publiée a réglés ces 90 derniers jours, et en combien de jours en moyenne, du message à la publication ; demandé au filet au même passage que les messages, sans rien envoyer, gardé dans la boîte du poste (`journal/chrono-editeur.json`) et dit en tête de « Un problème, une idée ? » (`routes::filet::chrono_dit`), rien sous cinq problèmes ni sept jours après son relevé ; la forme de la réponse ne change plus | `ChronoDesProblemes` | `compagnie/src/editeur.rs`, `compagnie/src/problemes.rs` |
 | étiquette de caviardage | `EtiquetteDeCaviardage` | `compagnie/src/incidents.rs` |
 | identifiant de la DILA | `IdDila` | `droit/src/dila.rs` |
 | identifiant d'un article de LEGI (un `IdDila` de la seule famille LEGIARTI) | `Legiarti` | `droit/src/dila.rs` |
@@ -985,7 +986,7 @@ un libellé, chacun sa forme.
 - **boîte du poste** : les messages « Un problème, une idée ? » d'une installation, d'où qu'ils s'écrivent (une compagnie,
   l'accueil, la ligne de commande) : le dossier `.accueil` de l'installation, son journal `journal/signalements.json`,
   les corps qui attendent, l'identité sous laquelle ils partent et relèvent leurs réponses ; et les messages que
-  l'éditeur écrit au poste (`journal/messages-editeur.json`, `problemes::MessageDeLEditeur`). Faite par
+  l'éditeur écrit au poste (`journal/messages-editeur.json`, `problemes::MessageDeLEditeur`), et le chrono des problèmes réglés (`journal/chrono-editeur.json`, `editeur::ChronoDesProblemes`). Faite par
   `problemes::boite_du_poste` (une installation) et `problemes::boite_de` (celle d'une compagnie) seulement : la racine
   d'une compagnie n'en est pas une. L'ancienne boîte d'une compagnie (son `journal/signalements.json`) ne se lit que par
   `problemes::reprendre_l_ancienne_boite`.

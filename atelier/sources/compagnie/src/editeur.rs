@@ -243,6 +243,21 @@ pub struct MessageDuServeur {
     pub le: socle::date::Jour,
 }
 
+/// `POST /delais` (version 19 du filet) : LE CHRONO DES PROBLEMES REGLES, public : combien de problemes signales ont ete
+/// regles par une mise a jour publiee ces `periode` derniers jours, et en combien de jours en moyenne, du message a la
+/// publication (un dixieme de jour pres) ; `jours` vide sous cinq problemes. Rien d'autre, ni numero ni texte.
+/// Le poste le garde tel quel dans sa boite (`problemes::chrono`). CETTE FORME NE CHANGE PLUS : chaque installation posee la
+/// lit en stricte, et une cle de plus la lui rendrait illisible (comme `derniere.json`) ; un besoin neuf prend une
+/// action neuve.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChronoDesProblemes {
+    pub regles: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub jours: Option<f64>,
+    pub periode: u32,
+}
+
 /// `POST /vie` : le serveur a note que ce poste s'est servi du logiciel ce jour-la (`signal_de_vie`).
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -541,6 +556,11 @@ impl Client {
     /// Un message au developpeur (`problemes::Corps`) : un texte, des incidents et des captures ; le delai est plus long.
     pub fn signaler<C: Serialize>(&self, corps: &C) -> Result<Retour, ErreurFilet> {
         self.post_du_poste("retour", corps, std::time::Duration::from_secs(60))
+    }
+
+    /// `POST /delais` : le chrono des problemes regles (`ChronoDesProblemes`) ; rien ne part, ni le numero du poste ni sa cle.
+    pub fn delais(&self) -> Result<ChronoDesProblemes, ErreurFilet> {
+        poster(&self.serveur, "delais", &Rien {}, &[], DELAI)
     }
 
     /// `POST /reponses` : les reponses aux messages `numeros`.
