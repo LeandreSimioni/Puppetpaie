@@ -908,6 +908,8 @@ pub const RETRAITE_T2: IdDeCotisation = IdDeCotisation::du_moteur("retraite_t2")
 pub const CET: IdDeCotisation = IdDeCotisation::du_moteur("cet");
 pub const PREVOYANCE_T2: IdDeCotisation = IdDeCotisation::du_moteur("prevoyance_t2");
 pub const VERSEMENT_MOBILITE: IdDeCotisation = IdDeCotisation::du_moteur("versement_mobilite");
+pub const VERSEMENT_MOBILITE_ADDITIONNEL: IdDeCotisation = IdDeCotisation::du_moteur("versement_mobilite_additionnel");
+pub const VERSEMENT_MOBILITE_REGIONAL: IdDeCotisation = IdDeCotisation::du_moteur("versement_mobilite_regional");
 pub const REGIME_LOCAL: IdDeCotisation = IdDeCotisation::du_moteur("regime_local");
 pub const FORFAIT_SOCIAL: IdDeCotisation = IdDeCotisation::du_moteur("forfait_social");
 pub const CCN: IdDeCotisation = IdDeCotisation::du_moteur("ccn");
@@ -1519,7 +1521,8 @@ pub struct AtmpAlsaceMoselle {
 }
 
 forme! {
-    /// Les valeurs du bareme qui changent avec l'effectif (`contexte::controler_effectif`).
+    /// Les valeurs du bareme qui changent avec l'effectif : posees au-dela du seuil (`contexte::franchir_les_seuils`),
+    /// controlees sous lui (`contexte::controler_effectif`) et au-dela (`contexte::controler_l_au_dela`).
     pub struct SeuilsEffectif {
         pub valeurs: Vec<SeuilEffectif>,
     }
@@ -1551,11 +1554,15 @@ forme! {
         pub par_statut: Option<BTreeMap<Statut, StatutModifie>>,
         #[serde(default, deserialize_with = "crate::natures::population::cles::option::deserialize")]
         pub par_nature: Option<BTreeMap<Paie, NatureModifiee>>,
+        /// Les bases que la DSN declare encore quand le seuil retire la seule cotisation qui les portait (le FNAL de
+        /// l'intermittent quitte l'assiette plafonnee), par statut : chacune se pose en tete des cotisations de la
+        /// section du statut (celle du corps pour l'artiste, `bareme::bareme_du_statut`).
+        pub bases_gardees: Option<BTreeMap<Statut, Vec<CotisationDsn>>>,
     }
 }
 
 /// UNE VALEUR DU BAREME QU'UN SEUIL D'EFFECTIF CHANGE, et ce qu'elle vaut sous le seuil (`contexte::controler_effectif`) :
-/// la pile la lit (`Effet::lu`) pour savoir si la compagnie l'a decidee.
+/// la pile la lit (`Effet::lu`) pour refuser une surcouche qui l'ecrit autrement sous le seuil.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Effet {
@@ -1976,8 +1983,8 @@ forme! {
 }
 
 forme! {
-    /// LA SURCOUCHE DE LA COMPAGNIE (`config/baremes/<an>.json`) : son versement mobilite, et ce qu'elle decide au-dela
-    /// d'un seuil d'effectif (`seuils_effectif`) : les rubriques et les cotisations qu'elle change, par leur `id` ou leur
+    /// LA SURCOUCHE DE LA COMPAGNIE (`config/baremes/<an>.json`) : son versement mobilite, et les rubriques et les
+    /// cotisations qu'elle change, par leur `id` ou leur
     /// code (`code81` ou `code81:affectation`). Elle se pose sur le bareme livre en vigueur au jour lu ; `socle`, l'annee
     /// d'un socle qu'elle reprenait quand le bareme se rangeait par annee, se lit et ne dit rien. Le moteur la lit, il ne
     /// l'ecrit pas ; le taux AT/MP est dans la fiche Employeur (`fiche::ChampsEntreprise::taux_atmp`).

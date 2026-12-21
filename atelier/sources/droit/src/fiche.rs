@@ -2251,8 +2251,6 @@ pub enum Piece {
     /// Les cumuls de l'annee qu'un ancien logiciel avait faits : seule une paie que la compagnie a reprise de lui
     /// l'ouvre (`RepriseDesCumuls`).
     Reprise,
-    /// Le versement mobilite du siege : seul un effectif d'au moins onze salaries l'ouvre (`contexte::OnzeSalaries`).
-    Mobilite,
 }
 
 /// LA CLE DE LA REPRISE DES CUMULS DE L'ANNEE (`ChampsSalarie::reprise`) : ce que l'ancien logiciel avait cumule dans
@@ -3803,6 +3801,11 @@ cases! {
 }
 
 cases! {
+    /// L'ANCIENNE FORME du versement mobilite d'un etablissement, tapee a la main : son taux et le code INSEE de sa commune.
+    /// Elle se lit encore (une installation l'a ecrite) : un taux de zero y disait que l'etablissement n'en paie pas, ce que
+    /// dit aujourd'hui `Etablissement::moins_de_onze_salaries` ; le reste se lit desormais de son adresse et de la table de
+    /// l'Urssaf (`bareme::surcharger`). Le premier enregistrement de la fiche la reecrit dans la neuve, et n'en garde que le
+    /// code INSEE tant que l'adresse ne donne pas la commune.
     pub struct VersementMobilite, cles CaseVersementMobilite {
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         Taux(Taux) = "taux" => taux,
@@ -3812,7 +3815,8 @@ cases! {
 
 cases! {
     /// UN AUTRE ETABLISSEMENT que le siege : son SIRET (et le NIC qui s'en lit), son adresse (et la forme declaree qui se
-    /// fabrique de la lisible), son ouverture, son taux AT/MP et son versement mobilite.
+    /// fabrique de la lisible), son ouverture, son taux AT/MP, et s'il emploie moins de onze salaries dans la zone de son
+    /// versement mobilite.
     pub struct Etablissement, cles CaseEtablissement {
         Libelle(String) = "libelle" => libelle,
         Siret(Siret) = "siret" => siret,
@@ -3826,7 +3830,35 @@ cases! {
         Commune(CommuneEmployeur) = "commune" => commune,
         Ouverture(Jour) = "ouverture" => ouverture,
         TauxAtmp(TauxAtmp) = "taux_atmp" => taux_atmp,
+        /// Moins de onze salaries dans la zone de sa commune : il n'y paie pas le versement mobilite (CGCT, L. 2333-64, I :
+        /// « l'effectif salarie employe dans chacune des zones »).
+        MoinsDeOnzeSalaries(bool) = "moins_de_onze_salaries" => moins_de_onze_salaries,
         VersementMobilite(VersementMobilite) = "versement_mobilite" => versement_mobilite,
+    }
+}
+
+impl Etablissement {
+    /// Il ne paie pas le versement mobilite dans la zone de sa commune : la coche, ou l'ancienne forme qui en ecrivait un
+    /// taux de zero.
+    pub fn sans_versement_mobilite(&self) -> bool {
+        cochee(self.moins_de_onze_salaries) || self.versement_mobilite.as_ref().and_then(|v| v.taux).is_some_and(Taux::est_nul)
+    }
+
+    /// LA COMMUNE DE SON ADRESSE, par son code postal et le nom ecrit (`communes::de_l_adresse`).
+    pub fn commune_de_l_adresse(&self) -> R<Option<crate::communes::CommuneDeLaPoste>> {
+        match self.code_postal.portee() {
+            Some(cp) => crate::communes::de_l_adresse(cp.as_ref(), self.commune_affichage.remplie().or(self.commune.portee()).as_deref()),
+            None => Ok(None),
+        }
+    }
+
+    /// LA COMMUNE DE SON VERSEMENT MOBILITE : celle de son adresse ; sinon (un CEDEX, un nom que La Poste n'ecrit pas
+    /// ainsi) le code INSEE que l'ancienne forme a ecrit (`VersementMobilite`), qui disait deja la commune.
+    pub fn commune_du_versement_mobilite(&self) -> R<Option<CodeInsee>> {
+        Ok(match self.commune_de_l_adresse()? {
+            Some(c) => Some(c.code_insee),
+            None => self.versement_mobilite.as_ref().and_then(|v| v.code_insee.clone()),
+        })
     }
 }
 
@@ -4042,12 +4074,6 @@ fiche! {
         /// comite l'ouvre (`ChampsEntreprise::exemption_casc`).
         casc: Casc, CasesDeLaCasc, ExemptionCasc {
             CascSvpExemptee(bool) = "casc_svp_exemptee" => casc_svp_exemptee,
-        }
-        /// LE VERSEMENT MOBILITE DU SIEGE (CGCT L2333-64, L2531-2) : son taux et la commune, que seule une compagnie d'au
-        /// moins onze salaries ouvre (`contexte::OnzeSalaries`). Celui d'un autre etablissement est sur sa ligne
-        /// (`Etablissement::versement_mobilite`).
-        mobilite: Mobilite, CasesDuVersementMobilite, crate::contexte::OnzeSalaries {
-            VersementMobilite(VersementMobilite) = "versement_mobilite" => versement_mobilite,
         }
     }
     notes {

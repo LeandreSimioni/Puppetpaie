@@ -149,7 +149,8 @@ impl TypeDeParametreNeores {
     }
 }
 
-const ANNEES_CONSECUTIVES: Duree<EnMois> =Duree::annees(5);
+/// Les annees consecutives qu'un seuil d'effectif demande pour etre franchi (CSS L130-1, II : « cinq années civiles consécutives »).
+pub const ANNEES_CONSECUTIVES: Duree<EnMois> = Duree::annees(5);
 /// Le plus petit seuil d'effectif dont un taux depend (la formation des permanents) : une annee qui ne le departage pas
 /// ne departage aucun des autres.
 const PLUS_PETIT_SEUIL: socle::grandeurs::Effectif = socle::grandeurs::Effectif::personnes(11);
@@ -181,12 +182,6 @@ pub struct UnCsePossible(());
 /// `fiche::ChampsEntreprise::exemption_casc`) : seul l'effectif la donne (`EffectifsParAnnee::cinquante`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CinquanteSalaries(());
-
-/// LA CLE DU VERSEMENT MOBILITE DU SIEGE (`fiche::Piece::Mobilite`) : seul l'effectif la donne (`EffectifsParAnnee::onze`),
-/// quand la compagnie a franchi le seuil de onze salaries (CGCT L2333-64 et L2531-2, qui renvoient a CSS L130-1 :
-/// `atelier/reference/sources/code-general-des-collectivites-territoriales/`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct OnzeSalaries(());
 
 /// Le seuil du versement mobilite (CGCT L2333-64, L2531-2 : « au moins onze salariés »).
 const SEUIL_DU_VERSEMENT_MOBILITE: socle::grandeurs::Effectif = socle::grandeurs::Effectif::personnes(11);
@@ -332,10 +327,10 @@ impl EffectifsParAnnee {
         annee.les_precedentes(ANNEES_DU_CSE).into_iter().any(|a| self.annee(a).is_some_and(|v| v >= SEUIL_DU_CSE)).then_some(UnCsePossible(()))
     }
 
-    /// LA CLE DU VERSEMENT MOBILITE DU SIEGE pour `annee` (`OnzeSalaries`) : le seuil de onze salaries est franchi
-    /// (`atteint`, cinq annees connues).
-    pub fn onze(&self, annee: Annee) -> Option<OnzeSalaries> {
-        self.atteint(SEUIL_DU_VERSEMENT_MOBILITE, annee).then_some(OnzeSalaries(()))
+    /// LE SEUIL DU VERSEMENT MOBILITE pour `annee` : onze salaries, franchi (`atteint` ; CGCT L2333-64 et L2531-2, qui
+    /// renvoient a CSS L130-1 : `atelier/reference/sources/code-general-des-collectivites-territoriales/`).
+    pub fn onze(&self, annee: Annee) -> bool {
+        self.atteint(SEUIL_DU_VERSEMENT_MOBILITE, annee)
     }
 
     /// LA CLE DE CINQUANTE SALARIES pour `annee` (`CinquanteSalaries`) : la fiche dit la compagnie d'au moins cinquante
@@ -666,46 +661,87 @@ fn franchir_les_seuils(pile: &mut Pile, eff: &EffectifsParAnnee) -> R<()> {
     let an = pile.annee;
     for v in decl.valeurs.iter().filter(|v| eff.atteint(v.seuil, an)) {
         let a = &v.au_dela;
-        let ou = format!("Le barème livré, au-delà du seuil « {} »", v.cle);
+        let ou = format!("Le barème livré, au-delà du seuil « {} » (un défaut du logiciel, à signaler à l'éditeur)", v.cle);
         fondre_les_modifications(pile, &a.rubriques, &a.cotisations_dsn, &a.par_statut, &a.par_nature, &ou)?;
+        for (st, bases) in a.bases_gardees.iter().flatten() {
+            let liste = match st {
+                du_corps if pile.statuts.contains(du_corps) => &mut pile.cotisations_dsn,
+                autre => pile
+                    .par_statut
+                    .get_mut(autre)
+                    .and_then(|sec| sec.cotisations_dsn.as_mut())
+                    .ok_or_else(|| inconnue(&ou, &format!("par_statut.{}.cotisations_dsn", autre)))?,
+            };
+            for (i, b) in bases.iter().enumerate() {
+                liste.insert(i, b.clone());
+            }
+        }
     }
     Ok(())
 }
 
-/// LE VERSEMENT MOBILITE DU SIEGE QUE LA FICHE DIT (`ChampsEntreprise::versement_mobilite`, ouverte a partir de onze
-/// salaries : `EffectifsParAnnee::onze`) : son taux et la commune, ou 0, aucune autorite ne le reclame (CGCT L2333-64,
-/// L2531-2). Il remplace ce qu'une surcouche en disait. Sans la case, sous onze salaries, rien ne change ; a partir de
-/// onze, `controler_le_versement_mobilite` le demande.
+/// LE VERSEMENT MOBILITE DU SIEGE, a partir de onze salaries (`EffectifsParAnnee::onze`) : la commune de son adresse, son
+/// code postal et son nom (`communes::de_l_adresse`), ou ses taux se lisent dans la table de l'Urssaf au jour de chaque
+/// paie (`bareme::versements_mobilite`, CGCT L2333-64, L2531-2). Elle remplace ce qu'une surcouche en disait. Une adresse
+/// dont la commune ne se trouve pas : rien ne change, et `controler_le_versement_mobilite` demande la commune.
 fn versement_mobilite_du_siege(pile: &mut Pile, fiche: &ChampsEntreprise, eff: &EffectifsParAnnee) -> R<()> {
-    let Some(onze) = eff.onze(pile.annee) else { return Ok(()) };
-    let Some(v) = fiche.mobilite.ouvrir(&onze).versement_mobilite.dite() else { return Ok(()) };
-    pile.versement_mobilite = Some(match (v.taux.dite().copied(), v.code_insee.dite().cloned()) {
-        (Some(t), _) if t.est_nul() => VersementMobiliteDit::Reponse(crate::forme_bareme::ReponseAuVersementMobilite::Aucun),
-        (Some(taux), Some(code_insee)) => VersementMobiliteDit::Du(crate::bareme::VersementMobilite { taux, code_insee, autorite: None }),
-        (None, _) | (Some(_), None) => {
-            return Err(crate::fiche::CaseARemplir::de_l_entreprise(crate::fiche::CasePieceEntreprise::VersementMobilite).refus(
-                socle::echec::Classe::Refuse,
-                "Le versement mobilité du siège n'a pas son taux ou le code INSEE de sa commune : les deux se trouvent sur le \
-                 site de l'Urssaf, à la commune du siège ; 0 si elle n'en a pas.",
-            ))
-        }
-    });
-    Ok(())
-}
-
-/// A PARTIR DE ONZE SALARIES (`EffectifsParAnnee::onze`), le versement mobilite se dit : seule la compagnie connait celui
-/// de la commune de son siege (CGCT L2333-64, L2531-2 : un taux que l'autorite organisatrice fixe). Rien de dit, ni dans
-/// la fiche ni dans une surcouche : les paies se refusent en demandant la case.
-fn controler_le_versement_mobilite(pile: &Pile, eff: &EffectifsParAnnee) -> R<()> {
-    if pile.versement_mobilite.is_some() || eff.onze(pile.annee).is_none() {
+    if !eff.onze(pile.annee) {
         return Ok(());
     }
-    Err(crate::fiche::CaseARemplir::de_l_entreprise(crate::fiche::CasePieceEntreprise::VersementMobilite).refus(
+    let Some(cp) = fiche.code_postal.portee() else { return Ok(()) };
+    let nom = fiche.commune_affichage.remplie().or(fiche.commune.portee());
+    if let Some(c) = crate::communes::de_l_adresse(cp.as_ref(), nom.as_deref())? {
+        pile.versement_mobilite = Some(VersementMobiliteDit::DeLaCommune(c.code_insee));
+    }
+    Ok(())
+}
+
+/// A PARTIR DE ONZE SALARIES (`EffectifsParAnnee::onze`), le versement mobilite se dit : la commune du siege, ou ses taux se
+/// lisent (CGCT L2333-64, L2531-2 : un taux que l'autorite organisatrice fixe). Rien de dit, ni dans la fiche ni dans une
+/// surcouche : les paies se refusent en demandant la case.
+fn controler_le_versement_mobilite(pile: &Pile, fiche: &ChampsEntreprise, eff: &EffectifsParAnnee) -> R<()> {
+    if !eff.onze(pile.annee) {
+        // Sous onze salaries, il n'est pas du (CGCT L2333-64, L2531-2) : celui qu'une surcouche ecrit serait paye a tort.
+        if !matches!(pile.versement_mobilite, Some(VersementMobiliteDit::Du(_))) {
+            return Ok(());
+        }
+        return Err(socle::echec::refus_avec(
+            format!(
+                "Paies de {} : le barème de la compagnie écrit un versement mobilité, qui n'est dû qu'à partir de onze salariés, \
+                 et l'effectif de la compagnie n'atteint pas ce seuil. Le logiciel ne fait pas ces paies plutôt que de les faire \
+                 fausses : saisissez l'effectif dans Configuration › Employeur s'il est d'au moins onze, ou signalez-le à \
+                 l'éditeur par « Un problème, une idée ? ».",
+                pile.annee
+            ),
+            Lieu {
+                cle: Some("versement_mobilite".into()),
+                detail: Some(format!(
+                    "config/baremes/{}.json, versement_mobilite : un taux est ecrit, du qu'a partir de onze salaries (CGCT \
+                     L2333-64, L2531-2). A FAIRE : l'effacer de la surcouche.",
+                    pile.annee
+                )),
+                ..Lieu::default()
+            },
+        ));
+    }
+    if pile.versement_mobilite.is_some() {
+        return Ok(());
+    }
+    // Ce qui manque pour trouver la commune du siege, dit sur la case qui le porte.
+    use crate::fiche::CaseEntreprise as E;
+    let (case, que_faire) = match fiche.code_postal.portee() {
+        None => (E::CodePostal, "Écrivez le code postal de son siège"),
+        Some(cp) if crate::communes::du_code_postal(cp.as_ref())?.is_empty() => (
+            E::CodePostal,
+            "Le code postal de son siège n'est pas dans la base de La Poste (un CEDEX) : écrivez celui de sa commune",
+        ),
+        Some(_) => (E::CommuneAffichage, "Choisissez la commune de son siège dans la liste de son code postal"),
+    };
+    Err(crate::fiche::CaseARemplir::de_l_entreprise(case).refus(
         socle::echec::Classe::Manque,
         format!(
-            "Paies de {} : la compagnie a au moins onze salariés, et le versement mobilité de la commune de son siège n'est pas \
-             dit. Son taux se trouve sur le site de l'Urssaf ; 0 si la commune n'en a pas.",
-            pile.annee
+            "Paies de {} : la compagnie a au moins onze salariés depuis cinq ans. {}, dans Configuration › Employeur.",
+            pile.annee, que_faire
         ),
     ))
 }
@@ -729,13 +765,8 @@ fn cle_siret(siret: &str) -> bool {
     total % 10 == 0
 }
 
-/// La pile porte-t-elle un versement mobilite (une reponse, ou un taux) ?
-fn versement_mobilite_dit(pile: &Pile) -> bool {
-    pile.versement_mobilite.is_some()
-}
-
 /// Les etablissements de la fiche se tiennent-ils (SIRET, NIC, une fois chacun) ?
-pub fn controler_etablissements(fiche: &ChampsEntreprise, pile: &Pile) -> R<()> {
+pub fn controler_etablissements(fiche: &ChampsEntreprise) -> R<()> {
     let siren = fiche.siren.portee();
     let mut vus: Vec<&str> = fiche.nic_principal().map(|n| -> &str { n }).into_iter().collect();
     let mut griefs: Vec<String> = Vec::new();
@@ -769,14 +800,6 @@ pub fn controler_etablissements(fiche: &ChampsEntreprise, pile: &Pile) -> R<()> 
             griefs.push(format!(
                 "{} : son code risque AT/MP, tel que la CARSAT le notifie a CET etablissement (Configuration › \
 Employeur › Avancé, « Établissements »)",
-                nom
-            ));
-        }
-        if versement_mobilite_dit(pile) && e.versement_mobilite.is_none() {
-            griefs.push(format!(
-                "{} : le siège paie un versement mobilité ; celui de cet établissement dépend de sa commune et de \
-l'effectif qu'il y emploie (CGCT, L. 2333-64, I) : son taux et le code INSEE de sa commune, ou 0 s'il n'en paie pas \
-(Configuration › Employeur › Avancé, « Autres établissements »)",
                 nom
             ));
         }
@@ -937,6 +960,100 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
     Err(socle::echec::refus_avec(phrase, Lieu { cle: Some("seuils_effectif".into()), detail: Some(detail), ..Lieu::default() }))
 }
 
+/// AU-DELA D'UN SEUIL FRANCHI, LA SURCOUCHE NE REECRIT PAS AUTREMENT CE QUE LE BAREME LIVRE PORTE (`franchir_les_seuils`) :
+/// la surcouche se fond case par case, et une case qu'elle ecrit autrement (une autre base, un autre taux) ferait dire au
+/// bulletin, au nominatif et au bordereau trois choses differentes. Ce qu'elle ecrit de meme passe ; ses textes (`source`,
+/// `note`) ne comptent pas. Le pendant, sous le seuil, est `controler_effectif`.
+fn controler_l_au_dela(pile: &Pile, s: &Surcouche, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
+    let Some(decl) = &pile.seuils_effectif else { return Ok(()) };
+    let mut reecrites: Vec<String> = Vec::new();
+    for v in decl.valeurs.iter().filter(|v| eff.atteint(v.seuil, pile.annee)) {
+        let a = &v.au_dela;
+        let cle = |c: &str| format!("{} ({})", c, v.cle);
+        rubriques_reecrites(&a.rubriques, &s.rubriques, &cle(""), &mut reecrites);
+        cotisations_reecrites(&a.cotisations_dsn, &s.cotisations_dsn, &cle(""), &mut reecrites);
+        for (st, m) in a.par_statut.iter().flatten() {
+            let Some(sm) = s.par_statut.as_ref().and_then(|p| p.get(st)) else { continue };
+            let ici = cle(&format!("par_statut.{}.", st));
+            rubriques_reecrites(&m.rubriques, &sm.rubriques, &ici, &mut reecrites);
+            cotisations_reecrites(&m.cotisations_dsn, &sm.cotisations_dsn, &ici, &mut reecrites);
+            if let (Some(r), Some(rs)) = (&m.reduction_generale, &sm.reduction_generale) {
+                let mut fondue = r.clone();
+                crate::bareme::reduction_par_dessus(&mut fondue, rs);
+                (fondue.source, fondue.note) = (r.source.clone(), r.note.clone());
+                if fondue != *r {
+                    reecrites.push(format!("{}reduction_generale", ici));
+                }
+            }
+        }
+        for (n, m) in a.par_nature.iter().flatten() {
+            let Some(sm) = s.par_nature.as_ref().and_then(|p| p.get(n)) else { continue };
+            let ici = cle(&format!("par_nature.{}.", n.population()));
+            rubriques_reecrites(&m.rubriques, &sm.rubriques, &ici, &mut reecrites);
+            rubriques_reecrites(&m.rubriques_ajoutees, &sm.rubriques_ajoutees, &format!("{}rubriques_ajoutees.", ici), &mut reecrites);
+            cotisations_reecrites(&m.cotisations_dsn, &sm.cotisations_dsn, &ici, &mut reecrites);
+            for (st, ms) in m.par_statut.iter().flatten() {
+                let Some(sms) = sm.par_statut.as_ref().and_then(|p| p.get(st)) else { continue };
+                let la = format!("{}par_statut.{}.", ici, st);
+                rubriques_reecrites(&ms.rubriques, &sms.rubriques, &la, &mut reecrites);
+                cotisations_reecrites(&ms.cotisations_dsn, &sms.cotisations_dsn, &la, &mut reecrites);
+            }
+        }
+    }
+    if reecrites.is_empty() {
+        return Ok(());
+    }
+    Err(socle::echec::refus_avec(
+        format!(
+            "Paies de {} : le barème de la compagnie écrit autrement des cotisations que le logiciel calcule déjà pour son \
+             effectif. Le logiciel ne fait pas ces paies plutôt que de les faire fausses. Signalez-le à l'éditeur par « Un \
+             problème, une idée ? ».",
+            pile.annee
+        ),
+        Lieu {
+            cle: Some("seuils_effectif".into()),
+            detail: Some(format!(
+                "{} : au-dela d'un seuil franchi, ces valeurs sont celles du bareme livre, et la surcouche les ecrit autrement : {}. \
+                 A FAIRE : effacer ces valeurs de la surcouche ; le socle porte celle qui est due.",
+                ou,
+                reecrites.join(", ")
+            )),
+            ..Lieu::default()
+        },
+    ))
+}
+
+/// Les rubriques que `au_dela` nomme et que la surcouche `ecrit` change (`controler_l_au_dela`).
+fn rubriques_reecrites(
+    au_dela: &Option<BTreeMap<IdDeCotisation, RubriqueModifiee>>, ecrit: &Option<BTreeMap<IdDeCotisation, RubriqueModifiee>>, ici: &str, out: &mut Vec<String>,
+) {
+    for (id, m) in au_dela.iter().flatten() {
+        let Some(ms) = ecrit.as_ref().and_then(|e| e.get(id)) else { continue };
+        let mut fondue = m.clone();
+        crate::bareme::par_dessus(&mut fondue, ms);
+        (fondue.source, fondue.note) = (m.source.clone(), m.note.clone());
+        if fondue != *m {
+            out.push(format!("{}{}", ici, id));
+        }
+    }
+}
+
+/// Les cotisations que `au_dela` nomme et que la surcouche `ecrit` change (`controler_l_au_dela`).
+fn cotisations_reecrites(
+    au_dela: &Option<BTreeMap<CleDeCotisationDsn, CotisationModifiee>>, ecrit: &Option<BTreeMap<CleDeCotisationDsn, CotisationModifiee>>, ici: &str,
+    out: &mut Vec<String>,
+) {
+    for (cle, m) in au_dela.iter().flatten() {
+        let Some(ms) = ecrit.as_ref().and_then(|e| e.get(cle)) else { continue };
+        let mut fondue = m.clone();
+        crate::bareme::cotisation_par_dessus(&mut fondue, ms);
+        (fondue.source, fondue.note) = (m.source.clone(), m.note.clone());
+        if fondue != *m {
+            out.push(format!("{}cotisations_dsn.{}", ici, cle));
+        }
+    }
+}
+
 /// LE TAUX AT/MP DU SIEGE QUE LA PILE EMPILEE N'A PAS (`EpoquesDuBareme::empiler`, `taux_atmp_manque`) : toute paie calculee ici
 /// le cotise, la pile qui la calcule le refuse en disant ce qu'il faut saisir. Seule la pile d'une paie importee s'en
 /// passe (`Contexte::bareme_lu`).
@@ -963,10 +1080,10 @@ fn taux_atmp_du_siege(atmp_lu: &Option<(Annee, socle::grandeurs::Taux)>, an: Ann
 /// Les cinq, dans l'ordre du plus structurel au plus chiffre.
 fn controler(pile: &Pile, fiche: &ChampsEntreprise, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
     controler_secteur(pile, fiche)?;
-    controler_etablissements(fiche, pile)?;
+    controler_etablissements(fiche)?;
     controler_organisation_patronale(pile, fiche)?;
     controler_effectif(pile, eff, ou)?;
-    controler_le_versement_mobilite(pile, eff)
+    controler_le_versement_mobilite(pile, fiche, eff)
 }
 
 /// LE `depuis` DU SMIC EN VIGUEUR a `jour` (la case reste toute sa liste dans la pile : `Contexte::smic`), et sa valeur.
@@ -1363,8 +1480,10 @@ impl EpoquesDuBareme {
     }
 
     /// LES TROIS ETAGES EMPILES (regle 8, le seul endroit qui le fait) sur le socle lu `lu` : la couche de la convention
-    /// que la fiche nomme, la surcouche de la compagnie, puis le taux AT/MP du siege que la fiche dit
-    /// (`taux_atmp_du_siege`) ; et le controle de la pile empilee (`controler`), avec les effectifs.
+    /// que la fiche nomme, ce que le bareme livre porte au-dela des seuils d'effectif franchis (`franchir_les_seuils`),
+    /// la surcouche de la compagnie, le versement mobilite du siege (`versement_mobilite_du_siege`), puis le taux AT/MP
+    /// du siege que la fiche dit (`taux_atmp_du_siege`) ; et le controle de la pile empilee (`controler_l_au_dela`,
+    /// `controler`), avec les effectifs.
     fn empiler(&self, lu: &crate::forme_bareme::SocleLu) -> R<Empile> {
         let v = &self.variables;
         let chemin = surcouche(v.annee)?;
@@ -1377,8 +1496,9 @@ impl EpoquesDuBareme {
         }
         // Les seuils franchis se posent avant la surcouche : ce qu'elle ecrit passe par-dessus.
         franchir_les_seuils(&mut pile, &v.effectifs)?;
+        let au_dela = controler_l_au_dela(&pile, &v.surcouche, &v.effectifs, &ou);
         fondre_la_surcouche(&mut pile, v.surcouche.clone(), &ou)?;
-        let siege = versement_mobilite_du_siege(&mut pile, &v.fiche, &v.effectifs);
+        let siege = au_dela.and_then(|()| versement_mobilite_du_siege(&mut pile, &v.fiche, &v.effectifs));
         // Ce qui ne se reprend pas d'une autre annee dit pourquoi, et ce qu'il faut saisir (`taux_atmp_manque`, que
         // `exiger_le_taux_atmp` rend).
         (pile.taux_atmp, pile.taux_atmp_manque) = match taux_atmp_du_siege(&v.atmp_lu, v.annee, &v.fiche, Some(&pile)) {

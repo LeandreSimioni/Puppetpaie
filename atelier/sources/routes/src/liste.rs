@@ -84,6 +84,8 @@ pub(crate) enum ListeLongue {
     Rubriques { jour: Jour, citees: Vec<CodeDeRubrique> },
     /// Les pays de naissance d'une fiche de salarie (`fiches::pays_de_naissance`).
     PaysDeNaissance,
+    /// Les communes d'un code postal, que l'adresse d'une fiche choisit (`fiches::communes_du_code_postal`).
+    Communes { code_postal: String },
     /// Les pays de nationalite d'une fiche de salarie (`fiches::pays_de_nationalite`).
     PaysDeNationalite,
     /// Les metiers qu'une fiche de salarie choisit (`fiches::metiers_d_une_fiche`).
@@ -256,6 +258,7 @@ fn choix_de(ctx: &Contexte, liste: &ListeLongue) -> R<Vec<Choix>> {
         ListeLongue::Metiers { feminin } => crate::ouverture::choix_des_metiers(ctx, *feminin),
         ListeLongue::MetiersACopier => crate::metiers::metiers_a_copier(ctx),
         ListeLongue::PaysDeNaissance => crate::fiches::pays_de_naissance(),
+        ListeLongue::Communes { code_postal } => crate::fiches::communes_du_code_postal(code_postal),
         ListeLongue::PaysDeNationalite => crate::fiches::pays_de_nationalite(),
         ListeLongue::MetiersDUneFiche => crate::fiches::metiers_d_une_fiche(ctx),
         ListeLongue::DeLaFiche { fiche, case } => crate::fiches::choix_de_la_case(*fiche, *case),

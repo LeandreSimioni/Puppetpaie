@@ -278,17 +278,51 @@
         "permanents-base.json"
       ]
     },
+    "urssaf-taux-versement-mobilite": {
+      "titre": "Table des taux de versement mobilité, versement mobilité additionnel et versement mobilité régional et rural (Table_Taux_VM_VMA_VMRR)",
+      "editeur": "Urssaf Caisse nationale — open data (open.urssaf.fr), licence ODbL",
+      "url": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/exports/csv?delimiter=%3B",
+      "page": "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/",
+      "contenu": "Par commune (code INSEE) et par période : le taux du versement mobilité (taux_vm), de l'additionnel (taux_vma) et du régional et rural (taux_vmr), en %, avec leur date de début et de fin (AAAAMMJJ ; vide : en vigueur).",
+      "version": "table vivante, modifiée le 11/12/2026",
+      "version_lue_dans": "la date de modification de la page du jeu",
+      "releve_le": "2026-12-21",
+      "fichier": "urssaf-taux-versement-mobilite.csv",
+      "sha256": "c68600d8d94960ca62fa2ee59239e3b838406933e98dce40a9dd321905ca8616",
+      "verification": "telechargement",
+      "verification_comment": "La table bouge à chaque délibération d'une autorité organisatrice : un condensat qui ne colle plus dit qu'elle a été republiée ; la recopier telle quelle, et déposer la nouvelle dans atelier/reference/sources/versement-mobilite/.",
+      "nourrit": [
+        "droit/src/mobilite.rs (copie livrée avec le logiciel : les taux du versement mobilité de la commune du siège)"
+      ]
+    },
+    "laposte-codes-postaux": {
+      "titre": "Base officielle des codes postaux (laposte-hexasmal)",
+      "editeur": "La Poste — data.laposte.fr, licence Etalab Open Licence 2.0",
+      "url": "https://data.laposte.fr/data-fair/api/v1/datasets/laposte-hexasmal/raw",
+      "page": "https://data.laposte.fr/datasets/laposte-hexasmal",
+      "contenu": "Par code postal, ses communes : code INSEE, nom de la commune tel que La Poste l'écrit, libellé d'acheminement et lieu-dit (Ligne_5) ; 39 192 lignes, 6 328 codes postaux.",
+      "version": "table vivante, publiée le 17/11/2026",
+      "version_lue_dans": "la date de modification de la ressource sur data.gouv.fr",
+      "releve_le": "2026-12-21",
+      "fichier": "laposte-codes-postaux.csv",
+      "sha256": "f921ac020ca3b9efebd8f0d01782555fb70d63d1ae36535109c67e4a74bd6e22",
+      "verification": "telechargement",
+      "verification_comment": "La table bouge quand une commune naît, fusionne ou change de code postal : la recopier telle quelle, et déposer la nouvelle dans atelier/reference/sources/laposte-codes-postaux/.",
+      "nourrit": [
+        "droit/src/communes.rs (copie livrée avec le logiciel : les communes d'un code postal, et leur code INSEE)"
+      ]
+    },
     "urssaf-codes-types-personnel": {
       "titre": "Table des codes types de personnel (CTP) avec historique",
       "editeur": "Urssaf Caisse nationale — open data (open.urssaf.fr)",
       "url": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/download/?format=csv&timezone=Europe/Berlin&use_labels_for_header=true&csv_separator=%3B",
       "page": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-      "contenu": "Les 7 752 lignes de la table des CTP, avec l'historique de chaque code : code, libelle, libelle court, format, taux plafonne, taux deplafonne, taux AT, date d'effet, date de fin. C'est ce que la DSN declare en S21.G00.23.001 (bordereau Urssaf, bloc 23), et c'est le seul endroit ou lire le CTP d'un salarie permanent — 100 RG cas general, 635 et 430 pour les complements maladie et allocations familiales, 332 FNAL plafonne, 772 assurance chomage, 937 AGS, 959 CFP moins de onze salaries, 668 reduction generale etendue. ATTENTION au format des dates : la colonne est en AAAA-JJ-MM, pas AAAA-MM-JJ (l'AGS passe a 0,25 le « 2024-01-07 », c'est-a-dire le 1er juillet 2024).",
+      "contenu": "Les 6 379 lignes de la table des CTP, avec l'historique de chaque code : code, libelle, libelle court, format, taux plafonne, taux deplafonne, taux AT, date d'effet, date de fin. C'est ce que la DSN declare en S21.G00.23.001 (bordereau Urssaf, bloc 23), et c'est le seul endroit ou lire le CTP d'un salarie permanent — 100 RG cas general, 635 et 430 pour les complements maladie et allocations familiales, 332 FNAL plafonne, 772 assurance chomage, 937 AGS, 959 CFP moins de onze salaries, 668 reduction generale etendue. Les dates sont en AAAA-MM-JJ depuis le releve du 21/12/2026 (l.export du 13/10/2026 les ecrivait en AAAA-JJ-MM).",
       "version": "table vivante, sans numero de version",
       "version_lue_dans": "la colonne « Date d'effet » de chaque ligne ; une ligne sans « Date de fin » est en vigueur",
-      "releve_le": "2026-09-18",
+      "releve_le": "2026-12-21",
       "fichier": "urssaf-codes-types-personnel.csv",
-      "sha256": "12b280d883c49c3bcad7971ab9269e372a628d64bfc7f0254def1ce31ab73171",
+      "sha256": "a010810f855872f820255bfd194f4eef2f3d6e5460258da9cabab51e07275d24",
       "verification": "telechargement",
       "verification_comment": "La table bouge a chaque changement de taux : un condensat qui ne colle plus ne veut pas dire que NOS codes ont change, seulement que la table a ete republiee. Ce qu'il faut relire alors, ce sont les lignes des CTP de `organismes-base.json`.",
       "nourrit": [

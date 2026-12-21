@@ -1929,7 +1929,7 @@ fn deux_emplois_permanents_ne_portent_pas_le_meme_emploi() {
 /// LE FORMULAIRE PUBLIE DE « REMPLIR MA FICHE » EST CELUI QUE LE MOTEUR DECLARE : le fichier commite sous
 /// `atelier/site/fiche/formulaires/`, nomme par son empreinte, a le contenu que la declaration ecrit
 /// (`moteur-atelier formulaire-fiche` l'ecrit), l'exemple de la deduction forfaitaire compris, que le moteur calcule
-/// (`routes::fiches::exemple_dfs`).
+/// (`routes::fiches::exemple_dfs`) ; avec lui, les communes de La Poste que la page charge (`atelier/site/fiche/communes/`).
 #[test]
 fn le_formulaire_publie_est_celui_que_le_moteur_declare() {
     let exemple = routes::fiches::exemple_dfs().unwrap_or_else(|e| panic!("l'exemple de la déduction forfaitaire ne se calcule pas : {}", e.en_lignes()));
@@ -1937,6 +1937,22 @@ fn le_formulaire_publie_est_celui_que_le_moteur_declare() {
     let chemin = espace().join("../site/fiche/formulaires").join(f.nom_du_fichier());
     let commite = std::fs::read_to_string(&chemin).unwrap_or_else(|e| panic!("{} : {} ; `moteur-atelier formulaire-fiche` l'écrit, puis on le commite", chemin.display(), e));
     assert_eq!(commite, f.contenu, "{} n'est pas le formulaire que le moteur déclare : `moteur-atelier formulaire-fiche` le réécrit", chemin.display());
+    // Les communes que la page charge apres un code postal : chaque fichier commite est celui de la table livree, et
+    // aucun autre n'y est.
+    let communes = documents::fiche_questionnaire::communes_publiees().unwrap_or_else(|e| panic!("les communes ne se publient pas : {}", e.en_lignes()));
+    let dossier = espace().join("../site/fiche/communes");
+    let mut commites: Vec<String> = std::fs::read_dir(&dossier)
+        .unwrap_or_else(|e| panic!("{} : {} ; `moteur-atelier formulaire-fiche` l'écrit", dossier.display(), e))
+        .map(|e| e.unwrap_or_else(|e| panic!("{} : {}", dossier.display(), e)).file_name().to_string_lossy().into_owned())
+        .collect();
+    commites.sort();
+    let attendus: Vec<String> = communes.iter().map(|c| c.nom_du_fichier()).collect();
+    assert_eq!(commites, attendus, "{} n'a pas les fichiers de la table livrée : `moteur-atelier formulaire-fiche` les réécrit", dossier.display());
+    for c in communes {
+        let chemin = dossier.join(c.nom_du_fichier());
+        let commite = std::fs::read_to_string(&chemin).unwrap_or_else(|e| panic!("{} : {}", chemin.display(), e));
+        assert!(commite == c.contenu, "{} n'est pas la table livrée : `moteur-atelier formulaire-fiche` le réécrit", chemin.display());
+    }
 }
 
 /// LE TEXTE QUE LE LOGICIEL ENVOIE EST LE TEXTE SERVI : pour chaque convention envoyee

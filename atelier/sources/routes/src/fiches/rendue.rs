@@ -677,7 +677,7 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
         NomDeFiche::Entreprise => crate::ouverture::temps_des_etablissements(ctx, &jour)?.map(|t| t.dits(&|v| v.map(|v| v.en_mots()))),
         NomDeFiche::Salarie | NomDeFiche::Spectacle => None,
     };
-    let mobilite = crate::ouverture::versement_mobilite_des_etablissements(ctx);
+    let mobilite = crate::ouverture::versement_mobilite_des_etablissements(ctx)?;
     // L'organisme Urssaf que le code postal de la compagnie donne : le cas ordinaire du code Urssaf (`Avance::DuCodePostal`).
     let du_code_postal = match entreprise.code_postal.portee() {
         Some(cp) => declarations::urssaf::base()?.du_code_postal(cp),
@@ -763,7 +763,7 @@ pub(crate) fn case_a_remplir(
     ecrite: &dyn Fn(CaseDeFiche, &[&str]) -> MotEcrit,
 ) -> R<Option<CaseDeLaFiche>> {
     let Some(c) = champs::champ(fiche.nom(), chemin.champ)?.filter(|c| c.ecran && !c.calcule()) else { return Ok(None) };
-    let mobilite = crate::ouverture::versement_mobilite_des_etablissements(ctx);
+    let mobilite = crate::ouverture::versement_mobilite_des_etablissements(ctx)?;
     let Some(mut case) = case_du_champ(ctx, fiche.nom(), &c, valeur, &|ch: &[&str]| ecrite(c.cle, ch), mobilite)? else { return Ok(None) };
     if !Completer::de(ctx, fiche, &|k| k == c.cle, listes)?.case(ctx, &mut case)? {
         return Ok(None);
@@ -780,7 +780,7 @@ pub(crate) fn case_a_remplir(
 /// juger de ce qui manque. Aucune pour une case qui ne se saisit pas, ou une cle que la table ne connait pas.
 pub(crate) fn case_de_la_neuve(ctx: &Contexte, nom: NomDeFiche, k: CaseDeFiche, valeur: Option<ValeurDeCase>) -> R<Option<CaseDeLaFiche>> {
     let Some(c) = champs::champ(nom, k)?.filter(|c| c.ecran && !c.calcule()) else { return Ok(None) };
-    let mobilite = crate::ouverture::versement_mobilite_des_etablissements(ctx);
+    let mobilite = crate::ouverture::versement_mobilite_des_etablissements(ctx)?;
     case_du_champ(ctx, nom, &c, valeur, &|_: &[&str]| MotEcrit::Vide, mobilite)
 }
 
@@ -788,7 +788,7 @@ pub(crate) fn case_de_la_neuve(ctx: &Contexte, nom: NomDeFiche, k: CaseDeFiche, 
 /// Aucune pour une cle que la table ne connait pas, ou pour la ligne de l'histoire.
 pub(crate) fn case_a_redire(ctx: &Contexte, nom: NomDeFiche, k: CaseDeFiche) -> R<Option<CaseDeLaFiche>> {
     let Some(c) = champs::champ(nom, k)? else { return Ok(None) };
-    let mobilite = crate::ouverture::versement_mobilite_des_etablissements(ctx);
+    let mobilite = crate::ouverture::versement_mobilite_des_etablissements(ctx)?;
     case_du_champ(ctx, nom, &c, None, &|_: &[&str]| MotEcrit::Vide, mobilite)
 }
 
@@ -1100,6 +1100,52 @@ pub(crate) fn pays_de_naissance() -> R<Vec<Choix>> {
     Ok(socle::pays::servir_naissance()?.into_iter().map(|p| Choix::de(&p.code, &p.nom)).collect())
 }
 
+/// LES COMMUNES DU CODE POSTAL `code_postal`, la base officielle de La Poste (`droit::communes`,
+/// `liste::ListeLongue::Communes`) : chacune son acheminement, ce que l'adresse ecrit, et ce que la liste en montre
+/// (`CommuneDeLaPoste::libelle`).
+pub(crate) fn communes_du_code_postal(code_postal: &str) -> R<Vec<Choix>> {
+    Ok(droit::communes::du_code_postal(code_postal)?.into_iter().map(|c| Choix::de(&c.acheminement, c.libelle())).collect())
+}
+
+/// LA COMMUNE D'UNE ADRESSE SE CHOISIT PARMI CELLES DE SON CODE POSTAL (`communes_du_code_postal`) : quand La Poste le
+/// connait, la case est la liste de ses communes. Un nom ecrit autrement (« Marseille », « Saint-Éloi », une fiche d'avant
+/// la liste) qui est l'une d'elles (`droit::communes::du_nom`) se montre tel que La Poste l'ecrit, et « Enregistrer »
+/// l'ecrit ainsi ; un nom qui n'en est aucune se garde, et se dit tel. Un code postal qu'elle n'a pas (un CEDEX) laisse la
+/// commune s'ecrire.
+fn commune_a_la_liste(case: &mut CaseDeLaFiche, code_postal: Option<&str>) -> R<()> {
+    let Some(cp) = code_postal else { return Ok(()) };
+    let choix = communes_du_code_postal(cp)?;
+    if choix.is_empty() {
+        return Ok(());
+    }
+    case.forme = Forme::ChoixRendu;
+    if let Some(MotEcrit::Mot(ecrit)) = case.valeur.as_ref().map(ValeurDeCase::ecrite) {
+        if !choix.iter().any(|c| c.code() == ecrit.as_str()) {
+            if let Some(c) = droit::communes::du_nom(cp, &ecrit)? {
+                case.valeur = Some(ValeurDeCase::texte(c.acheminement));
+            }
+        }
+    }
+    let cp: String = cp.chars().filter(|c| !c.is_whitespace()).collect();
+    a_la_liste(case, ListeLongue::Communes { code_postal: cp }, &choix, &|nom: &str| Ok(format!("{} — hors de la liste de La Poste", nom)))
+}
+
+/// LA SEULE COMMUNE DU CODE POSTAL `code_postal` qu'on vient de taper (`changees` le nomme ; `None` : a l'ouverture, rien),
+/// quand la commune ecrite n'est pas la sienne : la route propose son acheminement, et « Enregistrer » l'ecrit.
+pub(super) fn proposer_la_commune(code_postal: Option<&str>, commune: &mut Option<String>, changees: Option<&[CaseDeFiche]>, case_du_code: CaseDeFiche) -> R<bool> {
+    let (Some(cp), Some(l)) = (code_postal, changees) else { return Ok(false) };
+    if !l.contains(&case_du_code) {
+        return Ok(false);
+    }
+    let communes = droit::communes::du_code_postal(cp)?;
+    let [seule] = communes.as_slice() else { return Ok(false) };
+    if commune.as_deref() == Some(seule.acheminement.as_str()) {
+        return Ok(false);
+    }
+    *commune = Some(seule.acheminement.clone());
+    Ok(true)
+}
+
 /// LES PAYS DE NATIONALITE, le COG de l'INSEE (`liste::ListeLongue::PaysDeNationalite`).
 pub(crate) fn pays_de_nationalite() -> R<Vec<Choix>> {
     Ok(droit::nationalite::servir()?.into_iter().map(|p| Choix::de(&p.code, &p.nom)).collect())
@@ -1210,6 +1256,10 @@ pub(super) fn proposer_au_salarie(plate: &mut droit::fiche::ChampsSalarie, chang
         plate.pays_nationalite = Some(socle::pays::CodePays::france());
         proposees.push(S::PaysNationalite.into());
     }
+    let cp = plate.code_postal.clone();
+    if proposer_la_commune(cp.as_ref().map(|c| c.as_ref()), &mut plate.commune_affichage, changees, S::CodePostal.into())? {
+        proposees.push(S::CommuneAffichage.into());
+    }
     Ok(proposees)
 }
 
@@ -1236,7 +1286,9 @@ fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes:
     let est = |k: S| case.cle == CaseDeFiche::from(k);
     let du_nir = s.nir.dite().and_then(|n| champs::departement_du_nir(n.as_ref()));
     let vide = case.valeur.is_none();
-    if est(S::PaysNaissance) {
+    if est(S::CommuneAffichage) {
+        commune_a_la_liste(case, s.code_postal.portee().map(|c| c.as_ref()))?;
+    } else if est(S::PaysNaissance) {
         case.forme = Forme::ChoixRendu;
         a_la_liste(case, ListeLongue::PaysDeNaissance, &listes.pays_naissance, &pays_hors_liste)?;
         if ne_en_metropole(s) {
@@ -1359,7 +1411,9 @@ pub(super) fn reprendre_le_salarie(
 /// applique.
 fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseDeLaFiche) -> R<()> {
     let est = |k: CaseEntreprise| case.cle == CaseDeFiche::from(k);
-    if est(CaseEntreprise::Idcc) {
+    if est(CaseEntreprise::CommuneAffichage) {
+        commune_a_la_liste(case, e.code_postal.portee().map(|c| c.as_ref()))?;
+    } else if est(CaseEntreprise::Idcc) {
         case.forme = Forme::ChoixRendu;
         let servies = ctx.conventions_servies()?;
         let liste = servies.into_iter().map(|(idcc, c)| {

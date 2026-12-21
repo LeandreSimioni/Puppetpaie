@@ -226,12 +226,14 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `urssaf-codes-types-personnel-20261029.LISEZ-MOI.md` : `a3f118fffcef0fe855c5a25d3e1370dd05a7f83089b884bcb5493fad601efe1d`
 - `urssaf-codes-types-personnel-20261029.csv` : `523c21bbff70d747ebf6f0689ce3ef39790c6d7ad0158d716888084e45d6b75c`
 - `urssaf-codes-types-personnel-20261029.xml` : `0b226ebaa58b900d55d472a0fa57689f16df0b57ccf5f5ce07ca5eb3b17e1afb`
+- `urssaf-codes-types-personnel-20261221.LISEZ-MOI.md` : `30f83377689287004e8b4274d48a584f35429f07d317c7d272abe163db87380a`
+- `urssaf-codes-types-personnel-20261221.csv` : `a010810f855872f820255bfd194f4eef2f3d6e5460258da9cabab51e07275d24`
 - `urssaf-codes-types-personnel-historique-20261029.csv` : `4e68d20f2c6281ebaa3f71f1bf477f5e4e87dab8661f02a8607f2a43e769f1b9`
 - `urssaf-codes-types-personnel-historique-20261029.xml` : `36772f6ff4ea6ef5fd9dc2a897f798d6c3db44967bb017fc74c57d3835979fc9`
 - `urssaf-codes-types-personnel.csv` : `12b280d883c49c3bcad7971ab9269e372a628d64bfc7f0254def1ce31ab73171`
 - `urssaf-liste-des-sites-et-des-activites.csv` : `95fd488047c8a70ae70d447616ff5433d790bbe5d6e3eb6061dd77bd42423c04`
 - `urssaf-table-des-urssaf-20260618.csv` : `60c86ab3781bd9874e6a8e5cdf06044e8ad36ea7f108039a6f806127f2869ca2`
-- `urssaf-taux-versement-mobilite-20261114.LISEZ-MOI.md` : `26073b27c869102b838ccba60b576f869a93993722e32a2008fa2b85b8eec7ec`
+- `urssaf-taux-versement-mobilite-20261114.LISEZ-MOI.md` : `1200e734846a243f774b83d58be06fad452282622b6db0cc07deff6e83087371`
 - `urssaf-taux-versement-mobilite-20261114.csv` : `c6b166d24447efa149a9577ca3e464586c2e9919b3c5821ab1c1f7b9255dca1d`
 - `urssaf-taux-vmrr-20260101.xlsx` : `42d7d79289afa82df4067e78058a17b20a03b848dd3d7d16a93f13173a986488`
 - `veille-kali.json` : `58be405cd7ea5147a013aa66fb951ac83dbfa25e44cfc9a4f77089b9eeefecca`

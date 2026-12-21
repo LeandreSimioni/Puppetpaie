@@ -44,7 +44,8 @@ fn nom(e: &Etablissement) -> String {
 /// son adresse, d'ou vient son taux AT/MP ; une structure vide n'y est pas.
 fn comparable(e: &Etablissement) -> Etablissement {
     let taux_atmp = e.taux_atmp.clone().map(|t| droit::fiche::TauxAtmp { provenance: None, notification: None, ..t }).filter(|t| !t.est_vide());
-    let versement_mobilite = e.versement_mobilite.clone().filter(|v| !v.est_vide());
+    // L'ancienne forme du versement mobilite se compare dans la neuve : un taux de zero vaut la coche.
+    let moins_de_onze_salaries = e.sans_versement_mobilite().then_some(true);
     Etablissement {
         ouverture: None,
         nic: None,
@@ -52,7 +53,8 @@ fn comparable(e: &Etablissement) -> Etablissement {
         complement_adresse_affichage: None,
         commune_affichage: None,
         taux_atmp,
-        versement_mobilite,
+        moins_de_onze_salaries,
+        versement_mobilite: None,
         ..e.clone()
     }
 }
@@ -76,9 +78,8 @@ fn lisible(e: &Etablissement) -> String {
             morceaux.push(format!("code risque {}{}", code, taux));
         }
     }
-    if let Some(vm) = &e.versement_mobilite {
-        let taux = vm.taux.map(socle::texte::virgule).into_iter().collect::<String>();
-        morceaux.push(format!("versement mobilité {} %", taux));
+    if e.sans_versement_mobilite() {
+        morceaux.push("moins de 11 salariés dans sa zone".to_string());
     }
     morceaux.into_iter().filter(|s| !s.trim().is_empty()).collect::<Vec<_>>().join(" · ")
 }
@@ -176,12 +177,6 @@ pub(crate) fn ecrire(ctx: &Contexte, contenu: &mut FicheEntrepriseDatee, siege: 
         for (dite, mot) in [(o.adresse.portee().is_some(), "son adresse"), (o.code_postal.portee().is_some(), "son code postal"), (o.commune.portee().is_some(), "sa commune")] {
             if !dite {
                 griefs.push(format!("{} : {}", nom, mot));
-            }
-        }
-        if let Some(vm) = &o.versement_mobilite {
-            let paye = vm.taux.is_some_and(|t| !t.est_nul());
-            if paye && vm.code_insee.remplie().map(|c| c.trim().chars().count()) != Some(5) {
-                griefs.push(format!("{} : le code INSEE de sa commune (cinq caractères), que la DSN déclare avec le versement mobilité", nom));
             }
         }
         let Some(ouverture) = o.ouverture else {
@@ -311,18 +306,9 @@ valeur, et la date ne se devine pas. Rien n'a été enregistré.",
         precedente = valeur;
     }
 
-    // Le controle que toute lecture de la configuration fait (`droit::contexte`), sur ce qui est ouvert, avant d'ecrire :
-    // contre le bareme au 1er janvier de cette annee et de l'annee de chaque ouverture (un bareme livre sans valeur ce
-    // jour-la, `SansValeur`, ne controle rien).
+    // Le controle que toute lecture de la configuration fait (`droit::contexte`), sur ce qui est ouvert, avant d'ecrire.
     let fiche = ChampsEntreprise { siren: siege.siren.clone(), nic: siege.nic.clone(), etablissements: Some(lignes), ..ChampsEntreprise::default() };
-    let mut annees: Vec<socle::mois::Annee> = std::iter::once(ctx.aujourdhui.annee()).chain(nouvelles.iter().map(|(o, _)| o.annee())).collect();
-    annees.sort();
-    annees.dedup();
-    for an in annees {
-        if let Ok(bar) = ctx.bareme_fondu(&an.premier_jour()).map_err(|e| e.reclasser(Classe::Refuse))? {
-            droit::contexte::controler_etablissements(&fiche, &bar).map_err(|e| e.reclasser(Classe::Refuse))?;
-        }
-    }
+    droit::contexte::controler_etablissements(&fiche).map_err(|e| e.reclasser(Classe::Refuse))?;
     contenu.etablissements = Some(datee);
     Ok(())
 }

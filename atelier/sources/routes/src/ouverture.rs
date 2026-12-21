@@ -538,15 +538,12 @@ pub(crate) fn choix_d_etablissement(ctx: &Contexte) -> R<Option<Vec<ChoixEtablis
     Ok(Some(out))
 }
 
-/// Les lignes des autres etablissements demandent-elles leur versement mobilite ? Oui quand le siege en paie un : le
-/// controle des etablissements l'exige alors de chacun (`droit::contexte::controler_etablissements`). Un bareme du jour qui
-/// ne se compose pas ne le demande pas : la configuration s'ouvre quand meme (c'est la qu'on la corrige), et « Pour
-/// démarrer » dit ce qui lui manque (`declarations::demarrage::route`).
-pub(crate) fn versement_mobilite_des_etablissements(ctx: &Contexte) -> bool {
-    match ctx.bareme_fondu(&ctx.aujourdhui) {
-        Ok(Ok(b)) => droit::bareme::versement_mobilite(&b).is_some(),
-        Ok(Err(_)) | Err(_) => false,
-    }
+/// Les lignes des autres etablissements demandent-elles s'ils emploient moins de onze salaries dans leur zone ? Oui quand
+/// la compagnie en a au moins onze (`EffectifsParAnnee::onze`) : son siege paie alors un versement mobilite, et chaque
+/// etablissement celui de sa commune s'il n'est pas coche (`droit::bareme::surcharger`). Un effectif inconnu compte sous
+/// le seuil : la coche ne se montre pas.
+pub(crate) fn versement_mobilite_des_etablissements(ctx: &Contexte) -> R<bool> {
+    Ok(ctx.effectif()?.onze(ctx.aujourdhui.annee()))
 }
 
 /// La racine des donnees du poste (`contexte.RACINE`) : `PUPPETPAIE_DONNEES`,

@@ -161,6 +161,10 @@ pub enum FormeDeReponse {
     /// Un pays de la liste livree (`droit::nationalite::servir`), ou un pays de nationalite que la liste n'a pas
     /// (`NATIONALITES_HORS_LISTE`) : la reponse porte son code, ou le nom du pays hors de la liste.
     PaysDeNationalite,
+    /// Une commune parmi celles que La Poste donne au code postal que dit cette autre question (`droit::communes`) : la
+    /// page les charge quand le code postal est ecrit (`communes_publiees`) ; un code postal que La Poste n'a pas (un
+    /// CEDEX, une adresse a l'etranger) laisse la commune s'ecrire. La reponse porte son nom.
+    Commune(Question),
 }
 
 impl FormeDeReponse {
@@ -177,6 +181,7 @@ impl FormeDeReponse {
             FormeDeReponse::Bic => "bic",
             FormeDeReponse::Choix(_) => "choix",
             FormeDeReponse::PaysDeNaissance | FormeDeReponse::PaysDeNationalite => "liste",
+            FormeDeReponse::Commune(_) => "commune",
         }
     }
 
@@ -202,7 +207,14 @@ impl FormeDeReponse {
                 }
                 pays(l)
             }
-            FormeDeReponse::Texte | FormeDeReponse::Date | FormeDeReponse::Nir | FormeDeReponse::CodePostal | FormeDeReponse::Departement | FormeDeReponse::Iban | FormeDeReponse::Bic => None,
+            FormeDeReponse::Texte
+            | FormeDeReponse::Date
+            | FormeDeReponse::Nir
+            | FormeDeReponse::CodePostal
+            | FormeDeReponse::Departement
+            | FormeDeReponse::Iban
+            | FormeDeReponse::Bic
+            | FormeDeReponse::Commune(_) => None,
         })
     }
 }
@@ -358,7 +370,7 @@ impl Question {
             },
             Question::Adresse => QuestionDeclaree { autocomplete: Some("street-address"), ..q("adresse", "Adresse", "Numéro et rue, comme sur une enveloppe.", F::Texte, CaseSalarie::AdresseAffichage) },
             Question::CodePostal => QuestionDeclaree { autocomplete: Some("postal-code"), ..q("code_postal", "Code postal", "", F::CodePostal, CaseSalarie::CodePostal) },
-            Question::Commune => QuestionDeclaree { autocomplete: Some("address-level2"), ..q("commune", "Commune", "", F::Texte, CaseSalarie::CommuneAffichage) },
+            Question::Commune => QuestionDeclaree { autocomplete: Some("address-level2"), ..q("commune", "Commune", "", F::Commune(Question::CodePostal), CaseSalarie::CommuneAffichage) },
             Question::Iban => q("iban", "IBAN", "Le compte où ton employeur verse ton salaire : sur ton relevé d'identité bancaire (RIB).", F::Iban, CaseSalarie::Banque),
             Question::Bic => q("bic", "BIC", "Sur le même RIB, 8 ou 11 caractères.", F::Bic, CaseSalarie::Banque),
             Question::CongesSpectacles => QuestionDeclaree {
@@ -571,6 +583,9 @@ struct QuestionPubliee {
     autocomplete: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     si_aucun: Option<&'static str>,
+    /// La question du code postal dont la commune se choisit dans la liste de La Poste (`FormeDeReponse::Commune`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    communes_du: Option<&'static str>,
     facultative: bool,
     #[serde(skip_serializing_if = "str::is_empty")]
     explication: &'static str,
@@ -628,6 +643,10 @@ pub fn formulaire_publie(exemple: Option<&ExempleDfs>) -> R<FormulairePublie> {
                 aucun_coche: d.aucun.is_some_and(|a| a.coche),
                 autocomplete: d.autocomplete,
                 si_aucun: d.si_aucun.map(|p| p.declaree().cle),
+                communes_du: match d.forme {
+                    FormeDeReponse::Commune(cp) => Some(cp.declaree().cle),
+                    _ => None,
+                },
                 facultative: d.facultative,
                 explication: d.explication,
                 exemple: exemple_de(&d, exemple),
@@ -637,6 +656,46 @@ pub fn formulaire_publie(exemple: Option<&ExempleDfs>) -> R<FormulairePublie> {
     let f = Formulaire { questions, reponse: GrammaireDeLaReponse { separateur: SEPARATEUR, aucun: AUCUN, code: CLE_DU_CODE } };
     let json = socle::json_ascii::dumps(&f, None, true, false);
     Ok(FormulairePublie { empreinte: Empreinte::des_octets(json.as_bytes()).courte(), contenu: format!("{}({});\n", RAPPEL_DE_LA_PAGE, json) })
+}
+
+// ---------------------------------------------------------------- les communes de La Poste
+
+/// La fonction de la page qu'appelle un fichier de communes quand il se charge.
+pub const RAPPEL_DES_COMMUNES: &str = "ficheCommunes";
+
+/// LES COMMUNES PUBLIEES d'un groupe de codes postaux, ceux qui commencent par les memes deux chiffres : un script qui
+/// les remet a la page (la politique de securite de puppetpaie.fr n'admet que les scripts du site), qu'elle charge quand
+/// un code postal de ce groupe s'ecrit (`FormeDeReponse::Commune`). Le fichier suit la table livree.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommunesPubliees {
+    /// Les deux premiers chiffres de ses codes postaux.
+    pub debut: String,
+    pub contenu: String,
+}
+
+impl CommunesPubliees {
+    /// Le nom de son fichier, sous `atelier/site/fiche/communes/`.
+    pub fn nom_du_fichier(&self) -> String {
+        format!("{}.js", self.debut)
+    }
+}
+
+/// Les communes de la table de La Poste (`droit::communes`), un fichier par groupe de codes postaux : par code postal,
+/// chacune ce que la liste en montre, son acheminement (ce que la reponse ecrit) et son nom (`CommuneDeLaPoste`),
+/// dans l'ordre de la table.
+pub fn communes_publiees() -> R<Vec<CommunesPubliees>> {
+    let mut groupes: std::collections::BTreeMap<String, std::collections::BTreeMap<String, Vec<[String; 3]>>> = std::collections::BTreeMap::new();
+    for (cp, communes) in droit::communes::par_code_postal()? {
+        let debut: String = cp.chars().take(2).collect();
+        groupes.entry(debut).or_default().insert(cp, communes.into_iter().map(|c| [c.libelle(), c.acheminement, c.nom]).collect());
+    }
+    Ok(groupes
+        .into_iter()
+        .map(|(debut, cps)| {
+            let contenu = format!("{}({}, {});\n", RAPPEL_DES_COMMUNES, socle::json_ascii::dumps(&debut, None, true, false), socle::json_ascii::dumps(&cps, None, true, false));
+            CommunesPubliees { debut, contenu }
+        })
+        .collect())
 }
 
 // ---------------------------------------------------------------- le lien du courriel

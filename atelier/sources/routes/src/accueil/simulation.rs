@@ -20,7 +20,7 @@ use droit::catalogue::{CodeDeRubrique, NatureDeRubrique, Rubrique, Unite};
 use droit::contexte::{Contexte, IdSalarie, IdSpectacle, LuDeLaCompagnie};
 use droit::emplois::CodeEmploi;
 use droit::fiche::{
-    CaseDeFiche, CaseSalarie, ChampsEntreprise, ChampsSalarie, ChampsSpectacle, FicheDatee, FicheEntrepriseDatee, FicheSalarieDatee, FicheSpectacleDatee, Idcc, Nic,
+    CaseDeFiche, CaseSalarie, ChampsEntreprise, CodeInsee, CodePostal, ChampsSalarie, ChampsSpectacle, FicheDatee, FicheEntrepriseDatee, FicheSalarieDatee, FicheSpectacleDatee, Idcc, Nic,
     NomDeCase, NomDeFiche, OptionDfs, ProfessionDfs, ProvenanceAtmp, Salaries, Spectacles, TauxAtmp,
 };
 use engagement::calcul::Paie;
@@ -31,7 +31,7 @@ use socle::date::Jour;
 use socle::ecriture::ValeurDeCase;
 use socle::echec::{Classe, Echec, R};
 use socle::forme::Nombre;
-use socle::grandeurs::{Cachets, Jours, Montant, Services, StrictementPositif, Taux, Unites};
+use socle::grandeurs::{Cachets, Effectif, Jours, Montant, Services, StrictementPositif, Taux, Unites};
 use socle::mois::{Graphie, Mois};
 
 use crate::catalogue::{Acte, Ecran, Fiche, Forme, Route, OPERATION};
@@ -70,6 +70,9 @@ charge! {
         abattement: Option<ProfessionDfs> = legende("Abattement pour frais", "la profession de l'abattement pour frais professionnels, parmi les choix de la case ; vide : aucun"),
         taux_at: Option<Taux> = legende("Taux accidents du travail", "vide : le taux collectif des intermittents du spectacle"),
         taux_impot: Option<Taux> = legende("Taux d'impôt", "le taux du prélèvement à la source de la personne ; vide : la paie se dit avant l'impôt"),
+        effectif: Option<Effectif> = legende("Effectif", "le nombre de salariés de la compagnie, le même depuis au moins cinq ans ; vide : moins de onze"),
+        code_postal: Option<CodePostal> = legende("Code postal du siège", "vide : hors Alsace-Moselle ; à partir de onze salariés, il dit la commune du siège"),
+        commune: Option<CodeInsee> = legende("Commune du siège", "parmi les communes du code postal, quand il en a plusieurs").rendue(),
         ouvrir: Option<ListeOuverte> = legende("Ouvrir", "la liste qu'on ouvre (metiers : la case Métier rend tous ses choix) ; absente : une liste longue ne rend que ce qui y est choisi"),
     }
 }
@@ -594,18 +597,57 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         (None, None) => None,
     };
 
-    // La compagnie en memoire : la convention, le taux AT/MP, sa premiere embauche au 1er janvier (moins de 11
-    // salaries), ses intermittents payes a la fin du mois ; l'abattement pour frais, quand la profession est dite, par
-    // accord collectif.
-    let entreprise = ChampsEntreprise {
+    // La compagnie en memoire : la convention, le taux AT/MP, le code postal de son siege quand il est dit, ses
+    // intermittents payes a la fin du mois ; l'abattement pour frais, quand la profession est dite, par accord collectif.
+    // Son effectif : celui de la case, le meme les cinq annees civiles qui precedent la paie (ce qu'un seuil demande, CSS
+    // L130-1) ; vide, sa premiere embauche au 1er janvier, et aucun seuil n'est franchi. A cinquante, la fiche le dit
+    // (`contexte::EffectifsParAnnee::atteint`).
+    let cinquante = c.effectif.is_some_and(|n| n >= Effectif::personnes(50));
+    let mut entreprise = ChampsEntreprise {
         nic: Some(Nic::lire(NIC)?),
         idcc: Some(l.convention.clone()),
         taux_atmp,
-        premiere_embauche: Some(annee.premier_jour()),
+        code_postal: c.code_postal.clone(),
+        premiere_embauche: if c.effectif.is_some() { None } else { Some(annee.premier_jour()) },
+        emploie_des_permanents: cinquante.then_some(true),
         date_de_versement_intermittents: Some(droit::versement::Versement::FinDuMois),
         deduction_forfaitaire_option: c.abattement.map(|_| OptionDfs::AccordCollectif),
         ..ChampsEntreprise::default()
     };
+    if let Some(cle) = entreprise.avec_permanents().filter(|_| cinquante) {
+        entreprise.avec_permanents.ouvrir_mut(&cle).cinquante_salaries_et_plus = Some(true);
+    }
+    let effectifs = c.effectif.map(|valeur| droit::contexte::FichierEffectifs {
+        quoi: "L'effectif que la simulation suppose.".to_string(),
+        annees: annee
+            .les_precedentes(droit::contexte::ANNEES_CONSECUTIVES)
+            .into_iter()
+            .map(|a| {
+                let ecrit = droit::contexte::EffectifEcrit { valeur, calcule_le: None, source: None, dit_le: Some(aujourdhui), repris_le: None };
+                (a, BTreeMap::from([(droit::contexte::TypeDeParametreNeores::EffectifMoyen, ecrit)]))
+            })
+            .collect(),
+    });
+    // A partir de onze salaries, le versement mobilite de la commune du siege (`droit::mobilite`), que son code postal dit
+    // (`droit::communes`) : la seule commune du code, ou celle qu'on choisit parmi les siennes. Sans elle, le calcul attend.
+    if droit::contexte::EffectifsParAnnee::des_effectifs(effectifs.as_ref(), &entreprise).onze(annee) {
+        let Some(cp) = c.code_postal.as_ref() else {
+            sous.dire(cle!(C, code_postal), "À partir de onze salariés, le versement mobilité dépend de la commune du siège.".to_string());
+            return Ok(IssueDeLaSimulation::Attend("Dites le code postal du siège."));
+        };
+        let communes = droit::communes::du_code_postal(cp.as_ref())?;
+        let commune = match (communes.as_slice(), &c.commune) {
+            ([seule], _) => seule.clone(),
+            (_, Some(code)) if communes.iter().any(|x| x.code_insee == *code) => communes.into_iter().find(|x| x.code_insee == *code).ok_or_else(|| socle::fichiers::absent("commune"))?,
+            ([], _) => {
+                sous.dire(cle!(C, code_postal), "Ce code postal n'est pas dans la liste de La Poste : tapez celui de la commune, sans CEDEX.".to_string());
+                return Ok(IssueDeLaSimulation::Attend("Dites le code postal de la commune du siège."));
+            }
+            _ => return Ok(IssueDeLaSimulation::Attend("Choisissez la commune du siège.")),
+        };
+        entreprise.commune_affichage = Some(commune.acheminement.clone());
+        suppose.push(format!("Le siège à {}.", commune.libelle()));
+    }
     let salarie = IdSalarie::lire(SALARIE)?;
     let spectacle = IdSpectacle::lire(SPECTACLE)?;
     let mut salaries = Salaries::default();
@@ -620,12 +662,18 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         entreprise: Arc::new(FicheEntrepriseDatee::neuve(&entreprise)),
         salaries: Arc::new(salaries),
         spectacles: Arc::new(spectacles),
-        effectifs: Ok(None),
+        effectifs: Ok(effectifs),
         surcouches: BTreeMap::new(),
         catalogues: Ok(catalogues.clone()),
         metiers_crees: Ok(Arc::new(Vec::new())),
     });
-    suppose.push("Moins de 11 salariés, hors Alsace-Moselle : pas de versement mobilité.".to_string());
+    match c.effectif {
+        Some(n) => suppose.push(format!("Une compagnie de {} salariés depuis au moins cinq ans.", socle::texte::virgule(n.a_deux_decimales()))),
+        None => suppose.push("Moins de 11 salariés : pas de versement mobilité.".to_string()),
+    }
+    if c.code_postal.is_none() {
+        suppose.push("Hors Alsace-Moselle.".to_string());
+    }
     if c.abattement.is_none() {
         suppose.push("Sans abattement pour frais professionnels.".to_string());
     }
@@ -827,5 +875,23 @@ fn cases(c: &ChargeSimulerUnePaie, l: &SaisieSimulee, rubriques: &[Rubrique], so
 
     let k = cle!(C, taux_impot);
     out.push(case(k, c.taux_impot.map(|t| ValeurDeCase::texte(socle::texte::virgule(t))))?.avancee().disant(sous.de(k)));
+
+    let k = cle!(C, effectif);
+    out.push(case(k, c.effectif.map(|n| ValeurDeCase::texte(socle::texte::virgule(n.a_deux_decimales()))))?.avancee().disant(sous.de(k)));
+
+    let k = cle!(C, code_postal);
+    out.push(case(k, c.code_postal.as_ref().and_then(ValeurDeCase::de))?.avancee().disant(sous.de(k)));
+
+    // La commune n'a de sens qu'a partir de onze salaries, quand le code postal en a plusieurs : ailleurs, la case n'existe
+    // pas.
+    let plusieurs = match c.code_postal.as_ref() {
+        Some(cp) if c.effectif.is_some_and(|n| n >= Effectif::personnes(11)) => droit::communes::du_code_postal(cp.as_ref())?,
+        _ => Vec::new(),
+    };
+    if plusieurs.len() > 1 {
+        let k = cle!(C, commune);
+        let choix = plusieurs.iter().map(|x| Choix::de(x.code_insee.as_ref(), x.libelle())).collect();
+        out.push(case(k, c.commune.as_ref().and_then(ValeurDeCase::de))?.offrant(choix).avancee().disant(sous.de(k)));
+    }
     Ok(out)
 }

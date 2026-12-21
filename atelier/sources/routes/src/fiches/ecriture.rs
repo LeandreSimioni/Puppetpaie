@@ -247,6 +247,13 @@ impl SorteDeFiche for FicheEntrepriseDatee {
     fn entete(ctx: &Contexte, _cle: Option<&()>, _p: &ChampsEntreprise) -> R<super::rendue::EnteteDeLaFiche> {
         super::rendue::entete_de_l_employeur(ctx)
     }
+    fn proposer(plate: &mut ChampsEntreprise, changees: Option<&[CaseDeFiche]>) -> R<Vec<CaseDeFiche>> {
+        let cp = plate.code_postal.clone();
+        Ok(match super::rendue::proposer_la_commune(cp.as_ref().map(|c| c.as_ref()), &mut plate.commune_affichage, changees, CaseEntreprise::CodePostal.into())? {
+            true => vec![CaseEntreprise::CommuneAffichage.into()],
+            false => Vec::new(),
+        })
+    }
     fn differentes(a: &ChampsEntreprise, b: &ChampsEntreprise) -> Vec<CaseDeFiche> {
         a.cases_differentes(b)
     }
@@ -888,8 +895,8 @@ fn deriver_siren_nic(p: &mut ChampsEntreprise, source: &dyn Fn(CaseDeFiche) -> b
 
 /// LES AUTRES ETABLISSEMENTS S'ECRIVENT COMME LE SIEGE : le NIC se lit dans le SIRET (ses cinq derniers chiffres),
 /// l'adresse et la commune declarees se fabriquent depuis leur forme lisible comme celles du siege (`champs::normaliser`
-/// de sa ligne), puis se lisent par leur type (ce qu'il refuse se dit, l'etablissement nomme) ; un versement mobilite
-/// sans aucune case dite n'en est pas un. Le code risque et le taux se sont types a la porte.
+/// de sa ligne), puis se lisent par leur type (ce qu'il refuse se dit, l'etablissement nomme) ; l'ancienne forme du
+/// versement mobilite se reecrit dans la neuve. Le code risque et le taux se sont types a la porte.
 fn deriver_etablissements(p: &mut ChampsEntreprise) -> R<Vec<FauteDeCase>> {
     use droit::fiche::{CaseEntreprise as E, CommuneEmployeur, LigneAdresse};
     let mut fautes = Vec::new();
@@ -924,8 +931,20 @@ fn deriver_etablissements(p: &mut ChampsEntreprise) -> R<Vec<FauteDeCase>> {
                 Err(e) => faute(Some(e.phrase)),
             }
         }
-        if o.versement_mobilite.as_ref().is_some_and(droit::fiche::VersementMobilite::est_vide) {
+        // L'ancienne forme du versement mobilite se reecrit dans la neuve : un taux de zero devient la coche ; le code INSEE
+        // qu'elle portait ne s'efface que lorsque l'adresse donne la commune (`droit::bareme::surcharger` lit l'une, sinon
+        // l'autre), et son taux, que la table de l'Urssaf remplace, ne se garde pas.
+        if o.sans_versement_mobilite() {
+            o.moins_de_onze_salaries = Some(true);
             o.versement_mobilite = None;
+        } else if o.commune_de_l_adresse()?.is_some() {
+            o.versement_mobilite = None;
+        } else {
+            o.versement_mobilite = o
+                .versement_mobilite
+                .take()
+                .and_then(|v| v.code_insee)
+                .map(|c| droit::fiche::VersementMobilite { code_insee: Some(c), taux: None });
         }
     }
     Ok(fautes)

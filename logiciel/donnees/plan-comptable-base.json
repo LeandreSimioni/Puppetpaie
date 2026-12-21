@@ -22,6 +22,8 @@
   "a_repartir": {"compte": "471000", "libelle": "Cotisations à répartir"},
   "a_recuperer": {"compte": "425000", "libelle": "Personnel - Avances et acomptes et autres comptes débiteurs"},
   "lignes": {"versement_mobilite": {"charge": "645100", "libelle": "Cotisations Urssaf — versement mobilité"},
+    "versement_mobilite_additionnel": {"charge": "645100", "libelle": "Cotisations Urssaf — versement mobilité additionnel"},
+    "versement_mobilite_regional": {"charge": "645100", "libelle": "Cotisations Urssaf — versement mobilité régional et rural"},
     "maladie":      {"charge": "645100", "libelle": "Cotisations Urssaf — maladie"},
     "regime_local": {"charge": "645100", "libelle": "Cotisations Urssaf — régime local Alsace-Moselle"},
     "atmp":         {"charge": "645100", "libelle": "Cotisations Urssaf — accidents du travail"},
