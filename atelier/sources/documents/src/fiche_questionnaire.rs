@@ -165,6 +165,11 @@ pub enum FormeDeReponse {
     /// page les charge quand le code postal est ecrit (`communes_publiees`) ; un code postal que La Poste n'a pas (un
     /// CEDEX, une adresse a l'etranger) laisse la commune s'ecrire. La reponse porte son nom.
     Commune(Question),
+    /// LA COMMUNE DE NAISSANCE, qui s'ecrit : quand elle est vide, la page y met celle que dit le numero de securite
+    /// sociale (la premiere question), nommee comme elle s'appelait le jour de la naissance (la seconde, ou sans elle le
+    /// seul nom que le code a porte : `droit::communes_de_naissance`), qu'elle charge par departement
+    /// (`communes_de_naissance_publiees`). La reponse porte ce qui est ecrit.
+    CommuneDeNaissance { nir: Question, naissance: Question },
 }
 
 impl FormeDeReponse {
@@ -182,6 +187,7 @@ impl FormeDeReponse {
             FormeDeReponse::Choix(_) => "choix",
             FormeDeReponse::PaysDeNaissance | FormeDeReponse::PaysDeNationalite => "liste",
             FormeDeReponse::Commune(_) => "commune",
+            FormeDeReponse::CommuneDeNaissance { .. } => "texte",
         }
     }
 
@@ -214,7 +220,8 @@ impl FormeDeReponse {
             | FormeDeReponse::Departement
             | FormeDeReponse::Iban
             | FormeDeReponse::Bic
-            | FormeDeReponse::Commune(_) => None,
+            | FormeDeReponse::Commune(_)
+            | FormeDeReponse::CommuneDeNaissance { .. } => None,
         })
     }
 }
@@ -348,7 +355,7 @@ impl Question {
             },
             Question::Naissance => QuestionDeclaree { autocomplete: Some("bday"), ..q("naissance", "Date de naissance", "", F::Date, CaseSalarie::DateNaissance) },
             Question::LieuNaissance => {
-                q("lieu_naissance", "Commune de naissance", "Ou la ville, si tu es né ou née hors de France, comme sur ta pièce d'identité.", F::Texte, CaseSalarie::LieuNaissanceAffichage)
+                q("lieu_naissance", "Commune de naissance", "Ou la ville, si tu es né ou née hors de France, comme sur ta pièce d'identité.", F::CommuneDeNaissance { nir: Question::Nir, naissance: Question::Naissance }, CaseSalarie::LieuNaissanceAffichage)
             }
             Question::PaysNaissance => q("pays_naissance", "Pays de naissance", "", F::PaysDeNaissance, CaseSalarie::PaysNaissance),
             Question::Nationalite => q("nationalite", "Nationalité", "Le pays dont tu as la nationalité.", F::PaysDeNationalite, CaseSalarie::PaysNationalite),
@@ -563,6 +570,14 @@ struct ChoixPublie {
     libelle: String,
 }
 
+/// Les cles des questions du numero de securite sociale et de la date de naissance, d'ou la page tire la commune de
+/// naissance (`FormeDeReponse::CommuneDeNaissance`).
+#[derive(Debug, Serialize)]
+struct NaissanceDu {
+    nir: &'static str,
+    date: &'static str,
+}
+
 /// Une question, telle que le formulaire publie la dit a la page.
 #[derive(Debug, Serialize)]
 struct QuestionPubliee {
@@ -586,6 +601,10 @@ struct QuestionPubliee {
     /// La question du code postal dont la commune se choisit dans la liste de La Poste (`FormeDeReponse::Commune`).
     #[serde(skip_serializing_if = "Option::is_none")]
     communes_du: Option<&'static str>,
+    /// Les questions du numero de securite sociale et de la date de naissance qui disent la commune de naissance
+    /// (`FormeDeReponse::CommuneDeNaissance`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    naissance_du: Option<NaissanceDu>,
     facultative: bool,
     #[serde(skip_serializing_if = "str::is_empty")]
     explication: &'static str,
@@ -647,6 +666,10 @@ pub fn formulaire_publie(exemple: Option<&ExempleDfs>) -> R<FormulairePublie> {
                     FormeDeReponse::Commune(cp) => Some(cp.declaree().cle),
                     _ => None,
                 },
+                naissance_du: match d.forme {
+                    FormeDeReponse::CommuneDeNaissance { nir, naissance } => Some(NaissanceDu { nir: nir.declaree().cle, date: naissance.declaree().cle }),
+                    _ => None,
+                },
                 facultative: d.facultative,
                 explication: d.explication,
                 exemple: exemple_de(&d, exemple),
@@ -694,6 +717,49 @@ pub fn communes_publiees() -> R<Vec<CommunesPubliees>> {
         .map(|(debut, cps)| {
             let contenu = format!("{}({}, {});\n", RAPPEL_DES_COMMUNES, socle::json_ascii::dumps(&debut, None, true, false), socle::json_ascii::dumps(&cps, None, true, false));
             CommunesPubliees { debut, contenu }
+        })
+        .collect())
+}
+
+// ---------------------------------------------------------------- les communes de naissance
+
+/// La fonction de la page qu'appelle un fichier de communes de naissance quand il se charge.
+pub const RAPPEL_DES_NAISSANCES: &str = "ficheNaissances";
+
+/// LES COMMUNES DE NAISSANCE PUBLIEES dont le code commence par les memes deux caracteres (le departement, ou 97 pour
+/// l'outre-mer) : un script qui les remet a la page, qu'elle charge quand le numero de securite sociale s'ecrit
+/// (`FormeDeReponse::CommuneDeNaissance`). Le fichier suit la table livree (`droit::communes_de_naissance`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NaissancesPubliees {
+    /// Les deux premiers caracteres de leurs codes.
+    pub debut: String,
+    pub contenu: String,
+}
+
+impl NaissancesPubliees {
+    /// Le nom de son fichier, sous `atelier/site/fiche/naissance/`.
+    pub fn nom_du_fichier(&self) -> String {
+        format!("{}.js", self.debut)
+    }
+}
+
+/// Les communes de naissance de la table livree, un fichier par debut de code : par code, chaque couple, son libelle,
+/// son debut et sa fin (AAAAMMJJ ; une fin vide : le code le porte encore), dans l'ordre de la table.
+pub fn communes_de_naissance_publiees() -> R<Vec<NaissancesPubliees>> {
+    let mut groupes: std::collections::BTreeMap<String, std::collections::BTreeMap<String, Vec<[String; 3]>>> = std::collections::BTreeMap::new();
+    for (code, couples) in droit::communes_de_naissance::par_code()? {
+        let debut: String = code.chars().take(2).collect();
+        let fin = |f: Option<socle::date::Jour>| match f {
+            Some(j) => j.aaaammjj(),
+            None => String::new(),
+        };
+        groupes.entry(debut).or_default().insert(code, couples.into_iter().map(|c| [c.libelle, c.debut.aaaammjj(), fin(c.fin)]).collect());
+    }
+    Ok(groupes
+        .into_iter()
+        .map(|(debut, codes)| {
+            let contenu = format!("{}({}, {});\n", RAPPEL_DES_NAISSANCES, socle::json_ascii::dumps(&debut, None, true, false), socle::json_ascii::dumps(&codes, None, true, false));
+            NaissancesPubliees { debut, contenu }
         })
         .collect())
 }

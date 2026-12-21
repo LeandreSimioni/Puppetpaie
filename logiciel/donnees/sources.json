@@ -312,6 +312,55 @@
         "droit/src/communes.rs (logiciel/donnees/communes.csv, ce que le logiciel en lit, moteur-atelier reduire-tables : les communes d'un code postal, et leur code INSEE)"
       ]
     },
+    "insee-cog-communes-depuis-1943": {
+      "titre": "Code officiel géographique au 1er janvier 2026 -- Communes depuis 1943",
+      "editeur": "Insee",
+      "url": "https://www.insee.fr/fr/statistiques/fichier/8740222/v_commune_depuis_1943.csv",
+      "page": "https://www.insee.fr/fr/information/8740222",
+      "contenu": "Chaque code commune de métropole et des départements d'outre-mer avec chacun de ses noms datés depuis 1943 (COM, LIBELLE, DATE_DEBUT, DATE_FIN : la fin est le jour où le nom suivant commence) ; 42 333 couples. Le nom d'une commune de naissance, tel que l'état civil l'a enregistré le jour de la naissance (S21.G00.30.007).",
+      "version": "2026-01-01",
+      "version_lue_dans": "le millésime de la page de téléchargement (COG 2026)",
+      "releve_le": "2026-12-21",
+      "fichier": "insee-cog-communes/insee-cog-communes-depuis-1943-20260101.csv",
+      "sha256": "08c532ed8dade0a048aa4e1d72b8a25852a3aa05ce79c7911276031235d6eeee",
+      "verification": "telechargement",
+      "verification_comment": "Un nouveau COG (chaque 1er janvier) : déposer le fichier dans atelier/reference/sources/insee-cog-communes/, puis refaire la table livrée (moteur-atelier reduire-tables atelier/reference/sources logiciel/donnees) et les fichiers de la page (moteur-atelier formulaire-fiche).",
+      "nourrit": [
+        "droit/src/communes_de_naissance.rs (logiciel/donnees/communes-de-naissance.csv, moteur-atelier reduire-tables : la commune de naissance que dit le numéro de sécurité sociale, nommée au jour de la naissance)"
+      ]
+    },
+    "insee-cog-communes-outremer-depuis-1943": {
+      "titre": "Code officiel géographique au 1er janvier 2026 -- Communes des collectivités d'outre-mer depuis 1943",
+      "editeur": "Insee",
+      "url": "https://www.insee.fr/fr/statistiques/fichier/8740222/v_commune_outremer_depuis_1943.csv",
+      "page": "https://www.insee.fr/fr/information/8740222",
+      "contenu": "Les communes des collectivités d'outre-mer (Saint-Pierre-et-Miquelon, Saint-Barthélemy, Saint-Martin, Wallis-et-Futuna, Polynésie française, Nouvelle-Calédonie) avec leurs noms datés depuis 1943 (COM_COMER, LIBELLE, DATE_DEBUT, DATE_FIN) ; 830 couples.",
+      "version": "2026-01-01",
+      "version_lue_dans": "le millésime de la page de téléchargement (COG 2026)",
+      "releve_le": "2026-12-21",
+      "fichier": "insee-cog-communes/insee-cog-communes-outremer-depuis-1943-20260101.csv",
+      "sha256": "d2e2d3b376540d5c5e624e1cdf3d6a1959f6f24d6763268eec67883fe82ce748",
+      "verification": "telechargement",
+      "nourrit": [
+        "droit/src/communes_de_naissance.rs (logiciel/donnees/communes-de-naissance.csv)"
+      ]
+    },
+    "insee-cog-codes-extension": {
+      "titre": "Code officiel géographique au 1er janvier 2026 -- Codes extension",
+      "editeur": "Insee",
+      "url": "https://www.insee.fr/fr/statistiques/fichier/8740222/v_codes_extension_2026.csv",
+      "page": "https://www.insee.fr/fr/information/8740222",
+      "contenu": "Les codes extension, créés pour inscrire au répertoire des personnes (RNIPP) plus de 1 000 naissances sur un mois dans un territoire : un numéro de sécurité sociale peut porter l'un d'eux à la place du code commune (13155 pour Marseille, 97609 pour Fort-de-France, 91011 pour l'Algérie). CODE_EXT, et le code (CODE_GEO) et le nom (LIBGEO) du territoire de rattachement ; 527 codes.",
+      "version": "2026-01-01",
+      "version_lue_dans": "le millésime du fichier (v_codes_extension_2026)",
+      "releve_le": "2026-12-21",
+      "fichier": "insee-cog-communes/insee-cog-codes-extension-20260101.csv",
+      "sha256": "8d9c77ffa087bde81bd066f3404724354893cc753b76f54cbdfb916ea27b965e",
+      "verification": "telechargement",
+      "nourrit": [
+        "droit/src/communes_de_naissance.rs (logiciel/donnees/communes-de-naissance.csv : les noms d'un code extension sont ceux du code qu'il désigne)"
+      ]
+    },
     "urssaf-codes-types-personnel": {
       "titre": "Table des codes types de personnel (CTP) avec historique",
       "editeur": "Urssaf Caisse nationale — open data (open.urssaf.fr)",

@@ -1600,6 +1600,15 @@ pub fn departement_du_nir(nir: &str) -> Option<String> {
     (lisible && autres.chars().all(|c| c.is_ascii_digit())).then_some(dd)
 }
 
+/// LE CODE DE LA COMMUNE DE NAISSANCE QU'UN NIR PORTE (`nir`, saisie en cours) : ses caracteres 6 a 10, le departement
+/// (`departement_du_nir`) et les trois chiffres de la commune (INSEE, schema NIR :
+/// `atelier/reference/sources/insee-nir-siret/`) ; pour une personne nee a l'etranger (99), ceux de son pays. Aucun : le
+/// numero ne se lit pas.
+pub fn commune_du_nir(nir: &str) -> Option<String> {
+    departement_du_nir(nir)?;
+    Some(tranche(&strip(nir).to_uppercase(), 5, 10))
+}
+
 /// LA CLE DU NIR QU'UNE SAISIE EN COURS ECRIT (`nir`, ses blancs de bord otes, en capitales) : celle de ses treize
 /// caracteres (`droit::fiche::CleNir::des_treize`) ; une autre longueur, aucune. Un `Nir` lu dit la sienne par
 /// `CleNir::du_nir`.

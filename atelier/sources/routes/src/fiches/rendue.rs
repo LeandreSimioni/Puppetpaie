@@ -683,7 +683,7 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
         None => None,
     };
     let listes = std::cell::OnceCell::new();
-    let completer = Completer::de(ctx, F::a_juger(&plate), &|k| montres.contains(&k), &listes)?;
+    let completer = Completer::de(ctx, F::a_juger(&plate), &|k| montres.contains(&k), &listes, &reecrites)?;
     let mut cases = Vec::new();
     let mut avance_ouvert = false;
     for c in table.iter().filter(|c| montres.contains(&c.cle)) {
@@ -713,14 +713,15 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
 /// par reponse, et sa complementaire sante quand sa case s'ouvre) ; un spectacle n'en a pas.
 enum Completer<'a> {
     Entreprise(&'a ChampsEntreprise),
-    Salarie(&'a droit::fiche::ChampsSalarie, &'a ListesDuSalarie, Option<SanteDuSalarie>),
+    /// Le dernier : la commune de naissance vient d'etre proposee (`proposer_au_salarie`).
+    Salarie(&'a droit::fiche::ChampsSalarie, &'a ListesDuSalarie, Option<SanteDuSalarie>, bool),
     Rien,
 }
 
 impl<'a> Completer<'a> {
     /// Pour la fiche `fiche`, dont les cases `montree` s'ouvrent ; `listes` : celles d'un salarie, lues a la premiere
     /// fiche de salarie de la reponse qui les demande, puis gardees.
-    fn de(ctx: &Contexte, fiche: FicheAJuger<'a>, montree: &dyn Fn(CaseDeFiche) -> bool, listes: &'a std::cell::OnceCell<ListesDuSalarie>) -> R<Completer<'a>> {
+    fn de(ctx: &Contexte, fiche: FicheAJuger<'a>, montree: &dyn Fn(CaseDeFiche) -> bool, listes: &'a std::cell::OnceCell<ListesDuSalarie>, proposees: &[CaseDeFiche]) -> R<Completer<'a>> {
         Ok(match fiche {
             FicheAJuger::Entreprise(e) => Completer::Entreprise(e),
             FicheAJuger::Salarie(s) => {
@@ -732,7 +733,7 @@ impl<'a> Completer<'a> {
                     }
                 };
                 let sante = if montree(droit::fiche::CasePieceSalarie::SanteSvp.into()) { Some(SanteDuSalarie::lire(ctx)?) } else { None };
-                Completer::Salarie(s, lues, sante)
+                Completer::Salarie(s, lues, sante, proposees.contains(&droit::fiche::CaseSalarie::LieuNaissanceAffichage.into()))
             }
             FicheAJuger::Spectacle(_) => Completer::Rien,
         })
@@ -742,7 +743,7 @@ impl<'a> Completer<'a> {
     fn case(&self, ctx: &Contexte, case: &mut CaseDeLaFiche) -> R<bool> {
         match self {
             Completer::Entreprise(e) => completer_l_entreprise(ctx, e, case).map(|_| true),
-            Completer::Salarie(s, listes, sante) => completer_le_salarie(ctx, s, listes, sante.as_ref(), case),
+            Completer::Salarie(s, listes, sante, naissance_proposee) => completer_le_salarie(ctx, s, listes, sante.as_ref(), *naissance_proposee, case),
             Completer::Rien => Ok(true),
         }
     }
@@ -763,7 +764,7 @@ pub(crate) fn case_a_remplir(
 ) -> R<Option<CaseDeLaFiche>> {
     let Some(c) = champs::champ(fiche.nom(), chemin.champ)?.filter(|c| c.ecran && !c.calcule()) else { return Ok(None) };
     let Some(mut case) = case_du_champ(ctx, fiche.nom(), &c, valeur, &|ch: &[&str]| ecrite(c.cle, ch))? else { return Ok(None) };
-    if !Completer::de(ctx, fiche, &|k| k == c.cle, listes)?.case(ctx, &mut case)? {
+    if !Completer::de(ctx, fiche, &|k| k == c.cle, listes, &[])?.case(ctx, &mut case)? {
         return Ok(None);
     }
     if let (Some(dans), Some(parties)) = (&chemin.dans, case.parties.as_mut()) {
@@ -1236,7 +1237,8 @@ fn pays_hors_liste(code: &str) -> R<String> {
 /// table « Pays » de la DSN, a l'ouverture de la fiche et quand on vient de taper le numero (`changees` le nomme) : un
 /// pays qu'on vide ensuite reste vide. Et France dans la nationalite, a l'ouverture, d'une fiche qui ne dit que la
 /// nationalite DSN francaise (01), sans pays : la France est le seul pays qui se declare 01 (`droit::nationalite`).
-/// Rien ne l'ecrit d'autre que « Enregistrer ».
+/// Et la commune de naissance vide, que le numero dit (`commune_de_naissance_du_nir`), a l'ouverture et quand on vient
+/// de taper le numero ou la date de naissance. Rien ne l'ecrit d'autre que « Enregistrer ».
 pub(super) fn proposer_au_salarie(plate: &mut droit::fiche::ChampsSalarie, changees: Option<&[CaseDeFiche]>) -> R<Vec<CaseDeFiche>> {
     use droit::fiche::CaseSalarie as S;
     let mut proposees = Vec::new();
@@ -1256,7 +1258,28 @@ pub(super) fn proposer_au_salarie(plate: &mut droit::fiche::ChampsSalarie, chang
     if proposer_la_commune(cp.as_ref().map(|c| c.as_ref()), &mut plate.commune_affichage, changees, S::CodePostal.into())? {
         proposees.push(S::CommuneAffichage.into());
     }
+    // La commune de naissance vide, a l'ouverture et quand on vient de taper le numero ou la date de naissance.
+    let nir_ou_date = changees.is_none_or(|l| l.contains(&S::Nir.into()) || l.contains(&S::DateNaissance.into()));
+    if nir_ou_date && plate.lieu_naissance_affichage.remplie().is_none() {
+        if let Some(nom) = commune_de_naissance_du_nir(plate)? {
+            plate.lieu_naissance_affichage = Some(nom);
+            proposees.push(S::LieuNaissanceAffichage.into());
+        }
+    }
     Ok(proposees)
+}
+
+/// LA COMMUNE DE NAISSANCE QUE LE NUMERO DE SECURITE SOCIALE DE `s` DIT : le code de ses caracteres 6 a 10
+/// (`champs::commune_du_nir`), nomme comme la commune s'appelait le jour de la naissance (la DSN l'attend « tel
+/// qu'enregistré à l'état civil » : `droit::communes_de_naissance`). Sans date de naissance, le seul nom que le code a
+/// porte depuis 1943. Aucune : le numero ne se lit pas, la personne est nee a l'etranger (le code est celui d'un pays),
+/// ou la table ne tranche pas.
+fn commune_de_naissance_du_nir(s: &droit::fiche::ChampsSalarie) -> R<Option<String>> {
+    let Some(code) = s.nir.dite().and_then(|n| champs::commune_du_nir(n.as_ref())) else { return Ok(None) };
+    match s.date_naissance.dite() {
+        Some(jour) => droit::communes_de_naissance::au_jour(&code, jour),
+        None => droit::communes_de_naissance::seul_nom(&code),
+    }
 }
 
 impl ListesDuSalarie {
@@ -1277,7 +1300,7 @@ impl ListesDuSalarie {
 /// nationalite DSN ne s'ouvre que pour un pays absent de la liste ; le metier se choisit dans les metiers d'une fiche et renvoie a l'onglet ou l'on en ajoute ; la complementaire
 /// sante dit ses niveaux, ou pourquoi elle ne se choisit pas ici (ses cases ne s'ouvrent pas, sa valeur se garde) ; la
 /// deduction forfaitaire dit ce qu'en dit la fiche de l'employeur, et y renvoie.
-fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes: &ListesDuSalarie, sante: Option<&SanteDuSalarie>, case: &mut CaseDeLaFiche) -> R<bool> {
+fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes: &ListesDuSalarie, sante: Option<&SanteDuSalarie>, naissance_proposee: bool, case: &mut CaseDeLaFiche) -> R<bool> {
     use droit::fiche::CaseSalarie as S;
     let est = |k: S| case.cle == CaseDeFiche::from(k);
     let du_nir = s.nir.dite().and_then(|n| champs::departement_du_nir(n.as_ref()));
@@ -1289,6 +1312,10 @@ fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes:
         a_la_liste(case, ListeLongue::PaysDeNaissance, &listes.pays_naissance, &pays_hors_liste)?;
         if ne_en_metropole(s) {
             case.dit.push(NE_EN_METROPOLE.to_string());
+        }
+    } else if est(S::LieuNaissanceAffichage) {
+        if naissance_proposee {
+            case.dit.push(LU_DANS_LE_NIR.to_string());
         }
     } else if est(S::DepartementNaissance) {
         if let (true, Some(dep)) = (vide, du_nir) {

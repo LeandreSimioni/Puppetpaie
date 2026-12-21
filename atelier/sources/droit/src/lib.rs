@@ -93,6 +93,7 @@ pub mod marqueurs;
 pub mod maternite;
 pub mod minima;
 pub mod communes;
+pub mod communes_de_naissance;
 pub mod missions;
 pub mod mobilite;
 pub mod nationalite;

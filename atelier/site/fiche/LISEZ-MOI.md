@@ -16,3 +16,9 @@ rien au serveur : tout ce qu'elle sait est dans le fragment du lien.
   un code postal, la page charge le sien, et la commune se choisit dans sa liste ; un code postal que La Poste n'a pas
   (un CEDEX, une adresse à l'étranger) la laisse s'écrire. `moteur-atelier formulaire-fiche` les écrit avec le
   formulaire ; le même test de structure tient qu'ils sont la table livrée.
+- `naissance/<deux caractères>.js` : les communes de naissance du code officiel géographique de l'Insee depuis 1943,
+  livrées avec le logiciel (`logiciel/donnees/communes-de-naissance.csv`), chaque code avec ses noms datés, un
+  fichier par début de code. Quand le numéro de sécurité sociale est juste, la page charge le sien, et met dans la case
+  de la commune de naissance, si elle est vide, le nom que la commune portait le jour de la naissance (sans date, le
+  seul nom que le code a porté) ; ce que la personne y écrit ne change plus. `moteur-atelier formulaire-fiche` les écrit
+  avec le formulaire ; le même test de structure tient qu'ils sont la table livrée.
