@@ -130,9 +130,9 @@ mod tests {
             let m = ContratDAlternance::Professionnalisation { bac_pro }.minimum(&jour(ne), &jour("2026-09-01"), &jour(paie)).unwrap();
             (m.part_du_smic, m.part_du_conventionnel)
         };
-        assert_eq!(m("2006-01-10", false, "2026-12-31"), ("55".parse().unwrap(), None));
-        assert_eq!(m("2006-01-10", true, "2027-01-31"), ("65".parse().unwrap(), None), "vingt et un ans en janvier : le mois suivant");
-        assert_eq!(m("2006-01-10", true, "2027-02-28"), ("80".parse().unwrap(), None));
-        assert_eq!(m("1998-01-10", true, "2026-12-31"), ("100".parse().unwrap(), Some("85".parse().unwrap())));
+        assert_eq!(m("2006-01-10", false, "2026-12-31"), (Taux::points(55), None));
+        assert_eq!(m("2006-01-10", true, "2027-01-31"), (Taux::points(65), None), "vingt et un ans en janvier : le mois suivant");
+        assert_eq!(m("2006-01-10", true, "2027-02-28"), (Taux::points(80), None));
+        assert_eq!(m("1998-01-10", true, "2026-12-31"), (Taux::points(100), Some(Taux::points(85))));
     }
 }

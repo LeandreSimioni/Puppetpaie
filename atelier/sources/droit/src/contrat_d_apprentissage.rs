@@ -270,8 +270,8 @@ mod tests {
             let contrat = crate::alternance::ContratDAlternance::Apprentissage(Formation { annee_au_debut, diplome: DiplomePrepare::Bac });
             contrat.minimum(&jour(naissance), &jour("2026-09-01"), &jour(au)).unwrap().part_du_smic
         };
-        assert_eq!(part("2007-05-10", AnneeDApprentissage::Premiere, "2026-12-31"), "43".parse().unwrap());
-        assert_eq!(part("2008-12-10", AnneeDApprentissage::Premiere, "2026-12-31"), "27".parse().unwrap());
-        assert_eq!(part("2008-12-10", AnneeDApprentissage::Premiere, "2027-01-31"), "43".parse().unwrap());
+        assert_eq!(part("2007-05-10", AnneeDApprentissage::Premiere, "2026-12-31"), Taux::points(43));
+        assert_eq!(part("2008-12-10", AnneeDApprentissage::Premiere, "2026-12-31"), Taux::points(27));
+        assert_eq!(part("2008-12-10", AnneeDApprentissage::Premiere, "2027-01-31"), Taux::points(43));
     }
 }

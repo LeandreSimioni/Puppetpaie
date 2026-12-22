@@ -615,7 +615,7 @@
       "quoi": "L'horloge de la compagnie fictive : le dernier jour joue, ce qui n'est plus a regarder, et ce qu'elle a fait en dernier (le bandeau le dit).",
       "le": "2026-12-16",
       "mois_faits": {
-        "2026-11": "3432a13270616233"
+        "2026-11": "2c9d0eb7eacb784f"
       },
       "annees_faites": [
         2026
@@ -1250,6 +1250,11 @@
               "cadre": null,
               "lieu": null,
               "motif_recours": null,
+              "annee_d_apprentissage": null,
+              "fin_d_apprentissage": null,
+              "fin_de_professionnalisation": null,
+              "bac_pro": null,
+              "diplome_prepare": null,
               "quotite_contrat": null,
               "quotite_reference": null,
               "modalite_temps_travail": null,
@@ -1333,6 +1338,11 @@
                 "cadre": null,
                 "lieu": null,
                 "motif_recours": null,
+                "annee_d_apprentissage": null,
+                "fin_d_apprentissage": null,
+                "fin_de_professionnalisation": null,
+                "bac_pro": null,
+                "diplome_prepare": null,
                 "quotite_contrat": null,
                 "quotite_reference": null,
                 "modalite_temps_travail": null,
@@ -1422,6 +1432,11 @@
                   "cadre": null,
                   "lieu": null,
                   "motif_recours": null,
+                  "annee_d_apprentissage": null,
+                  "fin_d_apprentissage": null,
+                  "fin_de_professionnalisation": null,
+                  "bac_pro": null,
+                  "diplome_prepare": null,
                   "quotite_contrat": null,
                   "quotite_reference": null,
                   "modalite_temps_travail": null,
