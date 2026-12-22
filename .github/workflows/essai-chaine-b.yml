@@ -1,0 +1,229 @@
+# PROVISOIRE, retire avant la fusion.
+name: Essai chaine B
+on:
+  push:
+    branches: [claude/gallant-goodall-xzid8i]
+permissions:
+  contents: read
+jobs:
+  relever:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: mkdir m && echo x > m/x
+      - uses: actions/upload-artifact@v4
+        with: {name: missions, path: m}
+  compiler-mac:
+    needs: relever
+    runs-on: ubuntu-24.04
+    # Un poste par programme et par sorte de Mac : chaque programme recompile tout le moteur (la fenetre est hors de
+    # l'espace Cargo).
+    timeout-minutes: 1
+    outputs:
+      moteur-apple: ${{ steps.moteur-apple.outputs.depose }}
+    strategy:
+      # GitHub manque parfois de Mac Apple libres (17/12/2026 : « The job was not acquired by Runner […] even after
+      # multiple attempts ») : les autres Mac continuent, et `secours-mac` ou `encore-mac` font ce
+      # qui manque.
+      fail-fast: false
+      matrix:
+        cible: [x86_64-apple-darwin, aarch64-apple-darwin]
+        programme: [moteur, puppetpaie]
+    env: &env-mac
+      CARGO_TARGET_DIR: ${{ github.workspace }}/../cible
+      # LE MAC SE COMPILE EN PLUSIEURS TRAITS (Leandre, 17/12/2026 : « c'est pas grave si c'est plus gros pour Mac et
+      # qu'on perd pas 2 heures a chaque publication ») : `lto = "thin"` et seize morceaux au lieu d'un, sur les trois
+      # ou quatre coeurs du Mac de GitHub. Les programmes Mac sont un peu plus gros ; le reste du profil (`panic = "unwind"`) reste.
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+    steps: &steps-mac
+      - uses: actions/checkout@v4
+
+      # Les tables des missions du jour (`relever`), les memes que Linux et Windows : le moteur les range dans le programme.
+      - uses: actions/download-artifact@v4
+        with:
+          name: missions
+          path: logiciel/donnees/missions
+
+      - if: "!matrix.sorte && (matrix.cible == 'x86_64-apple-darwin')"
+        run: sleep 600
+      - name: Un faux programme
+        run: |
+          mkdir -p mac-${{ matrix.cible }}
+          echo 'int f(void){return ${{ matrix.programme == 'moteur' && 1 || 2 }};}' > f.c
+          A=${{ matrix.cible }}; clang -target "${A/aarch64/arm64}" -c f.c -o mac-${{ matrix.cible }}/${{ matrix.programme }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.sorte || 'mac' }}-${{ matrix.cible }}-${{ matrix.programme }}
+          path: mac-${{ matrix.cible }}
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Le moteur Apple est depose
+        id: moteur-apple
+        if: matrix.programme == 'moteur' && matrix.cible == 'aarch64-apple-darwin'
+        run: echo "depose=oui" >> "$GITHUB_OUTPUT"
+
+  veiller-mac:
+    needs: relever
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+    outputs:
+      manquent: ${{ steps.regarder.outputs.manquent }}
+    steps:
+      - name: Les Mac qui ne sont pas venus
+        id: regarder
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          
+          M='[]'
+          M='[{"cible":"x86_64-apple-darwin","programme":"moteur","sorte":"secours"},{"cible":"x86_64-apple-darwin","programme":"puppetpaie","sorte":"secours"}]'
+          echo "A compiler aussi sur un Mac Intel : $M"
+          echo "manquent=$M" >> "$GITHUB_OUTPUT"
+
+  secours-mac:
+    needs: veiller-mac
+    if: needs.veiller-mac.outputs.manquent != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.veiller-mac.outputs.manquent) }}
+    env: *env-mac
+    steps: *steps-mac
+
+  # LE MOTEUR APPLE SE REDEMANDE DANS LE MEME FLUX : lui seul exige un Mac Apple. Quand GitHub n'en a pas fourni, il en
+  # redemande un des que les autres Mac ont fini, sans attendre Windows ni `relancer.yml`, qui reste le dernier recours.
+  encore-mac:
+    needs: compiler-mac
+    if: "!cancelled() && needs.compiler-mac.result == 'cancelled' && needs.compiler-mac.outputs.moteur-apple != 'oui'"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        include:
+          - {cible: aarch64-apple-darwin, programme: moteur, sorte: secours}
+    env: *env-mac
+    steps: *steps-mac
+
+  # LE COLLAGE SE FAIT SOUS LINUX (`llvm-lipo`) : chaque travail a son poste neuf, et un Mac libre se fait attendre
+  # (le 17/12/2026, plus de dix minutes pour un collage de quelques secondes). Le moteur colle ainsi est le meme, octet
+  # pour octet, que celui de `lipo` sur un Mac ; chaque moitie est relue et comparee a celle qui a ete compilee.
+  fabriquer:
+    needs: relever
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - run: echo fabriquer
+  fabriquer-mac:
+    # Il n'attend pas les Mac comme prealables, mais les programmes eux-memes (`attendre-mac.sh`) : sinon un poste absent,
+    # ou un secours devenu inutile, le retiendrait.
+    needs: relever
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: atelier/outils/garde
+      - name: Les quatre programmes Mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh atelier/outils/garde/attendre-mac.sh
+
+      # Les quatre programmes, rassembles par sorte de Mac : ceux du secours, puis ceux des Mac Apple par-dessus.
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: secours-x86_64-apple-darwin-*
+          path: mac-x86_64-apple-darwin
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: secours-aarch64-apple-darwin-*
+          path: mac-aarch64-apple-darwin
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mac-x86_64-apple-darwin-*
+          path: mac-x86_64-apple-darwin
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mac-aarch64-apple-darwin-*
+          path: mac-aarch64-apple-darwin
+          merge-multiple: true
+
+      # Un seul fichier pour les deux sortes de Mac : l'installation n'a pas a savoir quel processeur a le sien.
+      - name: Universels, dans logiciel/mac/
+        run: |
+          ls /usr/bin/llvm-lipo* >/dev/null 2>&1 || sh atelier/outils/garde/paquets.sh llvm
+          LIPO="$(ls /usr/bin/llvm-lipo* | sort -V | tail -1)"
+          mkdir -p logiciel/mac moities
+          for P in moteur puppetpaie; do
+            "$LIPO" -create -output "logiciel/mac/$P" "mac-x86_64-apple-darwin/$P" "mac-aarch64-apple-darwin/$P"
+            "$LIPO" -info "logiciel/mac/$P"
+            "$LIPO" -thin x86_64 "logiciel/mac/$P" -output "moities/$P-x86_64"
+            "$LIPO" -thin arm64 "logiciel/mac/$P" -output "moities/$P-arm64"
+            cmp "moities/$P-x86_64" "mac-x86_64-apple-darwin/$P"
+            cmp "moities/$P-arm64" "mac-aarch64-apple-darwin/$P"
+          done
+          chmod +x logiciel/mac/moteur logiciel/mac/puppetpaie
+          tar -cf mac.tar logiciel/mac
+          ls -l logiciel/mac
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: mac.tar
+          retention-days: 7
+          if-no-files-found: error
+
+  essayer-windows:
+    needs: fabriquer
+    runs-on: ubuntu-24.04
+
+    steps:
+      - run: echo essayer-windows
+  publier:
+    needs: [fabriquer, fabriquer-mac, essayer-windows]
+    if: >-
+      !cancelled() && needs.fabriquer.result == 'success' &&
+      needs.fabriquer-mac.result == 'success' && needs.essayer-windows.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+
+    steps:
+      - run: echo publier
+  essayer-maj:
+    needs: publier
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - run: echo essayer-maj
+  sortir:
+    needs: [fabriquer, publier, essayer-maj]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - run: echo sortir
+  prevenir-le-site:
+    needs: sortir
+    runs-on: ubuntu-24.04
+    permissions: {}
+
+    steps:
+      - run: echo prevenir-le-site
+  outils:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: atelier/outils/garde}
+      - run: sh atelier/outils/garde/paquets.sh nsis libwebkit2gtk-4.1-0 && command -v makensis
