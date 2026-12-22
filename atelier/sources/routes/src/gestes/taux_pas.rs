@@ -49,9 +49,8 @@ fn poser_et_rouvrir(ctx: &Contexte, releves: &[(IdSalarie, TauxRecu)], source: &
         let relu = mur::relu(ctx)?;
         let compagnie = engagement::variables::variables_de_la_compagnie(&relu.lu);
         let departs = envois::journal::lu(&relu.racine)?.departs;
-        let rien_n_attend = crate::redire::preuve(&relu)?;
         for (cle, taux) in a_rouvrir {
-            engagement::etats::rouvrir_pour_des_taux(&relu, &compagnie, cle, &taux, &departs, rien_n_attend)?;
+            engagement::etats::rouvrir_pour_des_taux(&relu, &compagnie, cle, &taux, &departs)?;
         }
     }
     Ok(())

@@ -797,9 +797,9 @@ fn natures_par_une_dsn(ctx: &Contexte, salaries: &[droit::contexte::IdSalarie]) 
 /// ligne qu'une DSN deposee porte (`Manque::piece`) y passe, sous la phrase qui dit de l'ajouter au dossier et de
 /// relancer l'import ; `manques` ne garde que ce qui se saisit. Sans import, avec une DSN reprise, ou quand ce que l'import
 /// a repris ne se lit pas (`repris` vide), tout se saisit.
-/// Le titre compte toutes les cases exigees, ou qu'elles soient rangees. `_rien_n_attend` : aucune valeur des fiches
-/// n'attend d'etre saisie de nouveau ; sans elle, une case illisible s'y lirait vide et se dirait a remplir.
-pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: Option<CeQueLImportARepris>, _rien_n_attend: droit::contexte::RienNAttend) -> R<PourDemarrer> {
+/// Le titre compte toutes les cases exigees, ou qu'elles soient rangees. Une case dont la
+/// valeur ne se lit plus s'y dit a remplir : la remplir la redit (`routes::redire`).
+pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: Option<CeQueLImportARepris>) -> R<PourDemarrer> {
     let mut lignes = manques(ctx)?;
     lignes.extend(proposes);
     if let Some(CeQueLImportARepris::SansDsn { annees, natures_a_dire }) = &repris {

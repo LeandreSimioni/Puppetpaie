@@ -57,7 +57,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"idcc":"3090"}"#,
     rend: "phrase (l'article ouvert, ou ce qui manque) ; phrases (l'article ou le passage introuvables) ; servi (où le texte est servi, toujours : son dossier, son nom, et son adresse quand la version se lit) ; convention : titre, source, route, plan (rubriques, textes, sections, articles : chacun son libellé, ouvert (ici, autour), la charge qui l'ouvre et l'adresse de sa page), article (texte, titre, chemin, etat, blocs, nota, surligne : les endroits du passage, nombres : les cases d'un nombre, legifrance, precedent, suivant), recherche (la case : chemin, garde, cle, libelle, valeur ; trouves, quand des mots sont cherchés : phrase, articles : libelle, dit, ouvert, charge, adresse)",
     refus: &[FORME],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 90,
     // UNE PAGE A ELLE, ouverte a cote du logiciel par son adresse (`adresse`) : aucune place ne l'appelle.

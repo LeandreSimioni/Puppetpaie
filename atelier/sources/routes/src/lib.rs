@@ -283,7 +283,7 @@ fn apres_l_ecriture(o: &Options, route: Route, rendu: R<Rendu>) -> R<Rendu> {
     let rendu = rendu?;
     let _geste = socle::forme::geste();
     let noter = |e| affiches_qui_ne_se_refont_pas(route, e);
-    let suivis = ouvrir(o, route, None).and_then(|ctx| Ok((etat_garde::mois_suivis(&ctx.racine)?, ctx)));
+    let suivis = ouvrir(o, None).and_then(|ctx| Ok((etat_garde::mois_suivis(&ctx.racine)?, ctx)));
     match suivis {
         // Chaque mois se refait seul : celui qui ne se refait pas ne retient pas les autres.
         Ok((mois_suivis, ctx)) => mois_suivis.into_iter().filter_map(|m| mois::refaire_les_affiches(&ctx, m, None).err()).for_each(noter),
@@ -310,7 +310,7 @@ pub fn marche<T>(f: impl FnOnce() -> T) -> T {
 /// « Pour demarrer » s'il la bloque (`avec_ce_qui_manque`, sur la compagnie rouverte) ; une compagnie qui ne se rouvre
 /// pas laisse le refus tel quel, et dit pourquoi a sa suite.
 fn servir_en_escalier(o: &Options, route: Route, charge: &Charge, f: EnEscalier) -> R<Rendu> {
-    let escalier = guichet::Escalier::Route { options: o, route, mois: charge.mois()? };
+    let escalier = guichet::Escalier::Route { options: o, mois: charge.mois()? };
     match f(&escalier, charge) {
         Err(e) if bloque_au_demarrage(route, &e) => Err(escalier.marche_apres(|ctx| match ctx {
             Ok(ctx) => avec_ce_qui_manque(ctx, e),
@@ -421,21 +421,21 @@ fn servir(o: &Options, route: Route, charge: &Charge, f: Option<EnUneMarche>) ->
         return catalogue::route(route, charge);
     }
     let f = f.ok_or_else(|| enveloppe::route_inconnue(route.nom()))?;
-    let ctx = ouvrir(o, route, charge.mois()?)?;
+    let ctx = ouvrir(o, charge.mois()?)?;
     f(&Porte { route, ctx: &ctx, options: o }, charge).map_err(|e| match bloque_au_demarrage(route, &e) {
         true => avec_ce_qui_manque(&ctx, e),
         false => e,
     })
 }
 
-/// LA COMPAGNIE QUE LA ROUTE `route` OUVRE, et le barrage d'une valeur a saisir de nouveau (`service::contexte_de_la_route`).
+/// LA COMPAGNIE QU'UNE ROUTE OUVRE (`service::contexte_de_la_route`).
 /// UNE ROUTE QUI PORTE UN MOIS LIT LA CONFIGURATION DE CE MOIS (`Contexte::du_mois`) : sa paie, sa DSN et ses documents
 /// se font sous les valeurs qui valaient alors, jamais sous celles d'aujourd'hui. Un mois qui ne se lit pas refuse la
 /// route, rien ne s'ecrit.
-pub(crate) fn ouvrir(o: &Options, route: Route, mois: Option<socle::mois::Mois>) -> R<droit::contexte::Contexte> {
+pub(crate) fn ouvrir(o: &Options, mois: Option<socle::mois::Mois>) -> R<droit::contexte::Contexte> {
     socle::compteurs::mesurer(socle::compteurs::Etape::OuvrirLaCompagnie, || match mois {
-        Some(m) => contexte_de_la_route(o, route)?.du_mois(m),
-        None => contexte_de_la_route(o, route),
+        Some(m) => contexte_de_la_route(o)?.du_mois(m),
+        None => contexte_de_la_route(o),
     })
 }
 

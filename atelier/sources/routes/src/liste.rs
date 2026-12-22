@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use socle::date::Jour;
 use socle::echec::R;
 
-use crate::catalogue::{Acte, Ecran, Fiche, Forme, PendantLaDemande, Route, FORME, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Forme, Route, FORME, OPERATION};
 use crate::declaration::{charge, dit, ParSaForme, ValeurDeLaCharge};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::ouverture::Choix;
@@ -25,7 +25,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"liste":{"metiers":{"feminin":false}}}"#,
         rend: "phrase ; choix : chacun son code et son libellé, sous son groupe (groupe) ; trait_avant : le premier choix sous la barre (les rubriques d'une ligne : celles que la carte cite d'abord, puis les autres, celles que les paies de la compagnie emploient le plus d'abord, puis par ordre alphabétique)",
         refus: &[FORME, OPERATION],
-        pendant_la_demande: PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 100,
         ecran: Ecran::Lecture,
@@ -37,7 +36,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"codes":["cachet"]}"#,
         rend: "phrase ; rubriques : chacune son code, son libellé, ses cles (chaque clé d'une ligne, sa colonne, sa place, obligatoire, survol et aide), ses choix, aides_des_choix, mots, quantite, dit, et a_son_fondement (oui : d'où elle vient se lit sous son « i », d-ou-vient-la-rubrique)",
         refus: &[FORME, OPERATION],
-        pendant_la_demande: PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 100,
         ecran: Ecran::Lecture,
@@ -49,7 +47,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"nature":"cdi"}"#,
         rend: "phrase ; cartes_des_natures : la carte de la nature, ses cases (chacune son libellé, sa forme, obligatoire ou non, sa place) et les motifs de recours d'un CDD, comme la route saisie les rend",
         refus: &[FORME, OPERATION],
-        pendant_la_demande: PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 100,
         ecran: Ecran::Lecture,
@@ -61,7 +58,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"code":"repas"}"#,
         rend: "phrase ; libelle ; d_ou_elle_vient : d_ou, citations (chacune précédée du nom de sa convention quand plusieurs sont citées), lire, d_une_autre_convention (oui : ces textes sont d'une autre convention que celle de la compagnie) ; null : son fondement n'est pas relevé",
         refus: &[FORME, OPERATION],
-        pendant_la_demande: PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 100,
         ecran: Ecran::Lecture,

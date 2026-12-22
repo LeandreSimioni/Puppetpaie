@@ -684,7 +684,7 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
         let change = if trace.est_signalement() {
             None
         } else {
-            crate::etapes::Moteur::nouveau(ctx, compagnie).paie_changee_depuis_l_ecriture(le_mois, &chemin, crate::redire::preuve(ctx)?)?
+            crate::etapes::Moteur::nouveau(ctx, compagnie).paie_changee_depuis_l_ecriture(le_mois, &chemin)?
         };
         if let Some(c) = change {
             return Err(erreur(

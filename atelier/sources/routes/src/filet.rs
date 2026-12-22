@@ -54,7 +54,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"texte":"La phrase de la DSN est coupée.","ecran":"Engagements, novembre 2026","captures":[{"type":"image/png","donnees":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="}]}"#,
         rend: "phrase (combien d'incidents et de captures partiraient), rangs (ce qui part avec le message, mot pour mot, les octets des captures mis à part)",
         refus: &[OPERATION, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         // Le lien « Ce qui part avec votre message » sous la case du message (`LectureDeLaCase`), qui la rend avec ce que
@@ -75,7 +74,6 @@ pub const ROUTES: &[Fiche] = &[
             Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est parti" },
             Refus { classe: Classe::BoiteAbsente, corriger: "poser la boîte courriel (Configuration, Mots de passe), ou envoyer en ticket normal" },
         ],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 0,
         // La boite que rend signalements l'envoie.
@@ -88,7 +86,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"ecran":"Engagements"}"#,
         rend: "titre, les cases du message et des captures, le geste qui l'envoie (sa charge porte ecran), le fil : vos messages, les plus récents d'abord, une poignée (chacun sa question et son jour, et sous elle la réponse de l'éditeur, son jour et « Nouvelle » tant qu'elle n'est pas lue, ou où en est son départ), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (autres : ces messages seuls), en_se_montrant (signalements-lus, quand des réponses ne sont pas lues), reponses_dit, en_cours",
         refus: &[OPERATION, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(Place::Signaler),
@@ -100,7 +97,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "lues (le nombre marqué)",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 0,
         // L'ecran de la boite l'appelle en se montrant (`en_se_montrant`).
@@ -113,7 +109,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"genre":"TypeError","message":"exemple","canal":"erreur","ou_dans_la_page":"paie"}"#,
         rend: "note (vrai : noté), neuve (vrai : sur une ligne neuve, qui partira ; faux : compté sur sa ligne), empreinte",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Note,
         phrase: 0,
         // La page l'appelle d'elle-meme, quand quelque chose casse en elle (`js/tuyau.js`).
@@ -126,7 +121,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "l'écran « Ce qui part chez l'éditeur » : la case qui coupe ou rétablit l'envoi des incidents (diagnostic-regler), le geste qui les efface (incidents-oublier), un rang par sorte d'incident gardée, les plus récentes d'abord, une poignée (« Voir les autres » se déplie sur le reste : autres), chacun se dépliant sur ce qui part de lui (empreinte : un rang par incident, ce qui part, mot pour mot) ; le nombre de paies d'une année et le numéro du poste, tels qu'ils partent, et ce qui part pour demander les messages de l'éditeur (le numéro du poste et sa version)",
         refus: &[OPERATION, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         // Le rang « Ce qui part chez l'éditeur » de la boite (`signalements`) se deplie sur elle, sous « Avancé ».
@@ -139,7 +133,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"actif":true}"#,
         rend: "phrase",
         refus: &[OPERATION, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 0,
         // Sa case, en tete de « Ce qui part chez l'éditeur » (`diagnostic-etat`), qui se coche ou se decoche.
@@ -152,7 +145,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "retires (le nombre), phrase",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 0,
         // Le geste de « Ce qui part chez l'éditeur » (`diagnostic-etat`).

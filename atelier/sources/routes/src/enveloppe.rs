@@ -16,7 +16,7 @@
 //! `corriger`, ce que la fiche de la route dit de corriger pour cette classe, quand elle le dit ; `a_part`, ce que le
 //! refus porte hors de sa phrase (un chemin, une cle, l'etat d'un mois, les anomalies d'une fiche, et `redire`, le geste
 //! qui ouvre la demande quand une valeur d'une fiche attend d'etre saisie de nouveau : `socle::echec::APart`,
-//! `redire::refus_d_attente`).
+//! `redire::demande_du_refus`).
 //!
 //! LA PORTE DU MOTEUR, SANS JSON A ELLE : la demande, la charge et le rendu passent la porte en objets du socle
 //! (`socle::forme::Objet`), qui ne se lisent qu'en une forme ; ce que l'enveloppe en lit a cote de la forme de la route

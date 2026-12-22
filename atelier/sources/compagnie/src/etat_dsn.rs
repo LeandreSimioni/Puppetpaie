@@ -100,13 +100,7 @@ fn du_mois_dans(ctx: &Contexte, lignes: &[envois::journal::Ligne], le_mois: Mois
     // fiche n'a que le siege (`etats::de_l_etablissement`) ; illisible, il attend d'etre saisi de nouveau, et l'etat de ce
     // mois ne se dit pas d'ici la : pris pour vide, il dirait « a deposer » une DSN partie.
     let nommee = || envois::journal::filtrer(&lignes, Some(documents::Acte::Dsn), Some(le_mois), None).any(|l| l.etablissement().is_some());
-    let nic_attend = || match ctx.rien_n_attend() {
-        Ok(_) => false,
-        Err(attente) => attente.0.iter().any(|n| {
-            matches!(n, droit::fiche::NonLu::Valeur { fiche: droit::fiche::FicheNommee::Entreprise, case, .. }
-                if *case == droit::fiche::CaseDeFiche::Case(droit::fiche::CaseEntreprise::Nic.into()))
-        }),
-    };
+    let nic_attend = || droit::fiche::cases_illisibles(ctx.entreprise_brute()).contains(&droit::fiche::CaseEntreprise::Nic.into());
     if nic.is_none() && principal.is_none() && nommee() && nic_attend() {
         return Err(socle::echec::erreur(
             socle::echec::Classe::ValeurARedire,

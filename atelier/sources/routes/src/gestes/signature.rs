@@ -307,17 +307,20 @@ fn contrats_choisis(ctx: &Contexte, choisis: &Choisis, mois: Mois, paies: &[Paie
             )));
         }
     }
+    ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, None, par_salarie.iter().flat_map(|(_, ps, _)| ps).filter_map(|p| p.spectacle.as_ref()).map(|s| &s.cle))?;
     controler_contrat(ctx, par_salarie.iter().map(|(cle, ps, _)| (cle, &ps[0].salarie.champs)))?;
     Ok(par_salarie)
 }
 
 /// CE QUE LE CONTRAT EXIGE DES FICHES (`exige_par` de `champs-base.json`, la liste que « Pour demarrer » lit), pour la
 /// compagnie et ces `salaries` (`(cle, fiche)`) : tout ce qui manque, d'un coup, avant d'ecrire le moindre PDF. Un
-/// avenant est un contrat : il passe par le meme controle.
+/// avenant est un contrat : il passe par le meme controle. Une valeur a saisir de nouveau qu'il porte le refuse aussi
+/// (`Contexte::exiger_lisible`).
 fn controler_contrat<'a>(ctx: &'a Contexte, salaries: impl Iterator<Item = (&'a IdSalarie, &'a ChampsSalarie)>) -> R<()> {
     use declarations::champs::FicheAJuger;
     let mut fiches: Vec<(FicheAJuger<'_>, droit::fiche::OuRemplir)> = vec![(FicheAJuger::Entreprise(&ctx.entreprise), droit::fiche::OuRemplir::Entreprise)];
     for (cle, s) in salaries {
+        ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, [cle], None)?;
         fiches.push((FicheAJuger::Salarie(s), droit::fiche::OuRemplir::Salarie { cle: cle.clone(), nom: crate::nom_a_l_ecran(s, cle) }));
     }
     match declarations::champs::refus_des_manques(declarations::champs::ActeExigeant::Contrat, &fiches, &[])? {

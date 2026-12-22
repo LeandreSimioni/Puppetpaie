@@ -1896,6 +1896,10 @@ macro_rules! cles {
             $( $var, )*
         }
 
+        impl $cles {
+            pub const TOUTES: &'static [$cles] = &[$( $cles::$var, )*];
+        }
+
         impl From<$cles> for NomDeCase {
             fn from(c: $cles) -> NomDeCase {
                 match c {
@@ -2824,7 +2828,7 @@ macro_rules! fiche {
 /// (`Plate`). Elle s'ecrit par `changer` (une case, qui vaut a partir de `depuis`), ses notes par `noter`.
 pub trait FicheDatee: Clone + Default + PartialEq + Serialize + DeserializeOwned {
     type Plate: Clone + Default + Serialize + DeserializeOwned;
-    type Changement: ChangementDeFiche;
+    type Changement: ChangementDeFiche + Clone;
 
     /// Ses champs en vigueur a `jour`, ses notes telles qu'ecrites.
     fn au(&self, jour: &Jour) -> Self::Plate;
@@ -2862,8 +2866,8 @@ pub trait FicheDatee: Clone + Default + PartialEq + Serialize + DeserializeOwned
 /// tout se garde dans le fichier tel qu'ecrit, et rien ne s'invente a sa place.
 #[derive(Debug, Clone, PartialEq)]
 pub enum NonLu {
-    /// UNE VALEUR DATEE ILLISIBLE (`Datee::illisible`) : la compagnie la saisit de nouveau avant tout autre geste, et rien
-    /// ne se calcule d'ici la (`routes::redire`). `rang` : sa place dans la liste datee de la case, telle qu'ecrite (0 :
+    /// UNE VALEUR DATEE ILLISIBLE (`Datee::illisible`) : la compagnie la saisit de nouveau, et d'ici la seul ce que la case
+    /// regle attend (`CeQueRegleUneCase`, `routes::redire`). `rang` : sa place dans la liste datee de la case, telle qu'ecrite (0 :
     /// la premiere) ; `valeur` : ce que le fichier porte (`routes::redire` la dit en mots).
     Valeur { fiche: FicheNommee, case: CaseDeFiche, rang: usize, depuis: Option<Jour>, valeur: socle::forme::ValeurIllisible },
     /// UNE CLE QUE LA FORME NE CONNAIT PAS : elle se garde, ne dit rien, ne demande rien, et seul l'editeur l'apprend.
@@ -2876,6 +2880,175 @@ impl NonLu {
         match self {
             NonLu::Valeur { fiche, .. } | NonLu::Cle { fiche, .. } => fiche,
         }
+    }
+}
+
+/// CE QU'UNE CASE D'UNE FICHE REGLE, et donc ce qui attend quand sa valeur ne se lit plus : lue vide, elle fausserait en
+/// silence ce qui la lit. Chaque case est rangee ici, sans cas par defaut : une case neuve ne compile pas tant qu'elle ne
+/// l'est pas. Au doute, `Paie`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum CeQueRegleUneCase {
+    /// L'ecran, un courriel, un virement, un releve : ce qui la lit la demande lui-meme quand elle est vide, ou s'en passe
+    /// sans rien fausser. Rien n'attend.
+    LEcran,
+    /// Ce qui s'ecrit et part (un contrat, une DPAE, une DSN, un bulletin) : cet ecrit attend, la paie se calcule.
+    UnEcrit,
+    /// Une paie : la paie attend, et ce qui s'ecrit d'elle.
+    LaPaie,
+}
+
+impl CaseSalarie {
+    /// Ce qu'elle regle.
+    pub fn regle(self) -> CeQueRegleUneCase {
+        use CaseSalarie as C;
+        use CeQueRegleUneCase as R;
+        match self {
+            C::Email | C::Banque | C::Actif | C::AnniversaireDroits => R::LEcran,
+            C::CodeSalarie
+            | C::InitialesContrat
+            | C::NomAffichage
+            | C::Nom
+            | C::NomUsage
+            | C::PrenomAffichage
+            | C::Prenom
+            | C::Pseudonyme
+            | C::LieuNaissance
+            | C::LieuNaissanceAffichage
+            | C::DepartementNaissance
+            | C::PaysNaissance
+            | C::CodeNationaliteDsn
+            | C::PaysNationalite
+            | C::PaysNationaliteHorsListe
+            | C::Adresse
+            | C::AdresseAffichage
+            | C::CodePostal
+            | C::Commune
+            | C::CommuneAffichage
+            | C::NumCongesSpectacles
+            | C::StatutBoeth
+            | C::ModeleBulletin => R::UnEcrit,
+            C::Nir
+            | C::NirCle
+            | C::Sexe
+            | C::DateNaissance
+            | C::ResidenceALEtranger
+            | C::EmploiAffichage
+            | C::Emploi
+            | C::PcsEse
+            | C::CodeEmploiFt
+            | C::Statut
+            | C::StatutConventionnel
+            | C::StatutCategorielRc
+            | C::DeductionForfaitaire
+            | C::DeductionForfaitaireAccord
+            | C::ClassementConventionnel
+            | C::DateAnciennete
+            | C::TauxPas
+            | C::VehiculePersonnel
+            | C::PuissanceVehicule
+            | C::VehiculeElectrique => R::LaPaie,
+        }
+    }
+}
+
+impl CaseEntreprise {
+    /// Ce qu'elle regle.
+    pub fn regle(self) -> CeQueRegleUneCase {
+        use CaseEntreprise as C;
+        use CeQueRegleUneCase as R;
+        match self {
+            C::Declarant | C::ApiDpae | C::CourrielNom | C::CourrielSignature | C::Conseils => R::LEcran,
+            C::NomAffichage
+            | C::RaisonSociale
+            | C::Siren
+            | C::Siret
+            | C::Naf
+            | C::CodeUrssaf
+            | C::Adresse
+            | C::AdresseAffichage
+            | C::ComplementAdresse
+            | C::ComplementAdresseAffichage
+            | C::CommuneAffichage
+            | C::UrssafCompte
+            | C::MedecineTravail
+            | C::ContactSanteTravail
+            | C::LicenceSpectacle
+            | C::FranceTravailDossierRecouvrement
+            | C::CongesspectaclesAdherent
+            | C::Signataire
+            | C::DeclarantDsn
+            | C::Banque
+            | C::ModeleBulletin => R::UnEcrit,
+            C::Nic
+            | C::CodePostal
+            | C::Commune
+            | C::Idcc
+            | C::AnnexeConvention
+            | C::Secteur2121
+            | C::TypeRadio1922
+            | C::CinquanteSalaries3241
+            | C::PlafondCongesSpectacles
+            | C::OrganisationPatronale
+            | C::OrganisationPatronaleDepuis
+            | C::EmploieDesPermanents
+            | C::DateDeVersementIntermittents
+            | C::JoursFeriesChomes
+            | C::DeductionForfaitaireOption
+            | C::PremiereEmbauche
+            | C::TaxeSurLesSalaires
+            | C::TaxeApprentissageMotifNonAssujettissement
+            | C::TauxAtmp
+            | C::Etablissements => R::LaPaie,
+        }
+    }
+}
+
+impl CaseSpectacle {
+    /// Ce qu'elle regle.
+    pub fn regle(self) -> CeQueRegleUneCase {
+        use CaseSpectacle as C;
+        use CeQueRegleUneCase as R;
+        match self {
+            C::Actif | C::CodeAnalytique => R::LEcran,
+            C::Titre | C::NumeroObjet => R::UnEcrit,
+            C::PremiereRepresentation | C::GenreAudiovisuel | C::EmissionTv1734 | C::FormatCinema | C::DerogationAnnexeIii3097 => R::LaPaie,
+        }
+    }
+}
+
+/// Ce que regle la case `case` de la fiche `fiche` ; une case d'une piece (`PieceFermee`) n'est lue que d'un calcul.
+fn regle_de(fiche: &FicheNommee, case: CaseDeFiche) -> CeQueRegleUneCase {
+    let CaseDeFiche::Case(n) = case else { return CeQueRegleUneCase::LaPaie };
+    let regle = match fiche {
+        FicheNommee::Entreprise => CaseEntreprise::TOUTES.iter().find(|c| NomDeCase::from(**c) == n).map(|c| c.regle()),
+        FicheNommee::Salarie(_) => CaseSalarie::TOUTES.iter().find(|c| NomDeCase::from(**c) == n).map(|c| c.regle()),
+        FicheNommee::Spectacle(_) => CaseSpectacle::TOUTES.iter().find(|c| NomDeCase::from(**c) == n).map(|c| c.regle()),
+    };
+    match regle {
+        Some(r) => r,
+        None => CeQueRegleUneCase::LaPaie,
+    }
+}
+
+/// UNE VALEUR QUI NE SE LIT PLUS ET QU'ON DOIT SAISIR DE NOUVEAU (`NonLu::Valeur`) : sa fiche, sa case, son `depuis`, ce
+/// qui est ecrit (`contexte::Contexte::a_redire`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ValeurARedire {
+    pub fiche: FicheNommee,
+    pub case: CaseDeFiche,
+    pub depuis: Option<Jour>,
+    pub valeur: socle::forme::ValeurIllisible,
+}
+
+impl ValeurARedire {
+    /// Ce que sa case regle.
+    pub fn regle(&self) -> CeQueRegleUneCase {
+        regle_de(&self.fiche, self.case)
+    }
+
+    /// `quoi` l'attend-il : la case regle-t-elle au moins cela (une case de la paie arrete aussi l'ecrit) ?
+    pub fn arrete(&self, quoi: CeQueRegleUneCase) -> bool {
+        self.regle() >= quoi
     }
 }
 
@@ -2899,6 +3072,22 @@ pub fn non_lus<F: FicheDatee>(f: &F, fiche: &FicheNommee) -> Vec<NonLu> {
     f.voir_listes(&mut v);
     v.out.extend(f.cles_inconnues().into_iter().map(|k| NonLu::Cle { fiche: fiche.clone(), cle: k.to_string() }));
     v.out
+}
+
+/// Parmi ce qui ne se lit pas, les valeurs a saisir de nouveau.
+pub fn valeurs_a_redire(non_lus: Vec<NonLu>) -> Vec<ValeurARedire> {
+    non_lus
+        .into_iter()
+        .filter_map(|n| match n {
+            NonLu::Valeur { fiche, case, depuis, valeur, .. } => Some(ValeurARedire { fiche, case, depuis, valeur }),
+            NonLu::Cle { .. } => None,
+        })
+        .collect()
+}
+
+/// Les valeurs a saisir de nouveau de la fiche datee `f` (la fiche `fiche`).
+pub fn a_redire<F: FicheDatee>(f: &F, fiche: &FicheNommee) -> Vec<ValeurARedire> {
+    valeurs_a_redire(non_lus(f, fiche))
 }
 
 /// Les cases de la fiche datee `f` qui portent une valeur illisible (`porte_un_illisible`), chacune une fois.

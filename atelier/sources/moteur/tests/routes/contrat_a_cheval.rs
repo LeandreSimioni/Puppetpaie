@@ -36,8 +36,7 @@ fn le_second_mois_d_un_contrat_d_usage_n_est_pas_une_embauche() {
     assert!(!c.join("sorties/2026-12/envoi").exists(), "un contrat est refait en decembre : {:?}", noms(&c.join("sorties/2026-12/envoi")));
     let jour = "2026-12-20";
     let ctx = mur::contexte(&c, Some(crate::outils::le_jour(jour))).unwrap();
-    let rien_n_attend = ctx.rien_n_attend().unwrap();
-    assert!(routes::etapes::Moteur::nouveau(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu)).embauches_a_declarer(None, rien_n_attend).unwrap().dues.is_empty());
+    assert!(routes::etapes::Moteur::nouveau(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu)).embauches_a_declarer(None).unwrap().dues.is_empty());
     // LA BOITE DES DPAE DU SECOND MOIS DIT SON EMBAUCHE ET SON CONTRAT (un bug qui a echappe : la route ne rendait plus ces
     // phrases, la boite ecrivait « FULLER — »).
     let boite = reussi(&route(&c, "embauches-du-mois", json!({"mois": "2026-12"}), jour))["embauches"].clone();

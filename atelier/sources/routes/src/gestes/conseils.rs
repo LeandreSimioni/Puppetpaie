@@ -66,7 +66,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "le conseil (titre, texte, reference, detail, et pourquoi : le mot qui déplie son détail) ; l'écran des conseils d'Engagements : un encart par conseil de la compagnie, puis celui du jour, et le geste « Un autre » (conseil-du-jour, le cran suivant) ; aucun conseil (l'option décochée) : rien ; apres (poser_l_ecran)",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         // Engagements la pose en tete (`js/conseils.js`) ; son geste « un autre » la repose.
@@ -79,7 +78,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"salarie":"FULLER"}"#,
         rend: "conseils (chacun titre, texte, reference, detail et pourquoi), phrases, et l'écran que l'en-tête de la fiche du salarié pose dessous : ses droits, un encart par conseil (aucun : rien)",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         // L'en-tete de la fiche du salarie la pose dessous (`fiches::rendue::entete_du_salarie`).

@@ -5921,6 +5921,11 @@ etablissement, chacun avec ses salaries. Rien n'est ecrit.",
         ), "etablissement"));
     }
     let caisse = paies.iter().map(Paie::declaree_a_la_caisse_des_conges).collect::<socle::echec::R<Vec<bool>>>()?.contains(&true);
+    ctx.exiger_lisible(
+        droit::fiche::CeQueRegleUneCase::UnEcrit,
+        paies.iter().map(|p| &p.salarie.id).chain(regs.iter().map(|r| &r.apres.salarie.id)),
+        paies.iter().chain(regs.iter().map(|r| &r.apres)).filter_map(|p| p.spectacle.as_ref()).map(|s| &s.cle),
+    )?;
     exiges(ent0, paies.iter().map(|p| &p.salarie).chain(regs.iter().map(|r| &r.apres.salarie)), caisse)?;
     // La correction d'un mois decoupe en periodes elementaires : le declare relu (`versement_declare`) et le
     // corrige se comparent base par base, et un mois decoupe en a une par periode. Un chantier a part.

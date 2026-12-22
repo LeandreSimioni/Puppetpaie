@@ -61,7 +61,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "ce que chaque passage a fait (sauvegarde, retours, signatures, fiches, filet, spectacles_ranges : ceux que 24 mois sans engagement ont rangés dans les archives, annonces : les changements du barème à venir, à la première ouverture après une mise à jour), et les incidents en phrases ; ne refuse jamais",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: ECRAN,
@@ -498,7 +497,7 @@ pub(crate) fn route(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
     let opt = Options::de_la_charge(charge.lire()?);
     let debut = std::time::Instant::now();
     let fait = escalier.par_la_boite(
-        |ctx| Ok(((), les_retours_a_chercher(ctx, &opt, &decider(ctx, &opt, debut)?))),
+        |ctx| Ok(((), les_retours_a_chercher(ctx, &opt, &decider(ctx, &opt)?))),
         |ctx, (), ranges| {
             // Une etape qui ne s'est pas ecrite pendant l'aller ne ferme pas l'ouverture : ce qui est revenu se range, et
             // elle se dit en incident.
@@ -963,7 +962,7 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
 /// `sauvegarder`), fictive ou non : l'horloge d'une compagnie fictive y joue et y depose (`horloge::rattraper`).
 ///
 pub(crate) fn ouverture(ctx: &Contexte, opt: &Options, clients: Clients<'_>, ranges: Option<RetoursDesCanaux<R<(Releve, ADire)>>>, debut: std::time::Instant) -> R<Ouverture> {
-    let passage = decider(ctx, opt, debut)?;
+    let passage = decider(ctx, opt)?;
     let mut r = ouvrir(ctx, opt, clients, passage, ranges, debut)?;
     // UN FICHIER D'ENGAGEMENTS QUI NE SE LIT PAS (« Vide et illisible ») : son mois le montre et le demande, les autres se
     // lisent ; l'ouverture le dit, une fois par fichier.
@@ -986,17 +985,11 @@ enum DecisionDuPassage {
     Entier { r: Ouverture, branchement: envois::branchement::Branchement, fictive: bool, copie: bool, sauvegarder: bool, retours: bool, signatures: bool },
 }
 
-/// DECIDER DU PASSAGE (`DecisionDuPassage`), dans sa marche, sur ce qu'elle lit ; `debut` : l'instant ou le passage a
-/// commence.
-fn decider(ctx: &Contexte, opt: &Options, debut: std::time::Instant) -> R<DecisionDuPassage> {
+/// DECIDER DU PASSAGE (`DecisionDuPassage`), dans sa marche, sur ce qu'elle lit.
+fn decider(ctx: &Contexte, opt: &Options) -> R<DecisionDuPassage> {
     let mut r = Ouverture::commence();
-    // UNE VALEUR D'UNE FICHE A SAISIR DE NOUVEAU (`routes::redire`) : rien ne se releve, ne s'inscrit ni ne se sauvegarde
-    // tant que la compagnie n'a pas repondu ; l'ouverture rend la main sans rien ecrire, et le dit.
-    if let Some(phrase) = crate::redire::en_attente(ctx)? {
-        r.manquants.push(phrase);
-        r.duree = debut.elapsed();
-        return Ok(DecisionDuPassage::Arrete(r));
-    }
+    // Une valeur d'une fiche a saisir de nouveau se dit (`routes::redire`), et l'ouverture se fait.
+    r.manquants.extend(crate::redire::en_attente(ctx)?);
     let mut sauvegarder = opt.sauvegarder;
     let mut retours = opt.retours;
     let mut signatures = opt.signatures;
@@ -1189,11 +1182,7 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     // LES ECARTS DE CALCUL DES PAIES IMPORTEES qui ne sont pas encore comparees (`import::ecarts::noter`) : une
     // compagnie completee depuis l'import compare celles que le calcul refusait. Ils partent avec les autres incidents.
     // L'ouverture a pu ecrire (les retours ranges, les fiches relevees) : elles se comparent sur ce qu'elle a ecrit.
-    // Tant qu'une valeur attend d'etre saisie de nouveau, rien ne se calcule : elles se comparent a l'ouverture qui suit.
-    if let Err(e) = mur::relu(ctx).and_then(|ecrit| match ecrit.rien_n_attend() {
-        Ok(rien_n_attend) => import::ecarts::noter(&ecrit, rien_n_attend),
-        Err(_) => Ok(0),
-    }) {
+    if let Err(e) = mur::relu(ctx).and_then(|ecrit| import::ecarts::noter(&ecrit)) {
         r.incidents.push(format!("Écarts de calcul de l'import : {}", nomme(&ctx.racine, &e)));
     }
 
@@ -1304,7 +1293,7 @@ fn rouvrir_le_livre(ctx: &Contexte, deja: Option<&compagnie::maj::VersionDuLogic
     }
     let variables = engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let departs = envois::journal::lu(&ctx.racine)?.departs;
-    let echecs = engagement::etats::apres_une_mise_a_jour(ctx, &variables, &departs, crate::redire::preuve(ctx)?)?;
+    let echecs = engagement::etats::apres_une_mise_a_jour(ctx, &variables, &departs)?;
     Ok(Some((courante, echecs)))
 }
 

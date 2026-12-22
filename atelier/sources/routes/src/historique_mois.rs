@@ -58,7 +58,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"mois":"2026-11","salarie":"FULLER","numero":"FU1.26.01"}"#,
     rend: "un écran qui s'ouvre en boîte : titre (le salarié, l'embauche), fermer ; encarts (rien n'est parti) ; rangs, un par dépôt, du plus ancien au plus récent (titre, dit : quand, puis chaque pièce reçue sans fichier ; pastille ; dossiers : chaque pièce reçue, qui s'ouvre ; actions : le fichier envoyé, en clair par fichier-de-la-declaration quand il est là, sinon piece-partie, qui le refait), puis le taux de PAS (titre ; dit : reçu le, ou pas encore reçu ; pastille : le dernier reçu ; gestes : le redemander, demande du mot de passe)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 200,
     ecran: Ecran::Boite(Place::Paie),
@@ -69,7 +68,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"mois":"2026-11"}"#,
     rend: "un écran qui s'ouvre en boîte : titre (le mois), fermer ; encarts (l'échéance, le jour où elle commence à se déposer s'il n'est pas venu, rien n'est parti) ; rangs, un par dépôt, du plus ancien au plus récent (titre, dit : quand, puis chaque pièce reçue sans fichier ; pastille ; dossiers : chaque pièce reçue, qui s'ouvre ; actions : le fichier envoyé, en clair par fichier-de-la-declaration quand il est là, sinon piece-partie, qui le refait)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 200,
     ecran: Ecran::Boite(Place::Paie),
@@ -80,7 +78,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"mois":"2026-11","salarie":"FULLER"}"#,
     rend: "un écran qui s'ouvre en boîte : titre (le salarié, le mois), fermer ; encarts (rien n'est parti) ; rangs, un par envoi, du plus ancien au plus récent (titre, dit : quand ; pastille ; actions : chaque fichier parti, piece-partie)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 200,
     ecran: Ecran::Boite(Place::Paie),
@@ -91,7 +88,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"mois":"2026-11"}"#,
     rend: "mois, et l'écran du mois : ses documents, un rang chacun sous sa sorte (son chemin à ouvrir ; s'il manque, le geste piece-partie qui le refait), ses gestes (déposer dans le Drive), ses envois du plus récent au plus ancien, chacun suivi de ses retours (ce qu'ils disent, leurs anomalies, la pièce à ouvrir, l'adresse où s'acquitte un mandat SEPA)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois ou une liste des bulletins repris, que la phrase dit illisible" }],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 0,
     // Un mois de l'ecran de l'Historique (`historique-ecran`) se deplie sur elle.
@@ -1511,9 +1507,9 @@ fn dsn_partie(ctx: &Contexte, mois: Mois) -> R<DsnPartie> {
         Mode::Reel => acte(ctx, l),
     })?;
     let information = |x: String| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", x);
-    // L'echeance lit des cases de la fiche Employeur (l'effectif, la premiere embauche) : pendant qu'une valeur attend,
-    // elle se tait et le dit, sur elle seule ; les depots, ecrits, se lisent.
-    let echeance = match crate::redire::preuve(ctx) {
+    // L'echeance lit des cases de la fiche Employeur (l'effectif, la premiere embauche) : quand l'une est a saisir de
+    // nouveau, elle se tait et le dit, sur elle seule ; les depots, ecrits, se lisent.
+    let echeance = match ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::LaPaie, None, None) {
         Ok(_) => {
             let e = declarations::echeance_dsn::de_la_compagnie(ctx, mois)?;
             let premier = e.premier_depot()?;

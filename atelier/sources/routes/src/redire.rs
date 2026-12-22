@@ -7,25 +7,19 @@
 //!   reponse est `enregistrer-fiche`, avec la charge que la demande donne : la case saisie, ou vide expres (`null`). Redite,
 //!   la valeur illisible est remplacee a son `depuis`, et elle seule (`droit::fiche::premiere_illisible`,
 //!   `fiches::ecriture`).
-//! - LE BARRAGE (`barrage`), le seul : tant qu'une valeur attend, une route que sa fiche ne dit pas servie
-//!   (`catalogue::PendantLaDemande`) refuse en renvoyant a la demande (`Classe::ValeurARedire`) : rien ne se calcule, ne
-//!   s'ecrit de soi-meme ni ne part. Il se tient a l'entree des routes, la ou une route ouvre la compagnie
-//!   (`service::contexte_de_la_route`).
-//! - LA PREUVE QUE RIEN N'ATTEND (`droit::contexte::RienNAttend`, que seul `Contexte::rien_n_attend` fabrique, et
-//!   `preuve` ici) : ce qui calcule la prend en argument (le calcul d'une paie, `engagement::calcul::calculer_apres` ; les
-//!   deux etats du mois, « Pour démarrer », le mois a ouvrir, les corrections, l'annule-et-remplace) ; sans elle, cela ne
-//!   compile pas. Une lecture servie qui rassemble des pieces (`mois`, `demarrage`, `historique-ecran`) ne l'a pas : la
-//!   piece qui calcule rend le refus qui renvoie a la demande (`refus_d_attente`), avec le geste qui l'ouvre
-//!   (`la_demande`), sur elle-meme ; ce qui est ecrit se lit. Une fiche montre l'illisible sur sa case, sa seule anomalie
+//! - SEUL ATTEND CE QUI LA LIT (Leandre, 22/12/2026 : « Le logiciel, il marche toujours ») : chaque case dit ce qu'elle
+//!   regle (`droit::fiche::CeQueRegleUneCase`), une paie, un ecrit, ou rien d'autre qu'elle. Une paie de ce salarie, un
+//!   ecrit qui la porte refusent (`Contexte::exiger_lisible`, `Classe::ValeurARedire`), avec le geste qui ouvre la demande
+//!   (`demande_du_refus`) ; les autres se font. Une fiche montre l'illisible sur sa case, sa seule anomalie
 //!   (`anomalies_de`), et la pastille de sa fiche la compte ; l'ouverture le dit (`en_attente`).
 //! - Une cle inconnue ne demande rien et ne bloque rien : elle se garde, et seul l'editeur l'apprend (`non_lus`).
 
-use droit::contexte::{Contexte, RienNAttend, ValeursEnAttente};
-use droit::fiche::{FicheNommee, NomDeFiche, NonLu};
+use droit::contexte::Contexte;
+use droit::fiche::{CeQueRegleUneCase, FicheNommee, NomDeFiche, ValeurARedire};
 use socle::date::Jour;
-use socle::echec::{erreur, Classe, R};
+use socle::echec::{Classe, R};
 
-use crate::catalogue::{Acte, Ecran, Fiche, PendantLaDemande, Route, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Route, OPERATION};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::fiches::CaseDeLaFiche;
 
@@ -40,7 +34,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     acte: Acte::Lit,
     phrase: 0,
     ecran: Ecran::Lecture,
-    pendant_la_demande: PendantLaDemande::Servie,
 }];
 
 /// `valeurs-illisibles`.
@@ -51,32 +44,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             en_json(demande(porte.ctx)?)
         }
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
-    }
-}
-
-/// UNE VALEUR QUI ATTEND D'ETRE SAISIE DE NOUVEAU : sa fiche (`fiche`, `cle`) et sa case, ce qui est ecrit, son `depuis`.
-struct AttenteDUneValeur {
-    fiche: FicheNommee,
-    case: droit::fiche::CaseDeFiche,
-    depuis: Option<Jour>,
-    valeur: socle::forme::ValeurIllisible,
-}
-
-/// Les valeurs qui attendent, telles que `Contexte::rien_n_attend` les rend, dans l'ordre des fichiers.
-fn attentes(v: ValeursEnAttente) -> Vec<AttenteDUneValeur> {
-    v.0.into_iter()
-        .filter_map(|n| match n {
-            NonLu::Valeur { fiche, case, depuis, valeur, .. } => Some(AttenteDUneValeur { fiche, case, depuis, valeur }),
-            NonLu::Cle { .. } => None,
-        })
-        .collect()
-}
-
-/// Les valeurs des fiches de la compagnie qui ne se lisent plus, dans l'ordre des fichiers ; aucune si rien n'attend.
-fn en_attente_toutes(ctx: &Contexte) -> Vec<AttenteDUneValeur> {
-    match ctx.rien_n_attend() {
-        Ok(_) => Vec::new(),
-        Err(v) => attentes(v),
     }
 }
 
@@ -116,14 +83,6 @@ fn fiche_dite(ctx: &Contexte, f: &FicheNommee) -> String {
     }
 }
 
-/// « la fiche de l'employeur », « la fiche de Solène Marchetot », « la fiche du spectacle « Titre » ».
-fn la_fiche(ctx: &Contexte, f: &FicheNommee) -> String {
-    match f {
-        FicheNommee::Spectacle(_) => format!("la fiche du spectacle {}", fiche_dite(ctx, f)),
-        FicheNommee::Entreprise | FicheNommee::Salarie(_) => format!("la fiche de {}", fiche_dite(ctx, f)),
-    }
-}
-
 /// Ce que dit une case que la table ne decrit pas : elle n'a pas de libelle, et sa cle est un nom interne.
 const SANS_LIBELLE: &str = "une case que la fiche ne montre pas";
 
@@ -149,76 +108,52 @@ fn capitale(t: &str) -> String {
     c.next().into_iter().flat_map(char::to_uppercase).chain(c).collect()
 }
 
-/// LA PHRASE DE LA DEMANDE, la seule (l'ouverture, chaque refus), quand une valeur au moins attend : la
+/// LA PHRASE DE LA DEMANDE a l'ouverture, quand une valeur au moins attend : la
 /// premiere nommee (sa fiche, sa case), combien d'autres, et ce qu'il y a a faire.
-fn phrase_d_attente(ctx: &Contexte, a: &[AttenteDUneValeur]) -> R<Option<String>> {
+fn phrase_d_attente(ctx: &Contexte, a: &[ValeurARedire]) -> R<Option<String>> {
     let Some(p) = a.first() else { return Ok(None) };
     let autres = match a.len() - 1 {
         0 => String::new(),
         1 => ", et une autre".to_string(),
         n => format!(", et {} autres", n),
     };
-    Ok(Some(format!("Une valeur de {} ne se lit plus ({}){} : la saisir de nouveau.", la_fiche(ctx, &p.fiche), libelle(p.fiche.nom(), p.case)?, autres)))
+    Ok(Some(format!("Une valeur de {} ne se lit plus ({}){} : la saisir de nouveau.", ctx.fiche_dite(&p.fiche), libelle(p.fiche.nom(), p.case)?, autres)))
 }
 
-/// LA COMPAGNIE ATTEND-ELLE UNE VALEUR A SAISIR DE NOUVEAU ? La phrase qui le dit (l'ouverture, qui rend la main sans
-/// rien relever, inscrire ni sauvegarder), ou aucune.
+/// LA COMPAGNIE ATTEND-ELLE UNE VALEUR A SAISIR DE NOUVEAU ? La phrase qui le dit a l'ouverture, ou aucune.
 pub(crate) fn en_attente(ctx: &Contexte) -> R<Option<String>> {
-    phrase_d_attente(ctx, &en_attente_toutes(ctx))
+    phrase_d_attente(ctx, &ctx.a_redire())
 }
 
 /// LES VALEURS DE LA FICHE `brute` QUI NE SE LISENT PLUS, en anomalies de la fiche rendue (`fiches::rendue`) : chacune sur
 /// sa case, une erreur qui ne se passe pas outre, qui dit ce qui est ecrit. La fiche les montre, jamais vides ; redite
 /// depuis elle, la valeur repond a la demande (`fiches::ecriture`).
-pub(crate) fn anomalies_de<F: droit::fiche::FicheDatee>(brute: &F) -> Vec<declarations::champs::Anomalie> {
-    struct Illisibles(Vec<declarations::champs::Anomalie>);
-    impl droit::fiche::VoirListe for Illisibles {
-        fn liste<T: socle::ecriture::EcritureDeCase>(&mut self, cle: droit::fiche::CaseDeFiche, liste: &[droit::fiche::Datee<T>]) {
-            for v in liste.iter().filter_map(|e| e.illisible.as_ref()) {
-                self.0.push(declarations::champs::Anomalie {
-                    champ: cle,
-                    gravite: declarations::champs::Gravite::Erreur,
-                    message: format!("« {} » ne se lit plus : la saisir de nouveau, ou dire qu'elle est vide.", ecrite_dite(cle, v)),
-                    forcable: false,
-                    pourquoi: "Tant qu'elle attend, les paies et les déclarations de la compagnie ne se calculent pas.".to_string(),
-                    libelle: None,
-                });
-            }
-        }
+pub(crate) fn anomalies_de<F: droit::fiche::FicheDatee>(brute: &F, fiche: &FicheNommee) -> Vec<declarations::champs::Anomalie> {
+    let mut anomalies = Vec::new();
+    for v in droit::fiche::a_redire(brute, fiche) {
+        anomalies.push(declarations::champs::Anomalie {
+            champ: v.case,
+            gravite: declarations::champs::Gravite::Erreur,
+            message: format!("« {} » ne se lit plus : la saisir de nouveau, ou dire qu'elle est vide.", ecrite_dite(v.case, &v.valeur)),
+            forcable: false,
+            pourquoi: ce_qui_l_attend(&v).to_string(),
+            libelle: None,
+        });
     }
-    let mut a = Illisibles(Vec::new());
-    brute.voir_listes(&mut a);
-    a.0
+    anomalies
 }
 
-/// LE BARRAGE A L'ENTREE DES ROUTES, le seul : la route `route` sur la compagnie `ctx`. Sa fiche la dit servie pendant la
-/// demande (`PendantLaDemande::Servie`), ou aucune valeur n'attend : elle passe. Sinon elle refuse, en renvoyant a la
-/// demande ; une route sans fiche (celles de l'atelier) refuse comme une route que sa fiche ne dit pas servie.
-pub(crate) fn barrage(ctx: &Contexte, route: Route) -> R<()> {
-    if crate::catalogue::catalogue().iter().any(|f| f.route == route && f.pendant_la_demande == PendantLaDemande::Servie) {
-        return Ok(());
+/// CE QUI ATTEND LA VALEUR `v`, sous sa case : ce que regle la case (`CeQueRegleUneCase`), pour cette fiche.
+fn ce_qui_l_attend(v: &ValeurARedire) -> &'static str {
+    match (&v.fiche, v.regle()) {
+        (_, CeQueRegleUneCase::LEcran) => "Rien d'autre ne l'attend.",
+        (FicheNommee::Entreprise, CeQueRegleUneCase::UnEcrit) => "Les contrats, les bulletins et les déclarations l'attendent ; les paies se calculent.",
+        (FicheNommee::Entreprise, CeQueRegleUneCase::LaPaie) => "Les paies et les déclarations l'attendent ; tout le reste marche.",
+        (FicheNommee::Salarie(_), CeQueRegleUneCase::UnEcrit) => "Son contrat, ses bulletins et ses déclarations l'attendent ; sa paie se calcule.",
+        (FicheNommee::Salarie(_), CeQueRegleUneCase::LaPaie) => "Ses paies et ses déclarations l'attendent ; celles des autres se font.",
+        (FicheNommee::Spectacle(_), CeQueRegleUneCase::UnEcrit) => "Les contrats et les déclarations de ce spectacle l'attendent ; ses paies se calculent.",
+        (FicheNommee::Spectacle(_), CeQueRegleUneCase::LaPaie) => "Les paies de ce spectacle l'attendent ; les autres se font.",
     }
-    preuve(ctx).map(|_| ())
-}
-
-/// LA PREUVE QUE RIEN N'ATTEND (`droit::contexte::RienNAttend`), que ce qui calcule exige, ou LE REFUS QUI RENVOIE A LA
-/// DEMANDE, le meme partout : celui d'une route que le barrage arrete, d'une piece d'une lecture servie qui calcule
-/// (elle le rend sur elle-meme, le reste de la lecture repond), d'une saisie d'`enregistrer-fiche` qui ne repond pas a la
-/// demande (`fiches::ecriture`). Il porte a part la route de la demande (`valeurs-illisibles`), qui rend chaque case a
-/// saisir et le geste qui la redit.
-pub(crate) fn preuve(ctx: &Contexte) -> R<RienNAttend<'_>> {
-    match ctx.rien_n_attend() {
-        Ok(p) => Ok(p),
-        Err(v) => Err(refus_d_attente(ctx, v)?),
-    }
-}
-
-/// Le refus qui renvoie a la demande, des valeurs `v` qui attendent (`preuve`).
-pub(crate) fn refus_d_attente(ctx: &Contexte, v: ValeursEnAttente) -> R<socle::echec::Echec> {
-    let phrase = phrase_d_attente(ctx, &attentes(v))?.ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une valeur attend sans se nommer.")))?;
-    // Ce qu'il porte a part, le geste qui ouvre la demande, il le garde jusqu'a la page, ou qu'il tombe : sous le refus
-    // d'une route, sur une carte a completer (`mois::ACompleter`), sur un rang (`historique`).
-    Ok(crate::enveloppe::APart { redire: Some(la_demande()), ..Default::default() }.refus(erreur(Classe::ValeurARedire, phrase)))
 }
 
 /// LE GESTE QUI OUVRE LA DEMANDE (`valeurs-illisibles`), le meme sous chaque refus qui y renvoie.
@@ -226,8 +161,8 @@ pub(crate) fn la_demande() -> crate::ecran::AOuvrir<crate::SansCharge> {
     crate::ecran::AOuvrir { dit: "Saisir de nouveau".to_string(), route: Route::ValeursIllisibles, charge: crate::SansCharge {} }
 }
 
-/// Le geste qui ouvre la demande, si le refus `e` y renvoie : celui de `refus_d_attente`, ou tout refus de sa classe
-/// (`Classe::ValeurARedire`), comme l'etat de la DSN d'un mois qui attend le NIC (`compagnie::etat_dsn::du_mois`).
+/// Le geste qui ouvre la demande, si le refus `e` y renvoie : celui qu'il porte deja, ou tout refus de sa classe
+/// (`Classe::ValeurARedire`).
 pub(crate) fn demande_du_refus(e: &socle::echec::Echec) -> Option<crate::ecran::AOuvrir<crate::SansCharge>> {
     match e.forme_a_part::<crate::enveloppe::APart>().and_then(|a| a.redire.as_ref()) {
         Some(d) => Some(d.clone()),
@@ -336,7 +271,7 @@ impl Dite for ValeursIllisibles {
 /// La demande : chaque valeur qui ne se lit plus.
 fn demande(ctx: &Contexte) -> R<ValeursIllisibles> {
     let mut valeurs = Vec::new();
-    for a in en_attente_toutes(ctx) {
+    for a in ctx.a_redire() {
         let nom = a.fiche.nom();
         let ecrite = ecrite_dite(a.case, &a.valeur);
         let depuis_dit = match a.depuis {
@@ -345,7 +280,7 @@ fn demande(ctx: &Contexte) -> R<ValeursIllisibles> {
         };
         let phrase = format!(
             "{}, {}{} : « {} » ne se lit plus. La saisir de nouveau, ou dire qu'elle est vide.",
-            capitale(&la_fiche(ctx, &a.fiche)),
+            capitale(&ctx.fiche_dite(&a.fiche)),
             libelle_dit(nom, a.case)?,
             depuis_dit,
             ecrite

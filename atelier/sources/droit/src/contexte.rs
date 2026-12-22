@@ -1312,20 +1312,6 @@ impl std::ops::Deref for EntrepriseDuDocument {
     }
 }
 
-/// LA PREUVE QUE RIEN N'ATTEND D'ETRE SAISI DE NOUVEAU : aucune valeur des fiches de la compagnie n'est illisible
-/// (`fiche::NonLu::Valeur`). Ce qui calcule la prend en argument (une paie, `engagement::calcul` ; les etats du mois,
-/// les rappels, le mois a ouvrir, les corrections, `routes`) : sans elle, cela ne compile pas. Seul
-/// `Contexte::rien_n_attend` la fabrique, apres avoir regarde les fiches. Elle vit le temps du `Contexte` qu'elle a
-/// regarde (`'c`) : elle ne lui survit pas, et ne passe pas a une compagnie relue apres lui.
-#[derive(Debug, Clone, Copy)]
-pub struct RienNAttend<'c>(std::marker::PhantomData<&'c Contexte>);
-
-/// LES VALEURS QUI ATTENDENT D'ETRE SAISIES DE NOUVEAU (chacune une `fiche::NonLu::Valeur`, dans l'ordre des fichiers) :
-/// ce que rend `Contexte::rien_n_attend` a la place de la preuve, de quoi composer le refus qui renvoie a la demande
-/// (`routes::redire`).
-#[derive(Debug, Clone)]
-pub struct ValeursEnAttente(pub Vec<crate::fiche::NonLu>);
-
 /// Les donnees de la compagnie, lues une fois, et resolues a une date (`lue_au`).
 #[derive(Debug, Clone)]
 pub struct Contexte {
@@ -2145,14 +2131,42 @@ PSS_H_METROP).",
         out
     }
 
-    /// RIEN N'ATTEND-IL D'ETRE SAISI DE NOUVEAU ? La seule fabrique de la preuve que ce qui calcule exige
-    /// (`RienNAttend`) : aucune valeur des fiches n'est illisible. Sinon, les valeurs qui attendent, dans l'ordre des
-    /// fichiers, de quoi composer le refus (`routes::redire`).
-    pub fn rien_n_attend(&self) -> Result<RienNAttend<'_>, ValeursEnAttente> {
-        let valeurs: Vec<crate::fiche::NonLu> = self.non_lus().into_iter().filter(|n| matches!(n, crate::fiche::NonLu::Valeur { .. })).collect();
-        match valeurs.is_empty() {
-            true => Ok(RienNAttend(std::marker::PhantomData)),
-            false => Err(ValeursEnAttente(valeurs)),
+    /// LES VALEURS A SAISIR DE NOUVEAU : celles des fiches que le type de leur case ne lit plus, dans l'ordre des fichiers.
+    pub fn a_redire(&self) -> Vec<crate::fiche::ValeurARedire> {
+        crate::fiche::valeurs_a_redire(self.non_lus())
+    }
+
+    /// CE QUI SE FAIT DE CES SALARIES ET DE CES SPECTACLES ATTEND-IL UNE VALEUR A SAISIR DE NOUVEAU ? Lue vide, elle fausserait
+    /// en silence ce qui la lit : une paie (`fiche::CeQueRegleUneCase::LaPaie`) ou un ecrit (`UnEcrit`), dit par `quoi`,
+    /// refuse (`Classe::ValeurARedire`), et lui seul, tant qu'une case qu'il lit ne se lit pas dans la fiche de
+    /// l'employeur, de l'un de ces salaries ou de ces spectacles. Le reste se fait.
+    pub fn exiger_lisible<'a>(&self, quoi: crate::fiche::CeQueRegleUneCase, salaries: impl IntoIterator<Item = &'a IdSalarie>, spectacles: impl IntoIterator<Item = &'a IdSpectacle>) -> R<()> {
+        use crate::fiche::{a_redire, FicheNommee};
+        let f = &self.lu;
+        let mut attend = a_redire(&*f.entreprise, &FicheNommee::Entreprise);
+        for k in salaries {
+            attend.extend(f.salaries.fiches.get(k).into_iter().flat_map(|s| a_redire(s, &FicheNommee::Salarie(k.clone()))));
+        }
+        for k in spectacles {
+            attend.extend(f.spectacles.fiches.get(k).into_iter().flat_map(|s| a_redire(s, &FicheNommee::Spectacle(k.clone()))));
+        }
+        match attend.iter().find(|v| v.arrete(quoi)) {
+            None => Ok(()),
+            Some(v) => Err(socle::echec::erreur(socle::echec::Classe::ValeurARedire, format!("Une valeur de {} ne se lit plus : la saisir de nouveau.", self.fiche_dite(&v.fiche)))),
+        }
+    }
+
+    /// « la fiche de l'employeur », « la fiche de Solène Marchetot » (sa cle, si elle ne le nomme pas), « la fiche du
+    /// spectacle « Titre » ».
+    pub fn fiche_dite(&self, f: &crate::fiche::FicheNommee) -> String {
+        use crate::fiche::FicheNommee;
+        match f {
+            FicheNommee::Entreprise => "la fiche de l'employeur".to_string(),
+            FicheNommee::Salarie(k) => format!("la fiche de {}", self.nomme(k)),
+            FicheNommee::Spectacle(k) => match self.spectacles.get(k).and_then(|s| s.titre.clone()) {
+                Some(t) => format!("la fiche du spectacle « {} »", t),
+                None => format!("la fiche du spectacle {}", k),
+            },
         }
     }
 
@@ -2224,7 +2238,8 @@ PSS_H_METROP).",
         }
         let mut trouves: Vec<&IdSalarie> = Vec::new();
         for (cle, s) in &self.salaries {
-            let (n, p) = (exige(&s.nom, "nom")?, exige(&s.prenom, "prenom")?);
+            // Une fiche sans nom ou sans prenom ne se trouve pas par son nom, et n'empeche pas de trouver les autres.
+            let (Some(n), Some(p)) = (s.nom.portee(), s.prenom.portee()) else { continue };
             let ensemble = [cle_recherche(&n), cle_recherche(&p), cle_recherche(&format!("{} {}", n, p)), cle_recherche(&format!("{} {}", p, n))];
             if ensemble.contains(&q) {
                 trouves.push(cle);
@@ -2282,8 +2297,9 @@ PSS_H_METROP).",
             if !s.archivee() {
                 continue;
             }
-            let (n, p) = (exige(&s.nom, "nom")?, exige(&s.prenom, "prenom")?);
-            let ressemble = [p.as_str(), n.as_str(), cle.as_str()].iter().any(|x| {
+            // Une fiche sans nom ou sans prenom ne se trouve pas par son nom, et n'empeche pas de trouver les autres.
+            let (Some(n), Some(p)) = (s.nom.portee(), s.prenom.portee()) else { continue };
+            let ressemble = [p, n, cle.as_str()].iter().any(|x| {
                 let c = cle_recherche(x);
                 c.starts_with(&q) || levenshtein(&q, &c) <= 3
             });

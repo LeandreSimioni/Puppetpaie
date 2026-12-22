@@ -1389,9 +1389,9 @@ pub(crate) fn statut_de(sal: &ChampsSalarie) -> R<Statut> {
 /// reconstitution se refait sur ce plafond. Sa garantie, calculee sur le mois sans les jours d'arret parmi les jours sans
 /// remuneration (`maintien::Reconstitution::arrets`), est la meme aux deux passages ; les jours rendus le restent.
 ///
-/// `_rien_n_attend` : aucune valeur des fiches n'attend d'etre saisie de nouveau (`droit::contexte::RienNAttend`) ; sans
-/// cette preuve, rien ne se calcule.
-pub(crate) fn calculer_apres(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie, _rien_n_attend: droit::contexte::RienNAttend) -> R<Paie> {
+/// Une valeur que cette paie lit et qui ne se lit plus la ferme, et elle seule (`Contexte::exiger_lisible`).
+pub(crate) fn calculer_apres(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> R<Paie> {
+    ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::LaPaie, [&eng.salarie], &eng.spectacle)?;
     // Ce qui manque a son indemnite kilometrique ferme sa paie, et elle seule (`crate::kilometres_au_bareme`).
     if let Some(manque) = &eng.kilometres_a_dire {
         return Err(manque.clone());

@@ -428,16 +428,14 @@ pub(crate) fn info_des_etablissements(ctx: &Contexte) -> R<Option<String>> {
 /// recalcule au taux en vigueur, validee ou non. Apres l'ecriture de la fiche Employeur, ses lignes AT/MP (le siege et
 /// chaque autre etablissement) se comparent a celles qu'`avant` lisait ; si l'une a change, chaque salarie rouvre ce qui
 /// n'est pas parti a partir du mois de la plus ancienne (`engagement::etats::rouvrir_ce_qui_n_est_pas_parti`), dans la
-/// meme marche. Ce qui est parti ne bouge pas : l'avertissement de l'enregistrement le dit. Tant qu'une valeur d'une fiche
-/// attend d'etre saisie de nouveau (`redire`), rien ne se calcule.
+/// meme marche. Ce qui est parti ne bouge pas : l'avertissement de l'enregistrement le dit.
 pub(crate) fn recalculer_ce_qui_n_est_pas_parti(avant: &Contexte) -> R<()> {
     let relu = mur::relu(avant)?;
     let Some(depuis) = premier_changement(avant.entreprise_brute(), relu.entreprise_brute()) else { return Ok(()) };
-    let Ok(rien_n_attend) = relu.rien_n_attend() else { return Ok(()) };
     let compagnie = engagement::variables::variables_de_la_compagnie(&relu.lu);
     let departs = envois::journal::lu(&relu.racine)?.departs;
     let a_partir_de = depuis.map(|j| socle::mois::Mois::du_jour(&j));
-    match engagement::etats::rouvrir_ce_qui_n_est_pas_parti(&relu, &compagnie, a_partir_de, &departs, rien_n_attend)?.into_iter().next() {
+    match engagement::etats::rouvrir_ce_qui_n_est_pas_parti(&relu, &compagnie, a_partir_de, &departs)?.into_iter().next() {
         Some(e) => Err(e),
         None => Ok(()),
     }

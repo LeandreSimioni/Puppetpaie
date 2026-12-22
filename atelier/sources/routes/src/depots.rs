@@ -59,7 +59,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: DPAE_DE_L_EXEMPLE,
         rend: "le fichier (mode, mois, deja_depose, repetition : où en est son test), phrase, demande (du mot de passe, avant le dépôt réel) ; la boîte : titre (la déclaration et son mois), fermer, encarts (d'une DSN, l'encart de son état en tête : prête, à faire, bloquée ou déposée, ce qu'elle est, et chaque chose vraie, la comparaison à la paie, les avertissements de son écriture, le test, ce qui ferme le réel ; d'une DPAE, ce qu'elle déclare, ce que l'écriture a dit, où en est son test, pourquoi le réel n'est pas ouvert), tableaux (d'une DSN, les contrats, puis les prélèvements, organisme, montant et date, ce qu'ils paient et ce qui fixe la date dans le « i », et leur total ; d'une DPAE, les embauches), rangs (les contrats de la paie absents du fichier ; ce que le certificat dit de chaque personne), gestes, à la fin (« Voir le fichier », fichier-de-la-declaration, son mois et son nom ; puis les dépôts ouverts maintenant, chacun un geste de deposer : le principal par son rang, le test, ou le réel une fois le test conforme ; le réel sans test, avec son motif), attendre (un test qui attend son compte rendu : bilan-repetition, sa charge, dans relire_ms ; puis relire)",
         refus: &[ILLISIBLE_FICHIER, MANQUE, OPERATION, CASE_EXIGEE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 300,
         ecran: Ecran::Boite(Place::Paie),
@@ -79,7 +78,6 @@ pub const ROUTES: &[Fiche] = &[
             Refus { classe: Classe::Illisible, corriger: "l'archive de l'exercice, que la phrase dit illisible" },
             Refus { classe: Classe::Disque, corriger: "le fichier, que la phrase dit illisible" },
         ],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 120,
         // La boîte du dépôt la rend en geste (« Voir le fichier »), et la frise d'un mois en action (le fichier envoyé) :
@@ -100,7 +98,6 @@ pub const ROUTES: &[Fiche] = &[
             OPERATION,
             CASE_EXIGEE,
         ],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Engage,
         phrase: 400,
         // `depot-apercu` la rend en gestes (`depots_ouverts`).
@@ -113,7 +110,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"quoi":"dpae"}"#,
         rend: "fini, passe, refuse, a_dire (ce que le relevé a à dire : incidents, a_faire), phrase et couleur ; pas tranché, dans les dix minutes du dépôt : apres (attendre), la relire dans relire_ms",
         refus: &[MANQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 80,
         // Le bandeau la suit après un dépôt réel parti en fond (`envois_en_fond::a_suivre`).
@@ -126,7 +122,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: DPAE_DE_L_EXEMPLE,
         rend: "etat (testee : le réel peut partir ; en_test ; test_refuse, et son motif ; ecrite), titre et phrase de l'encart, conforme, a_dire (ce que le relevé a à dire : incidents, a_faire) ; en test, dans les cinq minutes du test : apres (attendre), la relire dans relire_ms",
         refus: &[ILLISIBLE_FICHIER, MANQUE, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 500,
         // La boîte du dépôt l'appelle quand elle attend le compte rendu du test (`attendre`).
@@ -768,7 +763,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     // LES DPAE A FAIRE DU MOIS (`Moteur::embauches_a_declarer`, la seule liste) : une embauche deja partie en DPAE
     // reelle, ou un contrat en cours depuis un mois precedent (sa DPAE part avec son premier mois), n'y est pas ; celle que
     // sa carte ne laisse pas lire y est a part. Seules les embauches a faire se lisent : une autre carte ne les ferme pas.
-    let liste = crate::etapes::Moteur::nouveau(ctx, compagnie).embauches_a_declarer(Some(le_mois), crate::redire::preuve(ctx)?)?;
+    let liste = crate::etapes::Moteur::nouveau(ctx, compagnie).embauches_a_declarer(Some(le_mois))?;
     let illisibles = liste.refusees;
     let a_faire: BTreeSet<(IdSalarie, NumeroContrat)> = liste.dues.into_iter().map(|e| (e.salarie, e.numero)).collect();
     data.engagements.retain(|c| a_faire.iter().any(|(s, n)| c.salarie.as_ref() == Some(s) && c.numero.as_ref() == Some(n)));
@@ -817,9 +812,10 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     // la phrase dit ce qui lui manque ; les autres partent, sous un nom a la minute (ce qui reste partira a cote). Quand
     // aucune ne peut partir, l'ecriture refuse et nomme tout ce qui manque (`dpae::enregistrements`).
     let mut attendent = String::new();
+    let lisible = |p: &Paie| ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, [&p.salarie.id], None);
     if selection.is_none() {
         let manque = |p: &Paie| -> R<bool> {
-            Ok(declarations::champs::refus_des_manques(declarations::champs::ActeExigeant::Dpae, &[declarations::dpae::fiche_a_juger(&p.salarie)], &[])?.is_some())
+            Ok(lisible(p).is_err() || declarations::champs::refus_des_manques(declarations::champs::ActeExigeant::Dpae, &[declarations::dpae::fiche_a_juger(&p.salarie)], &[])?.is_some())
         };
         let mut sans: Vec<&Paie> = Vec::new();
         let mut avec: Vec<&Paie> = Vec::new();
@@ -835,6 +831,11 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
             if let Some((_, dit)) = declarations::champs::manques_dits(declarations::champs::ActeExigeant::Dpae, &fiches, &[])? {
                 attendent = format!(" En attente, il manque {}.", dit);
             }
+            for p in &sans {
+                if let Err(e) = lisible(p) {
+                    attendent.push_str(&format!(" En attente : {}", e.phrase));
+                }
+            }
             retenues = avec;
             marque = marque_a_la_minute();
         }
@@ -842,6 +843,11 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
             attendent.push_str(&format!(" En attente : {}", x.refus.phrase));
             marque = marque_a_la_minute();
         }
+    }
+
+    // Une valeur a saisir de nouveau que la DPAE porte la refuse (`Contexte::exiger_lisible`).
+    for p in &retenues {
+        lisible(p)?;
     }
 
     // RETOURS WINDOWS, D : DEUX LIGNES IDENTIQUES d'une saisie declareraient deux fois la meme embauche : la DPAE ne se
@@ -1065,7 +1071,7 @@ pub fn designee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Designat
         // partie. Une DSN refusee au bilan n'est pas partie (regle 5).
         let nic = d.nic();
         let e = compagnie::etat_dsn::du_mois(ctx, le_mois, nic)?;
-        if e.deposee() && !e.refusee() && !crate::etapes::Moteur::nouveau(ctx, compagnie).etat_remplacement(le_mois, nic, crate::redire::preuve(ctx)?)?.a_envoyer {
+        if e.deposee() && !e.refusee() && !crate::etapes::Moteur::nouveau(ctx, compagnie).etat_remplacement(le_mois, nic)?.a_envoyer {
             if let Some(c) = partie(ctx, d, le_mois)? {
                 return Ok((c, DitALEcriture::default()));
             }

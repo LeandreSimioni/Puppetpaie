@@ -67,7 +67,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"mois":"2026-11"}"#,
         rend: "un écran qui s'ouvre en boîte : titre (et le mois), fermer, mois ; encarts (la signature d'un clic, ou pourquoi rien ne part et où poser la signature de l'employeur ; une compagnie fictive ; ce qui empêche de lire les contrats et les incidents du relevé ; un avenant parti qui n'est plus à signer ; comment la liste se lit ; rien à faire partir) ; rangs, un par contrat du mois qui se fait signer ici (titre : son nom et sa période ; pastille : où en est son papier, à faire signer, à refaire signer, envoyé ou imprimé et son jour, signé et son jour, ou la question d'un papier imprimé, « pas de courriel : à imprimer » quand il manque ; gestes : voir le papier tel qu'il partirait, papier-apercu ; actions : ouvrir le papier parti ou signé, piece-partie, et ses autres versions, versions-du-contrat ; coche : sa case, quand il a une part dans un bouton du bas ou pose sa question, cle, cochee d'avance quand il est à envoyer, part (ce qu'il ajoute, coché, à chaque bouton du bas, case par case : contrats, avenants, renvois, recus, retires), question (un papier imprimé qui se refait : titre, texte, question, et ses réponses, chacune son libellé, puis l'étape qu'elle fait d'abord, ou la part qu'elle ajoute)) ; gestes (les boutons du bas, chacun sur les contrats cochés, chacune de ses cases remplie de leur part : noter signé et noter non signé par contrat-recu, imprimer par contrats-imprimer, envoyer / réenvoyer à la signature par demander-signature, quand la boîte et la signature de l'employeur sont posées, principal, demande du mot de passe ; chacun route, charge, libellé, rang, cases, valeurs) ; releve (la boîte liée : le relevé fait à l'ouverture, attendues, recues, incidents, resume ; les signatures arrivées sont dans l'état des contrats, leur phrase en tête des phrases)",
         refus: &[MANQUE, ILLISIBLE, CASE_EXIGEE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Boite(Place::Paie),
@@ -81,7 +80,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"mois":"2026-11","contrats":[{"salarie":"FULLER","debut":"2026-11-27"}]}"#,
         rend: "phrase, a_regarder (le PDF, dans le dossier des aperçus, celui des aperçus des modèles, hors des sorties du mois ; rien n'est parti, rien n'est noté), apres (garder : l'écran reste)",
         refus: &[Refus { classe: Classe::Refuse, corriger: "un seul papier, un contrat ou un avenant que signature-apercu rend à envoyer" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Paie),
@@ -100,7 +98,6 @@ pub const ROUTES: &[Fiche] = &[
             MANQUE,
             CASE_EXIGEE,
         ],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Engage,
         phrase: 600,
         ecran: Ecran::Geste(Place::Paie),
@@ -112,7 +109,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"mois":"2026-11","salarie":"FULLER","numero":"FU1.26.01","acte":"contrat-signature"}"#,
         rend: "la boîte du carré de l'acte, un écran qui s'ouvre en boîte : phrase (chaque pièce partie et son jour), titre, fermer ; encarts (un contrat qui n'est plus le bon) ; rangs : d'abord celui du carré, quand le mois montre l'engagement (dit : son spectacle ou la nature de son contrat, sa période, et, quand rien n'est parti, ce qui se dit sans pièce ; etat : la phrase du carré ; dossiers : celui d'un contrat signé ailleurs, ce qu'on y dépose et ce qui l'ouvre ; actions : ses gestes, chacun son libellé, son survol (titre), sa route, sa charge et son rang), ou, quand il manque de quoi calculer l'état du mois, son etat dit ce qui manque et les pièces se montrent quand même ; puis un rang par fichier parti, lu au journal : titre (ce qu'il est), dit (quand ; pour une DPAE, ce qu'elle a déclaré pour ce salarié, relu du fichier : quand elle a été écrite, l'embauche et son contrat, son NIR ou son absence, ou que le fichier ne se relit pas ou ne le déclare pas ; et absente : la phrase d'un fichier qui n'est plus là), actions (Ouvrir, le geste second qui ouvre la pièce telle qu'elle est partie)",
         refus: &[MANQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Boite(Place::Paie),
@@ -124,7 +120,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"salarie":"FULLER","debut":"2026-11-27","numero":"FU1.26.01"}"#,
         rend: "un écran qui s'ouvre en boîte : titre (le contrat comme l'avenant le nomme), fermer, se_ferme_apres_un_geste (l'avenant parti, la boîte se ferme) ; encarts (ce que l'avenant change ; celui qu'il remplace ; sans signature de l'employeur, pourquoi rien ne part) ; rangs : le contrat (titre : son salarié, son spectacle, sa période ; dit : signé, envoyé ou signé hors du logiciel, et chaque avenant déjà parti ; dossiers : celui du PDF d'un contrat signé hors du logiciel ; actions : ce qui est parti, pieces-parties, aucune sans numéro), puis une modification chacun (titre : l'article ; dit : l'ancien texte et le nouveau, cités, ou ce qui change en clair) ; cases (avenants : l'avenant et sa date d'effet, proposée d'abord ; aucune sans envoi) ; gestes, qui prennent la case : voir l'avenant tel qu'il partirait (papier-apercu ; aucun quand rien ne change), l'envoyer (demander-signature, principal, demande du mot de passe ; aucun quand rien ne change, sans boîte courriel ou sans signature de l'employeur)",
         refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié, le début et le numéro d'un contrat signé, ici ou hors du logiciel (un contrat parti pas signé se refait)" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Boite(Place::Paie),
@@ -136,7 +131,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"mois":"2026-11","contrats":[{"salarie":"SVOBODA","debut":"2026-11-02"}]}"#,
         rend: "phrase, fichier_ecrit (le PDF à imprimer, dans sorties/<mois>/envoi/ : son chemin, son adresse, qui se télécharge, et son dossier, qui s'ouvre ; à savoir : ce qui ne part pas), fichiers (chaque pièce partie), contrats et avenants partis",
         refus: &[CONTRAT_ECRIT, MANQUE, CASE_EXIGEE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         // `signature-apercu` la rend en geste.
@@ -149,7 +143,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"mois":"2026-11","recus":[{"salarie":"FULLER","debut":"2026-11-27"}]}"#,
         rend: "phrase, notes (chacune : phrase, salarie, debut, recu)",
         refus: &[OPERATION, MANQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 200,
         ecran: Ecran::Geste(Place::Paie),
@@ -161,7 +154,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"mois":"2026-11","salarie":"FULLER","debut":"2026-11-27","numero":"FU1.26.01"}"#,
         rend: "un écran qui s'ouvre en boîte, par-dessus la boîte des contrats d'où on l'ouvre : phrase, titre, fermer ; rangs, la frise des versions, de la plus ancienne à la présente : chaque version (titre ; dit : son jour, les changements depuis la précédente, ce qui est parti d'autre sur elle (DPAE, documents, DSN, signalement), ou, sur celle qui vaut, qu'elle est celle d'aujourd'hui ; actions : revenir, le geste qui y fait revenir la carte), puis chaque papier parti sur elle (sa pastille ; actions : réimprimer, noter signé ou pas signé) ; une version où aucun terme ne change ne se montre pas, ses papiers et ce qui est parti sur elle vont à la précédente",
         refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié, le début et le numéro d'un contrat validé" }, MANQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 600,
         ecran: Ecran::Boite(Place::Paie),
@@ -173,7 +165,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"mois":"2026-11","salarie":"FULLER","debut":"2026-11-27","numero":"FU1.26.01","version":1}"#,
         rend: "phrase : la carte du mois reprend la version, en brouillon ; « Modifier l'engagement » l'enregistre",
         refus: &[Refus { classe: Classe::Refuse, corriger: "un contrat validé, une version qu'il a et qui garde sa saisie, un mois où elle a une carte" }, OPERATION, MANQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 200,
         ecran: Ecran::Geste(Place::Paie),
@@ -2624,9 +2615,7 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
     // quand meme. Une panne n'est pas un manque : elle remonte.
     let compagnie = variables_de_la_compagnie(&ctx.lu);
     let mut ecran = crate::ecran::EcranRendu::vide();
-    // La route ne se sert pas pendant la demande (`PendantLaDemande::Refusee`) : rien n'attend, le barrage l'a dit.
-    let rien_n_attend = crate::redire::preuve(ctx)?;
-    let titre = match Moteur::nouveau(ctx, &compagnie).ligne_d_un_engagement(c.mois, &numero, le_salarie.as_ref(), rien_n_attend) {
+    let titre = match Moteur::nouveau(ctx, &compagnie).ligne_d_un_engagement(c.mois, &numero, le_salarie.as_ref()) {
         Ok(ligne) => match ligne.and_then(|l| crate::etapes::boite_du_carre(&l, &crate::envois_en_fond::EnvoisDuMois::de(&ctx.racine, c.mois), c.acte)) {
             Some(b) => {
                 let titre = b.titre.clone();

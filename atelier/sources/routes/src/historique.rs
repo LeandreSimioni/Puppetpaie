@@ -19,13 +19,13 @@ use crate::SansCharge;
 use droit::contexte::Contexte;
 use socle::mode::Mode;
 use envois::reprise_journal::DepotVu;
-use socle::echec::R;
+use socle::echec::{Classe, R};
 
 pub(crate) const ANNEE: Legende = dit("Année", "l'année, AAAA");
 
 /// Une lecture sans charge, qui nourrit l'ecran de l'Historique.
 const fn lecture(route: Route, geste: &'static str, rend: &'static str) -> Fiche {
-    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, refus: &[OPERATION], acte: Acte::Lit, phrase: 0, ecran: Ecran::Lecture, pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee }
+    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, refus: &[OPERATION], acte: Acte::Lit, phrase: 0, ecran: Ecran::Lecture }
 }
 
 /// Les routes de ce module, et leurs fiches.
@@ -37,13 +37,11 @@ pub const ROUTES: &[Fiche] = &[
         exemple: "{}",
         rend: "l'écran : la reprise du journal (s'il reste des dépôts à reprendre), qui se déplie ; les mois, les plus récents d'abord, une poignée, un rang chacun (sa pastille, sa DSN, ses documents ; actions : le reprendre ; déplié, historique-mois ; tant qu'une valeur d'une fiche attend, ce qui est écrit s'y lit, sa pastille, son dépôt, ses documents, et ce qui se calcule, le reprendre, cède la place à la phrase qui dit ce que le mois attend et à redire, le geste qui ouvre la demande : dit, route valeurs-illisibles, charge), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (mois_anciens : ces mois seuls) ; les années (gestes : l'export compta, clore ou rouvrir ; le dossier des archives) ; les corrections, par mois d'origine (tant qu'une valeur d'une fiche attend, un rang qui dit le refus de regularisations à leur place, et son redire) ; à la fin, le journal des gestes, qui se déplie",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(Place::Historique),
     },
     Fiche {
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         ..lecture(
             Route::Exercices,
             "Lister les années : leurs DSN, leur clôture, leur export comptable.",
@@ -58,7 +56,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"annee":2025}"#,
         rend: "annee, archive, fichiers, empreinte, manques (ce qui n'a pu s'archiver) ; rouverte : etait_clos_depuis",
         refus: &[OPERATION, MANQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         // `historique-ecran` la rend en geste sur chaque année : la clore, ouverte ; la rouvrir, close.
@@ -71,7 +68,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"annee":2026,"apercu":true}"#,
         rend: "l'année, ses mois, les totaux ; le fichier écrit et sa boîte (fichier_ecrit : ce qu'il faut savoir, le télécharger, ouvrir son dossier, et encarts : chaque paie restée hors du journal, avec la case qui la règle, remplir) ; en aperçu, avertissements et encarts",
         refus: &[MANQUE, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         // `historique-ecran` la rend en geste sur chaque année.
@@ -84,7 +80,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "ce qui se reprend, ligne par ligne ; l'écran : ce qu'est la reprise, un rang par dépôt à reprendre (quand, son mois, qui l'a déposé, sa pastille), le geste qui les reprend (journal-reprendre)",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         // `historique-ecran` la deplie sous le rang de la reprise.
@@ -97,7 +92,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "ce qui a été repris, ligne par ligne (la forme de journal-reprise)",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         // `journal-reprise` la rend en geste, tant qu'il reste à reprendre.
@@ -115,7 +109,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::Regularisations => {
             let SansCharge {} = charge.lire()?;
-            en_json(regularisations(ctx, crate::redire::preuve(ctx)?)?)
+            en_json(regularisations(ctx)?)
         }
         Route::Cloture => en_json(cloture(ctx, charge.lire()?)?),
         Route::ExportCompta => en_json(crate::gestes::exercice_ecrit::export_compta_route(ctx, charge.lire()?)?),
@@ -254,10 +248,11 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
     }
     let dossier = crate::ecran::DossierDuRang { dit: String::new(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: documents::DossierHorsDuMois::Exercices.sous(&ctx.racine) }, ouvrir: DOSSIER_DES_ARCHIVES };
     rangs.push(RangDeLEcran { dossiers: vec![dossier], ..RangDeLEcran::dit(ARCHIVES_DES_EXERCICES.to_string(), Vec::new()).dans(L_ANNEE) });
-    // Les corrections, par mois d'origine : elles recalculent des paies, donc prennent la preuve que rien n'attend
-    // (`redire::preuve`) ; sans elle, le refus reste sur leur rang, avec le geste qui ouvre la demande.
-    let corrections = match crate::redire::preuve(ctx) {
-        Ok(rien_n_attend) => regularisations(ctx, rien_n_attend)?.corrections,
+    // Les corrections, par mois d'origine ; une valeur a saisir de nouveau laisse son refus sur leur rang, avec le geste
+    // qui ouvre la demande.
+    let corrections = match regularisations(ctx) {
+        Ok(r) => r.corrections,
+        Err(e) if e.classe != Some(Classe::ValeurARedire) => return Err(e),
         Err(e) => {
             let redire = crate::redire::demande_du_refus(&e);
             rangs.push(RangDeLEcran { redire, ..RangDeLEcran::dit(e.phrase, Vec::new()).dans(LES_CORRECTIONS) });
@@ -409,13 +404,11 @@ struct CorrectionDite {
 
 /// La route `regularisations` : par mois d'origine, les corrections que la page montre
 /// (`crate::regularisation::corrections_du_mois`) : celles deja portees par la DSN d'un mois suivant, puis celles a porter.
-/// `rien_n_attend` : la preuve qu'aucune valeur d'une fiche n'attend d'etre saisie de nouveau, que les corrections exigent
-/// (`corrections_du_mois`).
-fn regularisations(ctx: &Contexte, rien_n_attend: droit::contexte::RienNAttend) -> R<Regularisations> {
+fn regularisations(ctx: &Contexte) -> R<Regularisations> {
     let mut out = Vec::new();
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for mois in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))? {
-        let (a_porter, portees) = crate::regularisation::corrections_du_mois(ctx, compagnie, mois, rien_n_attend)?;
+        let (a_porter, portees) = crate::regularisation::corrections_du_mois(ctx, compagnie, mois)?;
         let dite = |correction, etat: &'static str, fait: bool| CorrectionDite { correction, etat, pastille: socle::ecran::Pastille::de(if fait { socle::ecran::EtatDEcran::Fait } else { socle::ecran::EtatDEcran::AFaire }, etat) };
         let mut corrections: Vec<CorrectionDite> = portees.into_iter().map(|c| dite(c, "portée", true)).collect();
         corrections.extend(a_porter.into_iter().map(|c| dite(c, "à porter", false)));

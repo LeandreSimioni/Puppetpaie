@@ -49,7 +49,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"mois":"2026-11"}"#,
         rend: "pieces : chaque pièce de l'écran du mois (cartes, contrats_en_cours, apercu, imprevus, dus, etats_des_engagements, etat_du_mois), avec la route et la charge qui la rendent ; lectures : la réponse de ces routes, une entrée par route (l'aperçu d'un mois sans paie n'y est pas : il se demande à sa route) ; pendant qu'une valeur d'une fiche attend d'être saisie de nouveau, chaque lecture répond ou refuse comme sa route, et le refus reste sur sa pièce",
         refus: &[ILLISIBLE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         ecran: ECRAN,
@@ -61,7 +60,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "le mois à ouvrir et son écran, aujourdhui, les lectures de l'ouverture (etat, echeancier, rappels…), signalements (le bouton « Un problème, une idée ? » : titre, survol, reponses_dit ; sa boîte se lit quand il se clique) ; pendant qu'une valeur d'une fiche attend d'être saisie de nouveau, chaque lecture répond ou refuse comme sa route, et le refus reste sur sa pièce",
         refus: &[ILLISIBLE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::PieceAvancee(Place::Paie),
@@ -73,7 +71,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"mois":"2026-11"}"#,
         rend: "engagements (une ligne chacun ; un engagement validé qu'on ne modifie pas, sa ligne fermée, ce qu'elle montre : nom, pour_quoi (son spectacle, sinon la nature de son contrat), valide, ses carrés (chacun son nom, son état, sa couleur, sa phrase au survol, ce qui lui reste), repris_dit, numero_dit, validee_dit, voir (ce que fait un clic, l'ouvrir), copier (le geste du « … », qui le copie pour un autre salarié) ; avec engagement, la seule carte qu'on ouvre, ou un engagement en saisie ou modifié, sa ligne entière : en plus, ses carrés avec leur geste (celui des Documents ouvre la boîte de ses seuls documents, envoi-apercu sur son salarié) et leur lien (le geste qui ouvre sa boîte : pieces-parties ; celui des Documents, « Voir le bulletin » : apercu-du-bulletin), versions (sa phrase, et ouvrir : la lecture qui les montre, versions-du-contrat), valide_dit, gestes : ceux de sa carte ouverte, en brouillon retirer, et valider quand rien ne lui manque, validé retirer, imprevu (la porte des imprévus, qu'une carte en brouillon n'a pas : son libelle, et la charge que reçoit la boîte de chacun des choix de porte de la route imprevus, salarie et carte_numero), et dès qu'une case a changé annuler et modifier, à qui l'on ajoute les changements), non_actifs ; une ligne ouverte est une carte (sorte ecrite, engagement, gestes, etats : sa ligne entière) ; avec engagement, phrase et carte seulement : la carte qu'on ouvre, la même que chaque geste d'une carte rend (sorte : retiree, neuve, ecrite ; ecrite : engagement, gestes, toujours, et etats, ou refus à leur place) ; l'écran ne la montre pas : refus) ; un envoi en fond de ce mois en cours se dit « en cours d'envoi » à la place des gestes de son étape",
         refus: &[ILLISIBLE, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 160,
         ecran: ECRAN,
@@ -85,7 +82,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"mois":"2026-11"}"#,
         rend: "phrase, mois, titre, note (ce qui est coché d'avance, ou que tout est déclaré), embauches (chacune nom, embauche_dit : son spectacle et sa date d'embauche, numero_dit, choix : s'il se coche, s'il est coché d'avance, grisé, son état et sa couleur, sa phrase, part : ce qu'il ajoute coché à la case engagements du geste d'envoi, parti : ce qui est parti pour sa DPAE et ce qui en est revenu, et date_changee : une date d'embauche changée depuis sa DPAE), heure quand quelque chose se coche, envoyer : le geste qui envoie les embauches cochées, rien, fermer ; une DPAE en fond en cours d'envoi se dit « en cours d'envoi » à la place de son choix",
         refus: &[ILLISIBLE, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         // Le geste « Déclarer les embauches » des étapes du mois l'ouvre en boîte (`etapes::les_dpae`).
@@ -98,7 +94,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"mois":"2026-11"}"#,
         rend: "les groupes de chaque étape : état, compte, phrase, échéance, et le geste d'un clic (sa route, sa charge, puis, son libellé ; une étape d'où un envoi part en fond dit « en cours d'envoi » à la place de son geste) ; ou_en_est, le cadre sous le mois (titre, dernier : l'encart du dernier fait du mois et de ce qui en est revenu, dans son ton, prochaine : la prochaine étape et son échéance) ; envois (ce qui part en fond de ce mois : etat et phrase, en cours, parti, ou échoué et le geste qui le refait ; avertissements)",
         refus: &[ILLISIBLE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         ecran: ECRAN,
@@ -192,7 +187,7 @@ fn du_mois<'a>(racine: &Path, etats: &'a crate::etapes::LesDeuxEtats, envois: cr
 /// LES ETAPES DE `mois` TELLES QU'`etat-du-mois` LES REND, ou son refus a leur place : ce que l'ecriture d'une carte
 /// (`enregistrer-saisie`) rend avec elle, pour que la page les peigne sans relire le mois.
 pub(crate) fn etapes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois) -> Reponse {
-    let lu = crate::redire::preuve(ctx).and_then(|p| crate::etapes::les_deux_etats(ctx, compagnie, mois, p)).and_then(|etats| {
+    let lu = crate::etapes::les_deux_etats(ctx, compagnie, mois).and_then(|etats| {
         let dit = du_mois(&ctx.racine, &etats, crate::envois_en_fond::EnvoisDuMois::de(&ctx.racine, mois))?;
         en_json(dit)
     });
@@ -363,15 +358,12 @@ fn lire_le_mois(o: &Options, ctx: &Contexte, mois: Mois) -> R<EtatDuMois> {
     if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.a_une_saisie(mois)? || !engagement::paies::versements_du_mois(&ctx.racine, mois)?.is_empty() {
         lectures.push((Route::Apercu, lecture(o, Route::Apercu, &charge)));
     }
-    // Les deux etats se font ici, sur la preuve que rien n'attend (`redire::preuve`) : pendant qu'une valeur attend,
-    // leur refus reste sur leurs pieces, le mois se lit. De meme quand le fichier des engagements du mois ne se lit pas
-    // (`engagement::stock::Stock::fichiers_illisibles`) : la piece des cartes le dit ; seul le disque arrete la lecture.
-    let etats = match crate::redire::preuve(ctx) {
-        Ok(rien_n_attend) => match crate::etapes::les_deux_etats(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), mois, rien_n_attend) {
-            Err(e) if e.vient_du_disque() => return Err(e),
-            autre => autre,
-        },
-        Err(e) => Err(e),
+    // Les deux etats se font ici : leur refus reste sur leurs pieces, le mois se lit. De meme quand le fichier des
+    // engagements du mois ne se lit pas (`engagement::stock::Stock::fichiers_illisibles`) : la piece des cartes le dit ;
+    // seul le disque arrete la lecture.
+    let etats = match crate::etapes::les_deux_etats(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), mois) {
+        Err(e) if e.vient_du_disque() => return Err(e),
+        autre => autre,
     };
     Ok(EtatDuMois { mois, etats, lectures })
 }
@@ -384,16 +376,11 @@ fn lire_l_ouverture(o: &Options, ctx: &Contexte) -> R<EtatDeLOuverture> {
         lectures.insert(route.nom().to_string(), lecture(o, route, &c));
     }
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    // Celles qui se font ici prennent la preuve que rien n'attend (`redire::preuve`) : sans elle, chacune rend son refus.
-    let preuve = crate::redire::preuve(ctx);
-    let (rappels, pour_demarrer) = match &preuve {
-        Ok(rien_n_attend) => crate::rappels::rappels_et_pour_demarrer(ctx, compagnie, *rien_n_attend),
-        Err(e) => (Err(e.clone()), Err(e.clone())),
-    };
+    let (rappels, pour_demarrer) = crate::rappels::rappels_et_pour_demarrer(ctx, compagnie);
     for (route, rendu) in [(Route::Rappels, rappels), (Route::PourDemarrer, pour_demarrer)] {
         lectures.insert(route.nom().to_string(), socle::ecriture::json_en_ligne(&Reponse::de(route, rendu)));
     }
-    let (ouvre, reponse) = match preuve.and_then(|rien_n_attend| crate::etapes::le_mois_a_ouvrir(ctx, compagnie, rien_n_attend)) {
+    let (ouvre, reponse) = match crate::etapes::le_mois_a_ouvrir(ctx, compagnie) {
         Ok((m, rendu)) => (Some(m), Reponse::de(Route::MoisAOuvrir, Ok(rendu))),
         Err(e) => (None, Reponse::de(Route::MoisAOuvrir, Err(e))),
     };
@@ -413,7 +400,7 @@ pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
                 Some(id) => en_json(crate::etapes::une_carte(porte.ctx, mois, &id)?),
                 None => {
                     let compagnie = engagement::variables::variables_de_la_compagnie(&porte.ctx.lu);
-                    let etats = crate::etapes::les_deux_etats(porte.ctx, &compagnie, mois, crate::redire::preuve(porte.ctx)?)?;
+                    let etats = crate::etapes::les_deux_etats(porte.ctx, &compagnie, mois)?;
                     let par: crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
                     en_json(par)
                 }
@@ -421,13 +408,13 @@ pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::EmbauchesDuMois => {
             let ChargeMois { mois } = charge.lire()?;
-            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), mois, crate::redire::preuve(porte.ctx)?)?;
+            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), mois)?;
             let boite:crate::etapes::EmbauchesDuMois = etats.embauches(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
             en_json(boite)
         }
         Route::EtatDuMois => {
             let ChargeMois { mois } = charge.lire()?;
-            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), mois, crate::redire::preuve(porte.ctx)?)?;
+            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), mois)?;
             let dit:DuMois = du_mois(&porte.ctx.racine, &etats, crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
             en_json(dit)
         }

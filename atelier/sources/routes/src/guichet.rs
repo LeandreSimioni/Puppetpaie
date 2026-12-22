@@ -30,14 +30,13 @@ use socle::memoire::{repris, tenu};
 use socle::mode::Mode;
 use socle::mois::{Mois, MoisOuJour};
 
-use crate::catalogue::Route;
 use crate::enveloppe::Options;
 
 /// L'ESCALIER D'UNE ROUTE QUI VA A UN ORGANISME : chaque marche prend la compagnie (ouverte et fermée pour elle, ou celle que
 /// l'appelant tient) et fait ce qu'on lui donne.
 pub enum Escalier<'a> {
     /// La compagnie de la route, rouverte à chaque marche (`contexte_de_la_route`), au mois que sa charge porte.
-    Route { options: &'a Options, route: Route, mois: Option<Mois> },
+    Route { options: &'a Options, mois: Option<Mois> },
     /// La compagnie que l'appelant tient déjà : chaque marche la reprend telle qu'il la tient. Celle de l'outil de dépôt
     /// de l'atelier, hors de toute marche ; celle d'un dépôt joué, dans la marche où il est demandé (`depot_acte::deposer`,
     /// l'horloge d'une compagnie fictive).
@@ -54,11 +53,11 @@ impl Escalier<'_> {
     /// partie, qui ne perd pas ce qui est parti quand la compagnie ne se rouvre plus.
     pub fn marche_apres<T>(&self, f: impl FnOnce(R<&Contexte>) -> T) -> T {
         crate::marche(|| match self {
-            Escalier::Route { options, route, mois } => {
+            Escalier::Route { options, mois } => {
                 // Ce que la compagnie porte se lit une fois par marche (`socle::forme::geste`) : chacune la relit. Les
                 // compteurs, eux, mesurent la route entière (`socle::compteurs::geste_entier`, `servir_la_route`).
                 let _geste = socle::forme::geste();
-                match crate::ouvrir(options, *route, *mois) {
+                match crate::ouvrir(options, *mois) {
                     Ok(ctx) => f(Ok(&ctx)),
                     Err(e) => f(Err(e)),
                 }

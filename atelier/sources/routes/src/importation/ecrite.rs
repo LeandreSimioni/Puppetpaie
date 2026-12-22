@@ -924,13 +924,9 @@ fn depots_attestes_au_journal(ctx: &Contexte) -> R<usize> {
 
 
 /// LES ECARTS DE CALCUL PARTENT A CHAQUE IMPORT (`import::ecarts`), lus avec les fiches telles que l'import les a
-/// ecrites ; rien ne s'en dit a l'ecran. Tant qu'une valeur attend d'etre saisie de nouveau, rien ne se calcule : elles
-/// se comparent a l'ouverture qui suit (`gestes::ouverture`), et aucun ecart ne part.
+/// ecrites ; rien ne s'en dit a l'ecran.
 fn rapporter_les_ecarts(frais: &Contexte) -> R<usize> {
-    match frais.rien_n_attend() {
-        Ok(rien_n_attend) => import::ecarts::rapporter(frais, rien_n_attend),
-        Err(_) => Ok(0),
-    }
+    import::ecarts::rapporter(frais)
 }
 fn avertissement_differents(differents: &[String], ou: &str) -> String {
     format!(

@@ -54,7 +54,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"salaries":["FULLER"],"periode":"2026-11","categories":["bulletins","contrats","contrats-signes","certificats-cs","attestations","documents-fin","recapitulatif"],"apercu":true}"#,
     rend: "les pages, par salarié et par sorte (rien d'écrit en aperçu) ; le ZIP écrit et sa boîte (fichier_ecrit : le télécharger, ou ouvrir son dossier)",
     refus: &[OPERATION, MANQUE, ILLISIBLE, FORME],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
     acte: Acte::Ecrit,
     phrase: 0,
     ecran: ECRAN,

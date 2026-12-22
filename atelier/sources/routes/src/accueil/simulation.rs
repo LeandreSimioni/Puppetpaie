@@ -48,7 +48,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"rubrique": "cachet", "quantite": 2, "montant": 140, "mois": "2026-12", "en_clair": false}"#,
     rend: "phrase (le net, le brut et le coût ; sans calcul, ce qui manque), cases (dans l'ordre où elles se montrent, chacune sa valeur, la valeur prise quand elle est vide (prerempli), ses choix, et sous elle ce qui ne s'y lit pas), refus (le calcul refusé : ce qu'il faut corriger), chiffres [net (avant impôt), brut, cout, impot et net_apres_impot (seulement quand le taux d'impôt est dit) ; chacun montant et dit], barres [net, salariales, patronales : la somme des trois est le coût], detail [familles (par total décroissant) [famille, salariale, patronale, total], net (le salaire net), en_tout [salariale, patronale, total (le coût)]], bulletin (avec en_clair coché : le bulletin en clair de la paie, le tableau de la boîte « Voir le bulletin » : ses colonnes et ses rangées, chaque cotisation avec sa base, ses taux, ses parts et dans son « i » le texte qui fonde son taux, puis le bas du bulletin, l'impôt quand son taux est dit), suppose (chaque supposition, une phrase), droits [cachets, heures, phrase]",
     refus: &[OPERATION],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 120,
     ecran: Ecran::Lecture,
@@ -699,11 +698,10 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     let vue = VueDuMois { mois: l.mois, taux_cachet: None, engagements: vec![carte] };
     let ctx = Contexte::de(lu.clone(), aujourdhui, aujourdhui);
     let compagnie = engagement::variables::variables_de_la_compagnie(&lu);
-    let rien_n_attend = crate::redire::preuve(&ctx)?;
     let calcule = match l.vise {
-        Cible::Brut => engagement::pour_l_ecran(&ctx, &compagnie, &vue, &[], rien_n_attend).map(|s| s.paies),
+        Cible::Brut => engagement::pour_l_ecran(&ctx, &compagnie, &vue, &[]).map(|s| s.paies),
         Cible::Net | Cible::Cout => match RangDansLeMois::du_premier(&vue.engagements, |_| true) {
-            Some(i) => match engagement::viser::viser(&ctx, &compagnie, &vue, i, None, l.vise, montant, rien_n_attend) {
+            Some(i) => match engagement::viser::viser(&ctx, &compagnie, &vue, i, None, l.vise, montant) {
                 Ok(v) => Ok(v.paies),
                 Err(engagement::viser::RefusVisee::Refus(e) | engagement::viser::RefusVisee::Calcul(e)) => Err(e),
             },

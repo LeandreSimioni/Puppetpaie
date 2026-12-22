@@ -305,14 +305,14 @@ pub struct Revue {
 /// paies qui ne sont plus a comparer : comparees, ou que leurs pieces empechent de comparer (une paie que le calcul a
 /// refusee se compare de nouveau la fois suivante), et les ecarts connus constates. UN REGISTRE ILLISIBLE ne dit
 /// d'aucune paie qu'elle est deja comparee : toutes se comparent.
-fn rapports(ctx: &Contexte, deja: &RegistreLu<BTreeSet<EmpreinteCourte>>, rien_n_attend: droit::contexte::RienNAttend) -> R<Revue> {
+fn rapports(ctx: &Contexte, deja: &RegistreLu<BTreeSet<EmpreinteCourte>>) -> R<Revue> {
     let importes = engagement::importe::tous(&ctx.lu)?;
     let comparee = |e: &EmpreinteCourte| match deja {
         RegistreLu::Lu(s) => s.contains(e),
         RegistreLu::Illisible(_) => false,
     };
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    let comparaisons: Vec<Comparaison> = importes.iter().flat_map(|i| engagement::ecarts::comparer(&ctx.lu, ctx.aujourdhui, compagnie, i, &comparee, rien_n_attend)).collect();
+    let comparaisons: Vec<Comparaison> = importes.iter().flat_map(|i| engagement::ecarts::comparer(&ctx.lu, ctx.aujourdhui, compagnie, i, &comparee)).collect();
     // Une paie qui ne se compare pas et se comparera de nouveau (`Comparaison::a_refaire`) n'entre pas au registre.
     let faites: Vec<EmpreinteCourte> = comparaisons.iter().filter(|c| !c.a_refaire()).map(|c| c.empreinte.clone()).collect();
     // LES ECARTS CONNUS D'UNE PAIE sont ceux de sa derniere comparaison : leur registre est a part de celui des paies
@@ -436,8 +436,8 @@ fn genre_d_un_ecart(cotisation: &RegroupementDeComparaison, grandeur: CeQuiDiffe
 
 /// A la fin d'un import : les rapports notes, puis l'envoi ordinaire. Ne dit rien a l'ecran : rend le nombre de rapports
 /// notes.
-pub fn rapporter(ctx: &Contexte, rien_n_attend: droit::contexte::RienNAttend) -> R<usize> {
-    let notes = noter(ctx, rien_n_attend)?;
+pub fn rapporter(ctx: &Contexte) -> R<usize> {
+    let notes = noter(ctx)?;
     if notes > 0 {
         incidents::envoyer(&ctx.racine);
     }
@@ -449,7 +449,7 @@ pub fn rapporter(ctx: &Contexte, rien_n_attend: droit::contexte::RienNAttend) ->
 /// la fin d'un import : une paie qu'une configuration incomplete empechait de calculer (l'effectif de l'entreprise...)
 /// se compare des que la compagnie est complete. Rend le nombre de rapports notes ; un incident qui ne s'ecrit pas ne se
 /// compte pas.
-pub fn noter(ctx: &Contexte, rien_n_attend: droit::contexte::RienNAttend) -> R<usize> {
+pub fn noter(ctx: &Contexte) -> R<usize> {
     let racine = &ctx.racine;
     if engagement::importe::tous(&ctx.lu)?.is_empty() {
         return Ok(0);
@@ -459,7 +459,7 @@ pub fn noter(ctx: &Contexte, rien_n_attend: droit::contexte::RienNAttend) -> R<u
     let comparees = RegistreLu::de(comparees(racine)).dit_a_l_editeur(racine, REGISTRE_DES_COMPAREES);
     let signees = RegistreLu::de(signatures_notees(racine)).dit_a_l_editeur(racine, REGISTRE_DES_NOTES);
     let connus_notes = ecarts_connus_lus(racine).dit_a_l_editeur(racine, REGISTRE_DES_CONNUS);
-    let Revue { rapports, mut faites, connus } = rapports(ctx, &comparees, rien_n_attend)?;
+    let Revue { rapports, mut faites, connus } = rapports(ctx, &comparees)?;
     // Les signatures des rapports notes ici. UN REGISTRE DES RAPPORTS NOTES ILLISIBLE ne dit d'aucun rapport qu'il est
     // deja note : tous se notent (le journal des incidents compte ses doublons).
     let mut neuves: BTreeSet<EmpreinteCourte> = BTreeSet::new();

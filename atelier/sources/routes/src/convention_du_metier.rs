@@ -43,7 +43,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
         Refus { classe: Classe::Disque, corriger: "le fichier que la phrase dit illisible" },
         Refus { classe: Classe::FichierAbsent, corriger: "rien : le fichier que la phrase dit manquant est livré avec le logiciel" },
     ],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
     acte: Acte::Lit,
     phrase: 100,
     ecran: Ecran::Piece(Place::Paie),

@@ -28,7 +28,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"depuis":"2026-12-01"}"#,
     rend: "l'écran : un tableau, un geste par rangée (quand, qui : dans la fenêtre ou par l'agent, le geste, le refus, fait ou refusé), les plus récents d'abord, une poignée ; dessous, s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (autres) ; illisibles (les lignes qui ne se lisent pas)",
     refus: &[OPERATION],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 0,
     ecran: Ecran::Lecture,

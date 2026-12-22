@@ -15,7 +15,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use droit::contexte::{Contexte, RienNAttend};
+use droit::contexte::Contexte;
 use engagement::numeros::NumeroContrat;
 use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use socle::date::Jour;
@@ -51,7 +51,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "rappels : les échéances dues maintenant (chacune : quoi, titre, question, mois ou année, état et sa pastille, sa date ; action : la route que son geste ouvre, sa charge, puis la route de l'acte, le mot du bouton ; gestes : ceux que sa boîte fait, chacun sa route, sa charge, son libellé et ses cases : « C'est fait ») ; ouvrir_a_l_ouverture : vrai quand il y a quelque chose à montrer (un rappel, une échéance du mois à faire, une ligne de « Pour démarrer » ou son refus, ce qu'une DSN donnerait) ; la boîte de l'ouverture : titre (la bienvenue et le jour), fermer, rangs (les messages de l'éditeur et leur geste « Lu », ce qui est dû et son geste, ce qui tombe ce mois-ci), replis (l'année qui vient, mois par mois), dessous (« Pour démarrer », sa route, en tête quand elle demande quelque chose)",
         refus: &[OPERATION, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Boite(Place::Paie),
@@ -63,7 +62,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: "{}",
         rend: "ce_mois et a_venir : les échéances, chacune avec sa date, son état, si un rappel la dit et ses gestes ; a_faire, aujourdhui, date, compagnie, idcc",
         refus: &[OPERATION, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Lecture,
@@ -75,7 +73,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "manques (ce qui se saisit : chacun son libellé, où il se remplit, qui il vise, à quoi il sert, la valeur que le moteur propose), dsn (après un import sans DSN, ce qu'une DSN pourrait donner), poses (ce que le moteur a posé) ; l'écran : encarts (le titre et la note, ce qu'une DSN donnerait), rangs (une ligne par chose à remplir, rangée sous qui elle vise, qui dit à quoi elle sert et, quand elle ne se remplit pas ici, où elle se remplit et où trouver la valeur ; ce qu'une DSN donnerait ; ce que le moteur a posé, en information), gestes (« Remplir » : les cases des fiches qui se remplissent ici, une écriture par fiche)",
         refus: &[OPERATION, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Lecture,
@@ -87,7 +84,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"cle":"fcap-svp:2026"}"#,
         rend: "cle, fait",
         refus: &[RefusFiche { classe: Classe::Refuse, corriger: "une échéance qui se coche, avec son année" }, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Paie),
@@ -99,7 +95,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"numero":1}"#,
         rend: "numero, phrase",
         refus: &[RefusFiche { classe: Classe::Refuse, corriger: "un message que rappels rend, par son numéro" }, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Paie),
@@ -321,7 +316,7 @@ impl Dite for Faite {
 /// CE QUE LA COMPAGNIE PEUT REMPLIR D'AVANCE (`declarations::demarrage::route`), avec les acces aux organismes et le
 /// Drive qui se proposent (`acces_proposes`), et la pastille de ce qui est simule quand rien ne part de la compagnie. Ce
 /// qu'une DSN pourrait donner se range a part quand l'import n'en a repris aucune.
-fn pour_demarrer(ctx: &Contexte, rien_n_attend: droit::contexte::RienNAttend) -> DemarrageLu {
+fn pour_demarrer(ctx: &Contexte) -> DemarrageLu {
     let (proposes, simules) = acces_proposes(ctx)?;
     let (simule, pastille_simulee) = match simules {
         Some((pose, pastille)) => (Some(pose), Some(pastille)),
@@ -330,7 +325,7 @@ fn pour_demarrer(ctx: &Contexte, rien_n_attend: droit::contexte::RienNAttend) ->
     // « Pour démarrer » est une lecture : des engagements repris qui ne se lisent pas ne la ferment pas, tout s'y saisit
     // (`demarrage::route`) ; seul le disque qui refuse remonte.
     let repris = de_cote(crate::importation::parametrage::ce_que_l_import_a_repris(ctx))?;
-    Ok((declarations::demarrage::route(ctx, proposes, simule, repris, rien_n_attend)?, pastille_simulee))
+    Ok((declarations::demarrage::route(ctx, proposes, simule, repris)?, pastille_simulee))
 }
 
 /// Une route de ce module.
@@ -340,37 +335,35 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::Rappels => {
             let SansCharge {} = charge.lire()?;
-            let rien_n_attend = crate::redire::preuve(ctx)?;
-            en_json(rappels(ctx, &compagnie(), &pour_demarrer(ctx, rien_n_attend), rien_n_attend)?)
+            en_json(rappels(ctx, &compagnie(), &pour_demarrer(ctx))?)
         }
         Route::Echeancier => {
             let SansCharge {} = charge.lire()?;
-            en_json(echeancier(ctx, &compagnie(), crate::redire::preuve(ctx)?)?)
+            en_json(echeancier(ctx, &compagnie())?)
         }
         Route::EcheanceFaite => en_json(echeance_faite(ctx, charge.lire()?)?),
         Route::MessageLu => en_json(crate::messages::noter_lu(ctx, charge.lire()?)?),
         Route::PourDemarrer => {
             let SansCharge {} = charge.lire()?;
-            en_json(pour_demarrer_vu(ctx, pour_demarrer(ctx, crate::redire::preuve(ctx)?)?)?)
+            en_json(pour_demarrer_vu(ctx, pour_demarrer(ctx)?)?)
         }
         autre => Err(route_inconnue(autre.nom())),
     }
 }
 
 /// LES DEUX LECTURES DE L'OUVERTURE QUI DISENT « POUR DÉMARRER » (`etat_garde`), d'un seul calcul de sa liste : `rappels`
-/// (qu'elle ouvre la boite, ou son refus) et `pour-demarrer`. `rien_n_attend` : la preuve qu'aucune valeur d'une fiche
-/// n'attend d'etre saisie de nouveau, que « Pour démarrer » exige (`declarations::demarrage::route`).
-pub(crate) fn rappels_et_pour_demarrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, rien_n_attend: droit::contexte::RienNAttend) -> (R<Rendu>, R<Rendu>) {
-    let demarrage = pour_demarrer(ctx, rien_n_attend);
-    let rappels = rappels(ctx, compagnie, &demarrage, rien_n_attend).and_then(en_json);
+/// (qu'elle ouvre la boite, ou son refus) et `pour-demarrer`.
+pub(crate) fn rappels_et_pour_demarrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> (R<Rendu>, R<Rendu>) {
+    let demarrage = pour_demarrer(ctx);
+    let rappels = rappels(ctx, compagnie, &demarrage).and_then(en_json);
     (rappels, demarrage.and_then(|d| pour_demarrer_vu(ctx, d)).and_then(en_json))
 }
 
 /// CE QUE « POUR DÉMARRER » FAIT REMPLIR, MONTRE PAR UN AUTRE ECRAN (celui de l'import, l'historique repris) : les cases
 /// qui se remplissent la ou l'on est (`redire::CaseDUneFiche`), et chaque ligne en mots, celle qui se remplit ailleurs
 /// avec l'endroit ou (« Effectif moyen 2025 : Configuration › Employeur »).
-pub(crate) fn a_remplir(ctx: &Contexte, rien_n_attend: droit::contexte::RienNAttend) -> R<(Vec<crate::redire::CaseDUneFiche>, Vec<String>)> {
-    let (d, _) = pour_demarrer(ctx, rien_n_attend)?;
+pub(crate) fn a_remplir(ctx: &Contexte) -> R<(Vec<crate::redire::CaseDUneFiche>, Vec<String>)> {
+    let (d, _) = pour_demarrer(ctx)?;
     let listes = std::cell::OnceCell::new();
     let (mut ici, mut dits) = (Vec::new(), Vec::new());
     for m in d.manques {
@@ -956,9 +949,9 @@ type DemarrageLu = R<(declarations::demarrage::PourDemarrer, Option<Pastille>)>;
 /// `rappels` : les echeances dues maintenant (`echeances`, `due`), dans l'ordre ou elles se font, au jour de la compagnie,
 /// et si la boite de l'ouverture s'ouvre, d'apres elles, ce qui est a faire ce mois-ci et ce que « Pour démarrer » a dit
 /// (`demarrage` : son refus ne ferme rien, il ouvre la boite, ou il se dit).
-fn rappels(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, demarrage: &DemarrageLu, rien_n_attend: RienNAttend) -> socle::echec::R<Rappels> {
+fn rappels(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, demarrage: &DemarrageLu) -> socle::echec::R<Rappels> {
     let st = Etat::de(ctx, compagnie)?;
-    let tout = echeances(&st, rien_n_attend)?;
+    let tout = echeances(&st)?;
     let rappels = dues(&tout)?;
     let courant = st.aujourdhui.mois_civil();
     let demarrage_a_quelque_chose = match demarrage {
@@ -1095,10 +1088,10 @@ fn sans_numero_conges_spectacles(ctx: &Contexte) -> Vec<String> {
 
 /// `echeancier` : les memes echeances, rangees. « Ce mois-ci » : celles qui sont dues (un rappel les dit, avec leur
 /// geste) et celles qui tombent ce mois ; « a venir » : les autres, sur douze mois.
-fn echeancier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, rien_n_attend: RienNAttend) -> socle::echec::R<Echeancier> {
+fn echeancier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> socle::echec::R<Echeancier> {
     let st = Etat::de(ctx, compagnie)?;
     let courant = st.aujourdhui.mois_civil();
-    let (ce_mois, a_venir) = rangees(courant, echeances(&st, rien_n_attend)?)?;
+    let (ce_mois, a_venir) = rangees(courant, echeances(&st)?)?;
     let compagnie = ctx.entreprise.nommee().map(str::to_string);
     let (ce_mois_dit, a_venir_dit) = (socle::ecran::compte(ce_mois.len(), "échéance", "échéances"), a_venir.len());
     let phrase = match &compagnie {
@@ -1127,17 +1120,16 @@ fn echeancier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, rien_n_attend:
 /// les DPAE (elles se comptent en heures, avant la premiere heure de travail), puis les obligations nees d'un evenement
 /// (quarante-huit heures pour un accident, cinq jours ouvres pour un signalement), la DSN des mois passes qui n'en ont
 /// pas, les echeances annuelles (la cloture apres la DSN de decembre, l'export compta, les contributions de branche), et la DSN des douze mois qui viennent. Une echeance se tait des qu'elle est
-/// faite ; aucune ne se tait parce qu'on a clique « plus tard ». `rien_n_attend` : les DPAE dues et ce que la DSN d'un
-/// mois declare pour l'ancien logiciel se calculent sur les fiches, aucune valeur n'y attend d'etre saisie de nouveau.
-pub(crate) fn echeances(st: &Etat, rien_n_attend: RienNAttend) -> R<Vec<Echeance>> {
+/// faite ; aucune ne se tait parce qu'on a clique « plus tard ».
+pub(crate) fn echeances(st: &Etat) -> R<Vec<Echeance>> {
     let base = echeancier_base()?;
     // Une echeance qui ne se lit pas refuse la liste, en nommant le fichier : un rappel tu serait un rappel faux (le
     // logiciel ecrit ses fichiers d'un seul coup, `socle::ecriture` ; un fichier abime l'a ete du dehors, il se refait).
-    let mut out = rappels_dpae(st, rien_n_attend)?;
+    let mut out = rappels_dpae(st)?;
     out.extend(rappels_obligations(st)?);
     let reclames = mois_a_declarer(st)?;
     for m in &reclames {
-        out.push(rappel_dsn(st, *m, &base.dsn, rien_n_attend)?);
+        out.push(rappel_dsn(st, *m, &base.dsn)?);
     }
     out.extend(annuelles(st, &base)?);
     // La DSN du mois passe (quand elle n'est plus reclamee) et des douze qui viennent ; rien avant la premiere embauche.
@@ -1548,7 +1540,7 @@ fn engagements_valides(ctx: &Contexte, mois: Mois) -> R<(usize, usize)> {
     Ok((valides.len(), valides.iter().filter(|v| **v).count()))
 }
 
-fn rappel_dsn(st: &Etat, le_mois: Mois, modele: &ModeleDsn, rien_n_attend: RienNAttend) -> R<Echeance> {
+fn rappel_dsn(st: &Etat, le_mois: Mois, modele: &ModeleDsn) -> R<Echeance> {
     let mois = le_mois;
     let lib = le_mois.libelle(Graphie::Accentuee);
     let mut r = Echeance::nouveau(
@@ -1620,15 +1612,15 @@ fn rappel_dsn(st: &Etat, le_mois: Mois, modele: &ModeleDsn, rien_n_attend: RienN
         let reste = r.engagements - r.validees;
         r.detail.push_str(&format!(" Il reste {} engagement{} non validé{}.", reste, s(reste), s(reste)));
     }
-    ajouter_les_mois_de_l_ancien_logiciel(st, mois, &mut r, rien_n_attend)?;
+    ajouter_les_mois_de_l_ancien_logiciel(st, mois, &mut r)?;
     Ok(r)
 }
 
 /// Ce que la DSN de `mois` declare en plus pour les mois dont l'ancien logiciel a depose la DSN, dit comme la page Paie
 /// le dit (`import::mois::dsn_de_l_ancien_logiciel`).
-fn ajouter_les_mois_de_l_ancien_logiciel(st: &Etat, mois: Mois, r: &mut Echeance, rien_n_attend: RienNAttend) -> R<()> {
+fn ajouter_les_mois_de_l_ancien_logiciel(st: &Etat, mois: Mois, r: &mut Echeance) -> R<()> {
     for m in engagement::stock::Stock::du_dossier(&st.ctx.racine, &st.ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&st.ctx.aujourdhui))?.into_iter().filter(|&m| m < mois) {
-        let Some(d) = import::mois::dsn_de_l_ancien_logiciel(st.ctx, st.compagnie, m, rien_n_attend)? else { continue };
+        let Some(d) = import::mois::dsn_de_l_ancien_logiciel(st.ctx, st.compagnie, m)? else { continue };
         if mois == d.porteur && d.engagements > 0 {
             let lib = m.libelle(Graphie::Accentuee);
             r.detail.push_str(&format!(" {} : {}", socle::texte::capitaliser(&lib), d.phrase));
@@ -1779,10 +1771,10 @@ fn rappel_d_obligation(o: &crate::obligations::Obligation, cle: CleDEcheance, ti
 /// l'embauche et a venir avant, celles en retard comprises. Une par jour d'embauche, avec la charge de
 /// son depot si elle est testee -- le bouton ouvre alors directement ce depot. Se tait
 /// des que la DPAE reelle est au journal.
-fn rappels_dpae(st: &Etat, rien_n_attend: RienNAttend) -> R<Vec<Echeance>> {
+fn rappels_dpae(st: &Etat) -> R<Vec<Echeance>> {
     let aujourdhui = st.aujourdhui;
     let mut jours: BTreeMap<(Mois, Jour), Vec<crate::etapes::DpaeDue>> = BTreeMap::new();
-    let a_declarer = crate::etapes::Moteur::nouveau(st.ctx, st.compagnie).embauches_a_declarer(None, rien_n_attend)?;
+    let a_declarer = crate::etapes::Moteur::nouveau(st.ctx, st.compagnie).embauches_a_declarer(None)?;
     for e in a_declarer.dues {
         jours.entry((e.mois, e.contrat.debut())).or_default().push(e);
     }
