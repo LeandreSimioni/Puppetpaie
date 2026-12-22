@@ -1056,6 +1056,7 @@ lisent au-dessus du type, dans le code.
 | formation d'un contrat d'apprentissage (année, diplôme) | `droit::contrat_d_apprentissage::Formation` | `droit/src/contrat_d_apprentissage.rs` |
 | exonération d'un apprenti sur une paie | `droit::contrat_d_apprentissage::Exoneration` | `droit/src/contrat_d_apprentissage.rs` |
 | salaire minimum d'un apprenti | `droit::contrat_d_apprentissage::Minimum` | `droit/src/contrat_d_apprentissage.rs` |
+| mois où un employeur d'apprenti est exonéré de la taxe d'apprentissage | `engagement::taxe_apprentissage::MoisExoneresDeTaxe` | `engagement/src/taxe_apprentissage.rs` |
 | taxe d'apprentissage en Alsace-Moselle | `droit::forme_bareme::TaxeApprentissageAlsaceMoselle` | `droit/src/forme_bareme.rs` |
 | limite de l'abattement de la CSG | `droit::forme_bareme::LimiteDeLAbattementCsg` | `droit/src/forme_bareme.rs` |
 | régularisation du plafond | `droit::forme_bareme::RegularisationDuPlafond` | `droit/src/forme_bareme.rs` |

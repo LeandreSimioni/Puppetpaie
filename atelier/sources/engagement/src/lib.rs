@@ -49,6 +49,7 @@ pub mod premiere;
 pub mod proposees;
 pub mod rappel;
 pub mod stock;
+pub mod taxe_apprentissage;
 pub mod trop_percu;
 pub mod variables;
 pub mod versions;

@@ -908,12 +908,15 @@ pub struct BaremeDuMois {
     pub contributions_du_mois: Vec<ContributionDuMois>,
     /// La compagnie telle que ce bareme la lit (`Contexte::entreprise_lue`, au meme jour).
     pub entreprise: EntrepriseLue,
+    /// La compagnie est exoneree de la taxe d'apprentissage ce mois-la (`engagement::taxe_apprentissage`) : ni cotisation
+    /// 130, ni CTP 992 ou 993, et le code 074 de l'etablissement.
+    taxe_apprentissage_exoneree: bool,
     piles: std::sync::Mutex<HashMap<String, std::sync::Arc<Pile>>>,
 }
 
 impl BaremeDuMois {
     pub fn nouveau(bar: Pile, entreprise: EntrepriseLue) -> BaremeDuMois {
-        BaremeDuMois { bar, contributions_du_mois: Vec::new(), entreprise, piles: Default::default() }
+        BaremeDuMois { bar, contributions_du_mois: Vec::new(), entreprise, taxe_apprentissage_exoneree: false, piles: Default::default() }
     }
 }
 
@@ -1010,6 +1013,7 @@ pub fn base_declaree_importee(p: &engagement::importe::PaieImportee, bar: &Barem
 /// Les cotisations d'un versement, dans l'ordre du bareme.
 pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
     let contribs = bar.contributions_du_mois.clone();
+    let sans_la_taxe = bar.taxe_apprentissage_exoneree;
     let exclus = roles_non_affilies(p, &bar.entreprise.fiche)?;
     let onze_au_debut = bar.entreprise.effectifs.onze(p.engagement.contrat().debut().annee());
     let bar = bareme_de(p, bar)?;
@@ -1033,6 +1037,11 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
         None => cotise,
     };
     for c in &bar.cotisations_dsn {
+        // « En cas d'exonération de la part principale de la taxe d'apprentissage, les cotisations en valeur 130 du bloc 81 ne
+        // doivent pas être renseignées » (guide Urssaf du 12/03/2026, l. 1693).
+        if sans_la_taxe && c.code81 == Some(CodeCotisation81::TaxeDApprentissage) {
+            continue;
+        }
         if c.seuil_smic.map(|n| au_dela_du_seuil(bar.reduction_generale.as_ref(), avant_abattement, deduction, p.heures_travaillees, n)).transpose()? == Some(false) {
             continue;
         }
@@ -4747,7 +4756,7 @@ fn lignes_bordereau(
     let en_zone = bareme::etablissement_en_alsace_moselle(ent, Some(nic));
     let mut lignes = Vec::new();
     let somme = assiettes_ctp(paies, bar)?;
-    let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois)?);
+    let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois)? || bar.taxe_apprentissage_exoneree);
     let ctps = ctps.as_slice();
     let brut_permanent = somme[&CleCtp::Assiette(AssietteDuBordereau::BrutPermanent)];
     if !brut_permanent.est_nul() &&!ctps.iter().any(|c| c.population == Some(droit::natures::Paie::Mensuelle)) {
@@ -4857,7 +4866,7 @@ fn lignes_regularisees(
     let rappels = rappels.as_slice();
     let apres = assiettes_ctp(&siens.iter().map(|r| &r.apres).chain(rappels.iter().copied()).collect::<Vec<_>>(), bar_o)?;
     let mut lignes = Vec::new();
-    let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois_o)?);
+    let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois_o)? || bar_o.taxe_apprentissage_exoneree);
     for ctp in &ctps {
         if !effectif.retient(ctp) {
             continue;
@@ -5840,6 +5849,7 @@ pub fn bar_du(ctx: &Contexte, orgs: &Organismes, nic: &Nic, m: Mois) -> R<Bareme
     let pile = bareme_du_nic(ctx, &lue, nic, m)?;
     let mut bar = BaremeDuMois::nouveau(pile, lue);
     bar.contributions_du_mois = contributions_dsn(ctx, orgs, m, &bar)?;
+    bar.taxe_apprentissage_exoneree = !taxe_apprentissage_non_due_du_mois(&bar.entreprise.fiche, m)? && engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx).exoneree(m)?;
     Ok(bar)
 }
 
@@ -6347,6 +6357,15 @@ certificat de conformite du depot precedent.",
         f.add(droit::rubrique!("S21.G00.82.003"), format!("0101{}", s.annee));
         f.add(droit::rubrique!("S21.G00.82.004"), format!("3112{}", s.annee));
         f.add(droit::rubrique!("S21.G00.82.005"), &s.org);
+    }
+    // L'EXONERATION D'UN EMPLOYEUR D'APPRENTI : le code 074, d'un montant nul, pour le mois, a l'Urssaf (guide Urssaf du
+    // 12/03/2026, l. 1679-1735, le tableau du bloc 82).
+    if bar.taxe_apprentissage_exoneree {
+        f.add(droit::rubrique!("S21.G00.82.001"), norme::montant(Montant::ZERO));
+        f.ecrire_code(droit::cotisation_etablissement::CotisationDEtablissement::ExonerationTaxeDApprentissage)?;
+        f.add(droit::rubrique!("S21.G00.82.003"), mois.premier_jour().jjmmaaaa());
+        f.add(droit::rubrique!("S21.G00.82.004"), mois.dernier_jour().jjmmaaaa());
+        f.add(droit::rubrique!("S21.G00.82.005"), &orgs.urssaf()?.siret);
     }
     let versements = orgs.versements();
     if let Some(d) = &doeth {

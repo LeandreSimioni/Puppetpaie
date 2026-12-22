@@ -1934,6 +1934,17 @@ impl std::fmt::Display for ColonneDeRepartition {
 /// Le premier jour ou la repartition d'avant 1999 ne vaut plus.
 const PREMIER_JANVIER_1999: Jour = socle::annee!("1999").premier_jour();
 
+/// LA CONVENTION COLLECTIVE DE LA COMPAGNIE, que la retraite complementaire et la prevoyance d'un salarie au mois lisent :
+/// vide, elle se demande.
+pub fn la_convention(ent: &ChampsEntreprise) -> R<&crate::fiche::Idcc> {
+    ent.idcc.dite().ok_or_else(|| {
+        CaseARemplir::de_l_entreprise(CaseEntreprise::Idcc).refus(
+            socle::echec::Classe::Manque,
+            "La convention collective de la compagnie n'est pas dite : la retraite complémentaire et la prévoyance de ce salarié en dépendent.",
+        )
+    })
+}
+
 /// (part patronale, part salariale) de la tranche 1, pour la convention de l'entreprise et la colonne `colonne` de sa
 /// branche.
 pub fn repartition_t1(bar: &Pile, ent: &ChampsEntreprise, colonne: ColonneDeRepartition) -> R<(Coefficient, Coefficient)> {
@@ -1941,12 +1952,11 @@ pub fn repartition_t1(bar: &Pile, ent: &ChampsEntreprise, colonne: ColonneDeRepa
     // La repartition d'avant 1999 vaut pour la compagnie dont la fiche dit une premiere embauche d'avant 1999.
     let embauche_avant_1999 = ent.premiere_embauche.dite().is_some_and(|j| *j < PREMIER_JANVIER_1999);
     let avant_1999 = rep.map(|r| r.avant_1999);
-    let idcc = ent.idcc.dite();
-    let repartition = match (avant_1999, rep) {
-        (Some(a), _) if embauche_avant_1999 => a,
-        (_, Some(r)) if idcc.is_none() => r.sans_convention,
+    let repartition = match avant_1999 {
+        Some(a) if embauche_avant_1999 => a,
         _ => {
-            let branche = idcc.and_then(|i| rep.and_then(|r| r.par_idcc.get(i)));
+            let idcc = la_convention(ent)?;
+            let branche = rep.and_then(|r| r.par_idcc.get(idcc));
             let t = branche.and_then(|b| colonne.de(b));
             match t {
                 Some(t) => *t,
@@ -1960,10 +1970,7 @@ se lit dans le tableau n 3 de la fiche Audiens << Taux et \
 repartitions >>, puis s'ecrit dans `retraite_t1_repartition` \
 du socle.",
                             annee(bar),
-                            match idcc {
-                                Some(i) => i.as_ref(),
-                                None => "(aucune)",
-                            },
+                            idcc.as_ref(),
                             colonne
                         ),
                     ))

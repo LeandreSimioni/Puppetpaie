@@ -506,7 +506,7 @@ fn part_t2(b: &Bloc, t2: &Tranche2) -> Taux {
 
 /// Ce qu'un permanent cotise en prevoyance ce mois-la.
 pub fn cotisation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: Option<&Jour>, entreprise: &ChampsEntreprise) -> R<Cotisation> {
-    let idcc = entreprise.idcc.exigee("idcc")?;
+    let idcc = super::la_convention(entreprise)?;
     let reg = a_la_date(regime(idcc)?, fin)?;
     let ent = entreprise.permanent.ouvrir(au_mois).prevoyance_permanents.dite();
     let contrat = ent.is_some_and(|p| p.regime.est_dite());
@@ -644,7 +644,7 @@ pub fn affiliation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: &
         Cotisation::SansRegime | Cotisation::PasDue => return Ok(A::NonAffilie),
         Cotisation::Due { .. } => {}
     }
-    let reg = a_la_date(regime(entreprise.idcc.exigee("idcc")?)?, Some(fin))?;
+    let reg = a_la_date(regime(super::la_convention(entreprise)?)?, Some(fin))?;
     let seuil = seuil(&reg, cadre);
     if seuil <= Anciennete::ZERO {
         return Ok(A::DesLEmbauche);

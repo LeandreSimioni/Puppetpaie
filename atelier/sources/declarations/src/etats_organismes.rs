@@ -113,6 +113,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         }
     };
     let mut a_repartir = engagement::encaissements::ARepartirDeLaPeriode::default();
+    let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
     let mut lecture = Lecture::nouvelle(ctx, &d.departs, &d.porteurs);
     let mut cumul: Vec<Cumul> = Vec::new();
     let mut partagees: BTreeSet<String> = BTreeSet::new();
@@ -166,7 +167,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             }
             // Chaque ligne va a l'organisme qui l'encaisse, chacune de ses parts au sien ; les lignes de ses rappels de
             // salaire suivent celles de la paie.
-            let lignes = match paie.encaissements(ctx, orgs) {
+            let lignes = match paie.encaissements(ctx, orgs, &exoneres) {
                 Ok(l) => l,
                 // Une panne n'est pas le refus d'une paie : elle remonte avec sa classe.
                 Err(e) if !e.dit_un_manque() => return Err(e),

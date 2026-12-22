@@ -115,13 +115,14 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
     // se dit.
     let orgs = mur::organismes(ctx).map_err(socle::echec::Echec::refus_du_mois)?;
     let mut notes: Vec<AvertissementSitue> = a_dire.iter().map(|p| AvertissementSitue::sans_case(p.phrase())).collect();
+    let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
     // Les paies du mois ensemble, puis chaque ecart a part, avec ce que ses lignes disent de lui.
     let mut du_mois = PartsDuJournal::vides();
     let mut ecarts: Vec<(String, PartsDuJournal)> = Vec::new();
     for p in &paies {
         let nom = crate::tableaux_export::qui_souple(p.salarie());
         let etiquette = p.ecart().map(|e| format!("écart — {}, {}", e.mois_origine.libelle(socle::mois::Graphie::Accentuee), nom));
-        match de_la_paie(ctx, plan, p, &orgs) {
+        match de_la_paie(ctx, plan, p, &orgs, &exoneres) {
             Ok(parts) => match etiquette {
                 None => du_mois.fondre(parts),
                 Some(e) => ecarts.push((e, parts)),
@@ -310,7 +311,7 @@ impl PartsDuJournal {
 
 /// CE QU'UNE PAIE DU MOIS PORTE AU JOURNAL (`PartsDuJournal`), ou le refus qui la laisse hors du journal, avec sa
 /// phrase et, a part, la page du plan comptable ou ajouter le compte qui manque : `ecritures_du_mois`.
-fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, orgs: &droit::organismes::Organismes) -> R<PartsDuJournal> {
+fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, orgs: &droit::organismes::Organismes, exoneres: &engagement::taxe_apprentissage::MoisExoneresDeTaxe) -> R<PartsDuJournal> {
     let zero = Montant::ZERO;
     // Le salarie, tel que ses lignes le nomment (son nom est exige).
     let qui = crate::tableaux_export::qui(p.salarie())?;
@@ -344,7 +345,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
     let mut sans_compte_de_tiers: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     let mut a_repartir = ARepartirDeLaPeriode::default();
     {
-        let lignes = p.encaissements(ctx, orgs)?;
+        let lignes = p.encaissements(ctx, orgs, exoneres)?;
         // UN PERMANENT N'A PAS DE SPECTACLE : son brut va a sa propre section.
         let titre = match p.spectacle().and_then(|s| s.titre.dite()).filter(|t| !t.is_empty()) {
             Some(t) => t.clone(),

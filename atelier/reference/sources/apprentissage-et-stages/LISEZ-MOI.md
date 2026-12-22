@@ -18,5 +18,5 @@ Quatre pages relevées par Léandre le 22/12/2026 (ticket #804), en PDF tel que 
   (`organismes-base.json`).
 - Sous onze salariés, la rémunération d'un apprenti n'est soumise ni à la taxe d'apprentissage, ni à la contribution à la
   formation, ni à la taxe sur les salaires (`bareme::bareme_apprenti`, `Assiette::ApprentiSansTaxes`).
-- L'exonération mensuelle de toute la taxe d'apprentissage (L. 6241-1, IV) n'est pas calculée : la page « Ce que PuppetPaie ne
-  fait pas » le dit.
+- L'exonération mensuelle de toute la taxe d'apprentissage (L. 6241-1, IV ; D. 6241-8) se décide sur les paies du mois d'avant
+  (`engagement::taxe_apprentissage`) ; la DSN, l'export comptable et l'état des organismes la lisent.

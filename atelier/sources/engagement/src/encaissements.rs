@@ -181,12 +181,14 @@ impl PaieDuMois {
     /// La pile d'une paie validee est celle de son calcul (`calcul::pile_de_la_paie`) ; celle d'une paie importee, celle
     /// qui a range ses bases (`PaieImportee::pile`). Un ecart encaisse ce que la paie que sa DSN declare encaisse, moins ce
     /// que la precedente declaree encaissait (`de_l_ecart`).
-    pub fn encaissements(&self, ctx: &Contexte, orgs: &Organismes) -> R<Vec<LigneEncaissee<'_>>> {
+    ///
+    /// La taxe d'apprentissage d'un mois exonere (`exoneres`) ne s'encaisse pas : sa ligne n'y est pas, l'Urssaf ne la recoit pas.
+    pub fn encaissements(&self, ctx: &Contexte, orgs: &Organismes, exoneres: &crate::taxe_apprentissage::MoisExoneresDeTaxe) -> R<Vec<LigneEncaissee<'_>>> {
         let e = self.engagement();
         let pile = match self {
             PaieDuMois::Validee(v) => Some(crate::calcul::pile_de_la_paie(ctx, v)?),
             PaieDuMois::Importee(i) => i.pile.clone(),
-            PaieDuMois::Ecart(x) => return de_l_ecart(ctx, orgs, self, x),
+            PaieDuMois::Ecart(x) => return de_l_ecart(ctx, orgs, self, x, exoneres),
         };
         let lecture = Lecture {
             ctx,
@@ -196,9 +198,15 @@ impl PaieDuMois {
             periode: e.periode_payee()?,
         };
         let rg = self.validee().and_then(|v| v.reduction_generale.as_ref());
+        let sans_la_taxe = self.validee().is_some() && exoneres.exoneree(e.mois)?;
         let mut out = Vec::new();
         for (l, rg) in self.cotisations().into_iter().map(|l| (l, rg)).chain(self.cotisations_des_rappels().into_iter().map(|l| (l, None))) {
             let cle = l.cotisation();
+            if let (true, Some(pile), Some(RegroupementDeComparaison::Cotisation(id))) = (sans_la_taxe, &pile, &cle) {
+                if pile.rubrique(id).is_some_and(|r| r.taxe_apprentissage == Some(true)) {
+                    continue;
+                }
+            }
             let parts = match (&pile, &cle) {
                 (Some(pile), Some(cle)) => lecture.de_la_ligne(pile, cle, &l, rg)?,
                 (None, _) => lecture.entiere(&l, lecture.a_repartir("le logiciel n'a pas le barème de leur période, qui dit à quel organisme va chacune.")),
@@ -225,11 +233,11 @@ impl PaieDuMois {
 /// `atelier/reference/norme-dsn/texte-2027/chapitre-2-principes-de-constitution.txt` p. 19 : la correction annule ce qui a
 /// ete declare et le remplace). La difference d'une cotisation se pose sur la premiere ligne de l'ecart qui la porte ; une
 /// part dont la difference est nulle ne se dit pas.
-fn de_l_ecart<'a>(ctx: &Contexte, orgs: &Organismes, paie: &'a PaieDuMois, x: &crate::etats::EcartDeclare) -> R<Vec<LigneEncaissee<'a>>> {
+fn de_l_ecart<'a>(ctx: &Contexte, orgs: &Organismes, paie: &'a PaieDuMois, x: &crate::etats::EcartDeclare, exoneres: &crate::taxe_apprentissage::MoisExoneresDeTaxe) -> R<Vec<LigneEncaissee<'a>>> {
     let mut par_cle: Vec<(Option<RegroupementDeComparaison>, String, Vec<PartEncaissee>)> = Vec::new();
     for (p, moins) in [(&x.apres, false), (&x.avant, true)] {
         let validee = PaieDuMois::Validee(p.clone());
-        for l in validee.encaissements(ctx, orgs)? {
+        for l in validee.encaissements(ctx, orgs, exoneres)? {
             let i = match par_cle.iter().position(|(c, _, _)| *c == l.cle) {
                 Some(i) => i,
                 None => {
