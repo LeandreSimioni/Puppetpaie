@@ -97,6 +97,11 @@ fn taux_date<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Taux>, D::
     Option::<TauxDate>::deserialize(d).map(|t| t.map(|t| t.0))
 }
 
+/// Des composants facultatifs qui se datent (`ComposantsDates`), pour une case qui garde ses `Taux`.
+fn composants_dates<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Vec<Taux>>, D::Error> {
+    Option::<ComposantsDates>::deserialize(d).map(|c| c.map(|c| c.0))
+}
+
 /// UNE VALEUR DATEE DU BAREME LIVRE : elle vaut depuis `depuis`, jusqu'a la suivante de sa liste. Une case du bareme est
 /// la liste des siennes, de la plus ancienne a la plus recente (`datee::suite`) ; une valeur qui change a l'interieur
 /// d'une case aussi (`datee::valeur`) ; le SMIC garde toute sa liste dans la pile. `accord` : elle vient d'un accord de
@@ -1133,7 +1138,7 @@ forme! {
         pub base78: Assiette,
         /// La base de la ligne s'arrete au plafond de la periode.
         pub plafond: Option<bool>,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::liste_option::deserialize")]
+        #[serde(default, deserialize_with = "composants_dates")]
         pub composants: Option<Vec<Taux>>,
         pub affectation: Option<crate::code_cotisation::IdentifiantDAffiliation>,
         /// L'adhesion sous laquelle se declare la base 31 de la cotisation (`AdhesionDeLaCotisation`) : la DSN y lit la
@@ -1209,10 +1214,10 @@ forme! {
         /// Le bloc 78 qui la porte : le FNAL d'une compagnie de cinquante salaries et plus passe de la base plafonnee (02)
         /// a la base deplafonnee (03) (table d'equivalence Urssaf, CTP 236 et 316 sous la base 03).
         pub bloc78: Option<BaseAssujettie>,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
+        #[serde(default, deserialize_with = "taux_date")]
         pub taux: Option<Taux>,
         pub efface: Option<Vec<CaseCotisation>>,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::liste_option::deserialize")]
+        #[serde(default, deserialize_with = "composants_dates")]
         pub composants: Option<Vec<Taux>>,
         pub base: Option<Assiette>,
         pub base78: Option<Assiette>,
