@@ -1,0 +1,105 @@
+=== L3243-3 (https://code.travail.gouv.fr/code-du-travail/l3243-3)
+L3243-3
+Source : Code du travail - Mis à jour le : 19/06/2008
+L'acceptation sans protestation ni réserve d'un bulletin de paie par le travailleur ne peut valoir de sa part renonciation au paiement de tout ou partie du salaire et des indemnités ou accessoires de salaire qui lui sont dus en application de la loi, du règlement, d'une convention ou d'un accord collectif de travail ou d'un contrat.
+Cette acceptation ne peut valoir non plus compte arrêté et réglé au sens de l'article 1269 du code de procédure civile.
+
+=== L3245-1 (https://code.travail.gouv.fr/code-du-travail/l3245-1)
+L3245-1
+Source : Code du travail - Mis à jour le : 17/06/2013
+L'action en paiement ou en répétition du salaire se prescrit par trois ans à compter du jour où celui qui l'exerce a connu ou aurait dû connaître les faits lui permettant de l'exercer. La demande peut porter sur les sommes dues au titre des trois dernières années à compter de ce jour ou, lorsque le contrat de travail est rompu, sur les sommes dues au titre des trois années précédant la rupture du contrat.
+
+=== L3251-1 (https://code.travail.gouv.fr/code-du-travail/l3251-1)
+L3251-1
+Source : Code du travail - Mis à jour le : 01/05/2008
+L'employeur ne peut opérer une retenue de salaire pour compenser des sommes qui lui seraient dues par un salarié pour fournitures diverses, quelle qu'en soit la nature.
+
+=== L3251-2 (https://code.travail.gouv.fr/code-du-travail/l3251-2)
+L3251-2
+Source : Code du travail - Mis à jour le : 01/05/2008
+Par dérogation aux dispositions de l'article L. 3251-1, une compensation entre le montant des salaires et les sommes qui seraient dues à l'employeur peut être opérée dans les cas de fournitures suivants :
+1° Outils et instruments nécessaires au travail ;
+2° Matières ou matériaux dont le salarié a la charge et l'usage ;
+3° Sommes avancées pour l'acquisition de ces mêmes objets.
+
+=== L3251-3 (https://code.travail.gouv.fr/code-du-travail/l3251-3)
+L3251-3
+Source : Code du travail - Mis à jour le : 01/05/2008
+En dehors des cas prévus au 3° de l'article L. 3251-2, l'employeur ne peut opérer de retenue de salaire pour les avances en espèces qu'il a faites, que s'il s'agit de retenues successives ne dépassant pas le dixième du montant des salaires exigibles.
+La retenue opérée à ce titre ne se confond pas avec la partie saisissable ou cessible.
+Les acomptes sur un travail en cours ne sont pas considérés comme des avances.
+
+=== L3251-4 (https://code.travail.gouv.fr/code-du-travail/l3251-4)
+L3251-4
+Source : Code du travail - Mis à jour le : 01/10/2016
+Il est interdit à l'employeur, sous réserve des dispositions de l'article 1240 du code civil, d'imposer aux salariés des versements d'argent ou d'opérer des retenues d'argent sous la dénomination de frais ou sous toute autre dénomination pour quelque objet que ce soit, à l'occasion de l'exercice normal de leur travail dans les secteurs suivants :
+1° Hôtels, cafés, restaurants et établissements similaires ;
+2° Entreprises de spectacle, cercles et casinos ;
+3° Entreprises de transport.
+
+=== L3252-1 (https://code.travail.gouv.fr/code-du-travail/l3252-1)
+L3252-1
+Source : Code du travail - Mis à jour le : 01/05/2008
+Les dispositions du présent chapitre sont applicables aux sommes dues à titre de rémunération à toute personne salariée ou travaillant, à quelque titre ou en quelque lieu que ce soit, pour un ou plusieurs employeurs, quels que soient le montant et la nature de sa rémunération, la forme et la nature de son contrat.
+
+=== L3252-2 (https://code.travail.gouv.fr/code-du-travail/l3252-2)
+L3252-2
+Source : Code du travail - Mis à jour le : 01/05/2008
+Sous réserve des dispositions relatives aux pensions alimentaires prévues à l'article L. 3252-5, les sommes dues à titre de rémunération ne sont saisissables ou cessibles que dans des proportions et selon des seuils de rémunération affectés d'un correctif pour toute personne à charge, déterminés par décret en Conseil d'Etat.
+Ce décret précise les conditions dans lesquelles ces seuils et correctifs sont révisés en fonction de l'évolution des circonstances économiques.
+
+=== L3252-3 (https://code.travail.gouv.fr/code-du-travail/l3252-3)
+L3252-3
+Source : Code du travail - Mis à jour le : 01/01/2019
+Pour la détermination de la fraction insaisissable, il est tenu compte du montant de la rémunération, de ses accessoires ainsi que de la valeur des avantages en nature, après déduction des cotisations et contributions sociales obligatoires et de la retenue à la source prévue à l'article 204 A du code général des impôts.
+Il est en outre tenu compte d'une fraction insaisissable égale au montant forfaitaire mentionné à l'article L. 262-2 du code de l'action sociale et des familles applicable à un foyer composé d'une seule personne.
+Il n'est pas tenu compte des indemnités insaisissables, des sommes allouées à titre de remboursement de frais exposés par le travailleur et des allocations ou indemnités pour charges de famille.
+NOTA
+Conformément à l'article 1er de l'ordonnance n° 2017-1390 du 22 septembre 2017, les dispositions du présent article s'appliquent aux revenus perçus ou réalisés à compter du 1er janvier 2019.
+
+=== L3252-5 (https://code.travail.gouv.fr/code-du-travail/l3252-5)
+L3252-5
+Source : Code du travail - Mis à jour le : 01/04/2016
+Le prélèvement direct du terme mensuel courant et des six derniers mois impayés des pensions alimentaires ou des vingt-quatre derniers mois lorsque l'organisme débiteur des prestations familiales agit pour le compte du créancier peut être poursuivi sur l'intégralité de la rémunération. Il est d'abord imputé sur la fraction insaisissable et, s'il y a lieu, sur la fraction saisissable.
+Toutefois, une somme est, dans tous les cas, laissée à la disposition du salarié dans des conditions déterminées par décret en Conseil d'Etat.
+
+=== R3252-1 (https://code.travail.gouv.fr/code-du-travail/r3252-1)
+R3252-1
+Source : Code du travail - Mis à jour le : 01/05/2008
+Le créancier muni d'un titre exécutoire constatant une créance liquide et exigible peut faire procéder à la saisie des sommes dues à titre de rémunération par un employeur à son débiteur.
+
+=== R3252-2 (https://code.travail.gouv.fr/code-du-travail/r3252-2)
+R3252-2
+Source : Code du travail - Mis à jour le : 01/01/2026
+La proportion dans laquelle les sommes dues à titre de rémunération sont saisissables ou cessibles, en application de l'article L. 3252-2, est fixée comme suit :
+1° Le vingtième, sur la tranche inférieure ou égale à 4 480 € ;
+2° Le dixième, sur la tranche supérieure à 4 480 € et inférieure ou égale à 8 730 € ;
+3° Le cinquième, sur la tranche supérieure à 8 730 € et inférieure ou égale à 13 000 € ;
+4° Le quart, sur la tranche supérieure à 13 000 € et inférieure ou égale à 17 230 € ;
+5° Le tiers, sur la tranche supérieure à 17 230 € et inférieure ou égale à 21 470 € ;
+6° Les deux tiers, sur la tranche supérieure à 21 470 € et inférieure ou égale à 25 810 € ;
+7° La totalité, sur la tranche supérieure à 25 810 €.
+NOTA
+Conformément à l'article 3 du décret n° 2025-1299 du 24 décembre 2025, ces dispositions, dans leur rédaction résultant du décret précité, entrent en vigueur le 1 er janvier 2026.
+
+=== R3252-3 (https://code.travail.gouv.fr/code-du-travail/r3252-3)
+R3252-3
+Source : Code du travail - Mis à jour le : 01/01/2026
+Les seuils déterminés à l'article R. 3252-2 sont augmentés d'un montant de 1 740 € par personne à la charge du débiteur saisi ou du cédant, sur justification présentée par l'intéressé.
+Pour l'application du premier alinéa, sont considérés comme personnes à charge :
+1° Le conjoint, le partenaire lié par un pacte civil de solidarité ou le concubin du débiteur, dont les ressources personnelles sont inférieures au montant forfaitaire du revenu de solidarité active mentionné à l'article L. 262-2 du code de l'action sociale et des familles, fixé pour un foyer composé d'une seule personne tel qu'il est fixé chaque année par décret ;
+2° L'enfant ouvrant droit aux prestations familiales en application des articles L. 512-3 et L. 512-4 du code de la sécurité sociale et se trouvant à la charge effective et permanente du débiteur au sens de l'article L. 513-1 du même code. Est également considéré comme étant à charge l'enfant à qui ou pour l'entretien duquel le débiteur verse une pension alimentaire ;
+3° L'ascendant dont les ressources personnelles sont inférieures au montant forfaitaire du revenu de solidarité active mentionné à l'article L. 262-2 du code de l'action sociale et des familles, fixé pour un foyer composé d'une seule personne et qui habite avec le débiteur ou auquel le débiteur verse une pension alimentaire.
+NOTA
+Conformément à l'article 3 du décret n° 2025-1299 du 24 décembre 2025, ces dispositions, dans leur rédaction résultant du décret précité, entrent en vigueur le 1 er janvier 2026.
+
+=== R3252-4 (https://code.travail.gouv.fr/code-du-travail/r3252-4)
+R3252-4
+Source : Code du travail - Mis à jour le : 11/05/2017
+Les seuils et correctifs prévus aux articles R. 3252-2 et R. 3252-3 sont révisés annuellement par décret en fonction de l'évolution de l'indice des prix à la consommation, hors tabac, des ménages urbains dont le chef est ouvrier ou employé tel qu'il est fixé au mois d'août de l'année précédente dans la série France-entière. Ils sont arrondis à la dizaine d'euros supérieure.
+
+=== R3252-5 (https://code.travail.gouv.fr/code-du-travail/r3252-5)
+R3252-5
+Source : Code du travail - Mis à jour le : 01/01/2016
+La somme laissée dans tous les cas à la disposition du salarié dont la rémunération fait l'objet d'une saisie ou d'une cession, en application du second alinéa de l'article L. 3252-5, est égale au montant forfaitaire mentionné à l'article L. 262-2 du code de l'action sociale et des familles fixé pour un foyer composé d'une seule personne.
+
