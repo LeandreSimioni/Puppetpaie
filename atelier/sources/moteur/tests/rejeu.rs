@@ -705,6 +705,48 @@ fn la_fictive_du_fil_de_fer_tient_son_annee_et_se_livre() {
     // decochee ; aucune fiche ne montre une case de leurs pieces.
     let (emploie, _, au_mois) = aucune_piece_fermee_ne_se_montre(&racine, jour);
     assert!(au_mois.is_empty() && !emploie, "le Fil de fer emploie un permanent : {:?}", au_mois);
+    ce_qui_est_abime_se_refait(&racine, jour);
+}
+
+/// CE QUI EST ABIME SE REFAIT (Leandre, 22/12/2026 : « on peut toujours la refaire »), sur la compagnie du Fil de fer : un
+/// taux de la carte validee de Ferrand de juin, et deux totaux de sa paie d'avril, ne se lisent plus. La compagnie
+/// s'ouvre et sa paie d'avril revient telle quelle ; juin attend sa carte, et elle seule ; la ligne ressaisie et
+/// confirmee, sa version et sa paie sont celles d'avant.
+fn ce_qui_est_abime_se_refait(racine: &Path, jour: &str) {
+    let de = |v: &Value, liste: &str| {
+        let l = v[liste].as_array().unwrap();
+        l.iter().position(|e| e["salarie"] == "FERRAND" || e["saisie"]["carte"]["salarie"] == "FERRAND").expect("Ferrand")
+    };
+    let (carte, juin, avril) = ("engagements/2026-06.json", "paies/2026-06.json", "paies/2026-04.json");
+    let adresse = outils::adresse(racine, outils::le_mois("2026-06"), "FERRAND", None);
+    let (cartes, paies_de_juin, paies_d_avril) = (outils::lire(racine, carte), outils::lire(racine, juin), outils::lire(racine, avril));
+    let (k, a) = (de(&cartes, "engagements"), de(&paies_d_avril, "paies"));
+    let mut abimees = cartes.clone();
+    for ou in ["/saisie", "/valide/saisie"] {
+        *abimees["engagements"][k].pointer_mut(&format!("{}/carte/lignes/0/taux", ou)).unwrap() = json!("vingt");
+    }
+    outils::ecrire(racine, carte, &abimees);
+    let mut abimees = paies_d_avril.clone();
+    let paie = &mut abimees["paies"][a]["presente"]["paie"];
+    paie["assiette_chomage"] = json!("abc");
+    paie["net_a_payer"] = json!({"a": 1});
+    outils::ecrire(racine, avril, &abimees);
+
+    let o = outils::reussi(&outils::route(racine, "ouverture", json!({}), jour)).clone();
+    assert!(o["incidents"].to_string().contains("la ligne 1 ne se lit plus"), "{}", o["incidents"]);
+    assert_eq!(outils::lire(racine, avril)["paies"][a], paies_d_avril["paies"][a], "la paie d'avril");
+    outils::reussi(&outils::route(racine, "saisie", json!({"mois": "2026-06"}), jour));
+    let r = outils::route(racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-06"}), jour);
+    assert!(outils::refus(&r).1.contains("la ligne 1 ne se lit plus"), "{}", r);
+
+    let cases = json!({"lignes": cartes["engagements"][k]["saisie"]["carte"]["lignes"]});
+    let r = outils::modifier(racine, "2026-06", &json!(adresse), &cases, false, None, jour);
+    assert!(outils::reussi(&r)["phrases"].to_string().contains("la ligne 1"), "{}", r);
+    outils::reussi(&outils::modifier(racine, "2026-06", &json!(adresse), &cases, true, None, jour));
+    let refaite = &outils::lire(racine, carte)["engagements"][k];
+    assert_eq!(refaite["saisie"], cartes["engagements"][k]["saisie"]);
+    assert_eq!(refaite["valide"]["version"], cartes["engagements"][k]["valide"]["version"]);
+    assert_eq!(outils::lire(racine, juin), paies_de_juin, "les paies de juin");
 }
 
 /// L'HOTEL DE BOURGOGNE (`atelier/fictives/fictive-hotel-de-bourgogne/`) : une compagnie de theatre (convention 1285),

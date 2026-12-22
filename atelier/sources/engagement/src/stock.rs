@@ -137,8 +137,8 @@ impl ARefaire {
             plusieurs => format!("{} ne se lisent plus", plusieurs.join(", ")),
         };
         match self.validee {
-            true => format!("Cette carte est à refaire : {}. « Modifier l'engagement », la compléter, puis valider.", quoi),
-            false => format!("Cette carte est à compléter : {}.", quoi),
+            true => format!("{}. « Modifier l'engagement », compléter la carte, puis valider.", quoi),
+            false => format!("{}. Compléter la carte.", quoi),
         }
     }
 

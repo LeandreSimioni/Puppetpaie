@@ -356,8 +356,11 @@ pub fn signe_ailleurs(ctx: &Contexte, o: &Objet) -> R<bool> {
 
 /// Qui est l'engagement `o`, pour une phrase de l'ecran : « MARTIN Lou (contrat du 20/11/2026) » (`crate::salarie_nomme`).
 pub fn qui_de(ctx: &Contexte, o: &Objet) -> String {
-    let debut: String = crate::debut_brut(&o.brut).map(|j| j.jj_mm_aaaa()).into_iter().collect();
-    format!("{} (contrat du {})", crate::salarie_nomme(ctx, o.carte().salarie.as_ref()), debut)
+    let qui = crate::salarie_nomme(ctx, o.carte().salarie.as_ref());
+    match crate::debut_brut(&o.brut) {
+        Some(j) => format!("{} (contrat du {})", qui, j.jj_mm_aaaa()),
+        None => qui,
+    }
 }
 
 /// Ce qu'est l'engagement `o` pour le mois `mois`, tel qu'il est ecrit.
