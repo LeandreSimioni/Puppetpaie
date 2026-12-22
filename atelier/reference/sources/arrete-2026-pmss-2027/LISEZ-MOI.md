@@ -24,7 +24,7 @@ soit **30 €**.
 
 ## Où le moteur s'en sert
 
-`plafond_securite_sociale` de `logiciel/donnees/bareme.json`, depuis le 01/01/2027 : mensuel, horaire et annuel.
+`plafond_securite_sociale` de `logiciel/donnees/bareme.json`, depuis le 01/01/2027 : mensuel, journalier, horaire et annuel.
 
 ## Empreintes
 

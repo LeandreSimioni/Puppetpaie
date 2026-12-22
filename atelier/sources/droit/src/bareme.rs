@@ -1264,8 +1264,9 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
 /// etage, pose juste apres la nature (`bareme_caisse_conges`).
 ///
 /// `ent` : la compagnie telle que la pile la lit, au jour du bareme `partage` (`Contexte::entreprise_lue`).
+/// `embauche` : le premier jour du contrat, dont la liste de l'annexe 8 se lit (`caisse_conges::cddu_hors_des_annexes`).
 pub fn bareme_applique(
-    partage: &Pile, ent: &EntrepriseLue, sal: &SalarieDuContrat, nat: &Nature, fin_periode: &Jour, caisse_conges: bool,
+    partage: &Pile, ent: &EntrepriseLue, sal: &SalarieDuContrat, nat: &Nature, embauche: &Jour, fin_periode: &Jour, caisse_conges: bool,
     cpf_cdd: bool, majoration_chomage: bool,
 ) -> R<Pile> {
     let fiche = &ent.fiche;
@@ -1291,7 +1292,7 @@ pub fn bareme_applique(
     bar = bareme_majoration_chomage(bar, majoration_chomage)?;
     // Une paie importee a ete payee et declaree par l'ancien logiciel : ses taux se lisent sur ses pieces
     // (`EntrepriseLue::taux_lus`), son chomage ne se rejoue pas.
-    bar = bareme_chomage_hors_des_annexes(bar, !ent.taux_lus && crate::caisse_conges::cddu_hors_des_annexes(nat, sal)?)?;
+    bar = bareme_chomage_hors_des_annexes(bar, !ent.taux_lus && crate::caisse_conges::cddu_hors_des_annexes(nat, sal, embauche)?)?;
     bar = bareme_taxe_apprentissage(bar, fiche, Some(fin_periode))?;
     bar = bareme_taxe_apprentissage_en_zone(bar, fiche, sal)?;
     bar = bareme_convention(bar, ent, Some(nat))?;

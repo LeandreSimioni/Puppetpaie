@@ -626,6 +626,22 @@
         "bareme.json"
       ]
     },
+    "audiens-parametres-et-taux-2027": {
+      "titre": "Audiens -- Paramètres et taux 2027 (fiche technique, 4 pages)",
+      "editeur": "Audiens",
+      "url": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf",
+      "contenu": "Les plafonds de 2027 (page 1 : 224 EUR la journee), les taux de retraite complementaire (page 3), la prevoyance des intermittents apres l'avenant 9 et la prime des Conges Spectacles (page 4). La copie est la transcription ; l'original est dans le depot prive.",
+      "version": "2027",
+      "version_lue_dans": "le titre et le nom du fichier",
+      "releve_le": "2026-12-22",
+      "fichier": "audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+      "sha256": "b65d9feaae45354692f54a07575da0929b122a78a9a6b599ab25f496ab498b68",
+      "verification": "manuelle",
+      "verification_comment": "L'original est un PDF dont le depot public ne garde que la transcription : il se retelecharge a l'adresse et se compare a l'empreinte du LISEZ-MOI.md du dossier.",
+      "nourrit": [
+        "bareme.json"
+      ]
+    },
     "audiens-parametres-et-taux-2026": {
       "titre": "Audiens -- Paramètres et taux 2026 (fiche technique, 4 pages)",
       "editeur": "Audiens",

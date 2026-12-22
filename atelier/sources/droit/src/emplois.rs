@@ -339,6 +339,30 @@ socle::noms_fermes! {
     }
 }
 
+/// QUAND LA LISTE DE L'ANNEXE 8 D'UNE CONVENTION NOMME UN METIER qu'elle n'a pas nomme a toute date : l'avenant n° 3 du
+/// 8 octobre 2026 remplace les listes 2, 4 et 9 (3097, 3252, 3241) et « entre en vigueur au lendemain de la publication de
+/// son arrêté d'agrément » (art. 2), le 7 decembre 2026 (`arrete-2026-annexe-viii-avenant-3/`). INFERENCE (ecrite) : la
+/// liste d'un contrat est celle de son premier jour, l'annexe ne disant rien d'un contrat en cours ; le jour ou il est
+/// signe, elle dit si le metier peut etre engage a l'annexe 8.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SurLaListe {
+    /// Il y entre ce jour-la.
+    Depuis(Jour),
+    /// Il en sort : le dernier jour ou elle le nomme.
+    JusquAu(Jour),
+}
+
+impl SurLaListe {
+    /// La liste nomme-t-elle le metier pour un contrat dont le premier jour est `embauche` ?
+    fn nomme(&self, embauche: &Jour) -> bool {
+        match self {
+            SurLaListe::Depuis(j) => embauche >= j,
+            SurLaListe::JusquAu(j) => embauche <= j,
+        }
+    }
+}
+
 /// Un metier du catalogue : ce que les declarations demandent (le libelle et sa forme declaree S21.G00.40.006, la
 /// PCS-ESE 40.004, le statut artiste ou technicien, le statut conventionnel 40.002, cadre par defaut 40.003), sa famille,
 /// les conventions dont le deroulant le montre, et la ligne de minima et de classification de chaque convention qui
@@ -393,6 +417,10 @@ pub struct FicheDuCatalogue {
     /// Les conventions dont le deroulant le montre sans que leur liste de l'annexe 8 le nomme.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub conventions_hors_liste: Option<Vec<Idcc>>,
+    /// IDCC -> le jour ou ce metier entre dans la liste de l'annexe 8 de cette convention, ou le dernier jour ou il y est.
+    /// Une convention de `conventions` qui n'y est pas le nomme a toute date (sauf `conventions_hors_liste`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sur_la_liste: Option<BTreeMap<Idcc, SurLaListe>>,
     /// IDCC -> le classement conventionnel du metier dans cette convention : la ligne de ses grilles (2121, 2412, 3252),
     /// ou la cle de la grille par classement d'une de ses parties (le groupe d'un emploi autre qu'artistique de la
     /// CCNEAC, XI.3 : `minima::Annexe::par_classement`, `Metier::cle_par_classement`).
@@ -609,6 +637,11 @@ impl BaseEmplois {
             }
             if f.annexe.is_none() && !code.propre_au_catalogue() {
                 return Err(socle::echec::livree(&BASE, &format!("emplois.{}.annexe", code)));
+            }
+            // Une date de liste ne se dit que d'une convention du metier, dont la liste le nomme un jour.
+            let date = |c: &Idcc| f.conventions.iter().flatten().any(|i| i == c) && !f.conventions_hors_liste.iter().flatten().any(|i| i == c);
+            if !f.sur_la_liste.iter().flat_map(|l| l.keys()).all(date) {
+                return Err(socle::echec::livree(&BASE, &format!("emplois.{}.sur_la_liste", code)));
             }
             // Le complement que la norme impose a sa PCS, et lui seul (CCH-14).
             let impose = f.pcs_ese.complements_de_la_norme();
@@ -999,13 +1032,19 @@ impl Metier {
         }
     }
 
-    /// La liste de l'annexe 8 de la convention `idcc` nomme-t-elle ce metier ? Ce n'est pas le deroulant : un metier
+    /// La liste de l'annexe 8 de la convention `idcc` nomme-t-elle ce metier, pour un contrat dont le premier jour est
+    /// `embauche` (`SurLaListe`) ? Ce n'est pas le deroulant : un metier
     /// porte dans `conventions` les conventions dont le deroulant le montre, dont celles qui le portent sans que leur liste
     /// le nomme (`conventions_hors_liste`, et la regle de lecture des listes 6 et 7 dans la `note` de `emplois-base.json`).
     /// Un metier hors catalogue ne dit pas sur quelle liste il est : non. Un emploi permanent (sans annexe) n'est sur
     /// aucune liste : non.
-    pub fn nomme_par_l_annexe8(&self, idcc: &Idcc) -> bool {
-        !self.emploi_permanent() && self.au_catalogue().is_some_and(|f| f.conventions.iter().flatten().any(|c| c == idcc) && !f.conventions_hors_liste.iter().flatten().any(|c| c == idcc))
+    pub fn nomme_par_l_annexe8(&self, idcc: &Idcc, embauche: &Jour) -> bool {
+        !self.emploi_permanent()
+            && self.au_catalogue().is_some_and(|f| {
+                f.conventions.iter().flatten().any(|c| c == idcc)
+                    && !f.conventions_hors_liste.iter().flatten().any(|c| c == idcc)
+                    && f.sur_la_liste.as_ref().and_then(|l| l.get(idcc)).is_none_or(|l| l.nomme(embauche))
+            })
     }
 
     /// Le metier est-il cadre, faute de cle gardee d'une carte qui le dise, dans la convention du contrat `idcc` ? Le
@@ -1613,6 +1652,7 @@ impl MetierCree {
                 f.statut = c.statut;
                 f.conventions = c.conventions.clone();
                 f.conventions_hors_liste = c.conventions_hors_liste.clone();
+                f.sur_la_liste = c.sur_la_liste.clone();
             }
             None => {
                 f.annexe = m.annexe();
@@ -1620,6 +1660,7 @@ impl MetierCree {
                 f.statut = m.statut();
                 f.conventions = None;
                 f.conventions_hors_liste = None;
+                f.sur_la_liste = None;
             }
         }
         self.code_declare = Some(code);

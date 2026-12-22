@@ -1190,7 +1190,7 @@ pub(crate) fn pile_de_la_paie_importee(ctx: &Contexte, engagement: &crate::Engag
         Ok(()) => {
             let caisse = droit::caisse_conges::affilie(nat, sal, &engagement.contrat())?;
             let majoree = droit::majoration_chomage::due(nat, engagement.motif_recours, &engagement.contrat())?;
-            Some(crate::calcul::bareme_pour_ranger(ctx, sal, nat, &fin_periode, caisse, majoree)?)
+            Some(crate::calcul::bareme_pour_ranger(ctx, sal, nat, &engagement.contrat().debut(), &fin_periode, caisse, majoree)?)
         }
         Err(droit::contexte::RienDeLivre::Bareme(_) | droit::contexte::RienDeLivre::SansCouche { .. } | droit::contexte::RienDeLivre::NonConfirmee { .. }) => None,
     })

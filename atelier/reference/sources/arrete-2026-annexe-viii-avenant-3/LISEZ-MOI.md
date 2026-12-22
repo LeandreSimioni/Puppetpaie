@@ -21,8 +21,12 @@ ne reproduit pas l'avenant, transmis par Léandre le 22/12/2026 : `unedic-avenan
 
 ## Où le moteur s'en sert
 
-Nulle part encore. Les listes du catalogue des métiers viennent de la convention du 15 novembre 2024
-(`../plafond-intermittents/unedic-annexe8-convention-20241115.txt`).
+`logiciel/donnees/emplois-base.json` : `sur_la_liste` date les métiers que l'avenant fait entrer (`depuis` le 07/12/2026) ou
+sortir (`jusqu_au` 06/12/2026) des listes 2 (3097), 4 (3252) et 9 (3241), lu par `droit::emplois::SurLaListe` ; les
+inférences de lecture sont dans la `note` du catalogue. Les autres métiers viennent de la convention du 15 novembre 2024
+(`../plafond-intermittents/unedic-annexe8-convention-20241115.txt`). Les fonctions neuves qui n'ont pas encore de métier au
+catalogue (3097 : repéreur, assistant de production... ; 3241 : chef de car, technicien décor...) y entrent quand le
+logiciel ouvre leur convention.
 
 ## Empreintes
 

@@ -941,7 +941,7 @@ fn bareme_du_contrat(e: &engagement::Engagement, salarie: &droit::fiche::Salarie
     if let Some(pile) = socle::memoire::tenu(&bar.piles).get(&cle) {
         return Ok(pile.clone());
     }
-    let pile = std::sync::Arc::new(bareme_applique(bar, &bar.entreprise, salarie, &nat, &fin, caisse, cpf_cdd, majoration)?);
+    let pile = std::sync::Arc::new(bareme_applique(bar, &bar.entreprise, salarie, &nat, &e.contrat().debut(), &fin, caisse, cpf_cdd, majoration)?);
     socle::memoire::tenu(&bar.piles).insert(cle, pile.clone());
     Ok(pile)
 }
@@ -2232,7 +2232,7 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     // fixe (`contrats-base.json` : cdi, cdd) ; le contrat d'un intermittent (`droit::caisse_conges::intermittent` : un
     // CDDU, le CDD d'un artiste ou d'un technicien de la liste de l'annexe 8) declare le code de son metier dans la
     // nomenclature des emplois du spectacle, que France Travail Spectacle lit.
-    let intermittent = droit::caisse_conges::intermittent(&nat, &p.salarie)?;
+    let intermittent = droit::caisse_conges::intermittent(&nat, &p.salarie, &p.engagement.contrat().debut())?;
     let complement = match nat.code(droit::rubrique!("S21.G00.40.005")).filter(|c| !c.is_empty() && !intermittent) {
         Some(c) => droit::fiche::CodeEmploiFt::lire(&c)?,
         None => match &s.code_emploi_ft {
@@ -4054,7 +4054,7 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
     let tech = population == PopulationDuBordereau::TechnicienIntermittent;
     let art = population == PopulationDuBordereau::Artiste;
     let plein = population == PopulationDuBordereau::PermanentAuTauxPlein;
-    let a_l_urssaf = droit::caisse_conges::chomage_a_l_urssaf(&*p.engagement.nat()?, &p.salarie)?;
+    let a_l_urssaf = droit::caisse_conges::chomage_a_l_urssaf(&*p.engagement.nat()?, &p.salarie, &p.engagement.contrat().debut())?;
     // Domicilie hors de France : ni CSG (`assiettes_ctp`), mais sa cotisation maladie (206, 286).
     let nr = p.salarie.champs.domicile_fiscal() != droit::fiche::DomicileFiscal::EnFrance;
     let zone = bareme::alsace_moselle(&bar.entreprise.fiche, &p.salarie);
@@ -4382,7 +4382,7 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     // Le tableau d'equivalence de l'Urssaf rattache ces deux CTP a la base 07 (040 et 048) sous le qualifiant 920
     // (atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv, lignes 1640 et 280) ; c'est le
     // brut dans la limite de quatre plafonds de la periode.
-    let a_l_urssaf: Vec<bool> = paies.iter().map(|p| droit::caisse_conges::chomage_a_l_urssaf(&*p.engagement.nat()?, &p.salarie)).collect::<R<_>>()?;
+    let a_l_urssaf: Vec<bool> = paies.iter().map(|p| droit::caisse_conges::chomage_a_l_urssaf(&*p.engagement.nat()?, &p.salarie, &p.engagement.contrat().debut())).collect::<R<_>>()?;
     let mut chomage = Montant::ZERO;
     for i in (0..paies.len()).filter(|i| a_l_urssaf[*i]) {
         chomage += base_07(paies[i], bar)?;

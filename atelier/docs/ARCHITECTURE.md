@@ -220,8 +220,9 @@ La règle est dans `AGENTS.md` (« On ne calcule que ce qu'on montre »). Sa for
 - **Les feuilles** (ce que le dossier de la compagnie et les données livrées écrivent) se lisent par une seule fonction
   chacune, une fois par geste ; le barème se lit une fois avec toutes ses dates.
 - **Le calcul d'une paie reçoit ses variables typées** (ses cartes, ses paies d'avant, les fiches, le barème, la
-  configuration), jamais le dossier : la crate du calcul ne dépend d'aucune crate qui lit le disque, et un test de
-  structure le vérifie sur son `Cargo.toml`.
+  configuration), jamais le dossier : le but est une crate du calcul qui ne dépend d'aucune crate qui lit le disque.
+  Aujourd'hui `engagement` dépend de `socle::fichiers`, et des fonctions de `calcul.rs` reçoivent encore le `Contexte`
+  entier ; ce qui tient la règle est un budget, zéro fichier ouvert pendant un calcul (`moteur/tests/budgets.rs`).
 - **Chaque rubrique est une petite mécanique** (AGENTS, « Chaque rubrique est une petite mécanique ») : un type de ses
   entrées, les plus petites possible et typées, et une fonction pure qui rend sa ligne (son montant, sa phrase) ou son
   refus ; la mécanique d'une rubrique se choisit par un `match` sur sa règle, à un seul endroit (`FRAIS_LIMITES` en est
@@ -606,6 +607,8 @@ un libellé, chacun sa forme.
 | lignes d'un mois (la ligne de chaque carte qui se lit, et à part chaque carte sans ligne, avec son refus pour elle seule) | `routes::etapes::LignesDuMois` | `routes/src/etapes.rs` |
 | carte d'un mois sans ligne, avec son refus, pour elle seule : celle d'un engagement (la carte refusée), ou celle d'un versement de rappels dont la ligne refuse ; ses gestes viennent de la route `saisie` | `routes::etapes::LigneRefusee` | `routes/src/etapes.rs` |
 | ce que les étapes du mois lisent d'une carte en saisie, sans rien calculer (son salarié, son spectacle, sa nature, son modèle de contrat, son début et sa fin lus, son métier, son numéro, son établissement, et si son affiche la dit à compléter) : deux égaux, les étapes sont les mêmes, et `enregistrer-saisie` ne les rend pas (`etat_du_mois`) | `routes::etapes::LuParLesEtapes` | `routes/src/etapes.rs` |
+| DPAE à faire (les embauches dont la DPAE peut partir, et à part celles que leur carte ne laisse pas lire) | `routes::etapes::EmbauchesADeclarer` ; une embauche qui ne se lit pas, avec son refus : `EmbaucheRefusee` | `routes/src/etapes.rs` |
+| mois déclaré et corrigé depuis (la paie telle que sa DSN l'a déclarée, et telle qu'elle est : ce que la DSN suivante corrige au bloc 41) | `declarations::changements_contrat::MoisCorrige` | `declarations/src/changements_contrat.rs` |
 | engagements non actifs d'un mois tels que l'écran les lit (ceux qui se lisent, et le refus de chacun des autres, qui le nomme) | `routes::etapes::NonActifsDuMois` | `routes/src/etapes.rs` |
 | cartes importées d'un mois (celles qui se montrent, et le refus de chaque engagement importé mis de côté, qui le nomme) | `import::mois::CartesImportees` | `import/src/mois.rs` |
 | mois avec les brouillons de ses cartes validées (sa vue, l'adresse de chaque carte, chaque carte modifiée, et chaque carte dont le brouillon ne se lit pas, montrée telle qu'elle est validée, avec son refus) | `routes::mois::BrouillonsDuMois` | `routes/src/mois.rs` |
@@ -2027,6 +2030,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | répartition de la tranche 1 | `RepartitionDeLaTrancheUne` | `droit/src/bareme.rs` |
 | majoration de la caisse des congés | `MajorationCaisseConges` | `droit/src/forme_bareme.rs` |
 | plafond de la base Congés Spectacles d'une convention (le montant journalier qu'un accord écrit pour des emplois qu'il nomme, C. trav. D. 7121-37 ; la case `plafond_conges_spectacles` de la fiche Employeur dit si l'accord lie la compagnie) | `PlafondCongesSpectacles` ; ses montants par emplois : `PlafondDesEmplois` | `droit/src/clauses.rs` |
+| date d'un métier sur la liste de l'annexe 8 d'une convention (le jour où il y entre, ou le dernier jour où il y est ; la liste d'un contrat est celle de son premier jour) | `SurLaListe` | `droit/src/emplois.rs` |
 | chômage du CDD d'usage hors des annexes (la section du barème qui paie au règlement général, à l'Urssaf, le CDDU d'un technicien que la liste de l'annexe 8 de sa convention ne nomme pas ; qui en relève : `caisse_conges::cddu_hors_des_annexes`) | `ChomageHorsDesAnnexes` | `droit/src/forme_bareme.rs` |
 | catégorie du barème | `CategorieDuBareme` | `droit/src/forme_bareme.rs` |
 | section d'un statut dans une nature du barème (`par_nature.<nature>.par_statut` : ce que la nature, écrite pour tous ses salariés, change pour un seul statut, ses rubriques et ses cotisations de la DSN modifiées, posé juste après elle, `bareme::bareme_du_statut_dans_la_nature` ; l'artiste en CDI y garde ses taux abattus de 30 %, arrêté du 24/01/1975, art. 1 ; une couche, la convention ou la compagnie, la change par la même forme, `NatureModifiee::par_statut`, fondue par `contexte::modifier_la_nature` ; un effet de seuil y porte, `Section::StatutDansLaNature`, écrit `{"statut_dans_la_nature": {"nature": …, "statut": …}}` : le FNAL de l'artiste en CDI à cinquante salariés) | `CoucheStatutDeLaNature` | `droit/src/forme_bareme.rs` |
@@ -3715,7 +3719,9 @@ cotisé ou déclaré change (sans ses avertissements ni sa part abattue) et qui 
 partie devient un bulletin rectificatif, si ce qu'il imprime change
 (`etats::meme_bulletin`), et une correction due à la DSN suivante, si ce qu'elle
 déclare change (`etats::correction_due`), qui déclare la différence sans réécrire la DSN
-déposée ; sur un contrat parti dont elle change la rémunération (hors des lignes
+déposée ; une modalité mal déclarée (le code du métier, le statut) est corrigée au bloc 41 de cette
+DSN, même quand aucun montant ne change (cahier technique, § 2.1.2.5.2 ; `declarations::changements_contrat`), et
+« Modifier l'engagement » n'annonce une correction que si la DSN la portera (`etats::correction_est_due`) ; sur un contrat parti dont elle change la rémunération (hors des lignes
 d'un arrêt), un avenant, s'il modifie un article (`etats::AvenantModifie`).
 Une paie dont aucun montant ne change garde ses numéros et s'écrit avec sa part
 abattue, sans rectificatif ni correction.
@@ -4433,8 +4439,8 @@ décembre. Sur un contrat qui tient dans son mois, ces propriétés valent
 signés : dates du premier mois + planning, `Engagement.jours_contrat`),
 identique chaque mois et jamais zéro : le cahier technique 2026.1 interdit
 le zéro en unité journée (bloc 40, CCH-11). Comme elle ne bouge pas d'un mois
-à l'autre, le CDDU n'a pas de changement de quotité à déclarer en bloc 41 ;
-le bloc 41 (41.007 pour la quotité) s'écrit quand une modalité d'un contrat
+à l'autre, le CDDU n'a pas de changement de quotité à déclarer en bloc 41, sauf
+la correction d'une quotité mal déclarée ; le bloc 41 (41.007 pour la quotité) s'écrit quand une modalité d'un contrat
 déjà déclaré change (`changements_contrat.rs`). Plafond 31 en journée
 (CCH-12), 250 en heure (CCH-13), sur 40.012 comme sur 40.013 : au-delà,
 `dsn::bloc_contrat_fctu` refuse (`unite_quotite.plafond` de `contrats-base.json`).

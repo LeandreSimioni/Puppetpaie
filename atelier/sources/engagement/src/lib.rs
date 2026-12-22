@@ -3774,7 +3774,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
         // besoin qui le refuse (`caisse_conges::cddu_hors_des_annexes`, `intermittent`), pas le chargement du mois.
         let nat = p.engagement.nat()?;
         let hors_liste = match p.salarie.idcc_de_l_employeur {
-            Some(_) => droit::caisse_conges::hors_de_l_annexe8(&nat, &p.salarie)?,
+            Some(_) => droit::caisse_conges::hors_de_l_annexe8(&nat, &p.salarie, &p.engagement.contrat().debut())?,
             None => None,
         };
         if let Some((metier, idcc)) = hors_liste {

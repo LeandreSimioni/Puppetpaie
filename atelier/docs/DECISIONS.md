@@ -97,6 +97,11 @@ soient droits.
   ce qui manque se demande, sur la chose à qui il manque, et ne ferme rien d'autre. Seul refuse le calcul ou l'acte qui
   a besoin de la valeur, pour lui seul : la case d'un salarié ne ferme pas le mois des autres, l'effectif qui manque ne
   vide pas la page. Une route de lecture qui refuse en bloc est un bug bloquant, à corriger avant tout le reste.
+  **Jamais une chose ne bloque tout** (Léandre, 22/12/2026 : « j'aimerais a partir de maintenant que Jamais une chose
+  bloque tout », devant une convention collective vidée qui fermait l'état du mois, l'échéancier, les rappels et les DPAE
+  pour une seule carte) : dans une liste, chaque chose se lit pour elle-même ; celle qui refuse reste dans la liste, avec
+  son refus, et les autres suivent leur cours. Ce qu'un organisme veut entier (la DSN d'un mois) attend, lui, ce qui lui
+  manque.
   **Un effectif inconnu compte sous le seuil** (Léandre, 20/12/2026 : « Je voulais que l'on suppose de base moins de
   11 », « Pour justement éviter de bloquer ») : un seuil n'est franchi qu'après cinq années connues, toutes au moins au
   seuil (`EffectifsParAnnee::atteint`) ; rien ne refuse faute d'effectif, il se demande sans bloquer.

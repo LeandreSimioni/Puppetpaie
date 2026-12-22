@@ -17,7 +17,8 @@ https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entrepri
 
 ## Où le moteur s'en sert
 
-Nulle part encore : le barème de 2027 la lira (ticket #287 du privé).
+`logiciel/donnees/bareme.json`, depuis le 01/01/2027 : le plafond journalier (224 €) et la prévoyance des intermittents et
+des cadres (p. 4). Les taux de retraite (p. 3) confirment ceux de 2026.
 
 ## Empreintes
 
