@@ -2858,7 +2858,8 @@ fn poser_la_fin(o: &mut Objet, dernier: Mois, de_la_fin: &Carte, catalogues: &R<
 
 /// UN TERME CHANGE A PARTIR DU `depuis` de `mois` : ce que les avenants du mois disaient de lui s'efface (la carte du
 /// mois le redit), et sa nouvelle valeur, celle que dit `saisie` (rien : il se retire), s'ecrit a ce jour, sauf si c'est
-/// deja la sienne la veille. Ce qui precede et les avenants des mois d'apres restent ce qu'ils sont.
+/// deja la sienne la veille. Ce qui precede et les avenants des mois d'apres restent ce qu'ils sont. Un contrat jamais
+/// valide qui ne disait rien de ce terme ne change pas : la carte le remplit, depuis son debut.
 fn dater(o: &mut Objet, terme: Champ, mois: Mois, depuis: Jour, saisie: &Carte) -> R<()> {
     {
         let s = &mut o.brut_mut().saisie;
@@ -2874,6 +2875,11 @@ fn dater(o: &mut Objet, terme: Champ, mois: Mois, depuis: Jour, saisie: &Carte) 
     let la_veille = depuis.avant(socle::date::Duree::jours(1))?;
     let veille = o.termes_a(&la_veille);
     if veille.comparable_du(terme) == saisie.comparable_du(terme) {
+        return Ok(());
+    }
+    let jamais_dit = !o.carte().dit(terme) && o.avenants().iter().all(|a| !a.termes.dit(terme));
+    if jamais_dit && o.carte_validee().is_none() {
+        o.brut_mut().saisie.carte.prendre(saisie, terme);
         return Ok(());
     }
     // La cle gardee `cadre` disait le cadre du metier qu'elle accompagnait : sous un autre metier, le cadre se lit de lui
