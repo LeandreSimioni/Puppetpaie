@@ -25,11 +25,6 @@ fn vite<T: DeserializeOwned>(octets: &[u8]) -> Option<T> {
     serde_json::from_slice(octets).ok()
 }
 
-/// L'ENTIER QU'UN TEXTE ECRIT en chiffres, un signe devant s'il en a un ; `None` : il n'en ecrit pas un.
-pub fn entier_du_texte(t: &str) -> Option<i64> {
-    crate::num::entier_signe(t)
-}
-
 /// La donnee `v` lue en `T`. `phrase` est celle du refus, pour l'ecran (« Le barème livré ne se lit pas : le signaler au
 /// développeur. ») ; le chemin de la cle et le detail vont a part. Elle se lit dans son texte (`lire_texte`) : un nombre
 /// n'y passe jamais par un flottant, que la lecture d'une `Value` lui donnerait.
@@ -1999,9 +1994,10 @@ impl NombreLu {
         self.0.as_u64()
     }
 
-    /// Un entier lu en chiffres (la case entiere d'un classeur, `lecture_xlsx`), qui s'ecrit tel quel.
-    pub fn de_l_entier(n: i64) -> NombreLu {
-        NombreLu(n.into())
+    /// L'entier qu'un texte ecrit en chiffres (la case entiere d'un classeur, `lecture_xlsx`), un signe devant s'il en a un,
+    /// qui s'ecrit tel quel ; `None` : il n'en ecrit pas un.
+    pub fn en_chiffres(t: &str) -> Option<NombreLu> {
+        crate::num::entier_signe(t).map(|n| NombreLu(n.into()))
     }
 }
 

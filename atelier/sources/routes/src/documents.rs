@@ -332,8 +332,12 @@ fn verifications_dites(verifications: Vec<(Option<String>, engagement::lois::Ver
     let (mut encarts, mut replis) = (Vec::new(), Vec::new());
     for (periode, v) in verifications {
         let quoi = if v.fausses.is_empty() && !v.respectees.is_empty() { "Paie vérifiée" } else { "Vérification de la paie" };
-        let titre = format!("{}{} : {}", quoi, periode.as_ref().map_or(String::new(), |p| format!(", {}", p.to_lowercase())), socle::ecran::compte(v.respectees.len(), "règle respectée", "règles respectées"));
-        encarts.extend(v.fausses.into_iter().map(|f| crate::Encart::de(socle::ecran::EtatDEcran::Refuse, periode.clone().unwrap_or_default(), f)));
+        let (periode, quoi) = match periode {
+            Some(p) => (p.clone(), format!("{}, {}", quoi, p.to_lowercase())),
+            None => (String::new(), quoi.to_string()),
+        };
+        let titre = format!("{} : {}", quoi, socle::ecran::compte(v.respectees.len(), "règle respectée", "règles respectées"));
+        encarts.extend(v.fausses.into_iter().map(|f| crate::Encart::de(socle::ecran::EtatDEcran::Refuse, periode.clone(), f)));
         let dit = v.respectees.into_iter().map(socle::texte::capitaliser).chain(v.non_lues);
         replis.push(crate::ecran::Depliant::de(titre, dit.map(|d| crate::ecran::LigneDuDepliant { titre: None, dit: vec![d] }).collect()));
     }

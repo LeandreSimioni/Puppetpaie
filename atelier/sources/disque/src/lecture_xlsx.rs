@@ -15,6 +15,7 @@ use std::io::Read;
 use std::path::Path;
 
 use socle::echec::{refus, refus_avec, Lieu, R};
+use socle::forme::NombreLu;
 
 const NS_M: &str = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 const NS_R: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -28,7 +29,7 @@ const NS_P: &str = "http://schemas.openxmlformats.org/package/2006/relationships
 #[serde(untagged)]
 pub enum Cellule {
     Texte(String),
-    Nombre(socle::forme::NombreLu),
+    Nombre(NombreLu),
     Booleen(bool),
 }
 
@@ -126,8 +127,13 @@ fn colonne(reference: &str) -> R<usize> {
 }
 
 /// Un entier ecrit en texte (blancs autour admis).
-fn entier(texte: &str, quoi: &str) -> R<i64> {
-    socle::forme::entier_du_texte(texte.trim_matches(socle::texte::blanc)).ok_or_else(|| refus(format!("{} illisible : {}", quoi, socle::fichiers::repr(texte))))
+fn entier(texte: &str, quoi: &str) -> R<NombreLu> {
+    NombreLu::en_chiffres(texte.trim_matches(socle::texte::blanc)).ok_or_else(|| refus(format!("{} illisible : {}", quoi, socle::fichiers::repr(texte))))
+}
+
+/// Un numero de ligne, un indice : un entier sans signe.
+fn compte(texte: &str, quoi: &str) -> R<usize> {
+    entier(texte, quoi)?.as_u64().and_then(|n| usize::try_from(n).ok()).ok_or_else(|| refus(format!("{} hors d'atteinte : {}", quoi, socle::fichiers::repr(texte))))
 }
 
 /// Les noms des feuilles du classeur, dans l'ordre.
@@ -193,7 +199,7 @@ pub fn lignes(chemin: &Path, feuille: &str) -> R<Vec<Ligne>> {
         .ok_or_else(|| refus(format!("{} : {} sans sheetData", c.nom, chemin_feuille)))?;
     let mut rangs: Vec<Ligne> = Vec::new();
     for rang in enfants(donnees, "row") {
-        let numero = entier(
+        let numero = compte(
             rang.attribute("r").ok_or_else(|| refus(format!("{} : une ligne sans numero", c.nom)))?,
             "numero de ligne",
         )?;
@@ -207,9 +213,7 @@ pub fn lignes(chemin: &Path, feuille: &str) -> R<Vec<Ligne>> {
             } else if let Some(v) = v {
                 match genre {
                     Some("s") => {
-                        let i = entier(v, "indice de texte partage")?;
-                        let i = usize::try_from(i)
-                            .map_err(|_| refus(format!("{} : indice de texte partage {} hors de la table", c.nom, i)))?;
+                        let i = compte(v, "indice de texte partage")?;
                         Cellule::Texte(
                             partages
                                 .get(i)
@@ -220,10 +224,10 @@ pub fn lignes(chemin: &Path, feuille: &str) -> R<Vec<Ligne>> {
                     Some("str") | Some("e") => Cellule::Texte(v.to_string()),
                     Some("b") => Cellule::Booleen(v == "1"),
                     _ if v.contains(['.', 'e', 'E']) => Cellule::Nombre(
-                        socle::forme::NombreLu::du_texte(v.trim_matches(socle::texte::blanc))
+                        NombreLu::du_texte(v.trim_matches(socle::texte::blanc))
                             .map_err(|e| refus(format!("{} : nombre illisible {} ({})", c.nom, socle::fichiers::repr(v), e)))?,
                     ),
-                    _ => Cellule::Nombre(socle::forme::NombreLu::de_l_entier(entier(v, "nombre")?)),
+                    _ => Cellule::Nombre(entier(v, "nombre")?),
                 }
             } else {
                 continue;
@@ -231,7 +235,7 @@ pub fn lignes(chemin: &Path, feuille: &str) -> R<Vec<Ligne>> {
             let r = case.attribute("r").ok_or_else(|| refus(format!("{} : une case sans reference", c.nom)))?;
             cellules.insert(colonne(r)?, valeur);
         }
-        while (rangs.len() as i64) < numero - 1 {
+        while rangs.len() + 1 < numero {
             rangs.push(Vec::new());
         }
         let largeur: usize = cellules.keys().next_back().into_iter().map(|m| m + 1).sum();

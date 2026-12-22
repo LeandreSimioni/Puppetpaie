@@ -58,8 +58,8 @@ pub fn noter(racine: &Path, route: Route, rendu: &mut Reponse, debut_ms: u64) ->
 }
 
 /// `rendu`, CHAQUE FAUTE QU'IL MONTRE SUIVIE DE CE QUE L'EDITEUR EN SAIT : il est prevenu quand l'incident s'est note
-/// (`note`, ou une loi de la paie, notee a son calcul) dans la compagnie `racine` et que l'envoi y est coche (« Ce qui part chez l'éditeur ») ; sinon, c'est a la
-/// personne de le lui dire.
+/// (`note`, ou une loi de la paie, notee a son calcul) dans la compagnie `racine` et que l'envoi y est coche (« Ce qui part
+/// chez l'éditeur ») ; sinon, c'est a la personne de le lui dire.
 pub fn dire(racine: Option<&Path>, mut rendu: Reponse, note: bool) -> Reponse {
     let part = std::cell::LazyCell::new(|| racine.is_some_and(|r| matches!(compagnie::incidents::lire_config(r).map(|c| c.envoi_lu()), Ok(Some(true)))));
     rendu.reprendre_les_textes(&mut |t| {
