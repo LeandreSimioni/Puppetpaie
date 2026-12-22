@@ -62,7 +62,7 @@ jobs:
             atelier/sources/fenetre
       - name: MinGW et la cible Windows
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64
+          sh atelier/outils/garde/paquets.sh gcc-mingw-w64-x86-64
           rustup target add x86_64-pc-windows-gnu
       - name: Le moteur pour Windows
         run: cargo check --locked --target x86_64-pc-windows-gnu --manifest-path atelier/sources/moteur/Cargo.toml
