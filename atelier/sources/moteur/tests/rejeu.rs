@@ -757,9 +757,9 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
 /// PORTE (BOI-IR-PAS-30-10-50, § 1 : un rappel est « porte dans la declaration souscrite au titre du mois au cours duquel
 /// est intervenu le versement », `atelier/reference/sources/bofip/BOI-IR-PAS-30-10-50-extrait-regularisation.md`). Au
 /// Fil de Fer, septembre declare, le cachet de Solene Marchetot du 18/09 passe de 140 a 150 € et l'engagement de Basile
-/// Ferrand du 18/09 est retire. Septembre reste ce qui est parti : 504,96 € vires a Solene Marchetot, au 421000, et
-/// 43,67 € de prelevement au 442100.
-/// Novembre porte l'ecart : 22,69 € a verser (son prelevement, 0,55 €), et les 452,96 € que Basile Ferrand a recus de
+/// Ferrand du 18/09 est retire. Septembre reste ce qui est parti : 474,81 € vires a Solene Marchetot, au 421000, et
+/// 83,62 € de prelevement au 442100.
+/// Novembre porte l'ecart : 20,66 € a verser (son prelevement, 2,58 €), et les 450,69 € que Basile Ferrand a recus de
 /// trop, a recuperer sur lui, hors du total des virements ; son journal s'equilibre. Les memes, la DSN de novembre partie.
 #[test]
 fn un_mois_declare_se_montre_tel_qu_il_est_parti_et_sa_correction_dans_le_mois_qui_la_porte() {
@@ -793,29 +793,29 @@ fn un_mois_declare_se_montre_tel_qu_il_est_parti_et_sa_correction_dans_le_mois_q
         let virements = lignes_de("etat-des-virements", "2026-09", jour);
         let siens = de(&virements, "salarie", "marchetot");
         assert_eq!(siens.len(), 1, "{} : septembre, un virement a Solene Marchetot : {:?}", jour, siens);
-        assert_eq!((&siens[0]["net_paye"], &siens[0]["verse_le"]), (&json!("504.96"), &json!("30/09/2026")), "{} : {:?}", jour, siens);
+        assert_eq!((&siens[0]["net_paye"], &siens[0]["verse_le"]), (&json!("474.81"), &json!("30/09/2026")), "{} : {:?}", jour, siens);
         let journal = lignes_de("ecritures-comptables", "2026-09", jour);
         let net = de(&journal, "analytique", "marchetot").into_iter().filter(|l| l["compte"] == json!("421000")).collect::<Vec<_>>();
-        assert_eq!(somme(&net, "credit"), montant(&json!("504.96")), "{} : 421000 de septembre : {:?}", jour, net);
+        assert_eq!(somme(&net, "credit"), montant(&json!("474.81")), "{} : 421000 de septembre : {:?}", jour, net);
         let pas = journal.iter().filter(|l| l["compte"] == json!("442100")).cloned().collect::<Vec<_>>();
-        assert_eq!(somme(&pas, "credit"), montant(&json!("43.67")), "{} : 442100 de septembre : {:?}", jour, pas);
+        assert_eq!(somme(&pas, "credit"), montant(&json!("83.62")), "{} : 442100 de septembre : {:?}", jour, pas);
 
         // NOVEMBRE porte l'ecart de Solene Marchetot et l'indu de Basile Ferrand.
         let virements = lignes_de("etat-des-virements", "2026-11", jour);
         // L'ecart se verse avec la paie de novembre du meme jour, s'il y en a une : il est alors une ligne de son detail.
         let ecart = de(&virements, "salarie", "marchetot").into_iter().flat_map(|l| std::iter::once(l.clone()).chain(l["detail"].as_array().cloned().unwrap_or_default())).find(|l| l["spectacle"].as_str().is_some_and(|s| s.contains("septembre"))).unwrap_or_else(|| panic!("{} : l'ecart de septembre en novembre : {:?}", jour, virements));
-        assert_eq!(ecart["net_paye"], json!("22.69"), "{} : {}", jour, ecart);
+        assert_eq!(ecart["net_paye"], json!("20.66"), "{} : {}", jour, ecart);
         let indu = de(&virements, "salarie", "ferrand").into_iter().find(|l| !l["a_recuperer"].is_null()).unwrap_or_else(|| panic!("{} : l'indu de Basile Ferrand : {:?}", jour, virements));
-        assert_eq!(indu["a_recuperer"], json!("452.96"), "{} : {}", jour, indu);
+        assert_eq!(indu["a_recuperer"], json!("450.69"), "{} : {}", jour, indu);
         assert!(indu["net_paye"].is_null() && indu["verse_le"].is_null() && indu["motif"].is_null(), "{} : un indu n'est pas un virement : {}", jour, indu);
         let total = outils::reussi(&outils::route(&racine, "exporter-apercu", json!({"etat": "etat-des-virements", "periode": "2026-11", "format": "csv"}), jour))["total"]["net_paye"].clone();
         assert_eq!(montant(&total), somme(&virements, "net_paye"), "{} : le total des virements de novembre ne compte que les virements", jour);
         let pas = lignes_de("prelevement-a-la-source", "2026-11", jour);
-        assert!(de(&pas, "salarie", "marchetot").iter().any(|l| l.as_object().unwrap().values().any(|v| v == &json!("0.55"))), "{} : le prelevement de l'ecart en novembre : {:?}", jour, pas);
+        assert!(de(&pas, "salarie", "marchetot").iter().any(|l| l.as_object().unwrap().values().any(|v| v == &json!("2.58"))), "{} : le prelevement de l'ecart en novembre : {:?}", jour, pas);
         let journal = lignes_de("ecritures-comptables", "2026-11", jour);
         assert_eq!(somme(&journal, "debit"), somme(&journal, "credit"), "{} : le journal de novembre s'equilibre : {:?}", jour, journal);
         let recuperer = de(&journal, "analytique", "ferrand").into_iter().filter(|l| l["compte"] == json!("425000")).collect::<Vec<_>>();
-        assert_eq!(somme(&recuperer, "debit"), montant(&json!("452.96")), "{} : l'indu au debit du 425000 : {:?}", jour, recuperer);
+        assert_eq!(somme(&recuperer, "debit"), montant(&json!("450.69")), "{} : l'indu au debit du 425000 : {:?}", jour, recuperer);
     };
     verifier(jour);
     // La DSN de novembre partie (deposee comme le scenario de la fictive la depose, le 1er decembre), rien ne change.

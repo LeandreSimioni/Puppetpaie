@@ -13,6 +13,31 @@ commence (`D241-7-20260615.xml`), et `releve.json` les liste sous `versions`. `x
 barème d'une année cite celle de son année dans `xml-versions/` (le barème 2026 : `xml-versions/D241-7-20260615.xml`, la
 version du 15/06/2026 au 11/11/2026 ; le SMIC de référence de la réduction générale daté du 01/01/2027 : `xml-versions/D241-7-20261111.xml`, issue du décret n° 2026-1037, qui vaut pour les périodes d’emploi à compter du 1er janvier 2027), et le test des sources vérifie qu'elle est en vigueur cette année-là.
 
+## Le fonctionnaire engagé en plus de son emploi public (relevé du 22/12/2026)
+
+`legifrance-css-D171-2-a-D171-17-20261222.pdf`/`.txt` : la section entière, imprimée de Légifrance par Léandre le 22/12/2026
+(https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006073189/LEGISCTA000006172111/).
+
+**Un fonctionnaire titulaire engagé par une compagnie de droit privé cotise comme les autres**, et la compagnie aussi :
+
+- **D. 171-3, I** (en vigueur depuis le 19/07/2015, décret n° 2015-877) : ces travailleurs « sont affiliés, cotisent et
+  bénéficient des prestations simultanément auprès de chacun des régimes de sécurité sociale dont relèvent leurs activités » ;
+  **II** : leurs employeurs « cotisent simultanément à l'ensemble des régimes de sécurité sociale auxquels sont affiliés ces
+  travailleurs ». D. 171-2 les désigne par R. 711-1, qui n'est pas déposé : que le fonctionnaire en soit se déduit de
+  D. 171-11, qui l'en excepte pour un seul cas.
+- **La retraite complémentaire** : l'accord Agirc-Arrco vaut pour « les salariés soumis à titre obligatoire à l'assurance
+  vieillesse du régime général » (art. 1er, `../agirc-arrco/legifrance-ani-agirc-arrco-20171117-p001-053-20261119.txt`), donc
+  pour lui (inférence depuis D. 171-3, I). L'ancienne règle (ni vieillesse salariale, ni part salariale de la complémentaire), que
+  des pages du secteur citent encore sous D. 171-4, n'est plus dans cet article.
+- **D. 171-11, la seule exception** : quand l'activité accessoire est « au service de l'Etat, d'un département, d'une commune ou
+  d'un établissement public », « aucune cotisation n'est due », ni par l'employeur ni par l'intéressé. Elle ne vise pas une
+  compagnie de droit privé ; le logiciel ne la calcule pas.
+- **Le plafond** (D. 171-3, II, second alinéa) : il tient compte des rémunérations de tous les régimes, selon L. 242-3 (pas
+  déposé), comme pour tout salarié qui a plusieurs employeurs.
+
+**Où le moteur s'en sert** : nulle part, il n'y a rien de propre au fonctionnaire à calculer ; ce texte dit pourquoi aucune case
+ne le demande.
+
 ## Les signalements d'événement de la DSN et leur délai (relevé du 15/10/2026)
 
 `articles-20261015.md`, section « Les signalements d'evenement de la DSN et leur delai » (`xml/R133-13.xml`, `xml/R133-14.xml`,
@@ -285,6 +310,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `articles-20261110.md` : `ec305c16ca578a0ce714273d5558a151dde47467a66461c8d164182d308cf206`
 - `articles-20261202.md` : `7c773ed13e2b3e8cf2290ab0bc4b4dd6355a16266b117df34e867f259fbbd098`
 - `articles-20261203.md` : `bf41f8a52dd2dc808ac17077d2415539283ab3c666a585612980be20da70c1f6`
+- `legifrance-css-D171-2-a-D171-17-20261222.pdf` : `57395cfa55ef35aaa35799fb09618ac7d9ac905aedfb5cf509869911ac89f852`
+- `legifrance-css-D171-2-a-D171-17-20261222.txt` : `fe5fa880059cf72fa090dcfd6044812e6068275c942a0b2c7b1dc216b839cf58`
 - `legifrance-css-L136-8-20250701.pdf` : `c00cfb281af77488f3f6976b41cc032a891e69ba0d317535f7714e77a4e01b71`
 - `legifrance-css-L136-8-20250701.txt` : `97c02bc78eb90335bfbfd7d03889ec873b24c227f8b040cb45286255e384ad1e`
 - `legifrance-css-L136-8-20260627.pdf` : `1f8d636b432bab0a9f96659d3c986d21e33bcb9abe9a64d469d5902b7722c627`
