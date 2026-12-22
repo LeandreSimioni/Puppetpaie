@@ -739,6 +739,8 @@ fn ce_qui_est_abime_se_refait(racine: &std::path::Path, jour: &str) {
     let r = outils::route(racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-06"}), jour);
     assert!(outils::refus(&r).1.contains("la ligne 1 ne se lit plus"), "{}", r);
 
+    // L'annee est close a la fin du rejeu : elle se rouvre, comme la personne le fait.
+    outils::reussi(&outils::route(racine, "cloture", json!({"annee": 2026, "rouvrir": true}), jour));
     let cases = json!({"lignes": cartes["engagements"][k]["saisie"]["carte"]["lignes"]});
     let r = outils::modifier(racine, "2026-06", &json!(adresse), &cases, false, None, jour);
     assert!(outils::reussi(&r)["phrases"].to_string().contains("la ligne 1"), "{}", r);
