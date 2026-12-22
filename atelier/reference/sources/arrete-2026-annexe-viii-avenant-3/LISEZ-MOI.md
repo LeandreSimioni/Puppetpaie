@@ -25,7 +25,7 @@ ne reproduit pas l'avenant, transmis par Léandre le 22/12/2026 : `unedic-avenan
 sortir (`jusqu_au` 06/12/2026) des listes 2 (3097), 4 (3252) et 9 (3241), lu par `droit::emplois::SurLaListe` ; les
 inférences de lecture sont dans la `note` du catalogue. Les autres métiers viennent de la convention du 15 novembre 2024
 (`../plafond-intermittents/unedic-annexe8-convention-20241115.txt`). Les fonctions neuves qui n'ont pas encore de métier au
-catalogue (3097 : repéreur, assistant de production... ; 3241 : chef de car, technicien décor...) y entrent quand le
+catalogue (3097 : assistant de direction de casting... ; 3241 : chef de car, technicien décor...) y entrent quand le
 logiciel ouvre leur convention.
 
 ## Empreintes

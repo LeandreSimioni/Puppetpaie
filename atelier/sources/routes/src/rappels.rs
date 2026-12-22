@@ -16,6 +16,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use droit::contexte::{Contexte, RienNAttend};
+use engagement::numeros::NumeroContrat;
 use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use socle::date::Jour;
 use socle::mois::{Annee, Graphie, Mois};
@@ -134,6 +135,10 @@ pub(crate) enum CleDEcheance {
     Dsn(Mois),
     /// `dpae:AAAA-MM-JJ` : les DPAE des embauches du jour.
     Dpae(Jour),
+    /// `dpae:<salarie>:<numero>` : la DPAE d'un contrat que sa carte ne laisse pas lire.
+    DpaeRetenue { salarie: droit::contexte::IdSalarie, numero: NumeroContrat },
+    /// `dpae:AAAA-MM` : les DPAE d'un mois dont le fichier ne se lit pas.
+    DpaeDuMois(Mois),
     /// `<quoi>:<salarie>:<jour>` : une obligation qui vise un salarie, nee le jour dit (la fin d'un contrat, ce qu'un
     /// arret fait naitre).
     DuSalarie { quoi: QuoiDuSalarie, salarie: droit::contexte::IdSalarie, jour: Jour },
@@ -152,6 +157,8 @@ impl std::fmt::Display for CleDEcheance {
             CleDEcheance::DeLAnnee { quoi, annee } => write!(f, "{}:{}", quoi, annee),
             CleDEcheance::Dsn(mois) => write!(f, "{}:{}", DSN, mois),
             CleDEcheance::Dpae(jour) => write!(f, "{}:{}", DPAE, jour.iso()),
+            CleDEcheance::DpaeRetenue { salarie, numero } => write!(f, "{}:{}:{}", DPAE, salarie, numero),
+            CleDEcheance::DpaeDuMois(mois) => write!(f, "{}:{}", DPAE, mois),
             CleDEcheance::DuSalarie { quoi, salarie, jour } => write!(f, "{}:{}:{}", quoi, salarie, jour.iso()),
         }
     }
@@ -175,7 +182,11 @@ impl TryFrom<String> for CleDEcheance {
         }
         let cle = match (quoi, reste.rsplit_once(':')) {
             (DSN, None) => lu::<Mois>(reste).map(CleDEcheance::Dsn),
-            (DPAE, None) => lu::<Jour>(reste).map(CleDEcheance::Dpae),
+            (DPAE, None) => lu::<Jour>(reste).map(CleDEcheance::Dpae).or_else(|| lu::<Mois>(reste).map(CleDEcheance::DpaeDuMois)),
+            (DPAE, Some((salarie, numero))) => match (droit::contexte::IdSalarie::lire(salarie).ok(), lu::<NumeroContrat>(numero)) {
+                (Some(salarie), Some(numero)) => Some(CleDEcheance::DpaeRetenue { salarie, numero }),
+                _ => None,
+            },
             (_, None) => match (CleDAnnuelle::lire(quoi).ok(), socle::forme::lire_texte::<Annee>(reste, "").ok()) {
                 (Some(quoi), Some(annee)) => Some(CleDEcheance::DeLAnnee { quoi, annee }),
                 _ => None,
@@ -1780,25 +1791,26 @@ fn rappels_dpae(st: &Etat, rien_n_attend: RienNAttend) -> R<Vec<Echeance>> {
     }
 
     let mut out = Vec::new();
-    // UNE EMBAUCHE QUI NE SE LIT PAS a sa DPAE a faire elle aussi : son rappel dit ce qui la retient, et ne ferme pas les
-    // autres. Sa cle est son premier jour ; sans lui, le premier du mois de sa carte.
+    // UN MOIS DONT LE FICHIER NE SE LIT PAS peut porter des DPAE a faire : son rappel le dit, et ne ferme pas les autres.
+    for (mois, refus) in a_declarer.mois_illisibles {
+        let mut r = Echeance::nouveau(GenreDEcheance::Dpae, CleDEcheance::DpaeDuMois(mois), format!("DPAE {} — à vérifier", socle::texte::de(&mois.libelle(Graphie::Accentuee))), refus.phrase, Some(mois));
+        r.mois = Some(mois);
+        out.push(r);
+    }
+    // UNE EMBAUCHE QUI NE SE LIT PAS a sa DPAE a faire elle aussi : son rappel dit ce qui la retient, avec sa date et son
+    // retard quand son premier jour est dit, et ne ferme pas les autres.
     for x in a_declarer.refusees {
-        let jour = match x.debut {
-            Some(j) => j,
-            None => x.mois.premier_jour(),
-        };
-        let mut r = Echeance::nouveau(GenreDEcheance::Dpae, CleDEcheance::Dpae(jour), format!("DPAE à compléter — {}", st.ctx.nomme(&x.salarie)), x.refus.phrase, Some(x.mois));
+        let cle = CleDEcheance::DpaeRetenue { salarie: x.salarie.clone(), numero: x.numero };
+        let mut r = Echeance::nouveau(GenreDEcheance::Dpae, cle, format!("DPAE à compléter — {}", st.ctx.nomme(&x.salarie)), x.refus.phrase, Some(x.mois));
+        if let Some(jour) = x.debut {
+            quand_part_la_dpae(&mut r, &jour, &aujourdhui)?;
+        }
         r.mois = Some(x.mois);
         r.salarie = Some(x.salarie);
         r.engagements = 1;
         out.push(r);
     }
     for ((mois, jour), groupe) in jours {
-        let retard = jour < aujourdhui;
-        // LA DPAE PART « AU PLUS TOT DANS LES HUIT JOURS PRECEDANT LA DATE PREVISIBLE DE L'EMBAUCHE » (code du travail
-        // R1221-4, `atelier/reference/sources/code-du-travail/xml/R1221-4.xml`) : avant, elle est a venir.
-        let au_plus_tot = jour.avant(socle::date::Duree::jours(8))?;
-        let a_venir = aujourdhui < au_plus_tot;
         let noms = groupe
             .iter()
             .map(|e| match &e.spectacle {
@@ -1807,15 +1819,6 @@ fn rappels_dpae(st: &Etat, rien_n_attend: RienNAttend) -> R<Vec<Echeance>> {
             })
             .collect::<Vec<_>>()
             .join(", ");
-        let quand = if retard {
-            format!("L'embauche a commencé le {} : la DPAE est EN RETARD, à envoyer tout de suite.", jour.jj_mm_aaaa())
-        } else if jour == aujourdhui {
-            "L'embauche est aujourd'hui : la DPAE doit partir avant la première heure de travail.".to_string()
-        } else if a_venir {
-            format!("Elle part au plus tôt le {}, huit jours avant l'embauche, et avant la première heure de travail.", au_plus_tot.jj_mm_aaaa())
-        } else {
-            format!("Elle doit partir avant la première heure de travail — il reste {}.", socle::date::Duree::ecoulee(&aujourdhui, &jour))
-        };
         let mut r = Echeance::nouveau(
             GenreDEcheance::Dpae,
             CleDEcheance::Dpae(jour),
@@ -1824,21 +1827,31 @@ fn rappels_dpae(st: &Etat, rien_n_attend: RienNAttend) -> R<Vec<Echeance>> {
             Some(jour.mois_civil()),
         );
         r.mois = Some(mois);
-        r.le(&jour);
-        r.quand_dit = format!("avant la première heure de travail, le {}", jour.jj_mm_aaaa());
-        r.detail = quand;
-        r.etat = if retard {
-            EnRetard
-        } else if a_venir {
-            AVenir
-        } else {
-            AFaire
-        };
-        r.due = !a_venir;
+        quand_part_la_dpae(&mut r, &jour, &aujourdhui)?;
         r.engagements = groupe.len();
         out.push(r);
     }
     Ok(out)
+}
+
+/// QUAND PART LA DPAE D'UNE EMBAUCHE DU `jour` : la date, l'etat et la phrase de son rappel. Elle part « AU PLUS TOT DANS LES
+/// HUIT JOURS PRECEDANT LA DATE PREVISIBLE DE L'EMBAUCHE » (code du travail R1221-4,
+/// `atelier/reference/sources/code-du-travail/xml/R1221-4.xml`) : avant, elle est a venir.
+fn quand_part_la_dpae(r: &mut Echeance, jour: &Jour, aujourdhui: &Jour) -> R<()> {
+    let au_plus_tot = jour.avant(socle::date::Duree::jours(8))?;
+    r.le(jour);
+    r.quand_dit = format!("avant la première heure de travail, le {}", jour.jj_mm_aaaa());
+    (r.etat, r.detail) = if jour < aujourdhui {
+        (EnRetard, format!("L'embauche a commencé le {} : la DPAE est EN RETARD, à envoyer tout de suite.", jour.jj_mm_aaaa()))
+    } else if jour == aujourdhui {
+        (AFaire, "L'embauche est aujourd'hui : la DPAE doit partir avant la première heure de travail.".to_string())
+    } else if *aujourdhui < au_plus_tot {
+        (AVenir, format!("Elle part au plus tôt le {}, huit jours avant l'embauche, et avant la première heure de travail.", au_plus_tot.jj_mm_aaaa()))
+    } else {
+        (AFaire, format!("Elle doit partir avant la première heure de travail — il reste {}.", socle::date::Duree::ecoulee(aujourdhui, jour)))
+    };
+    r.due = r.etat != AVenir;
+    Ok(())
 }
 
 /// LES ACCES AUX ORGANISMES (les mots de passe et les comptes du coffre, `coffre::coffre_etat_de_la_fiche`) : aucun ne bloque.

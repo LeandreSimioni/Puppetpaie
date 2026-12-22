@@ -655,7 +655,11 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             let a_declarer = Moteur::nouveau(ctx, compagnie).embauches_a_declarer(Some(*mois), crate::redire::preuve(ctx)?)?;
             let attente: Vec<_> = a_declarer.dues.iter().filter(|e| e.contrat.debut() == *debut).collect();
             if attente.is_empty() {
-                return Ok(Joue::Rien);
+                // Une embauche de ce jour que sa carte ne laisse pas lire le dit.
+                return match a_declarer.refusees.into_iter().find(|x| x.debut == Some(*debut)) {
+                    Some(x) => Err(x.refus),
+                    None => Ok(Joue::Rien),
+                };
             }
             let engagements: Vec<crate::depots::EmbaucheDesignee> = attente.iter().map(|e| crate::depots::EmbaucheDesignee { salarie: e.salarie.clone(), numero: e.numero.clone() }).collect();
             // Une DPAE que rien n'ecrit n'a rien a deposer.

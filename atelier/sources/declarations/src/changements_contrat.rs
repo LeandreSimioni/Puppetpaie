@@ -285,8 +285,7 @@ se devine pas. Le dater : {}.",
             if *j < debut_m {
                 return Err(socle::refus!(
                     "{} : {}. Le changement est date du {} ({}), avant {} : il se declare dans la DSN de {}, qui n'est pas \
-deposee. La deposer d'abord (elle porte le changement) ; si ces mois ont ete declares avec l'ancienne valeur, c'est une \
-correction de mois deja declares, que le logiciel ne fait pas.",
+deposee. La deposer d'abord : elle porte le changement.",
                     qui(p), quoi, j.jj_mm_aaaa(), d, mois.libelle(Graphie::Accentuee), j.mois_civil().libelle(Graphie::Accentuee)
                 ));
             }

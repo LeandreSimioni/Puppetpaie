@@ -7925,19 +7925,50 @@
           "note": "Le 131 de la tranche 1 d'un cadre intermittent, sous la base 43 : sa ligne `retraite_t1`, comme celui du corps (retraite, CEG et la CET de sa tranche 1, fondue dans la ligne), chaque part arrondie separement ; seule change la base 78 : la base 43 est sa tranche 1 journaliere, la T1 qu'il retient (Audiens : « les plafonds applicables sont les plafonds journaliers »). Le 131 de sa tranche 2 est celui de la base 23 du corps : sa ligne `retraite_t2`, CET de la tranche 2 fondue (la ligne `cet` du corps lui est retiree). L'Apec part en 132 (`cotisations_ajoutees`)."
         },
         "059:203": {
-          "taux": 1.81,
+          "taux": [
+            {
+              "depuis": "2026-01-01",
+              "valeur": 1.81
+            },
+            {
+              "depuis": "2027-01-01",
+              "valeur": 2.1
+            }
+          ],
           "composants": [
-            1.0,
-            0.81
+            {
+              "depuis": "2026-01-01",
+              "valeur": [
+                1.0,
+                0.81
+              ]
+            },
+            {
+              "depuis": "2027-01-01",
+              "valeur": [
+                1.29,
+                0.81
+              ]
+            }
           ],
           "base": "t1_journaliere",
           "source": {
-            "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
-            "emetteur": "audiens",
-            "article": "Paramètres 2026, p. 4, prévoyance et santé des intermittents cadres (0,12 + 0,88 + 0,81 = 1,81)",
-            "citation": "Cadres           0,12%               0,88%                       0,81%                      0,12%                1,69%"
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+                "emetteur": "audiens",
+                "article": "Paramètres 2026, p. 4, prévoyance et santé des intermittents cadres (0,12 + 0,88 + 0,81 = 1,81)",
+                "citation": "Cadres           0,12%               0,88%                       0,81%                      0,12%                1,69%"
+              },
+              {
+                "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+                "emetteur": "audiens",
+                "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents cadres (0,265 + 1,025 + 0,81 = 2,10)",
+                "citation": "Cadres 0,265% 1,025% 0,81% 0,265% 1,835%"
+              }
+            ]
           },
-          "note": "Prevoyance INTERBRANCHE cadres : 0,12 + 0,88 = 1,00 prevoyance, 0,81 fonds collectif. Thalie (202) inchangee. Sur la T1 journaliere, comme la ligne du bulletin (220 pour un cachet de 250) ; sans reel en face au-dela de la T1 -- juin 2025 (320 < 440) ne tranche pas."
+          "note": "Prevoyance INTERBRANCHE cadres : 0,12 + 0,88 = 1,00 prevoyance (0,265 + 1,025 = 1,29 au 01/01/2027), 0,81 fonds collectif. Thalie (202) inchangee. Sur la T1 journaliere, comme la ligne du bulletin (220 pour un cachet de 250) ; sans reel en face au-dela de la T1 -- juin 2025 (320 < 440) ne tranche pas."
         }
       },
       "source": {
