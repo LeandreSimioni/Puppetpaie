@@ -612,15 +612,14 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
   cursor: pointer; justify-self: end; }
 /* Les titres des cases de la carte (Salarié, Spectacle, Métier), à 4 px du bord de leur case, comme ceux des colonnes. */
 .engagement .case > .case-libelle { padding-left: 4px; }
-/* Au téléphone, la ligne se replie sans rien couper : chaque case porte son libellé, la croix reste au bout. */
-@media (max-width: 620px) {
-  .ligne-paie { display: flex; flex-wrap: wrap; align-items: end; border-bottom: 1px solid var(--bord); padding-bottom: 6px; }
-  .ligne-paie.tete { display: none; }
-  .ligne-paie .colonne { flex: 1 1 8rem; flex-direction: column; align-items: stretch; }
-  .ligne-paie .colonne.vide { display: none; }
-  .ligne-paie .colonne-libelle { display: block; font-size: var(--t-detail); }
-  .ligne-paie .retirer-ligne { margin-left: auto; }
-  .ligne-sous { flex-basis: 100%; }
+/* Au téléphone, les lignes gardent leurs colonnes, comme sur l'ordinateur : le tableau a une largeur fixe et glisse sous le
+   doigt, le « Détail » avec lui ; rien ne se replie ni ne pousse la carte. Ce qui se lit (une bulle, une aide) reste
+   dans l'écran. */
+@media (max-width: 760px) {
+  .engagement, .engagement > *, .e-paie, .col-saisie { min-width: 0; }
+  .lignes-paie { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .ligne-bulle, .aide-case { position: sticky; left: 8px; width: calc(100vw - 6rem); }
+  .lignes-paie > .ajout { position: sticky; left: 0; }
 }
 .jours-case { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 /* Les jours d'une ligne : un bouton qui a la forme d'une case de la charte (il ouvre le calendrier). */
