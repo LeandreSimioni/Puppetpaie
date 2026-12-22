@@ -712,7 +712,7 @@ fn la_fictive_du_fil_de_fer_tient_son_annee_et_se_livre() {
 /// taux de la carte validee de Ferrand de juin, et deux totaux de sa paie d'avril, ne se lisent plus. La compagnie
 /// s'ouvre et sa paie d'avril revient telle quelle ; juin attend sa carte, et elle seule ; la ligne ressaisie et
 /// confirmee, sa version et sa paie sont celles d'avant.
-fn ce_qui_est_abime_se_refait(racine: &Path, jour: &str) {
+fn ce_qui_est_abime_se_refait(racine: &std::path::Path, jour: &str) {
     let de = |v: &Value, liste: &str| {
         let l = v[liste].as_array().unwrap();
         l.iter().position(|e| e["salarie"] == "FERRAND" || e["saisie"]["carte"]["salarie"] == "FERRAND").expect("Ferrand")
