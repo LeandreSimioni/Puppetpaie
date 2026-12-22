@@ -505,6 +505,7 @@ fn rubrique_de_la_piece(sorte: SorteDePieceProduite) -> RubriqueDeLHistorique {
         SorteDePieceProduite::Amorcage => R::DemandesDeTaux,
         SorteDePieceProduite::CertificatDeTravail
         | SorteDePieceProduite::RecuSoldeToutCompte
+        | SorteDePieceProduite::AttestationDeStage
         | SorteDePieceProduite::Dossier
         | SorteDePieceProduite::Dossiers
         | SorteDePieceProduite::Impression

@@ -127,9 +127,9 @@ pub const ROUTES: &[Fiche] = &[
     Fiche { phrase: 600, ..fiche(Route::FinContratSignaler, "Fabriquer le signalement d'une fin de contrat, sans le déposer.",
         &ChargeFinContratSignaler::CHARGE,
         r#"{"mois":"2026-11","salarie":"FULLER"}"#, "fichier (écrit dans sorties/AAAA-MM/), phrase, type, ordre, preavis, avertissements, suite (le geste qui le dépose)", Acte::Ecrit, GESTE) },
-    Fiche { phrase: 160, ..fiche(Route::FinContratDocuments, "Fabriquer le certificat de travail et le reçu pour solde de tout compte.",
+    Fiche { phrase: 160, ..fiche(Route::FinContratDocuments, "Fabriquer les papiers de fin : le certificat de travail et le reçu pour solde de tout compte, ou l'attestation d'un stage.",
         &ChargeFinContratDocuments::CHARGE,
-        r#"{"mois":"2026-11","salarie":"FULLER"}"#, "phrase, certificat et recu (leurs chemins), a_regarder (leur dossier, qui s'ouvre aussitôt), avertissements (ce qu'il faut savoir en les remettant)", Acte::Ecrit, GESTE) },
+        r#"{"mois":"2026-11","salarie":"FULLER"}"#, "phrase, papiers (leurs chemins), a_regarder (leur dossier, qui s'ouvre aussitôt), avertissements (ce qu'il faut savoir en les remettant)", Acte::Ecrit, GESTE) },
 ];
 
 // ------------------------------------------------------------------ les charges
@@ -359,13 +359,23 @@ impl ChargeFinContratSignaler {
 }
 
 charge! {
-    /// La charge de `fin-contrat-documents`. Le geste « Papiers de fin » d'une fin due l'ecrit aussi (`gestes_d_une_fin`).
+    /// La charge de `fin-contrat-documents`. Le geste « Papiers de fin » d'une fin due l'ecrit aussi (`gestes_d_une_fin`), et
+    /// le geste « Attestation de stage » de la carte d'un stage (`GestesDeLaCarte`).
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeFinContratDocuments {
         mois: Mois = legendes::MOIS,
         salarie: SalarieDesigne = legendes::SALARIE,
         #[serde(skip_serializing_if = "Option::is_none")]
+        contrat: Option<NumeroContrat> = dit("Contrat", "le numéro du contrat, quand plusieurs contrats du salarié se terminent ce mois ; sinon celui qui se termine"),
+        #[serde(skip_serializing_if = "Option::is_none")]
         le: Option<Jour> = dit("Établis le", "le jour où ils s'établissent ; sinon aujourd'hui"),
+    }
+}
+
+impl ChargeFinContratDocuments {
+    /// Les papiers de la fin en `mois` du contrat `numero` de `salarie`, etablis aujourd'hui.
+    pub(crate) fn de(mois: Mois, salarie: IdSalarie, contrat: Option<NumeroContrat>) -> ChargeFinContratDocuments {
+        ChargeFinContratDocuments { mois, salarie: salarie.into(), contrat, le: None }
     }
 }
 
@@ -552,7 +562,7 @@ pub(crate) fn geste_du_signalement_de_fin(f: &FinLue) -> R<Option<GesteDEcheance
 /// salarie qui part (sa boite dit d'abord ce qu'il faut savoir en les remettant).
 fn gestes_d_une_fin(f: &FinLue) -> R<Vec<GesteDEcheance>> {
     let mut gestes: Vec<GesteDEcheance> = geste_du_signalement_de_fin(f)?.into_iter().collect();
-    let papiers = ChargeFinContratDocuments { mois: f.mois, salarie: f.salarie.clone().into(), le: None };
+    let papiers = ChargeFinContratDocuments::de(f.mois, f.salarie.clone(), f.numero.clone());
     let avis = documents::fin_de_contrat::AVIS.iter().map(|a| a.to_string()).collect();
     gestes.push(GesteDeRoute::avec_cases(Route::FinContratDocuments, papiers.into(), PAPIERS_DE_FIN, Vec::new(), ValeursDeLEcheance::default(), ChoixDeLEcheance::default()).disant(avis));
     Ok(gestes)
@@ -920,13 +930,12 @@ pub(crate) struct ReponseSignalementFin {
     avertissements: Vec<String>,
 }
 
-/// `fin-contrat-documents` : les deux papiers ecrits.
+/// `fin-contrat-documents` : les papiers ecrits.
 #[derive(Debug, Serialize)]
 struct ReponsePapiers {
     phrase: Phrase,
     /// Les chemins sont relatifs a la compagnie : ils s'ouvrent par la porte des sorties du mois.
-    certificat: socle::fichiers::CheminRelatif,
-    recu: socle::fichiers::CheminRelatif,
+    papiers: Vec<socle::fichiers::CheminRelatif>,
     /// Leur dossier, qui s'ouvre aussitot : ils se remettent en main propre.
     a_regarder: socle::fichiers::CheminRelatif,
     avertissements: &'static [&'static str],
@@ -2911,9 +2920,11 @@ fn contrat_fini(e: &Carte) -> R<Option<Periode>> {
 
 /// L'engagement de ce salarie (sa cle) qui se termine ce mois, la periode de son contrat (`contrat_fini`), et son rang
 /// dans la saisie. `nom` : comme on l'a dit, pour la phrase. Un contrat qui a un motif de rupture passe avant les
-/// autres. Un salarie sans engagement ce mois-la n'a pas de paie : la phrase le dit, avec le mois en toutes lettres.
-fn engagement_qui_finit(saisie: &VueDuMois, cle: &IdSalarie, nom: &str, mois: Mois) -> R<(RangDansLeMois, Carte, Periode)> {
-    let siens: Vec<(RangDansLeMois, &Carte)> = RangDansLeMois::de_chacun(&saisie.engagements).filter(|(_, x)| x.salarie.as_ref() == Some(cle)).collect();
+/// autres ; `numero`, quand il est dit, ne retient que son contrat. Un salarie sans engagement ce mois-la n'a pas de paie : la phrase le dit, avec le mois en toutes lettres.
+fn engagement_qui_finit(saisie: &VueDuMois, cle: &IdSalarie, nom: &str, mois: Mois, numero: Option<&NumeroContrat>) -> R<(RangDansLeMois, Carte, Periode)> {
+    let siens: Vec<(RangDansLeMois, &Carte)> = RangDansLeMois::de_chacun(&saisie.engagements)
+        .filter(|(_, x)| x.salarie.as_ref() == Some(cle) && numero.is_none_or(|n| x.numero.as_ref() == Some(n)))
+        .collect();
     if siens.is_empty() {
         return Err(refus(format!("{} n'a aucun engagement en {} : aucun contrat ne s'y termine.", nom, mois.libelle(Graphie::Accentuee))));
     }
@@ -2937,31 +2948,38 @@ fn paie_de_l_engagement(paies: &[Paie], rang: RangDansLeMois, cle: &IdSalarie, n
 }
 
 /// `fin-contrat-documents` : le certificat de travail et le recu pour solde de tout compte (`documents::fin_de_contrat`)
-/// de l'engagement du salarie qui finit ce mois, depuis sa paie ecrite ; un refus n'ecrit rien.
+/// de l'engagement du salarie qui finit ce mois, depuis sa paie ecrite ; d'un stage, son attestation, depuis les paies de
+/// tous ses mois. Un refus n'ecrit rien.
 fn fin_contrat_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeFinContratDocuments) -> R<ReponsePapiers> {
     let mois = c.mois;
     let cle = cle_du_nom(ctx, &c.salarie)?;
     let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
     let (saisie, paies) = validees(ctx, compagnie, mois, &cle)?;
-    let (rang, _, _) = engagement_qui_finit(&saisie, &cle, c.salarie.as_str(), mois)?;
+    let (rang, _, _) = engagement_qui_finit(&saisie, &cle, c.salarie.as_str(), mois, c.contrat.as_ref())?;
     let p = paie_de_l_engagement(&paies, rang, &cle, c.salarie.as_str(), mois)?;
-    if p.engagement.nat()?.stage() {
-        return Err(refus("Un stage n'a ni certificat de travail ni reçu pour solde de tout compte : remettre au stagiaire son attestation de stage, avec la durée effective du stage et la gratification versée."));
-    }
     let date = constitue_le(ctx, c.le);
+    // Un stage n'a ni certificat de travail ni reçu pour solde de tout compte.
+    let stage = if p.engagement.nat()?.stage() { Some(engagement::stage::total_du_stage(ctx, compagnie, &p)?) } else { None };
     // Les sorties du mois, par leur porte : chaque papier s'y range dans le dossier de sa sorte (`fin_de_contrat::ecrire`).
-    let (dossier, [certificat, recu]) =
-        documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?.ecrire(|d| Ok((d.to_path_buf(), documents::fin_de_contrat::ecrire(ctx, &p, date, d)?)))?;
+    let (dossier, papiers) = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?.ecrire(|d| {
+        let papiers = match &stage {
+            Some(total) => vec![documents::fin_de_contrat::ecrire_l_attestation_de_stage(ctx, &p, total, date, d)?],
+            None => documents::fin_de_contrat::ecrire(ctx, &p, date, d)?.to_vec(),
+        };
+        Ok((d.to_path_buf(), papiers))
+    })?;
     if let Some(b) = brouillon {
         b.ecrire()?;
     }
     let rendu = |f: &std::path::Path| documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, f);
     Ok(ReponsePapiers {
-        phrase: socle::phrase!("Écrits pour {} : le certificat de travail et le reçu pour solde de tout compte.", crate::nom_a_l_ecran(&p.salarie, &cle)),
-        certificat: rendu(&certificat)?,
-        recu: rendu(&recu)?,
+        phrase: match &stage {
+            Some(_) => socle::phrase!("Écrite pour {} : l'attestation de stage, à lui remettre signée.", crate::nom_a_l_ecran(&p.salarie, &cle)),
+            None => socle::phrase!("Écrits pour {} : le certificat de travail et le reçu pour solde de tout compte.", crate::nom_a_l_ecran(&p.salarie, &cle)),
+        },
+        papiers: papiers.iter().map(|f| rendu(f)).collect::<R<_>>()?,
         a_regarder: rendu(&dossier)?,
-        avertissements: documents::fin_de_contrat::AVIS,
+        avertissements: if stage.is_some() { &[] } else { documents::fin_de_contrat::AVIS },
     })
 }
 
@@ -3014,7 +3032,7 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     // Il se fabrique depuis la paie ecrite.
     let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
     let (saisie, paies) = validees(ctx, compagnie, mois, &cle)?;
-    let (rang, e, contrat) = engagement_qui_finit(&saisie, &cle, salarie, mois)?;
+    let (rang, e, contrat) = engagement_qui_finit(&saisie, &cle, salarie, mois, None)?;
     let fin = fin_de_contrat_declaree(ctx, &e, &contrat, mois)?;
     if remplace.is_none() && !refaire {
         refuser_si_fin_signalee(&envois::journal::lu(&ctx.racine)?.lignes, &cle, &fin.fin)?;
@@ -3089,7 +3107,7 @@ fn fin_a_signaler(ctx: &Contexte, c: &ChargeFinContratSignaler) -> R<()> {
         .collect::<R<Vec<Carte>>>()?;
     let saisie = VueDuMois { engagements: valides, ..saisie };
     let cle = cle_du_nom(ctx, &c.salarie)?;
-    let (_, e, contrat) = engagement_qui_finit(&saisie, &cle, c.salarie.as_str(), c.mois)?;
+    let (_, e, contrat) = engagement_qui_finit(&saisie, &cle, c.salarie.as_str(), c.mois, None)?;
     let fin = fin_de_contrat_declaree(ctx, &e, &contrat, c.mois)?;
     if c.remplace.is_some() { Ok(()) } else { refuser_si_fin_signalee(&journal.lignes, &cle, &fin.fin) }
 }

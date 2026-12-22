@@ -906,7 +906,7 @@ fn mois_puppetpaie<E>(
             }
         }
         if categories.contains(&CategorieDeDocument::DocumentsFin) {
-            for piece in [documents::PieceDuMois::CertificatDeTravail, documents::PieceDuMois::RecuSoldeToutCompte] {
+            for piece in [documents::PieceDuMois::CertificatDeTravail, documents::PieceDuMois::RecuSoldeToutCompte, documents::PieceDuMois::AttestationDeStage] {
                 let debut = format!("{}{}_", piece.sorte().prefixe(), cle);
                 for nom in noms_commencant_finissant(&sorties, piece.dossier(), &debut, ".pdf")? {
                     let f = sorties.fichier_liste(piece.dossier(), &nom)?;

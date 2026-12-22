@@ -1,0 +1,204 @@
+   search/p/2141)
+   → Les cotisations (généralités et établissements)
+   (/app/answers/list-search/p/2142)
+   → Les cotisations Urssaf (/app/answers/list-
+   search/p/2143)
+
+
+Date de modification : 22/03/2025 03:30 PM
+
+
+
+  Comment déclarer un stagiaire en DSN ?
+
+  Le contexte
+
+  Les stagiaires en milieu professionnel ne sont pas liés à l'entreprise par un contrat de travail mais par une convention de stage. Le stagiaire n'ayant pa
+  statut de salarié, même dans le cas où la gratification versée dépasse le seuil de franchise, les contributions d'assurance chômage et au dialogue so
+  ne sont pas dues.
+
+  Bien qu'il ne soit pas obligatoire de faire figurer en DSN les stagiaires présents dans l'entreprise depuis moins de deux mois (trois mois pour les périod
+  de formation en milieu professionnel réalisées dans le cadre des formations du second cycle secondaire en milieu agricole et rural), il convient
+  déclarer par ce biais ceux qui sont au-dessus du seuil de franchise légal.
+
+  Principes d'assujettissement des éléments de rémunération d'un stagiaire :
+
+           Si la rémunération versée au stagiaire ne dépasse pas le montant horaire minimal, elle est exonérée de charges sociales pour l'organism
+           d'accueil et pour le stagiaire (la CSG et la CRDS ne sont pas dues). La franchise de cotisations s'applique également aux gratifications versée
+           titre facultatif par l'organisme d'accueil.
+           Une gratification conventionnelle supérieure au minimum légal est en revanche soumise à cotisations sociales, CSG, CRDS, contributi
+           solidarité autonomie, Fnal et Versement Transport au-delà du seuil de franchise, calculées sur la fraction excédentaire (différence entre
+           montant réellement versé et la franchise de cotisations).
+
+  A noter que la part de gratification qui dépasse le seuil de franchise ne bénéficie pas du taux réduit de cotisations d'allocations familiales.
+
+  Le stagiaire ne peut pas bénéficier d'une indemnisation pour un arrêt de travail en maladie, maternité ou AT/MP si les cotisations au titre de
+  assurances maladie, maternité, invalidité et AT/MP ne sont pas versées.
+
+  Si le stagiaire perçoit des rémunérations soumises à cotisations sociales au titre des assurances maladie, maternité, invalidité et décès, l'indemnisat
+  sera possible dans la limite de ces rémunérations. Concernant les AT/MP le stagiaire doit pouvoir justifier d'une gratification mensuelle > à 12,5 %
+  plafond de la sécurité sociale pour pouvoir prétendre aux indemnités journalières en cas d'accident ou maladie reconnu à ce titre.
+
+           N'entre pas dans la base de calcul des cotisations, la fraction de la gratification, en espèces ou en nature, versée aux stagiaires qui n'excède p
+           au titre d'un mois civil, le nombre d'heures de stage effectuées au cours du mois considéré multiplié par 15 % du plafond horaire de la Sécur
+           sociale.
+           La franchise de cotisations s'applique également aux gratifications versées à titre facultatif par l'organisme d'accueil.
+
+  Si le seuil de la franchise de cotisation est dépassé, seule la fraction excédentaire est assujettie aux cotisations de Sécurité sociale, à la CSG et à la CR
+  à la contribution solidarité autonomie, au Fnal.
+
+  En l'absence d'un contrat de travail, les cotisations de retraite complémentaire ne sont pas dues.
+
+  Que le stage soit obligatoire ou non, les stagiaires bénéficient d'une protection contre le risque accidents du travail-maladies professionnelles.
+
+
+  Déclarer un stagiaire
+
+
+
+  Pour ce qui concerne la déclaration d'un stagiaire en DSN, une attention particulière doit être portée aux rubriques suivantes du Cahier technique :
+
+
+
+                                                    La rubrique « Statut du salarié (conventionnel) - S21.G00.40.002 » doit être valorisée avec le code
+                                                    correspondant à la catégorie socioprofessionnelle dont relève le stagiaire.
+        Stagiaire Régime général ou Régime
+
+                     agricole
+                                                    La rubrique « Code statut catégoriel Retraite Complémentaire obligatoire - S21.G00.40.003 » doit être
+    1
+        Bloc « Contrat (contrat, convention,        valorisée avec la valeur suivante : « 99 - pas de retraite complémentaire »
+              mandat) - S21.G00.40 »
+                                                    La rubrique « Nature du contrat de travail - S21.G00.40.007 » doit prendre la valeur " 29 - Convention de sta
+                                                    (hors formation professionnelle)".».
+
+
+                                                    La rubrique « Type - S21.G00.51.011 » portant la valeur « 001 - Rémunération brute non plafonnée » doit être
+                                                    valorisée du montant de la rémunération brute versée au stagiaire à titre de gratification de stage, sans
+                                                    déduction de la franchise
+
+
+                                                    La rubrique « Type S21.G00.51.011 » portant la valeur « 002 - Salaire brut soumis à contributions d'Assurance
+        Stagiaire Régime général ou Régime          chômage » doit être valorisée à « 0.00 »
+                     agricole
+    2
+                                                    La rubrique « Type S21.G00.51.011 » portant la valeur « 003 - Salaire rétabli - reconstitué » doit être renseigné
+        Bloc « Rémunération - S21.G00.51 »
+                                                    du seul montant de la rémunération brute excédant la franchise de cotisation. Le salaire est rétabli sur la ba
+                                                    de la rémunération brute soumise à cotisations. La franchise, non soumise à cotisations, ne doit donc pas
+                                                    être prise en compte.
+
+                                                    La rubrique « Type S21.G00.51.011 » portant la valeur « 010 - Salaire de base » doit être renseigné du montan
+                                                    de la gratification versée au stagiaire (sans déduction de la franchise)
+                                                       Dans le cas d'un stagiaire, il convient de ne pas envoyer de signalement "Fin de contrat". Seule la DSN
+                                                       mensuelle sera attendue.
+
+     Stagiaire Régime général ou Régime                La rubrique « Date de fin du contrat - S21.G00.62.001 » doit être renseignée uniquement dans la DSN
+ 3                  agricole
+                                                       mensuelle avec la date de fin de la convention de stage
+      Bloc « Fin du contrat - S21.G00.62 »
+                                                       La rubrique « Motif de la rupture du contrat S21.G00.62.002 » doit être valorisée uniquement dans la DSN
+                                                       mensuelle avec le motif « 999 - fin de relation avec l'employeur (autres que contrat de travail, convention o
+                                                       mandat) ».
+
+
+     Stagiaire Régime général ou Régime
+                                                       La rubrique « Code régime Retraite Complémentaire S21.G00.71.002 » doit être renseignée avec la valeur «
+                    agricole
+
+ 4                                                     90000 - pas de régime complémentaire » car les stagiaires sous convention de stage (qui ne disposent de
+       Bloc « Retraite complémentaire
+                                                       contrat de travail) ne sont pas reconnus par les institutions de retraite complémentaire
+                  S21.G00.71 »
+
+                                              La valorisation du bloc « Base assujettie - S21.G00.78 » est conditionnée par le montant de la gratification attribuée
+                                              stagiaire :
+
+                                                       Si la gratification est inférieure ou égale au seuil de franchise de cotisation   ,
+     Stagiaire Régime général ou Régime
+                                                                 il convient de ne pas déclarer de bloc « Base assujettie - S21.G00.78 » ou à défaut, de renseigner un
+ 5                  agricole
+                                                                 montant de base assujettie « 03 - Assiette brute déplafonnée » à zéro ;
+     Blocs « Base Assujettie - S21.G00.78 »
+                                                       Si la gratification est supérieure au seuil de franchise de cotisation   ,
+
+                                                                 il faut alors valoriser les montants des bases assujetties de type « 02 - Assiette brute plafonnée », «
+                                                                 03 - Assiette brute déplafonnée », « 04 - Assiette de la contribution sociale généralisée ».
+
+
+     Stagiaire Régime général ou Régime
+                                              Exonération de cotisations applicable à la gratification de stage
+                    agricole
+
+
+
+     Exonération de cotisation applicable              En bloc « Cotisation individuelle - S21.G00.81 », il convient de renseigner en rubrique « Code de cotisation
+ 6
+           à la gratification de stage                 S21.G00.81.001 » le code « 022 - Exonération de cotisations applicable à une gratification de stage » et de
+                                                       valoriser en rubrique « Montant d'assiette S21.G00.81.003 » la valeur de la gratification plafonnée au seuil
+        Bloc « Cotisation individuelle -
+                  S21.G00.81 »                         d'exonération.
+
+
+                                              Part de la gratification excédant le seuil d'exonération
+
+
+
+
+                                              Si l'employeur est redevable de cotisations auprès de l'Urssaf :
+
+
+           Stagiaire Régime général
+                                                       Pour la partie de la gratification excédant le seuil d'exonération, déclarer un bloc « Cotisation agrégée -
+                                                       S21.G00.23 » pour notamment chacun des codes types de personnel (table des CTP URSSAF) suivants :
+         Cotisations sur la partie de la
+         gratification excédant le seuil               CTP 100
+ 7
+                 d'exonération
+                                                       CTP 260
+         Blocs « Cotisation agrégée -
+                 S21.G00.23 »                          CTP 900
+
+                                                       CTP 901
+
+                                                  Pour plus de précisions, se référer au « Guide Acoss : comment déclarer et régulariser les cotisations Urssaf en
+                                                  DSN ».
+
+
+                                              Part de la gratification excédant le seuil d'exonération
+
+
+
+
+                                              Si l'employeur est redevable de cotisations auprès de la MSA :
+
+
+                                                       Pour la partie de la gratification excédant le seuil d'exonération, déclarer un bloc « Cotisation individuelle -
+           Stagiaire Régime agricole                   S21.G00.81 » pour chacun des codes de cotisation suivants :
+
+         Cotisations sur la partie de la
+                                                       045 - Cotisation Accident du travail
+         gratification excédant le seuil
+ 8
+                 d'exonération                         074 - Cotisation Allocation familiale - taux normal
+
+        Blocs « Cotisation individuelle -              075 - Cotisation Assurance Maladie
+                  S21.G00.81 »
+                                                       076 - Cotisation Assurance Vieillesse
+
+                                                       049 - Cotisation Allocation de logement (FNAL)
+
+                                                       068 - Contribution solidarité autonomie
+
+                                                       073 - CSG/CRDS sur participation intéressement épargne salariale
+
+
+
+Les élèves ou étudiants effectuant un stage en entreprise donnant lieu à la signature d'une convention entre le stagiaire, l'entreprise et l'établissement
+d'enseignement sont exclus du calcul de l'effectif déclaré en rubrique "Effectif de fin de période déclarée de l'établissement - S21.G00.11.008".
+
+
+
+Date de création : 23/02/2017 09:14 AM
+N° de la fiche : 1332
+

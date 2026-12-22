@@ -877,8 +877,9 @@ pub fn cle_abattue(p: &Paie, bloc78: BaseAssujettie, a: Assiette) -> R<Assiette>
 /// net social se recomposent par « 51 de type 001 + 54 de type 10 - 54 de type 35 » ; le BOSS (montant net social, Q 26,
 /// `atelier/reference/sources/montant-net-social/`, l. 387-393) veut le brut entier, « independamment des abattements » :
 /// le 51 de type 001 est donc le brut moins la deduction que porte le 54 de type 10 (`autre_revenu`). La gratification
-/// d'un stagiaire dans la franchise, que le montant net social compte et qui ne cotise pas, y est (INFERENCE : la meme
-/// recomposition la veut dans le 001).
+/// d'un stagiaire dans la franchise, que le montant net social compte et qui ne cotise pas, y est : « du montant de la
+/// rémunération brute versée au stagiaire à titre de gratification de stage, sans déduction de la franchise » (fiche
+/// net-entreprises 1332, `atelier/reference/sources/apprentissage-et-stages/`).
 pub fn brut_du_51(p: &Paie) -> R<Montant> {
     Ok(match (&p.deduction_forfaitaire, base_de_la_paie(p, Assiette::BrutDfs)?) {
         // Le brut abattu porte la prevoyance reintegree (`calcul::Contenu::prevoyance_reintegree`), qui n'est pas versee :

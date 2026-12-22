@@ -30,7 +30,7 @@ reconnais avoir reçu de **{{employeur.raison_sociale}}**, {{employeur.adresse}}
 ARTICLE: Inventaire des sommes versées
 {{solde.inventaire}}
 
-**Net versé : {{solde.net}}.**
+**Net versé : {{solde.net}} €.**
 
 ARTICLE: Ce que la signature de ce reçu emporte
 Le présent reçu peut être dénoncé dans les **six mois** qui suivent sa signature, par lettre recommandée (art. L1234-20 et D1234-8). Passé ce délai, il devient libératoire pour l'employeur **pour les seules sommes qui y sont mentionnées**.

@@ -1077,7 +1077,7 @@ Et quand il se termine, trois faits de plus, qui ne servent qu'au
 ```bash
 route fins-de-contrat {"mois": "2026-10"}               ce qui se termine, et ce qui manque
 route fin-contrat-signaler {"mois": "2026-10", "salarie": "Camille"}
-route fin-contrat-documents {"mois": "2026-10", "salarie": "Camille"}   certificat + reçu
+route fin-contrat-documents {"mois": "2026-10", "salarie": "Camille"}   certificat + reçu, ou l'attestation d'un stage
 ```
 
 `liste` **dit ce qui manque** plutôt que de deviner : le moteur ne fabrique ni

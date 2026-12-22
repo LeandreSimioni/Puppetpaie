@@ -1037,7 +1037,7 @@ function peindreLesEtats(div) {
   // avec un brouillon, « Annuler » et « Modifier l'engagement », en bas.
   const refus = div._refusDeLaCarte ? `<span class="encart erreur">${htmlDuRefus(div._refusDeLaCarte)}</span>` : "";
   const gestes = refus + (g
-    ? [bouton(g.retirer, "retirer-engagement"), bouton(g.annuler, "v-annuler"), bouton(g.modifier, "v-modifier"),
+    ? [bouton(g.attestation, "e-attestation"), bouton(g.retirer, "retirer-engagement"), bouton(g.annuler, "v-annuler"), bouton(g.modifier, "v-modifier"),
       bouton(g.valider, "v-valider")].join("")
     : "");
   const valide = carteValidee(div);
@@ -1054,6 +1054,7 @@ function peindreLesEtats(div) {
   sur(".v-annuler", () => annulerLaCarte(div, g.annuler));
   sur(".retirer-engagement", () => retirerLaCarte(div, g.retirer));
   sur(".e-imprevu-btn", (ev) => { ev.stopPropagation(); menuImprevu(ev.currentTarget, { div, charge: g.imprevu.charge }); });
+  sur(".e-attestation", () => ouvrirGeste(g.attestation));
   sur(".e-avance-btn", () => { if (replie) replie.open = !replie.open; });
   sur(".carte-versions", (ev) => { ev.stopPropagation(); ouvrirGeste(ligne.versions.ouvrir); });
   cible.querySelectorAll(".v-pieces").forEach((b) => { b.onclick = () => ouvrirGeste(ligne.carres[+b.dataset.carreLien].lien); });

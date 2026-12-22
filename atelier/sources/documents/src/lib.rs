@@ -345,6 +345,8 @@ sortes_de_pieces_produites! {
         CertificatDeTravail = "CertificatTravail_", Sorties;
         /// Le recu pour solde de tout compte (`RecuSoldeToutCompte_<cle>_<AAAAMMJJ>.pdf`).
         RecuSoldeToutCompte = "RecuSoldeToutCompte_", Sorties;
+        /// L'attestation de stage (`AttestationStage_<cle>_<AAAAMMJJ>.pdf`).
+        AttestationDeStage = "AttestationStage_", Sorties;
         /// Le PDF a imprimer, qui reunit les pieces parties d'un mois (`Impression_<quoi>_<Mois>.pdf`) : la piece de personne.
         Impression = "Impression_", Envoi;
         /// La preuve d'une signature, le courriel tel qu'il est arrive (`Signature_<cle>_<code>.eml`).

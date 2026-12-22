@@ -103,6 +103,8 @@ marqueurs! {
     SalarieCategorie = "salarie.categorie",
     SoldeInventaire = "solde.inventaire",
     SoldeNet = "solde.net",
+    StageGratification = "stage.gratification",
+    StageHeures = "stage.heures",
     AvenantNumero = "avenant.numero",
     AvenantDateContrat = "avenant.date_contrat",
     AvenantReference = "avenant.reference",

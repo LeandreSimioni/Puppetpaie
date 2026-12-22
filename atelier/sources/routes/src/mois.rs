@@ -1851,7 +1851,7 @@ pub(crate) fn gestes_de_l_objet(o: &engagement::stock::Objet, mois: Mois, id: &A
 /// les dit sans le calculer : valide, et modifie s'il a un brouillon de ce mois.
 pub(crate) fn gestes_du_versement(v: &engagement::etats::CarteDeVersement, mois: Mois, id: &AdresseDeLaCarte) -> crate::engagement::GestesDeLaCarte {
     match v.versement.valide.is_some() {
-        true => crate::engagement::GestesDeLaCarte::du_versement(mois, id, Some(crate::engagement::ChargeDeLaPorte::de(&v.carte)), v.versement.brouillon.as_ref().is_some_and(|b| b.mois == mois)),
+        true => crate::engagement::GestesDeLaCarte::du_versement(mois, id, Some(&v.carte), v.versement.brouillon.as_ref().is_some_and(|b| b.mois == mois)),
         false => crate::engagement::GestesDeLaCarte::de(mois, id, None, false),
     }
 }
@@ -1874,8 +1874,8 @@ impl CarteValidee {
     /// versement de rappels (sans la porte des imprevus) ; `modifiee`, avec un brouillon de ce mois par-dessus elle.
     pub(crate) fn gestes(&self, mois: Mois, id: &AdresseDeLaCarte, modifiee: bool) -> crate::engagement::GestesDeLaCarte {
         match &self.porteur {
-            PorteurValide::Engagement(o) => crate::engagement::GestesDeLaCarte::de(mois, id, Some(crate::engagement::ChargeDeLaPorte::de(o.carte())), modifiee),
-            PorteurValide::Versement(v) => crate::engagement::GestesDeLaCarte::du_versement(mois, id, Some(crate::engagement::ChargeDeLaPorte::de(&v.carte)), modifiee),
+            PorteurValide::Engagement(o) => crate::engagement::GestesDeLaCarte::de(mois, id, Some(o.carte()), modifiee),
+            PorteurValide::Versement(v) => crate::engagement::GestesDeLaCarte::du_versement(mois, id, Some(&v.carte), modifiee),
         }
     }
 }

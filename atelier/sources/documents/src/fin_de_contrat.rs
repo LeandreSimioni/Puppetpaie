@@ -4,6 +4,8 @@
 //! Le certificat se délivre à l'expiration du contrat (L1234-19) et porte les mentions de D1234-6, et le maintien des
 //! garanties collectives de prévoyance et de santé que CSS L. 911-8, 6° lui fait signaler (`mention`, `engagement::portabilite`) ; le reçu
 //! fait l'inventaire des sommes versées (L1234-20), ligne à ligne, et s'établit en double exemplaire (D1234-7).
+//!
+//! Un stagiaire n'a ni l'un ni l'autre : la compagnie lui remet son attestation de stage (`ecrire_l_attestation_de_stage`).
 
 use droit::fiche::Lue as _;
 use std::path::{Path, PathBuf};
@@ -111,7 +113,28 @@ fait). Rien n'est écrit.",
     Ok([certificat, recu])
 }
 
-/// Les mentions communes du certificat de travail et du reçu, du contrat `numero` qui finit le `fin`.
+/// Écrit l'attestation du stage que finit la paie `p`, établie le `date`, dans le dossier de sa sorte sous les sorties du
+/// mois `sortie` : la durée effective et la gratification de tout le stage (`engagement::stage::total_du_stage`).
+pub fn ecrire_l_attestation_de_stage(ctx: &Contexte, p: &Paie, total: &engagement::stage::TotalDuStage, date: Jour, sortie: &Path) -> R<PathBuf> {
+    let e = &p.engagement;
+    let Some(numero) = e.numero.as_ref() else {
+        return Err(erreur(Classe::Illisible, "Attestation de stage : le stage n'est pas validé. Le valider d'abord."));
+    };
+    let Some(fin) = e.contrat().fin() else {
+        return Err(erreur(Classe::Illisible, "Attestation de stage : saisissez la date de fin du stage, sous « Contrat »."));
+    };
+    let ent = ctx.entreprise_et_gabarits();
+    let mut valeurs = marqueurs_communs(&date, p, numero, fin, &ent)?;
+    valeurs.insert(Marqueur::StageHeures, socle::texte::virgule(socle::grandeurs::courte(total.heures)));
+    valeurs.insert(Marqueur::StageGratification, chiffres_en_euros(total.gratification));
+    let modele = socle::fichiers::modele_de(&const { socle::fichiers::NomDeFichier::du_moteur("attestation-stage.modele") }, Some(&ent.gabarits), &ctx.gabarits());
+    let sorte = crate::PieceDuMois::AttestationDeStage;
+    let chemin = sorte.dossier().sous(sortie).join(format!("{}{}_{}.pdf", sorte.sorte().prefixe(), p.salarie.id, fin.aaaammjj()));
+    ecrire_papier(&ModeleLu::du_fichier(&modele)?, valeurs, &chemin, &ent, true)?;
+    Ok(chemin)
+}
+
+/// Les mentions communes du certificat de travail, du reçu et de l'attestation de stage, du contrat `numero` qui finit le `fin`.
 fn marqueurs_communs(date: &Jour, p: &Paie, numero: &engagement::numeros::NumeroContrat, fin: Jour, ent: &droit::fiche::ChampsEntreprise) -> R<Valeurs> {
     let s = &p.salarie;
     let e = &p.engagement;
@@ -155,12 +178,12 @@ fn marqueurs_communs(date: &Jour, p: &Paie, numero: &engagement::numeros::Numero
 fn inventaire(p: &Paie) -> String {
     let mut lignes = Vec::new();
     for l in &p.remuneration {
-        lignes.push(format!("{} : {}", l.libelle, chiffres_en_euros(l.montant)));
+        lignes.push(format!("{} : {}", l.libelle, socle::texte::euros(l.montant)));
     }
     for l in &p.lignes {
         let m = l.montant_sal.au_centime();
         if !m.est_nul() {
-            lignes.push(format!("{} : -{}", l.libelle, chiffres_en_euros(m)));
+            lignes.push(format!("{} : -{}", l.libelle, socle::texte::euros(m)));
         }
     }
     lignes.join("\n")

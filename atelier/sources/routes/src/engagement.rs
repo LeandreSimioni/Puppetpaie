@@ -246,9 +246,14 @@ pub(crate) enum GestesDeLaCarte {
         #[serde(skip_serializing_if = "Option::is_none")]
         valider: Option<Action>,
     },
+    /// Un stage n'a pas la porte des imprevus (son absence se dit dans ses heures de presence) ; la carte de son dernier
+    /// mois a le geste qui ecrit son attestation (`attestation`, la route `fin-contrat-documents`).
     Valide {
         retirer: Action,
-        imprevu: PorteDeLaCarte,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        imprevu: Option<PorteDeLaCarte>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        attestation: Option<Action>,
         #[serde(flatten)]
         modifie: Option<GestesDuValideModifie>,
     },
@@ -302,11 +307,10 @@ impl GestesDeLaCarte {
     }
 
     /// Les gestes de la carte d'adresse `engagement` de l'ecran de `mois`, en saisie (`validee` absente) ou validee :
-    /// `validee` est alors ce que la porte des imprevus donne a sa boite (`ChargeDeLaPorte`), avec ou sans brouillon de ce
-    /// mois par-dessus elle (`modifiee`).
-    pub(crate) fn de(mois: Mois, engagement: &AdresseDeLaCarte, validee: Option<ChargeDeLaPorte>, modifiee: bool) -> GestesDeLaCarte {
+    /// `validee` est alors sa carte ecrite, avec ou sans brouillon de ce mois par-dessus elle (`modifiee`).
+    pub(crate) fn de(mois: Mois, engagement: &AdresseDeLaCarte, validee: Option<&engagement::saisie::Carte>, modifiee: bool) -> GestesDeLaCarte {
         let retirer = action(Route::RetirerEngagement, ChargeRetirer { mois, engagement: engagement.clone(), confirme: false }, None, "Retirer cet engagement".into());
-        let Some(charge) = validee else {
+        let Some(carte) = validee else {
             let valider = action(Route::ValiderEngagement, ChargeValider { mois, engagement: engagement.clone() }, None, "Valider l'engagement".into()).principale();
             return GestesDeLaCarte::Brouillon { retirer, valider: Some(valider) };
         };
@@ -314,13 +318,21 @@ impl GestesDeLaCarte {
             annuler: action(Route::AnnulerModification, ChargeAnnuler { mois, engagement: engagement.clone() }, None, "Annuler".into()).secondaire(),
             modifier: action(Route::ModifierEngagement, ChargeModifier { mois, engagement: engagement.clone(), confirme: false }, None, "Modifier l'engagement".into()).principale(),
         });
-        let imprevu = PorteDeLaCarte { libelle: crate::imprevus::PORTE_DIT, charge };
-        GestesDeLaCarte::Valide { retirer, imprevu, modifie }
+        let stage = carte.nature == Some(droit::natures::NatureDeContrat::Stage);
+        let imprevu = (!stage).then(|| PorteDeLaCarte { libelle: crate::imprevus::PORTE_DIT, charge: ChargeDeLaPorte::de(carte) });
+        let attestation = match (&carte.salarie, carte.fin) {
+            (Some(s), Some(fin)) if stage && fin.mois_civil() == mois => {
+                let charge = crate::imprevus::ChargeFinContratDocuments::de(mois, s.clone(), carte.numero.clone());
+                Some(action(Route::FinContratDocuments, charge, None, "Attestation de stage".into()))
+            }
+            _ => None,
+        };
+        GestesDeLaCarte::Valide { retirer, imprevu, attestation, modifie }
     }
 
     /// Les gestes de la carte du versement de rappels d'adresse `engagement` de l'ecran de `mois` : ceux d'un engagement
     /// en saisie, ou valide sans la porte des imprevus.
-    pub(crate) fn du_versement(mois: Mois, engagement: &AdresseDeLaCarte, validee: Option<ChargeDeLaPorte>, modifiee: bool) -> GestesDeLaCarte {
+    pub(crate) fn du_versement(mois: Mois, engagement: &AdresseDeLaCarte, validee: Option<&engagement::saisie::Carte>, modifiee: bool) -> GestesDeLaCarte {
         match GestesDeLaCarte::de(mois, engagement, validee, modifiee) {
             GestesDeLaCarte::Valide { retirer, modifie, .. } => GestesDeLaCarte::Versement { retirer, modifie },
             g => g,
@@ -330,7 +342,7 @@ impl GestesDeLaCarte {
     /// Les gestes de la carte d'adresse `id` de l'ecran de `mois` que porte l'engagement `o`, tel qu'il est ecrit :
     /// valide ou non, et le brouillon de ce mois par-dessus lui.
     pub(crate) fn de_l_engagement(mois: Mois, id: &AdresseDeLaCarte, o: &Objet) -> GestesDeLaCarte {
-        GestesDeLaCarte::de(mois, id, o.est_valide().then(|| ChargeDeLaPorte::de(o.carte())), o.brut.brouillon.as_ref().is_some_and(|b| b.mois == mois))
+        GestesDeLaCarte::de(mois, id, o.est_valide().then(|| o.carte()), o.brut.brouillon.as_ref().is_some_and(|b| b.mois == mois))
     }
 
     /// Ces gestes, pour une carte a qui il manque encore une case pour se calculer (`manque`, ce que son apercu dit a
@@ -460,7 +472,7 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
         brouillon.ecrire()?;
         // Valide ; deja valide, rien n'a change, son brouillon compris.
         let modifiee = v.versement.valide.is_some() && v.versement.brouillon.as_ref().is_some_and(|b| b.mois == mois);
-        let gestes = GestesDeLaCarte::du_versement(mois, &id, Some(ChargeDeLaPorte::de(&v.carte)), modifiee);
+        let gestes = GestesDeLaCarte::du_versement(mois, &id, Some(&v.carte), modifiee);
         return Ok(Validation { engagement: id, phrase: Phrase::fixe("Engagement validé."), gestes });
     }
     // Ce qui se valide est le brouillon ecrit, lu en sa forme (`engagement::carte::Brouillon`).
@@ -492,7 +504,7 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
     brouillon.ecrire()?;
     let phrase = avec_l_anciennete(ctx, Phrase::fixe("Engagement validé."), anciennete)?;
     // Validee a l'instant : sans brouillon par-dessus elle.
-    let gestes = GestesDeLaCarte::de(mois, &id, Some(ChargeDeLaPorte::de(v.objet().carte())), false);
+    let gestes = GestesDeLaCarte::de(mois, &id, Some(v.objet().carte()), false);
     Ok(Validation { engagement: id, phrase, gestes })
 }
 
@@ -535,11 +547,11 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
     crate::mois::avant_d_ecrire(ctx, mois)?;
     match versement_a_l_adresse(ctx, mois, &id)? {
         Some(v) => {
-            let porte = ChargeDeLaPorte::de(&v.carte);
+            let carte = v.carte.clone();
             let m = modifier_le_versement(ctx, compagnie, mois, id.clone(), v, charge.confirme)?;
             let gestes = match &m {
-                Modification::Faite { mois, engagement, .. } => GestesDeLaCarte::du_versement(*mois, engagement, Some(porte), false),
-                Modification::Avertie { .. } => GestesDeLaCarte::du_versement(mois, &id, Some(porte), true),
+                Modification::Faite { mois, engagement, .. } => GestesDeLaCarte::du_versement(*mois, engagement, Some(&carte), false),
+                Modification::Avertie { .. } => GestesDeLaCarte::du_versement(mois, &id, Some(&carte), true),
             };
             Ok((m, gestes))
         }
@@ -559,7 +571,7 @@ fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::Vari
         )));
     }
     let rien = |id: AdresseDeLaCarte| {
-        let gestes = GestesDeLaCarte::de(mois, &id, Some(ChargeDeLaPorte::de(o.carte())), false);
+        let gestes = GestesDeLaCarte::de(mois, &id, Some(o.carte()), false);
         (Modification::Faite { change: false, mois, engagement: id, phrase: Phrase::fixe("Rien n'a changé : rien n'est écrit.") }, gestes)
     };
     // CE QUI S'ECRIT EST LE BROUILLON DE SA CARTE DE CE MOIS (`engagement::stock::Ecrit::brouillon`) : sans lui, rien n'a
@@ -584,7 +596,7 @@ fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::Vari
         }
         Issue::Avertir(a) => {
             let phrases = avertissement_en_phrases(&a);
-            let gestes = GestesDeLaCarte::de(mois, &id, Some(ChargeDeLaPorte::de(o.carte())), true);
+            let gestes = GestesDeLaCarte::de(mois, &id, Some(o.carte()), true);
             return Ok((Modification::Avertie { avertissement: a, phrase: Phrase::fixe("Ce qui est parti le demande : rien n'est écrit sans confirme."), phrases }, gestes));
         }
     };
@@ -606,7 +618,7 @@ fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::Vari
     for m in [mois, fichier] {
         crate::accueil::suppression::sortir_de_la_demo(&ctx.racine, m).map_err(|m| m.reclasser(Classe::Disque))?;
     }
-    let gestes = GestesDeLaCarte::de(ecran, &id, Some(ChargeDeLaPorte::de(devenu.carte())), false);
+    let gestes = GestesDeLaCarte::de(ecran, &id, Some(devenu.carte()), false);
     Ok((Modification::Faite { change: true, mois: ecran, engagement: id, phrase }, gestes))
 }
 
