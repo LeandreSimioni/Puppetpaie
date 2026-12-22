@@ -1,6 +1,6 @@
 //! CE QUE LES FICHES D'UNE COMPAGNIE PORTENT ET QUE LE MOTEUR NE LIT PAS (`droit::fiche::NonLu` : une valeur datee
 //! illisible, une cle que la forme ne connait pas) : la compagnie s'ouvre (`mur::lire_fiche_posee`) ; une valeur
-//! illisible, la compagnie la saisit de nouveau, et rien ne se calcule d'ici la (`crate::redire`) ; une cle inconnue se
+//! illisible, la compagnie la saisit de nouveau, et seul ce qui la lit l'attend (`crate::redire`) ; une cle inconnue se
 //! garde et ne dit rien. L'editeur l'apprend, EN SILENCE, par le journal des incidents (`compagnie::incidents`), pour que
 //! le lecteur de la case apprenne l'ecriture qu'il ne connait pas, comme un document que l'import n'a pas lu
 //! (`importation::incident`).
@@ -54,7 +54,7 @@ pub(crate) fn noter(ctx: &Contexte) {
         let (genre, resume, part) = match n {
             NonLu::Valeur { case, rang, .. } => (
                 format!("valeur illisible : fiche {}, case {}", fiche, case),
-                format!("Une valeur de la case {} d'une fiche {} ne se lit pas : la compagnie la saisit de nouveau, rien ne se calcule d'ici là.", case, fiche),
+                format!("Une valeur de la case {} d'une fiche {} ne se lit pas : la compagnie la saisit de nouveau, seul ce qui la lit l'attend.", case, fiche),
                 CeQuiPart { fiche, case: Some(case.to_string()), rang: Some(*rang), cle_inconnue: None },
             ),
             NonLu::Cle { cle, .. } => (

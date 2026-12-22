@@ -83,6 +83,10 @@ geste), puis la graisse (taux, imports, fonctions avancées).
   avec ce qu'elle sait ; une route de lecture qui refuse en bloc est un bug bloquant. Une liste (un mois, les DPAE, les
   rappels) montre celles qui se lisent, et met de côté celle qui ne se lit pas, avec son refus, qui dit quoi corriger. Ce qui manque se demande, sur la chose à qui il manque. Seul refuse le calcul ou l'acte qui a besoin de la valeur, pour lui seul : la case d'un salarié
   ne ferme pas le mois des autres. Un effectif inconnu compte sous le seuil, et ne bloque rien (`EffectifsParAnnee::atteint`).
+- **L'ordre des réflexes, devant ce qui manque ou ne se lit pas** (Léandre, 22/12/2026 : « Pourquoi le premier réflexe
+  c'est de bloquer ? ») : 1. faire la chose, avec ce qu'on sait, ce qui se lit et ce qui se recalcule sans rien deviner ;
+  2. sinon, mettre de côté cette seule chose, le dire, et continuer ; 3. ne refuser que l'acte qui serait faux, et dire
+  comment le débloquer.
 - **Le code dit ce qui est** : un commentaire donne le *pourquoi* (le texte déposé), jamais l'historique ; celui qu'on
   croise s'efface.
 - **Reconstruire, c'est renommer et rebrancher**, puis supprimer l'ancien et ses tests dans le même geste. Rien sans l'aval
