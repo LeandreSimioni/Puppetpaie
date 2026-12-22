@@ -87,6 +87,11 @@ soient droits.
   pour une seule carte) : dans une liste, chaque chose se lit pour elle-même ; celle qui refuse reste dans la liste, avec
   son refus, et les autres suivent leur cours. Ce qu'un organisme veut entier (la DSN d'un mois) attend, lui, ce qui lui
   manque.
+  **Ce qui est abîmé se refait** (Léandre, 22/12/2026 : « on fait une mise à jour, et il y a une des payes qui est plus
+  lisible. On peut toujours la refaire », « dans mon idée, ça s'arrête jamais. Le logiciel, il marche toujours ») : une
+  carte dont une case ne se lit plus garde le reste et se complète par « Modifier l'engagement » (`ARefaire`) ; une paie
+  écrite dont un morceau ne se lit plus garde tout le reste, et ce morceau se recalcule de sa carte à l'ouverture
+  (`etats::refaire_les_pages`). Aux mêmes chiffres, ni la version ni le numéro du bulletin ne bougent.
   **Un effectif inconnu compte sous le seuil** (Léandre, 20/12/2026 : « Je voulais que l'on suppose de base moins de
   11 », « Pour justement éviter de bloquer ») : un seuil n'est franchi qu'après cinq années connues, toutes au moins au
   seuil (`EffectifsParAnnee::atteint`) ; rien ne refuse faute d'effectif, il se demande sans bloquer.

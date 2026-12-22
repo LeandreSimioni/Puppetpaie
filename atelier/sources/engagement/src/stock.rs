@@ -37,6 +37,7 @@ use socle::date::Jour;
 use socle::mois::{Graphie, Mois};
 use socle::paris::Moment;
 use socle::echec::{refus, R};
+use socle::forme::ValeurIllisible;
 
 /// Le dossier des engagements, sous les donnees de la compagnie : seul le stock le nomme.
 pub(crate) const DOSSIER: NomDeFichier = NomDeFichier::du_moteur("engagements");
@@ -106,6 +107,165 @@ pub struct Ecrit {
     /// (`etats::modifier` le retire), « Annuler » l'efface. Absent : rien ne se modifie.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brouillon: Option<CarteEnBrouillon>,
+    /// CE QUI NE SE LIT PLUS DE LUI (`ARefaire`), jusqu'a la validation qui le refait. Absent : tout se lit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub a_refaire: Option<ARefaire>,
+}
+
+/// UNE CARTE A REFAIRE (Leandre, 22/12/2026 : « si on peut en dire un peu, on peut toujours refaire la carte ») : le
+/// fichier portait d'elle une partie qui ne se lit plus, et qu'aucune copie n'a gardee. Ce qui se lit reste sur la carte.
+/// Validee, elle le reste, et se refait par « Modifier l'engagement » ; d'ici la, ce qui a besoin de sa saisie l'attend
+/// (`Stock::attendues_du_mois`). La validation qui la refait efface cette marque.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ARefaire {
+    /// Ce qui ne se lit plus, en mots (« la ligne 2 »), chacun une fois.
+    perdu: Vec<String>,
+    /// Est-ce la carte validee qui a perdu une case ? Non : une carte en saisie, ou la modification en cours d'une validee.
+    pub validee: bool,
+    /// Ses dates ou ses jours ne se lisent plus tous : elle peut toucher chaque mois d'apres.
+    bornes_perdues: bool,
+    /// L'engagement tel que le fichier le portait, pour que rien ne se perde.
+    tel_quel: ValeurIllisible,
+}
+
+impl ARefaire {
+    /// Ce qui ne se lit plus, en mots, et quoi faire.
+    pub fn dit(&self) -> String {
+        let quoi = match self.perdu.as_slice() {
+            [seul] => format!("{} ne se lit plus", seul),
+            plusieurs => format!("{} ne se lisent plus", plusieurs.join(", ")),
+        };
+        match self.validee {
+            true => format!("Cette carte est à refaire : {}. « Modifier l'engagement », la compléter, puis valider.", quoi),
+            false => format!("Cette carte est à compléter : {}.", quoi),
+        }
+    }
+
+    /// Ce que la validation qui la refait demande de confirmer.
+    pub fn a_confirmer(&self) -> String {
+        format!("ce qui ne se lisait plus est à ressaisir avant de confirmer : {}", self.perdu.join(", "))
+    }
+}
+
+/// Ce qui ne se lit plus de la carte au bout du chemin `chemin` (sa case, puis ce qu'elle porte), en mots.
+fn case_perdue(chemin: &[String], ecrit: &ValeurIllisible) -> String {
+    match chemin {
+        [cle, rang, ..] if cle == Champ::Lignes.nom() => match rang.parse::<usize>() {
+            Ok(i) => format!("la ligne {}", i + 1),
+            Err(_) => "une ligne".to_string(),
+        },
+        [cle, ..] => {
+            let nom = match crate::carte::libelle_de_la_case(cle) {
+                Some(l) => format!("« {} »", l),
+                None => "une case".to_string(),
+            };
+            match ecrit.elements().is_none() && !ecrit.est_un_objet() && chemin.len() == 1 {
+                true => format!("{} ({})", nom, ecrit.ecrite()),
+                false => nom,
+            }
+        }
+        [] => "une case".to_string(),
+    }
+}
+
+impl Ecrit {
+/// L'ENGAGEMENT ECRIT `v`, LU EN GARDANT CE QUI SE LIT : le sien, ou, quand une case de sa carte ne se lit plus, ce
+        /// L'ENGAGEMENT ECRIT `v`, LU EN GARDANT CE QUI SE LIT. Un engagement valide porte sa saisie deux fois, sur sa carte et
+    /// sur sa validation : ce que l'une a perdu se reprend de l'autre, et rien ne manque. Perdu des deux, il est a refaire
+    /// (`ARefaire`). `None` : ce qui ne se lit pas ne se resaisit pas sur une carte (ce qu'un import a lu, la date d'une
+    /// validation, sa nature, son salarie, le numero d'un contrat valide), et le fichier se refuse.
+    fn sauve(v: &ValeurIllisible) -> Option<Ecrit> {
+        if let Some(e) = v.lue() {
+            return Some(e);
+        }
+        let (mut e, perdus) = v.sauvee::<Ecrit>()?;
+        let ancien = e.a_refaire.take();
+        let mut perdu: Vec<String> = ancien.iter().flat_map(|a| a.perdu.iter().cloned()).collect();
+        let deja = perdu.len();
+        let mut dire = |dit: String| {
+            if !perdu.contains(&dit) {
+                perdu.push(dit);
+            }
+        };
+        let (mut carte, mut validation, mut brouillon, mut bornes) = (false, false, false, false);
+        for p in &perdus {
+            let chemin: Vec<&str> = p.chemin.iter().map(String::as_str).collect();
+            match chemin.as_slice() {
+                ["saisie", ..] => carte = true,
+                ["valide" | "precedente", "saisie", ..] => validation = true,
+                ["brouillon", ..] => brouillon = true,
+                ["versions", _, "saisie", ..] | ["numero_pour", ..] | ["numero_d_engagement"] | ["a_refaire", ..] => {}
+                _ => return None,
+            }
+        }
+        if (carte || validation) && (e.importe.is_some() || e.non_actif.is_some()) {
+            return None;
+        }
+        match e.valide.as_mut() {
+            Some(x) if carte && !validation => {
+                if let Some(s) = &x.saisie {
+                    e.saisie = s.clone();
+                    carte = false;
+                }
+            }
+            Some(x) if validation && !carte => x.saisie = Some(e.saisie.clone()),
+            _ => {}
+        }
+        if carte {
+            for p in &perdus {
+                let chemin: Vec<&str> = p.chemin.iter().map(String::as_str).collect();
+                match chemin.as_slice() {
+                    ["saisie", "carte", cle, ..] => {
+                        bornes |= [Champ::Debut, Champ::Fin, Champ::Lignes].iter().any(|c| c.nom() == *cle);
+                        dire(case_perdue(&p.chemin[2..], &p.ecrit));
+                    }
+                    ["saisie", "faits", mois, reste @ ..] => {
+                        bornes = true;
+                        let quand = match Mois::deserialize(serde::de::value::StrDeserializer::<serde::de::value::Error>::new(mois)) {
+                            Ok(m) => m.libelle(Graphie::Accentuee),
+                            Err(_) => mois.to_string(),
+                        };
+                        dire(format!("{} de {}", case_perdue(&p.chemin[p.chemin.len() - reste.len()..], &p.ecrit), quand));
+                    }
+                    ["saisie", "metiers_crees", ..] => dire("le métier créé".to_string()),
+                    ["saisie", ..] => {
+                        bornes = true;
+                        dire("un changement de ses termes".to_string());
+                    }
+                    _ => {}
+                }
+            }
+            let gardee = e.valide.as_ref().or(e.precedente.as_ref()).and_then(|x| x.saisie.as_ref()).map(|s| s.carte.clone());
+            let c = &mut e.saisie.carte;
+            if let Some(g) = &gardee {
+                c.numero = c.numero.clone().or_else(|| g.numero.clone());
+                c.nature = c.nature.or(g.nature);
+                c.salarie = c.salarie.clone().or_else(|| g.salarie.clone());
+            }
+            let perdue = |cle: Champ| perdus.iter().any(|p| matches!(p.chemin.as_slice(), [a, b, c, ..] if a == "saisie" && b == "carte" && c == cle.nom()));
+            if perdue(Champ::Nature) && c.nature.is_none() || gardee.is_some() && (c.salarie.is_none() || perdue(Champ::Numero) && c.numero.is_none()) {
+                return None;
+            }
+        }
+        if brouillon {
+            dire("la modification en cours".to_string());
+        }
+        if perdu.len() == deja {
+            e.a_refaire = ancien;
+            return Some(e);
+        }
+        e.a_refaire = Some(ARefaire {
+            perdu,
+            validee: carte && e.valide.is_some() || ancien.as_ref().is_some_and(|a| a.validee),
+            bornes_perdues: bornes || ancien.as_ref().is_some_and(|a| a.bornes_perdues),
+            tel_quel: match ancien {
+                Some(a) => a.tel_quel,
+                None => v.clone(),
+            },
+        });
+        Some(e)
+    }
 }
 
 /// LE BROUILLON D'UNE CARTE VALIDEE (`Ecrit::brouillon`, `rappel::Versement::brouillon`) : la carte de l'ecran de `mois`,
@@ -523,6 +683,10 @@ pub(crate) trait FichierDuStock: Clone + Serialize + serde::de::DeserializeOwned
     const ILLISIBLE: &'static str;
     fn tenu(f: std::sync::Arc<Self>) -> Tenu;
     fn de(t: &Tenu) -> Option<std::sync::Arc<Self>>;
+    /// Ce qui se lit encore du fichier `v`, qui n'a plus sa forme entiere ; `None` : il se refuse.
+    fn sauver(_v: &ValeurIllisible) -> Option<Self> {
+        None
+    }
 }
 
 /// Un fichier que le brouillon tient, en sa forme.
@@ -544,6 +708,18 @@ impl FichierDuStock for FichierDuMois {
             Tenu::Engagements(f) => Some(f.clone()),
             Tenu::Paies(_) | Tenu::Apports(_) => None,
         }
+    }
+    /// Chaque engagement a part (`Ecrit::sauve`) : celui qui a perdu une case ne ferme pas les autres.
+    fn sauver(v: &ValeurIllisible) -> Option<FichierDuMois> {
+        if !v.n_a_que(&["mois", "taux_cachet", "engagements"]) {
+            return None;
+        }
+        let taux_cachet = match v.sous("taux_cachet") {
+            Some(t) => Some(t.lue()?),
+            None => None,
+        };
+        let engagements = v.sous("engagements")?.liste()?.iter().map(Ecrit::sauve).collect::<Option<_>>()?;
+        Some(FichierDuMois { mois: v.sous("mois")?.lue()?, taux_cachet, engagements })
     }
 }
 
@@ -667,7 +843,7 @@ pub(crate) fn lire_dans<T: FichierDuStock>(racine: &Path, mois: Mois) -> R<Optio
     if let Some(f) = Brouillon::lu::<T>(racine, mois) {
         return Ok(Some(f));
     }
-    socle::forme::partagee(&chemin_dans(racine, T::DOSSIER, mois), T::ILLISIBLE)
+    socle::forme::partagee_ou_sauvee(&chemin_dans(racine, T::DOSSIER, mois), T::ILLISIBLE, T::sauver)
 }
 
 // ------------------------------------------------------------------ l'objet
@@ -1438,19 +1614,45 @@ impl Stock {
         Ok(self.lu_du_mois(mois)?.refusees.clone())
     }
 
+    /// LES CARTES VALIDEES DE `mois` QUI MANQUENT A CE QUI LES VEUT TOUTES (une declaration, un document) : celles qui ne se
+    /// lisent pas (`refusees_du_mois`), et celles a refaire (`ARefaire`), que l'ecran montre avec ce
+    /// qui s'en lit. Une dont les dates ou les jours ne se lisent plus manque aussi a chaque mois d'apres,
+    /// jusqu'a la fin de ses chapitres.
+    pub fn attendues_du_mois(&self, mois: Mois) -> R<Vec<CarteRefusee>> {
+        let mut out = self.refusees_du_mois(mois)?;
+        for (i, o) in self.objets.iter().enumerate() {
+            let Some(a) = o.brut.a_refaire.as_ref().filter(|a| a.validee && o.est_valide() && !o.est_non_actif() && out.iter().all(|c| c.objet.place != o.place)) else { continue };
+            let jusque_la = o.brut.valide.as_ref().and_then(|v| v.chapitres_jusqu_a).is_none_or(|d| mois <= d);
+            if !self.couvre(i, mois) && !(a.bornes_perdues && o.fichier <= mois && jusque_la) {
+                continue;
+            }
+            let adresse = AdresseDeLaCarte::de_l_engagement(o, mois).ok();
+            out.push(CarteRefusee { objet: o.clone(), adresse, refus: refus(a.dit()), attend_son_numero: false });
+        }
+        Ok(out)
+    }
+
+    /// Chaque carte a refaire (`ARefaire`) de la compagnie, et ce qui ne s'en lit plus : ce que l'ouverture dit.
+    pub fn a_refaire(&self) -> impl Iterator<Item = (&Objet, &ARefaire)> {
+        self.objets.iter().filter_map(|o| Some((o, o.brut.a_refaire.as_ref()?)))
+    }
+
     /// CE QUI A BESOIN DE TOUTES LES PAIES VALIDEES DE `mois` (une declaration, un document, un total) refuse si l'une
-    /// d'elles ne se lit pas : une carte validee de ce mois en refus (`refusees_du_mois`), ou le fichier d'un mois
+    /// d'elles ne se lit pas : une carte validee de ce mois en refus ou a refaire (`attendues_du_mois`), ou le fichier d'un mois
     /// jusqu'a lui qui ne se lit pas (ses engagements peuvent courir jusqu'ici). Le refus nomme la carte et dit le sien.
     pub fn toutes_les_validees_se_lisent(&self, lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<()> {
         self.les_fichiers_se_lisent_jusqu_a(mois)?;
-        self.les_validees_de_se_lisent(lu, mois, None)
+        match self.attendues_du_mois(mois)?.iter().find(|c| c.est_validee()) {
+            Some(c) => Err(c.refus_pour(lu, mois)),
+            None => Ok(()),
+        }
     }
 
     /// CE QUI A BESOIN DES PAIES VALIDEES DE `mois` D'UN SALARIE (`salarie` ; `None` : de tous) refuse si une carte
     /// validee de ce salarie ne s'y lit pas ; celle d'un autre ne le regarde pas. Le refus nomme la carte et dit le sien.
     pub fn les_validees_de_se_lisent(&self, lu: &droit::contexte::LuDeLaCompagnie, mois: Mois, salarie: Option<&IdSalarie>) -> R<()> {
         let de_lui = |c: &&CarteRefusee| salarie.is_none_or(|s| c.objet.carte().salarie.as_ref() == Some(s));
-        match self.lu_du_mois(mois)?.refusees.iter().filter(de_lui).find(|c| c.est_validee()) {
+        match self.attendues_du_mois(mois)?.iter().filter(de_lui).find(|c| c.est_validee()) {
             Some(c) => Err(c.refus_pour(lu, mois)),
             None => Ok(()),
         }
@@ -2206,7 +2408,12 @@ pub fn poser_le_brouillon(ctx: &Contexte, mois: Mois, adresse: &AdresseDeLaCarte
     if o.brut.brouillon == brouillon {
         return Ok(());
     }
-    o.brut_mut().brouillon = brouillon;
+    let e = o.brut_mut();
+    // La modification a completer s'en va avec ce qui en manquait ; ce que la carte validee a perdu manque encore.
+    if brouillon.is_none() && e.a_refaire.as_ref().is_some_and(|a| !a.validee) {
+        e.a_refaire = None;
+    }
+    e.brouillon = brouillon;
     ecrire_a_sa_place(ctx, &mut o)
 }
 

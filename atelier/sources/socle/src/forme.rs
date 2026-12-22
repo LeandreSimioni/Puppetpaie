@@ -830,6 +830,179 @@ impl ValeurIllisible {
     pub fn est_un_objet(&self) -> bool {
         matches!(self.0, Value::Object(_))
     }
+
+    /// Ce qu'elle porte sous la cle `cle` ; `None` : rien, ou vide.
+    pub fn sous(&self, cle: &str) -> Option<ValeurIllisible> {
+        self.0.get(cle).filter(|v| !v.is_null()).cloned().map(ValeurIllisible)
+    }
+
+    /// Ses elements, quand c'est une liste.
+    pub fn liste(&self) -> Option<Vec<ValeurIllisible>> {
+        self.0.as_array().map(|l| l.iter().cloned().map(ValeurIllisible).collect())
+    }
+
+    /// Ne porte-t-elle que des cles de `connues` ? Une autre ne se perd pas en silence : ce qui la porte se refuse.
+    pub fn n_a_que(&self, connues: &[&str]) -> bool {
+        self.0.as_object().is_some_and(|o| o.keys().all(|k| connues.contains(&k.as_str())))
+    }
+
+    /// Elle, lue en `T` ; `None` : elle ne se lit pas. Dans son texte : un nombre n'y passe jamais par un flottant (`lire`).
+    pub fn lue<T: DeserializeOwned>(&self) -> Option<T> {
+        vite(self.0.to_string().as_bytes())
+    }
+
+    /// CE QUI S'EN LIT ENCORE EN `T` : la valeur sans ce qui ne se lit pas, et ce qui en a ete retire (`Perdu`), chacun le
+    /// plus petit possible (une case ; ce qui la porte, quand il ne se lit pas sans elle). Rien ne s'invente a sa place.
+    /// `None` : rien ne s'en lit.
+    pub fn sauvee<T: DeserializeOwned>(&self) -> Option<(T, Vec<Perdu>)> {
+        let mut v = self.0.clone();
+        let mut perdus: Vec<Perdu> = Vec::new();
+        loop {
+            let texte = v.to_string();
+            let mut d = serde_json::Deserializer::from_str(&texte);
+            let e = match serde_path_to_error::deserialize(&mut d) {
+                Ok(t) => return Some((t, perdus)),
+                Err(e) => e,
+            };
+            // Une cle qui manque se dit au chemin de ce qui la porte.
+            let mut chemin = chemin_de_la_faute(&v, e.path());
+            let derniere = chemin.pop()?;
+            let porteur = chemin.iter().try_fold(&mut v, |x, cle| dans_mut(x, cle))?;
+            let retire = match porteur {
+                Value::Object(o) => o.remove(&derniere)?,
+                Value::Array(l) => l.remove(derniere.parse().ok()?),
+                _ => return None,
+            };
+            let en_liste = matches!(porteur, Value::Array(_));
+            let mut origine = chemin_d_origine(&perdus, &chemin);
+            origine.push(if en_liste { rang_d_origine(&perdus, &origine, &derniere) } else { derniere });
+            perdus.retain(|p| !p.chemin.starts_with(&origine));
+            let ecrit = match origine.iter().try_fold(&self.0, |x, cle| dans(x, cle)) {
+                Some(x) => x.clone(),
+                None => retire,
+            };
+            perdus.push(Perdu { chemin: origine, ecrit: ValeurIllisible(ecrit), en_liste });
+        }
+    }
+}
+
+impl ValeurIllisible {
+    /// ELLE, LUE EN `T`, ce qui ne s'en lit pas pris a `neuve` : le plus petit morceau possible (une case, une case qui
+    /// manque ; la liste entiere quand `neuve` n'en a pas le meme nombre d'elements). Tout ce qui se lit reste tel quel.
+    /// `None` : rien ne s'en lit.
+    pub fn completee<T: DeserializeOwned + serde::Serialize>(&self, neuve: &T) -> Option<T> {
+        let neuve = serde_json::to_value(neuve).ok()?;
+        let mut v = self.0.clone();
+        let mut pris: std::collections::BTreeSet<Vec<String>> = Default::default();
+        loop {
+            let texte = v.to_string();
+            let mut d = serde_json::Deserializer::from_str(&texte);
+            let e = match serde_path_to_error::deserialize::<_, T>(&mut d) {
+                Ok(t) => return Some(t),
+                Err(e) => e,
+            };
+            let mut chemin = chemin_de_la_faute(&v, e.path());
+            // Une cle qui manque se dit au chemin de ce qui la porte.
+            if let Some(cle) = e.inner().to_string().strip_prefix("missing field `").and_then(|x| x.split('`').next()) {
+                chemin.push(cle.to_string());
+            }
+            let au = |de: &Value, c: &[String]| c.iter().try_fold(de, |x, cle| dans(x, cle)).cloned();
+            // Deux listes de longueurs differentes n'ont pas les memes elements au meme rang.
+            if let Some(n) = (0..chemin.len()).find(|n| matches!((au(&v, &chemin[..*n]), au(&neuve, &chemin[..*n])), (Some(Value::Array(a)), Some(Value::Array(b))) if a.len() != b.len())) {
+                chemin.truncate(n);
+            }
+            // Deja pris a la neuve, et toujours refuse : ce qui le porte.
+            while !chemin.is_empty() && !pris.insert(chemin.clone()) {
+                chemin.pop();
+            }
+            let (derniere, porteur) = chemin.split_last()?;
+            let valeur = au(&neuve, &chemin);
+            match (porteur.iter().try_fold(&mut v, |x, cle| dans_mut(x, cle))?, valeur) {
+                (Value::Object(o), Some(x)) => {
+                    o.insert(derniere.clone(), x);
+                }
+                (Value::Object(o), None) => {
+                    o.remove(derniere);
+                }
+                (Value::Array(l), Some(x)) => *l.get_mut(derniere.parse::<usize>().ok()?)? = x,
+                _ => return None,
+            }
+        }
+    }
+}
+
+/// Le chemin `chemin` d'une faute de lecture de `v`, tant qu'il existe dans `v`.
+fn chemin_de_la_faute(v: &Value, chemin: &serde_path_to_error::Path) -> Vec<String> {
+    use serde_path_to_error::Segment;
+    let mut out: Vec<String> = Vec::new();
+    let mut ici = v;
+    for s in chemin.iter() {
+        let cle = match s {
+            Segment::Map { key } => key.clone(),
+            Segment::Seq { index } => index.to_string(),
+            Segment::Enum { .. } | Segment::Unknown => continue,
+        };
+        let Some(x) = dans(ici, &cle) else { break };
+        ici = x;
+        out.push(cle);
+    }
+    out
+}
+
+/// CE QUI NE SE LIT PLUS D'UNE VALEUR (`ValeurIllisible::sauvee`) : son chemin (ses cles, et ses rangs tels que le fichier
+/// les porte), et ce qui y est ecrit.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Perdu {
+    pub chemin: Vec<String>,
+    pub ecrit: ValeurIllisible,
+    /// Est-ce un element d'une liste ?
+    en_liste: bool,
+}
+
+fn dans<'a>(v: &'a Value, cle: &str) -> Option<&'a Value> {
+    match v {
+        Value::Object(o) => o.get(cle),
+        Value::Array(l) => cle.parse::<usize>().ok().and_then(|i| l.get(i)),
+        _ => None,
+    }
+}
+
+fn dans_mut<'a>(v: &'a mut Value, cle: &str) -> Option<&'a mut Value> {
+    match v {
+        Value::Object(o) => o.get_mut(cle),
+        Value::Array(l) => cle.parse::<usize>().ok().and_then(|i| l.get_mut(i)),
+        _ => None,
+    }
+}
+
+/// Le rang que l'element `rang` de la liste `liste` avait dans le fichier, avant que `perdus` en sortent.
+fn rang_d_origine(perdus: &[Perdu], liste: &[String], rang: &str) -> String {
+    let Ok(mut r) = rang.parse::<usize>() else { return rang.to_string() };
+    let mut sortis: Vec<usize> = perdus.iter().filter(|p| p.en_liste && p.chemin.len() == liste.len() + 1 && p.chemin.starts_with(liste)).filter_map(|p| p.chemin.last()?.parse().ok()).collect();
+    sortis.sort_unstable();
+    for x in sortis {
+        if x <= r {
+            r += 1;
+        }
+    }
+    r.to_string()
+}
+
+/// Le chemin `chemin` tel que le fichier le portait, avant que `perdus` en sortent.
+fn chemin_d_origine(perdus: &[Perdu], chemin: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for cle in chemin {
+        let cle = rang_d_origine(perdus, &out, cle);
+        out.push(cle);
+    }
+    out
+}
+
+/// Elle se relit telle qu'elle s'est ecrite.
+impl<'de> serde::Deserialize<'de> for ValeurIllisible {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        <Value as serde::Deserialize>::deserialize(d).map(ValeurIllisible)
+    }
 }
 
 /// Elle se reecrit telle qu'elle a ete lue.
@@ -1952,6 +2125,13 @@ pub(crate) fn ecrite<T: Send + Sync + 'static>(chemin: &Path, octets: Vec<u8>, f
 /// une forme fausse par `phrase`, la cle et le detail a part (`lire`) : le fichier est abime (`Classe::Abime`).
 #[track_caller]
 pub fn partagee<T: DeserializeOwned + Send + Sync + 'static>(chemin: &Path, phrase: &str) -> R<Option<Arc<T>>> {
+    partagee_ou_sauvee(chemin, phrase, |_| None)
+}
+
+/// `partagee`, d'un fichier dont la forme sait garder ce qui se lit encore quand une de ses parties ne se lit plus
+/// (`sauver`) ; `None` : elle ne le sait pas, et le fichier se refuse.
+#[track_caller]
+pub fn partagee_ou_sauvee<T: DeserializeOwned + Send + Sync + 'static>(chemin: &Path, phrase: &str, sauver: fn(&ValeurIllisible) -> Option<T>) -> R<Option<Arc<T>>> {
     let cle = (chemin.to_path_buf(), TypeId::of::<T>());
     let en_t = |f: Forme| f.downcast::<T>().map_err(|_| crate::echec::erreur(crate::echec::Classe::DefautDuLogiciel, crate::du_logiciel!("Une forme partagée n'a pas le type de sa lecture.")));
     if let Some(lu) = GESTE.with(|g| g.borrow().as_ref().and_then(|l| l.get(&cle).cloned())) {
@@ -1971,7 +2151,13 @@ pub fn partagee<T: DeserializeOwned + Send + Sync + 'static>(chemin: &Path, phra
         Some(f) => f,
         None => {
             crate::compteurs::compter(crate::compteurs::Compteur::FeuillesLues);
-            let f: Forme = Arc::new(des_octets::<T>(chemin, &octets, phrase)?);
+            let f: Forme = Arc::new(match des_octets::<T>(chemin, &octets, phrase) {
+                Ok(t) => t,
+                Err(e) => match vite::<ValeurIllisible>(&octets).and_then(|v| sauver(&v)) {
+                    Some(t) => t,
+                    None => return Err(e),
+                },
+            });
             crate::fichiers::ranger(cache, cle.clone(), (Arc::new(octets), f.clone()));
             f
         }

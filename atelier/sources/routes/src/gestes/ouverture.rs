@@ -967,7 +967,10 @@ pub(crate) fn ouverture(ctx: &Contexte, opt: &Options, clients: Clients<'_>, ran
     // UN FICHIER D'ENGAGEMENTS QUI NE SE LIT PAS (« Vide et illisible ») : son mois le montre et le demande, les autres se
     // lisent ; l'ouverture le dit, une fois par fichier.
     match engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues) {
-        Ok(stock) => r.incidents.extend(stock.fichiers_illisibles().map(|(_, e)| nomme(&ctx.racine, e))),
+        Ok(stock) => {
+            r.incidents.extend(stock.fichiers_illisibles().map(|(_, e)| nomme(&ctx.racine, e)));
+            r.incidents.extend(stock.a_refaire().map(|(o, a)| format!("{} : {}", engagement::etats::qui_de(ctx, o), a.dit())));
+        }
         Err(e) => r.incidents.push(format!("Engagements : {}", nomme(&ctx.racine, &e))),
     }
     Ok(r)
@@ -1073,6 +1076,13 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     match crate::fiches::ranger_les_spectacles_endormis(ctx) {
         Ok(ranges) => r.spectacles_ranges = phrase_des_spectacles_ranges(&ranges).into_iter().collect(),
         Err(e) => r.incidents.push(format!("Spectacles sans engagement : {}", nomme(&ctx.racine, &e))),
+    }
+
+    // UNE PAIE ECRITE QUI NE SE LIT PLUS SE REFAIT DE SA CARTE (`engagement::etats::refaire_les_pages`), a chaque ouverture.
+    let refaites = envois::journal::lu(&ctx.racine).and_then(|j| engagement::etats::refaire_les_pages(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &j.departs));
+    match refaites {
+        Ok(echecs) => r.incidents.extend(echecs.iter().map(|e| format!("Paie à refaire : {}", nomme(&ctx.racine, e)))),
+        Err(e) => r.incidents.push(format!("Paies à refaire : {}", nomme(&ctx.racine, &e))),
     }
 
     // APRES UNE MISE A JOUR, LE LIVRE SE ROUVRE UNE FOIS (`rouvrir_le_livre`), avant que l'horloge d'une fictive ne joue :

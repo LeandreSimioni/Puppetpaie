@@ -429,10 +429,23 @@ impl ACompleter {
         self.redire.is_some()
     }
 
+    /// Le meme, `avant` dit devant sa phrase.
+    fn precede_de(self, avant: Option<String>) -> ACompleter {
+        match avant {
+            Some(a) => ACompleter { phrase: format!("{} {}", a, self.phrase), ..self },
+            None => self,
+        }
+    }
+
     /// La phrase seule.
     pub(crate) fn phrase(&self) -> &str {
         &self.phrase
     }
+}
+
+/// Ce qui ne se lit plus de la carte d'adresse `id` de `mois`, et quoi faire (`engagement::stock::ARefaire`) ; `None` : tout se lit.
+fn a_refaire_dit(ctx: &Contexte, mois: Mois, id: &AdresseDeLaCarte) -> R<Option<String>> {
+    Ok(engagement::stock::a_l_adresse(ctx, mois, id)?.brut.a_refaire.as_ref().map(engagement::stock::ARefaire::dit))
 }
 
 /// Une carte ecrite (`enregistrer-saisie`).
@@ -913,11 +926,16 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
         let fermee = c.valide.is_some();
         let montree = lue.and_then(|manque| {
             let cases = (!fermee).then(|| CasesDeLaSaisie::de(ctx, c)).transpose()?;
-            let se_revalide = c.nature.map(|n| n.proprietes()).transpose()?.is_some_and(|n| n.mensuelle());
+            // Une carte a refaire ne se revalide pas d'elle-meme : c'est la personne qui dit qu'elle est complete.
+            let a_refaire = objets.iter().any(|(b, o)| b == a && o.brut.a_refaire.is_some());
+            let se_revalide = !a_refaire && c.nature.map(|n| n.proprietes()).transpose()?.is_some_and(|n| n.mensuelle());
             Ok((manque, cases, se_revalide))
         });
         match montree {
             Ok((manque, cases, se_revalide)) => {
+                if let Some((_, o)) = objets.iter().find(|(b, _)| b == a) {
+                    sans_adresse.extend(o.brut.a_refaire.as_ref().map(|r| format!("{} : {}", engagement::etats::qui_de(ctx, o), r.dit())));
+                }
                 a_completer.push(manque);
                 ouvertes.push(cases);
                 fermees.push(fermee);
@@ -6064,7 +6082,7 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                 let carte = carte_rendue(ctx, cartes, rang, mois, sait)?;
                 r.paies.push(Some(PaieVue::ACompleter(PaieACompleter {
                     carte,
-                    a_completer: ACompleter::de(m)?,
+                    a_completer: ACompleter::de(m)?.precede_de(a_refaire_dit(ctx, mois, id)?),
                     salarie: CleEcrite { cle: e.salarie.clone() },
                     avertissements: [],
                     informations: [],
@@ -6150,9 +6168,12 @@ fn apercu_de(
             }
         }
     }
-    for (i, v) in vues.iter_mut().enumerate() {
+    for (n, ((i, _), v)) in RangDansLeMois::de_chacun(&paies).zip(vues.iter_mut()).enumerate() {
         if let Some(v) = v {
-            dire_l_entree(ctx, mois, carte(i)?, v)?;
+            dire_l_entree(ctx, mois, carte(n)?, v)?;
+            if let Some(a) = a_refaire_dit(ctx, mois, id(i)?)? {
+                v.avertissements.insert(0, AvisVu::phrase(a));
+            }
         }
     }
     let mut c = Calcul {

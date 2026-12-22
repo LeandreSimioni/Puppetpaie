@@ -3691,7 +3691,7 @@ impl<'a> Moteur<'a> {
             if !stock.a_une_saisie(le_mois)? {
                 continue;
             }
-            for c in stock.refusees_du_mois(le_mois)?.into_iter().filter(engagement::stock::CarteRefusee::est_validee) {
+            for c in stock.attendues_du_mois(le_mois)?.into_iter().filter(engagement::stock::CarteRefusee::est_validee) {
                 out.refusee(self.ctx, &departs, le_mois, &c.objet, c.refus.clone());
             }
             // La saisie du mois deja lue garde la paie de chaque engagement, ou son refus.

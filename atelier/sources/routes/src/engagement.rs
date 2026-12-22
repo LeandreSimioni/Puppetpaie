@@ -560,8 +560,13 @@ fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::Vari
         (Modification::Faite { change: false, mois, engagement: id, phrase: Phrase::fixe("Rien n'a changé : rien n'est écrit.") }, gestes)
     };
     // CE QUI S'ECRIT EST LE BROUILLON DE SA CARTE DE CE MOIS (`engagement::stock::Ecrit::brouillon`) : sans lui, rien n'a
-    // change.
-    let Some(carte) = o.brut.brouillon.as_ref().filter(|b| b.mois == mois).map(|b| b.carte.clone()) else { return Ok(rien(id)) };
+    // change. Une carte a refaire (`engagement::stock::ARefaire`) se confirme aussi telle qu'elle se montre.
+    let carte = match o.brut.brouillon.as_ref().filter(|b| b.mois == mois) {
+        Some(b) => Some(b.carte.clone()),
+        None if o.brut.a_refaire.as_ref().is_some_and(|a| a.validee) => o.vue(mois, &ctx.lu.catalogues)?,
+        None => None,
+    };
+    let Some(carte) = carte else { return Ok(rien(id)) };
     // LA MODIFICATION SE FAIT DANS UN BROUILLON DE FICHIERS (`engagement::stock::Brouillon`) : calculee en memoire, elle ne
     // s'ecrit sur le disque que quand elle est faite ; un avertissement a confirmer, un refus : rien n'est ecrit.
     let fichiers = engagement::stock::Brouillon::ouvrir(&ctx.racine);
@@ -742,7 +747,8 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
     })?;
     // L'AVERTISSEMENT : l'engagement touche, nomme (`qui`), une ligne par ce que le changement entraine pour lui, et le
     // jour d'ou vaut un terme change, qui se dit quand ce n'est pas le 1er.
-    let lignes = ce_que_le_changement_entraine(ctx, compagnie, &v, &departs)?;
+    let mut lignes = ce_que_le_changement_entraine(ctx, compagnie, &v, &departs)?;
+    lignes.extend(o.brut.a_refaire.as_ref().map(engagement::stock::ARefaire::a_confirmer));
     if !confirme && !lignes.is_empty() {
         let touche = Touche { qui: engagement::etats::qui_de(ctx, v.objet()), consequences: lignes };
         return Ok(Issue::Avertir(avertir(vec![touche], depuis)));

@@ -868,8 +868,8 @@ pub(crate) fn pas_encore(ctx: &Contexte, mois: Mois, departs: &engagement::depar
             attentes.insert(cle, attente);
         }
     };
-    // Une carte validee qui ne se lit pas ne dit pas son jour.
-    for c in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.refusees_du_mois(mois)? {
+    // Une carte validee qui ne se lit pas, ou a refaire, ne dit pas son jour.
+    for c in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.attendues_du_mois(mois)? {
         if let Some(cle) = de_lui(c.objet.carte().salarie.as_ref()).filter(|_| c.objet.est_valide()) {
             attendre(cle, AttenteDesDocuments::Retenus(c.refus_pour(&ctx.lu, mois)));
         }
