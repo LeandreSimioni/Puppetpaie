@@ -127,7 +127,7 @@ pub const ROUTES: &[Fiche] = &[
     Fiche { phrase: 600, ..fiche(Route::FinContratSignaler, "Fabriquer le signalement d'une fin de contrat, sans le déposer.",
         &ChargeFinContratSignaler::CHARGE,
         r#"{"mois":"2026-11","salarie":"FULLER"}"#, "fichier (écrit dans sorties/AAAA-MM/), phrase, type, ordre, preavis, avertissements, suite (le geste qui le dépose)", Acte::Ecrit, GESTE) },
-    Fiche { phrase: 160, ..fiche(Route::FinContratDocuments, "Fabriquer les papiers de fin : le certificat de travail et le reçu pour solde de tout compte, ou l'attestation d'un stage.",
+    Fiche { phrase: 160, ..fiche(Route::FinContratDocuments, "Fabriquer le certificat de travail et le reçu, ou l'attestation d'un stage.",
         &ChargeFinContratDocuments::CHARGE,
         r#"{"mois":"2026-11","salarie":"FULLER"}"#, "phrase, papiers (leurs chemins), a_regarder (leur dossier, qui s'ouvre aussitôt), avertissements (ce qu'il faut savoir en les remettant)", Acte::Ecrit, GESTE) },
 ];
