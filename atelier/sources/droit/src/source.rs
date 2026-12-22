@@ -196,6 +196,8 @@ pub enum Emetteur {
     /// Une messagerie (Google, Orange, Free...) : la page d'aide ou elle dit ses serveurs IMAP et SMTP et le mot de passe
     /// qu'un logiciel de messagerie y prend (`messageries-base.json`).
     Messagerie,
+    /// Service Public, le site de l'administration francaise (la DILA, Premier ministre) : ses fiches.
+    ServicePublic,
 }
 
 /// Un texte depose, l'endroit, et ce qu'on y lit a l'identique. Son article se dit une fois : dans `legifrance` pour un

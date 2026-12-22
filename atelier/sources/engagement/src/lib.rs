@@ -48,6 +48,7 @@ pub mod premiere;
 pub mod proposees;
 pub mod rappel;
 pub mod stock;
+pub mod trop_percu;
 pub mod variables;
 pub mod versions;
 #[cfg(feature = "ecran")]
@@ -3861,6 +3862,7 @@ pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &s
         }
         let (avant, apres) = s.paies.split_at_mut(i);
         let pas = etats::prelevement(ctx, &apres[0], avant)?;
+        trop_percu::juger(ctx, &apres[0], pas.as_ref())?;
         apres[0].ecrire().pas = pas;
     }
     Ok(s)

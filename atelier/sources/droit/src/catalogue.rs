@@ -390,6 +390,9 @@ pub const CACHET_REPETITION: RegleDeRubrique = RegleDeRubrique::du_moteur("cache
 /// La rubrique de l'heure de travail d'un intermittent.
 pub const HEURE: RegleDeRubrique = RegleDeRubrique::du_moteur("heure");
 
+/// La rubrique d'un trop-percu retenu sur une paie : sa limite est celle de `trop_percu::plafond`.
+pub const TROP_PERCU: RegleDeRubrique = RegleDeRubrique::du_moteur("trop_percu");
+
 /// La rubrique du service de repetition.
 pub const REPETITION: RegleDeRubrique = RegleDeRubrique::du_moteur("repetition");
 

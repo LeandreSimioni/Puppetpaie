@@ -3737,7 +3737,7 @@ pub(crate) struct JourRendu {
 /// (`engagement::carte::GesteDeLigne`), que le moteur fait sur ses lignes telles qu'elles sont.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct GesteSurLesLignes {
-    libelle: &'static str,
+    libelle: std::borrow::Cow<'static, str>,
     changement: engagement::carte::Changement<engagement::ligne::LigneDonnee, String, String, String, engagement::carte::GesteDeLigne>,
 }
 
@@ -3746,13 +3746,21 @@ pub(crate) struct GesteSurLesLignes {
 pub(crate) const RETIRER_CE_JOUR: &str = "retirer ce jour";
 
 impl GesteSurLesLignes {
-    fn de(libelle: &'static str, g: engagement::carte::GesteDeLigne) -> GesteSurLesLignes {
-        GesteSurLesLignes { libelle, changement: engagement::carte::Changement::Ligne(g) }
+    fn de(libelle: impl Into<std::borrow::Cow<'static, str>>, g: engagement::carte::GesteDeLigne) -> GesteSurLesLignes {
+        GesteSurLesLignes { libelle: libelle.into(), changement: engagement::carte::Changement::Ligne(g) }
     }
 
     /// La croix qui retire le jour `jour` de la ligne `ligne`.
     fn retirer_le_jour(ligne: engagement::ligne::RangDeLigne, jour: Jour) -> GesteSurLesLignes {
         GesteSurLesLignes::de(RETIRER_CE_JOUR, engagement::carte::GesteDeLigne::RetirerUnJour { ligne, jour })
+    }
+
+    /// « Retenir 150,00 € » : pose sur la carte de `mois` la ligne « Trop-perçu retenu » de ce montant.
+    pub(crate) fn retenir_le_trop_percu(ctx: &Contexte, mois: Mois, montant: Montant) -> R<GesteSurLesLignes> {
+        let regle = droit::catalogue::TROP_PERCU;
+        let neuve = engagement::ligne::LigneDonnee::neuve(&ctx.lu.catalogues()?.rubrique_a_saisir(regle.code(), &mois.premier_jour())?)?;
+        let ligne = engagement::ligne::LigneDonnee { montant: Some(Some(montant)), ..neuve };
+        Ok(GesteSurLesLignes::de(format!("Retenir {}", socle::texte::euros(montant)), engagement::carte::GesteDeLigne::Poser { ligne, rang: None }))
     }
 
     /// La croix qui retire la ligne `ligne`.
@@ -5130,6 +5138,9 @@ pub(crate) struct VuePaie {
     /// La ligne de « Pour démarrer » qui demande les conges acquis avant le logiciel (`declarations::demarrage::conges_a_dire`).
     #[serde(skip_serializing_if = "Option::is_none")]
     a_dire: Option<[declarations::demarrage::Manque; 1]>,
+    /// Ce que son salarie doit d'un trop-percu, et ce qui s'en retient ici (`trop_percu::de_la_carte`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    trop_percu: Option<crate::trop_percu::TropPercuDeLaCarte>,
 }
 
 /// UN MONTANT QUE LA CARTE MONTRE SOUS SES CASES (`montants_de_la_carte`) : son nom, sa valeur, et la cible sous
@@ -5347,6 +5358,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
         emploi: EmploiVu { libelle: s.emploi.clone(), code_emploi_ft: s.code_emploi_ft.clone(), statut: s.statut.clone(), cadre: droit::bareme::est_cadre(s) },
         conseil: None,
         a_dire: None,
+        trop_percu: None,
     })
 }
 
@@ -5513,6 +5525,7 @@ fn vue_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mo
         emploi: EmploiVu { libelle: s.emploi.clone(), code_emploi_ft: s.code_emploi_ft.clone(), statut: s.statut.clone(), cadre: droit::bareme::est_cadre(s) },
         conseil: None,
         a_dire: None,
+        trop_percu: None,
     })))
 }
 
@@ -6231,7 +6244,8 @@ fn apercu_de(
         _ => data,
     };
     let (mut paies, sous_les_brouillons) = paies_de_l_ecran(ctx, compagnie, data, mois, rendues.ecrite(ids), &vus)?;
-    documents::ecrire_documents::numeroter(ctx, &mut paies, lu.annee(), &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)?;
+    let journal = envois::journal::lu(&ctx.racine)?;
+    documents::ecrire_documents::numeroter(ctx, &mut paies, lu.annee(), &journal.departs)?;
     // Chaque paie de l'apercu est celle d'une carte de la saisie, au meme rang.
     let carte = |i: usize| vu(i).engagements.get(i).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une paie de l'aperçu n'a pas sa carte.")));
     let id = |i: RangDansLeMois| i.dans(ids).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une paie de l'aperçu n'a pas l'adresse de sa carte.")));
@@ -6257,8 +6271,11 @@ fn apercu_de(
             }
         }
     }
-    for (n, ((i, _), v)) in RangDansLeMois::de_chacun(&paies).zip(vues.iter_mut()).enumerate() {
+    for (n, ((i, p), v)) in RangDansLeMois::de_chacun(&paies).zip(vues.iter_mut()).enumerate() {
         if let Some(v) = v {
+            if !carte(n)?.est_validee() {
+                v.trop_percu = crate::trop_percu::de_la_carte(ctx, compagnie, &journal, mois, p)?;
+            }
             dire_l_entree(ctx, mois, carte(n)?, v)?;
             if let Some(a) = a_refaire_dit(ctx, mois, id(i)?)? {
                 v.avertissements.insert(0, AvisVu::phrase(a));

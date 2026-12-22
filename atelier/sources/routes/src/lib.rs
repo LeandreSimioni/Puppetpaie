@@ -60,6 +60,7 @@ pub mod depots;
 mod archives;
 mod libelles_courts;
 mod historique;
+mod trop_percu;
 pub mod journal_des_gestes;
 pub mod documents;
 mod dossier_salarie;
@@ -540,6 +541,7 @@ fn aiguillage(route: Route) -> Option<Service> {
         _ if dans(import::ROUTES) => M(import::route),
         _ if dans(archives::ROUTES) => M(archives::route),
         _ if dans(historique::ROUTES) => M(historique::route),
+        _ if dans(trop_percu::ROUTES) => M(trop_percu::route),
         _ if dans(journal_des_gestes::ROUTES) => M(journal_des_gestes::route),
         // L'Historique d'un mois : ses documents, ses envois et leurs retours, lus (lecture seule).
         _ if dans(crate::historique_mois::ROUTES) => M(crate::historique_mois::route),

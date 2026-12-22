@@ -809,7 +809,23 @@ function peindreLesMontants(div) {
     ${(p.a_dire || []).map((m) => `<div class="encart info">${echapper(m.trouver)}
       <button type="button" class="lien" data-manque-champ="${echapper(m.champ)}" data-manque-onglet="${echapper(m.onglet)}"
         data-manque-fiche="salarie" data-manque-cle="${echapper(m.salarie)}">${echapper(m.ou)}</button></div>`).join("")}
+    ${tropPercuDuBloc(p.trop_percu)}
     ${conseilDuBloc([p])}`;
+  brancherLeTropPercu(div, cible, p.trop_percu);
+}
+
+/** CE QUE LE SALARIÉ DOIT D'UNE PAIE VERSÉE EN TROP (`trop_percu` de sa paie) : la phrase de la route, le geste qui pose
+ *  la ligne de la retenue (`retenir`), et celui qui note un remboursement (`gestes`). */
+function tropPercuDuBloc(t) {
+  if (!t) return "";
+  return `<div class="encart attention trop-percu">${echapper(t.phrase)} ${t.retenir ? boutonDeLigne("retenir-trop-percu", t.retenir) : ""}${boutonsDesGestes(t.gestes)}</div>`;
+}
+
+function brancherLeTropPercu(div, cible, t) {
+  if (!t) return;
+  const zone = cible.querySelector(".trop-percu");
+  zone.querySelectorAll(".retenir-trop-percu").forEach((b) => { b.onclick = () => changer(div, [JSON.parse(b.dataset.changement)]); });
+  brancherLesGestes(zone, t.gestes, {}, async (r) => { await relireLeMoisAffiche(); dire(r.phrase); });
 }
 
 /** Une case de la carte où l'on tape a le curseur : la carte ne se redessine pas sous les doigts. Une case qu'on coche

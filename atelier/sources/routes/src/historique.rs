@@ -165,7 +165,23 @@ enum ChargeDeLHistorique {
     Cloture(ChargeCloture),
     Journal(crate::journal_des_gestes::ChargeJournal),
     Ecran(ChargeDeLEcran),
+    Rembourse(crate::trop_percu::ChargeDuSalarie),
+    Oublier(crate::trop_percu::ChargeTropPercuOublier),
     Rien(SansCharge),
+}
+
+/// Ce que les cases d'un geste de l'Historique montrent d'abord : ce qu'un salarie reste a rendre, ou rien.
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+enum ValeursDeLHistorique {
+    Rembourse(crate::trop_percu::ValeursDuRemboursement),
+    Rien(SansCharge),
+}
+
+impl Default for ValeursDeLHistorique {
+    fn default() -> ValeursDeLHistorique {
+        ValeursDeLHistorique::Rien(SansCharge {})
+    }
 }
 
 charge! {
@@ -179,20 +195,21 @@ charge! {
 }
 
 /// Un rang de l'ecran de l'Historique.
-type RangDeLHistorique = RangDeLEcran<ChargeDeLHistorique, SansCharge, SansCharge>;
+type RangDeLHistorique = RangDeLEcran<ChargeDeLHistorique, ValeursDeLHistorique, SansCharge>;
 
 /// Ce que rend `historique-ecran` : sa phrase et l'ecran.
 #[derive(Debug, Serialize)]
 struct EcranDeLHistorique {
     phrase: Phrase,
     #[serde(flatten)]
-    ecran: EcranRendu<ChargeDeLHistorique>,
+    ecran: EcranRendu<ChargeDeLHistorique, droit::fiche::CaseDeFiche, ValeursDeLHistorique>,
 }
 
 /// Les blocs de l'Historique, et ce qu'ils disent quand ils n'ont rien.
 const LES_MOIS: &str = "Les mois";
 const L_ANNEE: &str = "L'année";
 const JOURNAL: &str = "Journal";
+const LES_TROP_PERCUS: &str = "Les trop-perçus";
 const EXPORT_COMPTA: Affiche = Affiche::new("Export compta");
 const ARCHIVES_DES_EXERCICES: &str = "Archives des exercices";
 
@@ -241,9 +258,9 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
         rangs.push(RangDeLEcran::dit(AUCUNE_ANNEE.to_string(), Vec::new()).dans(L_ANNEE));
     }
     for x in exercices {
-        let export = GesteDeRoute::avec_cases(Route::ExportCompta, ChargeDeLHistorique::Geste(ChargeAnnee { annee: x.annee }.into()), EXPORT_COMPTA, Vec::new(), SansCharge {}, SansCharge {});
+        let export = GesteDeRoute::avec_cases(Route::ExportCompta, ChargeDeLHistorique::Geste(ChargeAnnee { annee: x.annee }.into()), EXPORT_COMPTA, Vec::new(), ValeursDeLHistorique::default(), SansCharge {});
         let mut gestes = vec![export];
-        gestes.extend(x.gestes.into_iter().map(|g| g.parmi(ChargeDeLHistorique::Cloture, |v| v, |c| c)));
+        gestes.extend(x.gestes.into_iter().map(|g| g.parmi(ChargeDeLHistorique::Cloture, ValeursDeLHistorique::Rien, |c| c)));
         rangs.push(RangDeLEcran { pastille: Some(x.pastille), gestes, ..RangDeLEcran::dit(x.annee.to_string(), vec![x.infos_dit]).dans(L_ANNEE) });
     }
     let dossier = crate::ecran::DossierDuRang { dit: String::new(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: documents::DossierHorsDuMois::Exercices.sous(&ctx.racine) }, ouvrir: DOSSIER_DES_ARCHIVES };
@@ -260,6 +277,23 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
         for x in c.corrections {
             let (titre, dit) = x.correction.dite();
             rangs.push(RangDeLEcran { pastille: Some(x.pastille), ..RangDeLEcran::dit(titre, vec![dit]).dans(&bloc) });
+        }
+    }
+    // Ce que des salaries doivent d'une paie versee en trop, et ce qu'ils en ont rembourse.
+    let trop_percus = match socle::echec::ou_son_refus(crate::trop_percu::de_la_compagnie(ctx, compagnie))? {
+        Ok(t) => t,
+        Err(m) => {
+            rangs.push(RangDeLEcran { pastille: Some(socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Refuse, "illisible")), ..RangDeLEcran::dit(LES_TROP_PERCUS.into(), vec![m.to_string()]).dans(LES_TROP_PERCUS) });
+            Vec::new()
+        }
+    };
+    for t in trop_percus {
+        let (etat, mot) = if t.solde { (socle::ecran::EtatDEcran::Fait, "rendu") } else { (socle::ecran::EtatDEcran::AFaire, "à rendre") };
+        let gestes = t.geste.into_iter().map(|g| g.parmi(ChargeDeLHistorique::Rembourse, ValeursDeLHistorique::Rembourse, |c| c)).collect();
+        rangs.push(RangDeLEcran { pastille: Some(socle::ecran::Pastille::de(etat, mot)), gestes, ..RangDeLEcran::dit(t.nom.clone(), vec![t.dit]).dans(LES_TROP_PERCUS) });
+        for (dit, retirer) in t.rembourses {
+            let gestes = vec![retirer.parmi(ChargeDeLHistorique::Oublier, ValeursDeLHistorique::Rien, |c| c)];
+            rangs.push(RangDeLEcran { gestes, ..RangDeLEcran::dit(t.nom.clone(), vec![dit]).dans(LES_TROP_PERCUS) });
         }
     }
     // Le journal des gestes, a la fin, sous son titre : ouvert, il ne pousse rien.

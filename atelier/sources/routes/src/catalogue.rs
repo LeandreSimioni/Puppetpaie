@@ -88,6 +88,8 @@ routes! {
         SuspensionEnregistrer = "suspension-enregistrer",
         SuspensionModifier = "suspension-modifier",
         SuspensionOublier = "suspension-oublier",
+        TropPercuRembourse = "trop-percu-rembourse",
+        TropPercuOublier = "trop-percu-oublier",
         FinContratSignaler = "fin-contrat-signaler",
         FinContratDocuments = "fin-contrat-documents",
         DossierSalarie = "dossier-salarie",
@@ -1190,7 +1192,7 @@ fn le_catalogue(c: ChargeDuCatalogue) -> R<LeCatalogue> {
 }
 
 /// Les modules dont les routes portent leur fiche, dans l'ordre du catalogue : l'ordre ou leurs exemples se jouent.
-pub const FICHES: [&[Fiche]; 46] = [
+pub const FICHES: [&[Fiche]; 47] = [
     crate::engagement::ROUTES,
     crate::etat_garde::ROUTES,
     crate::mois::ROUTES,
@@ -1211,6 +1213,7 @@ pub const FICHES: [&[Fiche]; 46] = [
     crate::archives::ROUTES,
     crate::libelles_courts::ROUTES,
     crate::historique::ROUTES,
+    crate::trop_percu::ROUTES,
     crate::journal_des_gestes::ROUTES,
     crate::fiches::ROUTES,
     crate::identite::ROUTES,

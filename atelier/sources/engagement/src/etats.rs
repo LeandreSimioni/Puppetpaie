@@ -904,14 +904,15 @@ impl PorteursDesCorrections {
 /// present de chaque versement de rappels qui a change (`versement_a_corriger`). Ce qui ne se calcule pas se met de cote
 /// sur son contrat (`ou_de_cote`). Calculees une fois par geste, par qui construit `PorteursDesCorrections`
 /// (`compagnie::etat_dsn::porteurs_des_corrections`), et relues par `ecarts_portes`. Une valeur qui attend d'etre saisie de
-/// nouveau met de cote le contrat qui la lit (`Contexte::exiger_lisible`), et lui seul.
-pub fn corrections_qui_attendent(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, porteur: Mois, departs: &Departs) -> R<CorrectionsQuiAttendent> {
+/// nouveau met de cote le contrat qui la lit (`Contexte::exiger_lisible`), et lui seul. `seul` : du seul salarie nomme.
+pub fn corrections_qui_attendent(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, porteur: Mois, departs: &Departs, seul: Option<&IdSalarie>) -> R<CorrectionsQuiAttendent> {
+    let garde = |o: &Objet| Ok(seul.is_none_or(|s| o.carte().salarie.as_ref() == Some(s)));
     let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let (mut ecarts, mut de_cote) = (Vec::new(), Vec::new());
     // Les annulations d'abord, avant que la vue du mois ne se lise : un mois que plus rien ne montre peut encore avoir un
     // engagement retire a annuler (le meme ordre que la DSN).
     let non_actifs = non_actifs_du_mois(ctx, mois)?;
-    for a in annulations_dues(ctx, compagnie, mois, &non_actifs, porteur, departs, tout_le_mois) {
+    for a in annulations_dues(ctx, compagnie, mois, &non_actifs, porteur, departs, garde) {
         let a = a?;
         let qui = qui_de(ctx, a.non_actif.objet());
         let lu = a.due.and_then(|due| {
@@ -925,7 +926,7 @@ pub fn corrections_qui_attendent(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         }
     }
     if let Some(data) = stock.vue_du_mois(mois)? {
-        for c in corrections_dues(ctx, compagnie, mois, Some(porteur), departs, tout_le_mois)? {
+        for c in corrections_dues(ctx, compagnie, mois, Some(porteur), departs, garde)? {
             let c = c?;
             let qui = qui_de(ctx, &c.valide.objet);
             let lu = c.due.and_then(|due| {
@@ -942,7 +943,7 @@ pub fn corrections_qui_attendent(ctx: &Contexte, compagnie: &VariablesDeLaCompag
             }
         }
     }
-    for (salarie, numero, v) in compagnie.versements_du_mois(mois)? {
+    for (salarie, numero, v) in compagnie.versements_du_mois(mois)?.into_iter().filter(|(s, _, _)| seul.is_none_or(|x| x == s)) {
         let objet = stock.du_contrat(&salarie, &numero)?;
         let qui = match &objet {
             Some(o) => qui_de(ctx, o),
@@ -1236,13 +1237,16 @@ fn ecart_d_un_versement_porte(
 /// porteur` : la paie qu'elle declare comparee a la precedente declaree, `paies_declarees`, que l'engagement soit
 /// valide, remis en saisie ou retire depuis ; l'etat d'un versement de rappels qu'elle a emporte, `ecart_d_un_versement_porte`) ;
 /// et, tant qu'elle n'est pas partie, les corrections qui attendent des mois dont elle les portera, telles que
-/// `PorteursDesCorrections` les a calculees une fois pour le geste (`corrections_qui_attendent`).
-fn ecarts_portes(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, porteur: Mois, departs: &Departs, porteurs: &PorteursDesCorrections, de_cote: &mut Vec<PaieDeCote>) -> R<Vec<EcartDeclare>> {
+/// `PorteursDesCorrections` les a calculees une fois pour le geste (`corrections_qui_attendent`). `seul` : du seul salarie
+/// nomme, comme `porteurs`.
+pub(crate) fn ecarts_portes(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, porteur: Mois, departs: &Departs, porteurs: &PorteursDesCorrections, seul: Option<&IdSalarie>, de_cote: &mut Vec<PaieDeCote>,
+) -> R<Vec<EcartDeclare>> {
     let mut out = Vec::new();
     let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     // Ce qu'elle a deja declare : les contrats qu'un depart par elle porte, et rien d'autre.
     let mut portes: Vec<(Mois, IdSalarie, crate::numeros::NumeroContrat)> = Vec::new();
-    for (cle, numero) in departs.engagements() {
+    for (cle, numero) in departs.engagements().filter(|(cle, _)| seul.is_none_or(|s| s == *cle)) {
         for d in departs.de(cle, numero).iter().filter(|d| d.envoi == Envoi::Dsn && d.par == Some(porteur)) {
             // Un depart de DSN dit toujours son mois (`Depart::mois`) : sans lui, un defaut.
             let mois = d.mois.ok_or_else(|| socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("{} : un départ de DSN porté par {} ne dit pas son mois", ctx.nomme(cle), porteur)))?;
@@ -1368,7 +1372,7 @@ pub fn verses_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: 
     // Les versements de rappels des contrats finis : des paies de ce mois qui ne versent que des rappels.
     paies.extend(versements_verses(ctx, compagnie, mois, departs, &ou, &mut de_cote)?.into_iter().map(PaieDuMois::Validee));
     paies.extend(reprises.into_iter().map(PaieDuMois::Importee));
-    paies.extend(ecarts_portes(ctx, compagnie, mois, departs, porteurs, &mut de_cote)?.into_iter().map(|e| PaieDuMois::Ecart(Box::new(e))));
+    paies.extend(ecarts_portes(ctx, compagnie, mois, departs, porteurs, None, &mut de_cote)?.into_iter().map(|e| PaieDuMois::Ecart(Box::new(e))));
     Ok(VersesDuMois { paies, de_cote })
 }
 
@@ -2810,12 +2814,14 @@ fn calculer_les_rangs(ctx: &Contexte, compagnie: &crate::variables::VariablesDeL
             let (conges, conges_avant) = crate::conges::compteur_ecrit(ctx, compagnie, p, mois)?.unzip();
             let garanties = crate::calcul::garanties_collectives(&*crate::calcul::pile_de_la_paie(ctx, p)?);
             let annee = crate::annee::ApportALAnnee::de_la_paie(p, contrat_intermittent(o)?, &ctx.lu.regles()?, Some(&garanties))?;
+            let pas = prelevement(ctx, p, &s.paies[..j])?;
+            crate::trop_percu::juger(ctx, p, pas.as_ref())?;
             Ok(PaieEcrite {
                 paie: relire::ecrire(p)?,
                 fiches: relire::FichesDuCalcul::de(p)?,
                 saisie_du_mois: mois_lu.clone(),
                 empreinte: std::marker::PhantomData,
-                pas: prelevement(ctx, p, &s.paies[..j])?,
+                pas,
                 conges,
                 conges_avant,
                 annee: Some(annee),

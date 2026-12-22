@@ -649,6 +649,9 @@ lisent au-dessus du type, dans le code.
 | paie d'un mois importé | `engagement::importe::PaieImportee` | `engagement/src/importe.rs` |
 | paie du mois qu'un état lit | `engagement::etats::PaieDuMois` | `engagement/src/etats.rs` |
 | ce qu'un mois a versé et déclaré, que lit chaque état | `engagement::etats::VersesDuMois` | `engagement/src/etats.rs` |
+| trop-perçu d'un salarié : ce qu'il doit d'une paie corrigée à la baisse, ce qui en est retenu et remboursé | `engagement::trop_percu::TropPercu` | `engagement/src/trop_percu.rs` |
+| remboursement d'un trop-perçu, par virement | `engagement::trop_percu::Remboursement` | `engagement/src/trop_percu.rs` |
+| limites d'une retenue de trop-perçu | `droit::trop_percu::LimitesDuTropPercu` | `droit/src/trop_percu.rs` |
 | écart qu'une DSN porte d'un mois d'avant | `engagement::etats::EcartDeclare` | `engagement/src/etats.rs` |
 | l'écart de net entre une paie déclarée et sa correction | `engagement::etats::EcartDeNet` | `engagement/src/etats.rs` |
 | mois dont les corrections se déclarent dans la DSN d'un mois suivant, et ce mois porteur, les mois dont les porteurs ne se lisent pas | `engagement::etats::PorteursDesCorrections` | `engagement/src/etats.rs` |

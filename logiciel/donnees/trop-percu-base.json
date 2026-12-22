@@ -1,0 +1,75 @@
+{
+  "quoi": "CE QUI SE RETIENT SUR UNE PAIE D'UN TROP-PERÇU, au plus : le dixième du net, sans dépasser la part saisissable du salaire, et en laissant toujours le RSA d'une personne seule. Lu par sa forme (`droit::trop_percu`).",
+  "note": "Les textes ne disent pas si une erreur de paie est une avance (L3251-3, le dixième) ou une somme versée à tort (L3252-2, la part saisissable) : la plus petite des deux limites les respecte toutes les deux (inférence ; `atelier/reference/sources/trop-percu/LISEZ-MOI.md`). Le barème et le RSA changent chaque année : une date de plus s'ajoute, l'ancienne reste.",
+  "dixieme": {
+    "numerateur": 1,
+    "denominateur": 10,
+    "source": {
+      "fichier": "atelier/reference/sources/trop-percu/code-du-travail-retenues-et-saisie-20261222.txt",
+      "emetteur": "loi",
+      "article": "L3251-3",
+      "citation": "que s'il s'agit de retenues successives ne dépassant pas le dixième du montant des salaires exigibles"
+    }
+  },
+  "baremes": [
+    {
+      "depuis": "2026-01-01",
+      "quoi": "Les tranches annuelles de la part saisissable ; un mois en prend le douzième.",
+      "tranches": [
+        {
+          "jusqu_a": 4480,
+          "numerateur": 1,
+          "denominateur": 20
+        },
+        {
+          "jusqu_a": 8730,
+          "numerateur": 1,
+          "denominateur": 10
+        },
+        {
+          "jusqu_a": 13000,
+          "numerateur": 1,
+          "denominateur": 5
+        },
+        {
+          "jusqu_a": 17230,
+          "numerateur": 1,
+          "denominateur": 4
+        },
+        {
+          "jusqu_a": 21470,
+          "numerateur": 1,
+          "denominateur": 3
+        },
+        {
+          "jusqu_a": 25810,
+          "numerateur": 2,
+          "denominateur": 3
+        },
+        {
+          "jusqu_a": null,
+          "numerateur": 1,
+          "denominateur": 1
+        }
+      ],
+      "source": {
+        "fichier": "atelier/reference/sources/trop-percu/code-du-travail-retenues-et-saisie-20261222.txt",
+        "emetteur": "loi",
+        "article": "R3252-2",
+        "citation": "1° Le vingtième, sur la tranche inférieure ou égale à 4 480 € ; 2° Le dixième, sur la tranche supérieure à 4 480 € et inférieure ou égale à 8 730 € ; 3° Le cinquième, sur la tranche supérieure à 8 730 € et inférieure ou égale à 13 000 € ; 4° Le quart, sur la tranche supérieure à 13 000 € et inférieure ou égale à 17 230 € ; 5° Le tiers, sur la tranche supérieure à 17 230 € et inférieure ou égale à 21 470 € ; 6° Les deux tiers, sur la tranche supérieure à 21 470 € et inférieure ou égale à 25 810 € ; 7° La totalité, sur la tranche supérieure à 25 810 €"
+      }
+    }
+  ],
+  "toujours_laisse": [
+    {
+      "depuis": "2026-04-01",
+      "montant": 651.69,
+      "quoi": "Le RSA d'une personne seule, par mois.",
+      "source": {
+        "fichier": "atelier/reference/sources/trop-percu/service-public-saisie-sur-salaire-20261222.txt",
+        "emetteur": "service_public",
+        "citation": "c'est-à-dire au moins 651,69 €"
+      }
+    }
+  ]
+}

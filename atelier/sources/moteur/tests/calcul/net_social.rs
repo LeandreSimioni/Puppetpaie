@@ -48,6 +48,7 @@ fn chaque_rubrique_livree_hors_assiette_dit_ce_qu_elle_est_pour_le_net_social() 
         ("petit_dejeuner", HorsAssiette::Frais),
         ("repas", HorsAssiette::Frais),
         ("restauration", HorsAssiette::Frais),
+        ("trop_percu", HorsAssiette::Mouvement),
     ]
     .iter()
     .map(|(c, h)| (c.to_string(), *h))
