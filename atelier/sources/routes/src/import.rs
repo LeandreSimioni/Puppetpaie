@@ -46,10 +46,9 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "phrase ; l'écran : encarts (la nature des contrats à dire), gestes (importer, avec la case compagnie et ses choix quand les pièces portent plusieurs entreprises et que rien ne dit laquelle est la compagnie ; importation-apercu, sous « Avancé »), rangs (le dossier d'import : tant que rien n'est repris, ce qu'on y met, ensuite ce qu'on fait d'un document oublié ; ce qui l'ouvre, et importation-deposer, qui y met des fichiers du poste, choisis ou lâchés sur l'écran ; l'historique repris ; pour démarrer, une fois l'historique repris, ce qui reste à remplir pour faire des paies, et enregistrer-fiche qui remplit dans sa boîte les cases des fiches ; par bloc, les personnes à reconnaître et leurs deux gestes importation-identite, la nature des contrats de chaque salarié (importation-nature : la nature à choisir parmi celles proposées, chacune avec les cases qu'elle ouvre) et le brut des paies que les pièces taisent (importation-brut), ce qui attend l'éditeur), replis (ce qu'on met dans le dossier d'import)",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        // La porte de « Reprendre l'historique », visible dans la barre : c'est par la qu'une compagnie commence (AGENTS,
+        // La porte de « Reprendre l'historique », visible dans la barre : c'est par la qu'une compagnie commence (`atelier/docs/IMPORT.md`,
         // « L'import ») ; une compagnie qui commence par l'import y arrive d'elle-même (`commencer_par_l_import`).
         ecran: Ecran::Rendu(Place::Import),
     },
@@ -60,7 +59,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "apres (poser_l_ecran), le tri des pièces de la boîte import/ en son tableau (chacune son sort, les pages d'un PDF en détail), entreprise et salaries (les fiches à créer ou compléter, leurs fautes), les écarts, et leurs pastilles ; dsn_fait_foi (ce que l'import ferait des matricules que la DSN qui arrive déclare) ; l'écran de importation-etat, et sous lui le compte rendu : encarts (ce que chaque pièce donne, ce qui le clôt), rangs (ce qui n'est pas repris, les fiches), tableaux (fichier par fichier, les écarts des bulletins), gestes (« Reprendre », tant que rien n'est écrit)",
         refus: &[Refus { classe: Classe::Refuse, corriger: "les pièces que la phrase nomme" }, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         // Hors du chemin simple : on met les pieces dans `import/` et on importe (`importer` se rejoue). L'ecran de
@@ -74,7 +72,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "ce que importation-apercu rend, écrit : les fiches créées ou complétées, les mois importés, dsn_fait_foi (ce que la DSN qui arrive déclare autrement qu'une carte ou une fiche, et son sort), l'écran et son compte rendu (ce qui est repris, les fichiers écrits et ses notes ; chaque fiche créée avec des valeurs fausses, et enregistrer-fiche qui corrige dans sa boîte ces seules cases ; avant d'écrire, ce que Reprendre reprendrait et les questions des personnes mises de côté) ; compagnie dite (des pièces de plusieurs entreprises) : l'import la prend pour la compagnie, sa fiche Employeur s'écrit avec le reste, et les pièces des autres sont « autre entreprise »",
         refus: &[Refus { classe: Classe::Refuse, corriger: "les pièces que la phrase nomme ; ou la compagnie, à choisir parmi les entreprises des pièces que la phrase nomme quand elles en portent plusieurs et que rien ne dit laquelle elle est ; dans une compagnie fictive, rien : elle ne reprend pas de pièces ; rien n'est écrit" }, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         // L'ecran de l'import la rend en geste.
@@ -87,7 +84,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"salarie":"TARTEMPION","nature":"cdi"}"#,
         rend: "ecrits, a_dire (ce qui reste à dire), permanents_declares ; ce que la charge tait se prend sur la DSN reprise",
         refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié, la nature ou le champ que la phrase nomme ; dans une compagnie fictive, rien : elle ne reprend pas de pièces ; rien n'est écrit" }, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         // importation-etat la rend en geste (`ADire::enregistrer`).
@@ -100,7 +96,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"salarie":"TARTEMPION","mois":"2025-05","paie":{"bulletin":"15/2025"},"brut":"640.00"}"#,
         rend: "phrase, a_dire (les paies reprises dont les pièces ne disent pas le brut) ; le brut s'écrit à côté des pièces, une pièce qui le dit fait foi",
         refus: &[Refus { classe: Classe::Refuse, corriger: "la paie ou le brut que la phrase nomme ; dans une compagnie fictive, rien : elle ne reprend pas de pièces ; rien n'est écrit" }, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         // importation-etat la rend en geste (`BrutADire::enregistrer`).
@@ -113,7 +108,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"nir":"2850799999124","salarie":"TARTEMPION","reponse":"autre"}"#,
         rend: "phrase",
         refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié ou la réponse que la phrase nomme ; dans une compagnie fictive, rien : elle ne reprend pas de pièces ; rien n'est écrit" }, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Import),
@@ -125,7 +119,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"pieces":[{"nom":"bulletin-mars.pdf","contenu":"JVBERi0xLjQK"}]}"#,
         rend: "phrase (les pièces mises, et le nom de celle qui en prend un autre parce que le dossier en a déjà une de ce nom, différente) ; puis ce que importation-apercu rend du dossier, à la place de l'écran de l'import ; un aperçu qui refuse : sa phrase suit, et l'écran de l'import se relit",
         refus: &[Refus { classe: Classe::Refuse, corriger: "la pièce que la phrase nomme (vide, ou illisible) ; dans une compagnie fictive, rien : elle ne reprend pas de pièces ; rien n'est écrit" }, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         // L'ecran de l'import la rend en geste : son bouton fait choisir les fichiers, et ce qu'on lache sur l'ecran part
@@ -166,7 +159,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             };
             // L'ECRAN DE L'IMPORT SUR LA COMPAGNIE QUE L'IMPORT A LAISSEE : rouverte, elle porte ce qu'il vient d'ecrire.
             // L'import est ecrit : ce qui ne se relit pas ne le refuse pas, le compte rendu le dit a la place de l'ecran.
-            let apres = crate::ouvrir(porte.options, porte.route, None);
+            let apres = crate::ouvrir(porte.options, None);
             let ecran = match apres.as_ref().map_err(Clone::clone).and_then(|c| etat_importation(c, None)) {
                 Ok(e) => e.ecran,
                 Err(e) => ecran_qui_ne_se_relit_pas(e),
@@ -207,7 +200,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 }
 
 /// Le dossier que `importation-apercu` et `importer` lisent : la boite aux lettres `import/` a la racine de la compagnie,
-/// et elle seule (un seul dossier, pas de choix : `atelier/AGENTS.md`, « L'import »).
+/// et elle seule (un seul dossier, pas de choix : `atelier/docs/IMPORT.md`, « L'import »).
 ///
 /// LA BOITE AUX LETTRES DE LA COMPAGNIE SE CREE VIDE : `import/` qui n'existe pas encore est cree, et l'apercu (ou
 /// l'import) n'a rien a reprendre, au lieu de refuser « dossier absent ».
@@ -221,11 +214,15 @@ pub(crate) fn boite_d_import(ctx: &Contexte) -> R<PathBuf> {
 
 // METTRE DES PIECES DANS LE DOSSIER D'IMPORT (Léandre, 13/12/2026 : « qu'on puisse cliquer déposer sur toute la page […]
 // mettre un truc parcourir […] il n'y a pas besoin de case spéciale ») : la route ne fait que les copier ; reprendre
-// reste le geste d'`importer`. Les pieces sont en lecture seule (`atelier/AGENTS.md`, « L'import ») : une piece du
+// reste le geste d'`importer`. Les pieces sont en lecture seule (`atelier/docs/IMPORT.md`, « L'import ») : une piece du
 // dossier n'est jamais reecrite.
 
 /// UN FICHIER CHOISI OU GLISSE DEPUIS LE POSTE (`catalogue::Forme::Fichiers`) : son nom sur le poste, un nom seul, et
 /// ses octets en base64.
+///
+/// Un fichier choisi ou glissé depuis le poste, son nom et ses octets en base64 : une case `fichiers`,
+/// `catalogue::Forme::Fichiers`, en porte plusieurs) ; ceux d'`importation-deposer` se copient dans le dossier
+/// d'import, sa charge `ChargeDesPieces`.
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct FichierDuPoste {
@@ -1112,7 +1109,7 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
     // POUR DÉMARRER, UNE FOIS L'HISTORIQUE REPRIS : ce qui reste a remplir pour faire des paies. Les cases d'une fiche se
     // remplissent ici, dans la boite de « Remplir » ; une autre ligne dit ou elle se remplit.
     if repris {
-        let (ici, dits) = crate::rappels::a_remplir(ctx, crate::redire::preuve(ctx)?)?;
+        let (ici, dits) = crate::rappels::a_remplir(ctx)?;
         if !dits.is_empty() {
             let remplir = (!ici.is_empty()).then(|| crate::imprevus::GesteDeRoute::corrigeant(REMPLIR, ici).parmi(ChargeDUnGesteDeLImport::Sans, ValeursDUnGesteDeLImport::Depart, ChoixDUnGesteDeLImport::Cases));
             rangs.push(rang(None, POUR_DEMARRER.to_string(), dits, Pastille::de(EtatDEcran::AFaire, "à remplir"), remplir.into_iter().collect()));

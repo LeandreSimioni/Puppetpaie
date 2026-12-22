@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Employer un artiste pour la première fois — PuppetPaie</title>
+<meta name="description" content="Les démarches d'une compagnie ou d'une association qui emploie son premier artiste ou technicien du spectacle, dans l'ordre, avec les liens.">
+<link rel="canonical" href="https://puppetpaie.fr/premier-employeur/">
+<link rel="icon" href="/favicon.svg?v=20261103" type="image/svg+xml" sizes="any">
+<link rel="icon" href="/favicon.ico?v=20261103" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<style>
+/* Familles auto-hébergées — mêmes fichiers que le reste du site. */
+@font-face{font-family:"EB Garamond";font-style:normal;font-weight:400 800;
+  font-display:swap;src:url("/assets/fonts/eb-garamond-v33-latin-variable.woff2") format("woff2")}
+@font-face{font-family:"EB Garamond";font-style:italic;font-weight:400 800;
+  font-display:swap;src:url("/assets/fonts/eb-garamond-v33-latin-variable-italic.woff2") format("woff2")}
+@font-face{font-family:"Libre Franklin";font-style:normal;font-weight:100 900;
+  font-display:swap;src:url("/assets/fonts/libre-franklin-v20-latin-variable.woff2") format("woff2")}
+@font-face{font-family:"Libre Franklin";font-style:italic;font-weight:100 900;
+  font-display:swap;src:url("/assets/fonts/libre-franklin-v20-latin-variable-italic.woff2") format("woff2")}
+
+/* La charte de l'accueil (index.html) : le papier blanc, le bleu du logo, le texte en Garamond, les titres en petites
+   capitales grises, le pied en une ligne. En tête, la marotte €P du logiciel, qui se trace au feutre (CSS, sans script). */
+:root{
+  --papier:#FFFFFF; --encre:#141413; --gris:#8A8782; --filet:#E6E5E2;
+  --carmin:#9B1B30; --logo:#2350c4; --voile:#F6F6F4; --rayon:4px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--papier);color:var(--encre);
+     font:400 1rem/1.5 "Libre Franklin",system-ui,sans-serif}
+main{max-width:800px;margin:0 auto;padding:clamp(2.5rem,8vh,4.5rem) 16px 3rem}
+/* La marotte €P, qui ramène à l'accueil : chaque trait se trace l'un après l'autre (pathLength 1), puis les points
+   se posent. « Réduire les animations » : elle s'affiche tracée. */
+.logo{display:block;width:max-content;margin:0 auto 1.6rem;color:var(--logo)}
+.logo svg{display:block;width:clamp(72px,14vw,104px);height:auto;overflow:visible}
+.logo .trait{fill:none;stroke:currentColor;stroke-width:30.5;stroke-linecap:round;stroke-linejoin:round;
+             stroke-dasharray:1;stroke-dashoffset:1;animation:tracer .45s ease-in-out forwards}
+.logo .point{fill:currentColor;transform-box:fill-box;transform-origin:center;transform:scale(0);
+             animation:poser .18s ease-out forwards}
+.logo .t1{animation-delay:.15s}.logo .t2{animation-delay:.6s}.logo .t3{animation-delay:.85s}
+.logo .t4{animation-delay:1.15s}.logo .t5{animation-delay:1.6s}
+.logo .p1{animation-delay:.8s}.logo .p2{animation-delay:1.05s}.logo .p3{animation-delay:.55s}
+.logo .p4{animation-delay:2.05s}.logo .p5{animation-delay:1.55s}
+@keyframes tracer{to{stroke-dashoffset:0}}
+@keyframes poser{to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.logo .trait,.logo .point{animation:none;stroke-dashoffset:0;transform:none}}
+h1{font:400 clamp(1.9rem,6vw,2.6rem)/1.15 "EB Garamond",Georgia,serif;margin:0 0 .5rem;text-align:center}
+h2{margin:2.8rem 0 .8rem;font:500 .72rem/1.4 "Libre Franklin",sans-serif;
+   letter-spacing:.22em;text-transform:uppercase;color:var(--gris)}
+main p,main li{font:400 1.15rem/1.55 "EB Garamond",Georgia,serif}
+main p{margin:0 0 .9rem}
+ul{padding-left:1.1em;margin:0 0 .9rem}
+li{margin:.35em 0}
+main p.date{margin:0 0 3rem;text-align:center;font:500 .72rem/1.5 "Libre Franklin",sans-serif;
+            letter-spacing:.22em;text-transform:uppercase;color:var(--gris)}
+a{color:var(--encre);text-decoration-color:var(--carmin);text-underline-offset:.2em}
+a:hover{color:var(--carmin)}
+main p.pied{margin:4.5rem 0 0;text-align:center;font:400 .75rem/1.5 "Libre Franklin",sans-serif;color:var(--gris)}
+.pied a{color:var(--gris);text-decoration-color:var(--filet)}
+.pied a:hover{color:var(--carmin)}
+:focus-visible{outline:2px solid var(--carmin);outline-offset:3px;border-radius:var(--rayon)}
+ol.etapes{list-style:none;counter-reset:e;padding:0;margin:0}
+.etapes li{counter-increment:e;position:relative;margin:0;padding:1.5rem 0 1.4rem 3.2rem;border-top:1px solid var(--filet)}
+.etapes li::before{content:counter(e);position:absolute;left:0;top:1.35rem;font:400 2rem/1 "EB Garamond",Georgia,serif;color:var(--logo)}
+.etapes h2{margin:0 0 .4rem;font:500 1.4rem/1.2 "EB Garamond",Georgia,serif;letter-spacing:0;text-transform:none;color:var(--encre)}
+.etapes p{margin:0 0 .5rem}
+.etapes p.liens{margin:0;font:500 .85rem/1.7 "Libre Franklin",sans-serif}
+.liens a{margin-right:1.2rem}
+</style>
+
+<main>
+  <a class="logo" href="/" aria-label="PuppetPaie, retour à l'accueil">
+    <svg viewBox="40 125 515 515" aria-hidden="true">
+      <path class="trait t1" pathLength="1" d="M262 164 C186 156 124 218 126 300 C128 382 188 446 266 438"/>
+      <path class="trait t2" pathLength="1" d="M214 269 C176 265 130 264 92 268"/>
+      <path class="trait t3" pathLength="1" d="M208 334 C172 331 134 329 98 332"/>
+      <path class="trait t4" pathLength="1" d="M301 146 C298 280 305 450 297 618"/>
+      <path class="trait t5" pathLength="1" d="M340 170 C420 132 504 196 504 298 C504 398 424 466 338 432"/>
+      <circle class="point p1" cx="92" cy="268" r="17"/>
+      <circle class="point p2" cx="98" cy="332" r="17"/>
+      <circle class="point p3" cx="266" cy="438" r="17"/>
+      <circle class="point p4" cx="338" cy="432" r="17"/>
+      <circle class="point p5" cx="297" cy="618" r="17"/>
+    </svg>
+  </a>
+
+  <h1>Employer pour la première fois</h1>
+  <p class="date">Les démarches, dans l'ordre · décembre 2026</p>
+
+  <p>Vous montez une compagnie et vous allez engager un premier artiste ou un premier technicien&nbsp;? Voici ce qu'il y a à faire, une étape après l'autre. Les étapes 1 à 8 se font une seule fois.</p>
+
+  <ol class="etapes">
+    <li>
+      <h2>Guso, ou employeur «&nbsp;normal&nbsp;»&nbsp;?</h2>
+      <p>Si le spectacle n'est pas votre activité principale (une mairie, un café, un comité des fêtes, un particulier), passez par le Guso&nbsp;: c'est gratuit, obligatoire, et il remplace presque tout ce qui suit. Si le spectacle est votre métier, continuez.</p>
+      <p class="liens"><a href="https://www.guso.fr/information/accueil">Le Guso</a></p>
+    </li>
+    <li>
+      <h2>Un SIRET et un code APE</h2>
+      <p>Une association les demande à l'Urssaf avant sa première embauche&nbsp;; l'Insee répond par courrier. Une société passe par le guichet unique.</p>
+      <p class="liens"><a href="https://www.urssaf.fr/accueil/creation-entreprise-formalites.html">Association&nbsp;: la formalité à l'Urssaf</a></p>
+    </li>
+    <li>
+      <h2>La licence d'entrepreneur de spectacles</h2>
+      <p>Une déclaration gratuite à faire en ligne avant le premier spectacle. Une compagnie qui emploie ses artistes prend la catégorie 2. Il faut un diplôme, six mois d'expérience ou une formation. La préfecture a 30 jours pour s'opposer&nbsp;; la licence vaut cinq ans.</p>
+      <p class="liens"><a href="https://demarche.numerique.gouv.fr/commencer/premiere-demande-licence-esv">Demander la licence</a> <a href="https://www.service-public.fr/professionnels-entreprises/vosdroits/F22365">Les conditions</a></p>
+    </li>
+    <li>
+      <h2>France Travail Spectacle</h2>
+      <p>Ouvrez votre compte employeur du spectacle, puis demandez un numéro d'objet pour chaque spectacle, avant qu'il commence. Par téléphone&nbsp;: 3995.</p>
+      <p class="liens"><a href="https://www.francetravail.fr/employeur/vos-declarations-et-cotisations/un-employeur-dintermittents-du-s.html">Employeur d'intermittents</a></p>
+    </li>
+    <li>
+      <h2>La convention collective</h2>
+      <p>Elle fixe les salaires minimums, les repas, les nuitées. Le plus souvent&nbsp;: la 1285 pour une compagnie subventionnée, la 3090 pour le spectacle vivant privé.</p>
+      <p class="liens"><a href="/convention/">Lire sa convention</a></p>
+    </li>
+    <li>
+      <h2>Audiens&nbsp;: retraite, prévoyance, santé</h2>
+      <p>Adhérez dès la première embauche. Les Congés Spectacles et la médecine du travail des intermittents (Thalie Santé) suivent cette adhésion.</p>
+      <p class="liens"><a href="https://www.audiens.org/">Audiens</a> <a href="https://www.audiens.org/solutions/affiliation-a-la-caisse-des-conges-spectacles.html">Congés Spectacles</a> <a href="https://www.thalie-sante.org/acces-rapide/adherer-thalie-sante">Thalie Santé</a></p>
+    </li>
+    <li>
+      <h2>Net-entreprises</h2>
+      <p>Inscrivez-vous avec votre SIRET, avant la première paie. C'est là que partent les déclarations.</p>
+      <p class="liens"><a href="https://www.net-entreprises.fr/inscription-a-net-entreprises/">S'inscrire</a></p>
+    </li>
+    <li>
+      <h2>Les impôts</h2>
+      <p>Vous retenez l'impôt de vos salariés et vous le reversez. Dans votre espace professionnel, déclarez le compte bancaire, puis envoyez le mandat de prélèvement à votre banque avant la première DSN.</p>
+      <p class="liens"><a href="https://www.impots.gouv.fr/les-modalites-du-prelevement-la-source-0">Le prélèvement à la source</a></p>
+    </li>
+    <li>
+      <h2>À chaque engagement&nbsp;: le contrat et la DPAE</h2>
+      <p>Le contrat se signe. La DPAE part au plus tôt huit jours avant l'embauche, et toujours avant que le travail commence. La toute première ouvre votre compte à l'Urssaf.</p>
+      <p class="liens"><a href="https://www.urssaf.fr/accueil/employeur/embaucher-gerer-salaries/embaucher/declaration-prealable-embauche.html">La DPAE</a></p>
+    </li>
+    <li>
+      <h2>Chaque mois&nbsp;: le bulletin et la DSN</h2>
+      <p>La DSN déclare les paies du mois et paie les cotisations. À moins de 50 salariés, elle part au plus tard le 15 du mois suivant.</p>
+      <p class="liens"><a href="https://entreprendre.service-public.gouv.fr/vosdroits/F34059">La DSN</a></p>
+    </li>
+    <li>
+      <h2>Une fois par an&nbsp;: l'Afdas</h2>
+      <p>La formation se paie surtout par la DSN. S'y ajoute une petite contribution à déclarer à l'Afdas avant le 1er mars.</p>
+      <p class="liens"><a href="https://www.afdas.com/">Afdas</a></p>
+    </li>
+  </ol>
+
+  <h2>Et PuppetPaie ?</h2>
+  <p>Une fois ces comptes ouverts, le logiciel fait les étapes 9 et 10 avec vous&nbsp;: le contrat, la DPAE, le bulletin, la DSN. Il est gratuit.
+     <a href="/">Le télécharger</a>, <a href="/demo/">l'essayer</a>, ou <a href="/simulateur/">simuler une première paie</a>.</p>
+  <p>Une question que cette page ne règle pas&nbsp;? <a href="/questions/">Voir les questions</a>.</p>
+
+  <p class="pied"><a href="/">Accueil</a> · <a href="/utilisation/">Conditions d’utilisation</a> · <a href="/confidentialite/">Confidentialité</a></p>
+</main>
+</html>

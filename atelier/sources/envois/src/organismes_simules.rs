@@ -215,7 +215,9 @@ fn contrats_du_mois(mois: Mois, dsn: &[DsnLue]) -> R<Vec<droit::effectif::Contra
     let le_mois = socle::date::Periode::du_mois(mois);
     let mut out = Vec::new();
     for d in dsn {
-        for k in &d.contrats {
+        // Une convention de stage n'est pas un contrat de travail : ni comptee, ni un salarie employe (Urssaf, « Accueillir un
+        // stagiaire étudiant » : « les stagiaires sont exclus du décompte des effectifs »).
+        for k in d.contrats.iter().filter(|k| k.nature_dsn.as_deref() != Some(droit::natures::NatureDuContratDsn::ConventionDeStage.code())) {
             let periode = match k.fin_declaree {
                 Some(f) => k.periode.sans_fin().fermee_au(f)?.into(),
                 None => k.periode,

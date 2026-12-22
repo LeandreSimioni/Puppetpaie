@@ -32,6 +32,9 @@ use crate::echec::R;
 /// dans la table "Codes Pays" ISO 3166-1-A2 », « X [2,2] » : `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`,
 /// l. 297-303 ; CODEISO2 du COG). Qu'il soit dans une liste (celle du COG, la table « Pays » de la DSN) se lit dans la
 /// liste (`du_code`, `de_la_table_dsn`).
+///
+/// Pays : un code ISO 3166 à deux lettres, que porte aussi le pays d'une ville de la table des missions
+/// (`villes.json`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(transparent)]
 pub struct CodePays(String);
@@ -132,7 +135,7 @@ impl PaysHorsDuSystemePostal {
 
     /// Son nom, tel qu'un document l'imprime : celui du COG quand il en a un, le libelle de la table « Pays » sinon.
     pub fn nom(&self) -> R<String> {
-        let ligne = de_la_table_dsn(&self.0)?.ok_or_else(|| crate::refus!("« {} » n'est plus dans la table des pays de la DSN livrée avec le logiciel : le signaler au développeur.", self.0))?;
+        let ligne = de_la_table_dsn(&self.0)?.ok_or_else(|| crate::refus!(crate::du_logiciel!("« {} » n'est plus dans la table des pays de la DSN livrée avec le logiciel."), self.0))?;
         Ok(nom_de_naissance(&ligne, &liste()?))
     }
 }
@@ -194,7 +197,7 @@ struct Ecarte {
 /// La liste livree, dans l'ordre du COG.
 pub fn liste() -> R<Arc<Vec<Pays>>> {
     static CACHE: OnceLock<Arc<Vec<Pays>>> = OnceLock::new();
-    livree(&CACHE, include_str!("../../../../logiciel/donnees/pays-base.json"), "La liste des pays livrée avec le logiciel ne se lit pas : le signaler au développeur.", |b: BasePays| Ok(b.pays))
+    livree(&CACHE, include_str!("../../../../logiciel/donnees/pays-base.json"), crate::du_logiciel!("La liste des pays livrée avec le logiciel ne se lit pas."), |b: BasePays| Ok(b.pays))
 }
 
 /// Le pays d'un code ISO (casse et blancs ignores), ou `None` s'il n'est pas dans la liste.
@@ -261,7 +264,7 @@ struct BasePaysDsn {
 /// La table « Pays » de la DSN, dans l'ordre de la nomenclature.
 pub fn table_dsn() -> R<Arc<Vec<PaysDsn>>> {
     static CACHE: OnceLock<Arc<Vec<PaysDsn>>> = OnceLock::new();
-    livree(&CACHE, include_str!("../../../../logiciel/donnees/pays-dsn-base.json"), "La table des pays de la DSN livrée avec le logiciel ne se lit pas : le signaler au développeur.", |b: BasePaysDsn| Ok(b.pays))
+    livree(&CACHE, include_str!("../../../../logiciel/donnees/pays-dsn-base.json"), crate::du_logiciel!("La table des pays de la DSN livrée avec le logiciel ne se lit pas."), |b: BasePaysDsn| Ok(b.pays))
 }
 
 /// Le pays de naissance d'un code (casse et blancs ignores) : sa ligne de la table « Pays » de la DSN, ou `None`.

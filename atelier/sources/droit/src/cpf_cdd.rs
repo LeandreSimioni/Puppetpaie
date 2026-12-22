@@ -23,6 +23,11 @@ pub fn ouvre_cpf_cdd(nature: NatureDeContrat, motif_recours: Option<MotifDeRecou
 /// faute du motif d'un CDD, une case que la compagnie n'a pas dite (le refus qui la nomme). Ce qui juge plusieurs
 /// contrats (le bloc S21.G00.44 de l'annee) n'a pas besoin de ce motif quand un autre contrat ouvre deja la contribution ;
 /// tout autre refus (un defaut, une panne) remonte de `juger`.
+///
+/// Jugement d'un contrat pour la contribution CPF-CDD : il l'ouvre, il ne l'ouvre pas, ou le motif du CDD reste à dire,
+/// une case que la compagnie n'a pas dite et qui ne bloque le bloc S21.G00.44 que si aucun autre contrat de l'année
+/// n'ouvre la contribution ; un défaut ou une panne remonte, `cpf_cdd::juger` ; le bulletin, le nominatif et le
+/// bordereau lisent `ouvre_cpf_cdd`, qui refuse le motif à dire.
 #[derive(Debug)]
 pub enum Jugement {
     Ouvre,
@@ -52,13 +57,14 @@ impl OuSeDitLeMotif {
 /// Le contrat de nature `nature` ouvre-t-il la contribution CPF-CDD (`ouvre_cpf_cdd`), le motif qui manque a part
 /// (`Jugement::MotifADire`, dont le refus dit ou le motif se dit : `ou`) ?
 pub fn juger(nature: NatureDeContrat, motif_recours: Option<MotifDeRecours>, qui: &str, ou: OuSeDitLeMotif) -> R<Jugement> {
+    let cle = nature;
     let nat = nature.proprietes()?;
     if let Some(refus) = nat.motif_recours_fixe().is_none().then(|| motif_recours.and_then(|m| nat.motif_recours_refuse(m, qui))).flatten() {
         return Err(socle::echec::refus(refus));
     }
     let (nature, dispositif, motif) = codes_de(&nat, motif_recours)?;
     let Some(nature) = nature else {
-        return Err(socle::refus!("La nature de {} ne dit pas son code (S21.G00.40.007) : le signaler au développeur.", qui));
+        return Err(socle::refus!(socle::du_logiciel!("La nature de {} ne dit pas son code (S21.G00.40.007)."), qui));
     };
     // « titulaires d'un contrat à durée déterminée » : la nature 02 (CDD de droit prive) seule.
     if nature != NatureDuContratDsn::CddDroitPrive {
@@ -71,6 +77,11 @@ pub fn juger(nature: NatureDeContrat, motif_recours: Option<MotifDeRecours>, qui
         // L. 6331-6 : « ceux visant les salariés occupant un emploi à caractère saisonnier défini au 3° de l'article
         // L. 1242-2 ». Le contrat vendanges (04) est un emploi saisonnier (INFERENCE).
         Some(MotifDeRecours::Saisonnier | MotifDeRecours::Vendanges) => return Ok(Jugement::NOuvrePas),
+        // D. 6331-72, 2° : « Des contrats d'apprentissage »
+        // (`atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt`).
+        Some(MotifDeRecours::Apprentissage) => return Ok(Jugement::NOuvrePas),
+        // D. 6331-72, 3° : « Des contrats de professionnalisation ».
+        Some(_) if cle == NatureDeContrat::Professionnalisation => return Ok(Jugement::NOuvrePas),
         None => {
             return Ok(Jugement::MotifADire(socle::refus!(
                 "Dites pourquoi ce CDD est conclu (« Motif du CDD », {}) : {} n'en dit pas le motif.\n\
@@ -83,7 +94,7 @@ le déclare (S21.G00.40.021).",
         _ => {}
     }
     // D. 6331-72 : contrats d'accompagnement dans l'emploi, d'apprentissage, de professionnalisation, et ceux de
-    // L. 6321-9 -- tous portent un dispositif de politique publique (40.008), et le moteur n'en ecrit aucun.
+    // L. 6321-9 -- tous portent un dispositif de politique publique (40.008).
     if let Some(dispositif) = dispositif.filter(|d| *d != DispositifDePolitiquePublique::NonConcerne) {
         return Err(socle::refus!(
             "Un CDD sous le dispositif de politique publique {1} (S21.G00.40.008), {0}. D. 6331-72 du code du travail en \
@@ -112,6 +123,8 @@ mod tests {
         assert!(!ouvre_cpf_cdd(NatureDeContrat::Cdi, None, "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un CDI");
         assert!(!ouvre_cpf_cdd(NatureDeContrat::CdduSpectacle, None, "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un CDD d'usage : L. 6331-55");
         assert!(!ouvre_cpf_cdd(NatureDeContrat::Cdd, Some(MotifDeRecours::Saisonnier), "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un saisonnier : L. 6331-6");
+        assert!(!ouvre_cpf_cdd(NatureDeContrat::Apprentissage, None, "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un apprenti : D. 6331-72, 2°");
+        assert!(!ouvre_cpf_cdd(NatureDeContrat::Professionnalisation, None, "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "en professionnalisation : D. 6331-72, 3°");
         assert!(ouvre_cpf_cdd(NatureDeContrat::Cdd, Some(MotifDeRecours::Accroissement), "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un accroissement d'activite");
         assert!(ouvre_cpf_cdd(NatureDeContrat::Cdd, None, "x", OuSeDitLeMotif::SurLaCarte).is_err(), "sans motif, on ne sait pas");
     }

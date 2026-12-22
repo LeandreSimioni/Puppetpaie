@@ -39,6 +39,9 @@ pub(crate) struct VersionDesConditions(String);
 
 /// LES CONDITIONS D'UTILISATION LUES dans la page du site : leur titre, ce qui le suit avant la premiere partie (la date,
 /// le preambule), chaque partie (son titre, ses paragraphes), et leur version.
+///
+/// Conditions d'utilisation, lues dans la page du site : `atelier/site/utilisation/index.html`, le même fichier pris
+/// dans le moteur) : leur titre, leur tête, leurs parties, leur version.
 #[derive(Debug)]
 pub(crate) struct ConditionsDUtilisation {
     titre: String,
@@ -48,6 +51,9 @@ pub(crate) struct ConditionsDUtilisation {
 }
 
 /// CE QUE L'INSTALLATION A ACCEPTE (`.conditions.json`) : la version des conditions, et le jour.
+///
+/// Acceptation des conditions par une installation : `.conditions.json`, à côté de `logiciel/`) : la version acceptée
+/// et le jour.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct AcceptationDesConditions {

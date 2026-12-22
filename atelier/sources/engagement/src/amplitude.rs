@@ -128,7 +128,7 @@ pub fn lignes_majorees(lignes: &[(&LignePaie, &Rubrique)], a: &AmplitudeJournali
 /// cochee qu'aucune regle ne lit ne paie rien. `validation` : celle sous laquelle la carte se calcule
 /// (`etats::EnValidation`).
 pub(crate) fn avec_les_majorations(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, cartes: &[Carte], rang: RangDansLeMois, mut lignes: Vec<LignePaie>, mois: Mois) -> R<Vec<LignePaie>> {
-    let carte = rang.dans(cartes).ok_or_else(|| socle::refus!("La carte {} n'est pas dans son mois : le signaler au développeur.", rang))?;
+    let carte = rang.dans(cartes).ok_or_else(|| socle::refus!(socle::du_logiciel!("La carte {} n'est pas dans son mois."), rang))?;
     let mut rubriques = Vec::with_capacity(lignes.len());
     for l in &lignes {
         rubriques.push(ctx.lu.catalogues()?.rubrique(l.rubrique(), &l.jour_de_sa_rubrique(mois))?);

@@ -937,6 +937,9 @@ impl Coffre {
 }
 
 /// Ce que `deproteger` relit, et ce qu'il faut ecrire a sa place quand il etait scelle a l'ancienne.
+///
+/// Ce qu'un fichier scellé par le coffre : le jeton de Google) relit, et ce qui s'écrit à sa place quand il l'était par
+/// l'ancienne clé du poste.
 pub struct Deprotege {
     pub clair: Vec<u8>,
     pub rescelle: Option<Vec<u8>>,

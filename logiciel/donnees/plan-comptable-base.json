@@ -9,7 +9,8 @@
   "avantages_en_nature": {"compte": "708100", "libelle": "Avantages en nature fournis au personnel"},
   "pas": {"compte": "442100", "libelle": "Prélèvement à la source"},
   "retenues": {
-    "acompte": {"compte": "425000", "libelle": "Personnel - Avances et acomptes"}
+    "acompte": {"compte": "425000", "libelle": "Personnel - Avances et acomptes"},
+    "trop_percu": {"compte": "425000", "libelle": "Personnel - Trop-perçu retenu"}
   },
   "organismes": {
     "78861779300013": {"compte": "431000", "libelle": "Urssaf"},
@@ -53,7 +54,8 @@
     "fcap":         {"charge": "645800", "libelle": "FCAP, fonds commun d'aide au paritarisme (IDCC 1285)"},
     "reduction_generale": {"charge": "645100", "libelle": "Réduction générale dégressive unique"},
     "reduction_heures_en_plus": {"charge": "645100", "libelle": "Réduction de cotisations salariales sur heures supplémentaires ou complémentaires (CSS L241-17), imputée sur la vieillesse à l'Urssaf"},
-    "deduction_heures_supplementaires": {"charge": "645100", "libelle": "Déduction patronale sur heures supplémentaires (CSS L241-18, L241-18-1)"}
+    "deduction_heures_supplementaires": {"charge": "645100", "libelle": "Déduction patronale sur heures supplémentaires (CSS L241-18, L241-18-1)"},
+    "exoneration_apprenti": {"charge": "645100", "libelle": "Exonération de cotisations salariales de l'apprenti (C. trav. L6243-2)"}
   },
   "regroupements": {
     "autres":       {"charge": "645800", "libelle": "Autres contributions employeur, ensemble (un bulletin importé qui ne les ventile pas)"},

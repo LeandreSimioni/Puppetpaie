@@ -15,17 +15,21 @@ use droit::pas::TauxDePas;
 use engagement::calcul::Paie;
 
 use socle::echec::{refus, refus_avec, Lieu, Echec, R};
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Montant, Signe};
 use socle::mois::Mois;
 
-/// Les rubriques d'un versement que l'annulation reprend, et si elles portent un montant (a changer de signe).
+/// Les rubriques d'un versement que l'annulation reprend, et si elles portent un montant ou une quantite (a changer de
+/// signe) : les heures en plus (51.012) et la mesure d'une activite (53.002) s'ecrivent comme un montant, a deux decimales,
+/// et la norme les admet negatives (`-?[0]*(0|[1-9][0-9]*)\.[0-9]{2}`, `atelier/reference/norme-dsn/texte/
+/// bloc-S21.G00.51.txt`, `bloc-S21.G00.53.txt`).
 /// Le bloc 52 (primes) n'y est pas : `bloc_regularisation` ne l'a jamais ecrit, ni avant ni apres (fiche N7,
 /// § 2.1.3.6.1) ; le reprendre d'un seul cote annulerait une prime sans la redeclarer.
-const REPRISES: [(RubriqueDeLaNorme, bool); 31] = [
+const REPRISES: [(RubriqueDeLaNorme, bool); 32] = [
     (r("S21.G00.51.001"), false),
     (r("S21.G00.51.002"), false),
     (r("S21.G00.51.010"), false),
     (r("S21.G00.51.011"), false),
+    (r("S21.G00.51.012"), true),
     (r("S21.G00.51.013"), true),
     (r("S21.G00.53.001"), false),
     (r("S21.G00.53.002"), true),
@@ -60,13 +64,22 @@ const fn r(texte: &'static str) -> RubriqueDeLaNorme {
 }
 
 /// Le versement d'un contrat, tel qu'une DSN l'a declare.
+///
+/// Versement déclaré : ce qu'une DSN partie a déclaré pour un contrat : ses rubriques écrites, ses nets, son brut, ses
+/// frais, son taux de PAS ; ce qu'une correction annule ; avec la paie et le bulletin qu'il annule, `DernierDeclare`.
+/// Ses formes : ce que la mensuelle écrit, `declarations::dsn::VersementEcrit` ; le bloc 50 d'une DSN lue,
+/// `declarations::dsn_lue::VersementLu`, et ce qu'il dit des nets et du prélèvement, `engagement::importe::Nets`, que
+/// la paie d'un contrat qu'il paie seul reprend, et que porte la paie versée d'un engagement importé,
+/// `PaieVersee.nets`.
 #[derive(Clone, Debug)]
 pub struct VersementDeclare {
     /// Le mois de la paie declaree ; aucun : rien n'a ete declare (un contrat ajoute apres la limite). Il se dit par
     /// `dit`.
     pub declaree: Option<Mois>,
-    /// S21.G00.50.002.
+    /// Son net imposable ; la DSN y ajoute le salaire non imposable d'un apprenti (S21.G00.50.002, `dsn::remuneration_nette_fiscale`).
     pub net_imposable: Montant,
+    /// S21.G00.50.011 : le salaire non imposable d'un apprenti.
+    pub non_imposable: Montant,
     /// S21.G00.50.004 (le montant net verse de la norme : la RNF moins CSG/CRDS non deductible et sante patronale).
     pub net_verse: Montant,
     /// S21.G00.58.004 du type 03 de la periode d'origine : le montant net social declare pour elle (`dsn::net_social`).
@@ -77,6 +90,8 @@ pub struct VersementDeclare {
     /// DSN 2026.1, S21.G00.58.003, p. 265 ; BOSS, montant net social, Q 35 et Q 41 : `dsn::blocs_58_de_la_correction`) :
     /// ils sont declares pour ce contrat, hors de la periode d'origine. Zero sans correction portee.
     pub rappels_net_social: Montant,
+    /// De meme pour les autres elements calcules en net (S21.G00.58, `dsn::autres_elements_en_net`), par type.
+    pub rappels_en_net: std::collections::BTreeMap<&'static str, Montant>,
     /// Les remboursements de frais declares : la somme des S21.G00.54.002 de type 07, 08 et 09 (`FRAIS_54`).
     pub frais: Montant,
     /// S21.G00.51.013 du type 001.
@@ -223,9 +238,11 @@ fn de_la_paie(ctx: &Contexte, p: &Paie, mois: Mois, taux_pas: Option<TauxDePas>)
     Ok(VersementDeclare {
         declaree: Some(mois),
         net_imposable: p.net_imposable,
+        non_imposable: p.non_imposable(),
         net_verse: p.net_verse(),
         net_social,
         rappels_net_social: Montant::ZERO,
+        rappels_en_net: Default::default(),
         frais,
         brut,
         lignes,
@@ -278,6 +295,11 @@ pub fn dernier_declare(
         // Les rappels de salaire qu'une paie verse sont de son versement (`Paie::net_a_payer_verse`).
         if avant.net_a_payer_verse() != puis.net_a_payer_verse() {
             rappels += puis.net_social_verse() - avant.net_social_verse();
+            for (signe, p) in [(Signe::Plus, puis), (Signe::Moins, avant)] {
+                for (t, m) in crate::dsn::autres_elements_en_net(p, mois)? {
+                    *etat.rappels_en_net.entry(t).or_insert(Montant::ZERO) += signe.de(m);
+                }
+            }
         }
     }
     if !rappels.est_nul() {

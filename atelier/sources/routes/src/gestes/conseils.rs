@@ -66,7 +66,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "le conseil (titre, texte, reference, detail, et pourquoi : le mot qui déplie son détail) ; l'écran des conseils d'Engagements : un encart par conseil de la compagnie, puis celui du jour, et le geste « Un autre » (conseil-du-jour, le cran suivant) ; aucun conseil (l'option décochée) : rien ; apres (poser_l_ecran)",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         // Engagements la pose en tete (`js/conseils.js`) ; son geste « un autre » la repose.
@@ -79,7 +78,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"salarie":"FULLER"}"#,
         rend: "conseils (chacun titre, texte, reference, detail et pourquoi), phrases, et l'écran que l'en-tête de la fiche du salarié pose dessous : ses droits, un encart par conseil (aucun : rien)",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         // L'en-tete de la fiche du salarie la pose dessous (`fiches::rendue::entete_du_salarie`).
@@ -90,7 +88,7 @@ pub const ROUTES: &[Fiche] = &[
 // ---------------------------------------------------------------- la banque
 
 /// Le refus d'une banque qui ne se lit pas.
-const ILLISIBLE: &str = "La banque des conseils ne se lit pas : le signaler au développeur.";
+const ILLISIBLE: &str = socle::du_logiciel!("La banque des conseils ne se lit pas.");
 
 /// LA BANQUE DES CONSEILS, `donnees/conseils.json`.
 #[derive(Deserialize)]
@@ -659,7 +657,7 @@ fn annexe_de(metier: Option<emplois::Metier>) -> R<Option<Annexe>> {
 fn jours_bruts(heures: Heures, a: &ActiviteReprise) -> R<Jours> {
     match heures.en_jours(a.heures_par_jour) {
         Some(j) => Ok(j * a.coefficient),
-        None => Err(socle::refus!("la banque des conseils dit des jours de travail de zéro heure : le signaler au développeur")),
+        None => Err(socle::refus!(socle::du_logiciel!("La banque des conseils dit des jours de travail de zéro heure."))),
     }
 }
 
@@ -868,7 +866,7 @@ pub(crate) fn de_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paie
         let rep = if annexe == Annexe::X { gain_repetition(ctx, p, heures_cachet)? } else { None };
         let hrs = gain_heures(ctx, p, Cachets::UN * heures_cachet)?;
         // Chaque gain, ses jours d'allocation, et ce qu'il paie par jour ou par heure (un gain a des jours et des heures).
-        let impossible = || socle::refus!("un gain des conseils sans jour ni heure : le signaler au développeur");
+        let impossible = || socle::refus!(socle::du_logiciel!("Un gain des conseils sans jour ni heure."));
         let rep = match rep {
             Some(g) => Some((jours_bruts(g.gain, &a30)?, g.montant.par_jour(g.jours).ok_or_else(impossible)?, g)),
             None => None,
@@ -1053,7 +1051,7 @@ fn conseils_de(ctx: &Contexte, cle: &droit::contexte::IdSalarie, fiche: &droit::
     let en_jeu = annexes_en_jeu(annexe);
     let mut a_dire: Vec<(Quand, Valeurs)> = Vec::new();
     // La part des heures exigees que des heures font, en pourcent : la phrase la dit.
-    let pourcentage = |h: Heures| h.rapport(seuil).map(Coefficient::en_taux).ok_or_else(|| socle::refus!("le seuil des droits est de zéro heure : le signaler au développeur"));
+    let pourcentage = |h: Heures| h.rapport(seuil).map(Coefficient::en_taux).ok_or_else(|| socle::refus!(socle::du_logiciel!("Le seuil des droits est de zéro heure.")));
     if heures >= seuil {
         a_dire.push((Quand::DroitsOuverts, base(vec![("heures", val_grandeur(heures))])));
         if let Some(a) = &a30 {

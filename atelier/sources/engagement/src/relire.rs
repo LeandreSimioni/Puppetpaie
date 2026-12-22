@@ -23,7 +23,7 @@ pub fn ecrire(p: &Paie) -> R<FormeDePaie<Avis>> {
 pub fn engagements_ecrits(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois, paies: &[&FormeDePaie<Avis>]) -> R<Vec<Engagement>> {
     // Les lignes de chaque paie, et les jours d'un permanent, sont ceux qu'elle a ecrits (`LectureDesCartes::Relecture`) :
     // aucune ne se deduit du mois.
-    let aucune: crate::LignesPermanent = &|_, _, _, _| Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Défaut du logiciel : la relecture d'une paie a déduit les lignes d'un permanent."));
+    let aucune: crate::LignesPermanent = &|_, _, _, _| Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::du_logiciel!("La relecture d'une paie a déduit les lignes d'un permanent.")));
     let (mut engs, _) = crate::engagements(ctx, compagnie, data, &crate::etats::CommeLeurValidation::aucun(), aucune, crate::LectureDesCartes::Relecture(paies))?;
     if engs.len() != paies.len() {
         return Err(socle::echec::paie_illisible("paies"));

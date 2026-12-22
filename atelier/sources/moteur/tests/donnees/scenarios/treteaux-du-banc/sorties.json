@@ -207,7 +207,7 @@
             {
               "id": "autres_1",
               "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-              "libelle": "Autres contributions dues par l'employeur",
+              "libelle": "Autonomie, dialogue social et formation",
               "base": "300",
               "taux_pat": "2.416",
               "montant_pat": "7.25",
@@ -218,7 +218,7 @@
             {
               "id": "autres_2",
               "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-              "libelle": "Autres contributions dues par l'employeur",
+              "libelle": "Aide au logement (FNAL)",
               "base": "334.5",
               "taux_pat": "0.07",
               "montant_pat": "0.23",
@@ -229,7 +229,7 @@
             {
               "id": "autres_3",
               "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-              "libelle": "Autres contributions dues par l'employeur",
+              "libelle": "Taxe d'apprentissage",
               "base": "330",
               "taux_pat": "0.68",
               "montant_pat": "2.25",
@@ -615,7 +615,7 @@
       "quoi": "L'horloge de la compagnie fictive : le dernier jour joue, ce qui n'est plus a regarder, et ce qu'elle a fait en dernier (le bandeau le dit).",
       "le": "2026-12-16",
       "mois_faits": {
-        "2026-11": "3432a13270616233"
+        "2026-11": "e5d574b2fda94205"
       },
       "annees_faites": [
         2026
@@ -1250,10 +1250,16 @@
               "cadre": null,
               "lieu": null,
               "motif_recours": null,
+              "annee_d_apprentissage": null,
+              "fin_d_apprentissage": null,
+              "fin_de_professionnalisation": null,
+              "bac_pro": null,
+              "diplome_prepare": null,
               "quotite_contrat": null,
               "quotite_reference": null,
               "modalite_temps_travail": null,
               "salaire_mensuel": null,
+              "gratification_horaire": null,
               "emploi": {
                 "emploi": "COMEDIEN",
                 "pcs_ese": "354c",
@@ -1288,6 +1294,7 @@
               "primes": null,
               "date_paiement": null,
               "jours": null,
+              "heures_de_presence": null,
               "taux_cachet": null,
               "heures_supplementaires": null,
               "heures_supplementaires_a_50": null,
@@ -1333,10 +1340,16 @@
                 "cadre": null,
                 "lieu": null,
                 "motif_recours": null,
+                "annee_d_apprentissage": null,
+                "fin_d_apprentissage": null,
+                "fin_de_professionnalisation": null,
+                "bac_pro": null,
+                "diplome_prepare": null,
                 "quotite_contrat": null,
                 "quotite_reference": null,
                 "modalite_temps_travail": null,
                 "salaire_mensuel": null,
+                "gratification_horaire": null,
                 "emploi": {
                   "emploi": "COMEDIEN",
                   "pcs_ese": "354c",
@@ -1371,6 +1384,7 @@
                 "primes": null,
                 "date_paiement": null,
                 "jours": null,
+                "heures_de_presence": null,
                 "taux_cachet": null,
                 "heures_supplementaires": null,
                 "heures_supplementaires_a_50": null,
@@ -1422,10 +1436,16 @@
                   "cadre": null,
                   "lieu": null,
                   "motif_recours": null,
+                  "annee_d_apprentissage": null,
+                  "fin_d_apprentissage": null,
+                  "fin_de_professionnalisation": null,
+                  "bac_pro": null,
+                  "diplome_prepare": null,
                   "quotite_contrat": null,
                   "quotite_reference": null,
                   "modalite_temps_travail": null,
                   "salaire_mensuel": null,
+                  "gratification_horaire": null,
                   "emploi": {
                     "emploi": "COMEDIEN",
                     "pcs_ese": "354c",
@@ -1460,6 +1480,7 @@
                   "primes": null,
                   "date_paiement": null,
                   "jours": null,
+                  "heures_de_presence": null,
                   "taux_cachet": null,
                   "heures_supplementaires": null,
                   "heures_supplementaires_a_50": null,
@@ -2308,7 +2329,7 @@
                 {
                   "id": "autres_1",
                   "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-                  "libelle": "Autres contributions dues par l'employeur",
+                  "libelle": "Autonomie, dialogue social et formation",
                   "base": "300",
                   "taux_pat": "2.416",
                   "montant_pat": "7.25",
@@ -2319,7 +2340,7 @@
                 {
                   "id": "autres_2",
                   "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-                  "libelle": "Autres contributions dues par l'employeur",
+                  "libelle": "Aide au logement (FNAL)",
                   "base": "334.5",
                   "taux_pat": "0.07",
                   "montant_pat": "0.23",
@@ -2330,7 +2351,7 @@
                 {
                   "id": "autres_3",
                   "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-                  "libelle": "Autres contributions dues par l'employeur",
+                  "libelle": "Taxe d'apprentissage",
                   "base": "330",
                   "taux_pat": "0.68",
                   "montant_pat": "2.25",
@@ -2797,7 +2818,7 @@
                   {
                     "id": "autres_1",
                     "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-                    "libelle": "Autres contributions dues par l'employeur",
+                    "libelle": "Autonomie, dialogue social et formation",
                     "base": "300",
                     "taux_pat": "2.416",
                     "montant_pat": "7.25",
@@ -2808,7 +2829,7 @@
                   {
                     "id": "autres_2",
                     "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-                    "libelle": "Autres contributions dues par l'employeur",
+                    "libelle": "Aide au logement (FNAL)",
                     "base": "334.5",
                     "taux_pat": "0.07",
                     "montant_pat": "0.23",
@@ -2819,7 +2840,7 @@
                   {
                     "id": "autres_3",
                     "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-                    "libelle": "Autres contributions dues par l'employeur",
+                    "libelle": "Taxe d'apprentissage",
                     "base": "330",
                     "taux_pat": "0.68",
                     "montant_pat": "2.25",

@@ -54,7 +54,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"salaries":["FULLER"],"periode":"2026-11","categories":["bulletins","contrats","contrats-signes","certificats-cs","attestations","documents-fin","recapitulatif"],"apercu":true}"#,
     rend: "les pages, par salarié et par sorte (rien d'écrit en aperçu) ; le ZIP écrit et sa boîte (fichier_ecrit : le télécharger, ou ouvrir son dossier)",
     refus: &[OPERATION, MANQUE, ILLISIBLE, FORME],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
     acte: Acte::Ecrit,
     phrase: 0,
     ecran: ECRAN,
@@ -100,6 +99,8 @@ fn dossier_salarie(ctx: &Contexte, demande: &DemandeDeDossier) -> R<DossierRendu
 /// CE QUE LE DOSSIER ECRIT, et donc ce qu'on en fait : un fichier pour tous (`UnFichierPourTous`, `dossier-salarie` : on
 /// le telecharge ou on ouvre son dossier), ou un fichier par salarie, le sien (`UnFichierParSalarie`, `dossier-envoyer`
 /// : chacun recoit le sien). L'envoi ne prend que le second (`envoyer_dossier`).
+///
+/// Ce que le dossier de salariés écrit, et donc ce qu'on en fait : le trait que `construire` suit.
 pub(crate) trait RangementDuDossier: Sized {
     /// Rien d'ecrit : un apercu.
     fn rien() -> Self;
@@ -770,7 +771,9 @@ fn mois_puppetpaie<E>(
     if categories.contains(&CategorieDeDocument::CertificatsCs) && ecrit {
         let (pour_cs, avert) = certificats_dus(ctx, &paies)?;
         d.avertissements.extend(avert.into_iter().map(|a| format!("{} : {}", lib, a)));
-        let ecrits = engagement::etats::numeros_des_documents(ctx, le_mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, &|_| true)?;
+        // Au meme rang que `paies` : une paie mise de cote (`charger`) n'y est pas.
+        let se_lit = |v: &engagement::etats::Valide| !matches!(v.paie_ecrite(&ctx.racine, le_mois), Err(e) if e.refuse_un_chapitre());
+        let ecrits = engagement::etats::numeros_des_documents(ctx, le_mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, &se_lit)?;
         let trouve = |cle: &IdSalarie, debut: socle::date::Jour| pour_cs.iter().find(|(c, de, _)| c == cle && *de == debut).and_then(|(_, _, v)| v.as_ref());
         // Chaque certificat parti, et tous les N CE de l'archive du mois.
         let mut tous: Vec<NumeroDeCertificat> = Vec::new();
@@ -813,7 +816,7 @@ fn mois_puppetpaie<E>(
             )),
             Some((t, archive)) => {
                 for (cle, siens) in &paires {
-                    let (pc, _) = siens.first().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un salarié sans certificat dans la liste des certificats."))?;
+                    let (pc, _) = siens.first().ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Un salarié sans certificat dans la liste des certificats.")))?;
                     let nom = pc.salarie.nom.ecrite("nom")?.to_string();
                     let mut ses_pages: Vec<usize> = Vec::new();
                     let mut etrangeres: Vec<NumeroDeCertificat> = Vec::new();
@@ -903,7 +906,7 @@ fn mois_puppetpaie<E>(
             }
         }
         if categories.contains(&CategorieDeDocument::DocumentsFin) {
-            for piece in [documents::PieceDuMois::CertificatDeTravail, documents::PieceDuMois::RecuSoldeToutCompte] {
+            for piece in [documents::PieceDuMois::CertificatDeTravail, documents::PieceDuMois::RecuSoldeToutCompte, documents::PieceDuMois::AttestationDeStage] {
                 let debut = format!("{}{}_", piece.sorte().prefixe(), cle);
                 for nom in noms_commencant_finissant(&sorties, piece.dossier(), &debut, ".pdf")? {
                     let f = sorties.fichier_liste(piece.dossier(), &nom)?;
@@ -1147,7 +1150,7 @@ type Contenus = Vec<(IdSalarie, Vec<(CategorieDeDocument, Vec<u8>)>)>;
 
 /// Un dossier d'une seule categorie n'est fait que de ceux qui en ont des pages : sinon, un defaut.
 fn sans_pages() -> Echec {
-    erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le dossier d'une catégorie n'a pas les pages de cette catégorie.")
+    erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Le dossier d'une catégorie n'a pas les pages de cette catégorie."))
 }
 
 fn contenu_de<'a>(contenus: &'a Contenus, cle: &IdSalarie) -> Option<&'a Vec<(CategorieDeDocument, Vec<u8>)>> {

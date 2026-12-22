@@ -253,7 +253,7 @@ pub(crate) fn une_dsn_reprise(racine: &Path) -> R<bool> {
 /// LE NOM DE LA COPIE D'UNE PIECE LUE : une piece lue a ete hachee au tri, elle a donc sa copie ; sans elle, c'est un
 /// defaut du logiciel.
 fn copie_lue(f: &import::tri::Fichier) -> R<NomDeFichier> {
-    nom_copie(f)?.ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la pièce lue {} n'a pas de copie.", f.chemin)))
+    nom_copie(f)?.ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La pièce lue {} n'a pas de copie."), f.chemin)))
 }
 
 /// Un texte compare sans casse, sans accents, sans espaces ni ponctuation de bord (`bulletin_lu::jetons`).
@@ -2697,7 +2697,7 @@ fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::imp
 /// dit dans le compte rendu de l'import, et la ; ticket 507). Ne se compare que ce que les deux disent : la paie (la DSN
 /// deposee, ou l'historique) ses cachets, ses heures et ses jours (`PaieVersee::heures`), le bulletin ce que ses lignes
 /// et ses cumuls comptent (`c`, `bulletin_lu::compteurs`). Les heures, exactes, sauf face a une paie deja arrondie a
-/// l'heure (`contrat_du_bulletin` les compte ainsi) : en heures entieres alors. La DSN vaut (AGENTS, « L'import ») : l'ecart est note, sauf quand le
+/// l'heure (`contrat_du_bulletin` les compte ainsi) : en heures entieres alors. La DSN vaut (atelier/docs/IMPORT.md, « L'import ») : l'ecart est note, sauf quand le
 /// bulletin du mois d'un permanent remplace l'activite de sa paie (`remplace`) : il l'emporte alors. Les dates : la periode
 /// que le bulletin paie tient dans le contrat que la paie dit, ou non (`ecrite::tient_dans`, la regle du meme contrat) ;
 /// rien n'y est applique. Celles d'un permanent ne se comparent pas (`ecrite::permanent`, le critere du meme contrat) :

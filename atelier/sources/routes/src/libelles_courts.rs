@@ -29,7 +29,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "format, nom, et l'écran : une case par libellé trop long (sa clé quoi:cle, son texte long, sa zone, ce qu'elle montre : la valeur validée, sinon la proposition du moteur) ; le geste qui les enregistre",
         refus: &[OPERATION, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 160,
         // Un rang de l'ecran des etats se deplie sur elle, sous les ecritures comptables.
@@ -45,7 +44,6 @@ pub const ROUTES: &[Fiche] = &[
             Refus { classe: socle::echec::Classe::Refuse, corriger: "la valeur que la phrase nomme : vide, trop longue, ou d'un libellé qui ne dépasse pas ; rien n'est écrit" },
             FORME,
         ],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 160,
         // L'ecran que rend libelles-courts l'enregistre.

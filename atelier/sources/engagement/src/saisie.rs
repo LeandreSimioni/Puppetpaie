@@ -207,6 +207,19 @@ carte! {
         pub lieu: Option<String>,
         #[champ(Terme, MotifRecours)]
         pub motif_recours: Option<droit::natures::MotifDeRecours>,
+        #[champ(Terme, AnneeDApprentissage)]
+        pub annee_d_apprentissage: Option<droit::contrat_d_apprentissage::AnneeDApprentissage>,
+        #[champ(Terme, FinDApprentissage)]
+        /// Le dernier jour de la periode d'apprentissage par laquelle commence un CDI (C. trav. L. 6222-7).
+        pub fin_d_apprentissage: Option<Jour>,
+        #[champ(Terme, FinDeProfessionnalisation)]
+        /// Le dernier jour de l'action de professionnalisation par laquelle commence un CDI (C. trav. L. 6325-11).
+        pub fin_de_professionnalisation: Option<Jour>,
+        #[champ(Terme, BacPro)]
+        /// Le salarie en professionnalisation a deja un baccalaureat professionnel ou plus (C. trav. D. 6325-15).
+        pub bac_pro: Option<bool>,
+        #[champ(Terme, DiplomePrepare)]
+        pub diplome_prepare: Option<droit::contrat_d_apprentissage::DiplomePrepare>,
         #[champ(Terme, QuotiteContrat)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         pub quotite_contrat: Option<Heures>,
@@ -218,6 +231,10 @@ carte! {
         #[champ(Terme, SalaireMensuel)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         pub salaire_mensuel: Option<MontantUnitaire>,
+        #[champ(Terme, GratificationHoraire)]
+        /// La gratification d'un stagiaire par heure de presence (C. educ. L. 124-6).
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+        pub gratification_horaire: Option<MontantUnitaire>,
         #[champs(
             Terme Emploi => emploi,
             Terme PcsEse => pcs_ese,
@@ -260,6 +277,10 @@ carte! {
         #[champ(Fait, Jours)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         pub jours: Option<Jours>,
+        #[champ(Fait, HeuresDePresence)]
+        /// Les heures ou un stagiaire a ete present ce mois ; vide : ses jours travailles, sept heures par jour (`crate::stage`).
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+        pub heures_de_presence: Option<Heures>,
         #[garde]
         /// UNE CLE GARDEE, QUI N'EST PAS UNE CASE : le taux du cachet que la carte d'un CDDU disait quand aucune ligne de
         /// cachet ne le disait. Aucune case ne le montre ni ne le saisit plus (le taux d'un cachet est celui de sa ligne) ;
@@ -429,7 +450,13 @@ impl Simple for crate::carte::IdDeModele {
 macro_rules! code_simple {
     ($($t:ty),*) => { $( impl Simple for $t { fn simple(&self) -> Option<Valeur> { Some(Valeur::Texte(self.code().to_string())) } } )* };
 }
-code_simple!(droit::natures::MotifDeRecours, droit::natures::MotifDeRupture, droit::natures::ModaliteDuTempsDeTravail, droit::preavis::TransactionEnCours);
+code_simple!(droit::natures::MotifDeRecours, droit::natures::MotifDeRupture, droit::natures::ModaliteDuTempsDeTravail, droit::preavis::TransactionEnCours, droit::contrat_d_apprentissage::DiplomePrepare);
+
+impl Simple for droit::contrat_d_apprentissage::AnneeDApprentissage {
+    fn simple(&self) -> Option<Valeur> {
+        Some(Valeur::Texte(self.nom().to_string()))
+    }
+}
 
 impl Simple for Coefficient {
     fn simple(&self) -> Option<Valeur> {
@@ -492,6 +519,17 @@ impl<'de> Deserialize<'de> for Champ {
 }
 
 impl Carte {
+    /// Un CDI qui commence par un apprentissage ou une professionnalisation : la carte en dit la fin.
+    pub fn commence_par_une_alternance(&self) -> bool {
+        self.fin_d_apprentissage.is_some() || self.fin_de_professionnalisation.is_some()
+    }
+
+    /// Le contrat de cette carte, un CDI, finit-il pendant l'alternance par laquelle il commence ?
+    pub fn finit_en_alternance(&self) -> bool {
+        let alternance = self.fin_d_apprentissage.or(self.fin_de_professionnalisation);
+        matches!((self.fin, alternance), (Some(fin), Some(a)) if fin <= a)
+    }
+
     /// La carte des seuls champs des groupes `g`.
     pub fn du_groupe(&self, g: &[Groupe]) -> Carte {
         let mut c = Carte::default();
@@ -669,6 +707,8 @@ pub struct Prime {
 }
 
 /// Le preavis de la fin du contrat : son genre (`droit::preavis`), et ses jours quand ils sont dits (`null` sinon).
+///
+/// Préavis d'une fin de contrat : son type, S21.G00.63.001, et ses dates, que la carte saisit.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Preavis {

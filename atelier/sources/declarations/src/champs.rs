@@ -808,7 +808,7 @@ fn table() -> R<&'static Table> {
     if let Some(t) = TABLE.get() {
         return Ok(t);
     }
-    socle::forme::livree(&TABLE, include_str!("../../../../logiciel/donnees/champs-base.json"), "La table des cases des fiches, livrée, ne se lit pas : le signaler au développeur.", ranger)?;
+    socle::forme::livree(&TABLE, include_str!("../../../../logiciel/donnees/champs-base.json"), socle::du_logiciel!("La table des cases des fiches, livrée, ne se lit pas."), ranger)?;
     table()
 }
 
@@ -1403,7 +1403,12 @@ pub fn normaliser(c: &Champ, texte: &str) -> R<String> {
         Some(SorteDeCase::Officiel) => {
             let v = ponctuation_propre(&v, [CaseSalarie::Nom, CaseSalarie::Prenom].map(CaseDeFiche::from).contains(&c.cle));
             let v = sans_caracteres_refuses(c, v)?;
-            v.trim_matches(|x| " '.-".contains(x)).to_string()
+            let v = v.trim_matches(|x| " '.-".contains(x));
+            if c.cle == CaseSalarie::LieuNaissance.into() {
+                droit::fiche::LieuNaissance::tenu_dans(v, droit::fiche::LieuNaissance::LONGUEUR)
+            } else {
+                v.to_string()
+            }
         }
         Some(SorteDeCase::Chiffres) => v.chars().filter(|x| !espace(*x)).collect(),
         // Un pays se garde par son code ISO, en capitales.
@@ -1598,6 +1603,15 @@ pub fn departement_du_nir(nir: &str) -> Option<String> {
     let autres = format!("{}{}", tranche(&n, 0, 5), tranche(&n, 7, 13));
     let lisible = (dd.chars().all(|c| c.is_ascii_digit()) && dd != "00") || dd == "2A" || dd == "2B";
     (lisible && autres.chars().all(|c| c.is_ascii_digit())).then_some(dd)
+}
+
+/// LE CODE DE LA COMMUNE DE NAISSANCE QU'UN NIR PORTE (`nir`, saisie en cours) : ses caracteres 6 a 10, le departement
+/// (`departement_du_nir`) et les trois chiffres de la commune (INSEE, schema NIR :
+/// `atelier/reference/sources/insee-nir-siret/`) ; pour une personne nee a l'etranger (99), ceux de son pays. Aucun : le
+/// numero ne se lit pas.
+pub fn commune_du_nir(nir: &str) -> Option<String> {
+    departement_du_nir(nir)?;
+    Some(tranche(&strip(nir).to_uppercase(), 5, 10))
 }
 
 /// LA CLE DU NIR QU'UNE SAISIE EN COURS ECRIT (`nir`, ses blancs de bord otes, en capitales) : celle de ses treize

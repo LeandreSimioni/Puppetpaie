@@ -61,7 +61,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "ce que chaque passage a fait (sauvegarde, retours, signatures, fiches, filet, spectacles_ranges : ceux que 24 mois sans engagement ont rangés dans les archives, annonces : les changements du barème à venir, à la première ouverture après une mise à jour), et les incidents en phrases ; ne refuse jamais",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: ECRAN,
@@ -498,7 +497,7 @@ pub(crate) fn route(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
     let opt = Options::de_la_charge(charge.lire()?);
     let debut = std::time::Instant::now();
     let fait = escalier.par_la_boite(
-        |ctx| Ok(((), les_retours_a_chercher(ctx, &opt, &decider(ctx, &opt, debut)?))),
+        |ctx| Ok(((), les_retours_a_chercher(ctx, &opt, &decider(ctx, &opt)?))),
         |ctx, (), ranges| {
             // Une etape qui ne s'est pas ecrite pendant l'aller ne ferme pas l'ouverture : ce qui est revenu se range, et
             // elle se dit en incident.
@@ -730,6 +729,8 @@ pub struct Trace {
 
 /// UNE ETAPE D'UN PASSAGE ET SA DUREE, telle que la trace la note : ce que l'etape a dit (`dire_l_etape`), et le temps
 /// passe de son entree a sa fin.
+///
+/// Étape d'une ouverture et ce qu'elle a duré : la trace de l'ouverture les porte, dans l'ordre.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EtapeMesuree {
@@ -963,12 +964,15 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
 /// `sauvegarder`), fictive ou non : l'horloge d'une compagnie fictive y joue et y depose (`horloge::rattraper`).
 ///
 pub(crate) fn ouverture(ctx: &Contexte, opt: &Options, clients: Clients<'_>, ranges: Option<RetoursDesCanaux<R<(Releve, ADire)>>>, debut: std::time::Instant) -> R<Ouverture> {
-    let passage = decider(ctx, opt, debut)?;
+    let passage = decider(ctx, opt)?;
     let mut r = ouvrir(ctx, opt, clients, passage, ranges, debut)?;
     // UN FICHIER D'ENGAGEMENTS QUI NE SE LIT PAS (« Vide et illisible ») : son mois le montre et le demande, les autres se
     // lisent ; l'ouverture le dit, une fois par fichier.
     match engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues) {
-        Ok(stock) => r.incidents.extend(stock.fichiers_illisibles().map(|(_, e)| nomme(&ctx.racine, e))),
+        Ok(stock) => {
+            r.incidents.extend(stock.fichiers_illisibles().map(|(_, e)| nomme(&ctx.racine, e)));
+            r.incidents.extend(stock.a_refaire().map(|(o, a)| format!("{} : {}", engagement::etats::qui_de(ctx, o), a.dit())));
+        }
         Err(e) => r.incidents.push(format!("Engagements : {}", nomme(&ctx.racine, &e))),
     }
     Ok(r)
@@ -976,6 +980,12 @@ pub(crate) fn ouverture(ctx: &Contexte, opt: &Options, clients: Clients<'_>, ran
 
 /// CE QUE LE PASSAGE FAIT, decide sur ce que sa marche lit (`decider`) : la marche qui prepare l'aller aux boites
 /// (`les_retours_a_chercher`) et celle de l'ouverture (`ouvrir`) le lisent de la meme fonction.
+///
+/// Ce que le passage de l'ouverture fait, décidé sur ce que sa marche lit : arrêté, la sauvegarde seule, ou entier, et
+/// alors la compagnie lue et ce qu'il fait), par une seule fonction que ses deux marches lisent ; les canaux où elle va
+/// (celui des DSN, celui des DPAE, ou les deux, jamais aucun) ; les retours qu'elle va chercher (la boîte de chaque
+/// canal dont l'accès est posé, ou ce qui a empêché de la lire) ; ce qu'elle en a rapporté, puis rangé, canal par canal
+/// (et l'étape de l'aller.
 enum DecisionDuPassage {
     /// Le passage s'arrete la : son compte rendu dit pourquoi.
     Arrete(Ouverture),
@@ -986,17 +996,11 @@ enum DecisionDuPassage {
     Entier { r: Ouverture, branchement: envois::branchement::Branchement, fictive: bool, copie: bool, sauvegarder: bool, retours: bool, signatures: bool },
 }
 
-/// DECIDER DU PASSAGE (`DecisionDuPassage`), dans sa marche, sur ce qu'elle lit ; `debut` : l'instant ou le passage a
-/// commence.
-fn decider(ctx: &Contexte, opt: &Options, debut: std::time::Instant) -> R<DecisionDuPassage> {
+/// DECIDER DU PASSAGE (`DecisionDuPassage`), dans sa marche, sur ce qu'elle lit.
+fn decider(ctx: &Contexte, opt: &Options) -> R<DecisionDuPassage> {
     let mut r = Ouverture::commence();
-    // UNE VALEUR D'UNE FICHE A SAISIR DE NOUVEAU (`routes::redire`) : rien ne se releve, ne s'inscrit ni ne se sauvegarde
-    // tant que la compagnie n'a pas repondu ; l'ouverture rend la main sans rien ecrire, et le dit.
-    if let Some(phrase) = crate::redire::en_attente(ctx)? {
-        r.manquants.push(phrase);
-        r.duree = debut.elapsed();
-        return Ok(DecisionDuPassage::Arrete(r));
-    }
+    // Une valeur d'une fiche a saisir de nouveau se dit (`routes::redire`), et l'ouverture se fait.
+    r.manquants.extend(crate::redire::en_attente(ctx)?);
     let mut sauvegarder = opt.sauvegarder;
     let mut retours = opt.retours;
     let mut signatures = opt.signatures;
@@ -1080,6 +1084,17 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     match crate::fiches::ranger_les_spectacles_endormis(ctx) {
         Ok(ranges) => r.spectacles_ranges = phrase_des_spectacles_ranges(&ranges).into_iter().collect(),
         Err(e) => r.incidents.push(format!("Spectacles sans engagement : {}", nomme(&ctx.racine, &e))),
+    }
+
+    // UNE PAIE ECRITE QUI NE SE LIT PLUS SE REFAIT DE SA CARTE (`engagement::etats::refaire_les_pages`), a chaque ouverture.
+    let refaites = envois::journal::lu(&ctx.racine).and_then(|j| engagement::etats::refaire_les_pages(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &j.departs));
+    match refaites {
+        Ok(None) => {}
+        Ok(Some(echecs)) => {
+            r.engagements_reecrits = true;
+            r.incidents.extend(echecs.iter().map(|e| format!("Paie à refaire : {}", nomme(&ctx.racine, e))));
+        }
+        Err(e) => r.incidents.push(format!("Paies à refaire : {}", nomme(&ctx.racine, &e))),
     }
 
     // APRES UNE MISE A JOUR, LE LIVRE SE ROUVRE UNE FOIS (`rouvrir_le_livre`), avant que l'horloge d'une fictive ne joue :
@@ -1189,11 +1204,7 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     // LES ECARTS DE CALCUL DES PAIES IMPORTEES qui ne sont pas encore comparees (`import::ecarts::noter`) : une
     // compagnie completee depuis l'import compare celles que le calcul refusait. Ils partent avec les autres incidents.
     // L'ouverture a pu ecrire (les retours ranges, les fiches relevees) : elles se comparent sur ce qu'elle a ecrit.
-    // Tant qu'une valeur attend d'etre saisie de nouveau, rien ne se calcule : elles se comparent a l'ouverture qui suit.
-    if let Err(e) = mur::relu(ctx).and_then(|ecrit| match ecrit.rien_n_attend() {
-        Ok(rien_n_attend) => import::ecarts::noter(&ecrit, rien_n_attend),
-        Err(_) => Ok(0),
-    }) {
+    if let Err(e) = mur::relu(ctx).and_then(|ecrit| import::ecarts::noter(&ecrit)) {
         r.incidents.push(format!("Écarts de calcul de l'import : {}", nomme(&ctx.racine, &e)));
     }
 
@@ -1304,7 +1315,7 @@ fn rouvrir_le_livre(ctx: &Contexte, deja: Option<&compagnie::maj::VersionDuLogic
     }
     let variables = engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let departs = envois::journal::lu(&ctx.racine)?.departs;
-    let echecs = engagement::etats::apres_une_mise_a_jour(ctx, &variables, &departs, crate::redire::preuve(ctx)?)?;
+    let echecs = engagement::etats::apres_une_mise_a_jour(ctx, &variables, &departs)?;
     Ok(Some((courante, echecs)))
 }
 

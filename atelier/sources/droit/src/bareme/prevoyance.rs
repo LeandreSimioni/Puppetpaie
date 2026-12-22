@@ -199,7 +199,7 @@ forme! {
 /// Le catalogue livre.
 pub fn catalogue() -> R<Arc<Catalogue>> {
     static CACHE: OnceLock<Arc<Catalogue>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../../logiciel/donnees/prevoyance-conventionnelle-base.json"), "Le catalogue de la prévoyance de branche livré ne se lit pas : le signaler au développeur.", Ok)
+    socle::forme::livree(&CACHE, include_str!("../../../../../logiciel/donnees/prevoyance-conventionnelle-base.json"), socle::du_logiciel!("Le catalogue de la prévoyance de branche livré ne se lit pas."), Ok)
 }
 
 impl Catalogue {
@@ -296,7 +296,7 @@ pub fn regime(idcc: &Idcc) -> R<Regime> {
     let Some(reg) = c.regime(idcc) else {
         let connues: Vec<&str> = c.conventions.iter().map(|(k, _)| k.as_ref()).collect();
         return Err(socle::echec::refus_avec(
-            "La prévoyance des permanents de cette convention collective n'est pas relevée : le signaler au développeur.",
+            socle::du_logiciel!("La prévoyance des permanents de cette convention collective n'est pas relevée."),
             Lieu {
                 detail: Some(format!(
                     "Prevoyance des permanents : la convention collective {} n'est pas \
@@ -319,7 +319,7 @@ decouvre le jour ou le salarie en a besoin.",
     };
     if reg.applicable == Some(false) {
         return Err(socle::echec::refus_avec(
-            "La prévoyance des permanents de cette convention n'est pas encore vérifiée : le signaler au développeur.",
+            socle::du_logiciel!("La prévoyance des permanents de cette convention n'est pas encore vérifiée."),
             Lieu {
                 detail: Some(format!(
                     "Prevoyance des permanents, convention {} ({}) : les taux sont \
@@ -506,7 +506,7 @@ fn part_t2(b: &Bloc, t2: &Tranche2) -> Taux {
 
 /// Ce qu'un permanent cotise en prevoyance ce mois-la.
 pub fn cotisation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: Option<&Jour>, entreprise: &ChampsEntreprise) -> R<Cotisation> {
-    let idcc = entreprise.idcc.exigee("idcc")?;
+    let idcc = super::la_convention(entreprise)?;
     let reg = a_la_date(regime(idcc)?, fin)?;
     let ent = entreprise.permanent.ouvrir(au_mois).prevoyance_permanents.dite();
     let contrat = ent.is_some_and(|p| p.regime.est_dite());
@@ -644,7 +644,7 @@ pub fn affiliation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: &
         Cotisation::SansRegime | Cotisation::PasDue => return Ok(A::NonAffilie),
         Cotisation::Due { .. } => {}
     }
-    let reg = a_la_date(regime(entreprise.idcc.exigee("idcc")?)?, Some(fin))?;
+    let reg = a_la_date(regime(super::la_convention(entreprise)?)?, Some(fin))?;
     let seuil = seuil(&reg, cadre);
     if seuil <= Anciennete::ZERO {
         return Ok(A::DesLEmbauche);

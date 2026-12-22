@@ -66,7 +66,7 @@ const GESTE: Ecran = Ecran::Geste(Place::ModelesContrat);
 
 /// Une fiche de ce module.
 const fn fiche(route: Route, geste: &'static str, charge: &'static ChargeDuType, exemple: &'static str, rend: &'static str, refus: &'static [Refus], acte: Acte, ecran: Ecran) -> Fiche {
-    Fiche { route, geste, charge, exemple, rend, refus, acte, phrase: 0, ecran, pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee }
+    Fiche { route, geste, charge, exemple, rend, refus, acte, phrase: 0, ecran }
 }
 
 /// Ce que rend un geste qui pose l'ecran des modeles.

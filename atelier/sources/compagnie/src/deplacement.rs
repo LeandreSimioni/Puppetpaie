@@ -85,6 +85,9 @@ const ESSAIS_DU_RENOMMAGE: u32 = 60;
 const VARIABLES_ONEDRIVE: [&str; 3] = ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"];
 
 /// `maj/deplacer.json` : le dossier ou le logiciel va.
+///
+/// Déplacement du logiciel demandé, qui attend de partir : le dossier où il va ; posé en ligne de commande, il part au
+/// lancement suivant, et s'annule.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Demande {
@@ -104,6 +107,9 @@ enum Etape {
 }
 
 /// `deplacement-en-cours.json` : le deplacement que le relais fait, ou qu'un relais reprendra.
+///
+/// Déplacement du logiciel en cours : d'où, où, l'étape écrite avant d'être faite ; tant qu'il est là, rien ne s'ouvre
+/// dans ces deux dossiers ; sa reprise regarde les dossiers, pas seulement l'étape.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DeplacementEnCours {
@@ -391,6 +397,8 @@ fn concerne(de: &Path, vers: &Path, inst: &Path) -> R<bool> {
 }
 
 /// Ce qu'un deplacement en cours est pour une installation.
+///
+/// Ce qu'un déplacement en cours est pour une installation : rien, lu et la nommant, illisible et elle marquée.
 enum Ici {
     /// Il ne la concerne pas, ou il n'y en a pas.
     Rien,

@@ -61,6 +61,7 @@ macro_rules! cle_opaque {
 
 pub mod adhesions;
 pub mod allocation;
+pub mod alternance;
 pub mod annee_de_chomage;
 pub mod apprentissage;
 pub mod arrets;
@@ -93,6 +94,7 @@ pub mod marqueurs;
 pub mod maternite;
 pub mod minima;
 pub mod communes;
+pub mod communes_de_naissance;
 pub mod missions;
 pub mod mobilite;
 pub mod nationalite;
@@ -107,9 +109,12 @@ pub mod preavis;
 pub mod reduction;
 pub mod forme_bareme;
 pub mod source;
+pub mod stage;
 pub mod texte_de_convention;
 pub mod type_de_prime;
 pub mod type_declaration;
+pub mod contrat_d_apprentissage;
+pub mod trop_percu;
 pub mod type_taux_pas;
 pub mod autre_revenu_brut;
 pub mod versement;

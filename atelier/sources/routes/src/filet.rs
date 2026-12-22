@@ -54,7 +54,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"texte":"La phrase de la DSN est coupée.","ecran":"Engagements, novembre 2026","captures":[{"type":"image/png","donnees":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="}]}"#,
         rend: "phrase (combien d'incidents et de captures partiraient), rangs (ce qui part avec le message, mot pour mot, les octets des captures mis à part)",
         refus: &[OPERATION, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         // Le lien « Ce qui part avec votre message » sous la case du message (`LectureDeLaCase`), qui la rend avec ce que
@@ -75,7 +74,6 @@ pub const ROUTES: &[Fiche] = &[
             Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est parti" },
             Refus { classe: Classe::BoiteAbsente, corriger: "poser la boîte courriel (Configuration, Mots de passe), ou envoyer en ticket normal" },
         ],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 0,
         // La boite que rend signalements l'envoie.
@@ -88,7 +86,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"ecran":"Engagements"}"#,
         rend: "titre, les cases du message et des captures, le geste qui l'envoie (sa charge porte ecran), le fil : vos messages, les plus récents d'abord, une poignée (chacun sa question et son jour, et sous elle la réponse de l'éditeur, son jour et « Nouvelle » tant qu'elle n'est pas lue, ou où en est son départ), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (autres : ces messages seuls), en_se_montrant (signalements-lus, quand des réponses ne sont pas lues), reponses_dit, en_cours",
         refus: &[OPERATION, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(Place::Signaler),
@@ -100,7 +97,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "lues (le nombre marqué)",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 0,
         // L'ecran de la boite l'appelle en se montrant (`en_se_montrant`).
@@ -113,7 +109,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"genre":"TypeError","message":"exemple","canal":"erreur","ou_dans_la_page":"paie"}"#,
         rend: "note (vrai : noté), neuve (vrai : sur une ligne neuve, qui partira ; faux : compté sur sa ligne), empreinte",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Note,
         phrase: 0,
         // La page l'appelle d'elle-meme, quand quelque chose casse en elle (`js/tuyau.js`).
@@ -126,7 +121,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "l'écran « Ce qui part chez l'éditeur » : la case qui coupe ou rétablit l'envoi des incidents (diagnostic-regler), le geste qui les efface (incidents-oublier), un rang par sorte d'incident gardée, les plus récentes d'abord, une poignée (« Voir les autres » se déplie sur le reste : autres), chacun se dépliant sur ce qui part de lui (empreinte : un rang par incident, ce qui part, mot pour mot) ; le nombre de paies d'une année et le numéro du poste, tels qu'ils partent, et ce qui part pour demander les messages de l'éditeur (le numéro du poste et sa version)",
         refus: &[OPERATION, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         // Le rang « Ce qui part chez l'éditeur » de la boite (`signalements`) se deplie sur elle, sous « Avancé ».
@@ -139,7 +133,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"actif":true}"#,
         rend: "phrase",
         refus: &[OPERATION, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 0,
         // Sa case, en tete de « Ce qui part chez l'éditeur » (`diagnostic-etat`), qui se coche ou se decoche.
@@ -152,7 +145,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "retires (le nombre), phrase",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 0,
         // Le geste de « Ce qui part chez l'éditeur » (`diagnostic-etat`).
@@ -413,6 +405,14 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for Ve
 
 /// CE QUE REND `diagnostic-etat` : l'ecran « Ce qui part chez l'éditeur » (la liste des incidents gardes, ou un incident
 /// ouvert, tel qu'il part), et sa phrase.
+///
+/// Ce qui part chez l'éditeur, que l'Avancé de « Un problème, une idée ? » déplie : `diagnostic-etat`) : la coche qui
+/// envoie ou non les incidents (`ChargeRegler`), les incidents gardés par sorte (`SorteDIncident` : son empreinte, et
+/// l'instant d'un rejet de DPAE ou de DSN, qui ne se regroupe pas ; son dernier, combien attendent), chacune ouverte
+/// sur ce qui part d'elle, mot pour mot (`ChargeCeQuiPart`, son `empreinte` et son `le`), le geste qui les efface, le
+/// nombre de paies de chaque année et le numéro du poste, tel qu'il part ; les charges des gestes de cet écran
+/// (`ChargeDuCeQuiPart` ; `routes::filet::ChargeCeQuiPart` ; `routes::filet::ChargeRegler` ;
+/// `routes::filet::ChargeDuCeQuiPart` ; `routes::filet::SorteDIncident`.
 #[derive(Debug, Serialize)]
 struct CeQuiPart {
     phrase: Phrase,
@@ -887,7 +887,7 @@ const EN_CAPTURE: Affiche = Affiche::new("Capture…");
 fn case_du_message(nom: &'static str) -> R<CaseDeLaFiche<&'static str>> {
     match ChargeMessage::CHARGE.champs.iter().find(|c| c.champ.nom == nom) {
         Some(c) => Ok(CaseDeLaFiche::simple(nom, c.champ.libelle, c.champ.forme, None)),
-        None => Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : la charge du message n'a pas de champ « {} ».", nom))),
+        None => Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La charge du message n'a pas de champ « {} »."), nom))),
     }
 }
 

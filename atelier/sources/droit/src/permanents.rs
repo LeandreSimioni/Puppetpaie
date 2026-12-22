@@ -656,7 +656,7 @@ impl ProprietesDeSuspension {
     }
 }
 
-const ILLISIBLE: &str = "Les règles des contrats permanents livrées avec le logiciel ne se lisent pas : le signaler au développeur.";
+const ILLISIBLE: &str = socle::du_logiciel!("Les règles des contrats permanents livrées avec le logiciel ne se lisent pas.");
 
 /// LA SEULE LECTURE DE `permanents-base.json` : sa forme.
 pub fn regles() -> R<Arc<Regles>> {
@@ -1354,6 +1354,10 @@ pub fn duree_du_maintien(anciennete: Anciennete) -> R<Vec<crate::maintien::Tranc
 
 /// UN FAIT DE LA FIN QU'UN MOTIF APPELLE (`faits_de_rupture`) : chacun ouvre sa case de la carte, de meme nom
 /// (`engagement::carte::FaitQuiOuvre::DuMotif`).
+///
+/// Fait de la fin qu'un motif appelle : notification, engagement du licenciement, signature de la convention,
+/// transaction, droit à la retraite, préavis non effectué, précarité due, salaire reconstitué, congé parental à temps
+/// partiel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FaitDeRupture {

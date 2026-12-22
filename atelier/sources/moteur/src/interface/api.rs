@@ -126,7 +126,7 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
     let avant = DANS_LA_PAGE.with(|d| d.replace(true));
     // LES COMPTEURS DU GESTE (`socle::compteurs`) : ceux du geste que la route a ouvert sur ce fil.
     let geste_avant = socle::compteurs::du_dernier_geste().numero();
-    let rendu = traiter(racine, nom, charge, lacher);
+    let mut rendu = traiter(racine, nom, charge, lacher);
     let compteurs = socle::compteurs::depuis(geste_avant);
     DANS_LA_PAGE.with(|d| d.set(avant));
     let duree = debut.elapsed();
@@ -165,6 +165,8 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
     } else {
         compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom.nom(), routes::est_une_ecriture(nom), &*notee, duree, compteurs.as_ref(), issue(&rendu));
     }
+    // Le refus s'est-il note comme un incident ? Aucun refus a noter : rien.
+    let mut refus_note: Option<bool> = None;
     if let Some(r) = rendu.refus() {
         if !r.classe.is_some_and(|c| PAS_DES_INCIDENTS.contains(&c)) && nom != Route::IncidentNavigateur {
             // DE QUOI REJOUER LA ROUTE : sa charge mise en forme,
@@ -190,13 +192,31 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
             // Noter l'incident ecrit dans la compagnie : une marche ; il part aussitot, en fond, si l'envoi est coche.
             match routes::marche(|| compagnie::incidents::depuis_exception(racine, r.classe, &r.phrase, None, nom.nom(), detail, trace.as_deref())) {
                 // Un incident qui se repete se compte sur sa ligne (`incidents::Notee`) : il ne relance aucun envoi.
-                Ok(Some(n)) if n.neuve => incidents_en_fond(racine),
-                Ok(Some(_) | None) => {}
-                Err(e) => compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", nom, e.phrase)),
+                Ok(n) => {
+                    if n.as_ref().is_some_and(|n| n.neuve) {
+                        incidents_en_fond(racine);
+                    }
+                    refus_note = Some(n.is_some());
+                }
+                Err(e) => {
+                    compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", nom, e.phrase));
+                    refus_note = Some(false);
+                }
             }
         }
     }
-    rendu
+    // Un refus deja note l'est entier ; une faute dite a sa place dans la reponse se note ici.
+    let note = match refus_note {
+        Some(note) => note,
+        None => {
+            let n = routes::faute::noter(racine, nom, &mut rendu, debut_ms);
+            if n.as_ref().is_some_and(|n| n.neuve) {
+                incidents_en_fond(racine);
+            }
+            n.is_some()
+        }
+    };
+    routes::faute::dire(Some(racine), rendu, note)
 }
 
 /// UNE ROUTE DE L'INSTALLATION (`routes::accueil` : l'accueil des compagnies), servie sans compagnie : l'installation est
@@ -228,5 +248,6 @@ pub fn route_de_l_installation(nom: Route, charge: &Charge) -> Reponse {
     if nom == Route::SignalementEnvoyer && r.est_rendue() {
         routes::en_fond(move || routes::filet::faire_partir_les_messages(&o));
     }
-    r
+    // Sans compagnie, aucun incident ne se note.
+    routes::faute::dire(None, r, false)
 }

@@ -60,6 +60,7 @@ pub mod depots;
 mod archives;
 mod libelles_courts;
 mod historique;
+mod trop_percu;
 pub mod journal_des_gestes;
 pub mod documents;
 mod dossier_salarie;
@@ -81,6 +82,7 @@ mod atmp;
 mod temps;
 pub mod import;
 mod imprevus;
+pub mod faute;
 pub mod filet;
 pub mod etapes;
 pub mod rappels;
@@ -195,11 +197,11 @@ pub fn garde_dans_la_fenetre(route: Route, faire: impl FnOnce() -> Reponse) -> R
 /// logiciel, qui dit la route et ce que la panique a dit, quand elle a dit un texte.
 pub(crate) fn route_tombee(route: Route, panique: &(dyn std::any::Any + Send)) -> Echec {
     let pourquoi = match (panique.downcast_ref::<&str>(), panique.downcast_ref::<String>()) {
-        (Some(s), _) => format!(" ({})", s),
-        (None, Some(s)) => format!(" ({})", s),
+        (Some(s), _) => format!(" ({})", socle::echec::sans_la_fin_du_logiciel(s)),
+        (None, Some(s)) => format!(" ({})", socle::echec::sans_la_fin_du_logiciel(s)),
         (None, None) => String::new(),
     };
-    erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la route {} s'est arrêtée{}.", route, pourquoi))
+    erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La route {} s'est arrêtée{}."), route, pourquoi))
 }
 
 /// `moteur route [--racine R] [--date D]` : la demande lue en sa forme (`Demande::lire`), sans ses secrets
@@ -282,7 +284,7 @@ fn apres_l_ecriture(o: &Options, route: Route, rendu: R<Rendu>) -> R<Rendu> {
     let rendu = rendu?;
     let _geste = socle::forme::geste();
     let noter = |e| affiches_qui_ne_se_refont_pas(route, e);
-    let suivis = ouvrir(o, route, None).and_then(|ctx| Ok((etat_garde::mois_suivis(&ctx.racine)?, ctx)));
+    let suivis = ouvrir(o, None).and_then(|ctx| Ok((etat_garde::mois_suivis(&ctx.racine)?, ctx)));
     match suivis {
         // Chaque mois se refait seul : celui qui ne se refait pas ne retient pas les autres.
         Ok((mois_suivis, ctx)) => mois_suivis.into_iter().filter_map(|m| mois::refaire_les_affiches(&ctx, m, None).err()).for_each(noter),
@@ -309,7 +311,7 @@ pub fn marche<T>(f: impl FnOnce() -> T) -> T {
 /// « Pour demarrer » s'il la bloque (`avec_ce_qui_manque`, sur la compagnie rouverte) ; une compagnie qui ne se rouvre
 /// pas laisse le refus tel quel, et dit pourquoi a sa suite.
 fn servir_en_escalier(o: &Options, route: Route, charge: &Charge, f: EnEscalier) -> R<Rendu> {
-    let escalier = guichet::Escalier::Route { options: o, route, mois: charge.mois()? };
+    let escalier = guichet::Escalier::Route { options: o, mois: charge.mois()? };
     match f(&escalier, charge) {
         Err(e) if bloque_au_demarrage(route, &e) => Err(escalier.marche_apres(|ctx| match ctx {
             Ok(ctx) => avec_ce_qui_manque(ctx, e),
@@ -420,21 +422,21 @@ fn servir(o: &Options, route: Route, charge: &Charge, f: Option<EnUneMarche>) ->
         return catalogue::route(route, charge);
     }
     let f = f.ok_or_else(|| enveloppe::route_inconnue(route.nom()))?;
-    let ctx = ouvrir(o, route, charge.mois()?)?;
+    let ctx = ouvrir(o, charge.mois()?)?;
     f(&Porte { route, ctx: &ctx, options: o }, charge).map_err(|e| match bloque_au_demarrage(route, &e) {
         true => avec_ce_qui_manque(&ctx, e),
         false => e,
     })
 }
 
-/// LA COMPAGNIE QUE LA ROUTE `route` OUVRE, et le barrage d'une valeur a saisir de nouveau (`service::contexte_de_la_route`).
+/// LA COMPAGNIE QU'UNE ROUTE OUVRE (`service::contexte_de_la_route`).
 /// UNE ROUTE QUI PORTE UN MOIS LIT LA CONFIGURATION DE CE MOIS (`Contexte::du_mois`) : sa paie, sa DSN et ses documents
 /// se font sous les valeurs qui valaient alors, jamais sous celles d'aujourd'hui. Un mois qui ne se lit pas refuse la
 /// route, rien ne s'ecrit.
-pub(crate) fn ouvrir(o: &Options, route: Route, mois: Option<socle::mois::Mois>) -> R<droit::contexte::Contexte> {
+pub(crate) fn ouvrir(o: &Options, mois: Option<socle::mois::Mois>) -> R<droit::contexte::Contexte> {
     socle::compteurs::mesurer(socle::compteurs::Etape::OuvrirLaCompagnie, || match mois {
-        Some(m) => contexte_de_la_route(o, route)?.du_mois(m),
-        None => contexte_de_la_route(o, route),
+        Some(m) => contexte_de_la_route(o)?.du_mois(m),
+        None => contexte_de_la_route(o),
     })
 }
 
@@ -472,6 +474,10 @@ type EnUneMarche = fn(&Porte, &Charge) -> R<Rendu>;
 type EnEscalier = fn(&guichet::Escalier, &Charge) -> R<Rendu>;
 
 /// CE QUE LA PORTE SERT D'UNE ROUTE : sa fonction, dont le type dit si elle se sert en une marche ou en escalier.
+///
+/// Ce que la porte sert d'une route : sa fonction, en une marche, ou en escalier, qui va à un organisme hors de toute
+/// marche et prend ses marches par l'escalier (une route de la compagnie : `deposer`, `demander-taux`, `ouverture`,
+/// `suivre-depot`, `bilan-repetition`, `arret-signaler`, `fin-contrat-signaler`).
 enum Service {
     EnUneMarche(EnUneMarche),
     EnEscalier(EnEscalier),
@@ -535,6 +541,7 @@ fn aiguillage(route: Route) -> Option<Service> {
         _ if dans(import::ROUTES) => M(import::route),
         _ if dans(archives::ROUTES) => M(archives::route),
         _ if dans(historique::ROUTES) => M(historique::route),
+        _ if dans(trop_percu::ROUTES) => M(trop_percu::route),
         _ if dans(journal_des_gestes::ROUTES) => M(journal_des_gestes::route),
         // L'Historique d'un mois : ses documents, ses envois et leurs retours, lus (lecture seule).
         _ if dans(crate::historique_mois::ROUTES) => M(crate::historique_mois::route),

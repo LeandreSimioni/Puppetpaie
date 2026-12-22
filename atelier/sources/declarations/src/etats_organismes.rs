@@ -85,7 +85,7 @@ struct Cumul {
     part_pat: Montant,
 }
 
-/// Ce qui est du a chaque organisme, rubrique par rubrique.
+/// Ce qui est du a chaque organisme, rubrique par rubrique, chacune sous son nom d'aujourd'hui (`LigneEncaissee::nom`).
 pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let regroupement = match d.regroupement {
         Some(r @ (RegroupementDEtat::Organisme | RegroupementDEtat::Mois)) => r,
@@ -113,6 +113,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         }
     };
     let mut a_repartir = engagement::encaissements::ARepartirDeLaPeriode::default();
+    let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
     let mut lecture = Lecture::nouvelle(ctx, &d.departs, &d.porteurs);
     let mut cumul: Vec<Cumul> = Vec::new();
     let mut partagees: BTreeSet<String> = BTreeSet::new();
@@ -159,6 +160,9 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut sans_bulletin: BTreeSet<Mois> = BTreeSet::new();
     for m in p.mois.clone() {
         let Some(orgs) = &orgs else { break };
+        if let engagement::taxe_apprentissage::TaxeDuMois::PasEtablie(phrase) = exoneres.taxe(m)? {
+            avert.push(phrase);
+        }
         for paie in lecture.paies(m)?.iter() {
             if paie.importee().is_some() && paie.cotisations().is_empty() {
                 sans_bulletin.insert(m);
@@ -166,7 +170,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             }
             // Chaque ligne va a l'organisme qui l'encaisse, chacune de ses parts au sien ; les lignes de ses rappels de
             // salaire suivent celles de la paie.
-            let lignes = match paie.encaissements(ctx, orgs) {
+            let lignes = match paie.encaissements(ctx, orgs, &exoneres) {
                 Ok(l) => l,
                 // Une panne n'est pas le refus d'une paie : elle remonte avec sa classe.
                 Err(e) if !e.dit_un_manque() => return Err(e),
@@ -177,7 +181,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             };
             let rg_de_la_paie = paie.validee().and_then(|v| v.reduction_generale.as_ref());
             for enc_ligne in &lignes {
-                let (c, parts) = (&enc_ligne.ligne, &enc_ligne.parts);
+                let (c, nom_dit, parts) = (&enc_ligne.ligne, &enc_ligne.nom, &enc_ligne.parts);
                 // Une ligne d'un bulletin importe que l'import n'a pas qualifiee n'a pas de code.
                 let id = match &enc_ligne.cle {
                     Some(k) => k.as_str(),
@@ -218,7 +222,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                         // taux salarial de la ligne pour celui qui en porte la part salariale.
                         None => {
                             if parts.len() > 1 && e.taux.is_some() {
-                                partagees.insert(c.libelle().to_string());
+                                partagees.insert(nom_dit.clone());
                             }
                             let base = match e.base {
                                 Some(b) => Some(BaseDeCotisation::Montant(b)),
@@ -232,14 +236,14 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                                 None => c.taux_salarie(),
                                 Some(_) => e.salarie.and(c.taux_salarie()),
                             };
-                            ajouter(m, &nom, id, c.libelle(), base, taux_sal, e.salarie, taux_pat, e.employeur)?
+                            ajouter(m, &nom, id, nom_dit, base, taux_sal, e.salarie, taux_pat, e.employeur)?
                         }
                         Some(quoi) => {
                             // Une part d'une ligne (pas celle de la reduction generale, qui a sa propre phrase).
                             if e.taux.is_some() {
-                                partagees.insert(c.libelle().to_string());
+                                partagees.insert(nom_dit.clone());
                             }
-                            ajouter(m, &nom, id, &format!("{} — {}", c.libelle(), quoi), e.base.map(BaseDeCotisation::Montant), None, e.salarie, e.taux, e.employeur)?
+                            ajouter(m, &nom, id, &format!("{} — {}", nom_dit, quoi), e.base.map(BaseDeCotisation::Montant), None, e.salarie, e.taux, e.employeur)?
                         }
                     }
                 }
@@ -535,6 +539,7 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut avert = Vec::new();
     let (taux, plancher, plafond) = (fp.taux, fp.plancher, fp.plafond);
     let mut par_an: Vec<(Annee, usize, Montant)> = Vec::new();
+    let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
     let orgs = mur::organismes(ctx).map_err(|e| e.reclasser(Classe::Refuse))?;
     let (des_mois, non_rangees) = paies_des_mois(ctx, &p, &mut avert, d)?;
     // UNE ANNEE DONT UNE PAIE EST MISE DE COTE (`engagement::etats::PaieDeCote`, dite dans `avert`) : sa tranche A ne se
@@ -563,7 +568,7 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 &ctx_d_origine
             };
             let nic = droit::bareme::etablissement_de(&ctx_p.entreprise, q.salarie()).map_err(|e| e.reclasser(Classe::Refuse))?;
-            let bar = crate::dsn::bar_du(ctx_p, &orgs, &nic, periode).map_err(|e| e.reclasser(Classe::Refuse))?;
+            let bar = crate::dsn::bar_du(ctx_p, &orgs, &nic, periode, &exoneres).map_err(|e| e.reclasser(Classe::Refuse))?;
             let plafonnee = droit::base_assujettie::BaseAssujettie::BrutePlafonnee;
             match q {
                 engagement::etats::PaieDuMois::Validee(v) => {
@@ -724,7 +729,7 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             tranches
                 .iter()
                 .find(|x| eff.is_none_or(|e| x.jusqu_a.is_none_or(|j| e <= j)))
-                .ok_or_else(|| socle::echec::cle("Le barème de l'année est incomplet : le signaler au développeur.", "tranches").reclasser(Classe::DefautDuLogiciel))
+                .ok_or_else(|| socle::echec::cle(socle::du_logiciel!("Le barème de l'année est incomplet."), "tranches").reclasser(Classe::DefautDuLogiciel))
                 .map(|x| x.taux)
         };
         let taux_p = match masse_permanents.est_nul() {

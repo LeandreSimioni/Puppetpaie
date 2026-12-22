@@ -372,7 +372,7 @@ impl SortiesDuMois {
     /// `a_ouvrir`, dans l'archive d'une annee close comme en vrac. Un chemin qui ne vient pas de cette porte est un
     /// defaut du logiciel.
     pub fn rendu(racine: &Path, p: &Path) -> R<CheminRelatif> {
-        let defaut = || socle::refus!("Défaut du logiciel : {} n'est pas une pièce des sorties d'un mois.", p.display()).reclasser(Classe::DefautDuLogiciel);
+        let defaut = || socle::refus!(socle::du_logiciel!("{} n'est pas une pièce des sorties d'un mois."), p.display()).reclasser(Classe::DefautDuLogiciel);
         if p.starts_with(racine) {
             return CheminRelatif::sous(racine, p).map_err(|_| defaut());
         }

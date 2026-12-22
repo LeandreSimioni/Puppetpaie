@@ -45,6 +45,12 @@ pub fn compte(n: usize, un: &str, pluriel: &str) -> String {
 
 /// UNE COLONNE D'UN TABLEAU RENDU, telle que la page la dessine : son en-tete, a droite (un nombre, un montant), discrete
 /// (ce qui precise la ligne : le spectacle d'une ligne du livre, le nombre de bulletins d'un total).
+///
+/// Colonne d'un tableau qu'une route rend à l'écran : son en-tête, à droite pour un nombre, discrète pour ce qui
+/// précise la ligne, les parties qu'elle tient dans un tableau qui se saisit, la colonne d'un fichier tel qu'il est
+/// écrit, `fichier`, la marque de la colonne de ce que vise la personne : le livre de paie des Exports, les lignes du
+/// bulletin d'une carte importée ; pas une colonne d'un état exporté, `documents::tableaux_export::Colonne`, que sa clé
+/// d'état et son genre font.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct ColonneRendue {
     pub libelle: std::borrow::Cow<'static, str>,
@@ -110,6 +116,9 @@ impl ColonneRendue {
 /// pas), ses colonnes, ses rangees, chacune ses cellules deja dites, et, quand des rangees s'y saisissent, la case
 /// qu'elles portent (`saisie`). Replie (`replie`), il se montre ferme sous ce qu'il dit, et s'ouvre d'un clic (les ordres
 /// de telepaiement d'une DSN).
+///
+/// Tableau qu'une route rend à l'écran : son titre s'il en a un, ses colonnes, ses rangées : le livre de paie des
+/// Exports, les lignes du bulletin d'une carte importée, les paies de `droits-des-pieces`.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct TableauRendu {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -298,6 +307,14 @@ impl TableauRendu {
 /// UNE RANGEE D'UN TABLEAU RENDU : ce qu'elle est (`SorteDeRangee`), ses cellules deja dites, une par colonne (une
 /// cellule qui ne dit rien est `None` : la page n'y pose rien), et, dans un tableau qui se saisit, son rang dans la case
 /// (`saisie` : ses parties s'y saisissent, sous les colonnes qui les tiennent ; aucun : elle ne se saisit pas).
+///
+/// Rangée d'un tableau qu'une route rend à l'écran : ce qu'elle est : une ligne, le sous-total d'un groupe, le total
+/// général, le titre d'une partie ; ses cellules déjà dites, une par colonne ; ce que dit le « i » d'une cellule, quand
+/// on l'ouvre, `infos` ; ce que dit une cellule, écrit devant elle, `legendes` ; dans un tableau qui se saisit, son
+/// rang dans la case) ; la sorte d'une rangée, la même pour un état exporté : une ligne, le **détail** d'une ligne (une
+/// paie sous le virement qui la compte, que la réponse de la route porte sous sa ligne, `detail`, que le PDF et le
+/// classeur écrivent en gris et en retrait, et que le CSV et le TSV disent dans leur colonne « Rangée »), un
+/// sous-total, le total général.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct RangeeRendue {
     pub sorte: SorteDeRangee,

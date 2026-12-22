@@ -67,7 +67,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "tant que l'installation n'a pas accepté les conditions d'utilisation : elles seules (conditions — leur version —, phrase, et l'écran : un rang par partie, le geste J'accepte, conditions-accepter) ; acceptées : compagnies (id, nom, lieu, chemin — le --racine de ses routes —, reelle, remise_a_zero, a_telecharger — une fictive livrée pas encore là : fictives-telecharger la pose —, couleur), a_garder (les compagnies créées en démo), phrase, phrases (une par compagnie), auteur (phrase, nom, adresse), et l'écran : ses tuiles (chacune son nom, son lieu, sa tête, le geste de son clic, ses gestes : couleur, remettre à zéro ; le « + », qui ouvre compagnie-a-ajouter)",
         refus: &[FORME, OPERATION, ILLISIBLE, DISQUE, ABSENT],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 80,
         ecran: Ecran::Rendu(Place::Accueil),
@@ -79,7 +78,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "phrase, apres (rouvrir : l'accueil se relit, avec ses compagnies)",
         refus: &[DISQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 80,
         ecran: Ecran::Geste(Place::Accueil),
@@ -91,7 +89,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r##"{"compagnie":"cie:la-compagnie","couleur":"#2E5A7D"}"##,
         rend: "couleur, phrase",
         refus: &[MANQUE, Refus { classe: Classe::Refuse, corriger: "une couleur #RRGGBB, une compagnie réelle ; rien n'est écrit" }],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 80,
         ecran: Ecran::Geste(Place::Accueil),
@@ -103,7 +100,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"compagnie":"fictive:fictive-essai"}"#,
         rend: "phrase, fini, recus, attendus, progression ; pas finie (elle se télécharge), apres (attendre) : la refaire dans relire_ms ; moteur route attend la fin",
         refus: DE_LA_FICTIVE,
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 140,
         ecran: Ecran::Geste(Place::Accueil),
@@ -115,7 +111,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"compagnie":"fictive:fictive-essai"}"#,
         rend: "phrase, fini, recus, attendus, progression ; pas finie (elle se télécharge), apres (attendre) : la refaire dans relire_ms ; moteur route attend la fin ; finie, apres (ouvrir) et ouvrir (la compagnie, que la fenêtre ouvre)",
         refus: DE_LA_FICTIVE,
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 140,
         ecran: Ecran::Geste(Place::Accueil),
@@ -127,7 +122,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"garder":["fictive:ajoutee-demo"]}"#,
         rend: "gardees, supprimees, erreurs, phrase",
         refus: &[Refus { classe: Classe::Refuse, corriger: "une compagnie créée en démo ; rien n'a changé" }],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 200,
         // L'accueil d'un poste la rend en geste tant qu'il reste des compagnies creees en demo.
@@ -140,7 +134,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "phrase, etape, texte, detail, barre, progression, en_cours, relire_ms (la relire dans ce délai ; null : elle se tait), redemarrer (le clic est offert : le geste redemarrer de la fenêtre), version, exigee, installee ; un programme qui ne cherche pas (moteur route) n'a rien à dire",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 80,
         // L'indicateur du pied, a l'accueil comme dans une compagnie (`js/mise-a-jour.js`, par la porte `maj` du plan).
@@ -203,6 +196,12 @@ charge! {
 }
 
 /// Une compagnie de l'accueil, telle qu'une tuile la montre.
+///
+/// Une compagnie de l'accueil, telle que sa tuile la montre : la charge d'un geste de l'accueil (une compagnie, une
+/// provenance, une venue, rien) ; ce que les cases des gestes de l'accueil montrent d'abord (la couleur d'une
+/// compagnie, les compagnies de la démo à garder) et ce qu'elles offrent ; la réponse d'un téléchargement de fictive,
+/// qui attend tant qu'il n'a pas fini et l'ouvre ensuite ; `ChargeDeLAccueil` ; `ValeursDeLAccueil` ; `ChoixDeLAccueil`
+/// ; `Telechargee`.
 #[derive(Debug, Serialize)]
 pub struct Tuile {
     pub id: IdDeCompagnie,

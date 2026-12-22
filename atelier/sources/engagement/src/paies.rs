@@ -22,6 +22,8 @@ use crate::paie_ecrite::PaieEcrite;
 use crate::stock::{self, Dossier, FichierDuStock, Objet, Tenu, VersionDeLEngagement};
 use socle::mois::Mois;
 use socle::echec::R;
+use socle::forme::ValeurIllisible;
+use std::borrow::Cow;
 
 /// Le dossier des paies, sous les donnees de la compagnie.
 pub(crate) const DOSSIER: socle::fichiers::NomDeFichier = socle::fichiers::NomDeFichier::du_moteur("paies");
@@ -46,6 +48,13 @@ impl FichierDuStock for FichierDesPaies {
             Tenu::Engagements(_) | Tenu::Apports(_) => None,
         }
     }
+    /// Chaque entree a part (`Entree::sauvee`) : une page qui ne se lit plus ne ferme pas les autres paies du mois.
+    fn sauver(v: &ValeurIllisible) -> Option<FichierDesPaies> {
+        if !v.n_a_que(&["mois", "paies"]) {
+            return None;
+        }
+        Some(FichierDesPaies { mois: v.sous("mois")?.lue()?, paies: v.sous("paies")?.liste()?.iter().map(Entree::sauvee).collect::<Option<_>>()? })
+    }
 }
 
 /// Le dossier de ce que les paies apportent a l'annee, sous les donnees de la compagnie.
@@ -53,6 +62,11 @@ pub(crate) const APPORTS: socle::fichiers::NomDeFichier = socle::fichiers::NomDe
 
 /// LE FICHIER DE CE QUE LES PAIES D'UN MOIS APPORTENT A L'ANNEE : une entree par engagement dont le chapitre present du
 /// mois est ecrit, page qui porte son apport ou refus.
+///
+/// Le fichier des apports d'un mois : `apports/AAAA-MM.json`), tiré du fichier de ses paies par la seule fonction qui
+/// l'écrit (`paies::ecrire`) : pour chaque contrat, l'apport de sa page présente ou le refus de son chapitre, et son
+/// versement de rappels ; un mois payé sans lui (une compagnie d'avant) s'écrit à la marche d'après la mise à jour
+/// (`etats::donner_leur_apport_aux_pages`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct FichierDesApports {
@@ -110,6 +124,10 @@ struct Entree {
     /// fichier ecrit sans elle se lit vide.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     sans: BTreeSet<VersionDeLEngagement>,
+    /// LES PAIES DES VERSIONS PASSEES QUI NE SE LISENT PLUS, telles que le fichier les portait : ce qui en a besoin refuse,
+    /// pour cette version seule. Vide, il ne s'ecrit pas.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    illisibles: BTreeMap<VersionDeLEngagement, ValeurIllisible>,
     /// LE VERSEMENT DE RAPPELS DE CE MOIS, apres la fin du contrat (`rappel::Versement`) : une entree qui l'a n'a pas de
     /// paie du mois. Un fichier ecrit sans elle se lit vide.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -119,25 +137,92 @@ struct Entree {
 impl Entree {
     /// LA PAIE DES VERSIONS `dans` : celle de la premiere d'entre elles qui a garde la sienne ou n'en avait pas (`sans`),
     /// sinon la page presente. Une version passee ne garde sa paie que la ou la version suivante la change
-    /// (`garder_la_version`) : ailleurs, sa paie est celle de la suivante.
-    fn paie_des_versions(&self, dans: impl std::ops::RangeBounds<VersionDeLEngagement> + Clone) -> Option<&PaieEcrite> {
-        let gardee = self.versions.range(dans.clone()).next().map(|(v, p)| (*v, Some(p)));
-        let sans = self.sans.range(dans).next().map(|v| (*v, None));
-        match [gardee, sans].into_iter().flatten().min_by_key(|(v, _)| *v) {
+    /// (`garder_la_version`) : ailleurs, sa paie est celle de la suivante. Refus : celle-la ne se lit plus (`plus_lisible`).
+    fn paie_des_versions(&self, dans: impl std::ops::RangeBounds<VersionDeLEngagement> + Clone) -> R<Option<Cow<'_, PaieEcrite>>> {
+        let gardee = self.versions.range(dans.clone()).next().map(|(v, p)| (*v, Ok(Some(Cow::Borrowed(p)))));
+        let sans = self.sans.range(dans.clone()).next().map(|v| (*v, Ok(None)));
+        // Une page qu'une version du logiciel ne lisait plus, celle-ci la lit peut-etre.
+        let illisible = self.illisibles.range(dans).next().map(|(v, x)| {
+            let lue = x.lue::<PaieEcrite>().ok_or_else(|| {
+                socle::echec::erreur(socle::echec::Classe::PaiePartieIllisible, "la paie d'une version déjà partie ne se lit plus. Écrire à l'éditeur, « Un problème, une idée ? » : elle est gardée telle quelle dans le fichier.")
+            });
+            (*v, lue.map(|p| Some(Cow::Owned(p))))
+        });
+        match [gardee, sans, illisible].into_iter().flatten().min_by_key(|(v, _)| *v) {
             Some((_, p)) => p,
-            None => self.presente.as_ref().and_then(Chapitre::ecrite),
+            None => match &self.presente {
+                Some(Chapitre::Refus { refus }) if refus.page.is_some() => Err(refus.echec()),
+                c => Ok(c.as_ref().and_then(Chapitre::ecrite).map(Cow::Borrowed)),
+            },
         }
     }
 
     /// La paie de ce mois de la version passee `n`.
-    fn de_la_version(&self, n: VersionDeLEngagement) -> Option<&PaieEcrite> {
+    fn de_la_version(&self, n: VersionDeLEngagement) -> R<Option<Cow<'_, PaieEcrite>>> {
         self.paie_des_versions(n..)
     }
 
     /// La paie de ce mois des versions d'apres `n` : celle que `n` aurait si elle n'avait pas garde la sienne.
-    fn apres_la_version(&self, n: VersionDeLEngagement) -> Option<&PaieEcrite> {
+    fn apres_la_version(&self, n: VersionDeLEngagement) -> R<Option<Cow<'_, PaieEcrite>>> {
         self.paie_des_versions((std::ops::Bound::Excluded(n), std::ops::Bound::Unbounded))
     }
+
+    /// L'ENTREE ECRITE `v`, dont une paie ne se lit plus : sa page presente devient le refus qui la garde telle quelle
+    /// (`RefusDuChapitre::page`), celle d'une version passee se met a part (`illisibles`). `None` : le reste ne se lit pas
+    /// (son salarie, son numero, un versement de rappels), et le fichier se refuse.
+    fn sauvee(v: &ValeurIllisible) -> Option<Entree> {
+        if let Some(e) = v.lue() {
+            return Some(e);
+        }
+        if !v.n_a_que(&["salarie", "numero", "presente", "versions", "sans", "illisibles", "versement"]) {
+            return None;
+        }
+        fn ou_rien<T: serde::de::DeserializeOwned>(v: Option<ValeurIllisible>, rien: T) -> Option<T> {
+            match v {
+                Some(x) => x.lue(),
+                None => Some(rien),
+            }
+        }
+        let presente = v.sous("presente").map(|p| match p.lue::<Chapitre>() {
+            Some(c) => c,
+            None => Chapitre::Refus { refus: RefusDuChapitre { page: Some(p), ..RefusDuChapitre::sans_lieu(plus_lisible()) } },
+        });
+        let mut illisibles: BTreeMap<VersionDeLEngagement, ValeurIllisible> = ou_rien(v.sous("illisibles"), BTreeMap::new())?;
+        let mut versions = BTreeMap::new();
+        for (n, p) in ou_rien::<BTreeMap<VersionDeLEngagement, ValeurIllisible>>(v.sous("versions"), BTreeMap::new())? {
+            match p.lue::<PaieEcrite>() {
+                Some(lue) => {
+                    versions.insert(n, lue);
+                }
+                None => {
+                    illisibles.insert(n, p);
+                }
+            }
+        }
+        Some(Entree {
+            salarie: v.sous("salarie")?.lue()?,
+            numero: v.sous("numero")?.lue()?,
+            presente,
+            versions,
+            sans: ou_rien(v.sous("sans"), BTreeSet::new())?,
+            illisibles,
+            versement: ou_rien(v.sous("versement"), None)?,
+        })
+    }
+}
+
+/// LA PAIE ECRITE QUI NE SE LIT PLUS : l'ouverture du logiciel la refait de sa carte (`etats::refaire_les_pages`).
+fn plus_lisible() -> socle::echec::Echec {
+    socle::echec::erreur(socle::echec::Classe::ChapitreARecalculer, "la paie écrite ne se lit plus. Fermer et rouvrir le logiciel : il la refait depuis la carte.")
+}
+
+/// LA PAIE ECRITE QUI NE SE REFAIT PAS A L'IDENTIQUE : le calcul d'aujourd'hui ne redonne pas ce qui s'en lit encore. Elle
+/// reste telle quelle ; la recalculer change peut-etre ce qui est parti, et c'est la personne qui le dit.
+pub(crate) fn ne_se_refait_pas() -> socle::echec::Echec {
+    socle::echec::erreur(
+        socle::echec::Classe::ChapitreARecalculer,
+        "la paie écrite ne se lit plus en entier, et le calcul d'aujourd'hui ne la redonne pas. « Modifier l'engagement » la recalcule, et dit ce qui se refait de ce qui est parti.",
+    )
 }
 
 /// UN CHAPITRE ECRIT (un mois de l'engagement) : sa page, la paie calculee et ecrite ; ou le refus de son calcul, ecrit a
@@ -154,6 +239,10 @@ pub enum Chapitre {
 /// LE REFUS DU CALCUL D'UN CHAPITRE, tel qu'il s'ecrit a la place de sa page : sa phrase, sa classe, ce qu'il met a part
 /// (`socle::echec::Lieu`) et le jour ou il s'est ecrit. Seul un refus d'une case ou du bareme livre
 /// (`Echec::refuse_un_chapitre`) s'ecrit ainsi ; le reste remonte. Il se recalcule quand ce qui le touche change, comme une page.
+///
+/// Le refus du calcul d'un chapitre, écrit à la place de sa page : sa phrase, sa classe, son lieu et le jour où il
+/// s'est écrit ; la lecture du mois le dit sur la carte de ce chapitre, un document de ce mois refuse en le nommant
+/// (`Chapitre::page`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RefusDuChapitre {
@@ -164,7 +253,12 @@ pub struct RefusDuChapitre {
     lieu: Option<socle::echec::Lieu>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     case: Option<droit::fiche::CaseARemplir>,
-    ecrit_le: socle::date::Jour,
+    /// Absent : le refus d'une page qui ne se lit plus, qu'une lecture rend.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    ecrit_le: Option<socle::date::Jour>,
+    /// LA PAGE QUI NE SE LIT PLUS, telle que le fichier la portait ; absente : le refus d'un calcul.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    page: Option<ValeurIllisible>,
 }
 
 impl Chapitre {
@@ -176,6 +270,36 @@ impl Chapitre {
             Ok(p) => Ok(Chapitre::Page(p)),
             Err(e) if e.refuse_un_chapitre() => RefusDuChapitre::de(e, jour).map(|refus| Chapitre::Refus { refus }),
             Err(e) => Err(e),
+        }
+    }
+
+    /// Sa page qui ne se lit plus, telle que le fichier la porte ; `None` : elle se lit, ou son calcul a refuse.
+    pub(crate) fn illisible(&self) -> Option<&ValeurIllisible> {
+        match self {
+            Chapitre::Refus { refus } => refus.page.as_ref(),
+            Chapitre::Page(_) => None,
+        }
+    }
+
+    /// LA PAGE `page` QUI NE SE LIT PLUS, REFAITE PAR LE CALCUL `p` DE SON MOIS : ce qui s'en lit reste tel qu'il est ecrit,
+    /// ses numeros compris, et seul ce qui ne se lit plus prend la valeur du calcul (`ValeurIllisible::completee`). `None` :
+    /// rien ne s'en lit, ou un de ses numeros est perdu, que le calcul ne sait pas.
+    pub(crate) fn page_refaite(page: &ValeurIllisible, p: &PaieEcrite) -> Option<PaieEcrite> {
+        let f = page.completee(p)?;
+        let ecrit = |cle: &str| page.sous(cle).is_some();
+        (f.bulletin.is_some() == ecrit("bulletin") && f.ce.is_some() == ecrit("ce") && f.rectifie.is_some() == ecrit("rectifie")).then_some(f)
+    }
+
+    /// Le bulletin parti que porte la page `page` qui ne se lit plus, si son numero se lit.
+    pub(crate) fn bulletin_de(page: &ValeurIllisible) -> Option<crate::numeros::NumeroDeBulletin> {
+        ["bulletin", "rectifie"].iter().find_map(|cle| page.sous(cle)?.lue())
+    }
+
+    /// Le refus d'un calcul garde la page `page` qui ne se lit plus : le calcul suivant la refera.
+    pub(crate) fn gardant(self, page: &ValeurIllisible) -> Chapitre {
+        match self {
+            Chapitre::Refus { refus } => Chapitre::Refus { refus: RefusDuChapitre { page: Some(page.clone()), ..refus } },
+            c => c,
         }
     }
 
@@ -210,7 +334,12 @@ impl RefusDuChapitre {
             },
             Some(APart::Case(_)) => return Err(e),
         };
-        Ok(RefusDuChapitre { phrase: e.phrase, classe: e.classe, lieu, case, ecrit_le: jour })
+        Ok(RefusDuChapitre { lieu, case, ecrit_le: Some(jour), ..RefusDuChapitre::sans_lieu(e) })
+    }
+
+    /// Le refus `e`, sa phrase et sa classe seules.
+    fn sans_lieu(e: socle::echec::Echec) -> RefusDuChapitre {
+        RefusDuChapitre { phrase: e.phrase, classe: e.classe, lieu: None, case: None, ecrit_le: None, page: None }
     }
 
     /// Le refus, rendu tel qu'il s'est ecrit.
@@ -265,10 +394,10 @@ fn ecrire(racine: &std::path::Path, o: &Objet, mois: Mois, change: impl FnOnce(&
     let place = f.paies.iter().position(|e| e.salarie == salarie && e.numero == numero);
     let mut e = match place {
         Some(i) => f.paies[i].clone(),
-        None => Entree { salarie, numero, presente: None, versions: BTreeMap::new(), sans: BTreeSet::new(), versement: None },
+        None => Entree { salarie, numero, presente: None, versions: BTreeMap::new(), sans: BTreeSet::new(), illisibles: BTreeMap::new(), versement: None },
     };
     change(&mut e);
-    let vide = e.presente.is_none() && e.versions.is_empty() && e.sans.is_empty() && e.versement.is_none();
+    let vide = e.presente.is_none() && e.versions.is_empty() && e.sans.is_empty() && e.illisibles.is_empty() && e.versement.is_none();
     match (place, vide) {
         (Some(i), true) => {
             f.paies.remove(i);
@@ -286,7 +415,7 @@ fn ecrire(racine: &std::path::Path, o: &Objet, mois: Mois, change: impl FnOnce(&
 
 /// CE QUE LES PAIES DU FICHIER `f` APPORTENT A L'ANNEE devient le fichier des apports de son mois (`FichierDesApports`),
 /// copie de chaque chapitre present (l'apport de sa page, ou son refus ; une page sans apport n'en a pas) et de chaque
-/// versement de rappels. Il ne s'ecrit que s'il change.
+/// versement de rappels. Il ne s'ecrit que s'il change, ou s'il ne se lit plus : tout ce qu'il dit vient des paies.
 fn ecrire_les_apports(racine: &std::path::Path, f: &FichierDesPaies) -> R<()> {
     let apports = f
         .paies
@@ -294,15 +423,17 @@ fn ecrire_les_apports(racine: &std::path::Path, f: &FichierDesPaies) -> R<()> {
         .filter_map(|e| {
             let chapitre = match e.presente.as_ref() {
                 Some(Chapitre::Page(p)) => p.annee.clone().map(ApportDuChapitre::Page),
-                Some(Chapitre::Refus { refus }) => Some(ApportDuChapitre::Refus(refus.clone())),
+                Some(Chapitre::Refus { refus }) => Some(ApportDuChapitre::Refus(RefusDuChapitre { page: None, ..refus.clone() })),
                 None => None,
             };
             (chapitre.is_some() || e.versement.is_some()).then(|| EntreeDApport { salarie: e.salarie.clone(), numero: e.numero.clone(), chapitre, versement: e.versement.clone() })
         })
         .collect();
     let neuf = FichierDesApports { mois: f.mois, apports };
-    if stock::lire_dans::<FichierDesApports>(racine, f.mois)?.as_deref() == Some(&neuf) {
-        return Ok(());
+    match stock::lire_dans::<FichierDesApports>(racine, f.mois) {
+        Ok(lu) if lu.as_deref() == Some(&neuf) => return Ok(()),
+        Err(e) if e.vient_du_disque() => return Err(e),
+        Ok(_) | Err(_) => {}
     }
     stock::poser_dans(racine, f.mois, &neuf)?;
     Ok(())
@@ -339,7 +470,11 @@ pub fn chapitre(racine: &std::path::Path, o: &Objet, mois: Mois) -> R<Option<Cha
 
 /// La paie de `mois` que la version passee `n` de l'engagement `o` avait ecrite ; `None` si elle n'en a pas.
 pub fn de_la_version(racine: &std::path::Path, o: &Objet, n: VersionDeLEngagement, mois: Mois) -> R<Option<PaieEcrite>> {
-    Ok(dans_l_entree(racine, o, mois, |e| e.de_la_version(n).cloned())?.flatten())
+    match dans_l_entree(racine, o, mois, |e| e.de_la_version(n).map(|p| p.map(Cow::into_owned)))? {
+        None => Ok(None),
+        Some(Ok(p)) => Ok(p),
+        Some(Err(e)) => Err(e.reformuler(|p| format!("Paie de {} : {}", mois.libelle(socle::mois::Graphie::Accentuee), p))),
+    }
 }
 
 /// Toutes les paies ecrites de `mois` de l'engagement `o` : la page presente, puis celles des versions passees.
@@ -420,6 +555,10 @@ pub fn mois_rappelables_du_salarie(
 
 /// CE QUI PORTE DES RAPPELS DE SALAIRE DANS UN MOIS, et qu'une lecture met a part : la carte d'un engagement (sa place),
 /// ou le versement de rappels d'un contrat fini (son numero).
+///
+/// Porteur de rappels de salaire d'un mois : la carte d'un engagement, par sa place, ou le versement de rappels d'un
+/// contrat fini, par son numéro : ce qu'une lecture des mois que les rappels du mois visent met à part, un mois rappelé
+/// ne se rappelant qu'une fois par mois, `paies::rappels_vises_ailleurs`, `paies::refuser_un_mois_rappele_deux_fois`.
 #[derive(Debug, Clone, Copy)]
 pub enum PorteurDeRappels<'a> {
     Engagement(Option<stock::PlaceEcrite>),
@@ -447,7 +586,7 @@ pub fn rappels_vises_ailleurs(
     };
     // Une autre carte du salarie qui ne se lit pas peut viser un mois : ce qui en a besoin refuse en la nommant. Celle
     // d'un autre salarie ne le regarde pas.
-    if let Some(c) = stock.refusees_du_mois(mois)?.into_iter().find(|c| c.objet.carte().salarie.as_ref() == Some(salarie) && !matches!(hors, PorteurDeRappels::Engagement(Some(p)) if p == c.objet.place)) {
+    if let Some(c) = stock.attendues_du_mois(mois)?.into_iter().find(|c| c.objet.carte().salarie.as_ref() == Some(salarie) && !matches!(hors, PorteurDeRappels::Engagement(Some(p)) if p == c.objet.place)) {
         return Err(c.refus_pour(lu, mois));
     }
     for o in stock.du_mois(mois)? {
@@ -571,11 +710,29 @@ pub fn ecrites_du_mois(racine: &std::path::Path, mois: Mois) -> R<BTreeMap<(droi
         }
         // Une version qui garde la paie que la suivante a aussi ne la change pas : elle ne compte pas (un fichier ecrit
         // quand chaque version gardait chacun de ses mois).
-        for (v, p) in e.versions.iter().filter(|(v, p)| e.apres_la_version(**v) != Some(*p)) {
+        for (v, p) in e.versions.iter().filter(|(v, p)| !matches!(e.apres_la_version(**v), Ok(Some(q)) if *q == **p)) {
             out.insert(cle(Some(*v)), p.clone());
         }
     }
     Ok(out)
+}
+
+/// UN MOIS PAYE A-T-IL A SE REFAIRE : une page presente qui ne se lit plus (`Chapitre::illisible`), ou un fichier des
+/// apports qui ne se lit plus ? Un fichier de paies entier qui ne se lit pas se dit ailleurs, il ne se refait pas.
+pub fn a_refaire(racine: &std::path::Path, mois: Mois) -> R<bool> {
+    let f = match fichier(racine, mois) {
+        Ok(f) => f,
+        Err(e) if e.vient_du_disque() => return Err(e),
+        Err(_) => return Ok(false),
+    };
+    if f.iter().flat_map(|f| &f.paies).any(|e| e.presente.as_ref().is_some_and(|c| c.illisible().is_some())) {
+        return Ok(true);
+    }
+    match stock::lire_dans::<FichierDesApports>(racine, mois) {
+        Ok(_) => Ok(false),
+        Err(e) if e.vient_du_disque() => Err(e),
+        Err(_) => Ok(f.is_some()),
+    }
 }
 
 /// Le nombre de paies ecrites de `mois`, celles des versions presentes des engagements.
@@ -644,6 +801,13 @@ pub(crate) fn garder_la_version(racine: &std::path::Path, o: &Objet, n: VersionD
     let mois: BTreeSet<Mois> = mois_ecrits(racine, o)?.into_iter().chain(nouveaux.keys().copied()).collect();
     for m in mois {
         let avant = chapitre(racine, o, m)?;
+        // Une page qui ne se lit plus, et que son calcul n'a pas refaite, reste a sa version telle quelle.
+        if let Some(page) = avant.as_ref().and_then(Chapitre::illisible) {
+            ecrire(racine, o, m, |e| {
+                e.illisibles.insert(n, page.clone());
+            })?;
+            continue;
+        }
         let avant = avant.as_ref().and_then(Chapitre::ecrite);
         if avant == nouveaux.get(&m).and_then(Chapitre::ecrite) {
             continue;
@@ -667,6 +831,7 @@ pub(crate) fn effacer(racine: &std::path::Path, o: &Objet) -> R<()> {
         ecrire(racine, o, m, |e| {
             e.presente = None;
             e.versions.clear();
+            e.illisibles.clear();
         })?;
     }
     Ok(())

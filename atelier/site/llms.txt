@@ -13,10 +13,15 @@ PuppetPaie est pensé pour être piloté aussi par un assistant d'intelligence a
 
 ## Les règles
 
-- Un acte réel (dépôt d'une déclaration, envoi, signature) demande toujours le mot de passe du logiciel, tapé par la personne dans une boîte que le programme ouvre lui-même. L'assistant ne voit ni ne tape jamais un mot de passe et n'ouvre jamais le coffre.
+- Un acte réel (dépôt d'une déclaration, envoi, signature) demande le mot de passe du logiciel, tapé par la personne dans une boîte que le programme ouvre lui-même, sauf si elle a décoché « Le demander à chaque acte réel » (Configuration › Mots de passe). L'assistant ne voit ni ne tape jamais un mot de passe et n'ouvre jamais le coffre.
 - Un essai se fait sans demander. La démo s'essaie sur des compagnies fictives, où tout est simulé.
 - Un refus dit quoi corriger : l'assistant le dit à la personne, il n'invente pas de valeur.
 - Un manque ou un problème s'écrit au développeur par la route `signalement-envoyer`.
+
+## Des réponses déjà écrites
+
+- https://puppetpaie.fr/questions/ : des questions de paie du spectacle vivant, leur réponse chiffrée et ses textes. Tout est dans le HTML.
+- https://puppetpaie.fr/premier-employeur/ : les démarches d'une compagnie qui emploie pour la première fois, dans l'ordre, avec les liens. Tout est dans le HTML.
 
 ## Les droits d'un intermittent : la page https://puppetpaie.fr/droits/
 

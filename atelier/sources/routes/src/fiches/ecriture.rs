@@ -437,13 +437,16 @@ pub(crate) fn ecrire_ligne_atmp(brute: &mut FicheEntrepriseDatee, t: droit::fich
 /// dans la fiche Employeur (`ecrire_ligne_atmp`), l'ancien fichier sauvegarde. Rend vrai si elle a change.
 pub(crate) fn inscrire_taux_atmp(ctx: &Contexte, t: droit::fiche::TauxAtmp, note: &str) -> R<bool> {
     let mut contenu = lire_fichier::<FicheEntrepriseDatee>(ctx)?;
+    let avant = lire_fichier::<FicheEntrepriseDatee>(ctx)?;
     let ecrit = ecrire_ligne_atmp(&mut contenu, t, Some(note))?;
     if ecrit {
         ecrire_fichier::<FicheEntrepriseDatee>(ctx, &contenu)?;
         // Le taux qui manquait a un chapitre refuse : ceux de tous se reessaient ; ce qui n'est pas parti prend le taux.
         let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
-        reessayer_les_refus(ctx, None)?;
-        crate::atmp::recalculer_ce_qui_n_est_pas_parti(ctx)?;
+        ou_comme_avant::<FicheEntrepriseDatee>(ctx, &avant, || {
+            reessayer_les_refus(ctx, None)?;
+            crate::atmp::recalculer_ce_qui_n_est_pas_parti(ctx)
+        })?;
         if let Some(b) = brouillon {
             b.ecrire()?;
         }
@@ -580,7 +583,9 @@ impl SorteDeFiche for FicheSalarieDatee {
     fn refuser(ctx: &Contexte, cle: Option<&IdSalarie>, avant: &ChampsSalarie, apres: &ChampsSalarie) -> R<()> {
         // LE MATRICULE D'UN SALARIE SANS NIR NE SE CHANGE PAS : il finit son numero technique temporaire.
         if let (Some(_), Some(a), Some(b)) = (cle, avant.code_salarie.remplie(), apres.code_salarie.remplie()) {
-            if a != b && apres.nir.portee().is_none() && avant.nir.portee().is_none() {
+            // Un NIR a saisir de nouveau en est un : le matricule ne finit aucun numero provisoire.
+            let illisible = cle.and_then(|k| ctx.salarie_brut(k)).is_some_and(|f| droit::fiche::porte_un_illisible(f.nir.as_deref()));
+            if a != b && !illisible && apres.nir.portee().is_none() && avant.nir.portee().is_none() {
                 return Err(refus(format!(
                     "Le matricule de cette fiche passerait de {} à {}, et le salarié n'a pas de numéro de sécurité sociale : il est \
                      déclaré sous un numéro provisoire qui finit par son matricule. Le changer ferait de lui une deuxième personne pour \
@@ -1285,7 +1290,19 @@ pub(crate) fn preparer<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&F::Cle>, ch
     if !fautes.is_empty() {
         return Err(fiche_refusee(F::NOM, &champs::des_fautes(F::NOM, &fautes)?)?);
     }
+    // RIEN NE SE DERIVE DANS UNE CASE QUI NE SE LIT PLUS : lue vide, elle se remplirait de ce qu'une autre case dit. Seule sa
+    // reponse l'ecrit (`redire`).
+    for k in cases_a_redire::<F>(ctx, cle).into_iter().filter(|k| !nommees.contains(k)) {
+        if let Some(ch) = F::changement(&avant, k) {
+            F::appliquer(&mut apres, ch);
+        }
+    }
     Ok(Preparee { cle: cle.cloned(), avant, apres, memoire })
+}
+
+/// Les cases de la fiche `cle` qui portent une valeur a saisir de nouveau (`droit::fiche::cases_illisibles`).
+fn cases_a_redire<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&F::Cle>) -> Vec<CaseDeFiche> {
+    F::brute(ctx, cle).into_iter().flat_map(|b| droit::fiche::cases_illisibles(b)).collect()
 }
 
 /// LA CASE `c` EST-ELLE FERMEE DANS CETTE COMPAGNIE ? Seulement dans une compagnie reelle (Leandre, 27/11/2026 : « on
@@ -1356,6 +1373,10 @@ pub(crate) struct FicheEcrite<K> {
 /// outre), puis chaque case qui change datee (`ecrire_datee`), et l'ancien fichier sauvegarde.
 pub(crate) fn ecrire_fiche<F: SorteDeFiche>(ctx: &Contexte, p: Preparee<F>, forcer: Forcer, depuis: Option<Jour>, note: Option<&str>) -> R<FicheEcrite<F::Cle>> {
     let anomalies = champs::verifier_fiche(F::a_juger(&p.apres))?;
+    // Une case que la compagnie doit saisir de nouveau (`crate::redire`) se juge a sa reponse : lue vide ici, elle ne refuse
+    // pas les autres.
+    let illisibles = cases_a_redire::<F>(ctx, p.cle.as_ref());
+    let anomalies: Vec<Anomalie> = anomalies.into_iter().filter(|a| !illisibles.contains(&a.champ)).collect();
     if forcer.refuse(&anomalies) {
         return Err(fiche_refusee(F::NOM, &anomalies)?);
     }
@@ -1725,22 +1746,27 @@ pub(crate) fn enregistrer_fiche(ctx: &Contexte, charge: ChargeEnregistrer) -> R<
             if cle.is_some() {
                 return Err(erreur(Classe::MalFormee, "La fiche de l'employeur n'a pas de clé : retirez `cle`."));
             }
+            let avant = lire_fichier::<FicheEntrepriseDatee>(ctx)?;
             let r = enregistrer::<FicheEntrepriseDatee>(ctx, Enregistrement { cle: None, changements, depuis, note, forcer, confirme })?;
-            reessayer_les_refus(ctx, None)?;
-            crate::atmp::recalculer_ce_qui_n_est_pas_parti(ctx)?;
+            ou_comme_avant::<FicheEntrepriseDatee>(ctx, &avant, || {
+                reessayer_les_refus(ctx, None)?;
+                crate::atmp::recalculer_ce_qui_n_est_pas_parti(ctx)
+            })?;
             en_json(r)
         }
         NomDeFiche::Salarie => {
+            let avant = lire_fichier::<FicheSalarieDatee>(ctx)?;
             let r = enregistrer::<FicheSalarieDatee>(ctx, Enregistrement { cle: cle.clone(), changements, depuis, note, forcer, confirme })?;
             if let Some(c) = &cle {
-                reessayer_les_refus(ctx, Some(c))?;
+                ou_comme_avant::<FicheSalarieDatee>(ctx, &avant, || reessayer_les_refus(ctx, Some(c)))?;
             }
             en_json(r)
         }
         NomDeFiche::Spectacle => {
             let cle = cle.map(|c| IdSpectacle::lire(c.as_str())).transpose()?;
+            let avant = lire_fichier::<FicheSpectacleDatee>(ctx)?;
             let r = enregistrer::<FicheSpectacleDatee>(ctx, Enregistrement { cle, changements, depuis, note, forcer, confirme })?;
-            reessayer_les_refus(ctx, None)?;
+            ou_comme_avant::<FicheSpectacleDatee>(ctx, &avant, || reessayer_les_refus(ctx, None))?;
             en_json(r)
         }
     };
@@ -1750,13 +1776,20 @@ pub(crate) fn enregistrer_fiche(ctx: &Contexte, charge: ChargeEnregistrer) -> R<
     rendu
 }
 
-/// `engagement::etats::reessayer_les_refus`, sur la compagnie relue : ce que le geste vient d'ecrire s'y lit. Tant qu'une
-/// valeur d'une fiche attend d'etre saisie de nouveau (`redire`), rien ne se calcule : les chapitres refuses se
-/// reessaient au geste qui redit la derniere. De meme tant qu'un fichier d'engagements ne se lit pas : un chapitre ne se
+/// CE QUE LA FICHE ENTRAINE, OU RIEN : la fiche est ecrite, `suite` recalcule les paies qui la lisent ; si elle refuse, le
+/// fichier reprend ce qu'il disait (`avant`), et le refus dit vrai en disant que rien n'est ecrit.
+fn ou_comme_avant<F: SorteDeFiche>(ctx: &Contexte, avant: &F::Fichier, suite: impl FnOnce() -> R<()>) -> R<()> {
+    if let Err(e) = suite() {
+        ecrire_fichier::<F>(ctx, avant)?;
+        return Err(e);
+    }
+    Ok(())
+}
+
+/// `engagement::etats::reessayer_les_refus`, sur la compagnie relue : ce que le geste vient d'ecrire s'y lit. Tant qu'un fichier d'engagements ne se lit pas : un chapitre ne se
 /// recalcule pas sans les engagements de son salarie, et les refus se reessaient a la fiche enregistree d'apres.
 pub(crate) fn reessayer_les_refus(ctx: &Contexte, salarie: Option<&IdSalarie>) -> R<()> {
     let relu = mur::relu(ctx)?;
-    let Ok(rien_n_attend) = relu.rien_n_attend() else { return Ok(()) };
     match engagement::stock::Stock::du_dossier(&relu.racine, &relu.lu.catalogues)?.tous_les_fichiers_se_lisent() {
         Err(e) if e.vient_du_disque() => return Err(e),
         Err(_) => return Ok(()),
@@ -1764,72 +1797,78 @@ pub(crate) fn reessayer_les_refus(ctx: &Contexte, salarie: Option<&IdSalarie>) -
     }
     let compagnie = engagement::variables::variables_de_la_compagnie(&relu.lu);
     let departs = envois::journal::lu(&relu.racine)?.departs;
-    engagement::etats::reessayer_les_refus(&relu, &compagnie, salarie, &departs, rien_n_attend)
+    engagement::etats::reessayer_les_refus(&relu, &compagnie, salarie, &departs)
 }
 
 fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<FicheEnregistree<F::Cle>> {
     let Enregistrement { cle, changements, depuis, note, forcer, confirme } = e;
     // UNE CASE QUE SON TYPE REFUSE refuse la fiche, avec toutes les autres : rien n'est ecrit.
-    let (changements, fautes, coupees) = droit::fiche::Changements::<F::Changement>::lire(&changements, F::montree(ctx, cle.as_ref()).as_ref()).map_err(|e| e.reclasser(Classe::MalFormee))?;
+    let (changements, fautes, _) = droit::fiche::Changements::<F::Changement>::lire(&changements, F::montree(ctx, cle.as_ref()).as_ref()).map_err(|e| e.reclasser(Classe::MalFormee))?;
     if !fautes.is_empty() {
         return Err(fiche_refusee(F::NOM, &champs::des_fautes(F::NOM, &fautes)?)?);
     }
-    // PENDANT LA DEMANDE (`crate::redire`), la saisie ne sert qu'a y repondre : chaque changement redit une case
-    // illisible de cette fiche, sinon elle refuse comme le barrage, et aucun ecrivain du moteur ne tourne. ENREGISTRER
-    // SANS RIEN CHANGER N'EST JAMAIS UNE FAUTE : une autre case renvoyee telle que la fiche la montre (vide et `null`,
-    // sa valeur, ou ce que la route `fiche` y propose, `SorteDeFiche::proposer`) ne change rien, et ne se refuse pas.
-    // Sans fiche montree (`montree`), rien ne dit ce que l'ecran montrait : la case ne se met pas de cote.
-    if let Err(v) = ctx.rien_n_attend() {
-        let attente = crate::redire::refus_d_attente(ctx, v)?;
-        let illisibles = match F::brute(ctx, cle.as_ref()) {
-            Some(b) => droit::fiche::cases_illisibles(b),
-            None => Vec::new(),
-        };
-        let montree = F::montree(ctx, cle.as_ref());
-        // La fiche telle que la route `fiche` la montre a l'ouverture : avec ce qu'elle propose dans ses cases vides.
-        let proposee = match &montree {
-            Some(m) => {
-                let mut p = m.clone();
-                F::proposer(&mut p, None)?;
-                Some(p)
-            }
-            None => None,
-        };
-        let mut a_redire = Vec::new();
-        for ch in changements.0 {
-            let k = F::case_changee(&ch);
-            if illisibles.contains(&k) {
-                a_redire.push(ch);
-                continue;
-            }
-            // LA CASE QU'UNE VALEUR REDITE REMPLIT EN SE COUPANT (`droit::fiche::SaisieCollee` : le NIR redit avec sa cle)
-            // n'est pas ce que la demande attend : telle que la fiche la montre, elle ne change rien ; autre, la demande
-            // ne l'ecrit pas et le dit.
-            if let Some(s) = coupees.iter().find(|s| s.suite == k && illisibles.contains(&s.case)) {
-                let Some(montree) = montree.as_ref() else { return Err(attente) };
-                let mut apres = montree.clone();
-                F::appliquer(&mut apres, ch);
-                if F::differentes(montree, &apres).is_empty() {
-                    continue;
+    let note = note.as_deref().map(str::trim).filter(|n| !n.is_empty());
+    let (forcer, confirme) = (forcer == Some(true), confirme == Some(true));
+    let illisibles = cases_a_redire::<F>(ctx, cle.as_ref());
+    if illisibles.is_empty() {
+        return enregistrer_ce_qui_se_lit::<F>(ctx, cle, changements.0, depuis, note, forcer, confirme);
+    }
+    // LA FICHE PORTE UNE VALEUR A SAISIR DE NOUVEAU (`crate::redire`) : un changement de sa case la redit (`redire`), les
+    // autres s'enregistrent comme d'ordinaire. Une autre case renvoyee telle que la fiche la montre ne change rien.
+    let montree = F::montree(ctx, cle.as_ref());
+    let comme_montree = |ch: &F::Changement| {
+        montree.as_ref().is_some_and(|m| {
+            let mut apres = m.clone();
+            F::appliquer(&mut apres, ch.clone());
+            F::differentes(m, &apres).is_empty()
+        })
+    };
+    let (mut a_redire, mut autres) = (Vec::new(), Vec::new());
+    for ch in changements.0 {
+        let k = F::case_changee(&ch);
+        if illisibles.contains(&k) {
+            a_redire.push(ch);
+            continue;
+        }
+        if comme_montree(&ch) {
+            continue;
+        }
+        autres.push(ch);
+    }
+    if a_redire.is_empty() {
+        return enregistrer_ce_qui_se_lit::<F>(ctx, cle, autres, depuis, note, forcer, confirme);
+    }
+    // Un seul enregistrement, tout ou rien : la valeur redite d'abord, et les autres cases se jugent avec elle. Un refus ou
+    // une question sur les autres remet le fichier tel qu'il etait ; ce que le moteur inscrit apres une saisie vient a la fin.
+    let avant = lire_fichier::<F>(ctx)?;
+    let (cle, mut ecrits, enregistre_a, enregistre_dit, phrase) = match redire::<F>(ctx, cle, a_redire, note, forcer, confirme)? {
+        FicheEnregistree::Ecrite { cle, ecrits, enregistre_a, enregistre_dit, phrase } => (cle, ecrits, enregistre_a, enregistre_dit, phrase),
+        avertie @ FicheEnregistree::Avertie { .. } => return Ok(avertie),
+    };
+    let redites = ecrits.clone();
+    let mut phrases = vec![phrase.to_string()];
+    if !autres.is_empty() {
+        match mur::relu(ctx).and_then(|relu| enregistrer_ce_qui_se_lit::<F>(&relu, cle.clone(), autres, depuis, note, forcer, confirme)) {
+            Ok(FicheEnregistree::Ecrite { ecrits: x, phrase, enregistre_a, .. }) => {
+                if enregistre_a.is_some() {
+                    phrases = vec![phrase.to_string()];
                 }
-                let (case, suite) = (crate::redire::libelle_dit(F::NOM, s.case)?, crate::redire::libelle_dit(F::NOM, s.suite)?);
-                return Err(refus(format!("Saisissez d'abord {} seul, puis {} : rien n'est écrit.", case, suite)));
+                ecrits.extend(x);
             }
-            let (Some(montree), Some(proposee)) = (montree.as_ref(), proposee.as_ref()) else { return Err(attente) };
-            let mut apres = montree.clone();
-            F::appliquer(&mut apres, ch);
-            let comme_ecrite = F::differentes(montree, &apres).is_empty();
-            let comme_proposee = !F::differentes(proposee, &apres).contains(&k);
-            if !comme_ecrite && !comme_proposee {
-                return Err(attente);
+            autre => {
+                ecrire_fichier::<F>(ctx, &avant)?;
+                return autre;
             }
         }
-        let note = note.as_deref().map(str::trim).filter(|n| !n.is_empty());
-        return redire::<F>(ctx, cle, a_redire, note, forcer == Some(true), confirme == Some(true));
     }
+    phrases.extend(F::apres_ecriture(ctx, &redites)?);
+    Ok(FicheEnregistree::Ecrite { cle, ecrits, enregistre_a, enregistre_dit, phrase: socle::phrase!("{}", phrases.join(" ")) })
+}
+
+/// ENREGISTRER LES CASES `changements` DE LA FICHE `cle`, dont aucune ne porte de valeur a saisir de nouveau.
+fn enregistrer_ce_qui_se_lit<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Vec<F::Changement>, depuis: Option<Jour>, note: Option<&str>, forcer: bool, confirme: bool) -> R<FicheEnregistree<F::Cle>> {
     let p = preparer::<F>(ctx, cle.as_ref(), |plate| {
         changements
-            .0
             .into_iter()
             .map(|ch| {
                 let k = F::case_changee(&ch);
@@ -1838,9 +1877,8 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
             })
             .collect()
     })?;
-    let forcer = forcer == Some(true);
     // CONFIRME, la boite ne se montre plus : seule la date qu'elle proposait sert, quand la charge n'en dit pas.
-    let depuis = match (confirme == Some(true), depuis) {
+    let depuis = match (confirme, depuis) {
         (true, Some(d)) => Some(d),
         (true, None) => date_d_un_changement_confirme(ctx, &p)?,
         (false, depuis) => {
@@ -1852,7 +1890,6 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
         }
     };
     let neuve = F::NOM != NomDeFiche::Entreprise && cle.is_none();
-    let note = note.as_deref().map(str::trim).filter(|n| !n.is_empty());
     // UNE DATE DANS UN MOIS DEJA PARTI se dit, sans rien refuser : ce qui est parti (une DSN, des documents) dit encore
     // l'ancienne valeur. Une date d'apres n'en dit rien.
     let touche_le_parti = match depuis {
@@ -1886,17 +1923,13 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
 /// fiche `cle` qui porte une valeur illisible. Quelle que soit la case (celles qui s'ecrivent a part comprises : le taux
 /// AT/MP, les autres etablissements), sa premiere valeur illisible (`droit::fiche::premiere_illisible`) est remplacee,
 /// a son `depuis` (aucun : de tout temps), par la reponse : la valeur saisie, ou vide expres. Elle ne demande aucune date
-/// d'effet (elle a la sienne : `depuis` de la charge ne compte pas), et ce que le moteur inscrit apres une saisie
-/// (`SorteDeFiche::apres_ecriture`) ne tourne pas : rien d'autre ne s'ecrit pendant la demande.
+/// d'effet (elle a la sienne : `depuis` de la charge ne compte pas) ; ce que le moteur inscrit apres une saisie
+/// (`SorteDeFiche::apres_ecriture`), `enregistrer` le fait une fois tout ecrit.
 ///
 /// La case se juge sur la fiche telle que l'ecran la montre, ou elle vaut ce que l'entree illisible lui faisait valoir :
 /// vide ; seules se jugent les cases que la reponse ecrit, jamais les autres cases de la fiche. Ce qui se derive de la
 /// case la suit, a la meme date, si l'entree redite est sa derniere ; sinon rien d'autre ne bouge. Une reponse apres laquelle cette entree est encore illisible refuse : elle ne rend jamais « Enregistré ».
 fn redire<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Vec<F::Changement>, note: Option<&str>, forcer: bool, confirme: bool) -> R<FicheEnregistree<F::Cle>> {
-    // Enregistrer sans rien changer n'est jamais une faute : rien ne s'ecrit.
-    if changements.is_empty() {
-        return Ok(FicheEnregistree::Ecrite { cle, ecrits: Vec::new(), enregistre_a: None, enregistre_dit: crate::enveloppe::enregistre_dit(None), phrase: socle::texte::Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE) });
-    }
     let absente = || refus(format!("La fiche {} {} n'existe pas : rien n'est écrit.", F::NOM, cle.as_ref().map(F::cle_dite).into_iter().collect::<String>()));
     let montree = F::montree(ctx, cle.as_ref()).ok_or_else(absente)?;
     let mut contenu = lire_fichier::<F>(ctx)?;
@@ -1942,7 +1975,7 @@ fn redire<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Vec
         }
         if droit::fiche::premiere_illisible(&*brute, k) == Some(sienne) {
             return Err(refus(format!(
-                "Après cette réponse, {} ne se lit toujours pas : rien n'a été enregistré. Le dire au développeur par « Un problème, une idée ? ».",
+                socle::du_logiciel!("Après cette réponse, {} ne se lit toujours pas : rien n'a été enregistré."),
                 libelle
             )));
         }
@@ -1960,8 +1993,8 @@ fn redire<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Vec
     let en_erreur = anomalies.iter().any(|a| a.gravite == Gravite::Erreur);
     let enregistre_a = Some(socle::temps::secondes().a_la_seconde());
     let enregistre_dit = crate::enveloppe::enregistre_dit(enregistre_a);
-    let phrase = socle::texte::Phrase::fixe(if en_erreur { "Enregistré malgré les erreurs." } else { "Enregistré." });
-    Ok(FicheEnregistree::Ecrite { cle, ecrits, enregistre_a, enregistre_dit, phrase })
+    let dit = if en_erreur { "Enregistré malgré les erreurs." } else { "Enregistré." };
+    Ok(FicheEnregistree::Ecrite { cle, ecrits, enregistre_a, enregistre_dit, phrase: socle::texte::Phrase::fixe(dit) })
 }
 
 // ------------------------------------------------------------------ la verification
@@ -1992,7 +2025,12 @@ pub(crate) fn anomalies_enregistrees<F: SorteDeFiche>(plate: &F::Plate) -> R<Vec
 /// (`ouverture`) les comptent ainsi.
 pub(crate) fn avec_les_illisibles<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&F::Cle>, anomalies: Vec<Anomalie>) -> Vec<Anomalie> {
     let Some(brute) = F::brute(ctx, cle) else { return anomalies };
-    let illisibles = crate::redire::anomalies_de(brute);
+    // Sans cle, la fiche que `brute` rend est celle de l'employeur.
+    let nommee = match cle {
+        Some(c) => F::nommee(c.clone()),
+        None => FicheNommee::Entreprise,
+    };
+    let illisibles = crate::redire::anomalies_de(brute, &nommee);
     let autres: Vec<Anomalie> = anomalies.into_iter().filter(|a| !illisibles.iter().any(|i| i.champ == a.champ)).collect();
     illisibles.into_iter().chain(autres).collect()
 }

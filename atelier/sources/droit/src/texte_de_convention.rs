@@ -100,6 +100,18 @@ pub fn nom_du_fichier(idcc: &Idcc) -> socle::echec::R<NomDeFichier> {
 /// LE TEXTE D'UNE CONVENTION : son IDCC, son titre (celui du conteneur KALI), d'ou il vient (`source` : les archives de la
 /// base KALI lues, et le jour ou le texte est a jour), le jour ou il a ete fabrique, et son plan, qui porte tous ses
 /// articles.
+///
+/// Texte d'une convention, tel que la base KALI de la DILA le livre et que la compagnie le garde :
+/// `config/conventions/<IDCC>.json`, que `moteur-atelier releve-conventions fichier` fabrique et que la route
+/// `convention` montre) : son plan dans l'ordre du texte reçu (les rubriques du conteneur, `RubriqueDuPlan` ; leurs
+/// textes, `TexteDuPlan` ; ce qu'ils portent, `ElementDuPlan` : une section, `SectionDuPlan`, ou un article), qui porte
+/// chacun de ses articles, toutes leurs versions, finies comprises, à sa place (le plan de la route `convention` montre
+/// ceux en vigueur, ceux finis dans les douze mois et l'article ouvert) : un lien du plan vers un article absent, un
+/// article hors du plan ne s'écrivent pas ; porte-t-il un article (`porte_un_article`, le seul chemin de la question) ;
+/// le texte que le logiciel envoie, pour les conventions qu'il envoie (`ENVOYEES` : la 1285 et la 3090), compressé dans
+/// ses données (`envoye_sous`, `logiciel/donnees/conventions/<IDCC>.json.gz`, le texte servi de la même version, qu'un
+/// test de structure tient égal), et qui se pose chez toute compagnie à chaque ouverture s'il y manque ou en diffère
+/// (`routes::convention::poser_le_texte_envoye` ; un article : `ArticleDeLaConvention`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TexteDeLaConvention {
@@ -339,6 +351,18 @@ pub struct ArticleDeLaConvention {
 /// UN BLOC DU CONTENU D'UN ARTICLE, tel que le XML de la DILA le porte : un paragraphe (`<p>`), du texte hors de tout
 /// paragraphe (dans une case, une division, ou entre deux blocs : ses sauts de ligne compris), un tableau (`<table>`), une
 /// division (`<div>`) et les blocs qu'elle porte.
+///
+/// Bloc du contenu d'un article d'une convention : ce que le XML de la DILA porte, et rien d'autre : un paragraphe, du
+/// texte hors de tout paragraphe, un tableau, une division) ; ses pièces, chacune nommée « de convention » (la fabrique
+/// de PDF et les exports ont leur `Alignement`, leur `Tableau`, leur `Morceau`) : un alinéa et ses lignes
+/// (`AlineaDeConvention`), un morceau de texte (`MorceauDeConvention`) et ses styles (`StyleDeConvention`), un
+/// alignement (`AlignementDeConvention`, `AlignementVerticalDeConvention`), un tableau (`TableauDeConvention`), sa
+/// rangée (`RangeeDeConvention`), sa case (`CaseDeConvention`, d'en-tête ou de donnée) et ce qu'elle porte
+/// (`ContenuDeCaseDeConvention`), une division (`DivisionDeConvention`). **Un tableau d'une convention n'est pas un
+/// `socle::ecran::TableauRendu`** : celui-ci a des colonnes fixes et des cellules déjà dites en un texte, quand le
+/// tableau reçu a des cases qui couvrent plusieurs colonnes ou rangées (`colspan`, `rowspan`), ses alignements, du
+/// texte en gras ou en exposant, et parfois un tableau dans une case ; le rendre en `TableauRendu` perdrait la forme
+/// reçue.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BlocDuTexte {
@@ -503,6 +527,10 @@ pub fn a_plat(blocs: &[BlocDuTexte]) -> String {
 /// d'une de ses rangees (`TableauDeConvention::toutes` : l'en-tete d'abord) ; sous une rangee, celui d'une case ; sous une
 /// case, celui d'un de ses blocs (un tableau dans une case). `[2, 5]` : la sixieme rangee du tableau qui est le troisieme
 /// bloc ; `[2, 5, 1]`, sa deuxieme case.
+///
+/// Endroit dans le contenu d'un article d'une convention : le chemin, rang par rang, d'un bloc, d'une rangée ou d'une
+/// case : le passage que la route `convention` surligne, `surligner`, les mots qu'elle cherche, `surligner_les_mots`,
+/// et les cases d'un nombre, `nombres`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct EndroitDansLArticle(Vec<usize>);

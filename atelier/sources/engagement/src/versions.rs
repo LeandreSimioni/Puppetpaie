@@ -71,14 +71,20 @@ fn nom_du_taux(libelle: &str, unite: Unite) -> String {
 }
 
 /// Les clauses de l'engagement hors lignes et bornes : leur nom a l'ecran.
-const CLAUSES: [(Champ, &str); 15] = [
+const CLAUSES: [(Champ, &str); 21] = [
     (Champ::Salarie, "Salarié"),
     (Champ::Spectacle, "Spectacle"),
     (Champ::Lieu, "Lieu"),
     (Champ::Etablissement, "Établissement"),
     (Champ::Nature, "Nature du contrat"),
     (Champ::MotifRecours, "Motif de recours"),
+    (Champ::AnneeDApprentissage, "Année d'apprentissage"),
+    (Champ::DiplomePrepare, "Diplôme préparé"),
+    (Champ::FinDApprentissage, "Fin de la période d'apprentissage"),
+    (Champ::FinDeProfessionnalisation, "Fin de la professionnalisation"),
+    (Champ::BacPro, "Bac pro, ou plus"),
     (Champ::SalaireMensuel, "Salaire mensuel"),
+    (Champ::GratificationHoraire, "Gratification par heure"),
     (Champ::QuotiteContrat, "Quotité du contrat"),
     (Champ::ModaliteTempsTravail, "Temps de travail"),
     (Champ::Metier, "Métier"),
@@ -262,14 +268,14 @@ pub fn depuis(ctx: &Contexte, v: &Valide, n: crate::stock::VersionDeLEngagement)
     match (v.version_numero(n).map(|x| x.saisie()), presente) {
         (Some(Some(passee)), Some(presente)) => bornes_changees(&passee.carte, &presente.carte),
         (None, _) => Err(socle::refus!(
-            "Les documents de ce mois sont partis sur la version {} de cet engagement, qu'il ne garde pas : le signaler au développeur.",
+            socle::du_logiciel!("Les documents de ce mois sont partis sur la version {} de cet engagement, qu'il ne garde pas."),
             n
         )),
         (Some(None), _) => Err(socle::refus!(
-            "La version {} de cet engagement, sur laquelle ses documents sont partis, ne garde pas sa saisie : le signaler au développeur.",
+            socle::du_logiciel!("La version {} de cet engagement, sur laquelle ses documents sont partis, ne garde pas sa saisie."),
             n
         )),
-        (Some(Some(_)), None) => Err(socle::refus!("La validation de cet engagement ne garde pas sa saisie : le signaler au développeur.")),
+        (Some(Some(_)), None) => Err(socle::refus!(socle::du_logiciel!("La validation de cet engagement ne garde pas sa saisie."))),
     }
 }
 

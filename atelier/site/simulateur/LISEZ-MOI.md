@@ -26,6 +26,10 @@ onglet, et rien ne part au filet.
     les barres, avec sa couleur ;
   - « Le détail » (`detail`) : une ligne par famille de cotisations, avec sa bulle au survol ; sur un téléphone, chaque
     ligne devient une carte ;
+  - « Le bulletin en clair », un repli sous le détail : fermé, la route ne le fait pas ; ouvert, la charge porte
+    `en_clair` et la route rend le tableau (`bulletin`) que montre aussi la boîte « Voir le bulletin » du logiciel
+    (`routes::documents::bulletin_en_clair`) : chaque ligne, sa base, ses taux, ses parts, et dans la bulle d'une
+    cotisation le texte qui fonde son taux ; la page le dessine tel quel ;
   - « Droits » (`droits`), la phrase de la route et le lien vers la page des droits ;
   - « Ce que le calcul suppose » (`suppose`), une phrase par supposition.
 - Le moteur : le worker de la démo (`/demo/moteur.js`), avec ses deux fichiers (`/demo/onglet.wasm.gz`,

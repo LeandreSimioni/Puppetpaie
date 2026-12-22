@@ -14,6 +14,22 @@ use crate::ntt::{IdentifiantDIndividu, Ntt};
 /// DSN 80 caracteres, S21.G00.30.002 et .004 ; la DPAE 32, `droit::fiche::NomDeclare`), et la piece d'autrui ne se
 /// refuse pas pour elle. Le NIR et le NTT peuvent aller ensemble : « Le NTT doit être renseigné sur la première DSN où
 /// le NIR est attribué » (meme texte, l. 353-354).
+///
+/// Identité déclarée d'une personne : nom, prénoms, naissance, NIR ou NTT ; ce qu'une pièce ou une DSN partie dit de
+/// qui elle est : son nom de famille, ses prénoms, sa date de naissance, son NIR, son NTT (le bloc 30 de la DSN :
+/// 30.001, .002, .004, .006, .020), chaque case vide quand la pièce ne la porte pas. Le NIR et le NTT vont ensemble sur
+/// la première DSN où le NIR arrive. Le nom et les prénoms sont du texte : la norme ne leur donne qu'une longueur (DSN
+/// 80, DPAE 32 : celle de la fiche, `droit::fiche::NomDeclare`), et la pièce d'autrui ne se refuse pas pour elle.
+/// Chaque lecture d'une pièce la rend une fois : l'individu d'une DSN lue (`dsn_lue::IndividuDeclare.identite`, que la
+/// fiche proposée écrit sous ses clés, `import::dsn_aem::SalarieDeclare::fiche`), une DPAE relue et une ligne du
+/// certificat de conformité (`dpae::EnregistrementRelu`, `dpae::LigneDuCertificat`), une AEM, un certificat d'emploi,
+/// un bulletin d'autrui (dont le NIR imprimé se lit à sa porte, `bulletin_lu::Salarie`, sa clé et sa faute à côté),
+/// l'identité déclarée et celle de référence d'un compte rendu NEOReS (`envois::retours::IdentiteNeores`) ; et
+/// l'identité qu'une DSN partie a déclarée (`changements_individu::Declaree`). Sa serde : `nom`, `prenoms`,
+/// `naissance`, `nir`, `ntt` (une réponse qui l'aplatit). L'identité de notre fiche n'en est pas une : ses cases
+/// gardent leurs types (`Nir`, `NomDeclare`, `PrenomDeclare`, un `Jour` de naissance, jamais incomplet), qu'elle se
+/// compare à une DPAE relue (`routes::depots`) ou s'écrive dans la liste nominative de la CASC-SVP
+/// (`routes::importation::casc::IndividuReg`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct IdentiteDeclaree {
     pub nom: Option<String>,

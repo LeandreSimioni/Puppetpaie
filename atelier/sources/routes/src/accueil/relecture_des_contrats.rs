@@ -72,7 +72,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{}"#,
     rend: "phrase (la réponse), reponse : titre (combien de contrats sont sous le minimum, ou qu'ils l'atteignent), manque (ce qui manque sur chaque contrat sous le minimum, en euros, quand il y en a), attend (combien de contrats attendent une réponse, quand il y en a), sans_contrat (les fichiers dont la charge parle et qui ne sont pas dans mes-contrats/, quand il y en a). depot : dossier (mes-contrats/, où poser les contrats), libelle, aide. contrats : titre, contrats (par le nom du fichier) [fichier, marque (sous, au_minimum, a_faire, sans_minimum, hors_convention ou non_lu), dit (les dates, l'employeur, le métier et la convention lus), lignes [marque (sous, au_minimum ou sans_minimum), phrase (le travail et son prix ; sous le minimum : le minimum et ce qui manque ; sans minimum : pourquoi), lire (sous ou au minimum : le lien vers l'article qui fixe le minimum : libelle, adresse)], demande (ce qu'il faut dire pour relire le contrat, ou pourquoi il ne se relit pas), cases (les questions : la case dits, ses parties à saisir, contrat et dates connues préremplis ; la case prix, une par sorte de travail sans prix), sur_image (un contrat en image, une photo, un scan ou un PDF sans texte, dont les mots reconnus ne sont pas dans lu_sur_image : son nombre de pages ; ses mots reconnus y partent, et il se relit)], retirer. avance (quand un contrat dit sa convention, son métier et ses dates) : libelle, metiers [titre (le métier et sa convention), aide : ce que la route convention-du-metier rend (phrase, manque, rubriques), l'argent d'abord].",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le dossier mes-contrats/ que la phrase dit illisible" }],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 120,
     ecran: Ecran::Lecture,
@@ -91,6 +90,23 @@ charge! {
 
 /// CE QUE LA PERSONNE DIT D'UN CONTRAT qui ne se lit pas entier : le contrat, par le nom de son fichier, et chaque chose
 /// qui ne s'y lit pas. Une valeur dite remplace celle qui se lit ; vide, la valeur lue reste.
+///
+/// La relecture des contrats déposés dans `mes-contrats/` : route `relecture-des-contrats`, ticket #844) : ce que la
+/// personne dit d'un contrat qui ne se lit pas entier (sa convention, son métier, ses dates) et le prix d'une sorte de
+/// travail qu'il n'imprime pas (la charge) ; leur valeur à l'ouverture d'une question ; un contrat à relire (ce qui
+/// s'en lit et ce qui en est dit) et un métier relu sous « Avancé » (une aide par ce dont elle dépend) ; ce qui empêche
+/// de compter les représentations du mois d'un contrat (plusieurs mois, ou un employeur qui ne se lit pas quand
+/// d'autres contrats tombent dans son mois) ; la réponse entière, son en-tête (et les fichiers dont la charge parle
+/// sans qu'ils soient déposés), le dépôt, la liste des contrats, un contrat relu et sa marque (sous, au minimum, à
+/// faire, sans minimum, hors convention, non lu), ce qu'il demande (ce qui lui manque, ou pourquoi il ne se relit pas),
+/// ce qui lui manque pour se comparer et qui rend sa phrase (ce qui ne s'y lit pas, un métier hors de sa convention ou
+/// de sa grille, des dates à l'envers, un prix, le travail) et une chose qui ne s'y lit pas (la convention, le métier,
+/// le début, la fin), une ligne de travail par sa marque (sous ou au minimum : un `MinimumDit` ; sans minimum : sa
+/// phrase, qui dit pourquoi), l'« Avancé », un métier et ce que sa convention lui fixe (l'aide de la route
+/// `convention-du-metier`, `ConventionDuMetier` ; `PrixDit` ; `ContratNomme` ; `PrixNomme` ; `ContratALire` ;
+/// `MetierARelire` ; `RepresentationsNonComptees` ; `RelectureDite` ; `ReponseDesContrats` ; `DepotDesContrats` ;
+/// `ContratsDits` ; `ContratRelu` ; `MarqueDuContrat` ; `DemandeDuContrat` ; `ManqueAuContrat` ; `ChoseALire` ;
+/// `LigneRelue` ; `AvanceDesContrats` ; `MetierRelu`.
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ContratDit {

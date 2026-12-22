@@ -35,6 +35,10 @@ pub struct Echeance {
 }
 
 /// CE QUI PRECEDE LE JOUR D'UNE ECHEANCE : le jour lui-meme exclu, ou inclus.
+///
+/// Tournure d'une échéance : ce qui précède son jour : « avant le » (le jour exclu : la DPAE, la DSN) ou « au plus tard
+/// le » (le jour inclus : la remise du contrat), dit « jusqu'au » sans l'année ; écrite dans aucun fichier, elle
+/// n'entre que dans les phrases que rend une échéance (`texte`, `court`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tournure {
     /// « avant le » : le jour exclu.

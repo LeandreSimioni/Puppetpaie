@@ -2140,6 +2140,30 @@
         "citation": "Un acompte correspondant, pour une quinzaine, à la moitié de la rémunération mensuelle, est versé au salarié qui en fait la demande."
       }
     },
+    "trop_percu": {
+      "libelle": "Trop-perçu retenu",
+      "unite": "forfait",
+      "nature": "retenue", "sens": "-", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [
+        "montant"
+      ],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "soumis": false,
+      "imposable": false,
+      "conges_spectacles": false,
+      "source": "Une somme versee en trop sur une paie passee : elle se retient du net, elle ne touche aucune assiette.",
+      "dit": "Une somme déjà versée en trop au salarié : elle se retire du net à payer, dans la limite que la loi fixe ; le brut et les cotisations ne changent pas.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/trop-percu/code-du-travail-retenues-et-saisie-20261222.txt",
+        "emetteur": "loi",
+        "article": "L3251-3",
+        "citation": "que s'il s'agit de retenues successives ne dépassant pas le dixième du montant des salaires exigibles"
+      }
+    },
     "absence_non_remuneree": {
       "libelle": "Absence non rémunérée",
       "unite": "heure",
@@ -2832,6 +2856,22 @@
       "imposable": true,
       "conges_spectacles": false,
       "source": "L'indemnite due pour les jours de conges pris : art. L3141-24, le plus favorable du dixieme de la remuneration de la periode de reference et du maintien de salaire. Le moteur calcule les deux et retient le plus favorable (`droit::permanents::indemnite_conges`) ; la regle et ses nombres sont dans `permanents-base.json`. Payee au mois : la caisse des Conges Spectacles paie les conges d'un intermittent (C. trav. D. 7121-38)."
+    },
+    "gratification_stage": {
+      "libelle": "Gratification de stage",
+      "unite": "heure", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["quantite", "taux"],
+      "salaire_de_base": true, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null,
+      "soumis": false, "imposable": true, "conges_spectacles": false,
+      "source": "La gratification des heures de présence d'un stagiaire, dans la franchise de cotisations : 15 % du plafond horaire de la Sécurité sociale par heure (CSS L. 136-1-1, III, 1°, b ; Urssaf, « Accueillir un stagiaire étudiant », atelier/reference/sources/apprentissage-et-stages/). Hors cotisations ; dans le montant net social (BOSS) et dans le net imposable, que CGI 81 bis exonère dans la limite du SMIC annuel. `engagement::stage`."
+    },
+    "gratification_stage_au_dela": {
+      "libelle": "Gratification de stage au-delà de la franchise",
+      "unite": "heure", "nature": "salaire", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["quantite", "taux"],
+      "salaire_de_base": true, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null,
+      "soumis": true, "imposable": true, "conges_spectacles": false,
+      "source": "La part de la gratification d'un stagiaire au-delà de la franchise, la seule qui cotise (Urssaf, « Accueillir un stagiaire étudiant », atelier/reference/sources/apprentissage-et-stages/). Ses heures sont celles de la ligne de la gratification. `engagement::stage`."
     }
   },
   "hors_du_contrat": {
@@ -2843,6 +2883,7 @@
     "rappel_salaire": {"source": {"fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt", "emetteur": "boss", "article": "BOSS, Assiette générale, § 920", "citation": "si l’élément de rémunération est un rappel de salaire ou vise à corriger une erreur sur une paie antérieure, il rattache cet élément de rémunération à la période d’emploi faisant l’objet du rappel ou de la correction."}}
   },
   "heures_deja_comptees": {
+    "gratification_stage_au_dela": {"source": {"fichier": "atelier/reference/sources/apprentissage-et-stages/urssaf-accueillir-un-stagiaire-etudiant-20260612.txt", "emetteur": "urssaf", "article": "Urssaf, Accueillir un stagiaire étudiant", "citation": "Si ce seuil est dépassé, seule la part qui dépasse est soumise aux cotisations de Sécurité sociale, à la CSG et à la CRDS"}},
     "heures_nuit": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}},
     "majoration_nuit": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Ces heures majorées s'imputent en tant qu'heures simples sur le contingent annuel d'heures de travail."}},
     "majoration_amplitude": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157846", "citation": "les heures effectuées au-delà de 8 heures seront majorées de 25 %"}},

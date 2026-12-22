@@ -38,6 +38,12 @@ pub const PREFIXE_REMPLACEE: &str = ".remplacee-";
 const PROPRES_AU_POSTE: [CheminRelatif; 4] = [socle::fichiers::JETON_GOOGLE, crate::incidents::DIAGNOSTIC, crate::incidents::INCIDENTS, crate::installation::JOURNAL_INTERFACE];
 
 /// CE QUE LA RECUPERATION A FAIT (`recuperer`).
+///
+/// Récupération du Drive par « Prendre la main » quand un autre poste tient la main : ou qu'elle ne se lit pas) : le
+/// dossier de la compagnie revient dans un dossier caché à côté (`.recuperee-…`, par `restauration::restaurer`), ce qui
+/// est propre au poste y passe (le coffre, le jeton Google, les journaux), puis les deux dossiers s'échangent et
+/// l'ancienne compagnie s'efface, sans copie de côté (ce qu'elle a écrit sans la main est perdu, et la boîte le dit
+/// avant) ; ce qu'elle a fait (pas au bout, pas échangée, échangée) ; un échange coupé se répare au lancement.
 #[derive(Debug)]
 pub enum Recuperation {
     /// Pas tout revenu : la compagnie n'a pas bouge ; le dossier cache garde ce qui est revenu, la suivante le continue.
@@ -149,7 +155,7 @@ pub fn recuperer(racine: &Path, vu: &DossierVu, racine_drive: &str, client: &mut
     }
     lacher(racine)?;
     passer_ce_qui_est_au_poste(racine, &cache)?;
-    let index = lire_index(&cache)?.ok_or_else(|| ErreurGoogle::from(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la compagnie revenue du Drive n'a pas d'index.")))?;
+    let index = lire_index(&cache)?.ok_or_else(|| ErreurGoogle::from(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("La compagnie revenue du Drive n'a pas d'index."))))?;
     ecrire_index(&cache, &Index { sans_la_main: Some(sans), ..index })?;
     Ok(echanger(racine, &cache, r.incidents))
 }

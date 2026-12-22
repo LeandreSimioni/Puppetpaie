@@ -252,7 +252,7 @@ pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, 
     );
     // LES ORGANISMES : le nom ET l'adresse (L1242-12, 8°) ; une adresse que la donnee ne porte pas ne se devine pas.
     let org = Organismes::lire(ctx, ent)?;
-    let retraite = org.retraite().ok_or_else(|| socle::echec::refus_avec(format!("Le contrat de {} nomme sa caisse de retraite complémentaire (L. 1242-12, 8°), et la table livrée des versements n'en nomme aucune : le signaler au développeur. Rien n'est écrit.", nom), socle::echec::Lieu { fichier: Some(droit::organismes::BASE), cle: Some("131".into()), ..Default::default() }))?;
+    let retraite = org.retraite().ok_or_else(|| socle::echec::refus_avec(format!(socle::du_logiciel!("Le contrat de {} nomme sa caisse de retraite complémentaire (L. 1242-12, 8°), et la table livrée des versements n'en nomme aucune. Rien n'est écrit."), nom), socle::echec::Lieu { fichier: Some(droit::organismes::BASE), cle: Some("131".into()), ..Default::default() }))?;
     let manque_adresse = |o: &Organisme| socle::refus!("Le contrat de {} donne « le nom et l'adresse » de {} (L. 1242-12, 8°), et cette adresse n'est pas connue du logiciel. Rien n'est écrit.", nom, o.nom);
     m.insert(Marqueur::OrganismesRetraite, retraite.nom_et_adresse().ok_or_else(|| manque_adresse(&retraite))?);
     use droit::organismes::{INTERBRANCHE, PREVOYANCE_PERMANENTS, SANTE_PERMANENTS};
@@ -444,7 +444,7 @@ pub fn refuser_un_modele_incomplet(m: &ModeleDuContrat, nat: &Nature, valeurs: &
     })
 }
 
-const TOUS: &[NatureDeContrat] = &NatureDeContrat::TOUTES;
+const TOUS: &[NatureDeContrat] = &[NatureDeContrat::CdduSpectacle, NatureDeContrat::Cdi, NatureDeContrat::Cdd];
 const CDDU: &[NatureDeContrat] = &[NatureDeContrat::CdduSpectacle];
 const CDD: &[NatureDeContrat] = &[NatureDeContrat::Cdd];
 const AU_TERME: &[NatureDeContrat] = &[NatureDeContrat::CdduSpectacle, NatureDeContrat::Cdd];
@@ -610,7 +610,7 @@ pub fn titres_des_contrats() -> R<Vec<TitreDeContrat>> {
         for nom in [nat.modele_contrat(), nat.modele_avenant()].into_iter().flatten() {
             let chemin = socle::fichiers::dossier_du_code().join("modeles").join(&nom);
             let lu = ModeleLu::du_fichier(&chemin)?.decoupe(&nom.to_string())?;
-            let titre = lu.titre.ok_or_else(|| erreur(Classe::Illisible, format!("Le modèle livré {} n'a pas de titre (TITRE:) : le signaler au développeur.", nom)))?;
+            let titre = lu.titre.ok_or_else(|| erreur(Classe::Illisible, format!(socle::du_logiciel!("Le modèle livré {} n'a pas de titre (TITRE:)."), nom)))?;
             let t = TitreDeContrat::du_modele(&titre);
             if !titres.contains(&t) {
                 titres.push(t);

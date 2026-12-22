@@ -88,7 +88,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"nom":"spectacle","changements":[{"case":"titre","valeur":"Les Bancs publics"}],"changees":["titre"]}"#,
         rend: "titre et sous_titre de l'en-tête, annuler (« Annuler » ramène à la liste), exporter (d'un salarié enregistré : où mènent ses documents), entete (l'écran de l'en-tête : encarts — une note ; d'un salarié neuf, la demande qui fait remplir sa fiche, ou ce qui lui manque, ou les demandes en cours d'envoi —, gestes — supprimer un salarié que rien ne lie, envoyer la demande, sous « Avancé » demander le taux, sauvegarder et supprimer la compagnie —, dessous — le coût de l'année et de la précédente, les droits d'un salarié) ; enregistrer (la route enregistrer-fiche et sa charge) ; erreurs_titre et erreurs_note (l'encart ; erreurs_titre null sans erreur) ; cases (les cases ouvertes, dans l'ordre : cle, bloc, libelle, forme, place, aide, valeur, prerempli, choix, parties, dit, renvoi, temps, anomalie) ; avance_ouvert (une case sous « Avancé » s'écarte du cas ordinaire) ; reecrites (les cases dont la route a récrit la saisie) ; historique (chaque case datée : libelle, valeurs en mots) ; phrase ; une valeur que la fiche porte et qui ne se lit plus est une anomalie de sa case, qui dit ce qui est écrit, et la saisir de nouveau l'enregistre",
         refus: &[MANQUE, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         // Une liste de fiches l'ouvre a cote d'elle (`liste_des_fiches`, `ouvrir`) ; la page de sa place la pose.
@@ -99,10 +98,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Écrire une fiche (employeur, salarié, spectacle) ; ce qui change se date.",
         charge: &CHARGE_ENREGISTRER,
         exemple: r#"{"nom":"spectacle","changements":[{"case":"titre","valeur":"Les Bancs publics"},{"case":"numero_objet","valeur":"266Z00952012"}]}"#,
-        rend: "une valeur existante change, ou un choix se confirme : avertissement (changements, metier : une case que le métier décide ; depuis proposé, pourquoi ; usage, la phrase à confirmer) et ses phrases, rien n'est écrit ; sinon : cle, ecrits (les champs changés), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé), phrase ; pendant qu'une valeur attend d'être saisie de nouveau, elle n'écrit que les cases qui la redisent, et une autre case renvoyée telle que la fiche la montre (telle qu'écrite, ou avec ce que la route fiche y propose) ne change rien",
+        rend: "une valeur existante change, ou un choix se confirme : avertissement (changements, metier : une case que le métier décide ; depuis proposé, pourquoi ; usage, la phrase à confirmer) et ses phrases, rien n'est écrit ; sinon : cle, ecrits (les champs changés), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé), phrase ; pendant qu'une valeur attend d'être saisie de nouveau, un changement de sa case la redit, les autres s'enregistrent avec elle, tout ou rien, et une autre case renvoyée telle que la fiche la montre (telle qu'écrite, ou avec ce que la route fiche y propose) ne change rien",
         refus: &[REFUSEE, OPERATION, MANQUE, FORME, ILLISIBLE],
         // La reponse a la demande d'une valeur qui ne se lit plus (`crate::redire`).
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 120,
         // La fiche rendue la nomme (`enregistrer`) : son « Enregistrer ».
@@ -115,7 +113,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"nom":"spectacle","cle":"le-banc-des-menteurs","actif":true}"#,
         rend: ETAT_REND,
         refus: &[OPERATION, MANQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         // Archiver ou reactiver une fiche : un geste de chaque ligne des listes de fiches (`liste_des_fiches`).
@@ -128,7 +125,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"cle":"DUNCAN"}"#,
         rend: "phrase (le salarié supprimé, et la demande de fiche abandonnée avec lui s'il en attendait une), etat : ce que la page lit de la compagnie (la route etat), relu après l'écriture",
         refus: &[LIE, MANQUE, FORME, ILLISIBLE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         // La fiche d'un salarie que rien ne lie la rend en geste, dans son en-tete (`rendue::entete_du_salarie`).
@@ -145,7 +141,6 @@ pub const ROUTES: &[Fiche] = &[
             MANQUE,
             FORME,
         ],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Engage,
         // Elle reprend le refus du depot et ce que le releve a a dire, tels qu'ils sont.
         phrase: 800,
@@ -159,7 +154,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"adresse":"isadora@exemple.invalid","prenom":"Isadora"}"#,
         rend: "code (celui de la demande), adresse",
         refus: &[PREUVE, BOITE, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Engage,
         phrase: 0,
         // L'en-tete de la fiche d'un salarie neuf la rend en geste (`rendue::entete_du_salarie`).
@@ -172,7 +166,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "attendues, recues (les fiches écrites), incidents",
         refus: &[BOITE, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         // Relever les fiches attendues : un geste de la liste des salaries (`liste_des_fiches`).
@@ -185,7 +178,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"adresse":"isadora@exemple.invalid"}"#,
         rend: "phrase, adresse",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 360,
         // Ne plus attendre une fiche demandee : un geste de sa ligne, dans la liste des salaries (`liste_des_fiches`).
@@ -198,7 +190,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"annee":2024,"valeur":6.5}"#,
         rend: "annee, valeur et d'où elle vient (l'Urssaf, la compagnie, les paies reprises, la première embauche ; sans annee, l'année connue la plus récente), a_dire (les années inconnues pour payer cette année : elles comptent sous 11 salariés), phrase",
         refus: &[OPERATION, FORME, ILLISIBLE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 450,
         // La fiche de l'employeur la rend en geste, dans son « Avancé », d'ou l'effectif d'une annee se dit et se corrige
@@ -212,7 +203,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"annee":2026}"#,
         rend: "le coût de l'année, spectacle par spectacle et salarié par salarié, le total en tête ; pour un seul spectacle ou un seul salarié, l'écran que l'en-tête de sa fiche pose dessous : sa ligne de l'année, en encart (aucun : rien à dire)",
         refus: &[MANQUE, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         // L'en-tete d'une fiche la pose dessous, pour sa seule ligne (`rendue::EnteteDeLaFiche`).
@@ -225,7 +215,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"confirme": true}"#,
         rend: "sans confirme : nom, genre (ajoutee ou reelle), avertissement, conservation et sauvegarde à proposer, ou la phrase qui dit pourquoi elle ne se supprime pas ; avec : supprimee, phrase, apres (rouvrir : la fenêtre revient à l'accueil)",
         refus: &[Refus { classe: Classe::Refuse, corriger: "ce que la phrase dit (une fictive livrée se remet à zéro, le mot de passe du logiciel refusé, un dossier tenu ouvert) ; rien n'est effacé" }],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         // La fiche de l'employeur la rend en geste, dans son « Avancé », quand la compagnie se supprime.
@@ -874,7 +863,7 @@ pub(crate) fn demander_taux(escalier: &crate::guichet::Escalier, charge: &Charge
         Ok(ecrites) => ecrites,
         Err((racine, demande)) => {
             let tapee = crate::guichet::taper(&racine, &demande)?;
-            escalier.marche(|ctx| ecrire(ctx, &tapee))?.map_err(|_| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le mot de passe tapé ne prouve pas l'acte."))?
+            escalier.marche(|ctx| ecrire(ctx, &tapee))?.map_err(|_| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Le mot de passe tapé ne prouve pas l'acte.")))?
         }
     };
     let dit = crate::gestes::depot_acte::deposer_les_demandes(escalier, demandes);
@@ -1038,6 +1027,9 @@ pub(crate) fn anciennete_a_l_embauche(ctx: &Contexte, salarie: &IdSalarie, debut
 }
 
 /// L'anciennete qu'une validation pose sur la fiche de son salarie (`anciennete_a_l_embauche`).
+///
+/// Ancienneté qu'une validation pose sur la fiche de son salarié : décidée dans le brouillon de la validation, écrite
+/// après lui.
 pub(crate) struct AncienneteAPoser {
     salarie: IdSalarie,
     le: Jour,
@@ -1148,7 +1140,7 @@ struct GabaritDeLExemple {
 pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
     let aujourdhui = droit::contexte::aujourdhui()?;
     let Some(dernier) = droit::forme_bareme::jours_du_bareme(&aujourdhui)??.into_iter().filter(|j| *j <= aujourdhui).max() else {
-        return Err(socle::refus!("Le barème livré n'a aucune valeur : le signaler au développeur."));
+        return Err(socle::refus!(socle::du_logiciel!("Le barème livré n'a aucune valeur.")));
     };
     let mois = dernier.annee().decembre();
     let jour = mois.jour_exige(1)?;
@@ -1167,7 +1159,7 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
     }
     let saisie = engagement::saisie::VueDuMois { mois, taux_cachet: None, engagements };
     let ctx = mur::contexte(&racine, Some(jour))?;
-    let paies = engagement::pour_l_ecran(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &saisie, &[], crate::redire::preuve(&ctx)?)?.paies;
+    let paies = engagement::pour_l_ecran(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &saisie, &[])?.paies;
     let (avec, sans): (Vec<_>, Vec<_>) = paies.iter().partition(|p| p.deduction_forfaitaire.is_some());
     // Deux paies du meme cachet, l'une sans la deduction, l'autre avec : le gabarit ne dit rien d'autre.
     let ([sans], [avec]) = (sans.as_slice(), avec.as_slice()) else {

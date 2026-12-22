@@ -47,6 +47,11 @@ use socle::echec::{refus, R};
 
 /// UNE LIVRAISON QUOTIDIENNE DE LA DILA (LEGI, KALI) : son estampille `AAAAMMJJ-HHMMSS`, telle que l'index la nomme
 /// (`LEGI_20250715-205701.tar.gz`), et le jour qu'elle commence par dire. Elle s'ecrit et se trie comme son estampille.
+///
+/// Livraison de la DILA : une livraison quotidienne des bases LEGI et KALI, nommée par son estampille `AAAAMMJJ-HHMMSS`
+/// (`KALI_20260922-214912.tar.gz`), qui commence par son jour. L'atelier seul : elle s'écrit et se trie comme son
+/// estampille, `jour()` dit son jour. Que portent les livraisons appliquées d'un entrepôt et ses changements, la
+/// dernière livraison d'un relevé, ce que la veille KALI a lu.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct LivraisonDila {
     estampille: String,

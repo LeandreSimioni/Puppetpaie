@@ -47,7 +47,7 @@ pub fn base() -> R<Arc<BaseSpst>> {
     socle::forme::livree(
         &CACHE,
         include_str!("../../../../logiciel/donnees/spst-base.json"),
-        "Le référentiel des services de santé au travail livré avec le logiciel ne se lit pas : le signaler au développeur.",
+        socle::du_logiciel!("Le référentiel des services de santé au travail livré avec le logiciel ne se lit pas."),
         Ok,
     )
 }

@@ -87,7 +87,7 @@ pub(crate) fn horaire_du_mois(
 /// (`calcul::lignes_brut`) ; un taux arrondi au centime paierait un autre montant que celui qui est retenu. Le taux
 /// garde toute sa precision, et le produit retombe sur le montant.
 pub(crate) fn taux_au_montant(montant: Montant, jours: Jours) -> R<MontantUnitaire> {
-    montant.par_jour(jours).ok_or_else(|| socle::refus!("Défaut du logiciel : une indemnité de {} se paie pour aucun jour.", euros(montant)))
+    montant.par_jour(jours).ok_or_else(|| socle::refus!(socle::du_logiciel!("Une indemnité de {} se paie pour aucun jour."), euros(montant)))
 }
 
 pub(crate) fn info(texte: String) -> Avis {
@@ -1120,6 +1120,26 @@ pub(crate) fn exonere_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie,
     cumul_de_l_annee(ctx, mois, &civils(mois), v, Montant::ZERO, de, |r| r.heures_en_plus_exonerees, &cumul)
 }
 
+/// Le salaire d'apprenti, ou la gratification de stage, deja laisse non imposable au salarie de `v` dans l'annee civile, avant `mois` : la limite annuelle
+/// de CGI 81 bis le compte (`apprentissage::non_imposable`). Une paie qui ne le porte pas n'est pas celle d'un
+/// apprentissage : rien. Une paie reprise ne le dit pas : la reprise des cumuls de la fiche le dit.
+pub(crate) fn non_imposable_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois) -> R<Montant> {
+    let de = |p: &VerseeDansLAnnee| -> R<Option<Montant>> {
+        Ok(match p {
+            VerseeDansLAnnee::Validee(a) => Some(a.apprenti_non_imposable.into_iter().fold(Montant::ZERO, |x, y| x + y)),
+            VerseeDansLAnnee::Reprise(_) => None,
+        })
+    };
+    let cumul = Cumul {
+        qui: "Salaire d'apprenti ou gratification de stage non imposable",
+        regle: "La limite annuelle d'un SMIC (CGI 81 bis)",
+        manque: "le salaire d'apprenti ou la gratification de stage laissés non imposables",
+        cumule: "le salaire d'apprenti ou la gratification de stage déjà laissés non imposables",
+        case: droit::fiche::CaseCumulsReprise::ApprentiNonImposable,
+    };
+    cumul_de_l_annee(ctx, mois, &civils(mois), v, Montant::ZERO, de, |r| r.apprenti_non_imposable, &cumul)
+}
+
 /// CE QU'UN CUMUL DE L'ANNEE DIT DE LUI DANS SES REFUS : ce qu'il compte (`qui`), sa regle (`regle`), ce qu'une paie
 /// reprise ne dit pas de lui (`manque`), ce que la reprise des cumuls de la fiche en dit (`cumule`), et sa case dans
 /// cette reprise (`case`).
@@ -1262,7 +1282,7 @@ ne se connaît pas. Rien n'est calculé.",
                 }
                 (None, None) if !civile => {
                     return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CasePieceEntreprise::DebutAnneeHeuresSupplementaires).refus(
-                        socle::echec::Classe::Refuse,
+                        socle::echec::Classe::Manque,
                         format!(
                             "{} de {} : la paie reprise de l'ancien logiciel en {} ne dit pas {}, et l'année des heures \
                              supplémentaires de la compagnie ne commence pas en janvier : ce mois ne se compte pas. \
@@ -1315,9 +1335,14 @@ pub(crate) fn compteur_au_bulletin(ctx: &Contexte, compagnie: &crate::variables:
 /// LE COMPTEUR QUE LA VALIDATION ECRIT dans la paie `p` de `mois` (`etats::CONGES`) : celui que son bulletin montre
 /// (`compteur_au_bulletin`), pour un contrat paye au mois dont l'employeur tient les conges, et l'etat avant le mois
 /// que le mois suivant reprend (`etats::CONGES_AVANT`). Un contrat declare a la caisse des Conges Spectacles
-/// (`calcul::declaree_a_la_caisse_des_conges`, D. 7121-41) n'en a pas : la caisse lui paie ses conges.
+/// (`calcul::declaree_a_la_caisse_des_conges`, D. 7121-41) n'en a pas : la caisse lui paie ses conges. Un stagiaire non
+/// plus : il n'acquiert pas de conges payes (la convention de stage dit ses absences, C. educ. L. 124-13).
 pub(crate) fn compteur_ecrit(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, p: &Paie, mois: Mois) -> R<Option<(CompteurConges, Avant)>> {
-    let Some(au) = p.engagement.nat()?.au_mois() else { return Ok(None) };
+    let nat = p.engagement.nat()?;
+    let Some(au) = nat.au_mois() else { return Ok(None) };
+    if nat.stage() {
+        return Ok(None);
+    }
     if crate::calcul::declaree_a_la_caisse_des_conges(p)? {
         return Ok(None);
     }
@@ -1334,7 +1359,7 @@ pub(crate) fn conges_pris_de_la_paie(catalogues: &droit::catalogue::Catalogues, 
         if r.conges_pris {
             match l.quantite(r.unite).ok_or_else(|| socle::fichiers::absent("quantite"))? {
                 crate::ligne::QuantiteDeLigne::Jours(j) => total += j,
-                _ => return Err(socle::refus!("La rubrique {} marque des congés pris et ne se compte pas en jours : le signaler au développeur.", r.libelle)),
+                _ => return Err(socle::refus!(socle::du_logiciel!("La rubrique {} marque des congés pris et ne se compte pas en jours."), r.libelle)),
             }
         }
     }
@@ -1356,6 +1381,9 @@ pub(crate) fn lignes_du_mois(
         return Err(socle::refus!("{} n'est pas un contrat paye au mois : ses lignes se saisissent.", nat.libelle));
     };
     let au = &au;
+    if nat.stage() {
+        return crate::stage::lignes_du_mois(ctx, au, e, mois);
+    }
     let salaire = salaire_mensuel(ctx, e)?;
     let quotite = quotite_du_contrat(ctx, e, &nat)?;
 
@@ -1717,11 +1745,11 @@ pub struct Provision {
 /// que son bulletin montre (`Paie::conges`, ecrit a la validation), dont l'assiette du dixieme compte aussi le brut du
 /// mois (`brut_du_mois`, celui des paies ecrites du salarie), et l'indemnite de son solde (`provision_du_compteur`).
 /// `salaire_mensuel` : la valeur de l'engagement ; absente, elle se refuse. `None` : un contrat sans compteur de
-/// l'employeur (declare a la caisse des Conges Spectacles). Refus : une paie validee qui ne porte pas le compteur
+/// l'employeur (declare a la caisse des Conges Spectacles, ou un stage). Refus : une paie validee qui ne porte pas le compteur
 /// qu'elle devrait.
 pub fn provision_conges_de(paie: &Paie, mois: Mois, brut_du_mois: Montant, salaire_mensuel: Option<&MontantUnitaire>) -> R<Option<Provision>> {
     let Some(ecrit) = paie.conges.as_ref() else {
-        if paie.declaree_a_la_caisse_des_conges()? {
+        if paie.engagement.nat()?.stage() || paie.declaree_a_la_caisse_des_conges()? {
             return Ok(None);
         }
         return Err(socle::refus!(

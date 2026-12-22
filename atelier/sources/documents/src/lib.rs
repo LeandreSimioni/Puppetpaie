@@ -117,6 +117,16 @@ pub use fabrique_pdf::forme::Mesure;
 /// `imprime`, `courriel`. Une ligne du journal des envois la dit si elle en a une (`envois::journal::Ligne::remise` : la
 /// signature d'un contrat, l'envoi des documents) ; le journal des declarations la montre
 /// (`etats_personnel::ActeDuJournal`).
+///
+/// Mode de remise d'une pièce remise aux salariés : comment un contrat (ou un avenant), ou les documents d'un mois
+/// (bulletin, certificat, attestation), sont partis : imprimés (remis en main propre) ou par courriel ; écrit
+/// `imprime`, `courriel`. Une ligne du journal des envois dit sa remise si elle en a une (`Ligne::remise` : une demande
+/// de signature, un envoi de documents : leur `remise`) ; une DSN, une DPAE, un dossier, une demande de fiche n'en ont
+/// pas, et la phrase d'un envoi (`resume`) dit leur acte (`mot_de_l_acte` : « envoyé »). Dit par une seule fonction, à
+/// sa place (`mot_de_la_remise`, `PlaceDeLaRemise`) : « imprimé », « envoyé » dans une phrase, « imprimé », « envoyé à
+/// la signature » dans le récit de ce qui est parti. `contrats_partis_par` ne lit que les lignes acceptées : un contrat
+/// parti sans remise notée est parti par un courriel coupé en route (sa ligne n'est pas acceptée, elle a servi le
+/// salarié), et se dit comme un courriel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ModeDeRemise {
@@ -335,6 +345,8 @@ sortes_de_pieces_produites! {
         CertificatDeTravail = "CertificatTravail_", Sorties;
         /// Le recu pour solde de tout compte (`RecuSoldeToutCompte_<cle>_<AAAAMMJJ>.pdf`).
         RecuSoldeToutCompte = "RecuSoldeToutCompte_", Sorties;
+        /// L'attestation de stage (`AttestationStage_<cle>_<AAAAMMJJ>.pdf`).
+        AttestationDeStage = "AttestationStage_", Sorties;
         /// Le PDF a imprimer, qui reunit les pieces parties d'un mois (`Impression_<quoi>_<Mois>.pdf`) : la piece de personne.
         Impression = "Impression_", Envoi;
         /// La preuve d'une signature, le courriel tel qu'il est arrive (`Signature_<cle>_<code>.eml`).

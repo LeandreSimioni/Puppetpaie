@@ -347,6 +347,11 @@ fn lieu(ent: &droit::fiche::ChampsEntreprise) -> String {
 /// LA COULEUR D'UNE COMPAGNIE, celle de sa tuile et de sa page : `#RRGGBB`, six chiffres hexadecimaux, gardee telle que
 /// lue (minuscules comprises) ; `poser_couleur` l'ecrit en majuscules. Elle s'ecrit et se lit par son texte ; une autre
 /// forme se refuse.
+///
+/// Couleur d'une compagnie : la couleur qu'une compagnie choisit pour sa tuile et sa page. `#RRGGBB`, gardée telle que
+/// lue ; `poser_couleur` l'écrit en majuscules ; celle de la charte quand rien n'est posé. Que portent
+/// `config/affichage.json`, une tuile, la charge et la réponse de `compagnie-couleur`. La couleur d'une pastille
+/// (`socle::ecran`) est une autre notion.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct CouleurDeCompagnie(std::borrow::Cow<'static, str>);
@@ -416,6 +421,18 @@ pub fn logo(racine: &Path) -> Option<PathBuf> {
 /// (`reelle`, la ou `dossier_reel` la met : `prive/`, sinon le logiciel lui-meme), une compagnie sous `compagnies/`
 /// (`cie:<dossier>`), une fictive sous `fictives/` (`fictive:<dossier>`). Il s'ecrit et se lit par son texte ; une
 /// autre forme se refuse. Le dossier d'une compagnie relatif a l'installation est une autre notion (`DossierRattache`).
+///
+/// Compagnie : l'identifiant d'une compagnie de l'installation, celui de sa tuile. `Reelle`, `Cie(NomDeFichier)`,
+/// `Fictive(NomDeFichier)`, écrit `reelle`, `cie:<dossier>`, `fictive:<dossier>` ; la vraie compagnie est là où
+/// `dossier_reel` la met, `prive/` ou le logiciel lui-même. Que portent une tuile de l'accueil, les charges de
+/// l'accueil (couleur, remise à zéro, compagnies à garder), une compagnie gardée, le choix d'une tuile dans la fenêtre.
+/// Un scénario du banc l'écrit par son dossier relatif à l'installation (`installation::en_dossier` : `prive`,
+/// `compagnies/<dossier>`, `fictives/<dossier>`) ; une compagnie hors de l'installation ne s'y enregistre pas
+/// (`IdDeCompagnie::de_la_racine`) ; que portent un geste du scénario et les compagnies d'un rejeu. Sa racine ne se dit
+/// que par lui (`racine`, dont `IdDeCompagnie::dans` est l'inverse), le dossier d'une compagnie neuve par
+/// `IdDeCompagnie::libre`, l'installation d'une racine par `IdDeCompagnie::installation_de` ; les compagnies de
+/// l'installation, une seule liste, par `installation::compagnies`, dont chaque lecteur dit son filtre (`liste_de` :
+/// les tuiles). ; l'employeur et son installation.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub enum IdDeCompagnie {
@@ -635,6 +652,17 @@ pub mod en_dossier {
     }
 }
 
+/// Compagnie : l'identifiant d'une compagnie de l'installation, celui de sa tuile. `Reelle`, `Cie(NomDeFichier)`,
+/// `Fictive(NomDeFichier)`, écrit `reelle`, `cie:<dossier>`, `fictive:<dossier>` ; la vraie compagnie est là où
+/// `dossier_reel` la met, `prive/` ou le logiciel lui-même. Que portent une tuile de l'accueil, les charges de
+/// l'accueil (couleur, remise à zéro, compagnies à garder), une compagnie gardée, le choix d'une tuile dans la fenêtre.
+/// Un scénario du banc l'écrit par son dossier relatif à l'installation (`installation::en_dossier` : `prive`,
+/// `compagnies/<dossier>`, `fictives/<dossier>`) ; une compagnie hors de l'installation ne s'y enregistre pas
+/// (`IdDeCompagnie::de_la_racine`) ; que portent un geste du scénario et les compagnies d'un rejeu. Sa racine ne se dit
+/// que par lui (`racine`, dont `IdDeCompagnie::dans` est l'inverse), le dossier d'une compagnie neuve par
+/// `IdDeCompagnie::libre`, l'installation d'une racine par `IdDeCompagnie::installation_de` ; les compagnies de
+/// l'installation, une seule liste, par `installation::compagnies`, dont chaque lecteur dit son filtre (`liste_de` :
+/// les tuiles). ; l'employeur et son installation.
 #[derive(Clone, Debug)]
 pub struct Compagnie {
     pub id: IdDeCompagnie,
@@ -952,6 +980,9 @@ pub fn remplacer_la_fictive(racine: &Path, neuve: &Path) -> R<()> {
 pub const CATALOGUE_DES_FICTIVES: NomDeFichier = NomDeFichier::du_moteur("fictives-livrees.json");
 
 /// Le catalogue des fictives d'une version (`CATALOGUE_DES_FICTIVES`).
+///
+/// Catalogue des fictives d'une version : `logiciel/donnees/fictives-livrees.json`, que « Publier » écrit : le dossier,
+/// le nom et le lieu de chaque fictive livrée, qui fait sa tuile avant qu'elle soit là), une de ses fictives.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CatalogueDesFictives {

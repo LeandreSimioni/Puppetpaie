@@ -16,6 +16,10 @@ use socle::fichiers::Empreinte;
 
 /// UN FICHIER DU LECTEUR : son chemin sous `atelier/site/droits/` (et sous l'adresse ou la fenetre le sert), ce qu'il est
 /// pour le navigateur, et son empreinte SHA-256.
+///
+/// Fichier du lecteur des pièces en image que la fenêtre sert sous `/lecture/` : son nom dans `atelier/site/droits/`,
+/// son type, son empreinte SHA-256) ; pris une fois sur le dépôt de la version et gardé dans l'installation sous son
+/// empreinte.
 pub struct FichierDuLecteur {
     pub nom: &'static str,
     pub mime: &'static str,
@@ -41,7 +45,7 @@ pub const DOSSIER_DU_DEPOT: &str = "atelier/site/droits";
 const GARDES: &str = "lecteur";
 
 /// Le depot a servi un fichier du lecteur qui n'est pas celui de cette version (son empreinte differe) : rien ne se garde.
-const LECTEUR_D_UNE_AUTRE_VERSION: &str = "Le lecteur des pièces scannées reçu n'est pas celui de cette version : rien n'est gardé. Dites-le au développeur (« Un problème, une idée ? »).";
+const LECTEUR_D_UNE_AUTRE_VERSION: &str = "Le lecteur des pièces scannées reçu n'est pas celui de cette version : rien n'est gardé. Dites-le à l'éditeur par « Un problème, une idée ? ».";
 
 /// Le temps qu'on attend que le depot reponde, puis qu'un fichier arrive en entier (le plus gros fait 3 Mo).
 const ATTENTE: std::time::Duration = std::time::Duration::from_secs(10);

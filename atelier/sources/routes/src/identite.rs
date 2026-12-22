@@ -43,7 +43,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: IDENTITE_REND,
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(PLACE),
@@ -55,7 +54,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"quoi":"cachet"}"#,
         rend: "phrase, media (son type), image (en base64)",
         refus: &[OPERATION, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Piece(Place::Identite),
@@ -67,7 +65,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"quoi":"logo","contenu":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz4=","allegement":"alleger","poids":20}"#,
         rend: "phrase (le poids de l'image reçue, ce qu'elle pèserait telle quelle dans chaque document, et allégée au poids visé quand on l'allège), media (son type), image (celle qui se poserait, en base64)",
         refus: &[POSABLE, FORME, MANQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Piece(Place::Identite),
@@ -79,7 +76,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"quoi":"logo","contenu":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz4=","allegement":"alleger","poids":20}"#,
         rend: IDENTITE_REND,
         refus: &[POSABLE, FORME, MANQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(PLACE),
@@ -91,7 +87,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"quoi":"logo"}"#,
         rend: IDENTITE_REND,
         refus: &[OPERATION, MANQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(PLACE),
@@ -283,6 +278,9 @@ fn avant(f: &Path) -> R<()> {
 
 /// UNE IMAGE RECUE, TELLE QU'ELLE SE POSERAIT : ses octets (l'original, ou l'image allegee), leur format, et ce que la
 /// phrase en dit (`dire_le_poids`).
+///
+/// Image reçue telle qu'elle se poserait : ses octets, l'original ou l'image allégée, leur format, et ce que la phrase
+/// en dit : ce qu'elle pèse) : ce que montre `identite-allegement` et qu'écrit `poser-identite`, un seul calcul.
 struct ImageAPoser {
     octets: Vec<u8>,
     format: FormatDImage,

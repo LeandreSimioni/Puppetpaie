@@ -32,6 +32,16 @@ fn manque_au_plan(m: String) -> Echec {
 droit::cle_opaque! {
     /// LE CODE D'UN JOURNAL COMPTABLE (`journal` du plan comptable : « OD ») : celui de chaque ligne d'ecriture. Sa largeur
     /// et ses lettres, chaque logiciel du comptable les borne a l'ecriture (`plan_comptable::controler_plan`).
+    ///
+    /// Code journal : **numéro de compte**, **poste analytique** : les codes d'une écriture comptable que le plan
+    /// comptable dit (`plan-comptable-base.json`, recouvert par `config/plan-comptable.json`) : le journal (`OD`), les
+    /// comptes (du brut, du net, des frais, du prélèvement à la source, des retenues, des lignes, des tiers, de la
+    /// provision de congés ; le sous-compte individuel qu'un modèle fait pour chaque salarié, `compte_du_salarie`), le
+    /// poste analytique d'Oxygène (la zone CODAGE). Des clés du logiciel (`droit::cle_opaque!`), non vides, gardées
+    /// telles que lues ; chaque logiciel du comptable borne leur largeur et leurs caractères à l'écriture
+    /// (`plan_comptable::controler_plan`). Que portent le plan comptable et une ligne d'écriture
+    /// (`ecritures_comptables::Ecriture`), ce que rend `export-compta`. Le modèle du sous-compte (`net.par_salarie`, «
+    /// 421{code:03} ») n'est pas un compte ; le code analytique d'un spectacle (`sections`) est une autre notion.
     pub struct CodeJournal, "code journal";
 }
 
@@ -105,13 +115,17 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
     // se dit.
     let orgs = mur::organismes(ctx).map_err(socle::echec::Echec::refus_du_mois)?;
     let mut notes: Vec<AvertissementSitue> = a_dire.iter().map(|p| AvertissementSitue::sans_case(p.phrase())).collect();
+    let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
+    if let engagement::taxe_apprentissage::TaxeDuMois::PasEtablie(phrase) = exoneres.taxe(mois)? {
+        notes.push(AvertissementSitue::sans_case(phrase));
+    }
     // Les paies du mois ensemble, puis chaque ecart a part, avec ce que ses lignes disent de lui.
     let mut du_mois = PartsDuJournal::vides();
     let mut ecarts: Vec<(String, PartsDuJournal)> = Vec::new();
     for p in &paies {
         let nom = crate::tableaux_export::qui_souple(p.salarie());
         let etiquette = p.ecart().map(|e| format!("écart — {}, {}", e.mois_origine.libelle(socle::mois::Graphie::Accentuee), nom));
-        match de_la_paie(ctx, plan, p, &orgs) {
+        match de_la_paie(ctx, plan, p, &orgs, &exoneres) {
             Ok(parts) => match etiquette {
                 None => du_mois.fondre(parts),
                 Some(e) => ecarts.push((e, parts)),
@@ -147,7 +161,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
     if d != c {
         return Err(erreur(
             Classe::DefautDuLogiciel,
-            format!("Défaut du logiciel : l'écriture de {} n'est pas équilibrée (débit {}, crédit {}).", lib_mois, texte::dit(d), texte::dit(c)),
+            format!(socle::du_logiciel!("L'écriture de {} n'est pas équilibrée (débit {}, crédit {})."), lib_mois, texte::dit(d), texte::dit(c)),
         ));
     }
     notes.extend(sans_compte_de_tiers.into_iter().map(AvertissementSitue::sans_case));
@@ -234,6 +248,10 @@ fn ecrire_les_lignes(plan: &Plan, mois: Mois, nomme: &str, parts: PartsDuJournal
 /// CE QUE DES PAIES PORTENT AU JOURNAL COMPTABLE, compte par compte, avant d'en faire les lignes (`ecrire_les_lignes`).
 /// Chaque paie fait les siennes (`de_la_paie`) ; elles ne rejoignent celles du mois, ou de leur ecart (`fondre`), que si
 /// toutes ses ecritures se font : une paie restee dehors n'y laisse rien. Ce n'est pas un cumul de paie.
+///
+/// Ce qu'une paie : ou un écart) porte au journal d'un mois, avant que ses lignes s'écrivent : ses montants par compte
+/// de charge, de tiers et de chaque salarié, et ce qui reste à répartir ; une paie qui refuse n'y entre pas, le mois
+/// s'écrit avec les autres (`ecritures_du_mois`.
 struct PartsDuJournal {
     brut_par_spectacle: BTreeMap<String, Montant>,
     net_par_salarie: BTreeMap<String, Montant>,
@@ -296,7 +314,7 @@ impl PartsDuJournal {
 
 /// CE QU'UNE PAIE DU MOIS PORTE AU JOURNAL (`PartsDuJournal`), ou le refus qui la laisse hors du journal, avec sa
 /// phrase et, a part, la page du plan comptable ou ajouter le compte qui manque : `ecritures_du_mois`.
-fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, orgs: &droit::organismes::Organismes) -> R<PartsDuJournal> {
+fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, orgs: &droit::organismes::Organismes, exoneres: &engagement::taxe_apprentissage::MoisExoneresDeTaxe) -> R<PartsDuJournal> {
     let zero = Montant::ZERO;
     // Le salarie, tel que ses lignes le nomment (son nom est exige).
     let qui = crate::tableaux_export::qui(p.salarie())?;
@@ -330,7 +348,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
     let mut sans_compte_de_tiers: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     let mut a_repartir = ARepartirDeLaPeriode::default();
     {
-        let lignes = p.encaissements(ctx, orgs)?;
+        let lignes = p.encaissements(ctx, orgs, exoneres)?;
         // UN PERMANENT N'A PAS DE SPECTACLE : son brut va a sa propre section.
         let titre = match p.spectacle().and_then(|s| s.titre.dite()).filter(|t| !t.is_empty()) {
             Some(t) => t.clone(),
@@ -365,6 +383,9 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
             ajouter(&mut avantages_par_spectacle, titre.clone(), en_nature);
         }
         let mut retenu = zero;
+        // La gratification d'un stagiaire dans la franchise : une remuneration du personnel comme celle qui la depasse, au meme
+        // compte `brut`, et pas une indemnite de repas.
+        let mut gratification = zero;
         for r in p.remuneration() {
             let (code, l_libelle, l_montant) = match r {
                 RemunerationDuMois::Calculee(l) if !l.soumis => (&l.code, &l.libelle, l.montant),
@@ -380,6 +401,10 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                 }
                 RemunerationDuMois::Imprimee(_) => continue,
             };
+            if catalogue::RubriqueDuMois::GratificationDeStage.nomme(code) {
+                gratification += l_montant.au_centime();
+                continue;
+            }
             let rubrique = ctx.lu.catalogues().and_then(|c| c.rubrique(code, &ctx.lue_au))?;
             if rubrique.hors_assiette()? != HorsAssiette::Mouvement {
                 continue;
@@ -429,7 +454,10 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                 (net_a_payer, net_a_payer - prelevement)
             }
         };
-        let hors_brut = net_a_payer - (brut - dit(p.total_sal(), "les cotisations salariales")?) - retenu + en_nature;
+        let hors_brut = net_a_payer - (brut - dit(p.total_sal(), "les cotisations salariales")?) - retenu + en_nature - gratification;
+        if !gratification.est_nul() {
+            ajouter(&mut brut_par_spectacle, titre.clone(), gratification);
+        }
         if !hors_brut.est_nul() {
             ajouter(&mut frais_par_spectacle, titre.clone(), hors_brut);
         }

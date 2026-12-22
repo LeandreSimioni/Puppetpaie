@@ -98,13 +98,17 @@ fn lieux_ecrits(stock: &crate::stock::Stock) -> R<Vec<String>> {
     // Chaque cle a au moins une ecriture : celle qui l'a creee.
     par_cle
         .into_values()
-        .map(|ecritures| ecritures.into_iter().max_by_key(|(_, vu)| *vu).map(|(e, _)| e).ok_or_else(|| refus("un lieu sans écriture : le signaler au développeur")))
+        .map(|ecritures| ecritures.into_iter().max_by_key(|(_, vu)| *vu).map(|(e, _)| e).ok_or_else(|| refus(socle::du_logiciel!("Un lieu sans écriture."))))
         .collect()
 }
 
 /// UN LIEU DEJA ECRIT QUI RESSEMBLE A CE QU'ON TAPE (`lieux_qui_ressemblent`) : le lieu tel que la compagnie l'a ecrit
 /// (`ecrit`), qu'un clic ecrit tel quel, coupe autour de la partie qui ressemble a ce qu'on tape (`avant`, `tape`,
 /// `apres`, qui le refont bout a bout : la liste met `tape` en gras).
+///
+/// Lieu déjà écrit qui ressemble à ce qu'on tape : le lieu tel que la compagnie l'a écrit, une fois par clé du lieu, la
+/// plus fréquente de ses écritures ; coupé autour de la partie qui ressemble, que la liste met en gras ; la
+/// ressemblance se juge par la clé du lieu de l'affectation, `engagement::affectation`, la seule.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct LieuQuiRessemble {
     pub ecrit: String,
@@ -137,7 +141,7 @@ fn coupe_autour(lieu: &str, cherche: &str) -> R<Option<LieuQuiRessemble>> {
     let longueur = |jusqu_a: usize| cle_du_lieu(&lieu[..jusqu_a]).map(|c| c.len());
     let bornes: Vec<usize> = lieu.char_indices().map(|(i, c)| i + c.len_utf8()).collect();
     // La cle d'un debut du lieu est un debut de sa cle : la partie s'y retrouve toujours.
-    let introuvable = || refus("la partie d'un lieu qui ressemble à ce qui est tapé ne se retrouve pas : le signaler au développeur");
+    let introuvable = || refus(socle::du_logiciel!("La partie d'un lieu qui ressemble à ce qui est tapé ne se retrouve pas."));
     let premier = bornes.iter().position(|b| longueur(*b).is_some_and(|n| n > debut)).ok_or_else(introuvable)?;
     let de = if premier == 0 { 0 } else { bornes[premier - 1] };
     let dernier = bornes.iter().position(|b| longueur(*b).is_some_and(|n| n >= fin)).ok_or_else(introuvable)?;
@@ -361,7 +365,7 @@ fn palier_du_jour(par_lieu: &BTreeMap<String, BTreeSet<Jour>>, lieu: &str, jour:
     }
     let premier = debut_de_l_affectation(&jours)?;
     let depuis = jours[premier];
-    let presents = u32::try_from(jours.len() - premier - 1).map_err(|_| refus("un compte de jours d'affectation trop grand : le signaler au développeur"))?;
+    let presents = u32::try_from(jours.len() - premier - 1).map_err(|_| refus(socle::du_logiciel!("Un compte de jours d'affectation trop grand.")))?;
     let comme_suivis = depuis.apres(Duree::jours(presents))?;
     let mois = Anciennete::revolue(&depuis, &comme_suivis).fois_entieres(Anciennete::mois_fixes(1))? + 1;
     Ok(match mois {

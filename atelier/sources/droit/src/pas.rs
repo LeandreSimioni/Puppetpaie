@@ -176,6 +176,12 @@ impl crate::fiche::FormeDeCase for IdentifiantDuTauxPas {
 /// (`compagnie::taux_pas::derniers_taux_des_dsn`), s'ecrit dans la fiche de son salarie (`taux_pas`, une valeur datee du
 /// jour ou il commence de valoir, `date_d_effet`), qui ne le saisit pas, et la paie applique celui en vigueur
 /// (`taux_dgfip`).
+///
+/// Taux de PAS reçu : son taux, son type, son identifiant, l'instant de sa mise à disposition, la DSN mensuelle à
+/// laquelle il répond ; la case `taux_pas` de la fiche d'un salarié le porte, qui ne se saisit pas ; il se reçoit pour
+/// un salarié, la clé de sa fiche à côté ; la paie applique celui en vigueur, `taux_dgfip`. Ses formes, à leur porte :
+/// ce qu'un compte rendu de nature 94 dit, `envois::retours::ReleveTauxPas` ; ce qu'un scénario du banc annonce,
+/// `envois::organismes_simules::TauxPasAnnonce` ; la situation du taux d'un salarié, `Situation`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TauxRecu {
@@ -364,7 +370,7 @@ pub fn taux_par_defaut(bareme: &Pile, montant: Montant, le: Option<Jour>, zone: 
             let taux = t.taux.a_deux_decimales();
             return match TauxDePas::du_taux(taux) {
                 Some(t) => Ok((t, g.genre)),
-                None => Err(ErreurPas::Autre(socle::refus!("La grille du PAS porte le taux {} : un taux de PAS s'écrit en un ou deux chiffres et deux décimales ; le signaler au développeur.", socle::grandeurs::ecrit::sans_zero::dit(taux)))),
+                None => Err(ErreurPas::Autre(socle::refus!(socle::du_logiciel!("La grille du PAS porte le taux {} : un taux de PAS s'écrit en un ou deux chiffres et deux décimales."), socle::grandeurs::ecrit::sans_zero::dit(taux)))),
             };
         }
     }
@@ -374,6 +380,10 @@ pub fn taux_par_defaut(bareme: &Pile, montant: Montant, le: Option<Jour>, zone: 
 
 /// LE PRELEVEMENT D'UN VERSEMENT, par l'un des deux chemins : tel que la paie l'ecrit et le relit (les montants en
 /// texte, `socle::num::nombre`).
+///
+/// Prélèvement d'un versement : le taux appliqué, son type et son identifiant, l'abattement, le montant soumis, l'impôt
+/// prélevé : S21.G00.50.006 à .013, et la retenue d'un salarié domicilié hors de France, sa cotisation 077 ; ce que les
+/// pièces d'une paie importée en disent, sans abattement ni montant soumis, `engagement::importe::PasImporte`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Versement {
@@ -480,7 +490,7 @@ pub fn du_versement(
 
 /// LE PRELEVEMENT D'UN VERSEMENT AU TAUX QUE LA DGFiP A TRANSMIS `taux` : le montant soumis (la remuneration nette fiscale
 /// au centime, sans abattement) et l'impot preleve au centime. Le chemin d'un taux recu (`du_versement`), et celui d'un
-/// taux qu'une paie importee imprime (`engagement::etats::prelevement_au_taux_imprime`).
+/// taux qu'une paie importee imprime (`engagement::etats::pas_au_taux_imprime`).
 pub fn au_taux_transmis(taux: TauxDePas, remuneration_nette_fiscale: Montant) -> (Montant, Montant) {
     // UNE REMUNERATION NETTE FISCALE NEGATIVE N'EST PAS UNE ASSIETTE NEGATIVE. Fiche DSN 1810 « Remuneration nette fiscale
     // negative » (`atelier/reference/sources/suspension-non-remuneree/net-entreprises-fiche1810-rnf-negative-pas-20250322.txt`) :
@@ -538,14 +548,14 @@ impl std::ops::Add for BaseDeLaRetenue {
 /// Textes : `atelier/reference/sources/net-entreprises-base-connaissances/`, `net-entreprises-actualites/` et le CGI.
 pub fn retenue_du_mois(bar: &Pile, base: BaseDeLaRetenue) -> R<Montant> {
     let Some(nr) = bar.non_residents.as_ref() else {
-        return Err(socle::refus!("Le barème du mois ne porte pas la retenue à la source d'un salarié domicilié hors de France : le signaler au développeur."));
+        return Err(socle::refus!(socle::du_logiciel!("Le barème du mois ne porte pas la retenue à la source d'un salarié domicilié hors de France.")));
     };
     let abattu = |m: Montant, t: Taux| plancher(m - m * t.en_coefficient());
     let mut retenue = Montant::ZERO;
     let salaires = abattu(base.salaires, nr.abattement_des_salaires).au_centime();
     if salaires > Montant::ZERO {
         let Some(tarif) = bar.tranches_de_la_retenue.as_ref() else {
-            return Err(socle::refus!("Le barème du mois ne porte pas les tranches de la retenue à la source des salariés domiciliés hors de France, que la loi de finances revoit chaque année : le signaler au développeur."));
+            return Err(socle::refus!(socle::du_logiciel!("Le barème du mois ne porte pas les tranches de la retenue à la source des salariés domiciliés hors de France, que la loi de finances revoit chaque année.")));
         };
         let mut bas = Montant::ZERO;
         for t in &tarif.tranches {

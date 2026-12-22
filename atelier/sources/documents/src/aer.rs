@@ -129,7 +129,7 @@ pub fn due(p: &engagement::calcul::Paie) -> socle::echec::R<bool> {
     let e = &p.engagement;
     let nat = e.nat()?;
     let connu = droit::natures::ConnuDeLaDsn::du_contrat(e.contrat().debut(), e.mois);
-    if !droit::caisse_conges::intermittent(&nat, &p.salarie)? || nat.a_son_terme_hors_du_circuit(e.motif_rupture, connu) {
+    if !droit::caisse_conges::intermittent(&nat, &p.salarie, &e.contrat().debut())? || nat.a_son_terme_hors_du_circuit(e.motif_rupture, connu) {
         return Ok(false);
     }
     Ok(e.contrat().fin().is_some_and(|f| Periode::du_mois(e.mois).contient(&f)))

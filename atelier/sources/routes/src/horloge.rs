@@ -181,6 +181,7 @@ fn est_une_erreur_d_operation(e: &Echec) -> bool {
                 | Classe::ExerciceClos
                 | Classe::BaremeSansValeur
                 | Classe::ChapitreARecalculer
+                | Classe::PaiePartieIllisible
         )
     )
 }
@@ -652,10 +653,14 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
         }
         Geste::Dpae { mois, debut } => pas(d, quoi, quand, |ctx, compagnie| {
             // Les embauches de ce jour qui restent a declarer : la DPAE s'ecrit d'elles seules, et part.
-            let a_declarer = Moteur::nouveau(ctx, compagnie).embauches_a_declarer(Some(*mois), crate::redire::preuve(ctx)?)?;
-            let attente: Vec<_> = a_declarer.iter().filter(|e| e.contrat.debut() == *debut).collect();
+            let a_declarer = Moteur::nouveau(ctx, compagnie).embauches_a_declarer(Some(*mois))?;
+            let attente: Vec<_> = a_declarer.dues.iter().filter(|e| e.contrat.debut() == *debut).collect();
             if attente.is_empty() {
-                return Ok(Joue::Rien);
+                // Une embauche de ce jour que sa carte ne laisse pas lire le dit.
+                return match a_declarer.refusees.into_iter().find(|x| x.debut == Some(*debut)) {
+                    Some(x) => Err(x.refus),
+                    None => Ok(Joue::Rien),
+                };
             }
             let engagements: Vec<crate::depots::EmbaucheDesignee> = attente.iter().map(|e| crate::depots::EmbaucheDesignee { salarie: e.salarie.clone(), numero: e.numero.clone() }).collect();
             // Une DPAE que rien n'ecrit n'a rien a deposer.
@@ -779,7 +784,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
                 if !compagnie::etat_dsn::du_mois(ctx, *mois, None)?.partie() {
                     return Ok(Joue::Rien);
                 }
-                let bilan = Moteur::nouveau(ctx, compagnie).bilan_du_mois(*mois, crate::redire::preuve(ctx)?)?;
+                let bilan = Moteur::nouveau(ctx, compagnie).bilan_du_mois(*mois)?;
                 use crate::etapes::{EtatCase, QuelleEtape};
                 let a_envoyer = bilan.etapes.iter().filter(|e| e.cle == QuelleEtape::Documents).flat_map(|e| &e.groupes).any(|g| g.etat == EtatCase::AFaire);
                 if !a_envoyer {
@@ -1002,7 +1007,7 @@ fn empreinte_du_mois(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<Emp
 /// UN MOIS FAIT : toutes ses etapes sont vertes (`etapes_restantes`, ce que l'ecran montre) et aucun signalement n'est a
 /// faire que l'horloge puisse ecrire, sa date butoir passee ou non (`signalements_dus`).
 fn mois_fait(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: socle::mois::Mois, jour: Jour) -> R<bool> {
-    Ok(Moteur::nouveau(ctx, compagnie).etapes_restantes(mois, crate::redire::preuve(ctx)?)?.is_empty() && signalements_dus(ctx, mois, jour, true)?.is_empty())
+    Ok(Moteur::nouveau(ctx, compagnie).etapes_restantes(mois)?.is_empty() && signalements_dus(ctx, mois, jour, true)?.is_empty())
 }
 
 /// L'annee `annee` est-elle finie pour l'horloge : passee fin janvier de l'annee d'apres, et close et exportee, ou sans

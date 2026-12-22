@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use socle::echec::R;
 use socle::forme::TexteDit;
 
-use crate::catalogue::{Acte, Ecran, Fiche, PendantLaDemande, Route, FORME};
+use crate::catalogue::{Acte, Ecran, Fiche, Route, FORME};
 use crate::declaration::{charge, dit};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use droit::contexte::Contexte;
@@ -24,7 +24,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"cle":"lieu","tape":"théâtre des f"}"#,
     rend: "phrase ; titre : celui de la liste ; propositions : chacune telle qu'elle est écrite (ecrit), qu'un clic écrit dans la case, et coupée autour de ce qui ressemble à ce qu'on tape (avant, tape, apres) ; aucune quand ce qu'on tape n'a ni lettre ni chiffre. Un lieu ressemble quand, sans majuscules, accents ni ponctuation, il contient ce qu'on tape ; deux écritures d'un même lieu n'en font qu'une, la plus fréquente",
     refus: &[FORME],
-    pendant_la_demande: PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 100,
     ecran: Ecran::Lecture,

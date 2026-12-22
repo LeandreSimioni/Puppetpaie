@@ -92,6 +92,16 @@ impl<'de> Deserialize<'de> for TauxDate {
     }
 }
 
+/// Un taux facultatif qui se date (`TauxDate`), pour une case qui garde un `Taux`.
+fn taux_date<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Taux>, D::Error> {
+    Option::<TauxDate>::deserialize(d).map(|t| t.map(|t| t.0))
+}
+
+/// Des composants facultatifs qui se datent (`ComposantsDates`), pour une case qui garde ses `Taux`.
+fn composants_dates<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Vec<Taux>>, D::Error> {
+    Option::<ComposantsDates>::deserialize(d).map(|c| c.map(|c| c.0))
+}
+
 /// UNE VALEUR DATEE DU BAREME LIVRE : elle vaut depuis `depuis`, jusqu'a la suivante de sa liste. Une case du bareme est
 /// la liste des siennes, de la plus ancienne a la plus recente (`datee::suite`) ; une valeur qui change a l'interieur
 /// d'une case aussi (`datee::valeur`) ; le SMIC garde toute sa liste dans la pile. `accord` : elle vient d'un accord de
@@ -307,6 +317,8 @@ forme! {
     /// LA PILE APPLIQUEE : le bareme livre (`logiciel/donnees/bareme.json`) lu a un jour, chaque case a la valeur qu'elle
     /// a ce jour-la (`datee::suite` pour une case exigee, `datee::facultative` pour une case qui peut ne rien valoir) ; le
     /// SMIC garde toute sa liste. `annee` : celle du jour de la lecture.
+    ///
+    /// Barème : les taux d'un jour, en trois étages.
     pub struct Pile {
         #[serde(skip, default = "datee::annee_lue")]
         pub annee: Annee,
@@ -488,6 +500,10 @@ impl TryFrom<VersementMobiliteLu> for VersementMobiliteEcrit {
 
 /// LA REPONSE QU'UNE COMPAGNIE ECRIT AU LIEU D'UN VERSEMENT MOBILITE :
 /// « aucun », aucune autorite ne le lui reclame.
+///
+/// Réponse au versement mobilité : ce qu'une compagnie écrit au lieu d'un taux, un choix : « aucun » ; une réponse
+/// inconnue refuse à la lecture en disant celles qui se donnent ; la surcouche d'une compagnie l'écrit ; la fiche
+/// Employeur dit 0.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(try_from = "String")]
 pub enum ReponseAuVersementMobilite {
@@ -642,6 +658,8 @@ forme! {
 }
 
 forme! {
+    /// Taxe sur les salaires : ce que le texte fixe pour une année : taux, majorations, seuils, franchise, décote,
+    /// abattement.
     pub struct TaxeSurLesSalaires {
         pub taux_normal: Taux,
         pub majoration_1: Taux,
@@ -674,6 +692,10 @@ forme! {
 forme! {
     /// La taxe d'apprentissage d'un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle : son taux unique, sans
     /// solde (C. trav. L. 6241-1-1, II, al. 2 ; `bareme::bareme_taxe_apprentissage_en_zone`).
+    ///
+    /// Taxe d'apprentissage en Alsace-Moselle : le taux unique, sans solde, d'un salarié d'un établissement du
+    /// Bas-Rhin, du Haut-Rhin ou de la Moselle, C. trav. L. 6241-1-1, II ; la pile le pose sur la ligne du bulletin et
+    /// la cotisation 130, `droit::bareme::bareme_taxe_apprentissage_en_zone`.
     pub struct TaxeApprentissageAlsaceMoselle {
         pub taux: Taux,
     }
@@ -739,6 +761,10 @@ forme! {
     /// La limite de l'abattement de la CSG : la reduction de 1,75 % ne vaut que « pour leur montant inferieur a quatre
     /// fois la valeur du plafond mentionne a l'article L. 241-3 » (CSS L. 136-2, I), un plafond qui se calcule comme
     /// celui de la vieillesse (BOSS, assiette generale, § 290) : le plafond de la paie.
+    ///
+    /// Limite de l'abattement de la CSG : le nombre de plafonds de la paie sous lequel le brut est abattu de 1,75 %,
+    /// CSS L. 136-2, I ; l'assiette qu'elle donne, `Pile::assiette_csg`, sur la part abattue que les assiettes
+    /// plafonnées disent.
     pub struct LimiteDeLAbattementCsg {
         /// Le nombre de plafonds de la paie sous lequel le brut est abattu.
         pub plafonds: Coefficient,
@@ -765,6 +791,10 @@ forme! {
     /// LES TEXTES DE LA REGULARISATION DU PLAFOND SUR L'ANNEE CIVILE (CSS R. 242-2, II ; BOSS, assiette generale,
     /// § 1220-1250), ses seules notes : la regle n'a aucune valeur a lire, elle est dans le moteur
     /// (`plafond::se_regularise`, `plafond::assiettes_plafonnees`).
+    ///
+    /// Régularisation du plafond : les textes, que le barème cite : CSS R. 242-2, II ; BOSS § 290, 1220-1250 ; la règle
+    /// est dans le moteur : toute paie qui n'est pas celle d'un artiste se régularise, permanent ou technicien
+    /// intermittent, `droit::plafond::se_regularise`.
     pub struct RegularisationDuPlafond {}
 }
 
@@ -795,6 +825,9 @@ forme! {
     /// retraite d'un cadre, et ses tranches au-dela, la prevoyance de tout intermittent) : Audiens, Parametres 2026 (l. 41-46),
     /// « les plafonds applicables sont les plafonds journaliers - dans la limite du plafond mensuel » ; les Parametres 2025
     /// ne la disent pas, et le bareme 2025 n'en a pas. Le calcul la pose a un seul endroit (`calcul::calculer_periode`).
+    ///
+    /// Limite des tranches journalières d'un intermittent : le plafond journalier par jour du contrat, « dans la limite
+    /// du plafond mensuel » : Audiens 2026, absente en 2025 ; le plafond qui limite.
     pub struct LimiteDuPlafondJournalier {
         pub dans_la_limite_du: PlafondQuiLimite,
     }
@@ -825,6 +858,12 @@ forme! {
 /// une rubrique du catalogue de paie (`catalogue::CodeDeRubrique`). INFERENCE (aucun texte n'en fixe la forme : c'est
 /// une cle du logiciel) : une cle n'est jamais vide ; rien de plus ne vaut pour toutes celles des baremes livres. Une
 /// cle que le moteur nomme lui-meme est une constante (`du_moteur`) ; une cle d'un bareme se lit (`lire`).
+///
+/// Cotisation du bulletin : une ligne de cotisation du barème (`rubriques_bulletin`), par sa clé : `maladie`,
+/// `retraite_t1`. Que nomment les modifications d'une couche, `rubriques_retirees`, `apres`, `du_corps`, les `lignes`
+/// d'une cotisation DSN ou d'une contribution, `rubriques_abattues` de la DFS et les rubriques d'une DFS calculée ; une
+/// clé que le moteur nomme est une constante (`MUTUELLE`, `RETRAITE_T1`…). À unifier : `LigneCotisation.id` et ce qui
+/// la relit, en `String`. Ce n'est ni une rubrique du catalogue, ni une cotisation de la DSN.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, serde::Serialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct IdDeCotisation(std::borrow::Cow<'static, str>);
@@ -957,7 +996,7 @@ forme! {
         pub base: Option<Assiette>,
         /// Les deux parts, en pourcent ; absente ou nulle : pas de part de ce cote.
         pub taux_pat: Option<TauxDate>,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
+        #[serde(default, deserialize_with = "taux_date")]
         pub taux_sal: Option<Taux>,
         /// Une part patronale qui se compose de plusieurs taux, chacun arrondi au centime (`composants`, ou
         /// `composants_pat`) ; la part salariale de meme (`composants_sal`).
@@ -1001,9 +1040,13 @@ forme! {
 }
 
 forme! {
-    /// UN COMPOSANT D'UNE PART PATRONALE QUE PLUSIEURS ORGANISMES ENCAISSENT (`Rubrique::composants_encaisses`) : le
-    /// taux que l'organisme `organisme` encaisse.
+    /// UN COMPOSANT D'UNE PART PATRONALE QUE PLUSIEURS ORGANISMES ENCAISSENT (`Rubrique::composants_encaisses`) : le nom
+    /// de la contribution, et le taux que l'organisme `organisme` encaisse.
+    ///
+    /// Composant d'une part patronale que plusieurs organismes encaissent : `autres_1` des intermittents) : son nom, un
+    /// taux et l'organisme qui l'encaisse ; le taux de la ligne en est la somme.
     pub struct ComposantAUnOrganisme {
+        pub libelle: String,
         #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
         pub taux: Taux,
         pub organisme: crate::organismes::CleDOrganisme,
@@ -1101,7 +1144,7 @@ forme! {
         pub libelle: Option<String>,
         pub base: Option<Assiette>,
         pub taux_pat: Option<TauxDate>,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
+        #[serde(default, deserialize_with = "taux_date")]
         pub taux_sal: Option<Taux>,
         pub efface: Option<Vec<Part>>,
         pub composants: Option<ComposantsDates>,
@@ -1127,7 +1170,7 @@ forme! {
         pub base78: Assiette,
         /// La base de la ligne s'arrete au plafond de la periode.
         pub plafond: Option<bool>,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::liste_option::deserialize")]
+        #[serde(default, deserialize_with = "composants_dates")]
         pub composants: Option<Vec<Taux>>,
         pub affectation: Option<crate::code_cotisation::IdentifiantDAffiliation>,
         /// L'adhesion sous laquelle se declare la base 31 de la cotisation (`AdhesionDeLaCotisation`) : la DSN y lit la
@@ -1203,10 +1246,10 @@ forme! {
         /// Le bloc 78 qui la porte : le FNAL d'une compagnie de cinquante salaries et plus passe de la base plafonnee (02)
         /// a la base deplafonnee (03) (table d'equivalence Urssaf, CTP 236 et 316 sous la base 03).
         pub bloc78: Option<BaseAssujettie>,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
+        #[serde(default, deserialize_with = "taux_date")]
         pub taux: Option<Taux>,
         pub efface: Option<Vec<CaseCotisation>>,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::liste_option::deserialize")]
+        #[serde(default, deserialize_with = "composants_dates")]
         pub composants: Option<Vec<Taux>>,
         pub base: Option<Assiette>,
         pub base78: Option<Assiette>,
@@ -1227,7 +1270,7 @@ forme! {
     /// Un taux sur une base (`CotisationSupplementaire`) : la base est toujours dite. Le bareme ecrit le taux sous la
     /// cle `taux_sur_brut`, quelle que soit la base.
     pub struct TauxSurUneBase {
-        #[serde(rename = "taux_sur_brut")]
+        #[serde(rename = "taux_sur_brut", deserialize_with = "datee::valeur")]
         pub taux_sur_la_base: Taux,
         pub base: Assiette,
     }
@@ -1410,6 +1453,10 @@ forme! {
     /// reglement general change au CDDU que l'annexe 8 ne range pas (`bareme::bareme_chomage_hors_des_annexes`). La ligne
     /// du chomage modifiee, les cotisations des annexes retirees, celles de l'Urssaf ajoutees, la declaration de la
     /// reduction generale dont l'Urssaf recouvre alors aussi la part chomage.
+    ///
+    /// Chômage du CDD d'usage hors des annexes : la section du barème qui paie au règlement général, à l'Urssaf, le
+    /// CDDU d'un technicien que la liste de l'annexe 8 de sa convention ne nomme pas ; qui en relève :
+    /// `caisse_conges::cddu_hors_des_annexes`.
     pub struct ChomageHorsDesAnnexes {
         pub rubriques: BTreeMap<IdDeCotisation, RubriqueModifiee>,
         pub cotisations_dsn_retirees: Vec<CodeCotisation81>,
@@ -1744,6 +1791,14 @@ forme! {
     /// nominatif (`bloc78`) et sa cotisation (`code81`) ; son CTP du bordereau (479) est dans la table des CTP
     /// (`organismes-base.json`). Le CTP sous lequel se regularise un forfait social trop declare (`ctp_regularisation`,
     /// sous son qualifiant) : son montant de cotisation, sans signe (`dsn::lignes_regularisees`).
+    ///
+    /// Ce que le barème dit du forfait social sur les contributions de l'employeur aux garanties de prévoyance et de
+    /// santé : son taux, le seuil d'effectif sous lequel il n'est pas dû (CSS L. 137-15 ; BOSS, protection sociale
+    /// complémentaire, § 50 ; assiette générale, § 480), sa base 05 et sa cotisation 071, le CTP de sa régularisation
+    /// (478) ; la pile de tout contrat en porte la cotisation (`bareme::bareme_forfait_social`), l'empilement dit si la
+    /// compagnie le doit (`Pile::forfait_social_est_du`, `contexte`), la paie en porte alors la ligne et l'assiette
+    /// (`Assiette::ForfaitSocial`) quand son salarié va à la CSG, et la DSN le déclare si et seulement si la paie porte
+    /// l'assiette.
     pub struct ForfaitSocial {
         pub seuil: socle::grandeurs::Effectif,
         #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
@@ -1761,6 +1816,19 @@ forme! {
     /// securite sociale, plus `de_la_remuneration` de la remuneration soumise a cotisations de securite sociale, au plus
     /// `au_plus_du_plafond` du plafond annuel. Ce qui la depasse entre dans l'assiette des cotisations et sort de celle du
     /// forfait social (§ 110) : `plafond::prevoyance_a_reintegrer`.
+    ///
+    /// La limite d'exclusion de l'assiette des contributions de l'employeur à la prévoyance et à la santé : CSS D.
+    /// 242-1 ; BOSS, protection sociale complémentaire, § 170-180 : une part du plafond annuel, une part de la
+    /// rémunération soumise, au plus une part du plafond), que le barème date ; ce qu'une paie validée y compte (ses
+    /// contributions aux garanties collectives, au centime, `calcul::contributions_aux_garanties`, la seule définition,
+    /// que la CSG et le forfait social lisent aussi ; la rémunération soumise sans l'excédent ; ce qu'elle a
+    /// réintégré), écrit dans son apport à l'année quand elle se valide (`ApportALAnnee::prevoyance`) ; ce que les
+    /// paies d'avant de l'année comptent, chacune son apport ou, pour un apport écrit avant qu'il le porte, sa page lue
+    /// une fois, ou le refus qui la nomme (lu par `conges::prevoyance_des_mois_anterieurs`) ; ce qu'une paie a écrit,
+    /// tel que la limite le lit (les lignes de chacune de ses parts, sa rémunération, ce qu'elle a réintégré : de quoi
+    /// se compte son apport, une paie d'un contrat précédent du mois, une page d'avant) ; ce qu'une paie réintègre dans
+    /// l'assiette des cotisations (`plafond::prevoyance_a_reintegrer`, écrit sur la paie :
+    /// `Contenu::prevoyance_reintegree`.
     pub struct LimiteDeLaPrevoyance {
         #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
         pub du_plafond: Taux,
@@ -1797,7 +1865,7 @@ impl Pile {
             (Some(_), None) => Err(socle::echec::erreur(
                 socle::echec::Classe::DefautDuLogiciel,
                 format!(
-                    "Barème {} : le forfait social est daté, et la pile n'a pas été empilée sur l'effectif de la compagnie : le signaler au développeur.",
+                    socle::du_logiciel!("Barème {} : le forfait social est daté, et la pile n'a pas été empilée sur l'effectif de la compagnie."),
                     self.annee
                 ),
             )),
@@ -1855,6 +1923,19 @@ crate::cle_opaque! {
     /// saisie se range en sigle (`FormeDeCase::RANGER`), se reconnait par son sigle ou un alias de sa couche dans le
     /// bareme du jour (`Pile::organisation`, la seule porte) et s'ecrit par sa cle ; une fiche ecrite avant sous un alias
     /// se reconnait de meme, a chaque lecture.
+    ///
+    /// Organisation patronale : la clé d'une couche du barème par organisation (`par_organisation_patronale`, son
+    /// sigle), la case de la fiche Employeur, et un signataire d'un accord de salaires
+    /// (`minima::Convention::signataires`, écrit par sa clé du barème ; le nom que l'accord lui donne reste dans sa
+    /// source). Lue à l'entrée par sigle ou alias : une saisie se range en sigle, se reconnaît (`enregistrer-fiche` et
+    /// `fiche`, une seule fonction, `SorteDeFiche::reconnaitre`) dans le socle livré en vigueur au jour de l'écran
+    /// (`Contexte::socle_au`, lu sans convention, surcouche ni taux AT/MP), par `Pile::organisation`, la seule porte,
+    /// et s'écrit par sa clé ; une organisation qu'il ne couvre pas est la faute de sa case ; une case du barème sans
+    /// valeur ce jour-là (`SansValeur`) refuse le calcul qui la lit ; tout autre refus remonte entier. Une fiche écrite
+    /// avant sous un alias se reconnaît de même à chaque lecture : le socle se lit avec la clé reconnue
+    /// (`forme_bareme::lire_le_socle`), les minima la demandent à `Contexte::organisation_reconnue`, et un signataire
+    /// se compare à elle (`minima::signataire`). Les cases du métier qu'une fiche montre
+    /// (`engagement::minima::cases_du_metier`) ne demandent aucun barème : elles lisent la clé que la fiche écrit.
     pub struct OrganisationPatronale, "organisation patronale";
 }
 
@@ -2203,7 +2284,7 @@ forme! {
 }
 
 /// La phrase du refus d'un socle livre que le moteur ne sait pas lire, la cle a part.
-const SOCLE_ILLISIBLE: &str = "Le barème porte une clé ou une valeur que le moteur ne sait pas lire : le signaler au développeur.";
+const SOCLE_ILLISIBLE: &str = socle::du_logiciel!("Le barème porte une clé ou une valeur que le moteur ne sait pas lire.");
 
 /// LE BAREME LIVRE, range dans le programme : chaque case et la suite de ses valeurs datees (`datee::suite`).
 const BAREME_LIVRE: &str = include_str!("../../../../logiciel/donnees/bareme.json");
@@ -2247,7 +2328,7 @@ fn decoder_le_socle(jour: &socle::date::Jour, organisation: Option<&Organisation
     socle::compteurs::compter(socle::compteurs::Compteur::BaremesDecodes);
     LECTURE.with(|l| *l.borrow_mut() = Some(Lecture { jour: *jour, organisation: organisation.cloned(), vues: Vec::new(), sans_valeur: false, annonces: Vec::new() }));
     let lu = socle::forme::lire_texte::<Pile>(BAREME_LIVRE, SOCLE_ILLISIBLE);
-    let lecture = LECTURE.with(|l| l.borrow_mut().take()).ok_or_else(|| socle::echec::refus("La lecture du barème a perdu ses dates : le signaler au développeur."))?;
+    let lecture = LECTURE.with(|l| l.borrow_mut().take()).ok_or_else(|| socle::echec::refus(socle::du_logiciel!("La lecture du barème a perdu ses dates.")))?;
     let mut pile = match lu {
         Ok(p) => p,
         Err(e) if lecture.sans_valeur => match e.a_part.as_ref().and_then(|a| a.lieu()).and_then(|l| l.cle.clone()) {
@@ -2284,6 +2365,10 @@ pub fn jours_du_bareme(jour: &socle::date::Jour) -> socle::echec::R<Result<Vec<s
 /// UNE EPOQUE DU SOCLE LUE (`lire_le_socle`) : la pile, et le `depuis` de chaque valeur datee que la lecture a vue,
 /// appliquee ou non (chaque valeur de chaque case, le SMIC, et ce qui se date dans les valeurs appliquees) : les jours
 /// ou le socle change, qui bornent les epoques. Du plus ancien au plus recent, sans doublon.
+///
+/// Socle lu : le barème livré, `logiciel/donnees/bareme.json`, une suite de valeurs datées par case, décodé à un jour,
+/// en une seule lecture stricte : sa pile, et tous les jours où la lecture a vu une valeur datée commencer, d'où se
+/// tirent les époques ; seul `lire_le_socle` le fait.
 #[derive(Clone)]
 pub(crate) struct SocleLu {
     pub pile: std::sync::Arc<Pile>,
@@ -2338,7 +2423,7 @@ impl Pile {
         let manque = |champ: &str| {
             socle::echec::cle(
                 format!(
-                    "Le barème {} ne dit pas, pour la réduction générale des cotisations, son {} (la section dsn de sa réduction) : la DSN ne la déclare pas sans lui. Le signaler au développeur.",
+                    socle::du_logiciel!("Le barème {} ne dit pas, pour la réduction générale des cotisations, son {} (la section dsn de sa réduction) : la DSN ne la déclare pas sans lui."),
                     self.annee, champ
                 ),
                 &format!("reduction_generale.dsn.{}", champ),

@@ -16,6 +16,9 @@ pub type Jours = Vec<(Jour, String)>;
 /// LE JOUR D'UNE FETE dans l'annee : fixe (un mois de l'annee et son quantieme), ou a tant de jours apres le dimanche de
 /// Paques. Il se fabrique de ce que le fichier des feries dit (`fixe`, `apres_paques`) et donne son jour d'une annee
 /// (`jour_en`).
+///
+/// Jour d'une fête dans l'année : fixe (un mois et son quantième) ou à tant de jours après le dimanche de Pâques ; le
+/// socle n'en garde que le comput (`socle::feries::paques`) et les comptes du calendrier qui reçoivent des fériés.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct QuandDUneFete(Quand);
 

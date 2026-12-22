@@ -88,6 +88,10 @@ routes! {
         SuspensionEnregistrer = "suspension-enregistrer",
         SuspensionModifier = "suspension-modifier",
         SuspensionOublier = "suspension-oublier",
+        TropPercuRembourse = "trop-percu-rembourse",
+        TropPercuOublier = "trop-percu-oublier",
+        TropPercuDejaVerse = "trop-percu-deja-verse",
+        TropPercuDejaVerseOublier = "trop-percu-deja-verse-oublier",
         FinContratSignaler = "fin-contrat-signaler",
         FinContratDocuments = "fin-contrat-documents",
         DossierSalarie = "dossier-salarie",
@@ -337,18 +341,6 @@ impl Acte {
     }
 }
 
-/// CE QUE FAIT LA ROUTE PENDANT QU'UNE VALEUR D'UNE FICHE ATTEND D'ETRE SAISIE DE NOUVEAU (`crate::redire`) : tant que la
-/// compagnie n'a pas repondu, rien ne se calcule, ne s'ecrit de soi-meme ni ne part. Le barrage (`redire::barrage`) ne lit
-/// que ceci : chaque fiche le dit, une route neuve ne compile pas sans le dire.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum PendantLaDemande {
-    /// Elle se sert : elle lit l'etat de la compagnie sans rien calculer, elle est la demande ou sa reponse, ou elle ne
-    /// porte sur aucune compagnie (l'accueil, le catalogue, ecrire au developpeur).
-    Servie,
-    /// Elle refuse en renvoyant a la demande (`Classe::ValeurARedire`).
-    Refusee,
-}
-
 /// LES PLACES DE L'ECRAN, telles que la page les nomme : l'onglet, et le sous-onglet de la Configuration. Une place se
 /// nomme d'une seule facon, ici ; une fiche ne peut nommer qu'une de ces places.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -578,6 +570,8 @@ pub enum Forme {
 
 /// UNE PARTIE D'UNE VALEUR FAITE DE PARTIES (`Forme::Parties`) : sa cle dans la valeur, son libelle, sa forme, et si elle
 /// est de toujours (sinon, la valeur choisie d'une autre partie l'ouvre).
+///
+/// Partie d'une valeur faite de parties : le type et les dates d'un préavis.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Partie {
     pub cle: &'static str,
@@ -650,7 +644,7 @@ impl std::fmt::Debug for ListeDeChoix {
 }
 
 /// Les valeurs du type `T`, ecrites.
-fn ecrits<T: socle::liste::ListeFermee>() -> R<Vec<Choix>> {
+pub(crate) fn ecrits<T: socle::liste::ListeFermee>() -> R<Vec<Choix>> {
     T::TOUTES.iter().map(|v| Ok(Choix::de(v.code()?, v.libelle()?))).collect()
 }
 
@@ -713,19 +707,20 @@ impl Forme {
     pub const fn de_la_case(c: engagement::saisie::Champ) -> Forme {
         use engagement::saisie::Champ as C;
         match c {
-            C::Debut | C::Fin | C::DatePaiement | C::NotificationRupture | C::EngagementLicenciement | C::SignatureConvention | C::DernierJourPaye | C::DateModification | C::CongeParentalPartiel => Forme::Date,
+            C::Debut | C::Fin | C::DatePaiement | C::NotificationRupture | C::EngagementLicenciement | C::SignatureConvention | C::DernierJourPaye | C::DateModification | C::CongeParentalPartiel | C::FinDApprentissage | C::FinDeProfessionnalisation => Forme::Date,
             C::QuotiteContrat
             | C::QuotiteReference
             | C::PeriodeEssaiJours
             | C::Jours
+            | C::HeuresDePresence
             | C::HeuresSupplementaires
             | C::HeuresSupplementairesA50
             | C::HeuresComplementaires
             | C::PreavisMois
             | C::JoursContrat => Forme::Nombre,
-            C::SalaireMensuel | C::IndemniteLicenciement | C::SalaireReconstitue => Forme::Montant,
-            C::FauteGrave | C::EnDroitALaRetraite | C::PreavisNonEffectue | C::PrecariteDue | C::Importe => Forme::OuiNon,
-            C::Salarie | C::Spectacle | C::Etablissement | C::Metier | C::Niveau | C::MotifRupture | C::Transaction | C::ModeleContrat | C::Nature | C::MotifRecours => {
+            C::SalaireMensuel | C::GratificationHoraire | C::IndemniteLicenciement | C::SalaireReconstitue => Forme::Montant,
+            C::FauteGrave | C::EnDroitALaRetraite | C::PreavisNonEffectue | C::PrecariteDue | C::BacPro | C::Importe => Forme::OuiNon,
+            C::Salarie | C::Spectacle | C::Etablissement | C::Metier | C::Niveau | C::MotifRupture | C::Transaction | C::ModeleContrat | C::Nature | C::MotifRecours | C::AnneeDApprentissage | C::DiplomePrepare => {
                 Forme::ChoixRendu
             }
             C::Lieu => Forme::TextePropose,
@@ -845,8 +840,6 @@ pub struct FicheEcrite {
     longueur_de_phrase: usize,
     ecran: Option<&'static str>,
     affichage: &'static str,
-    /// Vrai : elle se sert pendant qu'une valeur attend d'etre saisie de nouveau (`Fiche::pendant_la_demande`).
-    servie_pendant_la_demande: bool,
 }
 
 /// Le catalogue entier, tel que `moteur routes --json` l'imprime.
@@ -872,8 +865,6 @@ pub struct Fiche {
     pub phrase: usize,
     /// Ou la route se voit a l'ecran, et si elle est avancee.
     pub ecran: Ecran,
-    /// Ce qu'elle fait pendant qu'une valeur d'une fiche attend d'etre saisie de nouveau.
-    pub pendant_la_demande: PendantLaDemande,
 }
 
 /// Ce que bien des fiches partagent : les refus de la forme de la charge.
@@ -902,7 +893,7 @@ impl Fiche {
 
     /// La fiche telle que le catalogue l'ecrit. Un exemple qui n'est pas une charge est un defaut du logiciel.
     pub fn ecrite(&self) -> R<FicheEcrite> {
-        let exemple = socle::forme::lire_texte(self.exemple, "Défaut du logiciel : l'exemple d'une route n'est pas une charge.")
+        let exemple = socle::forme::lire_texte(self.exemple, socle::du_logiciel!("L'exemple d'une route n'est pas une charge."))
             .map_err(|m| m.reclasser(Classe::DefautDuLogiciel))?;
         Ok(FicheEcrite {
             nom: self.nom(),
@@ -917,7 +908,6 @@ impl Fiche {
             longueur_de_phrase: self.phrase,
             ecran: self.ecran.place().map(Place::nom),
             affichage: self.ecran.mot(),
-            servie_pendant_la_demande: self.pendant_la_demande == PendantLaDemande::Servie,
         })
     }
 
@@ -953,9 +943,6 @@ impl Fiche {
         t.push_str(&format!("  Exemple : echo '{{\"route\":\"{}\",\"charge\":{}}}' | moteur route\n", self.nom(), self.exemple));
         t.push_str(&format!("  Rend : {}\n", self.rend));
         t.push_str(&format!("  Écran : {}\n", self.ecran.texte()));
-        if self.pendant_la_demande == PendantLaDemande::Servie {
-            t.push_str("  Servie aussi quand une valeur d'une fiche attend d'être saisie de nouveau\n");
-        }
         if self.phrase > 0 {
             t.push_str(&format!("  Phrase : au plus {} caractères\n", self.phrase));
         }
@@ -985,7 +972,6 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::LectureAvancee,
-        pendant_la_demande: PendantLaDemande::Servie,
     },
     Fiche {
         route: Route::PlanDesRoutes,
@@ -997,7 +983,6 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::LectureAvancee,
-        pendant_la_demande: PendantLaDemande::Servie,
     },
     Fiche {
         route: Route::MotsDeLaPage,
@@ -1009,11 +994,14 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Lecture,
-        pendant_la_demande: PendantLaDemande::Servie,
     },
 ];
 
 /// LES MOTS COMMUNS DE LA PAGE (`mots-de-la-page`) : chacun sous sa cle.
+///
+/// Mots communs de la page : les mots que toute page dit sans qu'une route les rende : « Annuler », « Compris », «
+/// Avancé », « Historique des valeurs »… ; la fenêtre les pose avec sa cale, `window.MOTS`, et une page du site les
+/// demande à la route `mots-de-la-page` ; leur liste : `routes::ouverture::mots_de_la_page`.
 #[derive(serde::Serialize)]
 struct MotsDeLaPage {
     phrase: socle::texte::Phrase,
@@ -1029,6 +1017,9 @@ impl Dite for MotsDeLaPage {
 /// OU CHAQUE ROUTE SE VOIT, ET SON ACTE (`plan-des-routes`) : ce que la page lit en s'ouvrant pour poser ses portes. La
 /// charge d'une route, et le reste de sa fiche, se lisent quand un geste l'appelle (`routes` avec `noms`) : AGENTS,
 /// « On ne charge que ce qu'on ouvre ».
+///
+/// Route au plan : ce que la page sait d'une route sans sa fiche : son nom, son acte, sa place, si elle est hors du
+/// chemin simple, et la sorte de son écran ; la fiche entière, la route `routes` la rend quand un geste l'appelle.
 #[derive(serde::Serialize)]
 struct RouteAuPlan {
     nom: &'static str,
@@ -1204,7 +1195,7 @@ fn le_catalogue(c: ChargeDuCatalogue) -> R<LeCatalogue> {
 }
 
 /// Les modules dont les routes portent leur fiche, dans l'ordre du catalogue : l'ordre ou leurs exemples se jouent.
-pub const FICHES: [&[Fiche]; 46] = [
+pub const FICHES: [&[Fiche]; 47] = [
     crate::engagement::ROUTES,
     crate::etat_garde::ROUTES,
     crate::mois::ROUTES,
@@ -1225,6 +1216,7 @@ pub const FICHES: [&[Fiche]; 46] = [
     crate::archives::ROUTES,
     crate::libelles_courts::ROUTES,
     crate::historique::ROUTES,
+    crate::trop_percu::ROUTES,
     crate::journal_des_gestes::ROUTES,
     crate::fiches::ROUTES,
     crate::identite::ROUTES,

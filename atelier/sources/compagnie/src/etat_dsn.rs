@@ -100,13 +100,7 @@ fn du_mois_dans(ctx: &Contexte, lignes: &[envois::journal::Ligne], le_mois: Mois
     // fiche n'a que le siege (`etats::de_l_etablissement`) ; illisible, il attend d'etre saisi de nouveau, et l'etat de ce
     // mois ne se dit pas d'ici la : pris pour vide, il dirait « a deposer » une DSN partie.
     let nommee = || envois::journal::filtrer(&lignes, Some(documents::Acte::Dsn), Some(le_mois), None).any(|l| l.etablissement().is_some());
-    let nic_attend = || match ctx.rien_n_attend() {
-        Ok(_) => false,
-        Err(attente) => attente.0.iter().any(|n| {
-            matches!(n, droit::fiche::NonLu::Valeur { fiche: droit::fiche::FicheNommee::Entreprise, case, .. }
-                if *case == droit::fiche::CaseDeFiche::Case(droit::fiche::CaseEntreprise::Nic.into()))
-        }),
-    };
+    let nic_attend = || droit::fiche::cases_illisibles(ctx.entreprise_brute()).contains(&droit::fiche::CaseEntreprise::Nic.into());
     if nic.is_none() && principal.is_none() && nommee() && nic_attend() {
         return Err(socle::echec::erreur(
             socle::echec::Classe::ValeurARedire,
@@ -186,6 +180,12 @@ fn dsn_qui_porte_dans(ctx: &Contexte, lignes: &[envois::journal::Ligne], mois: M
 /// attend, une valeur des fiches qui attend) le dit (`PorteursDesCorrections::ne_se_lit_pas`) et ne ferme pas les
 /// autres ; une panne remonte, elle ne se deguise pas en manque (`Echec::dit_un_manque`).
 pub fn porteurs_des_corrections(ctx: &Contexte, journal: &envois::journal::Journal, jusqu_a: Option<Mois>) -> R<engagement::etats::PorteursDesCorrections> {
+    porteurs_des_corrections_de(ctx, journal, jusqu_a, None)
+}
+
+/// `porteurs_des_corrections`, dont les corrections qui attendent sont celles du seul salarie `seul` (`None` : de tous) :
+/// ce qu'une carte dit du trop-percu de son salarie (`engagement::trop_percu::trop_percus`).
+pub fn porteurs_des_corrections_de(ctx: &Contexte, journal: &envois::journal::Journal, jusqu_a: Option<Mois>, seul: Option<&droit::contexte::IdSalarie>) -> R<engagement::etats::PorteursDesCorrections> {
     let departs = &journal.departs;
     let compagnie = engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let mut porteurs = engagement::etats::PorteursDesCorrections::jusqu_a(jusqu_a);
@@ -216,7 +216,7 @@ pub fn porteurs_des_corrections(ctx: &Contexte, journal: &envois::journal::Journ
                 if jusqu_a.is_some_and(|j| p > j) {
                     return Ok(Some((p, None)));
                 }
-                Ok(Some((p, Some(engagement::etats::corrections_qui_attendent(ctx, &compagnie, m, p, departs)?))))
+                Ok(Some((p, Some(engagement::etats::corrections_qui_attendent(ctx, &compagnie, m, p, departs, seul)?))))
             })();
             match lu {
                 Ok(None) => {}

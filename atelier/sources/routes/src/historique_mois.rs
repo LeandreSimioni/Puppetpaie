@@ -58,7 +58,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"mois":"2026-11","salarie":"FULLER","numero":"FU1.26.01"}"#,
     rend: "un écran qui s'ouvre en boîte : titre (le salarié, l'embauche), fermer ; encarts (rien n'est parti) ; rangs, un par dépôt, du plus ancien au plus récent (titre, dit : quand, puis chaque pièce reçue sans fichier ; pastille ; dossiers : chaque pièce reçue, qui s'ouvre ; actions : le fichier envoyé, en clair par fichier-de-la-declaration quand il est là, sinon piece-partie, qui le refait), puis le taux de PAS (titre ; dit : reçu le, ou pas encore reçu ; pastille : le dernier reçu ; gestes : le redemander, demande du mot de passe)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 200,
     ecran: Ecran::Boite(Place::Paie),
@@ -69,7 +68,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"mois":"2026-11"}"#,
     rend: "un écran qui s'ouvre en boîte : titre (le mois), fermer ; encarts (l'échéance, le jour où elle commence à se déposer s'il n'est pas venu, rien n'est parti) ; rangs, un par dépôt, du plus ancien au plus récent (titre, dit : quand, puis chaque pièce reçue sans fichier ; pastille ; dossiers : chaque pièce reçue, qui s'ouvre ; actions : le fichier envoyé, en clair par fichier-de-la-declaration quand il est là, sinon piece-partie, qui le refait)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 200,
     ecran: Ecran::Boite(Place::Paie),
@@ -80,7 +78,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"mois":"2026-11","salarie":"FULLER"}"#,
     rend: "un écran qui s'ouvre en boîte : titre (le salarié, le mois), fermer ; encarts (rien n'est parti) ; rangs, un par envoi, du plus ancien au plus récent (titre, dit : quand ; pastille ; actions : chaque fichier parti, piece-partie)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 200,
     ecran: Ecran::Boite(Place::Paie),
@@ -91,7 +88,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"mois":"2026-11"}"#,
     rend: "mois, et l'écran du mois : ses documents, un rang chacun sous sa sorte (son chemin à ouvrir ; s'il manque, le geste piece-partie qui le refait), ses gestes (déposer dans le Drive), ses envois du plus récent au plus ancien, chacun suivi de ses retours (ce qu'ils disent, leurs anomalies, la pièce à ouvrir, l'adresse où s'acquitte un mandat SEPA)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois ou une liste des bulletins repris, que la phrase dit illisible" }],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 0,
     // Un mois de l'ecran de l'Historique (`historique-ecran`) se deplie sur elle.
@@ -509,6 +505,7 @@ fn rubrique_de_la_piece(sorte: SorteDePieceProduite) -> RubriqueDeLHistorique {
         SorteDePieceProduite::Amorcage => R::DemandesDeTaux,
         SorteDePieceProduite::CertificatDeTravail
         | SorteDePieceProduite::RecuSoldeToutCompte
+        | SorteDePieceProduite::AttestationDeStage
         | SorteDePieceProduite::Dossier
         | SorteDePieceProduite::Dossiers
         | SorteDePieceProduite::Impression
@@ -1144,6 +1141,10 @@ enum PieceDuRetour {
 
 /// UN MANDAT SEPA A ACQUITTER, dit : l'organisme qui l'attend, quand l'annonce gardee le nomme ; ce qu'il en dit ; et
 /// l'adresse ou il s'acquitte, quand le retour la porte.
+///
+/// Mandat SEPA à acquitter, dit sous son retour dans l'Historique : nature 90 au statut KO, guide de l'API DSN v6.9, §
+/// 5.17.1) : l'organisme qui l'attend, ce qui s'en dit, l'adresse où il s'acquitte, lue dans l'annonce que le journal
+/// des vus garde (`envois::releve_retours::mandat_a_acquitter`.
 struct MandatDit {
     organisme: Option<String>,
     phrases: Vec<String>,
@@ -1324,6 +1325,10 @@ fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::RetourOrganisme)
 
 crate::declaration::charge! {
     /// La charge de `dpae-partie` : le mois de la boite des DPAE, et l'embauche (son salarie, son contrat).
+    ///
+    /// Ce qui est parti pour la DPAE d'une embauche : `dpae-partie`) : chaque dépôt qui la porte, test et réel, son
+    /// fichier et ses retours ; une pièce envoyée ou reçue, qui s'ouvre d'un clic ; `DpaePartie` ; `DepotParti` ;
+    /// `PieceDeLaFrise`.
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeDpaePartie {
         pub(crate) mois: Mois = crate::declaration::legendes::MOIS,
@@ -1490,6 +1495,9 @@ fn dpae_partie(ctx: &Contexte, c: ChargeDpaePartie) -> R<DpaePartie> {
 
 /// CE QUI EST PARTI POUR LA DSN D'UN MOIS (`dsn-partie`) : son echeance, le jour ou elle commence a se deposer quand il
 /// n'est pas venu, et chaque declaration du mois partie (mensuelles, signalements), test et reel, avec ses retours.
+///
+/// Ce qui est parti pour la DSN d'un mois : `dsn-partie`) : son échéance, le jour où elle se dépose, chacun de ses
+/// dépôts.
 #[derive(Debug, Serialize)]
 pub(crate) struct DsnPartie {
     phrase: Phrase,
@@ -1511,9 +1519,9 @@ fn dsn_partie(ctx: &Contexte, mois: Mois) -> R<DsnPartie> {
         Mode::Reel => acte(ctx, l),
     })?;
     let information = |x: String| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", x);
-    // L'echeance lit des cases de la fiche Employeur (l'effectif, la premiere embauche) : pendant qu'une valeur attend,
-    // elle se tait et le dit, sur elle seule ; les depots, ecrits, se lisent.
-    let echeance = match crate::redire::preuve(ctx) {
+    // L'echeance lit des cases de la fiche Employeur (l'effectif, la premiere embauche) : quand l'une est a saisir de
+    // nouveau, elle se tait et le dit, sur elle seule ; les depots, ecrits, se lisent.
+    let echeance = match ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::LaPaie, Some(mois.premier_jour()), None, None) {
         Ok(_) => {
             let e = declarations::echeance_dsn::de_la_compagnie(ctx, mois)?;
             let premier = e.premier_depot()?;

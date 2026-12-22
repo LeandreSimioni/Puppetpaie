@@ -20,6 +20,7 @@
 use serde::{Deserialize, Serialize};
 
 use droit::contexte::{IdSalarie, IdSpectacle};
+use droit::contrat_d_apprentissage::{AnneeDApprentissage, DiplomePrepare};
 use droit::natures::{ModaliteDuTempsDeTravail, MotifDeRecours, MotifDeRupture, NatureDeContrat};
 use socle::date::{Duree, EnJours, Jour};
 use socle::grandeurs::{Coefficient, Heures, Jours, Montant, MontantUnitaire};
@@ -31,6 +32,12 @@ use crate::saisie::{Carte, Champ, CongePris, Groupe, Preavis, Prime, Valeur};
 /// UN MODELE DE CONTRAT PROPRE A LA COMPAGNIE, qu'une carte choisit (`modele_contrat`) : `m` et un entier, l'id que la
 /// compagnie lui donne a sa creation (`routes::modeles_contrat`, son seul ecrivain, par `de`), garde tel qu'ecrit ; aucun
 /// choisi : le defaut de sa nature. Un autre texte se refuse a la lecture.
+///
+/// Modèle de contrat choisi : un modèle de contrat propre à la compagnie, qu'une carte choisit (`modele_contrat`) ;
+/// aucun : le défaut de sa nature. `m` et un entier, gardé tel qu'écrit ; seul `IdDeModele::de` en fait un neuf (la
+/// copie d'une base, `routes::modeles_contrat`). Que portent la carte, le contrat écrit d'un engagement, un modèle
+/// spécial, le défaut d'une nature, les supprimés (`gabarits/contrats/modeles.json`), et les charges des routes de
+/// modèles, lues à leur porte. Le modèle du bulletin (« simplifié », « complet ») est une autre notion.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct IdDeModele {
@@ -183,6 +190,12 @@ pub enum FaitQuiOuvre {
     /// soient des lignes de leur rubrique (AGENTS, regle de travail 2) : elles se lisent, se montrent et se paient
     /// (`conges::lignes_du_mois`), et aucune carte n'en ouvre la case sans en porter.
     PrimesEcrites,
+    /// La carte d'un CDI dit la fin de la periode d'apprentissage par laquelle il commence (C. trav. L. 6222-7) : l'annee et
+    /// le diplome se disent alors.
+    PeriodeDApprentissage,
+    /// La carte d'un CDI dit la fin de l'action de professionnalisation par laquelle il commence (L. 6325-11) : le diplome
+    /// qu'a deja le salarie se dit alors.
+    PeriodeDeProfessionnalisation,
 }
 
 /// QUAND UNE CASE EXISTE POUR UN ENGAGEMENT : toujours, ou si un fait est vrai pour lui.
@@ -424,6 +437,11 @@ nature! {
             precarite_pourquoi: String = PrecaritePourquoi si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
             salaire_reconstitue: MontantUnitaire = SalaireReconstitue ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::SalaireReconstitue)) => Imprevu,
             conge_parental_partiel: Jour = CongeParentalPartiel si Ouverture::Si(F::DuMotif(D::CongeParentalPartiel)) => Imprevu,
+            fin_d_apprentissage: Jour = FinDApprentissage si TOUJOURS => Avance,
+            annee_d_apprentissage: AnneeDApprentissage = AnneeDApprentissage si Ouverture::Si(F::PeriodeDApprentissage) => Avance,
+            diplome_prepare: DiplomePrepare = DiplomePrepare si Ouverture::Si(F::PeriodeDApprentissage) => Avance,
+            fin_de_professionnalisation: Jour = FinDeProfessionnalisation si TOUJOURS => Avance,
+            bac_pro: bool = BacPro si Ouverture::Si(F::PeriodeDeProfessionnalisation) => Avance,
         }
         du_motif {}
     }
@@ -483,6 +501,129 @@ nature! {
     }
 }
 
+nature! {
+    /// UN CONTRAT D'APPRENTISSAGE A DUREE LIMITEE (C. trav. L. 6222-7), paye au mois : son debut et sa fin, l'annee de
+    /// formation et le diplome prepare, son salaire et ses heures par mois. Le contrat est un formulaire que le logiciel
+    /// n'ecrit pas : aucune case ne sert qu'a lui.
+    Apprentissage / BrouillonApprentissage {
+        obligatoire {
+            salarie: IdSalarie = Salarie si TOUJOURS => Base,
+            debut: Jour = Debut si TOUJOURS => Base,
+            fin: Jour = Fin si TOUJOURS => Base,
+            annee_d_apprentissage: AnneeDApprentissage = AnneeDApprentissage si TOUJOURS => Base,
+            diplome_prepare: DiplomePrepare = DiplomePrepare si TOUJOURS => Base,
+            salaire_mensuel: MontantUnitaire = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+            quotite_contrat: Heures = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+        }
+        facultatif {
+            numero: crate::numeros::NumeroContrat = Numero si TOUJOURS => Avance,
+            etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
+            metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
+            niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
+            lieu: String = Lieu si TOUJOURS => Avance,
+            quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
+            modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
+            emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Rendue,
+            lignes: Vec<LignePaie> = Lignes si TOUJOURS => Avance,
+            conges_pris: Vec<CongePris> = CongesPris si TOUJOURS => Avance,
+            primes: Vec<Prime> = Primes si Ouverture::Si(F::PrimesEcrites) => Avance,
+            date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
+            jours: Jours = Jours ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
+            heures_supplementaires: Heures = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
+            heures_supplementaires_a_50: Heures = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
+            heures_complementaires: Heures = HeuresComplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPartiel) => Avance,
+            indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::FinCeMois) => Imprevu,
+            faute_grave: bool = FauteGrave si Ouverture::Si(F::FinCeMois) => Imprevu,
+            motif_rupture: MotifDeRupture = MotifRupture si Ouverture::Si(F::FinCeMois) => Imprevu,
+            notification_rupture: Jour = NotificationRupture si Ouverture::Si(F::DuMotif(D::NotificationRupture)) => Imprevu,
+            engagement_licenciement: Jour = EngagementLicenciement si Ouverture::Si(F::DuMotif(D::EngagementLicenciement)) => Imprevu,
+            signature_convention: Jour = SignatureConvention si Ouverture::Si(F::DuMotif(D::SignatureConvention)) => Imprevu,
+            preavis: Preavis = Preavis si Ouverture::Si(F::MotifAvantTerme) => Imprevu,
+            transaction: droit::preavis::TransactionEnCours = Transaction si Ouverture::Si(F::DuMotif(D::Transaction)) => Imprevu,
+            dernier_jour_paye: Jour = DernierJourPaye si Ouverture::Si(F::PreavisNonEffectue) => Imprevu,
+            en_droit_a_la_retraite: bool = EnDroitALaRetraite si Ouverture::Si(F::DuMotif(D::EnDroitALaRetraite)) => Imprevu,
+            preavis_non_effectue: bool = PreavisNonEffectue si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
+            preavis_mois: Coefficient = PreavisMois ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
+        }
+        du_motif {}
+    }
+}
+
+nature! {
+    /// UN CONTRAT DE PROFESSIONNALISATION A DUREE DETERMINEE (C. trav. L. 6325-5), paye au mois : son debut et sa fin, le
+    /// diplome qu'a deja le salarie, son salaire et ses heures par mois. Le contrat est un formulaire que le logiciel n'ecrit
+    /// pas : aucune case ne sert qu'a lui.
+    Professionnalisation / BrouillonProfessionnalisation {
+        obligatoire {
+            salarie: IdSalarie = Salarie si TOUJOURS => Base,
+            debut: Jour = Debut si TOUJOURS => Base,
+            fin: Jour = Fin si TOUJOURS => Base,
+            salaire_mensuel: MontantUnitaire = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+            quotite_contrat: Heures = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+        }
+        facultatif {
+            bac_pro: bool = BacPro si TOUJOURS => Base,
+            numero: crate::numeros::NumeroContrat = Numero si TOUJOURS => Avance,
+            etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
+            metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
+            niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
+            lieu: String = Lieu si TOUJOURS => Avance,
+            quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
+            modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
+            emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Rendue,
+            lignes: Vec<LignePaie> = Lignes si TOUJOURS => Avance,
+            conges_pris: Vec<CongePris> = CongesPris si TOUJOURS => Avance,
+            primes: Vec<Prime> = Primes si Ouverture::Si(F::PrimesEcrites) => Avance,
+            date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
+            jours: Jours = Jours ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
+            heures_supplementaires: Heures = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
+            heures_supplementaires_a_50: Heures = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
+            heures_complementaires: Heures = HeuresComplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPartiel) => Avance,
+            indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::FinCeMois) => Imprevu,
+            faute_grave: bool = FauteGrave si Ouverture::Si(F::FinCeMois) => Imprevu,
+            motif_rupture: MotifDeRupture = MotifRupture si Ouverture::Si(F::FinCeMois) => Imprevu,
+            notification_rupture: Jour = NotificationRupture si Ouverture::Si(F::DuMotif(D::NotificationRupture)) => Imprevu,
+            engagement_licenciement: Jour = EngagementLicenciement si Ouverture::Si(F::DuMotif(D::EngagementLicenciement)) => Imprevu,
+            signature_convention: Jour = SignatureConvention si Ouverture::Si(F::DuMotif(D::SignatureConvention)) => Imprevu,
+            preavis: Preavis = Preavis si Ouverture::Si(F::MotifAvantTerme) => Imprevu,
+            transaction: droit::preavis::TransactionEnCours = Transaction si Ouverture::Si(F::DuMotif(D::Transaction)) => Imprevu,
+            dernier_jour_paye: Jour = DernierJourPaye si Ouverture::Si(F::PreavisNonEffectue) => Imprevu,
+            en_droit_a_la_retraite: bool = EnDroitALaRetraite si Ouverture::Si(F::DuMotif(D::EnDroitALaRetraite)) => Imprevu,
+            preavis_non_effectue: bool = PreavisNonEffectue si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
+            preavis_mois: Coefficient = PreavisMois ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
+        }
+        du_motif {}
+    }
+}
+
+nature! {
+    /// UN STAGE (la convention d'un etudiant, C. educ. L. 124-1 ; `droit::stage`), paye au mois : sa gratification par heure
+    /// de presence. La convention est celle de l'etablissement d'enseignement : le logiciel ne l'ecrit pas. Ni conges, ni
+    /// primes, ni heures en plus : ce qu'il recoit est `presence * gratification`.
+    Stage / BrouillonStage {
+        obligatoire {
+            salarie: IdSalarie = Salarie si TOUJOURS => Base,
+            debut: Jour = Debut si TOUJOURS => Base,
+            fin: Jour = Fin si TOUJOURS => Base,
+            gratification_horaire: MontantUnitaire = GratificationHoraire ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+        }
+        facultatif {
+            heures_de_presence: Heures = HeuresDePresence ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+            numero: crate::numeros::NumeroContrat = Numero si TOUJOURS => Avance,
+            etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
+            metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
+            niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
+            lieu: String = Lieu si TOUJOURS => Avance,
+            emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Rendue,
+            lignes: Vec<LignePaie> = Lignes si TOUJOURS => Avance,
+            date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
+            jours: Jours = Jours ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
+            motif_rupture: MotifDeRupture = MotifRupture si Ouverture::Si(F::FinCeMois) => Imprevu,
+        }
+        du_motif {}
+    }
+}
+
 /// LA CARTE VALIDE : une variante par nature de contrat, du nom de la sienne (`NatureDeContrat`), la nature dite
 /// (`nature`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -491,6 +632,9 @@ pub enum CarteValide {
     CdduSpectacle(Cddu),
     Cdi(Cdi),
     Cdd(Cdd),
+    Apprentissage(Apprentissage),
+    Professionnalisation(Professionnalisation),
+    Stage(Stage),
 }
 
 /// UNE NATURE DECRITE pour l'appelant (`natures` de la fiche des routes qui ecrivent une carte, et de la route etat) :
@@ -546,6 +690,9 @@ impl CarteValide {
             NatureDeContrat::CdduSpectacle => Cddu::CASES,
             NatureDeContrat::Cdi => Cdi::CASES,
             NatureDeContrat::Cdd => Cdd::CASES,
+            NatureDeContrat::Apprentissage => Apprentissage::CASES,
+            NatureDeContrat::Professionnalisation => Professionnalisation::CASES,
+            NatureDeContrat::Stage => Stage::CASES,
         }
     }
 
@@ -555,6 +702,9 @@ impl CarteValide {
             NatureDeContrat::CdduSpectacle => Cddu::OUVERTES,
             NatureDeContrat::Cdi => Cdi::OUVERTES,
             NatureDeContrat::Cdd => Cdd::OUVERTES,
+            NatureDeContrat::Apprentissage => Apprentissage::OUVERTES,
+            NatureDeContrat::Professionnalisation => Professionnalisation::OUVERTES,
+            NatureDeContrat::Stage => Stage::OUVERTES,
         }
     }
 
@@ -564,6 +714,9 @@ impl CarteValide {
             NatureDeContrat::CdduSpectacle => Cddu::DEPLACEES,
             NatureDeContrat::Cdi => Cdi::DEPLACEES,
             NatureDeContrat::Cdd => Cdd::DEPLACEES,
+            NatureDeContrat::Apprentissage => Apprentissage::DEPLACEES,
+            NatureDeContrat::Professionnalisation => Professionnalisation::DEPLACEES,
+            NatureDeContrat::Stage => Stage::DEPLACEES,
         }
     }
 
@@ -621,6 +774,9 @@ impl CarteValide {
             NatureDeContrat::CdduSpectacle => Cddu::DU_MOTIF,
             NatureDeContrat::Cdi => Cdi::DU_MOTIF,
             NatureDeContrat::Cdd => Cdd::DU_MOTIF,
+            NatureDeContrat::Apprentissage => Apprentissage::DU_MOTIF,
+            NatureDeContrat::Professionnalisation => Professionnalisation::DU_MOTIF,
+            NatureDeContrat::Stage => Stage::DU_MOTIF,
         }
     }
 
@@ -689,6 +845,9 @@ impl CarteValide {
                 }
                 CarteValide::Cdd(v)
             }
+            NatureDeContrat::Apprentissage => CarteValide::Apprentissage(Apprentissage::tiree(c).ok_or_else(manquante)?),
+            NatureDeContrat::Professionnalisation => CarteValide::Professionnalisation(Professionnalisation::tiree(c).ok_or_else(manquante)?),
+            NatureDeContrat::Stage => CarteValide::Stage(Stage::tiree(c).ok_or_else(manquante)?),
         })
     }
 
@@ -735,6 +894,9 @@ impl CarteValide {
             CarteValide::CdduSpectacle(_) => NatureDeContrat::CdduSpectacle,
             CarteValide::Cdi(_) => NatureDeContrat::Cdi,
             CarteValide::Cdd(_) => NatureDeContrat::Cdd,
+            CarteValide::Apprentissage(_) => NatureDeContrat::Apprentissage,
+            CarteValide::Professionnalisation(_) => NatureDeContrat::Professionnalisation,
+            CarteValide::Stage(_) => NatureDeContrat::Stage,
         }
     }
 }
@@ -798,6 +960,9 @@ pub enum Brouillon {
     CdduSpectacle(BrouillonCddu),
     Cdi(BrouillonCdi),
     Cdd(BrouillonCdd),
+    Apprentissage(BrouillonApprentissage),
+    Professionnalisation(BrouillonProfessionnalisation),
+    Stage(BrouillonStage),
 }
 
 impl Brouillon {
@@ -807,6 +972,9 @@ impl Brouillon {
             NatureDeContrat::CdduSpectacle => Brouillon::CdduSpectacle(BrouillonCddu::vide()),
             NatureDeContrat::Cdi => Brouillon::Cdi(BrouillonCdi::vide()),
             NatureDeContrat::Cdd => Brouillon::Cdd(BrouillonCdd::vide()),
+            NatureDeContrat::Apprentissage => Brouillon::Apprentissage(BrouillonApprentissage::vide()),
+            NatureDeContrat::Professionnalisation => Brouillon::Professionnalisation(BrouillonProfessionnalisation::vide()),
+            NatureDeContrat::Stage => Brouillon::Stage(BrouillonStage::vide()),
         }
     }
 
@@ -816,6 +984,9 @@ impl Brouillon {
             Brouillon::CdduSpectacle(_) => NatureDeContrat::CdduSpectacle,
             Brouillon::Cdi(_) => NatureDeContrat::Cdi,
             Brouillon::Cdd(_) => NatureDeContrat::Cdd,
+            Brouillon::Apprentissage(_) => NatureDeContrat::Apprentissage,
+            Brouillon::Professionnalisation(_) => NatureDeContrat::Professionnalisation,
+            Brouillon::Stage(_) => NatureDeContrat::Stage,
         }
     }
 
@@ -825,6 +996,9 @@ impl Brouillon {
             NatureDeContrat::CdduSpectacle => BrouillonCddu::CASES,
             NatureDeContrat::Cdi => BrouillonCdi::CASES,
             NatureDeContrat::Cdd => BrouillonCdd::CASES,
+            NatureDeContrat::Apprentissage => BrouillonApprentissage::CASES,
+            NatureDeContrat::Professionnalisation => BrouillonProfessionnalisation::CASES,
+            NatureDeContrat::Stage => BrouillonStage::CASES,
         }
     }
 
@@ -855,6 +1029,9 @@ impl Brouillon {
             NatureDeContrat::CdduSpectacle => Brouillon::CdduSpectacle(BrouillonCddu::de_la_carte(c)),
             NatureDeContrat::Cdi => Brouillon::Cdi(BrouillonCdi::de_la_carte(c)),
             NatureDeContrat::Cdd => Brouillon::Cdd(BrouillonCdd::de_la_carte(c)),
+            NatureDeContrat::Apprentissage => Brouillon::Apprentissage(BrouillonApprentissage::de_la_carte(c)),
+            NatureDeContrat::Professionnalisation => Brouillon::Professionnalisation(BrouillonProfessionnalisation::de_la_carte(c)),
+            NatureDeContrat::Stage => Brouillon::Stage(BrouillonStage::de_la_carte(c)),
         })
     }
 
@@ -865,6 +1042,9 @@ impl Brouillon {
             Brouillon::CdduSpectacle(b) => b.sur_la_carte(&mut c),
             Brouillon::Cdi(b) => b.sur_la_carte(&mut c),
             Brouillon::Cdd(b) => b.sur_la_carte(&mut c),
+            Brouillon::Apprentissage(b) => b.sur_la_carte(&mut c),
+            Brouillon::Professionnalisation(b) => b.sur_la_carte(&mut c),
+            Brouillon::Stage(b) => b.sur_la_carte(&mut c),
         }
         c
     }
@@ -913,11 +1093,34 @@ impl Brouillon {
 }
 
 impl Brouillon {
+    /// LA CARTE D'UN SALARIE EN ALTERNANCE SANS SALAIRE PREND SON MINIMUM (`apprentissage::salaire_minimum`), des que sa carte et sa fiche
+    /// le disent, et celle d'un stage la gratification minimale (`stage::gratification_minimale`) : une case comme une
+    /// autre, que la personne monte.
+    pub fn preremplir_le_minimum(&mut self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois) -> R<()> {
+        let carte = self.en_carte();
+        let salaire = match self {
+            Brouillon::Apprentissage(b) => &mut b.salaire_mensuel,
+            Brouillon::Professionnalisation(b) => &mut b.salaire_mensuel,
+            Brouillon::Cdi(b) => &mut b.salaire_mensuel,
+            Brouillon::Stage(b) => {
+                if b.gratification_horaire.is_none() {
+                    b.gratification_horaire = Some(crate::stage::gratification_minimale(ctx, &mois.premier_jour())?);
+                }
+                return Ok(());
+            }
+            Brouillon::CdduSpectacle(_) | Brouillon::Cdd(_) => return Ok(()),
+        };
+        if salaire.is_none() {
+            *salaire = crate::apprentissage::salaire_minimum(ctx, &carte, mois)?;
+        }
+        Ok(())
+    }
+
     /// LA CARTE PROPOSEE A UN AUTRE SALARIE, copiee de ce brouillon (Leandre, 24/11/2026 : « copier l'engagement pour
     /// proposer à un autre salarié, c'est hyper courant ») : les changements qui la font d'une carte neuve de sa nature
     /// (`Changement::qui_font`), chaque case qui se copie (`se_copie`) telle qu'elle est ; les autres restent vides, le
     /// salarie le premier. Ce sont ceux qu'`enregistrer-saisie` ecrit, par le chemin d'une carte neuve. Les lignes se
-    /// copient entieres, frais compris (Leandre, 24/11/2026 : « copie c'est copie, c'est plus facile de supprimer ») :
+    /// copient entieres, frais compris, sauf la retenue d'un trop-percu (Leandre, 24/11/2026 : « copie c'est copie, c'est plus facile de supprimer ») :
     /// la carte neuve les montre, et la personne retire ce qui n'est pas vrai du nouveau salarie.
     pub fn proposee_a_un_autre_salarie(&self, regles: &droit::catalogue::Regles) -> Changements {
         let n = self.nature();
@@ -925,6 +1128,10 @@ impl Brouillon {
         let mut c = Carte { nature: Some(n), ..Carte::default() };
         for x in Brouillon::cases(n).iter().copied().filter(|x| se_copie(n, *x)) {
             c.prendre(&de, x);
+        }
+        // Un trop-percu est la dette du salarie copie, pas du nouveau.
+        if let Some(lignes) = c.lignes.as_mut() {
+            lignes.retain(|l| regles.de(l.rubrique()) != droit::catalogue::TROP_PERCU);
         }
         Changements(Changement::qui_font(&c, regles).into_iter().map(Changement::en_charge).collect())
     }
@@ -950,10 +1157,16 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::Etablissement
             | Champ::Lieu
             | Champ::MotifRecours
+            | Champ::AnneeDApprentissage
+            | Champ::DiplomePrepare
+            | Champ::FinDApprentissage
+            | Champ::FinDeProfessionnalisation
+            | Champ::BacPro
             | Champ::QuotiteContrat
             | Champ::QuotiteReference
             | Champ::ModaliteTempsTravail
             | Champ::SalaireMensuel
+            | Champ::GratificationHoraire
             | Champ::Emploi
             | Champ::PcsEse
             | Champ::CodeEmploiFt
@@ -975,6 +1188,7 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::CongesPris
             | Champ::Primes
             | Champ::Jours
+            | Champ::HeuresDePresence
             | Champ::HeuresSupplementaires
             | Champ::HeuresSupplementairesA50
             | Champ::HeuresComplementaires
@@ -1524,10 +1738,16 @@ changements! {
     Niveau(droit::minima::CleDeGrille) = "niveau" => niveau,
     Lieu(String) = "lieu" => lieu,
     MotifRecours(MotifDeRecours) = "motif_recours" => motif_recours,
+    AnneeDApprentissage(AnneeDApprentissage) = "annee_d_apprentissage" => annee_d_apprentissage,
+    FinDApprentissage(Jour) = "fin_d_apprentissage" => fin_d_apprentissage,
+    FinDeProfessionnalisation(Jour) = "fin_de_professionnalisation" => fin_de_professionnalisation,
+    BacPro(bool) = "bac_pro" => bac_pro,
+    DiplomePrepare(DiplomePrepare) = "diplome_prepare" => diplome_prepare,
     QuotiteContrat(Heures) = "quotite_contrat" => quotite_contrat,
     QuotiteReference(Heures) = "quotite_reference" => quotite_reference,
     ModaliteTempsTravail(ModaliteDuTempsDeTravail) = "modalite_temps_travail" => modalite_temps_travail,
     SalaireMensuel(MontantUnitaire) ="salaire_mensuel" => salaire_mensuel,
+    GratificationHoraire(MontantUnitaire) = "gratification_horaire" => gratification_horaire,
     /// L'emploi entier, chacun de ses sous-champs dit ou non (`droit::emplois::EmploiEcrit`) ; un objet qui n'en dit
     /// aucun vide la case.
     #[serde(deserialize_with = "droit::emplois::EmploiEcrit::dit")]
@@ -1544,6 +1764,7 @@ changements! {
     Primes(Vec<Prime>) = "primes" => primes,
     DatePaiement(Jour) = "date_paiement" => date_paiement,
     Jours(Jours) = "jours" => jours,
+    HeuresDePresence(Heures) = "heures_de_presence" => heures_de_presence,
     HeuresSupplementaires(Heures) = "heures_supplementaires" => heures_supplementaires,
     HeuresSupplementairesA50(Heures) = "heures_supplementaires_a_50" => heures_supplementaires_a_50,
     HeuresComplementaires(Heures) ="heures_complementaires" => heures_complementaires,
@@ -2016,10 +2237,17 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::Niveau => "Niveau dans la grille",
         Champ::Lieu => "Lieu",
         Champ::MotifRecours => "Motif du CDD",
+        Champ::AnneeDApprentissage => "Année d'apprentissage au début",
+        Champ::DiplomePrepare => "Diplôme préparé",
+        Champ::FinDApprentissage => "Fin de la période d'apprentissage",
+        Champ::FinDeProfessionnalisation => "Fin de la professionnalisation",
+        Champ::BacPro => "A déjà un bac pro, ou plus",
         Champ::QuotiteContrat => "Heures par mois",
         Champ::QuotiteReference => "Heures d'un temps plein, par mois",
         Champ::ModaliteTempsTravail => "Temps de travail",
         Champ::SalaireMensuel => "Salaire mensuel brut",
+        Champ::GratificationHoraire => "Gratification par heure",
+        Champ::HeuresDePresence => "Heures de présence ce mois",
         Champ::Emploi => "Emploi",
         Champ::PcsEse => "PCS-ESE",
         Champ::CodeEmploiFt => "Code emploi France Travail",

@@ -5,7 +5,7 @@
 //! ecrites en latin-1 par l'appelant. Le moteur refuse plutot que d'ecrire une
 //! valeur qu'il ne sait pas.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Display;
 use std::path::Path;
 
@@ -112,7 +112,7 @@ impl Fichier {
     pub fn norme(&self) -> R<&crate::norme::Norme> {
         self.norme.as_ref().ok_or_else(|| {
             socle::echec::a_la_cle(
-                "Une DSN s'écrit sans version de la norme : les rubriques qu'elle admet ne se décident pas. Le signaler au développeur.",
+                socle::du_logiciel!("Une DSN s'écrit sans version de la norme : les rubriques qu'elle admet ne se décident pas."),
                 "S10.G00.00.006",
                 "Fichier::en_norme",
             )
@@ -386,7 +386,9 @@ pub fn emplois_multiples(p: &Paie, autres: &[&Paie]) -> &'static str {
 /// un code inconnu refuse). L'adresse mel (30.018) est conditionnelle (usage « C », et « conditionne a l'accord
 /// explicite » de l'individu : `atelier/reference/norme-dsn/texte/tableaux-des-usages.txt`, `texte/bloc-S21.G00.30.txt`) :
 /// elle s'ecrit quand la nature l'admet (`courriel`) et que la fiche la dit.
-pub fn bloc_individu(f: &mut Fichier, s: &droit::fiche::ChampsSalarie, courriel: bool) -> R<()> {
+/// Le niveau du diplome prepare (30.025) suit le contrat d'apprentissage `formation` : la norme l'exige sous les dispositifs 64 et
+/// 65 (CCH-11).
+pub fn bloc_individu(f: &mut Fichier, nature_dsn: NatureDeLaDeclaration, s: &droit::fiche::ChampsSalarie, courriel: bool, formation: Option<&droit::contrat_d_apprentissage::Formation>) -> R<()> {
     crate::ntt::poser_nir(f, s)?;
     f.add_case(droit::rubrique!("S21.G00.30.002"), &s.nom, "nom")?;
     // Le nom d'usage, rubrique conditionnelle (usage C : `atelier/reference/norme-dsn/texte/tableaux-des-usages.txt`,
@@ -421,7 +423,32 @@ pub fn bloc_individu(f: &mut Fichier, s: &droit::fiche::ChampsSalarie, courriel:
     if let Some(email) = s.email.portee().filter(|_| courriel) {
         f.add(droit::rubrique!("S21.G00.30.018"), email);
     }
-    f.add_case(droit::rubrique!("S21.G00.30.019"), &s.code_salarie, "code_salarie")
+    f.add_case(droit::rubrique!("S21.G00.30.019"), &s.code_salarie, "code_salarie")?;
+    if let Some(formation) = formation {
+        if usage_admet(f, droit::contrat_d_apprentissage::DiplomePrepare::RUBRIQUE, nature_dsn)? {
+            f.ecrire_code(formation.diplome)?;
+        }
+    }
+    Ok(())
+}
+
+/// LA REMUNERATION NETTE FISCALE (S21.G00.50.002) d'un versement de net imposable `net_imposable`, dont `non_imposable` du
+/// salaire d'un apprenti n'est pas impose : « Plusieurs abattements et exonérations (déterminées en fonction d'un seuil) ne
+/// sont pas à déduire : cas des [...] apprentis et stagiaires. [...] Si le revenu [...] est intégralement non imposable, la
+/// rubrique est renseignée à zéro » (`bloc-S21.G00.50.txt`).
+fn remuneration_nette_fiscale(net_imposable: Montant, non_imposable: Montant) -> Montant {
+    match net_imposable.est_nul() {
+        true => Montant::ZERO,
+        false => net_imposable + non_imposable,
+    }
+}
+
+/// CE QUI EST EXONERE DE LA REMUNERATION D'UN APPRENTI sur la paie `p` (`Assiette::ApprentiExonere`) : zero d'un autre contrat.
+fn exonere_de_l_apprenti(p: &Paie) -> R<Montant> {
+    Ok(match base_de_la_paie(p, Assiette::ApprentiExonere)? {
+        Some(m) => m,
+        None => Montant::ZERO,
+    })
 }
 
 
@@ -617,6 +644,13 @@ pub struct Regularisation {
     /// Le jour ou la correction a ete ecrite (`decidee_le`) : la date de la modification (S21.G00.41.001) quand elle
     /// change la date de debut du contrat (`changements_contrat::ancienne_date_de_debut`). `None` : inconnu.
     pub decidee_le: Option<Jour>,
+}
+
+impl Regularisation {
+    /// UN CONTRAT AJOUTE apres la limite : aucune DSN ne l'a declare pour ce mois.
+    fn ajoute(&self) -> bool {
+        self.declare.lignes.is_empty() && self.declare.declaree.is_none()
+    }
 }
 
 /// Les parametres de `generer`, avec leurs defauts.
@@ -842,13 +876,16 @@ pub fn cle_abattue(p: &Paie, bloc78: BaseAssujettie, a: Assiette) -> R<Assiette>
 /// (`atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation.txt`, l. 1440-1459) : les revenus bruts du montant
 /// net social se recomposent par « 51 de type 001 + 54 de type 10 - 54 de type 35 » ; le BOSS (montant net social, Q 26,
 /// `atelier/reference/sources/montant-net-social/`, l. 387-393) veut le brut entier, « independamment des abattements » :
-/// le 51 de type 001 est donc le brut moins la deduction que porte le 54 de type 10 (`autre_revenu`).
+/// le 51 de type 001 est donc le brut moins la deduction que porte le 54 de type 10 (`autre_revenu`). La gratification
+/// d'un stagiaire dans la franchise, que le montant net social compte et qui ne cotise pas, y est : « du montant de la
+/// rémunération brute versée au stagiaire à titre de gratification de stage, sans déduction de la franchise » (fiche
+/// net-entreprises 1332, `atelier/reference/sources/apprentissage-et-stages/`).
 pub fn brut_du_51(p: &Paie) -> R<Montant> {
     Ok(match (&p.deduction_forfaitaire, base_de_la_paie(p, Assiette::BrutDfs)?) {
         // Le brut abattu porte la prevoyance reintegree (`calcul::Contenu::prevoyance_reintegree`), qui n'est pas versee :
         // elle se declare en composant de la base 03, pas en revenu.
         (Some(_), Some(abattu)) => abattu - p.prevoyance_reintegree,
-        _ => p.brut,
+        _ => p.brut + p.gratification_exoneree().into_iter().sum::<Montant>(),
     })
 }
 
@@ -874,12 +911,15 @@ pub struct BaremeDuMois {
     pub contributions_du_mois: Vec<ContributionDuMois>,
     /// La compagnie telle que ce bareme la lit (`Contexte::entreprise_lue`, au meme jour).
     pub entreprise: EntrepriseLue,
+    /// La compagnie est exoneree de la taxe d'apprentissage ce mois-la (`engagement::taxe_apprentissage`) : ni cotisation
+    /// 130, ni CTP 992 ou 993, et le code 074 de l'etablissement.
+    taxe_apprentissage_exoneree: bool,
     piles: std::sync::Mutex<HashMap<String, std::sync::Arc<Pile>>>,
 }
 
 impl BaremeDuMois {
     pub fn nouveau(bar: Pile, entreprise: EntrepriseLue) -> BaremeDuMois {
-        BaremeDuMois { bar, contributions_du_mois: Vec::new(), entreprise, piles: Default::default() }
+        BaremeDuMois { bar, contributions_du_mois: Vec::new(), entreprise, taxe_apprentissage_exoneree: false, piles: Default::default() }
     }
 }
 
@@ -907,7 +947,7 @@ const HEURES_EN_PLUS: &str = "la reduction et la deduction des heures en plus (1
 fn org_de(pile: &Pile, code: CodeCotisation81, pour: &str) -> R<IdentifiantDOrganisme> {
     pile.cotisations_dsn.iter().find(|c| c.code81 == Some(code)).and_then(|c| c.org.clone()).ok_or_else(|| {
         socle::echec::a_la_cle(
-            "Le barème de l'année ne nomme pas l'organisme d'une cotisation que la DSN déclare : le signaler au développeur.",
+            socle::du_logiciel!("Le barème de l'année ne nomme pas l'organisme d'une cotisation que la DSN déclare."),
             "cotisations_dsn.org",
             format!(
                 "bareme {} : aucune cotisation {} (cotisations_dsn) ne nomme son organisme (S21.G00.81.002), chez qui se declare {}. Rien n'est ecrit.",
@@ -930,11 +970,12 @@ fn bareme_du_contrat(e: &engagement::Engagement, salarie: &droit::fiche::Salarie
     let cpf_cdd = droit::cpf_cdd::ouvre_cpf_cdd(e.nature, e.motif_recours, &engagement::numeros::le_contrat(e.numero.as_ref(), &e.salarie), ou)?;
     let caisse = droit::caisse_conges::affilie(&nat, salarie, &e.contrat())?;
     let majoration = droit::majoration_chomage::due(&nat, e.motif_recours, &e.contrat())?;
-    let cle = format!("{}|{}|{:?}|{}|{}|{}|{}", fin.iso(), nat.cle, salarie, nat.mensuelle(), caisse, cpf_cdd, majoration);
+    let apprenti = e.en_apprentissage()?;
+    let cle = format!("{}|{}|{:?}|{}|{}|{}|{}|{}", fin.iso(), nat.cle, salarie, nat.mensuelle(), caisse, cpf_cdd, majoration, apprenti);
     if let Some(pile) = socle::memoire::tenu(&bar.piles).get(&cle) {
         return Ok(pile.clone());
     }
-    let pile = std::sync::Arc::new(bareme_applique(bar, &bar.entreprise, salarie, &nat, &fin, caisse, cpf_cdd, majoration)?);
+    let pile = std::sync::Arc::new(bareme_applique(bar, &bar.entreprise, salarie, &nat, &e.contrat().debut(), &fin, caisse, cpf_cdd, majoration, apprenti)?);
     socle::memoire::tenu(&bar.piles).insert(cle, pile.clone());
     Ok(pile)
 }
@@ -976,7 +1017,9 @@ pub fn base_declaree_importee(p: &engagement::importe::PaieImportee, bar: &Barem
 /// Les cotisations d'un versement, dans l'ordre du bareme.
 pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
     let contribs = bar.contributions_du_mois.clone();
+    let sans_la_taxe = bar.taxe_apprentissage_exoneree;
     let exclus = roles_non_affilies(p, &bar.entreprise.fiche)?;
+    let onze_au_debut = bar.entreprise.effectifs.onze(p.engagement.contrat().debut().annee());
     let bar = bareme_de(p, bar)?;
     let bases = bases(p, &bar)?;
     let mut out: Vec<Cotisation> = Vec::new();
@@ -992,11 +1035,17 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
     // Sans deduction, rien ne s'abat : la remuneration est la base de calcul des cotisations que la paie porte, comme au
     // calcul (7.7).
     let cotise = p.base_des_cotisations()?;
+    let exonere = exonere_de_l_apprenti(p)?;
     let avant_abattement = match &p.deduction_forfaitaire {
         Some(d) => d.avant_abattement(cotise),
         None => cotise,
     };
     for c in &bar.cotisations_dsn {
+        // « En cas d'exonération de la part principale de la taxe d'apprentissage, les cotisations en valeur 130 du bloc 81 ne
+        // doivent pas être renseignées » (guide Urssaf du 12/03/2026, l. 1693).
+        if sans_la_taxe && c.code81 == Some(CodeCotisation81::TaxeDApprentissage) {
+            continue;
+        }
         if c.seuil_smic.map(|n| au_dela_du_seuil(bar.reduction_generale.as_ref(), avant_abattement, deduction, p.heures_travaillees, n)).transpose()? == Some(false) {
             continue;
         }
@@ -1035,7 +1084,17 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
         // n'a pas ne se declare pas (plus bas, `rattachements`).
         let ses_composants = bloc78 == BaseAssujettie::PrevoyanceSanteRetraite && !matches!(&c.adhesion, Some(AdhesionDeLaCotisation::Role(r)) if exclus.contains(r));
         if let Some(lignes) = c.lignes.as_ref().filter(|l| !l.is_empty() && au_bulletin) {
-            l.montant = Some(somme_lignes(p, lignes, false));
+            // « 59,56 = 95,67 – 36,11 » : le 131 d'un apprenti est net de l'exoneration de sa part salariale (Agirc-Arrco,
+            // exonerations, 2e exemple).
+            let exonerees = match (unifie, exonere.est_nul()) {
+                (true, false) => engagement::apprentissage::parts_exonerees(&p.lignes, exonere)?
+                    .into_iter()
+                    .filter(|(x, _)| lignes.contains(x))
+                    .map(|(_, m)| m)
+                    .sum(),
+                _ => Montant::ZERO,
+            };
+            l.montant = Some(somme_lignes(p, lignes, false) - exonerees);
             if ses_composants {
                 let cotisation = match (&c.adhesion, c.code81) {
                     (Some(a), _) => format!("la cotisation de l'adhésion {}", a),
@@ -1117,7 +1176,7 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
     let nat = p.engagement.nat()?;
     let nature = nat.section_des_organismes();
     for contrib in &contribs {
-        if !contrib.natures.contains_key(&nature) {
+        if nat.stage() || !contrib.natures.contains_key(&nature) {
             continue;
         }
         // Apres la derniere cotisation affectee a une adhesion ; sans elle, a la fin.
@@ -1177,20 +1236,79 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
             }
         }
     }
+    // L'EXONERATION D'UN APPRENTI : la remuneration exoneree (81.003), sans montant (`CodeCotisation81::exoneration_sans_montant`) ;
+    // a l'Urssaf sous les bases 02 et 03 (001 ou 002, selon le dispositif du contrat), a l'Agirc-Arrco sous la base 02 (109, sans
+    // organisme) : fiche net-entreprises 1265, le tableau des combinaisons,
+    // `net-entreprises-fiche1265-combinaisons-78-79-81-p27v01-20260630.txt`.
+    if !exonere.est_nul() {
+        let urssaf = org_de(&bar, CodeCotisation81::AssuranceMaladie, "l'exonération d'un apprenti (001, 002), à l'Urssaf")?;
+        let code = droit::contrat_d_apprentissage::code_de_l_exoneration(onze_au_debut);
+        let sous = |bloc78: BaseAssujettie| out.iter().find(|c| c.bloc78 == bloc78 && c.adhesion.is_none()).map(|c| c.base78).ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"));
+        let (plafonnee, deplafonnee) = (sous(BaseAssujettie::BrutePlafonnee)?, sous(BaseAssujettie::BruteDeplafonnee)?);
+        for (bloc78, base78, code, org) in [
+            (BaseAssujettie::BrutePlafonnee, plafonnee, code, Some(urssaf.clone())),
+            (BaseAssujettie::BruteDeplafonnee, deplafonnee, code, Some(urssaf)),
+            (BaseAssujettie::BrutePlafonnee, plafonnee, CodeCotisation81::ApprentiRetraiteComplementaire, None),
+        ] {
+            out.push(Cotisation {
+                bloc78,
+                base78,
+                code81: Some(code),
+                org,
+                adhesion: None,
+                cle_total: Some(code.into()),
+                code_insee: None,
+                base81: Some(exonere),
+                taux: None,
+                montant: None,
+                composants79: Vec::new(),
+                cet: false,
+            });
+        }
+    }
+    // LA GRATIFICATION D'UN STAGIAIRE DANS LA FRANCHISE : « 022 », a l'Urssaf, sous la base 03, la gratification exoneree en
+    // 81.003 (`norme-dsn/texte/bloc-S21.G00.81.txt` ; fiche net-entreprises 1265,
+    // `net-entreprises-fiche1265-combinaisons-78-79-81-p26v01-20250716.txt`, l. 49). Rien au-dela de la franchise : rien
+    // d'autre ne se declare, la base 03 est a zero.
+    if let Some(exoneree) = p.gratification_exoneree() {
+        if p.brut.est_nul() {
+            out.clear();
+        }
+        out.push(Cotisation {
+            bloc78: BaseAssujettie::BruteDeplafonnee,
+            base78: base(&bases, Assiette::Brut)?,
+            code81: Some(CodeCotisation81::GratificationDeStage),
+            org: Some(org_de(&bar, CodeCotisation81::AssuranceMaladie, "la gratification d'un stagiaire (022), à l'Urssaf")?),
+            adhesion: None,
+            cle_total: Some(CodeCotisation81::GratificationDeStage.into()),
+            code_insee: None,
+            base81: Some(exoneree),
+            taux: None,
+            montant: None,
+            composants79: Vec::new(),
+            cet: false,
+        });
+    }
     // LES HEURES EN PLUS (`engagement::heures_en_plus`) : « 114 - Montant de réduction des heures supplémentaires/
     // complémentaires » et « 021 - Déduction patronale au titre des heures supplémentaires », sous la base 03 (fiche
     // net-entreprises 1265, tableau des combinaisons P26V01, feuille URSSAF CN, `net-entreprises-fiche1265-combinaisons-78-
     // 79-81-p26v01-20250716.txt`, l. 48 et 77), a l'Urssaf, signees '-' comme la reduction generale (guide Urssaf du
     // 04/06/2026, `editeur-dsn/guide-urssaf-regularisation.txt`, l. 1353 : « Au niveau individuel, le montant de reduction
-    // doit etre signe »). 81.003 : la remuneration des heures.
+    // doit etre signe »). 81.003 : la remuneration des heures ; de la reduction, la base de sa ligne (pour un apprenti, la part de
+    // ces heures qui depasse son exoneration : BOSS, exoneration contrat d'apprentissage, § 140).
     if let Some(remuneration) = base_de_la_paie(p, Assiette::HeuresEnPlus)?.filter(|m| !m.est_nul()) {
         let urssaf = Some(org_de(&bar, CodeCotisation81::AssuranceMaladie, HEURES_EN_PLUS)?);
         let brut_03 = bases[&cle_abattue(p, BaseAssujettie::BruteDeplafonnee, Assiette::Brut)?];
         for (code, id) in [(CODE81_REDUCTION_HEURES, engagement::heures_en_plus::REDUCTION), (CODE81_DEDUCTION_HEURES, engagement::heures_en_plus::DEDUCTION)] {
-            let montant = p.lignes.iter().filter(|l| l.est(&id)).fold(Montant::ZERO, |a, l| a + (l.montant_pat + l.montant_sal));
+            let siennes = || p.lignes.iter().filter(|l| l.est(&id));
+            let montant = siennes().fold(Montant::ZERO, |a, l| a + (l.montant_pat + l.montant_sal));
             if montant.est_nul() {
                 continue;
             }
+            let assiette = match code {
+                CODE81_REDUCTION_HEURES => siennes().filter_map(|l| l.base.montant()).fold(Montant::ZERO, |a, m| a + m),
+                _ => remuneration,
+            };
             out.push(Cotisation {
                 bloc78: BaseAssujettie::BruteDeplafonnee,
                 base78: brut_03,
@@ -1199,7 +1317,7 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
                 adhesion: None,
                 cle_total: Some(code.into()),
                 code_insee: None,
-                base81: Some(remuneration),
+                base81: Some(assiette),
                 taux: None,
                 montant: Some(montant),
                 composants79: Vec::new(),
@@ -1255,7 +1373,7 @@ fn composants_79(p: &Paie, pile: &Pile, lignes: &[IdDeCotisation], cotisation: &
     }
     if out.is_empty() {
         return Err(refus!(
-            "{} : {} n'a aucune de ses lignes au barème de la paie : sa base 31 n'a aucun composant (S21.G00.79). C'est un défaut du barème : le signaler au développeur. Rien n'est écrit.",
+            socle::du_logiciel!("{} : {} n'a aucune de ses lignes au barème de la paie : sa base 31 n'a aucun composant (S21.G00.79). Rien n'est écrit."),
             qui_contrat(p),
             cotisation
         ));
@@ -1268,7 +1386,7 @@ fn composants_79(p: &Paie, pile: &Pile, lignes: &[IdDeCotisation], cotisation: &
 fn composants_de_la_base_31(c: &Cotisation) -> R<&[(TypeDeComposant, Montant)]> {
     if c.composants79.is_empty() {
         return Err(refus!(
-            "Une cotisation de prévoyance (S21.G00.81 {}) n'a aucun composant de base assujettie (S21.G00.79) sous sa base 31. C'est un défaut du logiciel : le signaler au développeur. Rien n'est écrit.",
+            socle::du_logiciel!("Une cotisation de prévoyance (S21.G00.81 {}) n'a aucun composant de base assujettie (S21.G00.79) sous sa base 31. Rien n'est écrit."),
             code_declare(c)?
         ));
     }
@@ -1446,8 +1564,11 @@ fn regrouper_par_base(lignes: Vec<Cotisation>) -> Vec<Cotisation> {
 /// LES REFERENCES D'ADHESION EN VIGUEUR auxquelles cette nature rattache (blocs 15, 70.013) : celles de sa section qui
 /// valent pour la periode `periode`, puis les contributions du mois `contributions` (`BaremeDuMois::contributions_du_mois`)
 /// que sa section porte. Leur place (70.012) ne se lit qu'ou elle s'ecrit (`place_de_la_reference`) : rien ici ne lit
-/// le bareme.
+/// le bareme. Un stagiaire n'est affilie a aucune : ni prevoyance, ni sante, ni medecine du travail d'un salarie.
 pub fn affiliations(orgs: &Organismes, nat: &Nature, contributions: &[ContributionDuMois], periode: &Periode) -> R<Vec<ReferenceDAdhesion>> {
+    if nat.stage() {
+        return Ok(Vec::new());
+    }
     let cle = nat.section_des_organismes();
     let sec = orgs.par_nature.de(cle);
     if sec.references.is_empty() {
@@ -1495,9 +1616,11 @@ struct AffiliationsDuPermanent {
     au_mois: droit::natures::AuMois,
 }
 
-/// `None` pour un contrat qui n'est pas paye au mois : un intermittent est affilie a toutes les adhesions de sa nature.
+/// `None` pour un contrat qui n'est pas paye au mois : un intermittent est affilie a toutes les adhesions de sa nature ; et
+/// pour un stage, dont la nature n'en a aucune (`affiliations`).
 fn affiliations_du_permanent(p: &Paie, ent: &ChampsEntreprise) -> R<Option<AffiliationsDuPermanent>> {
-    let Some(au_mois) = p.engagement.nat()?.au_mois() else {
+    let nat = p.engagement.nat()?;
+    let Some(au_mois) = nat.au_mois().filter(|_| !nat.stage()) else {
         return Ok(None);
     };
     let fin = p.engagement.periode_payee()?.fin();
@@ -1927,7 +2050,7 @@ fn motif_rupture(p: &Paie, nat: &Nature) -> R<MotifDeRupture> {
     let e = &p.engagement;
     if let Some(m) = e.motif_rupture {
         // CCH-11 de S21.G00.62.002 : un motif que la nature n'admet pas ne s'ecrit pas.
-        if let Some(phrase) = nat.motif_rupture_refuse(m, e.numero_declare()?) {
+        if let Some(phrase) = nat.motif_rupture_refuse(m, e.alternance_en_cours()?.is_some(), e.numero_declare()?) {
             return Err(refus(phrase));
         }
         return Ok(m);
@@ -1936,7 +2059,7 @@ fn motif_rupture(p: &Paie, nat: &Nature) -> R<MotifDeRupture> {
         return Ok(d);
     }
     let connus: Vec<String> = nat
-        .motifs_rupture()
+        .motifs_rupture(e.alternance_en_cours()?.is_some())
         .iter()
         .map(|m| format!("{} ({})", m.code, m.libelle))
         .collect();
@@ -2038,8 +2161,12 @@ pub fn statuts_du_contrat(p: &Paie, idcc: Option<&droit::fiche::Idcc>) -> R<(dro
         Some(c) => format!("son metier ({}) n'est pas au catalogue des metiers, qui les dirait", c),
         None => "la fiche n'a pas de metier (code emploi)".to_string(),
     };
+    // Un stagiaire n'a pas de retraite complementaire (40.003 = 99, ecrit par sa nature) : un metier cadre au catalogue ne lui
+    // demande pas « Cadre ou non cadre », il le classe en 40.002.
+    let stage = p.engagement.nat()?.stage();
     let rc = match (droit::emplois::cadre_du_contrat(&s.champs, m.as_ref(), idcc, niveau)?, &m) {
         (Some(rc), _) => rc,
+        (None, Some(_)) if stage => Rc::Cadre,
         (None, Some(m)) => {
             return Err(refus!(
                 "{} : le metier {} ({}) est cadre au catalogue, et la fiche ne dit pas cadre ou non cadre \
@@ -2088,7 +2215,7 @@ profession intermediaire, 06 employe, 07 ouvrier), et {}. Il ne se devine pas : 
         ));
     };
     // 08 n'est pas un classement que la fiche porte (`StatutConventionnel`) : un cadre n'y a que 03 ou 04.
-    if rc == Rc::Cadre && !matches!(sc, Sc::Cadre03 | Sc::Cadre04) {
+    if rc == Rc::Cadre && !stage && !matches!(sc, Sc::Cadre03 | Sc::Cadre04) {
         return Err(refus!(
             "{} : cadre (S21.G00.40.003 = 01) et classe {} en S21.G00.40.002. La norme DSN n'admet pour un cadre que 03 \
 (cadre dirigeant), 04 (autres cadres) ou 08 (CCH-11, cahier technique p. 182) : la declaration serait rejetee. Corriger \
@@ -2107,6 +2234,7 @@ profession intermediaire, 06 employe, 07 ouvrier), et {}. Il ne se devine pas : 
 /// du contrat, et l'amorcage, qui ne lit pas de bareme, n'en rattache aucune.
 pub struct CompagnieDuContrat<'a> {
     pub fiche: &'a ChampsEntreprise,
+    effectifs: &'a droit::contexte::EffectifsParAnnee,
     bareme: BaremeDeLaDeclaration<'a>,
 }
 
@@ -2133,12 +2261,12 @@ impl<'a> CompagnieDuContrat<'a> {
     /// La compagnie telle que le bareme du mois `bar` du contrat la lit, ce bareme, ses contributions du mois, et les
     /// `places` du mois declare (`places_par_contrat` de son bareme).
     pub fn du_mois(bar: &'a BaremeDuMois, places: usize) -> CompagnieDuContrat<'a> {
-        CompagnieDuContrat { fiche: &bar.entreprise.fiche, bareme: BaremeDeLaDeclaration::DuMois(BaremeDuContrat { du_mois: bar, places }) }
+        CompagnieDuContrat { fiche: &bar.entreprise.fiche, effectifs: &bar.entreprise.effectifs, bareme: BaremeDeLaDeclaration::DuMois(BaremeDuContrat { du_mois: bar, places }) }
     }
 
-    /// La compagnie telle qu'un amorcage la lit : sa fiche, sans bareme ni contribution du mois.
-    pub fn amorcage(fiche: &'a ChampsEntreprise) -> CompagnieDuContrat<'a> {
-        CompagnieDuContrat { fiche, bareme: BaremeDeLaDeclaration::Amorcage }
+    /// La compagnie telle qu'un amorcage la lit : sa fiche et ses effectifs, sans bareme ni contribution du mois.
+    pub fn amorcage(fiche: &'a ChampsEntreprise, effectifs: &'a droit::contexte::EffectifsParAnnee) -> CompagnieDuContrat<'a> {
+        CompagnieDuContrat { fiche, effectifs, bareme: BaremeDeLaDeclaration::Amorcage }
     }
 
     /// Les contributions du mois que le bloc 70 du contrat rattache (`affiliations`) : celles du bareme du mois ; aucune
@@ -2219,13 +2347,17 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     let (statut_conventionnel, statut_categoriel_rc) = statuts_du_contrat(p, idcc_du_contrat.as_ref())?;
     f.add(droit::rubrique!("S21.G00.40.001"), e.contrat().debut().jjmmaaaa());
     f.add(droit::rubrique!("S21.G00.40.002"), statut_conventionnel.as_str());
-    f.add(droit::rubrique!("S21.G00.40.003"), statut_categoriel_rc.as_str());
+    // Une nature sans retraite complementaire (un stage, « 99 - pas de retraite complémentaire ») le dit pour tous.
+    match nat.code(droit::rubrique!("S21.G00.40.003")) {
+        Some(fixe) => f.add(droit::rubrique!("S21.G00.40.003"), fixe),
+        None => f.add(droit::rubrique!("S21.G00.40.003"), statut_categoriel_rc.as_str()),
+    }
     f.add_case(droit::rubrique!("S21.G00.40.004"), &s.pcs_ese, "pcs_ese")?;
     // Le complement PCS-ESE : « 999SPT pour les emplois permanents du spectacle » (CCH-18, p. 185) quand la nature le
     // fixe (`contrats-base.json` : cdi, cdd) ; le contrat d'un intermittent (`droit::caisse_conges::intermittent` : un
     // CDDU, le CDD d'un artiste ou d'un technicien de la liste de l'annexe 8) declare le code de son metier dans la
     // nomenclature des emplois du spectacle, que France Travail Spectacle lit.
-    let intermittent = droit::caisse_conges::intermittent(&nat, &p.salarie)?;
+    let intermittent = droit::caisse_conges::intermittent(&nat, &p.salarie, &p.engagement.contrat().debut())?;
     let complement = match nat.code(droit::rubrique!("S21.G00.40.005")).filter(|c| !c.is_empty() && !intermittent) {
         Some(c) => droit::fiche::CodeEmploiFt::lire(&c)?,
         None => match &s.code_emploi_ft {
@@ -2268,7 +2400,10 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     f.add(droit::rubrique!("S21.G00.40.005"), complement.as_str());
     f.add_case(droit::rubrique!("S21.G00.40.006"), &s.emploi, "emploi")?;
     f.add_opt(droit::rubrique!("S21.G00.40.007"), nat.code(droit::rubrique!("S21.G00.40.007")))?;
-    f.add_opt(droit::rubrique!("S21.G00.40.008"), nat.code(droit::rubrique!("S21.G00.40.008")))?;
+    match e.alternance_en_cours()? {
+        Some(a) => f.ecrire_code(a.dispositif(compagnie.effectifs.onze(e.contrat().debut().annee())))?,
+        None => f.add_opt(droit::rubrique!("S21.G00.40.008"), nat.code(droit::rubrique!("S21.G00.40.008")))?,
+    }
     f.add_opt(droit::rubrique!("S21.G00.40.009"), e.numero.clone())?;
     if !nat.duree_indeterminee || e.contrat().fin().is_some() {
         f.add_opt(droit::rubrique!("S21.G00.40.010"), e.contrat().fin().map(|j| j.jjmmaaaa()))?;
@@ -2954,35 +3089,54 @@ fn part_exoneree_des_indemnites_de_rupture(f: &Fichier, p: &Paie) -> R<Option<Mo
     Ok(if part.est_nul() { None } else { Some(part) })
 }
 
-/// Les blocs 58 de la paie : le type 03, le montant net social (`Paie::net_social`, calcule par `calcul::calculer`),
-/// et en norme 2027 le type 13 (`part_exoneree_des_indemnites_de_rupture`), dates par `dates_du_58_du_mois` (en 2027 :
-/// pas de dates, le 58 herite du versement).
-pub fn net_social(f: &mut Fichier, p: &Paie, periode: &Periode, signe: Signe) -> R<()> {
-    let dates = dates_du_58_du_mois(f, periode)?;
+/// LES ELEMENTS DE REVENU CALCULES EN NET D'UNE PAIE (S21.G00.58), chacun son type (58.003) et son montant (58.004), dans
+/// l'ordre ecrit : ce que la mensuelle declare (`net_social`), et ce qu'une correction compare
+/// (`blocs_58_de_la_correction`) ; ceux que la norme de `f` a.
+fn elements_en_net(f: &Fichier, p: &Paie) -> R<Vec<(&'static str, Montant)>> {
+    let mut out = Vec::new();
     // Le montant net des heures en plus exonere d'impot (CGI 81 quater), hors de la remuneration nette fiscale : « 01 -
     // Heure(s) complémentaire(s) ou supplémentaire(s) exonérée(s) fiscalement », date comme le versement (fiche
     // net-entreprises 2066 ; `Assiette::HeuresEnPlusExonere`).
     if let Some(exonere) = base_de_la_paie(p, Assiette::HeuresEnPlusExonere)?.filter(|m| !m.est_nul()) {
-        dater_le_58(f, dates);
-        f.add(droit::rubrique!("S21.G00.58.003"), "01");
-        f.add(droit::rubrique!("S21.G00.58.004"), ms(exonere, signe));
+        out.push(("01", exonere));
     }
-    dater_le_58(f, dates);
-    f.add(droit::rubrique!("S21.G00.58.003"), "03");
     // Les rappels de salaire verses avec la paie y comptent : leur net social se declare au mois du versement
     // (`engagement::rappel::RappelCotise`).
-    f.add(droit::rubrique!("S21.G00.58.004"), ms(p.net_social + engagement::rappel::RappelCotise::net_social_de(&p.rappels), signe));
+    out.push((NET_SOCIAL, p.net_social + engagement::rappel::RappelCotise::net_social_de(&p.rappels)));
     // Les indemnites journalieres que la compagnie subrogee reverse, comptees dans le montant net social : « 10 - IJSS
     // subrogees prises en compte dans le calcul du MNS » (S21.G00.58.003, `norme-dsn/texte/bloc-S21.G00.60.txt`, p. 265).
     if let Some(ij) = base_de_la_paie(p, Assiette::IjSubrogeesNettes)?.filter(|m| !m.est_nul()) {
-        dater_le_58(f, dates);
-        f.add(droit::rubrique!("S21.G00.58.003"), "10");
-        f.add(droit::rubrique!("S21.G00.58.004"), ms(ij, signe));
+        out.push(("10", ij));
     }
     if let Some(part) = part_exoneree_des_indemnites_de_rupture(f, p)? {
-        dater_le_58(f, dates);
-        f.add(droit::rubrique!("S21.G00.58.003"), "13");
-        f.add(droit::rubrique!("S21.G00.58.004"), ms(part, signe));
+        out.push(("13", part));
+    }
+    Ok(out)
+}
+
+/// « 03 - Montant net social » (S21.G00.58.003).
+const NET_SOCIAL: &str = "03";
+
+/// LES ELEMENTS EN NET DE LA PAIE `p` DE `mois`, HORS DU MONTANT NET SOCIAL (`elements_en_net`), tels que la mensuelle de ce
+/// mois les declare (sa norme), montant par type.
+pub(crate) fn autres_elements_en_net(p: &Paie, mois: Mois) -> R<BTreeMap<&'static str, Montant>> {
+    let f = Fichier::en_norme(crate::norme::de_la_mensuelle(mois)?);
+    Ok(elements_en_net(&f, p)?.into_iter().filter(|(t, _)| *t != NET_SOCIAL).collect())
+}
+
+/// Un bloc 58 : ses dates, si elles s'ecrivent, son type et son montant.
+fn bloc_58(f: &mut Fichier, dates: Option<Periode>, type_58: &str, montant: Montant, signe: Signe) {
+    dater_le_58(f, dates);
+    f.add(droit::rubrique!("S21.G00.58.003"), type_58);
+    f.add(droit::rubrique!("S21.G00.58.004"), ms(montant, signe));
+}
+
+/// Les blocs 58 de la paie (`elements_en_net`), dates par `dates_du_58_du_mois` (en 2027 : pas de dates, le 58 herite du
+/// versement).
+pub fn net_social(f: &mut Fichier, p: &Paie, periode: &Periode, signe: Signe) -> R<()> {
+    let dates = dates_du_58_du_mois(f, periode)?;
+    for (type_58, montant) in elements_en_net(f, p)? {
+        bloc_58(f, dates, type_58, montant, signe);
     }
     Ok(())
 }
@@ -3122,13 +3276,17 @@ pub fn bases_et_cotisations(
             }
             if !composants {
             } else if c.bloc78 == BaseAssujettie::BruteDeplafonnee {
-                f.add(droit::rubrique!("S21.G00.79.001"), "01");
-                // Le SMIC de reference de la reduction generale, sinon le plafond de la periode.
-                let v = match p.reduction_generale.as_ref() {
-                    Some(rg) => rg.smic_reference,
-                    None => p.plafond,
-                };
-                f.add(droit::rubrique!("S21.G00.79.004"), ms(v, signe));
+                // Un stage n'ouvre pas la reduction generale : aucun SMIC n'y est retenu, et la fiche 1265 rattache le 022 a
+                // une base 03 sans ce composant.
+                if !p.engagement.nat()?.stage() {
+                    f.add(droit::rubrique!("S21.G00.79.001"), "01");
+                    // Le SMIC de reference de la reduction generale, sinon le plafond de la periode.
+                    let v = match p.reduction_generale.as_ref() {
+                        Some(rg) => rg.smic_reference,
+                        None => p.plafond,
+                    };
+                    f.add(droit::rubrique!("S21.G00.79.004"), ms(v, signe));
+                }
                 // La base 03 de la DGFiP n'a pas d'affiliation (78.005 : organismes complementaires seulement).
                 if let Some(part) = part_taxee.filter(|_| c.adhesion.is_none() && !base_91_ecrite) {
                     base_91_ecrite = true;
@@ -3155,10 +3313,10 @@ pub fn bases_et_cotisations(
                 }
             }
         }
-        let montant = match c.montant {
-            Some(m) => m,
-            None => continue,
-        };
+        let exoneration = c.code81.is_some_and(CodeCotisation81::exoneration_sans_montant);
+        if c.montant.is_none() && !exoneration {
+            continue;
+        }
         let org = c.org.clone();
         // La CET patronale : « 146 » en P26V01 (guide Urssaf du 04/06/2026, p. 38) ; « 148 » en P27V01, le 146 y etant
         // « hors CET » (fiche net-entreprises 2556, l. 21 et 83-87). La version en decide (`cotisation_cet_patronale`).
@@ -3170,7 +3328,10 @@ pub fn bases_et_cotisations(
         if org.is_some() || c.cle_total.is_some() {
             f.add(droit::rubrique!("S21.G00.81.003"), ms(c.base81.ok_or_else(|| socle::fichiers::absent("base81"))?, signe));
         }
-        f.add(droit::rubrique!("S21.G00.81.004"), ms(montant, signe));
+        // Sans montant, seule une exoneration passe (`CodeCotisation81::exoneration_sans_montant`) : le nominatif n'en declare que l'assiette.
+        if let Some(m) = c.montant {
+            f.add(droit::rubrique!("S21.G00.81.004"), ms(m, signe));
+        }
         if let Some(insee) = c.code_insee.as_deref() {
             f.add(droit::rubrique!("S21.G00.81.005"), insee);
         }
@@ -3187,8 +3348,8 @@ pub fn bases_et_cotisations(
     if retenue.is_some() {
         return Err(socle::echec::cle(
             format!(
-                "La paie de {} ne déclare aucune base 03 sans affiliation : sa retenue à la source (S21.G00.81 de type 077) \
-n'a pas où s'écrire. C'est un défaut du logiciel : le signaler au développeur. Rien n'est écrit.",
+                socle::du_logiciel!("La paie de {} ne déclare aucune base 03 sans affiliation : sa retenue à la source (S21.G00.81 de type 077) \
+n'a pas où s'écrire. Rien n'est écrit."),
                 qui_contrat(p)
             ),
             "S21.G00.81.001",
@@ -3198,8 +3359,8 @@ n'a pas où s'écrire. C'est un défaut du logiciel : le signaler au développeu
     if part_taxee.is_some() && !base_91_ecrite {
         return Err(socle::echec::cle(
             format!(
-                "La paie de {} ne déclare aucune base 03 sans affiliation : sa base de taxe sur les salaires au taux normal \
-(S21.G00.79 de type 91) n'a pas où s'écrire. C'est un défaut du logiciel : le signaler au développeur. Rien n'est écrit.",
+                socle::du_logiciel!("La paie de {} ne déclare aucune base 03 sans affiliation : sa base de taxe sur les salaires au taux normal \
+(S21.G00.79 de type 91) n'a pas où s'écrire. Rien n'est écrit."),
                 qui_contrat(p)
             ),
             "S21.G00.79.001",
@@ -3267,7 +3428,7 @@ fn bloc_versement(
     f.add(droit::rubrique!("S21.G00.50.001"), e.date_du_versement()?.jjmmaaaa());
     // Les rappels de salaire verses avec la paie sont de ce versement (BOI-IR-PAS-30-10-50, § 1 : `engagement::rappel`).
     let rappels = &p.rappels;
-    f.add(droit::rubrique!("S21.G00.50.002"), norme::montant(p.net_imposable + engagement::rappel::RappelCotise::net_imposable_de(rappels)));
+    f.add(droit::rubrique!("S21.G00.50.002"), norme::montant(remuneration_nette_fiscale(p.net_imposable_verse(), p.non_imposable_verse())));
     f.add(droit::rubrique!("S21.G00.50.003"), numero);
     f.add(droit::rubrique!("S21.G00.50.004"), norme::montant(p.net_verse() + rappels.iter().map(engagement::rappel::RappelCotise::net_verse).sum::<Montant>()));
     // Le prelevement d'une paie validee est celui qu'elle a ecrit (`Paie::pas`) : la DSN ne le recalcule pas. Un mois
@@ -3290,6 +3451,10 @@ fn bloc_versement(
         f.add_opt(droit::rubrique!("S21.G00.50.008"), v.identifiant.as_ref())?;
     }
     f.add(droit::rubrique!("S21.G00.50.009"), norme::montant(v.prelevement));
+    // La part non imposable du salaire d'un apprenti, et rien d'autre (`bloc-S21.G00.50.txt`, 50.011).
+    if !p.non_imposable_verse().est_nul() {
+        f.add(droit::rubrique!("S21.G00.50.011"), norme::montant(p.non_imposable_verse()));
+    }
     f.add(droit::rubrique!("S21.G00.50.013"), norme::montant(v.montant_soumis));
 
     // Un mois decoupe : les remunerations de chaque periode elementaire, datees de ses bornes (« La periode a
@@ -3433,8 +3598,9 @@ pub fn versement_ecrit(ctx: &Contexte, p: &Paie, mois: Mois) -> R<VersementEcrit
     let ent = &ctx.entreprise;
     let nic = bareme::etablissement_de(ent, &p.salarie)?;
     let orgs = mur::organismes(ctx)?;
-    let bar = bar_du(ctx, &orgs, &nic, mois)?;
-    let mut bar_de = |m: Mois| -> R<std::sync::Arc<BaremeDuMois>> { Ok(std::sync::Arc::new(bar_du(ctx, &orgs, &nic, m)?)) };
+    let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
+    let bar = bar_du(ctx, &orgs, &nic, mois, &exoneres)?;
+    let mut bar_de = |m: Mois| -> R<std::sync::Arc<BaremeDuMois>> { Ok(std::sync::Arc::new(bar_du(ctx, &orgs, &nic, m, &exoneres)?)) };
     let mut f = Fichier::en_norme(crate::norme::de_la_mensuelle(mois)?);
     if let Some(numero) = &p.engagement.numero {
         f.add(droit::rubrique!("S21.G00.40.009"), numero);
@@ -3525,7 +3691,7 @@ rattacher. Rien n'est ecrit.",
     Ok(())
 }
 
-/// Les blocs 58 de type 03 (montant net social) du versement d'une correction. Norme DSN 2026.1, S21.G00.58.003
+/// Les blocs 58 du versement d'une correction : le type 03 (montant net social), et les autres, qui le suivent. Norme DSN 2026.1, S21.G00.58.003
 /// (`atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`, l. 14-18, p. 265) : pour le montant net social, « la date de
 /// debut (S21.G00.58.001) et la date de fin (S21.G00.58.002) de periode de rattachement sont a renseigner en periode
 /// de versement ». BOSS, montant net social, Q 35 et Q 41 (`atelier/reference/sources/montant-net-social/
@@ -3552,38 +3718,35 @@ fn blocs_58_de_la_correction(f: &mut Fichier, r: &Regularisation, periode: &Peri
     // Ce que des corrections deja portees ont declare aux dates du mois de leur versement : le montant net social de la
     // periode d'origine ne le reprend pas.
     let rappels = r.declare.rappels_net_social;
-    // Norme 2027 : le type 13 (indemnites de rupture exonerees) se declare avec le montant net social ; une correction
-    // qui le porterait (avant ou apres) aurait a l'annuler et le redeclarer avec lui, ce qui n'est pas porte : refus.
-    if part_exoneree_des_indemnites_de_rupture(f, avant)?.is_some() || part_exoneree_des_indemnites_de_rupture(f, apres)?.is_some() {
-        return Err(refus!(
-            "Correction de {} (contrat {}) : la paie porte une indemnite de rupture hors de l'assiette des cotisations, que \
-la norme {} declare en S21.G00.58 de type 13 (<< Part exoneree de cotisations sociales des indemnites de rupture >>, \
-cahier 2027.1.1, p. 268). Le logiciel ne sait pas encore l'annuler et la redeclarer dans une correction. Rien n'est ecrit.",
-            r.mois,
-            apres.engagement.numero_declare()?,
-            f.norme()?.version
-        ));
-    }
-    // Les heures en plus exonerees d'impot se declarent en S21.G00.58 de type 01, dates du versement (fiche net-entreprises
-    // 2066) : une correction qui en porte (avant ou apres) aurait a les annuler et les redeclarer, ce qui n'est pas porte.
-    let exonere = |p: &Paie| p.bases.get(&Assiette::HeuresEnPlusExonere).is_some_and(|m| !m.est_nulle());
-    if exonere(avant) || exonere(apres) {
-        return Err(refus!(
-            "Correction de {} (contrat {}) : la paie porte des heures supplémentaires ou complémentaires exonérées d'impôt, que \
-la DSN déclare en S21.G00.58 de type 01 (fiche net-entreprises 2066). Le logiciel ne sait pas les annuler et les redéclarer \
-dans une correction. Rien n'est écrit.",
-            r.mois,
-            apres.engagement.numero_declare()?
-        ));
-    }
+    // LES AUTRES ELEMENTS EN NET (les heures en plus exonerees d'impot, les indemnites journalieres subrogees, la part
+    // exoneree d'une indemnite de rupture) suivent le montant net social, dates comme lui (« datées en période de
+    // versement », fiche net-entreprises 2066) : ce qui a ete verse ne change pas, le declare s'annule et le juste se
+    // declare, a la periode d'origine ; la correction verse ou reprend, la difference se declare au mois du versement
+    // (meme fiche, cas d'exemple n° 1b : 373,28 declares en fevrier pour 466,59 dus, la difference part avec mars). Un
+    // contrat ajoute n'avait rien declare.
+    let des_rappels = |t: &str| r.declare.rappels_en_net.get(t).copied().into_iter().sum::<Montant>();
+    let declares = if r.ajoute() { BTreeMap::new() } else { autres_elements_en_net(avant, r.mois)? };
+    let justes = autres_elements_en_net(apres, r.mois)?;
+    let types: std::collections::BTreeSet<&'static str> = declares.keys().chain(justes.keys()).chain(r.declare.rappels_en_net.keys()).copied().collect();
+    let montant_de = |de: &BTreeMap<&'static str, Montant>, t: &str| de.get(t).copied().into_iter().sum::<Montant>();
     // Le 58 de la paie d'origine se date de son versement (sa fin de periode, 50.001 de la DSN d'origine) en norme 2027.
     let d_origine = dates_du_58(f, periode, &periode.fin())?;
-    let origine = |f: &mut Fichier, montant: Montant| -> R<()> {
-        annuler_les_58(f, r, d_origine)?;
-        dater_le_58(f, Some(d_origine));
-        f.add(droit::rubrique!("S21.G00.58.003"), "03");
-        f.add(droit::rubrique!("S21.G00.58.004"), norme::montant(montant));
-        Ok(())
+    let origine = |f: &mut Fichier, montant: Montant, autres: &BTreeMap<&'static str, Montant>| {
+        let dates = dates_du_58_declare(r, d_origine);
+        for t in &types {
+            let declare = montant_de(&declares, t) - des_rappels(t);
+            if !declare.est_nul() {
+                ecrire_le_58_annule(f, &dates, t, declare);
+            }
+        }
+        ecrire_le_58_annule(f, &dates, NET_SOCIAL, r.declare.net_social);
+        for t in &types {
+            let juste = montant_de(autres, t) - des_rappels(t);
+            if !juste.est_nul() {
+                bloc_58(f, Some(d_origine), t, juste, Signe::Plus);
+            }
+        }
+        bloc_58(f, Some(d_origine), NET_SOCIAL, montant, Signe::Plus);
     };
     // UN CONTRAT AJOUTE (rien de declare, rien de verse : `produire_regularisations::ajout`) : pas de 58 d'origine a
     // annuler ni a redeclarer ; tout son montant net social est verse par la correction, aux dates du mois du versement
@@ -3591,50 +3754,43 @@ dans une correction. Rien n'est écrit.",
     let ajoute = r.declare.lignes.is_empty() && r.declare.declaree.is_none() && r.net_deja_verse.est_nul();
     // Les rappels de salaire que la paie verse sont de son versement : ses nets les comptent (`Paie::net_social_verse`).
     if !ajoute && apres.net_a_payer_verse() == r.net_deja_verse {
-        return origine(f, apres.net_social_verse() - rappels);
+        origine(f, apres.net_social_verse() - rappels, &justes);
+        return Ok(());
     }
     let paye = if ajoute { Montant::ZERO } else { r.net_deja_verse - (avant.net_a_payer_verse() - avant.net_social_verse()) };
     if !ajoute && paye - rappels != r.declare.net_social {
-        origine(f, paye - rappels)?;
+        origine(f, paye - rappels, &declares);
     }
     let d_versement = dates_du_58(f, &Periode::du_au(fin_mois.mois_civil().premier_jour(), fin_mois)?, &fin_mois)?;
-    dater_le_58(f, Some(d_versement));
-    f.add(droit::rubrique!("S21.G00.58.003"), "03");
-    f.add(droit::rubrique!("S21.G00.58.004"), norme::montant(apres.net_social_verse() - paye));
+    for t in &types {
+        let difference = montant_de(&justes, t) - montant_de(&declares, t);
+        if !difference.est_nul() {
+            bloc_58(f, Some(d_versement), t, difference, Signe::Plus);
+        }
+    }
+    bloc_58(f, Some(d_versement), NET_SOCIAL, apres.net_social_verse() - paye, Signe::Plus);
     Ok(())
 }
 
-/// L'annulation des blocs 58 du versement d'origine (`annuler_le_declare`), dans le versement d'une correction (date
-/// du mois de la correction). Un 58 d'origine sans dates (le cas nominal de 2027, `dates_du_58_du_mois`) heritait de la
-/// date de SON versement : annule tel quel, il heriterait de celle de la correction. Il recoit donc les dates du
-/// versement d'origine (`origine`), comme le complement qui le suit (fiche net-entreprises 2983 : la correction d'un MNS
-/// se rattache « a la date du mois du versement auquel ce MNS etait associe »).
-fn annuler_les_58(f: &mut Fichier, r: &Regularisation, origine: Periode) -> R<()> {
-    const DEBUT_58: RubriqueDeLaNorme = droit::rubrique!("S21.G00.58.001");
-    const TYPE_58: RubriqueDeLaNorme = droit::rubrique!("S21.G00.58.003");
-    let lignes: Vec<(RubriqueDeLaNorme, String)> = r.declare.blocs(&["58"]).cloned().collect();
-    let mut date = false;
-    for (k, v) in lignes {
-        match k {
-            DEBUT_58 => {
-                date = true;
-                f.add(k, v);
-            }
-            TYPE_58 => {
-                if !date {
-                    dater_le_58(f, Some(origine));
-                }
-                date = false;
-                f.add(k, v);
-            }
-            _ if crate::versement_declare::est_un_montant(k) == Some(true) => {
-                let m: Montant = socle::grandeurs::lu::norme(&v).ok_or_else(|| crate::versement_declare::illisible(k, &v, &r.declare.dit()))?;
-                f.add(k, ms(m, Signe::Moins));
-            }
-            _ => f.add(k, v),
-        }
+/// Les dates (58.001, 58.002) d'un 58 du versement d'origine, telles qu'il les a declarees. Un 58 d'origine sans dates (le
+/// cas nominal de 2027, `dates_du_58_du_mois`) heritait de la date de SON versement : annule tel quel, il heriterait de
+/// celle de la correction. Il recoit donc les dates du versement d'origine (`origine`), comme le complement qui le suit
+/// (fiche net-entreprises 2983 : la correction d'un MNS se rattache « a la date du mois du versement auquel ce MNS etait
+/// associe »).
+fn dates_du_58_declare(r: &Regularisation, origine: Periode) -> Vec<(RubriqueDeLaNorme, String)> {
+    let ecrites: Vec<_> = r.declare.blocs(&["58"]).take_while(|(k, _)| *k != droit::rubrique!("S21.G00.58.003")).cloned().collect();
+    if ecrites.is_empty() {
+        return vec![(droit::rubrique!("S21.G00.58.001"), origine.debut().jjmmaaaa()), (droit::rubrique!("S21.G00.58.002"), origine.fin().jjmmaaaa())];
     }
-    Ok(())
+    ecrites
+}
+
+/// L'annulation du 58 de type `type_58` declare `montant`, aux dates `dates` (`dates_du_58_declare`).
+fn ecrire_le_58_annule(f: &mut Fichier, dates: &[(RubriqueDeLaNorme, String)], type_58: &str, montant: Montant) {
+    for (k, v) in dates {
+        f.add(*k, v.clone());
+    }
+    bloc_58(f, None, type_58, montant, Signe::Moins);
 }
 
 /// `bar_o` : le bareme du mois d'origine, d'ou se recalculent ses bases ; elles citent (78.005) les affiliations que le
@@ -3654,7 +3810,8 @@ fn bloc_regularisation(
     let corrigee = apres.engagement.periode_payee()?;
     // Le prelevement du versement de la correction est celui que l'engagement rend (`prelevement_de_la_correction`) :
     // la DSN ne le calcule pas.
-    let d_ni = pas_c.difference;
+    let d_ni = remuneration_nette_fiscale(apres.net_imposable_verse(), apres.non_imposable_verse())
+        - remuneration_nette_fiscale(r.declare.net_imposable, r.declare.non_imposable);
     let d_net = apres.net_verse_avec_les_rappels() - r.declare.net_verse;
     f.add(droit::rubrique!("S21.G00.50.001"), fin_mois.jjmmaaaa());
     f.add(droit::rubrique!("S21.G00.50.002"), norme::montant(d_ni));
@@ -3669,6 +3826,10 @@ fn bloc_regularisation(
     }
     let indu = pas_c.indu();
     f.add(droit::rubrique!("S21.G00.50.009"), if indu { "0.00".into() } else { norme::montant(v.prelevement) });
+    let d_non_imposable = apres.non_imposable_verse() - r.declare.non_imposable;
+    if !d_non_imposable.est_nul() {
+        f.add(droit::rubrique!("S21.G00.50.011"), norme::montant(d_non_imposable));
+    }
     f.add(droit::rubrique!("S21.G00.50.013"), if indu { "0.00".into() } else { norme::montant(v.montant_soumis) });
 
     annuler_le_declare(f, r, &["51", "53"])?;
@@ -3770,9 +3931,10 @@ fn lecture(p: &Paie, bar: &BaremeDuMois) -> R<Lecture> {
         };
         l.roles.push((code, org, Role81::Cotisation { cle, base }));
     }
-    let nature = p.engagement.nat()?.section_des_organismes();
+    let nat = p.engagement.nat()?;
+    let nature = nat.section_des_organismes();
     for contrib in &contribs {
-        if contrib.natures.contains_key(&nature) {
+        if !nat.stage() && contrib.natures.contains_key(&nature) {
             l.blocs.push((BaseAssujettie::PrevoyanceSanteRetraite, Assiette::Zero));
             let code = CodeCotisation81::PrevoyanceAssuranceMutuelle;
             l.roles.push((code, None, Role81::Cotisation { cle: code.into(), base: None }));
@@ -4047,13 +4209,19 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
     let tech = population == PopulationDuBordereau::TechnicienIntermittent;
     let art = population == PopulationDuBordereau::Artiste;
     let plein = population == PopulationDuBordereau::PermanentAuTauxPlein;
-    let a_l_urssaf = droit::caisse_conges::chomage_a_l_urssaf(&*p.engagement.nat()?, &p.salarie)?;
+    let a_l_urssaf = droit::caisse_conges::chomage_a_l_urssaf(&*p.engagement.nat()?, &p.salarie, &p.engagement.contrat().debut())?;
     // Domicilie hors de France : ni CSG (`assiettes_ctp`), mais sa cotisation maladie (206, 286).
     let nr = p.salarie.champs.domicile_fiscal() != droit::fiche::DomicileFiscal::EnFrance;
     let zone = bareme::alsace_moselle(&bar.entreprise.fiche, &p.salarie);
     let l = lecture(p, bar)?;
     let (b78, l81) = lignes_declarees(&r.declare, part)?;
-    let brut = brut_declare(&r.declare, part)?;
+    let stage = p.engagement.nat()?.stage();
+    // D'un stagiaire, la base 03 : son 51 porte aussi la gratification exoneree (`brut_du_51`). A zero, il n'a rien
+    // declare d'autre (`cotisations`).
+    let brut = if stage { l.base(Assiette::Brut, &b78, &l81)? } else { brut_declare(&r.declare, part)? };
+    if stage && brut.est_nul() {
+        return Ok(Ok(Montant::ZERO));
+    }
     let si = |oui: bool, v: &dyn Fn() -> R<Montant>| if oui { v() } else { Ok(Montant::ZERO) };
     let somme_81 = |code: CodeCotisation81, de: &dyn Fn(&Ligne81) -> Option<Montant>| -> Montant { l81.iter().filter(|x| x.code == code).filter_map(de).fold(Montant::ZERO, |a, m| a + m) };
     let base = |a: Assiette| l.base(a, &b78, &l81);
@@ -4064,25 +4232,36 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
         (true, _) => base(Assiette::T1Mensuelle),
         (false, _) => base(a),
     };
+    let base_07_declaree = || -> R<Montant> {
+        let v: Vec<Montant> = b78.iter().filter(|(b, _)| *b == BaseAssujettie::AssuranceChomage).map(|(_, v)| *v).collect();
+        match v.first() {
+            None => Ok(Montant::ZERO),
+            Some(x) if v.iter().all(|y| y == x) => Ok(*x),
+            Some(_) => Err(refus("la DSN deposee porte deux bases 07 differentes")),
+        }
+    };
+    // Ce que la DSN deposee a declare exonere : le 81.003 du 109, une fois par versement.
+    let exonere = somme_81(CodeCotisation81::ApprentiRetraiteComplementaire, &|x| x.base);
+    let sans_taxes = stage || p.bases.contains_key(&Assiette::ApprentiSansTaxes);
     use AssietteDuBordereau as A;
     use MontantDuBordereau as M;
     Ok(match cle {
-        CleCtp::Assiette(A::Brut) => Ok(brut),
+        CleCtp::Assiette(A::Brut) => si(!stage, &|| Ok(brut)),
         CleCtp::Assiette(A::Csg) => si(!nr, &|| base(Assiette::Csg)),
         CleCtp::Assiette(A::BrutX115) => base(Assiette::BrutX115),
         CleCtp::Assiette(A::BrutX110) => base(Assiette::BrutX110),
         CleCtp::Assiette(A::BrutPermanent) => si(plein, &|| Ok(brut)),
+        CleCtp::Assiette(A::BrutPermanentHorsExoneration) => si(plein, &|| Ok(brut - exonere)),
+        CleCtp::Assiette(A::ApprentiExonere) => si(!zone, &|| Ok(exonere)),
+        CleCtp::Assiette(A::ApprentiExonereAlsaceMoselle) => si(zone, &|| Ok(exonere)),
+        CleCtp::Plafonnee(A::ApprentiExonere) => si(!zone, &|| Ok(exonere)),
+        CleCtp::Plafonnee(A::ApprentiExonereAlsaceMoselle) => si(zone, &|| Ok(exonere)),
+        CleCtp::Assiette(A::ApprentiChomage) => Ok(exonere),
         CleCtp::Assiette(A::CsgPermanent) => si(plein && !nr, &|| base(Assiette::Csg)),
-        CleCtp::Assiette(A::T1Permanent) => si(plein, &|| base(Assiette::T1Mensuelle)),
+        CleCtp::Assiette(A::T1Permanent) => si(plein, &|| Ok(base(Assiette::T1Mensuelle)? - exonere)),
         // La base 07 deposee (78.004 sous le bloc 07), comme `base_07` pour le corrige.
-        CleCtp::Assiette(A::ChomagePermanent) => si(a_l_urssaf, &|| {
-            let v: Vec<Montant> = b78.iter().filter(|(b, _)| *b == BaseAssujettie::AssuranceChomage).map(|(_, v)| *v).collect();
-            match v.first() {
-                None => Ok(Montant::ZERO),
-                Some(x) if v.iter().all(|y| y == x) => Ok(*x),
-                Some(_) => Err(refus("la DSN deposee porte deux bases 07 differentes")),
-            }
-        }),
+        CleCtp::Assiette(A::ChomagePermanent) => si(a_l_urssaf, &base_07_declaree),
+        CleCtp::Assiette(A::ChomagePermanentHorsExoneration) => si(a_l_urssaf, &|| Ok(base_07_declaree()? - exonere)),
         CleCtp::Assiette(A::T1X115Permanent) => si(plein, &|| base(t1_ou_majoree)),
         CleCtp::Assiette(A::BrutX115Permanent) => si(plein, &|| base(Assiette::BrutX115)),
         CleCtp::Montant(M::ReductionGeneralePermanent) => si(a_l_urssaf, &|| l.reduction_a_l_urssaf(&l81)),
@@ -4095,15 +4274,15 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
         CleCtp::Assiette(A::ForfaitSocial) => Ok(somme_81(CODE81_FORFAIT_SOCIAL, &|x| x.base)),
         CleCtp::Assiette(A::BrutIntermittent) => si(!mensuelle, &|| Ok(brut)),
         CleCtp::Assiette(A::CsgIntermittent) => si(!mensuelle && !nr, &|| base(Assiette::Csg)),
-        CleCtp::Assiette(A::TaPrincipale) => si(!zone, &|| if mensuelle && !caisse { Ok(brut) } else { base(Assiette::BrutX110) }),
-        CleCtp::Assiette(A::TaAlsaceMoselle) => si(zone, &|| if mensuelle && !caisse { Ok(brut) } else { base(Assiette::BrutX110) }),
+        CleCtp::Assiette(A::TaPrincipale) => si(!zone && !sans_taxes, &|| if mensuelle && !caisse { Ok(brut) } else { base(Assiette::BrutX110) }),
+        CleCtp::Assiette(A::TaAlsaceMoselle) => si(zone && !sans_taxes, &|| if mensuelle && !caisse { Ok(brut) } else { base(Assiette::BrutX110) }),
         CleCtp::Assiette(A::BrutTechnicien) => si(tech, &|| Ok(brut)),
         CleCtp::Assiette(A::BrutX115Technicien) => si(tech, &|| base(Assiette::BrutX115)),
         CleCtp::Assiette(A::BrutArtiste) => si(art, &|| Ok(brut)),
         CleCtp::Assiette(A::BrutX115Artiste) => si(art, &|| base(Assiette::BrutX115)),
         CleCtp::Assiette(A::BrutArtisteHorsAlsaceMoselle) => si(art && !zone, &|| Ok(brut)),
         CleCtp::Assiette(A::BrutArtisteAlsaceMoselle) => si(art && zone, &|| Ok(brut)),
-        CleCtp::Assiette(A::BrutRegimeLocal) => si(zone && !art, &|| Ok(brut)),
+        CleCtp::Assiette(A::BrutRegimeLocal) => si(zone && !art, &|| Ok(brut - exonere)),
         CleCtp::Assiette(A::BrutNonResident) => si(nr && !art, &|| Ok(brut)),
         CleCtp::Assiette(A::BrutArtisteNonResident) => si(nr && art, &|| Ok(brut)),
         CleCtp::Montant(M::ReductionGeneraleUrssaf) => si(tech && !a_l_urssaf, &|| l.reduction_a_l_urssaf(&l81)),
@@ -4111,7 +4290,7 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
         CleCtp::Montant(M::ReductionHeuresEnPlus) => Ok(Montant::ZERO - somme_81(CODE81_REDUCTION_HEURES, &|x| x.montant)),
         CleCtp::Montant(M::DeductionHeuresSupplementaires) => Ok(Montant::ZERO - somme_81(CODE81_DEDUCTION_HEURES, &|x| x.montant)),
         // Sous 921, l'assiette plafonnee (`assiettes_ctp`) : ce que la DSN deposee a declare en base 02 et sous le FNAL.
-        CleCtp::Plafonnee(A::T1Permanent) => si(plein, &|| base(Assiette::T1Mensuelle)),
+        CleCtp::Plafonnee(A::T1Permanent) => si(plein, &|| Ok(base(Assiette::T1Mensuelle)? - exonere)),
         CleCtp::Plafonnee(A::T1X115Permanent) => si(plein, &|| base(t1_ou_majoree)),
         CleCtp::Plafonnee(A::BrutArtiste) => si(art, &|| plafonnee(Assiette::BrutPlafonne)),
         CleCtp::Plafonnee(A::BrutX115Artiste) => si(art, &|| plafonnee(Assiette::BrutX115Plafonne)),
@@ -4150,7 +4329,8 @@ fn cumuler_le_declare(
     };
     let l = lecture(&part.situation, bar)?;
     let (_, l81) = lignes_declarees(d, part)?;
-    for x in &l81 {
+    // L'exoneration d'un apprenti ou d'un stagiaire n'a pas de montant, et aucun versement ne la lit.
+    for x in l81.iter().filter(|x| !x.code.exoneration_sans_montant()) {
         let montant = x.montant.ok_or_else(|| refus(format!("la cotisation {} de {} n'a pas de S21.G00.81.004", x.code, d.dit())))?;
         let mut cles: Vec<CleDeTotalisation> = l.roles_de(x.code, &x.org).iter().map(|r| r.cle()).collect();
         cles.sort();
@@ -4342,6 +4522,10 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
             out.insert(CleCtp::Assiette(*x), somme(&tous, &|i| assiette(&b[i], a)));
         }
     }
+    // Le brut des salaries (CTP 027, le dialogue social) : un stagiaire n'en est pas (Urssaf, « Accueillir un stagiaire
+    // étudiant » : la contribution au dialogue social n'est pas due), ni de la taxe d'apprentissage.
+    let stage: Vec<bool> = paies.iter().map(|p| p.engagement.nat().map(|n| n.stage())).collect::<socle::echec::R<_>>()?;
+    out.insert(CleCtp::Assiette(A::Brut), somme(&|i| !stage[i], &|i| assiette(&b[i], Assiette::Brut)));
     let mensuelle: Vec<bool> = paies.iter().map(|p| p.engagement.nat().map(|n| n.mensuelle())).collect::<socle::echec::R<_>>()?;
     let perm = |i: usize| mensuelle[i];
     let inter = |i: usize| !mensuelle[i];
@@ -4355,6 +4539,12 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     let art = |i: usize| population[i] == PopulationDuBordereau::Artiste;
     let perm_plein = |i: usize| population[i] == PopulationDuBordereau::PermanentAuTauxPlein;
     out.insert(CleCtp::Assiette(A::BrutPermanent), somme(&perm_plein, &|i| assiette(&b[i], Assiette::Brut)));
+    // L'apprenti : la part exoneree de sa remuneration sous les CTP 726 (727 en Alsace-Moselle) et 423, le reste sous ceux du cas
+    // general (100, 381, 772) (Urssaf, « Embaucher un alternant en contrat d'apprentissage », Les modalites declaratives :
+    // `atelier/reference/sources/apprentissage-et-stages/`). Les complements 635 et 430, le FNAL, l'AGS se font sur le tout.
+    let exonere: Vec<Montant> = paies.iter().map(|p| exonere_de_l_apprenti(p)).collect::<R<_>>()?;
+    out.insert(CleCtp::Assiette(A::BrutPermanentHorsExoneration), somme(&perm_plein, &|i| assiette(&b[i], Assiette::Brut) - exonere[i]));
+    out.insert(CleCtp::Assiette(A::ApprentiChomage), somme(&tous, &|i| exonere[i]));
     out.insert(CleCtp::Assiette(A::CsgPermanent), somme(&perm_plein, &|i| assiette(&b[i], Assiette::Csg)));
     // La tranche 1 de chaque permanent, et la meme majoree pour un contrat declare a la caisse (`t1_mensuelle_x115`,
     // sinon la tranche 1 elle-meme) : l'assiette plafonnee d'un permanent, artiste ou non.
@@ -4367,7 +4557,7 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
         };
         t1_de[i] = (t, majoree);
     }
-    let t1 = somme(&perm_plein, &|i| t1_de[i].0);
+    let t1 = somme(&perm_plein, &|i| t1_de[i].0 - exonere[i]);
     let t1_x115 = somme(&perm_plein, &|i| t1_de[i].1);
     out.insert(CleCtp::Assiette(A::T1Permanent), t1);
     // Le chomage et l'AGS que l'Urssaf recouvre (CTP 772 et 937, qualifiant 920 ; `caisse_conges::chomage_a_l_urssaf` :
@@ -4375,12 +4565,13 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     // Le tableau d'equivalence de l'Urssaf rattache ces deux CTP a la base 07 (040 et 048) sous le qualifiant 920
     // (atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv, lignes 1640 et 280) ; c'est le
     // brut dans la limite de quatre plafonds de la periode.
-    let a_l_urssaf: Vec<bool> = paies.iter().map(|p| droit::caisse_conges::chomage_a_l_urssaf(&*p.engagement.nat()?, &p.salarie)).collect::<R<_>>()?;
+    let a_l_urssaf: Vec<bool> = paies.iter().map(|p| droit::caisse_conges::chomage_a_l_urssaf(&*p.engagement.nat()?, &p.salarie, &p.engagement.contrat().debut())).collect::<R<_>>()?;
     let mut chomage = Montant::ZERO;
     for i in (0..paies.len()).filter(|i| a_l_urssaf[*i]) {
         chomage += base_07(paies[i], bar)?;
     }
     out.insert(CleCtp::Assiette(A::ChomagePermanent), chomage);
+    out.insert(CleCtp::Assiette(A::ChomagePermanentHorsExoneration), chomage - somme(&tous, &|i| exonere[i]));
     // Les assiettes que le bordereau somme des 81.003 du nominatif, les cotisations de chaque paie lues une fois :
     // - la contribution CPF-CDD (CTP 987, qualifiant 920), sa cotisation 129 (DIDA : 987 -> 129, base 03) ;
     // - la contribution a la formation professionnelle des permanents (CTP 959 ou 971, qualifiant 920), leur cotisation
@@ -4442,17 +4633,24 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     let regime_local = |i: usize| zone[i] && !art(i);
     out.insert(CleCtp::Assiette(A::BrutArtisteHorsAlsaceMoselle), somme(&art_hors_zone, &|i| assiette(&b[i], Assiette::Brut)));
     out.insert(CleCtp::Assiette(A::BrutArtisteAlsaceMoselle), somme(&art_zone, &|i| assiette(&b[i], Assiette::Brut)));
-    out.insert(CleCtp::Assiette(A::BrutRegimeLocal), somme(&regime_local, &|i| assiette(&b[i], Assiette::Brut)));
+    out.insert(CleCtp::Assiette(A::BrutRegimeLocal), somme(&regime_local, &|i| assiette(&b[i], Assiette::Brut) - exonere[i]));
     // La taxe d'apprentissage sur l'assiette majoree de chaque contrat declare a la caisse (D. 243-0-2), le brut des
     // autres (une majoration de 1,0) : intermittents et permanents ensemble, au CTP de leur etablissement. La table
     // d'equivalence de l'Urssaf rattache la cotisation 130 de la base 03 au 992 « TA PRINCIPALE HORS ALSACE-MOSELLE » et
     // au 993 « TA ALSACE-MOSELLE », celle « des établissements des départements du Haut-Rhin, du Bas-Rhin et de la
     // Moselle » (`atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`, l. 289 et 1756) ;
     // L. 6241-1-1, II (`atelier/reference/sources/code-du-travail/articles-20261110.md`) : son taux y est de 0,44 %.
+    // Celle d'un apprenti n'y entre pas sous onze salaries (`Assiette::ApprentiSansTaxes`).
     let hors_zone = |i: usize| !zone[i];
     let en_zone = |i: usize| zone[i];
-    out.insert(CleCtp::Assiette(A::TaPrincipale), somme(&hors_zone, &|i| assiette(&b[i], Assiette::BrutX110)));
-    out.insert(CleCtp::Assiette(A::TaAlsaceMoselle), somme(&en_zone, &|i| assiette(&b[i], Assiette::BrutX110)));
+    let taxee = |i: usize| !stage[i] && !paies[i].bases.contains_key(&Assiette::ApprentiSansTaxes);
+    out.insert(CleCtp::Assiette(A::TaPrincipale), somme(&|i| hors_zone(i) && taxee(i), &|i| assiette(&b[i], Assiette::BrutX110)));
+    out.insert(CleCtp::Assiette(A::TaAlsaceMoselle), somme(&|i| en_zone(i) && taxee(i), &|i| assiette(&b[i], Assiette::BrutX110)));
+    // La part exoneree d'un apprenti est sous le plafond : la meme sous les qualifiants 920 et 921.
+    for (cle, siens) in [(A::ApprentiExonere, somme(&hors_zone, &|i| exonere[i])), (A::ApprentiExonereAlsaceMoselle, somme(&en_zone, &|i| exonere[i]))] {
+        out.insert(CleCtp::Assiette(cle), siens);
+        out.insert(CleCtp::Plafonnee(cle), siens);
+    }
     out.insert(CleCtp::Montant(MontantDuBordereau::ReductionGeneraleUrssaf), rg_tech);
     // Sous le qualifiant 921 (« Assiette plafonnee », cahier technique 2026.1, p. 168), une population porte son assiette
     // PLAFONNEE : celle du bulletin et de la base 02 de chaque contrat (point 22). La cle de la table des CTP reste
@@ -4550,9 +4748,8 @@ fn valeur_ctp(somme: &HashMap<CleCtp, Montant>, ctp: &Ctp) -> R<(Montant, bool)>
         (Some(v), _) => Ok((*v, par_montant)),
         (None, CleCtp::Plafonnee(a)) => Err(refus_avec(
             format!(
-                "La table des CTP livrée avec le logiciel : le CTP {} sous le qualifiant {} (assiette plafonnée, cahier \
-technique 2026.1, p. 168) lit une assiette qui n'a pas de forme plafonnée. Aucune saisie de la compagnie ne le corrige : le \
-signaler au développeur. Rien n'est écrit.",
+                socle::du_logiciel!("La table des CTP livrée avec le logiciel : le CTP {} sous le qualifiant {} (assiette plafonnée, cahier \
+technique 2026.1, p. 168) lit une assiette qui n'a pas de forme plafonnée. Aucune saisie de la compagnie ne le corrige. Rien n'est écrit."),
                 ctp.code,
                 QUALIFIANT_PLAFONNEE
             ),
@@ -4615,7 +4812,7 @@ fn lignes_bordereau(
     let en_zone = bareme::etablissement_en_alsace_moselle(ent, Some(nic));
     let mut lignes = Vec::new();
     let somme = assiettes_ctp(paies, bar)?;
-    let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois)?);
+    let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois)? || bar.taxe_apprentissage_exoneree);
     let ctps = ctps.as_slice();
     let brut_permanent = somme[&CleCtp::Assiette(AssietteDuBordereau::BrutPermanent)];
     if !brut_permanent.est_nul() &&!ctps.iter().any(|c| c.population == Some(droit::natures::Paie::Mensuelle)) {
@@ -4725,7 +4922,7 @@ fn lignes_regularisees(
     let rappels = rappels.as_slice();
     let apres = assiettes_ctp(&siens.iter().map(|r| &r.apres).chain(rappels.iter().copied()).collect::<Vec<_>>(), bar_o)?;
     let mut lignes = Vec::new();
-    let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois_o)?);
+    let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois_o)? || bar_o.taxe_apprentissage_exoneree);
     for ctp in &ctps {
         if !effectif.retient(ctp) {
             continue;
@@ -5222,14 +5419,14 @@ pub fn paies_declarees_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
 /// LES ASSIETTES DES CTP `codes` que le bordereau Urssaf de `mois` porte pour l'etablissement `nic` sur les paies
 /// `paies`, une par code, tirees par la fonction qui ecrit le bordereau de la DSN (`lignes_bordereau`) : la taxe
 /// d'apprentissage (992, 993) que lisent le solde d'avril et la contribution supplementaire de mars (`csa`).
-pub fn assiettes_des_ctp(ctx: &Contexte, paies: &[Paie], mois: Mois, nic: &Nic, codes: &[CodeCtp]) -> R<Vec<Montant>> {
+fn assiettes_des_ctp(ctx: &Contexte, paies: &[Paie], mois: Mois, nic: &Nic, codes: &[CodeCtp], exoneres: &engagement::taxe_apprentissage::MoisExoneresDeTaxe) -> R<Vec<Montant>> {
     if paies.is_empty() {
         return Ok(vec![Montant::ZERO; codes.len()]);
     }
     let ctx = &ctx.du_mois(mois)?;
     let ent = &ctx.entreprise;
     let orgs = mur::organismes(ctx)?;
-    let bar = bar_du(ctx, &orgs, nic, mois)?;
+    let bar = bar_du(ctx, &orgs, nic, mois, exoneres)?;
     let refs: Vec<&Paie> = paies.iter().flat_map(|p| p.elementaires()).collect();
     let lignes = lignes_bordereau(&refs, &orgs, ent, nic, &bar, None, None, None, mois, &Seuils::du_mois(ctx, mois)?)?;
     Ok(codes.iter().map(|c| lignes.iter().filter(|l| l.code == *c).filter_map(|l| l.assiette).fold(Montant::ZERO, |a, m| a + m)).collect())
@@ -5306,14 +5503,19 @@ pub fn assiettes_de_l_annee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     // Le socle de l'annee, lu une fois, et la majoration de chaque (nature, caisse) qu'une reprise lit.
     let mut socle_an: Option<std::sync::Arc<Pile>> = None;
     let mut majorations: Vec<((droit::natures::NatureDeContrat, bool), socle::grandeurs::Coefficient)> = Vec::new();
+    let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
     for MoisDeLAnnee { mois, validees, reprises, de_cote: _ } in paies_de_l_annee(ctx, compagnie, annee, nic, None, departs)? {
-        for (t, a) in total.iter_mut().zip(assiettes_des_ctp(ctx, &validees, mois, nic, codes)?) {
+        for (t, a) in total.iter_mut().zip(assiettes_des_ctp(ctx, &validees, mois, nic, codes, &exoneres)?) {
             *t += a;
         }
         // Les reprises de `nic` : la zone de l'etablissement `nic` choisit le CTP, comme son bordereau
         // (`lignes_bordereau`).
         let mut assiettes: Vec<Montant> = Vec::new();
         for r in &reprises {
+            // Un mois exonere ne declare pas de taxe : sa DSN ne dit aucune assiette, et le solde n'en compte pas.
+            if r.chiffres.assiette_taxe_apprentissage.is_none() && exoneres.exoneree(mois)? {
+                continue;
+            }
             assiettes.push(assiette_ta_d_une_reprise(ctx, r, &mut socle_an, &mut majorations)?);
         }
         if !assiettes.is_empty() {
@@ -5497,7 +5699,7 @@ fn verifier_affiliations(texte: &str, citees: &[(usize, Option<NumeroContrat>, I
         }
     }
     let defaut = |detail: String| {
-        refus_avec("Une base de prévoyance cite une affiliation qui n'est pas la sienne : le signaler au développeur.", Lieu { detail: Some(detail), ..Lieu::default() })
+        refus_avec(socle::du_logiciel!("Une base de prévoyance cite une affiliation qui n'est pas la sienne."), Lieu { detail: Some(detail), ..Lieu::default() })
             .reclasser(socle::echec::Classe::DefautDuLogiciel)
     };
     for (contrat, id) in bases.iter().filter_map(|(c, a)| a.clone().map(|a| (c.clone(), a))) {
@@ -5527,7 +5729,7 @@ fn verifier_affiliations(texte: &str, citees: &[(usize, Option<NumeroContrat>, I
         }
     }
     if !doublons.is_empty() {
-        return Err(refus_avec("Le barème de l'année déclare deux fois une même affiliation de prévoyance : le signaler au développeur.", Lieu { detail: Some(format!(
+        return Err(refus_avec(socle::du_logiciel!("Le barème de l'année déclare deux fois une même affiliation de prévoyance."), Lieu { detail: Some(format!(
             "Affiliation(s) prevoyance declarees DEUX FOIS en base 31 pour un meme individu, meme periode et meme \
 signe : {} (S21.G00.78.001/SIG-23).\n  Ce n'est admis que sur un contrat de mission (S21.G00.40.007 = 03). Les \
 `cotisations_dsn` du bareme en declarent deux pour la meme affiliation.",
@@ -5543,7 +5745,7 @@ signe : {} (S21.G00.78.001/SIG-23).\n  Ce n'est admis que sur un contrat de miss
     if !manquantes.is_empty() {
         let mut dites: Vec<String> = bases.iter().map(|(_, a)| citee_par_la_base(a)).collect();
         dites.sort();
-        return Err(refus_avec("Le barème de l'année ne déclare pas la base de chaque affiliation de prévoyance : le signaler au développeur.", Lieu { detail: Some(format!(
+        return Err(refus_avec(socle::du_logiciel!("Le barème de l'année ne déclare pas la base de chaque affiliation de prévoyance."), Lieu { detail: Some(format!(
             "Affiliation(s) prevoyance sans base assujettie de code 31 : {} (S21.G00.78.001/CCH-13).\n  Le bloc 70 \
 declare {} affiliation(s) et le bareme ne donne de cotisation 31 que pour {}. La plate-forme refuse la declaration \
 entiere.\n  Une base 31 par affiliation, meme a 0.00, et sous chacune une et une seule cotisation 81 de code 059 \
@@ -5576,6 +5778,11 @@ fn citee_par_la_base(a: &Option<IdentifiantDAffiliation>) -> String {
 /// UN ORDRE DE PAIEMENT (bloc S21.G00.20) tel que la DSN l'ecrit : a qui (20.001), combien (20.005), pour quelle periode
 /// (20.006, 20.007), pour quand (20.011), et le credit que la somme due laisse (`bordereau::credit` : ce que la compagnie
 /// a verse en trop et que l'ordre ne reprend pas, ce qu'il reprend deja, l'Urssaf seulement ; `None` sans credit).
+///
+/// Ordre de paiement : bloc S21.G00.20 : à qui, combien, pour quelle période, pour quand, et le crédit que sa somme due
+/// laisse, `documents::bordereau::Credit`. Ce qu'une somme due fait verser et laisse en crédit est un calcul,
+/// `documents::bordereau::AVerser` ; l'ordre en clair que la boîte du dépôt montre,
+/// `declarations::ordres_paiement::OrdreEnClair`, une réponse.
 #[derive(Clone, Debug)]
 pub struct OrdreDePaiement {
     pub organisme: IdentifiantDOrganisme,
@@ -5629,12 +5836,30 @@ fn bareme_du_nic(ctx: &Contexte, lue: &bareme::EntrepriseLue, nic: &Nic, mois: M
     }
 }
 
+/// LES MOIS QUE `corrections` CORRIGENT D'UN CONTRAT DEJA DECLARE, dans l'ordre du calendrier, chacun avec son bloc 40
+/// d'avant et d'apres, ecrits du meme bareme (`changements_contrat::MoisCorrige`). Un contrat ajoute apres la limite n'a
+/// rien declare : il n'a rien a corriger.
+fn mois_corriges(corrections: &[&Regularisation], ent: &ChampsEntreprise, orgs: &Organismes, bar_de: &mut dyn FnMut(Mois) -> R<std::sync::Arc<BaremeDuMois>>) -> R<Vec<crate::changements_contrat::MoisCorrige>> {
+    let mut out = Vec::new();
+    for r in corrections.iter().filter(|r| !r.ajoute()) {
+        let bar = bar_de(r.mois)?;
+        let bloc = |p: &Paie| -> R<Vec<(RubriqueDeLaNorme, String)>> {
+            let mut f = Fichier::en_norme(crate::norme::de_la_mensuelle(r.mois)?);
+            bloc_contrat(&mut f, p, ent, orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar, places_par_contrat(&bar)?), false, &[], NatureDeLaDeclaration::Mensuelle, emplois_multiples(p, &[]))?;
+            Ok(f.lignes.into_iter().filter(|(k, _)| k.du_meme_bloc(crate::changements_contrat::DEBUT_CONTRAT)).collect())
+        };
+        out.push(crate::changements_contrat::MoisCorrige { mois: r.mois, avant: bloc(&r.avant)?, apres: bloc(&r.apres)? });
+    }
+    out.sort_by_key(|m| m.mois);
+    Ok(out)
+}
+
 /// LE BLOC 40 DECLARE du contrat de `p` (regle 4 : il se lit, il ne se recalcule pas), pour le bloc Changements contrat
 /// de la mensuelle de `mois` : la DSN du mois le plus recent avant `mois` qui est partie pour son engagement, et la paie
 /// de ce mois telle que la version sur laquelle elle est partie l'a ecrite (`engagement::etats::paie_declaree`) ; son
 /// bloc 40 s'ecrit comme il s'est ecrit ce mois-la, de la fiche du salarie telle que ce calcul l'a lue. `etats` : les
 /// engagements de `mois` ; `None` : rien de declare.
-fn bloc_40_declare(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie, mois: Mois, etats: &[engagement::etats::Etat], departs: &engagement::departs::Departs, orgs: &Organismes) -> R<Option<crate::changements_contrat::Declare>> {
+fn bloc_40_declare(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie, mois: Mois, etats: &[engagement::etats::Etat], departs: &engagement::departs::Departs, orgs: &Organismes, exoneres: &engagement::taxe_apprentissage::MoisExoneresDeTaxe) -> R<Option<crate::changements_contrat::Declare>> {
     // Un contrat sans numero n'a rien declare : le numero est la cle de ce qui est parti.
     let Some(numero) = p.engagement.numero.clone() else { return Ok(None) };
     let cle = cle_salarie(p);
@@ -5660,7 +5885,7 @@ fn bloc_40_declare(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie,
                 }
             }
             let nic = bareme::etablissement_de(&ctx_m.entreprise, &declaree.salarie)?;
-            let bar = bar_du(&ctx_m, orgs, &nic, m)?;
+            let bar = bar_du(&ctx_m, orgs, &nic, m, exoneres)?;
             let mut ent = ctx_m.entreprise.clone();
             ent.licence_spectacle = ctx.licence(&m.premier_jour());
             let ent_e = bareme::fiche_de_l_etablissement(&ent, &nic)?;
@@ -5679,12 +5904,13 @@ fn bloc_40_declare(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie,
 /// Le bareme d'un mois pour l'etablissement, avec ses contributions. Une seule fiche : celle du contexte du mois
 /// (`Contexte::du_mois`, lue au dernier jour), que le reste de la DSN de ce mois lit (bloc 11, son NIC, le bordereau) ;
 /// la pile (son empilement, son etablissement) et la CASC la lisent toutes deux. Les taux dates se lisent au premier
-/// du mois.
-pub fn bar_du(ctx: &Contexte, orgs: &Organismes, nic: &Nic, m: Mois) -> R<BaremeDuMois> {
+/// du mois. `exoneres` : les mois sans taxe d'apprentissage, decides une fois par geste.
+pub fn bar_du(ctx: &Contexte, orgs: &Organismes, nic: &Nic, m: Mois, exoneres: &engagement::taxe_apprentissage::MoisExoneresDeTaxe) -> R<BaremeDuMois> {
     let lue = ctx.entreprise_lue(&m.dernier_jour())?;
     let pile = bareme_du_nic(ctx, &lue, nic, m)?;
     let mut bar = BaremeDuMois::nouveau(pile, lue);
     bar.contributions_du_mois = contributions_dsn(ctx, orgs, m, &bar)?;
+    bar.taxe_apprentissage_exoneree = exoneres.exoneree(m)?;
     Ok(bar)
 }
 
@@ -5862,6 +6088,13 @@ pub fn fabriquer(
 ) -> R<Fabriquee> {
     let ctx = &ctx.du_mois(mois)?;
     let ent0 = &ctx.entreprise;
+    // D'abord : une case qui ne se lit plus se dit ainsi, pas comme une case vide.
+    ctx.exiger_lisible(
+        droit::fiche::CeQueRegleUneCase::UnEcrit,
+        paies.iter().chain(regs.iter().map(|r| &r.apres)).map(|p| p.engagement.contrat().debut()).min(),
+        paies.iter().map(|p| &p.salarie.id).chain(regs.iter().map(|r| &r.apres.salarie.id)),
+        paies.iter().chain(regs.iter().map(|r| &r.apres)).filter_map(|p| p.spectacle.as_ref()).map(|s| &s.cle),
+    )?;
     let principal_nic = ent0.nic.exigee("nic")?;
     let nic = match &o.etablissement {
         Some(n) => n.clone(),
@@ -5912,11 +6145,12 @@ par periode, n'est pas faite par le logiciel. Rien n'est ecrit.",
     let fin_m = mois.dernier_jour();
     let periode_du_mois = Periode::du_mois(mois);
     let mut bars: HashMap<Mois, std::sync::Arc<BaremeDuMois>> = HashMap::new();
+    let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
     let mut bar_de = |m: Mois| -> R<std::sync::Arc<BaremeDuMois>> {
         if let Some(b) = bars.get(&m) {
             return Ok(b.clone());
         }
-        let b = std::sync::Arc::new(bar_du(ctx, &orgs, &nic, m)?);
+        let b = std::sync::Arc::new(bar_du(ctx, &orgs, &nic, m, &exoneres)?);
         bars.insert(m, b.clone());
         Ok(b)
     };
@@ -6186,6 +6420,15 @@ certificat de conformite du depot precedent.",
         f.add(droit::rubrique!("S21.G00.82.004"), format!("3112{}", s.annee));
         f.add(droit::rubrique!("S21.G00.82.005"), &s.org);
     }
+    // L'EXONERATION D'UN EMPLOYEUR D'APPRENTI : le code 074, d'un montant nul, pour le mois, a l'Urssaf (guide Urssaf du
+    // 12/03/2026, l. 1679-1735, le tableau du bloc 82).
+    if bar.taxe_apprentissage_exoneree {
+        f.add(droit::rubrique!("S21.G00.82.001"), norme::montant(Montant::ZERO));
+        f.ecrire_code(droit::cotisation_etablissement::CotisationDEtablissement::ExonerationTaxeDApprentissage)?;
+        f.add(droit::rubrique!("S21.G00.82.003"), mois.premier_jour().jjmmaaaa());
+        f.add(droit::rubrique!("S21.G00.82.004"), mois.dernier_jour().jjmmaaaa());
+        f.add(droit::rubrique!("S21.G00.82.005"), &orgs.urssaf()?.siret);
+    }
     let versements = orgs.versements();
     if let Some(d) = &doeth {
         let org_urssaf = orgs.urssaf()?.siret.clone();
@@ -6431,7 +6674,11 @@ certificat de conformite du depot precedent.",
         // mois, pour qu'un changement date apres lui n'entre pas dans sa DSN (`changements_individu::identite_du_mois`).
         let brute = ctx.salarie_brut(&fiche.id);
         let ident = crate::changements_individu::identite_du_mois(fiche, brute, &fin_m)?;
-        bloc_individu(&mut f, &ident, true)?;
+        let mut formation = None;
+        for e in lot.iter().map(|p| &p.engagement).chain(corrections.iter().map(|r| &r.apres.engagement)) {
+            formation = formation.or(e.formation_en_cours()?);
+        }
+        bloc_individu(&mut f, NatureDeLaDeclaration::Mensuelle, &ident, true, formation)?;
         // L'identite DECLAREE, relue dans la derniere paie declaree qui le porte : son NTT, s'il etait declare sans NIR
         // (`ntt::poser_ntt`).
         let declaree = declarations.derniere(&ident, brute)?;
@@ -6457,12 +6704,14 @@ certificat de conformite du depot precedent.",
             let debut_bloc = f.lignes.len();
             let suspensions = suspensions_declarees(p, &reportees)?;
             blocs_du_contrat(&mut f, p, &ent_e, &orgs, *rang, &CompagnieDuContrat::du_mois(&bar, places), true, &siens, NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(p, &periode), &suspensions)?;
-            // Ce qui a change depuis la derniere DSN deposee du contrat : le bloc S21.G00.41, sous son bloc 40.
-            let declare = bloc_40_declare(ctx, compagnie, p, mois, &etats_du_mois, departs, &orgs)?;
-            crate::changements_contrat::poser(&mut f, debut_bloc, ctx, p, mois, &nics_courant_d_abord, declare.as_ref())?;
+            // Ce qui a change depuis la derniere DSN deposee du contrat, et ce que ses regularisations corrigent des mois
+            // deja declares : les blocs S21.G00.41, sous son bloc 40.
+            let siennes: Vec<&Regularisation> = corrections.iter().copied().filter(|r| r.apres.engagement.numero == p.engagement.numero).collect();
+            let declare = bloc_40_declare(ctx, compagnie, p, mois, &etats_du_mois, departs, &orgs, &exoneres)?;
+            let corriges = mois_corriges(&siennes, &ent_e, &orgs, &mut bar_de)?;
+            crate::changements_contrat::poser(&mut f, debut_bloc, ctx, p, mois, &nics_courant_d_abord, declare.as_ref(), &corriges)?;
             // Les adhesions des mois que ses regularisations corrigent, que ce mois ne rattache plus au contrat.
             // Celles des mois que ses rappels de salaire corrigent, de meme (`rappels_du_versement`).
-            let siennes: Vec<&Regularisation> = corrections.iter().copied().filter(|r| r.apres.engagement.numero == p.engagement.numero).collect();
             if !siennes.is_empty() || !p.rappels.is_empty() {
                 let mut des_mois = affiliations_des_mois_regularises(&siennes, &orgs, &mut bar_de)?;
                 let siens = |r: &engagement::rappel::RappelCotise| r.contrat.is_none() || r.contrat == p.engagement.numero;
@@ -6522,15 +6771,16 @@ certificat de conformite du depot precedent.",
                     // se declare en entier : sa fin aussi, comme celle de tout contrat termine (bloc 62, « Evenement de fin du
                     // contrat de travail », `norme-dsn/texte/bloc-S21.G00.62.txt`). `bloc_contrat` ne l'ecrit que si le contrat finit dans le mois
                     // de la correction qui le pose.
-                    let ajoute = |x: &Regularisation| x.declare.lignes.is_empty() && x.declare.declaree.is_none();
-                    let fin = groupe.iter().any(|x| ajoute(x) || x.apres.engagement.contrat().fin() != x.avant.engagement.contrat().fin());
+                    let fin = groupe.iter().any(|x| x.ajoute() || x.apres.engagement.contrat().fin() != x.avant.engagement.contrat().fin());
                     let debut_bloc = f.lignes.len();
                     let siens: Vec<&Arret> = arrets_du_contrat(&arrets_du_mois, &dernier.apres)?;
                     let suspensions = suspensions_declarees(&dernier.apres, &reportees)?;
                     blocs_du_contrat(&mut f, &dernier.apres, &ent_e, &orgs, rg, &CompagnieDuContrat::du_mois(&b, places), fin, &siens, NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(&dernier.apres, &autres), &suspensions)?;
+                    // UNE MODALITE CORRIGEE (l'emploi, le statut, la nature...) : un bloc 41 a la valeur juste, sous le bloc 40.
+                    crate::changements_contrat::poser_les_corrections(&mut f, debut_bloc, &mois_corriges(&groupe, &ent_e, &orgs, &mut bar_de)?)?;
                     // UNE DATE DE DEBUT CORRIGEE : l'ancienne, lue dans ce qui a ete declare, sous le bloc 40 (fiche 1952) --
                     // une fois, depuis la correction du dernier mois qui a declare le contrat.
-                    let declarant = groupe.iter().copied().filter(|x| !ajoute(x)).fold(None, |a: Option<&Regularisation>, x| match a {
+                    let declarant = groupe.iter().copied().filter(|x| !x.ajoute()).fold(None, |a: Option<&Regularisation>, x| match a {
                         Some(a) if a.mois >= x.mois => Some(a),
                         _ => Some(x),
                     });

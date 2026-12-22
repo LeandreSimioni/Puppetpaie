@@ -229,6 +229,19 @@ macro_rules! colonnes_des_etats {
     ($( $(#[$ms:meta])* $sorte:ident, [$($v:ty),*], $total:expr, $genre:ident { $( $(#[$m:meta])* $var:ident = $cle:literal, $entete:literal; )* } )*) => {
         /// LA COLONNE D'UN ETAT, quelle que soit sa sorte (voir la declaration) : la cle d'une case. Deux variantes qui
         /// s'ecrivent sous la meme cle ne se posent jamais dans un meme etat : une ligne n'a qu'une case par cle.
+        ///
+        /// Colonne d'un état : la clé d'une case ; chaque colonne a le type de ce qu'elle reçoit, `Recoit` : un texte,
+        /// une grandeur à droite sans total, ou, totalisée, la seule grandeur que son total additionne — un montant,
+        /// des heures, des cachets, des jours travaillés, un compte, la base d'une assiette ; ce qui ne s'additionne
+        /// pas a sa sorte sans total — les jours d'un compteur de congés, un compte, un montant —, jamais un total
+        /// effacé après coup ; ses sortes : `ColonneDeTexte`, `ColonneADroite`, `ColonneDeMontant`, `ColonneDHeures`,
+        /// `ColonneDeCachets`, `ColonneDeJoursTravailles`, `ColonneDeJours`, `ColonneDeCompte`,
+        /// `ColonneDeCompteSansTotal`, `ColonneDeMontantSansTotal`, `DuMois`, `DeLAssiette` ; une colonne d'un tableau
+        /// exporté, la case d'une de ses lignes, et ce sous quoi le livre de paie nomme ses totaux et compte ce qu'un
+        /// bulletin ne déclare pas. Déclarées une fois (`colonnes_des_etats!`) : sa clé écrite, ce qu'elle porte
+        /// (`tableaux_export::Genre`), son en-tête, qu'un état peut titrer autrement. Une clé écrite peut porter deux
+        /// notions (`mois`, `base`, `assiette`, `du`) : deux variantes, qu'aucun état ne pose ensemble ; un état nomme
+        /// toujours sa colonne par sa variante.
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum ColonneDEtat {
             $( $( $(#[$m])* $var, )* )*

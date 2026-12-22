@@ -1,4 +1,15 @@
 {
+  "permissions": {
+    "deny": [
+      "Read(**/prive/config/coffre.bin)",
+      "Read(**/prive/config/google-jeton.bin)",
+      "Read(**/prive/config/maj-cle-privee.bin)",
+      "Read(**/prive/config/avant/**)",
+      "Bash(gh pr merge *)",
+      "Bash(gh api *pulls/*/merge*)",
+      "Bash(gh api *pending_deployments*)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {

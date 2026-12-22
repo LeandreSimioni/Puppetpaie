@@ -1056,6 +1056,15 @@ pub fn citations(code: &Path) -> R<Vec<CitationDeConvention>> {
 
 /// UN ARTICLE DE CONVENTION QUE CITENT NOS DONNEES : l'article, sa convention (celle dont un texte servi le porte ; aucune
 /// si aucun ne le porte), et chaque endroit d'une donnee qui le cite.
+///
+/// Article de convention que citent nos données : un identifiant KALIARTI écrit dans un fichier de `logiciel/donnees/`,
+/// `source` ou note) : l'article, sa convention (celle dont un texte servi le porte, `textes_servis`) et chaque endroit
+/// qui le cite (`CitationDeConvention` : le fichier, le pointeur JSON ou la ligne, ce que dit l'entrée qui le porte) ;
+/// le texte servi le garde quelle que soit sa fin, le passage de la semaine compare l'ancien et le neuf pour lui
+/// (`comparer` : les liens cassés, cités et absents du neuf, puis les articles cités qui changent), et le test
+/// `conventions_servies` le cherche dans le texte servi de sa convention ; un endroit : `CitationDeConvention` ; ce que
+/// le passage a à traiter : `ComparaisonDesArticlesCites` ; le balayage d'un JSON qui les trouve, dans le socle :
+/// `socle::forme::TexteDuJson`.
 #[derive(Debug, Clone)]
 pub struct ArticleCiteParNosDonnees {
     pub article: droit::dila::Kaliarti,

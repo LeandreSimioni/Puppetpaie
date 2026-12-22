@@ -729,7 +729,7 @@ struct LigneDetaillee {
 /// une fois par processus.
 fn ecrite() -> R<std::sync::Arc<TableEcrite>> {
     static CACHE: std::sync::OnceLock<std::sync::Arc<TableEcrite>> = std::sync::OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/bulletins-lecture-base.json"), "La table de lecture des bulletins ne se lit pas : le signaler au développeur.", Ok)
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/bulletins-lecture-base.json"), socle::du_logiciel!("La table de lecture des bulletins ne se lit pas."), Ok)
 }
 
 /// LES TEXTES DE LA TABLE LIVREE, tels qu'ecrits : ses notes, ses libelles, ses signatures, les rubriques de ses lignes
@@ -3107,6 +3107,11 @@ impl<G: Copy> ValeurDUneImage<G> {
 
 /// CE QU'UNE PAGE LUE SUR UNE IMAGE APPORTE AUX DROITS, chaque valeur sure, a verifier ou absente (`ValeurDUneImage`) :
 /// la periode, le brut, les cachets, les heures (l'enseignement dedans, `heures_enseignement`), les jours travailles.
+///
+/// Ce qu'une page lue sur une image apporte aux droits : la période, le brut, les cachets, les heures, les jours),
+/// chaque valeur sûre (deux choses du bulletin ou de l'AEM la disent), à vérifier (elle se lit sans se recouper :
+/// pourquoi, et où elle se lit) ou absente (elle ne se lit pas, ou la pièce se contredit : pourquoi ;
+/// `import::bulletin_lu::ValeurDUneImage` ; `import::bulletin_lu::OuElleSeLit`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ValeursDUneImage {
     pub periode: ValeurDUneImage<Periode>,

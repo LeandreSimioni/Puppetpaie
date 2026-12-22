@@ -92,12 +92,10 @@ pub(crate) fn contexte(o: &Options) -> R<Contexte> {
     mur::contexte(&racine, o.date)
 }
 
-/// LA COMPAGNIE QU'OUVRE LA ROUTE `route` (servie par la porte, `servir`) : ce que ses fiches portent et ne lisent pas part chez l'editeur, une fois par chose (`non_lus`) ; puis le
-/// barrage d'une valeur a saisir de nouveau (`redire::barrage`) : une route que sa fiche ne dit pas servie refuse.
-pub(crate) fn contexte_de_la_route(o: &Options, route: crate::catalogue::Route) -> R<Contexte> {
+/// LA COMPAGNIE QU'OUVRE UNE ROUTE (servie par la porte, `servir`) : ce que ses fiches portent et ne lisent pas part chez l'editeur, une fois par chose (`non_lus`).
+pub(crate) fn contexte_de_la_route(o: &Options) -> R<Contexte> {
     let ctx = contexte(o)?;
     crate::non_lus::noter(&ctx);
-    crate::redire::barrage(&ctx, route)?;
     Ok(ctx)
 }
 
@@ -184,8 +182,15 @@ fn servir_l_entree_ici(o: &Options, entree: &str) -> (Option<Route>, Reponse, so
         Ok(None) => match if compagnie_nommee(o) && !se_sert_sans_ouvrir(entree) { ouvrir_la_compagnie(&racine_de(o)) } else { Ok(()) } {
             Err(e) => (None, Reponse::refusee(Refus::de(None, e)), true),
             Ok(()) => {
-                let (nom, reponse) = crate::commande_et_route(o, entree);
-                (nom, reponse, true)
+                let debut_ms = socle::temps::maintenant_ms();
+                let (nom, mut reponse) = crate::commande_et_route(o, entree);
+                // Ce qui se montre se note et se dit comme dans la fenetre (`interface::api`) ; l'incident part avec elle.
+                let racine = compagnie_nommee(o).then(|| racine_de(o));
+                let note = match (&racine, nom) {
+                    (Some(r), Some(route)) => crate::faute::noter(r, route, &mut reponse, debut_ms).is_some(),
+                    (None, _) | (_, None) => false,
+                };
+                (nom, crate::faute::dire(racine.as_deref(), reponse, note), true)
             }
         },
     };

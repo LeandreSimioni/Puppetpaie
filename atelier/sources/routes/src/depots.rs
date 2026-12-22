@@ -59,7 +59,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: DPAE_DE_L_EXEMPLE,
         rend: "le fichier (mode, mois, deja_depose, repetition : où en est son test), phrase, demande (du mot de passe, avant le dépôt réel) ; la boîte : titre (la déclaration et son mois), fermer, encarts (d'une DSN, l'encart de son état en tête : prête, à faire, bloquée ou déposée, ce qu'elle est, et chaque chose vraie, la comparaison à la paie, les avertissements de son écriture, le test, ce qui ferme le réel ; d'une DPAE, ce qu'elle déclare, ce que l'écriture a dit, où en est son test, pourquoi le réel n'est pas ouvert), tableaux (d'une DSN, les contrats, puis les prélèvements, organisme, montant et date, ce qu'ils paient et ce qui fixe la date dans le « i », et leur total ; d'une DPAE, les embauches), rangs (les contrats de la paie absents du fichier ; ce que le certificat dit de chaque personne), gestes, à la fin (« Voir le fichier », fichier-de-la-declaration, son mois et son nom ; puis les dépôts ouverts maintenant, chacun un geste de deposer : le principal par son rang, le test, ou le réel une fois le test conforme ; le réel sans test, avec son motif), attendre (un test qui attend son compte rendu : bilan-repetition, sa charge, dans relire_ms ; puis relire)",
         refus: &[ILLISIBLE_FICHIER, MANQUE, OPERATION, CASE_EXIGEE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 300,
         ecran: Ecran::Boite(Place::Paie),
@@ -79,7 +78,6 @@ pub const ROUTES: &[Fiche] = &[
             Refus { classe: Classe::Illisible, corriger: "l'archive de l'exercice, que la phrase dit illisible" },
             Refus { classe: Classe::Disque, corriger: "le fichier, que la phrase dit illisible" },
         ],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 120,
         // La boîte du dépôt la rend en geste (« Voir le fichier »), et la frise d'un mois en action (le fichier envoyé) :
@@ -100,7 +98,6 @@ pub const ROUTES: &[Fiche] = &[
             OPERATION,
             CASE_EXIGEE,
         ],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Engage,
         phrase: 400,
         // `depot-apercu` la rend en gestes (`depots_ouverts`).
@@ -113,7 +110,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"quoi":"dpae"}"#,
         rend: "fini, passe, refuse, a_dire (ce que le relevé a à dire : incidents, a_faire), phrase et couleur ; pas tranché, dans les dix minutes du dépôt : apres (attendre), la relire dans relire_ms",
         refus: &[MANQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 80,
         // Le bandeau la suit après un dépôt réel parti en fond (`envois_en_fond::a_suivre`).
@@ -126,7 +122,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: DPAE_DE_L_EXEMPLE,
         rend: "etat (testee : le réel peut partir ; en_test ; test_refuse, et son motif ; ecrite), titre et phrase de l'encart, conforme, a_dire (ce que le relevé a à dire : incidents, a_faire) ; en test, dans les cinq minutes du test : apres (attendre), la relire dans relire_ms",
         refus: &[ILLISIBLE_FICHIER, MANQUE, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 500,
         // La boîte du dépôt l'appelle quand elle attend le compte rendu du test (`attendre`).
@@ -348,6 +343,17 @@ pub(crate) struct Dit<A> {
 
 /// L'ECRAN DE LA BOITE DU DEPOT : ses gestes sont ceux de `deposer` ; ce qu'il attend (le compte rendu du test) se
 /// cherche par `bilan-repetition`, sur la designation.
+///
+/// Boîte du dépôt d'une DSN ou d'une DPAE, rendue par `depot-apercu` : l'écran, sa charge (le dépôt, ou la désignation
+/// qu'attend le bilan d'un test) ; ce qu'une DSN déclare, tel que la boîte le montre (l'encart d'état en tête,
+/// `ApercuDsn::encart_d_etat` : la comparaison à la paie, les avertissements de l'écriture, le test, ce qui ferme le
+/// réel ; puis les contrats, les prélèvements et leur total) ; ce que dit l'encart d'état, une couleur pour un état
+/// (prêt, à faire, bloqué) et sa phrase ; la déclaration qu'une charge désigne par son fichier, une DSN, une DPAE ou un
+/// signalement des sorties d'un mois (`sorties/<mois>/<nom>`), et rien d'autre ; voir le fichier tel qu'il part, sans
+/// rien y changer, par la route `fichier-de-la-declaration` (sa charge, le mois et le nom ; sa réponse, la boîte qui le
+/// montre en clair, `declarations::en_clair`, et le fichier qui s'ouvre ou se télécharge) ;
+/// `routes::depots::ChargeDuDepot` ; `routes::apercu_dsn::CeQuElleDeclare` ; `routes::depots::DeclarationEcrite` ;
+/// `routes::apercu_dsn::CeQueDitLEtat` ; `routes::depots::ChargeDuFichier` ; `routes::depots::FichierDeLaDeclaration`.
 pub(crate) type EcranDuDepot = crate::ecran::EcranRendu<ChargeDuDepot, droit::fiche::CaseDeFiche, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>;
 
 /// La charge d'un geste de la boite du depot, ou de ce qu'elle attend.
@@ -763,8 +769,15 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     // Les engagements valides du mois (rien ne part d'un engagement en saisie), vus comme des embauches, sans relire leur
     // paie.
     let journal = envois::journal::lu(&ctx.racine)?;
-    let data = engagement::etats::saisie_des_valides(ctx, le_mois, &journal.departs)?
+    let mut data = engagement::etats::saisie_des_valides(ctx, le_mois, &journal.departs)?
         .ok_or_else(|| erreur(Classe::FichierAbsent, format!("Aucune saisie pour {}.", mois)))?;
+    // LES DPAE A FAIRE DU MOIS (`Moteur::embauches_a_declarer`, la seule liste) : une embauche deja partie en DPAE
+    // reelle, ou un contrat en cours depuis un mois precedent (sa DPAE part avec son premier mois), n'y est pas ; celle que
+    // sa carte ne laisse pas lire y est a part. Seules les embauches a faire se lisent : une autre carte ne les ferme pas.
+    let liste = crate::etapes::Moteur::nouveau(ctx, compagnie).embauches_a_declarer(Some(le_mois))?;
+    let illisibles = liste.refusees;
+    let a_faire: BTreeSet<(IdSalarie, NumeroContrat)> = liste.dues.into_iter().map(|e| (e.salarie, e.numero)).collect();
+    data.engagements.retain(|c| a_faire.iter().any(|(s, n)| c.salarie.as_ref() == Some(s) && c.numero.as_ref() == Some(n)));
     let paies: Vec<Paie> = {
         let engs = engagement::engagements_de_la_saisie(ctx, compagnie, &data)?;
         engs.iter().map(|e| engagement::embauche(ctx, compagnie, e)).collect::<Result<_, _>>()?
@@ -777,18 +790,15 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     // Une embauche par son salarie et son numero de contrat ; une paie sans numero n'en a pas a declarer.
     let cle_de = |p: &Paie| -> Option<(IdSalarie, NumeroContrat)> { p.engagement.numero.as_ref().map(|n| (p.salarie.id.clone(), n.clone())) };
 
-    // LES DPAE A FAIRE DU MOIS (`Moteur::embauches_a_declarer`, la seule liste) : une embauche deja partie en DPAE
-    // reelle, ou un contrat en cours depuis un mois precedent (sa DPAE part avec son premier mois), n'y est pas.
-    let a_faire: BTreeSet<(IdSalarie, NumeroContrat)> = crate::etapes::Moteur::nouveau(ctx, compagnie)
-        .embauches_a_declarer(Some(le_mois), crate::redire::preuve(ctx)?)?
-        .into_iter()
-        .map(|e| (e.salarie, e.numero))
-        .collect();
     let mut retenues: Vec<&Paie> = paies.iter().filter(|p| cle_de(p).is_some_and(|k| a_faire.contains(&k))).collect();
     let mut marque = String::new();
     if let Some(sel) = selection {
         let voulues: BTreeSet<(IdSalarie, NumeroContrat)> = sel.iter().map(|e| (e.salarie.clone(), e.numero.clone())).collect();
         let joint = |s: BTreeSet<&(IdSalarie, NumeroContrat)>| s.into_iter().map(|(a, b)| format!("{} (contrat {})", a, b)).collect::<Vec<_>>().join(", ");
+        // Une embauche demandee que sa carte ne laisse pas lire refuse, pour ce qu'elle est.
+        if let Some(x) = illisibles.iter().find(|x| voulues.iter().any(|(s, n)| *s == x.salarie && *n == x.numero)) {
+            return Err(x.refus.clone());
+        }
         let hors: BTreeSet<&(IdSalarie, NumeroContrat)> = voulues.difference(&a_faire).collect();
         if !hors.is_empty() {
             let tous = hors.len() == voulues.len();
@@ -802,6 +812,9 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
         retenues.retain(|p| cle_de(p).is_some_and(|k| voulues.contains(&k)));
         marque = marque_a_la_minute();
     }
+    if let Some(x) = illisibles.first().filter(|_| retenues.is_empty() && selection.is_none()) {
+        return Err(x.refus.clone());
+    }
     if retenues.is_empty() {
         return Ok(Dpae::Rien(format!("Aucune DPAE à faire en {}. Rien n'est écrit.", le_mois.libelle(Graphie::Accentuee))));
     }
@@ -810,9 +823,10 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     // la phrase dit ce qui lui manque ; les autres partent, sous un nom a la minute (ce qui reste partira a cote). Quand
     // aucune ne peut partir, l'ecriture refuse et nomme tout ce qui manque (`dpae::enregistrements`).
     let mut attendent = String::new();
+    let lisible = |p: &Paie| ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, Some(p.engagement.contrat().debut()), [&p.salarie.id], None);
     if selection.is_none() {
         let manque = |p: &Paie| -> R<bool> {
-            Ok(declarations::champs::refus_des_manques(declarations::champs::ActeExigeant::Dpae, &[declarations::dpae::fiche_a_juger(&p.salarie)], &[])?.is_some())
+            Ok(lisible(p).is_err() || declarations::champs::refus_des_manques(declarations::champs::ActeExigeant::Dpae, &[declarations::dpae::fiche_a_juger(&p.salarie)], &[])?.is_some())
         };
         let mut sans: Vec<&Paie> = Vec::new();
         let mut avec: Vec<&Paie> = Vec::new();
@@ -824,13 +838,28 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
             }
         }
         if !sans.is_empty() && !avec.is_empty() {
-            let fiches: Vec<_> = sans.iter().map(|p| declarations::dpae::fiche_a_juger(&p.salarie)).collect();
+            // Celle qu'une valeur a saisir de nouveau retient le dit elle-meme, plus bas.
+            let fiches: Vec<_> = sans.iter().filter(|p| lisible(p).is_ok()).map(|p| declarations::dpae::fiche_a_juger(&p.salarie)).collect();
             if let Some((_, dit)) = declarations::champs::manques_dits(declarations::champs::ActeExigeant::Dpae, &fiches, &[])? {
                 attendent = format!(" En attente, il manque {}.", dit);
+            }
+            for p in &sans {
+                if let Err(e) = lisible(p) {
+                    attendent.push_str(&format!(" En attente : {}", e.phrase));
+                }
             }
             retenues = avec;
             marque = marque_a_la_minute();
         }
+        for x in &illisibles {
+            attendent.push_str(&format!(" En attente : {}", x.refus.phrase));
+            marque = marque_a_la_minute();
+        }
+    }
+
+    // Une valeur a saisir de nouveau que la DPAE porte la refuse (`Contexte::exiger_lisible`).
+    for p in &retenues {
+        lisible(p)?;
     }
 
     // RETOURS WINDOWS, D : DEUX LIGNES IDENTIQUES d'une saisie declareraient deux fois la meme embauche : la DPAE ne se
@@ -912,7 +941,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
                 .texte()
                 .strip_prefix(&format!("{}{}", SorteDePieceProduite::Dpae.prefixe(), etiq))
                 .and_then(|r| r.strip_suffix(".txt"))
-                .ok_or_else(|| socle::echec::a_la_cle("Défaut du logiciel : une DPAE du mois ne porte pas son nom.", "fichier", &nom).reclasser(Classe::DefautDuLogiciel))?
+                .ok_or_else(|| socle::echec::a_la_cle(socle::du_logiciel!("Une DPAE du mois ne porte pas son nom."), "fichier", &nom).reclasser(Classe::DefautDuLogiciel))?
                 .to_string();
             f = Some(choisi);
         } else if partiel && marque.is_empty() {
@@ -1054,7 +1083,7 @@ pub fn designee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Designat
         // partie. Une DSN refusee au bilan n'est pas partie (regle 5).
         let nic = d.nic();
         let e = compagnie::etat_dsn::du_mois(ctx, le_mois, nic)?;
-        if e.deposee() && !e.refusee() && !crate::etapes::Moteur::nouveau(ctx, compagnie).etat_remplacement(le_mois, nic, crate::redire::preuve(ctx)?)?.a_envoyer {
+        if e.deposee() && !e.refusee() && !crate::etapes::Moteur::nouveau(ctx, compagnie).etat_remplacement(le_mois, nic)?.a_envoyer {
             if let Some(c) = partie(ctx, d, le_mois)? {
                 return Ok((c, DitALEcriture::default()));
             }
@@ -1139,6 +1168,9 @@ pub(crate) fn deposer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R
 }
 
 /// UN DEPOT PARTI, que sa phrase attend (`deposee`).
+///
+/// Un dépôt parti que sa phrase attend : ce qu'il est, son mode, ce qu'il a fait), que ses retours à aller chercher ne
+/// font jamais refuser.
 struct Parti {
     quoi: Quoi,
     mode: Mode,
@@ -1352,13 +1384,14 @@ impl DeclarationEcrite {
     pub(crate) fn de(mois: Mois, nom: NomDeFichier) -> R<DeclarationEcrite> {
         match SorteDePieceProduite::du_nom(nom.texte()) {
             Some((s, _)) if s.est_une_declaration() => Ok(DeclarationEcrite { mois, nom, sorte: s }),
-            _ => Err(socle::refus!("{} n'est pas une déclaration : une DSN, une DPAE ou un signalement.", nom)),
+            // Le nom à part : il porte des tirets bas, que l'écran ne montre pas.
+            _ => Err(socle::echec::au_chemin("Ce fichier n'est pas une déclaration : une DSN, une DPAE ou un signalement.", Path::new(nom.texte()))),
         }
     }
 
     /// La declaration du chemin `chemin`, relatif a la compagnie : `sorties/<mois>/<nom>`, et rien d'autre.
     pub(crate) fn du_chemin(chemin: &CheminRelatif) -> R<DeclarationEcrite> {
-        let hors = || socle::refus!("{} n'est pas une déclaration des sorties d'un mois (sorties/<mois>/<nom>).", chemin);
+        let hors = || socle::echec::au_chemin("Ce fichier n'est pas une déclaration d'un mois de la compagnie.", Path::new(&chemin.to_string()));
         let dossier = chemin.parent().ok_or_else(hors)?;
         let mois = Mois::du_nom(std::ffi::OsStr::new(dossier.nom().texte())).ok_or_else(hors)?;
         if dossier != documents::DossierDuMois::Sorties.chemin(mois) {

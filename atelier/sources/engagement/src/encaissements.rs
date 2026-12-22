@@ -21,6 +21,7 @@
 //! d'aujourd'hui, une paie importee d'une annee dont le logiciel n'a pas le bareme, une contribution que la compagnie
 //! n'a pas d'adhesion pour verser. Rien ne s'y reconstruit avec nos taux.
 
+use droit::assiette::Assiette;
 use droit::contexte::Contexte;
 use droit::fiche::Lue as _;
 use droit::forme_bareme::{ComposantAUnOrganisme, CotisationDsn, IdDeCotisation, Pile, REDUCTION_GENERALE};
@@ -30,6 +31,7 @@ use socle::echec::{erreur, Classe, R};
 use socle::grandeurs::{Montant, Taux};
 use socle::mois::Mois;
 
+use crate::calcul::Paie;
 use crate::ecarts::RegroupementDeComparaison;
 use crate::etats::{CotisationDuMois, PaieDuMois};
 
@@ -50,6 +52,11 @@ pub enum OrigineDeLaPaie {
 
 /// UNE LIGNE QUE PERSONNE NE DIT ENCAISSER : la paie d'ou elle vient, son mois, et pourquoi (une phrase, son point
 /// compris).
+///
+/// Ce qui est à répartir sur une période, dit en peu de phrases : une par origine de la paie (importée, faite dans le
+/// logiciel) et par raison, avec ses mois, son nombre de lignes de bulletin et leur montant ; le journal comptable et
+/// les cotisations par organisme le disent ainsi ; `engagement::encaissements::OrigineDeLaPaie` ;
+/// `engagement::encaissements::ARepartirDeLaPeriode`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ARepartir {
     pub origine: OrigineDeLaPaie,
@@ -136,6 +143,12 @@ impl ARepartirDeLaPeriode {
 }
 
 /// CE QU'UN ORGANISME ENCAISSE D'UNE LIGNE DE COTISATION : la ligne entiere, ou une de ses parts.
+///
+/// Ce qu'un organisme encaisse d'une ligne d'une paie : qui l'encaisse : un organisme, ou à répartir, avec l'origine de
+/// la paie, son mois et pourquoi ; sa part, son taux et sa base, ses montants salarial et patronal), chaque ligne avec
+/// ses parts : le journal comptable et les cotisations par organisme le lisent, seul chemin d'une ligne vers son
+/// organisme, celui de la DSN ; ce qui est à répartir va au compte d'attente du plan ;
+/// `engagement::encaissements::LigneEncaissee` ; `engagement::encaissements::Encaisseur`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PartEncaissee {
     pub organisme: Encaisseur,
@@ -156,6 +169,9 @@ pub struct PartEncaissee {
 #[derive(Debug, Clone)]
 pub struct LigneEncaissee<'a> {
     pub cle: Option<RegroupementDeComparaison>,
+    /// Le nom de la cotisation : celui que le bareme lui donne aujourd'hui, le meme d'une paie partie sous un nom d'avant a
+    /// une paie neuve ; celui de la ligne, quand le bareme ne la porte pas ou que son bulletin est importe.
+    pub nom: String,
     pub ligne: CotisationDuMois<'a>,
     pub parts: Vec<PartEncaissee>,
 }
@@ -165,12 +181,14 @@ impl PaieDuMois {
     /// La pile d'une paie validee est celle de son calcul (`calcul::pile_de_la_paie`) ; celle d'une paie importee, celle
     /// qui a range ses bases (`PaieImportee::pile`). Un ecart encaisse ce que la paie que sa DSN declare encaisse, moins ce
     /// que la precedente declaree encaissait (`de_l_ecart`).
-    pub fn encaissements(&self, ctx: &Contexte, orgs: &Organismes) -> R<Vec<LigneEncaissee<'_>>> {
+    ///
+    /// La taxe d'apprentissage d'un mois exonere (`exoneres`) ne s'encaisse pas : sa ligne n'y est pas, l'Urssaf ne la recoit pas.
+    pub fn encaissements(&self, ctx: &Contexte, orgs: &Organismes, exoneres: &crate::taxe_apprentissage::MoisExoneresDeTaxe) -> R<Vec<LigneEncaissee<'_>>> {
         let e = self.engagement();
         let pile = match self {
             PaieDuMois::Validee(v) => Some(crate::calcul::pile_de_la_paie(ctx, v)?),
             PaieDuMois::Importee(i) => i.pile.clone(),
-            PaieDuMois::Ecart(x) => return de_l_ecart(ctx, orgs, self, x),
+            PaieDuMois::Ecart(x) => return de_l_ecart(ctx, orgs, self, x, exoneres),
         };
         let lecture = Lecture {
             ctx,
@@ -181,14 +199,29 @@ impl PaieDuMois {
         };
         let rg = self.validee().and_then(|v| v.reduction_generale.as_ref());
         let mut out = Vec::new();
-        for (l, rg) in self.cotisations().into_iter().map(|l| (l, rg)).chain(self.cotisations_des_rappels().into_iter().map(|l| (l, None))) {
+        // Un rappel de salaire cotise au mois qu'il corrige : c'est ce mois-la qui est exonere, comme dans la DSN.
+        let des_rappels = self.rappels().iter().flat_map(|r| r.lignes.iter().map(|l| (CotisationDuMois::Calculee(l), None, r.mois_rappele)));
+        for (l, rg, mois) in self.cotisations().into_iter().map(|l| (l, rg, e.mois)).chain(des_rappels) {
             let cle = l.cotisation();
+            if let (Some(_), Some(pile), Some(RegroupementDeComparaison::Cotisation(id))) = (self.validee(), &pile, &cle) {
+                if pile.rubrique(id).is_some_and(|r| r.taxe_apprentissage == Some(true)) && exoneres.exoneree(mois)? {
+                    continue;
+                }
+            }
             let parts = match (&pile, &cle) {
                 (Some(pile), Some(cle)) => lecture.de_la_ligne(pile, cle, &l, rg)?,
                 (None, _) => lecture.entiere(&l, lecture.a_repartir("le logiciel n'a pas le barème de leur période, qui dit à quel organisme va chacune.")),
                 (_, None) => lecture.entiere(&l, lecture.a_repartir("les pièces importées ne disent pas leur cotisation.")),
             };
-            out.push(LigneEncaissee { cle, ligne: l, parts });
+            let au_bareme = match (&pile, &cle, &l) {
+                (Some(pile), Some(RegroupementDeComparaison::Cotisation(id)), CotisationDuMois::Calculee(_)) => pile.rubrique(id).and_then(|r| r.libelle.clone()),
+                _ => None,
+            };
+            let nom = match au_bareme {
+                Some(nom) => nom,
+                None => l.libelle().to_string(),
+            };
+            out.push(LigneEncaissee { cle, nom, ligne: l, parts });
         }
         Ok(out)
     }
@@ -201,43 +234,43 @@ impl PaieDuMois {
 /// `atelier/reference/norme-dsn/texte-2027/chapitre-2-principes-de-constitution.txt` p. 19 : la correction annule ce qui a
 /// ete declare et le remplace). La difference d'une cotisation se pose sur la premiere ligne de l'ecart qui la porte ; une
 /// part dont la difference est nulle ne se dit pas.
-fn de_l_ecart<'a>(ctx: &Contexte, orgs: &Organismes, paie: &'a PaieDuMois, x: &crate::etats::EcartDeclare) -> R<Vec<LigneEncaissee<'a>>> {
-    let mut par_cle: Vec<(Option<RegroupementDeComparaison>, Vec<PartEncaissee>)> = Vec::new();
+fn de_l_ecart<'a>(ctx: &Contexte, orgs: &Organismes, paie: &'a PaieDuMois, x: &crate::etats::EcartDeclare, exoneres: &crate::taxe_apprentissage::MoisExoneresDeTaxe) -> R<Vec<LigneEncaissee<'a>>> {
+    let mut par_cle: Vec<(Option<RegroupementDeComparaison>, String, Vec<PartEncaissee>)> = Vec::new();
     for (p, moins) in [(&x.apres, false), (&x.avant, true)] {
         let validee = PaieDuMois::Validee(p.clone());
-        for l in validee.encaissements(ctx, orgs)? {
-            let i = match par_cle.iter().position(|(c, _)| *c == l.cle) {
+        for l in validee.encaissements(ctx, orgs, exoneres)? {
+            let i = match par_cle.iter().position(|(c, _, _)| *c == l.cle) {
                 Some(i) => i,
                 None => {
-                    par_cle.push((l.cle.clone(), Vec::new()));
+                    par_cle.push((l.cle.clone(), l.nom, Vec::new()));
                     par_cle.len() - 1
                 }
             };
             for part in l.parts {
-                reunir(&mut par_cle[i].1, part, moins);
+                reunir(&mut par_cle[i].2, part, moins);
             }
         }
     }
     let mut out = Vec::new();
     for l in paie.cotisations() {
         let cle = l.cotisation();
-        let parts = match par_cle.iter_mut().find(|(c, _)| *c == cle) {
-            Some((_, parts)) => std::mem::take(parts),
-            None => Vec::new(),
+        let (nom, parts) = match par_cle.iter_mut().find(|(c, _, _)| *c == cle) {
+            Some((_, nom, parts)) => (nom.clone(), std::mem::take(parts)),
+            None => (l.libelle().to_string(), Vec::new()),
         };
         let parts = parts.into_iter().filter(non_nulle).collect();
-        out.push(LigneEncaissee { cle, ligne: l, parts });
+        out.push(LigneEncaissee { cle, nom, ligne: l, parts });
     }
     // Une part dont la difference n'est pas nulle et que l'ecart n'a pas de ligne pour porter (`rappel::lignes_en_difference`
     // retire une ligne sans base ni montant, quand ses parts par organisme different pourtant) serait perdue : un defaut,
     // qui dit a la personne de le signaler ; la cotisation (ou la ligne importee sans cotisation) va a part.
-    if let Some((cle, _)) = par_cle.iter().find(|(_, parts)| parts.iter().any(non_nulle)) {
+    if let Some((cle, _, _)) = par_cle.iter().find(|(_, _, parts)| parts.iter().any(non_nulle)) {
         let detail = match cle {
             Some(c) => format!("parts de la cotisation {} sans ligne de l'écart pour les porter", c),
             None => "parts d'une ligne importée sans cotisation, sans ligne de l'écart pour les porter".to_string(),
         };
         return Err(socle::echec::refus_avec(
-            format!("{} : l'écart de {} ne se compte pas. Le signaler au développeur.", ctx.nomme(&paie.engagement().salarie), x.mois_origine),
+            format!(socle::du_logiciel!("{} : l'écart de {} ne se compte pas."), ctx.nomme(&paie.engagement().salarie), x.mois_origine),
             socle::echec::Lieu { detail: Some(detail), ..socle::echec::Lieu::default() },
         )
         .reclasser(Classe::DefautDuLogiciel));
@@ -366,7 +399,7 @@ impl Lecture<'_> {
                 Ok(o) => {
                     return Err(erreur(
                         Classe::DefautDuLogiciel,
-                        format!("Le barème donne la ligne « {} » à deux organismes ({} et {}) : le signaler au développeur.", id, premier, o),
+                        format!(socle::du_logiciel!("Le barème donne la ligne « {} » à deux organismes ({} et {})."), id, premier, o),
                     ))
                 }
                 Err(pourquoi) => return Ok(Err(pourquoi.clone())),
@@ -432,6 +465,11 @@ impl Lecture<'_> {
             }
             return Ok(parts);
         }
+        // L'exoneration de l'apprenti : chaque organisme encaisse d'autant moins de la cotisation qu'elle allege.
+        if id == crate::apprentissage::EXONERATION {
+            let Some(p) = validee else { return Ok(self.entiere(l, self.a_repartir(PAR_ORGANISME))) };
+            return self.de_l_exoneration(pile, p, l);
+        }
         // La reduction salariale et la deduction patronale des heures en plus : a l'organisme de l'assurance maladie, ou
         // la DSN les declare (114, 021).
         if [crate::heures_en_plus::REDUCTION, crate::heures_en_plus::DEDUCTION].contains(&id) {
@@ -458,15 +496,39 @@ impl Lecture<'_> {
         Ok(self.entiere(l, qui))
     }
 
+    /// L'EXONERATION D'UN APPRENTI de la paie `p`, sa ligne `l`, ventilee entre les organismes des cotisations qu'elle allege
+    /// (`apprentissage::parts_exonerees`). La ligne d'un rappel de salaire n'est pas celle de la paie : elle est a repartir.
+    fn de_l_exoneration(&self, pile: &Pile, p: &Paie, l: &CotisationDuMois) -> R<Vec<PartEncaissee>> {
+        // Un mois coupe (la fin d'une periode d'apprentissage) : chaque periode arrondit les siennes.
+        let mut siennes = Vec::new();
+        for e in p.elementaires().into_iter().filter(|e| e.ligne(&crate::apprentissage::EXONERATION).is_some()) {
+            let Some(b) = e.bases.get(&Assiette::ApprentiExonere) else { return Err(socle::echec::paie_illisible(Assiette::ApprentiExonere.nom())) };
+            siennes.extend(crate::apprentissage::parts_exonerees(&e.lignes, b.en_euros(Assiette::ApprentiExonere)?)?);
+        }
+        if l.montant_salarie() != Some(-siennes.iter().map(|(_, m)| *m).sum::<Montant>()) {
+            return Ok(self.entiere(l, self.a_repartir("le bulletin ne dit pas la part de chaque organisme.")));
+        }
+        let mut parts: Vec<PartEncaissee> = Vec::new();
+        for (id, montant) in siennes.into_iter().filter(|(_, m)| !m.est_nul()) {
+            let organisme = match self.de_la_ligne_du_bareme(pile, &id)? {
+                Ok(o) => Encaisseur::Organisme(o),
+                Err(pourquoi) => self.a_repartir(&pourquoi),
+            };
+            match parts.iter_mut().find(|p| p.organisme == organisme) {
+                Some(p) => p.salarie = p.salarie.map(|m| m - montant),
+                None => parts.push(PartEncaissee { organisme, part: None, taux: None, base: None, salarie: Some(-montant), employeur: None }),
+            }
+        }
+        Ok(parts)
+    }
+
     /// LA LIGNE `l` D'UNE PAIE VALIDEE QUE PLUSIEURS ORGANISMES ENCAISSENT, ventilee en ses composants : chaque organisme
-    /// encaisse la somme de ses taux sur la base de la ligne. Chaque part s'arrondit au centime, la ligne une fois : le
-    /// premier organisme prend l'ecart de ces arrondis, pour que la somme des parts soit la ligne au centime. Une paie
+    /// encaisse la somme de ses composants (`montants_des_composants`). Une paie
     /// dont le taux de la ligne n'est pas la somme des taux de ses composants a ete validee sur un bareme qui composait
     /// la ligne autrement (une page partie avant la mise a jour, que `etats::apres_une_mise_a_jour` ne recalcule pas) :
     /// le bareme d'aujourd'hui ne dit plus la part de chacun, et la ligne entiere est a repartir.
     fn des_composants(&self, pile: &Pile, id: &IdDeCotisation, composants: &[ComposantAUnOrganisme], l: &CotisationDuMois) -> R<Vec<PartEncaissee>> {
-        let somme: Taux = composants.iter().fold(Taux::ZERO, |s, c| s + c.taux);
-        if l.taux_employeur() != Some(somme) {
+        if l.taux_employeur() != Some(taux_des_composants(composants)) {
             return Ok(self.entiere(
                 l,
                 self.a_repartir("les paies ont été validées avec d'autres taux que ceux du barème d'aujourd'hui, qui ne disent donc pas la part de chaque organisme."),
@@ -477,10 +539,10 @@ impl Lecture<'_> {
             Some(b) => b.en_euros(assiette_de_la_ligne)?,
             None => return Err(socle::echec::paie_illisible("base")),
         };
+        let pat = l.montant_employeur().map(Montant::au_centime).ok_or_else(|| socle::echec::paie_illisible("montant_pat"))?;
         let mut parts: Vec<PartEncaissee> = Vec::new();
-        for c in composants {
+        for (c, montant) in composants.iter().zip(montants_des_composants(composants, base, pat)) {
             let organisme = Encaisseur::Organisme(c.organisme.clone());
-            let montant = base.fois_taux(c.taux);
             match parts.iter_mut().find(|p| p.organisme == organisme) {
                 Some(p) => {
                     p.taux = p.taux.map(|t| t + c.taux);
@@ -489,15 +551,61 @@ impl Lecture<'_> {
                 None => parts.push(PartEncaissee { organisme, part: None, taux: Some(c.taux), base: Some(base), salarie: None, employeur: Some(montant) }),
             }
         }
-        for p in parts.iter_mut() {
-            p.employeur = p.employeur.map(Montant::au_centime);
-        }
-        let pat = l.montant_employeur().map(Montant::au_centime).ok_or_else(|| socle::echec::paie_illisible("montant_pat"))?;
-        let des_autres: Montant = parts.iter().skip(1).filter_map(|p| p.employeur).sum();
         if let Some(premier) = parts.first_mut() {
-            premier.employeur = Some(pat - des_autres);
             premier.salarie = l.montant_salarie().map(Montant::au_centime);
         }
         Ok(parts)
     }
+}
+
+/// Le taux que font ensemble les composants d'une ligne.
+fn taux_des_composants(composants: &[ComposantAUnOrganisme]) -> Taux {
+    composants.iter().fold(Taux::ZERO, |s, c| s + c.taux)
+}
+
+/// CE QUE FAIT CHAQUE COMPOSANT D'UNE LIGNE de base `base` et de montant `ligne` : son taux sur la base, au centime. La
+/// ligne s'arrondit une fois, chaque composant aussi : le premier prend l'ecart de ces arrondis, pour que leur somme soit
+/// la ligne.
+fn montants_des_composants(composants: &[ComposantAUnOrganisme], base: Montant, ligne: Montant) -> Vec<Montant> {
+    let mut montants: Vec<Montant> = composants.iter().map(|c| base.fois_taux(c.taux).au_centime()).collect();
+    let des_autres: Montant = montants.iter().skip(1).copied().sum();
+    if let Some(premier) = montants.first_mut() {
+        *premier = ligne - des_autres;
+    }
+    montants
+}
+
+/// UNE CONTRIBUTION QU'UNE LIGNE DU BULLETIN REGROUPE (`Rubrique::composants_encaisses`) : son nom, son taux, le texte
+/// qui le fonde, et ce qu'elle fait de la ligne.
+#[derive(Debug, Clone)]
+pub struct ContributionDeLaLigne {
+    pub libelle: String,
+    pub taux: Taux,
+    pub source: Option<droit::source::Fondement>,
+    pub montant: Montant,
+}
+
+impl ContributionDeLaLigne {
+    /// Son nom sous la ligne qui la regroupe : son montant y est deja.
+    pub fn dite(&self) -> String {
+        format!("dont {}", self.libelle)
+    }
+}
+
+/// LES CONTRIBUTIONS QUE REGROUPE LA LIGNE `l` d'une paie calculee sur la pile `pile`, aux montants que ses organismes
+/// encaissent. Aucune : la ligne n'en regroupe pas (une ligne que le calcul
+/// compose hors du bareme, la reduction generale, n'a pas de rubrique), ou la paie a ete validee sur d'autres taux que ceux du bareme
+/// d'aujourd'hui, qui ne dit donc plus la part de chacune (voir `des_composants`).
+pub fn contributions_de_la_ligne(pile: &Pile, l: &crate::calcul::LigneCotisation) -> R<Vec<ContributionDeLaLigne>> {
+    let Some(r) = pile.rubrique(&l.id) else { return Ok(Vec::new()) };
+    let Some(composants) = &r.composants_encaisses else { return Ok(Vec::new()) };
+    if l.taux_pat != Some(taux_des_composants(composants)) {
+        return Ok(Vec::new());
+    }
+    let base = l.base.en_euros(r.base.ok_or_else(|| socle::fichiers::absent("rubriques_bulletin.base"))?)?;
+    Ok(composants
+        .iter()
+        .zip(montants_des_composants(composants, base, l.montant_pat.au_centime()))
+        .map(|(c, montant)| ContributionDeLaLigne { libelle: c.libelle.clone(), taux: c.taux, source: c.source.clone(), montant })
+        .collect())
 }

@@ -8,6 +8,12 @@ codes_fermes! {
     /// `atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt` l. 165-357 : « X [3,3] » puis la liste ; 2027,
     /// `texte-2027/bloc-S21.G00.81.txt` l. 127-320, qui retire 105 et ajoute 147, 148, 922 et 923). Ce qu'un bareme
     /// declare sous chacun, sa cotisation de la DSN le dit (`forme_bareme::CotisationDsn::code81`).
+    //
+    // Cotisation de la DSN : une ligne du bloc 81, par son code S21.G00.81.001. Que portent `cotisations_dsn`
+    // (`code81`, `apres`), `cotisations_dsn_retirees`, `du_corps`, les codes de la réduction générale, la CET
+    // patronale d'une version de la norme ; une couche la nomme par son code et, quand plusieurs le partagent, son
+    // affectation (`059:203`) ou la base 78 qui la porte (`131/43`, le 131 de la tranche 1 d'un intermittent) :
+    // `CleDeCotisationDsn` (même fichier).
     CodeCotisation81, "Code de cotisation", "S21.G00.81.001" {
         ApprentiLoi1979 = "001",
         ApprentiLoi1987 = "002",
@@ -178,6 +184,19 @@ codes_fermes! {
         NouvelleCotisationC = "921",
         NouvelleCotisationE = "922" depuis P27V01,
         NouvelleCotisationA = "923" depuis P27V01,
+    }
+}
+
+impl CodeCotisation81 {
+    /// UNE EXONERATION SANS MONTANT, d'un apprenti ou de la gratification d'un stagiaire : le nominatif en declare la remuneration exoneree (81.003), jamais un montant de
+    /// cotisation (« Urssaf : à renseigner pour une cotisation, réduction », `atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt`,
+    /// 81.004 ; Agirc-Arrco, exonerations, 2e exemple :
+    /// `atelier/reference/sources/agirc-arrco/agirc-arrco-faq-exonerations-v2026-20250301.txt`). Aucun versement ne la lit.
+    pub fn exoneration_sans_montant(self) -> bool {
+        matches!(
+            self,
+            CodeCotisation81::ApprentiLoi1979 | CodeCotisation81::ApprentiLoi1987 | CodeCotisation81::ApprentiRetraiteComplementaire | CodeCotisation81::GratificationDeStage
+        )
     }
 }
 

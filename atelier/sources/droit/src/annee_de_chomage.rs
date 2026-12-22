@@ -110,6 +110,13 @@ impl socle::liste::ListeFermee for TauxDeCsg {
 /// brut), ses jours travailles (aucun : une paie ne les dit pas), le SMIC horaire de son dernier jour (aucun : le bareme
 /// livre ne le porte pas), et le taux de CSG de la personne (aucun : il ne joue pas, l'allocation brute ne passant pas le
 /// plancher, `ContributionsSurLAllocation::jouent` ; au-dessus, l'annee ne se compte pas sans lui).
+///
+/// Année d'indemnisation d'un intermittent, estimée mois par mois, du lendemain de la fin de contrat à sa date
+/// anniversaire : `annee`) : ce que l'ouverture lui donne, le travail d'un mois, l'allocation d'un jour payé
+/// (participation, CSG et CRDS), les franchises comptées, un mois (son activité, art. 30, et le plafond du cumul),
+/// l'année, et ce qui lui manque pour se compter entière ; le taux de CSG de la personne, une liste fermée ;
+/// `TravailDuMois` ; `AllocationDuJour` ; `FranchiseComptee`, `FranchiseDeSalairesComptee` ; `ActiviteIndemnisee`,
+/// `PlafondDuCumul`, `MoisDeChomage` ; `AnneeDeChomage` ; `ManqueDeLAnnee` ; `TauxDeCsg`.
 #[derive(Debug, Clone)]
 pub struct OuvertureDesDroits {
     pub annexe: AnnexeChomage,

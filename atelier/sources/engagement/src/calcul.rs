@@ -309,10 +309,19 @@ fn heures_annexes(r: &droit::catalogue::Rubrique, paiement: &PaiementDeLigne, he
 /// la deduction patronale des heures supplementaires (`heures_en_plus::DEDUCTION`, D241-24 : par heure).
 const BASES_EN_HEURES: [IdDeCotisation; 1] = [crate::heures_en_plus::DEDUCTION];
 
+/// LES ALLEGEMENTS QUE LE CALCUL COMPOSE HORS DU BAREME : la reduction generale (`ligne_de_reduction`), ceux des heures en
+/// plus (`heures_en_plus`) et celui de l'apprenti (`apprentissage`). Aucune rubrique de la pile ne les porte.
+pub const ALLEGEMENTS: [IdDeCotisation; 4] = [droit::forme_bareme::REDUCTION_GENERALE, crate::heures_en_plus::REDUCTION, crate::heures_en_plus::DEDUCTION, crate::apprentissage::EXONERATION];
+
 /// LA BASE D'UNE LIGNE DE COTISATION, et la valeur d'une assiette d'une paie (`Contenu::bases`) : des euros, ou des
 /// heures, celles des heures en plus (`Assiette::HeuresEnPlusHeures`) et la base de la deduction patronale des heures
 /// supplementaires (`heures_en_plus::DEDUCTION`), son nombre d'heures, masquee au bulletin. Elle s'ecrit par sa forme,
 /// sa grandeur puis son nombre en texte (`{"montant": "1512.40"}`, `{"heures": "3"}`).
+///
+/// Base d'une ligne de cotisation, valeur d'une assiette d'une paie : calculée, ou que les pièces d'une paie importée
+/// disent ; des euros, ou des heures : la déduction des heures supplémentaires, l'assiette des heures en plus,
+/// `Assiette::en_heures` ; une paie écrite l'écrit sans son unité, `en_nombre`, et la relit dans la grandeur que sa
+/// cotisation ou son assiette compte, `relue`, `de_l_assiette` ; un état l'écrit par `Ligne::base`.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum BaseDeCotisation {
@@ -364,7 +373,7 @@ impl BaseDeCotisation {
         match (a.en_heures(), v) {
             (true, BaseDeCotisation::Heures(_)) | (false, BaseDeCotisation::Montant(_)) => Ok(v),
             (true, BaseDeCotisation::Montant(_)) | (false, BaseDeCotisation::Heures(_)) => {
-                Err(refus(format!("L'assiette « {} » ne compte pas la grandeur que le calcul lui donne : le signaler au développeur.", a.nom())))
+                Err(refus(format!(socle::du_logiciel!("L'assiette « {} » ne compte pas la grandeur que le calcul lui donne."), a.nom())))
             }
         }
     }
@@ -395,7 +404,7 @@ impl BaseDeCotisation {
         match (self, o) {
             (BaseDeCotisation::Montant(a), BaseDeCotisation::Montant(b)) => Ok(BaseDeCotisation::Montant(a + b)),
             (BaseDeCotisation::Heures(a), BaseDeCotisation::Heures(b)) => Ok(BaseDeCotisation::Heures(a + b)),
-            _ => Err(refus("une base en euros et une base en heures ne s'ajoutent pas : le signaler au développeur")),
+            _ => Err(refus(socle::du_logiciel!("Une base en euros et une base en heures ne s'ajoutent pas."))),
         }
     }
 
@@ -404,7 +413,7 @@ impl BaseDeCotisation {
         match (self, o) {
             (BaseDeCotisation::Montant(a), BaseDeCotisation::Montant(b)) => Ok(BaseDeCotisation::Montant(a - b)),
             (BaseDeCotisation::Heures(a), BaseDeCotisation::Heures(b)) => Ok(BaseDeCotisation::Heures(a - b)),
-            _ => Err(refus("une base en euros et une base en heures ne se retranchent pas : le signaler au développeur")),
+            _ => Err(refus(socle::du_logiciel!("Une base en euros et une base en heures ne se retranchent pas."))),
         }
     }
 
@@ -430,7 +439,7 @@ impl BaseDeCotisation {
         match self {
             BaseDeCotisation::Heures(h) => Ok(h),
             BaseDeCotisation::Montant(m) => Err(refus(format!(
-                "L'assiette « {} » compte des heures, et la paie en dit des euros ({}) : elle ne se lit pas. Le signaler au développeur.",
+                socle::du_logiciel!("L'assiette « {} » compte des heures, et la paie en dit des euros ({}) : elle ne se lit pas."),
                 assiette.nom(),
                 socle::texte::euros(m)
             ))),
@@ -443,7 +452,7 @@ impl BaseDeCotisation {
         match self {
             BaseDeCotisation::Montant(m) => Ok(m),
             BaseDeCotisation::Heures(h) => Err(refus(format!(
-                "L'assiette « {} » compte des euros, et la paie en dit des heures ({}) : elle ne se lit pas. Le signaler au développeur.",
+                socle::du_logiciel!("L'assiette « {} » compte des euros, et la paie en dit des heures ({}) : elle ne se lit pas."),
                 assiette.nom(),
                 socle::grandeurs::ecrit::texte::dit(h)
             ))),
@@ -464,6 +473,11 @@ impl BaseDeCotisation {
 /// (`BaseDeCotisation::en_nombre`) : elle se lit sa base en nombre (`LigneCotisation<socle::forme::Nombre>`, la seule
 /// qui se lit), que `relue` lit aussitot dans la grandeur que sa cotisation compte (`BaseDeCotisation::relue`) ; elle ne
 /// circule que sa base typee.
+///
+/// Ligne de cotisation : celle que le calcul rend ; la forme de la zone `importe`, la ligne qu'un bulletin importé
+/// imprime, `importe::CotisationImprimee`, ce qu'il ne dit pas vide ; la forme écrite, la ligne du calcul elle-même,
+/// lue sa base en nombre puis relue (`LigneCotisation::relue`). Un état la lit d'une paie du mois sans recopie,
+/// `etats::CotisationDuMois` : la ligne calculée, ou celle du bulletin importé.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields, bound(serialize = "B: Copy + Into<BaseDeCotisation>", deserialize = "B: serde::Deserialize<'de> + Into<socle::forme::Nombre>"))]
 pub struct LigneCotisation<B = BaseDeCotisation> {
@@ -513,6 +527,18 @@ impl LigneCotisation<socle::forme::Nombre> {
 /// La deduction forfaitaire specifique (DFS) appliquee a un contrat : arrete du 4 septembre 2025
 /// relatif aux frais professionnels, art. 9 (`atelier/reference/sources/dfs/LISEZ-MOI.md`). La paie ecrite la garde
 /// telle quelle (`paie_ecrite::FormeDePaie`), ses grandeurs en texte normalise (`socle::grandeurs::ecrit::nombre`).
+///
+/// Déduction forfaitaire spécifique d'une paie : sa catégorie, sa profession, son taux, ses lignes abattues, ce qu'elle
+/// retient, les frais qu'elle réintègre, ce que l'année avait déjà déduit ; ce que le calcul d'un contrat abat
+/// (`calcul::abattement_dfs`, en montants : le taux de l'année par rubrique de salaire, les remboursements de frais que
+/// l'annexe 2 de l'arrêté ne laisse pas dehors réintégrés avant l'abattement, le plafond annuel, l'assiette minimum),
+/// et ce que la paie écrite garde telle quelle (sa forme est la sienne, ses grandeurs en texte normalisé ;
+/// `frais_reintegres`, absent quand elle n'en réintègre aucun) ; le bulletin en imprime le taux et le montant, la DSN
+/// le taux (40.023), le montant (54 de type 10) et les frais réintégrés (54 de type 35), sans le recomposer. Ce que
+/// l'année avait déjà déduit (`deja`) est le cumul de l'année des paies validées (`conges::dfs_des_mois_anterieurs`) et
+/// des contrats précédents du mois ; un cumul de l'année est la grandeur de ce qu'il somme, pas une notion. La règle de
+/// l'année est la section du barème (`forme_bareme::DfsDuBareme`, une forme), dont `calcul::deduction_forfaitaire` tire
+/// la DFS d'un salarié (`DfsDuSalarie`).
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DeductionForfaitaire {
@@ -703,9 +729,21 @@ impl Paie {
     /// S21.G00.50.004, le montant net verse : « la remuneration nette fiscale (S21.G00.50.002), de laquelle sont
     /// deduits le montant de la CSG non deductible, le montant de la CRDS et le montant des contributions des employeurs
     /// destinees a financer des garanties « frais de sante » reintegrees dans la base fiscale » (norme DSN 2026.1,
-    /// p. 244). Ce n'est PAS le net a payer : ni defraiement, ni acompte, ni indemnite non imposable n'y entrent.
+    /// p. 244). Ce n'est PAS le net a payer : ni defraiement, ni acompte, ni indemnite non imposable n'y entrent. Le salaire
+    /// non imposable d'un apprenti y est : « totalement non imposable, le montant net versé doit correspondre au montant brut
+    /// [...] duquel sont déduits » ses cotisations (meme rubrique).
     pub fn net_verse(&self) -> Montant {
-        self.net_imposable - reintegrations(&self.lignes)
+        self.net_imposable + self.non_imposable() - reintegrations(&self.lignes)
+    }
+
+    /// Le salaire non imposable d'un apprenti, de la paie seule.
+    pub fn non_imposable(&self) -> Montant {
+        crate::apprentissage::non_imposable_de(&self.bases)
+    }
+
+    /// Le salaire non imposable d'un apprenti que verse la paie (S21.G00.50.011), ses rappels compris.
+    pub fn non_imposable_verse(&self) -> Montant {
+        self.non_imposable() + self.rappels.iter().map(|r| crate::apprentissage::non_imposable_de(&r.bases)).sum::<Montant>()
     }
 
     /// CE QUE VERSE LA PAIE, SES RAPPELS DE SALAIRE COMPRIS (`Contenu::rappels`) : son net imposable (S21.G00.50.002), son
@@ -771,6 +809,12 @@ impl Paie {
             Some(s) => s.titre.portee().map(str::to_string).ok_or_else(|| socle::fichiers::absent("titre")),
             None => Ok(self.engagement.nat()?.libelle.clone()),
         }
+    }
+
+    /// LA GRATIFICATION D'UN STAGIAIRE DANS LA FRANCHISE, qui ne cotise pas (`gratification_exoneree`) ; `None` : cette paie
+    /// n'en porte pas.
+    pub fn gratification_exoneree(&self) -> Option<Montant> {
+        gratification_exoneree(&self.remuneration)
     }
 
     /// Les paies que la DSN declare une par une : les periodes elementaires d'un mois decoupe, sinon la paie elle-meme.
@@ -923,12 +967,12 @@ taux et les frais que l'annexe 2 de l'arrete laisse hors de l'assiette : choisir
             qui, profession, annee, connues()
         ));
     };
-    let dfs = dfs.ok_or_else(|| socle::echec::cle("Le barème de l'année ne porte pas la déduction forfaitaire spécifique : le signaler au développeur.", "deduction_forfaitaire"))?;
+    let dfs = dfs.ok_or_else(|| socle::echec::cle(socle::du_logiciel!("Le barème de l'année ne porte pas la déduction forfaitaire spécifique."), "deduction_forfaitaire"))?;
     // L'option de l'employeur, et l'accord qu'elle demande.
     match cases.option {
         None => {
             return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::DeductionForfaitaireOption).refus(
-                socle::echec::Classe::Refuse,
+                socle::echec::Classe::Manque,
                 format!(
                     "Deduction forfaitaire specifique de {} : sa fiche dit qu'il l'exerce ({}), mais la compagnie n'a pas \
 opte pour elle. C'est une option de l'EMPLOYEUR (arrete du 4 septembre 2025, art. 9, I, al. 2) : par un accord collectif \
@@ -1231,6 +1275,9 @@ impl Assiettes {
             | Assiette::HeuresEnPlus
             | Assiette::HeuresEnPlusHeures
             | Assiette::HeuresEnPlusExonere
+            | Assiette::ApprentiExonere
+            | Assiette::ApprentiNonImposable
+            | Assiette::ApprentiSansTaxes
             | Assiette::IjSubrogeesNettes
             | Assiette::IjSubrogeesAssiettePas => None,
         }
@@ -1243,8 +1290,8 @@ fn pss_du_contexte(ctx: &Contexte) -> impl Fn(socle::mois::Annee) -> socle::eche
 
 /// La pile d'un salarie : `bareme_applique` sur le bareme du jour `fin` de la compagnie (son epoque,
 /// `droit::contexte::EpoquesDuBareme`), pour sa nature, sa caisse de conges et son statut.
-pub(crate) fn bareme_du_salarie(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, fin: &Jour, caisse: bool, cpf_cdd: bool, majoration: bool) -> R<Arc<Pile>> {
-    pile(ctx, sal, nat, fin, caisse, cpf_cdd, majoration, false)
+pub(crate) fn bareme_du_salarie(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, embauche: &Jour, fin: &Jour, caisse: bool, cpf_cdd: bool, majoration: bool, apprenti: bool) -> R<Arc<Pile>> {
+    pile(ctx, sal, nat, embauche, fin, caisse, cpf_cdd, majoration, apprenti, false)
 }
 
 /// LE PLAFOND JOURNALIER DE LA BASE CONGES SPECTACLES d'un contrat (`droit::clauses::plafond_conges_spectacles`) : sur la
@@ -1261,14 +1308,14 @@ pub fn plafond_conges_spectacles(ctx: &Contexte, spectacle: Option<&droit::fiche
 
 /// La pile d'une paie IMPORTEE, qui ne range que ses bases : ses taux se lisent sur ses pieces
 /// (`bareme::EntrepriseLue::taux_lus`).
-pub(crate) fn bareme_pour_ranger(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, fin: &Jour, caisse: bool, majoration: bool) -> R<Arc<Pile>> {
-    pile(ctx, sal, nat, fin, caisse, false, majoration, true)
+pub(crate) fn bareme_pour_ranger(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, embauche: &Jour, fin: &Jour, caisse: bool, majoration: bool) -> R<Arc<Pile>> {
+    pile(ctx, sal, nat, embauche, fin, caisse, false, majoration, nat.cle == droit::natures::NatureDeContrat::Apprentissage, true)
 }
 
-fn pile(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, fin: &Jour, caisse: bool, cpf_cdd: bool, majoration: bool, taux_lus: bool) -> R<Arc<Pile>> {
+fn pile(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, embauche: &Jour, fin: &Jour, caisse: bool, cpf_cdd: bool, majoration: bool, apprenti: bool, taux_lus: bool) -> R<Arc<Pile>> {
     let ent = droit::bareme::EntrepriseLue { taux_lus, ..ctx.entreprise_lue(fin)? };
     let partage = ctx.bareme_lu(fin, &ent)?;
-    Ok(Arc::new(bareme_applique(&partage, &ent, sal, nat, fin, caisse, cpf_cdd, majoration)?))
+    Ok(Arc::new(bareme_applique(&partage, &ent, sal, nat, embauche, fin, caisse, cpf_cdd, majoration, apprenti)?))
 }
 
 /// La fiche salarie telle qu'elle vaut pour l'engagement `eng`, emploi compris (`emplois::emploi_de`). Un contrat
@@ -1301,6 +1348,12 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, imprevus: &crate::imprevus::
     match DebutDeLAnciennete::de(&fiche.fiche.champs, eng.contrat().debut(), premier)? {
         DebutDeLAnciennete::Embauche(j) => fiche.fiche.champs.date_anciennete = Some(j),
         DebutDeLAnciennete::Dite(_) | DebutDeLAnciennete::NonDite => {}
+    }
+    // Un stagiaire cotise aux taux du cas general, quel que soit le metier qu'il apprend (Urssaf, « Accueillir un stagiaire
+    // étudiant » : les CTP du cas general) : les taux reduits des artistes sont ceux de l'artiste du spectacle. Un stage qui
+    // ne dit pas son metier le demande comme tout engagement (`statut_de`) : la DSN le declare.
+    if nat.stage() && fiche.fiche.champs.statut.est_dite() {
+        fiche.fiche.champs.statut = Some(Statut::Technicien);
     }
     Ok(fiche)
 }
@@ -1389,9 +1442,9 @@ pub(crate) fn statut_de(sal: &ChampsSalarie) -> R<Statut> {
 /// reconstitution se refait sur ce plafond. Sa garantie, calculee sur le mois sans les jours d'arret parmi les jours sans
 /// remuneration (`maintien::Reconstitution::arrets`), est la meme aux deux passages ; les jours rendus le restent.
 ///
-/// `_rien_n_attend` : aucune valeur des fiches n'attend d'etre saisie de nouveau (`droit::contexte::RienNAttend`) ; sans
-/// cette preuve, rien ne se calcule.
-pub(crate) fn calculer_apres(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie, _rien_n_attend: droit::contexte::RienNAttend) -> R<Paie> {
+/// Une valeur que cette paie lit et qui ne se lit plus la ferme, et elle seule (`Contexte::exiger_lisible`).
+pub(crate) fn calculer_apres(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> R<Paie> {
+    ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::LaPaie, Some(eng.contrat().debut()), [&eng.salarie], &eng.spectacle)?;
     // Ce qui manque a son indemnite kilometrique ferme sa paie, et elle seule (`crate::kilometres_au_bareme`).
     if let Some(manque) = &eng.kilometres_a_dire {
         return Err(manque.clone());
@@ -1452,13 +1505,28 @@ fn base_de(r: &Rubrique) -> R<Assiette> {
     r.base.ok_or_else(|| socle::fichiers::absent("base"))
 }
 
+/// L'ASSIETTE SUR LAQUELLE UNE LIGNE SE COTISE : celle de sa rubrique `r`, ou, quand la deduction forfaitaire specifique
+/// `dfs` abat la ligne, sa forme abattue, si la paie l'a (`a_la_base`). Une rubrique abattue s'assoit sur le brut abattu ;
+/// ses assiettes majorees aussi (Acoss 2013-019, R6) ; une assiette plafonnee n'a de forme abattue que sous le plafond d'un
+/// intermittent.
+pub fn assiette_de_la_ligne(r: &Rubrique, dfs: Option<&DeductionForfaitaire>, a_la_base: impl Fn(Assiette) -> bool) -> R<Assiette> {
+    let base = base_de(r)?;
+    if dfs.is_some_and(|d| d.rubriques.contains(&r.id)) {
+        if let Some(abattue) = base.abattue().filter(|a| a_la_base(*a)) {
+            return Ok(abattue);
+        }
+    }
+    Ok(base)
+}
+
 /// Le taux patronal d'une rubrique, si elle en dit un (0 % est un taux).
 fn part_patronale(r: &Rubrique) -> Option<Taux> {
     r.taux_pat.map(|t| t.0)
 }
 
-/// La pile de bareme sur laquelle se calcule la paie `p` (celle de `calculer_periode`, du meme cache).
-pub(crate) fn pile_de_la_paie(ctx: &Contexte, p: &Paie) -> R<Arc<Pile>> {
+/// La pile de bareme sur laquelle se calcule la paie `p` (celle de `calculer_periode`, du meme cache) : le bulletin en clair
+/// y lit le texte qui fonde chaque ligne (`Rubrique::source`), et l'annexe du bulletin les contributions qu'elle regroupe.
+pub fn pile_de_la_paie(ctx: &Contexte, p: &Paie) -> R<Arc<Pile>> {
     let eng = &p.engagement;
     let nat = eng.nat()?;
     let caisse = droit::caisse_conges::affilie(&nat, &p.salarie, &eng.contrat())?;
@@ -1469,7 +1537,7 @@ pub(crate) fn pile_de_la_paie(ctx: &Contexte, p: &Paie) -> R<Arc<Pile>> {
         droit::cpf_cdd::OuSeDitLeMotif::SurLaCarte,
     )?;
     let majoration = droit::majoration_chomage::due(&nat, eng.motif_recours, &eng.contrat())?;
-    bareme_du_salarie(ctx, &p.salarie, &nat, &eng.periode_payee()?.fin(), caisse, cpf_cdd, majoration)
+    bareme_du_salarie(ctx, &p.salarie, &nat, &eng.contrat().debut(), &eng.periode_payee()?.fin(), caisse, cpf_cdd, majoration, eng.en_apprentissage()?)
 }
 
 /// Les garanties de prevoyance de la paie `p` : celles de sa pile de bareme (`Pile::garanties_de_prevoyance`).
@@ -1707,7 +1775,7 @@ pub(crate) fn calculer_periode(ctx: &Contexte, eng: &Engagement, v: &VariablesDU
         droit::cpf_cdd::OuSeDitLeMotif::SurLaCarte,
     )?;
     let majoration = droit::majoration_chomage::due(&nat, eng.motif_recours, &eng.contrat())?;
-    let bar = bareme_du_salarie(ctx, &sal, &nat, &fin_periode, caisse, cpf_cdd, majoration)?;
+    let bar = bareme_du_salarie(ctx, &sal, &nat, &eng.contrat().debut(), &fin_periode, caisse, cpf_cdd, majoration, eng.en_apprentissage()?)?;
     let rubriques_bulletin = &bar.rubriques_bulletin;
     // Les jours du contrat, que les plafonds journaliers et les heures d'un cachet multiplient.
     let jours = eng.jours;
@@ -1750,17 +1818,33 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     };
     let plafonnement = plafonnement(ctx, eng, &sal, v)?;
     let limite_csg = bar.limite_abattement_csg.plafonds;
+    // La CSG d'un apprenti ne porte que sur ce qui depasse le plafond de son exoneration, apres le meme abattement : c'est ce
+    // brut-la que l'abattement compte, dans la paie comme sur l'annee ; la part de l'employeur aux garanties collectives y
+    // entre entiere si le brut le depasse, et pas du tout sinon (BOSS, exoneration contrat d'apprentissage, § 110 et sa
+    // derniere remarque : « dépend de l'assujettissement de la rémunération de l'apprenti »).
+    let smic = ctx.smic(&fin_periode)?;
+    let apprenti = crate::apprentissage::exoneration(eng, smic)?;
+    if apprenti.is_some() && sal.statut.dite() == Some(&droit::fiche::Statut::Artiste) {
+        return Err(refus(
+            "PuppetPaie ne fait pas la paie d'un apprenti artiste : aucun texte ne dit quels taux l'Urssaf attend. Si c'est votre cas, écrivez-nous avec « Un problème, une idée ? ». Sinon, choisissez un métier de technicien ou d'administratif, ou une autre nature de contrat.",
+        ));
+    }
+    let brut_csg = match &apprenti {
+        Some(e) => e.soumis_a_la_csg(brut, brut).au_centime(),
+        None => brut,
+    };
     // Le brut, base de calcul de toute assiette ici ; sous deduction forfaitaire specifique, la tranche 1 de la securite
     // sociale se refait sur le brut abattu, une fois l'abattement connu (7.6).
-    let remunerations = droit::plafond::RemunerationsRegularisees::la_meme(brut);
+    let remunerations = droit::plafond::RemunerationsRegularisees { cotisations: brut, brut: brut_csg };
     let plafonnees = droit::plafond::assiettes_plafonnees(remunerations, plafond_urssaf, limite_csg, &bar.tranches_du_plafond, &plafonnement);
     let regularisees = plafonnees.regularisees;
 
-    // 7.3 : la prevoyance dans l'assiette CSG.
-    let (prev, taux_prev) = match bar.rubrique(&PREVOYANCE) {
-        Some(p @ Rubrique { taux_pat: Some(t), .. }) => (p, t.0),
+    // 7.3 : la prevoyance dans l'assiette CSG ; un stagiaire n'en a pas (`bareme::bareme_du_stage`).
+    let prev = match bar.rubrique(&PREVOYANCE) {
+        _ if nat.stage() => None,
+        Some(p @ Rubrique { taux_pat: Some(t), .. }) => Some((p, t.0)),
         _ => {
-            return Err(refus_detaille("Le barème de l'année n'a pas de prévoyance avec un taux patronal : le signaler au développeur.", None, format!(
+            return Err(refus_detaille(socle::du_logiciel!("Le barème de l'année n'a pas de prévoyance avec un taux patronal."), None, format!(
                 "Bareme {}{} : aucune rubrique `prevoyance` avec un taux \
                  patronal. Elle entre dans l'assiette CSG (98,25 % du brut + \
                  part patronale de prevoyance) : sans elle la CSG serait \
@@ -1835,12 +1919,13 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // intermittent, que le bareme dit alors ; ou celle d'un salarie au mois, `regularisees`, la tranche que sa cotisation
     // prend), ou le brut quand le bareme le dit. Une autre assiette ne se lit pas ici : la ligne de la prevoyance se pose
     // sur cette base (plus bas).
-    let base_prevoyance = match prev.base {
-        Some(Assiette::T1Journaliere) if !nat.mensuelle() => brut.min(t1_du_contrat(plafond_journalier.ok_or_else(|| socle::fichiers::absent("plafond_journalier"))?)),
-        Some(Assiette::T1Mensuelle) if nat.mensuelle() => regularisees.t1,
-        Some(Assiette::Brut) => brut,
-        autre => {
-            return Err(refus_detaille("Le barème de l'année porte une prévoyance que le calcul de la CSG ne sait pas lire : le signaler au développeur.", None, format!(
+    let base_prevoyance = match prev.map(|(p, _)| p.base) {
+        None => Montant::ZERO,
+        Some(Some(Assiette::T1Journaliere)) if !nat.mensuelle() => brut.min(t1_du_contrat(plafond_journalier.ok_or_else(|| socle::fichiers::absent("plafond_journalier"))?)),
+        Some(Some(Assiette::T1Mensuelle)) if nat.mensuelle() => regularisees.t1,
+        Some(Some(Assiette::Brut)) => brut,
+        Some(autre) => {
+            return Err(refus_detaille(socle::du_logiciel!("Le barème de l'année porte une prévoyance que le calcul de la CSG ne sait pas lire."), None, format!(
                 "Bareme {} : la ligne `prevoyance` porte l'assiette {:?}, que le calcul de l'assiette CSG ne sait pas lire pour ce contrat.",
                 bar.annee,
                 autre.map(|a| a.nom())
@@ -1850,7 +1935,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // Les lignes des garanties collectives de la paie, posees ici, sur les bases que leurs contributions prennent dans
     // l'assiette de la CSG (`ligne_de_garantie`) : la boucle des cotisations (7.7) les pose telles quelles, et la limite de
     // la prevoyance (7.5 quater) compte ce qu'elles versent (`contributions_aux_garanties`).
-    let mut lignes_des_garanties = vec![ligne_de_garantie(prev, base_prevoyance)?];
+    let mut lignes_des_garanties = prev.iter().map(|(p, _)| ligne_de_garantie(p, base_prevoyance)).collect::<R<Vec<_>>>()?;
     // Les autres garanties de prevoyance, sur une tranche 2 : leur part patronale entre aussi dans l'assiette (les
     // contributions de l'employeur aux garanties collectives, CSS L136-1-1 : plus bas). Ce sont les lignes que la pile
     // range avec la prevoyance (`Pile::garanties_de_prevoyance`), toutes couches comprises : la tranche B d'un cadre
@@ -1869,7 +1954,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
             None
         };
         let Some(base_t2) = base_t2 else {
-            return Err(refus_detaille("Le barème de l'année porte une prévoyance que le calcul de la CSG ne sait pas lire : le signaler au développeur.", None, format!(
+            return Err(refus_detaille(socle::du_logiciel!("Le barème de l'année porte une prévoyance que le calcul de la CSG ne sait pas lire."), None, format!(
                 "Bareme {} : la ligne de prevoyance `{}` porte l'assiette \
                  `{}`, que le calcul de l'assiette CSG ne sait pas lire. Sa \
                  part patronale doit y entrer : sans elle la CSG serait \
@@ -1914,10 +1999,19 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         } else {
             Montant::ZERO
         };
+        let garanties = match prev {
+            Some((_, taux)) => base_prev.fois_taux(taux) + base_prev_t2,
+            None => Montant::ZERO,
+        };
+        let csg = match &apprenti {
+            Some(e) if e.csg_due(brut) => bar.assiette_csg(e.au_dela(montant, brut), brut_csg, abattue_csg) + garanties,
+            Some(_) => Montant::ZERO,
+            None => bar.assiette_csg(montant, brut, abattue_csg) + garanties,
+        };
         Assiettes {
             brut: montant,
             brut_cs: if cs { montant } else { Montant::ZERO },
-            csg: (bar.assiette_csg(montant, brut, abattue_csg) + base_prev.fois_taux(taux_prev) + base_prev_t2).au_centime(),
+            csg: csg.au_centime(),
             x115: (montant * maj115).au_centime(),
             x110: (montant * maj110).au_centime(),
             dfs: None,
@@ -1942,15 +2036,14 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     let mut abattue_appliquee = abattue_csg;
     if brut.est_nul() {
         match par_rubrique.first_mut() {
-            Some(premiere) => premiere.csg = (premiere.csg + contributions - bar.abattement_de(abattue_csg)).au_centime(),
-            None => abattue_appliquee = Montant::ZERO,
+            Some(premiere) if apprenti.is_none() => premiere.csg = (premiere.csg + contributions - bar.abattement_de(abattue_csg)).au_centime(),
+            Some(_) | None => abattue_appliquee = Montant::ZERO,
         }
     }
     let zero = Montant::ZERO;
     let base_csg = par_rubrique.iter().fold(zero, |a, b| a + b.csg);
 
-    // 7.5 : le SMIC retenu pour la DSN, en montant unitaire des sa lecture dans le contexte (`Contexte::smic`).
-    let smic = ctx.smic(&fin_periode)?;
+    // 7.5 : le SMIC retenu pour la DSN, au SMIC horaire lu plus haut (`Contexte::smic`).
     let heures_annexes = lb.iter().fold(Heures::ZERO, |a, l| a + l.heures_annexes);
     // Le plafond d'un intermittent : ses heures, dans la limite des heures d'un cachet par jour du contrat.
     let heures = if nat.mensuelle() { Heures::ZERO.max(heures_annexes) } else { heures_annexes.min(jours * bar.heures_par_cachet) };
@@ -2050,7 +2143,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         brut_abattu = brut_abattu.map(|s| s + prevoyance_reintegree);
         // Les tranches se refont sur la base de calcul des cotisations, regularisees comme elle (BOSS, assiette generale,
         // § 1220 ; `droit::plafond::RemunerationsRegularisees`) ; l'abattement de la CSG reste celui du brut (7.4).
-        let refaites = droit::plafond::assiettes_plafonnees(droit::plafond::RemunerationsRegularisees { cotisations: cotise, brut }, plafond_urssaf, limite_csg, &bar.tranches_du_plafond, &plafonnement);
+        let refaites = droit::plafond::assiettes_plafonnees(droit::plafond::RemunerationsRegularisees { cotisations: cotise, brut: brut_csg }, plafond_urssaf, limite_csg, &bar.tranches_du_plafond, &plafonnement);
         let regularisees = refaites.regularisees;
         (refaites, regularisees)
     };
@@ -2174,7 +2267,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         // `pss_periode` : l'assiette du forfait de sante (rubrique `mutuelle`, base 18 du bloc 79), le plafond de la
         // periode sans la correction du temps partiel (`plafond_de_la_sante`). Les tranches (`t1_mensuelle`...) suivent,
         // elles, le plafond corrige, regularisees sur l'annee (`regularisees`).
-        bases.insert(Assiette::PssPeriode, pss_sante.ok_or_else(|| refus("le plafond de la santé d'un contrat payé au mois manque : le signaler au développeur"))?);
+        bases.insert(Assiette::PssPeriode, pss_sante.ok_or_else(|| refus(socle::du_logiciel!("Le plafond de la santé d'un contrat payé au mois manque.")))?);
         bases.insert(Assiette::T1Mensuelle, regularisees.t1);
         // Le FNAL plafonne d'un permanent declare a la caisse (CDD de moins de douze mois d'un
         // artiste) : seul le montant plafonne se majore (lettre circulaire Acoss 2013-019, annexe 1, R2), comme
@@ -2233,7 +2326,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
             // limite du plafond, regularise sur l'annee quand la paie se regularise, le brut abattu etant la base de
             // calcul des cotisations qu'elle compte (BOSS, assiette generale, § 1220 ;
             // `droit::plafond::RemunerationsRegularisees`).
-            let remunerations = droit::plafond::RemunerationsRegularisees { cotisations: s, brut };
+            let remunerations = droit::plafond::RemunerationsRegularisees { cotisations: s, brut: brut_csg };
             let t1 = droit::plafond::assiettes_plafonnees(remunerations, plafond_ss, limite_csg, &bar.tranches_du_plafond, &plafonnement).regularisees.t1;
             bases.insert(Assiette::BrutPlafonneDfs, t1);
             bases.insert(Assiette::BrutX115PlafonneDfs, majoree(t1, s, x115));
@@ -2253,16 +2346,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
             lignes.push(l);
             continue;
         }
-        let mut cle_base = base_de(r)?;
-        if let Some(d) = &dfs {
-            // Une rubrique abattue s'assoit sur le brut abattu ; ses assiettes majorees aussi (Acoss 2013-019, R6). Une
-            // assiette plafonnee n'a de forme abattue que sous le plafond d'un intermittent.
-            if d.rubriques.contains(&id) {
-                if let Some(abattue) = cle_base.abattue().filter(|a| bases.contains_key(a)) {
-                    cle_base = abattue;
-                }
-            }
-        }
+        let cle_base = assiette_de_la_ligne(r, dfs.as_ref(), |a| bases.contains_key(&a))?;
         // Une cotisation du bareme se paie sur des euros : une assiette en heures (`Assiette::en_heures`), d'ou que vienne
         // la ligne (bareme livre, prevoyance conventionnelle, surcouche de la compagnie), ne se cotise pas, et une paie
         // validee relit la base de chacune de ses lignes en euros (`BaseDeCotisation::relue`).
@@ -2414,10 +2498,25 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         tot_pat -= rg.montant;
     }
 
+    // L'exoneration des cotisations de l'apprenti, sur les lignes calculees (7.7).
+    if let Some(e) = &apprenti {
+        let (exonere, ligne) = crate::apprentissage::exonere_de_la_paie(e, &lignes)?;
+        if let Some(l) = ligne {
+            tot_sal += l.montant_sal;
+            lignes.push(l);
+        }
+        bases.insert(Assiette::ApprentiExonere, exonere);
+        // Sous onze salaries, sa remuneration n'est soumise ni a la taxe d'apprentissage (C. trav. L. 6241-1-1, I) ni a la taxe
+        // sur les salaires (BOSS, exoneration contrat d'apprentissage, § 110, remarque).
+        if !ctx.effectif()?.onze(fin_periode.annee()) {
+            bases.insert(Assiette::ApprentiSansTaxes, brut);
+        }
+    }
+
     // 7.9 bis : les heures en plus d'un salarie paye au mois (`heures_en_plus`) : la reduction de cotisations salariales,
     // la deduction patronale, et le net exonere d'impot, que la remuneration nette fiscale ne prend pas.
     let mois_paye = fin_periode.mois_civil();
-    let heures_en_plus = crate::heures_en_plus::apres_les_cotisations(ctx, &bar, &lb, &lignes, brut, abattue_appliquee, tot_pat, || {
+    let heures_en_plus = crate::heures_en_plus::apres_les_cotisations(ctx, &bar, &lb, &lignes, brut, abattue_appliquee, apprenti.as_ref(), tot_pat, || {
         crate::conges::exonere_des_mois_anterieurs(ctx, v, mois_paye)
     })?;
     let mut exonere = Montant::ZERO;
@@ -2491,7 +2590,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     if doit_la_csg && !lignes.iter().any(|l| l.est(&droit::forme_bareme::CSG_CRDS_ND)) {
         return Err(socle::echec::cle(
             format!(
-                "{} : le barème {} de son contrat n'a pas la ligne de la CSG et de la CRDS non déductibles, que la rémunération nette fiscale (S21.G00.50.002) réintègre. Rien n'est calculé : le signaler au développeur.",
+                socle::du_logiciel!("{} : le barème {} de son contrat n'a pas la ligne de la CSG et de la CRDS non déductibles, que la rémunération nette fiscale (S21.G00.50.002) réintègre. Rien n'est calculé."),
                 eng.qui(),
                 bar.annee
             ),
@@ -2511,9 +2610,19 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         // mois.
         let retabli = brut - lb.iter().filter(|l| l.retabli).fold(Montant::ZERO, |a, l| a + l.montant);
         let chomage = cotise + reintegres - lb.iter().filter(|l| l.dsn_bloc52.is_some() && l.soumis).fold(Montant::ZERO, |a, l| a + l.montant);
-        (base_51, retabli, chomage)
+        // Un stagiaire ne cotise pas au chomage : 002 a « 0.00 » (fiche net-entreprises 1332,
+        // `atelier/reference/sources/apprentissage-et-stages/net-entreprises-fiche1332-declarer-un-stagiaire-20250322.txt`).
+        (base_51, retabli, if nat.stage() { Montant::ZERO } else { chomage })
     };
     let tp = plafond_temps_partiel(&ctx.entreprise, eng, &sal)?;
+    // La remuneration nette fiscale, et ce qu'elle laisse de cote du salaire d'un apprenti ou de la gratification d'un
+    // stagiaire (CGI 81 bis, la meme limite annuelle : `apprentissage::non_imposable`).
+    let mut net_imposable = brut - tot_sal + hors_assiette_imposable + reintegrations(&lignes) - exonere;
+    if apprenti.is_some() || nat.stage() {
+        let part = crate::apprentissage::non_imposable(ctx, net_imposable, mois_paye, || crate::conges::non_imposable_des_mois_anterieurs(ctx, v, mois_paye))?;
+        net_imposable -= part;
+        bases.insert(Assiette::ApprentiNonImposable, part);
+    }
     let mut paie = Paie::nouveau(eng.clone(), sal, spec, brut, base_csg, plafond, plafond_urssaf, abattue_appliquee, smic, heures, tp);
     let p = paie.ecrire();
     p.heures_absence = -lb.iter().filter(|l| l.heures_annexes < Heures::ZERO).fold(Heures::ZERO, |a, l| a + l.heures_annexes);
@@ -2522,8 +2631,9 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     p.total_sal = tot_sal;
     p.net_a_payer = net;
     p.net_social = brut - tot_sal + hors_assiette_revenu;
-    p.net_imposable = brut - tot_sal + hors_assiette_imposable + reintegrations(&p.lignes) - exonere;
-    p.cout_employeur = brut + tot_pat;
+    p.net_imposable = net_imposable;
+    // La gratification d'un stagiaire dans la franchise se paie sans etre au brut soumis.
+    p.cout_employeur = brut + tot_pat + gratification_exoneree(&lb).into_iter().sum::<Montant>();
     p.bases = bases
         .into_iter()
         .map(|(a, m)| (a, BaseDeCotisation::Montant(m)))
@@ -2561,6 +2671,12 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         (None, _) => None,
     };
     Ok((paie, annee))
+}
+
+/// La gratification d'un stagiaire que les lignes `lb` paient dans la franchise (`RubriqueDuMois::GratificationDeStage`) ;
+/// `None` : aucune n'en est une.
+fn gratification_exoneree(lb: &[LigneBrut]) -> Option<Montant> {
+    lb.iter().filter(|l| droit::catalogue::RubriqueDuMois::GratificationDeStage.nomme(&l.code)).map(|l| l.montant).reduce(|a, b| a + b)
 }
 
 /// L'ANNEE DE PART ET D'AUTRE D'UNE PERIODE (`calculer_periode`), quand elle se regularise ou que sa retraite se compte
@@ -2665,7 +2781,8 @@ fn plafonnement(ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, v: &Va
 /// Une paie de technicien intermittent ne porte que la tranche 1 de la securite sociale, sur sa base de calcul des
 /// cotisations (`brut_plafonne` ; sous deduction forfaitaire specifique, le brut abattu et `brut_plafonne_dfs`, ceux que
 /// la DSN declare en base 02 : `dsn::cle_abattue`), et sa part abattue de la CSG, sur son brut. Une paie ecrite se relit
-/// avec ce qu'elle a applique, quel qu'il soit, et la paie suivante rattrape l'ecart (§ 1230).
+/// avec ce qu'elle a applique, quel qu'il soit, et la paie suivante rattrape l'ecart (§ 1230). La paie d'un apprenti n'y compte,
+/// pour la CSG, que son brut soumis a la CSG (`apprentissage::brut_de_la_csg`).
 pub(crate) fn ajouter_a_l_annee(annee: &mut droit::plafond::AnneeAnterieure, p: &Paie) -> R<()> {
     // LES RAPPELS DE SALAIRE VERSES AVEC LA PAIE, d'un mois de la meme annee, entrent dans la masse au mois de leur
     // versement : « L'employeur fait masse, à chaque échéance de cotisations, des sommes dues au titre des périodes de
@@ -2698,7 +2815,7 @@ pub(crate) fn ajouter_a_l_annee(annee: &mut droit::plafond::AnneeAnterieure, p: 
         };
         // La base de calcul des cotisations que la paie porte (`Paie::base_des_cotisations`) ; le brut, que compte la part
         // abattue de la CSG.
-        let remunerations = droit::plafond::RemunerationsRegularisees { cotisations: p.base_des_cotisations()?, brut: p.brut };
+        let remunerations = droit::plafond::RemunerationsRegularisees { cotisations: p.base_des_cotisations()?, brut: crate::apprentissage::brut_de_la_csg(p)? };
         annee.ajouter(droit::plafond::PorteesParLaPaie::Toutes, remunerations, p.plafond_urssaf, appliquees);
         return Ok(());
     }
@@ -2708,7 +2825,7 @@ pub(crate) fn ajouter_a_l_annee(annee: &mut droit::plafond::AnneeAnterieure, p: 
         (p.base_des_cotisations()?, lue(Assiette::BrutPlafonne)?)
     };
     let appliquees = droit::plafond::Regularisees { t1, abattue_csg: p.part_abattue_csg, ..droit::plafond::Regularisees::ZERO };
-    let remunerations = droit::plafond::RemunerationsRegularisees { cotisations, brut: p.brut };
+    let remunerations = droit::plafond::RemunerationsRegularisees { cotisations, brut: crate::apprentissage::brut_de_la_csg(p)? };
     annee.ajouter(droit::plafond::PorteesParLaPaie::SecuriteSociale, remunerations, p.plafond_urssaf, appliquees);
     Ok(())
 }
@@ -2749,7 +2866,7 @@ pub(crate) fn contributions_aux_garanties(lignes: &[LigneCotisation], garanties:
 fn ligne_de_garantie(r: &Rubrique, base: Montant) -> R<LigneCotisation> {
     if r.complement.is_some() || r.cet_si_depasse.is_some() {
         return Err(refus(format!(
-            "La garantie « {} » du barème a un taux qui dépend de la rémunération : le calcul ne sait pas la poser. Le signaler au développeur.",
+            socle::du_logiciel!("La garantie « {} » du barème a un taux qui dépend de la rémunération : le calcul ne sait pas la poser."),
             r.id.as_str()
         )));
     }
@@ -2798,7 +2915,7 @@ fn assiette_de_l_annee(p: &Paie, a: Assiette, lue_par: &str) -> R<Montant> {
     let periode = p.engagement.periode_payee()?;
     let b = p.bases.get(&a).ok_or_else(|| {
         refus(format!(
-            "{} : sa paie du {} au {} ne dit pas son assiette « {} », que {}. Le signaler au développeur.",
+            socle::du_logiciel!("{} : sa paie du {} au {} ne dit pas son assiette « {} », que {}."),
             p.engagement.qui(),
             periode.debut().jj_mm_aaaa(),
             periode.fin().jj_mm_aaaa(),

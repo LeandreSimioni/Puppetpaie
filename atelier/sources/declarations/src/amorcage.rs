@@ -68,7 +68,7 @@ struct Motif {
 
 fn motifs_de_la_norme() -> R<std::sync::Arc<Base>> {
     static CACHE: std::sync::OnceLock<std::sync::Arc<Base>> = std::sync::OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/amorcage-base.json"), "Les motifs d'amorçage livrés avec le logiciel ne se lisent pas : le signaler au développeur.", Ok)
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/amorcage-base.json"), socle::du_logiciel!("Les motifs d'amorçage livrés avec le logiciel ne se lisent pas."), Ok)
 }
 
 /// Le libelle du motif ; un motif que la norme ne connait pas refuse en le nommant.
@@ -171,6 +171,7 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
     let e = &paie.engagement;
     let s = &paie.salarie;
     let ent = &ctx.entreprise;
+    ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, Some(e.contrat().debut()), [&paie.salarie.id], paie.spectacle.as_ref().map(|s| &s.cle))?;
     crate::dsn::exiges(ent, std::iter::once(&paie.salarie), paie.declaree_a_la_caisse_des_conges()?)?;
     let constitution = match o.date_constitution {
         Some(j) => j,
@@ -182,7 +183,8 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
     // que l'amorcage ne declare pas, et aucun texte depose ne dit qu'un amorcage les attend (la fiche de codification
     // de la CASC-SVP, `casc-svp-fiche-codification-dsn-202606.txt`, ne parle que de la mensuelle). Les blocs 15 et 70
     // lisent ce meme fait.
-    let du_contrat = crate::dsn::CompagnieDuContrat::amorcage(ent);
+    let effectifs = ctx.effectif()?;
+    let du_contrat = crate::dsn::CompagnieDuContrat::amorcage(ent, &effectifs);
     let remplace = o.remplace;
 
     // La version de la norme d'un signalement suit le jour ou il est constitue (`norme-dsn-base.json`, une inference).
@@ -274,7 +276,7 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
     }
 
     // ------------------------------------------------------------ S21 individu
-    crate::dsn::bloc_individu(&mut f, s, true)?;
+    crate::dsn::bloc_individu(&mut f, NATURE, s, true, e.formation_en_cours()?)?;
     crate::ntt::poser_ntt(&mut f, ent, s, crate::changements_individu::derniere_declaree(ctx, compagnie, &paie.salarie, &e.contrat().debut(), departs)?.as_ref())?;
 
     // ------------------------------------------------------------ S21 contrat

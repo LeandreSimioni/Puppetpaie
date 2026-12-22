@@ -52,7 +52,7 @@ const LOGICIEL_D_EXPORT: Legende = dit("Logiciel du comptable", "le logiciel du 
 
 /// Une lecture des Exports, sans charge : un rang de l'ecran des exports se deplie sur elle.
 const fn lecture(route: Route, geste: &'static str, rend: &'static str) -> Fiche {
-    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, refus: &[OPERATION], acte: Acte::Lit, phrase: 0, ecran: Ecran::Lecture, pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee }
+    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, refus: &[OPERATION], acte: Acte::Lit, phrase: 0, ecran: Ecran::Lecture }
 }
 
 /// Un geste des Exports : un ecran des exports le rend.
@@ -63,7 +63,6 @@ pub const ROUTES: &[Fiche] = &[
     Fiche {
         charge: &ChargeDossierFormes::CHARGE,
         ecran: Ecran::Rendu(Place::Exports),
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         ..lecture(Route::ExportsEcran, "L'écran des exports : ce qu'on envoie, ce qu'on paie, ce qu'on garde.", "un rang par besoin, son nom et ce qu'on y trouve, chacun se dépliant sur sa lecture : chaque besoin des états que la compagnie a (exports-periodes : le comptable, les salaires, les caisses, les contributions de l'année, ce qu'on garde), les papiers d'un salarié (dossier-formes, le salarié dit coché), les heures d'un intermittent (droits)")
     },
     Fiche {
@@ -73,7 +72,6 @@ pub const ROUTES: &[Fiche] = &[
     Fiche {
         charge: &ChargeDesEtats::CHARGE,
         exemple: r#"{"besoin":"salaires"}"#,
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         ..lecture(Route::ExportsPeriodes, "Dire ce qui s'exporte pour un besoin : ses états, leurs périodes et formats.", "l'écran des états du besoin : l'état ouvert (celui que la charge dit, sinon le premier du besoin), ses cases (période, regroupement, logiciel du comptable et analytique, format quand aucun logiciel ne le fixe, coordonnées), montrant ce que la charge en dit, sinon ce qu'il propose et le logiciel retenu, et relues à chaque case changée ; ce que le plan comptable ne tient pas dans le format du logiciel ; son aperçu (exporter-apercu) et le geste qui l'écrit (exporter), qui partent avec les cases et portent ce qu'elles montrent (valeurs) ; sous eux, les libellés trop longs pour le format, quand il y en a, en un rang qui se déplie sur libelles-courts, puis, le besoin ouvert sans état dit, chacun de ses autres états, ce qu'il porte, en un rang qui se déplie sur lui ; aucun mois payé : rien à exporter")
     },
     Fiche {
@@ -83,7 +81,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"annee":2025,"vire_le":"2026-11-02","montant":"1.12"}"#,
         rend: "la régularisation notée : année, mois, montant, calculé, vire_le",
         refus: &[OPERATION, FORME, MANQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         // `exporter` la rend en geste, une annee par geste, dans la regularisation CASC-SVP.
@@ -96,7 +93,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"etat":"livre-de-paie","periode":"2026-11","regroupement":"salarie","format":"csv"}"#,
         rend: "l'état, et le fichier écrit (fichier_ecrit : celui du livre ou du tableau, et sa boîte : le télécharger, ou ouvrir son dossier ; pour l'état des virements, avec lui le fichier pour la banque, avec : le télécharger) ; l'écran de ce qu'il dit et de son tableau (la régularisation CASC-SVP : ses étapes, ses gestes, dont l'envoi, une date par année ; encarts : chaque paie restée hors du journal comptable, avec la case qui la règle, remplir), qui se pose sous les gestes de l'écran des états (apres : poser_dessous) ; les écritures comptables écrites retiennent le logiciel du comptable et l'analytique qu'elles disent (config/compta.json ; rien de dit : aucun logiciel), que l'écran des états propose ensuite",
         refus: &[OPERATION, MANQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         // `apercu` la rend aussi en geste, sous le mois : « Préparer les virements » (`geste_des_virements`).
@@ -109,7 +105,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"etat":"livre-de-paie","periode":"2026-11","regroupement":"salarie","format":"csv"}"#,
         rend: "ce que rend exporter, sans fichier écrit : l'état, l'écran de ce qu'il dit et de son tableau, qui se pose sous les gestes de l'écran des états (apres : poser_dessous)",
         refus: &[OPERATION, MANQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         // L'ecran des etats (`exports-periodes`) la rend en geste, « Aperçu ».
@@ -125,7 +120,6 @@ pub const ROUTES: &[Fiche] = &[
             Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain au moment de l'envoi ; rien n'est écrit" },
             OPERATION,
         ],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Engage,
         phrase: 0,
         ecran: GESTE,
@@ -137,7 +131,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"mois":"2026-11"}"#,
         rend: "phrase (ce que vaut ce compte), et l'écran : la liste des intermittents dont un engagement est connu ; celui choisi, son rang (son nom et sa fenêtre, ses comptes, où il en est, ses notes) et le tableau du mois",
         refus: &[OPERATION, FORME],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         // Un rang de l'ecran des exports se deplie sur elle.
@@ -154,7 +147,6 @@ pub const ROUTES: &[Fiche] = &[
             Refus { classe: Classe::BoiteAbsente, corriger: "poser la boîte courriel (Configuration, Mots de passe)" },
             Refus { classe: Classe::Refuse, corriger: "la date du virement fait, ou l'année que la phrase nomme ; rien n'est parti" },
         ],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Engage,
         phrase: 0,
         // `exporter` la rend en geste dans la regularisation CASC-SVP, la boite posee : une date par annee.
@@ -724,7 +716,7 @@ fn offerte<T: std::fmt::Display>(cle: &'static str, dite: Option<T>, offerts: &[
 fn case_de_la_charge(charge: &crate::declaration::ChargeDuType, cle: &'static str, valeur: Option<socle::ecriture::ValeurDeCase>) -> R<crate::fiches::CaseDeLaFiche<&'static str>> {
     match charge.champs.iter().find(|c| c.champ.nom == cle) {
         Some(c) => Ok(crate::fiches::CaseDeLaFiche::de_la_boite(cle, c.champ.libelle, c.champ.forme, "", valeur)),
-        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la charge n'a pas de champ « {} ».", cle))),
+        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La charge n'a pas de champ « {} »."), cle))),
     }
 }
 
@@ -1362,7 +1354,7 @@ fn envoyer_dossier(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Pr
     // Un dossier construit pour partir est ecrit : un fichier par salarie.
     let fichiers = &d.ecrit.0;
     if fichiers.len() != d.salaries.len() {
-        return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : le dossier à envoyer a {} fichiers pour {} salariés.", fichiers.len(), d.salaries.len())));
+        return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Le dossier à envoyer a {} fichiers pour {} salariés."), fichiers.len(), d.salaries.len())));
     }
     let mut messages: Vec<Message<droit::contexte::IdSalarie>> = Vec::new();
     let adresses = adresses_de(ctx, &d.salaries)?;
@@ -1536,7 +1528,7 @@ fn casc_envoyer(ctx: &Contexte, c: ChargeCasc, motdepasse: Option<&socle::secret
             .iter()
             .find(|(k, _)| *k == a)
             .map(|(_, d)| *d)
-            .ok_or_else(|| socle::echec::a_la_cle("Défaut du logiciel : une année régularisée n'a pas la date de son virement.", "annee", a).reclasser(Classe::DefautDuLogiciel))
+            .ok_or_else(|| socle::echec::a_la_cle(socle::du_logiciel!("Une année régularisée n'a pas la date de son virement."), "annee", a).reclasser(Classe::DefautDuLogiciel))
     };
     let annees = r.annees.iter().map(|a| Ok(journal::AnneeCasc { annee: a.annee, vire_le: date_de(a.annee)?, montant: a.cotisation })).collect::<R<Vec<_>>>()?;
     let mut detail = journal::DetailCasc {
@@ -1693,6 +1685,10 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
     }
     let mut phrases = Vec::new();
     if let Some(cle) = &c.salarie {
+        // Des droits comptes sans la date que la fiche porte seraient faux : elle se redit d'abord.
+        if ctx.salarie_brut(cle).is_some_and(|f| droit::fiche::porte_un_illisible(f.anniversaire_droits.as_deref())) {
+            return Err(socle::echec::erreur(socle::echec::Classe::ValeurARedire, format!("La date anniversaire des droits de {} ne se lit plus : la saisir de nouveau.", nom_de(cle))));
+        }
         let anniv = anniversaire_configure(ctx, cle)?;
         let a = position_droits(ctx, ctx.lu.catalogues()?, cle, &engs, anniv, None)?;
         let p = &a.position;

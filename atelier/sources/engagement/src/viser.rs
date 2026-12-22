@@ -14,7 +14,7 @@ use crate::ligne::{QuantiteDeLigne, RangDeLigne, TauxDeLigne};
 use crate::saisie::{Carte, RangDansLeMois, VueDuMois};
 use crate::variables::VariablesDeLaCompagnie;
 use droit::catalogue::Catalogues;
-use droit::contexte::{Contexte, RienNAttend};
+use droit::contexte::Contexte;
 use socle::echec::Echec;
 use socle::grandeurs::{Coefficient, Montant, MontantUnitaire};
 use socle::mois::Mois;
@@ -246,9 +246,9 @@ fn preparee(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, avec_provisoire
 
 /// Les paies du calcul de la saisie `d`, une par engagement, dans son ordre, chaque carte validee avec sa paie ecrite,
 /// comme l'ecran (`etats::avec_les_paies_ecrites`).
-fn paies_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &VueDuMois, rien_n_attend: RienNAttend) -> R<Vec<Paie>> {
+fn paies_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &VueDuMois) -> R<Vec<Paie>> {
     let d = crate::etats::avec_les_paies_ecrites(&ctx.lu, d).map_err(RefusVisee::Calcul)?;
-    Ok(crate::charger_donnees(ctx, compagnie, &d, crate::LectureDesCartes::Saisie, &[], rien_n_attend).map_err(RefusVisee::Calcul)?.paies)
+    Ok(crate::charger_donnees(ctx, compagnie, &d, crate::LectureDesCartes::Saisie, &[]).map_err(RefusVisee::Calcul)?.paies)
 }
 
 /// La ligne `k` de l'engagement `i` de la saisie `data` (telle que la carte l'ecrit) se vise (`lignes_qui_se_visent`) ;
@@ -265,13 +265,13 @@ fn la_ligne_se_vise(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, k: Rang
 }
 
 /// Les paies de la saisie `data` ou la ligne `k` de l'engagement `i` a un taux nul : la carte sans cette ligne.
-fn sans_la_ligne(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: RangDansLeMois, k: RangDeLigne, rien_n_attend: RienNAttend) -> R<Vec<Paie>> {
+fn sans_la_ligne(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: RangDansLeMois, k: RangDeLigne) -> R<Vec<Paie>> {
     let mut d = data.clone();
     let mois = d.mois;
     if let Some(case) = ligne_de(engagement_de(&mut d, i)?, k, mois)?.taux_saisi_mut() {
         *case = Some(MontantUnitaire::ZERO);
     }
-    paies_de(ctx, compagnie, &d, rien_n_attend)
+    paies_de(ctx, compagnie, &d)
 }
 
 /// La `cible` de la paie de l'engagement `i` : le calcul du mois rend une paie par engagement de la saisie, dans son ordre.
@@ -296,14 +296,14 @@ fn part(paies: &[Paie], sans: Option<&[Paie]>, i: RangDansLeMois, cible: Cible) 
 
 /// D'OU L'ON PART : chacune des `cibles` de l'engagement `i` (`ligne` : `None`, la carte ; sinon ce que cette ligne y
 /// ajoute), telle que la saisie `data` la calcule aujourd'hui. Rien ne s'ecrit, aucun taux provisoire ne se pose.
-pub fn depart(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: RangDansLeMois, ligne: Option<RangDeLigne>, cibles: &[Cible], rien_n_attend: RienNAttend) -> R<Vec<Montant>> {
+pub fn depart(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: RangDansLeMois, ligne: Option<RangDeLigne>, cibles: &[Cible]) -> R<Vec<Montant>> {
     if let Some(k) = ligne {
         la_ligne_se_vise(ctx, data, i, k)?;
     }
     let data = preparee(ctx, data, i, false)?;
-    let paies = paies_de(ctx, compagnie, &data, rien_n_attend)?;
+    let paies = paies_de(ctx, compagnie, &data)?;
     let sans = match ligne {
-        Some(k) => Some(sans_la_ligne(ctx, compagnie, &data, i, k, rien_n_attend)?),
+        Some(k) => Some(sans_la_ligne(ctx, compagnie, &data, i, k)?),
         None => None,
     };
     cibles.iter().map(|&c| part(&paies, sans.as_deref(), i, c)).collect()
@@ -322,20 +322,20 @@ pub struct CeQueChangeLaFacture {
     pub cotisations: Montant,
 }
 
-pub fn la_facture(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: RangDansLeMois, k: RangDeLigne, rien_n_attend: RienNAttend) -> R<CeQueChangeLaFacture> {
+pub fn la_facture(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: RangDansLeMois, k: RangDeLigne) -> R<CeQueChangeLaFacture> {
     let data = preparee(ctx, data, i, false)?;
     let facture = |f: Option<MontantUnitaire>| -> R<Vec<Paie>> {
         let mut d = data.clone();
         let mois = d.mois;
         let frais = ligne_de(engagement_de(&mut d, i)?, k, mois)?.frais_mut().ok_or_else(|| refus("Seule une ligne de frais garde une facture."))?;
         frais.facture_partout(f);
-        paies_de(ctx, compagnie, &d, rien_n_attend)
+        paies_de(ctx, compagnie, &d)
     };
     let sans = facture(None)?;
     // Le taux de la ligne, tel que le calcul l'a pris (celui de la convention quand la carte le laisse vide) : la facture
     // qui le couvre justifie tout ce que la ligne paie. Sans taux, la ligne ne paie rien, et la facture ne change rien.
     let p = i.dans(&sans).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
-    let calculee = p.engagement.lignes.iter().filter(|x| x.marques().is_some_and(|m| m.rang == Some(k))).find_map(|x| x.frais()).ok_or_else(|| refus("le calcul du mois n'a pas cette ligne de frais : le signaler au développeur"))?;
+    let calculee = p.engagement.lignes.iter().filter(|x| x.marques().is_some_and(|m| m.rang == Some(k))).find_map(|x| x.frais()).ok_or_else(|| refus(socle::du_logiciel!("Le calcul du mois n'a pas cette ligne de frais.")))?;
     let taux = calculee.marques.taux_saisi.or(calculee.taux);
     let avec = match taux {
         Some(t) => facture(Some(t))?,
@@ -388,7 +388,7 @@ fn a_l_echelle(catalogues: &Catalogues, e: &mut Carte, mois: Mois, ligne: Option
 /// `vise` a sa `cible` (a ce que la ligne y ajoute). Une ligne de salaire sans taux de la carte en recoit un provisoire ;
 /// le facteur se cherche par approches successives (au plus `TOURS` essais) et le MEILLEUR essai gagne, jamais le
 /// dernier : a egale distance, celui qui ne depasse pas.
-pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: RangDansLeMois, ligne: Option<RangDeLigne>, cible: Cible, vise: Montant, rien_n_attend: RienNAttend) -> R<Visee> {
+pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: RangDansLeMois, ligne: Option<RangDeLigne>, cible: Cible, vise: Montant) -> R<Visee> {
     if !admise(ligne, cible) {
         let mut offertes = Vec::new();
         for c in self::offertes(ligne) {
@@ -408,7 +408,7 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
     let mois = data.mois;
     let data = preparee(ctx, data, i, ligne.is_none())?;
     let sans = match ligne {
-        Some(k) => Some(sans_la_ligne(ctx, compagnie, &data, i, k, rien_n_attend)?),
+        Some(k) => Some(sans_la_ligne(ctx, compagnie, &data, i, k)?),
         None => None,
     };
     let essai = |facteur: Coefficient| -> R<(VueDuMois, Vec<Paie>, Montant)> {
@@ -420,7 +420,7 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
                  (cachet, service, heure, journee...) avec sa quantite ; le taux, lui, peut rester vide.",
             ));
         }
-        let paies = paies_de(ctx, compagnie, &d, rien_n_attend)?;
+        let paies = paies_de(ctx, compagnie, &d)?;
         let atteint = part(&paies, sans.as_deref(), i, cible)?;
         Ok((d, paies, atteint))
     };

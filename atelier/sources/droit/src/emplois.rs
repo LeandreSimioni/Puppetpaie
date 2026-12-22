@@ -59,6 +59,13 @@ pub struct PcsDUneCategorie {
 /// `…annexe10…`, art. 1er). Une liste du texte ; trois ecritures, dites par la forme qui la porte : son nom (`X`,
 /// `VIII` : une rubrique de `rubriques-base.json`, une source), son numero (`8`, `10` : `emplois-base.json`, la
 /// nomenclature de France Travail, ce que la page lit d'un metier : `en_nombre`).
+///
+/// Annexe du règlement d'assurance chômage : celle d'un métier ; aucune pour un emploi permanent du spectacle,
+/// `FicheDuCatalogue::annexe` vide, `Metier::emploi_permanent` ; l'annexe VIII (les ouvriers et techniciens) ou X (les
+/// artistes) dont relève un intermittent. `Viii`, `X` ; écrite par son nom (`X`, `VIII` : l'annexe d'une rubrique,
+/// celle d'une source) ou par son numéro (`8`, `10` : `emplois-base.json`, la nomenclature, un métier rendu,
+/// `emplois::annexe_en_nombre`). Que portent un métier (`Metier::annexe`), la rubrique, une source citée, les annexes
+/// en jeu d'un conseil.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AnnexeChomage {
     #[serde(rename = "VIII")]
@@ -315,6 +322,13 @@ impl<'de> Deserialize<'de> for CodeEmploi {
 
 socle::noms_fermes! {
     /// LA FAMILLE D'UN METIER DU CATALOGUE (`emplois-base.json`), qui groupe le deroulant.
+    //
+    // Famille d'un métier : le groupe d'un métier du catalogue (« Artistes », « Son »…), qui ordonne le déroulant
+    // (`emplois::familles` : les artistes en tête) ; une liste du logiciel (`socle::noms_fermes!`), écrite par son nom
+    // dans `emplois-base.json` et `familles_costume` des clauses ; un métier hors du catalogue n'en a pas
+    // (`Metier::famille`). Que portent un métier du catalogue et celui d'un déroulant, ce que rendent
+    // `metiers-catalogue` et la page de configuration ; « Artistes » et « Cirque et rue » disent l'artiste-interprète
+    // de la 1734.
     FamilleDeMetier, "Famille de métier" {
         AccueilEtBilletterie = "Accueil et billetterie",
         Artistes = "Artistes",
@@ -336,6 +350,30 @@ socle::noms_fermes! {
         Son = "Son",
         TechniquesDuSpectacle = "Techniques du spectacle",
         Telediffusion = "Télédiffusion",
+    }
+}
+
+/// QUAND LA LISTE DE L'ANNEXE 8 D'UNE CONVENTION NOMME UN METIER qu'elle n'a pas nomme a toute date : l'avenant n° 3 du
+/// 8 octobre 2026 remplace les listes 2, 4 et 9 (3097, 3252, 3241) et « entre en vigueur au lendemain de la publication de
+/// son arrêté d'agrément » (art. 2), le 7 decembre 2026 (`arrete-2026-annexe-viii-avenant-3/`). INFERENCE (ecrite) : la
+/// liste d'un contrat est celle de son premier jour, l'annexe ne disant rien d'un contrat en cours ; le jour ou il est
+/// signe, elle dit si le metier peut etre engage a l'annexe 8.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SurLaListe {
+    /// Il y entre ce jour-la.
+    Depuis(Jour),
+    /// Il en sort : le dernier jour ou elle le nomme.
+    JusquAu(Jour),
+}
+
+impl SurLaListe {
+    /// La liste nomme-t-elle le metier pour un contrat dont le premier jour est `embauche` ?
+    fn nomme(&self, embauche: &Jour) -> bool {
+        match self {
+            SurLaListe::Depuis(j) => embauche >= j,
+            SurLaListe::JusquAu(j) => embauche <= j,
+        }
     }
 }
 
@@ -393,6 +431,10 @@ pub struct FicheDuCatalogue {
     /// Les conventions dont le deroulant le montre sans que leur liste de l'annexe 8 le nomme.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub conventions_hors_liste: Option<Vec<Idcc>>,
+    /// IDCC -> le jour ou ce metier entre dans la liste de l'annexe 8 de cette convention, ou le dernier jour ou il y est.
+    /// Une convention de `conventions` qui n'y est pas le nomme a toute date (sauf `conventions_hors_liste`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sur_la_liste: Option<BTreeMap<Idcc, SurLaListe>>,
     /// IDCC -> le classement conventionnel du metier dans cette convention : la ligne de ses grilles (2121, 2412, 3252),
     /// ou la cle de la grille par classement d'une de ses parties (le groupe d'un emploi autre qu'artistique de la
     /// CCNEAC, XI.3 : `minima::Annexe::par_classement`, `Metier::cle_par_classement`).
@@ -574,7 +616,7 @@ impl EmploiFt {
     }
 }
 
-const CATALOGUE_ILLISIBLE: &str = "Le catalogue des métiers livré avec le logiciel ne se lit pas : le signaler au développeur.";
+const CATALOGUE_ILLISIBLE: &str = socle::du_logiciel!("Le catalogue des métiers livré avec le logiciel ne se lit pas.");
 
 /// LA SEULE LECTURE D'`emplois-base.json`.
 pub fn base() -> R<Arc<BaseEmplois>> {
@@ -610,6 +652,11 @@ impl BaseEmplois {
             if f.annexe.is_none() && !code.propre_au_catalogue() {
                 return Err(socle::echec::livree(&BASE, &format!("emplois.{}.annexe", code)));
             }
+            // Une date de liste ne se dit que d'une convention du metier, dont la liste le nomme un jour.
+            let date = |c: &Idcc| f.conventions.iter().flatten().any(|i| i == c) && !f.conventions_hors_liste.iter().flatten().any(|i| i == c);
+            if !f.sur_la_liste.iter().flat_map(|l| l.keys()).all(date) {
+                return Err(socle::echec::livree(&BASE, &format!("emplois.{}.sur_la_liste", code)));
+            }
             // Le complement que la norme impose a sa PCS, et lui seul (CCH-14).
             let impose = f.pcs_ese.complements_de_la_norme();
             let tenu = match (impose, &f.complement_pcs_ese) {
@@ -628,7 +675,7 @@ impl BaseEmplois {
 /// LA SEULE LECTURE DE `nomenclature-emplois-ft.json`.
 pub fn nomenclature() -> R<Arc<Nomenclature>> {
     static CACHE: OnceLock<Arc<Nomenclature>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/nomenclature-emplois-ft.json"), "La nomenclature des emplois France Travail livrée avec le logiciel ne se lit pas : le signaler au développeur.", NomenclatureLue::lue)
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/nomenclature-emplois-ft.json"), socle::du_logiciel!("La nomenclature des emplois France Travail livrée avec le logiciel ne se lit pas."), NomenclatureLue::lue)
 }
 
 /// Premiere lettre en majuscule, le reste en minuscules.
@@ -999,13 +1046,19 @@ impl Metier {
         }
     }
 
-    /// La liste de l'annexe 8 de la convention `idcc` nomme-t-elle ce metier ? Ce n'est pas le deroulant : un metier
+    /// La liste de l'annexe 8 de la convention `idcc` nomme-t-elle ce metier, pour un contrat dont le premier jour est
+    /// `embauche` (`SurLaListe`) ? Ce n'est pas le deroulant : un metier
     /// porte dans `conventions` les conventions dont le deroulant le montre, dont celles qui le portent sans que leur liste
     /// le nomme (`conventions_hors_liste`, et la regle de lecture des listes 6 et 7 dans la `note` de `emplois-base.json`).
     /// Un metier hors catalogue ne dit pas sur quelle liste il est : non. Un emploi permanent (sans annexe) n'est sur
     /// aucune liste : non.
-    pub fn nomme_par_l_annexe8(&self, idcc: &Idcc) -> bool {
-        !self.emploi_permanent() && self.au_catalogue().is_some_and(|f| f.conventions.iter().flatten().any(|c| c == idcc) && !f.conventions_hors_liste.iter().flatten().any(|c| c == idcc))
+    pub fn nomme_par_l_annexe8(&self, idcc: &Idcc, embauche: &Jour) -> bool {
+        !self.emploi_permanent()
+            && self.au_catalogue().is_some_and(|f| {
+                f.conventions.iter().flatten().any(|c| c == idcc)
+                    && !f.conventions_hors_liste.iter().flatten().any(|c| c == idcc)
+                    && f.sur_la_liste.as_ref().and_then(|l| l.get(idcc)).is_none_or(|l| l.nomme(embauche))
+            })
     }
 
     /// Le metier est-il cadre, faute de cle gardee d'une carte qui le dise, dans la convention du contrat `idcc` ? Le
@@ -1343,6 +1396,16 @@ pub fn jours_de_changement(ctx: &Contexte, cle: &IdSalarie, periode: &Periode) -
 /// L'EMPLOI ECRIT : les six champs de l'emploi qu'une carte ecrit a la main, ou qu'un bulletin importe imprime, chacun
 /// seulement quand il est dit. Un emploi qui ne dit rien n'est pas ecrit : sa case est vide (`EmploiEcrit::dit`). Son
 /// libelle lisible n'en est pas un champ : l'engagement le resout (`EmploiEngagement`).
+///
+/// Emploi écrit : les six champs de l'emploi qu'une carte écrit à la main ou qu'un bulletin importé imprime, sans
+/// libellé lisible ; un emploi qui n'en dit aucun n'est pas écrit, sa case est vide, `EmploiEcrit::dit`. La carte le
+/// porte en une case, `engagement::saisie::Carte.emploi`, et un changement de la carte l'écrit entier, `{"case":
+/// "emploi", "valeur": {…}}` ; chacun de ses champs reste un champ de la carte, `saisie::Champ`, qu'un avenant change
+/// et retire seul ; l'import y pose l'emploi qu'un bulletin imprime, `EmploiEngagement.ecrit` ; la validation d'un
+/// contrat d'usage y pose, dans sa propre écriture, celui que la case « Métier » d'une carte sans métier choisi montre,
+/// avec son libellé, `Carte.emploi_affichage`, par un seul chemin, `engagement::emploi_montre` ; un contrat au mois lit
+/// la fiche de son salarié à chaque mois, et une carte validée avant lui la lit aussi, comme elle s'écrivait ; deux
+/// formes de la même carte ne comparent pas leur emploi, `stock::Saisie::emploi_comparable`.
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EmploiEcrit {
@@ -1613,6 +1676,7 @@ impl MetierCree {
                 f.statut = c.statut;
                 f.conventions = c.conventions.clone();
                 f.conventions_hors_liste = c.conventions_hors_liste.clone();
+                f.sur_la_liste = c.sur_la_liste.clone();
             }
             None => {
                 f.annexe = m.annexe();
@@ -1620,6 +1684,7 @@ impl MetierCree {
                 f.statut = m.statut();
                 f.conventions = None;
                 f.conventions_hors_liste = None;
+                f.sur_la_liste = None;
             }
         }
         self.code_declare = Some(code);

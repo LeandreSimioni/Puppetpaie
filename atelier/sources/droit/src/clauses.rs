@@ -638,6 +638,10 @@ forme! {
 forme! {
     /// L'avenant ecrit qui modifie le contrat : au plus tard tant de jours ouvres apres l'accord des parties (3090,
     /// art. 7.1 ; 1285, V.3).
+    ///
+    /// Délai de l'avenant écrit qu'une convention fixe après l'accord des parties : 3090, art. 7.1 ; 1285, V.3 : 15
+    /// jours ouvrés), d'où l'échéance de l'avenant à faire, comptée depuis la validation de la version qu'il fait
+    /// signer (`droit::echeances::avenant_ecrit`.
     pub struct AvenantEcrit {
         pub article: String,
         pub jours_ouvres_apres: socle::date::JoursOuvres,
@@ -650,7 +654,7 @@ forme! {
 /// Le catalogue livre, rangé dans le programme.
 pub fn table() -> R<Arc<Table>> {
     static CACHE: OnceLock<Arc<Table>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/clauses-conventionnelles-base.json"), "Les clauses conventionnelles livrées ne se lisent pas : le signaler au développeur.", Ok)
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/clauses-conventionnelles-base.json"), socle::du_logiciel!("Les clauses conventionnelles livrées ne se lisent pas."), Ok)
 }
 
 /// Une clause que la convention laisse a la loi n'est pas aussi relevee. Rangé dans le programme, le catalogue ne
@@ -818,6 +822,10 @@ pub struct Profil {
 
 /// CE QUE LA CONVENTION `idcc` DIT DE LA CATEGORIE D'UN METIER NON CADRE (40.003 = 04), et d'ou : la seule lecture de
 /// la categorie d'un non-cadre, que lisent les clauses (`profil`) et la DSN (`emplois::Metier::statut_non_cadre`).
+///
+/// La catégorie d'un métier non cadre selon le texte de la convention de l'engagement : 2642 IV.1, 3090 tableau des
+/// niveaux, 1285 XI.3.1), seule lecture que suivent le profil, le bulletin et la DSN 40.002
+/// (`clauses::categorie_du_non_cadre`.
 pub struct LectureDuNonCadre {
     pub categorie: CategorieConventionnelle,
     pub dit: String,
@@ -978,6 +986,11 @@ fn categorie_du_classement(s: crate::fiche::StatutConventionnel) -> Option<Categ
 /// Le preavis de la convention, en mois de salaire. `mois` vaut `None` quand la convention ne dit rien -- pas relevee, ou
 /// pas de categorie -- et `pourquoi` le dit ; 0 quand le motif n'ouvre pas de preavis ; `jours` pour un preavis dit en
 /// jours.
+///
+/// Préavis que la convention dit pour un salarié : sa durée en mois de salaire, en jours quand elle le dit ainsi, son
+/// article, ou pourquoi elle n'en donne pas ; ce que la convention en écrit est une forme de `clauses-base.json`,
+/// `SectionDuPreavis`, et ce que la loi en dit, une forme de `permanents-base.json`,
+/// `droit::permanents::ReglesDuPreavis`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PreavisDit {
     pub mois: Option<Coefficient>,

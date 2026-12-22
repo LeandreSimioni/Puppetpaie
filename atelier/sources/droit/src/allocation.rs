@@ -56,6 +56,10 @@ forme_notee! {
 forme_notee! {
     /// L'indemnite de conges que la caisse des Conges Spectacles verse au salarie (Audiens, mode d'emploi de l'employeur) :
     /// `part_de_la_base` de la base conge declaree, en points, brute.
+    ///
+    /// Indemnité de congés que la caisse des Congés Spectacles verse au salarié : la part de la base congé déclarée,
+    /// brute (Audiens, mode d'emploi de l'employeur) ; une forme de `allocation-intermittents.json`, que lit ce que
+    /// coûte le travail à l'employeur.
     pub struct IndemniteDeConges {
         pub part_de_la_base: Taux,
     }
@@ -65,6 +69,13 @@ forme_notee! {
     /// Un mois travaille pendant l'indemnisation (art. 30) : le plafond du cumul du salaire et de l'allocation (en
     /// plafonds mensuels de la Securite sociale), et ce que dit chaque annexe. Les heures d'un cachet sont celles du
     /// catalogue des rubriques (`droit::cumul::Constantes::heures_par_cachet`).
+    ///
+    /// Activité reprise pendant l'indemnisation : art. 30) : les heures d'un cachet, le plafond du cumul, et par annexe
+    /// les heures d'un jour de travail (aussi celles du salaire journalier moyen, art. 19), le coefficient, le seuil ;
+    /// la participation de 0,93 % (art. 19) ; le délai d'attente (art. 22) ; la franchise de congés payés et celle de
+    /// salaires (art. 21, 23 §2) ; la CSG et la CRDS sur l'allocation (circulaire Unédic 2026-06) : des formes de
+    /// `allocation-intermittents.json`, que lisent l'année de chômage et les conseils ; `Participation` ;
+    /// `DelaiDAttente` ; `FranchiseDeConges`, `FranchiseDeSalaires` ; `ContributionsSurLAllocation`.
     pub struct ActivitesReprises {
         pub plafond_du_cumul: Coefficient,
         #[serde(rename = "VIII")]
@@ -197,7 +208,7 @@ forme_notee! {
 /// LA LECTURE DE `allocation-intermittents.json`, rangé dans le programme, la seule, une fois par processus.
 pub fn allocation() -> R<Arc<Allocation>> {
     static CACHE: OnceLock<Arc<Allocation>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/allocation-intermittents.json"), "La table livrée de l'allocation des intermittents ne se lit pas : le signaler au développeur.", Ok)
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/allocation-intermittents.json"), socle::du_logiciel!("La table livrée de l'allocation des intermittents ne se lit pas."), Ok)
 }
 
 impl Allocation {
@@ -298,6 +309,10 @@ impl Allocation {
 }
 
 /// CE QU'UNE ANNEXE DONNE : ses trois parties, leur somme, et l'allocation retenue entre son plancher et le plafond.
+///
+/// Allocation journalière estimée d'un intermittent : annexes VIII et X, art. 14 et 16 : ses parties A, B et C, son
+/// plancher, le plafond, la borne qui la ramène, `Borne`) ; et ce qu'une allocation visée demande au salaire de
+/// référence.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Estimation {
     pub annexe: AnnexeChomage,
@@ -449,6 +464,12 @@ impl SalaireAnnuel {
 
 /// L'AFFILIATION D'UNE PERSONNE A UNE FIN DE CONTRAT : sa position dans la fenetre retenue (365 jours, ou allongee), les
 /// periodes de 30 jours de plus, les heures exigees, et ce qui manque.
+///
+/// Affiliation d'un intermittent à une fin de contrat : art. 3, art. 9 §1 a et b : sa position dans la fenêtre de 365
+/// jours, allongée de 30 jours en 30 jours à la réadmission, les heures exigées, ce qui manque ; les valeurs de la
+/// réadmission, `Readmission`, et la limite du salaire de référence, `LimiteDuSalaire`, sont des formes de
+/// `allocation-intermittents.json`) ; et le jour butoir, le dernier où, sans contrat de plus, aucune ligne ne sort de
+/// la fenêtre (allongée comme à la fin de contrat, à la réadmission.
 #[derive(Debug, Clone)]
 pub struct Affiliation {
     pub position: Position,

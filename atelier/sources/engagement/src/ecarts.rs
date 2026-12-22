@@ -127,6 +127,17 @@ impl<'de> serde::Deserialize<'de> for CeQuiDiffere {
 /// paie seul, `autres` ; celles de la convention, `convention` ; les tranches de l'Apec, `apec`), ou un total du
 /// bulletin. La cle de `cotisations` de la table de lecture des bulletins ; elle s'ecrit par son texte et se trie comme
 /// lui (`as_str`).
+///
+/// Regroupement de la comparaison : aussi ce que la table de lecture des bulletins dit qu'une ligne de cotisation
+/// imprimée est, lu à sa porte : `cotisations` de `bulletins-lecture-base.json` ; ce que la comparaison d'un bulletin
+/// importé au calcul nomme, au grain où un bulletin l'imprime : une cotisation du barème
+/// (`Cotisation(IdDeCotisation)`), les contributions que l'employeur paie seul (`autres`), celles de la convention
+/// (`convention`), les tranches de l'Apec (`apec`), ou un total du bulletin (`Total(TotalDuBulletin)` :
+/// `cotisations_salariales`, `cotisations_patronales`, `net_social`, `net_imposable`). Écrit par son texte, trié comme
+/// lui ; la clé de `cotisations` de la table de lecture des bulletins. Que portent un écart, la ligne de cotisation
+/// qu'un bulletin imprime (`importe::CotisationImprimee.cotisation` : la cotisation d'une paie validée, la cotisation
+/// ou le regroupement d'une paie importée), l'incident d'un écart d'import, et les `regroupements` du plan comptable
+/// (`autres`, `convention`, `apec` seuls, à part des `lignes`, qui ne prennent que des cotisations).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum RegroupementDeComparaison {
     Cotisation(IdDeCotisation),
@@ -322,6 +333,9 @@ impl Comparaison {
 
 /// UNE PAIE IMPORTEE QUI NE SE COMPARE PAS : la sorte de sa raison (`SorteDeNonComparaison`, ce qui la regroupe d'une
 /// compagnie a l'autre), et le refus qui la dit, avec les valeurs de son cas.
+///
+/// Paie importée qui ne se compare pas : la sorte de sa raison, tirée de l'endroit et de la classe du refus, jamais de
+/// sa phrase, et le refus qui la dit ; la sorte fait le genre de son incident, sans aucune valeur du cas.
 #[derive(Clone, Debug)]
 pub struct NonComparee {
     pub sorte: SorteDeNonComparaison,
@@ -510,7 +524,7 @@ pub const COMPAREE_TOUJOURS_DES: socle::mois::Annee = socle::annee!("2026");
 /// convention : `droit::contexte::RienDeLivre`) non plus : elle n'entre pas au registre, et la version qui livrera ce qui
 /// manque la comparera a l'ouverture. Chaque paie se calcule sur `lu`, le jour qu'on est `aujourdhui`, datee de la fin
 /// de son mois.
-pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &VariablesDeLaCompagnie, imp: &Importe, deja: &dyn Fn(&EmpreinteCourte) -> bool, rien_n_attend: droit::contexte::RienNAttend) -> Vec<Comparaison> {
+pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &VariablesDeLaCompagnie, imp: &Importe, deja: &dyn Fn(&EmpreinteCourte) -> bool) -> Vec<Comparaison> {
     saisies_refaites(imp)
         .into_iter()
         .filter(|(_, p, ..)| p.cotisations.is_some())
@@ -521,7 +535,7 @@ pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &Variabl
             }
             let logiciel = p.bulletin.as_ref().and_then(|b| b.logiciel.clone());
             let mut suivi = Suivi::default();
-            let mut ecarts = jours_comptes.clone().and_then(|j| refaire(lu, aujourdhui, compagnie, imp, mois, p, nature, j, &[], None, &mut suivi, rien_n_attend)).and_then(|r| confronter(&r, p, mois, &mut suivi));
+            let mut ecarts = jours_comptes.clone().and_then(|j| refaire(lu, aujourdhui, compagnie, imp, mois, p, nature, j, &[], None, &mut suivi)).and_then(|r| confronter(&r, p, mois, &mut suivi));
             // UNE PAIE QUI RETOMBE EXACTEMENT SUR DES ECARTS CONNUS se refait, en memoire, aux taux que l'ancien logiciel a
             // appliques a ces lignes-la (`Contexte::avec_les_taux_appliques`), et se compare tout de nouveau : ce qui en
             // retombe (la prevoyance patronale dans l'assiette de la CSG, les nets) ne sonne pas, ce qui s'ecarte encore
@@ -529,7 +543,7 @@ pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &Variabl
             if ecarts.is_ok() && !suivi.appliques.is_empty() {
                 let appliques = std::mem::take(&mut suivi.appliques);
                 let mut refait = Suivi::default();
-                ecarts = jours_comptes.clone().and_then(|j| refaire(lu, aujourdhui, compagnie, imp, mois, p, nature, j, &appliques, None, &mut refait, rien_n_attend)).and_then(|r| confronter(&r, p, mois, &mut refait));
+                ecarts = jours_comptes.clone().and_then(|j| refaire(lu, aujourdhui, compagnie, imp, mois, p, nature, j, &appliques, None, &mut refait)).and_then(|r| confronter(&r, p, mois, &mut refait));
                 let mut connus = std::mem::take(&mut suivi.connus);
                 for k in refait.connus.drain(..) {
                     if !connus.contains(&k) {
@@ -557,14 +571,14 @@ pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &Variabl
 /// comparaison refait (`comparer`), calculee par le meme chemin, avec les rappels de salaire `rappels` qui corrigent ce
 /// mois quand on en donne (`saisie::Carte::rappels_recus`, `etats::paie_rappelee`). Un refus dit pourquoi elle ne se
 /// calcule pas.
-pub fn calculee(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &VariablesDeLaCompagnie, imp: &Importe, mois: Mois, rappels: Option<Vec<crate::LignePaie>>, rien_n_attend: droit::contexte::RienNAttend) -> R<crate::calcul::Paie> {
+pub fn calculee(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &VariablesDeLaCompagnie, imp: &Importe, mois: Mois, rappels: Option<Vec<crate::LignePaie>>) -> R<crate::calcul::Paie> {
     let Some((_, p, nature, jours_comptes)) = saisies_refaites(imp).into_iter().find(|(m, ..)| *m == mois) else {
         return Err(match imp.paies().contains_key(&mois) {
             true => refus("la nature de son contrat reste à dire : la paie ne se refait pas avant (règle 6)"),
             false => socle::refus!("l'engagement importé n'a pas de paie en {}", mois),
         });
     };
-    refaire(lu, aujourdhui, compagnie, imp, mois, p, nature, jours_comptes?, &[], rappels, &mut Suivi::default(), rien_n_attend).map(|r| r.paie)
+    refaire(lu, aujourdhui, compagnie, imp, mois, p, nature, jours_comptes?, &[], rappels, &mut Suivi::default()).map(|r| r.paie)
 }
 
 /// Les paies de l'engagement importe `imp` que ce moteur refait : chacune avec son mois, la nature du contrat et le
@@ -678,7 +692,6 @@ fn refaire<'a>(
     appliques: &[droit::contexte::TauxApplique],
     rappels: Option<Vec<crate::LignePaie>>,
     c: &mut Suivi,
-    rien_n_attend: droit::contexte::RienNAttend,
 ) -> R<Refaite<'a>> {
     let fin = mois.dernier_jour();
     let annee = mois.annee();
@@ -842,13 +855,13 @@ fn refaire<'a>(
         let voulue = |c: Cle| forme.cles().contains(&c);
         let par_unite = || match paiement.taux() {
             TauxDeLigne::ParUnite(u) => Ok(u),
-            TauxDeLigne::PartDeLaBase(_) => Err(socle::refus!("la ligne « {} » paie une part de sa base, et sa rubrique ne la saisit pas ainsi : le signaler au développeur", libelle)),
-            TauxDeLigne::Majore(..) => Err(socle::refus!("la ligne « {} » paie des heures majorées, que l'import ne lit pas : le signaler au développeur", libelle)),
+            TauxDeLigne::PartDeLaBase(_) => Err(socle::refus!(socle::du_logiciel!("La ligne « {} » paie une part de sa base, et sa rubrique ne la saisit pas ainsi."), libelle)),
+            TauxDeLigne::Majore(..) => Err(socle::refus!(socle::du_logiciel!("La ligne « {} » paie des heures majorées, que l'import ne lit pas."), libelle)),
         };
         let (base, part) = match (voulue(Cle::Base), paiement) {
             (false, _) => (None, None),
             (true, PaiementDeLigne::Base(base, part)) => (Some(Some(base)), Some(Some(part.en_taux()))),
-            (true, _) => return Err(socle::refus!("la ligne « {} » est d'une rubrique en pourcentage, et l'import ne lui a pas donné de base : le signaler au développeur", libelle)),
+            (true, _) => return Err(socle::refus!(socle::du_logiciel!("La ligne « {} » est d'une rubrique en pourcentage, et l'import ne lui a pas donné de base."), libelle)),
         };
         let donnee = LigneDonnee {
             rubrique: Some(lue.code.clone()),
@@ -929,7 +942,7 @@ fn refaire<'a>(
     }
     let data = crate::saisie::VueDuMois { mois, taux_cachet: None, engagements: vec![e] };
     let lecture = crate::LectureDesCartes::Comparaison(PourLaComparaison(()));
-    let mut saisie = crate::charger_donnees(&ctx, compagnie, &data, lecture, &[], rien_n_attend).map_err(|m| a_refaire(c, m))?;
+    let mut saisie = crate::charger_donnees(&ctx, compagnie, &data, lecture, &[]).map_err(|m| a_refaire(c, m))?;
     if let Some((taux, montant, base)) = atmp_imprime {
         // Calcule au taux notifie de 1 %, la ligne AT/MP porte le facteur du contrat, et son assiette.
         let ligne = saisie.paies.first().and_then(|p| p.lignes.iter().find(|l| l.est(&droit::forme_bareme::ATMP)));
@@ -943,7 +956,7 @@ fn refaire<'a>(
         if let Some(rapport) = facteur.zip(applique).and_then(|(f, applique)| applique.rapport(f)) {
             let notifie = (TAUX_ATMP_D_ESSAI * rapport).a_deux_decimales();
             ctx = ctx.avec_le_taux_atmp_lu(an, notifie);
-            saisie = crate::charger_donnees(&ctx, compagnie, &data, lecture, &[], rien_n_attend).map_err(|m| a_refaire(c, m))?;
+            saisie = crate::charger_donnees(&ctx, compagnie, &data, lecture, &[]).map_err(|m| a_refaire(c, m))?;
         }
     }
     let paie = saisie.paies.into_iter().next().ok_or_else(|| refusee(c, refus("le calcul ne rend aucune paie")))?;

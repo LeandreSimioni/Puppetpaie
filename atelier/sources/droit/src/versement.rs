@@ -116,7 +116,7 @@ impl Versement {
         match dit {
             Some(v) => Ok(*v),
             None => Err(crate::fiche::CaseARemplir::de_l_entreprise(case).refus(
-                socle::echec::Classe::Refuse,
+                socle::echec::Classe::Manque,
                 format!("Il manque le jour du versement des salaires des {qui}."),
             )),
         }

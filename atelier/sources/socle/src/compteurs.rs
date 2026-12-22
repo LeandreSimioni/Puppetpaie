@@ -15,6 +15,14 @@ use std::time::{Duration, Instant};
 
 crate::noms_fermes! {
     /// CE QU'UN GESTE COMPTE. Chacun s'incremente a un seul endroit, la ou la chose se fait (`compter`).
+    //
+    // Ce qu'un geste compte : paies calculées, feuilles lues, fichiers écrits, fichiers ouverts, ouverts pendant un
+    // calcul, cherchés et absents, signatures, barèmes décodés, catalogues des rubriques, engagements d'un mois
+    // construits, paies validées relues, pièces déposées relues), les étapes dont sa durée se dit à part, ce qu'il a
+    // compté (remis à zéro par la frontière la plus extérieure d'un fil, `socle::forme::geste`, ou le geste entier
+    // d'une route en plusieurs marches, `socle::compteurs::GesteEntier`, dans lequel les gestes de ses marches
+    // comptent ; lu par `moteur route --chrono`, le journal des actions et les budgets des gestes), le calcul d'une
+    // paie en cours sur le fil.
     Compteur, "un compteur d'un geste" {
         /// Une paie calculee, la paie d'un engagement sur son mois, quelles que soient ses periodes et les tours d'un
         /// maintien au net (`engagement::calcul::calculer_apres`).

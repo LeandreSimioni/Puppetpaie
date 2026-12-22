@@ -567,6 +567,20 @@ pub const HORIZON_DU_RELEVE_COMPLET: std::time::Duration = socle::temps::jours_d
 /// releve suivant fait l'incident de l'organisme (`rates_au_releve_complet`), pas le premier echec, qu'une panne d'un
 /// moment explique. Un fichier ecrit avant que `rates` n'existe le lit vide : aucun retour n'y a encore rate, et le
 /// releve complet suivant l'ecrit dans la forme neuve. Seul le releve complet l'ecrit (`PlageDuReleve::Complete`).
+///
+/// Jusqu'où le dernier relevé complet a lu : par canal, `retours/releve-complet.json` ou
+/// `retours/dpae/releve-complet.json`, une seule forme (`quoi`, `lu_jusqu_a`, `a_reprendre`, `rates`, `prochain_appel`,
+/// `etendue`), lue et écrite par `envois::releve_retours` seul : la fin de la dernière tranche qu'un relevé complet a
+/// listée sans échec, et les retours listés pas encore vus (leur annonce, `retours::Annonce`, telle que la liste l'a
+/// rendue). La liste coûte, pas la reprise : un retour à reprendre ne retient pas l'instant ; le relevé complet suivant
+/// liste depuis l'instant, moins le recouvrement, et reprend ces retours par leur annonce, par le même chemin qu'un
+/// retour listé (une archive déjà sur le disque se relit sans réseau) ; vus, ils en sortent ; publiés depuis plus de
+/// quatre-vingt-dix jours (§ 8.2), ils en sortent notés vus, chez l'éditeur comme un retour retiré. Un retour repris
+/// n'est pas compté nouveau. La liste filtre sur la publication, la mise à disposition du retour (guide de l'API DSN
+/// v6.9, § 3.4.2 et § 3.4.4) : un retour publié tard tombe dans le relevé suivant. Le relevé complet n'appelle pas la
+/// recherche avant l'heure que sa dernière réponse a fixée (`Cadence`, § 8.3.1) : il s'arrête là, et le suivant reprend
+/// ; ses tranches ont l'étendue que le service a dite en dernier (§ 8.3.2), gardée d'un relevé à l'autre, une journée
+/// tant qu'il ne l'a pas dite.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ReleveComplet {
@@ -948,6 +962,11 @@ fn aer_jouee(ctx: &Contexte, l: &Ligne) -> R<Option<Vec<u8>>> {
 /// passe (le canal DPAE passe le sien, avec `canal` `Dpae`) ; aucun : aucun mot de passe n'est pose, et cela se dit.
 /// `tout` : les retours deja vus se retelechargent aussi. `flux` : le flux d'une DPAE, quand on le connait, le seul
 /// chemin documente (la FAQ) ; ses retours se listent par lui, sans plage, et n'avancent pas le releve complet.
+///
+/// Ce qu'une compagnie au monde va chercher à la boîte d'un organisme : la compagnie, le client de sa consultation, le
+/// canal, la plage, tout ou les seuls neufs, le flux d'une DPAE) : l'aller, hors de toute marche, n'écrit rien ; ce que
+/// la plate-forme a rendu (ses annonces, ses pièces et leurs octets, ce qu'elle n'a pas rendu, ce qui a empêché de la
+/// lire), que le rangement, dans une marche, archive et range en jugeant sur ce qu'il lit lui-même.
 pub struct ALaBoite {
     pub racine: PathBuf,
     pub client: Option<Client>,
@@ -982,6 +1001,9 @@ pub struct Rapporte {
 
 /// LA PLAGE QUE L'ALLER A LISTEE : `complete` (l'horizon d'un releve complet, `PlageDuReleve::Complete`), son debut et sa
 /// fin, et `lu_jusqu_a` : la fin de la derniere tranche listee sans echec, toutes celles d'avant listees aussi.
+///
+/// Ce que l'aller a lu de la liste d'une plate-forme : la plage, complète ou non, et jusqu'où elle a été lue) ; une
+/// pièce annoncée que l'aller n'a pas rapportée (la plate-forme muette, la pièce retirée, une panne.
 struct PlageListee {
     complete: Option<std::time::Duration>,
     debut: Moment,

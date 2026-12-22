@@ -239,7 +239,7 @@ pub struct MotDePasseDeLaMessagerie {
 /// LA SEULE LECTURE de `messageries-base.json`, rangé dans le programme, une fois par processus.
 pub fn messageries() -> R<Arc<Vec<Messagerie>>> {
     static CACHE: OnceLock<Arc<Vec<Messagerie>>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/messageries-base.json"), "Les messageries livrées avec le logiciel (messageries-base.json) ne se lisent pas : le signaler au développeur.", |b: BaseDesMessageries| Ok(b.messageries))
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/messageries-base.json"), socle::du_logiciel!("Les messageries livrées avec le logiciel (messageries-base.json) ne se lisent pas."), |b: BaseDesMessageries| Ok(b.messageries))
 }
 
 /// La messagerie de l'adresse `adresse`, par son domaine, si sa page d'aide est deposee ; aucune sinon.

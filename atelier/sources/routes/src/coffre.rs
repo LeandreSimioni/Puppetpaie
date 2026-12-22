@@ -66,7 +66,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: ECRAN_REND,
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(Place::Coffre),
@@ -78,7 +77,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "lie, compte, et ce que la page en montre",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         ecran: GESTE,
@@ -90,7 +88,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"service":"urssaf"}"#,
         rend: "l'état du coffre, et ce qu'une tentative de connexion en dit : phrase, couleur",
         refus: &[PREUVE, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 400,
         ecran: GESTE,
@@ -102,7 +99,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"service":"urssaf"}"#,
         rend: "service, ok, message (la première ligne de l'erreur), conseil, pastille",
         refus: &[Refus { classe: Classe::Refuse, corriger: "poser d'abord le mot de passe de ce service" }],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         ecran: GESTE,
@@ -114,7 +110,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"service":"urssaf"}"#,
         rend: ETAT,
         refus: &[PREUVE, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE,
@@ -126,7 +121,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: ETAT,
         refus: &[PREUVE, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE,
@@ -138,7 +132,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: ETAT,
         refus: &[Refus { classe: Classe::Refuse, corriger: "le mot de passe du logiciel ouvre déjà la compagnie : rien n'est oublié" }, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::SansEcran,
@@ -150,7 +143,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: ETAT,
         refus: &[PREUVE, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE_AVANCE,
@@ -162,7 +154,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"demander":true}"#,
         rend: ETAT,
         refus: &[PREUVE, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE,
@@ -174,7 +165,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "la phrase, et reglages : le fichier des réglages de l'appli Claude où PuppetPaie est posé",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE,
@@ -186,7 +176,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "compte : l'adresse du compte Google lié ; ensuite : la sauvegarde qui suit, sa route (sauvegarde-maintenant) et sa charge, à appeler ensuite, absente quand l'index de la sauvegarde ne se lit pas ; la fenêtre de Google s'ouvre dans le navigateur, son adresse est dite sur la sortie d'erreur",
         refus: &[PREUVE, Refus { classe: Classe::Refuse, corriger: "ce que la phrase dit (Google a refusé, aucune réponse en cinq minutes, l'application absente) ; rien n'est enregistré" }],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE,
@@ -198,7 +187,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "l'état du compte Google",
         refus: &[PREUVE, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE_AVANCE,
@@ -748,7 +736,7 @@ fn de_nom(nom: &str) -> String {
 fn libelle_de_la_charge(cle: &'static str) -> R<&'static str> {
     match ChargePoser::CHARGE.champs.iter().find(|c| c.champ.nom == cle) {
         Some(c) => Ok(c.champ.libelle.texte()),
-        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la charge de coffre-poser n'a pas de champ {}.", cle))),
+        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La charge de coffre-poser n'a pas de champ {}."), cle))),
     }
 }
 
@@ -1028,7 +1016,7 @@ pub(crate) fn identifiants(racine: &Path) -> R<(Application, String)> {
             ..erreur(Classe::Google, "L'application Google du logiciel n'est pas renseignée : elle est livrée avec chaque version publiée ; une copie de travail du dépôt ne l'a pas. Sinon, la compagnie peut poser sa propre application Google.")
         });
     }
-    let a: ApplicationEcrite = socle::forme::lire_fichier(&livre, "L'application Google livrée avec le logiciel ne se lit pas : le signaler au développeur.").map_err(|e| e.reclasser(Classe::Google))?;
+    let a: ApplicationEcrite = socle::forme::lire_fichier(&livre, socle::du_logiciel!("L'application Google livrée avec le logiciel ne se lit pas.")).map_err(|e| e.reclasser(Classe::Google))?;
     Ok((Application { client_id: a.client_id, client_secret: a.client_secret }, "le logiciel".into()))
 }
 

@@ -210,7 +210,8 @@ fn inscrire_selon(ctx: &Contexte, an: Annee, socle: &droit::forme_bareme::Pile) 
     let siege: Vec<TauxAtmp> = fiche.taux_atmp.as_deref().filter(|l| !droit::fiche::porte_un_illisible(Some(l))).into_iter().flatten().filter_map(|d| d.valeur.clone()).collect();
     let alsace = bareme::en_alsace_moselle(ctx.entreprise_au(&janvier).code_postal.portee());
     if let Some(t) = de_l_arrete(&siege, alsace, false, janvier) {
-        let phrase = format!("Taux AT/MP {}, siège : {}.", an, ligne_dite(&t));
+        // Bref : la fiche dit le code, la date et l'origine de la ligne ; deux annees peuvent s'inscrire ensemble.
+        let phrase = format!("Taux AT/MP {}, siège : {}.", an, taux_collectif_dit(&t));
         if crate::fiches::inscrire_taux_atmp(ctx, t, &note)? {
             dit.push(phrase);
         }
@@ -233,7 +234,7 @@ fn inscrire_selon(ctx: &Contexte, an: Annee, socle: &droit::forme_bareme::Pile) 
             // La même ligne, déjà écrite, n'écrit rien (comme au siège, `fiches::inscrire_taux_atmp`).
             let de_l_arrete_neuve = e.taux_atmp.as_ref().and_then(|l| de_l_arrete(std::slice::from_ref(l), alsace, neuf, depuis)).filter(|t| e.taux_atmp.as_ref() != Some(t));
             if let Some(t) = de_l_arrete_neuve {
-                dit.push(format!("Taux AT/MP {}, établissement {} : {}.", an, nom_de(&e), ligne_dite(&t)));
+                dit.push(format!("Taux AT/MP {}, établissement {} : {}.", an, nom_de(&e), taux_collectif_dit(&t)));
                 e.taux_atmp = Some(t);
                 changee = true;
             }
@@ -271,6 +272,14 @@ fn nom_de(e: &Etablissement) -> String {
     }
 }
 // ------------------------------------------------------------------ ce que la fiche Employeur en dit
+
+/// Un taux que l'arrete vient d'inscrire, en bref : la case dit le reste (`ligne_dite`).
+fn taux_collectif_dit(t: &TauxAtmp) -> String {
+    match t.valeur {
+        Some(v) => format!("{} (taux collectif)", pourcent(v)),
+        None => "sans taux".to_string(),
+    }
+}
 
 /// UNE LIGNE DE LA CASE en mots : son taux, son code, sa date, et d'ou elle vient.
 fn ligne_dite(t: &TauxAtmp) -> String {
@@ -428,16 +437,14 @@ pub(crate) fn info_des_etablissements(ctx: &Contexte) -> R<Option<String>> {
 /// recalcule au taux en vigueur, validee ou non. Apres l'ecriture de la fiche Employeur, ses lignes AT/MP (le siege et
 /// chaque autre etablissement) se comparent a celles qu'`avant` lisait ; si l'une a change, chaque salarie rouvre ce qui
 /// n'est pas parti a partir du mois de la plus ancienne (`engagement::etats::rouvrir_ce_qui_n_est_pas_parti`), dans la
-/// meme marche. Ce qui est parti ne bouge pas : l'avertissement de l'enregistrement le dit. Tant qu'une valeur d'une fiche
-/// attend d'etre saisie de nouveau (`redire`), rien ne se calcule.
+/// meme marche. Ce qui est parti ne bouge pas : l'avertissement de l'enregistrement le dit.
 pub(crate) fn recalculer_ce_qui_n_est_pas_parti(avant: &Contexte) -> R<()> {
     let relu = mur::relu(avant)?;
     let Some(depuis) = premier_changement(avant.entreprise_brute(), relu.entreprise_brute()) else { return Ok(()) };
-    let Ok(rien_n_attend) = relu.rien_n_attend() else { return Ok(()) };
     let compagnie = engagement::variables::variables_de_la_compagnie(&relu.lu);
     let departs = envois::journal::lu(&relu.racine)?.departs;
     let a_partir_de = depuis.map(|j| socle::mois::Mois::du_jour(&j));
-    match engagement::etats::rouvrir_ce_qui_n_est_pas_parti(&relu, &compagnie, a_partir_de, &departs, rien_n_attend)?.into_iter().next() {
+    match engagement::etats::rouvrir_ce_qui_n_est_pas_parti(&relu, &compagnie, a_partir_de, &departs)?.into_iter().next() {
         Some(e) => Err(e),
         None => Ok(()),
     }

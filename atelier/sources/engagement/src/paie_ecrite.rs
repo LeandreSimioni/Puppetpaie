@@ -115,17 +115,28 @@ impl PaieEcrite {
         self.conges.clone().map(|c| crate::conges::CompteurConges { avertissements: Vec::new(), ..c })
     }
 
-    /// CE QUE LA DSN LIT DE CETTE PAIE : tout, hors des mentions de son engagement et de ses periodes. Une mention ne paie
-    /// rien et rien de la DSN ne la porte (`Engagement::mentions`, hors des lignes payees) : qu'elle change refait le
-    /// bulletin qui la dit, jamais la DSN.
+    /// CE QUE LA DSN LIT DE CETTE PAIE : tout, hors des mentions de son engagement et de ses periodes, et du compteur de
+    /// conges. Une mention ne paie rien et rien de la DSN ne la porte (`Engagement::mentions`, hors des lignes payees) :
+    /// qu'elle change refait le bulletin qui la dit, jamais la DSN. L'indemnite d'un conge pris est une ligne payee, qui se
+    /// compare ; le compteur, lui, ne se declare pas.
     pub fn ce_que_la_dsn_lit(&self) -> PaieEcrite {
-        PaieEcrite { paie: self.paie.sans_les_mentions(), ..self.clone() }
+        PaieEcrite { paie: self.paie.sans_les_mentions(), conges: None, ..self.clone() }
+    }
+
+    /// CE QUE LE BULLETIN DIT DE CETTE PAIE : tout, hors des remunerations de reference de son compteur de conges, que le
+    /// bulletin n'imprime pas (`documents::bulletin` : la periode, les jours acquis, pris, reportes et le solde). Un mois
+    /// corrige peut ne changer qu'elles dans un mois qui le suit : son bulletin reste juste.
+    /// Ni du numero sous lequel la DGFiP a transmis le taux du prelevement (S21.G00.50.008), que seule la DSN porte.
+    pub fn ce_que_le_bulletin_dit(&self) -> PaieEcrite {
+        let conges = self.conges.clone().map(|c| crate::conges::CompteurConges { remuneration_periode: Montant::ZERO, remuneration_report: Montant::ZERO, ..c });
+        let pas = self.pas.clone().map(|v| droit::pas::Versement { identifiant: None, ..v });
+        PaieEcrite { conges, pas, ..self.clone() }
     }
 }
 
 impl<A: Clone> FormeDePaie<A> {
     /// Cette paie sans les mentions de son engagement, ni celles de ses periodes (`PaieEcrite::ce_que_la_dsn_lit`).
-    fn sans_les_mentions(&self) -> FormeDePaie<A> {
+    pub(crate) fn sans_les_mentions(&self) -> FormeDePaie<A> {
         FormeDePaie {
             engagement: FormeDEngagement { mentions: Vec::new(), ..self.engagement.clone() },
             periodes: self.periodes.iter().map(FormeDePaie::sans_les_mentions).collect(),
@@ -292,6 +303,9 @@ pub struct FormeDEngagement {
     pub quotite_reference_saisie: Option<Heures>,
     pub modalite_temps_travail_saisie: Option<droit::natures::ModaliteDuTempsDeTravail>,
     pub motif_recours: Option<droit::natures::MotifDeRecours>,
+    /// L'apprentissage ou la professionnalisation que dit la carte ; ecrit pour lui seul.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alternance: Option<droit::alternance::Alternance>,
     pub motif_rupture: Option<droit::natures::MotifDeRupture>,
     pub notification_rupture: Option<Jour>,
     pub preavis: Option<crate::saisie::Preavis>,

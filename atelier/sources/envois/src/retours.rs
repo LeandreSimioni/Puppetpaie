@@ -395,6 +395,13 @@ impl From<IdDeFlux> for String {
 /// DPAE n'en dit que OK ou KO (`etats::verdict_du_certificat`). Il se lit sans casse, a sa seule porte (`Verdict::lu`) :
 /// la documentation du schema l'ecrit « ok: déclaration conforme […], ko: déclaration rejetée » (l. 201). Il s'ecrit en
 /// capitales.
+///
+/// Verdict : ce que la pièce d'un retour dit d'un envoi, d'une déclaration ou des données analysées : OK, KO, ANO.
+/// `etat_type`, `envoi_etat_type` et `ok_ko` du schéma des bilans, RO.B003.R002 de NEOReS ; il se lit sans casse, à sa
+/// seule porte (`Verdict::lu`), et s'écrit en capitales. Que portent un bilan, une déclaration qu'il identifie, un
+/// rapport, un NEOReS, un retour d'organisme au journal des envois et l'état de la déclaration qu'une ligne reprise
+/// garde. Ce que la pièce en dit au journal (le verdict, les anomalies en phrases, les personnes d'une DPAE) :
+/// `ligne::VerdictDeLaPiece`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Verdict {
     Ok,
@@ -491,6 +498,12 @@ droit::codes_fermes! {
     /// transmettre un code statut à « ANOBLOQUANTE » même si […] les balises « envoi_etat » et « etat » de la déclaration
     /// sont OK » : « De la DSN à l'attestation employeur » v3.2, l. 235-243 et 390-404,
     /// `atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-de-la-dsn-a-l-attestation-employeur-v3-2-20230328.txt`).
+    //
+    // Statut d'un retour : ce que la liste des retours dit d'un retour (`flux.retour.statut`) : OK, KO, ANO, EN COURS,
+    // ANOBLOQUANTE (France Travail). `droit::codes_fermes!` sur son texte : guide de l'API DSN v6.8, l. 1733-1745, et
+    // « De la DSN à l'attestation employeur » v3.2, l. 235-243. Que portent un retour listé, un retour d'organisme au
+    // journal des envois ; le simulateur écrit OK, et KO au bilan d'anomalies d'une DSN refusée (guide v6.8, § 5.2.3)
+    // ; un retour joué se reconnaît à son flux (`IdDeFlux::est_fictif`).
     StatutDuRetour, "Statut du retour", texte "guide de l'API DSN v6.8, l. 1733-1745, et « De la DSN à l'attestation employeur » v3.2, l. 235-243" {
         Ok = "OK",
         Ko = "KO",
@@ -560,6 +573,10 @@ impl TypeDeRapport {
 droit::codes_fermes! {
     /// LA CATEGORIE D'UNE ANOMALIE D'UN BILAN (`categorie`, `categorie_anomalie_type` du schema des bilans, l. 839-855,
     /// `atelier/reference/sources/gip-mds-api-dsn/net-entreprises-dsn-bilans-v02r01-20230703.xsd`) : bloquante ou non.
+    //
+    // Catégorie d'une anomalie : bloquante ou non, ce qu'un bilan dit d'une anomalie (`categorie`). `codes_fermes!`
+    // sur `categorie_anomalie_type` du schéma des bilans, l. 839-855 : « bloquant », « non-bloquant ». Que portent une
+    // anomalie en codes, une anomalie d'un rapport, l'anomalie d'un incident de retour (les bloquantes d'abord).
     CategorieDAnomalie, "Catégorie d'anomalie", texte "schéma des bilans v02r01, categorie_anomalie_type, l. 839-855" {
         Bloquant = "bloquant",
         NonBloquant = "non-bloquant",
@@ -1711,6 +1728,9 @@ impl From<IdDuRetour> for String {
 /// annonce entiere, identifiant et OPS compris, tels que la liste les a donnes (`releve_retours::noter_vus`) : une
 /// annonce gardee avant que la cle lise l'identifiant se relit avec la sienne, celle que la liste lui redonne, et un
 /// retour deja vu le reste.
+///
+/// Clé d'un retour : son flux et son identifiant ; sans identifiant, son flux, sa nature, son OPS, sa publication ;
+/// tirée de son annonce, jamais écrite.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum CleDuRetour {
     Identifie { flux: Option<IdDeFlux>, id: IdDuRetour },
@@ -2901,6 +2921,14 @@ pub struct InformationCollective {
 socle::noms_fermes! {
     /// LE TYPE D'UNE INFORMATION COLLECTIVE que le schema des bilans prevoit (VT2.2, §2.6,
     /// `gip-mds-api-dsn/gip-mds-specifications-schema-bilans-vt2.2-20201118.txt` l. 291-294).
+    //
+    // Type d'une information collective : celui qu'un rapport donne : `TypeDInformationLu` ; ce qu'un rapport
+    // harmonisé communique dans un bloc `information_collective` (schéma des bilans VT2.2, l. 291-294) : `atmp` (le
+    // taux AT/MP), `bmcc` (le bonus-malus de la contribution chômage) ; une liste du texte (`socle::noms_fermes!`). Le
+    // lecteur des rapports lit au mieux : le type qu'un rapport donne (`TypeDInformationLu`) est un type prévu, ou le
+    // texte d'un type que le schéma ne prévoit pas, gardé et dit tel (« Information (…) ») ; un rapport qui ne le dit
+    // pas n'en a pas. Que porte une information d'un rapport (`InformationCollective`), que la lecture d'une pièce
+    // traduit.
     TypeDInformationCollective, "Type d'information collective" {
         /// Accident du travail et maladie professionnelle.
         Atmp = "atmp",

@@ -41,9 +41,8 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     refus: &[
         FORME,
         Refus { classe: Classe::Disque, corriger: "le fichier que la phrase dit illisible" },
-        Refus { classe: Classe::FichierAbsent, corriger: "le fichier livré que la phrase dit manquant : le signaler au développeur" },
+        Refus { classe: Classe::FichierAbsent, corriger: "rien : le fichier que la phrase dit manquant est livré avec le logiciel" },
     ],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
     acte: Acte::Lit,
     phrase: 100,
     ecran: Ecran::Piece(Place::Paie),
@@ -144,6 +143,13 @@ struct AideDeLAnnexe {
 /// convention, `AideDeLaRubrique::convention` ; une annexe, `AideDeLAnnexe::personnel`) : a qui (`libelle`, « Pour
 /// tous ses artistes : », « Pour tout le personnel de la convention : »), et chaque regle, avec ses passages
 /// (`droit::minima::RubriqueDUnPersonnel`).
+///
+/// Ce qu'un texte fixe à tout un personnel dont est le métier, dans l'aide d'une ligne : route `convention-du-metier`),
+/// au niveau où le texte le pose : la convention, au-dessus des annexes ; une annexe, après ce qu'elle fixe au métier :
+/// à qui, tel que les personnels visés le disent (`RubriqueDUnPersonnel::libelle_dans_l_annexe`, « Pour tous ses
+/// artistes : », « Pour tout son personnel : » ; `libelle_dans_la_convention`, « Pour tout le personnel de la
+/// convention : » ; l'information du 1er mai d'une ligne les lit aussi), et chaque règle avec chaque passage qu'elle
+/// cite (`TexteALire`.
 #[derive(Debug, Serialize)]
 struct ReglesDuPersonnel {
     libelle: String,
@@ -444,7 +450,7 @@ fn compte_de_la_carte(
         crate::mois::CarteVisee::Ecrite(id) => {
             let i = crate::mois::rang_a_l_adresse(ctx, mois, &ids, id)?;
             let carte = i.dans(&vue.engagements).ok_or_else(|| {
-                socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : les cartes de {} ne s'alignent pas sur ses engagements.", mois.libelle(socle::mois::Graphie::Accentuee)))
+                socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes de {} ne s'alignent pas sur ses engagements."), mois.libelle(socle::mois::Graphie::Accentuee)))
             })?;
             engagement::minima::CarteDuCompte::Ecrite(carte)
         }

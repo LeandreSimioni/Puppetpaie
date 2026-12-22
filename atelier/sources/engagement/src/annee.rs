@@ -41,6 +41,9 @@ pub struct ApportALAnnee {
     /// Le montant net des heures en plus exonere d'impot (`conges::exonere_des_mois_anterieurs`).
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
     pub(crate) heures_en_plus_exonerees: Montant,
+    /// Le salaire d'un apprenti qu'elle n'a pas impose (`conges::non_imposable_des_mois_anterieurs`) ; seule la sienne l'a.
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "socle::grandeurs::ecrit::nombre::option")]
+    pub(crate) apprenti_non_imposable: Option<Montant>,
     /// Ce qu'elle ajoute a la masse du plafond de l'annee, partie de rien (`calcul::ajouter_a_l_annee`) : rien pour la
     /// paie d'un artiste.
     pub(crate) plafond: droit::plafond::AnneeAnterieure,
@@ -230,7 +233,7 @@ impl ApportALAnnee {
                     return Err(socle::echec::erreur(
                         socle::echec::Classe::DefautDuLogiciel,
                         format!(
-                            "Indemnité kilométrique de {} : la paie de {} ne dit pas les kilomètres qu'elle a payés : le signaler au développeur.",
+                            socle::du_logiciel!("Indemnité kilométrique de {} : la paie de {} ne dit pas les kilomètres qu'elle a payés."),
                             p.engagement.qui(),
                             mois.libelle(socle::mois::Graphie::Accentuee)
                         ),
@@ -243,8 +246,9 @@ impl ApportALAnnee {
             };
             kilometres.push(KilometresPayes { jour, kilometres: km });
         }
-        use droit::assiette::Assiette::HeuresEnPlusExonere;
-        let exonere = p.bases.get(&HeuresEnPlusExonere).map(|x| x.en_euros(HeuresEnPlusExonere)).transpose()?;
+        use droit::assiette::Assiette::{ApprentiNonImposable, HeuresEnPlusExonere};
+        let base = |a: droit::assiette::Assiette| p.bases.get(&a).map(|x| x.en_euros(a)).transpose();
+        let exonere = base(HeuresEnPlusExonere)?;
         let mut plafond = droit::plafond::AnneeAnterieure::debut();
         crate::calcul::ajouter_a_l_annee(&mut plafond, p)?;
         let retraite = match intermittent {
@@ -263,6 +267,7 @@ impl ApportALAnnee {
             kilometres,
             heures_supplementaires: crate::heures_en_plus::supplementaires_payees(&p.remuneration, regles)?,
             heures_en_plus_exonerees: exonere.into_iter().fold(Montant::ZERO, |a, x| a + x),
+            apprenti_non_imposable: base(ApprentiNonImposable)?,
             plafond,
             retraite,
             prevoyance: garanties.map(|g| EcritALaLimite::de_la_paie(p).map(|e| e.dans_le_cumul(g))).transpose()?,

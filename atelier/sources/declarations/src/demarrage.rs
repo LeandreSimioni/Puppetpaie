@@ -88,6 +88,10 @@ pub struct Manque {
 /// UNE VALEUR QUE LE MOTEUR PROPOSE pour la case d'une ligne, que la compagnie valide ou corrige : elle s'ecrit comme la
 /// case la tient, et la page en remplit la case. `trouver` la dit deja avec ce qui la fonde (le code d'une case `choix`,
 /// que `trouver` nomme par son libelle ; le titre que les bulletins de l'ancien logiciel portent) : elle se dit une fois.
+///
+/// Valeur proposée : ce que le moteur propose dans la case d'une ligne de « Pour démarrer », à valider ou à corriger :
+/// un texte, un jour ; écrite comme la case la tient, dite dans la phrase, une fois : celle que `trouver` dit déjà,
+/// avec ce qui la fonde, ne s'y redit pas.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct ValeurProposee(pub String);
@@ -147,6 +151,9 @@ impl Manque {
 /// relancer l'import pourrait le remplir ; avec une DSN reprise, ce qui manque encore se saisit. Sans DSN, l'import dit
 /// aussi les annees dont il a repris une paie (`annees` : une DSN de ces annees-la peut exister, et declarer leur taux
 /// AT/MP) et les salaries dont un contrat repris attend sa nature (`natures_a_dire`).
+///
+/// Ce que l'import a repris : rien, des pièces sans DSN avec les années de leurs paies et les natures à dire, une DSN
+/// au moins), qui range ce qui manque.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CeQueLImportARepris {
     Rien,
@@ -498,7 +505,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
             "Les contrats de prévoyance et de santé des permanents".into(),
             "le mois d'un salarié au mois",
             CaseARemplir::page(OuRemplir::Organismes),
-            "La compagnie emploie des salariés au mois : leurs contrats de prévoyance et de santé se disent avec ceux des intermittents. La référence du contrat se lit sur le certificat d'adhésion de l'assureur.".into(),
+            "La compagnie emploie des salariés au mois : leurs contrats de prévoyance et de santé se disent avec ceux des intermittents. La référence du contrat se lit sur le certificat d'adhésion de l'assureur. Un stagiaire n'en a pas besoin.".into(),
         // Aucune piece : la DSN dit la reference d'une adhesion, pas ce qu'elle couvre (S21.G00.15) ; l'import ne la
         // pose sur un contrat que par inference, quand elle est seule ou que son libelle nomme son role
         // (`routes::importation::parametrage::poser_organismes`).
@@ -797,9 +804,9 @@ fn natures_par_une_dsn(ctx: &Contexte, salaries: &[droit::contexte::IdSalarie]) 
 /// ligne qu'une DSN deposee porte (`Manque::piece`) y passe, sous la phrase qui dit de l'ajouter au dossier et de
 /// relancer l'import ; `manques` ne garde que ce qui se saisit. Sans import, avec une DSN reprise, ou quand ce que l'import
 /// a repris ne se lit pas (`repris` vide), tout se saisit.
-/// Le titre compte toutes les cases exigees, ou qu'elles soient rangees. `_rien_n_attend` : aucune valeur des fiches
-/// n'attend d'etre saisie de nouveau ; sans elle, une case illisible s'y lirait vide et se dirait a remplir.
-pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: Option<CeQueLImportARepris>, _rien_n_attend: droit::contexte::RienNAttend) -> R<PourDemarrer> {
+/// Le titre compte toutes les cases exigees, ou qu'elles soient rangees. Une case dont la
+/// valeur ne se lit plus s'y dit a remplir : la remplir la redit (`routes::redire`).
+pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: Option<CeQueLImportARepris>) -> R<PourDemarrer> {
     let mut lignes = manques(ctx)?;
     lignes.extend(proposes);
     if let Some(CeQueLImportARepris::SansDsn { annees, natures_a_dire }) = &repris {
@@ -817,7 +824,7 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
         let pour = match (&l.bloque, &l.utile, &l.sinon) {
             (Some(b), _, _) => format!("case exigée pour {}", b),
             (None, Some(u), Some(s)) => format!("utile pour {} ; sinon, {}", u, s),
-            _ => return Err(socle::refus!("La ligne « {} » de « Pour démarrer » ne dit ni ce qu'elle bloque ni ce qu'elle sert : le signaler au développeur.", l.libelle)),
+            _ => return Err(socle::refus!(socle::du_logiciel!("La ligne « {} » de « Pour démarrer » ne dit ni ce qu'elle bloque ni ce qu'elle sert."), l.libelle)),
         };
         l.phrase = Some(format!("{} › {} : {}.", l.endroit(), l.libelle, pour));
         let mut c = pour.chars();

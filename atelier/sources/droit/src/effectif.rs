@@ -41,6 +41,12 @@ impl TempsDansLEffectif {
 /// sa fiche dans les paies reprises), ses dates (un contrat sans fin court jusqu'au dernier jour du mois), et la part
 /// qu'un jour du contrat compte, aucune quand le contrat est exclu du decompte. Il ne se fabrique que par `de`, qui
 /// ecarte ce qui ne compte pas avant de lire le temps de travail.
+///
+/// Contrat dans l'effectif : un contrat tel que L. 130-1 et R. 130-1 CSS le comptent : sa personne, ses dates, et la
+/// part qu'un jour du contrat compte, aucune quand il est exclu du décompte, un CDD de remplacement ou un dispositif de
+/// L. 1111-3 du code du travail, `ContratDansLEffectif::de` ; le temps de travail, la part entière ou le rapport des
+/// quotités d'un temps partiel, une référence nulle refusée ; la seule règle, `droit::effectif::effectif_du_mois`,
+/// `effectif_au_jour` et `effectif_annuel`, que lisent l'Urssaf simulée depuis les DSN et l'effectif repris.
 #[derive(Debug, Clone)]
 pub struct ContratDansLEffectif<K> {
     qui: K,
@@ -63,8 +69,8 @@ fn exclu_par_l_1111_3(d: DispositifDePolitiquePublique) -> bool {
 
 impl<K> ContratDansLEffectif<K> {
     /// LE CONTRAT DE `qui`, du `periode`. Ne compte pas (R. 130-1, II, premier alinea, et III) : un CDD qui remplace un
-    /// salarie absent (motif de recours 01 : la deuxieme phrase du 2° de L. 1111-2 du code du travail), un contrat d'un
-    /// dispositif que L. 1111-3 exclut (`exclu_par_l_1111_3`) ; son temps de travail ne se lit pas (`temps` n'est pas
+    /// salarie absent (motif de recours 01 : la deuxieme phrase du 2° de L. 1111-2 du code du travail), un contrat
+    /// d'apprentissage (motif 11) ou d'un dispositif que L. 1111-3 exclut (`exclu_par_l_1111_3`) ; son temps de travail ne se lit pas (`temps` n'est pas
     /// appele). Un autre compte selon `temps`, dont le refus remonte.
     pub fn de(
         qui: K,
@@ -73,7 +79,7 @@ impl<K> ContratDansLEffectif<K> {
         dispositif: Option<DispositifDePolitiquePublique>,
         temps: impl FnOnce() -> R<TempsDansLEffectif>,
     ) -> R<ContratDansLEffectif<K>> {
-        let exclu = motif_recours == Some(MotifDeRecours::Remplacement) || dispositif.is_some_and(exclu_par_l_1111_3);
+        let exclu = matches!(motif_recours, Some(MotifDeRecours::Remplacement | MotifDeRecours::Apprentissage)) || dispositif.is_some_and(exclu_par_l_1111_3);
         let poids = match exclu {
             true => None,
             false => Some(temps()?.0),

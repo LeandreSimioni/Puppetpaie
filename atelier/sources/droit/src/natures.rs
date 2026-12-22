@@ -14,6 +14,12 @@ use std::sync::{Arc, OnceLock};
 
 /// La face de paie d'une nature : aux cachets et aux heures, ou au mois. C'est aussi la population que les fichiers
 /// livres nomment (`intermittent`, `permanent` : `population`), qui se trie comme son texte.
+///
+/// Population : la face de paie d'une nature : à l'activité (l'intermittent) ou au mois (le permanent). `Activite`,
+/// `Mensuelle`, écrits `activite`, `mensuelle` dans `contrats-base.json` (`paie`), et `intermittent`, `permanent` là où
+/// les fichiers livrés nomment la population (`natures::population`) : les sections `par_nature` du barème et de ses
+/// couches, la `nature` d'un effet de seuil, la section d'une nature (`bareme`), la `nature` d'une ligne du bordereau,
+/// la `population` d'une grille des minima (absente : toutes).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Paie {
@@ -116,6 +122,14 @@ pub mod population {
 /// nommage, `atelier/reference/norme-dsn/texte/chapitre-3-structuration.txt` l. 135-149). Sa forme est celle que les
 /// tables d'usages et de formats ecrivent : `S`, deux chiffres, `.G00.`, deux chiffres, un point, trois chiffres. Elle
 /// s'ecrit et se trie comme ce texte : un objet indexe par elle s'ecrit comme quand elle en etait un.
+///
+/// Rubrique de la norme : l'identifiant d'une rubrique de la DSN, « structure, groupe, bloc, rubrique »
+/// (`S21.G00.40.021`, cahier technique, chapitre 3, règles de nommage). Que portent la rubrique d'une liste de la norme
+/// (`ListeDeLaNorme::RUBRIQUE`), les clés des tables d'usages et de formats, les `codes`, `champs`, `absents` et
+/// `interdits` d'une nature de `contrats-base.json`, la rubrique d'une case de `champs-base.json`, ce que la lecture
+/// d'une DSN garde, chaque ligne que l'écrivain pose (`dsn::Fichier::lignes`, qu'il reparcourt par bloc :
+/// `du_meme_bloc`) ; une rubrique que le moteur nomme se vérifie à la compilation (`droit::rubrique!`). Les rubriques
+/// que l'écrivain de la DSN passe à `dsn::Fichier::add` restent des littéraux.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct RubriqueDeLaNorme {
     structure: u8,
@@ -443,6 +457,9 @@ codes_fermes! {
     /// formats releve (`formats-dsn-base.json`, « P26V01 » ; `formats-dsn-p27v01-base.json`, « P27V01 »). Une version
     /// neuve se livre avec une mise a jour du logiciel ; ce que chacune declenche, `norme-dsn-base.json` le dit
     /// (`declarations::norme`).
+    //
+    // Version de la norme : la version de la norme DSN d'un fichier (S10.G00.00.006 : `P26V01`, `P27V01`). Une liste
+    // de la norme, que porte `declarations::norme::Norme` ; une DSN lue d'une version non livrée n'en a pas.
     VersionDeLaNorme, "Version de la norme", "S10.G00.00.006" {
         P26V01 = "P26V01" jusqu_a P26V01,
         P27V01 = "P27V01" depuis P27V01,
@@ -611,6 +628,10 @@ pub mod en_nombre {
 /// `X [9,23]`, CSL `(0[1-9]|[1-2][0-9]|3[0-1])(0[1-9]|1[0-2])(19|20)[0-9]{2}(0|[1-9][0-9]*)` (cahier technique DSN
 /// 2026.1, `atelier/reference/norme-dsn/texte/bloc-S20.G00.05.txt` l. 136-152 ; le meme en 2027,
 /// `texte-2027/bloc-S20.G00.05.txt` l. 132-148). Il s'ecrit et se lit `JJMMAAAA` suivi du numero.
+///
+/// Identifiant de déclaration : la déclaration qu'un annule-et-remplace ou un annule vise (S20.G00.05.006) : sa date de
+/// constitution `JJMMAAAA` et son numéro d'ordre ; que portent les options des signalements, la DSN lue, les charges
+/// des signalements.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct IdentifiantDeDeclaration {
     pub constitue_le: socle::date::Jour,
@@ -940,10 +961,21 @@ pub enum NatureDeContrat {
     CdduSpectacle,
     Cdi,
     Cdd,
+    Apprentissage,
+    Professionnalisation,
+    /// La convention de stage d'un etudiant (`crate::stage`) : pas un contrat de travail.
+    Stage,
 }
 
 impl NatureDeContrat {
-    pub const TOUTES: [NatureDeContrat; 3] = [NatureDeContrat::CdduSpectacle, NatureDeContrat::Cdi, NatureDeContrat::Cdd];
+    pub const TOUTES: [NatureDeContrat; 6] = [
+        NatureDeContrat::CdduSpectacle,
+        NatureDeContrat::Cdi,
+        NatureDeContrat::Cdd,
+        NatureDeContrat::Apprentissage,
+        NatureDeContrat::Professionnalisation,
+        NatureDeContrat::Stage,
+    ];
 
     /// Sa cle, le seul endroit ou elle s'ecrit.
     pub fn cle(self) -> &'static str {
@@ -951,6 +983,9 @@ impl NatureDeContrat {
             NatureDeContrat::CdduSpectacle => "cddu_spectacle",
             NatureDeContrat::Cdi => "cdi",
             NatureDeContrat::Cdd => "cdd",
+            NatureDeContrat::Apprentissage => "apprentissage",
+            NatureDeContrat::Professionnalisation => "professionnalisation",
+            NatureDeContrat::Stage => "stage",
         }
     }
 
@@ -1043,7 +1078,8 @@ pub struct Proprietes {
     interdits: BTreeMap<RubriqueDeLaNorme, String>,
     /// Le contrat ecrit : son modele, celui de son avenant, ses mentions obligatoires.
     contrat_ecrit: Option<ContratEcrit>,
-    dpae: Dpae,
+    /// Ce que la DPAE en ecrit ; `None` : elle n'est pas due (un stage n'est pas une embauche).
+    dpae: Option<Dpae>,
     fin_de_contrat: FinDeContrat,
     remunerations: Remunerations,
     activites: Activites,
@@ -1113,7 +1149,7 @@ impl QuotiteDuContrat {
     pub fn heures(self, quoi: &str) -> R<socle::grandeurs::Heures> {
         match self {
             QuotiteDuContrat::Heures(h) => Ok(h),
-            QuotiteDuContrat::Jours(_) => Err(socle::refus!("{} compte des heures, et ce contrat compte sa quotité en jours : le signaler au développeur.", quoi)),
+            QuotiteDuContrat::Jours(_) => Err(socle::refus!(socle::du_logiciel!("{} compte des heures, et ce contrat compte sa quotité en jours."), quoi)),
         }
     }
 
@@ -1122,7 +1158,7 @@ impl QuotiteDuContrat {
         match (self, o) {
             (QuotiteDuContrat::Heures(a), QuotiteDuContrat::Heures(b)) => Ok(a >= b),
             (QuotiteDuContrat::Jours(a), QuotiteDuContrat::Jours(b)) => Ok(a >= b),
-            _ => Err(socle::echec::refus("une quotité en heures et une quotité en jours ne se comparent pas : le signaler au développeur")),
+            _ => Err(socle::echec::refus(socle::du_logiciel!("Une quotité en heures et une quotité en jours ne se comparent pas."))),
         }
     }
 
@@ -1132,7 +1168,7 @@ impl QuotiteDuContrat {
         match (self, o) {
             (QuotiteDuContrat::Heures(a), QuotiteDuContrat::Heures(b)) => Ok(a.rapport(b)),
             (QuotiteDuContrat::Jours(a), QuotiteDuContrat::Jours(b)) => Ok(a.rapport(b)),
-            _ => Err(socle::echec::refus("une quotité en heures et une quotité en jours ne se rapportent pas : le signaler au développeur")),
+            _ => Err(socle::echec::refus(socle::du_logiciel!("Une quotité en heures et une quotité en jours ne se rapportent pas."))),
         }
     }
 }
@@ -1317,6 +1353,10 @@ pub struct RuptureOfferte {
     pub dit: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
+    /// La nature ne l'admet que tant que dure l'alternance par laquelle son contrat commence (un CDI : 036, 037 et 084 sous
+    /// les dispositifs 61, 64 et 65).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub en_alternance: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -1703,16 +1743,30 @@ impl Nature {
     /// qu'elle l'ecrit) est la sienne, et son motif de recours (.021, `motif`) aussi : celui que la nature fixe (le CDDU :
     /// « 05 - Contrat d'usage », « C'est CE code qui fait d'un CDD un CDDU », `contrats-base.json`), ou l'un de ceux
     /// qu'elle propose (le CDD : le 05 n'y est pas). Une nature qui n'ecrit pas de motif (le CDI) se juge sur son code
-    /// seul. Le motif « qualifie » le contrat a duree determinee (`bloc-S21.G00.40.txt`, S21.G00.40.021 : « Motif pour
+    /// seul, et le dispositif que la DSN en dit la confirme (`du_dispositif`). Le motif « qualifie » le contrat a duree determinee (`bloc-S21.G00.40.txt`, S21.G00.40.021 : « Motif pour
     /// lequel a ete conclu le Contrat a duree determinee ») : sans lui, un code 02 ne designe ni le CDD ni le CDDU.
-    pub fn declaree_par(&self, code: &str, motif: Option<MotifDeRecours>) -> bool {
+    pub fn declaree_par(&self, code: &str, motif: Option<MotifDeRecours>, dispositif: Option<DispositifDePolitiquePublique>) -> bool {
         let meme_code = self.code(NatureDuContratDsn::RUBRIQUE).as_deref() == Some(code);
         let meme_motif = match (self.motif_recours_fixe(), self.motifs_recours()) {
             (Some(fixe), _) => motif == Some(fixe),
             (None, Some(offerts)) => motif.is_some_and(|m| offerts.iter().any(|o| o.code == m)),
             (None, None) => true,
         };
-        meme_code && meme_motif
+        // Le motif n'est exige que sous le dispositif 99 (SIG-11 de S21.G00.40.021) : une alternance se dit par le sien.
+        let meme_motif = meme_motif || motif.is_none() && dispositif.is_some_and(|d| de_l_alternance(d) == Some(self.cle));
+        meme_code && meme_motif && self.du_dispositif(dispositif)
+    }
+
+    /// Le dispositif de politique publique d'une DSN (S21.G00.40.008) laisse-t-il cette nature possible ? Celui d'une
+    /// alternance designe la nature du contrat a duree determinee (`de_l_alternance`), et aucun autre ne designe une
+    /// alternance. Un CDI garde sa nature sous tous : il commence par l'alternance (C. trav. L. 6222-7, L. 6325-11).
+    pub fn du_dispositif(&self, dispositif: Option<DispositifDePolitiquePublique>) -> bool {
+        let Some(d) = dispositif else { return true };
+        self.duree_indeterminee
+            || match de_l_alternance(d) {
+                Some(n) => self.cle == n,
+                None => !matches!(self.cle, NatureDeContrat::Apprentissage | NatureDeContrat::Professionnalisation),
+            }
     }
 
     /// Le motif de recours `code` appelle-t-il le nom et la qualification de la personne remplacee ? (L1242-12, 1° :
@@ -1783,8 +1837,15 @@ impl Nature {
         self.fin_de_contrat.motif_par_defaut.as_ref().map(|m| m.valeur)
     }
 
-    pub fn motifs_rupture(&self) -> &[RuptureOfferte] {
-        &self.fin_de_contrat.motifs
+    /// Les motifs de rupture que la nature admet ; `en_alternance` : le contrat est rompu pendant l'alternance par laquelle
+    /// il commence.
+    pub fn motifs_rupture(&self, en_alternance: bool) -> Vec<&RuptureOfferte> {
+        self.fin_de_contrat.motifs.iter().filter(|m| en_alternance || m.en_alternance != Some(true)).collect()
+    }
+
+    /// Cette nature declare-t-elle un motif de rupture ?
+    pub fn se_rompt(&self) -> bool {
+        !self.fin_de_contrat.motifs.is_empty()
     }
 
     /// Le refus d'un motif de rupture (`S21.G00.62.002`) que cette nature ne declare pas, ou `None`. Les `motifs` de
@@ -1792,8 +1853,8 @@ impl Nature {
     /// 2026.1, p. 270-273, `norme-dsn/texte/bloc-S21.G00.62.txt`) : un motif hors de la liste serait rejete (091 et 092,
     /// l'inaptitude, ne valent que pour les natures 01, 07, 08, 09, 50, 53, 54, 82, 91 ; un CDD rompu pour inaptitude
     /// est en 033). Le CDDU, de nature 02, a la liste du CDD. Une nature sans liste n'est pas controlee.
-    pub fn motif_rupture_refuse(&self, motif: MotifDeRupture, numero: impl std::fmt::Display) -> Option<String> {
-        let motifs = self.motifs_rupture();
+    pub fn motif_rupture_refuse(&self, motif: MotifDeRupture, en_alternance: bool, numero: impl std::fmt::Display) -> Option<String> {
+        let motifs = self.motifs_rupture(en_alternance);
         if motifs.is_empty() || motifs.iter().any(|m| m.code == motif) {
             return None;
         }
@@ -1880,14 +1941,25 @@ impl Nature {
         out
     }
 
-    /// C_TYPE_CONTRAT du Format 120 : 1 CDD, 2 CDI, 3 CTT.
-    pub fn type_contrat_dpae(&self) -> TypeContratDpae {
-        self.dpae.type_contrat.valeur
+    /// EST-CE UN STAGE (`crate::stage`) : sa gratification remplace le salaire, et rien de ce qui vient d'un contrat de
+    /// travail (conges, maintien, effectif, chomage, retraite complementaire) ne s'y applique ?
+    pub fn stage(&self) -> bool {
+        self.cle == NatureDeContrat::Stage
+    }
+
+    /// C_TYPE_CONTRAT du Format 120 : 1 CDD, 2 CDI, 3 CTT ; `None` : ce contrat n'a pas de DPAE.
+    pub fn type_contrat_dpae(&self) -> Option<TypeContratDpae> {
+        self.dpae.as_ref().map(|d| d.type_contrat.valeur)
+    }
+
+    /// Ce contrat n'a-t-il pas de DPAE (un stage : elle declare l'embauche d'un salarie, C. trav. L. 1221-10) ?
+    pub fn sans_dpae(&self) -> bool {
+        self.dpae.is_none()
     }
 
     /// La DPAE de ce contrat porte-t-elle une date de fin ?
     pub fn date_fin_dpae(&self) -> bool {
-        self.dpae.date_fin.obligatoire
+        self.dpae.as_ref().is_some_and(|d| d.date_fin.obligatoire)
     }
 
     pub fn types_remuneration(&self) -> &[RemunerationDeChaquePaie] {
@@ -1973,11 +2045,11 @@ struct ArtisteNonCadre {
 /// categories d'emploi.
 struct Contrats {
     natures: Arc<Vec<Arc<Nature>>>,
-    par_nature: [Arc<Nature>; 3],
+    par_nature: [Arc<Nature>; 6],
     categories: CategoriesDEmploi,
 }
 
-const ILLISIBLE: &str = "Les natures de contrat livrées avec le logiciel ne se lisent pas : le signaler au développeur.";
+const ILLISIBLE: &str = socle::du_logiciel!("Les natures de contrat livrées avec le logiciel ne se lisent pas.");
 
 /// LA SEULE LECTURE DE `contrats-base.json` : sa forme (une cle qui n'est pas une `NatureDeContrat` refuse), puis ce
 /// qu'elle ne dit pas seule : chaque nature du logiciel y est (son type de contrat de la DPAE se lit par sa forme,
@@ -1995,7 +2067,7 @@ fn lu() -> R<Arc<Contrats>> {
                 None => Err(socle::echec::a_la_cle(ILLISIBLE, "natures", format!("la nature {} n'y est pas", n))),
             }
         };
-        let par_nature = [de(NatureDeContrat::TOUTES[0])?, de(NatureDeContrat::TOUTES[1])?, de(NatureDeContrat::TOUTES[2])?];
+        let par_nature = [de(NatureDeContrat::TOUTES[0])?, de(NatureDeContrat::TOUTES[1])?, de(NatureDeContrat::TOUTES[2])?, de(NatureDeContrat::TOUTES[3])?, de(NatureDeContrat::TOUTES[4])?, de(NatureDeContrat::TOUTES[5])?];
         Ok(Contrats { natures: Arc::new(natures), par_nature, categories: f.categories_d_emploi })
     })
 }
@@ -2022,12 +2094,23 @@ pub fn categorie_d_emploi(classement: crate::fiche::StatutConventionnel, statut:
     Ok(c.par_classement.get(&classement).cloned())
 }
 
+/// La nature du contrat a duree determinee que le dispositif `d` (S21.G00.40.008) designe a lui seul, une alternance ;
+/// `None` : il n'en designe pas.
+pub fn de_l_alternance(d: DispositifDePolitiquePublique) -> Option<NatureDeContrat> {
+    use DispositifDePolitiquePublique as D;
+    match d {
+        D::Professionnalisation => Some(NatureDeContrat::Professionnalisation),
+        D::ApprentissageArtisanal | D::ApprentissageNonInscrit | D::ApprentissageSecteurPublic => Some(NatureDeContrat::Apprentissage),
+        _ => None,
+    }
+}
+
 /// Toutes les natures, dans l'ordre du fichier.
 pub fn natures() -> R<Arc<Vec<Arc<Nature>>>> {
     Ok(lu()?.natures.clone())
 }
 
-/// LE CONTRAT D'USAGE QU'UNE DSN DECLARE : la nature dont le motif de recours fixe (`Nature::motif_recours_fixe`, le
+/// LE CONTRAT D'USAGE QU'UNE DSN DECLARE : la nature, pas payee au mois, dont le motif de recours fixe (`Nature::motif_recours_fixe`, le
 /// CDDU : 05) et la nature du contrat sont ceux que la DSN declare pour lui (S21.G00.40.007 `code`, .021 `motif` :
 /// `Nature::declaree_par`), quand elle est la seule. Le motif seul fait le contrat d'usage (`contrats-base.json`,
 /// `cddu_spectacle`, S21.G00.40.021) : la DSN le dit, rien ne se devine (regle 6). `None` : la DSN ne declare pas un
@@ -2035,7 +2118,7 @@ pub fn natures() -> R<Arc<Vec<Arc<Nature>>>> {
 pub fn d_usage_declaree(code: Option<&str>, motif: Option<MotifDeRecours>) -> R<Option<NatureDeContrat>> {
     let Some(code) = code else { return Ok(None) };
     let toutes = natures()?;
-    let designees: Vec<&Arc<Nature>> = toutes.iter().filter(|n| n.motif_recours_fixe().is_some() && n.declaree_par(code, motif)).collect();
+    let designees: Vec<&Arc<Nature>> = toutes.iter().filter(|n| !n.mensuelle() && n.motif_recours_fixe().is_some() && n.declaree_par(code, motif, None)).collect();
     Ok(match designees.as_slice() {
         [n] => Some(n.cle),
         _ => None,
@@ -2051,7 +2134,7 @@ mod tests {
     #[test]
     fn la_nature_fixe_999spt_pour_les_permanents_seulement() {
         const CODE_EMPLOI: RubriqueDeLaNorme = RubriqueDeLaNorme::du_moteur("S21.G00.40.005");
-        for n in [NatureDeContrat::Cdi, NatureDeContrat::Cdd] {
+        for n in [NatureDeContrat::Cdi, NatureDeContrat::Cdd, NatureDeContrat::Apprentissage, NatureDeContrat::Professionnalisation] {
             assert_eq!(n.proprietes().unwrap().code(CODE_EMPLOI).as_deref(), Some("999SPT"), "{}", n);
         }
         assert_eq!(NatureDeContrat::CdduSpectacle.proprietes().unwrap().code(CODE_EMPLOI), None);

@@ -20,6 +20,9 @@ pub struct Refus {
 
 /// LA BOITE QUI MONTRE LE REFUS D'UN ENVOI (`Refus`) : son titre et le bouton qui la ferme. Elle part a part du refus
 /// (`Echec::a_part`) : qui lit la reponse voit les memes mots que la personne.
+///
+/// Boîte qui dit un envoi refusé par la compagnie : la version démo) : son titre et le mot qui la referme, portés à
+/// part du refus.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct BoiteDuRefus {
     pub titre: &'static str,
@@ -94,6 +97,8 @@ impl Porte {
 /// constitue a un autre jour porterait un faux mois de constitution (S20.G00.05.007), que la plate-forme retient pour
 /// le dernier ordre accepte : un essai constitue en decembre fait refuser les essais de novembre constitues en novembre
 /// (B1-208-11). Le passe se refuse comme le futur : une seule regle, l'egalite. Il ne se fabrique qu'ici.
+///
+/// Dépôt ouvert le jour réel de la machine : sans lui, le transport d'un dépôt ne part pas.
 pub struct AuJourDuJour(());
 
 impl AuJourDuJour {

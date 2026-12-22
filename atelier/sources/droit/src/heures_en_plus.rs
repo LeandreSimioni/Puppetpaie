@@ -22,6 +22,11 @@ pub struct Palier {
 }
 
 /// Les heures du mois reparties par majoration, et ce qu'il y a a en dire (un contingent, un plafond depasse).
+///
+/// Heures en plus d'un mois, réparties par majoration : les heures supplémentaires d'un temps plein, complémentaires
+/// d'un temps partiel ; un palier : des heures à une majoration, un taux que le taux horaire du contrat prend en plus
+/// de lui-même ; `permanents::HeuresEnPlus`, `clauses::HeuresSupplementaires` ; la loi et la convention les lisent en
+/// grandeurs.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Reparties {
     pub paliers: Vec<Palier>,

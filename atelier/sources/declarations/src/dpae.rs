@@ -557,7 +557,8 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
         None => return Err(refus("La DPAE écrit le sexe du salarié (zone SEXE) : ni son NIR ni sa fiche ne le disent.")),
     };
     poser(&mut buf, "horodatage", &horodatage_dpae(p.horodatage))?;
-    // Les zones du salarie, chacune entiere dans le jeu que la norme lui admet (`Jeu`) : la fiche les tient a leur longueur.
+    // Les zones du salarie, chacune dans le jeu que la norme lui admet (`Jeu`), entiere : la fiche les tient a leur longueur,
+    // sauf le lieu de naissance (`lieu_declare`).
     let zone = |nom: &str| {
         let (a, b) = champ(nom);
         b - a
@@ -577,7 +578,7 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
     };
     poser(&mut buf, "nir", &nir)?;
     poser(&mut buf, "date_naissance", &s.date_naissance.exigee("date_naissance")?.jjmmaaaa())?;
-    poser(&mut buf, "lieu_naissance", &zone_texte(s.lieu_naissance.ecrite("lieu_naissance")?, &LIEU, zone("lieu_naissance"), droit::fiche::LieuNaissance::faute)?)?;
+    poser(&mut buf, "lieu_naissance", &ljust(&lieu_declare(s)?, zone("lieu_naissance")))?;
     let (a, b) = reserve_apres_lieu();
     ecrire_zone(&mut buf, "reserve", a, b, &" ".repeat(b - a))?;
     let embauche = e.instant()?;
@@ -586,7 +587,10 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
     poser(&mut buf, "sexe", sexe)?;
     poser(&mut buf, "dept_naissance", s.departement_naissance.ecrite("departement_naissance")?)?;
     let nat = nature_de(e)?;
-    poser(&mut buf, "type_contrat", nat.type_contrat_dpae().code())?;
+    let Some(type_contrat) = nat.type_contrat_dpae() else {
+        return Err(socle::refus!("{} : un contrat {} n'a pas de DPAE.", s.nom.ecrite("nom")?, nat.libelle));
+    };
+    poser(&mut buf, "type_contrat", type_contrat.code())?;
     // UN CDI N'A PAS DE TERME, et la zone D_FIN_CDD reste a blanc : le
     // controle 46 (<< date de fin obligatoire >>) ne vise que les contrats de
     // type CDD. Un CDD sans fin, lui, est refuse ici plutot que par l'Urssaf.
@@ -638,7 +642,7 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
             // Plus de trois chiffres ne tient pas dans la zone : son ecriture le refuse (`ecrire_zone`).
             Some(d) => format!("{:03}", d.jours_a_ecrire()),
         },
-        natures::NatureDeContrat::Cdi | natures::NatureDeContrat::Cdd => " ".repeat(3),
+        natures::NatureDeContrat::Cdi | natures::NatureDeContrat::Cdd | natures::NatureDeContrat::Apprentissage | natures::NatureDeContrat::Professionnalisation | natures::NatureDeContrat::Stage => " ".repeat(3),
     };
     poser(&mut buf, "jours_essai", &essai)?;
     Ok(buf.into_iter().collect())
@@ -793,7 +797,7 @@ pub fn ecrire(embauches: &[Embauche], chemin: &Path, p: &Parametres, zipper: boo
             Some(n) => n.to_string_lossy().into_owned(),
             None => {
                 return Err(refus_avec(
-                    "Le fichier de la DPAE n'a pas de nom : le signaler au développeur.",
+                    socle::du_logiciel!("Le fichier de la DPAE n'a pas de nom."),
                     Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), ..Lieu::default() },
                 ))
             }
@@ -808,6 +812,13 @@ pub fn ecrire(embauches: &[Embauche], chemin: &Path, p: &Parametres, zipper: boo
 /// La nature de contrat de cette embauche.
 fn nature_de(e: &Embauche) -> R<std::sync::Arc<natures::Nature>> {
     e.nature.proprietes()
+}
+
+/// LE LIEU DE NAISSANCE TEL QUE LA DPAE LE DECLARE : la fiche garde celui que la DSN ecrit, plus long que la zone ; il s'y
+/// abrege (`LieuNaissance::tenu_dans`).
+fn lieu_declare(s: &droit::fiche::SalarieDuContrat) -> R<String> {
+    let (a, b) = champ("lieu_naissance");
+    Ok(droit::fiche::LieuNaissance::tenu_dans(&normaliser(s.lieu_naissance.ecrite("lieu_naissance")?, &LIEU), b - a))
 }
 
 /// Texte a recopier si l'on prefere la saisie en ligne sur net-entreprises. L'heure d'embauche s'y dit `HHhMM`.
@@ -834,7 +845,7 @@ pub fn recapitulatif(embauches: &[Embauche]) -> R<String> {
             s.nom.ecrite("nom")?,
             s.prenom.ecrite("prenom")?,
             s.date_naissance.exigee("date_naissance")?.jj_mm_aaaa(),
-            s.lieu_naissance.ecrite("lieu_naissance")?,
+            lieu_declare(s)?,
             s.departement_naissance.ecrite("departement_naissance")?
         ));
         lignes.push(match s.nir.portee() {
@@ -983,6 +994,10 @@ droit::codes_fermes! {
     /// C_RET_AR_LOT, positions 76-77 : le traitement du message, « Sera renseigné par le système. 00 indique un
     /// traitement nominal » (Format 120, `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 165-173 ; la liste
     /// de l'onglet « Codes retour », l. 591-597).
+    //
+    // Code retour du lot : ce que le certificat de conformité dit du traitement du message (C_RET_AR_LOT, positions
+    // 76-77) : 00 correct, 11, 15. `codes_fermes!`, avec son libellé ; un code hors de la liste refuse le certificat ;
+    // à blanc, aucun ; que porte une ligne du certificat (un lot autre que correct est une anomalie de la pièce).
     CodeRetourDuLot, "Code retour du lot (C_RET_AR_LOT)", texte "Format 120 v5.3, onglet « Codes retour », PDF p. 9" {
         Correct = "00",
         CodeVersionIncorrect = "11",
@@ -1006,6 +1021,12 @@ droit::codes_fermes! {
     /// code voir liste des codes retour » (Format 120, `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`,
     /// l. 359-368 ; la liste de l'onglet « Codes retour », dont chaque code et son libelle se lisent ensemble dans
     /// `v5.3_FormatDPAE_EMAIL.pdf`, p. 9-10 : la transcription en separe les colonnes).
+    //
+    // Code retour d'une DPAE : ce que le certificat de conformité dit de chaque DPAE (C_RETOUR_AR, positions 430-431
+    // du Format 120) : 00 enregistrée, 98 déjà existante, 99 autre erreur, les codes d'anomalie. `codes_fermes!` sur
+    // l'onglet « Codes retour » du Format 120, avec son libellé mot pour mot, PDF p. 9-10. Un code hors de la liste,
+    // ou la zone à blanc, refuse le certificat ; que portent une ligne du certificat et la personne certifiée au
+    // journal des envois.
     CodeRetourDpae, "Code retour de la DPAE (C_RETOUR_AR)", texte "Format 120 v5.3, onglet « Codes retour », PDF p. 9-10" {
         Enregistree = "00",
         SiretInvalide = "01",
@@ -1081,6 +1102,13 @@ impl CodeRetourDpae {
 ///   peut y porter un dossier (aucun : la zone a blanc) ;
 /// - REFUSEE : tout autre code, ou un code qui enregistre sans reference de dossier ; le certificat peut aussi y porter
 ///   un dossier.
+///
+/// État d'une personne déclarée par DPAE : ce que le certificat de conformité dit qu'elle est devenue : enregistrée
+/// sous son dossier (00 ou 99, avec R_DOSSIER), déjà existante (98), ou refusée (un autre code, ou un code qui
+/// enregistre sans dossier). Lu une fois, à la lecture du certificat (`lire_certificat`) ; chaque état porte le dossier
+/// que le certificat dit : l'enregistrée toujours, la déjà existante et la refusée quand il en dit un. Que portent une
+/// ligne du certificat, la personne certifiée au journal des envois, qui l'écrit par sa forme (`etat`), l'état d'une
+/// embauche déclarée (`EtatEmbauche::certifiee`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum EtatDeLaDpae {
@@ -1386,6 +1414,17 @@ mod tests {
         assert_eq!(zone(&t, "heure_embauche"), "0800");
         assert_eq!(zone(&t, "sexe"), "F");
         assert_eq!(zone(&t, "dept_naissance"), "37");
+        // Un nom que la DSN ecrit entier (30 caracteres) s'abrege pour cette zone de 24 : ST, puis la coupe, qui
+        // laisse distincts deux villages voisins.
+        for (lieu, ecrit) in [
+            ("SAINT-MARTIN-LA-PATROUILLE", "ST-MARTIN-LA-PATROUILLE"),
+            ("GOUDELANCOURT-LES-PIERREPONT", "GOUDELANCOURT-LES-PIERRE"),
+            ("GOUDELANCOURT-LES-BERRIEUX", "GOUDELANCOURT-LES-BERRIE"),
+            ("CHALON-SUR-SAONE", "CHALON-SUR-SAONE"),
+        ] {
+            let e = embauche_de(&SALARIE.replace("Tours", lieu), N::Cdi, None);
+            assert_eq!(zone(&enr(&e, None, None).unwrap(), "lieu_naissance").trim_end(), ecrit);
+        }
     }
 
     #[test]

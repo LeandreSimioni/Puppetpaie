@@ -112,6 +112,8 @@ pub struct Restauration {
 
 /// POURQUOI UNE RESTAURATION S'EST ARRETEE EN ROUTE, sans tenter les fichiers suivants : chaque cas laisse ce qui est
 /// descendu, et une nouvelle restauration du meme dossier reprend ou elle en est.
+///
+/// Pourquoi une restauration s'est arrêtée en route : hors ligne, autorisation perdue, refus de Google, verrou perdu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ArretDeLaRestauration {
     /// Le reseau est tombe (`ErreurGoogle::injoignable`).
@@ -252,7 +254,7 @@ impl VerrouDeRestauration {
 /// juste. Le verrou perdu (`ArretDeLaRestauration::VerrouPerdu`), elle n'ecrit plus rien, ni fichier ni index.
 pub fn restaurer(cible: &Path, depuis: &DossierVu, racine_drive: &str, client: &mut dyn Drive, verrou: &VerrouDeRestauration) -> Result<Restauration, ErreurGoogle> {
     if verrou.cible != cible {
-        return Err(ErreurGoogle::from(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Défaut du logiciel : la restauration tient le verrou d'un autre dossier. Rien n'est fait.")));
+        return Err(ErreurGoogle::from(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::du_logiciel!("La restauration tient le verrou d'un autre dossier. Rien n'est fait."))));
     }
     if !cible.is_dir() {
         return Err(ErreurGoogle::from(socle::echec::erreur(socle::echec::Classe::Refuse, "Le dossier où la compagnie doit revenir n'existe pas (abandonné, ou supprimé) : rien n'est redescendu.")));
@@ -494,7 +496,7 @@ fn disparu() -> ErreurGoogle {
 fn ecrire_sans_remplacer(cible: &Path, chemin: &Path, contenu: &[u8]) -> socle::echec::R<bool> {
     let panne = |e: std::io::Error, p: &Path| socle::fichiers::panne(&e, p);
     let sous = chemin.parent().and_then(|p| p.strip_prefix(cible).ok()).ok_or_else(|| {
-        socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : {} n'est pas sous le dossier de la restauration.", chemin.display()))
+        socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("{} n'est pas sous le dossier de la restauration."), chemin.display()))
     })?;
     let mut dossier = cible.to_path_buf();
     for morceau in sous.components() {

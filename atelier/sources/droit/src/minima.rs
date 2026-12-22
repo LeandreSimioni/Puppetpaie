@@ -549,6 +549,11 @@ impl MinimumDeLAnnexe {
 /// semaine du contrat de l'engagement (« Salaire contrat de 6 heures semaine », « Salaire contrats de plus de 6 heures
 /// semaine », 3090, avenant du 21/07/2025, KALIARTI000053721754), des heures ; ce que le logiciel ne compte pas, des
 /// cachets. Il s'ecrit a plat (`MinimumEcrit`).
+///
+/// Le palier d'un minimum relevé : ses bornes, et ce qu'elles comptent, que le relevé dit pour chaque minimum
+/// (`compte`) : les représentations du salarié dans le mois, les heures par semaine du contrat, ou ce que le logiciel
+/// ne compte pas (les journées de répétition du spectacle, les représentations prévues au contrat, une grille qui ne
+/// dit pas sur quelle période), et chacun de ces paliers peut alors valoir.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum PalierDuMinimum {
     RepresentationsDuMois(BornesDuPalier<Cachets>),
@@ -558,6 +563,9 @@ pub enum PalierDuMinimum {
 
 /// LES BORNES D'UN PALIER, dans la grandeur qu'il compte : la basse (`de`) et la haute (`jusqu_a`) ; une absente : sans
 /// borne de ce cote.
+///
+/// Les bornes d'un palier, chacune avec sa grandeur : des cachets, des heures) et son sens : comprise (`de`, `jusqu_a`)
+/// ou stricte (`plus_de`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BornesDuPalier<G> {
     pub de: Option<BorneDuPalier<G>>,
@@ -689,6 +697,23 @@ socle::noms_fermes! {
 /// fixe a la repetition de tous ses artistes (`RepetitionDeLAnnexe`), a une grille de cachets d'autres metiers
 /// (`GrilleDeCachets`), ou a plusieurs metiers sans palier (`MontantDeLAnnexe`), ou le tarif de la convention que le
 /// bareme date (`TarifRepris`), qu'il reprend : un montant n'a qu'une place, que lisent le releve et les autres metiers.
+///
+/// Le montant d'un minimum relevé : aucun : le texte nomme le cas sans montant qui se lise, `MinimumDeLAnnexe::montant`
+/// vide) : écrit pour le métier, ou repris de la répétition que l'annexe fixe à tous ses artistes, moins l'abattement
+/// qu'un texte permet sur lui, ou du palier d'une grille de cachets de l'annexe qui finit où il finit, ou de la part de
+/// ce palier qu'un texte fixe (« 75 % du cachet de base »), ou d'un montant que l'annexe fixe à plusieurs métiers sans
+/// palier (l'indemnité vestimentaire par costume fourni, le mensuel d'un échelon d'un groupe de la CCNEAC, `montants`
+/// de l'annexe), tel quel ou ramené à l'heure sur les heures du mois de la grille qui le date
+/// (`MontantRepris::a_l_heure`, `Convention::heures_mensuelles`), ou de la ligne d'une grille de salaires de la
+/// convention (`grilles`, une ligne par fonction de la 3252, qui ne vaut que pour la population de sa grille et qu'aux
+/// jours où la grille qui lie la compagnie a cette ligne, `Convention::grille_de_la_ligne` : une ligne que seule la
+/// base, ou seul un accord, porte est dans au moins une grille, `table`, et ne vaut pas, sans rien refuser, les autres
+/// jours ; elle prend les majorations de la grille qui valent pour le salarié, `Grille::valeurs_pour`), tel quel ou,
+/// d'une grille au mois, ramené à l'heure sur ses heures du mois (`LigneReprise`) (leur seule place, lue par le relevé
+/// comme par les autres métiers) ; une reprise se lit dans la grille qui lie la compagnie au jour de la paie
+/// (`grille_au` : la convention, ou l'accord de salaires qui la suit, chacun avec les montants de ses parties), et une
+/// convention qui a des accords ne relève que des montants repris (`table`) ; une convention sans accords cite à chaque
+/// rubrique son texte de salaires (`RubriqueDeLAnnexe::texte`, exigé par `table`.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(untagged)]
 pub enum MontantDuMinimum {
@@ -849,6 +874,9 @@ pub struct CompteDuMois {
 /// LES HEURES PAR SEMAINE DU CONTRAT D'UN ENGAGEMENT, que compte un palier (`PalierDuMinimum::HeuresParSemaineDuContrat`) :
 /// celles que le contrat dit (`du_contrat`), ou un contrat qui ne les dit pas (`NonDites`) : aucun de ces paliers ne se
 /// choisit (`SelonLePalier::NeSeComptePas`), l'avertissement demande la case et l'aide dit chaque taux sans en choisir.
+///
+/// Les heures par semaine du contrat d'un engagement, que lit un palier qui les compte : dites (la case « Heures par
+/// mois », lue par la seule lecture de la case, ramenée à la semaine par la seule conversion), ou non dites.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum HeuresDuContrat {
     ParSemaine(Heures),
@@ -1660,6 +1688,14 @@ forme_notee! {
 /// annexe) : le nom que le texte donne au niveau (« Agents de maîtrise »), et chaque rubrique qu'il paie, dans la forme
 /// d'un releve (`RubriqueDeLAnnexe` : ses minimums, chacun ce qu'il paie et son passage) ; ce que la convention fixe a
 /// un metier de ce niveau en est fait (`Convention::releve_du_metier`).
+///
+/// Ce qu'une grille par niveau fixe à un niveau de la grille de fonctions : `techniciens` des clauses communes et d'une
+/// annexe : le nom que le texte donne au niveau, et ses rubriques dans la forme d'un relevé), ou une grille par
+/// classement d'une partie à un classement du catalogue (`Annexe::par_classement`,
+/// `emplois::Metier::cle_par_classement` : le groupe d'un emploi autre qu'artistique de la CCNEAC) ; ce que la
+/// convention fixe à un métier en est fait, annexe par annexe, avec ce que ses relevés nomment
+/// (`Convention::releve_du_metier` : la grille de l'annexe là où elle nomme la fonction, le niveau ou le classement,
+/// les clauses communes ailleurs.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NiveauDeLaGrille {
@@ -2128,7 +2164,7 @@ impl Majoration {
     }
 }
 
-const ILLISIBLE: &str = "Les minima conventionnels livrés avec le logiciel ne se lisent pas : le signaler au développeur.";
+const ILLISIBLE: &str = socle::du_logiciel!("Les minima conventionnels livrés avec le logiciel ne se lisent pas.");
 
 /// LA SEULE LECTURE DE `minima-conventionnels.json`, rangé dans le programme : sa forme, une fois par processus.
 pub fn table() -> R<Arc<Table>> {
@@ -2358,6 +2394,15 @@ crate::cle_opaque! {
     /// ligne de minima d'un metier et sa classification 3090 (`emplois-base.json`), la grille et le niveau que la prime
     /// d'anciennete lit (`clauses-conventionnelles-base.json`). `decisions-t8.md` Q4 (b) : un type opaque, sans liste
     /// dans le code ; celles que le moteur lit sont des constantes.
+    ///
+    /// Clé de grille des minima : ce qui nomme une ligne ou une colonne des grilles de `minima-conventionnels.json`
+    /// (une grille de cachets `music_hall`, une fonction de la 2642 ou de la 3097, un groupe de la 1285, un niveau de
+    /// la 3090, une jauge, une période, une catégorie de grille, le groupe d'une majoration) et ce qui la désigne : la
+    /// ligne de minima d'un métier et sa classification 3090 (`emplois-base.json`), les niveaux et les grilles de la
+    /// prime d'ancienneté (`clauses-conventionnelles-base.json`). Une clé du logiciel, non vide ; celles que le moteur
+    /// lit sont des constantes (`TECHNIQUE`, `ADMINISTRATIF`, `ACTEUR`, `CIRQUE`). Le nom d'une grille (`nom`, que
+    /// `remplace` cite) et les classements de ses `valeurs` restent leur texte. Un test de structure tient que chaque
+    /// clé citée existe là où elle désigne (`chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe`).
     pub struct CleDeGrille, "clé de grille des minima";
 }
 
@@ -2373,6 +2418,16 @@ crate::cle_opaque! {
     /// et la cle de ses grilles (`Convention::annexes`, ou `Annexe` dit son nom et son passage) : une annexe de la 3090,
     /// « 1 » a « 6 », le code de la case de la fiche Employeur (`fiche::AnnexeConvention`, `de_l_annexe`) ; un titre par
     /// personnel de la 1285 (« artistes_dramatiques »), qu'aucune case ne dit.
+    ///
+    /// Partie d'une convention, par laquelle un relevé range ce qu'elle fixe à un métier et la clé de ses grilles :
+    /// `Convention::annexes`, son nom et son passage dans `Annexe`) : une annexe de la 3090 (le code de la case de la
+    /// fiche Employeur, `de_l_annexe`), un titre par personnel de la 1285, la grille d'un article de ses accords de
+    /// salaires qui vaut pour plusieurs titres (l'art. 1.1.1, pour les artistes dramatiques et chorégraphiques), ou une
+    /// grille de cet article pour une partie d'un personnel (un des quatre ensembles des musiciens de X.3.3, les chœurs
+    /// ou les solistes de X.3.4), qu'aucune case ne dit ; un de ses relevés nomme-t-il un métier dans une partie
+    /// (`Convention::nomme_dans` : l'artiste de cirque, `ARTISTES_DE_CIRQUE`, dont la date de paiement suit X.3.5.4) ;
+    /// celle de la compagnie, quand la fiche la dit et que la convention l'a (`Convention::partie_de_l_entreprise`), et
+    /// telle qu'une phrase la nomme (`Convention::partie_dite`.
     pub struct PartieDeLaConvention, "partie d'une convention";
 }
 

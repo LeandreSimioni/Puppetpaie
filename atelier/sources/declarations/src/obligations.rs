@@ -161,6 +161,14 @@ pub struct SaufMotifs {
 /// heures, dimanches et jours feries non compris (R. 441-3 : quarante-huit). Le fichier l'ecrit par son cas :
 /// `{"jours_ouvres": {"jours": 5, "dit": "…"}}`. Le signalement d'un employeur subroge ne court pas d'un fait : il part
 /// avec la DSN mensuelle (`AvecLaMensuelle`).
+///
+/// Délai d'une obligation : le signalement d'un employeur subrogé ; ce qui fixe, d'un fait, la date ou le moment limite
+/// d'une obligation (un signalement, une déclaration d'accident, une attestation) : en jours ouvrés, en jours, en
+/// heures hors dimanches et fériés (`Delai`, une `enum` qui court d'un fait, avec la phrase qui le dit, écrite par son
+/// cas dans `obligations-base.json`), ou, pour le signalement d'un employeur subrogé, avec la DSN mensuelle du mois de
+/// l'événement (`AvecLaMensuelle`, sa phrase seule : sa fin est l'échéance de cette DSN). Chaque champ du fichier
+/// n'admet que ce qui a un sens pour lui : `delai` et `delai_sans_subrogation` un `Delai`, `delai_avec_subrogation` un
+/// `AvecLaMensuelle`. La fin d'un délai se compte à un seul endroit (`routes::obligations`, `fin_du_delai`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "snake_case")]
 pub enum Delai {
@@ -349,6 +357,6 @@ const BASE: CheminRelatif = CheminRelatif::du_moteur("obligations-base.json");
 pub fn base() -> R<BaseDesObligations> {
     static CACHE: OnceLock<Arc<BaseDesObligations>> = OnceLock::new();
     let lue: Arc<BaseDesObligations> =
-        socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/obligations-base.json"), "Les obligations livrées avec le logiciel ne se lisent pas : le signaler au développeur.", Ok)?;
+        socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/obligations-base.json"), socle::du_logiciel!("Les obligations livrées avec le logiciel ne se lisent pas."), Ok)?;
     Ok((*lue).clone())
 }

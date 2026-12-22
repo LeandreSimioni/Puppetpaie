@@ -28,7 +28,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"provenance":"neuve"}"#,
         rend: "apres (poser_l_ecran), phrase, et l'écran : la liste « D'où vient-elle ? » ; neuve ou d'un logiciel précédent, la case du nom et le geste compagnie-ajouter ; de son Drive, dessous : l'écran que rend drive-compagnies",
         refus: &[FORME, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 80,
         ecran: Ecran::Rendu(Place::AccueilAjouter),
@@ -40,7 +39,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"nom":"Les Tréteaux d'essai","venue":"neuve"}"#,
         rend: "apres (ouvrir), ouvrir (la compagnie, que la fenêtre ouvre), nom, chemin (le --racine de ses routes), phrase ; dans la démo en ligne : une compagnie fictive ajoutée",
         refus: &[MANQUE, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 120,
         ecran: Ecran::Geste(Place::AccueilAjouter),
@@ -99,6 +97,11 @@ pub(crate) fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
 
 /// D'OU VIENT LA COMPAGNIE QU'ON AJOUTE (« D'où vient-elle ? ») : creee ici, neuve ou d'un logiciel precedent (sa
 /// `Venue`, que la compagnie garde), ou reprise de son Drive (`drive`), ou elle a sa venue a elle.
+///
+/// D'où vient une compagnie qu'on ajoute : neuve, d'un logiciel précédent, de son Drive), la liste de l'écran du « + »
+/// de l'accueil, et la charge qui la porte ; l'écran du « + » (`compagnie-a-ajouter`) et ce que ses gestes peuvent
+/// offrir ; la compagnie qui s'ouvre après un geste de l'accueil (ajoutée, ou reprise de son Drive), que la fenêtre
+/// ouvre ; `ProvenanceChoisie` ; `AAjouter` ; `ChoixDeLaProvenance` ; `CompagnieQuiSOuvre`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Provenance {

@@ -17,7 +17,7 @@ pub use crate::mesure::Mesure;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Classe {
     /// Un défaut du logiciel : ce que la fabrique tient d'elle-même ou du moteur ne tient pas (un modèle livré qui
-    /// sort de sa page, une police interne illisible, un PDF qui ne s'écrit pas) ; à signaler au développeur.
+    /// sort de sa page, une police interne illisible, un PDF qui ne s'écrit pas) : une faute du logiciel, pas de la saisie.
     DefautDuLogiciel,
     /// Une pièce reçue (un PDF, une image, un modèle de contrat) que la fabrique ne lit pas, ou qui porte ce qu'elle
     /// ne connaît pas : la phrase la nomme.

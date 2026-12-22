@@ -88,7 +88,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"motif":"01","dernier_jour":"2026-11-02","debut":"2026-11-03","fin":"2026-11-10","salarie":"SVOBODA"}"#,
         rend: ARRET_A_SAISIR_REND,
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Boite(Place::Paie),
@@ -100,7 +99,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"salarie":"SVOBODA","dernier_jour":"2026-11-02","de":"arret","jour":"2026-11-02"}"#,
         rend: OBLIGATIONS_REND,
         refus: &[NON_ECRIT, MANQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE,
@@ -112,7 +110,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"salarie":"SVOBODA","dernier_jour":"2026-11-02","le":"2026-11-02","depot":"net-entreprises"}"#,
         rend: OBLIGATIONS_REND,
         refus: &[NON_ECRIT, MANQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE,
@@ -124,7 +121,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"salarie":"SVOBODA","dernier_jour":"2026-11-16","le":null}"#,
         rend: OBLIGATIONS_REND,
         refus: &[NON_ECRIT, MANQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Paie),
@@ -136,7 +132,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"salarie":"SVOBODA","dernier_jour":"2026-11-02"}"#,
         rend: "chemin (le PDF, dans sorties/<mois>/, relatif à la compagnie)",
         refus: &[NON_ECRIT, MANQUE],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
         // `imprevus` la rend en geste, sur un arrêt pour accident du travail ou de trajet.
@@ -242,7 +237,7 @@ fn fin_du_delai(ctx: &Contexte, delai: &Delai, depart: InstantOuJour) -> R<Insta
             };
             let (jour, heure) = socle::feries::compte_du_calendrier(droit::feries::feries, |f| heures.heures_apres(depart.jour(), a, f))?;
             jour_et_heure::a_la_minute(jour, heure)
-                .ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : {} n'est pas une heure de Paris le {}.", heure, jour.jj_mm_aaaa())))
+                .ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("{} n'est pas une heure de Paris le {}."), heure, jour.jj_mm_aaaa())))
         }
     }
 }
@@ -842,7 +837,7 @@ impl Obligation {
                 let quand = match (accident, depart.quand) {
                     // L'heure que la compagnie n'a pas dite se pre-remplit a minuit (`HEURE_DE_CONNAISSANCE_PRESUMEE`), a verifier.
                     (true, InstantOuJour::Jour(j)) => Some(jour_et_heure::a_la_minute(j, HEURE_DE_CONNAISSANCE_PRESUMEE).ok_or_else(|| {
-                        erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : minuit du {} n'est pas une heure de Paris.", j.jj_mm_aaaa()))
+                        erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Minuit du {} n'est pas une heure de Paris."), j.jj_mm_aaaa()))
                     })?),
                     (true, q) => Some(q),
                     (false, q) => depart.saisi.then_some(q),

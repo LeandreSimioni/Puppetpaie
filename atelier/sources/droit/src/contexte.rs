@@ -159,6 +159,15 @@ const PLUS_PETIT_SEUIL: socle::grandeurs::Effectif = socle::grandeurs::Effectif:
 /// nature 118, que le releve des retours y ecrit, ceux que la compagnie dit pour une annee sans 118
 /// (`envois::releve_retours::poser_effectif`), qu'un 118 de la meme annee remplace, et ceux que les paies reprises d'un
 /// ancien logiciel donnent (`EffectifEcrit::repris_le`).
+///
+/// Effectifs par année : les effectifs annuels A01 de la compagnie, et ce qui s'en lit : les seuils, le CSE, cinquante
+/// salariés ; les effectifs que l'Urssaf calcule, chacun une grandeur `Effectif`. Ceux que la compagnie dit, et ceux
+/// que les paies reprises d'un ancien logiciel donnent (`engagement::effectif_repris::effectifs_repris`, écrits à
+/// l'import avec leur date, `repris_le`) quand ni l'Urssaf ni la compagnie ne disent l'année ; chacun dit d'où il vient
+/// (`ProvenanceDeLEffectif`). Leur fichier, `config/effectifs.json`, a une seule forme,
+/// `droit::contexte::FichierEffectifs` (par `Annee`, puis par `TypeDeParametreNeores`, un `EffectifEcrit`), lue par
+/// `mur::effectifs_lus` seule, une fois par geste, et rendue par `Contexte::effectifs_ecrits` (l'effectif A01, la CSA
+/// et l'OETH, le relevé des retours), écrite par `envois::releve_retours` seul.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EffectifsParAnnee {
     pub annees: BTreeMap<Annee, socle::grandeurs::Effectif>,
@@ -327,8 +336,9 @@ impl EffectifsParAnnee {
         annee.les_precedentes(ANNEES_DU_CSE).into_iter().any(|a| self.annee(a).is_some_and(|v| v >= SEUIL_DU_CSE)).then_some(UnCsePossible(()))
     }
 
-    /// LE SEUIL DU VERSEMENT MOBILITE pour `annee` : onze salaries, franchi (`atteint` ; CGCT L2333-64 et L2531-2, qui
-    /// renvoient a CSS L130-1 : `atelier/reference/sources/code-general-des-collectivites-territoriales/`).
+    /// LE SEUIL DE ONZE SALARIES pour `annee`, franchi (`atteint`) : celui du versement mobilite (CGCT L2333-64 et L2531-2,
+    /// qui renvoient a CSS L130-1 : `atelier/reference/sources/code-general-des-collectivites-territoriales/`), et celui de la
+    /// paie d'un apprenti (C. trav. L6241-1-1, I : `contrat_d_apprentissage::dispositif`, `bareme::bareme_apprenti`).
     pub fn onze(&self, annee: Annee) -> bool {
         self.atteint(SEUIL_DU_VERSEMENT_MOBILITE, annee)
     }
@@ -388,6 +398,9 @@ pub struct SansValeur {
 
 /// UNE CASE DU BAREME LIVRE, par son chemin dans `logiciel/donnees/bareme.json` tel que sa lecture le rend
 /// (`forme_bareme::lire_le_socle`) : `par_statut.artiste`, `rubriques_bulletin[3]`.
+///
+/// Une case du barème livré, par son chemin dans `bareme.json` tel que sa lecture le rend : ce que nomme une case sans
+/// valeur.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CaseDuBareme(pub(crate) String);
 
@@ -451,7 +464,7 @@ impl From<RienDeLivre> for Echec {
         match rien {
             RienDeLivre::Bareme(absent) => absent.into(),
             RienDeLivre::SansCouche { an, idcc, couvertes } => socle::echec::refus_avec(
-                "La convention collective de la compagnie n'est pas couverte par le barème : le signaler au développeur.",
+                "Le logiciel ne connaît pas les cotisations de votre convention collective : vérifiez-la dans Configuration › Employeur ; si c'est la bonne, dites-le à l'éditeur par « Un problème, une idée ? ».",
                 Lieu {
                     detail: Some(format!(
                         "Bareme {} : la convention collective {} n'a pas de couche dans le \
@@ -851,7 +864,7 @@ fn controler_organisation_patronale(pile: &Pile, fiche: &ChampsEntreprise) -> R<
     let connues: Vec<&str> = pile.par_organisation_patronale.keys().map(crate::forme_bareme::OrganisationPatronale::as_str).collect();
     let Some((_, couche)) = pile.organisation(nom) else {
         return Err(socle::echec::refus_avec(
-            "L'organisation patronale de la compagnie n'est pas couverte par le barème : le signaler au développeur.",
+            "Le logiciel ne connaît pas les taux de votre organisation patronale : laissez la case vide dans Configuration › Employeur si la compagnie n'y adhère pas ; sinon, dites-le à l'éditeur par « Un problème, une idée ? ».",
             Lieu {
                 detail: Some(format!(
                     "Bareme {} : la fiche Employeur declare une adhesion a \
@@ -1123,6 +1136,10 @@ pub fn aujourdhui() -> R<Jour> {
 /// `serde` : la meme chaine) ; un type a part, pour qu'elle ne se confonde pas avec un autre texte (un nom, un numero).
 /// INFERENCE du code : une cle n'est jamais vide (`routes::fiches::cle_neuve` refuse de nommer une fiche sans
 /// nom) ; rien de plus ne vaut pour toutes les cles qui existent (celles qu'un import ou un jeu d'essai a ecrites).
+///
+/// Salarié : une personne que la compagnie emploie ; `SalarieDuContrat`, la fiche figée d'un contrat.
+///
+/// Salarié : une personne que la compagnie emploie ; `SalarieDuContrat`, la fiche figée d'un contrat.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct IdSalarie(String);
@@ -1210,6 +1227,14 @@ impl From<SalarieDesigne> for String {
 /// LA CLE D'UN SPECTACLE : celle de sa fiche dans `config/spectacles.json`, interne au logiciel. Elle se retrouve d'un nom
 /// (titre, numero d'objet) par `Contexte::spectacle`, ou se lit d'un fichier, d'une charge (`lire`, ou `serde` :
 /// la meme chaine) ; un type a part, pour qu'elle ne se confonde pas avec un autre texte. Jamais vide.
+///
+/// Spectacle : une production. Il s'archive à la main (`activer-fiche`), ou se range de lui-même au geste `ouverture`
+/// après 24 mois sans engagement ni réactivation (ticket #621, `fiches::ranger_les_spectacles_endormis`), écrit comme à
+/// la main ; archivé ou non, c'est sa case `actif` (`ChampsSpectacle::archivee`).
+///
+/// Spectacle : une production. Il s'archive à la main (`activer-fiche`), ou se range de lui-même au geste `ouverture`
+/// après 24 mois sans engagement ni réactivation (ticket #621, `fiches::ranger_les_spectacles_endormis`), écrit comme à
+/// la main ; archivé ou non, c'est sa case `actif` (`ChampsSpectacle::archivee`).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct IdSpectacle(String);
@@ -1311,20 +1336,6 @@ impl std::ops::Deref for EntrepriseDuDocument {
         &self.fiche
     }
 }
-
-/// LA PREUVE QUE RIEN N'ATTEND D'ETRE SAISI DE NOUVEAU : aucune valeur des fiches de la compagnie n'est illisible
-/// (`fiche::NonLu::Valeur`). Ce qui calcule la prend en argument (une paie, `engagement::calcul` ; les etats du mois,
-/// les rappels, le mois a ouvrir, les corrections, `routes`) : sans elle, cela ne compile pas. Seul
-/// `Contexte::rien_n_attend` la fabrique, apres avoir regarde les fiches. Elle vit le temps du `Contexte` qu'elle a
-/// regarde (`'c`) : elle ne lui survit pas, et ne passe pas a une compagnie relue apres lui.
-#[derive(Debug, Clone, Copy)]
-pub struct RienNAttend<'c>(std::marker::PhantomData<&'c Contexte>);
-
-/// LES VALEURS QUI ATTENDENT D'ETRE SAISIES DE NOUVEAU (chacune une `fiche::NonLu::Valeur`, dans l'ordre des fichiers) :
-/// ce que rend `Contexte::rien_n_attend` a la place de la preuve, de quoi composer le refus qui renvoie a la demande
-/// (`routes::redire`).
-#[derive(Debug, Clone)]
-pub struct ValeursEnAttente(pub Vec<crate::fiche::NonLu>);
 
 /// Les donnees de la compagnie, lues une fois, et resolues a une date (`lue_au`).
 #[derive(Debug, Clone)]
@@ -2047,6 +2058,7 @@ impl Contexte {
             fiche,
             effectif: lu.valeur(jour.annee()),
             cse: lu.cse(jour.annee()),
+            effectifs: lu.clone(),
             cinquante: lu.cinquante(jour.annee()),
             taux_lus: false,
             taux_appliques: self.taux_appliques.clone(),
@@ -2062,7 +2074,7 @@ impl Contexte {
         match plafond.filter(|p| !p.mensuel().est_nul() && !p.horaire().est_nul()) {
             Some(p) => Ok(p),
             None => Err(socle::echec::refus_avec(
-                "Le barème de l'année n'a pas le plafond de la Sécurité sociale : le signaler au développeur.",
+                socle::du_logiciel!("Le barème de l'année n'a pas le plafond de la Sécurité sociale."),
                 Lieu {
                     detail: Some(format!(
                         "Pas de plafond de Securite sociale pour {} dans \
@@ -2145,14 +2157,45 @@ PSS_H_METROP).",
         out
     }
 
-    /// RIEN N'ATTEND-IL D'ETRE SAISI DE NOUVEAU ? La seule fabrique de la preuve que ce qui calcule exige
-    /// (`RienNAttend`) : aucune valeur des fiches n'est illisible. Sinon, les valeurs qui attendent, dans l'ordre des
-    /// fichiers, de quoi composer le refus (`routes::redire`).
-    pub fn rien_n_attend(&self) -> Result<RienNAttend<'_>, ValeursEnAttente> {
-        let valeurs: Vec<crate::fiche::NonLu> = self.non_lus().into_iter().filter(|n| matches!(n, crate::fiche::NonLu::Valeur { .. })).collect();
-        match valeurs.is_empty() {
-            true => Ok(RienNAttend(std::marker::PhantomData)),
-            false => Err(ValeursEnAttente(valeurs)),
+    /// LES VALEURS A SAISIR DE NOUVEAU : celles des fiches que le type de leur case ne lit plus, dans l'ordre des fichiers.
+    pub fn a_redire(&self) -> Vec<crate::fiche::ValeurARedire> {
+        crate::fiche::valeurs_a_redire(self.non_lus())
+    }
+
+    /// CE QUI SE FAIT DE CES SALARIES ET DE CES SPECTACLES ATTEND-IL UNE VALEUR A SAISIR DE NOUVEAU ? Lue vide, elle fausserait
+    /// en silence ce qui la lit : une paie (`fiche::CeQueRegleUneCase::LaPaie`) ou un ecrit (`UnEcrit`), dit par `quoi`,
+    /// refuse (`Classe::ValeurARedire`), et lui seul, tant qu'une case qu'il lit ne se lit pas dans la fiche de
+    /// l'employeur, de l'un de ces salaries ou de ces spectacles. Le reste se fait. `depuis` : le premier jour ou il lit les
+    /// fiches (le debut du contrat ; aujourd'hui s'il est plus tot) ; une valeur remplacee avant n'est lue de rien et
+    /// n'arrete rien. `None` : on ne le sait pas, toutes comptent.
+    pub fn exiger_lisible<'a>(&self, quoi: crate::fiche::CeQueRegleUneCase, depuis: Option<Jour>, salaries: impl IntoIterator<Item = &'a IdSalarie>, spectacles: impl IntoIterator<Item = &'a IdSpectacle>) -> R<()> {
+        use crate::fiche::{a_redire, FicheNommee};
+        let f = &self.lu;
+        let mut attend = a_redire(&*f.entreprise, &FicheNommee::Entreprise);
+        for k in salaries {
+            attend.extend(f.salaries.fiches.get(k).into_iter().flat_map(|s| a_redire(s, &FicheNommee::Salarie(k.clone()))));
+        }
+        for k in spectacles {
+            attend.extend(f.spectacles.fiches.get(k).into_iter().flat_map(|s| a_redire(s, &FicheNommee::Spectacle(k.clone()))));
+        }
+        let depuis = depuis.map(|d| d.min(self.aujourdhui));
+        match attend.iter().find(|v| v.arrete(quoi, depuis)) {
+            None => Ok(()),
+            Some(v) => Err(socle::echec::erreur(socle::echec::Classe::ValeurARedire, format!("Une valeur de {} ne se lit plus : la saisir de nouveau.", self.fiche_dite(&v.fiche)))),
+        }
+    }
+
+    /// « la fiche de l'employeur », « la fiche de Solène Marchetot » (sa cle, si elle ne le nomme pas), « la fiche du
+    /// spectacle « Titre » ».
+    pub fn fiche_dite(&self, f: &crate::fiche::FicheNommee) -> String {
+        use crate::fiche::FicheNommee;
+        match f {
+            FicheNommee::Entreprise => "la fiche de l'employeur".to_string(),
+            FicheNommee::Salarie(k) => format!("la fiche de {}", self.nomme(k)),
+            FicheNommee::Spectacle(k) => match self.spectacles.get(k).and_then(|s| s.titre.clone()) {
+                Some(t) => format!("la fiche du spectacle « {} »", t),
+                None => format!("la fiche du spectacle {}", k),
+            },
         }
     }
 
@@ -2224,7 +2267,8 @@ PSS_H_METROP).",
         }
         let mut trouves: Vec<&IdSalarie> = Vec::new();
         for (cle, s) in &self.salaries {
-            let (n, p) = (exige(&s.nom, "nom")?, exige(&s.prenom, "prenom")?);
+            // Une fiche sans nom ou sans prenom ne se trouve pas par son nom, et n'empeche pas de trouver les autres.
+            let (Some(n), Some(p)) = (s.nom.portee(), s.prenom.portee()) else { continue };
             let ensemble = [cle_recherche(&n), cle_recherche(&p), cle_recherche(&format!("{} {}", n, p)), cle_recherche(&format!("{} {}", p, n))];
             if ensemble.contains(&q) {
                 trouves.push(cle);
@@ -2282,8 +2326,9 @@ PSS_H_METROP).",
             if !s.archivee() {
                 continue;
             }
-            let (n, p) = (exige(&s.nom, "nom")?, exige(&s.prenom, "prenom")?);
-            let ressemble = [p.as_str(), n.as_str(), cle.as_str()].iter().any(|x| {
+            // Une fiche sans nom ou sans prenom ne se trouve pas par son nom, et n'empeche pas de trouver les autres.
+            let (Some(n), Some(p)) = (s.nom.portee(), s.prenom.portee()) else { continue };
+            let ressemble = [p, n, cle.as_str()].iter().any(|x| {
                 let c = cle_recherche(x);
                 c.starts_with(&q) || levenshtein(&q, &c) <= 3
             });
@@ -2335,7 +2380,8 @@ une paie passee ; pour l'embaucher a nouveau, remettre \
         if let Some((cle, _)) = self.spectacles.get_key_value(net) {
             return Ok(trouve(cle));
         }
-        let noms_de = |cle: &str, sp: &ChampsSpectacle| -> R<[String; 2]> { Ok([cle.to_string(), sp.titre.ecrite("titre")?.to_string()]) };
+        // Un spectacle sans titre ne se trouve que par sa cle.
+        let noms_de = |cle: &str, sp: &ChampsSpectacle| -> Vec<String> { std::iter::once(cle).chain(sp.titre.portee()).map(str::to_string).collect() };
         // Un nom qui n'a pas la forme d'un numero d'objet ne designe aucun numero.
         let objet = match crate::fiche::NumeroObjetSpectacle::lire(net) {
             Ok(n) => Some(n),
@@ -2343,7 +2389,7 @@ une paie passee ; pour l'embaucher a nouveau, remettre \
         };
         let mut exacts = Vec::new();
         for (cle, sp) in &ordre {
-            if noms_de(cle, sp)?.iter().any(|n| cle_recherche(n) == q) || sp.numero_objet.dite().is_some_and(|n| objet.as_ref().is_some_and(|o| o.meme(n))) {
+            if noms_de(cle, sp).iter().any(|n| cle_recherche(n) == q) || sp.numero_objet.dite().is_some_and(|n| objet.as_ref().is_some_and(|o| o.meme(n))) {
                 exacts.push(*cle);
             }
         }
@@ -2352,7 +2398,7 @@ une paie passee ; pour l'embaucher a nouveau, remettre \
         }
         let mut approchants = Vec::new();
         for (cle, sp) in &ordre {
-            let ressemble = noms_de(cle, sp)?.iter().filter(|n| !n.is_empty()).any(|n| {
+            let ressemble = noms_de(cle, sp).iter().filter(|n| !n.is_empty()).any(|n| {
                 let c = cle_recherche(n);
                 c.contains(&q) || q.contains(&c)
             });
@@ -2363,10 +2409,7 @@ une paie passee ; pour l'embaucher a nouveau, remettre \
         if let Some(sp) = un_seul(approchants)? {
             return Ok(sp);
         }
-        let mut connus = Vec::new();
-        for (_, v) in &ordre {
-            connus.push(format!("« {} »", v.titre.ecrite("titre")?));
-        }
+        let connus: Vec<String> = ordre.iter().filter_map(|(_, v)| v.titre.portee()).map(|t| format!("« {} »", t)).collect();
         Err(socle::refus!(
             "Spectacle inconnu : {}. Connus : {}.\nUn spectacle se crée dans Configuration › Spectacles, \
 avec son numéro d'objet France Travail.",

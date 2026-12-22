@@ -79,7 +79,7 @@ pub fn montant_au_bareme(b: &BaremeKilometrique, v: &Vehicule, d: Unites) -> R<M
         Some(p) => format!("{} {}", v.genre.as_str(), p.as_str()),
         None => v.genre.as_str().to_string(),
     };
-    let mal_livre = |quoi: &str| socle::refus!("Le barème kilométrique ({}{}) {} : le signaler au développeur.", nomme, if v.electrique { ", électrique" } else { "" }, quoi);
+    let mal_livre = |quoi: &str| socle::refus!(socle::du_logiciel!("Le barème kilométrique ({}{}) {}."), nomme, if v.electrique { ", électrique" } else { "" }, quoi);
     let (Some(ligne), None) = (lignes.next(), lignes.next()) else {
         return Err(mal_livre("n'a pas une ligne et une seule"));
     };

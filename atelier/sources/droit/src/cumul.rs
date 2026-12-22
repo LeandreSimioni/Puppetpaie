@@ -175,6 +175,18 @@ impl EmployeursDuMois {
 /// UN MOIS DE LA FENETRE, ce que ses lignes declarent et ses limites (annexe VIII, art. 3 §1 pour les heures, annexe X,
 /// art. 3 §1 pour les cachets) : ce qui les depasse est travaille, paye et declare, mais sans effet sur les droits. Ses
 /// heures sont celles du travail, sans l'enseignement, qui a son plafond (`Position::plafond_enseignement`).
+///
+/// Limite mensuelle d'un mois de la fenêtre des droits : annexe VIII, art. 3 §1 : 208 heures de travail, 250 quand le
+/// salarié a travaillé pour plusieurs employeurs au cours du mois ; annexe X, art. 3 §1 : 28 cachets ; les heures et
+/// les cachets d'un artiste ensemble, la conversion de 28 cachets, circulaire Unédic 2016-25 ; proratisées pour un mois
+/// que la période de référence ne couvre qu'en partie, les cachets à l'entier supérieur) : ce qu'un mois déclare et ses
+/// limites, `MoisCompte` (`Position::mois`), ce qui les dépasse étant travaillé, payé et déclaré, mais sans effet sur
+/// les droits ; l'employeur d'une ligne déclarée, tel qu'il compte pour la limite (celui que sa pièce dit, la compagnie
+/// qui ne connaît que ses paies, ou non dit), `EmployeurDeLaLigne` ; l'employeur qu'une pièce dit (son Siren, sinon sa
+/// raison sociale), `EmployeurDit` ; les employeurs d'un mois (un, plusieurs, deux Siren distincts, ou on ne sait pas :
+/// seule la limite d'un employeur est sûre, et se compte), `EmployeursDuMois` ; la forme livrée de la limite
+/// (`rubriques-base.json`, `annexes.limite_mensuelle`), `LimiteMensuelle` (`droit/src/catalogue.rs` ;
+/// `EmployeurDeLaLigne` ; `EmployeurDit` ; `EmployeursDuMois` ; `LimiteMensuelle`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MoisCompte {
     pub mois: Mois,

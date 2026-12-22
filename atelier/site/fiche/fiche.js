@@ -4,7 +4,8 @@
 // Elle charge le formulaire que le moteur publie (formulaires/<f>.js, qui appelle ficheFormulaire), dessine les
 // questions que le lien nomme, vérifie ce que leur forme dit (une politesse : le logiciel revérifie tout à la relève),
 // puis compose la réponse selon la grammaire du formulaire et ouvre la messagerie du salarié. Après un code postal, elle
-// charge ses communes (communes/<deux premiers chiffres>.js, qui appelle ficheCommunes). Elle ne garde rien :
+// charge ses communes (communes/<deux premiers chiffres>.js, qui appelle ficheCommunes) ; après un numéro de sécurité
+// sociale, la commune de naissance qu'il dit (naissance/<deux caractères>.js, qui appelle ficheNaissances). Elle ne garde rien :
 // ni stockage, ni requête.
 "use strict";
 
@@ -333,6 +334,80 @@
     poserLesCommunes();
   }
 
+  // ---------------------------------------------------------------- la commune de naissance
+
+  // Par les deux premiers caractères d'un code commune : chaque code et ses noms datés, [nom, début AAAAMMJJ, fin
+  // AAAAMMJJ ou ""], tels que naissance/<deux>.js les donne (il appelle ficheNaissances) ; null tant qu'il se charge ;
+  // vide s'il ne se charge pas (la commune s'écrit).
+  var naissances = Object.create(null);
+
+  window.ficheNaissances = function (debut, parCode) {
+    naissances[debut] = parCode;
+    poserLesNaissances();
+  };
+
+  // Le code commune que porte un numéro de sécurité sociale juste (ses caractères 6 à 10), ou "" : comme le moteur
+  // (declarations::champs::commune_du_nir), celui d'une personne née, premier chiffre 1 ou 2, d'un département autre que 00.
+  function communeDuNir(c) {
+    var q = cases[c.question.naissance_du.nir];
+    var t = q && q.champ ? q.champ.value : "";
+    var n = chiffres(t).toUpperCase();
+    return nirJuste(t) && /^[12]/.test(n) && n.slice(5, 7) !== "00" ? n.slice(5, 10) : "";
+  }
+
+  // La date de naissance en AAAAMMJJ, ou "".
+  function naissanceDe(c) {
+    var q = cases[c.question.naissance_du.date];
+    var t = q && q.champ ? q.champ.value : "";
+    if (!dateJuste(t)) return "";
+    var m = /^\s*(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{4})\s*$/.exec(t);
+    var iso = /^\s*(\d{4})-(\d{1,2})-(\d{1,2})\s*$/.exec(t);
+    var deux = function (n) { return (n.length < 2 ? "0" : "") + n; };
+    return m ? m[3] + deux(m[2]) + deux(m[1]) : iso[1] + deux(iso[2]) + deux(iso[3]);
+  }
+
+  // Comme le moteur (droit::communes_de_naissance) : le nom que la commune portait le jour de la naissance, quand un
+  // seul de ses noms couvre ce jour ; sans date, le seul nom que le code a porté ; sinon rien.
+  function nomDeNaissance(noms, jour) {
+    if (jour) {
+      var couvrent = noms.filter(function (n) { return n[1] <= jour && (n[2] === "" || jour < n[2]); });
+      return couvrent.length === 1 ? couvrent[0][0] : "";
+    }
+    var distincts = noms.map(function (n) { return n[0]; }).filter(function (nom, i, tous) { return tous.indexOf(nom) === i; });
+    return distincts.length === 1 ? distincts[0] : "";
+  }
+
+  // Comme le moteur : seule une case vide reçoit la commune que dit le numéro ; ce qui y est écrit ne change pas.
+  function poserLesNaissances() {
+    Object.keys(cases).forEach(function (cle) {
+      var c = cases[cle];
+      if (!c.question.naissance_du || !c.champ) return;
+      if (c.champ.value.trim() !== "") return;
+      var code = communeDuNir(c);
+      var parCode = code ? naissances[code.slice(0, 2)] : null;
+      var noms = parCode && parCode[code];
+      var nom = noms ? nomDeNaissance(noms, naissanceDe(c)) : "";
+      c.champ.value = nom;
+    });
+  }
+
+  function quandLeNirChange() {
+    Object.keys(cases).forEach(function (cle) {
+      var c = cases[cle];
+      if (!c.question.naissance_du) return;
+      var code = communeDuNir(c);
+      var debut = code.slice(0, 2);
+      if (code && !(debut in naissances)) {
+        naissances[debut] = null;
+        var s = document.createElement("script");
+        s.src = "naissance/" + debut + ".js";
+        s.onerror = function () { naissances[debut] = Object.create(null); poserLesNaissances(); };
+        document.body.appendChild(s);
+      }
+    });
+    poserLesNaissances();
+  }
+
   // ---------------------------------------------------------------- la réponse
 
   function composer() {
@@ -421,6 +496,14 @@
       var cp = cases[cle].liste && cases[cases[cle].question.communes_du];
       if (cp && cp.champ) cp.champ.addEventListener("input", quandLeCodePostalChange);
     });
+    // Le numéro de sécurité sociale et la date que suit une commune de naissance : à chaque chiffre, la commune qu'ils disent.
+    Object.keys(cases).forEach(function (cle) {
+      var d = cases[cle].question.naissance_du;
+      if (!d) return;
+      [d.nir, d.date].forEach(function (k) { if (cases[k] && cases[k].champ) cases[k].champ.addEventListener("input", quandLeNirChange); });
+    });
+    // Ce que le navigateur a déjà mis dans les cases compte aussi.
+    quandLeNirChange();
     var chapeau = $("chapeau");
     chapeau.textContent = "";
     chapeau.appendChild(document.createTextNode("Ta réponse ira à "));

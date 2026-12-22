@@ -949,6 +949,10 @@ fn lien_de_la_convention(idcc: &Idcc, sources: &[droit::source::Source]) -> Vec<
 /// Le contexte d'un plancher pour cette paie (la convention du contrat, le metier de la fiche), passe a `f` ; rien
 /// quand la table ne connait pas la convention ou que la fiche ne dit pas de metier connu.
 fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) -> R<Option<T>> {
+    // Une gratification de stage n'est pas un salaire : aucune grille ne la borne (`stage::gratification_minimale` le fait).
+    if paie.engagement.nat()?.stage() {
+        return Ok(None);
+    }
     // La convention du contrat, comme l'aide de la ligne la lit (`ce_que_fixe_la_convention`) : la meme convention, la
     // meme annexe.
     let mois = jour_de_paie(paie)?.mois_civil();
@@ -975,7 +979,7 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
     let releve = t.convention(&idcc).and_then(|c| c.releve_du_metier(&m.code, m.niveau_de_l_aide(paie.engagement.niveau.as_ref()), classement.as_ref(), m.personnel())).filter(|r| !r.ne_fixe_rien());
     // Les paliers comptent les representations du salarie dans le mois, ses cartes validees et celle de la paie : la paie les porte
     // une fois son mois lu (`charger_donnees`).
-    let compte = paie.compte_du_mois.ok_or_else(|| refus("les représentations du mois d'une paie sont lues avant son mois : le signaler au développeur"))?;
+    let compte = paie.compte_du_mois.ok_or_else(|| refus(socle::du_logiciel!("Les représentations du mois d'une paie sont lues avant son mois.")))?;
     // La grille qui lie la compagnie au mois de la paie, au meme jour et par le meme chemin que l'aide de la ligne.
     let Some((grille, lie_depuis, par_la_grille, organisation)) = grille_du_mois(ctx, t, &idcc, ent.organisation_patronale.dite(), mois)? else { return Ok(None) };
     let cx = Cx {
@@ -1004,7 +1008,7 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
 /// il lui manque ce que seule la compagnie dit (une case de la fiche que le minimum demande, `Echec::manque_une_case` ;
 /// ce qu'elle a pose et qui empeche de lire un tarif) : la ligne le dit, le reste du mois se calcule (« Le logiciel est
 /// doux ») ; une panne remonte.
-fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<Result<Option<Minimum>, Echec>> {
+fn minimum_du_metier(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<Result<Option<Minimum>, Echec>> {
     // Un metier que la convention releve se compare a ce qu'elle releve, comme son aide le dit ; et, la ou son releve ne
     // lui fixe aucun minimum pour la ligne, au minimum de sa grille de fonctions (`Cx::grille_hors_du_releve`) : le plus
     // bas des deux, comme entre deux annexes.
@@ -1039,6 +1043,23 @@ fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<
         (Ok(Some(a)), Ok(Some(b))) => Ok(Some(if b.par == a.par && b.montant < a.montant { b } else { a })),
         (Ok(a), Ok(b)) => Ok(a.or(b)),
     })
+}
+
+/// Le minimum conventionnel d'une ligne (`minimum_du_metier`), pour le contrat de la paie : un salarie en alternance
+/// n'en a que sa part (`droit::alternance::Minimum::part_du_conventionnel`), ou aucune.
+fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<Result<Option<Minimum>, Echec>> {
+    use crate::apprentissage::MinimumDuContrat;
+    match crate::apprentissage::minimum(&cx.paie.engagement, cx.fiche.date_naissance.dite())? {
+        // `sous_le_smic` demande la naissance ; un salaire coupe en deux se compare periode par periode (`avertissements`).
+        MinimumDuContrat::NaissanceInconnue | MinimumDuContrat::FinDansLeMois => Ok(Ok(None)),
+        MinimumDuContrat::DeLAlternance(a) => match a.part_du_conventionnel {
+            None => Ok(Ok(None)),
+            Some(part) => Ok(minimum_du_metier(cx, l, saisie)?.map(|m| {
+                m.map(|m| Minimum { montant: m.montant.fois_taux(part).au_centime(), quoi: format!("{} pour ce contrat d'alternance ; {}", socle::texte::pourcent(part), m.quoi), ..m })
+            })),
+        },
+        MinimumDuContrat::SansAlternance => minimum_du_metier(cx, l, saisie),
+    }
 }
 
 /// Le minimum d'une ligne que donne le plancher `p` (`Cx::plancher_de`, `Cx::plancher_administratif`), comparé par son
@@ -1442,6 +1463,15 @@ fn plancher_du_jour(cx: &Cx, c: &Convention, cachets: &BTreeMap<RegleDeRubrique,
 /// ses cachets ne se comparent pas un par un, et une ligne qui a d'autres jours ne se compare que pour eux, en les
 /// nommant (Leandre, 30/11/2026 : « voir s'il y a deux cachets dans la journée »).
 pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
+    if matches!(crate::apprentissage::minimum(&paie.engagement, paie.salarie.date_naissance.dite())?, crate::apprentissage::MinimumDuContrat::FinDansLeMois) {
+        let mut avis = Vec::new();
+        for p in &paie.periodes {
+            let mut p = p.clone();
+            p.ecrire().compte_du_mois = paie.compte_du_mois.clone();
+            avis.extend(avertissements(ctx, &p)?);
+        }
+        return Ok(avis);
+    }
     let avis = avec_cx(ctx, paie, |cx| {
         let idcc = cx.idcc;
         let qui = crate::qui_de(cx.fiche)?;
@@ -1654,9 +1684,29 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
 /// Les lignes visees portent des heures reellement faites (pas un forfait) ;
 /// la comparaison porte sur le total, pas sur un taux reconstitue.
 pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
+    // Un stagiaire n'est pas un salarie : son minimum est celui de sa gratification (`stage::lignes_du_mois`).
+    if paie.engagement.nat()?.stage() {
+        return Ok(Vec::new());
+    }
+    let naissance = paie.salarie.date_naissance.dite();
+    if matches!(crate::apprentissage::minimum(&paie.engagement, naissance)?, crate::apprentissage::MinimumDuContrat::FinDansLeMois) {
+        let mut avis = Vec::new();
+        for p in &paie.periodes {
+            avis.extend(sous_le_smic(ctx, p)?);
+        }
+        return Ok(avis);
+    }
     let qui = crate::qui_de(&paie.salarie)?;
     let jour = paie.engagement.periode_payee()?.fin();
     let smic = ctx.smic(&jour)?;
+    use crate::apprentissage::MinimumDuContrat;
+    let alternance = match crate::apprentissage::minimum(&paie.engagement, paie.salarie.date_naissance.dite())? {
+        MinimumDuContrat::DeLAlternance(a) => Some(a),
+        MinimumDuContrat::SansAlternance | MinimumDuContrat::FinDansLeMois => None,
+        MinimumDuContrat::NaissanceInconnue => {
+            return Ok(vec![Avis { info: false, liens: Vec::new(), texte: format!("{} : renseigner sa date de naissance, son salaire minimum en dépend.", qui) }]);
+        }
+    };
     let mut avis = Vec::new();
     for l in &paie.remuneration {
         let heures = l.heures_annexes;
@@ -1666,9 +1716,31 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
         if ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.heures_forfait.is_some() {
             continue;
         }
-        let du = (heures * smic).au_centime();
+        let du = match &alternance {
+            Some(a) => (heures * smic).fois_taux(a.part_du_smic).au_centime(),
+            None => (heures * smic).au_centime(),
+        };
         let paye = l.montant;
         if paye >= du {
+            continue;
+        }
+        if let Some(a) = &alternance {
+            avis.push(Avis {
+                info: false,
+                liens: Vec::new(),
+                texte: format!(
+                    "{}, {} : {} pour {} h. {} est de {} du SMIC, soit {} : il manque {}. À corriger avant de déclarer (C. trav. {}).",
+                    qui,
+                    l.designation(),
+                    euros(paye),
+                    virgule(heures.a_deux_decimales()),
+                    a.pourquoi,
+                    socle::texte::pourcent(a.part_du_smic),
+                    euros(du),
+                    euros(du - paye),
+                    a.texte
+                ),
+            });
             continue;
         }
         avis.push(Avis {
@@ -2012,7 +2084,8 @@ pub fn niveaux_a_dire(
     let tab = table()?;
     let Some(c) = tab.convention(&idcc) else { return Ok(Vec::new()) };
     let niveaux = metier.niveaux_possibles(c.niveaux_de_la_grille());
-    let paye = nature.proprietes()?.mensuelle() && droit::clauses::prime_anciennete_possible(Some(&idcc), ent.annexe_convention.dite().copied(), Some(metier), Some(metier.statut()))?;
+    let proprietes = nature.proprietes()?;
+    let paye = proprietes.mensuelle() && !proprietes.stage() && droit::clauses::prime_anciennete_possible(Some(&idcc), ent.annexe_convention.dite().copied(), Some(metier), Some(metier.statut()))?;
     let declare = match emplois::categories_des_niveaux(Some(&idcc))? {
         Some(categories) => {
             let des_niveaux: Vec<_> = niveaux.iter().map(|(n, _)| categories.get(n)).collect();
@@ -2289,6 +2362,11 @@ impl ManqueAuMinimum {
 /// CE QU'UNE PAIE D'UNE PIECE DEPOSEE DIT DU MINIMUM DE SA CONVENTION : chaque ligne comparee, et, pour chaque ligne
 /// qui ne se compare pas, sa rubrique et ce qui a manque ; et ce que le salarie compte dans le mois, tel que la
 /// comparaison l'a lu (aucun : les representations ne se comptent pas).
+///
+/// Ce qu'une paie d'une pièce déposée dit du minimum de sa convention : `minimum_d_une_piece`, par le chemin de l'aide
+/// : `minimum_aux_tarifs`) : chaque ligne comparée (`MinimumDUneLigne`), ce qui empêche d'en comparer une, et ce que le
+/// salarié compte dans le mois tel que la comparaison l'a lu (le `CompteDuMois` que la relecture des contrats passe à
+/// l'aide.
 #[derive(Debug, Clone)]
 pub struct MinimumDUnePiece {
     pub comparees: Vec<MinimumDUneLigne>,

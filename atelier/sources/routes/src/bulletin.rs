@@ -21,7 +21,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"modele":"complet"}"#,
     rend: "modele, pdf (en base64)",
     refus: &[OPERATION, FORME],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
     acte: Acte::Lit,
     phrase: 0,
     ecran: Ecran::Piece(Place::Fiches),
@@ -104,7 +103,7 @@ pub(crate) fn apercu_description(modele: ModeleBulletin) -> R<fabrique_pdf::Desc
     let le_mois = saisie.mois;
     let ctx = mur::contexte(&racine, Some(saisie.mois.dernier_jour()))?;
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    let s = engagement::pour_l_ecran(&ctx, compagnie, &saisie, &[], crate::redire::preuve(&ctx)?)?;
+    let s = engagement::pour_l_ecran(&ctx, compagnie, &saisie, &[])?;
     let mut fiche = ctx.entreprise.clone();
     fiche.modele_bulletin = Some(modele);
     // Ni le logo ni la signature du poste sur une paie fictive : ses gabarits sont un dossier qui n'existe pas.

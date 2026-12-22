@@ -42,7 +42,7 @@ use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire};
 pub const DOSSIER: socle::fichiers::NomDeFichier = socle::fichiers::NomDeFichier::du_moteur("imprevus");
 
 /// La phrase du refus d'un imprevu qui n'a pas sa forme.
-pub const ILLISIBLE: &str = "Un imprévu ne se lit pas : le signaler au développeur.";
+pub const ILLISIBLE: &str = socle::du_logiciel!("Un imprévu ne se lit pas.");
 
 /// La phrase du refus d'un fichier du magasin qui n'a pas sa forme.
 const ABIME: &str = "Un mois du magasin des imprévus ne se relit pas : il est abîmé.";
@@ -146,6 +146,14 @@ macro_rules! imprevus {
     ($( $(#[$va:meta])* $v:ident($t:ty) = $n:literal, )*) => {
         socle::noms_fermes! {
             /// LE GENRE D'UN IMPREVU, tel que le magasin l'ecrit.
+            //
+            // Genre d'un imprévu : un arrêt de travail (bloc 60) ou une autre suspension du contrat (bloc 65), écrit
+            // `arret`, `suspension` en tête de chaque imprévu du magasin (`genre`, l'étiquette de
+            // `engagement::imprevus::Imprevu`, qui dit sa forme : `ArretSaisi` ou `SuspensionSaisie`, qui ne le
+            // portent pas) ; une liste du logiciel (`socle::noms_fermes!`), déclarée avec `Imprevu` par un seul appel
+            // (`imprevus!`), où chaque nom s'écrit une fois pour le genre et pour l'étiquette ; par elle une lecture
+            // du magasin choisit les uns ou les autres (`Imprevu::genre`). Que portent le résumé d'un arrêt et celui
+            // d'une suspension.
             GenreDImprevu, "Genre d'imprévu" { $( $(#[$va])* $v = $n, )* }
         }
 
@@ -1141,7 +1149,7 @@ pub struct CachetPaye {
 fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, adresses: Vec<crate::stock::AdresseDeLaCarte>, cle: &IdSalarie, absence: &Periode) -> R<Vec<(CachetPaye, Option<crate::stock::AdresseDeLaCarte>)>> {
     let mut out = Vec::new();
     if adresses.len() != data.engagements.len() {
-        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : les cartes de {} ne s'alignent pas sur ses engagements.", data.mois.libelle(socle::mois::Graphie::Accentuee))));
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes de {} ne s'alignent pas sur ses engagements."), data.mois.libelle(socle::mois::Graphie::Accentuee))));
     }
     for ((i, e), id) in crate::saisie::RangDansLeMois::de_chacun(&data.engagements).zip(adresses) {
         if e.salarie.as_ref() != Some(cle) {

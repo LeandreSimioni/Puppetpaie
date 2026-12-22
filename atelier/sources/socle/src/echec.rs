@@ -45,6 +45,9 @@ classes! {
     /// Le chapitre d'une validation de l'ancienne forme n'a pas encore sa page : la marche qui suit la mise a jour
     /// (`engagement::etats::apres_une_mise_a_jour`) l'ecrit.
     ChapitreARecalculer,
+    /// La paie qu'un envoi parti a emportee ne se lit plus : elle ne se recalcule pas (regle 4), et personne ne peut la
+    /// ressaisir. Ce qui se compare a elle se met de cote et le dit ; le reste part.
+    PaiePartieIllisible,
     /// Une valeur ne se lit pas : la date, le nombre ou la donnee que la phrase dit illisible.
     Illisible,
     /// La demande est mal formee : un champ qu'elle ne connait pas, ou d'une autre forme.
@@ -99,8 +102,8 @@ classes! {
     AucunDocument,
     /// La fiche porte des anomalies.
     FicheRefusee,
-    /// Une valeur d'une fiche ne se lit plus : la saisir de nouveau (la route `valeurs-illisibles` la demande) avant
-    /// tout autre geste.
+    /// Une valeur d'une fiche ne se lit plus : la saisir de nouveau (la route `valeurs-illisibles` la demande). Seul
+    /// ce qui la lit attend.
     ValeurARedire,
     /// La DSN de ce mois est deja deposee.
     DsnDejaDeposee,
@@ -164,9 +167,9 @@ classes! {
 
 impl Classe {
     /// LE REFUS D'UN MOIS, pour l'etat qui lit ce mois parmi d'autres (`Echec::refus_du_mois`) : une case que la compagnie
-    /// n'a pas dite, une valeur que le bareme n'a pas encore, un mois qui ne se lit pas (illisible, abime) ou qui ne se
+    /// n'a pas dite ou doit saisir de nouveau, une valeur que le bareme n'a pas encore, un mois qui ne se lit pas (illisible, abime) ou qui ne se
     /// regularise pas. Il se dit sur ce mois et ne ferme pas les autres. Tout le reste remonte avec sa classe : une panne
-    /// (le disque, un defaut du logiciel), une valeur a saisir de nouveau (`ValeurARedire`, que sa route demande), une
+    /// (le disque, un defaut du logiciel), une
     /// forme, un calcul ou une piece que le moteur ne sait pas faire (qui part a l'editeur). Chaque classe est rangee ici,
     /// sans cas par defaut : une classe neuve ne compile pas tant qu'elle ne l'est pas. Ce n'est pas la nature d'un
     /// incident (`compagnie::incidents::nature_de`), qui repond a une autre question (part-il a l'editeur ?) : un barème
@@ -180,10 +183,12 @@ impl Classe {
             | Classe::EffectifAbsent
             | Classe::BaremeSansValeur
             | Classe::ChapitreARecalculer
+            | Classe::PaiePartieIllisible
             | Classe::Illisible
             | Classe::Abime
             | Classe::SaisieIncomplete
             | Classe::CaseExigee
+            | Classe::ValeurARedire
             | Classe::MoisNonRegularisable => true,
             Classe::MalFormee
             | Classe::FormeNonPortee
@@ -206,7 +211,6 @@ impl Classe {
             | Classe::PreuveInsuffisante
             | Classe::AucunDocument
             | Classe::FicheRefusee
-            | Classe::ValeurARedire
             | Classe::DsnDejaDeposee
             | Classe::RepetitionManquante
             | Classe::ModificationNonDeclarable
@@ -316,7 +320,7 @@ impl Echec {
     /// remonter la seconde : regarder n'est jamais refuse, une panne ne se deguise pas en manque. Un fichier de la
     /// compagnie abime (`Classe::Abime`) se rend aussi a sa place : il ne ferme que ce qui le lit.
     pub fn dit_un_manque(&self) -> bool {
-        matches!(self.classe, None | Some(Classe::Abime | Classe::Refuse | Classe::Manque | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete | Classe::CaseExigee | Classe::BaremeSansValeur | Classe::ChapitreARecalculer))
+        matches!(self.classe, None | Some(Classe::Abime | Classe::Refuse | Classe::Manque | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete | Classe::CaseExigee | Classe::ValeurARedire | Classe::BaremeSansValeur | Classe::ChapitreARecalculer | Classe::PaiePartieIllisible))
     }
 
     /// EST-CE LE REFUS D'UN MOIS, que l'etat qui le lit pour son compte (les paies d'un mois, ses ecritures) dit sur ce
@@ -325,9 +329,9 @@ impl Echec {
         self.classe.is_none_or(Classe::refuse_un_mois)
     }
 
-    /// CE QUE DIT LE REFUS D'UN MOIS A L'ETAT QUI LE LIT POUR SON COMPTE : un refus ordinaire (`Classe::Refuse`), que
-    /// l'etat dit sur ce mois ou met de cote (`refuse_un_mois`) ; tout autre echec reste ce qu'il est et remonte avec sa
-    /// classe (une panne, une valeur a saisir de nouveau, un defaut qui part a l'editeur).
+    /// CE QUE DIT LE REFUS D'UN MOIS A L'ETAT QUI LE LIT POUR SON COMPTE : un refus ordinaire (`Classe::Refuse` ; une
+    /// valeur a saisir de nouveau garde sa classe, `reclasser`), que l'etat dit sur ce mois ou met de cote (`refuse_un_mois`) ; tout autre echec reste ce qu'il est et remonte avec sa
+    /// classe (une panne, un defaut qui part a l'editeur).
     pub fn refus_du_mois(self) -> Echec {
         match self.refuse_un_mois() {
             true => self.reclasser(Classe::Refuse),
@@ -337,10 +341,11 @@ impl Echec {
 
     /// CE REFUS S'ECRIT-IL A LA PLACE DE LA PAGE D'UN CHAPITRE (`engagement::paies::RefusDuChapitre`) ? Une case que la
     /// compagnie n'a pas dite (`manque_une_case`), ou une valeur que le bareme livre n'a pas encore ce jour-la : la
-    /// compagnie ou la mise a jour la donne, et le chapitre se recalcule alors. Le reste (un refus sans classe, une panne)
+    /// compagnie ou la mise a jour la donne, et le chapitre se recalcule alors. Ou la paie partie ne se lit plus : ce refus-la
+    /// reste sur elle. Le reste (un refus sans classe, une panne)
     /// remonte.
     pub fn refuse_un_chapitre(&self) -> bool {
-        self.manque_une_case() || matches!(self.classe, Some(Classe::BaremeSansValeur | Classe::ChapitreARecalculer))
+        self.manque_une_case() || matches!(self.classe, Some(Classe::BaremeSansValeur | Classe::ChapitreARecalculer | Classe::PaiePartieIllisible))
     }
 
     /// LE DISQUE A-T-IL REFUSE UN FICHIER (ne pas l'ouvrir, ne pas le lire : `fichiers::panne`, `du_disque`) ? Une panne,
@@ -350,12 +355,12 @@ impl Echec {
         matches!(self.classe, Some(Classe::Disque | Classe::FichierAbsent))
     }
 
-    /// CE REFUS DIT-IL UNE CASE QUE LA COMPAGNIE N'A PAS ENCORE DITE (une case d'une fiche, l'effectif, le taux AT/MP,
+    /// CE REFUS DIT-IL UNE CASE QUE LA COMPAGNIE N'A PAS ENCORE DITE (une case d'une fiche, une valeur a saisir de nouveau, l'effectif, le taux AT/MP,
     /// une saisie pas finie) ? Plus etroit que `dit_un_manque` : un refus ordinaire (sans classe, `Refuse`) peut dire une
     /// donnee livree qui manque ou un bareme incomplet, une panne qu'aucune case ne repare. Ce qui met une chose de cote
     /// pour lire le reste (`engagement::etats::PaieDeCote`) ne met de cote que ceci ; le reste remonte.
     pub fn manque_une_case(&self) -> bool {
-        matches!(self.classe, Some(Classe::Manque | Classe::CaseExigee | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete))
+        matches!(self.classe, Some(Classe::Manque | Classe::CaseExigee | Classe::ValeurARedire | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete))
     }
 
     /// Le meme refus, sa phrase recomposee par `f` (« <ce qu'on faisait> : <la phrase> ») : sa classe et ce qu'il porte a
@@ -364,9 +369,13 @@ impl Echec {
         Echec { phrase: f(&self.phrase), ..self }
     }
 
-    /// Le meme refus, rendu dans la classe `classe` : sa phrase, ce qu'il porte a part et l'endroit ou il est ne restent.
+    /// Le meme refus, rendu dans la classe `classe` : sa phrase, ce qu'il porte a part et l'endroit ou il est ne restent. Une
+    /// valeur a saisir de nouveau garde la sienne : c'est par elle que chaque refus porte le geste qui la redit.
     pub fn reclasser(self, classe: Classe) -> Echec {
-        Echec { classe: Some(classe), ..self }
+        match self.classe {
+            Some(Classe::ValeurARedire) => self,
+            _ => Echec { classe: Some(classe), ..self },
+        }
     }
 
     /// Le refus tel qu'un terminal le dit : sa phrase, puis, sur la ligne suivante, ce qu'il porte a part, en objet.
@@ -527,6 +536,27 @@ pub fn noter_echec_a(ou: &str, classe: ClasseNotee, message: &str) {
     l.push_back(e);
 }
 
+/// La fin de la phrase d'une faute du logiciel (`du_logiciel!`).
+pub const DU_LOGICIEL: &str = crate::fin_du_logiciel!();
+
+/// `phrase` dit-elle une faute du logiciel, que la compagnie ne peut corriger (`du_logiciel!`) ?
+pub fn dit_le_logiciel(phrase: &str) -> bool {
+    phrase.contains(DU_LOGICIEL)
+}
+
+/// `phrase` sans la fin d'une faute du logiciel, autant de fois qu'elle y est (une faute qui en cite une autre) : ce qui
+/// est arrive, et rien d'autre.
+pub fn sans_la_fin_du_logiciel(phrase: &str) -> String {
+    phrase.replace(&format!(" {}", DU_LOGICIEL), "").replace(DU_LOGICIEL, "")
+}
+
+/// `phrase`, une faute du logiciel, sa derniere fin suivie de `suite` et les autres retirees ; `None` : elle n'en dit
+/// aucune.
+pub fn du_logiciel_suivi_de(phrase: &str, suite: &str) -> Option<String> {
+    let (avant, apres) = phrase.rsplit_once(DU_LOGICIEL)?;
+    Some(format!("{}{} {}{}", sans_la_fin_du_logiciel(avant), DU_LOGICIEL, suite, apres))
+}
+
 /// Les echecs notes, du plus ancien au plus recent.
 pub fn echecs_notes() -> MutexGuard<'static, VecDeque<Echoue>> {
     crate::memoire::tenu(les_echecs())
@@ -563,6 +593,15 @@ pub struct CaseRefusee {
 
 /// LA CASE D'UNE SAISIE OU UNE FAUTE EST : la cle de la saisie qui la porte, ou la case que nomme le changement qui la
 /// porte (`{"case": "salaire_mensuel", "valeur": …}`, la carte).
+///
+/// Case d'une saisie qu'un refus nomme : la clé de la charge, ou la case que nomme un changement de la carte ; le refus
+/// qui la porte : `CaseRefusee` ; là où une faute de la charge d'une route se trouve, quel que soit son niveau
+/// (`socle::forme::lire_saisie`, `Objet::jour_du_mois`) : la clé de la charge qui la porte, ou la case que nomme le
+/// changement qui la porte (`{"case": "salaire_mensuel", "valeur": …}`). La route en fait sa phrase, la case nommée
+/// comme sa fiche la montre (`routes::case_nommee`, la seule fabrique, quelle que soit l'entrée qui lit la charge). La
+/// case d'un changement (`DUnChangement`) est le texte de la clé de la carte : le socle, où se lit la charge, ne voit
+/// pas `engagement`, dont la carte nomme ses cases (`engagement::carte::libelle_de_la_case`, que la route lit) ; il ne
+/// la lit pas, il la rend.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CaseDeLaSaisie {
     Cle(String),
@@ -681,7 +720,7 @@ pub fn livree_dite(fichier: &crate::fichiers::CheminRelatif, cle: &str, detail: 
 }
 
 /// La phrase du refus d'une donnee livree (`livree`).
-pub const LIVREE: &str = "Une donnée livrée avec le logiciel manque ou ne se lit pas : le signaler au développeur.";
+pub const LIVREE: &str = crate::du_logiciel!("Une donnée livrée avec le logiciel manque ou ne se lit pas.");
 
 /// UNE DEMANDE MAL FORMEE : la charge d'une route n'a pas, a `cle`, ce qu'il faut (`attendu` : « un texte », « une
 /// liste »). La cle va a part.

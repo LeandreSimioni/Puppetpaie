@@ -316,6 +316,15 @@ impl std::fmt::Display for FormatDeCtp {
 /// le code de 15.002 (« X [5,9] », p. 151, `bloc-S21.G00.15.txt` l. 45-55), que CCH-13 de 20.001 compare a lui. Une
 /// seule notion ; la longueur propre a 15.002 se juge la ou l'adhesion se compose (`composer`). Les tables IVO, ICI,
 /// PREV ne sont pas deposees : la forme est celle du cahier, de 2 a 14 caracteres (`X`), et rien de plus (regle 7).
+///
+/// Identifiant d'organisme : l'organisme de protection sociale que la DSN paie (S21.G00.20.001), d'une cotisation
+/// (81.002), d'une adhésion de prévoyance (15.002) : le SIRET de l'Urssaf, de France Travail, de la caisse Congés
+/// Spectacles, le code d'une institution (`P0983`), `DGFIP`. Que portent un versement de `organismes-base.json`, un
+/// contrat qu'un texte exige, une adhésion, la `org` d'une cotisation DSN du barème, les lignes 81 et les ordres de
+/// paiement de la DSN, ce que la lecture d'une DSN garde des blocs 15 et 20, l'organisme et le délégataire qu'un retour
+/// de la plate-forme ou un compte rendu d'organisme complémentaire nomme (`envois::retours`) ; `AUDIENS`,
+/// `SIRET_FRANCE_TRAVAIL`, `DGFIP` sont des constantes. Le code caisse d'un mois sans individu (S20.G00.08.001) est une
+/// autre notion.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct IdentifiantDOrganisme(std::borrow::Cow<'static, str>);
@@ -467,6 +476,11 @@ pub const SANTE_PERMANENTS: CleDeContrat = CleDeContrat::du_moteur("sante_perman
 
 /// LE ROLE D'UN CONTRAT D'ORGANISME pour un salarie paye au mois : sa prevoyance, sa sante (`role` de
 /// `organismes-base.json`). Une liste du logiciel ; le rattachement d'un permanent les prend dans cet ordre.
+///
+/// Rôle d'un contrat d'organisme : la prévoyance ou la santé d'un salarié payé au mois (`role` de
+/// `organismes-base.json`, écrit `prevoyance`, `sante`) ; une liste du logiciel. Il range le contrat dans la pièce d'un
+/// permanent (`Attendu::piece`) et ordonne son rattachement. Ceux qu'un contrat couvre (`beneficiaires`) sont une
+/// population (`intermittents`, `permanents` : `natures::population::au_pluriel`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum RoleDuContrat {
@@ -578,7 +592,7 @@ impl Base {
 /// LA LECTURE DE `donnees/organismes-base.json`, rangé dans le programme, la seule, une fois par processus.
 pub fn base() -> R<Arc<Base>> {
     static CACHE: OnceLock<Arc<Base>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/organismes-base.json"), "La table livrée des organismes ne se lit pas : le signaler au développeur.", une_cle_un_versement)
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/organismes-base.json"), socle::du_logiciel!("La table livrée des organismes ne se lit pas."), une_cle_un_versement)
 }
 
 /// UNE CLE DE TOTALISATION VA A UN SEUL VERSEMENT : la DSN fait le montant d'un versement des totaux dont la cle y va, et
@@ -590,7 +604,7 @@ fn une_cle_un_versement(b: Base) -> R<Base> {
             if let Some(k) = v.codes81.iter().find(|k| w.codes81.contains(k)) {
                 return Err(socle::echec::erreur(
                     socle::echec::Classe::DefautDuLogiciel,
-                    format!("La table livrée des organismes donne la clé de totalisation {} à deux versements ({} et {}) : le signaler au développeur.", k, v.siret, w.siret),
+                    format!(socle::du_logiciel!("La table livrée des organismes donne la clé de totalisation {} à deux versements ({} et {})."), k, v.siret, w.siret),
                 ));
             }
         }
@@ -664,6 +678,14 @@ crate::cle_opaque! {
     /// cite en S21.G00.70.013) : celle que le moteur attribue a une adhesion (`Adhesion.reference`), qu'un texte fixe
     /// (`Contrat.reference`, la CASC-SVP) ; un rattachement les cite (`Rattachement.references`), les ecrivains des blocs
     /// 15 et 70 l'ecrivent, les relectures d'une DSN que le moteur ecrit la lisent (`declarations::dsn`).
+    ///
+    /// Référence d'une adhésion : S21.G00.15.005, l'« identifiant technique Adhésion », que le bloc 70 d'un salarié
+    /// cite en S21.G00.70.013 : une clé du logiciel (`droit::cle_opaque!`). Que portent l'adhésion
+    /// (`Adhesion.reference`), un contrat que le texte fixe (`Contrat.reference`, la CASC-SVP), un rattachement
+    /// (`Rattachement.references`), une affiliation et la contribution d'un mois (`declarations::dsn`), les écrivains
+    /// des blocs 15 et 70, et les relectures d'une DSN que le moteur écrit (les affiliations d'un versement écrit ou
+    /// déclaré, les composants de versement). Une DSN d'un autre logiciel la lit en texte (`declarations::dsn_lue`), au
+    /// mieux.
     pub struct ReferenceDAdhesion, "référence d'adhésion";
 }
 
@@ -1096,7 +1118,7 @@ impl Organismes {
     pub fn urssaf(&self) -> R<&Versement> {
         self.base.versements.iter().find(|v| v.est_urssaf()).ok_or_else(|| {
             socle::echec::cle(
-                "La table livrée des versements (organismes-base.json) n'a pas l'Urssaf (un versement de libellé URSSAF) : la DSN ne déclare sans elle ni son bordereau (S21.G00.22), ni la DOETH, ni la CSA (S21.G00.82.005). Rien n'est écrit : le signaler au développeur.",
+                socle::du_logiciel!("La table livrée des versements (organismes-base.json) n'a pas l'Urssaf (un versement de libellé URSSAF) : la DSN ne déclare sans elle ni son bordereau (S21.G00.22), ni la DOETH, ni la CSA (S21.G00.82.005). Rien n'est écrit."),
                 "versements",
             )
         })

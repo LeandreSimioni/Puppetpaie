@@ -65,7 +65,7 @@ pub(crate) fn ecrire_fiche(ctx: &Contexte, donnees: &FicheProposee, fautes: &[Fa
         (FicheProposee::Entreprise(p), None) => ecrire::<FicheEntrepriseDatee>(ctx, p.clone(), fautes, note, ()),
         (FicheProposee::Spectacle(p), None) => ecrire::<FicheSpectacleDatee>(ctx, p.clone(), fautes, note, ()),
         (FicheProposee::Entreprise(_) | FicheProposee::Spectacle(_), Some(_)) => {
-            Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'import donne un matricule à une fiche qui n'est pas celle d'un salarié."))
+            Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("L'import donne un matricule à une fiche qui n'est pas celle d'un salarié.")))
         }
     }
 }

@@ -33,6 +33,13 @@ const TENIR_MS: u64 = 60_000;
 
 /// LE TEMOIN D'UNE SEANCE, tel qu'il s'écrit : son début, la dernière fois qu'elle vivait, la version qui tournait, la
 /// compagnie ouverte, sa dernière panique et ses dernières actions.
+///
+/// Témoin de la séance d'une fenêtre : dans son dossier sur le poste, un par port de sa page : deux fenêtres qui
+/// partagent un dossier ont chacune le sien) : son début, la dernière minute où elle vivait, la version, la compagnie
+/// ouverte, sa dernière panique et ses dernières actions ; posé à l'ouverture, levé par la fermeture voulue (le bouton,
+/// la croix, la mise à jour, la fin que le système demande à l'arrêt du poste ou à la fin de la session) ; trouvé au
+/// lancement suivant sur le même port, il devient l'incident « fermeture inattendue », sauf si le système a redémarré
+/// depuis sa dernière minute, et se lève alors sans rien dire.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Temoin {

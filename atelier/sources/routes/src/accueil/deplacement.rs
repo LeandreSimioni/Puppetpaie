@@ -54,7 +54,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "phrase, encarts (un déplacement en cours ou demandé ; le dernier ; une ancienne installation, cachée), rangs : où il est (le dossier du rang, et le bouton qui l'ouvre), les dossiers que OneDrive synchronise, et les gestes qui le déplacent, annulent la demande, le rendent portable ou lui ajoutent les systèmes qui manquent",
         refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 200,
         ecran: Ecran::Rendu(Place::AccueilLogiciel),
@@ -69,7 +68,6 @@ pub const ROUTES: &[Fiche] = &[
             Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel d'une compagnie de ce poste, tapé par un humain ; rien n'a changé" },
             Refus { classe: Classe::Refuse, corriger: "un dossier neuf ou vide, dit en entier, sur le même disque, où l'on écrit, hors de OneDrive ou en le sachant ; pour une clé USB, rendre le logiciel portable puis copier son dossier soi-même ; rien n'a changé" },
         ],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Engage,
         phrase: 400,
         ecran: Ecran::Geste(Place::AccueilLogiciel),
@@ -84,7 +82,6 @@ pub const ROUTES: &[Fiche] = &[
             Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel d'une compagnie de ce poste, tapé par un humain ; rien n'a changé" },
             Refus { classe: Classe::Refuse, corriger: "le dossier du logiciel ne s'écrit pas ; rien n'a changé" },
         ],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Engage,
         phrase: 400,
         ecran: Ecran::Geste(Place::AccueilLogiciel),
@@ -96,7 +93,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "ajoutes, absents (les systèmes que la version n'a pas), version, portable, phrase",
         refus: &[Refus { classe: Classe::Refuse, corriger: "le réseau, la mise à jour en attente, ou ce que la phrase dit ; rien n'est posé" }],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 140,
         // Un geste de « Où est le logiciel », a cote de « Rendre portable » (`deplacement`, `logiciel-ou`).
@@ -109,7 +105,6 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "retires, reste (le système de cet ordinateur), phrase",
         refus: &[Refus { classe: Classe::Refuse, corriger: "ce dossier n'est pas une installation, le programme de cet ordinateur n'y est pas, ou une mise à jour attend : redémarrer, puis recommencer ; rien n'est retiré" }, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 140,
         // Un geste de « Où est le logiciel », a la place de « Ajouter les systemes qui manquent » quand aucun ne manque.
@@ -158,6 +153,8 @@ charge! {
 
 /// CE QU'UN GESTE DE CET ECRAN PORTE : rien (les cases se saisissent dans sa boite), ou le dossier des Documents ou
 /// ranger une ancienne installation ; et ce que ses cases montrent d'abord : rien, ou le dossier ou est le logiciel.
+///
+/// Geste de l'écran « où est le logiciel » : la charge de sa route : le dossier à saisir, ou celui des Documents.
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum VersLeDossier {
@@ -184,6 +181,9 @@ struct Deplacement {
 }
 
 /// Ce que rend `logiciel-rendre-portable`.
+///
+/// Ce que rend « rendre le logiciel portable » : sa phrase : ce qu'il reste à faire, copier soi-même le dossier ; le
+/// dossier.
 #[derive(Debug, Serialize)]
 struct LogicielPortable {
     phrase: Phrase,

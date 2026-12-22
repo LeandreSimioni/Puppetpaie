@@ -24,7 +24,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{}"#,
     rend: "phrase (combien sont prises en charge, sur combien), titre, conventions (dans l'ordre où elles se montrent) [idcc, nom, prise (vrai : le logiciel envoie son texte entier), phrase (prise seulement : le jour où ce texte est à jour)]",
     refus: &[OPERATION],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 80,
     ecran: Ecran::Lecture,

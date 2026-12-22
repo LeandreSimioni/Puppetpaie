@@ -17,7 +17,7 @@
 //! - `moteur-atelier remplir-bulletins <description.json> <compagnie>` les y ecrit (`remplir`) : la paie que ce moteur
 //!   calcule de chaque bulletin que la compagnie a importe (`engagement::ecarts::calculee`, la saisie que la
 //!   comparaison de l'import refait), et l'impot preleve au taux du bulletin
-//!   (`engagement::etats::prelevement_au_taux_imprime`) ; aucun calcul ici ;
+//!   (`engagement::etats::pas_au_taux_imprime`) ; aucun calcul ici ;
 //! - le net imposable (le net avant impot hors non soumis, plus la CSG/CRDS non deductible), le PAS au taux donne ;
 //! - les cumuls de l'annee par salarie (cachets, heures, jours, brut, plafond, cout employeur, net imposable, PAS), dans
 //!   l'ordre du temps, tels que `bulletin_lu::compteurs` les confronte aux lignes : ils s'accordent.
@@ -1142,7 +1142,7 @@ pub fn fabriquer(d: DescriptionLue, gabarit: Option<Gabarit>, dossier: &Path) ->
 /// ces bulletins (le rejeu de son scenario), sa configuration est complete. Chaque bulletin se retrouve parmi ses paies
 /// importees par son salarie (le NIR), son mois et sa periode, que les dates de la paie contiennent ; ses `cotisations` et son `net_imposable` sont ceux de la
 /// paie que la comparaison de l'import refait de lui (`engagement::ecarts::calculee`), son `pas` l'impot preleve sur elle
-/// au taux qu'il imprime (`engagement::etats::prelevement_au_taux_imprime`). Le reste de la description ne change pas.
+/// au taux qu'il imprime (`engagement::etats::pas_au_taux_imprime`). Le reste de la description ne change pas.
 /// Un bulletin qui ne se retrouve pas, ou dont le moteur refuse la paie, refuse le tout, en le nommant.
 pub fn remplir(mut d: DescriptionLue, compagnie: &Path) -> R<DescriptionLue> {
     // Seul sPAIEctacle imprime les cotisations d'une paie (`lire_paie`).
@@ -1152,9 +1152,6 @@ pub fn remplir(mut d: DescriptionLue, compagnie: &Path) -> R<DescriptionLue> {
     let ctx = mur::contexte(compagnie, None)?;
     let importes = engagement::importe::tous(&ctx.lu)?;
     let porte = engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    let Ok(rien_n_attend) = ctx.rien_n_attend() else {
-        return Err(refus!("{} : une valeur d'une fiche ne se lit plus : la saisir de nouveau", compagnie.display()));
-    };
     let nirs: HashMap<&str, &str> = d
         .salaries
         .iter()
@@ -1177,11 +1174,11 @@ pub fn remplir(mut d: DescriptionLue, compagnie: &Path) -> R<DescriptionLue> {
         let [imp] = siennes.as_slice() else {
             return Err(refus!("{} : {} paie(s) importée(s) de ce salarié, de ce mois et de cette période dans {}, il en faut une", ou, siennes.len(), compagnie.display()));
         };
-        let paie = engagement::ecarts::calculee(&ctx.lu, ctx.aujourdhui, &porte, imp, mois, None, rien_n_attend).map_err(|m| m.reformuler(|p| format!("{} : ce moteur ne calcule pas sa paie : {}", ou, p)))?;
+        let paie = engagement::ecarts::calculee(&ctx.lu, ctx.aujourdhui, &porte, imp, mois, None).map_err(|m| m.reformuler(|p| format!("{} : ce moteur ne calcule pas sa paie : {}", ou, p)))?;
         let Some(taux) = droit::pas::TauxDePas::du_taux(b.taux_pas) else {
             return Err(refus!("{} : `taux_pas` {} n'est pas un taux de PAS", ou, socle::grandeurs::ecrit::sans_zero::dit(b.taux_pas)));
         };
-        b.pas = Some(engagement::etats::prelevement_au_taux_imprime(&paie, taux)?);
+        b.pas = Some(engagement::etats::pas_au_taux_imprime(&paie, taux)?.1);
         b.net_imposable = Some(paie.net_imposable);
         b.cotisations = Some(
             paie.lignes

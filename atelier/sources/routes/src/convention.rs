@@ -57,7 +57,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     exemple: r#"{"idcc":"3090"}"#,
     rend: "phrase (l'article ouvert, ou ce qui manque) ; phrases (l'article ou le passage introuvables) ; servi (où le texte est servi, toujours : son dossier, son nom, et son adresse quand la version se lit) ; convention : titre, source, route, plan (rubriques, textes, sections, articles : chacun son libellé, ouvert (ici, autour), la charge qui l'ouvre et l'adresse de sa page), article (texte, titre, chemin, etat, blocs, nota, surligne : les endroits du passage, nombres : les cases d'un nombre, legifrance, precedent, suivant), recherche (la case : chemin, garde, cle, libelle, valeur ; trouves, quand des mots sont cherchés : phrase, articles : libelle, dit, ouvert, charge, adresse)",
     refus: &[FORME],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 90,
     // UNE PAGE A ELLE, ouverte a cote du logiciel par son adresse (`adresse`) : aucune place ne l'appelle.
@@ -117,6 +116,11 @@ struct LaConvention {
 /// LE TEXTE D'UNE CONVENTION, LA OU IL EST SERVI (`adresse_servie`) ET LA OU IL SE POSE dans la
 /// compagnie : son dossier (`CONVENTIONS`) et son nom. La page de puppetpaie.fr qui montre une convention le prend
 /// ainsi, sans ecrire ni l'adresse ni le dossier.
+///
+/// Où le texte d'une convention est servi et où il se pose dans la compagnie : l'adresse au tag de la version publiée
+/// de l'installation, `v<VERSION>`, dans le dépôt public, `routes::convention::adresse_servie` ; le dossier,
+/// `CONVENTIONS` ; le nom du fichier), que la route `convention` rend à chaque fois : la page de puppetpaie.fr qui
+/// montre une convention le prend et le pose ainsi, le logiciel n'en fait rien.
 #[derive(Debug, Serialize)]
 struct TexteServi {
     /// Vide quand la version installee ne se lit pas (la cause va au diagnostic) : le texte pose se montre quand meme.

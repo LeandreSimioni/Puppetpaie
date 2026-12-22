@@ -26,17 +26,23 @@ fn jour_de_l_avenant(eng: &Engagement) -> R<Option<Jour>> {
 }
 
 /// Les bornes des periodes elementaires de la paie de `eng` : une seule (la periode payee) pour un mois d'un seul
-/// tenant, un contrat d'usage, ou un calcul qui est deja une periode elementaire. Un contrat paye au mois se coupe aux
+/// tenant, un contrat d'usage, un stage (rien de sa fiche ne choisit sa pile), ou un calcul qui est deja une periode elementaire. Un contrat paye au mois se coupe aux
 /// jours ou sa fiche change une valeur qui choisit la pile ou que le bloc 40 porte avec une rubrique en bloc 41
 /// (`emplois::jours_de_changement`), et au jour de l'avenant que la saisie date en cours de mois avec ses termes
-/// d'avant (`jour_de_l_avenant`).
+/// d'avant (`jour_de_l_avenant`), et au lendemain de l'apprentissage par lequel commence un CDI (une
+/// professionnalisation cotise comme un autre contrat : sa fin ne coupe rien).
 pub(crate) fn bornes(ctx: &Contexte, eng: &Engagement) -> R<Vec<Periode>> {
     let payee = eng.periode_payee()?;
-    if eng.periode.is_some() || !eng.nat()?.mensuelle() {
+    let nat = eng.nat()?;
+    if eng.periode.is_some() || !nat.mensuelle() || nat.stage() {
         return Ok(vec![payee]);
     }
     let mut jours = jours_de_la_fiche(ctx, &eng.salarie, &payee)?;
     jours.extend(jour_de_l_avenant(eng)?);
+    // La fin de l'apprentissage d'un CDI (C. trav. L. 6222-7) : le lendemain, il cotise comme un autre.
+    if let Some(droit::alternance::Alternance { contrat: droit::alternance::ContratDAlternance::Apprentissage(_), jusqu_au: Some(fin) }) = eng.alternance {
+        jours.push(fin.apres(socle::date::Duree::jours(1))?);
+    }
     droit::periodes::decouper(payee, jours)
 }
 
@@ -67,7 +73,7 @@ pub(crate) fn engagements_des_periodes(ctx: &Contexte, eng: &Engagement, bornes:
             let autres: Vec<String> = eng.lignes.iter().filter(|l| regles.de(l.rubrique()) != crate::conges::MOIS_PAYE).map(|l| l.rubrique().to_string()).collect();
             return Err(socle::refus!(
                 "{} : la paie de ce mois se decoupe en periodes elementaires (un changement de statut, de categorie ou de \
-duree du travail le {}), et elle porte {} en plus du salaire mensuel. A quelle periode une telle ligne se rattache (avant \
+duree du travail, ou la fin d'un apprentissage, le {}), et elle porte {} en plus du salaire mensuel. A quelle periode une telle ligne se rattache (avant \
 le changement, apres, ou les deux) ne se lit nulle part dans la saisie, et le logiciel ne decoupe encore que le salaire \
 mensuel. Refus : la reporter sur le mois suivant, ou dater le changement au premier jour d'un mois.",
                 eng.qui(),
@@ -89,7 +95,7 @@ mensuel. Refus : la reporter sur le mois suivant, ou dater le changement au prem
     let mois = eng.mois;
     // Le contrat borne au mois : la regle d'un premier ou d'un dernier mois incomplet le regarde, pas la coupure.
     let regle = crate::conges::regle_du_mois_incomplet(ctx, &eng.salarie, &eng.periode_payee()?, mois)?;
-    let au = eng.nat()?.au_mois().ok_or_else(|| socle::refus!("{} : ses periodes elementaires sont celles d'un contrat paye au mois, et le sien ne l'est pas : le signaler au développeur.", eng.qui()))?;
+    let au = eng.nat()?.au_mois().ok_or_else(|| socle::refus!(socle::du_logiciel!("{} : ses periodes elementaires sont celles d'un contrat paye au mois, et le sien ne l'est pas."), eng.qui()))?;
     let horaire = crate::conges::horaire_du_mois(ctx, &au, &eng.salarie, &eng.contrat().debut(), premier, mois)?;
     let mut out = Vec::new();
     for p in bornes {

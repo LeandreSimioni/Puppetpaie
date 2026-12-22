@@ -20,6 +20,11 @@ use socle::date::{repr_texte, Jour};
 /// L'UNITE D'UNE RUBRIQUE : ce que sa quantite compte, la liste fermee que le moteur sait compter (`unite` de chaque
 /// rubrique de `rubriques-base.json` ; sa note : « Ici le nombre se saisit »). Une unite hors de la liste se refuse a
 /// la lecture de la rubrique.
+///
+/// Unité d'une rubrique : ce que la quantité d'une ligne compte : cachet, heure, jour, semaine, mois, service, forfait,
+/// pourcentage (`rubriques-base.json`). Que portent la rubrique, ses cases `unite`, `plafond` et `aem`, une ligne du
+/// brut (`LigneBrut`, sa forme écrite), une ligne de rémunération d'un mois, une grille des minima
+/// (`droit::minima::Grille::unite`, ce que sa valeur paie).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Unite {
@@ -99,6 +104,11 @@ impl NatureDeRubrique {
 /// `plafond-intermittents/unedic-annexe10-convention-20241115.txt`). Sous un minimum que la convention ne fixe pas, des
 /// heures se comparent au SMIC (`engagement::minima::sous_le_smic`), un cachet au plancher des cachets de la convention
 /// (`engagement::minima::plancher_des_cachets`).
+///
+/// Ce en quoi se déclare le travail qu'une ligne paie, en heures ou en cachets : `Rubrique::declaree_en`, de sa nature
+/// et de son unité), pour dire quel plancher la compare (le SMIC ou le plus bas cachet de la convention) ; ce n'est pas
+/// `droit::natures::Mesure`, ce que compte une unité d'activité de la DSN (une journée y est des jours, ici des heures,
+/// que le SMIC compare.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DeclareeEn {
     Heures,
@@ -110,6 +120,12 @@ pub enum DeclareeEn {
 /// par la case qui la dit (`premiere_representation` de `champs-base.json`) ; une rubrique le dit par sa place dans
 /// `rubriques-base.json` (`repetitions`, `PaieUneRepetition` ; `representations`, `CachetDeRepresentation`, chacune avec
 /// son texte).
+///
+/// Ce que le travail qu'une ligne paie fait du spectacle : le répéter (une rubrique de `repetitions`) ou le jouer (une
+/// rubrique de `representations`) ; rien pour toute autre (`catalogue::travail_du_spectacle`, par le code de la
+/// rubrique, la livraison lue une fois) ; la première représentation prévue d'un spectacle se dit pour un engagement
+/// qui le répète sans le jouer, quand aucun engagement validé et actif de la compagnie ne l'a joué avant lui
+/// (`engagement::premiere::se_dit_pour`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TravailDuSpectacle {
     Repetition,
@@ -147,6 +163,13 @@ impl crate::fiche::FormeDeCase for socle::grandeurs::Signe {
 socle::noms_fermes! {
     /// LA SORTE DSN D'UNE RUBRIQUE, un mot du logiciel que `dsn_type` ecrit a la place d'un type de remuneration de la
     /// norme : une prime, une absence. Rien ne l'applique (`docs/RUBRIQUES.md`, « Les champs que rien n'applique »).
+    //
+    // Sorte DSN d'une rubrique : le `dsn_type` qui la porte : `DsnTypeDeRubrique` ; un mot du logiciel, `prime` ou
+    // `absence`, que le `dsn_type` d'une rubrique écrit à la place d'un type de rémunération de la norme (`010`, `017`
+    // : `TypeDeRemuneration`, l'autre notion) ; une liste du logiciel (`socle::noms_fermes!`). Le champ porte l'une ou
+    // l'autre (`DsnTypeDeRubrique`, écrit par son texte, un autre texte se refuse) ; rien ne l'applique
+    // (`docs/RUBRIQUES.md`, § 5) : seule la page le montre. Que portent `rubriques-base.json`,
+    // `config/rubriques-compagnie.json` et la rubrique de la page.
     SorteDsnDeRubrique, "Sorte DSN d'une rubrique" {
         Prime = "prime",
         Absence = "absence",
@@ -255,6 +278,9 @@ impl crate::fiche::FormeDeCase for CaseSaisie {
 
 /// D'OU VIENT UNE RUBRIQUE : livree avec le logiciel (`rubriques-base.json`), ou propre a la compagnie
 /// (`config/rubriques-compagnie.json`). Une liste du logiciel, ecrite `base`, `compagnie`.
+///
+/// Origine d'une rubrique : livrée (`base`) ou propre à la compagnie (`compagnie`) ; le catalogue la pose à sa
+/// construction, la rubrique rendue l'écrit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum OrigineDeRubrique {
@@ -364,10 +390,18 @@ pub const CACHET_REPETITION: RegleDeRubrique = RegleDeRubrique::du_moteur("cache
 /// La rubrique de l'heure de travail d'un intermittent.
 pub const HEURE: RegleDeRubrique = RegleDeRubrique::du_moteur("heure");
 
+/// La rubrique d'un trop-percu retenu sur une paie : sa limite est celle de `trop_percu::plafond`.
+pub const TROP_PERCU: RegleDeRubrique = RegleDeRubrique::du_moteur("trop_percu");
+
 /// La rubrique du service de repetition.
 pub const REPETITION: RegleDeRubrique = RegleDeRubrique::du_moteur("repetition");
 
 /// Une forme de paie : ce que le bulletin appelle une ligne.
+///
+/// Rubrique : une ligne du catalogue de paie ; `droit::catalogue::Rubrique` est sa définition. Son code,
+/// `CodeDeRubrique` (`droit/src/catalogue.rs`), que portent une ligne de paie (`engagement::ligne`), une ligne du brut
+/// (`LigneBrut.code`), une prime saisie, une ligne imprimée d'un bulletin importé ; un code que le moteur compose sans
+/// jamais le reconnaître est une constante (`CodeDeRubrique::du_moteur`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rubrique {
     pub code: CodeDeRubrique,
@@ -597,7 +631,7 @@ impl Rubrique {
 /// Le refus d'une rubrique qui ne se construit pas : la phrase, et ce qui ne va pas a part.
 #[track_caller]
 fn mal_decrite(code: &CodeDeRubrique, detail: String) -> socle::echec::Echec {
-    socle::echec::refus_avec(format!("La rubrique {} est mal décrite : le signaler au développeur.", repr(code.as_str())),Lieu { detail: Some(detail), ..Lieu::default() })
+    socle::echec::refus_avec(format!(socle::du_logiciel!("La rubrique {} est mal décrite."), repr(code.as_str())),Lieu { detail: Some(detail), ..Lieu::default() })
 }
 
 /// `rubriques-base.json`, entier : ses notes, les annexes VIII et X, les rubriques livrees (chacune une fiche que la
@@ -657,6 +691,11 @@ struct RubriqueLivree {
 /// UNE RUBRIQUE DU CACHET DE REPRESENTATION (`representations` de `rubriques-base.json`) : une de ses lignes dit que le
 /// spectacle a ete joue (`TravailDuSpectacle::Representation`). `source` : le texte qui dit que ce qu'elle paie est une
 /// representation.
+///
+/// Rubrique du cachet de représentation : le cachet) : rangée dans `representations` de `rubriques-base.json` avec le
+/// texte qui le fonde, lue par un seul chemin (`catalogue::travail_du_spectacle`) ; une de ses lignes dit que le
+/// spectacle a été joué, et c'est elle que les grilles de cachets comparent et que leurs paliers comptent
+/// (`engagement::minima`) ; une rubrique de la compagnie n'en est jamais une.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CachetDeRepresentation {
@@ -665,6 +704,10 @@ pub struct CachetDeRepresentation {
 
 /// UNE RUBRIQUE QUI PAIE UNE REPETITION (`repetitions` de `rubriques-base.json`) : le travail de ses lignes repete le
 /// spectacle, il ne le joue pas (`TravailDuSpectacle`). `source` : le texte qui dit que ce qu'elle paie est une repetition.
+///
+/// Rubrique qui paie une répétition : le cachet de répétition, le service de répétition) : rangée dans `repetitions` de
+/// `rubriques-base.json` avec le texte qui le fonde, lue par un seul chemin (`catalogue::travail_du_spectacle`) ; une
+/// rubrique de la compagnie n'en est jamais une.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PaieUneRepetition {
@@ -701,6 +744,11 @@ pub struct RuptureDUnCdi {
 /// versée au salarié pendant cette période, n'est prise en compte que dans la limite d'un montant calculé à due
 /// proportion », `atelier/reference/sources/code-du-travail/articles-20261110.md` ;
 /// `droit::permanents::BrutDuMoisDeReference`). `source` : le texte qui dit qu'elle est annuelle.
+///
+/// Rubrique d'une prime ou d'une gratification de caractère annuel : rangée dans `primes_annuelles` de
+/// `rubriques-base.json` avec le texte qui le fonde (C. trav. R. 1234-4, 2°) : la « Gratification annuelle »
+/// (`gratification_annuelle`), lue par un seul chemin (`Rubrique::prime_annuelle`, le salaire de référence d'une
+/// indemnité de fin de contrat, `BrutDuMoisDeReference`).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PrimeAnnuelle {
@@ -844,7 +892,7 @@ fn les_rubriques_livrees_se_tiennent() {
 fn verifiee(b: &Base) -> R<()> {
     let faute = |cle: &str, detail: String| {
         socle::echec::refus_avec(
-            "Les rubriques livrées avec le logiciel (rubriques-base.json) sont mal décrites : le signaler au développeur.".to_string(),
+            socle::du_logiciel!("Les rubriques livrées avec le logiciel (rubriques-base.json) sont mal décrites.").to_string(),
             socle::echec::Lieu { fichier: Some(RUBRIQUES_BASE), cle: Some(cle.into()), detail: Some(detail), ..Default::default() },
         )
     };
@@ -857,8 +905,8 @@ fn verifiee(b: &Base) -> R<()> {
         ("representations", b.representations.iter().map(|(c, _)| c).collect()),
     ] {
         for code in codes {
-            if !b.rubriques.iter().any(|(c, _)| c == code) {
-                return Err(faute(cle, format!("{} n'est pas une rubrique de `rubriques`", code)));
+            if !b.rubriques.iter().any(|(c, _)| c == code) && !b.au_mois.iter().any(|(c, _)| c == code) {
+                return Err(faute(cle, format!("{} n'est une rubrique ni de `rubriques` ni de `au_mois`", code)));
             }
         }
     }
@@ -872,7 +920,7 @@ fn verifiee(b: &Base) -> R<()> {
     let du_calcul: Vec<&str> = codes.iter().map(CodeDeRubrique::as_str).collect();
     if rangees.len() != du_calcul.len() || !rangees.iter().all(|c| du_calcul.contains(c)) {
         return Err(socle::echec::refus_avec(
-            "Les rubriques d'un salarié au mois ne sont pas celles que son calcul compose : le signaler au développeur.".to_string(),
+            socle::du_logiciel!("Les rubriques d'un salarié au mois ne sont pas celles que son calcul compose.").to_string(),
             socle::echec::Lieu {
                 fichier: Some(RUBRIQUES_BASE),
                 cle: Some("au_mois".into()),
@@ -941,10 +989,15 @@ pub enum RubriqueDuMois {
     IndemniteCongesPayes,
     /// Les indemnites journalieres que la compagnie subrogee reverse (la subrogation est une case des permanents).
     IjssNettes,
+    /// La gratification d'un stagiaire dans la franchise de cotisations (`crate::stage`).
+    GratificationDeStage,
+    /// La part de sa gratification au-dela de la franchise, qui cotise.
+    GratificationDeStageAuDela,
 }
 
 impl RubriqueDuMois {
-    pub const TOUTES: [RubriqueDuMois; 2] = [RubriqueDuMois::IndemniteCongesPayes, RubriqueDuMois::IjssNettes];
+    pub const TOUTES: [RubriqueDuMois; 4] =
+        [RubriqueDuMois::IndemniteCongesPayes, RubriqueDuMois::IjssNettes, RubriqueDuMois::GratificationDeStage, RubriqueDuMois::GratificationDeStageAuDela];
 
     /// Le code `code` d'une ligne ecrite est-il le sien ? (Lire une ligne ne la compose pas.)
     pub fn nomme(self, code: &CodeDeRubrique) -> bool {
@@ -956,6 +1009,8 @@ impl RubriqueDuMois {
         match self {
             RubriqueDuMois::IndemniteCongesPayes => const { CodeDeRubrique::du_moteur("indemnite_conges_payes") },
             RubriqueDuMois::IjssNettes => const { CodeDeRubrique::du_moteur("ijss_nettes") },
+            RubriqueDuMois::GratificationDeStage => const { CodeDeRubrique::du_moteur("gratification_stage") },
+            RubriqueDuMois::GratificationDeStageAuDela => const { CodeDeRubrique::du_moteur("gratification_stage_au_dela") },
         }
     }
 }
@@ -980,7 +1035,7 @@ struct Livree {
 /// (`socle::forme::livree`) ; elle se tient (`les_rubriques_livrees_se_tiennent`).
 fn livree() -> R<Arc<Livree>> {
     static CACHE: OnceLock<Arc<Livree>> = OnceLock::new();
-    socle::forme::livree(&CACHE, RUBRIQUES_LIVREES, "Les rubriques livrées avec le logiciel (rubriques-base.json) ne se lisent pas : le signaler au développeur.", |b: Base| {
+    socle::forme::livree(&CACHE, RUBRIQUES_LIVREES, socle::du_logiciel!("Les rubriques livrées avec le logiciel (rubriques-base.json) ne se lisent pas."), |b: Base| {
         fn regles<T>(v: &[(CodeDeRubrique, T)]) -> Vec<RegleDeRubrique> {
             v.iter().map(|(c, _)| RegleDeRubrique(c.clone())).collect()
         }
@@ -1151,6 +1206,12 @@ pub const RUBRIQUES_COMPAGNIE: socle::fichiers::CheminRelatif = socle::fichiers:
 /// il ne change qu'aux jours ou une valeur datee de ses rubriques commence (`fiche::valeur_au`). Chaque epoque se
 /// construit la premiere fois qu'un jour d'elle est demande, et garde son catalogue ou son refus pour le geste. L'epoque 0
 /// vaut jusqu'au premier de ces jours (`debuts`), l'epoque `i` a partir du `i`-ieme. Le calcul d'un mois le recoit du `Contexte` (`LuDeLaCompagnie::catalogues`).
+///
+/// Le catalogue des rubriques d'une compagnie, toutes ses époques : `Catalogues::au`, `Catalogues::rubrique`,
+/// `Catalogues::rubrique_a_saisir`) : construit une fois par geste par `mur::catalogues`, lu par le mur avec le reste
+/// du dossier (`LuDeLaCompagnie::catalogues`) ; le stock des engagements est tiré avec lui (`Stock::du_dossier`), et la
+/// vue d'un engagement le reçoit (`Objet::vue`) ; sans compagnie, par ce que `mur::catalogues` nomme (ce qui se lit
+/// depuis l'installation, l'atelier.
 pub struct Catalogues {
     racine: PathBuf,
     lues: Arc<Lues>,

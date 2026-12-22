@@ -123,6 +123,12 @@ pub struct Fichier {
 
 /// UNE ENTREE MISE DE COTE : un nom qui ne fait pas un chemin sous le dossier trie, ou une entree qui ne se lit pas.
 /// Elle ne s'ecrit jamais sur le disque ; le compte rendu la dit (`dit`), et le reste se trie.
+///
+/// Entrée mise de côté au tri d'un import : une entrée d'archive dont le nom ne fait pas un chemin sous l'archive
+/// (`..`, `:`, un chemin absolu, rien qui reste), un fichier du disque dont le nom n'est pas un `NomDeFichier`, ou une
+/// entrée, d'archive ou du disque, qui ne se lit pas : elle ne s'écrit jamais sur le disque, le reste se trie, et le
+/// compte rendu la dit (`TriVu.mises_de_cote`), par son nom, ou par son rang quand elle n'en a pas
+/// (`import::tri::EntreeDeCote` : `Nommee` ou `SansNom`, une façon de la désigner, pas une notion).
 #[derive(Clone, Debug)]
 pub struct MiseDeCote {
     /// Le dossier ou l'archive qui la porte ; aucun a la racine du dossier trie.
@@ -502,7 +508,7 @@ fn lire_pdf(f: &mut Fichier, contrats: &[documents::contrat_ecrit::TitreDeContra
             .to_string();
             f.raison = Some(match r.classe {
                 fabrique_pdf::Classe::PieceIllisible | fabrique_pdf::Classe::ACorriger => format!("PDF que la fabrique n'ouvre pas : {}", cause),
-                fabrique_pdf::Classe::DefautDuLogiciel => format!("PDF que la fabrique n'ouvre pas, par un défaut du logiciel à signaler au développeur : {}", cause),
+                fabrique_pdf::Classe::DefautDuLogiciel => format!("PDF que la fabrique n'ouvre pas, par un défaut du logiciel : {}", cause),
             });
             return;
         }

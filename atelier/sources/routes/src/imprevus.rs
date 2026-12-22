@@ -68,7 +68,7 @@ const UN_ARRET: &str = r#"{"salarie":"FULLER","dernier_jour":"2026-11-27"}"#;
 
 /// Une fiche de ce module : `rend` et les refus que toutes partagent.
 const fn fiche(route: Route, geste: &'static str, charge: &'static ChargeDuType, exemple: &'static str, rend: &'static str, acte: Acte, ecran: Ecran) -> Fiche {
-    Fiche { route, geste, charge, exemple, rend, refus: &[OPERATION, MANQUE, ILLISIBLE, FORME], acte, phrase: 0, ecran, pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee }
+    Fiche { route, geste, charge, exemple, rend, refus: &[OPERATION, MANQUE, ILLISIBLE, FORME], acte, phrase: 0, ecran }
 }
 
 const ORDRE: Legende = dit("Numéro d'ordre", "son numéro d'ordre ; sinon le suivant de ceux déjà partis");
@@ -127,9 +127,9 @@ pub const ROUTES: &[Fiche] = &[
     Fiche { phrase: 600, ..fiche(Route::FinContratSignaler, "Fabriquer le signalement d'une fin de contrat, sans le déposer.",
         &ChargeFinContratSignaler::CHARGE,
         r#"{"mois":"2026-11","salarie":"FULLER"}"#, "fichier (écrit dans sorties/AAAA-MM/), phrase, type, ordre, preavis, avertissements, suite (le geste qui le dépose)", Acte::Ecrit, GESTE) },
-    Fiche { phrase: 160, ..fiche(Route::FinContratDocuments, "Fabriquer le certificat de travail et le reçu pour solde de tout compte.",
+    Fiche { phrase: 160, ..fiche(Route::FinContratDocuments, "Fabriquer le certificat de travail et le reçu, ou l'attestation d'un stage.",
         &ChargeFinContratDocuments::CHARGE,
-        r#"{"mois":"2026-11","salarie":"FULLER"}"#, "phrase, certificat et recu (leurs chemins), a_regarder (leur dossier, qui s'ouvre aussitôt), avertissements (ce qu'il faut savoir en les remettant)", Acte::Ecrit, GESTE) },
+        r#"{"mois":"2026-11","salarie":"FULLER"}"#, "phrase, papiers (leurs chemins), a_regarder (leur dossier, qui s'ouvre aussitôt), avertissements (ce qu'il faut savoir en les remettant)", Acte::Ecrit, GESTE) },
 ];
 
 // ------------------------------------------------------------------ les charges
@@ -310,6 +310,9 @@ const JOURS_A_RETIRER: Legende = dit("Jours à retirer", "les jours payés penda
 
 /// UN JOUR PAYE PENDANT UN IMPREVU, A RETIRER DE SA LIGNE (`retirer` de `arret-indemnites` et de `suspension-modifier`) :
 /// l'un de ceux que la route offre (`ChoixDesCases::retirer`), paye sur une carte en saisie.
+///
+/// Jour payé pendant un imprévu, à retirer de sa ligne : l'un de ceux que la route offre, coché dans ce que l'imprévu
+/// enregistré appelle encore.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize)]
 #[serde(transparent)]
 struct JourARetirer(Jour);
@@ -356,13 +359,23 @@ impl ChargeFinContratSignaler {
 }
 
 charge! {
-    /// La charge de `fin-contrat-documents`. Le geste « Papiers de fin » d'une fin due l'ecrit aussi (`gestes_d_une_fin`).
+    /// La charge de `fin-contrat-documents`. Le geste « Papiers de fin » d'une fin due l'ecrit aussi (`gestes_d_une_fin`), et
+    /// le geste « Attestation de stage » de la carte d'un stage (`GestesDeLaCarte`).
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeFinContratDocuments {
         mois: Mois = legendes::MOIS,
         salarie: SalarieDesigne = legendes::SALARIE,
         #[serde(skip_serializing_if = "Option::is_none")]
+        contrat: Option<NumeroContrat> = dit("Contrat", "le numéro du contrat, quand plusieurs contrats du salarié se terminent ce mois ; sinon celui qui se termine"),
+        #[serde(skip_serializing_if = "Option::is_none")]
         le: Option<Jour> = dit("Établis le", "le jour où ils s'établissent ; sinon aujourd'hui"),
+    }
+}
+
+impl ChargeFinContratDocuments {
+    /// Les papiers de la fin en `mois` du contrat `numero` de `salarie`, etablis aujourd'hui.
+    pub(crate) fn de(mois: Mois, salarie: IdSalarie, contrat: Option<NumeroContrat>) -> ChargeFinContratDocuments {
+        ChargeFinContratDocuments { mois, salarie: salarie.into(), contrat, le: None }
     }
 }
 
@@ -488,6 +501,9 @@ struct ReponseFins {
 /// corriger, chacune sa pastille, pour qui et sa date butoir, ses gestes, et ce qui lui manque, chaque case qui manque
 /// un geste qui y mene (`CaseDUneCarte`) ; le « pourquoi » de chacune, replie dessous. Rien de du : rien.
 type EcranDesDus = crate::ecran::EcranRendu<crate::etapes::ChargeDuGeste, droit::fiche::CaseDeFiche, ValeursDeLEcheance, ChoixDeLEcheance>;
+/// Obligation due d'un arrêt, dans ce qui est dû du mois : `imprevus`, `dus` : pour qui, son rang parmi ce qui est dû,
+/// qui se range en texte avec celui des fins de contrat dues de `fins-de-contrat`, `Obligation::rang`, l'obligation,
+/// ses gestes.
 type RangDu = crate::ecran::RangDeLEcran<crate::etapes::ChargeDuGeste, ValeursDeLEcheance, ChoixDeLEcheance>;
 
 /// Le titre de ce qui est du, au-dessus des obligations dues des arrets et des fins de contrat.
@@ -546,7 +562,7 @@ pub(crate) fn geste_du_signalement_de_fin(f: &FinLue) -> R<Option<GesteDEcheance
 /// salarie qui part (sa boite dit d'abord ce qu'il faut savoir en les remettant).
 fn gestes_d_une_fin(f: &FinLue) -> R<Vec<GesteDEcheance>> {
     let mut gestes: Vec<GesteDEcheance> = geste_du_signalement_de_fin(f)?.into_iter().collect();
-    let papiers = ChargeFinContratDocuments { mois: f.mois, salarie: f.salarie.clone().into(), le: None };
+    let papiers = ChargeFinContratDocuments::de(f.mois, f.salarie.clone(), f.numero.clone());
     let avis = documents::fin_de_contrat::AVIS.iter().map(|a| a.to_string()).collect();
     gestes.push(GesteDeRoute::avec_cases(Route::FinContratDocuments, papiers.into(), PAPIERS_DE_FIN, Vec::new(), ValeursDeLEcheance::default(), ChoixDeLEcheance::default()).disant(avis));
     Ok(gestes)
@@ -661,7 +677,7 @@ pub(crate) fn contrat_de_la_saisie(ctx: &Contexte, cle: Option<&IdSalarie>, jour
     let (Some(cle), Some(jour)) = (cle, jour) else { return Ok(ContratDeLaSaisie::RienADemander) };
     let contrats = contrats_au(ctx, cle, jour)?;
     if contrats.is_empty() {
-        return Ok(ContratDeLaSaisie::Aucun(format!("Aucun contrat de {} ne couvre le {} : il n'y a rien à suspendre.", ctx.nomme(cle), jour.jj_mm_aaaa())));
+        return Ok(ContratDeLaSaisie::Aucun(format!("Aucun contrat de {} ne couvre le {} : il n'y a rien à suspendre. L'absence d'un stagiaire se dit dans « Heures de présence ce mois », sur sa carte.", ctx.nomme(cle), jour.jj_mm_aaaa())));
     }
     if contrats.len() == 1 {
         return Ok(ContratDeLaSaisie::RienADemander);
@@ -914,13 +930,12 @@ pub(crate) struct ReponseSignalementFin {
     avertissements: Vec<String>,
 }
 
-/// `fin-contrat-documents` : les deux papiers ecrits.
+/// `fin-contrat-documents` : les papiers ecrits.
 #[derive(Debug, Serialize)]
 struct ReponsePapiers {
     phrase: Phrase,
     /// Les chemins sont relatifs a la compagnie : ils s'ouvrent par la porte des sorties du mois.
-    certificat: socle::fichiers::CheminRelatif,
-    recu: socle::fichiers::CheminRelatif,
+    papiers: Vec<socle::fichiers::CheminRelatif>,
     /// Leur dossier, qui s'ouvre aussitot : ils se remettent en main propre.
     a_regarder: socle::fichiers::CheminRelatif,
     avertissements: &'static [&'static str],
@@ -1014,9 +1029,8 @@ fn regulariser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &Sal
     let cle = cle_du_nom(ctx, salarie)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let mut dit = Vec::new();
-    let rien_n_attend = crate::redire::preuve(ctx)?;
-    for v in engagement::etats::rouvrir(ctx, compagnie, &cle, Mois::du_jour(&range_le), &departs, rien_n_attend)? {
-        let lignes = crate::engagement::ce_que_le_changement_entraine(ctx, compagnie, &v, &departs, rien_n_attend)?;
+    for v in engagement::etats::rouvrir(ctx, compagnie, &cle, Mois::du_jour(&range_le), &departs)? {
+        let lignes = crate::engagement::ce_que_le_changement_entraine(ctx, compagnie, &v, &departs)?;
         if !lignes.is_empty() {
             dit.push(format!("La paie partie change : {}.", lignes.join(", ")));
         }
@@ -1087,9 +1101,8 @@ fn contrat_du_jour(ctx: &Contexte, cle: &IdSalarie, jour: &Jour, voulu: Option<&
     match candidats.len() {
         1 => Ok(candidats[0].clone()),
         0 => Err(refus(format!(
-            "Aucun contrat de {} ne couvre le {}. Un arret ou une suspension designe le contrat suspendu par son numero et sa \
-date de debut (S21.G00.40.009 et .001) : sans contrat declare, il n'y a rien a suspendre. Verifier la date, ou saisir le \
-contrat.",
+            "Aucun contrat de {} ne couvre le {} : il n'y a rien à suspendre. Vérifier la date, ou saisir le contrat. L'absence d'un \
+stagiaire se dit dans « Heures de présence ce mois », sur sa carte.",
             cle,
             jour.jj_mm_aaaa()
         ))),
@@ -1523,6 +1536,70 @@ pub(crate) struct ResumeDeSuspension {
 /// taper dans sa boite du mot de passe avant de partir (`js/boites.js`, `demanderMotDePasse`) ; aucune : il n'en exige
 /// pas. `rang` : s'il est le geste principal de son ecran, que la page dessine en bouton principal (`RangDuGeste`). Le
 /// moteur ne rend que ceux qu'il ouvre.
+///
+/// Ce qu'un imprévu qu'on vient d'enregistrer appelle encore : `arret-enregistrer`, `suspension-enregistrer` : le titre
+/// de la page qui le dit, ce qu'elle dit au-dessus des jours payés, le mot qui la laisse pour plus tard et celui qui
+/// enregistre, quand il a le geste de ses indemnités ou des jours payés pendant lui ; rien sinon.
+///
+/// Geste qu'une route rend et que la page dessine en bouton : sa route, sa charge, son libellé, ses cases, ce qu'elles
+/// montrent d'abord et ce qu'elles offrent, ce que sa boîte dit, et la demande du mot de passe du logiciel quand il
+/// l'exige : la page le fait taper avant de partir ; un geste sans case qui dit des phrases ouvre sa boîte pour les
+/// dire, une confirmation ; un geste dont la route est avancée se range sous « Avancé » de son rang, sauf sur un écran
+/// où l'on est arrivé par « Avancé » ; dessiné en sa case, `GesteEnCase` ; les cases de fiches que sa boîte fait
+/// remplir ou corriger sans quitter l'écran, `cases_de_fiche` (des `CaseDUneFiche`, une écriture par fiche) ; le bouton
+/// de sa boîte qui le fait partir, `bouton`, quand ce n'est pas son libellé ; la question qui confirme le dossier que
+/// le sélecteur du système a fait choisir, `dossier`, une `QuestionDuDossier` ; un geste qui prend des fichiers du
+/// poste, choisis ou lâchés sur son écran, et ce que l'écran dit pendant qu'on les y glisse, `lacher`) : celui d'un
+/// imprévu, de « Où est le logiciel » à l'accueil (sa charge et ce que ses cases montrent d'abord, `VersLeDossier` :
+/// rien, ou un dossier ; changer de dossier, le ranger dans Documents, annuler une demande, le rendre portable, lui
+/// ajouter les systèmes qui manquent, ou, quand aucun ne manque, retirer ceux des autres ordinateurs), d'une question
+/// d'identité, de l'onglet Métiers (créer un métier, modifier un métier créé, montrer les autres conventions : leur
+/// charge `ChargeDesMetiers` ; leurs cases montrent `ValeursDuMetier` et offrent `ChoixDuMetier`), de l'écran Signature
+/// & tampon (poser une image, ses cases montrent `ValeursDeLaPose` et offrent `ChoixDeLaPose`, l'allègement, « alléger
+/// » ouvrant le poids visé, et sa boîte montre l'aperçu que rend `identite-allegement` ; la retirer), de l'écran Mots
+/// de passe (sa charge `ServiceDuRang`, le service du rang ; poser un mot de passe d'organisme, ses cases montrent
+/// `CompteMontre`), de l'écran Modèles de contrat (`GesteDuModele` : sa charge `SurLeModele`, la nature, le modèle, sa
+/// partie, un paragraphe et son sens ; renommer un modèle, ses cases montrent `ValeursDuModele` ; l'aperçu, sa case
+/// offre `ChoixDuModele`, les engagements qu'il remplit), de l'Historique d'un mois (`GesteDuMois` : sa charge
+/// `ChargeMois` ; déposer ses documents dans le Drive), de l'import (`GesteDeLImport` : il ne désigne rien,
+/// `SansCharge` ; importer, l'aperçu, reprendre ce que l'aperçu a lu ; importer et reprendre partent sans case, sauf
+/// quand les pièces portent plusieurs entreprises et que rien ne dit laquelle est la compagnie : ils font alors choisir
+/// la case `compagnie` de `ChargeImporter`, une `EntrepriseChoisie`, parmi les entreprises des pièces, qu'offre
+/// `ChoixDeLImport` ; enregistrer la nature à dire d'un salarié, `GesteDeLaNature`, sa charge `NatureDuSalarie`, ce qui
+/// désigne le salarié, ses cases montrent `ValeursDeLaNature` et offrent `ChoixDeLaNature`, les natures proposées,
+/// chacune ouvrant les cases de ce qu'elle demande ; donner ou changer le salaire brut d'une paie reprise que ses
+/// pièces taisent, `GesteDuBrut`, sa charge `PaieDesignee`, ses cases montrent `ValeursDuBrut`, le brut que la
+/// compagnie a donné ; corriger une fiche que l'import a créée avec des valeurs fausses, et remplir ce que « Pour
+/// démarrer » demande une fois l'historique repris, `corrigeant` ; mettre des pièces dans le dossier d'import,
+/// `prenant_les_fichiers`), de la tête de l'Historique (reprendre le journal, `journal-reprendre`, sans charge ; clore
+/// une année ouverte, sa boîte fait cocher « Clore malgré tout », et rouvrir une année close, leur charge
+/// `ChargeCloture`), de l'écran des états dans les Exports (`GesteDesEtats` : ouvrir un autre état du besoin, sa charge
+/// `ChargeDesEtats` ; l'aperçu et l'écrire, `exporter-apercu` et `exporter`, leur charge `ExportFixe`, l'état, et les
+/// cases de l'écran, celles de `ChargeDesEtats` sous leur clé, qui montrent `CasesDUnEtat` ; lire les libellés trop
+/// longs, `libelles_courts::ChargeLire`), du dossier d'un salarié dans les Exports (`GesteDuDossier` : sa charge
+/// `DemandeDeDossier` ; l'aperçu, l'écrire, l'envoyer à chacun ; ses cases, sur l'écran avec eux
+/// (`QuestionsDuDossier`), montrent `ValeursDuDossier` et offrent les salariés et les périodes), de la régularisation
+/// CASC-SVP dans les Exports (noter une année régularisée, un geste par année : sa charge `ChargeAnnee`, ses cases
+/// montrent `ValeursDeLaCasc`), d'une échéance de l'échéancier et des rappels (`GesteDEcheance` : sa charge
+/// `ChargeDuGeste` ; « C'est fait » et « Pas encore fait », `ChargeFaite` ; choisir les spectacles qui continuent,
+/// `ChargeRevue`, ses cases montrent `ValeursDeLEcheance` et offrent `ChoixDeLEcheance`), d'une obligation due d'un
+/// arrêt ou d'une fin de contrat, dans ce qui est dû des imprévus et dans les rappels (les mêmes `GesteDEcheance` :
+/// signaler l'arrêt, sa reprise, la fin, dont la réponse rend le dépôt en `suite`, un `etapes::Action` ; noter faite
+/// une obligation hors DSN, sa charge `ChargeObligationDArret`, ses cases montrent ce qui en est dit et offrent ses
+/// lieux ; dire le jour où on l'a su, `ChargeConnaissance` ; les papiers de fin, `ChargeFinContratDocuments`), d'un
+/// dépôt (`GesteDuDepot` : sa charge `ChargeDeposer` ; le test, le réel une fois le test conforme, le réel sans test et
+/// son motif ; voir le fichier tel qu'il part, sa charge `ChargeDuFichier`), de l'en-tête de la fiche d'un salarié
+/// (supprimer ce salarié, sa charge `ChargeSupprimerSalarie` ; sous « Avancé », demander son taux de PAS quand la
+/// demande n'est pas partie avec la DPAE, sa charge `ChargeDemanderTaux`), des documents du mois (`GesteDesDocuments` :
+/// imprimer, envoyer par courriel ; leur case des salariés montre `ValeursDesDocuments`, tous, et offre
+/// `ChoixDesDocuments`, chaque message) et des contrats (`GesteDesContrats` : imprimer, envoyer / réenvoyer à la
+/// signature ; `GesteDesRecus` : noter signé, noter non signé ; leurs cases montrent `PartDuContrat`, la part des
+/// contrats cochés ; voir le papier tel qu'il partirait, `GesteDuVoir`, sa charge `ChargePapier`), et de l'aperçu d'un
+/// avenant (`GesteDeLAvenant` : envoyer l'avenant, que complète la case que la route rend avec lui, des rangées qui ne
+/// s'ajoutent ni ne se retirent, l'avenant et sa date d'effet ; voir l'avenant, `GesteDuVoir`), de l'aperçu du mois
+/// (préparer les virements : l'état des virements du mois en PDF, par `exporter`, sa charge `ChargeDesVirements`, dès
+/// qu'un engagement du mois est validé) et d'un arrêt pour accident du travail ou de trajet (son récapitulatif,
+/// `accident-recapitulatif`.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct GesteDeRoute<C, V = ValeursDeDepart, X = ChoixDesCases> {
     route: Route,
@@ -1588,6 +1665,9 @@ pub(crate) struct GesteDeRoute<C, V = ValeursDeDepart, X = ChoixDesCases> {
 
 /// LE CIRCUIT DES COURRIELS QU'UN GESTE ENVOIE, tel qu'une compagnie fictive le montre (`courriels-fictifs`,
 /// `circuits`) : la demande de signature, les documents de salaries, un courriel a des organismes, la demande de fiche.
+///
+/// Courriels qu'un geste envoie, et qu'une compagnie fictive montre après lui : les documents du dossier d'un salarié,
+/// ou le courriel de la régularisation CASC-SVP.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum CircuitDesCourriels {
@@ -1756,6 +1836,12 @@ impl GesteDeRoute<crate::SansCharge> {
 /// LE RANG D'UN GESTE DANS SON ECRAN : le geste principal (« Importer », « Reprendre »), que la page dessine en bouton
 /// principal ; un geste second, en lien ; ou un geste second dessine en bouton secondaire, a cote du principal
 /// (« Annuler » de la carte d'un engagement ouverte).
+///
+/// Rang d'un geste rendu dans son écran : le geste principal (« Importer », « Reprendre », « Envoyer le réel »), que le
+/// dessinateur seul dessine en bouton principal (`classeDuGeste`), un geste second, en lien, ou un geste secondaire, en
+/// bouton secondaire à côté du principal (« Annuler » de la carte ouverte d'un engagement) ; aucune réponse ne porte un
+/// `principal` à côté ; le portent aussi le geste d'un clic (`etapes::Action`, principal dans un rappel), les gestes
+/// des pièces d'un engagement et le mot qui mène à la case qui manque à une fin (`VersLaCase`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum RangDuGeste {
@@ -2834,9 +2920,11 @@ fn contrat_fini(e: &Carte) -> R<Option<Periode>> {
 
 /// L'engagement de ce salarie (sa cle) qui se termine ce mois, la periode de son contrat (`contrat_fini`), et son rang
 /// dans la saisie. `nom` : comme on l'a dit, pour la phrase. Un contrat qui a un motif de rupture passe avant les
-/// autres. Un salarie sans engagement ce mois-la n'a pas de paie : la phrase le dit, avec le mois en toutes lettres.
-fn engagement_qui_finit(saisie: &VueDuMois, cle: &IdSalarie, nom: &str, mois: Mois) -> R<(RangDansLeMois, Carte, Periode)> {
-    let siens: Vec<(RangDansLeMois, &Carte)> = RangDansLeMois::de_chacun(&saisie.engagements).filter(|(_, x)| x.salarie.as_ref() == Some(cle)).collect();
+/// autres ; `numero`, quand il est dit, ne retient que son contrat. Un salarie sans engagement ce mois-la n'a pas de paie : la phrase le dit, avec le mois en toutes lettres.
+fn engagement_qui_finit(saisie: &VueDuMois, cle: &IdSalarie, nom: &str, mois: Mois, numero: Option<&NumeroContrat>) -> R<(RangDansLeMois, Carte, Periode)> {
+    let siens: Vec<(RangDansLeMois, &Carte)> = RangDansLeMois::de_chacun(&saisie.engagements)
+        .filter(|(_, x)| x.salarie.as_ref() == Some(cle) && numero.is_none_or(|n| x.numero.as_ref() == Some(n)))
+        .collect();
     if siens.is_empty() {
         return Err(refus(format!("{} n'a aucun engagement en {} : aucun contrat ne s'y termine.", nom, mois.libelle(Graphie::Accentuee))));
     }
@@ -2860,28 +2948,38 @@ fn paie_de_l_engagement(paies: &[Paie], rang: RangDansLeMois, cle: &IdSalarie, n
 }
 
 /// `fin-contrat-documents` : le certificat de travail et le recu pour solde de tout compte (`documents::fin_de_contrat`)
-/// de l'engagement du salarie qui finit ce mois, depuis sa paie ecrite ; un refus n'ecrit rien.
+/// de l'engagement du salarie qui finit ce mois, depuis sa paie ecrite ; d'un stage, son attestation, depuis les paies de
+/// tous ses mois. Un refus n'ecrit rien.
 fn fin_contrat_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeFinContratDocuments) -> R<ReponsePapiers> {
     let mois = c.mois;
     let cle = cle_du_nom(ctx, &c.salarie)?;
     let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
     let (saisie, paies) = validees(ctx, compagnie, mois, &cle)?;
-    let (rang, _, _) = engagement_qui_finit(&saisie, &cle, c.salarie.as_str(), mois)?;
+    let (rang, _, _) = engagement_qui_finit(&saisie, &cle, c.salarie.as_str(), mois, c.contrat.as_ref())?;
     let p = paie_de_l_engagement(&paies, rang, &cle, c.salarie.as_str(), mois)?;
     let date = constitue_le(ctx, c.le);
+    // Un stage n'a ni certificat de travail ni reçu pour solde de tout compte.
+    let stage = if p.engagement.nat()?.stage() { Some(engagement::stage::total_du_stage(ctx, compagnie, &p)?) } else { None };
     // Les sorties du mois, par leur porte : chaque papier s'y range dans le dossier de sa sorte (`fin_de_contrat::ecrire`).
-    let (dossier, [certificat, recu]) =
-        documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?.ecrire(|d| Ok((d.to_path_buf(), documents::fin_de_contrat::ecrire(ctx, &p, date, d)?)))?;
+    let (dossier, papiers) = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?.ecrire(|d| {
+        let papiers = match &stage {
+            Some(total) => vec![documents::fin_de_contrat::ecrire_l_attestation_de_stage(ctx, &p, total, date, d)?],
+            None => documents::fin_de_contrat::ecrire(ctx, &p, date, d)?.to_vec(),
+        };
+        Ok((d.to_path_buf(), papiers))
+    })?;
     if let Some(b) = brouillon {
         b.ecrire()?;
     }
     let rendu = |f: &std::path::Path| documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, f);
     Ok(ReponsePapiers {
-        phrase: socle::phrase!("Écrits pour {} : le certificat de travail et le reçu pour solde de tout compte.", crate::nom_a_l_ecran(&p.salarie, &cle)),
-        certificat: rendu(&certificat)?,
-        recu: rendu(&recu)?,
+        phrase: match &stage {
+            Some(_) => socle::phrase!("Écrite pour {} : l'attestation de stage, à lui remettre signée.", crate::nom_a_l_ecran(&p.salarie, &cle)),
+            None => socle::phrase!("Écrits pour {} : le certificat de travail et le reçu pour solde de tout compte.", crate::nom_a_l_ecran(&p.salarie, &cle)),
+        },
+        papiers: papiers.iter().map(|f| rendu(f)).collect::<R<_>>()?,
         a_regarder: rendu(&dossier)?,
-        avertissements: documents::fin_de_contrat::AVIS,
+        avertissements: if stage.is_some() { &[] } else { documents::fin_de_contrat::AVIS },
     })
 }
 
@@ -2934,7 +3032,7 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     // Il se fabrique depuis la paie ecrite.
     let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
     let (saisie, paies) = validees(ctx, compagnie, mois, &cle)?;
-    let (rang, e, contrat) = engagement_qui_finit(&saisie, &cle, salarie, mois)?;
+    let (rang, e, contrat) = engagement_qui_finit(&saisie, &cle, salarie, mois, None)?;
     let fin = fin_de_contrat_declaree(ctx, &e, &contrat, mois)?;
     if remplace.is_none() && !refaire {
         refuser_si_fin_signalee(&envois::journal::lu(&ctx.racine)?.lignes, &cle, &fin.fin)?;
@@ -3009,7 +3107,7 @@ fn fin_a_signaler(ctx: &Contexte, c: &ChargeFinContratSignaler) -> R<()> {
         .collect::<R<Vec<Carte>>>()?;
     let saisie = VueDuMois { engagements: valides, ..saisie };
     let cle = cle_du_nom(ctx, &c.salarie)?;
-    let (_, e, contrat) = engagement_qui_finit(&saisie, &cle, c.salarie.as_str(), c.mois)?;
+    let (_, e, contrat) = engagement_qui_finit(&saisie, &cle, c.salarie.as_str(), c.mois, None)?;
     let fin = fin_de_contrat_declaree(ctx, &e, &contrat, c.mois)?;
     if c.remplace.is_some() { Ok(()) } else { refuser_si_fin_signalee(&journal.lignes, &cle, &fin.fin) }
 }
@@ -3189,7 +3287,7 @@ fn resume_arret(n: &Bloc60, a: &ArretSaisi, envois: Result<Vec<crate::obligation
             n.subrogation
                 .code(s)
                 .map(|c| c.libelle.clone())
-                .ok_or_else(|| socle::refus!("Le code de subrogation {} n'est pas dans les codes du bloc arrêt de travail livrés avec le logiciel : le signaler au développeur.", s))
+                .ok_or_else(|| socle::refus!(socle::du_logiciel!("Le code de subrogation {} n'est pas dans les codes du bloc arrêt de travail livrés avec le logiciel."), s))
         })
         .transpose()?;
     Ok(ArretResume {
@@ -3497,7 +3595,7 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
     // L'adresse de chaque carte dans l'ecran du mois (`stock::AdresseDeLaCarte`), ou mene le geste d'une case qui manque.
     let adresses = stock.adresses_du_mois(mois)?;
     if adresses.len() != cartes.len() {
-        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : les cartes de {} ne s'alignent pas sur ses engagements.", mois.libelle(socle::mois::Graphie::Accentuee))));
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes de {} ne s'alignent pas sur ses engagements."), mois.libelle(socle::mois::Graphie::Accentuee))));
     }
     let journal = envois::journal::lu(&ctx.racine)?;
     let etats = engagement::etats::tels_qu_ecrits(ctx, mois, &journal.departs)?;
@@ -3718,6 +3816,11 @@ fn contrats_au(ctx: &Contexte, cle: &IdSalarie, jour: Jour) -> R<Vec<ContratAuJo
     for o in siens {
         let e = o.carte();
         let Some(contrat) = e.contrat()? else { continue };
+        // L'absence d'un stagiaire se dit en heures de presence, sur sa carte : la gratification se paie par « le nombre
+        // d'heures de présence effective » (Urssaf, « Accueillir un stagiaire étudiant »), et il n'a pas de salaire a maintenir.
+        if e.nature == Some(droit::natures::NatureDeContrat::Stage) {
+            continue;
+        }
         // Un contrat paye au mois sans fin ecrite (un CDI qui court) couvre tout jour depuis son debut : c'est sur lui
         // qu'un arret ou une suspension se pose. Un contrat dont la nature n'est pas encore dite n'est pas tenu pour
         // paye au mois : il ne couvre que ses bornes.

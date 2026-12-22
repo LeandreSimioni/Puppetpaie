@@ -19,6 +19,13 @@ use std::sync::OnceLock;
 use socle::echec::R;
 
 /// OU TOURNE UNE INSTALLATION.
+///
+/// Lieu où tourne une installation : le navigateur de la démo en ligne, un poste, la fabrique des fictives :
+/// l'installation d'un rejeu ou du banc ; le navigateur (la démo en ligne : les fictives seules, ni import, ni envoi),
+/// un poste (le « + » ajoute une compagnie réelle ; une fictive n'importe pas de pièces, rien n'en part), la fabrique
+/// des fictives (le rejeu et le banc de l'atelier : le « + » ajoute une fictive, l'import s'y fait). Il se lit à la
+/// cible et à l'installation, rien ne l'écrit : `.edition.json` et `logiciel/EDITION.json`, qu'écrivaient les versions
+/// d'avant, ne se lisent plus, et la clé `edition` d'un incident se lit et ne dit rien (`NonLue`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LieuDuLogiciel {
     /// La demo en ligne.

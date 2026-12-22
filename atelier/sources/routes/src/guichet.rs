@@ -30,14 +30,13 @@ use socle::memoire::{repris, tenu};
 use socle::mode::Mode;
 use socle::mois::{Mois, MoisOuJour};
 
-use crate::catalogue::Route;
 use crate::enveloppe::Options;
 
 /// L'ESCALIER D'UNE ROUTE QUI VA A UN ORGANISME : chaque marche prend la compagnie (ouverte et fermée pour elle, ou celle que
 /// l'appelant tient) et fait ce qu'on lui donne.
 pub enum Escalier<'a> {
     /// La compagnie de la route, rouverte à chaque marche (`contexte_de_la_route`), au mois que sa charge porte.
-    Route { options: &'a Options, route: Route, mois: Option<Mois> },
+    Route { options: &'a Options, mois: Option<Mois> },
     /// La compagnie que l'appelant tient déjà : chaque marche la reprend telle qu'il la tient. Celle de l'outil de dépôt
     /// de l'atelier, hors de toute marche ; celle d'un dépôt joué, dans la marche où il est demandé (`depot_acte::deposer`,
     /// l'horloge d'une compagnie fictive).
@@ -54,11 +53,11 @@ impl Escalier<'_> {
     /// partie, qui ne perd pas ce qui est parti quand la compagnie ne se rouvre plus.
     pub fn marche_apres<T>(&self, f: impl FnOnce(R<&Contexte>) -> T) -> T {
         crate::marche(|| match self {
-            Escalier::Route { options, route, mois } => {
+            Escalier::Route { options, mois } => {
                 // Ce que la compagnie porte se lit une fois par marche (`socle::forme::geste`) : chacune la relit. Les
                 // compteurs, eux, mesurent la route entière (`socle::compteurs::geste_entier`, `servir_la_route`).
                 let _geste = socle::forme::geste();
-                match crate::ouvrir(options, *route, *mois) {
+                match crate::ouvrir(options, *mois) {
                     Ok(ctx) => f(Ok(&ctx)),
                     Err(e) => f(Err(e)),
                 }
@@ -86,6 +85,11 @@ impl Escalier<'_> {
 
 /// CE QU'ON VA CHERCHER A LA BOITE D'UN ORGANISME (`Escalier::par_la_boite`) : l'aller, hors de toute marche, ne fait que
 /// lire ; le rangement de ce qu'il rapporte se fait dans la marche suivante, sur ce qu'elle lit elle-meme.
+///
+/// La relève en deux temps, la seule forme d'un geste qui va chercher la réponse d'un organisme : ce qu'on va chercher
+/// (l'aller, hors de toute marche, et le rangement de ce qu'il rapporte, dans la marche suivante, qui fait ses suites)
+/// ; ce qui reste à faire après la première marche (ce qu'elle a lu, ce qu'il y a à chercher, ce qui finit, ou ce qui
+/// se fait sans la compagnie si elle ne se rouvre pas).
 pub(crate) trait AChercher {
     type Rapporte;
     type Range;
@@ -124,7 +128,7 @@ impl<P, A: AChercher, F> ApresLaBoite<P, A, F> {
 pub(crate) fn taper(racine: &Path, demande: &compagnie::demande::DemandeDuMotDePasse) -> R<Preuve> {
     // Un fil qui tient la marche ne fait pas attendre un humain : tout le processus attendrait avec lui.
     if socle::marche::ici() {
-        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Défaut du logiciel : un mot de passe se demande dans une marche déjà tenue. Rien n'est parti."));
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::du_logiciel!("Un mot de passe se demande dans une marche déjà tenue. Rien n'est parti.")));
     }
     let m = compagnie::demande::mot_de_passe_de_l_acte(racine, demande).map_err(|e| e.reclasser(socle::echec::Classe::PreuveInsuffisante))?;
     compagnie::coffre::retenir_mot_de_passe_tape(&m);
@@ -158,6 +162,11 @@ impl<K> Registre<K> {
 
 /// UNE MARQUE POSEE par une marche sur ce qu'elle a décidé, et que les marches d'après finissent : elle tombe avec son
 /// garde, quoi qu'il soit arrivé.
+///
+/// Marque qu'une marche pose sur ce qu'elle décide et que les marches d'après finissent : en mémoire, tombée avec son
+/// garde ; une autre marche qui la trouve attend hors de toute marche, puis relit) ; ce qui se marque (ce qui dit si
+/// deux marques sont la même chose, son registre) ; le registre d'une sorte de marques ; ce qui se fait en plusieurs
+/// marches une fois à la fois par compagnie (la demande de taux d'un salarié, écrite et pas encore conclue.
 pub(crate) struct Marque<K: Marquable>(K);
 
 impl<K: Marquable> Marque<K> {
@@ -188,7 +197,7 @@ impl<K: Marquable> Drop for Marque<K> {
 /// n'attend pas : il attendrait, en la tenant, ce qui ne finit que dans une marche (un reçu s'agrafe dans la sienne).
 pub(crate) fn attendre<K: Marquable>(k: &K) -> R<()> {
     if socle::marche::ici() {
-        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Défaut du logiciel : une marque s'attend dans une marche déjà tenue. Rien n'est parti."));
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::du_logiciel!("Une marque s'attend dans une marche déjà tenue. Rien n'est parti.")));
     }
     let registre = K::registre();
     let mut posees = tenu(&registre.posees);
@@ -256,6 +265,12 @@ impl Marquable for DeclarationAuGuichet {
 /// reçu (`attendre`), puis sa marche se refait : une DSN y relit le journal, où le reçu agrafé est écrit, et juge sur lui
 /// (la DSN réelle du mois déjà partie, l'ordre d'un signalement) ; une DPAE ne se refuse pas pour une embauche déjà
 /// déclarée (`depot_acte::poster_dpae`). Elle quitte le guichet quand elle tombe, son reçu agrafé, quoi qu'il soit arrivé.
+///
+/// Lettre au guichet : au monde seulement : une lettre jouée n'y va pas) : postée, son reçu pas encore agrafé (une
+/// marque) ; ce qui posterait la même déclaration attend son reçu, puis relit le journal ; ce qu'elle déclare et pour
+/// quelle compagnie, qui dit si deux lettres sont la même quel que soit leur fichier (une DSN : sa nature, son mois ou
+/// son événement, son établissement ; deux signalements réels de la compagnie, quels qu'ils soient ; une DPAE : ses
+/// embauches, le salarié et son contrat.
 pub(crate) type AuGuichet = Marque<DeclarationAuGuichet>;
 
 /// LA LETTRE DE `declaration` QUE `porte` PORTE, AU GUICHET : au monde, elle y prend sa place (`Some`), ou rend la

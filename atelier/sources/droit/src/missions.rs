@@ -179,7 +179,7 @@ fn en_tete_relevee<'a>(lignes: &mut impl Iterator<Item = &'a str>) -> R<&'a str>
 }
 
 /// La phrase du refus des villes livrées.
-const VILLES_ILLISIBLES: &str = "Les villes livrées des indemnités de mission (missions/villes.json) ne se lisent pas : le signaler au développeur.";
+const VILLES_ILLISIBLES: &str = socle::du_logiciel!("Les villes livrées des indemnités de mission (missions/villes.json) ne se lisent pas.");
 
 /// Les villes livrees, rangées dans le programme.
 const VILLES: &str = include_str!("../../../../logiciel/donnees/missions/villes.json");

@@ -379,6 +379,9 @@ pub fn json_en_ligne<T: Serialize + ?Sized>(v: &T) -> String {
 
 /// UNE DIFFERENCE ENTRE DEUX FORMES ECRITES (`differences`) : le chemin de la valeur (`paie/engagement/lignes/3/montant`)
 /// et sa valeur de chaque cote, en JSON sur une ligne ; `None` du cote ou elle n'est pas.
+///
+/// Différence entre deux formes écrites : le chemin d'une valeur, sa valeur de chaque côté : la comparaison de deux
+/// installations, `scenario comparer`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Difference {
     pub chemin: String,

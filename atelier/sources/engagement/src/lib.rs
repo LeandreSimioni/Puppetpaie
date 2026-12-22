@@ -16,6 +16,8 @@ pub mod affectation;
 pub mod affiches;
 pub mod annee;
 pub mod amplitude;
+pub mod apprentissage;
+pub mod base_dite;
 pub mod calcul;
 pub mod carte;
 pub mod conges;
@@ -37,6 +39,7 @@ pub mod periodes;
 pub mod relire;
 pub mod saisie;
 pub mod solde;
+pub mod stage;
 pub mod numeros;
 pub mod numero_d_engagement;
 pub mod paie_ecrite;
@@ -47,6 +50,8 @@ pub mod premiere;
 pub mod proposees;
 pub mod rappel;
 pub mod stock;
+pub mod taxe_apprentissage;
+pub mod trop_percu;
 pub mod variables;
 pub mod versions;
 #[cfg(feature = "ecran")]
@@ -71,6 +76,7 @@ use droit::emplois;
 use socle::echec::{refus, Echec, R};
 use socle::grandeurs::{courte, sans_zero, Cachets, Heures, Jours, Montant, MontantUnitaire, Unites};
 
+/// Engagement : ce qu'une compagnie engage d'un salarié, et ses calculs ; sa forme écrite est une forme.
 #[derive(Debug, Clone)]
 pub struct Engagement {
     /// La clé de la fiche du salarié, telle que la carte l'écrit.
@@ -121,6 +127,8 @@ pub struct Engagement {
     pub quotite_reference_saisie: Option<Heures>,
     pub modalite_temps_travail_saisie: Option<ModaliteDuTempsDeTravail>,
     pub motif_recours: Option<MotifDeRecours>,
+    /// L'apprentissage ou la professionnalisation que dit la carte (`alternance_de`) ; un autre contrat n'en dit rien.
+    pub(crate) alternance: Option<droit::alternance::Alternance>,
     pub motif_rupture: Option<MotifDeRupture>,
     pub notification_rupture: Option<Jour>,
     pub preavis: Option<saisie::Preavis>,
@@ -233,6 +241,8 @@ pub struct Assemble {
     pub quotite_reference_saisie: Option<Heures>,
     pub modalite_temps_travail_saisie: Option<ModaliteDuTempsDeTravail>,
     pub motif_recours: Option<MotifDeRecours>,
+    /// L'apprentissage ou la professionnalisation que dit la carte (`alternance_de`) ; un autre contrat n'en dit rien.
+    pub alternance: Option<droit::alternance::Alternance>,
     pub motif_rupture: Option<MotifDeRupture>,
     pub notification_rupture: Option<Jour>,
     pub preavis: Option<saisie::Preavis>,
@@ -577,6 +587,7 @@ impl Engagement {
             quotite_reference_saisie: v.quotite_reference_saisie.map(courte),
             modalite_temps_travail_saisie: v.modalite_temps_travail_saisie.clone(),
             motif_recours: v.motif_recours.clone(),
+            alternance: v.alternance,
             motif_rupture: v.motif_rupture.clone(),
             notification_rupture: v.notification_rupture.clone(),
             preavis: v.preavis.clone(),
@@ -632,8 +643,12 @@ impl Engagement {
         let nat = self.nat()?;
         nat.selon_l_unite(
             |plafond| Ok(plafond.plafonne(self.jours_contrat)),
-            // Les heures par mois du contrat signe, que la saisie dit (la seule lecture de la case).
-            |plafond| Ok(plafond.plafonne(courte(nat.heures_par_mois_du_contrat(self.quotite_contrat)?))),
+            // Les heures par mois du contrat signe, que la saisie dit (la seule lecture de la case) ; une nature que la quotite ne
+            // concerne pas (40.011 = 99, un stage) n'en a pas : zero, que la norme y admet (CCH-11 du 40.012).
+            |plafond| match nat.unite_quotite() {
+                droit::natures::UniteDeQuotite::NonConcerne => Ok(plafond.plafonne(Heures::ZERO)),
+                _ => Ok(plafond.plafonne(courte(nat.heures_par_mois_du_contrat(self.quotite_contrat)?))),
+            },
         )
     }
 
@@ -652,6 +667,7 @@ impl Engagement {
                 // Une entreprise a la duree legale ne dit pas de duree collective : sa reference est la duree legale que
                 // la nature porte (`quotite_reference_defaut`, C. trav. L. 3121-27, dans `contrats-base.json`).
                 let reference = match self.quotite_reference_saisie {
+                    _ if nat.unite_quotite() == droit::natures::UniteDeQuotite::NonConcerne => Some(Heures::ZERO),
                     Some(q) if q.est_nul() => {
                         return Err(socle::refus!("La quotité de référence saisie est nulle : elle dit la durée collective du travail de l'entreprise (en heures par mois), ou ne se saisit pas à la durée légale."))
                     }
@@ -726,16 +742,58 @@ impl Engagement {
     /// rappelle avant son depot. `None` : un contrat d'usage, un contrat sans fin dite, ou un mois qui n'est pas le
     /// dernier.
     pub fn fin_de_contrat_a_faire(&self) -> R<Option<&'static str>> {
-        if !self.nat()?.mensuelle() || self.contrat().fin().is_none() {
+        let nat = self.nat()?;
+        if !nat.mensuelle() || self.contrat().fin().is_none() {
             return Ok(None);
         }
         Ok(match self.place_du_mois()? {
+            // Un stage n'a ni signalement de fin ni solde de tout compte : l'attestation de stage (Urssaf, « Accueillir un
+            // stagiaire étudiant » : « la durée effective totale du stage »), qu'ecrit le geste de sa carte.
+            PlaceDuMois::Seul | PlaceDuMois::Dernier if nat.stage() => {
+                Some("remettre au stagiaire son attestation de stage, qui se fait sur sa carte (« Attestation de stage »)")
+            }
             PlaceDuMois::Seul | PlaceDuMois::Dernier => Some(
                 "le bulletin porte le solde de tout compte ; ensuite, signaler la fin de contrat dans les cinq jours et \
                  remettre au salarié son certificat de travail et son reçu pour solde de tout compte (Fin de contrat)",
             ),
             PlaceDuMois::Premier | PlaceDuMois::Milieu => None,
         })
+    }
+
+    /// LE CONTRAT D'ALTERNANCE QUE PAIE CETTE PERIODE : celui de sa carte, tant que dure sa periode dans un CDI
+    /// (`Alternance::jusqu_au` ; celle d'un apprenti se coupe le lendemain : `periodes::bornes`). `None` : ce n'en est pas un, ou ce ne l'est plus.
+    pub fn alternance_en_cours(&self) -> R<Option<&droit::alternance::ContratDAlternance>> {
+        let Some(a) = &self.alternance else { return Ok(None) };
+        let Some(jusqu_au) = a.jusqu_au else { return Ok(Some(&a.contrat)) };
+        let payee = match self.contrat.fin() {
+            Some(fin) if self.fini_avant_son_mois() => fin,
+            Some(_) | None => self.periode_payee()?.fin(),
+        };
+        Ok((payee <= jusqu_au).then_some(&a.contrat))
+    }
+
+    /// Le dernier jour de l'alternance par laquelle commence ce CDI (`Alternance::jusqu_au`) ; `None` : il n'en a pas.
+    pub fn alternance_finie_le(&self) -> Option<Jour> {
+        self.alternance.as_ref().and_then(|a| a.jusqu_au)
+    }
+
+    /// L'alternance que dit sa carte est-elle une professionnalisation, finie ou non ?
+    pub fn est_ou_fut_une_professionnalisation(&self) -> bool {
+        matches!(self.alternance.as_ref().map(|a| &a.contrat), Some(droit::alternance::ContratDAlternance::Professionnalisation { .. }))
+    }
+
+    /// La formation de l'apprenti que paie cette periode (`alternance_en_cours`).
+    pub fn formation_en_cours(&self) -> R<Option<&droit::contrat_d_apprentissage::Formation>> {
+        Ok(match self.alternance_en_cours()? {
+            Some(droit::alternance::ContratDAlternance::Apprentissage(f)) => Some(f),
+            Some(droit::alternance::ContratDAlternance::Professionnalisation { .. }) | None => None,
+        })
+    }
+
+    /// La paie de cette periode est-elle celle d'un apprenti : la formation que dit sa carte (`formation_en_cours`), ou la
+    /// nature d'un contrat importe, dont les pieces ne disent pas toujours la formation.
+    pub fn en_apprentissage(&self) -> R<bool> {
+        Ok(self.nature == NatureDeContrat::Apprentissage || self.formation_en_cours()?.is_some())
     }
 
     /// La periode de paie : le contrat borne au mois, ou la periode elementaire quand ce calcul en est une (`periode`).
@@ -857,6 +915,7 @@ impl Engagement {
             quotite_reference_saisie: nombre_f(self.quotite_reference_saisie),
             modalite_temps_travail_saisie: self.modalite_temps_travail_saisie.clone(),
             motif_recours: self.motif_recours.clone(),
+            alternance: self.alternance,
             motif_rupture: self.motif_rupture.clone(),
             notification_rupture: self.notification_rupture.clone(),
             preavis: self.preavis.clone(),
@@ -911,6 +970,7 @@ impl Engagement {
             quotite_reference_saisie: f.quotite_reference_saisie,
             modalite_temps_travail_saisie: f.modalite_temps_travail_saisie,
             motif_recours: f.motif_recours,
+            alternance: f.alternance,
             motif_rupture: f.motif_rupture,
             notification_rupture: f.notification_rupture,
             preavis: f.preavis.clone(),
@@ -1069,7 +1129,7 @@ pub(crate) fn lignes_du_planning(catalogues: &R<std::sync::Arc<droit::catalogue:
                 LignePaie::UnitesEtHeures(ligne::UnitesEtHeures { quantite, heures, ..x }.tenue(ligne::QuantiteDeLigne::se_compte_par_jour(unite)))
             }
             (_, LignePaie::Frais(x)) => LignePaie::Frais(ligne::Frais { quantite, ..x }),
-            (_, autre) => return Err(socle::refus!("la ligne {} n'a pas de planning : le signaler au développeur", autre.rubrique())),
+            (_, autre) => return Err(socle::refus!(socle::du_logiciel!("La ligne {} n'a pas de planning."), autre.rubrique())),
         });
     }
     Ok(lignes)
@@ -1113,6 +1173,41 @@ pub(crate) fn salarie_nomme(ctx: &Contexte, salarie: Option<&IdSalarie>) -> Stri
         Some(c) => ctx.nomme(c),
         None => "Cet engagement".to_string(),
     }
+}
+
+/// L'ALTERNANCE QUE DIT LA CARTE : un contrat d'apprentissage, un contrat de professionnalisation, ou un CDI qui commence par
+/// l'une des deux (la case de sa fin est remplie). Ce qui manque a un apprentissage se demande.
+fn alternance_de(v: &carte::CarteLue, qui: &str) -> R<Option<droit::alternance::Alternance>> {
+    use droit::alternance::{Alternance, ContratDAlternance as C};
+    use droit::contrat_d_apprentissage::Formation;
+    let au_terme = |contrat: C| Some(Alternance { contrat, jusqu_au: None });
+    let valide = match v {
+        carte::CarteLue::CdduSansSpectacle(_) => return Ok(None),
+        carte::CarteLue::Valide(v) => v,
+    };
+    if let carte::CarteValide::Cdi(c) = valide {
+        if let Some(fin) = [c.fin_d_apprentissage, c.fin_de_professionnalisation].into_iter().flatten().find(|f| *f < c.debut) {
+            return Err(refus(format!("{} : son apprentissage ou sa professionnalisation finit le {}, avant le début de son contrat, le {}. Corriger la date, sous « Avancé ».", qui, fin.jj_mm_aaaa(), c.debut.jj_mm_aaaa())));
+        }
+    }
+    Ok(match valide {
+        carte::CarteValide::Apprentissage(c) => au_terme(C::Apprentissage(Formation { annee_au_debut: c.annee_d_apprentissage, diplome: c.diplome_prepare })),
+        carte::CarteValide::Professionnalisation(c) => au_terme(C::Professionnalisation { bac_pro: c.bac_pro == Some(true) }),
+        carte::CarteValide::Cdi(c) => match (c.fin_d_apprentissage, c.fin_de_professionnalisation) {
+            (None, None) => None,
+            (None, jusqu_au) => Some(Alternance { contrat: C::Professionnalisation { bac_pro: c.bac_pro == Some(true) }, jusqu_au }),
+            (jusqu_au, None) => {
+                let (Some(annee_au_debut), Some(diplome)) = (c.annee_d_apprentissage, c.diplome_prepare) else {
+                    return Err(refus(format!("{} : son CDI commence par une période d'apprentissage. Dire aussi, sous « Avancé », l'année d'apprentissage au début et le diplôme préparé.", qui)));
+                };
+                Some(Alternance { contrat: C::Apprentissage(Formation { annee_au_debut, diplome }), jusqu_au })
+            }
+            (Some(_), Some(_)) => {
+                return Err(refus(format!("{} : son CDI commence par un apprentissage ou par une professionnalisation, pas par les deux. Vider l'une des deux dates de fin, sous « Avancé ».", qui)));
+            }
+        },
+        carte::CarteValide::CdduSpectacle(_) | carte::CarteValide::Cdd(_) | carte::CarteValide::Stage(_) => None,
+    })
 }
 
 /// CE QUE LA NATURE DECIDE D'UN ENGAGEMENT, lu de la variante de sa carte valide par un `match` exhaustif : un CDDU joue
@@ -1175,6 +1270,38 @@ impl Termes {
                 motif_recours: Some(c.motif_recours),
                 personne_remplacee: c.personne_remplacee.clone(),
                 repartition_horaire: c.repartition_horaire.clone(),
+            },
+            // Son motif de recours est celui que sa nature fixe (`Nature::motif_recours_fixe`), comme celui d'un CDDU.
+            carte::CarteValide::Professionnalisation(c) => Termes {
+                spectacle: None,
+                taux_cachet: None,
+                quotite_contrat: Some(c.quotite_contrat),
+                quotite_reference: c.quotite_reference,
+                modalite_temps_travail: c.modalite_temps_travail.clone(),
+                motif_recours: None,
+                personne_remplacee: None,
+                repartition_horaire: None,
+            },
+            // Un stage n'a ni duree contractuelle ni motif : ses heures sont celles de sa presence (`stage::presence`).
+            carte::CarteValide::Stage(_) => Termes {
+                spectacle: None,
+                taux_cachet: None,
+                quotite_contrat: None,
+                quotite_reference: None,
+                modalite_temps_travail: None,
+                motif_recours: None,
+                personne_remplacee: None,
+                repartition_horaire: None,
+            },
+            carte::CarteValide::Apprentissage(c) => Termes {
+                spectacle: None,
+                taux_cachet: None,
+                quotite_contrat: Some(c.quotite_contrat),
+                quotite_reference: c.quotite_reference,
+                modalite_temps_travail: c.modalite_temps_travail.clone(),
+                motif_recours: None,
+                personne_remplacee: None,
+                repartition_horaire: None,
             },
         }
     }
@@ -1385,6 +1512,11 @@ pub(crate) fn engagements(
         let compagnie = &de_la_carte;
         let abonnement = abonnement_du_mois(ctx, carte, &abonnements, &regles);
         let qui = salarie_nomme(ctx, carte.salarie.as_ref());
+        // Une carte en saisie dit la valeur a saisir de nouveau avant ce qu'elle ferait manquer, lue vide ; une carte validee
+        // se lit, et son calcul seul refuse (`calcul::calculer_apres`).
+        if carte.valide.is_none() && !matches!(lecture, LectureDesCartes::Relecture(_)) {
+            ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::LaPaie, carte.debut_lu(), &carte.salarie, &carte.spectacle)?;
+        }
         // Seule une carte valide entre dans le calcul : sa nature dite, ses cases obligatoires remplies, aucune case que
         // sa nature n'a pas (`carte::CarteValide::depuis`) ; la comparaison d'une paie importee lit aussi un CDDU sans
         // spectacle (`carte::CarteLue`). Ce qui depend de la nature se lit de sa variante.
@@ -1405,6 +1537,14 @@ pub(crate) fn engagements(
             // (`permanents::Permanents`). Le jour d'un avenant qui le fait passer au mois : `stock::poser_la_saisie`.
             let debut = carte.debut.ok_or_else(|| socle::fichiers::absent("debut"))?;
             if !ctx.emploie_des_permanents_pendant(&socle::date::Periode::du_jour(debut)) {
+                // Un stagiaire n'a ni complementaire sante ni prevoyance de la compagnie (`bareme::bareme_du_stage`).
+                if nat.stage() {
+                    return Err(socle::refus!(
+                        "{} : pour payer un stage qui commence le {}, cocher « La compagnie emploie aussi des salariés au mois » dans Configuration › Employeur (bloc « Vos salariés »). Un stagiaire n'a besoin d'aucun contrat de santé ni de prévoyance.",
+                        qui,
+                        debut.jj_mm_aaaa()
+                    ));
+                }
                 return Err(socle::refus!(
                     "{} : cet engagement est un contrat payé au mois ({}) qui commence le {}, et la compagnie ne dit pas \
                      qu'elle emploie des salariés au mois ce jour-là.\n\
@@ -1518,6 +1658,7 @@ pub(crate) fn engagements(
             quotite_reference_saisie: termes.quotite_reference,
             modalite_temps_travail_saisie: termes.modalite_temps_travail,
             motif_recours: termes.motif_recours,
+            alternance: alternance_de(&valide, &qui)?,
             etablissement: carte.etablissement.clone(),
             motif_rupture: carte.motif_rupture,
             // La fin du contrat telle que la saisie la dit : la mensuelle et le FCTU en tirent le meme S21.G00.62.006
@@ -2135,7 +2276,7 @@ pub(crate) fn forfait_mobilites_au_dela(
     let bar = ctx.bareme(&mois.premier_jour())?;
     let limites = bar.forfait_mobilites_durables.as_ref().ok_or_else(|| {
         socle::echec::cle(
-            format!("Le barème {} ne porte pas la limite du forfait mobilités durables : le signaler au développeur.", mois.annee()),
+            format!(socle::du_logiciel!("Le barème {} ne porte pas la limite du forfait mobilités durables."), mois.annee()),
             "forfait_mobilites_durables",
         )
     })?;
@@ -2233,7 +2374,7 @@ pub(crate) fn kilometres_au_bareme(
     let salarie = carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
     let bar = ctx.bareme(&mois.premier_jour())?;
     let bareme = bar.bareme_kilometrique.as_ref().ok_or_else(|| {
-        socle::echec::cle(format!("Le barème {} ne porte pas le barème kilométrique : le signaler au développeur.", mois.annee()), "bareme_kilometrique")
+        socle::echec::cle(format!(socle::du_logiciel!("Le barème {} ne porte pas le barème kilométrique."), mois.annee()), "bareme_kilometrique")
     })?;
     let ecrites = carte.valide.as_ref().and_then(|v| v.paie_ecrite.as_deref());
     // Ce qui empeche de compter les kilometres d'avant : il ne ferme que les lignes au bareme.
@@ -2263,7 +2404,7 @@ pub(crate) fn kilometres_au_bareme(
         x.marques.aide = Some(ligne::Aide::de(AIDE_KILOMETRIQUE));
         let km = match x.quantite {
             Some(ligne::QuantiteDeLigne::Unites(u)) => u,
-            Some(_) => return Err(socle::refus!("{} : la ligne « Indemnité kilométrique » ne dit pas ses kilomètres : le signaler au développeur.", qui)),
+            Some(_) => return Err(socle::refus!(socle::du_logiciel!("{} : la ligne « Indemnité kilométrique » ne dit pas ses kilomètres."), qui)),
             None => return Err(socle::fichiers::absent("quantite")),
         };
         let jour = mois.dernier_jour();
@@ -2450,6 +2591,9 @@ const REFERENCE_DE_LA_FACTURE: &str = "BOSS, frais professionnels, § 120 et § 
 /// LES LIMITES D'EXONERATION DES FRAIS QUE LE BAREME PORTE A UN JOUR, et elles seules (`du_bareme`) : ce qu'une ligne de
 /// frais a limite lit du bareme (`FRAIS_LIMITES`). `None` : le bareme ne porte pas la limite, et la ligne qui en a besoin
 /// refuse en la nommant (`frais_au_dela`).
+///
+/// Limites d'exonération des frais qu'un barème porte à un jour : ses seules sections de frais : nuitée, repas,
+/// restauration, hébergement provisoire, hors métropole.
 #[derive(Debug, Clone)]
 pub(crate) struct LimitesDuBareme {
     logement_grand_deplacement: Option<droit::forme_bareme::FraisParZone>,
@@ -2585,7 +2729,7 @@ fn de_l_annexe(au: &AuJourDesFrais, r: &RegleDeRubrique) -> bool {
 
 /// Ce que le jour `jour` d'une limite lit hors des lignes (`entrees_des_frais` le fournit pour chacun).
 fn au_jour_des_frais<'a>(au_jour: &'a BTreeMap<Jour, AuJourDesFrais>, jour: &Jour) -> R<&'a AuJourDesFrais> {
-    au_jour.get(jour).ok_or_else(|| refus("un jour de frais à limite sans ses limites : le signaler au développeur"))
+    au_jour.get(jour).ok_or_else(|| refus(socle::du_logiciel!("Un jour de frais à limite sans ses limites.")))
 }
 
 /// LA LIGNE DE FRAIS `f` PEUT-ELLE SUIVRE L'AFFECTATION D'UN GRAND DEPLACEMENT (`suit_l_affectation`, la journee a
@@ -2727,7 +2871,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
             // Une aide ne refuse pas le calcul : ce qui empeche de lire les tarifs, elle le dit (`tarif_lu`, comme
             // `minimum_de_la_rubrique`).
             let lu = au.tarifs.iter().find(|(r, _)| *r == lim.rubrique).map(|(_, lu)| lu);
-            match lu.ok_or_else(|| refus("le tarif d'une ligne de frais n'est pas lu : le signaler au développeur"))? {
+            match lu.ok_or_else(|| refus(socle::du_logiciel!("Le tarif d'une ligne de frais n'est pas lu.")))? {
                 Ok(Some(lu)) if *lu == t => aides.push(format!("{} à {}, le tarif de la convention collective {}.", quoi, socle::texte::euros(t), idcc)),
                 Ok(_) => {}
                 Err(e) => aides.push(e.phrase.clone()),
@@ -3093,7 +3237,7 @@ fn au_dela_du_groupe(rubrique: &CodeDeRubrique, q: socle::grandeurs::Unites, dep
 fn unites_des_jours(quantite: Option<ligne::QuantiteDeLigne>, dates: &[DateDeLigne]) -> R<Vec<Option<socle::grandeurs::Unites>>> {
     let au_forfait = |q: ligne::QuantiteDeLigne| match q {
         ligne::QuantiteDeLigne::Unites(u) => Ok(u),
-        _ => Err(refus("une ligne de frais qui ne se compte pas au forfait : le signaler au développeur")),
+        _ => Err(refus(socle::du_logiciel!("Une ligne de frais qui ne se compte pas au forfait."))),
     };
     let ligne = quantite.ok_or_else(|| socle::fichiers::absent("quantite"))?;
     if dates.iter().any(|d| d.quantite().is_some()) {
@@ -3155,7 +3299,7 @@ pub fn aide_de_la_rubrique(code: &RegleDeRubrique) -> Option<ligne::Aide> {
 
 /// Un ecart d'une journee a l'etranger sur des unites nulles : une ligne qui ne compte aucune unite ne paie rien, et
 /// n'en porte aucun.
-const SANS_UNITES: &str = "un écart de frais à l'étranger sur une ligne sans quantité : le signaler au développeur";
+const SANS_UNITES: &str = socle::du_logiciel!("Un écart de frais à l'étranger sur une ligne sans quantité.");
 
 /// LA LIMITE D'UNE JOURNEE A L'ETRANGER, telle que l'aide de sa facture la dit (`journees_a_l_etranger`).
 const JUSQU_A_L_INDEMNITE: &str = "Jusqu'à l'indemnité du pays, réduite de ce que la compagnie paie elle-même";
@@ -3176,7 +3320,7 @@ const JUSQU_A_L_INDEMNITE: &str = "Jusqu'à l'indemnité du pays, réduite de ce
 fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str) -> R<Vec<LignePaie>> {
     // Une journee a l'etranger est une ligne de frais (`frais_au_dela`).
     fn frais(l: &mut LignePaie) -> R<&mut ligne::Frais> {
-        l.frais_mut().ok_or_else(|| refus("une journée à l'étranger qui n'est pas une ligne de frais : le signaler au développeur"))
+        l.frais_mut().ok_or_else(|| refus(socle::du_logiciel!("Une journée à l'étranger qui n'est pas une ligne de frais.")))
     }
     // Pour chaque ligne : son pays, ses jours, ce qu'elle paie un jour (taux x quantite d'un jour), et ses cases.
     struct Journee {
@@ -3209,7 +3353,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         // forfait (`rubriques-base.json`).
         let unites = match f.quantite {
             Some(ligne::QuantiteDeLigne::Unites(u)) => u,
-            Some(_) => return Err(refus("une journée à l'étranger qui ne se compte pas au forfait : le signaler au développeur")),
+            Some(_) => return Err(refus(socle::du_logiciel!("Une journée à l'étranger qui ne se compte pas au forfait."))),
             None => return Err(socle::fichiers::absent("quantite")),
         };
         if f.dates.is_empty() {
@@ -3237,7 +3381,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
     for j in &tous_les_jours {
         let du_jour: Vec<(usize, usize)> = es.iter().enumerate().filter_map(|(k, e)| e.jours.iter().position(|(x, _)| x == j).map(|p| (k, p))).collect();
         // Un jour de `tous_les_jours` a au moins une ligne.
-        let (k, p) = du_jour.first().ok_or_else(|| refus("un jour à l'étranger sans ligne : le signaler au développeur"))?;
+        let (k, p) = du_jour.first().ok_or_else(|| refus(socle::du_logiciel!("Un jour à l'étranger sans ligne.")))?;
         let lieu = &es[*k].pays;
         let indemnite = droit::missions::du_jour(lieu, j).map_err(|m| m.reformuler(|p| format!("{} : {}", qui, p)))?;
         let du_palier = match es[*k].paliers[*p] {
@@ -3637,16 +3781,20 @@ pub fn contrat_a_signer(lu: &droit::contexte::LuDeLaCompagnie, eng: &Engagement)
 /// LE CONTRAT ECRIT DE CET ENGAGEMENT A-T-IL ETE SIGNE HORS DU LOGICIEL ? Un contrat repris d'un ancien logiciel -- celui
 /// d'un permanent, ou le contrat d'usage qui continue ici un contrat importe -- a ete signe la-bas
 /// (`importe::vient_d_un_ancien_logiciel`) ; un contrat commence avant le logiciel (`Stock::commence_avant_le_logiciel`),
-/// avant. Il ne se refait pas signer ici ; un terme qui change s'y dit par un avenant (code du travail R. 1221-40 : « un
+/// avant ; un CDI qui commence par un apprentissage ou une professionnalisation, sur son formulaire Cerfa
+/// (`atelier/reference/sources/apprentissage-et-stages/urssaf-embaucher-en-contrat-d-apprentissage-20260703.txt`). Il ne se refait pas signer ici ; un terme qui change s'y dit par un avenant (code du travail R. 1221-40 : « un
 /// document indiquant ces modifications », `atelier/reference/sources/code-du-travail/xml/R1221-40.xml`), qui ne connait
 /// pas son texte et dit en clair ce qui change (`documents::avenant::changements_en_clair`).
 pub fn signe_ailleurs(lu: &droit::contexte::LuDeLaCompagnie, eng: &Engagement) -> R<bool> {
-    signe_ailleurs_de(lu, &*eng.nat()?, &eng.salarie, eng.contrat().debut(), eng.numero.as_ref(), eng.mois)
+    signe_ailleurs_de(lu, &*eng.nat()?, &eng.salarie, eng.contrat().debut(), eng.numero.as_ref(), eng.mois, eng.alternance_finie_le().is_some())
 }
 
 /// `signe_ailleurs`, de ce que l'engagement dit : sa nature, son salarie, son debut, son numero, et le mois d'ou on le
-/// regarde.
-pub fn signe_ailleurs_de(lu: &droit::contexte::LuDeLaCompagnie, nat: &Nature, salarie: &IdSalarie, debut: Jour, numero: Option<&numeros::NumeroContrat>, mois: Mois) -> R<bool> {
+/// regarde ; `sur_un_cerfa` : il commence par une alternance.
+pub fn signe_ailleurs_de(lu: &droit::contexte::LuDeLaCompagnie, nat: &Nature, salarie: &IdSalarie, debut: Jour, numero: Option<&numeros::NumeroContrat>, mois: Mois, sur_un_cerfa: bool) -> R<bool> {
+    if sur_un_cerfa {
+        return Ok(true);
+    }
     if nat.modele_contrat().is_none() {
         return Ok(false);
     }
@@ -3672,12 +3820,12 @@ pub fn vue_requise(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<saisi
 /// d'une paie importee (`ecarts::refaire`) ; `lecture` : qui lit les cartes (`LectureDesCartes`). `relues` : au rang d'une
 /// carte validee, sa paie ecrite deja relue, qui ne se recalcule pas : elle entre telle quelle dans le calcul des cartes
 /// qui la suivent, et rien ne s'y ajoute ; vide, chaque carte se calcule.
-pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, lecture: LectureDesCartes<'_>, relues: &[Option<calcul::Paie>], rien_n_attend: droit::contexte::RienNAttend) -> R<Saisie> {
+pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, lecture: LectureDesCartes<'_>, relues: &[Option<calcul::Paie>]) -> R<Saisie> {
     let relue = |i: usize| relues.get(i).and_then(Option::as_ref);
     // Un engagement en saisie se calcule comme sa validation le calculera : ses propres mois d'avant comptent, pour le
     // calcul de sa carte seule (`etats::CommeLeurValidation`, ici et dans `engagements`).
     let mois = data.mois;
-    let en_saisie = crate::etats::CommeLeurValidation::calculer(ctx, compagnie, data, rien_n_attend)?;
+    let en_saisie = crate::etats::CommeLeurValidation::calculer(ctx, compagnie, data)?;
     let lignes: LignesPermanent = &crate::conges::lignes_du_mois;
     let (engs, dits) = engagements(ctx, compagnie, data, &en_saisie, lignes, lecture)?;
     // Chaque paie compte les paies des cartes valides qui la precedent dans le mois (`calcul::calculer_apres` : le
@@ -3692,7 +3840,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
             None => {
                 let de_la_carte = en_saisie.pour_la_carte(compagnie, carte)?;
                 let panier = crate::variables::panier_de_l_annee(ctx, &de_la_carte, &e.salarie, mois).apres(&valides);
-                crate::calcul::calculer_apres(ctx, e, &panier, rien_n_attend)?
+                crate::calcul::calculer_apres(ctx, e, &panier)?
             }
         };
         if carte.valide.is_some() {
@@ -3773,7 +3921,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
         // besoin qui le refuse (`caisse_conges::cddu_hors_des_annexes`, `intermittent`), pas le chargement du mois.
         let nat = p.engagement.nat()?;
         let hors_liste = match p.salarie.idcc_de_l_employeur {
-            Some(_) => droit::caisse_conges::hors_de_l_annexe8(&nat, &p.salarie)?,
+            Some(_) => droit::caisse_conges::hors_de_l_annexe8(&nat, &p.salarie, &p.engagement.contrat().debut())?,
             None => None,
         };
         if let Some((metier, idcc)) = hors_liste {
@@ -3813,9 +3961,9 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
 /// d'une carte validee, sa paie ecrite deja relue, qui ne se recalcule pas (`charger_donnees`) ; vide, chaque carte se
 /// calcule.
 #[cfg(feature = "ecran")]
-pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, relues: &[Option<calcul::Paie>], rien_n_attend: droit::contexte::RienNAttend) -> R<Saisie> {
+pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, relues: &[Option<calcul::Paie>]) -> R<Saisie> {
     let data = &compagnie.avec_les_paies_ecrites(data)?;
-    let mut s = charger_donnees(ctx, compagnie, data, LectureDesCartes::Saisie, relues, rien_n_attend)?;
+    let mut s = charger_donnees(ctx, compagnie, data, LectureDesCartes::Saisie, relues)?;
     let relue = |i: usize| relues.get(i).is_some_and(Option::is_some);
     // LES RAPPELS DE SALAIRE D'UNE CARTE se calculent comme la validation les calculera (`etats::rappels_verses`) : la
     // paie montree est celle qui s'ecrira, son prelevement compris. Seule une carte qui porte un rappel les lit.
@@ -3827,7 +3975,7 @@ pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &s
     if s.paies.len() != data.engagements.len() {
         return Err(socle::echec::erreur(
             socle::echec::Classe::DefautDuLogiciel,
-            "Défaut du logiciel : le calcul du mois ne rend pas une paie par carte ; les rappels de salaire ne se placent pas.",
+            socle::du_logiciel!("Le calcul du mois ne rend pas une paie par carte ; les rappels de salaire ne se placent pas."),
         ));
     }
     for (i, (p, carte)) in s.paies.iter_mut().zip(&data.engagements).enumerate() {
@@ -3837,10 +3985,10 @@ pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &s
         // Une carte que le mois n'a pas encore ecrite n'a pas d'engagement : ses rappels sont ceux d'un autre contrat,
         // qu'ils nomment (`etats::rappels_des_lignes`, sans porteur), ou ils se refusent en le disant.
         p.ecrire().rappels = match objets.iter().find(|o| Some(o.place) == carte.place) {
-            Some(o) => etats::rappels_verses(ctx, compagnie, o, data.mois, carte, rien_n_attend)?,
+            Some(o) => etats::rappels_verses(ctx, compagnie, o, data.mois, carte)?,
             None => {
                 let salarie = carte.salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?;
-                etats::rappels_des_lignes(ctx, compagnie, None, &salarie, data.mois, carte.lignes(), rien_n_attend)?
+                etats::rappels_des_lignes(ctx, compagnie, None, &salarie, data.mois, carte.lignes())?
             }
         };
     }
@@ -3851,6 +3999,7 @@ pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &s
         }
         let (avant, apres) = s.paies.split_at_mut(i);
         let pas = etats::prelevement(ctx, &apres[0], avant)?;
+        trop_percu::juger(ctx, &apres[0], pas.as_ref())?;
         apres[0].ecrire().pas = pas;
     }
     Ok(s)
@@ -3890,10 +4039,10 @@ pub fn embauche(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engage
 /// (`embauche`), dans l'ordre de l'ecran ; et les lignes de remuneration de chaque engagement paye au cachet telles que
 /// le calcul les comprend (elles ne dependent que de l'engagement). Rien ne se calcule au-dela.
 #[cfg(feature = "ecran")]
-pub fn lue_sans_paie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, rien_n_attend: droit::contexte::RienNAttend) -> R<Vec<calcul::Paie>> {
+pub fn lue_sans_paie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois) -> R<Vec<calcul::Paie>> {
     // Les lignes d'un permanent en saisie se deduisent de ses mois d'avant tels que sa validation les calculera, comme
     // dans sa paie (`charger_donnees`).
-    let en_saisie = crate::etats::CommeLeurValidation::calculer(ctx, compagnie, data, rien_n_attend)?;
+    let en_saisie = crate::etats::CommeLeurValidation::calculer(ctx, compagnie, data)?;
     let mut paies = Vec::new();
     for e in &engagements(ctx, compagnie, data, &en_saisie, &conges::lignes_du_mois, LectureDesCartes::Saisie)?.0 {
         paies.push(embauche(ctx, compagnie, e)?);

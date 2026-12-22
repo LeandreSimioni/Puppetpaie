@@ -113,6 +113,16 @@ macro_rules! liste_des_exports {
 liste_des_exports! {
     /// UN ETAT QUE LA PAGE DES EXPORTS PROPOSE (`etats` et `au_mois` des tables) : ce qu'`exporter` fait, ce qu'une
     /// convention ou la taxe sur les salaires reserve, l'etat d'un tableau rendu.
+    ///
+    /// État d'export : **format d'export**, **regroupement d'un état**, **logiciel du comptable**, **période d'export**
+    /// : les listes du logiciel que les tables des exports livrent (`exports_tables.json`) : les états que la page
+    /// propose (`livre-de-paie`…), leurs formats (les six des tableaux, `csv`… `json`, puis ceux des logiciels du
+    /// comptable, `fec`… `pennylane`), leurs regroupements (`mois`, `organisme`, `salarie`, `spectacle`), les logiciels
+    /// du comptable (`oxygene`… `autre`, chacun avec son format ; `FormatBorne` dit ceux dont la notice borne les
+    /// zones), les périodes qu'un état propose (`annee`, `mois`, `toutes`). Chacune s'écrit, se lit et se trie par son
+    /// texte ; une autre se refuse à sa lecture (les tables, la charge d'`exporter`, de `retenir-logiciel` et des
+    /// libellés courts, `config/compta.json`). Que portent la demande d'un état (`etats_paie::Demande`), un tableau
+    /// rendu, le livre de paie, les limites d'un format.
     pub enum EtatDExport, "État inconnu" {
         LivreDePaie = "livre-de-paie" : "Livre de paie",
         LivreDePaieDetaille = "livre-de-paie-detaille" : "Livre de paie détaillé",
@@ -238,7 +248,7 @@ impl socle::liste::ListeFermee for LogicielComptable {
     fn libelle(&self) -> R<&'static str> {
         match tables().logiciels.iter().find(|l| l.logiciel == *self) {
             Some(l) => Ok(l.nom.as_str()),
-            None => Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : le logiciel du comptable {} n'est pas dans ses tables.", self))),
+            None => Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Le logiciel du comptable {} n'est pas dans ses tables."), self))),
         }
     }
 }
@@ -330,7 +340,7 @@ pub struct Limite {
 /// Les tables fixes des exports et des ecritures comptables.
 pub fn tables() -> &'static Tables {
     static T: OnceLock<Tables> = OnceLock::new();
-    T.get_or_init(|| match socle::forme::lire_texte(include_str!("exports_tables.json"), "Les tables des exports livrées ne se lisent pas : le signaler au développeur.") {
+    T.get_or_init(|| match socle::forme::lire_texte(include_str!("exports_tables.json"), socle::du_logiciel!("Les tables des exports livrées ne se lisent pas.")) {
         Ok(t) => t,
         Err(m) => unreachable!("exports_tables.json : {}", m.phrase),
     })
@@ -892,7 +902,7 @@ fn recouvert(livre: &Plan, mut p: PlanPropre) -> R<(Plan, Vec<String>)> {
 /// Le plan livre avec le logiciel (`plan-comptable-base.json`), rangé dans le programme.
 fn plan_livre() -> R<Plan> {
     static CACHE: OnceLock<std::sync::Arc<Plan>> = OnceLock::new();
-    let livre = socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/plan-comptable-base.json"), "Le plan comptable livré ne se lit pas : le signaler au développeur.", Ok)
+    let livre = socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/plan-comptable-base.json"), socle::du_logiciel!("Le plan comptable livré ne se lit pas."), Ok)
         .map_err(|m| m.reclasser(Classe::Illisible))?;
     Ok((*livre).clone())
 }
@@ -1143,6 +1153,9 @@ pub fn lignes_du_plan(ctx: &Contexte) -> R<(Vec<LigneMontree>, Vec<String>)> {
 }
 
 /// LE PLAN QUE LA COMPAGNIE ECRIT (`config/plan-comptable.json`), tel que la route l'ecrit.
+///
+/// Plan comptable que la compagnie écrit : `config/plan-comptable.json` : les seuls comptes qui diffèrent du plan
+/// livré, et ce qui n'est pas un compte, tel qu'elle l'écrivait), tel que la route l'écrit.
 #[derive(Debug, Serialize)]
 #[serde(transparent)]
 pub struct PlanDeLaCompagnie(PlanPropre);

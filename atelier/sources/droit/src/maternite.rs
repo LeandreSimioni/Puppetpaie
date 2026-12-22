@@ -28,6 +28,13 @@ use socle::mois::{Annee, Mois};
 
 forme_notee! {
     /// `maternite-intermittents.json`, entier.
+    ///
+    /// Table livrée de l'indemnité de maternité d'une intermittente, entière : `maternite-intermittents.json`) ; ses
+    /// formes : les conditions d'ouverture d'une période (R. 313-3, 1° ; R. 313-7 ; arrêté du 4 mai 2017), les heures
+    /// d'un cachet, les mois du gain, son diviseur, son maximum, son minimum et le minimum mensuel de la pension
+    /// d'invalidité daté (arrêté du 22 décembre 1955), la durée du congé (L. 331-3 ; `SeuilsDOuverture`,
+    /// `HeuresDUnCachet`, `PeriodeDuGain`, `DiviseurDuGain`, `MaximumDuGain`, `MinimumDeLIndemnite`, `PensionMinimale`,
+    /// `DureeDuConge`.
     pub struct Maternite {
         pub courte: SeuilsDOuverture,
         pub longue: SeuilsDOuverture,
@@ -108,7 +115,7 @@ forme_notee! {
 /// LA SEULE LECTURE DE `maternite-intermittents.json` : sa forme.
 pub fn maternite() -> R<Arc<Maternite>> {
     static CACHE: OnceLock<Arc<Maternite>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/maternite-intermittents.json"), "La table livrée de l'indemnité de maternité ne se lit pas : le signaler au développeur.", Ok)
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/maternite-intermittents.json"), socle::du_logiciel!("La table livrée de l'indemnité de maternité ne se lit pas."), Ok)
 }
 
 /// LA PERIODE D'OUVERTURE dont une condition se compte : la courte (R. 313-3, 1°) ou la longue (R. 313-7).
@@ -200,6 +207,13 @@ pub struct GainJournalier {
 /// disent (les cachets, puis les heures, puis le salaire ; la longue periode d'abord) ; le gain, quand les jours payes
 /// par France Travail sont dits et le plafond de l'annee livre (`Err` : ce qui manque) ; la duree, en jours et en
 /// semaines.
+///
+/// Indemnité de maternité d'une intermittente, estimée pour un congé : ce que le calcul dit : les conditions
+/// d'ouverture, le gain, la durée) ; une condition d'ouverture (sa période, courte ou longue ; ce qu'elle compte et ce
+/// qu'il y faut : cachets, heures ou salaire) ; le gain journalier (les paies retenues sous le plafond, le taux
+/// forfaitaire, le diviseur, le maximum, le minimum compté sur le trimestre civil précédent, l'indemnité par jour) ; ce
+/// qui manque au gain (les jours payés par France Travail, le plafond de l'année ; `ConditionDOuverture`,
+/// `LongueurDOuverture`, `CompteDOuverture` ; `GainJournalier`, `PaieDuGain`, `MinimumRetenu` ; `ManqueDuGain`.
 #[derive(Debug, Clone)]
 pub struct IndemniteDeMaternite {
     pub conditions: Vec<ConditionDOuverture>,
@@ -321,7 +335,7 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
         false => None,
     };
     let douze = plafond.fois(t.maximum.plafonds_mensuels);
-    let maximum = (douze - douze.fois_taux(abattement)).par_jour(t.diviseur.jours).ok_or_else(|| socle::refus!("La table livrée de l'indemnité de maternité dit un diviseur nul : le signaler au développeur."))?;
+    let maximum = (douze - douze.fois_taux(abattement)).par_jour(t.diviseur.jours).ok_or_else(|| socle::refus!(socle::du_logiciel!("La table livrée de l'indemnité de maternité dit un diviseur nul.")))?;
     let minimum = minimum(t, debut, paies)?;
     let indemnite = par_jour.map(|g| {
         let borne = g.min(maximum);

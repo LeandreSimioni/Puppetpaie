@@ -385,7 +385,10 @@
           {"code": "038", "libelle": "Mise à la retraite par l'employeur"},
           {"code": "058", "libelle": "Prise d'acte de la rupture du contrat de travail"},
           {"code": "083", "libelle": "Rupture pour force majeure ou fait du prince"},
-          {"code": "065", "libelle": "Décès de l'employeur ou internement"}
+          {"code": "065", "libelle": "Décès de l'employeur ou internement"},
+          {"code": "036", "libelle": "Rupture anticipée d'un contrat d'alternance à l'initiative de l'employeur", "en_alternance": true, "source": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt, CCH-11 : '01' si S21.G00.40.008 vaut 61, 64 ou 65"},
+          {"code": "037", "libelle": "Rupture anticipée d'un contrat d'alternance à l'initiative du salarié", "en_alternance": true, "source": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt, CCH-11 : '01' si S21.G00.40.008 vaut 61, 64 ou 65"},
+          {"code": "084", "libelle": "Rupture d'un commun accord d'un contrat d'alternance", "en_alternance": true, "source": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt, CCH-11 : '01' si S21.G00.40.008 vaut 61, 64 ou 65"}
         ],
         "signalement_fctu": {"valeur": true, "note": "La fin d'un CDI se déclare par un signalement de fin de contrat de travail unique (nature 07), dans les cinq jours ouvrés suivant la fin du contrat. Il porte le solde de tout compte."}
       },
@@ -555,6 +558,372 @@
           {"code": "12", "quoi": "12 - journée : les jours travaillés du mois, pour un contrat déclaré à la caisse des Congés Spectacles (`caisse_conges::affilie`) : « Pour les autres emplois, renseigner l'unité de mesure en jours (code 12) » (Audiens, fiche de spécificités Congés Spectacles, atelier/reference/sources/audiens-dsn/audiens-fiche-specificites-conges-spectacles-20261023.txt, l. 96-102).", "mesure": "jours", "type": "01", "si_caisse_conges": true}
         ],
         "absences": {"code": "10", "type": "02", "quoi": "02 - Durée d'absence partiellement ou pas du tout rémunérée, en heures."}
+      }
+    },
+    "apprentissage": {
+      "libelle": "Apprentissage",
+      "aide": "Contrat d'apprentissage à durée déterminée : le jeune travaille dans la compagnie et se forme au centre de formation d'apprentis (code du travail L. 6222-7).",
+      "source": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt (C. trav. L. 6222-7 et L. 6222-7-1).",
+      "contrat_ecrit": null,
+      "quoi": "Un contrat d'apprentissage à durée limitée. Payé au mois comme un CDD, sans indemnité de fin de contrat ; l'apprenti ne cotise pas jusqu'à la moitié du SMIC (`droit::contrat_d_apprentissage`).",
+      "note": "Le contrat est le formulaire Cerfa FA13, que l'employeur transmet à son opérateur de compétences : le logiciel ne l'écrit pas (`contrat_ecrit` nul). Un apprentissage à durée indéterminée est un CDI dont la carte dit la fin de la période d'apprentissage (`Champ::FinDApprentissage`).",
+      "paie": "mensuelle",
+      "duree_indeterminee": false,
+      "bareme": {"section": "permanent", "organismes": "permanent", "note": "La même section que le CDI : la nature du contrat ne change pas les cotisations, seule la fin du contrat diffère (précarité, motifs de rupture)."},
+      "unite_quotite": {
+        "valeur": "10",
+        "plafond": 250,
+        "quoi": "10 - heure, comme un CDI. Plafond : 250.00, CCH-13 du bloc 40 (voir `cdi`)."
+      },
+      "quotite_reference_defaut": {
+        "valeur": 151.67,
+        "quoi": "35 h × 52 / 12. Art. L.3121-27 du code du travail. Comme pour le CDI : une durée collective plus courte s'écrit dans la fiche Employeur, jamais une durée qui inclut des heures supplémentaires (norme DSN 2027, p. 190)."
+      },
+      "codes": {
+        "S21.G00.40.005": {"valeur": "999SPT", "quoi": "999SPT - emplois permanents du spectacle (CCH-18 du bloc 40, p. 185), comme le CDI."},
+        "S21.G00.40.007": {"valeur": "02", "quoi": "02 - Contrat de travail à durée déterminée de droit privé."},
+        "S21.G00.40.021": {"valeur": "11", "quoi": "11 - Contrat d'apprentissage. Autorisé (CCH-12) avec un dispositif 64 ou 65."},
+        "S21.G00.40.016": {"valeur": "99", "quoi": "99 - non applicable."},
+        "S21.G00.40.018": {"valeur": "200", "quoi": "200 - Régime général (risque maladie)."},
+        "S21.G00.40.020": {"valeur": "200", "quoi": "200 - Régime général (risque vieillesse)."},
+        "S21.G00.40.024": {"valeur": "99", "quoi": "99 - Non concerné (travailleur à l'étranger)."},
+        "S21.G00.40.026": {"valeur": "99", "quoi": "99 - Non concerné (statut d'emploi)."},
+        "S21.G00.40.037": {"valeur": "03", "quoi": "03 - situation non connue."},
+        "S21.G00.40.039": {"valeur": "200", "quoi": "200 - Régime général (risque accident du travail)."},
+        "S21.G00.40.051": {"valeur": "02", "quoi": "02 - Entrepreneur de spectacles vivants professionnel. Décrit l'employeur."},
+        "S21.G00.71.002": {"valeur": "RUAA", "quoi": "RUAA - Régime unifié AGIRC-ARRCO."},
+        "S21.G00.86.001": {"valeur": "07", "quoi": "07 - Ancienneté dans l'entreprise."},
+        "S21.G00.86.002": {"valeur": "01", "quoi": "01 - Jours."}
+      },
+      "champs": {
+        "S21.G00.40.014": {
+          "source": "engagement.modalite_temps_travail",
+          "note": "Par défaut, calculé : 10 si la quotité du contrat vaut celle de référence, 20 sinon.",
+          "quoi": "Modalité d'exercice du temps de travail."
+        },
+        "S21.G00.40.017": {"source": "entreprise.idcc", "quoi": "Code convention collective applicable."},
+        "S21.G00.40.019": {"source": "entreprise.siret", "quoi": "Identifiant du lieu de travail."},
+        "S21.G00.40.036": {"source": "calcul : les emplois du salarié dans la période de paie (dsn::emplois_multiples)", "quoi": "Code emplois multiples : 02 si le salarié tient plusieurs emplois chez la compagnie dans le même mois (p. 199), 01 sinon."},
+        "S21.G00.40.008": {"source": "calcul : contrat_d_apprentissage::dispositif, selon l'effectif de l'année du premier jour", "quoi": "Dispositif de politique publique : 64 (moins de onze salariés) ou 65 (onze et plus)."},
+        "S21.G00.40.040": {"source": "bareme.taux_atmp.code_risque", "quoi": "Code risque accident du travail."},
+        "S21.G00.40.043": {"source": "bareme.taux_atmp.valeur", "quoi": "Taux de cotisation accident du travail."},
+        "S21.G00.40.049": {"source": "entreprise.licence_spectacle", "quoi": "Numéro de licence d'entrepreneur de spectacles."},
+        "S21.G00.40.022": {
+          "source": "97 + entreprise.congesspectacles_adherent (conges_spectacles::code_dsn ; fiche de spécificités Congés Spectacles d'Audiens, atelier/reference/sources/audiens-dsn/)",
+          "note": "Ne s'écrit que si caisse_conges::affilie.",
+          "quoi": "Code caisse professionnelle de congés payés, « dans le cas où les indemnités ne sont pas versées par l'employeur » (p. 195) : un CDD ordinaire de MOINS DE DOUZE MOIS d'un intermittent (un artiste de l'annexe 10, ou un technicien d'une fonction que la liste de l'annexe 8 nomme pour la convention de l'employeur : `caisse_conges::intermittent`) est déclaré à la caisse des Congés Spectacles « quelle que soit […] la nature du contrat de travail (CDD de droit commun, CDD d'usage, etc) » (fiche Audiens ; code du travail D. 7121-40, D. 7121-41). Les autres prennent leurs congés — ou une indemnité compensatrice — chez leur employeur, et la rubrique ne s'écrit pas. Lot V2f, atelier/reference/sources/caisse-conges-affiliation/LISEZ-MOI.md."
+        }
+      },
+      "absents": {},
+      "interdits": {
+        "S21.G00.40.050": "Un contrat rattaché à un spectacle est un contrat d'usage ; un apprenti est engagé pour sa formation."
+      },
+      "dpae": {
+        "quoi": "Ce que la DPAE écrit de ce contrat. C'est une AUTRE déclaration que la DSN, et sa nomenclature n'a rien à voir : le Format 120 ne connaît que TROIS types de contrat — 1 CDD, 2 CDI, 3 CTT — là où la DSN en a une vingtaine. Un permanent passe par la même DPAE que n'importe qui : elle est due pour toute embauche (L1221-10), et l'écrire en CDD quand c'est un CDI, c'est déclarer un terme qui n'existe pas.",
+        "source": {"sources": [{"fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt", "emetteur": "urssaf", "article": "catégorie V « CONTRAT », C_TYPE_CONTRAT", "citation": "C_TYPE_CONTRAT 865 865 1 Code type de contrat (1, 2, 3) pour CDD, CDI, CTT"}, {"fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt", "emetteur": "urssaf", "article": "catégorie V « CONTRAT », D_FIN_CDD", "citation": "D_FIN_CDD 866 873 8 Date de fin de CDD (format JJMMAAAA). AN Obligatoire pour les contrats de type CDD."}, {"fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt", "emetteur": "urssaf", "article": "historique des versions", "citation": "Nouvelles valeurs pour : C_VERSION (TST et 120), C_TYPE_CONTRAT (1 CDD, 2 CDI, 3 CTT)"}]},
+        "type_contrat": {
+          "valeur": "1",
+          "quoi": "CDD : un contrat d'apprentissage à durée limitée a un terme.",
+          "note": "Code retour 44 : « type de contrat invalide — différent de 1, 2 ou 3, ou non renseigné »."
+        },
+        "date_fin": {
+          "obligatoire": true,
+          "quoi": "D_FIN_CDD, le terme du contrat signé.",
+          "note": "Code retour 46 : « date de fin de CDD obligatoire pour un contrat CDD, ou invalide (antérieure à la date d\u2019embauche) »."
+        }
+      },
+      "fin_de_contrat": {
+        "quoi": "Le bloc S21.G00.62, le mois où le contrat se termine.",
+        "motif_par_defaut": {
+          "valeur": "081",
+          "quoi": "081 - fin de contrat d'apprentissage. La fin normale d'un contrat arrivé à son terme."
+        },
+        "motifs": [
+          {"code": "081", "libelle": "Fin de contrat d'apprentissage"},
+          {"code": "036", "libelle": "Rupture à l'initiative de l'employeur"},
+          {"code": "037", "libelle": "Rupture à l'initiative de l'apprenti"},
+          {"code": "084", "libelle": "Rupture d'un commun accord"},
+          {"code": "095", "libelle": "Rupture pour faute grave"},
+          {"code": "096", "libelle": "Rupture pour faute lourde"},
+          {"code": "083", "libelle": "Rupture pour force majeure ou fait du prince"},
+          {"code": "033", "libelle": "Rupture en cas d'inaptitude physique constatée par le médecin du travail"}
+        ],
+        "note": "Ceux que la CCH-11 de S21.G00.62.002 autorise pour la nature 02 avec un dispositif 64 ou 65 (atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt). Pas de motif 034 ni 035 : un contrat d'apprentissage n'a pas de période d'essai, il « peut être rompu par l'une ou l'autre des parties jusqu'à l'échéance des quarante-cinq premiers jours » (C. trav. L. 6222-18), en 036 ou 037.",
+        "signalement_fctu": {"valeur": true, "note": "La fin d'un contrat d'apprentissage se déclare par un signalement de fin de contrat (nature 07). Le circuit dérogatoire 62.017 = 01 est réservé au contrat d'USAGE (§2.5.3 du cahier technique) : il n'a rien à faire ici, et la rubrique elle-même ne s'écrit que pour un contrat d'usage."}
+      },
+      "remunerations": {
+        "quoi": "Identique au CDI : les quatre types obligatoires, chacun sa valeur.",
+        "types": ["001", "002", "003", "010"],
+        "toutes_au_brut": false
+      },
+      "activites": {
+        "quoi": "Les heures de travail rémunéré, les jours travaillés d'un contrat déclaré à la caisse des Congés Spectacles, et les absences.",
+        "unites": [
+          {"code": "10", "quoi": "10 - heure : les heures de travail rémunéré du mois", "mesure": "heures", "type": "01"},
+          {"code": "12", "quoi": "12 - journée : les jours travaillés du mois, pour un contrat déclaré à la caisse des Congés Spectacles (`caisse_conges::affilie`) : « Pour les autres emplois, renseigner l'unité de mesure en jours (code 12) » (Audiens, fiche de spécificités Congés Spectacles, atelier/reference/sources/audiens-dsn/audiens-fiche-specificites-conges-spectacles-20261023.txt, l. 96-102).", "mesure": "jours", "type": "01", "si_caisse_conges": true}
+        ],
+        "absences": {"code": "10", "type": "02", "quoi": "02 - Durée d'absence partiellement ou pas du tout rémunérée, en heures."}
+      }
+    },
+    "professionnalisation": {
+      "libelle": "Professionnalisation",
+      "aide": "Contrat de professionnalisation à durée déterminée : le salarié travaille dans la compagnie et prépare une qualification (code du travail L. 6325-5).",
+      "source": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt (C. trav. L. 6325-5 et L. 6325-11).",
+      "contrat_ecrit": null,
+      "quoi": "Un contrat de professionnalisation à durée déterminée, « conclu en application de l'article L. 1242-3 » (L. 6325-5). Payé et cotisé comme un CDD, sans indemnité de fin de contrat ; son salaire minimum dépend de l'âge et du diplôme (`droit::alternance`).",
+      "note": "Le contrat est un formulaire Cerfa, que l'employeur transmet à son opérateur de compétences : le logiciel ne l'écrit pas (`contrat_ecrit` nul). Une professionnalisation à durée indéterminée est un CDI dont la carte dit la fin de l'action de professionnalisation (`Champ::FinDeProfessionnalisation`).",
+      "paie": "mensuelle",
+      "duree_indeterminee": false,
+      "bareme": {"section": "permanent", "organismes": "permanent", "note": "La même section que le CDI : la nature du contrat ne change pas les cotisations, seule la fin du contrat diffère (précarité, motifs de rupture)."},
+      "unite_quotite": {
+        "valeur": "10",
+        "plafond": 250,
+        "quoi": "10 - heure, comme un CDI. Plafond : 250.00, CCH-13 du bloc 40 (voir `cdi`)."
+      },
+      "quotite_reference_defaut": {
+        "valeur": 151.67,
+        "quoi": "35 h × 52 / 12. Art. L.3121-27 du code du travail. Comme pour le CDI : une durée collective plus courte s'écrit dans la fiche Employeur, jamais une durée qui inclut des heures supplémentaires (norme DSN 2027, p. 190)."
+      },
+      "codes": {
+        "S21.G00.40.005": {"valeur": "999SPT", "quoi": "999SPT - emplois permanents du spectacle (CCH-18 du bloc 40, p. 185), comme le CDI."},
+        "S21.G00.40.007": {"valeur": "02", "quoi": "02 - Contrat de travail à durée déterminée de droit privé."},
+        "S21.G00.40.008": {"valeur": "61", "quoi": "61 - Contrat de Professionnalisation."},
+        "S21.G00.40.021": {"valeur": "10", "quoi": "10 - Complément de formation professionnelle au salarié : le contrat est conclu en application de l'article L. 1242-3 (C. trav. L. 6325-5)."},
+        "S21.G00.40.016": {"valeur": "99", "quoi": "99 - non applicable."},
+        "S21.G00.40.018": {"valeur": "200", "quoi": "200 - Régime général (risque maladie)."},
+        "S21.G00.40.020": {"valeur": "200", "quoi": "200 - Régime général (risque vieillesse)."},
+        "S21.G00.40.024": {"valeur": "99", "quoi": "99 - Non concerné (travailleur à l'étranger)."},
+        "S21.G00.40.026": {"valeur": "99", "quoi": "99 - Non concerné (statut d'emploi)."},
+        "S21.G00.40.037": {"valeur": "03", "quoi": "03 - situation non connue."},
+        "S21.G00.40.039": {"valeur": "200", "quoi": "200 - Régime général (risque accident du travail)."},
+        "S21.G00.40.051": {"valeur": "02", "quoi": "02 - Entrepreneur de spectacles vivants professionnel. Décrit l'employeur."},
+        "S21.G00.71.002": {"valeur": "RUAA", "quoi": "RUAA - Régime unifié AGIRC-ARRCO."},
+        "S21.G00.86.001": {"valeur": "07", "quoi": "07 - Ancienneté dans l'entreprise."},
+        "S21.G00.86.002": {"valeur": "01", "quoi": "01 - Jours."}
+      },
+      "champs": {
+        "S21.G00.40.014": {
+          "source": "engagement.modalite_temps_travail",
+          "note": "Par défaut, calculé : 10 si la quotité du contrat vaut celle de référence, 20 sinon.",
+          "quoi": "Modalité d'exercice du temps de travail."
+        },
+        "S21.G00.40.017": {"source": "entreprise.idcc", "quoi": "Code convention collective applicable."},
+        "S21.G00.40.019": {"source": "entreprise.siret", "quoi": "Identifiant du lieu de travail."},
+        "S21.G00.40.036": {"source": "calcul : les emplois du salarié dans la période de paie (dsn::emplois_multiples)", "quoi": "Code emplois multiples : 02 si le salarié tient plusieurs emplois chez la compagnie dans le même mois (p. 199), 01 sinon."},
+        "S21.G00.40.040": {"source": "bareme.taux_atmp.code_risque", "quoi": "Code risque accident du travail."},
+        "S21.G00.40.043": {"source": "bareme.taux_atmp.valeur", "quoi": "Taux de cotisation accident du travail."},
+        "S21.G00.40.049": {"source": "entreprise.licence_spectacle", "quoi": "Numéro de licence d'entrepreneur de spectacles."},
+        "S21.G00.40.022": {
+          "source": "97 + entreprise.congesspectacles_adherent (conges_spectacles::code_dsn ; fiche de spécificités Congés Spectacles d'Audiens, atelier/reference/sources/audiens-dsn/)",
+          "note": "Ne s'écrit que si caisse_conges::affilie.",
+          "quoi": "Code caisse professionnelle de congés payés, « dans le cas où les indemnités ne sont pas versées par l'employeur » (p. 195) : un CDD ordinaire de MOINS DE DOUZE MOIS d'un intermittent (un artiste de l'annexe 10, ou un technicien d'une fonction que la liste de l'annexe 8 nomme pour la convention de l'employeur : `caisse_conges::intermittent`) est déclaré à la caisse des Congés Spectacles « quelle que soit […] la nature du contrat de travail (CDD de droit commun, CDD d'usage, etc) » (fiche Audiens ; code du travail D. 7121-40, D. 7121-41). Les autres prennent leurs congés — ou une indemnité compensatrice — chez leur employeur, et la rubrique ne s'écrit pas. Lot V2f, atelier/reference/sources/caisse-conges-affiliation/LISEZ-MOI.md."
+        }
+      },
+      "absents": {},
+      "interdits": {
+        "S21.G00.40.050": "Un contrat rattaché à un spectacle est un contrat d'usage ; un salarié en professionnalisation est engagé pour sa formation."
+      },
+      "dpae": {
+        "quoi": "Ce que la DPAE écrit de ce contrat. C'est une AUTRE déclaration que la DSN, et sa nomenclature n'a rien à voir : le Format 120 ne connaît que TROIS types de contrat — 1 CDD, 2 CDI, 3 CTT — là où la DSN en a une vingtaine. Un permanent passe par la même DPAE que n'importe qui : elle est due pour toute embauche (L1221-10), et l'écrire en CDD quand c'est un CDI, c'est déclarer un terme qui n'existe pas.",
+        "source": {"sources": [{"fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt", "emetteur": "urssaf", "article": "catégorie V « CONTRAT », C_TYPE_CONTRAT", "citation": "C_TYPE_CONTRAT 865 865 1 Code type de contrat (1, 2, 3) pour CDD, CDI, CTT"}, {"fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt", "emetteur": "urssaf", "article": "catégorie V « CONTRAT », D_FIN_CDD", "citation": "D_FIN_CDD 866 873 8 Date de fin de CDD (format JJMMAAAA). AN Obligatoire pour les contrats de type CDD."}, {"fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt", "emetteur": "urssaf", "article": "historique des versions", "citation": "Nouvelles valeurs pour : C_VERSION (TST et 120), C_TYPE_CONTRAT (1 CDD, 2 CDI, 3 CTT)"}]},
+        "type_contrat": {
+          "valeur": "1",
+          "quoi": "CDD : ce contrat a un terme.",
+          "note": "Code retour 44 : « type de contrat invalide — différent de 1, 2 ou 3, ou non renseigné »."
+        },
+        "date_fin": {
+          "obligatoire": true,
+          "quoi": "D_FIN_CDD, le terme du contrat signé.",
+          "note": "Code retour 46 : « date de fin de CDD obligatoire pour un contrat CDD, ou invalide (antérieure à la date d\u2019embauche) »."
+        }
+      },
+      "fin_de_contrat": {
+        "quoi": "Le bloc S21.G00.62, le mois où le contrat se termine.",
+        "motif_par_defaut": {
+          "valeur": "031",
+          "quoi": "031 - fin de contrat à durée déterminée ou fin d'accueil occasionnel. La fin normale d'un CDD arrivé à son terme."
+        },
+        "motifs": [
+          {"code": "031", "libelle": "Fin de contrat à durée déterminée"},
+          {"code": "034", "libelle": "Fin de période d'essai à l'initiative de l'employeur"},
+          {"code": "035", "libelle": "Fin de période d'essai à l'initiative du salarié"},
+          {"code": "036", "libelle": "Rupture anticipée d'un CDD à l'initiative de l'employeur", "dit": "Hors faute grave, force majeure ou inaptitude constatée par le médecin du travail, cette rupture ouvre droit pour le salarié à des dommages et intérêts au moins égaux aux rémunérations qu'il aurait perçues jusqu'au terme du contrat, sans préjudice de l'indemnité de fin de contrat (code du travail L. 1243-4).", "source": "atelier/reference/sources/code-du-travail/articles-20261028.md, L1243-4 (l. 822)."},
+          {"code": "037", "libelle": "Rupture anticipée d'un CDD à l'initiative du salarié"},
+          {"code": "084", "libelle": "Rupture d'un commun accord du CDD"},
+          {"code": "095", "libelle": "Rupture anticipée pour faute grave"},
+          {"code": "096", "libelle": "Rupture anticipée pour faute lourde"},
+          {"code": "083", "libelle": "Rupture pour force majeure ou fait du prince"},
+          {"code": "033", "libelle": "Rupture anticipée d'un CDD en cas d'inaptitude physique constatée par le médecin du travail"}
+        ],
+        "note": "Ceux que la CCH-11 de S21.G00.62.002 autorise pour la nature 02 (cahier technique DSN 2026.1, p. 270-273). 091 et 092 (licenciement pour inaptitude) n'y sont pas : ils ne valent que pour les natures 01, 07, 08, 09, 50, 53, 54, 82, 91 (p. 272-273) ; l'inaptitude d'un salarié en CDD se déclare en 033, autorisé pour la nature 02 (p. 271). Le moteur refuse un motif hors de cette liste (`Nature::motif_rupture_refuse`).",
+        "signalement_fctu": {"valeur": true, "note": "La fin d'un CDD ordinaire se déclare par un signalement de fin de contrat (nature 07). Le circuit dérogatoire 62.017 = 01 est réservé au contrat d'USAGE (§2.5.3 du cahier technique) : il n'a rien à faire ici, et la rubrique elle-même ne s'écrit que pour un contrat d'usage."}
+      },
+      "remunerations": {
+        "quoi": "Identique au CDI : les quatre types obligatoires, chacun sa valeur.",
+        "types": ["001", "002", "003", "010"],
+        "toutes_au_brut": false
+      },
+      "activites": {
+        "quoi": "Les heures de travail rémunéré, les jours travaillés d'un contrat déclaré à la caisse des Congés Spectacles, et les absences.",
+        "unites": [
+          {"code": "10", "quoi": "10 - heure : les heures de travail rémunéré du mois", "mesure": "heures", "type": "01"},
+          {"code": "12", "quoi": "12 - journée : les jours travaillés du mois, pour un contrat déclaré à la caisse des Congés Spectacles (`caisse_conges::affilie`) : « Pour les autres emplois, renseigner l'unité de mesure en jours (code 12) » (Audiens, fiche de spécificités Congés Spectacles, atelier/reference/sources/audiens-dsn/audiens-fiche-specificites-conges-spectacles-20261023.txt, l. 96-102).", "mesure": "jours", "type": "01", "si_caisse_conges": true}
+        ],
+        "absences": {"code": "10", "type": "02", "quoi": "02 - Durée d'absence partiellement ou pas du tout rémunérée, en heures."}
+      }
+    },
+    "stage": {
+      "libelle": "Stage",
+      "aide": "Convention de stage d'un étudiant (code de l'éducation, L. 124-1). Il reçoit une gratification par heure de présence, sans cotisation jusqu'à 15 % du plafond horaire de la Sécurité sociale.",
+      "source": "atelier/reference/sources/apprentissage-et-stages/legifrance-code-de-l-education-l124-1-a-l124-20-20261222.txt et atelier/reference/sources/apprentissage-et-stages/urssaf-accueillir-un-stagiaire-etudiant-20260612.txt.",
+      "contrat_ecrit": null,
+      "quoi": "La convention de stage d'un étudiant, qui n'est pas un contrat de travail. Seule la part de la gratification au-delà de la franchise cotise, aux taux pleins du cas général, sans retraite complémentaire, chômage, dialogue social, taxe d'apprentissage ni formation (`droit::stage`, `bareme::bareme_du_stage`).",
+      "note": "La convention est signée avec l'établissement d'enseignement : le logiciel ne l'écrit pas (`contrat_ecrit` nul). « Les stagiaires doivent être déclarés en DSN » quand la gratification dépasse la franchise ou que le stage dure deux mois au moins (Urssaf) ; le logiciel les déclare tous.",
+      "paie": "mensuelle",
+      "duree_indeterminee": false,
+      "bareme": {
+        "section": "permanent",
+        "organismes": "permanent",
+        "note": "La section des permanents, dont `bareme::bareme_du_stage` retire ce qu'un stagiaire ne doit pas."
+      },
+      "unite_quotite": {
+        "valeur": "99",
+        "plafond": 0,
+        "quoi": "99 - salarié non concerné : un stage n'a pas de durée de travail contractuelle. INFÉRENCE : la norme n'en dit rien de propre au stage ; avec ce code, la valeur zéro est admise en 40.012 et 40.013 (CCH-11 du 40.012) et aucun bloc 53 n'est exigé (CCH-15 du 40.011)."
+      },
+      "quotite_reference_defaut": null,
+      "codes": {
+        "S21.G00.40.005": {
+          "valeur": "999SPT",
+          "quoi": "999SPT - emplois permanents du spectacle (CCH-18 du bloc 40, p. 185) : le stagiaire n'est pas un intermittent."
+        },
+        "S21.G00.40.007": {
+          "valeur": "29",
+          "quoi": "29 - Convention de stage (hors formation professionnelle)."
+        },
+        "S21.G00.40.008": {
+          "valeur": "99",
+          "quoi": "99 - Non concerné."
+        },
+        "S21.G00.40.016": {
+          "valeur": "99",
+          "quoi": "99 - non applicable."
+        },
+        "S21.G00.40.018": {
+          "valeur": "200",
+          "quoi": "200 - Régime général (risque maladie)."
+        },
+        "S21.G00.40.020": {
+          "valeur": "997",
+          "quoi": "997 - absence d'affiliation pour un stagiaire hors formation professionnelle (CCH-15 du 40.020 : réservé à la nature 29)."
+        },
+        "S21.G00.40.024": {
+          "valeur": "99",
+          "quoi": "99 - Non concerné (travailleur à l'étranger)."
+        },
+        "S21.G00.40.026": {
+          "valeur": "99",
+          "quoi": "99 - Non concerné (statut d'emploi)."
+        },
+        "S21.G00.40.037": {
+          "valeur": "03",
+          "quoi": "03 - situation non connue."
+        },
+        "S21.G00.40.039": {
+          "valeur": "200",
+          "quoi": "200 - Régime général (risque accident du travail)."
+        },
+        "S21.G00.40.051": {
+          "valeur": "02",
+          "quoi": "02 - Entrepreneur de spectacles vivants professionnel. Décrit l'employeur."
+        },
+        "S21.G00.86.001": {
+          "valeur": "07",
+          "quoi": "07 - Ancienneté dans l'entreprise."
+        },
+        "S21.G00.86.002": {
+          "valeur": "01",
+          "quoi": "01 - Jours."
+        },
+        "S21.G00.40.003": {
+          "valeur": "99",
+          "quoi": "99 - pas de retraite complémentaire : « les cotisations de retraite complémentaire […] ne sont pas dues » (Urssaf, Accueillir un stagiaire étudiant)."
+        },
+        "S21.G00.40.014": {
+          "valeur": "99",
+          "quoi": "99 - Salarié non concerné."
+        },
+        "S21.G00.71.002": {
+          "valeur": "90000",
+          "quoi": "90000 - pas de régime complémentaire."
+        }
+      },
+      "champs": {
+        "S21.G00.40.017": {
+          "source": "entreprise.idcc",
+          "quoi": "Code convention collective applicable."
+        },
+        "S21.G00.40.019": {
+          "source": "entreprise.siret",
+          "quoi": "Identifiant du lieu de travail."
+        },
+        "S21.G00.40.036": {
+          "source": "calcul : les emplois du salarié dans la période de paie (dsn::emplois_multiples)",
+          "quoi": "Code emplois multiples : 02 si le salarié tient plusieurs emplois chez la compagnie dans le même mois (p. 199), 01 sinon."
+        },
+        "S21.G00.40.040": {
+          "source": "bareme.taux_atmp.code_risque",
+          "quoi": "Code risque accident du travail."
+        },
+        "S21.G00.40.043": {
+          "source": "bareme.taux_atmp.valeur",
+          "quoi": "Taux de cotisation accident du travail."
+        },
+        "S21.G00.40.049": {
+          "source": "entreprise.licence_spectacle",
+          "quoi": "Numéro de licence d'entrepreneur de spectacles."
+        }
+      },
+      "absents": {
+        "S21.G00.40.021": "Le motif de recours est celui d'un contrat à durée déterminée : une convention de stage n'en a pas.",
+        "S21.G00.40.022": "Les congés d'un stagiaire ne passent pas par la caisse des Congés Spectacles."
+      },
+      "interdits": {
+        "S21.G00.40.050": "Le numéro d'objet n'est admis que pour les natures 02 et 10 (CCH-11 du 40.050)."
+      },
+      "dpae": null,
+      "fin_de_contrat": {
+        "quoi": "Le bloc S21.G00.62, le mois où le stage se termine.",
+        "motif_par_defaut": {
+          "valeur": "999",
+          "quoi": "999 - fin de relation avec l'employeur (autres que contrat de travail, convention ou mandat)."
+        },
+        "motifs": [
+          {
+            "code": "999",
+            "libelle": "Fin du stage"
+          }
+        ],
+        "note": "Le motif 999 est admis dans la mensuelle et interdit dans un signalement de fin de contrat (bloc S21.G00.62, 62.002).",
+        "signalement_fctu": {
+          "valeur": false,
+          "note": "Un stagiaire ne relève pas de l'assurance chômage : aucun signalement de fin de contrat, le motif 999 y est interdit."
+        }
+      },
+      "remunerations": {
+        "quoi": "001 et 010 : la gratification entière ; 003 : la part qui cotise ; 002 : zéro, le stagiaire ne relève pas de l'assurance chômage. Fiche net-entreprises 1332, atelier/reference/sources/apprentissage-et-stages/net-entreprises-fiche1332-declarer-un-stagiaire-20250322.txt.",
+        "types": [
+          "001",
+          "002",
+          "003",
+          "010"
+        ],
+        "toutes_au_brut": false
+      },
+      "activites": {
+        "quoi": "Aucune : l'unité 99 n'en exige pas (CCH-15 du 40.011).",
+        "unites": [],
+        "absences": null
       }
     }
   }

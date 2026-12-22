@@ -70,7 +70,7 @@ pub const PREMIERE_PERIODE_ASSOCIATIONS_REDEVABLES: Mois = socle::mois!("2026-03
 /// La table MNATA livree : (code, libelle).
 pub fn motifs_mnata() -> R<Vec<(MotifNonAssujettissement, String)>> {
     static CACHE: OnceLock<Arc<TableMnata>> = OnceLock::new();
-    let t = socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/mnata-base.json"), "La table MNATA livrée ne se lit pas : le signaler au développeur.", Ok)?;
+    let t = socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/mnata-base.json"), socle::du_logiciel!("La table MNATA livrée ne se lit pas."), Ok)?;
     Ok(t.motifs.iter().map(|m| (m.code, m.libelle.trim().to_string())).collect())
 }
 

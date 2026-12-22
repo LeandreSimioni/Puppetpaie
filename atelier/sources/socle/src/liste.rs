@@ -9,6 +9,15 @@ use crate::echec::{erreur, Classe, R};
 
 /// UNE LISTE FERMEE : toutes ses valeurs, dans l'ordre ou l'ecran les propose, le code que la charge ecrit et le libelle
 /// que l'ecran montre de chacune.
+///
+/// Liste fermée : un type dont les valeurs se comptent : chacune, son code, celui que sa lecture attend, et son
+/// libellé, dits par le type lui-même ; une `enum` que serde écrit en un mot tire son code de son écriture,
+/// `socle::liste::code_ecrit` ; `socle::noms_fermes!` la déclare avec ses libellés. Le champ d'une charge qu'elle lit a
+/// la forme `choix`, une liste de ses valeurs la forme `plusieurs_choix`, dont les valeurs ne se tirent que de son
+/// type, `routes::catalogue::ListeDeChoix::de` ; une valeur hors de la liste se refuse par une seule phrase,
+/// `socle::liste::pas_de_la_liste`, celle de la porte pour une `enum`. Tenu par le compilateur : une liste fermée à qui
+/// l'on donnerait aussi une forme à la main ne se déclare pas ; sa forme au catalogue :
+/// `routes::catalogue::ListeDeChoix`.
 pub trait ListeFermee: Sized + 'static {
     /// Chacune, dans l'ordre de la liste.
     const TOUTES: &'static [Self];
@@ -29,6 +38,6 @@ pub fn pas_de_la_liste(quoi: &str, valeur: &str, connues: &[&str]) -> String {
 pub fn code_ecrit<T: Serialize>(v: &T) -> R<String> {
     match crate::ecriture::mot(v).mot() {
         Some(m) => Ok(m.to_string()),
-        None => Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une valeur d'une liste fermée ne s'écrit pas en un mot.")),
+        None => Err(erreur(Classe::DefautDuLogiciel, crate::du_logiciel!("Une valeur d'une liste fermée ne s'écrit pas en un mot."))),
     }
 }

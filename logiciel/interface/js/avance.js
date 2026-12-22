@@ -762,7 +762,7 @@ function joursDits(jours, mois) {
 function caseDeForme(forme, v, o = {}) {
   const f = v != null && typeof v === "object" && FORMES_SIMPLES.has(forme) ? "objet" : forme;
   const c = CASES[f];
-  if (!c) throw new Error(`La forme « ${f} » n'a pas de case dans la page : le signaler au développeur.`);
+  if (!c) throw new Error(`La forme « ${f} » n'a pas de case dans la page.`);
   return c.html(v, o).replace("data-case", `data-case data-forme="${f}"`);
 }
 

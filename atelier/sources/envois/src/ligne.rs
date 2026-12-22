@@ -667,6 +667,11 @@ pub enum PieceDuContrat {
 /// CE QU'EST UN CONTRAT PARTI QUI N'EST PAS LE CONTRAT LUI-MEME : un avenant (`avenant`), ou le contrat refait qui annule
 /// et remplace celui qui est parti (`remplace`). Une liste du logiciel, qu'il ecrit lui-meme ; aucun acte : le contrat
 /// lui-meme.
+///
+/// Acte d'un contrat parti : ce qu'est une pièce partie à la signature qui n'est pas le contrat lui-même : un avenant,
+/// le contrat refait qui annule et remplace celui qui est parti ; aucun : le contrat. `avenant`, `remplace` : une liste
+/// du logiciel, qu'il écrit lui-même. Que portent un contrat parti, le détail d'un envoi à la signature, ce qui en
+/// revient, une signature attendue, une réponse relevée par courriel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ActeDuContrat {

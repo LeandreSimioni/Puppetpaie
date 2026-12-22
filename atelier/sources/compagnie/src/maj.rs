@@ -97,6 +97,13 @@ const NE_PAS_TOUCHER: [&str; 3] = [".git", ".avant", ".apres"];
 /// UN SYSTEME, dont une archive porte les programmes : les trois, chacun son archive. Son texte (`windows`, `linux`,
 /// `mac`) est le nom du dossier des programmes de ce systeme dans `logiciel/` (sauf Windows, dont les programmes sont a la
 /// racine : `dossier_programmes_de`) et la cle de son archive dans `derniere.json`.
+///
+/// Système : le système dont une archive porte les programmes, et ceux d'une installation : `windows`, `linux`, `mac`,
+/// le nom du dossier de ses programmes dans `logiciel/`. Une liste du logiciel : `TOUS`, `DE_CE_PROGRAMME` (celui qu'on
+/// a compilé), `lu()` (« Windows », « Linux », « macOS »). Que portent la liste `systemes` de l'archive de tous dans
+/// `derniere.json`, ce que `portable-completer` ajoute ou ne trouve pas, ce que `portable-retirer` retire, le système
+/// d'un fichier de `logiciel/`. Ce que `diagnostic` dit de la machine (`macos`, la constante du compilateur) est une
+/// description.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Systeme {
@@ -497,6 +504,10 @@ pub enum EchecDeMiseAJour {
 /// CE QUE L'EDITEUR APPREND D'UNE MISE A JOUR QUI N'ABOUTIT PAS, dans un incident (`Recherche::echec_pour_l_editeur`) :
 /// ce qui l'a fait echouer, et la version visee quand on la connait. Rien de la compagnie ; la version en place est celle
 /// que porte tout incident.
+///
+/// Ce que l'éditeur apprend d'une mise à jour qui n'aboutit pas : son `EchecDeMiseAJour`, écrit par son mot, la version
+/// visée ; l'écran n'en dit rien, l'ouverture le note en incident une fois par processus pour chaque échec et version
+/// visée, depuis une compagnie dont l'envoi est actif : `maj::noter_l_echec_pour_l_editeur`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct EchecPourLEditeur {
     pub echec: EchecDeMiseAJour,
@@ -1362,6 +1373,8 @@ fn avec_le_detail(mut e: Echec, detail: String) -> Echec {
 /// CE QU'UN CLIC DEMANDE D'UNE FICTIVE LIVREE (`fictive_au_clic`) : qu'elle vienne (sa tuile, la route
 /// `fictives-telecharger`), ou qu'elle revienne telle que la version installee la livre (la route
 /// `compagnie-remettre-a-zero`). Le nom est celui de son dossier sous `fictives/`.
+///
+/// Ce qu'un clic demande d'une fictive livrée : la recevoir, absente ; la remettre à zéro.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DemandeDeFictive {
     Venue(NomDeFichier),
@@ -1568,6 +1581,10 @@ fn recevoir(inst: &Path, demande: &DemandeDeFictive, cles: &[&str]) -> R<()> {
 
 /// CE QUE L'HOTE DE L'ONGLET TELECHARGE (`socle::systeme::telecharger_par_l_hote`) : l'archive d'une fictive, a cote du
 /// module, et le dossier du disque ou il la deballe.
+///
+/// L'archive d'une fictive que le moteur de l'onglet demande à l'hôte du navigateur de télécharger, et le dossier où la
+/// déballer : ce que l'hôte en dit (reçus, attendus, `fini`) : `TelechargementDeLHote` ; la panne qui l'arrête (hors
+/// ligne, introuvable, illisible) : `PanneDeLHote`.
 #[cfg(target_os = "wasi")]
 #[derive(Serialize)]
 struct ATelecharger<'a> {

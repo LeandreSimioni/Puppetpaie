@@ -198,7 +198,7 @@ impl Lecteur {
         match c {
             'd' => Ok(Elt::Chiffre),
             's' => Ok(Elt::Espace),
-            c if c.is_ascii_alphanumeric() => Err(socle::echec::a_la_cle("Un format de la norme livrée ne se lit pas : le signaler au développeur.", "format", c)),
+            c if c.is_ascii_alphanumeric() => Err(socle::echec::a_la_cle(socle::du_logiciel!("Un format de la norme livrée ne se lit pas."), "format", c)),
             c => Ok(Elt::Car(c)),
         }
     }
@@ -354,7 +354,7 @@ pub fn table_de(norme: &Norme) -> R<Arc<Table>> {
         TableDesFormats::P26V01 => (&P26V01, include_str!("../../../../logiciel/donnees/formats-dsn-base.json")),
         TableDesFormats::P27V01 => (&P27V01, include_str!("../../../../logiciel/donnees/formats-dsn-p27v01-base.json")),
     };
-    socle::forme::livree(cache, texte, "La table des formats de la norme DSN livrée avec le logiciel ne se lit pas : le signaler au développeur.", Ok)
+    socle::forme::livree(cache, texte, socle::du_logiciel!("La table des formats de la norme DSN livrée avec le logiciel ne se lit pas."), Ok)
 }
 
 /// Une table des formats (`formats-dsn-base.json`, `formats-dsn-p27v01-base.json`).

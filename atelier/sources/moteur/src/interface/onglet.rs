@@ -22,6 +22,9 @@ const PORT: u16 = 0;
 static FENETRE: OnceLock<Arc<Fenetre>> = OnceLock::new();
 
 /// UNE DEMANDE DE LA PAGE, telle que l'hote de l'onglet la passe au moteur.
+///
+/// Une demande de la page dans un onglet du navigateur, sans serveur : la réponse que la fenêtre lui sert :
+/// `ReponseALOnglet` ; la première page que l'hôte demande, la fenêtre née : `PremierePageDeLOnglet`.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DemandeDeLOnglet {
@@ -80,7 +83,7 @@ fn demarrer() -> R<String> {
     let premiere = f.premiere_page();
     // Un seul fil dans l'onglet : personne n'a pu la poser entre-temps.
     if FENETRE.set(f).is_err() {
-        return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la fenêtre de l'onglet est née deux fois."));
+        return Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("La fenêtre de l'onglet est née deux fois.")));
     }
     Ok(premiere)
 }

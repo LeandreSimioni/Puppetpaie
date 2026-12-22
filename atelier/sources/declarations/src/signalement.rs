@@ -387,6 +387,7 @@ annule-et-remplace (type 03)."
 
     // La configuration du dernier jour travaille : celle de la periode que le signalement declare.
     let arret = a.forme();
+    ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, Some(engagement::imprevus::dernier_jour_declare(arret)?), [&arret.salarie], None)?;
     let ctx = &ctx.au(&engagement::imprevus::dernier_jour_declare(arret)?)?;
     let ent = &ctx.entreprise;
     let fiche = engagement::imprevus::fiche_du_salarie(ctx, arret)?;

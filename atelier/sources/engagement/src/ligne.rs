@@ -336,7 +336,7 @@ pub struct Unites {
 /// ligne qui se compte jour par jour et a des jours du mois, la ligne portant celles qu'ils font
 /// (`UnitesEtHeures::heures_de_ses_jours`) ; sur elle seule ailleurs ; jamais sur un jour d'un mois suivant. Elle se lit
 /// et s'ecrit par sa forme ecrite (`UnitesEtHeuresEcrites`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(from = "UnitesEtHeuresEcrites", into = "UnitesEtHeuresEcrites")]
 pub struct UnitesEtHeures {
     pub rubrique: CodeDeRubrique,
@@ -356,7 +356,7 @@ pub struct UnitesEtHeures {
 /// rubrique dit si elles vont a ses jours : elles s'y portent la ou elle se lit (`stock::Objet::vue`,
 /// `UnitesEtHeures::tenue`), et le premier enregistrement l'ecrit dans la forme d'aujourd'hui. Un jour d'un mois
 /// suivant ne porte pas d'heures : celles qu'il ecrivait ne se lisent pas.
-#[derive(Serialize, Deserialize)]
+#[derive(PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct UnitesEtHeuresEcrites {
     rubrique: CodeDeRubrique,
@@ -381,6 +381,14 @@ impl From<UnitesEtHeures> for UnitesEtHeuresEcrites {
     fn from(x: UnitesEtHeures) -> UnitesEtHeuresEcrites {
         let heures = x.heures_ecrites();
         UnitesEtHeuresEcrites { rubrique: x.rubrique, quantite: x.quantite, taux: x.taux, heures, lieu: x.lieu, dates: x.dates, planning: x.planning }
+    }
+}
+
+/// Deux lignes qui s'ecrivent pareil sont les memes : les heures que ses jours font (`heures_de_ses_jours`) sont sur la
+/// ligne calculee, et pas sur la meme relue du fichier.
+impl PartialEq for UnitesEtHeures {
+    fn eq(&self, autre: &UnitesEtHeures) -> bool {
+        UnitesEtHeuresEcrites::from(self.clone()) == UnitesEtHeuresEcrites::from(autre.clone())
     }
 }
 
@@ -769,6 +777,11 @@ pub struct AvantageEnNature {
 /// boss-assiette-generale-20260801.txt`, l. 1229-1231). Les mois qu'il peut corriger : `crate::paies::mois_rappelables`.
 /// Il se saisit et se verse avec la paie du mois ou il est sur la carte ; ses cotisations sont celles du mois qu'il
 /// corrige (`rappel::RappelCotise`).
+///
+/// Rappel de salaire : le salaire versé ce mois pour corriger la paie d'un mois d'avant de l'engagement : son mois
+/// rappelé, choisi parmi ceux qu'il a payés ici ou que l'import a lus, `paies::mois_rappelables`, et son montant, plus
+/// grand que zéro, `StrictementPositif<Montant>` ; saisi sur la carte du mois du versement, il se verse avec la paie de
+/// ce mois, son brut, ses nets et son prélèvement à la source compris ; BOSS, assiette générale, § 920.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RappelDeSalaire {
@@ -1094,6 +1107,10 @@ pub struct Marques {
 
 /// L'AIDE D'UNE LIGNE, sous son « i » (`Marques::aide`, `crate::aide_de_la_rubrique`) : citee (`AideCitee`), quand un
 /// texte la fonde ; seule sinon, ce qu'elle demande ou dit pour remplir (`aide`) et ses passages a lire (`lire`).
+///
+/// L'aide d'une ligne, sous son « i » : ses deux formes, citée (`engagement::ligne::AideCitee`) quand un texte la
+/// fonde, ou seule (ce qu'elle dit, ses passages à lire) ; ce que le moteur pose sur elle
+/// (`engagement::ligne::Marques::aide`), celle qu'une rubrique porte toujours (`engagement::aide_de_la_rubrique`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Aide {
@@ -1582,7 +1599,7 @@ impl QuantiteDeLigne {
 /// unite se refuse.
 fn sans_quantite(par_unite: Option<HeuresParUnite>) -> R<Heures> {
     match par_unite {
-        Some(_) => Err(socle::refus!("une ligne en pourcentage ne compte pas d'heures par unité : le signaler au développeur")),
+        Some(_) => Err(socle::refus!(socle::du_logiciel!("Une ligne en pourcentage ne compte pas d'heures par unité."))),
         None => Ok(courte(Heures::ZERO)),
     }
 }
@@ -1983,9 +2000,9 @@ impl LignePaie {
         match self {
             // Une mention ne paie rien : l'engagement la range a part de ses lignes payees (`Engagement::mentions`), et
             // rien de ce qui se calcule d'un montant ne la lit.
-            LignePaie::Mention(l) => Err(socle::refus!("la ligne « {} » ne paie rien : elle ne se calcule pas. Le signaler au développeur.", l.rubrique)),
+            LignePaie::Mention(l) => Err(socle::refus!(socle::du_logiciel!("La ligne « {} » ne paie rien : elle ne se calcule pas."), l.rubrique)),
             // L'engagement la compose en ligne payee, au taux de la ligne qu'elle majore (`MajorationDHeures::payee`).
-            LignePaie::MajorationDHeures(l) => Err(socle::refus!("la ligne « {} » se paie au taux de la ligne qu'elle majore, que l'engagement lit : le signaler au développeur.", l.rubrique)),
+            LignePaie::MajorationDHeures(l) => Err(socle::refus!(socle::du_logiciel!("La ligne « {} » se paie au taux de la ligne qu'elle majore, que l'engagement lit."), l.rubrique)),
             LignePaie::Montant(AuMontant { montant, .. }) | LignePaie::AvantageEnNature(AvantageEnNature { montant, .. }) => {
                 Ok(PaiementDeLigne::une_fois(unite, montant.ok_or_else(|| socle::fichiers::absent("montant"))?))
             }
@@ -2681,7 +2698,7 @@ impl FormeSaisie {
             ([C::Quantite], false) if mention && !pourcentage => FormeSaisie::Mention,
             _ if mention => {
                 return Err(socle::refus!(
-                    "La rubrique « {} » est mal décrite : une mention se saisit par sa seule quantité (saisie : quantite, jours). Le signaler au développeur.",
+                    socle::du_logiciel!("La rubrique « {} » est mal décrite : une mention se saisit par sa seule quantité (saisie : quantite, jours)."),
                     r.libelle
                 ))
             }
@@ -2701,7 +2718,7 @@ impl FormeSaisie {
             ([], _) => return Ok(None),
             _ => {
                 return Err(socle::refus!(
-                    "La rubrique « {} » est mal décrite : sa saisie ({}) ne dit pas une forme de ligne. Le signaler au développeur.",
+                    socle::du_logiciel!("La rubrique « {} » est mal décrite : sa saisie ({}) ne dit pas une forme de ligne."),
                     r.libelle,
                     r.saisie.iter().map(|s| s.cle()).collect::<Vec<_>>().join(", ")
                 ))

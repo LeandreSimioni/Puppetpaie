@@ -99,7 +99,7 @@ fn nature_declaree(c: &ContratDeclare) -> R<droit::natures::NatureDeContrat> {
             Some(fixe) => c.motif_recours == Some(fixe),
             None => c.motif_recours.is_none_or(|m| p.motif_recours_refuse(m, "").is_none()),
         };
-        if dite.is_some() && p.nature_dsn()? == dite && motif {
+        if dite.is_some() && p.nature_dsn()? == dite && motif && p.du_dispositif(c.dispositif) {
             lues.push(n);
         }
     }

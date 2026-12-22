@@ -809,7 +809,22 @@ function peindreLesMontants(div) {
     ${(p.a_dire || []).map((m) => `<div class="encart info">${echapper(m.trouver)}
       <button type="button" class="lien" data-manque-champ="${echapper(m.champ)}" data-manque-onglet="${echapper(m.onglet)}"
         data-manque-fiche="salarie" data-manque-cle="${echapper(m.salarie)}">${echapper(m.ou)}</button></div>`).join("")}
+    ${tropPercuDuBloc(p.trop_percu)}
     ${conseilDuBloc([p])}`;
+  brancherLeTropPercu(div, cible, p.trop_percu);
+}
+
+/** CE QUE LE SALARIÉ DOIT D'UNE PAIE VERSÉE EN TROP (`trop_percu` de sa paie), un encart par chose que la route dit : sa
+ *  phrase, le geste qui pose la ligne de la retenue (`retenir`), et ceux qui notent (`gestes`). */
+function tropPercuDuBloc(liste) {
+  return (liste || []).map((t) => `<div class="encart attention trop-percu">${echapper(t.phrase)} ${t.retenir ? boutonDeLigne("retenir-trop-percu", t.retenir) : ""}${boutonsDesGestes(t.gestes)}</div>`).join("");
+}
+
+function brancherLeTropPercu(div, cible, liste) {
+  cible.querySelectorAll(".trop-percu").forEach((zone, i) => {
+    zone.querySelectorAll(".retenir-trop-percu").forEach((b) => { b.onclick = () => changer(div, [JSON.parse(b.dataset.changement)]); });
+    brancherLesGestes(zone, liste[i].gestes, {}, (r) => dire(r.phrase));
+  });
 }
 
 /** Une case de la carte où l'on tape a le curseur : la carte ne se redessine pas sous les doigts. Une case qu'on coche
@@ -1022,7 +1037,7 @@ function peindreLesEtats(div) {
   // avec un brouillon, « Annuler » et « Modifier l'engagement », en bas.
   const refus = div._refusDeLaCarte ? `<span class="encart erreur">${htmlDuRefus(div._refusDeLaCarte)}</span>` : "";
   const gestes = refus + (g
-    ? [bouton(g.retirer, "retirer-engagement"), bouton(g.annuler, "v-annuler"), bouton(g.modifier, "v-modifier"),
+    ? [bouton(g.attestation, "e-attestation"), bouton(g.retirer, "retirer-engagement"), bouton(g.annuler, "v-annuler"), bouton(g.modifier, "v-modifier"),
       bouton(g.valider, "v-valider")].join("")
     : "");
   const valide = carteValidee(div);
@@ -1039,6 +1054,7 @@ function peindreLesEtats(div) {
   sur(".v-annuler", () => annulerLaCarte(div, g.annuler));
   sur(".retirer-engagement", () => retirerLaCarte(div, g.retirer));
   sur(".e-imprevu-btn", (ev) => { ev.stopPropagation(); menuImprevu(ev.currentTarget, { div, charge: g.imprevu.charge }); });
+  sur(".e-attestation", () => ouvrirGeste(g.attestation));
   sur(".e-avance-btn", () => { if (replie) replie.open = !replie.open; });
   sur(".carte-versions", (ev) => { ev.stopPropagation(); ouvrirGeste(ligne.versions.ouvrir); });
   cible.querySelectorAll(".v-pieces").forEach((b) => { b.onclick = () => ouvrirGeste(ligne.carres[+b.dataset.carreLien].lien); });

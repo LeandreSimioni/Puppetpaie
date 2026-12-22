@@ -191,6 +191,12 @@ impl<C: ChangementDeFiche> Changements<C> {
 /// UNE FAUTE D'UNE CASE SAISIE : la case, le chemin sous elle dans une structure (`[1].siret`, `email`), et la phrase de
 /// ce que le type de la case refuse. La case reste vide dans la fiche typee ; la faute se dit a cote, avec toutes les
 /// autres du formulaire (`declarations::champs::des_fautes`), et ne se passe pas outre.
+///
+/// Faute d'une case saisie : la case, le chemin sous elle dans une structure, la phrase de ce que son type refuse ; la
+/// case reste vide dans la fiche typée, la faute devient une anomalie non forçable (`champs::des_fautes`), dite avec
+/// toutes les autres. Une valeur saisie n'a pas d'autre forme : elle est sa case typée, ou cette faute. Celle d'une
+/// pièce importée (une valeur qu'elle porte hors du type de sa case) laisse la case vide dans la fiche proposée, et se
+/// redemande tant que la case reste vide ; la pièce ne se refuse pas pour elle.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FauteDeCase {
     pub case: CaseDeFiche,
@@ -724,6 +730,8 @@ texte_borne! {
     /// LE NOM DECLARE d'un salarie, son nom de famille (`nom`) : 32 caracteres au plus. La DPAE en ecrit 32
     /// (L_NOM_PATRO_SAL, positions 284-315 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 293-300) ; la DSN,
     /// 80 (S21.G00.30.002, X [1,80] : `logiciel/donnees/formats-dsn-base.json`).
+    ///
+    /// Nom déclaré : de famille), prénom déclaré (les cases de la fiche d'un salarié, bornées par la DPAE.
     pub struct NomDeclare : AuPlus 32 "caractères" par caracteres, sorte Officiel,
         "« {texte} » a {n} caractères : un nom déclaré en a {max} au plus, ce que la DPAE écrit (norme DPAE v5.3, \
 zone « Nom du salarié »). Abrégez-le";
@@ -732,6 +740,8 @@ zone « Nom du salarié »). Abrégez-le";
 texte_borne! {
     /// LE NOM D'USAGE d'un salarie (`nom_usage`) : 80 caracteres au plus, ce que la DSN en ecrit (S21.G00.30.003, X [1,80] :
     /// `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 138-144). La DPAE ne l'ecrit pas.
+    ///
+    /// Nom d'usage d'un salarié : la case de sa fiche, bornée par la DSN, S21.G00.30.003.
     pub struct NomDUsage : AuPlus 80 "caractères" par caracteres, sorte Officiel,
         "« {texte} » a {n} caractères : un nom d'usage en a {max} au plus, ce que la DSN écrit (S21.G00.30.003). Abrégez-le";
 }
@@ -746,12 +756,38 @@ zone « Prénom du salarié »). Abrégez-le";
 }
 
 texte_borne! {
-    /// LE LIEU DE NAISSANCE DECLARE d'un salarie (la commune ou le pays) : 24 caracteres au plus. La DPAE en ecrit 24
-    /// (L_LIEU_NAISS_SAL, positions 369-392 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 323-332) ; la
-    /// DSN, 30 (S21.G00.30.007, X [1,30] : `logiciel/donnees/formats-dsn-base.json`).
-    pub struct LieuNaissance : AuPlus 24 "caractères" par caracteres, sorte Officiel,
-        "« {texte} » a {n} caractères : un lieu de naissance déclaré en a {max} au plus, ce que la DPAE écrit (norme DPAE \
-v5.3, zone « Lieu de naissance du salarié »). Abrégez-le";
+    /// LE LIEU DE NAISSANCE DECLARE d'un salarie (la commune ou le pays) : 30 caracteres au plus, ce que la DSN en ecrit,
+    /// « en toutes lettres » (S21.G00.30.007, X [1,30] : `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`,
+    /// l. 191-201). La DPAE n'en ecrit que 24 : elle l'abrege elle-meme (`tenu_dans`).
+    pub struct LieuNaissance : AuPlus 30 "caractères" par caracteres, sorte Officiel,
+        "« {texte} » a {n} caractères : un lieu de naissance déclaré en a {max} au plus, ce que la DSN écrit \
+(S21.G00.30.007). Abrégez-le";
+}
+
+impl LieuNaissance {
+    /// LE LIEU QUI TIENT DANS `largeur` CARACTERES, celle d'une zone que la norme fixe (30 en DSN, 24 en DPAE) : `texte`, en
+    /// capitales, entier s'il tient ; sinon SAINT et SAINTE s'y ecrivent ST et STE, comme La Poste les ecrit
+    /// (`atelier/reference/sources/laposte-codes-postaux/`) ; sinon encore, ses `largeur` premiers caracteres, un mot coupe
+    /// compris : c'est souvent le dernier mot qui distingue deux communes voisines (Goudelancourt-lès-Pierrepont,
+    /// Goudelancourt-lès-Berrieux). Aucune des deux normes ne dit comment abreger (INFERENCE).
+    pub fn tenu_dans(texte: &str, largeur: usize) -> String {
+        if caracteres(texte) <= largeur {
+            return texte.to_string();
+        }
+        let separe = |c: char| !c.is_alphanumeric();
+        let abrege: String = texte
+            .split_inclusive(separe)
+            .map(|mot| match mot.trim_end_matches(separe) {
+                nu @ ("SAINT" | "SAINTE") => mot.replacen(nu, if nu == "SAINT" { "ST" } else { "STE" }, 1),
+                _ => mot.to_string(),
+            })
+            .collect();
+        if caracteres(&abrege) <= largeur {
+            return abrege;
+        }
+        let debut: String = abrege.chars().take(largeur).collect();
+        debut.trim_end_matches(separe).to_string()
+    }
 }
 
 texte_borne! {
@@ -838,6 +874,12 @@ impl Nir {
 /// `logiciel/donnees/formats-dsn-base.json`, S21.G00.30.019). De 1 a 30 caracteres, et rien de plus (regle 7) ; il
 /// s'ecrit tel qu'il a ete saisi. La fiche du salarie le porte, la DSN et le signalement le declarent, la DSN partie le
 /// garde (`declarations::changements_individu::Declaree`).
+///
+/// Matricule : celui que le moteur a donné d'office à une fiche neuve, que la fiche datée garde (`matricule_d_office`,
+/// une de ses mémoires : ni case ni note, hors de la fiche à un jour) ; le numéro d'un salarié dans la compagnie
+/// (S21.G00.30.019, « X [1,30] », que l'employeur choisit). Que portent la fiche du salarié (`code_salarie`),
+/// l'identité qu'une DSN partie a déclarée (`changements_individu::Declaree`), l'individu d'une DSN lue ; ce qu'un
+/// bulletin d'autrui imprime reste son texte.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(transparent)]
 pub struct Matricule(String);
@@ -1010,6 +1052,9 @@ fn cle_de_luhn_juste(chiffres: &str) -> bool {
 identifiant_de_chiffres! {
     /// LE SIREN d'une entreprise : 9 chiffres (INSEE, schema SIRET, « SIRENType », et la DSN, S21.G00.06.001, X [9,9] :
     /// `atelier/reference/sources/insee-nir-siret/`, `logiciel/donnees/formats-dsn-base.json`).
+    ///
+    /// SIREN, NIC, SIRET : l'entreprise, l'établissement, les deux. Le SIRET qu'imprime une pièce importée se lit par
+    /// `Siret::d_une_piece` (hors forme : aucun).
     pub struct Siren : 9,
         "« {texte} » n'est pas un SIREN : il a {max} chiffres, sans espace (INSEE ; DSN, S21.G00.06.001). Corrigez-le";
 }
@@ -1017,6 +1062,11 @@ identifiant_de_chiffres! {
 identifiant_de_chiffres! {
     /// LE NIC d'un etablissement : « 5 chiffres ajoutés au numéro SIREN de l'entreprise pour identifier un
     /// établissement » (INSEE, schema SIRET, 4.1 ; DSN, S21.G00.11.001, X [5,5]).
+    ///
+    /// Établissement : un lieu d'emploi ; son `Nic` a cinq chiffres. Que portent la fiche Employeur et ses autres
+    /// établissements (`nic_principal`, `nics`, `etablissement`), la carte et l'engagement, la fiche d'un contrat
+    /// (`SalarieDuContrat`), la DSN fabriquée et lue, le journal des envois, la désignation d'un dépôt ; aucun (`None`)
+    /// : le siège.
     pub struct Nic : 5,
         "« {texte} » n'est pas un NIC : il a {max} chiffres, ceux qui suivent le SIREN dans le SIRET (INSEE ; DSN, \
 S21.G00.11.001). Corrigez-le";
@@ -1035,6 +1085,13 @@ identifiant_de_chiffres! {
 /// `logiciel/donnees/formats-dsn-base.json`). C'est la cle des tables par convention : il s'ecrit et se trie
 /// comme son texte (quatre chiffres : l'ordre du texte est celui des nombres), et une table qu'il indexe s'ecrit dans
 /// l'ordre de ses cles telles qu'ecrites. Une convention que le moteur nomme lui-meme est une constante (`du_moteur`).
+///
+/// IDCC : l'identifiant d'une convention collective : la notion « convention ». Quatre chiffres, il s'écrit et se trie
+/// comme son texte ; la clé des tables par convention (minima, clauses, organismes, prévoyance, emplois, barème, plan
+/// comptable) ; une convention que le moteur nomme est une constante (`Idcc::du_moteur` : `IDCC_3090`…,
+/// `clauses::IDCC_CCNEAC`). Dans l'atelier, le suivi KALI d'une source, la fiche d'une convention que la veille garde,
+/// l'IDCC que `releve-conventions` prend ; `minima::Convention`, `clauses::Convention`, `forme_bareme::Convention` sont
+/// des formes de fichiers.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(transparent)]
 pub struct Idcc(std::borrow::Cow<'static, str>);
@@ -1142,6 +1199,8 @@ impl Siret {
 /// communique IBAN de la Banque centrale de Turquie : `atelier/reference/sources/iban/`), qui le lit compacte (sans
 /// blancs, en majuscules : `socle::iban::iban_compact`, l'etape preliminaire de la validation, annexe 3). Il se garde
 /// tel qu'il est ecrit ; sa saisie s'ecrit compacte (`FormeDeCase::RANGER`).
+///
+/// IBAN, BIC : un compte bancaire ; leurs contrôles, `socle/src/iban.rs`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(transparent)]
 pub struct Iban(String);
@@ -1181,6 +1240,10 @@ notion_lue!(Bic rangee par socle::iban::iban_compact, sorte Texte);
 /// du contact », S20.G00.07.003, X [6,100] : `bloc-S20.G00.05.txt`, l. 312-319). Aucun texte depose ne dit la forme d'une
 /// adresse. Elle se garde telle qu'elle est ecrite, capitales comprises (RFC 5321, § 2.4 :
 /// `ietf/ietf-rfc5321-simple-mail-transfer-protocol-20081001.txt`, l. 869).
+///
+/// Courriel : une adresse de courriel. Que portent la fiche, et au journal des envois l'expéditeur, les adresses
+/// servies (`partis`), celle où un envoi a échoué (`echec_a`), celle d'une demande (`adresse`) et celle d'où sa réponse
+/// est venue (`de`) ; l'expéditeur d'un courriel **reçu** est un `Expediteur`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(transparent)]
 pub struct Courriel(String);
@@ -1338,6 +1401,8 @@ notion_lue!(NumeroObjetSpectacle rangee par sans_blancs_de_bord, sorte Texte);
 /// LE CODE INSEE D'UNE COMMUNE : cinq caracteres, ce que dit la norme DSN, et rien d'autre (« Code INSEE commune »,
 /// « Nomenclature INSEE des communes de France », S21.G00.81.005, X [5,5] :
 /// `atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.81.txt`, l. 458-496).
+///
+/// Commune : son code INSEE (versement mobilité, S21.G00.81.005).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(transparent)]
 pub struct CodeInsee(String);
@@ -1371,6 +1436,11 @@ notion_lue!(Matricule rangee par tel_quel, sorte Texte);
 /// `atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md`). Hors de 1 a 12, il se refuse a la lecture
 /// (`lire`) et a la saisie (`FormeDeCase::FAUTE`), en une phrase qui dit quoi faire. Une saisie le tape ou l'envoie en
 /// nombre, lu par la lecture du nombre tape ; la fiche l'ecrit en nombre, et l'y relit strictement.
+///
+/// L'échelon d'un emploi autre qu'artistique de la CCNEAC, de 1 à 12, que l'employeur attribue : X.4.1 ; la case
+/// `echelon_ccneac` de la fiche du salarié, une case du métier, que montre la fiche d'un salarié dont un minimum relevé
+/// l'attend, `engagement::minima::cases_du_metier`) : ce qu'attend un minimum d'un échelon
+/// (`MinimumDeLAnnexe::si_salarie`, `SiSalarie`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct EchelonCcneac(socle::grandeurs::RangDansUneGrille<12>);
@@ -1478,6 +1548,9 @@ pub fn avec_complement(adresse: String, complement: Option<&str>) -> String {
 
 /// LES TROIS FICHES : celle de l'entreprise, d'un salarie, d'un spectacle. Une charge ou une table qui nomme une autre
 /// fiche se refuse a la porte.
+///
+/// Fiche : entreprise, salarié ou spectacle, datée ; `routes::catalogue::Fiche`, la fiche d'une route, est une autre
+/// notion, à renommer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum NomDeFiche {
@@ -1521,6 +1594,12 @@ impl std::fmt::Display for NomDeFiche {
 }
 
 /// UNE FICHE NOMMEE : l'entreprise (le fichier entier, sans cle), ou un salarie, un spectacle par la cle de sa fiche.
+///
+/// Fiche nommée : une fiche et ce qui la désigne : l'entreprise (le fichier entier, sans clé), un salarié ou un
+/// spectacle par la clé de sa fiche. `Entreprise`, `Salarie(IdSalarie)`, `Spectacle(IdSpectacle)`, que porte une fiche
+/// que l'import complète ou vise. La clé d'une sorte de fiche, `SorteDeFiche::Cle` (`()` pour l'entreprise), que
+/// portent l'écriture d'une fiche, sa charge (`enregistrer-fiche`, `activer-fiche`), la fiche que la configuration
+/// montre et ce que l'écriture rend.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FicheNommee {
     Entreprise,
@@ -1661,6 +1740,8 @@ impl CaseARemplir {
 /// un texte ne devient un nom de case qu'a la porte, contre la forme (`NomDeCase::lire`), et un nom que la forme ne
 /// declare pas s'y refuse. UNE CASE D'UNE PIECE N'EN EST PAS UNE : elle est une `CaseDePiece`, que `fiche!` separe a la
 /// declaration.
+///
+/// Case : un champ d'une fiche ; `engagement::ligne::Case` (un `Option<Decimal>`) est mal nommé.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct NomDeCase(&'static str);
 
@@ -1868,6 +1949,10 @@ macro_rules! cles {
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum $cles {
             $( $var, )*
+        }
+
+        impl $cles {
+            pub const TOUTES: &'static [$cles] = &[$( $cles::$var, )*];
         }
 
         impl From<$cles> for NomDeCase {
@@ -2798,7 +2883,7 @@ macro_rules! fiche {
 /// (`Plate`). Elle s'ecrit par `changer` (une case, qui vaut a partir de `depuis`), ses notes par `noter`.
 pub trait FicheDatee: Clone + Default + PartialEq + Serialize + DeserializeOwned {
     type Plate: Clone + Default + Serialize + DeserializeOwned;
-    type Changement: ChangementDeFiche;
+    type Changement: ChangementDeFiche + Clone;
 
     /// Ses champs en vigueur a `jour`, ses notes telles qu'ecrites.
     fn au(&self, jour: &Jour) -> Self::Plate;
@@ -2836,10 +2921,11 @@ pub trait FicheDatee: Clone + Default + PartialEq + Serialize + DeserializeOwned
 /// tout se garde dans le fichier tel qu'ecrit, et rien ne s'invente a sa place.
 #[derive(Debug, Clone, PartialEq)]
 pub enum NonLu {
-    /// UNE VALEUR DATEE ILLISIBLE (`Datee::illisible`) : la compagnie la saisit de nouveau avant tout autre geste, et rien
-    /// ne se calcule d'ici la (`routes::redire`). `rang` : sa place dans la liste datee de la case, telle qu'ecrite (0 :
+    /// UNE VALEUR DATEE ILLISIBLE (`Datee::illisible`) : la compagnie la saisit de nouveau, et d'ici la seul ce que la case
+    /// regle attend (`CeQueRegleUneCase`, `routes::redire`). `rang` : sa place dans la liste datee de la case, telle qu'ecrite (0 :
     /// la premiere) ; `valeur` : ce que le fichier porte (`routes::redire` la dit en mots).
-    Valeur { fiche: FicheNommee, case: CaseDeFiche, rang: usize, depuis: Option<Jour>, valeur: socle::forme::ValeurIllisible },
+    /// `remplacee_le` : le jour ou une valeur plus recente de la case prend sa place.
+    Valeur { fiche: FicheNommee, case: CaseDeFiche, rang: usize, depuis: Option<Jour>, remplacee_le: Option<Jour>, valeur: socle::forme::ValeurIllisible },
     /// UNE CLE QUE LA FORME NE CONNAIT PAS : elle se garde, ne dit rien, ne demande rien, et seul l'editeur l'apprend.
     Cle { fiche: FicheNommee, cle: String },
 }
@@ -2850,6 +2936,181 @@ impl NonLu {
         match self {
             NonLu::Valeur { fiche, .. } | NonLu::Cle { fiche, .. } => fiche,
         }
+    }
+}
+
+/// CE QU'UNE CASE D'UNE FICHE REGLE, et donc ce qui attend quand sa valeur ne se lit plus : lue vide, elle fausserait en
+/// silence ce qui la lit. Chaque case est rangee ici, sans cas par defaut : une case neuve ne compile pas tant qu'elle ne
+/// l'est pas. Au doute, `Paie`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum CeQueRegleUneCase {
+    /// L'ecran, un courriel, un virement, un releve : ce qui la lit la demande lui-meme quand elle est vide, ou s'en passe
+    /// sans rien fausser. Rien n'attend.
+    LEcran,
+    /// Ce qui s'ecrit et part (un contrat, une DPAE, une DSN, un bulletin) : cet ecrit attend, la paie se calcule.
+    UnEcrit,
+    /// Une paie : la paie attend, et ce qui s'ecrit d'elle.
+    LaPaie,
+}
+
+impl CaseSalarie {
+    /// Ce qu'elle regle.
+    pub fn regle(self) -> CeQueRegleUneCase {
+        use CaseSalarie as C;
+        use CeQueRegleUneCase as R;
+        match self {
+            C::Email | C::Banque | C::Actif | C::AnniversaireDroits => R::LEcran,
+            C::NomAffichage
+            | C::Nom
+            | C::NomUsage
+            | C::PrenomAffichage
+            | C::Prenom
+            | C::Pseudonyme
+            | C::LieuNaissance
+            | C::LieuNaissanceAffichage
+            | C::DepartementNaissance
+            | C::PaysNaissance
+            | C::CodeNationaliteDsn
+            | C::PaysNationalite
+            | C::PaysNationaliteHorsListe
+            | C::Adresse
+            | C::AdresseAffichage
+            | C::CodePostal
+            | C::Commune
+            | C::CommuneAffichage
+            | C::NumCongesSpectacles
+            | C::StatutBoeth
+            | C::ModeleBulletin => R::UnEcrit,
+            // Le numero que la validation donne au contrat se forme des initiales et du matricule (`engagement::numeros::former`).
+            C::CodeSalarie
+            | C::InitialesContrat
+            | C::Nir
+            | C::NirCle
+            | C::Sexe
+            | C::DateNaissance
+            | C::ResidenceALEtranger
+            | C::EmploiAffichage
+            | C::Emploi
+            | C::PcsEse
+            | C::CodeEmploiFt
+            | C::Statut
+            | C::StatutConventionnel
+            | C::StatutCategorielRc
+            | C::DeductionForfaitaire
+            | C::DeductionForfaitaireAccord
+            | C::ClassementConventionnel
+            | C::DateAnciennete
+            | C::TauxPas
+            | C::VehiculePersonnel
+            | C::PuissanceVehicule
+            | C::VehiculeElectrique => R::LaPaie,
+        }
+    }
+}
+
+impl CaseEntreprise {
+    /// Ce qu'elle regle.
+    pub fn regle(self) -> CeQueRegleUneCase {
+        use CaseEntreprise as C;
+        use CeQueRegleUneCase as R;
+        match self {
+            C::Declarant | C::ApiDpae | C::CourrielNom | C::CourrielSignature | C::Conseils => R::LEcran,
+            C::NomAffichage
+            | C::RaisonSociale
+            | C::Siret
+            | C::Naf
+            | C::CodeUrssaf
+            | C::Adresse
+            | C::AdresseAffichage
+            | C::ComplementAdresse
+            | C::ComplementAdresseAffichage
+            | C::UrssafCompte
+            | C::MedecineTravail
+            | C::ContactSanteTravail
+            | C::LicenceSpectacle
+            | C::FranceTravailDossierRecouvrement
+            | C::CongesspectaclesAdherent
+            | C::Signataire
+            | C::DeclarantDsn
+            | C::Banque
+            | C::ModeleBulletin => R::UnEcrit,
+            // Le SIREN : la paie d'un autre etablissement (`bareme::fiche_de_l_etablissement`) ; la commune, sous ses deux formes :
+            // le versement mobilite (`contexte`, `versement_mobilite_du_siege`).
+            C::Siren
+            | C::Nic
+            | C::CodePostal
+            | C::Commune
+            | C::CommuneAffichage
+            | C::Idcc
+            | C::AnnexeConvention
+            | C::Secteur2121
+            | C::TypeRadio1922
+            | C::CinquanteSalaries3241
+            | C::PlafondCongesSpectacles
+            | C::OrganisationPatronale
+            | C::OrganisationPatronaleDepuis
+            | C::EmploieDesPermanents
+            | C::DateDeVersementIntermittents
+            | C::JoursFeriesChomes
+            | C::DeductionForfaitaireOption
+            | C::PremiereEmbauche
+            | C::TaxeSurLesSalaires
+            | C::TaxeApprentissageMotifNonAssujettissement
+            | C::TauxAtmp
+            | C::Etablissements => R::LaPaie,
+        }
+    }
+}
+
+impl CaseSpectacle {
+    /// Ce qu'elle regle.
+    pub fn regle(self) -> CeQueRegleUneCase {
+        use CaseSpectacle as C;
+        use CeQueRegleUneCase as R;
+        match self {
+            C::Actif | C::CodeAnalytique => R::LEcran,
+            C::Titre | C::NumeroObjet => R::UnEcrit,
+            C::PremiereRepresentation | C::GenreAudiovisuel | C::EmissionTv1734 | C::FormatCinema | C::DerogationAnnexeIii3097 => R::LaPaie,
+        }
+    }
+}
+
+/// Ce que regle la case `case` de la fiche `fiche` ; une case d'une piece (`PieceFermee`) n'est lue que d'un calcul.
+fn regle_de(fiche: &FicheNommee, case: CaseDeFiche) -> CeQueRegleUneCase {
+    let CaseDeFiche::Case(n) = case else { return CeQueRegleUneCase::LaPaie };
+    let regle = match fiche {
+        FicheNommee::Entreprise => CaseEntreprise::TOUTES.iter().find(|c| NomDeCase::from(**c) == n).map(|c| c.regle()),
+        FicheNommee::Salarie(_) => CaseSalarie::TOUTES.iter().find(|c| NomDeCase::from(**c) == n).map(|c| c.regle()),
+        FicheNommee::Spectacle(_) => CaseSpectacle::TOUTES.iter().find(|c| NomDeCase::from(**c) == n).map(|c| c.regle()),
+    };
+    match regle {
+        Some(r) => r,
+        None => CeQueRegleUneCase::LaPaie,
+    }
+}
+
+/// UNE VALEUR QUI NE SE LIT PLUS ET QU'ON DOIT SAISIR DE NOUVEAU (`NonLu::Valeur`) : sa fiche, sa case, son `depuis`, ce
+/// qui est ecrit (`contexte::Contexte::a_redire`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ValeurARedire {
+    pub fiche: FicheNommee,
+    pub case: CaseDeFiche,
+    pub depuis: Option<Jour>,
+    /// Le jour ou une valeur plus recente de la case prend sa place ; `None` : elle vaut encore.
+    pub remplacee_le: Option<Jour>,
+    pub valeur: socle::forme::ValeurIllisible,
+}
+
+impl ValeurARedire {
+    /// Ce que sa case regle.
+    pub fn regle(&self) -> CeQueRegleUneCase {
+        regle_de(&self.fiche, self.case)
+    }
+
+    /// `quoi` l'attend-il : la case regle-t-elle au moins cela (une case de la paie arrete aussi l'ecrit), et ce qui se
+    /// fait lit-il la fiche un jour ou elle vaut (`lu_depuis`, le premier jour lu ; `None` : tous) ?
+    pub fn arrete(&self, quoi: CeQueRegleUneCase, lu_depuis: Option<Jour>) -> bool {
+        self.regle() >= quoi && !self.remplacee_le.zip(lu_depuis).is_some_and(|(fin, lu)| fin <= lu)
     }
 }
 
@@ -2864,7 +3125,7 @@ pub fn non_lus<F: FicheDatee>(f: &F, fiche: &FicheNommee) -> Vec<NonLu> {
         fn liste<T: EcritureDeCase>(&mut self, cle: CaseDeFiche, liste: &[Datee<T>]) {
             for (rang, e) in liste.iter().enumerate() {
                 if let Some(v) = &e.illisible {
-                    self.out.push(NonLu::Valeur { fiche: self.fiche.clone(), case: cle, rang, depuis: e.depuis, valeur: v.clone() });
+                    self.out.push(NonLu::Valeur { fiche: self.fiche.clone(), case: cle, rang, depuis: e.depuis, remplacee_le: liste.iter().filter_map(|x| x.depuis).filter(|d| Some(*d) > e.depuis).min(), valeur: v.clone() });
                 }
             }
         }
@@ -2873,6 +3134,22 @@ pub fn non_lus<F: FicheDatee>(f: &F, fiche: &FicheNommee) -> Vec<NonLu> {
     f.voir_listes(&mut v);
     v.out.extend(f.cles_inconnues().into_iter().map(|k| NonLu::Cle { fiche: fiche.clone(), cle: k.to_string() }));
     v.out
+}
+
+/// Parmi ce qui ne se lit pas, les valeurs a saisir de nouveau.
+pub fn valeurs_a_redire(non_lus: Vec<NonLu>) -> Vec<ValeurARedire> {
+    non_lus
+        .into_iter()
+        .filter_map(|n| match n {
+            NonLu::Valeur { fiche, case, depuis, remplacee_le, valeur, .. } => Some(ValeurARedire { fiche, case, depuis, remplacee_le, valeur }),
+            NonLu::Cle { .. } => None,
+        })
+        .collect()
+}
+
+/// Les valeurs a saisir de nouveau de la fiche datee `f` (la fiche `fiche`).
+pub fn a_redire<F: FicheDatee>(f: &F, fiche: &FicheNommee) -> Vec<ValeurARedire> {
+    valeurs_a_redire(non_lus(f, fiche))
 }
 
 /// Les cases de la fiche datee `f` qui portent une valeur illisible (`porte_un_illisible`), chacune une fois.
@@ -3133,10 +3410,18 @@ impl Sexe {
 
 choix! {
     /// S21.G00.30.007.
+    ///
+    /// Nationalité déclarée : la codification UE du salarié (S21.G00.30.013 : 01 France, 02 Union européenne, 03 EEE
+    /// hors Union, 04 reste du monde). Elle se déduit du pays de nationalité de la liste (la case « Nationalité » de la
+    /// fiche), ou se choisit pour un pays hors de la liste (`droit/src/nationalite.rs` : `codification`,
+    /// `codification_ue`, la liste servie, `servir`). Que portent la fiche, la DSN, l'état du personnel.
     pub enum CodeNationalite { Francaise = "01", UnionEuropeenne = "02", HorsUnionEuropeenne = "03", Inconnue = "04" }
 }
 
 choix! {
+    /// Statut : artiste ou technicien ; écrit `artiste`, `technicien`. Que portent la fiche, les sections `par_statut`
+    /// du barème (d'une catégorie aussi), la section d'un effet de seuil, les `statuts` de la réduction générale, le
+    /// `statut` d'une ligne du bordereau et d'une grille des minima (absent : tous).
     pub enum Statut { Artiste = "artiste", Technicien = "technicien" }
 }
 
@@ -3187,6 +3472,9 @@ choix! {
 }
 
 choix! {
+    /// L'artiste stagiaire de la CCNEAC, de 1re ou de 2e année : la case `stagiaire_ccneac` de la fiche du salarié, une
+    /// case du métier : seule une grille qui la nomme l'ouvre, `minima::ParLaGrille`) : ce que lit la condition d'un
+    /// abattement (`SiSalarie`, `AbattementDUneCategorie`.
     pub enum StagiaireCcneac { Premiere = "1", Deuxieme = "2" }
 }
 
@@ -3412,6 +3700,7 @@ impl DebutAnneeHeuresSupplementaires {
 }
 
 choix! {
+    /// Option de l'employeur pour la DFS : une case de sa fiche, une condition de la DFS d'un salarié.
     pub enum OptionDfs { AccordCollectif = "accord_collectif", AccordCse = "accord_cse", AccordIndividuel = "accord_individuel" }
 }
 
@@ -3616,6 +3905,9 @@ pub enum Residence<'a> {
 /// domicile fiscal (4 B, 1, a : « Les personnes qui ont en France leur foyer ou le lieu de leur séjour principal » ;
 /// INFERENCE, ecrite comme telle : l'adresse de residence de la fiche est ce foyer) ; qui habite a l'etranger le dit sur
 /// sa fiche (`ResidenceALEtranger::domicile_fiscal`).
+///
+/// Domicile fiscal d'un salarié, en France ou hors de France : CGI, art. 4 B ; `ChampsSalarie::domicile_fiscal` : hors
+/// de France, ni CSG ni CRDS, sa cotisation maladie, et la retenue à la source au lieu du prélèvement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DomicileFiscal {
     EnFrance,
@@ -3701,7 +3993,8 @@ cases! {
     /// les heures supplementaires deja payees, que le contingent annuel et les paliers annuels d'une convention comptent
     /// (C. trav. L3121-30 et L3121-33, `atelier/reference/sources/code-du-travail/articles-20261110.md`) ; le montant net
     /// des heures en plus deja exonere d'impot sur le revenu (CGI 81 quater : « une limite annuelle égale à 7 500 € »,
-    /// `atelier/reference/sources/code-general-des-impots/articles-20261110.md`). Vide n'est pas zero : un cumul qu'un
+    /// `atelier/reference/sources/code-general-des-impots/articles-20261110.md`) ; le salaire d'apprenti deja laisse non
+    /// imposable (CGI 81 bis). Vide n'est pas zero : un cumul qu'un
     /// calcul lit et que la reprise tait se refuse (`engagement::conges`).
     pub struct CumulsReprise, cles CaseCumulsReprise {
         Date(Jour) = "date" => date,
@@ -3711,6 +4004,8 @@ cases! {
         HeuresSupplementaires(Heures) = "heures_supplementaires" => heures_supplementaires,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         HeuresEnPlusExonerees(Montant) = "heures_en_plus_exonerees" => heures_en_plus_exonerees,
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+        ApprentiNonImposable(Montant) = "apprenti_non_imposable" => apprenti_non_imposable,
     }
 }
 
@@ -3764,6 +4059,11 @@ cases! {
 
 cases! {
     /// Le bloc S21.G00.44 : la compagnie doit-elle la taxe sur les salaires.
+    ///
+    /// Assujettissement à la taxe sur les salaires : ce que la compagnie déclare : sa TVA, la part de ses recettes
+    /// soumise, la franchise, l'association de 1679 A) ; chacune de ses cases est une clé de sa forme, comme celles de
+    /// toute fiche (la macro `cases!`) : celles que le régime montre (`RegimeTaxeSalaires::champs`) et celle qu'ouvre
+    /// le choix « assujettie ».
     pub struct AssujettissementALaTaxe, cles CaseDeLaTaxe {
         Tva(Tva) = "tva" => tva,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
@@ -3790,6 +4090,13 @@ cases! {
     /// (`etablissements`), datee comme toute la configuration : le taux vaut a partir de `depuis` (la date d'effet de la
     /// notification), pour l'annee de cette date (`bareme::taux_atmp_de_l_annee`) ; `provenance` dit qui l'a ecrite,
     /// `notification` celle d'ou elle vient.
+    ///
+    /// Taux AT/MP : la ligne datée de la case : code risque, taux, depuis, provenance, notification ; le barème d'une
+    /// année la porte, `Pile.taux_atmp`, et le refus d'un établissement à part, `Pile.taux_atmp_manque`. Ses formes, à
+    /// leur porte : la notification d'une CARSAT, `envois::retours::TauxAtmpNotifie`, que la seule
+    /// `routes::atmp::recue` fait ligne de la case ; ce qu'un scénario du banc annonce,
+    /// `envois::organismes_simules::TauxAtmpAnnonce` ; la ligne d'un CTP qui prend le taux du barème,
+    /// `droit::organismes::TauxAtDuBareme`, une forme de `organismes-base.json`.
     pub struct TauxAtmp, cles CaseTauxAtmp {
         CodeRisque(crate::bareme::CodeRisqueAt) = "code_risque" => code_risque,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
@@ -4685,6 +4992,14 @@ impl<'de, K: std::hash::Hash + Eq + Deserialize<'de>, F: Deserialize<'de>> Deser
 }
 
 /// `config/salaries.json`.
+///
+/// Mémoire d'une fiche datée : ce que le moteur garde d'une fiche pour lui seul, ni case ni note : la section
+/// `memoires` de `fiche!` ; le matricule donné d'office, `matricule_d_office` ; celle que range `Salaries` ; ce que le
+/// moteur garde d'une fiche pour lui seul, qui n'est ni une case ni une note (la section `memoires` de `fiche!`) : un
+/// champ facultatif de la fiche datée, écrit à plat dans son fichier, absent de la fiche à un jour, de la plate, des
+/// changements et des cases ; seul le moteur la pose (`SorteDeFiche::memoriser`, à la création, ou l'import), et seul
+/// celui qui l'a posée la lit. Aujourd'hui le matricule donné d'office (`matricule_d_office`), que lit
+/// `routes::importation::matricules`.
 pub type Salaries = FichierDeFiches<IdSalarie, FicheSalarieDatee>;
 
 /// `config/spectacles.json`.
@@ -4699,7 +5014,7 @@ pub fn refus_de_fiche_posee(nom: NomDeFiche) -> String {
         NomDeFiche::Salarie => "Les fiches des salariés ne se lisent pas : elles n'ont",
         NomDeFiche::Spectacle => "Les fiches des spectacles ne se lisent pas : elles n'ont",
     };
-    format!("{} pas l'écriture que le logiciel connaît. Le dire au développeur par « Un problème, une idée ? ».", quelles)
+    format!("{} pas l'écriture que le logiciel connaît. Dites-le à l'éditeur par « Un problème, une idée ? ».", quelles)
 }
 
 /// LA LECTURE D'UN FICHIER DE LA CONFIGURATION ECRIT COMME UNE FICHE (les organismes, les rubriques de la compagnie),

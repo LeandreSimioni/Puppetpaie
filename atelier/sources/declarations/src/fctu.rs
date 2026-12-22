@@ -323,8 +323,12 @@ signalement sans elle. Rien n'est ecrit.",
 
     // CCH-11 de S21.G00.62.002 : le motif doit etre autorise pour la nature du contrat (091/092 pas pour un CDD).
     let nat = e.nat()?;
-    if let Some(refus) = nat.motif_rupture_refuse(fin.motif, e.numero_declare()?) {
+    if let Some(refus) = nat.motif_rupture_refuse(fin.motif, e.alternance_en_cours()?.is_some(), e.numero_declare()?) {
         return Err(Echec::impossible(refus));
+    }
+
+    if nat.stage() {
+        return Err(Echec::impossible("Un stage n'a pas de signalement de fin de contrat : sa fin part dans la DSN du mois."));
     }
 
     // La derogation du CDDU (circuit derogatoire, motif 031 d'un contrat infra DSN mensuelle, au calendrier :
@@ -441,6 +445,7 @@ ou un annule.",
     let e = &paie.engagement;
 
     let fin_jour = fin.fin;
+    ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, Some(e.contrat().debut()), [&paie.salarie.id], paie.spectacle.as_ref().map(|s| &s.cle))?;
     let ctx = &ctx.au(&fin_jour)?;
     let orgs = mur::organismes(ctx)?;
     // UNE SEULE FICHE, celle que la DSN mensuelle du mois de la fin lit (`dsn::bar_du`) : la fiche au dernier jour de ce
@@ -448,7 +453,7 @@ ou un annule.",
     // elle, est celle en vigueur au jour de la fin du contrat (`ctx.licence(&fin_jour)`, plus bas).
     let mois_fin = fin_jour.mois_civil();
     let nic = droit::bareme::etablissement_de(&ctx.entreprise_au(&mois_fin.dernier_jour()), &paie.salarie)?;
-    let bar = crate::dsn::bar_du(ctx, &orgs, &nic, mois_fin)?;
+    let bar = crate::dsn::bar_du(ctx, &orgs, &nic, mois_fin, &engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx))?;
     let ent0 = &bar.entreprise.fiche;
     let s = &paie.salarie;
     let constitution = match o.date_constitution {
@@ -534,7 +539,7 @@ ou un annule.",
     }
 
     // ------------------------------------------------------------ S21 individu
-    crate::dsn::bloc_individu(&mut f, s, false)?;
+    crate::dsn::bloc_individu(&mut f, NATURE, s, false, paie.engagement.formation_en_cours()?)?;
     crate::ntt::poser_ntt(&mut f, &ent_l, s, crate::changements_individu::derniere_declaree(ctx, compagnie, &paie.salarie, &fin_jour, departs)?.as_ref())?;
 
     // ------------------------------------------------------------ S21 contrat

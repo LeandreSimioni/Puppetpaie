@@ -9,6 +9,13 @@ macro_rules! marqueurs {
     ($($v:ident = $nom:literal),* $(,)?) => {
         /// UN MARQUEUR qu'un modele peut citer. Il s'ecrit, se lit et se trie par son nom (`nom`) : les clauses d'un
         /// contrat parti, au journal des envois, se rangent dans l'ordre de leurs noms.
+        ///
+        /// Marqueur : un champ qu'un modèle de document cite (`{{employeur.siret}}`) ; aussi une clause d'un contrat
+        /// parti. Une liste du logiciel : il s'écrit, se lit et se trie par son nom (`nom()`). Il est dans `droit` pour
+        /// que la table des natures (`contrats-base.json`, ses mentions obligatoires) le lise à sa porte. Que portent
+        /// une mention d'une nature, les valeurs d'un document, un modèle lu (`documents::marqueurs`), les clauses d'un
+        /// contrat parti au journal des envois (`ContratParti.clauses`, rangées dans l'ordre de leurs noms) ; ce qu'un
+        /// refus ou la liste des champs d'un modèle écrivent entre accolades reste leur texte.
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
         pub enum Marqueur { $($v),* }
 
@@ -96,6 +103,8 @@ marqueurs! {
     SalarieCategorie = "salarie.categorie",
     SoldeInventaire = "solde.inventaire",
     SoldeNet = "solde.net",
+    StageGratification = "stage.gratification",
+    StageHeures = "stage.heures",
     AvenantNumero = "avenant.numero",
     AvenantDateContrat = "avenant.date_contrat",
     AvenantReference = "avenant.reference",

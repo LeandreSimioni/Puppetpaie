@@ -32,7 +32,7 @@ impl Preuve {
 /// La version prete est celle de l'INSTALLATION (`<installation>/logiciel/donnees` = `socle::fichiers::dossier_du_code`).
 #[cfg(not(feature = "atelier"))]
 fn exigee_en_attente() -> R<Option<String>> {
-    let code = socle::fichiers::dossier_du_code().parent().map(std::path::Path::to_path_buf).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le dossier des données livrées n'est dans aucun dossier."))?;
+    let code = socle::fichiers::dossier_du_code().parent().map(std::path::Path::to_path_buf).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Le dossier des données livrées n'est dans aucun dossier.")))?;
     let Some(p) = crate::maj::prete(&code.join(".."))? else { return Ok(None) };
     let (exigee, version) = (p.exigee, p.version);
     if exigee.is_empty() || !version.plus_recente_que(&crate::maj::courante(&code).map_err(|e| e.reclasser(Classe::Illisible))?) {
@@ -154,7 +154,7 @@ pub fn motdepasse_organisme(ctx: &Contexte, service: &str, ouverture: Option<&so
     if !coffre.disponible(service)? {
         // L'organisme se nomme comme l'ecran des mots de passe le nomme (`coffre::SERVICES`).
         let Some(s) = crate::coffre::SERVICES.iter().find(|s| s.nom == service) else {
-            return Err(erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : le service « {} » n'est pas au coffre.", service)));
+            return Err(erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Le service « {} » n'est pas au coffre."), service)));
         };
         return Err(erreur(Classe::Refuse, format!("Le mot de passe {} n'est pas posé : le poser dans Configuration › Mots de passe. Rien n'est parti.", s.libelle)));
     }

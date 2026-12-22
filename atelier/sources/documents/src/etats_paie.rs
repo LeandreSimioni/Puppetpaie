@@ -38,6 +38,9 @@ use crate::tableaux_export::{
 };
 
 /// D'OU VIENNENT LES PAIES D'UN MOIS DES ETATS. Elle ne s'ecrit nulle part.
+///
+/// Origine d'un mois des états : d'où viennent les paies d'un mois qu'un état exporte : la saisie, ou l'import seul
+/// (l'ancien logiciel l'a payé) ; écrite dans aucun fichier ; que porte `Periode.dispo`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OrigineDuMois {
     /// Un mois que la saisie touche.
@@ -1106,7 +1109,7 @@ pub fn livre_des_etats(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &P
 fn premier_nom(lignes: &[LigneLivre], du_cumul: impl Fn(&LigneLivre) -> bool) -> R<String> {
     match lignes.iter().find(|l| du_cumul(l)) {
         Some(l) => Ok(l.salarie.clone()),
-        None => Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un cumul du livre de paie n'a aucune ligne.")),
+        None => Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Un cumul du livre de paie n'a aucune ligne."))),
     }
 }
 
@@ -1771,6 +1774,9 @@ fn titre_de_l_assiette(a: Assiette) -> &'static str {
         Assiette::HeuresEnPlus => "Heures en plus",
         Assiette::HeuresEnPlusHeures => "Heures en plus (nombre)",
         Assiette::HeuresEnPlusExonere => "Heures en plus, net exonéré",
+        Assiette::ApprentiExonere => "Apprenti, part exonérée",
+        Assiette::ApprentiNonImposable => "Apprenti, net non imposable",
+        Assiette::ApprentiSansTaxes => "Apprenti, brut hors taxes sur les salaires et d'apprentissage",
         Assiette::IjSubrogeesNettes => "IJ subrogées nettes",
         Assiette::IjSubrogeesAssiettePas => "IJ subrogées, assiette PAS",
     }

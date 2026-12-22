@@ -90,6 +90,11 @@ fn lue_du<G: Grandeur>(d: Decimal) -> Result<G, String> {
 
 /// UNE GRANDEUR QUI N'EST PAS NULLE : un diviseur que la division prend sans refus (`MontantUnitaire::par_jour`). Elle
 /// se lit d'une grandeur, `None` quand elle est nulle (`de`), ou se fixe d'un texte (`Jours::non_nuls`).
+///
+/// Grandeur non nulle : un diviseur dont la forme tient qu'il n'est jamais nul : des jours ouvrables lus non nuls,
+/// `NonNul::de` ; les jours de la semaine de 5 ou de 6 jours d'un artiste de la 3097, qu'un texte fixe,
+/// `Jours::non_nuls` ; montant unitaire / jours non nuls = montant unitaire, sans refus : `MontantUnitaire::par_jour`,
+/// la seule division d'un montant unitaire par des jours.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NonNul<G: Grandeur>(G);
 
@@ -248,21 +253,142 @@ macro_rules! sorte_de_grandeur {
 }
 
 grandeurs! {
+    // Montant : les indemnités de rupture aussi : salaire de référence × mois de salaire, au centime,
+    // `droit::clauses`, `droit::permanents` ; une somme en euros, au centime ; une case tapée d'une charge est sa
+    // grandeur, lue tapée à la porte de la route, pas un texte. **Le nombre tapé** (Léandre, 16/11) : « les gens
+    // tapent n'importe quoi et après on convertit automatiquement ; ce qui est affiché, c'est ce qui a été converti ;
+    // un chiffre solide, pas du texte ». Une seule conversion, celle de la route (`socle::grandeurs::lu::tapee`),
+    // jamais une copie ailleurs : la virgule ou le point séparent les décimales, seule l'espace sépare les milliers («
+    // 1.500 » vaut 1,5 ; « 1 500 », mille cinq cents), le signe de l'unité se tolère à la fin ; tout le reste se
+    // refuse en nommant la case, dans la phrase de la route (`socle::forme::case_refusee`, la seule phrase : « Taux
+    // AT/MP : « 1 5 » ne se lit pas : … », la case nommée comme l'écran la montre). Ce qu'on garde et ce qu'on affiche
+    // est la grandeur convertie ; `engagement::ligne::AuMontant` et `EnPourcentage` sont des lignes de paie, pas des
+    // montants. L'arrondi au centime est un seul, `Montant::au_centime` (la moitié vers le haut, deux décimales
+    // écrites).
     Montant, ["€"], "un montant en euros", "UN MONTANT : une somme en euros (`1512.40`).", fractionnable;
+    // Taux : un pourcentage appliqué à une base (le solde de la taxe d'apprentissage se lit dans la forme
+    // `droit::forme_bareme::SoldeTaxeApprentissage`) ; le taux de PAS est sa notion à lui, `droit::pas::TauxDePas`. La
+    // majoration d'une heure en plus est un taux (« une majoration de salaire de 25 % », L3121-36) : le taux horaire
+    // majoré est le taux horaire × (100 % + majoration) ; ce n'est ni le multiplicateur d'une assiette (un
+    // coefficient) ni la majoration de la caisse des congés.
     Taux, ["%"], "un taux en pourcent", "UN TAUX : un pourcentage applique a une base, ecrit en pourcent comme la norme et les baremes (`6.90` : 6,90 %).", fractionnable;
+    // Quantité : Léandre, 17/11 : « 1,5 cachet, ça n'existe pas » ; `Fractionnable`, toutes les autres ; `du_decimal`,
+    // `socle::forme::Nombre::grandeur` ; des cachets ne se comptent qu'en entiers : chaque porte d'une grandeur refuse
+    // des cachets à virgule en nommant la case, et seule une grandeur qui se fractionne se prend d'un décimal sans
+    // refus ; la quantité imprimée d'une ligne de cachets se lit par `socle::forme::Nombre::cachets` ; des heures, des
+    // cachets, des jours : trois grandeurs indépendantes ; aujourd'hui aussi `i64`. La quantité d'une ligne de paie
+    // (`QuantiteDeLigne`) est dans l'unité que dit sa rubrique (`droit::catalogue::Unite` : heures, cachets, jours,
+    // services, semaines, part du mois, unités d'un forfait ; une ligne au montant compte 1, et paie son montant
+    // quelle que soit l'unité, `PaiementDeLigne::une_fois`) : elle s'écrit dans son unité, par sa forme (`{"cachets":
+    // "2"}`), la charge comme le fichier, et la porte d'une ligne saisie la range dans l'unité de sa rubrique
+    // (`LigneDonnee::ranger`) ; quantité × montant unitaire = montant. Une ligne en pourcentage n'a pas de quantité :
+    // elle paie une part de sa base en euros (`PaiementDeLigne::Base`, `EnPourcentage.base`). Une ligne que le moteur
+    // compose porte ce qu'elle paie (`PaiementDeLigne`, sa quantité et son taux) : une rubrique en pourcentage donne
+    // une base et la part qu'elle en paie, toute autre une quantité et un montant unitaire (`PaiementDeLigne::de`) ;
+    // une ligne composée d'une rubrique en pourcentage a la forme d'une ligne en pourcentage
+    // (`LignePaie::en_pourcentage`), et la saisie d'une rubrique dit une base et un pourcentage si, et seulement si,
+    // son unité est le pourcentage (`FormeSaisie::de`) ; l'abonnement de transport se lit comme une ligne de cachet,
+    // sa part remboursée sous la quantité, son prix sous le taux (`FormeSaisie::Abonnement`, `FormeSaisie::colonne`).
+    // Une ligne importée n'est pas une ligne de paie : rattachée à sa rubrique, elle garde le montant que son bulletin
+    // dit (`calcul::LigneRattachee`), qui ne se recompose pas ; sa quantité et son taux imprimés se lisent dans
+    // l'unité de sa rubrique (`PaiementDeLigne::imprime`).
+    //
+    // Heures du mois : la durée légale d'un mois à temps plein, 151,67 h : la quotité de référence d'une nature,
+    // `quotite_reference_defaut` ; celle sur laquelle une convention ramène ses mensuels à l'heure,
+    // `droit::minima::Convention.heures_mensuelles`, et une grille au mois sa valeur,
+    // `droit::minima::Grille.heures_du_mois` ; une grille ne dit ses heures que dans la grandeur de son unité,
+    // `droit::minima::table` refuse l'autre clé ; un mensuel sur les heures du mois : `MontantUnitaire::par_heure`, au
+    // centime le plus proche dans toute convention, `engagement::minima` ; dites dans une phrase en heures et minutes,
+    // « 151 h 40 », par `socle::texte::heures_et_minutes`.
+    //
+    // Durée du travail imprimée : l'en-tête d'un bulletin, « Durée du travail : 151,67 h » : le nombre d'heures de
+    // travail auquel le salaire se rapporte, C. trav. R. 3243-1, 5° ; la comparaison et l'effectif repris la prennent
+    // pour les heures par mois du contrat d'un salarié au mois, d'un mois payé entier et sans DSN
+    // (`engagement::ecarts::couvre_le_mois`) : une inférence, le texte ne dit que les heures du salaire payé ; lue par
+    // la table de lecture, `import::bulletin_lu::BulletinLu.duree_du_travail`, gardée dans la paie importée,
+    // `engagement::importe::PaieVersee.duree_du_travail`.
     Heures, ["h"], "un nombre d'heures", "DES HEURES : une quantite d'heures (`151.67`).", fractionnable;
     Cachets, [], "un nombre de cachets", "DES CACHETS : un nombre entier de cachets (`2`) ; chaque porte refuse un nombre a virgule (`lue`), et aucune operation n'en fait un.", entiere;
     Jours, [], "un nombre de jours", "DES JOURS : une quantite de jours (`4.92`).", fractionnable;
+    // Coefficient : la part de mois de salaire qu'un barème donne par année d'ancienneté aussi, `droit::clauses`,
+    // `droit::permanents` ; la part faite que montre une barre, de 0 à 1 : la mise à jour reçue,
+    // `maj::EtatDeLaRecherche`, la sauvegarde du Drive vérifiée, `ouverture::Etape` ; un multiplicateur sans unité, ni
+    // taux ni montant (l'abattement de la CSG, le multiplicateur de l'assiette d'un employeur affilié à une caisse de
+    // congés, `majoration_conges_115` et `_110` du barème, 1,115, le coefficient de la réduction générale, la part du
+    // mois payée, la part de sa base qu'une ligne en pourcentage paie, la part reçue d'une mise à jour, la part
+    // salariée d'une répartition de la tranche 1) ; montant × coefficient = montant ; la part du mois × le salaire
+    // mensuel (un montant unitaire) = montant ; une valeur livrée qu'un gabarit des conseils cite se met à l'échelle
+    // d'un coefficient, ou s'y divise (`*12`, `/31` : montant, montant unitaire, taux ou coefficient × coefficient, et
+    // ÷ un coefficient non nul, `NonNul<Coefficient>` : la grandeur gardée). Il s'arrondit par une fonction par règle
+    // (`au_dix_millieme`, la moitié vers le haut ; `a_decimales`, la moitié au pair) ; ses quatre décimales s'écrivent
+    // à part (`socle::grandeurs::decimales_ecrites`).
     Coefficient, [], "un nombre", "UN COEFFICIENT : un multiplicateur sans unite, ni taux ni montant (l'abattement de la CSG `0.9825`).", fractionnable;
+    // Montant unitaire : des euros par unité (par heure, par cachet, par jour) : le taux d'une ligne de paie qui se
+    // paie à l'unité (`TauxDeLigne::ParUnite`), le plafond de la sécurité sociale horaire, le SMIC horaire, un minimum
+    // conventionnel et chaque valeur des grilles des minima (`droit::minima::Minimum`, par heure, par cachet, par
+    // service, par journée, par semaine, par mois), la limite d'exonération d'une nuitée ou d'un repas au barème
+    // (`forme_bareme::FraisParZone`, `FraisDeRepas`, `LogementEtRepas`, celle d'une restauration sur le lieu de
+    // travail, `FraisDeRestauration`, et celle de l'hébergement provisoire d'une mobilité, par jour,
+    // `HebergementProvisoire`) ; quantité × montant unitaire = montant. Les frais à l'étranger se comptent jour par
+    // jour en grandeurs : les unités d'un jour (`Unites::reparties_sur`), ce que la ligne paie un jour (unités ×
+    // montant unitaire), l'écart au-dessus de la limite (un montant) et son prix par unité (`Montant::par_unite` :
+    // montant / unités = montant unitaire). - Une grandeur qu'un texte fixe s'écrit par son écriture constante, au
+    // socle, jamais par `du_decimal` : `Montant::euros`, `Taux::points`, `Taux::centiemes_de_point`,
+    // `Taux::milliemes_de_point`, `Coefficient::entier_fixe`, `Coefficient::dixiemes`, `Coefficient::centiemes`,
+    // `Coefficient::dix_milliemes`, `Heures::fixes`, `Heures::centiemes`, `Jours::fixes`, `Effectif::personnes`, et
+    // les constantes nommées (`ZERO`, `UN`, `Heures::UNE`…) ; une grandeur qu'un exemple d'un test écrit se lit de son
+    // texte (`socle::grandeurs::lu::en_texte`). - Chaque grandeur porte un décimal exact, son échelle gardée ; il n'en
+    // sort qu'au socle, par ses écritures et ses lectures (`grandeurs::decimal`, interne au socle) : hors du socle, il
+    // ne se nomme pas. Ses écritures sont les modules de `socle::grandeurs::ecrit` (`texte`, `court`, `centimes`,
+    // `sans_zero`, `entier`, et `en_centimes`, la zone d'un format comptable), dits par l'attribut serde du champ ; la
+    // case d'un état porte la grandeur elle-même (`documents::tableaux_export::Val`, une forme), posée une fois par sa
+    // colonne, qui dit ce qu'elle reçoit (une colonne totalisée, la seule grandeur que son total additionne : `Recoit`
+    // ; un cumul se fait avant, sur des grandeurs, `etats_paie::CumulDuLivre`), écrite à chacune de ses portes (le
+    // texte, le JSON, la feuille du classeur, `classeur::Feuille::nombre`, qui prend la grandeur) ; case d'une fiche
+    // (`fiche!`, ses listes datées), elle s'écrit en nombre JSON par `socle::ecriture::EcritureDeCase` (les heures du
+    // forfait d'une rubrique, son plafond de cachets par mois). Le modèle : `engagement::heures_en_plus::Suites` et la
+    // route `regularisations`. La DSN écrit un montant, un taux et une quantité par `socle::grandeurs::ecrit::norme`
+    // (`montant` : au centime, jamais « -0.00 » ; `taux` : ses décimales, la moitié au pair, toutes écrites ;
+    // `quantite` : au centième, la moitié vers le haut, jamais « -0.00 »). Un taux se calcule par `Taux::au_pair` ;
+    // son échelle ne se pose qu'à l'écriture, par la seule écriture des décimales d'une grandeur,
+    // `socle::grandeurs::decimales_ecrites` (une écriture, pas un arrondi : la case d'un état, le coefficient de la
+    // réduction générale ; un taux de PAS par `aux_centiemes`, qui refuse plus fin que le centième). Dans une phrase,
+    // une grandeur s'écrit par `socle::texte`, une fonction par écriture, qui prend la grandeur : `euros` (« 1 234,50
+    // € »), `pourcent` (« 1,50 % »), `virgule` (sans zéro inutile, « 151,67 »), `a_virgule` (son échelle gardée, «
+    // 12,50 » ; aussi la case d'un état ou d'un CSV à la française), `par_milliers` et `par_milliers_a` (ce qu'un
+    // conseil cite, « 4 005 », « 46,07 »), `heures_et_minutes` (« 151 h 40 ») ; un compte, `compte` ; une ancienneté,
+    // ses mois dits (`Anciennete::mois_dits`, `mois_dits_au_dixieme`) ; la quotité d'un contrat,
+    // `QuotiteDuContrat::dite`.
     MontantUnitaire, ["€"], "un montant en euros", "UN MONTANT UNITAIRE : des euros par unite (par heure, par cachet, par jour : `1.50`) ; le « taux » d'une ligne de paie, le plafond ou le SMIC horaire.", par_unite;
     Services, [], "un nombre de services", "DES SERVICES : une quantite de services de repetition (`14`).", fractionnable;
     Semaines, [], "un nombre de semaines", "DES SEMAINES : une quantite de semaines (`2`).", fractionnable;
     Unites, [], "un nombre d'unités", "DES UNITES : le compte d'un forfait (`3` repas a 15 €).", fractionnable;
+    // Heures par unité : les heures d'un service, d'un cachet, d'un forfait : 14 services de 4 h ; le `heures` d'une
+    // ligne, le `heures_forfait` d'une rubrique ; les heures d'une grille des minima qui paie la semaine, la journée
+    // ou l'heure, `droit::minima::Grille.heures_par_unite`, et la semaine d'une convention, 35 h, 31,5 h, 40 h ;
+    // quantité × heures par unité = `Heures`, au centième d'heure : `QuantiteDeLigne::heures` ; le prix d'une unité
+    // sur ses heures, `MontantUnitaire::par_heure_de_l_unite`.
     HeuresParUnite, ["h"], "un nombre d'heures", "DES HEURES PAR UNITE : les heures d'un service, d'un cachet, d'un forfait (`4` : 14 services de 4 h) ; quantite x heures par unite = heures.", fractionnable;
+    // Jours par semaine : un rythme : « 1 jour par semaine calendaire » d'ancienneté, un préavis d'une convention,
+    // `clauses::TranchePreavis.jours_par_semaine` ; semaines × jours par semaine = `Jours`.
     JoursParSemaine, [], "un nombre de jours par semaine", "DES JOURS PAR SEMAINE : un rythme, les jours que chaque semaine donne (`1` : « 1 jour par semaine calendaire » d'anciennete, un preavis d'une convention) ; semaines x jours par semaine = jours.", fractionnable;
+    // Effectif, un nombre de personnes, éventuellement moyen : celui que l'Urssaf calcule, A01 à A07 du 118 ; les
+    // bénéficiaires, les manquants et l'ECAP de l'OETH ; les alternants de la CSA ; un seuil d'effectif d'un texte,
+    // d'un barème ou d'une ligne du bordereau ; effectif × taux = effectif, effectif × coefficient = effectif,
+    // effectif / effectif = coefficient, effectif × montant unitaire = montant ; une moyenne, `reparti_sur` ; écrit en
+    // 13.003 et dans le 118 que le banc rend par `norme::quantite` ; R. 130-1 le compte par `droit::effectif`, des DSN
+    // déposées pour le banc, `envois::organismes_simules`, des paies reprises pour « Pour démarrer »,
+    // `engagement::effectif_repris`, chaque jour d'une personne une part, un `Coefficient`.
     Effectif, [], "un nombre de personnes", "UN EFFECTIF : un nombre de personnes, eventuellement moyen (`11.42`) : celui que l'Urssaf calcule, les beneficiaires de l'OETH, les alternants de la CSA, un seuil d'effectif.", fractionnable;
+    // Montant en devise : une somme dans la monnaie de son lieu, sa monnaie dite à côté,
+    // `droit::missions::CodeMonnaie` : l'indemnité journalière de mission d'un lieu à l'étranger,
+    // `droit::missions::Indemnite` ; montant en devise × taux de change = montant.
     MontantEnDevise, [], "un montant dans sa monnaie", "UN MONTANT EN DEVISE : une somme dans la monnaie de son lieu, qui n'est pas forcement l'euro (`120` dollars : l'indemnite journaliere de mission d'un lieu a l'etranger) ; sa monnaie se dit a cote (`droit::missions::CodeMonnaie`).", fractionnable;
+    // Taux de change : des euros pour une unité d'une monnaie : le taux de chancellerie d'une monnaie pour un lieu,
+    // `change.csv` ; `TauxDeChange::UN` : l'euro.
     TauxDeChange, [], "un taux de change", "UN TAUX DE CHANGE : des euros pour une unite d'une monnaie (`0.92` : le taux de chancellerie d'une monnaie pour un lieu) ; montant en devise x taux de change = montant.", fractionnable;
+    // Minutes : une durée qu'un texte dit en minutes : la pause d'une journée de travail,
+    // `droit::clauses::PauseDuJour` ; des heures s'y comptent exactement, `Heures::en_minutes`.
     Minutes, [], "un nombre de minutes", "DES MINUTES : une duree en minutes (`20` : la pause d'une journee de travail de six heures, C. trav. L. 3121-16) ; des heures s'y comptent exactement (`Heures::en_minutes`), sans le tiers d'heure qu'un decimal n'ecrit pas.", fractionnable;
 }
 

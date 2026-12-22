@@ -148,7 +148,7 @@ fn versions_du_signalement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, t
         let m = d.individus.get(c.individu).and_then(|i| i.code_salarie.as_ref()).ok_or_else(|| {
             erreur(
                 Classe::DefautDuLogiciel,
-                format!("Défaut du logiciel : le signalement cite le contrat {} sans le matricule de son salarié (S21.G00.30.019) : le signaler au développeur.", numero),
+                format!(socle::du_logiciel!("Le signalement cite le contrat {} sans le matricule de son salarié (S21.G00.30.019)."), numero),
             )
         })?;
         cites.push((m, numero));
@@ -190,7 +190,7 @@ impl MatriculesEcrits {
         match trace.nature {
             N::SignalementArret | N::SignalementReprise => {
                 let jour = trace.evenement().ok_or_else(|| {
-                    erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la trace d'un signalement d'arrêt ou de reprise ne dit pas son dernier jour travaillé (S21.G00.60.002) : le signaler au développeur.")
+                    erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("La trace d'un signalement d'arrêt ou de reprise ne dit pas son dernier jour travaillé (S21.G00.60.002)."))
                 })?;
                 Ok(MatriculesEcrits::DuJour(ctx.au(&jour)?))
             }
@@ -210,7 +210,7 @@ impl MatriculesEcrits {
             }
             N::Mensuelle | N::Substitution | N::SignalementDpae => Err(erreur(
                 Classe::DefautDuLogiciel,
-                format!("Défaut du logiciel : une déclaration de nature {} se dépose comme un signalement : le signaler au développeur.", trace.nature.code()),
+                format!(socle::du_logiciel!("Une déclaration de nature {} se dépose comme un signalement."), trace.nature.code()),
             )),
         }
     }
@@ -475,7 +475,7 @@ fn deposer<T>(
     let mut tapee: Option<Preuve> = None;
     // Le fichier designe avant la frappe du mot de passe : rien n'est parti entre-temps, il ne se refabrique pas.
     let mut designe: Option<PathBuf> = None;
-    let sans_suite = || erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la suite du dépôt est déjà faite.");
+    let sans_suite = || erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("La suite du dépôt est déjà faite."));
     // Ce que la marche d'apres les bilans a prepare, qui se suit comme ce que prepare un tour.
     let mut apres_les_bilans: Option<(PathBuf, Preparation)> = None;
     loop {
@@ -513,7 +513,7 @@ fn deposer<T>(
                 tapee = Some(crate::guichet::taper(&racine, &demande)?);
                 designe = Some(fichier);
             }
-            Preparation::ATaper { .. } => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le mot de passe tapé ne prouve pas l'acte.")),
+            Preparation::ATaper { .. } => return Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Le mot de passe tapé ne prouve pas l'acte."))),
             Preparation::ALaBoite(apres) => apres_les_bilans = Some((fichier, apres.finir(escalier, |e, _| Err(e))?)),
         }
     }
@@ -684,7 +684,7 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
         let change = if trace.est_signalement() {
             None
         } else {
-            crate::etapes::Moteur::nouveau(ctx, compagnie).paie_changee_depuis_l_ecriture(le_mois, &chemin, crate::redire::preuve(ctx)?)?
+            crate::etapes::Moteur::nouveau(ctx, compagnie).paie_changee_depuis_l_ecriture(le_mois, &chemin)?
         };
         if let Some(c) = change {
             return Err(erreur(
@@ -859,7 +859,7 @@ fn suivre_la_dpae<T>(escalier: &Escalier, fichier: PathBuf, postee: Postee, preu
         };
         // Les embauches que la copie agrafee declare ; sans elles, les demandes ne s'examinent pas, et la DPAE partie le dit.
         let Some(dpae) = fait.ligne.dpae() else {
-            let defaut = "Défaut du logiciel : le dépôt d'une DPAE n'a pas noté de DPAE.";
+            let defaut = socle::du_logiciel!("Le dépôt d'une DPAE n'a pas noté de DPAE.");
             noter_la_demande_restee(&racine, mode, None, fait.mois, defaut);
             fait.suites.push(format!("{} {}", DEMANDES_NON_EXAMINEES, defaut));
             return puis(Ok(ctx), &fichier, fait).map(Ensuite::Fait);
@@ -1074,6 +1074,11 @@ pub(crate) fn preparer_les_demandes(ctx: &Contexte, mois: Mois, paies: R<Vec<eng
 
 /// LES DEMANDES DE TAUX QUI PARTENT L'UNE APRES L'AUTRE (`preparer_les_demandes`, `deposer_les_demandes`) : celles qui
 /// restent, et ce qu'on en sait deja.
+///
+/// Demandes de taux de PAS qui partent l'une après l'autre : celles qui restent, ce qu'on en sait déjà) ; une demande
+/// écrite qui attend de partir (sa ligne, son fichier, le nom de son salarié) ; ce que la marche de la suite d'une DPAE
+/// laisse (ce que l'appelant a rendu, ou les demandes à faire partir) ; ce qu'un tour de dépôt laisse (le dépôt joué
+/// fini, ou ce que sa préparation a rendu.
 pub(crate) struct Demandes {
     /// Le dossier de la compagnie : une demande qui ne peut pas conclure sur la compagnie s'y note restee.
     racine: PathBuf,
@@ -1287,18 +1292,10 @@ fn paies_des_embauches(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois:
     let departs = envois::journal::lu(&ctx.racine)?.departs;
     // Un mois sans engagement valide n'a aucune embauche declaree.
     let saisie = engagement::etats::saisie_des_valides(ctx, mois, &departs)?;
-    let declaree = |p: &engagement::calcul::Paie| {
-        embauches.iter().any(|e| e.salarie == p.salarie.id && e.numero.as_ref() == p.engagement.numero.as_ref())
-    };
-    let mut paies = Vec::new();
-    let engagements = saisie.map(|data| engagement::engagements_de_la_saisie(ctx, compagnie, &data)).transpose()?;
-    for e in engagements.into_iter().flatten() {
-        let p = engagement::embauche(ctx, compagnie, &e)?;
-        if declaree(&p) {
-            paies.push(p);
-        }
-    }
-    Ok(paies)
+    let Some(mut data) = saisie else { return Ok(Vec::new()) };
+    // Seules les siennes se lisent : une autre carte du mois qui ne se lit pas ne les ferme pas.
+    data.engagements.retain(|c| embauches.iter().any(|e| c.salarie.as_ref() == Some(&e.salarie) && e.numero.as_ref() == c.numero.as_ref()));
+    engagement::engagements_de_la_saisie(ctx, compagnie, &data)?.iter().map(|e| engagement::embauche(ctx, compagnie, e)).collect()
 }
 
 /// LES PAIES A VENIR DE `salarie`, vues comme des embauches (`engagement::embauche`, comme `paies_des_embauches`) : ses
@@ -1309,9 +1306,9 @@ pub(crate) fn paies_a_venir_du_salarie(ctx: &Contexte, compagnie: &VariablesDeLa
     let present = engagement::etats::mois_present(ctx);
     let mut paies = Vec::new();
     for mois in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|m| *m >= present) {
-        let saisie = engagement::etats::saisie_des_valides(ctx, mois, &departs)?;
-        let engagements = saisie.map(|data| engagement::engagements_de_la_saisie(ctx, compagnie, &data)).transpose()?;
-        for e in engagements.into_iter().flatten().filter(|e| e.salarie == *salarie) {
+        let Some(mut data) = engagement::etats::saisie_des_valides(ctx, mois, &departs)? else { continue };
+        data.engagements.retain(|c| c.salarie.as_ref() == Some(salarie));
+        for e in engagement::engagements_de_la_saisie(ctx, compagnie, &data)? {
             paies.push(engagement::embauche(ctx, compagnie, &e)?);
         }
     }

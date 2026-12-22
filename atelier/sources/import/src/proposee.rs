@@ -19,12 +19,18 @@ pub const A_COMPLETER: &str = "A COMPLETER";
 pub fn de<P: FicheSaisie, T: Serialize + ?Sized>(t: &T) -> R<(P, Vec<FauteDeCase>)> {
     match socle::ecriture::en_objet(t) {
         Some(o) => P::lire_cases(&o),
-        None => Err(socle::echec::refus(format!("La fiche {} que l'import compose ne s'écrit pas en objet : le signaler au développeur.", P::NOM))),
+        None => Err(socle::echec::refus(format!(socle::du_logiciel!("La fiche {} que l'import compose ne s'écrit pas en objet."), P::NOM))),
     }
 }
 
 /// UNE FICHE QUE L'IMPORT PROPOSE : celle de l'entreprise, d'un salarie ou d'un spectacle, typee. Elle s'ecrit comme sa
 /// fiche, a plat, ses cases dans l'ordre de sa forme puis ses notes.
+///
+/// Fiche proposée : par l'import, l'une des trois, typée ; la fiche que l'import propose, de l'entreprise, d'un salarié
+/// ou d'un spectacle, typée, lue des formes des pièces par la porte d'une fiche saisie (`import::proposee::de`,
+/// `lire_cases`) ; écrite à plat comme sa fiche. Que portent une fiche de la réponse de l'import
+/// (`FicheImportee.donnees`, ses cases sans ses notes), une fiche que l'import crée (`ACreer`, avec les fautes de ses
+/// pièces, qui se redisent après son écriture tant que leur case reste vide) ou complète (`ACompleter`).
 #[derive(Debug, Clone, PartialEq)]
 pub enum FicheProposee {
     Entreprise(ChampsEntreprise),
@@ -134,5 +140,5 @@ impl FicheProposee {
 
 /// Deux fiches proposees de sortes differentes, qu'on voulait reunir : une faute du logiciel, qui se dit.
 pub fn deux_sortes(a: NomDeFiche, b: NomDeFiche) -> socle::echec::Echec {
-    socle::echec::refus(format!("L'import réunit une fiche {} et une fiche {} : le signaler au développeur.", a, b))
+    socle::echec::refus(format!(socle::du_logiciel!("L'import réunit une fiche {} et une fiche {}."), a, b))
 }

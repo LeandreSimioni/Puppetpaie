@@ -45,10 +45,9 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     route: Route::SimulerUnePaie,
     geste: "Simuler la paie d'un intermittent du spectacle, sans compagnie.",
     charge: &ChargeSimulerUnePaie::CHARGE,
-    exemple: r#"{"rubrique": "cachet", "quantite": 2, "montant": 140, "mois": "2026-12"}"#,
-    rend: "phrase (le net, le brut et le coût ; sans calcul, ce qui manque), cases (dans l'ordre où elles se montrent, chacune sa valeur, la valeur prise quand elle est vide (prerempli), ses choix, et sous elle ce qui ne s'y lit pas), refus (le calcul refusé : ce qu'il faut corriger), chiffres [net (avant impôt), brut, cout, impot et net_apres_impot (seulement quand le taux d'impôt est dit) ; chacun montant et dit], barres [net, salariales, patronales : la somme des trois est le coût], detail [familles (par total décroissant) [famille, salariale, patronale, total], net (le salaire net), en_tout [salariale, patronale, total (le coût)]], suppose (chaque supposition, une phrase), droits [cachets, heures, phrase]",
+    exemple: r#"{"rubrique": "cachet", "quantite": 2, "montant": 140, "mois": "2026-12", "en_clair": false}"#,
+    rend: "phrase (le net, le brut et le coût ; sans calcul, ce qui manque), cases (dans l'ordre où elles se montrent, chacune sa valeur, la valeur prise quand elle est vide (prerempli), ses choix, et sous elle ce qui ne s'y lit pas), refus (le calcul refusé : ce qu'il faut corriger), chiffres [net (avant impôt), brut, cout, impot et net_apres_impot (seulement quand le taux d'impôt est dit) ; chacun montant et dit], barres [net, salariales, patronales : la somme des trois est le coût], detail [familles (par total décroissant) [famille, salariale, patronale, total], net (le salaire net), en_tout [salariale, patronale, total (le coût)]], bulletin (avec en_clair coché : le bulletin en clair de la paie, le tableau de la boîte « Voir le bulletin » : ses colonnes et ses rangées, chaque cotisation avec sa base, ses taux, ses parts et dans son « i » le texte qui fonde son taux, puis le bas du bulletin, l'impôt quand son taux est dit), suppose (chaque supposition, une phrase), droits [cachets, heures, phrase]",
     refus: &[OPERATION],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 120,
     ecran: Ecran::Lecture,
@@ -57,6 +56,17 @@ pub const ROUTES: &[Fiche] = &[Fiche {
 charge! {
     /// La charge de `simuler-une-paie` : la rubrique, la quantite et le montant d'une unite, seuls necessaires ; le reste
     /// (« Plus de précisions ») vide prend la valeur que la route dit (`suppose`).
+    ///
+    /// La simulation d'une paie d'un intermittent, sans compagnie : route `simuler-une-paie`, ticket #903, la page
+    /// `atelier/site/simulateur/`) : sa charge (la rubrique, la quantité, le montant, et « Plus de précisions ») et la
+    /// liste longue qu'elle ouvre (les métiers d'une convention) ; la réponse entière ; un montant tel qu'il se compte
+    /// et se lit ; les chiffres (le net avant impôt, le brut, le coût, l'impôt et le net après impôt quand le taux est
+    /// dit) ; les deux barres (le net, les cotisations salariales et patronales) ; le détail par famille de cotisations
+    /// du barème et la ligne « En tout » ; le bulletin en clair, quand la charge le demande ; ce que la paie compte
+    /// pour les droits d'un intermittent ; ce que la charge dit, tel que le calcul le prend, et les phrases sous chaque
+    /// case ; ce que le calcul rend (la paie, son refus, ou ce qui manque pour le faire ; `ListeOuverte` ;
+    /// `PaieSimulee` ; `MontantDit` ; `ChiffresDeLaPaie` ; `BarresDeLaPaie` ; `DetailDeLaPaie` ; `PartDUneFamille` ;
+    /// `EnTout` ; `DroitsDeLaPaie` ; `SaisieSimulee` ; `PhrasesSousLesCases` ; `IssueDeLaSimulation` ; `PaieMontree`.
     #[derive(Debug)]
     struct ChargeSimulerUnePaie {
         rubrique: Option<CodeDeRubrique> = legende("Rubrique", "la rubrique de salaire de la ligne (un cachet, une heure, une journée, un service), parmi les choix de la case").rendue(),
@@ -73,6 +83,7 @@ charge! {
         effectif: Option<Effectif> = legende("Effectif", "le nombre de salariés de la compagnie, le même depuis au moins cinq ans ; vide : moins de onze"),
         code_postal: Option<CodePostal> = legende("Code postal du siège", "vide : hors Alsace-Moselle ; à partir de onze salariés, il dit la commune du siège"),
         commune: Option<CodeInsee> = legende("Commune du siège", "parmi les communes du code postal, quand il en a plusieurs").rendue(),
+        en_clair: bool = legende("Le bulletin en clair", "coché : la paie se rend aussi en bulletin, ligne par ligne, chaque cotisation avec sa base, ses taux, ses parts et le texte qui fonde son taux ; décoché : le détail par famille seul"),
         ouvrir: Option<ListeOuverte> = legende("Ouvrir", "la liste qu'on ouvre (metiers : la case Métier rend tous ses choix) ; absente : une liste longue ne rend que ce qui y est choisi"),
     }
 }
@@ -135,6 +146,9 @@ pub(crate) struct PaieSimulee {
     pub barres: Option<BarresDeLaPaie>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub detail: Option<DetailDeLaPaie>,
+    /// Le bulletin en clair de la paie (`documents::bulletin_en_clair`), quand la charge le demande (`en_clair`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bulletin: Option<socle::ecran::TableauRendu>,
     pub suppose: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub droits: Option<DroitsDeLaPaie>,
@@ -259,7 +273,7 @@ pub fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
 fn champ(nom: &'static str) -> R<crate::catalogue::Champ> {
     match ChargeSimulerUnePaie::CHARGE.champs.iter().find(|c| c.champ.nom == nom) {
         Some(c) => Ok(c.champ),
-        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la charge de simuler-une-paie n'a pas de champ {}.", nom))),
+        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La charge de simuler-une-paie n'a pas de champ {}."), nom))),
     }
 }
 
@@ -276,7 +290,7 @@ fn ce_qu_il_faut_y_mettre(cle: &str, ecrit: Option<&str>) -> R<String> {
         .champs
         .iter()
         .find(|c| c.champ.nom == cle)
-        .ok_or_else(|| socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la case {} de simuler-une-paie n'a pas de libellé.", cle)))?;
+        .ok_or_else(|| socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La case {} de simuler-une-paie n'a pas de libellé."), cle)))?;
     let negatif = ecrit.is_some_and(|x| x.starts_with('-') || x.starts_with('−'));
     let quoi = match &c.champ.forme {
         Forme::Nombre | Forme::Montant | Forme::Taux if negatif => "un nombre positif.",
@@ -448,10 +462,10 @@ fn simuler(inst: &Path, s: socle::forme::SaisieDouce<ChargeSimulerUnePaie>) -> R
     Ok(match resultat {
         IssueDeLaSimulation::Faite(f) => {
             let phrase = socle::phrase!("Net {}, brut {}, coût {}.", f.chiffres.net.dit, f.chiffres.brut.dit, f.chiffres.cout.dit);
-            PaieSimulee { phrase, cases, refus: None, chiffres: Some(f.chiffres), barres: Some(f.barres), detail: Some(f.detail), suppose, droits: f.droits }
+            PaieSimulee { phrase, cases, refus: None, chiffres: Some(f.chiffres), barres: Some(f.barres), detail: Some(f.detail), bulletin: f.bulletin, suppose, droits: f.droits }
         }
-        IssueDeLaSimulation::Refusee(r) => PaieSimulee { phrase: Phrase::fixe("La paie ne se calcule pas : corrigez ce qui est dit."), cases, refus: Some(r), chiffres: None, barres: None, detail: None, suppose, droits: None },
-        IssueDeLaSimulation::Attend(p) => PaieSimulee { phrase: Phrase::fixe(p), cases, refus: None, chiffres: None, barres: None, detail: None, suppose, droits: None },
+        IssueDeLaSimulation::Refusee(r) => PaieSimulee { phrase: Phrase::fixe("La paie ne se calcule pas : corrigez ce qui est dit."), cases, refus: Some(r), chiffres: None, barres: None, detail: None, bulletin: None, suppose, droits: None },
+        IssueDeLaSimulation::Attend(p) => PaieSimulee { phrase: Phrase::fixe(p), cases, refus: None, chiffres: None, barres: None, detail: None, bulletin: None, suppose, droits: None },
     })
 }
 
@@ -484,6 +498,7 @@ struct PaieMontree {
     chiffres: ChiffresDeLaPaie,
     barres: BarresDeLaPaie,
     detail: DetailDeLaPaie,
+    bulletin: Option<socle::ecran::TableauRendu>,
     droits: Option<DroitsDeLaPaie>,
 }
 
@@ -541,7 +556,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
             QuantiteDeLigne::Services(x) => Services::comptes(n) >= *x,
             QuantiteDeLigne::Heures(x) => engagement::duree::MAXIMUM_QUOTIDIEN.fois(n) >= *x,
             autre => {
-                return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la simulation ne compte pas les jours d'une quantité {:?}.", autre)));
+                return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La simulation ne compte pas les jours d'une quantité {:?}."), autre)));
             }
         })
     };
@@ -694,15 +709,14 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     let vue = VueDuMois { mois: l.mois, taux_cachet: None, engagements: vec![carte] };
     let ctx = Contexte::de(lu.clone(), aujourdhui, aujourdhui);
     let compagnie = engagement::variables::variables_de_la_compagnie(&lu);
-    let rien_n_attend = crate::redire::preuve(&ctx)?;
     let calcule = match l.vise {
-        Cible::Brut => engagement::pour_l_ecran(&ctx, &compagnie, &vue, &[], rien_n_attend).map(|s| s.paies),
+        Cible::Brut => engagement::pour_l_ecran(&ctx, &compagnie, &vue, &[]).map(|s| s.paies),
         Cible::Net | Cible::Cout => match RangDansLeMois::du_premier(&vue.engagements, |_| true) {
-            Some(i) => match engagement::viser::viser(&ctx, &compagnie, &vue, i, None, l.vise, montant, rien_n_attend) {
+            Some(i) => match engagement::viser::viser(&ctx, &compagnie, &vue, i, None, l.vise, montant) {
                 Ok(v) => Ok(v.paies),
                 Err(engagement::viser::RefusVisee::Refus(e) | engagement::viser::RefusVisee::Calcul(e)) => Err(e),
             },
-            None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la simulation n'a pas de carte.".to_string())),
+            None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("La simulation n'a pas de carte.").to_string())),
         },
     };
     let paies = match calcule {
@@ -711,9 +725,9 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         Err(e) => return Err(e),
     };
     let Some(p) = paies.into_iter().next() else {
-        return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le calcul de la simulation ne rend aucune paie.".to_string()));
+        return Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Le calcul de la simulation ne rend aucune paie.").to_string()));
     };
-    Ok(IssueDeLaSimulation::Faite(Box::new(ce_que_dit_la_paie(&ctx, &p, l.taux_impot)?)))
+    Ok(IssueDeLaSimulation::Faite(Box::new(ce_que_dit_la_paie(&ctx, &p, l.taux_impot, c.en_clair)?)))
 }
 
 /// LE TAUX AT/MP QUE LA SIMULATION SUPPOSE au mois `mois` : le taux collectif du risque des intermittents du spectacle
@@ -738,13 +752,14 @@ fn taux_at_suppose(mois: Mois) -> R<Result<Option<(Taux, String)>, droit::contex
 }
 
 /// CE QUE LA PAGE MONTRE D'UNE PAIE CALCULEE : ses chiffres, ses barres, le detail de ses cotisations et ce qu'elle
-/// compte pour les droits d'un intermittent.
-fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::TauxDePas>) -> R<PaieMontree> {
-    let (impot, net_apres_impot) = match taux_impot {
-        Some(t) => {
-            let i = engagement::etats::prelevement_au_taux_imprime(p, t)?;
-            (Some(MontantDit::de(i)), Some(MontantDit::de(p.net_a_payer - i)))
-        }
+/// compte pour les droits d'un intermittent ; `en_clair` : son bulletin en clair aussi.
+fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::TauxDePas>, en_clair: bool) -> R<PaieMontree> {
+    let impot_du_bulletin = match taux_impot {
+        Some(t) => Some(documents::bulletin::ImpotDuBulletin::au_taux(t, engagement::etats::pas_au_taux_imprime(p, t)?)),
+        None => None,
+    };
+    let (impot, net_apres_impot) = match &impot_du_bulletin {
+        Some(i) => (Some(MontantDit::de(i.montant)), Some(MontantDit::de(p.net_a_payer - i.montant))),
         None => (None, None),
     };
     let chiffres = ChiffresDeLaPaie {
@@ -788,7 +803,8 @@ fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::T
         };
         DroitsDeLaPaie { cachets: d.cachets, heures: d.heures, phrase }
     });
-    Ok(PaieMontree { chiffres, barres, detail, droits })
+    let bulletin = if en_clair { Some(crate::documents::bulletin_en_clair(ctx, p, impot_du_bulletin, None)?) } else { None };
+    Ok(PaieMontree { chiffres, barres, detail, bulletin, droits })
 }
 
 // ------------------------------------------------------------------ l'ecran

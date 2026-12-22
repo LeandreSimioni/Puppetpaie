@@ -35,8 +35,13 @@ fn qui_est_declare_a_la_caisse() {
     // suit pas la liste.
     let staffeur = |idcc: &str| fiche(r#"{"code_emploi_ft": "STA010", "statut": "technicien"}"#, Some(idcc));
     assert!(affilie(&cdd, &staffeur("3090"), &trois_mois).unwrap(), "un technicien hors de la liste en CDD");
-    assert!(droit::caisse_conges::cddu_hors_des_annexes(&cddu, &staffeur("3090")).unwrap(), "son CDDU est hors des annexes");
-    assert!(!droit::caisse_conges::cddu_hors_des_annexes(&cddu, &staffeur("1285")).unwrap(), "la liste 6 le nomme");
+    assert!(droit::caisse_conges::cddu_hors_des_annexes(&cddu, &staffeur("3090"), &debut).unwrap(), "son CDDU est hors des annexes");
+    assert!(!droit::caisse_conges::cddu_hors_des_annexes(&cddu, &staffeur("1285"), &debut).unwrap(), "la liste 6 le nomme");
+    // La liste 4 (3252) est celle du premier jour du contrat : l'avenant n° 3 y met le chef rigger le 07/12/2026, et en
+    // sort l'administrateur de production (arrete-2026-annexe-viii-avenant-3).
+    let hors = |code: &str, jour: &str| droit::caisse_conges::cddu_hors_des_annexes(&cddu, &fiche(&format!(r#"{{"code_emploi_ft": "{code}", "statut": "technicien"}}"#), Some("3252")), &j(jour)).unwrap();
+    assert!(hors("RIG011", "2026-12-06") && !hors("RIG011", "2026-12-07"));
+    assert!(!hors("ADM020", "2026-12-06") && hors("ADM020", "2026-12-07"));
     assert!(!affilie(&cdd, &sans_metier, &trois_mois).unwrap(), "un metier hors de la nomenclature");
     assert!(!affilie(&cdi, &comedien, &sans_terme).unwrap(), "un CDI");
     assert!(affilie(&cdd, &comedien, &sans_terme).unwrap_err().phrase.contains("sans terme"));

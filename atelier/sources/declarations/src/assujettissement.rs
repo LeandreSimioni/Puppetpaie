@@ -202,7 +202,7 @@ l'ouvre, et {} Rien n'est écrit.",
 fn assiettes_taxe_sur_les_salaires(annee: &[MoisDeLAnnee], bar: &droit::forme_bareme::Pile, pct: Taux, an: Annee) -> R<(Montant, Montant, Montant)> {
     let ts = bar.taxe_sur_les_salaires.as_ref().ok_or_else(|| {
         socle::echec::cle(
-            "Le barème de l'année ne porte pas la taxe sur les salaires : ses seuils se lisent sur la notice 2501-SD de l'année ; le signaler au développeur.",
+            socle::du_logiciel!("Le barème de l'année ne porte pas la taxe sur les salaires : ses seuils se lisent sur la notice 2501-SD de l'année."),
             "taxe_sur_les_salaires.seuil_1",
         )
     })?;
@@ -241,6 +241,7 @@ fn assiette_peec(ctx: &Contexte, orgs: &droit::organismes::Organismes, nic: &Nic
     const PEEC: &str = "participation des employeurs à l'effort de construction";
     let deplafonnee = droit::base_assujettie::BaseAssujettie::BruteDeplafonnee;
     let mut total = Montant::ZERO;
+    let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
     for m in annee {
         for r in &m.reprises {
             total += r.chiffres.assiette_securite_sociale().ok_or_else(|| sans_brut(an, PEEC, m.mois, &r.qui))?;
@@ -248,7 +249,7 @@ fn assiette_peec(ctx: &Contexte, orgs: &droit::organismes::Organismes, nic: &Nic
         if m.validees.is_empty() {
             continue;
         }
-        let bar = crate::dsn::bar_du(ctx, orgs, nic, m.mois)?;
+        let bar = crate::dsn::bar_du(ctx, orgs, nic, m.mois, &exoneres)?;
         // Les periodes elementaires d'un mois decoupe : chacune a sa base 03.
         for p in m.validees.iter().flat_map(|v| v.elementaires()) {
             if let Some(c) = crate::dsn::cotisations(p, &bar)?.into_iter().find(|c| c.bloc78 == deplafonnee) {

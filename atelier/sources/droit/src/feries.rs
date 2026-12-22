@@ -64,6 +64,10 @@ struct Fete {
 /// UN JOUR QUE LA LOI REND CHOME (`chome_de_droit` : le 1er mai) : le nom de sa fete, ce que la loi dit de ce jour
 /// (`dit`) et du salarie qui y travaille (`si_travaille`), tels que `feries-base.json` les livre, lus en leur forme au
 /// chargement du fichier.
+///
+/// Jour que la loi rend chômé : le 1er mai : le nom de sa fête, la source de ce que la loi dit de ce jour et du salarié
+/// qui y travaille, telles que `feries-base.json` les livre, lues une fois, strictes, au chargement du fichier, en
+/// `droit::source::Fondement` : la seule lecture des fêtes est dans `droit`, qui voit la forme des sources.
 #[derive(Debug, Clone, PartialEq)]
 pub struct JourChomeDeDroit {
     pub nom: String,
@@ -71,7 +75,7 @@ pub struct JourChomeDeDroit {
     pub si_travaille: Option<crate::source::Fondement>,
 }
 
-const ILLISIBLE: &str = "Les jours fériés livrés avec le logiciel ne se lisent pas : le signaler au développeur.";
+const ILLISIBLE: &str = socle::du_logiciel!("Les jours fériés livrés avec le logiciel ne se lisent pas.");
 
 /// LA SEULE LECTURE de `feries-base.json`, rangé dans le programme, une fois par processus. Une fete dit sa date fixe
 /// ou son ecart a Paques, l'un ou l'autre.

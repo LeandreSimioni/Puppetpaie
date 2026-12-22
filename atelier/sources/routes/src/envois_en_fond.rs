@@ -236,6 +236,9 @@ pub enum EtatDUnEnvoi {
 
 /// UN ENVOI PARTI EN FOND : son numero, sa route, ce qui part, sa place, le geste qui le refait, ce qu'il avertit, ce qui
 /// se suit apres lui, et ou il en est.
+///
+/// Un envoi parti en fond, dans la fenêtre : ce qu'il dit en partant : `EnvoiQuiPart` ; où il en est, et sa phrase :
+/// `EtatDUnEnvoi` ; tel que le bandeau et le cadre du mois le disent : `EnvoiDit`.
 #[derive(Debug, Clone)]
 struct EnvoiEnFond {
     numero: NumeroDEnvoi,
@@ -554,12 +557,12 @@ impl EnvoisEnFond {
             }
         });
         if !demarre {
-            return Reponse::refusee_par(route, Refus::nouveau(Classe::DefautDuLogiciel, "Défaut du logiciel : le fil de l'envoi ne démarre pas. Rien n'est parti."));
+            return Reponse::refusee_par(route, Refus::nouveau(Classe::DefautDuLogiciel, "L'envoi n'a pas pu démarrer, et rien n'est parti : refaites-le."));
         }
         match ecouter.recv() {
             Ok(Nouvelle::Fini(r)) => r,
             Ok(Nouvelle::Parti { numero, phrase }) => Reponse::du_geste(route, en_json(PartiEnFond { phrase, en_fond: numero }), true),
-            Err(_) => Reponse::refusee_par(route, Refus::nouveau(Classe::DefautDuLogiciel, "Défaut du logiciel : le fil de l'envoi s'est arrêté sans rien dire.")),
+            Err(_) => Reponse::refusee_par(route, Refus::nouveau(Classe::DefautDuLogiciel, "L'envoi s'est arrêté sans rien dire : regardez s'il est parti avant de le refaire.")),
         }
     }
 

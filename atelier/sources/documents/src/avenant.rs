@@ -76,7 +76,7 @@ fn case<T: AsRef<str>>(c: &Option<T>, cle: &str) -> R<String> {
 }
 
 /// La forme lisible d'une case de la fiche du salarie si elle est dite, la forme declaree sinon (`case`).
-fn lisible<T: AsRef<str>>(affichage: &Option<String>, c: &Option<T>, cle: &str) -> R<String> {
+pub(crate) fn lisible<T: AsRef<str>>(affichage: &Option<String>, c: &Option<T>, cle: &str) -> R<String> {
     match affichage.remplie() {
         Some(a) => Ok(a.to_string()),
         None => case(c, cle),
@@ -556,6 +556,7 @@ pub fn valeurs_de_la_paie(ctx: &Contexte, ent: &ChampsEntreprise, paie: &Paie, n
 fn terme_nomme(terme: Champ) -> (&'static str, &'static str) {
     match terme {
         Champ::SalaireMensuel => ("Rémunération mensuelle brute", "la rémunération mensuelle brute"),
+        Champ::GratificationHoraire => ("Gratification par heure", "la gratification par heure"),
         Champ::QuotiteContrat => ("Durée du travail", "la durée du travail"),
         Champ::QuotiteReference => ("Durée de référence", "la durée de référence"),
         Champ::ModaliteTempsTravail => ("Temps de travail", "la modalité du temps de travail"),
@@ -564,6 +565,11 @@ fn terme_nomme(terme: Champ) -> (&'static str, &'static str) {
         Champ::Statut => ("Statut", "le statut"),
         Champ::Nature => ("Nature du contrat", "la nature du contrat"),
         Champ::MotifRecours => ("Motif de recours", "le motif de recours"),
+        Champ::AnneeDApprentissage => ("Année d'apprentissage", "l'année d'apprentissage"),
+        Champ::DiplomePrepare => ("Diplôme préparé", "le diplôme préparé"),
+        Champ::FinDApprentissage => ("Période d'apprentissage", "la fin de la période d'apprentissage"),
+        Champ::FinDeProfessionnalisation => ("Professionnalisation", "la fin de la professionnalisation"),
+        Champ::BacPro => ("Diplôme du salarié", "le diplôme du salarié"),
         Champ::Lieu => ("Lieu de travail", "le lieu de travail"),
         Champ::Spectacle => ("Spectacle", "le spectacle"),
         _ => ("Clause du contrat", "une clause du contrat"),

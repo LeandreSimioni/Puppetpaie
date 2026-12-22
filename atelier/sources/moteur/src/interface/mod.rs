@@ -138,6 +138,10 @@ const ENREGISTRER_SOUS: &str = "enregistrer_sous";
 
 /// CE QUE FAIT « CHOISIR UN DOSSIER » : ouvrir le selecteur de dossier du systeme, depuis le dossier donne s'il en est
 /// un, et rendre le dossier choisi ; aucun : on a annule. `Err` : le systeme rend ce qui n'est pas un dossier du disque.
+///
+/// Ce que fait « choisir un dossier », un geste de la fenêtre : `choisir_dossier`, offert seulement quand la fenêtre
+/// Tauri l'a posé) : le sélecteur de dossier du système, ouvert sur le dossier donné s'il en est un ; le dossier
+/// choisi, ou rien si l'on a annulé.
 pub type ChoisirUnDossier = Arc<dyn Fn(Option<&Path>) -> R<Option<PathBuf>> + Send + Sync>;
 
 /// CE QUE FAIT « ENREGISTRER SOUS » (Léandre, 17/12/2026, #997 : le téléchargement de la fenêtre rangeait le fichier

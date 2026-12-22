@@ -985,6 +985,7 @@ fn une_liste_de_la_norme_est_celle_des_versions_livrees() {
     confronter::<droit::natures::UniteDeQuotite>(&mut fautes);
     confronter::<droit::natures::NatureDuContratDsn>(&mut fautes);
     confronter::<droit::natures::DispositifDePolitiquePublique>(&mut fautes);
+    confronter::<droit::contrat_d_apprentissage::DiplomePrepare>(&mut fautes);
     confronter::<droit::natures::ModaliteDeDeclarationDeFin>(&mut fautes);
     confronter::<droit::natures::TypeDActivite>(&mut fautes);
     confronter::<droit::natures::TypeDeRemuneration>(&mut fautes);
@@ -1027,18 +1028,13 @@ fn chaque_code_declare_par_le_catalogue_est_ouvert() {
     assert!(fermes.is_empty(), "codes declares absents ou fermes dans la table ART : {:?}", fermes);
 }
 
-/// La section « Le glossaire » de `atelier/docs/ARCHITECTURE.md`, jusqu'a la section suivante.
+/// Le glossaire, `atelier/docs/GLOSSAIRE.md`.
 fn glossaire() -> String {
-    let doc = std::fs::read_to_string(espace().parent().unwrap().join("docs").join("ARCHITECTURE.md")).unwrap();
-    let debut = doc.find("\n## Le glossaire").expect("ARCHITECTURE.md : pas de section « Le glossaire »");
-    let section = &doc[debut + 1..];
-    match section[1..].find("\n## ") {
-        Some(i) => section[..i + 1].to_string(),
-        None => section.to_string(),
-    }
+    std::fs::read_to_string(espace().parent().unwrap().join("docs").join("GLOSSAIRE.md")).unwrap()
 }
 
-/// CHAQUE TYPE QUE LE GLOSSAIRE CITE EXISTE (`atelier/docs/ARCHITECTURE.md`, « Le glossaire ») : une ligne de ses
+/// CHAQUE TYPE QUE LE GLOSSAIRE CITE EXISTE, ET CHAQUE LIGNE EST COURTE (`atelier/docs/GLOSSAIRE.md`) : l'explication d'un type
+/// se lit au-dessus de lui, dans le code. Une ligne de ses
 /// tableaux dont la colonne « déclaré dans » nomme des fichiers du code (`…/src/….rs`, sous `atelier/sources/`) a chaque
 /// type de sa colonne « son type » (en code ; un chemin `a::b::C` se lit par son dernier segment, ses parametres
 /// `<…>` laisses ; en `CamelCase`) declare dans l'un d'eux : `struct`, `enum`, `type`, `trait`, ou une liste de
@@ -1059,6 +1055,9 @@ fn chaque_type_du_glossaire_existe() {
             fautes.push(format!("« {} » : une ligne du glossaire a trois colonnes", ligne));
             continue;
         };
+        if ligne.chars().count() > 340 {
+            fautes.push(format!("{} : une ligne trop longue ; l'explication va au-dessus du type, dans le code", notion));
+        }
         let fichiers: Vec<&str> = en_code.captures_iter(declare).map(|c| c.get(1).unwrap().as_str()).filter(|f| fichier_du_code.is_match(f)).collect();
         if fichiers.is_empty() {
             continue;
@@ -1350,13 +1349,21 @@ fn la_fabrique_n_a_ni_decimal_ni_notion_de_la_paie() {
     assert!(fautes.is_empty(), "la fabrique de PDF ne prend ni decimal ni notion de la paie :\n{}", fautes.join("\n"));
 }
 
-/// AUCUNE VALEUR PAR DEFAUT SI ABSENT (`AGENTS.md`, « Un champ facultatif ne s'écrit que s'il est rempli ») : aucune
+/// AUCUNE VALEUR PAR DEFAUT SI ABSENT (`AGENTS.md`, « Un repli est une absence qui devient une valeur ») : aucune
 /// source d'une crate n'ecrit `unwrap_or`, `unwrap_or_default`, `unwrap_or_else`, `map_or` ni `map_or_else`. Une donnee
 /// absente reste vide (l'`Option` se porte) ou se refuse ; une erreur remonte (`?`).
 #[test]
 fn aucune_valeur_par_defaut_si_absent() {
     let fautes = lignes_ou(r"\b(?:unwrap_or(?:_default|_else)?|map_or(?:_else)?)\b");
     assert!(fautes.is_empty(), "une absence ne devient pas une valeur : elle reste `None`, ou se refuse en nommant la case :\n{}", fautes.join("\n"));
+}
+
+/// CE QUI REVIENT A L'EDITEUR NE SE DEMANDE PAS A LA PERSONNE : aucune phrase d'une crate ne lui dit de signaler une faute
+/// du logiciel ; elle s'ecrit par `socle::du_logiciel!`, qui la fait partir d'elle-meme (`moteur::interface::api`).
+#[test]
+fn une_faute_du_logiciel_ne_se_demande_pas_a_la_personne() {
+    let fautes = lignes_ou(r"signaler (?:ce mois )?au développeur|dire au développeur|Défaut du logiciel : ");
+    assert!(fautes.is_empty(), "une faute du logiciel s'écrit par `socle::du_logiciel!` :\n{}", fautes.join("\n"));
 }
 
 /// UNE FORME LUE REFUSE CE QU'ELLE NE CONNAIT PAS (« Le corps et ses portes ») : dans les sources des crates, chaque
@@ -1929,7 +1936,8 @@ fn deux_emplois_permanents_ne_portent_pas_le_meme_emploi() {
 /// LE FORMULAIRE PUBLIE DE « REMPLIR MA FICHE » EST CELUI QUE LE MOTEUR DECLARE : le fichier commite sous
 /// `atelier/site/fiche/formulaires/`, nomme par son empreinte, a le contenu que la declaration ecrit
 /// (`moteur-atelier formulaire-fiche` l'ecrit), l'exemple de la deduction forfaitaire compris, que le moteur calcule
-/// (`routes::fiches::exemple_dfs`) ; avec lui, les communes de La Poste que la page charge (`atelier/site/fiche/communes/`).
+/// (`routes::fiches::exemple_dfs`) ; avec lui, les communes de La Poste et les communes de naissance que la page charge
+/// (`atelier/site/fiche/communes/`, `atelier/site/fiche/naissance/`).
 #[test]
 fn le_formulaire_publie_est_celui_que_le_moteur_declare() {
     let exemple = routes::fiches::exemple_dfs().unwrap_or_else(|e| panic!("l'exemple de la déduction forfaitaire ne se calcule pas : {}", e.en_lignes()));
@@ -1937,21 +1945,28 @@ fn le_formulaire_publie_est_celui_que_le_moteur_declare() {
     let chemin = espace().join("../site/fiche/formulaires").join(f.nom_du_fichier());
     let commite = std::fs::read_to_string(&chemin).unwrap_or_else(|e| panic!("{} : {} ; `moteur-atelier formulaire-fiche` l'écrit, puis on le commite", chemin.display(), e));
     assert_eq!(commite, f.contenu, "{} n'est pas le formulaire que le moteur déclare : `moteur-atelier formulaire-fiche` le réécrit", chemin.display());
-    // Les communes que la page charge apres un code postal : chaque fichier commite est celui de la table livree, et
-    // aucun autre n'y est.
+    // Les communes que la page charge apres un code postal, et les communes de naissance apres un numero de securite
+    // sociale : chaque fichier commite est celui de la table livree, et aucun autre n'y est.
     let communes = documents::fiche_questionnaire::communes_publiees().unwrap_or_else(|e| panic!("les communes ne se publient pas : {}", e.en_lignes()));
-    let dossier = espace().join("../site/fiche/communes");
+    la_table_publiee_est_la_table_livree("communes", communes.into_iter().map(|c| (c.nom_du_fichier(), c.contenu)).collect());
+    let naissances = documents::fiche_questionnaire::communes_de_naissance_publiees().unwrap_or_else(|e| panic!("les communes de naissance ne se publient pas : {}", e.en_lignes()));
+    la_table_publiee_est_la_table_livree("naissance", naissances.into_iter().map(|c| (c.nom_du_fichier(), c.contenu)).collect());
+}
+
+/// Le dossier `atelier/site/fiche/<sous>` a exactement ces fichiers, a ce contenu.
+fn la_table_publiee_est_la_table_livree(sous: &str, fichiers: Vec<(String, String)>) {
+    let dossier = espace().join("../site/fiche").join(sous);
     let mut commites: Vec<String> = std::fs::read_dir(&dossier)
         .unwrap_or_else(|e| panic!("{} : {} ; `moteur-atelier formulaire-fiche` l'écrit", dossier.display(), e))
         .map(|e| e.unwrap_or_else(|e| panic!("{} : {}", dossier.display(), e)).file_name().to_string_lossy().into_owned())
         .collect();
     commites.sort();
-    let attendus: Vec<String> = communes.iter().map(|c| c.nom_du_fichier()).collect();
+    let attendus: Vec<String> = fichiers.iter().map(|(n, _)| n.clone()).collect();
     assert_eq!(commites, attendus, "{} n'a pas les fichiers de la table livrée : `moteur-atelier formulaire-fiche` les réécrit", dossier.display());
-    for c in communes {
-        let chemin = dossier.join(c.nom_du_fichier());
+    for (nom, contenu) in fichiers {
+        let chemin = dossier.join(nom);
         let commite = std::fs::read_to_string(&chemin).unwrap_or_else(|e| panic!("{} : {}", chemin.display(), e));
-        assert!(commite == c.contenu, "{} n'est pas la table livrée : `moteur-atelier formulaire-fiche` le réécrit", chemin.display());
+        assert!(commite == contenu, "{} n'est pas la table livrée : `moteur-atelier formulaire-fiche` le réécrit", chemin.display());
     }
 }
 
