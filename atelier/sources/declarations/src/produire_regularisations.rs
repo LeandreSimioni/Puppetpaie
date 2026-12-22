@@ -265,6 +265,7 @@ fn ajout(mois: Mois, version: VersionDeLEngagement, decidee_le: Option<Jour>, ap
         net_verse: Montant::ZERO,
         net_social: Montant::ZERO,
         rappels_net_social: Montant::ZERO,
+        rappels_en_net: Default::default(),
         frais: Montant::ZERO,
         brut: Montant::ZERO,
         lignes: Vec::new(),

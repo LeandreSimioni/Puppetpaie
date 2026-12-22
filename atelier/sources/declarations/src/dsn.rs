@@ -5,7 +5,7 @@
 //! ecrites en latin-1 par l'appelant. Le moteur refuse plutot que d'ecrire une
 //! valeur qu'il ne sait pas.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Display;
 use std::path::Path;
 
@@ -2961,35 +2961,54 @@ fn part_exoneree_des_indemnites_de_rupture(f: &Fichier, p: &Paie) -> R<Option<Mo
     Ok(if part.est_nul() { None } else { Some(part) })
 }
 
-/// Les blocs 58 de la paie : le type 03, le montant net social (`Paie::net_social`, calcule par `calcul::calculer`),
-/// et en norme 2027 le type 13 (`part_exoneree_des_indemnites_de_rupture`), dates par `dates_du_58_du_mois` (en 2027 :
-/// pas de dates, le 58 herite du versement).
-pub fn net_social(f: &mut Fichier, p: &Paie, periode: &Periode, signe: Signe) -> R<()> {
-    let dates = dates_du_58_du_mois(f, periode)?;
+/// LES ELEMENTS DE REVENU CALCULES EN NET D'UNE PAIE (S21.G00.58), chacun son type (58.003) et son montant (58.004), dans
+/// l'ordre ecrit : ce que la mensuelle declare (`net_social`), et ce qu'une correction compare
+/// (`blocs_58_de_la_correction`) ; ceux que la norme de `f` a.
+fn elements_en_net(f: &Fichier, p: &Paie) -> R<Vec<(&'static str, Montant)>> {
+    let mut out = Vec::new();
     // Le montant net des heures en plus exonere d'impot (CGI 81 quater), hors de la remuneration nette fiscale : « 01 -
     // Heure(s) complémentaire(s) ou supplémentaire(s) exonérée(s) fiscalement », date comme le versement (fiche
     // net-entreprises 2066 ; `Assiette::HeuresEnPlusExonere`).
     if let Some(exonere) = base_de_la_paie(p, Assiette::HeuresEnPlusExonere)?.filter(|m| !m.est_nul()) {
-        dater_le_58(f, dates);
-        f.add(droit::rubrique!("S21.G00.58.003"), "01");
-        f.add(droit::rubrique!("S21.G00.58.004"), ms(exonere, signe));
+        out.push(("01", exonere));
     }
-    dater_le_58(f, dates);
-    f.add(droit::rubrique!("S21.G00.58.003"), "03");
     // Les rappels de salaire verses avec la paie y comptent : leur net social se declare au mois du versement
     // (`engagement::rappel::RappelCotise`).
-    f.add(droit::rubrique!("S21.G00.58.004"), ms(p.net_social + engagement::rappel::RappelCotise::net_social_de(&p.rappels), signe));
+    out.push((NET_SOCIAL, p.net_social + engagement::rappel::RappelCotise::net_social_de(&p.rappels)));
     // Les indemnites journalieres que la compagnie subrogee reverse, comptees dans le montant net social : « 10 - IJSS
     // subrogees prises en compte dans le calcul du MNS » (S21.G00.58.003, `norme-dsn/texte/bloc-S21.G00.60.txt`, p. 265).
     if let Some(ij) = base_de_la_paie(p, Assiette::IjSubrogeesNettes)?.filter(|m| !m.est_nul()) {
-        dater_le_58(f, dates);
-        f.add(droit::rubrique!("S21.G00.58.003"), "10");
-        f.add(droit::rubrique!("S21.G00.58.004"), ms(ij, signe));
+        out.push(("10", ij));
     }
     if let Some(part) = part_exoneree_des_indemnites_de_rupture(f, p)? {
-        dater_le_58(f, dates);
-        f.add(droit::rubrique!("S21.G00.58.003"), "13");
-        f.add(droit::rubrique!("S21.G00.58.004"), ms(part, signe));
+        out.push(("13", part));
+    }
+    Ok(out)
+}
+
+/// « 03 - Montant net social » (S21.G00.58.003).
+const NET_SOCIAL: &str = "03";
+
+/// LES ELEMENTS EN NET DE LA PAIE `p` DE `mois`, HORS DU MONTANT NET SOCIAL (`elements_en_net`), tels que la mensuelle de ce
+/// mois les declare (sa norme), montant par type.
+pub(crate) fn autres_elements_en_net(p: &Paie, mois: Mois) -> R<BTreeMap<&'static str, Montant>> {
+    let f = Fichier::en_norme(crate::norme::de_la_mensuelle(mois)?);
+    Ok(elements_en_net(&f, p)?.into_iter().filter(|(t, _)| *t != NET_SOCIAL).collect())
+}
+
+/// Un bloc 58 : ses dates, si elles s'ecrivent, son type et son montant.
+fn bloc_58(f: &mut Fichier, dates: Option<Periode>, type_58: &str, montant: Montant, signe: Signe) {
+    dater_le_58(f, dates);
+    f.add(droit::rubrique!("S21.G00.58.003"), type_58);
+    f.add(droit::rubrique!("S21.G00.58.004"), ms(montant, signe));
+}
+
+/// Les blocs 58 de la paie (`elements_en_net`), dates par `dates_du_58_du_mois` (en 2027 : pas de dates, le 58 herite du
+/// versement).
+pub fn net_social(f: &mut Fichier, p: &Paie, periode: &Periode, signe: Signe) -> R<()> {
+    let dates = dates_du_58_du_mois(f, periode)?;
+    for (type_58, montant) in elements_en_net(f, p)? {
+        bloc_58(f, dates, type_58, montant, signe);
     }
     Ok(())
 }
@@ -3532,7 +3551,7 @@ rattacher. Rien n'est ecrit.",
     Ok(())
 }
 
-/// Les blocs 58 de type 03 (montant net social) du versement d'une correction. Norme DSN 2026.1, S21.G00.58.003
+/// Les blocs 58 du versement d'une correction : le type 03 (montant net social), et les autres, qui le suivent. Norme DSN 2026.1, S21.G00.58.003
 /// (`atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`, l. 14-18, p. 265) : pour le montant net social, « la date de
 /// debut (S21.G00.58.001) et la date de fin (S21.G00.58.002) de periode de rattachement sont a renseigner en periode
 /// de versement ». BOSS, montant net social, Q 35 et Q 41 (`atelier/reference/sources/montant-net-social/
@@ -3559,38 +3578,35 @@ fn blocs_58_de_la_correction(f: &mut Fichier, r: &Regularisation, periode: &Peri
     // Ce que des corrections deja portees ont declare aux dates du mois de leur versement : le montant net social de la
     // periode d'origine ne le reprend pas.
     let rappels = r.declare.rappels_net_social;
-    // Norme 2027 : le type 13 (indemnites de rupture exonerees) se declare avec le montant net social ; une correction
-    // qui le porterait (avant ou apres) aurait a l'annuler et le redeclarer avec lui, ce qui n'est pas porte : refus.
-    if part_exoneree_des_indemnites_de_rupture(f, avant)?.is_some() || part_exoneree_des_indemnites_de_rupture(f, apres)?.is_some() {
-        return Err(refus!(
-            "Correction de {} (contrat {}) : la paie porte une indemnite de rupture hors de l'assiette des cotisations, que \
-la norme {} declare en S21.G00.58 de type 13 (<< Part exoneree de cotisations sociales des indemnites de rupture >>, \
-cahier 2027.1.1, p. 268). Le logiciel ne sait pas encore l'annuler et la redeclarer dans une correction. Rien n'est ecrit.",
-            r.mois,
-            apres.engagement.numero_declare()?,
-            f.norme()?.version
-        ));
-    }
-    // Les heures en plus exonerees d'impot se declarent en S21.G00.58 de type 01, dates du versement (fiche net-entreprises
-    // 2066) : une correction qui en porte (avant ou apres) aurait a les annuler et les redeclarer, ce qui n'est pas porte.
-    let exonere = |p: &Paie| p.bases.get(&Assiette::HeuresEnPlusExonere).is_some_and(|m| !m.est_nulle());
-    if exonere(avant) || exonere(apres) {
-        return Err(refus!(
-            "Correction de {} (contrat {}) : la paie porte des heures supplémentaires ou complémentaires exonérées d'impôt, que \
-la DSN déclare en S21.G00.58 de type 01 (fiche net-entreprises 2066). Le logiciel ne sait pas les annuler et les redéclarer \
-dans une correction. Rien n'est écrit.",
-            r.mois,
-            apres.engagement.numero_declare()?
-        ));
-    }
+    // LES AUTRES ELEMENTS EN NET (les heures en plus exonerees d'impot, les indemnites journalieres subrogees, la part
+    // exoneree d'une indemnite de rupture) suivent le montant net social, dates comme lui (« datées en période de
+    // versement », fiche net-entreprises 2066) : ce qui a ete verse ne change pas, le declare s'annule et le juste se
+    // declare, a la periode d'origine ; la correction verse ou reprend, la difference se declare au mois du versement
+    // (meme fiche, cas d'exemple n° 1b : 373,28 declares en fevrier pour 466,59 dus, la difference part avec mars). Un
+    // contrat ajoute n'avait rien declare.
+    let des_rappels = |t: &str| r.declare.rappels_en_net.get(t).copied().into_iter().sum::<Montant>();
+    let declares = if r.ajoute() { BTreeMap::new() } else { autres_elements_en_net(avant, r.mois)? };
+    let justes = autres_elements_en_net(apres, r.mois)?;
+    let types: std::collections::BTreeSet<&'static str> = declares.keys().chain(justes.keys()).chain(r.declare.rappels_en_net.keys()).copied().collect();
+    let montant_de = |de: &BTreeMap<&'static str, Montant>, t: &str| de.get(t).copied().into_iter().sum::<Montant>();
     // Le 58 de la paie d'origine se date de son versement (sa fin de periode, 50.001 de la DSN d'origine) en norme 2027.
     let d_origine = dates_du_58(f, periode, &periode.fin())?;
-    let origine = |f: &mut Fichier, montant: Montant| -> R<()> {
-        annuler_les_58(f, r, d_origine)?;
-        dater_le_58(f, Some(d_origine));
-        f.add(droit::rubrique!("S21.G00.58.003"), "03");
-        f.add(droit::rubrique!("S21.G00.58.004"), norme::montant(montant));
-        Ok(())
+    let origine = |f: &mut Fichier, montant: Montant, autres: &BTreeMap<&'static str, Montant>| {
+        let dates = dates_du_58_declare(r, d_origine);
+        for t in &types {
+            let declare = montant_de(&declares, t) - des_rappels(t);
+            if !declare.est_nul() {
+                ecrire_le_58_annule(f, &dates, t, declare);
+            }
+        }
+        ecrire_le_58_annule(f, &dates, NET_SOCIAL, r.declare.net_social);
+        for t in &types {
+            let juste = montant_de(autres, t) - des_rappels(t);
+            if !juste.est_nul() {
+                bloc_58(f, Some(d_origine), t, juste, Signe::Plus);
+            }
+        }
+        bloc_58(f, Some(d_origine), NET_SOCIAL, montant, Signe::Plus);
     };
     // UN CONTRAT AJOUTE (rien de declare, rien de verse : `produire_regularisations::ajout`) : pas de 58 d'origine a
     // annuler ni a redeclarer ; tout son montant net social est verse par la correction, aux dates du mois du versement
@@ -3598,50 +3614,43 @@ dans une correction. Rien n'est écrit.",
     let ajoute = r.declare.lignes.is_empty() && r.declare.declaree.is_none() && r.net_deja_verse.est_nul();
     // Les rappels de salaire que la paie verse sont de son versement : ses nets les comptent (`Paie::net_social_verse`).
     if !ajoute && apres.net_a_payer_verse() == r.net_deja_verse {
-        return origine(f, apres.net_social_verse() - rappels);
+        origine(f, apres.net_social_verse() - rappels, &justes);
+        return Ok(());
     }
     let paye = if ajoute { Montant::ZERO } else { r.net_deja_verse - (avant.net_a_payer_verse() - avant.net_social_verse()) };
     if !ajoute && paye - rappels != r.declare.net_social {
-        origine(f, paye - rappels)?;
+        origine(f, paye - rappels, &declares);
     }
     let d_versement = dates_du_58(f, &Periode::du_au(fin_mois.mois_civil().premier_jour(), fin_mois)?, &fin_mois)?;
-    dater_le_58(f, Some(d_versement));
-    f.add(droit::rubrique!("S21.G00.58.003"), "03");
-    f.add(droit::rubrique!("S21.G00.58.004"), norme::montant(apres.net_social_verse() - paye));
+    for t in &types {
+        let difference = montant_de(&justes, t) - montant_de(&declares, t);
+        if !difference.est_nul() {
+            bloc_58(f, Some(d_versement), t, difference, Signe::Plus);
+        }
+    }
+    bloc_58(f, Some(d_versement), NET_SOCIAL, apres.net_social_verse() - paye, Signe::Plus);
     Ok(())
 }
 
-/// L'annulation des blocs 58 du versement d'origine (`annuler_le_declare`), dans le versement d'une correction (date
-/// du mois de la correction). Un 58 d'origine sans dates (le cas nominal de 2027, `dates_du_58_du_mois`) heritait de la
-/// date de SON versement : annule tel quel, il heriterait de celle de la correction. Il recoit donc les dates du
-/// versement d'origine (`origine`), comme le complement qui le suit (fiche net-entreprises 2983 : la correction d'un MNS
-/// se rattache « a la date du mois du versement auquel ce MNS etait associe »).
-fn annuler_les_58(f: &mut Fichier, r: &Regularisation, origine: Periode) -> R<()> {
-    const DEBUT_58: RubriqueDeLaNorme = droit::rubrique!("S21.G00.58.001");
-    const TYPE_58: RubriqueDeLaNorme = droit::rubrique!("S21.G00.58.003");
-    let lignes: Vec<(RubriqueDeLaNorme, String)> = r.declare.blocs(&["58"]).cloned().collect();
-    let mut date = false;
-    for (k, v) in lignes {
-        match k {
-            DEBUT_58 => {
-                date = true;
-                f.add(k, v);
-            }
-            TYPE_58 => {
-                if !date {
-                    dater_le_58(f, Some(origine));
-                }
-                date = false;
-                f.add(k, v);
-            }
-            _ if crate::versement_declare::est_un_montant(k) == Some(true) => {
-                let m: Montant = socle::grandeurs::lu::norme(&v).ok_or_else(|| crate::versement_declare::illisible(k, &v, &r.declare.dit()))?;
-                f.add(k, ms(m, Signe::Moins));
-            }
-            _ => f.add(k, v),
-        }
+/// Les dates (58.001, 58.002) d'un 58 du versement d'origine, telles qu'il les a declarees. Un 58 d'origine sans dates (le
+/// cas nominal de 2027, `dates_du_58_du_mois`) heritait de la date de SON versement : annule tel quel, il heriterait de
+/// celle de la correction. Il recoit donc les dates du versement d'origine (`origine`), comme le complement qui le suit
+/// (fiche net-entreprises 2983 : la correction d'un MNS se rattache « a la date du mois du versement auquel ce MNS etait
+/// associe »).
+fn dates_du_58_declare(r: &Regularisation, origine: Periode) -> Vec<(RubriqueDeLaNorme, String)> {
+    let ecrites: Vec<_> = r.declare.blocs(&["58"]).take_while(|(k, _)| *k != droit::rubrique!("S21.G00.58.003")).cloned().collect();
+    if ecrites.is_empty() {
+        return vec![(droit::rubrique!("S21.G00.58.001"), origine.debut().jjmmaaaa()), (droit::rubrique!("S21.G00.58.002"), origine.fin().jjmmaaaa())];
     }
-    Ok(())
+    ecrites
+}
+
+/// L'annulation du 58 de type `type_58` declare `montant`, aux dates `dates` (`dates_du_58_declare`).
+fn ecrire_le_58_annule(f: &mut Fichier, dates: &[(RubriqueDeLaNorme, String)], type_58: &str, montant: Montant) {
+    for (k, v) in dates {
+        f.add(*k, v.clone());
+    }
+    bloc_58(f, None, type_58, montant, Signe::Moins);
 }
 
 /// `bar_o` : le bareme du mois d'origine, d'ou se recalculent ses bases ; elles citent (78.005) les affiliations que le
