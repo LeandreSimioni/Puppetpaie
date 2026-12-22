@@ -364,17 +364,12 @@ impl Echec {
         Echec { phrase: f(&self.phrase), ..self }
     }
 
-    /// Le meme refus, rendu dans la classe `classe` : sa phrase, ce qu'il porte a part et l'endroit ou il est ne restent.
+    /// Le meme refus, rendu dans la classe `classe` : sa phrase, ce qu'il porte a part et l'endroit ou il est ne restent. Une
+    /// valeur a saisir de nouveau garde la sienne : c'est par elle que chaque refus porte le geste qui la redit.
     pub fn reclasser(self, classe: Classe) -> Echec {
-        Echec { classe: Some(classe), ..self }
-    }
-
-    /// LE REFUS DE LA CORRECTION D'UN MOIS : ce mois ne se regularise pas (`Classe::MoisNonRegularisable`) ; une valeur a
-    /// saisir de nouveau reste ce qu'elle est, son geste la redit.
-    pub fn non_regularisable(self) -> Echec {
         match self.classe {
             Some(Classe::ValeurARedire) => self,
-            _ => self.reclasser(Classe::MoisNonRegularisable),
+            _ => Echec { classe: Some(classe), ..self },
         }
     }
 

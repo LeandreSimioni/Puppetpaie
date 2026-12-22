@@ -387,7 +387,7 @@ pub(crate) fn corrections_du_mois(ctx: &Contexte, compagnie: &engagement::variab
     let mut a_porter = Vec::new();
     for c in engagement::etats::corrections_dues(ctx, compagnie, mois, None, &departs, engagement::etats::tout_le_mois)? {
         let c = c?;
-        let Some(declarees) = c.due.map_err(socle::echec::Echec::non_regularisable)? else { continue };
+        let Some(declarees) = c.due.map_err(|m| m.reclasser(Classe::MoisNonRegularisable))? else { continue };
         let apres = c.valide.paie(ctx, compagnie, &data, c.rang)?;
         a_porter.push(avant_apres(mois, declarees.last().map(|x| &x.paie), &apres)?);
     }
@@ -400,7 +400,7 @@ pub(crate) fn corrections_du_mois(ctx: &Contexte, compagnie: &engagement::variab
         let porteur = compagnie::etat_dsn::dsn_qui_porte(ctx, mois)?;
         for a in engagement::etats::annulations_dues(ctx, compagnie, mois, &non_actifs, porteur, &departs, engagement::etats::tout_le_mois) {
             let a = a?;
-            let Some(declarees) = a.due.map_err(socle::echec::Echec::non_regularisable)? else { continue };
+            let Some(declarees) = a.due.map_err(|m| m.reclasser(Classe::MoisNonRegularisable))? else { continue };
             let Some(avant) = declarees.last().map(|x| &x.paie) else { continue };
             a_porter.push(avant_apres(mois, Some(avant), &avant.annulee())?);
         }

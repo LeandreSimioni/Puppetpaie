@@ -84,7 +84,7 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         stock.toutes_les_validees_se_lisent(&ctx.lu, mois)?;
         for c in engagement::etats::corrections_dues(ctx, compagnie, mois, Some(mois_courant), departs, engagement::etats::tout_le_mois)? {
             let c = c?;
-            let Some(declarees) = c.due.map_err(Echec::non_regularisable)? else { continue };
+            let Some(declarees) = c.due.map_err(|m| m.reclasser(Classe::MoisNonRegularisable))? else { continue };
             let apres = c.valide.paie(ctx, compagnie, &data, c.rang)?;
             let version = c.valide.version().ok_or_else(|| {
                 erreur(
