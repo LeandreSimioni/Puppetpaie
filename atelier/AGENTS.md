@@ -220,7 +220,8 @@ on attend un état. Une lenteur se juge au geste et se cherche à la cause.
   Aucun lot ne part sans son « oui » ; un « oui » donné à plusieurs lots vaut pour eux.
 - **Il n'y a pas d'administrateur central** : chaque compagnie a son mot de passe ; ce qui rend ce chemin lent est un manque
   de la route.
-- **La branche** part de `main`, PR en brouillon, Léandre fusionne. **Sortir la PR du brouillon clôt la séance** : la suite
+- **La branche** part de `main`, PR en brouillon, Léandre fusionne. **Tout va dans la PR ouverte**, un commit par
+  sujet : une PR à part ne se propose pas, Léandre la demande s'il la veut. **Sortir la PR du brouillon clôt la séance** : la suite
   verte, le journal s'écrit et `ETAT.md` se remplace dans le même geste ; la suite part d'une branche neuve.
 
 ## Les sous-agents : des Opus
