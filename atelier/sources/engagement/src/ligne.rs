@@ -336,7 +336,7 @@ pub struct Unites {
 /// ligne qui se compte jour par jour et a des jours du mois, la ligne portant celles qu'ils font
 /// (`UnitesEtHeures::heures_de_ses_jours`) ; sur elle seule ailleurs ; jamais sur un jour d'un mois suivant. Elle se lit
 /// et s'ecrit par sa forme ecrite (`UnitesEtHeuresEcrites`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(from = "UnitesEtHeuresEcrites", into = "UnitesEtHeuresEcrites")]
 pub struct UnitesEtHeures {
     pub rubrique: CodeDeRubrique,
@@ -356,7 +356,7 @@ pub struct UnitesEtHeures {
 /// rubrique dit si elles vont a ses jours : elles s'y portent la ou elle se lit (`stock::Objet::vue`,
 /// `UnitesEtHeures::tenue`), et le premier enregistrement l'ecrit dans la forme d'aujourd'hui. Un jour d'un mois
 /// suivant ne porte pas d'heures : celles qu'il ecrivait ne se lisent pas.
-#[derive(Serialize, Deserialize)]
+#[derive(PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct UnitesEtHeuresEcrites {
     rubrique: CodeDeRubrique,
@@ -381,6 +381,14 @@ impl From<UnitesEtHeures> for UnitesEtHeuresEcrites {
     fn from(x: UnitesEtHeures) -> UnitesEtHeuresEcrites {
         let heures = x.heures_ecrites();
         UnitesEtHeuresEcrites { rubrique: x.rubrique, quantite: x.quantite, taux: x.taux, heures, lieu: x.lieu, dates: x.dates, planning: x.planning }
+    }
+}
+
+/// Deux lignes qui s'ecrivent pareil sont les memes : les heures que ses jours font (`heures_de_ses_jours`) sont sur la
+/// ligne calculee, et pas sur la meme relue du fichier.
+impl PartialEq for UnitesEtHeures {
+    fn eq(&self, autre: &UnitesEtHeures) -> bool {
+        UnitesEtHeuresEcrites::from(self.clone()) == UnitesEtHeuresEcrites::from(autre.clone())
     }
 }
 
