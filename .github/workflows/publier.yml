@@ -31,8 +31,8 @@
 #                     `mac/`, aucune fictive) ; et, si Linux est choisi, la fenetre Linux :
 #                     avec le moteur, dans `logiciel/linux/`. Aucun secret, hors l'application Google.
 #   2. compiler-mac   (macOS) compile la fenetre et le moteur Mac, pour Intel et pour Apple, quatre postes en meme
-#                     temps ; fabriquer-mac (Linux, `llvm-lipo`) en fait un seul programme de chaque, universel :
-#                     `logiciel/mac/`. Aucun secret.
+#                     temps, sur un Mac Apple, sur un Intel a la relance ; fabriquer-mac (Linux, `llvm-lipo`) en fait
+#                     un seul programme de chaque, universel : `logiciel/mac/`. Aucun secret.
 #   3. publier        ATTEND L'APPROBATION DE LEANDRE (environnement `publication` : approbateur Leandre, `main` seule),
 #                     puis seulement voit le secret PUPPETPAIE_CLE_SIGNATURE (la graine de la cle de GitHub). Il rassemble
 #                     `logiciel/` (les systemes choisis) et `fictives/`, et le moteur lui-meme signe (`moteur maj
@@ -366,7 +366,15 @@ jobs:
   compiler-mac:
     needs: relever
     if: github.repository == 'LeandreSimioni/PuppetPaie' && github.ref == 'refs/heads/main'
-    runs-on: macos-latest
+    # LE MAC INTEL EN SECOURS (Leandre, 22/12/2026) : GitHub manque parfois de Mac Apple (`macos-latest` : « Due to
+    # capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times »), et abandonne au bout
+    # de quinze minutes. La relance (`relancer.yml`) demande alors un Mac Intel, une autre file : le 22/12/2026, venu en
+    # quelques secondes, il compile en 26 a 31 minutes ce qu'un Mac Apple fait en 8 a 13, d'ou l'Apple d'abord. Un Mac
+    # compile pour les deux. Le moteur Apple reste toujours sur un Mac Apple : il s'y essaie, et ne demarre pas sur un Intel.
+    runs-on: >-
+      ${{ contains(fromJSON('["2", "4"]'), format('{0}', github.run_attempt))
+      && !(matrix.cible == 'aarch64-apple-darwin' && matrix.programme == 'moteur')
+      && 'macos-26-intel' || 'macos-latest' }}
     # Un poste par programme et par sorte de Mac : chaque programme recompile tout le moteur (la fenetre est hors de
     # l'espace Cargo), en un seul trait (`lto = "fat"`, `codegen-units = 1`) : environ 25 minutes chacun (17/12/2026).
     strategy:
@@ -380,7 +388,7 @@ jobs:
       CARGO_TARGET_DIR: ${{ github.workspace }}/../cible
       # LE MAC SE COMPILE EN PLUSIEURS TRAITS (Leandre, 17/12/2026 : « c'est pas grave si c'est plus gros pour Mac et
       # qu'on perd pas 2 heures a chaque publication ») : `lto = "thin"` et seize morceaux au lieu d'un, sur les trois
-      # coeurs du Mac de GitHub. Les programmes Mac sont un peu plus gros ; le reste du profil (`panic = "unwind"`) reste.
+      # ou quatre coeurs du Mac de GitHub. Les programmes Mac sont un peu plus gros ; le reste du profil (`panic = "unwind"`) reste.
       CARGO_PROFILE_RELEASE_LTO: thin
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
     steps:
@@ -407,9 +415,10 @@ jobs:
           mkdir -p mac-${{ matrix.cible }}
           cp "$CARGO_TARGET_DIR/${{ matrix.cible }}/release/${{ matrix.programme }}" mac-${{ matrix.cible }}/
 
-      # L'essai, sur ce Mac (Apple) : la route `compagnies` (l'accueil, qui se sert sans compagnie).
+      # L'essai, quand ce Mac est de la sorte du programme : la route `compagnies` (l'accueil, qui se sert sans compagnie).
+      # Le moteur Apple y passe toujours ; celui d'Intel, quand il s'est compile sur un Intel.
       - name: Le moteur Mac repond
-        if: matrix.programme == 'moteur' && matrix.cible == 'aarch64-apple-darwin'
+        if: matrix.programme == 'moteur' && (runner.arch == 'ARM64') == (matrix.cible == 'aarch64-apple-darwin')
         run: echo '{"route":"compagnies","charge":{}}' | mac-${{ matrix.cible }}/moteur route | grep '"ok":true'
 
       - uses: actions/upload-artifact@v4
