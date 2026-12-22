@@ -146,7 +146,7 @@ que par la structure :
     ni son nom de C (`c_int`…) ou ses alias de `libc` et de `std::os` (`RawFd`, `pid_t`, `time_t`, `ssize_t`, `off_t`…),
     ni `NonZeroI…`, `AtomicI…` : le logiciel, ses essais, exemples et scripts de construction, l'atelier, la fenêtre,
     `empreinte.rs` ; seule la cible de Cargo de l'espace (`target/`) n'est pas lue ;
-  - `aucune_porte_publique_du_socle_ni_de_la_fabrique_n_a_d_entier_signe` : le socle et la fabrique calculent en
+  - `aucune_porte_publique_du_socle_du_disque_ni_de_la_fabrique_n_a_d_entier_signe` : ils calculent en
     entiers dedans, mais aucune fonction publique, aucun type d'une constante publique, aucun champ ni alias public,
     aucune variante d'une énumération publique, aucun en-tête d'une implémentation d'un trait (`impl … for …`) de leur
     bibliothèque ne prend ni ne rend un entier signé, sur une ligne comme sur plusieurs : ce qu'ils offrent au reste
@@ -216,9 +216,12 @@ La règle est dans `AGENTS.md` (« On ne calcule que ce qu'on montre »). Sa for
 - **Les feuilles** (ce que le dossier de la compagnie et les données livrées écrivent) se lisent par une seule fonction
   chacune, une fois par geste ; le barème se lit une fois avec toutes ses dates.
 - **Le calcul d'une paie reçoit ses variables typées** (ses cartes, ses paies d'avant, les fiches, le barème, la
-  configuration), jamais le dossier : le but est une crate du calcul qui ne dépend d'aucune crate qui lit le disque.
-  Aujourd'hui `engagement` dépend de `socle::fichiers`, et des fonctions de `calcul.rs` reçoivent encore le `Contexte`
-  entier ; ce qui tient la règle est un budget, zéro fichier ouvert pendant un calcul (`moteur/tests/budgets.rs`).
+  configuration), jamais le dossier : il a sa crate, `calcul`, sans la bibliothèque du système (`no_std`), qui ne prend que
+  `socle` et `droit`, sans disque ni réseau. Un fichier qu'on y ouvrirait ne compile pas. Tout ce qui y entre est
+  `calcul::entrees::Entrees`, une variable typée par fait ; `engagement::calcul::calculer_periode` les rassemble et range
+  les chiffres rendus dans la `Paie`. Une étape, un fichier : plafonds, garanties, assiettes, déduction, bases,
+  cotisations, réduction, heures en plus, nets (`calcul::calculer` les enchaîne). Rassembler n'ouvre pas de fichier non
+  plus : un budget le tient (`moteur/tests/budgets.rs`).
 - **Chaque rubrique est une petite mécanique** (AGENTS, « Chaque rubrique est une petite mécanique ») : un type de ses
   entrées, les plus petites possible et typées, et une fonction pure qui rend sa ligne (son montant, sa phrase) ou son
   refus ; la mécanique d'une rubrique se choisit par un `match` sur sa règle, à un seul endroit (`FRAIS_LIMITES` en est
@@ -318,18 +321,24 @@ L'espace Cargo `atelier/sources/` a une crate par partie ; chaque flèche descen
                            │
                           mur       le dossier de la compagnie et le monde, lus et écrits à un seul endroit
                            │
-                       engagement   la saisie, le calcul (le seul), la validation
+                       engagement   la saisie, ce qui entre dans le calcul, la validation
+                           │
+                         calcul     le calcul d'une paie (le seul) et ses lois ; n'ouvre rien
                            │
                          droit      barèmes datés, conventions, natures de contrat, règles ; lit tout à une date
                            │
-                         socle      dates, heure de Paris, temps simulé, nombres, texte, fichiers, garde-fou réseau
+                         disque     les fichiers, le verrou, le système, le garde-fou réseau ; ni `droit` ni `calcul` ne le prennent
+                           │
+                         socle      dates, heure de Paris, temps simulé, nombres, texte, formes, échecs
 ```
 
 | crate | ce qu'elle fait | ce qu'elle ne fait pas |
 |---|---|---|
-| `socle` | dates, heure de Paris, temps simulé, nombres (`d28` : 28 chiffres significatifs, au pair sur le demi après chaque opération), texte, HTML et base64, fichiers, échecs, garde-fou réseau | aucun droit, aucun métier |
+| `socle` | dates, heure de Paris, temps simulé, nombres (`d28` : 28 chiffres significatifs, au pair sur le demi après chaque opération), texte, HTML et base64, formes, échecs | aucun droit, aucun métier ; n'ouvre ni fichier ni réseau |
+| `disque` | les fichiers et leur écriture, la lecture stricte d'une forme dans un fichier, les classeurs, le verrou, ce que le système impose, le garde-fou réseau | aucun droit, aucun métier ; ni `droit` ni `calcul` ne le prennent |
 | `droit` | barèmes datés et leurs trois étages, conventions, natures de contrat, minima, congés, PAS, cumuls des annexes 8 et 10, effectif | ne connaît pas l'engagement |
-| `engagement` | la saisie, le calcul de ses paies, la validation, la modification et ses versions, l'engagement importé, l'engagement non actif, les écarts d'une paie importée avec le calcul du moteur ; reçoit ce qui est parti (`departs`) | ne fabrique aucun document, ne lit jamais le journal |
+| `calcul` | le calcul d'une paie, étape par étape, de ses entrées typées (`Entrees`) à ses chiffres (`Chiffres`), et les lois qu'une paie respecte | n'ouvre rien, ne connaît ni l'engagement ni le `Contexte` |
+| `engagement` | la saisie, ce qui entre dans le calcul de ses paies, la validation, la modification et ses versions, l'engagement importé, l'engagement non actif, les écarts d'une paie importée avec le calcul du moteur ; reçoit ce qui est parti (`departs`) | ne fabrique aucun document, ne lit jamais le journal |
 | `mur` | le dossier de la compagnie et le monde (les fichiers, l'horloge), lus et écrits à un seul endroit ; y sont la lecture de ce que le `Contexte` reçoit (`mur::lu`, ses fiches, effectifs et surcouches, le jour lu une fois par `mur::contexte`) et celle des organismes saisis (`mur::organismes`) ; les autres lectures et les écritures y montent lot après lot | n'est pris par aucune crate du dessous : le calcul ne touche aucun fichier et reçoit ses variables typées |
 | `documents` | contrat, avenant, bulletin, certificat Congés Spectacles, AER, questionnaire, récapitulatif annuel, bordereau, prélèvement, états de paie, du personnel et de comptabilité, plan comptable | ne calcule rien |
 | `declarations` | DSN mensuelle et signalements, DPAE, régularisations, bloc 44, CSA, OETH, CASC-SVP, et la norme qui les contrôle (usages, formats, natures, champs) ; prend à `documents` | ne calcule rien, n'envoie rien |

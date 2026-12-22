@@ -281,7 +281,7 @@ pub fn retraite_sur_l_annee(bar: &droit::forme_bareme::Pile) -> bool {
 /// remuneration que la retraite compte (`remuneration_de_la_retraite`). Rubrique par rubrique : quand toute la
 /// remuneration de la paie est en tranche 1, la tranche de chaque rubrique est sa part, et la retraite d'un non-cadre se
 /// calcule comme sur son brut ; sinon, au prorata ; une paie sans remuneration pose sa tranche (regularisee) sur sa
-/// premiere rubrique. La tranche appliquee est la somme de celles des rubriques. Seule cotise sur l'annee la paie dont
+/// premiere rubrique. La tranche appliquee est la somme de celles des rubriques.
 /// `None` : elle ne se compte pas sur l'annee (`retraite_sur_l_annee`).
 pub(crate) fn retraite(e: &Entrees, rubriques: &mut Rubriques, cotise: Montant, deduction: Option<&Abattue>) -> R<Option<Regularisees>> {
     let Some(avant): Option<&AnneeAnterieure> = e.retraite_d_avant.as_ref() else { return Ok(None) };

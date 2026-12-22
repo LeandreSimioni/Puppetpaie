@@ -26,6 +26,7 @@ pub mod deduction;
 pub mod entrees;
 pub mod garanties;
 pub mod heures_en_plus;
+pub mod lois;
 mod net;
 mod plafonds;
 pub mod reduction;

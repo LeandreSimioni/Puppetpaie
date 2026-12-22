@@ -1148,8 +1148,8 @@ fn entier_signe() -> regex::Regex {
     .unwrap()
 }
 
-/// AUCUN ENTIER SIGNE BRUT : aucune source hors du socle (`socle/`, la porte, et seul `disque::systeme` y prend l'entier
-/// que le noyau de Windows impose) et de la fabrique de PDF (`fabrique-pdf/`, une porte entiere, qui a son propre verrou)
+/// AUCUN ENTIER SIGNE BRUT : aucune source hors du socle (`socle/`), du disque (`disque/` : l'entier que le noyau de Windows et le
+/// format d'un classeur imposent) et de la fabrique de PDF (`fabrique-pdf/`, une porte entiere, qui a son propre verrou)
 /// n'ecrit un entier signe (`entier_signe` : toutes ses largeurs, ses litteraux, ses enveloppes, ses noms de C) : ni le
 /// logiciel, ni ses essais, ses exemples et ses scripts de construction, ni l'atelier, ni la fenetre, ni un source inclus
 /// (`empreinte.rs`). Seule la cible de Cargo de l'espace (`target/`, a sa racine) n'est pas lue. Chaque nombre porte le
@@ -1157,9 +1157,9 @@ fn entier_signe() -> regex::Regex {
 #[test]
 fn aucun_entier_signe_brut() {
     let motif = entier_signe();
-    let (socle, fabrique, cible) = (espace().join("socle"), espace().join("fabrique-pdf"), espace().join("target"));
+    let portes = ["socle", "disque", "fabrique-pdf", "target"].map(|p| espace().join(p));
     let mut fautes = Vec::new();
-    for p in sources(&espace()).iter().filter(|p| !p.starts_with(&socle) && !p.starts_with(&fabrique) && !p.starts_with(&cible)) {
+    for p in sources(&espace()).iter().filter(|p| !portes.iter().any(|porte| p.starts_with(porte))) {
         for (n, l) in std::fs::read_to_string(p).unwrap().lines().enumerate() {
             if let Some(m) = motif.find(l) {
                 fautes.push(format!("{}:{} : `{}`", p.strip_prefix(espace()).unwrap().display(), n + 1, m.as_str().trim()));
@@ -1169,7 +1169,7 @@ fn aucun_entier_signe_brut() {
     assert!(fautes.is_empty(), "aucun entier signe brut : le type de la notion, ou un compte (`usize`) :\n{}", fautes.join("\n"));
 }
 
-/// AUCUNE PORTE PUBLIQUE DU SOCLE NI DE LA FABRIQUE N'A D'ENTIER SIGNE : le socle et la fabrique de PDF calculent en
+/// AUCUNE PORTE PUBLIQUE DU SOCLE, DU DISQUE NI DE LA FABRIQUE N'A D'ENTIER SIGNE : le socle et la fabrique de PDF calculent en
 /// entiers dedans (la date, l'heure de Paris, les nombres ; la norme PDF et les polices), mais ce qu'ils offrent au
 /// reste du logiciel est type. Dans les sources de leur bibliotheque (`src/`), ni une fonction publique (`pub fn`, sa
 /// signature jusqu'a son corps), ni le type d'une constante ou d'une statique publique, ni un champ public (d'une
@@ -1179,14 +1179,14 @@ fn aucun_entier_signe_brut() {
 /// dehors (la memoire, le disque, le processus), et ses fonctions publiques rendent des valeurs typees : seules ses
 /// declarations `extern`, privees, nomment l'entier que le noyau de Windows impose.
 #[test]
-fn aucune_porte_publique_du_socle_ni_de_la_fabrique_n_a_d_entier_signe() {
+fn aucune_porte_publique_du_socle_du_disque_ni_de_la_fabrique_n_a_d_entier_signe() {
     let signe = entier_signe();
     let attributs = regex::Regex::new(r"^(?:#\[[^\]]*\]\s*)*").unwrap();
     let fonction = regex::Regex::new(r"^pub\s+(?:const\s+|async\s+|unsafe\s+)*fn\s").unwrap();
     let champ = regex::Regex::new(r"^pub\s+[a-z_][a-z0-9_]*\s*:(.*)$").unwrap();
     let type_public = regex::Regex::new(r"^pub\s+(struct|enum|union)\s").unwrap();
     let mut fautes = Vec::new();
-    for racine in ["socle", "fabrique-pdf"] {
+    for racine in ["socle", "disque", "fabrique-pdf"] {
         for p in sources(&espace().join(racine).join("src")) {
             let texte = std::fs::read_to_string(&p).unwrap();
             // Les lignes sans leurs commentaires : un commentaire ne se lit pas hors de la crate.
@@ -1236,7 +1236,7 @@ fn aucune_porte_publique_du_socle_ni_de_la_fabrique_n_a_d_entier_signe() {
             }
         }
     }
-    assert!(fautes.is_empty(), "une porte publique du socle ou de la fabrique prend ou rend un entier signe : le type de la notion, ou `pub(crate)` :\n{}", fautes.join("\n"));
+    assert!(fautes.is_empty(), "une porte publique du socle, du disque ou de la fabrique prend ou rend un entier signe : le type de la notion, ou `pub(crate)` :\n{}", fautes.join("\n"));
 }
 
 /// Une declaration a partir de sa premiere ligne, sur autant de lignes qu'il faut : jusqu'a un `;` hors de toute

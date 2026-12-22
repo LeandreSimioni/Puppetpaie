@@ -32,6 +32,7 @@ pub mod heures_en_plus;
 pub mod etats;
 pub mod importe;
 pub mod ligne;
+pub mod lois;
 pub mod imprevus;
 pub mod maintien;
 pub mod minima;

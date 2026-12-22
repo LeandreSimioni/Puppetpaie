@@ -101,7 +101,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer le bulletin d'un salarié pour un mois, sans rien envoyer.",
         charge: &crate::etapes::ChargeDuSalarieDuMois::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"SVOBODA"}"#,
-        rend: "phrase ; la boîte : titre (le bulletin, son mois et son salarié), fermer, rangs (le PDF, marqué aperçu à la place du numéro, dans le dossier des aperçus, hors des sorties du mois, qui s'ouvre ou se télécharge ; aucun numéro pris, rien au journal, rien ne part), tableaux (le bulletin en clair de chaque paie, sous sa période quand il y en a plusieurs : ses lignes de rémunération, le brut, chaque cotisation sous la ligne du bulletin qui la porte avec sa base, ses taux et ses parts salarié et employeur, le texte qui fonde son taux dans son « i », les totaux, le net social, les remboursements, le net avant impôt, le net imposable, l'impôt prélevé et le net à payer, le total versé par l'employeur)",
+        rend: "phrase ; la boîte : titre (le bulletin, son mois et son salarié), fermer, rangs (le PDF, marqué aperçu à la place du numéro, dans le dossier des aperçus, hors des sorties du mois, qui s'ouvre ou se télécharge ; aucun numéro pris, rien au journal, rien ne part), tableaux (le bulletin en clair de chaque paie, sous sa période quand il y en a plusieurs : ses lignes de rémunération, le brut, chaque cotisation sous la ligne du bulletin qui la porte avec sa base, ses taux et ses parts salarié et employeur, le texte qui fonde son taux dans son « i », les totaux, le net social, les remboursements, le net avant impôt, le net imposable, l'impôt prélevé et le net à payer, le total versé par l'employeur), replis (ce que la vérification de chaque paie dit : chaque règle qu'elle respecte) ; encarts (une règle qu'une paie ne respecte pas : une faute du logiciel, l'éditeur est prévenu)",
         refus: &[Refus { classe: Classe::AucunDocument, corriger: "valider un engagement de ce salarié pour ce mois" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
         acte: Acte::Lit,
         phrase: 0,
@@ -325,11 +325,31 @@ fn piece_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargePie
 
 // ------------------------------------------------------------------ apercu-du-bulletin
 
+/// CE QUE LA VERIFICATION DE CHAQUE PAIE DIT (`engagement::lois::verifiee`), sous le titre de sa periode a plusieurs paies :
+/// verifiee, un depliant ferme sous le bulletin, dont chaque ligne est une regle qu'elle respecte ; sinon, chaque regle
+/// fausse en tete.
+fn verifications_dites(verifications: Vec<(Option<String>, engagement::lois::Verification)>) -> (Vec<crate::Encart>, Vec<crate::ecran::Depliant>) {
+    use engagement::lois::Verification;
+    let (mut encarts, mut replis) = (Vec::new(), Vec::new());
+    for (periode, v) in verifications {
+        match v {
+            Verification::Verifiee(regles) => {
+                let titre = format!("{} : {} règles respectées", periode.map_or("Paie vérifiée".to_string(), |p| format!("Paie vérifiée, {}", p.to_lowercase())), regles.len());
+                let lignes = regles.into_iter().map(|r| crate::ecran::LigneDuDepliant { titre: None, dit: vec![socle::texte::capitaliser(r)] }).collect();
+                replis.push(crate::ecran::Depliant::de(titre, lignes));
+            }
+            Verification::Fausse(phrases) => encarts.extend(phrases.into_iter().map(|f| crate::Encart::de(socle::ecran::EtatDEcran::Refuse, periode.clone().unwrap_or_default(), f))),
+        }
+    }
+    (encarts, replis)
+}
+
 /// `apercu-du-bulletin` : le bulletin du salarie pour le mois, fait depuis sa paie validee (`depart::bulletin_a_part`) ;
 /// rien n'est numerote, note ni envoye. La boite le montre comme celle d'une declaration (`depots::fichier_de_la_declaration`) :
-/// le fichier, puis ce qu'il dit en clair.
+/// le fichier, puis ce qu'il dit en clair, puis ce que sa verification dit (`verifications_dites`).
 fn apercu_du_bulletin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: crate::etapes::ChargeDuSalarieDuMois) -> R<BulletinVu> {
-    let (pdf, tableaux) = crate::gestes::depart::bulletin_a_part(ctx, compagnie, c.mois, &c.salarie)?;
+    let crate::gestes::depart::BulletinAPart { pdf, en_clair: tableaux, verifications } = crate::gestes::depart::bulletin_a_part(ctx, compagnie, c.mois, &c.salarie)?;
+    let (encarts, replis) = verifications_dites(verifications);
     let fichier = crate::ecran::DossierDuRang {
         dit: String::new(),
         ou: crate::ecran::OuEstLeDossier::document_du_mois(CheminRelatif::sous(&ctx.racine, &pdf)?),
@@ -337,7 +357,9 @@ fn apercu_du_bulletin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: cra
     };
     let ecran = crate::ecran::EcranRendu {
         rangs: vec![crate::ecran::RangDeLEcran { dossiers: vec![fichier], ..crate::ecran::RangDeLEcran::dit(String::new(), Vec::new()) }],
+        encarts,
         tableaux,
+        replis,
         ..crate::ecran::EcranRendu::vide()
     };
     Ok(BulletinVu {
