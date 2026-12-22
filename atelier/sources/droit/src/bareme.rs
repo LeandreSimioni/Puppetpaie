@@ -1941,10 +1941,11 @@ pub fn repartition_t1(bar: &Pile, ent: &ChampsEntreprise, colonne: ColonneDeRepa
     // La repartition d'avant 1999 vaut pour la compagnie dont la fiche dit une premiere embauche d'avant 1999.
     let embauche_avant_1999 = ent.premiere_embauche.dite().is_some_and(|j| *j < PREMIER_JANVIER_1999);
     let avant_1999 = rep.map(|r| r.avant_1999);
-    let repartition = match avant_1999 {
-        Some(a) if embauche_avant_1999 => a,
+    let idcc = ent.idcc.dite();
+    let repartition = match (avant_1999, rep) {
+        (Some(a), _) if embauche_avant_1999 => a,
+        (_, Some(r)) if idcc.is_none() => r.sans_convention,
         _ => {
-            let idcc = ent.idcc.dite();
             let branche = idcc.and_then(|i| rep.and_then(|r| r.par_idcc.get(i)));
             let t = branche.and_then(|b| colonne.de(b));
             match t {

@@ -11,7 +11,7 @@ use socle::echec::R;
 use socle::grandeurs::{Montant, MontantUnitaire};
 use socle::mois::Mois;
 
-use crate::calcul::{BaseDeCotisation, LigneCotisation};
+use crate::calcul::{BaseDeCotisation, LigneCotisation, Paie};
 use crate::saisie::Carte;
 use crate::Engagement;
 
@@ -23,6 +23,18 @@ pub(crate) fn exoneration(eng: &Engagement, smic: MontantUnitaire) -> R<Option<r
     match &eng.apprentissage {
         Some(_) => regles::exoneration(eng.contrat().debut(), &eng.periode_payee()?, smic).map(Some),
         None => Ok(None),
+    }
+}
+
+/// LE BRUT DE LA PAIE `p` SOUMIS A LA CSG, que son abattement compte (CSS L. 136-2, I) : le brut entier, ou, pour un
+/// apprenti, ce qui depasse la part exoneree que la paie ecrit (`Assiette::ApprentiExonere`), rien si son contrat ne doit
+/// pas la CSG.
+pub(crate) fn brut_de_la_csg(p: &Paie) -> R<Montant> {
+    let Some(base) = p.bases.get(&Assiette::ApprentiExonere) else { return Ok(p.brut) };
+    let exonere = base.en_euros(Assiette::ApprentiExonere)?;
+    match exoneration(&p.engagement, p.smic)? {
+        Some(e) if e.csg_au_dela => Ok(p.brut - exonere),
+        Some(_) | None => Ok(Montant::ZERO),
     }
 }
 

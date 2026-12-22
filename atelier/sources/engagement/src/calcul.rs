@@ -1806,9 +1806,24 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     };
     let plafonnement = plafonnement(ctx, eng, &sal, v)?;
     let limite_csg = bar.limite_abattement_csg.plafonds;
+    // La CSG d'un apprenti ne porte que sur ce qui depasse le plafond de son exoneration, apres le meme abattement : c'est ce
+    // brut-la que l'abattement compte, dans la paie comme sur l'annee ; la part de l'employeur aux garanties collectives y
+    // entre entiere si le brut le depasse, et pas du tout sinon (BOSS, exoneration contrat d'apprentissage, § 110 et sa
+    // derniere remarque : « dépend de l'assujettissement de la rémunération de l'apprenti »).
+    let smic = ctx.smic(&fin_periode)?;
+    let apprenti = crate::apprentissage::exoneration(eng, smic)?;
+    if apprenti.is_some() && sal.statut.dite() == Some(&droit::fiche::Statut::Artiste) {
+        return Err(refus(
+            "PuppetPaie ne fait pas la paie d'un apprenti artiste : aucun texte ne dit quels taux l'Urssaf attend. Choisir le métier d'un technicien ou d'un administratif, ou une autre nature de contrat.",
+        ));
+    }
+    let brut_csg = match &apprenti {
+        Some(e) => e.soumis_a_la_csg(brut, brut).au_centime(),
+        None => brut,
+    };
     // Le brut, base de calcul de toute assiette ici ; sous deduction forfaitaire specifique, la tranche 1 de la securite
     // sociale se refait sur le brut abattu, une fois l'abattement connu (7.6).
-    let remunerations = droit::plafond::RemunerationsRegularisees::la_meme(brut);
+    let remunerations = droit::plafond::RemunerationsRegularisees { cotisations: brut, brut: brut_csg };
     let plafonnees = droit::plafond::assiettes_plafonnees(remunerations, plafond_urssaf, limite_csg, &bar.tranches_du_plafond, &plafonnement);
     let regularisees = plafonnees.regularisees;
 
@@ -1961,21 +1976,6 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // deduction « ne s'applique pas au calcul de la CSG et de la CRDS » (`atelier/reference/sources/dfs/LISEZ-MOI.md`,
     // « Ce qui manque », 4) ; aucun texte depose ne dit la reintegration pour elle.
     let abattue_csg = regularisees.abattue_csg;
-    // La CSG d'un apprenti ne porte que sur ce qui depasse le plafond de son exoneration, apres le meme abattement ; la part
-    // de l'employeur aux garanties collectives y entre entiere si le brut le depasse, et pas du tout sinon (BOSS,
-    // exoneration contrat d'apprentissage, § 110 et sa derniere remarque : « dépend de l'assujettissement de la
-    // rémunération de l'apprenti »).
-    let smic = ctx.smic(&fin_periode)?;
-    let apprenti = crate::apprentissage::exoneration(eng, smic)?;
-    if apprenti.is_some() && sal.statut.dite() == Some(&droit::fiche::Statut::Artiste) {
-        return Err(refus(
-            "PuppetPaie ne fait pas la paie d'un apprenti artiste : aucun texte ne dit quels taux l'Urssaf attend. Choisir le métier d'un technicien ou d'un administratif, ou une autre nature de contrat.",
-        ));
-    }
-    let abattue_csg = match &apprenti {
-        Some(e) => e.soumis_a_la_csg(abattue_csg, brut).au_centime(),
-        None => abattue_csg,
-    };
     let (maj115, maj110) = (bar.majoration_conges_115, bar.majoration_conges_110);
     let assiettes = |montant: Montant, cs: bool| -> Assiettes {
         // La part de la base de la prevoyance qui revient a cette rubrique, au prorata de son montant dans le brut.
@@ -1987,7 +1987,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         };
         let garanties = base_prev.fois_taux(taux_prev) + base_prev_t2;
         let csg = match &apprenti {
-            Some(e) if e.csg_due(brut) => bar.assiette_csg(e.au_dela(montant, brut), e.au_dela(brut, brut), abattue_csg) + garanties,
+            Some(e) if e.csg_due(brut) => bar.assiette_csg(e.au_dela(montant, brut), brut_csg, abattue_csg) + garanties,
             Some(_) => Montant::ZERO,
             None => bar.assiette_csg(montant, brut, abattue_csg) + garanties,
         };
@@ -2126,7 +2126,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         brut_abattu = brut_abattu.map(|s| s + prevoyance_reintegree);
         // Les tranches se refont sur la base de calcul des cotisations, regularisees comme elle (BOSS, assiette generale,
         // § 1220 ; `droit::plafond::RemunerationsRegularisees`) ; l'abattement de la CSG reste celui du brut (7.4).
-        let refaites = droit::plafond::assiettes_plafonnees(droit::plafond::RemunerationsRegularisees { cotisations: cotise, brut }, plafond_urssaf, limite_csg, &bar.tranches_du_plafond, &plafonnement);
+        let refaites = droit::plafond::assiettes_plafonnees(droit::plafond::RemunerationsRegularisees { cotisations: cotise, brut: brut_csg }, plafond_urssaf, limite_csg, &bar.tranches_du_plafond, &plafonnement);
         let regularisees = refaites.regularisees;
         (refaites, regularisees)
     };
@@ -2309,7 +2309,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
             // limite du plafond, regularise sur l'annee quand la paie se regularise, le brut abattu etant la base de
             // calcul des cotisations qu'elle compte (BOSS, assiette generale, § 1220 ;
             // `droit::plafond::RemunerationsRegularisees`).
-            let remunerations = droit::plafond::RemunerationsRegularisees { cotisations: s, brut };
+            let remunerations = droit::plafond::RemunerationsRegularisees { cotisations: s, brut: brut_csg };
             let t1 = droit::plafond::assiettes_plafonnees(remunerations, plafond_ss, limite_csg, &bar.tranches_du_plafond, &plafonnement).regularisees.t1;
             bases.insert(Assiette::BrutPlafonneDfs, t1);
             bases.insert(Assiette::BrutX115PlafonneDfs, majoree(t1, s, x115));
@@ -2754,7 +2754,8 @@ fn plafonnement(ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, v: &Va
 /// Une paie de technicien intermittent ne porte que la tranche 1 de la securite sociale, sur sa base de calcul des
 /// cotisations (`brut_plafonne` ; sous deduction forfaitaire specifique, le brut abattu et `brut_plafonne_dfs`, ceux que
 /// la DSN declare en base 02 : `dsn::cle_abattue`), et sa part abattue de la CSG, sur son brut. Une paie ecrite se relit
-/// avec ce qu'elle a applique, quel qu'il soit, et la paie suivante rattrape l'ecart (§ 1230).
+/// avec ce qu'elle a applique, quel qu'il soit, et la paie suivante rattrape l'ecart (§ 1230). La paie d'un apprenti n'y compte,
+/// pour la CSG, que son brut soumis a la CSG (`apprentissage::brut_de_la_csg`).
 pub(crate) fn ajouter_a_l_annee(annee: &mut droit::plafond::AnneeAnterieure, p: &Paie) -> R<()> {
     // LES RAPPELS DE SALAIRE VERSES AVEC LA PAIE, d'un mois de la meme annee, entrent dans la masse au mois de leur
     // versement : « L'employeur fait masse, à chaque échéance de cotisations, des sommes dues au titre des périodes de
@@ -2787,7 +2788,7 @@ pub(crate) fn ajouter_a_l_annee(annee: &mut droit::plafond::AnneeAnterieure, p: 
         };
         // La base de calcul des cotisations que la paie porte (`Paie::base_des_cotisations`) ; le brut, que compte la part
         // abattue de la CSG.
-        let remunerations = droit::plafond::RemunerationsRegularisees { cotisations: p.base_des_cotisations()?, brut: p.brut };
+        let remunerations = droit::plafond::RemunerationsRegularisees { cotisations: p.base_des_cotisations()?, brut: crate::apprentissage::brut_de_la_csg(p)? };
         annee.ajouter(droit::plafond::PorteesParLaPaie::Toutes, remunerations, p.plafond_urssaf, appliquees);
         return Ok(());
     }
@@ -2797,7 +2798,7 @@ pub(crate) fn ajouter_a_l_annee(annee: &mut droit::plafond::AnneeAnterieure, p: 
         (p.base_des_cotisations()?, lue(Assiette::BrutPlafonne)?)
     };
     let appliquees = droit::plafond::Regularisees { t1, abattue_csg: p.part_abattue_csg, ..droit::plafond::Regularisees::ZERO };
-    let remunerations = droit::plafond::RemunerationsRegularisees { cotisations, brut: p.brut };
+    let remunerations = droit::plafond::RemunerationsRegularisees { cotisations, brut: crate::apprentissage::brut_de_la_csg(p)? };
     annee.ajouter(droit::plafond::PorteesParLaPaie::SecuriteSociale, remunerations, p.plafond_urssaf, appliquees);
     Ok(())
 }

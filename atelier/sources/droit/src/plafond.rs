@@ -267,7 +267,7 @@ impl Regularisees {
 ///   des bases de calcul des cotisations »), son brut soumis, le brut abattu quand la deduction forfaitaire specifique
 ///   abat la vieillesse plafonnee (arrete du 4 septembre 2025, art. 9 : la deduction abat « la base de calcul des
 ///   cotisations ») ; la tranche 1 et les tranches au-dela la comptent ;
-/// - `brut` : son brut soumis entier, que compte la part abattue de la CSG (BOSS, assiette generale, § 290 :
+/// - `brut` : son brut soumis a la CSG, entier (d'un apprenti, ce qui depasse son exoneration), que compte la part abattue (BOSS, assiette generale, § 290 :
 ///   « L'abattement de l'assiette de la CSG de 1,75 % est calcule sur le montant brut des remunerations » ; la CSG n'a
 ///   pas la deduction forfaitaire specifique, CSS L. 136-1-1).
 #[derive(Debug, Clone, Copy, PartialEq)]

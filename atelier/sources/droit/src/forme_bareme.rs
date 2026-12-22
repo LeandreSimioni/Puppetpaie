@@ -1990,6 +1990,8 @@ forme! {
         pub taux_droit_commun: Taux,
         pub ceg: Cet,
         pub avant_1999: crate::bareme::RepartitionDeLaTrancheUne,
+        /// La repartition de droit commun, celle d'une compagnie sans convention (ANI du 17 novembre 2017, art. 38).
+        pub sans_convention: crate::bareme::RepartitionDeLaTrancheUne,
         pub par_idcc: BTreeMap<crate::fiche::Idcc, RepartitionDeBranche>,
     }
 }

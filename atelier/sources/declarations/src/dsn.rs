@@ -3275,7 +3275,10 @@ pub fn bases_et_cotisations(
         if org.is_some() || c.cle_total.is_some() {
             f.add(droit::rubrique!("S21.G00.81.003"), ms(c.base81.ok_or_else(|| socle::fichiers::absent("base81"))?, signe));
         }
-        f.add_opt(droit::rubrique!("S21.G00.81.004"), c.montant.map(|m| ms(m, signe)))?;
+        // Sans montant, seule l'exoneration d'un apprenti passe : le nominatif n'en declare que l'assiette.
+        if let Some(m) = c.montant {
+            f.add(droit::rubrique!("S21.G00.81.004"), ms(m, signe));
+        }
         if let Some(insee) = c.code_insee.as_deref() {
             f.add(droit::rubrique!("S21.G00.81.005"), insee);
         }
