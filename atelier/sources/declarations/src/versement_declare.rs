@@ -18,14 +18,18 @@ use socle::echec::{refus, refus_avec, Lieu, Echec, R};
 use socle::grandeurs::Montant;
 use socle::mois::Mois;
 
-/// Les rubriques d'un versement que l'annulation reprend, et si elles portent un montant (a changer de signe).
+/// Les rubriques d'un versement que l'annulation reprend, et si elles portent un montant ou une quantite (a changer de
+/// signe) : les heures en plus (51.012) et la mesure d'une activite (53.002) s'ecrivent comme un montant, a deux decimales,
+/// et la norme les admet negatives (`-?[0]*(0|[1-9][0-9]*)\.[0-9]{2}`, `atelier/reference/norme-dsn/texte/
+/// bloc-S21.G00.51.txt`, `bloc-S21.G00.53.txt`).
 /// Le bloc 52 (primes) n'y est pas : `bloc_regularisation` ne l'a jamais ecrit, ni avant ni apres (fiche N7,
 /// § 2.1.3.6.1) ; le reprendre d'un seul cote annulerait une prime sans la redeclarer.
-const REPRISES: [(RubriqueDeLaNorme, bool); 31] = [
+const REPRISES: [(RubriqueDeLaNorme, bool); 32] = [
     (r("S21.G00.51.001"), false),
     (r("S21.G00.51.002"), false),
     (r("S21.G00.51.010"), false),
     (r("S21.G00.51.011"), false),
+    (r("S21.G00.51.012"), true),
     (r("S21.G00.51.013"), true),
     (r("S21.G00.53.001"), false),
     (r("S21.G00.53.002"), true),

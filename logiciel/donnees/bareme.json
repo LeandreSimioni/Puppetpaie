@@ -4585,7 +4585,8 @@
               "article": "accord interbranches, avenant n° 9, art. 8.2 (non cadres)",
               "citation": "Salaire T1 | 0,485% | 0,265% | 0,75%"
             }
-          ]
+          ],
+          "raisonnement": "L'avenant n° 9 fixe les parts de la prévoyance (0,485 % patronal, 0,265 % salarial) ; Audiens, qui les appelle au 1er janvier 2027, y ajoute la part santé de 0,77 % : 1,52 % en tout."
         },
         "note": "Prévoyance des intermittents non cadres en DSN (S21.G00.54 type 93 et 059) : 1,255 patronal + 0,265 salarial = 1,52 %.",
         "base": "t1_journaliere"

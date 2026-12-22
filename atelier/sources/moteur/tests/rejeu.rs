@@ -780,6 +780,11 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     outils::reussi(&outils::route(&racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-09"}), jour));
     let bloc = outils::rejeu::Soir { jour: jour.to_string(), racine: &racine }.bloc_dsn(le_mois("2026-09"), "MOLIERE");
     let changements: Vec<(&str, &str)> = bloc.iter().skip_while(|(k, v)| !(k == "S21.G00.40.009" && v == "MO4.26.10")).skip_while(|(k, _)| !k.starts_with("S21.G00.41.")).take_while(|(k, _)| k.starts_with("S21.G00.41.")).map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    // Les heures supplementaires de Marivaux, declarees en mai, s'annulent et se redeclarent (le bug : leur nombre, S21.G00.51.012,
+    // ne savait pas s'annuler, et la DSN de toute la compagnie ne se produisait plus).
+    let heures: Vec<String> = outils::rejeu::Soir { jour: jour.to_string(), racine: &racine }.bloc_dsn(le_mois("2026-09"), "MARIVAUX").into_iter().filter(|(k, _)| k == "S21.G00.51.012").map(|(_, v)| v).collect();
+    assert_eq!(heures.iter().filter(|h| h.starts_with('-')).count(), 1, "{:?}", heures);
+    assert!(heures.contains(&"10.00".to_string()), "{:?}", heures);
     let au_debut = "13052026";
     assert_eq!(changements, [
         ("S21.G00.41.001", au_debut), ("S21.G00.41.019", "354b"), ("S21.G00.41.028", au_debut),
