@@ -769,6 +769,31 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-05", "engagement": marivaux, "confirme": true, "jour": null}), jour));
     assert_eq!(juin(&racine), avant);
     assert!(avant.iter().all(|(numero, rectifie)| numero.is_string() && rectifie.is_null()), "{:?}", avant);
+    // UN METIER DECLARE A TORT SE CORRIGE SANS QU'UN MONTANT CHANGE (le bug, #1062 : la boite annoncait la correction, que la
+    // DSN ne portait pas) : le bloc Changements Contrat redit la valeur juste, datee du premier jour declare a tort, et sa
+    // profondeur de recalcul (cahier technique DSN 2026.1, § 2.1.2.5.2, p. 25).
+    let moliere = json!(outils::adresse_du(&racine, le_mois("2026-05"), "MOLIERE", Some("2026-05-13")));
+    outils::reussi(&outils::route(&racine, "enregistrer-saisie", json!({"mois": "2026-05", "carte": {"ecrite": moliere}, "changements": [{"case": "metier", "valeur": "MUS010"}]}), jour));
+    let avis = outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-05", "engagement": moliere, "confirme": false, "jour": null}), jour))["avertissement"]["encarts"][0]["phrase"].to_string();
+    assert!(avis.contains("la correction dans la DSN de septembre 2026"), "{}", avis);
+    outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-05", "engagement": moliere, "confirme": true, "jour": null}), jour));
+    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-09"}), jour));
+    let bloc = outils::rejeu::Soir { jour: jour.to_string(), racine: &racine }.bloc_dsn(le_mois("2026-09"), "MOLIERE");
+    let changements: Vec<(&str, &str)> = bloc.iter().skip_while(|(k, v)| !(k == "S21.G00.40.009" && v == "MO4.26.10")).skip_while(|(k, _)| !k.starts_with("S21.G00.41.")).take_while(|(k, _)| k.starts_with("S21.G00.41.")).map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    let au_debut = "13052026";
+    assert_eq!(changements, [
+        ("S21.G00.41.001", au_debut), ("S21.G00.41.019", "354b"), ("S21.G00.41.028", au_debut),
+        ("S21.G00.41.001", au_debut), ("S21.G00.41.020", "MUS010"), ("S21.G00.41.028", au_debut),
+    ], "{:?}", bloc);
+    // UNE CONVENTION VIDEE NE FERME QUE LES CARTES QUI EN ONT BESOIN (le bug : le mois, l'echeancier, les rappels, les DPAE et
+    // les contrats passes refusaient tous en bloc).
+    outils::reussi(&outils::route(&racine, "enregistrer-fiche", json!({"nom": "entreprise", "changements": [{"case": "idcc", "valeur": null}], "depuis": "2026-01-02", "confirme": true}), jour));
+    for (nom, charge) in [
+        ("etat-du-mois", json!({"mois": "2026-05"})), ("etat-du-mois", json!({"mois": "2026-09"})), ("echeancier", json!({})), ("rappels", json!({})),
+        ("mois-a-ouvrir", json!({})), ("embauches-du-mois", json!({"mois": "2026-09"})), ("contrats-passes", json!({"mois": "2026-05"})),
+    ] {
+        outils::reussi(&outils::route(&racine, nom, charge, jour));
+    }
 }
 
 /// UN MOIS DECLARE SE MONTRE TEL QU'IL A ETE DECLARE ET PAYE ; SA CORRECTION SE COMPTE DANS LE MOIS DE LA DSN QUI LA

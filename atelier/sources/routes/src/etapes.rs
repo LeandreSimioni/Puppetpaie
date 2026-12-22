@@ -2156,13 +2156,12 @@ impl Choix {
     }
 }
 
-/// LES DPAE A FAIRE (`Moteur::embauches_a_declarer`) : celles qui peuvent partir, les embauches que leur carte ne laisse
-/// pas lire, chacune une fois, et les mois dont le fichier ne se lit pas, chacun avec son refus.
+/// LES DPAE A FAIRE (`Moteur::embauches_a_declarer`) : celles qui peuvent partir, et les embauches que leur carte ne laisse
+/// pas lire, chacune une fois.
 #[derive(Default)]
 pub struct EmbauchesADeclarer {
     pub dues: Vec<DpaeDue>,
     pub refusees: Vec<EmbaucheRefusee>,
-    pub mois_illisibles: Vec<(Mois, socle::echec::Echec)>,
 }
 
 /// UNE EMBAUCHE A DECLARER QUI NE SE LIT PAS : son mois, son contrat, son premier jour tel qu'il est ecrit, et le refus qui la
@@ -3694,8 +3693,8 @@ impl<'a> Moteur<'a> {
     /// `embauches_a_declarer` : les contrats des engagements valides dont la DPAE n'est pas encore partie, chacun avec
     /// l'empreinte de ce que sa DPAE declare. La seule liste des DPAE a faire : le panneau, les rappels, le filet,
     /// l'horloge la lisent. UNE CARTE NE FERME PAS LA LISTE : celle dont la DPAE n'est pas partie et qui ne se lit pas, ou a qui
-    /// il manque un fait, y est a part, avec son refus (`EmbauchesADeclarer::refusees`), comme un mois dont le fichier ne se
-    /// lit pas (`mois_illisibles`) ; une panne remonte. Une DPAE partie n'a pas besoin de la paie.
+    /// il manque un fait, y est a part, avec son refus (`EmbauchesADeclarer::refusees`) ; un fichier abime ou une panne
+    /// remonte. Une DPAE partie n'a pas besoin de la paie.
     pub fn embauches_a_declarer(&mut self, mois: Option<Mois>, rien_n_attend: RienNAttend) -> R<EmbauchesADeclarer> {
         let departs = self.departs()?;
         let stock = engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?;
@@ -3712,15 +3711,7 @@ impl<'a> Moteur<'a> {
             if !stock.a_une_saisie(le_mois)? {
                 continue;
             }
-            let refusees = match stock.refusees_du_mois(le_mois) {
-                Err(panne) if panne.vient_du_disque() => return Err(panne),
-                Err(refus) => {
-                    out.mois_illisibles.push((le_mois, refus));
-                    continue;
-                }
-                Ok(r) => r,
-            };
-            for c in refusees.into_iter().filter(engagement::stock::CarteRefusee::est_validee) {
+            for c in stock.refusees_du_mois(le_mois)?.into_iter().filter(engagement::stock::CarteRefusee::est_validee) {
                 out.refusee(self.ctx, &departs, le_mois, &c.objet, c.refus.clone());
             }
             // La saisie du mois deja lue garde la paie de chaque engagement, ou son refus.

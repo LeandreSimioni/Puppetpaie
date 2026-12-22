@@ -1401,16 +1401,7 @@ fn contrats_passes(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Moi
     connus.reverse();
     for &mc in &connus {
         couverts.insert(mc);
-        // Un mois dont le fichier ne se lit pas ne ferme que lui.
-        let data = match stock.vue_du_mois(mc) {
-            Ok(Some(d)) => d,
-            Ok(None) => continue,
-            Err(panne) if panne.vient_du_disque() => return Err(panne),
-            Err(refus) => {
-                illisibles.push(refus.phrase);
-                continue;
-            }
-        };
+        let Some(data) = stock.vue_du_mois(mc)? else { continue };
         for e in data.engagements.clone() {
             let Some(cle) = e.salarie.clone().filter(|s| voulu(s)) else { continue };
             // UNE CARTE QUI NE SE LIT PAS NE FERME QU'ELLE : elle se dit (`non_lus`), les autres contrats se lisent. Les jours

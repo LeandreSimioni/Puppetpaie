@@ -137,8 +137,6 @@ pub(crate) enum CleDEcheance {
     Dpae(Jour),
     /// `dpae:<salarie>:<numero>` : la DPAE d'un contrat que sa carte ne laisse pas lire.
     DpaeRetenue { salarie: droit::contexte::IdSalarie, numero: NumeroContrat },
-    /// `dpae:AAAA-MM` : les DPAE d'un mois dont le fichier ne se lit pas.
-    DpaeDuMois(Mois),
     /// `<quoi>:<salarie>:<jour>` : une obligation qui vise un salarie, nee le jour dit (la fin d'un contrat, ce qu'un
     /// arret fait naitre).
     DuSalarie { quoi: QuoiDuSalarie, salarie: droit::contexte::IdSalarie, jour: Jour },
@@ -158,7 +156,6 @@ impl std::fmt::Display for CleDEcheance {
             CleDEcheance::Dsn(mois) => write!(f, "{}:{}", DSN, mois),
             CleDEcheance::Dpae(jour) => write!(f, "{}:{}", DPAE, jour.iso()),
             CleDEcheance::DpaeRetenue { salarie, numero } => write!(f, "{}:{}:{}", DPAE, salarie, numero),
-            CleDEcheance::DpaeDuMois(mois) => write!(f, "{}:{}", DPAE, mois),
             CleDEcheance::DuSalarie { quoi, salarie, jour } => write!(f, "{}:{}:{}", quoi, salarie, jour.iso()),
         }
     }
@@ -182,7 +179,7 @@ impl TryFrom<String> for CleDEcheance {
         }
         let cle = match (quoi, reste.rsplit_once(':')) {
             (DSN, None) => lu::<Mois>(reste).map(CleDEcheance::Dsn),
-            (DPAE, None) => lu::<Jour>(reste).map(CleDEcheance::Dpae).or_else(|| lu::<Mois>(reste).map(CleDEcheance::DpaeDuMois)),
+            (DPAE, None) => lu::<Jour>(reste).map(CleDEcheance::Dpae),
             (DPAE, Some((salarie, numero))) => match (droit::contexte::IdSalarie::lire(salarie).ok(), lu::<NumeroContrat>(numero)) {
                 (Some(salarie), Some(numero)) => Some(CleDEcheance::DpaeRetenue { salarie, numero }),
                 _ => None,
@@ -1791,12 +1788,6 @@ fn rappels_dpae(st: &Etat, rien_n_attend: RienNAttend) -> R<Vec<Echeance>> {
     }
 
     let mut out = Vec::new();
-    // UN MOIS DONT LE FICHIER NE SE LIT PAS peut porter des DPAE a faire : son rappel le dit, et ne ferme pas les autres.
-    for (mois, refus) in a_declarer.mois_illisibles {
-        let mut r = Echeance::nouveau(GenreDEcheance::Dpae, CleDEcheance::DpaeDuMois(mois), format!("DPAE {} — à vérifier", socle::texte::de(&mois.libelle(Graphie::Accentuee))), refus.phrase, Some(mois));
-        r.mois = Some(mois);
-        out.push(r);
-    }
     // UNE EMBAUCHE QUI NE SE LIT PAS a sa DPAE a faire elle aussi : son rappel dit ce qui la retient, avec sa date et son
     // retard quand son premier jour est dit, et ne ferme pas les autres.
     for x in a_declarer.refusees {
