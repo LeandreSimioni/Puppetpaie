@@ -3275,13 +3275,17 @@ pub fn bases_et_cotisations(
             }
             if !composants {
             } else if c.bloc78 == BaseAssujettie::BruteDeplafonnee {
-                f.add(droit::rubrique!("S21.G00.79.001"), "01");
-                // Le SMIC de reference de la reduction generale, sinon le plafond de la periode.
-                let v = match p.reduction_generale.as_ref() {
-                    Some(rg) => rg.smic_reference,
-                    None => p.plafond,
-                };
-                f.add(droit::rubrique!("S21.G00.79.004"), ms(v, signe));
+                // Un stage n'ouvre pas la reduction generale : aucun SMIC n'y est retenu, et la fiche 1265 rattache le 022 a
+                // une base 03 sans ce composant.
+                if !p.engagement.nat()?.stage() {
+                    f.add(droit::rubrique!("S21.G00.79.001"), "01");
+                    // Le SMIC de reference de la reduction generale, sinon le plafond de la periode.
+                    let v = match p.reduction_generale.as_ref() {
+                        Some(rg) => rg.smic_reference,
+                        None => p.plafond,
+                    };
+                    f.add(droit::rubrique!("S21.G00.79.004"), ms(v, signe));
+                }
                 // La base 03 de la DGFiP n'a pas d'affiliation (78.005 : organismes complementaires seulement).
                 if let Some(part) = part_taxee.filter(|_| c.adhesion.is_none() && !base_91_ecrite) {
                     base_91_ecrite = true;

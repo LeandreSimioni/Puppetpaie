@@ -949,6 +949,10 @@ fn lien_de_la_convention(idcc: &Idcc, sources: &[droit::source::Source]) -> Vec<
 /// Le contexte d'un plancher pour cette paie (la convention du contrat, le metier de la fiche), passe a `f` ; rien
 /// quand la table ne connait pas la convention ou que la fiche ne dit pas de metier connu.
 fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) -> R<Option<T>> {
+    // Une gratification de stage n'est pas un salaire : aucune grille ne la borne (`stage::gratification_minimale` le fait).
+    if paie.engagement.nat()?.stage() {
+        return Ok(None);
+    }
     // La convention du contrat, comme l'aide de la ligne la lit (`ce_que_fixe_la_convention`) : la meme convention, la
     // meme annexe.
     let mois = jour_de_paie(paie)?.mois_civil();
@@ -2080,7 +2084,8 @@ pub fn niveaux_a_dire(
     let tab = table()?;
     let Some(c) = tab.convention(&idcc) else { return Ok(Vec::new()) };
     let niveaux = metier.niveaux_possibles(c.niveaux_de_la_grille());
-    let paye = nature.proprietes()?.mensuelle() && droit::clauses::prime_anciennete_possible(Some(&idcc), ent.annexe_convention.dite().copied(), Some(metier), Some(metier.statut()))?;
+    let proprietes = nature.proprietes()?;
+    let paye = proprietes.mensuelle() && !proprietes.stage() && droit::clauses::prime_anciennete_possible(Some(&idcc), ent.annexe_convention.dite().copied(), Some(metier), Some(metier.statut()))?;
     let declare = match emplois::categories_des_niveaux(Some(&idcc))? {
         Some(categories) => {
             let des_niveaux: Vec<_> = niveaux.iter().map(|(n, _)| categories.get(n)).collect();
