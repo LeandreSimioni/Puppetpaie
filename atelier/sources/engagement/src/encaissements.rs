@@ -156,6 +156,9 @@ pub struct PartEncaissee {
 #[derive(Debug, Clone)]
 pub struct LigneEncaissee<'a> {
     pub cle: Option<RegroupementDeComparaison>,
+    /// Le nom de la cotisation : celui que le bareme lui donne aujourd'hui, le meme d'une paie partie sous un nom d'avant a
+    /// une paie neuve ; celui de la ligne, quand le bareme ne la porte pas ou que son bulletin est importe.
+    pub nom: String,
     pub ligne: CotisationDuMois<'a>,
     pub parts: Vec<PartEncaissee>,
 }
@@ -188,7 +191,15 @@ impl PaieDuMois {
                 (None, _) => lecture.entiere(&l, lecture.a_repartir("le logiciel n'a pas le barème de leur période, qui dit à quel organisme va chacune.")),
                 (_, None) => lecture.entiere(&l, lecture.a_repartir("les pièces importées ne disent pas leur cotisation.")),
             };
-            out.push(LigneEncaissee { cle, ligne: l, parts });
+            let au_bareme = match (&pile, &cle, &l) {
+                (Some(pile), Some(RegroupementDeComparaison::Cotisation(id)), CotisationDuMois::Calculee(_)) => pile.rubrique(id).and_then(|r| r.libelle.clone()),
+                _ => None,
+            };
+            let nom = match au_bareme {
+                Some(nom) => nom,
+                None => l.libelle().to_string(),
+            };
+            out.push(LigneEncaissee { cle, nom, ligne: l, parts });
         }
         Ok(out)
     }
@@ -202,36 +213,36 @@ impl PaieDuMois {
 /// ete declare et le remplace). La difference d'une cotisation se pose sur la premiere ligne de l'ecart qui la porte ; une
 /// part dont la difference est nulle ne se dit pas.
 fn de_l_ecart<'a>(ctx: &Contexte, orgs: &Organismes, paie: &'a PaieDuMois, x: &crate::etats::EcartDeclare) -> R<Vec<LigneEncaissee<'a>>> {
-    let mut par_cle: Vec<(Option<RegroupementDeComparaison>, Vec<PartEncaissee>)> = Vec::new();
+    let mut par_cle: Vec<(Option<RegroupementDeComparaison>, String, Vec<PartEncaissee>)> = Vec::new();
     for (p, moins) in [(&x.apres, false), (&x.avant, true)] {
         let validee = PaieDuMois::Validee(p.clone());
         for l in validee.encaissements(ctx, orgs)? {
-            let i = match par_cle.iter().position(|(c, _)| *c == l.cle) {
+            let i = match par_cle.iter().position(|(c, _, _)| *c == l.cle) {
                 Some(i) => i,
                 None => {
-                    par_cle.push((l.cle.clone(), Vec::new()));
+                    par_cle.push((l.cle.clone(), l.nom, Vec::new()));
                     par_cle.len() - 1
                 }
             };
             for part in l.parts {
-                reunir(&mut par_cle[i].1, part, moins);
+                reunir(&mut par_cle[i].2, part, moins);
             }
         }
     }
     let mut out = Vec::new();
     for l in paie.cotisations() {
         let cle = l.cotisation();
-        let parts = match par_cle.iter_mut().find(|(c, _)| *c == cle) {
-            Some((_, parts)) => std::mem::take(parts),
-            None => Vec::new(),
+        let (nom, parts) = match par_cle.iter_mut().find(|(c, _, _)| *c == cle) {
+            Some((_, nom, parts)) => (nom.clone(), std::mem::take(parts)),
+            None => (l.libelle().to_string(), Vec::new()),
         };
         let parts = parts.into_iter().filter(non_nulle).collect();
-        out.push(LigneEncaissee { cle, ligne: l, parts });
+        out.push(LigneEncaissee { cle, nom, ligne: l, parts });
     }
     // Une part dont la difference n'est pas nulle et que l'ecart n'a pas de ligne pour porter (`rappel::lignes_en_difference`
     // retire une ligne sans base ni montant, quand ses parts par organisme different pourtant) serait perdue : un defaut,
     // qui dit a la personne de le signaler ; la cotisation (ou la ligne importee sans cotisation) va a part.
-    if let Some((cle, _)) = par_cle.iter().find(|(_, parts)| parts.iter().any(non_nulle)) {
+    if let Some((cle, _, _)) = par_cle.iter().find(|(_, _, parts)| parts.iter().any(non_nulle)) {
         let detail = match cle {
             Some(c) => format!("parts de la cotisation {} sans ligne de l'écart pour les porter", c),
             None => "parts d'une ligne importée sans cotisation, sans ligne de l'écart pour les porter".to_string(),

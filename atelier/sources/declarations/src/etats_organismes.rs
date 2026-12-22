@@ -85,7 +85,7 @@ struct Cumul {
     part_pat: Montant,
 }
 
-/// Ce qui est du a chaque organisme, rubrique par rubrique.
+/// Ce qui est du a chaque organisme, rubrique par rubrique, chacune sous son nom d'aujourd'hui (`LigneEncaissee::nom`).
 pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let regroupement = match d.regroupement {
         Some(r @ (RegroupementDEtat::Organisme | RegroupementDEtat::Mois)) => r,
@@ -177,7 +177,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             };
             let rg_de_la_paie = paie.validee().and_then(|v| v.reduction_generale.as_ref());
             for enc_ligne in &lignes {
-                let (c, parts) = (&enc_ligne.ligne, &enc_ligne.parts);
+                let (c, nom_dit, parts) = (&enc_ligne.ligne, &enc_ligne.nom, &enc_ligne.parts);
                 // Une ligne d'un bulletin importe que l'import n'a pas qualifiee n'a pas de code.
                 let id = match &enc_ligne.cle {
                     Some(k) => k.as_str(),
@@ -218,7 +218,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                         // taux salarial de la ligne pour celui qui en porte la part salariale.
                         None => {
                             if parts.len() > 1 && e.taux.is_some() {
-                                partagees.insert(c.libelle().to_string());
+                                partagees.insert(nom_dit.clone());
                             }
                             let base = match e.base {
                                 Some(b) => Some(BaseDeCotisation::Montant(b)),
@@ -232,14 +232,14 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                                 None => c.taux_salarie(),
                                 Some(_) => e.salarie.and(c.taux_salarie()),
                             };
-                            ajouter(m, &nom, id, c.libelle(), base, taux_sal, e.salarie, taux_pat, e.employeur)?
+                            ajouter(m, &nom, id, nom_dit, base, taux_sal, e.salarie, taux_pat, e.employeur)?
                         }
                         Some(quoi) => {
                             // Une part d'une ligne (pas celle de la reduction generale, qui a sa propre phrase).
                             if e.taux.is_some() {
-                                partagees.insert(c.libelle().to_string());
+                                partagees.insert(nom_dit.clone());
                             }
-                            ajouter(m, &nom, id, &format!("{} — {}", c.libelle(), quoi), e.base.map(BaseDeCotisation::Montant), None, e.salarie, e.taux, e.employeur)?
+                            ajouter(m, &nom, id, &format!("{} — {}", nom_dit, quoi), e.base.map(BaseDeCotisation::Montant), None, e.salarie, e.taux, e.employeur)?
                         }
                     }
                 }
