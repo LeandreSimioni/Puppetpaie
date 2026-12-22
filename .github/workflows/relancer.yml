@@ -39,8 +39,13 @@ jobs:
           sortie=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/attempts/$ESSAI/jobs?per_page=100" \
             --jq '[.jobs[] | select(.name == "sortir" and .conclusion == "success")] | length')
           if [ "$sortie" != 0 ]; then echo "La version est sortie : rien a relancer."; exit 0; fi
+          # Les quatre programmes Mac sont la : un Mac absent n'est plus une raison de relancer (Leandre peut avoir annule
+          # au moment d'approuver).
+          mac=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/attempts/$ESSAI/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.name == "fabriquer-mac" and .conclusion == "success")] | length')
           ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/attempts/$ESSAI/jobs?per_page=100" \
-            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | .id')
+            --jq ".jobs[] | select(.conclusion == \"failure\" or .conclusion == \"cancelled\")
+              | select($mac == 0 or (.name | test(\"^(compiler|veiller|secours|encore)-mac\") | not)) | .id")
           if [ -z "$ids" ]; then echo "Aucun poste tombe : rien a relancer."; exit 0; fi
           tombes=0
           for id in $ids; do

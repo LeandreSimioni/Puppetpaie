@@ -52,6 +52,7 @@ jobs:
   # passage, une cible Windows cassee ne se voit qu'a la publication (du 11 au 17/11/2026, elle ne compilait plus).
   windows:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
