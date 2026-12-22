@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vos questions sur la paie du spectacle — PuppetPaie</title>
+<meta name="description" content="Nuitée, cachet, abattement, DPAE : des réponses courtes et chiffrées aux questions de paie du spectacle vivant, avec les textes. Et une boîte pour poser la vôtre.">
+<link rel="canonical" href="https://puppetpaie.fr/questions/">
+<link rel="icon" href="/favicon.svg?v=20261103" type="image/svg+xml" sizes="any">
+<link rel="icon" href="/favicon.ico?v=20261103" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<style>
+/* Familles auto-hébergées — mêmes fichiers que le reste du site. */
+@font-face{font-family:"EB Garamond";font-style:normal;font-weight:400 800;
+  font-display:swap;src:url("/assets/fonts/eb-garamond-v33-latin-variable.woff2") format("woff2")}
+@font-face{font-family:"EB Garamond";font-style:italic;font-weight:400 800;
+  font-display:swap;src:url("/assets/fonts/eb-garamond-v33-latin-variable-italic.woff2") format("woff2")}
+@font-face{font-family:"Libre Franklin";font-style:normal;font-weight:100 900;
+  font-display:swap;src:url("/assets/fonts/libre-franklin-v20-latin-variable.woff2") format("woff2")}
+@font-face{font-family:"Libre Franklin";font-style:italic;font-weight:100 900;
+  font-display:swap;src:url("/assets/fonts/libre-franklin-v20-latin-variable-italic.woff2") format("woff2")}
+
+/* La charte de l'accueil (index.html) : le papier blanc, le bleu du logo, le texte en Garamond, les titres en petites
+   capitales grises, le pied en une ligne. En tête, la marotte €P du logiciel, qui se trace au feutre (CSS, sans script). */
+:root{
+  --papier:#FFFFFF; --encre:#141413; --gris:#8A8782; --filet:#E6E5E2;
+  --carmin:#9B1B30; --logo:#2350c4; --voile:#F6F6F4; --rayon:4px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--papier);color:var(--encre);
+     font:400 1rem/1.5 "Libre Franklin",system-ui,sans-serif}
+main{max-width:800px;margin:0 auto;padding:clamp(2.5rem,8vh,4.5rem) 16px 3rem}
+/* La marotte €P, qui ramène à l'accueil : chaque trait se trace l'un après l'autre (pathLength 1), puis les points
+   se posent. « Réduire les animations » : elle s'affiche tracée. */
+.logo{display:block;width:max-content;margin:0 auto 1.6rem;color:var(--logo)}
+.logo svg{display:block;width:clamp(72px,14vw,104px);height:auto;overflow:visible}
+.logo .trait{fill:none;stroke:currentColor;stroke-width:30.5;stroke-linecap:round;stroke-linejoin:round;
+             stroke-dasharray:1;stroke-dashoffset:1;animation:tracer .45s ease-in-out forwards}
+.logo .point{fill:currentColor;transform-box:fill-box;transform-origin:center;transform:scale(0);
+             animation:poser .18s ease-out forwards}
+.logo .t1{animation-delay:.15s}.logo .t2{animation-delay:.6s}.logo .t3{animation-delay:.85s}
+.logo .t4{animation-delay:1.15s}.logo .t5{animation-delay:1.6s}
+.logo .p1{animation-delay:.8s}.logo .p2{animation-delay:1.05s}.logo .p3{animation-delay:.55s}
+.logo .p4{animation-delay:2.05s}.logo .p5{animation-delay:1.55s}
+@keyframes tracer{to{stroke-dashoffset:0}}
+@keyframes poser{to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.logo .trait,.logo .point{animation:none;stroke-dashoffset:0;transform:none}}
+h1{font:400 clamp(1.9rem,6vw,2.6rem)/1.15 "EB Garamond",Georgia,serif;margin:0 0 .5rem;text-align:center}
+h2{margin:2.8rem 0 .8rem;font:500 .72rem/1.4 "Libre Franklin",sans-serif;
+   letter-spacing:.22em;text-transform:uppercase;color:var(--gris)}
+main p,main li{font:400 1.15rem/1.55 "EB Garamond",Georgia,serif}
+main p{margin:0 0 .9rem}
+ul{padding-left:1.1em;margin:0 0 .9rem}
+li{margin:.35em 0}
+main p.date{margin:0 0 3rem;text-align:center;font:500 .72rem/1.5 "Libre Franklin",sans-serif;
+            letter-spacing:.22em;text-transform:uppercase;color:var(--gris)}
+a{color:var(--encre);text-decoration-color:var(--carmin);text-underline-offset:.2em}
+a:hover{color:var(--carmin)}
+main p.pied{margin:4.5rem 0 0;text-align:center;font:400 .75rem/1.5 "Libre Franklin",sans-serif;color:var(--gris)}
+.pied a{color:var(--gris);text-decoration-color:var(--filet)}
+.pied a:hover{color:var(--carmin)}
+:focus-visible{outline:2px solid var(--carmin);outline-offset:3px;border-radius:var(--rayon)}
+label{display:block;margin:0 0 .5rem;font:500 .85rem/1.4 "Libre Franklin",sans-serif}
+input,textarea{width:100%;padding:.8rem .9rem;border:1px solid #C9C7C2;border-radius:var(--rayon);background:var(--papier);
+  color:var(--encre);font:400 1rem/1.5 "Libre Franklin",sans-serif}
+textarea{display:block;min-height:8rem;resize:vertical}
+input:focus,textarea:focus{outline:2px solid var(--logo);outline-offset:0;border-color:var(--logo)}
+main p.compte{margin:.6rem 0 0;min-height:1.4em;font:400 .85rem/1.4 "Libre Franklin",sans-serif;color:#6E6B66}
+.liste{margin-top:1.4rem;border-bottom:1px solid var(--filet)}
+details{border-top:1px solid var(--filet)}
+summary{position:relative;padding:1.1rem 2.2rem 1.1rem 0;cursor:pointer;list-style:none;font:500 1.3rem/1.3 "EB Garamond",Georgia,serif}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:.3rem;top:1rem;font:300 1.5rem/1 "Libre Franklin",sans-serif;color:var(--logo)}
+details[open] summary::after{content:"–"}
+summary:hover{color:var(--logo)}
+.reponse{padding:0 0 1rem}
+main .reponse p.textes{margin:0;font:400 .8rem/1.5 "Libre Franklin",sans-serif;color:#6E6B66}
+button{margin-top:.9rem;padding:.95rem 1.4rem;border:1px solid var(--logo);border-radius:var(--rayon);background:var(--logo);color:#fff;
+  font:500 1rem/1.2 "Libre Franklin",sans-serif;cursor:pointer}
+button:hover{background:var(--encre);border-color:var(--encre)}
+button:disabled{opacity:.5;cursor:default}
+main p.issue{margin:.9rem 0 0;min-height:1.5em}
+.piege{position:absolute;left:-9999px}
+[hidden]{display:none!important}
+</style>
+
+<main>
+  <a class="logo" href="/" aria-label="PuppetPaie, retour à l'accueil">
+    <svg viewBox="40 125 515 515" aria-hidden="true">
+      <path class="trait t1" pathLength="1" d="M262 164 C186 156 124 218 126 300 C128 382 188 446 266 438"/>
+      <path class="trait t2" pathLength="1" d="M214 269 C176 265 130 264 92 268"/>
+      <path class="trait t3" pathLength="1" d="M208 334 C172 331 134 329 98 332"/>
+      <path class="trait t4" pathLength="1" d="M301 146 C298 280 305 450 297 618"/>
+      <path class="trait t5" pathLength="1" d="M340 170 C420 132 504 196 504 298 C504 398 424 466 338 432"/>
+      <circle class="point p1" cx="92" cy="268" r="17"/>
+      <circle class="point p2" cx="98" cy="332" r="17"/>
+      <circle class="point p3" cx="266" cy="438" r="17"/>
+      <circle class="point p4" cx="338" cy="432" r="17"/>
+      <circle class="point p5" cx="297" cy="618" r="17"/>
+    </svg>
+  </a>
+
+  <h1>Vos questions</h1>
+  <p class="date">La paie du spectacle vivant · décembre 2026</p>
+
+  <div id="recherche" hidden>
+    <label for="chercher">Chercher dans les questions</label>
+    <input id="chercher" type="search" autocomplete="off" placeholder="nuitée, cachet, abattement…">
+    <p class="compte" id="compte" role="status"></p>
+  </div>
+
+  <div class="liste" id="liste">
+    <details id="nuitee" data-mots="hôtel hébergement logement défraiement frais facture">
+      <summary>Ma convention impose une nuitée à 70,28&nbsp;€, mais le salarié a dormi pour 56&nbsp;€. Combien je lui verse, et est-ce que ça cotise&nbsp;?</summary>
+      <div class="reponse">
+        <p>Vous lui versez <strong>70,28&nbsp;€</strong>&nbsp;: c'est le montant de la convention, quel que soit le prix de la chambre.</p>
+        <p>En 2026, hors de Paris et de la petite couronne, 56,80&nbsp;€ par nuit passent sans cotisations. Le reste, <strong>13,48&nbsp;€</strong>, s'ajoute au brut et cotise comme du salaire.</p>
+        <p>Si vous gardez la facture de l'hôtel, c'est elle qui compte dès qu'elle dépasse 56,80&nbsp;€&nbsp;:</p>
+        <ul><li>facture de 56&nbsp;€&nbsp;: 13,48&nbsp;€ cotisent&nbsp;;</li><li>facture de 62&nbsp;€&nbsp;: 8,28&nbsp;€ cotisent&nbsp;;</li><li>facture de 70,28&nbsp;€ ou plus&nbsp;: rien ne cotise.</li></ul>
+        <p>À Paris et en petite couronne, la limite est de 76,60&nbsp;€&nbsp;: les 70,28&nbsp;€ passent en entier.</p>
+        <p class="textes">Textes&nbsp;: BOSS, frais professionnels, § 120, § 270 et § 1290&nbsp;; arrêté du 4 septembre 2025.</p>
+      </div>
+    </details>
+    <details id="cachet-140" data-mots="net brut coût salaire prix cotisations charges">
+      <summary>Je paie un cachet 140&nbsp;€ brut. Combien touche l'artiste, et combien ça me coûte&nbsp;?</summary>
+      <div class="reponse">
+        <p data-simuler="{&quot;rubrique&quot;:&quot;cachet&quot;,&quot;quantite&quot;:1,&quot;mois&quot;:&quot;2026-12&quot;,&quot;en_clair&quot;:false,&quot;montant&quot;:140}">L'artiste reçoit <strong>108,41&nbsp;€</strong> avant impôt, et la compagnie paie <strong>220,59&nbsp;€</strong> en tout, pour 140,00&nbsp;€ brut.</p>
+        <p>C'est le calcul de décembre 2026 pour une compagnie de moins de 11 salariés, hors Alsace-Moselle, sans abattement. Pour un autre montant ou un autre métier&nbsp;: <a href="/simulateur/">simuler une paie</a>.</p>
+        <p class="textes">Textes&nbsp;: Calcul du moteur de PuppetPaie, convention 3090.</p>
+      </div>
+    </details>
+    <details id="net-100" data-mots="net brut minimum contrat">
+      <summary>Je veux que l'artiste touche 100&nbsp;€ net. Quel brut j'écris au contrat&nbsp;?</summary>
+      <div class="reponse">
+        <p data-simuler="{&quot;rubrique&quot;:&quot;cachet&quot;,&quot;quantite&quot;:1,&quot;mois&quot;:&quot;2026-12&quot;,&quot;en_clair&quot;:false,&quot;montant&quot;:100,&quot;vise&quot;:&quot;net&quot;}">Un cachet de <strong>129,13&nbsp;€</strong> brut donne 100,00&nbsp;€ net avant impôt, et coûte 203,46&nbsp;€ à la compagnie.</p>
+        <p>Vérifiez ensuite que ce brut atteint le minimum de votre convention&nbsp;: si le minimum est plus haut, c'est lui qui s'applique. Même situation que la question précédente, en décembre 2026.</p>
+        <p class="textes">Textes&nbsp;: Calcul du moteur de PuppetPaie, convention 3090.</p>
+      </div>
+    </details>
+    <details id="abattement" data-mots="dfs déduction forfaitaire spécifique 25 % 20 % retraite">
+      <summary>L'abattement pour frais professionnels d'un comédien, qu'est-ce que ça change&nbsp;?</summary>
+      <div class="reponse">
+        <p>Il réduit le salaire sur lequel se calculent une partie des cotisations&nbsp;: de 18&nbsp;% en 2026 pour un artiste dramatique. Sur un cachet de 140&nbsp;€ brut&nbsp;:</p>
+        <ul><li data-simuler="{&quot;rubrique&quot;:&quot;cachet&quot;,&quot;quantite&quot;:1,&quot;mois&quot;:&quot;2026-12&quot;,&quot;en_clair&quot;:false,&quot;montant&quot;:140}">sans abattement, l'artiste reçoit 108,41&nbsp;€ et la compagnie paie 220,59&nbsp;€&nbsp;;</li>
+        <li data-simuler="{&quot;rubrique&quot;:&quot;cachet&quot;,&quot;quantite&quot;:1,&quot;mois&quot;:&quot;2026-12&quot;,&quot;en_clair&quot;:false,&quot;montant&quot;:140,&quot;abattement&quot;:&quot;artiste_dramatique&quot;}">avec, l'artiste reçoit <strong>111,04&nbsp;€</strong> et la compagnie paie <strong>212,96&nbsp;€</strong>.</li></ul>
+        <p>L'artiste gagne 2,63&nbsp;€ tout de suite, la compagnie 7,63&nbsp;€. En échange, l'artiste cotise moins pour sa retraite et pour ses indemnités en cas de maladie ou de maternité. Ses droits au chômage ne changent pas.</p>
+        <p>La compagnie le propose, l'artiste peut le refuser. Le taux baisse chaque année et l'abattement disparaît en 2032.</p>
+        <p class="textes">Textes&nbsp;: Arrêté du 4 septembre 2025&nbsp;; BOSS, frais professionnels, § 2180-2210&nbsp;; calcul du moteur de PuppetPaie, convention 3090, décembre 2026.</p>
+      </div>
+    </details>
+    <details id="heures-cachet" data-mots="507 heures intermittent droits france travail annexe 10">
+      <summary>Un cachet, ça compte pour combien d'heures au chômage&nbsp;?</summary>
+      <div class="reponse">
+        <p><strong>12 heures</strong> par cachet, dans la limite de 28 cachets par mois, quelle que soit la durée réelle du travail ce jour-là.</p>
+        <p>Exemple&nbsp;: 10 cachets dans le mois comptent pour 120 heures, sur les 507 qu'il faut. Pour compter les vôtres&nbsp;: <a href="/droits/">mes droits au chômage</a>.</p>
+        <p class="textes">Textes&nbsp;: Annexe X à la convention d'assurance chômage, art. 3&nbsp;; circulaire Unédic n° 2016-25.</p>
+      </div>
+    </details>
+    <details id="dpae" data-mots="due déclaration préalable embauche délai urssaf">
+      <summary>Quand faut-il envoyer la DPAE&nbsp;?</summary>
+      <div class="reponse">
+        <p>Avant que le salarié commence, et <strong>au plus tôt huit jours</strong> avant l'embauche.</p>
+        <p>Exemple&nbsp;: pour un contrat qui commence le 20 janvier, elle peut partir à partir du 12, et doit être partie avant le début du travail le 20.</p>
+        <p class="textes">Textes&nbsp;: Code du travail, art. L1221-10 et R1221-4.</p>
+      </div>
+    </details>
+    <details id="fonctionnaire" data-mots="agent public professeur cumul activité accessoire">
+      <summary>J'engage un fonctionnaire en plus de son emploi public. Est-ce que je cotise autrement&nbsp;?</summary>
+      <div class="reponse">
+        <p><strong>Non.</strong> Une compagnie privée et son salarié paient les mêmes cotisations que pour n'importe qui, retraite comprise, même s'il cotise déjà dans la fonction publique.</p>
+        <p>Cette réponse ne parle que des cotisations&nbsp;: l'autorisation de cumuler, il la demande à son administration.</p>
+        <p class="textes">Textes&nbsp;: Code de la sécurité sociale, art. D171-3 et D171-11.</p>
+      </div>
+    </details>
+  </div>
+
+  <h2 id="t-poser">Poser une question</h2>
+  <p>Vous ne trouvez pas&nbsp;? Écrivez votre question&nbsp;: la réponse paraîtra ici, avec ses chiffres et ses textes. N'écrivez aucun nom. Une question par jour.</p>
+  <form id="poser" hidden>
+    <label for="question">Votre question</label>
+    <textarea id="question" maxlength="1000" placeholder="Un cas précis, avec ses chiffres&nbsp;: c'est le plus facile à calculer."></textarea>
+    <div class="piege" aria-hidden="true"><label for="site">Ne rien écrire ici</label><input id="site" tabindex="-1" autocomplete="off"></div>
+    <button type="submit" id="envoyer">Envoyer ma question</button>
+    <p class="issue" id="issue" role="status"></p>
+  </form>
+  <noscript><p>Pour l'envoyer d'ici, il faut JavaScript. Sinon, écrivez à <a href="mailto:puppetpaie@gmail.com">puppetpaie@gmail.com</a>.</p></noscript>
+
+  <p class="pied"><a href="/">Accueil</a> · <a href="/utilisation/">Conditions d’utilisation</a> · <a href="/confidentialite/">Confidentialité</a></p>
+</main>
+<script src="/questions/questions.js?v=20261222"></script>
+</html>

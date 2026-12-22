@@ -38,3 +38,24 @@ fn la_simulation_rend_la_paie_de_la_carte_au_centime() {
     let installation = compagnie::installation::IdDeCompagnie::installation_de(&c);
     assert!(!installation.join("simulation-d-une-paie").exists(), "la simulation n'écrit rien : {}", r);
 }
+
+/// LES MONTANTS DE LA PAGE DES QUESTIONS (`atelier/site/questions/index.html`) SONT CEUX DU MOTEUR : un paragraphe qui
+/// porte `data-simuler`, la charge de la route, dit le net et le cout qu'elle rend.
+#[test]
+fn les_reponses_chiffrees_du_site_sont_celles_du_moteur() {
+    let inst = crate::outils::installation(&dossier_de_test("simulation", "questions"), "2026.10.22");
+    let c = routes::accueil::ajouter_venant(&inst, "Demo", Venue::Neuve).unwrap().racine;
+    let page = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../site/questions/index.html")).unwrap();
+    let mut jouees = 0;
+    for morceau in page.split("data-simuler=\"").skip(1) {
+        let (charge, suite) = morceau.split_once('"').unwrap();
+        let texte = suite.split("</p>").next().unwrap().split("</li>").next().unwrap().replace("&nbsp;", "\u{a0}");
+        let r = reussi(&route(&c, "simuler-une-paie", serde_json::from_str(&charge.replace("&quot;", "\"")).unwrap(), "2026-12-22")).clone();
+        for chiffre in ["net", "cout"] {
+            let dit = r["chiffres"][chiffre]["dit"].as_str().unwrap();
+            assert!(texte.contains(dit), "la page ne dit pas {} ({}) : {}", dit, chiffre, texte);
+        }
+        jouees += 1;
+    }
+    assert!(jouees > 0, "aucune réponse calculée sur la page des questions");
+}
