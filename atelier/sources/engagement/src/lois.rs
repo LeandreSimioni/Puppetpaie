@@ -46,9 +46,18 @@ fn de_la_paie_finie(ctx: &Contexte, p: &Paie) -> R<Vec<LoiFausse>> {
     Ok(out)
 }
 
+/// Le debut de ce que dit une paie dont une loi est fausse.
+const REGLE_FAUSSE: &str = "Une règle n'est pas respectée sur cette paie";
+
 /// Ce que dit une paie dont une loi est fausse.
 fn dite_fausse(f: &LoiFausse) -> String {
-    format!(socle::du_logiciel!("Une règle n'est pas respectée sur cette paie : « {} » ({})."), f.loi.dite(), f.constat)
+    format!(socle::du_logiciel!("{} : « {} » ({})."), REGLE_FAUSSE, f.loi.dite(), f.constat)
+}
+
+/// `phrase` DIT-ELLE UNE LOI FAUSSE ? Son incident est celui de la loi (`retenir`), et la phrase, qui porte des montants, n'en
+/// note pas un autre (`routes::faute`).
+pub fn dit_une_loi_fausse(phrase: &str) -> bool {
+    phrase.contains(REGLE_FAUSSE)
 }
 
 /// La loi fausse `f` de la paie `p`, retenue pour l'editeur : ou la chercher, jamais qui ni combien.
