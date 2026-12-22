@@ -2688,9 +2688,13 @@ fn vu_par_la_carte(data: &VueDuMois, i: usize, montree: &SaisieCarte) -> R<VueDu
 }
 
 /// CE QUI MANQUE A CHAQUE CARTE DU MOIS `data` (`manques_de_la_saisie`) ; a une carte validee qu'on modifie
-/// (`montrees`), ce que refuse son calcul par son brouillon, celui que l'ecran montre (`engagement::affiches::la_carte_seule`).
-fn manques_vus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, montrees: &[Option<SaisieCarte>]) -> Vec<Option<Echec>> {
+/// (`montrees`), ce que refuse son calcul par son brouillon, celui que l'ecran montre (`engagement::affiches::la_carte_seule`) ;
+/// a une autre carte validee, le refus de sa paie ecrite (`refusees`, `paies_refusees`).
+fn manques_vus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, montrees: &[Option<SaisieCarte>], refusees: &[Option<Echec>]) -> Vec<Option<Echec>> {
     let mut manques = manques_de_la_saisie(ctx, compagnie, data);
+    for (manque, refusee) in manques.iter_mut().zip(refusees) {
+        *manque = manque.take().or_else(|| refusee.clone());
+    }
     if montrees.iter().all(Option::is_none) {
         return manques;
     }
@@ -2704,6 +2708,15 @@ fn manques_vus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuM
         };
     }
     manques
+}
+
+/// Au rang de chaque carte de `data`, le refus de sa paie ecrite (`paies_ecrites_ou_refus`) ; ce qui empeche de les lire
+/// toutes est le refus de chacune.
+fn paies_refusees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois) -> Vec<Option<Echec>> {
+    match paies_ecrites_ou_refus(ctx, compagnie, data, data.mois) {
+        Ok(lues) => lues.into_iter().map(|p| p.and_then(Result::err)).collect(),
+        Err(e) => vec![Some(e); data.engagements.len()],
+    }
 }
 
 /// UNE CARTE VALIDEE QUE L'ECRAN MONTRE PAR SON BROUILLON (`avec_le_brouillon_de`) : son brouillon, et la carte qu'il
@@ -2786,7 +2799,20 @@ pub(crate) fn qui_de_la_carte(ctx: &Contexte, c: &SaisieCarte) -> String {
 /// Rend aussi, au rang de chaque carte validee qu'on modifie (`vus`), sa paie telle qu'elle est validee : ce que le mois
 /// compte (« Ce qui n'est pas validé n'existe pas »), la carte montrant son brouillon.
 pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, mois: Mois, ecrite: Option<usize>, vus: &[Option<VueDuMois>]) -> R<(Vec<Paie>, Vec<Option<Paie>>)> {
-    let relues = paies_ecrites(ctx, compagnie, data, mois)?;
+    // Une paie ecrite qui se refuse refuse l'ecran entier, que sa carte reprend a son compte (`apercu_des_paies`) ; celle
+    // d'une carte qu'on modifie se montre par son brouillon, et le mois la compte par lui.
+    let mut relues = Vec::new();
+    let mut par_le_brouillon = Vec::new();
+    for (i, p) in paies_ecrites_ou_refus(ctx, compagnie, data, mois)?.into_iter().enumerate() {
+        let (lue, refusee) = match p {
+            Some(Err(e)) if vus.get(i).is_none_or(Option::is_none) => return Err(e),
+            Some(Err(_)) => (None, true),
+            Some(Ok(p)) => (Some(p), false),
+            None => (None, false),
+        };
+        par_le_brouillon.push(refusee);
+        relues.push(lue);
+    }
     let mut lues = relues.clone();
     // Une carte en saisie dont l'affiche dit encore vrai se lit (`engagement::affiches`) ; les autres se calculent
     // seules, du calcul que leurs autres lecteurs lisent dans le geste (`engagement::affiches::la_carte_seule`).
@@ -2801,7 +2827,12 @@ pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         if let Some(vu) = vus.get(i).and_then(Option::as_ref) {
             let s = engagement::affiches::la_carte_seule(ctx, compagnie, vu, i, &relues)?;
             match &s.paie {
-                Ok(p) => des_brouillons[i] = Some(p.clone()),
+                Ok(p) => {
+                    if par_le_brouillon.get(i).is_some_and(|x| *x) {
+                        lues[i] = Some(p.clone());
+                    }
+                    des_brouillons[i] = Some(p.clone());
+                }
                 Err(m) => return Err(refus_du_calcul(ctx, compagnie, vu, m.clone())),
             }
             continue;
@@ -2864,14 +2895,21 @@ pub(crate) fn refaire_les_affiches(ctx: &Contexte, mois: Mois, ecrite: Option<&A
     engagement::affiches::refaire(ctx, compagnie, &commun, &data, ecrite, &relues)
 }
 
-/// AU RANG DE CHAQUE CARTE VALIDEE DE `data` qui a sa paie ecrite du mois, cette paie, lue ; `None` aux autres rangs.
+/// AU RANG DE CHAQUE CARTE VALIDEE DE `data` qui a sa paie ecrite du mois, cette paie, lue ; `None` aux autres rangs, et a
+/// celui d'une paie refusee (`paies_ecrites_ou_refus`) : sa carte le dit, les autres se montrent.
 fn paies_ecrites(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, mois: Mois) -> R<Vec<Option<Paie>>> {
+    Ok(paies_ecrites_ou_refus(ctx, compagnie, data, mois)?.into_iter().map(|p| p.and_then(Result::ok)).collect())
+}
+
+/// `paies_ecrites`, chacune lue ou refusee : le refus d'un chapitre (`Echec::refuse_un_chapitre` : une page qui ne se lit
+/// plus, une carte a refaire) reste a son rang ; une panne remonte.
+fn paies_ecrites_ou_refus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, mois: Mois) -> R<Vec<Option<R<Paie>>>> {
     let disque = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let etats = if disque.is_some() { engagement::etats::tels_qu_ecrits(ctx, mois, &departs)? } else { Vec::new() };
     // TRAVAIL A FAIRE (chaine A) : l'engagement ecrit (`stock::Objet::champs`) se lit par ses cles.
     let qui = |b: &engagement::saisie::Carte| (b.salarie.clone(), b.numero.clone());
-    let mut lues: Vec<Option<Paie>> = Vec::new();
+    let mut lues: Vec<Option<R<Paie>>> = Vec::new();
     for e in &data.engagements {
         let mut lue = None;
         if e.est_validee() {
@@ -2879,15 +2917,28 @@ fn paies_ecrites(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueD
             // Un engagement valide sans paie ecrite du mois s'y calcule pour l'ecran.
             let mut trouve = None;
             for (j, x) in RangDansLeMois::de_chacun(&etats) {
-                let a_venir = x.paie_ecrite(&ctx.racine, mois)?.is_none();
-                if x.valide().is_some() && !a_venir && sien.1.is_some() && qui(x.objet().carte()) == sien {
-                    trouve = Some((j, x));
-                    break;
+                if x.valide().is_none() || sien.1.is_none() || qui(x.objet().carte()) != sien {
+                    continue;
+                }
+                match x.paie_ecrite(&ctx.racine, mois) {
+                    Ok(Some(_)) => {
+                        trouve = Some((j, x));
+                        break;
+                    }
+                    Ok(None) => {}
+                    Err(e) if e.refuse_un_chapitre() => {
+                        lue = Some(Err(e));
+                        break;
+                    }
+                    Err(e) => return Err(e),
                 }
             }
             if let (Some((j, x)), Some(d)) = (trouve, disque.as_ref()) {
                 let v = x.valide().ok_or_else(|| socle::echec::refus("engagement en saisie"))?;
-                lue = Some(v.paie(ctx, compagnie, d, j)?);
+                lue = Some(match v.paie(ctx, compagnie, d, j) {
+                    Err(e) if !e.refuse_un_chapitre() => return Err(e),
+                    lue => lue,
+                });
             }
         }
         lues.push(lue);
@@ -6036,9 +6087,10 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
     // calcule ; chaque carte le dit, et le mois aussi. Une surcouche illisible ne ferme pas l'apercu : chaque carte dit ce
     // qui lui manque (`manques_de_la_saisie`).
     let sans_valeur = droit::contexte::socle_livre_au(&data.mois.premier_jour())?.err().map(Echec::from);
+    let refusees = paies_refusees(ctx, compagnie, data);
     let manques = match &sans_valeur {
         Some(s) => vec![Some(s.clone()); data.engagements.len()],
-        None => manques_vus(ctx, compagnie, data, montrees),
+        None => manques_vus(ctx, compagnie, data, montrees, &refusees),
     };
     if manques.iter().all(Option::is_none) {
         return Err(refus);
@@ -6048,10 +6100,10 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
     let tous = &data.engagements;
     // Le mois que les cartes completes lisent : une carte validee qu'on modifie y reste, telle qu'elle est validee, quand
     // son brouillon est a completer (les autres la comptent validee) ; elle n'y montre rien (plus bas). Quand aucune paie
-    // du mois ne se calcule (`sans_valeur`), ou qu'elle attend une valeur a saisir de nouveau, elle n'y reste pas : elle s'y
-    // calculerait.
+    // du mois ne se calcule (`sans_valeur`), qu'elle attend une valeur a saisir de nouveau, ou que sa paie ecrite se refuse
+    // (`refusees`), elle n'y reste pas : elle s'y calculerait.
     let attend = |m: &Echec| sans_valeur.is_some() || m.classe == Some(Classe::ValeurARedire);
-    let garde: Vec<bool> = manques.iter().zip(montrees).map(|(m, montree)| m.as_ref().is_none_or(|m| montree.is_some() && !attend(m))).collect();
+    let garde: Vec<bool> = manques.iter().zip(montrees).zip(&refusees).map(|((m, montree), refusee)| m.as_ref().is_none_or(|m| montree.is_some() && refusee.is_none() && !attend(m))).collect();
     let gardes = |n: usize| garde.get(n).copied().is_some_and(|g| g);
     let complete = VueDuMois { engagements: tous.iter().enumerate().filter(|(n, _)| gardes(*n)).map(|(_, e)| e.clone()).collect(), ..data.clone() };
     let ids_complets: Vec<AdresseDeLaCarte> = ids.iter().enumerate().filter(|(n, _)| gardes(*n)).map(|(_, id)| id.clone()).collect();

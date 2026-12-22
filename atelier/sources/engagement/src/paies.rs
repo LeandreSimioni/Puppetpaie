@@ -216,6 +216,15 @@ fn plus_lisible() -> socle::echec::Echec {
     socle::echec::erreur(socle::echec::Classe::ChapitreARecalculer, "la paie écrite ne se lit plus. Fermer et rouvrir le logiciel : il la refait depuis la carte.")
 }
 
+/// LA PAIE ECRITE QUI NE SE REFAIT PAS A L'IDENTIQUE : le calcul d'aujourd'hui ne redonne pas ce qui s'en lit encore. Elle
+/// reste telle quelle ; la recalculer change peut-etre ce qui est parti, et c'est la personne qui le dit.
+pub(crate) fn ne_se_refait_pas() -> socle::echec::Echec {
+    socle::echec::erreur(
+        socle::echec::Classe::ChapitreARecalculer,
+        "la paie écrite ne se lit plus en entier, et le calcul d'aujourd'hui ne la redonne pas. « Modifier l'engagement » la recalcule, et dit ce qui se refait de ce qui est parti.",
+    )
+}
+
 /// UN CHAPITRE ECRIT (un mois de l'engagement) : sa page, la paie calculee et ecrite ; ou le refus de son calcul, ecrit a
 /// sa place (Leandre, 08/12/2026), que la lecture du mois rend sur sa carte et que la fabrication d'un document de ce mois
 /// rend en refusant (`presente`). Une page s'ecrit telle quelle, `{"refus": ...}` pour un refus : une entree ecrite avant
@@ -273,12 +282,17 @@ impl Chapitre {
     }
 
     /// LA PAGE `page` QUI NE SE LIT PLUS, REFAITE PAR LE CALCUL `p` DE SON MOIS : ce qui s'en lit reste tel qu'il est ecrit,
-    /// ses numeros compris, et seul ce qui ne se lit plus prend la valeur du calcul (`ValeurIllisible::completee`).
-    pub(crate) fn page_refaite(page: &ValeurIllisible, p: &PaieEcrite) -> PaieEcrite {
-        match page.completee(p) {
-            Some(f) => f,
-            None => p.clone(),
-        }
+    /// ses numeros compris, et seul ce qui ne se lit plus prend la valeur du calcul (`ValeurIllisible::completee`). `None` :
+    /// rien ne s'en lit, ou un de ses numeros est perdu, que le calcul ne sait pas.
+    pub(crate) fn page_refaite(page: &ValeurIllisible, p: &PaieEcrite) -> Option<PaieEcrite> {
+        let f = page.completee(p)?;
+        let ecrit = |cle: &str| page.sous(cle).is_some();
+        (f.bulletin.is_some() == ecrit("bulletin") && f.ce.is_some() == ecrit("ce") && f.rectifie.is_some() == ecrit("rectifie")).then_some(f)
+    }
+
+    /// Le bulletin parti que porte la page `page` qui ne se lit plus, si son numero se lit.
+    pub(crate) fn bulletin_de(page: &ValeurIllisible) -> Option<crate::numeros::NumeroDeBulletin> {
+        ["bulletin", "rectifie"].iter().find_map(|cle| page.sous(cle)?.lue())
     }
 
     /// Le refus d'un calcul garde la page `page` qui ne se lit plus : le calcul suivant la refera.

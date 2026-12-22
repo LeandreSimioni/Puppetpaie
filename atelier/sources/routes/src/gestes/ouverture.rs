@@ -1089,7 +1089,11 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     // UNE PAIE ECRITE QUI NE SE LIT PLUS SE REFAIT DE SA CARTE (`engagement::etats::refaire_les_pages`), a chaque ouverture.
     let refaites = envois::journal::lu(&ctx.racine).and_then(|j| engagement::etats::refaire_les_pages(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &j.departs));
     match refaites {
-        Ok(echecs) => r.incidents.extend(echecs.iter().map(|e| format!("Paie à refaire : {}", nomme(&ctx.racine, e)))),
+        Ok(None) => {}
+        Ok(Some(echecs)) => {
+            r.engagements_reecrits = true;
+            r.incidents.extend(echecs.iter().map(|e| format!("Paie à refaire : {}", nomme(&ctx.racine, e))));
+        }
         Err(e) => r.incidents.push(format!("Paies à refaire : {}", nomme(&ctx.racine, &e))),
     }
 

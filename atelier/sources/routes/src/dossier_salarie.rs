@@ -771,7 +771,9 @@ fn mois_puppetpaie<E>(
     if categories.contains(&CategorieDeDocument::CertificatsCs) && ecrit {
         let (pour_cs, avert) = certificats_dus(ctx, &paies)?;
         d.avertissements.extend(avert.into_iter().map(|a| format!("{} : {}", lib, a)));
-        let ecrits = engagement::etats::numeros_des_documents(ctx, le_mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, &|_| true)?;
+        // Au meme rang que `paies` : une paie mise de cote (`charger`) n'y est pas.
+        let se_lit = |v: &engagement::etats::Valide| !matches!(v.paie_ecrite(&ctx.racine, le_mois), Err(e) if e.refuse_un_chapitre());
+        let ecrits = engagement::etats::numeros_des_documents(ctx, le_mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, &se_lit)?;
         let trouve = |cle: &IdSalarie, debut: socle::date::Jour| pour_cs.iter().find(|(c, de, _)| c == cle && *de == debut).and_then(|(_, _, v)| v.as_ref());
         // Chaque certificat parti, et tous les N CE de l'archive du mois.
         let mut tous: Vec<NumeroDeCertificat> = Vec::new();

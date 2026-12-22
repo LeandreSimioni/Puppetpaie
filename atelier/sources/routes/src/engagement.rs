@@ -563,10 +563,11 @@ fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::Vari
         (Modification::Faite { change: false, mois, engagement: id, phrase: Phrase::fixe("Rien n'a changé : rien n'est écrit.") }, gestes)
     };
     // CE QUI S'ECRIT EST LE BROUILLON DE SA CARTE DE CE MOIS (`engagement::stock::Ecrit::brouillon`) : sans lui, rien n'a
-    // change. Une carte a refaire (`engagement::stock::ARefaire`) se confirme aussi telle qu'elle se montre.
+    // change. Une carte a refaire (`engagement::stock::ARefaire`), ou dont une paie ne se lit plus, se valide aussi telle
+    // qu'elle se montre.
     let carte = match o.brut.brouillon.as_ref().filter(|b| b.mois == mois) {
         Some(b) => Some(b.carte.clone()),
-        None if o.brut.a_refaire.as_ref().is_some_and(|a| a.validee) => o.vue(mois, &ctx.lu.catalogues)?,
+        None if o.brut.a_refaire.as_ref().is_some_and(|a| a.validee) || engagement::etats::une_page_ne_se_lit_plus(ctx, &o)? => o.vue(mois, &ctx.lu.catalogues)?,
         None => None,
     };
     let Some(carte) = carte else { return Ok(rien(id)) };
@@ -587,9 +588,10 @@ fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::Vari
             return Ok((Modification::Avertie { avertissement: a, phrase: Phrase::fixe("Ce qui est parti le demande : rien n'est écrit sans confirme."), phrases }, gestes));
         }
     };
-    let phrase = match depuis {
-        Some(j) => socle::phrase!("Engagement modifié. {}", vaut_a_partir_du(&j)),
-        None => Phrase::fixe("Engagement modifié."),
+    let phrase = match (devenu.brut.a_refaire.as_ref(), depuis) {
+        (Some(a), _) => socle::phrase!("Engagement enregistré. Il reste : {}", a.dit()),
+        (None, Some(j)) => socle::phrase!("Engagement modifié. {}", vaut_a_partir_du(&j)),
+        (None, None) => Phrase::fixe("Engagement modifié."),
     };
     // L'ANCIENNETE SE DECIDE DANS LE BROUILLON, avant que rien ne s'ecrive : un refus n'ecrit ni l'engagement ni la fiche.
     let anciennete = match &devenu.carte().salarie {
@@ -731,7 +733,7 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
     let rouvert = engagement::etats::modifier(ctx, o.clone())?;
     let (ecran, devenu) = engagement::stock::poser_la_saisie(ctx, lu, rouvert.objet, carte, jour).map_err(|e| e.reclasser(Classe::Refuse))?;
     let passe = devenu.place.fichier != o.place.fichier;
-    if !passe && !engagement::etats::a_revalider_rouvert(ctx, &devenu) {
+    if !passe && !engagement::etats::a_revalider_rouvert(ctx, &devenu)? {
         return Ok(Issue::Rien);
     }
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
@@ -741,6 +743,11 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
         return Err(erreur(Classe::ModificationNonDeclarable, texte));
     }
     let k = engagement::etats::rang_dans(ctx, &devenu, ecran)?;
+    // Celles du meme salarie qui n'attendaient que cette carte pour se recalculer.
+    let suivent = match devenu.brut.a_refaire {
+        Some(_) => engagement::etats::autres_a_refaire(ctx, &devenu, true)?,
+        None => Vec::new(),
+    };
     let v = engagement::etats::valider(ctx, compagnie, ecran, devenu.clone(), &departs).map_err(|m| {
         match engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).and_then(|s| s.vue_du_mois(ecran)) {
             Ok(Some(data)) => crate::mois::refus_du_calcul_de(ctx, compagnie, &data, k, m),
@@ -751,10 +758,19 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
     // L'AVERTISSEMENT : l'engagement touche, nomme (`qui`), une ligne par ce que le changement entraine pour lui, et le
     // jour d'ou vaut un terme change, qui se dit quand ce n'est pas le 1er.
     let mut lignes = ce_que_le_changement_entraine(ctx, compagnie, &v, &departs)?;
-    lignes.extend(o.brut.a_refaire.as_ref().map(engagement::stock::ARefaire::a_confirmer));
-    if !confirme && !lignes.is_empty() {
-        let touche = Touche { qui: engagement::etats::qui_de(ctx, v.objet()), consequences: lignes };
-        return Ok(Issue::Avertir(avertir(vec![touche], depuis)));
+    lignes.extend(match &o.brut.a_refaire {
+        Some(a) => a.a_confirmer(v.objet(), ecran)?,
+        None => None,
+    });
+    let mut touches = vec![Touche { qui: engagement::etats::qui_de(ctx, v.objet()), consequences: lignes }];
+    if v.objet().brut.a_refaire.is_none() {
+        for x in engagement::etats::valides_maintenant(ctx, &suivent)? {
+            touches.push(Touche { qui: engagement::etats::qui_de(ctx, x.objet()), consequences: ce_que_le_changement_entraine(ctx, compagnie, &x, &departs)? });
+        }
+    }
+    touches.retain(|t| !t.consequences.is_empty());
+    if !confirme && !touches.is_empty() {
+        return Ok(Issue::Avertir(avertir(touches, depuis)));
     }
     let fichier = devenu.fichier;
     Ok(Issue::Ecrite { depuis, ecran, devenu: v.objet().clone(), fichier })

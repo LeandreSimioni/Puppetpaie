@@ -3569,9 +3569,60 @@ fn nouvelle_version(racine: &Path, o: &mut Objet, actuelle: &stock::Validation, 
         return Ok(n);
     }
     crate::paies::garder_la_version(racine, o, n, nouveaux)?;
-    let passee = stock::VersionPassee { version: n, valide_le: actuelle.le, remplacee_le: le, saisie: actuelle.saisie.clone() };
+    let (saisie, illisible) = sa_saisie_gardee(o, actuelle);
+    let passee = stock::VersionPassee { version: n, valide_le: actuelle.le, remplacee_le: le, saisie, illisible };
     o.brut_mut().versions.push(passee);
     Ok(n.suivante())
+}
+
+/// La saisie que la validation `v` de `o` laisse a sa version passee ; celle d'une carte a refaire (`stock::ARefaire`) ne
+/// dit pas ce qui avait ete valide : elle se garde telle que le fichier la portait.
+fn sa_saisie_gardee(o: &Objet, v: &stock::Validation) -> (Option<stock::Saisie>, Option<socle::forme::ValeurIllisible>) {
+    match o.brut.a_refaire.as_ref().and_then(stock::ARefaire::saisie_validee_illisible) {
+        Some(x) => (None, Some(x)),
+        None => (v.saisie.clone(), None),
+    }
+}
+
+/// Une paie presente de `o` ne se lit-elle plus (`paies::Chapitre::illisible`) ? « Modifier l'engagement » la recalcule.
+pub fn une_page_ne_se_lit_plus(ctx: &Contexte, o: &Objet) -> R<bool> {
+    Ok(crate::paies::presentes(&ctx.racine, o)?.values().any(|c| c.illisible().is_some()))
+}
+
+/// LES AUTRES CARTES A REFAIRE DU SALARIE DE `o` (`stock::ARefaire`), validees : completees (`completes`), leurs paies
+/// attendent leur calcul ; ou pas encore. Le calcul de l'une lit les autres : il les veut toutes completes.
+pub fn autres_a_refaire(ctx: &Contexte, o: &Objet, completes: bool) -> R<Vec<Objet>> {
+    let salarie = o.carte().salarie.as_ref();
+    let marquee = |x: &Objet| x.brut.a_refaire.as_ref().is_some_and(|a| a.validee && a.complete() == completes);
+    Ok(crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?
+        .objets()?
+        .into_iter()
+        .filter(|x| x.place != o.place && x.est_valide() && !x.est_non_actif() && salarie.is_some() && x.carte().salarie.as_ref() == salarie && marquee(x))
+        .collect())
+}
+
+/// Les engagements `voulus`, tels que le stock les tient maintenant, valides.
+pub fn valides_maintenant(ctx: &Contexte, voulus: &[Objet]) -> R<Vec<Valide>> {
+    let tous = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()?;
+    Ok(tous.into_iter().filter(|x| voulus.iter().any(|y| y.place == x.place)).filter_map(Valide::de).collect())
+}
+
+/// LA CARTE `o` COMPLETEE D'UN MOIS, SES PAIES PAS ENCORE RECALCULEES : `a` dit ce qui y manque encore, ou une autre carte du
+/// salarie attend d'etre completee. Sa saisie s'ecrit, sa validation reste, et ses paies telles qu'elles sont ecrites ; ce
+/// qui a besoin d'elle attend toujours. Refus : elle change de salarie ou de numero, ses paies ne seraient plus les siennes.
+fn completee_sans_calcul(ctx: &Contexte, mut o: Objet, a: stock::ARefaire) -> R<Valide> {
+    let saisie = saisie_de(&o);
+    let e = o.brut_mut();
+    let mut v = e.valide.take().or_else(|| e.precedente.take()).ok_or_else(|| refus("validation illisible"))?;
+    if v.saisie.as_ref().is_some_and(|s| s.carte.salarie != saisie.carte.salarie || s.carte.numero != saisie.carte.numero) {
+        return Err(refus(format!("{} : compléter d'abord les cartes à compléter ; le salarié se change ensuite. Rien n'est écrit.", qui_de(ctx, &o))));
+    }
+    v.saisie = Some(saisie);
+    e.valide = Some(v);
+    e.precedente = None;
+    e.a_refaire = Some(a);
+    stock::ecrire_a_sa_place(ctx, &mut o)?;
+    Valide::de(o).ok_or_else(|| refus("validation illisible"))
 }
 
 /// « VALIDER L'ENGAGEMENT » : l'engagement `o` de l'ecran de `mois` ecrit sa saisie telle qu'elle est, et
@@ -3587,6 +3638,13 @@ pub fn valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, o
     pas_avant_un_solde_valide(ctx, &o)?;
     let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
     let v = valider_dans_le_brouillon(ctx, compagnie, mois, o, departs, ChapitresTouches::default(), None)?;
+    // Completee sans calcul (`completee_sans_calcul`), ses paies n'ont pas bouge.
+    if v.objet().brut.a_refaire.as_ref().is_some_and(|a| a.validee) {
+        if let Some(b) = brouillon {
+            b.ecrire()?;
+        }
+        return Ok(v);
+    }
     // Une carte dont un mois, jusqu'au sien, ne se calcule pas ne se valide pas (Leandre, ticket #870) : son refus se dit,
     // et rien ne s'ecrit (le brouillon tombe). Un chapitre d'apres peut attendre sa valeur (`Chapitre::Refus`).
     for (m, c) in crate::paies::presentes(&ctx.racine, v.objet())?.range(..=mois) {
@@ -3669,11 +3727,16 @@ fn valider_dans_le_brouillon(
 ) -> R<Valide> {
     let racine = &ctx.racine;
     // UNE CARTE A REFAIRE (`stock::ARefaire`) : validee, elle ne se recalcule pas sur ce qui en reste, elle se modifie
-    // d'abord. Modifiee, on ne sait pas ce qui y change : tous ses chapitres se recalculent.
+    // d'abord, mois par mois. Complete, et les autres du salarie aussi, on ne sait pas ce qui y change : tous ses chapitres
+    // se recalculent.
     let refaite = o.brut.a_refaire.as_ref().filter(|a| a.validee).cloned();
     if let Some(a) = &refaite {
-        if o.est_valide() {
+        if o.est_valide() && !a.complete() {
             return Err(refus(format!("{} : {}", qui_de(ctx, &o), a.dit())));
+        }
+        let reste = a.sans_le_mois(&o, mois)?;
+        if !reste.complete() || !autres_a_refaire(ctx, &o, false)?.is_empty() {
+            return completee_sans_calcul(ctx, o, reste);
         }
         rouvert.depuis(o.premier_mois());
     }
@@ -3687,6 +3750,10 @@ fn valider_dans_le_brouillon(
     }
     let siens = ses_departs(&o, departs).to_vec();
     let Reprise { deja, precedente, anciennes, mut gardees } = Reprise::de(ctx, &o, || crate::paies::presentes(racine, &avant))?;
+    // « Modifier l'engagement » recalcule la page qui ne se lit plus.
+    if !o.est_valide() {
+        rouvert.seuls.extend(anciennes.iter().filter(|(_, c)| c.illisible().is_some()).map(|(m, _)| *m));
+    }
     // SES CHAPITRES vont jusqu'a douze mois apres le mois valide, et au moins jusqu'au present ; ceux qu'il avait deja, et
     // les mois dont la paie est ecrite, restent les siens.
     let ses_chapitres = deja.as_ref().and_then(|v| v.chapitres_jusqu_a).into_iter().chain(anciennes.keys().last().copied()).chain([mois_present(ctx)]).fold(mois.apres(DOUZE_MOIS)?, Mois::max);
@@ -3731,13 +3798,20 @@ fn valider_dans_le_brouillon(
     let e = o.brut_mut();
     e.precedente = None;
     // Une modification a completer par-dessus une carte validee le reste.
-    if e.brouillon.is_none() {
+    if e.brouillon.is_none() || refaite.is_some() {
         e.a_refaire = None;
     }
     e.valide = Some(stock::Validation { le, version: Some(version), saisie: Some(saisie), chapitres_jusqu_a: Some(ses_chapitres), mois_a_completer });
     stock::ecrire_a_sa_place(ctx, &mut o)?;
     if let Some(m) = compteur_change_en {
         le_compteur_suit(ctx, compagnie, &o, m, departs)?;
+    }
+    // Les autres cartes du salarie deja completees l'attendaient : leurs paies se recalculent, l'une appelant la suivante.
+    if refaite.is_some() {
+        if let Some(x) = autres_a_refaire(ctx, &o, true)?.into_iter().next() {
+            let premier = x.premier_mois();
+            valider_dans_le_brouillon(ctx, compagnie, premier, tel_qu_il_est(ctx, &x, premier)?, departs, ChapitresTouches::default(), None)?;
+        }
     }
     Valide::de(o).ok_or_else(|| refus("validation illisible"))
 }
@@ -3899,12 +3973,19 @@ fn paies_a_valider(
                 // Une page qui ne se lit plus se refait d'abord telle qu'elle etait ecrite (`Chapitre::page_refaite`), puis suit
                 // le chemin de toute page : gardee, ou remplacee par la neuve si son chapitre est touche.
                 match (anciennes.get(&m).and_then(Chapitre::illisible).cloned(), calcul) {
-                    (Some(page), Ok(p)) => {
-                        let f = Chapitre::page_refaite(&page, &p);
-                        let c = Chapitre::Page(if touches.touche(m) { numerotee(&f, p, partis) } else { f.clone() });
-                        relue = Some(Chapitre::Page(f));
-                        c
-                    }
+                    // Ce qui s'en lit contredit le calcul (une regle, une fiche a change depuis) : completer melangerait
+                    // deux calculs. Rien de parti, ou le geste la recalcule : la neuve ; sinon elle attend telle quelle.
+                    (Some(page), Ok(p)) => match Chapitre::page_refaite(&page, &p).filter(|f| chiffres_egaux(f, &p)) {
+                        Some(f) => {
+                            let c = Chapitre::Page(if touches.touche(m) { numerotee(&f, p, partis) } else { f.clone() });
+                            relue = Some(Chapitre::Page(f));
+                            c
+                        }
+                        None if touches.touche(m) || !siens.iter().any(|d| d.mois == Some(m)) => {
+                            Chapitre::Page(PaieEcrite { rectifie: if partis { Chapitre::bulletin_de(&page) } else { None }, ..p })
+                        }
+                        None => Chapitre::du_calcul(Err(crate::paies::ne_se_refait_pas()), ctx.aujourdhui)?.gardant(&page),
+                    },
                     (Some(page), Err(e)) => Chapitre::du_calcul(Err(e), ctx.aujourdhui)?.gardant(&page),
                     (None, calcul) => Chapitre::du_calcul(calcul, ctx.aujourdhui)?,
                 }
@@ -3924,7 +4005,9 @@ fn paies_a_valider(
         };
         // Ce que la page apporte au compteur de la suivante (son brut, ses conges pris, sa presence) est dans ses
         // chiffres : une page dont les chiffres changent fait relire le compteur de celle d'apres, comme son compteur.
-        compteur_change = match (ancienne, c.ecrite()) {
+        // Une page qui ne se lit plus, et que son calcul n'a pas refaite, reste telle quelle : celles d'apres aussi.
+        compteur_change = match (relue.as_ref().and_then(Chapitre::ecrite).or(ancienne), c.ecrite()) {
+            _ if c.illisible().is_some() => compteur_change,
             (Some(f), Some(p)) => f.conges != p.conges || f.conges_avant != p.conges_avant || !chiffres_egaux(f, p),
             _ => true,
         };
@@ -4090,8 +4173,10 @@ pub fn reessayer_les_refus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, s
 
 /// LES PAGES QUI NE SE LISENT PLUS SE REFONT depuis leur carte (Leandre, 22/12/2026 : « il y a une des payes qui est plus
 /// lisible. On peut toujours la refaire ») : ce qui se lit d'une page y reste, le reste prend la valeur du calcul
-/// (`paies_a_valider`) ; ni sa version ni ses numeros ne changent. Le fichier des apports de ces mois se reecrit. Chaque salarie est une marche ; rend le refus de chacun qui a echoue, son nom dit.
-pub fn refaire_les_pages(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &Departs) -> R<Vec<Echec>> {
+/// (`paies_a_valider`) ; ni sa version ni ses numeros ne changent. Le fichier des apports de ces mois se reecrit. Chaque
+/// salarie est une marche ; un second tour refait celle qui attendait la page d'un autre de ses contrats. Rend ce qui n'a
+/// pas pu se refaire, son salarie nomme ; `None` : tout se lisait.
+pub fn refaire_les_pages(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &Departs) -> R<Option<Vec<Echec>>> {
     let mut mois = Vec::new();
     for m in crate::paies::mois_payes(&ctx.racine)? {
         if crate::paies::a_refaire(&ctx.racine, m)? {
@@ -4101,22 +4186,36 @@ pub fn refaire_les_pages(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, dep
     }
     let mut echecs = Vec::new();
     if mois.is_empty() {
-        return Ok(echecs);
+        return Ok(None);
     }
-    let mut salaries = std::collections::BTreeSet::new();
-    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()? {
-        for m in &mois {
-            if crate::paies::chapitre(&ctx.racine, &o, *m)?.is_some_and(|c| c.illisible().is_some()) {
-                salaries.extend(o.carte().salarie.clone());
+    // Chaque page qui ne se lit plus : son salarie, et le refus ecrit a sa place.
+    let illisibles = || -> R<Vec<(IdSalarie, Echec)>> {
+        let mut out = Vec::new();
+        for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()? {
+            let Some(s) = o.carte().salarie.as_ref() else { continue };
+            for m in &mois {
+                if let Some(Err(e)) = crate::paies::chapitre(&ctx.racine, &o, *m)?.filter(|c| c.illisible().is_some()).map(|c| c.page().cloned()) {
+                    out.push((s.clone(), e.reformuler(|p| format!("{}, paie de {} : {}", ctx.nomme(s), m.libelle(Graphie::Accentuee), p))));
+                }
             }
         }
-    }
-    for s in salaries {
-        if let Err(e) = rouvrir_ses_chapitres(ctx, compagnie, &s, departs, |_, _| Ok(ChapitresTouches::default())) {
-            echecs.push(e.reformuler(|p| format!("{} : {}", ctx.nomme(&s), p)));
+        Ok(out)
+    };
+    let mut restent = illisibles()?;
+    for _ in 0..2 {
+        echecs.clear();
+        for s in restent.iter().map(|(s, _)| s.clone()).collect::<std::collections::BTreeSet<_>>() {
+            if let Err(e) = rouvrir_ses_chapitres(ctx, compagnie, &s, departs, |_, _| Ok(ChapitresTouches::default())) {
+                echecs.push(e.reformuler(|p| format!("{} : {}", ctx.nomme(&s), p)));
+            }
+        }
+        restent = illisibles()?;
+        if restent.is_empty() {
+            break;
         }
     }
-    Ok(echecs)
+    echecs.extend(restent.into_iter().map(|(_, e)| e));
+    Ok(Some(echecs))
 }
 
 /// CHAQUE PAGE ECRITE AVANT QUE SON APPORT A L'ANNEE S'ECRIVE AVEC ELLE le recoit, une fois, apres la mise a jour : sa paie
@@ -4212,10 +4311,10 @@ pub fn rouvrir_ce_qui_n_est_pas_parti(ctx: &Contexte, compagnie: &VariablesDeLaC
 }
 
 /// L'engagement `o`, rouvert (`modifier`), est-il a revalider ? Sa saisie dit autre chose que sa validation mise de
-/// cote, ou celle-ci ne dit pas tout ce qu'un envoi emporte (`a_revalider`). Faux pour un engagement qui n'a pas ete
+/// cote, ou celle-ci ne dit pas tout ce qu'un envoi emporte (`a_revalider`), ou une de ses paies ne se lit plus. Faux pour un engagement qui n'a pas ete
 /// rouvert.
-pub fn a_revalider_rouvert(ctx: &Contexte, o: &Objet) -> bool {
-    o.brut.a_refaire.is_some() || o.brut.precedente.as_ref().is_some_and(|p| p.saisie.as_ref() != Some(&saisie_de(o)) || a_revalider(ctx, o, stock::Version::Presente(p)).is_some())
+pub fn a_revalider_rouvert(ctx: &Contexte, o: &Objet) -> R<bool> {
+    Ok(o.brut.a_refaire.is_some() || une_page_ne_se_lit_plus(ctx, o)? || o.brut.precedente.as_ref().is_some_and(|p| p.saisie.as_ref() != Some(&saisie_de(o)) || a_revalider(ctx, o, stock::Version::Presente(p)).is_some()))
 }
 
 /// LE MOIS OU LE CONTRAT CHANGE entre la version `passee` d'un engagement valide (sa saisie gardee) et son present : le
@@ -4378,7 +4477,6 @@ pub fn desactiver(ctx: &Contexte, mut o: Objet, departs: &Departs) -> R<NonActif
     let derniere = o.brut_mut().valide.take();
     // Sans validation, plus rien ne l'ecrit ni ne l'efface : son brouillon part avec elle.
     o.brut_mut().brouillon = None;
-    o.brut_mut().a_refaire = None;
     // Sa version suit la derniere validee : son present, rien de paye, est une version de plus.
     let version = match o.brut.versions.iter().map(|v| v.version).chain(derniere.as_ref().and_then(|v| v.version)).max() {
         Some(v) => v.suivante(),
@@ -4386,8 +4484,10 @@ pub fn desactiver(ctx: &Contexte, mut o: Objet, departs: &Departs) -> R<NonActif
     };
     if let Some((v, n)) = derniere.and_then(|v| Some((v.clone(), v.version?))) {
         crate::paies::garder_la_version(racine, &o, n, &BTreeMap::new())?;
-        o.brut_mut().versions.push(stock::VersionPassee { version: n, valide_le: v.le, remplacee_le: le.clone(), saisie: v.saisie });
+        let (saisie, illisible) = sa_saisie_gardee(&o, &v);
+        o.brut_mut().versions.push(stock::VersionPassee { version: n, valide_le: v.le, remplacee_le: le.clone(), saisie, illisible });
     }
+    o.brut_mut().a_refaire = None;
     // Rien de paye : il n'a plus de paie presente.
     for m in crate::paies::mois_ecrits(racine, &o)? {
         crate::paies::poser(racine, &o, m, None)?;
@@ -4566,7 +4666,9 @@ pub fn a_refaire_parmi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &V
             Envoi::Contrat => {}
             Envoi::Dpae => {
                 let (avant, maintenant) = (debut(passee.saisie()), debut(presente));
-                if avant != maintenant {
+                // Une carte qui ne se lit plus en entier ne se compare pas.
+                let se_compare = !passee.est_illisible() && !v.objet.brut.a_refaire.as_ref().is_some_and(|a| a.validee);
+                if se_compare && avant != maintenant {
                     out.push(ARefaire::Dpae { depuis: d.version, debut_declare: avant });
                 }
             }
@@ -4591,7 +4693,16 @@ pub fn a_refaire_parmi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &V
                 };
                 // Un bulletin se refait sur une paie du mois : sans paie du mois au present (le contrat a quitte ce
                 // mois apres l'envoi de ses documents), aucun bulletin ne se fabrique, et aucun ne s'annonce.
-                let change = match (paie(passee, m)?, presente) {
+                // Celle de la version partie ne se lit plus : rien ne dit qu'elles sont egales, elle se refait.
+                let partie = match paie(passee, m) {
+                    Ok(p) => p,
+                    Err(e) if e.vient_du_disque() => return Err(e),
+                    Err(_) => {
+                        out.push(if d.envoi == Envoi::Documents { ARefaire::Bulletin { mois: m, depuis: d.version } } else { ARefaire::Dsn { mois: m, depuis: d.version } });
+                        continue;
+                    }
+                };
+                let change = match (partie, presente) {
                     (Some(a), Some(b)) => !Arc::ptr_eq(&a, &b) && !egaux(&a, &b),
                     (Some(_), None) => d.envoi == Envoi::Dsn,
                     (a, b) => a.is_some() != b.is_some(),
@@ -4644,6 +4755,10 @@ pub fn etat_des_papiers(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &
     // CE QUI NE SE COMPARE PAS ne ferme que ce contrat : la decision dit pourquoi, rien d'autre ne se refuse (seul le
     // disque qui refuse remonte, `socle::echec::ou_son_refus`).
     let decision = (|| -> R<(AFaire, Option<&Papier>)> {
+        // Une carte a completer ne dit pas encore ce que dit l'engagement.
+        if let Some(a) = v.objet.brut.a_refaire.as_ref().filter(|a| a.validee) {
+            return Err(refus(a.dit()));
+        }
         let actuelle = v.objet.brut.valide.as_ref().and_then(|a| a.saisie.as_ref());
         let regles = ctx.lu.regles();
         let presente = actuelle.map(|s| saisie_du_contrat(&regles, s)).transpose()?;
@@ -5042,8 +5157,13 @@ mod tests_rupture {
 /// ecrite (`saisie` ; ses paies : `paie_ecrite_de_la_version`), jamais une autre. Celle du dernier papier signe
 /// (`EtatDesPapiers::signe`) est l'ancien texte d'un avenant. Sans elle, rien ne se compare : le refus nomme le contrat.
 pub fn version_du_papier(v: &Valide, depuis: VersionDeLEngagement) -> R<stock::Version<'_>> {
-    v.version_numero(depuis).ok_or_else(|| {
-        let numero = crate::numeros::numero_dit(v.objet.brut.saisie.carte.numero.as_ref(), "n° ", "", "sans numéro");
+    let numero = || crate::numeros::numero_dit(v.objet.brut.saisie.carte.numero.as_ref(), "n° ", "", "sans numéro");
+    let version = v.version_numero(depuis);
+    if version.is_some_and(|x| x.est_illisible()) {
+        return Err(refus(format!("Ce que disait le papier parti du contrat {} ne se lit plus dans le logiciel : le relire, et faire signer un avenant s'il dit autre chose que la carte.", numero())));
+    }
+    version.ok_or_else(|| {
+        let numero = numero();
         refus(format!("La version de l'engagement sur laquelle un papier du contrat {} est parti ne se retrouve pas : ce qu'il a dit ne se compare pas à l'engagement.", numero))
     })
 }
@@ -5252,16 +5372,25 @@ fn exiger_lisible_pour(ctx: &Contexte, o: &Objet) -> R<()> {
 }
 
 /// UNE CORRECTION EST-ELLE DUE pour `mois` (`correction_due`) ? La seule decision, que lisent la DSN qui porte la correction
-/// et ce que « Modifier l'engagement » annonce d'une DSN qui ne se remplace plus.
+/// et ce que « Modifier l'engagement » annonce d'une DSN qui ne se remplace plus. Une paie refusee, ou qui ne se lit plus
+/// (`Echec::refuse_un_chapitre`), depuis une autre version que celle qui est declaree : la correction est due, le mois se
+/// montre, et seule la DSN qui la porte refuse, en la nommant.
 pub fn correction_est_due(ctx: &Contexte, v: &Valide, departs: &Departs, mois: Mois, avant: Option<Mois>) -> R<bool> {
     // La version declaree d'abord (le journal des envois) : declaree telle qu'elle est, la paie du mois ne se relit pas.
     let declarees = versions_declarees(ctx, &v.objet, departs, mois, avant);
     if declarees.as_ref().is_ok_and(|d| d.last().is_some_and(|&(_, d)| Some(d) == v.version())) {
         return Ok(false);
     }
-    let Some(presente) = v.paie_ecrite(&ctx.racine, mois)? else { return Ok(false) };
+    let presente = match v.paie_ecrite(&ctx.racine, mois) {
+        Err(e) if e.refuse_un_chapitre() => return Ok(true),
+        lue => lue?,
+    };
+    let Some(presente) = presente else { return Ok(false) };
     let Some(&(_, derniere)) = declarees?.last() else { return Ok(true) };
-    let ecrite = version_ecrite(ctx, &v.objet, derniere)?.map(|x| paie_ecrite_de_la_version(&ctx.racine, &v.objet, x, mois)).transpose()?.flatten();
+    let ecrite = match version_ecrite(ctx, &v.objet, derniere)?.map(|x| paie_ecrite_de_la_version(&ctx.racine, &v.objet, x, mois)).transpose() {
+        Err(e) if e.refuse_un_chapitre() => return Ok(true),
+        lue => lue?.flatten(),
+    };
     Ok(!ecrite.is_some_and(|e| egales_sans_avis(&e.paie.sans_les_mentions(), &presente.paie.sans_les_mentions()) && codes_d_emploi(&e) == codes_d_emploi(&presente)))
 }
 

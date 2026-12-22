@@ -751,6 +751,84 @@ fn ce_qui_est_abime_se_refait(racine: &std::path::Path, jour: &str) {
     assert_eq!(outils::lire(racine, juin), paies_de_juin, "les paies de juin");
 }
 
+/// PLUSIEURS CARTES, PLUSIEURS MOIS, UNE PAIE CONTREDITE, a l'Hotel de Bourgogne au 15 septembre 2026 : deux contrats de
+/// Moliere de janvier se completent l'un apres l'autre, le contrat de Vilar mois par mois, et leurs paies ne se touchent
+/// pas ; une paie de Champmesle dont ce qui se lit contredit le calcul reste telle quelle, jusqu'a « Modifier
+/// l'engagement », qui la refait.
+fn ce_qui_est_abime_se_refait_carte_par_carte() {
+    let racine = outils::rejeu::livrer(&outils::rejeu::reference("fictive-hotel-de-bourgogne"), &outils::dossier_de_test("rejeu", "hotel-de-bourgogne-abime"), le_jour("2026-09-15"));
+    let (racine, jour) = (racine.as_path(), "2026-09-15");
+    let numero = |e: &Value| e["saisie"]["carte"]["numero"].as_str().unwrap_or_default().to_string();
+    let rang = |fichier: &str, n: &str| outils::lire(racine, fichier)["engagements"].as_array().unwrap().iter().position(|e| numero(e) == n).unwrap_or_else(|| panic!("{}", n));
+    let paies = |mois: &str| outils::lire(racine, &format!("paies/{}.json", mois));
+    let (janvier, juin) = ("engagements/2026-01.json", "engagements/2026-06.json");
+    let (premier, second, vilar) = (rang(janvier, "MO4.26.01"), rang(janvier, "MO4.26.02"), rang(juin, "VI10.26.01"));
+    let mois_payes = ["2026-01", "2026-02", "2026-06", "2026-07", "2026-08"];
+    let (cartes_de_janvier, cartes_de_juin) = (outils::lire(racine, janvier), outils::lire(racine, juin));
+    let paies_d_avant: Vec<Value> = mois_payes.iter().map(|m| paies(m)).collect();
+    let adresses = [("2026-01", "2026-01-12", "MOLIERE"), ("2026-01", "2026-01-23", "MOLIERE"), ("2026-06", "2026-06-01", "VILAR"), ("2026-06", "2022-03-01", "CHAMPMESLE")]
+        .map(|(m, debut, s)| json!(outils::adresse_du(racine, le_mois(m), s, Some(debut))));
+
+    let mut abimees = cartes_de_janvier.clone();
+    for (k, ou) in [(premier, "/saisie"), (premier, "/valide/saisie"), (second, "/saisie"), (second, "/valide/saisie")] {
+        *abimees["engagements"][k].pointer_mut(&format!("{}/carte/lignes/0/taux", ou)).unwrap() = json!("vingt");
+    }
+    outils::ecrire(racine, janvier, &abimees);
+    let mut abimees = cartes_de_juin.clone();
+    for ou in ["/saisie", "/valide/saisie"] {
+        *abimees["engagements"][vilar].pointer_mut(&format!("{}/carte/salaire_mensuel", ou)).unwrap() = json!("beaucoup");
+        *abimees["engagements"][vilar].pointer_mut(&format!("{}/faits/2026-07/heures_complementaires", ou)).unwrap() = json!("six");
+    }
+    outils::ecrire(racine, juin, &abimees);
+    let mut abimees = paies("2026-06");
+    let champmesle = abimees["paies"].as_array().unwrap().iter().position(|p| p["salarie"] == "CHAMPMESLE").unwrap();
+    abimees["paies"][champmesle]["presente"]["paie"]["net_a_payer"] = json!("abc");
+    abimees["paies"][champmesle]["presente"]["paie"]["assiette_chomage"] = json!("3900");
+    let page_contredite = abimees["paies"][champmesle].clone();
+    outils::ecrire(racine, "paies/2026-06.json", &abimees);
+
+    outils::reussi(&outils::route(racine, "ouverture", json!({}), jour));
+    for m in mois_payes {
+        outils::reussi(&outils::route(racine, "etat-du-mois", json!({"mois": m}), jour));
+        outils::reussi(&outils::route(racine, "saisie", json!({"mois": m}), jour));
+    }
+    // La carte de Vilar et la paie de Champmesle attendent, et juin se montre : l'apercu des autres se calcule.
+    let apercu = outils::reussi(&outils::route(racine, "apercu", json!({"mois": "2026-06"}), jour)).clone();
+    let attendent = apercu["paies"].as_array().unwrap().iter().filter(|p| !p["a_completer"].is_null()).count();
+    assert_eq!(attendent, 2, "Vilar et Champmesle attendent, elles seules : {}", apercu["phrase_du_mois"]);
+    assert_eq!(paies("2026-06")["paies"][champmesle], page_contredite, "la paie contredite ne se refait pas seule");
+    let modifier = |mois: &str, adresse: &Value, cases: Value| outils::reussi(&outils::modifier(racine, mois, adresse, &cases, true, None, jour)).clone();
+
+    // Deux contrats de Moliere : le second d'abord ; janvier attend encore le premier.
+    let lignes = |k: usize| json!({"lignes": cartes_de_janvier["engagements"][k]["saisie"]["carte"]["lignes"]});
+    modifier("2026-01", &adresses[1], lignes(second));
+    let r = outils::route(racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-01"}), jour);
+    assert!(outils::refus(&r).1.contains("la ligne 1 ne se lit plus"), "{}", r);
+    modifier("2026-01", &adresses[0], lignes(premier));
+    // Le contrat de Vilar : son salaire dans juin, ses heures dans juillet.
+    modifier("2026-06", &adresses[2], json!({"salaire_mensuel": 6500}));
+    modifier("2026-07", &adresses[2], json!({"heures_complementaires": 6}));
+    for (fichier, k, avant) in [(janvier, premier, &cartes_de_janvier), (janvier, second, &cartes_de_janvier), (juin, vilar, &cartes_de_juin)] {
+        let refaite = &outils::lire(racine, fichier)["engagements"][k];
+        assert_eq!(refaite["saisie"], avant["engagements"][k]["saisie"]);
+        assert_eq!(refaite["valide"]["version"], avant["engagements"][k]["valide"]["version"]);
+        assert!(refaite["a_refaire"].is_null(), "{}", refaite["a_refaire"]);
+    }
+    // La paie contredite : « Modifier l'engagement », sans rien ressaisir, la recalcule.
+    modifier("2026-06", &adresses[3], json!({}));
+    let refaite = &paies("2026-06")["paies"][champmesle]["presente"]["paie"];
+    let d_avant = &paies_d_avant[2]["paies"][champmesle]["presente"]["paie"];
+    assert_eq!((&refaite["net_a_payer"], &refaite["assiette_chomage"]), (&d_avant["net_a_payer"], &d_avant["assiette_chomage"]));
+    for (m, avant) in mois_payes.iter().zip(&paies_d_avant) {
+        let (mut avant, mut apres) = (avant.clone(), paies(m));
+        if *m == "2026-06" {
+            avant["paies"].as_array_mut().unwrap().remove(champmesle);
+            apres["paies"].as_array_mut().unwrap().remove(champmesle);
+        }
+        assert_eq!(apres, avant, "les paies de {}", m);
+    }
+}
+
 /// L'HOTEL DE BOURGOGNE (`atelier/fictives/fictive-hotel-de-bourgogne/`) : une compagnie de theatre (convention 1285),
 /// trois permanents en CDI et six intermittents, dont un metteur en scene cadre paye tres au-dessus du plafond (la tranche 2
 /// journaliere, l'Apec et la CET d'un cadre intermittent) ; une directrice de production cadre en CDD a temps partiel, tres
@@ -794,6 +872,7 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     let base_91 = bloc.iter().skip_while(|(k, v)| !(k == "S21.G00.78.001" && v == "03")).skip(1).take_while(|(k, _)| k != "S21.G00.78.001").any(|(k, v)| k == "S21.G00.79.001" && v == "91");
     assert!(base_91, "la base 03 de Champmeslé ne porte pas de 79 de type 91 : {:?}", bloc);
     assert_eq!(apres("S21.G00.79.001", "91", "S21.G00.79.004"), assiette.fois_taux(Taux::points(28)).au_centime(), "{:?}", bloc);
+    ce_qui_est_abime_se_refait_carte_par_carte();
     // LA BOITE « MODIFIER L'ENGAGEMENT » N'ANNONCE QUE CE QUI CHANGE (le bug : deux heures supplementaires de plus en mai
     // annoncaient aussi juin et juillet, dont seule la remuneration de reference des conges change, que ni le bulletin ni la
     // DSN ne disent) : mai, ses heures, et aout, l'indemnite de ses conges au dixieme (L. 3141-24).
