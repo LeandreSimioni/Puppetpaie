@@ -126,9 +126,11 @@ impl PaieEcrite {
     /// CE QUE LE BULLETIN DIT DE CETTE PAIE : tout, hors des remunerations de reference de son compteur de conges, que le
     /// bulletin n'imprime pas (`documents::bulletin` : la periode, les jours acquis, pris, reportes et le solde). Un mois
     /// corrige peut ne changer qu'elles dans un mois qui le suit : son bulletin reste juste.
+    /// Ni du numero sous lequel la DGFiP a transmis le taux du prelevement (S21.G00.50.008), que seule la DSN porte.
     pub fn ce_que_le_bulletin_dit(&self) -> PaieEcrite {
         let conges = self.conges.clone().map(|c| crate::conges::CompteurConges { remuneration_periode: Montant::ZERO, remuneration_report: Montant::ZERO, ..c });
-        PaieEcrite { conges, ..self.clone() }
+        let pas = self.pas.clone().map(|v| droit::pas::Versement { identifiant: None, ..v });
+        PaieEcrite { conges, pas, ..self.clone() }
     }
 }
 

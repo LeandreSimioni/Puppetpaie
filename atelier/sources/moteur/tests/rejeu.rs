@@ -819,7 +819,10 @@ fn ce_qui_est_abime_se_refait_carte_par_carte() {
     for (fichier, k, avant) in [(janvier, premier, &cartes_de_janvier), (janvier, second, &cartes_de_janvier), (juin, vilar, &cartes_de_juin)] {
         let refaite = &outils::lire(racine, fichier)["engagements"][k];
         assert_eq!(refaite["saisie"], avant["engagements"][k]["saisie"]);
-        assert_eq!(refaite["valide"]["version"], avant["engagements"][k]["valide"]["version"]);
+        // Vilar : octobre se relit sur ce qui s'est saisi depuis, sa version monte ; ses bulletins partis, plus bas, restent.
+        if k != vilar || fichier != juin {
+            assert_eq!(refaite["valide"]["version"], avant["engagements"][k]["valide"]["version"]);
+        }
         assert!(refaite["a_refaire"].is_null(), "{}", refaite["a_refaire"]);
     }
     // La paie contredite : « Modifier l'engagement », sans rien ressaisir, la recalcule.
@@ -832,6 +835,11 @@ fn ce_qui_est_abime_se_refait_carte_par_carte() {
         if *m == "2026-06" {
             avant["paies"].as_array_mut().unwrap().remove(champmesle);
             apres["paies"].as_array_mut().unwrap().remove(champmesle);
+        }
+        // Le numero du taux transmis se relit au jour du calcul, et la page d'avant se garde sous sa version.
+        for p in [&mut avant, &mut apres].into_iter().flat_map(|x| x["paies"].as_array_mut().unwrap()).filter(|p| p["numero"] == "VI10.26.01") {
+            p["presente"]["pas"]["identifiant"] = Value::Null;
+            p["versions"] = Value::Null;
         }
         assert_eq!(apres, avant, "les paies de {}", m);
     }
