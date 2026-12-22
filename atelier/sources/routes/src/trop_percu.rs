@@ -26,7 +26,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::TropPercuRembourse,
         geste: "Noter ce qu'un salarié a remboursé par virement d'une paie versée en trop.",
         charge: &ChargeTropPercuRembourse::CHARGE,
-        exemple: r#"{"salarie":"FULLER","le":"2026-12-15","montant":"120"}"#,
+        exemple: r#"{"salarie":"FULLER","le":"2026-11-02","montant":"120"}"#,
         rend: "phrase (ce qui est noté)",
         refus: &[MANQUE, OPERATION],
         acte: Acte::Ecrit,
@@ -38,7 +38,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::TropPercuOublier,
         geste: "Retirer un remboursement noté par erreur.",
         charge: &ChargeTropPercuOublier::CHARGE,
-        exemple: r#"{"salarie":"FULLER","le":"2026-12-15","montant":"120"}"#,
+        exemple: r#"{"salarie":"FULLER","le":"2026-11-02","montant":"120"}"#,
         rend: "phrase (ce qui est retiré)",
         refus: &[MANQUE, OPERATION],
         acte: Acte::Ecrit,
@@ -55,8 +55,9 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[MANQUE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
-        // La carte d'un engagement qu'on modifie la rend en geste, quand sa paie baisse.
-        ecran: Ecran::Geste(Place::Paie),
+        // La carte d'un engagement qu'on modifie la rend en geste, quand sa paie baisse ; la note se lit et se retire
+        // dans l'Historique, la place de ce module.
+        ecran: Ecran::Geste(Place::Historique),
     },
     Fiche {
         route: Route::TropPercuDejaVerseOublier,
