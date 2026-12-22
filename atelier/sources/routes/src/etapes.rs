@@ -1314,6 +1314,10 @@ pub(crate) fn ordre_de_depot(racine: &Path, nom: &str, chemin: &Path) -> R<Ordre
 
 /// Le rang d'un fichier deposable (`ordre_de_depot`) : la mensuelle (et une DPAE), puis les signalements, puis une DSN
 /// dont l'en-tete ne dit pas tout (elle ne part pas).
+///
+/// Rang d'un fichier déposable d'un mois : la mensuelle, et une DPAE ; puis les signalements ; puis une DSN dont
+/// l'en-tête ne dit pas tout, qui ne part pas et n'est jamais « la DSN à déposer » du mois ; lu par
+/// `etapes::ordre_de_depot`, de la trace d'une DSN.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum RangDeDepot {
     Mensuelle,
@@ -1450,6 +1454,9 @@ enum ContratDit {
 }
 
 /// Le contrat fini d'un versement de rappels : son premier et son dernier mois.
+///
+/// Contrat fini d'une carte de versement de rappels : son premier et son dernier mois : ce que la route des étapes dit
+/// d'un contrat dont la carte du mois ne verse que des rappels, `ContratDit::Fini`.
 #[derive(Debug, Clone, Serialize)]
 struct ContratFini {
     depuis: Mois,

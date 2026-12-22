@@ -62,6 +62,11 @@ pub(crate) const APPORTS: socle::fichiers::NomDeFichier = socle::fichiers::NomDe
 
 /// LE FICHIER DE CE QUE LES PAIES D'UN MOIS APPORTENT A L'ANNEE : une entree par engagement dont le chapitre present du
 /// mois est ecrit, page qui porte son apport ou refus.
+///
+/// Le fichier des apports d'un mois : `apports/AAAA-MM.json`), tiré du fichier de ses paies par la seule fonction qui
+/// l'écrit (`paies::ecrire`) : pour chaque contrat, l'apport de sa page présente ou le refus de son chapitre, et son
+/// versement de rappels ; un mois payé sans lui (une compagnie d'avant) s'écrit à la marche d'après la mise à jour
+/// (`etats::donner_leur_apport_aux_pages`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct FichierDesApports {
@@ -225,6 +230,10 @@ pub enum Chapitre {
 /// LE REFUS DU CALCUL D'UN CHAPITRE, tel qu'il s'ecrit a la place de sa page : sa phrase, sa classe, ce qu'il met a part
 /// (`socle::echec::Lieu`) et le jour ou il s'est ecrit. Seul un refus d'une case ou du bareme livre
 /// (`Echec::refuse_un_chapitre`) s'ecrit ainsi ; le reste remonte. Il se recalcule quand ce qui le touche change, comme une page.
+///
+/// Le refus du calcul d'un chapitre, écrit à la place de sa page : sa phrase, sa classe, son lieu et le jour où il
+/// s'est écrit ; la lecture du mois le dit sur la carte de ce chapitre, un document de ce mois refuse en le nommant
+/// (`Chapitre::page`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RefusDuChapitre {
@@ -532,6 +541,10 @@ pub fn mois_rappelables_du_salarie(
 
 /// CE QUI PORTE DES RAPPELS DE SALAIRE DANS UN MOIS, et qu'une lecture met a part : la carte d'un engagement (sa place),
 /// ou le versement de rappels d'un contrat fini (son numero).
+///
+/// Porteur de rappels de salaire d'un mois : la carte d'un engagement, par sa place, ou le versement de rappels d'un
+/// contrat fini, par son numéro : ce qu'une lecture des mois que les rappels du mois visent met à part, un mois rappelé
+/// ne se rappelant qu'une fois par mois, `paies::rappels_vises_ailleurs`, `paies::refuser_un_mois_rappele_deux_fois`.
 #[derive(Debug, Clone, Copy)]
 pub enum PorteurDeRappels<'a> {
     Engagement(Option<stock::PlaceEcrite>),

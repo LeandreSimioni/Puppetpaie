@@ -473,6 +473,10 @@ type EnUneMarche = fn(&Porte, &Charge) -> R<Rendu>;
 type EnEscalier = fn(&guichet::Escalier, &Charge) -> R<Rendu>;
 
 /// CE QUE LA PORTE SERT D'UNE ROUTE : sa fonction, dont le type dit si elle se sert en une marche ou en escalier.
+///
+/// Ce que la porte sert d'une route : sa fonction, en une marche, ou en escalier, qui va à un organisme hors de toute
+/// marche et prend ses marches par l'escalier (une route de la compagnie : `deposer`, `demander-taux`, `ouverture`,
+/// `suivre-depot`, `bilan-repetition`, `arret-signaler`, `fin-contrat-signaler`).
 enum Service {
     EnUneMarche(EnUneMarche),
     EnEscalier(EnEscalier),

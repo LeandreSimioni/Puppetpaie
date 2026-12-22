@@ -25,6 +25,11 @@ const NANOS: i128 = 1_000_000_000;
 
 /// UN INSTANT, en nanosecondes depuis le 01/01/1970 (UTC), dans le calendrier (le module) : un entier, exact. La montre
 /// le donne a la microseconde ; un instant ecrit dans un fichier se lit tel qu'il est ecrit, a la nanoseconde.
+///
+/// Instant : un point du temps, à la nanoseconde ; aussi « à la minute près ». Ses écritures (à la seconde, à la
+/// minute, la saisie, la française, l'UTC du filet, le bloc de la plate-forme DSN, les secondes locales) sont les
+/// modules de `socle::paris::ecrit`, dits par l'attribut serde du champ (et ses centièmes de seconde depuis 1970, la
+/// part de l'instant dans l'identifiant d'un courriel, `ecrit::centiemes`) ; « pas encore » : `Option<Moment>`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Moment(i128);
 
@@ -863,6 +868,18 @@ impl<'de> serde::Deserialize<'de> for Moment {
 /// scenario dit d'un jour). Il s'ecrit `AAAA-MM-JJTHH:MM:SS` (l'heure de Paris, `ecrit::seconde`) ou `AAAA-MM-JJ`, et se
 /// lit dans l'une de ces deux formes. L'ordre : par jour de Paris ; un jour seul avant les instants de ce jour ; puis par
 /// instant.
+///
+/// Instant ou jour : l'instant d'un geste, ou le jour seul (un bilan qui ne dit que sa date, un geste de scénario dit
+/// d'un jour, une obligation d'un arrêt dite faite ou une connaissance sans heure). Écrit en un champ
+/// (`AAAA-MM-JJTHH:MM:SS` ou `AAAA-MM-JJ`), ou en deux, le jour et l'heure `HH:MM`
+/// (`socle::paris::ecrit::jour_et_heure` : la fiche de suivi des obligations d'un arrêt et ce que ses routes rendent,
+/// l'instant limite de l'échéance d'une DSN, `declarations::echeance_dsn::EcheanceDite`) ; l'heure qu'une charge saisit
+/// (`H:M`, un ou deux chiffres) se lit à sa porte par `jour_et_heure::saisie` (les charges des obligations d'un arrêt).
+/// Un instant à minuit est la fin du jour d'avant (« jusqu'à minuit ») : le jour qu'il dit se lit, à un seul endroit,
+/// par `jour_et_heure::jour_limite`, pour le butoir d'une obligation (`routes::obligations::Obligation.butoir`, écrit
+/// aussi en deux champs, `butoir` et `butoir_heure`, minuit écrit `24:00`) comme pour une échéance du mois
+/// (`droit::echeances::Echeance.quand` : la DPAE et la remise du contrat, un jour seul ; le dépôt d'une DSN, midi ; son
+/// annule-et-remplace, le minuit qui finit la veille, « avant le 14/12/2026 à minuit »).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum InstantOuJour {
     Instant(Moment),

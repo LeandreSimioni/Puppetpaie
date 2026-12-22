@@ -39,6 +39,12 @@ pub struct Organisme {
 /// LE CODE D'UN ORGANISME DE RECOUVREMENT, celui que la DPAE attend en C_URSSAF : trois chiffres (positions 133-136,
 /// annexe II.1 du Format 120, `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`). Les codes qui existent sont ceux
 /// de la table livree (`base`, `existe`). Il s'ecrit et se trie comme son texte.
+///
+/// Code Urssaf de la DPAE : l'organisme de recouvrement que la DPAE vise en C_URSSAF (positions 133-136, annexe II.1 du
+/// Format 120) : trois chiffres, s'écrit et se trie comme son texte ; ceux qui existent sont ceux de
+/// `urssaf-dpae-base.json` (`existe`). Que portent un organisme de la table et celui du territoire d'un département,
+/// les paramètres d'une DPAE, ce que la route `fiche` dit du code postal tapé (le choix vide de la case) ; celui que la
+/// fiche Employeur tape (`code_urssaf`, du texte) se lit par `dpae::code_urssaf_saisi`, qui nomme la case.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct CodeUrssafDpae(String);

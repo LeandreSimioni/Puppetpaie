@@ -991,6 +991,10 @@ droit::codes_fermes! {
     /// C_RET_AR_LOT, positions 76-77 : le traitement du message, « Sera renseigné par le système. 00 indique un
     /// traitement nominal » (Format 120, `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 165-173 ; la liste
     /// de l'onglet « Codes retour », l. 591-597).
+    //
+    // Code retour du lot : ce que le certificat de conformité dit du traitement du message (C_RET_AR_LOT, positions
+    // 76-77) : 00 correct, 11, 15. `codes_fermes!`, avec son libellé ; un code hors de la liste refuse le certificat ;
+    // à blanc, aucun ; que porte une ligne du certificat (un lot autre que correct est une anomalie de la pièce).
     CodeRetourDuLot, "Code retour du lot (C_RET_AR_LOT)", texte "Format 120 v5.3, onglet « Codes retour », PDF p. 9" {
         Correct = "00",
         CodeVersionIncorrect = "11",
@@ -1014,6 +1018,12 @@ droit::codes_fermes! {
     /// code voir liste des codes retour » (Format 120, `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`,
     /// l. 359-368 ; la liste de l'onglet « Codes retour », dont chaque code et son libelle se lisent ensemble dans
     /// `v5.3_FormatDPAE_EMAIL.pdf`, p. 9-10 : la transcription en separe les colonnes).
+    //
+    // Code retour d'une DPAE : ce que le certificat de conformité dit de chaque DPAE (C_RETOUR_AR, positions 430-431
+    // du Format 120) : 00 enregistrée, 98 déjà existante, 99 autre erreur, les codes d'anomalie. `codes_fermes!` sur
+    // l'onglet « Codes retour » du Format 120, avec son libellé mot pour mot, PDF p. 9-10. Un code hors de la liste,
+    // ou la zone à blanc, refuse le certificat ; que portent une ligne du certificat et la personne certifiée au
+    // journal des envois.
     CodeRetourDpae, "Code retour de la DPAE (C_RETOUR_AR)", texte "Format 120 v5.3, onglet « Codes retour », PDF p. 9-10" {
         Enregistree = "00",
         SiretInvalide = "01",
@@ -1089,6 +1099,13 @@ impl CodeRetourDpae {
 ///   peut y porter un dossier (aucun : la zone a blanc) ;
 /// - REFUSEE : tout autre code, ou un code qui enregistre sans reference de dossier ; le certificat peut aussi y porter
 ///   un dossier.
+///
+/// État d'une personne déclarée par DPAE : ce que le certificat de conformité dit qu'elle est devenue : enregistrée
+/// sous son dossier (00 ou 99, avec R_DOSSIER), déjà existante (98), ou refusée (un autre code, ou un code qui
+/// enregistre sans dossier). Lu une fois, à la lecture du certificat (`lire_certificat`) ; chaque état porte le dossier
+/// que le certificat dit : l'enregistrée toujours, la déjà existante et la refusée quand il en dit un. Que portent une
+/// ligne du certificat, la personne certifiée au journal des envois, qui l'écrit par sa forme (`etat`), l'état d'une
+/// embauche déclarée (`EtatEmbauche::certifiee`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum EtatDeLaDpae {

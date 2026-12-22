@@ -1535,6 +1535,10 @@ pub const PART_DES_TAUX_D_UN_ARTISTE: Taux = Taux::points(70);
 
 /// LE VERSEMENT MOBILITE D'UNE PAIE : son taux, la commune (code INSEE) de l'etablissement, l'autorite organisatrice qui
 /// l'a institue quand la surcouche la nomme.
+///
+/// Versement mobilité : son taux, la commune de l'établissement, l'autorité qui l'institue ; ses formes : la case d'une
+/// fiche, `droit::fiche::VersementMobilite`, ce que la surcouche du barème écrit,
+/// `forme_bareme::VersementMobiliteEcrit`, `VersementMobiliteTaux`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct VersementMobilite {
     pub taux: Taux,

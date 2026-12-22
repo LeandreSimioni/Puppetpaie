@@ -494,6 +494,12 @@ const A_COMPLETER_DIT: &str = "Un engagement au moins reste à compléter avant 
 /// `Brouillon::proposee_a_un_autre_salarie`) : la carte neuve telle qu'elle s'ouvre, et le geste qui l'ecrit
 /// (`enregistrer-saisie` sur une carte neuve, avec les changements qui la font, ceux-la memes dont la carte montree est
 /// faite). Rien n'est ecrit : elle s'ecrit a son premier changement, qui s'ajoute aux siens.
+///
+/// Carte proposée à un autre salarié : la copie d'un engagement du mois, lignes et rubriques comprises, sans son
+/// salarié, son métier et son niveau, ni ce qui est au salarié ou à un acte, `Brouillon::proposee_a_un_autre_salarie` :
+/// les changements qui la font d'une carte neuve ; la route `copier-engagement` la rend avec le geste qui l'écrit,
+/// `enregistrer-saisie` sur une carte neuve. Ni la copie d'une paie versée, `Copie` d'une pièce importée, ni une copie
+/// de compagnie, `SorteDeCopie`.
 #[derive(Debug, Serialize)]
 struct CarteProposee {
     phrase: Phrase,
@@ -579,6 +585,9 @@ struct Passe {
 
 /// D'OU LE CALENDRIER TIENT UN CONTRAT PASSE : un engagement du logiciel (`paie`), ou l'historique de l'ancien logiciel
 /// (`historique`).
+///
+/// D'où le calendrier tient un contrat passé : un engagement, l'historique ; un engagement du logiciel (`paie`) ou
+/// l'historique de l'ancien logiciel (`historique`) ; que porte un contrat de `contrats-passes` (`routes::mois`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum SourceDuContratPasse {
@@ -639,6 +648,9 @@ struct Ajuste {
 }
 
 /// LES MOTS DE LA BOÎTE DU MONTANT VISÉ : avant sa case, entre sa case et la liste de ce qui se vise, et son bouton.
+///
+/// Mots de la boîte du montant visé, autour de sa case et de la liste de ce qui se vise : « Viser [ ] € de [ ▾ ] »),
+/// que rend la route `ajuster` sans montant.
 #[derive(Debug, Serialize)]
 struct MotsDeLaVisee {
     avant: &'static str,
@@ -2696,6 +2708,10 @@ fn manques_vus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuM
 
 /// UNE CARTE VALIDEE QUE L'ECRAN MONTRE PAR SON BROUILLON (`avec_le_brouillon_de`) : son brouillon, et la carte qu'il
 /// montre a sa place.
+///
+/// Carte validée que l'aperçu montre par son brouillon : son brouillon, et la carte qu'il montre à sa place, que
+/// l'aperçu calcule dans le mois tel qu'elle le voit (elle par son brouillon, les autres telles qu'elles sont
+/// validées).
 struct CarteModifiee {
     brouillon: Brouillon,
     montree: SaisieCarte,
@@ -3066,6 +3082,10 @@ fn gestes_des_lignes(c: &SaisieCarte) -> GestesDesLignes {
 /// vient de s'ecrire) : celles qu'elle ouvre sans rien lire du moteur, chacune sa place
 /// (`engagement::carte::CarteValide::cases_de_la_saisie`), et les gestes sur ses lignes (`gestes_des_lignes`), les
 /// memes cles que la carte rendue (`CarteRendue`), et ce qu'offre sa case du metier (`case_du_metier`).
+///
+/// Ce qu'une carte montre tant que l'aperçu n'a pas rendu sa paie : ses cases ouvertes sans rien lire du moteur,
+/// `CarteValide::cases_de_la_saisie`, et le geste « + une ligne » quand elle nomme son salarié), que rendent les routes
+/// `saisie`, `copier-engagement` et `enregistrer-saisie` (`ouvertes`.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct CasesDeLaSaisie {
     cases: Vec<engagement::carte::CaseOuverte>,
@@ -3109,6 +3129,9 @@ impl CasesDeLaSaisie {
 /// pre-remplit une case qu'il ne dit pas (`Prerempli`). Un fait qui ne se lit pas pour lui ne ferme ni sa carte ni
 /// l'apercu des autres (« le logiciel est doux ») : sa carte montre ses cases de toujours et dit ce qui ne se lit pas
 /// (`faute`).
+///
+/// Carte d'un engagement telle que la route la rend : ses cases ouvertes et leur place, le geste « + une ligne » quand
+/// elle nomme son salarié, ses choix, son pré-remplissage, ses lignes, sa faute.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct CarteRendue {
     cases: Vec<engagement::carte::CaseOuverte>,
@@ -3368,6 +3391,10 @@ pub(crate) struct MajorationRendue {
 /// LA CASE DU TAUX QU'UNE MAJORATION D'HEURES MAJORE (`MajorationRendue::case`) : sa cle, son libelle, sa forme (une
 /// liste fermee), sa valeur (le taux qu'elle ecrit, en nombre : le code de son choix), et ses choix, chaque taux des
 /// lignes d'heures de la carte (« 15,00 € », `engagement::ligne::taux_des_heures`).
+///
+/// La case du taux qu'une majoration d'heures majore, que la route rend quand les lignes d'heures de la carte ont
+/// plusieurs taux, ou que le taux écrit n'est plus le leur : `engagement::ligne::taux_a_choisir`), et seulement alors
+/// (ses choix : ces taux.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct CaseDuTauxMajore {
     cle: &'static str,
@@ -3758,6 +3785,13 @@ pub(crate) struct LignePosee {
 /// (`obligatoire` : `CeQueLitUneCase`, `crate::ouverture::cle_obligatoire`), et si elle manque (`manque` : obligatoire et
 /// vide, `CaseDuDetail::avec_son_manque` ; son etoile rouge se pose a cote d'elle). Aucun mot ne la suit : son nom est
 /// celui de sa colonne (`TeteDuDetail`).
+///
+/// Case d'un jour d'une ligne : sa quantité, son détail, son lieu : sa clé, celle du jour ou celle de la ligne,
+/// `de_la_ligne`, pour le lieu du premier jour, libellé, forme, valeur, pré-rempli, si elle est obligatoire et si elle
+/// manque, obligatoire et vide, d'où son étoile, et rien d'autre ; elle porte sa valeur, quand
+/// `engagement::carte::CaseOuverte` ne dit que quelle case de la carte s'ouvre et sa place, la valeur restant sur la
+/// carte ; elle n'a ni bloc, ni largeur, ni place, ni aide, que `routes::fiches::CaseDeLaFiche` exige d'une case de
+/// fiche : sa place est sa rangée dans le détail inscrit au contrat.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct CaseDuJour<V> {
     cle: &'static str,
@@ -5050,6 +5084,9 @@ pub(crate) struct VuePaie {
 /// UN MONTANT QUE LA CARTE MONTRE SOUS SES CASES (`montants_de_la_carte`) : son nom, sa valeur, et la cible sous
 /// laquelle il se vise (`ajuster`, sans ligne), celle que la boite qui le vise choisit d'avance ; `None` : il ne se vise
 /// pas. Le premier, son net, se lit en tete.
+///
+/// Montant que la carte montre sous ses cases : le net en tête, le net payé quand il se connaît, le brut, le coût
+/// employeur) : son nom, sa valeur, la cible sous laquelle il se vise.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct MontantDeLaCarte {
     libelle: &'static str,

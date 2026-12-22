@@ -22,6 +22,10 @@ use socle::fichiers::NomDeFichier;
 use socle::mois::Annee;
 
 /// UN NUMERO D'ENGAGEMENT : l'annee ou il a ete donne, et son rang dans cette annee (1, 2, 3…). Il se dit `2026-3`.
+///
+/// Numéro d'engagement : l'année et un rang croissant dans l'année, 2026-1, 2026-2… ; un numéro pour nous, rien de
+/// légal, ni le numéro de contrat ; donné à la première écriture de l'engagement et jamais redonné ; ceux d'avant lui,
+/// la route `ouverture` les donne.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NumeroDEngagement {

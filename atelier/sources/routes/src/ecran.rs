@@ -189,6 +189,11 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
 /// LE FIL D'UN ECRAN (« Vos messages », dans « Un problème, une idée ? ») : son intitule, et chaque message, la question
 /// posee et ce qui y repond. La page le dessine avec la piece « fil » de la charte (`dessinerLeFil`, `js/avance.js`) et
 /// n'y decide rien : ce qui est neuf, c'est la route qui le dit.
+///
+/// Le fil d'un écran, la pièce « fil » de la charte : « Vos messages » de « Un problème, une idée ? ») : son intitulé,
+/// chaque message sa question et son jour (`MessageDuFil`), et ce qui lui répond (`ReponseDuFil` : la réponse de
+/// l'éditeur, son libellé, son jour, la pastille « Nouvelle » tant qu'elle n'est pas lue ; ou ce qui en tient lieu, «
+/// Pas encore de réponse. » ; `routes::ecran::MessageDuFil` ; `routes::ecran::ReponseDuFil`.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct FilRendu {
     pub(crate) intitule: &'static str,
@@ -356,6 +361,12 @@ pub(crate) struct LigneDuDepliant {
 /// DES CASES QUI SONT UNE LISTE DE CHOSES PAREILLES (Léandre, 13/12/2026 : « des choses différentes, une grille ; des
 /// choses pareilles, un tableau ») : une rangee par case, son libelle dans la premiere colonne (`nom`) ; une colonne par
 /// partie, nommee une fois (`colonnes`), la case d'une rangee qui n'a pas cette partie vide.
+///
+/// Cases d'un écran rendu qui sont une liste de choses pareilles, montrées en tableau : le nom de la première colonne,
+/// ses colonnes ; Configuration › Plan comptable) ; une colonne de ce tableau (la partie qu’elle montre, son nom, qui
+/// est celui de la partie) ; pas un `TableauRendu` : chaque rangée y est une case qui se saisit et se lit comme sur une
+/// fiche, pas des cellules déjà dites ni les rangées d’une seule case (`SaisieDuTableau` ;
+/// `routes::ecran::ColonneDeLaListe`.
 #[derive(Debug, Serialize)]
 pub(crate) struct ListeEnTableau {
     pub(crate) nom: &'static str,

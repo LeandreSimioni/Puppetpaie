@@ -28,6 +28,13 @@ use socle::mois::{Annee, Mois};
 
 forme_notee! {
     /// `maternite-intermittents.json`, entier.
+    ///
+    /// Table livrée de l'indemnité de maternité d'une intermittente, entière : `maternite-intermittents.json`) ; ses
+    /// formes : les conditions d'ouverture d'une période (R. 313-3, 1° ; R. 313-7 ; arrêté du 4 mai 2017), les heures
+    /// d'un cachet, les mois du gain, son diviseur, son maximum, son minimum et le minimum mensuel de la pension
+    /// d'invalidité daté (arrêté du 22 décembre 1955), la durée du congé (L. 331-3 ; `SeuilsDOuverture`,
+    /// `HeuresDUnCachet`, `PeriodeDuGain`, `DiviseurDuGain`, `MaximumDuGain`, `MinimumDeLIndemnite`, `PensionMinimale`,
+    /// `DureeDuConge`.
     pub struct Maternite {
         pub courte: SeuilsDOuverture,
         pub longue: SeuilsDOuverture,
@@ -200,6 +207,13 @@ pub struct GainJournalier {
 /// disent (les cachets, puis les heures, puis le salaire ; la longue periode d'abord) ; le gain, quand les jours payes
 /// par France Travail sont dits et le plafond de l'annee livre (`Err` : ce qui manque) ; la duree, en jours et en
 /// semaines.
+///
+/// Indemnité de maternité d'une intermittente, estimée pour un congé : ce que le calcul dit : les conditions
+/// d'ouverture, le gain, la durée) ; une condition d'ouverture (sa période, courte ou longue ; ce qu'elle compte et ce
+/// qu'il y faut : cachets, heures ou salaire) ; le gain journalier (les paies retenues sous le plafond, le taux
+/// forfaitaire, le diviseur, le maximum, le minimum compté sur le trimestre civil précédent, l'indemnité par jour) ; ce
+/// qui manque au gain (les jours payés par France Travail, le plafond de l'année ; `ConditionDOuverture`,
+/// `LongueurDOuverture`, `CompteDOuverture` ; `GainJournalier`, `PaieDuGain`, `MinimumRetenu` ; `ManqueDuGain`.
 #[derive(Debug, Clone)]
 pub struct IndemniteDeMaternite {
     pub conditions: Vec<ConditionDOuverture>,

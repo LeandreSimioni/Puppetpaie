@@ -263,6 +263,13 @@ fn ce_que_compte_la_periode(pos: &droit::cumul::Position, p: &droit::cumul::Peri
 /// paies (« Modifier », `tableau_des_paies`) ou depuis la ligne de sa piece (`RemplirALaMain`), remplie de ce qui se lit.
 /// Elle s'ecrit aussi dans la valeur de sa case, ses nombres tels qu'on les lit (`a_lire`). Sa fin, telle que la charge la
 /// porte, peut taire son annee (`F` : `DateOuJourEtMois`) ; la route la complete (`Ecartees`) : ailleurs, un jour.
+///
+/// Paie des pièces que la personne dit dans `droits-des-pieces` : lue sur une image, ou à qui manque une valeur : la
+/// paie par son nom, sa fin, ses cachets, ses heures, son brut ; une valeur dite remplace la valeur lue : la charge
+/// `corrections`) ; une paie des pièces qui se corrige, telle que le tableau la montre (ce qui s'en lit, le rang de sa
+/// correction) ; « Remplir à la main » une telle paie depuis la ligne de sa pièce (la rangée qu'il pose, ce que les
+/// pièces en disent, les cases à saisir) ; une valeur à vérifier, avec la boîte de l'image où elle se lit et la
+/// question ; `PaieACorriger` ; `RemplirALaMain` ; `BoutAVerifier`.
 #[derive(Debug, Clone, serde::Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct CorrectionDUnePaie<F = Jour> {
@@ -383,6 +390,9 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for De
 /// Elle s'ecrit aussi dans la valeur de sa case (`cases`), ses nombres tels qu'on les lit (`a_lire`). Sa fin, telle que la
 /// charge la porte, peut taire son annee (`F` : `DateOuJourEtMois`) ; la route la complete (`Ecartees`) : ailleurs, un
 /// jour.
+///
+/// Contrat prévu d'un intermittent, saisi pour un prévisionnel : la charge de `droits-des-pieces`) ; sa nature, une
+/// liste fermée (artiste, technicien, enseignement, formation.
 #[derive(Debug, Clone, serde::Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct LignePrevue<F = Jour> {
@@ -1100,6 +1110,10 @@ enum DejaAtteste {
 /// dans `code-du-travail/LISEZ-MOI.md`), ou, quand il ne l'imprime pas, le brut et le total des cotisations patronales
 /// qu'il imprime ; le net a payer avant l'impot (R. 3243-1, 10°) ; la base conge de sa ligne de la caisse des Conges
 /// Spectacles (aucune : il ne l'imprime pas a part). Rien ne s'emprunte d'une autre paie.
+///
+/// Ce que coûte une paie d'un intermittent, lu sur son bulletin : son brut, le total versé par l'employeur, R3243-1
+/// 14°, sinon le brut et les cotisations patronales imprimées ; son net ; la base de la caisse des Congés Spectacles) ;
+/// aucun pour une attestation employeur, une image ou une ligne prévue.
 #[derive(Debug, Clone, Copy)]
 struct CoutDUnePaie {
     brut: Montant,
@@ -1156,6 +1170,11 @@ fn salaire_d_enseignement(inst: &Path, b: &import::bulletin_lu::BulletinLu) -> R
 /// est trop haute (INFERENCE : la periode payee d'un intermittent est celle de son contrat) ; une note de l'estimation le
 /// dit, pour chaque paie dont la periode est un mois entier (`estimer`). Une ligne prevue ne dit que sa fin
 /// (`SansDebut`) : elle n'a ni contrat ni periode, son plafond ne se connait pas, et elle compte entiere.
+///
+/// D'où vient le plafond d'une paie des pièces : imprimé, calculé du contrat, à calculer du contrat d'un bulletin, ou
+/// inconnu d'une ligne prévue qui ne dit que sa fin) ; pourquoi il ne se connaît pas ; une paie dont le plafond ne se
+/// connaît pas, qui compte entière (sa plus basse limite possible, au-dessus de laquelle l'estimation la suppose non
+/// limitée ; `PlafondInconnu` ; `PlafondSuppose`.
 #[derive(Clone, Debug)]
 enum SourceDuPlafond {
     Imprime(Montant),
@@ -1988,6 +2007,15 @@ struct CeQuiSeDitDUnFichier {
 /// bulletin sous le minimum (la maquette de Leandre du 04/12/2026, ticket #736), une ligne de travail d'un contrat
 /// (route `relecture-des-contrats`) ; la phrase, chiffres a l'appui, et le lien qui ouvre l'article qui fixe le minimum
 /// (`droit::source::TexteALire`, l'adresse de la bulle « i » du logiciel).
+///
+/// Une ligne d'une pièce déposée comparée au minimum de sa convention, telle qu'on la dit : une paie d'un bulletin sous
+/// le minimum sur la page des droits, une ligne de travail d'un contrat sous ou au minimum (route
+/// `relecture-des-contrats`) ; la phrase (ce qui a été payé et le minimum) et le lien vers l'article (ce que l'écran
+/// dit d'un `engagement::minima::MinimumDUneLigne`) ; une ligne d'une pièce déposée qui ne se compare pas, telle
+/// qu'elle part chez l'éditeur en incident (la convention lue, l'emploi imprimé, la rubrique, et la cause, un
+/// `engagement::minima::ManqueAuMinimum` ; rien de personnel) ; d'où viennent ces lignes (les bulletins de la page des
+/// droits, les contrats relus) : ce que l'incident nomme et ce que son résumé dit ; `MinimumNonCompare` ;
+/// `PiecesComparees`.
 #[derive(Debug, Serialize)]
 pub(crate) struct MinimumDit {
     pub(crate) phrase: String,
@@ -3121,6 +3149,10 @@ fn rang_au_guichet(paie: &PaieDeLaPiece) -> u8 {
 }
 
 /// CE QUE LE GUICHET A FAIT DES PIECES DE LA PERSONNE (`retenues`), pour la ligne de chacune (`pieces_dites`).
+///
+/// Les pièces d'une personne prises au guichet de l'écran des droits : la plus propre d'abord, puis celle qui dit le
+/// plus ; une pièce dont l'engagement est déjà là est écartée et dit ce qui l'atteste ; le reste d'un certificat qui
+/// déborde compte encore ; un contrat déposé passe après les autres pièces.
 #[derive(Default)]
 struct Guichet {
     /// Les fichiers poses dont chaque paie est ecartee, chacun avec ce qui atteste deja son engagement (un bulletin, une
@@ -3802,6 +3834,13 @@ const DETAILS: &str = "Détails du calcul";
 /// CE QUE LE CALCUL DES DROITS DE LA PERSONNE DONNE A L'ECRAN (`ecran`) : la reponse ; si l'allocation visee s'offre,
 /// et sa reponse ; l'annexe de base (`AnnexesDesPaies::base`, celle que prend une ligne prevue sans nature) ; le tableau
 /// des paies ; les paies dont la date d'embauche se choisit, et la phrase qui la demande ; le detail.
+///
+/// Ce que le calcul des droits d'un intermittent donne à l'écran de `droits-des-pieces` : la réponse, la visée,
+/// l'annexe de base, le tableau des paies, ce qu'il y a à faire des pièces, les dates d'embauche demandées, le détail)
+/// ; la réponse elle-même, la même boîte dès l'ouverture (sans calcul, ce qu'il y a à faire et le seuil ; les heures,
+/// en vert quand elles sont là, ou ce qui manque, jusqu'à quand et la part faite ; l'allocation) ; l'allocation visée
+/// telle que l'écran la dit, et calculée (ce qu'il faudrait par cachet ou de l'heure, le brut visé de chaque paie) ; le
+/// détail du calcul, replié ; `ReponseDite` ; `ViseeDite`, `ViseeCalculee` ; `DetailsDits`.
 struct CalculDesDroits {
     reponse: ReponseDite,
     visee_offerte: bool,
@@ -4272,6 +4311,13 @@ enum MarqueDUnePiece {
 /// UNE PIECE DEPOSEE, en une ligne : le fichier pose (son nom dans `mes-pieces/`), sa marque, sa phrase courte, « Remplir
 /// à la main » pour chaque paie a qui manque un compteur, et, pour une image (un PDF scanne, une photo), son nombre de
 /// pages, dont les mots reconnus se lisent dans la charge (`lu_sur_image`).
+///
+/// Pièce déposée sur l'écran des droits d'un intermittent, en une ligne : le fichier posé dans `mes-pieces/`, sa marque
+/// : lue, à faire, non prise, sa phrase, « Remplir à la main ») ; la liste des pièces, et ce qu'elle dit repliée ; ce
+/// que la route lit de chaque pièce, sous « Avancé » ; ce qu'est une pièce, tel que le tri et la lecture l'ont reconnu
+/// ; ce qu'il y a à faire d'une pièce dont une paie ne compte pas ; ce que dit chaque fichier se range sous lui
+/// (`DitDesPieces`, `CeQuiSeDitDUnFichier` ; `MarqueDUnePiece` ; `PiecesDites` ; `ListeRepliee` ; `LuDesPieces` ;
+/// `LuDUnePiece` ; `NatureDUnePiece` ; `AFaireDUnePiece`.
 #[derive(Debug, Serialize)]
 struct PieceDite {
     fichier: String,
@@ -6187,6 +6233,12 @@ const POINTS_DU_COUT: u32 = 48;
 /// mois (`PointDuCout`), celui de la personne (`ici` : paye comme ses bulletins le disent), les reperes (le coude,
 /// l'equilibre, le mur), les graphiques que la page dessine de ces points, ce que le calcul suppose, et ce qui ne se dit
 /// que quand cela arrive. Il n'existe que quand chaque paie des 12 mois dit son cout (`CoutDUnePaie`).
+///
+/// Ce que coûte le travail à l'employeur, tel que l'écran de `droits-des-pieces` le dit sous « Avancé » : ce qu'il
+/// suppose, ses points (le même travail payé de moins en plus : le brut, ce que l'employeur verse, ce que la personne
+/// reçoit, l'écart, l'allocation, ce que 100 € de plus rapportent, la phrase de chaque graphique), ses repères (le
+/// coude, l'équilibre, le mur), ses graphiques (le coude, la balance, le prochain euro) ; `RepereDit`, `SorteDeRepere`
+/// ; `GraphiqueDuCout`, `SorteDeGraphique`.
 #[derive(Debug, Serialize)]
 struct CoutDuTravailDit {
     titre: &'static str,

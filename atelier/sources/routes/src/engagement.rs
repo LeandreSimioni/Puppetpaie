@@ -370,6 +370,9 @@ enum Modification {
 }
 
 /// L'avertissement d'une modification ou d'un retrait : la boite a confirmer (`ConfirmerLeGeste`).
+///
+/// Avertissement d'un retrait d'engagement dont un envoi est parti : `retirer-engagement` : ce qui est parti, et la
+/// boîte qui le montre : son titre, garder l'engagement, ou le rendre non actif.
 type Avertissement = crate::ecran::ConfirmerLeGeste;
 
 /// L'AVERTISSEMENT D'UNE MODIFICATION : chaque engagement touche (`engagements`), un encart chacun, ce que le changement

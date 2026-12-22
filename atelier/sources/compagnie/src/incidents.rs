@@ -148,6 +148,10 @@ pub struct Ligne {
 
 /// CE QU'UN INCIDENT DEJA PARTI A ETE REVU SUR LE POSTE (`Ligne::depuis_le_depart`) : combien de fois, et la derniere.
 /// Cela ne part pas : l'editeur a recu la ligne telle qu'elle etait a son depart.
+///
+/// Ce qu'un incident déjà parti a été revu sur le poste depuis son départ, dans le délai d'un doublon compté depuis ce
+/// départ : combien de fois, la dernière) : cela ne part pas, la ligne garde ce qui est parti ; ce que `noter` a fait
+/// d'un incident (sa ligne, neuve ou comptée sur une ligne déjà là : seule une ligne neuve fait partir quelque chose.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DepuisLeDepart {
@@ -394,6 +398,11 @@ fn nettoyer(s: &str, trouve: &mut Vec<EtiquetteDeCaviardage>, limite: usize) -> 
 /// premiers hexadecimaux minuscules du SHA-256 de `nature|ou|quoi`. Ce n'est pas une empreinte d'un contenu
 /// (`socle::fichiers::Empreinte`) : la forme que son seul ecrivain fait (`empreinte`), lue strictement ; elle s'ecrit
 /// et se lit par son texte.
+///
+/// Clé d'incident : ce qui fait que deux incidents sont le même : la nature, l'endroit, le genre. Les douze premiers
+/// hexadécimaux minuscules du SHA-256 de `nature|ou|quoi`, que seul `incidents::empreinte` fait, lue strictement ; pas
+/// une `Empreinte`. Que portent une ligne du journal des incidents, un paquet, ce qui part chez l'éditeur, les clés
+/// reçues et écartées que le serveur du filet rend.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct CleDIncident(String);
@@ -1221,6 +1230,10 @@ pub fn regler_envoi(racine: &Path, actif: bool) -> R<()> {
 /// LE NUMERO DE CE POSTE CHEZ L'EDITEUR, tel que le serveur du filet le donne (`POST /poste`) : 32 hexadecimaux
 /// minuscules (`RE_POSTE` de `infra/filet/filet_serveur.py`). Il s'ecrit et se lit par son texte ; une autre forme se
 /// refuse.
+///
+/// Numéro de poste : le numéro que le serveur du filet donne à ce poste (`POST /poste`) ; 32 hexadécimaux minuscules
+/// (`RE_POSTE` du serveur). Que portent `config/diagnostic.json`, l'identité rendue par le serveur, le client du filet,
+/// ce qui part (`poste`) et une année de paies partie. La clé du poste, à côté, est un secret.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct NumeroDePoste(String);

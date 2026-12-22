@@ -280,6 +280,9 @@ pub(crate) struct HistoriqueDeLaCompagnie {
 /// dans la pastille de sa fiche (`pastille_de_la_fiche`) ; une valeur qui ne se lit plus, sur sa case
 /// (`redire::anomalies_de`), dans la pastille de sa fiche, et sous chaque refus qu'elle cause, avec le geste qui la
 /// redemande (`redire::demande_du_refus`) ; ce qui manque pour payer, sur sa case, et « Pour démarrer » le nomme.
+///
+/// Bandeau de la page : ce que la page montre de la configuration en s'ouvrant : ses erreurs, ce qui manque pour payer,
+/// les compteurs.
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct BandeauDeLaPage {
     compagnie: Option<String>,

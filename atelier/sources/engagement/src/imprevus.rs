@@ -146,6 +146,14 @@ macro_rules! imprevus {
     ($( $(#[$va:meta])* $v:ident($t:ty) = $n:literal, )*) => {
         socle::noms_fermes! {
             /// LE GENRE D'UN IMPREVU, tel que le magasin l'ecrit.
+            //
+            // Genre d'un imprévu : un arrêt de travail (bloc 60) ou une autre suspension du contrat (bloc 65), écrit
+            // `arret`, `suspension` en tête de chaque imprévu du magasin (`genre`, l'étiquette de
+            // `engagement::imprevus::Imprevu`, qui dit sa forme : `ArretSaisi` ou `SuspensionSaisie`, qui ne le
+            // portent pas) ; une liste du logiciel (`socle::noms_fermes!`), déclarée avec `Imprevu` par un seul appel
+            // (`imprevus!`), où chaque nom s'écrit une fois pour le genre et pour l'étiquette ; par elle une lecture
+            // du magasin choisit les uns ou les autres (`Imprevu::genre`). Que portent le résumé d'un arrêt et celui
+            // d'une suspension.
             GenreDImprevu, "Genre d'imprévu" { $( $(#[$va])* $v = $n, )* }
         }
 

@@ -23,6 +23,11 @@ pub fn ouvre_cpf_cdd(nature: NatureDeContrat, motif_recours: Option<MotifDeRecou
 /// faute du motif d'un CDD, une case que la compagnie n'a pas dite (le refus qui la nomme). Ce qui juge plusieurs
 /// contrats (le bloc S21.G00.44 de l'annee) n'a pas besoin de ce motif quand un autre contrat ouvre deja la contribution ;
 /// tout autre refus (un defaut, une panne) remonte de `juger`.
+///
+/// Jugement d'un contrat pour la contribution CPF-CDD : il l'ouvre, il ne l'ouvre pas, ou le motif du CDD reste à dire,
+/// une case que la compagnie n'a pas dite et qui ne bloque le bloc S21.G00.44 que si aucun autre contrat de l'année
+/// n'ouvre la contribution ; un défaut ou une panne remonte, `cpf_cdd::juger` ; le bulletin, le nominatif et le
+/// bordereau lisent `ouvre_cpf_cdd`, qui refuse le motif à dire.
 #[derive(Debug)]
 pub enum Jugement {
     Ouvre,

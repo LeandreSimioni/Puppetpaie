@@ -176,6 +176,12 @@ impl crate::fiche::FormeDeCase for IdentifiantDuTauxPas {
 /// (`compagnie::taux_pas::derniers_taux_des_dsn`), s'ecrit dans la fiche de son salarie (`taux_pas`, une valeur datee du
 /// jour ou il commence de valoir, `date_d_effet`), qui ne le saisit pas, et la paie applique celui en vigueur
 /// (`taux_dgfip`).
+///
+/// Taux de PAS reçu : son taux, son type, son identifiant, l'instant de sa mise à disposition, la DSN mensuelle à
+/// laquelle il répond ; la case `taux_pas` de la fiche d'un salarié le porte, qui ne se saisit pas ; il se reçoit pour
+/// un salarié, la clé de sa fiche à côté ; la paie applique celui en vigueur, `taux_dgfip`. Ses formes, à leur porte :
+/// ce qu'un compte rendu de nature 94 dit, `envois::retours::ReleveTauxPas` ; ce qu'un scénario du banc annonce,
+/// `envois::organismes_simules::TauxPasAnnonce` ; la situation du taux d'un salarié, `Situation`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TauxRecu {
@@ -374,6 +380,10 @@ pub fn taux_par_defaut(bareme: &Pile, montant: Montant, le: Option<Jour>, zone: 
 
 /// LE PRELEVEMENT D'UN VERSEMENT, par l'un des deux chemins : tel que la paie l'ecrit et le relit (les montants en
 /// texte, `socle::num::nombre`).
+///
+/// Prélèvement d'un versement : le taux appliqué, son type et son identifiant, l'abattement, le montant soumis, l'impôt
+/// prélevé : S21.G00.50.006 à .013, et la retenue d'un salarié domicilié hors de France, sa cotisation 077 ; ce que les
+/// pièces d'une paie importée en disent, sans abattement ni montant soumis, `engagement::importe::PasImporte`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Versement {

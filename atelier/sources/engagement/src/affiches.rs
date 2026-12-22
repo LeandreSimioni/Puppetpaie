@@ -350,6 +350,10 @@ struct Affiche {
 
 /// CE QUE LE CALCUL D'UNE CARTE A RENDU, tel que l'affiche le garde : sa paie, ou son refus, que l'ecran montre sur la
 /// carte et dans ce qui lui manque (`crate::paies::RefusDuChapitre`, la forme ecrite d'un refus).
+///
+/// L'affiche d'une carte en saisie : `affiches/AAAA-MM/<empreinte>.json`) : ce que son calcul a rendu, sa paie
+/// (`PaieAffichee`) ou son refus (`RefusDuChapitre`, la case à remplir comprise), et l'étiquette de ce qu'il a lu, qui
+/// dit si elle est encore vraie ; refaite par le geste qui écrit, lue telle quelle par la lecture du mois.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg(feature = "ecran")]

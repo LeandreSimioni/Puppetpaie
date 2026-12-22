@@ -310,6 +310,9 @@ const JOURS_A_RETIRER: Legende = dit("Jours à retirer", "les jours payés penda
 
 /// UN JOUR PAYE PENDANT UN IMPREVU, A RETIRER DE SA LIGNE (`retirer` de `arret-indemnites` et de `suspension-modifier`) :
 /// l'un de ceux que la route offre (`ChoixDesCases::retirer`), paye sur une carte en saisie.
+///
+/// Jour payé pendant un imprévu, à retirer de sa ligne : l'un de ceux que la route offre, coché dans ce que l'imprévu
+/// enregistré appelle encore.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize)]
 #[serde(transparent)]
 struct JourARetirer(Jour);
@@ -488,6 +491,9 @@ struct ReponseFins {
 /// corriger, chacune sa pastille, pour qui et sa date butoir, ses gestes, et ce qui lui manque, chaque case qui manque
 /// un geste qui y mene (`CaseDUneCarte`) ; le « pourquoi » de chacune, replie dessous. Rien de du : rien.
 type EcranDesDus = crate::ecran::EcranRendu<crate::etapes::ChargeDuGeste, droit::fiche::CaseDeFiche, ValeursDeLEcheance, ChoixDeLEcheance>;
+/// Obligation due d'un arrêt, dans ce qui est dû du mois : `imprevus`, `dus` : pour qui, son rang parmi ce qui est dû,
+/// qui se range en texte avec celui des fins de contrat dues de `fins-de-contrat`, `Obligation::rang`, l'obligation,
+/// ses gestes.
 type RangDu = crate::ecran::RangDeLEcran<crate::etapes::ChargeDuGeste, ValeursDeLEcheance, ChoixDeLEcheance>;
 
 /// Le titre de ce qui est du, au-dessus des obligations dues des arrets et des fins de contrat.
@@ -1522,6 +1528,70 @@ pub(crate) struct ResumeDeSuspension {
 /// taper dans sa boite du mot de passe avant de partir (`js/boites.js`, `demanderMotDePasse`) ; aucune : il n'en exige
 /// pas. `rang` : s'il est le geste principal de son ecran, que la page dessine en bouton principal (`RangDuGeste`). Le
 /// moteur ne rend que ceux qu'il ouvre.
+///
+/// Ce qu'un imprévu qu'on vient d'enregistrer appelle encore : `arret-enregistrer`, `suspension-enregistrer` : le titre
+/// de la page qui le dit, ce qu'elle dit au-dessus des jours payés, le mot qui la laisse pour plus tard et celui qui
+/// enregistre, quand il a le geste de ses indemnités ou des jours payés pendant lui ; rien sinon.
+///
+/// Geste qu'une route rend et que la page dessine en bouton : sa route, sa charge, son libellé, ses cases, ce qu'elles
+/// montrent d'abord et ce qu'elles offrent, ce que sa boîte dit, et la demande du mot de passe du logiciel quand il
+/// l'exige : la page le fait taper avant de partir ; un geste sans case qui dit des phrases ouvre sa boîte pour les
+/// dire, une confirmation ; un geste dont la route est avancée se range sous « Avancé » de son rang, sauf sur un écran
+/// où l'on est arrivé par « Avancé » ; dessiné en sa case, `GesteEnCase` ; les cases de fiches que sa boîte fait
+/// remplir ou corriger sans quitter l'écran, `cases_de_fiche` (des `CaseDUneFiche`, une écriture par fiche) ; le bouton
+/// de sa boîte qui le fait partir, `bouton`, quand ce n'est pas son libellé ; la question qui confirme le dossier que
+/// le sélecteur du système a fait choisir, `dossier`, une `QuestionDuDossier` ; un geste qui prend des fichiers du
+/// poste, choisis ou lâchés sur son écran, et ce que l'écran dit pendant qu'on les y glisse, `lacher`) : celui d'un
+/// imprévu, de « Où est le logiciel » à l'accueil (sa charge et ce que ses cases montrent d'abord, `VersLeDossier` :
+/// rien, ou un dossier ; changer de dossier, le ranger dans Documents, annuler une demande, le rendre portable, lui
+/// ajouter les systèmes qui manquent, ou, quand aucun ne manque, retirer ceux des autres ordinateurs), d'une question
+/// d'identité, de l'onglet Métiers (créer un métier, modifier un métier créé, montrer les autres conventions : leur
+/// charge `ChargeDesMetiers` ; leurs cases montrent `ValeursDuMetier` et offrent `ChoixDuMetier`), de l'écran Signature
+/// & tampon (poser une image, ses cases montrent `ValeursDeLaPose` et offrent `ChoixDeLaPose`, l'allègement, « alléger
+/// » ouvrant le poids visé, et sa boîte montre l'aperçu que rend `identite-allegement` ; la retirer), de l'écran Mots
+/// de passe (sa charge `ServiceDuRang`, le service du rang ; poser un mot de passe d'organisme, ses cases montrent
+/// `CompteMontre`), de l'écran Modèles de contrat (`GesteDuModele` : sa charge `SurLeModele`, la nature, le modèle, sa
+/// partie, un paragraphe et son sens ; renommer un modèle, ses cases montrent `ValeursDuModele` ; l'aperçu, sa case
+/// offre `ChoixDuModele`, les engagements qu'il remplit), de l'Historique d'un mois (`GesteDuMois` : sa charge
+/// `ChargeMois` ; déposer ses documents dans le Drive), de l'import (`GesteDeLImport` : il ne désigne rien,
+/// `SansCharge` ; importer, l'aperçu, reprendre ce que l'aperçu a lu ; importer et reprendre partent sans case, sauf
+/// quand les pièces portent plusieurs entreprises et que rien ne dit laquelle est la compagnie : ils font alors choisir
+/// la case `compagnie` de `ChargeImporter`, une `EntrepriseChoisie`, parmi les entreprises des pièces, qu'offre
+/// `ChoixDeLImport` ; enregistrer la nature à dire d'un salarié, `GesteDeLaNature`, sa charge `NatureDuSalarie`, ce qui
+/// désigne le salarié, ses cases montrent `ValeursDeLaNature` et offrent `ChoixDeLaNature`, les natures proposées,
+/// chacune ouvrant les cases de ce qu'elle demande ; donner ou changer le salaire brut d'une paie reprise que ses
+/// pièces taisent, `GesteDuBrut`, sa charge `PaieDesignee`, ses cases montrent `ValeursDuBrut`, le brut que la
+/// compagnie a donné ; corriger une fiche que l'import a créée avec des valeurs fausses, et remplir ce que « Pour
+/// démarrer » demande une fois l'historique repris, `corrigeant` ; mettre des pièces dans le dossier d'import,
+/// `prenant_les_fichiers`), de la tête de l'Historique (reprendre le journal, `journal-reprendre`, sans charge ; clore
+/// une année ouverte, sa boîte fait cocher « Clore malgré tout », et rouvrir une année close, leur charge
+/// `ChargeCloture`), de l'écran des états dans les Exports (`GesteDesEtats` : ouvrir un autre état du besoin, sa charge
+/// `ChargeDesEtats` ; l'aperçu et l'écrire, `exporter-apercu` et `exporter`, leur charge `ExportFixe`, l'état, et les
+/// cases de l'écran, celles de `ChargeDesEtats` sous leur clé, qui montrent `CasesDUnEtat` ; lire les libellés trop
+/// longs, `libelles_courts::ChargeLire`), du dossier d'un salarié dans les Exports (`GesteDuDossier` : sa charge
+/// `DemandeDeDossier` ; l'aperçu, l'écrire, l'envoyer à chacun ; ses cases, sur l'écran avec eux
+/// (`QuestionsDuDossier`), montrent `ValeursDuDossier` et offrent les salariés et les périodes), de la régularisation
+/// CASC-SVP dans les Exports (noter une année régularisée, un geste par année : sa charge `ChargeAnnee`, ses cases
+/// montrent `ValeursDeLaCasc`), d'une échéance de l'échéancier et des rappels (`GesteDEcheance` : sa charge
+/// `ChargeDuGeste` ; « C'est fait » et « Pas encore fait », `ChargeFaite` ; choisir les spectacles qui continuent,
+/// `ChargeRevue`, ses cases montrent `ValeursDeLEcheance` et offrent `ChoixDeLEcheance`), d'une obligation due d'un
+/// arrêt ou d'une fin de contrat, dans ce qui est dû des imprévus et dans les rappels (les mêmes `GesteDEcheance` :
+/// signaler l'arrêt, sa reprise, la fin, dont la réponse rend le dépôt en `suite`, un `etapes::Action` ; noter faite
+/// une obligation hors DSN, sa charge `ChargeObligationDArret`, ses cases montrent ce qui en est dit et offrent ses
+/// lieux ; dire le jour où on l'a su, `ChargeConnaissance` ; les papiers de fin, `ChargeFinContratDocuments`), d'un
+/// dépôt (`GesteDuDepot` : sa charge `ChargeDeposer` ; le test, le réel une fois le test conforme, le réel sans test et
+/// son motif ; voir le fichier tel qu'il part, sa charge `ChargeDuFichier`), de l'en-tête de la fiche d'un salarié
+/// (supprimer ce salarié, sa charge `ChargeSupprimerSalarie` ; sous « Avancé », demander son taux de PAS quand la
+/// demande n'est pas partie avec la DPAE, sa charge `ChargeDemanderTaux`), des documents du mois (`GesteDesDocuments` :
+/// imprimer, envoyer par courriel ; leur case des salariés montre `ValeursDesDocuments`, tous, et offre
+/// `ChoixDesDocuments`, chaque message) et des contrats (`GesteDesContrats` : imprimer, envoyer / réenvoyer à la
+/// signature ; `GesteDesRecus` : noter signé, noter non signé ; leurs cases montrent `PartDuContrat`, la part des
+/// contrats cochés ; voir le papier tel qu'il partirait, `GesteDuVoir`, sa charge `ChargePapier`), et de l'aperçu d'un
+/// avenant (`GesteDeLAvenant` : envoyer l'avenant, que complète la case que la route rend avec lui, des rangées qui ne
+/// s'ajoutent ni ne se retirent, l'avenant et sa date d'effet ; voir l'avenant, `GesteDuVoir`), de l'aperçu du mois
+/// (préparer les virements : l'état des virements du mois en PDF, par `exporter`, sa charge `ChargeDesVirements`, dès
+/// qu'un engagement du mois est validé) et d'un arrêt pour accident du travail ou de trajet (son récapitulatif,
+/// `accident-recapitulatif`.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct GesteDeRoute<C, V = ValeursDeDepart, X = ChoixDesCases> {
     route: Route,
@@ -1587,6 +1657,9 @@ pub(crate) struct GesteDeRoute<C, V = ValeursDeDepart, X = ChoixDesCases> {
 
 /// LE CIRCUIT DES COURRIELS QU'UN GESTE ENVOIE, tel qu'une compagnie fictive le montre (`courriels-fictifs`,
 /// `circuits`) : la demande de signature, les documents de salaries, un courriel a des organismes, la demande de fiche.
+///
+/// Courriels qu'un geste envoie, et qu'une compagnie fictive montre après lui : les documents du dossier d'un salarié,
+/// ou le courriel de la régularisation CASC-SVP.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum CircuitDesCourriels {
@@ -1755,6 +1828,12 @@ impl GesteDeRoute<crate::SansCharge> {
 /// LE RANG D'UN GESTE DANS SON ECRAN : le geste principal (« Importer », « Reprendre »), que la page dessine en bouton
 /// principal ; un geste second, en lien ; ou un geste second dessine en bouton secondaire, a cote du principal
 /// (« Annuler » de la carte d'un engagement ouverte).
+///
+/// Rang d'un geste rendu dans son écran : le geste principal (« Importer », « Reprendre », « Envoyer le réel »), que le
+/// dessinateur seul dessine en bouton principal (`classeDuGeste`), un geste second, en lien, ou un geste secondaire, en
+/// bouton secondaire à côté du principal (« Annuler » de la carte ouverte d'un engagement) ; aucune réponse ne porte un
+/// `principal` à côté ; le portent aussi le geste d'un clic (`etapes::Action`, principal dans un rappel), les gestes
+/// des pièces d'un engagement et le mot qui mène à la case qui manque à une fin (`VersLaCase`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum RangDuGeste {

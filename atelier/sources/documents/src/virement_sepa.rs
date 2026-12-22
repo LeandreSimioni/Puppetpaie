@@ -34,6 +34,11 @@ pub struct VirementPourLaBanque {
 
 /// LE FICHIER POUR LA BANQUE D'UN MOIS : la compagnie qui paie (son nom, son compte) et ses virements ; un lot
 /// (`PmtInf`) par jour de debit, puisque la date d'execution est celle du lot (index 2.17).
+///
+/// Fichier de virements pour la banque d'un mois : la compagnie, son compte, ses virements ; un lot par jour de débit),
+/// écrit en message `pain.001.001.03` du virement SEPA (guide du CFONB V2.6, § 3.2.1) à côté de l'état des virements ;
+/// l'état montre chaque compte abrégé, ses quatre premiers et ses quatre derniers caractères
+/// (`virement_sepa::iban_abrege`.
 pub struct RemiseDeVirements {
     pub compagnie: String,
     pub compte: droit::fiche::Banque,

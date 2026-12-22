@@ -5591,6 +5591,11 @@ fn citee_par_la_base(a: &Option<IdentifiantDAffiliation>) -> String {
 /// UN ORDRE DE PAIEMENT (bloc S21.G00.20) tel que la DSN l'ecrit : a qui (20.001), combien (20.005), pour quelle periode
 /// (20.006, 20.007), pour quand (20.011), et le credit que la somme due laisse (`bordereau::credit` : ce que la compagnie
 /// a verse en trop et que l'ordre ne reprend pas, ce qu'il reprend deja, l'Urssaf seulement ; `None` sans credit).
+///
+/// Ordre de paiement : bloc S21.G00.20 : à qui, combien, pour quelle période, pour quand, et le crédit que sa somme due
+/// laisse, `documents::bordereau::Credit`. Ce qu'une somme due fait verser et laisse en crédit est un calcul,
+/// `documents::bordereau::AVerser` ; l'ordre en clair que la boîte du dépôt montre,
+/// `declarations::ordres_paiement::OrdreEnClair`, une réponse.
 #[derive(Clone, Debug)]
 pub struct OrdreDePaiement {
     pub organisme: IdentifiantDOrganisme,
@@ -5895,6 +5900,13 @@ pub fn fabriquer(
 ) -> R<Fabriquee> {
     let ctx = &ctx.du_mois(mois)?;
     let ent0 = &ctx.entreprise;
+    // D'abord : une case qui ne se lit plus se dit ainsi, pas comme une case vide.
+    ctx.exiger_lisible(
+        droit::fiche::CeQueRegleUneCase::UnEcrit,
+        paies.iter().chain(regs.iter().map(|r| &r.apres)).map(|p| p.engagement.contrat().debut()).min(),
+        paies.iter().map(|p| &p.salarie.id).chain(regs.iter().map(|r| &r.apres.salarie.id)),
+        paies.iter().chain(regs.iter().map(|r| &r.apres)).filter_map(|p| p.spectacle.as_ref()).map(|s| &s.cle),
+    )?;
     let principal_nic = ent0.nic.exigee("nic")?;
     let nic = match &o.etablissement {
         Some(n) => n.clone(),
@@ -5921,12 +5933,6 @@ etablissement, chacun avec ses salaries. Rien n'est ecrit.",
         ), "etablissement"));
     }
     let caisse = paies.iter().map(Paie::declaree_a_la_caisse_des_conges).collect::<socle::echec::R<Vec<bool>>>()?.contains(&true);
-    ctx.exiger_lisible(
-        droit::fiche::CeQueRegleUneCase::UnEcrit,
-        paies.iter().chain(regs.iter().map(|r| &r.apres)).map(|p| p.engagement.contrat().debut()).min(),
-        paies.iter().map(|p| &p.salarie.id).chain(regs.iter().map(|r| &r.apres.salarie.id)),
-        paies.iter().chain(regs.iter().map(|r| &r.apres)).filter_map(|p| p.spectacle.as_ref()).map(|s| &s.cle),
-    )?;
     exiges(ent0, paies.iter().map(|p| &p.salarie).chain(regs.iter().map(|r| &r.apres.salarie)), caisse)?;
     // La correction d'un mois decoupe en periodes elementaires : le declare relu (`versement_declare`) et le
     // corrige se comparent base par base, et un mois decoupe en a une par periode. Un chantier a part.

@@ -121,6 +121,11 @@ fn cles_lues<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<(CleDIncident
 /// LE NUMERO D'UN RETOUR : celui que le serveur du filet donne a un message au developpeur, et que l'utilisateur lit
 /// (`R-` et six hexadecimaux majuscules, `RE_NUMERO_RETOUR` de `infra/filet/filet_serveur.py`). Ce n'est pas le
 /// numero du ticket qui le suit (`ticket_numero`). Il s'ecrit et se lit par son texte ; une autre forme se refuse.
+///
+/// Numéro de retour : le numéro que le serveur du filet donne à un message à l'éditeur, celui que l'utilisateur lit ;
+/// `R-` et six hexadécimaux majuscules (`RE_NUMERO_RETOUR` du serveur). Que portent la réponse à `POST /retour`, les
+/// réponses relevées, la boîte des messages ; le ticket qui suit un message est autre chose (son adresse, une `Url` ;
+/// son numéro, un entier).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct NumeroDeRetour(String);
@@ -249,6 +254,12 @@ pub struct MessageDuServeur {
 /// numero ni texte. Le poste le garde tel quel dans sa boite (`problemes::chrono`). CETTE FORME NE CHANGE PLUS : chaque
 /// installation posee la lit en stricte, et une cle de plus la lui rendrait illisible (comme `derniere.json`) ; un besoin
 /// neuf prend une action neuve.
+///
+/// Le chrono des problèmes réglés : combien de problèmes signalés une mise à jour publiée a réglés ces 90 derniers
+/// jours, et en combien de jours en moyenne, du message à la publication ; demandé au filet au même passage que les
+/// messages, sans rien envoyer, gardé dans la boîte du poste (`journal/chrono-editeur.json`) et dit en tête de « Un
+/// problème, une idée ? » (`routes::filet::chrono_dit`), rien sous cinq problèmes ni sept jours après son relevé ; la
+/// forme de la réponse ne change plus.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ChronoDesProblemes {

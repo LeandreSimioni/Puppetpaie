@@ -195,6 +195,9 @@ pub const FILET: Url = Url::du_moteur("https://filet.puppetpaie.fr");
 
 /// UN POST DU MODULE, tel que l'hote du navigateur le recoit (en JSON) : l'adresse, les en-tetes, le corps en base64,
 /// l'attente au plus.
+///
+/// Un POST du module que l'hôte du navigateur fait vers le filet : sa seule porte vers dehors) ; ce que l'hôte en rend
+/// : `ReponseDeLHote`, lue en `RenduDeLHoteLu` ; la réponse du serveur ainsi reçue : `RenduDeLHote`.
 #[cfg(target_os = "wasi")]
 #[derive(serde::Serialize)]
 struct DemandeALHote<'a> {

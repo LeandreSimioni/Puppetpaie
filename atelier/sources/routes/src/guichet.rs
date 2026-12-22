@@ -85,6 +85,11 @@ impl Escalier<'_> {
 
 /// CE QU'ON VA CHERCHER A LA BOITE D'UN ORGANISME (`Escalier::par_la_boite`) : l'aller, hors de toute marche, ne fait que
 /// lire ; le rangement de ce qu'il rapporte se fait dans la marche suivante, sur ce qu'elle lit elle-meme.
+///
+/// La relève en deux temps, la seule forme d'un geste qui va chercher la réponse d'un organisme : ce qu'on va chercher
+/// (l'aller, hors de toute marche, et le rangement de ce qu'il rapporte, dans la marche suivante, qui fait ses suites)
+/// ; ce qui reste à faire après la première marche (ce qu'elle a lu, ce qu'il y a à chercher, ce qui finit, ou ce qui
+/// se fait sans la compagnie si elle ne se rouvre pas).
 pub(crate) trait AChercher {
     type Rapporte;
     type Range;
@@ -157,6 +162,11 @@ impl<K> Registre<K> {
 
 /// UNE MARQUE POSEE par une marche sur ce qu'elle a décidé, et que les marches d'après finissent : elle tombe avec son
 /// garde, quoi qu'il soit arrivé.
+///
+/// Marque qu'une marche pose sur ce qu'elle décide et que les marches d'après finissent : en mémoire, tombée avec son
+/// garde ; une autre marche qui la trouve attend hors de toute marche, puis relit) ; ce qui se marque (ce qui dit si
+/// deux marques sont la même chose, son registre) ; le registre d'une sorte de marques ; ce qui se fait en plusieurs
+/// marches une fois à la fois par compagnie (la demande de taux d'un salarié, écrite et pas encore conclue.
 pub(crate) struct Marque<K: Marquable>(K);
 
 impl<K: Marquable> Marque<K> {
@@ -255,6 +265,12 @@ impl Marquable for DeclarationAuGuichet {
 /// reçu (`attendre`), puis sa marche se refait : une DSN y relit le journal, où le reçu agrafé est écrit, et juge sur lui
 /// (la DSN réelle du mois déjà partie, l'ordre d'un signalement) ; une DPAE ne se refuse pas pour une embauche déjà
 /// déclarée (`depot_acte::poster_dpae`). Elle quitte le guichet quand elle tombe, son reçu agrafé, quoi qu'il soit arrivé.
+///
+/// Lettre au guichet : au monde seulement : une lettre jouée n'y va pas) : postée, son reçu pas encore agrafé (une
+/// marque) ; ce qui posterait la même déclaration attend son reçu, puis relit le journal ; ce qu'elle déclare et pour
+/// quelle compagnie, qui dit si deux lettres sont la même quel que soit leur fichier (une DSN : sa nature, son mois ou
+/// son événement, son établissement ; deux signalements réels de la compagnie, quels qu'ils soient ; une DPAE : ses
+/// embauches, le salarié et son contrat.
 pub(crate) type AuGuichet = Marque<DeclarationAuGuichet>;
 
 /// LA LETTRE DE `declaration` QUE `porte` PORTE, AU GUICHET : au monde, elle y prend sa place (`Some`), ou rend la

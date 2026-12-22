@@ -2289,6 +2289,11 @@ impl ManqueAuMinimum {
 /// CE QU'UNE PAIE D'UNE PIECE DEPOSEE DIT DU MINIMUM DE SA CONVENTION : chaque ligne comparee, et, pour chaque ligne
 /// qui ne se compare pas, sa rubrique et ce qui a manque ; et ce que le salarie compte dans le mois, tel que la
 /// comparaison l'a lu (aucun : les representations ne se comptent pas).
+///
+/// Ce qu'une paie d'une pièce déposée dit du minimum de sa convention : `minimum_d_une_piece`, par le chemin de l'aide
+/// : `minimum_aux_tarifs`) : chaque ligne comparée (`MinimumDUneLigne`), ce qui empêche d'en comparer une, et ce que le
+/// salarié compte dans le mois tel que la comparaison l'a lu (le `CompteDuMois` que la relecture des contrats passe à
+/// l'aide.
 #[derive(Debug, Clone)]
 pub struct MinimumDUnePiece {
     pub comparees: Vec<MinimumDUneLigne>,

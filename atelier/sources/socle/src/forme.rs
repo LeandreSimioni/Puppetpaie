@@ -144,6 +144,13 @@ pub struct RangeesDouces<'a> {
 
 /// UNE SAISIE LUE EN DOUCEUR (`Objet::lire_saisie_en_ecartant`) : ce qui se lit, les cases ecartees, et pour chaque
 /// liste de rangees qui en a perdu, les rangs envoyes des rangees ecartees, dans l'ordre.
+///
+/// Saisie lue en douceur : `Objet::lire_saisie_en_ecartant` : une case tapée qui ne se lit pas s'écarte seule, avec sa
+/// rangée, au lieu de refuser la charge), ce qui s'en lit et ses cases écartées ; une case écartée : la clé qui la
+/// porte, le rang envoyé de sa rangée et sa partie, ce qui y était écrit, et le nom que sa rangée portait, quand sa
+/// liste dit la partie qui la nomme ; une liste de rangées lue ainsi : sa clé et cette partie ; seule la valeur d'une
+/// partie déclarée s'écarte, une clé inconnue ou une liste mal formée refuse la charge (rien ne se refuse : ce n'est
+/// pas une `CaseDeLaSaisie` ; `CaseEcartee` ; `RangeesDouces`.
 #[derive(Debug)]
 pub struct SaisieDouce<T> {
     pub lue: T,
@@ -793,6 +800,9 @@ pub fn en_fichier_pose() -> bool {
 
 /// UNE VALEUR ILLISIBLE : la valeur qu'une case d'un fichier pose porte et que son type ne lit pas, gardee telle
 /// qu'ecrite pour se reecrire telle quelle (rien ne s'ecrit par-dessus sans geste) ; elle ne dit rien au calcul.
+///
+/// Valeur illisible : ce qu'un fichier posé écrit et que le type de sa case ne lit plus, gardé tel qu'écrit pour se
+/// réécrire tel quel ; la demande la dit en mots, courte : `routes::redire`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ValeurIllisible(Value);
 
@@ -1678,6 +1688,15 @@ pub(crate) fn court<'de, D: serde::Deserializer<'de>>(d: D) -> Result<crate::num
 
 /// Un nombre lu comme `court`, la ou un champ ne se pose pas (une valeur de table, une liste datee), ou la ou il peut
 /// manquer (`Option<Court>` : absent ou nul, il est vide).
+///
+/// Nombre lu : une grandeur qu'un fichier écrit « court », là où un champ ne se pose pas, se lit dans sa grandeur,
+/// `socle::grandeurs::lu::court::Lue` ; un nombre lu avant que sa place dise sa grandeur, une fois : celui qu'une pièce
+/// imprime, `Nombre::a_virgule`, ou que la norme écrit, `Nombre::de_la_norme`, les seules lectures dont
+/// `grandeurs::lu::texte` et `lu::norme` se servent ; l'entier qu'une zone écrit en chiffres,
+/// `socle::piece::EntierDUneZone`, que sa colonne lit en sa grandeur, `en` ; `socle::forme::Court`, `Nombre`,
+/// `NombreLu`, `socle::piece::EntierDUneZone` ; un nombre tel qu'un fichier l'écrit ; ce sont des écritures, lues à la
+/// porte. Un nombre lu comme `Court` se cite dans une phrase par `Court::dit` ; l'opérande d'un gabarit des conseils se
+/// lit en sa grandeur par `socle::grandeurs::lu::ecrite`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Court(pub(crate) crate::num::Decimal);
 
@@ -1757,6 +1776,12 @@ impl std::fmt::Display for Nombre {
 
 /// UNE LISTE QU'UNE FORME EXIGE NON VIDE (les paliers d'une regle, dont le dernier vaut au-dela) : lue d'un tableau,
 /// un tableau vide se refuse a la lecture ; son dernier element se lit sans refus.
+///
+/// Liste qu'un fichier ne peut pas laisser vide : une liste vide se refuse à sa lecture : les paliers des heures
+/// complémentaires, les paliers annuels des heures supplémentaires d'une convention, ses tranches de préavis communes à
+/// toutes les catégories, ses suppléments et majorations selon l'âge, les paliers et tranches de ses indemnités de
+/// retraite, les changements d'une carte ; dans une charge, les salariés et les sortes de pièces d'un dossier, que rien
+/// de coché ne remplace par « tous » ; une forme qui le dit en ses mots la fait de sa liste, `AuMoinsUn::de`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AuMoinsUn<T> {
     avant: Vec<T>,

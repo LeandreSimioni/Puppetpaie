@@ -16,6 +16,15 @@ use socle::mois::{Mois, MoisOuJour};
 /// la nature de l'envoi (S10.G00.00.005 : test ou reel), le type (.002) et le numero d'ordre (.004), ce qu'elle declare
 /// (le mois principal d'une mensuelle, .005 ; le jour de l'evenement d'un signalement), le jour de sa constitution
 /// (.007) et l'etablissement (S21.G00.11.001).
+///
+/// Trace d'une DSN écrite : ce que le moteur a mis dans l'en-tête d'une DSN qu'il a fabriquée, mensuelle ou signalement
+/// : sa nature, son envoi, son type, son numéro d'ordre, le mois ou le jour de l'événement qu'elle déclare, sa date de
+/// constitution, son établissement ; rendue avec son texte par sa fabrication, `dsn::Fabriquee.trace`, et notée avec
+/// elle au journal des pièces écrites, `compagnie::pieces_ecrites::PieceNotee`. Le dépôt, l'ordre des dépôts, la
+/// refabrication et l'horloge la lisent par une seule fonction, `compagnie::pieces_ecrites::trace_de_la_dsn`, jamais en
+/// relisant le fichier par le lecteur des DSN venues d'ailleurs, `dsn_lue` ; seule cette fonction lit l'en-tête d'une
+/// DSN écrite avant que sa trace se note, ou d'une DSN posée à la main, sans rien écrire : sa trace s'écrit quand un
+/// geste la refait.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TraceDeLaDsn {

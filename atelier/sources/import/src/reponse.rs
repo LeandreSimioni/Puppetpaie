@@ -183,6 +183,13 @@ impl ParSort<usize> {
 // ------------------------------------------------------------------ d'ou vient une valeur
 
 /// LA PIECE D'OU VIENT UNE VALEUR REPRISE : une piece de l'import (la DSN, un bulletin, un certificat, une AEM).
+///
+/// Pièce d'où vient une valeur reprise : la DSN, un bulletin, un certificat Congés Spectacles, une AEM ; écrite `dsn`,
+/// `bulletin`, `certificat`, `AEM` (`nom()`), « DSN » sur une carte d'un mois importé (`import::mois`), `DSN`, `AEM`,
+/// `certificats`, `bulletins` dans l'état de l'import (`routes::import`, une reprise). Que portent l'origine d'une
+/// valeur de la réponse (`Origine`), un numéro d'objet que la DSN déclare (`dsn_aem::ObjetDeclare`), d'où vient chaque
+/// montant d'une carte et la pièce qui y déclare la paie. Ce qui atteste un contrat
+/// (`engagement::importe::Attestation`) est une autre notion : un contrat de l'historique garde la sienne.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Source {
     Dsn,
@@ -696,6 +703,9 @@ pub enum PourLEditeur {
 }
 
 /// Deux bulletins qu'un import rattache a la meme paie sans qu'ils disent les memes montants : ce qui les rapproche.
+///
+/// Ce qui rapproche deux bulletins qu'un import rattache à la même paie sans les mêmes montants, sans un montant : la
+/// paie déclarée ou datée, leurs numéros, leur fichier, leur brut et leur net pareils ou non.
 #[derive(Debug, Clone, Copy, Serialize)]
 pub struct DeuxBulletins {
     /// La paie qu'ils disent est une paie declaree en DSN ; sinon, leurs dates et leur numero seuls.

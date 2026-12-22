@@ -22,6 +22,10 @@ struct BaseDesConventionsVisees {
 }
 
 /// UNE CONVENTION QUE LE LOGICIEL VISE : son IDCC, et son nom tel que l'accueil de puppetpaie.fr l'ecrit.
+///
+/// Convention que le logiciel vise : une décision d'éditeur, `logiciel/donnees/conventions-visees.json`, dans l'ordre
+/// où l'accueil de puppetpaie.fr les montre) : son IDCC et son nom ; prise en charge quand le logiciel envoie son texte
+/// (`routes::convention::texte_envoye`), ce que la route `conventions-prises` rend.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConventionVisee {

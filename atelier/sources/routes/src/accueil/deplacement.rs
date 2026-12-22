@@ -153,6 +153,8 @@ charge! {
 
 /// CE QU'UN GESTE DE CET ECRAN PORTE : rien (les cases se saisissent dans sa boite), ou le dossier des Documents ou
 /// ranger une ancienne installation ; et ce que ses cases montrent d'abord : rien, ou le dossier ou est le logiciel.
+///
+/// Geste de l'écran « où est le logiciel » : la charge de sa route : le dossier à saisir, ou celui des Documents.
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum VersLeDossier {
@@ -179,6 +181,9 @@ struct Deplacement {
 }
 
 /// Ce que rend `logiciel-rendre-portable`.
+///
+/// Ce que rend « rendre le logiciel portable » : sa phrase : ce qu'il reste à faire, copier soi-même le dossier ; le
+/// dossier.
 #[derive(Debug, Serialize)]
 struct LogicielPortable {
     phrase: Phrase,

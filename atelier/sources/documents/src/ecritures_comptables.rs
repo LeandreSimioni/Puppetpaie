@@ -32,6 +32,16 @@ fn manque_au_plan(m: String) -> Echec {
 droit::cle_opaque! {
     /// LE CODE D'UN JOURNAL COMPTABLE (`journal` du plan comptable : « OD ») : celui de chaque ligne d'ecriture. Sa largeur
     /// et ses lettres, chaque logiciel du comptable les borne a l'ecriture (`plan_comptable::controler_plan`).
+    ///
+    /// Code journal : **numéro de compte**, **poste analytique** : les codes d'une écriture comptable que le plan
+    /// comptable dit (`plan-comptable-base.json`, recouvert par `config/plan-comptable.json`) : le journal (`OD`), les
+    /// comptes (du brut, du net, des frais, du prélèvement à la source, des retenues, des lignes, des tiers, de la
+    /// provision de congés ; le sous-compte individuel qu'un modèle fait pour chaque salarié, `compte_du_salarie`), le
+    /// poste analytique d'Oxygène (la zone CODAGE). Des clés du logiciel (`droit::cle_opaque!`), non vides, gardées
+    /// telles que lues ; chaque logiciel du comptable borne leur largeur et leurs caractères à l'écriture
+    /// (`plan_comptable::controler_plan`). Que portent le plan comptable et une ligne d'écriture
+    /// (`ecritures_comptables::Ecriture`), ce que rend `export-compta`. Le modèle du sous-compte (`net.par_salarie`, «
+    /// 421{code:03} ») n'est pas un compte ; le code analytique d'un spectacle (`sections`) est une autre notion.
     pub struct CodeJournal, "code journal";
 }
 
@@ -234,6 +244,10 @@ fn ecrire_les_lignes(plan: &Plan, mois: Mois, nomme: &str, parts: PartsDuJournal
 /// CE QUE DES PAIES PORTENT AU JOURNAL COMPTABLE, compte par compte, avant d'en faire les lignes (`ecrire_les_lignes`).
 /// Chaque paie fait les siennes (`de_la_paie`) ; elles ne rejoignent celles du mois, ou de leur ecart (`fondre`), que si
 /// toutes ses ecritures se font : une paie restee dehors n'y laisse rien. Ce n'est pas un cumul de paie.
+///
+/// Ce qu'une paie : ou un écart) porte au journal d'un mois, avant que ses lignes s'écrivent : ses montants par compte
+/// de charge, de tiers et de chaque salarié, et ce qui reste à répartir ; une paie qui refuse n'y entre pas, le mois
+/// s'écrit avec les autres (`ecritures_du_mois`.
 struct PartsDuJournal {
     brut_par_spectacle: BTreeMap<String, Montant>,
     net_par_salarie: BTreeMap<String, Montant>,

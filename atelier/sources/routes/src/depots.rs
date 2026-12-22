@@ -343,6 +343,17 @@ pub(crate) struct Dit<A> {
 
 /// L'ECRAN DE LA BOITE DU DEPOT : ses gestes sont ceux de `deposer` ; ce qu'il attend (le compte rendu du test) se
 /// cherche par `bilan-repetition`, sur la designation.
+///
+/// Boîte du dépôt d'une DSN ou d'une DPAE, rendue par `depot-apercu` : l'écran, sa charge (le dépôt, ou la désignation
+/// qu'attend le bilan d'un test) ; ce qu'une DSN déclare, tel que la boîte le montre (l'encart d'état en tête,
+/// `ApercuDsn::encart_d_etat` : la comparaison à la paie, les avertissements de l'écriture, le test, ce qui ferme le
+/// réel ; puis les contrats, les prélèvements et leur total) ; ce que dit l'encart d'état, une couleur pour un état
+/// (prêt, à faire, bloqué) et sa phrase ; la déclaration qu'une charge désigne par son fichier, une DSN, une DPAE ou un
+/// signalement des sorties d'un mois (`sorties/<mois>/<nom>`), et rien d'autre ; voir le fichier tel qu'il part, sans
+/// rien y changer, par la route `fichier-de-la-declaration` (sa charge, le mois et le nom ; sa réponse, la boîte qui le
+/// montre en clair, `declarations::en_clair`, et le fichier qui s'ouvre ou se télécharge) ;
+/// `routes::depots::ChargeDuDepot` ; `routes::apercu_dsn::CeQuElleDeclare` ; `routes::depots::DeclarationEcrite` ;
+/// `routes::apercu_dsn::CeQueDitLEtat` ; `routes::depots::ChargeDuFichier` ; `routes::depots::FichierDeLaDeclaration`.
 pub(crate) type EcranDuDepot = crate::ecran::EcranRendu<ChargeDuDepot, droit::fiche::CaseDeFiche, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>;
 
 /// La charge d'un geste de la boite du depot, ou de ce qu'elle attend.
@@ -1157,6 +1168,9 @@ pub(crate) fn deposer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R
 }
 
 /// UN DEPOT PARTI, que sa phrase attend (`deposee`).
+///
+/// Un dépôt parti que sa phrase attend : ce qu'il est, son mode, ce qu'il a fait), que ses retours à aller chercher ne
+/// font jamais refuser.
 struct Parti {
     quoi: Quoi,
     mode: Mode,

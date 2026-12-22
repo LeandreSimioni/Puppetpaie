@@ -148,6 +148,13 @@ fn regle_de_la_semaine(ctx: &Contexte, carte: &Carte) -> R<Option<droit::clauses
 /// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE D'UNE CARTE (`de_la_semaine`) : la loi qui les majore (son seuil et ses
 /// paliers, que la route dit sous chaque ligne), et les lignes de leur majoration, chacune avec le rang (dans les lignes
 /// de la carte) de la premiere ligne qui porte son taux, sous laquelle elle se pose.
+///
+/// Heures supplémentaires de la semaine d'une carte, telles que le moteur les pose : la loi qui les majore, et les
+/// lignes de leur majoration et de l'amplitude déduite, chacune sous la ligne d'heures qui porte son taux ; chaque
+/// heure a son rang dans la semaine du salarié, par son jour, puis par l'engagement (le premier commencé, puis l'ordre
+/// de l'écran), lu dans la saisie des autres cartes valides, jamais en calculant leur paie ; la majoration d'amplitude
+/// de toute la semaine se déduit, paie après paie dans l'ordre de leur première heure, chacune au plus sa majoration
+/// d'heures supplémentaires.
 pub struct DeLaSemaine {
     pub loi: droit::permanents::HeuresSupplementaires,
     pub lignes: Vec<(usize, crate::LignePaie)>,
@@ -209,6 +216,10 @@ pub fn de_la_semaine(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLa
 
 /// UNE PAIE DE LA SEMAINE DU SALARIE, ce qui la designe et range ses heures un meme jour (`de_la_semaine`) : le debut de
 /// son engagement, puis son mois et son rang dans l'ecran de ce mois.
+///
+/// Paie de la semaine d'un salarié, telle que le décompte de ses heures supplémentaires la désigne et range ses heures
+/// un même jour : le début de son engagement, son mois, son rang dans l'écran de ce mois) ; et ce qu'un de ses jours
+/// apporte à la semaine (ses heures, son taux, la majoration d'amplitude qu'il paie.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 struct PaieDeLaSemaine {
     debut: Option<Jour>,

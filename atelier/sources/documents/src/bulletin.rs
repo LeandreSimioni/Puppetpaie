@@ -1130,6 +1130,12 @@ pub enum SorteDeMontantDuBulletin {
 }
 
 /// UNE RANGEE DU BULLETIN EN CLAIR (`en_clair`).
+///
+/// Bulletin en clair d'une paie : que montrent la boîte d'un bulletin et le simulateur,
+/// `routes::documents::bulletin_en_clair`) : une rangée (une ligne de rémunération, un remboursement, une rangée du
+/// détail des cotisations, un montant du bulletin, l'impôt) ; ce qu'est un montant (mis en valeur, seulement dit, versé
+/// par l'employeur) ; l'impôt sur le revenu, sa ligne, sa base, son taux et ce qu'il retient ;
+/// `SorteDeMontantDuBulletin` ; `ImpotDuBulletin`.
 #[derive(Debug, Clone)]
 pub enum RangeeDuBulletin {
     /// Une rangee du detail des cotisations, ou un titre du bas du bulletin.

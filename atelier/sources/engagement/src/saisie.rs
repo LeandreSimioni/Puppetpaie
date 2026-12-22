@@ -669,6 +669,8 @@ pub struct Prime {
 }
 
 /// Le preavis de la fin du contrat : son genre (`droit::preavis`), et ses jours quand ils sont dits (`null` sinon).
+///
+/// Préavis d'une fin de contrat : son type, S21.G00.63.001, et ses dates, que la carte saisit.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Preavis {

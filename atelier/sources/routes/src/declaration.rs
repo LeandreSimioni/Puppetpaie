@@ -30,6 +30,19 @@ use crate::catalogue::{Affiche, Champ, Forme, ListeDeChoix};
 /// un autre type par la table de ce module ou a cote de lui (`ParSaForme`) ; `Option` et `Vec` la tirent de leur valeur.
 /// Le compilateur choisit la seule qui vaut : un type qui n'en a aucune ne se declare pas, et une liste fermee a qui l'on
 /// donnerait aussi une forme a la main (un texte) en aurait deux, et ne se declare pas non plus.
+///
+/// Charge d'une route déclarée : une seule déclaration, `charge!`, donne la structure que la route lit, `Deserialize`
+/// et `deny_unknown_fields` compris, et les champs que sa fiche dit, dans l'ordre de la structure : le nom de chacun
+/// est celui du champ, sa forme celle que son type donne, il est obligatoire si son type n'est pas `Option` ; une liste
+/// fermée est un `choix` par son type, un autre type a sa forme dite une fois, dans la table du module ou à côté de
+/// lui, et une liste fermée à qui l'on donnerait aussi une forme à la main ne compile pas ; ne s'écrivent à la main que
+/// le libellé et le sens, sa légende, et un texte peut s'y préciser en choix rendu ou en fichier. Le mot de passe tapé,
+/// que l'enveloppe lit et retire avant la structure, s'y dit en tête (`motdepasse = légende;`) : la charge le porte en
+/// dernier, sa forme tirée du type que l'enveloppe lit. La fiche la nomme, `charge: &Type::CHARGE` ; une charge que la
+/// macro ne déclare pas (une énumération, une structure d'une autre crate, une clé lue hors de la structure) s'écrit
+/// champ par champ, chacun tiré de son type, son nom seul à la main. Un geste rendu nomme ses cases par `cle!`, que le
+/// compilateur tient ; sa légende : `routes::declaration::Legende` ; un champ : `routes::declaration::ChampDuType` ; la
+/// charge : `routes::declaration::ChargeDuType`.
 pub trait ValeurDeLaCharge<Sorte> {
     const FORME: Forme;
     /// Faux : le champ peut manquer (`Option`), il est vide.

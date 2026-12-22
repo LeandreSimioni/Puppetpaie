@@ -49,6 +49,11 @@ use socle::echec::{refus, Classe, Echec, R};
 
 /// Un courriel, sans le piece jointe lue : `pieces` sont des chemins. `pour` : celui a qui il s'adresse, tel que
 /// l'envoyeur le retrouve apres l'envoi, du type de ce qu'il est (un salarie : `IdSalarie`) ; l'envoi ne le lit pas.
+///
+/// Courriel envoyé : un courriel qu'un geste envoie, et celui à qui il s'adresse, que l'envoyeur retrouve après
+/// l'envoi. `Pour` du type de ce qu'il est : `IdSalarie` (les documents du mois, le dossier, les contrats à signer et
+/// le contrat contresigné), le nom court de l'organisme (la régularisation CASC-SVP : celui du `.eml` gardé), `()`
+/// quand personne n'est à retrouver (la fiche demandée, la réponse d'une personne fictive) ; l'envoi ne le lit pas.
 #[derive(Debug, Clone)]
 pub struct Message<Pour> {
     pub pour: Pour,

@@ -20,6 +20,10 @@ use socle::echec::R;
 /// (la colonne LIBELLE : « L'Abergement-Clémenciat »), que le code portait du jour `debut` compris au jour `fin` exclu
 /// (« La commune 01004 a eu pour libellé Ambérieu jusqu'au 31/03/1955 et Ambérieu-en-Bugey à partir du 31/03/1955 ») ;
 /// sans fin, il le porte encore.
+///
+/// Nom daté d'une commune : son nom, du jour où il commence au jour où le suivant commence) dans le code officiel
+/// géographique depuis 1943, codes extension compris : le lieu de naissance que dit le numéro de sécurité sociale,
+/// nommé au jour de la naissance.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CoupleDeCommune {
     pub libelle: String,

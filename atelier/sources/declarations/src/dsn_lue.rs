@@ -1058,6 +1058,10 @@ const INDISPENSABLES: [(RubriqueDeLaNorme, &str); 4] = [
 ];
 
 /// UN FICHIER QU'ON NE RECONNAIT PAS COMME UNE DSN (`reconnaitre`) : il ne se lit pas, et l'import le dit (`phrase`).
+///
+/// Fichier qu'on ne reconnaît pas comme une DSN : le seul refus d'une DSN lue : il n'a pas l'en-tête d'une DSN, ou pas
+/// ce que toute DSN porte, la nature de sa déclaration, le SIREN et le NIC qui font son SIRET ; jugé par une seule
+/// fonction, `declarations::dsn_lue::reconnaitre` ; le tri de l'import le dit illisible, avec sa phrase.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PasUneDsn {
     /// Il ne commence pas par l'en-tete d'une DSN (S10.G00.00.001).
@@ -1157,6 +1161,11 @@ pub(crate) fn jour_dsn(v: &str) -> Option<Jour> {
 /// est deposee : la compagnie ne peut plus la corriger. Elle se lit donc au mieux, et une valeur que l'autre logiciel a
 /// mal ecrite ne refuse jamais la DSN entiere (Léandre, 13/11/2026, ticket #439) ; ce qui manque se demande ensuite,
 /// la ou il manque. L'import la porte chez l'editeur, masquee (`importation::incident`).
+///
+/// Valeur non lue d'une DSN : ce qu'une DSN venue d'ailleurs porte et qui ne se lit pas : une valeur hors de la forme
+/// de sa rubrique, ou une ligne qui n'est pas une rubrique ; sa case reste vide, la DSN n'est pas refusée ; notée par
+/// la lecture, `DsnLue::non_lues`, portée par le tri, `import::tri::Fichier.non_lues`, et partie chez l'éditeur en
+/// incident masqué, `routes::importation::incident`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum NonLue {
     Valeur { rubrique: RubriqueDeLaNorme, valeur: String, quoi: &'static str },

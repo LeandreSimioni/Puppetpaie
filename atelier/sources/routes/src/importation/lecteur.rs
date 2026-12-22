@@ -16,6 +16,10 @@ use socle::fichiers::Empreinte;
 
 /// UN FICHIER DU LECTEUR : son chemin sous `atelier/site/droits/` (et sous l'adresse ou la fenetre le sert), ce qu'il est
 /// pour le navigateur, et son empreinte SHA-256.
+///
+/// Fichier du lecteur des pièces en image que la fenêtre sert sous `/lecture/` : son nom dans `atelier/site/droits/`,
+/// son type, son empreinte SHA-256) ; pris une fois sur le dépôt de la version et gardé dans l'installation sous son
+/// empreinte.
 pub struct FichierDuLecteur {
     pub nom: &'static str,
     pub mime: &'static str,

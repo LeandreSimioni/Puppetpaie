@@ -127,6 +127,17 @@ impl<'de> serde::Deserialize<'de> for CeQuiDiffere {
 /// paie seul, `autres` ; celles de la convention, `convention` ; les tranches de l'Apec, `apec`), ou un total du
 /// bulletin. La cle de `cotisations` de la table de lecture des bulletins ; elle s'ecrit par son texte et se trie comme
 /// lui (`as_str`).
+///
+/// Regroupement de la comparaison : aussi ce que la table de lecture des bulletins dit qu'une ligne de cotisation
+/// imprimée est, lu à sa porte : `cotisations` de `bulletins-lecture-base.json` ; ce que la comparaison d'un bulletin
+/// importé au calcul nomme, au grain où un bulletin l'imprime : une cotisation du barème
+/// (`Cotisation(IdDeCotisation)`), les contributions que l'employeur paie seul (`autres`), celles de la convention
+/// (`convention`), les tranches de l'Apec (`apec`), ou un total du bulletin (`Total(TotalDuBulletin)` :
+/// `cotisations_salariales`, `cotisations_patronales`, `net_social`, `net_imposable`). Écrit par son texte, trié comme
+/// lui ; la clé de `cotisations` de la table de lecture des bulletins. Que portent un écart, la ligne de cotisation
+/// qu'un bulletin imprime (`importe::CotisationImprimee.cotisation` : la cotisation d'une paie validée, la cotisation
+/// ou le regroupement d'une paie importée), l'incident d'un écart d'import, et les `regroupements` du plan comptable
+/// (`autres`, `convention`, `apec` seuls, à part des `lignes`, qui ne prennent que des cotisations).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum RegroupementDeComparaison {
     Cotisation(IdDeCotisation),
@@ -322,6 +333,9 @@ impl Comparaison {
 
 /// UNE PAIE IMPORTEE QUI NE SE COMPARE PAS : la sorte de sa raison (`SorteDeNonComparaison`, ce qui la regroupe d'une
 /// compagnie a l'autre), et le refus qui la dit, avec les valeurs de son cas.
+///
+/// Paie importée qui ne se compare pas : la sorte de sa raison, tirée de l'endroit et de la classe du refus, jamais de
+/// sa phrase, et le refus qui la dit ; la sorte fait le genre de son incident, sans aucune valeur du cas.
 #[derive(Clone, Debug)]
 pub struct NonComparee {
     pub sorte: SorteDeNonComparaison,

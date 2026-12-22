@@ -97,6 +97,11 @@ pub(crate) fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
 
 /// D'OU VIENT LA COMPAGNIE QU'ON AJOUTE (« D'où vient-elle ? ») : creee ici, neuve ou d'un logiciel precedent (sa
 /// `Venue`, que la compagnie garde), ou reprise de son Drive (`drive`), ou elle a sa venue a elle.
+///
+/// D'où vient une compagnie qu'on ajoute : neuve, d'un logiciel précédent, de son Drive), la liste de l'écran du « + »
+/// de l'accueil, et la charge qui la porte ; l'écran du « + » (`compagnie-a-ajouter`) et ce que ses gestes peuvent
+/// offrir ; la compagnie qui s'ouvre après un geste de l'accueil (ajoutée, ou reprise de son Drive), que la fenêtre
+/// ouvre ; `ProvenanceChoisie` ; `AAjouter` ; `ChoixDeLaProvenance` ; `CompagnieQuiSOuvre`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Provenance {

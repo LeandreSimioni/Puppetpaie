@@ -72,6 +72,11 @@ pub const SILENCE_DE_LA_PAGE: Duration = Duration::from_secs(15);
 /// UN GESTE DE L'AGENT SUR L'ECRAN : regarder ; cliquer sur ce que le repere `[n]` du dernier regard nomme (un bouton, un
 /// lien, « Avancé ») ; remplir la case qu'il nomme (un texte, un choix de sa liste, « oui » ou « non » pour une case a
 /// cocher).
+///
+/// L'écran partagé avec l'agent : le geste qu'il demande (regarder, cliquer sur un repère, remplir une case), celui
+/// qu'une page de la fenêtre a pris et le dernier signe qu'elle y travaille, celui qu'aucune page n'a rendu (pas pris,
+/// ou pris par une page qui s'est tue) ; la charge de l'outil `route` du serveur d'outils (la route, sa charge, la
+/// compagnie), écrite en demande de `moteur route` ; `routes::mcp::ChargeRoute`, `routes::enveloppe::DemandeEcrite`.
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(tag = "geste", rename_all = "lowercase", deny_unknown_fields)]
 pub enum GesteALEcran {

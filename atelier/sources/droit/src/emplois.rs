@@ -59,6 +59,13 @@ pub struct PcsDUneCategorie {
 /// `…annexe10…`, art. 1er). Une liste du texte ; trois ecritures, dites par la forme qui la porte : son nom (`X`,
 /// `VIII` : une rubrique de `rubriques-base.json`, une source), son numero (`8`, `10` : `emplois-base.json`, la
 /// nomenclature de France Travail, ce que la page lit d'un metier : `en_nombre`).
+///
+/// Annexe du règlement d'assurance chômage : celle d'un métier ; aucune pour un emploi permanent du spectacle,
+/// `FicheDuCatalogue::annexe` vide, `Metier::emploi_permanent` ; l'annexe VIII (les ouvriers et techniciens) ou X (les
+/// artistes) dont relève un intermittent. `Viii`, `X` ; écrite par son nom (`X`, `VIII` : l'annexe d'une rubrique,
+/// celle d'une source) ou par son numéro (`8`, `10` : `emplois-base.json`, la nomenclature, un métier rendu,
+/// `emplois::annexe_en_nombre`). Que portent un métier (`Metier::annexe`), la rubrique, une source citée, les annexes
+/// en jeu d'un conseil.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AnnexeChomage {
     #[serde(rename = "VIII")]
@@ -315,6 +322,13 @@ impl<'de> Deserialize<'de> for CodeEmploi {
 
 socle::noms_fermes! {
     /// LA FAMILLE D'UN METIER DU CATALOGUE (`emplois-base.json`), qui groupe le deroulant.
+    //
+    // Famille d'un métier : le groupe d'un métier du catalogue (« Artistes », « Son »…), qui ordonne le déroulant
+    // (`emplois::familles` : les artistes en tête) ; une liste du logiciel (`socle::noms_fermes!`), écrite par son nom
+    // dans `emplois-base.json` et `familles_costume` des clauses ; un métier hors du catalogue n'en a pas
+    // (`Metier::famille`). Que portent un métier du catalogue et celui d'un déroulant, ce que rendent
+    // `metiers-catalogue` et la page de configuration ; « Artistes » et « Cirque et rue » disent l'artiste-interprète
+    // de la 1734.
     FamilleDeMetier, "Famille de métier" {
         AccueilEtBilletterie = "Accueil et billetterie",
         Artistes = "Artistes",
@@ -1382,6 +1396,16 @@ pub fn jours_de_changement(ctx: &Contexte, cle: &IdSalarie, periode: &Periode) -
 /// L'EMPLOI ECRIT : les six champs de l'emploi qu'une carte ecrit a la main, ou qu'un bulletin importe imprime, chacun
 /// seulement quand il est dit. Un emploi qui ne dit rien n'est pas ecrit : sa case est vide (`EmploiEcrit::dit`). Son
 /// libelle lisible n'en est pas un champ : l'engagement le resout (`EmploiEngagement`).
+///
+/// Emploi écrit : les six champs de l'emploi qu'une carte écrit à la main ou qu'un bulletin importé imprime, sans
+/// libellé lisible ; un emploi qui n'en dit aucun n'est pas écrit, sa case est vide, `EmploiEcrit::dit`. La carte le
+/// porte en une case, `engagement::saisie::Carte.emploi`, et un changement de la carte l'écrit entier, `{"case":
+/// "emploi", "valeur": {…}}` ; chacun de ses champs reste un champ de la carte, `saisie::Champ`, qu'un avenant change
+/// et retire seul ; l'import y pose l'emploi qu'un bulletin imprime, `EmploiEngagement.ecrit` ; la validation d'un
+/// contrat d'usage y pose, dans sa propre écriture, celui que la case « Métier » d'une carte sans métier choisi montre,
+/// avec son libellé, `Carte.emploi_affichage`, par un seul chemin, `engagement::emploi_montre` ; un contrat au mois lit
+/// la fiche de son salarié à chaque mois, et une carte validée avant lui la lit aussi, comme elle s'écrivait ; deux
+/// formes de la même carte ne comparent pas leur emploi, `stock::Saisie::emploi_comparable`.
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EmploiEcrit {

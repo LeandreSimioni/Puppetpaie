@@ -32,6 +32,9 @@ use crate::echec::R;
 /// dans la table "Codes Pays" ISO 3166-1-A2 », « X [2,2] » : `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`,
 /// l. 297-303 ; CODEISO2 du COG). Qu'il soit dans une liste (celle du COG, la table « Pays » de la DSN) se lit dans la
 /// liste (`du_code`, `de_la_table_dsn`).
+///
+/// Pays : un code ISO 3166 à deux lettres, que porte aussi le pays d'une ville de la table des missions
+/// (`villes.json`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(transparent)]
 pub struct CodePays(String);

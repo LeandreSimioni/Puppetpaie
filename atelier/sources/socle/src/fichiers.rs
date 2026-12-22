@@ -571,6 +571,21 @@ impl From<NomDeFichier> for String {
 /// racine, et chacun de ses noms est un `NomDeFichier` (ni `.` ni `..`) : joint a sa racine, il y reste. IL S'ECRIT AVEC
 /// DES BARRES DROITES, sur tous les systemes : Windows accepte la barre droite pour le rejoindre.
 /// Il s'ecrit tel quel et se trie par son texte.
+///
+/// Chemin relatif : un chemin sous une racine que son champ dit (la compagnie, le dossier de la sauvegarde) : la trace
+/// d'un dépôt, un fichier de la sauvegarde, une pièce du mois que la fenêtre ouvre, la copie d'un bulletin repris. Des
+/// `NomDeFichier` séparés par des barres droites sur tous les systèmes, ni vide ni avec une racine ; il se fait d'un
+/// chemin par `CheminRelatif::sous(racine, chemin)`, d'un chemin qu'écrit un autre système (une entrée d'archive, la
+/// barre inverse lue droite, les noms vides et `.` retirés, `:` refusé sur tous les systèmes) par
+/// `CheminRelatif::ecrit_ailleurs`, ou s'écrit en Rust (`CheminRelatif::du_moteur` : les fichiers que le moteur nomme
+/// sous la compagnie, `config/…`, `journal/…`), et se joint à sa racine nom par nom (`dans`, la seule jointure : il
+/// n'est pas un `Path`). Un dossier de premier niveau de la compagnie (`config`, `sorties`, `journal`, `historique`,
+/// `retours`…) est un `NomDeFichier` : un nom seul sous la racine. Les fichiers que trie un import aussi sont des
+/// chemins relatifs, au dossier trié. Le fichier qu'un refus vise (`socle::echec::Lieu::fichier`, `livree`) en est un,
+/// relatif à sa racine (une table sous `donnees/`, un fichier de la compagnie) ; ce qui le situe en mots va au détail
+/// du refus. Un chemin absolu du disque est un `PathBuf` ; rendu par une route, il s'écrit par
+/// `socle::fichiers::ecrire_chemin` ; le fichier qu'une charge nomme (un signalement écrit à déposer, un dépôt du
+/// banc), absolu ou relatif, aussi.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct CheminRelatif(std::borrow::Cow<'static, str>);
@@ -813,6 +828,12 @@ impl From<EmpreinteCourte> for String {
 /// L'EMPREINTE DE LA SAISIE D'UN MOIS : ce que le mois pose pour tous (`mois`), et ses engagements (`engagements`),
 /// deux empreintes ; la raison d'un recalcul dit laquelle a change. Elle s'ecrit `<mois>:<engagements>` (les lectures
 /// d'une paie, le journal des ecritures) et se relit strictement.
+///
+/// Empreinte d'une saisie : ce dont la saisie d'un mois est faite : ce que le mois pose pour tous (le taux du cachet),
+/// et ses engagements valides, deux empreintes. `mois`, `engagements`, écrite `<mois>:<engagements>` et relue
+/// strictement ; seul `engagement::stock::empreinte_de_saisie` la fait, à la demande
+/// (`Stock::empreinte_de_la_saisie_du_mois`). Que portent l'état d'un mois de l'horloge, les empreintes des saisies de
+/// l'année qu'un export compta note au journal des écritures (`EmpreinteNotee::Annee`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct EmpreinteDeSaisie {

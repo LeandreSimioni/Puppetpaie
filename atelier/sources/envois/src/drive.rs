@@ -208,6 +208,11 @@ impl From<EmpreinteMd5> for String {
 /// L'IDENTIFIANT QUE DRIVE DONNE A UN FICHIER OU A UN DOSSIER : un texte opaque, dont Google ne publie pas la forme ; on
 /// ne verifie que ce que le code sait, qu'il n'est pas vide. `RACINE` est le dossier racine du compte (`root`). Il
 /// s'ecrit tel quel.
+///
+/// Identifiant Drive : l'identifiant que Drive donne à un fichier ou à un dossier : ce qu'un listage rend, le dossier
+/// où l'on dépose, ce que l'index de la sauvegarde garde de chaque dossier. Un texte opaque, non vide (Google n'en
+/// publie pas la forme) ; lu à la porte de la réponse de Google ; `IdDrive::RACINE`, le dossier racine du compte
+/// (`root`). Le nom de la racine de la sauvegarde (`PuppetPaie`) est un nom, pas un identifiant.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct IdDrive(std::borrow::Cow<'static, str>);

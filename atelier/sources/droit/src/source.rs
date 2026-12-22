@@ -318,6 +318,23 @@ impl Source {
 /// convention, `la_convention`) ; sans adresse, il ne se dessine pas en lien. L'aide d'une ligne en rend un par passage
 /// cite ; un avis de la paie les garde tels quels dans la paie (`engagement::Avis`) : ce qu'on y relit est ce que la
 /// personne a vu, sans rien relire des sources.
+///
+/// Un texte à lire, tel qu'on le montre : son libellé et son adresse, résolus une fois ; un passage qu'une ligne de
+/// l'aide ou un avis de la paie cite (`droit::source::lus`, la seule rédaction d'un passage cité), un par passage de sa
+/// source, le premier étant la règle elle-même ; ou le texte entier d'une convention, que l'avis renvoie à vérifier («
+/// Voir la convention », `TexteALire::la_convention`) : un passage de la convention, « lire dans la convention » et
+/// l'adresse de la convention ouverte à son article, le passage surligné (`droit::texte_de_convention::adresse`) ; un
+/// passage d'un autre texte, recopié avec son nom (`droit::source::Source::recopie`), et l'adresse de son article sur
+/// Légifrance quand sa source la dit (`ArticleDeLegifrance`) ; sans adresse, il ne se dessine pas en lien. Sous une
+/// ligne d'une pièce déposée comparée au minimum, l'article qui le fixe : « l'article » sur la page des droits
+/// (`TexteALire::l_article`), « Lire l'article » au bout de la phrase d'un contrat relu (`TexteALire::lire_l_article`).
+/// Sous une case de fiche, la page d'un organisme où lire une valeur que lui seul donne (`TexteALire::page` : le code
+/// APE en NAF 2025, sur sirene.gouv.fr) ; sous l'aide d'une case de frais, chaque texte qu'elle cite, sur la page d'où
+/// vient son texte déposé (`engagement::TexteDesFrais` : l'arrêté de 2025, celui de 2006, le BOSS), et sous celle du
+/// genre d'un avantage en nature, la fiche 827 de net-entreprises. Sous un conseil « Le saviez-vous ? », dont le nom
+/// des sources est déjà écrit, un « lire » par source qui a une adresse (`droit::source::a_lire`). Un avis de la paie
+/// le garde tel quel dans la paie (`engagement::Avis`, `liens`) : ce qui s'y relit est ce que la personne a vu, sans
+/// rien relire des sources.
 #[derive(Debug, Clone, PartialEq, Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct TexteALire {

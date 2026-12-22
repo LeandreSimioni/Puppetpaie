@@ -102,6 +102,11 @@ type GesteDeLaListe<K> = GesteDeRoute<ChargeDeLaListe<K>, ValeursDeLaListe, Sans
 type RangDeLaListe<K> = RangDeLEcran<ChargeDeLaListe<K>, ValeursDeLaListe, SansCharge>;
 
 /// La reponse des deux listes.
+///
+/// La liste des salariés ou des spectacles, telle que sa route la rend : `liste-salaries`, `liste-spectacles`) : ce
+/// qu'on y cherche, les archivées, les fiches attendues ; ce qui est propre à chaque sorte ; la charge qu'elle donne à
+/// ses gestes ; ce qu'une ligne lit de sa fiche, la même en tête de la fiche ; `SorteListee` ; `ChargeDeLaListe` ;
+/// `ListeDemandee` ; `ValeursDeLaListe` ; `LueDansLaListe` ; `LigneDeLaFiche`.
 #[derive(Debug, Serialize)]
 pub(crate) struct ListeDesFiches<K: Serialize> {
     phrase: Phrase,

@@ -90,6 +90,23 @@ charge! {
 
 /// CE QUE LA PERSONNE DIT D'UN CONTRAT qui ne se lit pas entier : le contrat, par le nom de son fichier, et chaque chose
 /// qui ne s'y lit pas. Une valeur dite remplace celle qui se lit ; vide, la valeur lue reste.
+///
+/// La relecture des contrats déposés dans `mes-contrats/` : route `relecture-des-contrats`, ticket #844) : ce que la
+/// personne dit d'un contrat qui ne se lit pas entier (sa convention, son métier, ses dates) et le prix d'une sorte de
+/// travail qu'il n'imprime pas (la charge) ; leur valeur à l'ouverture d'une question ; un contrat à relire (ce qui
+/// s'en lit et ce qui en est dit) et un métier relu sous « Avancé » (une aide par ce dont elle dépend) ; ce qui empêche
+/// de compter les représentations du mois d'un contrat (plusieurs mois, ou un employeur qui ne se lit pas quand
+/// d'autres contrats tombent dans son mois) ; la réponse entière, son en-tête (et les fichiers dont la charge parle
+/// sans qu'ils soient déposés), le dépôt, la liste des contrats, un contrat relu et sa marque (sous, au minimum, à
+/// faire, sans minimum, hors convention, non lu), ce qu'il demande (ce qui lui manque, ou pourquoi il ne se relit pas),
+/// ce qui lui manque pour se comparer et qui rend sa phrase (ce qui ne s'y lit pas, un métier hors de sa convention ou
+/// de sa grille, des dates à l'envers, un prix, le travail) et une chose qui ne s'y lit pas (la convention, le métier,
+/// le début, la fin), une ligne de travail par sa marque (sous ou au minimum : un `MinimumDit` ; sans minimum : sa
+/// phrase, qui dit pourquoi), l'« Avancé », un métier et ce que sa convention lui fixe (l'aide de la route
+/// `convention-du-metier`, `ConventionDuMetier` ; `PrixDit` ; `ContratNomme` ; `PrixNomme` ; `ContratALire` ;
+/// `MetierARelire` ; `RepresentationsNonComptees` ; `RelectureDite` ; `ReponseDesContrats` ; `DepotDesContrats` ;
+/// `ContratsDits` ; `ContratRelu` ; `MarqueDuContrat` ; `DemandeDuContrat` ; `ManqueAuContrat` ; `ChoseALire` ;
+/// `LigneRelue` ; `AvanceDesContrats` ; `MetierRelu`.
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ContratDit {

@@ -461,6 +461,11 @@ fn recuperer_puis_prendre(
 /// LE DRIVE TEL QU'UNE LECTURE L'A VU : le compte lie, ce que `sur_le_drive::voir` a rendu (ou ce qui ne s'est pas lu,
 /// en mots) et l'heure de la lecture. Le moteur le garde pour la session (`LUS`) : lire le Drive coute trois appels a
 /// Google, quelques secondes, et l'ecran du Drive le montre aussitot.
+///
+/// Drive lu, que le moteur garde pour la session de la compagnie : en mémoire, jamais dans un fichier) : le compte lié,
+/// les dossiers vus (ou ce qui ne s'est pas lu) et l'heure de la lecture ; lu en fond à l'ouverture, relu par «
+/// Actualiser » (`drive-actualiser`), après « Supprimer… » et « Prendre la main… », et à la fin d'une sauvegarde ;
+/// `drive-etat` le montre.
 #[derive(Debug, Clone)]
 pub(crate) struct DriveLu {
     compte: String,

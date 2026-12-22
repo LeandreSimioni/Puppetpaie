@@ -430,6 +430,11 @@ pub fn se_regularise(artiste: bool) -> bool {
 /// (`chomage`) : aucun texte depose ne dit la regularisation de ces contributions (la fiche Unedic ne dit que l'identite
 /// de leur assiette avec celle de la securite sociale), et seul se regularise ce qu'un texte depose fonde (Leandre,
 /// 19/11/2026).
+///
+/// Assiettes plafonnées d'une paie : celles qui se régularisent : tranches 1 et 2, T2 conventionnelle, T1 + T2, CET,
+/// part abattue de la CSG, `Regularisees` ; et le brut dans la limite des plafonds de l'Apec, `apec`, qui ne se
+/// régularise pas, comme l'assiette du chômage, `droit::plafond::chomage` ; le seul calcul,
+/// `droit::plafond::assiettes_plafonnees`, qui exige le plafonnement.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AssiettesPlafonnees {
     pub regularisees: Regularisees,
@@ -510,6 +515,12 @@ pub fn prevoyance_a_reintegrer(
 /// remunerations de l'annee depasse la somme des plafonds, celles du cumul de la CET) change avec elle. `Due` : la somme passe au-dessus ;
 /// la CET devient due sur toute la remuneration de l'annee. `Rendue` : elle repasse au plus a la somme des plafonds ;
 /// la CET de l'annee se rend.
+///
+/// Bascule de la contribution d'équilibre technique : la paie où la rémunération de l'année passe au-dessus de la somme
+/// de ses plafonds, ou repasse dessous : la CET de l'année devient due, ou se rend ; jugée par `BasculeDeLaCet::entre`
+/// sur l'année avant la paie et l'année jusqu'à elle, un mois découpé entre l'année avant sa première période et
+/// l'année après sa dernière, dite par un avis de la paie du mois, `calcul::avis_de_la_bascule`) ; l'année de part et
+/// d'autre d'une période qui se régularise ou dont la retraite se compte sur le plafond de l'année, interne au calcul.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum BasculeDeLaCet {
     Due,

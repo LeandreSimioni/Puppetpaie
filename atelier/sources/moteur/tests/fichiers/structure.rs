@@ -1027,18 +1027,13 @@ fn chaque_code_declare_par_le_catalogue_est_ouvert() {
     assert!(fermes.is_empty(), "codes declares absents ou fermes dans la table ART : {:?}", fermes);
 }
 
-/// La section « Le glossaire » de `atelier/docs/ARCHITECTURE.md`, jusqu'a la section suivante.
+/// Le glossaire, `atelier/docs/GLOSSAIRE.md`.
 fn glossaire() -> String {
-    let doc = std::fs::read_to_string(espace().parent().unwrap().join("docs").join("ARCHITECTURE.md")).unwrap();
-    let debut = doc.find("\n## Le glossaire").expect("ARCHITECTURE.md : pas de section « Le glossaire »");
-    let section = &doc[debut + 1..];
-    match section[1..].find("\n## ") {
-        Some(i) => section[..i + 1].to_string(),
-        None => section.to_string(),
-    }
+    std::fs::read_to_string(espace().parent().unwrap().join("docs").join("GLOSSAIRE.md")).unwrap()
 }
 
-/// CHAQUE TYPE QUE LE GLOSSAIRE CITE EXISTE (`atelier/docs/ARCHITECTURE.md`, « Le glossaire ») : une ligne de ses
+/// CHAQUE TYPE QUE LE GLOSSAIRE CITE EXISTE, ET CHAQUE LIGNE EST COURTE (`atelier/docs/GLOSSAIRE.md`) : l'explication d'un type
+/// se lit au-dessus de lui, dans le code. Une ligne de ses
 /// tableaux dont la colonne « déclaré dans » nomme des fichiers du code (`…/src/….rs`, sous `atelier/sources/`) a chaque
 /// type de sa colonne « son type » (en code ; un chemin `a::b::C` se lit par son dernier segment, ses parametres
 /// `<…>` laisses ; en `CamelCase`) declare dans l'un d'eux : `struct`, `enum`, `type`, `trait`, ou une liste de
@@ -1059,6 +1054,9 @@ fn chaque_type_du_glossaire_existe() {
             fautes.push(format!("« {} » : une ligne du glossaire a trois colonnes", ligne));
             continue;
         };
+        if ligne.chars().count() > 340 {
+            fautes.push(format!("{} : une ligne trop longue ; l'explication va au-dessus du type, dans le code", notion));
+        }
         let fichiers: Vec<&str> = en_code.captures_iter(declare).map(|c| c.get(1).unwrap().as_str()).filter(|f| fichier_du_code.is_match(f)).collect();
         if fichiers.is_empty() {
             continue;

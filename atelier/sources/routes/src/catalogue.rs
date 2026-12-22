@@ -566,6 +566,8 @@ pub enum Forme {
 
 /// UNE PARTIE D'UNE VALEUR FAITE DE PARTIES (`Forme::Parties`) : sa cle dans la valeur, son libelle, sa forme, et si elle
 /// est de toujours (sinon, la valeur choisie d'une autre partie l'ouvre).
+///
+/// Partie d'une valeur faite de parties : le type et les dates d'un préavis.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Partie {
     pub cle: &'static str,
@@ -991,6 +993,10 @@ pub const ROUTES: &[Fiche] = &[
 ];
 
 /// LES MOTS COMMUNS DE LA PAGE (`mots-de-la-page`) : chacun sous sa cle.
+///
+/// Mots communs de la page : les mots que toute page dit sans qu'une route les rende : « Annuler », « Compris », «
+/// Avancé », « Historique des valeurs »… ; la fenêtre les pose avec sa cale, `window.MOTS`, et une page du site les
+/// demande à la route `mots-de-la-page` ; leur liste : `routes::ouverture::mots_de_la_page`.
 #[derive(serde::Serialize)]
 struct MotsDeLaPage {
     phrase: socle::texte::Phrase,
@@ -1006,6 +1012,9 @@ impl Dite for MotsDeLaPage {
 /// OU CHAQUE ROUTE SE VOIT, ET SON ACTE (`plan-des-routes`) : ce que la page lit en s'ouvrant pour poser ses portes. La
 /// charge d'une route, et le reste de sa fiche, se lisent quand un geste l'appelle (`routes` avec `noms`) : AGENTS,
 /// « On ne charge que ce qu'on ouvre ».
+///
+/// Route au plan : ce que la page sait d'une route sans sa fiche : son nom, son acte, sa place, si elle est hors du
+/// chemin simple, et la sorte de son écran ; la fiche entière, la route `routes` la rend quand un geste l'appelle.
 #[derive(serde::Serialize)]
 struct RouteAuPlan {
     nom: &'static str,

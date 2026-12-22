@@ -1074,6 +1074,11 @@ pub(crate) fn preparer_les_demandes(ctx: &Contexte, mois: Mois, paies: R<Vec<eng
 
 /// LES DEMANDES DE TAUX QUI PARTENT L'UNE APRES L'AUTRE (`preparer_les_demandes`, `deposer_les_demandes`) : celles qui
 /// restent, et ce qu'on en sait deja.
+///
+/// Demandes de taux de PAS qui partent l'une après l'autre : celles qui restent, ce qu'on en sait déjà) ; une demande
+/// écrite qui attend de partir (sa ligne, son fichier, le nom de son salarié) ; ce que la marche de la suite d'une DPAE
+/// laisse (ce que l'appelant a rendu, ou les demandes à faire partir) ; ce qu'un tour de dépôt laisse (le dépôt joué
+/// fini, ou ce que sa préparation a rendu.
 pub(crate) struct Demandes {
     /// Le dossier de la compagnie : une demande qui ne peut pas conclure sur la compagnie s'y note restee.
     racine: PathBuf,

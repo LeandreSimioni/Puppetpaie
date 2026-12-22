@@ -112,6 +112,8 @@ pub struct Restauration {
 
 /// POURQUOI UNE RESTAURATION S'EST ARRETEE EN ROUTE, sans tenter les fichiers suivants : chaque cas laisse ce qui est
 /// descendu, et une nouvelle restauration du meme dossier reprend ou elle en est.
+///
+/// Pourquoi une restauration s'est arrêtée en route : hors ligne, autorisation perdue, refus de Google, verrou perdu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ArretDeLaRestauration {
     /// Le reseau est tombe (`ErreurGoogle::injoignable`).

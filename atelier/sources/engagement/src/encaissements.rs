@@ -50,6 +50,11 @@ pub enum OrigineDeLaPaie {
 
 /// UNE LIGNE QUE PERSONNE NE DIT ENCAISSER : la paie d'ou elle vient, son mois, et pourquoi (une phrase, son point
 /// compris).
+///
+/// Ce qui est à répartir sur une période, dit en peu de phrases : une par origine de la paie (importée, faite dans le
+/// logiciel) et par raison, avec ses mois, son nombre de lignes de bulletin et leur montant ; le journal comptable et
+/// les cotisations par organisme le disent ainsi ; `engagement::encaissements::OrigineDeLaPaie` ;
+/// `engagement::encaissements::ARepartirDeLaPeriode`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ARepartir {
     pub origine: OrigineDeLaPaie,
@@ -136,6 +141,12 @@ impl ARepartirDeLaPeriode {
 }
 
 /// CE QU'UN ORGANISME ENCAISSE D'UNE LIGNE DE COTISATION : la ligne entiere, ou une de ses parts.
+///
+/// Ce qu'un organisme encaisse d'une ligne d'une paie : qui l'encaisse : un organisme, ou à répartir, avec l'origine de
+/// la paie, son mois et pourquoi ; sa part, son taux et sa base, ses montants salarial et patronal), chaque ligne avec
+/// ses parts : le journal comptable et les cotisations par organisme le lisent, seul chemin d'une ligne vers son
+/// organisme, celui de la DSN ; ce qui est à répartir va au compte d'attente du plan ;
+/// `engagement::encaissements::LigneEncaissee` ; `engagement::encaissements::Encaisseur`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PartEncaissee {
     pub organisme: Encaisseur,

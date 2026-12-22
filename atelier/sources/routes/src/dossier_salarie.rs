@@ -99,6 +99,8 @@ fn dossier_salarie(ctx: &Contexte, demande: &DemandeDeDossier) -> R<DossierRendu
 /// CE QUE LE DOSSIER ECRIT, et donc ce qu'on en fait : un fichier pour tous (`UnFichierPourTous`, `dossier-salarie` : on
 /// le telecharge ou on ouvre son dossier), ou un fichier par salarie, le sien (`UnFichierParSalarie`, `dossier-envoyer`
 /// : chacun recoit le sien). L'envoi ne prend que le second (`envoyer_dossier`).
+///
+/// Ce que le dossier de salariés écrit, et donc ce qu'on en fait : le trait que `construire` suit.
 pub(crate) trait RangementDuDossier: Sized {
     /// Rien d'ecrit : un apercu.
     fn rien() -> Self;

@@ -143,6 +143,13 @@ struct AideDeLAnnexe {
 /// convention, `AideDeLaRubrique::convention` ; une annexe, `AideDeLAnnexe::personnel`) : a qui (`libelle`, « Pour
 /// tous ses artistes : », « Pour tout le personnel de la convention : »), et chaque regle, avec ses passages
 /// (`droit::minima::RubriqueDUnPersonnel`).
+///
+/// Ce qu'un texte fixe à tout un personnel dont est le métier, dans l'aide d'une ligne : route `convention-du-metier`),
+/// au niveau où le texte le pose : la convention, au-dessus des annexes ; une annexe, après ce qu'elle fixe au métier :
+/// à qui, tel que les personnels visés le disent (`RubriqueDUnPersonnel::libelle_dans_l_annexe`, « Pour tous ses
+/// artistes : », « Pour tout son personnel : » ; `libelle_dans_la_convention`, « Pour tout le personnel de la
+/// convention : » ; l'information du 1er mai d'une ligne les lit aussi), et chaque règle avec chaque passage qu'elle
+/// cite (`TexteALire`.
 #[derive(Debug, Serialize)]
 struct ReglesDuPersonnel {
     libelle: String,

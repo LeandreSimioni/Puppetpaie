@@ -29,6 +29,11 @@ fn heures_enseignement(ctx: &Contexte, lignes: &[crate::LignePaie]) -> R<Heures>
 /// CE QUE LA COMPAGNIE A DECLARE pour les droits de ses intermittents : les lignes qui se comptent (`comptees`), et
 /// celles qui ne se comptent pas (`non_comptees`). Chaque lecteur qui rend un compte a une personne dit aussi ce qui
 /// n'y entre pas.
+///
+/// Ce que la compagnie a déclaré pour les droits de ses intermittents : les lignes qui se comptent
+/// (`droit::cumul::Declare`) et celles qui ne se comptent pas ; une ligne qui ne se compte pas, son salarié, ses dates
+/// et pourquoi (sa pièce importée ne dit pas ses heures, ses cachets ou son brut ; son métier ne se lit pas ; son
+/// annexe ne se dit pas), que dit chaque lecteur qui rend un compte.
 #[derive(Debug, Clone, Default)]
 pub struct LignesDeclarees {
     pub comptees: Vec<Declare>,

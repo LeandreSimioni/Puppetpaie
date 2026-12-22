@@ -769,6 +769,11 @@ pub struct AvantageEnNature {
 /// boss-assiette-generale-20260801.txt`, l. 1229-1231). Les mois qu'il peut corriger : `crate::paies::mois_rappelables`.
 /// Il se saisit et se verse avec la paie du mois ou il est sur la carte ; ses cotisations sont celles du mois qu'il
 /// corrige (`rappel::RappelCotise`).
+///
+/// Rappel de salaire : le salaire versé ce mois pour corriger la paie d'un mois d'avant de l'engagement : son mois
+/// rappelé, choisi parmi ceux qu'il a payés ici ou que l'import a lus, `paies::mois_rappelables`, et son montant, plus
+/// grand que zéro, `StrictementPositif<Montant>` ; saisi sur la carte du mois du versement, il se verse avec la paie de
+/// ce mois, son brut, ses nets et son prélèvement à la source compris ; BOSS, assiette générale, § 920.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RappelDeSalaire {
@@ -1094,6 +1099,10 @@ pub struct Marques {
 
 /// L'AIDE D'UNE LIGNE, sous son « i » (`Marques::aide`, `crate::aide_de_la_rubrique`) : citee (`AideCitee`), quand un
 /// texte la fonde ; seule sinon, ce qu'elle demande ou dit pour remplir (`aide`) et ses passages a lire (`lire`).
+///
+/// L'aide d'une ligne, sous son « i » : ses deux formes, citée (`engagement::ligne::AideCitee`) quand un texte la
+/// fonde, ou seule (ce qu'elle dit, ses passages à lire) ; ce que le moteur pose sur elle
+/// (`engagement::ligne::Marques::aide`), celle qu'une rubrique porte toujours (`engagement::aide_de_la_rubrique`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Aide {

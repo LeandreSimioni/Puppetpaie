@@ -13,6 +13,14 @@ const FAMILLES_DILA: [&str; 7] = ["LEGITEXT", "LEGIARTI", "KALITEXT", "KALIARTI"
 /// L'IDENTIFIANT D'UN TEXTE DE LA DILA (LEGI, KALI, JORF) : sa famille (`FAMILLES_DILA`) et douze chiffres
 /// (« KALICONT000028157262 », « LEGITEXT000006072050 »), tel que les bases et `sources.json` l'ecrivent. Il s'ecrit et se
 /// trie comme son texte ; un identifiant que l'atelier ecrit en Rust est une constante (`du_moteur`).
+///
+/// Identifiant de la DILA : un texte, un article, une section ou une convention des bases LEGI, KALI, JORF («
+/// KALICONT000028157262 », « LEGITEXT000006072050 ») : sa famille (`LEGITEXT`, `LEGIARTI`, `KALITEXT`, `KALIARTI`,
+/// `KALISCTA`, `KALICONT`, `JORFTEXT`) et douze chiffres. Il s'écrit et se trie comme son texte ; un identifiant que
+/// l'atelier écrit en Rust, `IdDila::du_moteur`. Que portent le suivi KALI d'une source et une convention à relever
+/// (`sources.json`), le texte d'un code relevé (`releve::codes::textes`), les articles et les changements des entrepôts
+/// (`legi-entrepot/`), un relevé (`releve.json`), les événements de la veille KALI, et le texte d'une convention que la
+/// compagnie garde (`droit::texte_de_convention`) avec la charge de la route `convention`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(transparent)]
 pub struct IdDila(std::borrow::Cow<'static, str>);
@@ -216,6 +224,10 @@ impl<'de> serde::Deserialize<'de> for Legiarti {
 
 /// L'IDENTIFIANT D'UN ARTICLE DE KALI (« KALIARTI000027609780 ») : un `IdDila` de la seule famille `KALIARTI` ; un autre
 /// se refuse a sa lecture. Il s'ecrit comme son texte.
+///
+/// Identifiant d'un article de KALI, un article de convention : un `IdDila` de la seule famille KALIARTI) : celui d'un
+/// article du texte d'une convention (`ArticleDeLaConvention`), de l'article que la route `convention` ouvre (sa
+/// charge) et de son adresse (`droit::texte_de_convention::adresse`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize)]
 #[serde(transparent)]
 pub struct Kaliarti(IdDila);

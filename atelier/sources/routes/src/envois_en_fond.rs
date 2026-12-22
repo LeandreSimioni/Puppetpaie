@@ -236,6 +236,9 @@ pub enum EtatDUnEnvoi {
 
 /// UN ENVOI PARTI EN FOND : son numero, sa route, ce qui part, sa place, le geste qui le refait, ce qu'il avertit, ce qui
 /// se suit apres lui, et ou il en est.
+///
+/// Un envoi parti en fond, dans la fenêtre : ce qu'il dit en partant : `EnvoiQuiPart` ; où il en est, et sa phrase :
+/// `EtatDUnEnvoi` ; tel que le bandeau et le cadre du mois le disent : `EnvoiDit`.
 #[derive(Debug, Clone)]
 struct EnvoiEnFond {
     numero: NumeroDEnvoi,

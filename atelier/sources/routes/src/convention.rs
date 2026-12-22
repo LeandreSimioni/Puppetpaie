@@ -116,6 +116,11 @@ struct LaConvention {
 /// LE TEXTE D'UNE CONVENTION, LA OU IL EST SERVI (`adresse_servie`) ET LA OU IL SE POSE dans la
 /// compagnie : son dossier (`CONVENTIONS`) et son nom. La page de puppetpaie.fr qui montre une convention le prend
 /// ainsi, sans ecrire ni l'adresse ni le dossier.
+///
+/// Où le texte d'une convention est servi et où il se pose dans la compagnie : l'adresse au tag de la version publiée
+/// de l'installation, `v<VERSION>`, dans le dépôt public, `routes::convention::adresse_servie` ; le dossier,
+/// `CONVENTIONS` ; le nom du fichier), que la route `convention` rend à chaque fois : la page de puppetpaie.fr qui
+/// montre une convention le prend et le pose ainsi, le logiciel n'en fait rien.
 #[derive(Debug, Serialize)]
 struct TexteServi {
     /// Vide quand la version installee ne se lit pas (la cause va au diagnostic) : le texte pose se montre quand meme.

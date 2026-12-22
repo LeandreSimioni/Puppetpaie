@@ -33,6 +33,9 @@ fn diviser(a: Coefficient, b: Coefficient) -> R<Coefficient> {
 }
 
 /// La reduction generale appliquee : ce que la DSN declare. Elle s'ecrit chaque nombre en texte (`nombre`).
+///
+/// Réduction générale d'une paie : ce que le barème en écrit est une forme de sa section,
+/// `droit::forme_bareme::ParametresDeLaReduction`, et ses codes en DSN, `droit::forme_bareme::CodesDeLaReductionEnDsn`.
 #[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ReductionGenerale {

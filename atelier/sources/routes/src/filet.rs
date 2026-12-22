@@ -405,6 +405,14 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for Ve
 
 /// CE QUE REND `diagnostic-etat` : l'ecran « Ce qui part chez l'éditeur » (la liste des incidents gardes, ou un incident
 /// ouvert, tel qu'il part), et sa phrase.
+///
+/// Ce qui part chez l'éditeur, que l'Avancé de « Un problème, une idée ? » déplie : `diagnostic-etat`) : la coche qui
+/// envoie ou non les incidents (`ChargeRegler`), les incidents gardés par sorte (`SorteDIncident` : son empreinte, et
+/// l'instant d'un rejet de DPAE ou de DSN, qui ne se regroupe pas ; son dernier, combien attendent), chacune ouverte
+/// sur ce qui part d'elle, mot pour mot (`ChargeCeQuiPart`, son `empreinte` et son `le`), le geste qui les efface, le
+/// nombre de paies de chaque année et le numéro du poste, tel qu'il part ; les charges des gestes de cet écran
+/// (`ChargeDuCeQuiPart` ; `routes::filet::ChargeCeQuiPart` ; `routes::filet::ChargeRegler` ;
+/// `routes::filet::ChargeDuCeQuiPart` ; `routes::filet::SorteDIncident`.
 #[derive(Debug, Serialize)]
 struct CeQuiPart {
     phrase: Phrase,

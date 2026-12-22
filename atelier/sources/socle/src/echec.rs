@@ -588,6 +588,15 @@ pub struct CaseRefusee {
 
 /// LA CASE D'UNE SAISIE OU UNE FAUTE EST : la cle de la saisie qui la porte, ou la case que nomme le changement qui la
 /// porte (`{"case": "salaire_mensuel", "valeur": …}`, la carte).
+///
+/// Case d'une saisie qu'un refus nomme : la clé de la charge, ou la case que nomme un changement de la carte ; le refus
+/// qui la porte : `CaseRefusee` ; là où une faute de la charge d'une route se trouve, quel que soit son niveau
+/// (`socle::forme::lire_saisie`, `Objet::jour_du_mois`) : la clé de la charge qui la porte, ou la case que nomme le
+/// changement qui la porte (`{"case": "salaire_mensuel", "valeur": …}`). La route en fait sa phrase, la case nommée
+/// comme sa fiche la montre (`routes::case_nommee`, la seule fabrique, quelle que soit l'entrée qui lit la charge). La
+/// case d'un changement (`DUnChangement`) est le texte de la clé de la carte : le socle, où se lit la charge, ne voit
+/// pas `engagement`, dont la carte nomme ses cases (`engagement::carte::libelle_de_la_case`, que la route lit) ; il ne
+/// la lit pas, il la rend.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CaseDeLaSaisie {
     Cle(String),

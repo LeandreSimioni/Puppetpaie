@@ -240,6 +240,10 @@ pub fn ecarts_connus_notes(racine: &Path) -> R<BTreeMap<EmpreinteCourte, Vec<Eca
 /// `ecarts-connus.json`) : ce qu'il garde (`Lu` ; absent, il ne garde rien), ou un registre qui ne se lit pas et dont on
 /// ne sait rien (`Illisible`), qui n'est pas un registre vide : ce qui le lit le dit, ne le reecrit pas (ce qu'il garde
 /// se perdrait), et ne ferme rien d'autre (« Le logiciel est doux »).
+///
+/// Registre des écarts d'import tel qu'il se lit : les paies comparées, les rapports notés, les écarts connus constatés
+/// : ce qu'il garde, ou illisible, un registre dont on ne sait rien, qui n'est pas un registre vide ; la carte d'une
+/// paie importée lit ainsi ses écarts connus.
 pub enum RegistreLu<T> {
     Lu(T),
     Illisible(socle::echec::Echec),

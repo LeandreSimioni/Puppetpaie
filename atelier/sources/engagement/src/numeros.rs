@@ -41,6 +41,12 @@ pub struct NumeroPour {
 /// (`former`, regle 4) ; ailleurs il se lit tel qu'il est deja ecrit (`lire`, ou `serde` : la meme chaine), d'un
 /// engagement, d'une charge, d'une DSN deposee ; sa saisie (une charge) se range d'abord sans ses blancs de bord
 /// (`rangee`). Ni `From<&str>` ni `Default` : un texte quelconque n'en est pas un.
+///
+/// Numéro de contrat : S21.G00.40.009 : il se lit, ne se recalcule pas. Ni `Deref` ni comparaison à un texte : il se
+/// compare à un numéro, s'imprime par `Display` (`numero_dit` quand il peut manquer ; le contrat d'un salarié dans un
+/// refus, `numeros::le_contrat`), s'écrit par `as_str` à la porte ; celui qu'imprime une pièce d'autrui se lit par
+/// `d_une_piece`. Son rang dans l'année ne sort pas du type : `numeros::former` reçoit le dernier numéro de l'année du
+/// salarié (ou aucun) et donne le suivant.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize)]
 #[serde(into = "String")]
 pub struct NumeroContrat(String);
@@ -154,6 +160,14 @@ impl std::fmt::Display for NumeroDeCertificat {
 /// d'ici. La paie ecrite le garde, le compteur des bulletins (`config/compteurs.json`) aussi, et il se relit tel qu'il
 /// est ecrit (`lire`, ou `serde` : la meme chaine). Celui qu'un bulletin d'autrui imprime est du texte
 /// (`importe::ContratAtteste::numero_bulletin`). L'ordre est celui de l'annee, puis du rang.
+///
+/// Numéro de bulletin : le numéro qu'un bulletin du logiciel porte, `N/AAAA` : son rang dans la suite de l'année, puis
+/// l'année ; le rang ne sort pas du type. La suite commence au `premier` de l'année, chaque numéro donne son `suivant`
+/// ; le prochain d'une année se cherche à un seul endroit (`documents::ecrire_documents::prochain_bulletin` : après ce
+/// que l'envoi a réservé, le compteur de `config/compteurs.json`, qui l'écrit par sa forme, et les bulletins importés)
+/// ; il se lit strictement. Que portent la paie, sa forme écrite, la paie écrite (`bulletin`, `rectifie`), le bulletin
+/// imprimé et son rectificatif, le dernier état déclaré d'un contrat, le compteur ; celui qu'un bulletin d'autrui
+/// imprime est du texte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize)]
 #[serde(into = "String")]
 pub struct NumeroDeBulletin {

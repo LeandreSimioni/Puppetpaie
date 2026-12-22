@@ -804,6 +804,9 @@ pub struct PorteursDesCorrections {
 
 /// LES CORRECTIONS D'UN MOIS QUI ATTENDENT D'ETRE PORTEES PAR LA DSN D'UN MOIS SUIVANT (`corrections_qui_attendent`) :
 /// les ecarts qu'elle portera, et ceux qui ne se calculent pas (chacun sur son contrat).
+///
+/// Corrections d'un mois qui attendent d'être portées par la DSN d'un mois suivant : les écarts, et ceux qui ne se
+/// calculent pas (calculées une fois par geste, `corrections_qui_attendent`, relues par les états du mois porteur).
 #[derive(Debug, Clone)]
 pub struct CorrectionsQuiAttendent {
     ecarts: Vec<EcartDeclare>,
@@ -818,6 +821,9 @@ impl CorrectionsQuiAttendent {
 }
 
 /// Ou se corrige un mois (`PorteursDesCorrections::de`).
+///
+/// Où se déclare la correction d'un mois : dans sa propre DSN, dans celle d'un mois suivant, ou nulle part tant que ses
+/// porteurs ne se lisent pas (la phrase).
 pub enum OuSeCorrige<'a> {
     /// Dans sa DSN : elle n'est pas partie, ou son annule-et-remplace est encore admis.
     DansSaDsn,
@@ -960,6 +966,12 @@ pub fn corrections_qui_attendent(ctx: &Contexte, compagnie: &VariablesDeLaCompag
 /// UN ENGAGEMENT VALIDE D'UN MOIS QUI SE CORRIGE AILLEURS, ET SA CORRECTION DUE (`corrections_dues`) : `due` dit ce qui a
 /// ete declare pour lui quand sa paie presente n'est plus celle que les DSN ont declaree (vide : rien ne l'a ete),
 /// `None` quand rien n'est du, ou le refus qui empeche de le dire.
+///
+/// Engagement validé d'un mois et sa correction : due (les paies déclarées qu'elle corrige), ou rien, ou le refus qui
+/// empêche de le dire ; choisie à un seul endroit, `corrections_dues` (calculée à la lecture, pour les engagements que
+/// le lecteur garde : un établissement), que lisent la DSN qui la porte
+/// (`declarations::produire_regularisations::regularisations_pour`), la route `regularisation`, l'état de la DSN du
+/// mois (`routes::etapes`) et les corrections qui attendent.
 pub struct CorrectionLue {
     pub valide: Valide,
     pub rang: RangDansLeMois,
@@ -1028,6 +1040,9 @@ pub fn tout_le_mois(_: &Objet) -> R<bool> {
 /// UN ENGAGEMENT RETIRE D'UN MOIS QUI SE CORRIGE AILLEURS, ET SON ANNULATION DUE (`annulations_dues`) : `due` dit ce qui
 /// a ete declare pour lui quand la derniere DSN de ce mois l'a declare actif, `None` quand rien n'est du, ou le refus qui
 /// empeche de le dire.
+///
+/// Engagement retiré d'un mois déclaré et son annulation : due, ou rien, ou le refus qui empêche de le dire ; choisie à
+/// un seul endroit, `annulations_dues`, avec les mêmes lecteurs.
 pub struct AnnulationLue<'n> {
     pub non_actif: &'n NonActif,
     pub due: R<Option<Vec<Declaree>>>,
@@ -1074,6 +1089,11 @@ fn de_cote_d_un_ecart(porteur: Mois, qui: String, mois: Mois, objet: Option<&Obj
 /// CE QUI EST VERSE ET DECLARE DANS UN MOIS, CE QUE LISENT TOUS LES ETATS (le livre, la masse salariale, les virements,
 /// le prelevement a la source, le journal comptable, les cotisations par organisme...) : `verses_du_mois`. Ses paies
 /// (`paies`), puis celles qu'il ne compte pas (`de_cote`, chacune sa phrase).
+///
+/// Ce qu'un mois a versé et déclaré, que lit chaque état : virements, journal, masse salariale, PAS, livre,
+/// récapitulatif, coût par spectacle) : les paies telles que la DSN du mois les a déclarées, ou la paie validée si elle
+/// n'est pas partie, plus les écarts que cette DSN porte des mois d'avant, et les paies mises de côté ; une seule
+/// fonction, `etats::verses_du_mois`.
 #[derive(Debug, Clone)]
 pub struct VersesDuMois {
     pub paies: Vec<PaieDuMois>,
@@ -3763,6 +3783,10 @@ fn le_compteur_suit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Obje
 
 /// LES CHAPITRES QU'UNE REVALIDATION TOUCHE (`chapitres_touches`) : chacun a partir d'un mois (`a_partir_de`), et des
 /// mois seuls (`seuls`). Les autres chapitres gardent leur page telle qu'elle est ecrite.
+///
+/// Les chapitres qu'une revalidation touche, lus champ par champ dans ce qui change de la saisie qu'elle remplace à la
+/// sienne : `etats::chapitres_touches`) : à partir d'un mois (un terme, une borne, un imprévu), et des mois seuls (un
+/// fait) ; les autres gardent leur page.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct ChapitresTouches {
     /// Le mois a partir duquel chaque chapitre est touche ; `None` : aucun.

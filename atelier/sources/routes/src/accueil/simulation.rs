@@ -56,6 +56,17 @@ pub const ROUTES: &[Fiche] = &[Fiche {
 charge! {
     /// La charge de `simuler-une-paie` : la rubrique, la quantite et le montant d'une unite, seuls necessaires ; le reste
     /// (« Plus de précisions ») vide prend la valeur que la route dit (`suppose`).
+    ///
+    /// La simulation d'une paie d'un intermittent, sans compagnie : route `simuler-une-paie`, ticket #903, la page
+    /// `atelier/site/simulateur/`) : sa charge (la rubrique, la quantité, le montant, et « Plus de précisions ») et la
+    /// liste longue qu'elle ouvre (les métiers d'une convention) ; la réponse entière ; un montant tel qu'il se compte
+    /// et se lit ; les chiffres (le net avant impôt, le brut, le coût, l'impôt et le net après impôt quand le taux est
+    /// dit) ; les deux barres (le net, les cotisations salariales et patronales) ; le détail par famille de cotisations
+    /// du barème et la ligne « En tout » ; le bulletin en clair, quand la charge le demande ; ce que la paie compte
+    /// pour les droits d'un intermittent ; ce que la charge dit, tel que le calcul le prend, et les phrases sous chaque
+    /// case ; ce que le calcul rend (la paie, son refus, ou ce qui manque pour le faire ; `ListeOuverte` ;
+    /// `PaieSimulee` ; `MontantDit` ; `ChiffresDeLaPaie` ; `BarresDeLaPaie` ; `DetailDeLaPaie` ; `PartDUneFamille` ;
+    /// `EnTout` ; `DroitsDeLaPaie` ; `SaisieSimulee` ; `PhrasesSousLesCases` ; `IssueDeLaSimulation` ; `PaieMontree`.
     #[derive(Debug)]
     struct ChargeSimulerUnePaie {
         rubrique: Option<CodeDeRubrique> = legende("Rubrique", "la rubrique de salaire de la ligne (un cachet, une heure, une journée, un service), parmi les choix de la case").rendue(),

@@ -41,6 +41,12 @@ impl TempsDansLEffectif {
 /// sa fiche dans les paies reprises), ses dates (un contrat sans fin court jusqu'au dernier jour du mois), et la part
 /// qu'un jour du contrat compte, aucune quand le contrat est exclu du decompte. Il ne se fabrique que par `de`, qui
 /// ecarte ce qui ne compte pas avant de lire le temps de travail.
+///
+/// Contrat dans l'effectif : un contrat tel que L. 130-1 et R. 130-1 CSS le comptent : sa personne, ses dates, et la
+/// part qu'un jour du contrat compte, aucune quand il est exclu du décompte, un CDD de remplacement ou un dispositif de
+/// L. 1111-3 du code du travail, `ContratDansLEffectif::de` ; le temps de travail, la part entière ou le rapport des
+/// quotités d'un temps partiel, une référence nulle refusée ; la seule règle, `droit::effectif::effectif_du_mois`,
+/// `effectif_au_jour` et `effectif_annuel`, que lisent l'Urssaf simulée depuis les DSN et l'effectif repris.
 #[derive(Debug, Clone)]
 pub struct ContratDansLEffectif<K> {
     qui: K,

@@ -105,6 +105,10 @@ fn lieux_ecrits(stock: &crate::stock::Stock) -> R<Vec<String>> {
 /// UN LIEU DEJA ECRIT QUI RESSEMBLE A CE QU'ON TAPE (`lieux_qui_ressemblent`) : le lieu tel que la compagnie l'a ecrit
 /// (`ecrit`), qu'un clic ecrit tel quel, coupe autour de la partie qui ressemble a ce qu'on tape (`avant`, `tape`,
 /// `apres`, qui le refont bout a bout : la liste met `tape` en gras).
+///
+/// Lieu déjà écrit qui ressemble à ce qu'on tape : le lieu tel que la compagnie l'a écrit, une fois par clé du lieu, la
+/// plus fréquente de ses écritures ; coupé autour de la partie qui ressemble, que la liste met en gras ; la
+/// ressemblance se juge par la clé du lieu de l'affectation, `engagement::affectation`, la seule.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct LieuQuiRessemble {
     pub ecrit: String,

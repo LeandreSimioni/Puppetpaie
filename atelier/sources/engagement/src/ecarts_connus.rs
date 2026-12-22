@@ -98,6 +98,14 @@ impl From<Constat> for ConstatEcrit {
 }
 
 /// UN ECART CONNU D'UN ANCIEN LOGICIEL : une ligne de `ecarts-connus-base.json`.
+///
+/// Écart connu d'un ancien logiciel : un taux qu'il a appliqué autrement que le texte, sur une cotisation et une part,
+/// une période, avec la source du taux du texte et l'explication pour la compagnie : une ligne de
+/// `ecarts-connus-base.json`), ce qu'il constate (le taux d'une part, un `CeQuiDiffere`, appliqué et du texte ; ou une
+/// cotisation que le bulletin imprime à tort et que le moteur ne calcule pas, avec son effet sur ce que la paie a
+/// cotisé : une déduction), et l'écart connu constaté sur une paie importée (ce que la compagnie et le salarié ont
+/// cotisé de plus ou de moins que le texte ; il est aussi sa note dans `journal/ecarts-connus.json`, sous l'empreinte
+/// de sa paie.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EcartConnu {

@@ -1027,6 +1027,9 @@ pub(crate) fn anciennete_a_l_embauche(ctx: &Contexte, salarie: &IdSalarie, debut
 }
 
 /// L'anciennete qu'une validation pose sur la fiche de son salarie (`anciennete_a_l_embauche`).
+///
+/// Ancienneté qu'une validation pose sur la fiche de son salarié : décidée dans le brouillon de la validation, écrite
+/// après lui.
 pub(crate) struct AncienneteAPoser {
     salarie: IdSalarie,
     le: Jour,

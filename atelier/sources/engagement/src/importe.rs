@@ -652,6 +652,12 @@ droit::cle_opaque! {
     /// LE LOGICIEL DE PAIE D'UN BULLETIN IMPORTE, reconnu a sa signature : une cle de `logiciels` de la table de lecture
     /// des bulletins (`bulletins-lecture-base.json`). Une cle du logiciel (`droit::cle_opaque!`) ; aucun : un autre
     /// logiciel.
+    ///
+    /// Logiciel d'un bulletin importé : le logiciel de paie qu'un bulletin importé est reconnu avoir fait, à sa
+    /// signature (une clé de `logiciels` de `bulletins-lecture-base.json`). Une clé du logiciel (`droit::cle_opaque!`)
+    /// ; aucun : un autre. Que portent un bulletin lu, le bulletin d'une paie versée, ce qu'une page dit d'elle-même
+    /// dans le compte rendu de l'import, une comparaison ; l'incident d'un écart d'import l'écrit « autre » quand il
+    /// n'y en a pas (`import::ecarts::LogicielDuRapport`, une écriture).
     pub struct LogicielDUnBulletin, "logiciel d'un bulletin";
 }
 
@@ -829,6 +835,10 @@ impl PaieVersee {
 /// vide quand les pieces le taisent (vide n'est pas zero). Des cachets entiers ; des heures et des jours tels que les
 /// pieces les disent (la DSN : `151.67`), en texte. Chacun sans zero inutile (`3.00` de la DSN : `3`), comme ceux d'une
 /// paie calculee : une valeur, une ecriture.
+///
+/// Activité d'un mois repris : ses cachets, heures et jours de travail rémunéré, chacun vide quand les pièces le
+/// taisent ; une seule règle, `importe::activite_du_mois`, que lisent la carte du mois importé, la comparaison, la
+/// CASC-SVP et les états par `PaieDuMois::activite`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
 pub struct ActiviteDuMois {
     #[serde(skip_serializing_if = "Option::is_none", serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
@@ -1901,6 +1911,10 @@ pub fn ecrire_tous(lu: &LuDeLaCompagnie, importes: Vec<Neuf>, le: &Jour) -> R<Ve
 }
 
 /// Ce que devient le salaire brut qu'une compagnie dit d'une paie reprise (`dire_le_brut`).
+///
+/// Sort du salaire brut qu'une compagnie dit d'une paie reprise : écrit à côté des pièces, ou déjà dit ainsi : rien ne
+/// change ; une pièce qui dit le brut fait foi, un autre montant se refuse, `importe::dire_le_brut`, la route
+/// `importation-brut`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SortDuBrut {
     /// Il s'est ecrit a cote des pieces (`PaieVersee::brut_dit`).

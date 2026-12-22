@@ -219,6 +219,10 @@ pub(crate) fn boite_d_import(ctx: &Contexte) -> R<PathBuf> {
 
 /// UN FICHIER CHOISI OU GLISSE DEPUIS LE POSTE (`catalogue::Forme::Fichiers`) : son nom sur le poste, un nom seul, et
 /// ses octets en base64.
+///
+/// Un fichier choisi ou glissé depuis le poste, son nom et ses octets en base64 : une case `fichiers`,
+/// `catalogue::Forme::Fichiers`, en porte plusieurs) ; ceux d'`importation-deposer` se copient dans le dossier
+/// d'import, sa charge `ChargeDesPieces`.
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct FichierDuPoste {

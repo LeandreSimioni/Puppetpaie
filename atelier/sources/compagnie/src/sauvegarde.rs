@@ -420,6 +420,11 @@ pub fn inventaire(racine: &Path) -> Result<(Vec<(CheminRelatif, Etat)>, usize), 
 
 /// LE CHEMIN D'UN DOSSIER DE LA SAUVEGARDE DANS LE DRIVE, sous le dossier de la compagnie : `sauvegarde`, puis le
 /// dossier de la compagnie qu'il tient (aucun pour sa racine). L'index y garde l'identifiant de chaque dossier.
+///
+/// Dossier de la sauvegarde dans le Drive : sous le dossier de la compagnie, `sauvegarde`, puis le dossier de la
+/// compagnie qu'il tient, écrit avec des barres droites ; une seule construction (`DossierDuDrive::segments`, que le
+/// Drive parcourt, et `de`, qui les joint), pour la sauvegarde et la restauration. Que porte l'index de la sauvegarde
+/// (`config/.sauvegarde.json`, `dossiers`, avec le dossier de la compagnie, `compagnie`).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
 #[serde(transparent)]
 pub struct DossierDuDrive(String);

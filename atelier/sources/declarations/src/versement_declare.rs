@@ -64,6 +64,13 @@ const fn r(texte: &'static str) -> RubriqueDeLaNorme {
 }
 
 /// Le versement d'un contrat, tel qu'une DSN l'a declare.
+///
+/// Versement déclaré : ce qu'une DSN partie a déclaré pour un contrat : ses rubriques écrites, ses nets, son brut, ses
+/// frais, son taux de PAS ; ce qu'une correction annule ; avec la paie et le bulletin qu'il annule, `DernierDeclare`.
+/// Ses formes : ce que la mensuelle écrit, `declarations::dsn::VersementEcrit` ; le bloc 50 d'une DSN lue,
+/// `declarations::dsn_lue::VersementLu`, et ce qu'il dit des nets et du prélèvement, `engagement::importe::Nets`, que
+/// la paie d'un contrat qu'il paie seul reprend, et que porte la paie versée d'un engagement importé,
+/// `PaieVersee.nets`.
 #[derive(Clone, Debug)]
 pub struct VersementDeclare {
     /// Le mois de la paie declaree ; aucun : rien n'a ete declare (un contrat ajoute apres la limite). Il se dit par

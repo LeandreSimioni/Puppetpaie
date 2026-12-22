@@ -1140,6 +1140,10 @@ enum PieceDuRetour {
 
 /// UN MANDAT SEPA A ACQUITTER, dit : l'organisme qui l'attend, quand l'annonce gardee le nomme ; ce qu'il en dit ; et
 /// l'adresse ou il s'acquitte, quand le retour la porte.
+///
+/// Mandat SEPA à acquitter, dit sous son retour dans l'Historique : nature 90 au statut KO, guide de l'API DSN v6.9, §
+/// 5.17.1) : l'organisme qui l'attend, ce qui s'en dit, l'adresse où il s'acquitte, lue dans l'annonce que le journal
+/// des vus garde (`envois::releve_retours::mandat_a_acquitter`.
 struct MandatDit {
     organisme: Option<String>,
     phrases: Vec<String>,
@@ -1320,6 +1324,10 @@ fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::RetourOrganisme)
 
 crate::declaration::charge! {
     /// La charge de `dpae-partie` : le mois de la boite des DPAE, et l'embauche (son salarie, son contrat).
+    ///
+    /// Ce qui est parti pour la DPAE d'une embauche : `dpae-partie`) : chaque dépôt qui la porte, test et réel, son
+    /// fichier et ses retours ; une pièce envoyée ou reçue, qui s'ouvre d'un clic ; `DpaePartie` ; `DepotParti` ;
+    /// `PieceDeLaFrise`.
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeDpaePartie {
         pub(crate) mois: Mois = crate::declaration::legendes::MOIS,
@@ -1486,6 +1494,9 @@ fn dpae_partie(ctx: &Contexte, c: ChargeDpaePartie) -> R<DpaePartie> {
 
 /// CE QUI EST PARTI POUR LA DSN D'UN MOIS (`dsn-partie`) : son echeance, le jour ou elle commence a se deposer quand il
 /// n'est pas venu, et chaque declaration du mois partie (mensuelles, signalements), test et reel, avec ses retours.
+///
+/// Ce qui est parti pour la DSN d'un mois : `dsn-partie`) : son échéance, le jour où elle se dépose, chacun de ses
+/// dépôts.
 #[derive(Debug, Serialize)]
 pub(crate) struct DsnPartie {
     phrase: Phrase,

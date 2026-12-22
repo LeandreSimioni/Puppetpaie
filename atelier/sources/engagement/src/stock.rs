@@ -270,6 +270,11 @@ impl Ecrit {
 
 /// LE BROUILLON D'UNE CARTE VALIDEE (`Ecrit::brouillon`, `rappel::Versement::brouillon`) : la carte de l'ecran de `mois`,
 /// telle qu'on l'a changee, case par case.
+///
+/// Carte d'un engagement validé qu'on modifie, pas encore écrite : son mois et sa carte, posés par-dessus l'engagement
+/// (ou le versement de rappels) qui reste validé ; l'écran la montre et la calcule à sa place, dans le mois tel qu'elle
+/// le voit, et les totaux du mois la comptent ; les autres cartes, ce qui s'écrit et ce qui part comptent l'engagement
+/// validé ; « Modifier l'engagement » l'écrit, « Annuler » l'efface.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CarteEnBrouillon {
@@ -1267,6 +1272,10 @@ impl Objet {
 /// LE DERNIER JOUR OU UN SPECTACLE EST ENGAGE : la fin la plus tardive de ses engagements (`Le`), ou un engagement
 /// paye au mois qui n'a pas encore de fin et le tient en cours (`SansFin`), ou un engagement qui le nomme et dont la fin
 /// ne se lit pas (sa nature n'est pas une que le moteur connait) : rien ne se decide de lui (`Indecis`).
+///
+/// Dernier jour engagé d'un spectacle : la fin la plus tardive des engagements actifs qui le nomment, importés compris,
+/// ou un contrat payé au mois sans fin qui le tient en cours, ou indécis quand un engagement qui le nomme ne dit pas sa
+/// fin lisible ; seul le rangement des spectacles endormis le lit, `derniers_jours_engages`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DernierJourEngage {
     Le(Jour),

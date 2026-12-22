@@ -14,6 +14,12 @@ use std::sync::{Arc, OnceLock};
 
 /// La face de paie d'une nature : aux cachets et aux heures, ou au mois. C'est aussi la population que les fichiers
 /// livres nomment (`intermittent`, `permanent` : `population`), qui se trie comme son texte.
+///
+/// Population : la face de paie d'une nature : à l'activité (l'intermittent) ou au mois (le permanent). `Activite`,
+/// `Mensuelle`, écrits `activite`, `mensuelle` dans `contrats-base.json` (`paie`), et `intermittent`, `permanent` là où
+/// les fichiers livrés nomment la population (`natures::population`) : les sections `par_nature` du barème et de ses
+/// couches, la `nature` d'un effet de seuil, la section d'une nature (`bareme`), la `nature` d'une ligne du bordereau,
+/// la `population` d'une grille des minima (absente : toutes).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Paie {
@@ -116,6 +122,14 @@ pub mod population {
 /// nommage, `atelier/reference/norme-dsn/texte/chapitre-3-structuration.txt` l. 135-149). Sa forme est celle que les
 /// tables d'usages et de formats ecrivent : `S`, deux chiffres, `.G00.`, deux chiffres, un point, trois chiffres. Elle
 /// s'ecrit et se trie comme ce texte : un objet indexe par elle s'ecrit comme quand elle en etait un.
+///
+/// Rubrique de la norme : l'identifiant d'une rubrique de la DSN, « structure, groupe, bloc, rubrique »
+/// (`S21.G00.40.021`, cahier technique, chapitre 3, règles de nommage). Que portent la rubrique d'une liste de la norme
+/// (`ListeDeLaNorme::RUBRIQUE`), les clés des tables d'usages et de formats, les `codes`, `champs`, `absents` et
+/// `interdits` d'une nature de `contrats-base.json`, la rubrique d'une case de `champs-base.json`, ce que la lecture
+/// d'une DSN garde, chaque ligne que l'écrivain pose (`dsn::Fichier::lignes`, qu'il reparcourt par bloc :
+/// `du_meme_bloc`) ; une rubrique que le moteur nomme se vérifie à la compilation (`droit::rubrique!`). Les rubriques
+/// que l'écrivain de la DSN passe à `dsn::Fichier::add` restent des littéraux.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct RubriqueDeLaNorme {
     structure: u8,
@@ -443,6 +457,9 @@ codes_fermes! {
     /// formats releve (`formats-dsn-base.json`, « P26V01 » ; `formats-dsn-p27v01-base.json`, « P27V01 »). Une version
     /// neuve se livre avec une mise a jour du logiciel ; ce que chacune declenche, `norme-dsn-base.json` le dit
     /// (`declarations::norme`).
+    //
+    // Version de la norme : la version de la norme DSN d'un fichier (S10.G00.00.006 : `P26V01`, `P27V01`). Une liste
+    // de la norme, que porte `declarations::norme::Norme` ; une DSN lue d'une version non livrée n'en a pas.
     VersionDeLaNorme, "Version de la norme", "S10.G00.00.006" {
         P26V01 = "P26V01" jusqu_a P26V01,
         P27V01 = "P27V01" depuis P27V01,
@@ -611,6 +628,10 @@ pub mod en_nombre {
 /// `X [9,23]`, CSL `(0[1-9]|[1-2][0-9]|3[0-1])(0[1-9]|1[0-2])(19|20)[0-9]{2}(0|[1-9][0-9]*)` (cahier technique DSN
 /// 2026.1, `atelier/reference/norme-dsn/texte/bloc-S20.G00.05.txt` l. 136-152 ; le meme en 2027,
 /// `texte-2027/bloc-S20.G00.05.txt` l. 132-148). Il s'ecrit et se lit `JJMMAAAA` suivi du numero.
+///
+/// Identifiant de déclaration : la déclaration qu'un annule-et-remplace ou un annule vise (S20.G00.05.006) : sa date de
+/// constitution `JJMMAAAA` et son numéro d'ordre ; que portent les options des signalements, la DSN lue, les charges
+/// des signalements.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct IdentifiantDeDeclaration {
     pub constitue_le: socle::date::Jour,

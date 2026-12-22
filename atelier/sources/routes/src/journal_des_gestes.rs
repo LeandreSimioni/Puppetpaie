@@ -46,6 +46,9 @@ charge! {
 }
 
 /// UN GESTE NOTE, une ligne de `journal/gestes.jsonl`.
+///
+/// Le journal des gestes de la compagnie : `journal-des-gestes`, `journal/gestes.jsonl`) : chaque geste qui écrit ou
+/// engage, qui l'a fait, fait ou refusé ; `Main` ; `ChargeJournal` ; `JournalDesGestes`.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct GesteNote {

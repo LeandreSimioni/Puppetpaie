@@ -196,6 +196,12 @@ charge! {
 }
 
 /// Une compagnie de l'accueil, telle qu'une tuile la montre.
+///
+/// Une compagnie de l'accueil, telle que sa tuile la montre : la charge d'un geste de l'accueil (une compagnie, une
+/// provenance, une venue, rien) ; ce que les cases des gestes de l'accueil montrent d'abord (la couleur d'une
+/// compagnie, les compagnies de la démo à garder) et ce qu'elles offrent ; la réponse d'un téléchargement de fictive,
+/// qui attend tant qu'il n'a pas fini et l'ouvre ensuite ; `ChargeDeLAccueil` ; `ValeursDeLAccueil` ; `ChoixDeLAccueil`
+/// ; `Telechargee`.
 #[derive(Debug, Serialize)]
 pub struct Tuile {
     pub id: IdDeCompagnie,

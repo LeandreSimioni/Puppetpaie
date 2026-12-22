@@ -25,6 +25,12 @@ pub fn de<P: FicheSaisie, T: Serialize + ?Sized>(t: &T) -> R<(P, Vec<FauteDeCase
 
 /// UNE FICHE QUE L'IMPORT PROPOSE : celle de l'entreprise, d'un salarie ou d'un spectacle, typee. Elle s'ecrit comme sa
 /// fiche, a plat, ses cases dans l'ordre de sa forme puis ses notes.
+///
+/// Fiche proposée : par l'import, l'une des trois, typée ; la fiche que l'import propose, de l'entreprise, d'un salarié
+/// ou d'un spectacle, typée, lue des formes des pièces par la porte d'une fiche saisie (`import::proposee::de`,
+/// `lire_cases`) ; écrite à plat comme sa fiche. Que portent une fiche de la réponse de l'import
+/// (`FicheImportee.donnees`, ses cases sans ses notes), une fiche que l'import crée (`ACreer`, avec les fautes de ses
+/// pièces, qui se redisent après son écriture tant que leur case reste vide) ou complète (`ACompleter`).
 #[derive(Debug, Clone, PartialEq)]
 pub enum FicheProposee {
     Entreprise(ChampsEntreprise),

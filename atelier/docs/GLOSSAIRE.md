@@ -1,0 +1,1241 @@
+# Le glossaire
+
+**Une notion, un type ; une façon d'écrire n'est pas un type** : elle se dit dans la forme du fichier qui la porte (la
+DSN, le journal, la saisie, l'UTC du filet), et son lecteur rend le type de la notion. Un type neuf entre dans
+ce glossaire dans le lot qui le crée ; la relecture à l'arrivée y cherche le doublon. Des notions, pas des fonctions. Les chemins sont relatifs à `atelier/sources/`.
+« À unifier (#419) » : le code a encore plusieurs types pour la notion, le type nommé est la cible. « À créer
+(#419) » : la notion circule encore en `String` ou entier nu.
+
+**Typer, c'est qu'une notion porte son type de bout en bout ; envelopper n'est pas typer.** Une grandeur ne s'ouvre en
+nombre nu qu'au socle, à ses portes : l'écriture ou la lecture d'un fichier ou d'une norme (`socle::grandeurs::ecrit`,
+`lu`, `socle::texte`) ; hors du socle, le décimal ne se nomme pas (seul le socle prend `rust_decimal`, et `num`, `d28`,
+`grandeurs::decimal`, `du_decimal` lui sont internes) et un `as` entre nombres ne se fait qu'à une porte. Le calcul se
+fait par les opérations des grandeurs (`socle/src/grandeurs.rs`), et une opération qui manque s'y ajoute. Un nombre lu d'un fichier se lit tout de suite en sa grandeur. Les champs d'un `Jour` ne s'ouvrent
+pas. Un état ne se code pas en booléens quand il a son type. Les formes d'un fichier, les charges et réponses d'une
+route et les types techniques ne sont pas des notions : ils n'ont pas de ligne ici, mais leurs champs portent les types
+des notions. **Ne sont pas des notions** : un compte (« combien de… », `usize`) ; les notes d'une forme (`NonLue`). Une
+phrase dite aux gens est une `Phrase` (« phrase » ci-dessous) ; celles qui sont encore des `String` sont le dernier
+chantier (#419). Ni un texte tapé dans une charge (`socle::forme::TexteDit`, jamais vide), ni le libellé court de
+l'écran qu'une fiche écrit en constante (`routes::affiche::Affiche`) ne sont une phrase composée : ce sont une saisie et
+un libellé, chacun sa forme.
+
+**Une ligne par notion, courte** : son nom, son type, où il est déclaré. Ce qu'elle veut dire, ses écritures et ses pièges se
+lisent au-dessus du type, dans le code.
+
+## Les notions que le typage (#419) unifie ou crée
+
+| notion | son type | déclaré dans |
+|---|---|---|
+| phrase dite aux gens | `Phrase` | `Phrase` dans `socle/src/texte.rs` |
+
+## Le temps
+
+| notion | son type | déclaré dans |
+|---|---|---|
+| instant | `Moment` | `socle/src/paris.rs` |
+| instant ou jour | `InstantOuJour` | `socle/src/paris.rs` |
+| jour | `Jour` | `socle/src/date.rs` |
+| date tapée qui peut taire son année | `DateOuJourEtMois` | `socle/src/date.rs` |
+| mois | `Mois` | `socle/src/mois.rs` |
+| mois de l'année | `MoisDeLAnnee` | `socle/src/mois.rs` |
+| mois ou jour | `MoisOuJour` | `socle/src/mois.rs` |
+| année | `Annee` | `socle/src/mois.rs` |
+| rang d'un numéro dans la suite de son année | `RangDansLAnnee` | `socle/src/mois.rs` |
+| période | `Periode` | `socle/src/date.rs` |
+| période demandée | `PeriodeDemandee` | `socle/src/mois.rs` |
+| période ouverte | `PeriodeOuverte` | `socle/src/date.rs` |
+| durée de droit | `Duree<EnJours>`, `Duree<EnMois>` | `socle/src/date.rs` |
+| jour de la semaine | `JourDeLaSemaine` | `socle/src/date.rs` |
+| semaine d'un calendrier | `Semaine` | `socle/src/date.rs` |
+| jours ouvrés, jours ouvrables | `JoursOuvres`, `JoursOuvrables` | `socle/src/date.rs` |
+| jour que la loi rend chômé | `JourChomeDeDroit` | `droit/src/feries.rs` |
+| jour d'une fête dans l'année | `QuandDUneFete` | `socle/src/feries.rs` |
+| heure du jour | `HeureDuJour` | `socle/src/paris.rs` |
+| délai en heures, dimanches et jours fériés non compris | `DelaiEnHeures` | `socle/src/paris.rs` |
+| délai d'une obligation | `declarations::obligations::Delai`, `declarations::obligations::AvecLaMensuelle` | `declarations/src/obligations.rs` |
+| ancienneté, âge | `Anciennete` | `socle/src/date.rs` |
+| durée mesurée | `std::time::Duration` | la bibliothèque standard |
+| ce qu'un geste compte | `socle::compteurs::Compteur`, `socle::compteurs::Etape`, `socle::compteurs::Compteurs`, `socle::compteurs::CalculDUnePaie`, `socle::compteurs::GesteEntier` | `socle/src/compteurs.rs` |
+| décalage d'un fuseau sur l'UTC | `DecalageSurUtc` | `socle/src/paris.rs` |
+| date mal écrite d'une zone | `DateMalEcrite` | `socle/src/piece.rs` |
+
+## L'argent et les quantités
+
+| notion | son type | déclaré dans |
+|---|---|---|
+| montant | `Montant` | `socle/src/grandeurs.rs` |
+| mois de salaire | `MoisDeSalaire` | `socle/src/grandeurs.rs` |
+| taux | `Taux` | `socle/src/grandeurs.rs` |
+| minutes | `Minutes` | `socle/src/grandeurs.rs` |
+| quantité | `Heures`, `Cachets`, `Jours`, `Services`, `Semaines`, `Unites` | `socle/src/grandeurs.rs` |
+| heures par unité | `HeuresParUnite` | `socle/src/grandeurs.rs` |
+| heures du mois | `Heures` | `socle/src/grandeurs.rs` |
+| grandeur non nulle | `NonNul<G>` | `socle/src/grandeurs.rs` |
+| grandeur plus grande que zéro | `StrictementPositif<G>` | `socle/src/grandeurs.rs` |
+| jours par semaine | `JoursParSemaine` | `socle/src/grandeurs.rs` |
+| nombre du certificat Congés Spectacles | `NombreDuCertificat` | `documents/src/conges_spectacles.rs` |
+| quantité d'une ligne de paie | `QuantiteDeLigne` | `engagement/src/ligne.rs` |
+| jour d'une ligne de paie qui dit ce qu'il porte | `JourDeLigne` | `engagement/src/ligne.rs` |
+| taux d'une ligne de paie | `TauxDeLigne` | `engagement/src/ligne.rs` |
+| rappel de salaire | `engagement::ligne::RappelDeSalaire` | `engagement/src/ligne.rs` |
+| cotisations d'un rappel de salaire | `engagement::rappel::RappelCotise` | `engagement/src/rappel.rs` |
+| mois rappelé | `engagement::ligne::MoisRappele` | `engagement/src/ligne.rs` |
+| versement de rappels | `engagement::rappel::Versement` | `engagement/src/rappel.rs` |
+| versement de rappels validé | `engagement::rappel::VersementDeRappels` | `engagement/src/rappel.rs` |
+| porteur de rappels de salaire d'un mois | `engagement::paies::PorteurDeRappels` | `engagement/src/paies.rs` |
+| mois qu'un rappel de salaire d'une carte peut corriger, tels que la route du mois les rend | `routes::mois::MoisARappeler` | `routes/src/mois.rs` |
+| carte d'un versement de rappels | `engagement::etats::CarteDeVersement` | `engagement/src/etats.rs` |
+| correction due d'un versement de rappels | `engagement::etats::VersementACorriger` | `engagement/src/etats.rs` |
+| ce qu'un virement verse | `documents::etats_paie::AVerser` | `documents/src/etats_paie.rs` |
+| contrat fini d'une carte de versement de rappels | `routes::etapes::ContratFini` | `routes/src/etapes.rs` |
+| part de ce qu'une DSN a déclaré pour le contrat d'une correction | `declarations::dsn::PartDeclaree` | `declarations/src/dsn.rs` |
+| effectif, un nombre de personnes, éventuellement moyen | `Effectif` | `socle/src/grandeurs.rs` |
+| mesure d'activité | `MesureDActivite` | `declarations/src/dsn.rs` |
+| quotité d'un contrat | `QuotiteDuContrat` | `droit/src/natures.rs` |
+| durée du travail imprimée | `Heures` | `socle/src/grandeurs.rs` |
+| quotité et son plafond | `QuotitePlafonnee` | `droit/src/natures.rs` |
+| paiement d'une ligne de paie | `PaiementDeLigne` | `engagement/src/ligne.rs` |
+| décompte de la part du mois | `DecompteDuMois` | `droit/src/periodes.rs` |
+| coefficient | `Coefficient` | `socle/src/grandeurs.rs` |
+| montant unitaire | `MontantUnitaire` | `socle/src/grandeurs.rs` |
+| montant en devise | `MontantEnDevise` | `socle/src/grandeurs.rs` |
+| taux de change | `TauxDeChange` | `socle/src/grandeurs.rs` |
+| heures en plus d'un mois, réparties par majoration | `droit::heures_en_plus::Reparties`, ses `Palier` | `droit/src/heures_en_plus.rs`, `socle/src/grandeurs.rs` |
+| base d'une ligne de cotisation, valeur d'une assiette d'une paie | `BaseDeCotisation` | `engagement/src/calcul.rs` |
+| signe d'une grandeur | `Signe` | `socle/src/grandeurs.rs` |
+| plafond de la sécurité sociale d'une année | `Pss` | `droit/src/plafond.rs` |
+| taille d'un fichier | `Octets` | `socle/src/grandeurs.rs` |
+| écart en octets dans un fichier lu | `EcartEnOctets` | `socle/src/grandeurs.rs` |
+| nombre écrit | la grandeur elle-même, lue tapée à la porte | `socle/src/grandeurs.rs` |
+| nombre lu | pas une notion | `socle/src/forme.rs`, `socle/src/piece.rs` |
+| rang dans une grille numérotée de 1 à N | `RangDansUneGrille<N>` | `socle/src/grandeurs.rs` |
+| suite qui tourne au fil des jours | `SuiteQuiTourne<T>` | `socle/src/grandeurs.rs` |
+| décalage dans une suite qui tourne | `DecalageDansUneSuite` | `socle/src/grandeurs.rs` |
+| entier d'un petit langage d'un fichier | `socle::texte::EntierEcrit` | `socle/src/texte.rs` |
+| rotation d'une page d'un PDF | `fabrique_pdf::inspection::Rotation` | `fabrique-pdf/src/inspection.rs` |
+
+## Les identifiants
+
+| notion | son type | déclaré dans |
+|---|---|---|
+| NIR | `droit::fiche::Nir` | `droit/src/fiche.rs` |
+| NTT | `Ntt` | `declarations/src/ntt.rs` |
+| identifiant d'un individu | `IdentifiantDIndividu` | `declarations/src/ntt.rs` |
+| individu que les DSN lues déclarent, d'une DSN à l'autre | `import::dsn_aem::IndividuDesDsn` | `import/src/dsn_aem.rs` |
+| identité déclarée d'une personne | `IdentiteDeclaree` | `declarations/src/identite.rs` |
+| date de naissance déclarée | `NaissanceDeclaree` | `declarations/src/identite.rs` |
+| employeur lu d'une pièce | `EmployeurLu` | `declarations/src/identite.rs` |
+| nom déclaré | `NomDeclare`, `PrenomDeclare` | `droit/src/fiche.rs` |
+| nom d'usage d'un salarié | `NomDUsage` | `droit/src/fiche.rs` |
+| case d'identité | `CaseDIdentite` | `declarations/src/changements_individu.rs` |
+| SIREN, NIC, SIRET | `Siren`, `Nic`, `Siret` | `droit/src/fiche.rs` |
+| entreprise des pièces que la compagnie dit être, quand les pièces de l'import en portent plusieurs et que rien d'autre ne le dit | `EntrepriseChoisie` | `routes/src/import.rs` |
+| IBAN, BIC | `Iban`, `Bic` | `droit/src/fiche.rs` |
+| numéro de contrat | `NumeroContrat` | `engagement/src/numeros.rs` |
+| numéro d'engagement | `NumeroDEngagement` | `engagement/src/numero_d_engagement.rs` |
+| adresse d'une carte | `AdresseDeLaCarte` | `engagement/src/stock.rs` |
+| sorte d'une carte de l'écran d'un mois | `SorteDeCarte` | `engagement/src/stock.rs` |
+| mois à relire, que porte à part le refus d'un geste qui désigne ce que l'écran du mois montrait et que le mois n'a plus tel quel | `engagement::stock::MoisARelire` | `engagement/src/stock.rs` |
+| carte d'un mois qui ne se lit pas, dont la ligne refuse, ou dont la modification ne se lit pas | `engagement::stock::CarteRefusee` | `engagement/src/stock.rs` |
+| carte à refaire | `engagement::stock::ARefaire` | `engagement/src/stock.rs` |
+| ce qu'une forme lue en partie a perdu | `socle::forme::Perdu` | `socle/src/forme.rs` |
+| lignes d'un mois | `routes::etapes::LignesDuMois` | `routes/src/etapes.rs` |
+| carte d'un mois sans ligne, avec son refus, pour elle seule | `routes::etapes::LigneRefusee` | `routes/src/etapes.rs` |
+| ce que les étapes du mois lisent d'une carte en saisie, sans rien calculer | `routes::etapes::LuParLesEtapes` | `routes/src/etapes.rs` |
+| DPAE à faire | `routes::etapes::EmbauchesADeclarer` | `routes/src/etapes.rs` |
+| mois déclaré et corrigé depuis | `declarations::changements_contrat::MoisCorrige` | `declarations/src/changements_contrat.rs` |
+| engagements non actifs d'un mois tels que l'écran les lit | `routes::etapes::NonActifsDuMois` | `routes/src/etapes.rs` |
+| cartes importées d'un mois | `import::mois::CartesImportees` | `import/src/mois.rs` |
+| mois avec les brouillons de ses cartes validées | `routes::mois::BrouillonsDuMois` | `routes/src/mois.rs` |
+| ancienneté qu'une validation pose sur la fiche de son salarié | `routes::fiches::AncienneteAPoser` | `routes/src/fiches.rs` |
+| cartes de l'écran d'un mois | `engagement::etats::CartesDeLEcran` | `engagement/src/etats.rs` |
+| numéros de contrat déjà pris d'une année | `engagement::numeros::Pris` | `engagement/src/numeros.rs` |
+| clé d'une paie versée | `CleDePaieVersee` | `engagement/src/importe.rs` |
+| numéro de bulletin | `NumeroDeBulletin` | `engagement/src/numeros.rs` |
+| numéro d'un certificat Congés Spectacles | `NumeroDeCertificat` | `engagement/src/numeros.rs` |
+| numéro d'un avenant au contrat | `NumeroDAvenant` | `engagement/src/numeros.rs` |
+| rang d'une ligne parmi celles de sa carte | `RangDeLigne` | `engagement/src/ligne.rs` |
+| rang d'un engagement dans l'écran de son mois | `RangDansLeMois` | `engagement/src/saisie.rs` |
+| place où un engagement est écrit | `PlaceEcrite` | `engagement/src/stock.rs` |
+| rang d'une ligne dans son état | `RangDansLEtat` | `documents/src/tableaux_export.rs` |
+| numéro d'une écriture comptable | `NumeroDEcriture` | `documents/src/etats_compta.rs` |
+| version d'un engagement | `VersionDeLEngagement` | `engagement/src/stock.rs` |
+| numéro d'objet spectacle | `NumeroObjetSpectacle` | `droit/src/fiche.rs` |
+| IDCC | `Idcc` | `droit/src/fiche.rs` |
+| identifiant d'organisme | `IdentifiantDOrganisme` | `droit/src/organismes.rs` |
+| référence d'un contrat chez l'organisme | `ReferenceDeContrat` | `droit/src/organismes.rs` |
+| contrats saisis chez les organismes | `Saisies` | `droit/src/organismes.rs` |
+| référence d'une adhésion | `ReferenceDAdhesion` | `droit/src/organismes.rs` |
+| code caisse | `CodeCaisse` | `droit/src/organismes.rs` |
+| salarié | `IdSalarie` | `droit/src/contexte.rs` |
+| salarié désigné | `SalarieDesigne` | `droit/src/contexte.rs` |
+| spectacle | `IdSpectacle` | `droit/src/contexte.rs` |
+| compagnie | `IdDeCompagnie` | `compagnie/src/installation.rs` |
+| dossier rattaché | `DossierRattache` | `compagnie/src/installation.rs` |
+| boîte du poste | `BoiteDuPoste` | `compagnie/src/problemes.rs` |
+| couleur d'une compagnie | `CouleurDeCompagnie` | `compagnie/src/installation.rs` |
+| PCS-ESE | `CodePcsEse` | `droit/src/fiche.rs` |
+| code emploi déclaré | `CodeEmploiFt` | `droit/src/fiche.rs` |
+| matricule | `Matricule` | `droit/src/fiche.rs` |
+| licence | du texte | — |
+| nationalité déclarée | `CodeNationalite` | `droit/src/fiche.rs` |
+| code NAF, code postal | `CodeNaf`, `CodePostal`, `CodePostalDuSalarie` | `droit/src/fiche.rs` |
+| pays | `CodePays` | `socle/src/pays.rs` |
+| pays de résidence hors du système postal français | `PaysHorsDuSystemePostal` | `socle/src/pays.rs` |
+| adresse d'un salarié hors du système postal français | `ResidenceALEtranger`, `CodeDeDistributionALEtranger` | `droit/src/fiche.rs` |
+| où habite un salarié | `Residence` | `droit/src/fiche.rs` |
+| domicile fiscal d'un salarié, en France ou hors de France | `DomicileFiscal` | `droit/src/fiche.rs` |
+| retenue à la source d'un salarié domicilié hors de France | `RetenueALaSource` | `droit/src/fiche.rs` |
+| lieu de mission | `LieuDeMission` | `droit/src/missions.rs` |
+| territoire hors métropole d'une ligne de frais | `TerritoireHorsMetropole` | `engagement/src/ligne.rs` |
+| palier de l'affectation sur un même lieu de travail | `PalierDAffectation` | `engagement/src/ligne.rs` |
+| entrées de la limite des frais | `EntreesDesFrais` | `engagement/src/lib.rs` |
+| ce qu'une ligne de frais à limite lit hors d'elle au jour de sa limite | `AuJourDesFrais` | `engagement/src/lib.rs` |
+| limites d'exonération des frais qu'un barème porte à un jour | `LimitesDuBareme` | `engagement/src/lib.rs` |
+| lieu déjà écrit qui ressemble à ce qu'on tape | `LieuQuiRessemble` | `engagement/src/affectation.rs` |
+| monnaie | `CodeMonnaie` | `droit/src/missions.rs` |
+| ce que le salarié a eu gratuitement un jour à l'étranger | `Gratuites`, `RepasOfferts` | `droit/src/missions.rs` |
+| commune | `CodeInsee` | `droit/src/fiche.rs` |
+| courriel | `Courriel` | `droit/src/fiche.rs` |
+| code de demande | `CodeDeDemande` | `documents/src/fiche_questionnaire.rs` |
+| numéro Congés Spectacles d'un salarié, ou qu'il n'en a pas | `NumeroCongesSpectacles` | `droit/src/fiche.rs` |
+| question de « Remplir ma fiche » | `Question`, `QuestionDeclaree`, `FormeDeReponse` | `documents/src/fiche_questionnaire.rs` |
+| réponse « je n'en ai pas » qu'une question de « Remplir ma fiche » propose | `AucunPropose` | `documents/src/fiche_questionnaire.rs` |
+| formulaire publié de « Remplir ma fiche » | `FormulairePublie` | `documents/src/fiche_questionnaire.rs` |
+| communes publiées de « Remplir ma fiche » | `CommunesPubliees` | `documents/src/fiche_questionnaire.rs` |
+| communes de naissance publiées de « Remplir ma fiche » | `NaissancesPubliees` | `documents/src/fiche_questionnaire.rs` |
+| lien de « Remplir ma fiche » | `LienDeFiche` | `documents/src/fiche_questionnaire.rs` |
+| exemple chiffré de la déduction forfaitaire | `ExempleDfs` | `documents/src/fiche_questionnaire.rs` |
+| réponse à une question | `Reponse`, `ReponseLue`, `FicheDesReponses` | `documents/src/fiche_questionnaire.rs` |
+| identifiant de courriel | `IdDeCourriel` | `envois/src/envoi.rs` |
+| courriel envoyé | `envois::envoi::Message<Pour>` | `envois/src/envoi.rs` |
+| expéditeur d'un courriel lu | `envois::courriel_lecture::Expediteur` | `envois/src/courriel_lecture.rs` |
+| version du logiciel | `compagnie::maj::VersionDuLogiciel` | `compagnie/src/maj.rs` |
+| version de la forme du coffre | `compagnie::coffre::VersionDuCoffre` | `compagnie/src/coffre.rs` |
+| ce qu'un fichier scellé par le coffre | `compagnie::coffre::Deprotege` | `compagnie/src/coffre.rs` |
+| paramètres de la dérivation du mot de passe du logiciel | `compagnie::coffre::ParametresDuCoffre` | `compagnie/src/coffre.rs` |
+| qui ouvre le coffre d'une compagnie, donc le seul mot de passe du logiciel qu'elle accepte | `compagnie::demande::QuiOuvre` | `compagnie/src/demande.rs` |
+| demande du mot de passe du logiciel | `compagnie::demande::DemandeDuMotDePasse` | `compagnie/src/demande.rs` |
+| échec d'une mise à jour | `EchecDeMiseAJour` | `compagnie/src/maj.rs` |
+| ce que l'éditeur apprend d'une mise à jour qui n'aboutit pas | `EchecPourLEditeur` | `compagnie/src/maj.rs` |
+| catalogue des fictives d'une version | `CatalogueDesFictives`, `FictiveDuCatalogue` | `compagnie/src/installation.rs` |
+| ce qu'un clic demande d'une fictive livrée | `DemandeDeFictive` | `compagnie/src/maj.rs` |
+| avancement d'une fictive qui se télécharge | `AvancementDesFictives` | `compagnie/src/maj.rs` |
+| numéro du ticket qui suit un retour chez l'éditeur | `NumeroDeTicket` | `compagnie/src/editeur.rs` |
+| système | `Systeme` | `compagnie/src/maj.rs` |
+| clé d'archive | `CleDArchive` | `compagnie/src/maj.rs` |
+| lieu où tourne une installation | `LieuDuLogiciel` | `compagnie/src/demo.rs` |
+| conditions d'utilisation, lues dans la page du site | `ConditionsDUtilisation` | `routes/src/accueil/conditions.rs` |
+| version des conditions d'utilisation | `VersionDesConditions` | `routes/src/accueil/conditions.rs` |
+| acceptation des conditions par une installation | `AcceptationDesConditions` | `routes/src/accueil/conditions.rs` |
+| porte d'un dépôt chez un organisme | `envois::branchement::Porte` | `envois/src/branchement.rs` |
+| dépôt ouvert le jour réel de la machine | `envois::branchement::AuJourDuJour` | `envois/src/branchement.rs` |
+| escalier d'une route qui va à un organisme | `routes::guichet::Escalier` | `routes/src/guichet.rs` |
+| ce que la porte sert d'une route | `Service` | `routes/src/lib.rs` |
+| ce qu'une compagnie au monde va chercher à la boîte d'un organisme | `ALaBoite`, `Rapporte` | `envois/src/releve_retours.rs` |
+| la relève en deux temps, la seule forme d'un geste qui va chercher la réponse d'un organisme | `routes::guichet::AChercher`, `ApresLaBoite` | `routes/src/guichet.rs` |
+| ce que l'aller a lu de la liste d'une plate-forme | `PlageListee`, `PieceRatee` | `envois/src/releve_retours.rs` |
+| numéro d'ordre d'un signalement tel qu'il arrive à la marche qui l'écrit | `OrdreDuSignalement` | `routes/src/imprevus.rs` |
+| ce que le passage de l'ouverture fait, décidé sur ce que sa marche lit | `DecisionDuPassage`, `LesCanaux`, `RetoursAChercher`, `RetoursDesCanaux` | `routes/src/gestes/ouverture.rs` |
+| un dépôt parti que sa phrase attend | `Parti` | `routes/src/depots.rs` |
+| marque qu'une marche pose sur ce qu'elle décide et que les marches d'après finissent | `routes::guichet::Marque`, `Marquable`, `Registre`, `EnCours` | `routes/src/guichet.rs` |
+| lettre au guichet | `routes::guichet::AuGuichet`, `DeclarationAuGuichet` | `routes/src/guichet.rs` |
+| garde de l'horloge | `routes::horloge::HorlogeFictive` | `routes/src/horloge.rs` |
+| ce que la marche qui poste rend | `Preparation`, `Postee`, `Agrafee` | `routes/src/gestes/depot_acte.rs` |
+| demandes de taux de PAS qui partent l'une après l'autre | `Demandes`, `routes::gestes::depot_acte::DemandeEcrite`, `Ensuite`, `TourDuDepot` | `routes/src/gestes/depot_acte.rs` |
+| lettre d'un dépôt, telle que la préparation l'a décidée | `envois::depot_acte::LettreDeDepot` | `envois/src/depot_acte.rs` |
+| ce que la ligne du journal dira d'un dépôt, accepté ou refusé | `envois::depot_acte::DetailDuDepot` | `envois/src/depot_acte.rs` |
+| sorte d'une copie | `SorteDeCopie` | `compagnie/src/installation.rs` |
+| clé d'incident | `CleDIncident` | `compagnie/src/incidents.rs` |
+| canal d'un incident de la page | `CanalDeLaPage` | `compagnie/src/incidents.rs` |
+| témoin de la séance d'une fenêtre | `Temoin` | `compagnie/src/fermeture.rs` |
+| ce que la fenêtre sait du témoin d'une séance d'avant | `TemoinLu` | `compagnie/src/fermeture.rs` |
+| ce qu'un incident déjà parti a été revu sur le poste depuis son départ, dans le délai d'un doublon compté depuis ce départ | `DepuisLeDepart` | `compagnie/src/incidents.rs` |
+| la configuration du signalement d'un poste | `ConfigDiagnostic` | `compagnie/src/incidents.rs` |
+| origine d'un appel | `OrigineDeLAppel` | `compagnie/src/diagnostic.rs` |
+| numéro de poste | `NumeroDePoste` | `compagnie/src/incidents.rs` |
+| signal de vie d'un poste | `compagnie::signal_de_vie::BilanDeVie` | `compagnie/src/signal_de_vie.rs` |
+| origine de l'identité du poste | `OrigineDeLIdentite` | `compagnie/src/editeur.rs` |
+| secret | `Secret` | `socle/src/secret.rs` |
+| numéro de retour | `NumeroDeRetour` | `compagnie/src/editeur.rs` |
+| identifiant d'un message | `IdDeMessage` | `compagnie/src/problemes.rs` |
+| numéro d'un message de l'éditeur | `NumeroDeMessage` | `compagnie/src/editeur.rs` |
+| message de l'éditeur à un poste | `MessageDeLEditeur`, `MessageDit` | `compagnie/src/problemes.rs`, `routes/src/messages.rs` |
+| le chrono des problèmes réglés | `ChronoDesProblemes` | `compagnie/src/editeur.rs`, `compagnie/src/problemes.rs` |
+| étiquette de caviardage | `EtiquetteDeCaviardage` | `compagnie/src/incidents.rs` |
+| identifiant de la DILA | `IdDila` | `droit/src/dila.rs` |
+| identifiant d'un article de LEGI | `Legiarti` | `droit/src/dila.rs` |
+| identifiant d'un article de KALI, un article de convention | `Kaliarti` | `droit/src/dila.rs` |
+| article d'un code sur Légifrance, que la source d'une valeur cite | `ArticleDeLegifrance` | `droit/src/dila.rs` |
+| numéro d'un article de code | `ArticleDeCode` | `droit/src/dila.rs` |
+| code de loi dont une source cite un article, sous le nom de l'entrepôt LEGI | `CodeDeLoi` | `droit/src/dila.rs` |
+| livraison de la DILA | `LivraisonDila` | `atelier/src/releve/entrepot_dila.rs` |
+| trou dans les livraisons de LEGI | `TrouAvantLesServies` | `atelier/src/releve/codes.rs` |
+| état d'un texte de la DILA | `EtatDuTexteDila` | `droit/src/dila.rs` |
+| type d'une capture | `TypeDeCapture` | `compagnie/src/problemes.rs` |
+| rubrique de la norme | `RubriqueDeLaNorme` | `droit/src/natures.rs` |
+| comment une valeur écrite dans une déclaration se lit | `FormeEnClair` | `declarations/src/formats.rs` |
+| bloc de la norme DSN | `BlocDeLaNorme` | `droit/src/natures.rs` |
+| rangée d'une déclaration en clair | `RangeeEnClair` | `declarations/src/en_clair.rs` |
+| zone du dessin d'enregistrement de la DPAE | `ZoneDuDessin` | `declarations/src/dpae.rs` |
+| nom de fichier | `NomDeFichier` | `socle/src/fichiers.rs` |
+| chemin relatif | `CheminRelatif` | `socle/src/fichiers.rs` |
+| nom d'un fichier d'export | `documents::etats_paie::NomDExport` | `documents/src/etats_paie.rs` |
+| chemin d'un texte déposé | `droit::source::CheminDepose` | `droit/src/source.rs` |
+| texte qu'une source cite | `droit::source::TexteCite` | `droit/src/source.rs` |
+| dossier de la sauvegarde dans le Drive | `compagnie::sauvegarde::DossierDuDrive` | `compagnie/src/sauvegarde.rs` |
+| identité d'une compagnie sur le Drive | `compagnie::sauvegarde::IdentiteSurLeDrive` | `compagnie/src/sauvegarde.rs` |
+| marque du dossier d'une compagnie dans le Drive | `envois::drive::MarqueDuDossier` | `envois/src/drive.rs` |
+| poste nommé sur le Drive | `compagnie::sauvegarde::PosteSurLeDrive` | `compagnie/src/sauvegarde.rs` |
+| main sur le Drive d'une compagnie | `compagnie::sauvegarde::LaMain` | `compagnie/src/sauvegarde.rs` |
+| ce poste n'a pas la main | `compagnie::sauvegarde::SansLaMain` | `compagnie/src/sauvegarde.rs` |
+| geste « Prendre la main » que le bandeau propose à côté de ce qui persiste de la sauvegarde | `routes::veille::PrendreLaMain` | `routes/src/veille.rs` |
+| Drive lu, que le moteur garde pour la session de la compagnie | `routes::drive::DriveLu` | `routes/src/drive.rs` |
+| ce qui tient une compagnie ouverte | `routes::enveloppe::LacherLaCompagnie` | `routes/src/enveloppe.rs` |
+| récupération du Drive par « Prendre la main » quand un autre poste tient la main | `compagnie::recuperation::Recuperation` | `compagnie/src/recuperation.rs` |
+| main sur le dossier du Drive qu'une reprise allée au bout garde | `compagnie::restauration::MainDeLaReprise` | `compagnie/src/restauration.rs` |
+| sous-dossier du Drive | `envois::drive::SousDossier` | `envois/src/drive.rs` |
+| dossier du Drive demandé par son identifiant | `envois::drive::DossierEnPlace` | `envois/src/drive.rs` |
+| dossier sous la racine du Drive, tel que la vue le montre | `compagnie::sur_le_drive::DossierVu` | `compagnie/src/sur_le_drive.rs` |
+| fichiers d'un dossier du Drive, par nom, homonymes compris | `envois::drive::FichiersDuDossier` | `envois/src/drive.rs` |
+| corbeille du Drive, à part du client | `envois::drive::Corbeille` | `envois/src/drive.rs` |
+| reprise du Drive pas finie sur ce poste | `compagnie::restauration::RepriseEnCours` | `compagnie/src/restauration.rs` |
+| geste d'un écran de la reprise du Drive | `GesteDeLaReprise` | `routes/src/accueil/drive.rs` |
+| geste de l'écran du Drive d'une compagnie | `GesteDuDrive` | `routes/src/drive.rs` |
+| provenance du coffre d'une compagnie restaurée | `compagnie::restauration::OrigineDuCoffre` | `compagnie/src/restauration.rs` |
+| ce que la page fait de la réponse d'un geste | `ApresLeGeste` | `routes/src/ecran.rs` |
+| un geste qui n'a pas fini et se refait, avec son délai | `Attente` | `routes/src/ecran.rs` |
+| ce qu'on attend d'un dépôt pas encore tranché | `routes::depots::AttenteDuRetour`, `routes::depots::SuiviDuRetour` | `routes/src/depots.rs` |
+| déplacement du logiciel demandé, qui attend de partir | `compagnie::deplacement::Demande` | `compagnie/src/deplacement.rs` |
+| ce que la vérification d'un déplacement conclut | `compagnie::deplacement::Verdict` | `compagnie/src/deplacement.rs` |
+| déplacement du logiciel en cours | `compagnie::deplacement::DeplacementEnCours` | `compagnie/src/deplacement.rs` |
+| étape d'un déplacement en cours | `compagnie::deplacement::Etape` | `compagnie/src/deplacement.rs` |
+| charge du déplacement du logiciel | `ChargeDeplacer` | `routes/src/accueil/deplacement.rs` |
+| ce que rend « rendre le logiciel portable » | `LogicielPortable` | `routes/src/accueil/deplacement.rs` |
+| ce qu'un déplacement en cours est pour une installation | `compagnie::deplacement::Ici` | `compagnie/src/deplacement.rs` |
+| issue d'un déplacement | `compagnie::deplacement::Issue` | `compagnie/src/deplacement.rs` |
+| dernier déplacement du logiciel, ou la fin de celui qui vient de se faire | `compagnie::deplacement::Dernier` | `compagnie/src/deplacement.rs` |
+| geste de l'écran « où est le logiciel » | `VersLeDossier` | `routes/src/accueil/deplacement.rs` |
+| sorte d'une erreur de Google pour un fichier demandé | `envois::drive::SorteDErreur` | `envois/src/drive.rs` |
+| pourquoi une restauration s'est arrêtée en route | `compagnie::restauration::ArretDeLaRestauration` | `compagnie/src/restauration.rs` |
+| verrou d'une restauration du Drive sur un dossier | `compagnie::restauration::VerrouDeRestauration` | `compagnie/src/restauration.rs` |
+| entrée mise de côté au tri d'un import | `import::tri::MiseDeCote` | `import/src/tri.rs` |
+| raison d'une mise de côté | `import::tri::RaisonDeMiseDeCote` | `import/src/tri.rs` |
+| titre d'un contrat que PuppetPaie fabrique | `documents::contrat_ecrit::TitreDeContrat` | `documents/src/contrat_ecrit.rs` |
+| clé de dépôt du banc | `routes::scenario::CleDeDepot` | `routes/src/scenario.rs` |
+| fichier d'une pièce du banc | `routes::scenario::FichierDeLaPiece` | `routes/src/scenario.rs` |
+| geste joué par le rejeu et ce qu'il a pris | `routes::scenario::GesteRejoue` | `routes/src/scenario.rs` |
+| temps d'une sorte de geste au rejeu | `routes::scenario::TempsDUneSorte` | `routes/src/scenario.rs` |
+| ce que joue un geste du scénario | `routes::scenario::CeQueJoueLeGeste` | `routes/src/scenario.rs` |
+| différence entre deux formes écrites | `socle::ecriture::Difference` | `socle/src/ecriture.rs` |
+| une valeur rendue sans ses cases vides | `socle::ecriture::SansLesVides` | `socle/src/ecriture.rs` |
+| empreinte | `Empreinte` | `socle/src/fichiers.rs` |
+| empreinte d'une saisie | `EmpreinteDeSaisie` | `socle/src/fichiers.rs` |
+| empreinte courte | `EmpreinteCourte` | `socle/src/fichiers.rs` |
+| empreinte MD5 | `EmpreinteMd5` | `envois/src/drive.rs` |
+| identifiant de flux | `IdDeFlux` | `envois/src/retours.rs` |
+| identifiant d'un envoi | `IdDEnvoi` | `envois/src/journal.rs` |
+| nature d'un retour | `NatureDuRetour` | `envois/src/retours.rs` |
+| identifiant d'un retour | `IdDuRetour` | `envois/src/retours.rs` |
+| clé d'un retour | `CleDuRetour` | `envois/src/retours.rs` |
+| format d'une pièce de retour | `FormatDuRetour` | `envois/src/retours.rs` |
+| pièce de retour qui ne se lit pas | `PieceIllisible` | `envois/src/retours.rs` |
+| type d'une information collective | `TypeDInformationCollective` | `envois/src/retours.rs` |
+| genre d'un retour métier OC | `GenreDeRetourOc` | `envois/src/retours.rs` |
+| canal des retours | `CanalDesRetours` | `envois/src/releve_retours.rs` |
+| ce que Google dit de son erreur par sa raison, lue à la porte | `RaisonDeGoogle` | `envois/src/drive.rs` |
+| sorte d'un refus de la boîte courriel | `SorteDeRefusDeLaBoite` | `envois/src/courriel.rs` |
+| serveurs d'une boîte courriel | `Serveurs` | `envois/src/courriel.rs` |
+| les serveurs qui valent pour une adresse de boîte courriel | `ServeursDeLaBoite` | `compagnie/src/boite.rs` |
+| messagerie dont la page d'aide est déposée | `Messagerie` | `compagnie/src/boite.rs` |
+| ce qu'une messagerie dit du mot de passe d'un logiciel de messagerie, avec sa source | `MotDePasseDeLaMessagerie` | `compagnie/src/boite.rs` |
+| une demande de la page dans un onglet du navigateur, sans serveur | `DemandeDeLOnglet` | `moteur/src/interface/onglet.rs` |
+| ce que fait « choisir un dossier », un geste de la fenêtre | `moteur::interface::ChoisirUnDossier` | `moteur/src/interface/mod.rs` |
+| l'écran partagé avec l'agent | `routes::mcp::GesteALEcran`, `moteur::interface::EcranPartage`, `moteur::interface::GestePris`, `routes::mcp::GestePasFait` | `routes/src/mcp.rs`, `moteur/src/interface/mod.rs`, `routes/src/enveloppe.rs` |
+| le canal du mot de passe d'une route que l'agent fait servir hors de la fenêtre | `compagnie::demande::ParLaFenetre` | `compagnie/src/demande.rs` |
+| ce qui arrête un envoi SMTP | `ArretDeLEnvoi` | `envois/src/courriel.rs` |
+| ce qu'on faisait quand un organisme ou Google a mal répondu | `CeQuOnFaisait` | `envois/src/transport.rs` |
+| plage d'un relevé des retours | `PlageDuReleve` | `envois/src/releve_retours.rs` |
+| jusqu'où le dernier relevé complet a lu | `ReleveComplet` | `envois/src/releve_retours.rs` |
+| cadence d'un service de recherche | `Cadence` | `envois/src/releve_retours.rs` |
+| étape d'une ouverture et ce qu'elle a duré | `EtapeMesuree` | `routes/src/gestes/ouverture.rs` |
+| plate-forme de net-entreprises | `EnvironnementNetEntreprises` | `envois/src/releve_retours.rs` |
+| ce qu'une relève a à dire | `ADire` | `envois/src/suites.rs` |
+| verdict | `Verdict` | `envois/src/retours.rs` |
+| compte rendu d'un test de dépôt | `CompteRenduDuTest` | `envois/src/retours.rs` |
+| statut d'un retour | `StatutDuRetour` | `envois/src/retours.rs` |
+| catégorie d'une anomalie | `CategorieDAnomalie` | `envois/src/retours.rs` |
+| type d'un rapport de dépôt | `TypeDeRapport` | `envois/src/retours.rs` |
+| codes d'un compte rendu | huit listes de codes, nommées dans le détail | `envois/src/retours.rs` |
+| type d'un paramètre NEOReS | `TypeDeParametreNeores` | `droit/src/contexte.rs` |
+| identifiant Drive | `IdDrive` | `envois/src/drive.rs` |
+| adresse | `Url` | `socle/src/garde_reseau.rs` |
+| un POST du module que l'hôte du navigateur fait vers le filet | `DemandeALHote` | `socle/src/garde_reseau.rs` |
+| l'archive d'une fictive que le moteur de l'onglet demande à l'hôte du navigateur de télécharger, et le dossier où la déballer | `ATelecharger` | `compagnie/src/maj.rs` |
+| un envoi parti en fond, dans la fenêtre | `EnvoiEnFond` | `routes/src/envois_en_fond.rs` |
+| où un envoi parti en fond se dit, en plus du bandeau | `PlaceDeLEnvoi` | `routes/src/envois_en_fond.rs` |
+| ce qu'un envoi parti en fond emporte de son étape, nommé au départ | `CeQuiPartDeLEtape` | `routes/src/envois_en_fond.rs` |
+| ce que les envois en fond disent d'un mois à sa lecture | `EnvoisDuMois` | `routes/src/envois_en_fond.rs` |
+| les envois partis en fond d'une compagnie, que la fenêtre garde | `EnvoisEnFond` | `routes/src/envois_en_fond.rs` |
+| numéro d'un envoi parti en fond | `NumeroDEnvoi` | `routes/src/envois_en_fond.rs` |
+| où en est le mois, le cadre sous lui | `OuEnEstLeMois` | `routes/src/etapes.rs` |
+| étape d'un passage de la veille, telle que l'ouverture l'écrit en y entrant | `routes::gestes::ouverture::Etape` | `routes/src/gestes/ouverture.rs` |
+| où en est le passage de la veille, que la page relit chaque seconde | `EtapeDeLaVeille` | `moteur/src/interface/veille.rs` |
+| sauvegarde qui suit un geste | `SauvegardeQuiSuit` | `routes/src/veille.rs` |
+| dépôt des mises à jour | `DepotDesMisesAJour` | `compagnie/src/maj.rs` |
+| version de la norme | `VersionDeLaNorme` | `droit/src/natures.rs` |
+| fraction | `Fraction` | `droit/src/natures.rs` |
+| numéro d'ordre | `NumeroDOrdre` | `droit/src/natures.rs` |
+| identifiant de déclaration | `IdentifiantDeDeclaration` | `droit/src/natures.rs` |
+| code risque AT/MP | `CodeRisqueAt` | `droit/src/bareme.rs` |
+| groupe d'un risque AT/MP en Alsace-Moselle | `GroupeAlsaceMoselle` | `droit/src/bareme.rs` |
+| code Urssaf de la DPAE | `CodeUrssafDpae` | `declarations/src/urssaf.rs` |
+| code du service de santé au travail | `CodeMedecine` | `droit/src/fiche.rs` |
+| identifiant d'un service de prévention et de santé au travail | `IdentifiantSpst` | `droit/src/fiche.rs` |
+| identifiant du taux de PAS | `IdentifiantDuTauxPas` | `droit/src/pas.rs` |
+| clé d'un contrat d'organisme | `CleDeContrat` | `droit/src/organismes.rs` |
+| accord de salaires | `AccordDeSalaires` | `droit/src/minima.rs` |
+| classe d'un échec noté | `ClasseNotee` | `socle/src/echec.rs` |
+| case d'une saisie qu'un refus nomme | `CaseDeLaSaisie` | `socle/src/echec.rs` |
+| saisie lue en douceur | `SaisieDouce` | `socle/src/forme.rs` |
+| ce qui s'écarte de la charge de `droits-des-pieces`, en phrases qui disent quoi taper, sous chaque case et chaque rangée, et le rang envoyé de chaque rangée gardée | `Ecartees` | `routes/src/accueil/droits_des_pieces.rs` |
+
+## Le métier
+
+| notion | son type | déclaré dans |
+|---|---|---|
+| engagement | `Engagement` | `engagement/src/lib.rs` |
+| contrat | aucun type | — |
+| contrat déclaré ou attesté | `ContratDeclare` | — |
+| acte d'un contrat parti | `envois::ligne::ActeDuContrat` | `envois/src/ligne.rs` |
+| ce qu'est un papier parti parmi ceux de son contrat, la seule clé qui le place | `envois::ligne::PieceDuContrat` | `envois/src/ligne.rs` |
+| question d'un papier imprimé qui attend et se refait | `routes::contrats::QuestionDuPapier` | `routes/src/contrats.rs`, `routes/src/ecran.rs` |
+| contrats du mois dans la boîte des contrats | `routes::contrats::ContratASigner` | `routes/src/contrats.rs` |
+| papier noté signé ou pas signé | `routes::contrats::PapierVise` | `routes/src/contrats.rs` |
+| les versions d'un contrat | `routes::contrats::ChargeVersions` | `routes/src/contrats.rs` |
+| ce qui est parti pour la DPAE d'une embauche | `routes::historique_mois::ChargeDpaePartie` | `routes/src/historique_mois.rs` |
+| ce qui est parti pour la DSN d'un mois | `routes::historique_mois::DsnPartie` | `routes/src/historique_mois.rs` |
+| une lecture d'un salarié pour un mois | `routes::etapes::ChargeDuSalarieDuMois` | `routes/src/etapes.rs` |
+| les documents d'un salarié partis pour un mois | `routes::historique_mois::FriseDesDocuments` | `routes/src/historique_mois.rs` |
+| le journal des gestes de la compagnie | `routes::journal_des_gestes::GesteNote` | `routes/src/journal_des_gestes.rs` |
+| boîte des documents à envoyer | `routes::documents::ChargeEnvoiApercu` | `routes/src/documents.rs` |
+| bulletin d'une paie validée, regardé sans rien envoyer | `routes::documents::BulletinVu` | `routes/src/documents.rs` |
+| bulletin en clair d'une paie | `documents::bulletin::RangeeDuBulletin` | `documents/src/bulletin.rs` |
+| détail des cotisations d'une paie, celui de l'annexe du modèle complet et du bulletin en clair | `documents::bulletin::RangeeDuDetail` | `documents/src/bulletin.rs` |
+| papier qui partirait, regardé avant l'envoi | `routes::contrats::ChargePapier` | `routes/src/contrats.rs` |
+| état des papiers à signer d'un engagement | `engagement::etats::EtatDesPapiers` | `engagement/src/etats.rs` |
+| ce qu'il reste à faire signer d'un engagement | `engagement::etats::AFaire` | `engagement/src/etats.rs` |
+| papier parti à signer | `engagement::departs::Papier` | `engagement/src/departs.rs` |
+| papiers dont la décision attend la réponse | `envois::etats::PapiersQuiAttendent` | `envois/src/etats.rs` |
+| acte qu'une case exige | `declarations::champs::ActeExigeant` | `declarations/src/champs.rs` |
+| marqueur | `droit::marqueurs::Marqueur` | `droit/src/marqueurs.rs` |
+| modèle de contrat choisi | `IdDeModele` | `engagement/src/carte.rs` |
+| carte que le calcul lit | `CarteLue`, `LectureDesCartes`, `PourLaComparaison` | `engagement/src/carte.rs`, `engagement/src/lib.rs`, `engagement/src/ecarts.rs` |
+| fait qui ouvre une case de la carte | `FaitQuiOuvre` | `engagement/src/carte.rs` |
+| fait de la fin qu'un motif appelle | `droit::permanents::FaitDeRupture` | `droit/src/permanents.rs` |
+| brut d'un mois du salaire de référence d'une indemnité de fin de contrat | `droit::permanents::BrutDuMoisDeReference` | `droit/src/permanents.rs` |
+| carte d'un engagement telle que la route la rend | `routes::mois::CarteRendue` | `routes/src/mois.rs` |
+| ce qu'une carte montre tant que l'aperçu n'a pas rendu sa paie | `routes::mois::CasesDeLaSaisie` | `routes/src/mois.rs` |
+| ligne de paie d'une carte telle que la route la rend | `routes::mois::LigneRendue` | `routes/src/mois.rs` |
+| mots de la boîte du montant visé, autour de sa case et de la liste de ce qui se vise | `routes::mois::MotsDeLaVisee` | `routes/src/mois.rs` |
+| une ligne de la boîte qui date le changement d'une fiche | `routes::fiches::ecriture::LigneADater` | `routes/src/fiches/ecriture.rs` |
+| faute qui empêche les lignes d'une carte de se rendre en entier, dite une fois sur la carte | `routes::mois::FauteDesLignes` | `routes/src/mois.rs` |
+| ce qui se vise d'une paie | `engagement::viser::Cible` | `engagement/src/viser.rs` |
+| montant qui se vise, d'où l'on part | `routes::mois::Depart` | `routes/src/mois.rs` |
+| ce que la visée d'un montant a trouvé | `routes::mois::Trouve` | `routes/src/mois.rs` |
+| montant que la carte montre sous ses cases | `routes::mois::MontantDeLaCarte` | `routes/src/mois.rs` |
+| détail des jours du mois d'une ligne | `routes::mois::ParJour` | `routes/src/mois.rs` |
+| clé d'une ligne au pied de son détail, la case telle que la route la rend | `routes::mois::CleAuPied` | `routes/src/mois.rs` |
+| titre d'une colonne du détail des jours | `routes::mois::TeteDuDetail` | `routes/src/mois.rs` |
+| d'où vient une rubrique, sous le « i » de sa ligne | `routes::ouverture::DOuVientLaRubrique` | `routes/src/ouverture.rs` |
+| ce qu'une compagnie lit du fondement d'une valeur | `droit::source::PassagesLus` | `droit/src/source.rs` |
+| une aide et sa référence, sous un « i » | `engagement::ligne::AideCitee` | `engagement/src/ligne.rs` |
+| l'aide d'une ligne, sous son « i » | `engagement::ligne::Aide` | `engagement/src/ligne.rs` |
+| aide d'une ligne d'une carte, à son rang | `routes::mois::AideDeLigne` | `routes/src/mois.rs` |
+| rangée d'un jour d'une ligne, dans son détail | `routes::mois::JourRendu` | `routes/src/mois.rs` |
+| geste d'une carte sur ses lignes tel que la route le rend | `routes::mois::GesteSurLesLignes`, `routes::mois::GestesDesLignes` | `routes/src/mois.rs` |
+| case d'un jour sous une colonne du détail | `routes::mois::CaseDuDetail` | `routes/src/mois.rs` |
+| case qu'un jour coche, telle que la route la rend | `routes::mois::CaseCocheeRendue` | `routes/src/mois.rs` |
+| ligne que le moteur pose sous une ligne de la carte | `routes::mois::LignePosee` | `routes/src/mois.rs` |
+| ce que lit une case d'une ligne de paie | `routes::ouverture::CeQueLitUneCase` | `routes/src/ouverture.rs` |
+| colonne fixe des lignes d'une carte | `routes::ouverture::ColonneDeLigne` | `routes/src/ouverture.rs` |
+| ce que compte une unité d'un frais à limite, celle de sa limite | `engagement::UniteDUnFrais` | `engagement/src/lib.rs` |
+| case cochée, d'une ligne | `engagement::ligne::CaseCochee`, `CaseCocheeEcrite` | `engagement/src/ligne.rs` |
+| majoration des heures d'une journée de grande amplitude qu'une annexe fixe, une par annexe avec son texte | `droit::clauses::AmplitudeJournaliere` | `droit/src/clauses.rs` |
+| pause qu'une journée de travail impose | `droit::clauses::PauseDuJour` | `droit/src/clauses.rs` |
+| heures supplémentaires de la semaine civile qu'une annexe fixe à ses techniciens, quel que soit leur contrat, une par annexe avec son texte | `droit::clauses::HeuresSupplementairesDeLaSemaine` | `droit/src/clauses.rs` |
+| délai de l'avenant écrit qu'une convention fixe après l'accord des parties | `droit::clauses::AvenantEcrit` | `droit/src/clauses.rs` |
+| heures supplémentaires de la loi | `droit::permanents::HeuresSupplementaires` | `droit/src/permanents.rs` |
+| heures supplémentaires de la semaine d'une carte, telles que le moteur les pose | `engagement::heures_en_plus::DeLaSemaine` | `engagement/src/heures_en_plus.rs` |
+| paie de la semaine d'un salarié, telle que le décompte de ses heures supplémentaires la désigne et range ses heures un même jour | `engagement::heures_en_plus::PaieDeLaSemaine`, `engagement::heures_en_plus::Apport` | `engagement/src/heures_en_plus.rs` |
+| jour des lignes d'une carte | `engagement::amplitude::JourDeTravail` | `engagement/src/amplitude.rs` |
+| case d'un jour d'une ligne | `routes::mois::CaseDuJour` | `routes/src/mois.rs` |
+| carte proposée à un autre salarié | `routes::mois::CarteProposee` | `routes/src/mois.rs` |
+| carte d'un engagement validé qu'on modifie, pas encore écrite | `engagement::stock::CarteEnBrouillon` | `engagement/src/stock.rs` |
+| carte validée de l'écran, que `enregistrer-saisie` change par son brouillon | `routes::mois::CarteValidee` | `routes/src/mois.rs` |
+| carte validée que l'aperçu montre par son brouillon | `routes::mois::CarteModifiee` | `routes/src/mois.rs` |
+| brouillons de cartes validées qu'un mois prend | `routes::mois::Brouillons` | `routes/src/mois.rs` |
+| fiche telle que la route la rend, telle qu'on la saisit | `routes::fiches::FicheRendue` | `routes/src/fiches/rendue.rs` |
+| case ouverte d'une fiche telle que la route la rend | `routes::fiches::CaseDeLaFiche` | `routes/src/fiches/rendue.rs` |
+| une lecture qu'une case fait avec les cases de son écran | `routes::fiches::LectureDeLaCase` | `routes/src/fiches/rendue.rs` |
+| écran qu'une route rend tel qu'on le voit et le saisit | `routes::ecran::EcranRendu` | `routes/src/ecran.rs` |
+| rubriques propres à la compagnie | `droit::catalogue::RubriquesDeLaCompagnie` | `droit/src/catalogue.rs` |
+| rubriques que la compagnie passe sous la barre de la liste d'une ligne | `engagement::proposees::RubriquesSousLaBarre` | `engagement/src/proposees.rs` |
+| ligne de la page « Plan comptable » | `documents::plan_comptable::LigneDuPlan`, `documents::plan_comptable::SectionDuPlan`, `documents::plan_comptable::ComptesDeLaLigne`, `documents::plan_comptable::LigneMontree`, `documents::plan_comptable::ComptesSaisis` | `documents/src/plan_comptable.rs` |
+| plan comptable que la compagnie écrit | `documents::plan_comptable::PlanDeLaCompagnie` | `documents/src/plan_comptable.rs` |
+| organisme qui encaisse un montant de cotisation | `droit::organismes::CleDOrganisme` | `droit/src/organismes.rs` |
+| organisme que la DSN ne paie pas | `droit::organismes::OrganismeHorsDsn` | `droit/src/organismes.rs` |
+| cotisation de la DSN qui paie une ligne du bulletin | `droit::forme_bareme::CotisationDsn` | `droit/src/forme_bareme.rs` |
+| composant d'une part patronale que plusieurs organismes encaissent | `droit::forme_bareme::ComposantAUnOrganisme` | `droit/src/forme_bareme.rs` |
+| contribution qu'une ligne d'une paie regroupe | `engagement::encaissements::ContributionDeLaLigne` | `engagement/src/encaissements.rs` |
+| ce qu'un organisme encaisse d'une ligne d'une paie | `engagement::encaissements::PartEncaissee` | `engagement/src/encaissements.rs` |
+| ce qui est à répartir sur une période, dit en peu de phrases | `engagement::encaissements::ARepartir` | `engagement/src/encaissements.rs` |
+| geste qui enregistre les cases d'un écran rendu | `routes::ecran::EnregistrerLEcran` | `routes/src/ecran.rs` |
+| colonne d'un tableau qu'une route rend à l'écran | `socle::ecran::ColonneRendue` | `socle/src/ecran.rs` |
+| tableau qu'une route rend à l'écran | `socle::ecran::TableauRendu` | `socle/src/ecran.rs` |
+| fichier que le logiciel vient d'écrire, tel que sa boîte le propose | `socle::ecran::FichierEcrit` | `socle/src/ecran.rs` |
+| fichier écrit avec un autre, dans le même dossier, que la boîte de l'autre propose | `socle::ecran::FichierJoint` | `socle/src/ecran.rs` |
+| ce que le dossier de salariés écrit, et donc ce qu'on en fait | `RangementDuDossier` | `routes/src/dossier_salarie.rs` |
+| un fichier pour tous | `UnFichierPourTous` | `routes/src/dossier_salarie.rs` |
+| un fichier par salarié, le sien | `UnFichierParSalarie` | `routes/src/dossier_salarie.rs` |
+| rangée d'un tableau qu'une route rend à l'écran | `socle::ecran::RangeeRendue`, `socle::ecran::SorteDeRangee` | `socle/src/ecran.rs` |
+| rangées qui se saisissent dans un tableau rendu | `socle::ecran::SaisieDuTableau` | `socle/src/ecran.rs` |
+| ce que le lecteur des AEM déposées dit d'un fichier du dossier lu | `import::dsn_aem::NoteDUneAem` | `import/src/dsn_aem.rs` |
+| ce qui manque à une AEM lue dans un PDF pour attester un contrat | `import::aem_lu::ManqueDUneAem` | `import/src/aem_lu.rs` |
+| pièce en image de l'écran des droits d'un intermittent, du dossier d'import, ou contrat en image de la relecture des contrats, lue hors du moteur | `import::lu_sur_image::PieceLueSurImage`, `PageLueSurImage`, `MotLuSurImage`, `MotsDeLaPiece` | `import/src/lu_sur_image.rs` |
+| lecture d'un dossier de pièces, la même pour `droits-des-pieces` et pour l'import | `importation::lecture::PourQui`, `LectureDuDossier`, `LectureDUnFichier`, `PdfLu`, `PdfOuvert` | `routes/src/importation/lecture.rs` |
+| sorte d'image qu'est un fichier posé hors d'un PDF | `importation::lecture::ImageDUnePage` | `routes/src/importation/lecture.rs` |
+| fichier du lecteur des pièces en image que la fenêtre sert sous `/lecture/` | `importation::lecteur::FichierDuLecteur` | `routes/src/importation/lecteur.rs` |
+| ce que fait le geste « Lire les pièces scannées » de l'import avant d'appeler sa route | `import::LectureDesImages`, `PieceALire` | `routes/src/import.rs` |
+| ce que donne une page lue sur une image dans `droits-des-pieces` | `LectureDUneImage` | `routes/src/accueil/droits_des_pieces.rs` |
+| mot reconnu sur l'image d'une page, que le lecteur des bulletins lit comme un mot d'un PDF | `import::bulletin_lu::MotSurImage` | `import/src/bulletin_lu.rs` |
+| ce qu'est la page que lit le lecteur des bulletins | `Support` | `import/src/bulletin_lu.rs` |
+| ce qu'une page lue sur une image apporte aux droits | `import::bulletin_lu::ValeursDUneImage` | `import/src/bulletin_lu.rs` |
+| paie des pièces que la personne dit dans `droits-des-pieces` | `CorrectionDUnePaie` | `routes/src/accueil/droits_des_pieces.rs` |
+| rangées déjà lues qui se corrigent dans un tableau rendu | `socle::ecran::CorrectionDuTableau` | `socle/src/ecran.rs` |
+| pièce déposée sur l'écran des droits d'un intermittent, en une ligne | `PieceDite` | `routes/src/accueil/droits_des_pieces.rs` |
+| les pièces d'une personne prises au guichet de l'écran des droits | `Guichet` | `routes/src/accueil/droits_des_pieces.rs` |
+| la relecture des contrats déposés dans `mes-contrats/` | `ContratDit` | `routes/src/accueil/relecture_des_contrats.rs` |
+| la simulation d'une paie d'un intermittent, sans compagnie | `ChargeSimulerUnePaie` | `routes/src/accueil/simulation.rs` |
+| bloc de l'écran des droits d'un intermittent, dans l'ordre que la route `droits-des-pieces` lui donne | `BlocDesDroits` | `routes/src/accueil/droits_des_pieces.rs` |
+| quand, sur une carte fermée | `socle::ecran::QuandDeLaCarte` | `socle/src/ecran.rs` |
+| carte fermée d'une paie importée | `ResumeDeLaCarte` | `import/src/mois.rs` |
+| pastille d'un acte d'une carte importée | `PastilleDeLaCarte` | `import/src/mois.rs` |
+| case d'une carte importée, en lecture | `CaseLue` | `import/src/mois.rs` |
+| spectacle d'une carte importée, par la seule règle du spectacle d'une paie importée | `SpectacleDeLaCarte` | `import/src/mois.rs` |
+| boîte qui saisit un imprévu, telle qu'une lecture la rend pour les faits déjà dits | `SaisieDUnImprevu` | `routes/src/imprevus.rs` |
+| contrat qu'un imprévu en saisie suspend, tel que sa boîte le traite | `ContratDeLaSaisie` | `routes/src/imprevus.rs` |
+| où renvoie un bouton d'une fiche rendue | `routes::fiches::RenvoiDeLaFiche` | `routes/src/fiches/rendue.rs` |
+| ce que les cases d'un geste de l'en-tête d'une fiche montrent d'abord | `routes::fiches::ValeursDeLaDemande` | `routes/src/fiches/rendue.rs` |
+| charge d'une route qui ne prend rien, ou d'un geste dont les cases font toute la charge | `routes::SansCharge` | `routes/src/lib.rs` |
+| ce que le moteur sait de plus sur les cases d'une fiche qu'on saisit | `routes::fiches::Completer` | `routes/src/fiches/rendue.rs` |
+| listes que la fiche d'un salarié offre, lues une fois par réponse | `routes::fiches::ListesDuSalarie` | `routes/src/fiches/rendue.rs` |
+| complémentaire santé d'un salarié au mois telle que sa fiche la fait dire | `routes::fiches::SanteDuSalarie` | `routes/src/fiches/rendue.rs` |
+| niveau de garantie de la complémentaire santé que le barème du jour offre | `routes::ouverture::NiveauDeSante` | `routes/src/ouverture.rs` |
+| choix d'une liste qu'une route rend | `routes::ouverture::Choix` | `routes/src/ouverture.rs` |
+| liste longue | `routes::liste::ListeLongue` | `routes/src/liste.rs` |
+| case dont les choix sont une liste longue | `routes::liste::CaseALaListe` | `routes/src/liste.rs` |
+| mots communs de la page | `routes::catalogue::MotsDeLaPage` | `routes/src/catalogue.rs`, `routes/src/ouverture.rs` |
+| route au plan | `routes::catalogue::RouteAuPlan` | `routes/src/catalogue.rs` |
+| bandeau de la page | `routes::ouverture::BandeauDeLaPage` | `routes/src/ouverture.rs` |
+| ce que la configuration dit d'elle-même | `routes::ouverture::ConfigurationDeLaPage` | `routes/src/ouverture.rs` |
+| case de texte libre qui se propose pendant qu'on tape | `routes::propositions::TexteAPropositions` | `routes/src/propositions.rs` |
+| document qu'une route nomme pour qu'on le regarde | `routes::ouverture::DocumentMontre` | `routes/src/ouverture.rs` |
+| la façon dont les cases d'un écran rendu se montrent, une seule à la fois | `routes::ecran::DispositionDesCases` | `routes/src/ecran.rs` |
+| cases d'un écran rendu qui sont une liste de choses pareilles, montrées en tableau | `routes::ecran::ListeEnTableau` | `routes/src/ecran.rs` |
+| ce qui se lit replié sous un écran rendu | `routes::ecran::Depliant` | `routes/src/ecran.rs` |
+| lecture qui rend une pièce d'un écran | `routes::ecran::LectureDUnePiece` | `routes/src/ecran.rs` |
+| pièce de l'écran d'un mois | `routes::etat_garde::SorteDePieceDuMois` | `routes/src/etat_garde.rs` |
+| routes que les cartes d'un mois appellent, que rend `saisie` | `routes::mois::RoutesDesCartes` | `routes/src/mois.rs` |
+| trousse des cartes d'un mois | `routes::mois::TrousseDesCartes` | `routes/src/mois.rs` |
+| ce qui dessine une carte ouverte, le même chaque mois | `routes::ouverture::CasesDesCartes` | `routes/src/ouverture.rs` |
+| bouton « Un problème, une idée ? » tel que l'ouverture le rend | `routes::filet::BoutonDuFilet` | `routes/src/filet.rs` |
+| portes de la page | `routes::catalogue::PortesDeLaPage` | `routes/src/catalogue.rs` |
+| groupe des portes hors du chemin simple de la Configuration | `routes::catalogue::GroupeDesPortes` | `routes/src/catalogue.rs` |
+| ce que la page fait d'une action | `routes::etapes::CeQueFaitLAction` | `routes/src/etapes.rs` |
+| charge qui lit les imprévus d'un salarié, telle que sa fiche la rend | `routes::imprevus::ImprevusDUnSalarie` | `routes/src/imprevus.rs` |
+| ce qui s’insère dans le texte qu’on écrit sur un écran rendu | `routes::ecran::AInserer` | `routes/src/ecran.rs` |
+| rang d'un écran qu'une route rend | `routes::ecran::RangDeLEcran` | `routes/src/ecran.rs` |
+| liste longue d'un écran | `routes::ecran::RangDeLEcran::les_autres` | `routes/src/ecran.rs` |
+| la charge de l'écran de l'Historique | `routes::historique::ChargeDeLEcran` | `routes/src/historique.rs` |
+| tuile d'un écran qu'une route rend | `routes::ecran::TuileDeLEcran` | `routes/src/ecran.rs` |
+| d'où vient une compagnie qu'on ajoute | `Provenance` | `routes/src/accueil/ajout.rs` |
+| une compagnie de l'accueil, telle que sa tuile la montre | `Tuile` | `routes/src/accueil.rs` |
+| ce qu'un écran ouvre à côté de lui sans rien écrire | `routes::ecran::AOuvrir` | `routes/src/ecran.rs` |
+| une valeur d'une fiche telle que la recherche la fouille | `Trouvable` | `routes/src/ouverture/liste_des_fiches.rs` |
+| la liste des salariés ou des spectacles, telle que sa route la rend | `ListeDesFiches` | `routes/src/ouverture/liste_des_fiches.rs`, `routes/src/ouverture.rs` |
+| dossier qu'un rang dit, et le bouton qui l'ouvre dans l'explorateur du poste | `routes::ecran::DossierDuRang` | `routes/src/ecran.rs` |
+| question qui confirme un dossier choisi dans le sélecteur du système | `routes::imprevus::QuestionDuDossier` | `routes/src/imprevus.rs` |
+| ce qu'un arrêt pour accident du travail ou de trajet dit à son récapitulatif, à recopier dans la déclaration d'accident | `documents::recapitulatif_accident::AccidentDit` | `documents/src/recapitulatif_accident.rs` |
+| ce qui est parti d'un imprévu, lu une fois pour son résumé | `CeQuiEnEstParti` | `routes/src/imprevus.rs` |
+| obligation due d'un arrêt, dans ce qui est dû du mois | `RangDu` | `routes/src/imprevus.rs` |
+| avertissement d'un retrait d'engagement dont un envoi est parti | `Avertissement` | `routes/src/engagement.rs` |
+| ce qu'un imprévu qu'on vient d'enregistrer appelle encore | `GesteDeRoute<Designe>` | `routes/src/imprevus.rs` |
+| partie d'une case de fiche faite de cases, ou de chaque rangée d'une liste | `routes::fiches::PartieDeLaFiche` | `routes/src/fiches/rendue.rs` |
+| largeur d'une case de fiche à l'écran | `declarations::champs::Largeur` | `declarations/src/champs.rs` |
+| case qui ne s'ouvre que si une autre est trop longue | `declarations::champs::PlusLong` | `declarations/src/champs.rs` |
+| case à cocher fermée pour l'instant, et pourquoi | `declarations::champs::CaseFermee` | `declarations/src/champs.rs` |
+| en-tête d'une fiche rendue | `routes::fiches::EnteteDeLaFiche` | `routes/src/fiches/rendue.rs` |
+| coût d'une fiche sur une année, tel que l'en-tête de la fiche le lit | `CoutDUneFiche` | `routes/src/fiches.rs` |
+| droits d'un salarié tels que sa fiche les lit dessous | `ConseilsDuSalarie` | `routes/src/gestes/conseils.rs` |
+| ce que la suppression de la compagnie dit et demande, tel que l'en-tête de la fiche Employeur le met dans son geste | `CeQuOnSupprime` | `routes/src/accueil/suppression.rs` |
+| pré-remplissage d'une carte | `routes::mois::Prerempli` | `routes/src/mois.rs` |
+| ce qu'une ligne neuve d'une rubrique prend | `routes::mois::LignePreremplie`, `routes::mois::LignesPreremplies` | `routes/src/mois.rs` |
+| rubriques que la compagnie emploie dans ses paies, et combien de lignes portent chacune | `engagement::proposees::RubriquesDesPaies` | `engagement/src/proposees.rs` |
+| fin du contrat telle que la route la rend | `routes::mois::FinDuContrat` | `routes/src/mois.rs` |
+| ce que le moteur sait d'un engagement pour rendre sa carte | `routes::mois::CeQueLeMoteurSait` | `routes/src/mois.rs` |
+| ce que le contrat écrit d'un engagement appelle sur sa carte | `routes::mois::ContratAppelle` | `routes/src/mois.rs` |
+| partie d'une valeur faite de parties | `routes::catalogue::Partie` | `routes/src/catalogue.rs` |
+| clé gardée d'une carte ou d'une ligne | aucun type | `engagement/src/saisie.rs`, `engagement/src/ligne.rs` |
+| clé portée d'une carte | aucun type | `engagement/src/saisie.rs` |
+| saisie d'un engagement telle qu'une installation l'a écrite | `SaisieEcrite` | `engagement/src/stock.rs` |
+| avis de la paie | `engagement::Avis` | `engagement/src/lib.rs` |
+| avenant d'un engagement | `engagement::stock::Avenant` | `engagement/src/stock.rs` |
+| dernier jour engagé d'un spectacle | `engagement::stock::DernierJourEngage` | `engagement/src/stock.rs` |
+| stock des engagements d'une compagnie | `engagement::stock::Stock` | `engagement/src/stock.rs` |
+| ouverture d'une case | `engagement::carte::Ouverture` | `engagement/src/carte.rs` |
+| geste sur les lignes d'une carte, que le moteur fait sur elles telles qu'elles sont | `engagement::carte::GesteDeLigne`, `engagement::carte::AucunGeste` | `engagement/src/carte.rs` |
+| ce qu'une ligne neuve d'une rubrique prend sur une carte | `engagement::carte::LignesNeuves` | `engagement/src/carte.rs` |
+| place d'une case ouverte | `PlaceDeLaCase` | `engagement/src/carte.rs` |
+| case ouverte pour un engagement | `CaseOuverte` | `engagement/src/carte.rs` |
+| modèle du bulletin | `ModeleBulletin` | `droit/src/fiche.rs` |
+| véhicule personnel, sur la fiche d'un salarié | `VehiculePersonnel` | `droit/src/fiche.rs` |
+| puissance administrative d'un véhicule, par les tranches du barème kilométrique | `PuissanceAdministrative` | `droit/src/fiche.rs` |
+| catégorie d'un document | `documents::CategorieDeDocument` | `documents/src/lib.rs` |
+| sorte d'une pièce produite | `documents::SorteDePieceProduite` | `documents/src/lib.rs` |
+| pièce d'un mois | `documents::PieceDuMois` | `documents/src/lib.rs` |
+| fichier que le journal nomme | `documents::FichierDuJournal` | `documents/src/lib.rs` |
+| rangement d'une pièce produite | `documents::Rangement` | `documents/src/lib.rs` |
+| dossier hors d'un mois | `documents::DossierHorsDuMois` | `documents/src/lib.rs` |
+| dossier d'un mois | `documents::DossierDuMois` | `documents/src/lib.rs` |
+| sorties d'un mois | `documents::sorties_du_mois::SortiesDuMois` | `documents/src/sorties_du_mois.rs` |
+| fichier d'un mois clos que l'archive de son exercice ne porte pas | `documents::sorties_du_mois::PasDansLArchive` | `documents/src/sorties_du_mois.rs` |
+| exercices clos de la compagnie | `documents::sorties_du_mois::Exercices` | `documents/src/sorties_du_mois.rs` |
+| dossier de travail | `documents::DossierDeTravail` | `documents/src/lib.rs` |
+| rubrique de l'Historique | `RubriqueDeLHistorique` | `routes/src/historique_mois.rs` |
+| mandat SEPA à acquitter, dit sous son retour dans l'Historique | `MandatDit` | `routes/src/historique_mois.rs` |
+| état d'export | `EtatDExport` | `documents/src/plan_comptable.rs` |
+| besoin d'export | `BesoinDExport` | `documents/src/plan_comptable.rs` |
+| libellé court d'un compte ou d'un journal, sous ce qu'il nomme et sa clé | `CleDUnLibelle` | `routes/src/libelles_courts.rs` |
+| courriels qu'un geste envoie, et qu'une compagnie fictive montre après lui | `CircuitDesCourriels` | `routes/src/imprevus.rs` |
+| format d'export | `FormatDExport` | `documents/src/plan_comptable.rs` |
+| regroupement d'un état | `RegroupementDEtat` | `documents/src/plan_comptable.rs` |
+| logiciel du comptable | `LogicielComptable` | `documents/src/plan_comptable.rs` |
+| période d'export | `PeriodeDExport` | `documents/src/plan_comptable.rs` |
+| sens de la page A4 d'un état au PDF | `OrientationDeLaPage` | `documents/src/tableaux_export.rs` |
+| colonne d'un état | `ColonneDEtat` | `documents/src/tableaux_export.rs` |
+| motif d'un virement de salaire | `MotifDeVirement` | `documents/src/motif_de_virement.rs` |
+| virement du fichier pour la banque | `VirementPourLaBanque` | `documents/src/virement_sepa.rs` |
+| fichier de virements pour la banque d'un mois | `RemiseDeVirements` | `documents/src/virement_sepa.rs` |
+| code journal | `CodeJournal` | `documents/src/ecritures_comptables.rs` |
+| numéro de compte | `NumeroDeCompte` | `documents/src/ecritures_comptables.rs` |
+| ce qu'une paie | `PartsDuJournal` | `documents/src/ecritures_comptables.rs` |
+| avertissement d'un état, avec la case à remplir que porte le refus qu'il reprend | `AvertissementSitue` | `documents/src/tableaux_export.rs` |
+| cumul de lignes du livre de paie | `CumulDuLivre` | `documents/src/etats_paie.rs` |
+| somme d'un montant du livre sur des lignes | `SommeDuLivre` | `documents/src/etats_paie.rs` |
+| total d'un compte sur les écritures d'une période | `TotalDuCompte` | `documents/src/etats_compta.rs` |
+| poste analytique | `PosteAnalytique` | `documents/src/ecritures_comptables.rs` |
+| code analytique d'un spectacle | `CodeAnalytique` | `droit/src/fiche.rs` |
+| formalité d'une DPAE | `declarations::dpae::FormaliteDpae` | `declarations/src/dpae.rs` |
+| code retour d'une DPAE | `declarations::dpae::CodeRetourDpae` | `declarations/src/dpae.rs` |
+| état d'une personne déclarée par DPAE | `declarations::dpae::EtatDeLaDpae` | `declarations/src/dpae.rs` |
+| dossier d'une DPAE | `declarations::dpae::DossierDpae` | `declarations/src/dpae.rs` |
+| code retour du lot | `declarations::dpae::CodeRetourDuLot` | `declarations/src/dpae.rs` |
+| type de contrat de la DPAE | `TypeContratDpae` | `droit/src/natures.rs` |
+| lieu d'une obligation hors DSN | `declarations::obligations::LieuHorsDsn` | `declarations/src/obligations.rs` |
+| origine du retour d'un contrat | `envois::ligne::OrigineDuRetourDeContrat` | `envois/src/ligne.rs` |
+| paie calculée d'un engagement | `engagement::calcul::Paie` | `engagement/src/calcul.rs` |
+| paie d'un mois importé | `engagement::importe::PaieImportee` | `engagement/src/importe.rs` |
+| paie du mois qu'un état lit | `engagement::etats::PaieDuMois` | `engagement/src/etats.rs` |
+| ce qu'un mois a versé et déclaré, que lit chaque état | `engagement::etats::VersesDuMois` | `engagement/src/etats.rs` |
+| écart qu'une DSN porte d'un mois d'avant | `engagement::etats::EcartDeclare` | `engagement/src/etats.rs` |
+| l'écart de net entre une paie déclarée et sa correction | `engagement::etats::EcartDeNet` | `engagement/src/etats.rs` |
+| mois dont les corrections se déclarent dans la DSN d'un mois suivant, et ce mois porteur, les mois dont les porteurs ne se lisent pas | `engagement::etats::PorteursDesCorrections` | `engagement/src/etats.rs` |
+| corrections d'un mois qui attendent d'être portées par la DSN d'un mois suivant | `engagement::etats::CorrectionsQuiAttendent` | `engagement/src/etats.rs` |
+| engagement validé d'un mois et sa correction | `engagement::etats::CorrectionLue` | `engagement/src/etats.rs` |
+| engagement retiré d'un mois déclaré et son annulation | `engagement::etats::AnnulationLue` | `engagement/src/etats.rs` |
+| état qui n'a rien sur sa période | `documents::etats_paie::RienSurLaPeriode` | `documents/src/etats_paie.rs` |
+| où se déclare la correction d'un mois | `engagement::etats::OuSeCorrige` | `engagement/src/etats.rs` |
+| activité d'un mois repris | `engagement::importe::ActiviteDuMois` | `engagement/src/importe.rs` |
+| paie mise de côté | `engagement::etats::PaieDeCote` | `engagement/src/etats.rs` |
+| l'identité d'une paie que compare « ce qui est déjà payé ici n'est pas repris » | `engagement::etats::IdentiteDePaie` | `engagement/src/etats.rs` |
+| pourquoi une paie est mise de côté | `engagement::etats::PourquoiDeCote` | `engagement/src/etats.rs` |
+| paie d'un autre mois qu'un calcul lit | `engagement::etats::PaieAnterieure` | `engagement/src/etats.rs` |
+| le panier d'une paie | `engagement::variables::VariablesDUnePaie` | `engagement/src/variables.rs` |
+| les imprévus d'un salarié tels qu'un calcul les reçoit | `engagement::imprevus::ImprevusLus` | `engagement/src/imprevus.rs` |
+| le passé d'un salarié dans un mois, tel qu'un panier le porte | `engagement::variables::PasseDUnMois` | `engagement/src/variables.rs` |
+| la porte par où ce qu'un geste traverse lit ce que sa compagnie a écrit hors de ses fiches et de ses engagements | `engagement::variables::VariablesDeLaCompagnie` | `engagement/src/variables.rs` |
+| le catalogue des rubriques d'une compagnie, toutes ses époques | `droit::catalogue::Catalogues` | `droit/src/catalogue.rs` |
+| ce que le geste a lu d'un mois pour un salarié, la seule lecture des paies d'un mois d'avant | `engagement::etats::LuDUnMois` | `engagement/src/etats.rs` |
+| une validation en cours, en valeur | `engagement::etats::EnValidation` | `engagement/src/etats.rs` |
+| un chapitre écrit d'un engagement dans le fichier de son mois | `engagement::paies::Chapitre` | `engagement/src/paies.rs` |
+| l'affiche d'une carte en saisie | `engagement::affiches::RenduDeLAffiche` | `engagement/src/affiches.rs` |
+| ce qu'une paie validée apporte à son année, écrit avec sa page | `engagement::annee::ApportALAnnee`, `engagement::annee::KilometresPayes` | `engagement/src/annee.rs` |
+| le fichier des apports d'un mois | `engagement::paies::FichierDesApports` | `engagement/src/paies.rs` |
+| ce qu'un mois apporte à l'année d'un salarié, lu une fois par geste | `engagement::annee::ApportsDUnMois`, `engagement::annee::VerseeDansLAnnee` | `engagement/src/annee.rs` |
+| le refus du calcul d'un chapitre, écrit à la place de sa page | `engagement::paies::RefusDuChapitre` | `engagement/src/paies.rs` |
+| les bulletins d'un mois, lus sur les pages écrites sans rien calculer | `engagement::etats::BulletinsDuMois` | `engagement/src/etats.rs` |
+| les chapitres qu'une revalidation touche, lus champ par champ dans ce qui change de la saisie qu'elle remplace à la sienne | `engagement::etats::ChapitresTouches` | `engagement/src/etats.rs` |
+| les engagements en saisie d'un écran qui se calculent comme leur validation les calculera, et pour leur seule carte | `engagement::etats::CommeLeurValidation` | `engagement/src/etats.rs` |
+| chiffres d'une paie reprise que lisent les montants de l'année | `engagement::etats::ChiffresDUneReprise` | `engagement/src/etats.rs` |
+| paie reprise telle que la lisent les montants de l'année d'un établissement | `engagement::etats::RepriseDeLAnnee` | `engagement/src/etats.rs` |
+| un mois des paies de l'année d'un établissement | `declarations::dsn::MoisDeLAnnee` | `declarations/src/dsn.rs` |
+| sort du salaire brut qu'une compagnie dit d'une paie reprise | `engagement::importe::SortDuBrut` | `engagement/src/importe.rs` |
+| graine d'une paie versée | `engagement::importe::GraineDUnePaie` | `engagement/src/importe.rs` |
+| paie reprise qu'un calcul d'un autre mois lit | `engagement::importe::PaieReprise` | `engagement/src/importe.rs` |
+| cumuls de l'année à la reprise | `droit::fiche::CumulsReprise` | `droit/src/fiche.rs` |
+| contrat qu'un certificat Congés Spectacles couvre | `documents::conges_spectacles::ContratDuCertificat` | `documents/src/conges_spectacles.rs` |
+| mois payé d'un contrat, tel que sa paie validée le porte | `documents::conges_spectacles::MoisPaye` | `documents/src/conges_spectacles.rs` |
+| population | `droit::natures::Paie` | `droit/src/natures.rs` |
+| sorte d'une case de fiche | `droit::fiche::SorteDeCase` | `droit/src/fiche.rs`, `routes/src/fiches/rendue.rs` |
+| ce que la table des fiches dit d'un texte libre | `declarations::champs::SorteDeTexte` | `declarations/src/champs.rs` |
+| ligne de paie | `engagement::ligne::LignePaie` | `engagement/src/ligne.rs` |
+| forme d'une case | `routes::catalogue::Forme` | `routes/src/catalogue.rs`, `engagement/src/carte.rs`, `routes/src/ouverture.rs` |
+| liste fermée | `socle::liste::ListeFermee` | `socle/src/liste.rs`, `routes/src/catalogue.rs` |
+| charge d'une route déclarée | `routes::declaration::ValeurDeLaCharge` | `routes/src/declaration.rs`, `routes/src/catalogue.rs` |
+| ligne de rémunération | `engagement::calcul::LigneBrut`, `engagement::calcul::LigneRattachee` | `engagement/src/calcul.rs` |
+| ligne du bulletin dont le montant change d'une version de l'engagement à l'autre | `documents::bulletin::LigneChangee` | `documents/src/bulletin.rs` |
+| attente des documents d'un salarié pour un mois, la même pour toutes ses lignes | `routes::documents::AttenteDesDocuments` | `routes/src/documents.rs` |
+| ce qui a changé pour un salarié dont les documents du mois sont partis et dont un bulletin est à refaire | `routes::documents::CeQuiAChange` | `routes/src/documents.rs` |
+| ligne de cotisation | `engagement::calcul::LigneCotisation` | `engagement/src/calcul.rs` |
+| versement mobilité | `droit::bareme::VersementMobilite` | `droit/src/bareme.rs` |
+| réponse au versement mobilité | `droit::forme_bareme::ReponseAuVersementMobilite` | `droit/src/forme_bareme.rs` |
+| ce que la compagnie dit de son versement mobilité | `droit::bareme::VersementMobiliteDit` | `droit/src/bareme.rs` |
+| salarié | `IdSalarie`, `droit::fiche::FicheSalarie` | `droit/src/contexte.rs`, `droit/src/fiche.rs` |
+| compagnie | `compagnie::installation::Compagnie` | `compagnie/src/installation.rs` |
+| spectacle | `IdSpectacle`, `droit::fiche::Spectacle` | `droit/src/contexte.rs`, `droit/src/fiche.rs` |
+| fiche | `droit::fiche::NomDeFiche`, `Datee<T>` | `droit/src/fiche.rs` |
+| fiche nommée | `FicheNommee` | `droit/src/fiche.rs` |
+| case à remplir | `droit::fiche::CaseARemplir` | `droit/src/fiche.rs`, `routes/src/fiches/rendue.rs` |
+| ce qui manque à une carte pour se calculer | `routes::mois::ACompleter` | `routes/src/mois.rs` |
+| ce qu'une fiche de la compagnie porte et que le moteur ne lit pas | `droit::fiche::NonLu` | `droit/src/fiche.rs` |
+| ce qu'une case d'une fiche règle quand elle ne se lit pas | `droit::fiche::CeQueRegleUneCase` | `droit/src/fiche.rs` |
+| valeur d'une fiche à saisir de nouveau | `droit::fiche::ValeurARedire` | `droit/src/fiche.rs` |
+| valeur illisible | `socle::forme::ValeurIllisible` | `socle/src/forme.rs` |
+| valeur lue ou illisible | `socle::forme::LueOuIllisible` | `socle/src/forme.rs` |
+| clés inconnues d'une forme | `socle::forme::ClesInconnues` | `socle/src/forme.rs` |
+| fiche visée par l'import | `FicheVisee` | `import/src/reponse.rs` |
+| pièce d'où vient une valeur reprise | `import::reponse::Source` | `import/src/reponse.rs` |
+| ce que l'import n'a pas écrit d'une fiche, et pourquoi | `import::reponse::FicheNonEcrite` | `import/src/reponse.rs` |
+| ce qu'une page non reprise dit à l'éditeur, et pas à la personne | `import::reponse::PourLEditeur` | `import/src/reponse.rs` |
+| ce qui rapproche deux bulletins qu'un import rattache à la même paie sans les mêmes montants, sans un montant | `import::reponse::DeuxBulletins` | `import/src/reponse.rs` |
+| les numéros que deux bulletins impriment | `import::reponse::NumerosImprimes` | `import/src/reponse.rs` |
+| dernière fois que les pièces reprises portent un salarié | `import::derniere_piece::DernierePiece` | `import/src/derniere_piece.rs` |
+| pièce qui porterait ce qui manque à la configuration | `declarations::dsn_lue::PieceQuiLaPorte` | `declarations/src/dsn_lue.rs` |
+| valeur non lue d'une DSN | `declarations::dsn_lue::NonLue` | `declarations/src/dsn_lue.rs` |
+| fichier qu'on ne reconnaît pas comme une DSN | `declarations::dsn_lue::PasUneDsn` | `declarations/src/dsn_lue.rs` |
+| ce que l'import a repris | `declarations::demarrage::CeQueLImportARepris` | `declarations/src/demarrage.rs` |
+| ce qu'une DSN pourrait donner à la configuration, après un import sans DSN | `declarations::demarrage::ParUneDsn` | `declarations/src/demarrage.rs` |
+| valeur proposée | `declarations::demarrage::ValeurProposee` | `declarations/src/demarrage.rs` |
+| ce qui atteste un contrat ou complète une paie | `Attestant` | `import/src/reponse.rs` |
+| champ qu'un bulletin et la paie qu'il complète disent autrement | `ChampDEcart` | `import/src/reponse.rs` |
+| bloc du compte rendu d'un import | `BlocDImport` | `import/src/attestes.rs` |
+| d'où le calendrier tient un contrat passé | `SourceDuContratPasse` | `routes/src/mois.rs` |
+| nature d'une AEM qui corrige | `NatureDUneAem` | `import/src/aem_lu.rs` |
+| avertissement d'un bulletin lu | `import::bulletin_lu::Avertissement` | `import/src/bulletin_lu.rs` |
+| sorte d'un message à l'éditeur | `SorteDeMessage` | `routes/src/import.rs` |
+| question d'identité de l'import | `QuestionDIdentite` | `import/src/reponse.rs` |
+| réponse à une question d'identité | `ReponseDIdentite` | `routes/src/importation/identite.rs` |
+| réponse « ce n'est pas la même personne », gardée | `PasLaMemePersonne` | `routes/src/importation/identite.rs` |
+| contrat repris qu'une AEM, un bulletin ou un certificat et la DSN datent autrement | `ContratDitAutrement` | `routes/src/importation/incident.rs` |
+| les réponses gardées | `ReponsesDIdentite` | `routes/src/importation/identite.rs` |
+| questions d'identité qui attendent la compagnie, leur titre, et ce qui ne s'est pas relu pour les poser | `IdentitesEnAttente` | `routes/src/importation/identite.rs` |
+| ce que `importation-apercu` et `importer` rendent | `CompteRenduDeLImport` | `routes/src/import.rs` |
+| titres du compte rendu de l'import | `MotsDuCompteRenduDeLImport` | `routes/src/import.rs` |
+| geste qu'une route rend et que la page dessine en bouton | `GesteDeRoute` | `routes/src/imprevus.rs` |
+| rang d'un geste rendu dans son écran | `RangDuGeste` | `routes/src/imprevus.rs` |
+| gestes de la carte ouverte d'un engagement, que sa carte rendue porte toujours | `routes::engagement::GestesDeLaCarte` | `routes/src/engagement.rs` |
+| porte « Imprévu… » d'une carte validée | `routes::engagement::PorteDeLaCarte` | `routes/src/engagement.rs` |
+| ce que la boîte d'un imprévu reçoit de la carte d'où elle s'ouvre | `routes::engagement::ChargeDeLaPorte` | `routes/src/engagement.rs` |
+| ce que la DSN reprise déclare autrement que le logiciel | `ValeurDeclaree` | `import/src/reponse.rs` |
+| valeur d'un contrat repris que la DSN reprise déclare autrement que sa carte | `ValeurDuContrat` | `import/src/reponse.rs` |
+| matricule qu'une DSN qui arrive déclare autrement que la fiche | `ValeurDuMatricule` | `import/src/reponse.rs` |
+| sort de cette valeur | `SortDeLaValeur` | `import/src/reponse.rs` |
+| ce que l'import en dit | `ValeurDeLaDsn` | `import/src/reponse.rs` |
+| image de l'identité de la compagnie | `SorteDImage` | `documents/src/lib.rs` |
+| format d'une image posée | `FormatDImage` | `fabrique-pdf/src/alleger.rs` |
+| allègement d'une image à sa pose | `Allegement` | `routes/src/identite.rs` |
+| image reçue telle qu'elle se poserait | `ImageAPoser` | `routes/src/identite.rs` |
+| ce que l'allègement d'une image a donné, tel que la phrase le dit | `Allege` | `routes/src/identite.rs` |
+| image allégée par la fabrique | `Allegee` | `fabrique-pdf/src/alleger.rs` |
+| numéro du format d'une description donnée à la fabrique | `NumeroDuFormat` | `fabrique-pdf/src/description.rs` |
+| source de la durée d'un préavis | `SourceDuPreavis` | `engagement/src/solde.rs` |
+| durée d'un préavis | `DureeDuPreavis` | `engagement/src/solde.rs` |
+| préavis d'une fin de contrat | `Preavis` | `engagement/src/saisie.rs` |
+| préavis que le solde compte | `PreavisCompte` | `engagement/src/solde.rs` |
+| préavis que la convention dit pour un salarié | `PreavisDit` | `droit/src/clauses.rs` |
+| fiche saisie | `FicheSaisie` | `droit/src/fiche.rs` |
+| faute d'une case saisie | `FauteDeCase` | `droit/src/fiche.rs` |
+| saisie qui colle deux cases | `SaisieCollee` | `droit/src/fiche.rs` |
+| fiche proposée | `FicheProposee` | `import/src/proposee.rs` |
+| note d'une fiche | `NoteDeFiche` | `droit/src/fiche.rs` |
+| fiche à juger | `FicheAJuger` | `declarations/src/champs.rs` |
+| ce qu'une case écrit | `MotEcrit` | `socle/src/ecriture.rs` |
+| valeur d'une case d'une fiche | `ValeurDeCase` | `socle/src/ecriture.rs` |
+| liste lue élément par élément | `socle::forme::Liste` | `socle/src/forme.rs` |
+| liste qu'un fichier ne peut pas laisser vide | `socle::forme::AuMoinsUn` | `socle/src/forme.rs` |
+| clé d'échéance | `CleDEcheance` | `routes/src/rappels.rs` |
+| échéance de l'année | `CleDAnnuelle` | `routes/src/rappels.rs` |
+| genre d'une échéance | `GenreDEcheance` | `routes/src/rappels.rs` |
+| ce que vise l'échéance d'un salarié | `QuoiDuSalarie` | `routes/src/rappels.rs` |
+| étape d'une échéance | `EtapeDEcheance` | `routes/src/rappels.rs` |
+| tournure d'une échéance | `droit::echeances::Tournure` | `droit/src/echeances.rs` |
+| origine d'un mois des états | `documents::etats_paie::OrigineDuMois` | `documents/src/etats_paie.rs` |
+| étape du dépôt d'une déclaration écrite | `EtapeDuDepot` | `routes/src/etapes.rs` |
+| mode d'un envoi | `socle::mode::Mode` | `socle/src/mode.rs` |
+| pour quoi la DSN d'un mois se fabrique | `routes::gestes::depart::DsnPour` | `routes/src/gestes/depart.rs` |
+| mode de remise d'une pièce remise aux salariés | `ModeDeRemise` | `documents/src/lib.rs` |
+| sorte d'un envoi au journal des envois | `documents::Acte` | `documents/src/lib.rs` |
+| place où se dit la remise | `PlaceDeLaRemise` | `envois/src/etats.rs` |
+| place du mois dans un contrat | `engagement::PlaceDuMois` | `engagement/src/lib.rs` |
+| ce que la compagnie a pris en charge des trajets d'un salarié dans l'année civile, pour la limite du forfait mobilités durables | `engagement::TransportsDeLAnnee` | `engagement/src/lib.rs` |
+| ce que la DSN sait d'un contrat | `droit::natures::ConnuDeLaDsn` | `droit/src/natures.rs` |
+| une fin de la liste des fins à signaler | `routes::imprevus::FinASignaler` | `routes/src/imprevus.rs` |
+| début d'un contrat au mois d'une étape | `routes::etapes::DebutDansLeMois` | `routes/src/etapes.rs` |
+| acte d'un carré qui a des pièces, dont s'ouvre la boîte | `routes::etapes::ActeDuCarre` | `routes/src/etapes.rs` |
+| boîte d'un carré de l'engagement dont on l'ouvre, que `pieces-parties` rend avec les pièces parties | `routes::etapes::BoiteDUnCarre` | `routes/src/etapes.rs` |
+| écran qui s'ouvre en boîte, d'un geste dont la route le dit dans sa fiche | `routes::ecran::EcranEnBoite` | `routes/src/ecran.rs` |
+| versions d'une ligne de l'état du mois, sous sa carte fermée | `routes::etapes::VersionsDeLaLigne` | `routes/src/etapes.rs` |
+| la charge d'`etat-par-engagement` | `routes::etat_garde::ChargeEtatParEngagement` | `routes/src/etat_garde.rs` |
+| ligne d'un engagement du mois telle que la page la lit | `routes::etapes::LigneLue` | `routes/src/etapes.rs` |
+| carte rendue, le seul type qui la porte | `routes::etapes::CarteRendue` | `routes/src/etapes.rs` |
+| ligne ouverte d'une carte, telle qu'`etat-par-engagement` la rend | `routes::etapes::LigneOuverte` | `routes/src/etapes.rs` |
+| quelle carte on rend | `routes::etapes::QuelleCarte` | `routes/src/etapes.rs` |
+| une carte lue | `routes::etapes::UneCarte` | `routes/src/etapes.rs` |
+| ligne entière d'un engagement, les états de sa carte | `routes::etapes::LigneDePage` | `routes/src/etapes.rs` |
+| ligne fermée d'un engagement validé | `routes::etapes::LigneFermee` | `routes/src/etapes.rs` |
+| carré d'une ligne fermée | `routes::etapes::CarreFerme` | `routes/src/etapes.rs` |
+| boîte des DPAE du mois | `routes::etapes::EmbauchesDuMois` | `routes/src/etapes.rs` |
+| embauche dans la boîte des DPAE | `routes::etapes::EmbaucheDeLaBoite` | `routes/src/etapes.rs` |
+| ce qu'un refus porte à part, tel que la route le rend et le relit, la seule forme qu'un refus des routes fabrique | `routes::enveloppe::APart` | `routes/src/enveloppe.rs` |
+| geste qui se confirme | `routes::ecran::ConfirmerLeGeste` | `routes/src/ecran.rs` |
+| ce qu'un écran attend | `routes::ecran::AttenteDeLEcran` | `routes/src/ecran.rs` |
+| boîte du dépôt d'une DSN ou d'une DPAE, rendue par `depot-apercu` | `routes::depots::EcranDuDepot` | `routes/src/depots.rs`, `routes/src/apercu_dsn.rs` |
+| case où mène un geste, dans la carte d'un contrat | `routes::etapes::CaseDUneCarte` | `routes/src/etapes.rs` |
+| écran de ce qui est dû dans un mois, rendu par `fins-de-contrat` | `routes::imprevus::EcranDesDus` | `routes/src/imprevus.rs` |
+| jour payé pendant un imprévu, à retirer de sa ligne | `routes::imprevus::JourARetirer` | `routes/src/imprevus.rs` |
+| jours à retirer, vérifiés avant toute écriture | `routes::imprevus::JoursARetirer` | `routes/src/imprevus.rs` |
+| boîte qui dit un envoi refusé par la compagnie | `envois::branchement::BoiteDuRefus` | `envois/src/branchement.rs` |
+| point de départ présumé d'un délai, tel que le « pourquoi » d'une obligation le montre | `routes::obligations::PresumeDit` | `routes/src/obligations.rs` |
+| flèches d'une carte dont le contrat déborde du mois | `routes::mois::Chevrons` | `routes/src/mois.rs` |
+| case | `NomDeCase`, `CaseDePiece`, toutes deux `CaseDeFiche` | `droit/src/fiche.rs` |
+| mémoire d'une fiche datée | un champ facultatif de la fiche datée d'un salarié, du type de ce qu'il garde | `droit/src/fiche.rs` |
+| rubrique | `droit::catalogue::Rubrique` | `droit/src/catalogue.rs` |
+| rubrique livrée telle que `rubriques-base.json` l'écrit | `RubriqueLivree` | `droit/src/catalogue.rs` |
+| unité d'une rubrique | `Unite` | `droit/src/catalogue.rs` |
+| ce qu'une rubrique compte pour les droits | `ComptePour` | `droit/src/catalogue.rs` |
+| ce en quoi se déclare le travail qu'une ligne paie, en heures ou en cachets | `DeclareeEn` | `droit/src/catalogue.rs` |
+| case qu'une rubrique fait saisir | `CaseSaisie` | `droit/src/catalogue.rs` |
+| origine d'une rubrique | `OrigineDeRubrique` | `droit/src/catalogue.rs` |
+| rubrique qui ne change pas le contrat | `HorsDuContrat` | `droit/src/catalogue.rs` |
+| ligne qui dit un nombre et ne paie rien | `Mention` | `engagement/src/ligne.rs` |
+| ligne d'heures majorées | `MajorationDHeures` | `engagement/src/ligne.rs` |
+| ligne d'heures d'une carte, qu'une majoration d'heures peut majorer | `LigneDHeures` | `engagement/src/ligne.rs` |
+| ce qu'un texte fixe à tout un personnel sans nommer ses métiers | `RubriqueDUnPersonnel` | `droit/src/minima.rs` |
+| ce qu'un texte fixe à tout un personnel dont est le métier, dans l'aide d'une ligne | `ReglesDuPersonnel` | `routes/src/convention_du_metier.rs` |
+| un texte à lire, tel qu'on le montre | `TexteALire`, `TexteDesFrais` | `droit/src/source.rs`, `engagement/src/lib.rs` |
+| personnel qu'un texte vise en entier | `Personnel` | `droit/src/minima.rs` |
+| à qui un texte fixe ce qu'il fixe à tout un personnel | `APersonnel` | `droit/src/minima.rs` |
+| les personnels qu'un texte nomme, un au moins, chacun une fois | `PersonnelsNommes` | `droit/src/minima.rs` |
+| des métiers qu'un texte désigne par ce qu'ils font, sans les nommer un par un | `MetiersDuTexte` | `droit/src/minima.rs` |
+| un genre de spectacle qu'une annexe règle à part | `GenreDeLAnnexe` | `droit/src/minima.rs` |
+| la clé d'un genre de spectacle d'une annexe, par laquelle la citation d'une règle de plusieurs genres dit le sien | `CleDeGenre` | `droit/src/minima.rs` |
+| ce qu'une annexe fixe à tout un personnel dans plusieurs de ses genres par la même phrase | `RubriqueDeGenres` | `droit/src/minima.rs` |
+| une règle que plusieurs genres d'une annexe disent par la même phrase | `RegleDeGenres` | `droit/src/minima.rs` |
+| la citation d'un genre dans une règle de plusieurs genres | `CitationDUnGenre` | `droit/src/minima.rs` |
+| pourcentage qu'un texte fixe seul à une rubrique | `PourcentageReleve` | `droit/src/minima.rs` |
+| le taux horaire d'une majoration d'heures tel que la route le rend sur sa ligne, sous la colonne qu'elle dit | `MajorationRendue` | `routes/src/mois.rs` |
+| une case d'une autre fiche montrée sur une carte | `CaseDUneFicheSurLaCarte` | `routes/src/mois.rs` |
+| une case d'une fiche montrée hors de sa fiche | `routes::redire::CaseDUneFiche` | `routes/src/redire.rs` |
+| le fil d'un écran, la pièce « fil » de la charte | `routes::ecran::FilRendu` | `routes/src/ecran.rs` |
+| la case des captures d'un message à l'éditeur | `routes::filet::CaseDesCaptures` | `routes/src/filet.rs` |
+| où l'on était quand on a ouvert « Un problème, une idée ? » | `routes::filet::OuLOnEtait` | `routes/src/filet.rs` |
+| ce que la boîte « Un problème, une idée ? » donne à ses routes | `routes::filet::ChargeDeLaBoiteRendue` | `routes/src/filet.rs` |
+| ce qui part chez l'éditeur, que l'Avancé de « Un problème, une idée ? » déplie | `routes::filet::CeQuiPart` | `routes/src/filet.rs` |
+| ce que rend `incident-navigateur` | `routes::filet::IncidentNote` | `routes/src/filet.rs` |
+| un fichier choisi ou glissé depuis le poste, son nom et ses octets en base64 | `routes::import::FichierDuPoste` | `routes/src/import.rs` |
+| un geste dessiné en sa case, que changer fait partir sans boîte | `routes::imprevus::GesteEnCase` | `routes/src/imprevus.rs` |
+| ce qui enregistre une case d'une fiche rendue hors de sa fiche | `EnregistrerLaCase` | `routes/src/redire.rs` |
+| la case du taux qu'une majoration d'heures majore, que la route rend quand les lignes d'heures de la carte ont plusieurs taux, ou que le taux écrit n'est plus le leur | `CaseDuTauxMajore` | `routes/src/mois.rs` |
+| rubrique dont les heures sont déjà comptées par la ligne de travail qui les paie | `HeuresDejaComptees` | `droit/src/catalogue.rs` |
+| rubrique de la rupture d'un contrat à durée indéterminée | `RuptureDUnCdi` | `droit/src/catalogue.rs` |
+| rubrique d'une prime ou d'une gratification de caractère annuel | `PrimeAnnuelle` | `droit/src/catalogue.rs` |
+| pourquoi une ligne ne se paie pas sur un contrat d'usage | `HorsDUnContratDUsage` | `droit/src/catalogue.rs` |
+| rubrique qui paie une répétition | `PaieUneRepetition` | `droit/src/catalogue.rs` |
+| rubrique du cachet de représentation | `CachetDeRepresentation` | `droit/src/catalogue.rs` |
+| ce que le travail qu'une ligne paie fait du spectacle | `TravailDuSpectacle` | `droit/src/catalogue.rs` |
+| cotisation du bulletin | `IdDeCotisation` | `droit/src/forme_bareme.rs` |
+| famille d'une cotisation | `FamilleDeCotisation` | `droit/src/forme_bareme.rs` |
+| regroupement de la comparaison | `RegroupementDeComparaison`, `TotalDuBulletin` | `engagement/src/ecarts.rs` |
+| taux AT/MP | `droit::fiche::TauxAtmp` | `droit/src/fiche.rs` |
+| ce que dit la case du taux AT/MP du siège sur la fiche Employeur | `routes::atmp::DitDeLaCase` | `routes/src/atmp.rs` |
+| origine du taux AT/MP comparé | `OrigineDuTauxAtmp` | `engagement/src/ecarts.rs` |
+| mesure d'un écart de la comparaison | `MesureDeLEcart` | `engagement/src/ecarts.rs` |
+| ce qui diffère dans un écart de la comparaison | `CeQuiDiffere` | `engagement/src/ecarts.rs` |
+| écart connu d'un ancien logiciel | `EcartConnu`, `Constat`, `EffetSurLaPaie`, `EcartConnuConstate` | `engagement/src/ecarts_connus.rs` |
+| taux appliqué par un ancien logiciel | `TauxApplique` | `droit/src/contexte.rs` |
+| revue des paies importées pas encore comparées | `Revue` | `import/src/ecarts.rs` |
+| registre des écarts d'import tel qu'il se lit | `RegistreLu` | `import/src/ecarts.rs` |
+| paie importée qui ne se compare pas | `NonComparee`, `SorteDeNonComparaison` | `engagement/src/ecarts.rs` |
+| logiciel d'un bulletin importé | `LogicielDUnBulletin` | `engagement/src/importe.rs` |
+| ce qui dit si le contrat écrit sur une version passée de l'engagement dit autre chose qu'aujourd'hui, article par article | `AvenantModifie` | `engagement/src/etats.rs` |
+| cotisation de la DSN | `CodeCotisation81` | `droit/src/code_cotisation.rs` |
+| clé de totalisation | `CleDeTotalisation` | `droit/src/code_cotisation.rs` |
+| assiette | `droit::assiette::Assiette` | `droit/src/assiette.rs` |
+| barème | `droit::forme_bareme::Pile` | `droit/src/forme_bareme.rs` |
+| barème d'une compagnie pour une année, par époques | `droit::contexte::EpoquesDuBareme` | `droit/src/contexte.rs` |
+| variables du barème d'une compagnie pour une année | `droit::contexte::VariablesDuBareme` | `droit/src/contexte.rs` |
+| valeur datée du barème livré | `droit::forme_bareme::Datee<T>` | `droit/src/forme_bareme.rs` |
+| ce que le `Contexte` d'une compagnie a lu de son dossier | `droit::contexte::LuDeLaCompagnie` | `droit/src/contexte.rs` |
+| limites de l'année du forfait mobilités durables | `droit::forme_bareme::ForfaitMobilitesDurables` | `droit/src/forme_bareme.rs` |
+| barème kilométrique de l'administration fiscale | `droit::forme_bareme::BaremeKilometrique`, `LigneKilometrique`, `TrancheKilometrique` | `droit/src/forme_bareme.rs` |
+| ce que le barème dit des salariés domiciliés hors de France | `droit::forme_bareme::NonResidents`, `RetenueDesArtistes` | `droit/src/forme_bareme.rs` |
+| ce que le barème dit du forfait social sur les contributions de l'employeur aux garanties de prévoyance et de santé | `droit::forme_bareme::ForfaitSocial` | `droit/src/forme_bareme.rs` |
+| la compagnie doit-elle le forfait social cette année | `droit::forme_bareme::ForfaitSocialDu` | `droit/src/forme_bareme.rs` |
+| la limite d'exclusion de l'assiette des contributions de l'employeur à la prévoyance et à la santé | `droit::forme_bareme::LimiteDeLaPrevoyance`, `droit::plafond::CumulDeLaPrevoyance`, `engagement::annee::ALaLimite`, `engagement::annee::EcritALaLimite` | `droit/src/forme_bareme.rs`, `droit/src/plafond.rs`, `engagement/src/annee.rs` |
+| tranches mensuelles de la retenue à la source sur les salaires d'un non-résident | `droit::forme_bareme::TranchesDeLaRetenue`, `TrancheDeLaRetenue` | `droit/src/forme_bareme.rs` |
+| véhicule personnel d'un salarié tel que le barème kilométrique le lit | `droit::kilometrique::Vehicule` | `droit/src/kilometrique.rs` |
+| kilomètres de l'année civile d'un salarié dans la compagnie, véhicule par véhicule | `droit::kilometrique::KilometresDeLAnnee` | `droit/src/kilometrique.rs` |
+| case sans valeur | `droit::contexte::SansValeur` | `droit/src/contexte.rs` |
+| une case du barème livré, par son chemin dans `bareme.json` tel que sa lecture le rend | `droit::contexte::CaseDuBareme` | `droit/src/contexte.rs` |
+| socle lu | `droit::forme_bareme::SocleLu` | `droit/src/forme_bareme.rs` |
+| table des usages, table des formats qu'une version de la norme DSN nomme | `declarations::norme::TableDesUsages`, `declarations::norme::TableDesFormats` | `declarations/src/norme.rs` |
+| ce que le logiciel ne livre pas pour calculer une paie | `droit::contexte::RienDeLivre` | `droit/src/contexte.rs` |
+| emploi | `Metier` | `droit/src/emplois.rs` |
+| emploi d'un engagement | `EmploiEngagement` | `droit/src/emplois.rs` |
+| emploi écrit | `EmploiEcrit` | `droit/src/emplois.rs` |
+| code d'un métier | `CodeEmploi` | `droit/src/emplois.rs` |
+| code voisin d'un métier du catalogue que la nomenclature ne nomme pas | `CodeVoisin` | `droit/src/emplois.rs` |
+| métier créé | `MetierCree` | `droit/src/emplois.rs` |
+| métier figé | `MetierFige` | `droit/src/emplois.rs` |
+| métier d'un contrat | `MetierDuContrat` | `droit/src/fiche.rs` |
+| cadre ou non, tel que la création d'un métier le dit | `Encadrement` | `droit/src/emplois.rs` |
+| ce que la compagnie a dit de ses métiers, lu pour une lecture | `DitsDeLaCompagnie` | `routes/src/metiers.rs` |
+| famille d'un métier | `FamilleDeMetier` | `droit/src/emplois.rs` |
+| sorte DSN d'une rubrique | `SorteDsnDeRubrique` | `droit/src/catalogue.rs` |
+| annexe du règlement d'assurance chômage | `AnnexeChomage` | `droit/src/emplois.rs` |
+| allocation journalière estimée d'un intermittent | `Estimation` | `droit/src/allocation.rs` |
+| affiliation d'un intermittent à une fin de contrat | `Affiliation` | `droit/src/allocation.rs` |
+| limite mensuelle d'un mois de la fenêtre des droits | `MoisCompte` | `droit/src/cumul.rs`, `droit/src/catalogue.rs` |
+| période indemnisée par la Sécurité sociale hors d'un contrat, dans le compte des droits d'un intermittent | `NatureDeLaPeriode` | `droit/src/cumul.rs`, `droit/src/catalogue.rs` |
+| salaire annuel de référence | `SalaireAnnuel` | `droit/src/allocation.rs` |
+| période saisie sur la page des droits | `PeriodeDite` | `routes/src/accueil/droits_des_pieces.rs` |
+| table livrée de l'allocation des intermittents, entière | `Allocation` | `droit/src/allocation.rs` |
+| allocation journalière minimale des annexes VIII et X | `AjMinimale` | `droit/src/allocation.rs` |
+| formule d'une annexe | `Formule` | `droit/src/allocation.rs` |
+| plafond de l'allocation | `PlafondDeLAllocation` | `droit/src/allocation.rs` |
+| réadmission | `Readmission` | `droit/src/allocation.rs` |
+| indemnité de congés que la caisse des Congés Spectacles verse au salarié | `IndemniteDeConges` | `droit/src/allocation.rs` |
+| limite du salaire de référence | `LimiteDuSalaire` | `droit/src/allocation.rs` |
+| activité reprise pendant l'indemnisation | `ActivitesReprises`, `ActiviteReprise` | `droit/src/allocation.rs` |
+| année d'indemnisation d'un intermittent, estimée mois par mois, du lendemain de la fin de contrat à sa date anniversaire | `OuvertureDesDroits` | `droit/src/annee_de_chomage.rs` |
+| l'année de chômage telle que l'écran de `droits-des-pieces` la dit | `AnneeDite` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce que coûte une paie d'un intermittent, lu sur son bulletin | `CoutDUnePaie` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce qu'une estimation de l'allocation garde pour se refaire à un autre salaire | `SalaireEstime` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce que coûte le travail à l'employeur, tel que l'écran de `droits-des-pieces` le dit sous « Avancé » | `CoutDuTravailDit`, `PointDuCout` | `routes/src/accueil/droits_des_pieces.rs` |
+| table livrée de l'indemnité de maternité d'une intermittente, entière | `Maternite` | `droit/src/maternite.rs` |
+| indemnité de maternité d'une intermittente, estimée pour un congé | `IndemniteDeMaternite` | `droit/src/maternite.rs` |
+| « Mes indemnités de maternité », tel que l'écran de `droits-des-pieces` le dit, toujours, avant « Avancé » | `MaterniteDite` | `routes/src/accueil/droits_des_pieces.rs` |
+| contrat prévu d'un intermittent, saisi pour un prévisionnel | `LignePrevue` | `routes/src/accueil/droits_des_pieces.rs` |
+| fin d'une ligne prévue ou d'une paie dite par vous tapée sans année, telle que `droits-des-pieces` la complète | `DateCompletee` | `routes/src/accueil/droits_des_pieces.rs` |
+| date de début du contrat d'une paie des pièces, que `droits-des-pieces` demande quand le plafond de la paie ne se connaît pas | `DebutDUnContrat` | `routes/src/accueil/droits_des_pieces.rs` |
+| les annexes des paies d'un intermittent | `AnnexesDesPaies` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce que le calcul des droits d'un intermittent donne à l'écran de `droits-des-pieces` | `CalculDesDroits` | `routes/src/accueil/droits_des_pieces.rs` |
+| clé qui range les contrats des pièces d'un intermittent | `CleDEmployeur` | `routes/src/accueil/droits_des_pieces.rs` |
+| pièce d'un intermittent lue, avant son registre | `Attestee` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce qu'une pièce d'un intermittent apporte au guichet | `PaieDeLaPiece` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce qui atteste déjà l'engagement d'une pièce écartée au guichet | `DejaAtteste` | `routes/src/accueil/droits_des_pieces.rs` |
+| d'où vient le plafond d'une paie des pièces | `SourceDuPlafond` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce que la compagnie a déclaré pour les droits de ses intermittents | `LignesDeclarees` | `engagement/src/cumul.rs` |
+| paie d'un intermittent comptée depuis ses pièces ou un contrat prévu | `PaieComptee` | `routes/src/accueil/droits_des_pieces.rs` |
+| clé de grille des minima | `CleDeGrille` | `droit/src/minima.rs` |
+| période des paliers d'une grille de cachets | `PeriodeDesPaliers` | `droit/src/minima.rs` |
+| jauge de la salle qu'une grille de cachets vise, et celle des autres jauges qu'elle porte pour mémoire | `JaugeDeLaGrille` | `droit/src/minima.rs` |
+| ce que la convention relève pour un métier | `MetierDansLaConvention`, `MetierDansLAnnexe`, `RubriqueDeLAnnexe`, `MinimumDeLAnnexe`, `RegleDeLAnnexe` | `droit/src/minima.rs` |
+| ce qu'une grille par niveau fixe à un niveau de la grille de fonctions | `NiveauDeLaGrille` | `droit/src/minima.rs` |
+| le palier d'un minimum relevé | `PalierDuMinimum`, `CeQueComptentLesPaliers` | `droit/src/minima.rs` |
+| les bornes d'un palier, chacune avec sa grandeur | `BornesDuPalier`, `BorneDuPalier`, `SensDeLaBorne` | `droit/src/minima.rs` |
+| les heures par semaine du contrat d'un engagement, que lit un palier qui les compte | `HeuresDuContrat` | `droit/src/minima.rs` |
+| ce qu'un palier dit de ce que le salarié compte | `SelonLePalier` | `droit/src/minima.rs` |
+| ce que les minimums d'une rubrique disent pour ce que le salarié compte | `LePlusBas` | `droit/src/minima.rs` |
+| les heures par mois du contrat signé | `Nature::heures_par_mois_du_contrat` | `droit/src/natures.rs` |
+| la seule conversion des heures par mois en heures par semaine | `heures_par_semaine` | `droit/src/natures.rs` |
+| le montant d'un minimum relevé | `MontantDuMinimum`, `RepetitionReprise`, `MontantDeLaRepetition`, `CachetRepris`, `MontantRepris` | `droit/src/minima.rs` |
+| le tarif du barème qu'un minimum relevé reprend sans le recopier, un montant que le texte fixe « sur la base d'un minimum » et que ses accords datent à part de leurs grilles | `TarifRepris` | `droit/src/minima.rs` |
+| la journée qu'un minimum relevé paie en plusieurs cachets ensemble, une rubrique par cachet | `JourneeEnCachets` | `droit/src/minima.rs` |
+| un tarif que la convention fixe, par le nom de son champ du barème | `TarifDeLaConvention` | `droit/src/forme_bareme.rs` |
+| l'abattement qu'un texte fixe à une catégorie de salariés sur toute la grille d'une partie | `AbattementDUneCategorie` | `droit/src/minima.rs` |
+| l'artiste stagiaire de la CCNEAC, de 1re ou de 2e année | `droit::fiche::StagiaireCcneac` | `droit/src/fiche.rs` |
+| l'échelon d'un emploi autre qu'artistique de la CCNEAC, de 1 à 12, que l'employeur attribue | `droit::fiche::EchelonCcneac` | `droit/src/fiche.rs` |
+| ce que la fiche d'un salarié dit de ce qu'un minimum relevé attend d'elle | `FicheLue` | `droit/src/minima.rs` |
+| le salarié d'une paie ou d'une carte tel qu'un minimum le lit | `SalarieLu` | `droit/src/minima.rs` |
+| ce qu'un minimum lit du salarié d'une ligne | `SalarieDuMinimum` | `engagement/src/minima.rs` |
+| ce que le salarié compte dans le mois, que les paliers d'un minimum relevé peuvent compter | `CompteDuMois` | `droit/src/minima.rs` |
+| la carte dont une ligne se compare à un minimum, telle que le compte du mois la lit | `CarteDuCompte` | `engagement/src/minima.rs` |
+| une ligne de salaire qu'une pièce déposée imprime | `LigneImprimee` | `engagement/src/minima.rs` |
+| ce qu'une paie d'une pièce déposée dit du minimum de sa convention | `MinimumDUnePiece` | `engagement/src/minima.rs` |
+| une ligne d'une pièce déposée comparée au minimum de sa convention, telle qu'on la dit | `MinimumDit` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce qu'un contrat déposé imprime, tel que le seul lecteur de contrats le lit | `ContratImprime` | `import/src/contrat_lu.rs` |
+| une sorte de travail qu'un contrat imprime | `TravailImprime` | `import/src/contrat_lu.rs` |
+| une ligne d'une pièce déposée comparée au minimum de sa convention | `MinimumDUneLigne` | `engagement/src/minima.rs` |
+| ce qui empêche de comparer une paie d'un bulletin déposé à la grille de sa convention | `ManqueAuMinimum` | `engagement/src/minima.rs` |
+| ce que la convention de la compagnie relève pour un métier pour une carte d'un mois, la partie que dit sa fiche Employeur, et la grille qui la lie ce mois-là, lue au même jour et par le même chemin que l'avertissement de minimum | `CeQueFixeAuMetier` | `engagement/src/minima.rs` |
+| pour qui se lisent un minimum, un tarif de la convention et le SMIC, par le même chemin | `LuPour` | `engagement/src/minima.rs` |
+| un jour de la carte dont les cachets sont ceux d'une journée que la convention paie en plusieurs cachets ensemble | `JourneeDeLaCarte` | `engagement/src/minima.rs` |
+| catégorie dans la convention | `CategorieConventionnelle` | `droit/src/fiche.rs` |
+| les cadres de direction d'une annexe de la convention | `droit::clauses::CadresDeDirection` | `droit/src/clauses.rs` |
+| la catégorie d'un métier non cadre selon le texte de la convention de l'engagement | `droit::clauses::LectureDuNonCadre` | `droit/src/clauses.rs` |
+| annexe de la convention 3090 ou 3252, celle de l'activité principale, que la fiche Employeur offre parmi les annexes de sa convention | `AnnexeConvention` | `droit/src/fiche.rs` |
+| partie d'une convention, par laquelle un relevé range ce qu'elle fixe à un métier et la clé de ses grilles | `PartieDeLaConvention` | `droit/src/minima.rs` |
+| texte d'une convention, tel que la base KALI de la DILA le livre et que la compagnie le garde | `droit::texte_de_convention::TexteDeLaConvention` | `droit/src/texte_de_convention.rs` |
+| d'où vient le texte d'une convention | `droit::texte_de_convention::SourceDuTexte` | `droit/src/texte_de_convention.rs` |
+| convention que le logiciel vise | `droit::conventions_visees::ConventionVisee` | `droit/src/conventions_visees.rs` |
+| article de convention que citent nos données | `ArticleCiteParNosDonnees` | `atelier/src/releve/texte_kali.rs`, `socle/src/forme.rs` |
+| bloc du contenu d'un article d'une convention | `droit::texte_de_convention::BlocDuTexte` | `droit/src/texte_de_convention.rs` |
+| où le texte d'une convention est servi et où il se pose dans la compagnie | `routes::convention::TexteServi` | `routes/src/convention.rs` |
+| endroit dans le contenu d'un article d'une convention | `droit::texte_de_convention::EndroitDansLArticle` | `droit/src/texte_de_convention.rs` |
+| statut | `droit::fiche::Statut` | `droit/src/fiche.rs` |
+| colonne de la répartition de branche | `ColonneDeRepartition` | `droit/src/bareme.rs` |
+| répartition de la tranche 1 | `RepartitionDeLaTrancheUne` | `droit/src/bareme.rs` |
+| majoration de la caisse des congés | `MajorationCaisseConges` | `droit/src/forme_bareme.rs` |
+| plafond de la base Congés Spectacles d'une convention | `PlafondCongesSpectacles` | `droit/src/clauses.rs` |
+| date d'un métier sur la liste de l'annexe 8 d'une convention | `SurLaListe` | `droit/src/emplois.rs` |
+| chômage du CDD d'usage hors des annexes | `ChomageHorsDesAnnexes` | `droit/src/forme_bareme.rs` |
+| catégorie du barème | `CategorieDuBareme` | `droit/src/forme_bareme.rs` |
+| section d'un statut dans une nature du barème | `CoucheStatutDeLaNature` | `droit/src/forme_bareme.rs` |
+| population d'une paie au bordereau | `declarations::dsn::PopulationDuBordereau` | `declarations/src/dsn.rs` |
+| rôle d'un contrat d'organisme | `RoleDuContrat` | `droit/src/organismes.rs` |
+| adhésion d'une cotisation | `AdhesionDeLaCotisation` | `droit/src/organismes.rs` |
+| compagnie du bloc d'un contrat en DSN | `CompagnieDuContrat` | `declarations/src/dsn.rs` |
+| barème que lit le bloc d'un contrat en DSN | `BaremeDuContrat` | `declarations/src/dsn.rs` |
+| barème que la déclaration donne au bloc d'un contrat | `BaremeDeLaDeclaration` | `declarations/src/dsn.rs` |
+| contribution de branche | `ContributionDeBranche` | `droit/src/forme_bareme.rs` |
+| niveau de garantie santé | `NiveauDeGarantie` | `droit/src/forme_bareme.rs` |
+| organisation patronale | `OrganisationPatronale` | `droit/src/forme_bareme.rs` |
+| catégorie de la DFS | `CategorieDfs` | `droit/src/forme_bareme.rs` |
+| DFS d'un salarié | `DfsDuSalarie` | `engagement/src/calcul.rs` |
+| cases qui disent si la DFS vaut pour un salarié | `CasesDeLaDfs` | `engagement/src/calcul.rs` |
+| déduction forfaitaire spécifique d'une paie | `DeductionForfaitaire` | `engagement/src/calcul.rs` |
+| option de l'employeur pour la DFS | `droit::fiche::OptionDfs` | `droit/src/fiche.rs` |
+| premier mois de l'année des heures supplémentaires | `droit::fiche::DebutAnneeHeuresSupplementaires` | `droit/src/fiche.rs` |
+| commune d'un code postal dans la base officielle de La Poste | `droit::communes::CommuneDeLaPoste` | `droit/src/communes.rs` |
+| nom daté d'une commune | `droit::communes_de_naissance::CoupleDeCommune` | `droit/src/communes_de_naissance.rs` |
+| les taux du versement mobilité d'une commune un jour donné | `droit::mobilite::TauxDeLaCommune` | `droit/src/mobilite.rs` |
+| sorte d'un versement mobilité | `droit::bareme::SorteDeMobilite` | `droit/src/bareme.rs` |
+| un versement mobilité qu'une paie doit | `droit::bareme::VersementDeMobilite` | `droit/src/bareme.rs` |
+| ce que le barème porte au-delà d'un seuil d'effectif | `droit::forme_bareme::AuDelaDuSeuil` | `droit/src/forme_bareme.rs` |
+| jour du versement des salaires que la compagnie choisit | `droit::versement::Versement` | `droit/src/versement.rs` |
+| taux de PAS reçu | `droit::pas::TauxRecu` | `droit/src/pas.rs` |
+| prélèvement d'un versement | `droit::pas::Versement` | `droit/src/pas.rs` |
+| ce que les paies d'un mois d'un salarié domicilié hors de France apportent à sa retenue | `droit::pas::BaseDeLaRetenue` | `droit/src/pas.rs` |
+| taux de PAS que la dernière DSN déposée d'un salarié dit | `compagnie::taux_pas::TauxDUneDsn` | `compagnie/src/taux_pas.rs` |
+| réduction générale d'une paie | `droit::reduction::ReductionGenerale` | `droit/src/reduction.rs` |
+| formule de la réduction générale | `FormuleDeReduction` | `droit/src/forme_bareme.rs` |
+| identifiant d'une affiliation | `IdentifiantDAffiliation` | `droit/src/code_cotisation.rs` |
+| place d'une affiliation dans le versement d'un individu | `PlaceDAffiliation` | `declarations/src/dsn.rs` |
+| ayants droit d'une affiliation | `AyantsDroit` | `droit/src/bareme.rs` |
+| ordre de paiement | `OrdreDePaiement` | `declarations/src/dsn.rs` |
+| versement déclaré | `VersementDeclare` | `declarations/src/versement_declare.rs` |
+| trace d'une DSN écrite | `declarations::dsn_ecrite::TraceDeLaDsn` | `declarations/src/dsn_ecrite.rs` |
+| rang d'un fichier déposable d'un mois | `RangDeDepot` | `routes/src/etapes.rs` |
+| numéro d'un versement d'un individu dans une DSN | `NumeroDeVersement` | `declarations/src/dsn.rs` |
+| rang d'un contrat sous l'individu dans une DSN | `RangDuContrat` | `declarations/src/dsn.rs` |
+| établissement | son `Nic` | `droit/src/fiche.rs` |
+| effectifs par année | `droit::contexte::EffectifsParAnnee` | `droit/src/contexte.rs` |
+| contrat dans l'effectif | `droit::effectif::ContratDansLEffectif`, `droit::effectif::TempsDansLEffectif` | `droit/src/effectif.rs` |
+| provenance d'un effectif | `droit::contexte::ProvenanceDeLEffectif` | `droit/src/contexte.rs` |
+| taxe sur les salaires | `droit::forme_bareme::TaxeSurLesSalaires` | `droit/src/forme_bareme.rs` |
+| taxe d'apprentissage en Alsace-Moselle | `droit::forme_bareme::TaxeApprentissageAlsaceMoselle` | `droit/src/forme_bareme.rs` |
+| limite de l'abattement de la CSG | `droit::forme_bareme::LimiteDeLAbattementCsg` | `droit/src/forme_bareme.rs` |
+| régularisation du plafond | `droit::forme_bareme::RegularisationDuPlafond` | `droit/src/forme_bareme.rs` |
+| tranches du plafond | `droit::forme_bareme::TranchesDuPlafond` | `droit/src/forme_bareme.rs` |
+| limite des tranches journalières d'un intermittent | `droit::forme_bareme::LimiteDuPlafondJournalier`, `droit::forme_bareme::PlafondQuiLimite` | `droit/src/forme_bareme.rs` |
+| jours sans rémunération d'une paie | `droit::plafond::JoursSansRemuneration` | `droit/src/plafond.rs` |
+| assiettes plafonnées d'une paie | `droit::plafond::AssiettesPlafonnees`, `droit::plafond::Regularisees` | `droit/src/plafond.rs` |
+| bascule de la contribution d'équilibre technique | `droit::plafond::BasculeDeLaCet`, `engagement::calcul::AnneeDeLaPeriode` | `droit/src/plafond.rs`, `engagement/src/calcul.rs` |
+| ce qui précède une paie dans l'année | `droit::plafond::AnneeAnterieure`, `droit::plafond::CumulDeLAssiette`, `droit::plafond::RemunerationsRegularisees`, `droit::plafond::PorteesParLaPaie`, `droit::plafond::Plafonnement` | `droit/src/plafond.rs` |
+| assujettissement à la taxe sur les salaires | `droit::fiche::AssujettissementALaTaxe` | `droit/src/fiche.rs` |
+| jugement d'un contrat pour la contribution CPF-CDD | `droit::cpf_cdd::Jugement` | `droit/src/cpf_cdd.rs` |
+| où se dit le motif d'un CDD qui manque, tel que le refus de la CPF-CDD le nomme | `droit::cpf_cdd::OuSeDitLeMotif` | `droit/src/cpf_cdd.rs` |
+| genre d'un imprévu | `engagement::imprevus::GenreDImprevu` | `engagement/src/imprevus.rs` |
+| maintien de salaire | `droit::maintien::MaintienDeSalaire` | `droit/src/maintien.rs`, `droit/src/clauses.rs`, `engagement/src/ligne.rs` |
+
+## Ce qui n'a pas un type à soi
+
+**Les codes de la norme** : une liste fermée par rubrique (`droit::natures::ListeDeLaNorme`) : `NatureDeContrat`,
+`MotifDeRecours`, `MotifDeRupture`, `ModaliteDuTempsDeTravail`, `BaseAssujettie`, `CotisationDEtablissement`,
+`NatureDeLaDeclaration`, `TypeDeLaDeclaration`, `CodeCotisation81`… ; les choix d'une fiche (`StatutConventionnel`, `Civilite`, `Sexe`…)
+aussi. Le CTP Urssaf (S21.G00.23.001) se lit dans la table datée de l'Urssaf, pas dans la norme : `CodeCtp`
+(`droit/src/organismes.rs`), que portent une ligne de la table des CTP, une ligne du bordereau, les CTP de la réduction
+générale et du régime local ; son format dans la table (A, B, C, D, E, F, K, R, V, Y, Z : guide Urssaf de la
+régularisation, § 1.3), `FormatDeCtp` (même fichier), lu à la porte de la table, dit comment une ligne se valorise. La
+fin du contrat : le type de préavis (S21.G00.63.001), `TypeDePreavis`, la transaction
+en cours (62.008), `TransactionEnCours`, le mois de rattachement d'un FCTU (50.020), `RattachementDuVersement`
+(`droit/src/preavis.rs`, `fctu-base.json` en dit les propriétés) ; le type d'une prime ou d'une indemnité
+(52.001), `TypeDePrime` (`droit/src/type_de_prime.rs`), que portent la rubrique (`dsn_bloc52`), ses lignes de paie et
+`permanents-base.json`. L'arrêt (bloc 60) : son motif (60.001), `MotifDArret`, le motif de la reprise (60.011),
+`MotifDeReprise`, la subrogation (60.004), `SubrogationDeLArret` (`droit/src/arrets.rs`, `arrets-base.json` en dit
+les propriétés ; la case « subrogation » d'un permanent, `fiche::Subrogation`, et la subrogation qu'une convention donne, `clauses::Subrogation` (une pièce du maintien de salaire), sont deux autres notions). Le motif d'une
+suspension (65.001), `MotifDeSuspension` (`droit/src/permanents.rs`, ses propriétés : `ProprietesDeSuspension`). Le
+contrat et son activité (`droit/src/natures.rs`, `contrats-base.json` dit celles de chaque nature) : l'unité de la
+quotité (40.011), `UniteDeQuotite` ; la modalité de déclaration de la fin (62.017, le circuit dérogatoire),
+`ModaliteDeDeclarationDeFin` ; le type d'une activité (53.001), `TypeDActivite`, et son unité de mesure (53.003),
+`UniteDeMesure`, que portent aussi les activités d'une DSN lue. Le type d'un composant de base assujettie (79.001),
+`TypeDeComposant` (`droit/src/base_assujettie.rs`) ; un composant que le barème déclare, son type et le texte qui le
+dit (source obligatoire), `Composant79` (`droit/src/forme_bareme.rs`), que portent chaque ligne d'une cotisation de base
+31 (`Rubrique::composant_79` : la santé, la prévoyance, les contributions de branche), une cotisation de base 31 à son
+taux (`CotisationDsn::composant_79`) et la tranche 2 d'un régime de prévoyance du catalogue (`Tranche2`, son taux, son
+assiette, son composant et sa part patronale, `droit/src/bareme/prevoyance.rs`), comme son extension. Le qualifiant
+d'assiette d'une ligne du bordereau (23.002), `QualifiantDAssiette` (`droit/src/organismes.rs`), que portent un CTP de
+`organismes-base.json`, la réduction du barème et la ligne du bordereau. Le type d'un bénéficiaire externe de l'OETH
+(13.002), `TypeDeBoethExterne` (`droit/src/cotisation_etablissement.rs`). L'envoi d'essai ou réel (S10.G00.00.005) est le
+mode d'un envoi (`socle::mode::Mode`), dont `droit/src/nature_declaration.rs` déclare la liste de la norme ; la nature de
+l'événement déclencheur d'un amorçage (S20.G00.05.011), `NatureDEvenementDeclencheur` (même fichier). Le code d'une taxe du bloc 44 (44.001), `CodeTaxe` (`droit/src/apprentissage.rs`) ;
+son motif de non-assujettissement (44.004, table MNATA) est le choix de la fiche `MotifNonAssujettissement`. Le type
+de rémunération (51.011), `TypeDeRemuneration` (`droit/src/natures.rs`), la liste entière : ceux que nos natures
+déclarent à chaque paie, fermés aux quatre que le moteur calcule (`RemunerationDeChaquePaie`, même fichier, lu de
+`contrats-base.json` : 001, 002, 003, 010 ; un autre code ne se lit pas), les heures en plus (017) et l'absence (028, 029)
+que `dsn::remunerations` écrit, celui que le `dsn_type` d'une rubrique nomme ; une DSN lue d'un code hors de la
+liste laisse la case vide. La période d'affectation d'un composant de versement
+(55.004, « AAAAPNN »), `PeriodeDAffectation` (`declarations/src/dsn.rs`) : le trimestre, le semestre ou l'année que le
+moteur écrit. La nature du contrat déclarée (40.007), `NatureDuContratDsn`, et le dispositif de politique publique
+(40.008), `DispositifDePolitiquePublique` (`droit/src/natures.rs`), que `contrats-base.json` dit par nature
+(`Nature::nature_dsn`, `Nature::dispositif`) et dont le calcul lit le CDD de droit privé et le « non concerné »
+(CPF-CDD, majoration du chômage). Le code d'option de prévoyance (70.004) reste du texte : « les valeurs de code sont
+fournies par l'organisme de prévoyance » (`X [1,30]`).
+
+- **durée mesurée** : ce qu'a pris un passage de l'ouverture, la séance du coffre, l'âge d'un doublon, l'âge de la
+  dernière ouverture, le délai et l'âge d'un verrou ; ses écritures : `socle::temps::ecrit` ; un temps écoulé, de la
+  montre ou entre deux instants (`Moment::depuis`, `plus_duree`, `moins_duree`) ; ni une durée de droit (des jours de
+  calendrier), ni des heures de travail. Des jours de 24 heures (la fenêtre des retours qu'un relevé remonte) en sont
+  une (`socle::temps::jours_de_24_heures`), un délai d'attente du réseau aussi, le temps entre deux passages de la
+  veille, et le délai d'un verrou et son âge (`socle::verrou` : un verrou d'un fichier daté du futur, d'une horloge
+  reculée, dit son avance). Ses écritures sont toutes dans `socle::temps::ecrit` : dans un fichier, en secondes au
+  dixième, en millisecondes, en minutes ou en jours entiers, dites par l'attribut serde du champ ; dans une phrase, en
+  secondes au dixième ou entières, en millisecondes, en minutes entières ou commencées, à la seconde (« 1 h 12 min 5 s
+  ») ou en heures (`heures_dites`, « 12 h »).
+- **nombre écrit** : ce qu'une personne a tapé, converti en sa grandeur par `socle::grandeurs::lu::tapee`, la seule
+  conversion : à la porte d'une route, une grandeur de sa charge se lit tapée, `socle::forme::lire_saisie` ; un nombre
+  entier, une année, des jours de droit, un compte, par la même lecture, `lu::entier` (interne au socle), qu'il soit
+  tapé ou en nombre JSON ; le numéro d'un jour, en `Jour` dans le mois de sa charge,
+  `socle::forme::Objet::jour_du_mois` ; l'échelon d'une fiche par la même lecture, en rang dans sa grille
+  (`socle::grandeurs::RangDansUneGrille`) ; un poids en Ko, `Octets::ko` ; un refus nomme la case dans la phrase de la
+  route, `socle::echec::CaseRefusee`
+- **licence** : la norme ne lui donne qu'une longueur ; la licence d'entrepreneur de spectacles (S21.G00.40.049) reste
+  du texte : la norme ne lui donne qu'une longueur (`X [1,100]`), aucun texte déposé ne dit sa forme.
+- **codes d'un compte rendu** : ce que les comptes rendus NEOReS et des organismes complémentaires disent par un code,
+  et dont l'Historique fait ses phrases. Chacun par `codes_fermes!` sur son texte, avec son libellé. NEOReS (cahiers
+  techniques 2026.1.2 et 2027.1.0) : le déclencheur `DeclencheurNeores` (RO.B001.R001), le type de retour
+  `TypeDeRetourNeores` (RO.B002.R004 : 02 annule et remplace), le type d'action `TypeDActionNeores` (RO.B004.R003), le
+  résultat du contrôle `ResultatDuControleNeores` (RO.B004.R006, RO.B007.R009), le caractère substituable
+  `SubstituableNeores` (RO.B004.R016, RO.B005.R005). CRM OC (schéma V1.1.4) : `TypeDeCrmOc` (`TypCRM`),
+  `RetourGlobalOc` (`CodeRetourDecla`), `CriticiteOc` (`CriticiteRetour`).
+- **contrat** : ce que l'engagement fait signer ; le contrat, l'avenant, le certificat et l'AER lisent la `Paie` et
+  son engagement ; l'ancien texte d'un avenant, la paie que la version partie a écrite, `etats::paie_ecrite_relue` ;
+  ce n'est pas une donnée, c'est le document qu'on fabrique depuis l'engagement validé, comme le bulletin depuis la
+  paie. Ce que seule la saisie dit du contrat écrit : `engagement::ContratEcrit` ; ses formes : la paie écrite,
+  `FormeDEngagement`, et le contrat parti, `envois::ligne::ContratParti`. Ce qu'une pièce ou un organisme dit d'un
+  contrat est une autre notion : « contrat déclaré ou attesté », qui suit ; ce que l'engagement fait signer et déclare
+  : son numéro et ses termes. `ContratEcrit`, `ContratParti`, `ContratLu`, `ContratAtteste`, `ContratDeclare`… sont
+  des lectures, à ranger par origine ; `droit::organismes::Contrat` est un contrat d'organisme, à renommer.
+- **contrat déclaré ou attesté** : ce qu'une pièce ou un organisme en dit ; une forme par pièce, à sa porte : le bloc
+  40 d'une DSN lue, `declarations::dsn_lue::ContratDeclare`, et ce que la dernière DSN reprise en déclare pour un
+  contrat de permanent dont la nature est à dire, son `ContratDeclare` avec la nature et le salaire d'un mois entier,
+  `routes::importation::nature::DeclareParLaDsn`, celui qu'une DSN partie a écrit, `changements_contrat::Declare`, ce
+  qu'une AEM, un bulletin ou un certificat atteste, `engagement::importe::ContratAtteste`, avec ses bornes dans la
+  ligne de l'import, `ContratLu`, `ContratRelu`, l'enregistrement AEM, `import::dsn_aem::ContratAtteste`, la colonne
+  d'une AER, `aer::Ligne` ; le registre de l'import le lit dans sa ligne, `import::attestes::Atteste`, et le
+  calendrier des mois passés dans la sienne, `routes::mois::Atteste`. Le contrat d'un permanent s'atteste mois par
+  mois, aux dates du mois dans le contrat, par un seul découpage, `Importe::mois_par_mois`
+- **liste longue d'un écran** : le journal, les mois de l'Historique, les messages à l'éditeur) : ses plus récents,
+  `MONTRES_D_ABORD`, puis le rang « Voir les autres » qui se déplie sur le reste, lu quand on l'ouvre
+  (`EcranRendu::suite`, ou un rang du bloc des mois
+- **clé gardée d'une carte ou d'une ligne** : écrite et relue telle quelle, sans case : le taux du cachet d'une carte,
+  le cadre qu'une carte disait de son métier, le lieu d'une ligne de frais ; la marque `#[garde]` de `saisie::carte!`,
+  et `ligne::FormeSaisie::gardees`
+- **clé portée d'une carte** : posée par la vue d'un engagement écrit pour le moteur, portée par son brouillon, ni
+  case, ni écrite, ni lue, ni rendue : la ligne du métier créé que la carte choisit, `Carte::metier_cree`, qui s'écrit
+  dans `Saisie::metiers_crees` ; la place de l'engagement écrit qu'elle montre, `Carte::place`, qui ne s'écrit jamais
+  ; les rappels de salaire saisis sur un mois d'après qui corrigent le sien, `Carte::rappels_recus` ; la marque
+  `#[portee]` de `saisie::carte!`, qui la fait sauter par `serde`
+- **les heures par mois du contrat signé** : S21.G00.40.013), la seule lecture de la case « Heures par mois » : la
+  DSN, les congés et le palier d'un minimum ; vide ou nulle, elle se demande
+- **la seule conversion des heures par mois en heures par semaine** : × 12 / 52, au centième ; L3242-1 pose ce rapport
+  pour la durée légale, et c'est une INFÉRENCE qu'il vaille pour toute durée
+- **délai en heures** : des heures qui courent d'une heure du jour sur le calendrier des jours ouvrables (dimanches et
+  fériés non compris : CSS R. 441-3, quarante-huit heures) ; ni une quantité d'heures de travail, ni une durée
+  mesurée. Lu en nombre à sa porte, il ne devient un instant que par `DelaiEnHeures::heures_apres`.
+- **nom déclaré, prénom déclaré** : les cases nom et prénom de la fiche d'un salarié, 32 caractères au plus (la DPAE
+  en écrit 32, la DSN 80) ; un texte vide n'en est pas un.
+- **numéro d'un avenant** : 1 pour le premier avenant d'un contrat, puis le suivant du dernier signé
+  (`routes::contrats::prochain_avenant`, le seul qui le donne) ; écrit en nombre ; il ne se dit que dans une phrase ou
+  un nom de fichier. Que portent le contrat parti et son retour au journal des envois, l'avenant parti, le départ d'un
+  engagement.
+- **fichiers d'un dossier du Drive** : ce que `Drive::lister` rend, par nom, homonymes compris ; deux fichiers du même
+  nom ne se départagent pas (`FichiersDuDossier::le_seul` les refuse en les nommant : la sauvegarde reporte le
+  fichier, la restauration le dit en incident).
+- **corbeille du Drive** : mettre un dossier à la corbeille de Google, à part du client (`Corbeille`) : un `Client`
+  (la sauvegarde, la restauration, la vue) n'a pas de quoi effacer ; une corbeille se fait d'une autorisation que seul
+  `routes::coffre` lit, et il ne la fait qu'après le mot de passe du logiciel, pour le geste qui supprime un dossier
+  (`routes::drive`).
+- **reprise en cours** : la marque qu'une reprise du Drive à l'accueil pose d'abord dans le dossier neuf qu'elle
+  remplit (`config/reprise-en-cours.json`, propre au poste) : de quel dossier du Drive il revient. Tant qu'elle est
+  là, ce dossier n'est pas une compagnie du poste (ni tuile, ni ouvert, et aucune route ne s'y sert :
+  `routes::service::contexte`) ; les reprises commencées se cherchent par elle (`installation::reprises_commencees`),
+  et chacune se voit à l'accueil, que son dossier du Drive se voie ou non, avec le geste qui l'abandonne (son dossier
+  sur ce poste s'efface ; le Drive ne change pas). Une reprise coupée (la connexion, un fichier à retenter) se
+  continue dans ce dossier, et dans aucun autre ; allée au bout (`Restauration::complete`, la fiche Employeur revenue
+  et lisible), elle s'efface. Commencée dans `fictives/`, elle reste une fictive ; dans `compagnies/`, une compagnie
+  réelle.
+- **provenance du coffre** : un coffre qu'une restauration laisse est descendu du Drive (par elle, ou dans le dossier
+  d'une reprise), ou il était là. Seul le premier, s'il ne s'ouvre pas ici, se met de côté
+  (`config/coffre-de-l-ancien-poste.bin`, propre au poste : il ne monte pas au Drive) ; un coffre qui était là n'est
+  jamais déplacé.
+- **après un geste** : ce que la page fait de la réponse d'un geste, que la route dit (`apres`) : poser l'écran
+  qu'elle rend, relire l'écran, ou ouvrir la compagnie qu'elle nomme ; la page ne le devine pas à la forme de la
+  réponse.
+- **marque du dossier d'une compagnie** : ses propriétés privées à l'application (`appProperties`) : l'identité, la
+  date de la dernière sauvegarde qui a envoyé quelque chose, le volume ; telle que Drive la rend, du texte, que
+  `sur_le_drive` lit en ses types (ce qui ne s'en lit pas se dit, sans fermer la vue).
+- **dossier vu** : un dossier sous la racine du Drive, tel que la vue le montre (`sur_le_drive::voir`) : le dossier
+  d'une compagnie, l'ancienne sauvegarde commune (`sauvegarde`), ou un dossier d'une ancienne version ; ce que la vue
+  du Drive, la reprise à l'accueil et la suppression lisent.
+- **code du service de santé au travail, identifiant d'un SPST** : le service de prévention et de santé au travail
+  auquel la compagnie adhère. La DPAE l'écrit en C_MT_DCL, « MT » et trois chiffres, et MT999 pour une médecine
+  interne (`CodeMedecine`, la case `medecine_travail` de la fiche) ; le référentiel « sst_dpae » de l'Urssaf
+  (`spst-base.json`, `declarations::spst`) et la DSN 2027 (S21.G00.11.025) l'écrivent `IdentifiantSpst`, MT01 pour la
+  médecine interne. On passe de l'un à l'autre par `CodeMedecine::du_referentiel` et `CodeMedecine::identifiant_spst`,
+  et nulle part ailleurs. Que portent la fiche, la DPAE, le référentiel livré, la DSN écrite et la DSN lue.
+- **exercices clos** : `config/exercices.json`, lu par sa forme (`lire_exercices`) et écrit par `ecrire_exercices` :
+  chaque année close et sa clôture (quand, par qui, l'archive, sa taille, son empreinte, son nombre de fichiers, si
+  elle a été forcée, les mois clos sans DSN acceptée), et les clôtures retirées par une réouverture. Il décide où sont
+  les sorties d'un mois.
+- **paie** : ce qui part avec le bulletin d'un mois ; `droit::natures::Paie` est une autre notion (la population), à
+  renommer.
+- **mode d'un envoi (test ou réel)** : réel (il engage) ou test (un dépôt de test, qui ne conserve rien). Que portent
+  une ligne du journal, un dépôt (`envois::depot_acte::Depot`, `DepotFait`), les options d'une DSN, d'un signalement,
+  d'un FCTU et d'une demande de taux (S10.G00.00.005), celui que la trace d'une DSN écrite note
+  (`TraceDeLaDsn::envoi`), le mode qu'un fichier lu dit (`DsnLue::nature_envoi`, `envois::depot::mode_dpae`), un
+  bilan, un rapport, un NEOReS et un compte rendu d'organisme complémentaire (`essai_reel`), le filtre du journal
+  (`journal::filtrer`), la base d'un ordre de mensuelle (`dernier_ordre_des_mensuelles`). Il s'écrit `reel`, `test`
+  (le journal, les charges et les réponses des routes, les retours lus) ; la DSN et les retours de la norme l'écrivent
+  par son code `01`, `02` (S10.G00.00.005 : `droit::nature_declaration`, sa liste de la norme) ; l'indicateur d'une
+  DPAE, `120`, `TST`.
+- **une fin à signaler** : lue (son salarié et son contrat dits : son obligation, ce qui manque pour la signaler) ou
+  sur une carte validée qui ne se lit plus (son contrat finit avant de commencer, son salarié n'est plus dit) :
+  celle-ci ne dit que quoi corriger et où, reste listée seule, et ne ferme ni la liste, ni les rappels, ni l'horloge.
+  Écrite `lue`, `a_corriger` (`lecture`) dans la réponse de `fins-de-contrat`.
+- **règle d'une rubrique** : la rubrique dont une ligne suit la règle : l'originale pour une copie de la compagnie («
+  la copie se paie et se déclare exactement comme l'originale, seul son nom change »), elle-même sinon :
+  `RegleDeRubrique` (`droit/src/catalogue.rs`). Seule elle se compare à une rubrique que le moteur reconnaît (les
+  constantes `CACHET`, `HEURE`, `REPAS`…, ce qu'une convention cite dans `minima`, les frais d'une profession au
+  barème `frais_hors_assiette`, les retenues du plan comptable) ; d'une ligne, on ne l'obtient que par les copies de
+  la compagnie, `Regles` (que le calcul lit dans ce que le mur a lu, `LuDeLaCompagnie::regles`, de la lecture de son
+  catalogue ; sans compagnie, `Catalogues::regles`), ou par sa rubrique au catalogue (`Rubrique::regle`).
+- **sens d'une rubrique** : ce que sa ligne fait au brut, l'ajouter ou l'en retirer : `Plus`, `Moins`, écrits `+`, `-`
+  (`sens` de `rubriques-base.json`) ; `signe()` donne 1 ou -1. Que portent la rubrique, sa case, la rubrique rendue à
+  la page.
+- **annexe de la convention 3090** : l'annexe (`1` à `6`) de la convention du spectacle vivant privé dont relève
+  l'entreprise, un choix de sa fiche. Que portent la fiche Employeur, les annexes des minima, les annexes où la 3090
+  relève un métier, les clauses d'annexe de l'indemnité de licenciement, la prime d'ancienneté, la prévoyance par
+  annexe.

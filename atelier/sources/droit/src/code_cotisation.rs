@@ -8,6 +8,12 @@ codes_fermes! {
     /// `atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt` l. 165-357 : « X [3,3] » puis la liste ; 2027,
     /// `texte-2027/bloc-S21.G00.81.txt` l. 127-320, qui retire 105 et ajoute 147, 148, 922 et 923). Ce qu'un bareme
     /// declare sous chacun, sa cotisation de la DSN le dit (`forme_bareme::CotisationDsn::code81`).
+    //
+    // Cotisation de la DSN : une ligne du bloc 81, par son code S21.G00.81.001. Que portent `cotisations_dsn`
+    // (`code81`, `apres`), `cotisations_dsn_retirees`, `du_corps`, les codes de la réduction générale, la CET
+    // patronale d'une version de la norme ; une couche la nomme par son code et, quand plusieurs le partagent, son
+    // affectation (`059:203`) ou la base 78 qui la porte (`131/43`, le 131 de la tranche 1 d'un intermittent) :
+    // `CleDeCotisationDsn` (même fichier).
     CodeCotisation81, "Code de cotisation", "S21.G00.81.001" {
         ApprentiLoi1979 = "001",
         ApprentiLoi1987 = "002",

@@ -729,6 +729,8 @@ pub struct Trace {
 
 /// UNE ETAPE D'UN PASSAGE ET SA DUREE, telle que la trace la note : ce que l'etape a dit (`dire_l_etape`), et le temps
 /// passe de son entree a sa fin.
+///
+/// Étape d'une ouverture et ce qu'elle a duré : la trace de l'ouverture les porte, dans l'ordre.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EtapeMesuree {
@@ -978,6 +980,12 @@ pub(crate) fn ouverture(ctx: &Contexte, opt: &Options, clients: Clients<'_>, ran
 
 /// CE QUE LE PASSAGE FAIT, decide sur ce que sa marche lit (`decider`) : la marche qui prepare l'aller aux boites
 /// (`les_retours_a_chercher`) et celle de l'ouverture (`ouvrir`) le lisent de la meme fonction.
+///
+/// Ce que le passage de l'ouverture fait, décidé sur ce que sa marche lit : arrêté, la sauvegarde seule, ou entier, et
+/// alors la compagnie lue et ce qu'il fait), par une seule fonction que ses deux marches lisent ; les canaux où elle va
+/// (celui des DSN, celui des DPAE, ou les deux, jamais aucun) ; les retours qu'elle va chercher (la boîte de chaque
+/// canal dont l'accès est posé, ou ce qui a empêché de la lire) ; ce qu'elle en a rapporté, puis rangé, canal par canal
+/// (et l'étape de l'aller.
 enum DecisionDuPassage {
     /// Le passage s'arrete la : son compte rendu dit pourquoi.
     Arrete(Ouverture),

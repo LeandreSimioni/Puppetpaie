@@ -22,6 +22,9 @@ const PORT: u16 = 0;
 static FENETRE: OnceLock<Arc<Fenetre>> = OnceLock::new();
 
 /// UNE DEMANDE DE LA PAGE, telle que l'hote de l'onglet la passe au moteur.
+///
+/// Une demande de la page dans un onglet du navigateur, sans serveur : la réponse que la fenêtre lui sert :
+/// `ReponseALOnglet` ; la première page que l'hôte demande, la fenêtre née : `PremierePageDeLOnglet`.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DemandeDeLOnglet {

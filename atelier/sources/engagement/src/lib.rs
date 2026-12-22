@@ -72,6 +72,7 @@ use droit::emplois;
 use socle::echec::{refus, Echec, R};
 use socle::grandeurs::{courte, sans_zero, Cachets, Heures, Jours, Montant, MontantUnitaire, Unites};
 
+/// Engagement : ce qu'une compagnie engage d'un salarié, et ses calculs ; sa forme écrite est une forme.
 #[derive(Debug, Clone)]
 pub struct Engagement {
     /// La clé de la fiche du salarié, telle que la carte l'écrit.
@@ -2456,6 +2457,9 @@ const REFERENCE_DE_LA_FACTURE: &str = "BOSS, frais professionnels, § 120 et § 
 /// LES LIMITES D'EXONERATION DES FRAIS QUE LE BAREME PORTE A UN JOUR, et elles seules (`du_bareme`) : ce qu'une ligne de
 /// frais a limite lit du bareme (`FRAIS_LIMITES`). `None` : le bareme ne porte pas la limite, et la ligne qui en a besoin
 /// refuse en la nommant (`frais_au_dela`).
+///
+/// Limites d'exonération des frais qu'un barème porte à un jour : ses seules sections de frais : nuitée, repas,
+/// restauration, hébergement provisoire, hors métropole.
 #[derive(Debug, Clone)]
 pub(crate) struct LimitesDuBareme {
     logement_grand_deplacement: Option<droit::forme_bareme::FraisParZone>,

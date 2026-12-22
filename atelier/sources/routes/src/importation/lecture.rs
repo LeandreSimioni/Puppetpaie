@@ -96,6 +96,14 @@ pub(crate) type MotsReconnus<'a> = &'a dyn Fn(&Fichier) -> R<import::lu_sur_imag
 
 /// QUI LIT LE DOSSIER : la page des droits prend tout ce que la lecture rend ; l'import ne reprend ni un contrat, ni ce
 /// qu'un PDF a texte ou rien ne se reconnait dirait sur son image (`SansSonTexte`) : ils ne se lisent pas pour lui.
+///
+/// Lecture d'un dossier de pièces, la même pour `droits-des-pieces` et pour l'import : le tri, et ce que chaque fichier
+/// donne, chaque lecteur rendant sa pièce entière (un PDF à texte : ce qu'en lisent les lecteurs du certificat, de
+/// l'AEM et de l'AER, ses autres pages comme des bulletins, et ce qu'il est quand son texte ne fait reconnaître aucune
+/// pièce : un contrat, une pièce en image, ou un relevé qui ne se fait pas ; une pièce en image : ses pages, chacune
+/// ses mots et ce qu'elle dit, l'AEM, le bulletin et ce qu'il apporte, ou ce qui empêche de la lire ; un contrat de
+/// PuppetPaie ; un fichier que la lecture ne lit pas) ; pour qui elle lit : l'import ne fait lire ni les contrats ni
+/// l'image d'un PDF à texte où rien ne se reconnaît.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum PourQui {
     LesDroits,
@@ -184,6 +192,9 @@ fn est_un_contrat(c: &import::contrat_lu::ContratImprime) -> bool {
 
 /// UNE IMAGE D'UNE PAGE, telle qu'un appareil ou un scanner l'ecrit : un JPEG (ses trois premiers octets `FF D8 FF`) ou un
 /// PNG (sa signature, ISO/CEI 15948, 5.2).
+///
+/// Sorte d'image qu'est un fichier posé hors d'un PDF : JPEG ou PNG, reconnue à ses premiers octets) : son extension et
+/// son type quand la fenêtre la sert au lecteur.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ImageDUnePage {
     Jpeg,

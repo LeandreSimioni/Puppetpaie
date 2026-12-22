@@ -147,6 +147,15 @@ pub struct PreavisCompte {
 
 /// LA DUREE D'UN PREAVIS QUI SE COMPTE, en mois de salaire (ce que paie son indemnite compensatrice : une fraction de mois
 /// quand la convention le dit en jours), et d'ou elle vient : l'une ne va pas sans l'autre.
+///
+/// Durée d'un préavis : une durée qui se compte, en mois, avec sa source, l'une n'allant pas sans l'autre
+/// (`PreavisCompte.duree` ; aucune quand elle ne se compte pas, `PreavisCompte.pourquoi` le dit). Ses mois sont des
+/// mois de salaire, ce que paie son indemnité compensatrice : un `Coefficient` (la part du mois que sa ligne paie), de
+/// la loi (`permanents::preavis_mois`, des mois entiers ; zéro : le motif n'en ouvre pas), de la convention
+/// (`clauses::PreavisDit.mois`, une fraction quand elle le dit en jours, rendus en mois de trente jours,
+/// `Jours::en_mois_de_trente_jours`, au dix-millième), ou de la carte (`preavis_mois`) ; son terme ne se compte que de
+/// mois entiers (`Coefficient::en_mois_entiers`, qui dit sinon pourquoi : `socle::grandeurs::MoisNonEntiers`, une
+/// fraction, qui n'a pas de terme, ou hors du calendrier, qui se refuse).
 pub struct DureeDuPreavis {
     pub mois: Coefficient,
     pub source: SourceDuPreavis,

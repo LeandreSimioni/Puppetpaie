@@ -372,6 +372,10 @@ impl ChargeImprimer {
 
 /// Un papier parti que la page vise : le contrat (son salarie, son premier jour, son numero), ou son avenant (son
 /// numero d'avenant).
+///
+/// Papier noté signé ou pas signé : `contrat-recu`) : ce qui le désigne, le contrat et son avenant ; ce que la route
+/// rend, la note de chacun ; une note prête à s'écrire, tout ce qui peut la refuser déjà lu ; `ChargeRecu` ;
+/// `NotesRecues` ; `NoteRecue` ; `NotePreparee`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct PapierVise {
@@ -735,6 +739,12 @@ fn encart_sans_signature() -> Encart {
 /// UN CONTRAT DU MOIS QUI SE FAIT SIGNER ICI (`signature-apercu`) : qui, quoi, ou en est sa signature (parti, revenu,
 /// caduc, son avenant), et ce que la boite en fait (`a_envoyer`, `en_avenant`, `en_attente`) ; ce qu'elle en montre est
 /// son rang (`RangDeLaSignature`).
+///
+/// Contrats du mois dans la boîte des contrats : `signature-apercu`) : chacun le papier que sa pastille nomme et le
+/// geste qui l'ouvre, `papier-apercu` ou `piece-partie` ; ce qu'il ajoute, coché, à chaque bouton du bas, case par case
+/// (contrats, avenants, renvois, papiers à noter signés ou pas signés) ; un bouton du bas, qui fait partir (imprimer,
+/// envoyer / réenvoyer à la signature) ou qui note (signé, non signé ; `PartDuContrat` ; `GesteDesContrats` ;
+/// `GesteDesRecus`.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct ContratASigner {
     pub(crate) salarie: droit::contexte::IdSalarie,
@@ -928,6 +938,10 @@ struct PiecesParties {
 
 charge! {
     /// La charge de `versions-du-contrat` : le mois de la boite, et le contrat (son salarie, son premier jour, son numero).
+    ///
+    /// Les versions d'un contrat : `versions-du-contrat`) : celles où un terme change, chacune avec les papiers partis
+    /// sur elle et leurs gestes ; et la carte qui reprend une version (`revenir-a-la-version` ; `VersionsDuContrat` ;
+    /// `VersionDuContrat` ; `PapierDeLaVersion` ; `ChargeRevenir` ; `Revenue`.
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeVersions {
         pub(crate) mois: Mois = legendes::MOIS,

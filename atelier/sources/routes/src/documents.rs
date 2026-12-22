@@ -216,6 +216,10 @@ struct PiecePartie {
 
 /// Ce que rend `apercu-du-bulletin` : sa phrase, et la boite qui montre le bulletin : le PDF (qui s'ouvre ou se telecharge),
 /// puis le bulletin en clair de chaque paie (`bulletin_en_clair`).
+///
+/// Bulletin d'une paie validée, regardé sans rien envoyer : `apercu-du-bulletin`) : ce que la route rend, sa phrase et
+/// sa boîte, le PDF écrit, sans numéro (« aperçu »), dans le dossier des aperçus, puis le bulletin en clair de chaque
+/// paie.
 #[derive(Debug, Serialize)]
 struct BulletinVu {
     phrase: Phrase,

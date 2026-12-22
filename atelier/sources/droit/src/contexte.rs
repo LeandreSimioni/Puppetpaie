@@ -159,6 +159,15 @@ const PLUS_PETIT_SEUIL: socle::grandeurs::Effectif = socle::grandeurs::Effectif:
 /// nature 118, que le releve des retours y ecrit, ceux que la compagnie dit pour une annee sans 118
 /// (`envois::releve_retours::poser_effectif`), qu'un 118 de la meme annee remplace, et ceux que les paies reprises d'un
 /// ancien logiciel donnent (`EffectifEcrit::repris_le`).
+///
+/// Effectifs par année : les effectifs annuels A01 de la compagnie, et ce qui s'en lit : les seuils, le CSE, cinquante
+/// salariés ; les effectifs que l'Urssaf calcule, chacun une grandeur `Effectif`. Ceux que la compagnie dit, et ceux
+/// que les paies reprises d'un ancien logiciel donnent (`engagement::effectif_repris::effectifs_repris`, écrits à
+/// l'import avec leur date, `repris_le`) quand ni l'Urssaf ni la compagnie ne disent l'année ; chacun dit d'où il vient
+/// (`ProvenanceDeLEffectif`). Leur fichier, `config/effectifs.json`, a une seule forme,
+/// `droit::contexte::FichierEffectifs` (par `Annee`, puis par `TypeDeParametreNeores`, un `EffectifEcrit`), lue par
+/// `mur::effectifs_lus` seule, une fois par geste, et rendue par `Contexte::effectifs_ecrits` (l'effectif A01, la CSA
+/// et l'OETH, le relevé des retours), écrite par `envois::releve_retours` seul.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EffectifsParAnnee {
     pub annees: BTreeMap<Annee, socle::grandeurs::Effectif>,
@@ -388,6 +397,9 @@ pub struct SansValeur {
 
 /// UNE CASE DU BAREME LIVRE, par son chemin dans `logiciel/donnees/bareme.json` tel que sa lecture le rend
 /// (`forme_bareme::lire_le_socle`) : `par_statut.artiste`, `rubriques_bulletin[3]`.
+///
+/// Une case du barème livré, par son chemin dans `bareme.json` tel que sa lecture le rend : ce que nomme une case sans
+/// valeur.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CaseDuBareme(pub(crate) String);
 
@@ -1123,6 +1135,10 @@ pub fn aujourdhui() -> R<Jour> {
 /// `serde` : la meme chaine) ; un type a part, pour qu'elle ne se confonde pas avec un autre texte (un nom, un numero).
 /// INFERENCE du code : une cle n'est jamais vide (`routes::fiches::cle_neuve` refuse de nommer une fiche sans
 /// nom) ; rien de plus ne vaut pour toutes les cles qui existent (celles qu'un import ou un jeu d'essai a ecrites).
+///
+/// Salarié : une personne que la compagnie emploie ; `SalarieDuContrat`, la fiche figée d'un contrat.
+///
+/// Salarié : une personne que la compagnie emploie ; `SalarieDuContrat`, la fiche figée d'un contrat.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct IdSalarie(String);
@@ -1210,6 +1226,14 @@ impl From<SalarieDesigne> for String {
 /// LA CLE D'UN SPECTACLE : celle de sa fiche dans `config/spectacles.json`, interne au logiciel. Elle se retrouve d'un nom
 /// (titre, numero d'objet) par `Contexte::spectacle`, ou se lit d'un fichier, d'une charge (`lire`, ou `serde` :
 /// la meme chaine) ; un type a part, pour qu'elle ne se confonde pas avec un autre texte. Jamais vide.
+///
+/// Spectacle : une production. Il s'archive à la main (`activer-fiche`), ou se range de lui-même au geste `ouverture`
+/// après 24 mois sans engagement ni réactivation (ticket #621, `fiches::ranger_les_spectacles_endormis`), écrit comme à
+/// la main ; archivé ou non, c'est sa case `actif` (`ChampsSpectacle::archivee`).
+///
+/// Spectacle : une production. Il s'archive à la main (`activer-fiche`), ou se range de lui-même au geste `ouverture`
+/// après 24 mois sans engagement ni réactivation (ticket #621, `fiches::ranger_les_spectacles_endormis`), écrit comme à
+/// la main ; archivé ou non, c'est sa case `actif` (`ChampsSpectacle::archivee`).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct IdSpectacle(String);

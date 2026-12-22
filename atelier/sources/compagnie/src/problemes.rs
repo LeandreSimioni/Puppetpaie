@@ -50,6 +50,16 @@ const BOITE_DU_POSTE: &str = ".accueil";
 /// LA BOITE DU POSTE d'une installation : le dossier `.accueil` de l'installation, ou vivent ses messages, leurs corps qui
 /// attendent, et l'identite du poste sous laquelle ils partent. Faite par `boite_du_poste` et `boite_de` seulement : la
 /// racine d'une compagnie n'en est pas une, et ce qui fait partir, releve ou lit les messages ne prend qu'elle.
+///
+/// Boîte du poste : les messages « Un problème, une idée ? » de l'installation, le dossier `.accueil` ; les messages «
+/// Un problème, une idée ? » d'une installation, d'où qu'ils s'écrivent (une compagnie, l'accueil, la ligne de
+/// commande) : le dossier `.accueil` de l'installation, son journal `journal/signalements.json`, les corps qui
+/// attendent, l'identité sous laquelle ils partent et relèvent leurs réponses ; et les messages que l'éditeur écrit au
+/// poste (`journal/messages-editeur.json`, `problemes::MessageDeLEditeur`), et le chrono des problèmes réglés
+/// (`journal/chrono-editeur.json`, `editeur::ChronoDesProblemes`). Faite par `problemes::boite_du_poste` (une
+/// installation) et `problemes::boite_de` (celle d'une compagnie) seulement : la racine d'une compagnie n'en est pas
+/// une. L'ancienne boîte d'une compagnie (son `journal/signalements.json`) ne se lit que par
+/// `problemes::reprendre_l_ancienne_boite`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BoiteDuPoste {
     installation: PathBuf,
@@ -995,6 +1005,12 @@ const MESSAGES_DE_L_EDITEUR: &str = "messages-editeur.json";
 /// envoyer des messages », #1002). Son numero (celui du ticket qui le porte chez l'editeur), son texte tel que l'editeur
 /// l'a ecrit, entier, son jour, et s'il est lu. Garde une fois : le serveur le rend a chaque releve tant qu'il le diffuse,
 /// et son numero le retient.
+///
+/// Message de l'éditeur à un poste : à tous, à ce poste, ou aux postes restés sur une vieille version), gardé dans la
+/// boîte du poste : son numéro, son texte entier, son jour, s'il est lu ; relevé à l'ouverture d'une compagnie, sous
+/// son interrupteur, jamais au lancement (`problemes::relever_messages`) ; montré, tant qu'il n'est pas lu, dans la
+/// boîte de l'ouverture d'une compagnie (`rappels`, un rang chacun : `routes::messages::MessageDit`), avec son geste «
+/// Lu » (`message-lu`), qui le note lu dans la boîte du poste (`problemes::message_lu`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MessageDeLEditeur {

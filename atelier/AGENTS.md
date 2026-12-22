@@ -54,7 +54,7 @@ geste), puis la graisse (taux, imports, fonctions avancées).
 - **Un repli est une absence qui devient une valeur** (0, CDDU, « 12 mois ») : il est interdit. La valeur vient d'un texte
   (dans la donnée, avec sa `source`), ou de la compagnie (une case, et le calcul refuse en la nommant), ou bien l'erreur
   technique remonte.
-- **Une notion, un type**, au glossaire (`docs/ARCHITECTURE.md`) dans le lot qui le crée. **Un seul chemin pour chaque
+- **Une notion, un type**, au glossaire (`docs/GLOSSAIRE.md`, une ligne courte) dans le lot qui le crée. **Un seul chemin pour chaque
   chose** ; un second se ferme dans le commit qui ouvre le premier.
 - **Chaque forme est déclarée une fois, en Rust** (`serde`, `deny_unknown_fields`) et lue par une seule fonction stricte.
   Seule une réponse de Google ou un message du client MCP peut porter des clés inconnues

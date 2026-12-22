@@ -4,6 +4,16 @@
 //! dans un fichier qu'il ecrit lui-meme (la cle du poste, le jeton scelle), l'ecriture est nommee : `ecrit`.
 
 /// Un secret. Rien ne l'ecrit sans le dire (`devoiler`, `ecrit`).
+///
+/// Secret : un mot de passe (du logiciel, d'un organisme, de la boîte), un jeton (d'une session net-entreprises, de
+/// Google, de la fenêtre), une clé (celle du poste chez le serveur du filet, le secret de l'application Google, la
+/// graine de publication). Opaque ; `{:?}` écrit « [secret] », ni `Display` ni `Serialize` ; il se lit d'une charge,
+/// d'une réponse, d'une saisie ; `devoiler()` aux seules portes qui l'emploient (le transport, le coffre, la page
+/// servie à la fenêtre), `egal_a` le compare en temps constant. Là où le logiciel en garde un dans un fichier qu'il
+/// écrit (la séance gardée, le jeton Google scellé, la clé du poste dans `config/diagnostic.json`, la charge d'un dépôt
+/// groupé), l'écriture est nommée (`socle::secret::ecrit`, `ecrit_option`). Les enveloppes et les secrets scellés du
+/// coffre sont du chiffré en base64, pas des secrets ; le nom de l'algorithme de la dérivation reste le texte lu
+/// (`deriver` refuse un autre que scrypt en le nommant).
 #[derive(Clone)]
 pub struct Secret(String);
 

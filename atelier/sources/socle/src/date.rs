@@ -358,6 +358,15 @@ fn compter(depuis: Jour, n: u32, plus_tard: bool, semaine: Semaine, feries: &imp
 /// DES JOURS OUVRES : un compte de jours du lundi au vendredi, moins les feries qu'on donne au calendrier (CSS R. 133-14,
 /// II ; BOI-IR-PAS-30-10-20, § 30). Ce n'est pas une `Duree` : il ne devient un jour que par le calendrier (`apres`),
 /// qui sait quels jours comptent. Un texte le fixe (`de`), ou un fichier le dit en nombre, lu en lui a sa porte.
+///
+/// Jours ouvrés, jours ouvrables : un compte de jours que le calendrier change en jour : pas une `Duree` ; un compte de
+/// jours, jamais négatif, qui n'est pas une durée de droit : il ne devient un jour que par **un seul calendrier par
+/// règle**, écrit une fois (`socle/src/date.rs`) : du lundi au vendredi pour les jours ouvrés (`JoursOuvres::apres`,
+/// `avant`, et le premier jour ouvré à partir d'un jour, `JoursOuvres::premier_a_partir_de`, le report de la DSN), du
+/// lundi au samedi pour les jours ouvrables (`JoursOuvrables::apres`, `avant` : « les quinze jours ouvrables précédant
+/// »), chacun moins les fériés qu'on lui donne, une année à la fois (les onze fêtes légales, `droit::feries::feries`,
+/// ou ceux que la compagnie chôme, `droit::feries::chomes`). Un texte le fixe (`JoursOuvres::de`) ; un fichier le dit
+/// en nombre, lu en lui à sa porte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct JoursOuvres(u32);
 

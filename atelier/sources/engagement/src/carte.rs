@@ -31,6 +31,12 @@ use crate::saisie::{Carte, Champ, CongePris, Groupe, Preavis, Prime, Valeur};
 /// UN MODELE DE CONTRAT PROPRE A LA COMPAGNIE, qu'une carte choisit (`modele_contrat`) : `m` et un entier, l'id que la
 /// compagnie lui donne a sa creation (`routes::modeles_contrat`, son seul ecrivain, par `de`), garde tel qu'ecrit ; aucun
 /// choisi : le defaut de sa nature. Un autre texte se refuse a la lecture.
+///
+/// Modèle de contrat choisi : un modèle de contrat propre à la compagnie, qu'une carte choisit (`modele_contrat`) ;
+/// aucun : le défaut de sa nature. `m` et un entier, gardé tel qu'écrit ; seul `IdDeModele::de` en fait un neuf (la
+/// copie d'une base, `routes::modeles_contrat`). Que portent la carte, le contrat écrit d'un engagement, un modèle
+/// spécial, le défaut d'une nature, les supprimés (`gabarits/contrats/modeles.json`), et les charges des routes de
+/// modèles, lues à leur porte. Le modèle du bulletin (« simplifié », « complet ») est une autre notion.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct IdDeModele {

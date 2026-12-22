@@ -88,6 +88,10 @@ pub struct Manque {
 /// UNE VALEUR QUE LE MOTEUR PROPOSE pour la case d'une ligne, que la compagnie valide ou corrige : elle s'ecrit comme la
 /// case la tient, et la page en remplit la case. `trouver` la dit deja avec ce qui la fonde (le code d'une case `choix`,
 /// que `trouver` nomme par son libelle ; le titre que les bulletins de l'ancien logiciel portent) : elle se dit une fois.
+///
+/// Valeur proposée : ce que le moteur propose dans la case d'une ligne de « Pour démarrer », à valider ou à corriger :
+/// un texte, un jour ; écrite comme la case la tient, dite dans la phrase, une fois : celle que `trouver` dit déjà,
+/// avec ce qui la fonde, ne s'y redit pas.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct ValeurProposee(pub String);
@@ -147,6 +151,9 @@ impl Manque {
 /// relancer l'import pourrait le remplir ; avec une DSN reprise, ce qui manque encore se saisit. Sans DSN, l'import dit
 /// aussi les annees dont il a repris une paie (`annees` : une DSN de ces annees-la peut exister, et declarer leur taux
 /// AT/MP) et les salaries dont un contrat repris attend sa nature (`natures_a_dire`).
+///
+/// Ce que l'import a repris : rien, des pièces sans DSN avec les années de leurs paies et les natures à dire, une DSN
+/// au moins), qui range ce qui manque.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CeQueLImportARepris {
     Rien,

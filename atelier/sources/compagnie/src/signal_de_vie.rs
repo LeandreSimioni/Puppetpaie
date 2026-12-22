@@ -98,6 +98,10 @@ pub fn envoyer_si_du(ctx: &Contexte) -> BilanDeVie {
 
 /// Ce que rend un passage du signal de vie (`envoyer_si_du`) : s'il est parti, pourquoi rien n'est parti, et l'erreur
 /// quand le passage suivant recommencera.
+///
+/// Signal de vie d'un poste : son numéro et sa version, partis chez l'éditeur au plus une fois par jour d'ouverture,
+/// sous l'interrupteur des incidents, pour compter les postes qui se servent du logiciel) : ce qu'un passage en a fait
+/// (parti, pourquoi pas, l'erreur qui fera recommencer.
 #[derive(Debug, Clone)]
 pub struct BilanDeVie {
     pub envoye: bool,

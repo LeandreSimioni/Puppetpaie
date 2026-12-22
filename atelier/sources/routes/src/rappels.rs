@@ -631,6 +631,10 @@ impl EtatEcheance {
 
 /// OU EN EST LA CHOSE QU'UNE ECHEANCE RAPPELLE : le mois dont on rappelle la DSN (un mois sans saisie se cree, un mois
 /// saisi se produit, un mois produit se depose, une DSN refusee se corrige), ou l'etat d'une obligation.
+///
+/// Étape d'une échéance : où en est ce qu'elle rappelle : le mois d'une DSN (à saisir, à produire, à déposer, à
+/// corriger), ou l'état d'une obligation (`DUneObligation(EtatDObligation)`) ; écrite par son nom (`a_saisir`… ; celui
+/// de l'état), vide pour une échéance qui n'en a pas.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum EtapeDEcheance {
     ASaisir,

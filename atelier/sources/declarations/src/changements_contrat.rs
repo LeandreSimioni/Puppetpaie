@@ -421,6 +421,9 @@ type Ligne = (RubriqueDeLaNorme, String);
 
 /// UN MOIS DECLARE QUE CETTE DSN CORRIGE, pour un contrat : son bloc 40 tel que la paie declaree l'a ecrit, et tel que la
 /// paie corrigee l'aurait ecrit, chacun avec le bareme de ce mois-la.
+///
+/// Mois déclaré et corrigé depuis : la paie telle que sa DSN l'a déclarée, et telle qu'elle est : ce que la DSN
+/// suivante corrige au bloc 41.
 pub struct MoisCorrige {
     pub mois: Mois,
     pub avant: Vec<Ligne>,

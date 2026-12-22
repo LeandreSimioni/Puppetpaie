@@ -211,6 +211,9 @@ pub enum CaseDUneAem {
 }
 
 /// CE QU'EST UNE AEM QUI CORRIGE : complementaire (sa case cochee), ou rectificative (« positive » ou « negative »).
+///
+/// Nature d'une AEM qui corrige : complémentaire ou rectificative (sa case cochée) ; une telle AEM ne se reprend pas
+/// seule.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NatureDUneAem {
     Complementaire,

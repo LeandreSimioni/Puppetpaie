@@ -278,6 +278,9 @@ fn avant(f: &Path) -> R<()> {
 
 /// UNE IMAGE RECUE, TELLE QU'ELLE SE POSERAIT : ses octets (l'original, ou l'image allegee), leur format, et ce que la
 /// phrase en dit (`dire_le_poids`).
+///
+/// Image reçue telle qu'elle se poserait : ses octets, l'original ou l'image allégée, leur format, et ce que la phrase
+/// en dit : ce qu'elle pèse) : ce que montre `identite-allegement` et qu'écrit `poser-identite`, un seul calcul.
 struct ImageAPoser {
     octets: Vec<u8>,
     format: FormatDImage,

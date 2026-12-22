@@ -16,6 +16,13 @@ use std::path::{Path, PathBuf};
 
 /// UNE PIECE EN IMAGE, LUE HORS DU MOTEUR : le fichier, tel que la route l'a nomme, et les mots reconnus sur chacune de
 /// ses pages, dans l'ordre des pages.
+///
+/// Pièce en image de l'écran des droits d'un intermittent, du dossier d'import, ou contrat en image de la relecture des
+/// contrats, lue hors du moteur : le fichier posé dans `mes-pieces/`, `import/` ou `mes-contrats/`, et page par page la
+/// taille de l'image en pixels et les mots reconnus, chacun sa boîte : la charge `lu_sur_image` de `droits-des-pieces`,
+/// d'`importer` et de `relecture-des-contrats`) ; l'import range les mots d'une pièce dans la compagnie sous
+/// l'empreinte de la pièce (`historique/lu-sur-image/`), la pièce restant telle quelle ; ce qu'on sait des mots d'une
+/// pièce : pas encore lue, ses mots, ou une feuille qui ne se relit pas, et la pièce attend d'être relue.
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PieceLueSurImage {

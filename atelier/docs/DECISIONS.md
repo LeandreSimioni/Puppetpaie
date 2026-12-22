@@ -35,8 +35,8 @@ soient droits.
   qu'on croise s'efface.
 - **Les mots** : l'**engagement** est au centre et porte ses calculs ; le **contrat** est ce qu'il fait signer ; la
   **paie** part avec le bulletin et ne nomme jamais l'engagement. Tout document se fabrique depuis l'engagement validé,
-  sans recalcul. **Une notion, un type** : chaque notion a son seul type, que dit « Le glossaire »
-  (`docs/ARCHITECTURE.md`) ; un type neuf entre au glossaire dans le lot qui le crée, et la relecture à l'arrivée y cherche le doublon.
+  sans recalcul. **Une notion, un type** : chaque notion a son seul type, que dit
+  `docs/GLOSSAIRE.md` ; un type neuf entre au glossaire dans le lot qui le crée, et la relecture à l'arrivée y cherche le doublon.
 - **Le métier appartient à l'engagement, pas au salarié** (Léandre, 01/12/2026 : « Un salarié, il a plusieurs
   engagements avec plusieurs métiers. Des fois cadre, des fois pas cadre », « on peut être chef des techniciens un jour
   et technicien normal l'autre »). Le métier d'une fiche de salarié ne fait que proposer ; une ligne de l'onglet
@@ -313,7 +313,7 @@ réponses donnent et refuse un appel qu'aucune n'a donné ; seule une route `Ren
   code dans le conteneur »). Jamais à chaque lot.
 - **Le glossaire se tient dans le lot** : le relecteur neuf de chaque lot répond aussi à « une notion neuve est-elle
   restée en texte, ou a-t-elle un type absent du glossaire ? » ; une notion neuve entre au glossaire
-  (`docs/ARCHITECTURE.md`, « Le glossaire ») dans le lot qui la crée, et un test de structure vérifie que chaque type
+  (`docs/GLOSSAIRE.md`) dans le lot qui la crée, et un test de structure vérifie que chaque type
   qu'il cite existe.
 - Le rejeu des fictives (`cargo test --profile essais -p moteur --test rejeu`) suit, une fois, chaque lot qui touche au calcul ou
   aux déclarations.

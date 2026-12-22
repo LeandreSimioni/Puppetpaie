@@ -25,6 +25,11 @@ pub struct Ntt(String);
 /// CE QUI IDENTIFIE UN INDIVIDU DANS UNE DSN : son NIR (S21.G00.30.001), ou, sans NIR, son NTT (S21.G00.30.020 :
 /// « En l'absence de NIR ou de NIA, il est obligatoire de remplir la rubrique », `norme-dsn/texte/bloc-S21.G00.30.txt`,
 /// l. 348-354). Il ne s'ecrit dans aucun fichier ; il se trie NIR d'abord, chacun comme son texte.
+///
+/// Identifiant d'un individu : ce qui identifie un individu dans une DSN : son NIR, ou, sans NIR, son NTT (« Un
+/// individu s'identifie par son NIR **ou** par son NTT »). `Nir(Nir)`, `Ntt(Ntt)`, écrit dans aucun fichier, trié NIR
+/// d'abord ; celui d'une identité déclarée, `IdentiteDeclaree::identifiant` (le NIR, sinon le NTT). Que portent
+/// l'effectif que le simulateur des organismes compte et le contrôle des doublons (CCH-14).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum IdentifiantDIndividu {
     Nir(Nir),
