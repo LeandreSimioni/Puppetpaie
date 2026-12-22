@@ -262,8 +262,8 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
     };
     marche(|| {
         // Ce que la compagnie porte (les engagements, leurs paies, les imprevus) se lit une fois par geste
-        // (`socle::forme::geste`).
-        let _geste = socle::forme::geste();
+        // (`disque::forme::geste`).
+        let _geste = disque::forme::geste();
         repondre(o, route, apres_l_ecriture(o, route, servir(o, route, charge, f)), journal_avant)
     })
 }
@@ -282,7 +282,7 @@ fn apres_l_ecriture(o: &Options, route: Route, rendu: R<Rendu>) -> R<Rendu> {
         return rendu;
     }
     let rendu = rendu?;
-    let _geste = socle::forme::geste();
+    let _geste = disque::forme::geste();
     let noter = |e| affiches_qui_ne_se_refont_pas(route, e);
     let suivis = ouvrir(o, None).and_then(|ctx| Ok((etat_garde::mois_suivis(&ctx.racine)?, ctx)));
     match suivis {
@@ -403,7 +403,7 @@ fn servir(o: &Options, route: Route, charge: &Charge, f: Option<EnUneMarche>) ->
     // un refus et servir la suivante (`dans_la_fenetre`, `tests/routes/`). Le fil est laisse sale
     // expres, comme un calcul qui tombe le laisserait. Hors des essais, elle n'existe pas.
     if route == Route::EssaiDefautDuLogiciel {
-        if !socle::garde_reseau::en_essai() {
+        if !disque::garde_reseau::en_essai() {
             return Err(enveloppe::route_inconnue(route.nom()));
         }
         panic!("la route d'essai tombe expres");

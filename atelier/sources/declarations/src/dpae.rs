@@ -24,7 +24,8 @@ use droit::natures;
 use droit::contexte::EntrepriseDuDocument;
 use droit::fiche::ChampsEntreprise;
 use socle::date::{Jour, PeriodeOuverte};
-use socle::fichiers::{modele_de, repr};
+use disque::fichiers::modele_de;
+use socle::fichiers::repr;
 use socle::paris::{HeureDuJour, Moment};
 use socle::echec::{refus, refus_avec, Lieu, R};
 use socle::texte::ascii_nfkd;
@@ -341,7 +342,7 @@ fn gabarit_lu(gabarits: Option<&Path>, chemins: &Chemins) -> R<Vec<char>> {
         Some(g) => modele_de(&NOM_GABARIT, Some(g), &chemins.poste),
         None => chemins.defaut.clone(),
     };
-    let octets = socle::fichiers::octets(&chemin).map_err(|e| socle::fichiers::panne(&e, &chemin))?;
+    let octets = disque::fichiers::octets(&chemin).map_err(|e| socle::fichiers::panne(&e, &chemin))?;
     let texte: String = octets.iter().map(|&o| o as char).collect();
     let texte = texte.replace("\r\n", "\n").replace('\r', "\n");
     let gab: Vec<char> = texte.chars().take(LONGUEUR).collect();
@@ -1289,7 +1290,7 @@ pub fn lire_certificat(contenu: &str) -> R<Vec<LigneDuCertificat>> {
 mod tests {
     use super::*;
     use droit::natures::NatureDeContrat as N;
-    use socle::fichiers::dossier_du_code;
+    use disque::fichiers::dossier_du_code;
 
     /// Le jour que le test ecrit (`AAAA-MM-JJ`), lu par sa forme.
     fn j(ecrit: &str) -> Jour {

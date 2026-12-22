@@ -1319,11 +1319,6 @@ impl Octets {
         Octets(octets.len() as u64)
     }
 
-    /// LA TAILLE D'UN FICHIER DU DISQUE, que le systeme dit (`std::fs::metadata`).
-    pub fn du_disque(m: &std::fs::Metadata) -> Octets {
-        Octets(m.len())
-    }
-
     /// LA TAILLE QU'UN TIERS DIT EN OCTETS (la taille d'un fichier que Google rend, la longueur d'une reponse HTTP), a la
     /// porte qui la lit.
     pub const fn lue(octets: u64) -> Octets {

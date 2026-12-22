@@ -66,7 +66,7 @@ fn chemins_exclus() -> [CheminRelatif; 11] {
         crate::incidents::INCIDENTS,
         crate::installation::JOURNAL_INTERFACE,
         crate::restauration::REPRISE_EN_COURS,
-        socle::verrou::COMPTEURS,
+        disque::verrou::COMPTEURS,
         INDEX,
         TRACE_DE_L_OUVERTURE,
         ETAPE_DE_L_OUVERTURE,
@@ -405,13 +405,13 @@ pub fn inventaire(racine: &Path) -> Result<(Vec<(CheminRelatif, Etat)>, usize), 
         };
         // La date du fichier dit s'il a change depuis son dernier envoi : datee hors du calendrier, elle ne le dit pas, et
         // la sauvegarde s'arrete en le nommant plutot que de l'envoyer a l'aveugle.
-        let Some(date) = socle::paris::mtime(&m) else {
+        let Some(date) = disque::fichiers::mtime(&m) else {
             return Err(ErreurGoogle::nouvelle(
                 Classe::Disque,
                 format!("{} est daté hors du calendrier (années 1 à 9999) : régler la date du fichier.", socle::date::repr_texte(&complet.display().to_string())),
             ));
         };
-        trouves.push((relatif, Etat { octets: Octets::du_disque(&m), mtime: date.a_la_seconde() }));
+        trouves.push((relatif, Etat { octets: disque::fichiers::taille(&m), mtime: date.a_la_seconde() }));
     }
     Ok((trouves, ecartes))
 }
@@ -500,11 +500,11 @@ pub fn lire_index(racine: &Path) -> Result<Option<Index>, ErreurGoogle> {
     if !p.exists() {
         return Ok(None);
     }
-    socle::forme::lire_fichier(&p, "L'index de la sauvegarde ne se lit pas : le mettre de côté, la sauvegarde suivante le refait.").map(Some).map_err(|m| ErreurGoogle::from(m.reclasser(Classe::Illisible)))
+    disque::forme::lire_fichier(&p, "L'index de la sauvegarde ne se lit pas : le mettre de côté, la sauvegarde suivante le refait.").map(Some).map_err(|m| ErreurGoogle::from(m.reclasser(Classe::Illisible)))
 }
 
 pub fn ecrire_index(racine: &Path, index: &Index) -> Result<(), ErreurGoogle> {
-    socle::ecriture::ecrire_json(&chemin_index(racine), index, 1).map_err(|e| ErreurGoogle::from(e.reclasser(Classe::Disque)))
+    disque::ecriture::ecrire_json(&chemin_index(racine), index, 1).map_err(|e| ErreurGoogle::from(e.reclasser(Classe::Disque)))
 }
 
 /// `rien_n_a_bouge` : le disque est-il identique au dernier passage ? SANS RESEAU. Taille et date
@@ -616,7 +616,7 @@ pub fn identite(racine: &Path) -> socle::echec::R<IdentiteSurLeDrive> {
         identite: identite.clone(),
         quoi: "L'identité de la compagnie sur le Drive : elle marque son dossier, que la sauvegarde retrouve par elle et non par son nom. Elle ne change plus.".to_string(),
     };
-    socle::ecriture::ecrire_json(&p, &fiche, 2)?;
+    disque::ecriture::ecrire_json(&p, &fiche, 2)?;
     Ok(identite)
 }
 
@@ -626,7 +626,7 @@ pub fn identite_ecrite(racine: &Path) -> socle::echec::R<Option<IdentiteSurLeDri
     if !p.is_file() {
         return Ok(None);
     }
-    let f: FicheDuDrive = socle::forme::lire_fichier(&p, "L'identité de la compagnie sur le Drive ne se lit pas : son fichier a été changé à la main. Le remettre tel qu'il était, ou le mettre de côté : la sauvegarde suivante écrira dans un nouveau dossier.")?;
+    let f: FicheDuDrive = disque::forme::lire_fichier(&p, "L'identité de la compagnie sur le Drive ne se lit pas : son fichier a été changé à la main. Le remettre tel qu'il était, ou le mettre de côté : la sauvegarde suivante écrira dans un nouveau dossier.")?;
     Ok(Some(f.identite))
 }
 

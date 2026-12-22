@@ -39,7 +39,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         eprintln!("{}", USAGE);
         return ExitCode::from(2);
     }
-    match relever(Path::new(&args[0]), Path::new(&args[1]), &|url| socle::garde_reseau::Url::lire(url).and_then(|u| crate::sources::telecharger(&u, 120)).map(|(o, _)| o)) {
+    match relever(Path::new(&args[0]), Path::new(&args[1]), &|url| socle::adresse::Url::lire(url).and_then(|u| crate::sources::telecharger(&u, 120)).map(|(o, _)| o)) {
         Ok(t) => {
             println!("{}", t);
             ExitCode::SUCCESS

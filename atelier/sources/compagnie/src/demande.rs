@@ -350,7 +350,7 @@ pub fn canal_de_l_agent(racine: &Path) -> R<Rc<dyn Canal>> {
 fn fausse_des_essais(racine: &Path) -> R<Option<Rc<dyn Canal>>> {
     // Le branchement de la compagnie ne se lit que pour la fausse demande des essais ; s'il ne se lit pas, la route refuse.
     Ok(match variable(VARIABLE_ESSAIS)? {
-        Some(m) if socle::garde_reseau::en_essai() && crate::demo::branchement(racine)?.joue() => Some(Rc::new(Fausse::mot(&m)) as Rc<dyn Canal>),
+        Some(m) if disque::garde_reseau::en_essai() && crate::demo::branchement(racine)?.joue() => Some(Rc::new(Fausse::mot(&m)) as Rc<dyn Canal>),
         Some(_) | None => None,
     })
 }

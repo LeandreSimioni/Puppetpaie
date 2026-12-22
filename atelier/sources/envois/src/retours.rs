@@ -27,7 +27,7 @@ use droit::organismes::IdentifiantDOrganisme;
 use droit::type_declaration::TypeDeLaDeclaration;
 use socle::echec::{erreur as echec, Classe, Echec, R};
 use socle::date::Jour;
-use socle::garde_reseau::Url;
+use socle::adresse::Url;
 use socle::grandeurs::EcartEnOctets;
 use socle::paris::{InstantOuJour, Moment};
 use socle::piece::format;

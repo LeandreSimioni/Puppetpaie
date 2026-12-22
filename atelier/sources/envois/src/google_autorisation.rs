@@ -24,7 +24,7 @@ use std::time::Duration;
 use sha2::{Digest, Sha256};
 
 use socle::echec::{Classe, Echec};
-use socle::garde_reseau::Url;
+use socle::adresse::Url;
 use crate::google::{encoder, lue, panne_de_google, Application, ReponseJeton, DELAI, JETONS, PERMISSIONS};
 use crate::transport::{envoyer, CeQuOnFaisait, Requete};
 
@@ -317,7 +317,7 @@ pub fn autoriser(
             if let mpsc::RecvTimeoutError::Timeout = attente {
                 // Reveille le fil, qui attend une connexion, pour qu'il rende le port.
                 fini.store(true, Ordering::SeqCst);
-                socle::garde_reseau::vers_cette_machine(adresse.port(), None).map_err(panne_locale)?;
+                disque::garde_reseau::vers_cette_machine(adresse.port(), None).map_err(panne_locale)?;
             }
             rejoindre(fil)?;
             return Err(refus(format!(

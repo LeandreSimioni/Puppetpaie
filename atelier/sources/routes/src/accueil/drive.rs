@@ -754,7 +754,7 @@ pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
                 quand: Some(socle::temps::secondes().a_la_seconde()),
                 quoi: "Une compagnie reprise du Drive dans la demo en ligne : tout s'y fait, rien n'en part vers un organisme ni vers une personne.".to_string(),
             };
-            socle::ecriture::ecrire_json(&racine.join(MARQUEUR), &marqueur, 2)?;
+            disque::ecriture::ecrire_json(&racine.join(MARQUEUR), &marqueur, 2)?;
         } else {
             // Le coffre revenu : ce qu'il reste a faire pour lui, apres l'avoir mis de cote s'il ne s'ouvrira pas ici. La
             // marque est encore la : le coffre de ce dossier est descendu du Drive (`Restauration::origine_du_coffre`).

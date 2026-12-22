@@ -11,7 +11,7 @@
 
 use droit::fiche::Lue as _;
 use socle::echec::{Classe, Echec};
-use socle::garde_reseau::Url;
+use socle::adresse::Url;
 use socle::grandeurs::Octets;
 use std::io::Read;
 use std::sync::mpsc;
@@ -572,7 +572,7 @@ fn agent(delai: Duration, echeance: Option<std::time::Instant>, url: &Url) -> Re
     if tls {
         c = c.tls_config(ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build());
     }
-    let c = socle::garde_reseau::regler(c, url).map_err(|e| Panne::Reseau(e.phrase))?;
+    let c = disque::garde_reseau::regler(c, url).map_err(|e| Panne::Reseau(e.phrase))?;
     Ok(c.build().into())
 }
 

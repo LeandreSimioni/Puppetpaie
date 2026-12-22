@@ -57,14 +57,14 @@ const DUREE: std::time::Duration = std::time::Duration::from_secs(120);
 pub fn fichier(installation: &Path, nom: &str) -> R<Option<(&'static FichierDuLecteur, Vec<u8>)>> {
     let Some(f) = FICHIERS.iter().find(|f| f.nom == nom) else { return Ok(None) };
     let garde = garde(installation, f);
-    match socle::fichiers::octets(&garde) {
+    match disque::fichiers::octets(&garde) {
         Ok(o) if Empreinte::des_octets(&o).texte() == f.empreinte => return Ok(Some((f, o))),
         Ok(_) => {}
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(e) => return Err(socle::echec::du_disque(&garde, &e).reclasser(Classe::Disque)),
     }
     let octets = prendre(f)?;
-    socle::ecriture::ecrire_octets_sur_le_disque(&garde, &octets)?;
+    disque::ecriture::ecrire_octets_sur_le_disque(&garde, &octets)?;
     Ok(Some((f, octets)))
 }
 

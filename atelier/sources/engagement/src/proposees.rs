@@ -72,10 +72,10 @@ impl RubriquesDesPaies {
     /// disque remonte.
     pub fn lire(racine: &std::path::Path) -> R<RubriquesDesPaies> {
         let p = RUBRIQUES_EMPLOYEES.dans(racine);
-        if !socle::fichiers::existe_lu(&p)? {
+        if !disque::fichiers::existe_lu(&p)? {
             return Ok(RubriquesDesPaies { quoi: QUOI_EMPLOYEES.into(), lignes: BTreeMap::new() });
         }
-        socle::forme::lire_fichier(&p, "Le classement des rubriques ne se lit pas : effacez son fichier ; il se refait au prochain envoi d'une DSN.")
+        disque::forme::lire_fichier(&p, "Le classement des rubriques ne se lit pas : effacez son fichier ; il se refait au prochain envoi d'une DSN.")
             .map_err(|m| m.reclasser(socle::echec::Classe::Illisible))
     }
 
@@ -92,7 +92,7 @@ impl RubriquesDesPaies {
                 }
             }
         }
-        socle::ecriture::ecrire_json(&RUBRIQUES_EMPLOYEES.dans(&lu.racine), &RubriquesDesPaies { quoi: QUOI_EMPLOYEES.into(), lignes }, 1)
+        disque::ecriture::ecrire_json(&RUBRIQUES_EMPLOYEES.dans(&lu.racine), &RubriquesDesPaies { quoi: QUOI_EMPLOYEES.into(), lignes }, 1)
     }
 }
 
@@ -125,10 +125,10 @@ impl RubriquesSousLaBarre {
     /// panne du disque remonte.
     pub fn lire(racine: &std::path::Path) -> R<RubriquesSousLaBarre> {
         let p = RUBRIQUES_SOUS_LA_BARRE.dans(racine);
-        if !socle::fichiers::existe_lu(&p)? {
+        if !disque::fichiers::existe_lu(&p)? {
             return Ok(RubriquesSousLaBarre::aucune());
         }
-        socle::forme::lire_fichier(&p, "Les rubriques décochées par la compagnie ne se lisent pas : effacez leur fichier, puis décochez-les de nouveau dans Configuration › Rubriques.")
+        disque::forme::lire_fichier(&p, "Les rubriques décochées par la compagnie ne se lisent pas : effacez leur fichier, puis décochez-les de nouveau dans Configuration › Rubriques.")
             .map_err(|m| m.reclasser(socle::echec::Classe::Illisible))
     }
 
@@ -222,11 +222,11 @@ struct GenresDuGeste(std::sync::Mutex<std::collections::HashMap<String, std::syn
 /// `jour`. Une frappe le demande plusieurs fois pour la meme carte (ses rubriques, celle d'une ligne neuve avant et
 /// apres elle) : il se compte une fois par geste, sous une cle qui dit tout ce qu'il lit (ces faits, le jour, la
 /// convention et l'annexe de la compagnie) ; ce que le geste ecrit dans la configuration le fait recompter
-/// (`socle::forme::une_fois_par_geste`).
+/// (`disque::forme::une_fois_par_geste`).
 fn genre(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::fiche::Statut>, metier: Option<&droit::emplois::Metier>, jour: &Jour) -> R<std::sync::Arc<Genre>> {
     let ent = &ctx.entreprise;
     let cle = format!("{:?}|{:?}|{:?}|{:?}|{:?}|{:?}", mensuelle, statut, metier, jour, ent.idcc.dite(), ent.annexe_convention.dite());
-    let du_geste = socle::forme::une_fois_par_geste(&ctx.racine.join("config"), || Ok(GenresDuGeste::default()))?;
+    let du_geste = disque::forme::une_fois_par_geste(&ctx.racine.join("config"), || Ok(GenresDuGeste::default()))?;
     if let Some(g) = socle::memoire::tenu(&du_geste.0).get(&cle) {
         return Ok(g.clone());
     }

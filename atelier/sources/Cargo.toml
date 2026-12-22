@@ -54,8 +54,8 @@
 # que rien ne prend, qui ne se construit que pour le navigateur (`wasm32-wasip1`, profil `navigateur`).
 
 [workspace]
-members = ["socle", "droit", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur", "atelier", "onglet"]
-default-members = ["socle", "droit", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur"]
+members = ["socle", "disque", "droit", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur", "atelier", "onglet"]
+default-members = ["socle", "disque", "droit", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur"]
 exclude = ["fenetre", "fabrique-pdf"]
 resolver = "2"
 
@@ -88,7 +88,7 @@ path_statements = "forbid"
 unreachable_code = "forbid"
 unreachable_patterns = "forbid"
 # Aucun `unsafe` : les traits scelles du socle (`grandeurs`, `texte`, `piece`, `date`) exigent un jeton que seul leur
-# module fabrique, et `unsafe` le fabriquerait (`std::mem::zeroed`). Un seul module le leve, `socle::systeme` (les appels
+# module fabrique, et `unsafe` le fabriquerait (`std::mem::zeroed`). Un seul module le leve, `disque::systeme` (les appels
 # au noyau de Windows et a l'hote du navigateur), et la racine d'`onglet` pour le seul attribut de ses exports
 # (`no_mangle`), sans bloc `unsafe` ; chaque autre crate le refuse a sa racine (`#![forbid(unsafe_code)]`), qu'aucun
 # `allow` ne leve.

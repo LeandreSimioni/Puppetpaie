@@ -72,7 +72,7 @@ pub struct Suites {
     /// les identifie (guide de l'API DSN v6.9, § 3.4.4, l. 1756-1771 : l'identifiant n'est la « que pour
     /// rétrocompatibilité », l'URL le remplace) et le refus qui l'a dit. Notes vus, ils ne reviendront pas ; ils se notent
     /// chez l'editeur.
-    pub retires: Vec<(crate::retours::NatureDuRetour, socle::garde_reseau::Url, socle::echec::Echec)>,
+    pub retires: Vec<(crate::retours::NatureDuRetour, socle::adresse::Url, socle::echec::Echec)>,
     /// LES PANNES D'UN ORGANISME rencontrees en chemin (`transport::panne_dite`) : la compagnie en lit la phrase, l'editeur
     /// en recoit le detail technique (`a_part`), par le journal des incidents.
     pub pannes: Vec<crate::transport::EchecApi>,

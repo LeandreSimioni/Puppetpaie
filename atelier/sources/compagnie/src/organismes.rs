@@ -17,7 +17,7 @@ use droit::contexte::Contexte;
 use droit::organismes::{attendus, composer, ligne, saisis, Adhesion, Attendu, CleDeContrat, Saisie, Saisies};
 use socle::date::Periode;
 use std::collections::BTreeMap;
-use socle::ecriture::ecrire_json;
+use disque::ecriture::ecrire_json;
 use socle::echec::R;
 use socle::mois::Mois;
 

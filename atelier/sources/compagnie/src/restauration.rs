@@ -68,10 +68,10 @@ pub struct RepriseEnCours {
 /// La reprise pas finie que porte la compagnie `racine`, s'il y en a une ; une marque qui ne se lit pas se refuse.
 pub fn reprise_en_cours(racine: &Path) -> socle::echec::R<Option<RepriseEnCours>> {
     let p = REPRISE_EN_COURS.dans(racine);
-    if !socle::fichiers::present(&p)? {
+    if !disque::fichiers::present(&p)? {
         return Ok(None);
     }
-    socle::forme::lire_fichier(&p, "La marque d'une reprise du Drive commencée sur ce poste ne se lit pas : elle a été changée à la main.").map(Some)
+    disque::forme::lire_fichier(&p, "La marque d'une reprise du Drive commencée sur ce poste ne se lit pas : elle a été changée à la main.").map(Some)
 }
 
 /// Pose dans `racine` (un dossier neuf) la marque de la reprise du dossier `vu` : la premiere chose qu'elle y ecrit.
@@ -82,12 +82,12 @@ pub fn commencer_la_reprise(racine: &Path, vu: &DossierVu) -> socle::echec::R<()
         depuis: socle::temps::secondes().a_la_seconde(),
         quoi: "Une reprise du Drive commencée sur ce poste et pas finie : la reprendre de nouveau la continue dans ce dossier. Elle s'efface quand tout est revenu.".to_string(),
     };
-    socle::ecriture::ecrire_json(&REPRISE_EN_COURS.dans(racine), &marque, 2)
+    disque::ecriture::ecrire_json(&REPRISE_EN_COURS.dans(racine), &marque, 2)
 }
 
 /// La reprise de `racine` est allee au bout : sa marque s'efface.
 pub fn finir_la_reprise(racine: &Path) -> socle::echec::R<()> {
-    socle::fichiers::effacer(&REPRISE_EN_COURS.dans(racine))
+    disque::fichiers::effacer(&REPRISE_EN_COURS.dans(racine))
 }
 
 /// Le compte rendu d'une restauration.
@@ -209,12 +209,12 @@ fn le_dossier(client: &mut dyn Drive, parent: &IdDrive, nom: &str, chemin: &str)
 }
 
 /// UNE RESTAURATION A LA FOIS PAR DOSSIER, d'un processus a l'autre (la fenetre et `moteur route`) : un fichier cache a cote du dossier cible
-/// (`.restauration-<dossier>.verrou`, que `installation::est_cache` ecarte ; `socle::verrou`), pris avant de restaurer
+/// (`.restauration-<dossier>.verrou`, que `installation::est_cache` ecarte ; `disque::verrou`), pris avant de restaurer
 /// ou d'abandonner une reprise, rendu a la fin du geste. `restaurer` l'exige et le rafraichit a chaque fichier : une
 /// longue restauration ne passe pas pour abandonnee, et celle qui l'a perdu s'arrete.
 pub struct VerrouDeRestauration {
     cible: PathBuf,
-    verrou: socle::verrou::Verrou,
+    verrou: disque::verrou::Verrou,
 }
 
 impl VerrouDeRestauration {
@@ -222,8 +222,8 @@ impl VerrouDeRestauration {
     pub fn prendre(cible: &Path) -> socle::echec::R<VerrouDeRestauration> {
         let nom = NomDeFichier::du(cible)?;
         let p = cible.with_file_name(format!(".restauration-{}.verrou", nom));
-        let qui = socle::verrou::marque("restauration du Drive", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
-        match socle::verrou::Verrou::prendre(&p, &qui, socle::verrou::DELAI_VERROU).map_err(|m| m.reclasser(socle::echec::Classe::Disque))? {
+        let qui = disque::verrou::marque("restauration du Drive", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
+        match disque::verrou::Verrou::prendre(&p, &qui, disque::verrou::DELAI_VERROU).map_err(|m| m.reclasser(socle::echec::Classe::Disque))? {
             Ok(verrou) => Ok(VerrouDeRestauration { cible: cible.to_path_buf(), verrou }),
             Err(_) => Err(socle::echec::erreur(socle::echec::Classe::Refuse, "Un autre geste tient déjà ce dossier sur ce poste (une reprise, un abandon) : réessayer quand il aura fini. Rien n'est fait.")),
         }
@@ -381,7 +381,7 @@ pub fn restaurer(cible: &Path, depuis: &DossierVu, racine_drive: &str, client: &
             return Ok(resultat);
         }
         let chemin = relatif.texte().split('/').fold(cible.to_path_buf(), |p, s| p.join(s));
-        if socle::fichiers::present(&chemin)? {
+        if disque::fichiers::present(&chemin)? {
             resultat.incidents.push(format!("{} : il existe deja ici, il est garde tel quel.", relatif));
             continue;
         }
@@ -511,8 +511,8 @@ fn ecrire_sans_remplacer(cible: &Path, chemin: &Path, contenu: &[u8]) -> socle::
     part.push(".part");
     let part = PathBuf::from(part);
     std::fs::write(&part, contenu).map_err(|e| panne(e, &part))?;
-    if socle::fichiers::present(chemin)? {
-        socle::fichiers::effacer(&part)?;
+    if disque::fichiers::present(chemin)? {
+        disque::fichiers::effacer(&part)?;
         return Ok(false);
     }
     std::fs::rename(&part, chemin).map_err(|e| panne(e, chemin))?;
@@ -540,14 +540,14 @@ pub(crate) fn est_un_coffre_de_cote(relatif: &CheminRelatif) -> bool {
 /// qu'un processus sans la cle du poste n'ouvre pas non plus. Rend vrai s'il a ete mis de cote.
 pub fn ranger_le_coffre(coffre: &Coffre, origine: OrigineDuCoffre) -> socle::echec::R<bool> {
     let chemin = coffre.chemin();
-    if origine == OrigineDuCoffre::DejaLa || !socle::fichiers::present(&chemin)? || coffre.ouverture_exigee()? || coffre.ouvre_a_ce_poste()? {
+    if origine == OrigineDuCoffre::DejaLa || !disque::fichiers::present(&chemin)? || coffre.ouverture_exigee()? || coffre.ouvre_a_ce_poste()? {
         return Ok(false);
     }
     let mut n = 1;
     let de_cote = loop {
         let nom = if n == 1 { format!("{}.bin", COFFRE_DE_L_ANCIEN_POSTE) } else { format!("{}-{}.bin", COFFRE_DE_L_ANCIEN_POSTE, n) };
         let p = chemin.with_file_name(nom);
-        if !socle::fichiers::present(&p)? {
+        if !disque::fichiers::present(&p)? {
             break p;
         }
         n += 1;

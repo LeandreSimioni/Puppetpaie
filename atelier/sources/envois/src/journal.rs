@@ -46,7 +46,7 @@ pub fn chemin(racine: &Path) -> PathBuf {
 
 /// L'empreinte d'un fichier, comme le journal l'écrit.
 pub fn empreinte_fichier(chemin: &Path) -> R<EmpreinteCourte> {
-    Ok(Empreinte::du_fichier(chemin)?.courte())
+    Ok(disque::fichiers::empreinte(chemin)?.courte())
 }
 
 /// L'IDENTIFIANT D'UN ENVOI AU JOURNAL, que `a` reprend : l'empreinte courte du texte de sa ligne, suivie de `-<rang>`
@@ -320,7 +320,7 @@ fn a_jour<'t>(tenus: &'t mut HashMap<PathBuf, Tenu>, p: &Path) -> R<&'t mut Tenu
     if tenus.get(p).is_some_and(|t| t.vu == vu) {
         return Ok(tenus.entry(p.to_path_buf()).or_default());
     }
-    let octets = socle::fichiers::octets(p).map_err(|e| socle::echec::du_disque(&p, &e))?;
+    let octets = disque::fichiers::octets(p).map_err(|e| socle::echec::du_disque(&p, &e))?;
     // Ce qui a ete lu reste en tete du fichier, puisqu'on n'y fait qu'ajouter : seul le reste se replie. Un fichier
     // qui ne commence plus par ce qui a ete lu (un journal remplace) se replie en entier.
     let mut t = match tenus.remove(p) {
@@ -383,7 +383,7 @@ fn ajouter(racine: &Path, faire: impl FnOnce(&Journal, &HashMap<IdDEnvoi, usize>
 /// n'est a garder.
 pub fn ne_garder_que(racine: &Path, garder: impl Fn(&Ligne) -> bool) -> R<()> {
     let p = chemin(racine);
-    let octets = match socle::fichiers::octets(&p) {
+    let octets = match disque::fichiers::octets(&p) {
         Ok(o) => o,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(e) => return Err(socle::echec::du_disque(&p, &e)),
@@ -405,7 +405,7 @@ pub fn ne_garder_que(racine: &Path, garder: impl Fn(&Ligne) -> bool) -> R<()> {
             texte.push('\n');
         }
     }
-    let provisoire = socle::ecriture::provisoire(&p);
+    let provisoire = disque::ecriture::provisoire(&p);
     std::fs::write(&provisoire, texte).map_err(|e| socle::echec::du_disque(&provisoire, &e))?;
     std::fs::rename(&provisoire, &p).map_err(|e| socle::echec::du_disque(&p, &e))?;
     tenus().remove(&p);

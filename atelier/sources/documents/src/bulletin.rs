@@ -1674,7 +1674,7 @@ pub fn description(jeux: &[Jeu], ent: &droit::contexte::EntrepriseDuDocument) ->
             distance: mesure!("24"),
             premiere_page: true,
             image: Some(f::ImageRepere {
-                chemin: chemin_net(&socle::fichiers::dossier_du_code().join("puppetpaie-mot.svg")),
+                chemin: chemin_net(&disque::fichiers::dossier_du_code().join("puppetpaie-mot.svg")),
                 largeur: PIED_MOT_LARGEUR,
                 descente: PIED_MOT_DESCENTE,
             }),

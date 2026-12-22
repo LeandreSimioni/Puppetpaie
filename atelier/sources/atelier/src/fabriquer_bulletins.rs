@@ -77,7 +77,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         eprintln!("{}", USAGE);
         return ExitCode::from(2);
     };
-    let r = socle::forme::lire_fichier::<DescriptionLue>(Path::new(description), "La description des bulletins ne se lit pas.")
+    let r = disque::forme::lire_fichier::<DescriptionLue>(Path::new(description), "La description des bulletins ne se lit pas.")
         .and_then(|d| fabriquer(d, gabarit, Path::new(dossier)));
     match r {
         Ok(faits) => {
@@ -104,9 +104,9 @@ pub fn commande_remplir(args: &[socle::ligne::Argument]) -> std::process::ExitCo
         return ExitCode::from(2);
     };
     let chemin = Path::new(description);
-    let r = socle::forme::lire_fichier::<DescriptionLue>(chemin, "La description des bulletins ne se lit pas.")
+    let r = disque::forme::lire_fichier::<DescriptionLue>(chemin, "La description des bulletins ne se lit pas.")
         .and_then(|d| remplir(d, Path::new(compagnie)))
-        .and_then(|d| socle::ecriture::ecrire_json(chemin, &d, 1).map(|()| d.bulletins.len()));
+        .and_then(|d| disque::ecriture::ecrire_json(chemin, &d, 1).map(|()| d.bulletins.len()));
     match r {
         Ok(n) => {
             dire!("{} bulletin(s) rempli(s) dans {}", n, description);

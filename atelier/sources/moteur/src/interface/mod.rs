@@ -334,7 +334,7 @@ pub struct Fenetre {
 /// La cle d'une compagnie dans la fenetre : son dossier resolu ; un dossier qui ne se resout plus (efface, deplace) se
 /// nomme par son chemin, qui le designe encore.
 fn cle_du_dossier(p: &Path) -> PathBuf {
-    match socle::fichiers::resolu(p) {
+    match disque::fichiers::resolu(p) {
         Ok(c) => c,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => p.to_path_buf(),
         Err(e) => {
@@ -411,7 +411,7 @@ fn empreinte() -> String {
             };
             if fichier && (nom.ends_with(".css") || nom.ends_with(".js")) {
                 let nom = if dossier.is_empty() { nom } else { format!("{}/{}", dossier, nom) };
-                let sig = match socle::fichiers::signature(&ressources().join(&nom)) {
+                let sig = match disque::fichiers::signature(&ressources().join(&nom)) {
                     Ok(s) => Signature::Lue(s),
                     Err(e) => Signature::Illisible(e.en_lignes()),
                 };
@@ -433,7 +433,7 @@ fn empreinte() -> String {
     for (nom, _) in &noms {
         h.update(nom.as_bytes());
         h.update([0u8]);
-        match socle::fichiers::octets(ressources().join(nom)) {
+        match disque::fichiers::octets(ressources().join(nom)) {
             Ok(o) => {
                 h.update((o.len() as u64).to_le_bytes());
                 h.update(&o);
@@ -471,7 +471,7 @@ fn fichier_de_la_page(chemin: &str) -> R<Option<(Vec<u8>, &'static str)>> {
         Some("html") => "text/html; charset=utf-8",
         _ => return Ok(None),
     };
-    let present = |p: &Path| match socle::fichiers::resolu(p) {
+    let present = |p: &Path| match disque::fichiers::resolu(p) {
         Ok(v) => Ok(Some(v)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(socle::echec::du_disque(&p, &e)),
@@ -481,7 +481,7 @@ fn fichier_de_la_page(chemin: &str) -> R<Option<(Vec<u8>, &'static str)>> {
     if !vrai.starts_with(&racine) || !vrai.is_file() {
         return Ok(None);
     }
-    socle::fichiers::octets(&vrai).map(|o| Some((o, mime))).map_err(|e| socle::echec::du_disque(&vrai, &e))
+    disque::fichiers::octets(&vrai).map(|o| Some((o, mime))).map_err(|e| socle::echec::du_disque(&vrai, &e))
 }
 
 /// Le jeton de cette fenetre, tire une fois et garde dans son dossier sur le poste (`instance::dossier_local`), ou la
@@ -552,7 +552,7 @@ fn style_de_la_compagnie(racine: &Path) -> R<String> {
 /// (`droit::texte_de_convention::adresse`).
 fn page_de_la_convention(racine: &Path, reponse: &RouteReponse) -> R<String> {
     let chemin = ressources().join("convention.html");
-    let brut = socle::fichiers::texte(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
+    let brut = disque::fichiers::texte(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
     Ok(brut
         .replace("{{EMPREINTE}}", &empreinte())
         .replace("{{STYLE_COMPAGNIE}}", &style_de_la_compagnie(racine)?)
@@ -561,7 +561,7 @@ fn page_de_la_convention(racine: &Path, reponse: &RouteReponse) -> R<String> {
 
 /// La page du logiciel, telle que la fenetre la recoit (publique pour `tests/interface_fichiers.rs`).
 pub fn page_logiciel(racine: &Path, jeton: &socle::secret::Secret, noms: &[&str]) -> R<String> {
-    let brut = socle::fichiers::texte(ressources().join("index.html")).map_err(|e| socle::echec::du_disque(&ressources().join("index.html"), &e))?;
+    let brut = disque::fichiers::texte(ressources().join("index.html")).map_err(|e| socle::echec::du_disque(&ressources().join("index.html"), &e))?;
     let copie = installation::est_copie(racine);
     let mut p = brut
         .replace("{{JETON}}", jeton.devoiler())
@@ -1111,7 +1111,7 @@ impl Fenetre {
             ("veille_maintenant", Phase::Ouverte { veille, .. }) => Ok(Geste::Veille { ok: true, etat: Box::new(veille.tour(false, false)) }),
             // Le site de l'editeur, dans le navigateur du poste : la fenetre ne quitte jamais sa page.
             ("site", _) => {
-                poste::ouvrir_site(&socle::garde_reseau::Url::lire(texte(args, 0)?)?)?;
+                poste::ouvrir_site(&socle::adresse::Url::lire(texte(args, 0)?)?)?;
                 Ok(fait(false))
             }
             // « Redemarrer pour mettre a jour » : la version prete part au relais, puis le logiciel se ferme comme par sa
@@ -1486,7 +1486,7 @@ impl Fenetre {
         };
         let Some(logo) = logos.into_iter().find(|l| l.to_string_lossy() == f) else { return rien() };
         let mime = if logo.extension().is_some_and(|e| e == "svg") { "image/svg+xml" } else { "image/png" };
-        match socle::fichiers::octets(&logo) {
+        match disque::fichiers::octets(&logo) {
             Ok(o) => Reponse::nouvelle(200, mime, o),
             Err(e) => Reponse::nouvelle(404, "text/plain; charset=utf-8", socle::echec::du_disque(&logo, &e).phrase.into_bytes()),
         }
@@ -1785,7 +1785,7 @@ fn servir_sur(veille: std::time::Duration, ecouteur: TcpListener, port: u16) -> 
     #[cfg(unix)]
     {
         let a_la_fin = f.clone();
-        if let Err(e) = socle::systeme::a_la_fin_demandee(move || a_la_fin.a_la_fin_demandee()) {
+        if let Err(e) = disque::systeme::a_la_fin_demandee(move || a_la_fin.a_la_fin_demandee()) {
             f.ecrire(&format!("La fin que le système demande ne s'attend pas ({}) : elle arrêtera la fenêtre sans lever son témoin.\n", e));
         }
     }

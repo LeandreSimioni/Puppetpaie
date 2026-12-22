@@ -177,8 +177,8 @@ fn lire_dossier<T>(ctx: &Contexte, dossier: &Path, suite: impl FnOnce(DossierLu)
     let travail = ri::dossier_de_travail();
     let lire = || apercu_des_pieces(ctx, &travail, lire_les_pieces(ctx, dossier, &travail)?, None);
     match lire().and_then(suite) {
-        Ok(t) => socle::fichiers::effacer(&travail).map(|()| t),
-        Err(e) => Err(socle::fichiers::effacer_apres(e, &travail)),
+        Ok(t) => disque::fichiers::effacer(&travail).map(|()| t),
+        Err(e) => Err(disque::fichiers::effacer_apres(e, &travail)),
     }
 }
 
@@ -207,8 +207,8 @@ pub(crate) fn lire_pour_l_import<T>(
         Ok((t, ap))
     };
     match lire() {
-        Ok(x) => socle::fichiers::effacer(&travail).map(|()| x),
-        Err(e) => Err(socle::fichiers::effacer_apres(e, &travail)),
+        Ok(x) => disque::fichiers::effacer(&travail).map(|()| x),
+        Err(e) => Err(disque::fichiers::effacer_apres(e, &travail)),
     }
 }
 
@@ -238,7 +238,7 @@ const EXTENSION_DSN: &str = "dsn";
 /// n'existe pas ; un disque qui refuse se dit.
 pub(crate) fn une_dsn_reprise(racine: &Path) -> R<bool> {
     let dossier = import::mois::dossier_des_bulletins(racine);
-    if !socle::fichiers::existe_lu(&dossier)? {
+    if !disque::fichiers::existe_lu(&dossier)? {
         return Ok(false);
     }
     let disque = |e: std::io::Error| socle::echec::du_disque(&dossier, &e).reclasser(Classe::Disque);
@@ -424,8 +424,8 @@ pub(crate) fn entreprises_du_dossier(ctx: &Contexte) -> R<(Option<droit::fiche::
     let dossier = crate::import::boite_d_import(ctx)?;
     let travail = ri::dossier_de_travail();
     match lire_les_pieces(ctx, &dossier, &travail).map(|p| entreprises_des_pieces(&ctx.entreprise, &p)) {
-        Ok(t) => socle::fichiers::effacer(&travail).map(|()| t),
-        Err(e) => Err(socle::fichiers::effacer_apres(e, &travail)),
+        Ok(t) => disque::fichiers::effacer(&travail).map(|()| t),
+        Err(e) => Err(disque::fichiers::effacer_apres(e, &travail)),
     }
 }
 

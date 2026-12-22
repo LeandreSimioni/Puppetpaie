@@ -26,7 +26,7 @@ const CHAPEAU: &str = "Le SHA-256 de chaque fichier de ce dossier, tel que dépo
 
 /// Les fichiers de `dossier`, a toute profondeur, tries ; aucun s'il n'existe pas (un depot sans textes deposes).
 fn fichiers(dossier: &Path, out: &mut Vec<PathBuf>) -> R<()> {
-    let Some(entrees) = socle::fichiers::entrees(dossier)? else { return Ok(()) };
+    let Some(entrees) = disque::fichiers::entrees(dossier)? else { return Ok(()) };
     for p in entrees {
         if p.is_dir() {
             fichiers(&p, out)?;

@@ -30,7 +30,7 @@ use droit::texte_de_convention::{
 /// LE DEPOT PUBLIC, tel que GitHub le sert brut (Leandre, 02/12/2026 : « c'est mieux de la servir depuis GitHub, parce
 /// que mon serveur il est pas très performant »). Il se lit par `adresse_servie` et par le lecteur des pièces scannées
 /// (`importation::lecteur`).
-pub(crate) const DEPOT_SERVI: socle::garde_reseau::Url = socle::garde_reseau::Url::du_moteur("https://raw.githubusercontent.com/LeandreSimioni/PuppetPaie/");
+pub(crate) const DEPOT_SERVI: socle::adresse::Url = socle::adresse::Url::du_moteur("https://raw.githubusercontent.com/LeandreSimioni/PuppetPaie/");
 
 /// L'ADRESSE OU LE TEXTE DE LA CONVENTION `idcc` EST SERVI A CETTE INSTALLATION : le depot public au tag de sa version
 /// publiee (`v<VERSION>`, le nom que le flux « Publier » donne a chaque Release, comme `maj::depot_de_la_version`), sous
@@ -44,7 +44,7 @@ pub(crate) const DEPOT_SERVI: socle::garde_reseau::Url = socle::garde_reseau::Ur
 /// et le filet : une copie de developpement ou un worktree porte le `logiciel/VERSION` du depot (celui de la derniere
 /// version qu'on y a ecrite), et prend le texte a ce tag, qui ne le sert pas toujours (un 404 : rien a prendre). Un
 /// `VERSION` qui ne se lit pas refuse, comme il refuse la mise a jour : aucune version ne s'invente.
-pub(crate) fn adresse_servie(idcc: &Idcc) -> R<socle::garde_reseau::Url> {
+pub(crate) fn adresse_servie(idcc: &Idcc) -> R<socle::adresse::Url> {
     let version = compagnie::maj::courante(&compagnie::maj::dossier_installe()?)?;
     Ok(DEPOT_SERVI.joindre(&format!("v{}/{}/{}", version, DOSSIER_DU_DEPOT, servi_sous(idcc))))
 }
@@ -593,17 +593,17 @@ pub(crate) fn poser_le_texte_envoye(racine: &std::path::Path, idcc: &Idcc) -> R<
     if !ENVOYEES.contains(idcc) {
         return Ok(());
     }
-    let envoye = envoye_sous(&socle::fichiers::dossier_du_code(), idcc);
+    let envoye = envoye_sous(&disque::fichiers::dossier_du_code(), idcc);
     let octets = octets_envoyes(&envoye)?.ok_or_else(|| socle::echec::du_disque(&envoye, &std::io::Error::from(std::io::ErrorKind::NotFound)))?;
     let chemin = fichier_de(racine, idcc)?;
-    match socle::fichiers::octets(&chemin) {
+    match disque::fichiers::octets(&chemin) {
         Ok(garde) if garde == octets => return Ok(()),
         Ok(_) => {}
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(e) => return Err(socle::echec::du_disque(&chemin, &e)),
     }
     texte_envoye_lu(&octets, &envoye, idcc)?;
-    socle::ecriture::ecrire_octets_sur_le_disque(&chemin, &octets)
+    disque::ecriture::ecrire_octets_sur_le_disque(&chemin, &octets)
 }
 
 /// LE TEXTE QUE LE LOGICIEL ENVOIE de la convention `idcc` (`envoye_sous` dans le dossier des donnees livrees), lu ; aucun
@@ -614,7 +614,7 @@ pub(crate) fn texte_envoye(idcc: &Idcc) -> R<Option<TexteDeLaConvention>> {
     if !ENVOYEES.contains(idcc) {
         return Ok(None);
     }
-    let envoye = envoye_sous(&socle::fichiers::dossier_du_code(), idcc);
+    let envoye = envoye_sous(&disque::fichiers::dossier_du_code(), idcc);
     let octets = octets_envoyes(&envoye)?.ok_or_else(|| socle::echec::du_disque(&envoye, &std::io::Error::from(std::io::ErrorKind::NotFound)))?;
     Ok(Some(texte_envoye_lu(&octets, &envoye, idcc)?))
 }
@@ -622,7 +622,7 @@ pub(crate) fn texte_envoye(idcc: &Idcc) -> R<Option<TexteDeLaConvention>> {
 /// Les octets du texte envoye `envoye`, decompresses ; aucun s'il n'est pas la.
 fn octets_envoyes(envoye: &std::path::Path) -> R<Option<Vec<u8>>> {
     use std::io::Read as _;
-    let compresse = match socle::fichiers::octets(envoye) {
+    let compresse = match disque::fichiers::octets(envoye) {
         Ok(o) => o,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(socle::echec::du_disque(envoye, &e)),
@@ -687,14 +687,14 @@ fn prendre_le_texte_servi(racine: &std::path::Path, idcc: &Idcc) -> R<()> {
         return Err(socle::refus!("{} ne porte aucun article : il ne remplace rien.", url));
     }
     let chemin = fichier_de(racine, idcc)?;
-    match socle::fichiers::texte(&chemin) {
+    match disque::fichiers::texte(&chemin) {
         Ok(garde) if garde == texte => return Ok(()),
         Ok(_) => {}
         // Un fichier garde qui n'est pas du texte (`InvalidData`) est remplace comme un fichier different.
         Err(e) if matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::InvalidData) => {}
         Err(e) => return Err(socle::echec::du_disque(&chemin, &e)),
     }
-    socle::ecriture::ecrire_octets_sur_le_disque(&chemin, &octets)
+    disque::ecriture::ecrire_octets_sur_le_disque(&chemin, &octets)
 }
 
 /// `convention` : la convention du dossier, l'article demande (le premier du plan sans lui), le passage surligne.
@@ -714,7 +714,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
     // repond toujours. Celui qui ne se lit pas (une ancienne forme, `FORME_SERVIE`) n'est pas « absent » : la cause va au
     // diagnostic, et l'ouverture du logiciel le remplace par le texte servi (`tenir_a_jour`).
     let texte = if chemin.is_file() {
-        match socle::forme::lire_fichier::<TexteDeLaConvention>(&chemin, "Le texte de la convention ne se lit pas") {
+        match disque::forme::lire_fichier::<TexteDeLaConvention>(&chemin, "Le texte de la convention ne se lit pas") {
             Ok(t) => t,
             Err(e) => {
                 compagnie::diagnostic::noter_moteur(&format!("Le texte de la convention {} ne se lit pas : {}", c.idcc, e.en_lignes()));

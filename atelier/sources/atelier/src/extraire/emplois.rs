@@ -321,7 +321,7 @@ pub fn relever(art: &Path, liste: &Path, annexe8: &Path, catalogue: &Path, jour:
     let codes = table_art(art)?;
     let anciens = liste_2016(liste)?;
     let (fonctions, de_base) = fonctions_de_l_annexe_8(annexe8)?;
-    let base: droit::emplois::BaseEmplois = socle::forme::lire_fichier(catalogue, "Le catalogue des métiers ne se lit pas.")?;
+    let base: droit::emplois::BaseEmplois = disque::forme::lire_fichier(catalogue, "Le catalogue des métiers ne se lit pas.")?;
     let au_catalogue: std::collections::BTreeSet<String> = base.emplois.iter().map(|(c, _)| c.to_string()).collect();
     if let Some(perdu) = anciens.keys().find(|k| !codes.iter().any(|c| c.code == **k)) {
         return Err(refus!("Le code {} de la liste de 2016 n'est pas dans la table ART : relire la source.", perdu));

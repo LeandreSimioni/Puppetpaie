@@ -12,7 +12,8 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use socle::echec::R;
-use socle::fichiers::{dossier_du_code, CheminRelatif, NomDeFichier};
+use disque::fichiers::dossier_du_code;
+use socle::fichiers::{CheminRelatif, NomDeFichier};
 
 /// Le journal de la fenetre, sous la racine de la compagnie qu'elle sert.
 pub const JOURNAL_INTERFACE: CheminRelatif = CheminRelatif::du_moteur("journal/interface.log");
@@ -66,7 +67,7 @@ pub fn fixer_le_code() -> R<()> {
             socle::echec::Lieu { cle: Some("PUPPETPAIE_CODE".to_string()), ..socle::echec::Lieu::default() },
         ));
     };
-    let abs = socle::fichiers::resolu(&c).map_err(|e| socle::echec::du_disque(&c, &e))?;
+    let abs = disque::fichiers::resolu(&c).map_err(|e| socle::echec::du_disque(&c, &e))?;
     // Sous Windows, `canonicalize` rend un chemin `\\?\C:\...` que le reste du moteur ne compare pas.
     let abs = match abs.to_string_lossy().strip_prefix(r"\\?\") {
         Some(sans) => PathBuf::from(sans),
@@ -167,7 +168,7 @@ fn lire_s_il_est_la<T: DeserializeOwned>(p: &Path, phrase: &str) -> R<Option<T>>
     if !p.is_file() {
         return Ok(None);
     }
-    socle::forme::lire_fichier(p, phrase).map(Some)
+    disque::forme::lire_fichier(p, phrase).map(Some)
 }
 
 /// La vraie compagnie : `prive/` a cote du code, sinon le code lui-meme.
@@ -585,7 +586,7 @@ impl IdDeCompagnie {
 /// toucher (`std::path::absolute` : « Makes the path absolute without accessing the filesystem »).
 /// Sous Windows, sans le prefixe `\\?\` que `canonicalize` y ajoute.
 pub fn absolu(p: &Path) -> R<PathBuf> {
-    let c = match socle::fichiers::resolu(p) {
+    let c = match disque::fichiers::resolu(p) {
         Ok(c) => c,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => std::path::absolute(p).map_err(|e| socle::echec::du_disque(p, &e))?,
         Err(e) => return Err(socle::echec::du_disque(p, &e)),
@@ -815,7 +816,7 @@ pub fn racine_choisie(inst: &Path, id: &IdDeCompagnie) -> R<PathBuf> {
 pub fn poser_couleur(inst: &Path, id: &IdDeCompagnie, valeur: &CouleurDeCompagnie) -> R<CouleurDeCompagnie> {
     let c = liste_de(inst)?.into_iter().find(|c| c.id == *id && c.reelle).ok_or_else(|| socle::echec::refus("Seule une compagnie reelle a une couleur a choisir."))?;
     let v = valeur.en_majuscules();
-    socle::ecriture::ecrire_json(&AFFICHAGE.dans(&c.racine), &Affichage { couleur: v.clone() }, 2)?;
+    disque::ecriture::ecrire_json(&AFFICHAGE.dans(&c.racine), &Affichage { couleur: v.clone() }, 2)?;
     Ok(v)
 }
 
@@ -947,7 +948,7 @@ pub fn remplacer_la_fictive(racine: &Path, neuve: &Path) -> R<()> {
     retirer_dossier(&ancienne)?;
     for rel in PROPRES_AU_POSTE {
         let source = rel.dans(racine);
-        let octets = match socle::fichiers::octets(&source) {
+        let octets = match disque::fichiers::octets(&source) {
             Ok(o) => o,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
             Err(e) => return Err(socle::echec::du_disque(&source, &e)),
@@ -1013,7 +1014,7 @@ const ANCIENNES_PHOTOS: NomDeFichier = NomDeFichier::du_moteur(".origine");
 
 /// Les photos d'origine d'une version d'avant (`ANCIENNES_PHOTOS`), effacees ; rien, s'il n'y en a pas.
 pub fn effacer_les_anciennes_photos(inst: &Path) -> R<()> {
-    socle::fichiers::effacer(&inst.join(DOSSIER_FICTIVES).join(ANCIENNES_PHOTOS))
+    disque::fichiers::effacer(&inst.join(DOSSIER_FICTIVES).join(ANCIENNES_PHOTOS))
 }
 
 /// LE DEPOT DE TRAVAIL : le logiciel qui tourne depuis le depot Git (`.git` a cote de `logiciel/`). Il ne recoit jamais

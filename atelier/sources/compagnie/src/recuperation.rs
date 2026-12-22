@@ -65,7 +65,7 @@ fn a_cote(racine: &Path, prefixe: &str) -> R<PathBuf> {
 
 /// UNE RECUPERATION COMMENCEE SUR CE POSTE ET PAS FINIE : son dossier cache est la ; « Prendre la main » la continue.
 pub fn commencee(racine: &Path) -> R<bool> {
-    socle::fichiers::present(&a_cote(racine, PREFIXE_RECUPEREE)?)
+    disque::fichiers::present(&a_cote(racine, PREFIXE_RECUPEREE)?)
 }
 
 /// Les coffres mis de cote sous `config/` de `racine` (`restauration::ranger_le_coffre`).
@@ -100,7 +100,7 @@ fn propres(racine: &Path) -> R<Vec<CheminRelatif>> {
 /// restauration ne compte pas comme un ecart le coffre de ce poste, et le reprend du Drive avant qu'il soit remplace.
 fn retirer_ce_qui_est_au_poste(cache: &Path) -> R<()> {
     for rel in propres(cache)? {
-        socle::fichiers::effacer(&rel.dans(cache))?;
+        disque::fichiers::effacer(&rel.dans(cache))?;
     }
     Ok(())
 }
@@ -111,7 +111,7 @@ fn passer_ce_qui_est_au_poste(depuis: &Path, vers: &Path) -> R<()> {
     retirer_ce_qui_est_au_poste(vers)?;
     for rel in propres(depuis)? {
         let source = rel.dans(depuis);
-        if !socle::fichiers::present(&source)? {
+        if !disque::fichiers::present(&source)? {
             continue;
         }
         let cible = rel.dans(vers);
@@ -143,7 +143,7 @@ pub fn recuperer(racine: &Path, vu: &DossierVu, racine_drive: &str, client: &mut
             // Le dossier cache porte ce qu'une autre recuperation y avait mis, d'un autre dossier du Drive ou d'une
             // sauvegarde qui a change depuis : il repart vide.
             Err(e) if e.echec.classe == Some(Classe::DossierNonVide) => {
-                socle::fichiers::effacer(&cache)?;
+                disque::fichiers::effacer(&cache)?;
                 std::fs::create_dir_all(&cache).map_err(|e| ErreurGoogle::from(socle::echec::du_disque(&cache, &e)))?;
                 restaurer(&cache, vu, racine_drive, client, &verrou)?
             }
@@ -168,7 +168,7 @@ fn echanger(racine: &Path, cache: &Path, incidents: Vec<String>) -> Recuperation
         Err(e) => return Recuperation::PasEchangee(e),
     };
     // Le reste d'un echange d'avant que rien n'a efface : la compagnie est la, il ne sert plus.
-    if let Err(e) = socle::fichiers::effacer(&ancienne) {
+    if let Err(e) = disque::fichiers::effacer(&ancienne) {
         return Recuperation::PasEchangee(e);
     }
     let pas_echangee = |e: std::io::Error, p: &Path| {
@@ -190,7 +190,7 @@ fn echanger(racine: &Path, cache: &Path, incidents: Vec<String>) -> Recuperation
         }
         return pas_echangee(e, cache);
     }
-    let reste = socle::fichiers::effacer(&ancienne).err().map(|e| format!("L'ancienne copie de la compagnie ne s'efface pas entière : elle reste cachée et part au prochain lancement ({}).", e.phrase));
+    let reste = disque::fichiers::effacer(&ancienne).err().map(|e| format!("L'ancienne copie de la compagnie ne s'efface pas entière : elle reste cachée et part au prochain lancement ({}).", e.phrase));
     Recuperation::Echangee { incidents, reste }
 }
 
@@ -210,8 +210,8 @@ pub fn reparer_un_echange_coupe(porteur: &Path) -> R<(Vec<String>, Vec<String>)>
         let Some(place) = nom.strip_prefix(PREFIXE_REMPLACEE) else { continue };
         let ancienne = e.path();
         let racine = porteur.join(place);
-        if socle::fichiers::present(&racine)? {
-            match socle::fichiers::effacer(&ancienne) {
+        if disque::fichiers::present(&racine)? {
+            match disque::fichiers::effacer(&ancienne) {
                 Ok(()) => faits.push(format!("Ancienne copie d'une compagnie reprise du Drive effacée : {}.", ancienne.display())),
                 Err(x) => resistent.push(x.phrase),
             }

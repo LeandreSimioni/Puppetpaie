@@ -110,15 +110,15 @@ impl NotesDesTropPercus {
     /// LA SEULE LECTURE de `config/trop-percus.json`, stricte (`Classe::Illisible`) ; absent, aucune note.
     pub fn lire(racine: &std::path::Path) -> R<NotesDesTropPercus> {
         let p = NOTES.dans(racine);
-        if !socle::fichiers::existe_lu(&p)? {
+        if !disque::fichiers::existe_lu(&p)? {
             return Ok(NotesDesTropPercus { quoi: QUOI.into(), deja_verses: Vec::new(), rembourses: Vec::new() });
         }
-        socle::forme::lire_fichier(&p, "Les notes des trop-perçus ne se lisent pas : reprenez leur fichier d'une sauvegarde, ou effacez-le et notez-les de nouveau.")
+        disque::forme::lire_fichier(&p, "Les notes des trop-perçus ne se lisent pas : reprenez leur fichier d'une sauvegarde, ou effacez-le et notez-les de nouveau.")
             .map_err(|m| m.reclasser(Classe::Illisible))
     }
 
     pub fn ecrire(&self, racine: &std::path::Path) -> R<()> {
-        socle::ecriture::ecrire_json(&NOTES.dans(racine), self, 1)
+        disque::ecriture::ecrire_json(&NOTES.dans(racine), self, 1)
     }
 
     /// Ce que la paie de `mois` de l'engagement `engagement` avait deja verse, s'il est note.

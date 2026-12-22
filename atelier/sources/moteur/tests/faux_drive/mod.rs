@@ -152,8 +152,8 @@ impl FauxDrive {
 }
 
 /// Le lien qu'il donne d'un fichier depose : une adresse qui ne mene nulle part.
-fn lien(id: &IdDrive) -> socle::garde_reseau::Url {
-    socle::garde_reseau::Url::lire(&format!("http://faux-drive.invalid/lien/{}", id)).unwrap()
+fn lien(id: &IdDrive) -> socle::adresse::Url {
+    socle::adresse::Url::lire(&format!("http://faux-drive.invalid/lien/{}", id)).unwrap()
 }
 
 impl Drive for FauxDrive {

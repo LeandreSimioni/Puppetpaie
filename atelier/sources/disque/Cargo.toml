@@ -1,0 +1,22 @@
+[lints]
+workspace = true
+
+[package]
+name = "disque"
+version = "0.1.0"
+edition = "2021"
+description = "Le disque et le reseau du moteur de PuppetPaie : fichiers lus, ecrits, verrouilles, formes lues une fois par geste, systeme, garde-fou reseau. Ni le droit ni le calcul ne la prennent."
+license = "EUPL-1.2"
+publish = false
+
+[dependencies]
+socle = { path = "../socle" }
+serde = { workspace = true }
+# Le garde-fou reseau regle l'agent HTTP de chaque sortie.
+ureq = { workspace = true }
+# Les classeurs .xlsx qu'on lit (`lecture_xlsx`) : une archive zip de XML.
+zip = { workspace = true }
+roxmltree = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

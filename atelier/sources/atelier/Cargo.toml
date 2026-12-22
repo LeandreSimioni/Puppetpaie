@@ -22,6 +22,7 @@ test = false
 
 [dependencies]
 socle = { path = "../socle" }
+disque = { path = "../disque" }
 droit = { path = "../droit" }
 engagement = { path = "../engagement" }
 mur = { path = "../mur" }

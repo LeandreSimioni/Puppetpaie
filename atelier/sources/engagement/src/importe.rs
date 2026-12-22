@@ -1605,7 +1605,7 @@ impl Importe {
     }
 }
 
-/// Tous les engagements importes, fichier par fichier. Ils se relevent une fois par geste (`socle::forme::une_fois_par_geste`,
+/// Tous les engagements importes, fichier par fichier. Ils se relevent une fois par geste (`disque::forme::une_fois_par_geste`,
 /// sur le dossier des engagements : ce que le geste y ecrit les fait relever).
 pub fn tous(lu: &LuDeLaCompagnie) -> R<Vec<Importe>> {
     let r = releves(lu)?;
@@ -1623,7 +1623,7 @@ struct Releves {
 /// Les engagements importes du geste, partages : qui n'en garde qu'une part ne copie que celle-la.
 fn releves(lu: &LuDeLaCompagnie) -> R<std::sync::Arc<Releves>> {
     let dossier = lu.racine.join(stock::Dossier::Engagements.nom());
-    socle::forme::une_fois_par_geste(&dossier, || -> R<Releves> {
+    disque::forme::une_fois_par_geste(&dossier, || -> R<Releves> {
         let stock = stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?;
         let importes = stock.objets_des_fichiers_lus().iter().cloned().filter_map(Importe::de).collect();
         Ok(Releves { importes, stock })

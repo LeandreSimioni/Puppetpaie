@@ -274,7 +274,7 @@ fn sur_tls(hote: &str, tcp: TcpStream) -> Result<Box<dyn Flux>, String> {
 
 fn ouvrir_tls(hote: &str, port: u16) -> Result<Box<dyn Flux>, RefusDeLaBoite> {
     // En essai, le garde-fou reseau : aucune boite reelle.
-    socle::garde_reseau::directe(hote).map_err(|e| RefusDeLaBoite { echec: e.reformuler(|m| format!("Serveur injoignable : {}", m)).reclasser(Classe::Courriel), sorte: SorteDeRefusDeLaBoite::Injoignable })?;
+    disque::garde_reseau::directe(hote).map_err(|e| RefusDeLaBoite { echec: e.reformuler(|m| format!("Serveur injoignable : {}", m)).reclasser(Classe::Courriel), sorte: SorteDeRefusDeLaBoite::Injoignable })?;
     let tcp = connecter(hote, port).map_err(injoignable)?;
     Ok(sur_tls(hote, tcp).map_err(tls)?)
 }
@@ -958,7 +958,7 @@ impl Courriel for Client {
         }
         let (hote, port) = (self.serveurs.smtp.clone(), self.serveurs.port_smtp);
         // En essai, le garde-fou reseau : aucun serveur d'envoi reel.
-        socle::garde_reseau::directe(&hote).map_err(|e| e.reformuler(|m| format!("Serveur injoignable : {}", m)).reclasser(Classe::Courriel))?;
+        disque::garde_reseau::directe(&hote).map_err(|e| e.reformuler(|m| format!("Serveur injoignable : {}", m)).reclasser(Classe::Courriel))?;
         // Le reseau, hors de la marche (`socle::marche`).
         socle::marche::dehors(|| session_smtp(&hote, port, &self.compte, &self.mot_de_passe, &destinataires, &donnees_du_fil(&brut))).map_err(|a| envoi_refuse(&a))?;
         Ok(ident)

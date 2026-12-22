@@ -8,7 +8,7 @@ use std::path::Path;
 use socle::echec::erreur;
 use socle::echec::Echec;
 use socle::echec::R;
-use socle::ecriture::ecrire_json;
+use disque::ecriture::ecrire_json;
 
 fn os(chemin: &Path, e: std::io::Error) -> Echec {
     socle::echec::du_disque(chemin, &e).reclasser(Classe::Disque)
@@ -61,7 +61,7 @@ pub fn trace_de_la_dsn(racine: &Path, fichier: &Path) -> R<Option<TraceDeLaDsn>>
     if let Some(t) = piece_notee(racine, fichier)?.and_then(|n| n.dsn) {
         return Ok(Some(t));
     }
-    let octets = socle::fichiers::octets(fichier).map_err(|e| os(fichier, e))?;
+    let octets = disque::fichiers::octets(fichier).map_err(|e| os(fichier, e))?;
     let nom = socle::fichiers::NomDeFichier::du(fichier)?;
     let lue = declarations::dsn_lue::relire(&octets, &nom)?;
     if let Some(n) = lue.non_lues.first() {
@@ -125,7 +125,7 @@ pub fn journal_des_ecritures(racine: &Path) -> R<std::collections::BTreeMap<Stri
     if !p.exists() {
         return Ok(std::collections::BTreeMap::new());
     }
-    socle::forme::lire_fichier(&p, "Le journal des pièces écrites ne se lit pas.").map_err(|e| e.reclasser(Classe::Illisible))
+    disque::forme::lire_fichier(&p, "Le journal des pièces écrites ne se lit pas.").map_err(|e| e.reclasser(Classe::Illisible))
 }
 
 /// QUAND LE MOTEUR A ECRIT CETTE PIECE, a la minute, lu au journal des ecritures (`noter_piece_ecrite`) ; `None` s'il ne

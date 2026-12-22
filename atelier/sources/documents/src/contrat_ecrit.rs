@@ -608,7 +608,7 @@ pub fn titres_des_contrats() -> R<Vec<TitreDeContrat>> {
     let mut titres: Vec<TitreDeContrat> = Vec::new();
     for nat in natures::natures()?.iter() {
         for nom in [nat.modele_contrat(), nat.modele_avenant()].into_iter().flatten() {
-            let chemin = socle::fichiers::dossier_du_code().join("modeles").join(&nom);
+            let chemin = disque::fichiers::dossier_du_code().join("modeles").join(&nom);
             let lu = ModeleLu::du_fichier(&chemin)?.decoupe(&nom.to_string())?;
             let titre = lu.titre.ok_or_else(|| erreur(Classe::Illisible, format!(socle::du_logiciel!("Le modèle livré {} n'a pas de titre (TITRE:)."), nom)))?;
             let t = TitreDeContrat::du_modele(&titre);

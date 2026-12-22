@@ -310,7 +310,7 @@ fn ecritures_de(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, d: &Demand
         }
     }
     avert.extend(crate::ecritures_comptables::phrases_a_repartir(&a_repartir, &plan));
-    if !socle::fichiers::existe_lu(&crate::plan_comptable::PLAN_COMPTABLE.dans(&ctx.racine))? {
+    if !disque::fichiers::existe_lu(&crate::plan_comptable::PLAN_COMPTABLE.dans(&ctx.racine))? {
         avert.push("Plan comptable : celui livré avec le logiciel, à faire valider par le comptable (Configuration › Plan comptable).".to_string());
     }
     Ok((out, plan, origine, a_completer))
@@ -1029,7 +1029,7 @@ impl ChoixCompta {
         if !chemin.exists() {
             return Ok(ChoixCompta::nouveau(None, false));
         }
-        socle::forme::lire_fichier(&chemin, "Le logiciel du comptable retenu (config/compta.json) ne se lit pas.").map_err(|m| m.reclasser(Classe::Illisible))
+        disque::forme::lire_fichier(&chemin, "Le logiciel du comptable retenu (config/compta.json) ne se lit pas.").map_err(|m| m.reclasser(Classe::Illisible))
     }
 
     /// RETENIR LE LOGICIEL `logiciel` ET L'ANALYTIQUE `analytique` (l'export des ecritures comptables qui les dit) : ils
@@ -1042,7 +1042,7 @@ impl ChoixCompta {
             Err(m) if m.vient_du_disque() => return Err(m),
             _ => {}
         }
-        socle::ecriture::ecrire_json(&COMPTA.dans(racine), &ChoixCompta::nouveau(logiciel, analytique), 2).map_err(|m| m.reclasser(Classe::Disque))
+        disque::ecriture::ecrire_json(&COMPTA.dans(racine), &ChoixCompta::nouveau(logiciel, analytique), 2).map_err(|m| m.reclasser(Classe::Disque))
     }
 
     /// Le logiciel retenu, s'il en est un.

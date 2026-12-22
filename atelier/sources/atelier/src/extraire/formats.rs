@@ -53,7 +53,7 @@ use super::usages::{en_classeur, version_du_cahier};
 use super::{blancs_ramenes, date_du_releve, en_transcription, nfc, sha256, EnOrdre, Releve, Transcription};
 use droit::natures::RubriqueDeLaNorme;
 use socle::date::Jour;
-use socle::lecture_xlsx::{self, Cellule};
+use disque::lecture_xlsx::{self, Cellule};
 use socle::echec::R;
 use socle::fichiers::NomDeFichier;
 use socle::texte::{blanc as espace, strip};

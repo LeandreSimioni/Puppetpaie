@@ -316,15 +316,15 @@ fn du_contenu(contenu: &FichierDesImprevus, chemin: &Path) -> R<Vec<Imprevu>> {
     Ok(contenu.imprevus.clone())
 }
 
-/// Le fichier `f` du magasin, lu en sa forme (`socle::forme::lire_fichier`).
+/// Le fichier `f` du magasin, lu en sa forme (`disque::forme::lire_fichier`).
 fn lu(f: &Path) -> R<Vec<Imprevu>> {
-    du_contenu(&socle::forme::lire_fichier(f, ABIME)?, f)
+    du_contenu(&disque::forme::lire_fichier(f, ABIME)?, f)
 }
 
 /// Tous les imprevus de la compagnie, dans l'ordre des mois du magasin puis de leur saisie, verifies.
 pub fn tous(racine: &Path) -> R<Vec<Imprevu>> {
     let mut out = Vec::new();
-    for f in socle::fichiers::nommes_d_un_mois(&dossier(racine), Some("json"))? {
+    for f in disque::fichiers::nommes_d_un_mois(&dossier(racine), Some("json"))? {
         out.extend(lu(&f.chemin)?);
     }
     Ok(out)
@@ -337,11 +337,11 @@ pub fn du_salarie(racine: &Path, cle: &IdSalarie) -> R<Vec<Imprevu>> {
 }
 
 /// Les imprevus du salarie `cle` (`du_salarie`), leur refus garde (`ImprevusLus`) : lus une fois par geste
-/// (`socle::forme::une_fois_par_geste`, sur le magasin : ce que le geste y ecrit les fait relire), quel que soit le
+/// (`disque::forme::une_fois_par_geste`, sur le magasin : ce que le geste y ecrit les fait relire), quel que soit le
 /// calcul qui les demande.
 pub fn lus_du_salarie(racine: &Path, cle: &IdSalarie) -> ImprevusLus {
     let lire = || ImprevusLus(siens(racine, cle).map(std::sync::Arc::new));
-    match socle::forme::une_fois_par_geste(&dossier(racine), || Ok(std::sync::Mutex::new(std::collections::HashMap::<IdSalarie, ImprevusLus>::new()))) {
+    match disque::forme::une_fois_par_geste(&dossier(racine), || Ok(std::sync::Mutex::new(std::collections::HashMap::<IdSalarie, ImprevusLus>::new()))) {
         Ok(geste) => socle::memoire::tenu(&geste).entry(cle.clone()).or_insert_with(lire).clone(),
         Err(e) => ImprevusLus::refus(e),
     }
@@ -366,12 +366,12 @@ impl ImprevusLus {
     }
 }
 
-/// Les imprevus de `cle`, lus mois par mois du magasin (`socle::forme::partagee`).
+/// Les imprevus de `cle`, lus mois par mois du magasin (`disque::forme::partagee`).
 fn siens(racine: &Path, cle: &IdSalarie) -> R<Vec<Imprevu>> {
     // Un magasin sans dossier n'a aucun imprevu.
     let mut out = Vec::new();
-    for f in socle::fichiers::nommes_d_un_mois(&dossier(racine), Some("json"))? {
-        let Some(contenu) = socle::forme::partagee::<FichierDesImprevus>(&f.chemin, ABIME)? else { continue };
+    for f in disque::fichiers::nommes_d_un_mois(&dossier(racine), Some("json"))? {
+        let Some(contenu) = disque::forme::partagee::<FichierDesImprevus>(&f.chemin, ABIME)? else { continue };
         out.extend(du_contenu(&contenu, &f.chemin)?.into_iter().filter(|imp| imp.salarie() == cle));
     }
     Ok(out)
@@ -385,7 +385,7 @@ pub fn du_mois_du_salarie(compagnie: &VariablesDeLaCompagnie, mois: Mois, genre_
 /// Les imprevus que le fichier d'un mois du magasin range, verifies ; vide s'il n'existe pas.
 pub fn du_fichier(racine: &Path, mois: Mois) -> R<Vec<Imprevu>> {
     let p = chemin(racine, mois);
-    if !socle::fichiers::existe(&p) {
+    if !disque::fichiers::existe(&p) {
         return Ok(Vec::new());
     }
     lu(&p)
@@ -399,7 +399,7 @@ de leur premier jour). Chacun se saisit une fois ; le moteur en tire la ligne de
 de chaque DSN mensuelle dont le mois le croise, et, pour un arret, son signalement (nature 04, 05).",
         mois
     );
-    socle::ecriture::ecrire_json(&chemin(racine, mois), &FichierDesImprevus { quoi, mois, imprevus }, 2)
+    disque::ecriture::ecrire_json(&chemin(racine, mois), &FichierDesImprevus { quoi, mois, imprevus }, 2)
 }
 
 /// Le jour qui range un imprevu dans le magasin : le dernier jour travaille d'un arret, le premier jour d'une suspension.

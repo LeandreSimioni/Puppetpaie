@@ -28,6 +28,7 @@ atelier = ["routes/atelier"]
 # Les deux parties du dessous : le socle (dates, nombres, fichiers, echecs, temps, garde-fou reseau) et le droit
 # (baremes dates, conventions, natures de contrat, regles).
 socle = { path = "../socle" }
+disque = { path = "../disque" }
 droit = { path = "../droit" }
 engagement = { path = "../engagement" }
 mur = { path = "../mur" }

@@ -271,7 +271,7 @@ fn disque(chemin: &Path, e: std::io::Error) -> Echec {
 }
 
 fn lire_texte(chemin: &Path) -> R<String> {
-    socle::fichiers::texte(chemin).map_err(|e| disque(chemin, e))
+    disque::fichiers::texte(chemin).map_err(|e| disque(chemin, e))
 }
 
 /// Les modeles de la compagnie ; aucun fichier : elle n'en a fait aucun.
@@ -280,7 +280,7 @@ fn lus(ctx: &Contexte) -> R<ModelesDeContrat> {
     if !chemin.is_file() {
         return Ok(ModelesDeContrat::default());
     }
-    socle::forme::lire_fichier(&chemin, "les modèles de contrat de la compagnie").map_err(|m| m.reclasser(Classe::Illisible))
+    disque::forme::lire_fichier(&chemin, "les modèles de contrat de la compagnie").map_err(|m| m.reclasser(Classe::Illisible))
 }
 
 fn ecrire(ctx: &Contexte, m: &ModelesDeContrat) -> R<()> {
@@ -302,7 +302,7 @@ fn texte_de_base(nat: &Nature, partie: Partie) -> R<String> {
         Partie::Avenant => nat.modele_avenant(),
     };
     let nom = nom.ok_or_else(|| refus(format!("La nature {} n'a pas de contrat écrit.", nat.libelle)))?;
-    lire_texte(&socle::fichiers::dossier_du_code().join("modeles").join(nom))
+    lire_texte(&disque::fichiers::dossier_du_code().join("modeles").join(nom))
 }
 
 /// Un nom en tete de ligne : sa premiere lettre en capitale, le reste tel quel (« Contrat de travail à durée

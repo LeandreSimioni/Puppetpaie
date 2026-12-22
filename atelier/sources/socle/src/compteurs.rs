@@ -3,7 +3,7 @@
 //! « On ne calcule que ce qu'on montre ») : `moteur route --chrono` les ecrit, le journal des actions les porte
 //! (`compagnie::diagnostic::noter_route`), les budgets des gestes les tiennent (`moteur/tests/budgets.rs`).
 //!
-//! LA FRONTIERE EST CELLE DU GESTE (`forme::geste`, et `geste_entier` pour un geste en plusieurs marches) : la plus
+//! LA FRONTIERE EST CELLE DU GESTE (`disque::forme::geste`, et `geste_entier` pour un geste en plusieurs marches) : la plus
 //! exterieure d'un fil les remet a zero en s'ouvrant, et fixe sa duree en se fermant ; une frontiere ouverte dans une
 //! autre ne remet rien a zero. Ils vivent sur le fil
 //! (`thread_local!`) : deux routes que la fenetre sert sur deux fils (l'une passe pendant que l'autre attend le reseau,
@@ -131,7 +131,7 @@ fn rang_etape(e: Etape) -> usize {
 }
 
 /// Le geste du fil : ses compteurs, l'instant ou il s'est ouvert tant qu'il l'est, et combien de frontieres le tiennent
-/// ouvert (`forme::geste`, `geste_entier`).
+/// ouvert (`disque::forme::geste`, `geste_entier`).
 struct DuFil {
     compteurs: Compteurs,
     ouvert: Option<Instant>,
@@ -145,8 +145,8 @@ thread_local! {
     static GESTE: RefCell<DuFil> = const { RefCell::new(DuFil { compteurs: Compteurs::ZERO, ouvert: None, frontieres: 0, calculs: 0 }) };
 }
 
-/// Une frontiere du geste s'ouvre (`forme::geste`, `geste_entier`) ; la plus exterieure du fil remet ses compteurs a zero.
-pub(crate) fn ouvrir_le_geste() {
+/// Une frontiere du geste s'ouvre (`disque::forme::geste`, `geste_entier`) ; la plus exterieure du fil remet ses compteurs a zero.
+pub fn ouvrir_le_geste() {
     GESTE.with(|g| {
         let mut g = g.borrow_mut();
         if g.frontieres == 0 {
@@ -158,7 +158,7 @@ pub(crate) fn ouvrir_le_geste() {
 }
 
 /// Une frontiere du geste se ferme ; la plus exterieure du fil fixe sa duree.
-pub(crate) fn fermer_le_geste() {
+pub fn fermer_le_geste() {
     GESTE.with(|g| {
         let mut g = g.borrow_mut();
         g.frontieres = g.frontieres.saturating_sub(1);
@@ -169,7 +169,7 @@ pub(crate) fn fermer_le_geste() {
 }
 
 /// UN GESTE EN PLUSIEURS MARCHES (une route en escalier, `routes::servir_la_route`) SE MESURE ENTIER : tant que son garde
-/// vit, les gestes de ses marches (`forme::geste`, une lecture de la compagnie chacun) comptent dans le sien, sans le
+/// vit, les gestes de ses marches (`disque::forme::geste`, une lecture de la compagnie chacun) comptent dans le sien, sans le
 /// remettre a zero ; il fixe sa duree en tombant.
 pub struct GesteEntier(());
 
@@ -212,7 +212,7 @@ pub fn mesurer<T>(e: Etape, faire: impl FnOnce() -> T) -> T {
 
 /// UN FICHIER DONT LES OCTETS SE LISENT : il compte, et, pendant le calcul d'une paie, il compte aussi la. Seule la
 /// lecture du disque du socle l'appelle (`fichiers::octets`, `texte`, `ouvrir`), par ou passe toute lecture du logiciel.
-pub(crate) fn fichier_ouvert() {
+pub fn fichier_ouvert() {
     GESTE.with(|g| {
         let mut g = g.borrow_mut();
         g.compteurs.valeurs[rang(Compteur::FichiersOuverts)] += 1;
@@ -223,7 +223,7 @@ pub(crate) fn fichier_ouvert() {
 }
 
 /// Un fichier cherche et absent (`fichiers::octets`, `fichiers::existe`, une signature demandee).
-pub(crate) fn fichier_absent() {
+pub fn fichier_absent() {
     compter(Compteur::FichiersAbsents);
 }
 

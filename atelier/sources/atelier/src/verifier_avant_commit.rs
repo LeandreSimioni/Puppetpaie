@@ -196,14 +196,14 @@ fn portees<T: AsRef<str>>(liste: &Option<Vec<droit::fiche::Datee<T>>>) -> Vec<St
     liste.iter().flatten().filter_map(|d| d.valeur.as_ref()).map(|v| v.as_ref().to_string()).filter(|v| !v.is_empty()).collect()
 }
 
-/// Un fichier de `prive/config/`, lu par sa forme (`droit::fiche::lire_fichier`) : `None` s'il n'y est pas ; une erreur
+/// Un fichier de `prive/config/`, lu par sa forme (`mur::lire_comme_une_fiche`) : `None` s'il n'y est pas ; une erreur
 /// s'il y est sans se lire.
 fn lire_config<T: serde::de::DeserializeOwned>(cfg: &Path, nom: &str) -> R<Option<T>> {
     let p = cfg.join(nom);
     if !p.exists() {
         return Ok(None);
     }
-    droit::fiche::lire_fichier(&p, &format!("prive/config/{}", nom)).map(Some)
+    mur::lire_comme_une_fiche(&p, &format!("prive/config/{}", nom)).map(Some)
 }
 
 /// Les valeurs à ne jamais publier, lues hors du dépôt (`<racine>/prive/config/`), dans l'ordre où on les lit, une fois

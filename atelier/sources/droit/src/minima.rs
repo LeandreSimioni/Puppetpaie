@@ -43,7 +43,7 @@ forme_notee! {
         pub id: Option<AccordDeSalaires>,
         pub libelle: Option<String>,
         pub texte: Option<String>,
-        pub lien: Option<socle::garde_reseau::Url>,
+        pub lien: Option<socle::adresse::Url>,
         pub en_vigueur: Option<Jour>,
         pub etendu: Option<bool>,
         /// Le jour ou l'extension de l'accord prend effet (sa publication au JORF).

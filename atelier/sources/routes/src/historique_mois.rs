@@ -268,7 +268,7 @@ struct RetourLu {
     /// L'adresse ou s'acquitte le mandat SEPA qu'un retour de nature 90 au statut KO dit a acquitter, telle que le retour
     /// la porte (`mandat_dit`) ; aucune pour tout autre retour.
     #[serde(skip_serializing_if = "Option::is_none")]
-    acquitter: Option<socle::garde_reseau::Url>,
+    acquitter: Option<socle::adresse::Url>,
     #[serde(flatten)]
     organisme: Option<RetourDOrganisme>,
 }
@@ -1148,7 +1148,7 @@ enum PieceDuRetour {
 struct MandatDit {
     organisme: Option<String>,
     phrases: Vec<String>,
-    adresse: Option<socle::garde_reseau::Url>,
+    adresse: Option<socle::adresse::Url>,
 }
 
 /// Le mandat a acquitter du retour de nature 90 au statut KO du flux `flux`, publie a `publication`, tel que le journal
@@ -1198,7 +1198,7 @@ fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::RetourOrganisme)
         (None, None) => PieceDuRetour::Aucune,
         _ => match piece_du_retour(racine, canal, flux, nature, publication) {
             Ok(None) => PieceDuRetour::Aucune,
-            Ok(Some(p)) => match socle::fichiers::octets(&p) {
+            Ok(Some(p)) => match disque::fichiers::octets(&p) {
                 Ok(o) => {
                     let mut l = lire_piece(&o, canal, nature, format);
                     // UN SIGNALEMENT REFUSE B1-208-10 : la conduite a tenir se lit sous son bilan, comme le releve la dit

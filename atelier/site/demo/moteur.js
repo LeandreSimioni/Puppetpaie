@@ -180,7 +180,7 @@ const memoire = () => new Uint8Array(ex.memory.buffer);
 const sortie = (n) => { const p = ex.onglet_sortie() >>> 0; return memoire().slice(p, p + (n >>> 0)); };
 
 // L'IMPORT DU MOTEUR : le seul envoi qui sort, celui des incidents vers le filet (le moteur ne laisse partir que les
-// adresses du filet, socle::garde_reseau). Une requête synchrone, permise dans un worker ; elle n'appelle jamais le
+// adresses du filet, disque::garde_reseau). Une requête synchrone, permise dans un worker ; elle n'appelle jamais le
 // module (un `onglet_traiter` rappelé d'ici abandonnerait le moteur).
 let gardee = new Uint8Array(0);
 const puppetpaie = {

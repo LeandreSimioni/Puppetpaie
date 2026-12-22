@@ -897,7 +897,7 @@ pub(crate) fn dossier_du_salarie(racine: &std::path::Path, cle: &IdSalarie) -> P
 
 /// Les PDF deposes dans ce dossier, par ordre de nom.
 pub(crate) fn contrat_signe_depose(racine: &std::path::Path, cle: &IdSalarie, debut: Jour) -> R<Vec<PathBuf>> {
-    Ok(socle::fichiers::entrees(&dossier_du_contrat_signe(racine, cle, debut))?
+    Ok(disque::fichiers::entrees(&dossier_du_contrat_signe(racine, cle, debut))?
         .into_iter()
         .flatten()
         .filter(|p| p.is_file() && p.extension().is_some_and(|x| x.eq_ignore_ascii_case("pdf")))

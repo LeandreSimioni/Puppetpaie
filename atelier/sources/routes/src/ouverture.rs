@@ -622,7 +622,7 @@ pub(crate) fn registre_identite(dossier: &Path) -> R<RegistreIdentite> {
     if !p.exists() {
         return Ok(RegistreIdentite::default());
     }
-    socle::forme::lire_fichier(&p, "Le registre des images de la compagnie (gabarits/identite/identite.json) ne se lit pas.")
+    disque::forme::lire_fichier(&p, "Le registre des images de la compagnie (gabarits/identite/identite.json) ne se lit pas.")
 }
 
 /// UNE IMAGE DE L'IDENTITE (signature, cachet, logo) : posee ou non, dessinee par le logiciel (le cachet), son fichier et
@@ -689,7 +689,7 @@ pub(crate) fn identite(ctx: &Contexte, gabarits: &Path) -> R<Identite> {
                 let st = std::fs::metadata(&f).map_err(|x| socle::echec::du_disque(&f, &x).reclasser(Classe::Disque))?;
                 e.format = Some(format);
                 // Datee hors du calendrier, l'image posee se dit sans sa date.
-                e.quand = socle::paris::mtime(&st).map(socle::paris::Moment::a_la_seconde);
+                e.quand = disque::fichiers::mtime(&st).map(socle::paris::Moment::a_la_seconde);
                 e.fichier = Some(f);
             }
         }
@@ -1436,7 +1436,7 @@ pub(crate) struct CleDeLaLigne {
 }
 
 /// La fiche 827 de net-entreprises, que l'aide du genre d'un avantage en nature cite (`aide_de_la_cle`).
-const FICHE_827: socle::garde_reseau::Url = socle::garde_reseau::Url::du_moteur("https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/827/");
+const FICHE_827: socle::adresse::Url = socle::adresse::Url::du_moteur("https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/827/");
 
 /// L'AIDE D'UNE CLE D'UNE LIGNE, sous son « i », et sa reference (`engagement::ligne::AideCitee`) : le genre d'un avantage
 /// en nature, que la DSN declare (type d'autre element de revenu brut, S21.G00.54.001, `droit::autre_revenu_brut`) ;

@@ -1,7 +1,9 @@
 //! Le socle du moteur : ce que toute partie du dessus lit sans rien savoir de la paie. Les dates et l'heure de Paris, le
-//! temps (celui de la machine, ou le temps simule de l'atelier), les nombres et leur arrondi, le texte, les fichiers lus
-//! et ecrits, l'echec et sa memoire, le garde-fou reseau. Aucun droit, aucun metier.
+//! temps (celui de la machine, ou le temps simule de l'atelier), les nombres et leur arrondi, le texte, les noms des
+//! fichiers, l'echec et sa memoire. Aucun droit, aucun metier. AUCUN DISQUE, AUCUN RESEAU : ils sont a `disque`, que ni le
+//! droit ni le calcul ne prennent.
 
+pub mod adresse;
 pub mod base64;
 pub mod compteurs;
 pub mod csv;
@@ -14,13 +16,11 @@ pub mod feries;
 pub mod fichiers;
 pub mod forme;
 pub(crate) mod fraction;
-pub mod garde_reseau;
 pub mod grandeurs;
 pub mod html;
 pub mod iban;
 pub mod json_ascii;
 pub mod laisser;
-pub mod lecture_xlsx;
 pub mod ligne;
 pub mod liste;
 pub mod marche;
@@ -35,12 +35,9 @@ pub mod piece;
 pub mod processus;
 pub mod secret;
 pub mod nfkd_ascii;
-#[cfg(any(windows, unix, target_os = "wasi"))]
-pub mod systeme;
 pub mod tables_nfkc;
 pub mod temps;
 pub mod texte;
-pub mod verrou;
 
 /// UNE PHRASE DITE AUX GENS QUI SE COMPOSE (`format!`) : `texte::Phrase`.
 #[macro_export]

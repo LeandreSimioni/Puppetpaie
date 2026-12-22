@@ -19,7 +19,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use socle::echec::{Classe, Echec};
-use socle::garde_reseau::Url;
+use socle::adresse::Url;
 
 use md5::Digest;
 use serde::{Deserialize, Serialize};
@@ -159,7 +159,7 @@ impl EmpreinteMd5 {
     /// L'empreinte du contenu du fichier `chemin`, lu par morceaux.
     pub fn du_fichier(chemin: &Path) -> std::io::Result<EmpreinteMd5> {
         use std::io::Read;
-        let mut f = socle::fichiers::ouvrir(chemin)?;
+        let mut f = disque::fichiers::ouvrir(chemin)?;
         let mut h = md5::Md5::new();
         let mut bloc = vec![0u8; 1024 * 256];
         loop {
@@ -804,7 +804,7 @@ impl Drive for Client {
                 distant.id,
                 encoder(&[("uploadType", "media".into()), ("fields", "id,name,webViewLink".into())])
             ));
-            let contenu = socle::fichiers::octets(fichier).map_err(|e| ErreurGoogle::fichier(&e, fichier))?;
+            let contenu = disque::fichiers::octets(fichier).map_err(|e| ErreurGoogle::fichier(&e, fichier))?;
             let r: FichierDrive = self.appel(&url, Some(&contenu), Some(type_mime), Some("PATCH"))?;
             let mut depose = depose_de(r);
             depose.remplace = true;
@@ -812,7 +812,7 @@ impl Drive for Client {
         }
 
         let frontiere = format!("----{}", hasard_hex()?);
-        let contenu = socle::fichiers::octets(fichier).map_err(|e| ErreurGoogle::fichier(&e, fichier))?;
+        let contenu = disque::fichiers::octets(fichier).map_err(|e| ErreurGoogle::fichier(&e, fichier))?;
         let corps = corps_multipart(&nom, parent, type_mime, &contenu, &frontiere);
         let url = self.adresses.televersement.joindre(&format!(
             "?{}",

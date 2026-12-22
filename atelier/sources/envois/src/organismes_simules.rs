@@ -132,14 +132,14 @@ pub struct Memoire {
 
 fn charger(racine: &Path) -> R<Memoire> {
     let p = chemin(racine);
-    if !socle::fichiers::existe(&p) {
+    if !disque::fichiers::existe(&p) {
         return Ok(Memoire::default());
     }
-    Ok(socle::forme::lire_fichier(&p, "La mémoire des organismes simulés ne se lit pas.")?)
+    Ok(disque::forme::lire_fichier(&p, "La mémoire des organismes simulés ne se lit pas.")?)
 }
 
 fn ecrire(racine: &Path, m: &Memoire) -> R<()> {
-    socle::ecriture::ecrire_json(&chemin(racine), m, 2).map_err(|m| m.reclasser(Classe::Disque))
+    disque::ecriture::ecrire_json(&chemin(racine), m, 2).map_err(|m| m.reclasser(Classe::Disque))
 }
 
 /// Un texte facultatif d'une annonce : vide, il n'est pas dit.

@@ -189,21 +189,21 @@ const HORS_DU_CALCUL: [&str; 4] = ["salaries.json", "spectacles.json", "echeanci
 impl Commun {
     /// Celui du moteur `code` sur la compagnie de `ctx` : le contenu de chaque fichier de sa configuration
     /// (`config/`, hors des sauvegardes, des fichiers caches et de `HORS_DU_CALCUL`), hache tel qu'il est ecrit : son
-    /// nom, sa longueur et ses octets. UNE FOIS PAR GESTE (`socle::forme::une_fois_par_geste`) : chaque etiquette du geste
+    /// nom, sa longueur et ses octets. UNE FOIS PAR GESTE (`disque::forme::une_fois_par_geste`) : chaque etiquette du geste
     /// le prend ; ce que le geste ecrit dans la configuration le defait.
     pub fn de(ctx: &Contexte, code: &str) -> R<Arc<Commun>> {
         let dossier = ctx.racine.join(socle::fichiers::CONFIG.texte());
-        socle::forme::une_fois_par_geste(&dossier, || {
+        disque::forme::une_fois_par_geste(&dossier, || {
             let mut lus: Vec<(String, Vec<u8>)> = Vec::new();
             // Sans dossier de configuration, aucun fichier n'est lu : l'empreinte est celle d'une liste vide.
-            let chemins = socle::fichiers::lister(&dossier)?;
+            let chemins = disque::fichiers::lister(&dossier)?;
             for chemin in chemins.iter().flatten() {
                 // Un nom qui n'est pas de l'UTF-8 n'est pas un `.json` de la configuration.
                 let Some(nom) = chemin.file_name().and_then(|n| n.to_str()) else { continue };
                 if !chemin.is_file() || nom.starts_with('.') || !nom.ends_with(".json") || HORS_DU_CALCUL.contains(&nom) {
                     continue;
                 }
-                let octets = socle::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(chemin, &e))?;
+                let octets = disque::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(chemin, &e))?;
                 lus.push((nom.to_string(), octets));
             }
             lus.sort();
@@ -268,7 +268,7 @@ fn saisie_lue(data: &VueDuMois, i: usize, cartes: &EmpreintesDesCartes) -> Empre
 
 /// L'EMPREINTE DE CHAQUE CARTE telle qu'une affiche la garde (`sans_place`) : elle nomme le fichier de son affiche
 /// (`chemin`) et entre dans les saisies qui la lisent (`saisie_lue`). Prise une fois par geste pour une meme carte
-/// (`socle::forme::une_fois_par_geste`) : les lecteurs d'un geste (l'ecran, ce qui manque, l'affiche qui se refait)
+/// (`disque::forme::une_fois_par_geste`) : les lecteurs d'un geste (l'ecran, ce qui manque, l'affiche qui se refait)
 /// lisent les memes cartes. La carte est sa propre cle : une carte changee n'y est pas encore.
 #[cfg(feature = "ecran")]
 #[derive(Default)]
@@ -289,7 +289,7 @@ impl EmpreintesDesCartes {
 
 #[cfg(feature = "ecran")]
 fn empreintes_des_cartes(ctx: &Contexte) -> R<Arc<EmpreintesDesCartes>> {
-    socle::forme::une_fois_par_geste(&ctx.racine, || Ok(EmpreintesDesCartes::default()))
+    disque::forme::une_fois_par_geste(&ctx.racine, || Ok(EmpreintesDesCartes::default()))
 }
 
 /// L'etiquette de la carte `carte`, qui lit la saisie d'empreinte `saisie` (`saisie_lue`), sans ses notes.
@@ -324,12 +324,12 @@ impl Etiquette {
 #[derive(Default)]
 struct ReponsesDuGeste(Mutex<Vec<(Question, Empreinte)>>);
 
-/// LA REPONSE DE LA PORTE `compagnie` A `question`, UNE FOIS PAR GESTE (`socle::forme::une_fois_par_geste`) : les cartes
+/// LA REPONSE DE LA PORTE `compagnie` A `question`, UNE FOIS PAR GESTE (`disque::forme::une_fois_par_geste`) : les cartes
 /// d'un mois posent pour la plupart les memes questions (le mois, son salarie) ; ce que le geste ecrit sous la compagnie
 /// les defait.
 #[cfg(feature = "ecran")]
 fn reponse_du_geste(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, question: &Question) -> R<Empreinte> {
-    let deja = socle::forme::une_fois_par_geste(&ctx.racine, || Ok(ReponsesDuGeste::default()))?;
+    let deja = disque::forme::une_fois_par_geste(&ctx.racine, || Ok(ReponsesDuGeste::default()))?;
     if let Some((_, r)) = socle::memoire::tenu(&deja.0).iter().find(|(q, _)| q == question) {
         return Ok(r.clone());
     }
@@ -421,11 +421,11 @@ fn chemin(racine: &Path, mois: Mois, cartes: &EmpreintesDesCartes, carte: &Carte
     dossier(racine, mois).join(format!("{}.json", empreinte_de(&(cartes.de(carte), carte.place)).courte()))
 }
 
-/// L'affiche de `carte` (`chemin`), lue une fois par contenu (`socle::forme::partagee`) ; aucune quand son fichier n'est
+/// L'affiche de `carte` (`chemin`), lue une fois par contenu (`disque::forme::partagee`) ; aucune quand son fichier n'est
 /// pas la, ne se lit pas en sa forme, ou garde une autre carte (module).
 #[cfg(feature = "ecran")]
 fn lue(racine: &Path, mois: Mois, cartes: &EmpreintesDesCartes, carte: &Carte) -> Option<Arc<FichierDAffiche>> {
-    match socle::forme::partagee::<FichierDAffiche>(&chemin(racine, mois, cartes, carte), "affiche") {
+    match disque::forme::partagee::<FichierDAffiche>(&chemin(racine, mois, cartes, carte), "affiche") {
         Ok(Some(f)) if f.format == FORMAT && f.affiche.est_de(carte) => Some(f),
         _ => None,
     }
@@ -522,7 +522,7 @@ struct SeulesDuGeste(Mutex<std::collections::HashMap<String, Arc<CarteSeule>>>);
 
 /// LA CARTE EN SAISIE DE RANG `i` DE `data`, CALCULEE SEULE avec les cartes validees du mois (`seule`), sous une porte qui
 /// note ce qu'elle lit : `relues`, au rang de chaque carte validee de `data`, sa paie ecrite relue. UNE FOIS PAR GESTE
-/// (`socle::forme::une_fois_par_geste`) : l'affiche qui se refait, la paie que l'ecran montre et ce qui manque a la carte
+/// (`disque::forme::une_fois_par_geste`) : l'affiche qui se refait, la paie que l'ecran montre et ce qui manque a la carte
 /// lisent ce meme calcul. Sa cle : la carte et les cartes validees de son mois, les rangs dont la paie est relue (le
 /// geste les relit telles qu'elles sont ecrites) et ce que le contexte du mois prend au calcul.
 #[cfg(feature = "ecran")]
@@ -533,7 +533,7 @@ pub fn la_carte_seule(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: 
     let au_mois = ctx.du_mois(data.mois)?;
     let saisie = saisie_lue(data, i, &*empreintes_des_cartes(ctx)?);
     let cle = format!("{:?}", empreinte_de(&(&saisie, relues_lue.iter().map(Option::is_some).collect::<Vec<_>>(), au_mois.ce_que_prend_un_calcul())));
-    let geste = socle::forme::une_fois_par_geste(&ctx.racine, || Ok(SeulesDuGeste::default()))?;
+    let geste = disque::forme::une_fois_par_geste(&ctx.racine, || Ok(SeulesDuGeste::default()))?;
     if let Some(s) = socle::memoire::tenu(&geste.0).get(&cle) {
         return Ok(s.clone());
     }
@@ -570,14 +570,14 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
             Ok(s) => s,
             Err(e) if e.vient_du_disque() => return Err(e),
             Err(_) => {
-                socle::fichiers::effacer(&p)?;
+                disque::fichiers::effacer(&p)?;
                 continue;
             }
         };
         // Ce que la carte n'a pas su noter de ses questions, ou un refus qui ne s'ecrit pas (le disque, une forme a part
         // inconnue de `RefusDuChapitre`) : pas d'affiche, la lecture recalcule la carte et dit ce refus.
         let Some(notes) = s.notes.clone() else {
-            socle::fichiers::effacer(&p)?;
+            disque::fichiers::effacer(&p)?;
             continue;
         };
         let rendu = match &s.paie {
@@ -586,20 +586,20 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
                 RenduDeLAffiche::Paie(PaieAffichee { paie: crate::relire::ecrire(paie)?, pas: paie.pas.clone(), marques })
             }
             Err(m) if m.vient_du_disque() => {
-                socle::fichiers::effacer(&p)?;
+                disque::fichiers::effacer(&p)?;
                 continue;
             }
             Err(m) => match crate::paies::RefusDuChapitre::de(m.clone(), ctx.aujourdhui) {
                 Ok(r) => RenduDeLAffiche::Refus(r),
                 Err(_) => {
-                    socle::fichiers::effacer(&p)?;
+                    disque::fichiers::effacer(&p)?;
                     continue;
                 }
             },
         };
         let etiquette = Etiquette { notes, ..etiquette_sans_notes(ctx, commun, &saisie, carte) };
         let affiche = Affiche { carte: sans_place(carte), etiquette, rendu };
-        socle::ecriture::ecrire_forme(&p, Arc::new(FichierDAffiche { format: FORMAT, affiche }), 2)?;
+        disque::ecriture::ecrire_forme(&p, Arc::new(FichierDAffiche { format: FORMAT, affiche }), 2)?;
         gardees.push(p);
     }
     if ecrite.is_none() {
@@ -613,18 +613,18 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
 /// le fichier d'un mois entier).
 #[cfg(feature = "ecran")]
 fn ranger(racine: &Path, mois: Mois, gardees: &[PathBuf]) -> R<()> {
-    socle::fichiers::effacer(&racine.join(DOSSIER).join(format!("{}.json", mois)))?;
+    disque::fichiers::effacer(&racine.join(DOSSIER).join(format!("{}.json", mois)))?;
     let d = dossier(racine, mois);
     if gardees.is_empty() {
-        return socle::fichiers::effacer(&d);
+        return disque::fichiers::effacer(&d);
     }
     // Un dossier qui n'est pas la n'a rien a effacer.
-    let Some(entrees) = socle::fichiers::entrees(&d)? else {
+    let Some(entrees) = disque::fichiers::entrees(&d)? else {
         return Ok(());
     };
     for p in entrees {
         if !gardees.contains(&p) {
-            socle::fichiers::effacer(&p)?;
+            disque::fichiers::effacer(&p)?;
         }
     }
     Ok(())

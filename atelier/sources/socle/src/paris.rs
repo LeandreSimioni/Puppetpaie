@@ -50,6 +50,15 @@ impl Moment {
         Moment::de_nanos(if avant_1970 { -ns } else { ns })
     }
 
+    /// L'instant `t` que le systeme date (la date d'un fichier : `disque::fichiers::mtime`) ; `None` hors du calendrier. Une
+    /// date d'avant 1970 compte en secondes negatives.
+    pub fn du_systeme(t: std::time::SystemTime) -> Option<Moment> {
+        match t.duration_since(std::time::UNIX_EPOCH) {
+            Ok(d) => Moment::de_duree(d, false),
+            Err(avant_1970) => Moment::de_duree(avant_1970.duration(), true),
+        }
+    }
+
     /// L'instant de `jour` a l'heure `heure`, heure de Paris ; `None` hors du calendrier.
     pub fn a_paris(jour: Jour, heure: HeureDuJour) -> Option<Moment> {
         Moment::a_paris_a_la_seconde(jour, heure, 0)
@@ -1124,30 +1133,6 @@ fn local_arrondi(t: Moment) -> i64 {
     match decalage_brut(utc) {
         Some(d) => utc + d.secondes(),
         None => unreachable!("un instant est dans le calendrier : {} s", utc),
-    }
-}
-
-/// LA DATE DE MODIFICATION D'UN FICHIER, une donnee du dehors : les secondes et la fraction en nanosecondes, lues
-/// contre le calendrier ; `None` : le systeme date le fichier hors du calendrier. Son lecteur dit ce que l'absence veut
-/// dire pour lui.
-/// Hors Unix (Windows, et le navigateur : WASI), la meme valeur par `modified()`.
-#[cfg(unix)]
-pub fn mtime(m: &std::fs::Metadata) -> Option<Moment> {
-    use std::os::unix::fs::MetadataExt;
-    Moment::de_nanos(m.mtime() as i128 * NANOS + m.mtime_nsec() as i128)
-}
-
-#[cfg(not(unix))]
-pub fn mtime(m: &std::fs::Metadata) -> Option<Moment> {
-    // Windows date tout fichier (`ftLastWriteTime`), WASI aussi (le `mtim` de chaque `filestat`) ; une date d'avant 1970
-    // compte en secondes negatives, comme `mtime` de Unix.
-    let date = match m.modified() {
-        Ok(t) => t,
-        Err(e) => unreachable!("Windows et WASI datent tout fichier : {}", e),
-    };
-    match date.duration_since(std::time::UNIX_EPOCH) {
-        Ok(d) => Moment::de_duree(d, false),
-        Err(avant_1970) => Moment::de_duree(avant_1970.duration(), true),
     }
 }
 

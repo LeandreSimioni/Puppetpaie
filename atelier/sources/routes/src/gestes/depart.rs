@@ -61,7 +61,7 @@ fn os(chemin: &Path, e: std::io::Error) -> Echec {
 fn fichiers_dans(dossiers: &[PathBuf]) -> R<Vec<PathBuf>> {
     let mut v = Vec::new();
     for d in dossiers {
-        if !socle::fichiers::present(d)? {
+        if !disque::fichiers::present(d)? {
             continue;
         }
         for e in std::fs::read_dir(d).map_err(|e| os(d, e))? {
@@ -248,7 +248,7 @@ pub(crate) fn refabriquer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, ch
 /// `refabriquer`, sur ce que la fabrication en cours a deja lu (`lu`), ou sur ce qui se lit maintenant.
 fn refabriquer_sur(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lu: Option<&Lu>, chemin: &Path, mois: Mois, nic: Option<&Nic>) -> R<Option<declarations::dsn::Fabriquee>> {
     // Un fichier qui n'est pas la (encore jamais ecrit) se fait ; un fichier qui ne se lit pas se refuse.
-    let octets = match socle::fichiers::octets(chemin) {
+    let octets = match disque::fichiers::octets(chemin) {
         Ok(o) => o,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(os(chemin, e)),
@@ -795,7 +795,7 @@ fn testees(ctx: &Contexte, sorties_du_mois: &documents::sorties_du_mois::Sorties
 
 /// Les documents d'un mois, fabriques pour ceux a qui ils partent : leurs numeros sont reserves, pas encore ecrits.
 pub(crate) struct DocumentsFabriques {
-    _verrou: socle::verrou::Verrou,
+    _verrou: disque::verrou::Verrou,
     reserves: Reserves,
     /// `(cle du salarie, numero du contrat, numero de bulletin, premier et dernier N CE)` : ce qui s'ecrit dans les paies au
     /// depart.
@@ -1383,7 +1383,7 @@ pub(crate) fn piece_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, l
                     std::fs::rename(&piece, &de_cote).map_err(|e| os(&piece, e))?;
                 }
                 let fait = refaire_les_documents(ctx, compagnie, mois, &lignes, *rang, true).and_then(|_| std::fs::rename(&piece, &gardee).map_err(|e| os(&piece, e)));
-                let nettoye = fichiers_dans(&dossiers).and_then(|apres| apres.into_iter().filter(|f| !avant.contains(f) && *f != gardee).try_for_each(|f| socle::fichiers::effacer(&f)));
+                let nettoye = fichiers_dans(&dossiers).and_then(|apres| apres.into_iter().filter(|f| !avant.contains(f) && *f != gardee).try_for_each(|f| disque::fichiers::effacer(&f)));
                 if presente {
                     std::fs::rename(&de_cote, &piece).map_err(|e| os(&de_cote, e))?;
                 }
@@ -1446,7 +1446,7 @@ pub(crate) fn piece_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, l
     // range de nouveau comme a sa releve (`routes::documents::ranger_aer_detail`), signee au jour de cette releve.
     if matches!(sorte, Some((SorteDePieceProduite::Aer, _))) {
         let mut archives: Vec<(PathBuf, NomDeFichier)> = Vec::new();
-        for p in socle::fichiers::entrees(&ctx.racine.join(envois::retours::RETOURS))?.into_iter().flatten() {
+        for p in disque::fichiers::entrees(&ctx.racine.join(envois::retours::RETOURS))?.into_iter().flatten() {
             let n = NomDeFichier::du(&p)?;
             if p.is_file() && n.texte().split('_').any(|x| x == NATURE_AER) {
                 archives.push((p, n));
@@ -1562,7 +1562,7 @@ fn paies_emportees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Moi
 /// s'effacent et le refus le dit : une piece refaite qui ne dit pas ce qui est parti ne se montre pas.
 fn garder_si_identique(l: &envois::journal::Ligne, ecrits: &[PathBuf]) -> R<()> {
     let premier = &ecrits[0];
-    let ecrit = socle::fichiers::octets(premier).map_err(|e| os(premier, e))?;
+    let ecrit = disque::fichiers::octets(premier).map_err(|e| os(premier, e))?;
     if l.empreinte() == Some(&Empreinte::des_octets(&ecrit).courte()) {
         return Ok(());
     }
@@ -1570,7 +1570,7 @@ fn garder_si_identique(l: &envois::journal::Ligne, ecrits: &[PathBuf]) -> R<()> 
         Classe::Refuse,
         format!("{} ne se refait pas à l'identique de ce qui est parti : le fichier a été déplacé ou effacé.", NomDeFichier::du(premier)?),
     );
-    Err(ecrits.iter().fold(refus, |e, f| socle::fichiers::effacer_apres(e, f)))
+    Err(ecrits.iter().fold(refus, |e, f| disque::fichiers::effacer_apres(e, f)))
 }
 
 /// LA DPAE QUE DIT LA LIGNE `l` (`cible` : son enregistrement), refaite par la fonction qui l'a ecrite
@@ -1692,7 +1692,7 @@ pub(crate) fn contresigner(
 /// l'a ecrit (celle-ci, ou une plus ancienne qui a fait partir les memes octets : la relance d'un avenant reprend le
 /// PDF parti). Refus quand rien ne redonne l'empreinte. Le fichier `envoye` n'est pas reecrit.
 fn contrat_parti(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lignes: &[envois::journal::Ligne], rang: usize, envoye: &Path, empreinte: &EmpreinteCourte) -> R<Vec<u8>> {
-    match socle::fichiers::octets(envoye) {
+    match disque::fichiers::octets(envoye) {
         Ok(o) if Empreinte::des_octets(&o).courte() == *empreinte => return Ok(o),
         // Le fichier a change, ou n'est plus la : il se refait.
         Ok(_change) => {}
@@ -1703,12 +1703,12 @@ fn contrat_parti(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lignes: &[e
     let refait = envoye.with_extension("pdf.refait");
     let a_empreinte = |l: &envois::journal::Ligne| l.signature().is_some_and(|s| s.detail.contrats.iter().any(|c| c.fichier == nom && c.empreinte.as_ref() == Some(empreinte)));
     for r in (0..=rang).rev().filter(|r| a_empreinte(&lignes[*r])) {
-        let o = match refaire_le_contrat(ctx, compagnie, lignes, r, envoye, &refait).and_then(|_| socle::fichiers::octets(&refait).map_err(|e| os(&refait, e))) {
+        let o = match refaire_le_contrat(ctx, compagnie, lignes, r, envoye, &refait).and_then(|_| disque::fichiers::octets(&refait).map_err(|e| os(&refait, e))) {
             Ok(o) => {
-                socle::fichiers::effacer(&refait)?;
+                disque::fichiers::effacer(&refait)?;
                 o
             }
-            Err(e) => return Err(socle::fichiers::effacer_apres(e, &refait)),
+            Err(e) => return Err(disque::fichiers::effacer_apres(e, &refait)),
         };
         if Empreinte::des_octets(&o).courte() == *empreinte {
             return Ok(o);
@@ -1823,11 +1823,11 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     }
     match pareils {
         Ok(true) => Ok(()),
-        Ok(false) => Err(socle::fichiers::effacer_apres(
+        Ok(false) => Err(disque::fichiers::effacer_apres(
             erreur(Classe::Refuse, format!("{} ne se refait pas à l'identique de ce qui est parti : le fichier a été déplacé ou effacé.", nom)),
             vers,
         )),
-        Err(e) => Err(socle::fichiers::effacer_apres(e, vers)),
+        Err(e) => Err(disque::fichiers::effacer_apres(e, vers)),
     }
 }
 

@@ -231,7 +231,7 @@ fn acceptees_de(inst: &Path, c: &ConditionsDUtilisation) -> bool {
     if !p.exists() {
         return false;
     }
-    match socle::forme::lire_fichier::<AcceptationDesConditions>(&p, "Le fichier des conditions acceptées ne se lit pas.") {
+    match disque::forme::lire_fichier::<AcceptationDesConditions>(&p, "Le fichier des conditions acceptées ne se lit pas.") {
         Ok(a) => a.version == c.version,
         Err(e) => {
             socle::echec::noter_echec(e.classe, &e.en_lignes());
@@ -266,7 +266,7 @@ pub(crate) fn a_accepter(inst: &Path) -> R<Option<ConditionsAAccepter>> {
 pub(crate) fn accepter(inst: &Path) -> R<Acceptees> {
     let c = livrees()?;
     let a = AcceptationDesConditions { version: c.version, jour: crate::fiches::aujourd_hui() };
-    socle::ecriture::ecrire_json(&inst.join(FICHIER), &a, 2)?;
+    disque::ecriture::ecrire_json(&inst.join(FICHIER), &a, 2)?;
     Ok(Acceptees { phrase: Phrase::fixe("Conditions d'utilisation acceptées."), apres: ApresLeGeste::Rouvrir })
 }
 

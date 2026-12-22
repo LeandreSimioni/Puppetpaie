@@ -171,7 +171,7 @@ impl<A: Article, E: Etat> Entrepot<A, E> {
             articles.poser(k, a);
         }
         let pe = dossier.join(ETAT);
-        let etat: E = socle::forme::lire_fichier(&pe, &format!("{} ne se lit pas.", pe.display()))?;
+        let etat: E = disque::forme::lire_fichier(&pe, &format!("{} ne se lit pas.", pe.display()))?;
         Ok(Entrepot { dossier: dossier.to_path_buf(), articles, etat })
     }
 
@@ -249,7 +249,7 @@ fn agent(delai_global: Option<u64>, url: &str) -> R<ureq::Agent> {
     }
     c = c.tls_config(ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build());
     // En essai, le garde-fou reseau : rien ne sort de la machine.
-    Ok(socle::garde_reseau::regler(c, &socle::garde_reseau::Url::lire(url)?)?.build().into())
+    Ok(disque::garde_reseau::regler(c, &socle::adresse::Url::lire(url)?)?.build().into())
 }
 
 impl Source for Reseau {

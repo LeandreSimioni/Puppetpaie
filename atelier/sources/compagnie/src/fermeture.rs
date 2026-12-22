@@ -130,7 +130,7 @@ pub fn ouvrir(dossier: &Path, port: u16) -> R<()> {
 /// éteint ou a redémarré la fenêtre ouverte, ce n'est pas une fermeture inattendue, et rien ne se note (`None`). Sinon,
 /// la séance d'avant ; quand l'une des deux heures ne se lit pas, avec pourquoi.
 fn la_precedente(chemin: &Path) -> Option<Precedente> {
-    let temoin = match socle::forme::lire_fichier::<Temoin>(chemin, "Le témoin de la séance d'avant ne se lit pas.") {
+    let temoin = match disque::forme::lire_fichier::<Temoin>(chemin, "Le témoin de la séance d'avant ne se lit pas.") {
         Ok(t) => TemoinLu::Lu(t),
         Err(e) => TemoinLu::Illisible(e.phrase.to_string()),
     };
@@ -154,10 +154,10 @@ fn ecrit_a_ms(chemin: &Path) -> Result<u64, String> {
 
 /// L'HEURE DU DEMARRAGE DU SYSTEME, en millisecondes depuis 1970, telle que le système la dit : sous Linux, `btime` de
 /// `/proc/stat` (en secondes) ; sous Windows, l'heure qu'il est moins le temps écoulé depuis le démarrage
-/// (`socle::systeme::depuis_le_demarrage_ms`) ; sous macOS, `kern.boottime` (`sysctl`). Ailleurs, elle ne se lit pas.
+/// (`disque::systeme::depuis_le_demarrage_ms`) ; sous macOS, `kern.boottime` (`sysctl`). Ailleurs, elle ne se lit pas.
 #[cfg(target_os = "linux")]
 fn demarrage_du_systeme_ms() -> Result<u64, String> {
-    let stat = socle::fichiers::texte("/proc/stat").map_err(|e| format!("/proc/stat ne se lit pas : {}", e))?;
+    let stat = disque::fichiers::texte("/proc/stat").map_err(|e| format!("/proc/stat ne se lit pas : {}", e))?;
     let s = stat.lines().find_map(|l| l.strip_prefix("btime ")).ok_or_else(|| "/proc/stat ne dit pas btime".to_string())?;
     let s: u64 = s.trim().parse().map_err(|e| format!("btime de /proc/stat : {}", e))?;
     Ok(s * 1000)
@@ -165,7 +165,7 @@ fn demarrage_du_systeme_ms() -> Result<u64, String> {
 
 #[cfg(windows)]
 fn demarrage_du_systeme_ms() -> Result<u64, String> {
-    maintenant_ms().checked_sub(socle::systeme::depuis_le_demarrage_ms()).ok_or_else(|| "l'heure du poste est avant son démarrage".to_string())
+    maintenant_ms().checked_sub(disque::systeme::depuis_le_demarrage_ms()).ok_or_else(|| "l'heure du poste est avant son démarrage".to_string())
 }
 
 #[cfg(target_os = "macos")]

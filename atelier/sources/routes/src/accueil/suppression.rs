@@ -290,7 +290,7 @@ pub struct Restes {
 pub fn effacer_les_restes(inst: &Path) -> R<Restes> {
     let mut r = Restes { partis: Vec::new(), resistent: Vec::new() };
     for d in installation::porteurs(inst) {
-        if !socle::fichiers::present(&d)? {
+        if !disque::fichiers::present(&d)? {
             continue;
         }
         let (remis, resistent) = compagnie::recuperation::reparer_un_echange_coupe(&d)?;
@@ -303,7 +303,7 @@ pub fn effacer_les_restes(inst: &Path) -> R<Restes> {
             if !e.file_name().to_string_lossy().starts_with(PREFIXE_RESTE) {
                 continue;
             }
-            match socle::fichiers::effacer(&e.path()) {
+            match disque::fichiers::effacer(&e.path()) {
                 Ok(()) => r.partis.push(e.path()),
                 Err(resiste) => r.resistent.push(resiste.phrase),
             }
@@ -345,9 +345,9 @@ fn garder(inst: &Path, racine: &Path) -> R<Compagnie> {
         mois: engagement::stock::Stock::du_dossier(racine, &mur::catalogues(racine))?.mois_saisis(socle::mois::Mois::du_jour(&droit::contexte::aujourdhui()?))?,
         quoi: QUOI_DEMO.to_string(),
     };
-    socle::ecriture::ecrire_json(&FICHIER_DEMO.dans(racine), &mention, 2)?;
+    disque::ecriture::ecrire_json(&FICHIER_DEMO.dans(racine), &mention, 2)?;
     if let Err(e) = std::fs::rename(racine, &cible) {
-        return Err(socle::fichiers::effacer_apres(socle::refus!("{} ne se garde pas ({}) : rien n'a changé.", nom, e), &FICHIER_DEMO.dans(racine)));
+        return Err(disque::fichiers::effacer_apres(socle::refus!("{} ne se garde pas ({}) : rien n'a changé.", nom, e), &FICHIER_DEMO.dans(racine)));
     }
     // Sans marqueur : une compagnie reelle. S'il ne s'efface pas, elle resterait une fictive ajoutee hors de `fictives/` :
     // le dire, plutot que la laisser envoyer sans le savoir... ou ne jamais envoyer.
@@ -429,7 +429,7 @@ fn lire_la_demo(racine: &Path) -> R<Option<FichierDemo>> {
     if !p.is_file() {
         return Ok(None);
     }
-    socle::forme::lire_fichier(&p, "La mention de démo de la compagnie (config/demo.json) ne se lit pas.").map(Some)
+    disque::forme::lire_fichier(&p, "La mention de démo de la compagnie (config/demo.json) ne se lit pas.").map(Some)
 }
 
 /// LA MENTION DE DEMO d'une compagnie gardee, telle que la page la montre : quand elle a ete creee et gardee, les mois
@@ -477,7 +477,7 @@ pub(crate) fn sortir_de_la_demo(racine: &Path, mois: Mois) -> R<()> {
     if d.mois.len() == avant {
         return Ok(());
     }
-    socle::ecriture::ecrire_json(&FICHIER_DEMO.dans(racine), &d, 2)
+    disque::ecriture::ecrire_json(&FICHIER_DEMO.dans(racine), &d, 2)
 }
 
 /// CE QUE DIT LE GESTE « Supprimer la compagnie » de l'en-tete de la fiche de l'employeur, tire de la question

@@ -103,7 +103,7 @@ pub fn serveurs_de(racine: &Path, adresse: &str) -> R<ServeursDeLaBoite> {
         })
     };
     let p = chemin_des_serveurs(racine);
-    let octets = match socle::fichiers::octets(&p) {
+    let octets = match disque::fichiers::octets(&p) {
         Ok(o) => o,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             // Sans fichier, la boite posee l'a ete dans l'ancienne forme, sauf si la page de sa messagerie dit ses serveurs.
@@ -162,7 +162,7 @@ pub fn serveurs_de(racine: &Path, adresse: &str) -> R<ServeursDeLaBoite> {
 /// Ecrit les serveurs de la boite d'adresse `adresse` dans leur forme (`config/courriel.json`) : `coffre-poser`.
 pub fn ecrire_serveurs(racine: &Path, adresse: &str, serveurs: &Serveurs) -> R<()> {
     let adresse = adresse.trim().to_lowercase();
-    socle::ecriture::ecrire_json(&chemin_des_serveurs(racine), &ServeursEcritsDeLaBoite { adresse: &adresse, serveurs }, 2)
+    disque::ecriture::ecrire_json(&chemin_des_serveurs(racine), &ServeursEcritsDeLaBoite { adresse: &adresse, serveurs }, 2)
 }
 
 /// ECRIT LES SERVEURS DE LA BOITE D'ADRESSE `adresse`, PUIS POSE SON SECRET (`poser`). Si `poser` refuse (un mot de
@@ -170,7 +170,7 @@ pub fn ecrire_serveurs(racine: &Path, adresse: &str, serveurs: &Serveurs) -> R<(
 /// en avait pas : la boite posee garde ses serveurs.
 pub fn poser_avec_serveurs<T>(racine: &Path, adresse: &str, serveurs: &Serveurs, poser: impl FnOnce() -> R<T>) -> R<T> {
     let p = chemin_des_serveurs(racine);
-    let avant = match socle::fichiers::octets(&p) {
+    let avant = match disque::fichiers::octets(&p) {
         Ok(o) => Some(o),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(e) => return Err(socle::echec::du_disque(&p, &e)),
@@ -180,8 +180,8 @@ pub fn poser_avec_serveurs<T>(racine: &Path, adresse: &str, serveurs: &Serveurs,
         Ok(t) => Ok(t),
         Err(refus) => {
             match avant {
-                Some(o) => socle::ecriture::ecrire_octets_sur_le_disque(&p, &o)?,
-                None => socle::ecriture::effacer(&p)?,
+                Some(o) => disque::ecriture::ecrire_octets_sur_le_disque(&p, &o)?,
+                None => disque::ecriture::effacer(&p)?,
             }
             Err(refus)
         }
@@ -190,7 +190,7 @@ pub fn poser_avec_serveurs<T>(racine: &Path, adresse: &str, serveurs: &Serveurs,
 
 /// Efface les serveurs de la boite (`coffre-oublier`, avec elle).
 pub fn oublier_serveurs(racine: &Path) -> R<()> {
-    socle::ecriture::effacer(&chemin_des_serveurs(racine))
+    disque::ecriture::effacer(&chemin_des_serveurs(racine))
 }
 
 /// POURQUOI LA BOITE NE S'OUVRE PAS, quand elle ne s'ouvre pas (`disponible` faux) : la phrase de serveurs illisibles,

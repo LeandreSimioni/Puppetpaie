@@ -14,7 +14,7 @@
 use std::io::Read;
 use std::path::Path;
 
-use crate::echec::{refus, refus_avec, Lieu, R};
+use socle::echec::{refus, refus_avec, Lieu, R};
 
 const NS_M: &str = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 const NS_R: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -28,7 +28,7 @@ const NS_P: &str = "http://schemas.openxmlformats.org/package/2006/relationships
 #[serde(untagged)]
 pub enum Cellule {
     Texte(String),
-    Nombre(crate::forme::NombreLu),
+    Nombre(socle::forme::NombreLu),
     Booleen(bool),
 }
 
@@ -62,7 +62,7 @@ struct Classeur {
 
 impl Classeur {
     fn ouvrir(chemin: &Path) -> R<Classeur> {
-        let f = crate::fichiers::ouvrir(chemin).map_err(|e| crate::echec::du_disque(chemin, &e))?;
+        let f = crate::fichiers::ouvrir(chemin).map_err(|e| socle::echec::du_disque(chemin, &e))?;
         let archive = zip::ZipArchive::new(f)
             .map_err(|e| refus_avec("Ce fichier n'est pas un classeur Excel lisible.", Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail: Some(e.to_string()), ..Lieu::default() }))?;
         Ok(Classeur { archive, nom: chemin.display().to_string() })
@@ -113,7 +113,7 @@ fn texte_de(n: roxmltree::Node) -> String {
 fn colonne(reference: &str) -> R<usize> {
     let lettres: Vec<char> = reference.chars().take_while(|c| c.is_ascii_uppercase()).collect();
     if lettres.is_empty() {
-        return Err(refus(format!("reference de case illisible : {}", crate::fichiers::repr(reference))));
+        return Err(refus(format!("reference de case illisible : {}", socle::fichiers::repr(reference))));
     }
     let mut n: usize = 0;
     for c in lettres {
@@ -127,7 +127,7 @@ fn colonne(reference: &str) -> R<usize> {
 
 /// Un entier ecrit en texte (blancs autour admis).
 fn entier(texte: &str, quoi: &str) -> R<i64> {
-    crate::num::entier_signe(texte.trim_matches(crate::texte::blanc)).ok_or_else(|| refus(format!("{} illisible : {}", quoi, crate::fichiers::repr(texte))))
+    socle::forme::entier_du_texte(texte.trim_matches(socle::texte::blanc)).ok_or_else(|| refus(format!("{} illisible : {}", quoi, socle::fichiers::repr(texte))))
 }
 
 /// Les noms des feuilles du classeur, dans l'ordre.
@@ -220,10 +220,10 @@ pub fn lignes(chemin: &Path, feuille: &str) -> R<Vec<Ligne>> {
                     Some("str") | Some("e") => Cellule::Texte(v.to_string()),
                     Some("b") => Cellule::Booleen(v == "1"),
                     _ if v.contains(['.', 'e', 'E']) => Cellule::Nombre(
-                        crate::forme::NombreLu::du_texte(v.trim_matches(crate::texte::blanc))
-                            .map_err(|e| refus(format!("{} : nombre illisible {} ({})", c.nom, crate::fichiers::repr(v), e)))?,
+                        socle::forme::NombreLu::du_texte(v.trim_matches(socle::texte::blanc))
+                            .map_err(|e| refus(format!("{} : nombre illisible {} ({})", c.nom, socle::fichiers::repr(v), e)))?,
                     ),
-                    _ => Cellule::Nombre(crate::forme::NombreLu::de_l_entier(entier(v, "nombre")?)),
+                    _ => Cellule::Nombre(socle::forme::NombreLu::de_l_entier(entier(v, "nombre")?)),
                 }
             } else {
                 continue;

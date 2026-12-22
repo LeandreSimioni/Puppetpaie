@@ -6959,7 +6959,7 @@ mod tests {
                 qui: "test".into(),
             }],
         };
-        socle::ecriture::ecrire_json(&cfg.join("casc-svp.json"), &notee, 0).unwrap();
+        disque::ecriture::ecrire_json(&cfg.join("casc-svp.json"), &notee, 0).unwrap();
         mur::contexte(&racine, Some(j("2026-09-27"))).unwrap()
     }
 

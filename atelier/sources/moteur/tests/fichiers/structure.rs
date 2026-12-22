@@ -1148,7 +1148,7 @@ fn entier_signe() -> regex::Regex {
     .unwrap()
 }
 
-/// AUCUN ENTIER SIGNE BRUT : aucune source hors du socle (`socle/`, la porte, et seul `socle::systeme` y prend l'entier
+/// AUCUN ENTIER SIGNE BRUT : aucune source hors du socle (`socle/`, la porte, et seul `disque::systeme` y prend l'entier
 /// que le noyau de Windows impose) et de la fabrique de PDF (`fabrique-pdf/`, une porte entiere, qui a son propre verrou)
 /// n'ecrit un entier signe (`entier_signe` : toutes ses largeurs, ses litteraux, ses enveloppes, ses noms de C) : ni le
 /// logiciel, ni ses essais, ses exemples et ses scripts de construction, ni l'atelier, ni la fenetre, ni un source inclus
@@ -1175,7 +1175,7 @@ fn aucun_entier_signe_brut() {
 /// signature jusqu'a son corps), ni le type d'une constante ou d'une statique publique, ni un champ public (d'une
 /// structure, ou d'une structure en tuple), ni une variante d'une enumeration publique, ni un alias public (`pub type`),
 /// ni l'en-tete d'une implementation d'un trait (`impl … for …`) ne nomment un entier signe (`entier_signe`), que la
-/// declaration tienne sur une ligne ou sur plusieurs. Ce qui est interne s'ecrit `pub(crate)` ; `socle::systeme` est lu
+/// declaration tienne sur une ligne ou sur plusieurs. Ce qui est interne s'ecrit `pub(crate)` ; `disque::systeme` est lu
 /// dehors (la memoire, le disque, le processus), et ses fonctions publiques rendent des valeurs typees : seules ses
 /// declarations `extern`, privees, nomment l'entier que le noyau de Windows impose.
 #[test]

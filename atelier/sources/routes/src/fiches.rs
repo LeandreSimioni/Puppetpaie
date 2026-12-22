@@ -30,7 +30,7 @@ use socle::date::Jour;
 use socle::mois::Annee;
 use socle::echec::{erreur, Classe, Echec, R};
 use socle::grandeurs::{Effectif, Montant};
-use socle::ecriture::ecrire_json;
+use disque::ecriture::ecrire_json;
 use socle::paris::{InstantOuJour, Moment};
 use socle::html::html_echapper;
 use socle::texte::{capitaliser, strip};
@@ -614,7 +614,7 @@ pub(crate) fn creer_dossier(d: &Path) -> R<()> {
     std::fs::create_dir_all(d).map_err(|e| socle::echec::du_disque(&d, &e).reclasser(Classe::Disque))
 }
 
-/// Une forme ecrite dans le fichier `chemin` (`socle::ecriture::ecrire_json`).
+/// Une forme ecrite dans le fichier `chemin` (`disque::ecriture::ecrire_json`).
 pub(crate) fn ecrire<T: serde::Serialize + ?Sized>(chemin: &Path, v: &T) -> R<()> {
     ecrire_json(chemin, v, 2).map_err(|e| e.reclasser(Classe::Disque))
 }
@@ -748,7 +748,7 @@ fn ce_qui_lie(ctx: &Contexte, cle: &IdSalarie, lignes: &[journal::Ligne]) -> R<O
         return Ok(Some("une pièce partie le lie (DPAE, DSN, contrat, bulletin ou dossier)"));
     }
     let dossier = crate::gestes::signature::dossier_du_salarie(&ctx.racine, cle);
-    if socle::fichiers::entrees(&dossier)?.is_some_and(|v| !v.is_empty()) {
+    if disque::fichiers::entrees(&dossier)?.is_some_and(|v| !v.is_empty()) {
         return Ok(Some("un contrat déposé dans son dossier le lie"));
     }
     Ok(None)
@@ -1145,7 +1145,7 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
     let mois = dernier.annee().decembre();
     let jour = mois.jour_exige(1)?;
     let racine = crate::bulletin::dossier_apercu();
-    let gabarit: GabaritDeLExemple = socle::forme::lire_fichier(&racine.join("exemple-deduction.json"), "L'exemple de la déduction forfaitaire ne se lit pas.")?;
+    let gabarit: GabaritDeLExemple = disque::forme::lire_fichier(&racine.join("exemple-deduction.json"), "L'exemple de la déduction forfaitaire ne se lit pas.")?;
     let mut engagements = gabarit.engagements;
     for carte in engagements.iter_mut() {
         carte.debut = Some(jour);

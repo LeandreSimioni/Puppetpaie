@@ -696,7 +696,7 @@ pub fn ranger_aer_detail(ctx: &Contexte, mois: Option<Mois>, fichiers: Option<&[
                 Err(AerEchec::Fabrique(e) | AerEchec::Autre(e)) => return Err(e),
             }
         }
-        let donnees = if signees.len() == 1 { signees.remove(0) } else { documents::fabrique::fusion_octets(&signees, &socle::fichiers::dossier_temporaire())? };
+        let donnees = if signees.len() == 1 { signees.remove(0) } else { documents::fabrique::fusion_octets(&signees, &disque::fichiers::dossier_temporaire())? };
         // Elle se range dans les sorties de son mois, par leur porte (en vrac, ou dans l'archive de l'exercice d'une
         // annee close : l'attestation de decembre qui arrive en fevrier entre dans l'archive de l'annee).
         let chemin = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, periode)?.ecrire(|sorties| {

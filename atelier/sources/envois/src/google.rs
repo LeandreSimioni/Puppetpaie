@@ -6,7 +6,7 @@
 use serde::Deserialize;
 
 use socle::echec::{Classe, Echec, R};
-use socle::garde_reseau::Url;
+use socle::adresse::Url;
 
 use crate::drive::{ErreurGoogle, RaisonDeGoogle};
 use crate::transport::{envoyer, CeQuOnFaisait, Panne, Requete};

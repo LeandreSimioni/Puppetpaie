@@ -542,15 +542,15 @@ pub fn ajouter_venant(inst: &Path, nom: &str, venue: Venue) -> R<Compagnie> {
     // Le jour d'ajout : le plus tot des deux jours (Paris, et celui du moteur, en UTC).
     let creation = socle::temps::jour_de_paris().min(droit::contexte::jour_reel());
     let fiche = <droit::fiche::FicheEntrepriseDatee as droit::fiche::FicheDatee>::neuve(&plate);
-    socle::ecriture::ecrire_json(&droit::contexte::ENTREPRISE.dans(&dossier), &fiche, 2)?;
-    socle::ecriture::ecrire_json(&droit::contexte::SALARIES.dans(&dossier), &droit::fiche::Salaries::default(), 2)?;
-    socle::ecriture::ecrire_json(&droit::contexte::SPECTACLES.dans(&dossier), &droit::fiche::Spectacles::default(), 2)?;
+    disque::ecriture::ecrire_json(&droit::contexte::ENTREPRISE.dans(&dossier), &fiche, 2)?;
+    disque::ecriture::ecrire_json(&droit::contexte::SALARIES.dans(&dossier), &droit::fiche::Salaries::default(), 2)?;
+    disque::ecriture::ecrire_json(&droit::contexte::SPECTACLES.dans(&dossier), &droit::fiche::Spectacles::default(), 2)?;
     let quand = Creation {
         le: creation,
         venue,
         quoi: "Le jour ou la compagnie a ete ajoutee a PuppetPaie (« Ajouter une compagnie »). Ce qui tombait avant lui ne la regarde pas (l'horloge d'une fictive ne coche pas une echeance d'avant). `venue` : le chemin du « + », une compagnie neuve ou d'un logiciel precedent (elle commence alors par l'import).".to_string(),
     };
-    socle::ecriture::ecrire_json(&cfg.join(FICHIER_CREATION), &quand, 2)?;
+    disque::ecriture::ecrire_json(&cfg.join(FICHIER_CREATION), &quand, 2)?;
     // VENUE D'UN LOGICIEL PRECEDENT, elle commence par reprendre son passe : la boite ou poser ses pieces (`import/`,
     // celle que `importation-etat` nomme) est la des le premier jour.
     if matches!(venue, Venue::LogicielPrecedent) {
@@ -569,7 +569,7 @@ pub fn ajouter_venant(inst: &Path, nom: &str, venue: Venue) -> R<Compagnie> {
         quand: Some(socle::temps::secondes().a_la_seconde()),
         quoi: "Une compagnie fictive ajoutee dans la demo : tout s'y fait, rien n'en part vers un organisme ni vers une personne.".to_string(),
     };
-    socle::ecriture::ecrire_json(&dossier.join(MARQUEUR), &marqueur, 2)?;
+    disque::ecriture::ecrire_json(&dossier.join(MARQUEUR), &marqueur, 2)?;
     entree(id, &dossier, false)
 }
 

@@ -1861,7 +1861,7 @@ pub(crate) struct LuDUnMois {
 /// ecrite, ou son refus (`engagements_valides_du_mois`, `ecrite`).
 type Engagements = (Option<Arc<crate::saisie::VueDuMois>>, Vec<(RangDansLeMois, Valide, R<Arc<PaieEcrite>>)>);
 
-/// CE QUE LE GESTE A LU DU PASSE DE SES SALARIES (`socle::forme::une_fois_par_geste`, sur le dossier de la compagnie :
+/// CE QUE LE GESTE A LU DU PASSE DE SES SALARIES (`disque::forme::une_fois_par_geste`, sur le dossier de la compagnie :
 /// ce que le geste y ecrit, sur le disque ou dans un brouillon, le defait) : chaque mois d'un salarie, sous ce dont sa
 /// lecture depend (`cle_du_mois`), lu (`lu_du_mois`) puis relu (`passe_du_mois`) une fois par geste. S'en servent le
 /// remplisseur du panier (`variables::panier`) et la derniere paie d'un contrat fini, base de son versement de rappels (`derniere_paie`) : une paie
@@ -1887,7 +1887,7 @@ fn cle_du_mois(ctx: &Contexte, mois: Mois, salarie: &IdSalarie, validation: &EnV
 /// quel que soit le jour de qui le demande.
 fn lu_du_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Arc<LuDUnMois>> {
     let cle = cle_du_mois(ctx, mois, salarie, compagnie.validation());
-    let geste = socle::forme::une_fois_par_geste(&ctx.racine, || Ok(LuDuGeste::default()))?;
+    let geste = disque::forme::une_fois_par_geste(&ctx.racine, || Ok(LuDuGeste::default()))?;
     if let Some(lu) = socle::memoire::tenu(&geste.lus).get(&cle) {
         return Ok(lu.clone());
     }
@@ -1904,7 +1904,7 @@ pub(crate) fn passe_du_mois(ctx: &Contexte, compagnie: &crate::variables::Variab
 
 fn passe_du_mois_lu(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Arc<crate::variables::PasseDUnMois>> {
     let cle = cle_du_mois(ctx, mois, salarie, compagnie.validation());
-    let geste = socle::forme::une_fois_par_geste(&ctx.racine, || Ok(LuDuGeste::default()))?;
+    let geste = disque::forme::une_fois_par_geste(&ctx.racine, || Ok(LuDuGeste::default()))?;
     if let Some(p) = socle::memoire::tenu(&geste.passes).get(&cle) {
         return Ok(p.clone());
     }
@@ -1921,7 +1921,7 @@ pub(crate) fn apports_du_mois(ctx: &Contexte, compagnie: &crate::variables::Vari
 
 fn apports_du_mois_lu(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Arc<crate::annee::ApportsDUnMois>> {
     let cle = cle_du_mois(ctx, mois, salarie, compagnie.validation());
-    let geste = socle::forme::une_fois_par_geste(&ctx.racine, || Ok(LuDuGeste::default()))?;
+    let geste = disque::forme::une_fois_par_geste(&ctx.racine, || Ok(LuDuGeste::default()))?;
     if let Some(a) = socle::memoire::tenu(&geste.apports).get(&cle) {
         return Ok(a.clone());
     }
@@ -2335,7 +2335,7 @@ impl EnValidation {
 /// refuser sa carte. Une fois par geste (`LuDuGeste`), quel que soit le lecteur de sa carte.
 fn mois_d_avant(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, mois: Mois) -> R<EnValidation> {
     let cle = format!("{:?}|{}|{}", o.place, mois, ctx.du_mois(mois)?.ce_que_prend_un_calcul());
-    let geste = socle::forme::une_fois_par_geste(&ctx.racine, || Ok(LuDuGeste::default()))?;
+    let geste = disque::forme::une_fois_par_geste(&ctx.racine, || Ok(LuDuGeste::default()))?;
     if let Some(v) = socle::memoire::tenu(&geste.mois_d_avant).get(&cle) {
         return v.clone();
     }

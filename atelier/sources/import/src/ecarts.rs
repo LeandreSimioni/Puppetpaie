@@ -188,10 +188,10 @@ fn registre(racine: &Path) -> PathBuf {
 /// Les empreintes des paies deja comparees ; aucune tant que le registre n'existe pas.
 fn comparees(racine: &Path) -> R<BTreeSet<EmpreinteCourte>> {
     let p = registre(racine);
-    if !socle::fichiers::existe(&p) {
+    if !disque::fichiers::existe(&p) {
         return Ok(BTreeSet::new());
     }
-    let lues: Vec<EmpreinteCourte> =socle::forme::lire_fichier(&p, socle::du_logiciel!("Le registre des paies importées comparées ne se lit pas."))?;
+    let lues: Vec<EmpreinteCourte> =disque::forme::lire_fichier(&p, socle::du_logiciel!("Le registre des paies importées comparées ne se lit pas."))?;
     Ok(lues.into_iter().collect())
 }
 
@@ -203,10 +203,10 @@ fn registre_des_notes(racine: &Path) -> PathBuf {
 /// Les signatures des rapports deja notes ; aucune tant que leur registre n'existe pas.
 fn signatures_notees(racine: &Path) -> R<BTreeSet<EmpreinteCourte>> {
     let p = registre_des_notes(racine);
-    if !socle::fichiers::existe(&p) {
+    if !disque::fichiers::existe(&p) {
         return Ok(BTreeSet::new());
     }
-    let lues: Vec<EmpreinteCourte> = socle::forme::lire_fichier(&p, socle::du_logiciel!("Le registre des écarts d'import notés ne se lit pas."))?;
+    let lues: Vec<EmpreinteCourte> = disque::forme::lire_fichier(&p, socle::du_logiciel!("Le registre des écarts d'import notés ne se lit pas."))?;
     Ok(lues.into_iter().collect())
 }
 
@@ -230,10 +230,10 @@ fn registre_des_connus(racine: &Path) -> PathBuf {
 /// registre ; aucun tant qu'il n'existe pas.
 pub fn ecarts_connus_notes(racine: &Path) -> R<BTreeMap<EmpreinteCourte, Vec<EcartConnuConstate>>> {
     let p = registre_des_connus(racine);
-    if !socle::fichiers::existe(&p) {
+    if !disque::fichiers::existe(&p) {
         return Ok(BTreeMap::new());
     }
-    socle::forme::lire_fichier(&p, socle::du_logiciel!("Le registre des écarts connus des paies importées ne se lit pas."))
+    disque::forme::lire_fichier(&p, socle::du_logiciel!("Le registre des écarts connus des paies importées ne se lit pas."))
 }
 
 /// UN REGISTRE DES ECARTS D'IMPORT TEL QU'IL SE LIT (`journal/ecarts-import.json`, `ecarts-import-notes.json`,
@@ -493,7 +493,7 @@ pub fn noter(ctx: &Contexte) -> R<usize> {
     }
     if let (RegistreLu::Lu(mut s), false) = (signees, neuves.is_empty()) {
         s.extend(neuves);
-        socle::ecriture::ecrire_json(&registre_des_notes(racine), &s, 0)?;
+        disque::ecriture::ecrire_json(&registre_des_notes(racine), &s, 0)?;
     }
     // Les ecarts connus de chaque paie comparee remplacent les siens, avant le registre qui dit leurs paies comparees :
     // une paie comparee pour de bon ne se compare plus, ils se gardent. Leur registre illisible : les paies qui en ont
@@ -508,14 +508,14 @@ pub fn noter(ctx: &Contexte) -> R<usize> {
                 };
             }
             if neuf != notes_connus {
-                socle::ecriture::ecrire_json(&registre_des_connus(racine), &neuf, 2)?;
+                disque::ecriture::ecrire_json(&registre_des_connus(racine), &neuf, 2)?;
             }
         }
         RegistreLu::Illisible(_) => faites.retain(|f| connus.get(f).is_none_or(|siens| siens.is_empty())),
     }
     if let (RegistreLu::Lu(mut toutes), false) = (comparees, faites.is_empty()) {
         toutes.extend(faites);
-        socle::ecriture::ecrire_json(&registre(racine), &toutes, 0)?;
+        disque::ecriture::ecrire_json(&registre(racine), &toutes, 0)?;
     }
     Ok(notes)
 }

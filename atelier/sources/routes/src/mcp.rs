@@ -418,7 +418,7 @@ impl ServeurDOutils {
                     Some(v) => v,
                     None => VERSIONS[0],
                 };
-                let logiciel = match compagnie::maj::courante(&socle::fichiers::dossier_du_code().join("..")) {
+                let logiciel = match compagnie::maj::courante(&disque::fichiers::dossier_du_code().join("..")) {
                     Ok(v) => v.texte().to_string(),
                     Err(e) => return echec(Some(id), CodeDErreur::ErreurInterne, e.en_lignes()),
                 };
@@ -498,7 +498,7 @@ impl ServeurDOutils {
         let ouverte = || -> R<Option<(u16, socle::secret::Secret)>> {
             let Some(port) = compagnie::instance::port_de_la_page(&base, compagnie::instance::Plage::DU_POSTE)? else { return Ok(None) };
             let Some(jeton) = compagnie::instance::jeton_garde(&compagnie::instance::dossier_local(&base, port))? else { return Ok(None) };
-            Ok(socle::garde_reseau::vers_cette_machine(port, Some(REGARD)).is_ok().then_some((port, jeton)))
+            Ok(disque::garde_reseau::vers_cette_machine(port, Some(REGARD)).is_ok().then_some((port, jeton)))
         };
         if let Some(f) = ouverte()? {
             return Ok(f);

@@ -370,8 +370,8 @@ lisent au-dessus du type, dans le code.
 | codes d'un compte rendu | huit listes de codes, nommées dans le détail | `envois/src/retours.rs` |
 | type d'un paramètre NEOReS | `TypeDeParametreNeores` | `droit/src/contexte.rs` |
 | identifiant Drive | `IdDrive` | `envois/src/drive.rs` |
-| adresse | `Url` | `socle/src/garde_reseau.rs` |
-| un POST du module que l'hôte du navigateur fait vers le filet | `DemandeALHote` | `socle/src/garde_reseau.rs` |
+| adresse | `Url` | `socle/src/adresse.rs` |
+| un POST du module que l'hôte du navigateur fait vers le filet | `DemandeALHote` | `disque/src/garde_reseau.rs` |
 | l'archive d'une fictive que le moteur de l'onglet demande à l'hôte du navigateur de télécharger, et le dossier où la déballer | `ATelecharger` | `compagnie/src/maj.rs` |
 | un envoi parti en fond, dans la fenêtre | `EnvoiEnFond` | `routes/src/envois_en_fond.rs` |
 | où un envoi parti en fond se dit, en plus du bandeau | `PlaceDeLEnvoi` | `routes/src/envois_en_fond.rs` |
@@ -1126,7 +1126,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   montre ou entre deux instants (`Moment::depuis`, `plus_duree`, `moins_duree`) ; ni une durée de droit (des jours de
   calendrier), ni des heures de travail. Des jours de 24 heures (la fenêtre des retours qu'un relevé remonte) en sont
   une (`socle::temps::jours_de_24_heures`), un délai d'attente du réseau aussi, le temps entre deux passages de la
-  veille, et le délai d'un verrou et son âge (`socle::verrou` : un verrou d'un fichier daté du futur, d'une horloge
+  veille, et le délai d'un verrou et son âge (`disque::verrou` : un verrou d'un fichier daté du futur, d'une horloge
   reculée, dit son avance). Ses écritures sont toutes dans `socle::temps::ecrit` : dans un fichier, en secondes au
   dixième, en millisecondes, en minutes ou en jours entiers, dites par l'attribut serde du champ ; dans une phrase, en
   secondes au dixième ou entières, en millisecondes, en minutes entières ou commencées, à la seconde (« 1 h 12 min 5 s

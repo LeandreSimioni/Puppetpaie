@@ -149,7 +149,7 @@ impl MetiersAjoutes {
         if !p.exists() {
             return Ok(MetiersAjoutes::aucun());
         }
-        socle::forme::lire_fichier(&p, "Les métiers retenus par la compagnie ne se lisent pas : effacez leur fichier, puis cochez-les de nouveau dans Configuration › Métiers.")
+        disque::forme::lire_fichier(&p, "Les métiers retenus par la compagnie ne se lisent pas : effacez leur fichier, puis cochez-les de nouveau dans Configuration › Métiers.")
             .map_err(|m| m.reclasser(socle::echec::Classe::Illisible))
     }
 

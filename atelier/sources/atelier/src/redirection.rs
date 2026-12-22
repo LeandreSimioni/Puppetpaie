@@ -21,7 +21,7 @@ pub fn verifier_environnement() -> socle::echec::R<()> {
             Err(std::env::VarError::NotUnicode(_)) => return Err(socle::refus!("{} ne se lit pas : ce n'est pas du texte. Rien n'est parti.", variable)),
         };
         let v = v.trim();
-        let locale = match socle::garde_reseau::Url::lire(v) {
+        let locale = match socle::adresse::Url::lire(v) {
             Ok(u) => est_locale(&u),
             Err(_) => false,
         };

@@ -3,8 +3,8 @@
 //! verrou abandonne se reprend.
 #![forbid(unsafe_code)]
 
-use socle::ecriture::ecrire_json;
-use socle::verrou;
+use disque::ecriture::ecrire_json;
+use disque::verrou;
 use std::path::PathBuf;
 
 fn dossier(nom: &str) -> PathBuf {

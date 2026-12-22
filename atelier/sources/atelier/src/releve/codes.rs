@@ -202,7 +202,7 @@ type EntrepotLegi = Entrepot<ArticleLegi, EtatLegi>;
 /// (`conventions_accueil`). Un entrepot sans livraison lue se refuse.
 pub fn mis_a_jour_le(sources: &Path) -> R<Jour> {
     let p = sources.join(ENTREPOT).join(dila::ETAT);
-    let etat: EtatLegi = socle::forme::lire_fichier(&p, &format!("{} ne se lit pas.", p.display()))?;
+    let etat: EtatLegi = disque::forme::lire_fichier(&p, &format!("{} ne se lit pas.", p.display()))?;
     etat.lues.iter().map(LivraisonDila::jour).max().ok_or_else(|| refus!("{} : aucune livraison LEGI n'est appliquée.", p.display()))
 }
 

@@ -20,7 +20,7 @@
 //! illisible) a l'appelant, qui le dit sans remplacer l'erreur qu'on cherche a comprendre ; `envoyer` ne leve jamais, son
 //! bilan dit ce qui n'a pas marche.
 //!
-//! Le format sur le disque : `socle::ecriture::ecrire_json`, indent 2.
+//! Le format sur le disque : `disque::ecriture::ecrire_json`, indent 2.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -30,14 +30,15 @@ use serde::{Deserialize, Serialize};
 
 use crate::diagnostic::{Ecriture, Machine};
 use crate::editeur::{Client, ErreurFilet, OrigineDeLIdentite};
-use socle::ecriture::ecrire_json;
+use disque::ecriture::ecrire_json;
 use socle::echec::R;
 use socle::echec::Classe;
-use socle::fichiers::{dossier_du_code, CheminRelatif};
+use disque::fichiers::dossier_du_code;
+use socle::fichiers::CheminRelatif;
 use socle::paris::Moment;
-use socle::garde_reseau::Url;
+use socle::adresse::Url;
 use regex::Regex;
-use socle::verrou::Verrou;
+use disque::verrou::Verrou;
 
 /// La nature d'un incident.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -486,7 +487,7 @@ fn lignes(p: &Path) -> R<Vec<Ligne>> {
     if !p.is_file() {
         return Ok(Vec::new());
     }
-    Ok(socle::forme::lire_fichier(p, "Le journal des incidents ne se lit pas.")?)
+    Ok(disque::forme::lire_fichier(p, "Le journal des incidents ne se lit pas.")?)
 }
 
 fn ecrire_lignes(p: &Path, toutes: &[Ligne]) -> R<()> {
@@ -652,7 +653,7 @@ pub fn noter_retour_illisible(racine: &Path, p: &envois::retours::PieceIllisible
 /// `retour-<nature>/<url>`, une fois (l'empreinte le reconnait). L'adresse de telechargement est ce qui identifie le
 /// retour (§ 3.4.4, l. 1756-1771 : l'identifiant n'est la « que pour rétrocompatibilité ») ; il n'a pas d'archive. La
 /// compagnie n'en voit rien.
-pub fn noter_retour_retire(racine: &Path, nature: envois::retours::NatureDuRetour, url: &socle::garde_reseau::Url, echec: &socle::echec::Echec) -> R<()> {
+pub fn noter_retour_retire(racine: &Path, nature: envois::retours::NatureDuRetour, url: &socle::adresse::Url, echec: &socle::echec::Echec) -> R<()> {
     let ou = format!("retour-{}/{}", nature, url.texte());
     let quoi = echec.classe_notee();
     if lignes(&chemin(racine))?.iter().any(|l| l.empreinte == empreinte(LOGICIEL, &ou, quoi)) {
@@ -1016,7 +1017,7 @@ fn systeme() -> String {
             Err(e) => format!("macOS (version illisible : {})", e),
         },
         _ => {
-            let nomme = match socle::fichiers::texte("/etc/os-release") {
+            let nomme = match disque::fichiers::texte("/etc/os-release") {
                 Ok(t) => t.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=").map(|v| v.trim().trim_matches('"').to_string())),
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
                 Err(e) => Some(format!("Linux (os-release illisible : {})", e)),
@@ -1024,7 +1025,7 @@ fn systeme() -> String {
             if let Some(nom) = nomme {
                 return nom;
             }
-            match socle::fichiers::texte("/proc/sys/kernel/osrelease") {
+            match disque::fichiers::texte("/proc/sys/kernel/osrelease") {
                 Ok(t) => format!("Linux {}", t.trim()),
                 Err(e) => format!("Linux (version illisible : {})", e),
             }
@@ -1169,7 +1170,7 @@ pub fn lire_config(racine: &Path) -> R<ConfigDiagnostic> {
     if !p.is_file() {
         return Ok(ConfigDiagnostic::default());
     }
-    let lue = socle::forme::lire_fichier_pose_en_phrase::<ConfigLue>(&p, |_, _| "La configuration du signalement des dysfonctionnements ne se lit pas.".to_string())
+    let lue = disque::forme::lire_fichier_pose_en_phrase::<ConfigLue>(&p, |_, _| "La configuration du signalement des dysfonctionnements ne se lit pas.".to_string())
         .map_err(|e| if e.classe.is_none() { e.reclasser(Classe::Abime) } else { e })?;
     let mut illisibles = BTreeMap::new();
     Ok(ConfigDiagnostic {
@@ -1430,7 +1431,7 @@ fn porteur(racine: &Path, c: &ConfigDiagnostic) -> R<(Url, PathBuf, Option<Confi
     }
     let editeur = crate::installation::logiciel().join(FICHIER_EDITEUR);
     if editeur.is_file() {
-        let e: Editeur = socle::forme::lire_fichier(&editeur, "Le serveur de l'éditeur livré avec le logiciel ne se lit pas.")?;
+        let e: Editeur = disque::forme::lire_fichier(&editeur, "Le serveur de l'éditeur livré avec le logiciel ne se lit pas.")?;
         return Ok((e.serveur, racine.to_path_buf(), None));
     }
     Ok((crate::editeur::SERVEUR_PAR_DEFAUT, racine.to_path_buf(), None))
@@ -1626,16 +1627,16 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
     // noter. Note juste apres sa derniere lecture, une ligne n'y serait plus : il relit donc l'attente une fois le verrou
     // rendu, et refait un tour s'il y trouve une ligne qu'il n'a pas tentee. Aucune ne reste ainsi en attente faute de
     // passage ; une panne la laisse attendre, et l'ouverture suivante (ou le prochain incident) la refait partir.
-    let marque = socle::verrou::marque("incidents", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
+    let marque = disque::verrou::marque("incidents", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
     let mut tentes: Vec<(CleDIncident, Moment)> = Vec::new();
     loop {
-        match Verrou::prendre(&p.with_file_name(".envoi.verrou"), &marque, socle::verrou::DELAI_VERROU) {
+        match Verrou::prendre(&p.with_file_name(".envoi.verrou"), &marque, disque::verrou::DELAI_VERROU) {
             Ok(Ok(_verrou)) => {
                 if let Err(e) = passage(racine, &client, &mut bilan, &mut tentes) {
                     bilan.erreur = Some(e.phrase);
                 }
             }
-            Ok(Err(socle::verrou::Verrouille { .. })) => bilan.occupe = true,
+            Ok(Err(disque::verrou::Verrouille { .. })) => bilan.occupe = true,
             Err(m) => bilan.erreur = Some(m.phrase),
         }
         if bilan.occupe || bilan.erreur.is_some() || tentes.len() >= MAX_PAR_PASSAGE {

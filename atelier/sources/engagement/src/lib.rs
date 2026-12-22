@@ -1028,7 +1028,7 @@ impl Avis {
 struct AvisEcrit {
     texte: String,
     info: bool,
-    convention: Option<socle::garde_reseau::Url>,
+    convention: Option<socle::adresse::Url>,
     liens: Option<Vec<droit::source::TexteALire>>,
 }
 
@@ -1047,7 +1047,7 @@ impl TryFrom<AvisEcrit> for Avis {
                 // s'ecrivait, la phrase entiere : le meme texte qu'avant, rien de perdu.
                 let ancienne = || {
                     let (phrase, adresse) = texte.rsplit_once(AVANT)?;
-                    let adresse = socle::garde_reseau::Url::lire(adresse.strip_suffix('.')?).ok()?;
+                    let adresse = socle::adresse::Url::lire(adresse.strip_suffix('.')?).ok()?;
                     Some((format!("{} vérifiez-le sur le texte de la convention.", phrase), adresse))
                 };
                 Ok(match ancienne() {
@@ -2542,7 +2542,7 @@ enum TexteDesFrais {
 impl TexteDesFrais {
     /// Le lien vers lui : son libelle et sa page.
     fn a_lire(self) -> droit::source::TexteALire {
-        use socle::garde_reseau::Url;
+        use socle::adresse::Url;
         const ARRETE_2025: Url = Url::du_moteur("https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte");
         const ARRETE_2006: Url = Url::du_moteur("https://www.legifrance.gouv.fr/eli/arrete/2006/7/3/BUDB0620004A/jo/texte");
         const BOSS: Url = Url::du_moteur("https://boss.gouv.fr/portail/accueil/autres-elements-de-remuneration/frais-professionnels.html");

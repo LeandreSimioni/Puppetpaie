@@ -279,7 +279,7 @@ fn resoudre(p: &Path) -> R<PathBuf> {
     let mut reste: Vec<std::ffi::OsString> = Vec::new();
     let mut tete = absolu;
     loop {
-        let c = match socle::fichiers::resolu(&tete) {
+        let c = match disque::fichiers::resolu(&tete) {
             Ok(c) => Some(c),
             // Ce qui n'existe pas encore se resout par son parent.
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
@@ -423,7 +423,7 @@ fn existe(p: &Path) -> R<bool> {
 }
 
 fn lire_octets(p: &Path) -> R<Vec<u8>> {
-    socle::fichiers::octets(p).map_err(|e| oserr(&e, p))
+    disque::fichiers::octets(p).map_err(|e| oserr(&e, p))
 }
 
 /// La cle du poste telle qu'elle est posee. Une cle plus courte que 32 octets peut etre celle qu'une autre commande
@@ -637,7 +637,7 @@ pub fn marquer_portable(inst: &Path) -> R<()> {
         return Ok(());
     }
     // A moitie ecrit, il s'efface : sa seule presence rend l'installation portable.
-    std::fs::write(&p, CONTENU_PORTABLE).map_err(|e| socle::fichiers::effacer_apres(socle::echec::du_disque(&p, &e), &p))
+    std::fs::write(&p, CONTENU_PORTABLE).map_err(|e| disque::fichiers::effacer_apres(socle::echec::du_disque(&p, &e), &p))
 }
 
 /// RENDRE PORTABLE l'installation `inst` (Leandre, 25/11/2026 : « que l'on puisse rendre portable dans le logiciel,
@@ -847,7 +847,7 @@ impl Coffre {
         let mut options = std::fs::OpenOptions::new();
         options.write(true).create_new(true);
         match options.open(&p) {
-            Ok(mut f) => f.write_all(format!("{}\n", empreinte).as_bytes()).map_err(|e| socle::fichiers::effacer_apres(oserr(&e, &p), &p))?,
+            Ok(mut f) => f.write_all(format!("{}\n", empreinte).as_bytes()).map_err(|e| disque::fichiers::effacer_apres(oserr(&e, &p), &p))?,
             // Une autre commande l'a posee entre `existe` et ici : c'est la sienne qui vaut.
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return lue(&p),
             Err(e) => return Err(oserr(&e, &p)),

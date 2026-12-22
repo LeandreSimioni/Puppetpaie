@@ -163,7 +163,7 @@ fn entrees_des_fictives(code: &Path) -> R<(Vec<Entree>, Vec<(String, Vec<u8>)>, 
     for rel in fictives_livrees(code)? {
         let r = rel.to_string_lossy().replace('\\', "/");
         let chemin = dossier.join(&rel);
-        let sha = Empreinte::des_octets(&socle::fichiers::octets(&chemin).map_err(|e| du_disque(&chemin, &e))?);
+        let sha = Empreinte::des_octets(&disque::fichiers::octets(&chemin).map_err(|e| du_disque(&chemin, &e))?);
         toute.update(format!("{}/{}\t{}\n", racine, r, sha).as_bytes());
         if let Some((fictive, dedans)) = r.split_once('/') {
             par_fictive.entry(fictive.to_string()).or_default().update(format!("{}\t{}\n", dedans, sha).as_bytes());
@@ -196,7 +196,7 @@ fn zipper(entrees: &[Entree], en_plus: &[(String, Vec<u8>)]) -> R<Vec<u8>> {
     };
     for (nom, chemin, executable) in entrees {
         z.start_file(nom.as_str(), options(*executable)).map_err(|e| refus(e.to_string()))?;
-        z.write_all(&socle::fichiers::octets(chemin).map_err(|e| du_disque(chemin, &e))?).map_err(|e| refus(e.to_string()))?;
+        z.write_all(&disque::fichiers::octets(chemin).map_err(|e| du_disque(chemin, &e))?).map_err(|e| refus(e.to_string()))?;
     }
     for (nom, octets) in en_plus {
         z.start_file(nom.as_str(), options(false)).map_err(|e| refus(e.to_string()))?;
@@ -247,7 +247,7 @@ fn archiver_installation(code: &Path, cle: CleDArchive) -> R<Vec<u8>> {
 /// les memes octets. Rend les noms ecrits.
 pub fn archiver_la_demo(code: &Path, sortie: &Path) -> R<Vec<NomDeFichier>> {
     let catalogue: compagnie::installation::CatalogueDesFictives =
-        socle::forme::lire_fichier(&code.join("donnees").join(compagnie::installation::CATALOGUE_DES_FICTIVES), "Le catalogue des compagnies fictives ne se lit pas : marquez d'abord les fictives.")?;
+        disque::forme::lire_fichier(&code.join("donnees").join(compagnie::installation::CATALOGUE_DES_FICTIVES), "Le catalogue des compagnies fictives ne se lit pas : marquez d'abord les fictives.")?;
     let dossier = base(code)?.join(compagnie::installation::DOSSIER_FICTIVES);
     let (entrees, en_plus, _) = entrees_des_fictives(code)?;
     std::fs::create_dir_all(sortie).map_err(|e| du_disque(sortie, &e))?;
@@ -257,7 +257,7 @@ pub fn archiver_la_demo(code: &Path, sortie: &Path) -> R<Vec<NomDeFichier>> {
         let mut tar = Vec::new();
         for (nom, chemin, _) in &entrees {
             if let Some(rel) = nom.strip_prefix(&tete) {
-                let octets = socle::fichiers::octets(chemin).map_err(|e| du_disque(chemin, &e))?;
+                let octets = disque::fichiers::octets(chemin).map_err(|e| du_disque(chemin, &e))?;
                 entree_tar(&mut tar, rel.as_bytes(), &octets);
             }
         }
@@ -338,8 +338,8 @@ fn nom_des_fictives(version: &VersionDuLogiciel) -> R<NomDeFichier> {
 /// avant ce jour ; la suite est au visiteur. Un rejeu qui s'ecarte arrete la publication.
 pub fn marquer_les_fictives(code: &Path) -> R<Empreinte> {
     let base = base(code)?;
-    if std::env::var_os(socle::garde_reseau::VARIABLE).is_none() {
-        std::env::set_var(socle::garde_reseau::VARIABLE, "1");
+    if std::env::var_os(disque::garde_reseau::VARIABLE).is_none() {
+        std::env::set_var(disque::garde_reseau::VARIABLE, "1");
     }
     for (nom, scenario) in routes::scenario::fictives_de_reference(base)? {
         let dest = base.join(compagnie::installation::DOSSIER_FICTIVES).join(&nom);

@@ -293,15 +293,15 @@ fn deposer(ctx: &Contexte, pieces: &[FichierDuPoste]) -> R<String> {
         let mut rang = 1;
         loop {
             let chemin = boite.join(ici.texte());
-            if !socle::fichiers::existe_lu(&chemin)? {
-                socle::ecriture::ecrire_octets_sur_le_disque(&chemin, &octets)?;
+            if !disque::fichiers::existe_lu(&chemin)? {
+                disque::ecriture::ecrire_octets_sur_le_disque(&chemin, &octets)?;
                 mises += 1;
                 if rang > 1 {
                     renommees += 1;
                 }
                 break;
             }
-            if socle::fichiers::octets(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))? == octets {
+            if disque::fichiers::octets(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))? == octets {
                 deja += 1;
                 break;
             }
@@ -346,7 +346,7 @@ pub fn piece_de_l_import(racine: &Path, chemin: &str) -> R<(Vec<u8>, &'static st
         Some(i) => i.mime(),
         None => "application/pdf",
     };
-    let octets = socle::fichiers::octets(&disque).map_err(|e| socle::echec::du_disque(&disque, &e).reclasser(Classe::Disque))?;
+    let octets = disque::fichiers::octets(&disque).map_err(|e| socle::echec::du_disque(&disque, &e).reclasser(Classe::Disque))?;
     if mime == "application/pdf" && !octets.starts_with(b"%PDF") {
         return Err(socle::echec::refus(format!("La pièce {} n'est ni un PDF ni une image : elle ne se lit pas ici.", chemin)));
     }
@@ -362,7 +362,7 @@ fn piece_dans_la_boite(boite: &Path, texte: &str) -> R<PathBuf> {
     if !disque.starts_with(boite) {
         return Err(socle::echec::refus(format!("{} n'est pas une pièce du dossier d'import. Rien n'est lu.", texte)));
     }
-    if !socle::fichiers::existe_lu(&disque)? {
+    if !disque::fichiers::existe_lu(&disque)? {
         return Err(socle::echec::refus(format!("La pièce {} n'est plus dans le dossier d'import : relancez l'import.", texte)));
     }
     Ok(disque)
@@ -375,7 +375,7 @@ pub(crate) fn dossier_de_travail() -> PathBuf {
         Ok(d) => d.as_nanos(),
         Err(e) => e.duration().as_nanos(),
     };
-    socle::fichiers::dossier_temporaire().join(format!("puppetpaie-tri-{}-{}", socle::processus::numero(), marque))
+    disque::fichiers::dossier_temporaire().join(format!("puppetpaie-tri-{}-{}", socle::processus::numero(), marque))
 }
 
 /// Chaque mot d'un texte avec sa première lettre en capitale ; rien s'il manque.
@@ -1388,14 +1388,14 @@ fn ranger_les_mots_lus(ctx: &Contexte, lus: &[import::lu_sur_image::PieceLueSurI
     let mut a_ranger = Vec::new();
     for p in lus {
         let disque = piece_dans_la_boite(&boite, &p.fichier)?;
-        let octets = socle::fichiers::octets(&disque).map_err(|e| socle::echec::du_disque(&disque, &e).reclasser(Classe::Disque))?;
+        let octets = disque::fichiers::octets(&disque).map_err(|e| socle::echec::du_disque(&disque, &e).reclasser(Classe::Disque))?;
         a_ranger.push((socle::fichiers::Empreinte::des_octets(&octets).courte(), &p.pages));
     }
     let mut ecrites = Vec::new();
     for (empreinte, pages) in a_ranger {
         let avant = import::lu_sur_image::feuille(&ctx.racine, &empreinte)?;
-        let ancienne = match socle::fichiers::existe_lu(&avant)? {
-            true => Some(socle::fichiers::octets(&avant).map_err(|e| socle::echec::du_disque(&avant, &e).reclasser(Classe::Disque))?),
+        let ancienne = match disque::fichiers::existe_lu(&avant)? {
+            true => Some(disque::fichiers::octets(&avant).map_err(|e| socle::echec::du_disque(&avant, &e).reclasser(Classe::Disque))?),
             false => None,
         };
         match import::lu_sur_image::ranger(&ctx.racine, &empreinte, pages) {
@@ -1412,8 +1412,8 @@ fn remettre(e: socle::echec::Echec, ecrites: Vec<(PathBuf, Option<Vec<u8>>)>) ->
     let mut pannes = Vec::new();
     for (f, avant) in ecrites {
         let remise = match avant {
-            Some(o) => socle::ecriture::ecrire_octets_sur_le_disque(&f, &o),
-            None => socle::fichiers::effacer(&f),
+            Some(o) => disque::ecriture::ecrire_octets_sur_le_disque(&f, &o),
+            None => disque::fichiers::effacer(&f),
         };
         if let Err(p) = remise {
             pannes.push(p.phrase);
@@ -1927,7 +1927,7 @@ fn reprises_faites(racine: &Path, contrats: &[engagement::importe::ContratRelu],
 /// pas se refuse.
 fn copies_reprises(racine: &Path) -> R<usize> {
     let dossier = import::mois::dossier_des_bulletins(racine);
-    if !socle::fichiers::existe_lu(&dossier)? {
+    if !disque::fichiers::existe_lu(&dossier)? {
         return Ok(0);
     }
     let disque = |e: std::io::Error| socle::echec::du_disque(&dossier, &e).reclasser(Classe::Disque);

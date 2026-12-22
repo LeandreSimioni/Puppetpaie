@@ -194,7 +194,7 @@ pub fn trier(dossier: &Path, travail: &Path) -> R<Tri> {
         return Err(socle::echec::refus_avec("Le dossier à trier n'existe pas.", a_part).reclasser(socle::echec::Classe::Refuse));
     }
     std::fs::create_dir_all(travail).map_err(|e| socle::echec::du_disque(travail, &e).reclasser(socle::echec::Classe::Refuse))?;
-    let travail_canon = socle::fichiers::resolu(travail).map_err(|e| socle::echec::du_disque(travail, &e).reclasser(socle::echec::Classe::Disque))?;
+    let travail_canon = disque::fichiers::resolu(travail).map_err(|e| socle::echec::du_disque(travail, &e).reclasser(socle::echec::Classe::Disque))?;
     let contrats = documents::contrat_ecrit::titres_des_contrats()?;
     let mut t = Trieur { travail: travail.to_path_buf(), travail_canon, vus: HashMap::new(), fichiers: Vec::new(), mises_de_cote: Vec::new(), contrats };
     t.parcourir(dossier, None, None, 0)?;
@@ -275,7 +275,7 @@ impl Trieur {
             };
             if genre.is_dir() {
                 // Le dossier de travail, s'il est sous le dossier trie, ne se trie pas.
-                match socle::fichiers::resolu(&chemin) {
+                match disque::fichiers::resolu(&chemin) {
                     Ok(c) if c == self.travail_canon => continue,
                     Ok(_) => {}
                     Err(e) => {
@@ -301,7 +301,7 @@ impl Trieur {
     /// Un fichier : son empreinte, puis ce que son contenu dit.
     fn classer(&mut self, rel: CheminRelatif, disque: PathBuf, archive: Option<&CheminRelatif>, profondeur: usize) -> R<()> {
         let mut f = self.nouveau(rel, disque, archive);
-        let octets = match socle::fichiers::octets(&f.disque) {
+        let octets = match disque::fichiers::octets(&f.disque) {
             Ok(o) => o,
             Err(e) => {
                 f.sorte = Sorte::Illisible;
@@ -392,7 +392,7 @@ impl Trieur {
         };
         let assaini: String = f.chemin.nom().texte().chars().map(|c| if c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_') { c } else { '_' }).collect();
         let cible = self.travail.join(format!("{}-{}", assaini, &empreinte.texte()[..12]));
-        let pret = socle::fichiers::effacer(&cible).and_then(|()| std::fs::create_dir_all(&cible).map_err(|e| socle::echec::du_disque(&cible, &e)));
+        let pret = disque::fichiers::effacer(&cible).and_then(|()| std::fs::create_dir_all(&cible).map_err(|e| socle::echec::du_disque(&cible, &e)));
         if let Err(e) = pret {
             f.sorte = Sorte::Illisible;
             f.raison = Some(format!("le dossier de travail de l'archive ne se cree pas ({})", e.phrase));
@@ -452,7 +452,7 @@ impl Trieur {
                     let mut r = self.nouveau(f.chemin.suivi(&rel), chemin.clone(), Some(&f.chemin));
                     r.sorte = Sorte::Illisible;
                     r.taille = e.size();
-                    r.raison = Some(match socle::fichiers::effacer(&chemin) {
+                    r.raison = Some(match disque::fichiers::effacer(&chemin) {
                         Ok(()) => format!("entree d'archive qui ne s'extrait pas ({})", m),
                         Err(n) => format!("entree d'archive qui ne s'extrait pas ({}), et ce qui en est sorti ne s'efface pas ({})", m, n.phrase),
                     });

@@ -492,7 +492,7 @@ pub fn http_json(statut: u16, v: &Value) -> Vec<u8> {
     http(statut, "application/json", v.to_string().as_bytes())
 }
 
-/// Un faux mandataire, que l'essai nomme comme seule porte du garde-fou reseau (`socle::garde_reseau::VARIABLE`) : il
+/// Un faux mandataire, que l'essai nomme comme seule porte du garde-fou reseau (`disque::garde_reseau::VARIABLE`) : il
 /// note la première ligne de chaque demande (`CONNECT hote:port HTTP/1.1`) et refuse ; rien ne sort de la machine.
 pub fn mandataire() -> (String, Arc<Mutex<Vec<String>>>) {
     let ecoute = TcpListener::bind("127.0.0.1:0").unwrap();

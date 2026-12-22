@@ -13,7 +13,7 @@ use std::process::Stdio;
 use socle::echec::R;
 
 /// CE QUE LE LOGICIEL FAIT MONTRER A L'ONGLET, dans le navigateur (la cible WASI) : il n'a aucun programme du poste a
-/// lancer ; c'est l'hote de l'onglet qui montre (`socle::systeme::montrer_par_l_hote`).
+/// lancer ; c'est l'hote de l'onglet qui montre (`disque::systeme::montrer_par_l_hote`).
 #[cfg(target_os = "wasi")]
 #[derive(serde::Serialize)]
 struct AMontrer<'a> {
@@ -26,7 +26,7 @@ struct AMontrer<'a> {
 #[cfg(target_os = "wasi")]
 fn montrer_dans_l_onglet(chemin: &Path) -> std::io::Result<()> {
     let quoi = AMontrer { chemin: &chemin.to_string_lossy() };
-    match socle::systeme::montrer_par_l_hote(socle::ecriture::json_en_ligne(&quoi).as_bytes()) {
+    match disque::systeme::montrer_par_l_hote(socle::ecriture::json_en_ligne(&quoi).as_bytes()) {
         true => Ok(()),
         false => Err(std::io::Error::new(std::io::ErrorKind::NotFound, "l'onglet du navigateur ne l'a pas montré")),
     }
@@ -85,9 +85,9 @@ pub fn separateurs_windows(chemin: &str) -> String {
 }
 
 /// Ouvre une adresse dans le navigateur du poste. Dans le navigateur, le logiciel ne lance rien : le refus le dit.
-pub fn ouvrir_adresse(url: &socle::garde_reseau::Url) -> R<()> {
+pub fn ouvrir_adresse(url: &socle::adresse::Url) -> R<()> {
     // En essai, le garde-fou reseau : aucun navigateur vers une adresse reelle.
-    socle::garde_reseau::directe(&socle::garde_reseau::hote_de(url.texte()))?;
+    disque::garde_reseau::directe(&disque::garde_reseau::hote_de(url.texte()))?;
     #[cfg(windows)]
     let r = Command::new("rundll32").args(["url.dll,FileProtocolHandler", url.texte()]).spawn().map(|_| ());
     #[cfg(target_os = "macos")]
@@ -102,7 +102,7 @@ pub fn ouvrir_adresse(url: &socle::garde_reseau::Url) -> R<()> {
 /// Ouvre dans le navigateur du poste une adresse de l'editeur : en https, sur `auteur::SITES` ou l'un de leurs
 /// sous-domaines, sans identifiant ni port. Toute autre adresse est refusee : la page ne fait pas ouvrir n'importe quoi
 /// au poste.
-pub fn ouvrir_site(url: &socle::garde_reseau::Url) -> R<()> {
+pub fn ouvrir_site(url: &socle::adresse::Url) -> R<()> {
     // L'hote : ce qui suit `https://`, jusqu'au chemin, a la requete ou au fragment.
     let hote = url.texte().strip_prefix("https://").and_then(|r| r.split(['/', '?', '#']).next());
     let permis = hote.is_some_and(|h| !h.contains(['@', ':', '\\']) && super::auteur::SITES.iter().any(|s| h == *s || h.ends_with(&format!(".{}", s))));

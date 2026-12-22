@@ -18,7 +18,7 @@
  *     compagnies ;
  *   - chaque fictive du catalogue livré, posée depuis son archive, ouverte (`ouverture`) ;
  *   - la fenêtre lancée sans argument tient vingt secondes sans s'arrêter (Windows ; ailleurs, il faudrait un écran).
- * Rien ne sort de la machine (`PUPPETPAIE_ESSAIS_HORS_RESEAU`, `socle::garde_reseau`).
+ * Rien ne sort de la machine (`PUPPETPAIE_ESSAIS_HORS_RESEAU`, `disque::garde_reseau`).
  */
 "use strict";
 const fs = require("fs");

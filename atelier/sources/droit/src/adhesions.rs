@@ -37,7 +37,7 @@ forme_notee! {
         pub courriel_audiens: CourrielCasc,
         pub courriel_casc: CourrielCasc,
         /// La page employeurs du CASC-SVP.
-        pub page: socle::garde_reseau::Url,
+        pub page: socle::adresse::Url,
         pub dsn: CascDsn,
     }
 }

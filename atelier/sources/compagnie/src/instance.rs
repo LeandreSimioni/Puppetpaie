@@ -103,7 +103,7 @@ struct Retenu {
 
 /// Le dossier d'une installation, tel que le verrou le compare : canonique, sans le prefixe `\\?\` de Windows.
 pub fn dossier_de(inst: &Path) -> R<String> {
-    let c = socle::fichiers::resolu(inst).map_err(|e| socle::echec::du_disque(inst, &e))?;
+    let c = disque::fichiers::resolu(inst).map_err(|e| socle::echec::du_disque(inst, &e))?;
     let t = c.to_string_lossy();
     Ok(match t.strip_prefix(r"\\?\") {
         Some(sans) => sans.to_string(),
@@ -117,7 +117,7 @@ pub fn creneau_retenu(inst: &Path, plage: Plage) -> R<Option<u16>> {
     if !p.is_file() {
         return Ok(None);
     }
-    let r: Retenu = socle::forme::lire_fichier(&p, "Le creneau de la fenetre (.fenetre.json) ne se lit pas : l'effacer, la fenetre en retiendra un.")?;
+    let r: Retenu = disque::forme::lire_fichier(&p, "Le creneau de la fenetre (.fenetre.json) ne se lit pas : l'effacer, la fenetre en retiendra un.")?;
     Ok((r.creneau < plage.creneaux).then_some(r.creneau))
 }
 
@@ -128,7 +128,7 @@ fn retenir(inst: &Path, creneau: u16) -> R<()> {
         creneau,
         quoi: "Le creneau de la fenetre de cette installation (moteur/src/interface/instance.rs) : son port de page reste le meme d'un lancement a l'autre, et le navigateur y retrouve ce qu'il a retenu.".to_string(),
     };
-    socle::ecriture::ecrire_json(&inst.join(FICHIER), &r, 2)
+    disque::ecriture::ecrire_json(&inst.join(FICHIER), &r, 2)
 }
 
 /// Le creneau que vise une installation qui n'en a pas retenu : une empreinte de son dossier.
@@ -160,7 +160,7 @@ enum Occupant {
 /// sienne, `ici`). Une erreur du systeme qui n'est aucun de ces etats remonte.
 fn demander(port: u16, ici: &str, devant: bool) -> R<Occupant> {
     let refus = |e: std::io::Error| socle::refus!("Le creneau du port {} ne se demande pas : {}", port, e);
-    let mut c = match socle::garde_reseau::vers_cette_machine(port, Some(DELAI)) {
+    let mut c = match disque::garde_reseau::vers_cette_machine(port, Some(DELAI)) {
         Ok(c) => c,
         Err(e) if matches!(e.kind(), ErrorKind::ConnectionRefused | ErrorKind::TimedOut | ErrorKind::ConnectionReset) => return Ok(Occupant::Personne),
         Err(e) => return Err(refus(e)),
@@ -352,7 +352,7 @@ pub const JETON_DE_LA_FENETRE: socle::fichiers::NomDeFichier = socle::fichiers::
 /// neuf).
 pub fn jeton_garde(local: &Path) -> R<Option<socle::secret::Secret>> {
     let p = local.join(JETON_DE_LA_FENETRE);
-    match socle::fichiers::texte(&p) {
+    match disque::fichiers::texte(&p) {
         Ok(j) => {
             let j = j.trim();
             Ok((j.len() >= 24 && j.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')).then(|| socle::secret::Secret::nouveau(j)))
@@ -373,7 +373,7 @@ pub struct Repondu {
 /// passe.
 pub fn poster(port: u16, chemin: &str, jeton: &socle::secret::Secret, corps: &[u8]) -> std::io::Result<Repondu> {
     use std::io::Read;
-    let mut c = socle::garde_reseau::vers_cette_machine(port, Some(DELAI))?;
+    let mut c = disque::garde_reseau::vers_cette_machine(port, Some(DELAI))?;
     let tete = format!("POST {} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nX-Jeton: {}\r\n\r\n", chemin, port, corps.len(), jeton.devoiler());
     c.write_all(tete.as_bytes())?;
     c.write_all(corps)?;
@@ -406,7 +406,7 @@ pub fn poster(port: u16, chemin: &str, jeton: &socle::secret::Secret, corps: &[u
 /// enfant la gardait alors ouverte apres la mort de la fenetre (port tenu par un PID mort).
 #[cfg(windows)]
 pub fn sans_heritage(l: &TcpListener) {
-    socle::systeme::sans_heritage(l);
+    disque::systeme::sans_heritage(l);
 }
 
 /// Hors de Windows, la prise que la bibliotheque standard cree n'est pas heritable, et aucun fournisseur ne s'intercale.

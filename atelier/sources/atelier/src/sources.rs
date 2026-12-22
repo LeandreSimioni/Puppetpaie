@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use socle::fichiers::Empreinte;
-use socle::garde_reseau::Url;
+use socle::adresse::Url;
 
 use droit::dila::IdDila;
 use crate::releve::kali::{self, Evenement, Rapport, Suivi};
@@ -115,7 +115,7 @@ pub struct ARelever {
 /// Le manifeste livre (`donnees/sources.json`, a cote des autres referentiels).
 pub fn manifeste(code: &Path) -> R<Manifeste> {
     let p = code.join(MANIFESTE);
-    socle::forme::lire_fichier(&p, &format!("{} ne se lit pas.", p.display()))
+    disque::forme::lire_fichier(&p, &format!("{} ne se lit pas.", p.display()))
 }
 
 /// Ou vivent les copies : `atelier/reference/sources/` de l'installation (`maj::installation`), c'est-a-dire du depot,
@@ -189,7 +189,7 @@ fn etats_lus(installation: &Path, manifeste: &Manifeste, aujourdhui: &Jour) -> R
         let presente = p.is_file();
         // La transcription ne se confronte a aucun condensat : c'est l'original qui fait foi.
         let transcription_presente = s.transcription.as_ref().map(|t| d.join(t).is_file());
-        let conforme = if presente { Some(Empreinte::du_fichier(&p)? == s.sha256) } else { None };
+        let conforme = if presente { Some(disque::fichiers::empreinte(&p)? == s.sha256) } else { None };
         out.push(EtatSource {
             ident: ident.clone(),
             titre: s.titre.clone(),
@@ -225,7 +225,7 @@ pub fn telecharger(url: &Url, secondes: u64) -> R<(Vec<u8>, Option<String>)> {
         c = c.tls_config(ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build());
     }
     // En essai, le garde-fou reseau : rien ne sort de la machine.
-    let agent: ureq::Agent = socle::garde_reseau::regler(c, url)?.build().into();
+    let agent: ureq::Agent = disque::garde_reseau::regler(c, url)?.build().into();
     let mut r = agent.get(url.texte()).call().map_err(|e| refus(e.to_string()))?;
     let modifie = match r.headers().get(ureq::http::header::LAST_MODIFIED) {
         Some(v) => Some(v.to_str().map_err(|e| refus!("{} : Last-Modified n'est pas du texte ({})", url, e))?.to_string()),

@@ -54,9 +54,9 @@ impl Escalier<'_> {
     pub fn marche_apres<T>(&self, f: impl FnOnce(R<&Contexte>) -> T) -> T {
         crate::marche(|| match self {
             Escalier::Route { options, mois } => {
-                // Ce que la compagnie porte se lit une fois par marche (`socle::forme::geste`) : chacune la relit. Les
+                // Ce que la compagnie porte se lit une fois par marche (`disque::forme::geste`) : chacune la relit. Les
                 // compteurs, eux, mesurent la route entière (`socle::compteurs::geste_entier`, `servir_la_route`).
-                let _geste = socle::forme::geste();
+                let _geste = disque::forme::geste();
                 match crate::ouvrir(options, *mois) {
                     Ok(ctx) => f(Ok(&ctx)),
                     Err(e) => f(Err(e)),

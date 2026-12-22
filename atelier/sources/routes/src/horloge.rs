@@ -249,7 +249,7 @@ fn deposer_dsn_joue(ctx: &Contexte, fichier: &Path, mode: Mode) -> R<Vec<String>
 /// correction d'une personne -- part.
 fn deja_parti(ctx: &Contexte, fichier: &Path) -> R<bool> {
     let nom = socle::fichiers::NomDeFichier::du(fichier)?;
-    let octets = socle::fichiers::octets(fichier).map_err(|e| socle::echec::du_disque(fichier, &e))?;
+    let octets = disque::fichiers::octets(fichier).map_err(|e| socle::echec::du_disque(fichier, &e))?;
     let empreinte = Empreinte::des_octets(&octets).courte();
     let journal = envois::journal::lu(&ctx.racine)?;
     let mut deja = false;
@@ -337,10 +337,10 @@ struct DernierRattrapage {
 /// La memoire de l'horloge, lue ; aucune tant qu'elle n'a jamais joue (le fichier n'existe pas).
 fn memoire(racine: &Path) -> R<Option<Memoire>> {
     let f = FICHIER_HORLOGE.dans(racine);
-    if !socle::fichiers::existe(&f) {
+    if !disque::fichiers::existe(&f) {
         return Ok(None);
     }
-    socle::forme::lire_fichier(&f, "La mémoire de l'horloge ne se lit pas.").map(Some).map_err(|m| m.reclasser(Classe::Illisible))
+    disque::forme::lire_fichier(&f, "La mémoire de l'horloge ne se lit pas.").map(Some).map_err(|m| m.reclasser(Classe::Illisible))
 }
 
 // ------------------------------------------------------------------ le calendrier
@@ -480,7 +480,7 @@ fn rattraper_l_horloge(racine: &Path, d: HorlogeFictive, aujourdhui: Option<Jour
         ancien
     };
     let sortie = Memoire { quoi: QUOI.to_string(), le: jour, mois_faits: clos, annees_faites, dernier };
-    socle::ecriture::ecrire_json(&FICHIER_HORLOGE.dans(racine), &sortie, 2).map_err(|m| m.reclasser(Classe::Disque))?;
+    disque::ecriture::ecrire_json(&FICHIER_HORLOGE.dans(racine), &sortie, 2).map_err(|m| m.reclasser(Classe::Disque))?;
     Ok(fait)
 }
 
@@ -998,7 +998,7 @@ fn empreinte_du_mois(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<Emp
     let saisie = format!("{:?}", engagement::stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.empreinte_de_la_saisie_du_mois(mois)?.map(|e| e.to_string()));
     let mut tout = saisie.into_bytes();
     for f in [engagement::imprevus::dossier(racine).join(format!("{}.json", mois)), engagement::imprevus::dossier(racine).join("obligations.json")] {
-        let octets = if socle::fichiers::existe(&f) { Some(socle::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e))?) } else { None };
+        let octets = if disque::fichiers::existe(&f) { Some(disque::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e))?) } else { None };
         tout.extend(format!("{:?}", octets.map(|o| Empreinte::des_octets(&o).to_string())).into_bytes());
     }
     Ok(Empreinte::des_octets(&tout).courte())
@@ -1091,7 +1091,7 @@ mod tests {
                 if p.is_dir() {
                     marche(&p, racine, out);
                 } else {
-                    out.push((p.strip_prefix(racine).unwrap().to_string_lossy().into_owned(), socle::fichiers::octets(&p).unwrap()));
+                    out.push((p.strip_prefix(racine).unwrap().to_string_lossy().into_owned(), disque::fichiers::octets(&p).unwrap()));
                 }
             }
         }
