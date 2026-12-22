@@ -615,7 +615,7 @@
       "quoi": "L'horloge de la compagnie fictive : le dernier jour joue, ce qui n'est plus a regarder, et ce qu'elle a fait en dernier (le bandeau le dit).",
       "le": "2026-12-16",
       "mois_faits": {
-        "2026-11": "2c9d0eb7eacb784f"
+        "2026-11": "e5d574b2fda94205"
       },
       "annees_faites": [
         2026
@@ -1259,6 +1259,7 @@
               "quotite_reference": null,
               "modalite_temps_travail": null,
               "salaire_mensuel": null,
+              "gratification_horaire": null,
               "emploi": {
                 "emploi": "COMEDIEN",
                 "pcs_ese": "354c",
@@ -1293,6 +1294,7 @@
               "primes": null,
               "date_paiement": null,
               "jours": null,
+              "heures_de_presence": null,
               "taux_cachet": null,
               "heures_supplementaires": null,
               "heures_supplementaires_a_50": null,
@@ -1347,6 +1349,7 @@
                 "quotite_reference": null,
                 "modalite_temps_travail": null,
                 "salaire_mensuel": null,
+                "gratification_horaire": null,
                 "emploi": {
                   "emploi": "COMEDIEN",
                   "pcs_ese": "354c",
@@ -1381,6 +1384,7 @@
                 "primes": null,
                 "date_paiement": null,
                 "jours": null,
+                "heures_de_presence": null,
                 "taux_cachet": null,
                 "heures_supplementaires": null,
                 "heures_supplementaires_a_50": null,
@@ -1441,6 +1445,7 @@
                   "quotite_reference": null,
                   "modalite_temps_travail": null,
                   "salaire_mensuel": null,
+                  "gratification_horaire": null,
                   "emploi": {
                     "emploi": "COMEDIEN",
                     "pcs_ese": "354c",
@@ -1475,6 +1480,7 @@
                   "primes": null,
                   "date_paiement": null,
                   "jours": null,
+                  "heures_de_presence": null,
                   "taux_cachet": null,
                   "heures_supplementaires": null,
                   "heures_supplementaires_a_50": null,
