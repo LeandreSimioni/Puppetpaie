@@ -5138,9 +5138,10 @@ pub(crate) struct VuePaie {
     /// La ligne de « Pour démarrer » qui demande les conges acquis avant le logiciel (`declarations::demarrage::conges_a_dire`).
     #[serde(skip_serializing_if = "Option::is_none")]
     a_dire: Option<[declarations::demarrage::Manque; 1]>,
-    /// Ce que son salarie doit d'un trop-percu, et ce qui s'en retient ici (`trop_percu::de_la_carte`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    trop_percu: Option<crate::trop_percu::TropPercuDeLaCarte>,
+    /// Ce que son salarie doit d'un trop-percu, et ce qui s'en retient ici (`trop_percu::de_la_carte`) ; et, corrigee a la
+    /// baisse avant sa DSN, si l'ancien montant est deja verse (`trop_percu::deja_verse_de_la_carte`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    trop_percu: Vec<crate::trop_percu::TropPercuDeLaCarte>,
 }
 
 /// UN MONTANT QUE LA CARTE MONTRE SOUS SES CASES (`montants_de_la_carte`) : son nom, sa valeur, et la cible sous
@@ -5358,7 +5359,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
         emploi: EmploiVu { libelle: s.emploi.clone(), code_emploi_ft: s.code_emploi_ft.clone(), statut: s.statut.clone(), cadre: droit::bareme::est_cadre(s) },
         conseil: None,
         a_dire: None,
-        trop_percu: None,
+        trop_percu: Vec::new(),
     })
 }
 
@@ -5525,7 +5526,7 @@ fn vue_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mo
         emploi: EmploiVu { libelle: s.emploi.clone(), code_emploi_ft: s.code_emploi_ft.clone(), statut: s.statut.clone(), cadre: droit::bareme::est_cadre(s) },
         conseil: None,
         a_dire: None,
-        trop_percu: None,
+        trop_percu: Vec::new(),
     })))
 }
 
@@ -6273,8 +6274,10 @@ fn apercu_de(
     }
     for (n, ((i, p), v)) in RangDansLeMois::de_chacun(&paies).zip(vues.iter_mut()).enumerate() {
         if let Some(v) = v {
-            if !carte(n)?.est_validee() {
-                v.trop_percu = crate::trop_percu::de_la_carte(ctx, compagnie, &journal, mois, p)?;
+            let en_saisie = !carte(n)?.est_validee();
+            v.trop_percu.extend(crate::trop_percu::deja_verse_de_la_carte(ctx, &journal, mois, id(i)?, p, en_saisie)?);
+            if en_saisie {
+                v.trop_percu.extend(crate::trop_percu::de_la_carte(ctx, compagnie, &journal, mois, p)?);
             }
             dire_l_entree(ctx, mois, carte(n)?, v)?;
             if let Some(a) = a_refaire_dit(ctx, mois, id(i)?)? {

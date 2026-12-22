@@ -210,7 +210,8 @@ fn inscrire_selon(ctx: &Contexte, an: Annee, socle: &droit::forme_bareme::Pile) 
     let siege: Vec<TauxAtmp> = fiche.taux_atmp.as_deref().filter(|l| !droit::fiche::porte_un_illisible(Some(l))).into_iter().flatten().filter_map(|d| d.valeur.clone()).collect();
     let alsace = bareme::en_alsace_moselle(ctx.entreprise_au(&janvier).code_postal.portee());
     if let Some(t) = de_l_arrete(&siege, alsace, false, janvier) {
-        let phrase = format!("Taux AT/MP {}, siège : {}.", an, ligne_dite(&t));
+        // Bref : la fiche dit le code, la date et l'origine de la ligne ; deux annees peuvent s'inscrire ensemble.
+        let phrase = format!("Taux AT/MP {}, siège : {}.", an, taux_collectif_dit(&t));
         if crate::fiches::inscrire_taux_atmp(ctx, t, &note)? {
             dit.push(phrase);
         }
@@ -233,7 +234,7 @@ fn inscrire_selon(ctx: &Contexte, an: Annee, socle: &droit::forme_bareme::Pile) 
             // La même ligne, déjà écrite, n'écrit rien (comme au siège, `fiches::inscrire_taux_atmp`).
             let de_l_arrete_neuve = e.taux_atmp.as_ref().and_then(|l| de_l_arrete(std::slice::from_ref(l), alsace, neuf, depuis)).filter(|t| e.taux_atmp.as_ref() != Some(t));
             if let Some(t) = de_l_arrete_neuve {
-                dit.push(format!("Taux AT/MP {}, établissement {} : {}.", an, nom_de(&e), ligne_dite(&t)));
+                dit.push(format!("Taux AT/MP {}, établissement {} : {}.", an, nom_de(&e), taux_collectif_dit(&t)));
                 e.taux_atmp = Some(t);
                 changee = true;
             }
@@ -271,6 +272,14 @@ fn nom_de(e: &Etablissement) -> String {
     }
 }
 // ------------------------------------------------------------------ ce que la fiche Employeur en dit
+
+/// Un taux que l'arrete vient d'inscrire, en bref : la case dit le reste (`ligne_dite`).
+fn taux_collectif_dit(t: &TauxAtmp) -> String {
+    match t.valeur {
+        Some(v) => format!("{} (taux collectif)", pourcent(v)),
+        None => "sans taux".to_string(),
+    }
+}
 
 /// UNE LIGNE DE LA CASE en mots : son taux, son code, sa date, et d'ou elle vient.
 fn ligne_dite(t: &TauxAtmp) -> String {

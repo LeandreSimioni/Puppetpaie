@@ -814,18 +814,17 @@ function peindreLesMontants(div) {
   brancherLeTropPercu(div, cible, p.trop_percu);
 }
 
-/** CE QUE LE SALARIÉ DOIT D'UNE PAIE VERSÉE EN TROP (`trop_percu` de sa paie) : la phrase de la route, le geste qui pose
- *  la ligne de la retenue (`retenir`), et celui qui note un remboursement (`gestes`). */
-function tropPercuDuBloc(t) {
-  if (!t) return "";
-  return `<div class="encart attention trop-percu">${echapper(t.phrase)} ${t.retenir ? boutonDeLigne("retenir-trop-percu", t.retenir) : ""}${boutonsDesGestes(t.gestes)}</div>`;
+/** CE QUE LE SALARIÉ DOIT D'UNE PAIE VERSÉE EN TROP (`trop_percu` de sa paie), un encart par chose que la route dit : sa
+ *  phrase, le geste qui pose la ligne de la retenue (`retenir`), et ceux qui notent (`gestes`). */
+function tropPercuDuBloc(liste) {
+  return (liste || []).map((t) => `<div class="encart attention trop-percu">${echapper(t.phrase)} ${t.retenir ? boutonDeLigne("retenir-trop-percu", t.retenir) : ""}${boutonsDesGestes(t.gestes)}</div>`).join("");
 }
 
-function brancherLeTropPercu(div, cible, t) {
-  if (!t) return;
-  const zone = cible.querySelector(".trop-percu");
-  zone.querySelectorAll(".retenir-trop-percu").forEach((b) => { b.onclick = () => changer(div, [JSON.parse(b.dataset.changement)]); });
-  brancherLesGestes(zone, t.gestes, {}, (r) => dire(r.phrase));
+function brancherLeTropPercu(div, cible, liste) {
+  cible.querySelectorAll(".trop-percu").forEach((zone, i) => {
+    zone.querySelectorAll(".retenir-trop-percu").forEach((b) => { b.onclick = () => changer(div, [JSON.parse(b.dataset.changement)]); });
+    brancherLesGestes(zone, liste[i].gestes, {}, (r) => dire(r.phrase));
+  });
 }
 
 /** Une case de la carte où l'on tape a le curseur : la carte ne se redessine pas sous les doigts. Une case qu'on coche

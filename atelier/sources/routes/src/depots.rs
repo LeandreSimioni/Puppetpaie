@@ -1384,13 +1384,14 @@ impl DeclarationEcrite {
     pub(crate) fn de(mois: Mois, nom: NomDeFichier) -> R<DeclarationEcrite> {
         match SorteDePieceProduite::du_nom(nom.texte()) {
             Some((s, _)) if s.est_une_declaration() => Ok(DeclarationEcrite { mois, nom, sorte: s }),
-            _ => Err(socle::refus!("{} n'est pas une déclaration : une DSN, une DPAE ou un signalement.", nom)),
+            // Le nom à part : il porte des tirets bas, que l'écran ne montre pas.
+            _ => Err(socle::echec::au_chemin("Ce fichier n'est pas une déclaration : une DSN, une DPAE ou un signalement.", Path::new(nom.texte()))),
         }
     }
 
     /// La declaration du chemin `chemin`, relatif a la compagnie : `sorties/<mois>/<nom>`, et rien d'autre.
     pub(crate) fn du_chemin(chemin: &CheminRelatif) -> R<DeclarationEcrite> {
-        let hors = || socle::refus!("{} n'est pas une déclaration des sorties d'un mois (sorties/<mois>/<nom>).", chemin);
+        let hors = || socle::echec::au_chemin("Ce fichier n'est pas une déclaration d'un mois de la compagnie.", Path::new(&chemin.to_string()));
         let dossier = chemin.parent().ok_or_else(hors)?;
         let mois = Mois::du_nom(std::ffi::OsStr::new(dossier.nom().texte())).ok_or_else(hors)?;
         if dossier != documents::DossierDuMois::Sorties.chemin(mois) {

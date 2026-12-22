@@ -90,6 +90,8 @@ routes! {
         SuspensionOublier = "suspension-oublier",
         TropPercuRembourse = "trop-percu-rembourse",
         TropPercuOublier = "trop-percu-oublier",
+        TropPercuDejaVerse = "trop-percu-deja-verse",
+        TropPercuDejaVerseOublier = "trop-percu-deja-verse-oublier",
         FinContratSignaler = "fin-contrat-signaler",
         FinContratDocuments = "fin-contrat-documents",
         DossierSalarie = "dossier-salarie",
