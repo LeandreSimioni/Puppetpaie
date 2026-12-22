@@ -171,7 +171,7 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
     let e = &paie.engagement;
     let s = &paie.salarie;
     let ent = &ctx.entreprise;
-    ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, [&paie.salarie.id], paie.spectacle.as_ref().map(|s| &s.cle))?;
+    ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, Some(e.contrat().debut()), [&paie.salarie.id], paie.spectacle.as_ref().map(|s| &s.cle))?;
     crate::dsn::exiges(ent, std::iter::once(&paie.salarie), paie.declaree_a_la_caisse_des_conges()?)?;
     let constitution = match o.date_constitution {
         Some(j) => j,

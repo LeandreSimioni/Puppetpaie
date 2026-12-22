@@ -5923,6 +5923,7 @@ etablissement, chacun avec ses salaries. Rien n'est ecrit.",
     let caisse = paies.iter().map(Paie::declaree_a_la_caisse_des_conges).collect::<socle::echec::R<Vec<bool>>>()?.contains(&true);
     ctx.exiger_lisible(
         droit::fiche::CeQueRegleUneCase::UnEcrit,
+        paies.iter().chain(regs.iter().map(|r| &r.apres)).map(|p| p.engagement.contrat().debut()).min(),
         paies.iter().map(|p| &p.salarie.id).chain(regs.iter().map(|r| &r.apres.salarie.id)),
         paies.iter().chain(regs.iter().map(|r| &r.apres)).filter_map(|p| p.spectacle.as_ref()).map(|s| &s.cle),
     )?;

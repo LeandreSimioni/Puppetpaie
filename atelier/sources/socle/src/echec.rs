@@ -325,8 +325,8 @@ impl Echec {
         self.classe.is_none_or(Classe::refuse_un_mois)
     }
 
-    /// CE QUE DIT LE REFUS D'UN MOIS A L'ETAT QUI LE LIT POUR SON COMPTE : un refus ordinaire (`Classe::Refuse`), que
-    /// l'etat dit sur ce mois ou met de cote (`refuse_un_mois`) ; tout autre echec reste ce qu'il est et remonte avec sa
+    /// CE QUE DIT LE REFUS D'UN MOIS A L'ETAT QUI LE LIT POUR SON COMPTE : un refus ordinaire (`Classe::Refuse` ; une
+    /// valeur a saisir de nouveau garde sa classe, `reclasser`), que l'etat dit sur ce mois ou met de cote (`refuse_un_mois`) ; tout autre echec reste ce qu'il est et remonte avec sa
     /// classe (une panne, un defaut qui part a l'editeur).
     pub fn refus_du_mois(self) -> Echec {
         match self.refuse_un_mois() {

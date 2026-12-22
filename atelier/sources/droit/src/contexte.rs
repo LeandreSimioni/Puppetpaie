@@ -2139,8 +2139,10 @@ PSS_H_METROP).",
     /// CE QUI SE FAIT DE CES SALARIES ET DE CES SPECTACLES ATTEND-IL UNE VALEUR A SAISIR DE NOUVEAU ? Lue vide, elle fausserait
     /// en silence ce qui la lit : une paie (`fiche::CeQueRegleUneCase::LaPaie`) ou un ecrit (`UnEcrit`), dit par `quoi`,
     /// refuse (`Classe::ValeurARedire`), et lui seul, tant qu'une case qu'il lit ne se lit pas dans la fiche de
-    /// l'employeur, de l'un de ces salaries ou de ces spectacles. Le reste se fait.
-    pub fn exiger_lisible<'a>(&self, quoi: crate::fiche::CeQueRegleUneCase, salaries: impl IntoIterator<Item = &'a IdSalarie>, spectacles: impl IntoIterator<Item = &'a IdSpectacle>) -> R<()> {
+    /// l'employeur, de l'un de ces salaries ou de ces spectacles. Le reste se fait. `depuis` : le premier jour ou il lit les
+    /// fiches (le debut du contrat ; aujourd'hui s'il est plus tot) ; une valeur remplacee avant n'est lue de rien et
+    /// n'arrete rien. `None` : on ne le sait pas, toutes comptent.
+    pub fn exiger_lisible<'a>(&self, quoi: crate::fiche::CeQueRegleUneCase, depuis: Option<Jour>, salaries: impl IntoIterator<Item = &'a IdSalarie>, spectacles: impl IntoIterator<Item = &'a IdSpectacle>) -> R<()> {
         use crate::fiche::{a_redire, FicheNommee};
         let f = &self.lu;
         let mut attend = a_redire(&*f.entreprise, &FicheNommee::Entreprise);
@@ -2150,7 +2152,8 @@ PSS_H_METROP).",
         for k in spectacles {
             attend.extend(f.spectacles.fiches.get(k).into_iter().flat_map(|s| a_redire(s, &FicheNommee::Spectacle(k.clone()))));
         }
-        match attend.iter().find(|v| v.arrete(quoi)) {
+        let depuis = depuis.map(|d| d.min(self.aujourdhui));
+        match attend.iter().find(|v| v.arrete(quoi, depuis)) {
             None => Ok(()),
             Some(v) => Err(socle::echec::erreur(socle::echec::Classe::ValeurARedire, format!("Une valeur de {} ne se lit plus : la saisir de nouveau.", self.fiche_dite(&v.fiche)))),
         }
@@ -2351,7 +2354,8 @@ une paie passee ; pour l'embaucher a nouveau, remettre \
         if let Some((cle, _)) = self.spectacles.get_key_value(net) {
             return Ok(trouve(cle));
         }
-        let noms_de = |cle: &str, sp: &ChampsSpectacle| -> R<[String; 2]> { Ok([cle.to_string(), sp.titre.ecrite("titre")?.to_string()]) };
+        // Un spectacle sans titre ne se trouve que par sa cle.
+        let noms_de = |cle: &str, sp: &ChampsSpectacle| -> Vec<String> { std::iter::once(cle).chain(sp.titre.portee()).map(str::to_string).collect() };
         // Un nom qui n'a pas la forme d'un numero d'objet ne designe aucun numero.
         let objet = match crate::fiche::NumeroObjetSpectacle::lire(net) {
             Ok(n) => Some(n),
@@ -2359,7 +2363,7 @@ une paie passee ; pour l'embaucher a nouveau, remettre \
         };
         let mut exacts = Vec::new();
         for (cle, sp) in &ordre {
-            if noms_de(cle, sp)?.iter().any(|n| cle_recherche(n) == q) || sp.numero_objet.dite().is_some_and(|n| objet.as_ref().is_some_and(|o| o.meme(n))) {
+            if noms_de(cle, sp).iter().any(|n| cle_recherche(n) == q) || sp.numero_objet.dite().is_some_and(|n| objet.as_ref().is_some_and(|o| o.meme(n))) {
                 exacts.push(*cle);
             }
         }
@@ -2368,7 +2372,7 @@ une paie passee ; pour l'embaucher a nouveau, remettre \
         }
         let mut approchants = Vec::new();
         for (cle, sp) in &ordre {
-            let ressemble = noms_de(cle, sp)?.iter().filter(|n| !n.is_empty()).any(|n| {
+            let ressemble = noms_de(cle, sp).iter().filter(|n| !n.is_empty()).any(|n| {
                 let c = cle_recherche(n);
                 c.contains(&q) || q.contains(&c)
             });
@@ -2379,10 +2383,7 @@ une paie passee ; pour l'embaucher a nouveau, remettre \
         if let Some(sp) = un_seul(approchants)? {
             return Ok(sp);
         }
-        let mut connus = Vec::new();
-        for (_, v) in &ordre {
-            connus.push(format!("« {} »", v.titre.ecrite("titre")?));
-        }
+        let connus: Vec<String> = ordre.iter().filter_map(|(_, v)| v.titre.portee()).map(|t| format!("« {} »", t)).collect();
         Err(socle::refus!(
             "Spectacle inconnu : {}. Connus : {}.\nUn spectacle se crée dans Configuration › Spectacles, \
 avec son numéro d'objet France Travail.",

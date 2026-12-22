@@ -158,7 +158,7 @@ pub(crate) fn de_mois_en_clair(mois: Mois) -> String {
 /// revalide (`produire_regularisations::regularisations_pour`). Celle que l'ancien logiciel a deposee ne se remplace
 /// jamais ici (regle 4, `import::mois::dsn_de_l_ancien_logiciel`).
 pub(crate) fn modification_de_l_engagement(m: &mut Moteur, ctx: &Contexte, mois: socle::mois::Mois) -> R<Option<DsnDeposee>> {
-    if let Some(porteur) = import::mois::dsn_de_l_ancien_logiciel(ctx, m.compagnie(), mois)?.map(|d| d.porteur) {
+    if let Some(porteur) = import::mois::dsn_de_l_ancien_logiciel(ctx, mois)?.map(|d| d.porteur) {
         return Ok(Some(DsnDeposee::Corrigee { porteur }));
     }
     let dsn = compagnie::etat_dsn::du_mois(ctx, mois, None)?;
@@ -374,20 +374,37 @@ impl Correction {
     }
 }
 
+/// LES CORRECTIONS D'UN MOIS (`corrections_du_mois`) : celles a porter, celles deja portees, et le refus de chaque salarie
+/// dont la correction attend une valeur a saisir de nouveau, qui ne ferme pas celles des autres.
+#[derive(Default)]
+pub(crate) struct CorrectionsDuMois {
+    pub(crate) a_porter: Vec<Correction>,
+    pub(crate) portees: Vec<Correction>,
+    pub(crate) attendent: Vec<(Option<droit::contexte::IdSalarie>, socle::echec::Echec)>,
+}
+
 /// Ce que la page montre des corrections de `mois` : celles a porter (la paie presente de chaque contrat dont la DSN
 /// partie ne declare plus la paie, `engagement::etats::corrections_dues`, comparee a la derniere declaree ; et
 /// chaque engagement retire que la DSN declare encore, sa paie declaree annulee) et celles deja portees par la DSN d'un
 /// mois suivant (chaque paie declaree par une correction, comparee a celle qu'elle corrigeait, retraits compris). Vide quand le mois ne se corrige pas ailleurs que dans sa DSN (`se_corrige_ailleurs`).
-pub(crate) fn corrections_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois) -> R<(Vec<Correction>, Vec<Correction>)> {
+pub(crate) fn corrections_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois) -> R<CorrectionsDuMois> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     if !declarations::produire_regularisations::se_corrige_ailleurs(ctx, &departs, mois)? {
-        return Ok((Vec::new(), Vec::new()));
+        return Ok(CorrectionsDuMois::default());
     }
-    let Some(data) = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)? else { return Ok((Vec::new(), Vec::new())) };
-    let mut a_porter = Vec::new();
+    let Some(data) = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)? else { return Ok(CorrectionsDuMois::default()) };
+    let (mut a_porter, mut attendent) = (Vec::new(), Vec::new());
     for c in engagement::etats::corrections_dues(ctx, compagnie, mois, None, &departs, engagement::etats::tout_le_mois)? {
         let c = c?;
-        let Some(declarees) = c.due.map_err(|m| m.reclasser(Classe::MoisNonRegularisable))? else { continue };
+        let declarees = match c.due.map_err(|m| m.reclasser(Classe::MoisNonRegularisable)) {
+            Ok(Some(declarees)) => declarees,
+            Ok(None) => continue,
+            Err(e) if e.classe == Some(Classe::ValeurARedire) => {
+                attendent.push((c.valide.objet().carte().salarie.clone(), e));
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
         let apres = c.valide.paie(ctx, compagnie, &data, c.rang)?;
         a_porter.push(avant_apres(mois, declarees.last().map(|x| &x.paie), &apres)?);
     }
@@ -400,7 +417,15 @@ pub(crate) fn corrections_du_mois(ctx: &Contexte, compagnie: &engagement::variab
         let porteur = compagnie::etat_dsn::dsn_qui_porte(ctx, mois)?;
         for a in engagement::etats::annulations_dues(ctx, compagnie, mois, &non_actifs, porteur, &departs, engagement::etats::tout_le_mois) {
             let a = a?;
-            let Some(declarees) = a.due.map_err(|m| m.reclasser(Classe::MoisNonRegularisable))? else { continue };
+            let declarees = match a.due.map_err(|m| m.reclasser(Classe::MoisNonRegularisable)) {
+                Ok(Some(declarees)) => declarees,
+                Ok(None) => continue,
+                Err(e) if e.classe == Some(Classe::ValeurARedire) => {
+                    attendent.push((a.non_actif.objet().carte().salarie.clone(), e));
+                    continue;
+                }
+                Err(e) => return Err(e),
+            };
             let Some(avant) = declarees.last().map(|x| &x.paie) else { continue };
             a_porter.push(avant_apres(mois, Some(avant), &avant.annulee())?);
         }
@@ -419,5 +444,5 @@ pub(crate) fn corrections_du_mois(ctx: &Contexte, compagnie: &engagement::variab
             portees.push(c);
         }
     }
-    Ok((a_porter, portees))
+    Ok(CorrectionsDuMois { a_porter, portees, attendent })
 }

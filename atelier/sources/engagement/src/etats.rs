@@ -996,6 +996,30 @@ pub fn corrections_dues<'a>(
     }))
 }
 
+/// COMBIEN DE CORRECTIONS SONT DUES (`corrections_dues`) : la decision seule (`correction_est_due`), sans rien calculer ; une
+/// valeur a saisir de nouveau n'empeche pas de les compter.
+pub fn nombre_de_corrections(ctx: &Contexte, mois: Mois, porteur: Option<Mois>, departs: &Departs, garde: impl Fn(&Objet) -> R<bool>) -> R<usize> {
+    let mut n = 0;
+    for e in tels_qu_ecrits(ctx, mois, departs)? {
+        let Some(v) = e.valide() else { continue };
+        if garde(&v.objet)? && correction_est_due(ctx, v, departs, mois, porteur)? {
+            n += 1;
+        }
+    }
+    Ok(n)
+}
+
+/// COMBIEN D'ANNULATIONS SONT DUES (`annulations_dues`), sans rien calculer, comme `nombre_de_corrections`.
+pub fn nombre_d_annulations(ctx: &Contexte, mois: Mois, non_actifs: &[NonActif], porteur: Mois, departs: &Departs, garde: impl Fn(&Objet) -> R<bool>) -> R<usize> {
+    let mut n = 0;
+    for x in non_actifs {
+        if garde(x.objet())? && x.correction_est_due(ctx, departs, mois, porteur)? {
+            n += 1;
+        }
+    }
+    Ok(n)
+}
+
 /// Tous les engagements, pour `corrections_dues` et `annulations_dues` : le lecteur parle du mois entier.
 pub fn tout_le_mois(_: &Objet) -> R<bool> {
     Ok(true)
@@ -3795,7 +3819,8 @@ fn chapitres_touches(o: &Objet, avant: Option<&stock::Saisie>, chapitres: &[Mois
 /// calcule sous la validation de `o` (`EnValidation`), ses mois d'avant tels qu'elle les ecrit. Un calcul qui refuse un
 /// manque s'ecrit a la place de la page (`paies::Chapitre`) et ne ferme pas les autres chapitres ; sur un chapitre dont
 /// les documents sont partis, la page partie reste dans la version d'avant (`nouvelle_version`), et son rectificatif
-/// refuse tant que le chapitre l'est. Le compteur de conges d'une page gardee se relit des que celui ou les chiffres d'une page
+/// refuse tant que le chapitre l'est ; la page qui revient a la place d'un refus reprend les numeros de la page partie
+/// (`numerotee`). Le compteur de conges d'une page gardee se relit des que celui ou les chiffres d'une page
 /// d'avant changent, ou des le mois `compteur` (`le_compteur_suit`). `siens` : ce qui est parti de l'engagement.
 fn paies_a_valider(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, chapitres: &[Mois], anciennes: &BTreeMap<Mois, crate::paies::Chapitre>, touches: &ChapitresTouches,
@@ -3813,7 +3838,18 @@ fn paies_a_valider(
         let ancienne = anciennes.get(&m).and_then(Chapitre::ecrite);
         let partis = documents_partis(siens, m).is_some();
         let c = match ancienne {
-            None => Chapitre::du_calcul(calculer(ctx, &sous, o, m), ctx.aujourdhui)?,
+            None => {
+                // Un refus ecrit a la place d'une page partie : celle-ci est dans la version d'avant.
+                let partie = match partis && anciennes.contains_key(&m) {
+                    true => crate::paies::ecrites(&ctx.racine, o, m)?.into_iter().rev().find(|p| p.bulletin.is_some() || p.rectifie.is_some()),
+                    false => None,
+                };
+                let calcul = calculer(ctx, &sous, o, m).map(|p| match &partie {
+                    Some(f) => numerotee(f, p, true),
+                    None => p,
+                });
+                Chapitre::du_calcul(calcul, ctx.aujourdhui)?
+            }
             Some(f) => {
                 let refaite = match (touches.touche(m), compteur_change) {
                     (false, false) => Ok(None),
@@ -4221,12 +4257,16 @@ impl NonActif {
     /// DSN anterieures a `porteur` (`paies_declarees`), quand la derniere ne l'a pas declare non actif ; `None` sinon.
     /// Une valeur a saisir de nouveau la refuse, comme `correction_due` et pour la meme raison.
     pub fn correction_due(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &Departs, mois: Mois, porteur: Mois) -> R<Option<Vec<Declaree>>> {
-        let declarees = paies_declarees(ctx, compagnie, &self.objet, departs, mois, Some(porteur))?;
-        let due = declarees.last().is_some_and(|d| d.version != self.version);
-        if due {
-            exiger_lisible_pour(ctx, &self.objet)?;
+        if !self.correction_est_due(ctx, departs, mois, porteur)? {
+            return Ok(None);
         }
-        Ok(due.then_some(declarees))
+        exiger_lisible_pour(ctx, &self.objet)?;
+        paies_declarees(ctx, compagnie, &self.objet, departs, mois, Some(porteur)).map(Some)
+    }
+
+    /// Sa correction est-elle due (`correction_due`) ? La decision seule : les paies declarees ne se relisent pas.
+    pub fn correction_est_due(&self, ctx: &Contexte, departs: &Departs, mois: Mois, porteur: Mois) -> R<bool> {
+        Ok(versions_declarees(ctx, &self.objet, departs, mois, Some(porteur))?.last().is_some_and(|(_, v)| *v != self.version))
     }
 }
 
@@ -5112,7 +5152,7 @@ pub fn correction_due(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Va
 
 /// `Contexte::exiger_lisible`, pour la paie de l'engagement `o`.
 fn exiger_lisible_pour(ctx: &Contexte, o: &Objet) -> R<()> {
-    ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::LaPaie, &o.carte().salarie, &o.carte().spectacle)
+    ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::LaPaie, o.carte().debut_lu(), &o.carte().salarie, &o.carte().spectacle)
 }
 
 /// UNE CORRECTION EST-ELLE DUE pour `mois` (`correction_due`) ? La seule decision, que lisent la DSN qui porte la correction

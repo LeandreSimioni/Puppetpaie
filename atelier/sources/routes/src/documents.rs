@@ -1488,15 +1488,16 @@ type DeclarationDUneCorrection = Box<dyn Fn(&IdSalarie) -> String>;
 /// qui se corrige dans sa propre DSN n'ajoute rien au courriel.
 fn declaration_de_la_correction(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<DeclarationDUneCorrection> {
     let porteur = compagnie::etat_dsn::dsn_qui_porte(ctx, mois)?;
-    let (a_porter, portees) = crate::regularisation::corrections_du_mois(ctx, compagnie, mois)?;
+    let crate::regularisation::CorrectionsDuMois { a_porter, portees, attendent } = crate::regularisation::corrections_du_mois(ctx, compagnie, mois)?;
     let mut porteurs: HashMap<IdSalarie, Mois> = HashMap::new();
     for c in portees {
         if let Some(par) = c.portee_par {
             porteurs.insert(c.salarie, par);
         }
     }
-    for c in &a_porter {
-        porteurs.remove(&c.salarie);
+    // Une correction qui attend une valeur a saisir de nouveau reste a porter.
+    for salarie in a_porter.iter().map(|c| &c.salarie).chain(attendent.iter().filter_map(|(s, _)| s.as_ref())) {
+        porteurs.remove(salarie);
     }
     let de = crate::regularisation::de_mois_en_clair(mois);
     Ok(Box::new(move |cle: &IdSalarie| {

@@ -550,7 +550,7 @@ fn pas_avant(ctx: &Contexte, mois: Mois) -> R<()> {
 /// restent dans son brouillon, qui ne se pose pas.
 pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, qui: &str, pour: DsnPour) -> R<DsnFabriquee> {
     let mois = le_mois;
-    import::mois::refuser_la_dsn_de_l_ancien_logiciel(ctx, compagnie, mois)?;
+    import::mois::refuser_la_dsn_de_l_ancien_logiciel(ctx, mois)?;
     crate::mois::refuser_si_clos(ctx, mois)?;
     pas_avant(ctx, mois)?;
     let mut avertissements: Vec<Avis> = Vec::new();
@@ -905,7 +905,7 @@ fn numero_en_nom(n: &NumeroDeBulletin) -> String {
 /// d'eux porte le refuse aussi (`Contexte::exiger_lisible`).
 fn exiges_des_bulletins(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, paies: &[&Paie]) -> R<()> {
     use declarations::champs::FicheAJuger;
-    ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, paies.iter().map(|p| &p.salarie.id), paies.iter().filter_map(|p| p.spectacle.as_ref()).map(|s| &s.cle))?;
+    ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, paies.iter().map(|p| p.engagement.contrat().debut()).min(), paies.iter().map(|p| &p.salarie.id), paies.iter().filter_map(|p| p.spectacle.as_ref()).map(|s| &s.cle))?;
     let mut fiches: Vec<(FicheAJuger<'_>, droit::fiche::OuRemplir)> = vec![(FicheAJuger::Entreprise(ent), droit::fiche::OuRemplir::Entreprise)];
     let mut spectacles: Vec<&str> = Vec::new();
     for p in paies {
@@ -1845,7 +1845,6 @@ fn refaire_les_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, moi
     let cles: Vec<IdSalarie> = l.documents().ok_or_else(|| erreur(Classe::Illisible, "journal : la ligne n'est pas un envoi de documents".to_string()))?.detail.salaries.iter().map(|s| s.cle.clone()).collect();
     let refaire = || -> R<Vec<(IdSalarie, Option<NumeroDeBulletin>)>> {
         let ctx = contexte_du_jour(ctx, jour)?.du_mois(mois)?;
-        // Le contexte du jour de l'envoi est une lecture neuve de la compagnie : sa preuve vient de lui.
         let jusqu_a = envois::journal::departs_des_lignes(&lignes[..=rang]);
         let avant = envois::journal::departs_des_lignes(&lignes[..rang]);
         let clos = regularisations::se_corrige_ailleurs(&ctx, &avant, mois)?;

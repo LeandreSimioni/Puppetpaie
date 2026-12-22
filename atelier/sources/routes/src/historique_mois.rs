@@ -1509,7 +1509,7 @@ fn dsn_partie(ctx: &Contexte, mois: Mois) -> R<DsnPartie> {
     let information = |x: String| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", x);
     // L'echeance lit des cases de la fiche Employeur (l'effectif, la premiere embauche) : quand l'une est a saisir de
     // nouveau, elle se tait et le dit, sur elle seule ; les depots, ecrits, se lisent.
-    let echeance = match ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::LaPaie, None, None) {
+    let echeance = match ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::LaPaie, Some(mois.premier_jour()), None, None) {
         Ok(_) => {
             let e = declarations::echeance_dsn::de_la_compagnie(ctx, mois)?;
             let premier = e.premier_depot()?;

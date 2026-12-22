@@ -2284,11 +2284,6 @@ impl<'a> Moteur<'a> {
         Moteur { ctx, compagnie, globales: None, fichiers: HashMap::new(), ecrit: false, saisies: HashMap::new(), refaire: HashMap::new(), lignes: HashMap::new() }
     }
 
-    /// La porte de la compagnie qu'il a recue.
-    pub(crate) fn compagnie(&self) -> &'a engagement::variables::VariablesDeLaCompagnie {
-        self.compagnie
-    }
-
     /// Ce qui est parti (`envois::journal::lu`, tire une fois par contenu du journal) : ce que le moteur passe a
     /// l'engagement, qui ne lit pas le journal.
     pub(crate) fn departs(&self) -> R<engagement::departs::Departs> {
@@ -3041,7 +3036,7 @@ impl<'a> Moteur<'a> {
         }
         // Apres la limite : les contrats dont la paie validee n'est plus celle que la DSN a declaree, et les engagements
         // retires qu'elle a declares actifs ; la DSN suivante porte leur correction d'elle-meme, choisie comme elle la
-        // choisit (`engagement::etats::corrections_dues`, `annulations_dues`), ceux de cet etablissement seuls.
+        // choisit (`engagement::etats::nombre_de_corrections`, `nombre_d_annulations`), ceux de cet etablissement seuls.
         let corriges = if admis {
             0
         } else {
@@ -3050,20 +3045,11 @@ impl<'a> Moteur<'a> {
             let voulu = nic.cloned().or_else(|| self.nic());
             let ctx = self.ctx;
             let de_l_etablissement = |o: &engagement::stock::Objet| -> R<bool> { Ok(!plusieurs || nic_de_l_engagement_ecrit(ctx, &o.brut)? == voulu) };
-            let mut n = 0;
-            for c in engagement::etats::corrections_dues(ctx, self.compagnie, le_mois, None, &departs, de_l_etablissement)? {
-                if c?.due?.is_some() {
-                    n += 1;
-                }
-            }
+            let mut n = engagement::etats::nombre_de_corrections(ctx, le_mois, None, &departs, de_l_etablissement)?;
             let non_actifs = engagement::etats::non_actifs_du_mois(ctx, le_mois)?;
             if !non_actifs.is_empty() {
                 let porteur = compagnie::etat_dsn::dsn_qui_porte(ctx, le_mois)?;
-                for a in engagement::etats::annulations_dues(ctx, self.compagnie, le_mois, &non_actifs, porteur, &departs, de_l_etablissement) {
-                    if a?.due?.is_some() {
-                        n += 1;
-                    }
-                }
+                n += engagement::etats::nombre_d_annulations(ctx, le_mois, &non_actifs, porteur, &departs, de_l_etablissement)?;
             }
             n
         };
@@ -3634,19 +3620,16 @@ impl<'a> Moteur<'a> {
             if !declarations::produire_regularisations::se_corrige_ailleurs(self.ctx, &departs, mm)? {
                 continue;
             }
-            // La meme selection que la DSN (`engagement::etats::corrections_dues`, `annulations_dues`), pour cet
-            // etablissement ; la premiere due suffit.
+            // La meme decision que la DSN (`engagement::etats::nombre_de_corrections`, `nombre_d_annulations`), pour cet
+            // etablissement.
             let ctx = self.ctx;
-            for c in engagement::etats::corrections_dues(ctx, self.compagnie, mm, Some(le_mois), &departs, |o| de_l_etablissement(ctx, &o.brut))? {
-                if c?.due?.is_some() {
-                    return Ok(true);
-                }
+            let sien = |o: &engagement::stock::Objet| de_l_etablissement(ctx, &o.brut);
+            if engagement::etats::nombre_de_corrections(ctx, mm, Some(le_mois), &departs, sien)? > 0 {
+                return Ok(true);
             }
             let non_actifs = engagement::etats::non_actifs_du_mois(ctx, mm)?;
-            for a in engagement::etats::annulations_dues(ctx, self.compagnie, mm, &non_actifs, le_mois, &departs, |o| de_l_etablissement(ctx, &o.brut)) {
-                if a?.due?.is_some() {
-                    return Ok(true);
-                }
+            if engagement::etats::nombre_d_annulations(ctx, mm, &non_actifs, le_mois, &departs, sien)? > 0 {
+                return Ok(true);
             }
         }
         Ok(false)

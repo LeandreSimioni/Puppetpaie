@@ -1685,6 +1685,10 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
     }
     let mut phrases = Vec::new();
     if let Some(cle) = &c.salarie {
+        // Des droits comptes sans la date que la fiche porte seraient faux : elle se redit d'abord.
+        if ctx.salarie_brut(cle).is_some_and(|f| droit::fiche::porte_un_illisible(f.anniversaire_droits.as_deref())) {
+            return Err(socle::echec::erreur(socle::echec::Classe::ValeurARedire, format!("La date anniversaire des droits de {} ne se lit plus : la saisir de nouveau.", nom_de(cle))));
+        }
         let anniv = anniversaire_configure(ctx, cle)?;
         let a = position_droits(ctx, ctx.lu.catalogues()?, cle, &engs, anniv, None)?;
         let p = &a.position;

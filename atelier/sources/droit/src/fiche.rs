@@ -2869,7 +2869,8 @@ pub enum NonLu {
     /// UNE VALEUR DATEE ILLISIBLE (`Datee::illisible`) : la compagnie la saisit de nouveau, et d'ici la seul ce que la case
     /// regle attend (`CeQueRegleUneCase`, `routes::redire`). `rang` : sa place dans la liste datee de la case, telle qu'ecrite (0 :
     /// la premiere) ; `valeur` : ce que le fichier porte (`routes::redire` la dit en mots).
-    Valeur { fiche: FicheNommee, case: CaseDeFiche, rang: usize, depuis: Option<Jour>, valeur: socle::forme::ValeurIllisible },
+    /// `remplacee_le` : le jour ou une valeur plus recente de la case prend sa place.
+    Valeur { fiche: FicheNommee, case: CaseDeFiche, rang: usize, depuis: Option<Jour>, remplacee_le: Option<Jour>, valeur: socle::forme::ValeurIllisible },
     /// UNE CLE QUE LA FORME NE CONNAIT PAS : elle se garde, ne dit rien, ne demande rien, et seul l'editeur l'apprend.
     Cle { fiche: FicheNommee, cle: String },
 }
@@ -2904,9 +2905,7 @@ impl CaseSalarie {
         use CeQueRegleUneCase as R;
         match self {
             C::Email | C::Banque | C::Actif | C::AnniversaireDroits => R::LEcran,
-            C::CodeSalarie
-            | C::InitialesContrat
-            | C::NomAffichage
+            C::NomAffichage
             | C::Nom
             | C::NomUsage
             | C::PrenomAffichage
@@ -2927,7 +2926,10 @@ impl CaseSalarie {
             | C::NumCongesSpectacles
             | C::StatutBoeth
             | C::ModeleBulletin => R::UnEcrit,
-            C::Nir
+            // Le numero que la validation donne au contrat se forme des initiales et du matricule (`engagement::numeros::former`).
+            C::CodeSalarie
+            | C::InitialesContrat
+            | C::Nir
             | C::NirCle
             | C::Sexe
             | C::DateNaissance
@@ -2960,7 +2962,6 @@ impl CaseEntreprise {
             C::Declarant | C::ApiDpae | C::CourrielNom | C::CourrielSignature | C::Conseils => R::LEcran,
             C::NomAffichage
             | C::RaisonSociale
-            | C::Siren
             | C::Siret
             | C::Naf
             | C::CodeUrssaf
@@ -2968,7 +2969,6 @@ impl CaseEntreprise {
             | C::AdresseAffichage
             | C::ComplementAdresse
             | C::ComplementAdresseAffichage
-            | C::CommuneAffichage
             | C::UrssafCompte
             | C::MedecineTravail
             | C::ContactSanteTravail
@@ -2979,9 +2979,13 @@ impl CaseEntreprise {
             | C::DeclarantDsn
             | C::Banque
             | C::ModeleBulletin => R::UnEcrit,
-            C::Nic
+            // Le SIREN : la paie d'un autre etablissement (`bareme::fiche_de_l_etablissement`) ; la commune, sous ses deux formes :
+            // le versement mobilite (`contexte`, `versement_mobilite_du_siege`).
+            C::Siren
+            | C::Nic
             | C::CodePostal
             | C::Commune
+            | C::CommuneAffichage
             | C::Idcc
             | C::AnnexeConvention
             | C::Secteur2121
@@ -3037,6 +3041,8 @@ pub struct ValeurARedire {
     pub fiche: FicheNommee,
     pub case: CaseDeFiche,
     pub depuis: Option<Jour>,
+    /// Le jour ou une valeur plus recente de la case prend sa place ; `None` : elle vaut encore.
+    pub remplacee_le: Option<Jour>,
     pub valeur: socle::forme::ValeurIllisible,
 }
 
@@ -3046,9 +3052,10 @@ impl ValeurARedire {
         regle_de(&self.fiche, self.case)
     }
 
-    /// `quoi` l'attend-il : la case regle-t-elle au moins cela (une case de la paie arrete aussi l'ecrit) ?
-    pub fn arrete(&self, quoi: CeQueRegleUneCase) -> bool {
-        self.regle() >= quoi
+    /// `quoi` l'attend-il : la case regle-t-elle au moins cela (une case de la paie arrete aussi l'ecrit), et ce qui se
+    /// fait lit-il la fiche un jour ou elle vaut (`lu_depuis`, le premier jour lu ; `None` : tous) ?
+    pub fn arrete(&self, quoi: CeQueRegleUneCase, lu_depuis: Option<Jour>) -> bool {
+        self.regle() >= quoi && !self.remplacee_le.zip(lu_depuis).is_some_and(|(fin, lu)| fin <= lu)
     }
 }
 
@@ -3063,7 +3070,7 @@ pub fn non_lus<F: FicheDatee>(f: &F, fiche: &FicheNommee) -> Vec<NonLu> {
         fn liste<T: EcritureDeCase>(&mut self, cle: CaseDeFiche, liste: &[Datee<T>]) {
             for (rang, e) in liste.iter().enumerate() {
                 if let Some(v) = &e.illisible {
-                    self.out.push(NonLu::Valeur { fiche: self.fiche.clone(), case: cle, rang, depuis: e.depuis, valeur: v.clone() });
+                    self.out.push(NonLu::Valeur { fiche: self.fiche.clone(), case: cle, rang, depuis: e.depuis, remplacee_le: liste.iter().filter_map(|x| x.depuis).filter(|d| Some(*d) > e.depuis).min(), valeur: v.clone() });
                 }
             }
         }
@@ -3079,7 +3086,7 @@ pub fn valeurs_a_redire(non_lus: Vec<NonLu>) -> Vec<ValeurARedire> {
     non_lus
         .into_iter()
         .filter_map(|n| match n {
-            NonLu::Valeur { fiche, case, depuis, valeur, .. } => Some(ValeurARedire { fiche, case, depuis, valeur }),
+            NonLu::Valeur { fiche, case, depuis, remplacee_le, valeur, .. } => Some(ValeurARedire { fiche, case, depuis, remplacee_le, valeur }),
             NonLu::Cle { .. } => None,
         })
         .collect()

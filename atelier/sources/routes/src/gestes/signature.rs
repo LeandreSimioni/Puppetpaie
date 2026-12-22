@@ -307,20 +307,20 @@ fn contrats_choisis(ctx: &Contexte, choisis: &Choisis, mois: Mois, paies: &[Paie
             )));
         }
     }
-    ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, None, par_salarie.iter().flat_map(|(_, ps, _)| ps).filter_map(|p| p.spectacle.as_ref()).map(|s| &s.cle))?;
-    controler_contrat(ctx, par_salarie.iter().map(|(cle, ps, _)| (cle, &ps[0].salarie.champs)))?;
+    ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, par_salarie.iter().flat_map(|(_, ps, _)| ps).map(|p| p.engagement.contrat().debut()).min(), None, par_salarie.iter().flat_map(|(_, ps, _)| ps).filter_map(|p| p.spectacle.as_ref()).map(|s| &s.cle))?;
+    controler_contrat(ctx, par_salarie.iter().map(|(cle, ps, _)| (cle, &ps[0].salarie.champs, ps.iter().map(|p| p.engagement.contrat().debut()).min())))?;
     Ok(par_salarie)
 }
 
 /// CE QUE LE CONTRAT EXIGE DES FICHES (`exige_par` de `champs-base.json`, la liste que « Pour demarrer » lit), pour la
-/// compagnie et ces `salaries` (`(cle, fiche)`) : tout ce qui manque, d'un coup, avant d'ecrire le moindre PDF. Un
+/// compagnie et ces `salaries` (`(cle, fiche, premier jour ou elle se lit)`) : tout ce qui manque, d'un coup, avant d'ecrire le moindre PDF. Un
 /// avenant est un contrat : il passe par le meme controle. Une valeur a saisir de nouveau qu'il porte le refuse aussi
 /// (`Contexte::exiger_lisible`).
-fn controler_contrat<'a>(ctx: &'a Contexte, salaries: impl Iterator<Item = (&'a IdSalarie, &'a ChampsSalarie)>) -> R<()> {
+fn controler_contrat<'a>(ctx: &'a Contexte, salaries: impl Iterator<Item = (&'a IdSalarie, &'a ChampsSalarie, Option<Jour>)>) -> R<()> {
     use declarations::champs::FicheAJuger;
     let mut fiches: Vec<(FicheAJuger<'_>, droit::fiche::OuRemplir)> = vec![(FicheAJuger::Entreprise(&ctx.entreprise), droit::fiche::OuRemplir::Entreprise)];
-    for (cle, s) in salaries {
-        ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, [cle], None)?;
+    for (cle, s, depuis) in salaries {
+        ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, depuis, [cle], None)?;
         fiches.push((FicheAJuger::Salarie(s), droit::fiche::OuRemplir::Salarie { cle: cle.clone(), nom: crate::nom_a_l_ecran(s, cle) }));
     }
     match declarations::champs::refus_des_manques(declarations::champs::ActeExigeant::Contrat, &fiches, &[])? {
@@ -331,7 +331,7 @@ fn controler_contrat<'a>(ctx: &'a Contexte, salaries: impl Iterator<Item = (&'a 
 
 /// Le controle du contrat (`controler_contrat`) pour ces avenants : la fiche de chaque salarie qui en recoit un.
 pub(crate) fn controler_avenants(ctx: &Contexte, avenants: &[(IdSalarie, Vec<UnAvenant>)]) -> R<()> {
-    controler_contrat(ctx, avenants.iter().filter_map(|(k, _)| ctx.salaries.get(k).map(|s| (k, &s.champs))))
+    controler_contrat(ctx, avenants.iter().filter_map(|(k, _)| ctx.salaries.get(k).map(|s| (k, &s.champs, Some(ctx.aujourdhui)))))
 }
 
 /// Le contrat tel qu'il part, pour le journal : qui, quand, sous quel numero, dans quel fichier, et ce qu'il dit, clause

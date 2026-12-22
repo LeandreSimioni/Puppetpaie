@@ -812,7 +812,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     // la phrase dit ce qui lui manque ; les autres partent, sous un nom a la minute (ce qui reste partira a cote). Quand
     // aucune ne peut partir, l'ecriture refuse et nomme tout ce qui manque (`dpae::enregistrements`).
     let mut attendent = String::new();
-    let lisible = |p: &Paie| ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, [&p.salarie.id], None);
+    let lisible = |p: &Paie| ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, Some(p.engagement.contrat().debut()), [&p.salarie.id], None);
     if selection.is_none() {
         let manque = |p: &Paie| -> R<bool> {
             Ok(lisible(p).is_err() || declarations::champs::refus_des_manques(declarations::champs::ActeExigeant::Dpae, &[declarations::dpae::fiche_a_juger(&p.salarie)], &[])?.is_some())
@@ -827,7 +827,8 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
             }
         }
         if !sans.is_empty() && !avec.is_empty() {
-            let fiches: Vec<_> = sans.iter().map(|p| declarations::dpae::fiche_a_juger(&p.salarie)).collect();
+            // Celle qu'une valeur a saisir de nouveau retient le dit elle-meme, plus bas.
+            let fiches: Vec<_> = sans.iter().filter(|p| lisible(p).is_ok()).map(|p| declarations::dpae::fiche_a_juger(&p.salarie)).collect();
             if let Some((_, dit)) = declarations::champs::manques_dits(declarations::champs::ActeExigeant::Dpae, &fiches, &[])? {
                 attendent = format!(" En attente, il manque {}.", dit);
             }

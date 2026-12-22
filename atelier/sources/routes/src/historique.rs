@@ -19,7 +19,7 @@ use crate::SansCharge;
 use droit::contexte::Contexte;
 use socle::mode::Mode;
 use envois::reprise_journal::DepotVu;
-use socle::echec::{Classe, Echec, R};
+use socle::echec::{Echec, R};
 
 pub(crate) const ANNEE: Legende = dit("Année", "l'année, AAAA");
 
@@ -400,21 +400,17 @@ struct CorrectionDite {
 
 /// La route `regularisations` : par mois d'origine, les corrections que la page montre
 /// (`crate::regularisation::corrections_du_mois`) : celles deja portees par la DSN d'un mois suivant, puis celles a porter.
-/// Un mois dont une correction attend une valeur a saisir de nouveau se met de cote, avec son refus ; les autres se rendent.
+/// Une correction qui attend une valeur a saisir de nouveau se met de cote, avec son refus ; les autres se rendent.
 fn regularisations(ctx: &Contexte) -> R<(Regularisations, Vec<Echec>)> {
     let (mut out, mut attendent) = (Vec::new(), Vec::new());
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for mois in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))? {
-        let (a_porter, portees) = match crate::regularisation::corrections_du_mois(ctx, compagnie, mois) {
-            Ok(c) => c,
-            Err(e) if e.classe == Some(Classe::ValeurARedire) => {
-                if !attendent.iter().any(|a: &Echec| a.phrase == e.phrase) {
-                    attendent.push(e);
-                }
-                continue;
+        let crate::regularisation::CorrectionsDuMois { a_porter, portees, attendent: du_mois } = crate::regularisation::corrections_du_mois(ctx, compagnie, mois)?;
+        for (_, e) in du_mois {
+            if !attendent.iter().any(|a: &Echec| a.phrase == e.phrase) {
+                attendent.push(e);
             }
-            Err(e) => return Err(e),
-        };
+        }
         let dite = |correction, etat: &'static str, fait: bool| CorrectionDite { correction, etat, pastille: socle::ecran::Pastille::de(if fait { socle::ecran::EtatDEcran::Fait } else { socle::ecran::EtatDEcran::AFaire }, etat) };
         let mut corrections: Vec<CorrectionDite> = portees.into_iter().map(|c| dite(c, "portée", true)).collect();
         corrections.extend(a_porter.into_iter().map(|c| dite(c, "à porter", false)));

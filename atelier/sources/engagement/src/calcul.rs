@@ -1391,7 +1391,7 @@ pub(crate) fn statut_de(sal: &ChampsSalarie) -> R<Statut> {
 ///
 /// Une valeur que cette paie lit et qui ne se lit plus la ferme, et elle seule (`Contexte::exiger_lisible`).
 pub(crate) fn calculer_apres(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> R<Paie> {
-    ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::LaPaie, [&eng.salarie], &eng.spectacle)?;
+    ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::LaPaie, Some(eng.contrat().debut()), [&eng.salarie], &eng.spectacle)?;
     // Ce qui manque a son indemnite kilometrique ferme sa paie, et elle seule (`crate::kilometres_au_bareme`).
     if let Some(manque) = &eng.kilometres_a_dire {
         return Err(manque.clone());

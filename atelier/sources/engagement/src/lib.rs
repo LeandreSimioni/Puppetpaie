@@ -1389,7 +1389,7 @@ pub(crate) fn engagements(
         // Une carte en saisie dit la valeur a saisir de nouveau avant ce qu'elle ferait manquer, lue vide ; une carte validee
         // se lit, et son calcul seul refuse (`calcul::calculer_apres`).
         if carte.valide.is_none() && !matches!(lecture, LectureDesCartes::Relecture(_)) {
-            ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::LaPaie, &carte.salarie, &carte.spectacle)?;
+            ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::LaPaie, carte.debut_lu(), &carte.salarie, &carte.spectacle)?;
         }
         // Seule une carte valide entre dans le calcul : sa nature dite, ses cases obligatoires remplies, aucune case que
         // sa nature n'a pas (`carte::CarteValide::depuis`) ; la comparaison d'une paie importee lit aussi un CDDU sans
