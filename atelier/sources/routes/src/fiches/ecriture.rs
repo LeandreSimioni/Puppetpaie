@@ -437,13 +437,16 @@ pub(crate) fn ecrire_ligne_atmp(brute: &mut FicheEntrepriseDatee, t: droit::fich
 /// dans la fiche Employeur (`ecrire_ligne_atmp`), l'ancien fichier sauvegarde. Rend vrai si elle a change.
 pub(crate) fn inscrire_taux_atmp(ctx: &Contexte, t: droit::fiche::TauxAtmp, note: &str) -> R<bool> {
     let mut contenu = lire_fichier::<FicheEntrepriseDatee>(ctx)?;
+    let avant = lire_fichier::<FicheEntrepriseDatee>(ctx)?;
     let ecrit = ecrire_ligne_atmp(&mut contenu, t, Some(note))?;
     if ecrit {
         ecrire_fichier::<FicheEntrepriseDatee>(ctx, &contenu)?;
         // Le taux qui manquait a un chapitre refuse : ceux de tous se reessaient ; ce qui n'est pas parti prend le taux.
         let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
-        reessayer_les_refus(ctx, None)?;
-        crate::atmp::recalculer_ce_qui_n_est_pas_parti(ctx)?;
+        ou_comme_avant::<FicheEntrepriseDatee>(ctx, &avant, || {
+            reessayer_les_refus(ctx, None)?;
+            crate::atmp::recalculer_ce_qui_n_est_pas_parti(ctx)
+        })?;
         if let Some(b) = brouillon {
             b.ecrire()?;
         }
@@ -1743,22 +1746,27 @@ pub(crate) fn enregistrer_fiche(ctx: &Contexte, charge: ChargeEnregistrer) -> R<
             if cle.is_some() {
                 return Err(erreur(Classe::MalFormee, "La fiche de l'employeur n'a pas de clé : retirez `cle`."));
             }
+            let avant = lire_fichier::<FicheEntrepriseDatee>(ctx)?;
             let r = enregistrer::<FicheEntrepriseDatee>(ctx, Enregistrement { cle: None, changements, depuis, note, forcer, confirme })?;
-            reessayer_les_refus(ctx, None)?;
-            crate::atmp::recalculer_ce_qui_n_est_pas_parti(ctx)?;
+            ou_comme_avant::<FicheEntrepriseDatee>(ctx, &avant, || {
+                reessayer_les_refus(ctx, None)?;
+                crate::atmp::recalculer_ce_qui_n_est_pas_parti(ctx)
+            })?;
             en_json(r)
         }
         NomDeFiche::Salarie => {
+            let avant = lire_fichier::<FicheSalarieDatee>(ctx)?;
             let r = enregistrer::<FicheSalarieDatee>(ctx, Enregistrement { cle: cle.clone(), changements, depuis, note, forcer, confirme })?;
             if let Some(c) = &cle {
-                reessayer_les_refus(ctx, Some(c))?;
+                ou_comme_avant::<FicheSalarieDatee>(ctx, &avant, || reessayer_les_refus(ctx, Some(c)))?;
             }
             en_json(r)
         }
         NomDeFiche::Spectacle => {
             let cle = cle.map(|c| IdSpectacle::lire(c.as_str())).transpose()?;
+            let avant = lire_fichier::<FicheSpectacleDatee>(ctx)?;
             let r = enregistrer::<FicheSpectacleDatee>(ctx, Enregistrement { cle, changements, depuis, note, forcer, confirme })?;
-            reessayer_les_refus(ctx, None)?;
+            ou_comme_avant::<FicheSpectacleDatee>(ctx, &avant, || reessayer_les_refus(ctx, None))?;
             en_json(r)
         }
     };
@@ -1766,6 +1774,16 @@ pub(crate) fn enregistrer_fiche(ctx: &Contexte, charge: ChargeEnregistrer) -> R<
         b.ecrire()?;
     }
     rendu
+}
+
+/// CE QUE LA FICHE ENTRAINE, OU RIEN : la fiche est ecrite, `suite` recalcule les paies qui la lisent ; si elle refuse, le
+/// fichier reprend ce qu'il disait (`avant`), et le refus dit vrai en disant que rien n'est ecrit.
+fn ou_comme_avant<F: SorteDeFiche>(ctx: &Contexte, avant: &F::Fichier, suite: impl FnOnce() -> R<()>) -> R<()> {
+    if let Err(e) = suite() {
+        ecrire_fichier::<F>(ctx, avant)?;
+        return Err(e);
+    }
+    Ok(())
 }
 
 /// `engagement::etats::reessayer_les_refus`, sur la compagnie relue : ce que le geste vient d'ecrire s'y lit. Tant qu'un fichier d'engagements ne se lit pas : un chapitre ne se

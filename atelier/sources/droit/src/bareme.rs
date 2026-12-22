@@ -739,7 +739,7 @@ pub fn ayants_droit(sal: &SalarieDuContrat, choix: &crate::fiche::SanteSvp) -> R
     let a_dire = |case: crate::fiche::CaseSanteSvp, quoi: &str| {
         let nom = nom_du_salarie(sal);
         CaseARemplir::du_salarie(&sal.id, &nom, crate::fiche::CasePieceSalarie::SanteSvp).a_la_case(case).refus(
-            socle::echec::Classe::Refuse,
+            socle::echec::Classe::Manque,
             format!("{} : sa complémentaire santé ne dit pas {} (même à non ou à zéro) : son bulletin d'adhésion le dit.", nom, quoi),
         )
     };
@@ -766,7 +766,7 @@ pub fn bareme_sante(bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat, n
         let choix = ent.permanent.ouvrir(au_mois).sante_permanents.dite();
         let Some(taux_contrat) = choix.and_then(|c| c.taux_contrat.dite()) else {
             return Err(CaseARemplir::de_l_entreprise(crate::fiche::CasePieceEntreprise::SantePermanents).refus(
-                socle::echec::Classe::Refuse,
+                socle::echec::Classe::Manque,
                 format!(
                     "{} : sa complémentaire santé ne se calcule pas encore. Un salarié au mois y est affilié \
 d'office (article L911-7 du code de la sécurité sociale), et la convention {} n'a pas de régime de santé à elle : \
@@ -826,7 +826,7 @@ la Securite sociale), et pas plus de 100.",
     }) else {
         let nom = nom_du_salarie(sal);
         return Err(CaseARemplir::du_salarie(&sal.id, &nom, crate::fiche::CasePieceSalarie::SanteSvp).refus(
-            socle::echec::Classe::Refuse,
+            socle::echec::Classe::Manque,
             format!(
                 "{} : sa complémentaire santé n'est pas encore dite. Un salarié au mois y est affilié \
 d'office (article L911-7 du code de la sécurité sociale), et son niveau se lit sur son bulletin d'adhésion : le niveau, \

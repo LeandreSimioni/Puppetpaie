@@ -4306,7 +4306,11 @@ pub fn rouvrir_ce_qui_n_est_pas_parti(ctx: &Contexte, compagnie: &VariablesDeLaC
             Some(m) => depuis.max(m),
             None => depuis,
         };
-        let nomme = |e: Echec| e.reformuler(|p| format!("{} : {}", ctx.nomme(&s), p));
+        let nom = ctx.nomme(&s).to_string();
+        let nomme = |e: Echec| match e.phrase.starts_with(&nom) {
+            true => e,
+            false => e.reformuler(|p| format!("{} : {}", nom, p)),
+        };
         // Sous le brouillon d'un geste deja ouvert (l'enregistrement d'une fiche), un refus fait tomber tout le geste : le
         // brouillon est a celui qui l'a ouvert.
         match stock::Brouillon::au_besoin(&ctx.racine) {

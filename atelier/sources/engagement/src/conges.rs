@@ -1262,7 +1262,7 @@ ne se connaît pas. Rien n'est calculé.",
                 }
                 (None, None) if !civile => {
                     return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CasePieceEntreprise::DebutAnneeHeuresSupplementaires).refus(
-                        socle::echec::Classe::Refuse,
+                        socle::echec::Classe::Manque,
                         format!(
                             "{} de {} : la paie reprise de l'ancien logiciel en {} ne dit pas {}, et l'année des heures \
                              supplémentaires de la compagnie ne commence pas en janvier : ce mois ne se compte pas. \
