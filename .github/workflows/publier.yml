@@ -31,7 +31,7 @@
 #                     `mac/`, aucune fictive) ; et, si Linux est choisi, la fenetre Linux :
 #                     avec le moteur, dans `logiciel/linux/`. Aucun secret, hors l'application Google.
 #   2. compiler-mac   (macOS) compile la fenetre et le moteur Mac, pour Intel et pour Apple, quatre postes en meme
-#                     temps, sur les deux sortes de Mac que GitHub prete ; fabriquer-mac (Linux, `llvm-lipo`) en fait
+#                     temps, sur un Mac Apple, sur un Intel a la relance ; fabriquer-mac (Linux, `llvm-lipo`) en fait
 #                     un seul programme de chaque, universel : `logiciel/mac/`. Aucun secret.
 #   3. publier        ATTEND L'APPROBATION DE LEANDRE (environnement `publication` : approbateur Leandre, `main` seule),
 #                     puis seulement voit le secret PUPPETPAIE_CLE_SIGNATURE (la graine de la cle de GitHub). Il rassemble
@@ -366,15 +366,15 @@ jobs:
   compiler-mac:
     needs: relever
     if: github.repository == 'LeandreSimioni/PuppetPaie' && github.ref == 'refs/heads/main'
-    # DEUX SORTES DE MAC, DEUX FILES D'ATTENTE (Leandre, 22/12/2026) : GitHub manque parfois de Mac Apple (`macos-latest` :
-    # « Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times »), et abandonne
-    # au bout de quinze minutes. Au premier essai, chaque programme se compile sur la sorte de Mac qui le fait tourner ; a
-    # chaque relance (`relancer.yml`), il prend l'autre. Un Mac compile pour les deux. Le moteur Apple reste toujours sur
-    # un Mac Apple : il s'y essaie, et ne demarre pas sur un Intel.
+    # LE MAC INTEL EN SECOURS (Leandre, 22/12/2026) : GitHub manque parfois de Mac Apple (`macos-latest` : « Due to
+    # capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times »), et abandonne au bout
+    # de quinze minutes. La relance (`relancer.yml`) demande alors un Mac Intel, une autre file : le 22/12/2026, venu en
+    # quelques secondes, il compile en 26 a 31 minutes ce qu'un Mac Apple fait en 8 a 13, d'ou l'Apple d'abord. Un Mac
+    # compile pour les deux. Le moteur Apple reste toujours sur un Mac Apple : il s'y essaie, et ne demarre pas sur un Intel.
     runs-on: >-
-      ${{ ((matrix.cible == 'aarch64-apple-darwin' && matrix.programme == 'moteur')
-      || (matrix.cible == 'aarch64-apple-darwin') == contains(fromJSON('["1", "3", "5"]'), format('{0}', github.run_attempt)))
-      && 'macos-latest' || 'macos-26-intel' }}
+      ${{ contains(fromJSON('["2", "4"]'), format('{0}', github.run_attempt))
+      && !(matrix.cible == 'aarch64-apple-darwin' && matrix.programme == 'moteur')
+      && 'macos-26-intel' || 'macos-latest' }}
     # Un poste par programme et par sorte de Mac : chaque programme recompile tout le moteur (la fenetre est hors de
     # l'espace Cargo), en un seul trait (`lto = "fat"`, `codegen-units = 1`) : environ 25 minutes chacun (17/12/2026).
     strategy:

@@ -5,9 +5,9 @@ name: Relancer Publier
 # « Publier » echoue parce que GitHub n'a pas fourni ou a perdu un poste (le 17/12/2026, aucun Mac Apple libre en
 # quinze minutes : « The job was not acquired by Runner of type hosted even after multiple attempts »), ce flux relance
 # les postes tombes et ce qui les suit, rien d'autre : ce qui a deja reussi reste. Une vraie faute (une compilation, un
-# garde, une approbation refusee) ne se relance jamais : elle attend Leandre. Cinq essais au plus,
-# et chaque relance demande l'autre sorte de Mac (`publier.yml`, compiler-mac) ; une approbation
-# deja donnee se redemande, puisque la publication suit les Mac.
+# garde, une approbation refusee) ne se relance jamais : elle attend Leandre. Cinq essais au plus ;
+# le deuxieme et le quatrieme demandent un Mac Intel (`publier.yml`, compiler-mac) ; une approbation deja
+# donnee se redemande, puisque la publication suit les Mac.
 on:
   workflow_run:
     workflows: [Publier]
