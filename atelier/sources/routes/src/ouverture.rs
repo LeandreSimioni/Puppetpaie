@@ -185,7 +185,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les mois de la compagnie, chacun son bilan.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "historique (les mois, chacun son titre, sa pastille, ses phrases, saisi_dit, son dépôt (depose_le, depose_dit), ses documents (documents_dit, sortes, fichiers), son exercice clos (clos, clos_dit), son échéance (echeance, echeance_depot), s'il se corrige (corrigeable) et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes ; tant qu'une valeur d'une fiche attend d'être saisie de nouveau, ce qui est écrit se lit, et ce qui se calcule (l'échéance, corrigeable, reprendre) cède la place à attend, la phrase qui dit ce qu'il attend, et à redire, le geste qui ouvre la demande : dit, route valeurs-illisibles, charge), phrase (aucun mois, quand il n'y en a pas)",
+        rend: "historique (les mois, chacun son titre, sa pastille, ses phrases, saisi_dit, son dépôt (depose_le, depose_dit), ses documents (documents_dit, sortes, fichiers), son exercice clos (clos, clos_dit), son échéance (echeance, echeance_depot), s'il se corrige (corrigeable) et, tant qu'il n'est pas fini, le geste qui l'ouvre : reprendre, comme une action des étapes ; tant qu'une valeur d'une fiche attend d'être saisie de nouveau, ce qui est écrit se lit, et ce qui se calcule (l'échéance, corrigeable, reprendre) cède la place à attend, la phrase qui dit ce qu'il attend, et à redire, le geste qui ouvre la demande : dit, route valeurs-illisibles, charge), phrase (aucun mois, quand il n'y en a pas)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -877,8 +877,8 @@ impl serde::Serialize for DsnDuBilan {
 }
 
 /// UN MOIS DE L'HISTORIQUE : le mois et son titre, s'il a des documents (`produit`), ou en est sa DSN, sa pastille, le
-/// jour du depot, ses documents en mots, son echeance, s'il se corrige, s'il est tenu avant ce logiciel, le geste qui le
-/// reprend s'il reste a faire (`reprendre`, et ce qu'en dit `reste_dit`), ses sortes et ses fichiers, et si son exercice
+/// jour du depot, ses documents en mots, son echeance, s'il se corrige, s'il est tenu avant ce logiciel, le geste qui
+/// l'ouvre tant qu'il n'est pas fini (`reprendre`), ce qu'il reste a y faire une fois le mois passe (`reste_dit`), ses sortes et ses fichiers, et si son exercice
 /// est clos (`clos_dit` le dit en mots). Un mois dont la DSN ne se lit pas (une fiche Employeur incomplete) ne dit que
 /// ses fichiers (`MoisDuBilan::nu`).
 #[derive(Debug, Clone, serde::Serialize)]
@@ -1055,6 +1055,8 @@ fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFic
         let a_faire = calcul.is_some_and(|c| c.a_faire);
         // CE QUE LA PASTILLE DIT, et sa couleur (`socle::ecran::couleur_de_l_etat`) : une DSN qui attend son bilan, ou dont
         // l'ancien logiciel garde la trace, n'est rien que la compagnie ait a faire -- une information, en gris.
+        // La DSN d'un mois qui n'est pas fini n'est pas due : le mois se dit, sans rien reclamer.
+        let ce_mois_ci = Mois::du_jour(&ctx.aujourdhui);
         let (couleur, mots) = match lu.etat {
             _ if retard => ("orange", "DSN en retard"),
             Etat::Passee => ("vert", "DSN passée"),
@@ -1062,6 +1064,8 @@ fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFic
             Etat::Refusee => ("rouge", "DSN refusée"),
             Etat::Importee => ("vert", "DSN déclarée avant PuppetPaie"),
             Etat::SansTrace => ("gris", "tenu avant PuppetPaie — sa DSN est celle de l'ancien logiciel"),
+            Etat::ADeposer if le_mois > ce_mois_ci => ("gris", "à venir"),
+            Etat::ADeposer if le_mois == ce_mois_ci => ("gris", "mois en cours"),
             Etat::ADeposer => ("orange", "DSN à déposer"),
         };
         let quand = if depose { lu.quand.clone() } else { None };
@@ -1086,7 +1090,7 @@ fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFic
             corrigeable: calcul.map(|c| lu.partie() && c.en_retard && !importe),
             importe: Some(importe),
             reprendre: a_faire.then(|| reprendre_le_mois(le_mois, retard)),
-            reste_dit: a_faire.then_some(RESTE_A_FAIRE),
+            reste_dit: (a_faire && !(lu.etat == Etat::ADeposer && le_mois >= ce_mois_ci)).then_some(RESTE_A_FAIRE),
             sortes,
             fichiers: noms.to_vec(),
             clos: Some(clos),

@@ -877,8 +877,8 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
     if c.cle == CaseDeFiche::Case(droit::fiche::NomDeCase::HISTORIQUE) {
         return Ok(None);
     }
-    // Une case fermee pour l'instant ne se montre pas : elle promettrait ce qui n'est pas encore (AGENTS, « Ce que les
-    // gens lisent »). Ouverte (une fictive), elle se montre comme les autres.
+    // Une case fermee pour l'instant ne se montre pas : elle promettrait ce qui n'est pas encore (AGENTS, « Ce que
+    // voit la personne »). Ouverte (une fictive), elle se montre comme les autres.
     if super::ecriture::fermee(ctx, c)?.is_some() {
         return Ok(None);
     }

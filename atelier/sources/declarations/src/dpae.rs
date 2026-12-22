@@ -557,7 +557,8 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
         None => return Err(refus("La DPAE écrit le sexe du salarié (zone SEXE) : ni son NIR ni sa fiche ne le disent.")),
     };
     poser(&mut buf, "horodatage", &horodatage_dpae(p.horodatage))?;
-    // Les zones du salarie, chacune entiere dans le jeu que la norme lui admet (`Jeu`) : la fiche les tient a leur longueur.
+    // Les zones du salarie, chacune dans le jeu que la norme lui admet (`Jeu`), entiere : la fiche les tient a leur longueur,
+    // sauf le lieu de naissance (`lieu_declare`).
     let zone = |nom: &str| {
         let (a, b) = champ(nom);
         b - a
@@ -577,7 +578,7 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
     };
     poser(&mut buf, "nir", &nir)?;
     poser(&mut buf, "date_naissance", &s.date_naissance.exigee("date_naissance")?.jjmmaaaa())?;
-    poser(&mut buf, "lieu_naissance", &zone_texte(s.lieu_naissance.ecrite("lieu_naissance")?, &LIEU, zone("lieu_naissance"), droit::fiche::LieuNaissance::faute)?)?;
+    poser(&mut buf, "lieu_naissance", &ljust(&lieu_declare(s)?, zone("lieu_naissance")))?;
     let (a, b) = reserve_apres_lieu();
     ecrire_zone(&mut buf, "reserve", a, b, &" ".repeat(b - a))?;
     let embauche = e.instant()?;
@@ -810,6 +811,13 @@ fn nature_de(e: &Embauche) -> R<std::sync::Arc<natures::Nature>> {
     e.nature.proprietes()
 }
 
+/// LE LIEU DE NAISSANCE TEL QUE LA DPAE LE DECLARE : la fiche garde celui que la DSN ecrit, plus long que la zone ; il s'y
+/// abrege (`LieuNaissance::tenu_dans`).
+fn lieu_declare(s: &droit::fiche::SalarieDuContrat) -> R<String> {
+    let (a, b) = champ("lieu_naissance");
+    Ok(droit::fiche::LieuNaissance::tenu_dans(&normaliser(s.lieu_naissance.ecrite("lieu_naissance")?, &LIEU), b - a))
+}
+
 /// Texte a recopier si l'on prefere la saisie en ligne sur net-entreprises. L'heure d'embauche s'y dit `HHhMM`.
 pub fn recapitulatif(embauches: &[Embauche]) -> R<String> {
     let mut lignes: Vec<String> = vec!["DPAE - a declarer avant le debut de chaque contrat".into(), String::new()];
@@ -834,7 +842,7 @@ pub fn recapitulatif(embauches: &[Embauche]) -> R<String> {
             s.nom.ecrite("nom")?,
             s.prenom.ecrite("prenom")?,
             s.date_naissance.exigee("date_naissance")?.jj_mm_aaaa(),
-            s.lieu_naissance.ecrite("lieu_naissance")?,
+            lieu_declare(s)?,
             s.departement_naissance.ecrite("departement_naissance")?
         ));
         lignes.push(match s.nir.portee() {
@@ -1386,6 +1394,17 @@ mod tests {
         assert_eq!(zone(&t, "heure_embauche"), "0800");
         assert_eq!(zone(&t, "sexe"), "F");
         assert_eq!(zone(&t, "dept_naissance"), "37");
+        // Un nom que la DSN ecrit entier (30 caracteres) s'abrege pour cette zone de 24 : ST, puis la coupe, qui
+        // laisse distincts deux villages voisins.
+        for (lieu, ecrit) in [
+            ("SAINT-MARTIN-LA-PATROUILLE", "ST-MARTIN-LA-PATROUILLE"),
+            ("GOUDELANCOURT-LES-PIERREPONT", "GOUDELANCOURT-LES-PIERRE"),
+            ("GOUDELANCOURT-LES-BERRIEUX", "GOUDELANCOURT-LES-BERRIE"),
+            ("CHALON-SUR-SAONE", "CHALON-SUR-SAONE"),
+        ] {
+            let e = embauche_de(&SALARIE.replace("Tours", lieu), N::Cdi, None);
+            assert_eq!(zone(&enr(&e, None, None).unwrap(), "lieu_naissance").trim_end(), ecrit);
+        }
     }
 
     #[test]

@@ -49,7 +49,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        // La porte de « Reprendre l'historique », visible dans la barre : c'est par la qu'une compagnie commence (AGENTS,
+        // La porte de « Reprendre l'historique », visible dans la barre : c'est par la qu'une compagnie commence (`atelier/docs/IMPORT.md`,
         // « L'import ») ; une compagnie qui commence par l'import y arrive d'elle-même (`commencer_par_l_import`).
         ecran: Ecran::Rendu(Place::Import),
     },
@@ -207,7 +207,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 }
 
 /// Le dossier que `importation-apercu` et `importer` lisent : la boite aux lettres `import/` a la racine de la compagnie,
-/// et elle seule (un seul dossier, pas de choix : `atelier/AGENTS.md`, « L'import »).
+/// et elle seule (un seul dossier, pas de choix : `atelier/docs/IMPORT.md`, « L'import »).
 ///
 /// LA BOITE AUX LETTRES DE LA COMPAGNIE SE CREE VIDE : `import/` qui n'existe pas encore est cree, et l'apercu (ou
 /// l'import) n'a rien a reprendre, au lieu de refuser « dossier absent ».
@@ -221,7 +221,7 @@ pub(crate) fn boite_d_import(ctx: &Contexte) -> R<PathBuf> {
 
 // METTRE DES PIECES DANS LE DOSSIER D'IMPORT (Léandre, 13/12/2026 : « qu'on puisse cliquer déposer sur toute la page […]
 // mettre un truc parcourir […] il n'y a pas besoin de case spéciale ») : la route ne fait que les copier ; reprendre
-// reste le geste d'`importer`. Les pieces sont en lecture seule (`atelier/AGENTS.md`, « L'import ») : une piece du
+// reste le geste d'`importer`. Les pieces sont en lecture seule (`atelier/docs/IMPORT.md`, « L'import ») : une piece du
 // dossier n'est jamais reecrite.
 
 /// UN FICHIER CHOISI OU GLISSE DEPUIS LE POSTE (`catalogue::Forme::Fichiers`) : son nom sur le poste, un nom seul, et

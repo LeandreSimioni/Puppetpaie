@@ -135,7 +135,7 @@ fn marqueurs_communs(date: &Jour, p: &Paie, numero: &engagement::numeros::Numero
     poser(Marqueur::SalarieNomComplet, format!("{} {}", ecrite(&s.prenom, "prenom")?, ecrite(&s.nom, "nom")?));
     poser(Marqueur::SalarieAccord, crate::avenant::accord(s.sexe()).to_string());
     poser(Marqueur::SalarieDateNaissance, s.date_naissance.exigee("date_naissance")?.jj_mm_aaaa());
-    poser(Marqueur::SalarieLieuNaissance, ecrite(&s.lieu_naissance, "lieu_naissance")?);
+    poser(Marqueur::SalarieLieuNaissance, crate::avenant::lisible(&s.lieu_naissance_affichage, &s.lieu_naissance, "lieu_naissance")?);
     poser(Marqueur::SalarieAdresse, ecrite(&s.adresse, "adresse")?);
     // En France, le code postal et la commune ; a l'etranger, le code de distribution, la localite et le pays.
     let (code, ville) = s.ville_de_residence(s.commune.portee())?;

@@ -1403,7 +1403,12 @@ pub fn normaliser(c: &Champ, texte: &str) -> R<String> {
         Some(SorteDeCase::Officiel) => {
             let v = ponctuation_propre(&v, [CaseSalarie::Nom, CaseSalarie::Prenom].map(CaseDeFiche::from).contains(&c.cle));
             let v = sans_caracteres_refuses(c, v)?;
-            v.trim_matches(|x| " '.-".contains(x)).to_string()
+            let v = v.trim_matches(|x| " '.-".contains(x));
+            if c.cle == CaseSalarie::LieuNaissance.into() {
+                droit::fiche::LieuNaissance::tenu_dans(v, droit::fiche::LieuNaissance::LONGUEUR)
+            } else {
+                v.to_string()
+            }
         }
         Some(SorteDeCase::Chiffres) => v.chars().filter(|x| !espace(*x)).collect(),
         // Un pays se garde par son code ISO, en capitales.

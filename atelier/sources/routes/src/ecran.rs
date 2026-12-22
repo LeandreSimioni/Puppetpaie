@@ -640,7 +640,7 @@ pub(crate) struct LectureDUnePiece<C> {
 }
 
 /// LA LECTURE DONT L'ECRAN SE POSE SOUS UN AUTRE, d'emblee : sa route et sa charge, sans case ; en tete de l'autre
-/// (`en_tete` : « Pour démarrer », au-dessus de ce que l'ouverture rappelle), sinon a sa fin.
+/// (`en_tete` : « Pour démarrer » quand il demande quelque chose, au-dessus de ce que l'ouverture rappelle), sinon a sa fin.
 #[derive(Debug, Serialize)]
 pub(crate) struct LectureDessous<C> {
     pub(crate) route: Route,

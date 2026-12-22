@@ -207,7 +207,7 @@
             {
               "id": "autres_1",
               "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-              "libelle": "Autres contributions dues par l'employeur",
+              "libelle": "Autonomie, dialogue social et formation",
               "base": "300",
               "taux_pat": "2.416",
               "montant_pat": "7.25",
@@ -218,7 +218,7 @@
             {
               "id": "autres_2",
               "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-              "libelle": "Autres contributions dues par l'employeur",
+              "libelle": "Aide au logement (FNAL)",
               "base": "334.5",
               "taux_pat": "0.07",
               "montant_pat": "0.23",
@@ -229,7 +229,7 @@
             {
               "id": "autres_3",
               "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-              "libelle": "Autres contributions dues par l'employeur",
+              "libelle": "Taxe d'apprentissage",
               "base": "330",
               "taux_pat": "0.68",
               "montant_pat": "2.25",
@@ -2308,7 +2308,7 @@
                 {
                   "id": "autres_1",
                   "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-                  "libelle": "Autres contributions dues par l'employeur",
+                  "libelle": "Autonomie, dialogue social et formation",
                   "base": "300",
                   "taux_pat": "2.416",
                   "montant_pat": "7.25",
@@ -2319,7 +2319,7 @@
                 {
                   "id": "autres_2",
                   "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-                  "libelle": "Autres contributions dues par l'employeur",
+                  "libelle": "Aide au logement (FNAL)",
                   "base": "334.5",
                   "taux_pat": "0.07",
                   "montant_pat": "0.23",
@@ -2330,7 +2330,7 @@
                 {
                   "id": "autres_3",
                   "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-                  "libelle": "Autres contributions dues par l'employeur",
+                  "libelle": "Taxe d'apprentissage",
                   "base": "330",
                   "taux_pat": "0.68",
                   "montant_pat": "2.25",
@@ -2797,7 +2797,7 @@
                   {
                     "id": "autres_1",
                     "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-                    "libelle": "Autres contributions dues par l'employeur",
+                    "libelle": "Autonomie, dialogue social et formation",
                     "base": "300",
                     "taux_pat": "2.416",
                     "montant_pat": "7.25",
@@ -2808,7 +2808,7 @@
                   {
                     "id": "autres_2",
                     "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-                    "libelle": "Autres contributions dues par l'employeur",
+                    "libelle": "Aide au logement (FNAL)",
                     "base": "334.5",
                     "taux_pat": "0.07",
                     "montant_pat": "0.23",
@@ -2819,7 +2819,7 @@
                   {
                     "id": "autres_3",
                     "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-                    "libelle": "Autres contributions dues par l'employeur",
+                    "libelle": "Taxe d'apprentissage",
                     "base": "330",
                     "taux_pat": "0.68",
                     "montant_pat": "2.25",

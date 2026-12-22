@@ -1278,7 +1278,7 @@
   {
    "cle": "lieu_naissance", "bloc": "Naissance et nationalité", "largeur": "demie",
    "exige_par": ["dpae", "dsn"],
-   "libelle": "Lieu de naissance déclaré",   "aide": "24 caractères au plus, ce que la DPAE écrit.",
+   "libelle": "Lieu de naissance déclaré",   "aide": "30 caractères au plus, ce que la DSN écrit ; un nom plus long s'abrège tout seul.",
    "longueur": null,
    "exemple": "",
    "choix": [],

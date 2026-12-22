@@ -1350,7 +1350,7 @@ fn la_fabrique_n_a_ni_decimal_ni_notion_de_la_paie() {
     assert!(fautes.is_empty(), "la fabrique de PDF ne prend ni decimal ni notion de la paie :\n{}", fautes.join("\n"));
 }
 
-/// AUCUNE VALEUR PAR DEFAUT SI ABSENT (`AGENTS.md`, « Un champ facultatif ne s'écrit que s'il est rempli ») : aucune
+/// AUCUNE VALEUR PAR DEFAUT SI ABSENT (`AGENTS.md`, « Un repli est une absence qui devient une valeur ») : aucune
 /// source d'une crate n'ecrit `unwrap_or`, `unwrap_or_default`, `unwrap_or_else`, `map_or` ni `map_or_else`. Une donnee
 /// absente reste vide (l'`Option` se porte) ou se refuse ; une erreur remonte (`?`).
 #[test]

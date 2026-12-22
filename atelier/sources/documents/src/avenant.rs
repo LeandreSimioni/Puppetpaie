@@ -76,7 +76,7 @@ fn case<T: AsRef<str>>(c: &Option<T>, cle: &str) -> R<String> {
 }
 
 /// La forme lisible d'une case de la fiche du salarie si elle est dite, la forme declaree sinon (`case`).
-fn lisible<T: AsRef<str>>(affichage: &Option<String>, c: &Option<T>, cle: &str) -> R<String> {
+pub(crate) fn lisible<T: AsRef<str>>(affichage: &Option<String>, c: &Option<T>, cle: &str) -> R<String> {
     match affichage.remplie() {
         Some(a) => Ok(a.to_string()),
         None => case(c, cle),

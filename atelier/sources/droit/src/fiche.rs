@@ -746,12 +746,38 @@ zone « Prénom du salarié »). Abrégez-le";
 }
 
 texte_borne! {
-    /// LE LIEU DE NAISSANCE DECLARE d'un salarie (la commune ou le pays) : 24 caracteres au plus. La DPAE en ecrit 24
-    /// (L_LIEU_NAISS_SAL, positions 369-392 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 323-332) ; la
-    /// DSN, 30 (S21.G00.30.007, X [1,30] : `logiciel/donnees/formats-dsn-base.json`).
-    pub struct LieuNaissance : AuPlus 24 "caractères" par caracteres, sorte Officiel,
-        "« {texte} » a {n} caractères : un lieu de naissance déclaré en a {max} au plus, ce que la DPAE écrit (norme DPAE \
-v5.3, zone « Lieu de naissance du salarié »). Abrégez-le";
+    /// LE LIEU DE NAISSANCE DECLARE d'un salarie (la commune ou le pays) : 30 caracteres au plus, ce que la DSN en ecrit,
+    /// « en toutes lettres » (S21.G00.30.007, X [1,30] : `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`,
+    /// l. 191-201). La DPAE n'en ecrit que 24 : elle l'abrege elle-meme (`tenu_dans`).
+    pub struct LieuNaissance : AuPlus 30 "caractères" par caracteres, sorte Officiel,
+        "« {texte} » a {n} caractères : un lieu de naissance déclaré en a {max} au plus, ce que la DSN écrit \
+(S21.G00.30.007). Abrégez-le";
+}
+
+impl LieuNaissance {
+    /// LE LIEU QUI TIENT DANS `largeur` CARACTERES, celle d'une zone que la norme fixe (30 en DSN, 24 en DPAE) : `texte`, en
+    /// capitales, entier s'il tient ; sinon SAINT et SAINTE s'y ecrivent ST et STE, comme La Poste les ecrit
+    /// (`atelier/reference/sources/laposte-codes-postaux/`) ; sinon encore, ses `largeur` premiers caracteres, un mot coupe
+    /// compris : c'est souvent le dernier mot qui distingue deux communes voisines (Goudelancourt-lès-Pierrepont,
+    /// Goudelancourt-lès-Berrieux). Aucune des deux normes ne dit comment abreger (INFERENCE).
+    pub fn tenu_dans(texte: &str, largeur: usize) -> String {
+        if caracteres(texte) <= largeur {
+            return texte.to_string();
+        }
+        let separe = |c: char| !c.is_alphanumeric();
+        let abrege: String = texte
+            .split_inclusive(separe)
+            .map(|mot| match mot.trim_end_matches(separe) {
+                nu @ ("SAINT" | "SAINTE") => mot.replacen(nu, if nu == "SAINT" { "ST" } else { "STE" }, 1),
+                _ => mot.to_string(),
+            })
+            .collect();
+        if caracteres(&abrege) <= largeur {
+            return abrege;
+        }
+        let debut: String = abrege.chars().take(largeur).collect();
+        debut.trim_end_matches(separe).to_string()
+    }
 }
 
 texte_borne! {
