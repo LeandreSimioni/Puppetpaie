@@ -18,7 +18,7 @@ use droit::contexte::Contexte;
 use droit::natures::NatureDeContrat;
 use socle::echec::R;
 use socle::grandeurs::Montant;
-use socle::mois::Mois;
+use socle::mois::{Graphie, Mois};
 
 use crate::calcul::Paie;
 use crate::etats::RepriseDeLAnnee;
@@ -31,7 +31,16 @@ const SMIC_MENSUELS: usize = 6;
 pub struct MoisExoneresDeTaxe<'c> {
     ctx: &'c Contexte,
     compagnie: VariablesDeLaCompagnie,
-    decides: RefCell<BTreeMap<Mois, bool>>,
+    decides: RefCell<BTreeMap<Mois, TaxeDuMois>>,
+}
+
+/// LA TAXE D'APPRENTISSAGE D'UN MOIS, telle que les paies du mois d'avant la decident.
+#[derive(Debug, Clone, PartialEq)]
+pub enum TaxeDuMois {
+    Exoneree,
+    Due,
+    /// La compagnie forme un apprenti, et une paie du mois d'avant ne se lit pas : la taxe est comptee, et cette phrase le dit.
+    PasEtablie(String),
 }
 
 impl<'c> MoisExoneresDeTaxe<'c> {
@@ -39,25 +48,43 @@ impl<'c> MoisExoneresDeTaxe<'c> {
         MoisExoneresDeTaxe { ctx, compagnie: variables_de_la_compagnie(&ctx.lu), decides: RefCell::default() }
     }
 
-    /// La compagnie est-elle exoneree de la taxe d'apprentissage pour `mois` ? Une paie du mois d'avant qui ne se lit pas, ou
-    /// dont les pieces reprises taisent le brut, laisse la masse salariale inconnue : l'exoneration n'est pas etablie, la
-    /// taxe reste due.
-    pub fn exoneree(&self, mois: Mois) -> R<bool> {
+    /// La taxe d'apprentissage de `mois`.
+    pub fn taxe(&self, mois: Mois) -> R<TaxeDuMois> {
         if let Some(d) = self.decides.borrow().get(&mois) {
-            return Ok(*d);
+            return Ok(d.clone());
         }
-        let d = self.decider(mois.precedent())?;
-        self.decides.borrow_mut().insert(mois, d);
+        let avant = mois.precedent();
+        let pas_etablie = |pourquoi: &str| {
+            TaxeDuMois::PasEtablie(format!(
+                "La taxe d'apprentissage {} est comptée : une compagnie qui forme un apprenti n'en doit pas si ses salaires {} ne dépassent pas six Smic, mais une paie de ce mois-là ne se lit pas. {}",
+                socle::texte::de(&mois.libelle(Graphie::Accentuee)),
+                socle::texte::de(&avant.libelle(Graphie::Accentuee)),
+                socle::texte::avec_son_point(pourquoi)
+            ))
+        };
+        let d = match self.decider(avant) {
+            Ok(Decision::Exoneree) => TaxeDuMois::Exoneree,
+            Ok(Decision::Due) => TaxeDuMois::Due,
+            Ok(Decision::Inconnue(pourquoi)) => pas_etablie(&pourquoi),
+            Err(e) if e.dit_un_manque() => pas_etablie(&e.phrase),
+            Err(e) => return Err(e),
+        };
+        self.decides.borrow_mut().insert(mois, d.clone());
         Ok(d)
     }
 
-    fn decider(&self, avant: Mois) -> R<bool> {
+    /// La compagnie est-elle exoneree de la taxe d'apprentissage pour `mois` ?
+    pub fn exoneree(&self, mois: Mois) -> R<bool> {
+        Ok(self.taxe(mois)? == TaxeDuMois::Exoneree)
+    }
+
+    fn decider(&self, avant: Mois) -> R<Decision> {
         let ctx = self.ctx;
         let apprenti = |n: Option<NatureDeContrat>| n == Some(NatureDeContrat::Apprentissage);
         // Un contrat d'apprentissage, ou un CDI que sa carte dit commencer par une periode d'apprentissage.
         let d_ici = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(avant)?.iter().any(|o| apprenti(o.carte().nature) || o.carte().fin_d_apprentissage.is_some());
-        if !d_ici && !crate::importe::du_mois(&ctx.lu, avant)?.iter().any(|i| apprenti(i.nature())) {
-            return Ok(false);
+        if !d_ici && !crate::importe::du_mois_un_a_un(&ctx.lu, avant)?.iter().flatten().any(|i| apprenti(i.nature())) {
+            return Ok(Decision::Due);
         }
         // Les departs ne changent ni quels engagements sont valides, ni leur paie ecrite : aucun n'est lu.
         let departs = crate::departs::Departs::default();
@@ -65,8 +92,8 @@ impl<'c> MoisExoneresDeTaxe<'c> {
             Some((_, paies, de_cote)) => (paies, de_cote),
             None => (Vec::new(), Vec::new()),
         };
-        if !de_cote.is_empty() {
-            return Ok(false);
+        if let Some(p) = de_cote.first() {
+            return Ok(Decision::Inconnue(p.phrase()));
         }
         ici.extend(crate::etats::versements_valides_du_mois(ctx, &self.compagnie, avant)?);
         let (ici, reprises, _) = crate::etats::paies_du_mois_de(ctx, avant, None, (ici, Vec::new()), &|i, p| Ok(Ok(RepriseDeLAnnee::lue(ctx, avant, i, p)?)))?;
@@ -82,15 +109,27 @@ impl<'c> MoisExoneresDeTaxe<'c> {
             }
         }
         for r in &reprises {
-            let Some(m) = r.chiffres.assiette_securite_sociale() else { return Ok(false) };
+            let Some(m) = r.chiffres.assiette_securite_sociale() else {
+                return Ok(Decision::Inconnue(format!("Donner le salaire brut de {} : {}", r.qui, crate::importe::OU_DONNER_LE_BRUT)));
+            };
             masse += m;
         }
         if !occupe {
-            return Ok(false);
+            return Ok(Decision::Due);
         }
         let smic = droit::contrat_d_apprentissage::smic_mensuel(ctx.smic(&avant.dernier_jour())?);
-        Ok(masse <= smic.fois(SMIC_MENSUELS))
+        Ok(match masse <= smic.fois(SMIC_MENSUELS) {
+            true => Decision::Exoneree,
+            false => Decision::Due,
+        })
     }
+}
+
+/// Ce que les paies du mois d'avant decident (`MoisExoneresDeTaxe::decider`) ; `Inconnue` dit la paie qui manque.
+enum Decision {
+    Exoneree,
+    Due,
+    Inconnue(String),
 }
 
 /// La remuneration de la paie `p` « telle qu'elle est prise en compte pour la détermination de l'assiette des cotisations

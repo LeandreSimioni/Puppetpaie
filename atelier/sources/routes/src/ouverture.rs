@@ -48,6 +48,8 @@ const AIDES: &[(&str, &str)] = &[
     ("recours", "Pourquoi ce CDD est conclu : la DSN le déclare (motif de recours)."),
     ("annee_d_apprentissage", "L'année de sa formation au premier jour du contrat ; elle avance seule chaque année. Pour une licence professionnelle préparée en un an, la 2e (D. 6222-32)."),
     ("fin_d_apprentissage", "Pour un CDI qui commence par un apprentissage (L. 6222-7) : son dernier jour. Jusque-là il est payé en apprenti, ensuite comme tout CDI. Le contrat est le Cerfa FA13, à envoyer à votre Opco."),
+    ("fin_de_professionnalisation", "Pour un CDI qui commence par une professionnalisation (L. 6325-11) : son dernier jour. Le contrat est un Cerfa, à envoyer à votre Opco."),
+    ("bac_pro", "Son salaire minimum en dépend jusqu'à 26 ans (D. 6325-15) : 55 % du Smic avant 21 ans, 70 % ensuite ; 65 % et 80 % s'il a un bac pro, ou plus."),
     ("diplome_prepare", "Le niveau du diplôme qu'il prépare : la DSN le déclare. Le contrat lui-même est le Cerfa FA13, à remplir et à envoyer à votre Opco."),
     ("periode_essai_jours", "La durée de la période d'essai que le contrat prévoit ; vide : aucune."),
     ("personne_remplacee", "Le contrat d'un remplacement nomme la personne remplacée et sa qualification (L. 1242-12, 1°)."),

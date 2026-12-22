@@ -4,6 +4,7 @@
 
 use std::sync::{Arc, OnceLock};
 
+use crate::alternance::Minimum;
 use crate::source::forme_notee;
 use socle::date::{Anciennete, Jour, Periode};
 use socle::echec::R;
@@ -110,18 +111,12 @@ const HEURES_PAR_SEMAINE: usize = 35;
 const SEMAINES: usize = 52;
 const MOIS: usize = 12;
 
-/// CE QUE LA CARTE DIT DE LA FORMATION D'UN APPRENTI : l'annee du premier jour, le diplome prepare, et le dernier jour de
-/// la periode d'apprentissage d'un CDI. « Lorsqu'il est conclu pour une durée indéterminée, le contrat débute par la période
-/// d'apprentissage, pendant laquelle il est régi par le présent titre. A l'issue de cette période, la relation contractuelle
-/// est régie par les titres II et III du livre II de la première partie » (C. trav. L. 6222-7) ; un contrat a duree limitee
-/// l'est jusqu'a sa fin.
+/// CE QUE LA CARTE DIT DE LA FORMATION D'UN APPRENTI : l'annee du premier jour, et le diplome prepare.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Formation {
     pub annee_au_debut: AnneeDApprentissage,
     pub diplome: DiplomePrepare,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub jusqu_au: Option<Jour>,
 }
 
 /// LE DISPOSITIF QUE LA DSN DECLARE D'UN CONTRAT D'APPRENTISSAGE (S21.G00.40.008, « 64 - Contrat d'apprentissage
@@ -219,20 +214,10 @@ pub fn annee_au(au_debut: AnneeDApprentissage, debut: &Jour, jour: &Jour) -> Ann
     }
 }
 
-/// LE SALAIRE MINIMUM D'UN APPRENTI pour le mois du `jour` : sa part du SMIC, et si le minimum conventionnel de son emploi
-/// vaut quand il est superieur.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Minimum {
-    pub part_du_smic: Taux,
-    pub ou_le_minimum_conventionnel: bool,
-}
-
-/// LE SALAIRE MINIMUM de l'apprenti ne le `naissance`, en annee `annee`, pour la paie du mois du `jour`. Son age est celui
-/// qu'il avait la veille du premier jour du mois : « à compter du premier jour du mois suivant le jour où l'apprenti
-/// atteint dix-huit ans ou vingt et un ans ou vingt-six ans » (D. 6222-31).
-pub fn minimum(naissance: &Jour, annee: AnneeDApprentissage, jour: &Jour) -> R<Minimum> {
+/// LE SALAIRE MINIMUM de l'apprenti de cet `age`, en annee `annee` (`alternance::ContratDAlternance::minimum`). Le minimum
+/// conventionnel de son emploi vaut, pour la meme part, quand il est superieur (D. 6222-26), a partir de vingt et un ans.
+pub(crate) fn minimum(age: Anciennete, annee: AnneeDApprentissage) -> R<Minimum> {
     let regles = regles()?;
-    let age = Anciennete::age(naissance, &jour.mois_civil().precedent().dernier_jour());
     let m = regles
         .minimums
         .iter()
@@ -244,7 +229,12 @@ pub fn minimum(naissance: &Jour, annee: AnneeDApprentissage, jour: &Jour) -> R<M
         AnneeDApprentissage::Deuxieme => deuxieme,
         AnneeDApprentissage::Troisieme => troisieme,
     };
-    Ok(Minimum { part_du_smic, ou_le_minimum_conventionnel: m.ou_le_minimum_conventionnel })
+    Ok(Minimum {
+        part_du_smic,
+        part_du_conventionnel: m.ou_le_minimum_conventionnel.then_some(part_du_smic),
+        pourquoi: "À son âge et dans son année d'apprentissage, le minimum",
+        texte: "D. 6222-26",
+    })
 }
 
 #[cfg(test)]
@@ -276,7 +266,10 @@ mod tests {
     /// qui suit l'anniversaire.
     #[test]
     fn le_minimum_suit_l_age_et_l_annee() {
-        let part = |naissance: &str, annee, au: &str| minimum(&jour(naissance), annee, &jour(au)).unwrap().part_du_smic;
+        let part = |naissance: &str, annee_au_debut, au: &str| {
+            let contrat = crate::alternance::ContratDAlternance::Apprentissage(Formation { annee_au_debut, diplome: DiplomePrepare::Bac });
+            contrat.minimum(&jour(naissance), &jour("2026-09-01"), &jour(au)).unwrap().part_du_smic
+        };
         assert_eq!(part("2007-05-10", AnneeDApprentissage::Premiere, "2026-12-31"), "43".parse().unwrap());
         assert_eq!(part("2008-12-10", AnneeDApprentissage::Premiere, "2026-12-31"), "27".parse().unwrap());
         assert_eq!(part("2008-12-10", AnneeDApprentissage::Premiere, "2027-01-31"), "43".parse().unwrap());

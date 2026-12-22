@@ -1740,8 +1740,8 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
             brouillon.preremplir_le_metier(ctx, mois, m, engagement::carte::niveau_de(o), &qui)?;
         }
     }
-    // Le salaire minimum d'un apprenti, pour une carte qui ne dit pas le sien ; un pre-remplissage, comme les autres.
-    socle::echec::de_cote(brouillon.preremplir_le_salaire_de_l_apprenti(ctx, mois))?;
+    // Le salaire minimum d'un salarie en alternance, pour une carte qui ne dit pas le sien ; un pre-remplissage, comme les autres.
+    socle::echec::de_cote(brouillon.preremplir_le_salaire_de_l_alternance(ctx, mois))?;
     // LA PREMIERE LIGNE NAIT QUAND LA CARTE NOMME SON SALARIE (Leandre, 04/12/2026 : « pas de ligne avant le salarié ») :
     // une carte sans ligne, qui n'est pas au mois, et qui nomme un autre salarie que celui qu'elle portait (`naitra`)
     // prend une ligne de la rubrique de son dernier contrat, sinon de celle qu'elle propose
@@ -3101,7 +3101,7 @@ fn contrat_appelle_en_saisie(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<C
         }
     }
     let Some(n) = e.nature else { return Ok(ContratAppelle::default()) };
-    if n.proprietes()?.modele_contrat().is_none() {
+    if n.proprietes()?.modele_contrat().is_none() || e.commence_par_une_alternance() {
         return Ok(ContratAppelle::default());
     }
     if let Some(d) = debut {
@@ -4887,6 +4887,7 @@ fn carte_lue(
             F::LignesASaisir => engagement::carte::lignes_a_saisir(e),
             F::PrimesEcrites => engagement::carte::primes_ecrites(e),
             F::PeriodeDApprentissage => e.fin_d_apprentissage.is_some(),
+            F::PeriodeDeProfessionnalisation => e.fin_de_professionnalisation.is_some(),
         })
     };
     let cases = engagement::carte::CarteValide::cases_ouvertes(n, &vrai)?;

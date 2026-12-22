@@ -1053,10 +1053,13 @@ lisent au-dessus du type, dans le code.
 | taxe sur les salaires | `droit::forme_bareme::TaxeSurLesSalaires` | `droit/src/forme_bareme.rs` |
 | année d'apprentissage | `droit::contrat_d_apprentissage::AnneeDApprentissage` | `droit/src/contrat_d_apprentissage.rs` |
 | niveau du diplôme préparé (S21.G00.30.025) | `droit::contrat_d_apprentissage::DiplomePrepare` | `droit/src/contrat_d_apprentissage.rs` |
-| formation d'un apprenti (année, diplôme, fin de la période d'un CDI) | `droit::contrat_d_apprentissage::Formation` | `droit/src/contrat_d_apprentissage.rs` |
+| formation d'un apprenti (année, diplôme) | `droit::contrat_d_apprentissage::Formation` | `droit/src/contrat_d_apprentissage.rs` |
 | exonération d'un apprenti sur une paie | `droit::contrat_d_apprentissage::Exoneration` | `droit/src/contrat_d_apprentissage.rs` |
-| salaire minimum d'un apprenti | `droit::contrat_d_apprentissage::Minimum` | `droit/src/contrat_d_apprentissage.rs` |
+| salaire minimum d'un salarié en alternance | `droit::alternance::Minimum` | `droit/src/alternance.rs` |
+| alternance que dit une carte (contrat, fin de sa période dans un CDI) | `droit::alternance::Alternance` | `droit/src/alternance.rs` |
+| contrat d'alternance : apprentissage ou professionnalisation | `droit::alternance::ContratDAlternance` | `droit/src/alternance.rs` |
 | mois où un employeur d'apprenti est exonéré de la taxe d'apprentissage | `engagement::taxe_apprentissage::MoisExoneresDeTaxe` | `engagement/src/taxe_apprentissage.rs` |
+| taxe d'apprentissage d'un mois : exonérée, due, pas établie (et pourquoi) | `engagement::taxe_apprentissage::TaxeDuMois` | `engagement/src/taxe_apprentissage.rs` |
 | taxe d'apprentissage en Alsace-Moselle | `droit::forme_bareme::TaxeApprentissageAlsaceMoselle` | `droit/src/forme_bareme.rs` |
 | limite de l'abattement de la CSG | `droit::forme_bareme::LimiteDeLAbattementCsg` | `droit/src/forme_bareme.rs` |
 | régularisation du plafond | `droit::forme_bareme::RegularisationDuPlafond` | `droit/src/forme_bareme.rs` |

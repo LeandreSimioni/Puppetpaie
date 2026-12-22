@@ -707,7 +707,7 @@ impl Forme {
     pub const fn de_la_case(c: engagement::saisie::Champ) -> Forme {
         use engagement::saisie::Champ as C;
         match c {
-            C::Debut | C::Fin | C::DatePaiement | C::NotificationRupture | C::EngagementLicenciement | C::SignatureConvention | C::DernierJourPaye | C::DateModification | C::CongeParentalPartiel | C::FinDApprentissage => Forme::Date,
+            C::Debut | C::Fin | C::DatePaiement | C::NotificationRupture | C::EngagementLicenciement | C::SignatureConvention | C::DernierJourPaye | C::DateModification | C::CongeParentalPartiel | C::FinDApprentissage | C::FinDeProfessionnalisation => Forme::Date,
             C::QuotiteContrat
             | C::QuotiteReference
             | C::PeriodeEssaiJours
@@ -718,7 +718,7 @@ impl Forme {
             | C::PreavisMois
             | C::JoursContrat => Forme::Nombre,
             C::SalaireMensuel | C::IndemniteLicenciement | C::SalaireReconstitue => Forme::Montant,
-            C::FauteGrave | C::EnDroitALaRetraite | C::PreavisNonEffectue | C::PrecariteDue | C::Importe => Forme::OuiNon,
+            C::FauteGrave | C::EnDroitALaRetraite | C::PreavisNonEffectue | C::PrecariteDue | C::BacPro | C::Importe => Forme::OuiNon,
             C::Salarie | C::Spectacle | C::Etablissement | C::Metier | C::Niveau | C::MotifRupture | C::Transaction | C::ModeleContrat | C::Nature | C::MotifRecours | C::AnneeDApprentissage | C::DiplomePrepare => {
                 Forme::ChoixRendu
             }

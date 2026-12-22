@@ -557,6 +557,9 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     crate::mois::refuser_si_clos(ctx, mois)?;
     pas_avant(ctx, mois)?;
     let mut avertissements: Vec<Avis> = Vec::new();
+    if let engagement::taxe_apprentissage::TaxeDuMois::PasEtablie(phrase) = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx).taxe(mois)? {
+        avertissements.push(avertissement(phrase));
+    }
 
     // RIEN NE PART D'UN ENGAGEMENT EN SAISIE : la DSN declare les engagements valides du mois.
     let valides = engagement::etats::valides_du_mois(ctx, le_mois)?;

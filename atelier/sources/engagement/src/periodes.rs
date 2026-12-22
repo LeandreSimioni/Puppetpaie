@@ -29,7 +29,7 @@ fn jour_de_l_avenant(eng: &Engagement) -> R<Option<Jour>> {
 /// tenant, un contrat d'usage, ou un calcul qui est deja une periode elementaire. Un contrat paye au mois se coupe aux
 /// jours ou sa fiche change une valeur qui choisit la pile ou que le bloc 40 porte avec une rubrique en bloc 41
 /// (`emplois::jours_de_changement`), et au jour de l'avenant que la saisie date en cours de mois avec ses termes
-/// d'avant (`jour_de_l_avenant`), et au lendemain de la periode d'apprentissage d'un CDI.
+/// d'avant (`jour_de_l_avenant`), et au lendemain de l'alternance par laquelle commence un CDI.
 pub(crate) fn bornes(ctx: &Contexte, eng: &Engagement) -> R<Vec<Periode>> {
     let payee = eng.periode_payee()?;
     if eng.periode.is_some() || !eng.nat()?.mensuelle() {
@@ -37,8 +37,8 @@ pub(crate) fn bornes(ctx: &Contexte, eng: &Engagement) -> R<Vec<Periode>> {
     }
     let mut jours = jours_de_la_fiche(ctx, &eng.salarie, &payee)?;
     jours.extend(jour_de_l_avenant(eng)?);
-    // La fin de la periode d'apprentissage d'un CDI (C. trav. L. 6222-7) : le lendemain, il cotise comme un autre.
-    if let Some(fin) = eng.apprentissage.as_ref().and_then(|f| f.jusqu_au) {
+    // La fin de l'alternance d'un CDI (C. trav. L. 6222-7, L. 6325-11) : le lendemain, il est paye comme un autre.
+    if let Some(fin) = eng.alternance.as_ref().and_then(|a| a.jusqu_au) {
         jours.push(fin.apres(socle::date::Duree::jours(1))?);
     }
     droit::periodes::decouper(payee, jours)
@@ -71,7 +71,7 @@ pub(crate) fn engagements_des_periodes(ctx: &Contexte, eng: &Engagement, bornes:
             let autres: Vec<String> = eng.lignes.iter().filter(|l| regles.de(l.rubrique()) != crate::conges::MOIS_PAYE).map(|l| l.rubrique().to_string()).collect();
             return Err(socle::refus!(
                 "{} : la paie de ce mois se decoupe en periodes elementaires (un changement de statut, de categorie ou de \
-duree du travail, ou la fin d'une periode d'apprentissage, le {}), et elle porte {} en plus du salaire mensuel. A quelle periode une telle ligne se rattache (avant \
+duree du travail, ou la fin d'un apprentissage ou d'une professionnalisation, le {}), et elle porte {} en plus du salaire mensuel. A quelle periode une telle ligne se rattache (avant \
 le changement, apres, ou les deux) ne se lit nulle part dans la saisie, et le logiciel ne decoupe encore que le salaire \
 mensuel. Refus : la reporter sur le mois suivant, ou dater le changement au premier jour d'un mois.",
                 eng.qui(),

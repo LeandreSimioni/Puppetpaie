@@ -567,6 +567,8 @@ fn terme_nomme(terme: Champ) -> (&'static str, &'static str) {
         Champ::AnneeDApprentissage => ("Année d'apprentissage", "l'année d'apprentissage"),
         Champ::DiplomePrepare => ("Diplôme préparé", "le diplôme préparé"),
         Champ::FinDApprentissage => ("Période d'apprentissage", "la fin de la période d'apprentissage"),
+        Champ::FinDeProfessionnalisation => ("Professionnalisation", "la fin de la professionnalisation"),
+        Champ::BacPro => ("Diplôme du salarié", "le diplôme du salarié"),
         Champ::Lieu => ("Lieu de travail", "le lieu de travail"),
         Champ::Spectacle => ("Spectacle", "le spectacle"),
         _ => ("Clause du contrat", "une clause du contrat"),

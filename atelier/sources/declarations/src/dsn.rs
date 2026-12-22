@@ -2361,8 +2361,8 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     f.add(droit::rubrique!("S21.G00.40.005"), complement.as_str());
     f.add_case(droit::rubrique!("S21.G00.40.006"), &s.emploi, "emploi")?;
     f.add_opt(droit::rubrique!("S21.G00.40.007"), nat.code(droit::rubrique!("S21.G00.40.007")))?;
-    match e.formation_en_cours()? {
-        Some(_) => f.ecrire_code(droit::contrat_d_apprentissage::dispositif(compagnie.effectifs.onze(e.contrat().debut().annee())))?,
+    match e.alternance_en_cours()? {
+        Some(a) => f.ecrire_code(a.dispositif(compagnie.effectifs.onze(e.contrat().debut().annee())))?,
         None => f.add_opt(droit::rubrique!("S21.G00.40.008"), nat.code(droit::rubrique!("S21.G00.40.008")))?,
     }
     f.add_opt(droit::rubrique!("S21.G00.40.009"), e.numero.clone())?;
@@ -3555,8 +3555,9 @@ pub fn versement_ecrit(ctx: &Contexte, p: &Paie, mois: Mois) -> R<VersementEcrit
     let ent = &ctx.entreprise;
     let nic = bareme::etablissement_de(ent, &p.salarie)?;
     let orgs = mur::organismes(ctx)?;
-    let bar = bar_du(ctx, &orgs, &nic, mois)?;
-    let mut bar_de = |m: Mois| -> R<std::sync::Arc<BaremeDuMois>> { Ok(std::sync::Arc::new(bar_du(ctx, &orgs, &nic, m)?)) };
+    let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
+    let bar = bar_du(ctx, &orgs, &nic, mois, &exoneres)?;
+    let mut bar_de = |m: Mois| -> R<std::sync::Arc<BaremeDuMois>> { Ok(std::sync::Arc::new(bar_du(ctx, &orgs, &nic, m, &exoneres)?)) };
     let mut f = Fichier::en_norme(crate::norme::de_la_mensuelle(mois)?);
     if let Some(numero) = &p.engagement.numero {
         f.add(droit::rubrique!("S21.G00.40.009"), numero);
@@ -5364,14 +5365,14 @@ pub fn paies_declarees_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
 /// LES ASSIETTES DES CTP `codes` que le bordereau Urssaf de `mois` porte pour l'etablissement `nic` sur les paies
 /// `paies`, une par code, tirees par la fonction qui ecrit le bordereau de la DSN (`lignes_bordereau`) : la taxe
 /// d'apprentissage (992, 993) que lisent le solde d'avril et la contribution supplementaire de mars (`csa`).
-pub fn assiettes_des_ctp(ctx: &Contexte, paies: &[Paie], mois: Mois, nic: &Nic, codes: &[CodeCtp]) -> R<Vec<Montant>> {
+fn assiettes_des_ctp(ctx: &Contexte, paies: &[Paie], mois: Mois, nic: &Nic, codes: &[CodeCtp], exoneres: &engagement::taxe_apprentissage::MoisExoneresDeTaxe) -> R<Vec<Montant>> {
     if paies.is_empty() {
         return Ok(vec![Montant::ZERO; codes.len()]);
     }
     let ctx = &ctx.du_mois(mois)?;
     let ent = &ctx.entreprise;
     let orgs = mur::organismes(ctx)?;
-    let bar = bar_du(ctx, &orgs, nic, mois)?;
+    let bar = bar_du(ctx, &orgs, nic, mois, exoneres)?;
     let refs: Vec<&Paie> = paies.iter().flat_map(|p| p.elementaires()).collect();
     let lignes = lignes_bordereau(&refs, &orgs, ent, nic, &bar, None, None, None, mois, &Seuils::du_mois(ctx, mois)?)?;
     Ok(codes.iter().map(|c| lignes.iter().filter(|l| l.code == *c).filter_map(|l| l.assiette).fold(Montant::ZERO, |a, m| a + m)).collect())
@@ -5448,14 +5449,19 @@ pub fn assiettes_de_l_annee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     // Le socle de l'annee, lu une fois, et la majoration de chaque (nature, caisse) qu'une reprise lit.
     let mut socle_an: Option<std::sync::Arc<Pile>> = None;
     let mut majorations: Vec<((droit::natures::NatureDeContrat, bool), socle::grandeurs::Coefficient)> = Vec::new();
+    let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
     for MoisDeLAnnee { mois, validees, reprises, de_cote: _ } in paies_de_l_annee(ctx, compagnie, annee, nic, None, departs)? {
-        for (t, a) in total.iter_mut().zip(assiettes_des_ctp(ctx, &validees, mois, nic, codes)?) {
+        for (t, a) in total.iter_mut().zip(assiettes_des_ctp(ctx, &validees, mois, nic, codes, &exoneres)?) {
             *t += a;
         }
         // Les reprises de `nic` : la zone de l'etablissement `nic` choisit le CTP, comme son bordereau
         // (`lignes_bordereau`).
         let mut assiettes: Vec<Montant> = Vec::new();
         for r in &reprises {
+            // Un mois exonere ne declare pas de taxe : sa DSN ne dit aucune assiette, et le solde n'en compte pas.
+            if r.chiffres.assiette_taxe_apprentissage.is_none() && exoneres.exoneree(mois)? {
+                continue;
+            }
             assiettes.push(assiette_ta_d_une_reprise(ctx, r, &mut socle_an, &mut majorations)?);
         }
         if !assiettes.is_empty() {
@@ -5799,7 +5805,7 @@ fn mois_corriges(corrections: &[&Regularisation], ent: &ChampsEntreprise, orgs: 
 /// de ce mois telle que la version sur laquelle elle est partie l'a ecrite (`engagement::etats::paie_declaree`) ; son
 /// bloc 40 s'ecrit comme il s'est ecrit ce mois-la, de la fiche du salarie telle que ce calcul l'a lue. `etats` : les
 /// engagements de `mois` ; `None` : rien de declare.
-fn bloc_40_declare(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie, mois: Mois, etats: &[engagement::etats::Etat], departs: &engagement::departs::Departs, orgs: &Organismes) -> R<Option<crate::changements_contrat::Declare>> {
+fn bloc_40_declare(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie, mois: Mois, etats: &[engagement::etats::Etat], departs: &engagement::departs::Departs, orgs: &Organismes, exoneres: &engagement::taxe_apprentissage::MoisExoneresDeTaxe) -> R<Option<crate::changements_contrat::Declare>> {
     // Un contrat sans numero n'a rien declare : le numero est la cle de ce qui est parti.
     let Some(numero) = p.engagement.numero.clone() else { return Ok(None) };
     let cle = cle_salarie(p);
@@ -5825,7 +5831,7 @@ fn bloc_40_declare(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie,
                 }
             }
             let nic = bareme::etablissement_de(&ctx_m.entreprise, &declaree.salarie)?;
-            let bar = bar_du(&ctx_m, orgs, &nic, m)?;
+            let bar = bar_du(&ctx_m, orgs, &nic, m, exoneres)?;
             let mut ent = ctx_m.entreprise.clone();
             ent.licence_spectacle = ctx.licence(&m.premier_jour());
             let ent_e = bareme::fiche_de_l_etablissement(&ent, &nic)?;
@@ -5844,13 +5850,13 @@ fn bloc_40_declare(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie,
 /// Le bareme d'un mois pour l'etablissement, avec ses contributions. Une seule fiche : celle du contexte du mois
 /// (`Contexte::du_mois`, lue au dernier jour), que le reste de la DSN de ce mois lit (bloc 11, son NIC, le bordereau) ;
 /// la pile (son empilement, son etablissement) et la CASC la lisent toutes deux. Les taux dates se lisent au premier
-/// du mois.
-pub fn bar_du(ctx: &Contexte, orgs: &Organismes, nic: &Nic, m: Mois) -> R<BaremeDuMois> {
+/// du mois. `exoneres` : les mois sans taxe d'apprentissage, decides une fois par geste.
+pub fn bar_du(ctx: &Contexte, orgs: &Organismes, nic: &Nic, m: Mois, exoneres: &engagement::taxe_apprentissage::MoisExoneresDeTaxe) -> R<BaremeDuMois> {
     let lue = ctx.entreprise_lue(&m.dernier_jour())?;
     let pile = bareme_du_nic(ctx, &lue, nic, m)?;
     let mut bar = BaremeDuMois::nouveau(pile, lue);
     bar.contributions_du_mois = contributions_dsn(ctx, orgs, m, &bar)?;
-    bar.taxe_apprentissage_exoneree = !taxe_apprentissage_non_due_du_mois(&bar.entreprise.fiche, m)? && engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx).exoneree(m)?;
+    bar.taxe_apprentissage_exoneree = !taxe_apprentissage_non_due_du_mois(&bar.entreprise.fiche, m)? && exoneres.exoneree(m)?;
     Ok(bar)
 }
 
@@ -6085,11 +6091,12 @@ par periode, n'est pas faite par le logiciel. Rien n'est ecrit.",
     let fin_m = mois.dernier_jour();
     let periode_du_mois = Periode::du_mois(mois);
     let mut bars: HashMap<Mois, std::sync::Arc<BaremeDuMois>> = HashMap::new();
+    let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
     let mut bar_de = |m: Mois| -> R<std::sync::Arc<BaremeDuMois>> {
         if let Some(b) = bars.get(&m) {
             return Ok(b.clone());
         }
-        let b = std::sync::Arc::new(bar_du(ctx, &orgs, &nic, m)?);
+        let b = std::sync::Arc::new(bar_du(ctx, &orgs, &nic, m, &exoneres)?);
         bars.insert(m, b.clone());
         Ok(b)
     };
@@ -6646,7 +6653,7 @@ certificat de conformite du depot precedent.",
             // Ce qui a change depuis la derniere DSN deposee du contrat, et ce que ses regularisations corrigent des mois
             // deja declares : les blocs S21.G00.41, sous son bloc 40.
             let siennes: Vec<&Regularisation> = corrections.iter().copied().filter(|r| r.apres.engagement.numero == p.engagement.numero).collect();
-            let declare = bloc_40_declare(ctx, compagnie, p, mois, &etats_du_mois, departs, &orgs)?;
+            let declare = bloc_40_declare(ctx, compagnie, p, mois, &etats_du_mois, departs, &orgs, &exoneres)?;
             let corriges = mois_corriges(&siennes, &ent_e, &orgs, &mut bar_de)?;
             crate::changements_contrat::poser(&mut f, debut_bloc, ctx, p, mois, &nics_courant_d_abord, declare.as_ref(), &corriges)?;
             // Les adhesions des mois que ses regularisations corrigent, que ce mois ne rattache plus au contrat.

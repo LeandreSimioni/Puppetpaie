@@ -350,7 +350,7 @@ pub fn signe_ailleurs(ctx: &Contexte, o: &Objet) -> R<bool> {
     let nat = c.nature_lue()?;
     let salarie = c.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
     // Un engagement sans debut n'a pas de contrat.
-    let signe = crate::debut_brut(&o.brut).map(|debut| crate::signe_ailleurs_de(&ctx.lu, &nat, salarie, debut, c.numero.as_ref(), o.fichier));
+    let signe = crate::debut_brut(&o.brut).map(|debut| crate::signe_ailleurs_de(&ctx.lu, &nat, salarie, debut, c.numero.as_ref(), o.fichier, c.commence_par_une_alternance()));
     Ok(signe.transpose()?.is_some_and(|oui| oui))
 }
 
@@ -4533,9 +4533,9 @@ pub fn non_actifs_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<NonActif>> {
 /// les marqueurs du modele de contrat (`donnees/modeles/` : `contrat.periode_essai`, `contrat.personne_remplacee`,
 /// `contrat.clauses_particulieres` compris) ; les lignes d'un contrat paye au mois se composent chaque mois et ne sont
 /// pas des clauses.
-pub(crate) const CLAUSES: [Champ; 22] = [
+pub(crate) const CLAUSES: [Champ; 24] = [
     Champ::Salarie, Champ::Spectacle, Champ::Debut, Champ::Fin, Champ::Numero, Champ::Lignes, Champ::Lieu, Champ::Nature,
-    Champ::MotifRecours, Champ::AnneeDApprentissage, Champ::DiplomePrepare, Champ::FinDApprentissage, Champ::QuotiteContrat, Champ::QuotiteReference, Champ::ModaliteTempsTravail, Champ::SalaireMensuel,
+    Champ::MotifRecours, Champ::AnneeDApprentissage, Champ::DiplomePrepare, Champ::FinDApprentissage, Champ::FinDeProfessionnalisation, Champ::BacPro, Champ::QuotiteContrat, Champ::QuotiteReference, Champ::ModaliteTempsTravail, Champ::SalaireMensuel,
     Champ::Emploi, Champ::Metier, Champ::Statut, Champ::PeriodeEssaiJours, Champ::PersonneRemplacee, Champ::ClausesParticulieres,
 ];
 

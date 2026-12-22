@@ -2020,9 +2020,6 @@ pub fn bareme_retraite_t1(bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuCont
             Some(l) if matches!(l.base, Some(Assiette::T1Mensuelle | Assiette::T1MensuelleX115)) => {}
             _ => return Ok(bar),
         }
-        if !ent.idcc.est_dite() && !ent.premiere_embauche.est_dite() {
-            return Ok(bar);
-        }
         let (_, part_sal) = repartition_t1(&bar, ent, ColonneDeRepartition::Permanent)?;
         let (p, s) = parts_t1(rep.taux_droit_commun, part_sal);
         return poser_t1(bar, p, s);

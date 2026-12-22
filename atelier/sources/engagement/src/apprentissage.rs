@@ -115,34 +115,47 @@ pub(crate) fn non_imposable(ctx: &Contexte, net: Montant, mois: Mois, deja: impl
     Ok(net.min((annuel - deja()?).max(Montant::ZERO)))
 }
 
-/// Le minimum d'un contrat (`minimum`).
+/// Le minimum d'un contrat d'alternance (`minimum`).
 pub(crate) enum MinimumDuContrat {
-    PasUnApprenti,
+    SansAlternance,
+    /// L'alternance finit dans ce mois : chaque periode se juge pour elle (`Paie::elementaires`), le mois entier non.
+    FinDansLeMois,
     /// Son minimum depend de son age, et sa fiche ne dit pas sa naissance.
     NaissanceInconnue,
-    DeLApprenti(regles::Minimum),
+    DeLAlternance(droit::alternance::Minimum),
 }
 
-/// LE MINIMUM DE LA PAIE `eng`, d'un salarie ne le `naissance`. L'annee d'apprentissage est celle du premier jour paye : un
-/// mois ou elle change n'est pas juge au taux de l'annee qui commence.
+/// LE MINIMUM DE LA PAIE `eng`, d'un salarie ne le `naissance`, en apprentissage ou en professionnalisation. L'annee
+/// d'apprentissage est celle du premier jour paye : un mois ou elle change n'est pas juge au taux de l'annee qui commence.
 pub(crate) fn minimum(eng: &Engagement, naissance: Option<&Jour>) -> R<MinimumDuContrat> {
-    let Some(f) = eng.formation_en_cours()? else { return Ok(MinimumDuContrat::PasUnApprenti) };
+    let payee = eng.periode_payee()?;
+    if eng.alternance_finie_le().is_some_and(|f| payee.debut() <= f && f < payee.fin()) {
+        return Ok(MinimumDuContrat::FinDansLeMois);
+    }
+    let Some(contrat) = eng.alternance_en_cours()? else { return Ok(MinimumDuContrat::SansAlternance) };
     let Some(naissance) = naissance else { return Ok(MinimumDuContrat::NaissanceInconnue) };
-    let premier = eng.periode_payee()?.debut();
-    regles::minimum(naissance, regles::annee_au(f.annee_au_debut, &eng.contrat().debut(), &premier), &premier).map(MinimumDuContrat::DeLApprenti)
+    contrat.minimum(naissance, &eng.contrat().debut(), &payee.debut()).map(MinimumDuContrat::DeLAlternance)
 }
 
-/// LE SALAIRE MENSUEL MINIMUM QUE LA CARTE D'UN APPRENTI PREND quand elle ne dit pas encore le sien : sa part du SMIC, pour
-/// les heures par mois du contrat, au dernier jour de `mois`. `None` : ce n'est pas un apprentissage, ou il manque son
-/// annee, son debut, ses heures ou la naissance du salarie. Le minimum de la convention, quand il vaut (vingt et un ans), se
-/// dit sur la carte (`minima::avertissements`).
+/// LE SALAIRE MENSUEL MINIMUM QUE PREND LA CARTE D'UN SALARIE EN ALTERNANCE qui ne dit pas encore le sien : sa part du SMIC,
+/// pour les heures par mois du contrat, au dernier jour de `mois`. `None` : elle n'en dit pas une en cours, ou il manque son
+/// annee, son debut, ses heures ou la naissance du salarie. Le minimum de la convention, quand il vaut, se dit sur la carte
+/// (`minima::avertissements`).
 pub fn salaire_minimum(ctx: &Contexte, c: &Carte, mois: Mois) -> R<Option<MontantUnitaire>> {
-    let (Some(annee), Some(debut), Some(heures), Some(salarie)) = (c.annee_d_apprentissage, c.debut, c.quotite_contrat, &c.salarie) else { return Ok(None) };
-    let Some(naissance) = ctx.fiche_de(salarie)?.date_naissance.dite().copied() else { return Ok(None) };
+    use droit::alternance::ContratDAlternance as C;
+    use droit::natures::NatureDeContrat as N;
     let jour = mois.dernier_jour();
-    if c.fin_d_apprentissage.is_some_and(|f| f < jour) {
+    let en_cours = |fin: Option<Jour>| fin.is_some_and(|f| f >= jour);
+    let contrat = if c.nature == Some(N::Apprentissage) || (c.nature == Some(N::Cdi) && en_cours(c.fin_d_apprentissage)) {
+        let (Some(annee_au_debut), Some(diplome)) = (c.annee_d_apprentissage, c.diplome_prepare) else { return Ok(None) };
+        C::Apprentissage(regles::Formation { annee_au_debut, diplome })
+    } else if c.nature == Some(N::Professionnalisation) || (c.nature == Some(N::Cdi) && en_cours(c.fin_de_professionnalisation)) {
+        C::Professionnalisation { bac_pro: c.bac_pro == Some(true) }
+    } else {
         return Ok(None);
-    }
-    let part = regles::minimum(&naissance, regles::annee_au(annee, &debut, &jour), &jour)?.part_du_smic;
+    };
+    let (Some(debut), Some(heures), Some(salarie)) = (c.debut, c.quotite_contrat, &c.salarie) else { return Ok(None) };
+    let Some(naissance) = ctx.fiche_de(salarie)?.date_naissance.dite().copied() else { return Ok(None) };
+    let part = contrat.minimum(&naissance, &debut, &jour)?.part_du_smic;
     Ok(Some((heures * ctx.smic(&jour)?).fois_taux(part).au_centime().pour_une_unite()))
 }

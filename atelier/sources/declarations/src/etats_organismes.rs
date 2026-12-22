@@ -160,6 +160,9 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut sans_bulletin: BTreeSet<Mois> = BTreeSet::new();
     for m in p.mois.clone() {
         let Some(orgs) = &orgs else { break };
+        if let engagement::taxe_apprentissage::TaxeDuMois::PasEtablie(phrase) = exoneres.taxe(m)? {
+            avert.push(phrase);
+        }
         for paie in lecture.paies(m)?.iter() {
             if paie.importee().is_some() && paie.cotisations().is_empty() {
                 sans_bulletin.insert(m);
@@ -536,6 +539,7 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut avert = Vec::new();
     let (taux, plancher, plafond) = (fp.taux, fp.plancher, fp.plafond);
     let mut par_an: Vec<(Annee, usize, Montant)> = Vec::new();
+    let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
     let orgs = mur::organismes(ctx).map_err(|e| e.reclasser(Classe::Refuse))?;
     let (des_mois, non_rangees) = paies_des_mois(ctx, &p, &mut avert, d)?;
     // UNE ANNEE DONT UNE PAIE EST MISE DE COTE (`engagement::etats::PaieDeCote`, dite dans `avert`) : sa tranche A ne se
@@ -564,7 +568,7 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 &ctx_d_origine
             };
             let nic = droit::bareme::etablissement_de(&ctx_p.entreprise, q.salarie()).map_err(|e| e.reclasser(Classe::Refuse))?;
-            let bar = crate::dsn::bar_du(ctx_p, &orgs, &nic, periode).map_err(|e| e.reclasser(Classe::Refuse))?;
+            let bar = crate::dsn::bar_du(ctx_p, &orgs, &nic, periode, &exoneres).map_err(|e| e.reclasser(Classe::Refuse))?;
             let plafonnee = droit::base_assujettie::BaseAssujettie::BrutePlafonnee;
             match q {
                 engagement::etats::PaieDuMois::Validee(v) => {

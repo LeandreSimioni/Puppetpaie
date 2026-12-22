@@ -962,11 +962,12 @@ pub enum NatureDeContrat {
     Cdi,
     Cdd,
     Apprentissage,
+    Professionnalisation,
 }
 
 impl NatureDeContrat {
-    pub const TOUTES: [NatureDeContrat; 4] =
-        [NatureDeContrat::CdduSpectacle, NatureDeContrat::Cdi, NatureDeContrat::Cdd, NatureDeContrat::Apprentissage];
+    pub const TOUTES: [NatureDeContrat; 5] =
+        [NatureDeContrat::CdduSpectacle, NatureDeContrat::Cdi, NatureDeContrat::Cdd, NatureDeContrat::Apprentissage, NatureDeContrat::Professionnalisation];
 
     /// Sa cle, le seul endroit ou elle s'ecrit.
     pub fn cle(self) -> &'static str {
@@ -975,6 +976,7 @@ impl NatureDeContrat {
             NatureDeContrat::Cdi => "cdi",
             NatureDeContrat::Cdd => "cdd",
             NatureDeContrat::Apprentissage => "apprentissage",
+            NatureDeContrat::Professionnalisation => "professionnalisation",
         }
     }
 
@@ -1997,7 +1999,7 @@ struct ArtisteNonCadre {
 /// categories d'emploi.
 struct Contrats {
     natures: Arc<Vec<Arc<Nature>>>,
-    par_nature: [Arc<Nature>; 4],
+    par_nature: [Arc<Nature>; 5],
     categories: CategoriesDEmploi,
 }
 
@@ -2019,7 +2021,7 @@ fn lu() -> R<Arc<Contrats>> {
                 None => Err(socle::echec::a_la_cle(ILLISIBLE, "natures", format!("la nature {} n'y est pas", n))),
             }
         };
-        let par_nature = [de(NatureDeContrat::TOUTES[0])?, de(NatureDeContrat::TOUTES[1])?, de(NatureDeContrat::TOUTES[2])?, de(NatureDeContrat::TOUTES[3])?];
+        let par_nature = [de(NatureDeContrat::TOUTES[0])?, de(NatureDeContrat::TOUTES[1])?, de(NatureDeContrat::TOUTES[2])?, de(NatureDeContrat::TOUTES[3])?, de(NatureDeContrat::TOUTES[4])?];
         Ok(Contrats { natures: Arc::new(natures), par_nature, categories: f.categories_d_emploi })
     })
 }
@@ -2075,7 +2077,7 @@ mod tests {
     #[test]
     fn la_nature_fixe_999spt_pour_les_permanents_seulement() {
         const CODE_EMPLOI: RubriqueDeLaNorme = RubriqueDeLaNorme::du_moteur("S21.G00.40.005");
-        for n in [NatureDeContrat::Cdi, NatureDeContrat::Cdd, NatureDeContrat::Apprentissage] {
+        for n in [NatureDeContrat::Cdi, NatureDeContrat::Cdd, NatureDeContrat::Apprentissage, NatureDeContrat::Professionnalisation] {
             assert_eq!(n.proprietes().unwrap().code(CODE_EMPLOI).as_deref(), Some("999SPT"), "{}", n);
         }
         assert_eq!(NatureDeContrat::CdduSpectacle.proprietes().unwrap().code(CODE_EMPLOI), None);

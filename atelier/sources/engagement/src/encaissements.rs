@@ -198,12 +198,13 @@ impl PaieDuMois {
             periode: e.periode_payee()?,
         };
         let rg = self.validee().and_then(|v| v.reduction_generale.as_ref());
-        let sans_la_taxe = self.validee().is_some() && exoneres.exoneree(e.mois)?;
         let mut out = Vec::new();
-        for (l, rg) in self.cotisations().into_iter().map(|l| (l, rg)).chain(self.cotisations_des_rappels().into_iter().map(|l| (l, None))) {
+        // Un rappel de salaire cotise au mois qu'il corrige : c'est ce mois-la qui est exonere, comme dans la DSN.
+        let des_rappels = self.rappels().iter().flat_map(|r| r.lignes.iter().map(|l| (CotisationDuMois::Calculee(l), None, r.mois_rappele)));
+        for (l, rg, mois) in self.cotisations().into_iter().map(|l| (l, rg, e.mois)).chain(des_rappels) {
             let cle = l.cotisation();
-            if let (true, Some(pile), Some(RegroupementDeComparaison::Cotisation(id))) = (sans_la_taxe, &pile, &cle) {
-                if pile.rubrique(id).is_some_and(|r| r.taxe_apprentissage == Some(true)) {
+            if let (Some(_), Some(pile), Some(RegroupementDeComparaison::Cotisation(id))) = (self.validee(), &pile, &cle) {
+                if pile.rubrique(id).is_some_and(|r| r.taxe_apprentissage == Some(true)) && exoneres.exoneree(mois)? {
                     continue;
                 }
             }
@@ -498,11 +499,12 @@ impl Lecture<'_> {
     /// L'EXONERATION D'UN APPRENTI de la paie `p`, sa ligne `l`, ventilee entre les organismes des cotisations qu'elle allege
     /// (`apprentissage::parts_exonerees`). La ligne d'un rappel de salaire n'est pas celle de la paie : elle est a repartir.
     fn de_l_exoneration(&self, pile: &Pile, p: &Paie, l: &CotisationDuMois) -> R<Vec<PartEncaissee>> {
-        let exonere = match p.bases.get(&Assiette::ApprentiExonere) {
-            Some(b) => b.en_euros(Assiette::ApprentiExonere)?,
-            None => return Err(socle::echec::paie_illisible(Assiette::ApprentiExonere.nom())),
-        };
-        let siennes = crate::apprentissage::parts_exonerees(&p.lignes, exonere)?;
+        // Un mois coupe (la fin d'une periode d'apprentissage) : chaque periode arrondit les siennes.
+        let mut siennes = Vec::new();
+        for e in p.elementaires().into_iter().filter(|e| e.ligne(&crate::apprentissage::EXONERATION).is_some()) {
+            let Some(b) = e.bases.get(&Assiette::ApprentiExonere) else { return Err(socle::echec::paie_illisible(Assiette::ApprentiExonere.nom())) };
+            siennes.extend(crate::apprentissage::parts_exonerees(&e.lignes, b.en_euros(Assiette::ApprentiExonere)?)?);
+        }
         if l.montant_salarie() != Some(-siennes.iter().map(|(_, m)| *m).sum::<Montant>()) {
             return Ok(self.entiere(l, self.a_repartir("le bulletin ne dit pas la part de chaque organisme.")));
         }

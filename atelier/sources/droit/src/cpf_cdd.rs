@@ -57,6 +57,7 @@ impl OuSeDitLeMotif {
 /// Le contrat de nature `nature` ouvre-t-il la contribution CPF-CDD (`ouvre_cpf_cdd`), le motif qui manque a part
 /// (`Jugement::MotifADire`, dont le refus dit ou le motif se dit : `ou`) ?
 pub fn juger(nature: NatureDeContrat, motif_recours: Option<MotifDeRecours>, qui: &str, ou: OuSeDitLeMotif) -> R<Jugement> {
+    let cle = nature;
     let nat = nature.proprietes()?;
     if let Some(refus) = nat.motif_recours_fixe().is_none().then(|| motif_recours.and_then(|m| nat.motif_recours_refuse(m, qui))).flatten() {
         return Err(socle::echec::refus(refus));
@@ -79,6 +80,8 @@ pub fn juger(nature: NatureDeContrat, motif_recours: Option<MotifDeRecours>, qui
         // D. 6331-72, 2° : « Des contrats d'apprentissage »
         // (`atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt`).
         Some(MotifDeRecours::Apprentissage) => return Ok(Jugement::NOuvrePas),
+        // D. 6331-72, 3° : « Des contrats de professionnalisation ».
+        Some(_) if cle == NatureDeContrat::Professionnalisation => return Ok(Jugement::NOuvrePas),
         None => {
             return Ok(Jugement::MotifADire(socle::refus!(
                 "Dites pourquoi ce CDD est conclu (« Motif du CDD », {}) : {} n'en dit pas le motif.\n\
@@ -121,6 +124,7 @@ mod tests {
         assert!(!ouvre_cpf_cdd(NatureDeContrat::CdduSpectacle, None, "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un CDD d'usage : L. 6331-55");
         assert!(!ouvre_cpf_cdd(NatureDeContrat::Cdd, Some(MotifDeRecours::Saisonnier), "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un saisonnier : L. 6331-6");
         assert!(!ouvre_cpf_cdd(NatureDeContrat::Apprentissage, None, "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un apprenti : D. 6331-72, 2°");
+        assert!(!ouvre_cpf_cdd(NatureDeContrat::Professionnalisation, None, "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "en professionnalisation : D. 6331-72, 3°");
         assert!(ouvre_cpf_cdd(NatureDeContrat::Cdd, Some(MotifDeRecours::Accroissement), "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un accroissement d'activite");
         assert!(ouvre_cpf_cdd(NatureDeContrat::Cdd, None, "x", OuSeDitLeMotif::SurLaCarte).is_err(), "sans motif, on ne sait pas");
     }

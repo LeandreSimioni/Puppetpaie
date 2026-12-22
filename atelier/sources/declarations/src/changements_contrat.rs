@@ -40,7 +40,7 @@ use engagement::calcul::Paie;
 use droit::contexte::Contexte;
 use droit::fiche::{CaseDeFiche, CaseEntreprise, CasePieceEntreprise, CaseSalarie};
 use droit::natures::RubriqueDeLaNorme;
-use socle::date::Jour;
+use socle::date::{Duree, Jour};
 use Origine::{Entreprise as E, Etablissement, PieceDeLEntreprise as PE, Salarie as S};
 use socle::mois::{Graphie, Mois};
 use socle::echec::R;
@@ -65,6 +65,9 @@ struct Modalite {
     /// statut, la categorie, la PCS et le code emploi que la fiche date, la duree du travail que l'avenant date avec ses
     /// termes d'avant (`avant`), et la proratisation du plafond qui la suit.
     decoupable: bool,
+    /// Le dispositif de l'alternance par laquelle commence un CDI : il change le lendemain de sa fin, que la carte dit
+    /// (`Alternance::jusqu_au`), et la paie se decoupe ce jour-la.
+    alternance: bool,
     /// Sa valeur est un code d'une liste de la norme (`droit::natures::ListeDeLaNorme`) : l'ancienne se relit dans son
     /// `enum` et ne s'ecrit en bloc 41 que si la liste de la version du fichier l'a (`relue`).
     liste: Option<Relue>,
@@ -102,7 +105,7 @@ recopie pas. Rien n'est ecrit.",
 }
 
 const fn m(r40: &'static str, r41: &'static str, saisie: bool, origines: &'static [Origine]) -> Modalite {
-    Modalite { r40: RubriqueDeLaNorme::du_moteur(r40), r41: RubriqueDeLaNorme::du_moteur(r41), saisie, origines, annuelle: false, periodique: false, en_cours_de_mois: false, decoupable: false, liste: None }
+    Modalite { r40: RubriqueDeLaNorme::du_moteur(r40), r41: RubriqueDeLaNorme::du_moteur(r41), saisie, origines, annuelle: false, periodique: false, en_cours_de_mois: false, decoupable: false, alternance: false, liste: None }
 }
 
 /// `m`, une modalite que le decoupage de la paie porte en cours de mois.
@@ -120,7 +123,7 @@ const MODALITES: [Modalite; 20] = [
     d("S21.G00.40.004", "S21.G00.41.019", true, &[S(CaseSalarie::PcsEse), S(CaseSalarie::CodeEmploiFt)]),
     d("S21.G00.40.005", "S21.G00.41.020", true, &[S(CaseSalarie::CodeEmploiFt)]),
     m("S21.G00.40.007", "S21.G00.41.004", true, &[]),
-    m("S21.G00.40.008", "S21.G00.41.005", true, &[]),
+    Modalite { alternance: true, ..d("S21.G00.40.008", "S21.G00.41.005", true, &[]) },
     m("S21.G00.40.011", "S21.G00.41.006", true, &[]),
     m("S21.G00.40.012", "S21.G00.41.022", true, &[]),
     d("S21.G00.40.013", "S21.G00.41.007", true, &[]),
@@ -245,6 +248,9 @@ fn date_du_changement(ctx: &Contexte, p: &Paie, md: &Modalite, decl: &Declare, m
             ));
         }
         candidats.push((payee.debut(), "la periode de paie (la valeur se lit periode par periode, p. 199)".into()));
+    }
+    if let Some(fin) = p.engagement.alternance_finie_le().filter(|f| md.alternance && *f < payee.fin()) {
+        candidats = vec![(fin.apres(Duree::jours(1))?, "la fin de l'apprentissage ou de la professionnalisation que dit la carte".into())];
     }
     candidats.retain(|(j, _)| *j <= payee.fin());
     let mut apres_declare: Vec<&(Jour, String)> = candidats.iter().filter(|(j, _)| *j > fin_b).collect();

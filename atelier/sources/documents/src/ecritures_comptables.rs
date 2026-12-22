@@ -116,6 +116,9 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
     let orgs = mur::organismes(ctx).map_err(socle::echec::Echec::refus_du_mois)?;
     let mut notes: Vec<AvertissementSitue> = a_dire.iter().map(|p| AvertissementSitue::sans_case(p.phrase())).collect();
     let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
+    if let engagement::taxe_apprentissage::TaxeDuMois::PasEtablie(phrase) = exoneres.taxe(mois)? {
+        notes.push(AvertissementSitue::sans_case(phrase));
+    }
     // Les paies du mois ensemble, puis chaque ecart a part, avec ce que ses lignes disent de lui.
     let mut du_mois = PartsDuJournal::vides();
     let mut ecarts: Vec<(String, PartsDuJournal)> = Vec::new();

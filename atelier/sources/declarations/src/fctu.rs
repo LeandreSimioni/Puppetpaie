@@ -449,7 +449,7 @@ ou un annule.",
     // elle, est celle en vigueur au jour de la fin du contrat (`ctx.licence(&fin_jour)`, plus bas).
     let mois_fin = fin_jour.mois_civil();
     let nic = droit::bareme::etablissement_de(&ctx.entreprise_au(&mois_fin.dernier_jour()), &paie.salarie)?;
-    let bar = crate::dsn::bar_du(ctx, &orgs, &nic, mois_fin)?;
+    let bar = crate::dsn::bar_du(ctx, &orgs, &nic, mois_fin, &engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx))?;
     let ent0 = &bar.entreprise.fiche;
     let s = &paie.salarie;
     let constitution = match o.date_constitution {

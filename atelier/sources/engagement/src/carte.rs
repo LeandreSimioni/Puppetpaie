@@ -193,6 +193,9 @@ pub enum FaitQuiOuvre {
     /// La carte d'un CDI dit la fin de la periode d'apprentissage par laquelle il commence (C. trav. L. 6222-7) : l'annee et
     /// le diplome se disent alors.
     PeriodeDApprentissage,
+    /// La carte d'un CDI dit la fin de l'action de professionnalisation par laquelle il commence (L. 6325-11) : le diplome
+    /// qu'a deja le salarie se dit alors.
+    PeriodeDeProfessionnalisation,
 }
 
 /// QUAND UNE CASE EXISTE POUR UN ENGAGEMENT : toujours, ou si un fait est vrai pour lui.
@@ -437,6 +440,8 @@ nature! {
             fin_d_apprentissage: Jour = FinDApprentissage si TOUJOURS => Avance,
             annee_d_apprentissage: AnneeDApprentissage = AnneeDApprentissage si Ouverture::Si(F::PeriodeDApprentissage) => Avance,
             diplome_prepare: DiplomePrepare = DiplomePrepare si Ouverture::Si(F::PeriodeDApprentissage) => Avance,
+            fin_de_professionnalisation: Jour = FinDeProfessionnalisation si TOUJOURS => Avance,
+            bac_pro: bool = BacPro si Ouverture::Si(F::PeriodeDeProfessionnalisation) => Avance,
         }
         du_motif {}
     }
@@ -544,6 +549,53 @@ nature! {
     }
 }
 
+nature! {
+    /// UN CONTRAT DE PROFESSIONNALISATION A DUREE DETERMINEE (C. trav. L. 6325-5), paye au mois : son debut et sa fin, le
+    /// diplome qu'a deja le salarie, son salaire et ses heures par mois. Le contrat est un formulaire que le logiciel n'ecrit
+    /// pas : aucune case ne sert qu'a lui.
+    Professionnalisation / BrouillonProfessionnalisation {
+        obligatoire {
+            salarie: IdSalarie = Salarie si TOUJOURS => Base,
+            debut: Jour = Debut si TOUJOURS => Base,
+            fin: Jour = Fin si TOUJOURS => Base,
+            salaire_mensuel: MontantUnitaire = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+            quotite_contrat: Heures = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+        }
+        facultatif {
+            bac_pro: bool = BacPro si TOUJOURS => Base,
+            numero: crate::numeros::NumeroContrat = Numero si TOUJOURS => Avance,
+            etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
+            metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
+            niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
+            lieu: String = Lieu si TOUJOURS => Avance,
+            quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
+            modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
+            emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Rendue,
+            lignes: Vec<LignePaie> = Lignes si TOUJOURS => Avance,
+            conges_pris: Vec<CongePris> = CongesPris si TOUJOURS => Avance,
+            primes: Vec<Prime> = Primes si Ouverture::Si(F::PrimesEcrites) => Avance,
+            date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
+            jours: Jours = Jours ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
+            heures_supplementaires: Heures = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
+            heures_supplementaires_a_50: Heures = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
+            heures_complementaires: Heures = HeuresComplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPartiel) => Avance,
+            indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::FinCeMois) => Imprevu,
+            faute_grave: bool = FauteGrave si Ouverture::Si(F::FinCeMois) => Imprevu,
+            motif_rupture: MotifDeRupture = MotifRupture si Ouverture::Si(F::FinCeMois) => Imprevu,
+            notification_rupture: Jour = NotificationRupture si Ouverture::Si(F::DuMotif(D::NotificationRupture)) => Imprevu,
+            engagement_licenciement: Jour = EngagementLicenciement si Ouverture::Si(F::DuMotif(D::EngagementLicenciement)) => Imprevu,
+            signature_convention: Jour = SignatureConvention si Ouverture::Si(F::DuMotif(D::SignatureConvention)) => Imprevu,
+            preavis: Preavis = Preavis si Ouverture::Si(F::MotifAvantTerme) => Imprevu,
+            transaction: droit::preavis::TransactionEnCours = Transaction si Ouverture::Si(F::DuMotif(D::Transaction)) => Imprevu,
+            dernier_jour_paye: Jour = DernierJourPaye si Ouverture::Si(F::PreavisNonEffectue) => Imprevu,
+            en_droit_a_la_retraite: bool = EnDroitALaRetraite si Ouverture::Si(F::DuMotif(D::EnDroitALaRetraite)) => Imprevu,
+            preavis_non_effectue: bool = PreavisNonEffectue si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
+            preavis_mois: Coefficient = PreavisMois ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
+        }
+        du_motif {}
+    }
+}
+
 /// LA CARTE VALIDE : une variante par nature de contrat, du nom de la sienne (`NatureDeContrat`), la nature dite
 /// (`nature`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -553,6 +605,7 @@ pub enum CarteValide {
     Cdi(Cdi),
     Cdd(Cdd),
     Apprentissage(Apprentissage),
+    Professionnalisation(Professionnalisation),
 }
 
 /// UNE NATURE DECRITE pour l'appelant (`natures` de la fiche des routes qui ecrivent une carte, et de la route etat) :
@@ -609,6 +662,7 @@ impl CarteValide {
             NatureDeContrat::Cdi => Cdi::CASES,
             NatureDeContrat::Cdd => Cdd::CASES,
             NatureDeContrat::Apprentissage => Apprentissage::CASES,
+            NatureDeContrat::Professionnalisation => Professionnalisation::CASES,
         }
     }
 
@@ -619,6 +673,7 @@ impl CarteValide {
             NatureDeContrat::Cdi => Cdi::OUVERTES,
             NatureDeContrat::Cdd => Cdd::OUVERTES,
             NatureDeContrat::Apprentissage => Apprentissage::OUVERTES,
+            NatureDeContrat::Professionnalisation => Professionnalisation::OUVERTES,
         }
     }
 
@@ -629,6 +684,7 @@ impl CarteValide {
             NatureDeContrat::Cdi => Cdi::DEPLACEES,
             NatureDeContrat::Cdd => Cdd::DEPLACEES,
             NatureDeContrat::Apprentissage => Apprentissage::DEPLACEES,
+            NatureDeContrat::Professionnalisation => Professionnalisation::DEPLACEES,
         }
     }
 
@@ -687,6 +743,7 @@ impl CarteValide {
             NatureDeContrat::Cdi => Cdi::DU_MOTIF,
             NatureDeContrat::Cdd => Cdd::DU_MOTIF,
             NatureDeContrat::Apprentissage => Apprentissage::DU_MOTIF,
+            NatureDeContrat::Professionnalisation => Professionnalisation::DU_MOTIF,
         }
     }
 
@@ -756,6 +813,7 @@ impl CarteValide {
                 CarteValide::Cdd(v)
             }
             NatureDeContrat::Apprentissage => CarteValide::Apprentissage(Apprentissage::tiree(c).ok_or_else(manquante)?),
+            NatureDeContrat::Professionnalisation => CarteValide::Professionnalisation(Professionnalisation::tiree(c).ok_or_else(manquante)?),
         })
     }
 
@@ -803,6 +861,7 @@ impl CarteValide {
             CarteValide::Cdi(_) => NatureDeContrat::Cdi,
             CarteValide::Cdd(_) => NatureDeContrat::Cdd,
             CarteValide::Apprentissage(_) => NatureDeContrat::Apprentissage,
+            CarteValide::Professionnalisation(_) => NatureDeContrat::Professionnalisation,
         }
     }
 }
@@ -867,6 +926,7 @@ pub enum Brouillon {
     Cdi(BrouillonCdi),
     Cdd(BrouillonCdd),
     Apprentissage(BrouillonApprentissage),
+    Professionnalisation(BrouillonProfessionnalisation),
 }
 
 impl Brouillon {
@@ -877,6 +937,7 @@ impl Brouillon {
             NatureDeContrat::Cdi => Brouillon::Cdi(BrouillonCdi::vide()),
             NatureDeContrat::Cdd => Brouillon::Cdd(BrouillonCdd::vide()),
             NatureDeContrat::Apprentissage => Brouillon::Apprentissage(BrouillonApprentissage::vide()),
+            NatureDeContrat::Professionnalisation => Brouillon::Professionnalisation(BrouillonProfessionnalisation::vide()),
         }
     }
 
@@ -887,6 +948,7 @@ impl Brouillon {
             Brouillon::Cdi(_) => NatureDeContrat::Cdi,
             Brouillon::Cdd(_) => NatureDeContrat::Cdd,
             Brouillon::Apprentissage(_) => NatureDeContrat::Apprentissage,
+            Brouillon::Professionnalisation(_) => NatureDeContrat::Professionnalisation,
         }
     }
 
@@ -897,6 +959,7 @@ impl Brouillon {
             NatureDeContrat::Cdi => BrouillonCdi::CASES,
             NatureDeContrat::Cdd => BrouillonCdd::CASES,
             NatureDeContrat::Apprentissage => BrouillonApprentissage::CASES,
+            NatureDeContrat::Professionnalisation => BrouillonProfessionnalisation::CASES,
         }
     }
 
@@ -928,6 +991,7 @@ impl Brouillon {
             NatureDeContrat::Cdi => Brouillon::Cdi(BrouillonCdi::de_la_carte(c)),
             NatureDeContrat::Cdd => Brouillon::Cdd(BrouillonCdd::de_la_carte(c)),
             NatureDeContrat::Apprentissage => Brouillon::Apprentissage(BrouillonApprentissage::de_la_carte(c)),
+            NatureDeContrat::Professionnalisation => Brouillon::Professionnalisation(BrouillonProfessionnalisation::de_la_carte(c)),
         })
     }
 
@@ -939,6 +1003,7 @@ impl Brouillon {
             Brouillon::Cdi(b) => b.sur_la_carte(&mut c),
             Brouillon::Cdd(b) => b.sur_la_carte(&mut c),
             Brouillon::Apprentissage(b) => b.sur_la_carte(&mut c),
+            Brouillon::Professionnalisation(b) => b.sur_la_carte(&mut c),
         }
         c
     }
@@ -987,12 +1052,13 @@ impl Brouillon {
 }
 
 impl Brouillon {
-    /// LA CARTE D'UN APPRENTI SANS SALAIRE PREND SON MINIMUM (`apprentissage::salaire_minimum`), des que sa carte et sa fiche
+    /// LA CARTE D'UN SALARIE EN ALTERNANCE SANS SALAIRE PREND SON MINIMUM (`apprentissage::salaire_minimum`), des que sa carte et sa fiche
     /// le disent : une case comme une autre, que la personne monte.
-    pub fn preremplir_le_salaire_de_l_apprenti(&mut self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois) -> R<()> {
+    pub fn preremplir_le_salaire_de_l_alternance(&mut self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois) -> R<()> {
         let carte = self.en_carte();
         let salaire = match self {
             Brouillon::Apprentissage(b) => &mut b.salaire_mensuel,
+            Brouillon::Professionnalisation(b) => &mut b.salaire_mensuel,
             Brouillon::Cdi(b) => &mut b.salaire_mensuel,
             Brouillon::CdduSpectacle(_) | Brouillon::Cdd(_) => return Ok(()),
         };
@@ -1046,6 +1112,8 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::AnneeDApprentissage
             | Champ::DiplomePrepare
             | Champ::FinDApprentissage
+            | Champ::FinDeProfessionnalisation
+            | Champ::BacPro
             | Champ::QuotiteContrat
             | Champ::QuotiteReference
             | Champ::ModaliteTempsTravail
@@ -1622,6 +1690,8 @@ changements! {
     MotifRecours(MotifDeRecours) = "motif_recours" => motif_recours,
     AnneeDApprentissage(AnneeDApprentissage) = "annee_d_apprentissage" => annee_d_apprentissage,
     FinDApprentissage(Jour) = "fin_d_apprentissage" => fin_d_apprentissage,
+    FinDeProfessionnalisation(Jour) = "fin_de_professionnalisation" => fin_de_professionnalisation,
+    BacPro(bool) = "bac_pro" => bac_pro,
     DiplomePrepare(DiplomePrepare) = "diplome_prepare" => diplome_prepare,
     QuotiteContrat(Heures) = "quotite_contrat" => quotite_contrat,
     QuotiteReference(Heures) = "quotite_reference" => quotite_reference,
@@ -2118,6 +2188,8 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::AnneeDApprentissage => "Année d'apprentissage au début",
         Champ::DiplomePrepare => "Diplôme préparé",
         Champ::FinDApprentissage => "Fin de la période d'apprentissage",
+        Champ::FinDeProfessionnalisation => "Fin de la professionnalisation",
+        Champ::BacPro => "A déjà un bac pro, ou plus",
         Champ::QuotiteContrat => "Heures par mois",
         Champ::QuotiteReference => "Heures d'un temps plein, par mois",
         Champ::ModaliteTempsTravail => "Temps de travail",

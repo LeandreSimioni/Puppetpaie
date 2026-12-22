@@ -126,8 +126,8 @@ pub struct Engagement {
     pub quotite_reference_saisie: Option<Heures>,
     pub modalite_temps_travail_saisie: Option<ModaliteDuTempsDeTravail>,
     pub motif_recours: Option<MotifDeRecours>,
-    /// Ce que la carte d'un apprenti dit de la formation (`formation_de`) ; un autre contrat n'en dit rien.
-    pub(crate) apprentissage: Option<droit::contrat_d_apprentissage::Formation>,
+    /// L'apprentissage ou la professionnalisation que dit la carte (`alternance_de`) ; un autre contrat n'en dit rien.
+    pub(crate) alternance: Option<droit::alternance::Alternance>,
     pub motif_rupture: Option<MotifDeRupture>,
     pub notification_rupture: Option<Jour>,
     pub preavis: Option<saisie::Preavis>,
@@ -240,8 +240,8 @@ pub struct Assemble {
     pub quotite_reference_saisie: Option<Heures>,
     pub modalite_temps_travail_saisie: Option<ModaliteDuTempsDeTravail>,
     pub motif_recours: Option<MotifDeRecours>,
-    /// Ce que la carte d'un apprenti dit de la formation (`formation_de`) ; un autre contrat n'en dit rien.
-    pub apprentissage: Option<droit::contrat_d_apprentissage::Formation>,
+    /// L'apprentissage ou la professionnalisation que dit la carte (`alternance_de`) ; un autre contrat n'en dit rien.
+    pub alternance: Option<droit::alternance::Alternance>,
     pub motif_rupture: Option<MotifDeRupture>,
     pub notification_rupture: Option<Jour>,
     pub preavis: Option<saisie::Preavis>,
@@ -586,7 +586,7 @@ impl Engagement {
             quotite_reference_saisie: v.quotite_reference_saisie.map(courte),
             modalite_temps_travail_saisie: v.modalite_temps_travail_saisie.clone(),
             motif_recours: v.motif_recours.clone(),
-            apprentissage: v.apprentissage,
+            alternance: v.alternance,
             motif_rupture: v.motif_rupture.clone(),
             notification_rupture: v.notification_rupture.clone(),
             preavis: v.preavis.clone(),
@@ -748,17 +748,29 @@ impl Engagement {
         })
     }
 
-    /// LA FORMATION DE L'APPRENTI QUE PAIE CETTE PERIODE : celle de sa carte, tant que dure la periode d'apprentissage d'un CDI
-    /// (`Formation::jusqu_au`, ou la paie se coupe : `periodes::bornes`). `None` : ce n'est pas un apprenti, ou il ne l'est
-    /// plus.
-    pub fn formation_en_cours(&self) -> R<Option<&droit::contrat_d_apprentissage::Formation>> {
-        let Some(f) = &self.apprentissage else { return Ok(None) };
-        let Some(jusqu_au) = f.jusqu_au else { return Ok(Some(f)) };
+    /// LE CONTRAT D'ALTERNANCE QUE PAIE CETTE PERIODE : celui de sa carte, tant que dure sa periode dans un CDI
+    /// (`Alternance::jusqu_au`, ou la paie se coupe : `periodes::bornes`). `None` : ce n'en est pas un, ou ce ne l'est plus.
+    pub fn alternance_en_cours(&self) -> R<Option<&droit::alternance::ContratDAlternance>> {
+        let Some(a) = &self.alternance else { return Ok(None) };
+        let Some(jusqu_au) = a.jusqu_au else { return Ok(Some(&a.contrat)) };
         let payee = match self.contrat.fin() {
             Some(fin) if self.fini_avant_son_mois() => fin,
             Some(_) | None => self.periode_payee()?.fin(),
         };
-        Ok((payee <= jusqu_au).then_some(f))
+        Ok((payee <= jusqu_au).then_some(&a.contrat))
+    }
+
+    /// Le dernier jour de l'alternance par laquelle commence ce CDI (`Alternance::jusqu_au`) ; `None` : il n'en a pas.
+    pub fn alternance_finie_le(&self) -> Option<Jour> {
+        self.alternance.as_ref().and_then(|a| a.jusqu_au)
+    }
+
+    /// La formation de l'apprenti que paie cette periode (`alternance_en_cours`).
+    pub fn formation_en_cours(&self) -> R<Option<&droit::contrat_d_apprentissage::Formation>> {
+        Ok(match self.alternance_en_cours()? {
+            Some(droit::alternance::ContratDAlternance::Apprentissage(f)) => Some(f),
+            Some(droit::alternance::ContratDAlternance::Professionnalisation { .. }) | None => None,
+        })
     }
 
     /// La paie de cette periode est-elle celle d'un apprenti : la formation que dit sa carte (`formation_en_cours`), ou la
@@ -886,7 +898,7 @@ impl Engagement {
             quotite_reference_saisie: nombre_f(self.quotite_reference_saisie),
             modalite_temps_travail_saisie: self.modalite_temps_travail_saisie.clone(),
             motif_recours: self.motif_recours.clone(),
-            apprentissage: self.apprentissage,
+            alternance: self.alternance,
             motif_rupture: self.motif_rupture.clone(),
             notification_rupture: self.notification_rupture.clone(),
             preavis: self.preavis.clone(),
@@ -941,7 +953,7 @@ impl Engagement {
             quotite_reference_saisie: f.quotite_reference_saisie,
             modalite_temps_travail_saisie: f.modalite_temps_travail_saisie,
             motif_recours: f.motif_recours,
-            apprentissage: f.apprentissage,
+            alternance: f.alternance,
             motif_rupture: f.motif_rupture,
             notification_rupture: f.notification_rupture,
             preavis: f.preavis.clone(),
@@ -1146,18 +1158,38 @@ pub(crate) fn salarie_nomme(ctx: &Contexte, salarie: Option<&IdSalarie>) -> Stri
     }
 }
 
-/// LA FORMATION QUE DIT LA CARTE : celle d'un contrat d'apprentissage, ou celle d'un CDI qui commence par une periode
-/// d'apprentissage (la case de sa fin est remplie), dont l'annee et le diplome se demandent alors.
-fn formation_de(v: &carte::CarteLue, qui: &str) -> R<Option<droit::contrat_d_apprentissage::Formation>> {
+/// L'ALTERNANCE QUE DIT LA CARTE : un contrat d'apprentissage, un contrat de professionnalisation, ou un CDI qui commence par
+/// l'une des deux (la case de sa fin est remplie). Ce qui manque a un apprentissage se demande.
+fn alternance_de(v: &carte::CarteLue, qui: &str) -> R<Option<droit::alternance::Alternance>> {
+    use droit::alternance::{Alternance, ContratDAlternance as C};
     use droit::contrat_d_apprentissage::Formation;
-    Ok(match v {
-        carte::CarteLue::Valide(carte::CarteValide::Apprentissage(c)) => Some(Formation { annee_au_debut: c.annee_d_apprentissage, diplome: c.diplome_prepare, jusqu_au: None }),
-        carte::CarteLue::Valide(carte::CarteValide::Cdi(c)) => match (c.fin_d_apprentissage, c.annee_d_apprentissage, c.diplome_prepare) {
-            (None, _, _) => None,
-            (jusqu_au, Some(annee_au_debut), Some(diplome)) => Some(Formation { annee_au_debut, diplome, jusqu_au }),
-            (Some(_), _, _) => return Err(refus(format!("{} : son CDI commence par une période d'apprentissage. Dire aussi, sous « Avancé », l'année d'apprentissage au début et le diplôme préparé.", qui))),
+    let au_terme = |contrat: C| Some(Alternance { contrat, jusqu_au: None });
+    let valide = match v {
+        carte::CarteLue::CdduSansSpectacle(_) => return Ok(None),
+        carte::CarteLue::Valide(v) => v,
+    };
+    if let carte::CarteValide::Cdi(c) = valide {
+        if let Some(fin) = [c.fin_d_apprentissage, c.fin_de_professionnalisation].into_iter().flatten().find(|f| *f < c.debut) {
+            return Err(refus(format!("{} : son apprentissage ou sa professionnalisation finit le {}, avant le début de son contrat, le {}. Corriger la date, sous « Avancé ».", qui, fin.jj_mm_aaaa(), c.debut.jj_mm_aaaa())));
+        }
+    }
+    Ok(match valide {
+        carte::CarteValide::Apprentissage(c) => au_terme(C::Apprentissage(Formation { annee_au_debut: c.annee_d_apprentissage, diplome: c.diplome_prepare })),
+        carte::CarteValide::Professionnalisation(c) => au_terme(C::Professionnalisation { bac_pro: c.bac_pro == Some(true) }),
+        carte::CarteValide::Cdi(c) => match (c.fin_d_apprentissage, c.fin_de_professionnalisation) {
+            (None, None) => None,
+            (None, jusqu_au) => Some(Alternance { contrat: C::Professionnalisation { bac_pro: c.bac_pro == Some(true) }, jusqu_au }),
+            (jusqu_au, None) => {
+                let (Some(annee_au_debut), Some(diplome)) = (c.annee_d_apprentissage, c.diplome_prepare) else {
+                    return Err(refus(format!("{} : son CDI commence par une période d'apprentissage. Dire aussi, sous « Avancé », l'année d'apprentissage au début et le diplôme préparé.", qui)));
+                };
+                Some(Alternance { contrat: C::Apprentissage(Formation { annee_au_debut, diplome }), jusqu_au })
+            }
+            (Some(_), Some(_)) => {
+                return Err(refus(format!("{} : son CDI commence par un apprentissage ou par une professionnalisation, pas par les deux. Vider l'une des deux dates de fin, sous « Avancé ».", qui)));
+            }
         },
-        carte::CarteLue::CdduSansSpectacle(_) | carte::CarteLue::Valide(carte::CarteValide::CdduSpectacle(_) | carte::CarteValide::Cdd(_)) => None,
+        carte::CarteValide::CdduSpectacle(_) | carte::CarteValide::Cdd(_) => None,
     })
 }
 
@@ -1223,6 +1255,16 @@ impl Termes {
                 repartition_horaire: c.repartition_horaire.clone(),
             },
             // Son motif de recours est celui que sa nature fixe (`Nature::motif_recours_fixe`), comme celui d'un CDDU.
+            carte::CarteValide::Professionnalisation(c) => Termes {
+                spectacle: None,
+                taux_cachet: None,
+                quotite_contrat: Some(c.quotite_contrat),
+                quotite_reference: c.quotite_reference,
+                modalite_temps_travail: c.modalite_temps_travail.clone(),
+                motif_recours: None,
+                personne_remplacee: None,
+                repartition_horaire: None,
+            },
             carte::CarteValide::Apprentissage(c) => Termes {
                 spectacle: None,
                 taux_cachet: None,
@@ -1580,7 +1622,7 @@ pub(crate) fn engagements(
             quotite_reference_saisie: termes.quotite_reference,
             modalite_temps_travail_saisie: termes.modalite_temps_travail,
             motif_recours: termes.motif_recours,
-            apprentissage: formation_de(&valide, &qui)?,
+            alternance: alternance_de(&valide, &qui)?,
             etablissement: carte.etablissement.clone(),
             motif_rupture: carte.motif_rupture,
             // La fin du contrat telle que la saisie la dit : la mensuelle et le FCTU en tirent le meme S21.G00.62.006
@@ -3703,16 +3745,20 @@ pub fn contrat_a_signer(lu: &droit::contexte::LuDeLaCompagnie, eng: &Engagement)
 /// LE CONTRAT ECRIT DE CET ENGAGEMENT A-T-IL ETE SIGNE HORS DU LOGICIEL ? Un contrat repris d'un ancien logiciel -- celui
 /// d'un permanent, ou le contrat d'usage qui continue ici un contrat importe -- a ete signe la-bas
 /// (`importe::vient_d_un_ancien_logiciel`) ; un contrat commence avant le logiciel (`Stock::commence_avant_le_logiciel`),
-/// avant. Il ne se refait pas signer ici ; un terme qui change s'y dit par un avenant (code du travail R. 1221-40 : « un
+/// avant ; un CDI qui commence par un apprentissage ou une professionnalisation, sur son formulaire Cerfa
+/// (`atelier/reference/sources/apprentissage-et-stages/urssaf-embaucher-en-contrat-d-apprentissage-20260703.txt`). Il ne se refait pas signer ici ; un terme qui change s'y dit par un avenant (code du travail R. 1221-40 : « un
 /// document indiquant ces modifications », `atelier/reference/sources/code-du-travail/xml/R1221-40.xml`), qui ne connait
 /// pas son texte et dit en clair ce qui change (`documents::avenant::changements_en_clair`).
 pub fn signe_ailleurs(lu: &droit::contexte::LuDeLaCompagnie, eng: &Engagement) -> R<bool> {
-    signe_ailleurs_de(lu, &*eng.nat()?, &eng.salarie, eng.contrat().debut(), eng.numero.as_ref(), eng.mois)
+    signe_ailleurs_de(lu, &*eng.nat()?, &eng.salarie, eng.contrat().debut(), eng.numero.as_ref(), eng.mois, eng.alternance_finie_le().is_some())
 }
 
 /// `signe_ailleurs`, de ce que l'engagement dit : sa nature, son salarie, son debut, son numero, et le mois d'ou on le
-/// regarde.
-pub fn signe_ailleurs_de(lu: &droit::contexte::LuDeLaCompagnie, nat: &Nature, salarie: &IdSalarie, debut: Jour, numero: Option<&numeros::NumeroContrat>, mois: Mois) -> R<bool> {
+/// regarde ; `sur_un_cerfa` : il commence par une alternance.
+pub fn signe_ailleurs_de(lu: &droit::contexte::LuDeLaCompagnie, nat: &Nature, salarie: &IdSalarie, debut: Jour, numero: Option<&numeros::NumeroContrat>, mois: Mois, sur_un_cerfa: bool) -> R<bool> {
+    if sur_un_cerfa {
+        return Ok(true);
+    }
     if nat.modele_contrat().is_none() {
         return Ok(false);
     }

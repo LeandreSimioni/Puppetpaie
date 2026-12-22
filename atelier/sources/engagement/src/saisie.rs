@@ -212,6 +212,12 @@ carte! {
         #[champ(Terme, FinDApprentissage)]
         /// Le dernier jour de la periode d'apprentissage par laquelle commence un CDI (C. trav. L. 6222-7).
         pub fin_d_apprentissage: Option<Jour>,
+        #[champ(Terme, FinDeProfessionnalisation)]
+        /// Le dernier jour de l'action de professionnalisation par laquelle commence un CDI (C. trav. L. 6325-11).
+        pub fin_de_professionnalisation: Option<Jour>,
+        #[champ(Terme, BacPro)]
+        /// Le salarie en professionnalisation a deja un baccalaureat professionnel ou plus (C. trav. D. 6325-15).
+        pub bac_pro: Option<bool>,
         #[champ(Terme, DiplomePrepare)]
         pub diplome_prepare: Option<droit::contrat_d_apprentissage::DiplomePrepare>,
         #[champ(Terme, QuotiteContrat)]
@@ -505,6 +511,11 @@ impl<'de> Deserialize<'de> for Champ {
 }
 
 impl Carte {
+    /// Un CDI qui commence par un apprentissage ou une professionnalisation : la carte en dit la fin.
+    pub fn commence_par_une_alternance(&self) -> bool {
+        self.fin_d_apprentissage.is_some() || self.fin_de_professionnalisation.is_some()
+    }
+
     /// La carte des seuls champs des groupes `g`.
     pub fn du_groupe(&self, g: &[Groupe]) -> Carte {
         let mut c = Carte::default();

@@ -303,9 +303,9 @@ pub struct FormeDEngagement {
     pub quotite_reference_saisie: Option<Heures>,
     pub modalite_temps_travail_saisie: Option<droit::natures::ModaliteDuTempsDeTravail>,
     pub motif_recours: Option<droit::natures::MotifDeRecours>,
-    /// Ce que la carte d'un contrat d'apprentissage dit de la formation ; ecrit pour lui seul.
+    /// L'apprentissage ou la professionnalisation que dit la carte ; ecrit pour lui seul.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub apprentissage: Option<droit::contrat_d_apprentissage::Formation>,
+    pub alternance: Option<droit::alternance::Alternance>,
     pub motif_rupture: Option<droit::natures::MotifDeRupture>,
     pub notification_rupture: Option<Jour>,
     pub preavis: Option<crate::saisie::Preavis>,

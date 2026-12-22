@@ -1041,19 +1041,20 @@ fn minimum_du_metier(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) 
     })
 }
 
-/// Le minimum conventionnel d'une ligne (`minimum_du_metier`), pour le contrat de la paie : un apprenti n'en a que sa part
-/// (D. 6222-26 : le pourcentage s'applique au SMIC « ou, s'il est supérieur, du salaire minimum conventionnel »), a partir
-/// de vingt et un ans ; plus jeune, aucun.
+/// Le minimum conventionnel d'une ligne (`minimum_du_metier`), pour le contrat de la paie : un salarie en alternance
+/// n'en a que sa part (`droit::alternance::Minimum::part_du_conventionnel`), ou aucune.
 fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<Result<Option<Minimum>, Echec>> {
     use crate::apprentissage::MinimumDuContrat;
     match crate::apprentissage::minimum(&cx.paie.engagement, cx.fiche.date_naissance.dite())? {
-        // `sous_le_smic` demande la naissance.
-        MinimumDuContrat::NaissanceInconnue => Ok(Ok(None)),
-        MinimumDuContrat::DeLApprenti(a) if !a.ou_le_minimum_conventionnel => Ok(Ok(None)),
-        MinimumDuContrat::DeLApprenti(a) => Ok(minimum_du_metier(cx, l, saisie)?.map(|m| {
-            m.map(|m| Minimum { montant: m.montant.fois_taux(a.part_du_smic).au_centime(), quoi: format!("{} pour cet apprenti ; {}", socle::texte::pourcent(a.part_du_smic), m.quoi), ..m })
-        })),
-        MinimumDuContrat::PasUnApprenti => minimum_du_metier(cx, l, saisie),
+        // `sous_le_smic` demande la naissance ; un salaire coupe en deux ne se compare pas au minimum d'un mois entier.
+        MinimumDuContrat::NaissanceInconnue | MinimumDuContrat::FinDansLeMois => Ok(Ok(None)),
+        MinimumDuContrat::DeLAlternance(a) => match a.part_du_conventionnel {
+            None => Ok(Ok(None)),
+            Some(part) => Ok(minimum_du_metier(cx, l, saisie)?.map(|m| {
+                m.map(|m| Minimum { montant: m.montant.fois_taux(part).au_centime(), quoi: format!("{} pour ce contrat d'alternance ; {}", socle::texte::pourcent(part), m.quoi), ..m })
+            })),
+        },
+        MinimumDuContrat::SansAlternance => minimum_du_metier(cx, l, saisie),
     }
 }
 
@@ -1670,15 +1671,23 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
 /// Les lignes visees portent des heures reellement faites (pas un forfait) ;
 /// la comparaison porte sur le total, pas sur un taux reconstitue.
 pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
+    let naissance = paie.salarie.date_naissance.dite();
+    if matches!(crate::apprentissage::minimum(&paie.engagement, naissance)?, crate::apprentissage::MinimumDuContrat::FinDansLeMois) {
+        let mut avis = Vec::new();
+        for p in &paie.periodes {
+            avis.extend(sous_le_smic(ctx, p)?);
+        }
+        return Ok(avis);
+    }
     let qui = crate::qui_de(&paie.salarie)?;
     let jour = paie.engagement.periode_payee()?.fin();
     let smic = ctx.smic(&jour)?;
     use crate::apprentissage::MinimumDuContrat;
-    let apprenti = match crate::apprentissage::minimum(&paie.engagement, paie.salarie.date_naissance.dite())? {
-        MinimumDuContrat::DeLApprenti(a) => Some(a),
-        MinimumDuContrat::PasUnApprenti => None,
+    let alternance = match crate::apprentissage::minimum(&paie.engagement, paie.salarie.date_naissance.dite())? {
+        MinimumDuContrat::DeLAlternance(a) => Some(a),
+        MinimumDuContrat::SansAlternance | MinimumDuContrat::FinDansLeMois => None,
         MinimumDuContrat::NaissanceInconnue => {
-            return Ok(vec![Avis { info: false, liens: Vec::new(), texte: format!("{} : renseigner sa date de naissance, son salaire minimum d'apprenti en dépend.", qui) }]);
+            return Ok(vec![Avis { info: false, liens: Vec::new(), texte: format!("{} : renseigner sa date de naissance, son salaire minimum en dépend.", qui) }]);
         }
     };
     let mut avis = Vec::new();
@@ -1690,7 +1699,7 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
         if ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.heures_forfait.is_some() {
             continue;
         }
-        let du = match &apprenti {
+        let du = match &alternance {
             Some(a) => (heures * smic).fois_taux(a.part_du_smic).au_centime(),
             None => (heures * smic).au_centime(),
         };
@@ -1698,19 +1707,21 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
         if paye >= du {
             continue;
         }
-        if let Some(a) = &apprenti {
+        if let Some(a) = &alternance {
             avis.push(Avis {
                 info: false,
                 liens: Vec::new(),
                 texte: format!(
-                    "{}, {} : {} pour {} h. À son âge et dans son année d'apprentissage, le minimum est de {} du SMIC, soit {} : il manque {}. À corriger avant de déclarer (C. trav. D. 6222-26).",
+                    "{}, {} : {} pour {} h. {} est de {} du SMIC, soit {} : il manque {}. À corriger avant de déclarer (C. trav. {}).",
                     qui,
                     l.designation(),
                     euros(paye),
                     virgule(heures.a_deux_decimales()),
+                    a.pourquoi,
                     socle::texte::pourcent(a.part_du_smic),
                     euros(du),
-                    euros(du - paye)
+                    euros(du - paye),
+                    a.texte
                 ),
             });
             continue;
