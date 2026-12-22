@@ -230,7 +230,8 @@ fn de_la_carte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, journal: &env
     let Some(t) = tous.de_chacun.first() else { return Ok(None) };
     let retenu = engagement::trop_percu::retenu_par(ctx, p)?;
     let avant = t.reste();
-    if avant <= Montant::ZERO && retenu.est_nul() {
+    let tout_se_lit = t.deja_verses.iter().all(|(_, trop)| trop.is_some());
+    if avant <= Montant::ZERO && retenu.est_nul() && tout_se_lit {
         return Ok(None);
     }
     if !tous.non_lus.is_empty() {
@@ -380,7 +381,7 @@ fn en_rangs(ctx: &Contexte, t: &TropPercu) -> TropPercuDeLHistorique {
             .map(|(d, trop)| {
                 let charge = ChargeTropPercuDejaVerseOublier { mois: d.mois, engagement: AdresseDeLaCarte { engagement: d.engagement, mois: d.mois, sorte: SorteDeCarte::Engagement } };
                 let geste = GesteDeRoute::avec_cases(Route::TropPercuDejaVerseOublier, charge, RETIRER, Vec::new(), SansCharge {}, SansCharge {});
-                (format!("Déjà versé pour {} : {}", d.mois.libelle(Graphie::Accentuee), euros(d.montant)), t.se_retire(*trop).then_some(geste))
+                (format!("Déjà versé pour {} : {}", d.mois.libelle(Graphie::Accentuee), euros(d.montant)), trop.is_some_and(|m| t.se_retire(m)).then_some(geste))
             })
             .collect(),
         rembourses: t
@@ -481,7 +482,11 @@ fn oublier_deja_verse(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
     let journal = envois::journal::lu(&ctx.racine)?;
     let porteurs = compagnie::etat_dsn::porteurs_des_corrections_de(ctx, &journal, None, Some(&note.salarie))?;
     let tous = engagement::trop_percu::trop_percus(ctx, compagnie, &journal.departs, &porteurs, Some(&note.salarie), None)?;
-    if tous.de_chacun.iter().any(|t| t.deja_verses.iter().any(|(d, trop)| *d == note && !t.se_retire(*trop))) {
+    let jugee = tous.de_chacun.iter().find_map(|t| t.deja_verses.iter().find(|(d, _)| *d == note).and_then(|(_, trop)| trop.map(|m| t.se_retire(m))));
+    let Some(se_retire) = jugee else {
+        return Err(socle::echec::erreur(Classe::Manque, format!("Ce montant ne peut pas encore se retirer. {}", tous.non_lus.join(" "))));
+    };
+    if !se_retire {
         return Err(socle::echec::erreur(Classe::Manque, format!("{} a déjà rendu ce trop-perçu : retirez d'abord sa retenue ou son remboursement.", ctx.nomme(&note.salarie))));
     }
     r.deja_verses.retain(|d| *d != note);

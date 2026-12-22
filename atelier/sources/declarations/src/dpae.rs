@@ -639,7 +639,7 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
             // Plus de trois chiffres ne tient pas dans la zone : son ecriture le refuse (`ecrire_zone`).
             Some(d) => format!("{:03}", d.jours_a_ecrire()),
         },
-        natures::NatureDeContrat::Cdi | natures::NatureDeContrat::Cdd => " ".repeat(3),
+        natures::NatureDeContrat::Cdi | natures::NatureDeContrat::Cdd | natures::NatureDeContrat::Apprentissage => " ".repeat(3),
     };
     poser(&mut buf, "jours_essai", &essai)?;
     Ok(buf.into_iter().collect())

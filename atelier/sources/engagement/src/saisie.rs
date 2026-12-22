@@ -207,6 +207,10 @@ carte! {
         pub lieu: Option<String>,
         #[champ(Terme, MotifRecours)]
         pub motif_recours: Option<droit::natures::MotifDeRecours>,
+        #[champ(Terme, AnneeDApprentissage)]
+        pub annee_d_apprentissage: Option<droit::contrat_d_apprentissage::AnneeDApprentissage>,
+        #[champ(Terme, DiplomePrepare)]
+        pub diplome_prepare: Option<droit::contrat_d_apprentissage::DiplomePrepare>,
         #[champ(Terme, QuotiteContrat)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         pub quotite_contrat: Option<Heures>,
@@ -429,7 +433,13 @@ impl Simple for crate::carte::IdDeModele {
 macro_rules! code_simple {
     ($($t:ty),*) => { $( impl Simple for $t { fn simple(&self) -> Option<Valeur> { Some(Valeur::Texte(self.code().to_string())) } } )* };
 }
-code_simple!(droit::natures::MotifDeRecours, droit::natures::MotifDeRupture, droit::natures::ModaliteDuTempsDeTravail, droit::preavis::TransactionEnCours);
+code_simple!(droit::natures::MotifDeRecours, droit::natures::MotifDeRupture, droit::natures::ModaliteDuTempsDeTravail, droit::preavis::TransactionEnCours, droit::contrat_d_apprentissage::DiplomePrepare);
+
+impl Simple for droit::contrat_d_apprentissage::AnneeDApprentissage {
+    fn simple(&self) -> Option<Valeur> {
+        Some(Valeur::Texte(self.nom().to_string()))
+    }
+}
 
 impl Simple for Coefficient {
     fn simple(&self) -> Option<Valeur> {

@@ -8,10 +8,15 @@ Quatre pages relevées par Léandre le 22/12/2026 (ticket #804), en PDF tel que 
 | `urssaf-embaucher-en-contrat-d-apprentissage-20260703` | Urssaf, `urssaf.fr/accueil/employeur/`, page « Embaucher un alternant en contrat d'apprentissage », à jour du 03/07/2026 | les codes types de personnel (726, 727, 423, 100, 772, 260, 236, 332, 668), les formalités (cerfa FA13, DPAE, Opco) |
 | `urssaf-accueillir-un-stagiaire-etudiant-20260612` | Urssaf, `urssaf.fr/accueil/employeur/`, page « Accueillir un stagiaire étudiant », à jour du 12/06/2026 | la gratification et sa franchise (15 % du plafond horaire), ce qui est dû au-delà, quand le stage se déclare en DSN, ses codes |
 | `legifrance-code-de-l-education-l124-1-a-l124-20-20261222` | Légifrance, code de l'éducation, articles L124-1 à L124-20 | la convention de stage, sa durée, la gratification |
-
-Les salaires minimaux des apprentis et des contrats de professionnalisation (D. 6222-26 et suivants, D. 6325-14 et suivants)
-et l'exonération (L. 6243-2, D. 6243-5) sont dans l'entrepôt LEGI (`../legi-entrepot/`).
+| `legi-apprentissage-et-professionnalisation-20261222` | entrepôt LEGI de la DILA (`../legi-entrepot/`), relevé le 22/12/2026 | le salaire minimum des apprentis (D. 6222-26 à D. 6222-34) et des contrats de professionnalisation (D. 6325-14 à D. 6325-18), l'exonération (L. 6243-2, D. 6243-5), la taxe d'apprentissage (L. 6241-1, L. 6241-1-1, D. 6241-8) et la formation (L. 6331-1) |
 
 ## Où le moteur s'en sert
 
-Nulle part encore : le ticket #804 les attend.
+- `logiciel/donnees/contrat-d-apprentissage-base.json` cite les plafonds, les minimums et l'impôt ; `droit::contrat_d_apprentissage`
+  en a les formules, `engagement::apprentissage` la ligne du bulletin, `engagement::minima` l'avertissement sous le minimum.
+- `declarations::dsn` écrit le dispositif 64 ou 65, le diplôme préparé, les codes 001, 002 et 109, et les CTP 726, 727 et 423
+  (`organismes-base.json`).
+- Sous onze salariés, la rémunération d'un apprenti n'est soumise ni à la taxe d'apprentissage, ni à la contribution à la
+  formation, ni à la taxe sur les salaires (`bareme::bareme_apprenti`, `Assiette::ApprentiSansTaxes`).
+- L'exonération mensuelle de toute la taxe d'apprentissage (L. 6241-1, IV) n'est pas calculée : la page « Ce que PuppetPaie ne
+  fait pas » le dit.

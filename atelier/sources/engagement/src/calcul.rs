@@ -309,6 +309,10 @@ fn heures_annexes(r: &droit::catalogue::Rubrique, paiement: &PaiementDeLigne, he
 /// la deduction patronale des heures supplementaires (`heures_en_plus::DEDUCTION`, D241-24 : par heure).
 const BASES_EN_HEURES: [IdDeCotisation; 1] = [crate::heures_en_plus::DEDUCTION];
 
+/// LES ALLEGEMENTS QUE LE CALCUL COMPOSE HORS DU BAREME : la reduction generale (`ligne_de_reduction`), ceux des heures en
+/// plus (`heures_en_plus`) et celui de l'apprenti (`apprentissage`). Aucune rubrique de la pile ne les porte.
+pub const ALLEGEMENTS: [IdDeCotisation; 4] = [droit::forme_bareme::REDUCTION_GENERALE, crate::heures_en_plus::REDUCTION, crate::heures_en_plus::DEDUCTION, crate::apprentissage::EXONERATION];
+
 /// LA BASE D'UNE LIGNE DE COTISATION, et la valeur d'une assiette d'une paie (`Contenu::bases`) : des euros, ou des
 /// heures, celles des heures en plus (`Assiette::HeuresEnPlusHeures`) et la base de la deduction patronale des heures
 /// supplementaires (`heures_en_plus::DEDUCTION`), son nombre d'heures, masquee au bulletin. Elle s'ecrit par sa forme,
@@ -725,9 +729,21 @@ impl Paie {
     /// S21.G00.50.004, le montant net verse : « la remuneration nette fiscale (S21.G00.50.002), de laquelle sont
     /// deduits le montant de la CSG non deductible, le montant de la CRDS et le montant des contributions des employeurs
     /// destinees a financer des garanties « frais de sante » reintegrees dans la base fiscale » (norme DSN 2026.1,
-    /// p. 244). Ce n'est PAS le net a payer : ni defraiement, ni acompte, ni indemnite non imposable n'y entrent.
+    /// p. 244). Ce n'est PAS le net a payer : ni defraiement, ni acompte, ni indemnite non imposable n'y entrent. Le salaire
+    /// non imposable d'un apprenti y est : « totalement non imposable, le montant net versé doit correspondre au montant brut
+    /// [...] duquel sont déduits » ses cotisations (meme rubrique).
     pub fn net_verse(&self) -> Montant {
-        self.net_imposable - reintegrations(&self.lignes)
+        self.net_imposable + self.non_imposable() - reintegrations(&self.lignes)
+    }
+
+    /// Le salaire non imposable d'un apprenti, de la paie seule.
+    pub fn non_imposable(&self) -> Montant {
+        crate::apprentissage::non_imposable_de(&self.bases)
+    }
+
+    /// Le salaire non imposable d'un apprenti que verse la paie (S21.G00.50.011), ses rappels compris.
+    pub fn non_imposable_verse(&self) -> Montant {
+        self.non_imposable() + self.rappels.iter().map(|r| crate::apprentissage::non_imposable_de(&r.bases)).sum::<Montant>()
     }
 
     /// CE QUE VERSE LA PAIE, SES RAPPELS DE SALAIRE COMPRIS (`Contenu::rappels`) : son net imposable (S21.G00.50.002), son
@@ -1253,6 +1269,9 @@ impl Assiettes {
             | Assiette::HeuresEnPlus
             | Assiette::HeuresEnPlusHeures
             | Assiette::HeuresEnPlusExonere
+            | Assiette::ApprentiExonere
+            | Assiette::ApprentiNonImposable
+            | Assiette::ApprentiSansTaxes
             | Assiette::IjSubrogeesNettes
             | Assiette::IjSubrogeesAssiettePas => None,
         }
@@ -1942,6 +1961,21 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // deduction « ne s'applique pas au calcul de la CSG et de la CRDS » (`atelier/reference/sources/dfs/LISEZ-MOI.md`,
     // « Ce qui manque », 4) ; aucun texte depose ne dit la reintegration pour elle.
     let abattue_csg = regularisees.abattue_csg;
+    // La CSG d'un apprenti ne porte que sur ce qui depasse le plafond de son exoneration, apres le meme abattement ; la part
+    // de l'employeur aux garanties collectives y entre entiere si le brut le depasse, et pas du tout sinon (BOSS,
+    // exoneration contrat d'apprentissage, § 110 et sa derniere remarque : « dépend de l'assujettissement de la
+    // rémunération de l'apprenti »).
+    let smic = ctx.smic(&fin_periode)?;
+    let apprenti = crate::apprentissage::exoneration(eng, smic)?;
+    if apprenti.is_some() && sal.statut.dite() == Some(&droit::fiche::Statut::Artiste) {
+        return Err(refus(
+            "PuppetPaie ne fait pas la paie d'un apprenti artiste : aucun texte ne dit quels taux l'Urssaf attend. Choisir le métier d'un technicien ou d'un administratif, ou une autre nature de contrat.",
+        ));
+    }
+    let abattue_csg = match &apprenti {
+        Some(e) => e.soumis_a_la_csg(abattue_csg, brut).au_centime(),
+        None => abattue_csg,
+    };
     let (maj115, maj110) = (bar.majoration_conges_115, bar.majoration_conges_110);
     let assiettes = |montant: Montant, cs: bool| -> Assiettes {
         // La part de la base de la prevoyance qui revient a cette rubrique, au prorata de son montant dans le brut.
@@ -1951,10 +1985,16 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         } else {
             Montant::ZERO
         };
+        let garanties = base_prev.fois_taux(taux_prev) + base_prev_t2;
+        let csg = match &apprenti {
+            Some(e) if e.csg_due(brut) => bar.assiette_csg(e.au_dela(montant, brut), e.au_dela(brut, brut), abattue_csg) + garanties,
+            Some(_) => Montant::ZERO,
+            None => bar.assiette_csg(montant, brut, abattue_csg) + garanties,
+        };
         Assiettes {
             brut: montant,
             brut_cs: if cs { montant } else { Montant::ZERO },
-            csg: (bar.assiette_csg(montant, brut, abattue_csg) + base_prev.fois_taux(taux_prev) + base_prev_t2).au_centime(),
+            csg: csg.au_centime(),
             x115: (montant * maj115).au_centime(),
             x110: (montant * maj110).au_centime(),
             dfs: None,
@@ -1979,15 +2019,14 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     let mut abattue_appliquee = abattue_csg;
     if brut.est_nul() {
         match par_rubrique.first_mut() {
-            Some(premiere) => premiere.csg = (premiere.csg + contributions - bar.abattement_de(abattue_csg)).au_centime(),
-            None => abattue_appliquee = Montant::ZERO,
+            Some(premiere) if apprenti.is_none() => premiere.csg = (premiere.csg + contributions - bar.abattement_de(abattue_csg)).au_centime(),
+            Some(_) | None => abattue_appliquee = Montant::ZERO,
         }
     }
     let zero = Montant::ZERO;
     let base_csg = par_rubrique.iter().fold(zero, |a, b| a + b.csg);
 
-    // 7.5 : le SMIC retenu pour la DSN, en montant unitaire des sa lecture dans le contexte (`Contexte::smic`).
-    let smic = ctx.smic(&fin_periode)?;
+    // 7.5 : le SMIC retenu pour la DSN, au SMIC horaire lu plus haut (`Contexte::smic`).
     let heures_annexes = lb.iter().fold(Heures::ZERO, |a, l| a + l.heures_annexes);
     // Le plafond d'un intermittent : ses heures, dans la limite des heures d'un cachet par jour du contrat.
     let heures = if nat.mensuelle() { Heures::ZERO.max(heures_annexes) } else { heures_annexes.min(jours * bar.heures_par_cachet) };
@@ -2442,10 +2481,25 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         tot_pat -= rg.montant;
     }
 
+    // L'exoneration des cotisations de l'apprenti, sur les lignes calculees (7.7).
+    if let Some(e) = &apprenti {
+        let (exonere, ligne) = crate::apprentissage::exonere_de_la_paie(e, &lignes)?;
+        if let Some(l) = ligne {
+            tot_sal += l.montant_sal;
+            lignes.push(l);
+        }
+        bases.insert(Assiette::ApprentiExonere, exonere);
+        // Sous onze salaries, sa remuneration n'est soumise ni a la taxe d'apprentissage (C. trav. L. 6241-1-1, I) ni a la taxe
+        // sur les salaires (BOSS, exoneration contrat d'apprentissage, § 110, remarque).
+        if !ctx.effectif()?.onze(fin_periode.annee()) {
+            bases.insert(Assiette::ApprentiSansTaxes, brut);
+        }
+    }
+
     // 7.9 bis : les heures en plus d'un salarie paye au mois (`heures_en_plus`) : la reduction de cotisations salariales,
     // la deduction patronale, et le net exonere d'impot, que la remuneration nette fiscale ne prend pas.
     let mois_paye = fin_periode.mois_civil();
-    let heures_en_plus = crate::heures_en_plus::apres_les_cotisations(ctx, &bar, &lb, &lignes, brut, abattue_appliquee, tot_pat, || {
+    let heures_en_plus = crate::heures_en_plus::apres_les_cotisations(ctx, &bar, &lb, &lignes, brut, abattue_appliquee, apprenti.as_ref(), tot_pat, || {
         crate::conges::exonere_des_mois_anterieurs(ctx, v, mois_paye)
     })?;
     let mut exonere = Montant::ZERO;
@@ -2542,6 +2596,13 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         (base_51, retabli, chomage)
     };
     let tp = plafond_temps_partiel(&ctx.entreprise, eng, &sal)?;
+    // La remuneration nette fiscale, et ce qu'elle laisse de cote du salaire d'un apprenti (`apprentissage::non_imposable`).
+    let mut net_imposable = brut - tot_sal + hors_assiette_imposable + reintegrations(&lignes) - exonere;
+    if apprenti.is_some() {
+        let part = crate::apprentissage::non_imposable(ctx, net_imposable, mois_paye, || crate::conges::non_imposable_des_mois_anterieurs(ctx, v, mois_paye))?;
+        net_imposable -= part;
+        bases.insert(Assiette::ApprentiNonImposable, part);
+    }
     let mut paie = Paie::nouveau(eng.clone(), sal, spec, brut, base_csg, plafond, plafond_urssaf, abattue_appliquee, smic, heures, tp);
     let p = paie.ecrire();
     p.heures_absence = -lb.iter().filter(|l| l.heures_annexes < Heures::ZERO).fold(Heures::ZERO, |a, l| a + l.heures_annexes);
@@ -2550,7 +2611,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     p.total_sal = tot_sal;
     p.net_a_payer = net;
     p.net_social = brut - tot_sal + hors_assiette_revenu;
-    p.net_imposable = brut - tot_sal + hors_assiette_imposable + reintegrations(&p.lignes) - exonere;
+    p.net_imposable = net_imposable;
     p.cout_employeur = brut + tot_pat;
     p.bases = bases
         .into_iter()

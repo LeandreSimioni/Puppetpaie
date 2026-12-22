@@ -1004,7 +1004,7 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
 /// il lui manque ce que seule la compagnie dit (une case de la fiche que le minimum demande, `Echec::manque_une_case` ;
 /// ce qu'elle a pose et qui empeche de lire un tarif) : la ligne le dit, le reste du mois se calcule (« Le logiciel est
 /// doux ») ; une panne remonte.
-fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<Result<Option<Minimum>, Echec>> {
+fn minimum_du_metier(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<Result<Option<Minimum>, Echec>> {
     // Un metier que la convention releve se compare a ce qu'elle releve, comme son aide le dit ; et, la ou son releve ne
     // lui fixe aucun minimum pour la ligne, au minimum de sa grille de fonctions (`Cx::grille_hors_du_releve`) : le plus
     // bas des deux, comme entre deux annexes.
@@ -1039,6 +1039,22 @@ fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<
         (Ok(Some(a)), Ok(Some(b))) => Ok(Some(if b.par == a.par && b.montant < a.montant { b } else { a })),
         (Ok(a), Ok(b)) => Ok(a.or(b)),
     })
+}
+
+/// Le minimum conventionnel d'une ligne (`minimum_du_metier`), pour le contrat de la paie : un apprenti n'en a que sa part
+/// (D. 6222-26 : le pourcentage s'applique au SMIC « ou, s'il est supérieur, du salaire minimum conventionnel »), a partir
+/// de vingt et un ans ; plus jeune, aucun.
+fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<Result<Option<Minimum>, Echec>> {
+    use crate::apprentissage::MinimumDuContrat;
+    match crate::apprentissage::minimum(&cx.paie.engagement, cx.fiche.date_naissance.dite())? {
+        // `sous_le_smic` demande la naissance.
+        MinimumDuContrat::NaissanceInconnue => Ok(Ok(None)),
+        MinimumDuContrat::DeLApprenti(a) if !a.ou_le_minimum_conventionnel => Ok(Ok(None)),
+        MinimumDuContrat::DeLApprenti(a) => Ok(minimum_du_metier(cx, l, saisie)?.map(|m| {
+            m.map(|m| Minimum { montant: m.montant.fois_taux(a.part_du_smic).au_centime(), quoi: format!("{} pour cet apprenti ; {}", socle::texte::pourcent(a.part_du_smic), m.quoi), ..m })
+        })),
+        MinimumDuContrat::PasUnApprenti => minimum_du_metier(cx, l, saisie),
+    }
 }
 
 /// Le minimum d'une ligne que donne le plancher `p` (`Cx::plancher_de`, `Cx::plancher_administratif`), comparé par son
@@ -1657,6 +1673,14 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
     let qui = crate::qui_de(&paie.salarie)?;
     let jour = paie.engagement.periode_payee()?.fin();
     let smic = ctx.smic(&jour)?;
+    use crate::apprentissage::MinimumDuContrat;
+    let apprenti = match crate::apprentissage::minimum(&paie.engagement, paie.salarie.date_naissance.dite())? {
+        MinimumDuContrat::DeLApprenti(a) => Some(a),
+        MinimumDuContrat::PasUnApprenti => None,
+        MinimumDuContrat::NaissanceInconnue => {
+            return Ok(vec![Avis { info: false, liens: Vec::new(), texte: format!("{} : renseigner sa date de naissance, son salaire minimum d'apprenti en dépend.", qui) }]);
+        }
+    };
     let mut avis = Vec::new();
     for l in &paie.remuneration {
         let heures = l.heures_annexes;
@@ -1666,9 +1690,29 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
         if ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.heures_forfait.is_some() {
             continue;
         }
-        let du = (heures * smic).au_centime();
+        let du = match &apprenti {
+            Some(a) => (heures * smic).fois_taux(a.part_du_smic).au_centime(),
+            None => (heures * smic).au_centime(),
+        };
         let paye = l.montant;
         if paye >= du {
+            continue;
+        }
+        if let Some(a) = &apprenti {
+            avis.push(Avis {
+                info: false,
+                liens: Vec::new(),
+                texte: format!(
+                    "{}, {} : {} pour {} h. À son âge et dans son année d'apprentissage, le minimum est de {} du SMIC, soit {} : il manque {}. À corriger avant de déclarer (C. trav. D. 6222-26).",
+                    qui,
+                    l.designation(),
+                    euros(paye),
+                    virgule(heures.a_deux_decimales()),
+                    socle::texte::pourcent(a.part_du_smic),
+                    euros(du),
+                    euros(du - paye)
+                ),
+            });
             continue;
         }
         avis.push(Avis {

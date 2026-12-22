@@ -1740,6 +1740,8 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
             brouillon.preremplir_le_metier(ctx, mois, m, engagement::carte::niveau_de(o), &qui)?;
         }
     }
+    // Le salaire minimum d'un apprenti, pour une carte qui ne dit pas le sien ; un pre-remplissage, comme les autres.
+    socle::echec::de_cote(brouillon.preremplir_le_salaire_de_l_apprenti(ctx, mois))?;
     // LA PREMIERE LIGNE NAIT QUAND LA CARTE NOMME SON SALARIE (Leandre, 04/12/2026 : « pas de ligne avant le salarié ») :
     // une carte sans ligne, qui n'est pas au mois, et qui nomme un autre salarie que celui qu'elle portait (`naitra`)
     // prend une ligne de la rubrique de son dernier contrat, sinon de celle qu'elle propose

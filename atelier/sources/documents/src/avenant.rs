@@ -564,6 +564,8 @@ fn terme_nomme(terme: Champ) -> (&'static str, &'static str) {
         Champ::Statut => ("Statut", "le statut"),
         Champ::Nature => ("Nature du contrat", "la nature du contrat"),
         Champ::MotifRecours => ("Motif de recours", "le motif de recours"),
+        Champ::AnneeDApprentissage => ("Année d'apprentissage", "l'année d'apprentissage"),
+        Champ::DiplomePrepare => ("Diplôme préparé", "le diplôme préparé"),
         Champ::Lieu => ("Lieu de travail", "le lieu de travail"),
         Champ::Spectacle => ("Spectacle", "le spectacle"),
         _ => ("Clause du contrat", "une clause du contrat"),

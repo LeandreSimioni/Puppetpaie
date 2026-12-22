@@ -351,11 +351,6 @@ fn apercu_du_bulletin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: cra
     })
 }
 
-/// LES LIGNES QUE LE CALCUL COMPOSE HORS DU BAREME : la reduction generale (`engagement::calcul::ligne_de_reduction`) et
-/// celles des heures en plus (`engagement::heures_en_plus`). Aucune rubrique de la pile ne les porte.
-const HORS_DU_BAREME: [droit::forme_bareme::IdDeCotisation; 3] =
-    [droit::forme_bareme::REDUCTION_GENERALE, engagement::heures_en_plus::REDUCTION, engagement::heures_en_plus::DEDUCTION];
-
 /// LE BULLETIN EN CLAIR DE LA PAIE `p` (`documents::bulletin::en_clair`), dans le tableau de la charte : chaque ligne, sa
 /// base, le taux et le montant de la part salariale et de la part employeur ; dans le « i » d'une cotisation, le texte qui
 /// fonde son taux (la source de sa rubrique dans la pile de la paie, `engagement::calcul::pile_de_la_paie`) ; dans celui de sa
@@ -421,7 +416,7 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
                             None => rangee,
                         }
                     }
-                    None if HORS_DU_BAREME.contains(&l.id) => rangee,
+                    None if engagement::calcul::ALLEGEMENTS.contains(&l.id) => rangee,
                     None => return Err(socle::refus!("La ligne « {} » de la paie n'est pas dans le barème sur lequel elle s'est calculée.", l.libelle)),
                 }
             }

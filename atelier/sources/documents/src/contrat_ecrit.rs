@@ -444,7 +444,7 @@ pub fn refuser_un_modele_incomplet(m: &ModeleDuContrat, nat: &Nature, valeurs: &
     })
 }
 
-const TOUS: &[NatureDeContrat] = &NatureDeContrat::TOUTES;
+const TOUS: &[NatureDeContrat] = &[NatureDeContrat::CdduSpectacle, NatureDeContrat::Cdi, NatureDeContrat::Cdd];
 const CDDU: &[NatureDeContrat] = &[NatureDeContrat::CdduSpectacle];
 const CDD: &[NatureDeContrat] = &[NatureDeContrat::Cdd];
 const AU_TERME: &[NatureDeContrat] = &[NatureDeContrat::CdduSpectacle, NatureDeContrat::Cdd];

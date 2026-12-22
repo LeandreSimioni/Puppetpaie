@@ -3993,7 +3993,8 @@ cases! {
     /// les heures supplementaires deja payees, que le contingent annuel et les paliers annuels d'une convention comptent
     /// (C. trav. L3121-30 et L3121-33, `atelier/reference/sources/code-du-travail/articles-20261110.md`) ; le montant net
     /// des heures en plus deja exonere d'impot sur le revenu (CGI 81 quater : « une limite annuelle égale à 7 500 € »,
-    /// `atelier/reference/sources/code-general-des-impots/articles-20261110.md`). Vide n'est pas zero : un cumul qu'un
+    /// `atelier/reference/sources/code-general-des-impots/articles-20261110.md`) ; le salaire d'apprenti deja laisse non
+    /// imposable (CGI 81 bis). Vide n'est pas zero : un cumul qu'un
     /// calcul lit et que la reprise tait se refuse (`engagement::conges`).
     pub struct CumulsReprise, cles CaseCumulsReprise {
         Date(Jour) = "date" => date,
@@ -4003,6 +4004,8 @@ cases! {
         HeuresSupplementaires(Heures) = "heures_supplementaires" => heures_supplementaires,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         HeuresEnPlusExonerees(Montant) = "heures_en_plus_exonerees" => heures_en_plus_exonerees,
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+        ApprentiNonImposable(Montant) = "apprenti_non_imposable" => apprenti_non_imposable,
     }
 }
 

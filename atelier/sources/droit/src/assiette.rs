@@ -86,6 +86,13 @@ assiettes! {
     HeuresEnPlus = "heures_en_plus",
     HeuresEnPlusHeures = "heures_en_plus_heures",
     HeuresEnPlusExonere = "heures_en_plus_exonere",
+    /// La part du brut d'un apprenti sous le plafond de son exoneration (S21.G00.81.003 du code 109), et ce qui, de son
+    /// salaire, n'est pas imposable (S21.G00.50.011).
+    ApprentiExonere = "apprenti_exonere",
+    ApprentiNonImposable = "apprenti_non_imposable",
+    /// Le brut d'un apprenti que la compagnie, sous onze salaries, ne soumet ni a la taxe d'apprentissage ni a la
+    /// taxe sur les salaires (`calcul::calculer`).
+    ApprentiSansTaxes = "apprenti_sans_taxes",
     /// Les indemnites journalieres que la compagnie subrogee reverse, et leur assiette du prelevement a la source.
     IjSubrogeesNettes = "ij_subrogees_nettes",
     IjSubrogeesAssiettePas = "ij_subrogees_assiette_pas",

@@ -735,7 +735,7 @@ fn rang(l: &engagement::calcul::LigneCotisation, garanties: &[IdDeCotisation]) -
         Rang::Ligne(9, CSG_DEDUCTIBLE)
     } else if *id == cot::CSG_CRDS_ND {
         Rang::Ligne(10, CSG_NON_DEDUCTIBLE)
-    } else if [cot::REDUCTION_GENERALE, engagement::heures_en_plus::REDUCTION, engagement::heures_en_plus::DEDUCTION].contains(id) {
+    } else if engagement::calcul::ALLEGEMENTS.contains(id) {
         Rang::Allegement
     } else {
         Rang::Hors(l.famille.clone())

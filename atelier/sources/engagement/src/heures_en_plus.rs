@@ -438,7 +438,9 @@ pub(crate) struct Suites {
 /// - LA REDUCTION DE COTISATIONS SALARIALES (L241-17, II ; D241-21 ; BOSS § 350-370) : la remuneration des heures,
 ///   majorations comprises, fois le taux moyen des cotisations salariales d'assurance vieillesse (la famille RETRAITE du
 ///   bulletin : vieillesse, Agirc-Arrco, CET ; pas l'Apec) sur le brut, dans la limite de 11,31 % ; imputee sur la
-///   vieillesse salariale de base (L241-3) et dans sa limite (L241-17, II ; BOSS § 450-480).
+///   vieillesse salariale de base (L241-3) et dans sa limite (L241-17, II ; BOSS § 450-480). Un apprenti (`apprenti`), que
+///   son contrat exonere deja sous un plafond, n'en a que pour la part de ces heures qui le depasse (BOSS, exoneration
+///   contrat d'apprentissage, § 140), et sa CSG de meme.
 /// - LA DEDUCTION PATRONALE (L241-18 et L241-18-1 ; D241-24) : par heure supplementaire (pas complementaire, BOSS § 570),
 ///   1,50 EUR sous vingt salaries, 0,50 EUR a partir de vingt (l'effectif de L130-1), dans la limite des cotisations
 ///   patronales du salarie.
@@ -452,7 +454,7 @@ pub(crate) struct Suites {
 ///   INFERENCE, ecrite comme telle, ce qu'on en retire de plus : ce que ses autres cotisations salariales, a leur taux
 ///   moyen sur le brut, laissent apres la reduction (la fiche n'en montre aucune).
 pub(crate) fn apres_les_cotisations(
-    ctx: &Contexte, bar: &droit::forme_bareme::Pile, lb: &[LigneBrut], lignes: &[LigneCotisation], brut: Montant, abattue_csg: Montant, tot_pat: Montant, deja: impl FnOnce() -> R<Montant>,
+    ctx: &Contexte, bar: &droit::forme_bareme::Pile, lb: &[LigneBrut], lignes: &[LigneCotisation], brut: Montant, abattue_csg: Montant, apprenti: Option<&droit::contrat_d_apprentissage::Exoneration>, tot_pat: Montant, deja: impl FnOnce() -> R<Montant>,
 ) -> R<Option<Suites>> {
     let regles = ctx.lu.regles()?;
     let mut remuneration = Montant::ZERO;
@@ -476,19 +478,27 @@ pub(crate) fn apres_les_cotisations(
     let moyen = vieillesse.rapport(brut).ok_or_else(|| refus("le brut d'une paie aux heures en plus est nul"))?.en_taux();
     let taux = moyen.min(droit::heures_en_plus::taux_maximum_de_reduction()?).a_deux_decimales();
     let de_base = sal(&|l| l.est(&VIEIL_PLAF) || l.est(&VIEIL_DEPLAF));
-    let reduction = remuneration.fois_taux(taux).au_centime().min(de_base).max(Montant::ZERO);
+    let (cotisee, de_base) = match apprenti {
+        Some(e) => (e.au_dela(remuneration, brut).au_centime(), e.au_dela(de_base, brut).au_centime()),
+        None => (remuneration, de_base),
+    };
+    let reduction = cotisee.fois_taux(taux).au_centime().min(de_base).max(Montant::ZERO);
     let genre = if supplementaires.est_nul() { "complémentaires" } else { "supplémentaires" };
-    let mut out = vec![LigneCotisation {
+    let mut out = Vec::new();
+    let de_la_reduction = LigneCotisation {
         id: REDUCTION,
         famille: droit::forme_bareme::FAMILLE_ALLEGEMENTS,
         libelle: format!("Réduction de cotisations salariales sur heures {}", genre),
-        base: BaseDeCotisation::Montant(remuneration),
+        base: BaseDeCotisation::Montant(cotisee),
         taux_pat: None,
         montant_pat: Montant::ZERO,
         taux_sal: Some(socle::grandeurs::courte(taux)),
         montant_sal: -reduction,
         masquer_base_et_taux: false,
-    }];
+    };
+    if !cotisee.est_nul() {
+        out.push(de_la_reduction);
+    }
 
     // La deduction patronale, des heures supplementaires seules.
     let mut deduction = Montant::ZERO;
@@ -522,7 +532,12 @@ pub(crate) fn apres_les_cotisations(
         .take(1)
         .map(|l| l.taux_sal.ok_or_else(|| refus("la ligne de CSG déductible n'a pas de taux salarial")))
         .sum::<R<Taux>>()?;
-    let csg_deductible = bar.assiette_csg(remuneration, brut, abattue_csg).fois_taux(taux_csg).au_centime();
+    let assiette_csg = match apprenti {
+        Some(e) if e.csg_due(brut) => bar.assiette_csg(e.au_dela(remuneration, brut), e.au_dela(brut, brut), abattue_csg),
+        Some(_) => Montant::ZERO,
+        None => bar.assiette_csg(remuneration, brut, abattue_csg),
+    };
+    let csg_deductible = assiette_csg.fois_taux(taux_csg).au_centime();
     let autres = sal(&|l| !(l.est(&CSG_DED) || l.est(&CSG_CRDS_ND) || l.est(&MUTUELLE)));
     let leurs_cotisations = autres.prorata(remuneration, brut).au_centime();
     let net = (remuneration - csg_deductible - (leurs_cotisations - reduction).max(Montant::ZERO)).max(Montant::ZERO);

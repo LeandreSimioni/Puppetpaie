@@ -76,8 +76,10 @@ pub struct VersementDeclare {
     /// Le mois de la paie declaree ; aucun : rien n'a ete declare (un contrat ajoute apres la limite). Il se dit par
     /// `dit`.
     pub declaree: Option<Mois>,
-    /// S21.G00.50.002.
+    /// Son net imposable ; la DSN y ajoute le salaire non imposable d'un apprenti (S21.G00.50.002, `dsn::remuneration_nette_fiscale`).
     pub net_imposable: Montant,
+    /// S21.G00.50.011 : le salaire non imposable d'un apprenti.
+    pub non_imposable: Montant,
     /// S21.G00.50.004 (le montant net verse de la norme : la RNF moins CSG/CRDS non deductible et sante patronale).
     pub net_verse: Montant,
     /// S21.G00.58.004 du type 03 de la periode d'origine : le montant net social declare pour elle (`dsn::net_social`).
@@ -236,6 +238,7 @@ fn de_la_paie(ctx: &Contexte, p: &Paie, mois: Mois, taux_pas: Option<TauxDePas>)
     Ok(VersementDeclare {
         declaree: Some(mois),
         net_imposable: p.net_imposable,
+        non_imposable: p.non_imposable(),
         net_verse: p.net_verse(),
         net_social,
         rappels_net_social: Montant::ZERO,

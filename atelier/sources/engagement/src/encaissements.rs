@@ -21,6 +21,7 @@
 //! d'aujourd'hui, une paie importee d'une annee dont le logiciel n'a pas le bareme, une contribution que la compagnie
 //! n'a pas d'adhesion pour verser. Rien ne s'y reconstruit avec nos taux.
 
+use droit::assiette::Assiette;
 use droit::contexte::Contexte;
 use droit::fiche::Lue as _;
 use droit::forme_bareme::{ComposantAUnOrganisme, CotisationDsn, IdDeCotisation, Pile, REDUCTION_GENERALE};
@@ -30,6 +31,7 @@ use socle::echec::{erreur, Classe, R};
 use socle::grandeurs::{Montant, Taux};
 use socle::mois::Mois;
 
+use crate::calcul::Paie;
 use crate::ecarts::RegroupementDeComparaison;
 use crate::etats::{CotisationDuMois, PaieDuMois};
 
@@ -454,6 +456,11 @@ impl Lecture<'_> {
             }
             return Ok(parts);
         }
+        // L'exoneration de l'apprenti : chaque organisme encaisse d'autant moins de la cotisation qu'elle allege.
+        if id == crate::apprentissage::EXONERATION {
+            let Some(p) = validee else { return Ok(self.entiere(l, self.a_repartir(PAR_ORGANISME))) };
+            return self.de_l_exoneration(pile, p, l);
+        }
         // La reduction salariale et la deduction patronale des heures en plus : a l'organisme de l'assurance maladie, ou
         // la DSN les declare (114, 021).
         if [crate::heures_en_plus::REDUCTION, crate::heures_en_plus::DEDUCTION].contains(&id) {
@@ -478,6 +485,31 @@ impl Lecture<'_> {
             Err(pourquoi) => self.a_repartir(&pourquoi),
         };
         Ok(self.entiere(l, qui))
+    }
+
+    /// L'EXONERATION D'UN APPRENTI de la paie `p`, sa ligne `l`, ventilee entre les organismes des cotisations qu'elle allege
+    /// (`apprentissage::parts_exonerees`). La ligne d'un rappel de salaire n'est pas celle de la paie : elle est a repartir.
+    fn de_l_exoneration(&self, pile: &Pile, p: &Paie, l: &CotisationDuMois) -> R<Vec<PartEncaissee>> {
+        let exonere = match p.bases.get(&Assiette::ApprentiExonere) {
+            Some(b) => b.en_euros(Assiette::ApprentiExonere)?,
+            None => return Err(socle::echec::paie_illisible(Assiette::ApprentiExonere.nom())),
+        };
+        let siennes = crate::apprentissage::parts_exonerees(&p.lignes, exonere)?;
+        if l.montant_salarie() != Some(-siennes.iter().map(|(_, m)| *m).sum::<Montant>()) {
+            return Ok(self.entiere(l, self.a_repartir("le bulletin ne dit pas la part de chaque organisme.")));
+        }
+        let mut parts: Vec<PartEncaissee> = Vec::new();
+        for (id, montant) in siennes.into_iter().filter(|(_, m)| !m.est_nul()) {
+            let organisme = match self.de_la_ligne_du_bareme(pile, &id)? {
+                Ok(o) => Encaisseur::Organisme(o),
+                Err(pourquoi) => self.a_repartir(&pourquoi),
+            };
+            match parts.iter_mut().find(|p| p.organisme == organisme) {
+                Some(p) => p.salarie = p.salarie.map(|m| m - montant),
+                None => parts.push(PartEncaissee { organisme, part: None, taux: None, base: None, salarie: Some(-montant), employeur: None }),
+            }
+        }
+        Ok(parts)
     }
 
     /// LA LIGNE `l` D'UNE PAIE VALIDEE QUE PLUSIEURS ORGANISMES ENCAISSENT, ventilee en ses composants : chaque organisme

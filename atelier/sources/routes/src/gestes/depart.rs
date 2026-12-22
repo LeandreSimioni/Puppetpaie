@@ -368,6 +368,7 @@ fn dsn_partie(
                 declare: declarations::versement_declare::VersementDeclare {
                     declaree: None,
                     net_imposable: Montant::ZERO,
+                    non_imposable: Montant::ZERO,
                     net_verse: Montant::ZERO,
                     net_social: Montant::ZERO,
                     rappels_net_social: Montant::ZERO,

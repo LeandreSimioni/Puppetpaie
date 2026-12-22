@@ -86,6 +86,9 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
         | Assiette::HeuresEnPlus
         | Assiette::HeuresEnPlusHeures
         | Assiette::HeuresEnPlusExonere
+        | Assiette::ApprentiExonere
+        | Assiette::ApprentiNonImposable
+        | Assiette::ApprentiSansTaxes
         | Assiette::IjSubrogeesNettes
         | Assiette::IjSubrogeesAssiettePas => return Ok(None),
     };

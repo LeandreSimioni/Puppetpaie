@@ -16,6 +16,7 @@ pub mod affectation;
 pub mod affiches;
 pub mod annee;
 pub mod amplitude;
+pub mod apprentissage;
 pub mod base_dite;
 pub mod calcul;
 pub mod carte;
@@ -124,6 +125,9 @@ pub struct Engagement {
     pub quotite_reference_saisie: Option<Heures>,
     pub modalite_temps_travail_saisie: Option<ModaliteDuTempsDeTravail>,
     pub motif_recours: Option<MotifDeRecours>,
+    /// Ce que la carte d'un contrat d'apprentissage dit de la formation (`Nature::Apprentissage`) ; un autre contrat n'en dit
+    /// rien.
+    pub apprentissage: Option<droit::contrat_d_apprentissage::Formation>,
     pub motif_rupture: Option<MotifDeRupture>,
     pub notification_rupture: Option<Jour>,
     pub preavis: Option<saisie::Preavis>,
@@ -236,6 +240,9 @@ pub struct Assemble {
     pub quotite_reference_saisie: Option<Heures>,
     pub modalite_temps_travail_saisie: Option<ModaliteDuTempsDeTravail>,
     pub motif_recours: Option<MotifDeRecours>,
+    /// Ce que la carte d'un contrat d'apprentissage dit de la formation (`Nature::Apprentissage`) ; un autre contrat n'en dit
+    /// rien.
+    pub apprentissage: Option<droit::contrat_d_apprentissage::Formation>,
     pub motif_rupture: Option<MotifDeRupture>,
     pub notification_rupture: Option<Jour>,
     pub preavis: Option<saisie::Preavis>,
@@ -580,6 +587,7 @@ impl Engagement {
             quotite_reference_saisie: v.quotite_reference_saisie.map(courte),
             modalite_temps_travail_saisie: v.modalite_temps_travail_saisie.clone(),
             motif_recours: v.motif_recours.clone(),
+            apprentissage: v.apprentissage,
             motif_rupture: v.motif_rupture.clone(),
             notification_rupture: v.notification_rupture.clone(),
             preavis: v.preavis.clone(),
@@ -860,6 +868,7 @@ impl Engagement {
             quotite_reference_saisie: nombre_f(self.quotite_reference_saisie),
             modalite_temps_travail_saisie: self.modalite_temps_travail_saisie.clone(),
             motif_recours: self.motif_recours.clone(),
+            apprentissage: self.apprentissage,
             motif_rupture: self.motif_rupture.clone(),
             notification_rupture: self.notification_rupture.clone(),
             preavis: self.preavis.clone(),
@@ -914,6 +923,7 @@ impl Engagement {
             quotite_reference_saisie: f.quotite_reference_saisie,
             modalite_temps_travail_saisie: f.modalite_temps_travail_saisie,
             motif_recours: f.motif_recours,
+            apprentissage: f.apprentissage,
             motif_rupture: f.motif_rupture,
             notification_rupture: f.notification_rupture,
             preavis: f.preavis.clone(),
@@ -1128,6 +1138,7 @@ struct Termes {
     quotite_reference: Option<Heures>,
     modalite_temps_travail: Option<ModaliteDuTempsDeTravail>,
     motif_recours: Option<MotifDeRecours>,
+    apprentissage: Option<droit::contrat_d_apprentissage::Formation>,
     personne_remplacee: Option<String>,
     repartition_horaire: Option<String>,
 }
@@ -1148,6 +1159,7 @@ impl Termes {
             quotite_reference: None,
             modalite_temps_travail: None,
             motif_recours: None,
+            apprentissage: None,
             personne_remplacee: None,
             repartition_horaire: None,
         };
@@ -1166,6 +1178,7 @@ impl Termes {
                 quotite_reference: c.quotite_reference,
                 modalite_temps_travail: c.modalite_temps_travail.clone(),
                 motif_recours: None,
+                apprentissage: None,
                 personne_remplacee: None,
                 repartition_horaire: c.repartition_horaire.clone(),
             },
@@ -1176,8 +1189,21 @@ impl Termes {
                 quotite_reference: c.quotite_reference,
                 modalite_temps_travail: c.modalite_temps_travail.clone(),
                 motif_recours: Some(c.motif_recours),
+                apprentissage: None,
                 personne_remplacee: c.personne_remplacee.clone(),
                 repartition_horaire: c.repartition_horaire.clone(),
+            },
+            // Son motif de recours est celui que sa nature fixe (`Nature::motif_recours_fixe`), comme celui d'un CDDU.
+            carte::CarteValide::Apprentissage(c) => Termes {
+                spectacle: None,
+                taux_cachet: None,
+                quotite_contrat: Some(c.quotite_contrat),
+                quotite_reference: c.quotite_reference,
+                modalite_temps_travail: c.modalite_temps_travail.clone(),
+                motif_recours: None,
+                apprentissage: Some(droit::contrat_d_apprentissage::Formation { annee_au_debut: c.annee_d_apprentissage, diplome: c.diplome_prepare }),
+                personne_remplacee: None,
+                repartition_horaire: None,
             },
         }
     }
@@ -1526,6 +1552,7 @@ pub(crate) fn engagements(
             quotite_reference_saisie: termes.quotite_reference,
             modalite_temps_travail_saisie: termes.modalite_temps_travail,
             motif_recours: termes.motif_recours,
+            apprentissage: termes.apprentissage,
             etablissement: carte.etablissement.clone(),
             motif_rupture: carte.motif_rupture,
             // La fin du contrat telle que la saisie la dit : la mensuelle et le FCTU en tirent le meme S21.G00.62.006

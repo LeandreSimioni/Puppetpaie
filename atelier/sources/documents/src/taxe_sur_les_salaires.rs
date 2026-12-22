@@ -23,8 +23,12 @@ pub use droit::fiche::CaseDeLaTaxe;
 /// le calcul ecrit, sous la limite de l'abattement et regularisee sur l'annee, et qu'une paie ecrite avant se lit dans
 /// ses chiffres : `paie_ecrite::FormeDePaie::part_abattue_csg` ; `Pile::abattement_de`). Elle ne contredit pas le calcul
 /// de la CSG : elle lui rend ce qu'il a abattu, rien d'autre. L'etat « taxe sur les salaires » (`etats_compta`), la DSN
-/// mensuelle (`base_au_taux_normal`) et celle de decembre (`declarations::assujettissement`) la lisent.
+/// mensuelle (`base_au_taux_normal`) et celle de decembre (`declarations::assujettissement`) la lisent. Un apprenti dont la
+/// remuneration n'y est pas soumise (`Assiette::ApprentiSansTaxes`, sous onze salaries) n'en a pas.
 pub fn assiette_taxe_sur_les_salaires(p: &engagement::calcul::Paie, bar: &droit::forme_bareme::Pile) -> Montant {
+    if p.bases.contains_key(&droit::assiette::Assiette::ApprentiSansTaxes) {
+        return Montant::ZERO;
+    }
     (p.base_csg + bar.abattement_de(p.part_abattue_csg)).au_centime()
 }
 

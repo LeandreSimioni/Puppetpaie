@@ -46,6 +46,8 @@ const AIDES: &[(&str, &str)] = &[
     ("metier", "Le métier de ce contrat ; une carte neuve prend celui du dernier contrat du salarié."),
     ("niveau", "Le niveau de ce métier dans la grille de la convention : la DSN en déclare le cadre et le classement ; la prime d'ancienneté et le minimum de l'aide en dépendent."),
     ("recours", "Pourquoi ce CDD est conclu : la DSN le déclare (motif de recours)."),
+    ("annee_d_apprentissage", "L'année de sa formation au premier jour du contrat ; elle avance seule chaque année. Pour une licence professionnelle préparée en un an, la 2e (D. 6222-32)."),
+    ("diplome_prepare", "Le niveau du diplôme qu'il prépare : la DSN le déclare. Le contrat lui-même est le Cerfa FA13, à remplir et à envoyer à votre Opco."),
     ("periode_essai_jours", "La durée de la période d'essai que le contrat prévoit ; vide : aucune."),
     ("personne_remplacee", "Le contrat d'un remplacement nomme la personne remplacée et sa qualification (L. 1242-12, 1°)."),
     ("repartition_horaire", "À temps partiel, le contrat dit la répartition des heures entre les jours de la semaine ou les semaines du mois (L. 3123-6) : par exemple, lundi, mardi et jeudi, de 9 h à 17 h."),
@@ -1858,6 +1860,11 @@ fn natures() -> R<Vec<NatureDeLaPage>> {
         let mut choix = BTreeMap::new();
         if let Some(motifs) = n.motifs_recours() {
             choix.insert(engagement::saisie::Champ::MotifRecours.nom(), motifs.iter().map(|m| Choix::de(m.code, &m.libelle)).collect());
+        }
+        if n.cle == natures::NatureDeContrat::Apprentissage {
+            use droit::contrat_d_apprentissage::{AnneeDApprentissage, DiplomePrepare};
+            choix.insert(engagement::saisie::Champ::AnneeDApprentissage.nom(), crate::catalogue::ecrits::<AnneeDApprentissage>()?);
+            choix.insert(engagement::saisie::Champ::DiplomePrepare.nom(), crate::catalogue::ecrits::<DiplomePrepare>()?);
         }
         sortie.push(NatureDeLaPage {
             cle: n.cle,

@@ -336,8 +336,9 @@ impl EffectifsParAnnee {
         annee.les_precedentes(ANNEES_DU_CSE).into_iter().any(|a| self.annee(a).is_some_and(|v| v >= SEUIL_DU_CSE)).then_some(UnCsePossible(()))
     }
 
-    /// LE SEUIL DU VERSEMENT MOBILITE pour `annee` : onze salaries, franchi (`atteint` ; CGCT L2333-64 et L2531-2, qui
-    /// renvoient a CSS L130-1 : `atelier/reference/sources/code-general-des-collectivites-territoriales/`).
+    /// LE SEUIL DE ONZE SALARIES pour `annee`, franchi (`atteint`) : celui du versement mobilite (CGCT L2333-64 et L2531-2,
+    /// qui renvoient a CSS L130-1 : `atelier/reference/sources/code-general-des-collectivites-territoriales/`), et celui de la
+    /// paie d'un apprenti (C. trav. L6241-1-1, I : `contrat_d_apprentissage::dispositif`, `bareme::bareme_apprenti`).
     pub fn onze(&self, annee: Annee) -> bool {
         self.atteint(SEUIL_DU_VERSEMENT_MOBILITE, annee)
     }
@@ -2057,6 +2058,7 @@ impl Contexte {
             fiche,
             effectif: lu.valeur(jour.annee()),
             cse: lu.cse(jour.annee()),
+            effectifs: lu.clone(),
             cinquante: lu.cinquante(jour.annee()),
             taux_lus: false,
             taux_appliques: self.taux_appliques.clone(),

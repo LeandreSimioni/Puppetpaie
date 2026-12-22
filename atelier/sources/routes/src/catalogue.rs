@@ -644,7 +644,7 @@ impl std::fmt::Debug for ListeDeChoix {
 }
 
 /// Les valeurs du type `T`, ecrites.
-fn ecrits<T: socle::liste::ListeFermee>() -> R<Vec<Choix>> {
+pub(crate) fn ecrits<T: socle::liste::ListeFermee>() -> R<Vec<Choix>> {
     T::TOUTES.iter().map(|v| Ok(Choix::de(v.code()?, v.libelle()?))).collect()
 }
 
@@ -719,7 +719,7 @@ impl Forme {
             | C::JoursContrat => Forme::Nombre,
             C::SalaireMensuel | C::IndemniteLicenciement | C::SalaireReconstitue => Forme::Montant,
             C::FauteGrave | C::EnDroitALaRetraite | C::PreavisNonEffectue | C::PrecariteDue | C::Importe => Forme::OuiNon,
-            C::Salarie | C::Spectacle | C::Etablissement | C::Metier | C::Niveau | C::MotifRupture | C::Transaction | C::ModeleContrat | C::Nature | C::MotifRecours => {
+            C::Salarie | C::Spectacle | C::Etablissement | C::Metier | C::Niveau | C::MotifRupture | C::Transaction | C::ModeleContrat | C::Nature | C::MotifRecours | C::AnneeDApprentissage | C::DiplomePrepare => {
                 Forme::ChoixRendu
             }
             C::Lieu => Forme::TextePropose,

@@ -15,7 +15,10 @@ noms_fermes! {
         BrutX115 = "brut_x115",
         BrutX110 = "brut_x110",
         BrutPermanent = "brut_permanent",
+        /// Le meme, moins la part exoneree de la remuneration d'un apprenti, que le CTP 726 porte (CTP 100).
+        BrutPermanentHorsExoneration = "brut_permanent_hors_exoneration",
         CsgPermanent = "csg_permanent",
+        /// La tranche 1 des permanents, moins la part exoneree de la remuneration d'un apprenti (CTP 100, plafonne).
         T1Permanent = "t1_permanent",
         T1X115Permanent = "t1_x115_permanent",
         /// Le brut majore de 11,5 % des permanents qui ne sont pas artistes (`Assiette::BrutX115`, le brut pour un contrat
@@ -23,6 +26,13 @@ noms_fermes! {
         /// salaries (CTP 236).
         BrutX115Permanent = "brut_x115_permanent",
         ChomagePermanent = "chomage_permanent",
+        /// Le meme, moins la part exoneree de la remuneration d'un apprenti, que le CTP 423 porte (CTP 772).
+        ChomagePermanentHorsExoneration = "chomage_permanent_hors_exoneration",
+        /// La part exoneree de la remuneration des apprentis d'un etablissement hors d'Alsace-Moselle (CTP 726), d'un
+        /// etablissement de la zone (CTP 727), et de tous pour l'assurance chomage (CTP 423).
+        ApprentiExonere = "apprenti_exonere",
+        ApprentiExonereAlsaceMoselle = "apprenti_exonere_alsace_moselle",
+        ApprentiChomage = "apprenti_chomage",
         CpfCdd = "cpf_cdd",
         CfpPermanent = "cfp_permanent",
         /// Le forfait social sur les contributions patronales de prevoyance (CTP 479) : la somme des 81.003 de la
@@ -47,7 +57,7 @@ noms_fermes! {
         /// leur regime local).
         BrutArtisteAlsaceMoselle = "brut_artiste_alsace_moselle",
         /// Les salaries d'un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle dont le regime local ne passe pas
-        /// par le CTP 313 : tous, sauf les artistes intermittents (CTP 381).
+        /// par le CTP 313 : tous, sauf les artistes intermittents, et sans la part exoneree d'un apprenti (CTP 381).
         BrutRegimeLocal = "brut_regime_local",
         /// Les salaries domicilies hors de France (`fiche::DomicileFiscal::HorsDeFrance`) qui ne sont pas artistes : leur
         /// cotisation maladie (CTP 206, « SALARIES NON RESIDENTS ACTIFS », 5,50 %).

@@ -535,7 +535,7 @@ ou un annule.",
     }
 
     // ------------------------------------------------------------ S21 individu
-    crate::dsn::bloc_individu(&mut f, s, false)?;
+    crate::dsn::bloc_individu(&mut f, NATURE, s, false, paie.engagement.apprentissage.as_ref())?;
     crate::ntt::poser_ntt(&mut f, &ent_l, s, crate::changements_individu::derniere_declaree(ctx, compagnie, &paie.salarie, &fin_jour, departs)?.as_ref())?;
 
     // ------------------------------------------------------------ S21 contrat

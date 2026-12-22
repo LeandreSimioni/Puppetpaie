@@ -183,8 +183,8 @@ pub struct TropPercu {
     pub origines: Vec<Mois>,
     pub retenu: Montant,
     pub rembourses: Vec<Remboursement>,
-    /// Chaque montant deja verse note, et ce qu'il a verse de trop (compris dans `du`).
-    pub deja_verses: Vec<(DejaVerse, Montant)>,
+    /// Chaque montant deja verse note, et ce qu'il a verse de trop (compris dans `du`) ; `None` : sa paie ne se lit pas.
+    pub deja_verses: Vec<(DejaVerse, Option<Montant>)>,
 }
 
 impl TropPercu {
@@ -192,10 +192,10 @@ impl TropPercu {
         self.rembourses.iter().map(|r| r.montant).sum()
     }
 
-    /// Le montant deja verse `trop` se retire-t-il de ses notes ? Pas une fois retenu ou rembourse : le retirer ferait
-    /// oublier ce que le salarie a rendu.
+    /// Le montant deja verse, qui a verse `trop` de trop, se retire-t-il de ses notes ? Pas une fois retenu ou rembourse : le
+    /// retirer ferait oublier ce que le salarie a rendu.
     pub fn se_retire(&self, trop: Montant) -> bool {
-        self.reste() >= trop
+        trop.est_nul() || self.reste() >= trop
     }
 
     /// Ce qui reste du ; negatif : le salarie a rendu plus qu'il ne devait.
@@ -250,22 +250,27 @@ pub fn trop_percus(
     for r in notes.rembourses.iter().filter(|r| seul.is_none_or(|s| *s == r.salarie)) {
         par_mois.entry(r.salarie.clone()).or_default();
     }
-    let mut deja_verses: BTreeMap<IdSalarie, Vec<(DejaVerse, Montant)>> = BTreeMap::new();
+    let mut deja_verses: BTreeMap<IdSalarie, Vec<(DejaVerse, Option<Montant>)>> = BTreeMap::new();
     for d in notes.deja_verses.iter().filter(|d| seul.is_none_or(|s| *s == d.salarie)) {
         let du_mois = par_mois.entry(d.salarie.clone()).or_default().entry(d.mois).or_insert(Montant::ZERO);
         let ailleurs = match porteurs.de(d.mois) {
-            OuSeCorrige::DansSaDsn => false,
-            OuSeCorrige::Ailleurs(_) => true,
+            OuSeCorrige::DansSaDsn => Some(false),
+            OuSeCorrige::Ailleurs(_) => Some(true),
             // Deja dit par `porteurs.inconnus`.
-            OuSeCorrige::NeSeLitPas(_) => continue,
+            OuSeCorrige::NeSeLitPas(_) => None,
         };
-        match socle::echec::ou_son_refus(trop_de(ctx, compagnie, &stock, departs, ailleurs, d))? {
-            Ok(m) => {
+        let trop = match ailleurs.map(|a| socle::echec::ou_son_refus(trop_de(ctx, compagnie, &stock, departs, a, d))).transpose()? {
+            Some(Ok(m)) => {
                 *du_mois += m;
-                deja_verses.entry(d.salarie.clone()).or_default().push((d.clone(), m));
+                Some(m)
             }
-            Err(e) => non_lus.push(format!("{} : {}", ctx.nomme(&d.salarie), e.phrase)),
-        }
+            Some(Err(e)) => {
+                non_lus.push(format!("{} : {}", ctx.nomme(&d.salarie), e.phrase));
+                None
+            }
+            None => None,
+        };
+        deja_verses.entry(d.salarie.clone()).or_default().push((d.clone(), trop));
     }
     let mut de_chacun = Vec::new();
     if par_mois.is_empty() {
@@ -275,7 +280,7 @@ pub fn trop_percus(
     for (salarie, mois) in par_mois {
         let dus: BTreeMap<Mois, Montant> = mois.into_iter().filter(|(_, m)| *m > Montant::ZERO).collect();
         let rembourses: Vec<Remboursement> = notes.rembourses.iter().filter(|r| r.salarie == salarie).cloned().collect();
-        let deja_verses: Vec<(DejaVerse, Montant)> = deja_verses.remove(&salarie).into_iter().flatten().collect();
+        let deja_verses: Vec<(DejaVerse, Option<Montant>)> = deja_verses.remove(&salarie).into_iter().flatten().collect();
         if dus.is_empty() && rembourses.is_empty() && deja_verses.is_empty() {
             continue;
         }

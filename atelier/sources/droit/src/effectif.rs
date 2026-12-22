@@ -69,8 +69,8 @@ fn exclu_par_l_1111_3(d: DispositifDePolitiquePublique) -> bool {
 
 impl<K> ContratDansLEffectif<K> {
     /// LE CONTRAT DE `qui`, du `periode`. Ne compte pas (R. 130-1, II, premier alinea, et III) : un CDD qui remplace un
-    /// salarie absent (motif de recours 01 : la deuxieme phrase du 2° de L. 1111-2 du code du travail), un contrat d'un
-    /// dispositif que L. 1111-3 exclut (`exclu_par_l_1111_3`) ; son temps de travail ne se lit pas (`temps` n'est pas
+    /// salarie absent (motif de recours 01 : la deuxieme phrase du 2° de L. 1111-2 du code du travail), un contrat
+    /// d'apprentissage (motif 11) ou d'un dispositif que L. 1111-3 exclut (`exclu_par_l_1111_3`) ; son temps de travail ne se lit pas (`temps` n'est pas
     /// appele). Un autre compte selon `temps`, dont le refus remonte.
     pub fn de(
         qui: K,
@@ -79,7 +79,7 @@ impl<K> ContratDansLEffectif<K> {
         dispositif: Option<DispositifDePolitiquePublique>,
         temps: impl FnOnce() -> R<TempsDansLEffectif>,
     ) -> R<ContratDansLEffectif<K>> {
-        let exclu = motif_recours == Some(MotifDeRecours::Remplacement) || dispositif.is_some_and(exclu_par_l_1111_3);
+        let exclu = matches!(motif_recours, Some(MotifDeRecours::Remplacement | MotifDeRecours::Apprentissage)) || dispositif.is_some_and(exclu_par_l_1111_3);
         let poids = match exclu {
             true => None,
             false => Some(temps()?.0),

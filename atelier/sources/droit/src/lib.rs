@@ -111,6 +111,7 @@ pub mod source;
 pub mod texte_de_convention;
 pub mod type_de_prime;
 pub mod type_declaration;
+pub mod contrat_d_apprentissage;
 pub mod trop_percu;
 pub mod type_taux_pas;
 pub mod autre_revenu_brut;

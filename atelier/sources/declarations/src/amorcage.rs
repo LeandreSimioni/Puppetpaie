@@ -183,7 +183,8 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
     // que l'amorcage ne declare pas, et aucun texte depose ne dit qu'un amorcage les attend (la fiche de codification
     // de la CASC-SVP, `casc-svp-fiche-codification-dsn-202606.txt`, ne parle que de la mensuelle). Les blocs 15 et 70
     // lisent ce meme fait.
-    let du_contrat = crate::dsn::CompagnieDuContrat::amorcage(ent);
+    let effectifs = ctx.effectif()?;
+    let du_contrat = crate::dsn::CompagnieDuContrat::amorcage(ent, &effectifs);
     let remplace = o.remplace;
 
     // La version de la norme d'un signalement suit le jour ou il est constitue (`norme-dsn-base.json`, une inference).
@@ -275,7 +276,7 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
     }
 
     // ------------------------------------------------------------ S21 individu
-    crate::dsn::bloc_individu(&mut f, s, true)?;
+    crate::dsn::bloc_individu(&mut f, NATURE, s, true, e.apprentissage.as_ref())?;
     crate::ntt::poser_ntt(&mut f, ent, s, crate::changements_individu::derniere_declaree(ctx, compagnie, &paie.salarie, &e.contrat().debut(), departs)?.as_ref())?;
 
     // ------------------------------------------------------------ S21 contrat

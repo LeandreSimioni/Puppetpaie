@@ -961,10 +961,12 @@ pub enum NatureDeContrat {
     CdduSpectacle,
     Cdi,
     Cdd,
+    Apprentissage,
 }
 
 impl NatureDeContrat {
-    pub const TOUTES: [NatureDeContrat; 3] = [NatureDeContrat::CdduSpectacle, NatureDeContrat::Cdi, NatureDeContrat::Cdd];
+    pub const TOUTES: [NatureDeContrat; 4] =
+        [NatureDeContrat::CdduSpectacle, NatureDeContrat::Cdi, NatureDeContrat::Cdd, NatureDeContrat::Apprentissage];
 
     /// Sa cle, le seul endroit ou elle s'ecrit.
     pub fn cle(self) -> &'static str {
@@ -972,6 +974,7 @@ impl NatureDeContrat {
             NatureDeContrat::CdduSpectacle => "cddu_spectacle",
             NatureDeContrat::Cdi => "cdi",
             NatureDeContrat::Cdd => "cdd",
+            NatureDeContrat::Apprentissage => "apprentissage",
         }
     }
 
@@ -1994,7 +1997,7 @@ struct ArtisteNonCadre {
 /// categories d'emploi.
 struct Contrats {
     natures: Arc<Vec<Arc<Nature>>>,
-    par_nature: [Arc<Nature>; 3],
+    par_nature: [Arc<Nature>; 4],
     categories: CategoriesDEmploi,
 }
 
@@ -2016,7 +2019,7 @@ fn lu() -> R<Arc<Contrats>> {
                 None => Err(socle::echec::a_la_cle(ILLISIBLE, "natures", format!("la nature {} n'y est pas", n))),
             }
         };
-        let par_nature = [de(NatureDeContrat::TOUTES[0])?, de(NatureDeContrat::TOUTES[1])?, de(NatureDeContrat::TOUTES[2])?];
+        let par_nature = [de(NatureDeContrat::TOUTES[0])?, de(NatureDeContrat::TOUTES[1])?, de(NatureDeContrat::TOUTES[2])?, de(NatureDeContrat::TOUTES[3])?];
         Ok(Contrats { natures: Arc::new(natures), par_nature, categories: f.categories_d_emploi })
     })
 }
@@ -2048,7 +2051,7 @@ pub fn natures() -> R<Arc<Vec<Arc<Nature>>>> {
     Ok(lu()?.natures.clone())
 }
 
-/// LE CONTRAT D'USAGE QU'UNE DSN DECLARE : la nature dont le motif de recours fixe (`Nature::motif_recours_fixe`, le
+/// LE CONTRAT D'USAGE QU'UNE DSN DECLARE : la nature, pas payee au mois, dont le motif de recours fixe (`Nature::motif_recours_fixe`, le
 /// CDDU : 05) et la nature du contrat sont ceux que la DSN declare pour lui (S21.G00.40.007 `code`, .021 `motif` :
 /// `Nature::declaree_par`), quand elle est la seule. Le motif seul fait le contrat d'usage (`contrats-base.json`,
 /// `cddu_spectacle`, S21.G00.40.021) : la DSN le dit, rien ne se devine (regle 6). `None` : la DSN ne declare pas un
@@ -2056,7 +2059,7 @@ pub fn natures() -> R<Arc<Vec<Arc<Nature>>>> {
 pub fn d_usage_declaree(code: Option<&str>, motif: Option<MotifDeRecours>) -> R<Option<NatureDeContrat>> {
     let Some(code) = code else { return Ok(None) };
     let toutes = natures()?;
-    let designees: Vec<&Arc<Nature>> = toutes.iter().filter(|n| n.motif_recours_fixe().is_some() && n.declaree_par(code, motif)).collect();
+    let designees: Vec<&Arc<Nature>> = toutes.iter().filter(|n| !n.mensuelle() && n.motif_recours_fixe().is_some() && n.declaree_par(code, motif)).collect();
     Ok(match designees.as_slice() {
         [n] => Some(n.cle),
         _ => None,
@@ -2072,7 +2075,7 @@ mod tests {
     #[test]
     fn la_nature_fixe_999spt_pour_les_permanents_seulement() {
         const CODE_EMPLOI: RubriqueDeLaNorme = RubriqueDeLaNorme::du_moteur("S21.G00.40.005");
-        for n in [NatureDeContrat::Cdi, NatureDeContrat::Cdd] {
+        for n in [NatureDeContrat::Cdi, NatureDeContrat::Cdd, NatureDeContrat::Apprentissage] {
             assert_eq!(n.proprietes().unwrap().code(CODE_EMPLOI).as_deref(), Some("999SPT"), "{}", n);
         }
         assert_eq!(NatureDeContrat::CdduSpectacle.proprietes().unwrap().code(CODE_EMPLOI), None);

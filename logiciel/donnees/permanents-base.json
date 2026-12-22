@@ -48,6 +48,7 @@
     "rubrique": "indemnite_precarite",
     "dsn_bloc52": {"code": "011", "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt", "emetteur": "gip_mds", "article": "S21.G00.52.001", "citation": "011 - Indemnité légale de fin de CDD"}},
     "natures_exclues": {
+      "apprentissage": "L1243-10 1° : l'indemnité n'est pas due « lorsque le contrat est conclu au titre [...] de l'article L. 1242-3 », sauf dispositions conventionnelles plus favorables : le contrat à durée déterminée qui assure un complément de formation professionnelle au salarié. INFERENCE : l'apprentissage est de ceux-là (« la période d'apprentissage », C. trav. L. 6222-7).",
       "cddu_spectacle": "L1243-10 1° : l'indemnité n'est pas due « lorsque le contrat est conclu au titre du 3° de l'article L. 1242-2 » — le contrat d'usage, celui dont le motif de recours est 05. C'est la raison pour laquelle aucun des 146 contrats de l'historique n'en porte, et un CDDU n'en portera jamais. « Sauf dispositions conventionnelles plus favorables » : à vérifier dans la 3090 si une compagnie en pose la question."
     },
     "motifs_rupture_exclus": {

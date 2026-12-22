@@ -1120,6 +1120,26 @@ pub(crate) fn exonere_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie,
     cumul_de_l_annee(ctx, mois, &civils(mois), v, Montant::ZERO, de, |r| r.heures_en_plus_exonerees, &cumul)
 }
 
+/// Le salaire d'apprenti deja laisse non imposable au salarie de `v` dans l'annee civile, avant `mois` : la limite annuelle
+/// de CGI 81 bis le compte (`apprentissage::non_imposable`). Une paie qui ne le porte pas n'est pas celle d'un
+/// apprentissage : rien. Une paie reprise ne le dit pas : la reprise des cumuls de la fiche le dit.
+pub(crate) fn non_imposable_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois) -> R<Montant> {
+    let de = |p: &VerseeDansLAnnee| -> R<Option<Montant>> {
+        Ok(match p {
+            VerseeDansLAnnee::Validee(a) => Some(a.apprenti_non_imposable.into_iter().fold(Montant::ZERO, |x, y| x + y)),
+            VerseeDansLAnnee::Reprise(_) => None,
+        })
+    };
+    let cumul = Cumul {
+        qui: "Salaire d'apprenti non imposable",
+        regle: "La limite annuelle d'un SMIC (CGI 81 bis)",
+        manque: "le salaire d'apprenti laissé non imposable",
+        cumule: "le salaire d'apprenti déjà laissé non imposable",
+        case: droit::fiche::CaseCumulsReprise::ApprentiNonImposable,
+    };
+    cumul_de_l_annee(ctx, mois, &civils(mois), v, Montant::ZERO, de, |r| r.apprenti_non_imposable, &cumul)
+}
+
 /// CE QU'UN CUMUL DE L'ANNEE DIT DE LUI DANS SES REFUS : ce qu'il compte (`qui`), sa regle (`regle`), ce qu'une paie
 /// reprise ne dit pas de lui (`manque`), ce que la reprise des cumuls de la fiche en dit (`cumule`), et sa case dans
 /// cette reprise (`case`).

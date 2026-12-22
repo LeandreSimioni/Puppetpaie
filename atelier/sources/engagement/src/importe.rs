@@ -1351,6 +1351,8 @@ impl Importe {
             quotite_reference_saisie: None,
             modalite_temps_travail_saisie: None,
             motif_recours: self.motif_recours(),
+            // La DSN d'un ancien logiciel dit le diplome (30.025), jamais l'annee d'apprentissage : la carte neuve la demande.
+            apprentissage: None,
             motif_rupture: None,
             notification_rupture: None,
             preavis: None,

@@ -480,6 +480,22 @@ pub fn bareme_taxe_apprentissage(mut bar: Pile, ent: &ChampsEntreprise, fin: Opt
     Ok(bar)
 }
 
+/// LA PAIE D'UN APPRENTI SOUS ONZE SALARIES : ni contribution a la formation professionnelle (« Les rémunérations versées
+/// aux apprentis sont exonérées de cette contribution. », C. trav. L. 6331-1, al. 1), ni taxe d'apprentissage (« les
+/// rémunérations dues aux apprentis par les employeurs de moins de onze salariés [...] sont exonérées de la taxe
+/// d'apprentissage. », L. 6241-1-1, I ;
+/// `atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt`) : leurs lignes
+/// du bulletin et leurs cotisations individuelles (128, 130) sortent de la pile, et le bordereau les suit. A partir de
+/// onze, les deux sont dues.
+fn bareme_apprenti(mut bar: Pile, ent: &EntrepriseLue, nat: &Nature) -> Pile {
+    if nat.cle != crate::natures::NatureDeContrat::Apprentissage || ent.effectifs.onze(bar.annee) {
+        return bar;
+    }
+    bar.rubriques_bulletin.retain(|r| r.taxe_apprentissage != Some(true) && r.id != crate::forme_bareme::AUTRES_4);
+    bar.cotisations_dsn.retain(|c| !matches!(c.code81, Some(CodeCotisation81::TaxeDApprentissage | CodeCotisation81::FormationProfessionnelle)));
+    bar
+}
+
 /// LA TAXE D'APPRENTISSAGE EN ALSACE-MOSELLE : « ce taux est fixé à 0,44 % pour les établissements situés dans les
 /// départements du Bas-Rhin, du Haut-Rhin et de la Moselle » (C. trav. L. 6241-1-1, II, al. 2,
 /// atelier/reference/sources/code-du-travail/articles-20261110.md l. 675), et « Le solde de la taxe d’apprentissage
@@ -1295,6 +1311,7 @@ pub fn bareme_applique(
     bar = bareme_chomage_hors_des_annexes(bar, !ent.taux_lus && crate::caisse_conges::cddu_hors_des_annexes(nat, sal, embauche)?)?;
     bar = bareme_taxe_apprentissage(bar, fiche, Some(fin_periode))?;
     bar = bareme_taxe_apprentissage_en_zone(bar, fiche, sal)?;
+    bar = bareme_apprenti(bar, ent, nat);
     bar = bareme_convention(bar, ent, Some(nat))?;
     bar = bareme_casc(bar, ent);
     bar = bareme_sante(bar, fiche, sal, Some(nat), Some(fin_periode))?;
@@ -1331,6 +1348,9 @@ pub struct EntrepriseLue {
     pub effectif: Option<socle::grandeurs::Effectif>,
     /// La cle de la representation du personnel (`contexte::EffectifsParAnnee::cse`) : sans elle, aucun comite ne peut exister.
     pub cse: Option<crate::contexte::UnCsePossible>,
+    /// Les effectifs de ses annees : la paie d'un apprenti lit si onze salaries sont franchis (`bareme_apprenti`), et sa DSN
+    /// l'annee ou son contrat a commence (`contrat_d_apprentissage::dispositif`).
+    pub effectifs: crate::contexte::EffectifsParAnnee,
     /// La cle de cinquante salaries (`contexte::EffectifsParAnnee::cinquante`) : l'exemption de la CASC-SVP la demande.
     pub cinquante: Option<crate::contexte::CinquanteSalaries>,
     /// La pile d'une paie IMPORTEE : ses taux se lisent sur ses pieces, la pile ne fait que ranger ses bases
