@@ -51,6 +51,10 @@ entreprises** du champ.
   - **art. 11 : les garanties se maintiennent pendant une suspension du contrat indemnisée** (maladie, maternité,
     paternité, activité partielle), financées comme d'habitude ; une suspension non indemnisée, à la demande de
     l'entreprise et si le certificat d'adhésion le prévoit.
+- **Arrêté du 11 décembre 2026** (NOR TRST2633818A, JORF n° 0297 du 20/12/2026, JORFTEXT000055298562 ; open data de la
+  DILA, `JORF_20261220-003147.tar.gz`, relevé le 22/12/2026 : `dila-jorf-extension-avenant-8-20261220*`) : il étend
+  l'avenant n° 8 et **l'avenant du 27 février 2026 à l'avenant n° 8**, qui n'est pas déposé (bulletin officiel,
+  conventions collectives, fascicule 2026/24). Il ne parle pas de l'avenant n° 9.
 
 Recoupement : la web-conférence Audiens « Nouveautés 2026 » (p. 11) ne
 donne qu'une exception aux taux de l'interbranche, la CCNEAC ; aucune pour
@@ -117,3 +121,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `accord-interbranche-prevoyance-avenant9-signe-20260707.pdf` : `af7d1304a436b2c477f52a95a4a8ece3869f289305d49f85ea94e20bda0a0761`
 - `audiens-courrier-avenant9-taux-2027-20261030.md` : `11277fe6a25e52cc248509b55e551d97f91e47ee8c954add8173e5491a056639`
 - `audiens-essentiel-regime-intermittents-20220425.txt` : `4942548fe7f337bebf7ba8d74eadf72b0d3fd35ec0454c2e241da19ad85e943e`
+- `dila-jorf-extension-avenant-8-20261220-article-1.xml` : `98dd858d6374e8bd6352ecdb90120e0ac87d65380d50733ecf5519d47c68a47f`
+- `dila-jorf-extension-avenant-8-20261220-article-2.xml` : `697d149a597fab481f2c355d4003ad623feaeec3b26353e2312ed24234d37973`
+- `dila-jorf-extension-avenant-8-20261220-article-3.xml` : `64685d42ebb4179f0dec55c81cb59efba2bb3e03f2e4053da62fedb9c4aac1e1`
+- `dila-jorf-extension-avenant-8-20261220-texte.xml` : `c77391f8a87ecfd384fb36c75c006eebbfc0b4139ada3047ee44605b0d226e8c`
+- `dila-jorf-extension-avenant-8-20261220.txt` : `1ff7d932fac622cb40e8b35e25d92c16372b36846b3ef0a1325aa65b154fbbef`
