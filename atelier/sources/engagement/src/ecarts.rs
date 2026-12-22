@@ -842,13 +842,13 @@ fn refaire<'a>(
         let voulue = |c: Cle| forme.cles().contains(&c);
         let par_unite = || match paiement.taux() {
             TauxDeLigne::ParUnite(u) => Ok(u),
-            TauxDeLigne::PartDeLaBase(_) => Err(socle::refus!(socle::du_logiciel!("la ligne « {} » paie une part de sa base, et sa rubrique ne la saisit pas ainsi."), libelle)),
-            TauxDeLigne::Majore(..) => Err(socle::refus!(socle::du_logiciel!("la ligne « {} » paie des heures majorées, que l'import ne lit pas."), libelle)),
+            TauxDeLigne::PartDeLaBase(_) => Err(socle::refus!(socle::du_logiciel!("La ligne « {} » paie une part de sa base, et sa rubrique ne la saisit pas ainsi."), libelle)),
+            TauxDeLigne::Majore(..) => Err(socle::refus!(socle::du_logiciel!("La ligne « {} » paie des heures majorées, que l'import ne lit pas."), libelle)),
         };
         let (base, part) = match (voulue(Cle::Base), paiement) {
             (false, _) => (None, None),
             (true, PaiementDeLigne::Base(base, part)) => (Some(Some(base)), Some(Some(part.en_taux()))),
-            (true, _) => return Err(socle::refus!(socle::du_logiciel!("la ligne « {} » est d'une rubrique en pourcentage, et l'import ne lui a pas donné de base."), libelle)),
+            (true, _) => return Err(socle::refus!(socle::du_logiciel!("La ligne « {} » est d'une rubrique en pourcentage, et l'import ne lui a pas donné de base."), libelle)),
         };
         let donnee = LigneDonnee {
             rubrique: Some(lue.code.clone()),

@@ -1738,7 +1738,7 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
         let jour = mois.premier_jour();
         let poser = |code: &droit::catalogue::CodeDeRubrique, b: &mut Brouillon| -> R<()> {
             let r = ctx.lu.catalogues()?.rubrique_du_code(code, &jour)?
-                .ok_or_else(|| socle::echec::refus(format!(socle::du_logiciel!("la rubrique {} que la carte propose n'est pas au catalogue."), code)))?;
+                .ok_or_else(|| socle::echec::refus(format!(socle::du_logiciel!("La rubrique {} que la carte propose n'est pas au catalogue."), code)))?;
             engagement::carte::Changements::d_une_ligne(&r)?.appliquer(ctx, mois, ecrit.as_ref(), b, &metiers, &|c, code| ligne_neuve(ctx, mois, c, code), |b| qui_de_la_carte(ctx, &b.en_carte()))
         };
         let choisie = socle::echec::de_cote(rubrique_de_la_premiere_ligne(ctx, mois, &carte, dernier.as_ref()))?.flatten();

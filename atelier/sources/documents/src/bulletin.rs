@@ -1009,10 +1009,8 @@ fn blocs_annexe(p: &Paie, pile: &Pile, numero: Option<&NumeroDeBulletin>, garant
         .collect::<R<Vec<Ligne>>>()?;
     blocs.push(tableau(&LARGEURS_ANNEXE, entete, corps, "#e4e4e4"));
     if !bases.is_empty() {
-        blocs.push(para(vec![m("Les bases", true, None)], mesure!("7"), Some(ROUGE), mesure!("6"), Mesure::UN));
-        for b in bases {
-            blocs.push(para(vec![mt(b)], mesure!("6.6"), Some(GRIS), Mesure::ZERO, Mesure::UN));
-        }
+        // Un seul paragraphe : son titre ne reste pas seul au bas d'une page.
+        blocs.push(para(vec![m("Les bases\n", true, None), mt(bases.join("\n"))], mesure!("6.6"), Some(GRIS), mesure!("6"), Mesure::ZERO));
     }
     Ok(blocs)
 }
@@ -1241,7 +1239,7 @@ pub fn mentions(ctx: &Contexte, p: &Paie) -> R<Vec<String>> {
     for m in &p.engagement.mentions {
         let q = m.quantite.ok_or_else(|| socle::fichiers::absent("quantite"))?;
         match par_rubrique.iter_mut().find(|(c, _)| *c == m.rubrique) {
-            Some((_, total)) => *total = total.plus(q).ok_or_else(|| socle::refus!(socle::du_logiciel!("la mention « {} » dit deux unités."), m.rubrique))?,
+            Some((_, total)) => *total = total.plus(q).ok_or_else(|| socle::refus!(socle::du_logiciel!("La mention « {} » dit deux unités."), m.rubrique))?,
             None => par_rubrique.push((m.rubrique.clone(), q)),
         }
     }

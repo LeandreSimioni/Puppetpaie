@@ -395,7 +395,7 @@ impl BaseDeCotisation {
         match (self, o) {
             (BaseDeCotisation::Montant(a), BaseDeCotisation::Montant(b)) => Ok(BaseDeCotisation::Montant(a + b)),
             (BaseDeCotisation::Heures(a), BaseDeCotisation::Heures(b)) => Ok(BaseDeCotisation::Heures(a + b)),
-            _ => Err(refus(socle::du_logiciel!("une base en euros et une base en heures ne s'ajoutent pas."))),
+            _ => Err(refus(socle::du_logiciel!("Une base en euros et une base en heures ne s'ajoutent pas."))),
         }
     }
 
@@ -404,7 +404,7 @@ impl BaseDeCotisation {
         match (self, o) {
             (BaseDeCotisation::Montant(a), BaseDeCotisation::Montant(b)) => Ok(BaseDeCotisation::Montant(a - b)),
             (BaseDeCotisation::Heures(a), BaseDeCotisation::Heures(b)) => Ok(BaseDeCotisation::Heures(a - b)),
-            _ => Err(refus(socle::du_logiciel!("une base en euros et une base en heures ne se retranchent pas."))),
+            _ => Err(refus(socle::du_logiciel!("Une base en euros et une base en heures ne se retranchent pas."))),
         }
     }
 
@@ -2189,7 +2189,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         // `pss_periode` : l'assiette du forfait de sante (rubrique `mutuelle`, base 18 du bloc 79), le plafond de la
         // periode sans la correction du temps partiel (`plafond_de_la_sante`). Les tranches (`t1_mensuelle`...) suivent,
         // elles, le plafond corrige, regularisees sur l'annee (`regularisees`).
-        bases.insert(Assiette::PssPeriode, pss_sante.ok_or_else(|| refus(socle::du_logiciel!("le plafond de la santé d'un contrat payé au mois manque.")))?);
+        bases.insert(Assiette::PssPeriode, pss_sante.ok_or_else(|| refus(socle::du_logiciel!("Le plafond de la santé d'un contrat payé au mois manque.")))?);
         bases.insert(Assiette::T1Mensuelle, regularisees.t1);
         // Le FNAL plafonne d'un permanent declare a la caisse (CDD de moins de douze mois d'un
         // artiste) : seul le montant plafonne se majore (lettre circulaire Acoss 2013-019, annexe 1, R2), comme

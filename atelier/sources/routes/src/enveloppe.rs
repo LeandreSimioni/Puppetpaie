@@ -608,10 +608,17 @@ struct Rendue {
 }
 
 impl Reponse {
-    /// La meme reponse ; refusee, la phrase de son refus suivie de `suite` (ce que la fenetre sait de l'incident).
-    pub fn refus_suivi_de(self, suite: &str) -> Reponse {
-        let Reponse { relire, issue } = self;
-        Reponse { relire, issue: issue.map_err(|r| Refus { phrase: format!("{} {}", r.phrase, suite), ..r }) }
+    /// LES TEXTES QU'ELLE MONTRE, REPRIS PAR `changer` (`Objet::reprendre_les_textes`) : ceux de son resultat, a toute
+    /// profondeur, ou la phrase de son refus.
+    pub(crate) fn reprendre_les_textes(&mut self, changer: &mut dyn FnMut(&str) -> Option<String>) {
+        match &mut self.issue {
+            Ok(r) => r.objet.reprendre_les_textes(changer),
+            Err(r) => {
+                if let Some(neuve) = changer(&r.phrase) {
+                    r.phrase = neuve;
+                }
+            }
+        }
     }
 }
 

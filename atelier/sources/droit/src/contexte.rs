@@ -451,7 +451,7 @@ impl From<RienDeLivre> for Echec {
         match rien {
             RienDeLivre::Bareme(absent) => absent.into(),
             RienDeLivre::SansCouche { an, idcc, couvertes } => socle::echec::refus_avec(
-                socle::du_logiciel!("La convention collective de la compagnie n'est pas couverte par le barème."),
+                "Le logiciel ne connaît pas les cotisations de votre convention collective : vérifiez-la dans Configuration › Employeur ; si c'est la bonne, dites-le à l'éditeur par « Un problème, une idée ? ».",
                 Lieu {
                     detail: Some(format!(
                         "Bareme {} : la convention collective {} n'a pas de couche dans le \
@@ -851,7 +851,7 @@ fn controler_organisation_patronale(pile: &Pile, fiche: &ChampsEntreprise) -> R<
     let connues: Vec<&str> = pile.par_organisation_patronale.keys().map(crate::forme_bareme::OrganisationPatronale::as_str).collect();
     let Some((_, couche)) = pile.organisation(nom) else {
         return Err(socle::echec::refus_avec(
-            socle::du_logiciel!("L'organisation patronale de la compagnie n'est pas couverte par le barème."),
+            "Le logiciel ne connaît pas les taux de votre organisation patronale : laissez la case vide dans Configuration › Employeur si la compagnie n'y adhère pas ; sinon, dites-le à l'éditeur par « Un problème, une idée ? ».",
             Lieu {
                 detail: Some(format!(
                     "Bareme {} : la fiche Employeur declare une adhesion a \

@@ -487,8 +487,6 @@ pub struct Echoue {
     pub ou: String,
     pub classe: ClasseNotee,
     pub message: String,
-    /// Est-ce une faute du logiciel (`dit_le_logiciel`, sur la phrase entiere) ?
-    pub du_logiciel: bool,
 }
 
 fn les_echecs() -> &'static Mutex<VecDeque<Echoue>> {
@@ -521,7 +519,6 @@ pub fn noter_echec_a(ou: &str, classe: ClasseNotee, message: &str) {
         ou: ou.to_string(),
         classe,
         message: message.chars().take(300).collect(),
-        du_logiciel: dit_le_logiciel(message),
     };
     let mut l = echecs_notes();
     while l.len() >= ECHECS_MAX || l.front().is_some_and(|x| x.t + FENETRE_MS < e.t) {
@@ -538,10 +535,17 @@ pub fn dit_le_logiciel(phrase: &str) -> bool {
     phrase.contains(DU_LOGICIEL)
 }
 
-/// LES FAUTES DU LOGICIEL VUES DEPUIS `t` (en millisecondes), qu'elles aient refuse une route ou se soient dites a leur
-/// place dans sa reponse (la ligne d'un mois, une rubrique).
-pub fn fautes_du_logiciel_depuis(t: u64) -> Vec<Echoue> {
-    echecs_notes().iter().filter(|e| e.du_logiciel && e.t >= t).cloned().collect()
+/// `phrase` sans la fin d'une faute du logiciel, autant de fois qu'elle y est (une faute qui en cite une autre) : ce qui
+/// est arrive, et rien d'autre.
+pub fn sans_la_fin_du_logiciel(phrase: &str) -> String {
+    phrase.replace(&format!(" {}", DU_LOGICIEL), "").replace(DU_LOGICIEL, "")
+}
+
+/// `phrase`, une faute du logiciel, sa derniere fin suivie de `suite` et les autres retirees ; `None` : elle n'en dit
+/// aucune.
+pub fn du_logiciel_suivi_de(phrase: &str, suite: &str) -> Option<String> {
+    let (avant, apres) = phrase.rsplit_once(DU_LOGICIEL)?;
+    Some(format!("{}{} {}{}", sans_la_fin_du_logiciel(avant), DU_LOGICIEL, suite, apres))
 }
 
 /// Les echecs notes, du plus ancien au plus recent.

@@ -273,7 +273,7 @@ fn choix_de(ctx: &Contexte, liste: &ListeLongue) -> R<Vec<Choix>> {
             for code in citees.iter().chain(dessous.iter().filter(|c| !citees.contains(c))) {
                 let r = catalogues
                     .rubrique_du_code(code, jour)?
-                    .ok_or_else(|| socle::echec::refus(format!(socle::du_logiciel!("la rubrique {} que la carte propose n'est pas au catalogue."), code)))?;
+                    .ok_or_else(|| socle::echec::refus(format!(socle::du_logiciel!("La rubrique {} que la carte propose n'est pas au catalogue."), code)))?;
                 let c = Choix::de(code, &r.libelle);
                 // La barre : avant la premiere rubrique qui n'est pas citee, quand la carte en cite.
                 choix.push(if !citees.is_empty() && choix.len() == citees.len() { c.apres_un_trait() } else { c });

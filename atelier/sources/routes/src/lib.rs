@@ -81,6 +81,7 @@ mod atmp;
 mod temps;
 pub mod import;
 mod imprevus;
+pub mod faute;
 pub mod filet;
 pub mod etapes;
 pub mod rappels;
@@ -195,8 +196,8 @@ pub fn garde_dans_la_fenetre(route: Route, faire: impl FnOnce() -> Reponse) -> R
 /// logiciel, qui dit la route et ce que la panique a dit, quand elle a dit un texte.
 pub(crate) fn route_tombee(route: Route, panique: &(dyn std::any::Any + Send)) -> Echec {
     let pourquoi = match (panique.downcast_ref::<&str>(), panique.downcast_ref::<String>()) {
-        (Some(s), _) => format!(" ({})", s),
-        (None, Some(s)) => format!(" ({})", s),
+        (Some(s), _) => format!(" ({})", socle::echec::sans_la_fin_du_logiciel(s)),
+        (None, Some(s)) => format!(" ({})", socle::echec::sans_la_fin_du_logiciel(s)),
         (None, None) => String::new(),
     };
     erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La route {} s'est arrêtée{}."), route, pourquoi))

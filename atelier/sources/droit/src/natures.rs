@@ -1122,7 +1122,7 @@ impl QuotiteDuContrat {
         match (self, o) {
             (QuotiteDuContrat::Heures(a), QuotiteDuContrat::Heures(b)) => Ok(a >= b),
             (QuotiteDuContrat::Jours(a), QuotiteDuContrat::Jours(b)) => Ok(a >= b),
-            _ => Err(socle::echec::refus(socle::du_logiciel!("une quotité en heures et une quotité en jours ne se comparent pas."))),
+            _ => Err(socle::echec::refus(socle::du_logiciel!("Une quotité en heures et une quotité en jours ne se comparent pas."))),
         }
     }
 
@@ -1132,7 +1132,7 @@ impl QuotiteDuContrat {
         match (self, o) {
             (QuotiteDuContrat::Heures(a), QuotiteDuContrat::Heures(b)) => Ok(a.rapport(b)),
             (QuotiteDuContrat::Jours(a), QuotiteDuContrat::Jours(b)) => Ok(a.rapport(b)),
-            _ => Err(socle::echec::refus(socle::du_logiciel!("une quotité en heures et une quotité en jours ne se rapportent pas."))),
+            _ => Err(socle::echec::refus(socle::du_logiciel!("Une quotité en heures et une quotité en jours ne se rapportent pas."))),
         }
     }
 }

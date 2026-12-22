@@ -360,6 +360,23 @@ impl<'de> serde::Deserialize<'de> for Objet {
 }
 
 impl Objet {
+    /// SES TEXTES, A TOUTE PROFONDEUR, REPRIS PAR `changer` : il rend le texte qui prend la place, ou `None` pour le laisser.
+    pub fn reprendre_les_textes(&mut self, changer: &mut dyn FnMut(&str) -> Option<String>) {
+        fn dans(v: &mut Value, changer: &mut dyn FnMut(&str) -> Option<String>) {
+            match v {
+                Value::String(s) => {
+                    if let Some(neuf) = changer(s) {
+                        *s = neuf;
+                    }
+                }
+                Value::Array(l) => l.iter_mut().for_each(|x| dans(x, changer)),
+                Value::Object(m) => m.values_mut().for_each(|x| dans(x, changer)),
+                Value::Null | Value::Bool(_) | Value::Number(_) => {}
+            }
+        }
+        self.0.values_mut().for_each(|x| dans(x, changer));
+    }
+
     /// L'objet sans aucune cle, `{}` : la charge d'une route qui ne prend rien.
     pub fn sans_cle() -> Objet {
         Objet(serde_json::Map::new())

@@ -4725,7 +4725,7 @@ pub fn refus_de_fiche_posee(nom: NomDeFiche) -> String {
         NomDeFiche::Salarie => "Les fiches des salariés ne se lisent pas : elles n'ont",
         NomDeFiche::Spectacle => "Les fiches des spectacles ne se lisent pas : elles n'ont",
     };
-    format!(socle::du_logiciel!("{} pas l'écriture que le logiciel connaît."), quelles)
+    format!("{} pas l'écriture que le logiciel connaît. Dites-le à l'éditeur par « Un problème, une idée ? ».", quelles)
 }
 
 /// LA LECTURE D'UN FICHIER DE LA CONFIGURATION ECRIT COMME UNE FICHE (les organismes, les rubriques de la compagnie),

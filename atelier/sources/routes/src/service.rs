@@ -184,8 +184,15 @@ fn servir_l_entree_ici(o: &Options, entree: &str) -> (Option<Route>, Reponse, so
         Ok(None) => match if compagnie_nommee(o) && !se_sert_sans_ouvrir(entree) { ouvrir_la_compagnie(&racine_de(o)) } else { Ok(()) } {
             Err(e) => (None, Reponse::refusee(Refus::de(None, e)), true),
             Ok(()) => {
-                let (nom, reponse) = crate::commande_et_route(o, entree);
-                (nom, reponse, true)
+                let debut_ms = socle::temps::maintenant_ms();
+                let (nom, mut reponse) = crate::commande_et_route(o, entree);
+                // Ce qui se montre se note et se dit comme dans la fenetre (`interface::api`) ; l'incident part avec elle.
+                let racine = compagnie_nommee(o).then(|| racine_de(o));
+                let note = match (&racine, nom) {
+                    (Some(r), Some(route)) => crate::faute::noter(r, route, &mut reponse, debut_ms).is_some(),
+                    (None, _) | (_, None) => false,
+                };
+                (nom, crate::faute::dire(racine.as_deref(), reponse, note), true)
             }
         },
     };

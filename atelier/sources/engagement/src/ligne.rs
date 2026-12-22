@@ -1582,7 +1582,7 @@ impl QuantiteDeLigne {
 /// unite se refuse.
 fn sans_quantite(par_unite: Option<HeuresParUnite>) -> R<Heures> {
     match par_unite {
-        Some(_) => Err(socle::refus!(socle::du_logiciel!("une ligne en pourcentage ne compte pas d'heures par unité."))),
+        Some(_) => Err(socle::refus!(socle::du_logiciel!("Une ligne en pourcentage ne compte pas d'heures par unité."))),
         None => Ok(courte(Heures::ZERO)),
     }
 }
@@ -1983,9 +1983,9 @@ impl LignePaie {
         match self {
             // Une mention ne paie rien : l'engagement la range a part de ses lignes payees (`Engagement::mentions`), et
             // rien de ce qui se calcule d'un montant ne la lit.
-            LignePaie::Mention(l) => Err(socle::refus!(socle::du_logiciel!("la ligne « {} » ne paie rien : elle ne se calcule pas."), l.rubrique)),
+            LignePaie::Mention(l) => Err(socle::refus!(socle::du_logiciel!("La ligne « {} » ne paie rien : elle ne se calcule pas."), l.rubrique)),
             // L'engagement la compose en ligne payee, au taux de la ligne qu'elle majore (`MajorationDHeures::payee`).
-            LignePaie::MajorationDHeures(l) => Err(socle::refus!(socle::du_logiciel!("la ligne « {} » se paie au taux de la ligne qu'elle majore, que l'engagement lit."), l.rubrique)),
+            LignePaie::MajorationDHeures(l) => Err(socle::refus!(socle::du_logiciel!("La ligne « {} » se paie au taux de la ligne qu'elle majore, que l'engagement lit."), l.rubrique)),
             LignePaie::Montant(AuMontant { montant, .. }) | LignePaie::AvantageEnNature(AvantageEnNature { montant, .. }) => {
                 Ok(PaiementDeLigne::une_fois(unite, montant.ok_or_else(|| socle::fichiers::absent("montant"))?))
             }

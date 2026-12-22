@@ -59,8 +59,8 @@ macro_rules! refus {
 }
 
 /// CE QUE DIT UNE FAUTE DU LOGICIEL a la personne, apres ce qui est arrive : la seule fin d'une telle phrase
-/// (`du_logiciel!`, `echec::DU_LOGICIEL`). Que l'editeur soit prevenu ne s'y dit pas : seule la fenetre, qui note
-/// l'incident et le fait partir, le sait et l'ajoute (`moteur::interface::api`).
+/// (`du_logiciel!`, `echec::DU_LOGICIEL`). Que l'editeur soit prevenu ne s'y dit pas : la porte
+/// qui rend la reponse note l'incident, le sait, et l'ajoute (`routes::faute`).
 #[macro_export]
 macro_rules! fin_du_logiciel {
     () => {

@@ -494,7 +494,10 @@ pub fn noter<D: Serialize>(racine: &Path, n: &Note<D>) -> R<Option<Notee>> {
     let mut trouve = Vec::new();
     // LA FRONTIERE (`diagnostic`) : un message peut nommer un salarie ; il devient son numero, puis le caviardage. L'alarme
     // (`caviarde`) se leve sur ce qui est ARRIVE : ce que la frontiere a deja remplace se dit quand meme.
+    // Ce qui dit a la personne qu'elle n'a rien a corriger ne dit rien a l'editeur, et l'ecran des incidents montre ces lignes :
+    // il ne montre pas une faute de plus (`routes::faute`).
     let texte = |s: &str, limite: usize, trouve: &mut Vec<EtiquetteDeCaviardage>| {
+        let s = &socle::echec::sans_la_fin_du_logiciel(s);
         nettoyer(s, trouve, limite);
         nettoyer(&crate::diagnostic::texte_en_forme(Some(racine), s, limite), trouve, limite + 40)
     };
@@ -502,7 +505,7 @@ pub fn noter<D: Serialize>(racine: &Path, n: &Note<D>) -> R<Option<Notee>> {
     let genre = texte(n.quoi, 200, &mut trouve);
     let resume = texte(n.resume, TEXTE_MAX, &mut trouve);
     nettoyer(&socle::ecriture::json_en_ligne(&n.detail), &mut trouve, usize::MAX);
-    let detail = nettoyer(&crate::diagnostic::en_forme(Some(racine), &n.detail), &mut trouve, usize::MAX);
+    let detail = nettoyer(&socle::echec::sans_la_fin_du_logiciel(&crate::diagnostic::en_forme(Some(racine), &n.detail)), &mut trouve, usize::MAX);
     let trace = match n.trace {
         Some(t) if !t.is_empty() => Some(texte(t, TRACE_MAX, &mut trouve)),
         Some(_) | None => None,

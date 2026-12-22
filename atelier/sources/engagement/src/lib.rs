@@ -1070,7 +1070,7 @@ pub(crate) fn lignes_du_planning(catalogues: &R<std::sync::Arc<droit::catalogue:
                 LignePaie::UnitesEtHeures(ligne::UnitesEtHeures { quantite, heures, ..x }.tenue(ligne::QuantiteDeLigne::se_compte_par_jour(unite)))
             }
             (_, LignePaie::Frais(x)) => LignePaie::Frais(ligne::Frais { quantite, ..x }),
-            (_, autre) => return Err(socle::refus!(socle::du_logiciel!("la ligne {} n'a pas de planning."), autre.rubrique())),
+            (_, autre) => return Err(socle::refus!(socle::du_logiciel!("La ligne {} n'a pas de planning."), autre.rubrique())),
         });
     }
     Ok(lignes)
@@ -2586,7 +2586,7 @@ fn de_l_annexe(au: &AuJourDesFrais, r: &RegleDeRubrique) -> bool {
 
 /// Ce que le jour `jour` d'une limite lit hors des lignes (`entrees_des_frais` le fournit pour chacun).
 fn au_jour_des_frais<'a>(au_jour: &'a BTreeMap<Jour, AuJourDesFrais>, jour: &Jour) -> R<&'a AuJourDesFrais> {
-    au_jour.get(jour).ok_or_else(|| refus(socle::du_logiciel!("un jour de frais à limite sans ses limites.")))
+    au_jour.get(jour).ok_or_else(|| refus(socle::du_logiciel!("Un jour de frais à limite sans ses limites.")))
 }
 
 /// LA LIGNE DE FRAIS `f` PEUT-ELLE SUIVRE L'AFFECTATION D'UN GRAND DEPLACEMENT (`suit_l_affectation`, la journee a
@@ -2728,7 +2728,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
             // Une aide ne refuse pas le calcul : ce qui empeche de lire les tarifs, elle le dit (`tarif_lu`, comme
             // `minimum_de_la_rubrique`).
             let lu = au.tarifs.iter().find(|(r, _)| *r == lim.rubrique).map(|(_, lu)| lu);
-            match lu.ok_or_else(|| refus(socle::du_logiciel!("le tarif d'une ligne de frais n'est pas lu.")))? {
+            match lu.ok_or_else(|| refus(socle::du_logiciel!("Le tarif d'une ligne de frais n'est pas lu.")))? {
                 Ok(Some(lu)) if *lu == t => aides.push(format!("{} à {}, le tarif de la convention collective {}.", quoi, socle::texte::euros(t), idcc)),
                 Ok(_) => {}
                 Err(e) => aides.push(e.phrase.clone()),
@@ -3094,7 +3094,7 @@ fn au_dela_du_groupe(rubrique: &CodeDeRubrique, q: socle::grandeurs::Unites, dep
 fn unites_des_jours(quantite: Option<ligne::QuantiteDeLigne>, dates: &[DateDeLigne]) -> R<Vec<Option<socle::grandeurs::Unites>>> {
     let au_forfait = |q: ligne::QuantiteDeLigne| match q {
         ligne::QuantiteDeLigne::Unites(u) => Ok(u),
-        _ => Err(refus(socle::du_logiciel!("une ligne de frais qui ne se compte pas au forfait."))),
+        _ => Err(refus(socle::du_logiciel!("Une ligne de frais qui ne se compte pas au forfait."))),
     };
     let ligne = quantite.ok_or_else(|| socle::fichiers::absent("quantite"))?;
     if dates.iter().any(|d| d.quantite().is_some()) {
@@ -3156,7 +3156,7 @@ pub fn aide_de_la_rubrique(code: &RegleDeRubrique) -> Option<ligne::Aide> {
 
 /// Un ecart d'une journee a l'etranger sur des unites nulles : une ligne qui ne compte aucune unite ne paie rien, et
 /// n'en porte aucun.
-const SANS_UNITES: &str = socle::du_logiciel!("un écart de frais à l'étranger sur une ligne sans quantité.");
+const SANS_UNITES: &str = socle::du_logiciel!("Un écart de frais à l'étranger sur une ligne sans quantité.");
 
 /// LA LIMITE D'UNE JOURNEE A L'ETRANGER, telle que l'aide de sa facture la dit (`journees_a_l_etranger`).
 const JUSQU_A_L_INDEMNITE: &str = "Jusqu'à l'indemnité du pays, réduite de ce que la compagnie paie elle-même";
@@ -3177,7 +3177,7 @@ const JUSQU_A_L_INDEMNITE: &str = "Jusqu'à l'indemnité du pays, réduite de ce
 fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str) -> R<Vec<LignePaie>> {
     // Une journee a l'etranger est une ligne de frais (`frais_au_dela`).
     fn frais(l: &mut LignePaie) -> R<&mut ligne::Frais> {
-        l.frais_mut().ok_or_else(|| refus(socle::du_logiciel!("une journée à l'étranger qui n'est pas une ligne de frais.")))
+        l.frais_mut().ok_or_else(|| refus(socle::du_logiciel!("Une journée à l'étranger qui n'est pas une ligne de frais.")))
     }
     // Pour chaque ligne : son pays, ses jours, ce qu'elle paie un jour (taux x quantite d'un jour), et ses cases.
     struct Journee {
@@ -3210,7 +3210,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         // forfait (`rubriques-base.json`).
         let unites = match f.quantite {
             Some(ligne::QuantiteDeLigne::Unites(u)) => u,
-            Some(_) => return Err(refus(socle::du_logiciel!("une journée à l'étranger qui ne se compte pas au forfait."))),
+            Some(_) => return Err(refus(socle::du_logiciel!("Une journée à l'étranger qui ne se compte pas au forfait."))),
             None => return Err(socle::fichiers::absent("quantite")),
         };
         if f.dates.is_empty() {
@@ -3238,7 +3238,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
     for j in &tous_les_jours {
         let du_jour: Vec<(usize, usize)> = es.iter().enumerate().filter_map(|(k, e)| e.jours.iter().position(|(x, _)| x == j).map(|p| (k, p))).collect();
         // Un jour de `tous_les_jours` a au moins une ligne.
-        let (k, p) = du_jour.first().ok_or_else(|| refus(socle::du_logiciel!("un jour à l'étranger sans ligne.")))?;
+        let (k, p) = du_jour.first().ok_or_else(|| refus(socle::du_logiciel!("Un jour à l'étranger sans ligne.")))?;
         let lieu = &es[*k].pays;
         let indemnite = droit::missions::du_jour(lieu, j).map_err(|m| m.reformuler(|p| format!("{} : {}", qui, p)))?;
         let du_palier = match es[*k].paliers[*p] {
