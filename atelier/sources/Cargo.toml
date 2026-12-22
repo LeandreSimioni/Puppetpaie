@@ -54,8 +54,8 @@
 # que rien ne prend, qui ne se construit que pour le navigateur (`wasm32-wasip1`, profil `navigateur`).
 
 [workspace]
-members = ["socle", "disque", "droit", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur", "atelier", "onglet"]
-default-members = ["socle", "disque", "droit", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur"]
+members = ["socle", "disque", "droit", "calcul", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur", "atelier", "onglet"]
+default-members = ["socle", "disque", "droit", "calcul", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur"]
 exclude = ["fenetre", "fabrique-pdf"]
 resolver = "2"
 
