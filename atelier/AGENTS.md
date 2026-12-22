@@ -33,8 +33,8 @@
 
 ## Deux règles de travail — elles passent avant le reste
 
-1. **On finit ce qu'on commence**, dans la séance, jusqu'à ce que ça marche pour de vrai : un trou trouvé, un « laissé
-   de côté » se corrige dans la même PR, avant de dire de fusionner. Ne remonte à Léandre qu'une **décision d'éditeur**
+1. **On finit ce qu'on commence**, dans la séance, jusqu'à ce que ça marche pour de vrai : ce qui bloque quelqu'un, un
+   « laissé de côté » se corrige dans la même PR, avant de dire de fusionner ; une idée neuve va dans un ticket. Ne remonte à Léandre qu'une **décision d'éditeur**
    (argent, engagement envers un organisme, publication, ce qui change le produit pour toutes les compagnies) ou **un
    geste sur son poste**, en une ligne.
 2. **Une mise à jour ne ferme jamais une compagnie** (Léandre, 21/11/2026 : « on va dire que le logiciel, il est là »,
@@ -61,8 +61,9 @@ geste), puis la graisse (taux, imports, fonctions avancées).
   (`socle::forme::ReponseDUnTiers`, `lire_reponse_tiers`) ; nos formes et les retours de la norme restent stricts. Les
   notes d'un fichier sont `source`, `note` et `quoi`.
 - **Vide, illisible, non** : une valeur absente ou `null` est vide, et vide n'est pas zéro ; elle ne s'écrit pas et ne
-  bloque que le calcul qui en a besoin. Une valeur refusée par son type est illisible : la porte la montre et demande de
-  la saisir de nouveau ou de dire qu'elle est vide, et rien ne se calcule pour la compagnie d'ici là ; aucun calcul ne connaît ce troisième état. Une case à
+  bloque que le calcul qui en a besoin. Une valeur refusée par son type est illisible : la fiche la montre et demande de
+  la saisir de nouveau ou de dire qu'elle est vide ; d'ici là, seuls attendent la paie ou l'écrit qui la lisent
+  (`CeQueRegleUneCase`, `Contexte::exiger_lisible`), jamais la compagnie. Une case à
   cocher n'a que deux états : pas cochée, c'est non. Une case n'existe que si
   un fait l'exige.
 - **C'est au logiciel de mettre en forme, pas à la personne** : ce qu'on colle tel qu'un organisme l'affiche (« 90.39G »,
@@ -178,8 +179,7 @@ page que le confort de la main (le curseur, un calendrier où l'on coche).
 
 **Une seule vérification, à l'arrivée.** Opus vérifie beaucoup de lui-même : ici, il vérifie une fois, au bon moment.
 
-1. **Coder, sans compiler** : `cargo check` pour les types, rien d'autre. Au moins une heure de code entre deux
-   compilations.
+1. **Coder, sans compiler** : `cargo check` pour les types, rien d'autre.
 2. **Relire** : l'orchestrateur relit son diff, le relecteur neuf aussi ; on corrige, toujours sans compiler. Un lot nomme
    ce qu'il change (fonctions, clés, formats) et chaque lecteur, trouvé par `grep`.
 3. **Tester une fois**, en arrière-plan : les crates que le lot touche (`-p <crate>`), et le rejeu des fictives s'il touche

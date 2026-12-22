@@ -567,6 +567,11 @@ impl Refus {
     /// Ce qu'il porte a part et qui ne se lit pas en sa forme (`APart`) est un defaut du logiciel : le refus le dit, sa
     /// phrase gardee, la raison a part.
     pub fn de(route: Option<Route>, e: Echec) -> Refus {
+        // Une valeur a saisir de nouveau porte partout le geste qui la redit (`redire::demande_du_refus`).
+        let e = match crate::redire::demande_du_refus(&e) {
+            Some(d) if e.a_part.is_none() => APart { redire: Some(d), ..APart::default() }.refus(e),
+            _ => e,
+        };
         let (classe, phrase, a_part) = match e.a_part.as_ref().map(|a| APart::de(&e, a)) {
             None => (e.classe, e.phrase, None),
             Some(Ok(a)) => (e.classe, e.phrase, Some(a).filter(|a| !a.est_vide())),

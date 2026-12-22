@@ -421,7 +421,7 @@ fn dsn_parties(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, m: &mut Moteu
 /// si aucune n'est partie, celle qui partirait aujourd'hui (`fabriquer_du_present`). Rend aussi si elle est partie.
 /// `None` : rien n'est parti et rien n'est a declarer pour cet etablissement (ni paie validee, ni correction).
 /// Elle est la piece d'un etat des organismes (`declarations::etats_organismes::DsnDuMois`) : celle qui partirait se
-/// calcule si aucune valeur des fiches n'attend d'etre saisie de nouveau, et son refus reste sur ce mois de l'etat.
+/// calcule, et son refus reste sur ce mois de l'etat.
 pub(crate) fn dsn_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, nic: Option<&Nic>) -> R<Option<(declarations::dsn::Fabriquee, bool)>> {
     let mut m = Moteur::nouveau(ctx, compagnie);
     let plusieurs = !ctx.entreprise_du_mois(mois).secondaires().is_empty();

@@ -19,7 +19,7 @@ use crate::SansCharge;
 use droit::contexte::Contexte;
 use socle::mode::Mode;
 use envois::reprise_journal::DepotVu;
-use socle::echec::{Classe, R};
+use socle::echec::{Classe, Echec, R};
 
 pub(crate) const ANNEE: Legende = dit("Année", "l'année, AAAA");
 
@@ -109,7 +109,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::Regularisations => {
             let SansCharge {} = charge.lire()?;
-            en_json(regularisations(ctx)?)
+            en_json(regularisations(ctx)?.0)
         }
         Route::Cloture => en_json(cloture(ctx, charge.lire()?)?),
         Route::ExportCompta => en_json(crate::gestes::exercice_ecrit::export_compta_route(ctx, charge.lire()?)?),
@@ -250,16 +250,12 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
     rangs.push(RangDeLEcran { dossiers: vec![dossier], ..RangDeLEcran::dit(ARCHIVES_DES_EXERCICES.to_string(), Vec::new()).dans(L_ANNEE) });
     // Les corrections, par mois d'origine ; une valeur a saisir de nouveau laisse son refus sur leur rang, avec le geste
     // qui ouvre la demande.
-    let corrections = match regularisations(ctx) {
-        Ok(r) => r.corrections,
-        Err(e) if e.classe != Some(Classe::ValeurARedire) => return Err(e),
-        Err(e) => {
-            let redire = crate::redire::demande_du_refus(&e);
-            rangs.push(RangDeLEcran { redire, ..RangDeLEcran::dit(e.phrase, Vec::new()).dans(LES_CORRECTIONS) });
-            Vec::new()
-        }
-    };
-    for c in corrections {
+    let (dites, attendent) = regularisations(ctx)?;
+    for e in attendent {
+        let redire = crate::redire::demande_du_refus(&e);
+        rangs.push(RangDeLEcran { redire, ..RangDeLEcran::dit(e.phrase, Vec::new()).dans(LES_CORRECTIONS) });
+    }
+    for c in dites.corrections {
         let bloc = format!("{} · {}", LES_CORRECTIONS, c.titre);
         for x in c.corrections {
             let (titre, dit) = x.correction.dite();
@@ -404,11 +400,21 @@ struct CorrectionDite {
 
 /// La route `regularisations` : par mois d'origine, les corrections que la page montre
 /// (`crate::regularisation::corrections_du_mois`) : celles deja portees par la DSN d'un mois suivant, puis celles a porter.
-fn regularisations(ctx: &Contexte) -> R<Regularisations> {
-    let mut out = Vec::new();
+/// Un mois dont une correction attend une valeur a saisir de nouveau se met de cote, avec son refus ; les autres se rendent.
+fn regularisations(ctx: &Contexte) -> R<(Regularisations, Vec<Echec>)> {
+    let (mut out, mut attendent) = (Vec::new(), Vec::new());
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for mois in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))? {
-        let (a_porter, portees) = crate::regularisation::corrections_du_mois(ctx, compagnie, mois)?;
+        let (a_porter, portees) = match crate::regularisation::corrections_du_mois(ctx, compagnie, mois) {
+            Ok(c) => c,
+            Err(e) if e.classe == Some(Classe::ValeurARedire) => {
+                if !attendent.iter().any(|a: &Echec| a.phrase == e.phrase) {
+                    attendent.push(e);
+                }
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
         let dite = |correction, etat: &'static str, fait: bool| CorrectionDite { correction, etat, pastille: socle::ecran::Pastille::de(if fait { socle::ecran::EtatDEcran::Fait } else { socle::ecran::EtatDEcran::AFaire }, etat) };
         let mut corrections: Vec<CorrectionDite> = portees.into_iter().map(|c| dite(c, "portée", true)).collect();
         corrections.extend(a_porter.into_iter().map(|c| dite(c, "à porter", false)));
@@ -416,7 +422,9 @@ fn regularisations(ctx: &Contexte) -> R<Regularisations> {
             out.push(CorrectionsDuMois { mois, titre: mois.libelle(socle::mois::Graphie::Accentuee), corrections });
         }
     }
-    Ok(Regularisations { phrase: socle::phrase!("Mois qui portent des corrections : {}.", out.len()), titre: (!out.is_empty()).then_some(LES_CORRECTIONS), corrections: out })
+    let dit = attendent.iter().map(|e| format!(" {}", e.phrase)).collect::<String>();
+    let phrase = socle::phrase!("Mois qui portent des corrections : {}.{}", out.len(), dit);
+    Ok((Regularisations { phrase, titre: (!out.is_empty()).then_some(LES_CORRECTIONS), corrections: out }, attendent))
 }
 
 /// Ce que rend `cloture` : sa phrase, et l'exercice clos ou rouvert.

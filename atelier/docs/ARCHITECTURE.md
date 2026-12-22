@@ -110,18 +110,14 @@ que par la structure :
   logiciel la demande (la route `valeurs-illisibles`, `routes::redire`) ; redite par `enregistrer-fiche`, saisie ou vide
   exprès, elle est remplacée à son `depuis`, et elle seule (`droit::fiche::premiere_illisible`), quelle que soit la case ;
   la réponse ne juge que la case redite, et ce qui s'en dérive ne la suit que si elle est la dernière entrée de sa case.
-  Pendant la demande, `enregistrer-fiche` ne sert qu'à y répondre. **Tant qu'elle attend, rien ne se calcule** : le barrage, un seul, là où une route ouvre la compagnie (`routes::service::contexte_de_la_route`,
-  que prennent la porte et l'état gardé de la fenêtre), refuse toute route que sa fiche ne dit pas servie
-  (`routes::catalogue::PendantLaDemande`, champ obligatoire de chaque fiche) en renvoyant à la demande
-  (`Classe::ValeurARedire`) ; aucun calcul n'a donc de troisième état à connaître. Ce qui calcule prend en argument la
-  preuve que rien n'attend (`droit::contexte::RienNAttend`, que seul `Contexte::rien_n_attend` fabrique) : le calcul
-  d'une paie (`engagement::calcul::calculer_apres`), les états du mois, ce qui manque pour démarrer, le mois à ouvrir,
-  les corrections, l'annule-et-remplace ; sans elle, cela ne compile pas. Elle emprunte le contexte qui l'a fabriquée
-  (`RienNAttend<'c>`) : elle se demande une fois en tête du geste ou de la route (`routes::redire::preuve`) et descend en
-  argument jusqu'au calcul ; seule une pièce appelée par une signature fixe (la DSN d'un état des organismes) ou un
-  contexte relu à neuf la redemande. Une lecture servie qui rassemble des pièces ne l'a pas : la pièce qui calcule rend
-  sur elle-même le refus qui renvoie à la demande, avec le geste qui l'ouvre (`redire` : son libellé, sa route, sa
-  charge, que la page suit) ; ce qui est écrit (une paie validée, l'état de la DSN, un dépôt) se lit. La fiche montre la valeur illisible en anomalie sur sa
+  Dans le même enregistrement, les autres cases de la fiche s'écrivent comme d'ordinaire, tout ou rien
+  (`routes::fiches::ecriture::enregistrer`). **Seul attend ce qui la lit** : chaque case dit ce qu'elle règle
+  (`droit::fiche::CeQueRegleUneCase`, un `match` sans cas par défaut par sorte de fiche), une paie, un écrit (un contrat,
+  une DPAE, une DSN, un bulletin), ou rien d'autre qu'elle. Le calcul d'une paie (`engagement::calcul::calculer_apres`),
+  la lecture d'une carte en saisie, la correction d'un contrat, et chaque écrit le demandent pour l'employeur, leurs
+  salariés et leurs spectacles (`Contexte::exiger_lisible`) et refusent alors (`Classe::ValeurARedire`), avec le geste
+  qui ouvre la demande (`redire` : son libellé, sa route, sa charge, que la page suit) ; tout le reste se fait, et ce
+  qui est écrit se lit. La fiche montre la valeur illisible en anomalie sur sa
   case, sa seule anomalie (`redire::anomalies_de`) ; le bandeau de chaque écran la dit, avec le geste qui ouvre la
   demande (`ouverture::BandeauDeLaPage`) ; la page n'ouvre la demande que par ce geste. Une clé que la forme ne connaît pas se
   garde, se réécrit, ne dit rien et ne demande rien (`socle::forme::ClesInconnues`) ; l'une et l'autre sont un
@@ -1739,9 +1735,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | case à remplir (où elle vit, la fiche Employeur, celle d'un salarié ou d'un spectacle avec son nom, ou une page de la Configuration, `OuRemplir`, et la case, visée à la case de sa structure qui manque quand le refus la connaît, `CaseARemplir::a_la_case` ; un refus qui manque d'elle la porte à part, typée, `CaseARemplir::refus`, reprise par la couche qui la connaît, `socle::echec::Echec::forme_a_part` ; la route la rend avec l'endroit complet en mots, composé de la place de la case dans sa fiche, et le lien qui y mène, sous le refus, `enveloppe::APart`, sur la carte, `routes::mois::ACompleter`, et sous l'avertissement d'un état, `Encart.remplir`) | `droit::fiche::CaseARemplir` (rendue : `routes::fiches::CaseARemplirVue`) | `droit/src/fiche.rs`, `routes/src/fiches/rendue.rs` |
 | ce qui manque à une carte pour se calculer (« À compléter » : la phrase, et la case à remplir quand le manque en nomme une) | `routes::mois::ACompleter` | `routes/src/mois.rs` |
 | ce qu'une fiche de la compagnie porte et que le moteur ne lit pas (une valeur datée que le type de sa case ne lit plus, gardée telle qu'écrite, `Datee::illisible` ; une clé que la forme ne connaît pas, gardée, qui ne dit rien) : la compagnie saisit la première de nouveau (`routes::redire`), l'éditeur apprend l'une et l'autre par un incident (`routes::non_lus`) | `droit::fiche::NonLu` | `droit/src/fiche.rs` |
-| ce qu'une route fait pendant qu'une valeur d'une fiche attend d'être saisie de nouveau : servie, ou refusée en renvoyant à la demande | `PendantLaDemande` | `routes/src/catalogue.rs` |
-| la preuve qu'aucune valeur d'une fiche n'attend d'être saisie de nouveau (que seul `Contexte::rien_n_attend` fabrique ; ce qui calcule la prend en argument, et sans elle ne compile pas ; elle emprunte le contexte qui l'a fabriquée et descend du geste au calcul ; une lecture servie qui rassemble des pièces la demande au point du calcul, `routes::redire::preuve`, et la pièce qui ne l'a pas refuse sur elle-même) | `droit::contexte::RienNAttend` | `droit/src/contexte.rs` |
-| les valeurs qui attendent d'être saisies de nouveau (ce que `Contexte::rien_n_attend` rend à la place de la preuve : la demande les dit, `routes::redire`) | `droit::contexte::ValeursEnAttente` | `droit/src/contexte.rs` |
+| ce qu'une case d'une fiche règle quand elle ne se lit pas (l'écran seul, un écrit, la paie) : ce qui l'attend | `droit::fiche::CeQueRegleUneCase` | `droit/src/fiche.rs` |
+| valeur d'une fiche à saisir de nouveau (sa fiche, sa case, son `depuis`), et ce qu'elle arrête | `droit::fiche::ValeurARedire` | `droit/src/fiche.rs` |
 | valeur illisible (ce qu'un fichier posé écrit et que le type de sa case ne lit plus, gardé tel qu'écrit pour se réécrire tel quel ; la demande la dit en mots, courte : `routes::redire`) | `socle::forme::ValeurIllisible` | `socle/src/forme.rs` |
 | valeur lue ou illisible (la porte d'une valeur dans un fichier posé : lue dans son type, ou gardée illisible ; partout ailleurs, stricte) | `socle::forme::LueOuIllisible` | `socle/src/forme.rs` |
 | clés inconnues d'une forme (gardées telles qu'écrites dans un fichier posé, réécrites telles quelles, elles ne disent rien ; partout ailleurs, une clé inconnue refuse) | `socle::forme::ClesInconnues` | `socle/src/forme.rs` |

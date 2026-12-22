@@ -6,33 +6,17 @@ pour travailler. En cas d'écart, `AGENTS.md` fait foi.
 
 ## Es-tu l'orchestrateur, un exécutant ou le trieur des retours ?
 
-Trois rôles, trois méthodes (`journal/methodes/` du privé).
+- **L'orchestrateur code lui-même** (Léandre, 12/2026 : « Fais le lot toi », « je ne veux pas que tu délègues ») ; un
+  exécutant n'existe que s'il le demande. Avant, l'orchestrateur découpait et des sous-agents codaient.
+- **On relit d'abord, on compile ensuite, une fois par lot** (Léandre, 15/12/2026 : « pourquoi tu compiles à chaque fois,
+  c'est ça qui fait perdre un temps fou », « on compile que quand on est sûr du truc »). L'heure de code entre deux
+  compilations, posée ce jour-là (« après, on pourra ajuster »), est retirée le 22/12/2026 : une vérification par lot
+  la remplace.
+- **Un « oui » donné à plusieurs lots vaut pour eux** (22/12/2026) ; avant, il en fallait un par ticket.
+- **Un trou trouvé en route** (22/12/2026) : ce qui bloque quelqu'un se corrige aussitôt, une idée neuve va dans un ticket.
 
-- **L'orchestrateur** est la séance que Léandre a ouverte : il parle à Léandre, **tout le temps**, et lui dit les choses
-  simplement, avec une image ou un exemple plutôt qu'un résumé ; il trie ce qui remonte pour que Léandre ne reçoive
-  que des décisions. Il découpe, lance les sous-agents, fusionne, lance **la** suite complète une fois, quand
-  Léandre s'apprête à fusionner (en arrière-plan : il reste disponible pour Léandre), pousse après chaque lot pour
-  sauvegarder et une dernière fois alors, ouvre la PR, commente et ferme les tickets, écrit le
-  journal quand il sort la PR du brouillon. « On ferme le ticket » : c'est lui (`methodes/ORCHESTRATEUR.md`).
-- **Le trieur des retours** (un Opus, bientôt lancé seul de temps en temps) ne croit aucun retour sur parole : il le
-  rejoue, le vérifie contre les textes, le range, et prépare pour chaque vrai problème un traitement justifié que
-  Léandre n'a plus qu'à accepter ou refuser ; il ne change pas le logiciel (`methodes/TRIER-LES-RETOURS.md`).
-- **Un exécutant** (un sous-agent, dans un worktree) fait son lot, commite sur sa branche, rend une passation ; **jamais**
-  la suite complète, un push, une PR, une fusion, un ticket, le journal, un mot à Léandre. Au doute, sa consigne tranche.
-- **Une seule vérification, à l'arrivée** : l'exécutant code et ne vérifie que les types (`cargo check`, `--tests`
-  compris) ; il ne compile pas le programme, ne lance aucun test, ne livre aucune fictive. L'orchestrateur, à l'arrivée
-  de chaque lot, **relit d'abord, compile ensuite** (Léandre, 15/12/2026 : « pourquoi tu compiles à chaque fois, c'est
-  ça qui fait perdre un temps fou », « on compile que quand on est sûr du truc », « il faudrait laisser au moins 1h30
-  de code avant de compiler […] Tu peux déjà mettre 1 heure ») : 1. il relit le diff lui-même et le fait lire par un
-  agent neuf, en lecture seule, qui y cherche un repli ou une erreur avalée déguisés, sans rien compiler ; 2. ce qu'ils
-  trouvent se fait aussitôt, par lui ou par une passe de plus de l'exécutant (une grosse casse devient un lot), et l'on
-  relit de nouveau, toujours sans compiler, jusqu'à être sûr du lot ; 3. alors seulement il compile ce que le lot touche
-  et lance une seule fois les tests des crates touchées (et le rejeu des fictives si le lot touche au calcul ou aux
-  déclarations) ; une petite erreur de compilation se règle là ; 4. un rouge se corrige, et seul ce qui était rouge se
-  relance. **Au moins une heure de code entre deux compilations** de l'orchestrateur : les passes, les relectures et
-  ses corrections d'un même lot ne se compilent pas une à une. Le lot suivant ne part que si tout est propre. **Une consigne ne parle ni de
-  compilation ni de preuve** (modèle : `journal/methodes/CONSIGNE-EXECUTANT.md` du privé) ; si elle demande de compiler, de tester ou de livrer, c'est une faute de
-  l'orchestrateur : l'exécutant suit cette règle, pas la consigne.
+Ces cinq points se contredisaient d'une page à l'autre ; Léandre les a rangés le 22/12/2026 (« Oui range les cinq points »).
+
 ## L'architecture s'impose, elle ne se raconte pas
 
 **`docs/ARCHITECTURE.md` fait foi** : le corps tout en Rust et ses portes, les garde-fous dans la structure, compiler
@@ -79,9 +63,10 @@ soient droits.
   y a déjà la différence entre illisible et null », « si c'est illisible on demande de renommer »). Le type de chaque
   case lit sa valeur : absente ou `null`, la case est vide ; écrite mais refusée par son type, elle est illisible.
   Une valeur illisible dans le fichier d'une compagnie ne ferme pas la compagnie et ne se prend jamais pour vide :
-  le logiciel la montre et demande de la saisir de nouveau (ou de dire qu'elle est vide), et ne calcule rien pour
-  cette compagnie tant qu'il attend la réponse. L'illisible ne passe donc jamais la porte : aucun calcul n'a de
-  troisième état à connaître, et l'on n'en ajoute pas. Une case vide, elle, ne bloque que le calcul qui en a besoin
+  le logiciel la montre et demande de la saisir de nouveau (ou de dire qu'elle est vide). Jusqu'au 22/12/2026, rien ne
+  se calculait pour cette compagnie d'ici la réponse ; depuis, seul attend ce qui lit la case (Léandre, 22/12/2026 :
+  « change la case illisible », « s'il y a un truc illisible, il faut pouvoir le modifier, le récupérer », « ça s'arrête
+  jamais. Le logiciel, il marche toujours »). Une case vide, elle, ne bloque que le calcul qui en a besoin
   (« je peux pas faire une tarte aux pommes si j'ai pas de pommes, mais je peux faire un gâteau au chocolat »).
 - **C'est au logiciel de mettre en forme, pas à la personne** (Léandre, 17/12/2026, devant le « 90.39G » que le site
   de l'Insee affiche, refusé pour son point : « c'est pas à l'user à mettre la bonne mise en forme c'est au logiciel de
@@ -325,8 +310,8 @@ réponses donnent et refuse un appel qu'aucune n'a donné ; seule une route `Ren
   restée en texte, ou a-t-elle un type absent du glossaire ? » ; une notion neuve entre au glossaire
   (`docs/ARCHITECTURE.md`, « Le glossaire ») dans le lot qui la crée, et un test de structure vérifie que chaque type
   qu'il cite existe.
-- Le rejeu des fictives (`cargo test --profile essais -p moteur --test rejeu`) suit chaque lot qui touche au calcul ou
-  aux déclarations ; avant, un lot n'est pas « fini ».
+- Le rejeu des fictives (`cargo test --profile essais -p moteur --test rejeu`) suit, une fois, chaque lot qui touche au calcul ou
+  aux déclarations.
 - **Aucune attente fixe** : on attend un état ; une lenteur se cherche à la cause. **Une lenteur se juge au geste, pas à
   la durée d'un rejeu** : le rejeu d'une fictive joue une année de gestes par les vraies routes (l'Hôtel de Bourgogne,
   503 routes en 18,6 s au binaire optimisé le 18/11/2026 : 37 ms par geste ; le Fil de Fer, 160 routes en 3 s).
@@ -351,7 +336,7 @@ réponses donnent et refuse un appel qu'aucune n'a donné ; seule une route `Ren
   un agent, ça prend 2 secondes de faire toutes les déclarations juste en rentrant dans la compagnie ») : chaque
   compagnie a son mot de passe ; qui en gère plusieurs entre dans chacune, par les mêmes routes. Ce qui rendrait
   ce chemin lent est un manque de la route.
-- **Un manque va dans un ticket du privé**, jamais dans un plan ni une consigne.
+- **Une idée neuve va dans un ticket du privé**, jamais dans un plan ni une consigne ; ce qui bloque quelqu'un se corrige aussitôt.
 - **Un retour se trie avant de se corriger** (`journal/methodes/TRIER-LES-RETOURS.md` du privé) : ne se corrige que
   ce qui est reproduit et **que les textes autorisent** ; une question de métier va d'abord à Léandre. **Un retour
   étiqueté `editeur` vient du poste de Léandre** (le filet le marque) : c'est sa demande, on ne la trie pas comme celle
@@ -376,12 +361,10 @@ réponses donnent et refuse un appel qu'aucune n'a donné ; seule une route `Ren
 
 - **Opus par défaut**, pour coder comme pour juger ; Sonnet ou Haiku seulement quand une méthode le dit (le tamis de
   `methodes/FONDER-UN-TAUX.md`) ; au plus quatre Opus en même temps.
-- **Un lot de code** : un Opus dessine chaque forme neuve sur une ou deux routes en modèle, puis on propage par lots
-  disjoints, par crate et non par route, en commitant à chaque étape. **Un lot nomme ses endroits**, un par un, au plus
-  150, avec ce que chacun devient ; l'agent ne touche à rien d'autre.
+- **Quand Léandre demande un exécutant**, ce qui suit vaut ; sinon l'orchestrateur code lui-même.
 - **Une notion, un type** : le garde-fou est le type et le compilateur, pas un verrou qui lit le texte du code ; une
   consigne dit « ton travail n'est pas de faire passer un verrou ».
-- **Aucun sujet nouveau sans l'accord de Léandre** : ce qu'on découvre en route va dans un ticket, pas dans le lot.
+- **Aucun sujet nouveau sans l'accord de Léandre** : une idée neuve va dans un ticket, pas dans le lot.
 - **L'orchestrateur** regarde chaque worktree toutes les 30 minutes, relit à la fusion les tests modifiés ; un agent qui
   sature (contexte proche de 500 000 jetons, ou une heure sans commit), il redécoupe son lot au lieu de le relayer ;
   jamais de limite de temps dans une consigne, ni de message à un Opus qui a fini.
@@ -397,7 +380,7 @@ réponses donnent et refuse un appel qu'aucune n'a donné ; seule une route `Ren
   de checkout se nettoie d'abord (`cargo clean --profile essais -p <crate>`), sinon elle masque le code présent.
 - **Ne se délègue pas** : une décision de conception, un acte qui engage, ce qui toucherait au coffre. Un sous-agent **ne
   réécrit jamais l'historique**.
-- **Aucun Python, ni code ni outil, aucun script de patch** : Rust, Edit/Write, Playwright en Node. Un script ne montre
+- **Aucun Python, ni code ni outil** : Rust, Edit/Write, Playwright en Node. Un script ne montre
   jamais une requête d'authentification ni son corps.
 
 ## Où sont les choses

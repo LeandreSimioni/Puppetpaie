@@ -441,6 +441,7 @@ ou un annule.",
     let e = &paie.engagement;
 
     let fin_jour = fin.fin;
+    ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, [&paie.salarie.id], paie.spectacle.as_ref().map(|s| &s.cle))?;
     let ctx = &ctx.au(&fin_jour)?;
     let orgs = mur::organismes(ctx)?;
     // UNE SEULE FICHE, celle que la DSN mensuelle du mois de la fin lit (`dsn::bar_du`) : la fiche au dernier jour de ce
