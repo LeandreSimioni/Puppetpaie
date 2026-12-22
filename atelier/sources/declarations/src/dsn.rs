@@ -619,6 +619,13 @@ pub struct Regularisation {
     pub decidee_le: Option<Jour>,
 }
 
+impl Regularisation {
+    /// UN CONTRAT AJOUTE apres la limite : aucune DSN ne l'a declare pour ce mois.
+    fn ajoute(&self) -> bool {
+        self.declare.lignes.is_empty() && self.declare.declaree.is_none()
+    }
+}
+
 /// Les parametres de `generer`, avec leurs defauts.
 pub struct Options {
     pub date_constitution: Option<Jour>,
@@ -5628,6 +5635,24 @@ fn bareme_du_nic(ctx: &Contexte, lue: &bareme::EntrepriseLue, nic: &Nic, mois: M
     }
 }
 
+/// LES MOIS QUE `corrections` CORRIGENT D'UN CONTRAT DEJA DECLARE, dans l'ordre du calendrier, chacun avec son bloc 40
+/// d'avant et d'apres, ecrits du meme bareme (`changements_contrat::MoisCorrige`). Un contrat ajoute apres la limite n'a
+/// rien declare : il n'a rien a corriger.
+fn mois_corriges(corrections: &[&Regularisation], ent: &ChampsEntreprise, orgs: &Organismes, bar_de: &mut dyn FnMut(Mois) -> R<std::sync::Arc<BaremeDuMois>>) -> R<Vec<crate::changements_contrat::MoisCorrige>> {
+    let mut out = Vec::new();
+    for r in corrections.iter().filter(|r| !r.ajoute()) {
+        let bar = bar_de(r.mois)?;
+        let bloc = |p: &Paie| -> R<Vec<(RubriqueDeLaNorme, String)>> {
+            let mut f = Fichier::en_norme(crate::norme::de_la_mensuelle(r.mois)?);
+            bloc_contrat(&mut f, p, ent, orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar, places_par_contrat(&bar)?), false, &[], NatureDeLaDeclaration::Mensuelle, emplois_multiples(p, &[]))?;
+            Ok(f.lignes.into_iter().filter(|(k, _)| k.du_meme_bloc(crate::changements_contrat::DEBUT_CONTRAT)).collect())
+        };
+        out.push(crate::changements_contrat::MoisCorrige { mois: r.mois, avant: bloc(&r.avant)?, apres: bloc(&r.apres)? });
+    }
+    out.sort_by_key(|m| m.mois);
+    Ok(out)
+}
+
 /// LE BLOC 40 DECLARE du contrat de `p` (regle 4 : il se lit, il ne se recalcule pas), pour le bloc Changements contrat
 /// de la mensuelle de `mois` : la DSN du mois le plus recent avant `mois` qui est partie pour son engagement, et la paie
 /// de ce mois telle que la version sur laquelle elle est partie l'a ecrite (`engagement::etats::paie_declaree`) ; son
@@ -6456,12 +6481,14 @@ certificat de conformite du depot precedent.",
             let debut_bloc = f.lignes.len();
             let suspensions = suspensions_declarees(p, &reportees)?;
             blocs_du_contrat(&mut f, p, &ent_e, &orgs, *rang, &CompagnieDuContrat::du_mois(&bar, places), true, &siens, NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(p, &periode), &suspensions)?;
-            // Ce qui a change depuis la derniere DSN deposee du contrat : le bloc S21.G00.41, sous son bloc 40.
+            // Ce qui a change depuis la derniere DSN deposee du contrat, et ce que ses regularisations corrigent des mois
+            // deja declares : les blocs S21.G00.41, sous son bloc 40.
+            let siennes: Vec<&Regularisation> = corrections.iter().copied().filter(|r| r.apres.engagement.numero == p.engagement.numero).collect();
             let declare = bloc_40_declare(ctx, compagnie, p, mois, &etats_du_mois, departs, &orgs)?;
-            crate::changements_contrat::poser(&mut f, debut_bloc, ctx, p, mois, &nics_courant_d_abord, declare.as_ref())?;
+            let corriges = mois_corriges(&siennes, &ent_e, &orgs, &mut bar_de)?;
+            crate::changements_contrat::poser(&mut f, debut_bloc, ctx, p, mois, &nics_courant_d_abord, declare.as_ref(), &corriges)?;
             // Les adhesions des mois que ses regularisations corrigent, que ce mois ne rattache plus au contrat.
             // Celles des mois que ses rappels de salaire corrigent, de meme (`rappels_du_versement`).
-            let siennes: Vec<&Regularisation> = corrections.iter().copied().filter(|r| r.apres.engagement.numero == p.engagement.numero).collect();
             if !siennes.is_empty() || !p.rappels.is_empty() {
                 let mut des_mois = affiliations_des_mois_regularises(&siennes, &orgs, &mut bar_de)?;
                 let siens = |r: &engagement::rappel::RappelCotise| r.contrat.is_none() || r.contrat == p.engagement.numero;
@@ -6521,15 +6548,16 @@ certificat de conformite du depot precedent.",
                     // se declare en entier : sa fin aussi, comme celle de tout contrat termine (bloc 62, « Evenement de fin du
                     // contrat de travail », `norme-dsn/texte/bloc-S21.G00.62.txt`). `bloc_contrat` ne l'ecrit que si le contrat finit dans le mois
                     // de la correction qui le pose.
-                    let ajoute = |x: &Regularisation| x.declare.lignes.is_empty() && x.declare.declaree.is_none();
-                    let fin = groupe.iter().any(|x| ajoute(x) || x.apres.engagement.contrat().fin() != x.avant.engagement.contrat().fin());
+                    let fin = groupe.iter().any(|x| x.ajoute() || x.apres.engagement.contrat().fin() != x.avant.engagement.contrat().fin());
                     let debut_bloc = f.lignes.len();
                     let siens: Vec<&Arret> = arrets_du_contrat(&arrets_du_mois, &dernier.apres)?;
                     let suspensions = suspensions_declarees(&dernier.apres, &reportees)?;
                     blocs_du_contrat(&mut f, &dernier.apres, &ent_e, &orgs, rg, &CompagnieDuContrat::du_mois(&b, places), fin, &siens, NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(&dernier.apres, &autres), &suspensions)?;
+                    // UNE MODALITE CORRIGEE (l'emploi, le statut, la nature...) : un bloc 41 a la valeur juste, sous le bloc 40.
+                    crate::changements_contrat::poser_les_corrections(&mut f, debut_bloc, &mois_corriges(&groupe, &ent_e, &orgs, &mut bar_de)?)?;
                     // UNE DATE DE DEBUT CORRIGEE : l'ancienne, lue dans ce qui a ete declare, sous le bloc 40 (fiche 1952) --
                     // une fois, depuis la correction du dernier mois qui a declare le contrat.
-                    let declarant = groupe.iter().copied().filter(|x| !ajoute(x)).fold(None, |a: Option<&Regularisation>, x| match a {
+                    let declarant = groupe.iter().copied().filter(|x| !x.ajoute()).fold(None, |a: Option<&Regularisation>, x| match a {
                         Some(a) if a.mois >= x.mois => Some(a),
                         _ => Some(x),
                     });

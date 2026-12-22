@@ -3429,6 +3429,15 @@ fn emplois_declares(p: &PaieEcrite) -> Vec<droit::emplois::EmploiEcrit> {
         .collect()
 }
 
+/// LES CODES D'EMPLOI QUE LA DSN CORRIGE d'une paie ecrite : son emploi declare (`emplois_declares`) sans son libelle. Un code
+/// declare a tort (statut, PCS, code emploi) se declare « dans la DSN du mois où le service prend connaissance de ces
+/// modifications », meme quand aucun montant ne change ; le libelle, lui, est « sans impact direct sur la protection
+/// sociale », et « seule vaut la dernière valeur déclarée pour un mois donné » (cahier technique DSN, § 2.1.2.5.2 et § 2.1.2.4.1,
+/// `atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt`).
+fn codes_d_emploi(p: &PaieEcrite) -> Vec<droit::emplois::EmploiEcrit> {
+    emplois_declares(p).into_iter().map(|e| droit::emplois::EmploiEcrit { emploi: None, ..e }).collect()
+}
+
 /// Deux paies egales hors de leurs avertissements, ceux de leurs periodes compris, et hors de la part que l'abattement de
 /// la CSG a abattue (`calcul::Contenu::part_abattue_csg`) : elle n'est ni payee, ni cotisee, ni declaree, et une paie ecrite
 /// avant qu'elle s'ecrive ne la porte pas ; ce qu'elle change dans la paie (l'assiette de la CSG) se compare, lui. Les
@@ -5084,8 +5093,8 @@ fn versions_declarees(ctx: &Contexte, o: &Objet, departs: &Departs, mois: Mois, 
 
 /// LA CORRECTION DUE pour `mois` de l'engagement valide `v`, dans la DSN de `avant` (`None` : apres toutes les DSN
 /// parties) : ce qui a ete declare pour ce mois par les DSN anterieures a `avant` (`paies_declarees`) quand la paie presente de `mois` n'est plus celle que la
-/// derniere a declaree (la paie elle-meme, pas le prelevement ni le compteur de conges, que la DSN ne corrige pas, ni une
-/// mention, que rien de la DSN ne porte) ; vide
+/// derniere a declaree : la paie elle-meme ou les codes de son emploi (`codes_d_emploi`), pas le prelevement ni le compteur
+/// de conges, que la DSN ne corrige pas, ni une mention, que rien de la DSN ne porte ; vide
 /// quand aucune DSN n'a declare ce mois pour lui. `None` : rien a corriger, ou pas de paie presente de ce mois. La couche
 /// des declarations dit si le mois se corrige ainsi (sa DSN partie, son annule-et-remplace passe). Les paies declarees ne
 /// se relisent que quand la correction est due.
@@ -5094,18 +5103,24 @@ fn versions_declarees(ctx: &Contexte, o: &Objet, departs: &Departs, mois: Mois, 
 /// presente a celle que la derniere DSN a declaree, relue sur l'engagement tel que la compagnie le lit aujourd'hui
 /// (`relire::engagements_ecrits`) : une valeur illisible s'y lirait vide, et la correction se dirait due ou non a tort.
 pub fn correction_due(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, departs: &Departs, mois: Mois, avant: Option<Mois>, _rien_n_attend: RienNAttend) -> R<Option<Vec<Declaree>>> {
-    // La version declaree d'abord (le journal des envois) : declaree telle qu'elle est, la paie du mois ne se relit pas.
-    let declarees = versions_declarees(ctx, &v.objet, departs, mois, avant);
-    if declarees.as_ref().is_ok_and(|d| d.last().is_some_and(|&(_, d)| Some(d) == v.version())) {
-        return Ok(None);
-    }
-    let Some(presente) = v.paie_ecrite(&ctx.racine, mois)? else { return Ok(None) };
-    let Some(&(_, derniere)) = declarees?.last() else { return Ok(Some(Vec::new())) };
-    let ecrite = version_ecrite(ctx, &v.objet, derniere)?.map(|x| paie_ecrite_de_la_version(&ctx.racine, &v.objet, x, mois)).transpose()?.flatten();
-    if ecrite.is_some_and(|e| egales_sans_avis(&e.paie.sans_les_mentions(), &presente.paie.sans_les_mentions())) {
+    if !correction_est_due(ctx, v, departs, mois, avant)? {
         return Ok(None);
     }
     Ok(Some(paies_declarees(ctx, compagnie, &v.objet, departs, mois, avant)?))
+}
+
+/// UNE CORRECTION EST-ELLE DUE pour `mois` (`correction_due`) ? La seule decision, que lisent la DSN qui porte la correction
+/// et ce que « Modifier l'engagement » annonce d'une DSN qui ne se remplace plus.
+pub fn correction_est_due(ctx: &Contexte, v: &Valide, departs: &Departs, mois: Mois, avant: Option<Mois>) -> R<bool> {
+    // La version declaree d'abord (le journal des envois) : declaree telle qu'elle est, la paie du mois ne se relit pas.
+    let declarees = versions_declarees(ctx, &v.objet, departs, mois, avant);
+    if declarees.as_ref().is_ok_and(|d| d.last().is_some_and(|&(_, d)| Some(d) == v.version())) {
+        return Ok(false);
+    }
+    let Some(presente) = v.paie_ecrite(&ctx.racine, mois)? else { return Ok(false) };
+    let Some(&(_, derniere)) = declarees?.last() else { return Ok(true) };
+    let ecrite = version_ecrite(ctx, &v.objet, derniere)?.map(|x| paie_ecrite_de_la_version(&ctx.racine, &v.objet, x, mois)).transpose()?.flatten();
+    Ok(!ecrite.is_some_and(|e| egales_sans_avis(&e.paie.sans_les_mentions(), &presente.paie.sans_les_mentions()) && codes_d_emploi(&e) == codes_d_emploi(&presente)))
 }
 
 /// LA DERNIERE DATE DE DEBUT DECLAREE de l'engagement `o` (AAAA-MM-JJ) par une DSN d'un mois anterieur a `avant` : celle

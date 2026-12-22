@@ -1384,7 +1384,7 @@ fn attestes_par(i: &engagement::importe::Importe, salarie: &IdSalarie) -> R<Vec<
 /// LES CONTRATS QUI TOUCHENT `mois`, pour le calendrier des mois passes. Deux sources : un mois qui a son fichier de paie
 /// est lu la (avec ses jours exacts), l'historique importe parle pour les autres. Trie par salarie puis debut.
 /// `salarie` : ses seuls contrats (absent : ceux de tous).
-/// Rend aussi ce qui ne s'est pas lu de l'historique (`historique`).
+/// Rend aussi ce qui ne s'est pas lu, une phrase chacun : une carte d'ici, un contrat de l'historique (`historique`).
 fn contrats_passes(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, salarie: Option<&IdSalarie>) -> R<(Vec<Passe>, Vec<String>)> {
     let le_mois = Periode::du_mois(mois);
     let voulu = |cle: &IdSalarie| salarie.is_none_or(|s| s == cle);
@@ -1395,31 +1395,42 @@ fn contrats_passes(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Moi
     // fois, de preference tel que le fichier du mois regarde l'ecrit (c'est lui qui a les jours joues).
     let mut vus: HashMap<(IdSalarie, Periode), usize> = HashMap::new();
     let mut out: Vec<Passe> = Vec::new();
+    let mut illisibles: Vec<String> = Vec::new();
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let mut connus = stock.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
     connus.reverse();
     for &mc in &connus {
         couverts.insert(mc);
-        // Les jours de chaque contrat sont ceux de son engagement (`Engagement::jours`) : une seule regle.
-        let mut du_mois: Vec<(IdSalarie, SaisieCarte, Jours)> = Vec::new();
-        if let Some(data) = stock.vue_du_mois(mc)? {
-            let engagements = engagement::engagements_de_la_saisie(ctx, compagnie, &data)?;
-            for (e, eng) in data.engagements.into_iter().zip(engagements) {
-                if let Some(cle) = e.salarie.clone() {
-                    du_mois.push((cle, e, eng.jours));
+        let Some(data) = stock.vue_du_mois(mc)? else { continue };
+        for e in data.engagements.clone() {
+            let Some(cle) = e.salarie.clone().filter(|s| voulu(s)) else { continue };
+            // UNE CARTE QUI NE SE LIT PAS NE FERME QU'ELLE : elle se dit (`non_lus`), les autres contrats se lisent. Les jours
+            // de chaque contrat sont ceux de son engagement (`Engagement::jours`) : une seule regle ; seul un contrat qui
+            // touche `mois` se lit.
+            let lue = || -> R<Option<(Periode, Jours, Cachets)>> {
+                let Some(contrat) = e.contrat()? else { return Ok(None) };
+                // Un contrat sans jour finit le jour ou il commence.
+                let periode = contrat.fermee_au(contrat.debut())?;
+                if periode.croise(&le_mois).is_none() {
+                    return Ok(None);
                 }
-            }
-        }
-        for (cle, e, jours) in du_mois {
-            let Some(contrat) = e.contrat()? else { continue };
-            // Un contrat sans jour finit le jour ou il commence.
-            let periode = contrat.fermee_au(contrat.debut())?;
-            if periode.croise(&le_mois).is_none() {
-                continue;
-            }
-            if !voulu(&cle) {
-                continue;
-            }
+                let seule = engagement::saisie::VueDuMois { engagements: vec![e.clone()], ..data.clone() };
+                let jours = engagement::engagements_de_la_saisie(ctx, compagnie, &seule)?.into_iter().next().map(|x| x.jours);
+                let cachets = cachets_de(ctx, &e)?;
+                Ok(jours.map(|j| (periode, j, cachets)))
+            };
+            let (periode, jours, cachets) = match lue() {
+                Ok(Some(x)) => x,
+                Ok(None) => continue,
+                Err(panne) if panne.vient_du_disque() => return Err(panne),
+                Err(refus) => {
+                    let dit = engagement::stock::refus_d_une_carte(mc, e.est_validee(), &ctx.nomme(&cle), &refus).phrase;
+                    if !illisibles.contains(&dit) {
+                        illisibles.push(dit);
+                    }
+                    continue;
+                }
+            };
             let trouve = e.spectacle.as_ref().and_then(|r| spectacles.trouver(r));
             let spec = trouve.map(|(_, s)| s);
             let numero_objet = spec.and_then(|s| s.numero_objet.dite()).cloned();
@@ -1428,7 +1439,6 @@ fn contrats_passes(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Moi
                 Some(n) => titre_de(spec, Some(&n.to_string())),
                 None => titre_de(spec, e.spectacle.as_deref()),
             };
-            let cachets = cachets_de(ctx, &e)?;
             let dates = jours_joues(&e);
             let ident = (cle.clone(), periode);
             let deja = vus.get(&ident).copied();
@@ -1482,7 +1492,8 @@ fn contrats_passes(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Moi
         });
     }
     out.sort_by(|a, b| (&a.salarie, &a.periode).cmp(&(&b.salarie, &b.periode)));
-    Ok((out, non_lus))
+    illisibles.extend(non_lus);
+    Ok((out, illisibles))
 }
 
 fn contrats_passes_route(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeContratsPasses) -> R<ContratsPasses> {

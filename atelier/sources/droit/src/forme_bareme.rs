@@ -92,6 +92,11 @@ impl<'de> Deserialize<'de> for TauxDate {
     }
 }
 
+/// Un taux facultatif qui se date (`TauxDate`), pour une case qui garde un `Taux`.
+fn taux_date<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Taux>, D::Error> {
+    Option::<TauxDate>::deserialize(d).map(|t| t.map(|t| t.0))
+}
+
 /// UNE VALEUR DATEE DU BAREME LIVRE : elle vaut depuis `depuis`, jusqu'a la suivante de sa liste. Une case du bareme est
 /// la liste des siennes, de la plus ancienne a la plus recente (`datee::suite`) ; une valeur qui change a l'interieur
 /// d'une case aussi (`datee::valeur`) ; le SMIC garde toute sa liste dans la pile. `accord` : elle vient d'un accord de
@@ -957,7 +962,7 @@ forme! {
         pub base: Option<Assiette>,
         /// Les deux parts, en pourcent ; absente ou nulle : pas de part de ce cote.
         pub taux_pat: Option<TauxDate>,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
+        #[serde(default, deserialize_with = "taux_date")]
         pub taux_sal: Option<Taux>,
         /// Une part patronale qui se compose de plusieurs taux, chacun arrondi au centime (`composants`, ou
         /// `composants_pat`) ; la part salariale de meme (`composants_sal`).
@@ -1102,7 +1107,7 @@ forme! {
         pub libelle: Option<String>,
         pub base: Option<Assiette>,
         pub taux_pat: Option<TauxDate>,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
+        #[serde(default, deserialize_with = "taux_date")]
         pub taux_sal: Option<Taux>,
         pub efface: Option<Vec<Part>>,
         pub composants: Option<ComposantsDates>,
@@ -1228,7 +1233,7 @@ forme! {
     /// Un taux sur une base (`CotisationSupplementaire`) : la base est toujours dite. Le bareme ecrit le taux sous la
     /// cle `taux_sur_brut`, quelle que soit la base.
     pub struct TauxSurUneBase {
-        #[serde(rename = "taux_sur_brut")]
+        #[serde(rename = "taux_sur_brut", deserialize_with = "datee::valeur")]
         pub taux_sur_la_base: Taux,
         pub base: Assiette,
     }

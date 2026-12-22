@@ -763,8 +763,15 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     // Les engagements valides du mois (rien ne part d'un engagement en saisie), vus comme des embauches, sans relire leur
     // paie.
     let journal = envois::journal::lu(&ctx.racine)?;
-    let data = engagement::etats::saisie_des_valides(ctx, le_mois, &journal.departs)?
+    let mut data = engagement::etats::saisie_des_valides(ctx, le_mois, &journal.departs)?
         .ok_or_else(|| erreur(Classe::FichierAbsent, format!("Aucune saisie pour {}.", mois)))?;
+    // LES DPAE A FAIRE DU MOIS (`Moteur::embauches_a_declarer`, la seule liste) : une embauche deja partie en DPAE
+    // reelle, ou un contrat en cours depuis un mois precedent (sa DPAE part avec son premier mois), n'y est pas ; celle que
+    // sa carte ne laisse pas lire y est a part. Seules les embauches a faire se lisent : une autre carte ne les ferme pas.
+    let liste = crate::etapes::Moteur::nouveau(ctx, compagnie).embauches_a_declarer(Some(le_mois), crate::redire::preuve(ctx)?)?;
+    let illisibles = liste.refusees;
+    let a_faire: BTreeSet<(IdSalarie, NumeroContrat)> = liste.dues.into_iter().map(|e| (e.salarie, e.numero)).collect();
+    data.engagements.retain(|c| a_faire.iter().any(|(s, n)| c.salarie.as_ref() == Some(s) && c.numero.as_ref() == Some(n)));
     let paies: Vec<Paie> = {
         let engs = engagement::engagements_de_la_saisie(ctx, compagnie, &data)?;
         engs.iter().map(|e| engagement::embauche(ctx, compagnie, e)).collect::<Result<_, _>>()?
@@ -777,18 +784,15 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     // Une embauche par son salarie et son numero de contrat ; une paie sans numero n'en a pas a declarer.
     let cle_de = |p: &Paie| -> Option<(IdSalarie, NumeroContrat)> { p.engagement.numero.as_ref().map(|n| (p.salarie.id.clone(), n.clone())) };
 
-    // LES DPAE A FAIRE DU MOIS (`Moteur::embauches_a_declarer`, la seule liste) : une embauche deja partie en DPAE
-    // reelle, ou un contrat en cours depuis un mois precedent (sa DPAE part avec son premier mois), n'y est pas.
-    let a_faire: BTreeSet<(IdSalarie, NumeroContrat)> = crate::etapes::Moteur::nouveau(ctx, compagnie)
-        .embauches_a_declarer(Some(le_mois), crate::redire::preuve(ctx)?)?
-        .into_iter()
-        .map(|e| (e.salarie, e.numero))
-        .collect();
     let mut retenues: Vec<&Paie> = paies.iter().filter(|p| cle_de(p).is_some_and(|k| a_faire.contains(&k))).collect();
     let mut marque = String::new();
     if let Some(sel) = selection {
         let voulues: BTreeSet<(IdSalarie, NumeroContrat)> = sel.iter().map(|e| (e.salarie.clone(), e.numero.clone())).collect();
         let joint = |s: BTreeSet<&(IdSalarie, NumeroContrat)>| s.into_iter().map(|(a, b)| format!("{} (contrat {})", a, b)).collect::<Vec<_>>().join(", ");
+        // Une embauche demandee que sa carte ne laisse pas lire refuse, pour ce qu'elle est.
+        if let Some(x) = illisibles.iter().find(|x| voulues.iter().any(|(s, n)| *s == x.salarie && *n == x.numero)) {
+            return Err(x.refus.clone());
+        }
         let hors: BTreeSet<&(IdSalarie, NumeroContrat)> = voulues.difference(&a_faire).collect();
         if !hors.is_empty() {
             let tous = hors.len() == voulues.len();
@@ -801,6 +805,9 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
         }
         retenues.retain(|p| cle_de(p).is_some_and(|k| voulues.contains(&k)));
         marque = marque_a_la_minute();
+    }
+    if let Some(x) = illisibles.first().filter(|_| retenues.is_empty() && selection.is_none()) {
+        return Err(x.refus.clone());
     }
     if retenues.is_empty() {
         return Ok(Dpae::Rien(format!("Aucune DPAE à faire en {}. Rien n'est écrit.", le_mois.libelle(Graphie::Accentuee))));
@@ -829,6 +836,10 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
                 attendent = format!(" En attente, il manque {}.", dit);
             }
             retenues = avec;
+            marque = marque_a_la_minute();
+        }
+        for x in &illisibles {
+            attendent.push_str(&format!(" En attente : {}", x.refus.phrase));
             marque = marque_a_la_minute();
         }
     }

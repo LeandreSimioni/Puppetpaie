@@ -802,7 +802,15 @@ pub(crate) fn ce_que_le_changement_entraine(ctx: &Contexte, compagnie: &engageme
                 }
             }
             ARefaire::Bulletin { mois, .. } => out.push(un_bulletin_rectificatif(mois)),
-            ARefaire::Dsn { mois, .. } => out.push(la_dsn_qui_change(&mut m, ctx, mois, rien_n_attend)?),
+            ARefaire::Dsn { mois, .. } => {
+                let sort = crate::regularisation::modification_de_l_engagement(&mut m, ctx, mois, rien_n_attend)?;
+                // Une DSN qui ne se remplace plus ne se corrige que de ce que la suivante porte : un prelevement a la source
+                // ou un libelle d'emploi qui change seul n'y est pas, et rien ne s'annonce.
+                let se_corrige = matches!(sort, Some(crate::regularisation::DsnDeposee::Corrigee { .. }));
+                if !se_corrige || engagement::etats::correction_est_due(ctx, v, departs, mois, None)? {
+                    out.push(la_dsn_en_phrase(mois, sort));
+                }
+            }
         }
     }
     Ok(out)
@@ -814,12 +822,17 @@ fn un_bulletin_rectificatif(mois: Mois) -> String {
 }
 
 /// Ce qui arrive a la DSN deposee de `mois` quand sa paie change, comme toute modification d'un mois declare
-/// (`crate::regularisation::modification_de_l_engagement`) : un annule-et-remplace jusqu'a la limite, ensuite la correction
-/// dans la DSN qui porte (`compagnie::etat_dsn::dsn_qui_porte`).
+/// (`crate::regularisation::modification_de_l_engagement`), en phrase.
 fn la_dsn_qui_change(m: &mut crate::etapes::Moteur, ctx: &Contexte, mois: Mois, rien_n_attend: droit::contexte::RienNAttend) -> R<String> {
+    Ok(la_dsn_en_phrase(mois, crate::regularisation::modification_de_l_engagement(m, ctx, mois, rien_n_attend)?))
+}
+
+/// `sort` : un annule-et-remplace jusqu'a la limite, ensuite la correction dans la DSN qui porte
+/// (`compagnie::etat_dsn::dsn_qui_porte`).
+fn la_dsn_en_phrase(mois: Mois, sort: Option<crate::regularisation::DsnDeposee>) -> String {
     use crate::regularisation::{de_mois_en_clair, DsnDeposee};
     let de = de_mois_en_clair(mois);
-    Ok(match crate::regularisation::modification_de_l_engagement(m, ctx, mois, rien_n_attend)? {
+    match sort {
         Some(DsnDeposee::Corrigee { porteur }) => {
             format!("la correction dans la DSN {} (celle {}, déposée, ne se remplace plus)", de_mois_en_clair(porteur), de)
         }
@@ -827,7 +840,7 @@ fn la_dsn_qui_change(m: &mut crate::etapes::Moteur, ctx: &Contexte, mois: Mois, 
             format!("un annule-et-remplace de la DSN {}, admis jusqu'au {} {}", de, limite.jj_mm_aaaa(), socle::paris::HeureDuJour::MINUIT.dite())
         }
         None => format!("la DSN {} à corriger", de),
-    })
+    }
 }
 
 // ------------------------------------------------------------------ retirer-engagement

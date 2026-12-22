@@ -16,6 +16,9 @@
 //! - ce qui n'a pas de rubrique en bloc 41 (libelle de l'emploi, date de fin, taux AT) se change en reecrivant le bloc
 //!   40 (§ 2.1.2.4, p. 21-22) : rien a faire ici.
 //!
+//! Une modalite declaree a tort, que la DSN d'un mois suivant corrige avec la paie (`modalites_corrigees`), porte la valeur
+//! JUSTE, datee du premier mois mal declare (§ 2.1.2.5.2, p. 25).
+//!
 //! CE QUI A ETE DECLARE SE LIT, IL NE SE RECALCULE PAS (regle 4) : l'ancienne valeur est celle du bloc 40 du meme contrat
 //! dans la DSN du mois le plus recent qui est partie pour lui, ecrit de la paie de ce mois telle que la version de
 //! l'engagement sur laquelle elle est partie l'a ecrite (`dsn::bloc_40_declare`, `engagement::etats::paie_declaree`).
@@ -267,7 +270,7 @@ partir duquel le changement vaut, que l'avertissement demande ; l'avenant prend 
                     "{} : {}. Le changement est date du {} ({}), donc deja en vigueur au mois de {}, que la DSN deposee a \
 declare avec l'ancienne valeur. Ce n'est plus un changement du mois mais une correction de mois deja declares (cahier \
 technique DSN, § 2.1.2.5.2 p. 25-26 : bloc S21.G00.41 et profondeur de recalcul), avec la regularisation de leurs paies, \
-que le logiciel ne fait pas. Refus : verifier la date du changement.",
+que cette DSN ne porte pas. Refus : verifier la date du changement.",
                     qui(p), quoi, j.jj_mm_aaaa(), d, decl.mois.libelle(Graphie::Accentuee)
                 ));
             }
@@ -414,13 +417,82 @@ mutation (cahier technique DSN, p. 21) : ouvrir la carte de l'engagement, change
     Ok(identifiants)
 }
 
-/// Pose les blocs 41 du contrat de `p` juste apres son bloc 40, qui commence a la ligne `debut` du fichier `f`.
-pub fn poser(f: &mut crate::dsn::Fichier, debut: usize, ctx: &Contexte, p: &Paie, mois: Mois, nics: &[droit::fiche::Nic], declare: Option<&Declare>) -> R<()> {
+/// Une ligne ecrite : sa rubrique et sa valeur.
+type Ligne = (RubriqueDeLaNorme, String);
+
+/// UN MOIS DECLARE QUE CETTE DSN CORRIGE, pour un contrat : son bloc 40 tel que la paie declaree l'a ecrit, et tel que la
+/// paie corrigee l'aurait ecrit, chacun avec le bareme de ce mois-la.
+pub struct MoisCorrige {
+    pub mois: Mois,
+    pub avant: Vec<Ligne>,
+    pub apres: Vec<Ligne>,
+}
+
+/// UNE MODALITE DECLAREE A TORT pour des mois que cette DSN corrige : un bloc 41 par modalite, date du premier mois mal
+/// declare, ou du debut du contrat s'il commence apres. « En cas de déclaration dans une DSN précédente d'une valeur
+/// erronée pour une modalité de contrat, la valeur à renseigner dans le bloc " Changements Contrat " doit être celle qui
+/// aurait dû être déclarée et non pas celle qui avait été déclarée précédemment de manière erronée »
+/// (`chapitre-2-principes-de-constitution.txt`, § 2.1.2.5.2, p. 25 ; fiche net-entreprises 2956, un non-cadre declare 02 en
+/// janvier 2024 : 41.001 et 41.028 au 01012024, 41.003 = 04). `mois`, dans l'ordre du calendrier. Seules les modalites que
+/// l'engagement dit (`Modalite::saisie`) : lui seul se corrige par une regularisation.
+fn modalites_corrigees(norme: &crate::norme::Norme, mois: &[MoisCorrige]) -> R<Vec<(RubriqueDeLaNorme, Vec<Ligne>)>> {
+    let mut blocs = Vec::new();
+    for md in MODALITES.iter().filter(|md| md.saisie) {
+        let premier = mois.iter().find_map(|m| {
+            let (avant, apres) = (valeur(&m.avant, md.r40)?, valeur(&m.apres, md.r40)?);
+            (!avant.eq_ignore_ascii_case(apres)).then_some((m, apres))
+        });
+        let Some((m, juste)) = premier else { continue };
+        let debut = valeur(&m.apres, DEBUT_CONTRAT)
+            .and_then(ddmmaaaa)
+            .ok_or_else(|| socle::refus!("La correction de {} : la date de debut du contrat (S21.G00.40.001) ne se lit pas.", m.mois.libelle(Graphie::Accentuee)))?;
+        let date = m.mois.premier_jour().max(debut);
+        let ancienne = match md.liste {
+            Some(relue) => relue(norme, juste)?.to_string(),
+            None => juste.to_string(),
+        };
+        blocs.push((md.r41, vec![(DATE_41, date.jjmmaaaa()), (md.r41, ancienne), (droit::rubrique!("S21.G00.41.028"), date.jjmmaaaa())]));
+    }
+    blocs.sort_by_key(|(r, _)| *r);
+    Ok(blocs)
+}
+
+/// Pose les blocs 41 des modalites que cette DSN corrige (`modalites_corrigees`) juste apres le bloc 40 d'un contrat que
+/// seule sa correction porte, qui commence a la ligne `debut` du fichier `f`.
+pub fn poser_les_corrections(f: &mut crate::dsn::Fichier, debut: usize, mois: &[MoisCorrige]) -> R<()> {
+    let fin = fin_du_bloc_40(&f.lignes, debut);
+    let neuves: Vec<Ligne> = modalites_corrigees(f.norme()?, mois)?.into_iter().flat_map(|(_, b)| b).collect();
+    f.lignes.splice(fin..fin, neuves);
+    Ok(())
+}
+
+/// Le bloc 40 declare, ses modalites remises a ce que la correction de son mois (`corriges`) redeclare : ce qui change
+/// ensuite est un changement du mois, plus une erreur a corriger.
+fn declare_corrige(d: &Declare, corriges: &[MoisCorrige]) -> Declare {
+    let sienne = corriges.iter().find(|m| m.mois == d.mois);
+    let bloc = d.bloc.iter().map(|(r, v)| {
+        match sienne.filter(|_| MODALITES.iter().any(|md| md.saisie && md.r40 == *r)).and_then(|m| valeur(&m.apres, *r)) {
+            Some(juste) => (*r, juste.to_string()),
+            None => (*r, v.clone()),
+        }
+    });
+    Declare { mois: d.mois, nic: d.nic.clone(), siret: d.siret.clone(), bloc: bloc.collect() }
+}
+
+/// Pose les blocs 41 du contrat de `p` juste apres son bloc 40, qui commence a la ligne `debut` du fichier `f` ;
+/// `corriges` : ses mois que cette DSN corrige.
+pub fn poser(f: &mut crate::dsn::Fichier, debut: usize, ctx: &Contexte, p: &Paie, mois: Mois, nics: &[droit::fiche::Nic], declare: Option<&Declare>, corriges: &[MoisCorrige]) -> R<()> {
     let fin = fin_du_bloc_40(&f.lignes, debut);
     // Rien de declare : aucun changement a declarer.
     let norme = f.norme()?;
-    let blocs = declare.map(|d| blocs_41(ctx, p, mois, norme, nics, &f.lignes[debut..fin], d)).transpose()?.into_iter().flatten();
-    let neuves: Vec<(RubriqueDeLaNorme, String)> = blocs.flatten().collect();
+    let du_mois: Vec<Vec<Ligne>> =
+        declare.map(|d| blocs_41(ctx, p, mois, norme, nics, &f.lignes[debut..fin], &declare_corrige(d, corriges))).transpose()?.into_iter().flatten().collect();
+    // La profondeur de recalcul ne se dit que sur le bloc le plus ancien d'une modalite (§ 2.1.2.5.2, p. 26) : celui de la
+    // correction, quand la meme modalite change aussi ce mois-ci.
+    let corrigees = modalites_corrigees(norme, corriges)?;
+    let deja = |b: &[Ligne]| corrigees.iter().any(|(r, _)| valeur(b, *r).is_some());
+    let du_mois = du_mois.into_iter().map(|b| if deja(&b) { b.into_iter().filter(|(k, _)| *k != droit::rubrique!("S21.G00.41.028")).collect() } else { b });
+    let neuves: Vec<Ligne> = du_mois.chain(corrigees.iter().map(|(_, b)| b.clone())).flatten().collect();
     f.lignes.splice(fin..fin, neuves);
     Ok(())
 }

@@ -2229,6 +2229,16 @@
     {
       "depuis": "2026-01-01",
       "valeur": 220
+    },
+    {
+      "depuis": "2027-01-01",
+      "valeur": 224,
+      "source": {
+        "fichier": "atelier/reference/sources/arrete-2026-pmss-2027/dila-jorf-arrete-pmss-2027-20261128.txt",
+        "emetteur": "loi",
+        "article": "arrêté du 18 novembre 2026, art. 1",
+        "citation": "valeur journalière : 224 euros"
+      }
     }
   ],
   "limite_du_plafond_journalier": [
@@ -2965,8 +2975,27 @@
       "famille": "SANTÉ",
       "libelle": "Complémentaire Incapacité Invalidité Décès (Audiens)",
       "base": "t1_journaliere",
-      "taux_pat": 1.11,
-      "taux_sal": 0.12,
+      "taux_pat": [
+        {
+          "depuis": "2026-01-01",
+          "valeur": 1.11
+        },
+        {
+          "depuis": "2027-01-01",
+          "valeur": 1.255,
+          "annonce": "la prévoyance des intermittents non cadres passe de 0,12 % à 0,265 % pour le salarié, et de 1,11 % à 1,255 % pour l'employeur (fonds santé compris)."
+        }
+      ],
+      "taux_sal": [
+        {
+          "depuis": "2026-01-01",
+          "valeur": 0.12
+        },
+        {
+          "depuis": "2027-01-01",
+          "valeur": 0.265
+        }
+      ],
       "composant_79": {
         "type": "11",
         "source": {
@@ -3000,10 +3029,16 @@
             "emetteur": "audiens",
             "article": "Paramètres Audiens 2026, p. 4",
             "citation": "La base de calcul de ces cotisations est le salaire brut dans la limite de la tranche A journalière."
+          },
+          {
+            "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+            "emetteur": "audiens",
+            "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents non cadres",
+            "citation": "Non cadres 0,265% 0,485% 0,77% 0,265% 1,255%"
           }
         ]
       },
-      "note": "Prévoyance des intermittents non cadres (accord interbranches) : décès 0,34 patronal et 0,12 salarial, Fonds collectif du spectacle pour la santé 0,77 patronal (avenant 8, au 01/01/2026), sur le brut dans la limite de la tranche A journalière."
+      "note": "Prévoyance des intermittents non cadres (accord interbranches) : décès 0,34 patronal et 0,12 salarial, Fonds collectif du spectacle pour la santé 0,77 patronal (avenant 8, au 01/01/2026), sur le brut dans la limite de la tranche A journalière.\nAu 01/01/2027 (avenant 9) : 0,485 + 0,77 patronal, 0,265 salarial."
     },
     {
       "id": "thalie",
@@ -4350,7 +4385,16 @@
       "code81": "059",
       "org": null,
       "base": "t1_journaliere",
-      "taux": 1.23,
+      "taux": [
+        {
+          "depuis": "2026-01-01",
+          "valeur": 1.23
+        },
+        {
+          "depuis": "2027-01-01",
+          "valeur": 1.52
+        }
+      ],
       "base78": "zero",
       "affectation": "203",
       "adhesion": "INTERBRANCHE", "paie_la_ligne": "prevoyance",
@@ -4375,8 +4419,20 @@
         }
       },
       "composants": [
-        1.11,
-        0.12
+        {
+          "depuis": "2026-01-01",
+          "valeur": [
+            1.11,
+            0.12
+          ]
+        },
+        {
+          "depuis": "2027-01-01",
+          "valeur": [
+            1.255,
+            0.265
+          ]
+        }
       ],
       "source": {
         "sources": [
@@ -4391,10 +4447,16 @@
             "emetteur": "audiens",
             "article": "fiche 139, groupe prévoyance ETAM, 2026",
             "citation": "<Taux>1.2300</Taux>"
+          },
+          {
+            "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+            "emetteur": "audiens",
+            "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents non cadres",
+            "citation": "Non cadres 0,265% 0,485% 0,77% 0,265% 1,255%"
           }
         ]
       },
-      "note": "Deux contributions arrondies separement : la part patronale 1,11 (0,34 + 0,77) et la part salariale 0,12 (Paramètres Audiens 2026 p. 4). Ex. brut 520 -> 5,77 + 0,62 = 6,39 ; brut 480 -> 5,33 + 0,58 = 5,91."
+      "note": "Deux contributions arrondies separement : la part patronale 1,11 (0,34 + 0,77) et la part salariale 0,12 (Paramètres Audiens 2026 p. 4). Ex. brut 520 -> 5,77 + 0,62 = 6,39 ; brut 480 -> 5,33 + 0,58 = 5,91.\nAu 01/01/2027 : 1,255 + 0,265 = 1,52 (Paramètres Audiens 2027, p. 4)."
     },
     {
       "bloc78": "43",
@@ -4504,6 +4566,30 @@
     "note": "Prévoyance des intermittents non cadres en DSN (S21.G00.54 type 93 et 059) : 1,11 patronal + 0,12 salarial = 1,23 %.\nS21.G00.54, type 93 - Cotisation prevoyance et retraite supplementaire",
     "base": "t1_journaliere"
   }
+    },
+    {
+      "depuis": "2027-01-01",
+      "valeur": {
+        "taux_sur_brut": 1.52,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+              "emetteur": "audiens",
+              "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents non cadres",
+              "citation": "Non cadres 0,265% 0,485% 0,77% 0,265% 1,255%"
+            },
+            {
+              "fichier": "atelier/reference/sources/accord-interbranche-prevoyance-intermittents/accord-interbranche-prevoyance-avenant9-signe-20260707.md",
+              "emetteur": "convention",
+              "article": "accord interbranches, avenant n° 9, art. 8.2 (non cadres)",
+              "citation": "Salaire T1 | 0,485% | 0,265% | 0,75%"
+            }
+          ]
+        },
+        "note": "Prévoyance des intermittents non cadres en DSN (S21.G00.54 type 93 et 059) : 1,255 patronal + 0,265 salarial = 1,52 %.",
+        "base": "t1_journaliere"
+      }
     }
   ],
   "reduction_generale": [
@@ -5700,8 +5786,26 @@
           "famille": "SANTÉ",
           "libelle": "Complémentaire Incapacité Invalidité Décès (Audiens)",
           "base": "t1_journaliere",
-          "taux_pat": 1.11,
-          "taux_sal": 0.12,
+          "taux_pat": [
+            {
+              "depuis": "2026-01-01",
+              "valeur": 1.11
+            },
+            {
+              "depuis": "2027-01-01",
+              "valeur": 1.255
+            }
+          ],
+          "taux_sal": [
+            {
+              "depuis": "2026-01-01",
+              "valeur": 0.12
+            },
+            {
+              "depuis": "2027-01-01",
+              "valeur": 0.265
+            }
+          ],
           "composant_79": {
             "type": "11",
             "source": {
@@ -5735,10 +5839,16 @@
                 "emetteur": "audiens",
                 "article": "groupe prévoyance ETAM",
                 "citation": "<Taux>1.2300</Taux>"
+              },
+              {
+                "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+                "emetteur": "audiens",
+                "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents non cadres",
+                "citation": "Non cadres 0,265% 0,485% 0,77% 0,265% 1,255%"
               }
             ]
           },
-          "note": "Prévoyance du technicien intermittent non cadre : la même que l'artiste (0,34 + 0,77 patronal, 0,12 salarial ; fiche 139 : 1,23)."
+          "note": "Prévoyance du technicien intermittent non cadre : la même que l'artiste (0,34 + 0,77 patronal, 0,12 salarial ; fiche 139 : 1,23).\nAu 01/01/2027 (avenant 9) : 0,485 + 0,77 patronal, 0,265 salarial."
         },
         {
           "id": "thalie",
@@ -6803,7 +6913,16 @@
           "code81": "059",
           "org": null,
           "base": "t1_journaliere",
-          "taux": 1.23,
+          "taux": [
+            {
+              "depuis": "2026-01-01",
+              "valeur": 1.23
+            },
+            {
+              "depuis": "2027-01-01",
+              "valeur": 1.52
+            }
+          ],
           "base78": "zero",
           "affectation": "203",
           "adhesion": "INTERBRANCHE", "paie_la_ligne": "prevoyance",
@@ -6828,8 +6947,20 @@
             }
           },
           "composants": [
-            1.11,
-            0.12
+            {
+              "depuis": "2026-01-01",
+              "valeur": [
+                1.11,
+                0.12
+              ]
+            },
+            {
+              "depuis": "2027-01-01",
+              "valeur": [
+                1.255,
+                0.265
+              ]
+            }
           ],
           "source": {
             "sources": [
@@ -6844,6 +6975,12 @@
                 "emetteur": "audiens",
                 "article": "fiche 139, groupe prévoyance ETAM, 2026",
                 "citation": "<Taux>1.2300</Taux>"
+              },
+              {
+                "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+                "emetteur": "audiens",
+                "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents non cadres",
+                "citation": "Non cadres 0,265% 0,485% 0,77% 0,265% 1,255%"
               }
             ]
           }
@@ -7574,8 +7711,27 @@
       ],
       "rubriques": {
         "prevoyance": {
-          "taux_pat": 1.69,
-          "taux_sal": 0.12,
+          "taux_pat": [
+            {
+              "depuis": "2026-01-01",
+              "valeur": 1.69
+            },
+            {
+              "depuis": "2027-01-01",
+              "valeur": 1.835,
+              "annonce": "la prévoyance des intermittents cadres passe de 0,12 % à 0,265 % pour le salarié, et de 1,69 % à 1,835 % pour l'employeur (fonds santé compris)."
+            }
+          ],
+          "taux_sal": [
+            {
+              "depuis": "2026-01-01",
+              "valeur": 0.12
+            },
+            {
+              "depuis": "2027-01-01",
+              "valeur": 0.265
+            }
+          ],
           "base": "t1_journaliere",
           "libelle": "Complémentaire Incapacité Invalidité Décès (Audiens, cadres)"
         },
@@ -7696,13 +7852,32 @@
         }
       ],
       "cotisation_prevoyance_retraite_supp": {
-        "taux_sur_brut": 1.81,
+        "taux_sur_brut": [
+          {
+            "depuis": "2026-01-01",
+            "valeur": 1.81
+          },
+          {
+            "depuis": "2027-01-01",
+            "valeur": 2.1
+          }
+        ],
         "base": "t1_journaliere",
         "source": {
-          "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
-          "emetteur": "audiens",
-          "article": "Paramètres 2026, p. 4, prévoyance et santé des intermittents cadres (0,12 + 0,88 + 0,81 = 1,81)",
-          "citation": "Cadres           0,12%               0,88%                       0,81%                      0,12%                1,69%"
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+              "emetteur": "audiens",
+              "article": "Paramètres 2026, p. 4, prévoyance et santé des intermittents cadres (0,12 + 0,88 + 0,81 = 1,81)",
+              "citation": "Cadres           0,12%               0,88%                       0,81%                      0,12%                1,69%"
+            },
+            {
+              "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+              "emetteur": "audiens",
+              "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents cadres (0,265 + 1,025 + 0,81 = 2,10)",
+              "citation": "Cadres 0,265% 1,025% 0,81% 0,265% 1,835%"
+            }
+          ]
         },
         "note": "S21.G00.54 type 93, en euros : la prevoyance cadre sur son assiette, la T1 journaliere. 320 x 1,74 = 5,57 -> 6 en juin 2025."
       },
@@ -13970,8 +14145,26 @@
               "technicien": {
                 "rubriques": {
                   "prevoyance": {
-                    "taux_pat": 2.14,
-                    "taux_sal": 0.12,
+                    "taux_pat": [
+                      {
+                        "depuis": "2026-01-01",
+                        "valeur": 2.14
+                      },
+                      {
+                        "depuis": "2027-01-01",
+                        "valeur": 2.285
+                      }
+                    ],
+                    "taux_sal": [
+                      {
+                        "depuis": "2026-01-01",
+                        "valeur": 0.12
+                      },
+                      {
+                        "depuis": "2027-01-01",
+                        "valeur": 0.265
+                      }
+                    ],
                     "base": "t1_journaliere",
                     "libelle": "Complémentaire Incapacité Invalidité Décès (Audiens, cadres techniciens CCNEAC)",
                     "source": {
@@ -13993,9 +14186,15 @@
                           "emetteur": "audiens",
                           "article": "Paramètres Audiens 2026, p. 4, cadres",
                           "citation": "Cadres 0,12% 0,88% 0,81% 0,12% 1,69%"
+                        },
+                        {
+                          "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+                          "emetteur": "audiens",
+                          "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents cadres",
+                          "citation": "Cadres 0,265% 1,025% 0,81% 0,265% 1,835%"
                         }
                       ],
-                      "raisonnement": "La CCNEAC (XII.2.2.2 : + 0,45 % de la T1 à l'employeur) et Audiens (interbranche cadres 1,69 ; tableau EAC : total TA cadres 2,14)."
+                      "raisonnement": "La CCNEAC (XII.2.2.2 : + 0,45 % de la T1 à l'employeur) et Audiens (interbranche cadres 1,69 ; tableau EAC : total TA cadres 2,14). Au 01/01/2027, Audiens donne 1,835 pour l'interbranche des cadres ; avec les 0,45 de la CCNEAC : 2,285."
                     },
                     "note": "Cadre technicien intermittent de la CCNEAC : prévoyance interbranches des cadres plus 0,45 % de la tranche 1, patronal (XII.2.2.2) ; un artiste cadre garde l'interbranche (XII.2.2.4)."
                   }
@@ -14615,8 +14814,26 @@
           "cadre": {
             "rubriques": {
               "prevoyance": {
-                "taux_pat": 1.69,
-                "taux_sal": 0.12,
+                "taux_pat": [
+                  {
+                    "depuis": "2026-01-01",
+                    "valeur": 1.69
+                  },
+                  {
+                    "depuis": "2027-01-01",
+                    "valeur": 1.835
+                  }
+                ],
+                "taux_sal": [
+                  {
+                    "depuis": "2026-01-01",
+                    "valeur": 0.12
+                  },
+                  {
+                    "depuis": "2027-01-01",
+                    "valeur": 0.265
+                  }
+                ],
                 "base": "t1_journaliere",
                 "libelle": "Complémentaire Incapacité Invalidité Décès (Audiens, cadres)",
                 "source": {
@@ -14632,10 +14849,16 @@
                       "emetteur": "audiens",
                       "article": "fiche 139, CADRE ET ASSIMILES PREVOYANCE, 2026",
                       "citation": "<Taux>1.8100</Taux>"
+                    },
+                    {
+                      "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+                      "emetteur": "audiens",
+                      "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents cadres",
+                      "citation": "Cadres 0,265% 1,025% 0,81% 0,265% 1,835%"
                     }
                   ]
                 },
-                "note": "Prévoyance interbranches des cadres intermittents : 0,12 salarial, 0,88 + fonds santé 0,81 patronal, sur la tranche A journalière ; la CCNEAC y déroge pour ses cadres techniques."
+                "note": "Prévoyance interbranches des cadres intermittents : 0,12 salarial, 0,88 + fonds santé 0,81 patronal, sur la tranche A journalière ; la CCNEAC y déroge pour ses cadres techniques.\nAu 01/01/2027 (avenant 9) : 1,025 + 0,81 patronal, 0,265 salarial."
               }
             }
           }

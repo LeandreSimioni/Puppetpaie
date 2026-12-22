@@ -1774,11 +1774,25 @@ fn rappel_d_obligation(o: &crate::obligations::Obligation, cle: CleDEcheance, ti
 fn rappels_dpae(st: &Etat, rien_n_attend: RienNAttend) -> R<Vec<Echeance>> {
     let aujourdhui = st.aujourdhui;
     let mut jours: BTreeMap<(Mois, Jour), Vec<crate::etapes::DpaeDue>> = BTreeMap::new();
-    for e in crate::etapes::Moteur::nouveau(st.ctx, st.compagnie).embauches_a_declarer(None, rien_n_attend)? {
+    let a_declarer = crate::etapes::Moteur::nouveau(st.ctx, st.compagnie).embauches_a_declarer(None, rien_n_attend)?;
+    for e in a_declarer.dues {
         jours.entry((e.mois, e.contrat.debut())).or_default().push(e);
     }
 
     let mut out = Vec::new();
+    // UNE EMBAUCHE QUI NE SE LIT PAS a sa DPAE a faire elle aussi : son rappel dit ce qui la retient, et ne ferme pas les
+    // autres. Sa cle est son premier jour ; sans lui, le premier du mois de sa carte.
+    for x in a_declarer.refusees {
+        let jour = match x.debut {
+            Some(j) => j,
+            None => x.mois.premier_jour(),
+        };
+        let mut r = Echeance::nouveau(GenreDEcheance::Dpae, CleDEcheance::Dpae(jour), format!("DPAE à compléter — {}", st.ctx.nomme(&x.salarie)), x.refus.phrase, Some(x.mois));
+        r.mois = Some(x.mois);
+        r.salarie = Some(x.salarie);
+        r.engagements = 1;
+        out.push(r);
+    }
     for ((mois, jour), groupe) in jours {
         let retard = jour < aujourdhui;
         // LA DPAE PART « AU PLUS TOT DANS LES HUIT JOURS PRECEDANT LA DATE PREVISIBLE DE L'EMBAUCHE » (code du travail

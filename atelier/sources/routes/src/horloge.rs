@@ -653,7 +653,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
         Geste::Dpae { mois, debut } => pas(d, quoi, quand, |ctx, compagnie| {
             // Les embauches de ce jour qui restent a declarer : la DPAE s'ecrit d'elles seules, et part.
             let a_declarer = Moteur::nouveau(ctx, compagnie).embauches_a_declarer(Some(*mois), crate::redire::preuve(ctx)?)?;
-            let attente: Vec<_> = a_declarer.iter().filter(|e| e.contrat.debut() == *debut).collect();
+            let attente: Vec<_> = a_declarer.dues.iter().filter(|e| e.contrat.debut() == *debut).collect();
             if attente.is_empty() {
                 return Ok(Joue::Rien);
             }
