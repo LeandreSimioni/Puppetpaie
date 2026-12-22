@@ -208,9 +208,9 @@ que par la structure :
 Le découpage en crates sert aussi le temps : on code, et on compile après. Pendant le travail, `cargo check` seulement
 (types, quelques secondes) ; à l'arrivée de chaque lot, l'orchestrateur compile ce que le lot touche et ce qui en
 dépend, et lance les tests de ces crates seules (plus le rejeu des fictives si le lot touche au calcul ou aux
-déclarations) ; la suite complète, **une fois avant chaque PR**. Compiler toutes les trente secondes ne coûte que du
-temps ; ne compiler qu'à la fin laisse s'empiler les rouges. La règle de travail est dans `AGENTS.md` (« Une
-seule vérification, à l'arrivée », « On compile peu »).
+déclarations) ; la suite complète, **une fois, quand Léandre s'apprête à fusionner**. Compiler toutes les trente secondes ne coûte que du
+temps ; ne compiler qu'à la fin laisse s'empiler les rouges. La règle de travail est dans `AGENTS.md` (« La
+preuve d'un lot »).
 
 ## On ne calcule que ce qu'on montre
 
@@ -5692,5 +5692,4 @@ vit dans `moteur/tests/` ; un test qui n'appelle qu'une crate sur des valeurs vi
 | atelier | `atelier/tests/atelier/` (`donnees_reelles.rs`, `verifier_avant_commit.rs`, `referentiels.rs` : sa propre cible), `moteur/tests/fichiers/garde_reseau.rs`, `moteur/tests/atelier.rs`, la garde de l'horloge | 15 | les garde-fous de `atelier/AGENTS.md` ; la fidélité des référentiels livrés aux textes déposés ; le binaire livré ne porte rien de l'atelier |
 | parcours | `moteur/tests/rejeu.rs` | 4 | un scénario joué de bout en bout à l'horloge, ses sorties comparées à un oracle |
 
-Total visé : environ 350, plafond 400. La commande : `atelier/AGENTS.md`, « Faire tourner le code dans le conteneur,
-et les tests ».
+Total visé : environ 350, plafond 400. La commande : `atelier/docs/TESTER-ET-PUBLIER.md`.
