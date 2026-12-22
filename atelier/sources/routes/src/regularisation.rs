@@ -384,9 +384,18 @@ pub(crate) struct CorrectionsDuMois {
     pub(crate) attendent: Vec<(Option<droit::contexte::IdSalarie>, socle::echec::Echec)>,
 }
 
-/// Ce refus d'une correction reste-t-il sur elle, sans fermer les autres (`CorrectionsDuMois::attendent`) ?
-fn attend(e: &socle::echec::Echec) -> bool {
-    matches!(e.classe, Some(Classe::ValeurARedire | Classe::PaiePartieIllisible))
+/// LE REFUS `e` D'UNE CORRECTION DE L'ENGAGEMENT `o` : il reste sur elle, une fois (`CorrectionsDuMois::attendent`), quand une
+/// valeur se saisit de nouveau ou que la paie partie ne se lit plus (il nomme alors le contrat) ; autrement il remonte.
+fn attend(ctx: &Contexte, o: &engagement::stock::Objet, e: socle::echec::Echec, attendent: &mut Vec<(Option<droit::contexte::IdSalarie>, socle::echec::Echec)>) -> R<()> {
+    let e = match e.classe {
+        Some(Classe::ValeurARedire) => e,
+        Some(Classe::PaiePartieIllisible) => e.reformuler(|p| format!("{} : {}", engagement::etats::qui_de(ctx, o), p)),
+        _ => return Err(e.reclasser(Classe::MoisNonRegularisable)),
+    };
+    if !attendent.iter().any(|(_, x)| x.phrase == e.phrase) {
+        attendent.push((o.carte().salarie.clone(), e));
+    }
+    Ok(())
 }
 
 /// Ce que la page montre des corrections de `mois` : celles a porter (la paie presente de chaque contrat dont la DSN
@@ -405,11 +414,10 @@ pub(crate) fn corrections_du_mois(ctx: &Contexte, compagnie: &engagement::variab
         let declarees = match c.due {
             Ok(Some(declarees)) => declarees,
             Ok(None) => continue,
-            Err(e) if attend(&e) => {
-                attendent.push((c.valide.objet().carte().salarie.clone(), e));
+            Err(e) => {
+                attend(ctx, c.valide.objet(), e, &mut attendent)?;
                 continue;
             }
-            Err(e) => return Err(e.reclasser(Classe::MoisNonRegularisable)),
         };
         let apres = c.valide.paie(ctx, compagnie, &data, c.rang)?;
         a_porter.push(avant_apres(mois, declarees.last().map(|x| &x.paie), &apres)?);
@@ -426,11 +434,10 @@ pub(crate) fn corrections_du_mois(ctx: &Contexte, compagnie: &engagement::variab
             let declarees = match a.due {
                 Ok(Some(declarees)) => declarees,
                 Ok(None) => continue,
-                Err(e) if attend(&e) => {
-                    attendent.push((a.non_actif.objet().carte().salarie.clone(), e));
+                Err(e) => {
+                    attend(ctx, a.non_actif.objet(), e, &mut attendent)?;
                     continue;
                 }
-                Err(e) => return Err(e.reclasser(Classe::MoisNonRegularisable)),
             };
             let Some(avant) = declarees.last().map(|x| &x.paie) else { continue };
             a_porter.push(avant_apres(mois, Some(avant), &avant.annulee())?);
@@ -442,14 +449,10 @@ pub(crate) fn corrections_du_mois(ctx: &Contexte, compagnie: &engagement::variab
     for objet in objets {
         let declarees = match engagement::etats::paies_declarees(ctx, compagnie, objet, &departs, mois, None) {
             Ok(d) => d,
-            Err(e) if attend(&e) => {
-                let salarie = objet.carte().salarie.clone();
-                if !attendent.iter().any(|(s, _)| *s == salarie) {
-                    attendent.push((salarie, e));
-                }
+            Err(e) => {
+                attend(ctx, objet, e, &mut attendent)?;
                 continue;
             }
-            Err(e) => return Err(e.reclasser(Classe::MoisNonRegularisable)),
         };
         for (i, x) in declarees.iter().enumerate() {
             let Some(par) = x.par else { continue };

@@ -832,8 +832,21 @@ fn ce_qui_est_abime_se_refait_carte_par_carte() {
     let r = outils::route(racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-09"}), jour);
     assert!(outils::reussi(&r).to_string().contains("ne porte pas sa correction de juin 2026"), "{}", r);
     outils::reussi(&outils::route(racine, "regularisations", json!({}), jour));
+    // Celle du dernier mois declare, ou se lisent son identite et son contrat, n'arrete pas davantage la DSN.
+    let aout = paies("2026-08");
+    let mut abimees = aout.clone();
+    let k = abimees["paies"].as_array().unwrap().iter().position(|p| p["numero"] == "CH1.22.01").unwrap();
+    let mut partie = abimees["paies"][k]["presente"].clone();
+    partie["paie"]["net_a_payer"] = json!("abc");
+    let declaree = outils::lire(racine, janvier)["engagements"][rang(janvier, "CH1.22.01")]["versions"].as_array().unwrap().last().unwrap()["version"].to_string();
+    abimees["paies"][k]["versions"][declaree] = partie;
+    outils::ecrire(racine, "paies/2026-08.json", &abimees);
+    let r = outils::route(racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-09"}), jour);
+    assert!(outils::reussi(&r).to_string().contains("ne porte pas sa correction de août 2026"), "{}", r);
+    outils::ecrire(racine, "paies/2026-08.json", &aout);
     let d_avant = &paies_d_avant[2]["paies"][champmesle]["presente"]["paie"];
     assert_eq!((&refaite["net_a_payer"], &refaite["assiette_chomage"]), (&d_avant["net_a_payer"], &d_avant["assiette_chomage"]));
+    let version_de_vilar = cartes_de_juin["engagements"][vilar]["valide"]["version"].to_string();
     for (m, avant) in mois_payes.iter().zip(&paies_d_avant) {
         let (mut avant, mut apres) = (avant.clone(), paies(m));
         if *m == "2026-06" {
@@ -843,7 +856,7 @@ fn ce_qui_est_abime_se_refait_carte_par_carte() {
         // Le numero du taux transmis se relit au jour du calcul, et la page d'avant se garde sous sa version.
         for p in [&mut avant, &mut apres].into_iter().flat_map(|x| x["paies"].as_array_mut().unwrap()).filter(|p| p["numero"] == "VI10.26.01") {
             p["presente"]["pas"]["identifiant"] = Value::Null;
-            p["versions"] = Value::Null;
+            p["versions"].as_object_mut().unwrap().remove(&version_de_vilar);
         }
         assert_eq!(apres, avant, "les paies de {}", m);
     }

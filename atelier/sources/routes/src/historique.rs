@@ -400,7 +400,7 @@ struct CorrectionDite {
 
 /// La route `regularisations` : par mois d'origine, les corrections que la page montre
 /// (`crate::regularisation::corrections_du_mois`) : celles deja portees par la DSN d'un mois suivant, puis celles a porter.
-/// Une correction qui attend une valeur a saisir de nouveau se met de cote, avec son refus ; les autres se rendent.
+/// Une correction qui attend une valeur a saisir de nouveau, ou dont la paie partie ne se lit plus, se met de cote, avec son refus ; les autres se rendent.
 fn regularisations(ctx: &Contexte) -> R<(Regularisations, Vec<Echec>)> {
     let (mut out, mut attendent) = (Vec::new(), Vec::new());
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);

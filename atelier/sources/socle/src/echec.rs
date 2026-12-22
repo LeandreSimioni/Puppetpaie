@@ -341,7 +341,8 @@ impl Echec {
 
     /// CE REFUS S'ECRIT-IL A LA PLACE DE LA PAGE D'UN CHAPITRE (`engagement::paies::RefusDuChapitre`) ? Une case que la
     /// compagnie n'a pas dite (`manque_une_case`), ou une valeur que le bareme livre n'a pas encore ce jour-la : la
-    /// compagnie ou la mise a jour la donne, et le chapitre se recalcule alors. Le reste (un refus sans classe, une panne)
+    /// compagnie ou la mise a jour la donne, et le chapitre se recalcule alors. Ou la paie partie ne se lit plus : ce refus-la
+    /// reste sur elle. Le reste (un refus sans classe, une panne)
     /// remonte.
     pub fn refuse_un_chapitre(&self) -> bool {
         self.manque_une_case() || matches!(self.classe, Some(Classe::BaremeSansValeur | Classe::ChapitreARecalculer | Classe::PaiePartieIllisible))

@@ -4020,9 +4020,10 @@ fn paies_a_valider(
 
 /// LA PAGE `p` QUI REMPLACE LA PAGE ECRITE `f` porte ses numeros : du meme bulletin (`meme_bulletin`), elle garde ceux de
 /// `f` (le bulletin parti reste juste) ; changee alors que ses documents sont partis (`partis`), son bulletin sera un
-/// rectificatif de celui qui est parti.
+/// rectificatif de celui qui est parti. Rien de parti, le numero du taux de prelevement compte aussi : la DSN le porte, et
+/// celle qui est ecrite se refait quand le bulletin perd son numero (`routes::etapes`, `paie_changee_depuis_l_ecriture`).
 fn numerotee(f: &PaieEcrite, mut p: PaieEcrite, partis: bool) -> PaieEcrite {
-    if meme_bulletin(f, &p) {
+    if meme_bulletin(f, &p) && (partis || f.pas == p.pas) {
         garder_les_numeros(f, &mut p);
     } else if partis {
         if let Some(parti) = f.bulletin.clone().or_else(|| f.rectifie.clone()) {
@@ -5243,11 +5244,15 @@ pub fn paie_ecrite_relue(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: 
 
 /// LA PAIE DECLAREE de `mois` : celle que la version sur laquelle la derniere DSN qui a declare ce mois est partie a
 /// ecrite (`paie_de_la_version`) (regle 4 : ce qui est declare se lit, il ne se recalcule pas) ; `None` si aucune DSN
-/// n'a declare ce mois pour l'engagement `o`.
+/// n'a declare ce mois pour l'engagement `o`. Celle qui ne se lit plus (`Classe::PaiePartieIllisible`) : la paie validee
+/// presente du mois, que la compagnie tient pour juste, dit alors son identite, son contrat et ses montants de l'annee ;
+/// ce qui la separe de la declaree est la correction de ce mois, qui se compare a part et se met de cote en le disant
+/// (`correction_due`, `paies_declarees`).
 pub fn paie_declaree(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, departs: &Departs, mois: Mois) -> R<Option<Paie>> {
-    match version_de_la_dsn(ctx, o, departs, mois)? {
-        Some(v) => paie_de_la_version(ctx, compagnie, o, v, mois),
-        None => Ok(None),
+    let Some(v) = version_de_la_dsn(ctx, o, departs, mois)? else { return Ok(None) };
+    match (paie_de_la_version(ctx, compagnie, o, v, mois), &o.brut.valide) {
+        (Err(e), Some(presente)) if e.classe == Some(socle::echec::Classe::PaiePartieIllisible) => paie_de_la_version(ctx, compagnie, o, stock::Version::Presente(presente), mois),
+        (lue, _) => lue,
     }
 }
 
@@ -5373,8 +5378,9 @@ fn exiger_lisible_pour(ctx: &Contexte, o: &Objet) -> R<()> {
 
 /// UNE CORRECTION EST-ELLE DUE pour `mois` (`correction_due`) ? La seule decision, que lisent la DSN qui porte la correction
 /// et ce que « Modifier l'engagement » annonce d'une DSN qui ne se remplace plus. Une paie refusee, ou qui ne se lit plus
-/// (`Echec::refuse_un_chapitre`), depuis une autre version que celle qui est declaree : la correction est due, le mois se
-/// montre, et seule la DSN qui la porte refuse, en la nommant.
+/// (`Echec::refuse_un_chapitre`), depuis une autre version que celle qui est declaree : la correction est due, et le mois se
+/// montre. La paie presente refusee, la DSN qui porte la correction refuse en la nommant ; la paie partie illisible, elle
+/// part sans cette correction, et le dit (`declarations::produire_regularisations::CorrectionsDeLaDsn`).
 pub fn correction_est_due(ctx: &Contexte, v: &Valide, departs: &Departs, mois: Mois, avant: Option<Mois>) -> R<bool> {
     // La version declaree d'abord (le journal des envois) : declaree telle qu'elle est, la paie du mois ne se relit pas.
     let declarees = versions_declarees(ctx, &v.objet, departs, mois, avant);

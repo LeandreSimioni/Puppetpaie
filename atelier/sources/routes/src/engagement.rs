@@ -743,7 +743,7 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
         return Err(erreur(Classe::ModificationNonDeclarable, texte));
     }
     let k = engagement::etats::rang_dans(ctx, &devenu, ecran)?;
-    // UNE CARTE A REFAIRE NE SE DIT COMPLETE QUE SI ELLE SE LIT : ses paies peuvent attendre une autre carte du salarie, ce
+    // UNE CARTE A REFAIRE NE SE DIT COMPLETE, A SON PREMIER MOIS, QUE SI ELLE SE LIT : ses paies peuvent attendre une autre carte du salarie, ce
     // qui lui manque se dit a elle, tout de suite.
     if devenu.brut.a_refaire.is_some() && ecran == devenu.premier_mois() {
         if let Some(seule) = devenu.vue(ecran, &ctx.lu.catalogues)? {
