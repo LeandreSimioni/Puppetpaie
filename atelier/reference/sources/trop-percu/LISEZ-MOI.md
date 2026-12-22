@@ -12,7 +12,7 @@ peut-elle le retenir sur une paie suivante, et de combien ?
 | `dila-cass-soc-20000321-99-40003-20261222.xml` | Cass. soc., 21 mars 2000, n° 99-40.003, publié au bulletin | `JURITEXT000007042710`, même base |
 | `dila-cass-civ2-20061109-05-14535-20261222.xml` | Cass. 2e civ., 9 novembre 2006, n° 05-14.535, publié au bulletin | `JURITEXT000007055890`, même base |
 | `code-du-travail-retenues-et-saisie-20261222.txt` | transcription des articles L3243-3, L3245-1, L3251-1 à L3251-4, L3252-1, -2, -3, -5 et R3252-1 à R3252-5 | `https://code.travail.gouv.fr/code-du-travail/<article>`, une page par article, son adresse au-dessus de chacun |
-| `service-public-saisie-sur-salaire-20261222.txt` | transcription de la page « Saisie sur salaire », vérifiée par Service Public le 1er avril 2026 : la somme toujours laissée, 651,69 € | `https://www.service-public.gouv.fr/particuliers/vosdroits/F115` |
+| `jorf-decret-2026-220-rsa-20260331.pdf`, `.txt` | le décret n° 2026-220 du 30 mars 2026, tel que publié, et sa transcription : le RSA d'une personne seule, 651,69 € (relevé par Léandre) | `https://www.legifrance.gouv.fr/eli/decret/2026/3/30/2026-220/jo/texte` |
 
 ## Ce qu'on en lit
 
@@ -36,8 +36,8 @@ la plus petite des deux limites les respecte toutes les deux (inférence).
 **La DSN n'en dit rien** : le net versé se calcule depuis la rémunération nette fiscale (S21.G00.50.004,
 `atelier/reference/norme-dsn/texte/bloc-S21.G00.50.txt`), et une retenue sur le net à payer n'y entre pas.
 
-**La somme toujours laissée** est le RSA d'une personne seule : 651,69 € depuis le 1er avril 2026 (Service Public). Le décret
-qui la fixe (n° 2026-220 du 30 mars 2026) n'est pas déposé.
+**La somme toujours laissée** est le RSA d'une personne seule : 651,69 € depuis le 1er avril 2026 (décret n° 2026-220, art. 1er).
+Mayotte en est exclue (art. 2) : son montant n'est pas déposé.
 
 **Où le moteur s'en sert** : `logiciel/donnees/trop-percu-base.json` porte le barème, la somme laissée et le dixième ;
 `atelier/sources/droit/src/trop_percu.rs` en fait la limite d'une paie, que la rubrique « Trop-perçu retenu » ne dépasse pas

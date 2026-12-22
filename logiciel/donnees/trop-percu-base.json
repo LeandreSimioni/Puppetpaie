@@ -66,9 +66,10 @@
       "montant": 651.69,
       "quoi": "Le RSA d'une personne seule, par mois.",
       "source": {
-        "fichier": "atelier/reference/sources/trop-percu/service-public-saisie-sur-salaire-20261222.txt",
-        "emetteur": "service_public",
-        "citation": "c'est-à-dire au moins 651,69 €"
+        "fichier": "atelier/reference/sources/trop-percu/jorf-decret-2026-220-rsa-20260331.txt",
+        "emetteur": "loi",
+        "article": "décret n° 2026-220, art. 1er",
+        "citation": "651,69 euros, à compter du 1er avril 2026"
       }
     }
   ]
