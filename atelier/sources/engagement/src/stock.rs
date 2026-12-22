@@ -1778,7 +1778,7 @@ impl Stock {
     /// efface). Seul lui se lit : aucun autre engagement n'est regarde. Deux engagements qui le portent (un dossier
     /// recopie a la main, une sauvegarde remise en partie) : refus, pour cette adresse seule, sans en prendre un
     /// (`deux_fois`).
-    fn du_numero(&self, mois: Mois, n: &NumeroDEngagement) -> R<Option<(usize, &Objet)>> {
+    pub(crate) fn du_numero(&self, mois: Mois, n: &NumeroDEngagement) -> R<Option<(usize, &Objet)>> {
         if self.doublons.contains(n) {
             return Err(deux_fois(mois));
         }

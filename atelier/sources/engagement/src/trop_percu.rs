@@ -15,6 +15,7 @@ use socle::mois::Mois;
 use crate::calcul::{LigneBrut, Paie};
 use crate::departs::Departs;
 use crate::etats::{OuSeCorrige, PorteursDesCorrections, PourquoiDeCote};
+use crate::numero_d_engagement::NumeroDEngagement;
 use crate::numeros::NumeroContrat;
 use crate::paie_ecrite::PaieEcrite;
 use crate::stock::Stock;
@@ -75,14 +76,14 @@ pub struct Remboursement {
     pub qui: String,
 }
 
-/// UN MONTANT DEJA VERSE quand la paie a ete corrigee avant sa DSN : le net paye de la paie d'avant, tel que son virement
-/// l'a emporte. Seule la compagnie le sait : elle le note (`trop-percu-deja-verse`), et ce que la paie corrigee verse de
-/// moins devient un trop-percu.
+/// UN MONTANT DEJA VERSE quand la paie a ete corrigee avant sa DSN : ce que son virement a emporte. Seule la compagnie le
+/// sait : elle le note (`trop-percu-deja-verse`), et ce que la paie corrigee verse de moins devient un trop-percu. Il suit
+/// l'engagement (`NumeroDEngagement`) : tant que rien n'est parti, le numero du contrat peut encore changer.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DejaVerse {
     pub salarie: IdSalarie,
-    pub numero: NumeroContrat,
+    pub engagement: NumeroDEngagement,
     pub mois: Mois,
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
     pub montant: Montant,
@@ -120,9 +121,9 @@ impl NotesDesTropPercus {
         socle::ecriture::ecrire_json(&NOTES.dans(racine), self, 1)
     }
 
-    /// Ce que la paie de `mois` du contrat `numero` de `salarie` avait deja verse, s'il est note.
-    pub fn deja_verse(&self, salarie: &IdSalarie, numero: &NumeroContrat, mois: Mois) -> Option<&DejaVerse> {
-        self.deja_verses.iter().find(|d| d.salarie == *salarie && d.numero == *numero && d.mois == mois)
+    /// Ce que la paie de `mois` de l'engagement `engagement` avait deja verse, s'il est note.
+    pub fn deja_verse(&self, engagement: &NumeroDEngagement, mois: Mois) -> Option<&DejaVerse> {
+        self.deja_verses.iter().find(|d| d.engagement == *engagement && d.mois == mois)
     }
 }
 
@@ -135,30 +136,27 @@ fn net_paye_ecrit(p: &PaieEcrite) -> Montant {
     }
 }
 
-/// CE QUE LA PAIE DE `mois` DU CONTRAT `o` VERSAIT AVANT D'ETRE CORRIGEE : pendant qu'on la modifie (`en_modification`),
-/// sa paie validee ; sinon celle de sa derniere version passee. `None` : elle n'a pas de paie d'avant.
-pub fn net_d_avant(ctx: &Contexte, o: &crate::stock::Objet, mois: Mois, en_modification: bool) -> R<Option<Montant>> {
-    let avant = match (en_modification, o.brut.versions.last()) {
-        (true, _) => crate::paies::chapitre(&ctx.racine, o, mois)?.and_then(|c| c.ecrite().cloned()),
-        (false, Some(v)) => crate::paies::de_la_version(&ctx.racine, o, v.version, mois)?,
-        (false, None) => None,
-    };
-    Ok(avant.as_ref().map(net_paye_ecrit))
+/// CE QUE VERSE LA PAIE VALIDEE de `mois` de l'engagement `engagement` : pendant qu'on le modifie, ce que versait la paie
+/// d'avant. `None` : aucune paie validee.
+pub fn net_valide(ctx: &Contexte, engagement: &NumeroDEngagement, mois: Mois) -> R<Option<Montant>> {
+    let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let Some((_, o)) = stock.du_numero(mois, engagement)? else { return Ok(None) };
+    Ok(crate::paies::chapitre(&ctx.racine, o, mois)?.as_ref().and_then(|c| c.ecrite()).map(net_paye_ecrit))
 }
 
 /// CE QUI A ETE VERSE DE TROP d'un montant deja verse note : lui, moins ce que paie la paie corrigee. La paie corrigee est
-/// celle que la DSN du mois a declaree, une fois que le mois ne se corrige plus dans elle (ce qui change ensuite est un
-/// `EcartDeclare`) ; d'ici la, la paie presente. Un contrat retire ne paie rien.
-fn trop_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, stock: &Stock, departs: &Departs, porteurs: &PorteursDesCorrections, d: &DejaVerse) -> R<Montant> {
-    let Some(o) = stock.du_contrat(&d.salarie, &d.numero)? else { return Ok(d.montant) };
-    let paye = match porteurs.de(d.mois) {
-        OuSeCorrige::NeSeLitPas(p) => return Err(socle::refus!("{}", p)),
-        OuSeCorrige::Ailleurs(_) => crate::etats::paies_declarees(ctx, compagnie, &o, departs, d.mois, None)?.first().map(|x| match &x.paie.pas {
+/// celle que la DSN du mois a declaree, une fois que le mois ne se corrige plus dans elle : ce qu'une DSN suivante en
+/// change est un `EcartDeclare`, le contrat qui manquait a sa DSN compris. D'ici la, la paie presente. Un engagement
+/// retire ou efface ne paie rien ; une paie corrigee qui verse autant ou plus ne laisse rien a rendre.
+fn trop_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, stock: &Stock, departs: &Departs, ailleurs: bool, d: &DejaVerse) -> R<Montant> {
+    let Some((_, o)) = stock.du_numero(d.mois, &d.engagement)? else { return Ok(d.montant) };
+    let paye = match ailleurs {
+        true => crate::etats::paies_declarees(ctx, compagnie, o, departs, d.mois, None)?.iter().find(|x| x.par.is_none()).map(|x| match &x.paie.pas {
             Some(v) => x.paie.net_paye(v),
             None => x.paie.net_a_payer_verse(),
         }),
-        OuSeCorrige::DansSaDsn if o.est_non_actif() => None,
-        OuSeCorrige::DansSaDsn => match crate::paies::chapitre(&ctx.racine, &o, d.mois)? {
+        false if o.est_non_actif() => None,
+        false => match crate::paies::chapitre(&ctx.racine, o, d.mois)? {
             Some(c) => match c.ecrite() {
                 Some(p) => Some(net_paye_ecrit(p)),
                 None => return Err(socle::refus!("sa paie de {} est à refaire.", d.mois.libelle(socle::mois::Graphie::Accentuee))),
@@ -167,7 +165,8 @@ fn trop_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, stock: &Stock, de
         },
     };
     Ok(match paye {
-        Some(p) => (d.montant - p).au_centime(),
+        Some(p) if p < d.montant => (d.montant - p).au_centime(),
+        Some(_) => Montant::ZERO,
         None => d.montant,
     })
 }
@@ -246,7 +245,13 @@ pub fn trop_percus(
     }
     for d in notes.deja_verses.iter().filter(|d| seul.is_none_or(|s| *s == d.salarie)) {
         let du_mois = par_mois.entry(d.salarie.clone()).or_default().entry(d.mois).or_insert(Montant::ZERO);
-        match socle::echec::ou_son_refus(trop_de(ctx, compagnie, &stock, departs, porteurs, d))? {
+        let ailleurs = match porteurs.de(d.mois) {
+            OuSeCorrige::DansSaDsn => false,
+            OuSeCorrige::Ailleurs(_) => true,
+            // Deja dit par `porteurs.inconnus`.
+            OuSeCorrige::NeSeLitPas(_) => continue,
+        };
+        match socle::echec::ou_son_refus(trop_de(ctx, compagnie, &stock, departs, ailleurs, d))? {
             Ok(m) => *du_mois += m,
             Err(e) => non_lus.push(format!("{} : {}", ctx.nomme(&d.salarie), e.phrase)),
         }

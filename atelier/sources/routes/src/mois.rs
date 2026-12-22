@@ -5138,8 +5138,8 @@ pub(crate) struct VuePaie {
     /// La ligne de « Pour démarrer » qui demande les conges acquis avant le logiciel (`declarations::demarrage::conges_a_dire`).
     #[serde(skip_serializing_if = "Option::is_none")]
     a_dire: Option<[declarations::demarrage::Manque; 1]>,
-    /// Ce que son salarie doit d'un trop-percu, et ce qui s'en retient ici (`trop_percu::de_la_carte`) ; et, corrigee a la
-    /// baisse avant sa DSN, si l'ancien montant est deja verse (`trop_percu::deja_verse_de_la_carte`).
+    /// Ce que son salarie doit d'un trop-percu, et ce qui s'en retient ici ; et, qui baisse avant sa DSN, si l'ancien montant
+    /// est deja verse (`trop_percu::de_la_carte_en_saisie`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     trop_percu: Vec<crate::trop_percu::TropPercuDeLaCarte>,
 }
@@ -6274,10 +6274,8 @@ fn apercu_de(
     }
     for (n, ((i, p), v)) in RangDansLeMois::de_chacun(&paies).zip(vues.iter_mut()).enumerate() {
         if let Some(v) = v {
-            let en_saisie = !carte(n)?.est_validee();
-            v.trop_percu.extend(crate::trop_percu::deja_verse_de_la_carte(ctx, &journal, mois, id(i)?, p, en_saisie)?);
-            if en_saisie {
-                v.trop_percu.extend(crate::trop_percu::de_la_carte(ctx, compagnie, &journal, mois, p)?);
+            if !carte(n)?.est_validee() {
+                v.trop_percu = crate::trop_percu::de_la_carte_en_saisie(ctx, compagnie, &journal, mois, id(i)?, p)?;
             }
             dire_l_entree(ctx, mois, carte(n)?, v)?;
             if let Some(a) = a_refaire_dit(ctx, mois, id(i)?)? {

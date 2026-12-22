@@ -11,8 +11,7 @@ use crate::imprevus::GesteDeRoute;
 use crate::SansCharge;
 use droit::contexte::{Contexte, IdSalarie, SalarieDesigne};
 use engagement::calcul::Paie;
-use engagement::numeros::NumeroContrat;
-use engagement::stock::AdresseDeLaCarte;
+use engagement::stock::{AdresseDeLaCarte, SorteDeCarte};
 use engagement::trop_percu::{DejaVerse, NotesDesTropPercus, Remboursement, TropPercu};
 use engagement::variables::VariablesDeLaCompagnie;
 use socle::date::Jour;
@@ -49,21 +48,21 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::TropPercuDejaVerse,
-        geste: "Noter qu'une paie corrigée avant sa DSN avait déjà été versée à son ancien montant.",
+        geste: "Noter ce qu'une paie corrigée avant sa DSN avait déjà versé.",
         charge: &ChargeTropPercuDejaVerse::CHARGE,
-        exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"}}"#,
+        exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"},"montant":"1500"}"#,
         rend: "phrase (le montant noté)",
         refus: &[MANQUE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
-        // La carte d'un engagement dont la paie vient d'être corrigée à la baisse la rend en geste.
+        // La carte d'un engagement qu'on modifie la rend en geste, quand sa paie baisse.
         ecran: Ecran::Geste(Place::Paie),
     },
     Fiche {
         route: Route::TropPercuDejaVerseOublier,
         geste: "Retirer un montant déjà versé noté par erreur.",
         charge: &ChargeTropPercuDejaVerseOublier::CHARGE,
-        exemple: r#"{"salarie":"FULLER","mois":"2026-11","numero":"FU1.26.01"}"#,
+        exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"}}"#,
         rend: "phrase (ce qui est retiré)",
         refus: &[MANQUE, OPERATION],
         acte: Acte::Ecrit,
@@ -95,21 +94,35 @@ charge! {
 }
 
 charge! {
-    /// La charge de `trop-percu-deja-verse` : le mois et la carte dont la paie a ete corrigee.
-    #[derive(Debug, Clone, Serialize)]
-    pub(crate) struct ChargeTropPercuDejaVerse {
+    /// La charge de `trop-percu-deja-verse` : le mois et la carte dont la paie se corrige, et ce qui en etait verse.
+    #[derive(Debug)]
+    struct ChargeTropPercuDejaVerse {
         mois: Mois = legendes::MOIS,
         engagement: AdresseDeLaCarte = crate::engagement::ADRESSE,
+        montant: Montant = dit("Déjà versé", "le montant du virement déjà fait"),
     }
+}
+
+/// Quelle paie le geste « Déjà versé » note : sa carte.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct ChargeDeLaCarteVersee {
+    mois: Mois,
+    engagement: AdresseDeLaCarte,
+}
+
+/// Ce que sa boite montre d'abord : ce que versait la paie d'avant.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct ValeursDuVerse {
+    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
+    montant: Montant,
 }
 
 charge! {
     /// La charge de `trop-percu-deja-verse-oublier` : le montant note, par sa paie.
     #[derive(Debug, Serialize)]
     pub(crate) struct ChargeTropPercuDejaVerseOublier {
-        salarie: SalarieDesigne = legendes::SALARIE,
         mois: Mois = legendes::MOIS,
-        numero: NumeroContrat = dit("Numéro du contrat", "le numéro du contrat payé"),
+        engagement: AdresseDeLaCarte = crate::engagement::ADRESSE,
     }
 }
 
@@ -118,7 +131,7 @@ charge! {
 #[serde(untagged)]
 pub(crate) enum ChargeDeLEncart {
     Rembourse(ChargeDuSalarie),
-    DejaVerse(ChargeTropPercuDejaVerse),
+    DejaVerse(ChargeDeLaCarteVersee),
 }
 
 /// Ce que ses cases montrent d'abord.
@@ -126,7 +139,7 @@ pub(crate) enum ChargeDeLEncart {
 #[serde(untagged)]
 pub(crate) enum ValeursDeLEncart {
     Rembourse(ValeursDuRemboursement),
-    Rien(SansCharge),
+    DejaVerse(ValeursDuVerse),
 }
 
 /// A qui le geste « Remboursé le… » note son remboursement.
@@ -148,7 +161,7 @@ pub(crate) type GesteRembourse = GesteDeRoute<ChargeDuSalarie, ValeursDuRembours
 const REMBOURSE_LE: Affiche = Affiche::new("Remboursé le…");
 const NOTER: Affiche = Affiche::new("Noter");
 const RETIRER: Affiche = Affiche::new("Retirer");
-const DEJA_VERSE: Affiche = Affiche::new("L'ancien montant a déjà été versé");
+const DEJA_VERSE: Affiche = Affiche::new("L'ancien montant a déjà été versé…");
 
 /// Le geste « Remboursé le… » du salarie `salarie`, qui propose `reste`.
 fn rembourse_le(ctx: &Contexte, salarie: &IdSalarie, reste: Montant) -> GesteRembourse {
@@ -197,7 +210,7 @@ pub(crate) struct TropPercuDeLaCarte {
 
 /// L'encart du trop-percu sur la carte de la paie `p` de `mois`, en saisie ; `None` : son salarie ne doit rien. Ce qui ne
 /// se lit pas ne ferme pas la carte : l'encart le dit, et ne propose pas de retenir sur un compte peut-etre faux.
-pub(crate) fn de_la_carte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, journal: &envois::journal::Journal, mois: Mois, p: &Paie) -> R<Option<TropPercuDeLaCarte>> {
+fn de_la_carte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, journal: &envois::journal::Journal, mois: Mois, id: &AdresseDeLaCarte, p: &Paie) -> R<Option<TropPercuDeLaCarte>> {
     let salarie = &p.salarie.id;
     let lu = socle::echec::ou_son_refus((|| {
         if !engagement::trop_percu::peut_en_devoir(ctx, salarie, &journal.departs)? {
@@ -223,7 +236,7 @@ pub(crate) fn de_la_carte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, jo
         return Ok(ne_se_lit_pas(&tous.non_lus.join(" ")));
     }
     // Une paie deja declaree, ou notee deja versee, est deja partie : on n'y retient plus rien.
-    let versee = t.deja_verses.iter().any(|d| d.mois == mois && Some(&d.numero) == p.engagement.numero.as_ref())
+    let versee = t.deja_verses.iter().any(|d| d.mois == mois && d.engagement == id.engagement)
         || declarations::produire_regularisations::se_corrige_ailleurs(ctx, &journal.departs, mois)?;
     let apres = avant - retenu;
     let recu = match t.origines.len() {
@@ -266,43 +279,42 @@ pub(crate) fn de_la_carte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, jo
     Ok(Some(TropPercuDeLaCarte { phrase, retenir, gestes }))
 }
 
-/// UNE PAIE CORRIGEE A LA BAISSE AVANT SA DSN, sur sa carte (`en_modification`, ou validee de nouveau) : l'encart demande si
-/// l'ancien montant est deja verse ; note, il dit ce qui sera a rendre. `None` : la paie ne baisse pas, ou son mois se
-/// corrige dans une DSN suivante, qui dit elle-meme ce qui a ete verse. Ce qui ne se lit pas n'y demande rien.
-pub(crate) fn deja_verse_de_la_carte(
-    ctx: &Contexte, journal: &envois::journal::Journal, mois: Mois, id: &AdresseDeLaCarte, p: &Paie, en_modification: bool,
-) -> R<Option<TropPercuDeLaCarte>> {
-    let lu = socle::echec::de_cote((|| {
-        let Some(numero) = p.engagement.numero.as_ref() else { return Ok(None) };
-        let salarie = &p.salarie.id;
-        let Some(o) = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(salarie, numero)? else { return Ok(None) };
-        let note = engagement::trop_percu::NotesDesTropPercus::lire(&ctx.racine)?.deja_verse(salarie, numero, mois).map(|d| d.montant);
-        let avant = match note {
-            Some(m) => Some(m),
-            None => engagement::trop_percu::net_d_avant(ctx, &o, mois, en_modification)?,
-        };
-        let Some(avant) = avant.filter(|m| *m > net_a_payer(p)) else { return Ok(None) };
-        match declarations::produire_regularisations::se_corrige_ailleurs(ctx, &journal.departs, mois)? {
-            true => Ok(None),
-            false => Ok(Some((avant, note.is_some()))),
-        }
-    })())?;
-    let Some((avant, note)) = lu.flatten() else { return Ok(None) };
-    let maintenant = net_a_payer(p);
-    if note {
-        // Validee, son trop-percu se dit par `de_la_carte` sur les paies suivantes et dans l'Historique.
-        let phrase = format!("{} déjà versés pour cette paie, {} à présent : {} à rendre, à retenir sur une paie suivante.", euros(avant), euros(maintenant), euros(avant - maintenant));
-        return Ok(Some(TropPercuDeLaCarte { phrase, retenir: None, gestes: Vec::new() }));
+/// LES ENCARTS DU TROP-PERCU D'UNE CARTE EN SAISIE. Celui de sa propre paie d'abord : quand elle baisse avant sa DSN, il
+/// demande si l'ancien montant est deja parti ; note, il le dit. Et ce que son salarie doit de ses autres paies
+/// (`de_la_carte`), sauf quand la note est de cette paie : son trop-percu se retient sur une paie suivante.
+pub(crate) fn de_la_carte_en_saisie(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, journal: &envois::journal::Journal, mois: Mois, id: &AdresseDeLaCarte, p: &Paie,
+) -> R<Vec<TropPercuDeLaCarte>> {
+    // Ce qui ne se lit pas ne demande rien ici : `de_la_carte` le dit.
+    let note = socle::echec::de_cote(NotesDesTropPercus::lire(&ctx.racine))?.and_then(|n| n.deja_verse(&id.engagement, mois).map(|d| d.montant));
+    if let Some(verse) = note {
+        let phrase = format!("{} déjà versés pour cette paie. Ce qu'elle verse de moins se retiendra sur une paie suivante.", euros(verse));
+        return Ok(vec![TropPercuDeLaCarte { phrase, retenir: None, gestes: Vec::new() }]);
     }
-    let phrase = format!("Cette paie passe de {} à {}. Si l'ancien montant est déjà parti, dites-le : les {} de trop se retiendront sur une paie suivante.", euros(avant), euros(maintenant), euros(avant - maintenant));
+    Ok(socle::echec::de_cote(deja_versee(ctx, journal, mois, id, p))?.flatten().into_iter().chain(de_la_carte(ctx, compagnie, journal, mois, id, p)?).collect())
+}
+
+/// La question d'une paie qui baisse avant sa DSN ; `None` : elle ne baisse pas, ou son mois se corrige dans une DSN
+/// suivante, qui dit elle-meme ce qui a ete verse.
+fn deja_versee(ctx: &Contexte, journal: &envois::journal::Journal, mois: Mois, id: &AdresseDeLaCarte, p: &Paie) -> R<Option<TropPercuDeLaCarte>> {
+    if id.sorte != SorteDeCarte::Engagement {
+        return Ok(None);
+    }
+    let maintenant = net_a_payer(p);
+    let Some(avant) = engagement::trop_percu::net_valide(ctx, &id.engagement, mois)?.filter(|m| *m > maintenant) else { return Ok(None) };
+    if declarations::produire_regularisations::se_corrige_ailleurs(ctx, &journal.departs, mois)? {
+        return Ok(None);
+    }
     let geste = GesteDeRoute::avec_cases(
         Route::TropPercuDejaVerse,
-        ChargeDeLEncart::DejaVerse(ChargeTropPercuDejaVerse { mois, engagement: id.clone() }),
+        ChargeDeLEncart::DejaVerse(ChargeDeLaCarteVersee { mois, engagement: id.clone() }),
         DEJA_VERSE,
-        Vec::new(),
-        ValeursDeLEncart::Rien(SansCharge {}),
+        vec![cle!(ChargeTropPercuDejaVerse, montant)],
+        ValeursDeLEncart::DejaVerse(ValeursDuVerse { montant: avant }),
         SansCharge {},
-    );
+    )
+    .parti_par(NOTER);
+    let phrase = format!("Cette paie passe de {} à {}. Si l'ancien montant est déjà parti, dites-le avant de valider : ce qui est en trop se retiendra sur une paie suivante.", euros(avant), euros(maintenant));
     Ok(Some(TropPercuDeLaCarte { phrase, retenir: None, gestes: vec![geste] }))
 }
 
@@ -358,7 +370,7 @@ fn en_rangs(ctx: &Contexte, t: &TropPercu) -> TropPercuDeLHistorique {
             .deja_verses
             .iter()
             .map(|d| {
-                let charge = ChargeTropPercuDejaVerseOublier { salarie: d.salarie.clone().into(), mois: d.mois, numero: d.numero.clone() };
+                let charge = ChargeTropPercuDejaVerseOublier { mois: d.mois, engagement: AdresseDeLaCarte { engagement: d.engagement, mois: d.mois, sorte: SorteDeCarte::Engagement } };
                 (format!("Déjà versé pour {} : {}", d.mois.libelle(Graphie::Accentuee), euros(d.montant)), GesteDeRoute::avec_cases(Route::TropPercuDejaVerseOublier, charge, RETIRER, Vec::new(), SansCharge {}, SansCharge {}))
             })
             .collect(),
@@ -425,35 +437,38 @@ fn oublier(ctx: &Contexte, c: ChargeTropPercuOublier) -> R<Note> {
     Ok(Note { phrase: Phrase::fixe("Remboursement retiré.") })
 }
 
-/// `trop-percu-deja-verse` : note le net que la paie de cette carte versait avant d'etre corrigee. Se refuse : une carte sans
-/// paie d'avant, un montant deja note.
+/// `trop-percu-deja-verse` : note ce que la paie de cette carte avait deja verse. Se refuse : un montant nul ou negatif, un
+/// engagement jamais valide, un montant deja note, un mois qui se corrige dans une DSN suivante (elle dit elle-meme ce qui a
+/// ete verse).
 fn deja_verse(ctx: &Contexte, c: ChargeTropPercuDejaVerse) -> R<Note> {
     let manque = |phrase: String| socle::echec::erreur(Classe::Manque, phrase);
-    let o = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?
-        .a_l_adresse(c.mois, &c.engagement)
-        .map_err(|m| m.reclasser(Classe::Manque))?;
-    let (Some(salarie), Some(numero)) = (o.carte().salarie.clone(), o.carte().numero.clone()) else {
-        return Err(manque("Cet engagement n'est pas validé : rien n'a pu en être versé.".into()));
-    };
-    let mut r = NotesDesTropPercus::lire(&ctx.racine)?;
-    if let Some(d) = r.deja_verse(&salarie, &numero, c.mois) {
-        return Err(manque(format!("{} sont déjà notés versés pour cette paie. L'Historique permet de le retirer.", euros(d.montant))));
+    let o = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.a_l_adresse(c.mois, &c.engagement).map_err(|m| m.reclasser(Classe::Manque))?;
+    if c.montant <= Montant::ZERO {
+        return Err(manque("Le montant déjà versé est plus grand que zéro.".into()));
     }
-    let montant = engagement::trop_percu::net_d_avant(ctx, &o, c.mois, o.brut.brouillon.is_some())?
-        .ok_or_else(|| manque("Cette paie n'a pas d'ancien montant : elle n'a pas été corrigée.".into()))?;
-    r.deja_verses.push(DejaVerse { salarie: salarie.clone(), numero, mois: c.mois, montant, saisi_le: compagnie::maintenant(), qui: compagnie::INTERFACE.to_string() });
+    let Some(salarie) = o.carte().salarie.clone().filter(|_| o.carte().numero.is_some()) else {
+        return Err(manque("Cet engagement n'a jamais été validé : validez-le d'abord.".into()));
+    };
+    if declarations::produire_regularisations::se_corrige_ailleurs(ctx, &envois::journal::lu(&ctx.racine)?.departs, c.mois)? {
+        return Err(manque(format!("La DSN {} est partie : validez la paie corrigée, son trop-perçu se compte tout seul.", socle::texte::de(&c.mois.libelle(Graphie::Accentuee)))));
+    }
+    let mut r = NotesDesTropPercus::lire(&ctx.racine)?;
+    if let Some(d) = r.deja_verse(&c.engagement.engagement, c.mois) {
+        return Err(manque(format!("{} sont déjà notés versés pour cette paie : retirez-les dans l'Historique pour noter un autre montant.", euros(d.montant))));
+    }
+    let montant = c.montant.au_centime();
+    r.deja_verses.push(DejaVerse { salarie: salarie.clone(), engagement: c.engagement.engagement, mois: c.mois, montant, saisi_le: compagnie::maintenant(), qui: compagnie::INTERFACE.to_string() });
     r.ecrire(&ctx.racine)?;
     Ok(Note { phrase: socle::phrase!("Noté : {} déjà versés à {} pour {}.", euros(montant), ctx.nomme(&salarie), c.mois.libelle(Graphie::Accentuee)) })
 }
 
 /// `trop-percu-deja-verse-oublier` : retire le montant note de cette paie.
 fn oublier_deja_verse(ctx: &Contexte, c: ChargeTropPercuDejaVerseOublier) -> R<Note> {
-    let salarie = ctx.cle_du_salarie(&c.salarie).map_err(|m| m.reclasser(Classe::Manque))?;
     let mut r = NotesDesTropPercus::lire(&ctx.racine)?;
     let combien = r.deja_verses.len();
-    r.deja_verses.retain(|d| !(d.salarie == salarie && d.numero == c.numero && d.mois == c.mois));
+    r.deja_verses.retain(|d| !(d.engagement == c.engagement.engagement && d.mois == c.mois));
     if r.deja_verses.len() == combien {
-        return Err(socle::echec::erreur(Classe::Manque, format!("Aucun montant déjà versé n'est noté pour {} en {}.", ctx.nomme(&salarie), c.mois.libelle(Graphie::Accentuee))));
+        return Err(socle::echec::erreur(Classe::Manque, format!("Aucun montant déjà versé n'est noté pour cet engagement en {}.", c.mois.libelle(Graphie::Accentuee))));
     }
     r.ecrire(&ctx.racine)?;
     Ok(Note { phrase: Phrase::fixe("Montant déjà versé retiré.") })
