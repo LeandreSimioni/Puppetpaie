@@ -737,7 +737,7 @@ fn montants_d_accident(brut: Montant, pass: Montant, p: &PrincipeAccident) -> R<
 
 /// Le refus d'un diviseur du salaire journalier nul (`permanents-base.json`, `indemnites_journalieres`).
 fn diviseur_nul() -> socle::echec::Echec {
-    socle::echec::refus("Le diviseur du salaire journalier des indemnités journalières est nul dans permanents-base.json : le signaler au développeur.")
+    socle::echec::refus(socle::du_logiciel!("Le diviseur du salaire journalier des indemnités journalières est nul dans permanents-base.json."))
 }
 
 /// Une indemnite brute nette de la CSG et de la CRDS des revenus de remplacement.
@@ -927,8 +927,8 @@ pub fn au_net(
     let mois = spec.mois.libelle(Graphie::Accentuee);
     let echec = || {
         socle::refus!(
-            "Le maintien de {} ({}) ne se reconstitue pas au centime en {} calculs de la paie : la garantie en net n'est pas \
-atteinte. Rien n'est calculé ; signaler ce mois au développeur.",
+            socle::du_logiciel!("Le maintien de {} ({}) ne se reconstitue pas au centime en {} calculs de la paie : la garantie en net n'est pas \
+atteinte. Rien n'est calculé."),
             mois,
             texte,
             ESSAIS

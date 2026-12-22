@@ -18,6 +18,6 @@ pub fn tenu<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 pub fn repris<T>(r: LockResult<T>) -> T {
     match r {
         Ok(g) => g,
-        Err(_) => panic!("Défaut du logiciel : une donnée tenue en mémoire est restée à moitié écrite par une panique précédente."),
+        Err(_) => panic!(crate::du_logiciel!("Une donnée tenue en mémoire est restée à moitié écrite par une panique précédente.")),
     }
 }

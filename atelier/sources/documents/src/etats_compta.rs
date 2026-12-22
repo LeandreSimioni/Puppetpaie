@@ -276,7 +276,7 @@ impl NumeroDEcriture {
     fn de(e: &Ecriture, periode: &[Mois]) -> R<NumeroDEcriture> {
         match periode.iter().position(|m| *m == e.mois) {
             Some(i) => Ok(NumeroDEcriture(i + 1)),
-            None => Err(erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : une écriture de {} n'est d'aucun mois de l'export.", e.mois))),
+            None => Err(erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Une écriture de {} n'est d'aucun mois de l'export."), e.mois))),
         }
     }
 }
@@ -1273,7 +1273,7 @@ pub fn grand_livre(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     // montant qu'aucune de ses lignes ne porte reste vide, comme dans ses lignes), et son solde.
     let mut sections = Vec::new();
     for (c, lignes) in par {
-        let total = totaux.get(&c).ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : le compte {} n'a pas de total.", c)))?;
+        let total = totaux.get(&c).ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Le compte {} n'a pas de total."), c)))?;
         let libelle = [Some(c.to_string()), total.libelle.clone()].into_iter().flatten().collect::<Vec<_>>().join(" ");
         let mut sous_total = Ligne::nouvelle();
         sous_total.om(C::Debit, Some(total.debit).filter(|m| !m.est_nul())).om(C::Credit, Some(total.credit).filter(|m| !m.est_nul()));

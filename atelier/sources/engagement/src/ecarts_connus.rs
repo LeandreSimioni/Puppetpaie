@@ -138,7 +138,7 @@ struct Fichier {
 /// LA LECTURE DE `ecarts-connus-base.json`, rangé dans le programme, la seule, une fois par processus.
 fn livres() -> R<Arc<Vec<EcartConnu>>> {
     static CACHE: OnceLock<Arc<Vec<EcartConnu>>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/ecarts-connus-base.json"), "La table livrée des écarts connus des anciens logiciels ne se lit pas : le signaler au développeur.", |f: Fichier| Ok(f.ecarts))
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/ecarts-connus-base.json"), socle::du_logiciel!("La table livrée des écarts connus des anciens logiciels ne se lit pas."), |f: Fichier| Ok(f.ecarts))
 }
 
 /// Les ecarts connus du logiciel `logiciel` pour la paie du mois `mois`, du statut `statut`, sur la cotisation

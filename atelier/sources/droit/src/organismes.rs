@@ -578,7 +578,7 @@ impl Base {
 /// LA LECTURE DE `donnees/organismes-base.json`, rangé dans le programme, la seule, une fois par processus.
 pub fn base() -> R<Arc<Base>> {
     static CACHE: OnceLock<Arc<Base>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/organismes-base.json"), "La table livrée des organismes ne se lit pas : le signaler au développeur.", une_cle_un_versement)
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/organismes-base.json"), socle::du_logiciel!("La table livrée des organismes ne se lit pas."), une_cle_un_versement)
 }
 
 /// UNE CLE DE TOTALISATION VA A UN SEUL VERSEMENT : la DSN fait le montant d'un versement des totaux dont la cle y va, et
@@ -590,7 +590,7 @@ fn une_cle_un_versement(b: Base) -> R<Base> {
             if let Some(k) = v.codes81.iter().find(|k| w.codes81.contains(k)) {
                 return Err(socle::echec::erreur(
                     socle::echec::Classe::DefautDuLogiciel,
-                    format!("La table livrée des organismes donne la clé de totalisation {} à deux versements ({} et {}) : le signaler au développeur.", k, v.siret, w.siret),
+                    format!(socle::du_logiciel!("La table livrée des organismes donne la clé de totalisation {} à deux versements ({} et {})."), k, v.siret, w.siret),
                 ));
             }
         }
@@ -1096,7 +1096,7 @@ impl Organismes {
     pub fn urssaf(&self) -> R<&Versement> {
         self.base.versements.iter().find(|v| v.est_urssaf()).ok_or_else(|| {
             socle::echec::cle(
-                "La table livrée des versements (organismes-base.json) n'a pas l'Urssaf (un versement de libellé URSSAF) : la DSN ne déclare sans elle ni son bordereau (S21.G00.22), ni la DOETH, ni la CSA (S21.G00.82.005). Rien n'est écrit : le signaler au développeur.",
+                socle::du_logiciel!("La table livrée des versements (organismes-base.json) n'a pas l'Urssaf (un versement de libellé URSSAF) : la DSN ne déclare sans elle ni son bordereau (S21.G00.22), ni la DOETH, ni la CSA (S21.G00.82.005). Rien n'est écrit."),
                 "versements",
             )
         })

@@ -262,14 +262,14 @@ pub fn depuis(ctx: &Contexte, v: &Valide, n: crate::stock::VersionDeLEngagement)
     match (v.version_numero(n).map(|x| x.saisie()), presente) {
         (Some(Some(passee)), Some(presente)) => bornes_changees(&passee.carte, &presente.carte),
         (None, _) => Err(socle::refus!(
-            "Les documents de ce mois sont partis sur la version {} de cet engagement, qu'il ne garde pas : le signaler au développeur.",
+            socle::du_logiciel!("Les documents de ce mois sont partis sur la version {} de cet engagement, qu'il ne garde pas."),
             n
         )),
         (Some(None), _) => Err(socle::refus!(
-            "La version {} de cet engagement, sur laquelle ses documents sont partis, ne garde pas sa saisie : le signaler au développeur.",
+            socle::du_logiciel!("La version {} de cet engagement, sur laquelle ses documents sont partis, ne garde pas sa saisie."),
             n
         )),
-        (Some(Some(_)), None) => Err(socle::refus!("La validation de cet engagement ne garde pas sa saisie : le signaler au développeur.")),
+        (Some(Some(_)), None) => Err(socle::refus!(socle::du_logiciel!("La validation de cet engagement ne garde pas sa saisie."))),
     }
 }
 

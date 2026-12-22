@@ -923,7 +923,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     // les retire ; seul ce qui manque a la carte lui ote « Valider l'engagement », plus bas.
     let mut gestes = Vec::with_capacity(adresses.len());
     for a in &adresses {
-        let o = objets.iter().find(|(b, _)| b == a).map(|(_, o)| o).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une carte du mois n'a pas son engagement."))?;
+        let o = objets.iter().find(|(b, _)| b == a).map(|(_, o)| o).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une carte du mois n'a pas son engagement.")))?;
         gestes.push(gestes_de_l_objet(o, mois, a));
     }
     // CE QUE CHAQUE CARTE MONTRE, pour elle seule : ce qui lui manque, ses cases si elle est ouverte, si elle se revalide
@@ -1738,7 +1738,7 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
         let jour = mois.premier_jour();
         let poser = |code: &droit::catalogue::CodeDeRubrique, b: &mut Brouillon| -> R<()> {
             let r = ctx.lu.catalogues()?.rubrique_du_code(code, &jour)?
-                .ok_or_else(|| socle::echec::refus(format!("la rubrique {} que la carte propose n'est pas au catalogue : le signaler au développeur", code)))?;
+                .ok_or_else(|| socle::echec::refus(format!(socle::du_logiciel!("la rubrique {} que la carte propose n'est pas au catalogue."), code)))?;
             engagement::carte::Changements::d_une_ligne(&r)?.appliquer(ctx, mois, ecrit.as_ref(), b, &metiers, &|c, code| ligne_neuve(ctx, mois, c, code), |b| qui_de_la_carte(ctx, &b.en_carte()))
         };
         let choisie = socle::echec::de_cote(rubrique_de_la_premiere_ligne(ctx, mois, &carte, dernier.as_ref()))?.flatten();
@@ -2148,7 +2148,7 @@ fn enregistrer_le_versement(
 fn versement_ecrit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, fichiers: engagement::stock::Brouillon, carte: &SaisieCarte, n: &engagement::numeros::NumeroContrat) -> R<CarteEcrite> {
     let salarie = carte.salarie.clone().ok_or_else(|| refus("la carte ne nomme pas son salarié"))?;
     engagement::etats::ecrire_le_versement(ctx, &salarie, n, mois, carte.lignes().to_vec(), carte.date_paiement).map_err(|m| m.reclasser(Classe::Refuse))?;
-    let ne_se_relit_pas = || erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le versement écrit ne se relit pas.");
+    let ne_se_relit_pas = || erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Le versement écrit ne se relit pas."));
     let contrat = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(&salarie, n)?.ok_or_else(ne_se_relit_pas)?;
     let id = AdresseDeLaCarte::du_versement(&contrat, mois).map_err(|m| m.reclasser(Classe::Refuse))?;
     let v = engagement::etats::versement_a_l_adresse(ctx, mois, &id)?.ok_or_else(ne_se_relit_pas)?;
@@ -2681,7 +2681,7 @@ impl BrouillonsDuMois {
 /// salarie (`engagement::affiches::seule`).
 fn vu_par_la_carte(data: &VueDuMois, i: usize, montree: &SaisieCarte) -> R<VueDuMois> {
     let mut vu = data.clone();
-    *vu.engagements.get_mut(i).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une carte modifiée n'est pas dans le mois."))? = montree.clone();
+    *vu.engagements.get_mut(i).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une carte modifiée n'est pas dans le mois.")))? = montree.clone();
     Ok(vu)
 }
 
@@ -3170,7 +3170,7 @@ fn cases_des_fiches(ctx: &Contexte, e: &SaisieCarte) -> R<Vec<CaseDUneFicheSurLa
     let Some(f) = ctx.spectacles.get(s) else { return Ok(Vec::new()) };
     let k: droit::fiche::CaseDeFiche = droit::fiche::CaseSpectacle::PremiereRepresentation.into();
     let libelle = declarations::champs::champ(droit::fiche::NomDeFiche::Spectacle, k)?
-        .ok_or_else(|| socle::refus!("La case {} du spectacle n'est pas décrite dans champs-base.json : le signaler au développeur.", k))?
+        .ok_or_else(|| socle::refus!(socle::du_logiciel!("La case {} du spectacle n'est pas décrite dans champs-base.json."), k))?
         .libelle;
     // Ce qui ne se lit pas de la case elle-meme (sa valeur, telle que sa fiche la dessine) la nomme ; une erreur de la
     // livraison ou des engagements (`se_dit_pour`) remonte telle quelle : elle ne vient pas de la case.
@@ -3818,7 +3818,7 @@ fn tete_de_l_amplitude(ctx: &Contexte, a: &droit::clauses::AmplitudeJournaliere)
     let h = |x: socle::grandeurs::Heures| socle::texte::virgule(socle::grandeurs::sans_zero(x));
     let idcc = ctx.entreprise.idcc.dite();
     let Some(convention) = droit::clauses::releve(idcc)?.map(|c| c.libelle) else {
-        return Err(socle::refus!("La convention de la majoration d'amplitude n'a pas de relevé : le signaler au développeur."));
+        return Err(socle::refus!(socle::du_logiciel!("La convention de la majoration d'amplitude n'a pas de relevé.")));
     };
     let reference = match idcc {
         Some(i) => format!("{} (IDCC {}), {}.", convention, i, a.article),
@@ -3847,10 +3847,10 @@ fn tete_de_l_amplitude(ctx: &Contexte, a: &droit::clauses::AmplitudeJournaliere)
 fn ligne_posee(m: &LignePaie, a: &droit::clauses::AmplitudeJournaliere) -> R<LignePosee> {
     use engagement::ligne::PaiementDeLigne;
     let LignePaie::Composee(c) = m else {
-        return Err(socle::refus!("La majoration d'amplitude n'est pas une ligne composée : le signaler au développeur."));
+        return Err(socle::refus!(socle::du_logiciel!("La majoration d'amplitude n'est pas une ligne composée.")));
     };
     let PaiementDeLigne::HeuresMajorees(heures, taux, _) = c.paiement else {
-        return Err(socle::refus!("La majoration d'amplitude ne paie pas des heures majorées : le signaler au développeur."));
+        return Err(socle::refus!(socle::du_logiciel!("La majoration d'amplitude ne paie pas des heures majorées.")));
     };
     let pourcentage = socle::texte::virgule(socle::grandeurs::sans_zero(a.majoration));
     let h = |x: socle::grandeurs::Heures| socle::texte::virgule(socle::grandeurs::sans_zero(x));
@@ -3875,17 +3875,17 @@ fn ligne_posee(m: &LignePaie, a: &droit::clauses::AmplitudeJournaliere) -> R<Lig
 fn ligne_posee_de_la_semaine(m: &LignePaie, s: &droit::permanents::HeuresSupplementaires) -> R<LignePosee> {
     use engagement::ligne::PaiementDeLigne;
     let LignePaie::Composee(c) = m else {
-        return Err(socle::refus!("Une ligne des heures supplémentaires n'est pas une ligne composée : le signaler au développeur."));
+        return Err(socle::refus!(socle::du_logiciel!("Une ligne des heures supplémentaires n'est pas une ligne composée.")));
     };
     let montant = c.paiement.montant().au_centime();
     if c.rubrique == engagement::heures_en_plus::AMPLITUDE_DEDUITE {
         return Ok(LignePosee { dit: "Majoration d'amplitude déduite des heures supplémentaires".into(), montant: -montant });
     }
     let PaiementDeLigne::HeuresMajorees(heures, taux, part) = c.paiement else {
-        return Err(socle::refus!("Une ligne des heures supplémentaires ne paie pas des heures majorées : le signaler au développeur."));
+        return Err(socle::refus!(socle::du_logiciel!("Une ligne des heures supplémentaires ne paie pas des heures majorées.")));
     };
     let Some(p) = [&s.paliers_hebdomadaires.0, &s.paliers_hebdomadaires.1].into_iter().find(|p| p.majoration.en_coefficient() == part) else {
-        return Err(socle::refus!("Une ligne des heures supplémentaires n'a la majoration d'aucun palier : le signaler au développeur."));
+        return Err(socle::refus!(socle::du_logiciel!("Une ligne des heures supplémentaires n'a la majoration d'aucun palier.")));
     };
     let pourcentage = socle::texte::virgule(socle::grandeurs::sans_zero(p.majoration));
     let h = |x: socle::grandeurs::Heures| socle::texte::virgule(socle::grandeurs::sans_zero(x));
@@ -3990,7 +3990,7 @@ fn lignes_rendues(
 fn lignes_ou_leur_faute(
     ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, paie: Option<&Paie>, du_versement: Option<&engagement::numeros::NumeroContrat>,
 ) -> Result<Vec<LigneRendue>, FauteDesLignes> {
-    let e = rang.dans(cartes).ok_or_else(|| FauteDesLignes::DuMois(socle::refus!("La carte {} n'est pas dans son mois : le signaler au développeur.", rang)))?;
+    let e = rang.dans(cartes).ok_or_else(|| FauteDesLignes::DuMois(socle::refus!(socle::du_logiciel!("La carte {} n'est pas dans son mois."), rang)))?;
     use engagement::ligne::{Cle, FormeSaisie, RangDeLigne};
     let mut out = Vec::new();
     let vit = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).map_err(FauteDesLignes::DuMois)?.mois_ou_vit(mois, e);
@@ -4626,7 +4626,7 @@ fn dernier_contrat_illisible(ctx: &Contexte, mois: Mois, id: &AdresseDeLaCarte, 
 /// se lisent des faits ; un fait qui ne se lit pas ne laisse que les cases de toute carte, et le dit (`faute`), avec ce
 /// qui ne se pre-remplit pas. Le disque qui refuse en lisant ses lignes remonte (`lignes_rendues`).
 fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, sait: CeQueLeMoteurSait) -> R<CarteRendue> {
-    let e = rang.dans(cartes).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une carte de l'écran n'est pas dans son mois."))?;
+    let e = rang.dans(cartes).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une carte de l'écran n'est pas dans son mois.")))?;
     let Some(n) = e.nature else {
         return Ok(CarteRendue { cases: Vec::new(), gestes_des_lignes: GestesDesLignes { ajouter: None, retirer: Vec::new() }, avance: None, avance_ouverte: false, choix: BTreeMap::new(), prerempli: Prerempli::default(), fin_ouverte: false, lignes: Vec::new(), d_une_fiche: Vec::new(), faute: None });
     };
@@ -5097,7 +5097,7 @@ fn montants_de_la_carte(net: Montant, net_paye: Option<Montant>, brut: Montant, 
 /// (`lignes_preremplies`), lu une fois pour le mois.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &AdresseDeLaCarte, data: &VueDuMois, lignes: &R<LignesPreremplies>) -> R<VuePaie> {
-    let brut = rang.dans(&data.engagements).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas sa carte."))?;
+    let brut = rang.dans(&data.engagements).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une paie de l'aperçu n'a pas sa carte.")))?;
     let e = &p.engagement;
     let nat = e.nat()?;
     let s = &p.salarie;
@@ -5320,7 +5320,7 @@ fn cases_du_versement() -> Vec<engagement::carte::CaseOuverte> {
 /// le versement calcule ; `None` : il ne se calcule pas).
 fn carte_du_versement(ctx: &Contexte, v: &engagement::etats::CarteDeVersement, carte: &SaisieCarte, mois: Mois, paie: Option<&Paie>) -> R<CarteRendue> {
     let cartes = std::slice::from_ref(carte);
-    let (rang, _) = RangDansLeMois::de_chacun(cartes).next().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la carte du versement n'est pas dans son mois."))?;
+    let (rang, _) = RangDansLeMois::de_chacun(cartes).next().ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("La carte du versement n'est pas dans son mois.")))?;
     let mut fautes = Vec::new();
     let lignes = match lignes_rendues(ctx, cartes, rang, mois, paie, Some(&v.numero))? {
         Ok(l) => l,
@@ -5360,7 +5360,7 @@ fn vue_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mo
     };
     let p = match ecrite {
         Ok(Some(p)) => p,
-        Ok(None) => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le versement validé ne se relit pas.")),
+        Ok(None) => return Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Le versement validé ne se relit pas."))),
         Err(m) if m.classe == Some(Classe::Disque) => return Err(m),
         Err(m) => {
             return Ok(PaieVue::ACompleter(PaieACompleter {
@@ -5382,7 +5382,7 @@ fn vue_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mo
     let s = &p.salarie;
     let debut = e.contrat().debut();
     let fin = e.contrat().fin().ok_or_else(|| {
-        erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : le contrat fini n° {} de {} ne dit pas son dernier jour.", v.numero, ctx.nomme(&v.salarie)))
+        erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Le contrat fini n° {} de {} ne dit pas son dernier jour."), v.numero, ctx.nomme(&v.salarie)))
     })?;
     let mut contrat_dit = bornes_dites(debut, Some(fin), nat.mensuelle(), None);
     if let Some(n) = &e.numero {
@@ -5847,7 +5847,7 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rendue
         if let Some(paie) = paie {
             let saisie = match (rendues.toutes(), &brouillon) {
                 (false, None) => {
-                    let c = data.engagements.get(i).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas sa carte."))?;
+                    let c = data.engagements.get(i).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une paie de l'aperçu n'a pas sa carte.")))?;
                     match c.valide {
                         Some(_) => carte_qu_on_ouvre(ctx, compagnie, &data, c)?,
                         None => None,
@@ -5983,7 +5983,7 @@ fn dire_l_entree(ctx: &Contexte, mois: Mois, brut: &SaisieCarte, v: &mut VuePaie
     let le = v.bornes.debut().jj_mm_aaaa();
     // L'apercu numerote chaque paie qu'il montre (`ecrire_documents::numeroter`).
     let Some(numero) = v.numero_contrat.as_ref().map(|n| n.as_str().to_string()) else {
-        return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas de numéro de contrat."));
+        return Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une paie de l'aperçu n'a pas de numéro de contrat.")));
     };
     let phrase = if brut.numero.is_some() {
         format!("{} : contrat commencé le {}, avant PuppetPaie : ni DPAE ni contrat à faire ici. La DSN le déclare sous le n° {}, celui que votre ancien logiciel a déclaré.", qui, le, numero)
@@ -6060,7 +6060,7 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                 r.paies.extend(calculees.next());
                 r.chiffres.push(calcules.next().flatten());
                 r.sous_les_brouillons.push(validees.next().flatten());
-                r.archivees.push(archivees.next().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas son rang."))?);
+                r.archivees.push(archivees.next().ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une paie de l'aperçu n'a pas son rang.")))?);
             }
             Some(m) => {
                 // Une carte validee qu'on modifie, gardee validee pour les autres (`garde`) : sa paie validee ne se
@@ -6068,7 +6068,7 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                 let validee = if gardes(n) {
                     calculees.next();
                     validees.next();
-                    archivees.next().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas son rang."))?;
+                    archivees.next().ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une paie de l'aperçu n'a pas son rang.")))?;
                     calcules.next().flatten()
                 } else {
                     None
@@ -6090,7 +6090,7 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                     Some(v) => &v.engagements,
                     None => tous,
                 };
-                let e = rang.dans(cartes).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une carte modifiée n'est pas dans le mois."))?;
+                let e = rang.dans(cartes).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une carte modifiée n'est pas dans le mois.")))?;
                 let rupture = rupture_en_saisie(ctx, e, id, mois);
                 // Rien ne pre-remplit le jour du versement tant que la paie ne se calcule pas : le debut est celui que
                 // ses jours coches disent ; le metier, celui que la carte propose (`metier_propose`).
@@ -6171,8 +6171,8 @@ fn apercu_de(
     let (mut paies, sous_les_brouillons) = paies_de_l_ecran(ctx, compagnie, data, mois, rendues.ecrite(ids), &vus)?;
     documents::ecrire_documents::numeroter(ctx, &mut paies, lu.annee(), &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)?;
     // Chaque paie de l'apercu est celle d'une carte de la saisie, au meme rang.
-    let carte = |i: usize| vu(i).engagements.get(i).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas sa carte."));
-    let id = |i: RangDansLeMois| i.dans(ids).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas l'adresse de sa carte."));
+    let carte = |i: usize| vu(i).engagements.get(i).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une paie de l'aperçu n'a pas sa carte.")));
+    let id = |i: RangDansLeMois| i.dans(ids).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une paie de l'aperçu n'a pas l'adresse de sa carte.")));
     // LES CHIFFRES DE CHAQUE PAIE, et la vue de celles que l'apercu rend (`Rendues`).
     // Le mois lu entier : une carte validee, sans brouillon, s'y montre fermee, par sa seule ligne (`PaieFermee`).
     let mut chiffres = Vec::new();

@@ -93,7 +93,7 @@ forme_notee! {
 /// LA LECTURE DE `casc-svp-base.json`, rangé dans le programme, la seule, une fois par processus.
 pub fn casc_svp_base() -> R<Arc<CascSvp>> {
     static CACHE: OnceLock<Arc<CascSvp>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/casc-svp-base.json"), "La table livrée de la CASC-SVP ne se lit pas : le signaler au développeur.", Ok)
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/casc-svp-base.json"), socle::du_logiciel!("La table livrée de la CASC-SVP ne se lit pas."), Ok)
 }
 
 /// L'ADHESION CASC-SVP d'une compagnie de la 3090 qui n'en est pas exemptee (`bareme::casc_exemptee`), ou `None`.

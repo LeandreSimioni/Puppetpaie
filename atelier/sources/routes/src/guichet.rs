@@ -124,7 +124,7 @@ impl<P, A: AChercher, F> ApresLaBoite<P, A, F> {
 pub(crate) fn taper(racine: &Path, demande: &compagnie::demande::DemandeDuMotDePasse) -> R<Preuve> {
     // Un fil qui tient la marche ne fait pas attendre un humain : tout le processus attendrait avec lui.
     if socle::marche::ici() {
-        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Défaut du logiciel : un mot de passe se demande dans une marche déjà tenue. Rien n'est parti."));
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::du_logiciel!("Un mot de passe se demande dans une marche déjà tenue. Rien n'est parti.")));
     }
     let m = compagnie::demande::mot_de_passe_de_l_acte(racine, demande).map_err(|e| e.reclasser(socle::echec::Classe::PreuveInsuffisante))?;
     compagnie::coffre::retenir_mot_de_passe_tape(&m);
@@ -188,7 +188,7 @@ impl<K: Marquable> Drop for Marque<K> {
 /// n'attend pas : il attendrait, en la tenant, ce qui ne finit que dans une marche (un reçu s'agrafe dans la sienne).
 pub(crate) fn attendre<K: Marquable>(k: &K) -> R<()> {
     if socle::marche::ici() {
-        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Défaut du logiciel : une marque s'attend dans une marche déjà tenue. Rien n'est parti."));
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::du_logiciel!("Une marque s'attend dans une marche déjà tenue. Rien n'est parti.")));
     }
     let registre = K::registre();
     let mut posees = tenu(&registre.posees);

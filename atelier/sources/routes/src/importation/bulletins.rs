@@ -253,7 +253,7 @@ pub(crate) fn une_dsn_reprise(racine: &Path) -> R<bool> {
 /// LE NOM DE LA COPIE D'UNE PIECE LUE : une piece lue a ete hachee au tri, elle a donc sa copie ; sans elle, c'est un
 /// defaut du logiciel.
 fn copie_lue(f: &import::tri::Fichier) -> R<NomDeFichier> {
-    nom_copie(f)?.ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la pièce lue {} n'a pas de copie.", f.chemin)))
+    nom_copie(f)?.ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La pièce lue {} n'a pas de copie."), f.chemin)))
 }
 
 /// Un texte compare sans casse, sans accents, sans espaces ni ponctuation de bord (`bulletin_lu::jetons`).

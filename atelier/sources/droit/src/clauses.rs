@@ -650,7 +650,7 @@ forme! {
 /// Le catalogue livre, rangé dans le programme.
 pub fn table() -> R<Arc<Table>> {
     static CACHE: OnceLock<Arc<Table>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/clauses-conventionnelles-base.json"), "Les clauses conventionnelles livrées ne se lisent pas : le signaler au développeur.", Ok)
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/clauses-conventionnelles-base.json"), socle::du_logiciel!("Les clauses conventionnelles livrées ne se lisent pas."), Ok)
 }
 
 /// Une clause que la convention laisse a la loi n'est pas aussi relevee. Rangé dans le programme, le catalogue ne

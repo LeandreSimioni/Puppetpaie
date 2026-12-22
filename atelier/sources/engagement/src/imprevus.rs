@@ -42,7 +42,7 @@ use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire};
 pub const DOSSIER: socle::fichiers::NomDeFichier = socle::fichiers::NomDeFichier::du_moteur("imprevus");
 
 /// La phrase du refus d'un imprevu qui n'a pas sa forme.
-pub const ILLISIBLE: &str = "Un imprévu ne se lit pas : le signaler au développeur.";
+pub const ILLISIBLE: &str = socle::du_logiciel!("Un imprévu ne se lit pas.");
 
 /// La phrase du refus d'un fichier du magasin qui n'a pas sa forme.
 const ABIME: &str = "Un mois du magasin des imprévus ne se relit pas : il est abîmé.";
@@ -1141,7 +1141,7 @@ pub struct CachetPaye {
 fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, adresses: Vec<crate::stock::AdresseDeLaCarte>, cle: &IdSalarie, absence: &Periode) -> R<Vec<(CachetPaye, Option<crate::stock::AdresseDeLaCarte>)>> {
     let mut out = Vec::new();
     if adresses.len() != data.engagements.len() {
-        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : les cartes de {} ne s'alignent pas sur ses engagements.", data.mois.libelle(socle::mois::Graphie::Accentuee))));
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes de {} ne s'alignent pas sur ses engagements."), data.mois.libelle(socle::mois::Graphie::Accentuee))));
     }
     for ((i, e), id) in crate::saisie::RangDansLeMois::de_chacun(&data.engagements).zip(adresses) {
         if e.salarie.as_ref() != Some(cle) {

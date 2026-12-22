@@ -808,7 +808,7 @@ fn table() -> R<&'static Table> {
     if let Some(t) = TABLE.get() {
         return Ok(t);
     }
-    socle::forme::livree(&TABLE, include_str!("../../../../logiciel/donnees/champs-base.json"), "La table des cases des fiches, livrée, ne se lit pas : le signaler au développeur.", ranger)?;
+    socle::forme::livree(&TABLE, include_str!("../../../../logiciel/donnees/champs-base.json"), socle::du_logiciel!("La table des cases des fiches, livrée, ne se lit pas."), ranger)?;
     table()
 }
 

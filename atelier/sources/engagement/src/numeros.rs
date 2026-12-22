@@ -269,7 +269,7 @@ pub fn former(fiche: &droit::fiche::ChampsSalarie, cle: &IdSalarie, pris: &mut P
     use droit::fiche::Lue;
     let annee = pris.annee;
     let mut rang = match pris.derniers.get(cle) {
-        Some(d) => d.rang_en(annee).ok_or_else(|| socle::refus!("Défaut du logiciel : le contrat n° {} n'est pas un numéro de {} donné par le logiciel ; aucun numéro ne le suit.", d, annee))?.suivant(),
+        Some(d) => d.rang_en(annee).ok_or_else(|| socle::refus!(socle::du_logiciel!("Le contrat n° {} n'est pas un numéro de {} donné par le logiciel ; aucun numéro ne le suit."), d, annee))?.suivant(),
         None => RangDansLAnnee::PREMIER,
     };
     let an = annee.to_string();

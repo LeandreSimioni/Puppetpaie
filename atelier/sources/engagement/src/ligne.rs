@@ -1582,7 +1582,7 @@ impl QuantiteDeLigne {
 /// unite se refuse.
 fn sans_quantite(par_unite: Option<HeuresParUnite>) -> R<Heures> {
     match par_unite {
-        Some(_) => Err(socle::refus!("une ligne en pourcentage ne compte pas d'heures par unité : le signaler au développeur")),
+        Some(_) => Err(socle::refus!(socle::du_logiciel!("une ligne en pourcentage ne compte pas d'heures par unité."))),
         None => Ok(courte(Heures::ZERO)),
     }
 }
@@ -1983,9 +1983,9 @@ impl LignePaie {
         match self {
             // Une mention ne paie rien : l'engagement la range a part de ses lignes payees (`Engagement::mentions`), et
             // rien de ce qui se calcule d'un montant ne la lit.
-            LignePaie::Mention(l) => Err(socle::refus!("la ligne « {} » ne paie rien : elle ne se calcule pas. Le signaler au développeur.", l.rubrique)),
+            LignePaie::Mention(l) => Err(socle::refus!(socle::du_logiciel!("la ligne « {} » ne paie rien : elle ne se calcule pas."), l.rubrique)),
             // L'engagement la compose en ligne payee, au taux de la ligne qu'elle majore (`MajorationDHeures::payee`).
-            LignePaie::MajorationDHeures(l) => Err(socle::refus!("la ligne « {} » se paie au taux de la ligne qu'elle majore, que l'engagement lit : le signaler au développeur.", l.rubrique)),
+            LignePaie::MajorationDHeures(l) => Err(socle::refus!(socle::du_logiciel!("la ligne « {} » se paie au taux de la ligne qu'elle majore, que l'engagement lit."), l.rubrique)),
             LignePaie::Montant(AuMontant { montant, .. }) | LignePaie::AvantageEnNature(AvantageEnNature { montant, .. }) => {
                 Ok(PaiementDeLigne::une_fois(unite, montant.ok_or_else(|| socle::fichiers::absent("montant"))?))
             }
@@ -2681,7 +2681,7 @@ impl FormeSaisie {
             ([C::Quantite], false) if mention && !pourcentage => FormeSaisie::Mention,
             _ if mention => {
                 return Err(socle::refus!(
-                    "La rubrique « {} » est mal décrite : une mention se saisit par sa seule quantité (saisie : quantite, jours). Le signaler au développeur.",
+                    socle::du_logiciel!("La rubrique « {} » est mal décrite : une mention se saisit par sa seule quantité (saisie : quantite, jours)."),
                     r.libelle
                 ))
             }
@@ -2701,7 +2701,7 @@ impl FormeSaisie {
             ([], _) => return Ok(None),
             _ => {
                 return Err(socle::refus!(
-                    "La rubrique « {} » est mal décrite : sa saisie ({}) ne dit pas une forme de ligne. Le signaler au développeur.",
+                    socle::du_logiciel!("La rubrique « {} » est mal décrite : sa saisie ({}) ne dit pas une forme de ligne."),
                     r.libelle,
                     r.saisie.iter().map(|s| s.cle()).collect::<Vec<_>>().join(", ")
                 ))

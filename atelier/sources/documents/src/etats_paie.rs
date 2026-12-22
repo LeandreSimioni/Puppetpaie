@@ -1106,7 +1106,7 @@ pub fn livre_des_etats(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &P
 fn premier_nom(lignes: &[LigneLivre], du_cumul: impl Fn(&LigneLivre) -> bool) -> R<String> {
     match lignes.iter().find(|l| du_cumul(l)) {
         Some(l) => Ok(l.salarie.clone()),
-        None => Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un cumul du livre de paie n'a aucune ligne.")),
+        None => Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Un cumul du livre de paie n'a aucune ligne."))),
     }
 }
 

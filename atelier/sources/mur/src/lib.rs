@@ -76,7 +76,7 @@ fn surcouches(racine: &Path) -> R<BTreeMap<socle::mois::Annee, R<droit::forme_ba
     let mut out = BTreeMap::new();
     for p in socle::fichiers::entrees(&droit::contexte::BAREMES.dans(racine))?.into_iter().flatten() {
         let Some(an) = droit::contexte::annee_de_la_surcouche(&CheminRelatif::sous(racine, &p)?) else { continue };
-        let lue = socle::forme::lire_fichier(&p, "Le barème propre à la compagnie (config/baremes) porte une clé ou une valeur que le moteur ne sait pas lire : la corriger, ou le signaler au développeur.");
+        let lue = socle::forme::lire_fichier(&p, "Le barème propre à la compagnie (config/baremes) porte une clé ou une valeur que le moteur ne sait pas lire : la corriger dans ce fichier.");
         out.insert(an, lue);
     }
     Ok(out)

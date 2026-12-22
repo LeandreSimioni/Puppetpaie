@@ -215,7 +215,7 @@ pub(crate) fn preuve(ctx: &Contexte) -> R<RienNAttend<'_>> {
 
 /// Le refus qui renvoie a la demande, des valeurs `v` qui attendent (`preuve`).
 pub(crate) fn refus_d_attente(ctx: &Contexte, v: ValeursEnAttente) -> R<socle::echec::Echec> {
-    let phrase = phrase_d_attente(ctx, &attentes(v))?.ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une valeur attend sans se nommer."))?;
+    let phrase = phrase_d_attente(ctx, &attentes(v))?.ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une valeur attend sans se nommer.")))?;
     // Ce qu'il porte a part, le geste qui ouvre la demande, il le garde jusqu'a la page, ou qu'il tombe : sous le refus
     // d'une route, sur une carte a completer (`mois::ACompleter`), sur un rang (`historique`).
     Ok(crate::enveloppe::APart { redire: Some(la_demande()), ..Default::default() }.refus(erreur(Classe::ValeurARedire, phrase)))

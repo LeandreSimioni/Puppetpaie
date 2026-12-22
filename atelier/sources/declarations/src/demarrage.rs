@@ -817,7 +817,7 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
         let pour = match (&l.bloque, &l.utile, &l.sinon) {
             (Some(b), _, _) => format!("case exigée pour {}", b),
             (None, Some(u), Some(s)) => format!("utile pour {} ; sinon, {}", u, s),
-            _ => return Err(socle::refus!("La ligne « {} » de « Pour démarrer » ne dit ni ce qu'elle bloque ni ce qu'elle sert : le signaler au développeur.", l.libelle)),
+            _ => return Err(socle::refus!(socle::du_logiciel!("La ligne « {} » de « Pour démarrer » ne dit ni ce qu'elle bloque ni ce qu'elle sert."), l.libelle)),
         };
         l.phrase = Some(format!("{} › {} : {}.", l.endroit(), l.libelle, pour));
         let mut c = pour.chars();

@@ -1960,7 +1960,7 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
         let mut out = Vec::new();
         for (v, a) in &lus.as_ref().map_err(Clone::clone)?.0 {
             if contrat_intermittent(v.objet())? {
-                out.push(a.clone()?.retraite.ok_or_else(|| refus(format!("{} : la paie d'intermittent de {} ne dit pas ce qu'elle apporte à l'année de sa retraite : le signaler au développeur.", qui_de(ctx, v.objet()), mois)))?);
+                out.push(a.clone()?.retraite.ok_or_else(|| refus(format!(socle::du_logiciel!("{} : la paie d'intermittent de {} ne dit pas ce qu'elle apporte à l'année de sa retraite."), qui_de(ctx, v.objet()), mois)))?);
             }
         }
         out.extend(versements(&contrat_intermittent, &|_| Ok(true), &crate::calcul::ajouter_a_la_retraite_de_l_annee)?);
@@ -3296,7 +3296,7 @@ fn versement_a_corriger(
         return Err(socle::echec::erreur(
             socle::echec::Classe::DefautDuLogiciel,
             format!(
-                "{} : le versement des rappels de salaire de {} a été déclaré, et ce qui l'a été ne se relit pas dans son entrée. Le signaler au développeur.",
+                socle::du_logiciel!("{} : le versement des rappels de salaire de {} a été déclaré, et ce qui l'a été ne se relit pas dans son entrée."),
                 ctx.nomme(salarie),
                 mois.libelle(Graphie::Accentuee)
             ),

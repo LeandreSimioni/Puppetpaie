@@ -813,7 +813,7 @@ fn mois_puppetpaie<E>(
             )),
             Some((t, archive)) => {
                 for (cle, siens) in &paires {
-                    let (pc, _) = siens.first().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un salarié sans certificat dans la liste des certificats."))?;
+                    let (pc, _) = siens.first().ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Un salarié sans certificat dans la liste des certificats.")))?;
                     let nom = pc.salarie.nom.ecrite("nom")?.to_string();
                     let mut ses_pages: Vec<usize> = Vec::new();
                     let mut etrangeres: Vec<NumeroDeCertificat> = Vec::new();
@@ -1147,7 +1147,7 @@ type Contenus = Vec<(IdSalarie, Vec<(CategorieDeDocument, Vec<u8>)>)>;
 
 /// Un dossier d'une seule categorie n'est fait que de ceux qui en ont des pages : sinon, un defaut.
 fn sans_pages() -> Echec {
-    erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le dossier d'une catégorie n'a pas les pages de cette catégorie.")
+    erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Le dossier d'une catégorie n'a pas les pages de cette catégorie."))
 }
 
 fn contenu_de<'a>(contenus: &'a Contenus, cle: &IdSalarie) -> Option<&'a Vec<(CategorieDeDocument, Vec<u8>)>> {

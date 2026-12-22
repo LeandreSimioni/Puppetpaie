@@ -159,7 +159,7 @@ pub struct NotificationRupture {
 /// `fctu-base.json`, rangé dans le programme, lu par sa forme une fois par processus, partage sans se recopier.
 pub fn base() -> R<std::sync::Arc<BaseFctu>> {
     static CACHE: std::sync::OnceLock<std::sync::Arc<BaseFctu>> = std::sync::OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/fctu-base.json"), "Les codes du signalement de fin de contrat livrés avec le logiciel ne se lisent pas : le signaler au développeur.", Ok)
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/fctu-base.json"), socle::du_logiciel!("Les codes du signalement de fin de contrat livrés avec le logiciel ne se lisent pas."), Ok)
 }
 
 /// La date de notification de la rupture (S21.G00.62.003) est-elle obligatoire pour ce motif de rupture ? La liste

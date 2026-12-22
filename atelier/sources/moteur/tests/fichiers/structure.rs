@@ -1359,6 +1359,14 @@ fn aucune_valeur_par_defaut_si_absent() {
     assert!(fautes.is_empty(), "une absence ne devient pas une valeur : elle reste `None`, ou se refuse en nommant la case :\n{}", fautes.join("\n"));
 }
 
+/// CE QUI REVIENT A L'EDITEUR NE SE DEMANDE PAS A LA PERSONNE : aucune phrase d'une crate ne lui dit de signaler une faute
+/// du logiciel ; elle s'ecrit par `socle::du_logiciel!`, qui la fait partir d'elle-meme (`moteur::interface::api`).
+#[test]
+fn une_faute_du_logiciel_ne_se_demande_pas_a_la_personne() {
+    let fautes = lignes_ou(r"signaler (?:ce mois )?au développeur|dire au développeur|Défaut du logiciel : ");
+    assert!(fautes.is_empty(), "une faute du logiciel s'écrit par `socle::du_logiciel!` :\n{}", fautes.join("\n"));
+}
+
 /// UNE FORME LUE REFUSE CE QU'ELLE NE CONNAIT PAS (« Le corps et ses portes ») : dans les sources des crates, chaque
 /// `#[derive(…Deserialize…)]` porte `deny_unknown_fields` entre lui et la declaration du type ; sauf une reponse d'un
 /// tiers, qui le dit par son type : `impl socle::forme::ReponseDUnTiers for <elle>`, dans son fichier, et qui ne se lit

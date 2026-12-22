@@ -87,7 +87,7 @@ pub(crate) fn horaire_du_mois(
 /// (`calcul::lignes_brut`) ; un taux arrondi au centime paierait un autre montant que celui qui est retenu. Le taux
 /// garde toute sa precision, et le produit retombe sur le montant.
 pub(crate) fn taux_au_montant(montant: Montant, jours: Jours) -> R<MontantUnitaire> {
-    montant.par_jour(jours).ok_or_else(|| socle::refus!("Défaut du logiciel : une indemnité de {} se paie pour aucun jour.", euros(montant)))
+    montant.par_jour(jours).ok_or_else(|| socle::refus!(socle::du_logiciel!("Une indemnité de {} se paie pour aucun jour."), euros(montant)))
 }
 
 pub(crate) fn info(texte: String) -> Avis {
@@ -1334,7 +1334,7 @@ pub(crate) fn conges_pris_de_la_paie(catalogues: &droit::catalogue::Catalogues, 
         if r.conges_pris {
             match l.quantite(r.unite).ok_or_else(|| socle::fichiers::absent("quantite"))? {
                 crate::ligne::QuantiteDeLigne::Jours(j) => total += j,
-                _ => return Err(socle::refus!("La rubrique {} marque des congés pris et ne se compte pas en jours : le signaler au développeur.", r.libelle)),
+                _ => return Err(socle::refus!(socle::du_logiciel!("La rubrique {} marque des congés pris et ne se compte pas en jours."), r.libelle)),
             }
         }
     }

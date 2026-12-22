@@ -41,7 +41,7 @@ pub const DOSSIER_DU_DEPOT: &str = "atelier/site/droits";
 const GARDES: &str = "lecteur";
 
 /// Le depot a servi un fichier du lecteur qui n'est pas celui de cette version (son empreinte differe) : rien ne se garde.
-const LECTEUR_D_UNE_AUTRE_VERSION: &str = "Le lecteur des pièces scannées reçu n'est pas celui de cette version : rien n'est gardé. Dites-le au développeur (« Un problème, une idée ? »).";
+const LECTEUR_D_UNE_AUTRE_VERSION: &str = socle::du_logiciel!("Le lecteur des pièces scannées reçu n'est pas celui de cette version : rien n'est gardé.");
 
 /// Le temps qu'on attend que le depot reponde, puis qu'un fichier arrive en entier (le plus gros fait 3 Mo).
 const ATTENTE: std::time::Duration = std::time::Duration::from_secs(10);

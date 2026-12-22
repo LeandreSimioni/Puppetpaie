@@ -106,7 +106,7 @@ pub fn reduction_generale(
 
 /// La reduction d'un coefficient deja fixe (celui de la regularisation annuelle d'un permanent).
 pub fn reduction_au_coefficient(rg: Option<&ParametresDeLaReduction>, coefficient: Coefficient, brut: Montant, heures: Heures) -> R<ReductionGenerale> {
-    let rg = rg.ok_or_else(|| socle::echec::a_la_cle("Le barème de l'année ne porte pas la réduction générale des cotisations : le signaler au développeur.", "reduction_generale", ""))?;
+    let rg = rg.ok_or_else(|| socle::echec::a_la_cle(socle::du_logiciel!("Le barème de l'année ne porte pas la réduction générale des cotisations."), "reduction_generale", ""))?;
     let smic_ref = (heures * requis(smic_horaire_de_reference(Some(rg)), "smic_horaire_reference")?).au_centime();
     let montant = (brut * coefficient).au_centime();
     repartir_la_reduction(rg, coefficient, montant, smic_ref, heures)
@@ -157,7 +157,7 @@ pub fn reduction_generale_sous_dfs(
     let sans = match reduction_generale(rg, statut, brut, heures, caisse_conges)? {
         Some(sans) => sans.montant,
         None if brut <= Montant::ZERO => Montant::ZERO,
-        None => return Err(socle::echec::refus("La réduction générale s'ouvre sur le brut abattu mais pas sur le brut : le signaler au développeur.")),
+        None => return Err(socle::echec::refus(socle::du_logiciel!("La réduction générale s'ouvre sur le brut abattu mais pas sur le brut."))),
     };
     let limite = sans.fois_taux(limite).au_centime();
     if apres.montant <= limite {

@@ -58,7 +58,7 @@ pub fn juger(nature: NatureDeContrat, motif_recours: Option<MotifDeRecours>, qui
     }
     let (nature, dispositif, motif) = codes_de(&nat, motif_recours)?;
     let Some(nature) = nature else {
-        return Err(socle::refus!("La nature de {} ne dit pas son code (S21.G00.40.007) : le signaler au développeur.", qui));
+        return Err(socle::refus!(socle::du_logiciel!("La nature de {} ne dit pas son code (S21.G00.40.007)."), qui));
     };
     // « titulaires d'un contrat à durée déterminée » : la nature 02 (CDD de droit prive) seule.
     if nature != NatureDuContratDsn::CddDroitPrive {

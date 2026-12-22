@@ -69,7 +69,7 @@ fn pas_la_meme(racine: &Path) -> R<Vec<PasLaMemePersonne>> {
     if !socle::fichiers::existe_lu(&p)? {
         return Ok(Vec::new());
     }
-    let lues: ReponsesDIdentite = socle::forme::lire_fichier(&p, "Les réponses aux questions d'identité de l'import ne se lisent pas : le signaler au développeur.")?;
+    let lues: ReponsesDIdentite = socle::forme::lire_fichier(&p, socle::du_logiciel!("Les réponses aux questions d'identité de l'import ne se lisent pas."))?;
     Ok(lues.autres)
 }
 

@@ -1942,7 +1942,7 @@ fn redire<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Vec
         }
         if droit::fiche::premiere_illisible(&*brute, k) == Some(sienne) {
             return Err(refus(format!(
-                "Après cette réponse, {} ne se lit toujours pas : rien n'a été enregistré. Le dire au développeur par « Un problème, une idée ? ».",
+                socle::du_logiciel!("Après cette réponse, {} ne se lit toujours pas : rien n'a été enregistré."),
                 libelle
             )));
         }

@@ -1387,7 +1387,7 @@ fn departs_a_l_envoi_des_documents(
         journal.lignes.iter().rposition(|l| l.documents().is_some() && l.quand() == d.le && l.versions().into_iter().flatten().any(|x| x.salarie == *cle && x.numero == *numero && x.version == n))
     });
     let Some(rang) = ligne else {
-        return Err(socle::refus!("L'envoi des documents de ce mois sur la version {} de cet engagement ne se trouve pas dans le journal : le signaler au développeur.", n));
+        return Err(socle::refus!(socle::du_logiciel!("L'envoi des documents de ce mois sur la version {} de cet engagement ne se trouve pas dans le journal."), n));
     };
     Ok(envois::journal::departs_des_lignes(&journal.lignes[..=rang]))
 }
@@ -1415,7 +1415,7 @@ fn ce_qui_a_change_pour(
         None => *clos.insert(declarations::produire_regularisations::se_corrige_ailleurs(ctx, departs, mois)?),
     };
     let mut faits = engagement::versions::depuis(ctx, v, n)?;
-    let presente = v.version().ok_or_else(|| socle::refus!("La validation de cet engagement ne porte pas son numéro de version : le signaler au développeur."))?;
+    let presente = v.version().ok_or_else(|| socle::refus!(socle::du_logiciel!("La validation de cet engagement ne porte pas son numéro de version.")))?;
     let paie = |x| engagement::etats::paie_de_la_version_n(ctx, compagnie, v.objet(), x, mois);
     let (avant, apres) = (paie(n)?, paie(presente)?);
     let mut lignes = documents::bulletin::lignes_changees(ctx, avant.as_ref(), apres.as_ref())?;
@@ -1431,7 +1431,7 @@ fn ce_qui_a_change_pour(
             };
             let (cle, numero) = match (&v.objet().carte().salarie, &v.objet().carte().numero) {
                 (Some(c), Some(n)) => (c, n),
-                _ => return Err(socle::refus!("Cet engagement, dont les documents sont partis, ne porte pas son salarié ou son numéro de contrat : le signaler au développeur.")),
+                _ => return Err(socle::refus!(socle::du_logiciel!("Cet engagement, dont les documents sont partis, ne porte pas son salarié ou son numéro de contrat."))),
             };
             let alors = departs_a_l_envoi_des_documents(journal, cle, numero, mois, n)?;
             if let (Some(pa), Some(pp)) = (pas(a, &alors)?, pas(p, departs)?) {

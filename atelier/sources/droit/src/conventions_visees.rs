@@ -8,7 +8,7 @@ use socle::echec::R;
 
 use crate::fiche::Idcc;
 
-const ILLISIBLE: &str = "Les conventions visées livrées avec le logiciel ne se lisent pas : le signaler au développeur.";
+const ILLISIBLE: &str = socle::du_logiciel!("Les conventions visées livrées avec le logiciel ne se lisent pas.");
 
 /// `conventions-visees.json` : ses notes, puis les conventions, dans leur ordre.
 #[derive(Deserialize)]

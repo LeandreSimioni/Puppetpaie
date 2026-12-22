@@ -724,7 +724,7 @@ fn offerte<T: std::fmt::Display>(cle: &'static str, dite: Option<T>, offerts: &[
 fn case_de_la_charge(charge: &crate::declaration::ChargeDuType, cle: &'static str, valeur: Option<socle::ecriture::ValeurDeCase>) -> R<crate::fiches::CaseDeLaFiche<&'static str>> {
     match charge.champs.iter().find(|c| c.champ.nom == cle) {
         Some(c) => Ok(crate::fiches::CaseDeLaFiche::de_la_boite(cle, c.champ.libelle, c.champ.forme, "", valeur)),
-        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la charge n'a pas de champ « {} ».", cle))),
+        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La charge n'a pas de champ « {} »."), cle))),
     }
 }
 
@@ -1362,7 +1362,7 @@ fn envoyer_dossier(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Pr
     // Un dossier construit pour partir est ecrit : un fichier par salarie.
     let fichiers = &d.ecrit.0;
     if fichiers.len() != d.salaries.len() {
-        return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : le dossier à envoyer a {} fichiers pour {} salariés.", fichiers.len(), d.salaries.len())));
+        return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Le dossier à envoyer a {} fichiers pour {} salariés."), fichiers.len(), d.salaries.len())));
     }
     let mut messages: Vec<Message<droit::contexte::IdSalarie>> = Vec::new();
     let adresses = adresses_de(ctx, &d.salaries)?;
@@ -1536,7 +1536,7 @@ fn casc_envoyer(ctx: &Contexte, c: ChargeCasc, motdepasse: Option<&socle::secret
             .iter()
             .find(|(k, _)| *k == a)
             .map(|(_, d)| *d)
-            .ok_or_else(|| socle::echec::a_la_cle("Défaut du logiciel : une année régularisée n'a pas la date de son virement.", "annee", a).reclasser(Classe::DefautDuLogiciel))
+            .ok_or_else(|| socle::echec::a_la_cle(socle::du_logiciel!("Une année régularisée n'a pas la date de son virement."), "annee", a).reclasser(Classe::DefautDuLogiciel))
     };
     let annees = r.annees.iter().map(|a| Ok(journal::AnneeCasc { annee: a.annee, vire_le: date_de(a.annee)?, montant: a.cotisation })).collect::<R<Vec<_>>>()?;
     let mut detail = journal::DetailCasc {

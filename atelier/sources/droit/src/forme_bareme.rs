@@ -1798,7 +1798,7 @@ impl Pile {
             (Some(_), None) => Err(socle::echec::erreur(
                 socle::echec::Classe::DefautDuLogiciel,
                 format!(
-                    "Barème {} : le forfait social est daté, et la pile n'a pas été empilée sur l'effectif de la compagnie : le signaler au développeur.",
+                    socle::du_logiciel!("Barème {} : le forfait social est daté, et la pile n'a pas été empilée sur l'effectif de la compagnie."),
                     self.annee
                 ),
             )),
@@ -2204,7 +2204,7 @@ forme! {
 }
 
 /// La phrase du refus d'un socle livre que le moteur ne sait pas lire, la cle a part.
-const SOCLE_ILLISIBLE: &str = "Le barème porte une clé ou une valeur que le moteur ne sait pas lire : le signaler au développeur.";
+const SOCLE_ILLISIBLE: &str = socle::du_logiciel!("Le barème porte une clé ou une valeur que le moteur ne sait pas lire.");
 
 /// LE BAREME LIVRE, range dans le programme : chaque case et la suite de ses valeurs datees (`datee::suite`).
 const BAREME_LIVRE: &str = include_str!("../../../../logiciel/donnees/bareme.json");
@@ -2248,7 +2248,7 @@ fn decoder_le_socle(jour: &socle::date::Jour, organisation: Option<&Organisation
     socle::compteurs::compter(socle::compteurs::Compteur::BaremesDecodes);
     LECTURE.with(|l| *l.borrow_mut() = Some(Lecture { jour: *jour, organisation: organisation.cloned(), vues: Vec::new(), sans_valeur: false, annonces: Vec::new() }));
     let lu = socle::forme::lire_texte::<Pile>(BAREME_LIVRE, SOCLE_ILLISIBLE);
-    let lecture = LECTURE.with(|l| l.borrow_mut().take()).ok_or_else(|| socle::echec::refus("La lecture du barème a perdu ses dates : le signaler au développeur."))?;
+    let lecture = LECTURE.with(|l| l.borrow_mut().take()).ok_or_else(|| socle::echec::refus(socle::du_logiciel!("La lecture du barème a perdu ses dates.")))?;
     let mut pile = match lu {
         Ok(p) => p,
         Err(e) if lecture.sans_valeur => match e.a_part.as_ref().and_then(|a| a.lieu()).and_then(|l| l.cle.clone()) {
@@ -2339,7 +2339,7 @@ impl Pile {
         let manque = |champ: &str| {
             socle::echec::cle(
                 format!(
-                    "Le barème {} ne dit pas, pour la réduction générale des cotisations, son {} (la section dsn de sa réduction) : la DSN ne la déclare pas sans lui. Le signaler au développeur.",
+                    socle::du_logiciel!("Le barème {} ne dit pas, pour la réduction générale des cotisations, son {} (la section dsn de sa réduction) : la DSN ne la déclare pas sans lui."),
                     self.annee, champ
                 ),
                 &format!("reduction_generale.dsn.{}", champ),

@@ -2128,7 +2128,7 @@ impl Majoration {
     }
 }
 
-const ILLISIBLE: &str = "Les minima conventionnels livrés avec le logiciel ne se lisent pas : le signaler au développeur.";
+const ILLISIBLE: &str = socle::du_logiciel!("Les minima conventionnels livrés avec le logiciel ne se lisent pas.");
 
 /// LA SEULE LECTURE DE `minima-conventionnels.json`, rangé dans le programme : sa forme, une fois par processus.
 pub fn table() -> R<Arc<Table>> {

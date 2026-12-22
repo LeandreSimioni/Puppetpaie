@@ -502,7 +502,7 @@ const LIGNES_SEULES: &str = "lignes prévues";
 fn champ(nom: &'static str) -> R<crate::catalogue::Champ> {
     match ChargeDroitsDesPieces::CHARGE.champs.iter().find(|c| c.champ.nom == nom) {
         Some(c) => Ok(c.champ),
-        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la charge de droits-des-pieces n'a pas de champ {}.", nom))),
+        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La charge de droits-des-pieces n'a pas de champ {}."), nom))),
     }
 }
 
@@ -986,7 +986,7 @@ fn ce_qu_il_faut_y_mettre(e: &socle::forme::CaseEcartee) -> R<String> {
         .into_iter()
         .find_map(|(c, parties)| (c == cle).then_some(parties))
     };
-    let defaut = || socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la case {} de droits-des-pieces n'a pas de libellé.", e.cle));
+    let defaut = || socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La case {} de droits-des-pieces n'a pas de libellé."), e.cle));
     let (libelle, forme) = match &e.partie {
         Some(p) => parties_de(&e.cle).and_then(|parties| parties.iter().find(|x| x.cle == p.as_str())).map(|x| (x.libelle.texte(), &x.forme)).ok_or_else(defaut)?,
         None => ChargeDroitsDesPieces::CHARGE.champs.iter().find(|c| c.champ.nom == e.cle).map(|c| (c.champ.libelle.texte(), &c.champ.forme)).ok_or_else(defaut)?,
@@ -1511,7 +1511,7 @@ fn piece_en_image(
         return Ok(());
     };
     let Some(empreinte) = f.empreinte.as_ref() else {
-        return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : le tri n'a pas d'empreinte pour {}.", nom)));
+        return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Le tri n'a pas d'empreinte pour {}."), nom)));
     };
     let copie = NomDeFichier::lire(&format!("{}.image", empreinte.courte()))?;
     if lues.len() != pages {
@@ -1657,7 +1657,7 @@ fn paie_de_l_image(
     let lue = match (v.periode.valeur(), v.periode.absente()) {
         (Some(p), _) => p,
         (None, Some(raison)) => return Ok(Err(raison.to_string())),
-        (None, None) => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une période d'image ni lue ni absente.".to_string())),
+        (None, None) => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une période d'image ni lue ni absente.").to_string())),
     };
     let mut periode = lue;
     let mut corrigees = Vec::new();
@@ -1861,7 +1861,7 @@ fn aem_refusee(partiel: Option<&import::aem_lu::Aem>) -> R<String> {
         return Ok(format!("{} {}", ne_compte_pas(NatureDUnePiece::Aem, None, "ses libellés s'impriment en signes qui ne se lisent pas"), ajoutez));
     };
     Ok(match a.ce_qui_manque() {
-        None => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une AEM lue est refusée sans rien qui lui manque.".to_string())),
+        None => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une AEM lue est refusée sans rien qui lui manque.").to_string())),
         Some(M::Corrige(c)) => format!(
             "{} Déposez le bulletin du même mois.",
             ne_compte_pas(NatureDUnePiece::Aem, periode, &format!("c'est une AEM {}, qui corrige une autre attestation", c.en_mots()))
@@ -2812,7 +2812,7 @@ fn minimum_du_bulletin(
             Some(droit::catalogue::Unite::Forfait) => "l'unité",
             // Une ligne sous le minimum est une des lignes lues, au prix d'une unite : ni introuvable, ni en pourcentage.
             Some(droit::catalogue::Unite::Pourcentage) | None => {
-                return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une ligne sous le minimum n'a pas d'unité.".to_string()));
+                return Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une ligne sous le minimum n'a pas d'unité.").to_string()));
             }
         };
         let ou = if plusieurs { format!("Page {} : s", page) } else { "S".to_string() };
@@ -3324,7 +3324,7 @@ fn retenues(attestees: &[Attestee], nir: &Nir, au: Jour, quand_meme: Option<&[St
             let Some(x) = siennes().find(|x| x.periode.croise(&periode) == Some(periode) && x.ligne().is_some_and(|l| l.contrat.fichier == a.fichier && l.contrat.page == a.page)) else {
                 return Err(socle::echec::erreur(
                     Classe::DefautDuLogiciel,
-                    format!("Défaut du logiciel : la pièce de la paie du {} au {} ne se retrouve pas.", periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa()),
+                    format!(socle::du_logiciel!("La pièce de la paie du {} au {} ne se retrouve pas."), periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa()),
                 ));
             };
             let (id, plafond, salaire_d_enseignement, a_corriger, fichier, cout) =
@@ -3530,7 +3530,7 @@ fn tableau_des_paies(paies: &[&PaieComptee], lignes: &[LignePrevue], base: Optio
                 (Some(rang), _) => RangeeRendue::saisie(cellules, rangs_l[rang]),
                 (None, Some(i)) => {
                     let valeur = socle::ecriture::ValeurDeCase::de(&i.lue)
-                        .ok_or_else(|| socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la paie {} ne s'écrit pas.", p.id)))?;
+                        .ok_or_else(|| socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La paie {} ne s'écrit pas."), p.id)))?;
                     RangeeRendue::a_corriger(cellules, socle::ecran::RangeeACorriger { rang: i.correction.map(|r| rangs_c[r]), valeur, sous_leur_colonne: SOUS_LEUR_COLONNE, en_grille: EN_GRILLE })
                 }
                 (None, None) => RangeeRendue::de(SorteDeRangee::Ligne, cellules),
@@ -4207,7 +4207,7 @@ struct RemplirALaMain {
 /// Le geste « Remplir à la main » de la paie `p` (`p.a_corriger` : ce qui s'en lit) ; sa nature, telle que ses paies la
 /// disent (`base`) ; le rang de sa rangee, tel qu'il a ete envoye (`rangs` : celui de chaque correction lue).
 fn remplir_a_la_main(p: &PaieComptee, base: Option<AnnexeChomage>, rangs: &[usize]) -> R<RemplirALaMain> {
-    let defaut = || socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la paie {} ne s'écrit pas.", p.id));
+    let defaut = || socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La paie {} ne s'écrit pas."), p.id));
     let a = p.a_corriger.as_ref().ok_or_else(defaut)?;
     let valeur = socle::ecriture::ValeurDeCase::de(&a.lue).ok_or_else(defaut)?;
     // L'employeur quand il se lit, la fin, la nature.
@@ -4769,7 +4769,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         periodes_dit.push(match p.indemnisee() {
             Ok(_) => match comptes.next() {
                 Some((x, compte)) => ce_que_compte_la_periode(&a_partir.position, x, &compte),
-                None => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une période de la charge n'est pas dans la position.".to_string())),
+                None => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une période de la charge n'est pas dans la position.").to_string())),
             },
             Err(manque) => manque,
         });
@@ -4861,7 +4861,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
                 (AnnexeAppliquee::Une(a), Some(Ok((e, _)))) => format!("Votre allocation : {} par jour", euros(par_jour_dit(&t, a, e, &aff)?)),
                 (AnnexeAppliquee::Une(_), Some(Err(raison))) => format!("L'allocation ne s'estime pas : {}", raison),
                 (AnnexeAppliquee::Une(_), None) => {
-                    return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'allocation d'une annexe qui s'applique n'a pas été estimée.".to_string()))
+                    return Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("L'allocation d'une annexe qui s'applique n'a pas été estimée.").to_string()))
                 }
                 (AnnexeAppliquee::Egales, _) => "L'allocation ne s'estime pas : autant d'heures de technicien que d'artiste, et le texte ne prend que l'activité qui en a le plus".to_string(),
             };
@@ -4912,7 +4912,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
             let sous = match anniversaire.filter(|da| fin <= *da) {
                 Some(da) => {
                     let suivante = Anciennete::ans(1).atteinte(&fin).ok_or_else(|| {
-                        socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la date anniversaire qui suit le {} ne se compte pas.", fin.jj_mm_aaaa()))
+                        socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La date anniversaire qui suit le {} ne se compte pas."), fin.jj_mm_aaaa()))
                     })?;
                     let mois = Anciennete::revolue(&fin, &da).fois_entieres(Anciennete::mois_fixes(1))?;
                     let prochaine = format!("{} · votre prochaine date anniversaire sera le {}", sous, suivante.jj_mm_aaaa());
@@ -4920,7 +4920,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
                         0 => prochaine,
                         m => {
                             let atteint = Anciennete::mois_fixes(m).atteinte(&fin).ok_or_else(|| {
-                                socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : {} mois après le {} ne se comptent pas.", m, fin.jj_mm_aaaa()))
+                                socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("{} mois après le {} ne se comptent pas."), m, fin.jj_mm_aaaa()))
                             })?;
                             let jours = Duree::ecoulee(&atteint, &da);
                             let ecart = match jours.nulle() {

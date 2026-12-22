@@ -3189,7 +3189,7 @@ fn resume_arret(n: &Bloc60, a: &ArretSaisi, envois: Result<Vec<crate::obligation
             n.subrogation
                 .code(s)
                 .map(|c| c.libelle.clone())
-                .ok_or_else(|| socle::refus!("Le code de subrogation {} n'est pas dans les codes du bloc arrêt de travail livrés avec le logiciel : le signaler au développeur.", s))
+                .ok_or_else(|| socle::refus!(socle::du_logiciel!("Le code de subrogation {} n'est pas dans les codes du bloc arrêt de travail livrés avec le logiciel."), s))
         })
         .transpose()?;
     Ok(ArretResume {
@@ -3497,7 +3497,7 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
     // L'adresse de chaque carte dans l'ecran du mois (`stock::AdresseDeLaCarte`), ou mene le geste d'une case qui manque.
     let adresses = stock.adresses_du_mois(mois)?;
     if adresses.len() != cartes.len() {
-        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : les cartes de {} ne s'alignent pas sur ses engagements.", mois.libelle(socle::mois::Graphie::Accentuee))));
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes de {} ne s'alignent pas sur ses engagements."), mois.libelle(socle::mois::Graphie::Accentuee))));
     }
     let journal = envois::journal::lu(&ctx.racine)?;
     let etats = engagement::etats::tels_qu_ecrits(ctx, mois, &journal.departs)?;

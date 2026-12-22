@@ -149,7 +149,7 @@ pub fn recuperer(racine: &Path, vu: &DossierVu, racine_drive: &str, client: &mut
     }
     lacher(racine)?;
     passer_ce_qui_est_au_poste(racine, &cache)?;
-    let index = lire_index(&cache)?.ok_or_else(|| ErreurGoogle::from(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la compagnie revenue du Drive n'a pas d'index.")))?;
+    let index = lire_index(&cache)?.ok_or_else(|| ErreurGoogle::from(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("La compagnie revenue du Drive n'a pas d'index."))))?;
     ecrire_index(&cache, &Index { sans_la_main: Some(sans), ..index })?;
     Ok(echanger(racine, &cache, r.incidents))
 }

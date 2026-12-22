@@ -29,6 +29,6 @@ pub fn pas_de_la_liste(quoi: &str, valeur: &str, connues: &[&str]) -> String {
 pub fn code_ecrit<T: Serialize>(v: &T) -> R<String> {
     match crate::ecriture::mot(v).mot() {
         Some(m) => Ok(m.to_string()),
-        None => Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une valeur d'une liste fermée ne s'écrit pas en un mot.")),
+        None => Err(erreur(Classe::DefautDuLogiciel, crate::du_logiciel!("Une valeur d'une liste fermée ne s'écrit pas en un mot."))),
     }
 }

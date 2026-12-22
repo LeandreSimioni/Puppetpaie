@@ -242,7 +242,7 @@ fn fin_du_delai(ctx: &Contexte, delai: &Delai, depart: InstantOuJour) -> R<Insta
             };
             let (jour, heure) = socle::feries::compte_du_calendrier(droit::feries::feries, |f| heures.heures_apres(depart.jour(), a, f))?;
             jour_et_heure::a_la_minute(jour, heure)
-                .ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : {} n'est pas une heure de Paris le {}.", heure, jour.jj_mm_aaaa())))
+                .ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("{} n'est pas une heure de Paris le {}."), heure, jour.jj_mm_aaaa())))
         }
     }
 }
@@ -842,7 +842,7 @@ impl Obligation {
                 let quand = match (accident, depart.quand) {
                     // L'heure que la compagnie n'a pas dite se pre-remplit a minuit (`HEURE_DE_CONNAISSANCE_PRESUMEE`), a verifier.
                     (true, InstantOuJour::Jour(j)) => Some(jour_et_heure::a_la_minute(j, HEURE_DE_CONNAISSANCE_PRESUMEE).ok_or_else(|| {
-                        erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : minuit du {} n'est pas une heure de Paris.", j.jj_mm_aaaa()))
+                        erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Minuit du {} n'est pas une heure de Paris."), j.jj_mm_aaaa()))
                     })?),
                     (true, q) => Some(q),
                     (false, q) => depart.saisi.then_some(q),

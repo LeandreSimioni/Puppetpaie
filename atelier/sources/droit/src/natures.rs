@@ -1113,7 +1113,7 @@ impl QuotiteDuContrat {
     pub fn heures(self, quoi: &str) -> R<socle::grandeurs::Heures> {
         match self {
             QuotiteDuContrat::Heures(h) => Ok(h),
-            QuotiteDuContrat::Jours(_) => Err(socle::refus!("{} compte des heures, et ce contrat compte sa quotité en jours : le signaler au développeur.", quoi)),
+            QuotiteDuContrat::Jours(_) => Err(socle::refus!(socle::du_logiciel!("{} compte des heures, et ce contrat compte sa quotité en jours."), quoi)),
         }
     }
 
@@ -1122,7 +1122,7 @@ impl QuotiteDuContrat {
         match (self, o) {
             (QuotiteDuContrat::Heures(a), QuotiteDuContrat::Heures(b)) => Ok(a >= b),
             (QuotiteDuContrat::Jours(a), QuotiteDuContrat::Jours(b)) => Ok(a >= b),
-            _ => Err(socle::echec::refus("une quotité en heures et une quotité en jours ne se comparent pas : le signaler au développeur")),
+            _ => Err(socle::echec::refus(socle::du_logiciel!("une quotité en heures et une quotité en jours ne se comparent pas."))),
         }
     }
 
@@ -1132,7 +1132,7 @@ impl QuotiteDuContrat {
         match (self, o) {
             (QuotiteDuContrat::Heures(a), QuotiteDuContrat::Heures(b)) => Ok(a.rapport(b)),
             (QuotiteDuContrat::Jours(a), QuotiteDuContrat::Jours(b)) => Ok(a.rapport(b)),
-            _ => Err(socle::echec::refus("une quotité en heures et une quotité en jours ne se rapportent pas : le signaler au développeur")),
+            _ => Err(socle::echec::refus(socle::du_logiciel!("une quotité en heures et une quotité en jours ne se rapportent pas."))),
         }
     }
 }
@@ -1977,7 +1977,7 @@ struct Contrats {
     categories: CategoriesDEmploi,
 }
 
-const ILLISIBLE: &str = "Les natures de contrat livrées avec le logiciel ne se lisent pas : le signaler au développeur.";
+const ILLISIBLE: &str = socle::du_logiciel!("Les natures de contrat livrées avec le logiciel ne se lisent pas.");
 
 /// LA SEULE LECTURE DE `contrats-base.json` : sa forme (une cle qui n'est pas une `NatureDeContrat` refuse), puis ce
 /// qu'elle ne dit pas seule : chaque nature du logiciel y est (son type de contrat de la DPAE se lit par sa forme,

@@ -381,16 +381,16 @@ impl Rendu {
     /// porte (`PhrasesRendues`). Une phrase vide ou absente, une phrase qui n'a pas sa forme sont un defaut du logiciel :
     /// la route le refuse.
     pub fn de<T: Dite>(t: &T) -> R<Rendu> {
-        const SANS_PHRASE: &str = "Défaut du logiciel : la route n'a pas rendu de phrase.";
+        const SANS_PHRASE: &str = socle::du_logiciel!("La route n'a pas rendu de phrase.");
         if t.phrase().est_vide() {
             return Err(erreur(Classe::DefautDuLogiciel, SANS_PHRASE));
         }
-        let objet = socle::ecriture::en_objet(t).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la route a rendu autre chose qu'un objet."))?;
+        let objet = socle::ecriture::en_objet(t).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("La route a rendu autre chose qu'un objet.")))?;
         let ecrite: PhraseDuRendu = objet.lire_cles(&["phrase"], SANS_PHRASE).map_err(|m| m.reclasser(Classe::DefautDuLogiciel))?;
         if ecrite.phrase.est_vide() {
             return Err(erreur(Classe::DefautDuLogiciel, SANS_PHRASE));
         }
-        let phrases = objet.lire(&[], "Défaut du logiciel : une phrase que la route rend n'est pas un texte.").map_err(|m| m.reclasser(Classe::DefautDuLogiciel))?;
+        let phrases = objet.lire(&[], socle::du_logiciel!("Une phrase que la route rend n'est pas un texte.")).map_err(|m| m.reclasser(Classe::DefautDuLogiciel))?;
         Ok(Rendu { objet, phrase: ecrite.phrase, phrases })
     }
 
@@ -572,7 +572,7 @@ impl Refus {
             Some(Ok(a)) => (e.classe, e.phrase, Some(a).filter(|a| !a.est_vide())),
             Some(Err(illisible)) => (
                 Some(Classe::DefautDuLogiciel),
-                format!("Défaut du logiciel : ce que ce refus porte à part ne se lit pas. {}", e.phrase),
+                format!(socle::du_logiciel!("Ce que ce refus porte à part ne se lit pas : {}"), e.phrase),
                 Some(APart { detail: Some(illisible.phrase), ..APart::default() }),
             ),
         };
@@ -605,6 +605,14 @@ pub struct Reponse {
 struct Rendue {
     objet: Objet,
     phrase: Phrase,
+}
+
+impl Reponse {
+    /// La meme reponse ; refusee, la phrase de son refus suivie de `suite` (ce que la fenetre sait de l'incident).
+    pub fn refus_suivi_de(self, suite: &str) -> Reponse {
+        let Reponse { relire, issue } = self;
+        Reponse { relire, issue: issue.map_err(|r| Refus { phrase: format!("{} {}", r.phrase, suite), ..r }) }
+    }
 }
 
 /// La reponse telle qu'elle s'ecrit (`Reponse::en_json`).
@@ -710,7 +718,7 @@ impl Reponse {
     /// le refus. Un rendu qui n'a pas la forme attendue est un defaut du logiciel.
     pub fn lire<T: DeserializeOwned>(&self) -> Result<T, Refus> {
         match &self.issue {
-            Ok(o) => o.objet.lire(&[],"Défaut du logiciel : la réponse d'une route ne se relit pas.").map_err(|m| Refus::de(None, m.reclasser(Classe::DefautDuLogiciel))),
+            Ok(o) => o.objet.lire(&[],socle::du_logiciel!("La réponse d'une route ne se relit pas.")).map_err(|m| Refus::de(None, m.reclasser(Classe::DefautDuLogiciel))),
             Err(r) => Err(r.clone()),
         }
     }
@@ -720,7 +728,7 @@ impl Reponse {
     /// rendu qui ne les porte pas en leur forme est un defaut du logiciel.
     pub(crate) fn lire_cles<T: DeserializeOwned>(&self, cles: &[&str]) -> Result<T, Refus> {
         match &self.issue {
-            Ok(o) => o.objet.lire_cles(cles,"Défaut du logiciel : la réponse d'une route ne se relit pas.").map_err(|m| Refus::de(None, m.reclasser(Classe::DefautDuLogiciel))),
+            Ok(o) => o.objet.lire_cles(cles,socle::du_logiciel!("La réponse d'une route ne se relit pas.")).map_err(|m| Refus::de(None, m.reclasser(Classe::DefautDuLogiciel))),
             Err(r) => Err(r.clone()),
         }
     }
@@ -759,7 +767,7 @@ impl Reponse {
             phrases: Option<Vec<String>>,
             ensuite: Option<crate::veille::SauvegardeQuiSuit>,
         }
-        match r.lire_cles::<EnTexte>(&["phrase", "phrases", "ensuite"], "Défaut du logiciel : la réponse d'une route ne se relit pas.") {
+        match r.lire_cles::<EnTexte>(&["phrase", "phrases", "ensuite"], socle::du_logiciel!("La réponse d'une route ne se relit pas.")) {
             Ok(t) => {
                 // Ce que la reponse dit suivre, que la fenetre fait d'elle-meme : en texte, la route a appeler.
                 let ensuite = t.ensuite.map(|s| format!("Ensuite : la route {}.", s.route().nom()));

@@ -597,7 +597,7 @@ impl Rubrique {
 /// Le refus d'une rubrique qui ne se construit pas : la phrase, et ce qui ne va pas a part.
 #[track_caller]
 fn mal_decrite(code: &CodeDeRubrique, detail: String) -> socle::echec::Echec {
-    socle::echec::refus_avec(format!("La rubrique {} est mal décrite : le signaler au développeur.", repr(code.as_str())),Lieu { detail: Some(detail), ..Lieu::default() })
+    socle::echec::refus_avec(format!(socle::du_logiciel!("La rubrique {} est mal décrite."), repr(code.as_str())),Lieu { detail: Some(detail), ..Lieu::default() })
 }
 
 /// `rubriques-base.json`, entier : ses notes, les annexes VIII et X, les rubriques livrees (chacune une fiche que la
@@ -844,7 +844,7 @@ fn les_rubriques_livrees_se_tiennent() {
 fn verifiee(b: &Base) -> R<()> {
     let faute = |cle: &str, detail: String| {
         socle::echec::refus_avec(
-            "Les rubriques livrées avec le logiciel (rubriques-base.json) sont mal décrites : le signaler au développeur.".to_string(),
+            socle::du_logiciel!("Les rubriques livrées avec le logiciel (rubriques-base.json) sont mal décrites.").to_string(),
             socle::echec::Lieu { fichier: Some(RUBRIQUES_BASE), cle: Some(cle.into()), detail: Some(detail), ..Default::default() },
         )
     };
@@ -872,7 +872,7 @@ fn verifiee(b: &Base) -> R<()> {
     let du_calcul: Vec<&str> = codes.iter().map(CodeDeRubrique::as_str).collect();
     if rangees.len() != du_calcul.len() || !rangees.iter().all(|c| du_calcul.contains(c)) {
         return Err(socle::echec::refus_avec(
-            "Les rubriques d'un salarié au mois ne sont pas celles que son calcul compose : le signaler au développeur.".to_string(),
+            socle::du_logiciel!("Les rubriques d'un salarié au mois ne sont pas celles que son calcul compose.").to_string(),
             socle::echec::Lieu {
                 fichier: Some(RUBRIQUES_BASE),
                 cle: Some("au_mois".into()),
@@ -980,7 +980,7 @@ struct Livree {
 /// (`socle::forme::livree`) ; elle se tient (`les_rubriques_livrees_se_tiennent`).
 fn livree() -> R<Arc<Livree>> {
     static CACHE: OnceLock<Arc<Livree>> = OnceLock::new();
-    socle::forme::livree(&CACHE, RUBRIQUES_LIVREES, "Les rubriques livrées avec le logiciel (rubriques-base.json) ne se lisent pas : le signaler au développeur.", |b: Base| {
+    socle::forme::livree(&CACHE, RUBRIQUES_LIVREES, socle::du_logiciel!("Les rubriques livrées avec le logiciel (rubriques-base.json) ne se lisent pas."), |b: Base| {
         fn regles<T>(v: &[(CodeDeRubrique, T)]) -> Vec<RegleDeRubrique> {
             v.iter().map(|(c, _)| RegleDeRubrique(c.clone())).collect()
         }

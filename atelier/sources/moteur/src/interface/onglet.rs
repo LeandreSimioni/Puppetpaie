@@ -80,7 +80,7 @@ fn demarrer() -> R<String> {
     let premiere = f.premiere_page();
     // Un seul fil dans l'onglet : personne n'a pu la poser entre-temps.
     if FENETRE.set(f).is_err() {
-        return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la fenêtre de l'onglet est née deux fois."));
+        return Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("La fenêtre de l'onglet est née deux fois.")));
     }
     Ok(premiere)
 }

@@ -197,7 +197,7 @@ forme_notee! {
 /// LA LECTURE DE `allocation-intermittents.json`, rangé dans le programme, la seule, une fois par processus.
 pub fn allocation() -> R<Arc<Allocation>> {
     static CACHE: OnceLock<Arc<Allocation>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/allocation-intermittents.json"), "La table livrée de l'allocation des intermittents ne se lit pas : le signaler au développeur.", Ok)
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/allocation-intermittents.json"), socle::du_logiciel!("La table livrée de l'allocation des intermittents ne se lit pas."), Ok)
 }
 
 impl Allocation {

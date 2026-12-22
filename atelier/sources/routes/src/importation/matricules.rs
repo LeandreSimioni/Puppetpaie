@@ -263,7 +263,7 @@ pub(crate) fn prevoir(ctx: &Contexte, ap: &crate::import::Apercu, departs: &Depa
     // L'apercu ne rattache une paie qu'a une fiche du fichier (par son NIR) : chacune y a son porteur.
     let rang_de = |cle: &IdSalarie| -> R<usize> {
         porteurs.iter().position(|p| p.cle == *cle).ok_or_else(|| {
-            erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : l'aperçu de l'import nomme la fiche {}, absente du fichier des salariés.", cle))
+            erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("L'aperçu de l'import nomme la fiche {}, absente du fichier des salariés."), cle))
         })
     };
     for (cle, declare) in &ap.matricules_declares {
@@ -300,14 +300,14 @@ pub(crate) fn prevoir(ctx: &Contexte, ap: &crate::import::Apercu, departs: &Depa
             .flat_map(|f| &f.completer)
             .find(|c| c.champ == droit::fiche::CaseSalarie::CodeSalarie.into())
             .map(|c| c.origine.source)
-            .ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : l'aperçu de l'import complète le matricule de {} sans dire la pièce qui le donne.", cle)))?;
+            .ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("L'aperçu de l'import complète le matricule de {} sans dire la pièce qui le donne."), cle)))?;
         demandes.push(Demande { qui: Qui::SansMatricule(rang_de(cle)?), matricule: m, piece, empeche: None });
     }
     for (k, a) in ap.a_creer.iter().enumerate() {
         let FicheProposee::Salarie(s) = &a.donnees else { continue };
         let Some(m) = s.code_salarie.clone().filter(|m| !m.trim().is_empty()) else { continue };
         let piece = *ap.matricules_lus_dans.get(&a.nir().cloned()).ok_or_else(|| {
-            erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'aperçu de l'import donne un matricule à une fiche neuve sans dire la pièce qui le donne.")
+            erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("L'aperçu de l'import donne un matricule à une fiche neuve sans dire la pièce qui le donne."))
         })?;
         demandes.push(Demande { qui: Qui::Neuve(k, nom_de_la_neuve(ap, a)?), matricule: m, piece, empeche: None });
     }
@@ -447,7 +447,7 @@ pub(crate) fn prevoir(ctx: &Contexte, ap: &crate::import::Apercu, departs: &Depa
 /// Le nom que l'apercu `ap` donne a la fiche neuve `a` d'un salarie : toute fiche de salarie a creer y a sa place.
 fn nom_de_la_neuve(ap: &crate::import::Apercu, a: &crate::import::ACreer) -> R<String> {
     a.rang.and_then(|i| ap.reponse.salaries.get(i)).map(|f| f.libelle.clone()).ok_or_else(|| {
-        erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une fiche de salarié à créer n'a pas sa place dans l'aperçu de l'import.")
+        erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une fiche de salarié à créer n'a pas sa place dans l'aperçu de l'import."))
     })
 }
 
@@ -483,7 +483,7 @@ impl Matricules {
                 continue;
             };
             let k = (0..self.neuves.len()).find(|&k| !vues[k] && self.neuves[k].nir == nir).ok_or_else(|| {
-                erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'import crée une fiche de salarié dont il n'a pas décidé le matricule.")
+                erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("L'import crée une fiche de salarié dont il n'a pas décidé le matricule."))
             })?;
             vues[k] = true;
             let n = &self.neuves[k];
@@ -579,7 +579,7 @@ impl Matricules {
         for c in &self.changes {
             // `prevoir` a lu le meme fichier dans le meme geste, et rien ne l'ecrit entre les deux.
             let brute = fichier.fiches.get_mut(&c.salarie).ok_or_else(|| {
-                erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la fiche {} que l'import a lue n'est plus dans le fichier des salariés.", c.salarie))
+                erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La fiche {} que l'import a lue n'est plus dans le fichier des salariés."), c.salarie))
             })?;
             brute.changer(ChangementSalarie::CodeSalarie(Some(c.matricule.clone())), None, false, Some(note), None);
             brute.matricule_d_office = c.d_office.then(|| c.matricule.clone());

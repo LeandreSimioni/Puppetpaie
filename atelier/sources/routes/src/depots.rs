@@ -912,7 +912,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
                 .texte()
                 .strip_prefix(&format!("{}{}", SorteDePieceProduite::Dpae.prefixe(), etiq))
                 .and_then(|r| r.strip_suffix(".txt"))
-                .ok_or_else(|| socle::echec::a_la_cle("Défaut du logiciel : une DPAE du mois ne porte pas son nom.", "fichier", &nom).reclasser(Classe::DefautDuLogiciel))?
+                .ok_or_else(|| socle::echec::a_la_cle(socle::du_logiciel!("Une DPAE du mois ne porte pas son nom."), "fichier", &nom).reclasser(Classe::DefautDuLogiciel))?
                 .to_string();
             f = Some(choisi);
         } else if partiel && marque.is_empty() {

@@ -15,7 +15,7 @@ pub fn sauver_avant(chemin: &Path) -> R<()> {
     }
     let io = |e: std::io::Error| socle::echec::du_disque(chemin, &e);
     let Some(parent) = chemin.parent() else {
-        return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le fichier à copier n'a pas de dossier."));
+        return Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Le fichier à copier n'a pas de dossier.")));
     };
     let dossier = parent.join("avant");
     std::fs::create_dir_all(&dossier).map_err(io)?;

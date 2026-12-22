@@ -196,7 +196,50 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<Lache
             }
         }
     }
-    rendu
+    noter_les_fautes_dites_a_leur_place(racine, nom, debut_ms, rendu.refus().map(|r| r.phrase.as_str()));
+    match rendu.refus().is_some_and(|r| socle::echec::dit_le_logiciel(&r.phrase)) {
+        true => rendu.refus_suivi_de(ce_que_sait_l_editeur(racine)),
+        false => rendu,
+    }
+}
+
+/// La route pendant laquelle une faute du logiciel s'est dite a sa place : ce que son incident porte.
+#[derive(serde::Serialize)]
+struct FauteALaPlace {
+    route: Route,
+}
+
+/// LES FAUTES DU LOGICIEL QU'UNE ROUTE A DITES A LEUR PLACE, dans sa reponse (la ligne d'un mois, une rubrique), sans se
+/// refuser : chacune se note comme un incident, a l'endroit du code ou elle est nee, et part comme les autres ; la personne
+/// lit qu'elle n'a rien a corriger, l'editeur doit donc le savoir. Celle qui a refuse la route (`refusee`) l'est deja.
+fn noter_les_fautes_dites_a_leur_place(racine: &Path, nom: Route, debut_ms: u64, refusee: Option<&str>) {
+    let mut neuve = false;
+    for f in socle::echec::fautes_du_logiciel_depuis(debut_ms) {
+        if refusee.is_some_and(|r| r.contains(&f.message)) {
+            continue;
+        }
+        let classe = match f.classe {
+            socle::echec::ClasseNotee::Classe(c) => Some(c),
+            socle::echec::ClasseNotee::Ordinaire | socle::echec::ClasseNotee::Panique => None,
+        };
+        let nature = Some(compagnie::incidents::LOGICIEL);
+        match routes::marche(|| compagnie::incidents::depuis_exception(racine, classe, &f.message, nature, &f.ou, FauteALaPlace { route: nom }, None)) {
+            Ok(n) => neuve |= n.is_some_and(|n| n.neuve),
+            Err(e) => compagnie::diagnostic::noter_moteur(&format!("Une faute du logiciel vue dans {} ne se note pas au journal des incidents : {}", nom, e.phrase)),
+        }
+    }
+    if neuve {
+        incidents_en_fond(racine);
+    }
+}
+
+/// CE QUE L'EDITEUR SAIT D'UNE FAUTE DU LOGICIEL qui refuse une route : son incident part de lui-meme quand l'envoi est
+/// coche (« Ce qui part chez l'éditeur ») ; coupe, ou son reglage illisible, c'est a la personne de le dire.
+fn ce_que_sait_l_editeur(racine: &Path) -> &'static str {
+    match compagnie::incidents::lire_config(racine).map(|c| c.envoi_lu()) {
+        Ok(Some(true)) => "L'éditeur est prévenu.",
+        Ok(Some(false) | None) | Err(_) => "L'éditeur ne le sait pas : l'envoi des incidents est coupé. Dites-le-lui par « Un problème, une idée ? ».",
+    }
 }
 
 /// UNE ROUTE DE L'INSTALLATION (`routes::accueil` : l'accueil des compagnies), servie sans compagnie : l'installation est

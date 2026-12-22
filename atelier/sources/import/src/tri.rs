@@ -502,7 +502,7 @@ fn lire_pdf(f: &mut Fichier, contrats: &[documents::contrat_ecrit::TitreDeContra
             .to_string();
             f.raison = Some(match r.classe {
                 fabrique_pdf::Classe::PieceIllisible | fabrique_pdf::Classe::ACorriger => format!("PDF que la fabrique n'ouvre pas : {}", cause),
-                fabrique_pdf::Classe::DefautDuLogiciel => format!("PDF que la fabrique n'ouvre pas, par un défaut du logiciel à signaler au développeur : {}", cause),
+                fabrique_pdf::Classe::DefautDuLogiciel => format!("PDF que la fabrique n'ouvre pas, par un défaut du logiciel : {}", cause),
             });
             return;
         }

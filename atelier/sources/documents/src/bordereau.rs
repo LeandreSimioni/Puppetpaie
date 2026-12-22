@@ -94,7 +94,7 @@ fn date_table(texte: &str) -> R<Option<Jour>> {
     match Zone::lue(texte, format::AaaaMmJj).valeur() {
         Ok(jour) => Ok(Some(jour)),
         Err(DateMalEcrite::Illisible(morceau)) => {
-            Err(socle::echec::a_la_cle("La table des cotisations livrée avec le logiciel porte une date illisible : le signaler au développeur.", "date", &morceau))
+            Err(socle::echec::a_la_cle(socle::du_logiciel!("La table des cotisations livrée avec le logiciel porte une date illisible."), "date", &morceau))
         }
         Err(DateMalEcrite::Impossible(phrase)) => Err(refus(phrase)),
     }
@@ -169,7 +169,7 @@ fn lire(texte: &str) -> R<Table> {
         Some(sans_bom) => sans_bom,
         None => texte,
     };
-    let fautive = |detail: &str| socle::echec::a_la_cle("La table des cotisations livrée avec le logiciel ne se lit pas : le signaler au développeur.", "colonne", detail);
+    let fautive = |detail: &str| socle::echec::a_la_cle(socle::du_logiciel!("La table des cotisations livrée avec le logiciel ne se lit pas."), "colonne", detail);
     let mut recs = enregistrements(texte).into_iter();
     let entete = recs.next().ok_or_else(|| fautive("la table est vide"))?;
     let col = |nom: &str| entete.iter().position(|c| c == nom).ok_or_else(|| fautive(nom));
@@ -188,7 +188,7 @@ fn lire(texte: &str) -> R<Table> {
         let ligne = Ligne {
             effet,
             fin: date_table(v(c_fin)?)?,
-            format: FormatDeCtp::lire(v(c_fmt)?.trim()).map_err(|e| socle::echec::a_la_cle("La table des cotisations livrée avec le logiciel ne se lit pas : le signaler au développeur.", "format", &e.phrase))?,
+            format: FormatDeCtp::lire(v(c_fmt)?.trim()).map_err(|e| socle::echec::a_la_cle(socle::du_logiciel!("La table des cotisations livrée avec le logiciel ne se lit pas."), "format", &e.phrase))?,
             plafonne: taux(v(c_pl)?)?,
             deplafonne: taux(v(c_dep)?)?,
             libelle: v(c_lib)?.to_string(),

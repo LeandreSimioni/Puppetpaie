@@ -58,6 +58,25 @@ macro_rules! refus {
     };
 }
 
+/// CE QUE DIT UNE FAUTE DU LOGICIEL a la personne, apres ce qui est arrive : la seule fin d'une telle phrase
+/// (`du_logiciel!`, `echec::DU_LOGICIEL`). Que l'editeur soit prevenu ne s'y dit pas : seule la fenetre, qui note
+/// l'incident et le fait partir, le sait et l'ajoute (`moteur::interface::api`).
+#[macro_export]
+macro_rules! fin_du_logiciel {
+    () => {
+        "Cela vient du logiciel, vous n'avez rien à corriger."
+    };
+}
+
+/// LA PHRASE D'UNE FAUTE DU LOGICIEL : ce qui est arrive (`$dit`, une phrase entiere), et sa fin (`fin_du_logiciel!`).
+/// C'est un texte constant : il se compose par `format!` comme tout autre.
+#[macro_export]
+macro_rules! du_logiciel {
+    ($dit:literal) => {
+        concat!($dit, " ", $crate::fin_du_logiciel!())
+    };
+}
+
 /// Ecrit une ligne sur la sortie standard (`au_terminal`).
 #[macro_export]
 macro_rules! dire {

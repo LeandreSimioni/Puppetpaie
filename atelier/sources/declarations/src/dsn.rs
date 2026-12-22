@@ -112,7 +112,7 @@ impl Fichier {
     pub fn norme(&self) -> R<&crate::norme::Norme> {
         self.norme.as_ref().ok_or_else(|| {
             socle::echec::a_la_cle(
-                "Une DSN s'écrit sans version de la norme : les rubriques qu'elle admet ne se décident pas. Le signaler au développeur.",
+                socle::du_logiciel!("Une DSN s'écrit sans version de la norme : les rubriques qu'elle admet ne se décident pas."),
                 "S10.G00.00.006",
                 "Fichier::en_norme",
             )
@@ -907,7 +907,7 @@ const HEURES_EN_PLUS: &str = "la reduction et la deduction des heures en plus (1
 fn org_de(pile: &Pile, code: CodeCotisation81, pour: &str) -> R<IdentifiantDOrganisme> {
     pile.cotisations_dsn.iter().find(|c| c.code81 == Some(code)).and_then(|c| c.org.clone()).ok_or_else(|| {
         socle::echec::a_la_cle(
-            "Le barème de l'année ne nomme pas l'organisme d'une cotisation que la DSN déclare : le signaler au développeur.",
+            socle::du_logiciel!("Le barème de l'année ne nomme pas l'organisme d'une cotisation que la DSN déclare."),
             "cotisations_dsn.org",
             format!(
                 "bareme {} : aucune cotisation {} (cotisations_dsn) ne nomme son organisme (S21.G00.81.002), chez qui se declare {}. Rien n'est ecrit.",
@@ -1255,7 +1255,7 @@ fn composants_79(p: &Paie, pile: &Pile, lignes: &[IdDeCotisation], cotisation: &
     }
     if out.is_empty() {
         return Err(refus!(
-            "{} : {} n'a aucune de ses lignes au barème de la paie : sa base 31 n'a aucun composant (S21.G00.79). C'est un défaut du barème : le signaler au développeur. Rien n'est écrit.",
+            socle::du_logiciel!("{} : {} n'a aucune de ses lignes au barème de la paie : sa base 31 n'a aucun composant (S21.G00.79). Rien n'est écrit."),
             qui_contrat(p),
             cotisation
         ));
@@ -1268,7 +1268,7 @@ fn composants_79(p: &Paie, pile: &Pile, lignes: &[IdDeCotisation], cotisation: &
 fn composants_de_la_base_31(c: &Cotisation) -> R<&[(TypeDeComposant, Montant)]> {
     if c.composants79.is_empty() {
         return Err(refus!(
-            "Une cotisation de prévoyance (S21.G00.81 {}) n'a aucun composant de base assujettie (S21.G00.79) sous sa base 31. C'est un défaut du logiciel : le signaler au développeur. Rien n'est écrit.",
+            socle::du_logiciel!("Une cotisation de prévoyance (S21.G00.81 {}) n'a aucun composant de base assujettie (S21.G00.79) sous sa base 31. Rien n'est écrit."),
             code_declare(c)?
         ));
     }
@@ -3187,8 +3187,8 @@ pub fn bases_et_cotisations(
     if retenue.is_some() {
         return Err(socle::echec::cle(
             format!(
-                "La paie de {} ne déclare aucune base 03 sans affiliation : sa retenue à la source (S21.G00.81 de type 077) \
-n'a pas où s'écrire. C'est un défaut du logiciel : le signaler au développeur. Rien n'est écrit.",
+                socle::du_logiciel!("La paie de {} ne déclare aucune base 03 sans affiliation : sa retenue à la source (S21.G00.81 de type 077) \
+n'a pas où s'écrire. Rien n'est écrit."),
                 qui_contrat(p)
             ),
             "S21.G00.81.001",
@@ -3198,8 +3198,8 @@ n'a pas où s'écrire. C'est un défaut du logiciel : le signaler au développeu
     if part_taxee.is_some() && !base_91_ecrite {
         return Err(socle::echec::cle(
             format!(
-                "La paie de {} ne déclare aucune base 03 sans affiliation : sa base de taxe sur les salaires au taux normal \
-(S21.G00.79 de type 91) n'a pas où s'écrire. C'est un défaut du logiciel : le signaler au développeur. Rien n'est écrit.",
+                socle::du_logiciel!("La paie de {} ne déclare aucune base 03 sans affiliation : sa base de taxe sur les salaires au taux normal \
+(S21.G00.79 de type 91) n'a pas où s'écrire. Rien n'est écrit."),
                 qui_contrat(p)
             ),
             "S21.G00.79.001",
@@ -4550,9 +4550,8 @@ fn valeur_ctp(somme: &HashMap<CleCtp, Montant>, ctp: &Ctp) -> R<(Montant, bool)>
         (Some(v), _) => Ok((*v, par_montant)),
         (None, CleCtp::Plafonnee(a)) => Err(refus_avec(
             format!(
-                "La table des CTP livrée avec le logiciel : le CTP {} sous le qualifiant {} (assiette plafonnée, cahier \
-technique 2026.1, p. 168) lit une assiette qui n'a pas de forme plafonnée. Aucune saisie de la compagnie ne le corrige : le \
-signaler au développeur. Rien n'est écrit.",
+                socle::du_logiciel!("La table des CTP livrée avec le logiciel : le CTP {} sous le qualifiant {} (assiette plafonnée, cahier \
+technique 2026.1, p. 168) lit une assiette qui n'a pas de forme plafonnée. Aucune saisie de la compagnie ne le corrige. Rien n'est écrit."),
                 ctp.code,
                 QUALIFIANT_PLAFONNEE
             ),
@@ -5497,7 +5496,7 @@ fn verifier_affiliations(texte: &str, citees: &[(usize, Option<NumeroContrat>, I
         }
     }
     let defaut = |detail: String| {
-        refus_avec("Une base de prévoyance cite une affiliation qui n'est pas la sienne : le signaler au développeur.", Lieu { detail: Some(detail), ..Lieu::default() })
+        refus_avec(socle::du_logiciel!("Une base de prévoyance cite une affiliation qui n'est pas la sienne."), Lieu { detail: Some(detail), ..Lieu::default() })
             .reclasser(socle::echec::Classe::DefautDuLogiciel)
     };
     for (contrat, id) in bases.iter().filter_map(|(c, a)| a.clone().map(|a| (c.clone(), a))) {
@@ -5527,7 +5526,7 @@ fn verifier_affiliations(texte: &str, citees: &[(usize, Option<NumeroContrat>, I
         }
     }
     if !doublons.is_empty() {
-        return Err(refus_avec("Le barème de l'année déclare deux fois une même affiliation de prévoyance : le signaler au développeur.", Lieu { detail: Some(format!(
+        return Err(refus_avec(socle::du_logiciel!("Le barème de l'année déclare deux fois une même affiliation de prévoyance."), Lieu { detail: Some(format!(
             "Affiliation(s) prevoyance declarees DEUX FOIS en base 31 pour un meme individu, meme periode et meme \
 signe : {} (S21.G00.78.001/SIG-23).\n  Ce n'est admis que sur un contrat de mission (S21.G00.40.007 = 03). Les \
 `cotisations_dsn` du bareme en declarent deux pour la meme affiliation.",
@@ -5543,7 +5542,7 @@ signe : {} (S21.G00.78.001/SIG-23).\n  Ce n'est admis que sur un contrat de miss
     if !manquantes.is_empty() {
         let mut dites: Vec<String> = bases.iter().map(|(_, a)| citee_par_la_base(a)).collect();
         dites.sort();
-        return Err(refus_avec("Le barème de l'année ne déclare pas la base de chaque affiliation de prévoyance : le signaler au développeur.", Lieu { detail: Some(format!(
+        return Err(refus_avec(socle::du_logiciel!("Le barème de l'année ne déclare pas la base de chaque affiliation de prévoyance."), Lieu { detail: Some(format!(
             "Affiliation(s) prevoyance sans base assujettie de code 31 : {} (S21.G00.78.001/CCH-13).\n  Le bloc 70 \
 declare {} affiliation(s) et le bareme ne donne de cotisation 31 que pour {}. La plate-forme refuse la declaration \
 entiere.\n  Une base 31 par affiliation, meme a 0.00, et sous chacune une et une seule cotisation 81 de code 059 \

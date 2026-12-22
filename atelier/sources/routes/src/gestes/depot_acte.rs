@@ -148,7 +148,7 @@ fn versions_du_signalement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, t
         let m = d.individus.get(c.individu).and_then(|i| i.code_salarie.as_ref()).ok_or_else(|| {
             erreur(
                 Classe::DefautDuLogiciel,
-                format!("Défaut du logiciel : le signalement cite le contrat {} sans le matricule de son salarié (S21.G00.30.019) : le signaler au développeur.", numero),
+                format!(socle::du_logiciel!("Le signalement cite le contrat {} sans le matricule de son salarié (S21.G00.30.019)."), numero),
             )
         })?;
         cites.push((m, numero));
@@ -190,7 +190,7 @@ impl MatriculesEcrits {
         match trace.nature {
             N::SignalementArret | N::SignalementReprise => {
                 let jour = trace.evenement().ok_or_else(|| {
-                    erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la trace d'un signalement d'arrêt ou de reprise ne dit pas son dernier jour travaillé (S21.G00.60.002) : le signaler au développeur.")
+                    erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("La trace d'un signalement d'arrêt ou de reprise ne dit pas son dernier jour travaillé (S21.G00.60.002)."))
                 })?;
                 Ok(MatriculesEcrits::DuJour(ctx.au(&jour)?))
             }
@@ -210,7 +210,7 @@ impl MatriculesEcrits {
             }
             N::Mensuelle | N::Substitution | N::SignalementDpae => Err(erreur(
                 Classe::DefautDuLogiciel,
-                format!("Défaut du logiciel : une déclaration de nature {} se dépose comme un signalement : le signaler au développeur.", trace.nature.code()),
+                format!(socle::du_logiciel!("Une déclaration de nature {} se dépose comme un signalement."), trace.nature.code()),
             )),
         }
     }
@@ -475,7 +475,7 @@ fn deposer<T>(
     let mut tapee: Option<Preuve> = None;
     // Le fichier designe avant la frappe du mot de passe : rien n'est parti entre-temps, il ne se refabrique pas.
     let mut designe: Option<PathBuf> = None;
-    let sans_suite = || erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la suite du dépôt est déjà faite.");
+    let sans_suite = || erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("La suite du dépôt est déjà faite."));
     // Ce que la marche d'apres les bilans a prepare, qui se suit comme ce que prepare un tour.
     let mut apres_les_bilans: Option<(PathBuf, Preparation)> = None;
     loop {
@@ -513,7 +513,7 @@ fn deposer<T>(
                 tapee = Some(crate::guichet::taper(&racine, &demande)?);
                 designe = Some(fichier);
             }
-            Preparation::ATaper { .. } => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le mot de passe tapé ne prouve pas l'acte.")),
+            Preparation::ATaper { .. } => return Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Le mot de passe tapé ne prouve pas l'acte."))),
             Preparation::ALaBoite(apres) => apres_les_bilans = Some((fichier, apres.finir(escalier, |e, _| Err(e))?)),
         }
     }
@@ -859,7 +859,7 @@ fn suivre_la_dpae<T>(escalier: &Escalier, fichier: PathBuf, postee: Postee, preu
         };
         // Les embauches que la copie agrafee declare ; sans elles, les demandes ne s'examinent pas, et la DPAE partie le dit.
         let Some(dpae) = fait.ligne.dpae() else {
-            let defaut = "Défaut du logiciel : le dépôt d'une DPAE n'a pas noté de DPAE.";
+            let defaut = socle::du_logiciel!("Le dépôt d'une DPAE n'a pas noté de DPAE.");
             noter_la_demande_restee(&racine, mode, None, fait.mois, defaut);
             fait.suites.push(format!("{} {}", DEMANDES_NON_EXAMINEES, defaut));
             return puis(Ok(ctx), &fichier, fait).map(Ensuite::Fait);

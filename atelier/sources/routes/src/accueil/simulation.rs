@@ -263,7 +263,7 @@ pub fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
 fn champ(nom: &'static str) -> R<crate::catalogue::Champ> {
     match ChargeSimulerUnePaie::CHARGE.champs.iter().find(|c| c.champ.nom == nom) {
         Some(c) => Ok(c.champ),
-        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la charge de simuler-une-paie n'a pas de champ {}.", nom))),
+        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La charge de simuler-une-paie n'a pas de champ {}."), nom))),
     }
 }
 
@@ -280,7 +280,7 @@ fn ce_qu_il_faut_y_mettre(cle: &str, ecrit: Option<&str>) -> R<String> {
         .champs
         .iter()
         .find(|c| c.champ.nom == cle)
-        .ok_or_else(|| socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la case {} de simuler-une-paie n'a pas de libellé.", cle)))?;
+        .ok_or_else(|| socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La case {} de simuler-une-paie n'a pas de libellé."), cle)))?;
     let negatif = ecrit.is_some_and(|x| x.starts_with('-') || x.starts_with('−'));
     let quoi = match &c.champ.forme {
         Forme::Nombre | Forme::Montant | Forme::Taux if negatif => "un nombre positif.",
@@ -546,7 +546,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
             QuantiteDeLigne::Services(x) => Services::comptes(n) >= *x,
             QuantiteDeLigne::Heures(x) => engagement::duree::MAXIMUM_QUOTIDIEN.fois(n) >= *x,
             autre => {
-                return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la simulation ne compte pas les jours d'une quantité {:?}.", autre)));
+                return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La simulation ne compte pas les jours d'une quantité {:?}."), autre)));
             }
         })
     };
@@ -707,7 +707,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
                 Ok(v) => Ok(v.paies),
                 Err(engagement::viser::RefusVisee::Refus(e) | engagement::viser::RefusVisee::Calcul(e)) => Err(e),
             },
-            None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la simulation n'a pas de carte.".to_string())),
+            None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("La simulation n'a pas de carte.").to_string())),
         },
     };
     let paies = match calcule {
@@ -716,7 +716,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         Err(e) => return Err(e),
     };
     let Some(p) = paies.into_iter().next() else {
-        return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le calcul de la simulation ne rend aucune paie.".to_string()));
+        return Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Le calcul de la simulation ne rend aucune paie.").to_string()));
     };
     Ok(IssueDeLaSimulation::Faite(Box::new(ce_que_dit_la_paie(&ctx, &p, l.taux_impot, c.en_clair)?)))
 }

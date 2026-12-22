@@ -1345,7 +1345,7 @@ enum FaitPar {
 /// L'échéancier livré, rangé dans le programme, lu une fois par processus.
 fn echeancier_base() -> socle::echec::R<std::sync::Arc<EcheancierBase>> {
     static CACHE: std::sync::OnceLock<std::sync::Arc<EcheancierBase>> = std::sync::OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/echeancier-base.json"), "L'échéancier livré avec le logiciel ne se lit pas : le signaler au développeur.", Ok)
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/echeancier-base.json"), socle::du_logiciel!("L'échéancier livré avec le logiciel ne se lit pas."), Ok)
         .map_err(|m| m.reclasser(Classe::Illisible))
 }
 

@@ -823,7 +823,7 @@ impl CaseARemplirVue {
         let mut dans = None;
         if let (Some(nom), Some(k)) = (nom, c.case) {
             let defaut = |k: &dyn std::fmt::Display| {
-                socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la case « {} » n'est pas dans la fiche {}.", k, nom))
+                socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La case « {} » n'est pas dans la fiche {}."), k, nom))
             };
             let champ = champs::champ(nom, k)?.ok_or_else(|| defaut(&k))?;
             let montre = champs::champ(nom, champ.a_l_ecran())?.ok_or_else(|| defaut(&k))?;

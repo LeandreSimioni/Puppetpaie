@@ -902,7 +902,7 @@ impl Fiche {
 
     /// La fiche telle que le catalogue l'ecrit. Un exemple qui n'est pas une charge est un defaut du logiciel.
     pub fn ecrite(&self) -> R<FicheEcrite> {
-        let exemple = socle::forme::lire_texte(self.exemple, "Défaut du logiciel : l'exemple d'une route n'est pas une charge.")
+        let exemple = socle::forme::lire_texte(self.exemple, socle::du_logiciel!("L'exemple d'une route n'est pas une charge."))
             .map_err(|m| m.reclasser(Classe::DefautDuLogiciel))?;
         Ok(FicheEcrite {
             nom: self.nom(),

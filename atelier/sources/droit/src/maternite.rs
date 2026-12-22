@@ -108,7 +108,7 @@ forme_notee! {
 /// LA SEULE LECTURE DE `maternite-intermittents.json` : sa forme.
 pub fn maternite() -> R<Arc<Maternite>> {
     static CACHE: OnceLock<Arc<Maternite>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/maternite-intermittents.json"), "La table livrée de l'indemnité de maternité ne se lit pas : le signaler au développeur.", Ok)
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/maternite-intermittents.json"), socle::du_logiciel!("La table livrée de l'indemnité de maternité ne se lit pas."), Ok)
 }
 
 /// LA PERIODE D'OUVERTURE dont une condition se compte : la courte (R. 313-3, 1°) ou la longue (R. 313-7).
@@ -321,7 +321,7 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
         false => None,
     };
     let douze = plafond.fois(t.maximum.plafonds_mensuels);
-    let maximum = (douze - douze.fois_taux(abattement)).par_jour(t.diviseur.jours).ok_or_else(|| socle::refus!("La table livrée de l'indemnité de maternité dit un diviseur nul : le signaler au développeur."))?;
+    let maximum = (douze - douze.fois_taux(abattement)).par_jour(t.diviseur.jours).ok_or_else(|| socle::refus!(socle::du_logiciel!("La table livrée de l'indemnité de maternité dit un diviseur nul.")))?;
     let minimum = minimum(t, debut, paies)?;
     let indemnite = par_jour.map(|g| {
         let borne = g.min(maximum);

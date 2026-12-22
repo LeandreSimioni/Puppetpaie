@@ -19,7 +19,7 @@ pub const A_COMPLETER: &str = "A COMPLETER";
 pub fn de<P: FicheSaisie, T: Serialize + ?Sized>(t: &T) -> R<(P, Vec<FauteDeCase>)> {
     match socle::ecriture::en_objet(t) {
         Some(o) => P::lire_cases(&o),
-        None => Err(socle::echec::refus(format!("La fiche {} que l'import compose ne s'écrit pas en objet : le signaler au développeur.", P::NOM))),
+        None => Err(socle::echec::refus(format!(socle::du_logiciel!("La fiche {} que l'import compose ne s'écrit pas en objet."), P::NOM))),
     }
 }
 
@@ -134,5 +134,5 @@ impl FicheProposee {
 
 /// Deux fiches proposees de sortes differentes, qu'on voulait reunir : une faute du logiciel, qui se dit.
 pub fn deux_sortes(a: NomDeFiche, b: NomDeFiche) -> socle::echec::Echec {
-    socle::echec::refus(format!("L'import réunit une fiche {} et une fiche {} : le signaler au développeur.", a, b))
+    socle::echec::refus(format!(socle::du_logiciel!("L'import réunit une fiche {} et une fiche {}."), a, b))
 }

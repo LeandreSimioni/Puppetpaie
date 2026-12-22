@@ -184,7 +184,7 @@ pub fn bareme_du_statut(mut bar: Pile, statut: Statut) -> R<Pile> {
 
     let Some(section) = bar.par_statut.get(&statut).cloned() else {
         return Err(refus(
-            format!("Le barème {} ne sait pas payer ce statut : le signaler au développeur.", annee(&bar)),
+            format!(socle::du_logiciel!("Le barème {} ne sait pas payer ce statut."), annee(&bar)),
             format!(
                 "Statut '{}' : le bareme {} ne sait pas le calculer.\n  \
 Il decrit les statuts {}. L'abattement de 30 % sur les taux \
@@ -250,7 +250,7 @@ pub fn bareme_de_la_nature(bar: Pile, nat: &Nature) -> R<Pile> {
     let nom = section.population();
     let Some(sec) = bar.par_nature.get(&section).cloned() else {
         return Err(refus(
-            format!("Le barème {} ne sait pas payer cette nature de contrat : le signaler au développeur.", annee(&bar)),
+            format!(socle::du_logiciel!("Le barème {} ne sait pas payer cette nature de contrat."), annee(&bar)),
             format!(
                 "Contrat de nature '{}' : le bareme {} n'a pas de section \
 par_nature['{}'].\n  \
@@ -351,7 +351,7 @@ pub fn bareme_cpf_cdd(mut bar: Pile, nat: &Nature, cpf_cdd: bool) -> R<Pile> {
     };
     let Some(sec) = nat.bareme().and_then(|n| bar.par_nature.get(&n)).and_then(|n| n.cpf_cdd.clone()) else {
         return Err(refus(
-            format!("Le barème {} ne porte pas la contribution formation d'un CDD : le signaler au développeur.", annee(&bar)),
+            format!(socle::du_logiciel!("Le barème {} ne porte pas la contribution formation d'un CDD."), annee(&bar)),
             format!(
                 "Contrat de nature '{}' : il ouvre la contribution CPF-CDD (code du travail L. 6331-6), et le bareme {} n'a pas de \
 section par_nature['{}'].cpf_cdd qui dise son taux et sa cotisation. Rien n'est calcule.",
@@ -361,7 +361,7 @@ section par_nature['{}'].cpf_cdd qui dise son taux et sa cotisation. Rien n'est 
             ),
         ));
     };
-    let incomplet = |cle: &str, lu: &str| socle::echec::a_la_cle("Le barème de l'année est incomplet : le signaler au développeur.", cle, lu);
+    let incomplet = |cle: &str, lu: &str| socle::echec::a_la_cle(socle::du_logiciel!("Le barème de l'année est incomplet."), cle, lu);
     let r = bar
         .rubriques_bulletin
         .iter_mut()
@@ -392,7 +392,7 @@ pub fn bareme_majoration_chomage(mut bar: Pile, due: bool) -> R<Pile> {
         return Ok(bar);
     }
     let r = bar.rubriques_bulletin.iter_mut().find(|r| r.id == sec.rubrique).ok_or_else(|| {
-        socle::echec::a_la_cle("Le barème de l'année est incomplet : le signaler au développeur.", "majoration_chomage_cddu.rubrique", &sec.rubrique)
+        socle::echec::a_la_cle(socle::du_logiciel!("Le barème de l'année est incomplet."), "majoration_chomage_cddu.rubrique", &sec.rubrique)
     })?;
     let avant = r.taux_pat.ok_or_else(|| socle::fichiers::absent("taux_pat"))?.0;
     r.taux_pat = Some(TauxDate(courte(avant - sec.taux)));
@@ -414,7 +414,7 @@ pub fn bareme_chomage_hors_des_annexes(mut bar: Pile, hors_des_annexes: bool) ->
     let Some(sec) = bar.chomage_hors_des_annexes.clone() else {
         return Err(refus(
             format!(
-                "Le barème {} ne sait pas payer le CDD d'usage d'un technicien que la liste de l'annexe 8 de la convention ne nomme pas : le signaler au développeur.",
+                socle::du_logiciel!("Le barème {} ne sait pas payer le CDD d'usage d'un technicien que la liste de l'annexe 8 de la convention ne nomme pas."),
                 annee(&bar)
             ),
             format!(
@@ -468,7 +468,7 @@ pub fn bareme_taxe_apprentissage(mut bar: Pile, ent: &ChampsEntreprise, fin: Opt
     bar.rubriques_bulletin.retain(|r| r.taxe_apprentissage != Some(true));
     if bar.rubriques_bulletin.len() == avant {
         return Err(refus(
-            format!("Le barème {} ne sait pas retirer la taxe d'apprentissage du bulletin : le signaler au développeur.", annee(&bar)),
+            format!(socle::du_logiciel!("Le barème {} ne sait pas retirer la taxe d'apprentissage du bulletin."), annee(&bar)),
             format!(
                 "La fiche Employeur dit la compagnie non assujettie a la taxe d'apprentissage pour {} (motif MNATA), et le bareme {} n'a aucune ligne marquee \"taxe_apprentissage\": true : le moteur ne sait pas quelle ligne retirer du bulletin. Marquer la ligne de la taxe dans le bareme. Rien n'est calcule.",
                 fin.mois_civil().mm_aaaa(),
@@ -499,7 +499,7 @@ pub fn bareme_taxe_apprentissage_en_zone(mut bar: Pile, ent: &ChampsEntreprise, 
     }
     let Some(zone) = bar.taxe_apprentissage_alsace_moselle.clone() else {
         return Err(refus(
-            "Le barème de l'année ne porte pas le taux de la taxe d'apprentissage d'Alsace-Moselle : le signaler au développeur.",
+            socle::du_logiciel!("Le barème de l'année ne porte pas le taux de la taxe d'apprentissage d'Alsace-Moselle."),
             format!(
                 "Bareme {} : le salarie travaille dans un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle, et le \
 bareme ne porte pas le taux de la taxe d'apprentissage de ces departements (`taxe_apprentissage_alsace_moselle`, C. trav. \
@@ -932,7 +932,7 @@ pub fn bareme_prevoyance(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuC
     }
     if !posee {
         return Err(refus(
-            format!("Le barème {} ne porte pas la prévoyance d'un permanent : le signaler au développeur.", annee(&bar)),
+            format!(socle::du_logiciel!("Le barème {} ne porte pas la prévoyance d'un permanent."), annee(&bar)),
             format!(
                 "Le bareme {} n'a pas de rubrique `prevoyance` pour un permanent. \
 Elle doit exister, meme sans taux : c'est elle que la convention \
@@ -1008,7 +1008,7 @@ pub fn bareme_caisse_conges(bar: Pile, avant_la_nature: Option<&AvantLaNature>, 
     let sec = bar.par_caisse_conges.as_ref().map(|p| if affilie { p.affilie.clone() } else { p.non_affilie.clone() });
     let Some(sec) = sec else {
         return Err(refus(
-            format!("Le barème {} ne sait pas payer ce contrat avec les Congés Spectacles : le signaler au développeur.", annee(&bar)),
+            format!(socle::du_logiciel!("Le barème {} ne sait pas payer ce contrat avec les Congés Spectacles."), annee(&bar)),
             format!(
                 "Contrat de nature '{}' {} la caisse des Conges Spectacles, et le bareme {} n'a pas de section \
 par_caisse_conges['{}']. Le payer comme sa nature le decrit donnerait {}. Refus.",
@@ -1054,7 +1054,7 @@ par_caisse_conges['{}']. Le payer comme sa nature le decrit donnerait {}. Refus.
         }
         let i = rang(d_avant, id).ok_or_else(|| {
             socle::echec::a_la_cle(
-                "Le barème de l'année est incomplet : le signaler au développeur.",
+                socle::du_logiciel!("Le barème de l'année est incomplet."),
                 &format!("par_caisse_conges.{}", cle),
                 format!("reprend la rubrique {} du corps du bareme {}, qui ne la porte pas", id, annee(&out)),
             )
@@ -1071,7 +1071,7 @@ par_caisse_conges['{}']. Le payer comme sa nature le decrit donnerait {}. Refus.
         let reprises: Vec<&CotisationDsn> = c_avant.iter().filter(|c| c.code81 == Some(*code)).collect();
         if reprises.is_empty() {
             return Err(refus(
-                "Le barème de l'année est incomplet : le signaler au développeur.",
+                socle::du_logiciel!("Le barème de l'année est incomplet."),
                 format!(
                     "par_caisse_conges['{}'] reprend la cotisation DSN {} du corps du bareme {}, qui ne la porte pas.",
                     cle,
@@ -1099,7 +1099,7 @@ pub fn libelle_convention(idcc: &crate::fiche::Idcc, jour: &Jour) -> R<String> {
     let pile = crate::contexte::socle_livre_au(jour)??;
     match pile.par_convention.get(idcc).map(|c| c.libelle.clone()).filter(|l| !l.trim().is_empty()) {
         Some(l) => Ok(l),
-        None => Err(socle::echec::a_la_cle(&format!("La convention collective « {} » n'est pas au catalogue du barème : le signaler au développeur.", idcc), "par_convention", "")),
+        None => Err(socle::echec::a_la_cle(&format!(socle::du_logiciel!("La convention collective « {} » n'est pas au catalogue du barème."), idcc), "par_convention", "")),
     }
 }
 
@@ -1762,7 +1762,7 @@ pub fn bareme_regime_local(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieD
     }
     let Some(rl) = bar.regime_local_alsace_moselle.clone() else {
         return Err(refus(
-            "Le barème de l'année ne porte pas le taux du régime local d'Alsace-Moselle : le signaler au développeur.",
+            socle::du_logiciel!("Le barème de l'année ne porte pas le taux du régime local d'Alsace-Moselle."),
             format!(
                 "Bareme {} : le salarie travaille en Alsace-Moselle, et le bareme \
 ne porte pas le taux du regime local (`regime_local_alsace_moselle`).",
@@ -1797,7 +1797,7 @@ pub fn bareme_non_resident(mut bar: Pile, sal: &SalarieDuContrat) -> R<Pile> {
     let statut = *sal.statut.exigee("statut")?;
     let Some(taux) = bar.non_residents.as_ref().and_then(|nr| nr.maladie.get(&statut).copied()) else {
         return Err(refus(
-            "Le barème de l'année ne porte pas la cotisation maladie d'un salarié domicilié hors de France : le signaler au développeur.",
+            socle::du_logiciel!("Le barème de l'année ne porte pas la cotisation maladie d'un salarié domicilié hors de France."),
             format!("Bareme {} : pas de taux `non_residents.maladie` pour le statut {statut:?}.", annee(&bar)),
         ));
     };
@@ -1805,7 +1805,7 @@ pub fn bareme_non_resident(mut bar: Pile, sal: &SalarieDuContrat) -> R<Pile> {
     bar.cotisations_dsn.retain(|c| c.base != Some(Assiette::Csg));
     let Some(maladie) = bar.rubriques_bulletin.iter_mut().find(|r| r.id == MALADIE) else {
         return Err(refus(
-            "Le barème de l'année ne porte pas la ligne maladie : le signaler au développeur.",
+            socle::du_logiciel!("Le barème de l'année ne porte pas la ligne maladie."),
             format!("Bareme {} : pas de rubrique `maladie` ou poser la part du salarie non resident.", annee(&bar)),
         ));
     };
@@ -1926,7 +1926,7 @@ pub fn repartition_t1(bar: &Pile, ent: &ChampsEntreprise, colonne: ColonneDeRepa
                 Some(t) => *t,
                 None => {
                     return Err(refus(
-                        "Le barème de l'année ne porte pas la répartition de la retraite complémentaire de cette convention : le signaler au développeur.",
+                        socle::du_logiciel!("Le barème de l'année ne porte pas la répartition de la retraite complémentaire de cette convention."),
                         format!(
                             "Bareme {} : la repartition de la retraite complementaire en \
 tranche 1 n'est pas relevee pour la convention {} ({}). Elle \
@@ -2057,14 +2057,14 @@ fn ajouter_cotisations(cots: &mut Vec<CotisationDsn>, ajouts: &[CotisationDsn], 
         };
         let apres = x.apres.take().ok_or_else(|| {
             socle::echec::a_la_cle(
-                "Le barème de l'année est incomplet : le signaler au développeur.",
+                socle::du_logiciel!("Le barème de l'année est incomplet."),
                 &format!("par_categorie.{}.cotisations_ajoutees.apres", nom),
                 cite,
             )
         })?;
         let i = cots.iter().rposition(|c| c.code81 == Some(apres) && c.base78 == a.base78).ok_or_else(|| {
             socle::echec::a_la_cle(
-                "Le barème de l'année est incomplet : une cotisation ajoutée ne se place pas au hasard. Le signaler au développeur.",
+                socle::du_logiciel!("Le barème de l'année est incomplet : une cotisation ajoutée ne se place pas au hasard."),
                 &format!("par_categorie.{}.cotisations_ajoutees", nom),
                 format!(
                     "bareme {} : la cotisation {} se place apres une cotisation {} sur la base {}, que la pile de bareme de ce contrat ne declare pas",
@@ -2087,7 +2087,7 @@ pub fn bareme_cadre(mut bar: Pile, sal: &SalarieDuContrat, nat: Option<&Nature>)
     let nom = if mensuelle { CADRE_PERMANENT } else { CADRE };
     let Some(mut sec) = bar.par_categorie.get(&nom).cloned() else {
         return Err(refus(
-            "Le barème de l'année ne sait pas payer un cadre : le signaler au développeur.",
+            socle::du_logiciel!("Le barème de l'année ne sait pas payer un cadre."),
             format!(
                 "Cadre (statut categoriel 01){} : le bareme {} n'a pas de section \
 par_categorie['{}']. Prevoyance, retraite et Apec d'un \
@@ -2179,7 +2179,7 @@ pub(crate) fn modifications_qui_nomment(pile: &Pile) -> R<()> {
     let verifier = |mods: Option<&BTreeMap<crate::code_cotisation::CleDeCotisationDsn, CotisationModifiee>>, cotisations: &[&CotisationDsn], ou: String| -> R<()> {
         match mods.into_iter().flatten().find(|(cle, _)| !cotisations.iter().any(|c| cle.nomme(c))) {
             Some((cle, _)) => Err(socle::echec::a_la_cle(
-                "Le barème de l'année modifie une cotisation de la DSN qu'il ne déclare pas : le signaler au développeur.",
+                socle::du_logiciel!("Le barème de l'année modifie une cotisation de la DSN qu'il ne déclare pas."),
                 &ou,
                 format!("bareme {} : la cotisation {} ne nomme aucune cotisation de la DSN du bareme", pile.annee, cle),
             )),
@@ -2224,7 +2224,7 @@ pub(crate) fn taux_des_composants(pile: &mut Pile) -> R<()> {
             let Some(composants) = &r.composants_encaisses else { continue };
             if r.taux_pat.is_some() {
                 return Err(socle::echec::a_la_cle(
-                    "Le barème livré compose mal une ligne : le signaler au développeur.",
+                    socle::du_logiciel!("Le barème livré compose mal une ligne."),
                     &format!("{}.{}", ou, r.id),
                     format!("bareme {} : la ligne ecrit son taux patronal et ses composants encaisses", annee),
                 ));

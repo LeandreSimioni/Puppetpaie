@@ -724,7 +724,7 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             tranches
                 .iter()
                 .find(|x| eff.is_none_or(|e| x.jusqu_a.is_none_or(|j| e <= j)))
-                .ok_or_else(|| socle::echec::cle("Le barème de l'année est incomplet : le signaler au développeur.", "tranches").reclasser(Classe::DefautDuLogiciel))
+                .ok_or_else(|| socle::echec::cle(socle::du_logiciel!("Le barème de l'année est incomplet."), "tranches").reclasser(Classe::DefautDuLogiciel))
                 .map(|x| x.taux)
         };
         let taux_p = match masse_permanents.est_nul() {

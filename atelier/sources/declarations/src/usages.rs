@@ -148,7 +148,7 @@ pub fn table_de(norme: &Norme) -> R<Arc<Table>> {
         TableDesUsages::P26V01 => (&P26V01, include_str!("../../../../logiciel/donnees/usages-dsn-base.json")),
         TableDesUsages::P27V01 => (&P27V01, include_str!("../../../../logiciel/donnees/usages-dsn-p27v01-base.json")),
     };
-    socle::forme::livree(cache, texte, "Le tableau des usages de la norme DSN livré avec le logiciel ne se lit pas : le signaler au développeur.", Ok)
+    socle::forme::livree(cache, texte, socle::du_logiciel!("Le tableau des usages de la norme DSN livré avec le logiciel ne se lit pas."), Ok)
 }
 
 /// La rubrique est-elle au tableau des usages de cette version, quelle que soit la nature ?

@@ -729,7 +729,7 @@ struct LigneDetaillee {
 /// une fois par processus.
 fn ecrite() -> R<std::sync::Arc<TableEcrite>> {
     static CACHE: std::sync::OnceLock<std::sync::Arc<TableEcrite>> = std::sync::OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/bulletins-lecture-base.json"), "La table de lecture des bulletins ne se lit pas : le signaler au développeur.", Ok)
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/bulletins-lecture-base.json"), socle::du_logiciel!("La table de lecture des bulletins ne se lit pas."), Ok)
 }
 
 /// LES TEXTES DE LA TABLE LIVREE, tels qu'ecrits : ses notes, ses libelles, ses signatures, les rubriques de ses lignes

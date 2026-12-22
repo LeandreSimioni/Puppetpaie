@@ -786,7 +786,7 @@ pub(crate) fn ce_que_le_changement_entraine(ctx: &Contexte, compagnie: &engageme
         .as_ref()
         .and_then(|x| x.saisie.as_ref())
         .and_then(|s| s.carte.debut_lu())
-        .ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'engagement revalidé n'a pas sa saisie."))?;
+        .ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("L'engagement revalidé n'a pas sa saisie.")))?;
 
     let mut m = crate::etapes::Moteur::nouveau(ctx, compagnie);
     let mut out = Vec::new();
@@ -795,7 +795,7 @@ pub(crate) fn ce_que_le_changement_entraine(ctx: &Contexte, compagnie: &engageme
             ARefaire::Avenant { .. } => out.push(UN_AVENANT.to_string()),
             ARefaire::Contrat { .. } => out.push(LE_CONTRAT_A_REFAIRE.to_string()),
             ARefaire::Dpae { debut_declare, .. } => {
-                let avant = debut_declare.ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la DPAE partie n'a pas sa date d'embauche."))?;
+                let avant = debut_declare.ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("La DPAE partie n'a pas sa date d'embauche.")))?;
                 let (rien_a_refaire, phrase) = crate::regularisation::dpae_d_une_date_changee(avant, presente)?;
                 if !rien_a_refaire {
                     out.push(phrase);

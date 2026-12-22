@@ -748,7 +748,7 @@ fn de_nom(nom: &str) -> String {
 fn libelle_de_la_charge(cle: &'static str) -> R<&'static str> {
     match ChargePoser::CHARGE.champs.iter().find(|c| c.champ.nom == cle) {
         Some(c) => Ok(c.champ.libelle.texte()),
-        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la charge de coffre-poser n'a pas de champ {}.", cle))),
+        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La charge de coffre-poser n'a pas de champ {}."), cle))),
     }
 }
 
@@ -1028,7 +1028,7 @@ pub(crate) fn identifiants(racine: &Path) -> R<(Application, String)> {
             ..erreur(Classe::Google, "L'application Google du logiciel n'est pas renseignée : elle est livrée avec chaque version publiée ; une copie de travail du dépôt ne l'a pas. Sinon, la compagnie peut poser sa propre application Google.")
         });
     }
-    let a: ApplicationEcrite = socle::forme::lire_fichier(&livre, "L'application Google livrée avec le logiciel ne se lit pas : le signaler au développeur.").map_err(|e| e.reclasser(Classe::Google))?;
+    let a: ApplicationEcrite = socle::forme::lire_fichier(&livre, socle::du_logiciel!("L'application Google livrée avec le logiciel ne se lit pas.")).map_err(|e| e.reclasser(Classe::Google))?;
     Ok((Application { client_id: a.client_id, client_secret: a.client_secret }, "le logiciel".into()))
 }
 

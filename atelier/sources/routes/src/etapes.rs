@@ -930,7 +930,7 @@ impl Point {
             });
         }
         // Un engagement valide dit son premier mois : celui ou se depose sa DPAE, ou se fait signer son contrat.
-        let premier = || p.contrat.premier_mois().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un engagement valide ne dit pas son premier mois."));
+        let premier = || p.contrat.premier_mois().ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Un engagement valide ne dit pas son premier mois.")));
         // LA DPAE A DEPOSER est celle que dit la liste des DPAE a faire (`Moteur::embauches_a_declarer`, `a_declarer`).
         let d = &p.etats.dpae;
         let dpae = match debut {
@@ -2350,7 +2350,7 @@ impl<'a> Moteur<'a> {
         let vue = engagement::saisie::VueDuMois { engagements: siens, ..lue.clone() };
         match engagement::lue_sans_paie(self.ctx, self.compagnie, &vue, rien_n_attend) {
             Ok(mut p) if rang < p.len() => Ok(Ok(p.swap_remove(rang))),
-            Ok(_) => Ok(Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un engagement du mois n'a pas sa paie dans la saisie de son salarié."))),
+            Ok(_) => Ok(Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Un engagement du mois n'a pas sa paie dans la saisie de son salarié.")))),
             Err(e) if e.vient_du_disque() => Err(e),
             Err(e) => Ok(Err(e)),
         }
@@ -2460,7 +2460,7 @@ impl<'a> Moteur<'a> {
             let c = &v.carte;
             // Un contrat fini a son debut et sa fin (`engagement::etats::cartes_de_l_ecran`) : sans eux, c'est un defaut.
             let borne = |quoi: &str| {
-                erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : le contrat fini n° {} de {} ne dit pas {}.", v.numero, self.ctx.nomme(&v.salarie), quoi))
+                erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Le contrat fini n° {} de {} ne dit pas {}."), v.numero, self.ctx.nomme(&v.salarie), quoi))
             };
             let debut = c.debut.ok_or_else(|| borne("son premier jour"))?;
             let fin = c.fin.ok_or_else(|| borne("son dernier jour"))?;
@@ -2619,7 +2619,7 @@ impl<'a> Moteur<'a> {
             // engagements dans le meme ordre), ou le refus de sa lecture ; ne pas la trouver est un defaut du logiciel.
             let p = match s.paies.get(j) {
                 Some(Some(p)) => p.as_ref().map_err(Clone::clone)?,
-                _ => return Err(erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : l'engagement de {} n'a pas sa paie dans la saisie du mois.", engagement::etats::qui_de(self.ctx, e.objet())))),
+                _ => return Err(erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("L'engagement de {} n'a pas sa paie dans la saisie du mois."), engagement::etats::qui_de(self.ctx, e.objet())))),
             };
             let cle = p.salarie.id.clone();
             // CE QUI EST A REFAIRE : le present compare a la version sur laquelle chaque envoi est parti.
@@ -2787,7 +2787,7 @@ impl<'a> Moteur<'a> {
     /// est parti. L'engagement se lit tel que sa saisie l'ecrit (`Objet::vue`).
     fn ligne_a_completer(&mut self, lu: Mois, o: &engagement::stock::Objet, manque: &str, departs: &engagement::departs::Departs) -> R<Vue> {
         let Some(e) = o.vue(lu, &self.ctx.lu.catalogues)? else {
-            return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un engagement du mois ne se lit pas dans ce mois."));
+            return Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Un engagement du mois ne se lit pas dans ce mois.")));
         };
         let cle = e.salarie.clone();
         // Un salarie qu'aucune fiche ne porte se nomme par sa cle.
@@ -2922,7 +2922,7 @@ impl<'a> Moteur<'a> {
             a_part: Some(socle::echec::Lieu { fichier: Some(envois::journal::DEPOTS), cle: Some("ordre".to_string()), ..Default::default() }.into()),
             ..erreur(
                 Classe::Illisible,
-                format!("Un dépôt réel de la DSN de {} ne porte pas son ordre (S20.G00.05.004) dans le journal des envois : le rang d'un annule-et-remplace ne se devine pas ; le signaler au développeur.", mois),
+                format!(socle::du_logiciel!("Un dépôt réel de la DSN de {} ne porte pas son ordre (S20.G00.05.004) dans le journal des envois : le rang d'un annule-et-remplace ne se devine pas."), mois),
             )
         };
         l.dsn().and_then(|e| e.detail.ordre).ok_or_else(refus)
@@ -2942,7 +2942,7 @@ impl<'a> Moteur<'a> {
             let Some(t) = l.dsn().and_then(|e| e.detail.type_declaration) else {
                 return Err(Echec {
                     a_part: Some(socle::echec::Lieu { fichier: Some(envois::journal::DEPOTS), cle: Some("type_declaration".to_string()), ..Default::default() }.into()),
-                    ..erreur(Classe::Illisible, format!("Un dépôt réel de la DSN de {} ne dit pas son type (S20.G00.05.002) dans le journal des envois ; le signaler au développeur.", mois))
+                    ..erreur(Classe::Illisible, format!(socle::du_logiciel!("Un dépôt réel de la DSN de {} ne dit pas son type (S20.G00.05.002) dans le journal des envois."), mois))
                 });
             };
             if t != droit::type_declaration::TypeDeLaDeclaration::Annule {
@@ -3134,7 +3134,7 @@ impl<'a> Moteur<'a> {
             // La DPAE s'ecrit depuis des engagements valides : chacune de ses embauches a sa fiche et son contrat.
             let designee = |e: crate::depots::EmbaucheDuFichier| match (e.salarie, e.numero) {
                 (Some(salarie), Some(numero)) => Ok(EmbaucheDesignee { salarie, numero }),
-                _ => Err(erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : une embauche de la DPAE écrite ({}) n'a pas son engagement.", e.nom))),
+                _ => Err(erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Une embauche de la DPAE écrite ({}) n'a pas son engagement."), e.nom))),
             };
             charge.engagements = Some(a.embauches.into_iter().map(designee).collect::<R<Vec<_>>>()?);
         }
@@ -3403,7 +3403,7 @@ impl<'a> Moteur<'a> {
                     let mots = match (premier.min(), attentes.first()) {
                         (Some(jour), _) => AttenteDesDocuments::DesLe(jour).court(),
                         (None, Some(attente)) => attente.court(),
-                        (None, None) => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : des documents qui ne partent pas encore ne disent pas pourquoi.")),
+                        (None, None) => return Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Des documents qui ne partent pas encore ne disent pas pourquoi."))),
                     };
                     Groupe::de(EtatCase::EnAttente, Some(Compte::Nombre(n)), n.to_string(), mots, None, Some(envoyer_documents(le_mois, None, "Voir les documents…".into())))
                 }
@@ -3741,7 +3741,7 @@ impl<'a> Moteur<'a> {
 fn le_jour_de(t: Option<Jour>) -> R<String> {
     match t {
         Some(jour) => Ok(format!("le {}", jour.jj_mm_aaaa())),
-        None => Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un envoi parti ne dit pas quand.")),
+        None => Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Un envoi parti ne dit pas quand."))),
     }
 }
 
@@ -3789,7 +3789,7 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
     let debut_du_contrat = p.contrat.debut();
     // Un engagement valide dit son premier jour.
     let Some(debut) = p.bornes.map(|b| b.debut()) else {
-        return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un engagement valide ne dit pas son premier jour."));
+        return Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Un engagement valide ne dit pas son premier jour.")));
     };
     let debut_dit = debut.jj_mm_aaaa();
     let depuis = p.contrat.depuis();
@@ -3863,7 +3863,7 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
         PointDocuments::AEnvoyer => (EtatCase::AFaire, "Documents à envoyer".to_string(), route(envoyer_documents(mois, p.salarie.clone(), "Envoyer les documents…".into()))),
         // Le travail du mois n'est pas fini : rien ne part encore, mais la boite des documents se regarde.
         PointDocuments::PasEncore => {
-            let attente = o.attente.as_ref().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : des documents qui ne partent pas encore ne disent pas pourquoi."))?;
+            let attente = o.attente.as_ref().ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Des documents qui ne partent pas encore ne disent pas pourquoi.")))?;
             (EtatCase::EnAttente, format!("Ses documents {}", attente.ses_documents()), route(envoyer_documents(mois, p.salarie.clone(), "Voir les documents…".into())))
         }
         PointDocuments::Fait | PointDocuments::ACompleter | PointDocuments::AValider => (EtatCase::Fait, format!("Documents partis {}", le_jour_de(o.fait.map(InstantOuJour::jour))?), None),
@@ -4016,7 +4016,7 @@ fn choix_dpae(p: &Vue, mois: Mois) -> R<Choix> {
         let part = match (cochable, p.salarie.clone(), p.numero.clone()) {
             (false, _, _) => None,
             (true, Some(salarie), Some(numero)) => Some(EmbaucheDesignee { salarie, numero }),
-            (true, _, _) => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une embauche à cocher n'a pas sa fiche ou son contrat.")),
+            (true, _, _) => return Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une embauche à cocher n'a pas sa fiche ou son contrat."))),
         };
         Ok(Choix { cochable, cochee, grisee: !cochable && parti.is_none(), etat, couleur: etat.couleur(), phrase, part, parti: parti.clone() })
     };

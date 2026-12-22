@@ -185,7 +185,7 @@ pub struct DeLaSemaine {
 /// `validation` : celle sous laquelle la carte se calcule (`etats::EnValidation`) ; son engagement compte valide dans les
 /// autres mois (`etats::cartes_validees`).
 pub fn de_la_semaine(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, cartes: &[Carte], rang: RangDansLeMois, lignes: &[(&crate::LignePaie, &droit::catalogue::Rubrique)], mois: Mois) -> R<Option<DeLaSemaine>> {
-    let carte = rang.dans(cartes).ok_or_else(|| socle::refus!("La carte {} n'est pas dans son mois : le signaler au développeur.", rang))?;
+    let carte = rang.dans(cartes).ok_or_else(|| socle::refus!(socle::du_logiciel!("La carte {} n'est pas dans son mois."), rang))?;
     let Some(s) = regle_de_la_semaine(ctx, carte)? else { return Ok(None) };
     let Some(salarie) = carte.salarie.as_ref() else { return Ok(None) };
     let loi = droit::heures_en_plus::loi_de_la_semaine()?;
@@ -379,7 +379,7 @@ fn majorees(loi: &droit::permanents::HeuresSupplementaires, sienne: PaieDeLaSema
 pub(crate) fn payees<'a>(rubrique: &RegleDeRubrique, regles: &Regles, lignes: impl IntoIterator<Item = (&'a CodeDeRubrique, Option<QuantiteDeLigne>)>) -> R<Heures> {
     lignes.into_iter().filter(|(code, _)| regles.de(code) == *rubrique).try_fold(Heures::ZERO, |a, (code, q)| match q {
         Some(QuantiteDeLigne::Heures(h)) => Ok(a + h),
-        _ => Err(socle::refus!("La ligne {} des heures en plus ne compte pas des heures : le signaler au développeur.", code)),
+        _ => Err(socle::refus!(socle::du_logiciel!("La ligne {} des heures en plus ne compte pas des heures."), code)),
     })
 }
 
@@ -401,7 +401,7 @@ fn remuneration_de(l: &LigneBrut, regle: RegleDeRubrique) -> R<Montant> {
     }
     match l.paiement {
         crate::ligne::PaiementDeLigne::HeuresMajorees(h, t, _) => Ok(l.montant + crate::ligne::PaiementDeLigne::Heures(h, t).montant().au_centime()),
-        _ => Err(socle::refus!("La ligne {} des heures supplémentaires ne paie pas des heures majorées : le signaler au développeur.", l.code)),
+        _ => Err(socle::refus!(socle::du_logiciel!("La ligne {} des heures supplémentaires ne paie pas des heures majorées."), l.code)),
     }
 }
 

@@ -574,7 +574,7 @@ impl EmploiFt {
     }
 }
 
-const CATALOGUE_ILLISIBLE: &str = "Le catalogue des métiers livré avec le logiciel ne se lit pas : le signaler au développeur.";
+const CATALOGUE_ILLISIBLE: &str = socle::du_logiciel!("Le catalogue des métiers livré avec le logiciel ne se lit pas.");
 
 /// LA SEULE LECTURE D'`emplois-base.json`.
 pub fn base() -> R<Arc<BaseEmplois>> {
@@ -628,7 +628,7 @@ impl BaseEmplois {
 /// LA SEULE LECTURE DE `nomenclature-emplois-ft.json`.
 pub fn nomenclature() -> R<Arc<Nomenclature>> {
     static CACHE: OnceLock<Arc<Nomenclature>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/nomenclature-emplois-ft.json"), "La nomenclature des emplois France Travail livrée avec le logiciel ne se lit pas : le signaler au développeur.", NomenclatureLue::lue)
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/nomenclature-emplois-ft.json"), socle::du_logiciel!("La nomenclature des emplois France Travail livrée avec le logiciel ne se lit pas."), NomenclatureLue::lue)
 }
 
 /// Premiere lettre en majuscule, le reste en minuscules.

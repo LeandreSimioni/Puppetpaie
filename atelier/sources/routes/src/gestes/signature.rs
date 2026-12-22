@@ -410,7 +410,7 @@ pub(crate) fn pdf_a_imprimer(ctx: &Contexte, impression: &std::path::Path, titre
     let chemin = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, impression)?;
     let dossier = match chemin.parent() {
         Some(d) => documents::sorties_du_mois::SortiesDuMois::a_ouvrir(&ctx.racine, &d)?.map_err(documents::sorties_du_mois::PasDansLArchive::refus)?,
-        None => return Err(erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : {} n'est dans aucun dossier.", chemin))),
+        None => return Err(erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("{} n'est dans aucun dossier."), chemin))),
     };
     let dit = format!("{} : {}", chemin.nom(), dit);
     Ok(socle::ecran::FichierEcrit::au_chemin(chemin, dossier, titre.to_string(), dit))
@@ -1138,7 +1138,7 @@ fn ecrire_l_avenant(ctx: &Contexte, salarie: &IdSalarie, a: &UnAvenant, p: &Paie
         let parti = envois::etats::contrat_parti(&j.lignes, &j.departs, salarie, a.contrat.as_ref());
         crate::modeles_contrat::du_contrat_parti(ctx, parti.as_ref().and_then(|x| x.modele.as_ref()), p)?
     };
-    let date_contrat = a.date_contrat.ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un avenant neuf ne dit pas la date du contrat qu'il modifie."))?;
+    let date_contrat = a.date_contrat.ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Un avenant neuf ne dit pas la date du contrat qu'il modifie.")))?;
     documents::contrat::ecrire_avenant(ctx, p, &ent, f, &pour_la_piece(&a.modifications), a.numero, date_contrat, a.effet, ctx.aujourdhui, &modele, ailleurs, a.remplace.map(|(le, _)| le))
 }
 

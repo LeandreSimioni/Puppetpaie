@@ -364,7 +364,7 @@ pub fn taux_par_defaut(bareme: &Pile, montant: Montant, le: Option<Jour>, zone: 
             let taux = t.taux.a_deux_decimales();
             return match TauxDePas::du_taux(taux) {
                 Some(t) => Ok((t, g.genre)),
-                None => Err(ErreurPas::Autre(socle::refus!("La grille du PAS porte le taux {} : un taux de PAS s'écrit en un ou deux chiffres et deux décimales ; le signaler au développeur.", socle::grandeurs::ecrit::sans_zero::dit(taux)))),
+                None => Err(ErreurPas::Autre(socle::refus!(socle::du_logiciel!("La grille du PAS porte le taux {} : un taux de PAS s'écrit en un ou deux chiffres et deux décimales."), socle::grandeurs::ecrit::sans_zero::dit(taux)))),
             };
         }
     }
@@ -538,14 +538,14 @@ impl std::ops::Add for BaseDeLaRetenue {
 /// Textes : `atelier/reference/sources/net-entreprises-base-connaissances/`, `net-entreprises-actualites/` et le CGI.
 pub fn retenue_du_mois(bar: &Pile, base: BaseDeLaRetenue) -> R<Montant> {
     let Some(nr) = bar.non_residents.as_ref() else {
-        return Err(socle::refus!("Le barème du mois ne porte pas la retenue à la source d'un salarié domicilié hors de France : le signaler au développeur."));
+        return Err(socle::refus!(socle::du_logiciel!("Le barème du mois ne porte pas la retenue à la source d'un salarié domicilié hors de France.")));
     };
     let abattu = |m: Montant, t: Taux| plancher(m - m * t.en_coefficient());
     let mut retenue = Montant::ZERO;
     let salaires = abattu(base.salaires, nr.abattement_des_salaires).au_centime();
     if salaires > Montant::ZERO {
         let Some(tarif) = bar.tranches_de_la_retenue.as_ref() else {
-            return Err(socle::refus!("Le barème du mois ne porte pas les tranches de la retenue à la source des salariés domiciliés hors de France, que la loi de finances revoit chaque année : le signaler au développeur."));
+            return Err(socle::refus!(socle::du_logiciel!("Le barème du mois ne porte pas les tranches de la retenue à la source des salariés domiciliés hors de France, que la loi de finances revoit chaque année.")));
         };
         let mut bas = Montant::ZERO;
         for t in &tarif.tranches {

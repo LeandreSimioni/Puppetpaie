@@ -888,7 +888,7 @@ fn tient_sur_la_page(ctx: &Ctx<'_>, style: Style, y: Mesure, hauteur: Mesure, do
             None => "Le document".to_string(),
         };
         return defaut(format!(
-            "{} pose « {} » ({}) sous le bas de sa page : le texte ne se dessinerait pas. C'est un défaut du logiciel, à signaler au développeur.",
+            "{} pose « {} » ({}) sous le bas de sa page : le texte ne se dessinerait pas.",
             document, texte, ou
         ));
     }

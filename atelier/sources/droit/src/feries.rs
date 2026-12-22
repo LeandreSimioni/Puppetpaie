@@ -71,7 +71,7 @@ pub struct JourChomeDeDroit {
     pub si_travaille: Option<crate::source::Fondement>,
 }
 
-const ILLISIBLE: &str = "Les jours fériés livrés avec le logiciel ne se lisent pas : le signaler au développeur.";
+const ILLISIBLE: &str = socle::du_logiciel!("Les jours fériés livrés avec le logiciel ne se lisent pas.");
 
 /// LA SEULE LECTURE de `feries-base.json`, rangé dans le programme, une fois par processus. Une fete dit sa date fixe
 /// ou son ecart a Paques, l'un ou l'autre.

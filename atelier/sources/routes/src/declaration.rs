@@ -82,7 +82,7 @@ const fn en_liste(f: Forme) -> Forme {
         Forme::Parties(_) => Forme::Rangees,
         Forme::Choix(l) => Forme::PlusieursChoix(l),
         Forme::ChoixRendu => Forme::PlusieursChoixRendus,
-        _ => panic!("une liste de cette forme n'a pas de case : la dire au développeur"),
+        _ => panic!("une liste de cette forme n'a pas de case"),
     }
 }
 

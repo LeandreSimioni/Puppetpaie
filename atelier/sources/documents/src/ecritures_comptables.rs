@@ -147,7 +147,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
     if d != c {
         return Err(erreur(
             Classe::DefautDuLogiciel,
-            format!("Défaut du logiciel : l'écriture de {} n'est pas équilibrée (débit {}, crédit {}).", lib_mois, texte::dit(d), texte::dit(c)),
+            format!(socle::du_logiciel!("L'écriture de {} n'est pas équilibrée (débit {}, crédit {})."), lib_mois, texte::dit(d), texte::dit(c)),
         ));
     }
     notes.extend(sans_compte_de_tiers.into_iter().map(AvertissementSitue::sans_case));

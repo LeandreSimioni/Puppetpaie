@@ -554,12 +554,12 @@ impl EnvoisEnFond {
             }
         });
         if !demarre {
-            return Reponse::refusee_par(route, Refus::nouveau(Classe::DefautDuLogiciel, "Défaut du logiciel : le fil de l'envoi ne démarre pas. Rien n'est parti."));
+            return Reponse::refusee_par(route, Refus::nouveau(Classe::DefautDuLogiciel, socle::du_logiciel!("Le fil de l'envoi ne démarre pas. Rien n'est parti.")));
         }
         match ecouter.recv() {
             Ok(Nouvelle::Fini(r)) => r,
             Ok(Nouvelle::Parti { numero, phrase }) => Reponse::du_geste(route, en_json(PartiEnFond { phrase, en_fond: numero }), true),
-            Err(_) => Reponse::refusee_par(route, Refus::nouveau(Classe::DefautDuLogiciel, "Défaut du logiciel : le fil de l'envoi s'est arrêté sans rien dire.")),
+            Err(_) => Reponse::refusee_par(route, Refus::nouveau(Classe::DefautDuLogiciel, socle::du_logiciel!("Le fil de l'envoi s'est arrêté sans rien dire."))),
         }
     }
 

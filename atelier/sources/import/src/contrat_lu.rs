@@ -398,7 +398,7 @@ impl LecteurDeContrats {
     /// Le lecteur livre (`logiciel/donnees/contrats-lecture-base.json`, la table de lecture des bulletins, le catalogue).
     pub fn livre() -> R<LecteurDeContrats> {
         static CACHE: std::sync::OnceLock<std::sync::Arc<TableEcrite>> = std::sync::OnceLock::new();
-        let t = socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/contrats-lecture-base.json"), "La table de lecture des contrats ne se lit pas : le signaler au développeur.", Ok)?;
+        let t = socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/contrats-lecture-base.json"), socle::du_logiciel!("La table de lecture des contrats ne se lit pas."), Ok)?;
         Ok(LecteurDeContrats {
             employeur: libelles(&t.employeur, "employeur")?,
             titre: libelles(&t.titre, "titre")?,
@@ -714,7 +714,7 @@ impl LecteurDeContrats {
             // Une rubrique que la table des lignes rend et que le catalogue livre ignore : les deux fichiers livres ne
             // s'accordent pas.
             let Some(r) = self.rubriques.iter().find(|r| r.code == code) else {
-                return Err(socle::refus!("La table de lecture des lignes rend la rubrique {}, que le catalogue livré n'a pas : le signaler au développeur.", code).reclasser(socle::echec::Classe::DefautDuLogiciel));
+                return Err(socle::refus!(socle::du_logiciel!("La table de lecture des lignes rend la rubrique {}, que le catalogue livré n'a pas."), code).reclasser(socle::echec::Classe::DefautDuLogiciel));
             };
             // Une ligne de salaire : ni un defraiement, ni un pourcentage.
             if !r.soumis {

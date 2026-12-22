@@ -794,7 +794,7 @@ pub fn ecrire(embauches: &[Embauche], chemin: &Path, p: &Parametres, zipper: boo
             Some(n) => n.to_string_lossy().into_owned(),
             None => {
                 return Err(refus_avec(
-                    "Le fichier de la DPAE n'a pas de nom : le signaler au développeur.",
+                    socle::du_logiciel!("Le fichier de la DPAE n'a pas de nom."),
                     Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), ..Lieu::default() },
                 ))
             }

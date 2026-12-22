@@ -451,7 +451,7 @@ impl From<RienDeLivre> for Echec {
         match rien {
             RienDeLivre::Bareme(absent) => absent.into(),
             RienDeLivre::SansCouche { an, idcc, couvertes } => socle::echec::refus_avec(
-                "La convention collective de la compagnie n'est pas couverte par le barème : le signaler au développeur.",
+                socle::du_logiciel!("La convention collective de la compagnie n'est pas couverte par le barème."),
                 Lieu {
                     detail: Some(format!(
                         "Bareme {} : la convention collective {} n'a pas de couche dans le \
@@ -851,7 +851,7 @@ fn controler_organisation_patronale(pile: &Pile, fiche: &ChampsEntreprise) -> R<
     let connues: Vec<&str> = pile.par_organisation_patronale.keys().map(crate::forme_bareme::OrganisationPatronale::as_str).collect();
     let Some((_, couche)) = pile.organisation(nom) else {
         return Err(socle::echec::refus_avec(
-            "L'organisation patronale de la compagnie n'est pas couverte par le barème : le signaler au développeur.",
+            socle::du_logiciel!("L'organisation patronale de la compagnie n'est pas couverte par le barème."),
             Lieu {
                 detail: Some(format!(
                     "Bareme {} : la fiche Employeur declare une adhesion a \
@@ -2062,7 +2062,7 @@ impl Contexte {
         match plafond.filter(|p| !p.mensuel().est_nul() && !p.horaire().est_nul()) {
             Some(p) => Ok(p),
             None => Err(socle::echec::refus_avec(
-                "Le barème de l'année n'a pas le plafond de la Sécurité sociale : le signaler au développeur.",
+                socle::du_logiciel!("Le barème de l'année n'a pas le plafond de la Sécurité sociale."),
                 Lieu {
                     detail: Some(format!(
                         "Pas de plafond de Securite sociale pour {} dans \

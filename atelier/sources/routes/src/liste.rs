@@ -235,7 +235,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let c: NatureDemandee = charge.lire()?;
             let cartes_des_natures = crate::mois::cartes_des_natures(&[c.nature])?;
             if cartes_des_natures.is_empty() {
-                return Err(socle::echec::refus(format!("La carte d'un contrat {} n'est pas décrite : le signaler au développeur.", c.nature)));
+                return Err(socle::echec::refus(format!(socle::du_logiciel!("La carte d'un contrat {} n'est pas décrite."), c.nature)));
             }
             en_json(CasesDeLaNature { phrase: Phrase::fixe("Les cases de la carte."), cartes_des_natures })
         }
@@ -273,7 +273,7 @@ fn choix_de(ctx: &Contexte, liste: &ListeLongue) -> R<Vec<Choix>> {
             for code in citees.iter().chain(dessous.iter().filter(|c| !citees.contains(c))) {
                 let r = catalogues
                     .rubrique_du_code(code, jour)?
-                    .ok_or_else(|| socle::echec::refus(format!("la rubrique {} que la carte propose n'est pas au catalogue : le signaler au développeur", code)))?;
+                    .ok_or_else(|| socle::echec::refus(format!(socle::du_logiciel!("la rubrique {} que la carte propose n'est pas au catalogue."), code)))?;
                 let c = Choix::de(code, &r.libelle);
                 // La barre : avant la premiere rubrique qui n'est pas citee, quand la carte en cite.
                 choix.push(if !citees.is_empty() && choix.len() == citees.len() { c.apres_un_trait() } else { c });

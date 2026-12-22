@@ -364,7 +364,7 @@ impl BaseDeCotisation {
         match (a.en_heures(), v) {
             (true, BaseDeCotisation::Heures(_)) | (false, BaseDeCotisation::Montant(_)) => Ok(v),
             (true, BaseDeCotisation::Montant(_)) | (false, BaseDeCotisation::Heures(_)) => {
-                Err(refus(format!("L'assiette « {} » ne compte pas la grandeur que le calcul lui donne : le signaler au développeur.", a.nom())))
+                Err(refus(format!(socle::du_logiciel!("L'assiette « {} » ne compte pas la grandeur que le calcul lui donne."), a.nom())))
             }
         }
     }
@@ -395,7 +395,7 @@ impl BaseDeCotisation {
         match (self, o) {
             (BaseDeCotisation::Montant(a), BaseDeCotisation::Montant(b)) => Ok(BaseDeCotisation::Montant(a + b)),
             (BaseDeCotisation::Heures(a), BaseDeCotisation::Heures(b)) => Ok(BaseDeCotisation::Heures(a + b)),
-            _ => Err(refus("une base en euros et une base en heures ne s'ajoutent pas : le signaler au développeur")),
+            _ => Err(refus(socle::du_logiciel!("une base en euros et une base en heures ne s'ajoutent pas."))),
         }
     }
 
@@ -404,7 +404,7 @@ impl BaseDeCotisation {
         match (self, o) {
             (BaseDeCotisation::Montant(a), BaseDeCotisation::Montant(b)) => Ok(BaseDeCotisation::Montant(a - b)),
             (BaseDeCotisation::Heures(a), BaseDeCotisation::Heures(b)) => Ok(BaseDeCotisation::Heures(a - b)),
-            _ => Err(refus("une base en euros et une base en heures ne se retranchent pas : le signaler au développeur")),
+            _ => Err(refus(socle::du_logiciel!("une base en euros et une base en heures ne se retranchent pas."))),
         }
     }
 
@@ -430,7 +430,7 @@ impl BaseDeCotisation {
         match self {
             BaseDeCotisation::Heures(h) => Ok(h),
             BaseDeCotisation::Montant(m) => Err(refus(format!(
-                "L'assiette « {} » compte des heures, et la paie en dit des euros ({}) : elle ne se lit pas. Le signaler au développeur.",
+                socle::du_logiciel!("L'assiette « {} » compte des heures, et la paie en dit des euros ({}) : elle ne se lit pas."),
                 assiette.nom(),
                 socle::texte::euros(m)
             ))),
@@ -443,7 +443,7 @@ impl BaseDeCotisation {
         match self {
             BaseDeCotisation::Montant(m) => Ok(m),
             BaseDeCotisation::Heures(h) => Err(refus(format!(
-                "L'assiette « {} » compte des euros, et la paie en dit des heures ({}) : elle ne se lit pas. Le signaler au développeur.",
+                socle::du_logiciel!("L'assiette « {} » compte des euros, et la paie en dit des heures ({}) : elle ne se lit pas."),
                 assiette.nom(),
                 socle::grandeurs::ecrit::texte::dit(h)
             ))),
@@ -923,7 +923,7 @@ taux et les frais que l'annexe 2 de l'arrete laisse hors de l'assiette : choisir
             qui, profession, annee, connues()
         ));
     };
-    let dfs = dfs.ok_or_else(|| socle::echec::cle("Le barème de l'année ne porte pas la déduction forfaitaire spécifique : le signaler au développeur.", "deduction_forfaitaire"))?;
+    let dfs = dfs.ok_or_else(|| socle::echec::cle(socle::du_logiciel!("Le barème de l'année ne porte pas la déduction forfaitaire spécifique."), "deduction_forfaitaire"))?;
     // L'option de l'employeur, et l'accord qu'elle demande.
     match cases.option {
         None => {
@@ -1775,7 +1775,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     let (prev, taux_prev) = match bar.rubrique(&PREVOYANCE) {
         Some(p @ Rubrique { taux_pat: Some(t), .. }) => (p, t.0),
         _ => {
-            return Err(refus_detaille("Le barème de l'année n'a pas de prévoyance avec un taux patronal : le signaler au développeur.", None, format!(
+            return Err(refus_detaille(socle::du_logiciel!("Le barème de l'année n'a pas de prévoyance avec un taux patronal."), None, format!(
                 "Bareme {}{} : aucune rubrique `prevoyance` avec un taux \
                  patronal. Elle entre dans l'assiette CSG (98,25 % du brut + \
                  part patronale de prevoyance) : sans elle la CSG serait \
@@ -1855,7 +1855,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         Some(Assiette::T1Mensuelle) if nat.mensuelle() => regularisees.t1,
         Some(Assiette::Brut) => brut,
         autre => {
-            return Err(refus_detaille("Le barème de l'année porte une prévoyance que le calcul de la CSG ne sait pas lire : le signaler au développeur.", None, format!(
+            return Err(refus_detaille(socle::du_logiciel!("Le barème de l'année porte une prévoyance que le calcul de la CSG ne sait pas lire."), None, format!(
                 "Bareme {} : la ligne `prevoyance` porte l'assiette {:?}, que le calcul de l'assiette CSG ne sait pas lire pour ce contrat.",
                 bar.annee,
                 autre.map(|a| a.nom())
@@ -1884,7 +1884,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
             None
         };
         let Some(base_t2) = base_t2 else {
-            return Err(refus_detaille("Le barème de l'année porte une prévoyance que le calcul de la CSG ne sait pas lire : le signaler au développeur.", None, format!(
+            return Err(refus_detaille(socle::du_logiciel!("Le barème de l'année porte une prévoyance que le calcul de la CSG ne sait pas lire."), None, format!(
                 "Bareme {} : la ligne de prevoyance `{}` porte l'assiette \
                  `{}`, que le calcul de l'assiette CSG ne sait pas lire. Sa \
                  part patronale doit y entrer : sans elle la CSG serait \
@@ -2189,7 +2189,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         // `pss_periode` : l'assiette du forfait de sante (rubrique `mutuelle`, base 18 du bloc 79), le plafond de la
         // periode sans la correction du temps partiel (`plafond_de_la_sante`). Les tranches (`t1_mensuelle`...) suivent,
         // elles, le plafond corrige, regularisees sur l'annee (`regularisees`).
-        bases.insert(Assiette::PssPeriode, pss_sante.ok_or_else(|| refus("le plafond de la santé d'un contrat payé au mois manque : le signaler au développeur"))?);
+        bases.insert(Assiette::PssPeriode, pss_sante.ok_or_else(|| refus(socle::du_logiciel!("le plafond de la santé d'un contrat payé au mois manque.")))?);
         bases.insert(Assiette::T1Mensuelle, regularisees.t1);
         // Le FNAL plafonne d'un permanent declare a la caisse (CDD de moins de douze mois d'un
         // artiste) : seul le montant plafonne se majore (lettre circulaire Acoss 2013-019, annexe 1, R2), comme
@@ -2497,7 +2497,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     if doit_la_csg && !lignes.iter().any(|l| l.est(&droit::forme_bareme::CSG_CRDS_ND)) {
         return Err(socle::echec::cle(
             format!(
-                "{} : le barème {} de son contrat n'a pas la ligne de la CSG et de la CRDS non déductibles, que la rémunération nette fiscale (S21.G00.50.002) réintègre. Rien n'est calculé : le signaler au développeur.",
+                socle::du_logiciel!("{} : le barème {} de son contrat n'a pas la ligne de la CSG et de la CRDS non déductibles, que la rémunération nette fiscale (S21.G00.50.002) réintègre. Rien n'est calculé."),
                 eng.qui(),
                 bar.annee
             ),
@@ -2755,7 +2755,7 @@ pub(crate) fn contributions_aux_garanties(lignes: &[LigneCotisation], garanties:
 fn ligne_de_garantie(r: &Rubrique, base: Montant) -> R<LigneCotisation> {
     if r.complement.is_some() || r.cet_si_depasse.is_some() {
         return Err(refus(format!(
-            "La garantie « {} » du barème a un taux qui dépend de la rémunération : le calcul ne sait pas la poser. Le signaler au développeur.",
+            socle::du_logiciel!("La garantie « {} » du barème a un taux qui dépend de la rémunération : le calcul ne sait pas la poser."),
             r.id.as_str()
         )));
     }
@@ -2804,7 +2804,7 @@ fn assiette_de_l_annee(p: &Paie, a: Assiette, lue_par: &str) -> R<Montant> {
     let periode = p.engagement.periode_payee()?;
     let b = p.bases.get(&a).ok_or_else(|| {
         refus(format!(
-            "{} : sa paie du {} au {} ne dit pas son assiette « {} », que {}. Le signaler au développeur.",
+            socle::du_logiciel!("{} : sa paie du {} au {} ne dit pas son assiette « {} », que {}."),
             p.engagement.qui(),
             periode.debut().jj_mm_aaaa(),
             periode.fin().jj_mm_aaaa(),

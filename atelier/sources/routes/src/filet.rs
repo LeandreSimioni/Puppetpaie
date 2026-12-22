@@ -887,7 +887,7 @@ const EN_CAPTURE: Affiche = Affiche::new("Capture…");
 fn case_du_message(nom: &'static str) -> R<CaseDeLaFiche<&'static str>> {
     match ChargeMessage::CHARGE.champs.iter().find(|c| c.champ.nom == nom) {
         Some(c) => Ok(CaseDeLaFiche::simple(nom, c.champ.libelle, c.champ.forme, None)),
-        None => Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : la charge du message n'a pas de champ « {} ».", nom))),
+        None => Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La charge du message n'a pas de champ « {} »."), nom))),
     }
 }
 

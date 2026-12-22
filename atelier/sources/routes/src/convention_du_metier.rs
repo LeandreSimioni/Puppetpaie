@@ -41,7 +41,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     refus: &[
         FORME,
         Refus { classe: Classe::Disque, corriger: "le fichier que la phrase dit illisible" },
-        Refus { classe: Classe::FichierAbsent, corriger: "le fichier livré que la phrase dit manquant : le signaler au développeur" },
+        Refus { classe: Classe::FichierAbsent, corriger: "rien : le fichier que la phrase dit manquant est livré avec le logiciel" },
     ],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
     acte: Acte::Lit,
@@ -444,7 +444,7 @@ fn compte_de_la_carte(
         crate::mois::CarteVisee::Ecrite(id) => {
             let i = crate::mois::rang_a_l_adresse(ctx, mois, &ids, id)?;
             let carte = i.dans(&vue.engagements).ok_or_else(|| {
-                socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : les cartes de {} ne s'alignent pas sur ses engagements.", mois.libelle(socle::mois::Graphie::Accentuee)))
+                socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes de {} ne s'alignent pas sur ses engagements."), mois.libelle(socle::mois::Graphie::Accentuee)))
             })?;
             engagement::minima::CarteDuCompte::Ecrite(carte)
         }

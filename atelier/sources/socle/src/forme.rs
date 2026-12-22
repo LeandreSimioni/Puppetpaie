@@ -766,7 +766,7 @@ pub fn lire_fichier_pose_en_phrase<T: DeserializeOwned + Send + Sync + 'static>(
             f
         }
     };
-    f.downcast::<T>().map_err(|_| crate::echec::erreur(crate::echec::Classe::DefautDuLogiciel, "Une forme partagée n'a pas le type de sa lecture : le signaler au développeur."))
+    f.downcast::<T>().map_err(|_| crate::echec::erreur(crate::echec::Classe::DefautDuLogiciel, crate::du_logiciel!("Une forme partagée n'a pas le type de sa lecture.")))
 }
 /// Lit-on le fichier d'une installation posee (`lire_fichier_pose_en_phrase`) ? Ce qu'une installation a pu ecrire et
 /// que la forme neuve ne prend plus (le texte d'avant d'une case a choix, `droit::versement`) ne se lit que la.
@@ -1936,7 +1936,7 @@ pub(crate) fn ecrite<T: Send + Sync + 'static>(chemin: &Path, octets: Vec<u8>, f
 #[track_caller]
 pub fn partagee<T: DeserializeOwned + Send + Sync + 'static>(chemin: &Path, phrase: &str) -> R<Option<Arc<T>>> {
     let cle = (chemin.to_path_buf(), TypeId::of::<T>());
-    let en_t = |f: Forme| f.downcast::<T>().map_err(|_| crate::echec::erreur(crate::echec::Classe::DefautDuLogiciel, "Une forme partagée n'a pas le type de sa lecture : le signaler au développeur."));
+    let en_t = |f: Forme| f.downcast::<T>().map_err(|_| crate::echec::erreur(crate::echec::Classe::DefautDuLogiciel, crate::du_logiciel!("Une forme partagée n'a pas le type de sa lecture.")));
     if let Some(lu) = GESTE.with(|g| g.borrow().as_ref().and_then(|l| l.get(&cle).cloned())) {
         return lu.map(en_t).transpose();
     }
@@ -2010,7 +2010,7 @@ pub fn change_pendant_le_geste(chemin: &Path) {
 pub fn une_fois_par_geste<T: Send + Sync + 'static>(dossier: &Path, calcul: impl FnOnce() -> R<T>) -> R<Arc<T>> {
     let cle = (dossier.to_path_buf(), TypeId::of::<T>());
     if let Some(Some(f)) = GESTE.with(|g| g.borrow().as_ref().and_then(|l| l.get(&cle).cloned())) {
-        return f.downcast::<T>().map_err(|_| crate::echec::refus("Un calcul du geste n'a pas le type de sa lecture : le signaler au développeur."));
+        return f.downcast::<T>().map_err(|_| crate::echec::refus(crate::du_logiciel!("Un calcul du geste n'a pas le type de sa lecture.")));
     }
     let t = Arc::new(calcul()?);
     garder_dans_le_geste(cle, Some(t.clone()));

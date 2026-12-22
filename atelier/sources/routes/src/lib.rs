@@ -199,7 +199,7 @@ pub(crate) fn route_tombee(route: Route, panique: &(dyn std::any::Any + Send)) -
         (None, Some(s)) => format!(" ({})", s),
         (None, None) => String::new(),
     };
-    erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la route {} s'est arrêtée{}.", route, pourquoi))
+    erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La route {} s'est arrêtée{}."), route, pourquoi))
 }
 
 /// `moteur route [--racine R] [--date D]` : la demande lue en sa forme (`Demande::lire`), sans ses secrets

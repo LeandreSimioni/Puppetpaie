@@ -279,7 +279,7 @@ pub(crate) fn export_compta_a_jour(lu: &droit::contexte::LuDeLaCompagnie, couran
             EmpreinteNotee::Annee(lues) => Ok(lues == empreintes_des_saisies(lu, courant, annee)?),
             EmpreinteNotee::Saisie(saisie) => Err(socle::echec::erreur(
                 Classe::DefautDuLogiciel,
-                format!("Défaut du logiciel : l'export compta {} est noté avec l'empreinte d'un seul mois ({}), et non celles de l'année.", annee, saisie),
+                format!(socle::du_logiciel!("L'export compta {} est noté avec l'empreinte d'un seul mois ({}), et non celles de l'année."), annee, saisie),
             )),
         }
     };

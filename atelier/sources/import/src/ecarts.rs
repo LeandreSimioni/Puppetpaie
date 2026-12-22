@@ -191,7 +191,7 @@ fn comparees(racine: &Path) -> R<BTreeSet<EmpreinteCourte>> {
     if !socle::fichiers::existe(&p) {
         return Ok(BTreeSet::new());
     }
-    let lues: Vec<EmpreinteCourte> =socle::forme::lire_fichier(&p, "Le registre des paies importées comparées ne se lit pas : le signaler au développeur.")?;
+    let lues: Vec<EmpreinteCourte> =socle::forme::lire_fichier(&p, socle::du_logiciel!("Le registre des paies importées comparées ne se lit pas."))?;
     Ok(lues.into_iter().collect())
 }
 
@@ -206,7 +206,7 @@ fn signatures_notees(racine: &Path) -> R<BTreeSet<EmpreinteCourte>> {
     if !socle::fichiers::existe(&p) {
         return Ok(BTreeSet::new());
     }
-    let lues: Vec<EmpreinteCourte> = socle::forme::lire_fichier(&p, "Le registre des écarts d'import notés ne se lit pas : le signaler au développeur.")?;
+    let lues: Vec<EmpreinteCourte> = socle::forme::lire_fichier(&p, socle::du_logiciel!("Le registre des écarts d'import notés ne se lit pas."))?;
     Ok(lues.into_iter().collect())
 }
 
@@ -233,7 +233,7 @@ pub fn ecarts_connus_notes(racine: &Path) -> R<BTreeMap<EmpreinteCourte, Vec<Eca
     if !socle::fichiers::existe(&p) {
         return Ok(BTreeMap::new());
     }
-    socle::forme::lire_fichier(&p, "Le registre des écarts connus des paies importées ne se lit pas : le signaler au développeur.")
+    socle::forme::lire_fichier(&p, socle::du_logiciel!("Le registre des écarts connus des paies importées ne se lit pas."))
 }
 
 /// UN REGISTRE DES ECARTS D'IMPORT TEL QU'IL SE LIT (`journal/ecarts-import.json`, `ecarts-import-notes.json`,

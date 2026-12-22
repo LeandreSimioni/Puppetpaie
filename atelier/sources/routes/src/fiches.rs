@@ -874,7 +874,7 @@ pub(crate) fn demander_taux(escalier: &crate::guichet::Escalier, charge: &Charge
         Ok(ecrites) => ecrites,
         Err((racine, demande)) => {
             let tapee = crate::guichet::taper(&racine, &demande)?;
-            escalier.marche(|ctx| ecrire(ctx, &tapee))?.map_err(|_| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le mot de passe tapé ne prouve pas l'acte."))?
+            escalier.marche(|ctx| ecrire(ctx, &tapee))?.map_err(|_| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Le mot de passe tapé ne prouve pas l'acte.")))?
         }
     };
     let dit = crate::gestes::depot_acte::deposer_les_demandes(escalier, demandes);
@@ -1148,7 +1148,7 @@ struct GabaritDeLExemple {
 pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
     let aujourdhui = droit::contexte::aujourdhui()?;
     let Some(dernier) = droit::forme_bareme::jours_du_bareme(&aujourdhui)??.into_iter().filter(|j| *j <= aujourdhui).max() else {
-        return Err(socle::refus!("Le barème livré n'a aucune valeur : le signaler au développeur."));
+        return Err(socle::refus!(socle::du_logiciel!("Le barème livré n'a aucune valeur.")));
     };
     let mois = dernier.annee().decembre();
     let jour = mois.jour_exige(1)?;

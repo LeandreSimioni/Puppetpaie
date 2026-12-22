@@ -54,7 +54,7 @@ const DEPUIS: &str = "depuis";
 
 /// La faute d'une table livree qui ne se lit pas : un defaut du logiciel.
 fn fautive(detail: &str) -> socle::echec::Echec {
-    socle::echec::a_la_cle("La table des taux du versement mobilité livrée avec le logiciel ne se lit pas : le signaler au développeur.", "colonne", detail)
+    socle::echec::a_la_cle(socle::du_logiciel!("La table des taux du versement mobilité livrée avec le logiciel ne se lit pas."), "colonne", detail)
 }
 
 fn date(texte: &str) -> R<Option<Jour>> {

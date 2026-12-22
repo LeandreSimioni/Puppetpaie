@@ -809,11 +809,15 @@ fn taux_dit(t: Option<Taux>) -> Cellule {
 
 /// La base d'une ligne de cotisation, dans la colonne des montants : ses euros, ou ses heures, ecrits de meme.
 fn base_dite(l: &engagement::calcul::LigneCotisation) -> Cellule {
+    s(base_en_texte(l))
+}
+
+fn base_en_texte(l: &engagement::calcul::LigneCotisation) -> String {
     use engagement::calcul::BaseDeCotisation;
-    s(match l.base {
+    match l.base {
         BaseDeCotisation::Montant(m) => chiffres_en_euros(m),
         BaseDeCotisation::Heures(h) => socle::texte::chiffres_d_heures(h),
-    })
+    }
 }
 
 /// La base d'une ligne, et son taux salarial et son taux employeur ; rien la ou le bareme masque base et taux.
@@ -965,7 +969,9 @@ fn blocs_annexe(p: &Paie, pile: &Pile, numero: Option<&NumeroDeBulletin>, garant
         ],
         th,
     )];
-    let corps = detail_des_cotisations(p, pile, garanties)?
+    let rangees = detail_des_cotisations(p, pile, garanties)?;
+    let bases = bases_dites(p, pile, &rangees)?;
+    let corps = rangees
         .into_iter()
         .map(|r| match r {
             RangeeDuDetail::Partie(titre) => Ok(ligne(vec![cel(titre, COLONNES_ANNEXE)], style_section())),
@@ -1002,7 +1008,31 @@ fn blocs_annexe(p: &Paie, pile: &Pile, numero: Option<&NumeroDeBulletin>, garant
         })
         .collect::<R<Vec<Ligne>>>()?;
     blocs.push(tableau(&LARGEURS_ANNEXE, entete, corps, "#e4e4e4"));
+    if !bases.is_empty() {
+        blocs.push(para(vec![m("Les bases", true, None)], mesure!("7"), Some(ROUGE), mesure!("6"), Mesure::UN));
+        for b in bases {
+            blocs.push(para(vec![mt(b)], mesure!("6.6"), Some(GRIS), Mesure::ZERO, Mesure::UN));
+        }
+    }
     Ok(blocs)
+}
+
+/// CE QUE SONT LES BASES DU TABLEAU DE L'ANNEXE qui ne sont pas le brut (`engagement::base_dite`) : le montant tel que le
+/// tableau l'ecrit, puis ce qu'il est ; chacune une fois, dans l'ordre du tableau. Une ligne que le calcul compose hors du
+/// bareme (un allegement) n'a pas de rubrique, et une ligne qui masque sa base n'en montre pas : elles n'y disent rien.
+fn bases_dites(p: &Paie, pile: &Pile, rangees: &[RangeeDuDetail]) -> R<Vec<String>> {
+    let mut dites: Vec<String> = Vec::new();
+    for r in rangees {
+        let RangeeDuDetail::Cotisation(l) = r else { continue };
+        let Some(rubrique) = pile.rubrique(&l.id).filter(|_| !l.masquer_base_et_taux) else { continue };
+        if let Some(quoi) = engagement::base_dite::ce_qu_est_la_base(pile, p, rubrique)? {
+            let dite = format!("{} : {}.", base_en_texte(l), quoi);
+            if !dites.contains(&dite) {
+                dites.push(dite);
+            }
+        }
+    }
+    Ok(dites)
 }
 
 // ------------------------------------------------------------ le bulletin en clair
@@ -1211,7 +1241,7 @@ pub fn mentions(ctx: &Contexte, p: &Paie) -> R<Vec<String>> {
     for m in &p.engagement.mentions {
         let q = m.quantite.ok_or_else(|| socle::fichiers::absent("quantite"))?;
         match par_rubrique.iter_mut().find(|(c, _)| *c == m.rubrique) {
-            Some((_, total)) => *total = total.plus(q).ok_or_else(|| socle::refus!("la mention « {} » dit deux unités : le signaler au développeur.", m.rubrique))?,
+            Some((_, total)) => *total = total.plus(q).ok_or_else(|| socle::refus!(socle::du_logiciel!("la mention « {} » dit deux unités."), m.rubrique))?,
             None => par_rubrique.push((m.rubrique.clone(), q)),
         }
     }

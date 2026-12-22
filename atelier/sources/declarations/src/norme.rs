@@ -158,7 +158,7 @@ pub struct Norme {
 
 fn base() -> R<Arc<Base>> {
     static CACHE: OnceLock<Arc<Base>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/norme-dsn-base.json"), "Les versions de la norme DSN livrées avec le logiciel ne se lisent pas : le signaler au développeur.", Ok)
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/norme-dsn-base.json"), socle::du_logiciel!("Les versions de la norme DSN livrées avec le logiciel ne se lisent pas."), Ok)
 }
 
 /// Les versions livrees, dans l'ordre de la donnee.

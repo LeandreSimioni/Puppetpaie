@@ -41,7 +41,7 @@ type Table = HashMap<String, Vec<CommuneDeLaPoste>>;
 
 /// La faute d'une table livree qui ne se lit pas : un defaut du logiciel.
 fn fautive(detail: &str) -> socle::echec::Echec {
-    socle::echec::a_la_cle("La table des codes postaux livrée avec le logiciel ne se lit pas : le signaler au développeur.", "ligne", detail)
+    socle::echec::a_la_cle(socle::du_logiciel!("La table des codes postaux livrée avec le logiciel ne se lit pas."), "ligne", detail)
 }
 
 /// La table livree, lue d'un texte a point-virgule (`pour_le_logiciel` l'ecrit) : par code postal, ses communes, dans

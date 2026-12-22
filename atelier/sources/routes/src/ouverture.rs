@@ -1632,7 +1632,7 @@ pub(crate) fn cle_obligatoire(r: &Rubrique, forme: engagement::ligne::FormeSaisi
 /// dont le « i » ne cite que ce qu'elle lit (`droit::source::Fondement::pour_la_convention`).
 pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc>) -> R<RubriqueDeLaPage> {
     let Some(forme) = engagement::ligne::FormeSaisie::de(r)? else {
-        return Err(socle::refus!("La rubrique « {} » ne se saisit pas : le moteur la pose lui-même. Le signaler au développeur.", r.libelle));
+        return Err(socle::refus!(socle::du_logiciel!("La rubrique « {} » ne se saisit pas : le moteur la pose lui-même."), r.libelle));
     };
     let saisie = forme.cles();
     // Les mots autour de ses nombres, selon sa forme : une mention n'a que sa quantite, et rien ne la suit.
@@ -1965,7 +1965,7 @@ impl CasesDesCartes {
     
         // La cle de la rubrique, telle qu'une ligne la saisit : la meme pour toutes, lue sur la premiere qui se saisit.
         let cat = ctx.lu.catalogues()?.au(&ctx.lue_au)?;
-        let premiere = cat.iter().find(|r| !r.saisie.is_empty()).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : aucune rubrique ne se saisit.".to_string()))?;
+        let premiere = cat.iter().find(|r| !r.saisie.is_empty()).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Aucune rubrique ne se saisit.").to_string()))?;
         let cles_sans_rubrique = rubrique_de_la_page(premiere, ctx.entreprise.idcc.dite())?.cles.into_iter().filter(|c| c.cle == engagement::ligne::Cle::Rubrique.nom()).collect();
         Ok(CasesDesCartes {
             choix,
@@ -2008,7 +2008,7 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
 
 /// L'aide d'une case (`AIDES`), pour une route qui la rend avec un geste ; une cle absente est un defaut du logiciel.
 pub(crate) fn aide(cle: &str) -> R<&'static str> {
-    AIDES.iter().find(|(k, _)| *k == cle).map(|(_, a)| *a).ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : l'aide « {} » n'existe pas.", cle)))
+    AIDES.iter().find(|(k, _)| *k == cle).map(|(_, a)| *a).ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("L'aide « {} » n'existe pas."), cle)))
 }
 
 /// Les aides des cases (`AIDES`), rendues comme un dictionnaire dans leur ordre.

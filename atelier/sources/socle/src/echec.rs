@@ -487,6 +487,8 @@ pub struct Echoue {
     pub ou: String,
     pub classe: ClasseNotee,
     pub message: String,
+    /// Est-ce une faute du logiciel (`dit_le_logiciel`, sur la phrase entiere) ?
+    pub du_logiciel: bool,
 }
 
 fn les_echecs() -> &'static Mutex<VecDeque<Echoue>> {
@@ -519,12 +521,27 @@ pub fn noter_echec_a(ou: &str, classe: ClasseNotee, message: &str) {
         ou: ou.to_string(),
         classe,
         message: message.chars().take(300).collect(),
+        du_logiciel: dit_le_logiciel(message),
     };
     let mut l = echecs_notes();
     while l.len() >= ECHECS_MAX || l.front().is_some_and(|x| x.t + FENETRE_MS < e.t) {
         l.pop_front();
     }
     l.push_back(e);
+}
+
+/// La fin de la phrase d'une faute du logiciel (`du_logiciel!`).
+pub const DU_LOGICIEL: &str = crate::fin_du_logiciel!();
+
+/// `phrase` dit-elle une faute du logiciel, que la compagnie ne peut corriger (`du_logiciel!`) ?
+pub fn dit_le_logiciel(phrase: &str) -> bool {
+    phrase.contains(DU_LOGICIEL)
+}
+
+/// LES FAUTES DU LOGICIEL VUES DEPUIS `t` (en millisecondes), qu'elles aient refuse une route ou se soient dites a leur
+/// place dans sa reponse (la ligne d'un mois, une rubrique).
+pub fn fautes_du_logiciel_depuis(t: u64) -> Vec<Echoue> {
+    echecs_notes().iter().filter(|e| e.du_logiciel && e.t >= t).cloned().collect()
 }
 
 /// Les echecs notes, du plus ancien au plus recent.
@@ -681,7 +698,7 @@ pub fn livree_dite(fichier: &crate::fichiers::CheminRelatif, cle: &str, detail: 
 }
 
 /// La phrase du refus d'une donnee livree (`livree`).
-pub const LIVREE: &str = "Une donnée livrée avec le logiciel manque ou ne se lit pas : le signaler au développeur.";
+pub const LIVREE: &str = crate::du_logiciel!("Une donnée livrée avec le logiciel manque ou ne se lit pas.");
 
 /// UNE DEMANDE MAL FORMEE : la charge d'une route n'a pas, a `cle`, ce qu'il faut (`attendu` : « un texte », « une
 /// liste »). La cle va a part.
