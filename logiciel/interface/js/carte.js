@@ -825,7 +825,7 @@ function brancherLeTropPercu(div, cible, t) {
   if (!t) return;
   const zone = cible.querySelector(".trop-percu");
   zone.querySelectorAll(".retenir-trop-percu").forEach((b) => { b.onclick = () => changer(div, [JSON.parse(b.dataset.changement)]); });
-  brancherLesGestes(zone, t.gestes, {}, async (r) => { await relireLeMoisAffiche(); dire(r.phrase); });
+  brancherLesGestes(zone, t.gestes, {}, (r) => dire(r.phrase));
 }
 
 /** Une case de la carte où l'on tape a le curseur : la carte ne se redessine pas sous les doigts. Une case qu'on coche

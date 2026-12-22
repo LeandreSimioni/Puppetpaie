@@ -923,7 +923,7 @@ impl Brouillon {
     /// proposer à un autre salarié, c'est hyper courant ») : les changements qui la font d'une carte neuve de sa nature
     /// (`Changement::qui_font`), chaque case qui se copie (`se_copie`) telle qu'elle est ; les autres restent vides, le
     /// salarie le premier. Ce sont ceux qu'`enregistrer-saisie` ecrit, par le chemin d'une carte neuve. Les lignes se
-    /// copient entieres, frais compris (Leandre, 24/11/2026 : « copie c'est copie, c'est plus facile de supprimer ») :
+    /// copient entieres, frais compris, sauf la retenue d'un trop-percu (Leandre, 24/11/2026 : « copie c'est copie, c'est plus facile de supprimer ») :
     /// la carte neuve les montre, et la personne retire ce qui n'est pas vrai du nouveau salarie.
     pub fn proposee_a_un_autre_salarie(&self, regles: &droit::catalogue::Regles) -> Changements {
         let n = self.nature();
@@ -931,6 +931,10 @@ impl Brouillon {
         let mut c = Carte { nature: Some(n), ..Carte::default() };
         for x in Brouillon::cases(n).iter().copied().filter(|x| se_copie(n, *x)) {
             c.prendre(&de, x);
+        }
+        // Un trop-percu est la dette du salarie copie, pas du nouveau.
+        if let Some(lignes) = c.lignes.as_mut() {
+            lignes.retain(|l| regles.de(l.rubrique()) != droit::catalogue::TROP_PERCU);
         }
         Changements(Changement::qui_font(&c, regles).into_iter().map(Changement::en_charge).collect())
     }

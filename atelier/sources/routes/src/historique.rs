@@ -280,13 +280,13 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
         }
     }
     // Ce que des salaries doivent d'une paie versee en trop, et ce qu'ils en ont rembourse.
-    let trop_percus = match socle::echec::ou_son_refus(crate::trop_percu::de_la_compagnie(ctx, compagnie))? {
-        Ok(t) => t,
-        Err(m) => {
-            rangs.push(RangDeLEcran { pastille: Some(socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Refuse, "illisible")), ..RangDeLEcran::dit(LES_TROP_PERCUS.into(), vec![m.to_string()]).dans(LES_TROP_PERCUS) });
-            Vec::new()
-        }
+    let (trop_percus, non_lus) = match socle::echec::ou_son_refus(crate::trop_percu::de_la_compagnie(ctx, compagnie))? {
+        Ok(lus) => lus,
+        Err(e) => (Vec::new(), vec![e.phrase]),
     };
+    if !non_lus.is_empty() {
+        rangs.push(RangDeLEcran { pastille: Some(socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Refuse, "à relire")), ..RangDeLEcran::dit("Ce qui ne se lit pas".into(), non_lus).dans(LES_TROP_PERCUS) });
+    }
     for t in trop_percus {
         let (etat, mot) = if t.solde { (socle::ecran::EtatDEcran::Fait, "rendu") } else { (socle::ecran::EtatDEcran::AFaire, "à rendre") };
         let gestes = t.geste.into_iter().map(|g| g.parmi(ChargeDeLHistorique::Rembourse, ValeursDeLHistorique::Rembourse, |c| c)).collect();

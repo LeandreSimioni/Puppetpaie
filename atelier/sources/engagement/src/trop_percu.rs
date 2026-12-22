@@ -3,6 +3,8 @@
 //! `droit::trop_percu::plafond`) ou rembourse par virement (`Remboursement`). Les textes :
 //! `atelier/reference/sources/trop-percu/LISEZ-MOI.md`.
 
+use std::collections::BTreeMap;
+
 use droit::catalogue::TROP_PERCU;
 use droit::contexte::{Contexte, IdSalarie};
 use socle::date::Jour;
@@ -12,7 +14,7 @@ use socle::mois::Mois;
 
 use crate::calcul::{LigneBrut, Paie};
 use crate::departs::Departs;
-use crate::etats::PorteursDesCorrections;
+use crate::etats::{PorteursDesCorrections, PourquoiDeCote};
 use crate::numeros::NumeroContrat;
 use crate::stock::Stock;
 use crate::variables::VariablesDeLaCompagnie;
@@ -29,15 +31,16 @@ pub fn retenu_par(ctx: &Contexte, p: &Paie) -> R<Montant> {
 
 /// LE PLUS QUE LA PAIE `p` PUISSE RETENIR D'UN TROP-PERCU, `pas` son prelevement (`droit::trop_percu::plafond`) : jugee
 /// seule, sur son brut et ses rappels, moins les cotisations et le prelevement. Ses lignes hors assiette (un
-/// remboursement de frais, L3252-3, alinea 3 ; une indemnite) n'y comptent pas.
-pub fn plafond(p: &Paie, pas: Option<&droit::pas::Versement>) -> R<Montant> {
+/// remboursement de frais, L3252-3, alinea 3 ; une indemnite) n'y comptent pas. `a_charge` : ses personnes a charge, que le
+/// logiciel ne connait pas ; la carte dit ce qu'elles changent.
+pub fn plafond(p: &Paie, pas: Option<&droit::pas::Versement>, a_charge: usize) -> R<Montant> {
     let preleve = match pas {
         Some(v) => v.impot_retenu(),
         None => Montant::ZERO,
     };
     let des_rappels = p.net_a_payer_verse() - p.net_a_payer;
     let net = p.brut - p.total_sal + des_rappels - preleve;
-    droit::trop_percu::plafond(net, p.engagement.periode_payee()?.fin())
+    droit::trop_percu::plafond(net, p.engagement.date_du_versement()?, a_charge)
 }
 
 /// UNE PAIE NE RETIENT D'UN TROP-PERCU QUE CE QUE LA LOI PERMET : au-dela, elle se refuse en disant la limite. La carte et
@@ -47,11 +50,12 @@ pub(crate) fn juger(ctx: &Contexte, p: &Paie, pas: Option<&droit::pas::Versement
     if retenu <= Montant::ZERO {
         return Ok(());
     }
-    let au_plus = plafond(p, pas)?;
+    let au_plus = plafond(p, pas, 0)?;
     if retenu <= au_plus {
         return Ok(());
     }
-    Err(socle::echec::refus(match au_plus.est_nul() {
+    // Le refus d'une case a corriger (`Classe::Manque`) : il reste sur cette paie, un calcul qui en refait d'autres continue.
+    Err(erreur(Classe::Manque, match au_plus.est_nul() {
         true => format!("{} : rien ne peut être retenu d'un trop-perçu sur cette paie. Retirez la ligne : la personne rembourse par virement.", p.engagement.qui()),
         false => format!("{} : au plus {} peuvent être retenus d'un trop-perçu sur cette paie. Baissez le montant de la ligne.", p.engagement.qui(), socle::texte::euros(au_plus)),
     }))
@@ -100,8 +104,9 @@ impl Remboursements {
 }
 
 /// CE QU'UN SALARIE DOIT D'UN TROP-PERCU : ce que ses paies corrigees lui avaient verse de trop (`du`, des mois
-/// `origines` ; `etats::EcartDeclare::indu`, ce que les etats disent « À récupérer sur le salarié »), ce que ses paies
-/// validees en ont retenu, et ses remboursements notes.
+/// `origines` ; `etats::EcartDeclare`, ce que les etats disent « À récupérer sur le salarié »), ce que ses paies validees
+/// en ont retenu, et ses remboursements notes. Les ecarts d'un meme mois d'origine se compensent : une correction defaite,
+/// ou un contrat retire puis ressaisi sous un autre numero, ne laisse rien a rendre.
 #[derive(Debug, Clone)]
 pub struct TropPercu {
     pub salarie: IdSalarie,
@@ -122,6 +127,14 @@ impl TropPercu {
     }
 }
 
+/// LES TROP-PERCUS LUS (`trop_percus`) : ceux des salaries, et ce qui ne s'est pas lu, en une phrase chacun. Tant qu'une
+/// chose ne se lit pas, un compte peut etre faux : la carte le dit et ne propose pas de retenir.
+#[derive(Debug, Default)]
+pub struct TropPercus {
+    pub de_chacun: Vec<TropPercu>,
+    pub non_lus: Vec<String>,
+}
+
 /// UN SALARIE PEUT-IL DEVOIR UN TROP-PERCU, sans rien calculer ? Seulement si l'un de ses contrats a change apres un
 /// depart (une version passee), n'est plus actif, ou a deja ete corrige par une DSN.
 pub fn peut_en_devoir(ctx: &Contexte, salarie: &IdSalarie, departs: &Departs) -> R<bool> {
@@ -130,50 +143,68 @@ pub fn peut_en_devoir(ctx: &Contexte, salarie: &IdSalarie, departs: &Departs) ->
     }))
 }
 
-/// LES TROP-PERCUS DE LA COMPAGNIE, un par salarie qui en a eu un, solde ou non ; `seul` : du seul salarie nomme.
-/// `porteurs` : ceux du meme `seul` (`compagnie::etat_dsn::porteurs_des_corrections_de`). `sauf` : la paie qu'on
-/// modifie, dont la retenue deja validee ne se compte pas. Un ecart qui ne se calcule pas se dit la ou il se lit (les
-/// etats du mois) ; il ne compte pas ici.
+/// LES TROP-PERCUS DE LA COMPAGNIE, un par salarie qui en a eu un ou dont un remboursement est note, solde ou non ;
+/// `seul` : du seul salarie nomme. `porteurs` : ceux du meme `seul`
+/// (`compagnie::etat_dsn::porteurs_des_corrections_de`). `sauf` : la paie qu'on modifie, dont la retenue deja validee ne
+/// se compte pas.
 pub fn trop_percus(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &Departs, porteurs: &PorteursDesCorrections, seul: Option<&IdSalarie>, sauf: Option<(&NumeroContrat, Mois)>,
-) -> R<Vec<TropPercu>> {
-    let mut out: Vec<TropPercu> = Vec::new();
+) -> R<TropPercus> {
+    let mut non_lus: Vec<String> = porteurs.inconnus().map(|(m, p)| format!("Les corrections de {} ne se lisent pas : {}", m.libelle(socle::mois::Graphie::Accentuee), p)).collect();
+    // Ce que chaque salarie doit de chaque mois d'origine ; negatif : c'est la compagnie qui lui doit.
+    let mut par_mois: BTreeMap<IdSalarie, BTreeMap<Mois, Montant>> = BTreeMap::new();
     for porteur in porteurs.mois_qui_portent(departs) {
-        for e in crate::etats::ecarts_portes(ctx, compagnie, porteur, departs, porteurs, seul, &mut Vec::new())?.iter().filter(|e| e.indu()) {
-            let salarie = &e.apres.salarie.id;
-            let place = match out.iter().position(|t| t.salarie == *salarie) {
-                Some(i) => i,
-                None => {
-                    out.push(TropPercu { salarie: salarie.clone(), du: Montant::ZERO, origines: Vec::new(), retenu: Montant::ZERO, rembourses: Vec::new() });
-                    out.len() - 1
-                }
-            };
-            let t = out.get_mut(place).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Un trop-perçu n'est pas à sa place.")))?;
-            t.du -= e.a_verser().au_centime();
-            if !t.origines.contains(&e.mois_origine) {
-                t.origines.push(e.mois_origine);
+        let mut de_cote = Vec::new();
+        for e in crate::etats::ecarts_portes(ctx, compagnie, porteur, departs, porteurs, seul, &mut de_cote)? {
+            *par_mois.entry(e.apres.salarie.id.clone()).or_default().entry(e.mois_origine).or_insert(Montant::ZERO) -= e.a_verser().au_centime();
+        }
+        for d in de_cote {
+            if let PourquoiDeCote::Ecart { phrase, .. } | PourquoiDeCote::NonLue(phrase) | PourquoiDeCote::Calcul(phrase) = &d.pourquoi {
+                non_lus.push(format!("{} : {}", d.qui, phrase));
             }
         }
     }
-    if out.is_empty() {
-        return Ok(out);
+    let notes: Vec<Remboursement> = Remboursements::lire(&ctx.racine)?.notes.into_iter().filter(|r| seul.is_none_or(|s| *s == r.salarie)).collect();
+    for r in &notes {
+        par_mois.entry(r.salarie.clone()).or_default();
+    }
+    let mut de_chacun = Vec::new();
+    if par_mois.is_empty() {
+        return Ok(TropPercus { de_chacun, non_lus });
     }
     let regles = ctx.lu.regles()?;
     let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-    let notes = Remboursements::lire(&ctx.racine)?.notes;
-    for t in &mut out {
-        t.origines.sort();
-        for o in stock.contrats_du_salarie(&t.salarie)?.iter().filter(|o| !o.est_non_actif()) {
-            for (mois, c) in crate::paies::presentes(&ctx.racine, o)? {
-                if sauf.is_some_and(|(n, m)| o.carte().numero.as_ref() == Some(n) && m == mois) {
-                    continue;
-                }
-                if let Some(p) = c.ecrite() {
-                    t.retenu += retenu(&regles, &p.paie.remuneration);
-                }
+    for (salarie, mois) in par_mois {
+        let dus: BTreeMap<Mois, Montant> = mois.into_iter().filter(|(_, m)| *m > Montant::ZERO).collect();
+        let rembourses: Vec<Remboursement> = notes.iter().filter(|r| r.salarie == salarie).cloned().collect();
+        if dus.is_empty() && rembourses.is_empty() {
+            continue;
+        }
+        let lu = socle::echec::ou_son_refus(retenu_sur_ses_paies(ctx, &stock, &regles, &salarie, sauf, &mut non_lus))?;
+        match lu {
+            Ok(retenu) => de_chacun.push(TropPercu { du: dus.values().copied().sum(), origines: dus.into_keys().collect(), retenu, rembourses, salarie }),
+            Err(e) => non_lus.push(format!("{} : {}", ctx.nomme(&salarie), e.phrase)),
+        }
+    }
+    Ok(TropPercus { de_chacun, non_lus })
+}
+
+/// Ce que les paies validees du salarie `salarie` ont retenu, sans celle de `sauf`. Une paie ecrite refusee ou qui ne se
+/// lit plus ne dit pas ce qu'elle retient : elle va dans `non_lus`.
+fn retenu_sur_ses_paies(
+    ctx: &Contexte, stock: &Stock, regles: &droit::catalogue::Regles, salarie: &IdSalarie, sauf: Option<(&NumeroContrat, Mois)>, non_lus: &mut Vec<String>,
+) -> R<Montant> {
+    let mut total = Montant::ZERO;
+    for o in stock.contrats_du_salarie(salarie)?.iter().filter(|o| !o.est_non_actif()) {
+        for (mois, c) in crate::paies::presentes(&ctx.racine, o)? {
+            if sauf.is_some_and(|(n, m)| o.carte().numero.as_ref() == Some(n) && m == mois) {
+                continue;
+            }
+            match c.ecrite() {
+                Some(p) => total += retenu(regles, &p.paie.remuneration),
+                None => non_lus.push(format!("{} : sa paie de {} est à refaire.", ctx.nomme(salarie), mois.libelle(socle::mois::Graphie::Accentuee))),
             }
         }
-        t.rembourses = notes.iter().filter(|r| r.salarie == t.salarie).cloned().collect();
     }
-    Ok(out)
+    Ok(total)
 }

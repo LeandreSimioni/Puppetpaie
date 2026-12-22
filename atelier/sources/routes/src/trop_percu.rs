@@ -105,6 +105,23 @@ fn origines(mois: &[Mois]) -> String {
     mois.iter().map(|m| m.libelle(Graphie::Accentuee)).collect::<Vec<_>>().join(", ")
 }
 
+/// CE QUE DES PERSONNES A CHARGE CHANGENT a la retenue `retenue` de la paie `p` (R3252-3 : elles baissent la part
+/// saisissable, « sur justification présentée par l'intéressé ») : la limite, pour chaque nombre d'une a quatre qui la fait
+/// passer sous elle. Vide quand aucun ne la change.
+fn avec_des_personnes_a_charge(p: &Paie, retenue: Montant) -> R<String> {
+    let mut dites = Vec::new();
+    for n in 1..=4 {
+        let Some(au_plus) = socle::echec::de_cote(engagement::trop_percu::plafond(p, p.pas.as_ref(), n))? else { continue };
+        if au_plus < retenue {
+            dites.push(format!("{} au plus pour {}", euros(au_plus), socle::ecran::compte(n, "personne", "personnes")));
+        }
+    }
+    Ok(match dites.is_empty() {
+        true => String::new(),
+        false => format!(" S'il justifie de personnes à charge (enfants, conjoint ou parent sans ressources), baissez le montant : {}.", dites.join(", ")),
+    })
+}
+
 /// CE QUE LA CARTE D'UN ENGAGEMENT EN SAISIE DIT DU TROP-PERCU DE SON SALARIE : sa phrase, le geste qui pose la ligne
 /// « Trop-perçu retenu » au montant permis, et celui qui note un remboursement ; chacun seulement quand il sert.
 #[derive(Debug, Clone, Serialize)]
@@ -116,32 +133,66 @@ pub(crate) struct TropPercuDeLaCarte {
 }
 
 /// L'encart du trop-percu sur la carte de la paie `p` de `mois`, en saisie ; `None` : son salarie ne doit rien. Ce qui ne
-/// se lit pas ne ferme pas la carte (`de_cote`) : l'Historique le dit.
+/// se lit pas ne ferme pas la carte : l'encart le dit, et ne propose pas de retenir sur un compte peut-etre faux.
 pub(crate) fn de_la_carte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, journal: &envois::journal::Journal, mois: Mois, p: &Paie) -> R<Option<TropPercuDeLaCarte>> {
     let salarie = &p.salarie.id;
-    let lu = socle::echec::de_cote((|| {
+    let lu = socle::echec::ou_son_refus((|| {
         if !engagement::trop_percu::peut_en_devoir(ctx, salarie, &journal.departs)? {
             return Ok(None);
         }
         let porteurs = compagnie::etat_dsn::porteurs_des_corrections_de(ctx, journal, None, Some(salarie))?;
         let sauf = p.engagement.numero.as_ref().map(|n| (n, mois));
-        Ok(engagement::trop_percu::trop_percus(ctx, compagnie, &journal.departs, &porteurs, Some(salarie), sauf)?.pop())
+        engagement::trop_percu::trop_percus(ctx, compagnie, &journal.departs, &porteurs, Some(salarie), sauf).map(Some)
     })())?;
-    let Some(t) = lu.flatten() else { return Ok(None) };
+    let ne_se_lit_pas = |phrases: &str| Some(TropPercuDeLaCarte { phrase: format!("Le trop-perçu de ce salarié ne se lit pas en entier : {}", phrases), retenir: None, gestes: Vec::new() });
+    let tous = match lu {
+        Ok(Some(t)) => t,
+        Ok(None) => return Ok(None),
+        Err(e) => return Ok(ne_se_lit_pas(&e.phrase)),
+    };
+    let Some(t) = tous.de_chacun.first() else { return Ok(None) };
     let retenu = engagement::trop_percu::retenu_par(ctx, p)?;
     let avant = t.reste();
     if avant <= Montant::ZERO && retenu.est_nul() {
         return Ok(None);
     }
+    if !tous.non_lus.is_empty() {
+        return Ok(ne_se_lit_pas(&tous.non_lus.join(" ")));
+    }
+    // Une paie deja declaree est deja versee : on n'y retient plus rien.
+    let versee = declarations::produire_regularisations::se_corrige_ailleurs(ctx, &journal.departs, mois)?;
     let apres = avant - retenu;
-    let recu = format!("Une paie passée ({}) a versé {} de trop", origines(&t.origines), euros(t.du));
-    // Une limite qu'aucun texte ne donne encore a cette date : rien ne se retient ici (le calcul le refuserait).
-    let au_plus = socle::echec::de_cote(engagement::trop_percu::plafond(p, p.pas.as_ref()))?.map(|m| m.min(avant)).filter(|m| *m > Montant::ZERO);
-    let phrase = match (retenu.est_nul(), apres < Montant::ZERO, au_plus.is_none()) {
-        (true, _, true) => format!("{} : il reste {} à rendre. Rien ne peut être retenu sur cette paie.", recu, euros(avant)),
-        (true, _, false) => format!("{} : il reste {} à rendre.", recu, euros(avant)),
-        (false, true, _) => format!("{} : il ne restait que {} à rendre. Baissez la ligne « Trop-perçu retenu ».", recu, euros(avant.max(Montant::ZERO))),
-        (false, false, _) => format!("{} : après cette paie, il restera {} à rendre.", recu, euros(apres)),
+    let recu = match t.origines.len() {
+        1 => format!("Une paie passée ({}) a versé {} de trop", origines(&t.origines), euros(t.du)),
+        _ => format!("Des paies passées ({}) ont versé {} de trop", origines(&t.origines), euros(t.du)),
+    };
+    // Une limite que le bareme livre n'a pas : rien ne se retient ici (le calcul le refuserait), et la phrase le dit. Un
+    // acompte deja retire du net ne laisse retenir que ce qui reste a payer.
+    let limite = socle::echec::ou_son_refus(engagement::trop_percu::plafond(p, p.pas.as_ref(), 0))?;
+    let au_plus = match (&limite, versee) {
+        (Ok(m), false) => Some((*m).min(avant).min(net_a_payer(p) + retenu)).filter(|m| *m > Montant::ZERO),
+        _ => None,
+    };
+    let phrase = match (retenu.est_nul(), apres < Montant::ZERO) {
+        (true, _) => {
+            let rien = match (&limite, versee, au_plus.is_none()) {
+                (_, true, _) => " Cette paie est déjà déclarée : retenez-le sur une paie suivante.".to_string(),
+                (Err(e), _, _) => format!(" {}", e.phrase),
+                (Ok(_), _, true) => " Rien ne peut être retenu sur cette paie.".to_string(),
+                _ => String::new(),
+            };
+            format!("{} : il reste {} à rendre.{}", recu, euros(avant), rien)
+        }
+        (false, true) => format!("{} : il ne restait que {} à rendre. Baissez la ligne « Trop-perçu retenu ».", recu, euros(avant.max(Montant::ZERO))),
+        (false, false) => format!("{} : après cette paie, il restera {} à rendre.", recu, euros(apres)),
+    };
+    let retenue_ici = match retenu.est_nul() {
+        true => au_plus,
+        false => Some(retenu),
+    };
+    let phrase = match retenue_ici {
+        Some(m) => format!("{}{}", phrase, avec_des_personnes_a_charge(p, m)?),
+        None => phrase,
     };
     let retenir = match au_plus.filter(|_| retenu.est_nul()) {
         Some(m) => Some(crate::mois::GesteSurLesLignes::retenir_le_trop_percu(ctx, mois, m)?),
@@ -149,6 +200,14 @@ pub(crate) fn de_la_carte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, jo
     };
     let gestes = if apres > Montant::ZERO { vec![rembourse_le(ctx, salarie, apres)] } else { Vec::new() };
     Ok(Some(TropPercuDeLaCarte { phrase, retenir, gestes }))
+}
+
+/// Ce que la paie `p` verse, son prelevement a la source retire.
+fn net_a_payer(p: &Paie) -> Montant {
+    match &p.pas {
+        Some(v) => p.net_a_payer_verse() - v.impot_retenu(),
+        None => p.net_a_payer_verse(),
+    }
 }
 
 /// UN TROP-PERCU DANS L'HISTORIQUE : son salarie, ce qu'il doit et ce qui en reste, s'il est solde, le geste qui note un
@@ -161,17 +220,21 @@ pub(crate) struct TropPercuDeLHistorique {
     pub(crate) rembourses: Vec<(String, GesteDeRoute<ChargeTropPercuOublier, SansCharge, SansCharge>)>,
 }
 
-/// Les trop-percus de la compagnie, tels que l'Historique les montre.
-pub(crate) fn de_la_compagnie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> R<Vec<TropPercuDeLHistorique>> {
+/// Les trop-percus de la compagnie, tels que l'Historique les montre, et ce qui ne s'en est pas lu.
+pub(crate) fn de_la_compagnie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> R<(Vec<TropPercuDeLHistorique>, Vec<String>)> {
     let journal = envois::journal::lu(&ctx.racine)?;
     let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &journal, None)?;
-    Ok(engagement::trop_percu::trop_percus(ctx, compagnie, &journal.departs, &porteurs, None, None)?.iter().map(|t| en_rangs(ctx, t)).collect())
+    let tous = engagement::trop_percu::trop_percus(ctx, compagnie, &journal.departs, &porteurs, None, None)?;
+    Ok((tous.de_chacun.iter().map(|t| en_rangs(ctx, t)).collect(), tous.non_lus))
 }
 
 fn en_rangs(ctx: &Contexte, t: &TropPercu) -> TropPercuDeLHistorique {
     let reste = t.reste();
     let solde = reste <= Montant::ZERO;
-    let mut dit = format!("{} de trop ({})", euros(t.du), origines(&t.origines));
+    let mut dit = match t.du.est_nul() {
+        true => "aucune paie versée en trop".to_string(),
+        false => format!("{} de trop ({})", euros(t.du), origines(&t.origines)),
+    };
     if !t.retenu.est_nul() {
         dit.push_str(&format!(" · {} retenus sur ses paies", euros(t.retenu)));
     }

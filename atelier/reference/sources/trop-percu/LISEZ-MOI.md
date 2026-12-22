@@ -38,9 +38,12 @@ la plus petite des deux limites les respecte toutes les deux (inférence).
 
 **La somme toujours laissée** est le RSA d'une personne seule : 651,69 € depuis le 1er avril 2026 (décret n° 2026-220, art. 1er).
 Mayotte en est exclue (art. 2) : son montant n'est pas déposé.
+Le barème se révise chaque 1er janvier (R3252-4), le RSA chaque 1er avril : passé leur date, le moteur ne retient rien tant que
+le nouveau texte n'est pas déposé.
 
 **Où le moteur s'en sert** : `logiciel/donnees/trop-percu-base.json` porte le barème, la somme laissée et le dixième ;
 `atelier/sources/droit/src/trop_percu.rs` en fait la limite d'une paie, que la rubrique « Trop-perçu retenu » ne dépasse pas
 (`atelier/sources/engagement/src/trop_percu.rs`). Chaque paie se juge seule, sur son net : plusieurs petits contrats d'un
-même mois retiennent donc moins que ne le permettrait leur total (inférence, au profit du salarié). Les personnes à charge
-ne s'y comptent pas : elles ne feraient que baisser la limite, « sur justification présentée par l'intéressé » (R3252-3).
+même mois retiennent donc moins que ne le permettrait leur total (inférence, au profit du salarié). Le logiciel
+ne connaît pas les personnes à charge, qui baissent la part saisissable « sur justification présentée par l'intéressé »
+(R3252-3) : la carte dit le montant à ne pas dépasser selon leur nombre.

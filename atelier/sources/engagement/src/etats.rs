@@ -863,6 +863,11 @@ impl PorteursDesCorrections {
         self.inconnus.insert(mois, phrase);
     }
 
+    /// Les mois dont on ne sait pas dire ou ils se corrigent, chacun avec sa phrase (`ne_se_lit_pas`).
+    pub fn inconnus(&self) -> impl Iterator<Item = (Mois, &str)> {
+        self.inconnus.iter().map(|(m, p)| (*m, p.as_str()))
+    }
+
     /// Ou `mois` se corrige.
     pub fn de(&self, mois: Mois) -> OuSeCorrige<'_> {
         if let Some(p) = self.inconnus.get(&mois) {

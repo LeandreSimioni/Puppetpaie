@@ -1,6 +1,6 @@
 {
   "quoi": "CE QUI SE RETIENT SUR UNE PAIE D'UN TROP-PERÇU, au plus : le dixième du net, sans dépasser la part saisissable du salaire, et en laissant toujours le RSA d'une personne seule. Lu par sa forme (`droit::trop_percu`).",
-  "note": "Les textes ne disent pas si une erreur de paie est une avance (L3251-3, le dixième) ou une somme versée à tort (L3252-2, la part saisissable) : la plus petite des deux limites les respecte toutes les deux (inférence ; `atelier/reference/sources/trop-percu/LISEZ-MOI.md`). Le barème et le RSA changent chaque année : une date de plus s'ajoute, l'ancienne reste.",
+  "note": "Les textes ne disent pas si une erreur de paie est une avance (L3251-3, le dixième) ou une somme versée à tort (L3252-2, la part saisissable) : la plus petite des deux limites les respecte toutes les deux (inférence ; `atelier/reference/sources/trop-percu/LISEZ-MOI.md`). Le barème change chaque 1er janvier (R3252-4), le RSA chaque 1er avril : chacun ne vaut que jusqu'à `jusqu_au`, et au-delà la limite se refuse tant que le nouveau texte n'est pas déposé.",
   "dixieme": {
     "numerateur": 1,
     "denominateur": 10,
@@ -14,6 +14,7 @@
   "baremes": [
     {
       "depuis": "2026-01-01",
+      "jusqu_au": "2026-12-31",
       "quoi": "Les tranches annuelles de la part saisissable ; un mois en prend le douzième.",
       "tranches": [
         {
@@ -57,12 +58,15 @@
         "emetteur": "loi",
         "article": "R3252-2",
         "citation": "1° Le vingtième, sur la tranche inférieure ou égale à 4 480 € ; 2° Le dixième, sur la tranche supérieure à 4 480 € et inférieure ou égale à 8 730 € ; 3° Le cinquième, sur la tranche supérieure à 8 730 € et inférieure ou égale à 13 000 € ; 4° Le quart, sur la tranche supérieure à 13 000 € et inférieure ou égale à 17 230 € ; 5° Le tiers, sur la tranche supérieure à 17 230 € et inférieure ou égale à 21 470 € ; 6° Les deux tiers, sur la tranche supérieure à 21 470 € et inférieure ou égale à 25 810 € ; 7° La totalité, sur la tranche supérieure à 25 810 €"
-      }
+      },
+      "par_personne_a_charge": 1740,
+      "note": "Par personne à charge que le salarié justifie, chaque seuil monte de `par_personne_a_charge` (R3252-3 : « Les seuils déterminés à l'article R. 3252-2 sont augmentés d'un montant de 1 740 € par personne à la charge du débiteur saisi ou du cédant, sur justification présentée par l'intéressé »)."
     }
   ],
   "toujours_laisse": [
     {
       "depuis": "2026-04-01",
+      "jusqu_au": "2027-03-31",
       "montant": 651.69,
       "quoi": "Le RSA d'une personne seule, par mois.",
       "source": {

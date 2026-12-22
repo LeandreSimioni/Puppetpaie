@@ -33,7 +33,11 @@ forme_notee! {
     /// Les tranches annuelles de la part saisissable, depuis `depuis` (R3252-2).
     pub struct BaremeSaisissable {
         pub depuis: Jour,
+        /// Le dernier jour ou il vaut : il se revise chaque annee (R3252-4).
+        pub jusqu_au: Jour,
         pub tranches: Vec<TrancheSaisissable>,
+        /// Ce dont chaque seuil monte par personne a charge (R3252-3).
+        pub par_personne_a_charge: Montant,
     }
 }
 
@@ -50,6 +54,8 @@ forme_notee! {
     /// Ce qui reste toujours au salarie, par mois, depuis `depuis` (L3252-3, alinea 2 ; R3252-5).
     pub struct SommeLaissee {
         pub depuis: Jour,
+        /// Le dernier jour ou elle vaut : elle se revalorise chaque 1er avril.
+        pub jusqu_au: Jour,
         pub montant: Montant,
     }
 }
@@ -63,13 +69,15 @@ fn limites() -> R<Arc<LimitesDuTropPercu>> {
 /// LE PLUS QU'UNE PAIE VERSEE LE `jour` PUISSE RETENIR D'UN TROP-PERCU, au centime inferieur : le dixieme de `net`, sans
 /// depasser la part saisissable, ni laisser moins que la somme toujours laissee. `net` : la remuneration apres les
 /// cotisations et le prelevement a la source, sans les remboursements de frais (L3252-3). Les tranches de R3252-2 sont
-/// annuelles : douze fois le net les parcourt, et le douzieme se retient. Le bareme et la somme sont les derniers connus
-/// au `jour`. Refus : aucun ne l'est encore.
-pub fn plafond(net: Montant, jour: Jour) -> R<Montant> {
+/// annuelles : douze fois le net les parcourt, et le douzieme se retient. Le bareme et la somme sont ceux du `jour`. `a_charge` : les personnes a charge que le salarie justifie (R3252-3). Refus
+/// (`Classe::BaremeSansValeur`) : le bareme livre n'a pas ceux de ce jour-la.
+pub fn plafond(net: Montant, jour: Jour, a_charge: usize) -> R<Montant> {
     let l = limites()?;
-    let inconnu = || socle::refus!("La limite d'une retenue de trop-perçu n'est pas connue au {} : ce que la personne doit se rembourse par virement.", jour.jj_mm_aaaa());
-    let bareme = l.baremes.iter().filter(|b| b.depuis <= jour).max_by_key(|b| b.depuis).ok_or_else(inconnu)?;
-    let laisse = l.toujours_laisse.iter().filter(|s| s.depuis <= jour).max_by_key(|s| s.depuis).ok_or_else(inconnu)?.montant;
+    let inconnu = || {
+        socle::echec::erreur(socle::echec::Classe::BaremeSansValeur, format!("La limite d'une retenue de trop-perçu au {} n'est pas encore dans le logiciel : rien ne se retient, la personne peut rembourser par virement.", jour.jj_mm_aaaa()))
+    };
+    let bareme = l.baremes.iter().find(|b| b.depuis <= jour && jour <= b.jusqu_au).ok_or_else(inconnu)?;
+    let laisse = l.toujours_laisse.iter().find(|s| s.depuis <= jour && jour <= s.jusqu_au).ok_or_else(inconnu)?.montant;
     if net <= laisse {
         return Ok(Montant::ZERO);
     }
@@ -79,7 +87,7 @@ pub fn plafond(net: Montant, jour: Jour) -> R<Montant> {
     let mut bas = Montant::ZERO;
     for t in &bareme.tranches {
         let haut = match t.jusqu_a {
-            Some(m) => m.min(annuel),
+            Some(m) => (m + bareme.par_personne_a_charge.fois(a_charge)).min(annuel),
             None => annuel,
         };
         if haut > bas {
@@ -97,15 +105,16 @@ const MOIS_DE_L_ANNEE: usize = 12;
 mod essais {
     use super::*;
 
-    fn au_plus(net: &str) -> String {
+    fn au_plus(net: &str, a_charge: usize) -> String {
         let net = socle::grandeurs::lu::texte::<Montant>(net).unwrap();
-        plafond(net, "2026-12-22".parse().unwrap()).unwrap().to_string()
+        socle::texte::chiffres_en_euros(plafond(net, socle::forme::lire_texte("\"2026-12-22\"", "le jour du test").unwrap(), a_charge).unwrap())
     }
 
     /// La plus petite des deux limites (L3251-3, L3252-2) : 1 500 €, le dixieme ; 800 €, la part saisissable ; 700 €, le
-    /// RSA d'une personne seule ; 400 €, rien.
+    /// RSA d'une personne seule ; 400 €, rien. Des personnes a charge baissent la part saisissable
+    /// (R3252-3), pas le dixieme : trois, sur 1 500 € ; une, sur 800 €.
     #[test]
     fn la_plus_petite_des_deux_limites() {
-        assert_eq!(["1500", "800", "700", "400"].map(au_plus), ["150.00", "68.58", "48.31", "0.00"]);
+        assert_eq!([("1500", 0), ("800", 0), ("700", 0), ("400", 0), ("1500", 3), ("800", 1)].map(|(n, c)| au_plus(n, c)), ["150,00", "68,58", "48,31", "0,00", "143,33", "54,08"]);
     }
 }
