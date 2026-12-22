@@ -719,6 +719,7 @@ pub fn nature_de(classe: Option<Classe>) -> Nature {
         | Classe::NonAutorise => REFUS,
         Classe::BaremeSansValeur
         | Classe::ChapitreARecalculer
+        | Classe::PaiePartieIllisible
         | Classe::MalFormee
         | Classe::FormeNonPortee
         | Classe::CalculImpossible

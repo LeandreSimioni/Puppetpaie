@@ -194,7 +194,7 @@ fn un_engagement_non_actif_fait_annuler_ce_qui_a_ete_declare_pour_lui() {
     let a_refaire = na.a_refaire(&envois::journal::lu(&racine).map(|j| j.departs).unwrap());
     assert!(!a_refaire.iter().any(|a| matches!(a, ARefaire::Dsn { .. })), "{:?}", a_refaire);
     let ctx_janvier = ctx(le_jour("2027-01-20"));
-    assert!(declarations::produire_regularisations::regularisations_pour(&ctx_janvier, &engagement::variables::variables_de_la_compagnie(&mur::lu(&racine).unwrap()), le_mois("2027-01"), &envois::journal::lu(&racine).map(|j| j.departs).unwrap()).unwrap().is_empty());
+    assert!(declarations::produire_regularisations::regularisations_pour(&ctx_janvier, &engagement::variables::variables_de_la_compagnie(&mur::lu(&racine).unwrap()), le_mois("2027-01"), &envois::journal::lu(&racine).map(|j| j.departs).unwrap()).unwrap().portees.is_empty());
 }
 
 /// UN ENGAGEMENT AJOUTE A UN MOIS DEJA DECLARE A UN SEUL BULLETIN ET UN SEUL PAIEMENT. Aux Treteaux, apres la veille de
@@ -828,6 +828,10 @@ fn ce_qui_est_abime_se_refait_carte_par_carte() {
     // La paie contredite : « Modifier l'engagement », sans rien ressaisir, la recalcule.
     modifier("2026-06", &adresses[3], json!({}));
     let refaite = &paies("2026-06")["paies"][champmesle]["presente"]["paie"];
+    // La paie que la DSN de juin a declaree reste illisible : la DSN de septembre part sans cette correction, et le dit.
+    let r = outils::route(racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-09"}), jour);
+    assert!(outils::reussi(&r).to_string().contains("ne porte pas sa correction de juin 2026"), "{}", r);
+    outils::reussi(&outils::route(racine, "regularisations", json!({}), jour));
     let d_avant = &paies_d_avant[2]["paies"][champmesle]["presente"]["paie"];
     assert_eq!((&refaite["net_a_payer"], &refaite["assiette_chomage"]), (&d_avant["net_a_payer"], &d_avant["assiette_chomage"]));
     for (m, avant) in mois_payes.iter().zip(&paies_d_avant) {

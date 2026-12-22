@@ -45,6 +45,30 @@ pub struct Reg {
     pub apres: Paie,
 }
 
+/// LES CORRECTIONS QU'UNE DSN PORTE (`regularisations_pour`), et la phrase de chacune qu'elle ne porte pas : la paie
+/// declaree qu'elle corrige ne se lit plus (`Classe::PaiePartieIllisible`). Celle-la reste due, et la DSN part sans elle.
+pub struct CorrectionsDeLaDsn {
+    pub portees: Vec<Reg>,
+    pub de_cote: Vec<String>,
+}
+
+impl CorrectionsDeLaDsn {
+    /// Le resultat `lu` d'une correction de `mois` pour l'engagement `o` ; `None` : elle se met de cote.
+    fn ou_de_cote<T>(&mut self, ctx: &Contexte, mois: Mois, o: &engagement::stock::Objet, lu: R<T>) -> R<Option<T>> {
+        match lu {
+            Err(e) if e.classe == Some(Classe::PaiePartieIllisible) => {
+                self.de_cote.push(format!(
+                    "{} : cette DSN ne porte pas sa correction de {}, et part sans elle. La paie déjà déclarée ne se lit plus. Écrire à l'éditeur, « Un problème, une idée ? ».",
+                    engagement::etats::qui_de(ctx, o),
+                    mois.libelle(socle::mois::Graphie::Accentuee)
+                ));
+                Ok(None)
+            }
+            lu => lu.map(Some),
+        }
+    }
+}
+
 /// UN MOIS SE CORRIGE DANS UNE DSN SUIVANTE quand sa DSN reelle est partie (un depart DSN du mois lui-meme, `departs`)
 /// et que son annule-et-remplace n'est plus admis (la veille de l'echeance passee, cahier technique DSN §1.4.2) ; tant qu'il l'est,
 /// sa propre DSN se refait. Un mois dont la DSN est celle de l'ancien logiciel (`engagement::importe::dsn_deposee`) se
@@ -67,9 +91,9 @@ pub fn se_corrige_ailleurs(ctx: &Contexte, departs: &engagement::departs::Depart
 /// `regularisations_pour` : les corrections que la DSN de `mois_courant` porte, de chaque mois anterieur qui se corrige
 /// ailleurs que dans sa DSN (`se_corrige_ailleurs`), chacune avec le versement DECLARE (`versement_declare::dernier_declare`), sa paie
 /// d'avant (telle que declaree, ou telle que la correction portee precedente l'a laissee) et sa paie d'apres (la paie
-/// ecrite de la version presente).
-pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois_courant: Mois, departs: &engagement::departs::Departs) -> R<Vec<Reg>> {
-    let mut out = Vec::new();
+/// ecrite de la version presente) ; et celles qu'elle ne porte pas (`CorrectionsDeLaDsn`).
+pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois_courant: Mois, departs: &engagement::departs::Departs) -> R<CorrectionsDeLaDsn> {
+    let mut out = CorrectionsDeLaDsn { portees: Vec::new(), de_cote: Vec::new() };
     for mois in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).and_then(|s| s.mois_saisis(Mois::du_jour(&ctx.aujourdhui))).map_err(|e| e.reclasser(Classe::Illisible))? {
         if mois >= mois_courant {
             break;
@@ -77,14 +101,15 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         if !se_corrige_ailleurs(ctx, departs, mois)? {
             continue;
         }
-        out.extend(annulations(ctx, compagnie, departs, mois, mois_courant)?);
+        annulations(ctx, compagnie, departs, mois, mois_courant, &mut out)?;
         let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
         let Some(data) = stock.vue_du_mois(mois)? else { continue };
         // Ce qu'une regularisation corrige ne se dit pas sans chaque carte validee du mois.
         stock.toutes_les_validees_se_lisent(&ctx.lu, mois)?;
         for c in engagement::etats::corrections_dues(ctx, compagnie, mois, Some(mois_courant), departs, engagement::etats::tout_le_mois)? {
             let c = c?;
-            let Some(declarees) = c.due.map_err(|m| m.reclasser(Classe::MoisNonRegularisable))? else { continue };
+            let Some(due) = out.ou_de_cote(ctx, mois, c.valide.objet(), c.due).map_err(|m| m.reclasser(Classe::MoisNonRegularisable))? else { continue };
+            let Some(declarees) = due else { continue };
             let apres = c.valide.paie(ctx, compagnie, &data, c.rang)?;
             let version = c.valide.version().ok_or_else(|| {
                 erreur(
@@ -94,7 +119,7 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             })?;
             let decidee_le = Some(c.valide.le().jour_de_paris());
             if declarees.is_empty() {
-                out.push(ajout(mois, version, decidee_le, apres)?);
+                out.portees.push(ajout(mois, version, decidee_le, apres)?);
                 continue;
             }
             let numero = apres.engagement.numero.clone();
@@ -117,7 +142,7 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             let lu = versement_declare::dernier_declare(ctx, compagnie, c.valide.objet(), departs, mois, mois_courant)
                 .map_err(|e| Echec { a_part: e.a_part, ..refus(&e.phrase) })?
                 .ok_or_else(|| refus(&format!("aucune DSN partie n'a declare ce contrat pour {}", mois)))?;
-            out.push(Reg {
+            out.portees.push(Reg {
                 mois,
                 version,
                 decidee_le,
@@ -128,7 +153,7 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             });
         }
     }
-    out.extend(versements_a_corriger(ctx, compagnie, mois_courant, departs)?);
+    out.portees.extend(versements_a_corriger(ctx, compagnie, mois_courant, departs)?);
     Ok(out)
 }
 
@@ -179,8 +204,7 @@ fn versements_a_corriger(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, moi
 /// (p. 19, « une correction est un evenement connu apres la date de cloture de la paie. Il donne lieu a la declaration
 /// d'une correction dans la DSN suivante ») et §2.1.3.6 (p. 30, l'approche « par annulation et remplacement » : une
 /// « annulation de la declaration initiale accompagnee si opportun d'une declaration corrective » ; ici, aucune).
-fn annulations(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &engagement::departs::Departs, mois: Mois, mois_courant: Mois) -> R<Vec<Reg>> {
-    let mut out = Vec::new();
+fn annulations(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &engagement::departs::Departs, mois: Mois, mois_courant: Mois, out: &mut CorrectionsDeLaDsn) -> R<()> {
     // Le refus de ce mois (`Echec::refuse_un_mois`) dit que ses engagements ne se lisent pas ; le reste (une panne)
     // remonte avec sa classe.
     let non_actifs = engagement::etats::non_actifs_du_mois(ctx, mois).map_err(|e| match e.refuse_un_mois() {
@@ -189,17 +213,17 @@ fn annulations(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &eng
     })?;
     for a in engagement::etats::annulations_dues(ctx, compagnie, mois, &non_actifs, mois_courant, departs, engagement::etats::tout_le_mois) {
         let a = a?;
-        if a.due?.is_none() {
+        let n = a.non_actif;
+        if out.ou_de_cote(ctx, mois, n.objet(), a.due)?.flatten().is_none() {
             continue;
         }
-        let n = a.non_actif;
         let lu = versement_declare::dernier_declare(ctx, compagnie, n.objet(), departs, mois, mois_courant)?
             .ok_or_else(|| {
                 let numero = engagement::numeros::numero_dit(n.objet().carte().numero.as_ref(), "le contrat ", "", "un contrat sans numero");
                 erreur(Classe::Illisible, format!("{} : aucune DSN partie n'a declare {} de ce mois", mois, numero))
             })?;
         let apres = lu.avant.annulee();
-        out.push(Reg {
+        out.portees.push(Reg {
             mois,
             version: n.version(),
             decidee_le: Some(n.le().jour_de_paris()),
@@ -209,7 +233,7 @@ fn annulations(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &eng
             apres,
         });
     }
-    Ok(out)
+    Ok(())
 }
 
 /// La version de l'engagement d'un mois corrige qu'une DSN porte (`versions_portees`).

@@ -164,6 +164,8 @@ struct Lu {
     departs: engagement::departs::Departs,
     paies: Vec<Paie>,
     regs: Vec<Reg>,
+    /// Les corrections que cette DSN ne porte pas, chacune sa phrase.
+    de_cote: Vec<String>,
     arrets: Vec<declarations::dsn::Arret>,
 }
 
@@ -173,9 +175,9 @@ impl Lu {
         let (_data, mut paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, None, &departs)?;
         // Les versements de rappels des contrats finis se declarent avec le mois qui les verse (BOI-IR-PAS-30-10-50, § 1).
         paies.extend(engagement::etats::versements_valides_du_mois(ctx, compagnie, mois)?);
-        let regs = regularisations::regularisations_pour(ctx, compagnie, mois, &departs)?;
+        let regularisations::CorrectionsDeLaDsn { portees: regs, de_cote } = regularisations::regularisations_pour(ctx, compagnie, mois, &departs)?;
         let arrets = crate::gestes::marques_depot::arrets_pour(ctx, mois, &departs)?;
-        Ok(Lu { departs, paies, regs, arrets })
+        Ok(Lu { departs, paies, regs, de_cote, arrets })
     }
 
     /// Ce que la DSN de l'etablissement de `forme` en declare.
@@ -620,6 +622,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let lu = Lu::du_mois(ctx, compagnie, mois)?;
     let paies = &lu.paies;
+    avertissements.extend(lu.de_cote.iter().cloned().map(avertissement));
     avertissements.extend(sans_taux_recu(ctx, paies.iter())?.into_iter().map(avertissement));
     avertissements.extend(crate::mois::archives_employees(&paies)?.into_iter().map(avertissement));
     for p in paies {

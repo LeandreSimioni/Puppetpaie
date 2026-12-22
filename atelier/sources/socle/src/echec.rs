@@ -45,6 +45,9 @@ classes! {
     /// Le chapitre d'une validation de l'ancienne forme n'a pas encore sa page : la marche qui suit la mise a jour
     /// (`engagement::etats::apres_une_mise_a_jour`) l'ecrit.
     ChapitreARecalculer,
+    /// La paie qu'un envoi parti a emportee ne se lit plus : elle ne se recalcule pas (regle 4), et personne ne peut la
+    /// ressaisir. Ce qui se compare a elle se met de cote et le dit ; le reste part.
+    PaiePartieIllisible,
     /// Une valeur ne se lit pas : la date, le nombre ou la donnee que la phrase dit illisible.
     Illisible,
     /// La demande est mal formee : un champ qu'elle ne connait pas, ou d'une autre forme.
@@ -180,6 +183,7 @@ impl Classe {
             | Classe::EffectifAbsent
             | Classe::BaremeSansValeur
             | Classe::ChapitreARecalculer
+            | Classe::PaiePartieIllisible
             | Classe::Illisible
             | Classe::Abime
             | Classe::SaisieIncomplete
@@ -316,7 +320,7 @@ impl Echec {
     /// remonter la seconde : regarder n'est jamais refuse, une panne ne se deguise pas en manque. Un fichier de la
     /// compagnie abime (`Classe::Abime`) se rend aussi a sa place : il ne ferme que ce qui le lit.
     pub fn dit_un_manque(&self) -> bool {
-        matches!(self.classe, None | Some(Classe::Abime | Classe::Refuse | Classe::Manque | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete | Classe::CaseExigee | Classe::ValeurARedire | Classe::BaremeSansValeur | Classe::ChapitreARecalculer))
+        matches!(self.classe, None | Some(Classe::Abime | Classe::Refuse | Classe::Manque | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete | Classe::CaseExigee | Classe::ValeurARedire | Classe::BaremeSansValeur | Classe::ChapitreARecalculer | Classe::PaiePartieIllisible))
     }
 
     /// EST-CE LE REFUS D'UN MOIS, que l'etat qui le lit pour son compte (les paies d'un mois, ses ecritures) dit sur ce
@@ -340,7 +344,7 @@ impl Echec {
     /// compagnie ou la mise a jour la donne, et le chapitre se recalcule alors. Le reste (un refus sans classe, une panne)
     /// remonte.
     pub fn refuse_un_chapitre(&self) -> bool {
-        self.manque_une_case() || matches!(self.classe, Some(Classe::BaremeSansValeur | Classe::ChapitreARecalculer))
+        self.manque_une_case() || matches!(self.classe, Some(Classe::BaremeSansValeur | Classe::ChapitreARecalculer | Classe::PaiePartieIllisible))
     }
 
     /// LE DISQUE A-T-IL REFUSE UN FICHIER (ne pas l'ouvrir, ne pas le lire : `fichiers::panne`, `du_disque`) ? Une panne,

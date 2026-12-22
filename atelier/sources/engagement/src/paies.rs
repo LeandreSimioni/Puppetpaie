@@ -144,7 +144,7 @@ impl Entree {
         // Une page qu'une version du logiciel ne lisait plus, celle-ci la lit peut-etre.
         let illisible = self.illisibles.range(dans).next().map(|(v, x)| {
             let lue = x.lue::<PaieEcrite>().ok_or_else(|| {
-                socle::echec::erreur(socle::echec::Classe::ChapitreARecalculer, "la paie d'une version déjà partie ne se lit plus. Écrire à l'éditeur, « Un problème, une idée ? » : elle est gardée telle quelle dans le fichier.")
+                socle::echec::erreur(socle::echec::Classe::PaiePartieIllisible, "la paie d'une version déjà partie ne se lit plus. Écrire à l'éditeur, « Un problème, une idée ? » : elle est gardée telle quelle dans le fichier.")
             });
             (*v, lue.map(|p| Some(Cow::Owned(p))))
         });

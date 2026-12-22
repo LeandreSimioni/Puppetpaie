@@ -3110,7 +3110,7 @@ impl<'a> Moteur<'a> {
         if !du_mois.manquent.is_empty() || du_mois.faits != *portes {
             return Ok(changee);
         }
-        let regs = declarations::produire_regularisations::regularisations_pour(self.ctx, self.compagnie, le_mois, &departs)?;
+        let regs = declarations::produire_regularisations::regularisations_pour(self.ctx, self.compagnie, le_mois, &departs)?.portees;
         if n.versions_portees.as_ref() != Some(&crate::gestes::depart::versions_portees(self.ctx, &regs, &trace.etablissement)?) {
             return Ok(changee);
         }

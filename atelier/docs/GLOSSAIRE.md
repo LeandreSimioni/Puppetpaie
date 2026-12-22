@@ -653,6 +653,7 @@ lisent au-dessus du type, dans le code.
 | l'écart de net entre une paie déclarée et sa correction | `engagement::etats::EcartDeNet` | `engagement/src/etats.rs` |
 | mois dont les corrections se déclarent dans la DSN d'un mois suivant, et ce mois porteur, les mois dont les porteurs ne se lisent pas | `engagement::etats::PorteursDesCorrections` | `engagement/src/etats.rs` |
 | corrections d'un mois qui attendent d'être portées par la DSN d'un mois suivant | `engagement::etats::CorrectionsQuiAttendent` | `engagement/src/etats.rs` |
+| corrections de mois passés qu'une DSN porte, et celles qu'elle met de côté | `declarations::produire_regularisations::CorrectionsDeLaDsn` | `declarations/src/produire_regularisations.rs` |
 | engagement validé d'un mois et sa correction | `engagement::etats::CorrectionLue` | `engagement/src/etats.rs` |
 | engagement retiré d'un mois déclaré et son annulation | `engagement::etats::AnnulationLue` | `engagement/src/etats.rs` |
 | état qui n'a rien sur sa période | `documents::etats_paie::RienSurLaPeriode` | `documents/src/etats_paie.rs` |
