@@ -3258,7 +3258,7 @@ dit.
 - `revenir` — `.avant/` reprend la place (`moteur maj --revenir`).
 - `publier` — par le flux « Publier » du dépôt public
   (`.github/workflows/publier.yml`), qui compile les systèmes choisis (le Mac
-  sur `macos-latest`), attend l'approbation de Léandre, signe
+  sur les Mac Apple et Intel de GitHub), attend l'approbation de Léandre, signe
   (`publication::publier::publier_depuis_l_environnement`) et pose leurs archives, celle de
   tous et celle des fictives, les archives d'installation, `derniere.json` et
   l'installeur dans une Release ; jamais republier un numéro.
