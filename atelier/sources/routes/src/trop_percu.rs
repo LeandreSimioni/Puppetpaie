@@ -236,7 +236,7 @@ fn de_la_carte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, journal: &env
         return Ok(ne_se_lit_pas(&tous.non_lus.join(" ")));
     }
     // Une paie deja declaree, ou notee deja versee, est deja partie : on n'y retient plus rien.
-    let versee = t.deja_verses.iter().any(|d| d.mois == mois && d.engagement == id.engagement)
+    let versee = t.deja_verses.iter().any(|(d, _)| d.mois == mois && d.engagement == id.engagement)
         || declarations::produire_regularisations::se_corrige_ailleurs(ctx, &journal.departs, mois)?;
     let apres = avant - retenu;
     let recu = match t.origines.len() {
@@ -261,6 +261,7 @@ fn de_la_carte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, journal: &env
             format!("{} : il reste {} à rendre.{}", recu, euros(avant), rien)
         }
         (false, true) => format!("{} : il ne restait que {} à rendre. Baissez la ligne « Trop-perçu retenu ».", recu, euros(avant.max(Montant::ZERO))),
+        (false, false) if apres.est_nul() => format!("{} : après cette paie, tout sera rendu.", recu),
         (false, false) => format!("{} : après cette paie, il restera {} à rendre.", recu, euros(apres)),
     };
     let retenue_ici = match retenu.est_nul() {
@@ -326,16 +327,16 @@ fn net_a_payer(p: &Paie) -> Montant {
     }
 }
 
-/// UN TROP-PERCU DANS L'HISTORIQUE : son salarie, ce qu'il doit et ce qui en reste, s'il est solde, le geste qui note un
+/// UN TROP-PERCU DANS L'HISTORIQUE : son salarie, ce qu'il doit et ce qui en reste, sa pastille, le geste qui note un
 /// remboursement tant qu'il en reste ; et chaque remboursement ou montant deja verse note, avec le
 /// geste qui le retire.
 pub(crate) struct TropPercuDeLHistorique {
     pub(crate) nom: String,
     pub(crate) dit: String,
-    pub(crate) solde: bool,
+    pub(crate) pastille: Option<socle::ecran::Pastille>,
     pub(crate) geste: Option<GesteRembourse>,
     pub(crate) rembourses: Vec<(String, GesteDeRoute<ChargeTropPercuOublier, SansCharge, SansCharge>)>,
-    pub(crate) deja_verses: Vec<(String, GesteDeRoute<ChargeTropPercuDejaVerseOublier, SansCharge, SansCharge>)>,
+    pub(crate) deja_verses: Vec<(String, Option<GesteDeRoute<ChargeTropPercuDejaVerseOublier, SansCharge, SansCharge>>)>,
 }
 
 /// Les trop-percus de la compagnie, tels que l'Historique les montre, et ce qui ne s'en est pas lu.
@@ -350,7 +351,7 @@ fn en_rangs(ctx: &Contexte, t: &TropPercu) -> TropPercuDeLHistorique {
     let reste = t.reste();
     let solde = reste <= Montant::ZERO;
     let mut dit = match t.du.est_nul() {
-        true => "aucune paie versée en trop".to_string(),
+        true => "rien à rendre pour l'instant".to_string(),
         false => format!("{} de trop ({})", euros(t.du), origines(&t.origines)),
     };
     if !t.retenu.est_nul() {
@@ -358,20 +359,27 @@ fn en_rangs(ctx: &Contexte, t: &TropPercu) -> TropPercuDeLHistorique {
     }
     dit.push_str(&match () {
         _ if reste < Montant::ZERO => format!(" · {} rendus en plus, à lui verser", euros(reste.abs())),
+        _ if solde && t.du.est_nul() => String::new(),
         _ if solde => " · tout est rendu".to_string(),
         _ => format!(" · il reste {} à rendre", euros(reste)),
     });
     TropPercuDeLHistorique {
         nom: ctx.nomme(&t.salarie),
         dit,
-        solde,
+        // Une note dont la paie n'est pas encore corrigee ne doit rien : ni « à rendre », ni « rendu ».
+        pastille: match (solde, t.du.est_nul()) {
+            (true, true) => None,
+            (true, false) => Some(socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Fait, "rendu")),
+            (false, _) => Some(socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, "à rendre")),
+        },
         geste: (!solde).then(|| rembourse_le(ctx, &t.salarie, reste)),
         deja_verses: t
             .deja_verses
             .iter()
-            .map(|d| {
+            .map(|(d, trop)| {
                 let charge = ChargeTropPercuDejaVerseOublier { mois: d.mois, engagement: AdresseDeLaCarte { engagement: d.engagement, mois: d.mois, sorte: SorteDeCarte::Engagement } };
-                (format!("Déjà versé pour {} : {}", d.mois.libelle(Graphie::Accentuee), euros(d.montant)), GesteDeRoute::avec_cases(Route::TropPercuDejaVerseOublier, charge, RETIRER, Vec::new(), SansCharge {}, SansCharge {}))
+                let geste = GesteDeRoute::avec_cases(Route::TropPercuDejaVerseOublier, charge, RETIRER, Vec::new(), SansCharge {}, SansCharge {});
+                (format!("Déjà versé pour {} : {}", d.mois.libelle(Graphie::Accentuee), euros(d.montant)), t.se_retire(*trop).then_some(geste))
             })
             .collect(),
         rembourses: t
@@ -404,7 +412,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::TropPercuRembourse => en_json(rembourser(ctx, charge.lire()?)?),
         Route::TropPercuOublier => en_json(oublier(ctx, charge.lire()?)?),
         Route::TropPercuDejaVerse => en_json(deja_verse(ctx, charge.lire()?)?),
-        Route::TropPercuDejaVerseOublier => en_json(oublier_deja_verse(ctx, charge.lire()?)?),
+        Route::TropPercuDejaVerseOublier => en_json(oublier_deja_verse(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), charge.lire()?)?),
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
 }
@@ -462,14 +470,20 @@ fn deja_verse(ctx: &Contexte, c: ChargeTropPercuDejaVerse) -> R<Note> {
     Ok(Note { phrase: socle::phrase!("Noté : {} déjà versés à {} pour {}.", euros(montant), ctx.nomme(&salarie), c.mois.libelle(Graphie::Accentuee)) })
 }
 
-/// `trop-percu-deja-verse-oublier` : retire le montant note de cette paie.
-fn oublier_deja_verse(ctx: &Contexte, c: ChargeTropPercuDejaVerseOublier) -> R<Note> {
+/// `trop-percu-deja-verse-oublier` : retire le montant note de cette paie. Se refuse une fois son trop-percu retenu ou
+/// rembourse (`TropPercu::se_retire`).
+fn oublier_deja_verse(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeTropPercuDejaVerseOublier) -> R<Note> {
     let mut r = NotesDesTropPercus::lire(&ctx.racine)?;
-    let combien = r.deja_verses.len();
-    r.deja_verses.retain(|d| !(d.engagement == c.engagement.engagement && d.mois == c.mois));
-    if r.deja_verses.len() == combien {
+    let Some(note) = r.deja_verse(&c.engagement.engagement, c.mois).cloned() else {
         return Err(socle::echec::erreur(Classe::Manque, format!("Aucun montant déjà versé n'est noté pour cet engagement en {}.", c.mois.libelle(Graphie::Accentuee))));
+    };
+    let journal = envois::journal::lu(&ctx.racine)?;
+    let porteurs = compagnie::etat_dsn::porteurs_des_corrections_de(ctx, &journal, None, Some(&note.salarie))?;
+    let tous = engagement::trop_percu::trop_percus(ctx, compagnie, &journal.departs, &porteurs, Some(&note.salarie), None)?;
+    if tous.de_chacun.iter().any(|t| t.deja_verses.iter().any(|(d, trop)| *d == note && !t.se_retire(*trop))) {
+        return Err(socle::echec::erreur(Classe::Manque, format!("{} a déjà rendu ce trop-perçu : retirez d'abord sa retenue ou son remboursement.", ctx.nomme(&note.salarie))));
     }
+    r.deja_verses.retain(|d| *d != note);
     r.ecrire(&ctx.racine)?;
     Ok(Note { phrase: Phrase::fixe("Montant déjà versé retiré.") })
 }

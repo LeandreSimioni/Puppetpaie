@@ -289,13 +289,12 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
         rangs.push(RangDeLEcran { pastille: Some(socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Refuse, "à relire")), ..RangDeLEcran::dit("Ce qui ne se lit pas".into(), non_lus).dans(LES_TROP_PERCUS) });
     }
     for t in trop_percus {
-        let (etat, mot) = if t.solde { (socle::ecran::EtatDEcran::Fait, "rendu") } else { (socle::ecran::EtatDEcran::AFaire, "à rendre") };
         let gestes = t.geste.into_iter().map(|g| g.parmi(ChargeDeLHistorique::Rembourse, ValeursDeLHistorique::Rembourse, |c| c)).collect();
-        rangs.push(RangDeLEcran { pastille: Some(socle::ecran::Pastille::de(etat, mot)), gestes, ..RangDeLEcran::dit(t.nom.clone(), vec![t.dit]).dans(LES_TROP_PERCUS) });
-        let rembourses = t.rembourses.into_iter().map(|(dit, g)| (dit, g.parmi(ChargeDeLHistorique::Oublier, ValeursDeLHistorique::Rien, |c| c)));
-        let deja_verses = t.deja_verses.into_iter().map(|(dit, g)| (dit, g.parmi(ChargeDeLHistorique::DejaVerse, ValeursDeLHistorique::Rien, |c| c)));
+        rangs.push(RangDeLEcran { pastille: t.pastille, gestes, ..RangDeLEcran::dit(t.nom.clone(), vec![t.dit]).dans(LES_TROP_PERCUS) });
+        let rembourses = t.rembourses.into_iter().map(|(dit, g)| (dit, Some(g.parmi(ChargeDeLHistorique::Oublier, ValeursDeLHistorique::Rien, |c| c))));
+        let deja_verses = t.deja_verses.into_iter().map(|(dit, g)| (dit, g.map(|g| g.parmi(ChargeDeLHistorique::DejaVerse, ValeursDeLHistorique::Rien, |c| c))));
         for (dit, retirer) in deja_verses.chain(rembourses) {
-            let gestes = vec![retirer];
+            let gestes = retirer.into_iter().collect();
             rangs.push(RangDeLEcran { gestes, ..RangDeLEcran::dit(t.nom.clone(), vec![dit]).dans(LES_TROP_PERCUS) });
         }
     }

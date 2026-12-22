@@ -183,12 +183,19 @@ pub struct TropPercu {
     pub origines: Vec<Mois>,
     pub retenu: Montant,
     pub rembourses: Vec<Remboursement>,
-    pub deja_verses: Vec<DejaVerse>,
+    /// Chaque montant deja verse note, et ce qu'il a verse de trop (compris dans `du`).
+    pub deja_verses: Vec<(DejaVerse, Montant)>,
 }
 
 impl TropPercu {
     pub fn rembourse(&self) -> Montant {
         self.rembourses.iter().map(|r| r.montant).sum()
+    }
+
+    /// Le montant deja verse `trop` se retire-t-il de ses notes ? Pas une fois retenu ou rembourse : le retirer ferait
+    /// oublier ce que le salarie a rendu.
+    pub fn se_retire(&self, trop: Montant) -> bool {
+        self.reste() >= trop
     }
 
     /// Ce qui reste du ; negatif : le salarie a rendu plus qu'il ne devait.
@@ -243,6 +250,7 @@ pub fn trop_percus(
     for r in notes.rembourses.iter().filter(|r| seul.is_none_or(|s| *s == r.salarie)) {
         par_mois.entry(r.salarie.clone()).or_default();
     }
+    let mut deja_verses: BTreeMap<IdSalarie, Vec<(DejaVerse, Montant)>> = BTreeMap::new();
     for d in notes.deja_verses.iter().filter(|d| seul.is_none_or(|s| *s == d.salarie)) {
         let du_mois = par_mois.entry(d.salarie.clone()).or_default().entry(d.mois).or_insert(Montant::ZERO);
         let ailleurs = match porteurs.de(d.mois) {
@@ -252,7 +260,10 @@ pub fn trop_percus(
             OuSeCorrige::NeSeLitPas(_) => continue,
         };
         match socle::echec::ou_son_refus(trop_de(ctx, compagnie, &stock, departs, ailleurs, d))? {
-            Ok(m) => *du_mois += m,
+            Ok(m) => {
+                *du_mois += m;
+                deja_verses.entry(d.salarie.clone()).or_default().push((d.clone(), m));
+            }
             Err(e) => non_lus.push(format!("{} : {}", ctx.nomme(&d.salarie), e.phrase)),
         }
     }
@@ -264,7 +275,7 @@ pub fn trop_percus(
     for (salarie, mois) in par_mois {
         let dus: BTreeMap<Mois, Montant> = mois.into_iter().filter(|(_, m)| *m > Montant::ZERO).collect();
         let rembourses: Vec<Remboursement> = notes.rembourses.iter().filter(|r| r.salarie == salarie).cloned().collect();
-        let deja_verses: Vec<DejaVerse> = notes.deja_verses.iter().filter(|d| d.salarie == salarie).cloned().collect();
+        let deja_verses: Vec<(DejaVerse, Montant)> = deja_verses.remove(&salarie).into_iter().flatten().collect();
         if dus.is_empty() && rembourses.is_empty() && deja_verses.is_empty() {
             continue;
         }
