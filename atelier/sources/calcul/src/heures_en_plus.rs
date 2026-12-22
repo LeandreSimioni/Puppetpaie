@@ -56,7 +56,7 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
 
     // La reduction salariale.
     let vieillesse = sal(&|l| l.famille == droit::forme_bareme::FAMILLE_RETRAITE);
-    // Le brut n'est pas nul (plus haut).
+    // Le brut n'est pas nul : une paie aux heures en plus en a un (`engagement::heures_en_plus::de_la_paie`).
     let moyen = vieillesse.rapport(brut).ok_or_else(|| refus("le brut d'une paie aux heures en plus est nul"))?.en_taux();
     let taux = moyen.min(droit::heures_en_plus::taux_maximum_de_reduction()?).a_deux_decimales();
     let de_base = sal(&|l| l.est(&VIEIL_PLAF) || l.est(&VIEIL_DEPLAF));

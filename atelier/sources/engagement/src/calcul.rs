@@ -996,8 +996,7 @@ fn calculer_du_mois(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> 
         annees.extend(annee);
     }
     let mut p = crate::periodes::assembler(ctx, eng, parts)?;
-    let remuneration = remunerations(&ctx.au(&p.engagement.periode_payee()?.fin())?, &p.engagement, &p.remuneration)?;
-    crate::lois::juger(&mut p, &remuneration, None);
+    crate::lois::juger_le_mois_decoupe(ctx, &mut p);
     let avis = avis_du_mois(eng, &p, &annees);
     p.ecrire().avertissements.extend(avis);
     Ok(p)
@@ -1251,6 +1250,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         nature: &nat,
         jours: eng.jours,
         caisse_des_conges: caisse,
+        qui: eng.qui(),
         salarie: SalarieDeLaPaie { statut: sal.statut.dite().copied(), domicile: sal.champs.domicile_fiscal(), cadre: droit::bareme::est_cadre(&sal) },
         remuneration: &remuneration,
         bareme: &bar,
@@ -1302,7 +1302,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     p.prevoyance_reintegree = c.prevoyance_reintegree;
     p.heures_travaillees = c.heures_travaillees;
     p.remuneration = lb;
-    crate::lois::juger(&mut paie, &remuneration, Some(&bar));
+    crate::lois::juger(&mut paie, &remuneration, &bar);
     // L'annee de part et d'autre de la periode, quand elle se regularise, ou celle de la retraite d'un intermittent : la
     // bascule de la CET s'en juge (`AnneeDeLaPeriode`).
     // La CET d'un intermittent est sur l'annee de sa retraite (7.5 ter), qu'il se regularise ou non pour le plafond de la

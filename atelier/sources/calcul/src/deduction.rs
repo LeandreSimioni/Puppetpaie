@@ -119,7 +119,7 @@ impl DeductionForfaitaire {
 /// << 29 000 € + 6 000 € = 35 000 € ; 35 000 - (35 000 × 25 % : 8 750) = 26 250 € >>) : ils se repartissent entre les
 /// rubriques de salaire au prorata de leur montant, le dernier centime sur la derniere (sur la premiere quand le brut
 /// est nul), et chaque rubrique s'abat avec sa part. `montants` n'est pas vide quand `reintegres` ne l'est pas
-/// (`calculer_periode`).
+/// (`abattre`).
 pub fn abattement_dfs(
     o: &DfsDuSalarie, montants: &[Montant], brut: Montant, reintegres: Montant, deja: Montant, assiette_minimale: Montant,
     avis: &mut Vec<String>,

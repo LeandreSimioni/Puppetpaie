@@ -597,8 +597,8 @@ impl<'a> PhraseNotee<'a> {
     }
 }
 
-/// UNE LOI DE LA PAIE QU'UN CALCUL DE LA ROUTE A TROUVEE FAUSSE (`engagement::lois::juger`) previent l'editeur : la loi, et
-/// les montants qui l'ont montre, sans nommer personne. Une meme loi ne fait qu'un incident, compte autant de fois.
+/// UNE LOI DE LA PAIE QU'UN CALCUL DE LA ROUTE A TROUVEE FAUSSE (`engagement::lois::juger`) previent l'editeur : la loi, la
+/// cotisation et la sorte de paie, sans nom ni montant.
 fn lois_fausses_du_geste(racine: &Path, route: &str) {
     let geste = socle::compteurs::du_dernier_geste();
     for f in geste.lois_fausses() {

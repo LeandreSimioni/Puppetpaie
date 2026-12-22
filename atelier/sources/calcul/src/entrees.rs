@@ -1,6 +1,7 @@
 //! CE QUI ENTRE DANS LE CALCUL D'UNE PAIE, et rien d'autre : une variable typee par fait. Ce qui n'est pas ici, le calcul ne
 //! le sait pas ; `engagement::calcul` les rassemble.
 
+use alloc::string::String;
 use droit::fiche::{DomicileFiscal, Statut};
 use droit::forme_bareme::Pile;
 use droit::natures::Nature;
@@ -12,6 +13,8 @@ use crate::deduction::DfsDuSalarie;
 
 /// LES ENTREES DU CALCUL D'UNE PAIE.
 pub struct Entrees<'a> {
+    /// Le contrat que ses refus nomment.
+    pub qui: String,
     // Le contrat.
     pub nature: &'a Nature,
     /// Les jours du contrat, que les plafonds journaliers et les heures d'un cachet multiplient.

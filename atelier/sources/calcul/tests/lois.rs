@@ -1,14 +1,14 @@
-//! LES LOIS DE LA PAIE (`calcul::lois`) SUR DES MILLIERS DE PAIES INVENTEES : chaque nature de contrat, artiste ou
-//! technicien, au bareme livre, avec des salaires, des heures, des jours, des frais et une annee tires au sort. Le tirage est le meme a
+//! LES LOIS DE LA PAIE (`calcul::lois`) SUR DES MILLIERS DE PAIES INVENTEES : chaque nature de contrat, artiste,
+//! technicien, cadre ou domicilie hors de France, au bareme livre, avec des salaires, des heures, des jours, des frais et une annee tires au sort. Le tirage est le meme a
 //! chaque fois : une paie qui casse une loi se retrouve par son numero.
 
 use calcul::cotisation::ALLEGEMENTS;
 use calcul::deduction::DfsDuSalarie;
 use calcul::entrees::{Apprenti, DeductionDuSalarie, DejaDansLeMois, Entrees, HeuresEnPlus, Remuneration, SalarieDeLaPaie};
-use calcul::lois::{fausses, Loi, PaieFinie};
+use calcul::lois::{fausses, BaremeJuge, Loi, PaieFinie};
 use calcul::{calculer, Chiffres};
 use droit::contexte::{Contexte, IdSalarie, LuDeLaCompagnie};
-use droit::fiche::{DomicileFiscal, FicheDatee, FicheSalarie, SalarieDuContrat, Statut};
+use droit::fiche::{DomicileFiscal, FicheDatee, FicheSalarie, RetenueALaSource, SalarieDuContrat, Statut};
 use droit::forme_bareme::Pile;
 use droit::natures::{natures, Nature, NatureDeContrat};
 use droit::plafond::{AnneeAnterieure, CumulDeLaPrevoyance, Plafonnement, PorteesParLaPaie, Regularisees, RemunerationsRegularisees};
@@ -71,11 +71,31 @@ fn jour(j: &str) -> Jour {
     texte(&format!("\"{j}\""))
 }
 
+/// Qui est le salarie : sa categorie et son domicile changent sa pile.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Profil {
+    Ordinaire,
+    Cadre,
+    HorsDeFrance,
+}
+
+/// Les salaries inventes ; un artiste n'est pas cadre.
+const SALARIES: [(Statut, Profil); 5] = [
+    (Statut::Artiste, Profil::Ordinaire),
+    (Statut::Artiste, Profil::HorsDeFrance),
+    (Statut::Technicien, Profil::Ordinaire),
+    (Statut::Technicien, Profil::Cadre),
+    (Statut::Technicien, Profil::HorsDeFrance),
+];
+
 /// La pile de la paie d'un contrat, comme `engagement::calcul` l'empile.
-fn bareme(ctx: &Contexte, nature: &Nature, statut: Statut) -> R<Pile> {
+fn bareme(ctx: &Contexte, nature: &Nature, statut: Statut, profil: Profil) -> R<Pile> {
     let fin = jour("2026-12-31");
     let emploi = if statut == Statut::Artiste { "COMEDIEN" } else { "REGISSEUR" };
-    let champs = texte(&format!(r#"{{"nom": "ESSAI", "prenom": "PAIE", "emploi": "{emploi}", "statut": "{}", "statut_categoriel_rc": "04", "statut_conventionnel": "04", "prevoyance_branche_depuis": "2020-01-01", "sante_svp": {{"niveau": "1", "conjoint": false, "enfants": 1}}}}"#, if statut == Statut::Artiste { "artiste" } else { "technicien" }));
+    let champs = texte(&format!(r#"{{"nom": "ESSAI", "prenom": "PAIE", "emploi": "{emploi}", "statut": "{}", "statut_categoriel_rc": "{}"{}, "statut_conventionnel": "04", "prevoyance_branche_depuis": "2020-01-01", "sante_svp": {{"niveau": "1", "conjoint": false, "enfants": 1}}}}"#, if statut == Statut::Artiste { "artiste" } else { "technicien" },
+        if profil == Profil::Cadre { "01" } else { "04" },
+        if profil == Profil::HorsDeFrance { r#", "residence_a_l_etranger": {"pays": "PT", "code_distribution": "1100-148"}"# } else { "" }
+    ));
     let salarie = SalarieDuContrat::sans_carte(FicheSalarie { id: IdSalarie::lire("ESSAI").unwrap(), champs });
     let ent = ctx.entreprise_lue(&fin)?;
     let apprenti = nature.cle == NatureDeContrat::Apprentissage;
@@ -101,7 +121,7 @@ fn ligne(montant: Montant, heures_annexes: Heures, soumis: bool) -> Remuneration
 
 /// Les lignes d'une paie : un a trois salaires, parfois une absence, un avantage en nature, un defraiement, un acompte, une
 /// indemnite imposable.
-fn remuneration(t: &mut Tirage, mensuelle: bool) -> Vec<Remuneration> {
+fn remuneration(t: &mut Tirage, mensuelle: bool, stage: bool) -> Vec<Remuneration> {
     let mut l: Vec<Remuneration> = (0..=t.jusqu_a(3)).map(|_| ligne(t.au_centieme(3000), t.au_centieme(60), true)).collect();
     if mensuelle && t.une_fois_sur(4) {
         l.push(Remuneration { retabli: true, salaire_de_base: false, ..ligne(-t.au_centieme::<Montant>(300), -t.au_centieme::<Heures>(20), true) });
@@ -114,6 +134,14 @@ fn remuneration(t: &mut Tirage, mensuelle: bool) -> Vec<Remuneration> {
     }
     if t.une_fois_sur(6) {
         l.push(ligne(-t.au_centieme::<Montant>(100), Heures::ZERO, false));
+    }
+    // Des indemnites journalieres que la compagnie avance, la gratification d'un stagiaire.
+    if mensuelle && t.une_fois_sur(8) {
+        let ij = t.au_centieme(600);
+        l.push(Remuneration { ij_subrogees: Some(ij), ..ligne(ij, Heures::ZERO, false) });
+    }
+    if stage && t.une_fois_sur(2) {
+        l.push(Remuneration { gratification: true, ..ligne(t.au_centieme(600), Heures::ZERO, false) });
     }
     if t.une_fois_sur(8) {
         l.push(Remuneration { imposable: true, revenu_hors_du_brut: true, ..ligne(t.au_centieme(500), Heures::ZERO, false) });
@@ -175,15 +203,15 @@ fn aucune_paie_inventee_ne_casse_une_loi() {
     let compagnies = [compagnie("3090", 4), compagnie("3090", 15), compagnie("1285", 4), compagnie("1285", 15)];
     let toutes = natures().unwrap();
     for (ctx, nature) in compagnies.iter().flat_map(|c| toutes.iter().map(move |n| (c, n))) {
-        for statut in [Statut::Artiste, Statut::Technicien] {
+        for (statut, profil) in SALARIES {
             // Un apprenti artiste n'existe pas : le logiciel invite a ecrire a l'editeur.
             if statut == Statut::Artiste && matches!(nature.cle, NatureDeContrat::Apprentissage | NatureDeContrat::Professionnalisation | NatureDeContrat::Stage) {
                 continue;
             }
-            let bareme = bareme(ctx, nature, statut).unwrap_or_else(|x| panic!("{} {:?} : {}", nature.cle.cle(), statut, x.en_lignes()));
+            let bareme = bareme(ctx, nature, statut, profil).unwrap_or_else(|x| panic!("{} {:?} {:?} : {}", nature.cle.cle(), statut, profil, x.en_lignes()));
             let plafonds = bareme.plafond_securite_sociale.as_ref().unwrap();
-            for _ in 0..200 {
-                let remuneration = remuneration(&mut t, nature.mensuelle());
+            for _ in 0..80 {
+                let remuneration = remuneration(&mut t, nature.mensuelle(), nature.stage());
                 let brut = calcul::entrees::brut(&remuneration);
                 let jours = Jours::de_dates(1 + t.jusqu_a(20) as usize);
                 let apprenti = (nature.cle == NatureDeContrat::Apprentissage)
@@ -198,11 +226,17 @@ fn aucune_paie_inventee_ne_casse_une_loi() {
                     au_moins_vingt: t.une_fois_sur(2),
                     deja: t.au_centieme(9000),
                 });
+                let deja: Montant = t.au_centieme(300);
                 let e = Entrees {
+                    qui: "une paie inventee".into(),
                     nature,
                     jours,
                     caisse_des_conges: !nature.mensuelle(),
-                    salarie: SalarieDeLaPaie { statut: Some(statut), domicile: DomicileFiscal::EnFrance, cadre: false },
+                    salarie: SalarieDeLaPaie {
+                        statut: Some(statut),
+                        domicile: if profil == Profil::HorsDeFrance { DomicileFiscal::HorsDeFrance(RetenueALaSource::Due) } else { DomicileFiscal::EnFrance },
+                        cadre: profil == Profil::Cadre,
+                    },
                     remuneration: &remuneration,
                     bareme: &bareme,
                     smic,
@@ -210,8 +244,8 @@ fn aucune_paie_inventee_ne_casse_une_loi() {
                     plafond_sante: nature.mensuelle().then_some(plafonds.mensuel),
                     plafond_des_conges: t.une_fois_sur(4).then(|| t.au_centieme(400)),
                     plafonnement: if statut == Statut::Artiste { Plafonnement::ParPaie } else { Plafonnement::Regularise(annee(&mut t, plafonds.mensuel)) },
-                    deja_dans_le_mois: DejaDansLeMois::RIEN,
-                    prevoyance_d_avant: Ok(CumulDeLaPrevoyance { contributions: t.au_centieme(9000), remunerations: t.au_centieme(40000), reintegree: Montant::ZERO }),
+                    deja_dans_le_mois: if nature.mensuelle() || t.une_fois_sur(2) { DejaDansLeMois::RIEN } else { DejaDansLeMois { t1: deja, t1_et_t2: deja, apec: deja, t1_et_tranche_b: deja } },
+                    prevoyance_d_avant: Ok(CumulDeLaPrevoyance { contributions: t.au_centieme(9000), remunerations: t.au_centieme(40000), reintegree: t.au_centieme(500) }),
                     retraite_d_avant: calcul::assiettes::retraite_sur_l_annee(&bareme).then(|| AnneeAnterieure::sous_le_plafond_annuel(plafonds.annuel)),
                     deduction,
                     apprenti,
@@ -220,12 +254,12 @@ fn aucune_paie_inventee_ne_casse_une_loi() {
                 };
                 essayees += 1;
                 let c = calculer(&e).unwrap_or_else(|x| panic!("paie {} ({}) : {}", essayees, nature.cle.cle(), x.en_lignes()));
-                let trouvees = fausses(&finie(&remuneration, &c), Some(&bareme)).unwrap();
-                assert!(trouvees.is_empty(), "paie {} ({}, {:?}, brut {:?}) : {:#?}", essayees, nature.cle.cle(), statut, c.brut, trouvees);
+                let trouvees = fausses(&finie(&remuneration, &c), Some(BaremeJuge::DuCalcul(&bareme))).unwrap();
+                assert!(trouvees.is_empty(), "paie {} ({}, {:?}, {:?}, brut {:?}) : {:#?}", essayees, nature.cle.cle(), statut, profil, c.brut, trouvees);
             }
         }
     }
-    assert!(essayees >= 4000);
+    assert!(essayees >= 5000);
 }
 
 /// CHAQUE LOI VOIT LA FAUTE QU'ELLE GARDE : une paie juste, un de ses chiffres change, et la loi le dit. Une loi que rien ne
@@ -234,10 +268,11 @@ fn aucune_paie_inventee_ne_casse_une_loi() {
 fn chaque_loi_voit_sa_faute() {
     let toutes = natures().unwrap();
     let nature = toutes.iter().find(|n| n.cle == NatureDeContrat::Cdi).unwrap();
-    let bareme = bareme(&compagnie("3090", 4), nature, Statut::Technicien).unwrap();
+    let bareme = bareme(&compagnie("3090", 4), nature, Statut::Technicien, Profil::Ordinaire).unwrap();
     let plafonds = bareme.plafond_securite_sociale.as_ref().unwrap();
     let remuneration = [ligne(lit("2000"), lit("151.67"), true), ligne(lit("50"), Heures::ZERO, false)];
     let e = Entrees {
+        qui: "une paie inventee".into(),
         nature,
         jours: Jours::de_dates(22),
         caisse_des_conges: false,
@@ -258,7 +293,7 @@ fn chaque_loi_voit_sa_faute() {
         reste_non_imposable: None,
     };
     let juste = || calculer(&e).unwrap();
-    let vues = |c: &Chiffres| fausses(&finie(&remuneration, c), Some(&bareme)).unwrap().into_iter().map(|f| f.loi).collect::<Vec<_>>();
+    let vues = |c: &Chiffres| fausses(&finie(&remuneration, c), Some(BaremeJuge::DuCalcul(&bareme))).unwrap().into_iter().map(|f| f.loi).collect::<Vec<_>>();
     assert_eq!(vues(&juste()), []);
     let un: Montant = lit("0.01");
     let beaucoup: Montant = lit("5000");

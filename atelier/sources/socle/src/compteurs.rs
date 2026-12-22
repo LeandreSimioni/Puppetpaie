@@ -68,11 +68,16 @@ crate::noms_fermes! {
     }
 }
 
-/// UNE LOI DE LA PAIE QU'UN CALCUL DU GESTE A TROUVEE FAUSSE (`engagement::lois::juger`) : la loi, et ce qui l'a montre.
+/// UNE LOI DE LA PAIE QU'UN CALCUL DU GESTE A TROUVEE FAUSSE (`engagement::lois::juger`), telle que l'editeur la recoit : la
+/// loi, la cotisation ou elle se casse, et la sorte de paie ou la chercher ; ni nom, ni montant.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub struct LoiFausseDuGeste {
     pub loi: &'static str,
-    pub constat: String,
+    pub cotisation: Option<String>,
+    pub mois: String,
+    pub nature: &'static str,
+    pub statut: Option<String>,
+    pub convention: Option<String>,
 }
 
 /// CE QU'UN GESTE A COMPTE : chaque compteur, la duree de chaque etape, et la sienne une fois fermee.
@@ -204,9 +209,14 @@ pub fn compter(c: Compteur) {
     GESTE.with(|g| g.borrow_mut().compteurs.valeurs[rang(c)] += 1);
 }
 
-/// UNE LOI DE LA PAIE FAUSSE dans un calcul du geste : la porte des routes la note pour l'editeur (`routes::repondre`).
-pub fn loi_fausse(loi: &'static str, constat: String) {
-    GESTE.with(|g| g.borrow_mut().compteurs.lois_fausses.push(LoiFausseDuGeste { loi, constat }));
+/// UNE LOI DE LA PAIE FAUSSE dans un calcul du geste, une fois par geste (une paie s'y calcule plusieurs fois) : la porte des routes la note pour l'editeur (`routes::repondre`).
+pub fn loi_fausse(f: LoiFausseDuGeste) {
+    GESTE.with(|g| {
+        let deja = &mut g.borrow_mut().compteurs.lois_fausses;
+        if !deja.contains(&f) {
+            deja.push(f);
+        }
+    });
 }
 
 /// LES COMPTEURS DU GESTE DU FIL : celui qui est ouvert, ou le dernier ferme.

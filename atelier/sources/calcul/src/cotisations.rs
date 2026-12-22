@@ -157,7 +157,7 @@ pub(crate) fn cotisations(e: &Entrees, rubriques: &Rubriques, bases: &Bases, mut
     // paie est toute en tranche 2. La tranche B de Thalie Santé, nulle sous le plafond journalier : la DSN la declare a
     // 0 depuis les lignes de sa cotisation, sans la lire au bulletin. La tranche 1 d'un mois sans brut d'un permanent
     // (`t1_mensuelle`) reste. Le forfait social d'une paie sans contribution de l'employeur aux garanties collectives non
-    // plus, ni sa base (plus bas).
+    // plus, ni sa base (`calculer`).
     let sur_l_annee = retraite_sur_l_annee(bar);
     lignes.retain(|l| {
         let sans_t1 = sur_l_annee && l.est(&droit::forme_bareme::RETRAITE_T1);

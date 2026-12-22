@@ -1,7 +1,8 @@
 //! LES LOIS D'UNE PAIE : ce qui est vrai de toute paie, quels que soient son contrat, son salaire et son bareme. Elles se
-//! verifient sur la paie finie, par un autre chemin que celui qui l'a calculee : ses montants, ses lignes et ses bases,
-//! sans rien demander aux etapes. Une loi fausse est une faute du calcul ; elle se dit sur cette paie, ne ferme rien, et
-//! previent l'editeur (`engagement::lois`, `routes::servir_la_route`).
+//! verifient sur la paie finie, ses montants, ses lignes et ses bases, qu'elles recroisent ; elles prennent au calcul ce
+//! qui dit les choses (quelle ligne cotise, `entrees::brut` ; quelle assiette a une rubrique, `assiette_de_la_ligne` ; ce
+//! que l'impot reintegre, `reintegrations`), et une faute la ne se voit pas ici. Une loi fausse est une faute du calcul ; elle se dit sur cette paie, ne ferme rien, et
+//! previent l'editeur (`engagement::lois`, `routes::repondre`).
 //!
 //! UNE LOI NE SE CHANGE PAS POUR FAIRE PASSER UN CODE : c'est le code qui a tort. Une loi se change, s'ajoute ou se retire
 //! avec l'accord de Leandre.
@@ -12,16 +13,16 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use droit::assiette::Assiette;
-use droit::forme_bareme::Pile;
+use droit::forme_bareme::{IdDeCotisation, Pile};
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Montant};
 use socle::texte::euros;
 
 use crate::cotisation::{reintegrations, BaseDeCotisation, LigneCotisation, ALLEGEMENTS};
-use crate::garanties::garanties_collectives;
 use crate::cotisations::assiette_de_la_ligne;
 use crate::deduction::DeductionForfaitaire;
 use crate::entrees::{brut, Remuneration};
+use crate::garanties::garanties_collectives;
 
 /// UNE LOI D'UNE PAIE.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -34,7 +35,7 @@ pub enum Loi {
     Bases,
     /// Les totaux, du salarie et de l'employeur, sont la somme des lignes.
     Totaux,
-    /// Aucune reduction ne depasse les cotisations qu'elle reduit.
+    /// Les reductions du salarie, et celles de l'employeur, ne depassent pas ce qu'il cotise.
     Reductions,
     /// Le net a payer est le brut, moins les retenues, plus ce qui se paie sans cotiser, moins ce qui est recu en nature.
     Net,
@@ -53,17 +54,29 @@ impl Loi {
             Loi::Cotisations => "chaque cotisation est sa base multipliée par son taux",
             Loi::Bases => "les bases déclarées sont celles du bulletin",
             Loi::Totaux => "les totaux sont la somme des lignes",
-            Loi::Reductions => "aucune réduction ne dépasse les cotisations qu'elle réduit",
+            Loi::Reductions => "les réductions ne dépassent pas les cotisations",
             Loi::Net => "le brut moins les retenues donne le net",
             Loi::NetImposable => "le net imposable se retrouve depuis le brut",
         }
     }
 }
 
-/// UNE LOI QU'UNE PAIE NE RESPECTE PAS, et ce qui l'a montre : la ligne, ce que la paie porte et ce que la loi attend.
+/// LE BAREME SUR LEQUEL LES LIGNES D'UNE PAIE SE JUGENT.
+#[derive(Clone, Copy)]
+pub enum BaremeJuge<'a> {
+    /// Celui de son calcul.
+    DuCalcul(&'a Pile),
+    /// Celui de son mois tel que le logiciel le livre aujourd'hui, pour une paie qu'on relit : une mise a jour a pu changer
+    /// l'assiette d'une rubrique depuis, et la base de la ligne se cherche parmi toutes celles que la paie declare.
+    DAujourdhui(&'a Pile),
+}
+
+/// UNE LOI QU'UNE PAIE NE RESPECTE PAS, la cotisation ou elle se casse (aucune : une somme de la paie), et ce qui l'a
+/// montre : ce que la paie porte et ce que la loi attend.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LoiFausse {
     pub loi: Loi,
+    pub cotisation: Option<IdDeCotisation>,
     pub constat: String,
 }
 
@@ -84,13 +97,13 @@ pub struct PaieFinie<'a> {
 /// chaque rubrique s'arrondit au centime, et chacun des composants d'un taux avec elle (`cotisations::cotisations`).
 const ARRONDI_PAR_RUBRIQUE: Coefficient = Coefficient::centiemes(5);
 
-/// LES LOIS QUE LA PAIE `p` NE RESPECTE PAS ; aucune : elle est verifiee. `bareme` : celui sur lequel ses lignes se sont
-/// calculees ; `None` pour la paie d'un mois decoupe, somme de ses periodes, qui se verifient chacune sur le sien.
-pub fn fausses(p: &PaieFinie, bareme: Option<&Pile>) -> R<Vec<LoiFausse>> {
+/// LES LOIS QUE LA PAIE `p` NE RESPECTE PAS ; aucune : elle est verifiee. `bareme` : celui de ses
+/// lignes ; `None` pour la paie d'un mois decoupe, somme de ses periodes, qui se verifient chacune sur le sien.
+pub fn fausses(p: &PaieFinie, bareme: Option<BaremeJuge>) -> R<Vec<LoiFausse>> {
     let mut out = Vec::new();
     let mut egal = |loi: Loi, quoi: &str, porte: Montant, attendu: Montant| {
         if porte != attendu {
-            out.push(LoiFausse { loi, constat: format!("{} : {} au lieu de {}", quoi, euros(porte), euros(attendu)) });
+            out.push(LoiFausse { loi, cotisation: None, constat: format!("{} : {} au lieu de {}", quoi, euros(porte), euros(attendu)) });
         }
     };
     let payees = |f: &dyn Fn(&Remuneration) -> bool| p.remuneration.iter().filter(|l| f(l)).fold(Montant::ZERO, |a, l| a + l.montant);
@@ -109,11 +122,15 @@ pub fn fausses(p: &PaieFinie, bareme: Option<&Pile>) -> R<Vec<LoiFausse>> {
         let reduit = -p.lignes.iter().filter(allegement).map(part).sum::<Montant>();
         let du: Montant = p.lignes.iter().filter(|l| !allegement(l)).map(part).filter(|m| *m > Montant::ZERO).sum();
         if reduit > du {
-            out.push(LoiFausse { loi: Loi::Reductions, constat: format!("les réductions {} : {} pour {} de cotisations", qui, euros(reduit), euros(du)) });
+            out.push(LoiFausse { loi: Loi::Reductions, cotisation: None, constat: format!("les réductions {} : {} pour {} de cotisations", qui, euros(reduit), euros(du)) });
         }
     }
 
-    let Some(bareme) = bareme else { return Ok(out) };
+    let (bareme, relue) = match bareme {
+        None => return Ok(out),
+        Some(BaremeJuge::DuCalcul(b)) => (b, false),
+        Some(BaremeJuge::DAujourdhui(b)) => (b, true),
+    };
     let rubriques = p.remuneration.iter().filter(|l| l.soumis).count() + 1;
     let arrondi = Montant::euros(1).fois(rubriques) * ARRONDI_PAR_RUBRIQUE;
     let garanties = garanties_collectives(bareme);
@@ -123,11 +140,13 @@ pub fn fausses(p: &PaieFinie, bareme: Option<&Pile>) -> R<Vec<LoiFausse>> {
         let base = l.base.en_euros(assiette)?;
         // Une garantie collective se declare sur la base de sa propre ligne (`dsn::composants_79`), prise avant que la paie
         // reintegre ce qui depasse la limite de la prevoyance (`garanties`) : elle n'en a pas d'autre.
-        let declaree = if garanties.contains(&l.id) { Some(base) } else { p.bases.get(&assiette).map(|b| b.en_euros(assiette)).transpose()? };
+        let une_des_siennes = || relue && p.bases.iter().any(|(a, b)| b.en_euros(*a).is_ok_and(|b| b == base));
+        let declaree = if garanties.contains(&l.id) || une_des_siennes() { Some(base) } else { p.bases.get(&assiette).map(|b| b.en_euros(assiette)).transpose()? };
         match declaree {
             Some(declaree) if declaree == base => {}
             declaree => out.push(LoiFausse {
                 loi: Loi::Bases,
+                cotisation: Some(l.id.clone()),
                 constat: format!("{} : une base de {}, et {} déclarés", l.libelle, euros(base), euros(declaree.into_iter().sum::<Montant>())),
             }),
         }
@@ -138,6 +157,7 @@ pub fn fausses(p: &PaieFinie, bareme: Option<&Pile>) -> R<Vec<LoiFausse>> {
             if ecart.max(-ecart) > arrondi {
                 out.push(LoiFausse {
                     loi: Loi::Cotisations,
+                    cotisation: Some(l.id.clone()),
                     constat: format!("{} : {} pour {} à {} %", l.libelle, euros(montant), euros(base), socle::texte::taux_au_millieme(taux)),
                 });
             }

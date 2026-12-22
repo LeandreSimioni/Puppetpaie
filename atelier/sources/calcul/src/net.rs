@@ -61,7 +61,8 @@ pub(crate) fn nets(e: &Entrees, lignes: &[LigneCotisation], brut: Montant, tot_s
     if doit_la_csg && !lignes.iter().any(|l| l.est(&droit::forme_bareme::CSG_CRDS_ND)) {
         return Err(socle::echec::cle(
             alloc::format!(
-                socle::du_logiciel!("Le barème {} de ce contrat n'a pas la ligne de la CSG et de la CRDS non déductibles, que la rémunération nette fiscale (S21.G00.50.002) réintègre. Rien n'est calculé."),
+                socle::du_logiciel!("{} : le barème {} de son contrat n'a pas la ligne de la CSG et de la CRDS non déductibles, que la rémunération nette fiscale (S21.G00.50.002) réintègre. Rien n'est calculé."),
+                e.qui,
                 e.bareme.annee
             ),
             "rubriques_bulletin.csg_crds_nd",
@@ -85,7 +86,7 @@ pub(crate) struct Remunerations51 {
 }
 
 /// Le 51 de type 002 (« Salaire brut soumis à contributions d'Assurance chômage ») : sous deduction forfaitaire
-/// specifique, les frais reintegres y entrent avec le brut (fiche net-entreprises 484, `brut_chomage` plus haut).
+/// specifique, les frais reintegres y entrent avec le brut (fiche net-entreprises 484, `bases::bases`).
 pub(crate) fn remunerations_51(e: &Entrees, brut: Montant, cotise: Montant) -> Remunerations51 {
     let nat = e.nature;
     let soumis_au_chomage = cotise + e.frais_reintegres();
