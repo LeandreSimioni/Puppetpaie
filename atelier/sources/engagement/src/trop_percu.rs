@@ -214,9 +214,10 @@ pub struct TropPercus {
 
 /// UN SALARIE PEUT-IL DEVOIR UN TROP-PERCU, sans rien calculer ? Seulement si l'un de ses contrats a change apres un
 /// depart (une version passee), n'est plus actif, ou a deja ete corrige par une DSN, ou si la compagnie a note quelque chose de lui.
+/// Des notes qui ne se lisent pas ne concernent pas chaque carte : l'Historique le dit.
 pub fn peut_en_devoir(ctx: &Contexte, salarie: &IdSalarie, departs: &Departs) -> R<bool> {
-    let notes = NotesDesTropPercus::lire(&ctx.racine)?;
-    if notes.deja_verses.iter().any(|d| d.salarie == *salarie) || notes.rembourses.iter().any(|r| r.salarie == *salarie) {
+    let notes = socle::echec::de_cote(NotesDesTropPercus::lire(&ctx.racine))?;
+    if notes.is_some_and(|n| n.deja_verses.iter().any(|d| d.salarie == *salarie) || n.rembourses.iter().any(|r| r.salarie == *salarie)) {
         return Ok(true);
     }
     Ok(Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.contrats_du_salarie(salarie)?.iter().any(|o| {
