@@ -94,7 +94,7 @@ le déclare (S21.G00.40.021).",
         _ => {}
     }
     // D. 6331-72 : contrats d'accompagnement dans l'emploi, d'apprentissage, de professionnalisation, et ceux de
-    // L. 6321-9 -- tous portent un dispositif de politique publique (40.008), et le moteur n'en ecrit aucun.
+    // L. 6321-9 -- tous portent un dispositif de politique publique (40.008).
     if let Some(dispositif) = dispositif.filter(|d| *d != DispositifDePolitiquePublique::NonConcerne) {
         return Err(socle::refus!(
             "Un CDD sous le dispositif de politique publique {1} (S21.G00.40.008), {0}. D. 6331-72 du code du travail en \

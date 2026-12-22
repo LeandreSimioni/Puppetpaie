@@ -1046,7 +1046,7 @@ fn minimum_du_metier(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) 
 fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<Result<Option<Minimum>, Echec>> {
     use crate::apprentissage::MinimumDuContrat;
     match crate::apprentissage::minimum(&cx.paie.engagement, cx.fiche.date_naissance.dite())? {
-        // `sous_le_smic` demande la naissance ; un salaire coupe en deux ne se compare pas au minimum d'un mois entier.
+        // `sous_le_smic` demande la naissance ; un salaire coupe en deux se compare periode par periode (`avertissements`).
         MinimumDuContrat::NaissanceInconnue | MinimumDuContrat::FinDansLeMois => Ok(Ok(None)),
         MinimumDuContrat::DeLAlternance(a) => match a.part_du_conventionnel {
             None => Ok(Ok(None)),
@@ -1459,6 +1459,15 @@ fn plancher_du_jour(cx: &Cx, c: &Convention, cachets: &BTreeMap<RegleDeRubrique,
 /// ses cachets ne se comparent pas un par un, et une ligne qui a d'autres jours ne se compare que pour eux, en les
 /// nommant (Leandre, 30/11/2026 : « voir s'il y a deux cachets dans la journée »).
 pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
+    if matches!(crate::apprentissage::minimum(&paie.engagement, paie.salarie.date_naissance.dite())?, crate::apprentissage::MinimumDuContrat::FinDansLeMois) {
+        let mut avis = Vec::new();
+        for p in &paie.periodes {
+            let mut p = p.clone();
+            p.ecrire().compte_du_mois = paie.compte_du_mois.clone();
+            avis.extend(avertissements(ctx, &p)?);
+        }
+        return Ok(avis);
+    }
     let avis = avec_cx(ctx, paie, |cx| {
         let idcc = cx.idcc;
         let qui = crate::qui_de(cx.fiche)?;

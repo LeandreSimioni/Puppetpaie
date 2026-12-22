@@ -92,7 +92,7 @@ fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<
         };
         TempsDansLEffectif::partiel(QuotiteDuContrat::Heures(heures), QuotiteDuContrat::Heures(reference)).map_err(|e| e.reformuler(|m| format!("le contrat de {} : {}", qui, m)))
     };
-    ContratDansLEffectif::de(cle, periode, motif_recours, None, temps)
+    ContratDansLEffectif::de(cle, periode, motif_recours, nat.dispositif()?, temps)
 }
 
 

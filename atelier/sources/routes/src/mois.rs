@@ -2989,7 +2989,7 @@ impl FinDuContrat {
 /// pas le dernier joue (`dernier_joue` : `se_rompt_ce_mois`). `brut` : sa carte du mois. Les motifs et ce que chacun
 /// demande viennent de `natures`.
 fn rupture_de(e: &engagement::Engagement, brut: &SaisieCarte, nat: &droit::natures::Nature, dernier_joue: bool) -> R<Option<Rupture>> {
-    if nat.motifs_rupture().is_empty() {
+    if !nat.se_rompt() {
         return Ok(None);
     }
     let connu = droit::natures::ConnuDeLaDsn::du_contrat(e.contrat().debut(), e.mois);
@@ -3025,7 +3025,7 @@ fn se_rompt_ce_mois(ctx: &Contexte, mois: Mois, c: &SaisieCarte, id: &AdresseDeL
 fn rupture_en_saisie(ctx: &Contexte, e: &SaisieCarte, id: &AdresseDeLaCarte, mois: Mois) -> R<Option<Rupture>> {
     let (Some(_), Some(debut)) = (e.nature, e.debut_lu()) else { return Ok(None) };
     let nat = e.nature_lue()?;
-    if nat.motifs_rupture().is_empty() {
+    if !nat.se_rompt() {
         return Ok(None);
     }
     if !nat.duree_indeterminee && !nat.mensuelle() && e.motif_rupture.is_none() && !se_rompt_ce_mois(ctx, mois, e, id)? {
@@ -4895,7 +4895,7 @@ fn carte_lue(
     let mut choix = BTreeMap::new();
     if let (true, Some(r)) = (ouverte(engagement::saisie::Champ::MotifRupture), rupture) {
         let vide = crate::ouverture::Choix::de("", &r.motif_vide_dit);
-        let motifs = nat.motifs_rupture().iter().map(|m| crate::ouverture::Choix::de(m.code, &m.libelle).disant(m.dit.clone()));
+        let motifs = nat.motifs_rupture(e.finit_en_alternance()).into_iter().map(|m| crate::ouverture::Choix::de(m.code, &m.libelle).disant(m.dit.clone()));
         choix.insert(engagement::saisie::Champ::MotifRupture.nom(), std::iter::once(vide).chain(motifs).collect());
     }
     if ouverte(engagement::saisie::Champ::ModeleContrat) {

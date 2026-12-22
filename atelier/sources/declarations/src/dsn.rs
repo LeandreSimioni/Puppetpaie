@@ -2019,7 +2019,7 @@ fn motif_rupture(p: &Paie, nat: &Nature) -> R<MotifDeRupture> {
     let e = &p.engagement;
     if let Some(m) = e.motif_rupture {
         // CCH-11 de S21.G00.62.002 : un motif que la nature n'admet pas ne s'ecrit pas.
-        if let Some(phrase) = nat.motif_rupture_refuse(m, e.numero_declare()?) {
+        if let Some(phrase) = nat.motif_rupture_refuse(m, e.alternance_en_cours()?.is_some(), e.numero_declare()?) {
             return Err(refus(phrase));
         }
         return Ok(m);
@@ -2028,7 +2028,7 @@ fn motif_rupture(p: &Paie, nat: &Nature) -> R<MotifDeRupture> {
         return Ok(d);
     }
     let connus: Vec<String> = nat
-        .motifs_rupture()
+        .motifs_rupture(e.alternance_en_cours()?.is_some())
         .iter()
         .map(|m| format!("{} ({})", m.code, m.libelle))
         .collect();
@@ -5856,7 +5856,7 @@ pub fn bar_du(ctx: &Contexte, orgs: &Organismes, nic: &Nic, m: Mois, exoneres: &
     let pile = bareme_du_nic(ctx, &lue, nic, m)?;
     let mut bar = BaremeDuMois::nouveau(pile, lue);
     bar.contributions_du_mois = contributions_dsn(ctx, orgs, m, &bar)?;
-    bar.taxe_apprentissage_exoneree = !taxe_apprentissage_non_due_du_mois(&bar.entreprise.fiche, m)? && exoneres.exoneree(m)?;
+    bar.taxe_apprentissage_exoneree = exoneres.exoneree(m)?;
     Ok(bar)
 }
 

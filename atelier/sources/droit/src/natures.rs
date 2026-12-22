@@ -1343,6 +1343,10 @@ pub struct RuptureOfferte {
     pub dit: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
+    /// La nature ne l'admet que tant que dure l'alternance par laquelle son contrat commence (un CDI : 036, 037 et 084 sous
+    /// les dispositifs 61, 64 et 65).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub en_alternance: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -1729,16 +1733,30 @@ impl Nature {
     /// qu'elle l'ecrit) est la sienne, et son motif de recours (.021, `motif`) aussi : celui que la nature fixe (le CDDU :
     /// « 05 - Contrat d'usage », « C'est CE code qui fait d'un CDD un CDDU », `contrats-base.json`), ou l'un de ceux
     /// qu'elle propose (le CDD : le 05 n'y est pas). Une nature qui n'ecrit pas de motif (le CDI) se juge sur son code
-    /// seul. Le motif « qualifie » le contrat a duree determinee (`bloc-S21.G00.40.txt`, S21.G00.40.021 : « Motif pour
+    /// seul, et le dispositif que la DSN en dit la confirme (`du_dispositif`). Le motif « qualifie » le contrat a duree determinee (`bloc-S21.G00.40.txt`, S21.G00.40.021 : « Motif pour
     /// lequel a ete conclu le Contrat a duree determinee ») : sans lui, un code 02 ne designe ni le CDD ni le CDDU.
-    pub fn declaree_par(&self, code: &str, motif: Option<MotifDeRecours>) -> bool {
+    pub fn declaree_par(&self, code: &str, motif: Option<MotifDeRecours>, dispositif: Option<DispositifDePolitiquePublique>) -> bool {
         let meme_code = self.code(NatureDuContratDsn::RUBRIQUE).as_deref() == Some(code);
         let meme_motif = match (self.motif_recours_fixe(), self.motifs_recours()) {
             (Some(fixe), _) => motif == Some(fixe),
             (None, Some(offerts)) => motif.is_some_and(|m| offerts.iter().any(|o| o.code == m)),
             (None, None) => true,
         };
-        meme_code && meme_motif
+        // Le motif n'est exige que sous le dispositif 99 (SIG-11 de S21.G00.40.021) : une alternance se dit par le sien.
+        let meme_motif = meme_motif || motif.is_none() && dispositif.is_some_and(|d| de_l_alternance(d) == Some(self.cle));
+        meme_code && meme_motif && self.du_dispositif(dispositif)
+    }
+
+    /// Le dispositif de politique publique d'une DSN (S21.G00.40.008) laisse-t-il cette nature possible ? Celui d'une
+    /// alternance designe la nature du contrat a duree determinee (`de_l_alternance`), et aucun autre ne designe une
+    /// alternance. Un CDI garde sa nature sous tous : il commence par l'alternance (C. trav. L. 6222-7, L. 6325-11).
+    pub fn du_dispositif(&self, dispositif: Option<DispositifDePolitiquePublique>) -> bool {
+        let Some(d) = dispositif else { return true };
+        self.duree_indeterminee
+            || match de_l_alternance(d) {
+                Some(n) => self.cle == n,
+                None => !matches!(self.cle, NatureDeContrat::Apprentissage | NatureDeContrat::Professionnalisation),
+            }
     }
 
     /// Le motif de recours `code` appelle-t-il le nom et la qualification de la personne remplacee ? (L1242-12, 1° :
@@ -1809,8 +1827,15 @@ impl Nature {
         self.fin_de_contrat.motif_par_defaut.as_ref().map(|m| m.valeur)
     }
 
-    pub fn motifs_rupture(&self) -> &[RuptureOfferte] {
-        &self.fin_de_contrat.motifs
+    /// Les motifs de rupture que la nature admet ; `en_alternance` : le contrat est rompu pendant l'alternance par laquelle
+    /// il commence.
+    pub fn motifs_rupture(&self, en_alternance: bool) -> Vec<&RuptureOfferte> {
+        self.fin_de_contrat.motifs.iter().filter(|m| en_alternance || m.en_alternance != Some(true)).collect()
+    }
+
+    /// Cette nature declare-t-elle un motif de rupture ?
+    pub fn se_rompt(&self) -> bool {
+        !self.fin_de_contrat.motifs.is_empty()
     }
 
     /// Le refus d'un motif de rupture (`S21.G00.62.002`) que cette nature ne declare pas, ou `None`. Les `motifs` de
@@ -1818,8 +1843,8 @@ impl Nature {
     /// 2026.1, p. 270-273, `norme-dsn/texte/bloc-S21.G00.62.txt`) : un motif hors de la liste serait rejete (091 et 092,
     /// l'inaptitude, ne valent que pour les natures 01, 07, 08, 09, 50, 53, 54, 82, 91 ; un CDD rompu pour inaptitude
     /// est en 033). Le CDDU, de nature 02, a la liste du CDD. Une nature sans liste n'est pas controlee.
-    pub fn motif_rupture_refuse(&self, motif: MotifDeRupture, numero: impl std::fmt::Display) -> Option<String> {
-        let motifs = self.motifs_rupture();
+    pub fn motif_rupture_refuse(&self, motif: MotifDeRupture, en_alternance: bool, numero: impl std::fmt::Display) -> Option<String> {
+        let motifs = self.motifs_rupture(en_alternance);
         if motifs.is_empty() || motifs.iter().any(|m| m.code == motif) {
             return None;
         }
@@ -2048,6 +2073,17 @@ pub fn categorie_d_emploi(classement: crate::fiche::StatutConventionnel, statut:
     Ok(c.par_classement.get(&classement).cloned())
 }
 
+/// La nature du contrat a duree determinee que le dispositif `d` (S21.G00.40.008) designe a lui seul, une alternance ;
+/// `None` : il n'en designe pas.
+pub fn de_l_alternance(d: DispositifDePolitiquePublique) -> Option<NatureDeContrat> {
+    use DispositifDePolitiquePublique as D;
+    match d {
+        D::Professionnalisation => Some(NatureDeContrat::Professionnalisation),
+        D::ApprentissageArtisanal | D::ApprentissageNonInscrit | D::ApprentissageSecteurPublic => Some(NatureDeContrat::Apprentissage),
+        _ => None,
+    }
+}
+
 /// Toutes les natures, dans l'ordre du fichier.
 pub fn natures() -> R<Arc<Vec<Arc<Nature>>>> {
     Ok(lu()?.natures.clone())
@@ -2061,7 +2097,7 @@ pub fn natures() -> R<Arc<Vec<Arc<Nature>>>> {
 pub fn d_usage_declaree(code: Option<&str>, motif: Option<MotifDeRecours>) -> R<Option<NatureDeContrat>> {
     let Some(code) = code else { return Ok(None) };
     let toutes = natures()?;
-    let designees: Vec<&Arc<Nature>> = toutes.iter().filter(|n| !n.mensuelle() && n.motif_recours_fixe().is_some() && n.declaree_par(code, motif)).collect();
+    let designees: Vec<&Arc<Nature>> = toutes.iter().filter(|n| !n.mensuelle() && n.motif_recours_fixe().is_some() && n.declaree_par(code, motif, None)).collect();
     Ok(match designees.as_slice() {
         [n] => Some(n.cle),
         _ => None,

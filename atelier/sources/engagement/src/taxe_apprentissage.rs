@@ -39,6 +39,8 @@ pub struct MoisExoneresDeTaxe<'c> {
 pub enum TaxeDuMois {
     Exoneree,
     Due,
+    /// Sa fiche la dit non assujettie (`droit::apprentissage::taxe_apprentissage_non_due_au_mois`).
+    NonAssujettie,
     /// La compagnie forme un apprenti, et une paie du mois d'avant ne se lit pas : la taxe est comptee, et cette phrase le dit.
     PasEtablie(String),
 }
@@ -52,6 +54,10 @@ impl<'c> MoisExoneresDeTaxe<'c> {
     pub fn taxe(&self, mois: Mois) -> R<TaxeDuMois> {
         if let Some(d) = self.decides.borrow().get(&mois) {
             return Ok(d.clone());
+        }
+        if droit::apprentissage::taxe_apprentissage_non_due_au_mois(&self.ctx.entreprise_lue(&mois.dernier_jour())?.fiche, mois)? {
+            self.decides.borrow_mut().insert(mois, TaxeDuMois::NonAssujettie);
+            return Ok(TaxeDuMois::NonAssujettie);
         }
         let avant = mois.precedent();
         let pas_etablie = |pourquoi: &str| {
@@ -82,7 +88,8 @@ impl<'c> MoisExoneresDeTaxe<'c> {
         let ctx = self.ctx;
         let apprenti = |n: Option<NatureDeContrat>| n == Some(NatureDeContrat::Apprentissage);
         // Un contrat d'apprentissage, ou un CDI que sa carte dit commencer par une periode d'apprentissage.
-        let d_ici = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(avant)?.iter().any(|o| apprenti(o.carte().nature) || o.carte().fin_d_apprentissage.is_some());
+        let d_ici = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(avant)?.iter().any(|o| apprenti(o.carte().nature) || o.carte().fin_d_apprentissage.is_some_and(|f| f >= avant.premier_jour()));
+        // Un contrat repris qui ne se lit pas le dit la ou il se corrige : il ne fait pas croire a un apprenti.
         if !d_ici && !crate::importe::du_mois_un_a_un(&ctx.lu, avant)?.iter().flatten().any(|i| apprenti(i.nature())) {
             return Ok(Decision::Due);
         }

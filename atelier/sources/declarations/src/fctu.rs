@@ -323,7 +323,7 @@ signalement sans elle. Rien n'est ecrit.",
 
     // CCH-11 de S21.G00.62.002 : le motif doit etre autorise pour la nature du contrat (091/092 pas pour un CDD).
     let nat = e.nat()?;
-    if let Some(refus) = nat.motif_rupture_refuse(fin.motif, e.numero_declare()?) {
+    if let Some(refus) = nat.motif_rupture_refuse(fin.motif, e.alternance_en_cours()?.is_some(), e.numero_declare()?) {
         return Err(Echec::impossible(refus));
     }
 

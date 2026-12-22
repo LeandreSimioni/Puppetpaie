@@ -118,7 +118,7 @@ pub(crate) fn non_imposable(ctx: &Contexte, net: Montant, mois: Mois, deja: impl
 /// Le minimum d'un contrat d'alternance (`minimum`).
 pub(crate) enum MinimumDuContrat {
     SansAlternance,
-    /// L'alternance finit dans ce mois : chaque periode se juge pour elle (`Paie::elementaires`), le mois entier non.
+    /// L'apprentissage finit dans ce mois : chaque periode se juge pour elle (`Paie::elementaires`), le mois entier non.
     FinDansLeMois,
     /// Son minimum depend de son age, et sa fiche ne dit pas sa naissance.
     NaissanceInconnue,
@@ -126,13 +126,18 @@ pub(crate) enum MinimumDuContrat {
 }
 
 /// LE MINIMUM DE LA PAIE `eng`, d'un salarie ne le `naissance`, en apprentissage ou en professionnalisation. L'annee
-/// d'apprentissage est celle du premier jour paye : un mois ou elle change n'est pas juge au taux de l'annee qui commence.
+/// d'apprentissage est celle du premier jour paye : un mois ou elle change n'est pas juge au taux de l'annee qui commence. Le
+/// mois ou finit une professionnalisation, dont la paie ne se coupe pas (`periodes::bornes`), se juge a son minimum.
 pub(crate) fn minimum(eng: &Engagement, naissance: Option<&Jour>) -> R<MinimumDuContrat> {
     let payee = eng.periode_payee()?;
-    if eng.alternance_finie_le().is_some_and(|f| payee.debut() <= f && f < payee.fin()) {
-        return Ok(MinimumDuContrat::FinDansLeMois);
-    }
-    let Some(contrat) = eng.alternance_en_cours()? else { return Ok(MinimumDuContrat::SansAlternance) };
+    use droit::alternance::ContratDAlternance as C;
+    let finit = eng.alternance.as_ref().filter(|a| a.jusqu_au.is_some_and(|f| payee.debut() <= f && f < payee.fin())).map(|a| &a.contrat);
+    let contrat = match finit {
+        Some(C::Apprentissage(_)) => return Ok(MinimumDuContrat::FinDansLeMois),
+        Some(c @ C::Professionnalisation { .. }) => Some(c),
+        None => eng.alternance_en_cours()?,
+    };
+    let Some(contrat) = contrat else { return Ok(MinimumDuContrat::SansAlternance) };
     let Some(naissance) = naissance else { return Ok(MinimumDuContrat::NaissanceInconnue) };
     contrat.minimum(naissance, &eng.contrat().debut(), &payee.debut()).map(MinimumDuContrat::DeLAlternance)
 }

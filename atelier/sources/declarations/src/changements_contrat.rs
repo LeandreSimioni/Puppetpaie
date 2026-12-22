@@ -66,7 +66,8 @@ struct Modalite {
     /// termes d'avant (`avant`), et la proratisation du plafond qui la suit.
     decoupable: bool,
     /// Le dispositif de l'alternance par laquelle commence un CDI : il change le lendemain de sa fin, que la carte dit
-    /// (`Alternance::jusqu_au`), et la paie se decoupe ce jour-la.
+    /// (`Alternance::jusqu_au`) ; la paie se decoupe au lendemain d'un apprentissage, et la fin d'une professionnalisation ne la
+    /// change pas.
     alternance: bool,
     /// Sa valeur est un code d'une liste de la norme (`droit::natures::ListeDeLaNorme`) : l'ancienne se relit dans son
     /// `enum` et ne s'ecrit en bloc 41 que si la liste de la version du fichier l'a (`relue`).
@@ -297,7 +298,9 @@ deposee. La deposer d'abord : elle porte le changement.",
             }
             // En cours de mois : la paie decoupee au jour du changement le porte (; norme, § 2.1.2.5 p. 22-23 :
             // 41.001 au jour, 41.028 au premier du mois), pour ce que le decoupage sait calculer.
-            if *j > debut_m && !md.en_cours_de_mois && !(md.decoupable && p.decoupee_le(j)?) {
+            let sans_effet_sur_la_paie = md.en_cours_de_mois
+                || md.alternance && p.engagement.est_ou_fut_une_professionnalisation();
+            if *j > debut_m && !sans_effet_sur_la_paie && !(md.decoupable && p.decoupee_le(j)?) {
                 let suivant = mois.suivant().premier_jour();
                 let comment = if md.decoupable && md.saisie && md.origines.is_empty() {
                     " La paie se decoupe au jour d'un avenant quand la saisie dit les termes du contrat d'avant (`avant` : \

@@ -749,7 +749,7 @@ impl Engagement {
     }
 
     /// LE CONTRAT D'ALTERNANCE QUE PAIE CETTE PERIODE : celui de sa carte, tant que dure sa periode dans un CDI
-    /// (`Alternance::jusqu_au`, ou la paie se coupe : `periodes::bornes`). `None` : ce n'en est pas un, ou ce ne l'est plus.
+    /// (`Alternance::jusqu_au` ; celle d'un apprenti se coupe le lendemain : `periodes::bornes`). `None` : ce n'en est pas un, ou ce ne l'est plus.
     pub fn alternance_en_cours(&self) -> R<Option<&droit::alternance::ContratDAlternance>> {
         let Some(a) = &self.alternance else { return Ok(None) };
         let Some(jusqu_au) = a.jusqu_au else { return Ok(Some(&a.contrat)) };
@@ -763,6 +763,11 @@ impl Engagement {
     /// Le dernier jour de l'alternance par laquelle commence ce CDI (`Alternance::jusqu_au`) ; `None` : il n'en a pas.
     pub fn alternance_finie_le(&self) -> Option<Jour> {
         self.alternance.as_ref().and_then(|a| a.jusqu_au)
+    }
+
+    /// L'alternance que dit sa carte est-elle une professionnalisation, finie ou non ?
+    pub fn est_ou_fut_une_professionnalisation(&self) -> bool {
+        matches!(self.alternance.as_ref().map(|a| &a.contrat), Some(droit::alternance::ContratDAlternance::Professionnalisation { .. }))
     }
 
     /// La formation de l'apprenti que paie cette periode (`alternance_en_cours`).

@@ -87,7 +87,7 @@ fn natures_permises(ctx: &Contexte, importes: &[Importe], salarie: &IdSalarie, d
             let Ok(lecture) = dsn.lue()? else { continue };
             let Some(c) = lecture.paie_de(*mois, nir, numero).and_then(|d| d.contrat.as_ref()) else { continue };
             if let Some(code) = c.nature_dsn.as_deref() {
-                permises.retain(|n| n.code(droit::rubrique!("S21.G00.40.007")).as_deref() == Some(code) && (c.motif_recours.is_none() || n.declaree_par(code, c.motif_recours)));
+                permises.retain(|n| n.code(droit::rubrique!("S21.G00.40.007")).as_deref() == Some(code) && n.du_dispositif(c.dispositif) && (c.motif_recours.is_none() || n.declaree_par(code, c.motif_recours, c.dispositif)));
             }
         }
     }
@@ -206,7 +206,7 @@ impl DeclareParLaDsn {
         // La nature et le motif de recours que la DSN declare ensemble (`Nature::declaree_par`) : un contrat d'usage, de
         // nature 02 comme un CDD, n'en recoit pas la nature.
         let du_code: Vec<&std::sync::Arc<droit::natures::Nature>> = match c.nature_dsn.as_deref() {
-            Some(code) => permises.iter().filter(|n| n.declaree_par(code, c.motif_recours)).collect(),
+            Some(code) => permises.iter().filter(|n| n.declaree_par(code, c.motif_recours, c.dispositif)).collect(),
             None => Vec::new(),
         };
         // Le salaire de base d'un mois que la paie couvre entier, sous un contrat qui le couvre entier : le montant d'une
@@ -262,6 +262,20 @@ impl DeclareParLaDsn {
             Demande::Salaire => self.salaire().is_some(),
             Demande::Quotite => self.quotite().is_some(),
             Demande::Motif => self.contrat.motif_recours.is_some(),
+        }
+    }
+
+    /// Un CDI declare sous le dispositif d'une alternance (S21.G00.40.008 : 61, 64, 65) : la DSN n'en dit pas la fin, que sa
+    /// carte demande.
+    fn alternance_a_dire(&self) -> &'static str {
+        use droit::natures::NatureDeContrat as N;
+        if !self.nature.as_ref().is_some_and(|n| n.duree_indeterminee) {
+            return "";
+        }
+        match self.contrat.dispositif.and_then(droit::natures::de_l_alternance) {
+            Some(N::Apprentissage) => " Il a commencé par un apprentissage : s'il dure encore, en dire la fin sur sa carte, sous « Avancé ».",
+            Some(N::Professionnalisation) => " Il a commencé par une professionnalisation : si elle dure encore, en dire la fin sur sa carte, sous « Avancé ».",
+            _ => "",
         }
     }
 
@@ -454,14 +468,15 @@ fn a_dire_lu(ctx: &Contexte, dsn: &DsnReprises) -> R<Vec<ADire>> {
         let dit = c.dit();
         let en_cours_dit = match (en_cours, mois_au, suite, &declare) {
             (true, Some(au), Some(suite), Some(d)) => Some(format!(
-                "Payé jusqu'en {} : son contrat continue en {}, tel que sa dernière DSN reprise le déclare ({}).{}",
+                "Payé jusqu'en {} : son contrat continue en {}, tel que sa dernière DSN reprise le déclare ({}).{}{}",
                 au.libelle(socle::mois::Graphie::Accentuee),
                 suite.libelle(socle::mois::Graphie::Accentuee),
                 d.en_clair(),
                 match d.salaire {
                     Ok(_) => "",
                     Err(pourquoi) => pourquoi,
-                }
+                },
+                d.alternance_a_dire()
             )),
             (true, Some(au), Some(suite), None) => Some(format!(
                 "Payé jusqu'en {} : son contrat continue en {}, et sa DSN le déclare avec la date de début et le numéro que votre ancien logiciel lui a donnés. Ils sont sur sa dernière DSN (bloc Contrat), pas sur le bulletin.",
@@ -962,11 +977,11 @@ pub(crate) fn la_dsn_fait_foi(
         }
         let declare = lecture.as_ref().zip(paie.nir.as_ref()).and_then(|(l, nir)| l.paie_de(mois, nir, &numero)).and_then(|d| d.contrat.as_ref());
         // Le code et le motif de recours declares ensemble designent la nature (`Nature::declaree_par`).
-        if let Some((code, motif)) = declare.and_then(|c| Some((c.nature_dsn.clone()?, c.motif_recours))) {
+        if let Some((code, motif, dispositif)) = declare.and_then(|c| Some((c.nature_dsn.clone()?, c.motif_recours, c.dispositif))) {
             let dite = permises.iter().find(|n| n.cle == nature);
-            let du_code: Vec<&std::sync::Arc<droit::natures::Nature>> = permises.iter().filter(|n| n.declaree_par(&code, motif)).collect();
+            let du_code: Vec<&std::sync::Arc<droit::natures::Nature>> = permises.iter().filter(|n| n.declaree_par(&code, motif, dispositif)).collect();
             // La nature dite est deja celle que la DSN declare : elle ne dit rien d'autre.
-            let meme_code = dite.is_some_and(|n| n.declaree_par(&code, motif));
+            let meme_code = dite.is_some_and(|n| n.declaree_par(&code, motif, dispositif));
             if let (false, [declaree]) = (meme_code, du_code.as_slice()) {
                 valeurs.push(ValeurDuContrat::Nature { avant: nature, declaree: declaree.cle });
             }

@@ -385,7 +385,10 @@
           {"code": "038", "libelle": "Mise à la retraite par l'employeur"},
           {"code": "058", "libelle": "Prise d'acte de la rupture du contrat de travail"},
           {"code": "083", "libelle": "Rupture pour force majeure ou fait du prince"},
-          {"code": "065", "libelle": "Décès de l'employeur ou internement"}
+          {"code": "065", "libelle": "Décès de l'employeur ou internement"},
+          {"code": "036", "libelle": "Rupture anticipée d'un contrat d'alternance à l'initiative de l'employeur", "en_alternance": true, "source": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt, CCH-11 : '01' si S21.G00.40.008 vaut 61, 64 ou 65"},
+          {"code": "037", "libelle": "Rupture anticipée d'un contrat d'alternance à l'initiative du salarié", "en_alternance": true, "source": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt, CCH-11 : '01' si S21.G00.40.008 vaut 61, 64 ou 65"},
+          {"code": "084", "libelle": "Rupture d'un commun accord d'un contrat d'alternance", "en_alternance": true, "source": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt, CCH-11 : '01' si S21.G00.40.008 vaut 61, 64 ou 65"}
         ],
         "signalement_fctu": {"valeur": true, "note": "La fin d'un CDI se déclare par un signalement de fin de contrat de travail unique (nature 07), dans les cinq jours ouvrés suivant la fin du contrat. Il porte le solde de tout compte."}
       },
@@ -684,6 +687,7 @@
       "codes": {
         "S21.G00.40.005": {"valeur": "999SPT", "quoi": "999SPT - emplois permanents du spectacle (CCH-18 du bloc 40, p. 185), comme le CDI."},
         "S21.G00.40.007": {"valeur": "02", "quoi": "02 - Contrat de travail à durée déterminée de droit privé."},
+        "S21.G00.40.008": {"valeur": "61", "quoi": "61 - Contrat de Professionnalisation."},
         "S21.G00.40.021": {"valeur": "10", "quoi": "10 - Complément de formation professionnelle au salarié : le contrat est conclu en application de l'article L. 1242-3 (C. trav. L. 6325-5)."},
         "S21.G00.40.016": {"valeur": "99", "quoi": "99 - non applicable."},
         "S21.G00.40.018": {"valeur": "200", "quoi": "200 - Régime général (risque maladie)."},
@@ -706,7 +710,6 @@
         "S21.G00.40.017": {"source": "entreprise.idcc", "quoi": "Code convention collective applicable."},
         "S21.G00.40.019": {"source": "entreprise.siret", "quoi": "Identifiant du lieu de travail."},
         "S21.G00.40.036": {"source": "calcul : les emplois du salarié dans la période de paie (dsn::emplois_multiples)", "quoi": "Code emplois multiples : 02 si le salarié tient plusieurs emplois chez la compagnie dans le même mois (p. 199), 01 sinon."},
-        "S21.G00.40.008": {"valeur": "61", "quoi": "61 - Contrat de Professionnalisation."},
         "S21.G00.40.040": {"source": "bareme.taux_atmp.code_risque", "quoi": "Code risque accident du travail."},
         "S21.G00.40.043": {"source": "bareme.taux_atmp.valeur", "quoi": "Taux de cotisation accident du travail."},
         "S21.G00.40.049": {"source": "entreprise.licence_spectacle", "quoi": "Numéro de licence d'entrepreneur de spectacles."},
