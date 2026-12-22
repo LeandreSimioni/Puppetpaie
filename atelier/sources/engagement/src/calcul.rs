@@ -1826,7 +1826,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     let apprenti = crate::apprentissage::exoneration(eng, smic)?;
     if apprenti.is_some() && sal.statut.dite() == Some(&droit::fiche::Statut::Artiste) {
         return Err(refus(
-            "PuppetPaie ne fait pas la paie d'un apprenti artiste : aucun texte ne dit quels taux l'Urssaf attend. Choisir le métier d'un technicien ou d'un administratif, ou une autre nature de contrat.",
+            "PuppetPaie ne fait pas la paie d'un apprenti artiste : aucun texte ne dit quels taux l'Urssaf attend. Si c'est votre cas, écrivez-nous avec « Un problème, une idée ? ». Sinon, choisissez un métier de technicien ou d'administratif, ou une autre nature de contrat.",
         ));
     }
     let brut_csg = match &apprenti {
