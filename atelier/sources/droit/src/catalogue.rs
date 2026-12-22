@@ -905,8 +905,8 @@ fn verifiee(b: &Base) -> R<()> {
         ("representations", b.representations.iter().map(|(c, _)| c).collect()),
     ] {
         for code in codes {
-            if !b.rubriques.iter().any(|(c, _)| c == code) {
-                return Err(faute(cle, format!("{} n'est pas une rubrique de `rubriques`", code)));
+            if !b.rubriques.iter().any(|(c, _)| c == code) && !b.au_mois.iter().any(|(c, _)| c == code) {
+                return Err(faute(cle, format!("{} n'est une rubrique ni de `rubriques` ni de `au_mois`", code)));
             }
         }
     }
