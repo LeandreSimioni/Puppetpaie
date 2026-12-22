@@ -39,6 +39,7 @@ pub mod periodes;
 pub mod relire;
 pub mod saisie;
 pub mod solde;
+pub(crate) mod stage;
 pub mod numeros;
 pub mod numero_d_engagement;
 pub mod paie_ecrite;
@@ -642,8 +643,12 @@ impl Engagement {
         let nat = self.nat()?;
         nat.selon_l_unite(
             |plafond| Ok(plafond.plafonne(self.jours_contrat)),
-            // Les heures par mois du contrat signe, que la saisie dit (la seule lecture de la case).
-            |plafond| Ok(plafond.plafonne(courte(nat.heures_par_mois_du_contrat(self.quotite_contrat)?))),
+            // Les heures par mois du contrat signe, que la saisie dit (la seule lecture de la case) ; une nature que la quotite ne
+            // concerne pas (40.011 = 99, un stage) n'en a pas : zero, que la norme y admet (CCH-11 du 40.012).
+            |plafond| match nat.unite_quotite() {
+                droit::natures::UniteDeQuotite::NonConcerne => Ok(plafond.plafonne(Heures::ZERO)),
+                _ => Ok(plafond.plafonne(courte(nat.heures_par_mois_du_contrat(self.quotite_contrat)?))),
+            },
         )
     }
 
@@ -662,6 +667,7 @@ impl Engagement {
                 // Une entreprise a la duree legale ne dit pas de duree collective : sa reference est la duree legale que
                 // la nature porte (`quotite_reference_defaut`, C. trav. L. 3121-27, dans `contrats-base.json`).
                 let reference = match self.quotite_reference_saisie {
+                    _ if nat.unite_quotite() == droit::natures::UniteDeQuotite::NonConcerne => Some(Heures::ZERO),
                     Some(q) if q.est_nul() => {
                         return Err(socle::refus!("La quotité de référence saisie est nulle : elle dit la durée collective du travail de l'entreprise (en heures par mois), ou ne se saisit pas à la durée légale."))
                     }
@@ -736,10 +742,16 @@ impl Engagement {
     /// rappelle avant son depot. `None` : un contrat d'usage, un contrat sans fin dite, ou un mois qui n'est pas le
     /// dernier.
     pub fn fin_de_contrat_a_faire(&self) -> R<Option<&'static str>> {
-        if !self.nat()?.mensuelle() || self.contrat().fin().is_none() {
+        let nat = self.nat()?;
+        if !nat.mensuelle() || self.contrat().fin().is_none() {
             return Ok(None);
         }
         Ok(match self.place_du_mois()? {
+            // Un stage n'a ni signalement de fin ni solde de tout compte : l'attestation de stage (Urssaf, « Accueillir un
+            // stagiaire étudiant » : « la durée effective totale du stage »).
+            PlaceDuMois::Seul | PlaceDuMois::Dernier if nat.stage() => {
+                Some("remettre au stagiaire son attestation de stage, avec la durée effective du stage et la gratification versée")
+            }
             PlaceDuMois::Seul | PlaceDuMois::Dernier => Some(
                 "le bulletin porte le solde de tout compte ; ensuite, signaler la fin de contrat dans les cinq jours et \
                  remettre au salarié son certificat de travail et son reçu pour solde de tout compte (Fin de contrat)",
@@ -1194,7 +1206,7 @@ fn alternance_de(v: &carte::CarteLue, qui: &str) -> R<Option<droit::alternance::
                 return Err(refus(format!("{} : son CDI commence par un apprentissage ou par une professionnalisation, pas par les deux. Vider l'une des deux dates de fin, sous « Avancé ».", qui)));
             }
         },
-        carte::CarteValide::CdduSpectacle(_) | carte::CarteValide::Cdd(_) => None,
+        carte::CarteValide::CdduSpectacle(_) | carte::CarteValide::Cdd(_) | carte::CarteValide::Stage(_) => None,
     })
 }
 
@@ -1266,6 +1278,17 @@ impl Termes {
                 quotite_contrat: Some(c.quotite_contrat),
                 quotite_reference: c.quotite_reference,
                 modalite_temps_travail: c.modalite_temps_travail.clone(),
+                motif_recours: None,
+                personne_remplacee: None,
+                repartition_horaire: None,
+            },
+            // Un stage n'a ni duree contractuelle ni motif : ses heures sont celles de sa presence (`stage::presence`).
+            carte::CarteValide::Stage(_) => Termes {
+                spectacle: None,
+                taux_cachet: None,
+                quotite_contrat: None,
+                quotite_reference: None,
+                modalite_temps_travail: None,
                 motif_recours: None,
                 personne_remplacee: None,
                 repartition_horaire: None,
@@ -1514,6 +1537,14 @@ pub(crate) fn engagements(
             // (`permanents::Permanents`). Le jour d'un avenant qui le fait passer au mois : `stock::poser_la_saisie`.
             let debut = carte.debut.ok_or_else(|| socle::fichiers::absent("debut"))?;
             if !ctx.emploie_des_permanents_pendant(&socle::date::Periode::du_jour(debut)) {
+                // Un stagiaire n'a ni complementaire sante ni prevoyance de la compagnie (`bareme::bareme_du_stage`).
+                if nat.stage() {
+                    return Err(socle::refus!(
+                        "{} : pour payer un stage qui commence le {}, cocher « La compagnie emploie aussi des salariés au mois » dans Configuration › Employeur (bloc « Vos salariés »). Un stagiaire n'a besoin d'aucun contrat de santé ni de prévoyance.",
+                        qui,
+                        debut.jj_mm_aaaa()
+                    ));
+                }
                 return Err(socle::refus!(
                     "{} : cet engagement est un contrat payé au mois ({}) qui commence le {}, et la compagnie ne dit pas \
                      qu'elle emploie des salariés au mois ce jour-là.\n\

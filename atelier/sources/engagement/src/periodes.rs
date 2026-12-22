@@ -26,14 +26,15 @@ fn jour_de_l_avenant(eng: &Engagement) -> R<Option<Jour>> {
 }
 
 /// Les bornes des periodes elementaires de la paie de `eng` : une seule (la periode payee) pour un mois d'un seul
-/// tenant, un contrat d'usage, ou un calcul qui est deja une periode elementaire. Un contrat paye au mois se coupe aux
+/// tenant, un contrat d'usage, un stage (rien de sa fiche ne choisit sa pile), ou un calcul qui est deja une periode elementaire. Un contrat paye au mois se coupe aux
 /// jours ou sa fiche change une valeur qui choisit la pile ou que le bloc 40 porte avec une rubrique en bloc 41
 /// (`emplois::jours_de_changement`), et au jour de l'avenant que la saisie date en cours de mois avec ses termes
 /// d'avant (`jour_de_l_avenant`), et au lendemain de l'apprentissage par lequel commence un CDI (une
 /// professionnalisation cotise comme un autre contrat : sa fin ne coupe rien).
 pub(crate) fn bornes(ctx: &Contexte, eng: &Engagement) -> R<Vec<Periode>> {
     let payee = eng.periode_payee()?;
-    if eng.periode.is_some() || !eng.nat()?.mensuelle() {
+    let nat = eng.nat()?;
+    if eng.periode.is_some() || !nat.mensuelle() || nat.stage() {
         return Ok(vec![payee]);
     }
     let mut jours = jours_de_la_fiche(ctx, &eng.salarie, &payee)?;

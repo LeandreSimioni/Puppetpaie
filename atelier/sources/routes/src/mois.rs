@@ -1740,8 +1740,8 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
             brouillon.preremplir_le_metier(ctx, mois, m, engagement::carte::niveau_de(o), &qui)?;
         }
     }
-    // Le salaire minimum d'un salarie en alternance, pour une carte qui ne dit pas le sien ; un pre-remplissage, comme les autres.
-    socle::echec::de_cote(brouillon.preremplir_le_salaire_de_l_alternance(ctx, mois))?;
+    // Le salaire minimum d'un salarie en alternance, la gratification minimale d'un stagiaire, pour une carte qui ne dit pas le sien ; un pre-remplissage, comme les autres.
+    socle::echec::de_cote(brouillon.preremplir_le_minimum(ctx, mois))?;
     // LA PREMIERE LIGNE NAIT QUAND LA CARTE NOMME SON SALARIE (Leandre, 04/12/2026 : « pas de ligne avant le salarié ») :
     // une carte sans ligne, qui n'est pas au mois, et qui nomme un autre salarie que celui qu'elle portait (`naitra`)
     // prend une ligne de la rubrique de son dernier contrat, sinon de celle qu'elle propose
@@ -3037,7 +3037,7 @@ fn rupture_en_saisie(ctx: &Contexte, e: &SaisieCarte, id: &AdresseDeLaCarte, moi
 }
 
 const FIN_SIGNALEE_DIT: &str = "Ce que le signalement de fin de contrat (nature 07) déclarera.";
-const FIN_DEROGATOIRE_DIT: &str = "Elle part dans la DSN du mois, par le circuit dérogatoire : rien à signaler.";
+const FIN_DEROGATOIRE_DIT: &str = "Elle part dans la DSN du mois : rien à signaler.";
 /// Le survol du numéro de contrat, sur la ligne du contrat (`VuePaie::contrat_survol`).
 const NUMERO_CONTRAT_DIT: &str = "Attribué à la production, il ne change plus.";
 /// Un contrat sans paie ce mois-ci, dit au bout de la ligne du contrat.

@@ -1,0 +1,51 @@
+{
+  "quoi": "LE STAGE D'UN ÉTUDIANT : sa gratification, sa franchise, sa durée. Lu par sa forme (`droit::stage`).",
+  "note": "Le stagiaire n'est pas un salarié : seule la part de sa gratification au-delà de la franchise cotise, sans retraite complémentaire, chômage, dialogue social, formation ni réduction générale.",
+  "gratification": {
+    "part_du_plafond_horaire": 15,
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/apprentissage-et-stages/urssaf-accueillir-un-stagiaire-etudiant-20260612.txt",
+          "emetteur": "urssaf",
+          "article": "Urssaf, Accueillir un stagiaire étudiant, le montant de la franchise",
+          "citation": "La gratification versée au stagiaire est exonérée de cotisations et contributions sociales lorsque le montant versé au cours d’un mois civil ne dépasse pas 15 % du plafond horaire de la Sécurité sociale × le nombre d’heures de stage effectuées au cours du mois"
+        },
+        {
+          "fichier": "atelier/reference/sources/apprentissage-et-stages/legifrance-code-de-l-education-l124-1-a-l124-20-20261222.txt",
+          "emetteur": "loi",
+          "article": "C. éduc. L124-6",
+          "citation": "à un niveau minimal de 15 % du plafond horaire de la sécurité sociale"
+        }
+      ]
+    }
+  },
+  "obligatoire": {
+    "au_dela_de_mois": 2,
+    "source": {
+      "fichier": "atelier/reference/sources/apprentissage-et-stages/legifrance-code-de-l-education-l124-1-a-l124-20-20261222.txt",
+      "emetteur": "loi",
+      "article": "C. éduc. L124-6",
+      "citation": "même organisme d'accueil est supérieure à deux mois consécutifs"
+    }
+  },
+  "duree": {
+    "mois_au_plus": 6,
+    "source": {
+      "fichier": "atelier/reference/sources/apprentissage-et-stages/legifrance-code-de-l-education-l124-1-a-l124-20-20261222.txt",
+      "emetteur": "loi",
+      "article": "C. éduc. L124-5",
+      "citation": "ne peut excéder six mois par année d'enseignement"
+    }
+  },
+  "presence": {
+    "jours_par_mois": 22,
+    "heures_par_jour": 7,
+    "source": {
+      "fichier": "atelier/reference/sources/apprentissage-et-stages/urssaf-accueillir-un-stagiaire-etudiant-20260612.txt",
+      "emetteur": "urssaf",
+      "article": "Urssaf, Accueillir un stagiaire étudiant, la durée du stage",
+      "citation": "un mois correspond à une présence effective de 22 jours, consécutifs ou non, et 7 heures de présence, consécutives ou non, comptent pour 1 jour"
+    }
+  }
+}

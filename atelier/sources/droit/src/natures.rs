@@ -963,11 +963,19 @@ pub enum NatureDeContrat {
     Cdd,
     Apprentissage,
     Professionnalisation,
+    /// La convention de stage d'un etudiant (`crate::stage`) : pas un contrat de travail.
+    Stage,
 }
 
 impl NatureDeContrat {
-    pub const TOUTES: [NatureDeContrat; 5] =
-        [NatureDeContrat::CdduSpectacle, NatureDeContrat::Cdi, NatureDeContrat::Cdd, NatureDeContrat::Apprentissage, NatureDeContrat::Professionnalisation];
+    pub const TOUTES: [NatureDeContrat; 6] = [
+        NatureDeContrat::CdduSpectacle,
+        NatureDeContrat::Cdi,
+        NatureDeContrat::Cdd,
+        NatureDeContrat::Apprentissage,
+        NatureDeContrat::Professionnalisation,
+        NatureDeContrat::Stage,
+    ];
 
     /// Sa cle, le seul endroit ou elle s'ecrit.
     pub fn cle(self) -> &'static str {
@@ -977,6 +985,7 @@ impl NatureDeContrat {
             NatureDeContrat::Cdd => "cdd",
             NatureDeContrat::Apprentissage => "apprentissage",
             NatureDeContrat::Professionnalisation => "professionnalisation",
+            NatureDeContrat::Stage => "stage",
         }
     }
 
@@ -1069,7 +1078,8 @@ pub struct Proprietes {
     interdits: BTreeMap<RubriqueDeLaNorme, String>,
     /// Le contrat ecrit : son modele, celui de son avenant, ses mentions obligatoires.
     contrat_ecrit: Option<ContratEcrit>,
-    dpae: Dpae,
+    /// Ce que la DPAE en ecrit ; `None` : elle n'est pas due (un stage n'est pas une embauche).
+    dpae: Option<Dpae>,
     fin_de_contrat: FinDeContrat,
     remunerations: Remunerations,
     activites: Activites,
@@ -1931,14 +1941,25 @@ impl Nature {
         out
     }
 
-    /// C_TYPE_CONTRAT du Format 120 : 1 CDD, 2 CDI, 3 CTT.
-    pub fn type_contrat_dpae(&self) -> TypeContratDpae {
-        self.dpae.type_contrat.valeur
+    /// EST-CE UN STAGE (`crate::stage`) : sa gratification remplace le salaire, et rien de ce qui vient d'un contrat de
+    /// travail (conges, maintien, effectif, chomage, retraite complementaire) ne s'y applique ?
+    pub fn stage(&self) -> bool {
+        self.cle == NatureDeContrat::Stage
+    }
+
+    /// C_TYPE_CONTRAT du Format 120 : 1 CDD, 2 CDI, 3 CTT ; `None` : ce contrat n'a pas de DPAE.
+    pub fn type_contrat_dpae(&self) -> Option<TypeContratDpae> {
+        self.dpae.as_ref().map(|d| d.type_contrat.valeur)
+    }
+
+    /// Ce contrat n'a-t-il pas de DPAE (un stage : elle declare l'embauche d'un salarie, C. trav. L. 1221-10) ?
+    pub fn sans_dpae(&self) -> bool {
+        self.dpae.is_none()
     }
 
     /// La DPAE de ce contrat porte-t-elle une date de fin ?
     pub fn date_fin_dpae(&self) -> bool {
-        self.dpae.date_fin.obligatoire
+        self.dpae.as_ref().is_some_and(|d| d.date_fin.obligatoire)
     }
 
     pub fn types_remuneration(&self) -> &[RemunerationDeChaquePaie] {
@@ -2024,7 +2045,7 @@ struct ArtisteNonCadre {
 /// categories d'emploi.
 struct Contrats {
     natures: Arc<Vec<Arc<Nature>>>,
-    par_nature: [Arc<Nature>; 5],
+    par_nature: [Arc<Nature>; 6],
     categories: CategoriesDEmploi,
 }
 
@@ -2046,7 +2067,7 @@ fn lu() -> R<Arc<Contrats>> {
                 None => Err(socle::echec::a_la_cle(ILLISIBLE, "natures", format!("la nature {} n'y est pas", n))),
             }
         };
-        let par_nature = [de(NatureDeContrat::TOUTES[0])?, de(NatureDeContrat::TOUTES[1])?, de(NatureDeContrat::TOUTES[2])?, de(NatureDeContrat::TOUTES[3])?, de(NatureDeContrat::TOUTES[4])?];
+        let par_nature = [de(NatureDeContrat::TOUTES[0])?, de(NatureDeContrat::TOUTES[1])?, de(NatureDeContrat::TOUTES[2])?, de(NatureDeContrat::TOUTES[3])?, de(NatureDeContrat::TOUTES[4])?, de(NatureDeContrat::TOUTES[5])?];
         Ok(Contrats { natures: Arc::new(natures), par_nature, categories: f.categories_d_emploi })
     })
 }

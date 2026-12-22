@@ -49,6 +49,8 @@ const AIDES: &[(&str, &str)] = &[
     ("annee_d_apprentissage", "L'année de sa formation au premier jour du contrat ; elle avance seule chaque année. Pour une licence professionnelle préparée en un an, la 2e (D. 6222-32)."),
     ("fin_d_apprentissage", "Pour un CDI qui commence par un apprentissage (L. 6222-7) : son dernier jour. Jusque-là il est payé en apprenti, ensuite comme tout CDI. Le contrat est le Cerfa FA13, à envoyer à votre Opco."),
     ("fin_de_professionnalisation", "Pour un CDI qui commence par une professionnalisation (L. 6325-11) : son dernier jour. Le contrat est un Cerfa, à envoyer à votre Opco."),
+    ("gratification_horaire", "Obligatoire au-delà de deux mois de stage (L. 124-6 du code de l'éducation), et alors au moins 15 % du plafond horaire de la Sécurité sociale. Jusque-là elle ne cotise pas ; ce qui dépasse cotise."),
+    ("heures_de_presence", "Les heures où le stagiaire a été présent ce mois. Vide : ses jours travaillés, 7 heures par jour."),
     ("bac_pro", "Son salaire minimum en dépend jusqu'à 26 ans (D. 6325-15) : 55 % du Smic avant 21 ans, 70 % ensuite ; 65 % et 80 % s'il a un bac pro, ou plus."),
     ("diplome_prepare", "Le niveau du diplôme qu'il prépare : la DSN le déclare. Le contrat lui-même est le Cerfa FA13, à remplir et à envoyer à votre Opco."),
     ("periode_essai_jours", "La durée de la période d'essai que le contrat prévoit ; vide : aucune."),

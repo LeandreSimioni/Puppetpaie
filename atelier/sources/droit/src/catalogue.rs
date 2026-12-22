@@ -989,10 +989,15 @@ pub enum RubriqueDuMois {
     IndemniteCongesPayes,
     /// Les indemnites journalieres que la compagnie subrogee reverse (la subrogation est une case des permanents).
     IjssNettes,
+    /// La gratification d'un stagiaire dans la franchise de cotisations (`crate::stage`).
+    GratificationDeStage,
+    /// La part de sa gratification au-dela de la franchise, qui cotise.
+    GratificationDeStageAuDela,
 }
 
 impl RubriqueDuMois {
-    pub const TOUTES: [RubriqueDuMois; 2] = [RubriqueDuMois::IndemniteCongesPayes, RubriqueDuMois::IjssNettes];
+    pub const TOUTES: [RubriqueDuMois; 4] =
+        [RubriqueDuMois::IndemniteCongesPayes, RubriqueDuMois::IjssNettes, RubriqueDuMois::GratificationDeStage, RubriqueDuMois::GratificationDeStageAuDela];
 
     /// Le code `code` d'une ligne ecrite est-il le sien ? (Lire une ligne ne la compose pas.)
     pub fn nomme(self, code: &CodeDeRubrique) -> bool {
@@ -1004,6 +1009,8 @@ impl RubriqueDuMois {
         match self {
             RubriqueDuMois::IndemniteCongesPayes => const { CodeDeRubrique::du_moteur("indemnite_conges_payes") },
             RubriqueDuMois::IjssNettes => const { CodeDeRubrique::du_moteur("ijss_nettes") },
+            RubriqueDuMois::GratificationDeStage => const { CodeDeRubrique::du_moteur("gratification_stage") },
+            RubriqueDuMois::GratificationDeStageAuDela => const { CodeDeRubrique::du_moteur("gratification_stage_au_dela") },
         }
     }
 }

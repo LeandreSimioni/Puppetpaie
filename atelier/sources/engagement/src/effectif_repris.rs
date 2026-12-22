@@ -119,7 +119,8 @@ pub fn effectifs_repris(ctx: &Contexte) -> R<BTreeMap<Annee, Effectif>> {
     let mut contrats: Vec<ContratDansLEffectif<IdSalarie>> = Vec::new();
     let mut manques: BTreeSet<Annee> = BTreeSet::new();
     let mut repris: BTreeSet<Mois> = BTreeSet::new();
-    for i in &importes {
+    // Un stagiaire n'est pas un salarie (Urssaf, « Accueillir un stagiaire étudiant » : exclu du decompte).
+    for i in importes.iter().filter(|i| i.nature() != Some(droit::natures::NatureDeContrat::Stage)) {
         for (mois, p) in i.paies() {
             repris.insert(*mois);
             match contrat_repris(ctx, i, *mois, p) {

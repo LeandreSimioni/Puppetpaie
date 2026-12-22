@@ -79,7 +79,7 @@ pub fn douze_mois_ou_plus(contrat: &Periode) -> R<bool> {
 /// La caisse des Conges Spectacles ne suit pas la liste : `personnel_du_spectacle`.
 pub fn intermittent(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) -> R<bool> {
     usage_refuse(nat, sal)?;
-    if nat.duree_indeterminee {
+    if nat.duree_indeterminee || nat.stage() {
         return Ok(false);
     }
     if !nat.mensuelle() {
@@ -155,7 +155,8 @@ fn metier_du_spectacle(sal: &SalarieDuContrat) -> R<Option<emplois::Metier>> {
 /// du personnel artistique ou technique du spectacle ; un emploi permanent (999SPT) ou sans code n'en dit rien : non.
 pub fn personnel_du_spectacle(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
     usage_refuse(nat, sal)?;
-    if nat.duree_indeterminee {
+    // Un stagiaire n'est pas du personnel : ni la caisse des Conges Spectacles, ni les annexes ne le connaissent.
+    if nat.duree_indeterminee || nat.stage() {
         return Ok(false);
     }
     if !nat.mensuelle() {
@@ -169,7 +170,7 @@ pub fn personnel_du_spectacle(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
 /// liste de la convention, qui doit etre dite (refus sinon, comme `intermittent`) ; un metier hors du catalogue ne dit
 /// pas sur quelle liste il est, et un emploi sans code ou permanent n'a pas de metier : rien.
 pub fn hors_de_l_annexe8(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) -> R<Option<(String, crate::fiche::Idcc)>> {
-    if nat.duree_indeterminee {
+    if nat.duree_indeterminee || nat.stage() {
         return Ok(None);
     }
     let Some(m) = metier_du_spectacle(sal)?.filter(|m| m.annexe() == Some(emplois::AnnexeChomage::Viii) && m.au_catalogue().is_some()) else {
@@ -201,9 +202,9 @@ pub fn cddu_hors_des_annexes(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jo
 
 /// L'URSSAF RECOUVRE-T-ELLE L'ASSURANCE CHOMAGE DE CE CONTRAT ? Celle d'un permanent (la pile `par_nature.permanent`)
 /// et celle du CDD d'usage hors des annexes (`cddu_hors_des_annexes`) : oui ; celle d'un intermittent des annexes 8 et
-/// 10, France Travail (C. trav. L. 5427-1, e). Le bordereau Urssaf en tire ses CTP 772, 937 et 668.
+/// 10, France Travail (C. trav. L. 5427-1, e) ; celle d'un stagiaire n'existe pas (`bareme::bareme_du_stage`). Le bordereau Urssaf en tire ses CTP 772, 937 et 668.
 pub fn chomage_a_l_urssaf(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) -> R<bool> {
-    Ok(nat.mensuelle() || cddu_hors_des_annexes(nat, sal, embauche)?)
+    Ok(!nat.stage() && (nat.mensuelle() || cddu_hors_des_annexes(nat, sal, embauche)?))
 }
 
 /// L'employeur declare-t-il ce contrat a la caisse des Conges Spectacles ? `sal` est la fiche telle que la paie la lit

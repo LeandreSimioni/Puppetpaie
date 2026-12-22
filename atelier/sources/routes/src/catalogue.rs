@@ -712,12 +712,13 @@ impl Forme {
             | C::QuotiteReference
             | C::PeriodeEssaiJours
             | C::Jours
+            | C::HeuresDePresence
             | C::HeuresSupplementaires
             | C::HeuresSupplementairesA50
             | C::HeuresComplementaires
             | C::PreavisMois
             | C::JoursContrat => Forme::Nombre,
-            C::SalaireMensuel | C::IndemniteLicenciement | C::SalaireReconstitue => Forme::Montant,
+            C::SalaireMensuel | C::GratificationHoraire | C::IndemniteLicenciement | C::SalaireReconstitue => Forme::Montant,
             C::FauteGrave | C::EnDroitALaRetraite | C::PreavisNonEffectue | C::PrecariteDue | C::BacPro | C::Importe => Forme::OuiNon,
             C::Salarie | C::Spectacle | C::Etablissement | C::Metier | C::Niveau | C::MotifRupture | C::Transaction | C::ModeleContrat | C::Nature | C::MotifRecours | C::AnneeDApprentissage | C::DiplomePrepare => {
                 Forme::ChoixRendu

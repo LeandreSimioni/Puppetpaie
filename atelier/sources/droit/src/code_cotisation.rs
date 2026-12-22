@@ -188,12 +188,15 @@ codes_fermes! {
 }
 
 impl CodeCotisation81 {
-    /// L'EXONERATION D'UN APPRENTI : le nominatif en declare la remuneration exoneree (81.003), jamais un montant de
+    /// UNE EXONERATION SANS MONTANT, d'un apprenti ou de la gratification d'un stagiaire : le nominatif en declare la remuneration exoneree (81.003), jamais un montant de
     /// cotisation (« Urssaf : à renseigner pour une cotisation, réduction », `atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt`,
     /// 81.004 ; Agirc-Arrco, exonerations, 2e exemple :
     /// `atelier/reference/sources/agirc-arrco/agirc-arrco-faq-exonerations-v2026-20250301.txt`). Aucun versement ne la lit.
-    pub fn exoneration_d_un_apprenti(self) -> bool {
-        matches!(self, CodeCotisation81::ApprentiLoi1979 | CodeCotisation81::ApprentiLoi1987 | CodeCotisation81::ApprentiRetraiteComplementaire)
+    pub fn exoneration_sans_montant(self) -> bool {
+        matches!(
+            self,
+            CodeCotisation81::ApprentiLoi1979 | CodeCotisation81::ApprentiLoi1987 | CodeCotisation81::ApprentiRetraiteComplementaire | CodeCotisation81::GratificationDeStage
+        )
     }
 }
 

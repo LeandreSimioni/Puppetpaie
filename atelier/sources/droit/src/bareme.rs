@@ -496,6 +496,50 @@ fn bareme_apprenti(mut bar: Pile, ent: &EntrepriseLue, apprenti: bool) -> Pile {
     bar
 }
 
+/// LA PAIE D'UN STAGIAIRE, sur ce qui depasse la franchise de sa gratification : la maladie, les allocations familiales, la
+/// vieillesse, l'AT/MP, la solidarite pour l'autonomie, le FNAL, la CSG et la CRDS, aux taux du cas general (« les cotisations
+/// et contributions sont calculées sur la différence entre ces 2 montants » ; « Les cotisations de retraite complémentaire […] ne
+/// sont pas dues » : Urssaf, « Accueillir un stagiaire étudiant »,
+/// `atelier/reference/sources/apprentissage-et-stages/urssaf-accueillir-un-stagiaire-etudiant-20260612.txt`). Ni reduction
+/// generale ni taux reduit : un stagiaire n'est pas un salarie de L. 241-13. La CSG se calcule sur 98,25 % de l'excedent, comme
+/// tout revenu d'activite (CSS L. 136-2, I, 1° : « une réduction représentative de frais professionnels fixée à 1,75 % »,
+/// `code-de-la-securite-sociale/articles-20261102.md`) ; la meme page de l'Urssaf dit « 97% » pour le CTP 260, et la loi l'emporte. Tout le reste sort de la pile : retraite
+/// complementaire, chomage, AGS, dialogue social, formation, taxe d'apprentissage, prevoyance, sante, convention.
+fn bareme_du_stage(mut bar: Pile) -> R<Pile> {
+    use crate::forme_bareme as f;
+    use CodeCotisation81 as C;
+    let gardees = [&f::MALADIE, &f::ATMP, &f::VIEIL_PLAF, &f::VIEIL_DEPLAF, &f::ALLOCATIONS_FAMILIALES, &f::AUTRES_1, &f::AUTRES_2, &f::CSG_DED, &f::CSG_CRDS_ND];
+    bar.rubriques_bulletin.retain(|r| gardees.contains(&&r.id));
+    for r in bar.rubriques_bulletin.iter_mut() {
+        // Le taux plein : son complement s'ajoute toujours.
+        if let Some(c) = r.complement.as_mut() {
+            c.seuil_smic = None;
+        }
+        // La solidarite pour l'autonomie, sans le dialogue social : le premier des deux composants de la ligne.
+        if r.id == f::AUTRES_1 {
+            let Some([autonomie, _]) = r.composants.as_deref() else {
+                return Err(socle::echec::livree(&crate::contexte::BAREME, "par_nature.permanent.rubriques.autres_1.composants"));
+            };
+            let autonomie = *autonomie;
+            r.libelle = Some("Autonomie".to_string());
+            r.taux_pat = Some(TauxDate(autonomie));
+            r.composants = Some(vec![autonomie]);
+        }
+    }
+    bar.cotisations_dsn.retain(|c| {
+        matches!(
+            c.code81,
+            Some(C::Fnal | C::AssuranceVieillesse | C::AllocationsFamiliales | C::AssuranceMaladie | C::ComplementAllocationsFamiliales | C::ComplementAssuranceMaladie | C::Csg | C::Crds)
+        )
+    });
+    for c in bar.cotisations_dsn.iter_mut() {
+        c.seuil_smic = None;
+    }
+    bar.contributions_conventionnelles = None;
+    bar.reduction_generale = None;
+    Ok(bar)
+}
+
 /// LA TAXE D'APPRENTISSAGE EN ALSACE-MOSELLE : « ce taux est fixé à 0,44 % pour les établissements situés dans les
 /// départements du Bas-Rhin, du Haut-Rhin et de la Moselle » (C. trav. L. 6241-1-1, II, al. 2,
 /// atelier/reference/sources/code-du-travail/articles-20261110.md l. 675), et « Le solde de la taxe d’apprentissage
@@ -1274,7 +1318,8 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
 /// LA PILE ENTIERE, ET LE SEUL ENDROIT OU ELLE S'ECRIT : l'etablissement du
 /// salarie, le statut, le taux AT/MP, la nature, la convention, la CASC, la
 /// sante, la retraite en tranche 1, la categorie, la
-/// prevoyance, le regime local, le versement mobilite, le forfait social -- dans cet ordre.
+/// prevoyance, le regime local, le versement mobilite, le forfait social -- dans cet ordre. Un stage n'en garde que ce que
+/// l'Urssaf recouvre de la part de sa gratification au-dela de la franchise (`bareme_du_stage`).
 ///
 /// Le contrat dit s'il est declare a la caisse des Conges Spectacles (`caisse_conges::affilie`) : la caisse est un
 /// etage, pose juste apres la nature (`bareme_caisse_conges`).
@@ -1304,6 +1349,13 @@ pub fn bareme_applique(
     bar = bareme_de_la_nature(bar, nat)?;
     bar = bareme_du_statut_dans_la_nature(bar, nat, statut);
     bar = bareme_caisse_conges(bar, avant_la_nature.as_ref(), nat, caisse_conges)?;
+    if nat.stage() {
+        bar = bareme_du_stage(bar)?;
+        bar = bareme_regime_local(bar, fiche, sal)?;
+        bar = bareme_non_resident(bar, sal)?;
+        bar = bareme_vm(bar, sal, fin_periode)?;
+        return Ok(bareme_taux_appliques(bar, &ent.taux_appliques));
+    }
     bar = bareme_cpf_cdd(bar, nat, cpf_cdd)?;
     bar = bareme_majoration_chomage(bar, majoration_chomage)?;
     // Une paie importee a ete payee et declaree par l'ancien logiciel : ses taux se lisent sur ses pieces

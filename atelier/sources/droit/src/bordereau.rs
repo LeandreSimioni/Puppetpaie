@@ -73,7 +73,6 @@ impl AssietteDuBordereau {
     /// somme pour une population, ou autre chose qu'une assiette.
     pub fn de_toutes_les_paies(self) -> Option<Assiette> {
         match self {
-            AssietteDuBordereau::Brut => Some(Assiette::Brut),
             AssietteDuBordereau::Csg => Some(Assiette::Csg),
             AssietteDuBordereau::BrutX115 => Some(Assiette::BrutX115),
             AssietteDuBordereau::BrutX110 => Some(Assiette::BrutX110),

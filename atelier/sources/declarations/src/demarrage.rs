@@ -505,7 +505,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
             "Les contrats de prévoyance et de santé des permanents".into(),
             "le mois d'un salarié au mois",
             CaseARemplir::page(OuRemplir::Organismes),
-            "La compagnie emploie des salariés au mois : leurs contrats de prévoyance et de santé se disent avec ceux des intermittents. La référence du contrat se lit sur le certificat d'adhésion de l'assureur.".into(),
+            "La compagnie emploie des salariés au mois : leurs contrats de prévoyance et de santé se disent avec ceux des intermittents. La référence du contrat se lit sur le certificat d'adhésion de l'assureur. Un stagiaire n'en a pas besoin.".into(),
         // Aucune piece : la DSN dit la reference d'une adhesion, pas ce qu'elle couvre (S21.G00.15) ; l'import ne la
         // pose sur un contrat que par inference, quand elle est seule ou que son libelle nomme son role
         // (`routes::importation::parametrage::poser_organismes`).

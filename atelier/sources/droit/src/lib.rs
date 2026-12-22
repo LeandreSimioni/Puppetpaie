@@ -109,6 +109,7 @@ pub mod preavis;
 pub mod reduction;
 pub mod forme_bareme;
 pub mod source;
+pub mod stage;
 pub mod texte_de_convention;
 pub mod type_de_prime;
 pub mod type_declaration;

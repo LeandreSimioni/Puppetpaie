@@ -231,6 +231,10 @@ carte! {
         #[champ(Terme, SalaireMensuel)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         pub salaire_mensuel: Option<MontantUnitaire>,
+        #[champ(Terme, GratificationHoraire)]
+        /// La gratification d'un stagiaire par heure de presence (C. educ. L. 124-6).
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+        pub gratification_horaire: Option<MontantUnitaire>,
         #[champs(
             Terme Emploi => emploi,
             Terme PcsEse => pcs_ese,
@@ -273,6 +277,10 @@ carte! {
         #[champ(Fait, Jours)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         pub jours: Option<Jours>,
+        #[champ(Fait, HeuresDePresence)]
+        /// Les heures ou un stagiaire a ete present ce mois ; vide : ses jours travailles, sept heures par jour (`crate::stage`).
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+        pub heures_de_presence: Option<Heures>,
         #[garde]
         /// UNE CLE GARDEE, QUI N'EST PAS UNE CASE : le taux du cachet que la carte d'un CDDU disait quand aucune ligne de
         /// cachet ne le disait. Aucune case ne le montre ni ne le saisit plus (le taux d'un cachet est celui de sa ligne) ;

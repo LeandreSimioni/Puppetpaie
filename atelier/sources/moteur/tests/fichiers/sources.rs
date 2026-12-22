@@ -283,7 +283,7 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
 #[test]
 fn chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit() {
     let mut tous = Vec::new();
-    for nom in ["bareme.json","permanents-base.json", "contrats-base.json", "prevoyance-conventionnelle-base.json", "organismes-base.json", "casc-svp-base.json", "clauses-conventionnelles-base.json", "mnata-base.json", "minima-conventionnels.json", "ecarts-connus-base.json", "allocation-intermittents.json", "maternite-intermittents.json", "emplois-base.json", "rubriques-base.json", "feries-base.json", "messageries-base.json", "trop-percu-base.json", "contrat-d-apprentissage-base.json", "contrat-de-professionnalisation-base.json"] {
+    for nom in ["bareme.json","permanents-base.json", "contrats-base.json", "prevoyance-conventionnelle-base.json", "organismes-base.json", "casc-svp-base.json", "clauses-conventionnelles-base.json", "mnata-base.json", "minima-conventionnels.json", "ecarts-connus-base.json", "allocation-intermittents.json", "maternite-intermittents.json", "emplois-base.json", "rubriques-base.json", "feries-base.json", "messageries-base.json", "trop-percu-base.json", "contrat-d-apprentissage-base.json", "contrat-de-professionnalisation-base.json", "stage-base.json"] {
         fondements(&lu(nom), nom, &mut tous);
     }
     let banque = lu("conseils.json");

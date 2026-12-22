@@ -1354,7 +1354,11 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
     let sous_titre;
     let ligne_caisse;
     let travail;
-    if permanent {
+    if nat.stage() {
+        sous_titre = "Convention de stage : gratification des heures de présence".to_string();
+        ligne_caisse = Vec::new();
+        travail = vec![m("Heures de présence :", true, None), mt(format!(" {} h", socle::texte::virgule(socle::grandeurs::sans_zero(p.heures_travaillees))))];
+    } else if permanent {
         sous_titre = format!(
             "Durée contractuelle : {} h par mois {} durée de référence de l'entreprise : {} h",
             e.quotite()?.dite(),

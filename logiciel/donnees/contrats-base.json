@@ -771,6 +771,160 @@
         ],
         "absences": {"code": "10", "type": "02", "quoi": "02 - Durée d'absence partiellement ou pas du tout rémunérée, en heures."}
       }
+    },
+    "stage": {
+      "libelle": "Stage",
+      "aide": "Convention de stage d'un étudiant (code de l'éducation, L. 124-1). Il reçoit une gratification par heure de présence, sans cotisation jusqu'à 15 % du plafond horaire de la Sécurité sociale.",
+      "source": "atelier/reference/sources/apprentissage-et-stages/legifrance-code-de-l-education-l124-1-a-l124-20-20261222.txt et atelier/reference/sources/apprentissage-et-stages/urssaf-accueillir-un-stagiaire-etudiant-20260612.txt.",
+      "contrat_ecrit": null,
+      "quoi": "La convention de stage d'un étudiant, qui n'est pas un contrat de travail. Seule la part de la gratification au-delà de la franchise cotise, aux taux pleins du cas général, sans retraite complémentaire, chômage, dialogue social, taxe d'apprentissage ni formation (`droit::stage`, `bareme::bareme_du_stage`).",
+      "note": "La convention est signée avec l'établissement d'enseignement : le logiciel ne l'écrit pas (`contrat_ecrit` nul). « Les stagiaires doivent être déclarés en DSN » quand la gratification dépasse la franchise ou que le stage dure deux mois au moins (Urssaf) ; le logiciel les déclare tous.",
+      "paie": "mensuelle",
+      "duree_indeterminee": false,
+      "bareme": {
+        "section": "permanent",
+        "organismes": "permanent",
+        "note": "La section des permanents, dont `bareme::bareme_du_stage` retire ce qu'un stagiaire ne doit pas."
+      },
+      "unite_quotite": {
+        "valeur": "99",
+        "plafond": 0,
+        "quoi": "99 - salarié non concerné : un stage n'a pas de durée de travail contractuelle. INFÉRENCE : la norme n'en dit rien de propre au stage ; avec ce code, la valeur zéro est admise en 40.012 et 40.013 (CCH-11 du 40.012) et aucun bloc 53 n'est exigé (CCH-15 du 40.011)."
+      },
+      "quotite_reference_defaut": null,
+      "codes": {
+        "S21.G00.40.005": {
+          "valeur": "999SPT",
+          "quoi": "999SPT - emplois permanents du spectacle (CCH-18 du bloc 40, p. 185) : le stagiaire n'est pas un intermittent."
+        },
+        "S21.G00.40.007": {
+          "valeur": "29",
+          "quoi": "29 - Convention de stage (hors formation professionnelle)."
+        },
+        "S21.G00.40.008": {
+          "valeur": "99",
+          "quoi": "99 - Non concerné."
+        },
+        "S21.G00.40.016": {
+          "valeur": "99",
+          "quoi": "99 - non applicable."
+        },
+        "S21.G00.40.018": {
+          "valeur": "200",
+          "quoi": "200 - Régime général (risque maladie)."
+        },
+        "S21.G00.40.020": {
+          "valeur": "997",
+          "quoi": "997 - absence d'affiliation pour un stagiaire hors formation professionnelle (CCH-15 du 40.020 : réservé à la nature 29)."
+        },
+        "S21.G00.40.024": {
+          "valeur": "99",
+          "quoi": "99 - Non concerné (travailleur à l'étranger)."
+        },
+        "S21.G00.40.026": {
+          "valeur": "99",
+          "quoi": "99 - Non concerné (statut d'emploi)."
+        },
+        "S21.G00.40.037": {
+          "valeur": "03",
+          "quoi": "03 - situation non connue."
+        },
+        "S21.G00.40.039": {
+          "valeur": "200",
+          "quoi": "200 - Régime général (risque accident du travail)."
+        },
+        "S21.G00.40.051": {
+          "valeur": "02",
+          "quoi": "02 - Entrepreneur de spectacles vivants professionnel. Décrit l'employeur."
+        },
+        "S21.G00.86.001": {
+          "valeur": "07",
+          "quoi": "07 - Ancienneté dans l'entreprise."
+        },
+        "S21.G00.86.002": {
+          "valeur": "01",
+          "quoi": "01 - Jours."
+        },
+        "S21.G00.40.003": {
+          "valeur": "99",
+          "quoi": "99 - pas de retraite complémentaire : « les cotisations de retraite complémentaire […] ne sont pas dues » (Urssaf, Accueillir un stagiaire étudiant)."
+        },
+        "S21.G00.40.014": {
+          "valeur": "99",
+          "quoi": "99 - Salarié non concerné."
+        },
+        "S21.G00.71.002": {
+          "valeur": "90000",
+          "quoi": "90000 - pas de régime complémentaire."
+        }
+      },
+      "champs": {
+        "S21.G00.40.017": {
+          "source": "entreprise.idcc",
+          "quoi": "Code convention collective applicable."
+        },
+        "S21.G00.40.019": {
+          "source": "entreprise.siret",
+          "quoi": "Identifiant du lieu de travail."
+        },
+        "S21.G00.40.036": {
+          "source": "calcul : les emplois du salarié dans la période de paie (dsn::emplois_multiples)",
+          "quoi": "Code emplois multiples : 02 si le salarié tient plusieurs emplois chez la compagnie dans le même mois (p. 199), 01 sinon."
+        },
+        "S21.G00.40.040": {
+          "source": "bareme.taux_atmp.code_risque",
+          "quoi": "Code risque accident du travail."
+        },
+        "S21.G00.40.043": {
+          "source": "bareme.taux_atmp.valeur",
+          "quoi": "Taux de cotisation accident du travail."
+        },
+        "S21.G00.40.049": {
+          "source": "entreprise.licence_spectacle",
+          "quoi": "Numéro de licence d'entrepreneur de spectacles."
+        }
+      },
+      "absents": {
+        "S21.G00.40.021": "Le motif de recours est celui d'un contrat à durée déterminée : une convention de stage n'en a pas.",
+        "S21.G00.40.022": "Les congés d'un stagiaire ne passent pas par la caisse des Congés Spectacles."
+      },
+      "interdits": {
+        "S21.G00.40.050": "Le numéro d'objet n'est admis que pour les natures 02 et 10 (CCH-11 du 40.050)."
+      },
+      "dpae": null,
+      "fin_de_contrat": {
+        "quoi": "Le bloc S21.G00.62, le mois où le stage se termine.",
+        "motif_par_defaut": {
+          "valeur": "999",
+          "quoi": "999 - fin de relation avec l'employeur (autres que contrat de travail, convention ou mandat)."
+        },
+        "motifs": [
+          {
+            "code": "999",
+            "libelle": "Fin du stage"
+          }
+        ],
+        "note": "Le motif 999 est admis dans la mensuelle et interdit dans un signalement de fin de contrat (bloc S21.G00.62, 62.002).",
+        "signalement_fctu": {
+          "valeur": false,
+          "note": "Un stagiaire ne relève pas de l'assurance chômage : aucun signalement de fin de contrat, le motif 999 y est interdit."
+        }
+      },
+      "remunerations": {
+        "quoi": "001 et 010 : la gratification entière ; 003 : la part qui cotise ; 002 : zéro, le stagiaire ne relève pas de l'assurance chômage. INFÉRENCE : aucun texte déposé ne répartit une gratification entre ces quatre types.",
+        "types": [
+          "001",
+          "002",
+          "003",
+          "010"
+        ],
+        "toutes_au_brut": false
+      },
+      "activites": {
+        "quoi": "Aucune : l'unité 99 n'en exige pas (CCH-15 du 40.011).",
+        "unites": [],
+        "absences": null
+      }
     }
   }
 }

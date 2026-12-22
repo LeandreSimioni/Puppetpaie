@@ -1680,6 +1680,10 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
 /// Les lignes visees portent des heures reellement faites (pas un forfait) ;
 /// la comparaison porte sur le total, pas sur un taux reconstitue.
 pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
+    // Un stagiaire n'est pas un salarie : son minimum est celui de sa gratification (`stage::lignes_du_mois`).
+    if paie.engagement.nat()?.stage() {
+        return Ok(Vec::new());
+    }
     let naissance = paie.salarie.date_naissance.dite();
     if matches!(crate::apprentissage::minimum(&paie.engagement, naissance)?, crate::apprentissage::MinimumDuContrat::FinDansLeMois) {
         let mut avis = Vec::new();

@@ -811,6 +811,12 @@ impl Paie {
         }
     }
 
+    /// LA GRATIFICATION D'UN STAGIAIRE DANS LA FRANCHISE, qui ne cotise pas (`gratification_exoneree`) ; `None` : cette paie
+    /// n'en porte pas.
+    pub fn gratification_exoneree(&self) -> Option<Montant> {
+        gratification_exoneree(&self.remuneration)
+    }
+
     /// Les paies que la DSN declare une par une : les periodes elementaires d'un mois decoupe, sinon la paie elle-meme.
     pub fn elementaires(&self) -> Vec<&Paie> {
         if self.periodes.is_empty() {
@@ -1343,6 +1349,12 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, imprevus: &crate::imprevus::
         DebutDeLAnciennete::Embauche(j) => fiche.fiche.champs.date_anciennete = Some(j),
         DebutDeLAnciennete::Dite(_) | DebutDeLAnciennete::NonDite => {}
     }
+    // Un stagiaire cotise aux taux du cas general, quel que soit le metier qu'il apprend (Urssaf, « Accueillir un stagiaire
+    // étudiant » : les CTP du cas general) : les taux reduits des artistes sont ceux de l'artiste du spectacle. Un stage qui
+    // ne dit pas son metier le demande comme tout engagement (`statut_de`) : la DSN le declare.
+    if nat.stage() && fiche.fiche.champs.statut.est_dite() {
+        fiche.fiche.champs.statut = Some(Statut::Technicien);
+    }
     Ok(fiche)
 }
 
@@ -1827,9 +1839,10 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     let plafonnees = droit::plafond::assiettes_plafonnees(remunerations, plafond_urssaf, limite_csg, &bar.tranches_du_plafond, &plafonnement);
     let regularisees = plafonnees.regularisees;
 
-    // 7.3 : la prevoyance dans l'assiette CSG.
-    let (prev, taux_prev) = match bar.rubrique(&PREVOYANCE) {
-        Some(p @ Rubrique { taux_pat: Some(t), .. }) => (p, t.0),
+    // 7.3 : la prevoyance dans l'assiette CSG ; un stagiaire n'en a pas (`bareme::bareme_du_stage`).
+    let prev = match bar.rubrique(&PREVOYANCE) {
+        _ if nat.stage() => None,
+        Some(p @ Rubrique { taux_pat: Some(t), .. }) => Some((p, t.0)),
         _ => {
             return Err(refus_detaille(socle::du_logiciel!("Le barème de l'année n'a pas de prévoyance avec un taux patronal."), None, format!(
                 "Bareme {}{} : aucune rubrique `prevoyance` avec un taux \
@@ -1906,11 +1919,12 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // intermittent, que le bareme dit alors ; ou celle d'un salarie au mois, `regularisees`, la tranche que sa cotisation
     // prend), ou le brut quand le bareme le dit. Une autre assiette ne se lit pas ici : la ligne de la prevoyance se pose
     // sur cette base (plus bas).
-    let base_prevoyance = match prev.base {
-        Some(Assiette::T1Journaliere) if !nat.mensuelle() => brut.min(t1_du_contrat(plafond_journalier.ok_or_else(|| socle::fichiers::absent("plafond_journalier"))?)),
-        Some(Assiette::T1Mensuelle) if nat.mensuelle() => regularisees.t1,
-        Some(Assiette::Brut) => brut,
-        autre => {
+    let base_prevoyance = match prev.map(|(p, _)| p.base) {
+        None => Montant::ZERO,
+        Some(Some(Assiette::T1Journaliere)) if !nat.mensuelle() => brut.min(t1_du_contrat(plafond_journalier.ok_or_else(|| socle::fichiers::absent("plafond_journalier"))?)),
+        Some(Some(Assiette::T1Mensuelle)) if nat.mensuelle() => regularisees.t1,
+        Some(Some(Assiette::Brut)) => brut,
+        Some(autre) => {
             return Err(refus_detaille(socle::du_logiciel!("Le barème de l'année porte une prévoyance que le calcul de la CSG ne sait pas lire."), None, format!(
                 "Bareme {} : la ligne `prevoyance` porte l'assiette {:?}, que le calcul de l'assiette CSG ne sait pas lire pour ce contrat.",
                 bar.annee,
@@ -1921,7 +1935,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // Les lignes des garanties collectives de la paie, posees ici, sur les bases que leurs contributions prennent dans
     // l'assiette de la CSG (`ligne_de_garantie`) : la boucle des cotisations (7.7) les pose telles quelles, et la limite de
     // la prevoyance (7.5 quater) compte ce qu'elles versent (`contributions_aux_garanties`).
-    let mut lignes_des_garanties = vec![ligne_de_garantie(prev, base_prevoyance)?];
+    let mut lignes_des_garanties = prev.iter().map(|(p, _)| ligne_de_garantie(p, base_prevoyance)).collect::<R<Vec<_>>>()?;
     // Les autres garanties de prevoyance, sur une tranche 2 : leur part patronale entre aussi dans l'assiette (les
     // contributions de l'employeur aux garanties collectives, CSS L136-1-1 : plus bas). Ce sont les lignes que la pile
     // range avec la prevoyance (`Pile::garanties_de_prevoyance`), toutes couches comprises : la tranche B d'un cadre
@@ -1985,7 +1999,10 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         } else {
             Montant::ZERO
         };
-        let garanties = base_prev.fois_taux(taux_prev) + base_prev_t2;
+        let garanties = match prev {
+            Some((_, taux)) => base_prev.fois_taux(taux) + base_prev_t2,
+            None => Montant::ZERO,
+        };
         let csg = match &apprenti {
             Some(e) if e.csg_due(brut) => bar.assiette_csg(e.au_dela(montant, brut), brut_csg, abattue_csg) + garanties,
             Some(_) => Montant::ZERO,
@@ -2593,12 +2610,14 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         // mois.
         let retabli = brut - lb.iter().filter(|l| l.retabli).fold(Montant::ZERO, |a, l| a + l.montant);
         let chomage = cotise + reintegres - lb.iter().filter(|l| l.dsn_bloc52.is_some() && l.soumis).fold(Montant::ZERO, |a, l| a + l.montant);
-        (base_51, retabli, chomage)
+        // Un stagiaire ne cotise pas au chomage.
+        (base_51, retabli, if nat.stage() { Montant::ZERO } else { chomage })
     };
     let tp = plafond_temps_partiel(&ctx.entreprise, eng, &sal)?;
-    // La remuneration nette fiscale, et ce qu'elle laisse de cote du salaire d'un apprenti (`apprentissage::non_imposable`).
+    // La remuneration nette fiscale, et ce qu'elle laisse de cote du salaire d'un apprenti ou de la gratification d'un
+    // stagiaire (CGI 81 bis, la meme limite annuelle : `apprentissage::non_imposable`).
     let mut net_imposable = brut - tot_sal + hors_assiette_imposable + reintegrations(&lignes) - exonere;
-    if apprenti.is_some() {
+    if apprenti.is_some() || nat.stage() {
         let part = crate::apprentissage::non_imposable(ctx, net_imposable, mois_paye, || crate::conges::non_imposable_des_mois_anterieurs(ctx, v, mois_paye))?;
         net_imposable -= part;
         bases.insert(Assiette::ApprentiNonImposable, part);
@@ -2612,7 +2631,8 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     p.net_a_payer = net;
     p.net_social = brut - tot_sal + hors_assiette_revenu;
     p.net_imposable = net_imposable;
-    p.cout_employeur = brut + tot_pat;
+    // La gratification d'un stagiaire dans la franchise se paie sans etre au brut soumis.
+    p.cout_employeur = brut + tot_pat + gratification_exoneree(&lb).into_iter().sum::<Montant>();
     p.bases = bases
         .into_iter()
         .map(|(a, m)| (a, BaseDeCotisation::Montant(m)))
@@ -2650,6 +2670,12 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         (None, _) => None,
     };
     Ok((paie, annee))
+}
+
+/// La gratification d'un stagiaire que les lignes `lb` paient dans la franchise (`RubriqueDuMois::GratificationDeStage`) ;
+/// `None` : aucune n'en est une.
+fn gratification_exoneree(lb: &[LigneBrut]) -> Option<Montant> {
+    lb.iter().filter(|l| droit::catalogue::RubriqueDuMois::GratificationDeStage.nomme(&l.code)).map(|l| l.montant).reduce(|a, b| a + b)
 }
 
 /// L'ANNEE DE PART ET D'AUTRE D'UNE PERIODE (`calculer_periode`), quand elle se regularise ou que sa retraite se compte

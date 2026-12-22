@@ -775,7 +775,7 @@ pub(crate) enum EtapeDuDepot {
     Test(etats::EtatDuTest),
 }
 
-/// Le point d'un engagement sur la ligne DPAE. `RienADeclarer` : un contrat commence avant le logiciel. `AuPremierMois` :
+/// Le point d'un engagement sur la ligne DPAE. `RienADeclarer` : un contrat commence avant le logiciel, ou une nature sans DPAE (un stage). `AuPremierMois` :
 /// un contrat en cours depuis un mois d'avant (son premier mois) dont la DPAE n'est pas partie ; elle se depose avec son
 /// premier mois (`embauche_due`), ou elle est a faire : la case de ce mois-ci ne la dit ni faite, ni a faire une seconde
 /// fois. `RefuseeEn` : un contrat en cours depuis un mois d'avant dont la DPAE est revenue refusee ; le mois dit est
@@ -895,6 +895,7 @@ impl Point {
         // UN CONTRAT COMMENCE AVANT LE LOGICIEL (`engagement::stock::Stock::commence_avant_le_logiciel`) : sa DPAE et son contrat
         // se sont faits ailleurs ; ici, rien a declarer ni a signer.
         let anterieur = p.contrat.anterieur();
+        let sans_dpae = anterieur || p.contrat.sans_dpae();
         // Une DPAE et un contrat deja partis sont faits : ce qui manque ensuite a la carte ne les defait pas. Un contrat en
         // cours depuis un mois d'avant n'a les siens faits que s'ils sont partis : l'engagement se valide en entier, de
         // n'importe lequel de ses mois.
@@ -921,7 +922,7 @@ impl Point {
             let spectacle = p.spectacle.is_some();
             return Ok(Point {
                 dpae: match (debut, dpae_deja_partie) {
-                    _ if anterieur => PointDpae::RienADeclarer,
+                    _ if sans_dpae => PointDpae::RienADeclarer,
                     (_, Some(partie)) => partie,
                     (DebutDansLeMois::CeMois | DebutDansLeMois::Avant, None) => PointDpae::ACompleter,
                 },
@@ -942,7 +943,7 @@ impl Point {
         if !p.valide() {
             return Ok(Point {
                 dpae: match (debut, dpae_deja_partie) {
-                    _ if anterieur => PointDpae::RienADeclarer,
+                    _ if sans_dpae => PointDpae::RienADeclarer,
                     (_, Some(partie)) => partie,
                     (DebutDansLeMois::CeMois | DebutDansLeMois::Avant, None) => PointDpae::AValider,
                 },
@@ -961,7 +962,7 @@ impl Point {
         // LA DPAE A DEPOSER est celle que dit la liste des DPAE a faire (`Moteur::embauches_a_declarer`, `a_declarer`).
         let d = &p.etats.dpae;
         let dpae = match debut {
-            _ if anterieur => PointDpae::RienADeclarer,
+            _ if sans_dpae => PointDpae::RienADeclarer,
             DebutDansLeMois::Avant if dpae_partie => PointDpae::Fait,
             DebutDansLeMois::Avant => match refusee_en {
                 Some(m) => PointDpae::RefuseeEn(m),
@@ -1476,6 +1477,8 @@ struct ContratComplet {
     ailleurs: bool,
     dossier: Option<ContratSigneDit>,
     anterieur: bool,
+    /// Sa nature n'a pas de DPAE (`Nature::sans_dpae`).
+    sans_dpae: bool,
 }
 
 /// Un engagement a completer ne dit que s'il commence ce mois-ci (`DebutDansLeMois`) : sa fin n'est pas sure. Ses dates
@@ -1488,6 +1491,8 @@ struct ContratACompleter {
     fin_ecrite: Option<Jour>,
     repris: bool,
     anterieur: bool,
+    /// Sa nature, quand elle est dite, n'a pas de DPAE (`Nature::sans_dpae`).
+    sans_dpae: bool,
 }
 
 /// OU COMMENCE LE CONTRAT, AU MOIS DE L'ETAPE : ce mois-ci (son embauche : la DPAE, le contrat a signer), ou avant. Ce
@@ -1518,6 +1523,15 @@ impl ContratDit {
         match self {
             ContratDit::Complet(c) => c.anterieur,
             ContratDit::ACompleter(c) => c.anterieur,
+            ContratDit::Fini(_) => false,
+        }
+    }
+
+    /// Sa nature n'a pas de DPAE : un stage.
+    fn sans_dpae(&self) -> bool {
+        match self {
+            ContratDit::Complet(c) => c.sans_dpae,
+            ContratDit::ACompleter(c) => c.sans_dpae,
             ContratDit::Fini(_) => false,
         }
     }
@@ -2199,13 +2213,24 @@ impl EmbauchesADeclarer {
 }
 
 /// LA DPAE D'UNE CARTE QUI NE SE LIT PAS RESTE-T-ELLE A FAIRE dans `mois` : elle n'est pas partie, et `mois` est celui de
-/// l'embauche (sa DPAE part avec son premier mois ; un contrat commence avant le logiciel n'en a pas ici). Un premier jour
+/// l'embauche (sa DPAE part avec son premier mois ; un contrat commence avant le logiciel n'en a pas ici, ni un stage). Un premier jour
 /// qui n'est pas dit laisse la carte a completer.
 fn embauche_retenue(departs: &engagement::departs::Departs, mois: Mois, o: &engagement::stock::Objet) -> bool {
     let carte = o.carte();
+    if carte.nature == Some(droit::natures::NatureDeContrat::Stage) {
+        return false;
+    }
     let partie = matches!((&carte.salarie, &carte.numero), (Some(cle), Some(numero)) if dpae_partie(departs, cle, numero));
     !partie && engagement::debut_brut(&o.brut).is_none_or(|d| d.mois_civil() == mois)
 }
+
+/// La nature que dit la carte `e` n'a pas de DPAE (`Nature::sans_dpae`) ; une carte qui n'en dit pas en aura une.
+fn nature_sans_dpae(e: &engagement::saisie::Carte) -> R<bool> {
+    Ok(e.nature.map(droit::natures::NatureDeContrat::proprietes).transpose()?.is_some_and(|n| n.sans_dpae()))
+}
+
+/// Ce que la ligne DPAE dit d'un stage : la declaration est celle d'un salarie (C. trav. L. 1221-10).
+const SANS_DPAE: &str = "Un stage n'a pas de DPAE.";
 
 /// La DPAE du contrat `numero` de `cle` est-elle partie ?
 fn dpae_partie(departs: &engagement::departs::Departs, cle: &IdSalarie, numero: &NumeroContrat) -> bool {
@@ -2734,6 +2759,7 @@ impl<'a> Moteur<'a> {
                 ailleurs,
                 dossier: ailleurs.then(|| crate::gestes::signature::contrat_signe_dit(self.ctx, &cle, p.engagement.contrat().debut())).transpose()?,
                 anterieur: engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?.commence_avant_le_logiciel(p.engagement.contrat().debut(), le_mois),
+                sans_dpae: nat.sans_dpae(),
             });
             // CE QUE CE SALARIE RECOIT POUR CETTE PAIE : le bulletin s'il y a une paie, le certificat Conges Spectacles
             // du contrat declare a la caisse qui finit (`crate::dossier_salarie::certificats_dus`), l'AER Cinema
@@ -2892,7 +2918,7 @@ impl<'a> Moteur<'a> {
             etablissement: None,
             echeances: None,
             valide: None,
-            contrat: ContratDit::ACompleter(ContratACompleter { debut: debut_du_contrat, debut_lu: debut, fin_ecrite: e.fin, repris: false, anterieur }),
+            contrat: ContratDit::ACompleter(ContratACompleter { debut: debut_du_contrat, debut_lu: debut, fin_ecrite: e.fin, repris: false, anterieur, sans_dpae: nature_sans_dpae(&e)? }),
             pieces: Vec::new(),
             etats,
             a_completer: Some(manque.to_string()),
@@ -3738,6 +3764,9 @@ impl<'a> Moteur<'a> {
     fn embauche_due(&self, le_mois: Mois, v: &engagement::etats::Valide, lue: &dyn Fn() -> R<Option<Paie>>, departs: &engagement::departs::Departs) -> R<Option<DpaeDue>> {
         let brut = &*v.objet().brut;
         let (Some(cle), Some(numero)) = (&brut.saisie.carte.salarie, &brut.saisie.carte.numero) else { return Ok(None) };
+        if nature_sans_dpae(&brut.saisie.carte)? {
+            return Ok(None);
+        }
         // Seule la DPAE partie se compare (`debut_declare`) : les paies parties ne se relisent pas ici, sauf quand le mois
         // a deja compare tout ce qui est a refaire (`a_refaire_du_mois`).
         let refaire: Vec<ARefaire> = match self.refaire.get(&(le_mois, cle.clone(), numero.clone())) {
@@ -3856,6 +3885,7 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
         (PointDpae::AFaire, _) => (EtatCase::AFaire, "DPAE à déposer".to_string(), route(declarer_embauches(mois))),
         (PointDpae::AuPremierMois(premier), _) => (EtatCase::Information, format!("DPAE de l'embauche {}, pas encore déposée", socle::texte::de(&depuis)), route(declarer_embauches(premier))),
         (PointDpae::RefuseeEn(parti), _) => (EtatCase::Information, format!("DPAE refusée {} : {}", le_jour_de(d.fait.map(InstantOuJour::jour))?, motif_dpae(d)), route(historique(parti))),
+        (PointDpae::RienADeclarer, _) if p.contrat.sans_dpae() => (EtatCase::Fait, SANS_DPAE.to_string(), None),
         (PointDpae::RienADeclarer, _) => (EtatCase::Fait, format!("Contrat commencé le {}, avant PuppetPaie : rien à déclarer ici", debut_dit), None),
         (PointDpae::Fait | PointDpae::ACompleter | PointDpae::AValider, DebutDansLeMois::Avant) => (EtatCase::Fait, format!("DPAE faite en {}, à l'embauche", depuis), None),
         (PointDpae::Fait | PointDpae::ACompleter | PointDpae::AValider, DebutDansLeMois::CeMois) if d.passee => (EtatCase::Fait, format!("DPAE déposée {}, passée", le_jour_de(d.fait.map(InstantOuJour::jour))?), None),
@@ -4075,6 +4105,9 @@ fn choix_dpae(p: &Vue, mois: Mois) -> R<Choix> {
     // Il lui manque un fait : sa DPAE attend qu'il soit complet.
     if let Some(manque) = &p.a_completer {
         return choix(false, false, EtatCase::AFaire, format!("à compléter avant de valider : {}", manque));
+    }
+    if p.contrat.sans_dpae() {
+        return choix(false, false, EtatCase::Fait, SANS_DPAE.into());
     }
     if p.contrat.anterieur() {
         return choix(false, false, EtatCase::Fait, "contrat commencé avant PuppetPaie : rien à déclarer ici".into());

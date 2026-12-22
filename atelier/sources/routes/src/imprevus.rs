@@ -667,7 +667,7 @@ pub(crate) fn contrat_de_la_saisie(ctx: &Contexte, cle: Option<&IdSalarie>, jour
     let (Some(cle), Some(jour)) = (cle, jour) else { return Ok(ContratDeLaSaisie::RienADemander) };
     let contrats = contrats_au(ctx, cle, jour)?;
     if contrats.is_empty() {
-        return Ok(ContratDeLaSaisie::Aucun(format!("Aucun contrat de {} ne couvre le {} : il n'y a rien à suspendre.", ctx.nomme(cle), jour.jj_mm_aaaa())));
+        return Ok(ContratDeLaSaisie::Aucun(format!("Aucun contrat de {} ne couvre le {} : il n'y a rien à suspendre. L'absence d'un stagiaire se dit dans « Heures de présence ce mois », sur sa carte.", ctx.nomme(cle), jour.jj_mm_aaaa())));
     }
     if contrats.len() == 1 {
         return Ok(ContratDeLaSaisie::RienADemander);
@@ -1092,9 +1092,8 @@ fn contrat_du_jour(ctx: &Contexte, cle: &IdSalarie, jour: &Jour, voulu: Option<&
     match candidats.len() {
         1 => Ok(candidats[0].clone()),
         0 => Err(refus(format!(
-            "Aucun contrat de {} ne couvre le {}. Un arret ou une suspension designe le contrat suspendu par son numero et sa \
-date de debut (S21.G00.40.009 et .001) : sans contrat declare, il n'y a rien a suspendre. Verifier la date, ou saisir le \
-contrat.",
+            "Aucun contrat de {} ne couvre le {} : il n'y a rien à suspendre. Vérifier la date, ou saisir le contrat. L'absence d'un \
+stagiaire se dit dans « Heures de présence ce mois », sur sa carte.",
             cle,
             jour.jj_mm_aaaa()
         ))),
@@ -2946,6 +2945,9 @@ fn fin_contrat_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: 
     let (saisie, paies) = validees(ctx, compagnie, mois, &cle)?;
     let (rang, _, _) = engagement_qui_finit(&saisie, &cle, c.salarie.as_str(), mois)?;
     let p = paie_de_l_engagement(&paies, rang, &cle, c.salarie.as_str(), mois)?;
+    if p.engagement.nat()?.stage() {
+        return Err(refus("Un stage n'a ni certificat de travail ni reçu pour solde de tout compte : remettre au stagiaire son attestation de stage, avec la durée effective du stage et la gratification versée."));
+    }
     let date = constitue_le(ctx, c.le);
     // Les sorties du mois, par leur porte : chaque papier s'y range dans le dossier de sa sorte (`fin_de_contrat::ecrire`).
     let (dossier, [certificat, recu]) =
@@ -3796,6 +3798,11 @@ fn contrats_au(ctx: &Contexte, cle: &IdSalarie, jour: Jour) -> R<Vec<ContratAuJo
     for o in siens {
         let e = o.carte();
         let Some(contrat) = e.contrat()? else { continue };
+        // L'absence d'un stagiaire se dit en heures de presence, sur sa carte : la gratification se paie par « le nombre
+        // d'heures de présence effective » (Urssaf, « Accueillir un stagiaire étudiant »), et il n'a pas de salaire a maintenir.
+        if e.nature == Some(droit::natures::NatureDeContrat::Stage) {
+            continue;
+        }
         // Un contrat paye au mois sans fin ecrite (un CDI qui court) couvre tout jour depuis son debut : c'est sur lui
         // qu'un arret ou une suspension se pose. Un contrat dont la nature n'est pas encore dite n'est pas tenu pour
         // paye au mois : il ne couvre que ses bornes.

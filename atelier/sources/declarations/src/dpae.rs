@@ -587,7 +587,10 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
     poser(&mut buf, "sexe", sexe)?;
     poser(&mut buf, "dept_naissance", s.departement_naissance.ecrite("departement_naissance")?)?;
     let nat = nature_de(e)?;
-    poser(&mut buf, "type_contrat", nat.type_contrat_dpae().code())?;
+    let Some(type_contrat) = nat.type_contrat_dpae() else {
+        return Err(socle::refus!("{} : un contrat {} n'a pas de DPAE.", s.nom.ecrite("nom")?, nat.libelle));
+    };
+    poser(&mut buf, "type_contrat", type_contrat.code())?;
     // UN CDI N'A PAS DE TERME, et la zone D_FIN_CDD reste a blanc : le
     // controle 46 (<< date de fin obligatoire >>) ne vise que les contrats de
     // type CDD. Un CDD sans fin, lui, est refuse ici plutot que par l'Urssaf.
@@ -639,7 +642,7 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
             // Plus de trois chiffres ne tient pas dans la zone : son ecriture le refuse (`ecrire_zone`).
             Some(d) => format!("{:03}", d.jours_a_ecrire()),
         },
-        natures::NatureDeContrat::Cdi | natures::NatureDeContrat::Cdd | natures::NatureDeContrat::Apprentissage | natures::NatureDeContrat::Professionnalisation => " ".repeat(3),
+        natures::NatureDeContrat::Cdi | natures::NatureDeContrat::Cdd | natures::NatureDeContrat::Apprentissage | natures::NatureDeContrat::Professionnalisation | natures::NatureDeContrat::Stage => " ".repeat(3),
     };
     poser(&mut buf, "jours_essai", &essai)?;
     Ok(buf.into_iter().collect())

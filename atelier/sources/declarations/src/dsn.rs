@@ -876,13 +876,15 @@ pub fn cle_abattue(p: &Paie, bloc78: BaseAssujettie, a: Assiette) -> R<Assiette>
 /// (`atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation.txt`, l. 1440-1459) : les revenus bruts du montant
 /// net social se recomposent par « 51 de type 001 + 54 de type 10 - 54 de type 35 » ; le BOSS (montant net social, Q 26,
 /// `atelier/reference/sources/montant-net-social/`, l. 387-393) veut le brut entier, « independamment des abattements » :
-/// le 51 de type 001 est donc le brut moins la deduction que porte le 54 de type 10 (`autre_revenu`).
+/// le 51 de type 001 est donc le brut moins la deduction que porte le 54 de type 10 (`autre_revenu`). La gratification
+/// d'un stagiaire dans la franchise, que le montant net social compte et qui ne cotise pas, y est (INFERENCE : la meme
+/// recomposition la veut dans le 001).
 pub fn brut_du_51(p: &Paie) -> R<Montant> {
     Ok(match (&p.deduction_forfaitaire, base_de_la_paie(p, Assiette::BrutDfs)?) {
         // Le brut abattu porte la prevoyance reintegree (`calcul::Contenu::prevoyance_reintegree`), qui n'est pas versee :
         // elle se declare en composant de la base 03, pas en revenu.
         (Some(_), Some(abattu)) => abattu - p.prevoyance_reintegree,
-        _ => p.brut,
+        _ => p.brut + p.gratification_exoneree().into_iter().sum::<Montant>(),
     })
 }
 
@@ -1173,7 +1175,7 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
     let nat = p.engagement.nat()?;
     let nature = nat.section_des_organismes();
     for contrib in &contribs {
-        if !contrib.natures.contains_key(&nature) {
+        if nat.stage() || !contrib.natures.contains_key(&nature) {
             continue;
         }
         // Apres la derniere cotisation affectee a une adhesion ; sans elle, a la fin.
@@ -1233,7 +1235,7 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
             }
         }
     }
-    // L'EXONERATION D'UN APPRENTI : la remuneration exoneree (81.003), sans montant (`CodeCotisation81::exoneration_d_un_apprenti`) ;
+    // L'EXONERATION D'UN APPRENTI : la remuneration exoneree (81.003), sans montant (`CodeCotisation81::exoneration_sans_montant`) ;
     // a l'Urssaf sous les bases 02 et 03 (001 ou 002, selon le dispositif du contrat), a l'Agirc-Arrco sous la base 02 (109, sans
     // organisme) : fiche net-entreprises 1265, le tableau des combinaisons,
     // `net-entreprises-fiche1265-combinaisons-78-79-81-p27v01-20260630.txt`.
@@ -1262,6 +1264,29 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
                 cet: false,
             });
         }
+    }
+    // LA GRATIFICATION D'UN STAGIAIRE DANS LA FRANCHISE : « 022 », a l'Urssaf, sous la base 03, la gratification exoneree en
+    // 81.003 (`norme-dsn/texte/bloc-S21.G00.81.txt` ; fiche net-entreprises 1265,
+    // `net-entreprises-fiche1265-combinaisons-78-79-81-p26v01-20250716.txt`, l. 49). Rien au-dela de la franchise : rien
+    // d'autre ne se declare, la base 03 est a zero.
+    if let Some(exoneree) = p.gratification_exoneree() {
+        if p.brut.est_nul() {
+            out.clear();
+        }
+        out.push(Cotisation {
+            bloc78: BaseAssujettie::BruteDeplafonnee,
+            base78: base(&bases, Assiette::Brut)?,
+            code81: Some(CodeCotisation81::GratificationDeStage),
+            org: Some(org_de(&bar, CodeCotisation81::AssuranceMaladie, "la gratification d'un stagiaire (022), à l'Urssaf")?),
+            adhesion: None,
+            cle_total: Some(CodeCotisation81::GratificationDeStage.into()),
+            code_insee: None,
+            base81: Some(exoneree),
+            taux: None,
+            montant: None,
+            composants79: Vec::new(),
+            cet: false,
+        });
     }
     // LES HEURES EN PLUS (`engagement::heures_en_plus`) : « 114 - Montant de réduction des heures supplémentaires/
     // complémentaires » et « 021 - Déduction patronale au titre des heures supplémentaires », sous la base 03 (fiche
@@ -1538,8 +1563,11 @@ fn regrouper_par_base(lignes: Vec<Cotisation>) -> Vec<Cotisation> {
 /// LES REFERENCES D'ADHESION EN VIGUEUR auxquelles cette nature rattache (blocs 15, 70.013) : celles de sa section qui
 /// valent pour la periode `periode`, puis les contributions du mois `contributions` (`BaremeDuMois::contributions_du_mois`)
 /// que sa section porte. Leur place (70.012) ne se lit qu'ou elle s'ecrit (`place_de_la_reference`) : rien ici ne lit
-/// le bareme.
+/// le bareme. Un stagiaire n'est affilie a aucune : ni prevoyance, ni sante, ni medecine du travail d'un salarie.
 pub fn affiliations(orgs: &Organismes, nat: &Nature, contributions: &[ContributionDuMois], periode: &Periode) -> R<Vec<ReferenceDAdhesion>> {
+    if nat.stage() {
+        return Ok(Vec::new());
+    }
     let cle = nat.section_des_organismes();
     let sec = orgs.par_nature.de(cle);
     if sec.references.is_empty() {
@@ -1587,9 +1615,11 @@ struct AffiliationsDuPermanent {
     au_mois: droit::natures::AuMois,
 }
 
-/// `None` pour un contrat qui n'est pas paye au mois : un intermittent est affilie a toutes les adhesions de sa nature.
+/// `None` pour un contrat qui n'est pas paye au mois : un intermittent est affilie a toutes les adhesions de sa nature ; et
+/// pour un stage, dont la nature n'en a aucune (`affiliations`).
 fn affiliations_du_permanent(p: &Paie, ent: &ChampsEntreprise) -> R<Option<AffiliationsDuPermanent>> {
-    let Some(au_mois) = p.engagement.nat()?.au_mois() else {
+    let nat = p.engagement.nat()?;
+    let Some(au_mois) = nat.au_mois().filter(|_| !nat.stage()) else {
         return Ok(None);
     };
     let fin = p.engagement.periode_payee()?.fin();
@@ -2130,8 +2160,12 @@ pub fn statuts_du_contrat(p: &Paie, idcc: Option<&droit::fiche::Idcc>) -> R<(dro
         Some(c) => format!("son metier ({}) n'est pas au catalogue des metiers, qui les dirait", c),
         None => "la fiche n'a pas de metier (code emploi)".to_string(),
     };
+    // Un stagiaire n'a pas de retraite complementaire (40.003 = 99, ecrit par sa nature) : un metier cadre au catalogue ne lui
+    // demande pas « Cadre ou non cadre », il le classe en 40.002.
+    let stage = p.engagement.nat()?.stage();
     let rc = match (droit::emplois::cadre_du_contrat(&s.champs, m.as_ref(), idcc, niveau)?, &m) {
         (Some(rc), _) => rc,
+        (None, Some(_)) if stage => Rc::Cadre,
         (None, Some(m)) => {
             return Err(refus!(
                 "{} : le metier {} ({}) est cadre au catalogue, et la fiche ne dit pas cadre ou non cadre \
@@ -2180,7 +2214,7 @@ profession intermediaire, 06 employe, 07 ouvrier), et {}. Il ne se devine pas : 
         ));
     };
     // 08 n'est pas un classement que la fiche porte (`StatutConventionnel`) : un cadre n'y a que 03 ou 04.
-    if rc == Rc::Cadre && !matches!(sc, Sc::Cadre03 | Sc::Cadre04) {
+    if rc == Rc::Cadre && !stage && !matches!(sc, Sc::Cadre03 | Sc::Cadre04) {
         return Err(refus!(
             "{} : cadre (S21.G00.40.003 = 01) et classe {} en S21.G00.40.002. La norme DSN n'admet pour un cadre que 03 \
 (cadre dirigeant), 04 (autres cadres) ou 08 (CCH-11, cahier technique p. 182) : la declaration serait rejetee. Corriger \
@@ -2312,7 +2346,11 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     let (statut_conventionnel, statut_categoriel_rc) = statuts_du_contrat(p, idcc_du_contrat.as_ref())?;
     f.add(droit::rubrique!("S21.G00.40.001"), e.contrat().debut().jjmmaaaa());
     f.add(droit::rubrique!("S21.G00.40.002"), statut_conventionnel.as_str());
-    f.add(droit::rubrique!("S21.G00.40.003"), statut_categoriel_rc.as_str());
+    // Une nature sans retraite complementaire (un stage, « 99 - pas de retraite complémentaire ») le dit pour tous.
+    match nat.code(droit::rubrique!("S21.G00.40.003")) {
+        Some(fixe) => f.add(droit::rubrique!("S21.G00.40.003"), fixe),
+        None => f.add(droit::rubrique!("S21.G00.40.003"), statut_categoriel_rc.as_str()),
+    }
     f.add_case(droit::rubrique!("S21.G00.40.004"), &s.pcs_ese, "pcs_ese")?;
     // Le complement PCS-ESE : « 999SPT pour les emplois permanents du spectacle » (CCH-18, p. 185) quand la nature le
     // fixe (`contrats-base.json` : cdi, cdd) ; le contrat d'un intermittent (`droit::caisse_conges::intermittent` : un
@@ -3270,7 +3308,7 @@ pub fn bases_et_cotisations(
                 }
             }
         }
-        let exoneration = c.code81.is_some_and(CodeCotisation81::exoneration_d_un_apprenti);
+        let exoneration = c.code81.is_some_and(CodeCotisation81::exoneration_sans_montant);
         if c.montant.is_none() && !exoneration {
             continue;
         }
@@ -3285,7 +3323,7 @@ pub fn bases_et_cotisations(
         if org.is_some() || c.cle_total.is_some() {
             f.add(droit::rubrique!("S21.G00.81.003"), ms(c.base81.ok_or_else(|| socle::fichiers::absent("base81"))?, signe));
         }
-        // Sans montant, seule l'exoneration d'un apprenti passe : le nominatif n'en declare que l'assiette.
+        // Sans montant, seule une exoneration passe (`CodeCotisation81::exoneration_sans_montant`) : le nominatif n'en declare que l'assiette.
         if let Some(m) = c.montant {
             f.add(droit::rubrique!("S21.G00.81.004"), ms(m, signe));
         }
@@ -3888,9 +3926,10 @@ fn lecture(p: &Paie, bar: &BaremeDuMois) -> R<Lecture> {
         };
         l.roles.push((code, org, Role81::Cotisation { cle, base }));
     }
-    let nature = p.engagement.nat()?.section_des_organismes();
+    let nat = p.engagement.nat()?;
+    let nature = nat.section_des_organismes();
     for contrib in &contribs {
-        if contrib.natures.contains_key(&nature) {
+        if !nat.stage() && contrib.natures.contains_key(&nature) {
             l.blocs.push((BaseAssujettie::PrevoyanceSanteRetraite, Assiette::Zero));
             let code = CodeCotisation81::PrevoyanceAssuranceMutuelle;
             l.roles.push((code, None, Role81::Cotisation { cle: code.into(), base: None }));
@@ -4171,7 +4210,13 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
     let zone = bareme::alsace_moselle(&bar.entreprise.fiche, &p.salarie);
     let l = lecture(p, bar)?;
     let (b78, l81) = lignes_declarees(&r.declare, part)?;
-    let brut = brut_declare(&r.declare, part)?;
+    let stage = p.engagement.nat()?.stage();
+    // D'un stagiaire, la base 03 : son 51 porte aussi la gratification exoneree (`brut_du_51`). A zero, il n'a rien
+    // declare d'autre (`cotisations`).
+    let brut = if stage { l.base(Assiette::Brut, &b78, &l81)? } else { brut_declare(&r.declare, part)? };
+    if stage && brut.est_nul() {
+        return Ok(Ok(Montant::ZERO));
+    }
     let si = |oui: bool, v: &dyn Fn() -> R<Montant>| if oui { v() } else { Ok(Montant::ZERO) };
     let somme_81 = |code: CodeCotisation81, de: &dyn Fn(&Ligne81) -> Option<Montant>| -> Montant { l81.iter().filter(|x| x.code == code).filter_map(de).fold(Montant::ZERO, |a, m| a + m) };
     let base = |a: Assiette| l.base(a, &b78, &l81);
@@ -4192,11 +4237,11 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
     };
     // Ce que la DSN deposee a declare exonere : le 81.003 du 109, une fois par versement.
     let exonere = somme_81(CodeCotisation81::ApprentiRetraiteComplementaire, &|x| x.base);
-    let sans_taxes = p.bases.contains_key(&Assiette::ApprentiSansTaxes);
+    let sans_taxes = stage || p.bases.contains_key(&Assiette::ApprentiSansTaxes);
     use AssietteDuBordereau as A;
     use MontantDuBordereau as M;
     Ok(match cle {
-        CleCtp::Assiette(A::Brut) => Ok(brut),
+        CleCtp::Assiette(A::Brut) => si(!stage, &|| Ok(brut)),
         CleCtp::Assiette(A::Csg) => si(!nr, &|| base(Assiette::Csg)),
         CleCtp::Assiette(A::BrutX115) => base(Assiette::BrutX115),
         CleCtp::Assiette(A::BrutX110) => base(Assiette::BrutX110),
@@ -4279,8 +4324,8 @@ fn cumuler_le_declare(
     };
     let l = lecture(&part.situation, bar)?;
     let (_, l81) = lignes_declarees(d, part)?;
-    // L'exoneration d'un apprenti n'a pas de montant, et aucun versement ne la lit.
-    for x in l81.iter().filter(|x| !x.code.exoneration_d_un_apprenti()) {
+    // L'exoneration d'un apprenti ou d'un stagiaire n'a pas de montant, et aucun versement ne la lit.
+    for x in l81.iter().filter(|x| !x.code.exoneration_sans_montant()) {
         let montant = x.montant.ok_or_else(|| refus(format!("la cotisation {} de {} n'a pas de S21.G00.81.004", x.code, d.dit())))?;
         let mut cles: Vec<CleDeTotalisation> = l.roles_de(x.code, &x.org).iter().map(|r| r.cle()).collect();
         cles.sort();
@@ -4472,6 +4517,10 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
             out.insert(CleCtp::Assiette(*x), somme(&tous, &|i| assiette(&b[i], a)));
         }
     }
+    // Le brut des salaries (CTP 027, le dialogue social) : un stagiaire n'en est pas (Urssaf, « Accueillir un stagiaire
+    // étudiant » : la contribution au dialogue social n'est pas due), ni de la taxe d'apprentissage.
+    let stage: Vec<bool> = paies.iter().map(|p| p.engagement.nat().map(|n| n.stage())).collect::<socle::echec::R<_>>()?;
+    out.insert(CleCtp::Assiette(A::Brut), somme(&|i| !stage[i], &|i| assiette(&b[i], Assiette::Brut)));
     let mensuelle: Vec<bool> = paies.iter().map(|p| p.engagement.nat().map(|n| n.mensuelle())).collect::<socle::echec::R<_>>()?;
     let perm = |i: usize| mensuelle[i];
     let inter = |i: usize| !mensuelle[i];
@@ -4589,7 +4638,7 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     // Celle d'un apprenti n'y entre pas sous onze salaries (`Assiette::ApprentiSansTaxes`).
     let hors_zone = |i: usize| !zone[i];
     let en_zone = |i: usize| zone[i];
-    let taxee = |i: usize| !paies[i].bases.contains_key(&Assiette::ApprentiSansTaxes);
+    let taxee = |i: usize| !stage[i] && !paies[i].bases.contains_key(&Assiette::ApprentiSansTaxes);
     out.insert(CleCtp::Assiette(A::TaPrincipale), somme(&|i| hors_zone(i) && taxee(i), &|i| assiette(&b[i], Assiette::BrutX110)));
     out.insert(CleCtp::Assiette(A::TaAlsaceMoselle), somme(&|i| en_zone(i) && taxee(i), &|i| assiette(&b[i], Assiette::BrutX110)));
     // La part exoneree d'un apprenti est sous le plafond : la meme sous les qualifiants 920 et 921.

@@ -16,6 +16,10 @@ Quatre pages relevées par Léandre le 22/12/2026 (ticket #804), en PDF tel que 
   en a les formules, `engagement::apprentissage` la ligne du bulletin, `engagement::minima` l'avertissement sous le minimum.
 - `declarations::dsn` écrit le dispositif 64 ou 65, le diplôme préparé, les codes 001, 002 et 109, et les CTP 726, 727 et 423
   (`organismes-base.json`).
+- `logiciel/donnees/stage-base.json` cite la franchise, le temps de présence et la durée d'un stage (`droit::stage`) ; `engagement::stage` en
+  fait la gratification du mois, `droit::bareme::bareme_du_stage` ses cotisations, `declarations::dsn` le code 022.
+  La page de l'Urssaf dit la CSG du stagiaire sur « 97% » de l'excédent ; le moteur applique 98,25 %, l'abattement de 1,75 % de la
+  loi (CSS L. 136-2, I, 1°, `../code-de-la-securite-sociale/articles-20261102.md`).
 - Sous onze salariés, la rémunération d'un apprenti n'est soumise ni à la taxe d'apprentissage, ni à la contribution à la
   formation, ni à la taxe sur les salaires (`bareme::bareme_apprenti`, `Assiette::ApprentiSansTaxes`).
 - L'exonération mensuelle de toute la taxe d'apprentissage (L. 6241-1, IV ; D. 6241-8) se décide sur les paies du mois d'avant

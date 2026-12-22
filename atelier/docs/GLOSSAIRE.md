@@ -1057,6 +1057,7 @@ lisent au-dessus du type, dans le code.
 | exonération d'un apprenti sur une paie | `droit::contrat_d_apprentissage::Exoneration` | `droit/src/contrat_d_apprentissage.rs` |
 | salaire minimum d'un salarié en alternance | `droit::alternance::Minimum` | `droit/src/alternance.rs` |
 | alternance que dit une carte (contrat, fin de sa période dans un CDI) | `droit::alternance::Alternance` | `droit/src/alternance.rs` |
+| règles d'un stage : franchise, présence, durée | `droit::stage::ReglesDuStage` | `droit/src/stage.rs` |
 | contrat d'alternance : apprentissage ou professionnalisation | `droit::alternance::ContratDAlternance` | `droit/src/alternance.rs` |
 | mois où un employeur d'apprenti est exonéré de la taxe d'apprentissage | `engagement::taxe_apprentissage::MoisExoneresDeTaxe` | `engagement/src/taxe_apprentissage.rs` |
 | taxe d'apprentissage d'un mois : exonérée, due, pas établie (et pourquoi) | `engagement::taxe_apprentissage::TaxeDuMois` | `engagement/src/taxe_apprentissage.rs` |

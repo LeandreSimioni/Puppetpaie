@@ -556,6 +556,7 @@ pub fn valeurs_de_la_paie(ctx: &Contexte, ent: &ChampsEntreprise, paie: &Paie, n
 fn terme_nomme(terme: Champ) -> (&'static str, &'static str) {
     match terme {
         Champ::SalaireMensuel => ("Rémunération mensuelle brute", "la rémunération mensuelle brute"),
+        Champ::GratificationHoraire => ("Gratification par heure", "la gratification par heure"),
         Champ::QuotiteContrat => ("Durée du travail", "la durée du travail"),
         Champ::QuotiteReference => ("Durée de référence", "la durée de référence"),
         Champ::ModaliteTempsTravail => ("Temps de travail", "la modalité du temps de travail"),

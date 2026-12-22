@@ -118,6 +118,8 @@ const TOUTES: [Demande; 6] = [Demande::Debut, Demande::Fin, Demande::Numero, Dem
 fn demande(n: &droit::natures::Nature, en_cours: bool) -> Vec<Demande> {
     use Demande::*;
     let mut d = match (en_cours && n.mensuelle(), n.duree_indeterminee) {
+        // Un stage n'a ni salaire du mois ni duree du travail : sa gratification se dit sur sa carte.
+        (true, false) if n.stage() => vec![Debut, Fin, Numero],
         (false, true) | (false, false) => vec![],
         (true, true) => vec![Debut, Numero, Salaire, Quotite],
         (true, false) => vec![Debut, Fin, Numero, Salaire, Quotite],

@@ -383,6 +383,9 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
             ajouter(&mut avantages_par_spectacle, titre.clone(), en_nature);
         }
         let mut retenu = zero;
+        // La gratification d'un stagiaire dans la franchise : une remuneration du personnel comme celle qui la depasse, au meme
+        // compte `brut`, et pas une indemnite de repas.
+        let mut gratification = zero;
         for r in p.remuneration() {
             let (code, l_libelle, l_montant) = match r {
                 RemunerationDuMois::Calculee(l) if !l.soumis => (&l.code, &l.libelle, l.montant),
@@ -398,6 +401,10 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                 }
                 RemunerationDuMois::Imprimee(_) => continue,
             };
+            if catalogue::RubriqueDuMois::GratificationDeStage.nomme(code) {
+                gratification += l_montant.au_centime();
+                continue;
+            }
             let rubrique = ctx.lu.catalogues().and_then(|c| c.rubrique(code, &ctx.lue_au))?;
             if rubrique.hors_assiette()? != HorsAssiette::Mouvement {
                 continue;
@@ -447,7 +454,10 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                 (net_a_payer, net_a_payer - prelevement)
             }
         };
-        let hors_brut = net_a_payer - (brut - dit(p.total_sal(), "les cotisations salariales")?) - retenu + en_nature;
+        let hors_brut = net_a_payer - (brut - dit(p.total_sal(), "les cotisations salariales")?) - retenu + en_nature - gratification;
+        if !gratification.est_nul() {
+            ajouter(&mut brut_par_spectacle, titre.clone(), gratification);
+        }
         if !hors_brut.est_nul() {
             ajouter(&mut frais_par_spectacle, titre.clone(), hors_brut);
         }

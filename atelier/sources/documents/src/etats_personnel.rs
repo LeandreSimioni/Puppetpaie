@@ -27,6 +27,8 @@ struct ContratMois {
     /// Le numero du contrat, quand il est ecrit (un mois produit l'a fige).
     contrat: Option<engagement::numeros::NumeroContrat>,
     libelle_nature: String,
+    /// Une convention de stage : le registre l'inscrit dans sa partie des stagiaires.
+    stage: bool,
     emploi: Option<String>,
     spectacle: Option<String>,
     objet: Option<droit::fiche::NumeroObjetSpectacle>,
@@ -45,6 +47,7 @@ fn contrats_de(p: &Periode, lecture: &mut Lecture) -> R<Vec<ContratMois>> {
         for paie in lecture.paies(m)?.iter().filter(|p| p.ecart().is_none()) {
             let e = paie.engagement();
             let s = paie.salarie();
+            let nat = e.nat().map_err(|x| x.reclasser(Classe::Refuse))?;
             let emploi = e.emploi.ecrit.emploi.clone().filter(|x| !x.is_empty()).or_else(|| s.emploi.en_texte());
             out.push(ContratMois {
                 mois: m,
@@ -52,7 +55,8 @@ fn contrats_de(p: &Periode, lecture: &mut Lecture) -> R<Vec<ContratMois>> {
                 fiche: s.champs.clone(),
                 salarie: qui(s)?,
                 contrat: e.numero.clone(),
-                libelle_nature: e.nat().map_err(|x| x.reclasser(Classe::Refuse))?.libelle.clone(),
+                libelle_nature: nat.libelle.clone(),
+                stage: nat.stage(),
                 emploi,
                 spectacle: titre_spectacle(paie),
                 objet: paie.spectacle().and_then(|s| s.numero_objet.dite()).cloned(),
@@ -131,8 +135,9 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut avert = Vec::new();
     let mut vus: BTreeSet<(droit::contexte::IdSalarie, Option<engagement::numeros::NumeroContrat>, Jour, Option<Jour>)> = BTreeSet::new();
     let mut a_preciser: BTreeSet<String> = BTreeSet::new();
-    // (entree, nom, contrat) : l'ordre des embauches.
-    let mut rangees: Vec<((Jour, Option<String>, Option<engagement::numeros::NumeroContrat>), Ligne)> = Vec::new();
+    // (stagiaire, entree, nom, contrat) : l'ordre des embauches, puis les stagiaires dans l'ordre de leur arrivee (« dans une
+    // partie spécifique du registre unique du personnel », C. trav. L. 1221-13).
+    let mut rangees: Vec<((bool, Jour, Option<String>, Option<engagement::numeros::NumeroContrat>), Ligne)> = Vec::new();
     let mut lecture = Lecture::nouvelle(ctx, &d.departs, &d.porteurs);
     for c in contrats_de(&p, &mut lecture)? {
         // Un contrat qui deborde du mois apparait une fois par mois de paie : c'est UNE embauche.
@@ -177,13 +182,26 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         l.ot(C::Naissance, f.date_naissance.dite().map(|j| jj(&j.iso()))).ot(C::Sexe, sexe(f.nir.dite()));
         l.ot(C::Emploi, c.emploi.clone()).ot(C::Qualification, f.statut.dite().map(|s| s.to_string())).t(C::ContratType, c.libelle_nature.clone()).ot(C::Contrat, c.contrat.clone());
         l.t(C::Entree, c.debut.jj_mm_aaaa()).ot(C::Sortie, c.fin.map(|j| j.jj_mm_aaaa()));
-        rangees.push(((c.debut, nom, c.contrat.clone()), l));
+        rangees.push(((c.stage, c.debut, nom, c.contrat.clone()), l));
     }
     rangees.sort_by(|a, b| a.0.cmp(&b.0));
-    let mut lignes: Vec<Ligne> = Vec::new();
-    for (i, (_, mut l)) in rangees.into_iter().enumerate() {
-        l.rang(C::Ordre, RangDansLEtat::de_l_indice(i));
-        lignes.push(l);
+    let (stagiaires, embauches): (Vec<_>, Vec<_>) = rangees.into_iter().partition(|((stage, ..), _)| *stage);
+    let numerotees = |r: Vec<(_, Ligne)>| -> Vec<Ligne> {
+        r.into_iter()
+            .enumerate()
+            .map(|(i, (_, mut l))| {
+                l.rang(C::Ordre, RangDansLEtat::de_l_indice(i));
+                l
+            })
+            .collect()
+    };
+    let mut sections = Vec::new();
+    if !embauches.is_empty() || stagiaires.is_empty() {
+        sections.push(Section::nouvelle("", numerotees(embauches)));
+    }
+    if !stagiaires.is_empty() {
+        sections.push(Section::nouvelle("Stagiaires", numerotees(stagiaires)));
+        avert.push("Stagiaires : le registre doit aussi porter le nom du tuteur et le lieu de présence de chacun (art. D1221-23-1) — à compléter à la main.".to_string());
     }
     avert.push("La nationalité est le pays de nationalité de la fiche, suivi de la catégorie déclarée en DSN (française, Union européenne, EEE hors Union, reste du monde) ; une fiche sans pays n'en montre que la catégorie. Pour un salarié étranger hors UE, le registre doit aussi porter le type et le numéro du titre de travail (art. D1221-24) — à compléter à la main.".to_string());
     avert.extend(a_preciser);
@@ -192,7 +210,7 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut t = Tableau::nouveau(EtatDExport::RegistreDuPersonnel, "Registre unique du personnel", p.libelle.clone());
     t.mois = p.mois.clone();
     t.avertissements = avert;
-    t.sections = vec![Section::nouvelle("", lignes)];
+    t.sections = sections;
     t.avec_total = false;
     t.donnees_personnelles = true;
     t.colonnes = vec![

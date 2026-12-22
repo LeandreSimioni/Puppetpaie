@@ -327,6 +327,10 @@ signalement sans elle. Rien n'est ecrit.",
         return Err(Echec::impossible(refus));
     }
 
+    if nat.stage() {
+        return Err(Echec::impossible("Un stage n'a pas de signalement de fin de contrat : sa fin part dans la DSN du mois."));
+    }
+
     // La derogation du CDDU (circuit derogatoire, motif 031 d'un contrat infra DSN mensuelle, au calendrier :
     // `ConnuDeLaDsn::du_contrat`) : le moteur le DIT plutot que de refuser, car « Aucun signalement de type FCTU n'est
     // attendu quand la dérogation est appliquée, sauf demande expresse du salarié » (fiche 2062, `net-entreprises-base-
