@@ -796,18 +796,26 @@ fn ce_qui_est_abime_se_refait_carte_par_carte() {
     let apercu = outils::reussi(&outils::route(racine, "apercu", json!({"mois": "2026-06"}), jour)).clone();
     let attendent = apercu["paies"].as_array().unwrap().iter().filter(|p| !p["a_completer"].is_null()).count();
     assert_eq!(attendent, 2, "Vilar et Champmesle attendent, elles seules : {}", apercu["phrase_du_mois"]);
-    assert_eq!(paies("2026-06")["paies"][champmesle], page_contredite, "la paie contredite ne se refait pas seule");
+    assert_eq!(paies("2026-06")["paies"][champmesle]["presente"]["refus"]["page"], page_contredite["presente"], "la paie contredite ne se refait pas seule, et se garde entière");
     let modifier = |mois: &str, adresse: &Value, cases: Value| outils::reussi(&outils::modifier(racine, mois, adresse, &cases, true, None, jour)).clone();
 
     // Deux contrats de Moliere : le second d'abord ; janvier attend encore le premier.
-    let lignes = |k: usize| json!({"lignes": cartes_de_janvier["engagements"][k]["saisie"]["carte"]["lignes"]});
+    let lignes = |k: usize| {
+        let mut l = cartes_de_janvier["engagements"][k]["saisie"]["carte"]["lignes"].clone();
+        l.as_array_mut().unwrap().iter_mut().for_each(|l| l["heures"] = l["heures"].clone());
+        json!({"lignes": l})
+    };
+    // Rien de ressaisi : la carte n'est pas complete, et le dit.
+    let r = outils::modifier(racine, "2026-01", &adresses[1], &json!({}), true, None, jour);
+    assert!(outils::refus(&r).1.contains("MOLIÈRE"), "{}", r);
     modifier("2026-01", &adresses[1], lignes(second));
     let r = outils::route(racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-01"}), jour);
     assert!(outils::refus(&r).1.contains("la ligne 1 ne se lit plus"), "{}", r);
     modifier("2026-01", &adresses[0], lignes(premier));
     // Le contrat de Vilar : son salaire dans juin, ses heures dans juillet.
     modifier("2026-06", &adresses[2], json!({"salaire_mensuel": 6500}));
-    modifier("2026-07", &adresses[2], json!({"heures_complementaires": 6}));
+    let de_juillet = json!(outils::adresse_du(racine, le_mois("2026-07"), "VILAR", Some("2026-06-01")));
+    modifier("2026-07", &de_juillet, json!({"heures_complementaires": 6}));
     for (fichier, k, avant) in [(janvier, premier, &cartes_de_janvier), (janvier, second, &cartes_de_janvier), (juin, vilar, &cartes_de_juin)] {
         let refaite = &outils::lire(racine, fichier)["engagements"][k];
         assert_eq!(refaite["saisie"], avant["engagements"][k]["saisie"]);

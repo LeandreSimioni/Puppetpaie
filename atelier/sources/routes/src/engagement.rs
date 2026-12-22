@@ -743,6 +743,14 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
         return Err(erreur(Classe::ModificationNonDeclarable, texte));
     }
     let k = engagement::etats::rang_dans(ctx, &devenu, ecran)?;
+    // UNE CARTE A REFAIRE NE SE DIT COMPLETE QUE SI ELLE SE LIT : ses paies peuvent attendre une autre carte du salarie, ce
+    // qui lui manque se dit a elle, tout de suite.
+    if devenu.brut.a_refaire.is_some() && ecran == devenu.premier_mois() {
+        if let Some(seule) = devenu.vue(ecran, &ctx.lu.catalogues)? {
+            let elle = engagement::saisie::VueDuMois { engagements: vec![seule], ..engagement::saisie::VueDuMois::vide(ecran) };
+            engagement::lue_sans_paie(ctx, compagnie, &elle).map_err(|e| e.reformuler(|p| format!("{} : {}", engagement::etats::qui_de(ctx, &devenu), p)))?;
+        }
+    }
     // Celles du meme salarie qui n'attendaient que cette carte pour se recalculer.
     let suivent = match devenu.brut.a_refaire {
         Some(_) => engagement::etats::autres_a_refaire(ctx, &devenu, true)?,
