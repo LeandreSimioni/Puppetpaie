@@ -222,6 +222,13 @@ La règle est dans `AGENTS.md` (« On ne calcule que ce qu'on montre »). Sa for
   les chiffres rendus dans la `Paie`. Une étape, un fichier : plafonds, garanties, assiettes, déduction, bases,
   cotisations, réduction, heures en plus, nets (`calcul::calculer` les enchaîne). Rassembler n'ouvre pas de fichier non
   plus : un budget le tient (`moteur/tests/budgets.rs`).
+- **Une paie respecte des lois** (`calcul::lois`) : ce qui est vrai de toute paie, dit sans refaire le calcul (le brut moins
+  les retenues donne le net ; chaque cotisation est sa base fois son taux). Chaque paie calculée se vérifie
+  (`engagement::lois::juger`) : une loi fausse est une faute du logiciel ; elle se dit sur cette paie seule, prévient
+  l'éditeur (un incident) et ne bloque rien. La boîte « Voir le bulletin » montre les lois de la paie ; un mois importé,
+  payé ailleurs, n'en a pas. `calcul/tests/lois.rs` les éprouve sur des milliers de paies inventées, et vérifie que
+  chacune voit la faute qu'elle garde. **Une loi ne se change pas pour qu'un code passe** : on cherche qui a tort, et
+  l'éditeur en décide.
 - **Chaque rubrique est une petite mécanique** (AGENTS, « Chaque rubrique est une petite mécanique ») : un type de ses
   entrées, les plus petites possible et typées, et une fonction pure qui rend sa ligne (son montant, sa phrase) ou son
   refus ; la mécanique d'une rubrique se choisit par un `match` sur sa règle, à un seul endroit (`FRAIS_LIMITES` en est

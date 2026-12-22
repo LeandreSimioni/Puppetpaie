@@ -101,7 +101,7 @@ lisent au-dessus du type, dans le code.
 | montant en devise | `MontantEnDevise` | `socle/src/grandeurs.rs` |
 | taux de change | `TauxDeChange` | `socle/src/grandeurs.rs` |
 | heures en plus d'un mois, réparties par majoration | `droit::heures_en_plus::Reparties`, ses `Palier` | `droit/src/heures_en_plus.rs`, `socle/src/grandeurs.rs` |
-| base d'une ligne de cotisation, valeur d'une assiette d'une paie | `BaseDeCotisation` | `engagement/src/calcul.rs` |
+| base d'une ligne de cotisation, valeur d'une assiette d'une paie | `BaseDeCotisation` | `calcul/src/cotisation.rs` |
 | signe d'une grandeur | `Signe` | `socle/src/grandeurs.rs` |
 | plafond de la sécurité sociale d'une année | `Pss` | `droit/src/plafond.rs` |
 | taille d'un fichier | `Octets` | `socle/src/grandeurs.rs` |
@@ -646,6 +646,12 @@ lisent au-dessus du type, dans le code.
 | lieu d'une obligation hors DSN | `declarations::obligations::LieuHorsDsn` | `declarations/src/obligations.rs` |
 | origine du retour d'un contrat | `envois::ligne::OrigineDuRetourDeContrat` | `envois/src/ligne.rs` |
 | paie calculée d'un engagement | `engagement::calcul::Paie` | `engagement/src/calcul.rs` |
+| ce qui entre dans le calcul d'une paie | `calcul::entrees::Entrees` | `calcul/src/entrees.rs` |
+| ligne de rémunération telle que le calcul la lit | `calcul::entrees::Remuneration` | `calcul/src/entrees.rs` |
+| chiffres d'une paie, que le calcul rend | `calcul::Chiffres` | `calcul/src/lib.rs` |
+| loi d'une paie | `calcul::lois::Loi` | `calcul/src/lois.rs` |
+| loi qu'une paie ne respecte pas | `calcul::lois::LoiFausse` | `calcul/src/lois.rs` |
+| ce que la vérification d'une paie dit | `engagement::lois::Verification` | `engagement/src/lois.rs` |
 | paie d'un mois importé | `engagement::importe::PaieImportee` | `engagement/src/importe.rs` |
 | paie du mois qu'un état lit | `engagement::etats::PaieDuMois` | `engagement/src/etats.rs` |
 | ce qu'un mois a versé et déclaré, que lit chaque état | `engagement::etats::VersesDuMois` | `engagement/src/etats.rs` |
@@ -703,7 +709,7 @@ lisent au-dessus du type, dans le code.
 | ligne du bulletin dont le montant change d'une version de l'engagement à l'autre | `documents::bulletin::LigneChangee` | `documents/src/bulletin.rs` |
 | attente des documents d'un salarié pour un mois, la même pour toutes ses lignes | `routes::documents::AttenteDesDocuments` | `routes/src/documents.rs` |
 | ce qui a changé pour un salarié dont les documents du mois sont partis et dont un bulletin est à refaire | `routes::documents::CeQuiAChange` | `routes/src/documents.rs` |
-| ligne de cotisation | `engagement::calcul::LigneCotisation` | `engagement/src/calcul.rs` |
+| ligne de cotisation | `calcul::cotisation::LigneCotisation` | `calcul/src/cotisation.rs` |
 | versement mobilité | `droit::bareme::VersementMobilite` | `droit/src/bareme.rs` |
 | réponse au versement mobilité | `droit::forme_bareme::ReponseAuVersementMobilite` | `droit/src/forme_bareme.rs` |
 | ce que la compagnie dit de son versement mobilité | `droit::bareme::VersementMobiliteDit` | `droit/src/bareme.rs` |
@@ -1019,9 +1025,9 @@ lisent au-dessus du type, dans le code.
 | niveau de garantie santé | `NiveauDeGarantie` | `droit/src/forme_bareme.rs` |
 | organisation patronale | `OrganisationPatronale` | `droit/src/forme_bareme.rs` |
 | catégorie de la DFS | `CategorieDfs` | `droit/src/forme_bareme.rs` |
-| DFS d'un salarié | `DfsDuSalarie` | `engagement/src/calcul.rs` |
+| DFS d'un salarié | `DfsDuSalarie` | `calcul/src/deduction.rs` |
 | cases qui disent si la DFS vaut pour un salarié | `CasesDeLaDfs` | `engagement/src/calcul.rs` |
-| déduction forfaitaire spécifique d'une paie | `DeductionForfaitaire` | `engagement/src/calcul.rs` |
+| déduction forfaitaire spécifique d'une paie | `DeductionForfaitaire` | `calcul/src/deduction.rs` |
 | option de l'employeur pour la DFS | `droit::fiche::OptionDfs` | `droit/src/fiche.rs` |
 | premier mois de l'année des heures supplémentaires | `droit::fiche::DebutAnneeHeuresSupplementaires` | `droit/src/fiche.rs` |
 | commune d'un code postal dans la base officielle de La Poste | `droit::communes::CommuneDeLaPoste` | `droit/src/communes.rs` |

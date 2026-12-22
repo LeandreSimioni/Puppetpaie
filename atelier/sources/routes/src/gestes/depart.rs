@@ -1124,6 +1124,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
 pub(crate) struct BulletinAPart {
     pub(crate) pdf: PathBuf,
     pub(crate) en_clair: Vec<socle::ecran::TableauRendu>,
+    /// Aucune d'un versement de rappels.
     pub(crate) verifications: Vec<(Option<String>, engagement::lois::Verification)>,
 }
 
@@ -1138,8 +1139,11 @@ pub(crate) fn bulletin_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let de_lui = |v: &engagement::etats::Valide| v.objet().carte().salarie.as_ref() == Some(salarie);
     let mut paies: Vec<Paie> = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &de_lui)?.into_iter().flat_map(|(_, p)| p).collect();
-    paies.extend(engagement::etats::versements_valides_du_mois_parmi(ctx, compagnie, mois, &|s| s == salarie)?);
     paies.retain(|p| !p.sans_paie());
+    // Un versement de rappels est l'ecart de deux paies, chacune jugee a son calcul : les lois d'une paie ne se lisent pas
+    // sur leur ecart.
+    let calculees = paies.len();
+    paies.extend(engagement::etats::versements_valides_du_mois_parmi(ctx, compagnie, mois, &|s| s == salarie)?.into_iter().filter(|p| !p.sans_paie()));
     if paies.is_empty() {
         return Err(erreur(
             Classe::AucunDocument,
@@ -1158,12 +1162,14 @@ pub(crate) fn bulletin_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let pas = documents::prelevement::des_paies(ctx, compagnie, &paies, &departs)?;
     let plusieurs = paies.len() > 1;
     let (mut en_clair, mut verifications) = (Vec::new(), Vec::new());
-    for (p, pas) in paies.iter().zip(&pas) {
+    for (i, (p, pas)) in paies.iter().zip(&pas).enumerate() {
         // Une paie qui n'est pas un mois sans paie porte son prelevement (`prelevement::des_paies`), comme au PDF.
         let pas = pas.as_ref().ok_or_else(|| socle::refus!("{} : la paie de {} n'a pas de prélèvement à la source.", salarie, p.engagement.mois))?;
         let periode = p.engagement.periode_payee()?;
         let titre = plusieurs.then(|| format!("Du {} au {}", periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa()));
-        verifications.push((titre.clone(), engagement::lois::verifiee(ctx, p, &*engagement::calcul::pile_de_la_paie(ctx, p)?)?));
+        if i < calculees {
+            verifications.push((titre.clone(), engagement::lois::verifiee(ctx, p, &*engagement::calcul::pile_de_la_paie(ctx, p)?)));
+        }
         en_clair.push(crate::documents::bulletin_en_clair(ctx, p, Some(documents::bulletin::ImpotDuBulletin::du_versement(pas)), titre)?);
     }
     Ok(BulletinAPart { pdf: f, en_clair, verifications })

@@ -11,6 +11,9 @@ use socle::echec::R;
 use crate::calcul::Paie;
 use crate::Avis;
 
+/// Ce que l'editeur recoit quand une loi ne se lit pas sur une paie.
+const NE_SE_LIT_PAS: &str = "une loi ne se lit pas sur la paie";
+
 /// Les lois que la paie `p` ne respecte pas, ses lignes de remuneration lues en `remuneration`.
 fn de_la_paie(p: &Paie, remuneration: &[Remuneration], bareme: Option<&Pile>) -> R<Vec<LoiFausse>> {
     let finie = PaieFinie {
@@ -43,7 +46,7 @@ pub(crate) fn juger(p: &mut Paie, remuneration: &[Remuneration], bareme: Option<
                 p.ecrire().avertissements.push(Avis::de(dite_fausse(&f), false));
             }
         }
-        Err(e) => socle::compteurs::loi_fausse("une loi ne se lit pas sur la paie", e.phrase),
+        Err(e) => socle::compteurs::loi_fausse(NE_SE_LIT_PAS, e.phrase),
     }
 }
 
@@ -57,11 +60,23 @@ pub enum Verification {
 }
 
 /// LA PAIE `p`, CALCULEE PAR LE LOGICIEL SUR LE BAREME `bareme`, SE VERIFIE-T-ELLE ? Ce que disent ses lois, et le minimum
-/// de la convention quand elle en a un et que la paie l'atteint ; dessous, `minima::avertissements` le dit deja.
-pub fn verifiee(ctx: &Contexte, p: &Paie, bareme: &Pile) -> R<Verification> {
+/// de la convention quand elle en a un et que la paie l'atteint ; dessous, `minima::avertissements` le dit deja. Une paie
+/// calculee par une version d'avant se juge ici la premiere fois : sa loi fausse previent l'editeur aussi. Une
+/// verification qui ne se fait pas le dit, et ne ferme pas ce qui montre la paie.
+pub fn verifiee(ctx: &Contexte, p: &Paie, bareme: &Pile) -> Verification {
+    lues(ctx, p, bareme).unwrap_or_else(|e| {
+        socle::compteurs::loi_fausse(NE_SE_LIT_PAS, e.phrase.clone());
+        Verification::Fausse(vec![e.phrase])
+    })
+}
+
+fn lues(ctx: &Contexte, p: &Paie, bareme: &Pile) -> R<Verification> {
     let au = ctx.au(&p.engagement.periode_payee()?.fin())?;
     let remuneration = crate::calcul::remunerations(&au, &p.engagement, &p.remuneration)?;
     let fausses = de_la_paie(p, &remuneration, p.periodes.is_empty().then_some(bareme))?;
+    for f in &fausses {
+        socle::compteurs::loi_fausse(f.loi.dite(), f.constat.clone());
+    }
     if !fausses.is_empty() {
         return Ok(Verification::Fausse(fausses.iter().map(dite_fausse).collect()));
     }
