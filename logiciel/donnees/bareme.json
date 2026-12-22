@@ -2694,11 +2694,12 @@
     {
       "id": "autres_1",
       "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-      "libelle": "Autres contributions dues par l'employeur",
+      "libelle": "Autonomie, dialogue social et formation",
       "base": "brut",
       "taux_sal": null,
       "composants_encaisses": [
         {
+          "libelle": "Contribution solidarité autonomie (CSA)",
           "taux": 0.3,
           "organisme": "78861779300013",
           "source": {
@@ -2709,6 +2710,7 @@
           }
         },
         {
+          "libelle": "Contribution au dialogue social",
           "taux": 0.016,
           "organisme": "78861779300013",
           "source": {
@@ -2719,6 +2721,7 @@
           }
         },
         {
+          "libelle": "Formation professionnelle des intermittents",
           "taux": 2,
           "organisme": "78861779300013",
           "source": {
@@ -2729,6 +2732,7 @@
           }
         },
         {
+          "libelle": "Formation, contribution conventionnelle (Afdas)",
           "taux": 0.1,
           "organisme": "afdas",
           "source": {
@@ -2744,7 +2748,7 @@
     {
       "id": "autres_2",
       "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-      "libelle": "Autres contributions dues par l'employeur",
+      "libelle": "Aide au logement (FNAL)",
       "base": "brut_x115_plafonne",
       "taux_pat": 0.07,
       "taux_sal": null,
@@ -2771,7 +2775,7 @@
       "id": "autres_3",
       "taxe_apprentissage": true,
       "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-      "libelle": "Autres contributions dues par l'employeur",
+      "libelle": "Taxe d'apprentissage",
       "base": "brut_x110",
       "taux_pat": 0.68,
       "taux_sal": null,
@@ -3323,11 +3327,12 @@
     {
       "id": "autres_1",
       "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-      "libelle": "Autres contributions dues par l'employeur",
+      "libelle": "Autonomie, dialogue social et formation",
       "base": "brut",
       "taux_sal": null,
       "composants_encaisses": [
         {
+          "libelle": "Contribution solidarité autonomie (CSA)",
           "taux": 0.3,
           "organisme": "78861779300013",
           "source": {
@@ -3338,6 +3343,7 @@
           }
         },
         {
+          "libelle": "Contribution au dialogue social",
           "taux": 0.016,
           "organisme": "78861779300013",
           "source": {
@@ -3348,6 +3354,7 @@
           }
         },
         {
+          "libelle": "Formation professionnelle des intermittents",
           "taux": 2,
           "organisme": "78861779300013",
           "source": {
@@ -3369,6 +3376,7 @@
           }
         },
         {
+          "libelle": "Formation, contribution conventionnelle (Afdas)",
           "taux": 0.1,
           "organisme": "afdas",
           "source": {
@@ -3384,7 +3392,7 @@
     {
       "id": "autres_2",
       "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-      "libelle": "Autres contributions dues par l'employeur",
+      "libelle": "Aide au logement (FNAL)",
       "base": "brut_x115_plafonne",
       "taux_pat": 0.07,
       "taux_sal": null,
@@ -3400,7 +3408,7 @@
       "id": "autres_3",
       "taxe_apprentissage": true,
       "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-      "libelle": "Autres contributions dues par l'employeur",
+      "libelle": "Taxe d'apprentissage",
       "base": "brut_x110",
       "taux_pat": 0.68,
       "taux_sal": null,
@@ -4879,11 +4887,12 @@
         {
           "id": "autres_1",
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-          "libelle": "Autres contributions dues par l'employeur",
+          "libelle": "Autonomie, dialogue social et formation",
           "base": "brut",
           "taux_sal": null,
           "composants_encaisses": [
             {
+              "libelle": "Contribution solidarité autonomie (CSA)",
               "taux": 0.3,
               "organisme": "78861779300013",
               "source": {
@@ -4894,6 +4903,7 @@
               }
             },
             {
+              "libelle": "Contribution au dialogue social",
               "taux": 0.016,
               "organisme": "78861779300013",
               "source": {
@@ -4904,6 +4914,7 @@
               }
             },
             {
+              "libelle": "Formation professionnelle des intermittents",
               "taux": 2,
               "organisme": "78861779300013",
               "source": {
@@ -4925,6 +4936,7 @@
               }
             },
             {
+              "libelle": "Formation, contribution conventionnelle (Afdas)",
               "taux": 0.1,
               "organisme": "afdas",
               "source": {
@@ -4940,7 +4952,7 @@
         {
           "id": "autres_2",
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-          "libelle": "Autres contributions dues par l'employeur",
+          "libelle": "Aide au logement (FNAL)",
           "base": "brut_x115_plafonne",
           "taux_pat": 0.1,
           "taux_sal": null,
@@ -4967,7 +4979,7 @@
           "id": "autres_3",
           "taxe_apprentissage": true,
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-          "libelle": "Autres contributions dues par l'employeur",
+          "libelle": "Taxe d'apprentissage",
           "base": "brut_x110",
           "taux_pat": 0.68,
           "taux_sal": null,
@@ -6065,11 +6077,12 @@
         {
           "id": "autres_1",
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-          "libelle": "Autres contributions dues par l'employeur",
+          "libelle": "Autonomie, dialogue social et formation",
           "base": "brut",
           "taux_sal": null,
           "composants_encaisses": [
             {
+              "libelle": "Contribution solidarité autonomie (CSA)",
               "taux": 0.3,
               "organisme": "78861779300013",
               "source": {
@@ -6080,6 +6093,7 @@
               }
             },
             {
+              "libelle": "Contribution au dialogue social",
               "taux": 0.016,
               "organisme": "78861779300013",
               "source": {
@@ -6090,6 +6104,7 @@
               }
             },
             {
+              "libelle": "Formation professionnelle des intermittents",
               "taux": 2,
               "organisme": "78861779300013",
               "source": {
@@ -6111,6 +6126,7 @@
               }
             },
             {
+              "libelle": "Formation, contribution conventionnelle (Afdas)",
               "taux": 0.1,
               "organisme": "afdas",
               "source": {
@@ -6126,7 +6142,7 @@
         {
           "id": "autres_2",
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-          "libelle": "Autres contributions dues par l'employeur",
+          "libelle": "Aide au logement (FNAL)",
           "base": "brut_x115_plafonne",
           "taux_pat": 0.1,
           "taux_sal": null,
@@ -6159,7 +6175,7 @@
           "id": "autres_3",
           "taxe_apprentissage": true,
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-          "libelle": "Autres contributions dues par l'employeur",
+          "libelle": "Taxe d'apprentissage",
           "base": "brut_x110",
           "taux_pat": 0.68,
           "taux_sal": null,
@@ -8009,6 +8025,7 @@
           "note": "La vieillesse plafonnée d'un permanent s'assied sur la tranche 1 mensuelle (le plafond de la période)."
         },
         "autres_1": {
+          "libelle": "Autonomie et dialogue social",
           "base": "brut",
           "taux_pat": 0.316,
           "composants": [
@@ -8327,7 +8344,7 @@
           "id": "autres_4",
           "apres": "autres_3",
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-          "libelle": "Autres contributions dues par l'employeur",
+          "libelle": "Formation professionnelle",
           "base": "brut_x115",
           "taux_pat": 0.55,
           "taux_sal": null,
@@ -9133,6 +9150,7 @@
           "note": "La vieillesse plafonnée d'un permanent s'assied sur la tranche 1 mensuelle."
         },
         "autres_1": {
+          "libelle": "Autonomie et dialogue social",
           "base": "brut",
           "taux_pat": 0.316,
           "composants": [
@@ -9503,7 +9521,7 @@
           "id": "autres_4",
           "apres": "autres_3",
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
-          "libelle": "Autres contributions dues par l'employeur",
+          "libelle": "Formation professionnelle",
           "base": "brut_x115",
           "taux_pat": 0.55,
           "taux_sal": null,
@@ -10770,7 +10788,7 @@
             "seuil": 11,
             "quoi": "La contribution a la formation professionnelle des PERMANENTS passe de 0,55 % a 1,00 % du brut a partir de onze salaries. L'intermittent est a 2,00 % (CTP 983) quel que soit l'effectif : cette valeur-ci ne concerne que les CDI et les CDD ordinaires.",
             "au_dela": {
-              "quoi": "1,00 % pour les permanents : le composant de la formation dans « Autres contributions dues par l'employeur » (la CPF-CDD d'un CDD s'y ajoute d'elle-même) et la cotisation 128 au nominatif. Le CTP 971 remplace le 959 au bordereau (`organismes-base.json`).",
+              "quoi": "1,00 % pour les permanents : la ligne « Formation professionnelle » du bulletin (la CPF-CDD d'un CDD s'y ajoute d'elle-même) et la cotisation 128 au nominatif. Le CTP 971 remplace le 959 au bordereau (`organismes-base.json`).",
               "par_nature": {
                 "permanent": {
                   "rubriques_ajoutees": {
@@ -11388,7 +11406,7 @@
             "seuil": 11,
             "quoi": "La contribution a la formation professionnelle des PERMANENTS passe de 0,55 % a 1,00 % du brut a partir de onze salaries. L'intermittent est a 2,00 % (CTP 983) quel que soit l'effectif : cette valeur-ci ne concerne que les CDI et les CDD ordinaires.",
             "au_dela": {
-              "quoi": "1,00 % pour les permanents : le composant de la formation dans « Autres contributions dues par l'employeur » (la CPF-CDD d'un CDD s'y ajoute d'elle-même) et la cotisation 128 au nominatif. Le CTP 971 remplace le 959 au bordereau (`organismes-base.json`).",
+              "quoi": "1,00 % pour les permanents : la ligne « Formation professionnelle » du bulletin (la CPF-CDD d'un CDD s'y ajoute d'elle-même) et la cotisation 128 au nominatif. Le CTP 971 remplace le 959 au bordereau (`organismes-base.json`).",
               "par_nature": {
                 "permanent": {
                   "rubriques_ajoutees": {

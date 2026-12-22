@@ -459,14 +459,12 @@ impl Lecture<'_> {
     }
 
     /// LA LIGNE `l` D'UNE PAIE VALIDEE QUE PLUSIEURS ORGANISMES ENCAISSENT, ventilee en ses composants : chaque organisme
-    /// encaisse la somme de ses taux sur la base de la ligne. Chaque part s'arrondit au centime, la ligne une fois : le
-    /// premier organisme prend l'ecart de ces arrondis, pour que la somme des parts soit la ligne au centime. Une paie
+    /// encaisse la somme de ses composants (`montants_des_composants`). Une paie
     /// dont le taux de la ligne n'est pas la somme des taux de ses composants a ete validee sur un bareme qui composait
     /// la ligne autrement (une page partie avant la mise a jour, que `etats::apres_une_mise_a_jour` ne recalcule pas) :
     /// le bareme d'aujourd'hui ne dit plus la part de chacun, et la ligne entiere est a repartir.
     fn des_composants(&self, pile: &Pile, id: &IdDeCotisation, composants: &[ComposantAUnOrganisme], l: &CotisationDuMois) -> R<Vec<PartEncaissee>> {
-        let somme: Taux = composants.iter().fold(Taux::ZERO, |s, c| s + c.taux);
-        if l.taux_employeur() != Some(somme) {
+        if l.taux_employeur() != Some(taux_des_composants(composants)) {
             return Ok(self.entiere(
                 l,
                 self.a_repartir("les paies ont été validées avec d'autres taux que ceux du barème d'aujourd'hui, qui ne disent donc pas la part de chaque organisme."),
@@ -477,10 +475,10 @@ impl Lecture<'_> {
             Some(b) => b.en_euros(assiette_de_la_ligne)?,
             None => return Err(socle::echec::paie_illisible("base")),
         };
+        let pat = l.montant_employeur().map(Montant::au_centime).ok_or_else(|| socle::echec::paie_illisible("montant_pat"))?;
         let mut parts: Vec<PartEncaissee> = Vec::new();
-        for c in composants {
+        for (c, montant) in composants.iter().zip(montants_des_composants(composants, base, pat)) {
             let organisme = Encaisseur::Organisme(c.organisme.clone());
-            let montant = base.fois_taux(c.taux);
             match parts.iter_mut().find(|p| p.organisme == organisme) {
                 Some(p) => {
                     p.taux = p.taux.map(|t| t + c.taux);
@@ -489,15 +487,61 @@ impl Lecture<'_> {
                 None => parts.push(PartEncaissee { organisme, part: None, taux: Some(c.taux), base: Some(base), salarie: None, employeur: Some(montant) }),
             }
         }
-        for p in parts.iter_mut() {
-            p.employeur = p.employeur.map(Montant::au_centime);
-        }
-        let pat = l.montant_employeur().map(Montant::au_centime).ok_or_else(|| socle::echec::paie_illisible("montant_pat"))?;
-        let des_autres: Montant = parts.iter().skip(1).filter_map(|p| p.employeur).sum();
         if let Some(premier) = parts.first_mut() {
-            premier.employeur = Some(pat - des_autres);
             premier.salarie = l.montant_salarie().map(Montant::au_centime);
         }
         Ok(parts)
     }
+}
+
+/// Le taux que font ensemble les composants d'une ligne.
+fn taux_des_composants(composants: &[ComposantAUnOrganisme]) -> Taux {
+    composants.iter().fold(Taux::ZERO, |s, c| s + c.taux)
+}
+
+/// CE QUE FAIT CHAQUE COMPOSANT D'UNE LIGNE de base `base` et de montant `ligne` : son taux sur la base, au centime. La
+/// ligne s'arrondit une fois, chaque composant aussi : le premier prend l'ecart de ces arrondis, pour que leur somme soit
+/// la ligne.
+fn montants_des_composants(composants: &[ComposantAUnOrganisme], base: Montant, ligne: Montant) -> Vec<Montant> {
+    let mut montants: Vec<Montant> = composants.iter().map(|c| base.fois_taux(c.taux).au_centime()).collect();
+    let des_autres: Montant = montants.iter().skip(1).copied().sum();
+    if let Some(premier) = montants.first_mut() {
+        *premier = ligne - des_autres;
+    }
+    montants
+}
+
+/// UNE CONTRIBUTION QU'UNE LIGNE DU BULLETIN REGROUPE (`Rubrique::composants_encaisses`) : son nom, son taux, le texte
+/// qui le fonde, et ce qu'elle fait de la ligne.
+#[derive(Debug, Clone)]
+pub struct ContributionDeLaLigne {
+    pub libelle: String,
+    pub taux: Taux,
+    pub source: Option<droit::source::Fondement>,
+    pub montant: Montant,
+}
+
+impl ContributionDeLaLigne {
+    /// Son nom sous la ligne qui la regroupe : son montant y est deja.
+    pub fn dite(&self) -> String {
+        format!("dont {}", self.libelle)
+    }
+}
+
+/// LES CONTRIBUTIONS QUE REGROUPE LA LIGNE `l` d'une paie calculee sur la pile `pile`, aux montants que ses organismes
+/// encaissent. Aucune : la ligne n'en regroupe pas (une ligne que le calcul
+/// compose hors du bareme, la reduction generale, n'a pas de rubrique), ou la paie a ete validee sur d'autres taux que ceux du bareme
+/// d'aujourd'hui, qui ne dit donc plus la part de chacune (voir `des_composants`).
+pub fn contributions_de_la_ligne(pile: &Pile, l: &crate::calcul::LigneCotisation) -> R<Vec<ContributionDeLaLigne>> {
+    let Some(r) = pile.rubrique(&l.id) else { return Ok(Vec::new()) };
+    let Some(composants) = &r.composants_encaisses else { return Ok(Vec::new()) };
+    if l.taux_pat != Some(taux_des_composants(composants)) {
+        return Ok(Vec::new());
+    }
+    let base = l.base.en_euros(r.base.ok_or_else(|| socle::fichiers::absent("rubriques_bulletin.base"))?)?;
+    Ok(composants
+        .iter()
+        .zip(montants_des_composants(composants, base, l.montant_pat.au_centime()))
+        .map(|(c, montant)| ContributionDeLaLigne { libelle: c.libelle.clone(), taux: c.taux, source: c.source.clone(), montant })
+        .collect())
 }

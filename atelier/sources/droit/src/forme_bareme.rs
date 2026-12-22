@@ -1001,9 +1001,10 @@ forme! {
 }
 
 forme! {
-    /// UN COMPOSANT D'UNE PART PATRONALE QUE PLUSIEURS ORGANISMES ENCAISSENT (`Rubrique::composants_encaisses`) : le
-    /// taux que l'organisme `organisme` encaisse.
+    /// UN COMPOSANT D'UNE PART PATRONALE QUE PLUSIEURS ORGANISMES ENCAISSENT (`Rubrique::composants_encaisses`) : le nom
+    /// de la contribution, et le taux que l'organisme `organisme` encaisse.
     pub struct ComposantAUnOrganisme {
+        pub libelle: String,
         #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
         pub taux: Taux,
         pub organisme: crate::organismes::CleDOrganisme,

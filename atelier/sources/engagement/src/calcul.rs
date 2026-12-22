@@ -1452,13 +1452,27 @@ fn base_de(r: &Rubrique) -> R<Assiette> {
     r.base.ok_or_else(|| socle::fichiers::absent("base"))
 }
 
+/// L'ASSIETTE SUR LAQUELLE UNE LIGNE SE COTISE : celle de sa rubrique `r`, ou, quand la deduction forfaitaire specifique
+/// `dfs` abat la ligne, sa forme abattue, si la paie l'a (`a_la_base`). Une rubrique abattue s'assoit sur le brut abattu ;
+/// ses assiettes majorees aussi (Acoss 2013-019, R6) ; une assiette plafonnee n'a de forme abattue que sous le plafond d'un
+/// intermittent.
+pub fn assiette_de_la_ligne(r: &Rubrique, dfs: Option<&DeductionForfaitaire>, a_la_base: impl Fn(Assiette) -> bool) -> R<Assiette> {
+    let base = base_de(r)?;
+    if dfs.is_some_and(|d| d.rubriques.contains(&r.id)) {
+        if let Some(abattue) = base.abattue().filter(|a| a_la_base(*a)) {
+            return Ok(abattue);
+        }
+    }
+    Ok(base)
+}
+
 /// Le taux patronal d'une rubrique, si elle en dit un (0 % est un taux).
 fn part_patronale(r: &Rubrique) -> Option<Taux> {
     r.taux_pat.map(|t| t.0)
 }
 
 /// La pile de bareme sur laquelle se calcule la paie `p` (celle de `calculer_periode`, du meme cache) : le bulletin en clair
-/// y lit le texte qui fonde chaque ligne (`Rubrique::source`).
+/// y lit le texte qui fonde chaque ligne (`Rubrique::source`), et l'annexe du bulletin les contributions qu'elle regroupe.
 pub fn pile_de_la_paie(ctx: &Contexte, p: &Paie) -> R<Arc<Pile>> {
     let eng = &p.engagement;
     let nat = eng.nat()?;
@@ -2254,16 +2268,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
             lignes.push(l);
             continue;
         }
-        let mut cle_base = base_de(r)?;
-        if let Some(d) = &dfs {
-            // Une rubrique abattue s'assoit sur le brut abattu ; ses assiettes majorees aussi (Acoss 2013-019, R6). Une
-            // assiette plafonnee n'a de forme abattue que sous le plafond d'un intermittent.
-            if d.rubriques.contains(&id) {
-                if let Some(abattue) = cle_base.abattue().filter(|a| bases.contains_key(a)) {
-                    cle_base = abattue;
-                }
-            }
-        }
+        let cle_base = assiette_de_la_ligne(r, dfs.as_ref(), |a| bases.contains_key(&a))?;
         // Une cotisation du bareme se paie sur des euros : une assiette en heures (`Assiette::en_heures`), d'ou que vienne
         // la ligne (bareme livre, prevoyance conventionnelle, surcouche de la compagnie), ne se cotise pas, et une paie
         // validee relit la base de chacune de ses lignes en euros (`BaseDeCotisation::relue`).

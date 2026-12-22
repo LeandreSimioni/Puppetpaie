@@ -29,6 +29,12 @@ fn la_simulation_rend_la_paie_de_la_carte_au_centime() {
     let montant = |libelle: &str, colonne: usize| rangees.iter().find(|x| x["cellules"][0] == libelle).map(|x| x["cellules"][colonne].as_str().map(str::to_string)).unwrap_or_else(|| panic!("{} : {}", libelle, r));
     assert_eq!(montant("MONTANT NET À PAYER AVANT IMPÔT SUR LE REVENU", 3), euros("216,81"), "{}", r);
     assert_eq!(montant("TOTAL VERSÉ PAR L'EMPLOYEUR", 5), euros("441,17"), "{}", r);
+    // Une ligne qui regroupe plusieurs contributions les dit, et leur somme est la ligne : 6,76 = 0,84 + 0,04 + 5,60 + 0,28.
+    assert_eq!(montant("Autonomie, dialogue social et formation", 5), euros("6,76"), "{}", r);
+    for (libelle, m) in [("CSA", "0,84"), ("dialogue", "0,04"), ("intermittents", "5,60"), ("Afdas", "0,28")] {
+        let dont = rangees.iter().find(|x| x["cellules"][0].as_str().is_some_and(|c| c.starts_with("dont ") && c.contains(libelle)));
+        assert_eq!(dont.and_then(|x| x["cellules"][5].as_str()).map(str::to_string), euros(m), "{} : {}", libelle, r);
+    }
     let installation = compagnie::installation::IdDeCompagnie::installation_de(&c);
     assert!(!installation.join("simulation-d-une-paie").exists(), "la simulation n'écrit rien : {}", r);
 }

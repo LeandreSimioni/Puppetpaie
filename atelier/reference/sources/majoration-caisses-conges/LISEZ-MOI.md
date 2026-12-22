@@ -196,7 +196,7 @@ production, technicienne, non déclarée à la caisse). La forme de la déclarat
   (CTP 983) reste sur le brut, ce que le moteur faisait.
 
 **Ce que le moteur en fait** (lot U7) : comme le FNAL. Le barème du permanent (`par_nature.permanent`, socles 2025 et 2026)
-met la formation sur sa propre ligne du bulletin, `autres_4` (« Autres contributions dues par l'employeur », regroupée avec
+met la formation sur sa propre ligne du bulletin, `autres_4` (« Formation professionnelle », regroupée avec
 les autres au modèle), sur `brut_x115` ; la CSA et le dialogue social restent dans `autres_1`, sur le brut (L. 243-1-3, 2° :
 la caisse les verse). `cpf_cdd.rubrique` est `autres_4` ; les 81.003 des 128 et 129 sont `brut_x115`, le 78.004 de la base
 03 reste le brut. Au bordereau, le 987 est la somme des 81.003 de la 129 (déjà) et le 959 celle des 81.003 de la 128 des

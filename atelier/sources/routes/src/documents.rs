@@ -359,7 +359,8 @@ const HORS_DU_BAREME: [droit::forme_bareme::IdDeCotisation; 3] =
 
 /// LE BULLETIN EN CLAIR DE LA PAIE `p` (`documents::bulletin::en_clair`), dans le tableau de la charte : chaque ligne, sa
 /// base, le taux et le montant de la part salariale et de la part employeur ; dans le « i » d'une cotisation, le texte qui
-/// fonde son taux (la source de sa rubrique dans la pile de la paie, `engagement::calcul::pile_de_la_paie`). `impot` :
+/// fonde son taux (la source de sa rubrique dans la pile de la paie, `engagement::calcul::pile_de_la_paie`) ; dans celui de sa
+/// base, ce qu'elle est (`engagement::base_dite`). `impot` :
 /// l'impot sur le revenu de la paie (aucun : elle se dit avant l'impot) ; `titre` : la partie qui le titre, a plusieurs
 /// paies. La boite d'un bulletin (`apercu-du-bulletin`) et le simulateur (`simuler-une-paie`) le montrent.
 pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, impot: Option<documents::bulletin::ImpotDuBulletin>, titre: Option<String>) -> R<socle::ecran::TableauRendu> {
@@ -410,12 +411,26 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
                 // compose hors du bareme (les allegements) n'y sont pas ; toute autre y est, sinon la paie ne s'est pas
                 // faite sur cette pile.
                 match pile.rubrique(&l.id) {
-                    Some(r) => match &r.source {
-                        Some(f) => rangee.avec_le_i(0, ce_qui_fonde(f)),
-                        None => rangee,
-                    },
+                    Some(r) => {
+                        let rangee = match &r.source {
+                            Some(f) => rangee.avec_le_i(0, ce_qui_fonde(f)),
+                            None => rangee,
+                        };
+                        // Ce qu'est sa base, quand la ligne la montre.
+                        match engagement::base_dite::ce_qu_est_la_base(&pile, p, r)?.filter(|_| !l.masquer_base_et_taux) {
+                            Some(dit) => rangee.avec_le_i(1, dit),
+                            None => rangee,
+                        }
+                    }
                     None if HORS_DU_BAREME.contains(&l.id) => rangee,
                     None => return Err(socle::refus!("La ligne « {} » de la paie n'est pas dans le barème sur lequel elle s'est calculée.", l.libelle)),
+                }
+            }
+            RangeeDuBulletin::Detail(RangeeDuDetail::Dont(c)) => {
+                let rangee = RangeeRendue::de(SorteDeRangee::Detail, vec![Some(c.dite()), None, None, None, Some(taux(c.taux)), euros(c.montant)]);
+                match &c.source {
+                    Some(f) => rangee.avec_le_i(0, ce_qui_fonde(f)),
+                    None => rangee,
                 }
             }
             // La ligne d'un rappel est la difference de deux calculs (`engagement::rappel::lignes_en_difference`), pas le taux

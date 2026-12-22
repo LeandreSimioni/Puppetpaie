@@ -16,6 +16,7 @@ pub mod affectation;
 pub mod affiches;
 pub mod annee;
 pub mod amplitude;
+pub mod base_dite;
 pub mod calcul;
 pub mod carte;
 pub mod conges;

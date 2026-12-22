@@ -14,7 +14,7 @@ use socle::texte::{chiffres_en_euros, euros};
 use socle::echec::{refus, R};
 use socle::grandeurs::{Montant, Taux};
 use droit::pas::Versement;
-use droit::forme_bareme::{self as cot, IdDeCotisation};
+use droit::forme_bareme::{self as cot, IdDeCotisation, Pile};
 use engagement::ecarts::RegroupementDeComparaison as Regroupement;
 use fabrique_pdf::forme::{self as f, Bloc, Cellule, Description, Document, Ligne, Mesure, Morceau};
 use fabrique_pdf::mesure;
@@ -930,7 +930,7 @@ fn tableau_modele(p: &Paie, garanties: &[IdDeCotisation]) -> R<Vec<Ligne>> {
 /// cotisation -- chaque ligne du bareme sous la ligne (ou le groupe) du bulletin qui la porte, avec sa base, le taux et
 /// le montant de la part salariale et de la part employeur --, puis les trois totaux du bulletin, aux memes montants.
 /// Elle ne dit rien que la paie ne dise : chaque ligne de la paie s'y imprime une fois.
-fn blocs_annexe(p: &Paie, numero: Option<&NumeroDeBulletin>, garanties: &[IdDeCotisation]) -> R<Vec<Bloc>> {
+fn blocs_annexe(p: &Paie, pile: &Pile, numero: Option<&NumeroDeBulletin>, garanties: &[IdDeCotisation]) -> R<Vec<Bloc>> {
     let sal = &p.salarie;
     // Un bulletin sans numero (un apercu) ne le dit pas.
     let bulletin = if let Some(n) = numero { format!("au bulletin n° {}", n) } else { "au bulletin".to_string() };
@@ -965,7 +965,7 @@ fn blocs_annexe(p: &Paie, numero: Option<&NumeroDeBulletin>, garanties: &[IdDeCo
         ],
         th,
     )];
-    let corps = detail_des_cotisations(p, garanties)
+    let corps = detail_des_cotisations(p, pile, garanties)?
         .into_iter()
         .map(|r| match r {
             RangeeDuDetail::Partie(titre) => Ok(ligne(vec![cel(titre, COLONNES_ANNEXE)], style_section())),
@@ -984,6 +984,17 @@ fn blocs_annexe(p: &Paie, numero: Option<&NumeroDeBulletin>, garanties: &[IdDeCo
                     vec![],
                 ))
             }
+            RangeeDuDetail::Dont(c) => Ok(ligne(
+                vec![
+                    s(format!("{}{}{}{}{}", NBSP, NBSP, NBSP, NBSP, c.dite())),
+                    vide(),
+                    vide(),
+                    vide(),
+                    taux_dit(Some(c.taux)),
+                    montant_ou_rien(c.montant),
+                ],
+                vec![],
+            )),
             RangeeDuDetail::Total { libelle, salarie, employeur } => Ok(ligne(
                 vec![cel(libelle, 3), montant_ou_rien(salarie), vide(), s(chiffres_en_euros(employeur))],
                 vec![gras(), filet_haut(ROUGE, mesure!("0.6"))],
@@ -1007,38 +1018,45 @@ pub enum RangeeDuDetail {
     Groupe(String),
     /// Une ligne de cotisation de la paie, telle que le calcul l'a faite.
     Cotisation(engagement::calcul::LigneCotisation),
+    /// Une des contributions que la ligne de cotisation qui la precede regroupe : son montant est deja dans cette ligne.
+    Dont(engagement::encaissements::ContributionDeLaLigne),
     /// Un total du bulletin : sa part salariale et sa part employeur.
     Total { libelle: String, salarie: Montant, employeur: Montant },
 }
 
 /// LE DETAIL DES COTISATIONS DE LA PAIE `p` (`RangeeDuDetail`) : les obligatoires et leur total, avant les exonerations
 /// (C. trav. R. 3243-1, 8°, a) ; les exonerations, puis leur total ; les facultatives (voir `tableau_modele`). Chaque ligne
-/// de la paie y est une fois.
-pub fn detail_des_cotisations(p: &Paie, garanties: &[IdDeCotisation]) -> Vec<RangeeDuDetail> {
+/// de la paie y est une fois, suivie des contributions qu'elle regroupe. `pile` : la pile de la paie.
+pub fn detail_des_cotisations(p: &Paie, pile: &Pile, garanties: &[IdDeCotisation]) -> R<Vec<RangeeDuDetail>> {
     let rangees = rangees(p, garanties);
-    let lignes = |lignes: &[&engagement::calcul::LigneCotisation]| -> Vec<RangeeDuDetail> {
-        lignes.iter().map(|l| RangeeDuDetail::Cotisation((*l).clone())).collect()
+    let lignes = |lignes: &[&engagement::calcul::LigneCotisation]| -> R<Vec<RangeeDuDetail>> {
+        let mut out = Vec::new();
+        for l in lignes {
+            out.push(RangeeDuDetail::Cotisation((*l).clone()));
+            out.extend(engagement::encaissements::contributions_de_la_ligne(pile, l)?.into_iter().map(RangeeDuDetail::Dont));
+        }
+        Ok(out)
     };
     let total = |libelle: &str, (salarie, employeur): (Montant, Montant)| RangeeDuDetail::Total { libelle: libelle.to_string(), salarie, employeur };
     let mut out = vec![RangeeDuDetail::Partie(OBLIGATOIRES.to_string())];
     for (r, l) in rangees.iter().filter(|(r, _)| obligatoire(r)) {
         out.push(RangeeDuDetail::Groupe(r.titre().to_string()));
-        out.extend(lignes(l));
+        out.extend(lignes(l)?);
     }
     out.push(total(TOTAL_OBLIGATOIRES, somme_des_rangs(&rangees, &obligatoire)));
     // Les exonerations n'ont pas de titre : la ligne du bulletin qui les porte est leur total, qui les suit.
     for (_, l) in rangees.iter().filter(|(r, _)| *r == Rang::Allegement) {
-        out.extend(lignes(l));
+        out.extend(lignes(l)?);
         out.push(total(EXONERATIONS, somme_des_rangs(&rangees, &|r| *r == Rang::Allegement)));
     }
     if rangees.iter().any(|(r, _)| matches!(r, Rang::Facultative(_))) {
         out.push(RangeeDuDetail::Partie(FACULTATIVES.to_string()));
         for (r, l) in rangees.iter().filter(|(r, _)| matches!(r, Rang::Facultative(_))) {
             out.push(RangeeDuDetail::Groupe(r.titre().to_string()));
-            out.extend(lignes(l));
+            out.extend(lignes(l)?);
         }
     }
-    out
+    Ok(out)
 }
 
 /// L'IMPOT SUR LE REVENU D'UN BULLETIN EN CLAIR : le libelle de sa ligne, sa base et son taux (aucun pour la retenue d'un
@@ -1111,7 +1129,8 @@ pub fn en_clair(ctx: &Contexte, p: &Paie, impot: Option<ImpotDuBulletin>) -> R<V
         out.push(RangeeDuBulletin::Versement { designation: designation_au_bulletin(l, sans_taux.contains(&i)), montant: l.montant });
     }
     out.push(montant("MONTANT BRUT", p.brut, SorteDeMontantDuBulletin::MisEnValeur));
-    out.extend(detail_des_cotisations(p, &garanties).into_iter().map(RangeeDuBulletin::Detail));
+    let pile = engagement::calcul::pile_de_la_paie(ctx, p)?;
+    out.extend(detail_des_cotisations(p, &pile, &garanties)?.into_iter().map(RangeeDuBulletin::Detail));
     for r in &p.rappels {
         out.push(RangeeDuBulletin::Detail(RangeeDuDetail::Groupe(format!("Au titre {}", socle::texte::de(&r.mois_rappele.libelle(Graphie::Accentuee))))));
         for l in &r.remuneration {
@@ -1169,6 +1188,9 @@ pub struct Jeu<'a> {
     /// celles mentionnées au a effectués sur la période », et le modele de l'arrete du 25/02/2016 (art. 1, I) place cette
     /// section entre ces deux nets, sans nommer l'avantage en nature.
     pub en_nature: Vec<usize>,
+    /// La pile de bareme de la paie (`engagement::calcul::pile_de_la_paie`) : l'annexe y lit les contributions qu'une ligne
+    /// regroupe.
+    pub pile: std::sync::Arc<Pile>,
     /// Les garanties de prevoyance de la paie (`engagement::calcul::garanties_de_prevoyance`) : leurs lignes sont
     /// facultatives.
     pub prevoyance: Vec<IdDeCotisation>,
@@ -1577,7 +1599,7 @@ pub fn description(jeux: &[Jeu], ent: &droit::contexte::EntrepriseDuDocument) ->
         let modele = modele_du_bulletin(ent, &j.paie.salarie)?;
         documents.push(Document::Blocs(blocs_un(j, ent)?));
         if modele == ModeleBulletin::Complet {
-            documents.push(Document::Blocs(blocs_annexe(j.paie, j.numero, &j.prevoyance)?));
+            documents.push(Document::Blocs(blocs_annexe(j.paie, &j.pile, j.numero, &j.prevoyance)?));
         }
     }
     let marge = mesure!("42");
@@ -1722,6 +1744,7 @@ pub fn jeux_et_description(
             rectificatif: rectificatifs.get(&i),
             remboursements: remboursements(ctx, p)?,
             en_nature: en_nature(ctx, p)?,
+            pile: engagement::calcul::pile_de_la_paie(ctx, p)?,
             prevoyance: engagement::calcul::garanties_de_prevoyance(ctx, p)?,
             mentions: mentions(ctx, p)?,
             sans_taux: sans_taux(ctx, p)?,
