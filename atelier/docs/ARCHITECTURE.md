@@ -3711,10 +3711,10 @@ Une paie corrigée (une saisie d'un mois passé) n'est pas reprise par les
 suivantes : la suivante lit ce qu'elle a appliqué et rattrape l'écart. Une
 version qui change le calcul ne refait aucune paie validée : elle est écrite, et
 ne change qu'en rouvrant son engagement. Revalidée, une paie dont un montant payé,
-cotisé ou déclaré change (comparé par `etats::chiffres_egaux`, sans ses
-avertissements ni sa part abattue) et qui est partie devient
-un bulletin rectificatif et une correction due à la DSN suivante
-(`etats::correction_due`), qui déclare la différence sans réécrire la DSN
+cotisé ou déclaré change (sans ses avertissements ni sa part abattue) et qui est
+partie devient un bulletin rectificatif, si ce qu'il imprime change
+(`etats::meme_bulletin`), et une correction due à la DSN suivante, si ce qu'elle
+déclare change (`etats::correction_due`), qui déclare la différence sans réécrire la DSN
 déposée ; sur un contrat parti dont elle change la rémunération (hors des lignes
 d'un arrêt), un avenant, s'il modifie un article (`etats::AvenantModifie`).
 Une paie dont aucun montant ne change garde ses numéros et s'écrit avec sa part

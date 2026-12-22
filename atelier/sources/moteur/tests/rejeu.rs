@@ -751,6 +751,24 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     let base_91 = bloc.iter().skip_while(|(k, v)| !(k == "S21.G00.78.001" && v == "03")).skip(1).take_while(|(k, _)| k != "S21.G00.78.001").any(|(k, v)| k == "S21.G00.79.001" && v == "91");
     assert!(base_91, "la base 03 de Champmeslé ne porte pas de 79 de type 91 : {:?}", bloc);
     assert_eq!(apres("S21.G00.79.001", "91", "S21.G00.79.004"), assiette.fois_taux(Taux::points(28)).au_centime(), "{:?}", bloc);
+    // LA BOITE « MODIFIER L'ENGAGEMENT » N'ANNONCE QUE CE QUI CHANGE (le bug : deux heures supplementaires de plus en mai
+    // annoncaient aussi juin et juillet, dont seule la remuneration de reference des conges change, que ni le bulletin ni la
+    // DSN ne disent) : mai, ses heures, et aout, l'indemnite de ses conges au dixieme (L. 3141-24).
+    let racine = outils::rejeu::livrer(&outils::rejeu::reference("fictive-hotel-de-bourgogne"), &outils::dossier_de_test("rejeu", "hotel-de-bourgogne-septembre"), le_jour("2026-09-15"));
+    let jour = "2026-09-15";
+    let marivaux = json!(outils::adresse_du(&racine, le_mois("2026-05"), "MARIVAUX", Some("2022-09-05")));
+    outils::reussi(&outils::route(&racine, "enregistrer-saisie", json!({"mois": "2026-05", "carte": {"ecrite": marivaux}, "changements": [{"case": "heures_supplementaires", "valeur": 10}]}), jour));
+    let avis = outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-05", "engagement": marivaux, "confirme": false, "jour": null}), jour))["avertissement"]["encarts"][0]["phrase"].to_string();
+    assert!(avis.contains("bulletin rectificatif de mai 2026") && avis.contains("bulletin rectificatif d'août 2026") && avis.contains("celle de mai 2026"), "{}", avis);
+    assert!(!avis.contains("juin") && !avis.contains("juillet"), "{}", avis);
+    // Et confirmee, elle ne refait pas juin : ses bulletins gardent leurs numeros, aucun n'est rectificatif.
+    let juin = |racine: &std::path::Path| -> Vec<(serde_json::Value, serde_json::Value)> {
+        outils::lire(racine, "paies/2026-06.json")["paies"].as_array().unwrap().iter().map(|p| (p["presente"]["bulletin"].clone(), p["presente"]["rectifie"].clone())).collect()
+    };
+    let avant = juin(&racine);
+    outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-05", "engagement": marivaux, "confirme": true, "jour": null}), jour));
+    assert_eq!(juin(&racine), avant);
+    assert!(avant.iter().all(|(numero, rectifie)| numero.is_string() && rectifie.is_null()), "{:?}", avant);
 }
 
 /// UN MOIS DECLARE SE MONTRE TEL QU'IL A ETE DECLARE ET PAYE ; SA CORRECTION SE COMPTE DANS LE MOIS DE LA DSN QUI LA

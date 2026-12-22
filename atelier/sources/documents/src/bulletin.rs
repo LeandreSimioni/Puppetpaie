@@ -1017,11 +1017,16 @@ fn blocs_annexe(p: &Paie, pile: &Pile, numero: Option<&NumeroDeBulletin>, garant
 
 /// CE QUE SONT LES BASES DU TABLEAU DE L'ANNEXE qui ne sont pas le brut (`engagement::base_dite`) : le montant tel que le
 /// tableau l'ecrit, puis ce qu'il est ; chacune une fois, dans l'ordre du tableau. Une ligne que le calcul compose hors du
-/// bareme (un allegement) n'a pas de rubrique, et une ligne qui masque sa base n'en montre pas : elles n'y disent rien.
+/// bareme (un allegement) n'a pas de rubrique, et une ligne qui masque sa base n'en montre pas : elles n'y disent rien. Une
+/// base egale au brut se reconnait sur la premiere page (une limite qu'elle n'atteint pas ne s'explique pas), et une base
+/// nulle ne cotise rien : elles n'y disent rien non plus.
 fn bases_dites(p: &Paie, pile: &Pile, rangees: &[RangeeDuDetail]) -> R<Vec<String>> {
     let mut dites: Vec<String> = Vec::new();
     for r in rangees {
         let RangeeDuDetail::Cotisation(l) = r else { continue };
+        if l.base.est_nulle() || l.base == engagement::calcul::BaseDeCotisation::Montant(p.brut) {
+            continue;
+        }
         let Some(rubrique) = pile.rubrique(&l.id).filter(|_| !l.masquer_base_et_taux) else { continue };
         if let Some(quoi) = engagement::base_dite::ce_qu_est_la_base(pile, p, rubrique)? {
             let dite = format!("{} : {}.", base_en_texte(l), quoi);

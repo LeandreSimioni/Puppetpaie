@@ -3400,6 +3400,12 @@ fn chiffres_egaux(a: &PaieEcrite, b: &PaieEcrite) -> bool {
     egales_sans_avis(&a.paie, &b.paie) && emplois_declares(a) == emplois_declares(b) && a.pas == b.pas && a.conges_sans_avis() == b.conges_sans_avis()
 }
 
+/// Deux paies ecrites font-elles le MEME BULLETIN (`PaieEcrite::ce_que_le_bulletin_dit`) ? La seule reponse, que lisent
+/// ce qui s'annonce a refaire (`a_refaire_parmi`) et les numeros que la page garde (`numerotee`).
+fn meme_bulletin(a: &PaieEcrite, b: &PaieEcrite) -> bool {
+    chiffres_egaux(&a.ce_que_le_bulletin_dit(), &b.ce_que_le_bulletin_dit())
+}
+
 /// L'EMPLOI QU'UNE PAIE ECRITE DECLARE, sur la fiche de sa paie puis sur celle de chaque periode (`FichesDuCalcul`) : la
 /// fiche du salarie sous l'emploi de l'engagement (`droit::emplois::emploi_de`). C'est lui qui se compare, et pas la forme
 /// de l'emploi de l'engagement (`FormeDEngagement::emploi`, que `egales_sans_avis` laisse de cote) : une carte qui a
@@ -3827,11 +3833,11 @@ fn paies_a_valider(
     Ok(paies)
 }
 
-/// LA PAGE `p` QUI REMPLACE LA PAGE ECRITE `f` porte ses numeros : refaite aux memes chiffres, elle garde ceux de `f` (le
-/// bulletin parti reste juste) ; changee alors que ses documents sont partis (`partis`), son bulletin sera un
+/// LA PAGE `p` QUI REMPLACE LA PAGE ECRITE `f` porte ses numeros : du meme bulletin (`meme_bulletin`), elle garde ceux de
+/// `f` (le bulletin parti reste juste) ; changee alors que ses documents sont partis (`partis`), son bulletin sera un
 /// rectificatif de celui qui est parti.
 fn numerotee(f: &PaieEcrite, mut p: PaieEcrite, partis: bool) -> PaieEcrite {
-    if chiffres_egaux(f, &p) {
+    if meme_bulletin(f, &p) {
         garder_les_numeros(f, &mut p);
     } else if partis {
         if let Some(parti) = f.bulletin.clone().or_else(|| f.rectifie.clone()) {
@@ -3862,7 +3868,7 @@ fn compteur_reporte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Obje
     Ok(Some(PaieEcrite { conges, conges_avant, bulletin: None, ce: None, rectifie: None, ..f.clone() }))
 }
 
-/// Une paie refaite aux memes chiffres que la paie partie `f` garde ses numeros : son bulletin, son premier N CE, le
+/// Une paie du meme bulletin que la paie partie `f` garde ses numeros : son bulletin, son premier N CE, le
 /// bulletin qu'elle rectifie.
 fn garder_les_numeros(f: &PaieEcrite, p: &mut PaieEcrite) {
     if f.bulletin.is_some() {
@@ -4432,10 +4438,11 @@ pub fn a_refaire_parmi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &V
                     Some(a) => paie(stock::Version::Presente(a), m)?,
                     None => None,
                 };
-                // Le bulletin lit toute la paie ; la DSN, ce qu'elle en declare (`PaieEcrite::ce_que_la_dsn_lit`).
+                // Chacun se compare sur ce qu'il montre : la DSN (`PaieEcrite::ce_que_la_dsn_lit`), le bulletin
+                // (`meme_bulletin`).
                 let egaux = |a: &PaieEcrite, b: &PaieEcrite| match d.envoi {
                     Envoi::Dsn => chiffres_egaux(&a.ce_que_la_dsn_lit(), &b.ce_que_la_dsn_lit()),
-                    _ => chiffres_egaux(a, b),
+                    _ => meme_bulletin(a, b),
                 };
                 // Un bulletin se refait sur une paie du mois : sans paie du mois au present (le contrat a quitte ce
                 // mois apres l'envoi de ses documents), aucun bulletin ne se fabrique, et aucun ne s'annonce.
@@ -5077,7 +5084,8 @@ fn versions_declarees(ctx: &Contexte, o: &Objet, departs: &Departs, mois: Mois, 
 
 /// LA CORRECTION DUE pour `mois` de l'engagement valide `v`, dans la DSN de `avant` (`None` : apres toutes les DSN
 /// parties) : ce qui a ete declare pour ce mois par les DSN anterieures a `avant` (`paies_declarees`) quand la paie presente de `mois` n'est plus celle que la
-/// derniere a declaree (la paie elle-meme, pas le prelevement ni le compteur de conges, que la DSN ne corrige pas) ; vide
+/// derniere a declaree (la paie elle-meme, pas le prelevement ni le compteur de conges, que la DSN ne corrige pas, ni une
+/// mention, que rien de la DSN ne porte) ; vide
 /// quand aucune DSN n'a declare ce mois pour lui. `None` : rien a corriger, ou pas de paie presente de ce mois. La couche
 /// des declarations dit si le mois se corrige ainsi (sa DSN partie, son annule-et-remplace passe). Les paies declarees ne
 /// se relisent que quand la correction est due.
@@ -5094,7 +5102,7 @@ pub fn correction_due(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Va
     let Some(presente) = v.paie_ecrite(&ctx.racine, mois)? else { return Ok(None) };
     let Some(&(_, derniere)) = declarees?.last() else { return Ok(Some(Vec::new())) };
     let ecrite = version_ecrite(ctx, &v.objet, derniere)?.map(|x| paie_ecrite_de_la_version(&ctx.racine, &v.objet, x, mois)).transpose()?.flatten();
-    if ecrite.is_some_and(|e| egales_sans_avis(&e.paie, &presente.paie)) {
+    if ecrite.is_some_and(|e| egales_sans_avis(&e.paie.sans_les_mentions(), &presente.paie.sans_les_mentions())) {
         return Ok(None);
     }
     Ok(Some(paies_declarees(ctx, compagnie, &v.objet, departs, mois, avant)?))
