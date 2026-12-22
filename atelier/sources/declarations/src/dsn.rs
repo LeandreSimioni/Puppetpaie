@@ -967,11 +967,12 @@ fn bareme_du_contrat(e: &engagement::Engagement, salarie: &droit::fiche::Salarie
     let cpf_cdd = droit::cpf_cdd::ouvre_cpf_cdd(e.nature, e.motif_recours, &engagement::numeros::le_contrat(e.numero.as_ref(), &e.salarie), ou)?;
     let caisse = droit::caisse_conges::affilie(&nat, salarie, &e.contrat())?;
     let majoration = droit::majoration_chomage::due(&nat, e.motif_recours, &e.contrat())?;
-    let cle = format!("{}|{}|{:?}|{}|{}|{}|{}", fin.iso(), nat.cle, salarie, nat.mensuelle(), caisse, cpf_cdd, majoration);
+    let apprenti = e.en_apprentissage()?;
+    let cle = format!("{}|{}|{:?}|{}|{}|{}|{}|{}", fin.iso(), nat.cle, salarie, nat.mensuelle(), caisse, cpf_cdd, majoration, apprenti);
     if let Some(pile) = socle::memoire::tenu(&bar.piles).get(&cle) {
         return Ok(pile.clone());
     }
-    let pile = std::sync::Arc::new(bareme_applique(bar, &bar.entreprise, salarie, &nat, &e.contrat().debut(), &fin, caisse, cpf_cdd, majoration)?);
+    let pile = std::sync::Arc::new(bareme_applique(bar, &bar.entreprise, salarie, &nat, &e.contrat().debut(), &fin, caisse, cpf_cdd, majoration, apprenti)?);
     socle::memoire::tenu(&bar.piles).insert(cle, pile.clone());
     Ok(pile)
 }
@@ -2360,7 +2361,7 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     f.add(droit::rubrique!("S21.G00.40.005"), complement.as_str());
     f.add_case(droit::rubrique!("S21.G00.40.006"), &s.emploi, "emploi")?;
     f.add_opt(droit::rubrique!("S21.G00.40.007"), nat.code(droit::rubrique!("S21.G00.40.007")))?;
-    match &e.apprentissage {
+    match e.formation_en_cours()? {
         Some(_) => f.ecrire_code(droit::contrat_d_apprentissage::dispositif(compagnie.effectifs.onze(e.contrat().debut().annee())))?,
         None => f.add_opt(droit::rubrique!("S21.G00.40.008"), nat.code(droit::rubrique!("S21.G00.40.008")))?,
     }
@@ -6612,7 +6613,10 @@ certificat de conformite du depot precedent.",
         // mois, pour qu'un changement date apres lui n'entre pas dans sa DSN (`changements_individu::identite_du_mois`).
         let brute = ctx.salarie_brut(&fiche.id);
         let ident = crate::changements_individu::identite_du_mois(fiche, brute, &fin_m)?;
-        let formation = lot.iter().map(|p| &p.engagement).chain(corrections.iter().map(|r| &r.apres.engagement)).find_map(|e| e.apprentissage.as_ref());
+        let mut formation = None;
+        for e in lot.iter().map(|p| &p.engagement).chain(corrections.iter().map(|r| &r.apres.engagement)) {
+            formation = formation.or(e.formation_en_cours()?);
+        }
         bloc_individu(&mut f, NatureDeLaDeclaration::Mensuelle, &ident, true, formation)?;
         // L'identite DECLAREE, relue dans la derniere paie declaree qui le porte : son NTT, s'il etait declare sans NIR
         // (`ntt::poser_ntt`).

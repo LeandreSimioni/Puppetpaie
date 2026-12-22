@@ -1053,7 +1053,7 @@ lisent au-dessus du type, dans le code.
 | taxe sur les salaires | `droit::forme_bareme::TaxeSurLesSalaires` | `droit/src/forme_bareme.rs` |
 | année d'apprentissage | `droit::contrat_d_apprentissage::AnneeDApprentissage` | `droit/src/contrat_d_apprentissage.rs` |
 | niveau du diplôme préparé (S21.G00.30.025) | `droit::contrat_d_apprentissage::DiplomePrepare` | `droit/src/contrat_d_apprentissage.rs` |
-| formation d'un contrat d'apprentissage (année, diplôme) | `droit::contrat_d_apprentissage::Formation` | `droit/src/contrat_d_apprentissage.rs` |
+| formation d'un apprenti (année, diplôme, fin de la période d'un CDI) | `droit::contrat_d_apprentissage::Formation` | `droit/src/contrat_d_apprentissage.rs` |
 | exonération d'un apprenti sur une paie | `droit::contrat_d_apprentissage::Exoneration` | `droit/src/contrat_d_apprentissage.rs` |
 | salaire minimum d'un apprenti | `droit::contrat_d_apprentissage::Minimum` | `droit/src/contrat_d_apprentissage.rs` |
 | mois où un employeur d'apprenti est exonéré de la taxe d'apprentissage | `engagement::taxe_apprentissage::MoisExoneresDeTaxe` | `engagement/src/taxe_apprentissage.rs` |

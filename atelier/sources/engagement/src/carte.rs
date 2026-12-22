@@ -190,6 +190,9 @@ pub enum FaitQuiOuvre {
     /// soient des lignes de leur rubrique (AGENTS, regle de travail 2) : elles se lisent, se montrent et se paient
     /// (`conges::lignes_du_mois`), et aucune carte n'en ouvre la case sans en porter.
     PrimesEcrites,
+    /// La carte d'un CDI dit la fin de la periode d'apprentissage par laquelle il commence (C. trav. L. 6222-7) : l'annee et
+    /// le diplome se disent alors.
+    PeriodeDApprentissage,
 }
 
 /// QUAND UNE CASE EXISTE POUR UN ENGAGEMENT : toujours, ou si un fait est vrai pour lui.
@@ -431,6 +434,9 @@ nature! {
             precarite_pourquoi: String = PrecaritePourquoi si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
             salaire_reconstitue: MontantUnitaire = SalaireReconstitue ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::SalaireReconstitue)) => Imprevu,
             conge_parental_partiel: Jour = CongeParentalPartiel si Ouverture::Si(F::DuMotif(D::CongeParentalPartiel)) => Imprevu,
+            fin_d_apprentissage: Jour = FinDApprentissage si TOUJOURS => Avance,
+            annee_d_apprentissage: AnneeDApprentissage = AnneeDApprentissage si Ouverture::Si(F::PeriodeDApprentissage) => Avance,
+            diplome_prepare: DiplomePrepare = DiplomePrepare si Ouverture::Si(F::PeriodeDApprentissage) => Avance,
         }
         du_motif {}
     }
@@ -985,10 +991,13 @@ impl Brouillon {
     /// le disent : une case comme une autre, que la personne monte.
     pub fn preremplir_le_salaire_de_l_apprenti(&mut self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois) -> R<()> {
         let carte = self.en_carte();
-        if let Brouillon::Apprentissage(b) = self {
-            if b.salaire_mensuel.is_none() {
-                b.salaire_mensuel = crate::apprentissage::salaire_minimum(ctx, &carte, mois)?;
-            }
+        let salaire = match self {
+            Brouillon::Apprentissage(b) => &mut b.salaire_mensuel,
+            Brouillon::Cdi(b) => &mut b.salaire_mensuel,
+            Brouillon::CdduSpectacle(_) | Brouillon::Cdd(_) => return Ok(()),
+        };
+        if salaire.is_none() {
+            *salaire = crate::apprentissage::salaire_minimum(ctx, &carte, mois)?;
         }
         Ok(())
     }
@@ -1036,6 +1045,7 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::MotifRecours
             | Champ::AnneeDApprentissage
             | Champ::DiplomePrepare
+            | Champ::FinDApprentissage
             | Champ::QuotiteContrat
             | Champ::QuotiteReference
             | Champ::ModaliteTempsTravail
@@ -1611,6 +1621,7 @@ changements! {
     Lieu(String) = "lieu" => lieu,
     MotifRecours(MotifDeRecours) = "motif_recours" => motif_recours,
     AnneeDApprentissage(AnneeDApprentissage) = "annee_d_apprentissage" => annee_d_apprentissage,
+    FinDApprentissage(Jour) = "fin_d_apprentissage" => fin_d_apprentissage,
     DiplomePrepare(DiplomePrepare) = "diplome_prepare" => diplome_prepare,
     QuotiteContrat(Heures) = "quotite_contrat" => quotite_contrat,
     QuotiteReference(Heures) = "quotite_reference" => quotite_reference,
@@ -2106,6 +2117,7 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::MotifRecours => "Motif du CDD",
         Champ::AnneeDApprentissage => "Année d'apprentissage au début",
         Champ::DiplomePrepare => "Diplôme préparé",
+        Champ::FinDApprentissage => "Fin de la période d'apprentissage",
         Champ::QuotiteContrat => "Heures par mois",
         Champ::QuotiteReference => "Heures d'un temps plein, par mois",
         Champ::ModaliteTempsTravail => "Temps de travail",

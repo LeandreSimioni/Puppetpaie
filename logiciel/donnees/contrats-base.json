@@ -563,7 +563,7 @@
       "source": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt (C. trav. L. 6222-7 et L. 6222-7-1).",
       "contrat_ecrit": null,
       "quoi": "Un contrat d'apprentissage à durée limitée. Payé au mois comme un CDD, sans indemnité de fin de contrat ; l'apprenti ne cotise pas jusqu'à la moitié du SMIC (`droit::contrat_d_apprentissage`).",
-      "note": "Le contrat est le formulaire Cerfa FA13, que l'employeur transmet à son opérateur de compétences : le logiciel ne l'écrit pas (`contrat_ecrit` nul). Un apprentissage à durée indéterminée n'est pas porté.",
+      "note": "Le contrat est le formulaire Cerfa FA13, que l'employeur transmet à son opérateur de compétences : le logiciel ne l'écrit pas (`contrat_ecrit` nul). Un apprentissage à durée indéterminée est un CDI dont la carte dit la fin de la période d'apprentissage (`Champ::FinDApprentissage`).",
       "paie": "mensuelle",
       "duree_indeterminee": false,
       "bareme": {"section": "permanent", "organismes": "permanent", "note": "La même section que le CDI : la nature du contrat ne change pas les cotisations, seule la fin du contrat diffère (précarité, motifs de rupture)."},

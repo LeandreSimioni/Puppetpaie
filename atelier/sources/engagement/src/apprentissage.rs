@@ -18,9 +18,9 @@ use crate::Engagement;
 /// La ligne du bulletin qui porte l'exoneration des cotisations de l'apprenti.
 pub const EXONERATION: IdDeCotisation = IdDeCotisation::du_moteur("exoneration_apprenti");
 
-/// L'EXONERATION DE LA PAIE `eng`, au SMIC horaire `smic` ; `None` : son contrat n'est pas un apprentissage.
+/// L'EXONERATION DE LA PAIE `eng`, au SMIC horaire `smic` ; `None` : ce n'est pas la paie d'un apprenti.
 pub(crate) fn exoneration(eng: &Engagement, smic: MontantUnitaire) -> R<Option<regles::Exoneration>> {
-    match &eng.apprentissage {
+    match eng.formation_en_cours()? {
         Some(_) => regles::exoneration(eng.contrat().debut(), &eng.periode_payee()?, smic).map(Some),
         None => Ok(None),
     }
@@ -28,8 +28,12 @@ pub(crate) fn exoneration(eng: &Engagement, smic: MontantUnitaire) -> R<Option<r
 
 /// LE BRUT DE LA PAIE `p` SOUMIS A LA CSG, que son abattement compte (CSS L. 136-2, I) : le brut entier, ou, pour un
 /// apprenti, ce qui depasse la part exoneree que la paie ecrit (`Assiette::ApprentiExonere`), rien si son contrat ne doit
-/// pas la CSG.
+/// pas la CSG. Celui d'un mois decoupe est la somme de ses periodes : l'apprentissage d'un CDI peut y finir.
 pub(crate) fn brut_de_la_csg(p: &Paie) -> R<Montant> {
+    p.elementaires().into_iter().map(brut_d_une_periode).sum()
+}
+
+fn brut_d_une_periode(p: &Paie) -> R<Montant> {
     let Some(base) = p.bases.get(&Assiette::ApprentiExonere) else { return Ok(p.brut) };
     let exonere = base.en_euros(Assiette::ApprentiExonere)?;
     match exoneration(&p.engagement, p.smic)? {
@@ -122,7 +126,7 @@ pub(crate) enum MinimumDuContrat {
 /// LE MINIMUM DE LA PAIE `eng`, d'un salarie ne le `naissance`. L'annee d'apprentissage est celle du premier jour paye : un
 /// mois ou elle change n'est pas juge au taux de l'annee qui commence.
 pub(crate) fn minimum(eng: &Engagement, naissance: Option<&Jour>) -> R<MinimumDuContrat> {
-    let Some(f) = &eng.apprentissage else { return Ok(MinimumDuContrat::PasUnApprenti) };
+    let Some(f) = eng.formation_en_cours()? else { return Ok(MinimumDuContrat::PasUnApprenti) };
     let Some(naissance) = naissance else { return Ok(MinimumDuContrat::NaissanceInconnue) };
     let premier = eng.periode_payee()?.debut();
     regles::minimum(naissance, regles::annee_au(f.annee_au_debut, &eng.contrat().debut(), &premier), &premier).map(MinimumDuContrat::DeLApprenti)
@@ -136,6 +140,9 @@ pub fn salaire_minimum(ctx: &Contexte, c: &Carte, mois: Mois) -> R<Option<Montan
     let (Some(annee), Some(debut), Some(heures), Some(salarie)) = (c.annee_d_apprentissage, c.debut, c.quotite_contrat, &c.salarie) else { return Ok(None) };
     let Some(naissance) = ctx.fiche_de(salarie)?.date_naissance.dite().copied() else { return Ok(None) };
     let jour = mois.dernier_jour();
+    if c.fin_d_apprentissage.is_some_and(|f| f < jour) {
+        return Ok(None);
+    }
     let part = regles::minimum(&naissance, regles::annee_au(annee, &debut, &jour), &jour)?.part_du_smic;
     Ok(Some((heures * ctx.smic(&jour)?).fois_taux(part).au_centime().pour_une_unite()))
 }

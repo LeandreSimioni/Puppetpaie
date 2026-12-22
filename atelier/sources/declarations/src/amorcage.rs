@@ -276,7 +276,7 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
     }
 
     // ------------------------------------------------------------ S21 individu
-    crate::dsn::bloc_individu(&mut f, NATURE, s, true, e.apprentissage.as_ref())?;
+    crate::dsn::bloc_individu(&mut f, NATURE, s, true, e.formation_en_cours()?)?;
     crate::ntt::poser_ntt(&mut f, ent, s, crate::changements_individu::derniere_declaree(ctx, compagnie, &paie.salarie, &e.contrat().debut(), departs)?.as_ref())?;
 
     // ------------------------------------------------------------ S21 contrat

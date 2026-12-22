@@ -4886,6 +4886,7 @@ fn carte_lue(
             F::NiveauADire => !niveaux.is_empty(),
             F::LignesASaisir => engagement::carte::lignes_a_saisir(e),
             F::PrimesEcrites => engagement::carte::primes_ecrites(e),
+            F::PeriodeDApprentissage => e.fin_d_apprentissage.is_some(),
         })
     };
     let cases = engagement::carte::CarteValide::cases_ouvertes(n, &vrai)?;

@@ -24,12 +24,14 @@ pub use droit::fiche::CaseDeLaTaxe;
 /// ses chiffres : `paie_ecrite::FormeDePaie::part_abattue_csg` ; `Pile::abattement_de`). Elle ne contredit pas le calcul
 /// de la CSG : elle lui rend ce qu'il a abattu, rien d'autre. L'etat « taxe sur les salaires » (`etats_compta`), la DSN
 /// mensuelle (`base_au_taux_normal`) et celle de decembre (`declarations::assujettissement`) la lisent. Un apprenti dont la
-/// remuneration n'y est pas soumise (`Assiette::ApprentiSansTaxes`, sous onze salaries) n'en a pas.
+/// remuneration n'y est pas soumise (`Assiette::ApprentiSansTaxes`, sous onze salaries) n'en a pas. Celle d'un mois decoupe
+/// est la somme de ses periodes : l'apprentissage d'un CDI peut y finir.
 pub fn assiette_taxe_sur_les_salaires(p: &engagement::calcul::Paie, bar: &droit::forme_bareme::Pile) -> Montant {
-    if p.bases.contains_key(&droit::assiette::Assiette::ApprentiSansTaxes) {
-        return Montant::ZERO;
-    }
-    (p.base_csg + bar.abattement_de(p.part_abattue_csg)).au_centime()
+    p.elementaires()
+        .into_iter()
+        .filter(|p| !p.bases.contains_key(&droit::assiette::Assiette::ApprentiSansTaxes))
+        .map(|p| (p.base_csg + bar.abattement_de(p.part_abattue_csg)).au_centime())
+        .sum()
 }
 
 /// L'ASSIETTE DE LA TAXE SUR LES SALAIRES D'UNE PAIE VALIDEE ET DES RAPPELS DE SALAIRE VERSES AVEC ELLE

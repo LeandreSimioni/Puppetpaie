@@ -47,6 +47,7 @@ const AIDES: &[(&str, &str)] = &[
     ("niveau", "Le niveau de ce métier dans la grille de la convention : la DSN en déclare le cadre et le classement ; la prime d'ancienneté et le minimum de l'aide en dépendent."),
     ("recours", "Pourquoi ce CDD est conclu : la DSN le déclare (motif de recours)."),
     ("annee_d_apprentissage", "L'année de sa formation au premier jour du contrat ; elle avance seule chaque année. Pour une licence professionnelle préparée en un an, la 2e (D. 6222-32)."),
+    ("fin_d_apprentissage", "Pour un CDI qui commence par un apprentissage (L. 6222-7) : son dernier jour. Jusque-là il est payé en apprenti, ensuite comme tout CDI. Le contrat est le Cerfa FA13, à envoyer à votre Opco."),
     ("diplome_prepare", "Le niveau du diplôme qu'il prépare : la DSN le déclare. Le contrat lui-même est le Cerfa FA13, à remplir et à envoyer à votre Opco."),
     ("periode_essai_jours", "La durée de la période d'essai que le contrat prévoit ; vide : aucune."),
     ("personne_remplacee", "Le contrat d'un remplacement nomme la personne remplacée et sa qualification (L. 1242-12, 1°)."),
@@ -1861,7 +1862,7 @@ fn natures() -> R<Vec<NatureDeLaPage>> {
         if let Some(motifs) = n.motifs_recours() {
             choix.insert(engagement::saisie::Champ::MotifRecours.nom(), motifs.iter().map(|m| Choix::de(m.code, &m.libelle)).collect());
         }
-        if n.cle == natures::NatureDeContrat::Apprentissage {
+        if matches!(n.cle, natures::NatureDeContrat::Apprentissage | natures::NatureDeContrat::Cdi) {
             use droit::contrat_d_apprentissage::{AnneeDApprentissage, DiplomePrepare};
             choix.insert(engagement::saisie::Champ::AnneeDApprentissage.nom(), crate::catalogue::ecrits::<AnneeDApprentissage>()?);
             choix.insert(engagement::saisie::Champ::DiplomePrepare.nom(), crate::catalogue::ecrits::<DiplomePrepare>()?);

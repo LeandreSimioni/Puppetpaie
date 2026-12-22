@@ -110,12 +110,18 @@ const HEURES_PAR_SEMAINE: usize = 35;
 const SEMAINES: usize = 52;
 const MOIS: usize = 12;
 
-/// CE QUE LA CARTE D'UN CONTRAT D'APPRENTISSAGE DIT DE LA FORMATION : l'annee du premier jour, et le diplome prepare.
+/// CE QUE LA CARTE DIT DE LA FORMATION D'UN APPRENTI : l'annee du premier jour, le diplome prepare, et le dernier jour de
+/// la periode d'apprentissage d'un CDI. « Lorsqu'il est conclu pour une durée indéterminée, le contrat débute par la période
+/// d'apprentissage, pendant laquelle il est régi par le présent titre. A l'issue de cette période, la relation contractuelle
+/// est régie par les titres II et III du livre II de la première partie » (C. trav. L. 6222-7) ; un contrat a duree limitee
+/// l'est jusqu'a sa fin.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Formation {
     pub annee_au_debut: AnneeDApprentissage,
     pub diplome: DiplomePrepare,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jusqu_au: Option<Jour>,
 }
 
 /// LE DISPOSITIF QUE LA DSN DECLARE D'UN CONTRAT D'APPRENTISSAGE (S21.G00.40.008, « 64 - Contrat d'apprentissage

@@ -126,9 +126,8 @@ pub struct Engagement {
     pub quotite_reference_saisie: Option<Heures>,
     pub modalite_temps_travail_saisie: Option<ModaliteDuTempsDeTravail>,
     pub motif_recours: Option<MotifDeRecours>,
-    /// Ce que la carte d'un contrat d'apprentissage dit de la formation (`Nature::Apprentissage`) ; un autre contrat n'en dit
-    /// rien.
-    pub apprentissage: Option<droit::contrat_d_apprentissage::Formation>,
+    /// Ce que la carte d'un apprenti dit de la formation (`formation_de`) ; un autre contrat n'en dit rien.
+    pub(crate) apprentissage: Option<droit::contrat_d_apprentissage::Formation>,
     pub motif_rupture: Option<MotifDeRupture>,
     pub notification_rupture: Option<Jour>,
     pub preavis: Option<saisie::Preavis>,
@@ -241,8 +240,7 @@ pub struct Assemble {
     pub quotite_reference_saisie: Option<Heures>,
     pub modalite_temps_travail_saisie: Option<ModaliteDuTempsDeTravail>,
     pub motif_recours: Option<MotifDeRecours>,
-    /// Ce que la carte d'un contrat d'apprentissage dit de la formation (`Nature::Apprentissage`) ; un autre contrat n'en dit
-    /// rien.
+    /// Ce que la carte d'un apprenti dit de la formation (`formation_de`) ; un autre contrat n'en dit rien.
     pub apprentissage: Option<droit::contrat_d_apprentissage::Formation>,
     pub motif_rupture: Option<MotifDeRupture>,
     pub notification_rupture: Option<Jour>,
@@ -750,6 +748,25 @@ impl Engagement {
         })
     }
 
+    /// LA FORMATION DE L'APPRENTI QUE PAIE CETTE PERIODE : celle de sa carte, tant que dure la periode d'apprentissage d'un CDI
+    /// (`Formation::jusqu_au`, ou la paie se coupe : `periodes::bornes`). `None` : ce n'est pas un apprenti, ou il ne l'est
+    /// plus.
+    pub fn formation_en_cours(&self) -> R<Option<&droit::contrat_d_apprentissage::Formation>> {
+        let Some(f) = &self.apprentissage else { return Ok(None) };
+        let Some(jusqu_au) = f.jusqu_au else { return Ok(Some(f)) };
+        let payee = match self.contrat.fin() {
+            Some(fin) if self.fini_avant_son_mois() => fin,
+            Some(_) | None => self.periode_payee()?.fin(),
+        };
+        Ok((payee <= jusqu_au).then_some(f))
+    }
+
+    /// La paie de cette periode est-elle celle d'un apprenti : la formation que dit sa carte (`formation_en_cours`), ou la
+    /// nature d'un contrat importe, dont les pieces ne disent pas toujours la formation.
+    pub fn en_apprentissage(&self) -> R<bool> {
+        Ok(self.nature == NatureDeContrat::Apprentissage || self.formation_en_cours()?.is_some())
+    }
+
     /// La periode de paie : le contrat borne au mois, ou la periode elementaire quand ce calcul en est une (`periode`).
     /// Refus : un contrat qui ne touche pas ce mois.
     pub fn periode_payee(&self) -> R<Periode> {
@@ -1129,6 +1146,21 @@ pub(crate) fn salarie_nomme(ctx: &Contexte, salarie: Option<&IdSalarie>) -> Stri
     }
 }
 
+/// LA FORMATION QUE DIT LA CARTE : celle d'un contrat d'apprentissage, ou celle d'un CDI qui commence par une periode
+/// d'apprentissage (la case de sa fin est remplie), dont l'annee et le diplome se demandent alors.
+fn formation_de(v: &carte::CarteLue, qui: &str) -> R<Option<droit::contrat_d_apprentissage::Formation>> {
+    use droit::contrat_d_apprentissage::Formation;
+    Ok(match v {
+        carte::CarteLue::Valide(carte::CarteValide::Apprentissage(c)) => Some(Formation { annee_au_debut: c.annee_d_apprentissage, diplome: c.diplome_prepare, jusqu_au: None }),
+        carte::CarteLue::Valide(carte::CarteValide::Cdi(c)) => match (c.fin_d_apprentissage, c.annee_d_apprentissage, c.diplome_prepare) {
+            (None, _, _) => None,
+            (jusqu_au, Some(annee_au_debut), Some(diplome)) => Some(Formation { annee_au_debut, diplome, jusqu_au }),
+            (Some(_), _, _) => return Err(refus(format!("{} : son CDI commence par une période d'apprentissage. Dire aussi, sous « Avancé », l'année d'apprentissage au début et le diplôme préparé.", qui))),
+        },
+        carte::CarteLue::CdduSansSpectacle(_) | carte::CarteLue::Valide(carte::CarteValide::CdduSpectacle(_) | carte::CarteValide::Cdd(_)) => None,
+    })
+}
+
 /// CE QUE LA NATURE DECIDE D'UN ENGAGEMENT, lu de la variante de sa carte valide par un `match` exhaustif : un CDDU joue
 /// un spectacle et se paie au cachet, au taux du mois quand sa carte n'en dit pas ; un contrat paye au mois dit ses heures
 /// (et un CDD son motif). Ce qu'une nature n'a pas n'est rien.
@@ -1139,7 +1171,6 @@ struct Termes {
     quotite_reference: Option<Heures>,
     modalite_temps_travail: Option<ModaliteDuTempsDeTravail>,
     motif_recours: Option<MotifDeRecours>,
-    apprentissage: Option<droit::contrat_d_apprentissage::Formation>,
     personne_remplacee: Option<String>,
     repartition_horaire: Option<String>,
 }
@@ -1160,7 +1191,6 @@ impl Termes {
             quotite_reference: None,
             modalite_temps_travail: None,
             motif_recours: None,
-            apprentissage: None,
             personne_remplacee: None,
             repartition_horaire: None,
         };
@@ -1179,7 +1209,6 @@ impl Termes {
                 quotite_reference: c.quotite_reference,
                 modalite_temps_travail: c.modalite_temps_travail.clone(),
                 motif_recours: None,
-                apprentissage: None,
                 personne_remplacee: None,
                 repartition_horaire: c.repartition_horaire.clone(),
             },
@@ -1190,7 +1219,6 @@ impl Termes {
                 quotite_reference: c.quotite_reference,
                 modalite_temps_travail: c.modalite_temps_travail.clone(),
                 motif_recours: Some(c.motif_recours),
-                apprentissage: None,
                 personne_remplacee: c.personne_remplacee.clone(),
                 repartition_horaire: c.repartition_horaire.clone(),
             },
@@ -1202,7 +1230,6 @@ impl Termes {
                 quotite_reference: c.quotite_reference,
                 modalite_temps_travail: c.modalite_temps_travail.clone(),
                 motif_recours: None,
-                apprentissage: Some(droit::contrat_d_apprentissage::Formation { annee_au_debut: c.annee_d_apprentissage, diplome: c.diplome_prepare }),
                 personne_remplacee: None,
                 repartition_horaire: None,
             },
@@ -1553,7 +1580,7 @@ pub(crate) fn engagements(
             quotite_reference_saisie: termes.quotite_reference,
             modalite_temps_travail_saisie: termes.modalite_temps_travail,
             motif_recours: termes.motif_recours,
-            apprentissage: termes.apprentissage,
+            apprentissage: formation_de(&valide, &qui)?,
             etablissement: carte.etablissement.clone(),
             motif_rupture: carte.motif_rupture,
             // La fin du contrat telle que la saisie la dit : la mensuelle et le FCTU en tirent le meme S21.G00.62.006

@@ -487,8 +487,8 @@ pub fn bareme_taxe_apprentissage(mut bar: Pile, ent: &ChampsEntreprise, fin: Opt
 /// `atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt`) : leurs lignes
 /// du bulletin et leurs cotisations individuelles (128, 130) sortent de la pile, et le bordereau les suit. A partir de
 /// onze, les deux sont dues.
-fn bareme_apprenti(mut bar: Pile, ent: &EntrepriseLue, nat: &Nature) -> Pile {
-    if nat.cle != crate::natures::NatureDeContrat::Apprentissage || ent.effectifs.onze(bar.annee) {
+fn bareme_apprenti(mut bar: Pile, ent: &EntrepriseLue, apprenti: bool) -> Pile {
+    if !apprenti || ent.effectifs.onze(bar.annee) {
         return bar;
     }
     bar.rubriques_bulletin.retain(|r| r.taxe_apprentissage != Some(true) && r.id != crate::forme_bareme::AUTRES_4);
@@ -1283,7 +1283,7 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
 /// `embauche` : le premier jour du contrat, dont la liste de l'annexe 8 se lit (`caisse_conges::cddu_hors_des_annexes`).
 pub fn bareme_applique(
     partage: &Pile, ent: &EntrepriseLue, sal: &SalarieDuContrat, nat: &Nature, embauche: &Jour, fin_periode: &Jour, caisse_conges: bool,
-    cpf_cdd: bool, majoration_chomage: bool,
+    cpf_cdd: bool, majoration_chomage: bool, apprenti: bool,
 ) -> R<Pile> {
     let fiche = &ent.fiche;
     let mut bar = if fiche.secondaires().is_empty() {
@@ -1311,7 +1311,7 @@ pub fn bareme_applique(
     bar = bareme_chomage_hors_des_annexes(bar, !ent.taux_lus && crate::caisse_conges::cddu_hors_des_annexes(nat, sal, embauche)?)?;
     bar = bareme_taxe_apprentissage(bar, fiche, Some(fin_periode))?;
     bar = bareme_taxe_apprentissage_en_zone(bar, fiche, sal)?;
-    bar = bareme_apprenti(bar, ent, nat);
+    bar = bareme_apprenti(bar, ent, apprenti);
     bar = bareme_convention(bar, ent, Some(nat))?;
     bar = bareme_casc(bar, ent);
     bar = bareme_sante(bar, fiche, sal, Some(nat), Some(fin_periode))?;

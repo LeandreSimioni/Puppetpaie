@@ -209,6 +209,9 @@ carte! {
         pub motif_recours: Option<droit::natures::MotifDeRecours>,
         #[champ(Terme, AnneeDApprentissage)]
         pub annee_d_apprentissage: Option<droit::contrat_d_apprentissage::AnneeDApprentissage>,
+        #[champ(Terme, FinDApprentissage)]
+        /// Le dernier jour de la periode d'apprentissage par laquelle commence un CDI (C. trav. L. 6222-7).
+        pub fin_d_apprentissage: Option<Jour>,
         #[champ(Terme, DiplomePrepare)]
         pub diplome_prepare: Option<droit::contrat_d_apprentissage::DiplomePrepare>,
         #[champ(Terme, QuotiteContrat)]

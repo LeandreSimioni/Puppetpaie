@@ -54,7 +54,8 @@ impl<'c> MoisExoneresDeTaxe<'c> {
     fn decider(&self, avant: Mois) -> R<bool> {
         let ctx = self.ctx;
         let apprenti = |n: Option<NatureDeContrat>| n == Some(NatureDeContrat::Apprentissage);
-        let d_ici = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(avant)?.iter().any(|o| apprenti(o.carte().nature));
+        // Un contrat d'apprentissage, ou un CDI que sa carte dit commencer par une periode d'apprentissage.
+        let d_ici = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(avant)?.iter().any(|o| apprenti(o.carte().nature) || o.carte().fin_d_apprentissage.is_some());
         if !d_ici && !crate::importe::du_mois(&ctx.lu, avant)?.iter().any(|i| apprenti(i.nature())) {
             return Ok(false);
         }
@@ -69,12 +70,11 @@ impl<'c> MoisExoneresDeTaxe<'c> {
         }
         ici.extend(crate::etats::versements_valides_du_mois(ctx, &self.compagnie, avant)?);
         let (ici, reprises, _) = crate::etats::paies_du_mois_de(ctx, avant, None, (ici, Vec::new()), &|i, p| Ok(Ok(RepriseDeLAnnee::lue(ctx, avant, i, p)?)))?;
-        if !ici.iter().any(|p| p.engagement.apprentissage.is_some()) && !reprises.iter().any(|r| apprenti(r.nature)) {
-            return Ok(false);
-        }
+        let mut occupe = reprises.iter().any(|r| apprenti(r.nature));
         let mut masse = Montant::ZERO;
         for p in &ici {
             for e in p.elementaires() {
+                occupe |= e.engagement.en_apprentissage()?;
                 masse += remuneration_cotisee(e)?;
             }
             for r in &p.rappels {
@@ -84,6 +84,9 @@ impl<'c> MoisExoneresDeTaxe<'c> {
         for r in &reprises {
             let Some(m) = r.chiffres.assiette_securite_sociale() else { return Ok(false) };
             masse += m;
+        }
+        if !occupe {
+            return Ok(false);
         }
         let smic = droit::contrat_d_apprentissage::smic_mensuel(ctx.smic(&avant.dernier_jour())?);
         Ok(masse <= smic.fois(SMIC_MENSUELS))
