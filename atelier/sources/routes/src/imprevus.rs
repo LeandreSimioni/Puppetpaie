@@ -3409,7 +3409,7 @@ fn preavis_dit(ctx: &Contexte, e: &Carte, contrat: &Periode) -> R<String> {
         (None, None) => "Sous six mois d'ancienneté, la loi renvoie à la convention ou aux usages (L1234-1) : elle ne dit pas de durée.".to_string(),
     };
     // Ce que dit la convention, a cote, par le moteur (le calcul de `moteur preavis`) ; pas pour un motif sans preavis
-    // ni pour la rupture d'un CDD par le salarie (L1243-2), que la convention du licenciement ne regle pas.
+    // ni pour un preavis que le moteur ne compte pas (L1243-2, L6222-18), que la convention du licenciement ne regle pas.
     if !duree.is_some_and(|m| m.est_nul()) && regle.is_none() {
         let tout = engagement::preavis(ctx, e, contrat, motif)?;
         let hors_la_loi = tout.duree.as_ref().filter(|d| d.source != engagement::solde::SourceDuPreavis::Loi);

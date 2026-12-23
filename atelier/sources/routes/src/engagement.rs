@@ -617,10 +617,13 @@ fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::Vari
         Some(cle) => crate::fiches::anciennete_a_l_embauche(ctx, cle, devenu.carte().debut_lu())?,
         None => None,
     };
-    if let Some(versait) = versait {
-        engagement::trop_percu::garder_la_baisse(ctx, &id.engagement, mois, versait)?;
-    }
     fichiers.ecrire()?;
+    if let Some(versait) = versait {
+        // Un mois qui se corrige dans une DSN suivante dit lui-meme ce qui a ete verse.
+        if !declarations::produire_regularisations::se_corrige_ailleurs(ctx, &envois::journal::lu(&ctx.racine)?.departs, mois)? {
+            engagement::trop_percu::garder_la_baisse(ctx, &id.engagement, mois, versait)?;
+        }
+    }
     let phrase = avec_l_anciennete(ctx, phrase, anciennete)?;
     // Son numero ne change pas : seul l'ecran qui le montre peut changer.
     let id = AdresseDeLaCarte { mois: ecran, ..id };

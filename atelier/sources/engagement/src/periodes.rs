@@ -283,7 +283,7 @@ partagent entre periodes d'apres un texte depose. Rien n'est calcule.",
     for p in parts.iter_mut() {
         let base = p.base_des_cotisations()?;
         let rg = match &du_mois {
-            Some(m) if base > Montant::ZERO && p.heures_travaillees > Heures::ZERO => {
+            Some(m) if base > Montant::ZERO => {
                 Some(reduction_au_coefficient(pile_de_la_paie(ctx, p)?.reduction_generale.as_ref(), m.coefficient, base, p.heures_travaillees)?)
             }
             _ => None,

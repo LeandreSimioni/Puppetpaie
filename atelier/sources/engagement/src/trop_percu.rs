@@ -93,7 +93,7 @@ pub struct DejaVerse {
 }
 
 /// CE QUE VERSAIT UNE PAIE AVANT QU'UNE MODIFICATION LA BAISSE, sa DSN pas encore partie : la carte validee demande encore si
-/// ce montant est deja parti (`trop-percu-deja-verse`), jusqu'a cette DSN. La validation qui la baisse l'ecrit
+/// ce montant est deja parti (`trop-percu-deja-verse`), jusqu'a cette DSN ou a sa reponse (`DejaVerse`). La validation qui la baisse l'ecrit
 /// (`garder_la_baisse`) : la paie d'avant, elle, ne se garde pas.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -116,7 +116,7 @@ pub struct NotesDesTropPercus {
     pub baissees: Vec<PaieBaissee>,
 }
 
-const QUOI: &str = "Ce que la compagnie a noté des paies versées en trop : un montant déjà versé quand la paie a été corrigée avant sa DSN, un remboursement par virement. Noté depuis la carte d'un engagement ou l'Historique ; aucun calcul de paie ne le lit.";
+const QUOI: &str = "Ce que la compagnie a noté des paies versées en trop : un montant déjà versé quand la paie a été corrigée avant sa DSN, un remboursement par virement ; et, noté par le logiciel, ce que versait une paie que sa correction a baissée (baissees). Noté depuis la carte d'un engagement ou l'Historique ; aucun calcul de paie ne le lit.";
 
 /// Les notes des trop-percus, sous la racine.
 pub const NOTES: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/trop-percus.json");
@@ -145,12 +145,6 @@ impl NotesDesTropPercus {
     pub fn versait(&self, engagement: &NumeroDEngagement, mois: Mois) -> Option<Montant> {
         self.baissees.iter().find(|b| b.engagement == *engagement && b.mois == mois).map(|b| b.versait)
     }
-
-    /// Le montant deja verse `d` se note : la question de sa paie a sa reponse.
-    pub fn noter(&mut self, d: DejaVerse) {
-        self.baissees.retain(|b| !(b.engagement == d.engagement && b.mois == d.mois));
-        self.deja_verses.push(d);
-    }
 }
 
 /// Le net paye que la page `p` a ecrit, son prelevement retire (`Paie::net_paye`).
@@ -172,9 +166,9 @@ pub fn net_valide(ctx: &Contexte, engagement: &NumeroDEngagement, mois: Mois) ->
 
 /// LA PAIE DE `mois` DE L'ENGAGEMENT `engagement` VIENT D'ETRE REVALIDEE, elle versait `avant` (`net_valide`) : plus basse, ce
 /// qu'elle versait se garde (`PaieBaissee`), le plus haut quand elle baisse deux fois ; sauf si le montant deja verse est
-/// note. Des notes qui ne se lisent pas n'empechent pas de valider : l'Historique le dit.
+/// note. Une paie qui reste a refaire, ou qui n'est plus de ce mois, le garde aussi : ce qu'elle versait n'est ecrit nulle part ailleurs. Des notes qui ne se lisent pas n'empechent pas de valider : l'Historique le dit.
 pub fn garder_la_baisse(ctx: &Contexte, engagement: &NumeroDEngagement, mois: Mois, avant: Montant) -> R<()> {
-    if !socle::echec::de_cote(net_valide(ctx, engagement, mois))?.flatten().is_some_and(|apres| apres < avant) {
+    if socle::echec::de_cote(net_valide(ctx, engagement, mois))?.flatten().is_some_and(|apres| apres >= avant) {
         return Ok(());
     }
     let Some(mut notes) = socle::echec::de_cote(NotesDesTropPercus::lire(&ctx.racine))? else { return Ok(()) };

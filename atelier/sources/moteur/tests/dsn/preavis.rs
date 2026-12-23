@@ -15,8 +15,8 @@ fn le_code_032_n_accompagne_qu_une_inaptitude() {
 }
 
 /// LA RUPTURE DE L'APPRENTISSAGE PAR LEQUEL COMMENCE UN CDI N'EST PAS UN LICENCIEMENT : elle a ses propres motifs (cahier
-/// technique DSN, S21.G00.62.002, 036, 037 et 084), offerts tant que dure l'apprentissage, sans preavis ni indemnite de
-/// licenciement (C. trav. L6222-7 et L6222-18).
+/// technique DSN, S21.G00.62.002, 036, 037 et 084), offerts tant que dure l'apprentissage, sans indemnite de licenciement ni
+/// preavis de licenciement (C. trav. L6222-7 et L6222-18 : l'apprenti qui rompt en respecte un, dit et pas compte).
 #[test]
 fn rompre_l_apprentissage_d_un_cdi_n_est_pas_un_licenciement() {
     use droit::natures::MotifDeRupture;
@@ -25,7 +25,9 @@ fn rompre_l_apprentissage_d_un_cdi_n_est_pas_un_licenciement() {
     for motif in [MotifDeRupture::RuptureAnticipeeParLEmployeur, MotifDeRupture::RuptureAnticipeeParLeSalarie, MotifDeRupture::CommunAccord] {
         let offert = |en_apprentissage| cdi.motifs_rupture(en_apprentissage).iter().any(|m| m.code == motif);
         assert!(offert(true) && !offert(false), "{:?}", motif);
-        assert!(cdi.rompt_l_apprentissage(motif) && droit::permanents::sans_preavis(Some(motif)).unwrap(), "{:?}", motif);
+        assert!(cdi.rompt_l_apprentissage(motif), "{:?}", motif);
     }
+    assert!(droit::permanents::regle_du_preavis(Some(MotifDeRupture::RuptureAnticipeeParLeSalarie), false).unwrap().is_some_and(|t| t.contains("L6222-18")));
+    assert!(droit::permanents::sans_preavis(Some(MotifDeRupture::CommunAccord)).unwrap());
     assert!(!cdi.rompt_l_apprentissage(MotifDeRupture::LicenciementAutreMotif));
 }

@@ -301,7 +301,7 @@ pub(crate) fn de_la_carte_en_saisie(
 /// pas partie.
 pub(crate) fn de_la_carte_validee(ctx: &Contexte, journal: &envois::journal::Journal, mois: Mois, id: &AdresseDeLaCarte, p: &Paie) -> R<Vec<TropPercuDeLaCarte>> {
     let Some(notes) = socle::echec::de_cote(NotesDesTropPercus::lire(&ctx.racine))? else { return Ok(Vec::new()) };
-    if notes.versait(&id.engagement, mois).is_none() {
+    if notes.versait(&id.engagement, mois).is_none() || notes.deja_verse(&id.engagement, mois).is_some() {
         return Ok(Vec::new());
     }
     Ok(socle::echec::de_cote(deja_versee(ctx, journal, mois, id, p, Some(&notes)))?.flatten().into_iter().collect())
@@ -463,7 +463,7 @@ fn oublier(ctx: &Contexte, c: ChargeTropPercuOublier) -> R<Note> {
 
 /// `trop-percu-deja-verse` : note ce que la paie de cette carte avait deja verse. Se refuse : un montant nul ou negatif, un
 /// engagement jamais valide, un montant deja note, un mois qui se corrige dans une DSN suivante (elle dit elle-meme ce qui a
-/// ete verse).
+/// ete verse), sauf d'une paie baissee avant cette DSN (`PaieBaissee`) : la DSN n'a connu que la paie baissee.
 fn deja_verse(ctx: &Contexte, c: ChargeTropPercuDejaVerse) -> R<Note> {
     let manque = |phrase: String| socle::echec::erreur(Classe::Manque, phrase);
     let o = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.a_l_adresse(c.mois, &c.engagement).map_err(|m| m.reclasser(Classe::Manque))?;
@@ -473,15 +473,15 @@ fn deja_verse(ctx: &Contexte, c: ChargeTropPercuDejaVerse) -> R<Note> {
     let Some(salarie) = o.carte().salarie.clone().filter(|_| o.carte().numero.is_some()) else {
         return Err(manque("Cet engagement n'a jamais été validé : validez-le d'abord.".into()));
     };
-    if declarations::produire_regularisations::se_corrige_ailleurs(ctx, &envois::journal::lu(&ctx.racine)?.departs, c.mois)? {
+    let mut r = NotesDesTropPercus::lire(&ctx.racine)?;
+    if r.versait(&c.engagement.engagement, c.mois).is_none() && declarations::produire_regularisations::se_corrige_ailleurs(ctx, &envois::journal::lu(&ctx.racine)?.departs, c.mois)? {
         return Err(manque(format!("La DSN {} est partie : validez la paie corrigée, son trop-perçu se compte tout seul.", socle::texte::de(&c.mois.libelle(Graphie::Accentuee)))));
     }
-    let mut r = NotesDesTropPercus::lire(&ctx.racine)?;
     if let Some(d) = r.deja_verse(&c.engagement.engagement, c.mois) {
         return Err(manque(format!("{} sont déjà notés versés pour cette paie : retirez-les dans l'Historique pour noter un autre montant.", euros(d.montant))));
     }
     let montant = c.montant.au_centime();
-    r.noter(DejaVerse { salarie: salarie.clone(), engagement: c.engagement.engagement, mois: c.mois, montant, saisi_le: compagnie::maintenant(), qui: compagnie::INTERFACE.to_string() });
+    r.deja_verses.push(DejaVerse { salarie: salarie.clone(), engagement: c.engagement.engagement, mois: c.mois, montant, saisi_le: compagnie::maintenant(), qui: compagnie::INTERFACE.to_string() });
     r.ecrire(&ctx.racine)?;
     Ok(Note { phrase: socle::phrase!("Noté : {} déjà versés à {} pour {}.", euros(montant), ctx.nomme(&salarie), c.mois.libelle(Graphie::Accentuee)) })
 }
