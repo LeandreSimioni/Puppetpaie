@@ -140,7 +140,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::FermetureSignaler,
-        geste: "Prévenir l'éditeur que PuppetPaie s'est fermé tout seul, ou ne pas le faire, quand l'envoi des incidents est coupé.",
+        geste: "Prévenir l'éditeur, ou non, que PuppetPaie s'est fermé tout seul.",
         charge: &ChargeFermeture::CHARGE,
         exemple: r#"{"compagnie":"cie:la-compagnie","envoyer":false}"#,
         rend: "phrase, apres (rouvrir : l'accueil se relit)",

@@ -4683,6 +4683,24 @@ fn saisie_du_contrat(ctx: &Contexte, s: &stock::Saisie) -> R<stock::Saisie> {
     Ok(stock::Saisie { carte: carte_du_contrat(&regles, &s.carte)?, avenants: s.avenants.clone(), faits, metiers_crees: s.metiers_crees.clone() })
 }
 
+/// DEUX SAISIES DU MEME ENGAGEMENT, CHAQUE MOIS DIT DES DEUX COTES : un mois d'apres le premier, qu'une seule a ouvert, se
+/// lit dans l'autre sur le planning du premier mois (`Objet::vue`), ou ses jours etaient deja convenus. Ouvrir la carte de
+/// ce mois pour y ajouter un repas ne change ainsi que le repas. Un contrat paye au mois ne compare pas ses lignes.
+fn mois_a_mois(ctx: &Contexte, o: &Objet, a: Option<&stock::Saisie>, b: Option<&stock::Saisie>, mensuel: bool) -> R<(Option<stock::Saisie>, Option<stock::Saisie>)> {
+    let (Some(a), Some(b), false) = (a, b, mensuel) else { return Ok((a.cloned(), b.cloned())) };
+    let completee = |s: &stock::Saisie, autre: &stock::Saisie| -> R<stock::Saisie> {
+        let elle = o.d_apres_la_saisie(s);
+        let mut out = s.clone();
+        for m in autre.faits.keys().filter(|m| !s.faits.contains_key(m)) {
+            if let Some(vue) = elle.vue(*m, &ctx.lu.catalogues)? {
+                out.faits.insert(*m, Carte { lignes: vue.lignes, ..Carte::default() });
+            }
+        }
+        Ok(out)
+    };
+    Ok((Some(completee(a, b)?), Some(completee(b, a)?)))
+}
+
 /// CE QU'UN MOIS DE LA VERSION `version` DIT DE PLUS QUE LE PAPIER SIGNE SANS QU'IL FAILLE LE FAIRE SIGNER, ramene a ce
 /// que le papier disait (`signee`) ; tout le reste demeure tel qu'il est, et se compare :
 /// - des heures en plus un jour deja convenu, au meme taux (`LignePaie::ramenee_a_ses_heures`) : l'employeur peut en
@@ -5132,8 +5150,9 @@ fn accord_des_parties(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Va
 fn le_contrat_change(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, signee: stock::Version, autre: stock::Version, mensuel: bool, imprimee: &dyn Fn() -> R<bool>,
 ) -> R<bool> {
-    let promise = signee.saisie().map(|s| saisie_a_signer(ctx, s)).transpose()?;
-    let dite = match (autre.saisie().map(|s| saisie_a_signer(ctx, s)).transpose()?, &promise) {
+    let (promise, dite) = mois_a_mois(ctx, o, signee.saisie(), autre.saisie(), mensuel)?;
+    let promise = promise.map(|s| saisie_a_signer(ctx, &s)).transpose()?;
+    let dite = match (dite.map(|s| saisie_a_signer(ctx, &s)).transpose()?, &promise) {
         (Some(d), Some(p)) => Some(saisie_ramenee(ctx, compagnie, o, autre, &d, p)?),
         (d, _) => d,
     };
@@ -5290,8 +5309,9 @@ fn le_texte_change(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valid
         return Ok(false);
     }
     let partie = version_du_papier(v, depuis)?;
-    let dite = |x: stock::Version| x.saisie().map(|s| saisie_du_contrat(ctx, s)).transpose();
-    let (a, b) = (dite(partie)?, dite(presente)?);
+    let (a, b) = mois_a_mois(ctx, &v.objet, partie.saisie(), presente.saisie(), mensuel)?;
+    let texte = |s: Option<stock::Saisie>| s.map(|s| saisie_du_contrat(ctx, &s)).transpose();
+    let (a, b) = (texte(a)?, texte(b)?);
     if clauses_differentes(a.as_ref(), b.as_ref(), mensuel) {
         return Ok(!a.as_ref().zip(b.as_ref()).is_some_and(|(a, b)| seule_la_rupture(a, b)));
     }

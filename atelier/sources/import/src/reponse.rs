@@ -1139,7 +1139,7 @@ impl Importation {
         .into_iter()
         .filter(|x| !x.is_empty())
         .collect();
-        self.reprendre = quoi.join(", ");
+        self.reprendre = if quoi.is_empty() { String::new() } else { format!("À reprendre : {}.", quoi.join(", ")) };
         self.fiches_mut().for_each(FicheImportee::dire);
         self.encart = (self.ecrit || self.rien_a_faire).then(|| Pastille::de(EtatDEcran::Fait, "repris"));
     }

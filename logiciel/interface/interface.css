@@ -672,14 +672,13 @@ tr.total td { font-weight: bold; border-bottom: none; }
 table.tableau { margin: var(--pas) 0; }
 table.tableau caption { text-align: left; font-weight: bold; padding: 0 0 var(--pas); }
 /* Un nombre reste sur sa ligne et se serre (sa colonne ne prend que sa largeur) ; son titre passe à la ligne entre ses
-   mots ; un texte passe à la ligne, un mot plus long que sa colonne aussi, sous la largeur d'une date (`min-width`), qui ne
-   se coupe pas : le tableau tient dans sa boîte, aucun texte ne déborde. */
+   mots ; un texte aussi : un nom, une date, un métier restent entiers. Un mot de plus de seize lettres (un chemin) passe à la
+   ligne là où le dessinateur le permet : le tableau tient dans sa boîte, aucun texte ne déborde. */
 table.tableau .nombre { width: 1%; }
 table.tableau td.nombre { white-space: nowrap; }
-table.tableau td:not(.nombre) { overflow-wrap: anywhere; min-width: 10ch; }
 /* Une pastille d'état reste sur sa ligne, comme partout. */
 table.tableau td:has(> .pastille) { white-space: nowrap; width: 1%; }
-table.tableau th + th, table.tableau td + td { padding-left: calc(3 * var(--pas)); }
+table.tableau th + th, table.tableau td + td { padding-left: calc(2 * var(--pas)); }
 table.tableau td.discret { color: var(--discret); }
 table.tableau tr.sous-total td, table.tableau tr.total-general td { font-weight: bold; }
 table.tableau tr.total-general td { border-bottom: 0; }
@@ -694,9 +693,6 @@ table.tableau tr.partie td { font-weight: bold; padding-top: calc(3 * var(--pas)
    plutôt que de sortir de la boîte ; un blanc qui ouvre ou ferme un morceau, un point pâle. */
 table.tableau td.fichier { font-family: Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
 table.tableau td.fichier .blanc { color: var(--discret); opacity: 0.4; }
-/* La première colonne, celle du nom, garde la largeur d'un nom (`min-width`) : un tableau serré ne la réduit pas à
-   quelques lettres, un nom ne s'y casse pas. */
-table.tableau td:first-child { min-width: 14ch; }
 .tableau-defile { max-height: 50vh; overflow: auto; }
 
 

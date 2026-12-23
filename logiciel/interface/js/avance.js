@@ -2650,10 +2650,12 @@ function dessinerUnTableau(t) {
   // chacun, pour qu'on les voie sans qu'ils prennent une ligne.
   const blancs = (m) => `<span class="blanc">${"·".repeat(m.length)}</span>`;
   const duFichier = (v) => echapper(v).replace(/^ +| +$/g, blancs);
+  // Un mot trop long pour une colonne (un chemin, une empreinte) peut passer à la ligne ; les autres restent entiers.
+  const mots = (v) => String(v).split(/(\S{17,})/).map((m, i) => (i % 2 ? m.match(/.{1,16}/gu).map(echapper).join("<wbr>") : echapper(m))).join("");
   // Ce que dit la cellule (`legendes`) la précède, la cellule en gras.
   const cellule = (x, v, k) => (t.colonnes[k].pastille && x.couleur ? pastilleDeLEtat({ couleur: x.couleur, mots: v })
     : t.colonnes[k].fichier ? duFichier(v)
-    : x.legendes && x.legendes[k] ? `${echapper(x.legendes[k])} : <b>${echapper(v)}</b>` : echapper(v));
+    : x.legendes && x.legendes[k] ? `${echapper(x.legendes[k])} : <b>${mots(v)}</b>` : mots(v));
   // Replié (`replie`), il se montre fermé sous ce qu'il dit, comme un pli de l'écran.
   if (t.replie) return `<details class="relire"><summary>${echapper(t.replie)}</summary>${dessinerUnTableau({ ...t, replie: null })}</details>`;
   return `<table class="tableau">${t.titre ? `<caption>${echapper(t.titre)}</caption>` : ""}
