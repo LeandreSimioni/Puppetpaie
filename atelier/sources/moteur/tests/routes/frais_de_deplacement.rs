@@ -81,6 +81,9 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     assert_eq!((t(&ligne(&restaurant, "repas").unwrap()), n(&restaurant["brut"])), (grandeur("17.85"), n(&sans["brut"])));
     let vue = crate::outils::saisie(&c, le_mois("2026-11"));
     let ecrite = vue["engagements"].as_array().unwrap().iter().flat_map(|e| e["lignes"].as_array().into_iter().flatten()).find(|l| l["rubrique"] == "repas").expect("la ligne du repas");
+    let saisie = reussi(&route(&c, "saisie", json!({"mois": "2026-11"}), "2026-11-02")).clone();
+    let montree = saisie["cartes"].as_array().unwrap().iter().flat_map(|x| x["saisie"]["lignes"].as_array().into_iter().flatten()).find(|l| l["rubrique"] == "repas").expect("le repas de la carte en saisie");
+    assert!(montree["taux"].is_null(), "{}", montree);
     assert_eq!((&ecrite["cases"], &ecrite["dates"][0]["cases"], &ecrite["dates"][1]["cases"]), (&json!([]), &json!(["restaurant"]), &json!(["restaurant"])), "{}", ecrite);
 
     // AU RESTAURANT, LA FACTURE : JOUR PAR JOUR, chaque repas à sa limite (arrêté du 4 septembre 2025, art. 3,

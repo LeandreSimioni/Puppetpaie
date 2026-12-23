@@ -16,10 +16,10 @@
 // le serveur du logiciel sur le poste (moteur/src/interface/http.rs), le relais pose une politique quand le moteur n'en
 // donne pas (il en donne une à ses PDF) ; celle-ci part de celle du site et n'ajoute que ce que la page du logiciel
 // exige : ses scripts et ses attributs `on…` en ligne (`'unsafe-inline'`), ses feuilles de style et ses styles en
-// ligne, ses images (le cachet), ses appels à `/api/…`, ses cadres (les PDF des courriels joués et de l'aperçu du
+// ligne, ses images (le cachet, les vignettes des captures d'un message), ses appels à `/api/…`, ses cadres (les PDF des courriels joués et de l'aperçu du
 // bulletin), et `frame-ancestors 'self'` pour que la page de la démo la tienne dans son cadre
 // (atelier/site/demo/LISEZ-MOI.md dit ce que chacun casse sans lui).
-const POLITIQUE = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+const POLITIQUE = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 
 const DEMO = new URL("./", self.location).pathname;
 

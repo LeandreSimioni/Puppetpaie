@@ -2351,13 +2351,15 @@ pub(crate) fn manque_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data
 // ------------------------------------------------------------------ le montant vise
 
 
-/// Ce qui a change, de l'engagement `avant` a l'engagement `apres` (la saisie que la recherche a ajustee).
-fn ce_qui_a_change(avant: &SaisieCarte, apres: &SaisieCarte, index: RangDansLeMois) -> CeQuiChange {
+/// Ce qui a change, de l'engagement `avant` a l'engagement `apres` (la saisie que la recherche a ajustee, partie de
+/// `depart`) : les lignes dont la recherche a fait varier le taux. Une ligne au tarif de la convention, calculee a son taux
+/// sans varier, garde sa case vide.
+fn ce_qui_a_change(avant: &SaisieCarte, depart: &SaisieCarte, apres: &SaisieCarte, index: RangDansLeMois) -> CeQuiChange {
     let mut lignes = Vec::new();
-    for (rang, (a, b)) in engagement::ligne::RangDeLigne::de_chacun(avant.lignes().iter().zip(apres.lignes().iter())) {
+    for (rang, ((a, d), b)) in engagement::ligne::RangDeLigne::de_chacun(avant.lignes().iter().zip(depart.lignes()).zip(apres.lignes())) {
         let par_unite = |l: &LignePaie| l.taux().and_then(engagement::ligne::TauxDeLigne::par_unite);
         let (ta, tb) = (par_unite(a), par_unite(b));
-        if ta.is_none() && tb.is_none_or(|t| t.est_nul()) {
+        if ta.is_none() && (tb.is_none_or(|t| t.est_nul()) || par_unite(d) == tb) {
             continue; // restee sans taux : rien a ecrire
         }
         if ta != tb {
@@ -2430,17 +2432,12 @@ fn ajuster(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeAjuster)
         return Err(refus(format!("Un montant vise se dit en euros et il est positif (recu : {}).", socle::grandeurs::ecrit::texte::dit(vise))));
     }
     let v = engagement::viser::viser(ctx, compagnie, &data, i, c.ligne, cible, vise).map_err(du_moteur)?;
-    let (avant, apres) = match (i.dans(&data.engagements), i.dans(&v.saisie.engagements)) {
-        (Some(a), Some(b)) => (a, b),
+    let (avant, depart_de_la_visee, apres) = match (i.dans(&data.engagements), i.dans(&v.depart.engagements), i.dans(&v.saisie.engagements)) {
+        (Some(a), Some(d), Some(b)) => (a, d, b),
         _ => return Err(socle::refus!("{} : l'engagement visé n'a pas de paie calculée.", texte)),
     };
     let atteint = v.atteint.au_centime();
-    let mut change = ce_qui_a_change(avant, apres, i);
-    // Une ligne visee seule change seule : une autre ligne au tarif de la convention, que la visee calcule a son taux,
-    // garde sa case vide.
-    if let Some(k) = c.ligne {
-        change.lignes.retain(|l| l.rang == k);
-    }
+    let change = ce_qui_a_change(avant, depart_de_la_visee, apres, i);
     // Le taux qu'il faudrait : chaque ligne qui change, puis le salaire du mois s'il change.
     let mut faut: Vec<String> = change
         .lignes
@@ -3372,7 +3369,8 @@ impl MoisARappeler {
     }
 }
 
-/// LE TAUX HORAIRE D'UNE MAJORATION D'HEURES, TEL QUE LA ROUTE LE REND (`LigneRendue::majoration`), sous la colonne
+/// LE TAUX D'UNE LIGNE DONT IL N'EST PAS UNE CASE, TEL QUE LA ROUTE LE REND (`LigneRendue::taux_ecrit`) : le bareme d'une
+/// indemnite kilometrique (`taux` seul), ou le taux horaire d'une majoration d'heures, sous la colonne
 /// `colonne` (le rang de colonne de `Cle::Majore`, celui que les cles des lignes disent) : le taux qu'elle majore, ecrit,
 /// qui n'est pas une case (`taux`, « 15,00 € », apres son mot, `mot` : « de » ; `None` : il se choisit, ou il ne se lit
 /// pas, `manque` le dit), et la case qui le choisit quand il se choisit (`case`, `engagement::ligne::taux_a_choisir`) ;

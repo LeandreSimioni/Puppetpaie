@@ -137,7 +137,7 @@ lisent au-dessus du type, dans le code.
 | sorte d'une carte de l'écran d'un mois | `SorteDeCarte` | `engagement/src/stock.rs` |
 | mois à relire, que porte à part le refus d'un geste qui désigne ce que l'écran du mois montrait et que le mois n'a plus tel quel | `engagement::stock::MoisARelire` | `engagement/src/stock.rs` |
 | carte d'un mois qui ne se lit pas, dont la ligne refuse, ou dont la modification ne se lit pas | `engagement::stock::CarteRefusee` | `engagement/src/stock.rs` |
-| carte telle qu'elle est écrite, la seule qu'un écran montre | `engagement::stock::CarteMontree` | `engagement/src/stock.rs` |
+| carte telle qu'elle est écrite, que l'écran d'un mois montre | `engagement::stock::CarteMontree` | `engagement/src/stock.rs` |
 | carte à refaire | `engagement::stock::ARefaire` | `engagement/src/stock.rs` |
 | case perdue d'une carte, et le mois où elle se ressaisit | `engagement::stock::CasePerdue` | `engagement/src/stock.rs` |
 | ce qu'une forme lue en partie a perdu | `socle::forme::Perdu` | `socle/src/forme.rs` |

@@ -82,6 +82,9 @@ pub enum RefusVisee {
 /// Le meilleur essai : la saisie aux taux trouves, ses paies, le montant atteint, le facteur applique aux salaires et le
 /// nombre d'essais.
 pub struct Visee {
+    /// La saisie d'ou part la recherche, ses lignes au tarif de la convention : ce que `saisie` y change est ce que la visee
+    /// fait varier. Une case vide au tarif, que la visee ne touche pas, reste vide.
+    pub depart: VueDuMois,
     pub saisie: VueDuMois,
     pub paies: Vec<Paie>,
     pub atteint: Montant,
@@ -444,7 +447,7 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
     for tour in 1..=TOURS {
         let (d, paies, atteint) = essai(facteur)?;
         if meilleur.as_ref().is_none_or(|m| rang_essai(atteint) < rang_essai(m.atteint)) {
-            meilleur = Some(Visee { saisie: d, paies, atteint, facteur, tours: tour });
+            meilleur = Some(Visee { depart: data.clone(), saisie: d, paies, atteint, facteur, tours: tour });
         }
         if atteint == vise || atteint <= Montant::ZERO {
             break;

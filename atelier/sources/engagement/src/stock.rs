@@ -1154,6 +1154,12 @@ impl Objet {
         Ok(Some(v))
     }
 
+    /// La vue de `mois` (`vue`), avec la validation de l'engagement.
+    fn vue_validee(&self, mois: Mois, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>) -> R<Option<Carte>> {
+        let valide = self.brut.valide.as_ref().map(|x| crate::saisie::Validee { le: Some(x.le.clone()), paie_ecrite: None });
+        Ok(self.vue(mois, catalogues)?.map(|v| Carte { valide, ..v }))
+    }
+
     /// LES RAPPELS DE SALAIRE QUI CORRIGENT `mois` ET SONT VERSES AVANT `verse` (`ligne::RappelDeSalaire`) : les lignes de
     /// rappel que les cartes des mois d'entre les deux disent pour lui, dans l'ordre de ces mois et de leurs lignes. Le
     /// rappel verse en `verse` se cotise sur la paie de `mois` qui les compte deja (`etats::rappels_verses`). Seules
@@ -1966,11 +1972,8 @@ impl Stock {
             let refus = match self.touche(i, mois) {
                 Touche::Non => continue,
                 Touche::Refuse(e) => e,
-                Touche::Oui => match (AdresseDeLaCarte::de_l_engagement(o, mois), o.vue(mois, &self.catalogues)) {
-                    (Ok(a), Ok(Some(mut v))) if !self.doublons.contains(&a.engagement) => {
-                        if let Some(x) = &o.brut.valide {
-                            v.valide = Some(crate::saisie::Validee { le: Some(x.le.clone()), paie_ecrite: None });
-                        }
+                Touche::Oui => match (AdresseDeLaCarte::de_l_engagement(o, mois), o.vue_validee(mois, &self.catalogues)) {
+                    (Ok(a), Ok(Some(v))) if !self.doublons.contains(&a.engagement) => {
                         cartes.push(v);
                         lu.objets.push(o.clone());
                         lu.adresses.push(a);
@@ -2743,7 +2746,7 @@ fn poser_sur(o: &mut Objet, mois: Mois, saisie: &Carte, le: Option<Jour>, lu: &d
     figer_les_metiers(&mut o.brut_mut().saisie, &avant, lu)
 }
 
-/// LA CARTE TELLE QU'ELLE EST ECRITE, la seule qu'un ecran montre : elle ne se fabrique qu'ici, en la lisant (son
+/// LA CARTE TELLE QU'ELLE EST ECRITE, la seule que les routes `saisie` et `apercu` montrent : elle ne se fabrique qu'ici, en la lisant (son
 /// engagement, son versement, ou le brouillon de l'un d'eux), et rien ne la change ensuite. Ce que le calcul prend pour une
 /// case vide se dit a cote d'elle, jamais dedans : la case montree est la case ecrite.
 #[derive(Debug, Clone)]
@@ -2761,7 +2764,7 @@ impl CarteMontree {
     /// (rendu aussi) ; sinon ce que l'engagement dit du mois (`Objet::vue`) ; `None` : il ne le touche pas. `qui` : le
     /// salarie qu'un refus nomme.
     pub fn de_l_engagement(o: &Objet, mois: Mois, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, qui: &str) -> R<Option<(CarteMontree, Option<crate::carte::Brouillon>)>> {
-        let Some(ecrite) = o.vue(mois, catalogues)? else { return Ok(None) };
+        let Some(ecrite) = o.vue_validee(mois, catalogues)? else { return Ok(None) };
         Ok(Some(match Self::sous_le_brouillon(o, mois, &ecrite, qui)? {
             Some((carte, b)) => (carte, Some(b)),
             None => (CarteMontree(ecrite), None),
