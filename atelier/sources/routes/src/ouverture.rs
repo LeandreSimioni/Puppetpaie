@@ -125,6 +125,7 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("jeter_changements", "Annuler les changements"),
     ("rester", "Rester"),
     ("revenir_a", "Revenir à"),
+    ("enregistrer_et_revenir", "Enregistrer et revenir"),
     ("rester_ici", "Rester ici"),
     ("a_remplir_ici", "À remplir :"),
     ("enregistre", "Enregistré"),

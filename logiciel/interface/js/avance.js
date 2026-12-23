@@ -2332,11 +2332,13 @@ function retenirLEcran(bloc, o) {
     bloc, depart: o.change ? null : casesDuBloc(bloc), change: o.change || null, seul: o.seul || null,
     enregistrer: o.enregistrer, jeter: o.jeter || null, quandChange: o.quandChange || null,
   });
+  poserLeRetour();
 }
 
 /** Oublie l'écran de `bloc` : ce qu'il porte vient d'être écrit, ou abandonné d'un geste (« Annuler »). */
 function oublierLEcran(bloc) {
   ECRANS_RETENUS = ECRANS_RETENUS.filter((e) => e.bloc !== bloc);
+  poserLeRetour();
 }
 
 /** L'écran de `bloc` porte une saisie qui n'est pas enregistrée. */
@@ -2348,7 +2350,11 @@ function ecranModifie(bloc) {
 // Chaque frappe dans un écran retenu lui dit s'il a changé (la mention « modifié » d'une fiche, son « Annuler »).
 ["input", "change"].forEach((type) => document.addEventListener(type, (ev) => {
   ECRANS_RETENUS.filter((e) => e.quandChange && e.bloc.contains(ev.target)).forEach((e) => e.quandChange(aChange(e)));
+  poserLeRetour();
 }));
+
+/** Une saisie de l'écran attend qu'on l'enregistre (un écran qui s'enregistre seul n'attend rien). */
+const saisieEnAttente = () => ECRANS_RETENUS.some((e) => aChange(e) && !(e.seul && e.seul()));
 
 /** LA BOÎTE DES CHANGEMENTS NON ENREGISTRÉS, la même pour tout écran retenu : « enregistrer », « jeter », ou « rester » (son
  *  bouton, ou un clic à côté). La boîte ouverte dessous (celle de l'ouverture) est mise de côté, et revient sauf
@@ -2442,14 +2448,15 @@ function proposerLeFichier(f) {
 /** QUITTER LES ÉCRANS RETENUS (ceux de `dans` : la page entière, ou une boîte qui se ferme) : rien à demander pour un
  *  écran qui n'est plus à l'écran, où l'on n'a rien changé ou où l'on est revenu à ce qui était ; pour chacun des autres,
  *  la boîte des changements non enregistrés (`demanderSiEnregistrer`) : enregistrer, jeter (l'écran se reprend tel
- *  qu'il est enregistré), ou rester. Rend `true` si l'on peut partir. */
-async function quitterLEcran(dans = document) {
+ *  qu'il est enregistré), ou rester. `dit` : ce que le geste a déjà dit (« Enregistrer et revenir »), rien ne se demande. Rend `true` si l'on
+ *  peut partir. */
+async function quitterLEcran(dans = document, dit = null) {
   ECRANS_RETENUS = ECRANS_RETENUS.filter((e) => e.bloc.isConnected);
   for (const e of ECRANS_RETENUS.filter((x) => dans.contains(x.bloc))) {
     if (!aChange(e)) continue;
     // Un écran qui s'enregistre seul (`seul`) ne demande que s'il refuse : on peut alors jeter, ou rester.
     const seul = !!(e.seul && e.seul());
-    let choix = seul ? "enregistrer" : await demanderSiEnregistrer();
+    let choix = seul ? "enregistrer" : dit || await demanderSiEnregistrer();
     if (choix === "rester") return false;
     let fait = choix === "enregistrer" && await e.enregistrer();
     if (seul && !fait) {

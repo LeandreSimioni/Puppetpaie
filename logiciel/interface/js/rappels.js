@@ -60,7 +60,8 @@ async function allerAuManque(champ, onglet, nom, cle, partie, lien) {
     const sous = document.querySelector(`.sous-onglets button[data-fiche="${fiche}"]`);
     if (sous && !sous.classList.contains("actif")) sous.click();
   }
-  poserLeRetour(null);
+  if (RETOUR) RETOUR.laCase = null;
+  poserLeRetour();
   if (!champ) return;
   const trouver = () => document.querySelector(`#config-formulaire .case[data-cle="${CSS.escape(champ)}"]`);
   // La fiche arrive par sa route (`fiche`), aussi longue qu'elle soit à répondre : on attend que la case soit posée.
@@ -74,7 +75,8 @@ async function allerAuManque(champ, onglet, nom, cle, partie, lien) {
   const x = (dans || caseDuManque).querySelector("[data-case]");
   const c = (x && zoneDeLaCase(x)) || caseDuManque;
   const libelle = caseDuManque.querySelector(".case-libelle");
-  poserLeRetour(libelle && libelle.firstChild && libelle.firstChild.textContent.trim());
+  if (RETOUR) RETOUR.laCase = libelle && libelle.firstChild && libelle.firstChild.textContent.trim();
+  poserLeRetour();
   // Une case peut être dans un tiroir d'un tiroir : tous s'ouvrent.
   for (let d = c.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
   // Une case étalée dans la grille de sa fiche n'a pas de cadre à elle : son premier champ qui se voit.
@@ -92,7 +94,8 @@ document.addEventListener("click", (e) => {
 /* LE RETOUR : parti par un lien remplir une case ailleurs, on revient d'un clic là d'où l'on vient, tel qu'on l'a laissé
  * (l'onglet, la fiche, la boîte ouverte et ce qu'on y avait saisi, l'endroit de la page). La barre prend la place du bandeau
  * tant qu'on n'est pas revenu ; la croix la referme et laisse où l'on est, comme un clic sur un onglet. Un lien suivi depuis
- * la page où l'on est arrivé garde le premier départ. `{ nom, vue, fiche, cle, defile, boite, ecrit }`, ou `null`. */
+ * la page où l'on est arrivé garde le premier départ. `{ nom, vue, fiche, cle, defile, boite,
+ * laCase, ecrit }`, ou `null`. */
 let RETOUR = null;
 
 function prendreLeRetour(lien) {
@@ -103,7 +106,7 @@ function prendreLeRetour(lien) {
   const onglet = document.querySelector(".onglets button.actif");
   const vue = onglet.dataset.vue;
   RETOUR = {
-    nom: nomDuDepart(lien, enBoite, onglet), vue, ecrit: false, boite: null, defile: document.querySelector("main").scrollTop,
+    nom: nomDuDepart(lien, enBoite, onglet), vue, laCase: null, ecrit: false, boite: null, defile: document.querySelector("main").scrollTop,
     fiche: vue === "configuration" ? FICHE_ACTIVE : null, cle: vue === "configuration" ? CLE_ACTIVE : null,
   };
   if (enBoite) {
@@ -127,15 +130,18 @@ function nomDuDepart(lien, enBoite, onglet) {
   return (sous || onglet).textContent.trim();
 }
 
-/** Dessiner la barre : le bouton qui revient, ce qu'on est venu remplir (`case`, ou rien), puis « Enregistré ». */
-function poserLeRetour(laCase) {
+/** Dessiner la barre : le bouton dit ce qu'il fait, « Enregistrer et revenir » dès qu'une saisie attend, « Revenir à… »
+ *  sinon ; puis ce qu'on est venu remplir, ou « Enregistré ». */
+function poserLeRetour() {
   const barre = document.getElementById("retour");
   barre.hidden = !RETOUR;
   if (!RETOUR) return;
-  barre.classList.toggle("fait", RETOUR.ecrit);
-  barre.querySelector("[data-revenir]").innerHTML = `‹ <span class="retour-mot">${echapper(motDe("revenir_a"))} </span>« ${echapper(RETOUR.nom)} »`;
-  barre.querySelector(".retour-dit").innerHTML = RETOUR.ecrit ? `<b>${echapper(motDe("enregistre"))}</b>`
-    : laCase ? `<span class="retour-mot">${echapper(motDe("a_remplir_ici"))} </span><b>${echapper(laCase)}</b>` : "";
+  const attend = saisieEnAttente(), fait = RETOUR.ecrit && !attend;
+  barre.classList.toggle("fait", fait);
+  barre.querySelector("[data-revenir]").innerHTML = attend ? `‹ ${echapper(motDe("enregistrer_et_revenir"))}`
+    : `‹ <span class="retour-mot">${echapper(motDe("revenir_a"))} </span>« ${echapper(RETOUR.nom)} »`;
+  barre.querySelector(".retour-dit").innerHTML = fait ? `<b>${echapper(motDe("enregistre"))}</b>`
+    : RETOUR.laCase ? `<span class="retour-mot">${echapper(motDe("a_remplir_ici"))} </span><b>${echapper(RETOUR.laCase)}</b>` : "";
   const croix = barre.querySelector("[data-rester]");
   croix.title = motDe("rester_ici");
   croix.setAttribute("aria-label", motDe("rester_ici"));
@@ -145,24 +151,24 @@ function poserLeRetour(laCase) {
 function direEnregistreAuRetour(route) {
   if (!RETOUR || !CATALOGUE[route] || !nomsDesPages().has(CATALOGUE[route].ecran)) return;
   RETOUR.ecrit = true;
-  poserLeRetour(null);
+  poserLeRetour();
 }
 
 /** Rester où l'on est : la boîte mise de côté se referme pour de bon, avec celles qu'elle recouvrait. */
 function lacherLeRetour() {
   const r = RETOUR;
   RETOUR = null;
-  poserLeRetour(null);
+  poserLeRetour();
   if (!r || !r.boite) return;
   r.boite();
   while (!document.getElementById("voile").classList.contains("cachee")) fermerBoite();
 }
 
 async function revenir() {
-  if (!RETOUR || !(await quitterLEcran())) return;
+  if (!RETOUR || !(await quitterLEcran(document, "enregistrer"))) return;
   const r = RETOUR;
   RETOUR = null;
-  poserLeRetour(null);
+  poserLeRetour();
   if (r.vue !== "configuration") {
     document.querySelector(`.onglets button[data-vue="${r.vue}"]`).click();
     await attendre(() => !document.getElementById(`vue-${r.vue}`).classList.contains("cachee"), 5000);
