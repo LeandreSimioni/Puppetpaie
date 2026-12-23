@@ -97,7 +97,7 @@ le moteur ni l'installation, et les incidents ne partent pas) et `frame-src 'sel
 est refusé ; `blob:` montre un PDF que le logiciel « ouvre ») :
 
 ```
-default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self' https://filet.puppetpaie.fr; frame-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://filet.puppetpaie.fr; frame-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 ```
 
 - `worker-src` n'est pas nécessaire : il retombe sur `script-src 'self'`.
@@ -114,7 +114,7 @@ default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inli
 Les pages que le relais fabrique ne portent pas les en-têtes du serveur : le relais leur pose sa propre politique
 (`relais.js`), sauf quand le moteur en donne une (ses PDF), comme le serveur du logiciel sur le poste. Elle ajoute à
 celle du site ce que la page du logiciel exige : ses scripts et attributs `on…` en ligne (`'unsafe-inline'`), ses
-feuilles de style (`style-src 'self'`) et ses styles en ligne, ses images (`img-src 'self'` : le cachet), ses appels
+feuilles de style (`style-src 'self'`) et ses styles en ligne, ses images (`img-src 'self'` : le cachet ; `data:` : les vignettes des captures de « Un problème, une idée ? »), ses appels
 (`connect-src 'self'`), ses cadres (`frame-src 'self'` : les PDF des courriels joués et de l'aperçu du bulletin), et
 `frame-ancestors 'self'` ; chacun casse quelque chose quand on le retire.
 

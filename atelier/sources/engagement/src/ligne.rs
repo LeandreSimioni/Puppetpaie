@@ -1122,10 +1122,6 @@ pub struct Marques {
     pub dans_le_brut: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none", with = "texte_option")]
     pub taux_saisi: Option<MontantUnitaire>,
-    /// La quantite saisie d'une ligne de frais dont des jours, coupes a leur limite, se paient sur une ligne a eux
-    /// (`crate::frais_au_dela`) : la ligne de la paie n'en garde que celle de ses jours restants.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub quantite_saisie: Option<QuantiteDeLigne>,
     /// CE QUE LA LIGNE DIT D'ELLE-MEME, une aide pour la remplir (son taux au tarif de la convention, la limite
     /// d'exoneration, ce qui entre dans le brut, la case qui l'eviterait), et sa reference quand elle en a une (la
     /// journee a l'etranger, `crate::REFERENCE_JOURNEE_A_L_ETRANGER`) : l'aide de la ligne, pas un avertissement.

@@ -2743,6 +2743,59 @@ fn poser_sur(o: &mut Objet, mois: Mois, saisie: &Carte, le: Option<Jour>, lu: &d
     figer_les_metiers(&mut o.brut_mut().saisie, &avant, lu)
 }
 
+/// LA CARTE TELLE QU'ELLE EST ECRITE, la seule qu'un ecran montre : elle ne se fabrique qu'ici, en la lisant (son
+/// engagement, son versement, ou le brouillon de l'un d'eux), et rien ne la change ensuite. Ce que le calcul prend pour une
+/// case vide se dit a cote d'elle, jamais dedans : la case montree est la case ecrite.
+#[derive(Debug, Clone)]
+pub struct CarteMontree(Carte);
+
+impl std::ops::Deref for CarteMontree {
+    type Target = Carte;
+    fn deref(&self) -> &Carte {
+        &self.0
+    }
+}
+
+impl CarteMontree {
+    /// Celle que l'ecran de `mois` montre pour l'engagement `o` : valide et modifie, son brouillon de ce mois, a sa place
+    /// (rendu aussi) ; sinon ce que l'engagement dit du mois (`Objet::vue`) ; `None` : il ne le touche pas. `qui` : le
+    /// salarie qu'un refus nomme.
+    pub fn de_l_engagement(o: &Objet, mois: Mois, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, qui: &str) -> R<Option<(CarteMontree, Option<crate::carte::Brouillon>)>> {
+        let Some(ecrite) = o.vue(mois, catalogues)? else { return Ok(None) };
+        Ok(Some(match Self::sous_le_brouillon(o, mois, &ecrite, qui)? {
+            Some((carte, b)) => (carte, Some(b)),
+            None => (CarteMontree(ecrite), None),
+        }))
+    }
+
+    /// Le brouillon de `mois` de l'engagement valide `o`, et la carte qu'il montre a la place de `ecrite` ; `None` : il n'en
+    /// a pas. L'avenant du mois se deduit des termes dates de l'engagement ecrit (`Objet::vue`) : le brouillon ne le porte
+    /// pas ; ses cles portees (la ligne du metier cree, la place de l'engagement) ne s'ecrivent pas (`en_forme`) : la carte
+    /// changee reste celle de son engagement, quel que soit le debut qu'elle dit.
+    pub fn sous_le_brouillon(o: &Objet, mois: Mois, ecrite: &Carte, qui: &str) -> R<Option<(CarteMontree, crate::carte::Brouillon)>> {
+        let Some(m) = o.brut.brouillon.as_ref().filter(|m| m.mois == mois && o.est_valide()) else { return Ok(None) };
+        let b = crate::carte::Brouillon::de_la_carte(&m.carte, qui)?;
+        let carte = Carte {
+            date_modification: ecrite.date_modification.clone(),
+            avant: ecrite.avant.clone(),
+            metier_cree: ecrite.metier_cree.clone(),
+            place: ecrite.place,
+            ..en_forme(&b.en_carte())?
+        };
+        Ok(Some((CarteMontree(carte), b)))
+    }
+
+    /// Celle que l'ecran de `mois` montre pour le versement `v` : valide et modifie, son brouillon de ce mois, a sa place
+    /// (rendu aussi), avec la validation de la carte ecrite ; sinon sa carte.
+    pub fn du_versement(v: &crate::etats::CarteDeVersement, mois: Mois, qui: &str) -> R<(CarteMontree, Option<crate::carte::Brouillon>)> {
+        let Some(m) = v.versement.brouillon.as_ref().filter(|m| m.mois == mois && v.versement.valide.is_some()) else {
+            return Ok((CarteMontree(v.carte.clone()), None));
+        };
+        let b = crate::carte::Brouillon::de_la_carte(&m.carte, qui)?;
+        Ok((CarteMontree(Carte { valide: v.carte.valide.clone(), ..b.en_carte() }), Some(b)))
+    }
+}
+
 /// CE QU'UNE CARTE ECRIT, DANS LA FORME ECRITE : ni ce que le moteur tient seul ni ce qu'il deduit ; sa nature, toujours.
 /// Une carte ecrite deux fois a l'identique s'ecrit donc de meme, et sa relecture ne voit aucun changement.
 /// L'apercu lit chaque carte dans cette forme aussi.

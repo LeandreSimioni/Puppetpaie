@@ -1667,7 +1667,7 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
     let mots = match forme {
         engagement::ligne::FormeSaisie::Mention => ["", "", ""],
         // Ses heures, puis son pourcentage, « % », et « de » le taux horaire que la route ecrit apres lui
-        // (`routes::mois::MajorationRendue`) : « [10] % de 10,00 € ».
+        // (`routes::mois::TauxEcrit`) : « [10] % de 10,00 € ».
         engagement::ligne::FormeSaisie::MajorationDHeures => ["", "", "%"],
         engagement::ligne::FormeSaisie::Pourcentage => ["€", "à", "%"],
         // Ses kilometres seuls, « km » apres eux (Leandre, 01/12/2026 : « Km est écrit à côté comme € ») : le moteur en

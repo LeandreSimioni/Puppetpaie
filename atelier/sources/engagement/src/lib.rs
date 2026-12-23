@@ -1534,7 +1534,7 @@ pub(crate) fn engagements(
         let nat = valide.nature().proprietes().map_err(|m| m.reformuler(|p| format!("{} : {}", qui, p)))?;
         let termes = Termes::de(&valide, carte.taux_cachet, defaut_taux);
         let tarifee;
-        let carte = match if nat.mensuelle() { None } else { lignes_au_tarif(ctx, carte.lignes(), mois_dit)? } {
+        let carte = match lignes_au_tarif(ctx, carte.lignes(), mois_dit)? {
             Some(lignes) => {
                 tarifee = saisie::Carte { lignes: Some(lignes), ..carte.clone() };
                 &tarifee
@@ -1867,7 +1867,7 @@ pub fn jour_du_tarif(dates: &[DateDeLigne], mois: Mois) -> Jour {
     }
 }
 
-/// Les lignes d'un engagement au cachet dont la rubrique a un tarif de la convention (`tarif_conventionnel`) et qui ne
+/// Les lignes d'un engagement dont la rubrique a un tarif de la convention (`tarif_conventionnel`) et qui ne
 /// disent pas leur taux le prennent, au jour de son tarif (`jour_du_tarif`). Le bareme ne se lit que pour une telle
 /// ligne.
 pub(crate) fn lignes_au_tarif(ctx: &Contexte, lignes: &[LignePaie], mois: Mois) -> R<Option<Vec<LignePaie>>> {
@@ -1923,7 +1923,7 @@ pub fn avec_ses_marques(ctx: &Contexte, p: &calcul::Paie, carte: &saisie::Carte,
     Ok(p)
 }
 
-/// Les engagements au cachet d'une saisie de mois, leurs lignes au tarif de la convention (`lignes_au_tarif`).
+/// Les engagements d'une saisie de mois, leurs lignes au tarif de la convention (`lignes_au_tarif`).
 #[cfg(feature = "ecran")]
 pub(crate) fn saisie_au_tarif(ctx: &Contexte, data: &mut saisie::VueDuMois) -> R<()> {
     for e in data.engagements.iter_mut() {
@@ -1934,13 +1934,10 @@ pub(crate) fn saisie_au_tarif(ctx: &Contexte, data: &mut saisie::VueDuMois) -> R
     Ok(())
 }
 
-/// Les lignes de la carte `e` du mois `mois` au tarif de la convention (`lignes_au_tarif`), quand elle est au cachet ;
+/// Les lignes de la carte `e` du mois `mois` au tarif de la convention (`lignes_au_tarif`) ;
 /// `None` : rien n'y change.
 #[cfg(feature = "ecran")]
 pub(crate) fn carte_au_tarif(ctx: &Contexte, e: &saisie::Carte, mois: Mois) -> R<Option<Vec<LignePaie>>> {
-    if e.nature_lue()?.mensuelle() {
-        return Ok(None);
-    }
     lignes_au_tarif(ctx, e.lignes(), mois)
 }
 
@@ -3100,7 +3097,6 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                     ));
                     let au_taux = unites_de(&restent).filter(|q| !q.est_nul());
                     let mut coupes = coupes.into_iter();
-                    l.marques.quantite_saisie = l.quantite;
                     match au_taux {
                         Some(q) => {
                             l.quantite = Some(ligne::QuantiteDeLigne::Unites(q));

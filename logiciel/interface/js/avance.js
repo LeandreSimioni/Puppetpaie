@@ -1291,10 +1291,11 @@ function lignesDePaie(lignes, choixDe, o) {
       if (nombres.length === 1) return ["", mot(r.mots[2], " apres-seul")];
       return k === 0 ? ["", mot(r.mots[0])] : [mot(r.mots[1]), mot(r.mots[2])];
     };
-    // Le taux horaire qu'une majoration d'heures majore n'est pas une case : la route l'écrit (`majoration.taux`, après
-    // son mot, `majoration.mot`), sous la colonne qu'elle dit (`majoration.colonne`), et rend la case qui le choisit
-    // quand il se choisit (`majoration.case` : sa clé, ses choix, sa valeur).
-    const maj = rendue && rendue.majoration;
+    // Le taux qu'une ligne prend sans qu'il soit une case à elle (l'heure qu'une majoration majore, le barème d'une
+    // indemnité kilométrique) : la route l'écrit (`taux_ecrit.taux`, après son mot, `taux_ecrit.mot`), sous la colonne
+    // qu'elle dit (`taux_ecrit.colonne`), et rend la case qui le choisit quand il se choisit (`taux_ecrit.case` : sa clé,
+    // ses choix, sa valeur).
+    const maj = rendue && rendue.taux_ecrit;
     const majoration = (col) => {
       if (!maj || col.colonne !== maj.colonne) return "";
       const m = maj.case;
@@ -1342,7 +1343,8 @@ function lignesDePaie(lignes, choixDe, o) {
       const aide = r && r.aides_des_choix[c.cle] ? ` title="${echapper(r.aides_des_choix[c.cle])}"` : "";
       const [avant, apres] = mots(c.cle);
       const saisie = `<label class="colonne${manque(c) ? " requise" : ""}"${aide}><span class="colonne-libelle">${echapper(c.libelle)}</span>${avant}${marque(caseDeForme(c.forme, v, {
-        cle: c.cle, unite: r ? r.quantite : null, choix: choix[c.cle], mois: siennes.length > 1 ? o.mois : null, salarie: o.salarie }))}${apres}${etoileDeLaCase(manque(c))}</label>`;
+        cle: c.cle, unite: r ? r.quantite : null, choix: choix[c.cle], mois: siennes.length > 1 ? o.mois : null, salarie: o.salarie,
+        prerempli: c.cle === "taux" && rendue ? rendue.taux_pris : null }))}${apres}${etoileDeLaCase(manque(c))}</label>`;
       // La case de la majoration garde sa largeur, ce que la route écrit la suit (« [10] % de 10,00 € »).
       return ecrit ? `<span class="colonne colonne-majoree">${saisie}${ecrit}</span>` : saisie;
     };

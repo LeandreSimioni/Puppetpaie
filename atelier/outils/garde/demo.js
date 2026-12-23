@@ -31,7 +31,7 @@ const SORTES = {
   ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json", ".png": "image/png",
   ".woff2": "font/woff2", ".gz": "application/octet-stream",
 };
-const CSP_DE_LA_DEMO = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self' https://filet.puppetpaie.fr; frame-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const CSP_DE_LA_DEMO = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://filet.puppetpaie.fr; frame-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 // Le temps que la démo se télécharge, se déballe et démarre (7 s dans le nuage, le 17/12/2026), puis celui de chaque
 // geste : au-delà, elle est en panne.
 const DEMARRAGE_MS = 60000;

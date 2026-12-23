@@ -129,6 +129,10 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
 
     // En tournée hors de Paris : le repas en grand déplacement à 21,40 sans case ; la nuitée à 56,80, 13,48 au-delà.
     let tournee = paie(&[("repas", &[]), ("nuitee", &[])]);
+    // Le tarif de la convention, qu'une case de taux vide laisse prendre, se dit à côté d'elle. Validée et rouverte, la
+    // carte se montre telle qu'elle est écrite : ses cases de taux restent vides.
+    let pris = |p: &Value| [1, 2].map(|i| p["carte"]["lignes"][i]["taux_pris"].clone());
+    assert_eq!(pris(&tournee["ouverte"]), [json!("17.85"), json!("70.28")], "{}", tournee["ouverte"]["carte"]);
     assert!(ligne(&tournee, "repas_au_dela").is_none());
     assert_eq!(t(&ligne(&tournee, "nuitee").unwrap()), grandeur("56.8"));
     assert_eq!(n(&ligne(&tournee, "nuitee_au_dela").expect("la part de la nuitée au-delà")["montant"]), grandeur("26.96"));
@@ -221,7 +225,9 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     reussi(&valider_la_carte(&c, le_mois("2026-11"), "FULLER", "2026-11-02"));
     let charge = json!({"mois": "2026-11", "engagement": carte.borrow()["ecrite"], "details": [0, 1, 2]});
     let validee = reussi(&route(&c, "apercu", charge, "2026-11-02"))["paies"][0].clone();
+    assert_eq!(pris(&validee), pris(&en_saisie["ouverte"]));
     for (i, colonnes) in [(1, 1), (2, 3)] {
+        assert!(validee["saisie"]["lignes"][i]["rubrique"].is_string() && validee["saisie"]["lignes"][i]["taux"].is_null(), "{}", validee["saisie"]);
         let par_jour = |p: &Value| p["carte"]["lignes"][i]["par_jour"]["tetes"].clone();
         assert_eq!(par_jour(&validee).as_array().map(Vec::len), Some(colonnes), "{}", validee["carte"]["lignes"][i]);
         assert_eq!(par_jour(&validee), par_jour(&en_saisie["ouverte"]));
@@ -358,6 +364,8 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     let p = paie_ecrite(&c, "2026-11", "FULLER", None)["paie"].clone();
     assert_eq!(m(&ligne(&p, "indemnite_kilometrique").expect("l'indemnité de novembre")["montant"]), grandeur("1908"), "{}", p);
     assert_eq!(m(&p["brut"]), grandeur("300"), "{}", p);
+    let ouverte = crate::outils::carte_ouverte(&c, "2026-11", "FULLER", "2026-11-02");
+    assert_eq!(ouverte["carte"]["lignes"][1]["taux_ecrit"]["taux"], "0,636\u{a0}€", "{}", ouverte["carte"]);
 
     // Une paie validee garde ce qu'elle a paye : sa fiche qui change (une voiture 100 % electrique, 0,763 € le km) la
     // relit sans changer son indemnite.

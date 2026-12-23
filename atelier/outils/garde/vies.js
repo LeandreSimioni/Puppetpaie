@@ -121,9 +121,9 @@ async function vivre(modele, g) {
 
   const modifier = async (mois, quoi) => {
     const s = await geste("saisie", { mois });
-    const cartes = (s && s.saisie && s.saisie.engagements) || [];
+    const cartes = (s && s.cartes) || [];
     if (!cartes.length) return;
-    const n = Math.floor(h() * cartes.length), carte = cartes[n], a = s.adresses[n];
+    const carte = un(cartes), a = carte.engagement;
     const lignes = lignesDe(a);
     const premiere = lignes[0];
     let change;
@@ -132,7 +132,7 @@ async function vivre(modele, g) {
       change = { case: "lignes", valeur: lignes };
     } else if (quoi === "frais") {
       const dates = ((premiere && premiere.dates) || []).slice(0, 2);
-      lignes.push({ rubrique: un(["nuitee", "repas"]), quantite: { unites: dates.length || 1 }, taux: un([20, 80, 150]), lieu: null, dates: dates.length ? dates : [jourDe(mois, 20)], planning: [] });
+      lignes.push({ rubrique: un(["nuitee", "repas"]), quantite: { unites: dates.length || 1 }, taux: un([null, 20, 80, 150]), lieu: null, dates: dates.length ? dates : [jourDe(mois, 20)], planning: [] });
       change = { case: "lignes", valeur: lignes };
     } else if (quoi === "jours" && premiere) {
       const dates = [...(premiere.dates || [])];
@@ -146,7 +146,7 @@ async function vivre(modele, g) {
       change = un([{ case: "motif_rupture", valeur: "031" }, { case: "debut", valeur: jourDe(mois, 1 + Math.floor(h() * 9)) }, { case: "date_modification", valeur: jourDe(mois, 22) }]);
     }
     if (await geste("enregistrer-saisie", { mois, carte: { ecrite: a }, changements: [change] })) {
-      await geste(carte.valide ? "modifier-engagement" : "valider-engagement", { mois, engagement: a, ...(carte.valide && { confirme: true, jour: null }) });
+      await geste(carte.validee ? "modifier-engagement" : "valider-engagement", { mois, engagement: a, ...(carte.validee && { confirme: true, jour: null }) });
     }
   };
 

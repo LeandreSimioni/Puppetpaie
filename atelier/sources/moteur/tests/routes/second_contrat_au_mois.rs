@@ -100,4 +100,13 @@ fn les_primes_d_un_cdi_ecrit_avant_se_lisent_en_lignes() {
     assert!(primes[0]["libelle"].as_str().unwrap().starts_with("Prime de fin d'année"), "{}", ouverte);
     let montant = |l: &serde_json::Value| crate::outils::grandeur::<socle::grandeurs::Montant>(l["montant"].as_str().unwrap());
     assert_eq!((montant(primes[0]), montant(primes[1])), (crate::outils::grandeur("150"), crate::outils::grandeur("20")), "{}", ouverte);
+
+    // Un repas sans taux prend, sur une carte au mois comme sur un cachet, le tarif de la convention : le calcul paie ce
+    // que la carte montre.
+    let repas = json!([{"rubrique": "repas", "quantite": {"unites": 1}, "taux": null, "cases": ["restaurant"], "lieu": null, "dates": ["2026-01-12"], "planning": []}]);
+    reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-01", "carte": ecrite(), "changements": [{"case": "lignes", "valeur": repas}]}), "2026-01-05"));
+    let montree = crate::outils::carte_ouverte(&c, "2026-01", "SVOBODA", "2026-01-05")["carte"]["lignes"][0].clone();
+    let payee = crate::outils::paie_calculee(&c, "2026-01", "SVOBODA", "2026-01-05");
+    let payee = payee["remuneration"].as_array().unwrap().iter().find(|l| l["code"] == "repas").unwrap_or_else(|| panic!("le repas : {}", payee));
+    assert_eq!((&montree["montant"], &montree["taux_pris"]), (&payee["montant"], &payee["montant"]), "{}", montree);
 }

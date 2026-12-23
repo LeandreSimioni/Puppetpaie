@@ -116,7 +116,7 @@ fn ligne_ajustable(catalogues: &Catalogues, ligne: &LignePaie, mois: Mois) -> so
 }
 
 /// LES LIGNES QUI SE VISENT SEULES, de la carte `e` du mois `mois` : ses lignes de salaire qui ont une quantite et un
-/// taux, celui que la carte dit ou, pour une carte au cachet, le tarif de la convention (`carte_au_tarif`, comme la visee
+/// taux, celui que la carte dit ou le tarif de la convention (`carte_au_tarif`, comme la visee
 /// le pose). L'apercu le dit de chaque ligne (`se_vise`), la visee d'une ligne refuse les autres : une seule regle.
 pub fn lignes_qui_se_visent(ctx: &Contexte, e: &Carte, mois: Mois) -> socle::echec::R<Vec<RangDeLigne>> {
     let lignes = match crate::carte_au_tarif(ctx, e, mois)? {
