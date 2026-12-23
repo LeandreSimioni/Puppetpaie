@@ -9,9 +9,10 @@
 //! processus, une coupure) le laisse sur le disque : la fenêtre suivante sur le même port le trouve. Si le système a
 //! démarré depuis son dernier battement, le poste s'est éteint ou a redémarré la fenêtre ouverte, ce que la personne a
 //! voulu : le témoin se lève sans rien dire (`la_precedente`). Sinon, c'est un incident « fermeture inattendue », noté dans la compagnie
-//! qui était ouverte (dès le lancement si elle est encore là, sinon dans la première qui s'ouvre : un incident ne part
-//! que d'une compagnie, `routes::filet`). Le témoin dit ce qu'on en sait : la version, la durée de la séance (jusqu'à la
-//! dernière minute où elle vivait), la dernière panique (son endroit, son message) et les dernières actions du fil
+//! qui était ouverte (dès le lancement si elle est encore là, et il part aussitôt, sans qu'elle s'ouvre : c'est peut-être
+//! elle qui ferme la fenêtre ; sinon dans la première qui s'ouvre : un incident ne part que d'une compagnie,
+//! `routes::filet`). Le témoin dit ce qu'on en sait : la version, la durée de la séance (jusqu'à la
+//! dernière minute où elle vivait), la dernière panique (son endroit, son message), les routes qui se faisaient (`pendant`) et les dernières actions du fil
 //! (`diagnostic::fil`, celles que tout incident joint), prises au plus une fois par minute (`tenir`). L'incident passe la
 //! frontière et le caviardage comme tout incident (`incidents::noter`) ; rien ne s'en dit à l'écran.
 
@@ -49,6 +50,9 @@ struct Temoin {
     compagnie: Option<PathBuf>,
     panique: Option<Panique>,
     gestes: Vec<String>,
+    /// Les routes qui se faisaient, chacune par son nom ; absent d'un témoin posé par une version d'avant.
+    #[serde(default)]
+    en_cours: Vec<String>,
 }
 
 /// UNE PANIQUE DE LA SEANCE : quand, son endroit (« calcul.rs:614 ») et son message.
@@ -101,8 +105,9 @@ fn ecrire(chemin: &Path, t: &Temoin) -> R<()> {
 
 /// AU LANCEMENT DE LA FENETRE (`dossier` : le sien sur le poste ; `port` : celui de sa page) : le témoin d'une séance
 /// d'avant dit qu'elle ne s'est pas fermée ; elle se note tout de suite dans sa compagnie si elle est encore là
-/// (`noter_la_precedente`), sinon dans la première qui s'ouvre. Puis le témoin de cette séance se pose.
-pub fn ouvrir(dossier: &Path, port: u16) -> R<()> {
+/// (`noter_la_precedente`), sinon dans la première qui s'ouvre. Puis le témoin de cette séance se pose. Rend la compagnie
+/// où elle vient de se noter : son incident peut partir.
+pub fn ouvrir(dossier: &Path, port: u16) -> R<Option<PathBuf>> {
     let chemin = temoin_de(dossier, port);
     let precedente = match chemin.is_file() {
         false => None,
@@ -113,15 +118,15 @@ pub fn ouvrir(dossier: &Path, port: u16) -> R<()> {
         Some(Precedente { temoin: TemoinLu::Illisible(_), .. }) | None => None,
     };
     let t = maintenant_ms();
-    let temoin = Temoin { debut_ms: t, vu_ms: t, version: crate::incidents::version(), compagnie: None, panique: None, gestes: Vec::new() };
+    let temoin = Temoin { debut_ms: t, vu_ms: t, version: crate::incidents::version(), compagnie: None, panique: None, gestes: Vec::new(), en_cours: Vec::new() };
     std::fs::create_dir_all(dossier).map_err(|e| socle::echec::du_disque(dossier, &e))?;
     ecrire(&chemin, &temoin)?;
     if SEANCE.set(Seance { chemin, temoin: Mutex::new(temoin), precedente: Mutex::new(precedente) }).is_err() {
         return Err(socle::echec::refus("Une seconde fenêtre s'ouvre dans le même processus : son témoin ne se pose pas."));
     }
     match ouverte {
-        Some(racine) => noter_la_precedente(&racine),
-        None => Ok(()),
+        Some(racine) => noter_la_precedente(&racine).map(|()| Some(racine)),
+        None => Ok(None),
     }
 }
 
@@ -209,6 +214,37 @@ pub fn tenir(compagnie: Option<&Path>) -> R<()> {
     ecrire(&s.chemin, &t)
 }
 
+/// LE TEMPS D'UNE ROUTE, le témoin la nomme : une fenêtre qui s'arrête au milieu dit laquelle. Un témoin qui ne s'écrit pas
+/// n'arrête pas la route : l'échec va au fil d'erreur du processus. Hors d'une fenêtre, rien.
+#[must_use = "la route n'est nommée que le temps que cette valeur vit"]
+pub fn pendant(route: &str) -> RouteEnCours {
+    let nom = route.to_string();
+    if let Some(s) = SEANCE.get() {
+        let t = {
+            let mut t = tenu(&s.temoin);
+            t.en_cours.push(nom.clone());
+            t.clone()
+        };
+        if let Err(e) = ecrire(&s.chemin, &t) {
+            eprintln!("Le témoin de la séance ne s'écrit pas : {}", e.phrase);
+        }
+    }
+    RouteEnCours(nom)
+}
+
+/// UNE ROUTE QUI SE FAIT (`pendant`) : le témoin l'oublie quand elle finit. Il s'écrit à la route suivante.
+pub struct RouteEnCours(String);
+
+impl Drop for RouteEnCours {
+    fn drop(&mut self) {
+        let Some(s) = SEANCE.get() else { return };
+        let mut t = tenu(&s.temoin);
+        if let Some(i) = t.en_cours.iter().position(|r| *r == self.0) {
+            t.en_cours.remove(i);
+        }
+    }
+}
+
 /// UNE PANIQUE, d'où qu'elle vienne (`diagnostic::installer`) : elle s'écrit dans le témoin avant que la fenêtre se
 /// ferme, et la fenêtre suivante la dit si celle-ci ne s'est pas fermée proprement. Une panique rattrapée (une route
 /// tombée, déjà notée par sa route) ne fait rien de plus : la fenêtre se ferme ensuite par son chemin, et le témoin part.
@@ -246,6 +282,8 @@ enum FermetureDite {
         duree: String,
         derniere_panique: Option<PaniqueDite>,
         gestes: Vec<String>,
+        /// Les routes commencées en dernier, dont l'une ne finissait peut-être pas.
+        en_cours: Vec<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         redemarrage_illisible: Option<String>,
     },
@@ -282,6 +320,7 @@ pub fn noter_la_precedente(racine: &Path) -> R<()> {
                 duree: dite(t.vu_ms.saturating_sub(t.debut_ms)),
                 derniere_panique: t.panique.as_ref().map(|pa| PaniqueDite { ou: pa.ou.clone(), message: pa.message.clone(), apres: dite(pa.quand_ms.saturating_sub(t.debut_ms)) }),
                 gestes: t.gestes.clone(),
+                en_cours: t.en_cours.clone(),
                 redemarrage_illisible,
             },
         ),

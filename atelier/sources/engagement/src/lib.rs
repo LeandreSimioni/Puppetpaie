@@ -3821,6 +3821,7 @@ pub fn vue_requise(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<saisi
 /// carte validee, sa paie ecrite deja relue, qui ne se recalcule pas : elle entre telle quelle dans le calcul des cartes
 /// qui la suivent, et rien ne s'y ajoute ; vide, chaque carte se calcule.
 pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, lecture: LectureDesCartes<'_>, relues: &[Option<calcul::Paie>]) -> R<Saisie> {
+    socle::pile::place("le chargement d'un mois")?;
     let relue = |i: usize| relues.get(i).and_then(Option::as_ref);
     // Un engagement en saisie se calcule comme sa validation le calculera : ses propres mois d'avant comptent, pour le
     // calcul de sa carte seule (`etats::CommeLeurValidation`, ici et dans `engagements`).

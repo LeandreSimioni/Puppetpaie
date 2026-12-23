@@ -1779,8 +1779,11 @@ fn servir_sur(veille: std::time::Duration, ecouteur: TcpListener, port: u16) -> 
     let f = Fenetre::nouvelle(veille, instance::dossier_local(&installation::base(), port), port).map_err(|e| std::io::Error::other(e.en_lignes()))?;
     // Le témoin de la séance (`compagnie::fermeture`) : celle d'avant, si elle ne s'est pas fermée, devient un incident.
     // Un témoin qui ne se pose pas ne ferme pas la fenêtre : il se dit à son journal.
-    if let Err(e) = compagnie::fermeture::ouvrir(f.dossier_local(), port) {
-        f.ecrire(&format!("Le témoin de la séance ne se pose pas : {}\n", e.phrase));
+    // L'incident part aussitôt, avant qu'une compagnie s'ouvre : c'est peut-être elle qui ferme la fenêtre.
+    match compagnie::fermeture::ouvrir(f.dossier_local(), port) {
+        Ok(None) => {}
+        Ok(Some(racine)) => api::incidents_en_fond(&racine),
+        Err(e) => f.ecrire(&format!("Le témoin de la séance ne se pose pas : {}\n", e.phrase)),
     }
     #[cfg(unix)]
     {
