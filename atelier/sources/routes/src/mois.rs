@@ -6148,11 +6148,10 @@ fn apercu_de(
     // LES CONSEILS DE SAISIE : au plus un par carte, quand l'option de la compagnie est cochee, pour un
     // engagement en saisie seulement. Ils ne vivent qu'ici, dans la vue de l'ecran : ni dans les avertissements de la
     // paie, ni au bulletin, ni a `produire`.
-    if vues.iter().any(Option::is_some) {
-        for (i, (v, c)) in vues.iter_mut().zip(crate::gestes::conseils::de_saisie(ctx, compagnie, &paies)?).enumerate() {
-            if let Some(v) = v.as_mut().filter(|_| !carte(i).is_ok_and(SaisieCarte::est_validee)) {
-                v.conseil = c;
-            }
+    let conseillees: Vec<bool> = vues.iter().enumerate().map(|(i, v)| v.is_some() && !carte(i).is_ok_and(SaisieCarte::est_validee)).collect();
+    for (v, c) in vues.iter_mut().zip(crate::gestes::conseils::de_saisie(ctx, compagnie, &paies, &conseillees)?) {
+        if let Some(v) = v {
+            v.conseil = c;
         }
     }
     for (n, ((i, p), v)) in RangDansLeMois::de_chacun(&paies).zip(vues.iter_mut()).enumerate() {

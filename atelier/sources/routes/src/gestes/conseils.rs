@@ -769,12 +769,14 @@ fn gain_heures(ctx: &Contexte, p: &Paie, seuil: Heures) -> R<Option<GainHeures>>
     Ok(meilleur)
 }
 
-/// Les engagements que nos fichiers declarent, ceux du mois en cours remplaces par les paies de l'ecran ; lus une
-/// fois par apercu, et seulement si une condition en a besoin.
+/// Les engagements que nos fichiers declarent pour les salaries des cartes conseillees, ceux du mois en cours remplaces par
+/// les paies de l'ecran ; lus une fois par apercu, et seulement si une condition en a besoin.
 struct Declares<'a> {
     ctx: &'a Contexte,
     compagnie: &'a VariablesDeLaCompagnie,
     paies: &'a [Paie],
+    /// Les salaries des cartes conseillees : les droits des autres ne se lisent pas.
+    salaries: std::collections::BTreeSet<droit::contexte::IdSalarie>,
     departs: &'a engagement::departs::Departs,
     lus: Option<engagement::cumul::LignesDeclarees>,
 }
@@ -786,7 +788,7 @@ impl<'a> Declares<'a> {
     fn comptees(&mut self) -> R<&[Declare]> {
         let lus = match self.lus.take() {
             Some(l) => l,
-            None => engagement::cumul::Passe::lire(self.ctx, self.compagnie, None, None, self.departs).engagements(Some(self.paies))?,
+            None => engagement::cumul::Passe::lire(self.ctx, self.compagnie, None, Some(self.salaries.clone()), self.departs).engagements(Some(self.paies))?,
         };
         Ok(&self.lus.insert(lus).comptees)
     }
@@ -810,10 +812,11 @@ fn position(ctx: &Contexte, catalogues: &droit::catalogue::Catalogues, cle: &dro
 
 /// LES CONSEILS DE SAISIE : pour chaque paie de l'apercu, le premier conseil (dans l'ordre `ordre_saisie`) qu'un fait
 /// de la saisie appelle, ou rien. Rien du tout quand l'option est decochee. Un permanent (paye au mois), un mois sans
-/// paie, une paie dont le metier ne dit pas l'annexe : rien.
-pub(crate) fn de_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paies: &[Paie]) -> R<Vec<Option<ConseilVu>>> {
+/// paie, une paie dont le metier ne dit pas l'annexe : rien. `conseillees` : au rang de chaque paie, sa carte est en saisie et
+/// se montre ; les autres comptent au mois de leur salarie, et rien ne s'en calcule.
+pub(crate) fn de_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paies: &[Paie], conseillees: &[bool]) -> R<Vec<Option<ConseilVu>>> {
     let mut out = vec![None; paies.len()];
-    if !actifs(&ctx.entreprise) {
+    if !actifs(&ctx.entreprise) || !conseillees.contains(&true) {
         return Ok(out);
     }
     let b = banque()?;
@@ -835,11 +838,12 @@ pub(crate) fn de_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paie
     }
     let heures_cachet = c.heures_par_cachet;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let mut declares = Declares { ctx, compagnie, paies, departs: &departs, lus: None };
+    let salaries = paies.iter().zip(conseillees).filter(|(_, c)| **c).map(|(p, _)| p.salarie.id.clone()).collect();
+    let mut declares = Declares { ctx, compagnie, paies, salaries, departs: &departs, lus: None };
     let mut assurees: HashMap<String, Option<(Heures, String)>> = HashMap::new();
-    for (i, p) in paies.iter().enumerate() {
+    for (i, (p, conseillee)) in paies.iter().zip(conseillees).enumerate() {
         let e = &p.engagement;
-        if e.sans_paie() || e.nat()?.mensuelle() {
+        if !conseillee || e.sans_paie() || e.nat()?.mensuelle() {
             continue;
         }
         let Some(annexe) = annexe_de(p.salarie.metier_de_la_paie()?)? else { continue };
