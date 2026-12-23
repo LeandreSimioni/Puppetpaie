@@ -6151,7 +6151,18 @@ fn apercu_de(
         let id = id(i)?;
         let fermee = rendues.toutes() && montrees.get(n).is_some_and(Option::is_none) && carte(n)?.est_validee();
         fermees.push(if fermee { Some(PaieFermee::de(p, mois)?) } else { None });
-        vues.push(if rendues.rend(id) && !fermee { Some(vue_paie(ctx, p, i, id, vu(n), lignes)?) } else { None });
+        vues.push(if rendues.rend(id) && !fermee {
+            // Relue telle qu'elle est ecrite, une paie validee n'a pas ce que ses lignes disent a l'ecran. Une fiche qui ne
+            // se lit plus ne ferme pas la carte : sa paie est ecrite, elle s'ouvre sans ces aides.
+            let relue = match carte(n)?.est_validee().then(|| engagement::avec_ses_marques(ctx, p, carte(n)?, mois)) {
+                Some(Ok(r)) => Some(r),
+                Some(Err(m)) if m.vient_du_disque() => return Err(m),
+                Some(Err(_)) | None => None,
+            };
+            Some(vue_paie(ctx, match &relue { Some(r) => r, None => p }, i, id, vu(n), lignes)?)
+        } else {
+            None
+        });
     }
     // LES CONSEILS DE SAISIE : au plus un par carte, quand l'option de la compagnie est cochee, pour un
     // engagement en saisie seulement. Ils ne vivent qu'ici, dans la vue de l'ecran : ni dans les avertissements de la
