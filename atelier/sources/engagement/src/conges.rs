@@ -1595,11 +1595,11 @@ pub(crate) fn lignes_du_mois(
     let mut absents = Jours::ZERO;
     let mut sans_remuneration = std::collections::BTreeSet::new();
     for m in &mois_des_periodes {
-        let (l, a, siens, sans) = crate::imprevus::lignes_du_mois(ctx, compagnie, e, mois, m, au)?;
+        let (l, a, siens, sans) = crate::imprevus::lignes_du_mois(ctx, compagnie, e, mois, m, &mois_des_periodes, au)?;
         datees.extend(l.into_iter().map(|l| (m.presence, l)));
         // Un avis de l'arret entier se dit une fois, meme quand l'arret traverse deux periodes.
         for x in a {
-            if !avert.contains(&x) {
+            if !en_periodes || !avert.contains(&x) {
                 avert.push(x);
             }
         }
@@ -1692,11 +1692,12 @@ pub(crate) fn lignes_du_mois(
         // (`atelier/reference/sources/code-du-travail/xml/L3123-5.xml`).
         // Un mois que le contrat coupe la paie a la duree du travail de chaque periode, pour ses jours travailles.
         let jours_du_contrat: Jours = termes.iter().map(|t| t.part.jours).sum();
-        let mut entiere = Montant::ZERO;
-        let mut montant = Montant::ZERO;
+        // Le cumul s'arrondit, pas chaque part : le mois entier se retrouve au centime.
+        let (mut exacte, mut entiere, mut montant) = (Montant::ZERO, Montant::ZERO, Montant::ZERO);
         for (t, m) in termes.iter().zip(&mois_des_periodes) {
             let au_mois = base_conv.prorata(t.quotite, reference).au_centime().fois_taux(pourcentage).au_centime();
-            let sienne = if en_periodes && !jours_du_contrat.est_nul() { au_mois.prorata(t.part.jours, jours_du_contrat).au_centime() } else { au_mois };
+            exacte += if en_periodes && !jours_du_contrat.est_nul() { au_mois.prorata(t.part.jours, jours_du_contrat) } else { au_mois };
+            let sienne = exacte.au_centime() - entiere;
             entiere += sienne;
             montant += m.part_remuneree(sienne, &sans_remuneration)?;
         }
@@ -1742,7 +1743,12 @@ pub(crate) fn lignes_du_mois(
     // --- le solde de tout compte, le mois ou le contrat se termine
     if let Some(f) = e.fin {
         if du_mois.contient(&f) {
-            let (l, a) = crate::solde::solde_de_tout_compte(ctx, compagnie, au, e, &emploi, mois, &lignes)?;
+            // Un mois coupe a ses lignes par periode : son salaire a chaque terme, et ce qui y tombe (`des_periodes`).
+            let deja: Vec<LignePaie> = match en_periodes {
+                true => termes.iter().map(|t| t.ligne_du_mois()).chain(des_periodes.iter().map(|(_, l)| l.clone())).chain(lignes.iter().skip(1).cloned()).collect(),
+                false => lignes.clone(),
+            };
+            let (l, a) = crate::solde::solde_de_tout_compte(ctx, compagnie, au, e, &emploi, mois, &deja)?;
             lignes.extend(l);
             avert.extend(a);
         }

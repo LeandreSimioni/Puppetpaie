@@ -278,6 +278,19 @@ pub struct DuMois {
 }
 
 impl DuMois {
+    /// D'UN MOIS COUPE (`du_mois`, ce que chacune de ses periodes donne), CETTE PERIODE garde le texte le plus favorable au
+    /// mois entier, de la loi ou de la convention garantie en brut : la comparaison (L1226-1) porte sur l'arret, que le
+    /// contrat change pendant lui ou non.
+    pub fn garder_le_plus_favorable(&mut self, du_mois: &[DuMois]) {
+        let loi: Montant = du_mois.iter().map(|d| d.loi).sum();
+        let convention: Montant = du_mois.iter().filter_map(|d| d.convention_brut).sum();
+        if convention >= loi {
+            self.loi = nulle();
+        } else {
+            self.convention_brut = None;
+        }
+    }
+
     /// Les sommes d'un mois, a zero avant son premier arret.
     pub fn vide() -> DuMois {
         DuMois {
@@ -367,10 +380,27 @@ fn retenue(m: &crate::imprevus::MoisDuContrat, taux_horaire: MontantUnitaire, de
     Ok((heures * taux_horaire, heures))
 }
 
+/// Ce que la suite de jours `suite` retire a la periode `m`, et a toutes les `periodes` du mois, chacune a son taux.
+fn retenues_de_la_suite(m: &crate::imprevus::MoisDuContrat, periodes: &[crate::imprevus::MoisDuContrat], suite: &Periode) -> R<(Montant, Montant)> {
+    let (mut sienne, mut tout) = (nulle::<Montant>(), nulle::<Montant>());
+    for p in periodes {
+        let (Some(jours), Some(taux)) = (suite.croise(&p.presence), p.taux_de_l_heure()) else { continue };
+        let retiree = p.heures_d_absence(&jours)? * taux;
+        tout += retiree;
+        if p.presence == m.presence {
+            sienne += retiree;
+        }
+    }
+    Ok((sienne, tout))
+}
+
 /// CE QU'UN ARRET DONNE AU MOIS `mois` D'UN PERMANENT, ajoute a `dm` (les arrets du mois s'additionnent). Refuse quand le
 /// maintien est du et que les indemnites journalieres du mois ne sont pas dites (regle 1 : elles se lisent sur le releve
-/// de la caisse).
-pub fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, imp: &ArretSaisi, nat: &Nature, mois: Mois, m: &crate::imprevus::MoisDuContrat, out: &mut DuMois) -> R<()> {
+/// de la caisse). `m` : le mois, ou l'une des `periodes` d'un mois que le contrat coupe ; les indemnites d'une suite de
+/// jours s'y deduisent alors de la garantie de toute la suite, chaque periode en portant la part de sa garantie : un
+/// samedi et un dimanche sans salaire a garantir n'effacent pas les leurs.
+#[allow(clippy::too_many_arguments)]
+pub fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, imp: &ArretSaisi, nat: &Nature, mois: Mois, m: &crate::imprevus::MoisDuContrat, periodes: &[crate::imprevus::MoisDuContrat], out: &mut DuMois) -> R<()> {
     let qui = crate::conges::qui(ctx, e);
     let Some(dr) = droits(ctx, compagnie, imp, nat)? else { return Ok(()) };
     out.avis.extend(dr.sur_l_anciennete.iter().cloned());
@@ -387,14 +417,19 @@ pub fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::sa
     }
     let Some(arret) = crate::imprevus::absence_d_arret(imp)? else { return Ok(()) };
     let Some(absence) = arret.croise(&m.presence) else { return Ok(()) };
-    let Some(taux_horaire) = m.taux_de_l_heure() else { return Ok(()) };
+    // L'arret dans le mois entier : lui-meme, quand rien ne coupe le mois.
+    let toute = match (periodes.first(), periodes.last()) {
+        (Some(p), Some(d)) => arret.croise(&Periode::du_au(p.presence.debut(), d.presence.fin())?),
+        _ => None,
+    };
+    let Some(toute) = toute else { return Ok(()) };
     let subroge = imp.subrogation == Some(droit::arrets::SubrogationDeLArret::Oui);
     let regles = droit::permanents::regles()?;
     let rij = &regles.indemnites_journalieres;
     let (csg_ded, pas_jours, pas_accident) = (rij.csg_deductible, rij.pas.maladie_jours, rij.pas.accident);
 
     // Les indemnites de la caisse, jour par jour du mois (rang depuis le premier jour d'absence).
-    let ij = match indemnites_des_jours(imp, dr.origine, &arret, &absence)? {
+    let ij = match indemnites_des_jours(imp, dr.origine, &arret, &toute)? {
         Ok(ij) => ij,
         Err(majoree) => return Err(crate::a_finir(refus_des_indemnites(&qui, mois, &arret, majoree))),
     };
@@ -414,7 +449,7 @@ pub fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::sa
     if subroge {
         if let Some(sub) = &imp.periode_de_subrogation {
             for (j, v) in arret.jours().zip(&ij) {
-                if !sub.contient(&j) {
+                if !sub.contient(&j) || !absence.contient(&j) {
                     continue;
                 }
                 if let Some((x, y)) = *v {
@@ -444,6 +479,8 @@ pub fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::sa
         let (mut complement, mut garantie, mut deduit) = (nulle::<Montant>(), nulle::<Montant>(), nulle::<Montant>());
         let mut parts = Vec::new();
         let mut hors_garantie = nulle::<Montant>();
+        // Les indemnites nettes que la periode compte pour une autre (positives), ou qu'une autre compte pour elle.
+        let mut nettes_reportees = nulle::<Montant>();
         let mut heures = Heures::ZERO;
         // Une garantie en net se reconstitue sur le mois, par le calcul de la paie (`au_net`) : les jours de ses suites ne
         // sont maintenus que si le complement net qu'elle y verse est positif (`AuNet::jours`).
@@ -451,9 +488,25 @@ pub fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::sa
         let mut jours_au_net = std::collections::BTreeSet::new();
         // L'absence du mois est d'un seul tenant (`arret.croise`), et ses suites la couvrent jour apres jour (`suites`).
         let mut heures_d_avant = Heures::ZERO;
+        let entieres = suites(&taux, &arret, &toute)?;
         for (s, f) in suites(&taux, &arret, &absence)? {
-            let (x, h) = retenue(m, taux_horaire, absence.debut(), &s, &mut heures_d_avant)?;
-            let (ib, inet) = ij_de(&s);
+            // Une periode sans aucune heure de travail n'a rien a garantir ; ses indemnites, elles, comptent.
+            let (x, h) = match m.taux_de_l_heure() {
+                Some(t) => retenue(m, t, absence.debut(), &s, &mut heures_d_avant)?,
+                None => (nulle(), Heures::ZERO),
+            };
+            let (ib_des_jours, inet) = ij_de(&s);
+            // La suite entiere, dans tout le mois : ses indemnites se partagent comme ce que ses periodes retirent.
+            let (mut ib, mut inet_partagee) = (ib_des_jours, inet);
+            let mut maintenue = x * f > ib;
+            if let Some((entiere, _)) = entieres.iter().find(|(e, _)| m.une_periode && e.contient(&s.debut())) {
+                let (sienne, tout) = retenues_de_la_suite(m, periodes, entiere)?;
+                if !tout.est_nul() {
+                    let (b, n) = ij_de(entiere);
+                    (ib, inet_partagee) = (b.prorata(sienne, tout), n.prorata(sienne, tout));
+                    maintenue = tout * f > b;
+                }
+            }
             parts.push((x, f));
             if f > Coefficient::ZERO {
                 let gs = x * f;
@@ -461,7 +514,7 @@ pub fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::sa
                 deduit += ib;
                 // Les jours d'une suite dont le complement brut est positif sont maintenus (`DuMois::jours_maintenus`) ;
                 // d'un texte en net, ils le sont si le complement net du mois l'est aussi (`au_net`).
-                if gs - ib > nulle() {
+                if maintenue {
                     if en_net {
                         jours_au_net.extend(s.jours());
                     } else {
@@ -469,6 +522,7 @@ pub fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::sa
                     }
                 }
                 complement += (gs - ib).max(nulle());
+                nettes_reportees += inet_partagee - inet;
                 heures += h;
             } else {
                 hors_garantie += inet;
@@ -512,6 +566,7 @@ pub fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::sa
                 a.plafond_net |= r.plafond_net;
                 a.parts.extend(parts);
                 a.ij_nettes_hors_garantie += hors_garantie;
+                a.ij_nettes_hors_bulletin += nettes_reportees;
                 a.complement_brut += if r.base == Base::Brut { complement } else { nulle() };
             }
             Texte::Convention => *out.convention_brut.get_or_insert(nulle()) += complement,

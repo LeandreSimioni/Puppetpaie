@@ -989,7 +989,9 @@ pub fn du_contrat_dans_le_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
 /// remuneration normale par son employeur ») ; chaque jour d'un arret ou le maintien ne verse aucun complement
 /// (`maintien::DuMois::jours_maintenus`, ce que `maintien::ajouter` a verse). Une suspension remuneree (637, L3142-2)
 /// n'en donne aucun (§ 820). Ce que la paie verse d'autre pendant ces jours, `conges::lignes_du_mois` le regarde.
-pub fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, mois: Mois, m: &MoisDuContrat, au: &droit::natures::AuMois) -> R<(Vec<crate::LignePaie>, Vec<Avis>, Jours, std::collections::BTreeSet<Jour>)> {
+///
+/// `m` : le mois, ou celle des `periodes` d'un mois que le contrat coupe ; elle ne porte que ses jours.
+pub fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, mois: Mois, m: &MoisDuContrat, periodes: &[MoisDuContrat], au: &droit::natures::AuMois) -> R<(Vec<crate::LignePaie>, Vec<Avis>, Jours, std::collections::BTreeSet<Jour>)> {
     let qui = crate::conges::qui(ctx, e);
     let (mut lignes, mut avert, mut absents) = (Vec::new(), Vec::new(), Jours::ZERO);
     // Les jours d'absence sans remuneration : ceux des suspensions non remunerees, puis ceux des arrets (`arrets`), dont
@@ -1008,13 +1010,13 @@ pub fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &cr
         .into_iter()
         .flatten()
         .collect();
-    for imp in imprevus {
+    for imp in &imprevus {
         // Une periode du mois ne porte que les imprevus qui la traversent.
-        if m.une_periode && !croise(&imp, &m.presence)? {
+        if m.une_periode && !croise(imp, &m.presence)? {
             continue;
         }
-        let (premier, dernier) = (premier_jour(&imp)?, dernier_jour(&imp)?);
-        let dans_le_mois = absence(&imp)?.and_then(|a| a.croise(&m.presence));
+        let (premier, dernier) = (premier_jour(imp)?, dernier_jour(imp)?);
+        let dans_le_mois = absence(imp)?.and_then(|a| a.croise(&m.presence));
         let jours = match &dans_le_mois {
             Some(absence) => droit::periodes::part_du_mois(absence, m.mois, droit::periodes::RegleDuMoisIncomplet::HoraireReel, m.horaire)?.jours,
             None => Jours::ZERO,
@@ -1040,7 +1042,7 @@ pub fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &cr
             en_mots(heures_du_mois),
             if m.une_periode { "de ces jours-là, retirées au prorata de leur salaire" } else { "du mois, retirées au prorata du salaire du mois" }
         );
-        if let Imprevu::Arret(arret) = &imp {
+        if let Imprevu::Arret(arret) = imp {
             let code = arret.motif;
             let motif = droit::arrets::motif_d_arret(code)?;
             // Le bulletin nomme l'absence d'apres le motif de l'arret (S21.G00.60.001) : sa rubrique est celle du motif
@@ -1071,9 +1073,9 @@ nomme cette absence. Rien n'est calcule.",
                 au_reel
             )));
             if motif.as_ref().is_some_and(|m| m.origine.is_some()) {
-                crate::maintien::ajouter(ctx, compagnie, e, arret, &nat, mois, m, &mut maintien)?;
+                crate::maintien::ajouter(ctx, compagnie, e, arret, &nat, mois, m, periodes, &mut maintien)?;
             }
-        } else if let Imprevu::Suspension(s) = &imp {
+        } else if let Imprevu::Suspension(s) = imp {
             let motif = verifier_motif_de_suspension(s.motif, &qui)?;
             let libelle = motif.libelle.clone();
             if motif.remunere {
@@ -1102,6 +1104,21 @@ nomme cette absence. Rien n'est calcule.",
                 )));
             }
         }
+    }
+    if m.une_periode && maintien.convention_brut.is_some() {
+        // Le plus favorable des deux textes se juge sur le mois entier, pas periode par periode.
+        let mut du_mois = Vec::new();
+        for p in periodes {
+            let mut sien = crate::maintien::DuMois::vide();
+            for imp in &imprevus {
+                let Imprevu::Arret(arret) = imp else { continue };
+                if droit::arrets::motif_d_arret(arret.motif)?.is_some_and(|x| x.origine.is_some()) {
+                    crate::maintien::ajouter(ctx, compagnie, e, arret, &nat, mois, p, periodes, &mut sien)?;
+                }
+            }
+            du_mois.push(sien);
+        }
+        maintien.garder_le_plus_favorable(&du_mois);
     }
     lignes.extend(crate::maintien::lignes(&maintien, &arrets, mois, au));
     sans_remuneration.extend(arrets.into_iter().filter(|j| !maintien.jours_maintenus.contains(j)));

@@ -175,11 +175,13 @@ pub fn dite_pas_versee(ctx: &Contexte, engagement: &NumeroDEngagement, mois: Moi
     Ok(stock.du_numero(mois, engagement)?.is_some_and(|(_, o)| o.brut.brouillon.as_ref().is_some_and(|b| b.mois == mois && b.pas_verse)))
 }
 
-/// CE QUE VERSENT LES PAIES VALIDEES de l'engagement `o`, mois par mois : lu avant de le modifier, ce que
-/// `garder_les_baisses` compare apres. Une paie qui ne se lit pas n'y est pas.
-pub fn nets_valides(ctx: &Contexte, o: &crate::stock::Objet) -> R<Vec<(Mois, Montant)>> {
+/// CE QUE VERSENT LES PAIES VALIDEES de l'engagement `o`, mois par mois : lu avant de modifier sa carte de `mois`, ce que
+/// `garder_les_baisses` compare apres. Une paie qui ne se lit pas n'y est pas, ni celle d'un mois a venir, que personne n'a
+/// encore versee (une validation ecrit les pages des douze mois suivants) ; celle de la carte elle-meme y est toujours.
+pub fn nets_valides(ctx: &Contexte, o: &crate::stock::Objet, mois: Mois) -> R<Vec<(Mois, Montant)>> {
     let mut out = Vec::new();
-    for m in crate::paies::mois_ecrits(&ctx.racine, o)? {
+    let present = ctx.aujourdhui.mois_civil();
+    for m in crate::paies::mois_ecrits(&ctx.racine, o)?.into_iter().filter(|m| *m <= present || *m == mois) {
         let lue = socle::echec::de_cote(crate::paies::chapitre(&ctx.racine, o, m))?.flatten();
         out.extend(lue.as_ref().and_then(|c| c.ecrite()).map(|p| (m, net_paye_ecrit(p))));
     }
@@ -232,7 +234,8 @@ fn demenager(ctx: &Contexte, engagement: &NumeroDEngagement, de: Mois, vers: Moi
             avait = None;
         } else if let Some(versait) = versait {
             let versait = avait.as_ref().map(|b| b.versait).into_iter().fold(versait, Montant::max);
-            let etait_en = avait.as_ref().and_then(|b| b.etait_en).or(Some(de));
+            // Revenue au mois ou elle etait d'abord, la paie n'a pas change de mois : seule une baisse se demande encore.
+            let etait_en = avait.as_ref().and_then(|b| b.etait_en).or(Some(de)).filter(|m| *m != vers);
             avait = Some(PaieBaissee { engagement: *engagement, mois: vers, versait, etait_en });
         } else {
             avait = None;

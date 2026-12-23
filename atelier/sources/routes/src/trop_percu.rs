@@ -356,10 +356,9 @@ fn des_mois_quittes(ctx: &Contexte, journal: &envois::journal::Journal, mois: Mo
     let mut out = Vec::new();
     for b in notes.into_iter().flat_map(|n| &n.baissees).filter(|b| id.sorte == SorteDeCarte::Engagement && b.engagement == id.engagement && b.mois != mois) {
         let repondu = notes.is_some_and(|n| n.deja_verse(&b.engagement, b.mois).is_some());
-        if repondu || engagement::trop_percu::touche_encore(ctx, &b.engagement, b.mois)? {
-            continue;
-        }
-        if declarations::produire_regularisations::se_corrige_ailleurs(ctx, &journal.departs, b.mois)? {
+        // Ce qui ne se lit pas ne demande rien, et ne ferme pas la carte.
+        let quitte = !repondu && socle::echec::de_cote(engagement::trop_percu::touche_encore(ctx, &b.engagement, b.mois))? == Some(false);
+        if !quitte || socle::echec::de_cote(declarations::produire_regularisations::se_corrige_ailleurs(ctx, &journal.departs, b.mois))? != Some(false) {
             continue;
         }
         let phrase = format!(
