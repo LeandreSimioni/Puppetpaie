@@ -358,6 +358,11 @@ impl GestesDeLaCarte {
     pub(crate) fn validee(&self) -> bool {
         matches!(self, GestesDeLaCarte::Valide { .. } | GestesDeLaCarte::Versement { .. })
     }
+
+    /// Sont-ils ceux d'une carte fermee, validee et sans brouillon du mois ? Ils viennent alors quand on l'ouvre.
+    pub(crate) fn d_une_fermee(&self) -> bool {
+        matches!(self, GestesDeLaCarte::Valide { modifie: None, .. } | GestesDeLaCarte::Versement { modifie: None, .. })
+    }
 }
 
 /// Ce que rend « Valider l'engagement » : l'adresse de la carte ecrite, et la phrase ; et les gestes de la carte

@@ -307,8 +307,8 @@ function carteDEngagement(c, id, ouvertes, dit = {}) {
   return div;
 }
 
-/** Un engagement validé, montré en une ligne tant qu'on ne l'ouvre pas d'un clic (`_ouverte`) : la route `saisie` le
- *  dit fermé (`fermees`), et ne rend de lui que sa validation. */
+/** Un engagement validé, montré en une ligne tant qu'on ne l'ouvre pas d'un clic (`_ouverte`) : la route `saisie` ne
+ *  rend de lui que son adresse. */
 function carteFermee(div) {
   return !!(div._fermee && !div._ouverte);
 }
@@ -321,9 +321,8 @@ function refermerLaCarte(div) {
 }
 
 /** UN ENGAGEMENT VALIDÉ QU'ON OUVRE SE LIT SEUL, avec son `engagement` : ses cases et sa paie entière
- *  (`ROUTES_DES_CARTES.paie` : `saisie`, sa carte ; `brouillon`, modifié entre-temps), et sa ligne ouverte
- *  (`ROUTES_DES_CARTES.ligne`, qui refuse quand le mois ne la montre plus) ; ses gestes restent ceux que la route
- *  `saisie` lui a rendus. Rend faux quand le mois affiché a changé, ou qu'il n'est plus dans le mois. */
+ *  (`ROUTES_DES_CARTES.paie` : `saisie`, sa carte ; `brouillon`, modifié entre-temps), sa ligne ouverte et ses gestes
+ *  (`ROUTES_DES_CARTES.ligne`, qui refuse quand le mois ne la montre plus). Rend faux quand le mois affiché a changé, ou qu'il n'est plus dans le mois. */
 async function lireLaCarteOuverte(div) {
   const mois = MOIS_AFFICHE;
   const engagement = JSON.parse(div.dataset.engagement);
@@ -337,7 +336,7 @@ async function lireLaCarteOuverte(div) {
   if (!carte) return false;
   div._paie = p;
   div._carte = carte;
-  poserLaLigneOuverte(div, l.carte);
+  poserLaCarteRendue(div, l.carte);
   return true;
 }
 
@@ -352,12 +351,10 @@ function dessinerCarte(div) {
   }
 }
 
-/** LA CARTE EST-ELLE VALIDÉE ? Ce que la carte elle-même dit, jamais ses carrés : la carte rendue le dit (`validee`,
- *  `poserLaCarteRendue`), même quand ses états refusent ; avant elle, la route `saisie` la dit fermée (`fermees`) et
- *  validée (sa `valide`). Une carte qui ne se lit pas est fermée sans être validée. */
+/** LA CARTE EST-ELLE VALIDÉE ? Ce que la dernière route qui l'a rendue en dit (`validee`), jamais ses carrés, même quand
+ *  ses états refusent ; une carte neuve ne l'est pas. */
 function carteValidee(div) {
-  if (typeof div._validee === "boolean") return div._validee;
-  return !!div._fermee && !!(div._carte && div._carte.valide);
+  return div._validee === true;
 }
 
 /** L'ÉTAT QUE LA CARTE MONTRE, tel que les routes le disent, jamais par ce qu'elles taisent. Validée (le liseré vert) :
@@ -721,20 +718,19 @@ async function suivreLaCarte(div, r, refermer = false) {
 
 /* ------------------------------------------------ ce que l'aperçu dit de sa paie */
 
-/** Les chevrons d'un contrat sur plusieurs mois (`contrat.chevrons` de l'aperçu : le côté où il déborde du mois, ce
- *  qu'il en dit, et le mois où mène le clic). */
-function chevronsDe(p) {
-  const ch = p && p.contrat && p.contrat.chevrons;
+/** Les chevrons d'un contrat sur plusieurs mois (`ch` : le côté où il déborde du mois, ce qu'il en dit, et le mois où
+ *  mène le clic). */
+function chevronsDe(ch) {
   if (!ch) return "";
   const un = (sens, signe) => (ch[sens] ? `<button type="button" class="chevron-pluri ${sens}" data-vers="${echapper(ch[sens].vers)}"
     title="${echapper(ch[sens].dit)}" aria-label="${echapper(ch[sens].dit)}">${signe}</button>` : "");
   return un("avant", "&#x2039;") + un("apres", "&#x203A;");
 }
 
-/** Pose les chevrons de la paie de `div` à son bord. */
-function poserLesChevrons(div) {
+/** Pose les chevrons `ch` au bord de `div` : ceux de sa ligne fermée, ou de sa paie ouverte. */
+function poserLesChevrons(div, ch) {
   div.querySelectorAll(":scope > .chevron-pluri").forEach((c) => c.remove());
-  div.insertAdjacentHTML("beforeend", chevronsDe(div._paie));
+  div.insertAdjacentHTML("beforeend", chevronsDe(ch));
   div.querySelectorAll(":scope > .chevron-pluri").forEach((b) => {
     b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); allerAuMois(b.dataset.vers); };
   });
@@ -755,7 +751,7 @@ function peindreLeContrat(div) {
 /** Sous les cases : ce que l'aperçu dit du contrat, puis ce qui manque à l'engagement, ou son net, son brut et son coût,
  *  et ce qu'il en dit (`apercu`, la paie de son identité) ; la boîte du montant visé, si elle est ouverte. */
 function peindreLaPaie(div) {
-  poserLesChevrons(div);
+  poserLesChevrons(div, div._paie?.contrat?.chevrons);
   peindreLeContrat(div);
   peindreLesMontants(div);
   peindreLesMontantsDesLignes(div);
@@ -831,14 +827,15 @@ function brancherLeTropPercu(div, cible, liste) {
  *  ne retient rien en cours : la carte se redessine. */
 const onYTape = (div) => div.contains(document.activeElement) && document.activeElement.type !== "checkbox";
 
-/** Ce que l'aperçu rend pour chaque carte : la paie de son identité (une carte jamais écrite n'en a pas). `seule` : la
+/** Ce que l'aperçu rend pour chaque carte ouverte : la paie de son identité (une carte jamais écrite n'en a pas ; celle
+ *  d'une carte fermée est sur sa ligne, `dessinerLaLigne`). `seule` : la
  *  réponse d'une écriture, qui ne rend que la carte écrite ; les autres n'ont pas changé et restent telles qu'elles sont. */
 function poserLesPaies(a, seule = false) {
   document.querySelectorAll("#engagements .engagement").forEach((div) => {
     const p = div.dataset.engagement ? a.paies.find((x) => JSON.stringify(x.engagement) === div.dataset.engagement) : null;
-    if (seule && !p) return;
-    // Ouverte d'un clic, le mois ne rend d'elle que sa ligne (ni `carte` ni `brouillon`) : elle se relit seule.
-    if (!seule && div._ouverte && p && !p.carte && !p.brouillon) { lireLaCarteOuverte(div).then((lue) => { if (lue) dessinerCarte(div); }); return; }
+    if (!p && (seule || carteFermee(div))) return;
+    // Validée et ouverte d'un clic, le mois ne rend pas sa paie : elle se relit seule.
+    if (!p && div._ouverte) { lireLaCarteOuverte(div).then((lue) => { if (lue) dessinerCarte(div); }); return; }
     const avant = div._paie;
     div._paie = p || null;
     // Sa paie rendue, ce que la route disait de ses cases avant elle (`ouvertes`) ne vaut plus : la carte se redessine.
@@ -980,24 +977,24 @@ async function viserLeMontant(div) {
 
 /* ------------------------------------------------ l'état de l'engagement et ses gestes */
 
-/** LA LIGNE D'UN ENGAGEMENT VALIDÉ : quand (ses jours travaillés du mois, `dates_travail`), qui et pour quoi (son
- *  spectacle, ce qu'il paie, `paye_dit`, un contrat repris), au survol son bulletin, son contrat et sa validation, ses
- *  trois carrés, son net payé. Un clic l'ouvre, toutes ses cases modifiables : rien ne s'écrit avant « Modifier
- *  l'engagement ». */
+/** LA LIGNE D'UN ENGAGEMENT VALIDÉ (`_resume`, sa ligne fermée d'`etat-par-engagement`) : quand (ses jours travaillés du
+ *  mois), qui et pour quoi (son spectacle, ce qu'il paie, un contrat repris), au survol son bulletin, son contrat et sa
+ *  validation, ses trois carrés, son net payé. Un clic l'ouvre, toutes ses cases modifiables : rien ne s'écrit avant
+ *  « Modifier l'engagement ». */
 function dessinerLaLigne(div) {
-  // Sa ligne pas encore lue (`etat-par-engagement`), la carte attend : `peindreEtats` la dessine quand elle arrive ;
-  // refusée, la carte dit le refus (`peindreLesEtats`).
+  // Sa ligne pas encore lue, la carte attend : `peindreEtats` la dessine quand elle arrive ; refusée, la carte dit le
+  // refus (`peindreLesEtats`).
   // Validée, elle s'ouvre encore d'un clic : sa carte se lit seule (`ouvrirEnModification`).
-  if (!div._ligne) {
+  if (!div._resume) {
     div.innerHTML = '<div class="e-imprevus"></div><div class="etats"></div>';
     peindreLesEtats(div);
     if (carteValidee(div)) rendreOuvrable(div.querySelector(".etats"), () => ouvrirEnModification(div));
     return;
   }
-  const ligne = div._ligne, p = div._paie;
-  const q = p ? p.quand : null;
-  const pourquoi = [ligne.pour_quoi, p && p.paye_dit, ligne.repris_dit].filter(Boolean).join(" · ");
-  const detail = [p && p.bulletin_dit, ligne.numero_dit, ligne.validee_dit].filter(Boolean).join(" · ");
+  const ligne = div._resume, q = ligne.quand;
+  const copier = { ...DES_FERMEES.copier, charge: { ...DES_FERMEES.copier.charge, engagement: ligne.engagement } };
+  const pourquoi = [ligne.pour_quoi, ligne.paye_dit, ligne.repris_dit].filter(Boolean).join(" · ");
+  const detail = [ligne.bulletin_dit, ligne.numero_dit, ligne.validee_dit].filter(Boolean).join(" · ");
   div.innerHTML = `
     <div class="e-resume">
       <div class="carte-quand"${q && q.titre ? ` title="${echapper(q.titre)}"` : ""}>
@@ -1005,15 +1002,15 @@ function dessinerLaLigne(div) {
       <div class="carte-qui" title="${echapper(detail)}"><span class="carte-nom"><b>${echapper(ligne.nom)}</b></span>
         <span class="discret">${echapper(pourquoi)}</span></div>
       <div class="carte-actes">${bandeauEtats(ligne, false)}</div>
-      <div class="carte-net"${p ? ` title="${echapper(p.net_paye_dit)}"` : ""}>${p ? echapper(netPaye(p.net_paye)) : ""}</div>
-      <span class="carte-modifier"><button class="lien carte-imprevu" title="${echapper(ligne.copier.libelle)}" aria-label="${echapper(ligne.copier.libelle)}">&hellip;</button></span>
+      <div class="carte-net" title="${echapper(DES_FERMEES.net_paye_dit)}">${echapper(netPaye(ligne.net_paye))}</div>
+      <span class="carte-modifier"><button class="lien carte-imprevu" title="${echapper(copier.libelle)}" aria-label="${echapper(copier.libelle)}">&hellip;</button></span>
     </div>
     <div class="e-imprevus"></div>`;
-  poserLesChevrons(div);
+  poserLesChevrons(div, ligne.chevrons);
   const resume = div.querySelector(".e-resume");
-  rendreOuvrable(resume, () => ouvrirEnModification(div), ligne.voir);
+  rendreOuvrable(resume, () => ouvrirEnModification(div), DES_FERMEES.voir);
   const porte = div.querySelector(".carte-imprevu");
-  porte.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); menuDeLaLigne(porte, ligne.copier); };
+  porte.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); menuDeLaLigne(porte, copier); };
   peindreImprevusDesCartes();
 }
 
@@ -1073,8 +1070,10 @@ function poserLaCarteRendue(div, carte) {
 }
 
 /** LA LIGNE OUVERTE D'UNE CARTE, telle qu'`etat-par-engagement` la rend (`validee`, et ses `etats` ou le `refus` de leur
- *  calcul) : elle ne porte pas de gestes ; la carte garde ceux que la route `saisie` lui a rendus. */
+ *  calcul) : la carte garde les gestes que la route `saisie` lui a rendus, et prend ceux que sa ligne porte (une carte
+ *  fermée dont la ligne refuse). */
 function poserLaLigneOuverte(div, ligne) {
+  if (ligne.gestes) div._gestes = ligne.gestes;
   div._validee = ligne.validee;
   div._ligne = ligne.etats || null;
   div._refusDeLaCarte = ligne.refus ? erreurDuRefus(ligne.refus) : null;
@@ -1082,22 +1081,21 @@ function poserLaLigneOuverte(div, ligne) {
 
 /** LES LIGNES DES ENGAGEMENTS DU MOIS (`lu` : `{ lignes }`, par identité d'engagement, ou `{ refus }`), posées sur leurs
  *  cartes écrites : une carte qui change d'état (validée, ou plus) se redessine, une autre ne repeint que son état. Une
- *  ligne ouverte se pose sur sa carte (`sorte`, `poserLaLigneOuverte`) ; aucune ligne ne porte de gestes : la carte
- *  garde ceux que la saisie du mois a rendus. Le mois refusé, la
- *  carte garde ses gestes et dit le refus à la place de ses carrés ; une carte écrite que le mois ne rend plus perd sa
- *  ligne d'avant, et garde ses gestes. Une carte neuve n'a pas d'engagement dans le mois : seules ses propres réponses
- *  la portent. Une carte ouverte d'un clic que le mois ne rend que fermée (validée, rien de changé) reste telle que sa
- *  dernière réponse entière l'a rendue : la ligne fermée ne la porte pas. */
+ *  ligne ouverte se pose sur sa carte (`sorte`, `poserLaLigneOuverte`). Le mois refusé, la carte garde ses gestes et dit
+ *  le refus à la place de ses carrés ; une carte écrite que le mois ne rend plus perd sa ligne d'avant, et garde ses
+ *  gestes. Une carte neuve n'a pas d'engagement dans le mois : seules ses propres réponses la portent. Une carte ouverte
+ *  d'un clic que le mois ne rend que fermée (validée, rien de changé) reste telle que sa dernière réponse entière l'a
+ *  rendue, et retient sa ligne fermée (`_resume`) pour quand elle se réduira. */
 function peindreEtats(lu) {
   document.querySelectorAll("#engagements .engagement").forEach((div) => {
     if (!div.dataset.engagement) return;
     const ligne = lu.lignes ? lu.lignes.get(div.dataset.engagement) : null;
-    if (ligne && div._ouverte && !ligne.sorte) return;
+    div._resume = ligne && !ligne.sorte ? ligne : null;
+    if (div._resume && div._ouverte) return;
     const avant = carteValidee(div);
     if (ligne && ligne.sorte) poserLaLigneOuverte(div, ligne);
-    // Une ligne fermée est celle d'une carte validée, telle quelle ; ses gestes restent ceux que la saisie du mois a
-    // rendus (`gestes`).
-    else if (ligne) { div._ligne = ligne; div._validee = true; div._refusDeLaCarte = null; }
+    // Une ligne fermée est celle d'une carte validée, telle quelle.
+    else if (ligne) { div._ligne = null; div._validee = true; div._refusDeLaCarte = null; }
     else { div._ligne = null; div._refusDeLaCarte = lu.refus || null; }
     const valide = carteValidee(div);
     poserLEtatDeLaCarte(div);
@@ -1207,6 +1205,8 @@ async function reduireLaCarte(div, sansBoite = false) {
     // telle qu'elle est validée, la route l'a effacé) ; la route `saisie` la dirait fermée.
     refermerLaCarte(div);
     dessinerCarte(div);
+    // Ouverte par son brouillon, le mois ne lui a pas rendu sa ligne fermée : il se relit.
+    if (!div._resume) await relireLeMoisAffiche();
     return true;
   } finally {
     div._seReduit = false;
@@ -1381,10 +1381,11 @@ function commeElleEtaitOuverte(div) {
   return { _finOuverte: div._finOuverte, _avance: div._avance, _bulles: div._bulles, _parJour: div._parJour };
 }
 
-/** LES CARTES DU MOIS LU (`saisie`, le mois `pose`) : une par engagement, sa carte et son identité. Quand le mois que
+/** LES CARTES DU MOIS LU (`cartes` de la route `saisie`, le mois `pose`) : une par engagement, dans leur ordre, chacune
+ *  son identité, et ses cases quand elle est ouverte (`saisie`). Quand le mois que
  *  l'écran montrait (`quitte`) se redessine, ses cartes validées modifiées s'y rouvrent comme elles étaient ouvertes,
- *  tant que la route les dit ouvertes (`fermees` : leur brouillon est encore là ; écrit ou effacé par le geste qui fait
- *  relire le mois, elle les dit fermées), et ses cartes neuves ou copiées pas encore écrites (`_proposee`) restent, après
+ *  tant que la route les rend ouvertes (leur brouillon est encore là ; écrit ou effacé par le geste qui fait relire le
+ *  mois, elle les rend fermées), et ses cartes neuves ou copiées pas encore écrites (`_proposee`) restent, après
  *  les autres. Une carte dont l'engagement n'est plus dans le mois (retiré, passé dans un autre mois) ne se rouvre pas. */
 function poserLesCartes(r, quitte, pose) {
   const cible = document.getElementById("engagements");
@@ -1400,15 +1401,16 @@ function poserLesCartes(r, quitte, pose) {
     });
   }
   cible.innerHTML = "";
-  r.saisie.engagements.forEach((e, i) => {
-    const garde = r.adresses[i] && !r.fermees[i] ? gardees.get(JSON.stringify(r.adresses[i])) : null;
-    const div = carteDEngagement(e, r.adresses[i], r.ouvertes[i], { _fermee: r.fermees[i], _aCompleter: r.a_completer[i], _seRevalide: r.se_revalide_en_partant[i], _gestes: r.gestes[i] });
+  r.cartes.forEach((c) => {
+    const garde = c.saisie ? gardees.get(JSON.stringify(c.engagement)) : null;
+    const div = carteDEngagement(c.saisie || {}, c.engagement, c.ouvertes || null, {
+      _fermee: !c.saisie, _validee: c.validee, _aCompleter: c.a_completer || null, _seRevalide: !!c.se_revalide_en_partant, _gestes: c.gestes || null });
     if (garde) {
       Object.assign(div, garde);
       dessinerCarte(div);
     }
     cible.appendChild(div);
-    if (div.dataset.engagement) retenirLaCarte(div);
+    retenirLaCarte(div);
   });
   neuves.forEach((div) => cible.appendChild(div));
 }

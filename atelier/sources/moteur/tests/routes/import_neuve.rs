@@ -397,7 +397,7 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
         std::fs::copy(banc.join("config").join(f), cible).unwrap();
     }
     let decembre = reussi(&route("saisie", json!({"mois": "2026-12"}))).clone();
-    assert_eq!((decembre["importes"].clone(), decembre["ferme_aux_neufs"].clone()), (json!([]), Value::Null));
+    assert_eq!((decembre["importes"].clone(), decembre["ferme_aux_neufs"].clone()), (Value::Null, Value::Null));
     let r = reussi(&route("contrats-en-cours", json!({"mois": "2026-12"}))).clone();
     let c = &r["contrats"][0];
     assert_eq!((c["contrat"]["du"].clone(), c["contrat"]["au"].clone(), c["numero"].clone()), (json!("2026-11-20"), json!("2026-12-03"), json!("FU1.26.01")), "{}", r);
@@ -413,8 +413,8 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
     assert!(a_signer.is_none(), "le contrat repris se fait signer : {:?}", a_signer);
     // Le bulletin de decembre suit le 1/2026 que le bulletin importe imprime : deux bulletins de l'annee n'ont jamais le
     // meme numero.
-    let apercu = reussi(&route("apercu", json!({"mois": "2026-12"}))).clone();
-    assert_eq!(apercu["paies"][0]["bulletin_dit"], json!("bulletin 2/2026"), "{}", apercu["paies"][0]);
+    let etats = reussi(&route("etat-par-engagement", json!({"mois": "2026-12"}))).clone();
+    assert_eq!(etats["engagements"][0]["bulletin_dit"], json!("bulletin 2/2026"), "{}", etats["engagements"][0]);
     let ecrite = reussi(&route("depot-apercu", json!({"quoi": "dsn", "mois": "2026-12"}))).clone();
     let decembre = std::fs::read(ecrite["fichier"].as_str().unwrap()).unwrap();
     let decembre = String::from_utf8_lossy(&decembre);

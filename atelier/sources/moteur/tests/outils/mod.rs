@@ -89,12 +89,9 @@ pub fn paie_ecrite(racine: &Path, mois: &str, salarie: &str, numero: Option<&str
     f["paies"].as_array().into_iter().flatten().find(|e| e["salarie"] == salarie && numero.is_none_or(|n| e["numero"] == n)).map(|e| e["presente"].clone()).unwrap_or(Value::Null)
 }
 
-/// LA CARTE DE `salarie` OUVERTE AU MOIS `mois`, comme d'un clic : l'aperçu du mois nomme sa carte par son adresse
-/// (une carte validée n'y est que sa ligne), l'aperçu de cette carte rend sa paie entière.
+/// LA CARTE DE `salarie` OUVERTE AU MOIS `mois`, comme d'un clic : l'aperçu de cette carte rend sa paie entière.
 pub fn carte_ouverte(racine: &Path, mois: &str, salarie: &str, jour: &str) -> Value {
     let id = serde_json::to_value(adresse(racine, le_mois(mois), salarie, None)).unwrap();
-    let a = route(racine, "apercu", serde_json::json!({"mois": mois}), jour);
-    assert!(reussi(&a)["paies"].as_array().unwrap().iter().any(|p| p["engagement"] == id), "la carte de {} en {} : {}", salarie, mois, a);
     let a = route(racine, "apercu", serde_json::json!({"mois": mois, "engagement": id}), jour);
     reussi(&a)["paies"][0].clone()
 }

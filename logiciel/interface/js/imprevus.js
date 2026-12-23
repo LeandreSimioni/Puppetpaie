@@ -65,10 +65,13 @@ async function dessinerImprevus(mois) {
   peindreImprevusDesCartes();
 }
 
-/** Après une écriture : relire, et refaire l'aperçu — un imprévu change la paie (la ligne retirée, le maintien, les avis). */
+/** Après une écriture : relire, et refaire l'aperçu et les lignes — un imprévu change la paie (la ligne retirée, le
+ *  maintien, les avis). */
 async function rafraichirImprevus() {
   await dessinerImprevus(MOIS_AFFICHE);
-  if (MOIS_AFFICHE) calculerApercu();
+  if (!MOIS_AFFICHE) return;
+  calculerApercu();
+  await dessinerEtatsDesEngagements(MOIS_AFFICHE);
 }
 
 /** La porte (`porte`) : celle de la dernière lecture, sinon une lecture. */

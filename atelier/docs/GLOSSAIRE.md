@@ -436,6 +436,8 @@ lisent au-dessus du type, dans le code.
 | fait de la fin qu'un motif appelle | `droit::permanents::FaitDeRupture` | `droit/src/permanents.rs` |
 | brut d'un mois du salaire de référence d'une indemnité de fin de contrat | `droit::permanents::BrutDuMoisDeReference` | `droit/src/permanents.rs` |
 | carte d'un engagement telle que la route la rend | `routes::mois::CarteRendue` | `routes/src/mois.rs` |
+| carte du mois, telle que la route `saisie` la rend | `routes::mois::CarteDuMois` | `routes/src/mois.rs` |
+| ce que montre une carte ouverte du mois | `routes::mois::CarteOuverte` | `routes/src/mois.rs` |
 | ce qu'une carte montre tant que l'aperçu n'a pas rendu sa paie | `routes::mois::CasesDeLaSaisie` | `routes/src/mois.rs` |
 | ligne de paie d'une carte telle que la route la rend | `routes::mois::LigneRendue` | `routes/src/mois.rs` |
 | mots de la boîte du montant visé, autour de sa case et de la liste de ce qui se vise | `routes::mois::MotsDeLaVisee` | `routes/src/mois.rs` |
@@ -813,6 +815,8 @@ lisent au-dessus du type, dans le code.
 | une carte lue | `routes::etapes::UneCarte` | `routes/src/etapes.rs` |
 | ligne entière d'un engagement, les états de sa carte | `routes::etapes::LigneDePage` | `routes/src/etapes.rs` |
 | ligne fermée d'un engagement validé | `routes::etapes::LigneFermee` | `routes/src/etapes.rs` |
+| ce que toutes les lignes fermées du mois disent de même | `routes::etapes::DesFermees` | `routes/src/etapes.rs` |
+| ce qu'une ligne fermée dit de sa paie | `routes::mois::PaieFermee` | `routes/src/mois.rs` |
 | carré d'une ligne fermée | `routes::etapes::CarreFerme` | `routes/src/etapes.rs` |
 | boîte des DPAE du mois | `routes::etapes::EmbauchesDuMois` | `routes/src/etapes.rs` |
 | embauche dans la boîte des DPAE | `routes::etapes::EmbaucheDeLaBoite` | `routes/src/etapes.rs` |

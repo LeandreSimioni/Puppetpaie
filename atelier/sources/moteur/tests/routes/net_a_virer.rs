@@ -35,7 +35,7 @@ fn le_net_a_virer_est_le_net_apres_impot() {
     assert!(impot > Montant::ZERO, "aucun impot a prelever : {}", fuller);
     let paye = avant - impot;
     assert_eq!(grandeur::<Montant>(fuller["net_paye"].as_str().unwrap()), paye, "{}", fuller);
-    let ligne = a["par_salarie"].as_array().unwrap().iter().find(|g| g["salarie"]["cle"] == "FULLER").unwrap();
+    let ligne = a["par_salarie"].as_array().unwrap().iter().find(|g| g["salarie"] == "FULLER").unwrap();
     assert_eq!(grandeur::<Montant>(ligne["net_paye"].as_str().unwrap()), paye, "{}", ligne);
     // Le net du mois est connu quand celui de chaque paie l'est (une paie pas encore validee n'a pas son prelevement).
     let total: Option<Montant> = paies.iter().map(|p| p["net_paye"].as_str().map(grandeur)).sum();

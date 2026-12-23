@@ -69,7 +69,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire l'état de chaque engagement du mois : ses carrés DPAE, Contrat, Documents.",
         charge: &ChargeEtatParEngagement::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "engagements (une ligne chacun ; un engagement validé qu'on ne modifie pas, sa ligne fermée, ce qu'elle montre : nom, pour_quoi (son spectacle, sinon la nature de son contrat), valide, ses carrés (chacun son nom, son état, sa couleur, sa phrase au survol, ce qui lui reste), repris_dit, numero_dit, validee_dit, voir (ce que fait un clic, l'ouvrir), copier (le geste du « … », qui le copie pour un autre salarié) ; avec engagement, la seule carte qu'on ouvre, ou un engagement en saisie ou modifié, sa ligne entière : en plus, ses carrés avec leur geste (celui des Documents ouvre la boîte de ses seuls documents, envoi-apercu sur son salarié) et leur lien (le geste qui ouvre sa boîte : pieces-parties ; celui des Documents, « Voir le bulletin » : apercu-du-bulletin), versions (sa phrase, et ouvrir : la lecture qui les montre, versions-du-contrat), valide_dit, gestes : ceux de sa carte ouverte, en brouillon retirer, et valider quand rien ne lui manque, validé retirer, imprevu (la porte des imprévus, qu'une carte en brouillon n'a pas : son libelle, et la charge que reçoit la boîte de chacun des choix de porte de la route imprevus, salarie et carte_numero), et dès qu'une case a changé annuler et modifier, à qui l'on ajoute les changements), non_actifs ; une ligne ouverte est une carte (sorte ecrite, engagement, gestes, etats : sa ligne entière) ; avec engagement, phrase et carte seulement : la carte qu'on ouvre, la même que chaque geste d'une carte rend (sorte : retiree, neuve, ecrite ; ecrite : engagement, gestes, toujours, et etats, ou refus à leur place) ; l'écran ne la montre pas : refus) ; un envoi en fond de ce mois en cours se dit « en cours d'envoi » à la place des gestes de son étape",
+        rend: "engagements (une ligne chacun ; un engagement validé qu'on ne modifie pas, sa ligne fermée, tout ce qu'elle montre : nom, pour_quoi (son spectacle, sinon la nature de son contrat), quand (ses jours du mois), paye_dit (ce qu'il paie), net_paye, bulletin_dit, chevrons (avant, apres : le mois voisin où son contrat commence ou se poursuit), ses carrés (chacun son nom, sa couleur, sa phrase au survol, ce qui lui reste), repris_dit, numero_dit, validee_dit ; des_fermees dit une fois ce qu'elles disent toutes : voir (ce que fait un clic, l'ouvrir), net_paye_dit, copier (le geste du « … », qui copie l'engagement pour un autre salarié ; sa charge prend en plus l'engagement de la ligne) ; avec engagement, la seule carte qu'on ouvre, ou un engagement en saisie ou modifié, sa ligne entière : en plus, ses carrés avec leur geste (celui des Documents ouvre la boîte de ses seuls documents, envoi-apercu sur son salarié) et leur lien (le geste qui ouvre sa boîte : pieces-parties ; celui des Documents, « Voir le bulletin » : apercu-du-bulletin), versions (sa phrase, et ouvrir : la lecture qui les montre, versions-du-contrat), valide_dit ; ses gestes viennent de la route saisie, ou d'ici avec engagement ou quand la ligne d'une carte fermée refuse : en brouillon retirer, et valider quand rien ne lui manque, validé retirer, imprevu (la porte des imprévus, qu'une carte en brouillon n'a pas : son libelle, et la charge que reçoit la boîte de chacun des choix de porte de la route imprevus, salarie et carte_numero), et dès qu'une case a changé annuler et modifier, à qui l'on ajoute les changements), non_actifs ; une ligne ouverte est une carte (sorte ecrite, engagement, validee, etats : sa ligne entière) ; avec engagement, phrase et carte seulement : la carte qu'on ouvre, la même que chaque geste d'une carte rend (sorte : retiree, neuve, ecrite ; ecrite : engagement, gestes, toujours, et etats, ou refus à leur place) ; l'écran ne la montre pas : refus) ; un envoi en fond de ce mois en cours se dit « en cours d'envoi » à la place des gestes de son étape",
         refus: &[ILLISIBLE, OPERATION],
         acte: Acte::Lit,
         phrase: 160,
@@ -131,6 +131,8 @@ fn jour() -> R<Jour> {
 struct EtatDuMois {
     mois: Mois,
     etats: R<crate::etapes::LesDeuxEtats>,
+    /// Ce que chaque ligne fermee dit de sa paie, que l'apercu du mois a lu.
+    paies_fermees: crate::mois::PaiesFermees,
     lectures: Vec<(Route, String)>,
 }
 
@@ -274,7 +276,7 @@ impl EtatDuMois {
         let phrase = match &self.etats {
             Ok(etats) => {
                 let envois = crate::envois_en_fond::EnvoisDuMois::de(racine, self.mois);
-                lectures.insert(Route::EtatParEngagement.nom(), ALaPage::Faite(Reponse::de(Route::EtatParEngagement, etats.par_engagement(&envois).and_then(en_json))));
+                lectures.insert(Route::EtatParEngagement.nom(), ALaPage::Faite(Reponse::de(Route::EtatParEngagement, etats.par_engagement(&envois, &self.paies_fermees).and_then(en_json))));
                 lectures.insert(Route::EtatDuMois.nom(), ALaPage::Faite(Reponse::de(Route::EtatDuMois, du_mois(racine, etats, envois).and_then(en_json))));
                 match etats.bilan_garde() {
                     Ok(b) => b.phrase().clone(),
@@ -348,24 +350,41 @@ fn charge_du_mois(mois: Mois) -> R<Charge> {
     socle::forme::lire_texte(&socle::ecriture::json_en_ligne(&ChargeMois { mois }), "La charge d'un mois ne s'écrit pas.")
 }
 
+/// L'APERCU DU MOIS `mois` (`mois::apercu_du_mois`), et ce que ses lignes fermees disent de leur paie : il se calcule une
+/// fois, pour sa piece et pour les lignes. Son refus ne ferme pas les lignes : elles se montrent sans montant.
+fn apercu_et_paies_fermees(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois) -> R<(R<Rendu>, crate::mois::PaiesFermees)> {
+    match crate::mois::apercu_du_mois(ctx, compagnie, mois) {
+        Ok(mut a) => {
+            let fermees = a.prendre_les_fermees();
+            Ok((en_json(a), fermees))
+        }
+        Err(e) if e.vient_du_disque() => Err(e),
+        Err(e) => Ok((Err(e), Vec::new())),
+    }
+}
+
 /// L'ecran de `mois`, lu : ses deux etats (`etapes::les_deux_etats`) et ses lectures (`LECTURES`, puis l'apercu de la
 /// saisie enregistree).
 fn lire_le_mois(o: &Options, ctx: &Contexte, mois: Mois) -> R<EtatDuMois> {
     let charge = charge_du_mois(mois)?;
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    let mut paies_fermees = Vec::new();
     let mut lectures: Vec<(Route, String)> = LECTURES.iter().map(|r| (*r, lecture(o, *r, &charge))).collect();
     // L'APERCU : ce que la page demande des qu'un mois s'affiche (`calculerApercu`), sur la saisie qu'elle vient de lire
     // (la meme charge : le mois), quand le mois a une saisie ; la page ne le redemande que quand on modifie la saisie.
     if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.a_une_saisie(mois)? || !engagement::paies::versements_du_mois(&ctx.racine, mois)?.is_empty() {
-        lectures.push((Route::Apercu, lecture(o, Route::Apercu, &charge)));
+        let (apercu, fermees) = apercu_et_paies_fermees(ctx, compagnie, mois)?;
+        paies_fermees = fermees;
+        lectures.push((Route::Apercu, socle::ecriture::json_en_ligne(&Reponse::de(Route::Apercu, apercu))));
     }
     // Les deux etats se font ici : leur refus reste sur leurs pieces, le mois se lit. De meme quand le fichier des
     // engagements du mois ne se lit pas (`engagement::stock::Stock::fichiers_illisibles`) : la piece des cartes le dit ;
     // seul le disque arrete la lecture.
-    let etats = match crate::etapes::les_deux_etats(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), mois) {
+    let etats = match crate::etapes::les_deux_etats(ctx, compagnie, mois) {
         Err(e) if e.vient_du_disque() => return Err(e),
         autre => autre,
     };
-    Ok(EtatDuMois { mois, etats, lectures })
+    Ok(EtatDuMois { mois, etats, paies_fermees, lectures })
 }
 
 /// L'ouverture, lue : les lectures de la page qui s'ouvre (`LECTURES_OUVERTURE`), telles quelles, et le mois a ouvrir.
@@ -401,7 +420,8 @@ pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
                 None => {
                     let compagnie = engagement::variables::variables_de_la_compagnie(&porte.ctx.lu);
                     let etats = crate::etapes::les_deux_etats(porte.ctx, &compagnie, mois)?;
-                    let par: crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
+                    let (_, paies) = apercu_et_paies_fermees(porte.ctx, &compagnie, mois)?;
+                    let par: crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois), &paies)?;
                     en_json(par)
                 }
             }
