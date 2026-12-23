@@ -211,6 +211,11 @@ impl DateDeLigne {
         DateDeLigne::rangee(JourDeLigne { quantite: q, ..self.ce_qu_il_dit() })
     }
 
+    /// La meme date sans sa quantite.
+    fn sans_la_quantite(&self) -> DateDeLigne {
+        DateDeLigne::rangee(JourDeLigne { quantite: None, ..self.ce_qu_il_dit() })
+    }
+
     /// La meme date sans son detail : ce que la paie et les declarations en voient (`LignePaie::sans_le_detail`). Ses
     /// cases restent : la paie les lit (`crate::amplitude`).
     fn sans_le_detail(&self) -> DateDeLigne {
@@ -2341,6 +2346,27 @@ impl LignePaie {
     pub fn sans_le_detail(&self) -> LignePaie {
         let sans = |x: &[DateDeLigne]| x.iter().map(DateDeLigne::sans_le_detail).collect::<Vec<_>>();
         self.avec_les_jours(sans(self.dates()), sans(self.planning()))
+    }
+
+    /// LA LIGNE RAMENEE AUX HEURES DE LA LIGNE `signee` DU PAPIER, quand elle ne fait qu'en compter plus : des heures de la
+    /// meme rubrique, le meme lieu, les memes jours, chacun au moins aux heures signees. Sinon, elle-meme : moins d'heures,
+    /// un jour de plus se font signer (`etats::carte_ramenee`).
+    pub(crate) fn ramenee_a_ses_heures(&self, signee: &LignePaie) -> LignePaie {
+        let (LignePaie::Unites(l), LignePaie::Unites(s)) = (self, signee) else { return self.clone() };
+        let (Some(QuantiteDeLigne::Heures(a)), Some(QuantiteDeLigne::Heures(b))) = (l.quantite, s.quantite) else { return self.clone() };
+        let sans = |x: &[DateDeLigne]| x.iter().map(DateDeLigne::sans_la_quantite).collect::<Vec<_>>();
+        let memes = l.rubrique == s.rubrique && l.lieu == s.lieu && sans(&l.dates) == sans(&s.dates) && sans(&l.planning) == sans(&s.planning);
+        let par_jour = match (self.quantites_des_jours(Unite::Heure), signee.quantites_des_jours(Unite::Heure)) {
+            (Some(a), Some(b)) => a.iter().zip(&b).all(|(a, b)| match (a, b) {
+                (Some(QuantiteDeLigne::Heures(a)), Some(QuantiteDeLigne::Heures(b))) => a >= b,
+                (a, b) => a == b,
+            }),
+            _ => false,
+        };
+        if !memes || !par_jour || a < b {
+            return self.clone();
+        }
+        LignePaie::Unites(Unites { quantite: s.quantite, dates: s.dates.clone(), planning: s.planning.clone(), ..l.clone() })
     }
 
     /// CHANGE-T-ELLE LE CONTRAT ? Non pour une ligne d'une rubrique que la livraison range hors du contrat

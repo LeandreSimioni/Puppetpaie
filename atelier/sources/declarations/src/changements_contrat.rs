@@ -17,7 +17,8 @@
 //!   40 (§ 2.1.2.4, p. 21-22) : rien a faire ici.
 //!
 //! Une modalite declaree a tort, que la DSN d'un mois suivant corrige avec la paie (`modalites_corrigees`), porte la valeur
-//! JUSTE, datee du premier mois mal declare (§ 2.1.2.5.2, p. 25).
+//! JUSTE, datee du premier mois mal declare (§ 2.1.2.5.2, p. 25) ; un changement en cours de mois que la DSN n'a pas dit, ou
+//! mal date, se declare a son jour, avec la valeur d'avant lui.
 //!
 //! CE QUI A ETE DECLARE SE LIT, IL NE SE RECALCULE PAS (regle 4) : l'ancienne valeur est celle du bloc 40 du meme contrat
 //! dans la DSN du mois le plus recent qui est partie pour lui, ecrit de la paie de ce mois telle que la version de
@@ -426,69 +427,91 @@ mutation (cahier technique DSN, p. 21) : ouvrir la carte de l'engagement, change
 }
 
 /// Une ligne ecrite : sa rubrique et sa valeur.
-type Ligne = (RubriqueDeLaNorme, String);
+pub type Ligne = (RubriqueDeLaNorme, String);
 
-/// UN MOIS DECLARE QUE CETTE DSN CORRIGE, pour un contrat : son bloc 40 tel que la paie declaree l'a ecrit, et tel que la
-/// paie corrigee l'aurait ecrit, chacun avec le bareme de ce mois-la.
-///
-/// Mois déclaré et corrigé depuis : la paie telle que sa DSN l'a déclarée, et telle qu'elle est : ce que la DSN
-/// suivante corrige au bloc 41.
+/// CE QU'UNE PAIE DIT DU CONTRAT, DE PERIODE EN PERIODE : le premier jour de chacune et son bloc 40. Une paie d'un seul
+/// tenant n'en a qu'une, du premier jour de son mois ; une paie que le contrat coupe, une par periode.
+pub type PeriodesDuContrat = Vec<(Jour, Vec<Ligne>)>;
+
+/// UN MOIS DECLARE QUE CETTE DSN CORRIGE, pour un contrat : ce que la paie declaree en disait, et ce que la paie corrigee
+/// en dit, chacune avec le bareme de ce mois-la.
 pub struct MoisCorrige {
     pub mois: Mois,
-    pub avant: Vec<Ligne>,
+    /// Le bloc 40 de la paie corrigee, tel qu'a la fin de son mois.
     pub apres: Vec<Ligne>,
-    /// D'une paie corrigee que le contrat coupe, le premier jour de chaque periode et son bloc 40 ; vide d'un seul tenant.
-    pub periodes: Vec<(Jour, Vec<Ligne>)>,
+    pub declarees: PeriodesDuContrat,
+    pub corrigees: PeriodesDuContrat,
+}
+
+/// LES VALEURS D'UNE MODALITE `r40` au fil des periodes, chacune au premier jour ou elle vaut ; deux periodes de suite a la
+/// meme valeur n'en font qu'une. Une periode dont le bloc 40 ne la dit pas n'y ajoute rien.
+fn serie<'a>(periodes: impl Iterator<Item = &'a (Jour, Vec<Ligne>)>, r40: RubriqueDeLaNorme) -> Vec<(Jour, &'a str)> {
+    let mut out: Vec<(Jour, &str)> = Vec::new();
+    for (jour, bloc) in periodes {
+        let Some(v) = valeur(bloc, r40) else { continue };
+        if !out.last().is_some_and(|(_, d)| d.eq_ignore_ascii_case(v)) {
+            out.push((*jour, v));
+        }
+    }
+    out
 }
 
 impl MoisCorrige {
-    /// LE JOUR OU LA MODALITE `r40`, bien declaree jusque-la, A CHANGE EN COURS DE MOIS : la premiere periode corrigee a la
-    /// valeur declaree `avant`, celle de ce jour ne l'a plus. `None` : la valeur declaree etait fausse des le debut.
-    fn change_le(&self, r40: RubriqueDeLaNorme, avant: &str) -> Option<Jour> {
-        let declaree = |bloc: &[Ligne]| valeur(bloc, r40).is_some_and(|v| v.eq_ignore_ascii_case(avant));
-        self.periodes.first().filter(|(_, b)| declaree(b))?;
-        self.periodes.iter().find(|(_, b)| !declaree(b)).map(|(j, _)| *j)
-    }
-
-    /// LE JOUR DEPUIS LEQUEL LA VALEUR JUSTE VAUT dans une paie que le contrat coupe : le premier de la derniere suite de
-    /// periodes qui la porte. `None` : la paie est d'un seul tenant.
-    fn juste_depuis(&self, r40: RubriqueDeLaNorme, juste: &str) -> Option<Jour> {
-        self.periodes.iter().rev().take_while(|(_, b)| valeur(b, r40).is_some_and(|v| v.eq_ignore_ascii_case(juste))).last().map(|(j, _)| *j)
+    /// La modalite `r40` a-t-elle ete declaree a tort ce mois-la : une valeur, ou le jour d'un changement ? Un mois dont l'un
+    /// des deux cotes ne la dit pas ne se compare pas.
+    fn declaree_a_tort(&self, r40: RubriqueDeLaNorme) -> bool {
+        let (d, c) = (serie(self.declarees.iter(), r40), serie(self.corrigees.iter(), r40));
+        let pareil = d.len() == c.len() && d.iter().zip(&c).enumerate().all(|(i, ((jd, vd), (jc, vc)))| vd.eq_ignore_ascii_case(vc) && (i == 0 || jd == jc));
+        !d.is_empty() && !c.is_empty() && !pareil
     }
 }
 
-/// UNE MODALITE DECLAREE A TORT pour des mois que cette DSN corrige : un bloc 41 par modalite, date du premier mois mal
-/// declare, ou du debut du contrat s'il commence apres. « En cas de déclaration dans une DSN précédente d'une valeur
+/// LES MODALITES DECLAREES A TORT pour des mois que cette DSN corrige, du premier mois mal declare et de ceux qui le suivent
+/// sans interruption.
+///
+/// UNE VALEUR FAUSSE du debut a la fin : un bloc 41, date du premier mois mal declare, ou du debut du contrat s'il commence
+/// apres. « En cas de déclaration dans une DSN précédente d'une valeur
 /// erronée pour une modalité de contrat, la valeur à renseigner dans le bloc " Changements Contrat " doit être celle qui
 /// aurait dû être déclarée et non pas celle qui avait été déclarée précédemment de manière erronée »
 /// (`chapitre-2-principes-de-constitution.txt`, § 2.1.2.5.2, p. 25 ; fiche net-entreprises 2956, un non-cadre declare 02 en
-/// janvier 2024 : 41.001 et 41.028 au 01012024, 41.003 = 04). UN CHANGEMENT EN COURS DE MOIS, connu apres la DSN, n'est pas
-/// une valeur fausse : il se declare « dans la DSN du mois où le service prend connaissance de ces modifications, même si
-/// elles ont eu lieu antérieurement » (meme §), a son jour, avec l'ancienne valeur (`MoisCorrige::change_le`).
+/// janvier 2024 : 41.001 et 41.028 au 01012024, 41.003 = 04).
+///
+/// UN CHANGEMENT EN COURS DE ROUTE, que la DSN ne disait pas ou disait a un autre jour ou a une autre valeur : il se declare
+/// « dans la DSN du mois où le service prend connaissance de ces modifications, même si elles ont eu lieu antérieurement »
+/// (meme §), un bloc par changement, a son jour, avec la valeur juste d'avant lui ; la profondeur de recalcul, le debut du
+/// premier mois mal declare, sur le plus ancien seulement (p. 26).
+///
 /// `mois`, dans l'ordre du calendrier. Seules les modalites que l'engagement dit (`Modalite::saisie`) : lui seul se corrige par une regularisation.
 fn modalites_corrigees(norme: &crate::norme::Norme, mois: &[MoisCorrige]) -> R<Vec<(RubriqueDeLaNorme, Vec<Ligne>)>> {
     let mut blocs = Vec::new();
     for md in MODALITES.iter().filter(|md| md.saisie) {
-        let premier = mois.iter().find_map(|m| {
-            let (avant, apres) = (valeur(&m.avant, md.r40)?, valeur(&m.apres, md.r40)?);
-            (!avant.eq_ignore_ascii_case(apres)).then_some((m, avant, apres))
-        });
-        let Some((m, avant, juste)) = premier else { continue };
-        let change_le = m.change_le(md.r40, avant);
-        let dite = if change_le.is_some() { avant } else { juste };
-        let debut = valeur(&m.apres, DEBUT_CONTRAT)
+        let Some(i) = mois.iter().position(|m| m.declaree_a_tort(md.r40)) else { continue };
+        let premier = &mois[i];
+        let mut fin = i + 1;
+        while mois.get(fin).is_some_and(|m| m.mois == mois[fin - 1].mois.suivant() && m.declaree_a_tort(md.r40)) {
+            fin += 1;
+        }
+        let justes = serie(mois[i..fin].iter().flat_map(|m| m.corrigees.iter()), md.r40);
+        let debut = valeur(&premier.apres, DEBUT_CONTRAT)
             .and_then(ddmmaaaa)
-            .ok_or_else(|| socle::refus!("La correction de {} : la date de debut du contrat (S21.G00.40.001) ne se lit pas.", m.mois.libelle(Graphie::Accentuee)))?;
-        let profondeur = m.mois.premier_jour().max(debut);
-        let date = match change_le.or_else(|| m.juste_depuis(md.r40, juste)) {
-            Some(j) => j,
-            None => profondeur,
+            .ok_or_else(|| socle::refus!("La correction de {} : la date de debut du contrat (S21.G00.40.001) ne se lit pas.", premier.mois.libelle(Graphie::Accentuee)))?;
+        let profondeur = premier.mois.premier_jour().max(debut);
+        // Chaque changement a son jour, avec la valeur d'avant ; aucun : la seule valeur juste, du debut.
+        let dits: Vec<(Jour, &str)> = match justes.as_slice() {
+            [(_, seule)] => vec![(profondeur, *seule)],
+            plusieurs => plusieurs.windows(2).map(|w| (w[1].0, w[0].1)).collect(),
         };
-        let ancienne = match md.liste {
-            Some(relue) => relue(norme, dite)?.to_string(),
-            None => dite.to_string(),
-        };
-        blocs.push((md.r41, vec![(DATE_41, date.jjmmaaaa()), (md.r41, ancienne), (droit::rubrique!("S21.G00.41.028"), profondeur.jjmmaaaa())]));
+        for (n, (date, dite)) in dits.into_iter().enumerate() {
+            let ancienne = match md.liste {
+                Some(relue) => relue(norme, dite)?.to_string(),
+                None => dite.to_string(),
+            };
+            let mut bloc = vec![(DATE_41, date.jjmmaaaa()), (md.r41, ancienne)];
+            if n == 0 {
+                bloc.push((droit::rubrique!("S21.G00.41.028"), profondeur.jjmmaaaa()));
+            }
+            blocs.push((md.r41, bloc));
+        }
     }
     blocs.sort_by_key(|(r, _)| *r);
     Ok(blocs)

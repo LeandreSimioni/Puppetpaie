@@ -714,8 +714,8 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   contrat pas signé. Le contrat est signé (ici, hors du logiciel, ou repris) : un avenant, numéroté après le dernier
   avenant signé, qui compare au dernier papier signé tel qu'il est parti, jamais à une version enregistrée sans envoi
   (`ARefaire::Avenant`, `etats::version_du_papier`). Un avenant parti pas signé, et l'engagement change encore : il se
-  refait sous son numéro et dit tout ce qui change depuis le papier signé ; l'engagement revient à ce que dit le papier
-  signé : rien à signer, et l'avenant n'attend plus. **Une seule décision** le tient, pour chaque engagement :
+  refait sous son numéro et dit tout ce qui change depuis le papier signé ; rien de ce qui a changé ne se fait plus
+  signer : l'avenant n'attend plus. **Une seule décision** le tient, pour chaque engagement :
   `engagement::etats::etat_des_papiers` (le dernier papier signé, le papier qui attend, ce qu'il reste à faire, ou ce
   qui ne se compare pas, dit sur ce contrat seul) ; la boîte, l'étape Contrat, l'horloge, `avenant-apercu`, les gestes
   qui envoient et `contrat-recu` la lisent. Ce qui est parti à signer se lit une fois, à la lecture du journal
@@ -728,6 +728,16 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   logiciel le sache : il pose sa question (`EtatDesPapiers::a_demander`), et aucun geste ne le refait sans la réponse
   « non » (`ChargeSignature::non_signes`) ; les autres papiers du geste partent. Un avenant parti sans numéro ne se
   place pas (`envois::ligne::PieceDuContrat`) : la décision dit sur ce contrat ce qui ne se compare pas (`AFaire::Inconnu`).
+- **Un avenant seulement quand il est nécessaire** (Léandre, 23/12/2026). Une seule règle le dit,
+  `engagement::etats::le_contrat_change`, entre ce que le papier signé a promis et l'engagement. Se fait signer : le
+  métier, une date, un jour de plus ou de moins, moins d'heures, la durée du travail, le salaire ou le cachet, et ce que
+  le contrat avait promis et qu'on baisse ou retire, un repas ou une prime compris (`remuneration_baissee`, le total de
+  chaque rémunération ; code civil, art. 1193). Ne se signe pas : un frais ou une prime en plus (`se_signe_en_l_ajoutant`,
+  `reference/sources/cassation-avenant/`) ; des heures en plus un jour déjà convenu, au même taux
+  (`LignePaie::ramenee_a_ses_heures`) ; un taux ou un salaire qui monte au minimum de la convention ou au SMIC et pas
+  au-delà (`au_minimum` ; code du travail R. 1221-40, second alinéa). La paie, le bulletin et la DSN suivent dans tous
+  les cas. Un avenant qui se fait pour une vraie raison dit tout ce qui a changé ; un avenant qui attendait et qui n'est
+  plus nécessaire n'attend plus (`EtatDesPapiers::n_attend_plus`).
 - **Un contrat rompu n'a pas d'avenant** (code du travail L. 1243-1, `reference/sources/code-du-travail/`) : la rupture
   d'un CDD avant son terme met fin au contrat signé, elle ne le modifie pas. Une saisie qui ne diffère du contrat parti
   que par sa rupture (le motif, la fin et le préavis qu'il appelle, les jours d'après la fin retirés) ne le rend pas à

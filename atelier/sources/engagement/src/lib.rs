@@ -2074,6 +2074,20 @@ static FRAIS_LIMITES: [Limites; 5] = [
     },
 ];
 
+/// LA REMUNERATION DONT CETTE RUBRIQUE EST UNE PART : un frais que sa limite coupe en deux (un repas, sa part au-dela)
+/// et sa part n'en font qu'une, nommee par la part ; tout le reste est la sienne. Baisser la limite ou changer de case ne
+/// change que le partage, pas ce qui est paye (`etats::remuneration_baissee`).
+pub(crate) fn remuneration_ensemble(regle: &RegleDeRubrique) -> RegleDeRubrique {
+    let part = match FRAIS_LIMITES.iter().find(|x| x.rubrique == *regle) {
+        Some(x) => x.au_dela.clone(),
+        None if *regle == JOURNEE_A_L_ETRANGER => JOURNEE_A_L_ETRANGER_AU_DELA,
+        None if *regle == FORFAIT_MOBILITES => FORFAIT_MOBILITES_AU_DELA,
+        None if *regle == ABONNEMENT_TRANSPORT => ABONNEMENT_TRANSPORT_AU_DELA,
+        None => return regle.clone(),
+    };
+    droit::catalogue::Regles::d_avant_les_copies().de(&part)
+}
+
 /// Une limite d'exoneration (`FRAIS_LIMITES`, la journee a l'etranger) est-elle attachee a cette rubrique ? Ses lignes se
 /// saisissent sur la carte d'un contrat paye au mois, aux memes limites que celles de tout salarie (le reste de sa paie
 /// se compose de ses faits).

@@ -1791,7 +1791,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         // L'AVENANT QUI N'ATTEND PLUS (`EtatDesPapiers::n_attend_plus`) : la boite le dit, en une phrase.
         if let Some(d) = papier.and_then(|e| e.n_attend_plus.as_ref()) {
             plus_a_signer.push(format!(
-                "{} : l'{} parti le {} n'est plus à signer, l'engagement est revenu à ce qui est signé.",
+                "{} : l'{} parti le {} n'est plus à signer, rien de ce qui a changé ne demande un avenant.",
                 crate::nom_a_l_ecran(&p.salarie, &p.salarie.id),
                 avenant_dit(d.avenant),
                 d.le.jour().jj_mm()
@@ -2328,7 +2328,7 @@ impl ContratPartiLu {
             .or(de_cette_version.last())
             .map(|p| p.le.jour())
             .ok_or_else(|| engagement::etats::papier_sans_version(siens))?;
-        let mois_effet = engagement::etats::mois_du_changement(&ctx.lu, siens, passee)?.filter(|m| *m > mois_paie);
+        let mois_effet = engagement::etats::mois_du_changement(ctx, compagnie, siens, passee)?.filter(|m| *m > mois_paie);
         let (paies, i, mois_compare) = match mois_effet {
             Some(me) => {
                 let (_d, ps) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, me, None, departs)?;

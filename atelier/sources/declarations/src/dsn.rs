@@ -4052,6 +4052,30 @@ fn brut_declare(d: &crate::versement_declare::VersementDeclare, part: &PartDecla
     Ok(brut)
 }
 
+/// La prevoyance reintegree que la part `part` du versement declare a declaree : le composant 04 (79.001, 79.004) de ses
+/// bases 03 (78.001) dont le premier jour (78.002) est de la part ; elle s'ecrit une fois par periode, sous la base 03 de
+/// l'Urssaf.
+fn prevoyance_declaree(d: &crate::versement_declare::VersementDeclare, part: &PartDeclaree) -> R<Montant> {
+    const CODE_78: RubriqueDeLaNorme = droit::rubrique!("S21.G00.78.001");
+    const DEBUT_78: RubriqueDeLaNorme = droit::rubrique!("S21.G00.78.002");
+    const TYPE_79: RubriqueDeLaNorme = droit::rubrique!("S21.G00.79.001");
+    const MONTANT_79: RubriqueDeLaNorme = droit::rubrique!("S21.G00.79.004");
+    let (mut base_03, mut de_la_part, mut prevoyance) = (false, false, false);
+    let mut somme = Montant::ZERO;
+    for (k, v) in d.blocs(&["78", "79"]) {
+        match *k {
+            CODE_78 => base_03 = v == BaseAssujettie::BruteDeplafonnee.code(),
+            DEBUT_78 => de_la_part = part.porte(v),
+            TYPE_79 => prevoyance = v == TypeDeComposant::PrevoyanceComplementairePatronale.code(),
+            MONTANT_79 if base_03 && de_la_part && prevoyance => {
+                somme += socle::grandeurs::lu::norme::<Montant>(v).ok_or_else(|| crate::versement_declare::illisible(*k, v, &d.dit()))?;
+            }
+            _ => {}
+        }
+    }
+    Ok(somme)
+}
+
 /// Les blocs 78 (78.001, 78.004) et les lignes 81 du versement declare, de ceux de ses blocs 78 dont le premier jour
 /// (78.002, tel qu'il est ecrit) est de la part `part` (`PartDeclaree`).
 fn lignes_declarees(d: &crate::versement_declare::VersementDeclare, part: &PartDeclaree) -> R<(Vec<(BaseAssujettie, Montant)>, Vec<Ligne81>)> {
@@ -4235,7 +4259,9 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
     let stage = p.engagement.nat()?.stage();
     // D'un stagiaire, la base 03 : son 51 porte aussi la gratification exoneree (`brut_du_51`). A zero, il n'a rien
     // declare d'autre (`cotisations`).
-    let brut = if stage { l.base(Assiette::Brut, &b78, &l81)? } else { brut_declare(&r.declare, part)? };
+    // Des autres, le 51 et la prevoyance reintegree, que le 51 ne porte pas et que l'assiette corrigee compte
+    // (`Assiette::Brut`).
+    let brut = if stage { l.base(Assiette::Brut, &b78, &l81)? } else { brut_declare(&r.declare, part)? + prevoyance_declaree(&r.declare, part)? };
     if stage && brut.est_nul() {
         return Ok(Ok(Montant::ZERO));
     }
@@ -5853,7 +5879,7 @@ fn bareme_du_nic(ctx: &Contexte, lue: &bareme::EntrepriseLue, nic: &Nic, mois: M
 }
 
 /// LES MOIS QUE `corrections` CORRIGENT D'UN CONTRAT DEJA DECLARE, dans l'ordre du calendrier, chacun avec son bloc 40
-/// d'avant et d'apres, ecrits du meme bareme (`changements_contrat::MoisCorrige`). Un contrat ajoute apres la limite n'a
+/// d'avant et d'apres, periode par periode, ecrits du meme bareme (`changements_contrat::MoisCorrige`). Un contrat ajoute apres la limite n'a
 /// rien declare : il n'a rien a corriger.
 fn mois_corriges(corrections: &[&Regularisation], ent: &ChampsEntreprise, orgs: &Organismes, bar_de: &mut dyn FnMut(Mois) -> R<std::sync::Arc<BaremeDuMois>>) -> R<Vec<crate::changements_contrat::MoisCorrige>> {
     let mut out = Vec::new();
@@ -5864,11 +5890,13 @@ fn mois_corriges(corrections: &[&Regularisation], ent: &ChampsEntreprise, orgs: 
             bloc_contrat(&mut f, p, ent, orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar, places_par_contrat(&bar)?), false, &[], NatureDeLaDeclaration::Mensuelle, emplois_multiples(p, &[]))?;
             Ok(f.lignes.into_iter().filter(|(k, _)| k.du_meme_bloc(crate::changements_contrat::DEBUT_CONTRAT)).collect())
         };
-        let mut periodes = Vec::new();
-        for q in &r.apres.periodes {
-            periodes.push((q.engagement.periode_payee()?.debut(), bloc(q)?));
-        }
-        out.push(crate::changements_contrat::MoisCorrige { mois: r.mois, avant: bloc(&r.avant)?, apres: bloc(&r.apres)?, periodes });
+        let periodes = |p: &Paie| -> R<crate::changements_contrat::PeriodesDuContrat> {
+            match p.periodes.as_slice() {
+                [] => Ok(vec![(r.mois.premier_jour(), bloc(p)?)]),
+                coupee => coupee.iter().map(|q| Ok((q.engagement.periode_payee()?.debut(), bloc(q)?))).collect(),
+            }
+        };
+        out.push(crate::changements_contrat::MoisCorrige { mois: r.mois, apres: bloc(&r.apres)?, declarees: periodes(&r.avant)?, corrigees: periodes(&r.apres)? });
     }
     out.sort_by_key(|m| m.mois);
     Ok(out)

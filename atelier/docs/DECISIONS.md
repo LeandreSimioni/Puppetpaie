@@ -451,3 +451,10 @@ pourquoi d'un calcul reste dans le code et ses sources ; rien ne promet le futur
 l'exige ; le nom le plus court ; la page reste en HTML et JS, sans TypeScript. **On ne coupe jamais un texte : mieux vaut laid que tronqué** ; une phrase trop longue
 alerte le développeur et se raccourcit dans le moteur.
 
+
+**Un avenant seulement quand il est nécessaire** (Léandre, 23/12/2026 : « il faudrait que les avenants, ils partent
+vraiment quand ils sont nécessaires », « si on veut ajouter un repas, est-ce qu'il faut vraiment faire un avenant ? »).
+Le cachet, le salaire, une date, le métier, la durée du travail, un défraiement promis qu'on baisse : un avenant. Le
+minimum de la convention ou la loi, un repas, un hôtel, des kilomètres, des heures en plus : pas d'avenant, le bulletin
+le dit. Cela remplace sa règle du 02/12/2026 (« si on recalcule, […] ça doit obligatoirement déclencher un avenant ») :
+« cette règle, elle était pourrie », « on peut mettre du détail pour éviter justement ces espèces d'avenants permanents ».

@@ -4396,12 +4396,14 @@ pub fn a_revalider_rouvert(ctx: &Contexte, o: &Objet) -> R<bool> {
 }
 
 /// LE MOIS OU LE CONTRAT CHANGE entre la version `passee` d'un engagement valide (sa saisie gardee) et son present : le
-/// premier mois dont les clauses (`CLAUSES`) different. C'est de ce mois que l'avenant prend effet (R1221-40 : « au plus
+/// premier mois dont les clauses (`CLAUSES`) se font signer autrement (`carte_ramenee`) ; aucun, le premier ou elles
+/// different, ce qu'on ajoute compris (un repas). C'est de ce mois que l'avenant prend effet (R1221-40 : « au plus
 /// tard a la date de prise d'effet de cette modification », `atelier/reference/sources/code-du-travail/
-/// articles-20261029.md`, l. 856). `None` : aucun mois ne change. `regles` : celles des rubriques de la compagnie
-/// (`droit::contexte::LuDeLaCompagnie::regles`).
-pub fn mois_du_changement(lu: &droit::contexte::LuDeLaCompagnie, v: &Valide, passee: stock::Version) -> R<Option<Mois>> {
+/// articles-20261029.md`, l. 856). `None` : aucun mois ne change.
+pub fn mois_du_changement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, passee: stock::Version) -> R<Option<Mois>> {
+    let lu = &ctx.lu;
     let Some(saisie) = passee.saisie() else { return Ok(None) };
+    let Some(presente) = v.objet.brut.valide.as_ref().map(stock::Version::Presente) else { return Ok(None) };
     let regles = lu.regles();
     let ancien = v.objet.d_apres_la_saisie(saisie);
     let mensuel = v.objet.mensuel()?;
@@ -4409,21 +4411,31 @@ pub fn mois_du_changement(lu: &droit::contexte::LuDeLaCompagnie, v: &Valide, pas
     let mut mois: Vec<Mois> = crate::paies::mois_ecrits(&lu.racine, &v.objet)?.into_iter().chain(v.objet.mois_saisis()).chain(ancien.mois_saisis()).collect();
     mois.sort();
     mois.dedup();
-    // Ce que le contrat voit de chaque mois (`carte_du_contrat`), ses clauses.
-    let garder = |x: Option<Carte>| -> R<Option<Carte>> { x.map(|c| carte_du_contrat(&regles, &c).map(|c| clauses_de(&c, mensuel))).transpose() };
     // L'emploi qu'un mois a ecrit et que l'autre lisait a la fiche ne se compare pas (`stock::Saisie::emploi_comparable`).
     let comparable = stock::Saisie::emploi_comparable(&v.objet.brut.saisie, saisie);
+    let mut le_premier = None;
     for m in mois {
         let (mut a, mut b) = (v.objet.vue(m, &lu.catalogues)?, ancien.vue(m, &lu.catalogues)?);
         if !comparable {
             a = a.map(|c| c.sans_l_emploi());
             b = b.map(|c| c.sans_l_emploi());
         }
-        if garder(a)? != garder(b)? {
+        let se_signe = match (&a, &b) {
+            (Some(a), Some(b)) => {
+                let signee = carte_a_signer(ctx, b)?;
+                clauses_de(&carte_ramenee(ctx, compagnie, &v.objet, presente, m, &carte_a_signer(ctx, a)?, &signee)?, mensuel) != clauses_de(&signee, mensuel)
+            }
+            (a, b) => a.is_some() != b.is_some(),
+        };
+        if se_signe {
             return Ok(Some(m));
         }
+        let vu = |x: &Option<Carte>| -> R<Option<Carte>> { x.as_ref().map(|c| carte_du_contrat(&regles, c).map(|c| clauses_de(&c, mensuel))).transpose() };
+        if le_premier.is_none() && vu(&a)? != vu(&b)? {
+            le_premier = Some(m);
+        }
     }
-    Ok(None)
+    Ok(le_premier)
 }
 
 /// « MODIFIER… » : l'engagement repasse en saisie. Sa validation se garde (`precedente`) pour la suivante ; son
@@ -4616,14 +4628,139 @@ fn carte_du_contrat(regles: &R<droit::catalogue::Regles>, c: &Carte) -> R<Carte>
     Ok(out)
 }
 
-/// LA SAISIE TELLE QUE LE CONTRAT LA VOIT (`carte_du_contrat`) : sa carte et les faits de chaque mois ; ses avenants ne
-/// datent que des termes (`saisie::Groupe::Terme`), jamais des lignes, un fait.
-fn saisie_du_contrat(regles: &R<droit::catalogue::Regles>, s: &stock::Saisie) -> R<stock::Saisie> {
+/// CE QUI SE FAIT SIGNER QUAND ON L'AJOUTE, ligne par ligne : le travail et son salaire, un avantage en nature. Pas un
+/// frais (Cass. soc., 11 janvier 2017, n° 15-23.341 : « un remboursement de frais et non un complément de salaire »), ni
+/// une prime que la compagnie donne en plus (INFERENCE de Cass. soc., 20 octobre 1982, n° 80-41.143 : celle qui n'a pas
+/// « un caractère fixe et obligatoire » n'est pas due, et le contrat ne la promettait pas ;
+/// `atelier/reference/sources/cassation-avenant/`), ni une indemnite de fin de contrat, un acompte ou une mention, qui
+/// disent ce qui arrive et que la loi regle, ni ce que la livraison range hors du contrat
+/// (`droit::catalogue::ne_change_pas_le_contrat`). Ce que le contrat en a promis se compare par ses montants
+/// (`remuneration_baissee`) : le baisser ou le retirer se fait signer.
+fn se_signe_en_l_ajoutant(ctx: &Contexte, l: &crate::LignePaie) -> R<bool> {
+    use droit::catalogue::NatureDeRubrique as N;
+    Ok(match ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?.nature {
+        N::Frais | N::Prime | N::Indemnite | N::Retenue | N::Mention => false,
+        N::Salaire | N::AvantageNature | N::Absence => l.change_le_contrat(&ctx.lu.regles()?)?,
+    })
+}
+
+/// La carte, de ses lignes les seules qui se font signer quand on les ajoute (`se_signe_en_l_ajoutant`) ; aucune : elle
+/// n'en dit pas.
+fn carte_a_signer(ctx: &Contexte, c: &Carte) -> R<Carte> {
+    let mut gardees = Vec::new();
+    for l in c.lignes() {
+        if se_signe_en_l_ajoutant(ctx, l)? {
+            gardees.push(l.clone());
+        }
+    }
+    Ok(Carte { lignes: (!gardees.is_empty()).then_some(gardees), ..c.clone() })
+}
+
+/// La saisie, ses cartes telles qu'elles se font signer (`carte_a_signer`) : celle de son premier mois et les faits de
+/// chaque mois ; ses avenants ne datent que des termes (`saisie::Groupe::Terme`), jamais des lignes, un fait.
+fn saisie_a_signer(ctx: &Contexte, s: &stock::Saisie) -> R<stock::Saisie> {
     let mut faits = BTreeMap::new();
     for (m, f) in &s.faits {
-        faits.insert(*m, carte_du_contrat(regles, f)?);
+        faits.insert(*m, carte_a_signer(ctx, f)?);
     }
-    Ok(stock::Saisie { carte: carte_du_contrat(regles, &s.carte)?, avenants: s.avenants.clone(), faits, metiers_crees: s.metiers_crees.clone() })
+    Ok(stock::Saisie { carte: carte_a_signer(ctx, &s.carte)?, avenants: s.avenants.clone(), faits, metiers_crees: s.metiers_crees.clone() })
+}
+
+/// CE QU'UN MOIS DE LA VERSION `version` DIT DE PLUS QUE LE PAPIER SIGNE SANS QU'IL FAILLE LE FAIRE SIGNER, ramene a ce
+/// que le papier disait (`signee`) ; tout le reste demeure tel qu'il est, et se compare :
+/// - des heures en plus un jour deja convenu, au meme taux (`LignePaie::ramenee_a_ses_heures`) : l'employeur peut en
+///   demander (C. trav. L. 3121-28, L. 3123-28), et le contrat le dit deja (R. 1221-34, 12°) ;
+/// - un taux ou un salaire du mois monte jusqu'au minimum de la convention ou de la loi, et pas au-dela
+///   (`au_minimum`) : R. 1221-40 dispense de l'ecrire quand « la modification […] résulte exclusivement d'un changement
+///   des dispositions législatives et réglementaires ou des stipulations conventionnelles en vigueur »
+///   (`atelier/reference/sources/code-du-travail/articles-20261029.md`, l. 857).
+fn carte_ramenee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, version: stock::Version, mois: Mois, carte: &Carte, signee: &Carte) -> R<Carte> {
+    let mut out = carte.clone();
+    if carte.lignes().len() == signee.lignes().len() {
+        let mut lignes = Vec::with_capacity(carte.lignes().len());
+        for (l, s) in carte.lignes().iter().zip(signee.lignes()) {
+            let mut ramenee = l.ramenee_a_ses_heures(s);
+            if let (Some(Some(neuf)), Some(Some(ancien))) = (l.taux_saisi(), s.taux_saisi()) {
+                if neuf > ancien && au_minimum(ctx, compagnie, o, version, mois, &|p| ligne_de_la_paie(p, l))? {
+                    if let Some(taux) = ramenee.taux_saisi_mut() {
+                        *taux = Some(ancien);
+                    }
+                }
+            }
+            lignes.push(ramenee);
+        }
+        out.lignes = carte.lignes.is_some().then_some(lignes);
+    }
+    if let (Some(neuf), Some(ancien)) = (carte.salaire_mensuel, signee.salaire_mensuel) {
+        if neuf > ancien && salaire_au_minimum(ctx, compagnie, o, version, mois, neuf)? {
+            out.salaire_mensuel = Some(ancien);
+        }
+    }
+    Ok(out)
+}
+
+/// La saisie de `version` (`dite`, telle qu'elle se fait signer) ramenee a celle du papier signe, mois par mois
+/// (`carte_ramenee`) ; un salaire date qui ne fait que monter au minimum n'est pas un terme de plus.
+fn saisie_ramenee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, version: stock::Version, dite: &stock::Saisie, signee: &stock::Saisie) -> R<stock::Saisie> {
+    let carte = carte_ramenee(ctx, compagnie, o, version, o.d_apres_la_saisie(dite).premier_mois(), &dite.carte, &signee.carte)?;
+    let mut faits = BTreeMap::new();
+    for (m, f) in &dite.faits {
+        let ramene = match signee.faits.get(m) {
+            Some(s) => carte_ramenee(ctx, compagnie, o, version, *m, f, s)?,
+            None => f.clone(),
+        };
+        faits.insert(*m, ramene);
+    }
+    let mut avenants = Vec::with_capacity(dite.avenants.len());
+    let mut avant = dite.carte.salaire_mensuel;
+    for a in &dite.avenants {
+        let salaire = a.termes.salaire_mensuel;
+        let salaire_seul = {
+            let mut reste = clauses_de(&a.termes, true);
+            reste.ote(Champ::SalaireMensuel);
+            reste.muette() && !a.retires.iter().any(|c| CLAUSES.contains(c))
+        };
+        let suit_le_minimum = match (salaire, avant) {
+            (Some(neuf), Some(ancien)) if salaire_seul && neuf > ancien && !signee.avenants.contains(a) => salaire_au_minimum(ctx, compagnie, o, version, a.depuis.mois_civil(), neuf)?,
+            _ => false,
+        };
+        if !suit_le_minimum {
+            avenants.push(a.clone());
+        }
+        avant = salaire.or(avant);
+    }
+    Ok(stock::Saisie { carte, avenants, faits, metiers_crees: dite.metiers_crees.clone() })
+}
+
+/// La ligne de la paie `p` que la ligne `l` d'une carte a faite : la meme rubrique, le meme taux, les memes jours.
+fn ligne_de_la_paie(p: &Paie, l: &crate::LignePaie) -> Option<usize> {
+    let jours = |l: &crate::LignePaie| l.dates().iter().map(|d| d.jour()).collect::<Vec<_>>();
+    crate::minima::saisies_de(p).iter().position(|x| x.is_some_and(|x| x.rubrique() == l.rubrique() && x.taux_saisi() == l.taux_saisi() && jours(x) == jours(l)))
+}
+
+/// Le salaire du mois `salaire`, tel que la paie de `mois` le paie, ne depasse-t-il pas le minimum (`au_minimum`) ?
+fn salaire_au_minimum(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, version: stock::Version, mois: Mois, salaire: socle::grandeurs::MontantUnitaire) -> R<bool> {
+    let regles = ctx.lu.regles()?;
+    au_minimum(ctx, compagnie, o, version, mois, &|p| {
+        p.remuneration.iter().position(|l| regles.de(&l.code) == crate::conges::MOIS_PAYE && l.paiement.taux().par_unite() == Some(salaire))
+    })
+}
+
+/// LA LIGNE `laquelle` DE LA PAIE DE `mois` DE LA VERSION `version` PAIE-T-ELLE LE MINIMUM, ET PAS PLUS
+/// (`minima::au_plus_le_minimum`) ? Un minimum qui ne se lit pas ne se sait pas atteint : non, et ce qui a change se fait
+/// signer.
+fn au_minimum(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, version: stock::Version, mois: Mois, laquelle: &dyn Fn(&Paie) -> Option<usize>) -> R<bool> {
+    let lu = (|| -> R<bool> {
+        let Some(mut paie) = paie_ecrite_relue(ctx, compagnie, o, version, mois)? else { return Ok(false) };
+        let Some(i) = laquelle(&paie) else { return Ok(false) };
+        let vue = crate::vue_requise(&ctx.lu, mois)?;
+        let numero = o.carte().numero.as_ref();
+        let Some(carte) = vue.engagements.iter().find(|c| numero.is_some() && c.numero.as_ref() == numero) else { return Ok(false) };
+        let compte = crate::minima::compte_du_salarie(&ctx.lu.regles()?, &vue, &paie.salarie.id, crate::minima::CarteDuCompte::Ecrite(carte))?;
+        paie.ecrire().compte_du_mois = Some(compte);
+        crate::minima::au_plus_le_minimum(ctx, &paie, i)
+    })();
+    Ok(socle::echec::de_cote(lu)? == Some(true))
 }
 
 /// Les clauses d'une carte (`CLAUSES`), sans les lignes d'un contrat paye au mois.
@@ -4668,7 +4805,8 @@ fn clauses_de_la_saisie(s: &stock::Saisie, mensuel: bool) -> stock::Saisie {
     stock::Saisie {
         carte: clauses_de(&s.carte, mensuel),
         avenants,
-        faits: s.faits.iter().map(|(m, f)| (*m, clauses_de(f, mensuel))).collect(),
+        // Un mois dont les faits ne disent aucune clause (un repas ajoute) ne se distingue pas d'un mois sans faits.
+        faits: s.faits.iter().map(|(m, f)| (*m, clauses_de(f, mensuel))).filter(|(_, f)| !f.muette()).collect(),
         metiers_crees: s.metiers_crees.clone(),
     }
 }
@@ -4805,7 +4943,8 @@ pub fn a_refaire_parmi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &V
 /// (`Departs::papiers`) : le contrat, le contrat refait, les avenants, chacun signe ou non (`Papier::signe`). Un papier
 /// parti sans dire sa version reste un papier parti ; ce qu'il a dit se retrouve par la version en vigueur a son depart
 /// (`version_dite`). Rien de signe : le dernier papier a jour attend, sinon le contrat se refait. Signe (ici, ou hors du
-/// logiciel) : rien a faire si l'engagement dit ce que dit le papier signe (l'avenant qui attendait n'attend plus) ;
+/// logiciel) : rien a faire si l'engagement ne change rien a ce que le papier signe a promis
+/// (`le_contrat_change` ; l'avenant qui attendait n'attend plus) ;
 /// sinon l'avenant qui attend vaut s'il est a jour, ou se refait. Un contrat signe hors du logiciel n'a d'avenant que
 /// pour un terme date apres son premier mois (`stock::DATES`). Ne se compare pas, et se dit sur ce contrat seul
 /// (`AFaire::Inconnu`) : un papier signe dont la version ne se retrouve pas, un avenant parti sans numero. Tous les
@@ -4838,11 +4977,8 @@ pub fn etat_des_papiers(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &
         if let Some(a) = v.objet.brut.a_refaire.as_ref().filter(|a| a.validee) {
             return Err(refus(a.dit()));
         }
-        let actuelle = v.objet.brut.valide.as_ref().and_then(|a| a.saisie.as_ref());
-        let regles = ctx.lu.regles();
-        let presente = actuelle.map(|s| saisie_du_contrat(&regles, s)).transpose()?;
         let mensuel = v.objet.mensuel()?;
-        let change = |depuis: Option<VersionDeLEngagement>| change_depuis(ctx, compagnie, &regles, v, depuis, presente.as_ref(), mensuel);
+        let change = |depuis: Option<VersionDeLEngagement>| change_depuis(ctx, compagnie, v, depuis, mensuel);
         // Le papier qui attend est-il a jour ? Parti sur une version qui ne se retrouve pas, il ne l'est pas : il se refait.
         let a_jour = |p: &Papier| -> R<bool> {
             match version_dite(v, p) {
@@ -4859,7 +4995,7 @@ pub fn etat_des_papiers(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &
                 }
                 return Ok(match attente {
                     Some(a) if a_jour(a)? => (AFaire::Rien, Some(a)),
-                    _ => (AFaire::Avenant { depuis: None, accord: accord_des_parties(&regles, v, None, mensuel)? }, attente),
+                    _ => (AFaire::Avenant { depuis: None, accord: accord_des_parties(ctx, compagnie, v, None, mensuel)? }, attente),
                 });
             }
             // RIEN N'EST SIGNE : le dernier papier a jour attend ; sinon (change, ou parti sur une version qui ne se
@@ -4883,7 +5019,7 @@ pub fn etat_des_papiers(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &
                 return Ok((AFaire::Rien, Some(a)));
             }
         }
-        Ok((AFaire::Avenant { depuis: Some(du_signe), accord: accord_des_parties(&regles, v, Some(du_signe), mensuel)? }, attente))
+        Ok((AFaire::Avenant { depuis: Some(du_signe), accord: accord_des_parties(ctx, compagnie, v, Some(du_signe), mensuel)? }, attente))
     })();
     let (a_faire, attend, n_attend_plus) = match sans_numero {
         Some(phrase) => (AFaire::Inconnu(phrase), None, None),
@@ -4949,33 +5085,54 @@ pub fn papier_qui_peut_attendre(papiers: &[Papier], signe_ailleurs: bool) -> Opt
 
 /// L'ACCORD DES PARTIES sur ce qu'un avenant fait signer (3090, art. 7.1 ; 1285, V.3 : « avenant écrit au plus tard 15
 /// jours ouvrés après l'accord verbal des parties ») : la premiere validation, apres la version `du_signe` du papier
-/// signe, dont le contrat dit autre chose que lui (`dit_autre_chose`) ; les versions passees d'abord, puis la presente.
-/// Signe hors du logiciel (`du_signe` : `None`), la premiere validation dont le contrat a un terme date apres son premier
-/// mois (`change_depuis`). INFERENCE : la validation date l'accord.
-fn accord_des_parties(regles: &R<droit::catalogue::Regles>, v: &Valide, du_signe: Option<VersionDeLEngagement>, mensuel: bool) -> R<Moment> {
-    let signee = match du_signe {
-        Some(n) => version_du_papier(v, n)?.saisie().map(|s| saisie_du_contrat(regles, s)).transpose()?,
-        None => None,
-    };
-    let change = |s: Option<&stock::Saisie>| -> R<bool> {
-        let dite = s.map(|s| saisie_du_contrat(regles, s)).transpose()?;
-        Ok(match du_signe {
-            Some(_) => dit_autre_chose(signee.as_ref(), dite.as_ref(), mensuel),
-            None => clauses(dite.as_ref(), mensuel).is_some_and(|c| !c.avenants.is_empty()),
-        })
-    };
+/// signe, qui change ce qu'il a promis (`le_contrat_change`) ; les versions passees d'abord, puis la presente. Signe hors
+/// du logiciel (`du_signe` : `None`), la premiere validation dont le contrat a un terme date apres son premier mois
+/// (`termes_a_signer`). INFERENCE : la validation date l'accord.
+fn accord_des_parties(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, du_signe: Option<VersionDeLEngagement>, mensuel: bool) -> R<Moment> {
+    let signee = du_signe.map(|n| version_du_papier(v, n)).transpose()?;
     let suivantes = v.versions().iter().skip_while(|x| du_signe.is_some_and(|n| x.version != n)).skip(usize::from(du_signe.is_some()));
     for x in suivantes {
-        if change(x.saisie.as_ref())? {
+        let elle = stock::Version::Passee(x);
+        let change = match signee {
+            Some(s) => le_contrat_change(ctx, compagnie, &v.objet, s, elle, mensuel, &|| Ok(true))?,
+            None => termes_a_signer(ctx, compagnie, &v.objet, elle, mensuel)?,
+        };
+        if change {
             return Ok(x.valide_le);
         }
     }
     Ok(v.le)
 }
 
-/// LE CONTRAT DE `dite` DIT-IL AUTRE CHOSE QUE CELUI DE `partie` : ses clauses, sauf une rupture seule (`seule_la_rupture`).
-fn dit_autre_chose(partie: Option<&stock::Saisie>, dite: Option<&stock::Saisie>, mensuel: bool) -> bool {
-    clauses_differentes(partie, dite, mensuel) && !partie.zip(dite).is_some_and(|(partie, dite)| seule_la_rupture(partie, dite))
+/// CE QUE LE PAPIER PARTI SUR LA VERSION `signee` A PROMIS CHANGE-T-IL DANS LA VERSION `autre` DU MEME ENGAGEMENT, au
+/// point de se faire signer ? La seule regle de ce qui demande un avenant (Leandre, 23/12/2026 : « il faudrait que les
+/// avenants, ils partent vraiment quand ils sont nécessaires ») : ses clauses (`CLAUSES`) different, une fois mis de cote
+/// ce qui s'ajoute sans se signer (`saisie_a_signer`, `saisie_ramenee`), sauf une rupture seule (`seule_la_rupture`) ; ou
+/// une remuneration qu'il a dite baisse (`remuneration_baissee`), qu'un contrat paye au mois ne compare pas : ses lignes
+/// se composent chaque mois. `imprimee` : le texte du contrat dit-il cette baisse ? Demande seulement pour elle.
+fn le_contrat_change(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, signee: stock::Version, autre: stock::Version, mensuel: bool, imprimee: &dyn Fn() -> R<bool>,
+) -> R<bool> {
+    let promise = signee.saisie().map(|s| saisie_a_signer(ctx, s)).transpose()?;
+    let dite = match (autre.saisie().map(|s| saisie_a_signer(ctx, s)).transpose()?, &promise) {
+        (Some(d), Some(p)) => Some(saisie_ramenee(ctx, compagnie, o, autre, &d, p)?),
+        (d, _) => d,
+    };
+    if clauses_differentes(promise.as_ref(), dite.as_ref(), mensuel) {
+        return Ok(!promise.as_ref().zip(dite.as_ref()).is_some_and(|(p, d)| seule_la_rupture(p, d)));
+    }
+    Ok(!mensuel && remuneration_baissee(o, &ctx.lu, signee, autre)? && imprimee()?)
+}
+
+/// UN CONTRAT SIGNE HORS DU LOGICIEL A-T-IL, DANS LA VERSION `version`, UN TERME DATE A FAIRE SIGNER ? Ce qu'il disait est
+/// ce que dit le premier mois ; un salaire date qui ne fait que monter au minimum ne se signe pas (`saisie_ramenee`).
+fn termes_a_signer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, version: stock::Version, mensuel: bool) -> R<bool> {
+    let Some(dite) = version.saisie().map(|s| saisie_a_signer(ctx, s)).transpose()? else { return Ok(false) };
+    if dite.avenants.is_empty() {
+        return Ok(false);
+    }
+    let signee = stock::Saisie { avenants: Vec::new(), ..dite.clone() };
+    Ok(!clauses_de_la_saisie(&saisie_ramenee(ctx, compagnie, o, version, &dite, &signee)?, mensuel).avenants.is_empty())
 }
 
 /// La version sur laquelle le papier `p` du contrat de `v` est parti. Une ancienne ligne du journal qui ne la dit pas :
@@ -5047,7 +5204,7 @@ pub struct EtatDesPapiers {
     /// la suite) ; c'est ce que la releve de la boite cherche.
     pub demandes: Vec<Papier>,
     pub a_faire: AFaire,
-    /// L'avenant parti et pas signe qui n'attend plus : l'engagement est revenu a ce que dit le papier signe.
+    /// L'avenant parti et pas signe qui n'attend plus : rien de ce que dit l'engagement ne se fait plus signer.
     pub n_attend_plus: Option<Papier>,
     /// Le numero de l'avenant a faire : le suivant du dernier avenant signe (celui qui attend se refait sous le sien).
     pub avenant_suivant: crate::numeros::NumeroDAvenant,
@@ -5088,63 +5245,53 @@ pub enum AFaire {
     Inconnu(String),
 }
 
-/// CE QUE DIT LE CONTRAT A-T-IL CHANGE entre la version `depuis` et la saisie presente (`presente`, telle que le contrat la
-/// voit) : ses clauses (sauf une rupture seule, `seule_la_rupture`), ou, ses clauses egales, la remuneration qu'il dit
-/// (`remuneration_changee`) quand son texte en change (`avenant_modifie` : une erreur remonte). `None` : un contrat signe
-/// hors du logiciel, compare a son premier mois : un terme date depuis.
-fn change_depuis(
-    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, regles: &R<droit::catalogue::Regles>, v: &Valide, depuis: Option<VersionDeLEngagement>,
-    presente: Option<&stock::Saisie>, mensuel: bool,
-) -> R<bool> {
-    let Some(depuis) = depuis else {
-        return Ok(clauses(presente, mensuel).is_some_and(|c| !c.avenants.is_empty()));
-    };
+/// CE QUE DIT LE CONTRAT A-T-IL CHANGE entre la version `depuis` et la validation presente, au point de se faire signer
+/// (`le_contrat_change`) ? Quand seule sa remuneration baisse, ses clauses restant les memes, il faut encore que son texte
+/// en change (`avenant_modifie` : une erreur remonte). `None` : un contrat signe hors du logiciel, compare a son premier
+/// mois : un terme date depuis (`termes_a_signer`).
+fn change_depuis(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, depuis: Option<VersionDeLEngagement>, mensuel: bool) -> R<bool> {
+    let Some(presente) = v.objet.brut.valide.as_ref().map(stock::Version::Presente) else { return Ok(false) };
+    let Some(depuis) = depuis else { return termes_a_signer(ctx, compagnie, &v.objet, presente, mensuel) };
     if Some(depuis) == v.version() {
         return Ok(false);
     }
-    let passee = version_du_papier(v, depuis)?;
-    let partie = passee.saisie().map(|s| saisie_du_contrat(regles, s)).transpose()?;
-    let partie = partie.as_ref();
-    if clauses_differentes(partie, presente, mensuel) {
-        return Ok(!partie.zip(presente).is_some_and(|(partie, presente)| seule_la_rupture(partie, presente)));
-    }
-    if mensuel || !remuneration_changee(&v.objet, &ctx.lu, passee, v.objet.brut.valide.as_ref())? {
-        return Ok(false);
-    }
-    avenant_modifie(ctx, compagnie, v, depuis)
+    le_contrat_change(ctx, compagnie, &v.objet, version_du_papier(v, depuis)?, presente, mensuel, &|| avenant_modifie(ctx, compagnie, v, depuis))
 }
 
-/// LA REMUNERATION QUE LE CONTRAT DIT A-T-ELLE CHANGE, ses clauses restant les memes : un recalcul (une regle datee, le
-/// code qui calcule) change ce que la version partie payait (Leandre, 02/12/2026 : « si on recalcule, […] ça doit
-/// obligatoirement déclencher un avenant »). Chaque mois que la version partie `passee` a ecrit se compare a la paie
-/// presente (`actuelle`) du meme mois : ses lignes de remuneration dont la rubrique change le contrat
-/// (`droit::catalogue::ne_change_pas_le_contrat`), leurs montants et ce qu'elles paient, hors de leur libelle et des
-/// heures qu'elles disent. Les lignes d'un arret ou d'une suspension (`arret_de_travail`, `suspension`) et leur maintien
-/// (`retabli`) n'y entrent pas : ce qui arrive apres la signature ne change pas ce qui a ete convenu. Un mois que l'une
-/// des deux n'a pas ne se compare pas : ses clauses le disent. L'avenant ne se demande que s'il modifie un article
-/// (`avenant_modifie`).
-fn remuneration_changee(o: &Objet, lu: &droit::contexte::LuDeLaCompagnie, passee: stock::Version, actuelle: Option<&stock::Validation>) -> R<bool> {
-    let Some(actuelle) = actuelle else { return Ok(false) };
-    let regles = lu.regles();
-    let du_contrat = |p: &PaieEcrite, m: Mois| -> R<Vec<crate::calcul::LigneBrut>> {
-        let mut out = Vec::new();
+/// UNE REMUNERATION QUE LE PAPIER A DITE BAISSE-T-ELLE, les clauses restant les memes : un repas, un hotel, une prime
+/// promis au contrat et baisses ou retires, ou un recalcul qui paie moins. Chaque mois que les deux versions ont ecrit
+/// (`signee`, `autre`) se compare, tous ensemble : le total de chaque remuneration (`crate::remuneration_ensemble` : un
+/// repas et sa part au-dela de la limite n'en font qu'une). Ce qui monte ne se signe pas : la loi, la convention, ou plus
+/// que ce qui etait promis. Hors de la comparaison : une rubrique qui ne change pas le contrat
+/// (`droit::catalogue::ne_change_pas_le_contrat`), une indemnite de fin de contrat, une retenue, et les lignes d'un arret
+/// ou d'une suspension (`arret_de_travail`, `suspension`) et leur maintien (`retabli`) : ce qui arrive apres la signature
+/// ne change pas ce qui a ete convenu. Un mois que l'une des deux n'a pas ne se compare pas : ses clauses le disent.
+fn remuneration_baissee(o: &Objet, lu: &droit::contexte::LuDeLaCompagnie, signee: stock::Version, autre: stock::Version) -> R<bool> {
+    use droit::catalogue::NatureDeRubrique as N;
+    let (regles, catalogues) = (lu.regles()?, lu.catalogues()?);
+    let mut totaux: BTreeMap<droit::catalogue::RegleDeRubrique, (Montant, Montant)> = BTreeMap::new();
+    let mut ajouter = |p: &PaieEcrite, m: Mois, promis: bool| -> R<()> {
         for l in &p.paie.remuneration {
-            if l.arret_de_travail || l.retabli || lu.catalogues()?.rubrique(&l.code, &m.premier_jour())?.suspension {
+            let r = catalogues.rubrique(&l.code, &m.premier_jour())?;
+            let regle = regles.de(&l.code);
+            let ensemble = crate::remuneration_ensemble(&regle);
+            let comptee = !matches!(r.nature, N::Indemnite | N::Retenue) || ensemble != regle;
+            if l.arret_de_travail || l.retabli || r.suspension || !comptee || droit::catalogue::ne_change_pas_le_contrat(&regle)? {
                 continue;
             }
-            if !droit::catalogue::ne_change_pas_le_contrat(&regles.as_ref().map_err(Clone::clone)?.de(&l.code))? {
-                out.push(crate::calcul::LigneBrut { heures_faites: None, libelle: String::new(), ..l.clone() });
-            }
+            let (promise, dite) = totaux.entry(ensemble).or_insert((Montant::ZERO, Montant::ZERO));
+            *(if promis { promise } else { dite }) += l.montant;
         }
-        Ok(out)
+        Ok(())
     };
     for m in crate::paies::mois_ecrits(&lu.racine, o)? {
-        let (Some(a), Some(b)) = (paie_ecrite_de_la_version(&lu.racine, o, passee, m)?, paie_ecrite_de_la_version(&lu.racine, o, stock::Version::Presente(actuelle), m)?) else { continue };
-        if !Arc::ptr_eq(&a, &b) && du_contrat(&a, m)? != du_contrat(&b, m)? {
-            return Ok(true);
+        let (Some(a), Some(b)) = (paie_ecrite_de_la_version(&lu.racine, o, signee, m)?, paie_ecrite_de_la_version(&lu.racine, o, autre, m)?) else { continue };
+        if !Arc::ptr_eq(&a, &b) {
+            ajouter(&a, m, true)?;
+            ajouter(&b, m, false)?;
         }
     }
-    Ok(false)
+    Ok(totaux.values().any(|(promise, dite)| dite < promise))
 }
 
 /// LE CONTRAT ECRIT SUR LA VERSION `depuis` DE `v` DIT-IL AUTRE CHOSE QUE SUR LE PRESENT, un article au moins ? La
