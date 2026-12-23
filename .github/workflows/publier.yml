@@ -8,7 +8,7 @@
 # les installations posees, dont le code la deballe telle quelle (tete de compagnie/src/maj.rs) ; elle ne change plus de forme.
 # Chaque installation prend celle de son systeme (compagnie/src/maj.rs). Dans `logiciel/`, les programmes de Windows sont a la
 # racine (`puppetpaie.exe`, `WebView2Loader.dll`, les seuls suivis par Git) ; ceux de Linux et de Mac dans `logiciel/linux/`
-# et `logiciel/mac/` (`puppetpaie`, la fenetre ; `moteur`, le moteur), poses ici seulement.
+# et `logiciel/mac/` (`puppetpaie`, la fenetre ; `moteur`, le moteur, qui sous Mac est la fenetre elle-meme), poses ici seulement.
 #
 # A COTE (ticket #246, 22/10/2026) : L'ARCHIVE DES FICTIVES (`puppetpaie-<v>-fictives.zip`, signee, nommee dans
 # `derniere.json` sous `fictives` avec son empreinte : un poste la telecharge au premier clic sur la tuile d'une fictive
@@ -21,7 +21,7 @@
 # l'archive de tous les systemes le dit (`systemes`).
 #
 #   0. relever        (Linux) releve les tables des missions du jour, avant toute compilation (le moteur les range
-#                     dans le programme) ; compiler et compiler-mac les prennent.
+#                     dans le programme) ; compiler et mac les prennent.
 #   compiler          (Linux) compile en meme temps, chacun sur son poste, le moteur et la fenetre de Linux, ceux de
 #                     Windows (MinGW) et le module de la demo ; rien d'autre.
 #   1. fabriquer      (Linux) rassemble ces programmes sans rien compiler : le moteur Linux refait et marque les
@@ -30,11 +30,9 @@
 #                     fabrique l'installeur Windows (les fichiers suivis de `logiciel/` et le catalogue, rien de `linux/` ni de
 #                     `mac/`, aucune fictive) ; et, si Linux est choisi, la fenetre Linux :
 #                     avec le moteur, dans `logiciel/linux/`. Aucun secret, hors l'application Google.
-#   2. compiler-mac   (macOS) compile la fenetre et le moteur Mac, pour Intel et pour Apple, quatre postes en meme
-#                     temps, sur des Mac Apple ; veiller-mac et secours-mac passent sur un Mac Intel ce que GitHub ne
-#                     prend pas, encore-mac redemande un Mac Apple pour le moteur Apple ; fabriquer-mac (Linux,
-#                     `llvm-lipo`) prend le premier venu de chaque et en fait un seul programme de chaque, universel :
-#                     `logiciel/mac/`. Aucun secret.
+#   2. mac            (un Mac Apple) compile le programme Mac pour Intel et pour Apple, en un seul fichier universel, et
+#                     le fait repondre : `logiciel/mac/`. Quand GitHub n'a pas donne de Mac Apple, `relancer.yml` relance
+#                     ce seul travail, sur un Mac Intel. Aucun secret.
 #   3. publier        ATTEND L'APPROBATION DE LEANDRE (environnement `publication` : approbateur Leandre, `main` seule),
 #                     puis seulement voit le secret PUPPETPAIE_CLE_SIGNATURE (la graine de la cle de GitHub). Il rassemble
 #                     `logiciel/` (les systemes choisis) et `fictives/`, et le moteur lui-meme signe (`moteur maj
@@ -108,7 +106,7 @@ jobs:
   # compile, au moins. Depuis au moins le 05/12/2026, `ubuntu-latest` est Ubuntu 26.04 (glibc 2.43) : le moteur et la
   # fenetre publies jusqu'a la 2026.12.17 ne demarrent sur aucune Ubuntu 24.04. Le passage `publier` lance ce qui part sur cette meme Ubuntu.
   # LES PROGRAMMES DE LINUX, DE WINDOWS ET DE LA DEMO, CHACUN SUR SON POSTE, EN MEME TEMPS (17/12/2026 : a la suite sur
-  # un seul poste, `fabriquer` prenait 56 minutes, dont 23 pour Windows et 12 pour la fenetre Linux). Comme le Mac,
+  # un seul poste, `fabriquer` prenait 56 minutes, dont 23 pour Windows et 12 pour la fenetre Linux),
   # en plusieurs traits (Leandre, 17/12/2026 : « on perd pas 2 heures a chaque publication ») : `lto = "thin"` et
   # seize morceaux, des programmes un peu plus gros. `fabriquer` les rassemble sans rien compiler.
   # La demo seule peut manquer : la version part sans elle, et le site garde la sienne.
@@ -335,7 +333,7 @@ jobs:
         run: |
           "$P/linux/puppetpaie" --peut-ouvrir || echo "La fenetre Linux ne s'ouvre pas sur ce runner (pas d'ecran) : attendu."
 
-      # Ce que les archives portent (maj::archiver, archiver_fictives, archiver_installation), moins le Mac (fabriquer-mac) :
+      # Ce que les archives portent (maj::archiver, archiver_fictives, archiver_installation), moins le Mac (mac) :
       # les compagnies fictives livrees (`fictives/`, refaites de leur scenario, et leurs marques), les fichiers suivis de
       # `logiciel/`, la fenetre Windows neuve a la place de `logiciel/puppetpaie.exe`, et, si Linux est publie, les deux
       # programmes Linux dans `logiciel/linux/`. Une archive tar garde les bits d'execution, qu'un artefact perdrait.
@@ -366,36 +364,27 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  # LE MAC, seulement si les trois systemes sont publies : la fenetre et le moteur, chacun en un seul programme pour les
-  # deux sortes de Mac (Intel et Apple : l'ancien flux « Moteur Rust », retire le 15/10/2026, faisait ainsi le moteur).
-  # Ni secret ni version : le numero est dans `logiciel/VERSION`, que `fabriquer` ecrit et que `publier` rassemble.
-  # Les deux sortes de Mac se compilent chacune sur son poste, en meme temps : l'une apres l'autre, le moteur et la
-  # fenetre quatre fois de suite, le Mac etait passe d'une heure a pres de deux (17/12/2026).
-  compiler-mac:
+  # LE MAC : UN SEUL PROGRAMME, SUR UNE SEULE MACHINE (Leandre, 23/12/2026 : « La on profite pas d'avoir une machine on
+  # demande 10mac differents... »). La fenetre porte le moteur et sa ligne de commande, comme sous Windows ; `mac/moteur`
+  # n'est qu'un lanceur de deux lignes, que les reglages deja poses et la notice nomment. Un seul `cargo` compile les deux
+  # sortes de Mac : ce qui sert a construire se compile une fois. Ni secret ni version : le numero est dans
+  # `logiciel/VERSION`, que `fabriquer` ecrit et que `publier` rassemble.
+  mac:
     needs: relever
     if: github.repository == 'LeandreSimioni/PuppetPaie' && github.ref == 'refs/heads/main'
-    runs-on: macos-latest
-    # Un poste par programme et par sorte de Mac : chaque programme recompile tout le moteur (la fenetre est hors de
-    # l'espace Cargo).
-    timeout-minutes: 60
-    outputs:
-      moteur-apple: ${{ steps.moteur-apple.outputs.depose }}
-    strategy:
-      # GitHub manque parfois de Mac Apple libres (17/12/2026 : « The job was not acquired by Runner […] even after
-      # multiple attempts ») : les autres Mac continuent, et `secours-mac` ou `encore-mac` font ce
-      # qui manque.
-      fail-fast: false
-      matrix:
-        cible: [x86_64-apple-darwin, aarch64-apple-darwin]
-        programme: [moteur, puppetpaie]
-    env: &env-mac
+    # LE SEUL SECOURS : GitHub manque parfois de Mac Apple (« Due to capacity constraints, jobs targeting macOS arm64 runners
+    # may experience longer queue times ») et abandonne au bout de quinze minutes. Quand le reste du flux a fini
+    # (une quinzaine de minutes aussi), la relance (`relancer.yml`) demande un Mac Intel, une autre file, deux a trois fois plus lent ; la suivante, de nouveau un Apple.
+    runs-on: ${{ contains(fromJSON('["2", "4"]'), format('{0}', github.run_attempt)) && 'macos-26-intel' || 'macos-latest' }}
+    timeout-minutes: 150
+    env:
       CARGO_TARGET_DIR: ${{ github.workspace }}/../cible
-      # LE MAC SE COMPILE EN PLUSIEURS TRAITS (Leandre, 17/12/2026 : « c'est pas grave si c'est plus gros pour Mac et
-      # qu'on perd pas 2 heures a chaque publication ») : `lto = "thin"` et seize morceaux au lieu d'un, sur les trois
-      # ou quatre coeurs du Mac de GitHub. Les programmes Mac sont un peu plus gros ; le reste du profil (`panic = "unwind"`) reste.
-      CARGO_PROFILE_RELEASE_LTO: thin
+      # Sans l'optimisation finale entre les crates, qui prenait plus de la moitie du temps (Leandre, 17/12/2026 : « c'est
+      # pas grave si c'est plus gros pour Mac et qu'on perd pas 2 heures a chaque publication ») ; le reste du profil
+      # (`panic = "unwind"`) reste.
+      CARGO_PROFILE_RELEASE_LTO: "off"
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-    steps: &steps-mac
+    steps:
       - uses: actions/checkout@v4
 
       # Les tables des missions du jour (`relever`), les memes que Linux et Windows : le moteur les range dans le programme.
@@ -404,157 +393,34 @@ jobs:
           name: missions
           path: logiciel/donnees/missions
 
-      - name: Chaine Rust et cible Mac
+      - name: Chaine Rust et les deux sortes de Mac
         run: |
           rustup toolchain install stable --profile minimal && rustup default stable
-          rustup target add ${{ matrix.cible }}
+          rustup target add x86_64-apple-darwin aarch64-apple-darwin
 
-      - name: Le programme Mac
-        run: |
-          if [ "${{ matrix.programme }}" = moteur ]; then
-            cargo build --release --locked --target "${{ matrix.cible }}" --manifest-path atelier/sources/moteur/Cargo.toml --bin moteur
-          else
-            cargo build --release --locked --target "${{ matrix.cible }}" --manifest-path atelier/sources/fenetre/Cargo.toml
-          fi
-          mkdir -p mac-${{ matrix.cible }}
-          cp "$CARGO_TARGET_DIR/${{ matrix.cible }}/release/${{ matrix.programme }}" mac-${{ matrix.cible }}/
-
-      # L'essai, quand ce Mac est de la sorte du programme : la route `compagnies` (l'accueil, qui se sert sans compagnie).
-      # Le moteur Apple y passe toujours ; celui d'Intel, quand il s'est compile sur un Intel.
-      - name: Le moteur Mac repond
-        if: matrix.programme == 'moteur' && (runner.arch == 'ARM64') == (matrix.cible == 'aarch64-apple-darwin')
-        run: echo '{"route":"compagnies","charge":{}}' | mac-${{ matrix.cible }}/moteur route | grep '"ok":true'
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.sorte || 'mac' }}-${{ matrix.cible }}-${{ matrix.programme }}
-          path: mac-${{ matrix.cible }}
-          retention-days: 1
-          if-no-files-found: error
-
-      - name: Le moteur Apple est depose
-        id: moteur-apple
-        if: matrix.programme == 'moteur' && matrix.cible == 'aarch64-apple-darwin'
-        run: echo "depose=oui" >> "$GITHUB_OUTPUT"
-
-  # LE MAC INTEL EN SECOURS (Leandre, 22/12/2026) : GitHub manque parfois de Mac Apple (« Due to capacity constraints, jobs
-  # targeting macOS arm64 runners may experience longer queue times »), et n'abandonne qu'au bout de quinze minutes. Trois
-  # minutes apres la demande, ce qui attend encore se compile aussi sur un Mac Intel, une autre file : le 22/12/2026, venu
-  # en quelques secondes, il a mis 26 a 31 minutes la ou un Mac Apple en met 8 a 13, d'ou l'Apple d'abord. Le moteur
-  # Apple n'y va pas : il s'essaie sur un Mac Apple, et ne demarre pas sur un Intel ; `encore-mac` le
-  # redemande.
-  veiller-mac:
-    needs: relever
-    runs-on: ubuntu-24.04
-    permissions:
-      actions: read
-    outputs:
-      manquent: ${{ steps.regarder.outputs.manquent }}
-    steps:
-      - name: Les Mac qui ne sont pas venus
-        id: regarder
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          sleep 180
-          M='[]'
-          for n in 1 2 3 4 5; do
-            if L="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --jq '
-              [.jobs[] | select(.status == "queued" and (.name | startswith("compiler-mac ("))) | .name
-               | capture("\\((?<cible>[^,]+), (?<programme>[^)]+)\\)")
-               | select(.cible != "aarch64-apple-darwin" or .programme != "moteur") | . + {sorte: "secours"}]')"; then M="$L"; break; fi
-            echo "::warning::GitHub n'a pas repondu (essai $n sur 5) : le secours se redemande."
-            sleep 10
-          done
-          echo "A compiler aussi sur un Mac Intel : $M"
-          echo "manquent=$M" >> "$GITHUB_OUTPUT"
-
-  secours-mac:
-    needs: veiller-mac
-    if: needs.veiller-mac.outputs.manquent != '[]'
-    runs-on: macos-26-intel
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.veiller-mac.outputs.manquent) }}
-    env: *env-mac
-    steps: *steps-mac
-
-  # LE MOTEUR APPLE SE REDEMANDE DANS LE MEME FLUX : lui seul exige un Mac Apple. Quand GitHub n'en a pas fourni, il en
-  # redemande un des que les autres Mac ont fini, sans attendre Windows ni `relancer.yml`, qui reste le dernier recours.
-  encore-mac:
-    needs: compiler-mac
-    if: "!cancelled() && needs.compiler-mac.result == 'cancelled' && needs.compiler-mac.outputs.moteur-apple != 'oui'"
-    runs-on: macos-latest
-    timeout-minutes: 60
-    strategy:
-      matrix:
-        include:
-          - {cible: aarch64-apple-darwin, programme: moteur, sorte: secours}
-    env: *env-mac
-    steps: *steps-mac
-
-  # LE COLLAGE SE FAIT SOUS LINUX (`llvm-lipo`) : chaque travail a son poste neuf, et un Mac libre se fait attendre
-  # (le 17/12/2026, plus de dix minutes pour un collage de quelques secondes). Le moteur colle ainsi est le meme, octet
-  # pour octet, que celui de `lipo` sur un Mac ; chaque moitie est relue et comparee a celle qui a ete compilee.
-  fabriquer-mac:
-    # Il n'attend pas les Mac comme prealables, mais les programmes eux-memes (`attendre-mac.sh`) : sinon un poste absent,
-    # ou un secours devenu inutile, le retiendrait.
-    needs: relever
-    runs-on: ubuntu-24.04
-    timeout-minutes: 150
-    permissions:
-      actions: read
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: atelier/outils/garde
-      - name: Les quatre programmes Mac
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: sh atelier/outils/garde/attendre-mac.sh
-
-      # Les quatre programmes, rassembles par sorte de Mac : ceux du secours, puis ceux des Mac Apple par-dessus.
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: secours-x86_64-apple-darwin-*
-          path: mac-x86_64-apple-darwin
-          merge-multiple: true
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: secours-aarch64-apple-darwin-*
-          path: mac-aarch64-apple-darwin
-          merge-multiple: true
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: mac-x86_64-apple-darwin-*
-          path: mac-x86_64-apple-darwin
-          merge-multiple: true
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: mac-aarch64-apple-darwin-*
-          path: mac-aarch64-apple-darwin
-          merge-multiple: true
+      - name: Le programme, pour Intel et pour Apple
+        run: cargo build --release --locked --target x86_64-apple-darwin --target aarch64-apple-darwin --manifest-path atelier/sources/fenetre/Cargo.toml
 
       # Un seul fichier pour les deux sortes de Mac : l'installation n'a pas a savoir quel processeur a le sien.
-      - name: Universels, dans logiciel/mac/
+      - name: Universel, dans logiciel/mac/
         run: |
-          ls /usr/bin/llvm-lipo* >/dev/null 2>&1 || sh atelier/outils/garde/paquets.sh llvm
-          LIPO="$(ls /usr/bin/llvm-lipo* | sort -V | tail -1)"
-          mkdir -p logiciel/mac moities
-          for P in moteur puppetpaie; do
-            "$LIPO" -create -output "logiciel/mac/$P" "mac-x86_64-apple-darwin/$P" "mac-aarch64-apple-darwin/$P"
-            "$LIPO" -info "logiciel/mac/$P"
-            "$LIPO" -thin x86_64 "logiciel/mac/$P" -output "moities/$P-x86_64"
-            "$LIPO" -thin arm64 "logiciel/mac/$P" -output "moities/$P-arm64"
-            cmp "moities/$P-x86_64" "mac-x86_64-apple-darwin/$P"
-            cmp "moities/$P-arm64" "mac-aarch64-apple-darwin/$P"
-          done
-          chmod +x logiciel/mac/moteur logiciel/mac/puppetpaie
-          tar -cf mac.tar logiciel/mac
+          mkdir -p logiciel/mac
+          lipo -create -output logiciel/mac/puppetpaie "$CARGO_TARGET_DIR/x86_64-apple-darwin/release/puppetpaie" "$CARGO_TARGET_DIR/aarch64-apple-darwin/release/puppetpaie"
+          lipo logiciel/mac/puppetpaie -verify_arch x86_64 arm64
+          # Un Mac Apple n'ouvre qu'un programme signe (la signature que pose l'editeur de liens) : sa moitie se controle quand
+          # c'est un Intel qui compile, puisqu'il ne sait pas la lancer.
+          if [ "$(uname -m)" = x86_64 ]; then codesign --verify --arch arm64 logiciel/mac/puppetpaie; fi
+          printf '%s\n' '#!/bin/sh' 'exec "$(dirname "$0")/puppetpaie" "$@"' > logiciel/mac/moteur
+          chmod +x logiciel/mac/puppetpaie logiciel/mac/moteur
           ls -l logiciel/mac
+
+      # La route `compagnies` (l'accueil, qui se sert sans compagnie), par le lanceur, avec la moitie de ce Mac ; l'autre
+      # vient des memes sources.
+      - name: Le programme Mac repond
+        run: echo '{"route":"compagnies","charge":{}}' | logiciel/mac/moteur route | grep '"ok":true'
+
+      - name: L'archive
+        run: tar -cf mac.tar logiciel/mac
 
       - uses: actions/upload-artifact@v4
         with:
@@ -563,8 +429,6 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  # Le Mac saute quand il n'est pas choisi : `publier` attend alors `fabriquer` seul (sans cette condition, un travail
-  # dont un prealable a saute saute aussi).
   # WINDOWS POUR DE VRAI : l'installeur pose PuppetPaie sans clic sur un Windows, la fenetre y sert l'accueil et ouvre
   # chaque fictive livree, puis, lancee comme d'un clic, tient sans s'arreter (`atelier/outils/garde/installations.js`).
   # Rouge, rien ne part : toutes les installations gardent la version d'avant. En meme temps que le Mac.
@@ -588,10 +452,7 @@ jobs:
           node atelier/outils/garde/installations.js essai
 
   publier:
-    needs: [fabriquer, fabriquer-mac, essayer-windows]
-    if: >-
-      !cancelled() && needs.fabriquer.result == 'success' &&
-      needs.fabriquer-mac.result == 'success' && needs.essayer-windows.result == 'success'
+    needs: [fabriquer, mac, essayer-windows]
     runs-on: ubuntu-24.04
     environment: publication
     permissions:
