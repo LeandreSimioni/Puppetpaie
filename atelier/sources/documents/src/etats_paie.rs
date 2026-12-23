@@ -1341,6 +1341,8 @@ pub fn masse_salariale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 /// QUI REPREND UN TROP-VERSE (`LigneLivre::indu`, ce que l'ecart dit : `engagement::etats::EcartDeclare::indu`) n'est
 /// pas un virement : ni net, ni jour de versement, ni motif ; ce que le salarie doit se dit dans sa colonne, « À récupérer
 /// sur le salarié » (`a_recuperer`, positif), hors du total des virements, sous le jour de sa ligne du livre (`jour`).
+/// CE QUE LA COMPAGNIE A NOTE DEJA VERSE d'une paie (`deja`, `engagement::trop_percu::DejaParti`) ne se verse pas deux fois :
+/// son net est ce qui reste ; verse en entier, ou au-dela, il est nul, et rien ne part (le trop-percu se dit ailleurs).
 struct AVerser {
     salarie: String,
     cle_salarie: droit::contexte::IdSalarie,
@@ -1350,13 +1352,19 @@ struct AVerser {
     verse_le: Option<Jour>,
     jour: Option<Jour>,
     a_recuperer: Option<Montant>,
+    deja: Option<Montant>,
 }
 
 impl AVerser {
-    /// Une ligne du livre du mois : une paie, ou un ecart.
-    fn de_la_ligne(l: &LigneLivre) -> AVerser {
+    /// Une ligne du livre du mois : une paie, moins ce qui en est deja parti (`partis`), ou un ecart.
+    fn de_la_ligne(l: &LigneLivre, partis: &[engagement::trop_percu::DejaParti]) -> AVerser {
         let Some(origine) = l.ecart_de else {
-            return AVerser { salarie: l.salarie.clone(), cle_salarie: l.cle_salarie.clone(), contrat: l.contrat.clone(), spectacle: l.spectacle.clone(), net: l.a_verser, verse_le: l.verse_le, jour: l.verse_le, a_recuperer: None };
+            let deja = partis.iter().find(|d| d.note && d.salarie == l.cle_salarie && d.contrat == l.contrat).map(|d| d.montant);
+            let net = match deja {
+                Some(deja) => l.a_verser.map(|n| (n - deja).max(Montant::ZERO)),
+                None => l.a_verser,
+            };
+            return AVerser { salarie: l.salarie.clone(), cle_salarie: l.cle_salarie.clone(), contrat: l.contrat.clone(), spectacle: l.spectacle.clone(), net, verse_le: l.verse_le, jour: l.verse_le, a_recuperer: None, deja };
         };
         let rectificatif = format!("écart du bulletin rectificatif {}", socle::texte::de(&origine.libelle(socle::mois::Graphie::Accentuee)));
         let spectacle = if l.spectacle.is_empty() { rectificatif } else { format!("{}, {}", l.spectacle, rectificatif) };
@@ -1364,7 +1372,7 @@ impl AVerser {
             true => (None, None, l.a_verser.map(|n| Montant::ZERO - n)),
             false => (l.a_verser, l.verse_le, None),
         };
-        AVerser { salarie: l.salarie.clone(), cle_salarie: l.cle_salarie.clone(), contrat: l.contrat.clone(), spectacle, net, verse_le, jour: l.verse_le, a_recuperer }
+        AVerser { salarie: l.salarie.clone(), cle_salarie: l.cle_salarie.clone(), contrat: l.contrat.clone(), spectacle, net, verse_le, jour: l.verse_le, a_recuperer, deja: None }
     }
 }
 
@@ -1407,7 +1415,8 @@ fn virements_du_mois<'l>(lignes: &[&'l AVerser]) -> Vec<Virement<'l>> {
 /// son motif (`MotifDeVirement`) ; sous un virement de plusieurs paies, une ligne par paie (son contrat, son spectacle,
 /// son net verse). Un mois montre ce qu'il a verse tel que sa DSN l'a declare ; un ecart que la DSN d'un mois porte d'un
 /// mois d'avant (`engagement::etats::EcartDeclare`) se verse dans ce mois-la, une fois, au salarie et au jour de son
-/// versement, et un trop-verse s'y dit a recuperer (`AVerser`). Le total dit combien de virements il compte.
+/// versement, et un trop-verse s'y dit a recuperer (`AVerser`). Ce qui est note deja verse n'y repart pas ; une question
+/// sans reponse se rappelle, et des notes qui ne se lisent pas retiennent le fichier pour la banque. Le total dit combien de virements il compte.
 pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert = Vec::new();
@@ -1415,16 +1424,29 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let lignes = lignes_livre(ctx, &porte, &p, &mut avert, d)?;
     // Le nom de la compagnie tel que le bulletin l'imprime (`bulletin`, `nom_affichage`).
     let compagnie = ctx.entreprise.nom_affichage.remplie();
-    let mut motif_refuse: Option<socle::echec::Echec> = None;
+    // Ce qui retient le fichier pour la banque : un motif qui ne s'ecrit pas, des notes de deja verse qui ne se lisent pas.
+    let mut retenu: Option<socle::echec::Echec> = None;
     // Les virements du fichier pour la banque, et les salaries dont la fiche n'a pas d'IBAN (chacun une fois).
     let (mut pour_la_banque, mut sans_iban): (Vec<crate::virement_sepa::VirementPourLaBanque>, Vec<(droit::contexte::IdSalarie, String)>) = (Vec::new(), Vec::new());
     let (mut sections, mut virements, mut a_recuperer) = (Vec::new(), 0usize, false);
+    let mut deja_verse = false;
     let mut sans_date = Vec::new();
     for &m in &p.mois {
         let paies_du_mois: Vec<&LigneLivre> = lignes.iter().filter(|l| l.mois == m).collect();
-        let a_verser: Vec<AVerser> = paies_du_mois.iter().map(|l| AVerser::de_la_ligne(l)).collect();
+        let partis = match socle::echec::ou_son_refus(engagement::trop_percu::deja_partis(ctx, m))? {
+            Ok(partis) => partis,
+            Err(e) => {
+                retenu.get_or_insert(e);
+                Vec::new()
+            }
+        };
+        let a_verser: Vec<AVerser> = paies_du_mois.iter().map(|l| AVerser::de_la_ligne(l, &partis)).collect();
         if a_verser.is_empty() {
             continue;
+        }
+        deja_verse |= a_verser.iter().any(|v| v.deja.is_some());
+        for d in partis.iter().filter(|d| !d.note) {
+            avert.push(format!("{} : avant de faire son virement, dites sur sa carte de {} si les {} d'avant la correction ont déjà été versés.", ctx.nomme(&d.salarie), libelle_mois(m), socle::texte::euros(d.montant)));
         }
         let n_sans_date = paies_du_mois.iter().filter(|l| l.verse_le.is_none()).count();
         if n_sans_date > 0 {
@@ -1448,7 +1470,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                     match crate::motif_de_virement::MotifDeVirement::de(nom, m, &contrats) {
                         Ok(motif) => Some(motif),
                         Err(e) => {
-                            motif_refuse.get_or_insert(e);
+                            retenu.get_or_insert(e);
                             None
                         }
                     }
@@ -1479,7 +1501,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                     .iter()
                     .map(|l| {
                         let mut paie = Ligne::nouvelle();
-                        paie.ot(C::Contrat, l.contrat.clone()).ot(C::Spectacle, Some(l.spectacle.clone()).filter(|s| !s.is_empty())).om(C::NetPaye, l.net);
+                        paie.ot(C::Contrat, l.contrat.clone()).ot(C::Spectacle, Some(l.spectacle.clone()).filter(|s| !s.is_empty())).om(C::DejaVerse, l.deja).om(C::NetPaye, l.net);
                         paie
                     })
                     .collect();
@@ -1488,7 +1510,8 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             // Le compte ou va le virement, abrege, pour le reconnaitre avant de deposer le fichier pour la banque.
             let iban = ctx.salaries.get(&premiere.cle_salarie).and_then(|f| f.champs.banque.as_ref()).and_then(|b| b.iban.remplie()).map(crate::virement_sepa::iban_abrege);
             x.ot(C::Iban, iban);
-            x.om(C::NetPaye, v.net).om(C::ARecuperer, premiere.a_recuperer).ot(C::VerseLe, premiere.verse_le.map(|j| j.jj_mm_aaaa())).ot(C::Motif, motif);
+            let deja = v.paies.iter().filter_map(|l| l.deja).reduce(|a, b| a + b);
+            x.om(C::DejaVerse, deja).om(C::NetPaye, v.net).om(C::ARecuperer, premiere.a_recuperer).ot(C::VerseLe, premiere.verse_le.map(|j| j.jj_mm_aaaa())).ot(C::Motif, motif);
             rangs.push((premiere.jour, x));
         }
         // Une section par date de paiement, comme les lots du fichier pour la banque : chacune son total, celui que la
@@ -1508,8 +1531,8 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     if compagnie.is_none() && virements > 0 {
         avert.push("Remplir le nom d'usage (fiche Employeur) : sans lui, les virements n'ont pas de motif, et le fichier pour la banque ne s'écrit pas.".to_string());
     }
-    let un_motif_manque = motif_refuse.is_some();
-    if let Some(e) = motif_refuse {
+    let est_retenu = retenu.is_some();
+    if let Some(e) = retenu {
         avert.push(format!("{} Le fichier pour la banque ne s'écrit pas.", socle::texte::avec_son_point(&e.phrase)));
     }
     avert.extend(sans_date);
@@ -1519,8 +1542,8 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut message_pour_la_banque = None;
     match (p.mois.as_slice(), compagnie, virements > 0) {
         (_, _, false) | (_, None, true) => {}
-        // Le refus du motif le dit deja.
-        (_, Some(_), true) if un_motif_manque => {}
+        // Ce qui le retient est deja dit.
+        (_, Some(_), true) if est_retenu => {}
         ([mois], Some(nom), true) => match (sans_iban.as_slice(), ctx.entreprise.banque.clone().filter(|b| b.iban.is_some())) {
             ([], Some(compte)) => {
                 let remise = crate::virement_sepa::RemiseDeVirements { compagnie: nom.to_string(), compte, mois: *mois, virements: pour_la_banque };
@@ -1550,14 +1573,18 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Iban.colonne(),
         C::Contrat.colonne(),
         C::Spectacle.colonne(),
-        C::NetPaye.colonne(),
     ];
+    // La colonne de ce qui est deja verse n'est la que si une paie du mois l'est.
+    if deja_verse {
+        t.colonnes.push(C::DejaVerse.colonne());
+    }
+    t.colonnes.push(C::NetPaye.colonne());
     // La colonne de ce qui est a recuperer n'est la que si un ecart du mois baisse le net.
     if a_recuperer {
         t.colonnes.push(C::ARecuperer.colonne());
     }
     t.colonnes.extend([C::VerseLe.colonne(), C::Motif.colonne()]);
-    t.sources = vec!["net à payer de chaque bulletin, prélèvement à la source déduit, et date de paiement de la paie validée (la date de versement que la DSN déclare, S21.G00.50.001) ; l'écart de chaque bulletin rectificatif que la DSN du mois porte, au dernier jour du mois, ou, quand il baisse le net, ce qui est à récupérer sur le salarié, hors des virements ; un virement par salarié et par date de paiement, un total par date (un lot du fichier pour la banque) ; le compte de chaque salarié et celui de la compagnie, abrégés, tels que leur fiche les dit".to_string()];
+    t.sources = vec!["net à payer de chaque bulletin, prélèvement à la source déduit, et date de paiement de la paie validée (la date de versement que la DSN déclare, S21.G00.50.001) ; l'écart de chaque bulletin rectificatif que la DSN du mois porte, au dernier jour du mois, ou, quand il baisse le net, ce qui est à récupérer sur le salarié, hors des virements ; ce que la compagnie a noté déjà versé, retiré du net ; un virement par salarié et par date de paiement, un total par date (un lot du fichier pour la banque) ; le compte de chaque salarié et celui de la compagnie, abrégés, tels que leur fiche les dit".to_string()];
     let total = format!("{} · {} {}", TOTAL_GENERAL, virements, if virements == 1 { "virement" } else { "virements" });
     finir_sous(ctx, &mut t, Some(&p), "etat-des-virements", d.format, d.ecrire, &total)?;
     // Le fichier pour la banque s'ecrit a cote du PDF (`virements-pour-la-banque-<periode>.xml`). Quand il ne s'ecrit

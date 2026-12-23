@@ -188,6 +188,33 @@ pub fn nets_valides(ctx: &Contexte, o: &crate::stock::Objet, mois: Mois) -> R<Ve
     Ok(out)
 }
 
+/// CE QUI EST DEJA PARTI D'UNE PAIE A VERSER : le contrat dont c'est la paie, le montant, et si la compagnie l'a dit
+/// (`DejaVerse`) ou si la question attend encore sa reponse (`PaieBaissee`).
+#[derive(Debug, Clone)]
+pub struct DejaParti {
+    pub salarie: IdSalarie,
+    pub contrat: Option<NumeroContrat>,
+    pub montant: Montant,
+    pub note: bool,
+}
+
+/// Ce qui est deja parti des paies de `mois`, que l'etat des virements retire de ce qu'il verse, et les questions sans
+/// reponse, qu'il rappelle. Des notes qui ne se lisent pas remontent : sans elles, on verserait peut-etre deux fois.
+pub fn deja_partis(ctx: &Contexte, mois: Mois) -> R<Vec<DejaParti>> {
+    let notes = NotesDesTropPercus::lire(&ctx.racine)?;
+    let dites = notes.deja_verses.iter().filter(|d| d.mois == mois).map(|d| (&d.engagement, d.montant, true));
+    let demandees = notes.baissees.iter().filter(|b| b.mois == mois && notes.deja_verse(&b.engagement, mois).is_none()).map(|b| (&b.engagement, b.versait, false));
+    let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let mut out = Vec::new();
+    for (engagement, montant, note) in dites.chain(demandees) {
+        // Un engagement retire ou efface n'a plus de paie a verser.
+        let Some((_, o)) = stock.du_numero(mois, engagement)? else { continue };
+        let Some(salarie) = o.carte().salarie.clone() else { continue };
+        out.push(DejaParti { salarie, contrat: o.carte().numero.clone(), montant, note });
+    }
+    Ok(out)
+}
+
 /// L'engagement `engagement` a-t-il encore une paie a faire en `mois` ? Ce qui ne se lit pas ne se dit pas parti.
 pub fn touche_encore(ctx: &Contexte, engagement: &NumeroDEngagement, mois: Mois) -> R<bool> {
     let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
