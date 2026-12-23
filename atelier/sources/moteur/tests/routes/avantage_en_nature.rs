@@ -62,6 +62,8 @@ fn le_repas_d_un_stagiaire_entre_dans_la_franchise() {
     let jour = "2026-11-02";
     let changements = json!([{"case": "emploie_des_permanents", "valeur": true}, {"case": "date_de_versement_permanents", "valeur": {"quand": "fin_du_mois"}}]);
     reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": changements}), jour));
+    let ses_jours = json!([{"case": "jours_travailles", "valeur": ["lundi", "mardi", "mercredi", "jeudi", "vendredi"]}]);
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FULLER", "confirme": true, "changements": ses_jours}), jour));
     let stage = json!({"salarie": "FULLER", "nature": "stage", "debut": "2026-11-02", "fin": "2026-11-13", "gratification_horaire": 2, "heures_de_presence": 70,
         "lignes": [{"rubrique": "avantage_nature", "montant": 200, "genre": "02"}]});
     reussi(&valider(&c, "2026-11", None, &stage, jour));
