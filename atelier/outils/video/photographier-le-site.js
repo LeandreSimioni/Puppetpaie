@@ -24,9 +24,12 @@ const LARGEUR = 560;
     (async () => {
       const p = await ouvrir("/simulateur/");
       await p.getByText("Montant d'une unité").first().waitFor({ timeout: 30000 }); await p.waitForTimeout(1500);
-      await photo(p, "simulateur", { quantite: p.locator("#case-quantite"), montant: p.locator("#case-montant") });
+      await photo(p, "simulateur", { rubrique: p.locator("#case-rubrique"), quantite: p.locator("#case-quantite"), montant: p.locator("#case-montant") });
       await p.locator("#case-rubrique").selectOption({ label: "Cachet de représentation" });
-      await p.locator("#case-quantite").fill("2"); await p.locator("#case-montant").fill("150"); await p.locator("#case-montant").press("Tab"); await p.evaluate(() => document.activeElement.blur());
+      await p.waitForTimeout(500); await photo(p, "rubrique");
+      await p.locator("#case-quantite").fill("2"); await p.waitForTimeout(300); await photo(p, "quantite");
+      await p.locator("#case-montant").pressSequentially("15"); await p.waitForTimeout(100); await photo(p, "montant");
+      await p.locator("#case-montant").pressSequentially("0"); await p.locator("#case-montant").press("Tab"); await p.evaluate(() => document.activeElement.blur());
       await p.waitForTimeout(4000);
       await photo(p, "simulation", { resultat: p.locator("#resultat") });
     })(),

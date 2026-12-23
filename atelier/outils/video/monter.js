@@ -1,9 +1,9 @@
 /* MONTER UNE VIDÉO (1080 × 1920, 30 images par seconde) depuis les images de `filmer.js`.
  *
- *   node atelier/outils/video/monter.js <film> <dossier des images> <sortie.mp4> --polices <dossier> [--voix voix.m4a] [--durees durees.json] [--a 3.2]
+ *   node atelier/outils/video/monter.js <film> <dossier des images> <sortie.mp4> [--voix voix.m4a] [--durees durees.json] [--a 3.2]
  *
  * `--durees` donne la durée de chaque phrase, en secondes, quand la voix les dit ; `--a` ne rend qu'une image, pour regarder.
- * `--polices` porte les deux polices du site (`/assets/fonts/` de puppetpaie.fr). À côté du film, les sous-titres en `.srt`. */
+ * À côté du film, les sous-titres en `.srt`. */
 "use strict";
 const fs = require("fs");
 const http = require("http");
@@ -38,11 +38,10 @@ function bruits(fichier) {
 const horaire = (t) => new Date(Math.round(t * 1000)).toISOString().slice(11, 23).replace(".", ",");
 
 (async () => {
-  const POLICES = { "eb-garamond": "eb-garamond-v33-latin-variable.woff2", "libre-franklin": "libre-franklin-v20-latin-variable.woff2" };
   const serveur = http.createServer((q, r) => {
     const [, quoi, nom] = q.url.split("/");
-    const f = quoi === "image" ? path.join(IMAGES, path.basename(nom)) : quoi === "police" ? path.join(options.polices, POLICES[nom]) : path.join(__dirname, "film.html");
-    r.writeHead(200, { "Content-Type": quoi === "image" ? "image/jpeg" : quoi === "police" ? "font/woff2" : "text/html; charset=utf-8" }); r.end(fs.readFileSync(f));
+    const f = quoi === "image" ? path.join(IMAGES, path.basename(nom)) : path.join(__dirname, "film.html");
+    r.writeHead(200, { "Content-Type": quoi === "image" ? "image/jpeg" : "text/html; charset=utf-8" }); r.end(fs.readFileSync(f));
   });
   await new Promise((ok) => serveur.listen(0, "127.0.0.1", ok));
   const nav = await chromium.launch();
@@ -51,11 +50,11 @@ const horaire = (t) => new Date(Math.round(t * 1000)).toISOString().slice(11, 23
     p.on("pageerror", (e) => { throw e; });
     await p.goto(`http://127.0.0.1:${serveur.address().port}/`);
     // La taille et le nom d'une page : un écran du logiciel, ou une page du site.
-    await p.evaluate(([f, e, s, l, m]) => {
+    await p.evaluate(([f, e, s, l]) => {
       f.tailles = (n) => n.startsWith("site-") ? [s.largeur, s.site[n.slice(5)].hauteur] : [e.largeur, e.hauteur];
       f.lieu = (n) => n.startsWith("site-") ? "puppetpaie.fr" : (n === "equipe" ? "Compagnie de l'Hôtel de Bourgogne" : "Compagnie du Fil de Fer") + " · compagnie fictive";
-      return preparer(f, e, l, m);
-    }, [film, etats, site, lireInterface("logo-anime.svg"), lireInterface("puppetpaie.svg")]);
+      return preparer(f, e, l);
+    }, [film, etats, site, lireInterface("logo-anime.svg")]);
     return p;
   };
   if (options.a) {

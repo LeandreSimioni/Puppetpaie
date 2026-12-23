@@ -3,47 +3,43 @@
 <!-- LA SCÈNE D'UNE VIDÉO (1080 × 1920). `monter.js` y pose les images du logiciel et le film (`films/<nom>.js`), puis
      appelle `rendre(t)` pour chaque image : tout se déduit de t, rien ne bouge tout seul. -->
 <style>
-@font-face{font-family:"EB Garamond";src:url(/police/eb-garamond) format("woff2");font-weight:400 800}
-@font-face{font-family:"Libre Franklin";src:url(/police/libre-franklin) format("woff2");font-weight:100 900}
+/* La charte du logiciel (interface.css), agrandie pour un téléphone : ses couleurs, sa police, son trait, son ombre. */
+:root{--action:#2a61ef;--texte:#1d1d1b;--bord:#e8e6e2;--discret:#74716b;--succes:#47a947;--logo:#2350c4;--rayon:6px;--ombre:0 18px 60px rgba(29,29,27,.15)}
 *{box-sizing:border-box;margin:0}
-body{width:1080px;height:1920px;overflow:hidden;position:relative;background:#fff;color:#1d1d1b;--bleu:#2350c4}
-.plan{position:absolute;inset:0;overflow:hidden}
-#fond{background:var(--bleu)}
-#logo{position:absolute;left:0;width:1080px;height:270px;color:var(--bleu)}
+body{width:1080px;height:1920px;overflow:hidden;position:relative;background:#fff;color:var(--texte);font-family:Arial,Helvetica,sans-serif}
+.plan{position:absolute;inset:0;overflow:hidden;background:#fff}
+#logo{position:absolute;left:0;width:1080px;height:270px;color:var(--logo)}
 #logo svg{width:100%;height:100%;display:block}
-.titre{position:absolute;left:80px;right:80px;text-align:center;font:500 118px/1.08 "EB Garamond",serif;letter-spacing:-.01em;text-wrap:balance}
+.titre{position:absolute;left:70px;right:70px;text-align:center;font-weight:700;font-size:100px;line-height:1.14;letter-spacing:-.025em;text-wrap:balance}
 .titre span{display:inline-block;white-space:nowrap}
-#sous{position:absolute;left:70px;right:70px;top:1375px;height:230px;display:flex;align-items:center;justify-content:center;
-  text-align:center;font:600 62px/1.18 "Libre Franklin",sans-serif;letter-spacing:-.015em;color:#fff;white-space:pre-line}
-#fenetre{position:absolute;left:50px;top:270px;width:980px;height:1060px;border-radius:22px;overflow:hidden;background:#fff;
-  box-shadow:0 30px 80px rgba(6,20,70,.42)}
-#barre{position:absolute;inset:0 0 auto 0;height:58px;background:#f5f5f4;border-bottom:1px solid #e8e6e2;z-index:3;display:flex;
-  align-items:center;padding:0 24px;font:500 23px/1 "Libre Franklin",sans-serif;color:#74716b;gap:14px}
-#barre svg{height:36px;width:36px}
-#vue{position:absolute;left:0;top:58px;width:980px;height:1002px;overflow:hidden}
+#vue{isolation:isolate;position:absolute;left:0;top:0;width:1080px;height:1440px;overflow:hidden;background:#fff}
 #vue img.ecran{position:absolute;left:0;top:0;transform-origin:0 0}
-#feuille{position:absolute;width:700px;left:190px;box-shadow:0 20px 70px rgba(6,20,70,.45);border-radius:6px}
-#souris{position:absolute;width:64px;height:64px;z-index:9;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
-#rond{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:#2a61ef;z-index:8}
-#halo{position:absolute;border:6px solid #2a61ef;border-radius:14px;z-index:7}
-.carte{position:absolute;left:70px;width:940px;height:400px;background:#fff;border-radius:22px;padding:52px 60px;box-shadow:0 30px 80px rgba(6,20,70,.35)}
-.carte b{display:block;font:500 150px/1 "EB Garamond",serif;color:var(--bleu)}
-.carte p{font:400 52px/1.15 "EB Garamond",serif;margin-top:22px;text-wrap:balance}
+#bas{position:absolute;left:0;right:0;top:1440px;bottom:0;background:#fff;border-top:3px solid var(--bord);z-index:5}
+#sous{position:absolute;left:50px;right:50px;top:34px;height:160px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:62px;line-height:1.2;letter-spacing:-.02em}
+#sous span{display:inline-block}
+#lieu{position:absolute;left:0;right:0;top:212px;text-align:center;font-size:28px;color:var(--discret)}
+#feuille{position:absolute;width:960px;left:60px;border:2px solid var(--bord);box-shadow:var(--ombre);border-radius:var(--rayon);transform-origin:50% 30%;z-index:4}
+#souris{position:absolute;width:76px;height:76px;z-index:9;filter:drop-shadow(0 4px 8px rgba(0,0,0,.3))}
+#rond{position:absolute;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;background:var(--action);z-index:8}
+#halo{position:absolute;border:6px solid var(--action);border-radius:var(--rayon);z-index:7}
+#cartes{position:absolute;left:0;top:0;width:1080px;height:1440px;background:#fff;z-index:4}
+.carte{position:absolute;left:60px;width:960px;height:400px;background:#fff;border:3px solid var(--bord);border-left:12px solid var(--succes);border-radius:var(--rayon);padding:56px 60px}
+.carte b{display:block;font-size:140px;line-height:1;letter-spacing:-.03em}
+.carte p{font-size:46px;line-height:1.25;margin-top:26px;text-wrap:balance}
 .carte svg{position:absolute;right:56px;top:62px;width:104px;height:104px}
-#adresse{position:absolute;left:0;right:0;text-align:center;font:600 74px/1 "Libre Franklin",sans-serif;letter-spacing:-.02em;color:var(--bleu)}
-#essai{position:absolute;left:0;right:0;text-align:center;font:400 50px/1.25 "EB Garamond",serif;color:#1d1d1b}
+#adresse{position:absolute;left:0;right:0;text-align:center;font-weight:700;font-size:78px;line-height:1;letter-spacing:-.02em;color:var(--action)}
+#essai{position:absolute;left:0;right:0;text-align:center;font-size:44px;line-height:1.35;color:var(--discret)}
 </style></head><body>
-<div class="plan" id="blanc"><div class="titre" id="accroche" style="top:430px"></div><div class="titre" id="presente" style="top:1130px;font-size:74px;line-height:1.15"></div></div>
+<div class="plan" id="blanc"><div class="titre" id="accroche" style="top:430px"></div><div class="titre" id="presente" style="top:1130px;font-size:58px;letter-spacing:-.015em"></div></div>
 <div class="plan" id="fond">
-  <div id="fenetre"><div id="barre"><span id="marotte"></span><span id="lieu"></span></div>
-    <div id="vue"><div id="halo"></div><div id="rond"></div>
-      <svg id="souris" viewBox="0 0 24 24"><path d="M5 2.5v16.6l4.3-4 2.7 6.2 3-1.3-2.7-6.1h5.9z" fill="#1d1d1b" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg></div></div>
+  <div id="vue"><div id="halo"></div><div id="rond"></div>
+    <svg id="souris" viewBox="0 0 24 24"><path d="M5 2.5v16.6l4.3-4 2.7 6.2 3-1.3-2.7-6.1h5.9z" fill="#1d1d1b" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+  <div id="cartes"><div class="carte" id="c1" style="top:290px"><b>3090</b><p>Entreprises du secteur privé du spectacle vivant</p></div>
+    <div class="carte" id="c2" style="top:750px"><b>1285</b><p>Entreprises artistiques et culturelles</p></div></div>
   <img id="feuille" src="/image/bulletin.jpg">
-  <div class="carte" id="c1" style="top:330px"><b>3090</b><p>Entreprises du secteur privé du spectacle vivant</p></div>
-  <div class="carte" id="c2" style="top:790px"><b>1285</b><p>Entreprises artistiques et culturelles</p></div>
-  <div id="sous"></div>
+  <div id="bas"><div id="sous"><p></p></div><div id="lieu"></div></div>
 </div>
-<div class="plan" id="fin" style="background:#fff"><div class="titre" id="gratuit" style="top:480px"></div>
+<div class="plan" id="fin"><div class="titre" id="gratuit" style="top:480px"></div>
   <div id="adresse" style="top:1160px">puppetpaie.fr</div><div id="essai" style="top:1270px">À essayer dans le navigateur,<br>sans rien installer</div></div>
 <div id="logo"></div>
 <script>
@@ -52,20 +48,21 @@ const $ = (i) => document.getElementById(i);
 const borne = (x) => Math.max(0, Math.min(1, x));
 const doux = (x) => { x = borne(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
 const sort = (x) => 1 - Math.pow(1 - borne(x), 4);
+const rebond = (x) => { x = borne(x); return 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2); };
 const mel = (a, b, k) => a + (b - a) * k;
-let F, E, traits, ecrans = {};
+let F, E, traits, dit, ecrans = {};
 // Les mots d'un titre arrivent l'un après l'autre.
 function mots(el, texte) { el.innerHTML = ""; texte.split(" ").forEach((m, i, a) => { const s = document.createElement("span"); s.textContent = m; el.append(s); if (i < a.length - 1) el.append(" "); }); }
 function poserMots(el, t, pas = .11) { [...el.querySelectorAll("span")].forEach((s, i) => { const k = sort((t - i * pas) / .55); s.style.opacity = k; s.style.transform = `translateY(${(1 - k) * 46}px)`; }); }
 const COCHE = '<circle cx="12" cy="12" r="12" fill="#47a947"/><path d="M6.5 12.4l3.7 3.7 7.3-7.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1"/>';
 
-window.preparer = async (film, etats, logo, marotte) => {
+window.preparer = async (film, etats, logo) => {
   F = film; E = etats;
-  $("logo").innerHTML = logo; $("marotte").innerHTML = marotte;
+  $("logo").innerHTML = logo;
   for (const c of ["c1", "c2"]) $(c).insertAdjacentHTML("beforeend", `<svg viewBox="0 0 24 24">${COCHE}</svg>`);
   mots($("accroche"), F.accroche); mots($("presente"), F.presente); mots($("gratuit"), F.gratuit);
   for (const n of new Set(F.ecrans.map((e) => e.etat))) { const i = new Image(); i.className = "ecran"; i.src = `/image/${n}.jpg`; [i.style.width, i.style.height] = F.tailles(n).map((v) => v + "px"); await i.decode(); $("vue").prepend(i); ecrans[n] = i; }
-  await $("feuille").decode(); await document.fonts.load('500 20px "EB Garamond"'); await document.fonts.load('600 20px "Libre Franklin"'); await document.fonts.ready;
+  await $("feuille").decode(); 
   traits = document.getAnimations(); traits.forEach((a) => a.pause());
 };
 // La valeur d'une suite de repères [{t, …}] à l'instant t : on part au repère, on arrive `d` secondes plus tard.
@@ -75,51 +72,71 @@ function suivre(suite, t, cles) {
   for (const p of suite.slice(1)) { if (t < p.t) break; const k = doux((t - p.t) / p.d); r = Object.fromEntries(cles.map((c) => [c, mel(r[c], p[c], k)])); }
   return r;
 }
+// Le cadrage à l'instant t ; la vue reste dans la page.
+function cadrage(t, etat) {
+  const c = suivre(F.camera, t, ["x", "y", "z"]), [large, haute] = F.tailles(etat);
+  c.z = Math.max(1080 / large, c.z * (1 + .012 * Math.sin(t * 1.1)));
+  c.x = Math.max(540 / c.z, Math.min(large - 540 / c.z, c.x)); c.y = Math.max(720 / c.z, Math.min(haute - 720 / c.z, c.y));
+  return c;
+}
 window.rendre = (t) => {
   const { T } = F;
   // Le logo : la cane va chercher ses canetons, puis les lettres tombent ; il revient à la fin.
   const enFin = t >= T.fin;
   const tl = enFin ? 9100 : borne((t - .1) / (T.logoPret - .1)) * 9100;
   traits.forEach((a) => { a.currentTime = tl; });
-  const l = $("logo");
+  const l = $("logo"), kb = doux((t - T.entree) / .7), plonge = mel(1, 5, kb);
   l.style.top = (enFin ? 790 : 830) + "px";
-  const kl = enFin ? sort((t - T.fin - .5) / .6) : 1;
-  l.style.opacity = kl; l.style.transform = enFin ? `scale(${mel(.92, 1, kl)})` : "none";
-  l.style.visibility = !enFin && t >= T.bleu + .6 ? "hidden" : "visible";
+  const kl = enFin ? sort((t - T.fin - .5) / .6) : 1 - borne(kb * 1.6 - .2);
+  l.style.opacity = kl; l.style.transform = enFin ? `scale(${mel(.92, 1, kl)})` : `scale(${plonge})`;
+  l.style.visibility = !enFin && t >= T.entree + .7 ? "hidden" : "visible";
   poserMots($("accroche"), t + .2, .1);
   poserMots($("presente"), t - T.presente, .08);
-  // Le bleu monte, le blanc revient.
-  const kb = doux((t - T.bleu) / .6), kf = doux((t - T.fin) / .6);
-  $("fond").style.clipPath = `inset(${(1 - kb) * 100}% 0 0 0)`;
+  // On entre dans le logiciel par son logo ; à la fin, on en ressort.
+  const kf = doux((t - T.fin) / .5);
+  $("blanc").style.transform = `scale(${plonge})`; $("blanc").style.opacity = 1 - borne(kb * 2); $("blanc").style.transformOrigin = "50% 965px";
+  $("fond").style.opacity = borne(kb * 1.5 - .3); $("fond").style.transform = `scale(${mel(.7, 1, kb) * mel(1, .8, kf)})`;
   $("fond").style.zIndex = 2; $("fin").style.zIndex = 3; l.style.zIndex = enFin ? 4 : 1; $("blanc").style.zIndex = 0;
-  $("fin").style.clipPath = `inset(${(1 - kf) * 100}% 0 0 0)`;
+  $("fin").style.opacity = kf;
   poserMots($("gratuit"), t - T.fin - .25, .12);
   for (const [i, d] of [["adresse", 1], ["essai", 1.25]]) { const k = sort((t - T.fin - d) / .6); $(i).style.opacity = k; $(i).style.transform = `translateY(${(1 - k) * 30}px)`; }
 
-  // La fenêtre du logiciel : elle s'efface pour les conventions, puis revient.
-  const part = doux((t - T.conventions) / .45) - doux((t - T.valider + .1) / .45);
-  const entre = sort((t - T.bleu - .25) / .8);
-  $("fenetre").style.transform = `translate(${-part * 1120}px, ${(1 - entre) * 500}px)`;
+  // Les deux conventions, à la place de l'écran.
+  const kc0 = doux((t - T.conventions) / .4), kc1 = doux((t - T.valider + .1) / .45);
+  $("cartes").style.visibility = kc0 > 0 && kc1 < 1 ? "visible" : "hidden";
+  $("cartes").style.opacity = kc0 * (1 - kc1); $("cartes").style.transform = `scale(${mel(.8, 1, kc0) * mel(1, 1.8, kc1) * (1 + .012 * (t - T.conventions))})`;
   for (const [i, c] of [["c1", 0], ["c2", .5]]) {
-    const k = sort((t - T.conventions - .2 - c) / .6) , s = doux((t - T.valider + .1) / .45);
-    $(i).style.transform = `translateX(${(1 - k) * 1100 + s * 1100}px)`;
-    const v = $(i).querySelector("svg"), kc = sort((t - T.conventions - .9 - c) / .35);
-    v.style.transform = `scale(${kc})`; v.style.opacity = kc; v.querySelector("path").style.strokeDashoffset = 1 - doux((t - T.conventions - 1 - c) / .35);
-    $(i).style.visibility = t >= T.conventions && t < T.valider + .5 ? "visible" : "hidden";
+    const k = sort((t - T.conventions - .15 - c) / .5);
+    $(i).style.opacity = k; $(i).style.transform = `translateY(${(1 - k) * 160}px) scale(${mel(.85, 1, k)})`;
+    const v = $(i).querySelector("svg"), kc = rebond((t - T.conventions - .7 - c) / .45);
+    v.style.transform = `scale(${kc})`; v.style.opacity = kc > 0 ? 1 : 0; v.querySelector("path").style.strokeDashoffset = 1 - doux((t - T.conventions - 1 - c) / .35);
   }
   // L'écran du moment, et la caméra : (x, y) de la page au milieu de la vue, z son agrandissement.
   let cur = F.ecrans[0]; for (const e of F.ecrans) if (t >= e.t) cur = e;
-  const cam = suivre(F.camera, t, ["x", "y", "z"]);
-  // La vue reste dans la page.
-  const [large, haute] = F.tailles(cur.etat);
+  const cam = cadrage(t, cur.etat), { x, y } = cam;
   $("lieu").textContent = F.lieu(cur.etat);
-  const x = Math.max(490 / cam.z, Math.min(large - 490 / cam.z, cam.x)), y = Math.max(501 / cam.z, Math.min(haute - 501 / cam.z, cam.y));
-  const X = (px) => (px - x) * cam.z + 490, Y = (py) => (py - y) * cam.z + 501;
-  for (const [n, i] of Object.entries(ecrans)) { i.style.visibility = n === cur.etat ? "visible" : "hidden"; i.style.transform = `translate(${X(0)}px,${Y(0)}px) scale(${cam.z})`; }
+  const X = (px) => (px - x) * cam.z + 540, Y = (py) => (py - y) * cam.z + 720;
+  let clic = -9; for (const c of F.clics) if (t >= c) clic = c;
+  // L'écran neuf se fond dans l'ancien ; pour un autre lieu, on plonge dans l'ancien, là où l'on a cliqué, et le neuf en sort.
+  const rang = F.ecrans.indexOf(cur), avant = rang > 0 ? F.ecrans[rang - 1] : null, plongee = F.plongees.includes(cur.etat);
+  const age = t - cur.t, dure = plongee ? .55 : .15, passe = avant && avant.etat !== cur.etat && age < dure, k = age / dure;
+  for (const [n, i] of Object.entries(ecrans)) {
+    const la = n === cur.etat, sous = passe && n === avant.etat;
+    i.style.visibility = la || sous ? "visible" : "hidden"; i.style.zIndex = la === (passe && plongee) ? 1 : 2;
+    let c = cam, f = 1, [ox, oy] = [540, 720];
+    i.style.opacity = la && passe && !plongee ? k : 1;
+    if (la && passe && plongee) f = mel(.6, 1, sort(k));
+    if (sous && plongee) {
+      c = cadrage(cur.t - .001, avant.etat); f = mel(1, 3.2, k * k); i.style.opacity = borne(1.15 - k * 1.5);
+      if (cur.t - clic < .8) { const q = suivre(F.souris, clic, ["x", "y"]); ox = (q.x - c.x) * c.z + 540; oy = (q.y - c.y) * c.z + 720; }
+    }
+    i.style.transform = `translate(${(540 - c.x * c.z - ox) * f + ox}px,${(720 - c.y * c.z - oy) * f + oy}px) scale(${c.z * f})`;
+  }
   // La souris et ses clics.
   const s = suivre(F.souris, t, ["x", "y"]);
-  let clic = -9; for (const c of F.clics) if (t >= c) clic = c;
-  const dc = t - clic, pres = dc < .16 ? 1 - .16 * Math.sin(Math.PI * dc / .16) : 1;
+  // Le geste d'une main : un léger arc entre deux points.
+  const geste = F.souris.findLast((q) => t >= q.t); if (geste.d > .1) s.y -= 16 * Math.sin(Math.PI * borne((t - geste.t) / geste.d));
+  const dc = t - clic, pres = dc < .2 ? 1 - .28 * Math.sin(Math.PI * dc / .2) : 1;
   $("souris").style.transform = `translate(${X(s.x) - 13}px,${Y(s.y) - 7}px) scale(${pres})`;
   $("souris").style.opacity = F.sansSouris.some(([a, b]) => t >= a && t < b) ? 0 : 1;
   const r = $("rond"); r.style.left = X(s.x) + "px"; r.style.top = Y(s.y) + "px";
@@ -128,13 +145,18 @@ window.rendre = (t) => {
   const h = F.halos.find((q) => t >= q.t && t < q.t + q.d);
   $("halo").style.display = h ? "block" : "none";
   if (h) { const k = sort((t - h.t) / .4), m = 9 + (1 - k) * 14, [a, b, c, d] = h.r; Object.assign($("halo").style, { left: X(a - m) + "px", top: Y(b - m) + "px", width: (c + 2 * m) * cam.z + "px", height: (d + 2 * m) * cam.z + "px", opacity: k * borne((h.t + h.d - t) / .25) }); }
-  // Le bulletin.
-  const fe = sort((t - T.feuille) / .7) - doux((t - T.equipe + .1) / .4);
-  $("feuille").style.top = mel(1950, 330, fe) + "px"; $("feuille").style.transform = `rotate(${mel(7, -2.2, fe)}deg)`; $("feuille").style.visibility = t >= T.feuille && t < T.equipe + .35 ? "visible" : "hidden";
-  $("sous").style.zIndex = 5;
+  // Le bulletin monte, et l'on s'en approche.
+  const fe = sort((t - T.feuille) / .6), fs = doux((t - T.equipe + .1) / .4);
+  $("feuille").style.top = mel(1500, 70, fe) + "px"; $("feuille").style.transform = `scale(${mel(1, 1.22, doux((t - T.feuille - .4) / 1.2)) * mel(1, 1.5, fs)})`; $("feuille").style.opacity = 1 - fs;
+  $("feuille").style.visibility = t >= T.feuille && fs < 1 ? "visible" : "hidden";
   // Le sous-titre.
   const st = F.sous.find((q) => t >= q.t && t < q.f);
   const so = $("sous");
-  if (!st) so.style.opacity = 0; else { so.textContent = st.texte; const k = sort((t - st.t) / .3); so.style.opacity = k; so.style.transform = `translateY(${(1 - k) * 22}px)`; }
+  if (!st) so.style.opacity = 0; else {
+    // Mot à mot, au pas de la voix.
+    if (dit !== st) { dit = st; so.firstChild.innerHTML = st.texte.split("\n").map((l) => l.split(" ").map((m) => `<span>${m}</span>`).join(" ")).join("<br>"); }
+    so.style.opacity = 1; const w = [...so.querySelectorAll("span")], pas = Math.min(.2, (st.f - st.t) * .5 / w.length);
+    w.forEach((e, i) => { const q = (t - st.t - i * pas) / .32; e.style.opacity = borne(q * 2); e.style.transform = `translateY(${(1 - rebond(q)) * 30}px) scale(${mel(.7, 1, rebond(q))})`; });
+  }
 };
 </script></body></html>

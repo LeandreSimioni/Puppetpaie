@@ -50,7 +50,7 @@ const LARGEUR = 800, HAUTEUR = 1500;
   // L'Hôtel de Bourgogne : ses permanents et ses intermittents, dans le même mois.
   let page = await ouvrir("Bourgogne");
   const jeu = () => page.mainFrame().childFrames()[0];
-  const etats = {};
+  const etats = {}, textes = {};
   // Un état : son image, et le rectangle de chaque chose qu'on y montrera, en points de la page.
   const etat = async (nom, reperes = {}) => {
     await page.mouse.move(LARGEUR - 2, HAUTEUR - 2);
@@ -100,6 +100,7 @@ const LARGEUR = 800, HAUTEUR = 1500;
     const valider = c.locator("button.v-valider"), aide = c.locator("button.bulle-i").last();
     await valider.waitFor(); await page.waitForTimeout(2500);
     const net = c.locator("button.montant-vise").filter({ visible: true }).nth(1);
+    textes.net = (await net.innerText()).trim();
     await etat("net", { net, aide, valider });
     await aide.click();
     const lire = c.locator("a:visible", { hasText: "lire dans la convention" }).first();
@@ -132,13 +133,13 @@ const LARGEUR = 800, HAUTEUR = 1500;
     execFileSync("pdftoppm", ["-r", "200", "-jpeg", "-singlefile", path.join(IMAGES, "bulletin.pdf"), path.join(IMAGES, "bulletin")]);
     await page.evaluate(() => { for (const b of document.querySelectorAll("button")) if (/fermer/i.test(b.innerText) && b.offsetParent) b.click(); });
     await fermer(); await page.waitForTimeout(4500);
-    await etat("etapes", { titre: c.getByText("Les étapes", { exact: true }) });
+    await etat("etapes", Object.fromEntries(["DPAE", "Contrats", "DSN", "Documents"].map((k) => [k, c.locator(".kase", { hasText: k }).first()])));
 
     // La page de la convention, que le lien « lire dans la convention » ouvre.
     await c.evaluate((a) => { location.href = a; }, adresse); await page.waitForTimeout(5000);
     await etat("convention", { passage: jeu().locator("mark, .surligne, .passage").first() });
   } finally {
-    fs.writeFileSync(path.join(IMAGES, "etats.json"), JSON.stringify({ largeur: LARGEUR, hauteur: HAUTEUR, etats }, null, 1));
+    fs.writeFileSync(path.join(IMAGES, "etats.json"), JSON.stringify({ largeur: LARGEUR, hauteur: HAUTEUR, etats, textes }, null, 1));
     await nav.close(); serveur.close();
   }
 })().catch((e) => { process.stderr.write(String(e.stack) + "\n"); process.exit(1); });
