@@ -251,6 +251,7 @@ routes! {
         CompagnieRemettreAZero = "compagnie-remettre-a-zero",
         FictivesTelecharger = "fictives-telecharger",
         CompagniesGarder = "compagnies-garder",
+        FermetureSignaler = "fermeture-signaler",
         PortableCompleter = "portable-completer",
         PortableRetirer = "portable-retirer",
         LogicielOu = "logiciel-ou",

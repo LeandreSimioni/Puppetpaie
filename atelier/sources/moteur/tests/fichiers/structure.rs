@@ -403,7 +403,7 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
             }
             // Ce qui ne porte que sur une compagnie reelle, une fictive livree ou une compagnie creee en demo se joue dans
             // une installation a part.
-            Route::CompagnieCouleur | Route::CompagniesGarder => route(&installation_a_part(&c, f.nom()).1, f.nom(), exemple, "2026-11-02"),
+            Route::CompagnieCouleur | Route::CompagniesGarder | Route::FermetureSignaler => route(&installation_a_part(&c, f.nom()).1, f.nom(), exemple, "2026-11-02"),
             // La remise a zero retelecharge la fictive, signee de l'editeur : le binaire des essais ne porte aucune cle d'un
             // depot local, et rien ne sort de la machine. `moteur route` attend la fin : le refus est celui du reseau, rien
             // n'est touche.

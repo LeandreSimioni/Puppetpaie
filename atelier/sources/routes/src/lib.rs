@@ -274,9 +274,15 @@ fn noter_les_rondes(o: &Options, route: Route) {
     rondes.dedup();
     let Some(racine) = sa_compagnie(o, route) else { return };
     for quoi in rondes {
-        let phrase = format!(socle::du_logiciel!("Un calcul tourne en rond ({})."), quoi);
-        if let Err(e) = marche(|| compagnie::incidents::depuis_exception(racine, Some(Classe::DefautDuLogiciel), &phrase, None, route.nom(), (), None)) {
-            compagnie::diagnostic::noter_moteur(&format!("Un calcul en rond ne se note pas en incident : {}", e.phrase));
+        let phrase = socle::pile::phrase_de(quoi);
+        match marche(|| compagnie::incidents::depuis_exception(racine, Some(Classe::DefautDuLogiciel), &phrase, None, route.nom(), (), None)) {
+            // Le refus que la fenêtre note ensuite serait compté sur cette ligne : c'est elle qui part.
+            Ok(Some(n)) if n.neuve => {
+                let racine = racine.to_path_buf();
+                en_fond(move || filet::faire_partir_les_incidents(&racine));
+            }
+            Ok(_) => {}
+            Err(e) => compagnie::diagnostic::noter_moteur(&format!("Un calcul en rond ne se note pas en incident : {}", e.phrase)),
         }
     }
 }

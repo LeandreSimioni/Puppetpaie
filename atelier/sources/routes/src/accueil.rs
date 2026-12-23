@@ -128,6 +128,18 @@ pub const ROUTES: &[Fiche] = &[
         ecran: Ecran::Geste(Place::Accueil),
     },
     Fiche {
+        route: Route::FermetureSignaler,
+        geste: "Prévenir l'éditeur que PuppetPaie s'est fermé tout seul, ou ne pas le faire, quand l'envoi des incidents est coupé.",
+        charge: &ChargeFermeture::CHARGE,
+        exemple: r#"{"compagnie":"cie:la-compagnie","envoyer":false}"#,
+        rend: "phrase, apres (rouvrir : l'accueil se relit)",
+        refus: &[MANQUE, ILLISIBLE, Refus { classe: Classe::Reseau, corriger: "la connexion, puis de nouveau ; rien n'est parti" }],
+        acte: Acte::Ecrit,
+        phrase: 80,
+        // L'accueil la rend en deux gestes tant qu'un incident grave attend un oui.
+        ecran: Ecran::Geste(Place::Accueil),
+    },
+    Fiche {
         route: Route::MajRecherche,
         geste: "Dire où en est la recherche de la mise à jour.",
         charge: &crate::SansCharge::CHARGE,
@@ -184,6 +196,15 @@ charge! {
     #[derive(Debug)]
     struct ChargeFictive {
         compagnie: IdDeCompagnie = COMPAGNIE,
+    }
+}
+
+charge! {
+    /// La charge de `fermeture-signaler` : la compagnie qui garde l'incident, et le choix de la personne.
+    #[derive(Debug)]
+    struct ChargeFermeture {
+        compagnie: IdDeCompagnie = COMPAGNIE,
+        envoyer: bool = dit("Prévenir l'éditeur", "vrai : l'incident part, lui seul ; faux : il reste sur le poste et ne se propose plus"),
     }
 }
 
@@ -398,6 +419,10 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
             let suite = if a.fini { SuiteDuTelechargement::Ouvrir { apres: ApresLeGeste::Ouvrir, ouvrir: c.compagnie.clone() } } else { SuiteDuTelechargement::en_cours() };
             en_json(Telechargee { suite: Some(suite), avancement: a })
         }
+        Route::FermetureSignaler => {
+            let c: ChargeFermeture = charge.lire()?;
+            en_json(signaler_la_fermeture(&inst, &c)?)
+        }
         Route::CompagniesGarder => garder_ou_supprimer(&inst, charge.lire()?, &|_| Ok(())),
         _ if crate::catalogue::dans(ajout::ROUTES, nom).is_some() => ajout::route(&inst, nom, charge),
         _ if crate::catalogue::dans(drive::ROUTES, nom).is_some() => drive::route(&inst, nom, charge),
@@ -414,10 +439,48 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
     }
 }
 
+/// Ce que rend `fermeture-signaler`.
+#[derive(Debug, Serialize)]
+struct FermetureSignalee {
+    phrase: Phrase,
+    apres: ApresLeGeste,
+}
+
+impl Dite for FermetureSignalee {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
+/// `fermeture-signaler` : les incidents graves de la compagnie partent, eux seuls, ou restent sur le poste et ne se
+/// proposent plus. Un envoi qui échoue le dit : l'accueil les propose encore.
+fn signaler_la_fermeture(inst: &Path, c: &ChargeFermeture) -> R<FermetureSignalee> {
+    let Some(cie) = compagnies::liste_de(inst)?.into_iter().find(|x| x.id == c.compagnie) else {
+        return Err(erreur(Classe::Manque, "Cette compagnie n'est pas sur ce poste. Rien n'est parti."));
+    };
+    let phrase = if c.envoyer {
+        if let Some(e) = compagnie::incidents::envoyer_les_graves(&cie.racine).erreur {
+            return Err(erreur(Classe::Reseau, format!("L'éditeur n'est pas prévenu : {}", e)));
+        }
+        Phrase::fixe("Merci, l'éditeur est prévenu.")
+    } else {
+        compagnie::incidents::garder_les_graves(&cie.racine)?;
+        Phrase::fixe("Rien n'est parti.")
+    };
+    Ok(FermetureSignalee { phrase, apres: ApresLeGeste::Rouvrir })
+}
+
 /// Les compagnies de l'installation, dans l'ordre des tuiles de l'accueil, et ce que l'accueil en dit.
 pub fn liste(inst: &std::path::Path) -> R<Liste> {
     let mut cies: Vec<Tuile> = Vec::new();
+    let mut a_prevenir = Vec::new();
     for c in compagnies::liste_de(inst)? {
+        // Un journal ou un réglage qui ne se lit pas ne ferme pas l'accueil : l'écran « Ce qui part » de la compagnie le dit.
+        match compagnie::incidents::graves_a_proposer(&c.racine) {
+            Ok(true) => a_prevenir.push(c.id.clone()),
+            Ok(false) => {}
+            Err(e) => socle::echec::noter_echec(e.classe, &e.en_lignes()),
+        }
         cies.push(Tuile {
             chemin: c.racine.clone(),
             remise_a_zero: !c.reelle && compagnies::est_fictive_livree(&c.racine)?,
@@ -469,7 +532,7 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
         .iter()
         .map(|c| socle::phrase!("{}{}", c.nom, if c.reelle { "" } else if c.a_telecharger { ", fictive, à télécharger" } else { ", fictive" }))
         .collect();
-    let ecran = ecran_des_tuiles(&cies, compagnie::demo::dans_le_navigateur(), sans_catalogue.as_deref(), &a_garder);
+    let ecran = ecran_des_tuiles(&cies, compagnie::demo::dans_le_navigateur(), sans_catalogue.as_deref(), &a_garder, a_prevenir.first());
     Ok(Liste { phrase, compagnies: cies, a_garder, phrases, auteur: compagnie::auteur::auteur(), ecran })
 }
 
@@ -580,6 +643,7 @@ pub fn ajouter_venant(inst: &Path, nom: &str, venue: Venue) -> R<Compagnie> {
 #[serde(untagged)]
 pub(crate) enum ChargeDeLAccueil {
     Compagnie { compagnie: IdDeCompagnie },
+    Fermeture { compagnie: IdDeCompagnie, envoyer: bool },
     Provenance(ProvenanceChoisie),
     Venue { venue: Venue },
     Rien(crate::SansCharge),
@@ -672,10 +736,24 @@ fn garder_les_compagnies_de_demo(a_garder: &[suppression::Gardee]) -> Option<(En
     Some((encart, geste))
 }
 
+const PREVENIR: Affiche = Affiche::new("Prévenir l'éditeur");
+const NE_PAS_PREVENIR: Affiche = Affiche::new("Non merci");
+
+/// PUPPETPAIE S'EST FERME TOUT SEUL, OU UN CALCUL Y TOURNAIT EN ROND, et l'envoi des incidents est coupé : rien ne part sans
+/// un oui (Léandre, 23/12/2026 : « une case qui s'affiche et qui propose l'envoi […] pour ceux qui n'ont pas coché »).
+fn prevenir_l_editeur(compagnie: &IdDeCompagnie) -> (Encart, [GesteDeLaTuile; 2]) {
+    let geste = |envoyer: bool, libelle: Affiche| {
+        let charge = ChargeDeLAccueil::Fermeture { compagnie: compagnie.clone(), envoyer };
+        GesteDeRoute::avec_cases(Route::FermetureSignaler, charge, libelle, Vec::new(), ValeursDeLAccueil::default(), ChoixDeLAccueil::default())
+    };
+    let encart = Encart::de(EtatDEcran::AFaire, "PuppetPaie a eu un problème grave", "Le signaler à l'éditeur l'aide à le corriger. Les noms et les numéros de sécurité sociale n'y sont pas.");
+    (encart, [geste(true, PREVENIR), geste(false, NE_PAS_PREVENIR)])
+}
+
 /// LES TUILES DE L'ACCUEIL, dans l'ordre ou il les montre : dans la demo en ligne, toutes les compagnies, puis le « + » ;
 /// sur un poste, les compagnies reelles, le « + », puis les fictives, repliees dans leur bloc. En tete, ce qui est a
-/// faire : garder les compagnies creees en demo.
-fn ecran_des_tuiles(cies: &[Tuile], en_ligne: bool, sans_catalogue: Option<&str>, a_garder: &[suppression::Gardee]) -> EcranDesTuiles {
+/// faire : prévenir l'éditeur d'un incident grave (`a_prevenir`), garder les compagnies creees en demo.
+fn ecran_des_tuiles(cies: &[Tuile], en_ligne: bool, sans_catalogue: Option<&str>, a_garder: &[suppression::Gardee], a_prevenir: Option<&IdDeCompagnie>) -> EcranDesTuiles {
     let mut tuiles: Vec<_> = if en_ligne { cies.iter().map(|c| tuile_de(c, None)).collect() } else { cies.iter().filter(|c| c.reelle).map(|c| tuile_de(c, None)).collect() };
     tuiles.push(tuile_ajouter());
     if !en_ligne {
@@ -685,6 +763,11 @@ fn ecran_des_tuiles(cies: &[Tuile], en_ligne: bool, sans_catalogue: Option<&str>
     // Un catalogue des fictives qui ne se lit pas ne ferme pas l'accueil : il le dit, et ce qu'il faut faire.
     let mut encarts: Vec<Encart> = sans_catalogue.map(|p| Encart::de(EtatDEcran::AFaire, "Les compagnies fictives de cette version ne se lisent pas", p.to_string())).into_iter().collect();
     let mut gestes = Vec::new();
+    if let Some(compagnie) = a_prevenir {
+        let (encart, siens) = prevenir_l_editeur(compagnie);
+        encarts.push(encart);
+        gestes.extend(siens);
+    }
     if let Some((encart, geste)) = garder_les_compagnies_de_demo(a_garder) {
         encarts.push(encart);
         gestes.push(geste);

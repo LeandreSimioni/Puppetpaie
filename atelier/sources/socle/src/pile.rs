@@ -73,7 +73,7 @@ fn en_rond(quoi: &'static str) -> crate::echec::Echec {
         r.push(quoi);
     }
     drop(r);
-    erreur(Classe::DefautDuLogiciel, format!(crate::du_logiciel!("Un calcul tourne en rond ({})."), quoi))
+    erreur(Classe::DefautDuLogiciel, phrase_de(quoi))
 }
 
 /// Où en est la pile de ce fil. Elle descend sur chacun des systèmes où le logiciel tourne.
@@ -106,6 +106,19 @@ fn place(quoi: &'static str) -> R<()> {
         false => Ok(()),
         true => Err(en_rond(quoi)),
     }
+}
+
+/// Ce que dit une ronde, toujours par ce début : l'incident qu'elle laisse s'y reconnaît (`dit_une_ronde`).
+const EN_ROND: &str = "Un calcul tourne en rond";
+
+/// La phrase de la ronde de `quoi`.
+pub fn phrase_de(quoi: &str) -> String {
+    format!(crate::du_logiciel!("{} ({})."), EN_ROND, quoi)
+}
+
+/// `resume`, celui d'un incident, dit-il une ronde (`phrase_de`) ?
+pub fn dit_une_ronde(resume: &str) -> bool {
+    resume.starts_with(EN_ROND)
 }
 
 #[cfg(test)]

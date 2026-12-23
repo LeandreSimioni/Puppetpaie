@@ -189,10 +189,10 @@ const ENVOYER_LES_INCIDENTS: &str = "Envoyer les incidents à l'éditeur";
 const NE_RIEN_ENVOYER: &str = "Ne rien envoyer";
 
 charge! {
-    /// La charge de `diagnostic-regler` : la case cochee, l'envoi des incidents ; decochee, rien ne part plus.
+    /// La charge de `diagnostic-regler` : la case cochee, l'envoi des incidents ; decochee, rien ne part sans un clic.
     #[derive(Debug, Serialize)]
     pub(crate) struct ChargeRegler {
-        actif: bool = dit(ENVOYER_LES_INCIDENTS, "cochée : ce que PuppetPaie note quand il bute part chez l'éditeur ; décochée, rien ne part"),
+        actif: bool = dit(ENVOYER_LES_INCIDENTS, "cochée : ce que PuppetPaie note quand il bute part chez l'éditeur ; décochée, rien ne part sans votre clic"),
     }
 }
 

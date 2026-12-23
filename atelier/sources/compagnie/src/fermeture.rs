@@ -361,7 +361,7 @@ pub fn noter_la_precedente(racine: &Path) -> R<()> {
         nature: crate::incidents::LOGICIEL,
         resume: &resume,
         ou: &ou,
-        quoi: "FermetureInattendue",
+        quoi: crate::incidents::FERMETURE_INATTENDUE,
         detail,
         trace: None,
         // Le fil de cette séance n'a rien à voir : celui de la séance fermée est dans le détail.

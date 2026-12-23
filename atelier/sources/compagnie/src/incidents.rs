@@ -873,6 +873,35 @@ fn en_attente(racine: &Path) -> R<Vec<Ligne>> {
     Ok(lire(racine)?.into_iter().filter(|l| l.envoi.etat == EN_ATTENTE).collect())
 }
 
+/// Le genre de l'incident d'une fenêtre qui s'est arrêtée sans se fermer (`crate::fermeture`).
+pub const FERMETURE_INATTENDUE: &str = "FermetureInattendue";
+
+/// Un incident GRAVE : le logiciel s'est fermé tout seul, ou un calcul y tournait en rond (`socle::pile`).
+fn est_grave(l: &Ligne) -> bool {
+    l.genre == FERMETURE_INATTENDUE || socle::pile::dit_une_ronde(&l.resume)
+}
+
+/// DES INCIDENTS GRAVES ATTENDENT-ILS UN OUI ? Quand l'envoi est coupé, rien ne part sans un clic : l'accueil le demande
+/// (`routes::accueil`), une fois par incident. Envoi coché, ils partent seuls ; illisible, l'écran « Ce qui part » le dit.
+pub fn graves_a_proposer(racine: &Path) -> R<bool> {
+    if !chemin(racine).is_file() || lire_config(racine)?.envoi_lu() != Some(false) {
+        return Ok(false);
+    }
+    Ok(en_attente(racine)?.iter().any(est_grave))
+}
+
+/// La personne ne veut pas envoyer les incidents graves qui attendent : ils restent sur le poste, et ne se proposent plus.
+pub fn garder_les_graves(racine: &Path) -> R<()> {
+    socle::marche::faire(|| {
+        let p = chemin(racine);
+        let mut toutes = lignes(&p)?;
+        for l in toutes.iter_mut().filter(|l| l.envoi.etat == EN_ATTENTE && est_grave(l)) {
+            l.envoi = Envoi { etat: SANS_OBJET, quand: None };
+        }
+        ecrire_lignes(&p, &toutes)
+    })
+}
+
 /// `oublier` : vide le journal. Rend le nombre retire.
 /// Un journal qui ne se lit pas s'efface aussi : c'est le journal des incidents du poste, pas une donnee de la compagnie,
 /// et tant qu'il ne se lit pas, aucun incident ne s'y note. Le nombre retire est alors inconnu (`None`).
@@ -1200,7 +1229,7 @@ pub fn ecrire_config(racine: &Path, c: &ConfigDiagnostic) -> R<()> {
 }
 
 /// L'ENVOI A L'EDITEUR SE COUPE (une condition de SignPath). `config/diagnostic.json`, cle `envoi` : absente ou vraie,
-/// les incidents partent ; `false`, ils restent notes sur le poste et rien ne part. Une case qui ne se lit pas n'est ni
+/// les incidents partent ; `false`, ils restent notes sur le poste et rien ne part sans un clic (`graves_a_proposer`). Une case qui ne se lit pas n'est ni
 /// l'un ni l'autre (`ConfigDiagnostic::envoi_lu`) : rien ne part tant que la compagnie ne l'a pas dit de nouveau.
 pub const ENVOI_ILLISIBLE: &str = "Le réglage de l'envoi des incidents ne se lit pas : rien ne part chez l'éditeur tant qu'il n'est pas réécrit.";
 
@@ -1522,9 +1551,17 @@ pub struct BilanIncidents {
     pub occupe: bool,
 }
 
+/// Ce qu'un passage emporte : tout ce qui attend, si l'envoi est coché ; ou les seuls incidents graves, sur le clic de la
+/// personne (`graves_a_proposer`), l'envoi restant coupé.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Emporte {
+    Tout,
+    LesGraves,
+}
+
 /// Les lignes qui attendent et que ce passage n'a pas encore tentees (`tentes`, par (empreinte, quand)).
-fn pas_encore_tentees(racine: &Path, tentes: &[(CleDIncident, Moment)]) -> R<Vec<Ligne>> {
-    Ok(en_attente(racine)?.into_iter().filter(|l| !tentes.iter().any(|(e, w)| *e == l.empreinte && *w == l.quand)).collect())
+fn pas_encore_tentees(racine: &Path, emporte: Emporte, tentes: &[(CleDIncident, Moment)]) -> R<Vec<Ligne>> {
+    Ok(en_attente(racine)?.into_iter().filter(|l| emporte == Emporte::Tout || est_grave(l)).filter(|l| !tentes.iter().any(|(e, w)| *e == l.empreinte && *w == l.quand)).collect())
 }
 
 /// UN TOUR D'ENVOI, le verrou de l'envoi tenu (`envoyer`). Le reseau se fait hors de la marche
@@ -1533,9 +1570,9 @@ fn pas_encore_tentees(racine: &Path, tentes: &[(CleDIncident, Moment)]) -> R<Vec
 /// et emporte ce qui s'est note entre-temps ; il s'arrete quand l'attente n'a plus rien qu'il n'ait tente, ou a
 /// `MAX_PAR_PASSAGE`. Les lignes parties s'ecrivent sous la marche (`marquer`) ; le client, avec l'identite du poste,
 /// est fait une fois par `envoyer`.
-fn passage(racine: &Path, client: &Client, bilan: &mut BilanIncidents, tentes: &mut Vec<(CleDIncident, Moment)>) -> R<()> {
+fn passage(racine: &Path, client: &Client, emporte: Emporte, bilan: &mut BilanIncidents, tentes: &mut Vec<(CleDIncident, Moment)>) -> R<()> {
     loop {
-        let neufs = pas_encore_tentees(racine, tentes)?;
+        let neufs = pas_encore_tentees(racine, emporte, tentes)?;
         let place = MAX_PAR_PASSAGE.saturating_sub(tentes.len());
         if neufs.is_empty() || place == 0 {
             break;
@@ -1581,6 +1618,15 @@ fn passage(racine: &Path, client: &Client, bilan: &mut BilanIncidents, tentes: &
 /// jamais. Une panne laisse les lignes `en-attente` : le passage suivant reessaie. Il se lance hors de toute marche ou
 /// dans celle d'une route : le reseau la laisse aux autres, et ce qui s'ecrit la prend (`passage`).
 pub fn envoyer(racine: &Path) -> BilanIncidents {
+    emporter(racine, Emporte::Tout)
+}
+
+/// La personne a cliqué « Prévenir l'éditeur » : les incidents graves qui attendent partent, et eux seuls.
+pub fn envoyer_les_graves(racine: &Path) -> BilanIncidents {
+    emporter(racine, Emporte::LesGraves)
+}
+
+fn emporter(racine: &Path, emporte: Emporte) -> BilanIncidents {
     // Avant le passage : rien d'envoye, rien qui attende, aucun autre passage vu.
     let mut bilan = BilanIncidents { envoyes: 0, reste: 0, erreur: None, occupe: false };
     let p = chemin(racine);
@@ -1598,6 +1644,7 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
     };
     match c.envoi_lu() {
         Some(true) => {}
+        Some(false) if emporte == Emporte::LesGraves => {}
         Some(false) => return bilan,
         None => {
             bilan.erreur = Some(ENVOI_ILLISIBLE.to_string());
@@ -1632,7 +1679,7 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
     loop {
         match Verrou::prendre(&p.with_file_name(".envoi.verrou"), &marque, disque::verrou::DELAI_VERROU) {
             Ok(Ok(_verrou)) => {
-                if let Err(e) = passage(racine, &client, &mut bilan, &mut tentes) {
+                if let Err(e) = passage(racine, &client, emporte, &mut bilan, &mut tentes) {
                     bilan.erreur = Some(e.phrase);
                 }
             }
@@ -1642,7 +1689,7 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
         if bilan.occupe || bilan.erreur.is_some() || tentes.len() >= MAX_PAR_PASSAGE {
             break;
         }
-        match pas_encore_tentees(racine, &tentes) {
+        match pas_encore_tentees(racine, emporte, &tentes) {
             Ok(v) if v.is_empty() => break,
             Ok(_) => {}
             Err(e) => {
