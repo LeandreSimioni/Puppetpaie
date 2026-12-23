@@ -220,7 +220,7 @@ pub fn dit_du_bandeau(
         envois,
         fermeture: fermeture.then_some("PuppetPaie se fermera dès que l'envoi en cours sera parti."),
         retours: nouveaux.map(|n| format!("{} retour{} nouveau{} : les lire dans l'Historique", n, if n > 1 { "s" } else { "" }, if n > 1 { "x" } else { "" })),
-        fictive: fictive.then_some("compagnie fictive : pas de sauvegarde, pourquoi ?"),
+        fictive: fictive.then_some("les coulisses de la compagnie fictive"),
         horloge: horloge.map(|n| format!("pendant votre absence, la compagnie a travaillé ({}) : voir", n)),
         horloge_titre: "Pendant votre absence",
         horloge_intro: "L'administrateur fictif a fait ce qui tombait, chacun à sa date limite : le 1er du mois, le mois s'écrit ; le jour d'une embauche, sa DPAE part ; à l'échéance, la DSN. Tout est joué, rien n'a quitté le poste, et le journal de chaque mois le montre.",
