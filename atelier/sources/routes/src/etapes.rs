@@ -471,11 +471,6 @@ impl Groupe {
         Groupe { colonnes, ..Groupe::de(EtatCase::Rien, None, String::new(), "rien ce mois-ci".into(), None, None) }
     }
 
-    /// CE QU'ON ATTEND, sa date passee (`echeance`) : la moitie qui attend prend la couleur du retard.
-    fn attendu_au(self, aujourdhui: Jour) -> Groupe {
-        Groupe { couleur: couleur_de_l_attente(self.echeance.as_ref(), aujourdhui), ..self }
-    }
-
     fn sous(mut self, colonnes: &[String]) -> Groupe {
         self.colonnes = colonnes.to_vec();
         self
@@ -494,14 +489,6 @@ impl Groupe {
         let colonnes = std::mem::take(&mut self.colonnes);
         *self = Groupe { colonnes, ..Groupe::de(EtatCase::EnAttente, None, String::new(), en_cours, self.echeance.clone(), None) };
         Some(quoi)
-    }
-}
-
-/// La couleur de ce qu'on attend : celle du retard une fois son `echeance` passee.
-fn couleur_de_l_attente(echeance: Option<&Echeance>, aujourdhui: Jour) -> &'static str {
-    match EtatCase::au_jour(echeance, aujourdhui) {
-        EtatCase::EnRetard => EtatCase::EnRetard.couleur(),
-        _ => EtatCase::EnAttente.couleur(),
     }
 }
 
@@ -3486,7 +3473,6 @@ impl<'a> Moteur<'a> {
                         echeance_de(&contrats_attendus, false),
                         Some(contrats_du_mois(le_mois, "Reçus ou à relancer…")),
                     )
-                    .attendu_au(self.ctx.aujourdhui)
                 }
                 // L'AVENANT A FAIRE a l'echeance que sa convention lui donne (3090, art. 7.1 ; 1285, V.3 : « au plus tard
                 // 15 jours ouvrés après l'accord verbal des parties », `droit::echeances::avenant_ecrit`) ; un contrat
@@ -4045,11 +4031,7 @@ fn carres(p: &Vue, mois: Mois, signee: bool, aujourdhui: Jour) -> R<Vec<Carre>> 
         (PointContrat::Fait | PointContrat::ACompleter | PointContrat::AValider, DebutDansLeMois::CeMois) if !p.contrat.ecrit() => (EtatCase::Fait, "Pas de contrat à faire signer ici".to_string(), None),
         (PointContrat::Fait | PointContrat::ACompleter | PointContrat::AValider, DebutDansLeMois::CeMois) => (EtatCase::Fait, format!("Contrat signé {}", le_jour_de(s.recu.map(Moment::jour_de_paris))?), None),
     };
-    let contrat_attendu = etat == EtatCase::EnAttente && !s.avenant_attendu();
-    let mut contrat = Carre { pieces: Some(pieces_du_contrat(p, mois, s, dossier, signee)), ..carre(QuelleEtape::Signature, nom_contrat, etat, phrase, geste, None) };
-    if contrat_attendu {
-        contrat.couleur = couleur_de_l_attente(remise, aujourdhui);
-    }
+    let contrat = Carre { pieces: Some(pieces_du_contrat(p, mois, s, dossier, signee)), ..carre(QuelleEtape::Signature, nom_contrat, etat, phrase, geste, None) };
 
     let (etat, phrase, geste) = match pt.documents {
         PointDocuments::ARenvoyer => (EtatCase::AFaire, format!("Documents à renvoyer : {}", o.pourquoi), route(envoyer_documents(mois, p.salarie.clone(), "Renvoyer les documents corrigés…".into()))),

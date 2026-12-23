@@ -1782,7 +1782,7 @@ pub(crate) struct DOuVientLaRubrique {
     citations: Vec<String>,
     lire: Vec<droit::source::TexteALire>,
     /// Ces textes sont d'une autre convention que celle de la compagnie, faute de la sienne et de la loi
-    /// (`droit::source::PassagesLus::DUneAutreConvention`) : la bulle se pose en ocre (maquette validee par Leandre le
+    /// (`droit::source::PassagesLus::DUneAutreConvention`) : la bulle se pose en bleu (maquette validee par Leandre le
     /// 02/12/2026 : « la couleur suffit »).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     d_une_autre_convention: bool,

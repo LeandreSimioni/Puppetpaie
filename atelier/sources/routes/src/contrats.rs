@@ -687,7 +687,7 @@ fn pastille_du_contrat(
         }
     } else if let Some(a) = etat.attend.as_ref() {
         let remis = if a.par_courriel { "envoyé" } else { "imprimé" };
-        (if a.avenant.is_none() && remise == EtatDEcran::EnRetard { remise } else { EtatDEcran::EnAttente }, format!("{} {} le {}, pas encore signé", sans_article(a.avenant), remis, a.le.jour().jj_mm()))
+        (EtatDEcran::EnAttente, format!("{} {} le {}, pas encore signé", sans_article(a.avenant), remis, a.le.jour().jj_mm()))
     } else if let Some((avenant, le)) = papiers.and_then(|e| e.signe.as_ref()).and_then(|s| s.signe.map(|le| (s.avenant, le))) {
         (EtatDEcran::Fait, format!("{} signé le {}", sans_article(avenant), le.jour_de_paris().jj_mm()))
     } else if a_envoyer {

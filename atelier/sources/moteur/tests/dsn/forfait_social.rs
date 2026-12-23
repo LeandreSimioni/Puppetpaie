@@ -191,7 +191,8 @@ fn la_prevoyance_au_dela_de_la_limite_entre_dans_la_base_de_la_paie_et_de_la_dsn
             None => assert!(paie.get("prevoyance_reintegree").is_none(), "{} n'excede rien : {}", mois, paie),
             Some(a) => assert_eq!(ecrit(&paie["prevoyance_reintegree"]), a, "l'excedent de {} : {}", mois, paie),
         }
-        let r = route(&c, "depot-apercu", json!({"quoi": "dsn", "mois": mois}), "2026-12-28");
+        // Un jour de sa fenetre de depot (cahier technique DSN 2026.1, § 1.4.2).
+        let r = route(&c, "depot-apercu", json!({"quoi": "dsn", "mois": mois}), &format!("{}-28", mois));
         let dsn = std::fs::read_to_string(reussi(&r)["fichier"].as_str().unwrap()).unwrap();
         let svoboda = individu(&dsn, "SVOBODA");
         let composant_04 = sous(&svoboda, "S21.G00.79.001", "04", "S21.G00.79.004");

@@ -1287,15 +1287,16 @@ fn annuelle(st: &Etat, e: &Annuelle, annee: Annee, faites: &Cochees, premier: Op
     if *cle == CLOTURE {
         x.annee = Some(precedente);
         x.cle = CleDEcheance::de_l_annee(&CLOTURE, precedente);
-        // LA CLOTURE VIENT APRES LA DSN DE DECEMBRE : tant qu'elle n'est pas partie, c'est son rappel qui parle, et la
-        // cloture est a venir.
+        // LA CLOTURE VIENT APRES LA DSN DE DECEMBRE : tant qu'elle se depose encore, c'est son rappel qui parle, et la
+        // cloture est a venir. Partie, ou trop tard pour la deposer : l'annee se fige.
         x.quand_dit = format!("après la DSN de décembre, due {}", dsn_decembre.phrase());
-        let partie = etat_dsn::du_mois(ctx, decembre, None)?;
-        x.due = x.due && (partie.partie() || partie.refusee());
+        let partie = etat_dsn::du_mois(ctx, decembre, None)?.partie();
+        x.due = x.due && (partie || etat_dsn::trop_tard(ctx, decembre)?);
         x.etat = if x.etat != Fait && !x.due { AVenir } else { x.etat };
         if x.due {
             x.titre = format!("Clôturer l'exercice {}", precedente);
-            x.question = format!("La DSN de décembre est passée. Figer l'année {} ?", precedente);
+            let dsn = if partie { "est passée" } else { "ne se dépose plus" };
+            x.question = format!("La DSN de décembre {}. Figer l'année {} ?", dsn, precedente);
         }
     }
     Ok(Some(x))

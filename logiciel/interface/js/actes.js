@@ -129,7 +129,8 @@ async function dessinerActions(mois, lu) {
 
 /* L'ARBRE : un trait droit relie une case d'une étape à une case de la suivante. Chaque case du haut a le sien vers le
  * bas si son milieu tombe dans une case ; chaque case du bas qu'aucun trait n'atteint a le sien vers le haut. Un trait
- * dont les deux bouts restent à faire est bleu, ou orange si l'un est en retard ou refusé ; vert sinon. */
+ * qui touche une case grise est gris, celui qui touche une case faite est vert ; entre deux cases ouvertes, il prend la
+ * couleur de la plus pressée. */
 function dessinerArbre(liste) {
   const svg = liste && liste.querySelector(".arbre");
   if (!svg) return;
@@ -143,9 +144,7 @@ function dessinerArbre(liste) {
     const a = attend ? attend.getBoundingClientRect() : r;
     return { el, r, x: a.left + a.width / 2 };
   });
-  const ouvert = (el) => !el.classList.contains("vert") && !el.classList.contains("gris");
-  const presse = (el) => el.classList.contains("orange") || el.classList.contains("rouge");
-  const couleur = (h, b) => !ouvert(h) || !ouvert(b) ? "vert" : presse(h) || presse(b) ? "orange" : "bleu";
+  const couleur = (...bouts) => ["gris", "vert", "rouge", "orange"].find((c) => bouts.some((el) => el.classList.contains(c))) || "bleu";
   const traits = [];
   for (let i = 0; i < rangs.length - 1; i++) {
     const dessus = boites(rangs[i]), dessous = boites(rangs[i + 1]);
@@ -160,7 +159,7 @@ function dessinerArbre(liste) {
       if (bas) traits.push({ c: couleur(h.el, bas.el), x: h.x, y1: h.r.bottom, y2: bas.r.top });
     });
   }
-  const ordre = { vert: 1, bleu: 2, orange: 3 };
+  const ordre = { gris: 0, vert: 1, bleu: 2, orange: 3, rouge: 4 };
   svg.innerHTML = traits.sort((a, b) => ordre[a.c] - ordre[b.c]).map((t) =>
     `<path class="${t.c}" d="M${t.x - base.left},${t.y1 - base.top} V${t.y2 - base.top}"/>`).join("");
 }

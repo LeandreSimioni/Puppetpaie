@@ -529,7 +529,7 @@ fn dans_sa_fenetre(ctx: &Contexte, mois: Mois) -> R<()> {
             echeance.phrase()
         ),
         FenetreDeDepot::Fermee => format!(
-            "La DSN de {} ne se dépose plus, elle se déposait jusqu'au {} : la norme admet un dépôt jusqu'à trois mois après l'échéance (cahier technique DSN 2026.1, § 1.4.2). Ce qu'elle devait déclarer se règle avec votre Urssaf. Rien n'est parti.",
+            "La DSN de {} ne se dépose plus, elle se déposait jusqu'au {} : la norme admet un dépôt jusqu'à trois mois après l'échéance (cahier technique DSN 2026.1, § 1.4.2). Rien n'est parti.",
             mois.libelle(Graphie::Accentuee),
             echeance.dernier_depot()?.jj_mm_aaaa()
         ),

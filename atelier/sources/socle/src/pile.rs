@@ -108,7 +108,7 @@ fn place(quoi: &'static str) -> R<()> {
     }
 }
 
-/// Ce que dit une ronde, toujours par ce début : l'incident qu'elle laisse s'y reconnaît (`dit_une_ronde`).
+/// Ce que dit une ronde, toujours en ces mots : l'incident qu'elle laisse s'y reconnaît (`dit_une_ronde`).
 const EN_ROND: &str = "Un calcul tourne en rond";
 
 /// La phrase de la ronde de `quoi`.
@@ -118,7 +118,7 @@ pub fn phrase_de(quoi: &str) -> String {
 
 /// `resume`, celui d'un incident, dit-il une ronde (`phrase_de`) ?
 pub fn dit_une_ronde(resume: &str) -> bool {
-    resume.starts_with(EN_ROND)
+    resume.contains(EN_ROND)
 }
 
 #[cfg(test)]

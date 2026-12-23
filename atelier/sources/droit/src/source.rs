@@ -487,7 +487,7 @@ impl TryFrom<FondementLu> for Fondement {
 
 /// CE QU'UNE COMPAGNIE LIT DU FONDEMENT D'UNE VALEUR (`Fondement::pour_la_convention`) : les passages de sa convention,
 /// ou ceux d'aucune convention (`SesTextes`) ; faute d'eux, ceux d'une autre convention (`DUneAutreConvention`), que
-/// l'ecran pose en ocre (maquette validee par Leandre le 02/12/2026 : « la couleur suffit »).
+/// l'ecran pose en bleu (maquette validee par Leandre le 02/12/2026 : « la couleur suffit »).
 #[derive(Debug, Clone, PartialEq)]
 pub enum PassagesLus<'a> {
     SesTextes(Vec<&'a Source>),

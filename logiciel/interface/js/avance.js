@@ -1495,7 +1495,7 @@ function lireLesFondements(bloc) {
 }
 
 /** LA BULLE D'UNE LIGNE : d'où vient sa rubrique (`fondement` : son libellé, `d_ou`, ses `citations`, ses textes à
- *  `lire`, tels que la route etat les rend ; en ocre quand la route les dit d'une autre convention,
+ *  `lire`, tels que la route etat les rend ; en bleu quand la route les dit d'une autre convention,
  *  `d_une_autre_convention`),ce que la ligne dit d'elle-même (`aide` : son `aide`, puis, dessous, sa
  *  `reference`), puis ce que la route dit de sa rubrique
  *  (`convention` : sa `tete` et ce qui `manque`, quand la route les dit ; ce que la convention fixe à tout un personnel,

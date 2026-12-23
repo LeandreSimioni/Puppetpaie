@@ -167,10 +167,15 @@ pub fn trop_tard(ctx: &Contexte, mois: Mois) -> R<bool> {
 /// `dsn_qui_porte`, dans les lignes du journal deja lu par le geste.
 fn dsn_qui_porte_dans(ctx: &Contexte, lignes: &[envois::journal::Ligne], mois: Mois) -> R<Mois> {
     let mut porteur = mois.suivant();
-    while du_mois_dans(ctx, lignes, porteur, None)?.partie() || trop_tard(ctx, porteur)? {
+    while !peut_porter(ctx, lignes, porteur)? {
         porteur = porteur.suivant();
     }
     Ok(porteur)
+}
+
+/// LA DSN DE `mois` PEUT-ELLE ENCORE PORTER UNE CORRECTION : elle n'est pas partie, et elle se depose encore (`trop_tard`).
+fn peut_porter(ctx: &Contexte, lignes: &[envois::journal::Ligne], mois: Mois) -> R<bool> {
+    Ok(!du_mois_dans(ctx, lignes, mois, None)?.partie() && !trop_tard(ctx, mois)?)
 }
 
 /// LES MOIS SAISIS JUSQU'A `jusqu_a` QUI SE CORRIGENT AILLEURS QUE DANS LEUR DSN
@@ -207,8 +212,8 @@ pub fn porteurs_des_corrections_de(ctx: &Contexte, journal: &envois::journal::Jo
             Err(e) => Ok(Err(e.phrase)),
         }
     };
-    // La DSN qui porte les corrections de `m`, en descendant depuis le dernier mois : celle de `m + 1` si elle n'est pas
-    // partie, sinon celle qui porte les corrections de `m + 1` (`dsn_qui_porte_dans`).
+    // La DSN qui porte les corrections de `m`, en descendant depuis le dernier mois : celle de `m + 1` si elle peut
+    // encore la porter (`peut_porter`), sinon celle qui porte les corrections de `m + 1` (`dsn_qui_porte_dans`).
     let mut porteur = ou_phrase(dsn_qui_porte_dans(ctx, &journal.lignes, dernier))?;
     let mut m = dernier;
     loop {
@@ -234,9 +239,9 @@ pub fn porteurs_des_corrections_de(ctx: &Contexte, journal: &envois::journal::Jo
         if m == premier {
             break;
         }
-        porteur = match du_mois_dans(ctx, &journal.lignes, m, None) {
-            Ok(etat) if etat.partie() => porteur,
-            Ok(_) => Ok(m),
+        porteur = match peut_porter(ctx, &journal.lignes, m) {
+            Ok(false) => porteur,
+            Ok(true) => Ok(m),
             Err(e) if !e.dit_un_manque() => return Err(e),
             Err(e) => Err(e.phrase),
         };

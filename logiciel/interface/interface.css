@@ -565,7 +565,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-bulle { grid-column: 1 / -1; flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; font-size: var(--t-detail);
   background: var(--succes-fond); border-left: 3px solid var(--action); padding: 6px 10px; margin: 0 0 4px 8px; }
 .ligne-bulle[hidden] { display: none; }
-/* D'où vient la rubrique, dans sa bulle ; en ocre quand seule une autre convention la définit (`d_une_autre_convention`) :
+/* D'où vient la rubrique, dans sa bulle ; en bleu quand seule une autre convention la définit (`d_une_autre_convention`) :
    sa définition seule, l'aide de la ligne et ce que dit la convention de la compagnie restent dans la bulle. */
 .ligne-bulle .bulle-fondement { display: flex; flex-direction: column; gap: 4px; }
 .ligne-bulle .bulle-fondement.autre-convention { background: var(--action-leger); border-left: 3px solid var(--action); color: var(--texte);
@@ -1254,10 +1254,8 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 .etat-acte.bleu, .etat-acte.orange { color: var(--texte); }
 .etat-acte .reste { color: var(--texte); }
 .etat-acte.rouge .reste { color: var(--texte); }
-/* CE QU'ON ATTEND (le contrat parti, pas revenu ; la case du mois) : une moitié faite, une moitié attendue, de la
-   couleur que dit la route, bleue dans les temps, orange en retard. */
+/* CE QU'ON ATTEND (le contrat parti, pas revenu ; la case du mois) : une moitié faite, une moitié attendue, bleue. */
 .en-attente { --attendu: var(--action); --attendu-fond: var(--action-leger); }
-.en-attente.orange { --attendu: var(--alerte); --attendu-fond: var(--alerte-leger); }
 .etat-acte.en-attente .carre { background: linear-gradient(135deg, var(--succes) 50%, var(--attendu) 50%); }
 .etat-acte.en-attente { color: var(--texte); }
 .etat-acte.cliquable:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
@@ -1556,6 +1554,8 @@ section.bloc > .encart { margin-bottom: 10px; }
 .etapes .arbre .vert { stroke: var(--succes); }
 .etapes .arbre .bleu { stroke: var(--action); }
 .etapes .arbre .orange { stroke: var(--alerte); }
+.etapes .arbre .rouge { stroke: var(--erreur); }
+.etapes .arbre .gris { stroke: var(--bord); }
 
 
 
