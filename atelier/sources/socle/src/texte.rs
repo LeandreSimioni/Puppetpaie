@@ -454,6 +454,12 @@ pub fn par_milliers_a<G: crate::grandeurs::Grandeur>(g: G, decimales: u32) -> St
     nombre_par_milliers(crate::grandeurs::decimal(g), Some(decimales))
 }
 
+/// La premiere lettre en capitale, le reste tel quel (« Janvier 2026 »).
+pub fn majuscule(t: &str) -> String {
+    let mut c = t.chars();
+    c.next().into_iter().flat_map(char::to_uppercase).chain(c).collect()
+}
+
 /// UN COMPTE DIT DANS UNE PHRASE (« 3 », « 1 200 ») : les milliers séparés par une espace insécable, comme
 /// `par_milliers`.
 pub fn compte(n: usize) -> String {

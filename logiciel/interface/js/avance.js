@@ -2561,16 +2561,16 @@ function oublierLEcranRendu(cible) {
 /** Ce qui désigne un rang qui se déplie : sa lecture, sa route et sa charge. */
 const lectureDuRang = (l) => `${l.route} ${JSON.stringify(l.charge)}`;
 
-/** Ouvre, dans `cible`, le rang qui se déplie sur la lecture `route` `charge`, et l'amène sous les yeux. Plus ancien
- *  que ceux que l'écran montre d'abord, il est sous le rang « Voir les autres » de l'écran (le rang qui relit la route
- *  de l'écran lui-même), qu'on ouvre d'abord ; rien s'il n'y est pas. */
-async function ouvrirLeRang(cible, route, charge) {
-  const voulu = lectureDuRang({ route, charge });
-  const trouve = () => [...cible.querySelectorAll("details.rang-deplie")].find((x) => x.dataset.lecture === voulu);
+/** Ouvre, dans `cible`, le rang qui se déplie sur la lecture `route` `charge`, et l'amène sous les yeux. S'il
+ *  n'est pas montré d'emblée, il est sous le rang qui se déplie sur `sous` (la charge de la route de l'écran lui-même :
+ *  les mois d'une année), qu'on ouvre d'abord ; rien s'il n'y est pas. */
+async function ouvrirLeRang(cible, route, charge, sous) {
+  const celui = (l) => [...cible.querySelectorAll("details.rang-deplie")].find((x) => x.dataset.lecture === lectureDuRang(l));
+  const trouve = () => celui({ route, charge });
   let d = trouve();
   if (!d) {
-    const autres = [...cible.querySelectorAll("details.rang-deplie:not([open])")].find((x) => x.dataset.lecture.startsWith(`${cible.routeDeLEcran} `));
-    if (!autres) return;
+    const autres = sous && celui({ route: cible.routeDeLEcran, charge: sous });
+    if (!autres || autres.open) return;
     const ouvert = new Promise((r) => autres.addEventListener("toggle", r, { once: true }));
     autres.open = true;
     await ouvert;
@@ -3027,13 +3027,13 @@ function poserLEcranRendu(cible, r, relire) {
         ${apercu(g)}
         <div class="rang-infos">
           ${g.titre ? `<b class="rang-nom">${echapper(g.titre)}</b>` : ""}
-          ${(g.dossiers || []).map((d, j) => `<span class="discret">${echapper(d.dit)} ${d.adresse
+          ${!(g.dossiers || []).length ? "" : `<span class="rang-dossiers">${g.dossiers.map((d, j) => `<span class="discret">${echapper(d.dit)} ${d.adresse
             ? `<a class="lien" href="${echapper(d.adresse)}" target="_blank" rel="noopener">${echapper(d.ouvrir)}</a>`
             : fenetreDuPoste() ? `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>`
-            : d.telecharger_a ? `<button class="lien" data-telecharger-dossier="${j}">${echapper(d.telecharger)}</button>` : ""}</span>`).join("")}
-          ${g.dit.map((l) => `<div class="discret">${enPhrase(l)}</div>`).join("")}${htmlDeLaCaseARemplir(g.remplir)}
-          ${ouvreAussi(g)}${htmlDeLaDemande(g.redire)}
-          <div>${pastilleDeLEtat(g.pastille)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
+            : d.telecharger_a ? `<button class="lien" data-telecharger-dossier="${j}">${echapper(d.telecharger)}</button>` : ""}</span>`).join("")}</span>`}
+          <div class="rang-dit">${g.dit.map((l) => `<div class="discret">${enPhrase(l)}</div>`).join("")}${htmlDeLaCaseARemplir(g.remplir)}
+          ${ouvreAussi(g)}${htmlDeLaDemande(g.redire)}</div>
+          <div class="rang-ou">${pastilleDeLEtat(g.pastille)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
           ${casesDesGestes(g.gestes)}
         </div>
         <div class="rang-actions">${(g.actions || []).map((a, k) => `<button class="${classeDuGeste(a)}" data-etape="${k}"${a.titre ? ` title="${echapper(a.titre)}"` : ""}>${echapper(a.libelle)}</button>`).join("")}${boutonsRanges(g.gestes, dansLAvance)}</div>
@@ -3041,8 +3041,10 @@ function poserLEcranRendu(cible, r, relire) {
   // UN RANG QUI SE DÉPLIE SUR UNE LECTURE AVANCÉE (sa fiche le dit, `Ecran::avance()`) se range sous « Avancé », à la fin
   // de l'écran ; dans un écran où l'on est arrivé par « Avancé », il reste à sa place.
   const rangAvance = (x) => !dansLAvance && !!x.deplie && !!CATALOGUE[x.deplie.route].avance;
+  // DES RANGS EN LIGNES (`en_lignes` : l'Historique) : une ligne chacun, la pièce « des lignes » de la charte.
+  const enLignes = r.en_lignes ? " en-lignes" : "";
   const lesRangs = (avances) => rangs.map((x, i) => (rangAvance(x) === avances ? unRang(x, i) : "")).join("");
-  const dessinRangs = !rangs.some((x) => !rangAvance(x)) ? "" : `<div class="rangs${cochables ? " liste-choix" : ""}">${lesRangs(false)}</div>`;
+  const dessinRangs = !rangs.some((x) => !rangAvance(x)) ? "" : `<div class="rangs${enLignes}${cochables ? " liste-choix" : ""}">${lesRangs(false)}</div>`;
   const dessinRangsAvances = !rangs.some(rangAvance) ? ""
     : `<details class="ligne-avance rangs-avances"><summary>${echapper(motDe("avance"))}</summary><div class="rangs">${lesRangs(true)}</div></details>`;
   // LA SUITE D'UNE LISTE LONGUE (`suite` : « Voir les autres »), sous ses tableaux : un rang comme les autres, le dernier.

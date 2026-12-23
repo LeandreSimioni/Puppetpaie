@@ -1,17 +1,14 @@
 //! `historique-mois` : tout ce qu'un mois a produit, envoye et recu, pour l'Historique : tous les envois et tous
 //! les retours se lisent dans l'onglet Historique.
 //!
-//! La page Paie est l'endroit ou l'on FAIT le mois ; l'Historique, celui ou l'on VOIT ce qu'il a donne. Cette route
-//! rend, pour un mois :
+//! La page Paie est l'endroit ou l'on FAIT le mois ; l'Historique, celui ou l'on VOIT ce qu'il a donne. Un mois se
+//! deplie en trois marches, chacune lue quand on l'ouvre (« On ne charge que ce qu'on ouvre », `atelier/AGENTS.md`) :
 //!
-//! - `documents` : chaque fichier de `sorties/<mois>/` et de `sorties/<mois>/envoi/` (les memes listes que
-//!   l'Historique : `crate::ouverture::mois_connus`, `crate::archives::pieces_de_l_envoi`), range
-//!   par sorte, chacun avec son chemin, que la fenetre ouvre ;
-//! - `envois` : chaque ligne du journal des depots du mois (DPAE, DSN, signalements, documents, contrats), TESTS
-//!   COMPRIS : le journal ne porte que ce que CE logiciel a envoye (un test d'ailleurs n'y entre pas, `reprise_journal`),
-//!   et ce qu'il a envoye se montre partout : le logiciel est d'une transparence totale, ce sont les informations et les
-//!   tests de la compagnie ;
-//! - sous chaque envoi, ses `retours` dans l'ordre d'arrivee, chacun LU : l'organisme, ce que dit son statut, et ce
+//! - le mois seul : une ligne par partie (`PartieDuMois`), avec son compte ;
+//! - une `partie` : ses papiers, une ligne chacun (les fichiers de `sorties/<mois>/` et de `sorties/<mois>/envoi/`,
+//!   `crate::archives::pieces_de_l_envoi`), que la fenetre ouvre ; ou ses envois, une ligne chacun, les ESSAIS a part : le
+//!   journal porte tout ce que CE logiciel a envoye, tests compris, et ce qu'il a envoye se montre ;
+//! - un `envoi` : ses retours dans l'ordre d'arrivee, chacun LU : l'organisme, ce que dit son statut, et ce
 //!   que dit sa piece archivee (`lire_piece` : bilans harmonises, NEOReS, organismes complementaires, certificats DPAE,
 //!   AER). Le format de l'AGIRC-ARRCO, que personne ne publie, garde son statut et sa piece telle quelle.
 //!
@@ -85,9 +82,9 @@ pub const ROUTES: &[Fiche] = &[Fiche {
 }, Fiche {
     route: Route::HistoriqueMois,
     geste: "Dire l'Historique d'un mois : ses documents, ses envois et ce qui en est revenu.",
-    charge: &ChargeMois::CHARGE,
-    exemple: r#"{"mois":"2026-11"}"#,
-    rend: "mois, et l'écran du mois : ses documents, un rang chacun sous sa sorte (son chemin à ouvrir ; s'il manque, le geste piece-partie qui le refait), ses gestes (déposer dans le Drive), ses envois du plus récent au plus ancien, chacun suivi de ses retours (ce qu'ils disent, leurs anomalies, la pièce à ouvrir, l'adresse où s'acquitte un mandat SEPA)",
+    charge: &ChargeHistoriqueMois::CHARGE,
+    exemple: r#"{"mois":"2026-11","partie":"envois"}"#,
+    rend: "mois, et un écran de rangs en lignes. Le mois seul : une ligne par partie, son compte (dit), et deplie, la lecture qui l'ouvre. Avec partie : ses papiers, une ligne chacun (dossiers : ce qui les ouvre ; s'il manque, le geste piece-partie qui le refait ; dit : pas encore envoyé, signé) ; partie envois : les envois réels du plus récent au plus ancien, où chacun en est, le compte de ses retours, et deplie, qui les ouvre, puis les essais. Avec envoi (celui qu'un rang deplie) : ses retours, ce qu'ils disent, leurs anomalies, la pièce à ouvrir, l'adresse où s'acquitte un mandat SEPA",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois ou une liste des bulletins repris, que la phrase dit illisible" }],
     acte: Acte::Lit,
     phrase: 0,
@@ -99,8 +96,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::HistoriqueMois => {
-            let ChargeMois { mois } = charge.lire()?;
-            en_json(historique(porte.ctx, mois)?)
+            en_json(historique(porte.ctx, charge.lire()?)?)
         }
         Route::DpaePartie => en_json(dpae_partie(porte.ctx, charge.lire()?)?),
         Route::DsnPartie => {
@@ -109,6 +105,79 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::DocumentsPartis => en_json(documents_partis(porte.ctx, charge.lire()?)?),
         autre => Err(route_inconnue(autre.nom())),
+    }
+}
+
+// ------------------------------------------------------------------ la charge
+
+socle::noms_fermes! {
+    /// UNE PARTIE D'UN MOIS DE L'HISTORIQUE, dans l'ordre ou elles se lisent (`PartieDuMois::TOUTES`) : une sorte de
+    /// documents, ses envois et leurs retours, ses essais. Chacune est une ligne du mois, qui se deplie sur elle.
+    PartieDuMois, "la partie d'un mois de l'Historique" {
+        Bulletins = "bulletins",
+        Contrats = "contrats",
+        Certificats = "certificats",
+        Attestations = "attestations",
+        Dpae = "dpae",
+        Dsn = "dsn",
+        DemandesDeTaux = "demandes-de-taux",
+        /// Les fichiers de l'ancien logiciel (`AEM_…`), que le moteur n'ecrit pas : ce ne sont pas des pieces qu'il produit.
+        Aem = "aem",
+        /// Un document qui n'est d'aucune autre : elle se range apres elles.
+        Autres = "autres",
+        Envois = "envois",
+        /// Les envois de test, a part : ils n'ont rien declare.
+        Essais = "essais",
+    }
+}
+
+impl PartieDuMois {
+    /// Son titre, tel que l'Historique l'ecrit.
+    pub(crate) const fn titre(self) -> &'static str {
+        match self {
+            PartieDuMois::Bulletins => "Bulletins de paie",
+            PartieDuMois::Contrats => "Contrats",
+            PartieDuMois::Certificats => "Certificats Congés Spectacles",
+            PartieDuMois::Attestations => "Attestations employeur (AER)",
+            PartieDuMois::Dpae => "DPAE",
+            PartieDuMois::Dsn => "DSN",
+            PartieDuMois::DemandesDeTaux => "Demandes de taux de prélèvement à la source",
+            PartieDuMois::Aem => "AEM",
+            PartieDuMois::Autres => "Autres pièces",
+            PartieDuMois::Envois => "Envois et retours",
+            PartieDuMois::Essais => "Essais",
+        }
+    }
+}
+
+impl socle::liste::ListeFermee for PartieDuMois {
+    const TOUTES: &'static [PartieDuMois] = PartieDuMois::TOUTES;
+
+    fn code(&self) -> R<String> {
+        Ok(self.nom().to_string())
+    }
+
+    fn libelle(&self) -> R<&'static str> {
+        Ok(self.titre())
+    }
+}
+
+crate::declaration::charge! {
+    /// La charge de `historique-mois` : le mois ; la partie qu'on ouvre ; ou l'envoi dont on lit les retours.
+    #[derive(Debug, Clone, Serialize)]
+    pub(crate) struct ChargeHistoriqueMois {
+        pub(crate) mois: Mois = crate::declaration::legendes::MOIS,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub(crate) partie: Option<PartieDuMois> = crate::declaration::dit("Partie", "la partie du mois à lire ; absente : une ligne par partie"),
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub(crate) envoi: Option<usize> = crate::declaration::dit("Envoi", "le rang de l'envoi dans le journal du mois, tel que l'écran le rend ; ses retours se lisent alors, seuls"),
+    }
+}
+
+impl ChargeHistoriqueMois {
+    /// Le mois seul : une ligne par partie.
+    pub(crate) fn du_mois(mois: Mois) -> ChargeHistoriqueMois {
+        ChargeHistoriqueMois { mois, partie: None, envoi: None }
     }
 }
 
@@ -176,8 +245,8 @@ fn qui_du_contrat(ctx: &Contexte, nom: &str, cle: &IdSalarie) -> String {
 
 // ------------------------------------------------------------------ ce que la route rend
 
-/// L'Historique d'un mois : sa phrase, le mois, et son ecran (`EcranRendu`) : ses documents sous leur sorte, ses gestes,
-/// ses envois suivis de leurs retours.
+/// L'Historique d'un mois, d'une de ses parties, ou des retours d'un de ses envois : sa phrase, le mois, et son ecran, un
+/// rang par ligne (`EcranRendu::en_lignes`).
 #[derive(Debug, Serialize)]
 struct Historique {
     phrase: Phrase,
@@ -189,14 +258,16 @@ struct Historique {
 /// UN RANG DE L'ECRAN D'UN MOIS : sa charge est celle de la route de son geste (le mois, une piece a refaire).
 type RangDuMois = RangDeLEcran<ChargeDuGeste, SansCharge, SansCharge>;
 
-/// Les mots de l'ecran d'un mois : le bloc de ses documents quand il n'y en a aucun, celui de ses envois, ce qui ouvre
-/// un document, la piece d'un retour, l'adresse ou s'acquitte un mandat SEPA.
-const LES_DOCUMENTS: &str = "Les documents";
-const ENVOIS_ET_RETOURS: &str = "Envois et retours";
+/// Les mots de l'ecran d'un mois : ce qui ouvre un document, la piece d'un retour, l'adresse ou s'acquitte un mandat SEPA.
 const OUVRIR: &str = "Ouvrir";
 const OUVRIR_LA_PIECE: &str = "Ouvrir la pièce";
 const ACQUITTER_LE_MANDAT: &str = "Acquitter le mandat";
 const REFAIRE: Affiche = Affiche::new("Refaire");
+const REFAIRE_LE_SIGNE: Affiche = Affiche::new("Refaire le signé");
+const REFAIRE_LE_RECAPITULATIF: Affiche = Affiche::new("Refaire le récapitulatif");
+/// Ce qui se dit d'un papier dont l'etat attend.
+const PAS_ENVOYE: &str = "pas encore envoyé";
+const PAS_SIGNE: &str = "pas encore signé";
 
 impl Dite for Historique {
     fn phrase(&self) -> &Phrase {
@@ -204,54 +275,131 @@ impl Dite for Historique {
     }
 }
 
-/// Un document du mois : son nom lisible, sa sorte, ou il est (un document des sorties du mois, qui se telecharge aussi ;
-/// un bulletin que l'import garde, qui s'ouvre sur le poste), et, quand le journal le dit parti et qu'il manque, le
-/// geste qui le refait (`refaire` : `piece-partie`).
-struct Document {
-    nom: String,
-    sorte: RubriqueDeLHistorique,
-    ou: OuEstLeDossier,
-    refaire: Option<GesteDeRoute<ChargeDuGeste, SansCharge, SansCharge>>,
+/// UN PAPIER DU MOIS, une ligne : ce qu'il est, en mots, et ses fichiers (le contrat signe et celui d'avant sa signature, une
+/// declaration et son recapitulatif).
+struct Papier {
+    partie: PartieDuMois,
+    /// Le nom commun de ses fichiers (`Exemplaire::du_nom`), qui les reunit.
+    base: String,
+    titre: String,
+    /// Ce qu'il est dans le compte de sa partie.
+    compte: Compte,
+    /// Ou il en est (« signé »), et s'il attend encore (`PAS_ENVOYE`, `PAS_SIGNE`) ; rien : il n'y a rien a en dire.
+    etat: Option<EtatDuPapier>,
+    fichiers: Vec<Document>,
 }
 
-impl Document {
-    /// Son rang, sous sa sorte : ce qui l'ouvre ; s'il manque, le geste qui le refait.
-    fn en_rang(self) -> RangDuMois {
-        let rang = RangDeLEcran::dit(self.nom, Vec::new()).dans(self.sorte.libelle());
-        match self.refaire {
-            Some(g) => RangDeLEcran { gestes: vec![g], ..rang },
-            None => RangDeLEcran { dossiers: vec![DossierDuRang { dit: String::new(), ou: self.ou, ouvrir: OUVRIR }], ..rang },
+/// Ce qu'un papier est dans le compte de sa partie : un de plus, un avenant (compte a part de son contrat), ou rien (l'archive
+/// de tous les bulletins).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Compte {
+    Un,
+    Avenant,
+    Rien,
+}
+
+/// Ou en est un papier : signe, ou ce qu'il attend.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum EtatDuPapier {
+    Signe,
+    Attend(&'static str),
+}
+
+impl EtatDuPapier {
+    fn dit(self) -> &'static str {
+        match self {
+            EtatDuPapier::Signe => "signé",
+            EtatDuPapier::Attend(quoi) => quoi,
         }
     }
 }
 
-/// Un envoi du mois (une ligne du journal), et ce qui en est revenu.
-struct Envoi {
-    acte: String,
-    mode: Mode,
-    quand: socle::paris::InstantOuJour,
-    identite: String,
-    /// Ou en est l'envoi, comme son fait le dit (`etat_de_la_ligne`) : refuse, en attente du bilan, accepte, ou parti.
-    pastille: Pastille,
-    resume: String,
-    retours: Vec<RetourLu>,
-    /// Ce qui se dit d'un depot qui attend ses retours (par son flux) et n'en a aucun ; rien sinon.
-    retours_dit: Option<&'static str>,
+/// CE QU'UN FICHIER EST DU PAPIER, son nom le dit : l'exemplaire contresigne, le recapitulatif, ou le papier lui-meme.
+/// Dans l'ordre ou ils s'ouvrent.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Exemplaire {
+    Signe,
+    Papier,
+    Recapitulatif,
 }
 
-impl Envoi {
-    /// Son rang, puis celui de chacun de ses retours : ce qui est parti, quand, ou il en est ; un test le dit.
-    fn en_rangs(self) -> Vec<RangDuMois> {
-        let titre = match self.mode {
-            Mode::Test => format!("{} · test", self.acte),
-            Mode::Reel => self.acte,
-        };
-        let mut dit: Vec<String> = Some(self.identite).filter(|i| !i.is_empty()).into_iter().collect();
-        dit.extend(self.retours_dit.map(String::from));
-        let mut rangs = vec![RangDeLEcran { pastille: Some(self.pastille), etat: Some(self.resume), ..RangDeLEcran::dit(titre, dit).dans(ENVOIS_ET_RETOURS) }];
-        rangs.extend(self.retours.into_iter().map(RetourLu::en_rang));
-        rangs
+impl Exemplaire {
+    /// Le nom du papier (sans ce qui suit), et ce que ce fichier en est.
+    fn du_nom(nom: &str) -> (&str, Exemplaire) {
+        if let Some(souche) = envois::releve_signatures::souche_contresignee(nom) {
+            return (souche, Exemplaire::Signe);
+        }
+        if let Some(souche) = nom.strip_suffix("_recapitulatif.txt") {
+            return (souche, Exemplaire::Recapitulatif);
+        }
+        match nom.rsplit_once('.') {
+            Some((souche, _)) => (souche, Exemplaire::Papier),
+            None => (nom, Exemplaire::Papier),
+        }
     }
+
+    fn refaire(self) -> Affiche {
+        match self {
+            Exemplaire::Signe => REFAIRE_LE_SIGNE,
+            Exemplaire::Papier => REFAIRE,
+            Exemplaire::Recapitulatif => REFAIRE_LE_RECAPITULATIF,
+        }
+    }
+}
+
+/// Un fichier d'un papier : ce qu'il en est, ou il est (un document des sorties du mois, qui se telecharge aussi ;
+/// un bulletin que l'import garde, qui s'ouvre sur le poste), et, quand le journal le dit parti et qu'il manque, le
+/// geste qui le refait (`refaire` : `piece-partie`).
+struct Document {
+    exemplaire: Exemplaire,
+    ou: OuEstLeDossier,
+    refaire: Option<GesteDeRoute<ChargeDuGeste, SansCharge, SansCharge>>,
+}
+
+impl Papier {
+    /// Sa ligne : ce qu'il est, ou il en est, ce qui ouvre chacun de ses fichiers ; ce qui refait celui qui manque.
+    fn en_rang(self) -> RangDuMois {
+        let signe = self.fichiers.iter().any(|d| d.exemplaire == Exemplaire::Signe);
+        let (mut dossiers, mut gestes) = (Vec::new(), Vec::new());
+        for d in self.fichiers {
+            match d.refaire {
+                Some(g) => gestes.push(g),
+                None => {
+                    // A cote du signe, celui d'avant se dit ; a cote d'une declaration, son recapitulatif.
+                    let dit = match d.exemplaire {
+                        Exemplaire::Papier if signe => "avant la signature",
+                        Exemplaire::Recapitulatif => "récapitulatif",
+                        Exemplaire::Papier | Exemplaire::Signe => "",
+                    };
+                    dossiers.push(DossierDuRang { dit: dit.to_string(), ou: d.ou, ouvrir: OUVRIR });
+                }
+            }
+        }
+        RangDeLEcran { dossiers, gestes, ..RangDeLEcran::dit(self.titre, self.etat.map(|e| e.dit().to_string()).into_iter().collect()) }
+    }
+}
+
+/// CE QU'UNE PARTIE DIT REPLIEE : combien elle en a, ses avenants a part, et combien attendent (« 2 · pas encore envoyés »).
+fn compte_des_papiers(papiers: &[&Papier]) -> String {
+    let combien = |c: Compte| papiers.iter().filter(|p| p.compte == c).count();
+    let (uns, avenants) = (combien(Compte::Un), combien(Compte::Avenant));
+    let mut dits: Vec<String> = Vec::new();
+    if uns > 0 || avenants == 0 {
+        dits.push(uns.max(usize::from(avenants == 0)).to_string());
+    }
+    if avenants > 0 {
+        dits.push(socle::ecran::compte(avenants, "avenant", "avenants"));
+    }
+    for quoi in [PAS_ENVOYE, PAS_SIGNE] {
+        let n = papiers.iter().filter(|p| p.etat == Some(EtatDuPapier::Attend(quoi))).count();
+        let s = plur(n, "", "s");
+        if n == uns + avenants {
+            dits.push(format!("{}{}", quoi, s));
+        } else if n > 0 {
+            dits.push(format!("{} {}{}", n, quoi, s));
+        }
+    }
+    dits.join(" · ")
 }
 
 /// Un retour sous son envoi : son titre, quand (sa reponse, ou la publication d'un retour d'organisme, ecrite telle que
@@ -332,13 +480,13 @@ impl RetourLu {
         let (titre, quand, mut dit) = match &self.organisme {
             Some(o) => (
                 match o.organisme.as_deref() {
-                    Some(organisme) => format!("Retour · {} — {}", organisme, o.titre_dit),
-                    None => format!("Retour · {}", o.titre_dit),
+                    Some(organisme) => format!("{} — {}", organisme, o.titre_dit),
+                    None => o.titre_dit.clone(),
                 },
                 o.quand_dit.clone(),
                 vec![o.nature_dit.clone()],
             ),
-            None => (format!("Retour · {}", self.titre), None, Vec::new()),
+            None => (self.titre.clone(), None, Vec::new()),
         };
         dit.extend(self.phrases);
         if let Some(o) = &self.organisme {
@@ -346,7 +494,13 @@ impl RetourLu {
         }
         let mut dossiers: Vec<DossierDuRang> = self.piece.map(|p| DossierDuRang::fichier(p, OUVRIR_LA_PIECE)).into_iter().collect();
         dossiers.extend(self.acquitter.map(|a| DossierDuRang::en_ligne(a.texte().to_string(), ACQUITTER_LE_MANDAT)));
-        RangDeLEcran { pastille: self.pastille, etat: quand, dossiers, ..RangDeLEcran::dit(titre, dit).dans(ENVOIS_ET_RETOURS) }
+        RangDeLEcran { pastille: self.pastille, etat: quand, dossiers, ..RangDeLEcran::dit(titre, dit) }
+    }
+
+    /// UN RETOUR QUI DEMANDE QU'ON LE LISE : sa piece refuse, porte des anomalies, ou un mandat a acquitter.
+    fn a_regarder(&self) -> bool {
+        self.acquitter.is_some()
+            || self.organisme.as_ref().is_some_and(|o| matches!(o.verdict, Some(Verdict::Ko | Verdict::Ano)) || matches!(o.statut, Some(StatutDuRetour::AnoBloquante)) || !o.anomalies.is_empty())
     }
 }
 
@@ -453,49 +607,9 @@ pub(crate) fn acte(ctx: &Contexte, l: &Ligne) -> String {
 
 // ------------------------------------------------------------------ les documents
 
-/// LA RUBRIQUE DE L'HISTORIQUE ou se range un document du mois, dans l'ordre ou elles se lisent (l'ordre du type) ;
-/// ecrite par son libelle (`libelle`), dans la reponse de `historique-mois` et la phrase de l'apercu d'un envoi.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum RubriqueDeLHistorique {
-    Bulletins,
-    Certificats,
-    Attestations,
-    Contrats,
-    Dpae,
-    Dsn,
-    DemandesDeTaux,
-    /// Les fichiers de l'ancien logiciel (`AEM_…`), que le moteur n'ecrit pas : ce ne sont pas des pieces qu'il produit.
-    Aem,
-    /// Un document qui n'est d'aucune autre : elle se range apres elles.
-    Autres,
-}
-
-impl RubriqueDeLHistorique {
-    /// Son libelle, tel que l'Historique l'ecrit.
-    pub(crate) fn libelle(self) -> &'static str {
-        match self {
-            RubriqueDeLHistorique::Bulletins => "Bulletins de paie",
-            RubriqueDeLHistorique::Certificats => "Certificats Congés Spectacles",
-            RubriqueDeLHistorique::Attestations => "Attestations employeur (AER)",
-            RubriqueDeLHistorique::Contrats => "Contrats",
-            RubriqueDeLHistorique::Dpae => "DPAE",
-            RubriqueDeLHistorique::Dsn => "DSN",
-            RubriqueDeLHistorique::DemandesDeTaux => "Demandes de taux de prélèvement à la source",
-            RubriqueDeLHistorique::Aem => "AEM",
-            RubriqueDeLHistorique::Autres => "Autres pièces",
-        }
-    }
-}
-
-impl Serialize for RubriqueDeLHistorique {
-    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(self.libelle())
-    }
-}
-
-/// La rubrique de l'Historique ou se range une piece produite.
-fn rubrique_de_la_piece(sorte: SorteDePieceProduite) -> RubriqueDeLHistorique {
-    use RubriqueDeLHistorique as R;
+/// La partie du mois ou se range une piece produite.
+fn partie_de_la_piece(sorte: SorteDePieceProduite) -> PartieDuMois {
+    use PartieDuMois as R;
     match sorte {
         SorteDePieceProduite::Bulletins | SorteDePieceProduite::Bulletin => R::Bulletins,
         SorteDePieceProduite::CertificatsCs | SorteDePieceProduite::CertificatCs => R::Certificats,
@@ -564,53 +678,163 @@ fn identite(ctx: &Contexte, l: &Ligne) -> String {
     morceaux.join(" · ")
 }
 
-/// La rubrique d'un document, par le debut de son nom : celle de sa piece produite, `Aem` pour un fichier de l'ancien
+/// La partie du mois d'un document, par le debut de son nom : celle de sa piece produite, `Aem` pour un fichier de l'ancien
 /// logiciel, sinon `Autres`.
-pub(crate) fn rubrique_de(nom: &str) -> RubriqueDeLHistorique {
+pub(crate) fn partie_de(nom: &str) -> PartieDuMois {
     match SorteDePieceProduite::du_nom(nom) {
-        Some((s, _)) => rubrique_de_la_piece(s),
-        None if nom.starts_with("AEM_") => RubriqueDeLHistorique::Aem,
-        None => RubriqueDeLHistorique::Autres,
+        Some((s, _)) => partie_de_la_piece(s),
+        None if nom.starts_with("AEM_") => PartieDuMois::Aem,
+        None => PartieDuMois::Autres,
     }
 }
 
-/// Les documents du mois : les fichiers de `sorties/<mois>/`, lui seul, et les PDF de
-/// `sorties/<mois>/envoi/` (`pieces_de_l_envoi`). Une archive `.zip` n'est que l'emballage
+/// CE QU'EST UN PAPIER, en mots, et comment il se compte, de son nom (`Exemplaire::du_nom`, `documents::SorteDePieceProduite`) :
+/// son salarie, ses contrats, le jour de sa declaration. Un nom que le moteur n'a pas ecrit se lit tel quel.
+fn titre_du_papier(ctx: &Contexte, mois: Mois, base: &str, nom: &str) -> (String, Compte) {
+    let tel_quel = || (nom_lisible(ctx, nom), Compte::Un);
+    let Some((sorte, reste)) = SorteDePieceProduite::du_nom(base) else { return tel_quel() };
+    let etiquette = mois.etiquette();
+    let qui = |cle: &str| IdSalarie::lire(cle).ok().map(|c| qui_de_la_cle(ctx, &c));
+    // `<avant>_<Mois><apres>`.
+    let autour_du_mois = |t: &str| t.rsplit_once(&format!("_{}", etiquette)).map(|(avant, apres)| (avant.to_string(), apres.to_string()));
+    let jour = |t: &str| socle::piece::Zone::lue(t, socle::piece::format::Aaaammjj).valeur().map(|j| j.jj_mm_aaaa());
+    let date = |quoi: &str| reste.rsplit_once('_').and_then(|(cle, t)| Some((format!("{} — {}, {}", quoi, qui(cle)?, jour(t)?), Compte::Un)));
+    let dit = match sorte {
+        SorteDePieceProduite::Bulletins | SorteDePieceProduite::CertificatsCs => (reste == etiquette).then(|| ("Tous, en un seul fichier".to_string(), Compte::Rien)),
+        SorteDePieceProduite::Bulletin | SorteDePieceProduite::CertificatCs | SorteDePieceProduite::Aer => autour_du_mois(reste).and_then(|(cle, apres)| match apres.strip_prefix('_') {
+            // Le bulletin d'origine garde a cote de son rectificatif (`_<N-AAAA>`).
+            Some(numero) => Some((format!("{}, bulletin d'origine n° {}", qui(&cle)?, numero.replace('-', "/")), Compte::Rien)),
+            None => Some((qui(&cle)?, Compte::Un)),
+        }),
+        // `Contrat[s]_<cle>_<numero>[+<numero>]_<Mois>[_remplace]`, `Avenant<n>_…`.
+        SorteDePieceProduite::Contrat | SorteDePieceProduite::Avenant => reste.split_once('_').and_then(|(n, suite)| {
+            let (avant, apres) = autour_du_mois(suite)?;
+            let (cle, numeros) = avant.rsplit_once('_')?;
+            let mut titre = format!("{} — {}", qui(cle)?, numeros.replace('+', ", "));
+            let avenant = sorte == SorteDePieceProduite::Avenant;
+            if avenant {
+                titre.push_str(&format!(", avenant n° {}", n));
+            }
+            if !apres.is_empty() {
+                titre.push_str(", refait");
+            }
+            Some((titre, if avenant { Compte::Avenant } else { Compte::Un }))
+        }),
+        SorteDePieceProduite::Dpae => reste.strip_prefix(etiquette.as_str()).and_then(|apres| match apres.strip_prefix('_') {
+            None => apres.is_empty().then(|| ("DPAE du mois".to_string(), Compte::Un)),
+            Some(quand) => {
+                let (j, h) = quand.split_once('-')?;
+                let (heure, minute) = (h.get(..2)?, h.get(2..4)?);
+                let encore = h.get(4..)?.replace('-', " n° ");
+                Some((format!("DPAE du {} à {}:{}{}", jour(j)?, heure, minute, encore), Compte::Un))
+            }
+        }),
+        SorteDePieceProduite::Dsn => (reste == etiquette).then(|| ("DSN du mois".to_string(), Compte::Un)),
+        SorteDePieceProduite::CertificatDeTravail => date("Certificat de travail"),
+        SorteDePieceProduite::RecuSoldeToutCompte => date("Reçu pour solde de tout compte"),
+        SorteDePieceProduite::AttestationDeStage => date("Attestation de stage"),
+        SorteDePieceProduite::RecapitulatifAccident => date("Récapitulatif d'accident"),
+        SorteDePieceProduite::SignalementArret => date("Arrêt de travail"),
+        SorteDePieceProduite::SignalementReprise => date("Reprise du travail"),
+        SorteDePieceProduite::SignalementFinContrat => date("Fin de contrat"),
+        SorteDePieceProduite::Amorcage
+        | SorteDePieceProduite::Impression
+        | SorteDePieceProduite::Signature
+        | SorteDePieceProduite::Dossier
+        | SorteDePieceProduite::Dossiers
+        | SorteDePieceProduite::Compta
+        | SorteDePieceProduite::Exercice
+        | SorteDePieceProduite::FicheDeSalarie => None,
+    };
+    match dit {
+        Some(d) => d,
+        None => tel_quel(),
+    }
+}
+
+/// LES PAPIERS DU MOIS : les fichiers de `sorties/<mois>/`, lui seul, et les PDF de
+/// `sorties/<mois>/envoi/` (`pieces_de_l_envoi`), ceux d'un meme papier reunis. Une archive `.zip` n'est que l'emballage
 /// du fichier de meme nom qui part au depot : elle ne se liste pas.
-fn documents(ctx: &Contexte, mois: Mois, lignes: &[Ligne]) -> R<Vec<Document>> {
-    let mut out: Vec<Document> = Vec::new();
+fn papiers(ctx: &Contexte, mois: Mois, lignes: &[Ligne]) -> R<Vec<Papier>> {
+    // Chaque fichier, ou il est, et ce qui le refait s'il manque.
+    let mut fichiers: Vec<(NomDeFichier, OuEstLeDossier, bool)> = Vec::new();
     let sorties = DossierDuMois::Sorties.chemin(mois);
     let envoi = DossierDuMois::Envoi.chemin(mois);
-    let noms = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?.noms(DossierDuMois::Sorties)?;
-    for nom in noms.into_iter().filter(|n| !n.texte().ends_with(".zip")) {
-        out.push(Document { sorte: rubrique_de(nom.texte()), ou: OuEstLeDossier::document_du_mois(sorties.joint(&nom)), refaire: None, nom: nom.into() });
+    for nom in documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?.noms(DossierDuMois::Sorties)?.into_iter().filter(|n| !n.texte().ends_with(".zip")) {
+        fichiers.push((nom.clone(), OuEstLeDossier::document_du_mois(sorties.joint(&nom)), false));
     }
     for nom in crate::archives::pieces_de_l_envoi(ctx, mois)? {
-        out.push(Document { sorte: rubrique_de(&nom), ou: OuEstLeDossier::document_du_mois(envoi.joint(&NomDeFichier::lire(&nom)?)), refaire: None, nom });
+        let nom = NomDeFichier::lire(&nom)?;
+        fichiers.push((nom.clone(), OuEstLeDossier::document_du_mois(envoi.joint(&nom)), false));
     }
     // CE QUE LE JOURNAL DIT PARTI, meme si son fichier manque : son geste (`refaire`) appelle `piece-partie`, qui le
     // refait (`depart::piece_partie`) et rend son chemin.
     for (nom, quoi) in pieces_du_journal(lignes) {
-        if out.iter().any(|d| d.nom == nom.texte()) {
-            continue;
+        if !fichiers.iter().any(|(n, _, _)| *n == nom) {
+            // Le dossier du mois de ce qu'il est : sa piece, ou les sorties du mois pour le fichier d'un depot ou un fichier pose.
+            let ou = OuEstLeDossier::document_du_mois(quoi.dossier().chemin(mois).joint(&nom));
+            fichiers.push((nom, ou, true));
         }
-        // Le dossier du mois de ce qu'il est : sa piece, ou les sorties du mois pour le fichier d'un depot ou un fichier pose.
-        let ou = OuEstLeDossier::document_du_mois(quoi.dossier().chemin(mois).joint(&nom));
-        let refaire = GesteDeRoute::avec_cases(Route::PiecePartie, ChargeDuGeste::from(crate::documents::ChargePiecePartie { mois, fichier: nom.clone() }), REFAIRE, Vec::new(), SansCharge {}, SansCharge {});
-        out.push(Document { sorte: rubrique_de(nom.texte()), ou, refaire: Some(refaire), nom: nom.into() });
+    }
+    let mut out: Vec<Papier> = Vec::new();
+    for (nom, ou, manque) in fichiers {
+        let (base, exemplaire) = Exemplaire::du_nom(nom.texte());
+        let refaire = manque.then(|| {
+            GesteDeRoute::avec_cases(Route::PiecePartie, ChargeDuGeste::from(crate::documents::ChargePiecePartie { mois, fichier: nom.clone() }), exemplaire.refaire(), Vec::new(), SansCharge {}, SansCharge {})
+        });
+        let document = Document { exemplaire, ou, refaire };
+        match out.iter_mut().find(|p| p.base == base) {
+            Some(p) => p.fichiers.push(document),
+            None => {
+                let (titre, compte) = titre_du_papier(ctx, mois, base, nom.texte());
+                out.push(Papier { partie: partie_de(nom.texte()), base: base.to_string(), titre, compte, etat: None, fichiers: vec![document] });
+            }
+        }
+    }
+    let envoyes = envoyes_aux_salaries(lignes);
+    for p in out.iter_mut() {
+        p.fichiers.sort_by_key(|d| d.exemplaire);
+        p.etat = etat_du_papier(p, &envoyes, lignes);
     }
     // LES BULLETINS QUE L'ANCIEN LOGICIEL A FAITS, tels que l'import les garde : ce sont les bulletins du mois. Ils
     // restent dans `import/`, que `/fichier-ecrit` ne sert pas : ils s'ouvrent sur le poste.
     for b in import::mois::bulletins_repris(&ctx.lu, mois)? {
-        let nom = format!("Bulletin de {} (ancien logiciel)", qui_de_la_cle(ctx, &b.salarie));
-        out.push(Document { nom, sorte: RubriqueDeLHistorique::Bulletins, ou: OuEstLeDossier::Fichier { fichier: b.chemin }, refaire: None });
+        let document = Document { exemplaire: Exemplaire::Papier, ou: OuEstLeDossier::Fichier { fichier: b.chemin }, refaire: None };
+        let titre = format!("{} (ancien logiciel)", qui_de_la_cle(ctx, &b.salarie));
+        out.push(Papier { partie: PartieDuMois::Bulletins, base: String::new(), titre, compte: Compte::Un, etat: None, fichiers: vec![document] });
     }
-    for d in out.iter_mut() {
-        d.nom = nom_lisible(ctx, &d.nom);
-    }
-    // Dans l'ordre des rubriques, les autres pieces a la fin.
-    out.sort_by_key(|d| d.sorte);
+    // Par nom ; l'archive qui les reunit tous, a la fin.
+    out.sort_by(|a, b| (a.compte == Compte::Rien, &a.titre).cmp(&(b.compte == Compte::Rien, &b.titre)));
     Ok(out)
+}
+
+/// Les pieces parties aux salaries, par les envois de documents acceptes du mois.
+fn envoyes_aux_salaries(lignes: &[Ligne]) -> std::collections::HashSet<&NomDeFichier> {
+    lignes.iter().filter(|l| l.accepte()).filter_map(Ligne::documents).flat_map(|e| &e.detail.salaries).flat_map(|s| &s.pieces).collect()
+}
+
+/// OU EN EST UN PAPIER : une piece qui part au salarie (bulletin, certificat, attestation) est envoyee ou pas encore ;
+/// un contrat ou un avenant est signe (son exemplaire contresigne est la, ou le journal le dit revenu signe) ou pas encore
+/// (il est parti, et rien n'est revenu). Tout autre papier n'a rien a en dire.
+fn etat_du_papier(p: &Papier, envoyes: &std::collections::HashSet<&NomDeFichier>, lignes: &[Ligne]) -> Option<EtatDuPapier> {
+    let du_papier = |n: &NomDeFichier| Exemplaire::du_nom(n.texte()).0 == p.base;
+    match p.partie {
+        PartieDuMois::Bulletins | PartieDuMois::Certificats | PartieDuMois::Attestations => {
+            (p.compte == Compte::Un && !envoyes.iter().any(|n| du_papier(n))).then_some(EtatDuPapier::Attend(PAS_ENVOYE))
+        }
+        PartieDuMois::Contrats => {
+            if p.fichiers.iter().any(|d| d.exemplaire == Exemplaire::Signe) {
+                return Some(EtatDuPapier::Signe);
+            }
+            let mut partis = lignes.iter().filter(|l| l.accepte()).filter_map(|l| match l {
+                Ligne::ContratSignature(e) => Some(e),
+                _ => None,
+            }).flat_map(|e| e.detail.contrats.iter().filter(|c| du_papier(&c.fichier)).map(|c| etats::papier_signe(&e.retours, c).is_some())).peekable();
+            partis.peek()?;
+            Some(if partis.any(|signe| signe) { EtatDuPapier::Signe } else { EtatDuPapier::Attend(PAS_SIGNE) })
+        }
+        PartieDuMois::Dpae | PartieDuMois::Dsn | PartieDuMois::DemandesDeTaux | PartieDuMois::Aem | PartieDuMois::Autres | PartieDuMois::Envois | PartieDuMois::Essais => None,
+    }
 }
 
 /// Les noms des pieces que les lignes acceptees du journal d'un mois disent parties : le fichier d'un depot, les contrats
@@ -866,11 +1090,6 @@ fn rapport_lu(rapport: &Rapport, o: &[u8], nature: NatureDuRetour) -> Lecture {
     l
 }
 
-/// La premiere lettre en capitale.
-fn majuscule(t: &str) -> String {
-    let mut c = t.chars();
-    c.next().into_iter().flat_map(char::to_uppercase).chain(c).collect()
-}
 
 /// Un compte rendu NEOReS (`retours::lire_neores`, d'apres le cahier technique NEOReS 2026.1.2 et 2027.1.0,
 /// `atelier/reference/sources/neores/`), dit en phrases : qui l'emet et pourquoi, la periode, la conformite, chaque
@@ -884,7 +1103,7 @@ fn neores_lu(crm: &Neores) -> Lecture {
     });
     l.organisme = lu(&crm.organisme).map(String::from);
     if let Some(pourquoi) = crm.declencheur.map(DeclencheurNeores::libelle) {
-        l.phrases.push(format!("{}{}.", majuscule(pourquoi), morceau(" (compte rendu ", lu(&crm.code), ")")));
+        l.phrases.push(format!("{}{}.", socle::texte::majuscule(pourquoi), morceau(" (compte rendu ", lu(&crm.code), ")")));
     }
     if crm.remplace {
         l.phrases.push("Ce compte rendu annule et remplace un compte rendu précédent de l'organisme.".into());
@@ -967,7 +1186,7 @@ fn neores_lu(crm: &Neores) -> Lecture {
                 salarie: joint(salaries.iter().map(|s| Some(s.as_str())), ", "),
             });
         } else if let Some(m) = &message {
-            l.phrases.push(format!("{}{}.", morceau("", a.type_action.map(|t| majuscule(t.libelle())).as_deref(), " : "), m));
+            l.phrases.push(format!("{}{}.", morceau("", a.type_action.map(|t| socle::texte::majuscule(t.libelle())).as_deref(), " : "), m));
         }
         let tete = morceau("", lu(&a.code), " — ");
         if let Some(c) = lu(&a.controle) {
@@ -1007,7 +1226,7 @@ fn neores_lu(crm: &Neores) -> Lecture {
             .into_iter()
             .collect();
         let calcul = morceau(" (calculé le ", p.calcule_le.map(|j| j.jour_de_paris().jj_mm_aaaa()).as_deref(), ")");
-        l.phrases.push(format!("{}{}{}{}{}.", majuscule(&quoi), morceau(" : ", lu(&p.valeur), ""), periode, morceau(", rubrique ", lu(&p.rubrique), ""), calcul));
+        l.phrases.push(format!("{}{}{}{}{}.", socle::texte::majuscule(&quoi), morceau(" : ", lu(&p.valeur), ""), periode, morceau(", rubrique ", lu(&p.rubrique), ""), calcul));
     }
     // Chaque type de parametre de la table est un effectif du compte rendu 118 (`TypeDeParametreNeores`).
     if crm.parametres.iter().any(|x| x.type_parametre.is_some()) {
@@ -1624,61 +1843,145 @@ fn documents_partis(ctx: &Contexte, c: crate::etapes::ChargeDuSalarieDuMois) -> 
 
 // ------------------------------------------------------------------ la route
 
-/// `historique-mois {mois}`.
-fn historique(ctx: &Contexte, le_mois: Mois) -> R<Historique> {
+/// `historique-mois {mois, partie, envoi}` : le mois, une ligne par partie ; une partie ; les retours d'un envoi.
+fn historique(ctx: &Contexte, c: ChargeHistoriqueMois) -> R<Historique> {
+    let le_mois = c.mois;
+    let libelle = le_mois.libelle(socle::mois::Graphie::Accentuee);
     // Les lignes du mois ; un signalement porte le mois de son evenement.
     let lignes = envois::journal::lire(&ctx.racine, None, Some(le_mois), None).map_err(|m| m.reclasser(Classe::Disque))?;
-    let mut envois = Vec::new();
-    for l in lignes.iter() {
-        // Ce qui est revenu, sur la ligne de chaque envoi : un contrat signe, une fiche remplie (ou la demande abandonnee),
-        // un retour d'organisme.
-        let mut retours: Vec<RetourLu> = match l {
-            Ligne::ContratSignature(e) => e.retours.iter().map(|r| revenu_lu(ctx, l, r)).collect::<R<_>>()?,
-            Ligne::FicheDemande(e) => e
-                .retours
-                .iter()
-                .map(|r| RetourLu {
-                    titre: match (r.abandon, &r.salarie) {
-                        (true, _) => "Demande abandonnée",
-                        (false, Some(_)) => "Fiche reçue",
-                        (false, None) => "Réponse sans nom lisible",
-                    }
-                    .to_string(),
-                    quand: Some(r.quand),
-                    phrases: Vec::new(),
-                    pastille: None,
-                    piece: None,
-                    acquitter: None,
-                    organisme: None,
-                })
-                .collect(),
-            _ => l.retours_organisme().iter().map(|r| retour_lu(&ctx.racine, l, r)).collect::<R<_>>()?,
-        };
-        retours.sort_by(|a, b| a.quand.cmp(&b.quand));
-        // Un depot attend ses retours par son flux (`journal.rattacher_retours`).
-        envois.push(Envoi {
-            acte: acte(ctx, l),
-            mode: l.mode(),
-            quand: l.quand(),
-            identite: identite(ctx, l),
-            pastille: pastille_de_la_ligne(l),
-            resume: etats::resume(Some(l)),
-            retours_dit: (l.flux().is_some() && retours.is_empty()).then_some("Aucun retour"),
-            retours,
-        });
-    }
-    // Le plus recent en premier : c'est le dernier envoi qu'on vient lire ; a la meme heure, le reel devant son test.
-    envois.sort_by(|a, b| (&b.quand, b.mode).cmp(&(&a.quand, a.mode)));
-    let documents = documents(ctx, le_mois, &lignes)?;
-    let phrase = socle::phrase!("Historique de {} : {} documents, {} envois.", le_mois.libelle(socle::mois::Graphie::Accentuee), documents.len(), envois.len());
-    // Rien a montrer se dit sous le titre de ce qui manque.
-    let mut rangs: Vec<RangDuMois> = match documents.is_empty() {
-        true => vec![RangDeLEcran::dit("Aucun document".to_string(), Vec::new()).dans(LES_DOCUMENTS)],
-        false => documents.into_iter().map(Document::en_rang).collect(),
+    let (phrase, rangs): (Phrase, Vec<RangDuMois>) = match (c.envoi, c.partie) {
+        (Some(rang), _) => {
+            let l = lignes.get(rang).ok_or_else(|| socle::refus!("Cet envoi n'est plus dans le journal de {} : rouvrir le mois.", libelle))?;
+            let retours = retours_lus(ctx, l)?;
+            (socle::phrase!("{} : {}.", acte(ctx, l), socle::ecran::compte(retours.len(), "retour", "retours")), retours.into_iter().map(RetourLu::en_rang).collect())
+        }
+        (None, Some(partie @ (PartieDuMois::Envois | PartieDuMois::Essais))) => {
+            let mode = if partie == PartieDuMois::Essais { Mode::Test } else { Mode::Reel };
+            let mut rangs = envois_du_mois(&lignes, mode).into_iter().map(|(rang, l)| rang_de_l_envoi(ctx, le_mois, rang, l)).collect::<R<Vec<_>>>()?;
+            let n = rangs.len();
+            let essais = envois_du_mois(&lignes, Mode::Test).len();
+            if mode == Mode::Reel && essais > 0 {
+                rangs.push(rang_de_la_partie(le_mois, PartieDuMois::Essais, essais.to_string()));
+            }
+            (socle::phrase!("{} de {} : {}.", partie.titre(), libelle, n), rangs)
+        }
+        (None, Some(partie)) => {
+            let rangs: Vec<RangDuMois> = papiers(ctx, le_mois, &lignes)?.into_iter().filter(|p| p.partie == partie).map(Papier::en_rang).collect();
+            (socle::phrase!("{} de {} : {}.", partie.titre(), libelle, rangs.len()), rangs)
+        }
+        (None, None) => {
+            let papiers = papiers(ctx, le_mois, &lignes)?;
+            let mut rangs: Vec<RangDuMois> = Vec::new();
+            for partie in PartieDuMois::TOUTES {
+                let siens: Vec<&Papier> = papiers.iter().filter(|p| p.partie == *partie).collect();
+                if !siens.is_empty() {
+                    rangs.push(rang_de_la_partie(le_mois, *partie, compte_des_papiers(&siens)));
+                }
+            }
+            if rangs.is_empty() {
+                rangs.push(RangDeLEcran::dit("Aucun document".to_string(), Vec::new()));
+            }
+            rangs.push(rang_des_envois(le_mois, &lignes));
+            (socle::phrase!("Historique de {} : {} documents, {} envois.", libelle, papiers.len(), lignes.len()), rangs)
+        }
     };
-    match envois.is_empty() {
-        true => rangs.push(RangDeLEcran::dit("Rien n'est parti".to_string(), Vec::new()).dans(ENVOIS_ET_RETOURS)),
-        false => rangs.extend(envois.into_iter().flat_map(Envoi::en_rangs)),
+    Ok(Historique { phrase, mois: le_mois, ecran: EcranRendu { rangs, en_lignes: true, ..EcranRendu::vide() } })
+}
+
+/// La ligne d'une partie du mois, repliee : son titre et ce qu'elle dit d'elle (son compte).
+fn rang_de_la_partie(mois: Mois, partie: PartieDuMois, dit: String) -> RangDuMois {
+    RangDeLEcran::qui_deplie(partie.titre().to_string(), vec![dit], Route::HistoriqueMois, ChargeDuGeste::from(ChargeHistoriqueMois { partie: Some(partie), ..ChargeHistoriqueMois::du_mois(mois) }))
+}
+
+/// Les envois du mois de ce mode, chacun avec son rang au journal du mois, du plus recent au plus ancien : c'est le dernier
+/// envoi qu'on vient lire.
+fn envois_du_mois(lignes: &[Ligne], mode: Mode) -> Vec<(usize, &Ligne)> {
+    let mut siens: Vec<(usize, &Ligne)> = lignes.iter().enumerate().filter(|(_, l)| l.mode() == mode).collect();
+    siens.sort_by(|(_, a), (_, b)| b.quand().cmp(&a.quand()));
+    siens
+}
+
+/// LA LIGNE DES ENVOIS, repliee : combien sont partis, combien d'essais ; et la pastille de ce qui attend ou se refuse, quand le dernier
+/// envoi reel d'un acte (la DSN, la DPAE) en est la : un refus qu'un envoi suivant a repare ne se signale plus.
+fn rang_des_envois(mois: Mois, lignes: &[Ligne]) -> RangDuMois {
+    let reels = envois_du_mois(lignes, Mode::Reel);
+    let essais = envois_du_mois(lignes, Mode::Test).len();
+    if reels.is_empty() && essais == 0 {
+        return RangDeLEcran::dit("Rien n'est parti".to_string(), Vec::new());
     }
-    Ok(Historique { phrase, mois: le_mois, ecran: EcranRendu { rangs, ..EcranRendu::vide() } })
+    let mut derniers: Vec<&Ligne> = Vec::new();
+    for (_, l) in &reels {
+        if !derniers.iter().any(|d| d.acte() == l.acte()) {
+            derniers.push(l);
+        }
+    }
+    let en_est_la = |e: socle::ecran::EtatDEcran| derniers.iter().find(|l| etat_de_la_ligne(l) == e).map(|l| pastille_de_la_ligne(l));
+    let pastille = en_est_la(socle::ecran::EtatDEcran::Refuse).or_else(|| en_est_la(socle::ecran::EtatDEcran::EnAttente));
+    let mut dits = Vec::new();
+    if !reels.is_empty() {
+        dits.push(socle::ecran::compte(reels.len(), "envoi", "envois"));
+    }
+    if essais > 0 {
+        dits.push(socle::ecran::compte(essais, "essai", "essais"));
+    }
+    RangDeLEcran { pastille, ..rang_de_la_partie(mois, PartieDuMois::Envois, dits.join(" · ")) }
+}
+
+/// LA LIGNE D'UN ENVOI (`l`, au rang `rang` du journal du mois) : ce qui est parti, ou il en est, et ce qui en est revenu,
+/// repliee sur ses retours quand il en a.
+fn rang_de_l_envoi(ctx: &Contexte, mois: Mois, rang: usize, l: &Ligne) -> R<RangDuMois> {
+    let organisme = l.retours_organisme().len();
+    let revenus = match l {
+        Ligne::ContratSignature(e) => e.retours.len(),
+        Ligne::FicheDemande(e) => e.retours.len(),
+        _ => organisme,
+    };
+    let mut dit: Vec<String> = Some(identite(ctx, l)).filter(|i| !i.is_empty()).into_iter().collect();
+    // Un depot attend ses retours par son flux (`journal.rattacher_retours`). Un essai ne dit que leur compte.
+    if organisme > 0 {
+        let compte = socle::ecran::compte(organisme, "retour", "retours");
+        dit.push(match l.mode() {
+            Mode::Test => compte,
+            Mode::Reel => match retours_lus(ctx, l)?.iter().filter(|r| r.a_regarder()).count() {
+                0 => format!("{}, {}", compte, plur(organisme, "bon", "tous bons")),
+                n => format!("{}, dont {} à regarder", compte, n),
+            },
+        });
+    } else if l.flux().is_some() {
+        dit.push("Aucun retour".to_string());
+    }
+    let nu = match revenus {
+        0 => RangDeLEcran::dit(acte(ctx, l), dit),
+        _ => RangDeLEcran::qui_deplie(acte(ctx, l), dit, Route::HistoriqueMois, ChargeDuGeste::from(ChargeHistoriqueMois { envoi: Some(rang), ..ChargeHistoriqueMois::du_mois(mois) })),
+    };
+    Ok(RangDeLEcran { pastille: Some(pastille_de_la_ligne(l)), etat: Some(etats::resume(Some(l))), ..nu })
+}
+
+/// CE QUI EST REVENU D'UN ENVOI, lu, dans l'ordre d'arrivee : un contrat signe, une fiche remplie (ou la demande
+/// abandonnee), un retour d'organisme.
+fn retours_lus(ctx: &Contexte, l: &Ligne) -> R<Vec<RetourLu>> {
+    let mut retours: Vec<RetourLu> = match l {
+        Ligne::ContratSignature(e) => e.retours.iter().map(|r| revenu_lu(ctx, l, r)).collect::<R<_>>()?,
+        Ligne::FicheDemande(e) => e
+            .retours
+            .iter()
+            .map(|r| RetourLu {
+                titre: match (r.abandon, &r.salarie) {
+                    (true, _) => "Demande abandonnée",
+                    (false, Some(_)) => "Fiche reçue",
+                    (false, None) => "Réponse sans nom lisible",
+                }
+                .to_string(),
+                quand: Some(r.quand),
+                phrases: Vec::new(),
+                pastille: None,
+                piece: None,
+                acquitter: None,
+                organisme: None,
+            })
+            .collect(),
+        _ => l.retours_organisme().iter().map(|r| retour_lu(&ctx.racine, l, r)).collect::<R<_>>()?,
+    };
+    retours.sort_by(|a, b| a.quand.cmp(&b.quand));
+    Ok(retours)
 }

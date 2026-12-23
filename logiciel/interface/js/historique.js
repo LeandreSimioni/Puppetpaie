@@ -14,5 +14,5 @@ function dessinerHistorique() {
 async function ouvrirMoisHistorique(mois) {
   document.querySelector('.onglets button[data-vue="historique"]').click();
   await HISTORIQUE_POSE;
-  ouvrirLeRang(document.getElementById("historique-ecran"), PORTES.historique_mois, { mois });
+  ouvrirLeRang(document.getElementById("historique-ecran"), PORTES.historique_mois, { mois }, { annee: Number(mois.slice(0, 4)) });
 }

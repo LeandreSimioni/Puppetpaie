@@ -234,7 +234,7 @@ struct MessageVu {
     nom: String,
     /// Le courriel de la fiche ; vide, ses documents s'impriment.
     destinataire: Option<droit::fiche::Courriel>,
-    sortes: Vec<crate::historique_mois::RubriqueDeLHistorique>,
+    sortes: Vec<crate::historique_mois::PartieDuMois>,
     renvoi: bool,
     /// Coche d'avance : ses documents ne sont pas partis, ou plus a jour.
     coche: bool,
@@ -291,7 +291,7 @@ impl MessageVu {
     /// d'avance quand ses documents ne sont pas partis ou plus a jour, qui donne sa cle aux departs.
     fn en_rang(self, boite_liee: bool) -> RangDesDocuments {
         let mut dit: Vec<String> = self.destinataire.iter().filter(|_| boite_liee).map(|d| d.to_string()).collect();
-        let sortes = self.sortes.iter().map(|s| s.libelle()).collect::<Vec<_>>().join(", ");
+        let sortes = self.sortes.iter().map(|s| s.titre()).collect::<Vec<_>>().join(", ");
         // Partis et a jour, ils s'ouvrent par ce qui est parti ; a envoyer ou corriges, ils ne sont pas encore ecrits.
         dit.push(match self.parti.is_some() && !self.renvoi {
             true => sortes,
@@ -997,7 +997,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
             let parti = (renvoi.is_some() || parti.is_some()).then(|| crate::etapes::action(Route::DocumentsPartis, charge, None, "Ce qui est parti…".into()));
             Ok(MessageVu {
                 // Ce que l'ecran en dit : la sorte de chaque piece, pas son nom de fichier.
-                sortes: pieces.iter().map(|p| crate::historique_mois::rubrique_de(p.texte())).collect(),
+                sortes: pieces.iter().map(|p| crate::historique_mois::partie_de(p.texte())).collect(),
                 renvoi: renvoi.is_some(),
                 coche: !choix.a_jour.contains(&x.cle) && empeche.is_none() && attente.is_none(),
                 pastille,

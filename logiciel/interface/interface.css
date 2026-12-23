@@ -947,11 +947,26 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
 /* Une case du geste (la recherche) a son libellé au-dessus : les boutons s'alignent sur la case. */
 [data-gestes-ecran]:has(> .geste-en-liste) { align-items: flex-end; }
 .rang > .encart { flex-basis: 100%; }
-/* Les mois de l'Historique : en grille, pour que leurs états et leurs
-   documents tombent en colonne d'un mois à l'autre. */
-.rang.mois { display: grid; grid-template-columns: 11rem auto minmax(0, 1fr) auto; }
-.rang.mois .rang-infos { min-width: 0; }
-.rang.exercice .rang-infos { font-size: var(--t-detail); }
+/* DES LIGNES (l'Historique, « simplement et joliment », Léandre, 23/12/2026) : beaucoup de choses, une ligne chacune, sans
+   boîte : son nom, son état, ce qu'elle dit, et à droite ce qui s'ouvre et ce qui se fait. Un trait fin entre deux ; ce qui
+   se déplie vient dessous, en retrait d'un cran par niveau, et les traits partent du même retrait. */
+.rangs.en-lignes > .bloc-titre { margin: 0 0 var(--pas); }
+.rangs.en-lignes > .bloc-titre:not(:first-child) { margin-top: calc(4 * var(--pas)); }
+.en-lignes .rang { background: none; border: 0; border-top: 1px solid var(--bord); border-radius: 0; margin: 0; padding: 10px 8px; gap: 4px 14px; }
+.rangs.en-lignes { border-bottom: 1px solid var(--bord); }
+.rang-dedans > .rangs.en-lignes { border-bottom: 0; }
+.en-lignes details.rang-deplie > .rang-dedans { margin: 0 0 0 calc(4 * var(--pas)); }
+.en-lignes details.rang-deplie[open] > summary.rang { background: var(--gris-leger); }
+.en-lignes summary.rang:hover { background: var(--gris-leger); }
+/* La place du triangle, gardée sur la ligne qui n'en a pas : les noms tombent les uns sous les autres. */
+.en-lignes .rang::before { content: ""; width: 12px; flex: none; }
+.en-lignes .rang > .rang-infos { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.en-lignes .rang-infos > .rang-nom { flex: 0 1 auto; min-width: 17rem; }
+.en-lignes .en-lignes .rang-infos > .rang-nom { font-weight: normal; }
+.en-lignes .rang-ou { order: 1; }
+.en-lignes .rang-ou:empty { display: none; }
+.en-lignes .rang-dit { order: 2; flex: 0 1 auto; }
+.en-lignes .rang-dossiers { order: 3; margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 /* Un rang d'un écran qu'une route rend (`montrerLEcran`) : ce qui s'y regarde, à gauche. */
 .rang-image .rang-apercu { width: 13rem; flex: none; margin: 0; min-height: 76px; padding: 6px; }
 .rang-image .rang-apercu img { max-height: 84px; }

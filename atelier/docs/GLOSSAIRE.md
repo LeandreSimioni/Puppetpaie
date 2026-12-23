@@ -620,7 +620,9 @@ lisent au-dessus du type, dans le code.
 | fichier d'un mois clos que l'archive de son exercice ne porte pas | `documents::sorties_du_mois::PasDansLArchive` | `documents/src/sorties_du_mois.rs` |
 | exercices clos de la compagnie | `documents::sorties_du_mois::Exercices` | `documents/src/sorties_du_mois.rs` |
 | dossier de travail | `documents::DossierDeTravail` | `documents/src/lib.rs` |
-| rubrique de l'Historique | `RubriqueDeLHistorique` | `routes/src/historique_mois.rs` |
+| partie d'un mois de l'Historique (une sorte de documents, ses envois, ses essais) | `PartieDuMois` | `routes/src/historique_mois.rs` |
+| papier d'un mois : un document et ses fichiers (signé, récapitulatif), sur une ligne | `Papier` | `routes/src/historique_mois.rs` |
+| ce que l'Historique garde replié sous les mois | `PartieDeLHistorique` | `routes/src/historique.rs` |
 | mandat SEPA à acquitter, dit sous son retour dans l'Historique | `MandatDit` | `routes/src/historique_mois.rs` |
 | état d'export | `EtatDExport` | `documents/src/plan_comptable.rs` |
 | besoin d'export | `BesoinDExport` | `documents/src/plan_comptable.rs` |

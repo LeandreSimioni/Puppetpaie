@@ -32,10 +32,10 @@ const fn lecture(route: Route, geste: &'static str, rend: &'static str) -> Fiche
 pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::HistoriqueEcran,
-        geste: "L'écran de l'Historique : les mois, les années, les corrections, le journal.",
+        geste: "L'écran de l'Historique : les mois, les années, les corrections, les trop-perçus, le journal.",
         charge: &ChargeDeLEcran::CHARGE,
         exemple: "{}",
-        rend: "l'écran : les mois, les plus récents d'abord, une poignée, un rang chacun (sa pastille, sa DSN, ses documents ; actions : le reprendre ; déplié, historique-mois ; tant qu'une valeur d'une fiche attend, ce qui est écrit s'y lit, sa pastille, son dépôt, ses documents, et ce qui se calcule, le reprendre, cède la place à la phrase qui dit ce que le mois attend et à redire, le geste qui ouvre la demande : dit, route valeurs-illisibles, charge), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (mois_anciens : ces mois seuls) ; les années (gestes : l'export compta, clore ou rouvrir ; le dossier des archives) ; les corrections, par mois d'origine (tant qu'une valeur d'une fiche attend, un rang qui dit le refus de regularisations à leur place, et son redire) ; à la fin, le journal des gestes, qui se déplie",
+        rend: "l'écran, en lignes : les mois les plus récents et ceux où il reste à faire, une ligne chacun (sa pastille, sa DSN ; actions : le reprendre ; déplié, historique-mois ; tant qu'une valeur d'une fiche attend, la phrase qui dit ce que le mois attend et redire, le geste qui ouvre la demande), puis les autres, une ligne par année, qui se déplie sur eux (annee) ; puis la dernière année (gestes : l'export compta, clore ou rouvrir), et, repliés, chacun avec son compte et sa pastille s'il reste à faire : les autres années, les corrections, les trop-perçus (partie : l'un d'eux, seul) ; à la fin, le journal des gestes",
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
@@ -184,13 +184,25 @@ impl Default for ValeursDeLHistorique {
     }
 }
 
+socle::noms_fermes! {
+    /// CE QUE L'HISTORIQUE GARDE REPLIE SOUS LES MOIS, chacun sa ligne : les annees d'avant la derniere, les corrections,
+    /// ce que des salaries ont recu en trop.
+    PartieDeLHistorique, "la partie de l'Historique" {
+        Annees = "annees" : "Les autres années",
+        Corrections = "corrections" : "Corrections",
+        TropPercus = "trop-percus" : "Trop-perçus",
+    }
+}
+
 charge! {
-    /// La charge de `historique-ecran` : rien, l'ecran entier ; `mois_anciens`, les mois plus anciens que ceux qu'il
-    /// montre d'abord, seuls.
+    /// La charge de `historique-ecran` : rien, l'ecran entier ; `annee`, les mois de cette annee que l'ecran ne montre pas
+    /// d'emblee ; `partie`, ce qu'il garde replie sous les mois.
     #[derive(Debug, Default, Serialize)]
     struct ChargeDeLEcran {
         #[serde(skip_serializing_if = "Option::is_none")]
-        mois_anciens: Option<bool> = dit("Mois anciens", "vrai : les mois plus anciens que ceux que l'écran montre d'abord, seuls"),
+        annee: Option<socle::mois::Annee> = dit("Année", "les mois de cette année que l'écran ne montre pas d'emblée, seuls"),
+        #[serde(skip_serializing_if = "Option::is_none")]
+        partie: Option<PartieDeLHistorique> = dit("Partie", "ce que l'écran garde replié sous les mois, seul"),
     }
 }
 
@@ -205,103 +217,206 @@ struct EcranDeLHistorique {
     ecran: EcranRendu<ChargeDeLHistorique, droit::fiche::CaseDeFiche, ValeursDeLHistorique>,
 }
 
-/// Les blocs de l'Historique, et ce qu'ils disent quand ils n'ont rien.
+/// Les blocs de l'Historique.
 const LES_MOIS: &str = "Les mois";
-const L_ANNEE: &str = "L'année";
-const JOURNAL: &str = "Journal";
-const LES_TROP_PERCUS: &str = "Les trop-perçus";
+const LE_RESTE: &str = "Le reste";
+/// Combien de mois l'Historique montre d'emblee ; un mois plus ancien ou il reste a faire, parmi les
+/// `crate::ecran::MONTRES_D_ABORD` derniers, s'y ajoute.
+const MOIS_D_EMBLEE: usize = 4;
 const EXPORT_COMPTA: Affiche = Affiche::new("Export compta");
 const ARCHIVES_DES_EXERCICES: &str = "Archives des exercices";
 
-/// `historique-ecran` : l'ecran de l'Historique : les mois, du plus recent au plus ancien, une poignee
-/// (`MONTRES_D_ABORD`), et le rang qui se deplie sur les autres ; les annees ; les corrections, par mois d'origine ; a la
-/// fin, le journal des gestes (Leandre, 14/12/2026 : « tout le journal devrait être à la fin de l'aperçu pas au début et
-/// pas faire de décalage à l'ouverture »). Ce qui se lit long (le journal, un mois) se deplie, lu quand on
-/// l'ouvre. `mois_anciens` : les mois d'apres la poignee, seuls.
+/// LES MOIS QUE L'HISTORIQUE MONTRE D'EMBLEE (Leandre, 23/12/2026 : « l'historique il pourrait etre un peu plus replié ») :
+/// les `MOIS_D_EMBLEE` plus recents, et, parmi les `MONTRES_D_ABORD` derniers, ceux qui demandent quelque chose ; dans
+/// l'ordre de `tous`.
+fn mois_d_emblee(m: &mut crate::etapes::Moteur, ctx: &Contexte, tous: &[MoisEtFichiers]) -> R<Vec<(socle::mois::Mois, crate::ouverture::MoisDuBilan)>> {
+    let recents = &tous[..crate::ecran::MONTRES_D_ABORD.min(tous.len())];
+    let bilans = crate::ouverture::bilan_des_mois(m, ctx, recents)?;
+    Ok(recents.iter().map(|(mois, _)| *mois).zip(bilans).enumerate().filter(|(i, (_, b))| *i < MOIS_D_EMBLEE || b.demande_quelque_chose()).map(|(_, x)| x).collect())
+}
+
+/// Un mois de l'Historique et les fichiers de ses sorties (`ouverture::mois_de_l_historique`).
+type MoisEtFichiers = (socle::mois::Mois, Vec<socle::fichiers::NomDeFichier>);
+
+/// La ligne d'un mois : elle se deplie sur `historique-mois`.
+fn ligne_du_mois(b: crate::ouverture::MoisDuBilan) -> RangDeLHistorique {
+    b.en_rang(|c| ChargeDeLHistorique::Geste(c.into()))
+}
+
+/// La ligne qui se deplie sur une lecture de l'ecran lui-meme (`c`) : une annee de mois, une partie.
+fn ligne_repliee(titre: String, dit: String, c: ChargeDeLEcran) -> RangDeLHistorique {
+    RangDeLEcran::qui_deplie(titre, vec![dit], Route::HistoriqueEcran, ChargeDeLHistorique::Ecran(c))
+}
+
+/// « Janvier à août 2026 » : des mois d'une meme annee, du plus recent au plus ancien ; l'annee entiere, sans autre mois
+/// montre (`entiere`), par son nombre.
+fn titre_des_mois(annee: socle::mois::Annee, mois: &[socle::mois::Mois], entiere: bool) -> String {
+    use socle::mois::Graphie::Accentuee;
+    match (mois.last(), mois.first()) {
+        (Some(premier), Some(dernier)) if !entiere && premier != dernier => socle::texte::majuscule(&format!("{} à {}", premier.nom(Accentuee), dernier.libelle(Accentuee))),
+        (Some(seul), Some(_)) if !entiere => socle::texte::majuscule(&seul.libelle(Accentuee)),
+        _ => annee.to_string(),
+    }
+}
+
+/// `historique-ecran` : l'ecran de l'Historique, replie (Leandre, 23/12/2026 : « chaque catégorie pourrait se déplier », « simplement
+/// et joliment ») : les mois (`mois_d_emblee`), puis les autres, une ligne par annee ; la derniere annee, qui s'exporte, se
+/// clot ou se rouvre ; et ce qui ne se lit que quand on l'ouvre : les autres annees, les corrections, les trop-percus (sans rien
+/// a en dire, pas de ligne) ; a la fin, le journal des gestes (Leandre, 14/12/2026 : « tout le journal devrait être à la fin
+/// de l'aperçu pas au début et pas faire de décalage à l'ouverture »).
 fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistorique> {
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    let ecran = |phrase: Phrase, rangs: Vec<RangDeLHistorique>| EcranDeLHistorique { phrase, ecran: EcranRendu { rangs, en_lignes: true, ..EcranRendu::vide() } };
+    if let Some(partie) = c.partie {
+        let rangs = match partie {
+            PartieDeLHistorique::Annees => autres_annees(ctx, etat_exercices(ctx)?),
+            PartieDeLHistorique::Corrections => les_corrections(ctx)?.rangs,
+            PartieDeLHistorique::TropPercus => les_trop_percus(ctx, compagnie)?.rangs,
+        };
+        return Ok(ecran(socle::phrase!("Historique, {} : {}.", socle::liste::ListeFermee::libelle(&partie)?, rangs.len()), rangs));
+    }
     let mut m = crate::etapes::Moteur::nouveau(ctx, compagnie);
     let tous = crate::ouverture::mois_de_l_historique(ctx)?;
-    let d_abord = crate::ecran::MONTRES_D_ABORD.min(tous.len());
-    let en_rangs = |m: &mut crate::etapes::Moteur, mois| -> R<Vec<RangDeLHistorique>> {
-        Ok(crate::ouverture::bilan_des_mois(m, ctx, mois)?.into_iter().map(|x| x.en_rang(LES_MOIS, |c| ChargeDeLHistorique::Geste(c.into()))).collect())
-    };
-    if c.mois_anciens == Some(true) {
-        let anciens = &tous[d_abord..];
-        // Sous le rang qui les deplie, dans le bloc des mois : sans titre de bloc.
-        let rangs = en_rangs(&mut m, anciens)?.into_iter().map(|r| RangDeLEcran { bloc: None, ..r }).collect();
-        return Ok(EcranDeLHistorique { phrase: socle::phrase!("Historique : {} mois plus anciens.", anciens.len()), ecran: EcranRendu { rangs, ..EcranRendu::vide() } });
+    if let Some(annee) = c.annee {
+        // Les mois montres d'emblee ne se cherchent que si l'annee est parmi eux.
+        let recents = &tous[..crate::ecran::MONTRES_D_ABORD.min(tous.len())];
+        let montres = match recents.iter().any(|(x, _)| x.annee() == annee) {
+            true => mois_d_emblee(&mut m, ctx, &tous)?,
+            false => Vec::new(),
+        };
+        let siens: Vec<MoisEtFichiers> = tous.into_iter().filter(|(x, _)| x.annee() == annee && !montres.iter().any(|(y, _)| x == y)).collect();
+        let rangs: Vec<RangDeLHistorique> = crate::ouverture::bilan_des_mois(&mut m, ctx, &siens)?.into_iter().map(ligne_du_mois).collect();
+        return Ok(ecran(socle::phrase!("Historique de {} : {} mois.", annee, rangs.len()), rangs));
     }
     let mut rangs: Vec<RangDeLHistorique> = Vec::new();
-    // Les mois : les plus recents, puis le rang qui se deplie sur les autres.
-    let n = tous.len();
-    match tous.is_empty() {
-        true => rangs.push(RangDeLEcran::dit(crate::ouverture::AUCUN_MOIS.to_string(), Vec::new()).dans(LES_MOIS)),
-        false => rangs.extend(en_rangs(&mut m, &tous[..d_abord])?),
+    if tous.is_empty() {
+        rangs.push(RangDeLEcran::dit(crate::ouverture::AUCUN_MOIS.to_string(), Vec::new()));
     }
-    if n > d_abord {
-        let charge = ChargeDeLHistorique::Ecran(ChargeDeLEcran { mois_anciens: Some(true) });
-        rangs.push(RangDeLEcran::les_autres(n - d_abord, Route::HistoriqueEcran, charge).dans(LES_MOIS));
-    }
-    // Les annees : chacune s'exporte, se clot ou se rouvre ; le dossier de leurs archives.
-    let exercices = etat_exercices(ctx)?;
-    if exercices.is_empty() {
-        rangs.push(RangDeLEcran::dit(AUCUNE_ANNEE.to_string(), Vec::new()).dans(L_ANNEE));
-    }
-    for x in exercices {
-        let export = GesteDeRoute::avec_cases(Route::ExportCompta, ChargeDeLHistorique::Geste(ChargeAnnee { annee: x.annee }.into()), EXPORT_COMPTA, Vec::new(), ValeursDeLHistorique::default(), SansCharge {});
-        let mut gestes = vec![export];
-        gestes.extend(x.gestes.into_iter().map(|g| g.parmi(ChargeDeLHistorique::Cloture, ValeursDeLHistorique::Rien, |c| c)));
-        rangs.push(RangDeLEcran { pastille: Some(x.pastille), gestes, ..RangDeLEcran::dit(x.annee.to_string(), vec![x.infos_dit]).dans(L_ANNEE) });
-    }
-    let dossier = crate::ecran::DossierDuRang { dit: String::new(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: documents::DossierHorsDuMois::Exercices.sous(&ctx.racine) }, ouvrir: DOSSIER_DES_ARCHIVES };
-    rangs.push(RangDeLEcran { dossiers: vec![dossier], ..RangDeLEcran::dit(ARCHIVES_DES_EXERCICES.to_string(), Vec::new()).dans(L_ANNEE) });
-    // Les corrections, par mois d'origine ; une valeur a saisir de nouveau laisse son refus sur leur rang, avec le geste
-    // qui ouvre la demande.
-    let (dites, attendent) = regularisations(ctx)?;
-    for e in attendent {
-        let redire = crate::redire::demande_du_refus(&e);
-        rangs.push(RangDeLEcran { redire, ..RangDeLEcran::dit(e.phrase, Vec::new()).dans(LES_CORRECTIONS) });
-    }
-    for c in dites.corrections {
-        let bloc = format!("{} · {}", LES_CORRECTIONS, c.titre);
-        for x in c.corrections {
-            let (titre, dit) = x.correction.dite();
-            rangs.push(RangDeLEcran { pastille: Some(x.pastille), ..RangDeLEcran::dit(titre, vec![dit]).dans(&bloc) });
+    let montres = mois_d_emblee(&mut m, ctx, &tous)?;
+    let mut autres: Vec<(socle::mois::Annee, Vec<socle::mois::Mois>)> = Vec::new();
+    for (mois, _) in tous.iter().filter(|(x, _)| !montres.iter().any(|(y, _)| x == y)) {
+        match autres.iter_mut().find(|(a, _)| *a == mois.annee()) {
+            Some((_, siens)) => siens.push(*mois),
+            None => autres.push((mois.annee(), vec![*mois])),
         }
     }
-    // Ce que des salaries doivent d'une paie versee en trop, et ce qu'ils en ont rembourse.
+    let annees_montrees: Vec<socle::mois::Annee> = montres.iter().map(|(x, _)| x.annee()).collect();
+    rangs.extend(montres.into_iter().map(|(_, b)| ligne_du_mois(b)));
+    for (annee, siens) in autres {
+        let titre = titre_des_mois(annee, &siens, !annees_montrees.contains(&annee));
+        rangs.push(ligne_repliee(titre, format!("{} mois", siens.len()), ChargeDeLEcran { annee: Some(annee), partie: None }));
+    }
+    let mut rangs: Vec<RangDeLHistorique> = rangs.into_iter().map(|r| r.dans(LES_MOIS)).collect();
+    // Le reste : la derniere annee, puis ce qui se deplie, puis le journal.
+    let mut reste: Vec<RangDeLHistorique> = Vec::new();
+    let mut exercices = etat_exercices(ctx)?;
+    if exercices.is_empty() {
+        reste.push(RangDeLEcran::dit(AUCUNE_ANNEE.to_string(), Vec::new()));
+    } else {
+        let d_avant = exercices.split_off(1);
+        reste.extend(exercices.into_iter().map(ligne_de_l_annee));
+        if !d_avant.is_empty() {
+            let dit = d_avant.iter().map(|x| x.annee.to_string()).collect::<Vec<_>>().join(", ");
+            reste.push(ligne_de_la_partie(PartieDeLHistorique::Annees, dit, None)?);
+        }
+    }
+    for (partie, sa_ligne) in [(PartieDeLHistorique::Corrections, les_corrections(ctx)?), (PartieDeLHistorique::TropPercus, les_trop_percus(ctx, compagnie)?)] {
+        if !sa_ligne.rangs.is_empty() {
+            reste.push(ligne_de_la_partie(partie, sa_ligne.dit, sa_ligne.pastille)?);
+        }
+    }
+    reste.push(RangDeLEcran::qui_deplie(
+        "Ce qui a été fait".to_string(),
+        vec!["le journal, geste par geste".to_string()],
+        Route::JournalDesGestes,
+        ChargeDeLHistorique::Journal(crate::journal_des_gestes::ChargeJournal::default()),
+    ));
+    rangs.extend(reste.into_iter().map(|r| r.dans(LE_RESTE)));
+    Ok(ecran(socle::phrase!("Historique : {} mois.", tous.len()), rangs))
+}
+
+/// La ligne d'une partie repliee, son compte et sa pastille.
+fn ligne_de_la_partie(partie: PartieDeLHistorique, dit: String, pastille: Option<socle::ecran::Pastille>) -> R<RangDeLHistorique> {
+    let titre = socle::liste::ListeFermee::libelle(&partie)?.to_string();
+    Ok(RangDeLEcran { pastille, ..ligne_repliee(titre, dit, ChargeDeLEcran { annee: None, partie: Some(partie) }) })
+}
+
+/// La ligne d'une annee : elle s'exporte, se clot ou se rouvre.
+fn ligne_de_l_annee(x: ExerciceDit) -> RangDeLHistorique {
+    let export = GesteDeRoute::avec_cases(Route::ExportCompta, ChargeDeLHistorique::Geste(ChargeAnnee { annee: x.annee }.into()), EXPORT_COMPTA, Vec::new(), ValeursDeLHistorique::default(), SansCharge {});
+    let mut gestes = vec![export];
+    gestes.extend(x.gestes.into_iter().map(|g| g.parmi(ChargeDeLHistorique::Cloture, ValeursDeLHistorique::Rien, |c| c)));
+    RangDeLEcran { pastille: Some(x.pastille), gestes, ..RangDeLEcran::dit(format!("L'année {}", x.annee), vec![x.infos_dit]) }
+}
+
+/// Les annees d'avant la derniere, et le dossier de leurs archives.
+fn autres_annees(ctx: &Contexte, exercices: Vec<ExerciceDit>) -> Vec<RangDeLHistorique> {
+    let mut rangs: Vec<RangDeLHistorique> = exercices.into_iter().skip(1).map(ligne_de_l_annee).collect();
+    let dossier = crate::ecran::DossierDuRang { dit: String::new(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: documents::DossierHorsDuMois::Exercices.sous(&ctx.racine) }, ouvrir: DOSSIER_DES_ARCHIVES };
+    rangs.push(RangDeLEcran { dossiers: vec![dossier], ..RangDeLEcran::dit(ARCHIVES_DES_EXERCICES.to_string(), Vec::new()) });
+    rangs
+}
+
+/// CE QU'UNE PARTIE DE L'HISTORIQUE A : ses lignes ; repliee, ce qu'elle en dit et la pastille de ce qui reste a y faire (aucune : rien
+/// n'attend).
+struct LignesDeLaPartie {
+    rangs: Vec<RangDeLHistorique>,
+    dit: String,
+    pastille: Option<socle::ecran::Pastille>,
+}
+
+/// Les corrections, par mois d'origine ; une valeur a saisir de nouveau laisse son refus sur leur ligne, avec le geste
+/// qui ouvre la demande.
+fn les_corrections(ctx: &Contexte) -> R<LignesDeLaPartie> {
+    let (dites, attendent) = regularisations(ctx)?;
+    let combien: usize = dites.corrections.iter().map(|c| c.corrections.len()).sum();
+    let mut pastille = (!attendent.is_empty()).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Refuse, "à relire"));
+    let mut rangs: Vec<RangDeLHistorique> = Vec::new();
+    for e in attendent {
+        let redire = crate::redire::demande_du_refus(&e);
+        rangs.push(RangDeLEcran { redire, ..RangDeLEcran::dit(e.phrase, Vec::new()) });
+    }
+    for c in dites.corrections {
+        for x in c.corrections {
+            if pastille.is_none() && !x.portee {
+                pastille = Some(x.pastille.clone());
+            }
+            let (titre, dit) = x.correction.dite();
+            rangs.push(RangDeLEcran { pastille: Some(x.pastille), ..RangDeLEcran::dit(titre, vec![dit]).dans(&c.titre) });
+        }
+    }
+    Ok(LignesDeLaPartie { rangs, dit: combien.to_string(), pastille })
+}
+
+/// Ce que des salaries doivent d'une paie versee en trop, et ce qu'ils en ont rembourse.
+fn les_trop_percus(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie) -> R<LignesDeLaPartie> {
     let (trop_percus, non_lus) = match socle::echec::ou_son_refus(crate::trop_percu::de_la_compagnie(ctx, compagnie))? {
         Ok(lus) => lus,
         Err(e) => (Vec::new(), vec![e.phrase]),
     };
+    let dit = socle::ecran::compte(trop_percus.len(), "salarié", "salariés");
+    let mut pastille = None;
+    let mut rangs: Vec<RangDeLHistorique> = Vec::new();
     if !non_lus.is_empty() {
-        rangs.push(RangDeLEcran { pastille: Some(socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Refuse, "à relire")), ..RangDeLEcran::dit("Ce qui ne se lit pas".into(), non_lus).dans(LES_TROP_PERCUS) });
+        pastille = Some(socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Refuse, "à relire"));
+        rangs.push(RangDeLEcran { pastille: pastille.clone(), ..RangDeLEcran::dit("Ce qui ne se lit pas".into(), non_lus) });
     }
     for t in trop_percus {
+        // Tant qu'il reste a rendre, un geste le note : sa pastille est celle de ce qui attend.
+        if pastille.is_none() && t.geste.is_some() {
+            pastille.clone_from(&t.pastille);
+        }
         let gestes = t.geste.into_iter().map(|g| g.parmi(ChargeDeLHistorique::Rembourse, ValeursDeLHistorique::Rembourse, |c| c)).collect();
-        rangs.push(RangDeLEcran { pastille: t.pastille, gestes, ..RangDeLEcran::dit(t.nom.clone(), vec![t.dit]).dans(LES_TROP_PERCUS) });
+        rangs.push(RangDeLEcran { pastille: t.pastille, gestes, ..RangDeLEcran::dit(t.nom.clone(), vec![t.dit]) });
         let rembourses = t.rembourses.into_iter().map(|(dit, g)| (dit, Some(g.parmi(ChargeDeLHistorique::Oublier, ValeursDeLHistorique::Rien, |c| c))));
         let deja_verses = t.deja_verses.into_iter().map(|(dit, g)| (dit, g.map(|g| g.parmi(ChargeDeLHistorique::DejaVerse, ValeursDeLHistorique::Rien, |c| c))));
         for (dit, retirer) in deja_verses.chain(rembourses) {
             let gestes = retirer.into_iter().collect();
-            rangs.push(RangDeLEcran { gestes, ..RangDeLEcran::dit(t.nom.clone(), vec![dit]).dans(LES_TROP_PERCUS) });
+            rangs.push(RangDeLEcran { gestes, ..RangDeLEcran::dit(t.nom.clone(), vec![dit]) });
         }
     }
-    // Le journal des gestes, a la fin, sous son titre : ouvert, il ne pousse rien.
-    rangs.push(
-        RangDeLEcran::qui_deplie(
-            "Ce qui a été fait".to_string(),
-            vec!["Geste par geste, les plus récents d'abord.".to_string()],
-            Route::JournalDesGestes,
-            ChargeDeLHistorique::Journal(crate::journal_des_gestes::ChargeJournal::default()),
-        )
-        .dans(JOURNAL),
-    );
-    Ok(EcranDeLHistorique { phrase: socle::phrase!("Historique : {} mois.", n), ecran: EcranRendu { rangs, ..EcranRendu::vide() } })
+    Ok(LignesDeLaPartie { rangs, dit, pastille })
 }
-
-
 
 /// Ce que rendent `journal-reprise` et `journal-reprendre` : sa phrase, ce que la reprise a trouve, ajoute (ou ajouterait),
 /// deja connu, sans mois, sans mode (mis de cote, nommes), si elle a ecrit, combien de depots reels acceptes elle remet
@@ -418,6 +533,9 @@ struct CorrectionDite {
     correction: crate::regularisation::Correction,
     etat: &'static str,
     pastille: socle::ecran::Pastille,
+    /// Portee par une DSN ; non : elle reste a porter.
+    #[serde(skip)]
+    portee: bool,
 }
 
 /// La route `regularisations` : par mois d'origine, les corrections que la page montre
@@ -433,7 +551,7 @@ fn regularisations(ctx: &Contexte) -> R<(Regularisations, Vec<Echec>)> {
                 attendent.push(e);
             }
         }
-        let dite = |correction, etat: &'static str, fait: bool| CorrectionDite { correction, etat, pastille: socle::ecran::Pastille::de(if fait { socle::ecran::EtatDEcran::Fait } else { socle::ecran::EtatDEcran::AFaire }, etat) };
+        let dite = |correction, etat: &'static str, portee: bool| CorrectionDite { correction, etat, portee, pastille: socle::ecran::Pastille::de(if portee { socle::ecran::EtatDEcran::Fait } else { socle::ecran::EtatDEcran::AFaire }, etat) };
         let mut corrections: Vec<CorrectionDite> = portees.into_iter().map(|c| dite(c, "portée", true)).collect();
         corrections.extend(a_porter.into_iter().map(|c| dite(c, "à porter", false)));
         if !corrections.is_empty() {

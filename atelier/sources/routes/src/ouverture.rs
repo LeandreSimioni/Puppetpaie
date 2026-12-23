@@ -958,12 +958,15 @@ fn reprendre_le_mois(mois: Mois, dsn_en_retard: bool) -> crate::etapes::Action {
 
 /// Le titre d'un mois de l'Historique : son nom en clair, la premiere lettre en capitale (« Novembre 2026 »).
 fn titre_du_mois(mois: Mois) -> String {
-    let t = mois.libelle(socle::mois::Graphie::Accentuee);
-    let mut c = t.chars();
-    c.next().into_iter().flat_map(char::to_uppercase).chain(c).collect()
+    socle::texte::majuscule(&mois.libelle(socle::mois::Graphie::Accentuee))
 }
 
 impl MoisDuBilan {
+    /// S'IL DEMANDE QU'ON LE VOIE : il reste a faire, ou il ne se lit pas (son geste le reprend, ou sa demande s'ouvre).
+    pub(crate) fn demande_quelque_chose(&self) -> bool {
+        self.reprendre.is_some() || self.redire.is_some()
+    }
+
     /// Un mois qui ne se lit pas : ses fichiers, rien a corriger, et pourquoi (sa pastille le dit) ; il reste a faire.
     fn nu(mois: Mois, fichiers: &[NomDeFichier], pourquoi: String) -> MoisDuBilan {
         MoisDuBilan {
@@ -1154,11 +1157,11 @@ fn calcul_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, lu: &compagnie:
 }
 
 impl MoisDuBilan {
-    /// SON RANG DANS L'HISTORIQUE, dans le bloc `bloc` : son titre, sa pastille et ou en est sa DSN, ses documents et sa
+    /// SA LIGNE DANS L'HISTORIQUE : son titre, sa pastille et ou en est sa DSN, et sa
     /// cloture ; le geste qui le reprend quand il reste a faire (`actions`), et dessous, deplie, ce qu'il a produit,
     /// envoye et recu (`historique-mois`, sur la charge que `charge` fait du mois).
-    pub(crate) fn en_rang<C, V: Default, X: Default>(self, bloc: &str, charge: impl FnOnce(crate::etapes::ChargeMois) -> C) -> crate::ecran::RangDeLEcran<C, V, X> {
-        let mut dit: Vec<String> = self.documents_dit.into_iter().chain(self.attend).collect();
+    pub(crate) fn en_rang<C, V: Default, X: Default>(self, charge: impl FnOnce(crate::historique_mois::ChargeHistoriqueMois) -> C) -> crate::ecran::RangDeLEcran<C, V, X> {
+        let mut dit: Vec<String> = self.attend.into_iter().collect();
         dit.extend(self.reprendre.is_some().then_some(self.reste_dit).flatten().map(String::from));
         let etat = [self.depose_dit, self.clos_dit.map(String::from)].into_iter().flatten().collect::<Vec<_>>().join(" · ");
         crate::ecran::RangDeLEcran {
@@ -1166,7 +1169,7 @@ impl MoisDuBilan {
             etat: (!etat.is_empty()).then_some(etat),
             actions: self.reprendre.into_iter().collect(),
             redire: self.redire,
-            ..crate::ecran::RangDeLEcran::qui_deplie(self.titre, dit, Route::HistoriqueMois, charge(crate::etapes::ChargeMois { mois: self.mois })).dans(bloc)
+            ..crate::ecran::RangDeLEcran::qui_deplie(self.titre, dit, Route::HistoriqueMois, charge(crate::historique_mois::ChargeHistoriqueMois::du_mois(self.mois)))
         }
     }
 }

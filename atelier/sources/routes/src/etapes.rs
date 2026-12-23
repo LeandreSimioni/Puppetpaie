@@ -294,6 +294,7 @@ pub(crate) enum ChargeDuGeste {
     Revenir(crate::contrats::ChargeRevenir),
     Versions(crate::contrats::ChargeVersions),
     DpaePartie(crate::historique_mois::ChargeDpaePartie),
+    HistoriqueMois(crate::historique_mois::ChargeHistoriqueMois),
     SalarieDuMois(ChargeDuSalarieDuMois),
     FinContrat(crate::imprevus::ChargeFinContratSignaler),
     Arret(crate::imprevus::ChargeArretSignaler),
@@ -349,6 +350,7 @@ charge_du_geste! {
     crate::contrats::ChargeRevenir => Revenir,
     crate::contrats::ChargeVersions => Versions,
     crate::historique_mois::ChargeDpaePartie => DpaePartie,
+    crate::historique_mois::ChargeHistoriqueMois => HistoriqueMois,
     ChargeDuSalarieDuMois => SalarieDuMois,
     crate::imprevus::ChargeFinContratSignaler => FinContrat,
     crate::imprevus::ChargeArretSignaler => Arret,
@@ -710,7 +712,7 @@ fn envoyer_documents(mois: Mois, salarie: Option<IdSalarie>, libelle: String) ->
 
 /// Ce que les retours du mois ont dit (le bilan d'un refus).
 fn historique(mois: Mois) -> Action {
-    action(Route::HistoriqueMois, ChargeMois { mois }, None, "Voir le bilan…".into())
+    action(Route::HistoriqueMois, crate::historique_mois::ChargeHistoriqueMois::du_mois(mois), None, "Voir le bilan…".into())
 }
 
 /// LA BOITE DES DPAE DU MOIS (`embauches-du-mois`) : les embauches, chacune ce qui en est parti ou si elle se coche,

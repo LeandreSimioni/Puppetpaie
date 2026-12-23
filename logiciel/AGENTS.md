@@ -43,7 +43,7 @@ du poste ; à la main : `{"mcpServers": {"puppetpaie": {"command": "<le programm
   taper, puis regarde de nouveau. En ligne de commande, fenêtre fermée, il se tape dans le terminal de la personne ;
   sinon, l'acte se refuse : il se fait dans la fenêtre. Dans Configuration › Mots de passe, la case « Le demander à chaque acte réel », décochée par la personne
   avec ce mot de passe, laisse partir les actes réels sans lui, que ce soit elle ou toi qui cliques. Avant un acte
-  réel, lis `historique-mois` : ce qui est déjà parti. Tu ne vois ni ne tapes jamais un mot de passe, ne poses aucune
+  réel, lis `historique-mois` (`{"mois":"AAAA-MM","partie":"envois"}`) : ce qui est déjà parti. Tu ne vois ni ne tapes jamais un mot de passe, ne poses aucune
   variable de mot de passe, n'ouvres pas le coffre. Un essai (`mode: "test"`) se fait sans mot de passe.
 - Un refus dit quoi corriger : dis-le à la personne, n'invente pas de valeur. Le refus est `refus` dans la réponse : sa `classe`, sa `phrase`, ce que la fiche dit de corriger (`corriger`) ; ce qui n'est pas une phrase (un chemin, une clé, un fichier, un détail) vient à part (`a_part` : `chemin`, `cle`, `fichier`, `detail`).
 - Écrire au développeur : la route `signalement-envoyer`, avec ou sans `--racine` (le champ `ecran` dit ce que tu as tenté) ;
