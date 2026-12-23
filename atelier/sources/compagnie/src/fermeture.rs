@@ -85,6 +85,9 @@ struct Seance {
     chemin: PathBuf,
     temoin: Mutex<Temoin>,
     precedente: Mutex<Option<Precedente>>,
+    /// Le témoin s'écrit encore ; faux dès que la fenêtre se ferme par son chemin. Tenu le temps d'une écriture : deux
+    /// routes ne posent pas un témoin plus vieux sur un plus récent.
+    ecrit: Mutex<bool>,
 }
 
 /// La séance de la fenêtre de ce processus ; aucune hors d'une fenêtre (`moteur route`, les essais d'une route).
@@ -97,10 +100,32 @@ fn tenu<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     }
 }
 
-/// Le témoin `t` sur le disque. Une écriture simple, sans marche ni verrou : la panique l'écrit aussi
-/// (`noter_la_panique`), d'où qu'elle vienne.
+/// Le témoin `t` sur le disque, d'un coup (le fichier d'à côté prend sa place) : une fenêtre qui s'arrête pendant
+/// l'écriture laisse le témoin d'avant, entier. Sans marche : la panique l'écrit aussi (`noter_la_panique`).
 fn ecrire(chemin: &Path, t: &Temoin) -> R<()> {
-    std::fs::write(chemin, socle::ecriture::json_en_ligne(t)).map_err(|e| socle::echec::du_disque(chemin, &e))
+    let provisoire = chemin.with_extension("tmp");
+    std::fs::write(&provisoire, socle::ecriture::json_en_ligne(t)).map_err(|e| socle::echec::du_disque(&provisoire, &e))?;
+    std::fs::rename(&provisoire, chemin).map_err(|e| socle::echec::du_disque(chemin, &e))
+}
+
+impl Seance {
+    /// Le témoin tel qu'il est maintenant, sur le disque. L'échec va au fil d'erreur du processus : il n'arrête ni une route
+    /// ni une panique.
+    fn poser(&self) {
+        let ecrit = match self.ecrit.try_lock() {
+            Ok(g) => g,
+            // Une panique née pendant une écriture ne s'attend pas elle-même.
+            Err(_) if std::thread::panicking() => return,
+            Err(_) => tenu(&self.ecrit),
+        };
+        if !*ecrit {
+            return;
+        }
+        let t = tenu(&self.temoin).clone();
+        if let Err(e) = ecrire(&self.chemin, &t) {
+            eprintln!("Le témoin de la séance ne s'écrit pas : {}", e.phrase);
+        }
+    }
 }
 
 /// AU LANCEMENT DE LA FENETRE (`dossier` : le sien sur le poste ; `port` : celui de sa page) : le témoin d'une séance
@@ -121,7 +146,7 @@ pub fn ouvrir(dossier: &Path, port: u16) -> R<Option<PathBuf>> {
     let temoin = Temoin { debut_ms: t, vu_ms: t, version: crate::incidents::version(), compagnie: None, panique: None, gestes: Vec::new(), en_cours: Vec::new() };
     std::fs::create_dir_all(dossier).map_err(|e| socle::echec::du_disque(dossier, &e))?;
     ecrire(&chemin, &temoin)?;
-    if SEANCE.set(Seance { chemin, temoin: Mutex::new(temoin), precedente: Mutex::new(precedente) }).is_err() {
+    if SEANCE.set(Seance { chemin, temoin: Mutex::new(temoin), precedente: Mutex::new(precedente), ecrit: Mutex::new(true) }).is_err() {
         return Err(socle::echec::refus("Une seconde fenêtre s'ouvre dans le même processus : son témoin ne se pose pas."));
     }
     match ouverte {
@@ -193,41 +218,40 @@ fn demarrage_du_systeme_ms() -> Result<u64, String> {
 
 /// PENDANT LA SEANCE, à chaque demande de la page : la compagnie ouverte (`compagnie`), et au plus une fois par minute
 /// la dernière heure où la fenêtre vivait et ses dernières actions (`diagnostic::fil`). Hors d'une fenêtre, rien.
-pub fn tenir(compagnie: Option<&Path>) -> R<()> {
-    let Some(s) = SEANCE.get() else { return Ok(()) };
+pub fn tenir(compagnie: Option<&Path>) {
+    let Some(s) = SEANCE.get() else { return };
     let maintenant = maintenant_ms();
     {
         let t = tenu(&s.temoin);
         if t.compagnie.as_deref() == compagnie && maintenant.saturating_sub(t.vu_ms) < TENIR_MS {
-            return Ok(());
+            return;
         }
     }
     // Le fil se lit hors du témoin : la panique ne prend que lui (`noter_la_panique`).
     let gestes = crate::diagnostic::fil(maintenant);
-    let t = {
+    {
         let mut t = tenu(&s.temoin);
         t.compagnie = compagnie.map(Path::to_path_buf);
         t.vu_ms = maintenant;
         t.gestes = gestes;
-        t.clone()
-    };
-    ecrire(&s.chemin, &t)
+    }
+    s.poser();
 }
 
-/// LE TEMPS D'UNE ROUTE, le témoin la nomme : une fenêtre qui s'arrête au milieu dit laquelle. Un témoin qui ne s'écrit pas
-/// n'arrête pas la route : l'échec va au fil d'erreur du processus. Hors d'une fenêtre, rien.
+/// LE TEMPS D'UNE ROUTE, le témoin la nomme, et la compagnie `racine` qu'elle lit : une fenêtre qui s'arrête au milieu dit
+/// laquelle, même avant que la compagnie ait fini de s'ouvrir. Hors d'une fenêtre, rien.
 #[must_use = "la route n'est nommée que le temps que cette valeur vit"]
-pub fn pendant(route: &str) -> RouteEnCours {
+pub fn pendant(route: &str, racine: Option<&Path>) -> RouteEnCours {
     let nom = route.to_string();
     if let Some(s) = SEANCE.get() {
-        let t = {
+        {
             let mut t = tenu(&s.temoin);
             t.en_cours.push(nom.clone());
-            t.clone()
-        };
-        if let Err(e) = ecrire(&s.chemin, &t) {
-            eprintln!("Le témoin de la séance ne s'écrit pas : {}", e.phrase);
+            if let Some(r) = racine {
+                t.compagnie = Some(r.to_path_buf());
+            }
         }
+        s.poser();
     }
     RouteEnCours(nom)
 }
@@ -250,21 +274,20 @@ impl Drop for RouteEnCours {
 /// tombée, déjà notée par sa route) ne fait rien de plus : la fenêtre se ferme ensuite par son chemin, et le témoin part.
 pub fn noter_la_panique(ou: &str, message: &str) {
     let Some(s) = SEANCE.get() else { return };
-    let t = {
+    {
         let mut t = tenu(&s.temoin);
         t.panique = Some(Panique { quand_ms: maintenant_ms(), ou: ou.to_string(), message: message.to_string() });
         t.vu_ms = maintenant_ms();
-        t.clone()
-    };
-    // La panique est en cours : l'échec d'écriture ne peut aller qu'au fil d'erreur du processus.
-    if let Err(e) = ecrire(&s.chemin, &t) {
-        eprintln!("Le témoin de la séance ne s'écrit pas : {}", e.phrase);
     }
+    s.poser();
 }
 
-/// LA FENETRE SE FERME PAR SON CHEMIN : son témoin part. Hors d'une fenêtre, rien.
+/// LA FENETRE SE FERME PAR SON CHEMIN : son témoin part, et une route qui finit encore n'en pose plus. Hors d'une fenêtre,
+/// rien.
 pub fn fermer_proprement() -> R<()> {
     let Some(s) = SEANCE.get() else { return Ok(()) };
+    let mut ecrit = tenu(&s.ecrit);
+    *ecrit = false;
     match std::fs::remove_file(&s.chemin) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -313,7 +336,11 @@ pub fn noter_la_precedente(racine: &Path) -> R<()> {
         TemoinLu::Lu(t) => (
             match &t.panique {
                 Some(pa) => format!("Fermeture inattendue de la fenêtre, après une panique : {}", pa.message),
-                None => "Fermeture inattendue de la fenêtre".to_string(),
+                // La route dite dans le résumé : deux fermetures pendant deux routes sont deux incidents.
+                None => match t.en_cours.last() {
+                    Some(route) => format!("Fermeture inattendue de la fenêtre, pendant {}", route),
+                    None => "Fermeture inattendue de la fenêtre".to_string(),
+                },
             },
             FermetureDite::Temoin {
                 version: t.version.clone(),

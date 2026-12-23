@@ -180,7 +180,7 @@ pub(crate) fn remettre_le_fil() {
 /// sa commande, et le mot de passe qu'elle a fait taper, retenu (`coffre::retenir_mot_de_passe_tape`), sert a toute la
 /// commande.
 pub fn dans_la_fenetre(o: &Options, route: Route, charge: &Charge) -> Reponse {
-    let _en_cours = compagnie::fermeture::pendant(route.nom());
+    let _en_cours = compagnie::fermeture::pendant(route.nom(), sa_compagnie(o, route));
     garde_dans_la_fenetre(route, || servir_la_route(o, route, charge))
 }
 
@@ -253,6 +253,36 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
     if let Some(m) = charge.mot_de_passe() {
         compagnie::coffre::retenir_mot_de_passe_tape(m);
     }
+    let rendu = servie(o, route, charge, journal_avant);
+    noter_les_rondes(o, route);
+    rendu
+}
+
+/// La compagnie que la route `route` lit ; aucune, pour une route de l'installation.
+fn sa_compagnie(o: &Options, route: Route) -> Option<&std::path::Path> {
+    if accueil::est_de_l_installation(route) || !crate::service::compagnie_nommee(o) {
+        return None;
+    }
+    o.racine.as_deref()
+}
+
+/// UN CALCUL QUI TOURNAIT EN ROND PENDANT LA ROUTE (`socle::pile`) part chez l'éditeur, que la route ait refusé, ou qu'elle
+/// ait mis de côté la chose qui le demandait et répondu le reste.
+fn noter_les_rondes(o: &Options, route: Route) {
+    let mut rondes = socle::pile::les_rondes();
+    rondes.sort_unstable();
+    rondes.dedup();
+    let Some(racine) = sa_compagnie(o, route) else { return };
+    for quoi in rondes {
+        let phrase = format!(socle::du_logiciel!("Un calcul tourne en rond ({})."), quoi);
+        if let Err(e) = marche(|| compagnie::incidents::depuis_exception(racine, Some(Classe::DefautDuLogiciel), &phrase, None, route.nom(), (), None)) {
+            compagnie::diagnostic::noter_moteur(&format!("Un calcul en rond ne se note pas en incident : {}", e.phrase));
+        }
+    }
+}
+
+/// `servir_la_route`, sa réponse seule.
+fn servie(o: &Options, route: Route, charge: &Charge, journal_avant: u64) -> Reponse {
     let f = match aiguillage(route) {
         // Une route en escalier prend plusieurs marches, chacune sa lecture de la compagnie : ses compteurs la mesurent
         // entiere (`socle::compteurs::geste_entier`), comme une route servie en une marche.

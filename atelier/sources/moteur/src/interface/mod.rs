@@ -1343,9 +1343,7 @@ impl Fenetre {
                 Phase::Ouverte { racine, .. } => Some(racine),
                 Phase::Accueil | Phase::MotDePasse { .. } => None,
             };
-            if let Err(e) = compagnie::fermeture::tenir(ouverte.as_deref()) {
-                self.ecrire(&format!("Le témoin de la séance ne s'écrit pas : {}\n", e.phrase));
-            }
+            compagnie::fermeture::tenir(ouverte.as_deref());
             if let Some(nom) = r.chemin.strip_prefix("/lanceur/") {
                 let texte = match std::str::from_utf8(&r.corps) {
                     Ok(t) => t,

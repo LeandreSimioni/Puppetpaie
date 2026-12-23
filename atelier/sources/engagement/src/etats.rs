@@ -2320,7 +2320,7 @@ impl EnValidation {
     }
 
     /// La place de l'engagement en cours de validation, s'il en est un.
-    fn place(&self) -> Option<stock::PlaceEcrite> {
+    pub(crate) fn place(&self) -> Option<stock::PlaceEcrite> {
         self.engagement.as_ref().map(|(p, _)| *p)
     }
 
@@ -2803,7 +2803,7 @@ fn mois_lu(data: &crate::saisie::VueDuMois) -> crate::saisie::CeQueLeMoisDit {
 /// de `rangs`, comptes comme valides ; un engagement en saisie n'entre pas dans le calcul d'une paie ecrite. DES AUTRES ENGAGEMENTS DU MOIS, ELLE NE LIT QUE CEUX
 /// DE SON SALARIE : le calcul ne prend qu'eux, et ce qui refuse la paie d'un salarie n'empeche pas celle d'un autre.
 fn calculer_les_rangs(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, rangs: &[RangDansLeMois]) -> R<Vec<PaieEcrite>> {
-    socle::pile::place("les paies d'un mois")?;
+    let _posee = socle::pile::question("les paies d'un mois", format!("{} {:?} {:?}", mois, rangs, compagnie.validation().place()))?;
     let ctx = &ctx.du_mois(mois)?;
     let (data, places, objets) = saisie_des_rangs(&ctx.lu, &*stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?, mois, rangs)?;
     let s = crate::charger_donnees(ctx, compagnie, &data, crate::LectureDesCartes::Saisie, &[])?;
@@ -3786,7 +3786,7 @@ impl Suites {
                 *dernier = s.compteur;
                 *sans_avancer += 1;
                 if *sans_avancer > Suites::SANS_AVANCER {
-                    let phrase = format!(socle::du_logiciel!("{} : le compteur de congés de ses contrats ne se fixe pas."), qui_de(ctx, &s.engagement));
+                    let phrase = format!(socle::du_logiciel!("{} : les paies de ses contrats se font refaire l'une l'autre, sans fin."), qui_de(ctx, &s.engagement));
                     return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, phrase));
                 }
             }
@@ -4811,6 +4811,7 @@ pub fn a_refaire_parmi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &V
 /// (`AFaire::Inconnu`) : un papier signe dont la version ne se retrouve pas, un avenant parti sans numero. Tous les
 /// lecteurs (la boite, l'etape Contrat, la pastille, l'horloge, l'avenant, les gestes qui envoient) lisent ceci.
 pub fn etat_des_papiers(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, departs: &Departs) -> R<EtatDesPapiers> {
+    let _posee = socle::pile::question("les papiers d'un contrat", format!("{:?} {:?}", v.objet.place, v.version()))?;
     let papiers = ses_papiers(&v.objet, departs);
     let signe = papiers.iter().rfind(|p| p.signe.is_some());
     let dernier = papiers.last();
