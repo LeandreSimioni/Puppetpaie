@@ -2663,7 +2663,8 @@ function dessinerUnTableau(t) {
     : x.legendes && x.legendes[k] ? `${echapper(x.legendes[k])} : <b>${mots(v)}</b>` : mots(v));
   // Replié (`replie`), il se montre fermé sous ce qu'il dit, comme un pli de l'écran.
   if (t.replie) return `<details class="relire"><summary>${echapper(t.replie)}</summary>${dessinerUnTableau({ ...t, replie: null })}</details>`;
-  return `<table class="tableau">${t.titre ? `<caption>${echapper(t.titre)}</caption>` : ""}
+  // Au-delà de dix colonnes, il se serre (`serre`) pour tenir dans la page sans couper un mot.
+  return `<table class="tableau${t.colonnes.length > 10 ? " serre" : ""}">${t.titre ? `<caption>${echapper(t.titre)}</caption>` : ""}
     <thead><tr>${t.colonnes.map((c) => `<th${classe(c)}>${echapper(c.libelle)}</th>`).join("")}</tr></thead>
     <tbody>${t.rangees.map((x) => `<tr${sorte[x.sorte] ? ` class="${sorte[x.sorte]}"` : ""}>${x.sorte === "partie"
       // Le titre d'une partie (`partie`) prend toute la largeur.

@@ -681,6 +681,8 @@ table.tableau td.nombre { white-space: nowrap; }
 /* Une pastille d'état reste sur sa ligne, comme partout. */
 table.tableau td:has(> .pastille) { white-space: nowrap; width: 1%; }
 table.tableau th + th, table.tableau td + td { padding-left: calc(2 * var(--pas)); }
+table.tableau.serre { font-size: var(--t-detail); }
+table.tableau.serre :is(th, td) { padding-left: calc(var(--pas) / 2); padding-right: calc(var(--pas) / 2); }
 table.tableau td.discret { color: var(--discret); }
 table.tableau tr.sous-total td, table.tableau tr.total-general td { font-weight: bold; }
 table.tableau tr.total-general td { border-bottom: 0; }
