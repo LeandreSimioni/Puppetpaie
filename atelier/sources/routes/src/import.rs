@@ -50,7 +50,7 @@ pub const ROUTES: &[Fiche] = &[
         phrase: 0,
         // La porte de « Reprendre l'historique », visible dans la barre : c'est par la qu'une compagnie commence (`atelier/docs/IMPORT.md`,
         // « L'import ») ; une compagnie qui commence par l'import y arrive d'elle-même (`commencer_par_l_import`).
-        ecran: Ecran::Rendu(Place::Import),
+        ecran: Ecran::Rendu(Place::Configuration(droit::page::Page::Import)),
     },
     Fiche {
         route: Route::ImportationApercu,
@@ -63,7 +63,7 @@ pub const ROUTES: &[Fiche] = &[
         phrase: 0,
         // Hors du chemin simple : on met les pieces dans `import/` et on importe (`importer` se rejoue). L'ecran de
         // l'import la rend en geste.
-        ecran: Ecran::GesteAvance(Place::Import),
+        ecran: Ecran::GesteAvance(Place::Configuration(droit::page::Page::Import)),
     },
     Fiche {
         route: Route::Importer,
@@ -75,7 +75,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // L'ecran de l'import la rend en geste.
-        ecran: Ecran::Geste(Place::Import),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Import)),
     },
     Fiche {
         route: Route::ImportationNature,
@@ -87,7 +87,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // importation-etat la rend en geste (`ADire::enregistrer`).
-        ecran: Ecran::Geste(Place::Import),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Import)),
     },
     Fiche {
         route: Route::ImportationBrut,
@@ -99,7 +99,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // importation-etat la rend en geste (`BrutADire::enregistrer`).
-        ecran: Ecran::Geste(Place::Import),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Import)),
     },
     Fiche {
         route: Route::ImportationIdentite,
@@ -110,7 +110,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié ou la réponse que la phrase nomme ; dans une compagnie fictive, rien : elle ne reprend pas de pièces ; rien n'est écrit" }, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::Geste(Place::Import),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Import)),
     },
     Fiche {
         route: Route::ImportationDeposer,
@@ -123,7 +123,7 @@ pub const ROUTES: &[Fiche] = &[
         phrase: 0,
         // L'ecran de l'import la rend en geste : son bouton fait choisir les fichiers, et ce qu'on lache sur l'ecran part
         // par elle.
-        ecran: Ecran::Geste(Place::Import),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Import)),
     },
 ];
 
@@ -663,7 +663,7 @@ pub(crate) fn apercu_lu(
     // le porte, sinon au siege (`engagement::importe::PaieVersee::etablissement_dans`) ; ce qui manque a la fiche se dit.
     if lecture.etablissements.len() > 1 {
         avertissements.push(format!(
-            "les DSN déclarent plusieurs établissements (S21.G00.11.001 : {}) : ajoutez à la fiche Employeur ceux qu'elle ne porte pas (Configuration › Employeur › Avancé, « Autres établissements ») ; d'ici là, leurs paies comptent au siège",
+            concat!("les DSN déclarent plusieurs établissements (S21.G00.11.001 : {}) : ajoutez à la fiche Employeur ceux qu'elle ne porte pas (", droit::page!(Employeur), " › Avancé, « Autres établissements ») ; d'ici là, leurs paies comptent au siège"),
             lecture.etablissements.iter().map(|n| &**n).collect::<Vec<_>>().join(", ")
         ));
     }
@@ -1141,7 +1141,7 @@ const NATURES: &str = "Nature de ces contrats";
 
 /// Un rang de l'ecran de l'import, dans le groupe `bloc` : rien ne s'y regarde, aucun dossier.
 fn rang(bloc: Option<&str>, titre: String, dit: Vec<String>, pastille: Pastille, gestes: Vec<GesteDeLEcranDeLImport>) -> RangDeLEcran<ChargeDUnGesteDeLImport, ValeursDUnGesteDeLImport, ChoixDUnGesteDeLImport> {
-    RangDeLEcran { bloc: bloc.map(String::from), titre, dit, pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None }
+    RangDeLEcran { bloc: bloc.map(String::from), titre, dit, pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None }
 }
 
 /// LE GUIDE DE L'IMPORT, replie (`import::guide`) : les pieces essentielles, chacune ce qu'elle est, ou la trouver et ce
@@ -1547,12 +1547,12 @@ impl CompteRenduDeLImport {
             encarts.push(e);
         };
         let notes: Vec<String> = match (lu.ecrit, lu.rien_a_faire) {
-            (true, _) => {
+            (true, false) => {
                 let n = std::mem::take(&mut lu.fichiers).len();
                 clot("Repris", format!("{} écrit{} dans la compagnie.", socle::ecran::compte(n, "fichier", "fichiers"), if n > 1 { "s" } else { "" }));
                 vec![crate::ouverture::aide("import_copies")?.to_string()]
             }
-            (false, true) => vec![crate::ouverture::aide("import_rien")?.to_string()],
+            (_, true) => vec![crate::ouverture::aide("import_rien")?.to_string()],
             (false, false) => vec![lu.reprendre.clone(), crate::ouverture::aide("import_avant_clic")?.to_string()],
         };
         if !lu.parametrage.is_empty() {

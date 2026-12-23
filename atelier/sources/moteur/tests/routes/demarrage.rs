@@ -34,7 +34,7 @@ fn neuve(test: &str) -> PathBuf {
 fn demande(racine: &std::path::Path) -> (Vec<String>, Vec<(String, Vec<Value>)>) {
     let r = reussi(&route(racine, "pour-demarrer", json!({}), JOUR)).clone();
     let gestes = r["gestes"].as_array().cloned().unwrap_or_default();
-    let cases: Vec<&Value> = gestes.iter().flat_map(|g| g["cases"].as_array().unwrap()).map(|c| &c["case"]).collect();
+    let cases: Vec<&Value> = gestes.iter().flat_map(|g| g["cases_de_fiche"].as_array().unwrap()).map(|c| &c["case"]).collect();
     let ici = cases.iter().map(|c| c["cle"].as_str().unwrap().to_string()).collect();
     let libelles: Vec<&Value> = cases.iter().map(|c| &c["libelle"]).collect();
     let rangs = r["rangs"].as_array().unwrap().iter().filter(|x| x["pastille"]["mots"] == json!("à remplir") && !libelles.contains(&&x["titre"]));
