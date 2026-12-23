@@ -4892,12 +4892,12 @@ fn carte_lue(
     let ouverte = |c: engagement::saisie::Champ| cases.iter().any(|x| x.cle == c);
     let mut choix = BTreeMap::new();
     if let (true, Some(r)) = (ouverte(engagement::saisie::Champ::MotifRupture), rupture) {
-        let en_alternance = e.finit_en_alternance();
+        let en_apprentissage = e.finit_en_apprentissage();
         let choisi = match e.motif_rupture {
-            Some(m) => motifs_de_rupture(&nat, en_alternance).into_iter().find(|c| c.code() == m.to_string()),
+            Some(m) => motifs_de_rupture(&nat, en_apprentissage).into_iter().find(|c| c.code() == m.to_string()),
             None => Some(crate::ouverture::Choix::de("", &r.motif_vide_dit)),
         };
-        let liste = crate::liste::ListeLongue::MotifsDeRupture { nature: n, en_alternance };
+        let liste = crate::liste::ListeLongue::MotifsDeRupture { nature: n, en_apprentissage };
         choix.insert(engagement::saisie::Champ::MotifRupture.nom(), ChoixDeLaCase::ALaListe(crate::liste::CaseALaListe { liste, choisi }));
     }
     if ouverte(engagement::saisie::Champ::ModeleContrat) {
@@ -4910,9 +4910,9 @@ fn carte_lue(
 }
 
 /// LES MOTIFS DE RUPTURE QU'UNE CARTE DE NATURE `nat` OFFRE (`ListeLongue::MotifsDeRupture`), chacun avec ce qu'il dit une
-/// fois choisi ; `en_alternance` : le contrat est rompu pendant l'alternance par laquelle il commence.
-pub(crate) fn motifs_de_rupture(nat: &droit::natures::Nature, en_alternance: bool) -> Vec<crate::ouverture::Choix> {
-    nat.motifs_rupture(en_alternance).into_iter().map(|m| crate::ouverture::Choix::de(m.code, &m.libelle).disant(m.dit.clone())).collect()
+/// fois choisi ; `en_apprentissage` : le contrat est rompu pendant l'apprentissage par lequel il commence.
+pub(crate) fn motifs_de_rupture(nat: &droit::natures::Nature, en_apprentissage: bool) -> Vec<crate::ouverture::Choix> {
+    nat.motifs_rupture(en_apprentissage).into_iter().map(|m| crate::ouverture::Choix::de(m.code, &m.libelle).disant(m.dit.clone())).collect()
 }
 
 /// Le salarie d'une paie a l'ecran : sa cle, son nom, son prenom (celui d'usage s'il en a un).
@@ -5071,8 +5071,8 @@ pub(crate) struct VuePaie {
     /// La ligne de « Pour démarrer » qui demande les conges acquis avant le logiciel (`declarations::demarrage::conges_a_dire`).
     #[serde(skip_serializing_if = "Option::is_none")]
     a_dire: Option<[declarations::demarrage::Manque; 1]>,
-    /// Ce que son salarie doit d'un trop-percu, et ce qui s'en retient ici ; et, qui baisse avant sa DSN, si l'ancien montant
-    /// est deja verse (`trop_percu::de_la_carte_en_saisie`).
+    /// Ce que son salarie doit d'un trop-percu, et ce qui s'en retient ici (`trop_percu::de_la_carte_en_saisie`) ; et, qui
+    /// baisse avant sa DSN ou qu'une validation a baissee, si l'ancien montant est deja verse (`de_la_carte_validee`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     trop_percu: Vec<crate::trop_percu::TropPercuDeLaCarte>,
 }
@@ -6160,6 +6160,8 @@ fn apercu_de(
             if !carte(n)?.est_validee() {
                 v.trop_percu = crate::trop_percu::de_la_carte_en_saisie(ctx, compagnie, &journal, mois, id(i)?, p)?;
                 v.avertissements.splice(0..0, archives_employees(std::slice::from_ref(p))?.into_iter().map(AvisVu::phrase));
+            } else {
+                v.trop_percu = crate::trop_percu::de_la_carte_validee(ctx, &journal, mois, id(i)?, p)?;
             }
             dire_l_entree(ctx, mois, carte(n)?, p, v)?;
             if let Some(a) = a_refaire_dit(ctx, mois, id(i)?)? {

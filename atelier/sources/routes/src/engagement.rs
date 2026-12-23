@@ -590,6 +590,8 @@ fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::Vari
     let Some(carte) = carte else { return Ok(rien(id)) };
     // LA MODIFICATION SE FAIT DANS UN BROUILLON DE FICHIERS (`engagement::stock::Brouillon`) : calculee en memoire, elle ne
     // s'ecrit sur le disque que quand elle est faite ; un avertissement a confirmer, un refus : rien n'est ecrit.
+    // Ce que versait la paie du mois : baissee, la carte validee demande encore si c'est deja parti.
+    let versait = socle::echec::de_cote(engagement::trop_percu::net_valide(ctx, &id.engagement, mois))?.flatten();
     let fichiers = engagement::stock::Brouillon::ouvrir(&ctx.racine);
     let (depuis, ecran, devenu, fichier) = match modifier_puis_revalider(ctx, compagnie, mois, &o, &carte, confirme, jour)? {
         Issue::Ecrite { depuis, ecran, devenu, fichier } => (depuis, ecran, devenu, fichier),
@@ -615,6 +617,9 @@ fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::Vari
         Some(cle) => crate::fiches::anciennete_a_l_embauche(ctx, cle, devenu.carte().debut_lu())?,
         None => None,
     };
+    if let Some(versait) = versait {
+        engagement::trop_percu::garder_la_baisse(ctx, &id.engagement, mois, versait)?;
+    }
     fichiers.ecrire()?;
     let phrase = avec_l_anciennete(ctx, phrase, anciennete)?;
     // Son numero ne change pas : seul l'ecran qui le montre peut changer.

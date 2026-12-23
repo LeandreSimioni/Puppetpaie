@@ -524,10 +524,9 @@ impl Carte {
         self.fin_d_apprentissage.is_some() || self.fin_de_professionnalisation.is_some()
     }
 
-    /// Le contrat de cette carte, un CDI, finit-il pendant l'alternance par laquelle il commence ?
-    pub fn finit_en_alternance(&self) -> bool {
-        let alternance = self.fin_d_apprentissage.or(self.fin_de_professionnalisation);
-        matches!((self.fin, alternance), (Some(fin), Some(a)) if fin <= a)
+    /// Le contrat de cette carte, un CDI, finit-il pendant l'apprentissage par lequel il commence ?
+    pub fn finit_en_apprentissage(&self) -> bool {
+        matches!((self.fin, self.fin_d_apprentissage), (Some(fin), Some(a)) if fin <= a)
     }
 
     /// La carte des seuls champs des groupes `g`.

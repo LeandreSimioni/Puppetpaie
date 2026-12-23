@@ -289,22 +289,36 @@ pub(crate) fn de_la_carte_en_saisie(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, journal: &envois::journal::Journal, mois: Mois, id: &AdresseDeLaCarte, p: &Paie,
 ) -> R<Vec<TropPercuDeLaCarte>> {
     // Ce qui ne se lit pas ne demande rien ici : `de_la_carte` le dit.
-    let note = socle::echec::de_cote(NotesDesTropPercus::lire(&ctx.racine))?.and_then(|n| n.deja_verse(&id.engagement, mois).map(|d| d.montant));
-    if let Some(verse) = note {
+    let notes = socle::echec::de_cote(NotesDesTropPercus::lire(&ctx.racine))?;
+    if let Some(verse) = notes.as_ref().and_then(|n| n.deja_verse(&id.engagement, mois)).map(|d| d.montant) {
         let phrase = format!("{} déjà versés pour cette paie. Ce qu'elle verse de moins se retiendra sur une paie suivante.", euros(verse));
         return Ok(vec![TropPercuDeLaCarte { phrase, retenir: None, gestes: Vec::new() }]);
     }
-    Ok(socle::echec::de_cote(deja_versee(ctx, journal, mois, id, p))?.flatten().into_iter().chain(de_la_carte(ctx, compagnie, journal, mois, id, p)?).collect())
+    Ok(socle::echec::de_cote(deja_versee(ctx, journal, mois, id, p, notes.as_ref()))?.flatten().into_iter().chain(de_la_carte(ctx, compagnie, journal, mois, id, p)?).collect())
 }
 
-/// La question d'une paie qui baisse avant sa DSN ; `None` : elle ne baisse pas, ou son mois se corrige dans une DSN
-/// suivante, qui dit elle-meme ce qui a ete verse.
-fn deja_versee(ctx: &Contexte, journal: &envois::journal::Journal, mois: Mois, id: &AdresseDeLaCarte, p: &Paie) -> R<Option<TropPercuDeLaCarte>> {
+/// L'ENCART D'UNE CARTE VALIDEE : la question de sa paie baissee (`deja_versee`), tant que rien n'y repond et que sa DSN n'est
+/// pas partie.
+pub(crate) fn de_la_carte_validee(ctx: &Contexte, journal: &envois::journal::Journal, mois: Mois, id: &AdresseDeLaCarte, p: &Paie) -> R<Vec<TropPercuDeLaCarte>> {
+    let Some(notes) = socle::echec::de_cote(NotesDesTropPercus::lire(&ctx.racine))? else { return Ok(Vec::new()) };
+    if notes.versait(&id.engagement, mois).is_none() {
+        return Ok(Vec::new());
+    }
+    Ok(socle::echec::de_cote(deja_versee(ctx, journal, mois, id, p, Some(&notes)))?.flatten().into_iter().collect())
+}
+
+/// La question d'une paie qui baisse avant sa DSN, ou que sa derniere validation a baissee (`notes`, `PaieBaissee`) ;
+/// `None` : elle ne baisse pas, ou son mois se corrige dans une DSN suivante, qui dit elle-meme ce qui a ete verse.
+fn deja_versee(
+    ctx: &Contexte, journal: &envois::journal::Journal, mois: Mois, id: &AdresseDeLaCarte, p: &Paie, notes: Option<&NotesDesTropPercus>,
+) -> R<Option<TropPercuDeLaCarte>> {
     if id.sorte != SorteDeCarte::Engagement {
         return Ok(None);
     }
     let maintenant = net_a_payer(p);
-    let Some(avant) = engagement::trop_percu::net_valide(ctx, &id.engagement, mois)?.filter(|m| *m > maintenant) else { return Ok(None) };
+    let validee = engagement::trop_percu::net_valide(ctx, &id.engagement, mois)?;
+    let baissee = notes.and_then(|n| n.versait(&id.engagement, mois));
+    let Some(avant) = validee.max(baissee).filter(|m| *m > maintenant) else { return Ok(None) };
     if declarations::produire_regularisations::se_corrige_ailleurs(ctx, &journal.departs, mois)? {
         return Ok(None);
     }
@@ -317,7 +331,7 @@ fn deja_versee(ctx: &Contexte, journal: &envois::journal::Journal, mois: Mois, i
         SansCharge {},
     )
     .parti_par(NOTER);
-    let phrase = format!("Cette paie passe de {} à {}. Si l'ancien montant est déjà parti, dites-le avant de valider : ce qui est en trop se retiendra sur une paie suivante.", euros(avant), euros(maintenant));
+    let phrase = format!("Cette paie passe de {} à {}. Si l'ancien montant est déjà parti, dites-le : ce qui est en trop se retiendra sur une paie suivante.", euros(avant), euros(maintenant));
     Ok(Some(TropPercuDeLaCarte { phrase, retenir: None, gestes: vec![geste] }))
 }
 
@@ -467,7 +481,7 @@ fn deja_verse(ctx: &Contexte, c: ChargeTropPercuDejaVerse) -> R<Note> {
         return Err(manque(format!("{} sont déjà notés versés pour cette paie : retirez-les dans l'Historique pour noter un autre montant.", euros(d.montant))));
     }
     let montant = c.montant.au_centime();
-    r.deja_verses.push(DejaVerse { salarie: salarie.clone(), engagement: c.engagement.engagement, mois: c.mois, montant, saisi_le: compagnie::maintenant(), qui: compagnie::INTERFACE.to_string() });
+    r.noter(DejaVerse { salarie: salarie.clone(), engagement: c.engagement.engagement, mois: c.mois, montant, saisi_le: compagnie::maintenant(), qui: compagnie::INTERFACE.to_string() });
     r.ecrire(&ctx.racine)?;
     Ok(Note { phrase: socle::phrase!("Noté : {} déjà versés à {} pour {}.", euros(montant), ctx.nomme(&salarie), c.mois.libelle(Graphie::Accentuee)) })
 }

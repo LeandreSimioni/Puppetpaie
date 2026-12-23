@@ -2050,7 +2050,7 @@ fn motif_rupture(p: &Paie, nat: &Nature) -> R<MotifDeRupture> {
     let e = &p.engagement;
     if let Some(m) = e.motif_rupture {
         // CCH-11 de S21.G00.62.002 : un motif que la nature n'admet pas ne s'ecrit pas.
-        if let Some(phrase) = nat.motif_rupture_refuse(m, e.alternance_en_cours()?.is_some(), e.numero_declare()?) {
+        if let Some(phrase) = nat.motif_rupture_refuse(m, e.en_apprentissage()?, e.numero_declare()?) {
             return Err(refus(phrase));
         }
         return Ok(m);
@@ -2059,7 +2059,7 @@ fn motif_rupture(p: &Paie, nat: &Nature) -> R<MotifDeRupture> {
         return Ok(d);
     }
     let connus: Vec<String> = nat
-        .motifs_rupture(e.alternance_en_cours()?.is_some())
+        .motifs_rupture(e.en_apprentissage()?)
         .iter()
         .map(|m| format!("{} ({})", m.code, m.libelle))
         .collect();

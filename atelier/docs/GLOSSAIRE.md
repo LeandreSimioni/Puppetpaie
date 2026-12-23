@@ -657,6 +657,7 @@ lisent au-dessus du type, dans le code.
 | ce qu'un mois a versé et déclaré, que lit chaque état | `engagement::etats::VersesDuMois` | `engagement/src/etats.rs` |
 | trop-perçu d'un salarié : ce qu'il doit d'une paie corrigée à la baisse, ce qui en est retenu et remboursé | `engagement::trop_percu::TropPercu` | `engagement/src/trop_percu.rs` |
 | montant déjà versé d'une paie corrigée avant sa DSN | `engagement::trop_percu::DejaVerse` | `engagement/src/trop_percu.rs` |
+| ce que versait une paie avant qu'une modification la baisse, sa DSN pas encore partie | `engagement::trop_percu::PaieBaissee` | `engagement/src/trop_percu.rs` |
 | remboursement d'un trop-perçu, par virement | `engagement::trop_percu::Remboursement` | `engagement/src/trop_percu.rs` |
 | limites d'une retenue de trop-perçu | `droit::trop_percu::LimitesDuTropPercu` | `droit/src/trop_percu.rs` |
 | écart qu'une DSN porte d'un mois d'avant | `engagement::etats::EcartDeclare` | `engagement/src/etats.rs` |

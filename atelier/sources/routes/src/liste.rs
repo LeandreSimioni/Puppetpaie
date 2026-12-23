@@ -98,9 +98,9 @@ pub(crate) enum ListeLongue {
     /// Les « Pour » de l'onglet Rubriques : tous les salaries, puis chaque metier dont la convention cite des rubriques
     /// (`rubriques::pours`).
     PoursDesRubriques,
-    /// Les motifs de rupture qu'une carte de cette nature offre (`mois::motifs_de_rupture`) ; `en_alternance` : le contrat
-    /// est rompu pendant l'alternance par laquelle il commence.
-    MotifsDeRupture { nature: droit::natures::NatureDeContrat, en_alternance: bool },
+    /// Les motifs de rupture qu'une carte de cette nature offre (`mois::motifs_de_rupture`) ; `en_apprentissage` : le contrat
+    /// est rompu pendant l'apprentissage par lequel il commence.
+    MotifsDeRupture { nature: droit::natures::NatureDeContrat, en_apprentissage: bool },
 }
 
 /// Dans une charge, une liste se dit d'un objet : celui que la case rend (`CaseALaListe::liste`).
@@ -264,7 +264,7 @@ fn choix_de(ctx: &Contexte, liste: &ListeLongue) -> R<Vec<Choix>> {
         ListeLongue::ConditionsDUnModele { nature, avenant } => crate::modeles_contrat::conditions(*nature, *avenant),
         ListeLongue::DonneesDUnModele { nature, avenant } => crate::modeles_contrat::donnees(*nature, *avenant),
         ListeLongue::PoursDesRubriques => crate::rubriques::pours(ctx),
-        ListeLongue::MotifsDeRupture { nature, en_alternance } => Ok(crate::mois::motifs_de_rupture(&*nature.proprietes()?, *en_alternance)),
+        ListeLongue::MotifsDeRupture { nature, en_apprentissage } => Ok(crate::mois::motifs_de_rupture(&*nature.proprietes()?, *en_apprentissage)),
         ListeLongue::Rubriques { jour, citees } => {
             let catalogues = ctx.lu.catalogues()?;
             let dans_les_paies = engagement::proposees::RubriquesDesPaies::lire(&ctx.racine)?;

@@ -386,9 +386,9 @@
           {"code": "058", "libelle": "Prise d'acte de la rupture du contrat de travail"},
           {"code": "083", "libelle": "Rupture pour force majeure ou fait du prince"},
           {"code": "065", "libelle": "Décès de l'employeur ou internement"},
-          {"code": "036", "libelle": "Rupture anticipée d'un contrat d'alternance à l'initiative de l'employeur", "en_alternance": true, "source": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt, CCH-11 : '01' si S21.G00.40.008 vaut 61, 64 ou 65"},
-          {"code": "037", "libelle": "Rupture anticipée d'un contrat d'alternance à l'initiative du salarié", "en_alternance": true, "source": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt, CCH-11 : '01' si S21.G00.40.008 vaut 61, 64 ou 65"},
-          {"code": "084", "libelle": "Rupture d'un commun accord d'un contrat d'alternance", "en_alternance": true, "source": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt, CCH-11 : '01' si S21.G00.40.008 vaut 61, 64 ou 65"}
+          {"code": "036", "libelle": "Rupture de l'apprentissage à l'initiative de l'employeur", "en_apprentissage": true, "source": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt, CCH-11 : '01' si S21.G00.40.008 vaut 61, 64 ou 65"},
+          {"code": "037", "libelle": "Rupture de l'apprentissage à l'initiative de l'apprenti", "en_apprentissage": true, "source": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt, CCH-11 : '01' si S21.G00.40.008 vaut 61, 64 ou 65"},
+          {"code": "084", "libelle": "Rupture de l'apprentissage d'un commun accord", "en_apprentissage": true, "source": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt, CCH-11 : '01' si S21.G00.40.008 vaut 61, 64 ou 65"}
         ],
         "signalement_fctu": {"valeur": true, "note": "La fin d'un CDI se déclare par un signalement de fin de contrat de travail unique (nature 07), dans les cinq jours ouvrés suivant la fin du contrat. Il porte le solde de tout compte."}
       },
@@ -747,7 +747,7 @@
           {"code": "031", "libelle": "Fin de contrat à durée déterminée"},
           {"code": "034", "libelle": "Fin de période d'essai à l'initiative de l'employeur"},
           {"code": "035", "libelle": "Fin de période d'essai à l'initiative du salarié"},
-          {"code": "036", "libelle": "Rupture anticipée d'un CDD à l'initiative de l'employeur", "dit": "Hors faute grave, force majeure ou inaptitude constatée par le médecin du travail, cette rupture ouvre droit pour le salarié à des dommages et intérêts au moins égaux aux rémunérations qu'il aurait perçues jusqu'au terme du contrat, sans préjudice de l'indemnité de fin de contrat (code du travail L. 1243-4).", "source": "atelier/reference/sources/code-du-travail/articles-20261028.md, L1243-4 (l. 822)."},
+          {"code": "036", "libelle": "Rupture anticipée d'un CDD à l'initiative de l'employeur", "dit": "Hors faute grave, force majeure ou inaptitude constatée par le médecin du travail, cette rupture ouvre droit pour le salarié à des dommages et intérêts au moins égaux aux rémunérations qu'il aurait perçues jusqu'au terme du contrat (code du travail L. 1243-4).", "source": "atelier/reference/sources/code-du-travail/articles-20261028.md, L1243-4 (l. 822)."},
           {"code": "037", "libelle": "Rupture anticipée d'un CDD à l'initiative du salarié"},
           {"code": "084", "libelle": "Rupture d'un commun accord du CDD"},
           {"code": "095", "libelle": "Rupture anticipée pour faute grave"},

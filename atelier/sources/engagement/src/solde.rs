@@ -1221,6 +1221,11 @@ fn indemnite_de_licenciement(
     // occupait » : ce salaire remplace celui de référence (R1234-4), la loi compte le double, la convention son
     // indemnité sur le même salaire (INFERENCE : « sauf dispositions conventionnelles plus favorables » compare les deux
     // sur la base que L1226-16 donne aux indemnités de L1226-14).
+    // La rupture de l'apprentissage par lequel commence un CDI n'est pas un licenciement : ni la loi ni la convention ne lui
+    // donnent son indemnite (L. 6222-7 et L. 6222-18).
+    if saisi.is_none() && motif.is_some_and(|m| nat.rompt_l_apprentissage(m)) {
+        return Ok(());
+    }
     let speciale = motif == Some(MotifDeRupture::InaptitudeProfessionnelle);
     let mut lue = None;
     let legale = if speciale {
