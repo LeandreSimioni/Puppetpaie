@@ -3656,14 +3656,20 @@ fn affiliations_ecrites(f: &Fichier, numero: &engagement::numeros::NumeroContrat
 /// reference, le 70.013 que le depot ecrivait sous ce 70.012 (`VersementDeclare::affiliations`), puis cite
 /// l'affiliation que le bloc 70 du contrat a ecrite dans ce fichier sous la meme reference (`affiliations_ecrites`) ;
 /// son numero n'y est pas forcement le meme (le rang du contrat, l'annee). La ligne annulee porte la reference meme du
-/// depot, pas l'adhesion d'une cotisation : elle ne passe pas par `affiliation_citee`.
-fn annuler_le_declare(f: &mut Fichier, r: &Regularisation, blocs: &[&str]) -> R<()> {
+/// depot, pas l'adhesion d'une cotisation : elle ne passe pas par `affiliation_citee`. LA CET PATRONALE S'ANNULE SOUS LE
+/// CODE DE LA VERSION DE CE FICHIER (`cet_declaree_en_146`) : la paie corrigee la redeclare sous lui. `bar_o` : le bareme
+/// du mois d'origine, d'ou se lit son taux.
+fn annuler_le_declare(f: &mut Fichier, r: &Regularisation, bar_o: &BaremeDuMois, blocs: &[&str]) -> R<()> {
     let d = &r.declare;
     let numero = r.apres.engagement.numero.clone().ok_or_else(|| absente(droit::rubrique!("S21.G00.40.009")))?;
     let ecrites = affiliations_ecrites(f, &numero)?;
     let lignes: Vec<(RubriqueDeLaNorme, String)> = d.blocs(blocs).cloned().collect();
-    for (k, v) in lignes {
-        if k == droit::rubrique!("S21.G00.78.005") {
+    let cet = cet_declaree_en_146(&lignes, r, bar_o)?;
+    for (i, (k, v)) in lignes.into_iter().enumerate() {
+        if cet.contains(&i) {
+            let code = f.norme()?.cotisation_cet_patronale()?;
+            f.ecrire_code(code)?;
+        } else if k == droit::rubrique!("S21.G00.78.005") {
             let citee = IdentifiantDAffiliation::lire(&v)?;
             let reference = d.affiliations.iter().find(|(id, _)| *id == citee).map(|(_, rf)| rf.clone()).ok_or_else(|| {
                 refus!(
@@ -3689,6 +3695,37 @@ rattacher. Rien n'est ecrit.",
         }
     }
     Ok(())
+}
+
+/// Les rangs, dans `lignes` (les blocs qu'une DSN a declares), des S21.G00.81.001 de code 146 qui portent la CET patronale : une
+/// DSN de 2026 la declare sous 146, dans un bloc a elle (`cotisations`), a son propre taux (81.007) ; a partir de 2027 le
+/// 146 est « hors CET » et le 148 est le sien, regularisations negatives comprises (fiche net-entreprises 2556). INFERENCE :
+/// la fiche ne dit pas ou s'annule, dans une DSN de 2027, une CET de 2026 partie sous 146 ; l'y ecrire sous 146
+/// contredirait sa liste, elle s'annule donc sous 148 (
+/// `atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20260708.txt`).
+fn cet_declaree_en_146(lignes: &[(RubriqueDeLaNorme, String)], r: &Regularisation, bar_o: &BaremeDuMois) -> R<Vec<usize>> {
+    use droit::natures::ListeDeLaNorme as _;
+    let code = droit::rubrique!("S21.G00.81.001");
+    let en_146: Vec<usize> = lignes.iter().enumerate().filter(|(_, (k, v))| *k == code && v == AGIRC_ARRCO_PATRONALE_T2.code_de_la_norme()).map(|(i, _)| i).collect();
+    if en_146.is_empty() {
+        return Ok(en_146);
+    }
+    let pile = bareme_de(&r.avant, bar_o)?;
+    // Sa propre ligne (un permanent, un non-cadre), ou fondue dans les tranches d'un cadre intermittent (`sans_la_cet`).
+    let la_sienne = pile.rubrique(&droit::forme_bareme::CET).and_then(|x| x.taux_pat).map(|t| t.0);
+    let fondues = LIGNES_AGIRC_ARRCO.into_iter().filter_map(|id| pile.rubrique(&id)?.cet_si_depasse.as_ref().map(|c| c.pat));
+    let taux: Vec<Taux> = la_sienne.into_iter().chain(fondues).collect();
+    let mut cet = Vec::new();
+    for i in en_146 {
+        let suite = lignes[i + 1..].iter().take_while(|(k, _)| *k != code);
+        for (k, v) in suite.filter(|(k, _)| *k == droit::rubrique!("S21.G00.81.007")) {
+            let t: Taux = socle::grandeurs::lu::norme(v).ok_or_else(|| crate::versement_declare::illisible(*k, v, &r.declare.dit()))?;
+            if taux.contains(&t) {
+                cet.push(i);
+            }
+        }
+    }
+    Ok(cet)
 }
 
 /// Les blocs 58 du versement d'une correction : le type 03 (montant net social), et les autres, qui le suivent. Norme DSN 2026.1, S21.G00.58.003
@@ -3832,7 +3869,7 @@ fn bloc_regularisation(
     }
     f.add(droit::rubrique!("S21.G00.50.013"), if indu { "0.00".into() } else { norme::montant(v.montant_soumis) });
 
-    annuler_le_declare(f, r, &["51", "53"])?;
+    annuler_le_declare(f, r, bar_o, &["51", "53"])?;
     // Une paie d'apres `sans_paie` ecrit ses blocs 51 et 53 a 0.00 : la norme prevoit un montant 51.013 egal a « 0.00 »
     // (CCH-11 et CCH-13 de S21.G00.51.001-002 ne s'appliquent qu'a un montant « différent de 0.00 ») et le format de
     // 53.002 l'admet (`-?[0]*(0|[1-9][0-9]*)\.[0-9]{2}`) ; seul 51.012 refuse le zero (CCH-12), et il ne s'ecrit pas
@@ -3843,7 +3880,7 @@ fn bloc_regularisation(
         remunerations(f, q, &sienne, Signe::Plus)?;
     }
     if !avant.sans_paie() {
-        annuler_le_declare(f, r, &["54"])?;
+        annuler_le_declare(f, r, bar_o, &["54"])?;
     }
     if !apres.engagement.sans_paie() {
         autre_revenu(f, apres, bar_o, &corrigee, Signe::Plus)?;
@@ -3869,7 +3906,7 @@ fn bloc_regularisation(
     // Ce qui a ete declare s'annule, rappels de salaire compris ; la paie corrigee redeclare ses propres bases, puis ses
     // rappels (`rappels_du_versement`) : une correction ne retire jamais un rappel verse.
     if !avant.sans_paie() {
-        annuler_le_declare(f, r, &["78", "79", "81"])?;
+        annuler_le_declare(f, r, bar_o, &["78", "79", "81"])?;
     }
     if !apres.engagement.sans_paie() {
         for q in apres.elementaires() {

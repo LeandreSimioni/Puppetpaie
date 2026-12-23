@@ -32,7 +32,7 @@ const fn lecture(route: Route, geste: &'static str, rend: &'static str) -> Fiche
 pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::HistoriqueEcran,
-        geste: "L'écran de l'Historique : les mois, les années, les corrections, les trop-perçus, le journal.",
+        geste: "L'écran de l'Historique : mois, années, corrections, trop-perçus, journal.",
         charge: &ChargeDeLEcran::CHARGE,
         exemple: "{}",
         rend: "l'écran, en lignes : les mois les plus récents et ceux où il reste à faire, une ligne chacun (sa pastille, sa DSN ; actions : le reprendre ; déplié, historique-mois ; tant qu'une valeur d'une fiche attend, la phrase qui dit ce que le mois attend et redire, le geste qui ouvre la demande), puis les autres, une ligne par année, qui se déplie sur eux (annee) ; puis la dernière année (gestes : l'export compta, clore ou rouvrir), et, repliés, chacun avec son compte et sa pastille s'il reste à faire : les autres années, les corrections, les trop-perçus (partie : l'un d'eux, seul) ; à la fin, le journal des gestes",
@@ -58,7 +58,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, MANQUE],
         acte: Acte::Ecrit,
         phrase: 0,
-        // `historique-ecran` la rend en geste sur chaque année : la clore, ouverte ; la rouvrir, close.
+        // `historique-ecran` la rend en geste sur chaque année : la clore, ouverte ; la rouvrir, close (`saisie` aussi, sur ses mois).
         ecran: Ecran::Geste(Place::Historique),
     },
     Fiche {
@@ -620,8 +620,6 @@ const AUCUNE_ANNEE: &str = "Aucune année";
 /// Le bouton qui ouvre le dossier des archives des exercices.
 const DOSSIER_DES_ARCHIVES: &str = "Dossier des archives";
 
-const ROUVRIR: Affiche = Affiche::new("Rouvrir");
-
 /// L'export compta d'une annee : son fichier, et quand il a ete ecrit.
 #[derive(Debug, serde::Serialize)]
 struct ExportDeLAnnee {
@@ -678,7 +676,7 @@ fn etat_exercices(ctx: &Contexte) -> R<Vec<ExerciceDit>> {
         // Toute annee s'exporte ; une annee ouverte se clot (sa boite fait choisir de clore malgre tout), une close se rouvre.
         let actions = vec![action(Route::ExportCompta, ChargeAnnee { annee: a }, None, "Export compta".into())];
         let gestes = vec![match note {
-            Some(_) => GesteDeRoute::avec_cases(Route::Cloture, ChargeCloture::rouvrir(a), ROUVRIR, Vec::new(), SansCharge {}, SansCharge {}),
+            Some(_) => crate::gestes::exercice_ecrit::geste_de_reouverture(a),
             None => crate::gestes::exercice_ecrit::geste_de_cloture(a)?,
         }];
         out.push(ExerciceDit {

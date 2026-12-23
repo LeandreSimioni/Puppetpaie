@@ -534,7 +534,8 @@ pub(crate) enum Cloture {
 charge! {
     /// La charge de `cloture` : l'annee, clore malgre un mois sans DSN acceptee (`forcer`), ou rouvrir ; `qui` : la
     /// ligne de commande ecrit `cli`, la page rien (`interface`). L'Historique la rend dans le geste qui clot une annee
-    /// ouverte (`geste_de_cloture`) et dans celui qui rouvre une annee close (`ChargeCloture::rouvrir`).
+    /// ouverte (`geste_de_cloture`) et dans celui qui rouvre une annee close (`geste_de_reouverture`), que ses
+    /// mois portent aussi.
     #[derive(Debug, Serialize)]
     pub(crate) struct ChargeCloture {
         annee: Annee = ANNEE,
@@ -568,6 +569,15 @@ pub(crate) fn geste_de_cloture(annee: Annee) -> R<crate::imprevus::GesteDeRoute<
     Ok(crate::imprevus::GesteDeRoute::avec_cases(crate::catalogue::Route::Cloture, charge, CLOTURER, cases, crate::SansCharge {}, crate::SansCharge {})
         .disant(phrases)
         .disant_de(crate::declaration::cle!(ChargeCloture, forcer), aide("cloture_forcer")?.to_string()))
+}
+
+/// Le bouton qui rouvre une annee close.
+const ROUVRIR: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Rouvrir l'exercice");
+
+/// LE GESTE QUI ROUVRE L'ANNEE `annee`, close : l'Historique le rend sur l'annee, et chacun de ses mois avec ses
+/// engagements, que la cloture empeche de corriger (`mois::refuser_si_clos`).
+pub(crate) fn geste_de_reouverture(annee: Annee) -> crate::imprevus::GesteDeRoute<ChargeCloture, crate::SansCharge, crate::SansCharge> {
+    crate::imprevus::GesteDeRoute::avec_cases(crate::catalogue::Route::Cloture, ChargeCloture::rouvrir(annee), ROUVRIR, Vec::new(), crate::SansCharge {}, crate::SansCharge {})
 }
 
 /// Retire la cloture : les sorties de l'annee reviennent en vrac depuis son archive. L'archive reste sur le disque :

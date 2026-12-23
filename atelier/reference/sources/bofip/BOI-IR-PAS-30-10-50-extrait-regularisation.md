@@ -38,6 +38,11 @@ régularisation des trop versés de revenus ». Extraits, tels quels (`pandoc -t
 > qui avait été appliqué lors du versement de l'indu de rémunération, à savoir le taux de prélèvement initialement
 > utilisé.
 
+> **110** — La récupération du trop versé par le collecteur doit intervenir dans la limite de prescription attachée à la
+> prestation ou à la rémunération versée indûment. La date butoir applicable aux cas de régularisation d'erreurs commises
+> dans l'assiette et/ou le taux du prélèvement (I-C § 30) n'est donc pas applicable aux cas de régularisation des trop
+> versés.
+
 ## Ce qu'on en lit
 
 - Corriger la paie d'un mois déjà déclaré en la faisant monter, c'est verser un **rappel** (§ 1) : il se prélève comme
@@ -45,7 +50,8 @@ régularisation des trop versés de revenus ». Extraits, tels quels (`pandoc -t
   l'article 204 H du CGI), et se déclare dans la DSN de ce mois.
 - La faire baisser, c'est un **trop-versé**. Le versement de la correction ne porte que la différence, négative : elle
   ne se compense avec rien dans ce versement (§ 80), elle va au bloc de régularisation (S21.G00.56, type 03) au **taux
-  initialement utilisé** (§ 90), celui du versement déclaré.
+  initialement utilisé** (§ 90), celui du versement déclaré, y compris quand la paie corrigée est d'une année
+  d'avant (§ 110 : la date butoir de janvier ne vaut pas, seule compte la prescription).
 - **Inférence** : le versement de la correction est un versement à part (son propre bloc S21.G00.50) ; la grille
   s'applique donc à lui seul, avec l'abattement d'un contrat court si le contrat en est un.
 

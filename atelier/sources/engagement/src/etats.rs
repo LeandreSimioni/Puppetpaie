@@ -2650,7 +2650,8 @@ pub fn pas_au_taux_imprime(p: &Paie, taux: droit::pas::TauxDePas) -> R<(Montant,
 ///   difference qui monte se preleve comme un versement de ce mois-la, datee de sa fin (S21.G00.50.001), au taux DGFiP
 ///   qui vaut alors, sinon a la grille de l'article 204 H, avec l'abattement d'un contrat court ;
 /// - § 90 : un trop-verse qui ne se compense pas (le versement de la correction est negatif) se regularise « au taux de
-///   prelevement initialement utilise » : `taux_origine`, le taux du versement declare (S21.G00.56.006). Sans lui, pas
+///   prelevement initialement utilise » : `taux_origine`, le taux du versement declare (S21.G00.56.006), meme l'annee
+///   d'apres : « la date butoir » de janvier ne vaut que pour une erreur d'assiette ou de taux (§ 110). Sans lui, pas
 ///   de prelevement (`None`) : la DSN refuse, le bulletin le dit. Son versement porte un montant soumis nul (fiche
 ///   1810, `droit::pas::du_versement`).
 ///
