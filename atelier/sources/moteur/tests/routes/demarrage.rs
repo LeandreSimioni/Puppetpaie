@@ -30,12 +30,15 @@ fn neuve(test: &str) -> PathBuf {
     ajouter_venant(&dossier_de_test("demarrage", test), "Les Tréteaux Neufs", Venue::Neuve).unwrap().racine
 }
 
-fn manques(racine: &std::path::Path) -> Vec<Value> {
-    reussi(&route(racine, "pour-demarrer", json!({}), JOUR))["manques"].as_array().unwrap().clone()
-}
-
-fn par_champ<'a>(m: &'a [Value], champ: &str) -> Vec<&'a Value> {
-    m.iter().filter(|x| x["champ"] == json!(champ)).collect()
+/// Ce que « Pour démarrer » demande : la clé de chaque case à remplir ici, et chaque chose à remplir ailleurs, son titre et où.
+fn demande(racine: &std::path::Path) -> (Vec<String>, Vec<(String, Vec<Value>)>) {
+    let r = reussi(&route(racine, "pour-demarrer", json!({}), JOUR)).clone();
+    let gestes = r["gestes"].as_array().cloned().unwrap_or_default();
+    let cases: Vec<&Value> = gestes.iter().flat_map(|g| g["cases"].as_array().unwrap()).map(|c| &c["case"]).collect();
+    let ici = cases.iter().map(|c| c["cle"].as_str().unwrap().to_string()).collect();
+    let libelles: Vec<&Value> = cases.iter().map(|c| &c["libelle"]).collect();
+    let rangs = r["rangs"].as_array().unwrap().iter().filter(|x| x["pastille"]["mots"] == json!("à remplir") && !libelles.contains(&&x["titre"]));
+    (ici, rangs.map(|x| (x["titre"].as_str().unwrap().to_string(), x["dit"].as_array().unwrap().clone())).collect())
 }
 
 /// AUCUN MANQUE NE POINTE VERS UN CHAMP MASQUE, POUR AUCUNE CONVENTION (un bug qui a echappe : « Licence d'entrepreneur de spectacles —
@@ -69,24 +72,23 @@ fn aucun_manque_ne_pointe_vers_un_champ_masque_pour_aucune_convention() {
             if spectacle {
                 ecrire(&racine, "config/spectacles.json", &json!({"266Z00910022": datee(&json!({"titre": "Le Banc", "actif": true}))}));
             }
-            let m = manques(&racine);
+            let (ici, ailleurs) = demande(&racine);
             // Ce que la fiche Employeur montre, tel que le moteur le rend a la page (route `fiche`).
             let montres: Vec<Value> = reussi(&route(&racine, "fiche", json!({"nom": "entreprise"}), JOUR))["cases"].as_array().unwrap().iter().map(|c| c["cle"].clone()).collect();
             let montre = |cle: &str| montres.contains(&json!(cle));
-            for x in &m {
-                let Some(champ) = x["champ"].as_str() else { continue };
-                if x["ou"] != json!("Configuration › Employeur") || champ == "taux_atmp" {
-                    continue; // le taux AT/MP a son propre encart, hors des cases de la fiche (`ATMP_HTML`)
-                }
-                let c = fiche.iter().find(|c| c.cle.nom() == champ.split('.').next().unwrap()).unwrap_or_else(|| panic!("{} : pas un champ", champ));
-                assert!(montre(c.cle.nom()), "{} : « {} » demande, case masquee", nom, champ);
+            for cle in &ici {
+                assert!(montre(cle), "{} : « {} » demande, case masquee", nom, cle);
+            }
+            // Une case de la fiche Employeur se remplit ici : seul le taux AT/MP a sa propre place (`ATMP_HTML`).
+            for (titre, dit) in ailleurs.iter().filter(|(_, dit)| dit.contains(&json!("Configuration › Employeur"))) {
+                assert!(titre.contains("Accidents du travail"), "{} : « {} » demande, case masquee : {:?}", nom, titre, dit);
             }
             for c in &fiche {
                 if c.exige(&ent) {
                     assert!(montre(c.cle.nom()), "{} : « {} » exige et masque", nom, c.cle);
                 }
             }
-            let demandee = par_champ(&m, "licence_spectacle").len() == 1;
+            let demandee = ici.iter().filter(|c| *c == "licence_spectacle").count() == 1;
             let (montree, exigee) = (montre("licence_spectacle"), declarations::demarrage::licence_exigee(&ent, spectacle).unwrap());
             assert_eq!(demandee, exigee, "{} : la licence demandee si et seulement si exigee", nom);
             assert!(!exigee || montree, "{} : la licence exigee, case masquee", nom);

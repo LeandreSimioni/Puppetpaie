@@ -183,12 +183,11 @@ pub struct Pose {
     pub remplir: CaseARemplir,
 }
 
-/// `pour-demarrer` : sa phrase, chaque ligne et chaque pose en phrase entiere (`phrases`), son titre et sa note, les
+/// `pour-demarrer` : sa phrase, son titre et sa note, les
 /// lignes a saisir (`manques`), ce qu'une DSN pourrait donner (`dsn`, `route`), et ce que le moteur a pose (`poses`).
 #[derive(Debug, Clone, Serialize)]
 pub struct PourDemarrer {
     pub phrase: String,
-    pub phrases: Vec<String>,
     pub titre: String,
     pub note: String,
     pub manques: Vec<Manque>,
@@ -859,15 +858,7 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
     let titre = if lignes.is_empty() && dsn.is_none() { String::new() } else { titre };
     let mut poses = poses(ctx)?;
     poses.extend(pose);
-    // Chaque ligne en phrase entiere, puis ce qu'une DSN donnerait, puis ce que le moteur a pose de lui-meme : ce que la
-    // ligne de commande lit.
-    let mut phrases: Vec<String> = lignes.iter().flat_map(|l| l.phrase.clone()).collect();
-    if let Some(d) = &dsn {
-        phrases.push(d.phrase.clone());
-        phrases.extend(d.manques.iter().flat_map(|l| l.phrase.clone()));
-    }
-    phrases.extend(poses.iter().map(|p| format!("{} : {}", p.libelle, p.texte)));
-    Ok(PourDemarrer { phrase, phrases, titre, note: note.to_string(), manques: lignes, dsn, poses })
+    Ok(PourDemarrer { phrase, titre, note: note.to_string(), manques: lignes, dsn, poses })
 }
 
 /// Ce qui suit le refus d'un acte quand la compagnie n'a pas fini de demarrer : toute la liste, d'un coup, sans ce que

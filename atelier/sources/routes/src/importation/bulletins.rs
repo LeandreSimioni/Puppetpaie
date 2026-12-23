@@ -836,7 +836,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
 
     // 4. Les DSN et AEM par l'import existant ; les NIR des bulletins y comptent comme des fiches a venir.
     let a_venir: HashSet<Nir> = lus.iter().map(|l| l.nir.clone()).chain(certificats.iter().filter_map(|c| c.c.identite.nir.clone())).collect();
-    let mut ap = ri::apercu_lu(ctx, &tri.dossier.display().to_string(), dsn_dir.as_deref(), aem_dir.as_deref(), ctx.aujourdhui, &a_venir)?;
+    let mut ap = ri::apercu_lu(ctx, dsn_dir.as_deref(), aem_dir.as_deref(), ctx.aujourdhui, &a_venir)?;
 
     let mut par_nir: HashMap<Nir, IdSalarie> = HashMap::new();
     for (cle, s) in &ctx.salaries {
@@ -1959,14 +1959,11 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         pages: pages_lues.pages,
         lus: pages_lues.par_logiciel.values().sum(),
         repris: pages_reprises,
-        par_logiciel: pages_lues.par_logiciel,
         periode: pages_lues.lue,
         fiches_a_creer: nouvelles_fiches,
         contrats_nouveaux: contrats_liste.len(),
-        contrats: contrats_liste,
         paies_nouvelles,
         paies_completees,
-        paies: paies_liste,
         dit: None,
     };
     // LES CERTIFICATS ET LES AEM EN PDF, chacun son bloc : combien, de quand a quand, ce qu'ils ajoutent ; et, pour une
@@ -1993,7 +1990,6 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             lus: siennes.len(),
             periode: siennes.iter().filter_map(|c| c.c.periode).reduce(|a, b| a.avec(&b)),
             contrats_nouveaux: ajoutes.len(),
-            contrats: ajoutes,
             confirmes,
             fiches_a_creer: fiches_certificats.iter().filter(|(s, _)| **s == source).map(|(_, n)| *n).sum(),
             reste_a_saisir: reste,

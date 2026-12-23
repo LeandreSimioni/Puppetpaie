@@ -57,7 +57,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montre ce que l'import reprendrait (bulletins, DSN, AEM), sans rien écrire.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "apres (poser_l_ecran), le tri des pièces de la boîte import/ en son tableau (chacune son sort, les pages d'un PDF en détail), entreprise et salaries (les fiches à créer ou compléter, leurs fautes), les écarts, et leurs pastilles ; dsn_fait_foi (ce que l'import ferait des matricules que la DSN qui arrive déclare) ; l'écran de importation-etat, et sous lui le compte rendu : encarts (ce que chaque pièce donne, ce qui le clôt), rangs (ce qui n'est pas repris, les fiches), tableaux (fichier par fichier, les écarts des bulletins), gestes (« Reprendre », tant que rien n'est écrit)",
+        rend: "apres (poser_l_ecran) ; l'écran de importation-etat, et sous lui le compte rendu : encarts (combien de fichiers et leur sort, ce que chaque sorte de pièce donne, ce que la DSN qui arrive déclare autrement, ce qui le clôt), rangs (ce qui n'est pas repris et pourquoi, chaque fiche à créer, à compléter ou déjà là, et ses fautes), tableaux (fichier par fichier, replié : les fichiers d'un même sort et d'une même raison ensemble, les pages d'un PDF en détail ; les écarts des bulletins), gestes (« Reprendre », tant que rien n'est écrit)",
         refus: &[Refus { classe: Classe::Refuse, corriger: "les pièces que la phrase nomme" }, FORME],
         acte: Acte::Lit,
         phrase: 0,
@@ -70,7 +70,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Reprendre les pièces du dossier d'import : fiches, engagements importés.",
         charge: &ChargeImporter::CHARGE,
         exemple: r#"{}"#,
-        rend: "ce que importation-apercu rend, écrit : les fiches créées ou complétées, les mois importés, dsn_fait_foi (ce que la DSN qui arrive déclare autrement qu'une carte ou une fiche, et son sort), l'écran et son compte rendu (ce qui est repris, les fichiers écrits et ses notes ; chaque fiche créée avec des valeurs fausses, et enregistrer-fiche qui corrige dans sa boîte ces seules cases ; avant d'écrire, ce que Reprendre reprendrait et les questions des personnes mises de côté) ; compagnie dite (des pièces de plusieurs entreprises) : l'import la prend pour la compagnie, sa fiche Employeur s'écrit avec le reste, et les pièces des autres sont « autre entreprise »",
+        rend: "ce que importation-apercu rend, écrit, et couleur, celle de la phrase : l'écran et son compte rendu (ce qui est repris, ce que la DSN qui arrive déclare autrement qu'une carte ou une fiche et ce qu'il en advient, les fichiers écrits et ses notes ; chaque fiche créée avec des valeurs fausses, et enregistrer-fiche qui corrige dans sa boîte ces seules cases ; avant d'écrire, ce que Reprendre reprendrait et les questions des personnes mises de côté) ; compagnie dite (des pièces de plusieurs entreprises) : l'import la prend pour la compagnie, sa fiche Employeur s'écrit avec le reste, et les pièces des autres sont « autre entreprise »",
         refus: &[Refus { classe: Classe::Refuse, corriger: "les pièces que la phrase nomme ; ou la compagnie, à choisir parmi les entreprises des pièces que la phrase nomme quand elles en portent plusieurs et que rien ne dit laquelle elle est ; dans une compagnie fictive, rien : elle ne reprend pas de pièces ; rien n'est écrit" }, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
@@ -649,7 +649,6 @@ pub(crate) struct SpectacleDesPieces {
 /// porte n'est pas « sans fiche ».
 pub(crate) fn apercu_lu(
     ctx: &Contexte,
-    source: &str,
     dsn: Option<&Path>,
     aem: Option<&Path>,
     aujourdhui: socle::date::Jour,
@@ -910,7 +909,6 @@ pub(crate) fn apercu_lu(
         paies.push(engagement::importe::PaieLue { mois, salarie: cle_de(nir), paie });
     }
     let reponse = Importation {
-        source: source.to_string(),
         dsn: lecture.fichiers,
         aem: n_aem,
         premier_mois: lecture.premier_mois,
@@ -928,15 +926,12 @@ pub(crate) fn apercu_lu(
         contrats_nouveaux: 0,
         ecrit: false,
         fichiers: Vec::new(),
-        copie: None,
         tri: import::reponse::TriVu::aucun(),
         bulletins: import::reponse::BlocBulletins::aucun(),
         certificats: None,
         aem_pdf: None,
-        depots_repris: None,
         parametrage: Vec::new(),
         declarations_dit: String::new(),
-        titre_dit: "",
         contrats_gagnes: 0,
         reprendre: String::new(),
         encart: None,
@@ -1472,17 +1467,16 @@ pub(crate) fn la_compagnie_dite(
 // Le libelle du geste qui reprend ce que l'apercu a lu.
 const REPRENDRE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Reprendre");
 
-/// CE QUE `importation-apercu` ET `importer` RENDENT : ce que l'import lit, ou a ecrit (`Importation`), les fiches qu'il
-/// cree, complete ou laisse, et l'ecran : celui de l'import (`importation-etat`), son compte rendu sous lui, et ses
+/// CE QUE `importation-apercu` ET `importer` RENDENT : l'ecran, et lui seul : celui de l'import (`importation-etat`), le
+/// compte rendu de ce que l'import lit, ou a ecrit (`Importation`), sous lui, et ses
 /// gestes : reprendre ce que l'apercu a lu (`importer`, sous le libelle « Reprendre »), tant que rien n'est ecrit et
 /// qu'il y a quelque chose a reprendre, et lire les pieces scannees ; sinon, ceux de l'ecran de l'import.
 #[derive(Debug, Serialize)]
 struct CompteRenduDeLImport {
-    #[serde(flatten)]
-    lu: Importation,
-    entreprise: Option<FicheImportee>,
-    salaries: Vec<FicheImportee>,
-    spectacles: Vec<FicheImportee>,
+    phrase: Phrase,
+    /// La couleur de la phrase, une fois l'import ecrit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    couleur: Option<&'static str>,
     /// Le compte rendu se pose a la place de l'ecran de l'import, ou le geste s'est fait.
     apres: ApresLeGeste,
     #[serde(flatten)]
@@ -1571,8 +1565,8 @@ impl CompteRenduDeLImport {
             clot("", n);
         }
         // LES FICHES que l'import cree, complete ou laisse, chacune ce qu'il en dit.
-        let mut fiches = |liste: Vec<FicheImportee>, bloc: &str| -> R<Vec<FicheImportee>> {
-            liste.into_iter().map(|mut f| {
+        let mut fiches = |liste: Vec<FicheImportee>, bloc: &str| -> R<()> {
+            for mut f in liste {
                 f.dire_ce_qui_se_montre();
                 // Creee avec des valeurs fausses : « Corriger » ouvre ses cases fausses dans une boite, l'ecran reste.
                 // Reste de cote faute de nom : « Le nommer » (quand ses pieces portent son NIR) cree sa fiche, l'import d'apres y rattache ses pieces.
@@ -1586,18 +1580,18 @@ impl CompteRenduDeLImport {
                     .chain(f.ecarts.iter().map(|e| format!("{} : {}", e.champ, e.dit)))
                     .chain(f.fautes.iter().cloned())
                     .collect();
-                ecran.rangs.push(rang(Some(bloc), f.libelle.clone(), dit, f.pastille.clone(), gestes));
-                Ok(f)
-            }).collect()
+                ecran.rangs.push(rang(Some(bloc), f.libelle, dit, f.pastille, gestes));
+            }
+            Ok(())
         };
-        let entreprise = fiches(lu.entreprise.take().into_iter().collect(), mots.entreprise)?.pop();
-        let salaries = fiches(std::mem::take(&mut lu.salaries), mots.salaries)?;
-        let spectacles = fiches(std::mem::take(&mut lu.spectacles), mots.spectacles)?;
+        fiches(lu.entreprise.take().into_iter().collect(), mots.entreprise)?;
+        fiches(std::mem::take(&mut lu.salaries), mots.salaries)?;
+        fiches(std::mem::take(&mut lu.spectacles), mots.spectacles)?;
         // LES TABLEAUX : le tri, fichier par fichier (les pages d'un PDF en detail) ; les ecarts des bulletins.
         ecran.tableaux = tableaux_du_tri(&lu.tri, &mots, &mut encarts)?;
         encarts.extend(std::mem::take(&mut ecran.encarts));
         ecran.encarts = encarts;
-        Ok(CompteRenduDeLImport { lu, entreprise, salaries, spectacles, apres: ApresLeGeste::PoserLEcran, ecran })
+        Ok(CompteRenduDeLImport { phrase: lu.phrase, couleur: lu.couleur, apres: ApresLeGeste::PoserLEcran, ecran })
     }
 }
 
@@ -1668,7 +1662,8 @@ const CORRIGER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Corr
 const REMPLIR: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Remplir");
 const POUR_DEMARRER: &str = "Pour démarrer";
 
-/// Le tableau du tri, fichier par fichier, et celui des ecarts entre un bulletin et ce que la DSN ou l'historique disait
+/// Le tableau du tri, fichier par fichier, replie : les fichiers qui ont le meme sort pour la meme raison s'y disent
+/// ensemble, a la place du premier ; un PDF de plusieurs pages a sa rangee, et ses pages en detail. Puis celui des ecarts entre un bulletin et ce que la DSN ou l'historique disait
 /// de la meme paie (le bulletin fait foi sur les montants : l'ecart est note, et l'encart qui le dit se pose).
 fn tableaux_du_tri(tri: &import::reponse::TriVu, mots: &MotsDuCompteRenduDeLImport, encarts: &mut Vec<crate::Encart>) -> R<Vec<socle::ecran::TableauRendu>> {
     use socle::ecran::{ColonneRendue, Pastille, RangeeRendue, SorteDeRangee, TableauRendu};
@@ -1679,11 +1674,17 @@ fn tableaux_du_tri(tri: &import::reponse::TriVu, mots: &MotsDuCompteRenduDeLImpo
     };
     let mut fichiers = Vec::new();
     let mut ecarts = Vec::new();
+    let mut ensemble: Vec<(import::reponse::Sort, &str, usize, Vec<String>)> = Vec::new();
     for f in &tri.fichiers {
         let chemin = format!("{}{}", f.chemin, f.de_dit.iter().map(|d| format!(" {}", d)).collect::<String>());
-        fichiers.push(rangee(SorteDeRangee::Ligne, chemin, f.sort, &f.raison));
         if f.pages.len() > 1 {
+            fichiers.push(rangee(SorteDeRangee::Ligne, chemin, f.sort, &f.raison));
             fichiers.extend(f.pages.iter().map(|p| rangee(SorteDeRangee::Detail, p.page_dit.clone(), p.sort, &p.raison)));
+        } else if let Some((_, _, _, noms)) = ensemble.iter_mut().find(|(s, raison, _, _)| *s == f.sort && *raison == f.raison) {
+            noms.push(chemin);
+        } else {
+            ensemble.push((f.sort, &f.raison, fichiers.len(), vec![chemin]));
+            fichiers.push(rangee(SorteDeRangee::Ligne, String::new(), f.sort, &f.raison));
         }
         for p in &f.pages {
             for e in &p.infos.ecarts {
@@ -1692,12 +1693,15 @@ fn tableaux_du_tri(tri: &import::reponse::TriVu, mots: &MotsDuCompteRenduDeLImpo
             }
         }
     }
+    for (_, _, rang, noms) in ensemble {
+        fichiers[rang].cellules[0] = Some(noms.join(", "));
+    }
     let mut out = vec![TableauRendu {
-        titre: Some(mots.fichier_par_fichier),
+        titre: None,
         colonnes: vec![ColonneRendue::de_texte(mots.fichier), ColonneRendue::de_l_etat(mots.sort), ColonneRendue::de_texte(mots.raison)],
         rangees: fichiers,
         saisie: None,
-        replie: None,
+        replie: Some(mots.fichier_par_fichier.to_string()),
     }];
     if !ecarts.is_empty() {
         encarts.push(crate::Encart::de(EtatDEcran::Information, mots.ecarts, crate::ouverture::aide("import_ecarts")?.to_string()));
@@ -1729,7 +1733,7 @@ struct MotsDuCompteRenduDeLImport {
     fichier: &'static str,
     sort: &'static str,
     raison: &'static str,
-    /// Ce que l'import dit de chaque sorte de piece (`declarations_dit`, `bulletins`, `certificats`, `aem_pdf`).
+    /// Ce que l'import dit de chaque sorte de piece (`Importation`).
     declarations: &'static str,
     bulletins: &'static str,
     certificats: &'static str,
@@ -1778,7 +1782,7 @@ const MOTS_DU_COMPTE_RENDU: MotsDuCompteRenduDeLImport = MotsDuCompteRenduDeLImp
 
 impl Dite for CompteRenduDeLImport {
     fn phrase(&self) -> &Phrase {
-        &self.lu.phrase
+        &self.phrase
     }
 }
 

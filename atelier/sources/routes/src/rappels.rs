@@ -71,7 +71,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce que la compagnie peut remplir d'avance pour ses premiers actes.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "manques (ce qui se saisit : chacun son libellé, où il se remplit, qui il vise, à quoi il sert, la valeur que le moteur propose), dsn (après un import sans DSN, ce qu'une DSN pourrait donner), poses (ce que le moteur a posé) ; l'écran : encarts (le titre et la note, ce qu'une DSN donnerait), rangs (une ligne par chose à remplir, rangée sous qui elle vise, qui dit à quoi elle sert et, quand elle ne se remplit pas ici, où elle se remplit et où trouver la valeur ; ce qu'une DSN donnerait ; ce que le moteur a posé, en information), gestes (« Remplir » : les cases des fiches qui se remplissent ici, une écriture par fiche)",
+        rend: "phrase ; l'écran : encarts (le titre et la note, ce qu'une DSN donnerait), rangs (une ligne par chose à remplir, rangée sous qui elle vise, qui dit à quoi elle sert et, quand elle ne se remplit pas ici, où elle se remplit et où trouver la valeur ; ce qu'une DSN donnerait ; ce que le moteur a posé, en information), gestes (« Remplir » : les cases des fiches qui se remplissent ici, une écriture par fiche)",
         refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
@@ -400,7 +400,7 @@ fn pour_demarrer_vu(ctx: &Contexte, (d, pastille_simulee): (declarations::demarr
     let listes = std::cell::OnceCell::new();
     let mut manques: Vec<ManqueVu> = d.manques.into_iter().map(|m| ManqueVu::de(ctx, &listes, m)).collect::<socle::echec::R<Vec<_>>>()?;
     let ecran = ecran_pour_demarrer(&d.titre, &d.note, &mut manques, d.dsn.as_ref(), &poses);
-    Ok(PourDemarrerVu { phrase: socle::phrase!("{}", d.phrase), phrases: d.phrases, manques, dsn: d.dsn, poses, ecran })
+    Ok(PourDemarrerVu { phrase: socle::phrase!("{}", d.phrase), ecran })
 }
 
 /// L'ecran de « Pour démarrer » : son geste est « Remplir » (les cases de fiche).
@@ -1880,35 +1880,23 @@ fn acces_propose(cle: String, libelle: String, utile: String, sinon: &str) -> Ma
 }
 
 /// Une pose de « Pour demarrer » et sa pastille.
-#[derive(Debug, Serialize)]
 struct PoseVue {
-    #[serde(flatten)]
     pose: Pose,
     pastille: Pastille,
 }
 
-/// UNE LIGNE DE « POUR DEMARRER ».
-///
-/// La ligne ne porte que ce que la page en montre : son libelle, l'endroit de sa case et son lien (`remplir`), le
-/// salarie ou le spectacle sous lequel elle se range (`qui`), ce qu'elle sert (`pour`), la valeur que le moteur
-/// propose, et ou trouver la valeur (`trouver`) quand elle mene a sa place : une case rendue le dit dans son aide.
-#[derive(Debug, Serialize)]
+/// UNE LIGNE DE « POUR DEMARRER », ce que l'ecran en montre : son libelle, l'endroit de sa case (`remplir`), le salarie
+/// ou le spectacle sous lequel elle se range (`qui`), ce qu'elle sert (`pour`), et ou trouver la valeur (`trouver`)
+/// quand elle mene a sa place : une case rendue le dit dans son aide.
 struct ManqueVu {
     libelle: String,
-    #[serde(flatten, serialize_with = "declarations::demarrage::remplir_ecrite")]
     remplir: CaseARemplir,
-    #[serde(skip_serializing_if = "Option::is_none")]
     qui: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pour: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    propose: Option<declarations::demarrage::ValeurProposee>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     trouver: Option<String>,
     /// LA CASE A REMPLIR ICI D'UNE LIGNE QUI NOMME UN SPECTACLE OU UN SALARIE, OU UNE CASE DE L'ENTREPRISE, et ce qui
     /// l'enregistre (`redire::CaseDUneFiche` : `case`, `enregistrer`) : sa valeur est celle que le moteur propose
-    /// (`propose`), sinon celle de la fiche ; une ecriture par fiche.
-    #[serde(skip)]
+    /// (`Manque::propose`), sinon celle de la fiche ; une ecriture par fiche.
     ici: Option<crate::redire::CaseDUneFiche>,
 }
 
@@ -1966,24 +1954,16 @@ impl ManqueVu {
             remplir: manque.remplir,
             qui: manque.qui,
             pour: manque.pour,
-            propose: manque.propose,
             ici,
         })
     }
 }
 
-/// `pour-demarrer` (`declarations::demarrage::PourDemarrer`), chaque ligne avec ses gestes, chaque pose avec sa
-/// pastille.
+/// `pour-demarrer` (`declarations::demarrage::PourDemarrer`) : sa phrase, et son ecran, ou chaque chose se dit une fois.
 #[derive(Debug, Serialize)]
 struct PourDemarrerVu {
     phrase: Phrase,
-    phrases: Vec<String>,
-    manques: Vec<ManqueVu>,
-    /// Ce qu'une DSN pourrait donner, quand l'import n'en a repris aucune (`declarations::demarrage::ParUneDsn`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    dsn: Option<declarations::demarrage::ParUneDsn>,
-    poses: Vec<PoseVue>,
-    /// Ce que l'ecran en montre (`ecran_pour_demarrer`).
+    /// Ce qu'il y a a remplir et ce qui est pose (`ecran_pour_demarrer`).
     #[serde(flatten)]
     ecran: EcranPourDemarrer,
 }

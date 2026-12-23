@@ -1815,7 +1815,7 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   L'import ne complète qu'une case vide : une case d'une structure déjà entamée (une de ses cases dite) se saisit.
   Quand l'import a repris des pièces sans aucune DSN (`declarations::demarrage::CeQueLImportARepris`,
   `importation::parametrage::ce_que_l_import_a_repris`, qui reconnaît une DSN reprise au nom de sa copie), ce qu'une
-  DSN pourrait donner se dit à part, au seul endroit que la page lit (`pour-demarrer`, `dsn` : `ParUneDsn`), sous la
+  DSN pourrait donner se dit à part, au seul endroit que la page lit (l'écran de `pour-demarrer` : `ParUneDsn`), sous la
   phrase qui dit de l'ajouter au dossier et de relancer l'import ; avec une DSN reprise, ce qui manque encore se saisit.
   Le taux AT/MP de l'année n'y entre que si l'import a repris une paie de cette année (une DSN ne déclare que celui de
   la sienne) ; celui d'une année d'avant se demande quand une paie reprise de cette année, dont le bulletin ne
