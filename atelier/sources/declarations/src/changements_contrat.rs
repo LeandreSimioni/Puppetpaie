@@ -437,6 +437,24 @@ pub struct MoisCorrige {
     pub mois: Mois,
     pub avant: Vec<Ligne>,
     pub apres: Vec<Ligne>,
+    /// D'une paie corrigee que le contrat coupe, le premier jour de chaque periode et son bloc 40 ; vide d'un seul tenant.
+    pub periodes: Vec<(Jour, Vec<Ligne>)>,
+}
+
+impl MoisCorrige {
+    /// LE JOUR OU LA MODALITE `r40`, bien declaree jusque-la, A CHANGE EN COURS DE MOIS : la premiere periode corrigee a la
+    /// valeur declaree `avant`, celle de ce jour ne l'a plus. `None` : la valeur declaree etait fausse des le debut.
+    fn change_le(&self, r40: RubriqueDeLaNorme, avant: &str) -> Option<Jour> {
+        let declaree = |bloc: &[Ligne]| valeur(bloc, r40).is_some_and(|v| v.eq_ignore_ascii_case(avant));
+        self.periodes.first().filter(|(_, b)| declaree(b))?;
+        self.periodes.iter().find(|(_, b)| !declaree(b)).map(|(j, _)| *j)
+    }
+
+    /// LE JOUR DEPUIS LEQUEL LA VALEUR JUSTE VAUT dans une paie que le contrat coupe : le premier de la derniere suite de
+    /// periodes qui la porte. `None` : la paie est d'un seul tenant.
+    fn juste_depuis(&self, r40: RubriqueDeLaNorme, juste: &str) -> Option<Jour> {
+        self.periodes.iter().rev().take_while(|(_, b)| valeur(b, r40).is_some_and(|v| v.eq_ignore_ascii_case(juste))).last().map(|(j, _)| *j)
+    }
 }
 
 /// UNE MODALITE DECLAREE A TORT pour des mois que cette DSN corrige : un bloc 41 par modalite, date du premier mois mal
@@ -444,25 +462,33 @@ pub struct MoisCorrige {
 /// erronée pour une modalité de contrat, la valeur à renseigner dans le bloc " Changements Contrat " doit être celle qui
 /// aurait dû être déclarée et non pas celle qui avait été déclarée précédemment de manière erronée »
 /// (`chapitre-2-principes-de-constitution.txt`, § 2.1.2.5.2, p. 25 ; fiche net-entreprises 2956, un non-cadre declare 02 en
-/// janvier 2024 : 41.001 et 41.028 au 01012024, 41.003 = 04). `mois`, dans l'ordre du calendrier. Seules les modalites que
-/// l'engagement dit (`Modalite::saisie`) : lui seul se corrige par une regularisation.
+/// janvier 2024 : 41.001 et 41.028 au 01012024, 41.003 = 04). UN CHANGEMENT EN COURS DE MOIS, connu apres la DSN, n'est pas
+/// une valeur fausse : il se declare « dans la DSN du mois où le service prend connaissance de ces modifications, même si
+/// elles ont eu lieu antérieurement » (meme §), a son jour, avec l'ancienne valeur (`MoisCorrige::change_le`).
+/// `mois`, dans l'ordre du calendrier. Seules les modalites que l'engagement dit (`Modalite::saisie`) : lui seul se corrige par une regularisation.
 fn modalites_corrigees(norme: &crate::norme::Norme, mois: &[MoisCorrige]) -> R<Vec<(RubriqueDeLaNorme, Vec<Ligne>)>> {
     let mut blocs = Vec::new();
     for md in MODALITES.iter().filter(|md| md.saisie) {
         let premier = mois.iter().find_map(|m| {
             let (avant, apres) = (valeur(&m.avant, md.r40)?, valeur(&m.apres, md.r40)?);
-            (!avant.eq_ignore_ascii_case(apres)).then_some((m, apres))
+            (!avant.eq_ignore_ascii_case(apres)).then_some((m, avant, apres))
         });
-        let Some((m, juste)) = premier else { continue };
+        let Some((m, avant, juste)) = premier else { continue };
+        let change_le = m.change_le(md.r40, avant);
+        let dite = if change_le.is_some() { avant } else { juste };
         let debut = valeur(&m.apres, DEBUT_CONTRAT)
             .and_then(ddmmaaaa)
             .ok_or_else(|| socle::refus!("La correction de {} : la date de debut du contrat (S21.G00.40.001) ne se lit pas.", m.mois.libelle(Graphie::Accentuee)))?;
-        let date = m.mois.premier_jour().max(debut);
-        let ancienne = match md.liste {
-            Some(relue) => relue(norme, juste)?.to_string(),
-            None => juste.to_string(),
+        let profondeur = m.mois.premier_jour().max(debut);
+        let date = match change_le.or_else(|| m.juste_depuis(md.r40, juste)) {
+            Some(j) => j,
+            None => profondeur,
         };
-        blocs.push((md.r41, vec![(DATE_41, date.jjmmaaaa()), (md.r41, ancienne), (droit::rubrique!("S21.G00.41.028"), date.jjmmaaaa())]));
+        let ancienne = match md.liste {
+            Some(relue) => relue(norme, dite)?.to_string(),
+            None => dite.to_string(),
+        };
+        blocs.push((md.r41, vec![(DATE_41, date.jjmmaaaa()), (md.r41, ancienne), (droit::rubrique!("S21.G00.41.028"), profondeur.jjmmaaaa())]));
     }
     blocs.sort_by_key(|(r, _)| *r);
     Ok(blocs)
