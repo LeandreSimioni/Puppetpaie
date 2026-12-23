@@ -248,6 +248,7 @@ lisent au-dessus du type, dans le code.
 | ce que la ligne du journal dira d'un dépôt, accepté ou refusé | `envois::depot_acte::DetailDuDepot` | `envois/src/depot_acte.rs` |
 | sorte d'une copie | `SorteDeCopie` | `compagnie/src/installation.rs` |
 | clé d'incident | `CleDIncident` | `compagnie/src/incidents.rs` |
+| incidents qu'un envoi emporte : tous, ou les seuls graves | `Emporte` | `compagnie/src/incidents.rs` |
 | canal d'un incident de la page | `CanalDeLaPage` | `compagnie/src/incidents.rs` |
 | témoin de la séance d'une fenêtre | `Temoin` | `compagnie/src/fermeture.rs` |
 | ce que la fenêtre sait du témoin d'une séance d'avant | `TemoinLu` | `compagnie/src/fermeture.rs` |
@@ -316,7 +317,7 @@ lisent au-dessus du type, dans le code.
 | ce qu'un déplacement en cours est pour une installation | `compagnie::deplacement::Ici` | `compagnie/src/deplacement.rs` |
 | issue d'un déplacement | `compagnie::deplacement::Issue` | `compagnie/src/deplacement.rs` |
 | dernier déplacement du logiciel, ou la fin de celui qui vient de se faire | `compagnie::deplacement::Dernier` | `compagnie/src/deplacement.rs` |
-| geste de l'écran « où est le logiciel » | `VersLeDossier` | `routes/src/accueil/deplacement.rs` |
+| geste de la boîte « Le logiciel sur ce poste » | `VersLeDossier` | `routes/src/accueil/deplacement.rs` |
 | sorte d'une erreur de Google pour un fichier demandé | `envois::drive::SorteDErreur` | `envois/src/drive.rs` |
 | pourquoi une restauration s'est arrêtée en route | `compagnie::restauration::ArretDeLaRestauration` | `compagnie/src/restauration.rs` |
 | verrou d'une restauration du Drive sur un dossier | `compagnie::restauration::VerrouDeRestauration` | `compagnie/src/restauration.rs` |

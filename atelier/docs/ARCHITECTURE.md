@@ -3053,7 +3053,7 @@ plusieurs compagnies entre dans chacune et y fait ses gestes, par les mêmes rou
   réelle des tuiles qui en a un (il n'y a pas de mot de passe de l'installation ; aucune n'en a : le geste n'est pas
   offert). **Le logiciel ne se déplace que sur le disque où il est** (Léandre, 25/11/2026 : « Même disque ok sauf si on
   fait une installation portable ») : un dossier sur un autre disque se refuse, sans rien toucher, et le refus dit la
-  façon. Pour une clé USB, l'accueil offre à côté **« Rendre portable »** (`logiciel-rendre-portable`, prouvé du même
+  façon. Pour une clé USB, la même boîte offre **« Rendre portable »** (`logiciel-rendre-portable`, prouvé du même
   mot de passe ; pas offert à une installation déjà portable) : la clé du poste se copie dans le dossier du logiciel (le
   poste garde la sienne) et le marqueur `PORTABLE.json` se pose (`coffre::rendre_portable`, `coffre::marquer_portable`) ; la personne copie ensuite elle-même le dossier sur la clé, et n'efface
   l'ancien qu'une fois la copie réussie. La route de déplacement vérifie tout ce qui se vérifie (un dossier neuf ou

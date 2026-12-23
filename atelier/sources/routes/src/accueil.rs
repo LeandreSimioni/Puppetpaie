@@ -65,7 +65,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les compagnies de cette installation, et où est chacune.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "tant que l'installation n'a pas accepté les conditions d'utilisation : elles seules (conditions — leur version —, phrase, et l'écran : un rang par partie, le geste J'accepte, conditions-accepter) ; acceptées : compagnies (id, nom, lieu, chemin — le --racine de ses routes —, reelle, remise_a_zero, a_telecharger — une fictive livrée pas encore là : fictives-telecharger la pose —, couleur), a_garder (les compagnies créées en démo), phrase, phrases (une par compagnie), auteur (phrase, nom, adresse), et l'écran : ses tuiles (chacune son nom, son lieu, sa tête, le geste de son clic, ses gestes : couleur, remettre à zéro ; le « + », qui ouvre compagnie-a-ajouter)",
+        rend: "tant que l'installation n'a pas accepté les conditions d'utilisation : elles seules (conditions — leur version —, phrase, et l'écran : un rang par partie, le geste J'accepte, conditions-accepter) ; acceptées : compagnies (id, nom, lieu, chemin — le --racine de ses routes —, reelle, remise_a_zero, a_telecharger — une fictive livrée pas encore là : fictives-telecharger la pose —, couleur), a_garder (les compagnies créées en démo), phrase, phrases (une par compagnie), auteur (phrase, nom, adresse), et l'écran : ses encarts (ce qui est à faire), ses tuiles (chacune son nom, son lieu quand une autre porte le même nom, sa tête, le geste de son clic, ses gestes : couleur, remettre à zéro ; le « + », qui ouvre compagnie-a-ajouter), et au_pied (les boîtes qui s'ouvrent sous les tuiles : logiciel-ou, conditions-lire)",
         refus: &[FORME, OPERATION, ILLISIBLE, DISQUE, ABSENT],
         acte: Acte::Lit,
         phrase: 80,
@@ -482,7 +482,7 @@ fn signaler_la_fermeture(inst: &Path, c: &ChargeFermeture) -> R<FermetureSignale
         compagnie::incidents::garder_les_graves(&cie.racine)?;
         Phrase::fixe("Rien n'est parti.")
     };
-    Ok(FermetureSignalee { phrase, apres: ApresLeGeste::Rouvrir })
+    Ok(FermetureSignalee { phrase, apres: ApresLeGeste::Relire })
 }
 
 /// Les compagnies de l'installation, dans l'ordre des tuiles de l'accueil, et ce que l'accueil en dit.

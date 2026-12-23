@@ -1551,8 +1551,10 @@ pub struct BilanIncidents {
     pub occupe: bool,
 }
 
-/// Ce qu'un passage emporte : tout ce qui attend, si l'envoi est coché ; ou les seuls incidents graves, sur le clic de la
+/// CE QU'UN PASSAGE EMPORTE : tout ce qui attend, si l'envoi est coché ; ou les seuls incidents graves, sur le clic de la
 /// personne (`graves_a_proposer`), l'envoi restant coupé.
+///
+/// Incidents qu'un envoi emporte : tous, ou les seuls graves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Emporte {
     Tout,

@@ -1550,7 +1550,7 @@ pub(crate) struct ResumeDeSuspension {
 /// de sa boîte qui le fait partir, `bouton`, quand ce n'est pas son libellé ; la question qui confirme le dossier que
 /// le sélecteur du système a fait choisir, `dossier`, une `QuestionDuDossier` ; un geste qui prend des fichiers du
 /// poste, choisis ou lâchés sur son écran, et ce que l'écran dit pendant qu'on les y glisse, `lacher`) : celui d'un
-/// imprévu, de « Où est le logiciel » à l'accueil (sa charge et ce que ses cases montrent d'abord, `VersLeDossier` :
+/// imprévu, de « Le logiciel sur ce poste » à l'accueil (sa charge et ce que ses cases montrent d'abord, `VersLeDossier` :
 /// rien, ou un dossier ; changer de dossier, le ranger dans Documents, annuler une demande, le rendre portable, lui
 /// ajouter les systèmes qui manquent, ou, quand aucun ne manque, retirer ceux des autres ordinateurs), d'une question
 /// d'identité, de l'onglet Métiers (créer un métier, modifier un métier créé, montrer les autres conventions : leur

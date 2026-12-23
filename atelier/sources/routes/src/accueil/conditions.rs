@@ -59,7 +59,7 @@ pub(crate) struct ConditionsDUtilisation {
 }
 
 /// CE QUE L'INSTALLATION A ACCEPTE, OU LU DEPUIS (`.conditions.json`) : la version des conditions, celle de chaque partie
-/// sous son titre (absentes d'une acceptation ecrite sans elles : ce qui a change ne se sait pas, tout se montre), et le
+/// sous son titre (absentes d'une acceptation ecrite sans elles : ce qui a change ne se sait pas, et se dit tel), et le
 /// jour.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -284,8 +284,16 @@ pub(super) fn nouveautes(inst: &Path) -> R<Option<GesteDeLaTuile>> {
     let Some(lue) = acceptation(inst).filter(|a| a.version != c.version) else { return Ok(None) };
     let changees: Vec<String> =
         c.parties.iter().filter(|p| lue.parties.get(&p.0) != Some(&version_de(p))).flat_map(|(titre, ps)| ps.iter().map(move |p| format!("{} — {}", titre, p))).collect();
-    // Seuls le titre ou la tete ont change, ou une partie est retiree : la tete le dit.
-    let phrases = if changees.is_empty() { c.tete } else { changees };
+    let retirees: Vec<String> = lue.parties.keys().filter(|t| !c.parties.iter().any(|p| p.0 == **t)).map(|t| format!("« {} » n'y est plus.", t)).collect();
+    let phrases = if lue.parties.is_empty() {
+        // Acceptees avant que chaque partie s'ecrive : laquelle a change ne se sait pas.
+        vec![format!("Elles ont changé depuis votre accord du {}. Elles se lisent en entier au pied de l'accueil, sous « {} ».", lue.jour.jj_mm_aaaa(), TITRE)]
+    } else if changees.is_empty() && retirees.is_empty() {
+        // Seuls le titre ou la tete ont change.
+        c.tete
+    } else {
+        changees.into_iter().chain(retirees).collect()
+    };
     let geste = GesteDeRoute::avec_cases(Route::ConditionsAccepter, ChargeDeLAccueil::Rien(SansCharge {}), CE_QUI_CHANGE, Vec::new(), ValeursDeLAccueil::default(), ChoixDeLAccueil::default());
     Ok(Some(geste.disant(phrases).parti_par(C_EST_LU)))
 }
@@ -334,7 +342,7 @@ pub(crate) fn accepter(inst: &Path) -> R<Acceptees> {
     let parties = c.parties.iter().map(|p| (p.0.clone(), version_de(p))).collect();
     let a = AcceptationDesConditions { version: c.version, parties, jour: crate::fiches::aujourd_hui() };
     disque::ecriture::ecrire_json(&inst.join(FICHIER), &a, 2)?;
-    Ok(Acceptees { phrase: Phrase::fixe("Conditions d'utilisation acceptées."), apres: ApresLeGeste::Rouvrir })
+    Ok(Acceptees { phrase: Phrase::fixe("Conditions d'utilisation lues et acceptées."), apres: ApresLeGeste::Rouvrir })
 }
 
 #[cfg(test)]

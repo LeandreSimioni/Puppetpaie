@@ -757,7 +757,7 @@ fn suivante(mut etapes: Vec<Etape>) -> Vec<Etape> {
     etapes
 }
 
-/// LA PHRASE D'UNE CASE, entiere, telle qu'on la lit hors de la case (son titre, la ligne de commande) : l'etape, ce
+/// LA PHRASE D'UNE CASE, entiere, telle qu'on la lit hors de la case (la ligne de commande ; au survol, quand la case n'ecrit pas le nom de l'etape) : l'etape, ce
 /// qu'elle ecrit et son echeance (« DPAE : 2 à déposer, avant le 19/01/2026 »). Une etape qui n'a rien a faire dans un
 /// mois sans engagement n'en a pas : la phrase du mois le dit une fois (`bilan_du_mois`).
 fn phrase_du_groupe(nom: &str, g: &Groupe) -> Option<String> {

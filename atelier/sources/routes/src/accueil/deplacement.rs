@@ -1,6 +1,6 @@
-//! OU EST LE LOGICIEL, ET LE DEPLACER, A L'ACCUEIL (`compagnie::deplacement`) : l'accueil dit d'emblee ou sont le
-//! logiciel et ses compagnies (`logiciel-ou`, la boite de `Place::AccueilLogiciel`) avec le geste qui les deplace
-//! (`logiciel-deplacer`, sa charge : le dossier). Rien ne se deplace d'office. Une ancienne installation, cachee dans le
+//! OU EST LE LOGICIEL, ET LE DEPLACER, A L'ACCUEIL (`compagnie::deplacement`) : la boite « Le logiciel sur ce
+//! poste », au pied (`logiciel-ou`, `Place::AccueilLogiciel`), dit ou sont le logiciel et ses compagnies, avec le geste qui
+//! les deplace (`logiciel-deplacer`, sa charge : le dossier) ; l'accueil ne dit que ce qui demande quelque chose (`a_dire`). Rien ne se deplace d'office. Une ancienne installation, cachee dans le
 //! dossier de l'utilisateur, voit en plus ce qu'il en est et le geste « Ranger dans Documents ». Ce que le dernier
 //! deplacement est devenu (ou ce qui l'a empeche) se redit en encart ; illisible, l'encart le dit, et la lecture repond
 //! quand meme. Les dossiers se disent dans les lignes du rang, jamais dans une phrase (un nom de dossier n'est pas fait
@@ -8,7 +8,7 @@
 //! routes la laisse passer, `commande_et_route`) et dit ou il en est, sans offrir de geste. Un deplacement DEMANDE qui
 //! attend (pose en ligne de commande, il part au prochain lancement) se dit, et s'annule par le meme geste, vers le
 //! dossier ou le logiciel est deja (« deja la » efface la demande, sans rien exiger). A cote, sans mot de passe :
-//! « Ajouter les systemes qui manquent » (`portable-completer`, `compagnie::maj::completer_le_portable`).
+//! ajouter les systemes qui manquent (`portable-completer`, `compagnie::maj::completer_le_portable`).
 //!
 //! LE MEME DISQUE SEULEMENT ; POUR UNE CLE USB, RENDRE PORTABLE (Leandre, 25/11/2026). Le deplacement ne va que sur le
 //! disque ou est le logiciel ; a cote, le geste « Rendre portable » (`logiciel-rendre-portable`) pose le marqueur dans
@@ -32,7 +32,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 use compagnie::coffre::Coffre;
-use compagnie::deplacement::{dernier_ici, dit, racines_onedrive, ranger_dans_les_documents, synchronise_par_onedrive, Issue, Verdict, AVERTIR_ONEDRIVE};
+use compagnie::deplacement::{dernier_ici, dit, racines_onedrive, ranger_dans_les_documents, synchronise_par_onedrive, Dernier, Issue, Verdict, AVERTIR_ONEDRIVE};
 use compagnie::installation::IdDeCompagnie;
 use socle::echec::{erreur, refus, Classe, R};
 use socle::ecran::EtatDEcran;
@@ -95,7 +95,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[Refus { classe: Classe::Refuse, corriger: "le réseau, la mise à jour en attente, ou ce que la phrase dit ; rien n'est posé" }],
         acte: Acte::Ecrit,
         phrase: 140,
-        // Un geste de « Où est le logiciel », a cote de « Rendre portable » (`deplacement`, `logiciel-ou`).
+        // Un geste de « Le logiciel sur ce poste », a cote de « Rendre portable » (`deplacement`, `logiciel-ou`).
         ecran: Ecran::Geste(Place::AccueilLogiciel),
     },
     Fiche {
@@ -107,7 +107,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[Refus { classe: Classe::Refuse, corriger: "ce dossier n'est pas une installation, le programme de cet ordinateur n'y est pas, ou une mise à jour attend : redémarrer, puis recommencer ; rien n'est retiré" }, OPERATION],
         acte: Acte::Ecrit,
         phrase: 140,
-        // Un geste de « Où est le logiciel », a la place de « Ajouter les systemes qui manquent » quand aucun ne manque.
+        // Un geste de « Le logiciel sur ce poste », a la place de celui qui ajoute les systemes quand aucun ne manque.
         ecran: Ecran::Geste(Place::AccueilLogiciel),
     },
 ];
@@ -156,7 +156,7 @@ charge! {
 /// CE QU'UN GESTE DE CET ECRAN PORTE : rien (les cases se saisissent dans sa boite), ou le dossier des Documents ou
 /// ranger une ancienne installation ; et ce que ses cases montrent d'abord : rien, ou le dossier ou est le logiciel.
 ///
-/// Geste de l'écran « où est le logiciel » : la charge de sa route : le dossier à saisir, ou celui des Documents.
+/// Geste de la boîte « Le logiciel sur ce poste » : la charge de sa route : le dossier à saisir, ou celui des Documents.
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum VersLeDossier {
@@ -326,12 +326,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
     let mut dit_du_rang = Vec::new();
     match dernier_ici(inst) {
         Ok(Some(d)) => {
-            let (etat, phrase) = match d.issue {
-                Issue::Deplace => (EtatDEcran::Fait, "Le logiciel est arrivé ici, avec ses compagnies."),
-                Issue::Reste => (EtatDEcran::Refuse, "Le logiciel n'a pas été déplacé : il est resté entier à son ancien endroit. « Le logiciel sur ce poste » dit pourquoi."),
-                Issue::Coupe => (EtatDEcran::Refuse, "Le déplacement s'est arrêté en route, et tout n'est pas revenu. « Le logiciel sur ce poste » dit ce qui est où."),
-            };
-            encarts.push(Encart::de(etat, format!("Le dernier déplacement, le {}", socle::paris::ecrit::saisie::texte(d.quand)), phrase));
+            encarts.push(encart_du_dernier(&d));
             dit_du_rang.push(d.phrase);
         }
         Ok(None) => {}
@@ -343,19 +338,19 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
     // UN DEPLACEMENT EN COURS : la lecture repond, dit ou il en est et quoi faire ; aucun geste ne s'offre avant sa fin.
     let en_cours = compagnie::deplacement::en_cours_dit(inst);
     if let Some((phrase, lignes)) = &en_cours {
-        encarts.push(Encart::de(EtatDEcran::AFaire, "Un déplacement en cours", phrase.clone()));
+        encarts.push(encart_en_cours(phrase));
         dit_du_rang.extend(lignes.iter().cloned());
     }
     // UNE DEMANDE QUI ATTEND (posee en ligne de commande) : elle partira au prochain lancement ; elle s'annule (le meme
     // geste, vers le dossier ou le logiciel est deja : rien n'est exige).
     let attend = en_cours.is_none() && compagnie::deplacement::une_demande_attend(inst);
     if attend {
-        let (phrase, vers) = match compagnie::deplacement::demande_posee(inst) {
-            Ok(Some(vers)) => ("Il partira au prochain lancement du logiciel, qui se fermera pour se déplacer.".to_string(), format!("Il va dans : {}.", dit(&vers))),
-            Ok(None) => ("Il partira au prochain lancement du logiciel.".to_string(), "Il partira au prochain lancement du logiciel.".to_string()),
-            Err(e) => (format!("Sa demande ne se lit pas : {}", e.phrase), "Sa demande ne se lit pas.".to_string()),
+        let vers = match compagnie::deplacement::demande_posee(inst) {
+            Ok(Some(vers)) => format!("Il va dans : {}.", dit(&vers)),
+            Ok(None) => "Son dossier n'est pas dit.".to_string(),
+            Err(e) => format!("Sa demande ne se lit pas : {}", e.phrase),
         };
-        encarts.push(Encart::de(EtatDEcran::AFaire, "Un déplacement du logiciel est demandé", phrase));
+        encarts.push(encart_de_la_demande());
         let annuler = ChargeDeplacer { dossier: inst.to_path_buf(), onedrive: None };
         let annuler = GesteDeRoute::avec_cases(Route::LogicielDeplacer, VersLeDossier::Dit(annuler), ANNULER, Vec::new(), VersLeDossier::ASaisir(SansCharge {}), SansCharge {}).principal();
         rangs.push(rang("Le déplacement demandé", vers, annuler));
@@ -425,11 +420,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
                 }
                 match documents {
                     Ok(Some(documents)) => {
-                        encarts.push(Encart::de(
-                            EtatDEcran::AFaire,
-                            "Un dossier caché",
-                            "Le logiciel est dans un dossier caché de Windows, que l'on ne retrouve pas dans l'explorateur. « Le logiciel sur ce poste » le range dans Documents, avec ses compagnies.",
-                        ));
+                        encarts.push(encart_du_dossier_cache());
                         let ou = format!("Il va dans : {}, avec toutes ses compagnies.", dit(&documents));
                         let sous_onedrive = synchronise_par_onedrive(&documents).is_some();
                         let mut phrases = vec!["Le logiciel se ferme, va dans le dossier Documents avec ses compagnies, puis se rouvre là.".to_string()];
@@ -462,11 +453,51 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
     rendre(inst, encarts, dit_du_rang, rangs)
 }
 
-/// CE QUE LE DOSSIER DU LOGICIEL DEMANDE, dit sur l'accueil meme : un deplacement en cours, demande ou manque, un dossier
-/// cache, ce qui ne se lit pas (les encarts de sa boite). Un deplacement reussi ne se dit que dans la boite.
+fn encart_du_dernier(d: &Dernier) -> Encart {
+    let (etat, phrase) = match d.issue {
+        Issue::Deplace => (EtatDEcran::Fait, "Le logiciel est arrivé ici, avec ses compagnies."),
+        Issue::Reste => (EtatDEcran::Refuse, "Le logiciel n'a pas été déplacé : il est resté entier à son ancien endroit."),
+        Issue::Coupe => (EtatDEcran::Refuse, "Le déplacement s'est arrêté en route, et tout n'est pas revenu."),
+    };
+    Encart::de(etat, format!("Le dernier déplacement, le {}", socle::paris::ecrit::saisie::texte(d.quand)), phrase)
+}
+
+fn encart_en_cours(phrase: &str) -> Encart {
+    Encart::de(EtatDEcran::AFaire, "Un déplacement en cours", phrase.to_string())
+}
+
+fn encart_de_la_demande() -> Encart {
+    Encart::de(EtatDEcran::AFaire, "Un déplacement du logiciel est demandé", "Il partira au prochain lancement du logiciel.")
+}
+
+fn encart_du_dossier_cache() -> Encart {
+    Encart::de(EtatDEcran::AFaire, "Un dossier caché", "Le logiciel est dans un dossier caché de Windows, que l'on ne retrouve pas dans l'explorateur. Il peut aller dans Documents, avec ses compagnies.")
+}
+
+/// CE QUE LE DOSSIER DU LOGICIEL DEMANDE, dit sur l'accueil meme, sa boite a un clic : un deplacement en cours ou demande,
+/// un deplacement arrete en route, un dossier cache qu'une compagnie peut faire quitter. Un deplacement manque, le logiciel
+/// reste entier, ne se dit que le jour meme : rien n'est a faire. Le reste, et ce qui ne se lit pas, est dans la boite.
 pub(super) fn a_dire(inst: &Path) -> Vec<Encart> {
-    let fait = crate::couleur_de_l_etat(EtatDEcran::Fait);
-    ou_est(inst).boite.ecran.encarts.into_iter().filter(|e| e.couleur != fait).collect()
+    if cfg!(target_os = "wasi") {
+        return Vec::new();
+    }
+    let mut encarts = Vec::new();
+    if let Ok(Some(d)) = dernier_ici(inst) {
+        let aujourd_hui = crate::fiches::aujourd_hui();
+        if d.issue == Issue::Coupe || (d.issue == Issue::Reste && d.quand.jour_de_paris() == aujourd_hui) {
+            encarts.push(encart_du_dernier(&d));
+        }
+    }
+    if let Some((phrase, _)) = compagnie::deplacement::en_cours_dit(inst) {
+        encarts.push(encart_en_cours(&phrase));
+        return encarts;
+    }
+    if compagnie::deplacement::une_demande_attend(inst) {
+        encarts.push(encart_de_la_demande());
+    } else if matches!(ranger_dans_les_documents(inst), Ok(Some(_))) && matches!(qui_prouve(inst), Ok(Some(_))) {
+        encarts.push(encart_du_dossier_cache());
+    }
+    encarts
 }
 
 /// La reponse de `logiciel-ou` : ses encarts, le rang qui dit ou il est, avec le bouton qui ouvre son dossier, puis ceux de

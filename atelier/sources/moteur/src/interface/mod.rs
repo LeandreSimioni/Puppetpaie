@@ -114,7 +114,7 @@ const CALE: &str = r#"<script>
 /// - `fermer`, `redemarrer` : fermer la fenetre, la rouvrir sur la version prete (ou en est sa recherche, c'est la route
 ///   `maj-recherche`) ; `site` : ouvrir dans le navigateur du poste le site
 ///   de l'editeur (le lien de l'auteur, `poste::ouvrir_site`, qui refuse toute autre adresse) ; `ouvrir` : ouvrir dans
-///   l'explorateur un dossier de l'installation qu'une route a rendu (« Où est le logiciel »).
+///   l'explorateur un dossier de l'installation qu'une route a rendu (« Le logiciel sur ce poste »).
 /// Dans l'une et l'autre page, quand la fenetre sait faire choisir un dossier (`Fenetre::choisir_un_dossier`, posee par la
 /// fenetre Tauri) : `choisir_dossier`, le selecteur de dossier du systeme ; sans lui, la page ne le voit pas.
 /// Dans la page d'une compagnie, quand la fenetre sait l'ouvrir (`Fenetre::enregistrer_sous`) : `enregistrer_sous`, un
@@ -534,8 +534,8 @@ fn page(corps: &str, jeton: &socle::secret::Secret, noms: &[&str]) -> String {
 }
 
 /// L'accueil : son gabarit ; ses tuiles, et la question de garder les compagnies creees en demo, sont
-/// l'ecran que rend la route `compagnies`, que la page pose (`js/avance.js`). La version, sous le nom, comme dans la page
-/// d'une compagnie ; sous elle, ce que la demo en ligne dit d'elle-meme.
+/// l'ecran que rend la route `compagnies`, que la page pose (`js/avance.js`). La version se lit au pied
+/// (`maj::Recherche::etat`) ; sous le nom, ce que la demo en ligne dit d'elle-meme.
 fn page_accueil() -> String {
     let en_ligne = compagnie::demo::dans_le_navigateur();
     ACCUEIL.replace("{{EMPREINTE}}", &empreinte()).replace("{{SOUS_TITRE}}", if en_ligne { "des compagnies fictives, et rien ne part" } else { "" })
@@ -973,7 +973,7 @@ impl Fenetre {
                 let phrase = poste::ouvrir_pour_la_page(&racine, texte(args, 0)?, oui_non(args, 1)?)?;
                 Ok(Geste::Dit { ok: true, phrase })
             }
-            // A l'accueil : le seul dossier que la route rend (« Où est le logiciel ») est celui de l'installation, et
+            // A l'accueil : le seul dossier que la route rend (« Le logiciel sur ce poste ») est celui de l'installation, et
             // seul lui s'ouvre ; tout autre chemin se refuse (l'explorateur lancerait un programme qu'on lui donne).
             ("ouvrir", Phase::Accueil) => {
                 let base = installation::base();

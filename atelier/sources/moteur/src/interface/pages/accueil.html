@@ -8,12 +8,12 @@
   .les-compagnies h1 svg { height:84px; margin:0 auto; }
   .les-compagnies .sous { text-align:center; margin:calc(-3 * var(--pas)) 0 calc(4 * var(--pas)); }
   .les-compagnies .sous:empty { display:none; }
-  .les-compagnies .dit { margin:0 0 calc(2 * var(--pas)); font-size:var(--t-detail); text-align:center; }
-  .les-compagnies .dit:empty { display:none; }
+  .dit { margin:0 0 calc(2 * var(--pas)); font-size:var(--t-detail); text-align:center; }
+  .dit:empty { display:none; }
   /* Ce qui se lit (un message, les conditions a accepter) garde la largeur d'une page. */
   #les-compagnies > :is(.encart, .rangs, [data-gestes-ecran]) { max-width:680px; margin-left:auto; margin-right:auto; }
   #les-compagnies > [data-gestes-ecran]:has(+ [data-sous-les-gestes] + .tuiles) { margin-bottom:calc(4 * var(--pas)); }
-  .les-compagnies .dit.erreur { color:var(--texte); background:var(--erreur-champ); padding:calc(var(--pas) / 2) var(--pas); border-radius:var(--rayon); }
+  .dit.erreur { color:var(--texte); background:var(--erreur-champ); padding:calc(var(--pas) / 2) var(--pas); border-radius:var(--rayon); }
   /* Ce qu'une tuile ouvre a cote (« Ajouter une compagnie ») : sous les tuiles, comme la fiche sous sa liste. */
   .ajout { max-width:680px; margin:calc(4 * var(--pas)) auto 0; }
 </style>
@@ -70,9 +70,12 @@
 </div>
 <script>
   // LA PHRASE D'UNE ROUTE, sur la ligne de l'accueil : une phrase, ou un refus (`refusDe`, js/avance.js), dont la phrase
-  // se dit.
+  // se dit ; une boite ouverte la porte, sous son titre : la ligne de l'accueil est sous le voile.
   function dire(texte, type) {
-    const el = document.getElementById("accueil-dit");
+    const boite = document.querySelector("#voile:not(.cachee) #boite");
+    const titre = boite && boite.querySelector("h3");
+    if (titre && !boite.querySelector(".dit")) titre.insertAdjacentHTML("afterend", '<p class="dit"></p>');
+    const el = titre ? boite.querySelector(".dit") : document.getElementById("accueil-dit");
     el.textContent = (texte !== null && typeof texte === "object" ? refusDe(texte).phrase : texte) || "";
     el.className = type === "erreur" ? "dit erreur" : "dit";
   }

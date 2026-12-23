@@ -70,6 +70,8 @@ function dessinerCase(et, k, g, colonnes, neuves, gestes) {
   }
   const quoi = `<span class="quoi">${g.compte_texte
     ? `<span class="compte">${echapper(g.compte_texte)}</span> ` : ""}${echapper(g.quoi)}</span>`;
+  // Une case coupée posée à côté n'écrit pas le nom de son étape : sa phrase entière le dit au survol.
+  const survol = g.coupee && cote ? g.phrase : et.phrase;
   const limite = ech ? `<span class="ech">${echapper(ech)}</span>` : "";
   const corps = g.coupee ? `
       <span class="moitie faite"><span class="etape-rond">✓</span>${cote ? "" : `<b>${echapper(et.nom)}</b>`}</span>
@@ -79,7 +81,7 @@ function dessinerCase(et, k, g, colonnes, neuves, gestes) {
         <span class="ligne1"><b>${echapper(et.nom)}</b></span>${fini && !g.quoi ? "" : quoi}${limite}
       </span>`;
   return `<div class="kase ${classe}${cote ? " cote" : ""}${neuf ? " neuf" : ""}${bouton ? " cliquable" : ""}"
-      data-k="${k}" style="grid-column:${de} / ${a}"${et.phrase ? ` title="${echapper(et.phrase)}"` : ""} ${bouton}>${corps}</div>`;
+      data-k="${k}" style="grid-column:${de} / ${a}"${survol ? ` title="${echapper(survol)}"` : ""} ${bouton}>${corps}</div>`;
 }
 
 /* -------------------------------------------- le panneau des quatre étapes */

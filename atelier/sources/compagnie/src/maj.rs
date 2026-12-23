@@ -2131,10 +2131,16 @@ impl Recherche {
             // a echoue part a l'editeur (`echec_pour_l_editeur`).
             Etape::Echec => ("Logiciel à jour", None, false, None),
         };
-        // A jour, la version en place se lit a cote : c'est la derniere publiee.
-        let texte = match &lue {
-            Some(v) if p.etape == Etape::AJour => format!("{} · version {}", texte, v),
-            _ => texte.to_string(),
+        // La version en place se lit a cote : a jour, celle de la recherche ; sans reponse, celle du logiciel lui-meme (la
+        // recherche garde alors celle qu'elle visait).
+        let en_place = match p.etape {
+            Etape::AJour => lue.clone(),
+            Etape::Echec => crate::incidents::version().map(|v| v.lue()),
+            _ => None,
+        };
+        let texte = match en_place {
+            Some(v) => format!("{} · version {}", texte, v),
+            None => texte.to_string(),
         };
         let en_cours = matches!(p.etape, Etape::Recherche | Etape::Telechargement | Etape::Preparation);
         let relire_ms = if en_cours {
