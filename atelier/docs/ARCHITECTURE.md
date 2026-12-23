@@ -222,13 +222,6 @@ La règle est dans `AGENTS.md` (« On ne calcule que ce qu'on montre »). Sa for
   les chiffres rendus dans la `Paie`. Une étape, un fichier : plafonds, garanties, assiettes, déduction, bases,
   cotisations, réduction, heures en plus, nets (`calcul::calculer` les enchaîne). Rassembler n'ouvre pas de fichier non
   plus : un budget le tient (`moteur/tests/budgets.rs`).
-- **Une paie respecte des lois** (`calcul::lois`) : ce qui est vrai de toute paie, dit sans refaire le calcul (le brut moins
-  les retenues donne le net ; chaque cotisation est sa base fois son taux). Chaque paie calculée se vérifie
-  (`engagement::lois::juger`) : une loi fausse est une faute du logiciel ; elle se dit sur cette paie seule, prévient
-  l'éditeur (un incident) et ne bloque rien. La boîte « Voir le bulletin » montre les lois de la paie ; un mois importé,
-  payé ailleurs, n'en a pas. `calcul/tests/lois.rs` les éprouve sur des milliers de paies inventées, et vérifie que
-  chacune voit la faute qu'elle garde. **Une loi ne se change pas pour qu'un code passe** : on cherche qui a tort, et
-  l'éditeur en décide.
 - **Chaque rubrique est une petite mécanique** (AGENTS, « Chaque rubrique est une petite mécanique ») : un type de ses
   entrées, les plus petites possible et typées, et une fonction pure qui rend sa ligne (son montant, sa phrase) ou son
   refus ; la mécanique d'une rubrique se choisit par un `match` sur sa règle, à un seul endroit (`FRAIS_LIMITES` en est
@@ -330,7 +323,7 @@ L'espace Cargo `atelier/sources/` a une crate par partie ; chaque flèche descen
                            │
                        engagement   la saisie, ce qui entre dans le calcul, la validation
                            │
-                         calcul     le calcul d'une paie (le seul) et ses lois ; n'ouvre rien
+                         calcul     le calcul d'une paie (le seul) ; n'ouvre rien
                            │
                          droit      barèmes datés, conventions, natures de contrat, règles ; lit tout à une date
                            │
@@ -344,7 +337,7 @@ L'espace Cargo `atelier/sources/` a une crate par partie ; chaque flèche descen
 | `socle` | dates, heure de Paris, temps simulé, nombres (`d28` : 28 chiffres significatifs, au pair sur le demi après chaque opération), texte, HTML et base64, formes, échecs | aucun droit, aucun métier ; n'ouvre ni fichier ni réseau |
 | `disque` | les fichiers et leur écriture, la lecture stricte d'une forme dans un fichier, les classeurs, le verrou, ce que le système impose, le garde-fou réseau | aucun droit, aucun métier ; ni `droit` ni `calcul` ne le prennent |
 | `droit` | barèmes datés et leurs trois étages, conventions, natures de contrat, minima, congés, PAS, cumuls des annexes 8 et 10, effectif | ne connaît pas l'engagement |
-| `calcul` | le calcul d'une paie, étape par étape, de ses entrées typées (`Entrees`) à ses chiffres (`Chiffres`), et les lois qu'une paie respecte | n'ouvre rien, ne connaît ni l'engagement ni le `Contexte` |
+| `calcul` | le calcul d'une paie, étape par étape, de ses entrées typées (`Entrees`) à ses chiffres (`Chiffres`) | n'ouvre rien, ne connaît ni l'engagement ni le `Contexte` |
 | `engagement` | la saisie, ce qui entre dans le calcul de ses paies, la validation, la modification et ses versions, l'engagement importé, l'engagement non actif, les écarts d'une paie importée avec le calcul du moteur ; reçoit ce qui est parti (`departs`) | ne fabrique aucun document, ne lit jamais le journal |
 | `mur` | le dossier de la compagnie et le monde (les fichiers, l'horloge), lus et écrits à un seul endroit ; y sont la lecture de ce que le `Contexte` reçoit (`mur::lu`, ses fiches, effectifs et surcouches, le jour lu une fois par `mur::contexte`) et celle des organismes saisis (`mur::organismes`) ; les autres lectures et les écritures y montent lot après lot | n'est pris par aucune crate du dessous : le calcul ne touche aucun fichier et reçoit ses variables typées |
 | `documents` | contrat, avenant, bulletin, certificat Congés Spectacles, AER, questionnaire, récapitulatif annuel, bordereau, prélèvement, états de paie, du personnel et de comptabilité, plan comptable | ne calcule rien |

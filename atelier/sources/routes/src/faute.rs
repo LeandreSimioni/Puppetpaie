@@ -19,12 +19,11 @@ struct FauteMontree<'a> {
     phrases: &'a [String],
 }
 
-/// Les fautes que `rendu` montre, chacune une fois ; une loi de la paie fausse a deja son incident, sans montant
-/// (`lois_fausses_du_geste`).
+/// Les fautes que `rendu` montre, chacune une fois.
 fn montrees(rendu: &mut Reponse) -> Vec<String> {
     let mut vues: Vec<String> = Vec::new();
     rendu.reprendre_les_textes(&mut |t| {
-        if dit_le_logiciel(t) && !engagement::lois::dit_une_loi_fausse(t) && !vues.iter().any(|v| v == t) {
+        if dit_le_logiciel(t) && !vues.iter().any(|v| v == t) {
             vues.push(t.to_string());
         }
         None
@@ -58,18 +57,19 @@ pub fn noter(racine: &Path, route: Route, rendu: &mut Reponse, debut_ms: u64) ->
 }
 
 /// `rendu`, CHAQUE FAUTE QU'IL MONTRE SUIVIE DE CE QUE L'EDITEUR EN SAIT : il est prevenu quand l'incident s'est note
-/// (`note`, ou une loi de la paie, notee a son calcul) dans la compagnie `racine` et que l'envoi y est coche (« Ce qui part
-/// chez l'éditeur ») ; sinon, c'est a la personne de le lui dire.
+/// (`note`) dans la compagnie `racine` et que l'envoi y est coche (« Ce qui part chez l'éditeur ») ; sinon, c'est a la
+/// personne de le lui dire.
 pub fn dire(racine: Option<&Path>, mut rendu: Reponse, note: bool) -> Reponse {
-    let part = std::cell::LazyCell::new(|| racine.is_some_and(|r| matches!(compagnie::incidents::lire_config(r).map(|c| c.envoi_lu()), Ok(Some(true)))));
+    let part = || racine.is_some_and(|r| matches!(compagnie::incidents::lire_config(r).map(|c| c.envoi_lu()), Ok(Some(true))));
+    let mut suite: Option<&'static str> = None;
     rendu.reprendre_les_textes(&mut |t| {
         if !dit_le_logiciel(t) {
             return None;
         }
-        let suite = match (note || engagement::lois::dit_une_loi_fausse(t)) && *part {
+        let suite = suite.get_or_insert_with(|| match note && part() {
             true => "L'éditeur est prévenu.",
             false => "Dites-le à l'éditeur par « Un problème, une idée ? ».",
-        };
+        });
         du_logiciel_suivi_de(t, suite)
     });
     rendu

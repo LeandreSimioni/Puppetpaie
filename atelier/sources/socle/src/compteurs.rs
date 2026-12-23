@@ -68,42 +68,23 @@ crate::noms_fermes! {
     }
 }
 
-/// UNE LOI DE LA PAIE QU'UN CALCUL DU GESTE A TROUVEE FAUSSE (`engagement::lois::juger`), telle que l'editeur la recoit : la
-/// loi, la cotisation ou elle se casse, et la sorte de paie ou la chercher ; ni nom, ni montant.
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
-pub struct LoiFausseDuGeste {
-    pub loi: &'static str,
-    pub cotisation: Option<String>,
-    pub mois: String,
-    pub nature: &'static str,
-    pub statut: Option<String>,
-    pub convention: Option<String>,
-}
-
 /// CE QU'UN GESTE A COMPTE : chaque compteur, la duree de chaque etape, et la sienne une fois fermee.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Compteurs {
     valeurs: [u64; Compteur::TOUTES.len()],
     etapes: [Duration; Etape::TOUTES.len()],
     duree: Option<Duration>,
-    /// Les lois de la paie que ses calculs ont trouvees fausses (`loi_fausse`).
-    lois_fausses: Vec<LoiFausseDuGeste>,
     /// Le rang du geste sur son fil (le premier : 1 ; aucun geste encore : 0).
     numero: u64,
 }
 
 impl Compteurs {
-    const ZERO: Compteurs = Compteurs { valeurs: [0; Compteur::TOUTES.len()], etapes: [Duration::ZERO; Etape::TOUTES.len()], duree: None, lois_fausses: Vec::new(), numero: 0 };
+    const ZERO: Compteurs = Compteurs { valeurs: [0; Compteur::TOUTES.len()], etapes: [Duration::ZERO; Etape::TOUTES.len()], duree: None, numero: 0 };
 
     /// LE RANG DU GESTE SUR SON FIL : deux lectures qui rendent le meme rang lisent le meme geste ; qui lit avant et apres
     /// un appel sait ainsi si un geste s'est ouvert sur son fil entre les deux.
     pub fn numero(&self) -> u64 {
         self.numero
-    }
-
-    /// Les lois de la paie que ses calculs ont trouvees fausses.
-    pub fn lois_fausses(&self) -> &[LoiFausseDuGeste] {
-        &self.lois_fausses
     }
 
     /// Ce qu'a compte `c`.
@@ -207,16 +188,6 @@ impl Drop for GesteEntier {
 /// Une chose de plus que `c` compte, sur le geste du fil.
 pub fn compter(c: Compteur) {
     GESTE.with(|g| g.borrow_mut().compteurs.valeurs[rang(c)] += 1);
-}
-
-/// UNE LOI DE LA PAIE FAUSSE dans un calcul du geste, une fois par geste (une paie s'y calcule plusieurs fois) : la porte des routes la note pour l'editeur (`routes::repondre`).
-pub fn loi_fausse(f: LoiFausseDuGeste) {
-    GESTE.with(|g| {
-        let deja = &mut g.borrow_mut().compteurs.lois_fausses;
-        if !deja.contains(&f) {
-            deja.push(f);
-        }
-    });
 }
 
 /// LES COMPTEURS DU GESTE DU FIL : celui qui est ouvert, ou le dernier ferme.

@@ -1119,15 +1119,6 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
     Ok(faits)
 }
 
-/// UN BULLETIN FAIT A PART (`bulletin_a_part`) : son PDF, chaque paie en clair, et ce que sa verification dit d'elle, sous le
-/// titre de la paie a plusieurs.
-pub(crate) struct BulletinAPart {
-    pub(crate) pdf: PathBuf,
-    pub(crate) en_clair: Vec<socle::ecran::TableauRendu>,
-    /// Aucune d'un versement de rappels.
-    pub(crate) verifications: Vec<(Option<String>, engagement::lois::Verification)>,
-}
-
 /// LE BULLETIN DE `salarie` POUR `mois`, fait a part pour se regarder (`apercu-du-bulletin`) : depuis ses paies validees
 /// ecrites (`validees_du_mois_parmi`, rien ne se recalcule), par la meme fabrique que le depart
 /// (`documents::bulletin::jeux_et_description`), SANS NUMERO (`None` : le bulletin se dit « aperçu » la ou il porte son
@@ -1135,20 +1126,12 @@ pub(crate) struct BulletinAPart {
 /// dans les sorties du mois ni au journal, rien ne part. Sans paie validee de lui ce mois-ci, rien a montrer : refus. Avec le PDF,
 /// le bulletin en clair de chaque paie (`crate::documents::bulletin_en_clair`), au prelevement que le PDF imprime ; a plusieurs
 /// paies, chacune sous sa periode.
-pub(crate) fn bulletin_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<BulletinAPart> {
+pub(crate) fn bulletin_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<(PathBuf, Vec<socle::ecran::TableauRendu>)> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let de_lui = |v: &engagement::etats::Valide| v.objet().carte().salarie.as_ref() == Some(salarie);
-    let (mut paies, mut verifiees): (Vec<Paie>, Vec<Option<engagement::lois::Verification>>) = (Vec::new(), Vec::new());
-    if let Some((data, du_mois)) = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &de_lui)? {
-        for (p, carte) in du_mois.into_iter().zip(&data.engagements).filter(|(p, _)| !p.sans_paie()) {
-            verifiees.push(Some(engagement::lois::verifiee(ctx, &p, &data, carte)));
-            paies.push(p);
-        }
-    }
-    // Un versement de rappels est l'ecart de deux paies, chacune jugee a son calcul : les lois d'une paie ne se lisent pas
-    // sur leur ecart.
-    paies.extend(engagement::etats::versements_valides_du_mois_parmi(ctx, compagnie, mois, &|s| s == salarie)?.into_iter().filter(|p| !p.sans_paie()));
-    verifiees.resize(paies.len(), None);
+    let mut paies: Vec<Paie> = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &de_lui)?.into_iter().flat_map(|(_, p)| p).collect();
+    paies.extend(engagement::etats::versements_valides_du_mois_parmi(ctx, compagnie, mois, &|s| s == salarie)?);
+    paies.retain(|p| !p.sans_paie());
     if paies.is_empty() {
         return Err(erreur(
             Classe::AucunDocument,
@@ -1166,16 +1149,15 @@ pub(crate) fn bulletin_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     documents::fabrique::ecrire_pdf(&description, &f)?;
     let pas = documents::prelevement::des_paies(ctx, compagnie, &paies, &departs)?;
     let plusieurs = paies.len() > 1;
-    let (mut en_clair, mut verifications) = (Vec::new(), Vec::new());
-    for ((p, pas), verifiee) in paies.iter().zip(&pas).zip(verifiees) {
+    let mut en_clair = Vec::new();
+    for (p, pas) in paies.iter().zip(&pas) {
         // Une paie qui n'est pas un mois sans paie porte son prelevement (`prelevement::des_paies`), comme au PDF.
         let pas = pas.as_ref().ok_or_else(|| socle::refus!("{} : la paie de {} n'a pas de prélèvement à la source.", salarie, p.engagement.mois))?;
         let periode = p.engagement.periode_payee()?;
         let titre = plusieurs.then(|| format!("Du {} au {}", periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa()));
-        verifications.extend(verifiee.map(|v| (titre.clone(), v)));
         en_clair.push(crate::documents::bulletin_en_clair(ctx, p, Some(documents::bulletin::ImpotDuBulletin::du_versement(pas)), titre)?);
     }
-    Ok(BulletinAPart { pdf: f, en_clair, verifications })
+    Ok((f, en_clair))
 }
 
 /// Ce qu'un envoi de documents imprime : les paies du mois, au meme rang le numero de bulletin de chacune (`None` : elle

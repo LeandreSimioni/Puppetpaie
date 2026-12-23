@@ -996,7 +996,6 @@ fn calculer_du_mois(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> 
         annees.extend(annee);
     }
     let mut p = crate::periodes::assembler(ctx, eng, parts)?;
-    crate::lois::juger_le_mois_decoupe(ctx, &mut p);
     let avis = avis_du_mois(eng, &p, &annees);
     p.ecrire().avertissements.extend(avis);
     Ok(p)
@@ -1302,7 +1301,6 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     p.prevoyance_reintegree = c.prevoyance_reintegree;
     p.heures_travaillees = c.heures_travaillees;
     p.remuneration = lb;
-    crate::lois::juger(&mut paie, &remuneration, &bar);
     // L'annee de part et d'autre de la periode, quand elle se regularise, ou celle de la retraite d'un intermittent : la
     // bascule de la CET s'en juge (`AnneeDeLaPeriode`).
     // La CET d'un intermittent est sur l'annee de sa retraite (7.5 ter), qu'il se regularise ou non pour le plafond de la
@@ -1327,7 +1325,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
 /// CE QUE LE CALCUL LIT DE CHAQUE LIGNE `lb` de la paie de `eng` (`Remuneration`) : son montant, ses heures, et ce que sa
 /// rubrique en fait. La nature d'une ligne hors assiette dit si elle est un revenu ; une nature qui ne le dit pas refuse
 /// (`Rubrique::hors_assiette`).
-pub(crate) fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut]) -> R<Vec<Remuneration>> {
+fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut]) -> R<Vec<Remuneration>> {
     let catalogues = ctx.lu.catalogues()?;
     eng.lignes
         .iter()

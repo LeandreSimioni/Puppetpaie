@@ -32,8 +32,8 @@
 #                   recalcule rien
 #     engagement    la saisie, ce qui entre dans le calcul de ses paies, la validation, le recalcul ; lit ce qui est parti ; ne fabrique
 #                   aucun document
-#     calcul        le calcul d'une paie, de ses entrées typées à ses chiffres, et les lois qu'une paie respecte ; sans la
-#                   bibliothèque du système : il n'ouvre rien
+#     calcul        le calcul d'une paie, de ses entrées typées à ses chiffres ; sans la bibliothèque du système : il
+#                   n'ouvre rien
 #     droit         barèmes datés, conventions, natures de contrat, règles ; lit tout à une date ; ne connaît pas
 #                   l'engagement
 #     disque        les fichiers, le verrou, ce que le système impose, le garde-fou réseau ; ni `droit` ni `calcul` ne le

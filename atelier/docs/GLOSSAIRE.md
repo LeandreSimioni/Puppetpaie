@@ -649,9 +649,6 @@ lisent au-dessus du type, dans le code.
 | ce qui entre dans le calcul d'une paie | `calcul::entrees::Entrees` | `calcul/src/entrees.rs` |
 | ligne de rémunération telle que le calcul la lit | `calcul::entrees::Remuneration` | `calcul/src/entrees.rs` |
 | chiffres d'une paie, que le calcul rend | `calcul::Chiffres` | `calcul/src/lib.rs` |
-| loi d'une paie | `calcul::lois::Loi` | `calcul/src/lois.rs` |
-| loi qu'une paie ne respecte pas | `calcul::lois::LoiFausse` | `calcul/src/lois.rs` |
-| ce que la vérification d'une paie dit | `engagement::lois::Verification` | `engagement/src/lois.rs` |
 | paie d'un mois importé | `engagement::importe::PaieImportee` | `engagement/src/importe.rs` |
 | paie du mois qu'un état lit | `engagement::etats::PaieDuMois` | `engagement/src/etats.rs` |
 | ce qu'un mois a versé et déclaré, que lit chaque état | `engagement::etats::VersesDuMois` | `engagement/src/etats.rs` |

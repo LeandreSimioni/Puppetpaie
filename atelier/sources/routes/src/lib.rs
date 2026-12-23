@@ -341,9 +341,6 @@ fn repondre(o: &Options, route: Route, rendu: R<Rendu>, journal_avant: u64) -> R
             journal_des_gestes::noter(r, route, issue);
         }
         let reponse = Reponse::du_geste(route, rendu, au_journal);
-        if let Some(r) = &racine {
-            lois_fausses_du_geste(r, route.nom());
-        }
         if let (Some(refus), Some(r)) = (reponse.refus(), &racine) {
             refus_a_sa_place(r, route.nom(), &refus.phrase);
         }
@@ -593,19 +590,6 @@ impl<'a> PhraseNotee<'a> {
         };
         if let Err(e) = compagnie::incidents::noter(racine, &note) {
             compagnie::diagnostic::noter_moteur(&format!("Une phrase mal placée ne se note pas au journal des incidents : {}", e.phrase));
-        }
-    }
-}
-
-/// UNE LOI DE LA PAIE QU'UN CALCUL DE LA ROUTE A TROUVEE FAUSSE (`engagement::lois::juger`) previent l'editeur : la loi, la
-/// cotisation et la sorte de paie, sans nom ni montant.
-fn lois_fausses_du_geste(racine: &Path, route: &str) {
-    let geste = socle::compteurs::du_dernier_geste();
-    for f in geste.lois_fausses() {
-        let resume = format!("Une loi de la paie est fausse : {}.", f.loi);
-        let note = compagnie::incidents::Note { nature: compagnie::incidents::LOGICIEL, resume: &resume, ou: "calcul/lois", quoi: f.loi, detail: f, trace: None, sans_contexte: false };
-        if let Err(e) = compagnie::incidents::noter(racine, &note) {
-            compagnie::diagnostic::noter_moteur(&format!("Une loi fausse de la route {} ne se note pas au journal des incidents : {}", route, e.phrase));
         }
     }
 }
