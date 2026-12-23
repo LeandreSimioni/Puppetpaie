@@ -265,15 +265,15 @@ fn la_paie_d_une_version_partie_reste_lisible_quand_la_suivante_change() {
         paies["paies"].as_array().unwrap().iter().find(|p| p["salarie"] == "FULLER").cloned().expect("la paie de FULLER")
     };
     let partie = novembre()["presente"]["paie"].clone();
-    let fuller: Value = saisie(&c, crate::outils::le_mois("2026-12"))["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FULLER").cloned().unwrap();
-    let id = socle::ecriture::en_valeur(&crate::outils::adresse(&c, crate::outils::le_mois("2026-12"), "FULLER", None));
-    let mut lignes = fuller["lignes"].clone();
-    lignes.as_array_mut().unwrap().push(json!({"rubrique": "repas", "quantite": {"unites": 1}, "taux": 15, "dates": ["2026-12-02"]}));
-    for taux in [None, Some(300)] {
-        if let Some(taux) = taux {
-            lignes[0]["taux"] = json!(taux);
+    for mois in ["2026-12", "2026-11"] {
+        let m = crate::outils::le_mois(mois);
+        let mut lignes = saisie(&c, m)["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FULLER").expect("sa carte")["lignes"].clone();
+        match mois {
+            "2026-12" => lignes.as_array_mut().unwrap().push(json!({"rubrique": "repas", "quantite": {"unites": 1}, "taux": 15, "dates": ["2026-12-02"]})),
+            _ => lignes[0]["taux"] = json!(300),
         }
-        let r = crate::outils::modifier(&c, "2026-12", &id, &json!({ "lignes": lignes }), true, None, jour);
+        let id = socle::ecriture::en_valeur(&crate::outils::adresse(&c, m, "FULLER", None));
+        let r = crate::outils::modifier(&c, mois, &id, &json!({ "lignes": lignes }), true, None, jour);
         assert!(r["ok"] == json!(true), "{}", r);
     }
     let apres = novembre();
