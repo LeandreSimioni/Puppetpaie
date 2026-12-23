@@ -13,3 +13,19 @@ fn le_code_032_n_accompagne_qu_une_inaptitude() {
     let refus = droit::permanents::code_52_permis(Some(droit::type_de_prime::TypeDePrime::PreavisPourInaptitude),Some(MotifDeRupture::LicenciementAutreMotif)).unwrap().expect("032 avec 020");
     assert!(refus.contains("CCH-29") && refus.contains("092"), "{}", refus);
 }
+
+/// LA RUPTURE DE L'APPRENTISSAGE PAR LEQUEL COMMENCE UN CDI N'EST PAS UN LICENCIEMENT : elle a ses propres motifs (cahier
+/// technique DSN, S21.G00.62.002, 036, 037 et 084), offerts tant que dure l'apprentissage, sans preavis ni indemnite de
+/// licenciement (C. trav. L6222-7 et L6222-18).
+#[test]
+fn rompre_l_apprentissage_d_un_cdi_n_est_pas_un_licenciement() {
+    use droit::natures::MotifDeRupture;
+    let natures = droit::natures::natures().unwrap();
+    let cdi = natures.iter().find(|n| n.cle == droit::natures::NatureDeContrat::Cdi).unwrap();
+    for motif in [MotifDeRupture::RuptureAnticipeeParLEmployeur, MotifDeRupture::RuptureAnticipeeParLeSalarie, MotifDeRupture::CommunAccord] {
+        let offert = |en_apprentissage| cdi.motifs_rupture(en_apprentissage).iter().any(|m| m.code == motif);
+        assert!(offert(true) && !offert(false), "{:?}", motif);
+        assert!(cdi.rompt_l_apprentissage(motif) && droit::permanents::sans_preavis(Some(motif)).unwrap(), "{:?}", motif);
+    }
+    assert!(!cdi.rompt_l_apprentissage(MotifDeRupture::LicenciementAutreMotif));
+}
