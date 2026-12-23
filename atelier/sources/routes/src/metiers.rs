@@ -430,8 +430,8 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
         let (coches, dans) = par_famille[&m.famille];
         let bloc = format!("{} · {} / {}", m.famille, coches, dans);
         let case = match conv {
-            true => CaseDeLaFiche::coche(m.code.clone(), m.libelle, m.code.to_string(), retenu),
-            false => { let aide = format!("{} — {}", m.code, conventions_dites(&m, &noms)?); CaseDeLaFiche::coche(m.code.clone(), m.libelle, aide, retenu) }.disant(vec!["Autre convention".to_string()]),
+            true => CaseDeLaFiche::coche(m.code.clone(), m.libelle, String::new(), retenu),
+            false => { let aide = conventions_dites(&m, &noms)?; CaseDeLaFiche::coche(m.code.clone(), m.libelle, aide, retenu) }.disant(vec!["Autre convention".to_string()]),
         };
         cases.push(case.dans_le_bloc(&bloc));
     }

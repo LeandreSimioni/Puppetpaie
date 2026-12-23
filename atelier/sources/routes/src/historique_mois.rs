@@ -1297,7 +1297,8 @@ fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::RetourOrganisme)
         Some(t) => t.to_string(),
         None => libelle.clone(),
     };
-    let nature_dit = format!("Nature {} : {}", nature, libelle);
+    // Le titre dit deja le libelle quand la piece n'a pas le sien.
+    let nature_dit = if titre_dit == libelle { format!("Nature {}", nature) } else { format!("Nature {} : {}", nature, libelle) };
     let quand = publication;
     Ok(RetourLu {
         titre: titre_dit.clone(),
