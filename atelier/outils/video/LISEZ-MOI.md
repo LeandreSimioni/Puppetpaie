@@ -2,8 +2,8 @@
 
 De courtes vidéos verticales (1080 × 1920) pour Instagram, faites des vrais écrans du logiciel publié.
 
-- `filmer.js` ouvre la démo de la dernière Release (compagnies fictives, rien ne part) : le mois de l'Hôtel de Bourgogne, avec ses
-  permanents, puis un engagement fait au Fil de Fer comme une personne. Il garde chaque écran, avec la place de ce qui s'y clique.
+- `filmer.js` ouvre la démo de la dernière Release (compagnies fictives, rien ne part) : le mois de l'Hôtel de Bourgogne et sa configuration, avec ses
+  permanents, les rubriques en gros plan, et un engagement fait au Fil de Fer comme une personne. Il garde chaque écran, avec la place de ce qui s'y clique.
 - `photographier-le-site.js` prend les pages de puppetpaie.fr telles qu'elles sont en ligne.
 - `films/<nom>.js` est un film : ses phrases, leur durée, et ce que la caméra et la souris font pendant chacune.
 - `film.html` est la scène, dans la charte du logiciel (page blanche, Arial, ses bleus et son trait), avec le logo animé.

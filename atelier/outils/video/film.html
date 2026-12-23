@@ -13,16 +13,20 @@ body{width:1080px;height:1920px;overflow:hidden;position:relative;background:#ff
 .titre{position:absolute;left:70px;right:70px;text-align:center;font-weight:700;font-size:100px;line-height:1.14;letter-spacing:-.025em;text-wrap:balance}
 .titre span{display:inline-block;white-space:nowrap}
 #vue{isolation:isolate;position:absolute;left:0;top:0;width:1080px;height:1440px;overflow:hidden;background:#fff}
-#vue img.ecran{position:absolute;left:0;top:0;transform-origin:0 0}
+#vue .ecran{position:absolute;left:0;top:0;transform-origin:0 0}
 #bas{position:absolute;left:0;right:0;top:1440px;bottom:0;background:#fff;border-top:3px solid var(--bord);z-index:5}
-#sous{position:absolute;left:50px;right:50px;top:34px;height:160px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:62px;line-height:1.2;letter-spacing:-.02em}
+#sous{position:absolute;left:50px;right:50px;top:26px;height:196px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:62px;line-height:1.2;letter-spacing:-.02em}
 #sous span{display:inline-block}
-#lieu{position:absolute;left:0;right:0;top:212px;text-align:center;font-size:28px;color:var(--discret)}
+#sous.trois{font-size:52px}
+#lieu{position:absolute;left:0;right:0;top:236px;text-align:center;font-size:28px;color:var(--discret)}
 #feuille{position:absolute;width:960px;left:60px;border:2px solid var(--bord);box-shadow:var(--ombre);border-radius:var(--rayon);transform-origin:50% 30%;z-index:4}
 #souris{position:absolute;width:76px;height:76px;z-index:9;filter:drop-shadow(0 4px 8px rgba(0,0,0,.3))}
 #rond{position:absolute;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;background:var(--action);z-index:8}
 #halo{position:absolute;border:6px solid var(--action);border-radius:var(--rayon);z-index:7}
 #cartes{position:absolute;left:0;top:0;width:1080px;height:1440px;background:#fff;z-index:4}
+#pile{position:absolute;inset:0 0 480px 0;z-index:4;visibility:hidden}
+.rub{position:absolute;left:540px;top:0;overflow:hidden;background:#fff;border:3px solid var(--bord);border-radius:var(--rayon);box-shadow:0 10px 50px rgba(29,29,27,.22)}
+.rub:last-child{border:6px solid var(--action)}
 .carte{position:absolute;left:60px;width:960px;height:400px;background:#fff;border:3px solid var(--bord);border-left:12px solid var(--succes);border-radius:var(--rayon);padding:56px 60px}
 .carte b{display:block;font-size:140px;line-height:1;letter-spacing:-.03em}
 .carte p{font-size:46px;line-height:1.25;margin-top:26px;text-wrap:balance}
@@ -30,10 +34,11 @@ body{width:1080px;height:1920px;overflow:hidden;position:relative;background:#ff
 #adresse{position:absolute;left:0;right:0;text-align:center;font-weight:700;font-size:78px;line-height:1;letter-spacing:-.02em;color:var(--action)}
 #essai{position:absolute;left:0;right:0;text-align:center;font-size:44px;line-height:1.35;color:var(--discret)}
 </style></head><body>
-<div class="plan" id="blanc"><div class="titre" id="accroche" style="top:430px"></div><div class="titre" id="presente" style="top:1130px;font-size:58px;letter-spacing:-.015em"></div></div>
+<div class="plan" id="blanc"><div class="titre" id="accroche" style="top:430px"></div><div class="titre" id="cadeau" style="top:430px"></div><div class="titre" id="presente" style="top:1130px;font-size:58px;letter-spacing:-.015em"></div></div>
 <div class="plan" id="fond">
   <div id="vue"><div id="halo"></div><div id="rond"></div>
     <svg id="souris" viewBox="0 0 24 24"><path d="M5 2.5v16.6l4.3-4 2.7 6.2 3-1.3-2.7-6.1h5.9z" fill="#1d1d1b" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+  <div id="pile"></div>
   <div id="cartes"><div class="carte" id="c1" style="top:290px"><b>3090</b><p>Entreprises du secteur privé du spectacle vivant</p></div>
     <div class="carte" id="c2" style="top:750px"><b>1285</b><p>Entreprises artistiques et culturelles</p></div></div>
   <img id="feuille" src="/image/bulletin.jpg">
@@ -50,7 +55,7 @@ const doux = (x) => { x = borne(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow
 const sort = (x) => 1 - Math.pow(1 - borne(x), 4);
 const rebond = (x) => { x = borne(x); return 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2); };
 const mel = (a, b, k) => a + (b - a) * k;
-let F, E, traits, dit, ecrans = {};
+let F, E, traits, dit, ecrans = {}, rubs = [];
 // Les mots d'un titre arrivent l'un après l'autre.
 function mots(el, texte) { el.innerHTML = ""; texte.split(" ").forEach((m, i, a) => { const s = document.createElement("span"); s.textContent = m; el.append(s); if (i < a.length - 1) el.append(" "); }); }
 function poserMots(el, t, pas = .11) { [...el.querySelectorAll("span")].forEach((s, i) => { const k = sort((t - i * pas) / .55); s.style.opacity = k; s.style.transform = `translateY(${(1 - k) * 46}px)`; }); }
@@ -60,8 +65,20 @@ window.preparer = async (film, etats, logo) => {
   F = film; E = etats;
   $("logo").innerHTML = logo;
   for (const c of ["c1", "c2"]) $(c).insertAdjacentHTML("beforeend", `<svg viewBox="0 0 24 24">${COCHE}</svg>`);
-  mots($("accroche"), F.accroche); mots($("presente"), F.presente); mots($("gratuit"), F.gratuit);
-  for (const n of new Set(F.ecrans.map((e) => e.etat))) { const i = new Image(); i.className = "ecran"; i.src = `/image/${n}.jpg`; [i.style.width, i.style.height] = F.tailles(n).map((v) => v + "px"); await i.decode(); $("vue").prepend(i); ecrans[n] = i; }
+  mots($("accroche"), F.accroche); mots($("cadeau"), F.cadeau); mots($("presente"), F.presente); mots($("gratuit"), F.gratuit);
+  // Une image de la page, à sa place, en points de la page ; une page longue est faite de tranches.
+  const image = async (nom, [x, y, l, h]) => { const i = new Image(); i.src = `/image/${nom}.jpg`; Object.assign(i.style, { position: "absolute", left: x + "px", top: y + "px", width: l + "px", height: h + "px" }); await i.decode(); return i; };
+  for (const n of new Set(F.ecrans.map((e) => e.etat))) {
+    const d = document.createElement("div"), [l, h] = F.tailles(n), tr = (E.etats[n] || {}).tranches; d.className = "ecran"; d.style.width = l + "px"; d.style.height = h + "px";
+    if (tr) for (let i = 0; i < tr.length; i++) d.append(await image(`${n}-${i}`, [0, tr[i], l, Math.min(E.hauteur, h - tr[i])])); else d.append(await image(n, [0, 0, l, h]));
+    $("vue").prepend(d); ecrans[n] = d;
+  }
+  // Une rubrique : sa case telle que le logiciel la dessine, découpée dans la ligne.
+  const [bx, by] = F.pile.bande;
+  for (let i = 0; i < F.pile.choix.length; i++) {
+    const [x, y, l, h] = F.pile.choix[i].r, G = (i === F.pile.choix.length - 1 ? 1050 : 1000) / l, d = document.createElement("div"); d.className = "rub"; d.style.width = l * G + "px"; d.style.height = h * G + "px";
+    d.append(await image("rubrique-" + i, [(bx - x) * G - 3, (by - y) * G - 3, F.pile.bande[2] * G, F.pile.bande[3] * G])); $("pile").append(d); rubs.push(d);
+  }
   await $("feuille").decode(); 
   traits = document.getAnimations(); traits.forEach((a) => a.pause());
 };
@@ -83,14 +100,15 @@ window.rendre = (t) => {
   const { T } = F;
   // Le logo : la cane va chercher ses canetons, puis les lettres tombent ; il revient à la fin.
   const enFin = t >= T.fin;
-  const tl = enFin ? 9100 : borne((t - .1) / (T.logoPret - .1)) * 9100;
+  const tl = enFin ? 9100 : borne((t - T.cadeau - .1) / (T.logoPret - T.cadeau - .1)) * 9100;
   traits.forEach((a) => { a.currentTime = tl; });
   const l = $("logo"), kb = doux((t - T.entree) / .7), plonge = mel(1, 5, kb);
   l.style.top = (enFin ? 790 : 830) + "px";
   const kl = enFin ? sort((t - T.fin - .5) / .6) : 1 - borne(kb * 1.6 - .2);
   l.style.opacity = kl; l.style.transform = enFin ? `scale(${mel(.92, 1, kl)})` : `scale(${plonge})`;
-  l.style.visibility = !enFin && t >= T.entree + .7 ? "hidden" : "visible";
-  poserMots($("accroche"), t + .2, .1);
+  l.style.visibility = !enFin && (t < T.cadeau || t >= T.entree + .7) ? "hidden" : "visible";
+  poserMots($("accroche"), t + .2, .1); poserMots($("cadeau"), t - T.cadeau - .25, .1);
+  const ka = doux((t - T.cadeau) / .3); $("accroche").style.opacity = 1 - ka; $("accroche").style.transform = `translateY(${-60 * ka}px)`;
   poserMots($("presente"), t - T.presente, .08);
   // On entre dans le logiciel par son logo ; à la fin, on en ressort.
   const kf = doux((t - T.fin) / .5);
@@ -132,6 +150,18 @@ window.rendre = (t) => {
     }
     i.style.transform = `translate(${(540 - c.x * c.z - ox) * f + ox}px,${(720 - c.y * c.z - oy) * f + oy}px) scale(${c.z * f})`;
   }
+  // La pile des rubriques : chacune claque devant, les précédentes restent dessous.
+  const P = F.pile, sortie = doux((t - P.fin) / .4), rang0 = P.choix.reduce((n, c) => n + sort((t - c.t) / .13), 0) - 1;
+  $("pile").style.visibility = t >= P.choix[0].t && sortie < 1 ? "visible" : "hidden";
+  $("pile").style.background = `rgba(255,255,255,${.97 * borne((t - P.choix[0].t) / .25)})`; $("pile").style.opacity = 1 - sortie;
+  rubs.forEach((e, i) => {
+    const v = (t - P.choix[i].t) / .13; e.style.visibility = v > 0 && $("pile").style.visibility === "visible" ? "visible" : "hidden"; if (v <= 0) return;
+    // Le même endroit, mais jamais tout à fait : un décalage et un angle à chacune ; celles du dessous s'éloignent à peine.
+    const fond = Math.max(0, rang0 - i), z = mel(.86, 1, Math.pow(.9, fond)), k = sort(v), derniere = i === rubs.length - 1;
+    const dx = derniere ? 0 : Math.sin(i * 2.4) * 46, dy = derniere ? 0 : Math.sin(i * 4.1 + .6) * 190, angle = derniere ? -2 : Math.sin(i * 1.9 + 1) * 7;
+    e.style.zIndex = i + 1; e.style.opacity = borne(v * 3);
+    e.style.transform = `translate(-50%,-50%) translate(${dx}px,${720 + dy}px) rotate(${angle * mel(2.2, 1, k)}deg) scale(${z * mel(1.6, 1, k)})`;
+  });
   // La souris et ses clics.
   const s = suivre(F.souris, t, ["x", "y"]);
   // Le geste d'une main : un léger arc entre deux points.
@@ -154,7 +184,7 @@ window.rendre = (t) => {
   const so = $("sous");
   if (!st) so.style.opacity = 0; else {
     // Mot à mot, au pas de la voix.
-    if (dit !== st) { dit = st; so.firstChild.innerHTML = st.texte.split("\n").map((l) => l.split(" ").map((m) => `<span>${m}</span>`).join(" ")).join("<br>"); }
+    if (dit !== st) { dit = st; so.className = st.texte.split("\n").length > 2 ? "trois" : ""; so.firstChild.innerHTML = st.texte.split("\n").map((l) => l.split(" ").map((m) => `<span>${m}</span>`).join(" ")).join("<br>"); }
     so.style.opacity = 1; const w = [...so.querySelectorAll("span")], pas = Math.min(.2, (st.f - st.t) * .5 / w.length);
     w.forEach((e, i) => { const q = (t - st.t - i * pas) / .32; e.style.opacity = borne(q * 2); e.style.transform = `translateY(${(1 - rebond(q)) * 30}px) scale(${mel(.7, 1, rebond(q))})`; });
   }

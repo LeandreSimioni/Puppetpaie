@@ -1,16 +1,18 @@
-/* LE FILM DE BASE : « Et si faire ses paies devenait gratuit ? ».
+/* LE FILM DE BASE : « En 2027, faire des paies devient gratuit ! » (le texte est de Léandre).
  * Chaque phrase dit sa durée en secondes ; avec une voix, on donne la durée dite et le reste suit. */
 "use strict";
 const PHRASES = {
-  accroche: { texte: "Et si faire ses paies devenait gratuit ?", duree: 3.4 },
-  presente: { texte: "PuppetPaie, le logiciel de paie du spectacle.", duree: 3.2 },
+  accroche: { texte: "En 2027, faire des paies devient gratuit !", duree: 3.6 },
+  cadeau: { texte: "Nous avons un cadeau pour vous 😉", duree: 3 },
+  presente: { texte: "PuppetPaie !", duree: 2.6 },
   choisir: { texte: "On choisit la personne,\nle spectacle, les jours.", duree: 8 },
   cachet: { texte: "On tape le cachet.\nLe net est là, tout de suite.", duree: 5.4 },
-  verifie: { texte: "Chaque taux est vérifié\ndans les textes.", duree: 4.4 },
-  lire: { texte: "Un clic, et on lit la source.", duree: 5 },
+  verifie: { texte: "Chaque taux est vérifié\ndans les textes.", duree: 7 },
+  rubriques: { texte: "Toutes les rubriques sont là :\ndéfraiement, nuitée, repas…", duree: 9 },
   conventions: { texte: "Deux conventions collectives,\nprises en entier.", duree: 3.8 },
-  valider: { texte: "On valide : DPAE, contrat,\nbulletin et DSN suivent.", duree: 6.4 },
-  equipe: { texte: "Permanents et intermittents,\ndans le même mois.", duree: 4.8 },
+  valider: { texte: "On valide, et les étapes\nsont toutes indiquées\nsur le tableau de bord.", duree: 6 },
+  documents: { texte: "DPAE, contrat, bulletin\net DSN suivent.", duree: 4.4 },
+  equipe: { texte: "Permanents et intermittents :\nil n'y a aucune limite.", duree: 9 },
   fin: { texte: "Gratuit. Et libre.", duree: 4.2 },
 };
 
@@ -48,44 +50,68 @@ module.exports = function film(etats, site, durees = {}) {
   { const m = mil(E.net.net); cadrer(a("cachet", .46), m.x + 30, m.y, 4.4, .7); }
   const halos = [{ t: a("cachet", .66), d: D.cachet * .33, r: E.net.net }];
 
+  // La source d'un taux : la bulle d'aide, puis l'article de la convention.
   cadrer(a("verifie", 0), 300, 690, 2.5, .7);
-  cliquer(a("verifie", .3), E.net.aide, "aide", .5);
-  cadrer(a("verifie", .36), 400, 850, 1.3, .8);
-  cadrer(a("lire", 0), 240, 780, 2.5, .6);
-  cliquer(a("lire", .24), E.aide.lire, "convention", .5);
+  cliquer(a("verifie", .17), E.net.aide, "aide");
+  cadrer(a("verifie", .2), 400, 850, 1.5, .7);
+  cadrer(a("verifie", .38), 240, 780, 2.5, .6);
+  cliquer(a("verifie", .52), E.aide.lire, "convention");
   const p = E.convention.passage;
-  camera.push({ t: a("lire", .24) + .09, d: .001, x: 400, y: 400, z: 1.225 });
-  cadrer(a("lire", .4), p[0] + p[2] / 2, p[1] + 190, 2.25, 1);
+  camera.push({ t: a("verifie", .52) + .09, d: .001, x: 400, y: 400, z: 1.35 });
+  cadrer(a("verifie", .64), p[0] + p[2] / 2, p[1] + 190, 2.25, 1);
+
+  // Les rubriques claquent l'une devant l'autre et s'entassent : trois posées, puis de plus en plus vite, jusqu'à la plus rare.
+  const sauter = (quand, etat, x, y, z) => { ecrans.push({ t: quand, etat }); camera.push({ t: quand, d: .001, x, y, z }); };
+  const R = E.rubriques, yr = mil(E["ligne-neuve"].rubrique).y;
+  sauter(a("rubriques", 0), "lignes", 300, yr - 40, 2);
+  souris.push({ t: a("rubriques", 0), d: .001, x: 330, y: yr + 120 });
+  cliquer(a("rubriques", .09), E.lignes.ligne, "ligne-neuve");
+  cadrer(a("rubriques", .1), 270, yr, 2.35, .7);
+  const claques = [.23, .32, .41].map((k) => a("rubriques", k));
+  let q = a("rubriques", .49);
+  for (let i = 3; i < R.choix.length; i++) { claques.push(q); q += Math.max(.13, .34 * Math.pow(.87, i - 3)); }
+  const cible = mil(E["ligne-neuve"].rubrique);
+  souris.push({ t: claques[0] - .65, d: .5, x: cible.x, y: cible.y }); clics.push(claques[0] - .08);
+  const pile = { fin: A.conventions, bande: R.bande, choix: R.choix.map((c, i) => ({ t: claques[i], r: c.r })) };
 
   ecrans.push({ t: a("conventions", .5), etat: "net" });
   camera.push({ t: a("conventions", .5), d: .001, x: 480, y: 740, z: 1.4 });
   souris.push({ t: a("conventions", .5), d: .001, x: 420, y: 960 });
   cadrer(a("valider", .02), 600, 800, 2.3, .65);
-  cliquer(a("valider", .17), E.net.valider, "valide", .5);
-  cadrer(a("valider", .2), 400, 660, 1.35, .6);
-  ecrans.push({ t: a("valider", .4), etat: "etapes" });
-  cadrer(a("valider", .36), 330, 1200, 1.6, .7);
+  cliquer(a("valider", .22), E.net.valider, "valide");
+  cadrer(a("valider", .26), 400, 660, 1.35, .6);
+  ecrans.push({ t: a("valider", .52), etat: "etapes" });
+  cadrer(a("valider", .5), 400, 1180, 1.3, .7);
   // Les étapes s'éclairent l'une après l'autre.
-  ["DPAE", "Contrats", "DSN", "Documents"].forEach((k, i) => halos.push({ t: a("valider", .46) + i * .34, d: .34, r: E.etapes[k] }));
+  ["DPAE", "Contrats", "DSN", "Documents"].forEach((k, i) => halos.push({ t: a("valider", .68) + i * .4, d: .4, r: E.etapes[k] }));
 
   // Les permanents, puis les intermittents, sur le même écran.
-  const sauter = (quand, etat, x, y, z) => { ecrans.push({ t: quand, etat }); camera.push({ t: quand, d: .001, x, y, z }); };
   const autour = (r, s) => [r[0], r[1], r[2], s[1] + s[3] - r[1]];
   sauter(a("equipe", .02), "equipe", 400, 420, 1.3);
-  cadrer(a("equipe", .06), 270, 440, 1.95, .8);
-  cadrer(a("equipe", .5), 270, 760, 1.6, .9);
-  halos.push({ t: a("equipe", .16), d: D.equipe * .34, r: autour(E.equipe.cdi1, E.equipe.cdi2) }, { t: a("equipe", .56), d: D.equipe * .43, r: autour(E.equipe.cachet1, E.equipe.cachet2) });
-
-  const T = { logoPret: A.presente + 1.1, presente: A.presente + .7, entree: A.choisir - .45, conventions: A.conventions, valider: A.valider, feuille: a("valider", .68), equipe: A.equipe, fin: A.fin };
-  const sous = Object.entries(PHRASES).filter(([k]) => !["accroche", "presente", "fin"].includes(k)).map(([k, q]) => ({ t: A[k] + .05, f: A[k] + D[k], texte: q.texte }));
+  cadrer(a("equipe", .04), 270, 440, 1.95, .8);
+  cadrer(a("equipe", .22), 270, 760, 1.6, .9);
+  halos.push({ t: a("equipe", .08), d: D.equipe * .14, r: autour(E.equipe.cdi1, E.equipe.cdi2) }, { t: a("equipe", .27), d: D.equipe * .12, r: autour(E.equipe.cachet1, E.equipe.cachet2) });
+  // Le dernier geste : dans la configuration, la case des cinquante salariés.
+  cadrer(a("equipe", .39), 270, 300, 1.8, .6);
+  souris.push({ t: a("equipe", .38), d: .001, x: 330, y: 520 });
+  cliquer(a("equipe", .49), E.equipe.onglet, "config", .7);
+  const cc = mil(E.config.coche);
+  camera.push({ t: a("equipe", .49) + .09, d: .001, x: 400, y: 540, z: 1.35 });
+  cadrer(a("equipe", .57), 400, cc.y, 1.35, 1.2);
+  cadrer(a("equipe", .74), 230, cc.y, 2.7, .7);
+  souris.push({ t: a("equipe", .7), d: .001, x: 330, y: cc.y + 130 });
+  cliquer(a("equipe", .87), E.config.coche, "config-coche", .8);
+  souris.push({ t: a("equipe", .91), d: .5, x: 150, y: cc.y + 75 });
+  const T = { logoPret: A.presente + .3, cadeau: A.cadeau, presente: A.presente + .5, entree: A.choisir - .45, conventions: A.conventions, valider: A.valider, feuille: a("documents", .12), equipe: A.equipe, fin: A.fin };
+  const sous = Object.entries(PHRASES).filter(([k]) => !["accroche", "cadeau", "presente", "fin"].includes(k)).map(([k, q]) => ({ t: A[k] + .05, f: A[k] + D[k], texte: q.texte }));
   sous[0].t += .15;
   return {
-    duree: t, T, ecrans: ecrans.sort((x, y) => x.t - y.t), camera, souris, clics, halos,
+    duree: t, T, ecrans: ecrans.sort((x, y) => x.t - y.t), camera, souris, clics, halos, pile, claques,
     // Les écrans qui sont un autre lieu : on y plonge.
-    plongees: ["convention", "etapes", "equipe"],
+    plongees: ["convention", "etapes", "equipe", "config"],
     frappes, sous,
-    sansSouris: [[a("lire", .3), a("conventions", .6)], [a("valider", .36), 1e9]],
-    accroche: PHRASES.accroche.texte, presente: "Le logiciel de paie du spectacle.", gratuit: PHRASES.fin.texte,
+    sansSouris: [[a("verifie", .52) + .2, a("rubriques", 0)], [a("rubriques", .24), a("conventions", .6)], [a("valider", .45), a("equipe", .4)], [a("equipe", .49) + .2, a("equipe", .76)]],
+    accroche: PHRASES.accroche.texte, cadeau: PHRASES.cadeau.texte, presente: "Le logiciel de paie du spectacle.", gratuit: PHRASES.fin.texte,
     phrases: Object.entries(PHRASES).map(([k, q]) => ({ nom: k, texte: q.texte, t: A[k], duree: D[k] })),
   };
 };

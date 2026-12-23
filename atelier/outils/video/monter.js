@@ -28,6 +28,7 @@ function bruits(fichier) {
   let g = 7; const hasard = () => { g = (g * 16807) % 2147483647; return g / 1073741823.5 - 1; };
   const coup = (t, f, force, tenue) => { const d = Math.round(t * F); for (let i = 0; i < tenue * F * 6 && d + i < n; i++) { const x = i / F; s[d + i] += force * Math.exp(-x / tenue) * (.65 * Math.sin(2 * Math.PI * f * x) + .35 * hasard()); } };
   for (const t of film.clics) { coup(t, 1500, .22, .006); coup(t + .07, 2100, .12, .005); }
+  for (const t of film.claques) { coup(t, 380, .34, .012); coup(t + .01, 2600, .16, .005); }
   for (const t of film.frappes) coup(t, 900, .2, .009);
   const b = Buffer.alloc(44 + n * 2);
   b.write("RIFF", 0); b.writeUInt32LE(36 + n * 2, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
@@ -51,8 +52,8 @@ const horaire = (t) => new Date(Math.round(t * 1000)).toISOString().slice(11, 23
     await p.goto(`http://127.0.0.1:${serveur.address().port}/`);
     // La taille et le nom d'une page : un écran du logiciel, ou une page du site.
     await p.evaluate(([f, e, s, l]) => {
-      f.tailles = (n) => n.startsWith("site-") ? [s.largeur, s.site[n.slice(5)].hauteur] : [e.largeur, e.hauteur];
-      f.lieu = (n) => n.startsWith("site-") ? "puppetpaie.fr" : (n === "equipe" ? "Compagnie de l'Hôtel de Bourgogne" : "Compagnie du Fil de Fer") + " · compagnie fictive";
+      f.tailles = (n) => n.startsWith("site-") ? [s.largeur, s.site[n.slice(5)].hauteur] : [e.largeur, e.etats[n].hauteur || e.hauteur];
+      f.lieu = (n) => n.startsWith("site-") ? "puppetpaie.fr" : (n === "equipe" || n.startsWith("config") ? "Compagnie de l'Hôtel de Bourgogne" : "Compagnie du Fil de Fer") + " · compagnie fictive";
       return preparer(f, e, l);
     }, [film, etats, site, lireInterface("logo-anime.svg")]);
     return p;
@@ -78,5 +79,5 @@ const horaire = (t) => new Date(Math.round(t * 1000)).toISOString().slice(11, 23
     fs.writeFileSync(SORTIE.replace(/\.\w+$/, ".srt"), film.phrases.map((q, i) => `${i + 1}\n${horaire(q.t)} --> ${horaire(q.t + q.duree)}\n${q.texte}\n`).join("\n"));
   }
   await nav.close(); serveur.close();
-  process.stdout.write(film.phrases.map((q) => `${q.t.toFixed(1)} s  ${q.texte.replace("\n", " ")}`).join("\n") + `\n${film.duree.toFixed(1)} s en tout\n`);
+  process.stdout.write(film.phrases.map((q) => `${q.t.toFixed(1)} s  ${q.texte.replaceAll("\n", " ")}`).join("\n") + `\n${film.duree.toFixed(1)} s en tout\n`);
 })().catch((e) => { process.stderr.write(String(e.stack || e) + "\n"); process.exit(1); });

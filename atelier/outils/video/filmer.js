@@ -18,6 +18,11 @@ const DEPOT = path.join(__dirname, "..", "..", "..");
 const SITE = path.join(DEPOT, "atelier", "site");
 const SORTES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml" };
 const LARGEUR = 800, HAUTEUR = 1500;
+// Les rubriques que la vidéo fait défiler sur la ligne ; la dernière est celle où l'on s'arrête.
+const RUBRIQUES = ["Défraiement au forfait", "Nuitée", "Repas", "Petit déjeuner", "Indemnité kilométrique", "Heures de nuit", "Prime",
+  "Indemnité vestimentaire", "Journée à l'étranger", "Partie soliste", "Indemnité d'astreinte", "Indemnité de bleu", "Feu parlé", "Feu habillé",
+  "Prime de swing", "Prime de capitaine remplaçant(e)", "Dépassement du temps d'un service", "Intéressement à la recette",
+  "Forfait mobilités durables", "Feu de participation au jeu", "Indemnité de chausson", "Indemnité de transport d'instruments volumineux"];
 
 (async () => {
   fs.mkdirSync(IMAGES, { recursive: true });
@@ -34,8 +39,8 @@ const LARGEUR = 800, HAUTEUR = 1500;
   });
   await new Promise((ok) => serveur.listen(0, "127.0.0.1", ok));
   const nav = await chromium.launch({ args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", "--no-proxy-server"] });
-  const ouvrir = async (compagnie) => {
-    const ctx = await nav.newContext({ viewport: { width: LARGEUR, height: HAUTEUR }, deviceScaleFactor: 3, locale: "fr-FR", timezoneId: "Europe/Paris" });
+  const ouvrir = async (compagnie, echelle) => {
+    const ctx = await nav.newContext({ viewport: { width: LARGEUR, height: HAUTEUR }, deviceScaleFactor: echelle, locale: "fr-FR", timezoneId: "Europe/Paris" });
     const p = await ctx.newPage();
     p.setDefaultTimeout(60000);
     await p.goto(`http://127.0.0.1:${serveur.address().port}/demo/`);
@@ -47,25 +52,49 @@ const LARGEUR = 800, HAUTEUR = 1500;
     p.setDefaultTimeout(8000);
     return p;
   };
-  // L'Hôtel de Bourgogne : ses permanents et ses intermittents, dans le même mois.
-  let page = await ouvrir("Bourgogne");
-  const jeu = () => page.mainFrame().childFrames()[0];
   const etats = {}, textes = {};
-  // Un état : son image, et le rectangle de chaque chose qu'on y montrera, en points de la page.
-  const etat = async (nom, reperes = {}) => {
-    await page.mouse.move(LARGEUR - 2, HAUTEUR - 2);
-    await page.waitForTimeout(350);
-    await page.screenshot({ path: path.join(IMAGES, nom + ".jpg"), type: "jpeg", quality: 95 });
-    const r = {};
-    for (const [k, l] of Object.entries(reperes)) { const b = await l.boundingBox(); r[k] = [b.x, b.y, b.width, b.height].map(Math.round); }
-    etats[nom] = r;
-    process.stderr.write("— " + nom + " " + JSON.stringify(r) + "\n");
+  // Une compagnie ouverte : sa page, son écran, et `etat`, qui garde l'image et le rectangle de chaque chose qu'on y
+  // montrera, en points de la page.
+  const compagnie = async (nom, echelle = 3) => {
+    const page = await ouvrir(nom, echelle), jeu = () => page.mainFrame().childFrames()[0];
+    const photo = (f, clip) => page.screenshot({ path: path.join(IMAGES, f + ".jpg"), type: "jpeg", quality: 95, clip });
+    const places = async (reperes) => {
+      const p = {};
+      for (const [k, l] of Object.entries(reperes)) { const b = await l.boundingBox(); p[k] = [b.x, b.y, b.width, b.height].map(Math.round); }
+      return p;
+    };
+    const etat = async (n, reperes = {}) => {
+      await page.mouse.move(LARGEUR - 2, HAUTEUR - 2);
+      await page.waitForTimeout(350);
+      await photo(n);
+      etats[n] = await places(reperes);
+      process.stderr.write("— " + n + " " + JSON.stringify(etats[n]) + "\n");
+    };
+    return { page, jeu, etat, photo, places };
   };
-  try {
-    const cartes = jeu().locator(".e-resume");
-    await etat("equipe", { cdi1: cartes.nth(0), cdi2: cartes.nth(1), cachet1: cartes.nth(2), cachet2: cartes.nth(6) });
-    await page.close();
-    page = await ouvrir("Fil de Fer");
+  // L'Hôtel de Bourgogne : ses permanents et ses intermittents, dans le même mois ; puis la case des 50 salariés.
+  const bourgogne = async () => {
+    const { page, jeu, etat, photo, places } = await compagnie("Bourgogne");
+    const c = jeu(), cartes = c.locator(".e-resume"), onglet = c.getByText("Configuration", { exact: true }).first();
+    await etat("equipe", { cdi1: cartes.nth(0), cdi2: cartes.nth(1), cachet1: cartes.nth(2), cachet2: cartes.nth(6), onglet });
+    await onglet.click(); await c.getByText("Vos salariés", { exact: true }).first().waitFor(); await page.waitForTimeout(1200);
+    // La page entière : la fenêtre prend sa hauteur, et l'image se garde en tranches.
+    const seuil = c.locator('[data-cle="cinquante_salaries_et_plus"]').first(), coche = seuil.locator('input[type="checkbox"]');
+    const longue = Math.ceil((await seuil.boundingBox()).y + 900);
+    await page.setViewportSize({ width: LARGEUR, height: longue }); await page.waitForTimeout(900);
+    const entiere = async (nom) => {
+      await page.mouse.move(LARGEUR - 2, 2); await page.waitForTimeout(350);
+      const tranches = [];
+      for (let y = 0; y < longue; y += HAUTEUR) { await photo(nom + "-" + tranches.length, { x: 0, y, width: LARGEUR, height: Math.min(HAUTEUR, longue - y) }); tranches.push(y); }
+      etats[nom] = { hauteur: longue, tranches, ...await places({ seuil, coche }) };
+      process.stderr.write("— " + nom + " " + JSON.stringify(etats[nom]) + "\n");
+    };
+    await entiere("config");
+    await coche.click(); await page.waitForTimeout(1500);
+    await entiere("config-coche");
+  };
+  const filDeFer = async () => {
+    const { page, jeu, etat, photo, places } = await compagnie("Fil de Fer");
     const c = jeu();
     const plus = c.getByRole("button", { name: "+ un engagement" });
     const liste = (cle) => c.locator(`[data-cle="${cle}"] .liste-tape`).last();
@@ -108,6 +137,14 @@ const LARGEUR = 800, HAUTEUR = 1500;
     await etat("aide", { lire });
     const adresse = await lire.getAttribute("href");
     await aide.click(); await page.waitForTimeout(500);
+    // Les rubriques : une ligne neuve ouvre la liste, on y tape un mot. La ligne se retire ensuite.
+    const ligne = c.getByText("+ une ligne", { exact: true }).last();
+    await etat("lignes", { ligne });
+    await ligne.click(); await page.waitForTimeout(700);
+    const rubrique = c.locator(".ligne-paie .liste-tape").last();
+    await etat("ligne-neuve", { rubrique });
+    await c.locator(".ligne-paie").last().locator("button", { hasText: "×" }).first().click().catch(() => c.locator(".ligne-paie").last().locator('button[title*="etirer"]').first().click());
+    await valider.waitFor(); await page.waitForTimeout(1500);
     await valider.click(); await c.locator(".e-resume", { hasText: "DELMAS" }).waitFor(); await page.waitForTimeout(1200);
     await etat("valide", { carte: c.locator(".e-resume", { hasText: "DELMAS" }), dpae: c.locator(".kase", { hasText: "à déposer" }).first() });
 
@@ -138,6 +175,28 @@ const LARGEUR = 800, HAUTEUR = 1500;
     // La page de la convention, que le lien « lire dans la convention » ouvre.
     await c.evaluate((a) => { location.href = a; }, adresse); await page.waitForTimeout(5000);
     await etat("convention", { passage: jeu().locator("mark, .surligne, .passage").first() });
+  };
+  // Les rubriques en gros plan : la case de chacune, sur un engagement ouvert à part, prise plus fin.
+  const rubriques = async () => {
+    const { page, jeu, photo, places } = await compagnie("Fil de Fer", 5), c = jeu();
+    const liste = (cle) => c.locator(`[data-cle="${cle}"] .liste-tape`).last(), rang = (t) => c.locator(".liste-ouverte .liste-rang", { hasText: t }).first();
+    await c.getByRole("button", { name: "+ un engagement" }).click();
+    await liste("salarie").click(); await rang("DELMAS").click(); await c.locator("button.jours-coches").last().waitFor();
+    await liste("spectacle").click(); await rang("Le Grand Fil").click(); await page.waitForTimeout(1500);
+    const rubrique = c.locator(".ligne-paie .liste-tape").last();
+    const bande = [0, Math.round((await rubrique.boundingBox()).y) - 12, LARGEUR, 66], choix = [];
+    for (const n of RUBRIQUES) {
+      await rubrique.click(); await rubrique.fill(n);
+      await c.locator(".liste-ouverte .liste-rang").filter({ hasText: new RegExp("^" + n.replace(/[()]/g, "\\$&") + "$") }).first().click();
+      await page.mouse.move(LARGEUR - 2, HAUTEUR - 2); await page.waitForTimeout(450);
+      const p = await places({ rubrique });
+      await photo("rubrique-" + choix.length, { x: bande[0], y: bande[1], width: bande[2], height: bande[3] }); choix.push({ nom: n, r: p.rubrique });
+    }
+    etats.rubriques = { bande, choix };
+    process.stderr.write("— rubriques " + choix.length + "\n");
+  };
+  try {
+    await Promise.all([bourgogne(), filDeFer(), rubriques()]);
   } finally {
     fs.writeFileSync(path.join(IMAGES, "etats.json"), JSON.stringify({ largeur: LARGEUR, hauteur: HAUTEUR, etats, textes }, null, 1));
     await nav.close(); serveur.close();
