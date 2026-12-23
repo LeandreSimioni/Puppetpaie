@@ -1056,6 +1056,17 @@ impl Mention {
     }
 }
 
+/// Ce qu'une ligne dit d'un de ses jours (`LignePaie::du_jour`).
+#[derive(Debug, PartialEq)]
+pub(crate) struct JourPaye<'a> {
+    pub(crate) rubrique: &'a droit::catalogue::CodeDeRubrique,
+    pub(crate) taux: Option<Option<MontantUnitaire>>,
+    lieu: Option<&'a str>,
+    quantite: Option<QuantiteDeLigne>,
+    heures: Option<HeuresParUnite>,
+    date: &'a DateDeLigne,
+}
+
 /// UNE LIGNE DE PAIE, sa forme dite (`forme`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "forme", rename_all = "snake_case", deny_unknown_fields)]
@@ -2497,6 +2508,19 @@ impl LignePaie {
     /// Ses jours du mois.
     pub fn jours(&self) -> Vec<Jour> {
         self.dates().iter().map(DateDeLigne::jour).collect()
+    }
+
+    /// CE QUE LA LIGNE DIT DU JOUR `j` (ses dates, puis son planning) : de quoi savoir si deux versions le paient pareil.
+    /// `None` : elle n'a pas ce jour.
+    pub(crate) fn du_jour(&self, j: Jour) -> Option<JourPaye<'_>> {
+        let rang = self.dates().iter().position(|d| d.jour() == j);
+        let date = self.dates().iter().chain(self.planning()).find(|d| d.jour() == j)?;
+        let quantites = self.quantite_dite().map(|q| quantites_de_ses_jours(q, self.dates()));
+        let heures = match self {
+            LignePaie::UnitesEtHeures(l) => l.heures_ecrites(),
+            _ => None,
+        };
+        Some(JourPaye { rubrique: self.rubrique(), taux: self.taux_saisi(), lieu: self.lieu(), quantite: rang.zip(quantites).and_then(|(i, q)| q[i]), heures, date })
     }
 
     /// Le premier jour de la ligne (ses dates, puis son planning) ; `None` : elle n'en a pas.

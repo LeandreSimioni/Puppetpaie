@@ -668,18 +668,18 @@ fn pastille_du_contrat(
     use socle::ecran::EtatDEcran;
     use crate::etapes::EtatCase;
     let remise = EtatCase::au_jour(Some(&echeances.contrat), aujourdhui).a_l_ecran();
-    let avenant_ecrit = EtatCase::au_jour(echeances.avenant.as_ref(), aujourdhui).a_l_ecran();
+    let a_refaire = EtatCase::au_jour(echeances.du_papier_a_refaire(etat.contrat_a_refaire), aujourdhui).a_l_ecran();
     let (ton, mots) = if let Some(pourquoi) = &etat.inconnu {
         (EtatDEcran::Refuse, pourquoi.clone())
     } else if let Some((avenant, le)) = a_demander {
-        (EtatDEcran::AFaire, format!("{} imprimé le {} : signé ou pas ?", sans_article(avenant), le.jj_mm()))
+        (a_refaire, format!("{} imprimé le {} : signé ou pas ?", sans_article(avenant), le.jj_mm()))
     } else if etat.caduc && etat.contrat_a_refaire {
-        (remise, "contrat à refaire signer".to_string())
+        (a_refaire, "contrat à refaire signer".to_string())
     } else if etat.caduc {
         match etat.attend.as_ref().and_then(|a| a.avenant) {
-            Some(n) => (avenant_ecrit, format!("{} à refaire signer", avenant_dit(Some(n)))),
+            Some(n) => (a_refaire, format!("{} à refaire signer", avenant_dit(Some(n)))),
             // Sans papier lu, l'avenant n'a pas encore son numero : la pastille ne l'invente pas.
-            None => (avenant_ecrit, match suivant {
+            None => (a_refaire, match suivant {
                 Some(n) => format!("{} à faire signer", avenant_dit(Some(n))),
                 None => "avenant à faire signer".to_string(),
             }),
@@ -2312,8 +2312,7 @@ impl ContratPartiLu {
         let i = etats::paie_du_contrat(&paies, salarie, numero_parti)?.ok_or_else(|| aucun_contrat(salarie, debut, mois_parti))?;
         // L'ANCIEN TEXTE : celui que disait le papier (le contrat, ou son avenant). Ce qui change se compare au mois ou le
         // contrat change (`engagement::etats::mois_du_changement`) : un contrat au mois qui change a partir d'un mois
-        // d'apres celui de sa paie se compare ce mois-la, et l'avenant prend effet le premier jour de ce mois (ou a la date
-        // de l'avenant que la saisie de ce mois dit).
+        // d'apres celui de sa paie se compare ce mois-la. Le jour de l'effet : `effet_de_l_avenant`.
         let passee = engagement::etats::version_du_papier(siens, depuis)?;
         // Le jour ou le papier de cette version est parti (le signe d'abord ; sinon celui qui attend) : l'ancien texte cite la
         // fiche Employeur de ce jour-la (`ent_du_contrat_parti`). Une ancienne ligne qui ne disait pas sa version se retrouve
@@ -2486,11 +2485,8 @@ fn avenant_d_un_contrat_signe_ailleurs(ctx: &Contexte, compagnie: &VariablesDeLa
         .into_iter()
         .map(|m| ArticleModifie { numero: None, article: m.article, avant: m.avant, apres: m.apres, blocs: Vec::new(), phrase: Some(m.phrase), jour: Some(m.jour) })
         .collect::<Vec<_>>();
-    // L'avenant prend effet au premier terme change ; rien de change, au debut du contrat.
-    let effet = match changes.first() {
-        Some(x) => x.jour,
-        None => debut,
-    };
+    let version_signee = papiers.signe.as_ref().and_then(|d| engagement::etats::version_dite(&v, d));
+    let effet = engagement::etats::effet_de_l_avenant(ctx, compagnie, &v, version_signee)?;
     let g = Moteur::nouveau(ctx, compagnie).globales()?;
     let deja: Vec<AvenantParti> = g.avenants.get(&(p.salarie.id.clone(), p.engagement.numero.clone())).into_iter().flatten().cloned().collect();
     let numero_avenant = papiers.avenant_suivant;

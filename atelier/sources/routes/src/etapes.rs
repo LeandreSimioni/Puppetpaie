@@ -3480,8 +3480,8 @@ impl<'a> Moteur<'a> {
                 }
                 // LE PAPIER A REFAIRE a son echeance (`Echeances::du_papier_a_refaire`) : la premiere de la case.
                 PointContrat::ARefaire => {
-                    let avenant = siens.iter().filter_map(|p| p.echeances.as_ref().and_then(|e| e.du_papier_a_refaire(p.etats.signature.contrat_a_refaire))).min_by_key(|e| e.jour()).cloned();
-                    Groupe::de(EtatCase::au_jour(avenant.as_ref(), self.ctx.aujourdhui), Some(Compte::Nombre(n)), n.to_string(), "à refaire signer".into(), avenant, Some(faire_signer(le_mois, None, signee)))
+                    let echeance = siens.iter().filter_map(|p| p.echeances.as_ref().and_then(|e| e.du_papier_a_refaire(p.etats.signature.contrat_a_refaire))).min_by_key(|e| e.jour()).cloned();
+                    Groupe::de(EtatCase::au_jour(echeance.as_ref(), self.ctx.aujourdhui), Some(Compte::Nombre(n)), n.to_string(), "à refaire signer".into(), echeance, Some(faire_signer(le_mois, None, signee)))
                 }
                 // Sa date passee (L. 1242-13), un contrat s'envoie encore : il est en retard.
                 PointContrat::AEnvoyer => {
