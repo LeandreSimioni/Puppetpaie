@@ -559,7 +559,8 @@ lisent au-dessus du type, dans le code.
 | ce qui dessine une carte ouverte, le même chaque mois | `routes::ouverture::CasesDesCartes` | `routes/src/ouverture.rs` |
 | bouton « Un problème, une idée ? » tel que l'ouverture le rend | `routes::filet::BoutonDuFilet` | `routes/src/filet.rs` |
 | portes de la page | `routes::catalogue::PortesDeLaPage` | `routes/src/catalogue.rs` |
-| groupe des portes hors du chemin simple de la Configuration | `routes::catalogue::GroupeDesPortes` | `routes/src/catalogue.rs` |
+| catégorie de la fiche Employeur, une à la fois à l'écran | `CategorieDeLEmployeur` | `declarations/src/champs.rs` |
+| catégorie d'une fiche rendue : ses cases, son « Avancé » | `CategorieDeLaFiche` | `routes/src/fiches/rendue.rs` |
 | ce que la page fait d'une action | `routes::etapes::CeQueFaitLAction` | `routes/src/etapes.rs` |
 | charge qui lit les imprévus d'un salarié, telle que sa fiche la rend | `routes::imprevus::ImprevusDUnSalarie` | `routes/src/imprevus.rs` |
 | ce qui s’insère dans le texte qu’on écrit sur un écran rendu | `routes::ecran::AInserer` | `routes/src/ecran.rs` |
@@ -620,7 +621,9 @@ lisent au-dessus du type, dans le code.
 | fichier d'un mois clos que l'archive de son exercice ne porte pas | `documents::sorties_du_mois::PasDansLArchive` | `documents/src/sorties_du_mois.rs` |
 | exercices clos de la compagnie | `documents::sorties_du_mois::Exercices` | `documents/src/sorties_du_mois.rs` |
 | dossier de travail | `documents::DossierDeTravail` | `documents/src/lib.rs` |
-| rubrique de l'Historique | `RubriqueDeLHistorique` | `routes/src/historique_mois.rs` |
+| partie d'un mois de l'Historique (une sorte de documents, ses envois, ses essais) | `PartieDuMois` | `routes/src/historique_mois.rs` |
+| papier d'un mois : un document et ses fichiers (signé, récapitulatif), sur une ligne | `Papier` | `routes/src/historique_mois.rs` |
+| ce que l'Historique garde replié sous les mois | `PartieDeLHistorique` | `routes/src/historique.rs` |
 | mandat SEPA à acquitter, dit sous son retour dans l'Historique | `MandatDit` | `routes/src/historique_mois.rs` |
 | état d'export | `EtatDExport` | `documents/src/plan_comptable.rs` |
 | besoin d'export | `BesoinDExport` | `documents/src/plan_comptable.rs` |
@@ -1181,7 +1184,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   d'une AER, `aer::Ligne` ; le registre de l'import le lit dans sa ligne, `import::attestes::Atteste`, et le
   calendrier des mois passés dans la sienne, `routes::mois::Atteste`. Le contrat d'un permanent s'atteste mois par
   mois, aux dates du mois dans le contrat, par un seul découpage, `Importe::mois_par_mois`
-- **liste longue d'un écran** : le journal, les mois de l'Historique, les messages à l'éditeur) : ses plus récents,
+- **liste longue d'un écran** : le journal, les messages à l'éditeur) : ses plus récents,
   `MONTRES_D_ABORD`, puis le rang « Voir les autres » qui se déplie sur le reste, lu quand on l'ouvre
   (`EcranRendu::suite`, ou un rang du bloc des mois
 - **clé gardée d'une carte ou d'une ligne** : écrite et relue telle quelle, sans case : le taux du cachet d'une carte,

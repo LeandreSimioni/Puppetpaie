@@ -68,7 +68,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[MANQUE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
-        // La carte la rend en geste à côté de « L'ancien montant a déjà été versé… », et la question disparaît.
+        // La carte la rend en geste à côté de « Oui, déjà versé… », et la question disparaît.
         ecran: Ecran::Geste(Place::Historique),
     },
     Fiche {
@@ -185,7 +185,7 @@ pub(crate) type GesteRembourse = GesteDeRoute<ChargeDuSalarie, ValeursDuRembours
 const REMBOURSE_LE: Affiche = Affiche::new("Remboursé le…");
 const NOTER: Affiche = Affiche::new("Noter");
 const RETIRER: Affiche = Affiche::new("Retirer");
-const DEJA_VERSE: Affiche = Affiche::new("L'ancien montant a déjà été versé…");
+const DEJA_VERSE: Affiche = Affiche::new("Oui, déjà versé…");
 const PAS_ENCORE_VERSE: Affiche = Affiche::new("Non, pas encore versé");
 
 /// Le geste « Remboursé le… » du salarie `salarie`, qui propose `reste`.
@@ -362,7 +362,7 @@ fn des_mois_quittes(ctx: &Contexte, journal: &envois::journal::Journal, mois: Mo
             continue;
         }
         let phrase = format!(
-            "La paie {} ({}) n'existe plus. Si elle est déjà partie, dites-le : elle se retiendra sur une paie suivante.",
+            "La paie {} ({}) n'existe plus. A-t-elle déjà été versée ? Si oui, elle se retiendra sur une paie suivante.",
             socle::texte::de(&b.mois.libelle(Graphie::Accentuee)),
             euros(b.versait)
         );
@@ -384,7 +384,7 @@ fn deja_versee(
     let baissee = notes.and_then(|n| n.baissee(&id.engagement, mois));
     if let Some((b, etait_en)) = baissee.and_then(|b| b.etait_en.map(|m| (b, m))) {
         let phrase = format!(
-            "Cette paie était dans le mois {} ({}). Si ce montant est déjà parti, dites-le : ce qui est en trop se retiendra sur une paie suivante.",
+            "Cette paie était dans le mois {} ({}). Ce montant a-t-il déjà été versé ? Si oui, ce qui est en trop se retiendra sur une paie suivante.",
             socle::texte::de(&etait_en.libelle(Graphie::Accentuee)),
             euros(b.versait)
         );
@@ -400,7 +400,7 @@ fn deja_versee(
     if declarations::produire_regularisations::se_corrige_ailleurs(ctx, &journal.departs, mois)? {
         return Ok(None);
     }
-    let phrase = format!("Cette paie passe de {} à {}. Si l'ancien montant est déjà parti, dites-le : ce qui est en trop se retiendra sur une paie suivante.", euros(avant), euros(maintenant));
+    let phrase = format!("Cette paie passe de {} à {}. L'ancien montant a-t-il déjà été versé ? Si oui, ce qui est en trop se retiendra sur une paie suivante.", euros(avant), euros(maintenant));
     Ok(Some(question(mois, id, avant, phrase)))
 }
 

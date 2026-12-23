@@ -906,6 +906,25 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     assert!(base_91, "la base 03 de Champmeslé ne porte pas de 79 de type 91 : {:?}", bloc);
     assert_eq!(apres("S21.G00.79.001", "91", "S21.G00.79.004"), assiette.fois_taux(Taux::points(28)).au_centime(), "{:?}", bloc);
     ce_qui_est_abime_se_refait_carte_par_carte();
+    // UNE PAIE DE DECEMBRE SE CORRIGE EN JANVIER (#250 ; charte des editeurs DSN, art. 3 : « des regularisations sur
+    // exercices anterieurs »), l'exercice clos : le mois porte le geste qui le rouvre, et la DSN de janvier la correction.
+    // La CET patronale, declaree sous 146 en 2026, s'annule sous le code que la norme 2027 lui donne, le 146 y
+    // etant « hors CET » (fiche net-entreprises 2556 ; inference dite a `dsn::cet_declaree_en_146`).
+    let en_janvier = "2027-02-02";
+    let decembre = || outils::reussi(&outils::route(&racine, "saisie", json!({"mois": "2026-12"}), en_janvier)).clone();
+    let moliere = json!(outils::adresse_du(&racine, le_mois("2026-12"), "MOLIERE", Some("2026-12-04")));
+    let cachets = json!([{"rubrique": "cachet", "quantite": {"cachets": 3}, "taux": 180, "lieu": "Théâtre des Deux-Rives, 76000 Rouen", "dates": ["2026-12-04", "2026-12-05", "2026-12-06"], "planning": []}]);
+    let corriger = || outils::route(&racine, "enregistrer-saisie", json!({"mois": "2026-12", "carte": {"ecrite": moliere}, "changements": [{"case": "lignes", "valeur": cachets}]}), en_janvier);
+    assert_eq!(corriger()["ok"], json!(false), "un exercice clos ne se corrige pas");
+    let rouvrir = decembre()["gestes"][0].clone();
+    outils::reussi(&outils::route(&racine, rouvrir["route"].as_str().unwrap(), rouvrir["charge"].clone(), en_janvier));
+    assert!(decembre()["gestes"].is_null());
+    outils::reussi(&corriger());
+    outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-12", "engagement": moliere, "confirme": true, "jour": null}), en_janvier));
+    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2027-01"}), en_janvier));
+    let bloc = outils::rejeu::Soir { jour: en_janvier.to_string(), racine: &racine }.bloc_dsn(le_mois("2027-01"), "MOLIERE");
+    let cotisations: Vec<(&str, &str)> = bloc.windows(4).filter(|w| w[0].0 == "S21.G00.81.001" && ["146", "148"].contains(&w[0].1.as_str())).map(|w| (w[0].1.as_str(), w[3].1.as_str())).collect();
+    assert_eq!(cotisations, [("146", "-65.21"), ("148", "-1.10"), ("146", "67.07"), ("148", "1.13")], "{:?}", bloc);
     // LA BOITE « MODIFIER L'ENGAGEMENT » N'ANNONCE QUE CE QUI CHANGE (le bug : deux heures supplementaires de plus en mai
     // annoncaient aussi juin et juillet, dont seule la remuneration de reference des conges change, que ni le bulletin ni la
     // DSN ne disent) : mai, ses heures, et aout, l'indemnite de ses conges au dixieme (L. 3141-24).

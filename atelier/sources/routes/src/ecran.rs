@@ -131,6 +131,10 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// puis les autres etats du besoin) ; non : au-dessus de ses cases.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) rangs_sous_les_gestes: bool,
+    /// SES RANGS SE LISENT EN LIGNES (l'Historique : beaucoup de choses, une ligne chacune, un trait fin entre deux, ce qui se
+    /// deplie en retrait) ; non : chacun sa boite.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) en_lignes: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) rangs: Vec<RangDeLEcran<C, V, X>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -280,6 +284,7 @@ impl<C, K, V, X> EcranRendu<C, K, V, X> {
             gestes: Vec::new(),
             gestes_a_la_fin: false,
             rangs_sous_les_gestes: false,
+            en_lignes: false,
             rangs: Vec::new(),
             cases: Vec::new(),
             disposition: DispositionDesCases::EnGrille,

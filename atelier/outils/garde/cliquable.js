@@ -81,7 +81,8 @@ function horsCharte(racine) {
       if (r.selectorText !== ":root") continue;
       for (const nom of r.style) {
         const v = rac.getPropertyValue(nom).trim();
-        if (nom.startsWith("--t-")) tailles.add(v);
+        // Une taille suit celle que ce poste a choisie (`calc`) : c'est sa valeur calculée qui se compare.
+        if (nom.startsWith("--t-")) { sonde.style.fontSize = v; tailles.add(getComputedStyle(sonde).fontSize); }
         else if (nom === "--rayon") rayons.add(v);
         else { const c = couleur(v); if (c) couleurs.add(c); }
       }
@@ -128,14 +129,16 @@ function horsCharte(racine) {
  *  première qui le reconnaît. Une pièce n'a qu'un dessin (Léandre, 13/12/2026 : « pourquoi y a encore des vieilles
  *  règles ») : ses formes mesurées (`piecesVues`) sont les mêmes partout ; deux formes d'une pièce sont une faute. */
 const PIECES = [
-  ["onglet", ".onglets button, .sous-onglets button:not(.avance-liste button)"],
-  ["choix d'un menu", ".avance-liste button, .menu-ligne button, .menu-imprevu button"],
+  ["onglet", ".onglets button"],
+  ["page du menu", ".menu-configuration > button"],
+  ["partie d'une page", "#menu-categories > button"],
+  ["choix d'un menu", ".menu-ligne button, .menu-imprevu button"],
   ["lien", ".lien, button.signaler, .montant-vise, a"],
   ["flèche du mois", ".choix-mois-pas"],
   ["nom du mois", ".choix-mois-nom"],
   ["mois de l'année", ".choix-mois-douze button"],
   ["jour du calendrier", ".cal button"],
-  ["bouton de la fenêtre", ".fenetre-boutons button, .retour-accueil"],
+  ["bouton de la fenêtre", ".fenetre-boutons button, .retour-accueil, .reduire"],
   ["tuile", ".tuile[data-tuile]"],
   ["fil : message", ".fil-message"],
   ["fil : réponse", ".fil-reponse:not(.attente)"],
@@ -147,6 +150,9 @@ const PIECES = [
   ["texte long", "textarea"],
   ["case", "input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=file]), select, textarea"],
   ["titre d'un message", ".encart h3"],
+  ["titre d'un groupe du menu", ".menu-configuration h3"],
+  ["titre d'une page de la Configuration", ".fiche-ouverte section > h2"],
+  ["titre d'un bloc d'une page de la Configuration", "#vue-configuration .fiche-cases > .bloc-titre"],
   ["titre de partie", "h2, h3"],
   ["tableau d'un texte", ".c-tableau th"],
   ["tête de colonne", "th"],
@@ -346,20 +352,14 @@ async function principal() {
         .catch(() => []);
       for (const p of places) {
         const porte = page.locator(`[data-fiche="${p.fiche}"][data-place="${p.place}"]`).first();
-        const parLAvance = !(await porte.isVisible());
-        if (parLAvance) {
-          // Une porte rangée sous « Avancé ▾ » : on ouvre la liste.
-          const groupe = page.locator(".sous-onglets-avance:visible .avance-ouvrir").first();
-          if (await groupe.count()) await groupe.click();
-        }
         await porte.click({ timeout: 2000 }).catch((e) => fautes.push(`${p.place} : sa porte ne se clique pas (${e.message.split("\n")[0]})`));
         if (p.route) vues.add(p.route);
         // Une route `rendu` n'a pas de porte à son nom : la page la trouve par sa place (`js/avance.js`).
         for (const f of plan.filter((f) => f.affichage === "rendu" && f.ecran === p.place)) vues.add(f.nom);
         await regarde(p.place);
-        // Arrivé par « Avancé », on n'y cache rien une seconde fois : chaque geste de l'écran se voit.
-        if (parLAvance && await page.locator(`#vue-${vue} details.ligne-avance:visible`).count()) {
-          fautes.push(`${p.place} : on y arrive par « Avancé », et des gestes s'y cachent encore sous un second « Avancé »`);
+        // Un écran avancé ne cache rien une seconde fois : chaque geste s'y voit.
+        if (plan.some((f) => f.nom === p.route && f.avance) && await page.locator(`#vue-${vue} details.ligne-avance:visible`).count()) {
+          fautes.push(`${p.place} : un écran avancé cache encore des gestes sous « Avancé »`);
         }
         await lecturesDeLaPlace(page, `#vue-${vue}`, p.place, porte, actes, appels, fautes);
       }
@@ -432,13 +432,12 @@ async function lecturesDeLaPlace(page, vue, place, porte, actes, appels, fautes)
     await b.click({ timeout: 3000 }).catch((e) => fautes.push(`${place} › « ${libelle} » : ne se clique pas (${e.message.split("\n")[0]})`));
     await posee(page);
     if (await page.isVisible("#geste-ok")) { await page.click("#boite .actions button.secondaire").catch(() => page.keyboard.press("Escape")); continue; }
-    // L'indicateur de la mise à jour se relit de lui-même, au délai que sa réponse dit (`relire_ms`) : il n'est pas du clic.
-    const faits = appels.slice(avant).filter((r) => r !== "routes" && r !== "liste" && r !== "maj-recherche");
+    // L'indicateur de la mise à jour se relit de lui-même, au délai que sa réponse dit (`relire_ms`), et la pastille des
+    // réponses chaque minute (`suivreVeille`) : ils ne sont pas du clic.
+    const faits = appels.slice(avant).filter((r) => r !== "routes" && r !== "liste" && r !== "maj-recherche" && !(r === "signalements" && route !== r));
     if (faits.length !== 1 || faits[0] !== route) {
       fautes.push(`${place} › « ${libelle} » : un clic qui lit appelle ${faits.join(", ") || "rien"} au lieu de ${route} seule`);
     }
-    // La porte rangée sous « Avancé ▾ » : on rouvre la liste.
-    if (!(await porte.isVisible())) { const g = page.locator(".sous-onglets-avance:visible .avance-ouvrir").first(); if (await g.count()) await g.click(); }
     await porte.click({ timeout: 2000 }).catch(() => {});
     await posee(page);
   }

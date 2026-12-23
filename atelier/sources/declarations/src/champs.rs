@@ -693,11 +693,32 @@ pub struct DescriptionDeCase<'a> {
     pub si: Option<&'a Condition>,
 }
 
-/// LES BLOCS TITRES DE CHAQUE FICHE, dans l'ordre ou l'ecran les montre (`blocs` de la table) ; chaque case en nomme un.
+socle::noms_fermes! {
+    /// LES CATEGORIES DE LA FICHE EMPLOYEUR (Leandre, 23/12/2026 : « rendre la page de config plus lisible avec des
+    /// catégories plus claires ») : la fiche est une, la page en montre une categorie a la fois, et le menu les nomme sous
+    /// « Employeur ».
+    CategorieDeLEmployeur, "une catégorie de la fiche Employeur" {
+        LaCompagnie = "La compagnie",
+        ConventionEtSalaries = "Convention et salariés",
+        OrganismesEtCotisations = "Organismes et cotisations",
+        SignataireEtCourriels = "Signataire et courriels",
+    }
+}
+
+/// UNE CATEGORIE ET SES BLOCS, dans l'ordre ou l'ecran les montre.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BlocsDUneCategorie {
+    pub categorie: CategorieDeLEmployeur,
+    pub blocs: Vec<String>,
+}
+
+/// LES BLOCS TITRES DE CHAQUE FICHE, dans l'ordre ou l'ecran les montre (`blocs` de la table), ceux de l'employeur ranges
+/// par categorie ; chaque case en nomme un.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Blocs {
-    entreprise: Vec<String>,
+    entreprise: Vec<BlocsDUneCategorie>,
     salarie: Vec<String>,
     spectacle: Vec<String>,
 }
@@ -729,8 +750,9 @@ fn feuilles<'a>(declarees: &'a [Declaree], devant: &[NomDeCase], out: &mut Vec<(
 /// d'une structure que la ligne decrit (`champs`) ; sinon la table ne se lit pas. CHAQUE CASE DANS SA PIECE : celle que sa
 /// forme lui donne, et nulle autre : la table n'a pas de mot pour la dire (`deny_unknown_fields`).
 fn ranger(mut t: Table) -> R<Table> {
+    let de_l_employeur: Vec<String> = t.blocs.entreprise.iter().flat_map(|c| c.blocs.iter().cloned()).collect();
     let fiches: [(NomDeFiche, &mut Vec<Champ>, Vec<Declaree<CaseDeFiche>>, &[String]); 3] = [
-        (NomDeFiche::Entreprise, &mut t.entreprise, droit::fiche::ChampsEntreprise::cases(), &t.blocs.entreprise),
+        (NomDeFiche::Entreprise, &mut t.entreprise, droit::fiche::ChampsEntreprise::cases(), &de_l_employeur),
         (NomDeFiche::Salarie, &mut t.salarie, droit::fiche::ChampsSalarie::cases(), &t.blocs.salarie),
         (NomDeFiche::Spectacle, &mut t.spectacle, droit::fiche::ChampsSpectacle::cases(), &t.blocs.spectacle),
     ];
@@ -821,6 +843,11 @@ impl Table {
             NomDeFiche::Spectacle => &self.spectacle,
         }
     }
+}
+
+/// Les categories de la fiche Employeur, dans l'ordre du menu, chacune ses blocs.
+pub fn categories_de_l_employeur() -> R<&'static [BlocsDUneCategorie]> {
+    Ok(&table()?.blocs.entreprise)
 }
 
 /// Les champs d'une fiche (`entreprise`, `salarie`, `spectacle`).

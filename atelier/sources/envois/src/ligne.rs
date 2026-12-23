@@ -232,16 +232,42 @@ impl Ligne {
     /// son detail le nomme (une embauche declaree, des documents servis, un contrat a signer ou contresigne, son dossier).
     /// Une demande de fiche ne le nomme pas : elle part avant que sa fiche existe, et sa reponse n'est qu'une fiche recue.
     pub fn nomme(&self, cle: &IdSalarie) -> bool {
-        let par_version = self.versions().is_some_and(|v| v.iter().any(|x| x.salarie == *cle));
-        par_version
-            || match self {
-                Ligne::Dpae(e) => e.detail.embauches.iter().any(|x| x.salarie == *cle),
-                Ligne::Documents(e) => e.detail.salaries.iter().any(|x| x.cle == *cle),
-                Ligne::ContratSignature(e) => e.detail.contrats.iter().any(|x| x.salarie == *cle),
-                Ligne::ContratContresigne(e) => e.detail.salarie == *cle,
-                Ligne::DossierSalarie(e) => e.detail.salaries.iter().any(|x| x.cle == *cle),
-                Ligne::Dsn(_) | Ligne::RegularisationCasc(_) | Ligne::FicheDemande(_) => false,
+        self.nommes().contains(cle)
+    }
+
+    /// Les salaries pour qui c'est parti (`nomme`).
+    fn nommes(&self) -> std::collections::BTreeSet<&IdSalarie> {
+        let du_detail: Vec<&IdSalarie> = match self {
+            Ligne::Dpae(e) => e.detail.embauches.iter().map(|x| &x.salarie).collect(),
+            Ligne::Documents(e) => e.detail.salaries.iter().map(|x| &x.cle).collect(),
+            Ligne::ContratSignature(e) => e.detail.contrats.iter().map(|x| &x.salarie).collect(),
+            Ligne::ContratContresigne(e) => vec![&e.detail.salarie],
+            Ligne::DossierSalarie(e) => e.detail.salaries.iter().map(|x| &x.cle).collect(),
+            Ligne::Dsn(_) | Ligne::RegularisationCasc(_) | Ligne::FicheDemande(_) => Vec::new(),
+        };
+        self.versions().into_iter().flatten().map(|x| &x.salarie).chain(du_detail).collect()
+    }
+
+    /// CET ENVOI A-T-IL ETE REFAIT par `suivants`, des envois partis apres lui : la meme declaration (une DSN : sa nature,
+    /// son etablissement, et pour un signalement son evenement et ses salaries ; une DPAE : chacune de ses embauches), le
+    /// meme courriel a chacun de ses salaries, sinon au meme destinataire.
+    pub fn refait(&self, suivants: &[&Ligne]) -> bool {
+        let mut memes = suivants.iter().filter(|s| s.acte() == self.acte());
+        match self {
+            Ligne::Dsn(e) => memes.any(|s| {
+                let le_meme_evenement = || s.dsn().map(|x| x.detail.evenement) == Some(e.detail.evenement) && s.nommes() == self.nommes();
+                s.nature_dsn() == self.nature_dsn() && s.etablissement() == self.etablissement() && (!self.signalement() || le_meme_evenement())
+            }),
+            Ligne::Dpae(e) if !e.detail.embauches.is_empty() => {
+                let refaites: Vec<&EmbaucheDeclaree> = memes.filter_map(|s| s.dpae()).flat_map(|s| &s.detail.embauches).collect();
+                e.detail.embauches.iter().all(|x| refaites.iter().any(|y| y.salarie == x.salarie && y.contrat.debut() == x.contrat.debut()))
             }
+            _ if self.nommes().is_empty() => memes.any(|s| s.destinataire() == self.destinataire()),
+            _ => {
+                let servis: std::collections::BTreeSet<&IdSalarie> = memes.flat_map(|s| s.nommes()).collect();
+                self.nommes().is_subset(&servis)
+            }
+        }
     }
 
     /// SA REMISE, dite seulement par les lignes qui en ont une : celles qui donnent une piece au salarie imprimee (a

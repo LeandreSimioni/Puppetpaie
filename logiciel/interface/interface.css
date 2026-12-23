@@ -49,16 +49,19 @@
   --hachure: #cfe3f2;            /* les rayures d'une compagnie fictive */
   --logo: #2350c4;               /* le bleu du feutre : la marotte, la maison */
   --surligne: #FFF4BF;           /* le passage d'une convention que la route surligne */
+  /* LA TAILLE CHOISIE SUR CE POSTE (Configuration › Taille du texte), de 0,8 à 1,2 : les tailles du texte, le pas et le `rem`
+     la suivent ; la page la pose (`poserLaTaille`, js/montrer.js). */
+  --taille: 1;
   /* LES TAILLES : le texte, le détail (× 0,86), le titre d'une partie (× 1,15), le titre d'un écran (× 1,45). */
-  --t-texte: 14.5px;
-  --t-detail: 12.5px;
-  --t-partie: 16.7px;
-  --t-ecran: 21px;
+  --t-texte: calc(14.5px * var(--taille));
+  --t-detail: calc(12.5px * var(--taille));
+  --t-partie: calc(16.7px * var(--taille));
+  --t-ecran: calc(21px * var(--taille));
   --t-initiale: 46px;            /* l'initiale d'une compagnie, dans son rond */
   --t-plus: 38px;                /* le « + » du rond « Ajouter une compagnie » */
   /* UN ARRONDI, UN PAS (les écarts en sont des multiples : ½, 1, 1½, 2, 3, 4). */
   --rayon: 2px;
-  --pas: 9px;
+  --pas: calc(9px * var(--taille));
   /* LE VOILE derrière une boîte : l’encre, à demi. */
   --voile: rgba(29, 29, 27, .4);
   /* L'OMBRE de ce qui flotte au-dessus de la page (une boîte, un menu, une liste ouverte, une ligne qu'on déplace) : l'encre, une seule. */
@@ -66,6 +69,7 @@
 }
 
 * { box-sizing: border-box; }
+html { font-size: calc(16px * var(--taille)); }
 
 /* CE QUE LE MOTEUR NE DONNE PAS À CHOISIR NE SE VOIT PAS : `hidden` cache, partout, quelle que soit la règle
    d'affichage de la case (une grille, un `label` en bloc). */
@@ -100,31 +104,74 @@ body {
 .marque .version { display: block; font-size: var(--t-detail); }
 .logo { height: 44px; width: auto; margin: 0 6px; color: var(--logo); }
 
-/* LES ONGLETS, ceux de la fenêtre comme ceux d'une place (la charte) : du texte gris ; celui qu'on regarde, de la couleur
-   du texte, souligné de 2 px de la couleur qu'on clique. Trois pas entre deux. Le groupe de l'installation, à droite. */
-.onglets, .sous-onglets, .sous-onglets-installation { display: flex; gap: calc(3 * var(--pas)); }
-.sous-onglets { align-items: flex-end; white-space: nowrap; border-bottom: 1px solid var(--bord); margin-bottom: calc(2 * var(--pas)); }
-.sous-onglets-installation { margin-left: auto; }
-/* Le menu de « Avancé ▾ » est une liste de choix, pas une rangée d'onglets. */
-.onglets button, .sous-onglets button:not(.avance-liste button) {
-  border: 0; border-radius: 0; background: none; padding: var(--pas) 0; font: inherit; color: var(--discret); cursor: pointer;
+/* LES ONGLETS de la fenêtre (la charte) : du texte gris ; celui qu'on regarde, de la couleur du texte, souligné de 2 px de
+   la couleur qu'on clique. Trois pas entre deux. */
+.onglets { display: flex; gap: calc(3 * var(--pas)); }
+.onglets button { border: 0; border-radius: 0; background: none; padding: var(--pas) 0; font: inherit; color: var(--discret); cursor: pointer; }
+.onglets button:hover { color: var(--texte); }
+.onglets button.actif { color: var(--texte); box-shadow: inset 0 -2px 0 var(--action); }
+
+/* LE MENU D'UNE PLACE (la Configuration ; Léandre, 23/12/2026) : ses pages à gauche, une par ligne, en groupes nommés en
+   détail gris, un trait entre deux ; celle qu'on regarde sur le fond pâle de ce qui se clique ; les parties d'une page sous
+   elle, en retrait, en gris. Trop étroit, il passe au-dessus, ses groupes l'un sous l'autre. */
+.configuration { display: flex; align-items: flex-start; gap: calc(4 * var(--pas)); }
+.menu-configuration { flex: 0 0 250px; position: sticky; top: 0; display: flex; flex-direction: column; }
+.configuration-corps { flex: 1; min-width: 0; align-self: stretch; border-left: 1px solid var(--bord); padding-left: calc(4 * var(--pas)); }
+.menu-configuration h3 { margin: 0; padding: calc(var(--pas) / 2) var(--pas); font-size: var(--t-detail); color: var(--discret); }
+.menu-configuration h3:not(:first-child)::before { content: ""; display: block; margin: calc(1.5 * var(--pas)) calc(-1 * var(--pas)); border-top: 1px solid var(--bord); }
+.menu-configuration button { display: block; width: 100%; border: 0; background: none; border-radius: var(--rayon); padding: calc(.7 * var(--pas)) var(--pas);
+  font: inherit; color: var(--texte); text-align: left; cursor: pointer; }
+.menu-configuration button:hover { background: var(--gris-leger); }
+.menu-configuration button.actif { background: var(--action-fond); }
+/* La page dont on regarde une partie : c'est la partie qui se marque. */
+.menu-configuration button.actif:has(+ #menu-categories > button) { background: none; }
+#menu-categories > button { padding-left: calc(3 * var(--pas)); color: var(--discret); }
+#menu-categories > button.actif { color: var(--texte); }
+.menu-configuration .a-corriger { color: var(--erreur); }
+@media (max-width: 900px) {
+  .configuration { flex-direction: column; align-items: stretch; }
+  .menu-configuration { position: static; flex: none; flex-direction: row; flex-wrap: wrap; }
+  .menu-configuration h3 { flex: 1 0 100%; }
+  .menu-configuration button { width: auto; }
+  #menu-categories { display: contents; }
+  #menu-categories > button { padding-left: var(--pas); }
+  .configuration-corps { border-left: 0; padding-left: 0; border-top: 1px solid var(--bord); padding-top: calc(2 * var(--pas)); }
 }
-.onglets button:hover, .sous-onglets button:not(.avance-liste button):hover { color: var(--texte); }
-.onglets button.actif, .sous-onglets button.actif:not(.avance-liste button) { color: var(--texte); box-shadow: inset 0 -2px 0 var(--action); }
-/* « Avancé ▾ » : un mot ; sa liste s'ouvre dessous, par-dessus la page. L'écran regardé qui est dans sa liste se montre
-   juste avant lui, sous son nom, en sous-onglet ouvert (`.avance-montree`) ; le mot, lui, ne se souligne pas. */
-.sous-onglets-avance { position: relative; display: flex; }
-.sous-onglets-avance[hidden] { display: none; }
-.sous-onglets-avance:has(.avance-liste button.actif) > .avance-ouvrir { color: var(--texte); }
-.sous-onglets-avance > .avance-liste { position: absolute; top: 100%; left: 0; z-index: 30; margin-top: 4px;
-  min-width: 13rem; padding: 4px 0; background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon);
-  box-shadow: var(--ombre); display: flex; flex-direction: column; }
-.sous-onglets-avance > .avance-liste[hidden] { display: none; }
-.sous-onglets-avance > .avance-liste button { margin: 0; border: 0; padding: 7px 16px; text-align: left;
-  color: var(--texte); font-size: var(--t-texte); }
-.sous-onglets-avance > .avance-liste button:hover, .sous-onglets-avance > .avance-liste button:focus-visible {
-  background: var(--fond); outline: none; }
-.sous-onglets-avance > .avance-liste button.actif { font-weight: bold; }
+
+/* UNE FICHE EN LIGNES, dans la Configuration (Léandre, 23/12/2026) : une case par ligne, son nom à gauche, ce qui se
+   remplit à droite, un trait fin entre deux ; ce que la case dit se lit sous ce qui se remplit. Un groupe de cases met son
+   nom à gauche et ses cases à droite, chacune son libellé au-dessus. */
+.carte.fiche-ouverte { border: 0; padding: 0; max-width: 860px; }
+#config-liste:not(:empty):not([hidden]) + #config-formulaire > .fiche-ouverte { margin-top: calc(4 * var(--pas)); }
+.fiche-ouverte section > h2 { font-size: var(--t-ecran); margin: 0; }
+#vue-configuration .fiche-cases { display: block; }
+#vue-configuration .fiche-cases > .bloc-titre { margin: calc(3 * var(--pas)) 0 var(--pas); font-weight: bold; }
+#vue-configuration .fiche-cases > .case { display: grid; grid-template-columns: 18rem minmax(0, 1fr); align-items: center; gap: 4px calc(2 * var(--pas));
+  margin: 0; padding: var(--pas) 0; border-top: 1px solid var(--bord); }
+#vue-configuration .fiche-cases > .bloc-titre + .case { border-top: 0; }
+#vue-configuration .fiche-cases > .case > * { grid-column: 2; margin-top: 0; }
+#vue-configuration .fiche-cases > .case > .case-libelle, #vue-configuration .fiche-cases > .case > [data-case], #vue-configuration .fiche-cases > .case:not(:has(input, select, textarea, [contenteditable])) > .case-dits { grid-row: 1; }
+#vue-configuration .fiche-cases > .case > :is(input[type=checkbox], button) { justify-self: start; }
+#vue-configuration .fiche-cases > .case > .case-libelle { grid-column: 1; padding-left: 0; font-size: var(--t-texte); color: var(--texte); }
+#vue-configuration .fiche-cases > .case:has(> .case-parties > .partie + .partie, > .case-rangees, > .boutons-choix) { align-items: start; }
+#vue-configuration .fiche-cases > .case > .case-parties { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--pas) calc(1.5 * var(--pas)); align-items: start; }
+/* Une liste ou des choix à cocher prennent la ligne : on ne coupe jamais un texte. */
+#vue-configuration .fiche-cases > .case > .case-parties > .partie:has(select, input[type=radio], textarea) { grid-column: 1 / -1; }
+#vue-configuration .fiche-cases > .case > .case-parties:has(> .partie:only-child) { display: block; }
+#vue-configuration .fiche-cases > .case > .case-dits:empty { display: none; }
+@media (max-width: 760px) {
+  #vue-configuration .fiche-cases > .case { grid-template-columns: minmax(0, 1fr); }
+  #vue-configuration .fiche-cases > .case > * { grid-column: 1; }
+}
+
+/* LE CURSEUR (la taille du texte) : ses places sont fixes, pour qu'il ne bouge pas sous la main quand tout change de
+   taille autour de lui. */
+label.taille { color: var(--texte); font-size: var(--t-texte); display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid var(--bord); }
+.taille > span:first-child { flex: 0 0 300px; }
+.taille-curseur { display: flex; align-items: center; gap: 14px; height: 32px; }
+.taille-curseur small { font-size: var(--t-detail); flex: 0 0 12px; }
+.taille-curseur big { font-size: var(--t-ecran); flex: 0 0 18px; }
+.taille-curseur input { flex: 0 0 260px; padding: 0; border: 0; accent-color: var(--action); }
 /* Ce que disent les compteurs prend la place qui reste, et passe a la ligne avant que le signalement ne descende. */
 .etat { margin-left: auto; flex: 1 1 10rem; font-size: var(--t-detail); color: var(--discret); text-align: right; }
 
@@ -152,14 +199,14 @@ body.accueil-possible .retour-accueil:hover { color: var(--texte); }
    ce qui ne tient pas a cote passe a la ligne dessous. */
 body.fenetre .bandeau { padding-right: 122px; }
 body.fenetre .fenetre-boutons { display: flex; gap: 2px; position: absolute; top: 4px; right: 8px; }
-.fenetre-boutons button {
+.fenetre-boutons button, .reduire {
   width: 34px; height: 26px; border: 0; background: transparent; color: var(--discret);
   font: var(--t-detail)/1 Arial, sans-serif; border-radius: var(--rayon); cursor: default;
   /* Le glyphe au centre, et pas sur la ligne de base : avec un tiret et une croix, il ne serait pas centre. La marge du
      retour a l'accueil, dans la boite de taille fixe (`border-box`) : la piece n'a qu'un dessin. */
   display: inline-flex; align-items: center; justify-content: center; padding: 4px 8px;
 }
-.fenetre-boutons button:hover { background: var(--fond); color: var(--texte); }
+.fenetre-boutons button:hover, .reduire:hover { background: var(--fond); color: var(--texte); }
 .fenetre-boutons button.fermer:hover { background: var(--action); color: var(--blanc); }
 .etat b { color: var(--texte); }
 
@@ -422,6 +469,8 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .e-cases .case-parties > .partie { min-width: 0; }
 .e-cases .case-parties > .partie:has(input[type=text], input[type=radio], select, textarea) { display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
 .e-cases .case-parties > .partie:has(textarea) { grid-column: 1 / -1; }
+/* Deux cases côte à côte dont l'une a un libellé plus haut : la case descend, elle ne grandit pas. */
+.e-cases .case-parties > .partie > input[type=text] { flex: none; margin-top: auto; }
 .e-cases .case-parties > .partie > .partie-libelle { padding-left: calc(var(--pas) / 2); font-size: var(--t-detail); color: var(--discret); }
 .e-cases > .pleine:has(> .case-parties > .partie:only-child):not(:has(textarea)) { grid-column: auto; }
 .e-cases > .case > .case-dits:empty { display: none; }
@@ -464,7 +513,8 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 /* « Avancé », replié : ce que la route ne met pas à la base de la carte. */
 /* Ce que « Avancé » cache s'ouvre par son geste, dans la rangée de l'état ; ses cases au-dessus d'elle, encadrées. */
 .e-avance { margin-top: 8px; font-size: var(--t-detail); }
-.e-avance > summary { display: none; }
+.engagement > .e-avance > summary { display: none; }
+.e-avance > summary { cursor: pointer; color: var(--discret); }
 .e-avance[open] { padding: 8px 10px; border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--detail-fond); }
 .e-avance > .e-cases { margin-top: 0; }
 /* UNE BRANCHE : ce qu'un fait a ouvert (le contrat écrit, la fin du contrat), sur un fond à elle. */
@@ -659,6 +709,10 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 }
 .chevron-pluri.avant { left: calc(var(--pas) / 2); }
 .chevron-pluri.apres { right: calc(var(--pas) / 2); }
+/* Le tiret qui réduit une carte ouverte, dans son coin : la pièce de la fenêtre. */
+.reduire { position: absolute; top: 2px; right: 2px; cursor: pointer; }
+details:has(> .reduire) { position: relative; }
+details.rang-deplie[open]:has(> .reduire) > summary.rang { padding-right: 44px; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .note { font-size: var(--t-detail); color: var(--discret); margin: 10px 0 0; }
@@ -944,11 +998,26 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
 /* Une case du geste (la recherche) a son libellé au-dessus : les boutons s'alignent sur la case. */
 [data-gestes-ecran]:has(> .geste-en-liste) { align-items: flex-end; }
 .rang > .encart { flex-basis: 100%; }
-/* Les mois de l'Historique : en grille, pour que leurs états et leurs
-   documents tombent en colonne d'un mois à l'autre. */
-.rang.mois { display: grid; grid-template-columns: 11rem auto minmax(0, 1fr) auto; }
-.rang.mois .rang-infos { min-width: 0; }
-.rang.exercice .rang-infos { font-size: var(--t-detail); }
+/* DES LIGNES (l'Historique, « simplement et joliment », Léandre, 23/12/2026) : beaucoup de choses, une ligne chacune, sans
+   boîte : son nom, son état, ce qu'elle dit, et à droite ce qui s'ouvre et ce qui se fait. Un trait fin entre deux ; ce qui
+   se déplie vient dessous, en retrait d'un cran par niveau, et les traits partent du même retrait. */
+.rangs.en-lignes > .bloc-titre { margin: 0 0 var(--pas); }
+.rangs.en-lignes > .bloc-titre:not(:first-child) { margin-top: calc(4 * var(--pas)); }
+.en-lignes .rang { background: none; border: 0; border-top: 1px solid var(--bord); border-radius: 0; margin: 0; padding: 10px 8px; gap: 4px 14px; }
+.rangs.en-lignes { border-bottom: 1px solid var(--bord); }
+.rang-dedans > .rangs.en-lignes { border-bottom: 0; }
+.en-lignes details.rang-deplie > .rang-dedans { margin: 0 0 0 calc(4 * var(--pas)); }
+.en-lignes details.rang-deplie[open] > summary.rang { background: var(--gris-leger); }
+.en-lignes summary.rang:hover { background: var(--gris-leger); }
+/* La place du triangle, gardée sur la ligne qui n'en a pas : les noms tombent les uns sous les autres. */
+.en-lignes .rang::before { content: ""; width: 12px; flex: none; }
+.en-lignes .rang > .rang-infos { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.en-lignes .rang-infos > .rang-nom { flex: 0 1 auto; min-width: 17rem; }
+.en-lignes .en-lignes .rang-infos > .rang-nom { font-weight: normal; }
+.en-lignes .rang-ou { order: 1; }
+.en-lignes .rang-ou:empty { display: none; }
+.en-lignes .rang-dit { order: 2; flex: 0 1 auto; }
+.en-lignes .rang-dossiers { order: 3; margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 /* Un rang d'un écran qu'une route rend (`montrerLEcran`) : ce qui s'y regarde, à gauche. */
 .rang-image .rang-apercu { width: 13rem; flex: none; margin: 0; min-height: 76px; padding: 6px; }
 .rang-image .rang-apercu img { max-height: 84px; }

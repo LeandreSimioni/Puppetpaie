@@ -9,41 +9,90 @@ let CLE_ACTIVE = null;
 /* Une fiche neuve est ouverte : `dessinerConfig` ne l'efface pas. */
 let FICHE_NEUVE = false;
 
-document.querySelectorAll(".sous-onglets button[data-fiche]").forEach((b) => {
-  b.onclick = async (ev) => {
-    if (!(await quitterLEcran())) return;
-    if (ev.isTrusted) lacherLeRetour();
-    document.querySelectorAll(".sous-onglets button[data-fiche]").forEach((x) => x.classList.remove("actif"));
-    b.classList.add("actif");
-    if (FICHE_ACTIVE !== b.dataset.fiche) FICHE_NEUVE = false;
-    FICHE_ACTIVE = b.dataset.fiche;
-    CLE_ACTIVE = null;
-    dessinerConfig();
-  };
+/* La catégorie de la fiche Employeur qu'on regarde ; aucune : la première. */
+let CATEGORIE = null;
+
+const marquerLaPage = (fiche) => document.querySelectorAll(".menu-configuration button[data-fiche]")
+  .forEach((x) => x.classList.toggle("actif", x.dataset.fiche === fiche));
+
+/* OUVRIR UNE PAGE DU MENU (`fiche` : la clé de sa porte ; `categorie` : celle de l'Employeur). L'Employeur déjà ouvert
+ * change de catégorie sans se relire : la fiche est une, ce qu'on y a tapé y reste. */
+async function ouvrirUnePage(fiche, categorie, deLaMain) {
+  if (fiche === "entreprise" && FICHE_ACTIVE === "entreprise" && casesDeLaFicheOuverte()) { montrerLaCategorie(categorie); return; }
+  if (!(await quitterLEcran())) return;
+  if (deLaMain) lacherLeRetour();
+  if (FICHE_ACTIVE !== fiche) FICHE_NEUVE = false;
+  FICHE_ACTIVE = fiche;
+  CLE_ACTIVE = null;
+  CATEGORIE = categorie;
+  marquerLaPage(fiche);
+  marquerLaCategorie();
+  dessinerConfig();
+}
+document.querySelector(".menu-configuration").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button");
+  if (b) ouvrirUnePage(b.dataset.fiche || "entreprise", b.dataset.categorie || null, ev.isTrusted);
 });
 
-/* L'onglet « Configuration » s'ouvre toujours sur l'Employeur (js/tuyau.js, la navigation) : le sous-onglet qui se
- * dessine ensuite. */
-function revenirALEmployeur() {
-  document.querySelectorAll(".sous-onglets button[data-fiche]").forEach((x) => x.classList.toggle("actif", x.dataset.fiche === "entreprise"));
-  FICHE_ACTIVE = "entreprise";
-  CLE_ACTIVE = null;
-  FICHE_NEUVE = false;
+/* LES CATÉGORIES DE L'EMPLOYEUR, sous lui dans le menu, telles que la route `fiche` les rend (`categories`) ; celle qui
+ * tient des champs à corriger en dit le nombre. Connues, elles restent. */
+function poserLesCategories(r) {
+  const nommees = r.categories.filter((k) => k.nom);
+  if (!nommees.length) return;
+  const faute = new Set(r.cases.filter((c) => c.anomalie && c.anomalie.gravite === "erreur").map((c) => c.cle));
+  document.getElementById("menu-categories").innerHTML = nommees.map((k) => {
+    const n = k.cases.filter((c) => faute.has(c)).length;
+    return `<button data-categorie="${echapper(k.nom)}">${echapper(k.nom)}${n ? ` <b class="a-corriger">${n}</b>` : ""}</button>`;
+  }).join("");
+  marquerLaCategorie();
+}
+function marquerLaCategorie() {
+  const portes = [...document.querySelectorAll("#menu-categories button")];
+  const ouverte = FICHE_ACTIVE === "entreprise" && (portes.find((b) => b.dataset.categorie === CATEGORIE) || portes[0]);
+  portes.forEach((b) => b.classList.toggle("actif", b === ouverte));
+}
+/* Montrer la catégorie `nom` de la fiche ouverte (aucune : la première), et elle seule. */
+function montrerLaCategorie(nom) {
+  CATEGORIE = nom;
+  marquerLaCategorie();
+  const parts = [...document.querySelectorAll("#config-formulaire [data-fiche-cases] > section")];
+  const montree = parts.find((s) => s.dataset.categorie === nom) || parts[0];
+  parts.forEach((s) => { s.hidden = s !== montree; });
+  // « Pour démarrer » et « Posé pour vous » ouvrent la première catégorie, et elle seule.
+  document.getElementById("config-liste").hidden = montree !== parts[0];
+}
+/* La catégorie qui tient l'élément `el` se montre : un lien, une faute y mènent. */
+function montrerLaCategorieDe(el) {
+  const s = el.closest("[data-fiche-cases] > section");
+  if (s && s.hidden) montrerLaCategorie(s.dataset.categorie);
 }
 
-/* La place du sous-onglet ouvert (`data-place`), telle que les fiches des routes la nomment. */
-function placeDuSousOnglet() {
-  return document.querySelector(`.sous-onglets button[data-fiche="${FICHE_ACTIVE}"]`).dataset.place;
+/* L'onglet « Configuration » s'ouvre toujours sur l'Employeur (js/tuyau.js, la navigation) : la page qui se dessine
+ * ensuite. */
+function revenirALEmployeur() {
+  FICHE_ACTIVE = "entreprise";
+  CLE_ACTIVE = null;
+  CATEGORIE = null;
+  FICHE_NEUVE = false;
+  marquerLaPage("entreprise");
+  marquerLaCategorie();
+}
+
+/* La place de la page ouverte (`data-place`), telle que les fiches des routes la nomment. */
+function placeDeLaPage() {
+  return document.querySelector(`.menu-configuration button[data-fiche="${FICHE_ACTIVE}"]`).dataset.place;
 }
 
 function dessinerConfig() {
   // Une fiche que la route `fiche` n'a pas encore rendue ne se pose plus : c'est ce dessin qui occupe l'écran.
   FICHE_COURANTE = null;
   const liste = document.getElementById("config-liste");
-  // Un sous-onglet dont une route rend l'écran (sa fiche : `affichage: "rendu"`, la place du sous-onglet, `data-place`) :
+  liste.hidden = false;
+  if (FICHE_ACTIVE === "taille") { dessinerLaTaille(liste); return; }
+  // Une page dont une route rend l'écran (sa fiche : `affichage: "rendu"`, sa place, `data-place`) :
   // le dessinateur le pose ; la liste des salariés ou des spectacles ouvre sa fiche dessous (`quandOuvre`). La fiche
   // ouverte reste.
-  const rendu = routeQuiRend(placeDuSousOnglet());
+  const rendu = routeQuiRend(placeDeLaPage());
   if (rendu) {
     if (!CLE_ACTIVE && !FICHE_NEUVE) document.getElementById("config-formulaire").innerHTML = "";
     liste.quandOuvre = ouvrirDeLaListe;
@@ -56,6 +105,20 @@ function dessinerConfig() {
   CLE_ACTIVE = null;
   // La fiche de l'Employeur, telle que la route `fiche` la rend.
   dessinerFormulaire({});
+}
+
+/* LA TAILLE DU TEXTE (Léandre, 23/12/2026) : un curseur, tout l'écran suit pendant qu'on le glisse ; la page la garde sur ce
+ * poste (`tailleDuTexte`, js/montrer.js). Ses mesures ne suivent pas la taille : le curseur ne bouge pas sous la main. */
+function dessinerLaTaille(liste) {
+  oublierLEcranRendu(liste);
+  document.getElementById("config-formulaire").innerHTML = "";
+  liste.innerHTML = `<h2>${echapper(motDe("taille_du_texte"))}</h2>
+    <label class="taille"><span>${echapper(motDe("taille_dit"))}</span><span class="taille-curseur"><small>A</small>
+      <input type="range" min="80" max="120" step="5" value="${tailleDuTexte()}"><big>A</big> <b></b></span></label>`;
+  const curseur = liste.querySelector("input");
+  const dire100 = () => { liste.querySelector("b").textContent = `${curseur.value} %`; };
+  dire100();
+  curseur.oninput = () => { garderLaTaille(curseur.value); dire100(); };
 }
 
 /* CE QUE LA LISTE OUVRE (`ouvre` d'un rang, `ouvrir` de l'écran : la route `fiche` et sa charge) : la fiche, sous la
@@ -103,8 +166,10 @@ function marquerLaListe(liste) {
 /* Ouvrir, dans Configuration, la fiche `nom` (`cle` : laquelle ; l'Employeur n'en a pas). */
 async function ouvrirFicheImportee(nom, cle) {
   if (!(await quitterLEcran())) return;
-  document.querySelectorAll(".sous-onglets button[data-fiche]").forEach((x) => x.classList.toggle("actif", x.dataset.fiche === nom));
   FICHE_ACTIVE = nom;
+  CATEGORIE = null;
+  marquerLaPage(nom);
+  marquerLaCategorie();
   CLE_ACTIVE = nom === "entreprise" ? null : cle;
   FICHE_NEUVE = false;
   // Un numéro que l'import a lu peut être archivé : la liste s'ouvre cette fois avec les archivées montrées.

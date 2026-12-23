@@ -20,8 +20,8 @@ use socle::echec::{de_cote, Classe, R};
 /// Le titre d'un spectacle que l'import n'a pas ecrit.
 const TITRE_A_COMPLETER: &str = "A COMPLETER";
 
-/// LA CASE A REMPLIR D'UNE LIGNE, telle que la page la lit : l'endroit de sa fiche en mots (`ou`, son lien), la cle du
-/// sous-onglet qui l'ouvre (`onglet`), la racine de la case (`champ`), et la cle du salarie ou du spectacle dont la
+/// LA CASE A REMPLIR D'UNE LIGNE, telle que la page la lit : l'endroit de sa fiche en mots (`ou`, son lien), la cle de la
+/// page qui l'ouvre (`onglet`), la racine de la case (`champ`), et la cle du salarie ou du spectacle dont la
 /// fiche s'ouvre.
 pub fn remplir_ecrite<S: serde::Serializer>(c: &CaseARemplir, s: S) -> Result<S::Ok, S::Error> {
     #[derive(Serialize)]

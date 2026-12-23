@@ -1056,6 +1056,29 @@ impl Mention {
     }
 }
 
+/// Ce qu'une ligne dit d'un de ses jours (`LignePaie::du_jour`).
+#[derive(Debug, PartialEq)]
+pub(crate) struct JourPaye<'a> {
+    rubrique: &'a droit::catalogue::CodeDeRubrique,
+    taux: Option<Option<MontantUnitaire>>,
+    lieu: Option<&'a str>,
+    quantite: Option<QuantiteDeLigne>,
+    heures: Option<HeuresParUnite>,
+    date: &'a DateDeLigne,
+}
+
+impl JourPaye<'_> {
+    /// Ce jour tient-il ce que `promis` disait : la meme rubrique, un taux et une quantite au moins egaux ?
+    pub(crate) fn tient(&self, promis: &JourPaye<'_>) -> bool {
+        let quantite = match (self.quantite, promis.quantite) {
+            (_, None) => true,
+            (None, Some(_)) => false,
+            (Some(a), Some(b)) => a.au_moins(b),
+        };
+        self.rubrique == promis.rubrique && self.taux >= promis.taux && quantite
+    }
+}
+
 /// UNE LIGNE DE PAIE, sa forme dite (`forme`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "forme", rename_all = "snake_case", deny_unknown_fields)]
@@ -1501,6 +1524,21 @@ impl QuantiteDeLigne {
     /// de quantite.
     pub fn cle(unite: Unite) -> Option<&'static str> {
         QuantiteDeLigne::nulle(unite).map(QuantiteDeLigne::cle_ecrite)
+    }
+
+    /// Vaut-elle au moins `autre`, dans la meme unite ? Deux unites ne se comparent pas : non.
+    fn au_moins(self, autre: QuantiteDeLigne) -> bool {
+        use QuantiteDeLigne as Q;
+        match (self, autre) {
+            (Q::Heures(a), Q::Heures(b)) => a >= b,
+            (Q::Cachets(a), Q::Cachets(b)) => a >= b,
+            (Q::Jours(a), Q::Jours(b)) => a >= b,
+            (Q::Services(a), Q::Services(b)) => a >= b,
+            (Q::Semaines(a), Q::Semaines(b)) => a >= b,
+            (Q::PartDuMois(a), Q::PartDuMois(b)) => a >= b,
+            (Q::Unites(a), Q::Unites(b)) => a >= b,
+            _ => false,
+        }
     }
 
     /// Est-elle negative ?
@@ -2497,6 +2535,19 @@ impl LignePaie {
     /// Ses jours du mois.
     pub fn jours(&self) -> Vec<Jour> {
         self.dates().iter().map(DateDeLigne::jour).collect()
+    }
+
+    /// CE QUE LA LIGNE DIT DU JOUR `j` (ses dates, puis son planning) : de quoi savoir si deux versions le paient pareil.
+    /// `None` : elle n'a pas ce jour.
+    pub(crate) fn du_jour(&self, j: Jour) -> Option<JourPaye<'_>> {
+        let rang = self.dates().iter().position(|d| d.jour() == j);
+        let date = self.dates().iter().chain(self.planning()).find(|d| d.jour() == j)?;
+        let quantites = self.quantite_dite().map(|q| quantites_de_ses_jours(q, self.dates()));
+        let heures = match self {
+            LignePaie::UnitesEtHeures(l) => l.heures_ecrites(),
+            _ => None,
+        };
+        Some(JourPaye { rubrique: self.rubrique(), taux: self.taux_saisi(), lieu: self.lieu(), quantite: rang.zip(quantites).and_then(|(i, q)| q[i]), heures, date })
     }
 
     /// Le premier jour de la ligne (ses dates, puis son planning) ; `None` : elle n'en a pas.

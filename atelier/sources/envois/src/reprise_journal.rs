@@ -66,15 +66,34 @@ fn fichiers_du_dossier(dossier: &Path, garder: impl Fn(&str) -> bool) -> R<Vec<(
     Ok(noms)
 }
 
-/// Les depots que les bilans archives attestent. Un bilan de depot (nature 10 ou 11) qui ne se lit pas se rend ; une
-/// piece d'une autre nature qui n'est pas un bilan se saute : son lecteur la lit.
-fn depots_attestes(ctx: &Contexte) -> R<(Vec<Atteste>, Vec<crate::retours::PieceIllisible>)> {
+/// CE QU'UNE REPRISE REGARDE : tous les depots attestes (la route qui les dit, deja au journal compris), ou ceux que le
+/// journal ne porte pas (un releve, un import) : le nom d'une archive dit son flux, et celle d'un
+/// depot connu ne s'ouvre pas.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DepotsRegardes {
+    Tous,
+    AbsentsDuJournal,
+}
+
+/// L'archive `nom` peut-elle dire un depot que `regardes` demande ? Un bilan de depot est de nature 10 ou 11 ; un nom qui
+/// n'a pas la forme d'une archive se lit. Un nom d'archive ancien porte le debut de son flux.
+fn a_ouvrir(nom: &str, connus: &[IdDeFlux], regardes: DepotsRegardes) -> bool {
+    use crate::retours::{archive_de_nature, NatureDuRetour};
+    let Some(flux) = crate::releve_retours::flux_de_l_archive(nom) else { return true };
+    let d_un_depot = [NatureDuRetour::AccuseDEnregistrement, NatureDuRetour::CertificatDeConformite].into_iter().any(|n| archive_de_nature(nom, n));
+    d_un_depot && (regardes == DepotsRegardes::Tous || !connus.iter().any(|c| c.texte().starts_with(flux)))
+}
+
+/// Les depots que les bilans archives attestent, parmi ceux que `regardes` demande. Un bilan de depot (nature 10 ou 11)
+/// qui ne se lit pas se rend ; une piece d'une autre nature n'est pas un bilan : son lecteur la lit.
+fn depots_attestes(ctx: &Contexte, regardes: DepotsRegardes) -> R<(Vec<Atteste>, Vec<crate::retours::PieceIllisible>)> {
     use crate::retours::NatureDuRetour;
+    let connus: Vec<IdDeFlux> = journal::lire(&ctx.racine, None, None, None)?.iter().filter_map(Ligne::flux).cloned().collect();
     let dossier = ctx.racine.join(crate::retours::RETOURS);
     std::fs::create_dir_all(&dossier).map_err(|e| socle::echec::du_disque(&dossier, &e).reclasser(Classe::Disque))?;
     let mut par_flux: Vec<(IdDeFlux, Vec<(Bilan, NomDeFichier)>)> = vec![];
     let mut illisibles = vec![];
-    for (nom, p) in fichiers_du_dossier(&dossier, |n| n.ends_with(".xml"))? {
+    for (nom, p) in fichiers_du_dossier(&dossier, |n| n.ends_with(".xml") && a_ouvrir(n, &connus, regardes))? {
         let octets = disque::fichiers::octets(&p).map_err(|e| socle::echec::du_disque(&p, &e))?;
         let b = match crate::retours::bilan_d_octets(&octets) {
             Ok(Some(b)) => b,
@@ -92,7 +111,6 @@ fn depots_attestes(ctx: &Contexte) -> R<(Vec<Atteste>, Vec<crate::retours::Piece
             None => par_flux.push((b.flux.clone(), vec![(b, nom.clone())])),
         }
     }
-    let connus: Vec<IdDeFlux> = journal::lire(&ctx.racine, None, None, None)?.iter().filter_map(Ligne::flux).cloned().collect();
     let mut out: Vec<Atteste> = Vec::new();
     for (flux, couples) in par_flux {
         let bilans: Vec<Bilan> = couples.iter().map(|(b, _)| b.clone()).collect();
@@ -143,11 +161,12 @@ pub struct Reprise {
     pub rattaches: usize,
 }
 
-/// `journal-reprise` (`ecrire` faux) dit ce qu'elle ferait, `journal-reprendre` (`ecrire` vrai) l'ecrit ; `qui` signe les lignes reprises. Rend le rapport, et les
+/// `journal-reprise` (`ecrire` faux) dit ce qu'elle ferait, `journal-reprendre` (`ecrire` vrai) l'ecrit ; `qui` signe les lignes reprises,
+/// `regardes` : tous les depots, ou ceux que le journal ne porte pas. Rend le rapport, et les
 /// incidents que le rattachement des retours a releves (`moteur` les note).
-pub fn reprise(ctx: &Contexte, ecrire: bool, qui: &str) -> AvecIncidents<Reprise> {
+pub fn reprise(ctx: &Contexte, regardes: DepotsRegardes, ecrire: bool, qui: &str) -> AvecIncidents<Reprise> {
     let (mut incidents, mut illisibles) = (Vec::new(), Vec::new());
-    let resultat = reprise_et_incidents(ctx, ecrire, qui, &mut incidents, &mut illisibles);
+    let resultat = reprise_et_incidents(ctx, regardes, ecrire, qui, &mut incidents, &mut illisibles);
     AvecIncidents { resultat, incidents, illisibles }
 }
 
@@ -159,12 +178,13 @@ fn heure_du_bilan(b: &Bilan) -> Option<InstantOuJour> {
 
 fn reprise_et_incidents(
     ctx: &Contexte,
+    regardes: DepotsRegardes,
     ecrire: bool,
     qui: &str,
     incidents: &mut Vec<crate::etats::IncidentDeRetour>,
     pieces_illisibles: &mut Vec<crate::retours::PieceIllisible>,
 ) -> R<Reprise> {
-    let (attestes, illisibles) = depots_attestes(ctx)?;
+    let (attestes, illisibles) = depots_attestes(ctx, regardes)?;
     let mut rapport = Reprise { trouves: vec![], ajoutes: vec![], deja: vec![], sans_mois: vec![], sans_mode: vec![], ecrit: ecrire, rattaches: 0 };
     pieces_illisibles.extend(illisibles);
     let mut a_ecrire: Vec<(&Atteste, Mode)> = Vec::new();
@@ -251,7 +271,7 @@ fn reprise_et_incidents(
 /// la reprise ecrite (`reprise` avec `ecrire`), par le releve des retours et par l'import. Rend le nombre de lignes
 /// ajoutees. Idempotente (par le flux).
 pub fn reprendre_les_depots(ctx: &Contexte, qui: &str) -> AvecIncidents<usize> {
-    let r = reprise(ctx, true, qui);
+    let r = reprise(ctx, DepotsRegardes::AbsentsDuJournal, true, qui);
     AvecIncidents { resultat: r.resultat.map(|v| v.ajoutes.len()), incidents: r.incidents, illisibles: r.illisibles }
 }
 

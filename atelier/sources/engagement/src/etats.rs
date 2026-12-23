@@ -2650,7 +2650,8 @@ pub fn pas_au_taux_imprime(p: &Paie, taux: droit::pas::TauxDePas) -> R<(Montant,
 ///   difference qui monte se preleve comme un versement de ce mois-la, datee de sa fin (S21.G00.50.001), au taux DGFiP
 ///   qui vaut alors, sinon a la grille de l'article 204 H, avec l'abattement d'un contrat court ;
 /// - § 90 : un trop-verse qui ne se compense pas (le versement de la correction est negatif) se regularise « au taux de
-///   prelevement initialement utilise » : `taux_origine`, le taux du versement declare (S21.G00.56.006). Sans lui, pas
+///   prelevement initialement utilise » : `taux_origine`, le taux du versement declare (S21.G00.56.006), meme l'annee
+///   d'apres : « la date butoir » de janvier ne vaut que pour une erreur d'assiette ou de taux (§ 110). Sans lui, pas
 ///   de prelevement (`None`) : la DSN refuse, le bulletin le dit. Son versement porte un montant soumis nul (fiche
 ///   1810, `droit::pas::du_versement`).
 ///
@@ -4399,6 +4400,26 @@ pub fn a_revalider_rouvert(ctx: &Contexte, o: &Objet) -> R<bool> {
     Ok(o.brut.a_refaire.is_some() || une_page_ne_se_lit_plus(ctx, o)? || o.brut.precedente.as_ref().is_some_and(|p| p.saisie.as_ref() != Some(&saisie_de(o)) || a_revalider(ctx, o, stock::Version::Presente(p)).is_some()))
 }
 
+/// CE QUE LE PRESENT DE `v`, PUIS SA VERSION `passee`, DISENT DE CHAQUE MOIS que l'un des deux touche ; aucun quand
+/// `passee` n'a pas de saisie.
+fn vues_des_deux(ctx: &Contexte, v: &Valide, passee: stock::Version) -> R<Vec<(Mois, Option<Carte>, Option<Carte>)>> {
+    let lu = &ctx.lu;
+    let Some(saisie) = passee.saisie() else { return Ok(Vec::new()) };
+    let ancien = v.objet.d_apres_la_saisie(saisie);
+    // Les mois ou l'une des versions a une paie (`paies::mois_ecrits`), et ceux que l'une des saisies a touches.
+    let mut mois: Vec<Mois> = crate::paies::mois_ecrits(&lu.racine, &v.objet)?.into_iter().chain(v.objet.mois_saisis()).chain(ancien.mois_saisis()).collect();
+    mois.sort();
+    mois.dedup();
+    // L'emploi qu'un mois a ecrit et que l'autre lisait a la fiche ne se compare pas (`stock::Saisie::emploi_comparable`).
+    let comparable = stock::Saisie::emploi_comparable(&v.objet.brut.saisie, saisie);
+    mois.into_iter()
+        .map(|m| {
+            let (a, b) = (v.objet.vue(m, &lu.catalogues)?, ancien.vue(m, &lu.catalogues)?);
+            Ok(if comparable { (m, a, b) } else { (m, a.map(|c| c.sans_l_emploi()), b.map(|c| c.sans_l_emploi())) })
+        })
+        .collect()
+}
+
 /// LE MOIS OU LE CONTRAT CHANGE entre la version `passee` d'un engagement valide (sa saisie gardee) et son present : le
 /// premier mois dont les clauses (`CLAUSES`) se font signer autrement (`carte_ramenee`), ou dont une remuneration promise
 /// baisse (`remuneration_baissee`) ; aucun, le premier ou elles
@@ -4407,24 +4428,11 @@ pub fn a_revalider_rouvert(ctx: &Contexte, o: &Objet) -> R<bool> {
 /// articles-20261029.md`, l. 856). `None` : aucun mois ne change.
 pub fn mois_du_changement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, passee: stock::Version) -> R<Option<Mois>> {
     let lu = &ctx.lu;
-    let Some(saisie) = passee.saisie() else { return Ok(None) };
     let Some(presente) = v.objet.brut.valide.as_ref().map(stock::Version::Presente) else { return Ok(None) };
     let regles = lu.regles();
-    let ancien = v.objet.d_apres_la_saisie(saisie);
     let mensuel = v.objet.mensuel()?;
-    // Les mois ou l'une des versions a une paie (`paies::mois_ecrits`), et ceux que l'une des saisies a touches.
-    let mut mois: Vec<Mois> = crate::paies::mois_ecrits(&lu.racine, &v.objet)?.into_iter().chain(v.objet.mois_saisis()).chain(ancien.mois_saisis()).collect();
-    mois.sort();
-    mois.dedup();
-    // L'emploi qu'un mois a ecrit et que l'autre lisait a la fiche ne se compare pas (`stock::Saisie::emploi_comparable`).
-    let comparable = stock::Saisie::emploi_comparable(&v.objet.brut.saisie, saisie);
     let mut le_premier = None;
-    for m in mois {
-        let (mut a, mut b) = (v.objet.vue(m, &lu.catalogues)?, ancien.vue(m, &lu.catalogues)?);
-        if !comparable {
-            a = a.map(|c| c.sans_l_emploi());
-            b = b.map(|c| c.sans_l_emploi());
-        }
+    for (m, a, b) in vues_des_deux(ctx, v, passee)? {
         let se_signe = match (&a, &b) {
             (Some(a), Some(b)) => {
                 let signee = carte_a_signer(ctx, b)?;
@@ -4442,6 +4450,102 @@ pub fn mois_du_changement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v:
         }
     }
     Ok(le_premier)
+}
+
+/// LE JOUR OU PREND EFFET LA MODIFICATION qu'un avenant dit (R. 1221-40), de la version `depuis` du papier signe au
+/// present : le premier jour qui change. C'est la premiere des deux dates quand le debut change ou que la fin avance ;
+/// quand elle recule, le premier jour ajoute, ou le lendemain de l'ancienne fin d'un contrat paye au mois ; le premier jour
+/// qui se fait signer et n'est plus paye pareil, ou dont un frais ou une prime promis baisse ; pour un autre terme (le
+/// metier, le salaire), la date que la saisie lui donne, sinon le premier jour du premier mois ou il change. `None` : un
+/// contrat signe hors du logiciel, le premier terme date a faire signer (`premier_terme_a_signer`).
+pub fn effet_de_l_avenant(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, depuis: Option<VersionDeLEngagement>) -> R<Jour> {
+    let debut = v.objet.carte().debut_lu().ok_or_else(|| socle::fichiers::absent("debut"))?;
+    let mensuel = v.objet.mensuel()?;
+    let Some(presente) = v.objet.brut.valide.as_ref().map(stock::Version::Presente) else { return Ok(debut) };
+    let Some(depuis) = depuis else {
+        return Ok(match premier_terme_a_signer(ctx, compagnie, &v.objet, presente, mensuel)? {
+            Some(jour) => jour,
+            None => debut,
+        });
+    };
+    let passee = version_du_papier(v, depuis)?;
+    let Some(signee) = passee.saisie() else { return Ok(debut) };
+    let la_premiere = |a: Option<Jour>, b: Option<Jour>| a.zip(b).filter(|(a, b)| a != b).map(|(a, b)| a.min(b));
+    let (fin, fin_signee) = (v.objet.carte().fin_lue(), signee.carte.fin_lue());
+    let prolonge = fin.zip(fin_signee).filter(|(a, b)| a > b).map(|(_, b)| b.apres(socle::date::Duree::jours(1))).transpose()?;
+    let avancee = if prolonge.is_some() { None } else { la_premiere(fin, fin_signee) };
+    let bornes = [la_premiere(Some(debut), signee.carte.debut_lu()), avancee];
+    let mut dans_un_mois = None;
+    for (m, a, b) in vues_des_deux(ctx, v, passee)? {
+        dans_un_mois = match (&a, &b) {
+            (Some(a), Some(b)) => jour_qui_change(ctx, compagnie, v, (passee, presente), m, debut, a, b)?,
+            // Un mois que l'une des deux seule touche : ses jours, tous.
+            (Some(c), None) | (None, Some(c)) if !mensuel => premier_jour_different(carte_a_signer(ctx, c)?.lignes(), &[]),
+            _ => None,
+        };
+        if dans_un_mois.is_some() {
+            break;
+        }
+    }
+    // Les jours ajoutes apres l'ancienne fin se lisent deja dans leur mois, sauf d'un contrat paye au mois.
+    let suite = prolonge.filter(|_| mensuel || dans_un_mois.is_none());
+    Ok(match bornes.into_iter().chain([dans_un_mois, suite]).flatten().min() {
+        Some(jour) => jour,
+        None => debut,
+    })
+}
+
+/// LE PREMIER JOUR QUI CHANGE dans `mois`, entre ce que la version signee en dit (`b`) et le present (`a`), hors du debut
+/// et de la fin du contrat (`effet_de_l_avenant`). `None` : rien n'y change qui se fasse signer.
+fn jour_qui_change(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, (passee, presente): (stock::Version, stock::Version), mois: Mois, debut: Jour, a: &Carte, b: &Carte) -> R<Option<Jour>> {
+    let mensuel = v.objet.mensuel()?;
+    let signee = carte_a_signer(ctx, b)?;
+    let ramenee = carte_ramenee(ctx, compagnie, &v.objet, presente, mois, &carte_a_signer(ctx, a)?, &signee)?;
+    let termes = |c: &Carte| {
+        let mut c = clauses_de(c, true);
+        for k in [Champ::Debut, Champ::Fin] {
+            c.ote(k);
+        }
+        c
+    };
+    if termes(&ramenee) != termes(&signee) {
+        // Les termes que la saisie date dans ce mois et que le papier signe ne disait pas ainsi.
+        let (du_signe, du_present) = (passee.saisie().map(|s| s.avenants.as_slice()), &v.objet.brut.saisie.avenants);
+        let dates = du_present.iter().filter(|x| x.depuis.mois_civil() == mois && !du_signe.is_some_and(|s| s.contains(x))).map(|x| x.depuis);
+        return Ok(Some(match dates.min() {
+            Some(jour) => jour,
+            None => debut.max(mois.premier_jour()),
+        }));
+    }
+    if mensuel {
+        return Ok(None);
+    }
+    let signe = premier_jour_different(ramenee.lignes(), signee.lignes());
+    // Une remuneration baisse sans qu'aucun jour dise laquelle (une ligne sans date, un recalcul) : tout le mois.
+    let baisse = remuneration_baissee(&totaux_des_remunerations(&v.objet, &ctx.lu, passee, presente, &[mois])?).then(|| match premier_jour_en_moins(a.lignes(), b.lignes()) {
+        Some(jour) => jour,
+        None => debut.max(mois.premier_jour()),
+    });
+    Ok(signe.into_iter().chain(baisse).min())
+}
+
+/// Les jours de ces lignes, dates et planning, dans l'ordre.
+fn jours_des<'a>(lignes: impl IntoIterator<Item = &'a crate::LignePaie>) -> std::collections::BTreeSet<Jour> {
+    lignes.into_iter().flat_map(|l| l.dates().iter().chain(l.planning())).map(|d| d.jour()).collect()
+}
+
+/// Le premier jour que deux suites de lignes ne paient pas pareil.
+fn premier_jour_different(a: &[crate::LignePaie], b: &[crate::LignePaie]) -> Option<Jour> {
+    jours_des(a.iter().chain(b)).into_iter().find(|j| !a.iter().filter_map(|l| l.du_jour(*j)).eq(b.iter().filter_map(|l| l.du_jour(*j))))
+}
+
+/// Le premier jour ou une ligne signee (`b`) n'est plus au present (`a`), ou y est moins payee.
+fn premier_jour_en_moins(a: &[crate::LignePaie], b: &[crate::LignePaie]) -> Option<Jour> {
+    let tenue = |j: Jour, l: &crate::LignePaie| {
+        let Some(promis) = l.du_jour(j) else { return true };
+        a.iter().filter_map(|x| x.du_jour(j)).any(|x| x.tient(&promis))
+    };
+    jours_des(b).into_iter().find(|j| !b.iter().all(|l| tenue(*j, l)))
 }
 
 /// « MODIFIER… » : l'engagement repasse en saisie. Sa validation se garde (`precedente`) pour la suivante ; son
@@ -5031,7 +5135,7 @@ pub fn etat_des_papiers(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &
                 }
                 return Ok(match attente {
                     Some(a) if a_jour(a)? => (AFaire::Rien, Some(a)),
-                    _ => (AFaire::Avenant { depuis: None, accord: accord_des_parties(ctx, compagnie, v, None, mensuel)? }, attente),
+                    _ => (AFaire::Avenant { depuis: None, accord: accord_des_parties(ctx, compagnie, v, None, mensuel)?, effet: effet_de_l_avenant(ctx, compagnie, v, None)? }, attente),
                 });
             }
             // RIEN N'EST SIGNE : le dernier papier a jour attend ; sinon (change, ou parti sur une version qui ne se
@@ -5055,7 +5159,7 @@ pub fn etat_des_papiers(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &
                 return Ok((AFaire::Rien, Some(a)));
             }
         }
-        Ok((AFaire::Avenant { depuis: Some(du_signe), accord: accord_des_parties(ctx, compagnie, v, Some(du_signe), mensuel)? }, attente))
+        Ok((AFaire::Avenant { depuis: Some(du_signe), accord: accord_des_parties(ctx, compagnie, v, Some(du_signe), mensuel)?, effet: effet_de_l_avenant(ctx, compagnie, v, Some(du_signe))? }, attente))
     })();
     let (a_faire, attend, n_attend_plus) = match sans_numero {
         Some(phrase) => (AFaire::Inconnu(phrase), None, None),
@@ -5123,7 +5227,7 @@ pub fn papier_qui_peut_attendre(papiers: &[Papier], signe_ailleurs: bool) -> Opt
 /// jours ouvrés après l'accord verbal des parties ») : la premiere validation, apres la version `du_signe` du papier
 /// signe, qui change ce qu'il a promis (`le_contrat_change`) ; les versions passees d'abord, puis la presente. Signe hors
 /// du logiciel (`du_signe` : `None`), la premiere validation dont le contrat a un terme date apres son premier mois
-/// (`termes_a_signer`). INFERENCE : la validation date l'accord.
+/// (`premier_terme_a_signer`). INFERENCE : la validation date l'accord.
 fn accord_des_parties(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, du_signe: Option<VersionDeLEngagement>, mensuel: bool) -> R<Moment> {
     let signee = du_signe.map(|n| version_du_papier(v, n)).transpose()?;
     let suivantes = v.versions().iter().skip_while(|x| du_signe.is_some_and(|n| x.version != n)).skip(usize::from(du_signe.is_some()));
@@ -5131,7 +5235,7 @@ fn accord_des_parties(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Va
         let elle = stock::Version::Passee(x);
         let change = match signee {
             Some(s) => le_contrat_change(ctx, compagnie, &v.objet, s, elle, mensuel, &|| Ok(true)),
-            None => termes_a_signer(ctx, compagnie, &v.objet, elle, mensuel),
+            None => premier_terme_a_signer(ctx, compagnie, &v.objet, elle, mensuel).map(|j| j.is_some()),
         };
         // Une version dont une page ne se lit plus ne date rien : la suivante date l'accord, et l'avenant se propose.
         if socle::echec::de_cote(change)? == Some(true) {
@@ -5166,15 +5270,16 @@ fn le_contrat_change(
     Ok(remuneration_baissee(&totaux_des_remunerations(o, &ctx.lu, signee, autre, &mois)?) && imprimee()?)
 }
 
-/// UN CONTRAT SIGNE HORS DU LOGICIEL A-T-IL, DANS LA VERSION `version`, UN TERME DATE A FAIRE SIGNER ? Ce qu'il disait est
-/// ce que dit le premier mois ; un salaire date qui ne fait que monter au minimum ne se signe pas (`saisie_ramenee`).
-fn termes_a_signer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, version: stock::Version, mensuel: bool) -> R<bool> {
-    let Some(dite) = version.saisie().map(|s| saisie_a_signer(ctx, s)).transpose()? else { return Ok(false) };
+/// LE PREMIER TERME DATE A FAIRE SIGNER, DANS LA VERSION `version`, D'UN CONTRAT SIGNE HORS DU LOGICIEL : ce qu'il disait
+/// est ce que dit le premier mois ; un salaire date qui ne fait que monter au minimum ne se signe pas
+/// (`saisie_ramenee`). `None` : aucun.
+fn premier_terme_a_signer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, version: stock::Version, mensuel: bool) -> R<Option<Jour>> {
+    let Some(dite) = version.saisie().map(|s| saisie_a_signer(ctx, s)).transpose()? else { return Ok(None) };
     if dite.avenants.is_empty() {
-        return Ok(false);
+        return Ok(None);
     }
     let signee = stock::Saisie { avenants: Vec::new(), ..dite.clone() };
-    Ok(!clauses_de_la_saisie(&saisie_ramenee(ctx, compagnie, o, version, &dite, &signee)?, mensuel).avenants.is_empty())
+    Ok(clauses_de_la_saisie(&saisie_ramenee(ctx, compagnie, o, version, &dite, &signee)?, mensuel).avenants.iter().map(|a| a.depuis).min())
 }
 
 /// La version sur laquelle le papier `p` du contrat de `v` est parti. Une ancienne ligne du journal qui ne la dit pas :
@@ -5281,8 +5386,9 @@ pub enum AFaire {
     Contrat,
     /// Le contrat est signe et l'engagement a change depuis le papier signe sur `depuis` : un avenant, neuf, ou refait
     /// sous le numero de celui qui attend (`ARefaire::Avenant`). `accord` : l'accord des parties sur ce qu'il fait
-    /// signer, d'ou court son echeance (`accord_des_parties`).
-    Avenant { depuis: Option<VersionDeLEngagement>, accord: Moment },
+    /// signer (`accord_des_parties`) ; `effet` : le jour ou la modification prend effet (`effet_de_l_avenant`). Les deux
+    /// donnent son echeance.
+    Avenant { depuis: Option<VersionDeLEngagement>, accord: Moment, effet: Jour },
     /// Ce qui est parti ne se compare pas a l'engagement (la phrase dit pourquoi) : rien ne se propose pour ce contrat.
     Inconnu(String),
 }
@@ -5290,10 +5396,10 @@ pub enum AFaire {
 /// CE QUE DIT LE CONTRAT A-T-IL CHANGE entre la version `depuis` et la validation presente, au point de se faire signer
 /// (`le_contrat_change`) ? Quand seule sa remuneration baisse, ses clauses restant les memes, il faut encore que son texte
 /// en change (`avenant_modifie` : une erreur remonte). `None` : un contrat signe hors du logiciel, compare a son premier
-/// mois : un terme date depuis (`termes_a_signer`).
+/// mois : un terme date depuis (`premier_terme_a_signer`).
 fn change_depuis(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, depuis: Option<VersionDeLEngagement>, mensuel: bool) -> R<bool> {
     let Some(presente) = v.objet.brut.valide.as_ref().map(stock::Version::Presente) else { return Ok(false) };
-    let Some(depuis) = depuis else { return termes_a_signer(ctx, compagnie, &v.objet, presente, mensuel) };
+    let Some(depuis) = depuis else { return premier_terme_a_signer(ctx, compagnie, &v.objet, presente, mensuel).map(|j| j.is_some()) };
     if Some(depuis) == v.version() {
         return Ok(false);
     }

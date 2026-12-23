@@ -528,8 +528,8 @@ données, dans la grille de la carte ; la page relit les cases par `lireLesCases
 tape repart à la même route, qui redit les cases, leurs fautes et l'encart : un seul appel. L'écriture reste
 `enregistrer-fiche`. Les trois fiches passent par là, et la case que « Pour démarrer » fait remplir (`case_rendue` de
 `pour-demarrer`, avec ce qui l'enregistre, `enregistrer` : la route et la fiche, la case partant dans ses
-`changements`). « Avancé » ne s'ouvre que sur un écart, et c'est la route qui le dit (`avance_ouvert`, d'après
-`Champ::ecart`), jamais le dessin d'après une valeur présente. Ce que la route récrit de la saisie, elle le nomme
+`changements`). « Avancé » ne s'ouvre que sur un écart, et c'est la route qui le dit (`avance_ouvert` de chaque
+catégorie, d'après `Champ::ecart`), jamais le dessin d'après une valeur présente. Ce que la route récrit de la saisie, elle le nomme
 (`reecrites`), et la page le montre tel qu'elle le rend : les quinze chiffres d'un NIR collé se répartissent entre le
 numéro et sa clé, le métier choisi remplit l'intitulé, le PCS-ESE, le statut et les classements (`emplois::resoudre`) ; ce
 que le moteur écrit à l'enregistrement dans une case vide (le département et le pays de naissance lus dans le NIR,
@@ -584,7 +584,7 @@ taper dans sa boîte du mot de passe avant de partir. Un geste dont la route est
 rang, pour tout écran rendu. **Quitter sans
 enregistrer** se demande d'un seul mécanisme, celui du dessinateur (`js/avance.js`) : chaque écran qui se saisit est
 retenu tel qu'il s'ouvre (`retenirLEcran` : le bloc de ses cases, ce qu'elles disent à l'ouverture, ce qui l'enregistre,
-ce qui le reprend quand on jette), et chaque sortie de la page (un onglet, un sous-onglet, une autre fiche, le mois,
+ce qui le reprend quand on jette), et chaque sortie de la page (un onglet, une page du menu, une autre fiche, le mois,
 « Les compagnies », le geste d'un rappel, la boîte de l'ouverture qui se ferme) passe par `quitterLEcran`, qui ne
 demande (`demanderSiEnregistrer` : enregistrer, jeter, ou rester) que pour un écran dont les cases ne disent plus ce
 qu'elles disaient. Sont retenus : un écran rendu qui a un geste qui enregistre, les trois fiches (où la frappe montre

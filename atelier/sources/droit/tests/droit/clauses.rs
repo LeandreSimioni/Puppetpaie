@@ -641,17 +641,22 @@ fn la_remise_du_contrat_suit_l1242_13_et_la_1285_pour_ses_musiciens() {
 }
 
 /// L'AVENANT ECRIT : « au plus tard 15 jours ouvrés après l'accord verbal des parties » (3090, art. 7.1 ; 1285, V.3,
-/// `avenant_ecrit` de leur couche). Un jour ouvre va du lundi au vendredi.
+/// `avenant_ecrit` de leur couche), et « au plus tard à la date de prise d'effet » (R. 1221-40). Un jour ouvre va du
+/// lundi au vendredi.
 #[test]
-fn l_avenant_s_ecrit_15_jours_ouvres_apres_l_accord() {
+fn l_avenant_s_ecrit_avant_son_effet_et_15_jours_ouvres_apres_l_accord() {
     let j = crate::outils::le_jour;
     // Un accord le mardi 01/12 : trois semaines de cinq jours, le mardi 22/12.
     for idcc in [&droit::fiche::IDCC_3090, &c::IDCC_CCNEAC] {
-        let e = droit::echeances::avenant_ecrit(&j("2026-12-01"), true, Some(idcc), None).unwrap().expect("la convention fixe le délai");
+        let e = droit::echeances::avenant_ecrit(&j("2026-12-01"), &j("2027-02-01"), true, Some(idcc), None).unwrap();
         assert_eq!(e.jour(), j("2026-12-22"), "{}", e.source);
     }
     // Un CDD : la 3090 ne fixe le délai que pour un contrat à durée indéterminée ; la 1285, pour tout contrat.
-    assert!(droit::echeances::avenant_ecrit(&j("2026-12-01"), false, Some(&droit::fiche::IDCC_3090), None).unwrap().is_none());
-    let e = droit::echeances::avenant_ecrit(&j("2026-12-01"), false, Some(&c::IDCC_CCNEAC), None).unwrap().expect("la 1285 fixe le délai d'un CDD");
-    assert_eq!(e.jour(), j("2026-12-22"), "{}", e.source);
+    let cdd = |effet: &str, idcc: &droit::fiche::Idcc| droit::echeances::avenant_ecrit(&j("2026-12-01"), &j(effet), false, Some(idcc), None).unwrap();
+    assert_eq!(cdd("2027-02-01", &droit::fiche::IDCC_3090).jour(), j("2027-02-01"));
+    assert_eq!(cdd("2027-02-01", &c::IDCC_CCNEAC).jour(), j("2026-12-22"));
+    // Un jour ajouté le 10, convenu le 1er : le 10. Convenu après son premier jour : le jour de l'accord.
+    assert_eq!(cdd("2026-12-10", &c::IDCC_CCNEAC).jour(), j("2026-12-10"));
+    assert_eq!(cdd("2026-11-20", &c::IDCC_CCNEAC).jour(), j("2026-12-01"));
+    assert!(cdd("2026-12-10", &c::IDCC_CCNEAC).source.contains("R. 1221-40"));
 }

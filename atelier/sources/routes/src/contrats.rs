@@ -491,7 +491,7 @@ fn papier_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargePa
         _ => return Err(refus("Un seul papier se regarde à la fois : un contrat ou un avenant.")),
     };
     let chemin = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &pdf)?;
-    Ok(PapierVu { phrase: socle::phrase!("{} de {}, tel qu'il partirait : rien n'est parti.", majuscule(&quoi), ctx.nomme(&salarie)), a_regarder: chemin, apres: crate::ecran::ApresLeGeste::Garder })
+    Ok(PapierVu { phrase: socle::phrase!("{} de {}, tel qu'il partirait : rien n'est parti.", socle::texte::majuscule(&quoi), ctx.nomme(&salarie)), a_regarder: chemin, apres: crate::ecran::ApresLeGeste::Garder })
 }
 
 impl ChargeAvenant {
@@ -527,7 +527,7 @@ impl ChargePieces {
 pub(crate) fn libelle_du_recu(avenant: Option<NumeroDAvenant>) -> String {
     match avenant {
         None => "Contrat reçu signé".to_string(),
-        Some(n) => format!("{} reçu signé", majuscule(&avenant_dit(Some(n)))),
+        Some(n) => format!("{} reçu signé", socle::texte::majuscule(&avenant_dit(Some(n)))),
     }
 }
 
@@ -640,8 +640,8 @@ fn question_du_papier(nom: &str, mois: Mois, avenant: Option<NumeroDAvenant>, le
     let oui = format!("Oui, il est signé : faire l'{}, à partir de {}", avenant_dit(Some(suivant)), ce);
     QuestionDuPapier {
         titre: format!("{} — {}", nom, ce),
-        texte: format!("{} a été imprimé le {} pour le faire signer. Depuis, l'engagement a encore changé.", majuscule(&ce), le.jj_mm()),
-        question: format!("{} imprimé a-t-il été signé ?", majuscule(&ce)),
+        texte: format!("{} a été imprimé le {} pour le faire signer. Depuis, l'engagement a encore changé.", socle::texte::majuscule(&ce), le.jj_mm()),
+        question: format!("{} imprimé a-t-il été signé ?", socle::texte::majuscule(&ce)),
         reponses: vec![
             crate::ecran::ReponseDuRang {
                 fait: crate::ecran::CeQueFaitLaReponse::Agir(crate::etapes::action(Route::ContratRecu, ChargeRecu::un(mois, papier, true), None, oui.clone())),
@@ -654,8 +654,7 @@ fn question_du_papier(nom: &str, mois: Mois, avenant: Option<NumeroDAvenant>, le
 
 /// LA PASTILLE D'UN CONTRAT, dans les mots de la compagnie : ce qui est a faire signer, ce qui attend sa signature, ce
 /// qui est signe ; le pourquoi est dans la frise. `a_demander` : le papier imprime qui se refait (son avenant, son jour) ;
-/// `echeances` : ses dates, au jour `aujourdhui` ; passees, il est en retard (un contrat qui se refait n'en a pas
-/// d'autre) ; `suivant` : le numero de l'avenant a faire ; `sans_courriel` : a envoyer, la boite posee, sans courriel du salarie.
+/// `echeances` : ses dates, au jour `aujourdhui` ; passees, il est en retard ; `suivant` : le numero de l'avenant a faire ; `sans_courriel` : a envoyer, la boite posee, sans courriel du salarie.
 fn pastille_du_contrat(
     etat: &crate::etapes::Signature,
     papiers: Option<&engagement::etats::EtatDesPapiers>,
@@ -669,18 +668,18 @@ fn pastille_du_contrat(
     use socle::ecran::EtatDEcran;
     use crate::etapes::EtatCase;
     let remise = EtatCase::au_jour(Some(&echeances.contrat), aujourdhui).a_l_ecran();
-    let avenant_ecrit = EtatCase::au_jour(echeances.avenant.as_ref(), aujourdhui).a_l_ecran();
+    let a_refaire = EtatCase::au_jour(echeances.du_papier_a_refaire(etat.contrat_a_refaire), aujourdhui).a_l_ecran();
     let (ton, mots) = if let Some(pourquoi) = &etat.inconnu {
         (EtatDEcran::Refuse, pourquoi.clone())
     } else if let Some((avenant, le)) = a_demander {
-        (EtatDEcran::AFaire, format!("{} imprimé le {} : signé ou pas ?", sans_article(avenant), le.jj_mm()))
+        (a_refaire, format!("{} imprimé le {} : signé ou pas ?", sans_article(avenant), le.jj_mm()))
     } else if etat.caduc && etat.contrat_a_refaire {
-        (EtatDEcran::AFaire, "contrat à refaire signer".to_string())
+        (a_refaire, "contrat à refaire signer".to_string())
     } else if etat.caduc {
         match etat.attend.as_ref().and_then(|a| a.avenant) {
-            Some(n) => (avenant_ecrit, format!("{} à refaire signer", avenant_dit(Some(n)))),
+            Some(n) => (a_refaire, format!("{} à refaire signer", avenant_dit(Some(n)))),
             // Sans papier lu, l'avenant n'a pas encore son numero : la pastille ne l'invente pas.
-            None => (avenant_ecrit, match suivant {
+            None => (a_refaire, match suivant {
                 Some(n) => format!("{} à faire signer", avenant_dit(Some(n))),
                 None => "avenant à faire signer".to_string(),
             }),
@@ -1094,7 +1093,7 @@ fn versions_du_contrat(ctx: &Contexte, c: ChargeVersions) -> R<VersionsDuContrat
         // Un papier refait par un autre du meme nom (l'avenant n° 1 imprime, puis refait et envoye) ne se note plus :
         // la note va au dernier parti de sa piece (`contrat_recu`).
         let refait = papiers[i + 1..].iter().any(|x| x.avenant == p.avenant);
-        let quoi = majuscule(&sans_article(p.avenant));
+        let quoi = socle::texte::majuscule(&sans_article(p.avenant));
         let remis = if p.par_courriel { "envoyé" } else { "imprimé" };
         let (ton, etat) = match p.signe {
             Some(le) => (EtatDEcran::Fait, format!("signé le {}", le.jour_de_paris().jj_mm())),
@@ -1488,10 +1487,6 @@ fn contrat_dit(numero: Option<&NumeroContrat>) -> String {
     engagement::numeros::numero_dit(numero, "contrat n° ", "", "contrat sans numéro")
 }
 
-/// La premiere lettre en capitale.
-fn majuscule(t: &str) -> String {
-    t.chars().take(1).flat_map(char::to_uppercase).chain(t.chars().skip(1)).collect()
-}
 
 /// « avenant n° 2 », ou « avenant sans numéro ».
 fn avenant_dit(numero: Option<NumeroDAvenant>) -> String {
@@ -1934,7 +1929,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             avenant: etat.avenant.clone(),
             avenant_attendu: avenant_en_attente,
             a_relever: etat.a_relever,
-            a_demander: a_demander.map(|(avenant, le)| format!("{} imprimé le {} a-t-il été signé ?", majuscule(&papier_dit(avenant)), le.jj_mm())),
+            a_demander: a_demander.map(|(avenant, le)| format!("{} imprimé le {} a-t-il été signé ?", socle::texte::majuscule(&papier_dit(avenant)), le.jj_mm())),
             nom,
         });
     }
@@ -2150,7 +2145,7 @@ fn avenants_dits(deja: Vec<AvenantParti>, papiers: &[engagement::departs::Papier
                 None if plus => "plus à signer".to_string(),
                 None => "pas encore revenu signé".to_string(),
             };
-            let phrase = socle::phrase!("{} envoyé le {} — {}", majuscule(&avenant_dit(a.numero)), a.quand.dit(), dit);
+            let phrase = socle::phrase!("{} envoyé le {} — {}", socle::texte::majuscule(&avenant_dit(a.numero)), a.quand.dit(), dit);
             AvenantDit { parti: a, phrase }
         })
         .collect()
@@ -2313,8 +2308,7 @@ impl ContratPartiLu {
         let i = etats::paie_du_contrat(&paies, salarie, numero_parti)?.ok_or_else(|| aucun_contrat(salarie, debut, mois_parti))?;
         // L'ANCIEN TEXTE : celui que disait le papier (le contrat, ou son avenant). Ce qui change se compare au mois ou le
         // contrat change (`engagement::etats::mois_du_changement`) : un contrat au mois qui change a partir d'un mois
-        // d'apres celui de sa paie se compare ce mois-la, et l'avenant prend effet le premier jour de ce mois (ou a la date
-        // de l'avenant que la saisie de ce mois dit).
+        // d'apres celui de sa paie se compare ce mois-la. Le jour de l'effet : `effet_de_l_avenant`.
         let passee = engagement::etats::version_du_papier(siens, depuis)?;
         // Le jour ou le papier de cette version est parti (le signe d'abord ; sinon celui qui attend) : l'ancien texte cite la
         // fiche Employeur de ce jour-la (`ent_du_contrat_parti`). Une ancienne ligne qui ne disait pas sa version se retrouve
@@ -2338,16 +2332,7 @@ impl ContratPartiLu {
             }
             None => (paies, i, mois_paie),
         };
-        let effet = match mois_effet {
-            Some(me) => {
-                // La date de la modification dite, sinon le premier jour du mois ou elle prend effet.
-                match siens.objet().vue(me, &ctx.lu.catalogues)?.and_then(|x| x.date_modification) {
-                    Some(dite) => dite,
-                    None => me.premier_jour(),
-                }
-            }
-            None => *debut,
-        };
+        let effet = engagement::etats::effet_de_l_avenant(ctx, compagnie, siens, Some(depuis))?;
         let p = &paies[i];
         let ent = documents::avenant::ent_du_mois(ctx, mois_parti);
         // Le modele avec lequel le contrat est parti : l'avenant cite ses articles.
@@ -2496,11 +2481,8 @@ fn avenant_d_un_contrat_signe_ailleurs(ctx: &Contexte, compagnie: &VariablesDeLa
         .into_iter()
         .map(|m| ArticleModifie { numero: None, article: m.article, avant: m.avant, apres: m.apres, blocs: Vec::new(), phrase: Some(m.phrase), jour: Some(m.jour) })
         .collect::<Vec<_>>();
-    // L'avenant prend effet au premier terme change ; rien de change, au debut du contrat.
-    let effet = match changes.first() {
-        Some(x) => x.jour,
-        None => debut,
-    };
+    let version_signee = papiers.signe.as_ref().and_then(|d| engagement::etats::version_dite(&v, d));
+    let effet = engagement::etats::effet_de_l_avenant(ctx, compagnie, &v, version_signee)?;
     let g = Moteur::nouveau(ctx, compagnie).globales()?;
     let deja: Vec<AvenantParti> = g.avenants.get(&(p.salarie.id.clone(), p.engagement.numero.clone())).into_iter().flatten().cloned().collect();
     let numero_avenant = papiers.avenant_suivant;
@@ -2628,8 +2610,8 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
         for x in e.detail.contrats.iter().filter(|x| ce_contrat(&x.salarie, x.numero.as_ref()) && etats::papier_parti(e, x)) {
             qui.get_or_insert_with(|| x.salarie.clone());
             let quoi = match (x.piece(), x.acte) {
-                (journal::PieceDuContrat::Avenant(a), _) => format!("{} {}", majuscule(&avenant_dit(Some(a))), parti),
-                (journal::PieceDuContrat::AvenantSansNumero, _) => format!("{} {}", majuscule(&avenant_dit(None)), parti),
+                (journal::PieceDuContrat::Avenant(a), _) => format!("{} {}", socle::texte::majuscule(&avenant_dit(Some(a))), parti),
+                (journal::PieceDuContrat::AvenantSansNumero, _) => format!("{} {}", socle::texte::majuscule(&avenant_dit(None)), parti),
                 (journal::PieceDuContrat::Contrat, Some(journal::ActeDuContrat::Remplace)) => format!("Contrat qui annule et remplace le {}, {}", contrat_dit(x.remplace.as_ref()), parti),
                 (journal::PieceDuContrat::Contrat, _) => format!("Contrat {}", parti),
             };

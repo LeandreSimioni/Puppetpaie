@@ -47,7 +47,6 @@ async function demarrer() {
   const plan = await appelerMoteur("plan-des-routes", {});
   CATALOGUE = Object.fromEntries(plan.routes.map((f) => [f.nom, f]));
   PORTES = plan.portes;
-  rangerLAvance(plan.reglages);
   const o = await appelerMoteur(PORTES.demarrage, {});
   AUJOURDHUI = o.aujourdhui;
   poserEtat(lectureDe(o, PORTES.etat));
@@ -73,7 +72,7 @@ async function demarrer() {
   // démarrer se dit après lui, sous ce qu'il a repris.
   if (ETAT.commencer_par_l_import) {
     document.querySelector('.onglets button[data-vue="configuration"]').click();
-    const sous = document.querySelector('.sous-onglets button[data-fiche="importer"]');
+    const sous = document.querySelector('.menu-configuration button[data-fiche="importer"]');
     if (sous) sous.click();
   } else {
     // Ce qui attend : la DSN du mois d'avant, la clôture en janvier. Une

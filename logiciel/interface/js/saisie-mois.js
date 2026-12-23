@@ -127,6 +127,10 @@ async function poserLaSaisieDuMois(mois, r, lu, repeint) {
   await poserContratsEnCours(mois);
   if (DEMANDE_MOIS !== mois) return;
   majAvisDuMois(r.demo, r.ferme_aux_neufs ? "" : r.phrase);
+  // Les gestes sur le mois, sous sa phrase (`gestes` : rouvrir l'exercice clôturé) ; leur réponse relit le mois.
+  const surLeMois = document.getElementById("gestes-saisie");
+  surLeMois.innerHTML = boutonsDesGestes(r.gestes || []);
+  brancherLesGestes(surLeMois, r.gestes || [], {}, (x) => dire(x.phrase));
   dessinerMoisImporte(r.ferme_aux_neufs, r);
   document.getElementById("resultat").innerHTML = "";
   calculerApercu(lu ? lectureDeLaPiece(lu, "apercu") : null);

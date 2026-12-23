@@ -69,7 +69,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les engagements d'un mois et le cachet par défaut.",
         charge: &crate::etapes::ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "cartes (une par engagement, dans l'ordre de l'écran : engagement, son adresse, que ses gestes renvoient, et validee ; une carte fermée, validée et qu'on ne modifie pas, n'est que cela : sa ligne est dans etat-par-engagement, ses cases, sa paie et ses gestes se lisent quand on l'ouvre (apercu et etat-par-engagement avec son engagement) ; une carte ouverte porte en plus gestes, saisie (ses cases remplies), a_completer (ce qui lui manque pour se lire), ouvertes (ce qu'elle montre tant que l'aperçu n'a pas rendu sa paie : cases, celles qu'elle ouvre, chacune sa place, ses lignes quand elle nomme son salarié ou en porte, et gestes_des_lignes (ses gestes sur ses lignes, chacun son libelle et le changement qu'il ajoute aux changements d'enregistrer-saisie sur la carte : ajouter, « + une ligne », seulement quand elle nomme son salarié ; retirer, la croix de chaque ligne, dans leur ordre)) et se_revalide_en_partant (oui pour un contrat payé au mois, qui, validé et modifié sans être écrit, se revalide de lui-même quand on quitte le mois ; absent : quitter le demande)), importes (chaque paie importée telle qu'elle se lit : son résumé et ses pastilles, ce que l'import n'a pas lu, ses cases en lecture, les lignes de son bulletin), ferme_aux_neufs, ajouter (le bouton qui ouvre une carte neuve, « + un engagement », null pour un mois importé ou un exercice clôturé : ce qu'elle peut être se lit avec ce qui dessine une carte ouverte, routes_des_cartes.trousse), phrase (ce que l'écran dit de la saisie), vide_dit (ce que dit un mois sans aucune carte d'ici), demo (la mention d'un mois saisi en démo), rubriques (celles que prennent les lignes des cartes en saisie : chacune son code, son libellé, ses clés et ses choix ; une autre, celles d'une carte validée comprises, par la route formes-des-rubriques quand une ligne la prend ou que la carte s'ouvre), cartes_des_natures (les cases de la carte de la nature de chaque carte en saisie ; celles d'une carte validée ou neuve, par la route cases-de-la-nature quand elle s'ouvre : chacune son libellé, sa forme, obligatoire ou non, sa place, et les motifs de recours d'un CDD), routes_des_cartes (les routes que les cartes appellent : enregistrer, ses changements ; paie, la paie entière d'une carte validée qu'on ouvre ; ligne, sa ligne entière et ses gestes ; trousse, ce qui dessine une carte ouverte et la carte neuve, lus à la première qui s'ouvre ; viser, un montant ; contrats_passes, ceux d'un mois passé qu'une case propose) ; quand une valeur d'une fiche que sa paie lit est à saisir de nouveau, la carte en saisie se lit telle qu'elle est écrite, et son a_completer dit titre (« Attend une valeur »), la phrase qui nomme la valeur et redire (le geste qui ouvre la demande : dit, route valeurs-illisibles, charge) ; une carte validée n'a rien à compléter",
+        rend: "cartes (une par engagement, dans l'ordre de l'écran : engagement, son adresse, que ses gestes renvoient, et validee ; une carte fermée, validée et qu'on ne modifie pas, n'est que cela : sa ligne est dans etat-par-engagement, ses cases, sa paie et ses gestes se lisent quand on l'ouvre (apercu et etat-par-engagement avec son engagement) ; une carte ouverte porte en plus gestes, saisie (ses cases remplies), a_completer (ce qui lui manque pour se lire), ouvertes (ce qu'elle montre tant que l'aperçu n'a pas rendu sa paie : cases, celles qu'elle ouvre, chacune sa place, ses lignes quand elle nomme son salarié ou en porte, et gestes_des_lignes (ses gestes sur ses lignes, chacun son libelle et le changement qu'il ajoute aux changements d'enregistrer-saisie sur la carte : ajouter, « + une ligne », seulement quand elle nomme son salarié ; retirer, la croix de chaque ligne, dans leur ordre)) et se_revalide_en_partant (oui pour un contrat payé au mois, qui, validé et modifié sans être écrit, se revalide de lui-même quand on quitte le mois ; absent : quitter le demande)), importes (chaque paie importée telle qu'elle se lit : son résumé et ses pastilles, ce que l'import n'a pas lu, ses cases en lecture, les lignes de son bulletin), ferme_aux_neufs, ajouter (le bouton qui ouvre une carte neuve, « + un engagement », null pour un mois importé ou un exercice clôturé : ce qu'elle peut être se lit avec ce qui dessine une carte ouverte, routes_des_cartes.trousse), phrase (ce que l'écran dit de la saisie), gestes (rouvrir l'exercice, pour un mois d'un exercice clôturé ; absent sinon), vide_dit (ce que dit un mois sans aucune carte d'ici), demo (la mention d'un mois saisi en démo), rubriques (celles que prennent les lignes des cartes en saisie : chacune son code, son libellé, ses clés et ses choix ; une autre, celles d'une carte validée comprises, par la route formes-des-rubriques quand une ligne la prend ou que la carte s'ouvre), cartes_des_natures (les cases de la carte de la nature de chaque carte en saisie ; celles d'une carte validée ou neuve, par la route cases-de-la-nature quand elle s'ouvre : chacune son libellé, sa forme, obligatoire ou non, sa place, et les motifs de recours d'un CDD), routes_des_cartes (les routes que les cartes appellent : enregistrer, ses changements ; paie, la paie entière d'une carte validée qu'on ouvre ; ligne, sa ligne entière et ses gestes ; trousse, ce qui dessine une carte ouverte et la carte neuve, lus à la première qui s'ouvre ; viser, un montant ; contrats_passes, ceux d'un mois passé qu'une case propose) ; quand une valeur d'une fiche que sa paie lit est à saisir de nouveau, la carte en saisie se lit telle qu'elle est écrite, et son a_completer dit titre (« Attend une valeur »), la phrase qui nomme la valeur et redire (le geste qui ouvre la demande : dit, route valeurs-illisibles, charge) ; une carte validée n'a rien à compléter",
         refus: &[MANQUE, ILLISIBLE],
         acte: Acte::Lit,
         phrase: 0,
@@ -354,6 +354,10 @@ struct SaisieDuMois {
     /// neuf (`ferme_aux_neufs`, `exercice_clos_dit`) : ce qu'elle peut etre (`NouvelleCarte`) se lit quand il se
     /// clique, avec ce qui dessine une carte ouverte (`TrousseDesCartes`).
     ajouter: Option<&'static str>,
+    /// Les gestes sur le mois, sous sa phrase : rouvrir l'exercice cloture (`geste_de_reouverture`) d'un mois qui se
+    /// saisit ici ; aucun sinon.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    gestes: Vec<crate::imprevus::GesteDeRoute<crate::gestes::exercice_ecrit::ChargeCloture, crate::SansCharge, crate::SansCharge>>,
     /// SES CARTES, DANS L'ORDRE DE L'ECRAN, chacune une fois, avec tout ce qui la dit (`CarteDuMois`).
     cartes: Vec<CarteDuMois>,
     /// LES CASES DES LIGNES QUE L'ECRAN MONTRE (`ouverture::RubriqueDeLaPage`) : celles des rubriques que portent les
@@ -874,6 +878,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
             vide_dit: None,
             demo: None,
             ajouter: None,
+            gestes: Vec::new(),
             cartes: Vec::new(),
             rubriques: Vec::new(),
         });
@@ -906,6 +911,8 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     let clos = exercice_clos_dit(ctx, mois)?;
     // Un mois importe ou d'un exercice cloture ne recoit pas d'engagement neuf : « + un engagement » n'y est pas.
     let ajouter = (ferme.is_none() && clos.is_none()).then_some(AJOUTER);
+    // Rouvrir ne rend pas un mois importe a la saisie : il se corrige dans l'ancien logiciel.
+    let gestes = clos.iter().filter(|_| ferme.is_none()).map(|_| crate::gestes::exercice_ecrit::geste_de_reouverture(mois.annee())).collect();
     // CE QUE L'ECRAN DIT DE LA SAISIE : pour un mois importe, `ferme_aux_neufs` ; pour un exercice cloture, qu'il l'est.
     let phrase = match (&ferme, &clos, existe) {
         (Some(f), _, _) => socle::phrase!("{}", f),
@@ -1013,6 +1020,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
         vide_dit: cartes.is_empty().then_some(vide_dit),
         demo,
         ajouter,
+        gestes,
         cartes,
         rubriques,
     })
@@ -1506,8 +1514,8 @@ fn exercice_clos_dit(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
     let annee = mois.annee();
     Ok(crate::rappels::exercice_clos(ctx, annee)?.map(|clos| {
         format!(
-            "L'exercice {} est clôturé depuis le {} : {} ne se modifie plus. Rouvrir l'exercice (Historique › L'exercice) \
-             avant de toucher à ce mois.",
+            "L'exercice {} est clôturé depuis le {} : {} ne se modifie plus. Pour le corriger, « Rouvrir l'exercice », \
+             sous les engagements de ce mois.",
             annee,
             clos.le.jour_de_paris().jj_mm_aaaa(),
             mois.libelle(Graphie::Accentuee)
@@ -6151,7 +6159,25 @@ fn apercu_de(
         let id = id(i)?;
         let fermee = rendues.toutes() && montrees.get(n).is_some_and(Option::is_none) && carte(n)?.est_validee();
         fermees.push(if fermee { Some(PaieFermee::de(p, mois)?) } else { None });
-        vues.push(if rendues.rend(id) && !fermee { Some(vue_paie(ctx, p, i, id, vu(n), lignes)?) } else { None });
+        vues.push(if rendues.rend(id) && !fermee {
+            // Relue telle qu'elle est ecrite, une paie validee n'a pas ce que ses lignes disent a l'ecran. Un refus ne
+            // ferme pas la carte : sa paie est ecrite, elle s'ouvre sans ces aides, et dit le refus.
+            let relue = match carte(n)?.est_validee() {
+                true => Some(socle::echec::ou_son_refus(engagement::avec_ses_marques(ctx, p, carte(n)?, mois))?),
+                false => None,
+            };
+            let montree = match &relue {
+                Some(Ok(r)) => r,
+                Some(Err(_)) | None => p,
+            };
+            let mut v = vue_paie(ctx, montree, i, id, vu(n), lignes)?;
+            if let Some(Err(refus)) = &relue {
+                v.informations.push(AvisVu::phrase(refus.phrase.clone()));
+            }
+            Some(v)
+        } else {
+            None
+        });
     }
     // LES CONSEILS DE SAISIE : au plus un par carte, quand l'option de la compagnie est cochee, pour un
     // engagement en saisie seulement. Ils ne vivent qu'ici, dans la vue de l'ecran : ni dans les avertissements de la

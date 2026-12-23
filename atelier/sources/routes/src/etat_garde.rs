@@ -103,7 +103,7 @@ pub const ROUTES: &[Fiche] = &[
 /// Les lectures de l'ecran d'un mois qui ne sont pas les deux etats, chacune sur la charge `{"mois"}`. La page les
 /// demandait une a une, chacune dans un processus ; elles sont faites ici, une fois, avec les memes routes, et rendues
 /// telles quelles (resultat ou refus). Les arrets n'y sont pas : la page lit les imprevus du mois, chaque arret avec ses
-/// obligations. La reprise du journal non plus : elle se montre dans l'Historique, avec les envois et leurs retours.
+/// obligations. La reprise du journal non plus : le releve et l'import la font d'eux-memes.
 const LECTURES: [Route; 4] = [Route::Saisie, Route::ContratsEnCours, Route::FinsDeContrat, Route::Imprevus];
 
 

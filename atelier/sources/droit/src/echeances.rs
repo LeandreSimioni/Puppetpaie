@@ -9,8 +9,12 @@
 //!   exigeante l'avance (`clauses-conventionnelles-base.json`, `remise_du_contrat` de sa couche : la 1285, titre XV).
 //! - L'AVENANT : « toute modification des éléments précités doit faire l'objet d'un avenant écrit au plus tard 15 jours
 //!   ouvrés après l'accord verbal des parties » (3090, art. 7.1, des seuls contrats à durée indéterminée ; 1285, V.3,
-//!   de tout contrat ; `avenant_ecrit` de leur couche). INFERENCE : l'accord est date par la premiere validation qui a
-//!   change ce que disait le dernier papier signe (`engagement::etats::AFaire::Avenant`, `accord`).
+//!   de tout contrat ; `avenant_ecrit` de leur couche) ; et, pour tout contrat, « dans les plus brefs délais, et au plus
+//!   tard à la date de prise d'effet de cette modification » (R. 1221-40,
+//!   `atelier/reference/sources/code-du-travail/xml/R1221-40.xml`). Le premier des deux jours. INFERENCES : l'accord est
+//!   date par la premiere validation qui a change ce que disait le dernier papier signe
+//!   (`engagement::etats::AFaire::Avenant`, `accord`) ; une modification convenue apres son premier jour prend effet le
+//!   jour de l'accord.
 //!
 //! INFERENCE : un jour ouvrable est un jour du lundi au samedi qui n'est pas un ferie chome de la compagnie
 //! (`socle::date::JoursOuvrables`, sur `feries::chomes` ; L. 3141-3) ; « dans les deux jours ouvrables suivant l'embauche » se compte a partir du
@@ -126,18 +130,21 @@ pub fn dpae_au_plus_tot(debut: &Jour) -> R<Jour> {
     debut.avant(socle::date::Duree::jours(8))
 }
 
-/// L'AVENANT ECRIT d'un accord des parties du jour `accord` : au plus tard tant de jours ouvres apres lui, quand la
-/// couche de la convention `idcc` le dit (3090, art. 7.1 ; 1285, V.3 : « au plus tard 15 jours ouvrés après l'accord
-/// verbal des parties »), pour la nature de contrat que l'article vise (`duree_indeterminee` : le contrat est a duree
-/// indeterminee ; la 3090 ne le dit que de ceux-la). `None` : la convention ne fixe pas de delai pour ce contrat, et
-/// aucun texte depose n'en donne.
-pub fn avenant_ecrit(accord: &Jour, duree_indeterminee: bool, idcc: Option<&crate::fiche::Idcc>, chomes: Option<crate::fiche::JoursFeriesChomes>) -> R<Option<Echeance>> {
-    let Some(a) = crate::clauses::releve(idcc)?.and_then(|c| c.avenant_ecrit) else { return Ok(None) };
-    if a.duree_indeterminee_seulement && !duree_indeterminee {
-        return Ok(None);
+/// L'AVENANT ECRIT d'une modification convenue le jour `accord` et qui prend effet le jour `effet` : au plus tard ce
+/// jour-la (R. 1221-40), ou celui de l'accord quand il est venu apres ; et plus tot quand la couche de la convention
+/// `idcc` donne tant de jours ouvres apres l'accord (3090, art. 7.1 ; 1285, V.3 : « au plus tard 15 jours ouvrés après
+/// l'accord verbal des parties »), pour la nature de contrat que l'article vise (`duree_indeterminee` : le contrat est a
+/// duree indeterminee ; la 3090 ne le dit que de ceux-la).
+pub fn avenant_ecrit(accord: &Jour, effet: &Jour, duree_indeterminee: bool, idcc: Option<&crate::fiche::Idcc>, chomes: Option<crate::fiche::JoursFeriesChomes>) -> R<Echeance> {
+    let loi = *effet.max(accord);
+    let releve = crate::clauses::releve(idcc)?.and_then(|c| c.avenant_ecrit);
+    if let Some(a) = releve.filter(|a| duree_indeterminee || !a.duree_indeterminee_seulement) {
+        let jour = a.jours_ouvres_apres.apres(*accord, |an| crate::feries::chomes(an, chomes))?;
+        if jour < loi {
+            return Ok(Echeance::du_jour(jour, Tournure::AuPlusTardLe, format!("{}, art. {}", crate::clauses::nom(idcc), a.article)));
+        }
     }
-    let jour = a.jours_ouvres_apres.apres(*accord, |an| crate::feries::chomes(an, chomes))?;
-    Ok(Some(Echeance::du_jour(jour, Tournure::AuPlusTardLe, format!("{}, art. {}", crate::clauses::nom(idcc), a.article))))
+    Ok(Echeance::du_jour(loi, Tournure::AuPlusTardLe, "Code du travail, art. R. 1221-40 (atelier/reference/sources/code-du-travail/xml/R1221-40.xml)".into()))
 }
 
 /// La remise du contrat a duree determinee d'un engagement qui commence le `debut` : deux jours ouvrables apres

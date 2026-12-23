@@ -2513,9 +2513,16 @@ function montrerEnGrand(src, alt) {
   document.body.appendChild(voile);
 }
 
+/** `cible` attend une réponse : ce qu'elle montre reste ; vide, elle ne dit « Lecture… » que si la réponse tarde (400 ms),
+ *  pour qu'une lecture ordinaire ne clignote pas. */
+function attendreLaLecture(cible) {
+  clearTimeout(cible.lectureTarde);
+  cible.lectureTarde = setTimeout(() => { if (!cible.childNodes.length) cible.innerHTML = `<p class="discret">Lecture…</p>`; }, 400);
+}
+
 /** DESSINE DANS `cible` L'ÉCRAN QUE LA ROUTE `f` REND (`routeQuiRend`). Sa charge : le mois de l'écran quand sa fiche le
  *  prend (`mois`), celui de l'onglet Engagements ; sans lui, la route prend le sien. Un refus se dit à la place de l'écran.
- *  Pendant que la route répond, `cible` dit qu'elle lit : l'écran d'avant ne reste pas affiché. */
+ *  Pendant que la route répond, l'écran d'un autre ne reste pas affiché. */
 async function dessinerLEcranRendu(cible, f) {
   await lireLesFiches([f.nom]);
   f = CATALOGUE[f.nom];
@@ -2523,8 +2530,9 @@ async function dessinerLEcranRendu(cible, f) {
     ? { mois: MOIS_AFFICHE } : {};
   // L'ÉCRAN SE RELIT COMME ON L'A LAISSÉ : la charge du dernier geste de sa route qui l'a posé (ce qu'on y cherche, les
   // archivées montrées), le mois affiché par-dessus.
-  // Un autre écran se lit à la place : « Lecture… » le dit ; le même, relu, reste sous les yeux jusqu'à sa réponse.
-  if (cible.routeDeLEcran !== f.nom) cible.innerHTML = `<p class="discret">Lecture…</p>`;
+  // Un autre écran se lit à la place : celui d'avant s'efface ; le même, relu, reste sous les yeux jusqu'à sa réponse.
+  if (cible.routeDeLEcran !== f.nom) cible.innerHTML = "";
+  attendreLaLecture(cible);
   cible.routeDeLEcran = f.nom;
   cible.lectures ||= {};
   // Une lecture d'une fois (`lectureUnique` : la liste ouverte d'ailleurs sur une fiche) s'ajoute, et ne se garde pas.
@@ -2542,7 +2550,7 @@ async function dessinerLEcranRendu(cible, f) {
 }
 
 /** `cible` ne montre plus d'écran rendu (la page de sa place y pose autre chose) : ce qu'une lecture partie avant
- *  rendrait ne s'y pose pas, et l'écran qui s'y relira dira « Lecture… ». Ce qu'on y cherchait reste. */
+ *  rendrait ne s'y pose pas. Ce qu'on y cherchait reste. */
 function oublierLEcranRendu(cible) {
   cible.lectureDemandee = (cible.lectureDemandee || 0) + 1;
   cible.routeDeLEcran = null;
@@ -2553,16 +2561,16 @@ function oublierLEcranRendu(cible) {
 /** Ce qui désigne un rang qui se déplie : sa lecture, sa route et sa charge. */
 const lectureDuRang = (l) => `${l.route} ${JSON.stringify(l.charge)}`;
 
-/** Ouvre, dans `cible`, le rang qui se déplie sur la lecture `route` `charge`, et l'amène sous les yeux. Plus ancien
- *  que ceux que l'écran montre d'abord, il est sous le rang « Voir les autres » de l'écran (le rang qui relit la route
- *  de l'écran lui-même), qu'on ouvre d'abord ; rien s'il n'y est pas. */
-async function ouvrirLeRang(cible, route, charge) {
-  const voulu = lectureDuRang({ route, charge });
-  const trouve = () => [...cible.querySelectorAll("details.rang-deplie")].find((x) => x.dataset.lecture === voulu);
+/** Ouvre, dans `cible`, le rang qui se déplie sur la lecture `route` `charge`, et l'amène sous les yeux. S'il
+ *  n'est pas montré d'emblée, il est sous le rang qui se déplie sur `sous` (la charge de la route de l'écran lui-même :
+ *  les mois d'une année), qu'on ouvre d'abord ; rien s'il n'y est pas. */
+async function ouvrirLeRang(cible, route, charge, sous) {
+  const celui = (l) => [...cible.querySelectorAll("details.rang-deplie")].find((x) => x.dataset.lecture === lectureDuRang(l));
+  const trouve = () => celui({ route, charge });
   let d = trouve();
   if (!d) {
-    const autres = [...cible.querySelectorAll("details.rang-deplie:not([open])")].find((x) => x.dataset.lecture.startsWith(`${cible.routeDeLEcran} `));
-    if (!autres) return;
+    const autres = sous && celui({ route: cible.routeDeLEcran, charge: sous });
+    if (!autres || autres.open) return;
     const ouvert = new Promise((r) => autres.addEventListener("toggle", r, { once: true }));
     autres.open = true;
     await ouvert;
@@ -2570,14 +2578,19 @@ async function ouvrirLeRang(cible, route, charge) {
     d = trouve();
     if (!d) return;
   }
-  d.open = true;
+  if (!d.open) {
+    const ouvert = new Promise((r) => d.addEventListener("toggle", r, { once: true }));
+    d.open = true;
+    await ouvert;
+  }
+  await d.querySelector(":scope > .rang-dedans").lu;
   d.scrollIntoView({ block: "start" });
 }
 
 /** LE RANG QUI SE DÉPLIE (`deplie` d'un rang) : ouvert, il lit sa route et pose dessous l'écran qu'elle rend, à
  *  chaque ouverture ; un geste de cet écran le relit, avec la charge du dernier geste de sa route qui l'a posé (le choix
  *  d'une liste), comme un écran de sa place (`dessinerLEcranRendu`). Un écran qui se relit à chaque case changée
- *  (`saisi` : ce que disent ses cases) se relit avec elles, sans « Lecture… » ; un refus de cette relecture se dit, et
+ *  (`saisi` : ce que disent ses cases) se relit avec elles ; un refus de cette relecture se dit, et
  *  l'écran reste. Un clic sur un geste du rang fait le geste, sans déplier. */
 function brancherLeDepliant(rang, lecture) {
   const d = rang.parentElement;
@@ -2588,7 +2601,7 @@ function brancherLeDepliant(rang, lecture) {
   rang.addEventListener("click", (e) => { if (e.target.closest("button, a, input, select, label")) e.preventDefault(); });
   const lire = async (_, saisi, encore) => {
     if (!d.open) return null;
-    if (!saisi) dedans.innerHTML = `<p class="discret">Lecture…</p>`;
+    attendreLaLecture(dedans);
     let r;
     try { r = await api(lecture.route, { ...dedans.lectures[lecture.route], ...saisi }); }
     catch (e) {
@@ -2857,7 +2870,7 @@ const LUES_D_AVANCE = new Map();
 function poserLEcranDessous(zone, lecture) {
   const lire = async () => {
     if (!zone.isConnected) return;
-    if (!zone.childNodes.length) zone.innerHTML = `<p class="discret">Lecture…</p>`;
+    attendreLaLecture(zone);
     let r = LUES_D_AVANCE.get(lecture.route);
     LUES_D_AVANCE.delete(lecture.route);
     if (!r) try { r = await api(lecture.route, lecture.charge); }
@@ -3019,13 +3032,13 @@ function poserLEcranRendu(cible, r, relire) {
         ${apercu(g)}
         <div class="rang-infos">
           ${g.titre ? `<b class="rang-nom">${echapper(g.titre)}</b>` : ""}
-          ${(g.dossiers || []).map((d, j) => `<span class="discret">${echapper(d.dit)} ${d.adresse
+          ${!(g.dossiers || []).length ? "" : `<span class="rang-dossiers">${g.dossiers.map((d, j) => `<span class="discret">${echapper(d.dit)} ${d.adresse
             ? `<a class="lien" href="${echapper(d.adresse)}" target="_blank" rel="noopener">${echapper(d.ouvrir)}</a>`
             : fenetreDuPoste() ? `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>`
-            : d.telecharger_a ? `<button class="lien" data-telecharger-dossier="${j}">${echapper(d.telecharger)}</button>` : ""}</span>`).join("")}
-          ${g.dit.map((l) => `<div class="discret">${enPhrase(l)}</div>`).join("")}${htmlDeLaCaseARemplir(g.remplir)}
-          ${ouvreAussi(g)}${htmlDeLaDemande(g.redire)}
-          <div>${pastilleDeLEtat(g.pastille)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
+            : d.telecharger_a ? `<button class="lien" data-telecharger-dossier="${j}">${echapper(d.telecharger)}</button>` : ""}</span>`).join("")}</span>`}
+          <div class="rang-dit">${g.dit.map((l) => `<div class="discret">${enPhrase(l)}</div>`).join("")}${htmlDeLaCaseARemplir(g.remplir)}
+          ${ouvreAussi(g)}${htmlDeLaDemande(g.redire)}</div>
+          <div class="rang-ou">${pastilleDeLEtat(g.pastille)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
           ${casesDesGestes(g.gestes)}
         </div>
         <div class="rang-actions">${(g.actions || []).map((a, k) => `<button class="${classeDuGeste(a)}" data-etape="${k}"${a.titre ? ` title="${echapper(a.titre)}"` : ""}>${echapper(a.libelle)}</button>`).join("")}${boutonsRanges(g.gestes, dansLAvance)}</div>
@@ -3033,10 +3046,12 @@ function poserLEcranRendu(cible, r, relire) {
   // UN RANG QUI SE DÉPLIE SUR UNE LECTURE AVANCÉE (sa fiche le dit, `Ecran::avance()`) se range sous « Avancé », à la fin
   // de l'écran ; dans un écran où l'on est arrivé par « Avancé », il reste à sa place.
   const rangAvance = (x) => !dansLAvance && !!x.deplie && !!CATALOGUE[x.deplie.route].avance;
+  // DES RANGS EN LIGNES (`en_lignes` : l'Historique) : une ligne chacun, la pièce « des lignes » de la charte.
+  const enLignes = r.en_lignes ? " en-lignes" : "";
   const lesRangs = (avances) => rangs.map((x, i) => (rangAvance(x) === avances ? unRang(x, i) : "")).join("");
-  const dessinRangs = !rangs.some((x) => !rangAvance(x)) ? "" : `<div class="rangs${cochables ? " liste-choix" : ""}">${lesRangs(false)}</div>`;
+  const dessinRangs = !rangs.some((x) => !rangAvance(x)) ? "" : `<div class="rangs${enLignes}${cochables ? " liste-choix" : ""}">${lesRangs(false)}</div>`;
   const dessinRangsAvances = !rangs.some(rangAvance) ? ""
-    : `<details class="ligne-avance"><summary>${echapper(motDe("avance"))}</summary><div class="rangs">${lesRangs(true)}</div></details>`;
+    : `<details class="ligne-avance rangs-avances"><summary>${echapper(motDe("avance"))}</summary><div class="rangs">${lesRangs(true)}</div></details>`;
   // LA SUITE D'UNE LISTE LONGUE (`suite` : « Voir les autres »), sous ses tableaux : un rang comme les autres, le dernier.
   const tousLesRangs = r.suite ? [...rangs, r.suite] : rangs;
   const dessinSuite = r.suite ? `<div class="rangs">${unRang(r.suite, rangs.length)}</div>` : "";
@@ -3367,9 +3382,17 @@ function poserLaFiche(cible, f) {
     cible.dataset.dessin = dessinDeLaFiche(f);
     const tapees = new Map(controles());
     const actif = controles().find(([, x]) => zoneDeLaCase(x) === document.activeElement || x.contains(document.activeElement));
-    const avanceOuvert = cible.querySelector(":scope > details.e-avance[open]");
-    cible.innerHTML = casesDeLaFiche(f, cible.depart);
-    if (avanceOuvert) cible.querySelector(":scope > details.e-avance").open = true;
+    // Une section par catégorie (`categories`, rendues par la route), sous son nom quand elle en a un : ses cases, son
+    // « Avancé », l'historique de ses valeurs datées.
+    const avances = () => [...cible.querySelectorAll(":scope > section")].map((s) => s.querySelector(":scope > details.e-avance"));
+    const ouverts = avances().map((d) => !!d && d.open);
+    cible.innerHTML = f.categories.map((k) => {
+      const cases = f.cases.filter((c) => k.cases.includes(c.cle));
+      const historique = f.historique.filter((h) => k.cases.includes(h.champ));
+      return `<section${k.nom ? ` data-categorie="${echapper(k.nom)}"` : ""}>${k.nom ? `<h2>${echapper(k.nom)}</h2>` : ""}${casesDeLaFiche(
+        { cases, historique, avance_ouvert: k.avance_ouvert, avance: k.avance }, cible.depart)}</section>`;
+    }).join("");
+    avances().forEach((d, i) => { if (d && ouverts[i]) d.open = true; });
     controles().forEach(([k, x]) => {
       const t = tapees.get(k);
       if (!t || reecrites.has(k.split("|")[0])) return;
@@ -3380,10 +3403,12 @@ function poserLaFiche(cible, f) {
     brancherLesCases(cible);
     // Les gestes de son « Avancé », dans son tiroir, posés comme tout écran rendu ; après un geste, ce que la page de la
     // fiche dit (`apresUnGeste`).
-    const lieu = cible.querySelector("[data-avance-gestes]");
-    if (lieu) poserLEcranRendu(lieu, f.avance, cible.apresUnGeste);
+    cible.querySelectorAll(":scope > section").forEach((s, i) => {
+      const lieu = s.querySelector("[data-avance-gestes]");
+      if (lieu) poserLEcranRendu(lieu, f.categories[i].avance, cible.apresUnGeste);
+    });
     const garde = actif ? controles().find(([k]) => k === actif[0]) : null;
-    if (garde) zoneDeLaCase(garde[1]).focus();
+    if (garde) zoneDeLaCase(garde[1]).focus({ preventScroll: true });
   } else {
     f.cases.forEach((c) => {
       const d = cible.querySelector(`.case[data-cle="${CSS.escape(c.cle)}"] > [data-dits]`);

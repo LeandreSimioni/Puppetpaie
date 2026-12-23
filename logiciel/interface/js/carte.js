@@ -413,6 +413,7 @@ function dessinerLaCarte(div) {
     ${places.avance.length ? `<details class="e-avance"${avanceOuvert ? " open" : ""}><summary>${echapper(titreDeLAvance(div))}</summary>
       <div class="e-cases">${cases(places.avance)}</div></details>` : ""}
     <div class="etats"></div>`;
+  poserLeTiret(div);
   brancherLesCases(div, { passes: (mois, salarie) => api(ROUTES_DES_CARTES.contrats_passes, { mois, salarie }) });
   brancherLesBulles(div, bullesOuvertes(div));
   // Une bulle qu'on ouvre lit ce que la convention fixe à sa rubrique.
@@ -599,14 +600,14 @@ async function suivreLesRoutesServies() {
   }
 }
 
-/** LA PORTE D'UNE PLACE (`data-place`, le nom que la fiche de la route donne à son écran) : l'onglet ou le sous-onglet
- *  qui l'ouvre. Les trois fiches (« Configuration › Employeur, Salariés, Spectacles ») : celle que la charge nomme (`nom`), sinon celle qui est ouverte. */
+/** LA PORTE D'UNE PLACE (`data-place`, le nom que la fiche de la route donne à son écran) : l'onglet ou la page du
+ *  menu qui l'ouvre. Les trois fiches (« Configuration › Employeur, Salariés, Spectacles ») : celle que la charge nomme (`nom`), sinon celle qui est ouverte. */
 function porteDeLaPlace(place, charge) {
   const portes = [...document.querySelectorAll("[data-place]")].filter((p) => place.startsWith(p.dataset.place));
   return portes.find((p) => charge.nom && p.dataset.fiche === charge.nom) || portes.find((p) => p.classList.contains("actif")) || portes[0];
 }
 
-/** ALLER À LA PLACE D'UNE ROUTE, comme d'un clic sur son onglet, puis sur son sous-onglet ; le mois que la charge nomme
+/** ALLER À LA PLACE D'UNE ROUTE, comme d'un clic sur son onglet, puis sur sa page du menu ; le mois que la charge nomme
  *  (`mois`), comme d'un choix dans le mois ; la fiche qu'elle nomme (`nom`, `cle`), comme d'un clic dans sa liste. Rend
  *  vrai si la page a changé d'écran : il se dessine alors lui-même. Le bandeau et la boîte « Un problème, une idée ? »
  *  sont toujours là : rien à ouvrir. */
@@ -679,16 +680,55 @@ async function apresUneEcritureDuMois(x) {
   }
 }
 
-/** UNE CARTE CHANGÉE SE REDESSINE. Le curseur dans une case de texte de la carte (qu'on tape, qu'on colle) : elle ne se
- *  redessine pas sous les doigts, seuls sa paie et ses états se repeignent, et elle se redessine quand le curseur la
- *  quitte (`redessinerEnQuittant`). Un bouton ou une liste choisie qui garde le curseur ne retient rien. */
+/** UNE ÉCRITURE EST ENCORE EN ROUTE : la carte telle que la route vient de la rendre n'a pas ce qu'elle écrit, et se
+ *  redessiner l'effacerait. Rend vrai, et la carte se redessine quand tout est écrit. */
+function attendreLesEcritures(div) {
+  if (toutEstEcrit()) return false;
+  div._aRedessiner = true;
+  if (div._attendTout) return true;
+  div._attendTout = true;
+  enregistrerSaisie().then(() => {
+    div._attendTout = false;
+    if (div.isConnected && div._aRedessiner) redessinerSousLeCurseur(div);
+  });
+  return true;
+}
+
+/** LE CURSEUR DANS UNE CASE DE TEXTE OÙ L'ON N'A RIEN TAPÉ (on y a cliqué en fermant le calendrier, on y est passé) : la
+ *  carte se redessine et le curseur revient dans la même case. Rend faux quand on y tape : rien n'est redessiné. */
+function redessinerEnGardantLeCurseur(div) {
+  const a = document.activeElement;
+  if (!curseurDansUneCase(div) || a.value !== a.defaultValue || PROPOSITIONS_OUVERTES) return false;
+  const cases = () => [...div.querySelectorAll("input:not(.liste-tape), textarea")];
+  // Sa ligne, son jour et sa clé : une colonne ou un jour qui s'ajoute ne déplace pas le curseur.
+  const ou = (x) => {
+    const d = (x.closest("[data-case], [data-cle]") || x).dataset;
+    return JSON.stringify([x.closest(".ligne-paie")?.dataset.ligne, d.cle, d.jour, d.jourCle, d.jourCase, x.dataset.colonne]);
+  };
+  const place = ou(a);
+  const rang = cases().filter((x) => ou(x) === place).indexOf(a);
+  const [debut, fin] = [a.selectionStart, a.selectionEnd];
+  div._aRedessiner = false;
+  dessinerCarte(div);
+  const b = cases().filter((x) => ou(x) === place)[rang];
+  if (!b) return true;
+  b.focus({ preventScroll: true });
+  if (debut != null) b.setSelectionRange(debut, fin);
+  return true;
+}
+
+/** UNE CARTE CHANGÉE SE REDESSINE, quand tout est écrit (`attendreLesEcritures`). Le curseur dans une case de texte où
+ *  l'on tape : elle ne se redessine pas sous les doigts, seuls sa paie et ses états se repeignent, et elle se redessine
+ *  quand le curseur la quitte (`focusout`). Un bouton ou une liste choisie qui garde le curseur ne retient rien. */
 function redessinerSousLeCurseur(div) {
-  if (curseurDansUneCase(div)) {
+  const attend = attendreLesEcritures(div);
+  if (!attend && !CALENDRIER_OUVERT && redessinerEnGardantLeCurseur(div)) return;
+  if (attend || curseurDansUneCase(div)) {
     div._aRedessiner = true;
     peindreLaPaie(div);
     peindreLesEtats(div);
   } else if (CALENDRIER_OUVERT) { peindreLaPaie(div); peindreLesEtats(div); }
-  else dessinerCarte(div);
+  else { div._aRedessiner = false; dessinerCarte(div); }
 }
 
 /** Le curseur est-il dans une case de texte de la carte (qu'on tape, qu'on colle) ? */
@@ -700,7 +740,7 @@ function curseurDansUneCase(div) {
 /** Une carte qui ne s'est pas redessinée sous le curseur (`changer`) se redessine quand il la quitte. */
 document.addEventListener("focusout", (ev) => {
   const div = ev.target.closest && ev.target.closest("#engagements .engagement");
-  if (!div || !div._aRedessiner || div.contains(ev.relatedTarget) || CALENDRIER_OUVERT) return;
+  if (!div || !div._aRedessiner || div.contains(ev.relatedTarget) || CALENDRIER_OUVERT || attendreLesEcritures(div)) return;
   div._aRedessiner = false;
   if (div.isConnected) dessinerCarte(div);
 });
@@ -739,6 +779,36 @@ function chevronsDe(ch) {
   const un = (sens, signe) => (ch[sens] ? `<button type="button" class="chevron-pluri ${sens}" data-vers="${echapper(ch[sens].vers)}"
     title="${echapper(ch[sens].dit)}" aria-label="${echapper(ch[sens].dit)}">${signe}</button>` : "");
   return un("avant", "&#x2039;") + un("apres", "&#x203A;");
+}
+
+/** LE TIRET « RÉDUIRE », celui de la fenêtre (son signe, son nom), en haut à droite de ce qui est ouvert : `faire` le
+ *  réduit. */
+function tiret(faire) {
+  const deLaFenetre = document.getElementById("fenetre-reduire");
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "reduire";
+  b.title = deLaFenetre.title;
+  b.setAttribute("aria-label", deLaFenetre.title);
+  b.textContent = deLaFenetre.textContent;
+  b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); faire(); };
+  return b;
+}
+
+/** CE QUI SE DÉPLIE EN BLOC et se réduit de son tiret ; un mot qui s'explique dans une phrase ou une bulle, une case qui
+ *  s'ouvre à sa place dans une ligne se referment du mot qui les a ouverts. */
+const SE_REDUIT = ".detail-contrat, .e-avance, .rangs-avances, .relire, .bloc-replie, .bloc.avance, .historique-fiche, .rang-deplie, .c-section, .c-texte";
+document.addEventListener("toggle", (ev) => {
+  const d = ev.target;
+  if (!(d instanceof HTMLDetailsElement) || !d.open || !d.matches(SE_REDUIT) || d.querySelector(":scope > .reduire")) return;
+  d.append(tiret(() => { d.open = false; }));
+}, true);
+
+/** LE TIRET D'UNE CARTE VALIDÉE OUVERTE, en haut à droite, celui de la fenêtre et son mot : il la réduit à sa ligne
+ *  (`reduireLaCarte`), comme un clic hors de toute carte ou Échap. Une carte en saisie n'a pas de ligne où se réduire. */
+function poserLeTiret(div) {
+  if (!carteValidee(div)) return;
+  div.append(tiret(() => reduireLaCarte(div)));
 }
 
 /** Pose les chevrons `ch` au bord de `div` : ceux de sa ligne fermée, ou de sa paie ouverte. */
@@ -862,7 +932,10 @@ function poserLesPaies(a, seule = false) {
     // doigts).
     const forme = (x) => JSON.stringify(x ? [x.propose, x.contrat, x.cases, x.aides_de_ligne, x.carte, x.brouillon, !x.a_completer] : null);
     try {
-      if ((oubliees || forme(avant) !== forme(div._paie)) && !onYTape(div) && !CALENDRIER_OUVERT) dessinerCarte(div);
+      const change = (oubliees || forme(avant) !== forme(div._paie)) && !CALENDRIER_OUVERT;
+      const pret = change && !attendreLesEcritures(div);
+      if (pret && !onYTape(div)) dessinerCarte(div);
+      else if (pret && redessinerEnGardantLeCurseur(div)) return;
       else if (carteFermee(div)) dessinerLaLigne(div);
       else peindreLaPaie(div);
     } catch (e) {
@@ -1174,14 +1247,7 @@ async function retirerLaCarte(div, geste) {
  *  brouillon, et l'engagement validé ne change qu'à « Modifier l'engagement ». Fermé, il n'est que sa ligne (`saisie`,
  *  `apercu` et `etat-par-engagement` du mois) : le reste se lit à l'ouverture (`lireLaCarteOuverte`). */
 async function ouvrirEnModification(div) {
-  // Une seule ouverte à la fois : celle qui l'était se réduit d'abord (« rester » la garde, et rien ne s'ouvre). Jetée
-  // ou écrite, le mois s'est relu : la carte à ouvrir est celle de même identité qu'il a posée.
-  const id = div.dataset.engagement;
-  for (const autre of cartesOuvertes()) {
-    if (autre !== div && !(await reduireLaCarte(autre))) return null;
-  }
-  if (!div.isConnected) div = [...document.querySelectorAll("#engagements .engagement")].find((d) => d.dataset.engagement === id);
-  if (!div) return null;
+  // Les autres restent comme elles sont : on en ouvre plusieurs pour les comparer.
   if (carteFermee(div)) {
     if (!(await lireLaCarteOuverte(div))) return null;
   } else if (!carteValidee(div)) return null;
@@ -1190,13 +1256,26 @@ async function ouvrirEnModification(div) {
   return div;
 }
 
+/** Une carte qu'on regardait, que la relecture du mois a posée fermée, se rouvre ; réduite avant d'être lue
+ *  (`_seRouvre` effacé par `reduireLesCartes`), elle reste fermée. */
+async function rouvrirLaCarte(div) {
+  div._seRouvre = true;
+  const lue = await lireLaCarteOuverte(div);
+  const voulue = div._seRouvre;
+  div._seRouvre = false;
+  if (!lue || div._ouverte) return;
+  if (voulue) div._ouverte = true;
+  else refermerLaCarte(div);
+  dessinerCarte(div);
+}
+
 /** Les cartes validées ouvertes (`carteFermee` faux) : d'un clic, ou avec un brouillon par-dessus elles. Celles qui se
  *  réduisent. */
 function cartesOuvertes() {
   return [...document.querySelectorAll("#engagements .engagement")].filter((d) => carteValidee(d) && !carteFermee(d));
 }
 
-/** RÉDUIRE UNE CARTE VALIDÉE OUVERTE (d'un clic à côté, d'Échap, ou en en ouvrant une autre) : ce qui s'écrit encore
+/** RÉDUIRE UNE CARTE VALIDÉE OUVERTE (de son tiret, d'un clic hors de toute carte, ou d'Échap) : ce qui s'écrit encore
  *  s'écrit d'abord ; modifiée, elle se quitte comme tout écran retenu (`quitterLEcran` : « Modifier l'engagement »,
  *  « Annuler », ou rester, et elle reste ouverte) ; puis elle n'est plus que sa ligne. Rien ne s'écrit pour la réduire.
  *  `sansBoite` : le clic qui la réduit fait aussi un geste, qui peut ouvrir sa boîte ; modifiée, elle ne demande rien
@@ -1231,14 +1310,27 @@ async function reduireLaCarte(div, sansBoite = false) {
  *  « i », le calendrier, une ligne qu'on porte, une image en grand. Un clic là n'est pas à côté de la carte. */
 const HORS_DE_LA_CARTE_MAIS_A_ELLE = ".voile, #voile, #voile-mdp, .liste-ouverte, .menu-ligne, .menu-imprevu, .bulle-du-i, .cal, .flottante, .image-en-grand";
 
+/** RÉDUIT TOUTES LES CARTES OUVERTES, une après l'autre. Une modifiée qu'on quitte fait relire le mois : la suivante est
+ *  alors celle de même identité qu'il a posée. « Rester » arrête là ; `sansBoite`, les modifiées restent ouvertes et les
+ *  autres se réduisent. */
+async function reduireLesCartes(sansBoite = false) {
+  const cartes = () => [...document.querySelectorAll("#engagements .engagement")];
+  for (const id of cartes().filter((d) => d._seRouvre || cartesOuvertes().includes(d)).map((d) => d.dataset.engagement)) {
+    // Celle que la relecture du mois rouvre encore reste fermée.
+    cartes().filter((d) => d.dataset.engagement === id).forEach((d) => { d._seRouvre = false; });
+    const div = cartesOuvertes().find((d) => d.dataset.engagement === id);
+    if (div && !(await reduireLaCarte(div, sansBoite)) && !sansBoite) return;
+  }
+}
+
 /** L'onglet des engagements est-il à l'écran ? Ailleurs, ses cartes ne se réduisent pas. */
 function engagementsALEcran() {
   return !document.getElementById("vue-paie").classList.contains("cachee");
 }
 
-/** Le clic sur `cible` est-il à côté de la carte ouverte `div` ? */
-function aCoteDe(div, cible) {
-  return cible instanceof Element && cible.isConnected && !div.contains(cible) && !cible.closest(HORS_DE_LA_CARTE_MAIS_A_ELLE);
+/** Le clic sur `cible` est-il hors de toute carte ? */
+function horsDesCartes(cible) {
+  return cible instanceof Element && cible.isConnected && !cible.closest(`#engagements .engagement, ${HORS_DE_LA_CARTE_MAIS_A_ELLE}`);
 }
 
 /** QUELQUE CHOSE EST OUVERT AU-DESSUS DES CARTES : une boîte, le mot de passe, une liste, ses propositions, le
@@ -1248,55 +1340,50 @@ function quelqueChoseDessus() {
   return !document.getElementById("voile").classList.contains("cachee")
     || !document.getElementById("voile-mdp").classList.contains("cachee")
     || !!(LISTE_OUVERTE || PROPOSITIONS_OUVERTES || CALENDRIER_OUVERT || MENU_DE_LIGNE || MENU_IMPREVU || LIGNE_PORTEE)
-    || !!document.querySelector(".image-en-grand, .boite-viser, .avance-liste:not([hidden])")
+    || !!document.querySelector(".image-en-grand, .boite-viser")
     || !document.getElementById("mois-grille").hidden;
 }
 
-/* UN CLIC À CÔTÉ D'UNE CARTE OUVERTE LA RÉDUIT, comme une boîte se ferme d'un clic à côté : il compte s'il commence et
- * finit hors d'elle (un glissé qui sélectionne du texte et sort de la carte ne la réduit pas), et rien n'est ouvert
- * au-dessus quand il commence. Un clic qui ouvre une autre carte la laisse à celle-ci (`ouvrirEnModification`, qui
- * réduit d'abord). Un clic qui tombe sur un geste (un bouton, un lien, un carré) la réduit sans rien demander : modifiée,
+/* UN CLIC HORS DE TOUTE CARTE RÉDUIT CELLES QUI SONT OUVERTES, comme une boîte se ferme d'un clic à côté : il compte s'il
+ * commence et finit hors d'elles (un glissé qui sélectionne du texte et sort d'une carte ne la réduit pas), et rien n'est
+ * ouvert au-dessus quand il commence. Un clic dans une autre carte les laisse ouvertes, pour les comparer.
+ * Un clic qui tombe sur un geste (un bouton, un lien, un carré) la réduit sans rien demander : modifiée,
  * elle reste ouverte, et la boîte du geste s'ouvre seule (`reduireLaCarte`, `sansBoite`). */
 {
-  // Les cartes à côté desquelles l'appui a commencé (`debut`), puis celles à côté desquelles il s'est aussi relâché
+  // L'appui a commencé hors de toute carte (`debut`), puis s'y est aussi relâché
   // (`relache`) : la fin se juge sous le pointeur au relâcher, et non sur la cible du `click`, qui est le parent commun
   // d'un appui relâché ailleurs (une ligne qu'on porte, du texte qu'on sélectionne). Un clic du clavier n'a ni l'un ni
   // l'autre : il ne réduit rien.
-  let debut = null;
-  let relache = null;
+  let debut = false;
+  let relache = false;
   document.addEventListener("pointerdown", (ev) => {
-    relache = null;
-    debut = quelqueChoseDessus() || !engagementsALEcran() ? [] : cartesOuvertes().filter((div) => aCoteDe(div, ev.target));
+    relache = false;
+    debut = !quelqueChoseDessus() && engagementsALEcran() && horsDesCartes(ev.target);
   }, true);
   document.addEventListener("pointerup", (ev) => {
     const fin = document.elementFromPoint(ev.clientX, ev.clientY);
-    relache = (debut || []).filter((div) => aCoteDe(div, fin));
-    debut = null;
+    relache = debut && horsDesCartes(fin);
+    debut = false;
   }, true);
-  document.addEventListener("pointercancel", () => { debut = null; relache = null; }, true);
-  document.addEventListener("keydown", () => { relache = null; }, true);
+  document.addEventListener("pointercancel", () => { debut = false; relache = false; }, true);
+  document.addEventListener("keydown", () => { relache = false; }, true);
   document.addEventListener("click", (ev) => {
-    const aReduire = relache || [];
-    relache = null;
+    const aReduire = relache;
+    relache = false;
     const cible = ev.target;
-    if (!aReduire.length) return;
-    const ouvre = ouvrableDe(ev);
-    if (ouvre && ouvre.closest("#engagements .engagement")) return;
+    if (!aReduire) return;
     // Ce qui, sous le clic, fait un geste : ce que `rendreOuvrable` laisse à son geste (`AUTRE_GESTE`, js/boites.js,
     // chargé après ce fichier : lu ici, au clic) et ce qui s'ouvre.
     const sansBoite = !!cible.closest(`${AUTRE_GESTE}, .ouvrable`);
-    (async () => {
-      for (const div of aReduire) if (cartesOuvertes().includes(div) && !(await reduireLaCarte(div, sansBoite))) return;
-    })();
+    reduireLesCartes(sansBoite);
   }, true);
 }
 
-/* ÉCHAP RÉDUIT LA CARTE OUVERTE, sauf quand quelque chose est ouvert au-dessus (`quelqueChoseDessus`) : c'est lui qui
+/* ÉCHAP RÉDUIT LES CARTES OUVERTES, sauf quand quelque chose est ouvert au-dessus (`quelqueChoseDessus`) : c'est lui qui
  * se ferme. */
 window.addEventListener("keydown", (ev) => {
   if (ev.key !== "Escape" || !engagementsALEcran() || quelqueChoseDessus()) return;
-  const ouverts = cartesOuvertes();
-  (async () => { for (const div of ouverts) if (!(await reduireLaCarte(div))) return; })();
+  reduireLesCartes();
 }, true);
 
 /** « MODIFIER L'ENGAGEMENT » : la route écrit le brouillon de la carte à la place de l'engagement validé, dit que rien
@@ -1399,16 +1486,19 @@ function commeElleEtaitOuverte(div) {
  *  son identité, et ses cases quand elle est ouverte (`saisie`). Quand le mois que
  *  l'écran montrait (`quitte`) se redessine, ses cartes validées modifiées s'y rouvrent comme elles étaient ouvertes,
  *  tant que la route les rend ouvertes (leur brouillon est encore là ; écrit ou effacé par le geste qui fait relire le
- *  mois, elle les rend fermées), et ses cartes neuves ou copiées pas encore écrites (`_proposee`) restent, après
+ *  mois, elle les rend fermées), celles qu'on n'a pas modifiées se rouvrent d'elles-mêmes, et ses cartes neuves ou copiées pas encore écrites (`_proposee`) restent, après
  *  les autres. Une carte dont l'engagement n'est plus dans le mois (retiré, passé dans un autre mois) ne se rouvre pas. */
 function poserLesCartes(r, quitte, pose) {
   const cible = document.getElementById("engagements");
   const gardees = new Map();
+  const regardees = new Map();
   const neuves = [];
   if (quitte === pose) {
     cible.querySelectorAll(".engagement").forEach((div) => {
       if (div.dataset.engagement && div._gestes?.modifier && !carteFermee(div)) {
         gardees.set(div.dataset.engagement, { _ouverte: true, ...commeElleEtaitOuverte(div) });
+      } else if (div.dataset.engagement && carteValidee(div) && (div._seRouvre || !carteFermee(div))) {
+        regardees.set(div.dataset.engagement, commeElleEtaitOuverte(div));
       } else if (!div.dataset.engagement && div._proposee) {
         neuves.push(div);
       }
@@ -1425,6 +1515,8 @@ function poserLesCartes(r, quitte, pose) {
     }
     cible.appendChild(div);
     retenirLaCarte(div);
+    const vue = c.validee && !c.saisie ? regardees.get(JSON.stringify(c.engagement)) : null;
+    if (vue) { Object.assign(div, vue); rouvrirLaCarte(div); }
   });
   neuves.forEach((div) => cible.appendChild(div));
 }

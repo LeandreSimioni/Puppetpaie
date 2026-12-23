@@ -294,6 +294,7 @@ pub(crate) enum ChargeDuGeste {
     Revenir(crate::contrats::ChargeRevenir),
     Versions(crate::contrats::ChargeVersions),
     DpaePartie(crate::historique_mois::ChargeDpaePartie),
+    HistoriqueMois(crate::historique_mois::ChargeHistoriqueMois),
     SalarieDuMois(ChargeDuSalarieDuMois),
     FinContrat(crate::imprevus::ChargeFinContratSignaler),
     Arret(crate::imprevus::ChargeArretSignaler),
@@ -349,6 +350,7 @@ charge_du_geste! {
     crate::contrats::ChargeRevenir => Revenir,
     crate::contrats::ChargeVersions => Versions,
     crate::historique_mois::ChargeDpaePartie => DpaePartie,
+    crate::historique_mois::ChargeHistoriqueMois => HistoriqueMois,
     ChargeDuSalarieDuMois => SalarieDuMois,
     crate::imprevus::ChargeFinContratSignaler => FinContrat,
     crate::imprevus::ChargeArretSignaler => Arret,
@@ -710,7 +712,7 @@ fn envoyer_documents(mois: Mois, salarie: Option<IdSalarie>, libelle: String) ->
 
 /// Ce que les retours du mois ont dit (le bilan d'un refus).
 fn historique(mois: Mois) -> Action {
-    action(Route::HistoriqueMois, ChargeMois { mois }, None, "Voir le bilan…".into())
+    action(Route::HistoriqueMois, crate::historique_mois::ChargeHistoriqueMois::des_envois(mois), None, "Voir le bilan…".into())
 }
 
 /// LA BOITE DES DPAE DU MOIS (`embauches-du-mois`) : les embauches, chacune ce qui en est parti ou si elle se coche,
@@ -1500,8 +1502,7 @@ pub(crate) struct Globales {
 // ------------------------------------------------------------ l'etat d'un engagement
 
 /// Les echeances d'un engagement : sa DPAE (L. 1221-10), la remise de son contrat (L. 1242-13, ou la couche de la
-/// convention), et l'avenant ecrit de sa version presente, quand la convention en fixe le delai (3090, art. 7.1 ;
-/// 1285, V.3), `droit::echeances`.
+/// convention), et l'avenant de sa version presente (R. 1221-40, ou plus tot par la convention), `droit::echeances`.
 #[derive(Debug, Clone)]
 pub(crate) struct Echeances {
     dpae: Echeance,
@@ -1510,18 +1511,23 @@ pub(crate) struct Echeances {
 }
 
 impl Echeances {
-    /// Celles de l'engagement `p` : la remise de son contrat depend de la convention et du metier ; son avenant a
-    /// l'echeance que la convention donne a L'ACCORD DES PARTIES sur ce qu'il fait signer, que date la seule decision
-    /// (`engagement::etats::AFaire::Avenant`, `accord`).
+    /// Celles de l'engagement `p` : la remise de son contrat depend de la convention et du metier ; son avenant, de
+    /// l'accord des parties et du jour ou la modification prend effet, que date la seule decision
+    /// (`engagement::etats::AFaire::Avenant`).
     pub(crate) fn de(ctx: &Contexte, p: &Paie, papier: Option<&EtatDesPapiers>) -> R<Echeances> {
         let debut = p.engagement.contrat().debut();
         let code_emploi = p.engagement.emploi.ecrit.code_emploi_ft.as_ref().or(p.salarie.code_emploi_ft.dite());
         let ent = &ctx.entreprise;
         let avenant = match papier.map(|p| &p.a_faire) {
-            Some(engagement::etats::AFaire::Avenant { accord, .. }) => droit::echeances::avenant_ecrit(&accord.jour_de_paris(), p.engagement.nat()?.duree_indeterminee, ent.idcc.dite(), ent.feries_chomes())?,
+            Some(engagement::etats::AFaire::Avenant { accord, effet, .. }) => Some(droit::echeances::avenant_ecrit(&accord.jour_de_paris(), effet, p.engagement.nat()?.duree_indeterminee, ent.idcc.dite(), ent.feries_chomes())?),
             _ => None,
         };
         Ok(Echeances { dpae: droit::echeances::dpae(&debut), contrat: droit::echeances::remise_du_contrat(&debut, ent.idcc.dite(), code_emploi, ent.feries_chomes())?, avenant })
+    }
+
+    /// Celle du papier a refaire : un contrat pas encore signe garde la date de sa remise ; un avenant a la sienne.
+    pub(crate) fn du_papier_a_refaire(&self, contrat: bool) -> Option<&Echeance> {
+        if contrat { Some(&self.contrat) } else { self.avenant.as_ref() }
     }
 }
 
@@ -3474,12 +3480,10 @@ impl<'a> Moteur<'a> {
                         Some(contrats_du_mois(le_mois, "Reçus ou à relancer…")),
                     )
                 }
-                // L'AVENANT A FAIRE a l'echeance que sa convention lui donne (3090, art. 7.1 ; 1285, V.3 : « au plus tard
-                // 15 jours ouvrés après l'accord verbal des parties », `droit::echeances::avenant_ecrit`) ; un contrat
-                // qui se refait n'en a pas d'autre ici.
+                // LE PAPIER A REFAIRE a son echeance (`Echeances::du_papier_a_refaire`) : la premiere de la case.
                 PointContrat::ARefaire => {
-                    let avenant = siens.iter().filter(|p| !p.etats.signature.contrat_a_refaire).filter_map(|p| p.echeances.as_ref().and_then(|e| e.avenant.as_ref())).min_by_key(|e| e.jour()).cloned();
-                    Groupe::de(EtatCase::au_jour(avenant.as_ref(), self.ctx.aujourdhui), Some(Compte::Nombre(n)), n.to_string(), "à refaire signer".into(), avenant, Some(faire_signer(le_mois, None, signee)))
+                    let echeance = siens.iter().filter_map(|p| p.echeances.as_ref().and_then(|e| e.du_papier_a_refaire(p.etats.signature.contrat_a_refaire))).min_by_key(|e| e.jour()).cloned();
+                    Groupe::de(EtatCase::au_jour(echeance.as_ref(), self.ctx.aujourdhui), Some(Compte::Nombre(n)), n.to_string(), "à refaire signer".into(), echeance, Some(faire_signer(le_mois, None, signee)))
                 }
                 // Sa date passee (L. 1242-13), un contrat s'envoie encore : il est en retard.
                 PointContrat::AEnvoyer => {
@@ -4000,11 +4004,10 @@ fn carres(p: &Vue, mois: Mois, signee: bool, aujourdhui: Jour) -> R<Vec<Carre>> 
         .filter(|papier| papier.avenant.is_some() || matches!(debut_du_contrat, DebutDansLeMois::CeMois))
         .and_then(|papier| noter_recu(p, mois, &crate::contrats::libelle_du_recu(papier.avenant), papier.avenant, true))
         .and_then(&route);
-    // Sa date (la remise du contrat, l'avenant ecrit) : passee, il s'envoie encore, en retard. Un contrat qui se refait
-    // n'en a pas d'autre.
+    // Sa date (la remise du contrat, l'avenant ecrit) : passee, il s'envoie encore, en retard.
     let remise = p.echeances.as_ref().map(|e| &e.contrat);
     let a_remettre = EtatCase::au_jour(remise, aujourdhui);
-    let a_refaire = EtatCase::au_jour(p.echeances.as_ref().filter(|_| !s.contrat_a_refaire).and_then(|e| e.avenant.as_ref()), aujourdhui);
+    let a_refaire = EtatCase::au_jour(p.echeances.as_ref().and_then(|e| e.du_papier_a_refaire(s.contrat_a_refaire)), aujourdhui);
     let (etat, phrase, geste) = match (pt.contrat, debut_du_contrat) {
         // CE QUI EST PARTI ET NE SE COMPARE PAS a l'engagement se dit sur ce contrat seul (`AFaire::Inconnu`), et rien d'autre.
         (PointContrat::Inconnu, _) => (EtatCase::Refuse, s.inconnu.clone().into_iter().collect(), route(faire_signer(mois, sien.clone(), signee))),

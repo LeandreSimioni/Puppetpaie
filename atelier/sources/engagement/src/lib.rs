@@ -1887,6 +1887,42 @@ pub(crate) fn lignes_au_tarif(ctx: &Contexte, lignes: &[LignePaie], mois: Mois) 
     Ok(change.then_some(neuves))
 }
 
+/// UNE PAIE VALIDEE QU'ON OUVRE, AVEC CE QUE SES LIGNES DE FRAIS DISENT A L'ECRAN (`ligne::Marques` : ses cases, sa facture,
+/// ses aides), qui ne s'ecrit pas avec elle : elles se refont des lignes de sa carte (`frais_au_dela`), comme le calcul
+/// les pose, et se posent sur les lignes ecrites de memes rubrique, quantite et jours. Aucun montant ne change. Une ligne
+/// que la fiche d'aujourd'hui couperait a un autre taux ne garde que son rang et son taux saisi : ses aides diraient une
+/// autre paie que celle qui est ecrite.
+#[cfg(feature = "ecran")]
+pub fn avec_ses_marques(ctx: &Contexte, p: &calcul::Paie, carte: &saisie::Carte, mois: Mois) -> R<calcul::Paie> {
+    let mut p = p.clone();
+    let lignes = match carte_au_tarif(ctx, carte, mois)? {
+        Some(l) => l,
+        None => carte.lignes().to_vec(),
+    };
+    let regles = ctx.lu.regles()?;
+    let mut refaites = frais_au_dela(entrees_des_frais(ctx, carte, lignes, mois, &conges::qui(ctx, carte))?)?;
+    for (rang, l) in ligne::RangDeLigne::de_chacun(carte.lignes()) {
+        let Some(f) = l.frais().filter(|f| regles.de(&f.rubrique) == INDEMNITE_KILOMETRIQUE) else { continue };
+        if let Some(x) = refaites.iter_mut().filter_map(LignePaie::frais_mut).find(|x| x.marques.rang.is_none() && x.rubrique == f.rubrique && x.dates == f.dates && x.quantite == f.quantite) {
+            x.marques.rang = Some(rang);
+            x.marques.aide = Some(ligne::Aide::de(AIDE_KILOMETRIQUE));
+        }
+    }
+    for x in refaites.iter().filter_map(LignePaie::frais).filter(|x| x.marques.rang.is_some()) {
+        let mut ecrites = p.ecrire().engagement.lignes.iter_mut().filter_map(LignePaie::frais_mut);
+        if let Some(l) = ecrites.find(|l| l.marques.rang.is_none() && l.rubrique == x.rubrique && l.dates == x.dates && l.quantite == x.quantite) {
+            // La ligne refaite d'une indemnite kilometrique n'a pas de taux : le bareme de l'annee le donne ensuite.
+            l.marques = if l.taux == x.taux || regles.de(&x.rubrique) == INDEMNITE_KILOMETRIQUE {
+                x.marques.clone()
+            } else {
+                let saisi = x.marques.rang.and_then(|r| r.dans(carte.lignes())).and_then(LignePaie::frais).and_then(|f| f.taux);
+                ligne::Marques { rang: x.marques.rang, taux_saisi: saisi, ..Default::default() }
+            };
+        }
+    }
+    Ok(p)
+}
+
 /// Les engagements au cachet d'une saisie de mois, leurs lignes au tarif de la convention (`lignes_au_tarif`).
 #[cfg(feature = "ecran")]
 pub(crate) fn saisie_au_tarif(ctx: &Contexte, data: &mut saisie::VueDuMois) -> R<()> {

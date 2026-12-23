@@ -36,7 +36,7 @@ function ouvrirGeste(action, mois, sur) {
     case "aller_a_la_case": return allerALaCase(action.case);
     case "aller_au_mois": return null;   // le mois, déjà ouvert
     case "boite_des_dpae": return boiteDpae(action);
-    case "bilan_du_mois": return ouvrirMoisHistorique(m);
+    case "bilan_du_mois": return ouvrirMoisHistorique(action.charge);
     case "cloture": return boiteCloture(action);
     // SA ROUTE, appelée : sa phrase dite, le fichier qu'elle a écrit proposé (`fichier_ecrit`), le document qu'elle fait
     // regarder ouvert (`a_regarder`) ; une route qui écrit fait se relire le mois (`appelerMoteur`).
@@ -91,7 +91,10 @@ function dessinerCase(et, k, g, colonnes, neuves, gestes) {
 async function dessinerActions(mois, lu) {
   const cible = document.getElementById("actions-mois");
   if (!mois) { cible.innerHTML = ""; return; }
-  if (!lu) cible.innerHTML = `<p class="discret">Lecture…</p>`;
+  if (!lu) {
+    cible.innerHTML = "";
+    attendreLaLecture(cible);
+  }
   let e;
   try {
     e = lu ? lireReponse(lu) : await lirePiece(mois, "etat_du_mois");
