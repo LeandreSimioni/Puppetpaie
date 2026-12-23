@@ -1081,8 +1081,8 @@ function poserLaLigneOuverte(div, ligne) {
 
 /** LES LIGNES DES ENGAGEMENTS DU MOIS (`lu` : `{ lignes }`, par identité d'engagement, ou `{ refus }`), posées sur leurs
  *  cartes écrites : une carte qui change d'état (validée, ou plus) se redessine, une autre ne repeint que son état. Une
- *  ligne ouverte se pose sur sa carte (`sorte`, `poserLaLigneOuverte`). Le mois refusé, la carte garde ses gestes et dit
- *  le refus à la place de ses carrés ; une carte écrite que le mois ne rend plus perd sa ligne d'avant, et garde ses
+ *  ligne ouverte se pose sur sa carte (`sorte`, `poserLaLigneOuverte`). Le mois refusé, la carte dit le refus à
+ *  la place de ses carrés ; fermée, un clic l'ouvre avec ses gestes ; une carte écrite que le mois ne rend plus perd sa ligne d'avant, et garde ses
  *  gestes. Une carte neuve n'a pas d'engagement dans le mois : seules ses propres réponses la portent. Une carte ouverte
  *  d'un clic que le mois ne rend que fermée (validée, rien de changé) reste telle que sa dernière réponse entière l'a
  *  rendue, et retient sa ligne fermée (`_resume`) pour quand elle se réduira. */
@@ -1206,7 +1206,7 @@ async function reduireLaCarte(div, sansBoite = false) {
     refermerLaCarte(div);
     dessinerCarte(div);
     // Ouverte par son brouillon, le mois ne lui a pas rendu sa ligne fermée : il se relit.
-    if (!div._resume) await relireLeMoisAffiche();
+    if (!div._resume) { await enregistrerSaisie(); await relireLeMoisAffiche(); }
     return true;
   } finally {
     div._seReduit = false;

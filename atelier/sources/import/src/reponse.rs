@@ -16,7 +16,7 @@ use droit::fiche::{CaseDeFiche, FicheNommee, NomDeFiche, ValeurDeCase};
 use socle::ecran::{couleur_de_l_etat, EtatDEcran, Pastille};
 use engagement::importe::ContratLu;
 use socle::date::{Jour, Periode};
-use socle::fichiers::{CheminRelatif, NomDeFichier};
+use socle::fichiers::CheminRelatif;
 use socle::mois::{Graphie, Mois};
 use std::path::PathBuf;
 
@@ -770,19 +770,15 @@ pub struct FichierVu {
     pub pages: Vec<PageVu>,
     pub sort: Sort,
     pub raison: String,
-    /// Le nom de sa copie sous `historique/bulletins/`, s'il est repris.
-    pub copie: Option<NomDeFichier>,
     pub doublon_de: Option<CheminRelatif>,
     pub archive: Option<CheminRelatif>,
     pub mois: Option<Mois>,
     /// D'ou il vient : une copie, une archive.
     pub de_dit: Option<String>,
-    /// « 3 pages ».
-    pub pages_dit: String,
 }
 
 impl FichierVu {
-    /// Ses phrases : d'ou il vient, ses pages, ou se lit l'ecart d'une page.
+    /// Ses phrases : d'ou il vient, ou se lit l'ecart d'une page.
     pub fn dire(&mut self) {
         self.de_dit = match (&self.doublon_de, &self.archive) {
             (Some(d), _) => Some(format!("(copie de {})", d)),
@@ -790,7 +786,6 @@ impl FichierVu {
             _ => None,
         };
         let nb = self.pages.len();
-        self.pages_dit = socle::ecran::compte(nb, "page", "pages");
         for p in &mut self.pages {
             p.page_dit = match p.infos.mois {
                 Some(m) => format!("page {} ({})", p.page, m.libelle(Graphie::Accentuee)),
@@ -819,8 +814,6 @@ pub struct NonRepris {
 /// Le dossier lu, fichier par fichier.
 #[derive(Debug, Clone)]
 pub struct TriVu {
-    /// Le dossier lu ; vide tant qu'aucun ne l'est (`aucun`).
-    pub dossier: PathBuf,
     pub fichiers: Vec<FichierVu>,
     /// Les fichiers, par sort.
     pub comptes: ParSort<usize>,
@@ -835,7 +828,7 @@ pub struct TriVu {
 impl TriVu {
     /// Aucun dossier lu encore.
     pub fn aucun() -> TriVu {
-        TriVu { dossier: PathBuf::new(), fichiers: Vec::new(), comptes: ParSort::a_zero(), total: 0, non_repris: None, mises_de_cote: Vec::new(), dit: String::new() }
+        TriVu { fichiers: Vec::new(), comptes: ParSort::a_zero(), total: 0, non_repris: None, mises_de_cote: Vec::new(), dit: String::new() }
     }
 }
 

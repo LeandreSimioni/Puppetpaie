@@ -42,7 +42,7 @@ zip —, sans qu'aucun logiciel ait à être nommé ; le moteur trie par le
 contenu des fichiers et reconstruit tout ce qu'il peut.
 
 ```
-route importation-apercu          # l'aperçu, en JSON (`tri` : le sort de chaque fichier, et pourquoi) : rien n'est écrit
+route importation-apercu          # l'aperçu, en JSON (son tableau : le sort de chaque fichier, et pourquoi) : rien n'est écrit
 route importer                    # le reprend (import/ seul : aucun autre dossier)
 ```
 

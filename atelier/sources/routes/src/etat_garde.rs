@@ -276,7 +276,7 @@ impl EtatDuMois {
         let phrase = match &self.etats {
             Ok(etats) => {
                 let envois = crate::envois_en_fond::EnvoisDuMois::de(racine, self.mois);
-                lectures.insert(Route::EtatParEngagement.nom(), ALaPage::Faite(Reponse::de(Route::EtatParEngagement, etats.par_engagement(&envois, &self.paies_fermees).and_then(en_json))));
+                lectures.insert(Route::EtatParEngagement.nom(), ALaPage::Faite(Reponse::de(Route::EtatParEngagement, etats.par_engagement(&envois, &self.paies_fermees, None).and_then(en_json))));
                 lectures.insert(Route::EtatDuMois.nom(), ALaPage::Faite(Reponse::de(Route::EtatDuMois, du_mois(racine, etats, envois).and_then(en_json))));
                 match etats.bilan_garde() {
                     Ok(b) => b.phrase().clone(),
@@ -375,7 +375,7 @@ fn lire_le_mois(o: &Options, ctx: &Contexte, mois: Mois) -> R<EtatDuMois> {
     if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.a_une_saisie(mois)? || !engagement::paies::versements_du_mois(&ctx.racine, mois)?.is_empty() {
         let (apercu, fermees) = apercu_et_paies_fermees(ctx, compagnie, mois)?;
         paies_fermees = fermees;
-        lectures.push((Route::Apercu, socle::ecriture::json_en_ligne(&Reponse::de(Route::Apercu, apercu))));
+        lectures.push((Route::Apercu, socle::ecriture::json_en_ligne(&crate::repondre(o, Route::Apercu, apercu, envois::journal::ecritures_du_fil()))));
     }
     // Les deux etats se font ici : leur refus reste sur leurs pieces, le mois se lit. De meme quand le fichier des
     // engagements du mois ne se lit pas (`engagement::stock::Stock::fichiers_illisibles`) : la piece des cartes le dit ;
@@ -420,8 +420,8 @@ pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
                 None => {
                     let compagnie = engagement::variables::variables_de_la_compagnie(&porte.ctx.lu);
                     let etats = crate::etapes::les_deux_etats(porte.ctx, &compagnie, mois)?;
-                    let (_, paies) = apercu_et_paies_fermees(porte.ctx, &compagnie, mois)?;
-                    let par: crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois), &paies)?;
+                    let (apercu, paies) = apercu_et_paies_fermees(porte.ctx, &compagnie, mois)?;
+                    let par: crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois), &paies, apercu.as_ref().err())?;
                     en_json(par)
                 }
             }

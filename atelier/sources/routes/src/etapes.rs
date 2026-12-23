@@ -1788,6 +1788,8 @@ pub(crate) struct Ligne {
     versions: Option<String>,
     engagement: engagement::stock::AdresseDeLaCarte,
     debut: Option<socle::date::Jour>,
+    /// Le debut que l'ecran montre : celui de son brouillon quand elle est modifiee, sinon `debut`. Il range la ligne.
+    debut_montre: Option<socle::date::Jour>,
     modifiee: bool,
 }
 
@@ -1802,7 +1804,7 @@ enum Seule<'a> {
 impl Ligne {
     #[allow(clippy::too_many_arguments)]
     fn de(vue: Vue, mois: Mois, versions: Option<String>, engagement: engagement::stock::AdresseDeLaCarte, debut: Option<socle::date::Jour>, signee: bool, modifiee: bool) -> R<Ligne> {
-        Ok(Ligne { carres: carres(&vue, mois, signee)?, dpae_choix: choix_dpae(&vue, mois)?, vue, versions, engagement, debut, modifiee })
+        Ok(Ligne { carres: carres(&vue, mois, signee)?, dpae_choix: choix_dpae(&vue, mois)?, vue, versions, engagement, debut, debut_montre: debut, modifiee })
     }
 }
 
@@ -2871,8 +2873,12 @@ impl<'a> Moteur<'a> {
                 Some(v) => engagement::versions::ligne_des_versions(self.ctx, self.compagnie, v, departs, le_mois)?,
                 None => None,
             };
-            let modifiee = e.objet().brut.brouillon.as_ref().is_some_and(|b| b.mois == le_mois);
-            Ligne::de(vue, le_mois, frise, id.clone(), e.objet().carte().debut_lu(), signee, modifiee)
+            let brouillon = e.objet().brut.brouillon.as_ref().filter(|b| b.mois == le_mois);
+            let ligne = Ligne::de(vue, le_mois, frise, id.clone(), e.objet().carte().debut_lu(), signee, brouillon.is_some())?;
+            Ok(match brouillon {
+                Some(b) => Ligne { debut_montre: b.carte.debut_lu(), ..ligne },
+                None => ligne,
+            })
         }
     }
 
@@ -4442,8 +4448,9 @@ impl LesDeuxEtats {
     /// qu'il se montre. Un envoi en cours de ce mois se dit a la place des gestes de son etape. Ce que montre la boite
     /// d'un carre se lit a son ouverture (`boite_du_carre`, `pieces-parties`).
     /// Un engagement non actif qui ne se lit pas, ou leur lecture qui refuse, se dit dans la phrase : les autres se lisent.
-    /// `paies` : ce que chaque ligne fermee dit de sa paie, que l'apercu du mois a lu (`mois::Apercu`).
-    pub(crate) fn par_engagement<'a>(&'a self, envois: &crate::envois_en_fond::EnvoisDuMois, paies: &'a super::mois::PaiesFermees) -> R<EtatParEngagement<'a>> {
+    /// `paies` : ce que chaque ligne fermee dit de sa paie, que l'apercu du mois a lu (`mois::Apercu`) ; `sans_paies` :
+    /// le refus de cet apercu, qui laisse les lignes sans montant, quand la reponse est seule a pouvoir le dire.
+    pub(crate) fn par_engagement<'a>(&'a self, envois: &crate::envois_en_fond::EnvoisDuMois, paies: &'a super::mois::PaiesFermees, sans_paies: Option<&socle::echec::Echec>) -> R<EtatParEngagement<'a>> {
         let paie = |l: &Ligne| paies.iter().find(|(id, _)| *id == l.engagement).map(|(_, p)| p);
         let lignes = self.ordre.iter().filter_map(|n| self.lignes.lignes.get(*n));
         let engagements: Vec<LigneLue> = lignes.map(|l| LigneLue::de(l, self.mois, envois, paie(l))).chain(self.refusees.iter().cloned().map(LigneLue::Ouverte)).collect();
@@ -4451,6 +4458,7 @@ impl LesDeuxEtats {
             Ok(n) => (&n.lus, n.refuses.iter().map(|e| e.phrase.clone()).collect()),
             Err(e) => (&[], vec![format!("Les engagements retirés de ce mois ne se lisent pas : {}", e.phrase)]),
         };
+        let refuses: Vec<String> = refuses.into_iter().chain(sans_paies.map(|e| e.phrase.clone())).collect();
         let phrase = match refuses.is_empty() {
             true => self.phrase_du_mois(),
             false => socle::phrase!("{} {}", self.phrase_du_mois(), refuses.join(" ")),
@@ -4536,7 +4544,8 @@ pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::
         .collect();
     let mut ordre: Vec<usize> = (0..lignes.lignes.len()).collect();
     ordre.sort_by_cached_key(|n| {
-        lignes.lignes.get(*n).map(|l| (l.engagement.sorte == engagement::stock::SorteDeCarte::Versement, super::mois::place_du_debut(ctx, l.debut, l.vue.salarie.as_ref())))
+        // Les versements suivent les engagements, dans l'ordre ou l'ecran les lit.
+        lignes.lignes.get(*n).map(|l| (l.engagement.sorte != engagement::stock::SorteDeCarte::Versement).then(|| super::mois::place_du_debut(ctx, l.debut_montre, l.vue.salarie.as_ref()))).map(|p| (p.is_none(), p))
     });
     Ok(LesDeuxEtats { mois, lignes, ordre, refusees, refus_des_embauches, non_actifs, bilan })
 }

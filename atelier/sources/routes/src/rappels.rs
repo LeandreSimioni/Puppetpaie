@@ -282,6 +282,8 @@ pub(crate) struct ChoixDeLEcheance {
 const CE_MOIS: &str = "Ce mois-ci";
 const RIEN_A_FAIRE: &str = "Rien à faire";
 const L_ANNEE_QUI_VIENT: &str = "L'année qui vient";
+const CHAQUE_MOIS: &str = "Chaque mois";
+const LA_DSN_DE_CHAQUE_MOIS: &str = "Déposer la DSN du mois précédent";
 
 /// Les libelles du geste « C'est fait » d'une echeance que seule la compagnie peut dire faite, et de celui qui le defait.
 const C_EST_FAIT: Affiche = Affiche::new("C'est fait");
@@ -1023,7 +1025,7 @@ fn rangees(courant: Mois, tout: Vec<Echeance>) -> R<(Vec<Echeance>, Vec<Echeance
 /// L'ECRAN DE LA BOITE DE L'OUVERTURE, dans cet ordre : les messages de l'editeur qui ne sont pas lus, chacun son « Lu » ;
 /// ce qui est du (`rappels`), chacun ce qu'il demande, son geste et ceux de sa boite ; « Ce mois-ci » : ce qui y tombe
 /// sans qu'un rappel le dise, ou « Rien à faire » (aucun titre quand tout ce qui est du ce mois, un rappel le dit) ;
-/// « L'année qui vient », repliee, mois par mois ; « Pour démarrer » (`pour_demarrer` : il a quelque chose a
+/// « L'année qui vient », repliee : la DSN de chaque mois, dite une fois, puis ce qui est propre a un mois ; « Pour démarrer » (`pour_demarrer` : il a quelque chose a
 /// montrer), en tete quand il demande quelque chose, a la fin quand il ne fait que dire ce que le moteur a pose. CE QUI EST FAIT NE SE RAPPELLE PAS : une echeance faite se tait, sauf celle qui se coche, qui reste pour se
 /// decocher ; faite, elle ne dit plus ni quand ni quoi. UNE CHOSE SE DIT UNE FOIS : celle qu'un rappel dit n'est pas un rang
 /// du mois.
@@ -1052,9 +1054,12 @@ fn ecran_de_l_ouverture(
         rangs.push(RangDeLEcran::dit(RIEN_A_FAIRE.to_string(), Vec::new()).dans(CE_MOIS));
     }
     rangs.extend(du_mois);
-    // L'annee qui vient, mois par mois, dans l'ordre ou ils viennent : ce qui tombe dans chacun (« ✓ » apres une faite).
+    // L'annee qui vient : les DSN, qui reviennent chaque mois, se disent une fois ; puis mois par mois, dans l'ordre ou
+    // ils viennent, ce qui tombe d'autre dans chacun (« ✓ » apres une faite).
+    let (dsn, autres): (Vec<&Echeance>, Vec<&Echeance>) = a_venir.iter().partition(|e| e.quoi == GenreDEcheance::Dsn);
+    let chaque_mois = dsn.iter().any(|e| e.etat != Fait).then(|| crate::ecran::LigneDuDepliant { titre: Some(CHAQUE_MOIS.to_string()), dit: vec![LA_DSN_DE_CHAQUE_MOIS.to_string()] });
     let mut annee: Vec<(Option<Mois>, Vec<String>)> = Vec::new();
-    for e in &a_venir {
+    for e in autres {
         let titre = if e.etat == Fait { format!("{} ✓", e.titre) } else { e.titre.clone() };
         match annee.iter_mut().find(|(m, _)| *m == e.tombe) {
             Some((_, t)) => t.push(titre),
@@ -1062,8 +1067,12 @@ fn ecran_de_l_ouverture(
         }
     }
     annee.sort_by_key(|(m, _)| *m);
-    let replis = (!annee.is_empty())
-        .then(|| crate::ecran::Depliant::de(L_ANNEE_QUI_VIENT.to_string(), annee.into_iter().map(|(m, dit)| crate::ecran::LigneDuDepliant { titre: m.map(|m| m.libelle(Graphie::Accentuee)), dit }).collect()))
+    let lignes: Vec<crate::ecran::LigneDuDepliant> = chaque_mois
+        .into_iter()
+        .chain(annee.into_iter().map(|(m, dit)| crate::ecran::LigneDuDepliant { titre: m.map(|m| m.libelle(Graphie::Accentuee)), dit }))
+        .collect();
+    let replis = (!lignes.is_empty())
+        .then(|| crate::ecran::Depliant::de(L_ANNEE_QUI_VIENT.to_string(), lignes))
         .into_iter()
         .collect();
     let dessous = pour_demarrer.into_iter().collect();

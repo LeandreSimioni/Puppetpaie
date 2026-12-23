@@ -47,7 +47,7 @@ pub fn remplir_ecrite<S: serde::Serializer>(c: &CaseARemplir, s: S) -> Result<S:
 /// compagnie trouve la valeur (`trouver`). Elle dit ce qu'elle bloque (`bloque`), ou, quand rien ne se refuse sans elle,
 /// ce qu'elle sert (`utile`) et ce qui se passe sinon (`sinon`). Celle d'un salarie ou d'un spectacle dit aussi qui
 /// (`qui`), sous le nom duquel elle se range ; une structure dit ses cases (`cases`) ; une valeur que le moteur propose
-/// se dit (`propose`). `route` y ajoute sa phrase entiere (`phrase`) et ce qu'elle sert (`pour`).
+/// se dit (`propose`). `route` y ajoute ce qu'elle sert (`pour`).
 #[derive(Debug, Clone, Serialize)]
 pub struct Manque {
     pub cle: String,
@@ -74,8 +74,6 @@ pub struct Manque {
     /// (`routes::rappels::ManqueVu`).
     #[serde(skip)]
     pub depart: Option<droit::fiche::ValeurDeCase>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub phrase: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pour: Option<String>,
     /// La piece qui la porterait (une DSN deposee, que l'import reprend, ou aucune : elle se saisit), jugee par `manques`
@@ -113,7 +111,6 @@ impl Manque {
             qui: None,
             propose: None,
             depart: None,
-            phrase: None,
             pour: None,
             piece: None,
         }
@@ -166,7 +163,7 @@ const AJOUTEZ_UNE_DSN: &str =
     "Il nous manque encore quelques informations : une DSN déposée pourrait les donner. Ajoutez-en une au dossier de l'import, puis relancez l'import.";
 
 /// CE QU'UNE DSN POURRAIT DONNER, quand l'import n'en a repris aucune : la phrase, et chaque ligne qu'elle remplirait.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub struct ParUneDsn {
     pub phrase: String,
     pub manques: Vec<Manque>,
@@ -174,24 +171,22 @@ pub struct ParUneDsn {
 
 /// CE QUE LE MOTEUR A POSE DE LUI-MEME (`poses`), ou ce qui se dit en information a la place d'une ligne : son libelle,
 /// d'ou il vient (`texte`), ou il se change.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub struct Pose {
     pub cle: String,
     pub libelle: String,
     pub texte: String,
-    #[serde(flatten, serialize_with = "remplir_ecrite")]
     pub remplir: CaseARemplir,
 }
 
 /// `pour-demarrer` : sa phrase, son titre et sa note, les
 /// lignes a saisir (`manques`), ce qu'une DSN pourrait donner (`dsn`, `route`), et ce que le moteur a pose (`poses`).
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub struct PourDemarrer {
     pub phrase: String,
     pub titre: String,
     pub note: String,
     pub manques: Vec<Manque>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub dsn: Option<ParUneDsn>,
     pub poses: Vec<Pose>,
 }
@@ -318,7 +313,6 @@ fn ligne(m: crate::champs::Manquant, piece: PieceQuiLaPorte, ou: OuRemplir) -> M
         qui,
         propose: None,
         depart: None,
-        phrase: None,
         pour: None,
         piece: Some(piece),
     }
@@ -825,7 +819,6 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
             (None, Some(u), Some(s)) => format!("utile pour {} ; sinon, {}", u, s),
             _ => return Err(socle::refus!(socle::du_logiciel!("La ligne « {} » de « Pour démarrer » ne dit ni ce qu'elle bloque ni ce qu'elle sert."), l.libelle)),
         };
-        l.phrase = Some(format!("{} › {} : {}.", l.endroit(), l.libelle, pour));
         let mut c = pour.chars();
         let initiale: String = c.next().into_iter().flat_map(char::to_uppercase).collect();
         // La page montre `pour` sous la ligne.

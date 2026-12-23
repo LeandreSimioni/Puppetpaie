@@ -62,6 +62,7 @@ async function dessinerEtatsDesEngagements(mois) {
   let lignes;
   try {
     const r = await lirePiece(mois, "etats_des_engagements");
+    if (MOIS_AFFICHE !== mois) return;
     lignes = new Map(r.engagements.map((l) => [JSON.stringify(l.engagement), l]));
     DES_FERMEES = r.des_fermees || null;
     peindreNonActifs(r.non_actifs || []);

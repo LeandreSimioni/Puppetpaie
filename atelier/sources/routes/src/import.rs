@@ -57,7 +57,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montre ce que l'import reprendrait (bulletins, DSN, AEM), sans rien écrire.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "apres (poser_l_ecran) ; l'écran de importation-etat, et sous lui le compte rendu : encarts (combien de fichiers et leur sort, ce que chaque sorte de pièce donne, ce que la DSN qui arrive déclare autrement, ce qui le clôt), rangs (ce qui n'est pas repris et pourquoi, chaque fiche à créer, à compléter ou déjà là, et ses fautes), tableaux (fichier par fichier, replié : les fichiers d'un même sort et d'une même raison ensemble, les pages d'un PDF en détail ; les écarts des bulletins), gestes (« Reprendre », tant que rien n'est écrit)",
+        rend: "apres (poser_l_ecran) ; l'écran de importation-etat, et sous lui le compte rendu : encarts (combien de fichiers et leur sort, ce que chaque sorte de pièce donne, ce que la DSN qui arrive déclare autrement, ce qui le clôt), rangs (ce qui n'est pas repris et pourquoi, chaque fiche créée, complétée, ou dont il y a quelque chose à dire, et ses fautes), tableaux (fichier par fichier, replié : les fichiers d'un même sort et d'une même raison ensemble, les pages d'un PDF en détail ; les écarts des bulletins), gestes (« Reprendre », tant que rien n'est écrit)",
         refus: &[Refus { classe: Classe::Refuse, corriger: "les pièces que la phrase nomme" }, FORME],
         acte: Acte::Lit,
         phrase: 0,
@@ -1564,7 +1564,8 @@ impl CompteRenduDeLImport {
         for n in notes.into_iter().filter(|n| !n.is_empty()) {
             clot("", n);
         }
-        // LES FICHES que l'import cree, complete ou laisse, chacune ce qu'il en dit.
+        // LES FICHES que l'import cree, complete ou laisse, chacune ce qu'il en dit ; celle qui existe et dont il n'a rien a
+        // dire ne se montre pas.
         let mut fiches = |liste: Vec<FicheImportee>, bloc: &str| -> R<()> {
             for mut f in liste {
                 f.dire_ce_qui_se_montre();
@@ -1575,11 +1576,14 @@ impl CompteRenduDeLImport {
                     (_, _, Some(import::reponse::FicheNonEcrite::SansNom)) if ouvert => geste_nommer(ctx, &f)?.into_iter().collect(),
                     (_, _, _) => Vec::new(),
                 };
-                let dit = f.lu_dans_dit.iter().cloned()
+                let dit: Vec<String> = f.lu_dans_dit.iter().cloned()
                     .chain(f.completer.iter().map(|c| format!("{} : {}", c.champ, c.dit)))
                     .chain(f.ecarts.iter().map(|e| format!("{} : {}", e.champ, e.dit)))
                     .chain(f.fautes.iter().cloned())
                     .collect();
+                if f.etat == EtatFiche::Existante && dit.is_empty() {
+                    continue;
+                }
                 ecran.rangs.push(rang(Some(bloc), f.libelle, dit, f.pastille, gestes));
             }
             Ok(())

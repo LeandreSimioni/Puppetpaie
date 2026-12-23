@@ -1934,19 +1934,16 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             pages: ps,
             sort,
             raison,
-            copie,
             doublon_de: f.doublon_de.clone(),
             archive: f.archive.clone(),
             mois: f.mois.clone(),
             de_dit: None,
-            pages_dit: String::new(),
         });
     }
     // CE QUI N'EST PAS REPRIS, pour l'encart : chaque fichier et sa raison ; un import qui en laisse se rejoue.
     let non_repris: Vec<NonReprisVu> =
         fichiers.iter().filter(|f| f.sort.non_repris()).map(|f| NonReprisVu { chemin: f.chemin.clone(), sort: f.sort, raison: f.raison.clone() }).collect();
     reponse.tri = TriVu {
-        dossier: tri.dossier.clone(),
         fichiers,
         comptes,
         total: tri.fichiers.len(),
