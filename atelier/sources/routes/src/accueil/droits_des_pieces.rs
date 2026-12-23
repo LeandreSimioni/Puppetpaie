@@ -1945,6 +1945,8 @@ struct DossierDesPieces {
     pieces: DitDesPieces,
     /// Les paies des bulletins deposes qui ne se comparent pas au minimum de leur convention, pour l'editeur.
     non_comparees: Vec<MinimumNonCompare>,
+    /// Chaque bulletin lu ligne par ligne, avec sa convention, pour l'editeur (`import::ecarts::noter_les_bulletins_deposes`).
+    lignes_lues: Vec<(Option<droit::fiche::Idcc>, engagement::ecarts::Comparaison)>,
 }
 
 /// CE QU'EST UNE PIECE DEPOSEE, tel que le tri et la lecture l'ont reconnu : sa ligne le dit (`pieces_dites`). Une piece
@@ -2311,6 +2313,7 @@ fn lire_le_dossier(
     }
     let mut attestees = Vec::new();
     let mut non_comparees = Vec::new();
+    let mut lignes_lues = Vec::new();
     let mut bulletins: Vec<(String, usize, NomDeFichier, import::bulletin_lu::BulletinLu, Nir)> = Vec::new();
     let aem_dir = travail.join("aem");
     // Les AEM deposees, par leur copie : le nom du fichier pose, et l'employeur s'il est seul.
@@ -2701,6 +2704,7 @@ fn lire_le_dossier(
             },
         });
         minimum_du_bulletin(inst, &bulletins, i, &mut pieces, &mut non_comparees)?;
+        lignes_lues.push((crate::importation::bulletins::idcc_du_bulletin(b)?, bulletin_ligne_par_ligne(b)?));
     }
     // Les pieces en image, une fois lues celles qui se lisent par leur texte : le plus tard des debuts des paies que
     // celles-ci attestent entieres borne ce qu'une image peut encore compter (`premier_jour_qui_compte`).
@@ -2730,7 +2734,7 @@ fn lire_le_dossier(
         }
         piece_en_image(inst, f, &nom, lue, de_texte, corrections, &mut seules, &mut pieces, &mut attestees)?;
     }
-    Ok(DossierDesPieces { attestees, pieces, non_comparees })
+    Ok(DossierDesPieces { attestees, pieces, non_comparees, lignes_lues })
 }
 
 /// LA PAIE DU BULLETIN DEPOSE `bulletins[i]` CONFRONTEE AU MINIMUM DE SA CONVENTION (Léandre, 28/11/2026 : « voir les
@@ -2855,6 +2859,25 @@ fn minimum_du_bulletin(
         pieces.sous_le_minimum(nom, MinimumDit { phrase, lire: droit::source::TexteALire::l_article(&idcc, &s.sources) });
     }
     Ok(())
+}
+
+/// UN BULLETIN DEPOSE, LU LIGNE PAR LIGNE (`engagement::ecarts::d_un_bulletin`), par le chemin d'une paie importee : la
+/// page n'en dit rien, ce qu'on n'y connait pas part chez l'editeur.
+fn bulletin_ligne_par_ligne(b: &import::bulletin_lu::BulletinLu) -> R<engagement::ecarts::Comparaison> {
+    let statut = crate::importation::bulletins::statut_et_metier(b.salarie.statut.as_deref(), b.salarie.emploi.as_deref(), false, None)?.ecrit.statut;
+    let inconnues: Vec<String> = b.lignes.iter().filter(|l| l.soumis && l.rubrique.is_none()).map(|l| l.libelle.clone()).collect();
+    let situation = engagement::lignes_imprimees::Situation { logiciel: b.logiciel.as_ref(), mois: b.periode.fin().mois_civil(), statut, au_mois: None };
+    engagement::ecarts::d_un_bulletin(&crate::importation::bulletins::cotisations_imprimees(b), &inconnues, situation)
+}
+
+/// Ce que les bulletins deposes ont de lignes inconnues, note pour l'editeur
+/// (`import::ecarts::noter_les_bulletins_deposes`) ; un journal qui ne se lit pas se dit au fil et ne retient pas la route.
+fn noter_les_lignes_des_bulletins(inst: &Path, attestees: &[Attestee], lues: Vec<(Option<droit::fiche::Idcc>, engagement::ecarts::Comparaison)>) {
+    let mots = attestees.iter().filter_map(|a| a.nom.as_deref()).flat_map(str::split_whitespace).filter(|m| m.chars().count() > 2);
+    let noms = import::caviardage::Connus { noms: mots.map(str::to_string).collect(), nirs: attestees.iter().map(|a| a.nir.to_string()).collect(), ..Default::default() };
+    if let Err(e) = import::ecarts::noter_les_bulletins_deposes(compagnie::problemes::boite_du_poste(inst).dossier(), &noms, lues) {
+        compagnie::diagnostic::noter_moteur(&format!("Les lignes inconnues d'un bulletin déposé ne se notent pas au journal des incidents : {}", e.phrase));
+    }
 }
 
 /// D'OU VIENNENT LES LIGNES QUI NE SE COMPARENT PAS AU MINIMUM (`noter_les_minimums_non_compares`) : la page des droits
@@ -4568,8 +4591,9 @@ fn droits_des_pieces(inst: &Path, ecartees: Ecartees) -> R<DroitsDesPieces> {
     if travail.exists() {
         std::fs::remove_dir_all(&travail).map_err(|e| socle::echec::du_disque(&travail, &e).reclasser(Classe::Disque))?;
     }
-    let DossierDesPieces { attestees, pieces, non_comparees } = lu?;
+    let DossierDesPieces { attestees, pieces, non_comparees, lignes_lues } = lu?;
     noter_les_minimums_non_compares(inst, &BULLETINS_DEPOSES, &non_comparees);
+    noter_les_lignes_des_bulletins(inst, &attestees, lignes_lues);
     // Les personnes des pieces, par leur NIR, chacune son nom tel qu'une piece l'imprime.
     let mut personnes: BTreeMap<Nir, Option<String>> = BTreeMap::new();
     for a in &attestees {

@@ -899,11 +899,13 @@ lisent au-dessus du type, dans le code.
 | origine du taux AT/MP comparé | `OrigineDuTauxAtmp` | `engagement/src/ecarts.rs` |
 | mesure d'un écart de la comparaison | `MesureDeLEcart` | `engagement/src/ecarts.rs` |
 | ce qui diffère dans un écart de la comparaison | `CeQuiDiffere` | `engagement/src/ecarts.rs` |
-| écart connu d'un ancien logiciel | `EcartConnu`, `Constat`, `EffetSurLaPaie`, `EcartConnuConstate` | `engagement/src/ecarts_connus.rs` |
+| glossaire des différences, écart connu d'un ancien logiciel | `EcartConnu`, `SorteDeDifference`, `Constat`, `EffetSurLaPaie`, `EcartConnuConstate` | `engagement/src/ecarts_connus.rs` |
 | taux appliqué par un ancien logiciel | `TauxApplique` | `droit/src/contexte.rs` |
 | revue des paies importées pas encore comparées | `Revue` | `import/src/ecarts.rs` |
 | registre des écarts d'import tel qu'il se lit | `RegistreLu` | `import/src/ecarts.rs` |
-| paie importée qui ne se compare pas | `NonComparee`, `SorteDeNonComparaison` | `engagement/src/ecarts.rs` |
+| lecture d'un bulletin ligne par ligne | `LignesLues`, `Situation` | `engagement/src/lignes_imprimees.rs` |
+| taux que le barème connaît à un jour | `TauxConnus` | `droit/src/taux_connus.rs` |
+| paie importée qui ne se refait pas entière | `NonComparee`, `SorteDeNonComparaison` | `engagement/src/ecarts.rs` |
 | logiciel d'un bulletin importé | `LogicielDUnBulletin` | `engagement/src/importe.rs` |
 | ce qui dit si le contrat écrit sur une version passée de l'engagement dit autre chose qu'aujourd'hui, article par article | `AvenantModifie` | `engagement/src/etats.rs` |
 | cotisation de la DSN | `CodeCotisation81` | `droit/src/code_cotisation.rs` |

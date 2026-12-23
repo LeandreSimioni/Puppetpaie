@@ -2595,6 +2595,34 @@ fn entreprise_proposee(e: EntrepriseLue) -> R<(ChampsEntreprise, Vec<FauteDeCase
     Ok((ri::entreprise_comblee(&f)?, fautes))
 }
 
+/// Les lignes de cotisation que le bulletin `b` imprime, dans la forme d'une paie importee.
+pub(crate) fn cotisations_imprimees(b: &BulletinLu) -> Vec<engagement::importe::CotisationImprimee> {
+    use engagement::calcul::BaseDeCotisation;
+    use engagement::ecarts::RegroupementDeComparaison;
+    use engagement::importe::CotisationImprimee;
+    b.cotisations
+        .iter()
+        .map(|c| {
+            let cotisation = c.cotisation.clone();
+            let id = match &cotisation {
+                Some(RegroupementDeComparaison::Cotisation(id)) => Some(id),
+                Some(_) | None => None,
+            };
+            CotisationImprimee {
+                famille: c.famille.clone(),
+                libelle: c.libelle.clone(),
+                base: c.base.map(|n| BaseDeCotisation::imprimee(id, n)),
+                cotisation,
+                taux_employeur: c.taux_employeur,
+                montant_employeur: c.montant_employeur,
+                taux_salarie: c.taux_salarie,
+                montant_salarie: c.montant_salarie,
+                hors_total: c.hors_total,
+            }
+        })
+        .collect()
+}
+
 /// Complete une paie par le bulletin. Sur le brut, le net imposable, le net a payer et le PAS, le bulletin l'emporte ;
 /// ailleurs il remplit ce qui est vide et note ce qui differe. Rend les ecarts : (champ, valeur d'avant, le bulletin
 /// l'emporte, valeur du bulletin).
@@ -2602,9 +2630,7 @@ fn entreprise_proposee(e: EntrepriseLue) -> R<(ChampsEntreprise, Vec<FauteDeCase
 /// SES LIGNES (`lignes`, `lignes_imprimees`) ; une ligne de cotisation prend sa base dans la grandeur que sa cotisation
 /// compte (`BaseDeCotisation::imprimee`).
 fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::importe::LigneImprimee>, copie: &NomDeFichier, page: usize, idcc: Option<&droit::fiche::Idcc>) -> R<Vec<(ChampDEcart, String, bool, String)>> {
-    use engagement::calcul::BaseDeCotisation;
-    use engagement::ecarts::RegroupementDeComparaison;
-    use engagement::importe::{BulletinSource, CotisationImprimee};
+    use engagement::importe::BulletinSource;
     let mut ecarts = Vec::new();
     let pas = b.pas.as_ref().and_then(|p| p.montant);
     for (champ, place, v) in [
@@ -2653,29 +2679,7 @@ fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::imp
     ligne.dates = b.dates_travaillees.clone();
     ligne.duree_du_travail = b.duree_du_travail;
     ligne.abattement = b.abattement;
-    ligne.cotisations = Some(
-        b.cotisations
-            .iter()
-            .map(|c| {
-                let cotisation = c.cotisation.clone();
-                let id = match &cotisation {
-                    Some(RegroupementDeComparaison::Cotisation(id)) => Some(id),
-                    Some(_) | None => None,
-                };
-                CotisationImprimee {
-                    famille: c.famille.clone(),
-                    libelle: c.libelle.clone(),
-                    base: c.base.map(|n| BaseDeCotisation::imprimee(id, n)),
-                    cotisation,
-                    taux_employeur: c.taux_employeur,
-                    montant_employeur: c.montant_employeur,
-                    taux_salarie: c.taux_salarie,
-                    montant_salarie: c.montant_salarie,
-                    hors_total: c.hors_total,
-                }
-            })
-            .collect(),
-    );
+    ligne.cotisations = Some(cotisations_imprimees(b));
     // Le statut et l'emploi que CE bulletin imprime : un salarie artiste un mois peut etre technicien, ou non cadre au
     // regime general, un autre ; la comparaison des calculs lit celui de la paie (`engagement::ecarts`), pas la fiche.
     let imprime = statut_et_metier(b.salarie.statut.as_deref(), b.salarie.emploi.as_deref(), false, idcc)?;

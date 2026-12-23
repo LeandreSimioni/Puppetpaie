@@ -27,11 +27,13 @@
 //! compare a l'arrondi de chaque ligne pres (1 centime par ligne additionnee), un taux a la milliemes de point pres (le
 //! bulletin en imprime trois decimales).
 //!
-//! CE QUI NE SE COMPARE PAS LE DIT (regle 1) : une periode dont le logiciel ne livre pas le bareme, ou la couche de la
+//! LES LIGNES D'ABORD, UNE A UNE (`lignes_imprimees`), toujours, avec ce que le bulletin imprime ; toute la paie ensuite,
+//! quand elle se refait, pour ce qu'une ligne seule ne dit pas. Chaque difference part une fois (`une_fois`).
+//!
+//! CE QUI EMPECHE DE REFAIRE TOUTE LA PAIE (regle 1) : une periode dont le logiciel ne livre pas le bareme, ou la couche de la
 //! convention (`droit::contexte::RienDeLivre` ; avant `COMPAREE_TOUJOURS_DES`, elle n'est pas une comparaison et ne dit
-//! rien), une paie sans bulletin (la DSN seule ne porte pas les lignes du bulletin), une ligne de remuneration soumise
-//! sans rubrique, une saisie que le calcul refuse (une fiche incomplete) ; et, dans une paie comparee, les lignes de
-//! cotisation que la table ne rattache a aucune cotisation.
+//! rien), une ligne de remuneration soumise sans rubrique, une saisie que le calcul refuse (une fiche incomplete). Une
+//! paie sans bulletin (la DSN seule ne porte pas ses lignes) n'est pas une comparaison.
 //!
 //! CE QUI SE REND NE DESIGNE PERSONNE : la cotisation, les libelles, la grandeur, les deux taux et l'ecart RELATIF d'une
 //! base ou d'un montant (jamais le montant), la periode, la nature et le statut.
@@ -48,6 +50,8 @@ use droit::forme_bareme::{
     IdDeCotisation, APEC_T1, APEC_T2, ATMP, AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, CCN, CET, CONGES_SPEC, FCAP, PARITARISME, PREVOYANCE, RETRAITE_T1, THALIE, THALIE_TB, VERSEMENT_MOBILITE, VERSEMENT_MOBILITE_ADDITIONNEL, VERSEMENT_MOBILITE_REGIONAL, FORFAIT_SOCIAL,
 };
 use crate::ecarts_connus::Constat;
+use crate::lignes_imprimees::{self, LignesLues, Situation};
+use droit::taux_connus::TauxConnus;
 use crate::importe::{CotisationImprimee, Importe, LogicielDUnBulletin, PaieVersee};
 use droit::contexte::{Contexte, LuDeLaCompagnie};
 use socle::date::Jour;
@@ -65,6 +69,8 @@ pub enum CeQuiDiffere {
     TauxEmployeur,
     MontantSalarie,
     MontantEmployeur,
+    /// La base, le taux et le montant de la ligne ne se tiennent pas (`lignes_imprimees`).
+    CalculDeLaLigne,
     /// Le bulletin importe n'imprime pas une cotisation que ce moteur calcule.
     AbsenteDuBulletin,
     /// Le bulletin importe imprime une cotisation que ce moteur ne calcule pas.
@@ -79,17 +85,19 @@ impl CeQuiDiffere {
             CeQuiDiffere::TauxEmployeur => "taux_employeur",
             CeQuiDiffere::MontantSalarie => "montant_salarie",
             CeQuiDiffere::MontantEmployeur => "montant_employeur",
+            CeQuiDiffere::CalculDeLaLigne => "calcul_de_la_ligne",
             CeQuiDiffere::AbsenteDuBulletin => "absente_du_bulletin",
             CeQuiDiffere::AbsenteDuCalcul => "absente_du_calcul",
         }
     }
 
-    pub const TOUS: [CeQuiDiffere; 7] = [
+    pub const TOUS: [CeQuiDiffere; 8] = [
         CeQuiDiffere::Base,
         CeQuiDiffere::TauxSalarie,
         CeQuiDiffere::TauxEmployeur,
         CeQuiDiffere::MontantSalarie,
         CeQuiDiffere::MontantEmployeur,
+        CeQuiDiffere::CalculDeLaLigne,
         CeQuiDiffere::AbsenteDuBulletin,
         CeQuiDiffere::AbsenteDuCalcul,
     ];
@@ -102,6 +110,7 @@ impl CeQuiDiffere {
             CeQuiDiffere::TauxEmployeur => "taux employeur",
             CeQuiDiffere::MontantSalarie => "montant salarial",
             CeQuiDiffere::MontantEmployeur => "montant employeur",
+            CeQuiDiffere::CalculDeLaLigne => "base, taux et montant qui ne se tiennent pas",
             CeQuiDiffere::AbsenteDuBulletin => "calculée ici, absente du bulletin importé",
             CeQuiDiffere::AbsenteDuCalcul => "sur le bulletin importé, que ce moteur ne calcule pas",
         }
@@ -278,6 +287,10 @@ pub enum MesureDeLEcart {
     MontantEmployeur(Option<Coefficient>),
     TauxSalarie { notre: Taux, leur: Taux },
     TauxEmployeur { notre: Taux, leur: Taux },
+    /// Un taux que le bareme ne connait pas pour cette cotisation, a cette periode (`lignes_imprimees`).
+    TauxInconnu { part: droit::forme_bareme::Part, leur: Taux },
+    /// La base, le taux et le montant de la ligne ne se tiennent pas.
+    CalculDeLaLigne { part: droit::forme_bareme::Part },
     /// Le bulletin importe n'imprime pas une cotisation que ce moteur calcule.
     AbsenteDuBulletin,
     /// Le bulletin importe imprime une cotisation que ce moteur ne calcule pas.
@@ -293,6 +306,9 @@ impl MesureDeLEcart {
             MesureDeLEcart::MontantEmployeur(_) => CeQuiDiffere::MontantEmployeur,
             MesureDeLEcart::TauxSalarie { .. } => CeQuiDiffere::TauxSalarie,
             MesureDeLEcart::TauxEmployeur { .. } => CeQuiDiffere::TauxEmployeur,
+            MesureDeLEcart::TauxInconnu { part: droit::forme_bareme::Part::TauxSal, .. } => CeQuiDiffere::TauxSalarie,
+            MesureDeLEcart::TauxInconnu { part: droit::forme_bareme::Part::TauxPat, .. } => CeQuiDiffere::TauxEmployeur,
+            MesureDeLEcart::CalculDeLaLigne { .. } => CeQuiDiffere::CalculDeLaLigne,
             MesureDeLEcart::AbsenteDuBulletin => CeQuiDiffere::AbsenteDuBulletin,
             MesureDeLEcart::AbsenteDuCalcul => CeQuiDiffere::AbsenteDuCalcul,
         }
@@ -307,19 +323,24 @@ pub struct Comparaison {
     pub mois: Mois,
     /// Le logiciel que le lecteur a reconnu au bulletin ; `None` : un autre.
     pub logiciel: Option<LogicielDUnBulletin>,
-    pub nature: NatureDeContrat,
+    /// La nature du contrat, que l'engagement importe dit ; `None` : une piece deposee qui n'est pas d'un engagement.
+    pub nature: Option<NatureDeContrat>,
     pub statut: Option<droit::fiche::Statut>,
     /// Cadre (`true`) ou non cadre, quand le bulletin le dit.
     pub cadre: Option<bool>,
     /// D'ou vient le taux AT/MP du calcul.
     pub taux_atmp: Option<OrigineDuTauxAtmp>,
-    /// Les ecarts ; `Err` : la paie ne se compare pas, et pourquoi.
-    pub ecarts: Result<Vec<Ecart>, NonComparee>,
-    /// Les libelles de cotisation du bulletin que la table ne rattache a aucune cotisation : non compares.
+    /// Les ecarts : ceux de ses lignes lues une a une (`lignes_imprimees`), et ceux que toute la paie ajoute quand elle se
+    /// refait (`pas_refaite`).
+    pub ecarts: Vec<Ecart>,
+    /// Ce qui a empeche de refaire toute la paie ; ses lignes sont lues quand meme. `None` : elle s'est refaite, ou elle
+    /// n'est pas a refaire (un bulletin depose, `d_un_bulletin`).
+    pub pas_refaite: Option<NonComparee>,
+    /// Les libelles du bulletin que la table de lecture ne connait pas : une cotisation, ou une ligne de remuneration
+    /// soumise.
     pub non_rattachees: Vec<String>,
     /// Les ecarts connus de l'ancien logiciel sur lesquels la paie retombe exactement (`ecarts_connus`) : ce ne sont
-    /// pas des ecarts, la carte de la paie importee les explique a la compagnie ; rien n'en part chez l'editeur. Vide
-    /// quand la paie ne se compare pas (`ecarts`, `Err`) : ils remplacent ceux de sa paie quand elle se compare.
+    /// pas des ecarts, la carte de la paie importee les explique a la compagnie ; rien n'en part chez l'editeur.
     pub connus: Vec<crate::ecarts_connus::EcartConnuConstate>,
 }
 
@@ -327,7 +348,7 @@ impl Comparaison {
     /// LA PAIE NE S'EST PAS COMPAREE ET SE COMPARE DE NOUVEAU quand la compagnie s'ouvre : ce que sa sorte dit
     /// (`SorteDeNonComparaison::se_recompare`), et rien d'autre.
     pub fn a_refaire(&self) -> bool {
-        self.ecarts.as_ref().err().is_some_and(|n| n.sorte.se_recompare())
+        self.pas_refaite.as_ref().is_some_and(|n| n.sorte.se_recompare())
     }
 }
 
@@ -391,18 +412,18 @@ impl SorteDeNonComparaison {
     /// 01/12/2026 : « une paie importée qu'une compagnie n'a pas rempli la case, elle ne doit pas aller au filet, sauf si
     /// la compagnie ne peut pas remplir la case »). Ce qu'une case de la compagnie donnera (l'effectif, le taux AT/MP, une
     /// case d'une fiche, la fiche d'un spectacle) se demande a la compagnie et ne part pas : la paie se compare quand elle
-    /// est remplie (`se_recompare`). Ce que seul le logiciel peut changer (ce qu'il livre, la saisie qu'il refait des
-    /// pieces, une panne) part.
+    /// est remplie (`se_recompare`). Une saisie que les pieces ne refont pas ne part pas non plus : chaque ligne du bulletin
+    /// s'est lue seule, et celle qu'on ne connait pas est partie (`lignes_imprimees`). Ce que seul le logiciel peut changer
+    /// (ce qu'il livre, une panne) part.
     pub fn dite_a_l_editeur(self) -> bool {
         match self {
             SorteDeNonComparaison::EffectifAbsent
             | SorteDeNonComparaison::TauxAtmpAbsent
             | SorteDeNonComparaison::CaseDeLaCompagnie
-            | SorteDeNonComparaison::SpectacleNonReconnu => false,
-            SorteDeNonComparaison::RienDeLivre
+            | SorteDeNonComparaison::SpectacleNonReconnu
             | SorteDeNonComparaison::SaisieRefusee
-            | SorteDeNonComparaison::PiecesInsuffisantes
-            | SorteDeNonComparaison::Panne => true,
+            | SorteDeNonComparaison::PiecesInsuffisantes => false,
+            SorteDeNonComparaison::RienDeLivre | SorteDeNonComparaison::Panne => true,
         }
     }
 
@@ -503,7 +524,7 @@ pub fn cotisation_de(l: &LigneCotisation, garanties: &[IdDeCotisation]) -> Regro
 const UN_CENTIME: Montant = Montant::UN_CENTIME;
 
 /// Cinq dix-milliemes de point : l'ecart de taux qui n'en est pas un.
-const ECART_DE_TAUX_TOLERE: Taux = Taux::CINQ_DIX_MILLIEMES;
+pub(crate) const ECART_DE_TAUX_TOLERE: Taux = Taux::CINQ_DIX_MILLIEMES;
 
 /// Le taux AT/MP notifie d'un pour cent auquel la paie importee se calcule d'abord : sa ligne AT/MP y porte le facteur
 /// que le bareme applique au contrat, d'ou se lit le taux notifie que le bulletin a applique.
@@ -552,17 +573,35 @@ pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &Variabl
                 }
                 suivi = Suivi { connus, ..refait };
             }
-            let Suivi { statut, cadre, taux_atmp, rien_de_livre, sorte, non_rattachees, connus, appliques: _ } = suivi;
+            let Suivi { statut, cadre, taux_atmp, rien_de_livre, sorte, connus, appliques: _ } = suivi;
             if rien_de_livre && mois.annee() < COMPAREE_TOUJOURS_DES {
                 return None;
             }
-            // UNE COMPARAISON QUI ECHOUE NE CONSTATE AUCUN ECART CONNU, meme si elle en a note avant son refus.
-            let connus = match ecarts.is_ok() {
-                true => connus,
-                false => Vec::new(),
+            // LES LIGNES, UNE A UNE, D'ABORD ; puis ce que toute la paie ajoute, quand elle se refait. Les ecarts connus sont
+            // ceux de la paie refaite, sinon ceux de ses lignes.
+            let emploi = p.emploi_des_pieces();
+            let situation = Situation {
+                logiciel: logiciel.as_ref(),
+                mois,
+                statut: statut.or(emploi.and_then(|e| e.statut)),
+                au_mois: nature.proprietes().ok().map(|n| n.mensuelle()),
             };
-            let ecarts = ecarts.map_err(|raison| NonComparee { sorte: SorteDeNonComparaison::du_refus(&raison, rien_de_livre, sorte), raison });
-            Some(Comparaison { empreinte, mois, logiciel, nature, statut, cadre, taux_atmp, ecarts, non_rattachees, connus })
+            let lignes = taux_de_la_periode(lu, aujourdhui, mois).and_then(|t| lignes_imprimees::lire(p.cotisations.as_deref().unwrap_or_default(), situation, t.as_ref()));
+            let (lignes, ecarts) = match lignes {
+                Ok(l) => (l, ecarts),
+                Err(e) => (Default::default(), Err(e)),
+            };
+            let mut non_rattachees = lignes.non_rattachees;
+            for l in p.lignes.iter().filter(|l| l.soumis && l.rubrique.is_none()) {
+                if !non_rattachees.contains(&l.libelle) {
+                    non_rattachees.push(l.libelle.clone());
+                }
+            }
+            let (ecarts, connus, pas_refaite) = match ecarts {
+                Ok(paie) => (une_fois(paie.into_iter().chain(lignes.ecarts).collect()), connus, None),
+                Err(raison) => (une_fois(lignes.ecarts), lignes.connus, Some(NonComparee { sorte: SorteDeNonComparaison::du_refus(&raison, rien_de_livre, sorte), raison })),
+            };
+            Some(Comparaison { empreinte, mois, logiciel, nature: Some(nature), statut, cadre, taux_atmp, ecarts, pas_refaite, non_rattachees, connus })
         })
         .collect()
 }
@@ -654,7 +693,6 @@ struct Suivi {
     /// La sorte de raison que l'endroit d'un refus dit (`a_refaire`, `refusee`, `non_reconnu`) ; aucune : un refus que
     /// les pieces font (`SorteDeNonComparaison::du_refus`).
     sorte: Option<SorteDeNonComparaison>,
-    non_rattachees: Vec<String>,
     connus: Vec<crate::ecarts_connus::EcartConnuConstate>,
     /// Les taux que l'ancien logiciel a appliques aux lignes des ecarts connus constates (`confronter`), auxquels la
     /// paie se refait (`comparer`).
@@ -716,7 +754,10 @@ fn refaire<'a>(
     let salarie = brut.salarie.as_ref().ok_or_else(|| refus("l'engagement importé ne nomme pas son salarié"))?;
     // Une paie importee dont la fiche du salarie manque est un defaut de l'import (il ecrit la fiche avec la paie), que la
     // compagnie ne peut pas reparer : elle va a l'editeur, pas dans ce qu'on demande a la compagnie.
-    let fiche = ctx.fiche_de(salarie).map_err(|m| refusee(c, m))?;
+    let fiche = ctx.fiche_de(salarie).map_err(|m| {
+        c.sorte = Some(SorteDeNonComparaison::Panne);
+        m
+    })?;
     // L'ABATTEMENT QUE LE BULLETIN IMPRIME (`PaieVersee::abattement`) : la deduction forfaitaire specifique est un choix de
     // la compagnie, salarie par salarie, que la fiche porte par sa profession (arrete du 4 septembre 2025, art. 9, I).
     // Tant que la fiche ne la dit pas, la paie refaite sans elle ne serait pas celle du bulletin : elle se compare quand
@@ -1053,7 +1094,7 @@ fn contrat_au_mois(imp: &Importe, p: &PaieVersee, mois: Mois, ligne: Option<&cra
 }
 
 /// Les ecarts de la paie refaite `r` du mois `mois` a ce que le bulletin de la paie importee `p` imprime ; `c` note les
-/// lignes de cotisation que la table ne rattache a aucune cotisation, et les ecarts connus de l'ancien logiciel
+/// ecarts connus de l'ancien logiciel
 /// (`ecarts_connus`) qui n'en sont pas. Refus : la table des ecarts connus ne se lit pas.
 fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<Ecart>> {
     let (paie, garanties, atmp_lu, cotisations) = (&r.paie, &r.garanties, r.atmp_lu, r.cotisations);
@@ -1076,11 +1117,8 @@ fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<E
                 }
                 leurs.entry(code).or_default().push(l)
             }
-            None => {
-                if !c.non_rattachees.contains(&l.libelle) {
-                    c.non_rattachees.push(l.libelle.clone());
-                }
-            }
+            // Une ligne que la table ne connait pas : ses lignes lues une a une le disent (`lignes_imprimees`).
+            None => {}
         }
     }
     let mut nos: BTreeMap<RegroupementDeComparaison, Vec<&LigneCotisation>> = BTreeMap::new();
@@ -1144,7 +1182,9 @@ fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<E
                         explique_pat = explique_pat + employeur;
                         explique_sal = explique_sal + salarie;
                     }
-                    c.connus.push(crate::ecarts_connus::EcartConnuConstate::de(&k, employeur, salarie));
+                    if k.se_dit() {
+                        c.connus.push(crate::ecarts_connus::EcartConnuConstate::de(&k, employeur, salarie));
+                    }
                 }
                 None => ecarts.push(ecart(MesureDeLEcart::AbsenteDuCalcul)),
             }
@@ -1219,7 +1259,9 @@ fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<E
                 }
             }
             let (employeur, salarie) = if salarie { (Montant::ZERO, leur - notre) } else { (leur - notre, Montant::ZERO) };
-            c.connus.push(crate::ecarts_connus::EcartConnuConstate::de(&connu, employeur, salarie));
+            if connu.se_dit() {
+                c.connus.push(crate::ecarts_connus::EcartConnuConstate::de(&connu, employeur, salarie));
+            }
         }
         ecarts.extend(ici);
     }
@@ -1249,6 +1291,72 @@ fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<E
         }
     }
     Ok(ecarts)
+}
+
+/// LES TAUX QUE LE BAREME CONNAIT AU MOIS `mois` (`droit::taux_connus`) : ceux du socle livre, et ceux que la compagnie
+/// ajoute (sa surcouche), quand son bareme se lit. `None` : aucun bareme livre pour ce mois.
+fn taux_de_la_periode(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, mois: Mois) -> R<Option<TauxConnus>> {
+    let fin = mois.dernier_jour();
+    let Some(mut connus) = taux_du_socle(mois)? else { return Ok(None) };
+    let ctx = Contexte::de(lu.clone(), aujourdhui, fin);
+    if let Some(Some(pile)) = de_cote(ctx.entreprise_lue(&fin).and_then(|e| de_cote(ctx.bareme_lu(&fin, &e))))? {
+        connus.ajouter(&pile);
+    }
+    Ok(Some(connus))
+}
+
+/// Ceux du seul socle livre, sans compagnie.
+fn taux_du_socle(mois: Mois) -> R<Option<TauxConnus>> {
+    Ok(droit::contexte::socle_livre_au(&mois.dernier_jour())?.ok().map(|p| TauxConnus::de(&p)))
+}
+
+/// LA LECTURE D'UN BULLETIN DEPOSE QUI N'EST D'AUCUN ENGAGEMENT (la page des droits), ligne par ligne, par le meme chemin
+/// qu'une paie importee ; sa paie entiere ne se refait pas : la page n'a ni la fiche ni la compagnie.
+pub fn d_un_bulletin(cotisations: &[CotisationImprimee], remunerations_inconnues: &[String], situation: Situation) -> R<Comparaison> {
+    let connus = taux_du_socle(situation.mois)?;
+    let LignesLues { ecarts, mut non_rattachees, connus } = lignes_imprimees::lire(cotisations, situation, connus.as_ref())?;
+    for l in remunerations_inconnues {
+        if !non_rattachees.contains(l) {
+            non_rattachees.push(l.clone());
+        }
+    }
+    Ok(Comparaison {
+        empreinte: Empreinte::des_octets(socle::ecriture::json_en_ligne(&(situation.mois, cotisations)).as_bytes()).courte(),
+        mois: situation.mois,
+        logiciel: situation.logiciel.cloned(),
+        nature: None,
+        statut: situation.statut,
+        cadre: None,
+        taux_atmp: None,
+        ecarts: une_fois(ecarts),
+        pas_refaite: None,
+        non_rattachees,
+        connus,
+    })
+}
+
+/// CHAQUE DIFFERENCE UNE FOIS : ce que toute la paie dit deja, avec notre taux, sa ligne lue seule ne le redit pas ; et ce qui decoule d'une
+/// difference n'en est pas une autre (Léandre, 24/12/2026, #1055) : le montant d'une part dont le taux ou la base differe,
+/// la meme base sur plusieurs cotisations, un total du bulletin quand une de ses cotisations differe.
+fn une_fois(ecarts: Vec<Ecart>) -> Vec<Ecart> {
+    use CeQuiDiffere as D;
+    let a = |c: &RegroupementDeComparaison, d: D| ecarts.iter().any(|e| e.cotisation == *c && e.mesure.ce_qui_differe() == d);
+    let une_cotisation = ecarts.iter().any(|e| !matches!(e.cotisation, RegroupementDeComparaison::Total(_)));
+    let mut gardes: Vec<Ecart> = Vec::new();
+    for e in &ecarts {
+        let d = e.mesure.ce_qui_differe();
+        let decoule = match (&e.cotisation, d) {
+            (RegroupementDeComparaison::Total(_), _) => une_cotisation,
+            (c, D::MontantSalarie) => a(c, D::TauxSalarie) || a(c, D::Base) || a(c, D::CalculDeLaLigne),
+            (c, D::MontantEmployeur) => a(c, D::TauxEmployeur) || a(c, D::Base) || a(c, D::CalculDeLaLigne),
+            _ => false,
+        };
+        let deja = gardes.iter().any(|g| (g.cotisation == e.cotisation && g.mesure.ce_qui_differe() == d) || matches!((g.mesure, e.mesure), (MesureDeLEcart::Base(Some(x)), MesureDeLEcart::Base(Some(y))) if x == y));
+        if !decoule && !deja {
+            gardes.push(e.clone());
+        }
+    }
+    gardes
 }
 
 /// (leur - notre) / notre, a 4 decimales ; `None` quand le notre est nul.

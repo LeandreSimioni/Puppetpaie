@@ -1929,15 +1929,20 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   elle-même : elle dit ce que cette régularisation ferait partir, ou son refus.
 - **Les écarts de calcul** (`import/ecarts.rs`, `engagement/src/ecarts.rs`) : à la fin de chaque import, et à
   l'ouverture de la compagnie pour les paies importées pas encore comparées (`journal/ecarts-import.json`), chaque paie
-  importée se compare à ce que le moteur aurait calculé de la même saisie, avec les barèmes et la configuration à la
-  date de la période. Rien ne change dans l'engagement importé. Les écarts partent chez l'éditeur comme un incident de
+  importée passe dans le moteur deux fois. **Chaque ligne du bulletin, seule, toujours** (`engagement/src/
+  lignes_imprimees.rs`) : sa base, son taux et son montant se tiennent-ils, et son taux est-il un de ceux que le barème
+  connaît pour cette cotisation à cette période (`droit::taux_connus`) ou une différence du glossaire
+  (`ecarts-connus-base.json`) ? **Toute la paie ensuite, quand elle se refait** (`engagement/src/ecarts.rs`) : elle se
+  compare à ce que le moteur aurait calculé de la même saisie, avec les barèmes et la configuration à la date de la
+  période, et dit ce qu'une ligne seule ne dit pas. Chaque différence part une fois (`une_fois`). Les bulletins déposés
+  sur la page des droits passent par la même lecture des lignes (`d_un_bulletin`), sans rien en dire à la personne. Rien ne change dans l'engagement importé. Les écarts partent chez l'éditeur comme un incident de
   fonctionnement (nature `logiciel`, `ecarts_import`, un incident par sorte d'écart ; son genre ne nomme que la cause,
-  des codes du logiciel : la cotisation, la grandeur et le logiciel d'un écart, la sorte de raison d'une paie non
-  comparée, `SorteDeNonComparaison`, pour que le serveur range une cause sous un seul ticket ; une sorte a un seul
+  des codes du logiciel : la cotisation, la grandeur et le logiciel d'un écart, la sorte de raison d'une paie qui ne se
+  refait pas, `SorteDeNonComparaison`, pour que le serveur range une cause sous un seul ticket ; une sorte a un seul
   comportement : la paie se compare de nouveau à chaque ouverture, sauf quand ce sont les pièces qui ne refont pas la
-  saisie, `SorteDeNonComparaison::se_recompare`, `Comparaison::a_refaire` ; une paie non comparée faute d'une case que
-  la compagnie remplira (l'effectif, le taux AT/MP, une case d'une fiche, la fiche d'un spectacle) ne part pas : les
-  tickets sont pour l'éditeur, les avertissements pour la compagnie, `SorteDeNonComparaison::dite_a_l_editeur` ; ce qui distingue deux
+  saisie, `SorteDeNonComparaison::se_recompare`, `Comparaison::a_refaire` ; une paie qui ne se refait pas faute d'une case que
+  la compagnie remplira (l'effectif, le taux AT/MP, une case d'une fiche, la fiche d'un spectacle), ou faute de pièces,
+  ne part pas : ses lignes sont déjà lues, `SorteDeNonComparaison::dite_a_l_editeur` ; ce qui distingue deux
   rapports d'une cause est dans leur détail, signé, et le registre `journal/ecarts-import-notes.json` garde les
   signatures notées ; une compagnie déjà posée, dont ce registre n'existe pas encore, renote une fois ses rapports sous
   leur genre par cause, et c'est voulu : le filet les regroupe désormais par cause), sans rien afficher ni demander :
@@ -1950,8 +1955,8 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   premier ne dit d'aucune paie qu'elle est comparée, le second d'aucun rapport qu'il est noté, et la carte d'une paie
   importée dit en mots que l'explication de ses écarts connus ne se lit pas. Les écarts connus se gardent dès qu'ils
   sont constatés, la paie fût-elle comparée avec l'effectif seulement proposé ; ils se rangent par paie (son
-  empreinte), et chaque comparaison qui aboutit remplace ceux de sa paie (aucun, si elle n'en constate plus) : la carte
-  montre ceux de la dernière comparaison, et une comparaison qui échoue n'en écrit rien. **Les écarts connus des anciens logiciels** (`ecarts-connus-base.json`,
+  empreinte), et chaque comparaison remplace ceux de sa paie (aucun, si elle n'en constate plus) : la carte montre ceux
+  de la dernière ; une paie qui ne se refait pas garde ceux de ses lignes. **Le glossaire des différences** (`ecarts-connus-base.json`,
   `engagement::ecarts_connus` ; Léandre, 23/11/2026 : « on ne relève plus les défauts déjà relevés ») : un taux qu'un
   ancien logiciel a appliqué autrement que le texte, déjà relevé, avec la source du taux du texte. Une part qui retombe
   exactement sur une ligne (le taux du bulletin est celui appliqué quand le nôtre est celui du texte ; son montant est le

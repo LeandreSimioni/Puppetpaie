@@ -5,9 +5,10 @@
 //! incidents et le registre des paies comparees (`journal/ecarts-import.json`, leurs empreintes).
 //!
 //! UN INCIDENT DE FONCTIONNEMENT COMME LES AUTRES : rien ne s'affiche ni ne se demande. Nature `logiciel`, `ou` =
-//! `ecarts_import`, un incident par sorte d'ecart (la cotisation, la grandeur, le logiciel d'origine) ; une paie qui ne
-//! se compare pas en fait un par raison, et les libelles de cotisation que la table de lecture ne rattache a rien, un
-//! par logiciel. LE GENRE NOMME LA CAUSE, JAMAIS LE CAS : des codes du logiciel (la cotisation, la grandeur et le
+//! `ecarts_import`, un incident par sorte d'ecart (la cotisation, la grandeur, le logiciel d'origine) ; les libelles que la
+//! table de lecture ne connait pas, un par logiciel ; et ce que seul le logiciel peut changer quand toute la paie ne se
+//! refait pas (`SorteDeNonComparaison::dite_a_l_editeur`). Les bulletins deposes sur la page des droits passent par le meme
+//! chemin (`noter_les_bulletins_deposes`). LE GENRE NOMME LA CAUSE, JAMAIS LE CAS : des codes du logiciel (la cotisation, la grandeur et le
 //! logiciel d'un ecart ; la sorte de raison d'une paie non comparee, `engagement::ecarts::SorteDeNonComparaison` ; le
 //! logiciel des lignes non rattachees), sans aucune valeur de la compagnie, pour que le serveur range sous un meme ticket
 //! une cause, d'une compagnie a l'autre ; ce qui distingue deux rapports d'une cause est dans leur detail, signe
@@ -59,7 +60,7 @@ pub struct Rapport {
 }
 
 /// LE DETAIL D'UN RAPPORT : un ecart de calcul (une cotisation, une grandeur, un logiciel, et chaque paie), une paie qui
-/// ne se compare pas (sa raison), des lignes de cotisation que la table ne rattache a rien.
+/// ne se refait pas (sa raison), des lignes que la table de lecture ne connait pas.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum Detail {
@@ -133,7 +134,8 @@ pub struct Cas {
     mois: socle::mois::Mois,
     #[serde(skip_serializing_if = "Option::is_none")]
     logiciel: Option<LogicielDUnBulletin>,
-    nature: droit::natures::NatureDeContrat,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    nature: Option<droit::natures::NatureDeContrat>,
     statut: Option<droit::fiche::Statut>,
     cadre: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -320,19 +322,26 @@ fn rapports(ctx: &Contexte, deja: &RegistreLu<BTreeSet<EmpreinteCourte>>) -> R<R
     // Une paie qui ne se compare pas et se comparera de nouveau (`Comparaison::a_refaire`) n'entre pas au registre.
     let faites: Vec<EmpreinteCourte> = comparaisons.iter().filter(|c| !c.a_refaire()).map(|c| c.empreinte.clone()).collect();
     // LES ECARTS CONNUS D'UNE PAIE sont ceux de sa derniere comparaison : leur registre est a part de celui des paies
-    // comparees, et la carte de la paie les montre. Une comparaison
-    // qui echoue n'en constate aucun (`comparer` les vide) : elle retire ceux qu'une comparaison d'avant avait notes.
+    // comparees, et la carte de la paie les montre.
     let connus = comparaisons.iter().map(|c| (c.empreinte.clone(), c.connus.clone())).collect();
-    Ok(Revue { rapports: rapports_de(ctx, &comparaisons)?, faites, connus })
+    let e = &ctx.entreprise;
+    let employeur = Employeur { idcc: e.idcc.dite().cloned(), annexe: e.annexe_convention.dite().copied(), organisation: e.organisation_patronale.dite().cloned() };
+    let mut noms = Connus::default();
+    ajouter_les_fiches(ctx, &mut noms)?;
+    Ok(Revue { rapports: rapports_de(employeur, &noms, &comparaisons), faites, connus })
 }
 
-fn rapports_de(ctx: &Contexte, comparaisons: &[Comparaison]) -> R<Vec<Rapport>> {
-    let e = &ctx.entreprise;
-    let (idcc, annexe, organisation) =
-        (e.idcc.dite().cloned(), e.annexe_convention.dite().copied(), e.organisation_patronale.dite().cloned());
-    let mut connus = Connus::default();
-    ajouter_les_fiches(ctx, &mut connus)?;
-    let mut propre = Propre { connus: &connus, vus: Default::default() };
+/// L'employeur que les rapports nomment : sa convention, son annexe, son organisation patronale ; rien d'autre de lui.
+#[derive(Debug, Default)]
+struct Employeur {
+    idcc: Option<droit::fiche::Idcc>,
+    annexe: Option<AnnexeConvention>,
+    organisation: Option<droit::forme_bareme::OrganisationPatronale>,
+}
+
+fn rapports_de(employeur: Employeur, connus: &Connus, comparaisons: &[Comparaison]) -> Vec<Rapport> {
+    let Employeur { idcc, annexe, organisation } = employeur;
+    let mut propre = Propre { connus, vus: Default::default() };
     // Le logiciel que le lecteur a reconnu au bulletin ; un autre se dit « autre ».
     let logiciel = |c: &Comparaison| LogicielDuRapport(c.logiciel.clone());
     let cas = |c: &Comparaison| Cas {
@@ -351,32 +360,28 @@ fn rapports_de(ctx: &Contexte, comparaisons: &[Comparaison]) -> R<Vec<Rapport>> 
     let mut refus: BTreeMap<(SorteDeNonComparaison, String), Vec<Cas>> = BTreeMap::new();
     let mut seules: BTreeMap<LogicielDuRapport, Vec<String>> = BTreeMap::new();
     for c in comparaisons {
-        match &c.ecarts {
-            // Une case que la compagnie remplira : elle le voit (« Pour démarrer », la fiche), rien ne part.
-            Err(non) if !non.sorte.dite_a_l_editeur() => {}
-            Err(non) => {
-                let raison = montant().replace_all(&propre.texte(&non.raison.phrase), "<MONTANT>").into_owned();
-                let x = Cas { logiciel: c.logiciel.clone(), taux_atmp: None, ..cas(c) };
-                refus.entry((non.sorte, raison)).or_default().push(x);
-            }
-            Ok(liste) => {
-                for e in liste {
-                    // Ce que l'ecart mesure, ecrit dans le rapport.
-                    let (notre_taux, leur_taux, ecart_relatif) = match e.mesure {
-                        MesureDeLEcart::TauxSalarie { notre, leur } | MesureDeLEcart::TauxEmployeur { notre, leur } => (Some(notre), Some(leur), None),
-                        MesureDeLEcart::Base(r) | MesureDeLEcart::MontantSalarie(r) | MesureDeLEcart::MontantEmployeur(r) => (None, None, r),
-                        MesureDeLEcart::AbsenteDuBulletin | MesureDeLEcart::AbsenteDuCalcul => (None, None, None),
-                    };
-                    let x = Cas { notre_taux, leur_taux, ecart_relatif, ..cas(c) };
-                    let (libelles, v) = ecarts.entry((e.cotisation.clone(), e.mesure.ce_qui_differe(), logiciel(c))).or_default();
-                    for l in &e.libelles {
-                        if !libelles.contains(l) {
-                            libelles.push(l.clone());
-                        }
-                    }
-                    v.push(x);
+        // Ce que seul le logiciel peut changer ; une case que la compagnie remplira, elle la voit, et rien ne part.
+        if let Some(non) = c.pas_refaite.as_ref().filter(|non| non.sorte.dite_a_l_editeur()) {
+            let raison = montant().replace_all(&propre.texte(&non.raison.phrase), "<MONTANT>").into_owned();
+            let x = Cas { logiciel: c.logiciel.clone(), taux_atmp: None, ..cas(c) };
+            refus.entry((non.sorte, raison)).or_default().push(x);
+        }
+        for e in &c.ecarts {
+            // Ce que l'ecart mesure, ecrit dans le rapport.
+            let (notre_taux, leur_taux, ecart_relatif) = match e.mesure {
+                MesureDeLEcart::TauxSalarie { notre, leur } | MesureDeLEcart::TauxEmployeur { notre, leur } => (Some(notre), Some(leur), None),
+                MesureDeLEcart::TauxInconnu { leur, .. } => (None, Some(leur), None),
+                MesureDeLEcart::Base(r) | MesureDeLEcart::MontantSalarie(r) | MesureDeLEcart::MontantEmployeur(r) => (None, None, r),
+                MesureDeLEcart::CalculDeLaLigne { .. } | MesureDeLEcart::AbsenteDuBulletin | MesureDeLEcart::AbsenteDuCalcul => (None, None, None),
+            };
+            let x = Cas { notre_taux, leur_taux, ecart_relatif, ..cas(c) };
+            let (libelles, v) = ecarts.entry((e.cotisation.clone(), e.mesure.ce_qui_differe(), logiciel(c))).or_default();
+            for l in &e.libelles {
+                if !libelles.contains(l) {
+                    libelles.push(l.clone());
                 }
             }
+            v.push(x);
         }
         for l in &c.non_rattachees {
             let v = seules.entry(logiciel(c)).or_default();
@@ -424,18 +429,46 @@ fn rapports_de(ctx: &Contexte, comparaisons: &[Comparaison]) -> R<Vec<Rapport>> 
         sortie.push(Rapport { genre, resume: propre.texte(&resume), detail });
     }
     for (logiciel, libelles) in seules {
-        let resume = format!("Lignes de cotisation non comparées (bulletin {}) : la table de lecture ne les rattache à aucune cotisation : {}.", logiciel, libelles.join(" ; "));
-        let genre = format!("cotisation non rattachée · {}", logiciel);
+        let resume = format!("Lignes d'un bulletin {} que la table de lecture ne connaît pas : {}.", logiciel, libelles.join(" ; "));
+        let genre = format!("ligne non rattachée · {}", logiciel);
         let detail = Detail::NonRattachees { logiciel, libelles: propre.textes(&libelles), idcc: idcc.clone() };
         sortie.push(Rapport { genre, resume: propre.texte(&resume), detail });
     }
-    Ok(sortie)
+    sortie
 }
 
 /// LE GENRE D'UN ECART, sa cause et rien de son cas : la cotisation (du bareme, ou le regroupement que le modele du
 /// bulletin imprime), ce qui differe, le logiciel reconnu (une cle de la table de lecture, ou « autre »).
 fn genre_d_un_ecart(cotisation: &RegroupementDeComparaison, grandeur: CeQuiDiffere, logiciel: &LogicielDuRapport) -> String {
     format!("{} · {} · {}", cotisation, grandeur.code(), logiciel)
+}
+
+/// LES BULLETINS DEPOSES SUR LA PAGE DES DROITS, chacun lu ligne par ligne (`engagement::ecarts::d_un_bulletin`), avec sa
+/// convention : ce qu'on n'y connait pas se note au journal des incidents `racine` (la boite du poste : la page est sans
+/// compagnie), puis l'envoi ordinaire. Rien ne s'en dit a la personne. `noms` : ce que les pieces disent des personnes, a
+/// caviarder. La page se recalcule a chaque saisie : un rapport deja au journal, au meme resume, ne se note plus.
+pub fn noter_les_bulletins_deposes(racine: &Path, noms: &Connus, lus: Vec<(Option<droit::fiche::Idcc>, Comparaison)>) -> R<()> {
+    let mut par_convention: BTreeMap<Option<droit::fiche::Idcc>, Vec<Comparaison>> = BTreeMap::new();
+    for (idcc, c) in lus {
+        par_convention.entry(idcc).or_default().push(c);
+    }
+    let rapports: Vec<Rapport> = par_convention.into_iter().flat_map(|(idcc, cs)| rapports_de(Employeur { idcc, ..Default::default() }, noms, &cs)).collect();
+    if rapports.is_empty() {
+        return Ok(());
+    }
+    let deja: BTreeSet<(incidents::CleDIncident, String)> = incidents::lire(racine)?.into_iter().map(|l| (l.empreinte, l.resume)).collect();
+    let mut notes = 0;
+    for r in rapports {
+        if deja.contains(&(incidents::empreinte(incidents::LOGICIEL, OU, &r.genre), r.resume.clone())) {
+            continue;
+        }
+        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &r.resume, ou: OU, quoi: &r.genre, detail: &r.detail, trace: None, sans_contexte: true };
+        notes += usize::from(incidents::noter(racine, &note)?.is_some());
+    }
+    if notes > 0 && incidents::envoi_actif(racine) {
+        incidents::envoyer(racine);
+    }
+    Ok(())
 }
 
 /// A la fin d'un import : les rapports notes, puis l'envoi ordinaire. Ne dit rien a l'ecran : rend le nombre de rapports

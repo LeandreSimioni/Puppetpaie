@@ -1,4 +1,5 @@
-//! LES ECARTS CONNUS DES ANCIENS LOGICIELS (`ecarts-connus-base.json`) : ce qu'un ancien logiciel a applique autrement
+//! LE GLOSSAIRE DES DIFFERENCES, LES ECARTS CONNUS DES ANCIENS LOGICIELS (`ecarts-connus-base.json`) : ce qu'un ancien
+//! logiciel a applique autrement
 //! que le texte, que ce moteur a raison de ne pas reproduire, et que l'editeur a deja releve (Léandre, 23/11/2026 :
 //! « quand quelqu'un arrive avec un défaut Coolpaie, on ne relève plus les défauts déjà relevés »). Chaque ligne dit le
 //! logiciel, la cotisation, ce qu'elle constate (`Constat` : le taux d'une part, deux taux exacts, ce qu'il a applique et
@@ -59,6 +60,16 @@ impl EffetSurLaPaie {
     }
 }
 
+/// CE QU'UNE DIFFERENCE CONNUE EST (Léandre, 24/12/2026 : « soit c'était une erreur et la prochaine pourra prévenir […]
+/// soit c'est une différence d'interprétation et on laisse couler ») : une erreur de l'ancien logiciel, que la carte de la
+/// paie importee explique a la compagnie ; une autre lecture des textes, dont on ne dit rien.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SorteDeDifference {
+    Erreur,
+    Interpretation,
+}
+
 /// La forme ecrite d'un `Constat`.
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -109,6 +120,7 @@ impl From<Constat> for ConstatEcrit {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EcartConnu {
+    pub sorte: SorteDeDifference,
     pub logiciel: LogicielDUnBulletin,
     pub cotisation: RegroupementDeComparaison,
     pub constate: Constat,
@@ -127,6 +139,11 @@ pub struct EcartConnu {
 }
 
 impl EcartConnu {
+    /// Se dit-elle a la compagnie ? Une erreur, pas une autre lecture des textes.
+    pub fn se_dit(&self) -> bool {
+        self.sorte == SorteDeDifference::Erreur
+    }
+
     /// La ligne vaut-elle pour le bulletin du logiciel `logiciel`, de la paie du mois `mois` et du statut `statut`, sur la
     /// cotisation `cotisation` ?
     fn vaut(&self, logiciel: Option<&LogicielDUnBulletin>, mois: Mois, statut: Option<droit::fiche::Statut>, cotisation: &RegroupementDeComparaison) -> bool {

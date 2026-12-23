@@ -1,7 +1,8 @@
 {
-  "quoi": "LES ÉCARTS CONNUS DES ANCIENS LOGICIELS : ce qu'un ancien logiciel a appliqué autrement que le texte, déjà relevé par l'éditeur. Une paie importée qui retombe exactement sur une ligne (le taux appliqué au lieu de celui du texte et le montant qui s'en suit, à l'arrondi près ; ou une cotisation que le bulletin imprime à tort) n'est pas un écart : elle ne fait pas d'incident, et la carte de la paie importée dit ce que la compagnie a cotisé de moins (ou de plus) que le texte, et pour quoi. Lue par sa forme (`engagement::ecarts_connus::EcartConnu`) ; `constate` dit ce que la ligne constate (le taux d'une part, ou une cotisation absente du calcul) ; `statut`, s'il est dit, la paie qu'elle vise ; la source de chaque ligne fonde le texte.",
+  "quoi": "LE GLOSSAIRE DES DIFFÉRENCES, LES ÉCARTS CONNUS DES ANCIENS LOGICIELS : ce qu'un ancien logiciel a appliqué autrement que le texte, déjà relevé par l'éditeur. Une paie importée qui retombe exactement sur une ligne (le taux appliqué au lieu de celui du texte et le montant qui s'en suit, à l'arrondi près ; ou une cotisation que le bulletin imprime à tort) n'est pas un écart : elle ne fait pas d'incident, et la carte de la paie importée dit ce que la compagnie a cotisé de moins (ou de plus) que le texte, et pour quoi. Lue par sa forme (`engagement::ecarts_connus::EcartConnu`) ; `sorte` dit si c'est une erreur de l'ancien logiciel, que la carte de la paie explique à la compagnie, ou une autre lecture des textes (`interpretation`), dont on ne dit rien ; `constate` dit ce que la ligne constate (le taux d'une part, ou une cotisation absente du calcul) ; `statut`, s'il est dit, la paie qu'elle vise ; la source de chaque ligne fonde le texte.",
   "ecarts": [
     {
+      "sorte": "erreur",
       "logiciel": "coolpaie",
       "cotisation": "prevoyance",
       "constate": { "grandeur": "taux_employeur", "applique": 1.04, "texte": 1.11 },
@@ -18,6 +19,7 @@
       }
     },
     {
+      "sorte": "erreur",
       "logiciel": "coolpaie",
       "cotisation": "convention",
       "constate": { "grandeur": "taux_employeur", "applique": 0.4, "texte": 0.5 },
@@ -45,6 +47,7 @@
       }
     },
     {
+      "sorte": "erreur",
       "logiciel": "coolpaie",
       "cotisation": "convention",
       "constate": { "grandeur": "taux_employeur", "applique": 0.25, "texte": 0.4 },
@@ -61,6 +64,7 @@
       }
     },
     {
+      "sorte": "erreur",
       "logiciel": "coolpaie",
       "cotisation": "chomage",
       "constate": { "grandeur": "taux_employeur", "applique": 9.8, "texte": 9.75 },
@@ -88,6 +92,7 @@
       }
     },
     {
+      "sorte": "erreur",
       "logiciel": "coolpaie",
       "cotisation": "maladie",
       "constate": { "grandeur": "taux_employeur", "applique": 4.9, "texte": 9.1 },
@@ -105,6 +110,7 @@
       }
     },
     {
+      "sorte": "erreur",
       "logiciel": "coolpaie",
       "cotisation": "reduction_generale",
       "constate": { "grandeur": "absente_du_calcul", "effet": "deduction" },
