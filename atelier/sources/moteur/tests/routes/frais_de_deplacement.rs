@@ -19,7 +19,7 @@ use serde_json::{json, Value};
 use crate::outils::rejeu::{rejouer_dossier, scenario};
 use socle::grandeurs::{Montant, MontantUnitaire};
 
-use crate::outils::{dossier_de_test, grandeur, adresse, le_mois, paie_ecrite, reussi, route, valider_la_carte};
+use crate::outils::{dossier_de_test, grandeur, adresse, le_mois, ligne_de_paie, paie_calculee, paie_ecrite, reussi, route, taux_de_la_ligne, valider_la_carte};
 
 #[test]
 fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
@@ -32,14 +32,21 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     let (_, c) = rejouer_dossier(&sc, &d);
 
     let jours = json!(["2026-11-20", "2026-11-21"]);
-    // La paie de la carte de FULLER aux lignes `lignes`, ecrites (`enregistrer-saisie`) puis lues par l'apercu.
+    // La paie de la carte de FULLER, et, sous `ouverte`, sa carte telle que l'apercu la rend, ses « Détail » ouverts.
     let carte = std::cell::RefCell::new(json!({"neuve": "cddu_spectacle"}));
+    let lue = || -> Value {
+        let mut p = paie_calculee(&c, "2026-11", "FULLER", "2026-11-02");
+        let charge = json!({"mois": "2026-11", "engagement": carte.borrow()["ecrite"], "details": [0, 1, 2]});
+        p["ouverte"] = reussi(&route(&c, "apercu", charge, "2026-11-02"))["paies"][0].clone();
+        p
+    };
+    // Aux lignes `lignes`, ecrites (`enregistrer-saisie`).
     let apercu_de = |lignes: Vec<Value>| -> Value {
         let changements = json!([{"case": "salarie", "valeur": "FULLER"}, {"case": "spectacle", "valeur": "le-banc-des-menteurs"}, {"case": "lignes", "valeur": lignes}]);
         let carte_visee = carte.borrow().clone();
         let r = reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte_visee, "changements": changements}), "2026-11-02")).clone();
         *carte.borrow_mut() = json!({"ecrite": r["engagement"]});
-        reussi(&route(&c, "apercu", json!({"mois": "2026-11"}), "2026-11-02"))["paies"][0].clone()
+        lue()
     };
     // `frais` : les lignes de frais de la carte (« repas », « nuitee »), chacune avec ses cases cochées.
     let paie = |frais: &[(&str, &[&str])]| -> Value {
@@ -49,29 +56,29 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
         }
         apercu_de(lignes)
     };
-    let ligne = |p: &Value, code: &str| p["remuneration"].as_array().and_then(|l| l.iter().find(|x| x["rubrique"] == code)).cloned();
+    let ligne = ligne_de_paie;
     // Un montant, et le taux d'une ligne (des euros par unite), tels que la reponse les ecrit.
     let n = |v: &Value| grandeur::<Montant>(v.as_str().unwrap());
-    let t = |v: &Value| grandeur::<MontantUnitaire>(v.as_str().unwrap());
+    let t = taux_de_la_ligne;
     let cases = |p: &Value, i: u64| -> Vec<String> {
-        p["cases"].as_array().unwrap().iter().filter(|c| c["ligne"] == i).map(|c| c["case"].as_str().unwrap().to_string()).collect()
+        p["ouverte"]["cases"].as_array().unwrap().iter().filter(|c| c["ligne"] == i).map(|c| c["case"].as_str().unwrap().to_string()).collect()
     };
     let sans = paie(&[]);
 
     // Un repas sans nuitée, sans case : la limite du repas hors des locaux, 10,40 (7,45 au-delà, soumis).
     let repas = paie(&[("repas", &[])]);
-    assert_eq!(t(&ligne(&repas, "repas").unwrap()["taux"]), grandeur("10.4"));
+    assert_eq!(t(&ligne(&repas, "repas").unwrap()), grandeur("10.4"));
     assert_eq!(n(&ligne(&repas, "repas_au_dela").expect("la part du repas au-delà")["montant"]), grandeur("14.90"));
     // Ses cases se cochent jour par jour, dans son « Détail » : rien sous la ligne.
-    let detail = |p: &Value| p["carte"]["lignes"][1]["par_jour"].clone();
+    let detail = |p: &Value| p["ouverte"]["carte"]["lignes"][1]["par_jour"].clone();
     let titres = |p: &Value| detail(p)["tetes"].as_array().unwrap().iter().map(|x| x["titre"].as_str().unwrap().to_string()).collect::<Vec<_>>();
-    assert!(cases(&repas, 1).is_empty(), "{}", repas["cases"]);
+    assert!(cases(&repas, 1).is_empty(), "{}", repas["ouverte"]["cases"]);
     assert_eq!(titres(&repas), ["Repas", "Contraint d'aller au restaurant", "Facture"], "{}", detail(&repas));
     // Au restaurant : 17,85 sous 21,40, hors assiette au tarif de la convention. Une ligne qui le dit d'elle-même (sa
     // forme d'avant) : il vaut pour chacun de ses jours, et s'y écrit.
     let restaurant = paie(&[("repas", &["restaurant"])]);
     assert!(ligne(&restaurant, "repas_au_dela").is_none());
-    assert_eq!((t(&ligne(&restaurant, "repas").unwrap()["taux"]), n(&restaurant["brut"])), (grandeur("17.85"), n(&sans["brut"])));
+    assert_eq!((t(&ligne(&restaurant, "repas").unwrap()), n(&restaurant["brut"])), (grandeur("17.85"), n(&sans["brut"])));
     let vue = crate::outils::saisie(&c, le_mois("2026-11"));
     let ecrite = vue["engagements"].as_array().unwrap().iter().flat_map(|e| e["lignes"].as_array().into_iter().flatten()).find(|l| l["rubrique"] == "repas").expect("la ligne du repas");
     assert_eq!((&ecrite["cases"], &ecrite["dates"][0]["cases"], &ecrite["dates"][1]["cases"]), (&json!([]), &json!(["restaurant"]), &json!(["restaurant"])), "{}", ecrite);
@@ -86,7 +93,7 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     assert_eq!(n(&ligne(&jour_par_jour, "repas_au_dela").expect("la part du repas du 21 au-delà")["montant"]), grandeur("7.45"), "{}", jour_par_jour["remuneration"]);
     assert_eq!(n(&jour_par_jour["brut"]), n(&sans["brut"]) + grandeur::<Montant>("7.45"));
     // Chaque repas à son taux : celui du 20 au tarif saisi, celui du 21 coupé à sa limite.
-    let taux_des_repas: Vec<MontantUnitaire> = jour_par_jour["remuneration"].as_array().unwrap().iter().filter(|x| x["rubrique"] == "repas").map(|x| t(&x["taux"])).collect();
+    let taux_des_repas: Vec<MontantUnitaire> = jour_par_jour["remuneration"].as_array().unwrap().iter().filter(|x| x["code"] == "repas").map(t).collect();
     assert_eq!(taux_des_repas, vec![grandeur::<MontantUnitaire>("17.85"), grandeur("10.4")], "{}", jour_par_jour["remuneration"]);
     let coche = |p: &Value, j: usize, k: usize| detail(p)["jours"][j]["cases"][k]["valeur"].clone();
     assert_eq!((coche(&jour_par_jour, 0, 1), coche(&jour_par_jour, 1, 1), coche(&jour_par_jour, 1, 2)), (json!(true), json!(null), json!(null)), "{}", detail(&jour_par_jour));
@@ -116,19 +123,19 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     }
     a_l_ancienne(&mut ecrit);
     std::fs::write(&fichier, serde_json::to_vec_pretty(&ecrit).unwrap()).unwrap();
-    let avant = reussi(&route(&c, "apercu", json!({"mois": "2026-11"}), "2026-11-02"))["paies"][0].clone();
+    let avant = lue();
     assert!(ligne(&avant, "repas_au_dela").is_none(), "{}", avant["remuneration"]);
     assert_eq!((coche(&avant, 0, 1), coche(&avant, 1, 1)), (json!(true), json!(true)), "{}", detail(&avant));
 
     // En tournée hors de Paris : le repas en grand déplacement à 21,40 sans case ; la nuitée à 56,80, 13,48 au-delà.
     let tournee = paie(&[("repas", &[]), ("nuitee", &[])]);
     assert!(ligne(&tournee, "repas_au_dela").is_none());
-    assert_eq!(t(&ligne(&tournee, "nuitee").unwrap()["taux"]), grandeur("56.8"));
+    assert_eq!(t(&ligne(&tournee, "nuitee").unwrap()), grandeur("56.8"));
     assert_eq!(n(&ligne(&tournee, "nuitee_au_dela").expect("la part de la nuitée au-delà")["montant"]), grandeur("26.96"));
     // Ses cases se cochent jour par jour, dans son « Détail », comme celles du repas : rien sous la ligne.
     assert_eq!((cases(&tournee, 1), cases(&tournee, 2)), (Vec::<String>::new(), Vec::<String>::new()));
-    let titres_de_la_nuitee = tournee["carte"]["lignes"][2]["par_jour"]["tetes"].as_array().unwrap().iter().map(|x| x["titre"].as_str().unwrap().to_string()).collect::<Vec<_>>();
-    assert_eq!(titres_de_la_nuitee, ["Nuitée", "Paris ou petite couronne", "Facture"], "{}", tournee["carte"]["lignes"][2]);
+    let titres_de_la_nuitee = tournee["ouverte"]["carte"]["lignes"][2]["par_jour"]["tetes"].as_array().unwrap().iter().map(|x| x["titre"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    assert_eq!(titres_de_la_nuitee, ["Nuitée", "Paris ou petite couronne", "Facture"], "{}", tournee["ouverte"]["carte"]["lignes"][2]);
     // À Paris : 70,28 sous 76,60 ; tout est hors assiette.
     let paris = paie(&[("repas", &[]), ("nuitee", &["paris"])]);
     assert!(ligne(&paris, "nuitee_au_dela").is_none());
@@ -136,7 +143,7 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     assert_eq!(n(&paris["net_a_payer"]) - n(&sans["net_a_payer"]), grandeur("176.26"));
     assert_eq!(n(&paris["cout_employeur"]), n(&sans["cout_employeur"]));
     // Au survol de son montant, sans rien ouvrir : ce qui entre dans le brut faute de facture.
-    assert_eq!(tournee["carte"]["lignes"][2]["survol_du_montant"], "Dont 26,96\u{a0}€ dans le brut, faute de facture.", "{}", tournee["carte"]["lignes"][2]);
+    assert_eq!(tournee["ouverte"]["carte"]["lignes"][2]["survol_du_montant"], "Dont 26,96\u{a0}€ dans le brut, faute de facture.", "{}", tournee["ouverte"]["carte"]["lignes"][2]);
     // LA FACTURE DE CHAQUE NUIT (BOSS § 120, § 270) : ce qui dépasse la limite n'est sans cotisations que jusqu'à elle.
     // 62 € : 2 × 8,28 = 16,56 entrent dans le brut ; 70,28 € ou plus : rien.
     let nuits = |facture: &str| -> Value {
@@ -162,7 +169,7 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     }
     coche_d_avant(&mut ecrit);
     std::fs::write(&fichier, serde_json::to_vec_pretty(&ecrit).unwrap()).unwrap();
-    let ancienne_coche = reussi(&route(&c, "apercu", json!({"mois": "2026-11"}), "2026-11-02"))["paies"][0].clone();
+    let ancienne_coche = lue();
     assert_eq!(n(&ligne(&ancienne_coche, "nuitee_au_dela").expect("la part de la nuitée au-delà")["montant"]), grandeur("26.96"), "{}", ancienne_coche["remuneration"]);
 
     // AU-DELÀ DE TROIS MOIS SUR UN MÊME LIEU (arrêté du 4 septembre 2025, art. 5, II,
@@ -175,7 +182,7 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
         let p = apercu_de(vec![json!({"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": jours, "planning": []}), nuitee]);
         assert_eq!(n(&ligne(&p, "nuitee_au_dela").expect("la part de la nuitée au-delà")["montant"]), grandeur(au_dela), "{}", palier);
         if let Some(limite) = limite {
-            assert_eq!(t(&ligne(&p, "nuitee").unwrap()["taux"]), grandeur(limite), "{}", palier);
+            assert_eq!(t(&ligne(&p, "nuitee").unwrap()), grandeur(limite), "{}", palier);
         }
     }
 
@@ -192,10 +199,10 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     // (`atelier/reference/sources/arrete-2006-indemnites-de-mission/legifrance-arrete-20060703-indemnites-de-mission-20261103.txt`,
     // l. 17-30 ; BOSS § 1350-1360) : 120 € la nuit, 20 € le repas aux Antilles, 24 € en Nouvelle-Calédonie.
     let dom = ailleurs(&[("nuitee", "130", "dom", &[]), ("repas", "25", "dom", &[])]);
-    assert_eq!((t(&ligne(&dom, "nuitee").unwrap()["taux"]), t(&ligne(&dom, "repas").unwrap()["taux"])), (grandeur("120"), grandeur("20")));
+    assert_eq!((t(&ligne(&dom, "nuitee").unwrap()), t(&ligne(&dom, "repas").unwrap())), (grandeur("120"), grandeur("20")));
     assert_eq!(n(&ligne(&dom, "repas_au_dela").unwrap()["montant"]), grandeur("20.00"));
     let noumea = ailleurs(&[("repas", "25", "pacifique", &[])]);
-    assert_eq!(t(&ligne(&noumea, "repas").unwrap()["taux"]), grandeur("24"));
+    assert_eq!(t(&ligne(&noumea, "repas").unwrap()), grandeur("24"));
     // UNE JOURNÉE À L'ÉTRANGER : le logement et les repas du jour, dans la limite de l'indemnité de mission du pays (BOSS
     // § 1380-1390 ; l'Allemagne, 240 € depuis le 27/11/2025, `logiciel/donnees/missions/indemnites.csv`), réduite de
     // 17,5 % quand la compagnie paie elle-même un repas (arrêté du 3 juillet 2006, art. 2) : 198 € par jour. Trois jours à
@@ -204,7 +211,7 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     let cachets = json!({"rubrique": "cachet", "quantite": {"cachets": 3}, "taux": 150, "lieu": null, "dates": trois, "planning": []});
     let journee = json!({"rubrique": "journee_a_l_etranger", "quantite": {"unites": 3}, "taux": 240, "pays": "DE", "cases": ["midi_offert"], "dates": trois, "planning": []});
     let allemagne = apercu_de(vec![cachets, journee]);
-    assert_eq!(t(&ligne(&allemagne, "journee_a_l_etranger").unwrap()["taux"]), grandeur("198"));
+    assert_eq!(t(&ligne(&allemagne, "journee_a_l_etranger").unwrap()), grandeur("198"));
     assert_eq!(n(&ligne(&allemagne, "journee_a_l_etranger_au_dela").expect("la part de la journée au-delà")["montant"]), grandeur("126.00"));
 }
 
@@ -272,7 +279,7 @@ fn le_forfait_mobilites_durables_au_dela_de_la_limite_de_l_annee_entre_dans_le_b
     std::fs::write(sc.join("gestes.jsonl"), debut.join("\n") + "\n").unwrap();
     let (_, c) = rejouer_dossier(&sc, &d);
     let m = |v: &Value| grandeur::<Montant>(v.to_string().trim_matches('"'));
-    let ligne = |p: &Value, code: &str| p["remuneration"].as_array().and_then(|l| l.iter().find(|x| x["rubrique"] == code)).cloned();
+    let ligne = ligne_de_paie;
 
     let novembre = le_mois("2026-11");
     let lignes = json!([
@@ -295,7 +302,7 @@ fn le_forfait_mobilites_durables_au_dela_de_la_limite_de_l_annee_entre_dans_le_b
         ]},
     ]);
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-12", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}), "2026-12-01"));
-    let p = reussi(&route(&c, "apercu", json!({"mois": "2026-12"}), "2026-12-01"))["paies"][0].clone();
+    let p = paie_calculee(&c, "2026-12", "FULLER", "2026-12-01");
     assert_eq!(m(&ligne(&p, "forfait_mobilites_durables_au_dela").expect("la part au-delà de la limite")["montant"]), grandeur("100"), "{}", p);
     assert_eq!(m(&p["brut"]), grandeur("250"), "{}", p);
 }
@@ -316,9 +323,7 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     std::fs::write(sc.join("gestes.jsonl"), debut.join("\n") + "\n").unwrap();
     let (_, c) = rejouer_dossier(&sc, &d);
     let m = |v: &Value| grandeur::<Montant>(v.to_string().trim_matches('"'));
-    let ligne = |p: &Value, code: &str| p["remuneration"].as_array().and_then(|l| l.iter().find(|x| x["rubrique"] == code)).cloned();
-    // La paie ecrite nomme sa rubrique `code` ; l'apercu, `rubrique`.
-    let ligne_ecrite = |p: &Value, code: &str| p["remuneration"].as_array().and_then(|l| l.iter().find(|x| x["code"] == code)).cloned();
+    let ligne = ligne_de_paie;
     let novembre = le_mois("2026-11");
     let lignes = json!([
         {"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": ["2026-11-20", "2026-11-21"], "planning": []},
@@ -337,7 +342,7 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     reussi(&route(&c, "enregistrer-fiche", vehicule, "2026-11-02"));
     reussi(&valider_la_carte(&c, novembre, "FULLER", "2026-11-02"));
     let p = paie_ecrite(&c, "2026-11", "FULLER", None)["paie"].clone();
-    assert_eq!(m(&ligne_ecrite(&p, "indemnite_kilometrique").expect("l'indemnité de novembre")["montant"]), grandeur("1908"), "{}", p);
+    assert_eq!(m(&ligne(&p, "indemnite_kilometrique").expect("l'indemnité de novembre")["montant"]), grandeur("1908"), "{}", p);
     assert_eq!(m(&p["brut"]), grandeur("300"), "{}", p);
 
     // Une paie validee garde ce qu'elle a paye : sa fiche qui change (une voiture 100 % electrique, 0,763 € le km) la
@@ -349,7 +354,7 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     reussi(&route(&c, "enregistrer-fiche", electrique(true), "2026-11-02"));
     reussi(&route(&c, "apercu", json!({"mois": "2026-11"}), "2026-11-02"));
     let p = paie_ecrite(&c, "2026-11", "FULLER", None)["paie"].clone();
-    assert_eq!(m(&ligne_ecrite(&p, "indemnite_kilometrique").expect("l'indemnité de novembre, relue")["montant"]), grandeur("1908"), "{}", p);
+    assert_eq!(m(&ligne(&p, "indemnite_kilometrique").expect("l'indemnité de novembre, relue")["montant"]), grandeur("1908"), "{}", p);
     reussi(&route(&c, "enregistrer-fiche", electrique(false), "2026-11-02"));
 
     let changements = json!([
@@ -361,7 +366,7 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
         ]},
     ]);
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-12", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}), "2026-12-01"));
-    let p = reussi(&route(&c, "apercu", json!({"mois": "2026-12"}), "2026-12-01"))["paies"][0].clone();
+    let p = paie_calculee(&c, "2026-12", "FULLER", "2026-12-01");
     assert_eq!(m(&ligne(&p, "indemnite_kilometrique").expect("l'indemnité de décembre")["montant"]), grandeur("1986"), "{}", p);
 }
 
@@ -396,8 +401,7 @@ fn l_indemnite_kilometrique_se_compte_vehicule_par_vehicule() {
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), "2026-11-02"));
     reussi(&valider_la_carte(&c, novembre, "FULLER", "2026-11-02"));
     let p = paie_ecrite(&c, "2026-11", "FULLER", None)["paie"].clone();
-    let ecrite = p["remuneration"].as_array().and_then(|l| l.iter().find(|x| x["code"] == "indemnite_kilometrique")).cloned();
-    assert_eq!(m(&ecrite.expect("l'indemnité de novembre")["montant"]), grandeur("1908"), "{}", p);
+    assert_eq!(m(&ligne_de_paie(&p, "indemnite_kilometrique").expect("l'indemnité de novembre")["montant"]), grandeur("1908"), "{}", p);
 
     reussi(&route(&c, "enregistrer-fiche", vehicule("moto", "3_4_ou_5_cv", "2026-12-01"), "2026-12-01"));
     let changements = json!([
@@ -409,9 +413,8 @@ fn l_indemnite_kilometrique_se_compte_vehicule_par_vehicule() {
         ]},
     ]);
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-12", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}), "2026-12-01"));
-    let p = reussi(&route(&c, "apercu", json!({"mois": "2026-12"}), "2026-12-01"))["paies"][0].clone();
-    let ligne = p["remuneration"].as_array().and_then(|l| l.iter().find(|x| x["rubrique"] == "indemnite_kilometrique")).cloned();
-    assert_eq!(m(&ligne.expect("l'indemnité de décembre")["montant"]), grandeur("936"), "{}", p);
+    let p = paie_calculee(&c, "2026-12", "FULLER", "2026-12-01");
+    assert_eq!(m(&ligne_de_paie(&p, "indemnite_kilometrique").expect("l'indemnité de décembre")["montant"]), grandeur("936"), "{}", p);
 }
 
 /// L'ABONNEMENT DE TRANSPORT PRIS EN CHARGE AU-DELA DE LA MOITIE : la prise en charge obligatoire, 50 % du cout du titre
@@ -430,7 +433,7 @@ fn l_abonnement_pris_en_charge_au_dela_de_la_moitie_met_la_part_facultative_a_pa
     std::fs::write(sc.join("gestes.jsonl"), debut.join("\n") + "\n").unwrap();
     let (_, c) = rejouer_dossier(&sc, &d);
     let m = |v: &Value| grandeur::<Montant>(v.to_string().trim_matches('"'));
-    let ligne = |p: &Value, code: &str| p["remuneration"].as_array().and_then(|l| l.iter().find(|x| x["rubrique"] == code)).cloned();
+    let ligne = ligne_de_paie;
     let novembre = le_mois("2026-11");
     let paie_a = |part: u32| {
         let lignes = json!([
@@ -439,7 +442,7 @@ fn l_abonnement_pris_en_charge_au_dela_de_la_moitie_met_la_part_facultative_a_pa
         ]);
         let carte = json!({"ecrite": adresse(&c, novembre, "FULLER", None)});
         reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), "2026-11-02"));
-        reussi(&route(&c, "apercu", json!({"mois": "2026-11"}), "2026-11-02"))["paies"][0].clone()
+        paie_calculee(&c, "2026-11", "FULLER", "2026-11-02")
     };
     let entiere = paie_a(100);
     assert_eq!(m(&ligne(&entiere, "abonnement_transport").expect("la prise en charge obligatoire")["montant"]), grandeur("43"), "{}", entiere);

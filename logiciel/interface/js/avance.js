@@ -1038,12 +1038,17 @@ const LARGEUR_DE_COLONNE = {
  *  colonne (`cases`, dans l'ordre des titres ; son nom n'est que sur sa colonne), et sa croix (`retirer`, son libellé),
  *  qui le retire de la ligne. Les aides des colonnes (`aide` : ce qu'elle demande, sa référence, ses textes à lire) se
  *  posent sous le détail, cachées, et le « ? » de leur titre les ouvre. `ouverte` : on l'avait ouvert (le seul confort de
- *  la page : il ne décide rien) ; la route l'ouvre elle-même (`ouvert`). Une case d'un jour montre ce que la route en
+ *  la page : il ne décide rien). Replié, la route n'en rend que le titre et l'étoile (sans `jours`) : l'ouvrir fait lire
+ *  le reste (`data-a-lire`, `brancherLesJoursDesLignes`). Une case d'un jour montre ce que la route en
  *  rend (`valeur`, `prerempli`), sous sa clé : celle du jour, celle de la ligne quand la route le dit (`de_la_ligne` :
  *  le lieu du premier jour est celui de la ligne), ou, pour une case qu'il coche, son code dans les cases du jour
  *  (`code`). `i` : le rang de la ligne. Sous les jours, son pied (`pied` : les cases de la ligne que la route y place,
  *  repliées). */
 function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
+  if (!p.jours) {
+    return `<details class="detail-contrat" data-a-lire${ouverte ? " open" : ""}><summary>${echapper(p.titre)}${
+      p.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}</summary></details>`;
+  }
   const croix = (j) => boutonDeLigne("retirer-jour", j.retirer, "&times;");
   const marque = (j, c) => (c.code ? `data-case data-jour="${echapper(j.jour)}" data-jour-coche="${echapper(c.cle)}" data-jour-case="${echapper(c.code)}"`
     : c.de_la_ligne ? `data-case data-cle="${echapper(c.cle)}"`
@@ -1414,8 +1419,8 @@ function montantDeLaLigne(rendue, i) {
 }
 
 /** Le « Détail » ouvert ou fermé : `ouverts` garde les rangs des lignes dont il est ouvert, pour qu'il le
- *  reste quand les lignes se redessinent. */
-function brancherLesJoursDesLignes(bloc, ouverts) {
+ *  reste quand les lignes se redessinent ; `lire` : ce qui fait lire celui dont la route n'a rendu que le titre. */
+function brancherLesJoursDesLignes(bloc, ouverts, lire) {
   brancherLesEtoiles(bloc);
   bloc.querySelectorAll(".coche-colonne").forEach((m) => suivreLaCaseDeTete(m, casesDeLaColonne(m)));
   bloc.querySelectorAll(".detail-contrat").forEach((d) => {
@@ -1424,6 +1429,7 @@ function brancherLesJoursDesLignes(bloc, ouverts) {
     d.ontoggle = () => {
       const i = +ligne.dataset.ligne;
       if (d.open) ouverts.add(i); else ouverts.delete(i);
+      if (d.open && d.dataset.aLire !== undefined) lire();
       if (!b) return;
       b.setAttribute("aria-expanded", String(d.open));
       b.firstChild.textContent = `${d.open ? "▾" : "▸"} ${b.firstChild.textContent.slice(2)}`;
@@ -1596,9 +1602,10 @@ function lireLesLignes(bloc) {
  *  d'avant et celle à venir, en mots), `c.fermee` (fermée pour l'instant, et pourquoi). Sous la case : ce que la valeur choisie dit d'elle-même (`dit` d'un choix : un
  *  motif de rupture), puis ses temps ; sa faute se pose à part (`fautesDesCases`), à chaque réponse. */
 function caseDeRoute(c) {
-  // Ce qui est choisi, dans ses choix, ceux d'une liste longue une fois lue (`LISTES_LUES`).
+  // Ce qui est choisi, dans ses choix ; ceux d'une liste longue une fois lue (`LISTES_LUES`), avant elle ce que la case en dit.
   const offerts = estUneListeLongue(c.choix) ? LISTES_LUES.get(JSON.stringify(c.choix.liste)) : c.choix;
-  const choisi = Array.isArray(offerts) ? offerts.find((o) => o.code !== "" && o.code === String(c.valeur)) : null;
+  const dUneListe = estUneListeLongue(c.choix) ? (offerts || [c.choix.choisi]).filter(Boolean) : offerts;
+  const choisi = Array.isArray(dUneListe) ? dUneListe.find((o) => o.code !== "" && o.code === String(c.valeur)) : null;
   const temps = c.temps ? [c.temps.avant, c.temps.a_venir].filter(Boolean).map((l) => `<small class="case-dit">${
     echapper(l.valeur)} · ${echapper(l.dit)}</small>`).join("") : "";
   // Des choix que la route dit en boutons à cocher (`boutons`) se cochent.

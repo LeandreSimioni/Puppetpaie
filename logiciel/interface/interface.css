@@ -173,9 +173,7 @@ body.fenetre .fenetre-boutons { display: flex; gap: 2px; position: absolute; top
 /* Ce qui dure dans la sauvegarde : lisible, sans l'alarme des choses à faire. */
 .veille-sauvegarde { color: var(--texte); }
 .veille-texte b { color: var(--texte); }
-/* UNE LIGNE, TOUJOURS (une fois affichée, rien ne bouge) : le relevé qui finit, une nouvelle qui
-   arrive changent le texte, jamais la hauteur du bandeau ; ce qui dépasse se lit au survol (`title`). Un « + n autres »
-   déplié, c'est la personne qui l'a demandé. */
+/* Le texte se lit entier : ce qui dépasse passe à la ligne. */
 .veille-texte { flex: 1; min-width: 0; }
 .veille-texte details:not([open]) { display: inline; }
 .veille-texte details[open] { white-space: normal; }

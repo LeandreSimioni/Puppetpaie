@@ -96,6 +96,26 @@ pub fn carte_ouverte(racine: &Path, mois: &str, salarie: &str, jour: &str) -> Va
     reussi(&a)["paies"][0].clone()
 }
 
+/// LA PAIE DE LA CARTE DE `salarie` telle que le calcul de l'ecran la fait (`engagement::pour_l_ecran`), dans sa forme
+/// canonique : ses lignes, ses taux et ses totaux, que la carte ouverte ne redit pas.
+pub fn paie_calculee(racine: &Path, mois: &str, salarie: &str, jour: &str) -> Value {
+    let ctx = mur::contexte(racine, Some(le_jour(jour))).unwrap();
+    let vue = engagement::vue_requise(&ctx.lu, le_mois(mois)).unwrap();
+    let compagnie = engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    let s = engagement::pour_l_ecran(&ctx, &compagnie, &vue, &[]).unwrap();
+    s.paies.iter().map(|p| p.canon().unwrap()).find(|p| p["salarie"]["cle"] == salarie).expect("la paie de la carte")
+}
+
+/// La ligne de rubrique `code` d'une paie (`paie_calculee`, `paie_ecrite`).
+pub fn ligne_de_paie(p: &Value, code: &str) -> Option<Value> {
+    p["remuneration"].as_array()?.iter().find(|l| l["code"] == code).cloned()
+}
+
+/// Le taux d'une ligne de paie, en euros par unite.
+pub fn taux_de_la_ligne(l: &Value) -> socle::grandeurs::MontantUnitaire {
+    grandeur(l["paiement"].as_object().unwrap().values().next().unwrap()[1].as_str().unwrap())
+}
+
 pub fn ecrire(racine: &Path, rel: &str, v: &Value) {
     let p = racine.join(rel);
     std::fs::create_dir_all(p.parent().unwrap()).unwrap();

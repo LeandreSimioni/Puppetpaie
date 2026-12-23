@@ -14,8 +14,8 @@ const MIO: usize = 1024 * 1024;
 /// La pile du fil principal : celle que l'éditeur de liens donne sous Windows, 8 Mio ailleurs (Linux, macOS, et le
 /// navigateur, `atelier/sources/.cargo/config.toml`).
 const DU_FIL_PRINCIPAL: usize = if cfg!(windows) { 2 * MIO } else { 8 * MIO };
-/// La pile d'un fil que Rust ouvre sans dire sa taille.
-const D_UN_FIL: usize = 2 * MIO;
+/// La pile d'un fil que Rust ouvre sans dire sa taille ; dans le navigateur, qui n'en a qu'un, celle du fil principal.
+const D_UN_FIL: usize = if cfg!(target_family = "wasm") { DU_FIL_PRINCIPAL } else { 2 * MIO };
 
 /// La pile d'un fil : l'endroit où elle commence, et sa taille.
 #[derive(Clone, Copy)]
@@ -27,6 +27,8 @@ struct Pile {
 thread_local! {
     static PILE: Cell<Option<Pile>> = const { Cell::new(None) };
     static POSEES: RefCell<Vec<(&'static str, String)>> = const { RefCell::new(Vec::new()) };
+    /// Les calculs de ce fil qui tournaient en rond, depuis la dernière fois qu'on l'a demandé (`les_rondes`).
+    static RONDES: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
 }
 
 /// Ce qu'une même question peut attendre de fois à la fois sa réponse. Un calcul qui se rappelle pour de bon le fait dans un
@@ -58,21 +60,19 @@ pub fn question(quoi: &'static str, de: String) -> R<Question> {
     })
 }
 
-/// Les calculs qui tournaient en rond, depuis la dernière fois qu'on l'a demandé (`les_rondes`).
-static RONDES: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
-
-/// LES CALCULS QUI TOURNAIENT EN ROND, et qui ne se rendent qu'une fois : qui a servi la route les note chez l'éditeur
+/// LES CALCULS DE CE FIL QUI TOURNAIENT EN ROND (une route sert sur un seul fil), et qui ne se rendent qu'une fois : qui a servi la route les note chez l'éditeur
 /// (`routes::servir_la_route`), même quand leur refus est resté sur la chose qu'ils calculaient.
 pub fn les_rondes() -> Vec<&'static str> {
-    std::mem::take(&mut *crate::memoire::tenu(&RONDES))
+    RONDES.with(|r| std::mem::take(&mut *r.borrow_mut()))
 }
 
 fn en_rond(quoi: &'static str) -> crate::echec::Echec {
-    let mut r = crate::memoire::tenu(&RONDES);
-    if !r.contains(&quoi) {
-        r.push(quoi);
-    }
-    drop(r);
+    RONDES.with(|r| {
+        let mut r = r.borrow_mut();
+        if !r.contains(&quoi) {
+            r.push(quoi);
+        }
+    });
     erreur(Classe::DefautDuLogiciel, phrase_de(quoi))
 }
 

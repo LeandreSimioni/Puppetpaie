@@ -4932,6 +4932,9 @@ pub(crate) struct Chevrons {
 }
 
 impl Chevrons {
+    /// Ceux d'une carte sans mois voisin a montrer.
+    const AUCUN: Chevrons = Chevrons { avant: None, apres: None };
+
     /// Le contrat ne deborde pas du mois.
     fn aucun(&self) -> bool {
         self.avant.is_none() && self.apres.is_none()
@@ -5076,10 +5079,7 @@ pub(crate) struct VuePaie {
 
 /// UN MONTANT QUE LA CARTE MONTRE SOUS SES CASES (`montants_de_la_carte`) : son nom, sa valeur, et la cible sous
 /// laquelle il se vise (`ajuster`, sans ligne), celle que la boite qui le vise choisit d'avance ; `None` : il ne se vise
-/// pas. Le premier, son net, se lit en tete.
-///
-/// Montant que la carte montre sous ses cases : le net en tête, le net payé quand il se connaît, le brut, le coût
-/// employeur) : son nom, sa valeur, la cible sous laquelle il se vise.
+/// pas. Le premier, son net, se lit en tete ; puis le net paye quand il se connait, le brut, le cout employeur.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct MontantDeLaCarte {
     libelle: &'static str,
@@ -5209,7 +5209,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
         contrat_survol: e.numero.as_ref().map(|_| NUMERO_CONTRAT_DIT),
         contrat_dit,
         salarie,
-        contrat: EcritsSeuls { rupture },
+        contrat: EcritsSeuls { rupture, chevrons: chevrons_dits(e)? },
         // LES RUBRIQUES QUE SA CARTE PROPOSE : sa nature, et le statut et le metier de la fiche telle que la paie la lit
         // (le metier de la carte par-dessus celui du salarie).
         propose: Propose::de(engagement::proposees::proposees(ctx, Some(nat.mensuelle()), s.statut.dite().copied(), s.metier_de_la_paie()?.as_ref(), &data.mois.premier_jour())?, &data.mois.premier_jour()),
@@ -5321,7 +5321,7 @@ fn vue_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mo
                 salarie: CleEcrite { cle: Some(v.salarie.clone()) },
                 avertissements: [],
                 informations: [],
-                contrat: EcritsSeuls { rupture: FinDuContrat::de(Ok(None)) },
+                contrat: EcritsSeuls { rupture: FinDuContrat::de(Ok(None)), chevrons: Chevrons::AUCUN },
                 contrat_dit: carte.debut_lu().map(|d| bornes_dites(d, carte.fin_lue(), false, None)),
                 propose,
                 aides_de_ligne: Vec::new(),
@@ -5353,14 +5353,14 @@ fn vue_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mo
         paye_dit: p.paye_en_bref(),
         bulletin_dit: p.numero_bulletin.as_ref().map(|n| format!("bulletin {}", n)),
         net_paye: chiffres.net_paye,
-        chevrons: Chevrons { avant: None, apres: None },
+        chevrons: Chevrons::AUCUN,
     };
     let vue = PaieVue::Calculee(Box::new(VuePaie {
         carte: carte_du_versement(ctx, v, carte, mois, Some(&p))?,
         contrat_survol: e.numero.as_ref().map(|_| NUMERO_CONTRAT_DIT),
         contrat_dit,
         salarie: chiffres.salarie.clone(),
-        contrat: EcritsSeuls { rupture: FinDuContrat::de(Ok(None)) },
+        contrat: EcritsSeuls { rupture: FinDuContrat::de(Ok(None)), chevrons: Chevrons::AUCUN },
         propose,
         cases: Vec::new(),
         aides_de_ligne: Vec::new(),
@@ -5591,6 +5591,9 @@ struct CleEcrite {
 struct EcritsSeuls {
     /// Sa rupture, lue sur sa saisie (`rupture_en_saisie`) : le bloc de fin se dessine avant que la paie se calcule.
     rupture: FinDuContrat,
+    /// Les mois voisins ou va le contrat, au bord de sa carte ouverte ; aucun, la cle n'est pas la.
+    #[serde(skip_serializing_if = "Chevrons::aucun")]
+    chevrons: Chevrons,
 }
 
 /// Une paie de l'apercu : calculee, a completer, ou celle d'une carte validee et fermee, que sa ligne montre.
@@ -6069,7 +6072,7 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                     salarie: CleEcrite { cle: e.salarie.clone() },
                     avertissements: [],
                     informations: [],
-                    contrat: EcritsSeuls { rupture: FinDuContrat::de(rupture) },
+                    contrat: EcritsSeuls { rupture: FinDuContrat::de(rupture), chevrons: Chevrons::AUCUN },
                     // Sa nature n'est pas encore lue : un contrat sans fin s'y dit par son debut seul.
                     contrat_dit: e.debut_lu().map(|d| bornes_dites(d, e.fin_lue(), false, None)),
                     propose: Propose::de(engagement::proposees::de_la_carte(ctx, e, &data.mois.premier_jour())?, &data.mois.premier_jour()),

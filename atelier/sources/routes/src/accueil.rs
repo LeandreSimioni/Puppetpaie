@@ -532,7 +532,7 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
         .iter()
         .map(|c| socle::phrase!("{}{}", c.nom, if c.reelle { "" } else if c.a_telecharger { ", fictive, à télécharger" } else { ", fictive" }))
         .collect();
-    let ecran = ecran_des_tuiles(&cies, compagnie::demo::dans_le_navigateur(), sans_catalogue.as_deref(), &a_garder, a_prevenir.first());
+    let ecran = ecran_des_tuiles(&cies, compagnie::demo::dans_le_navigateur(), sans_catalogue.as_deref(), &a_garder, a_prevenir.first(), conditions::nouveautes(inst)?);
     Ok(Liste { phrase, compagnies: cies, a_garder, phrases, auteur: compagnie::auteur::auteur(), ecran })
 }
 
@@ -752,8 +752,9 @@ fn prevenir_l_editeur(compagnie: &IdDeCompagnie) -> (Encart, [GesteDeLaTuile; 2]
 
 /// LES TUILES DE L'ACCUEIL, dans l'ordre ou il les montre : dans la demo en ligne, toutes les compagnies, puis le « + » ;
 /// sur un poste, les compagnies reelles, le « + », puis les fictives, repliees dans leur bloc. En tete, ce qui est a
-/// faire : prévenir l'éditeur d'un incident grave (`a_prevenir`), garder les compagnies creees en demo.
-fn ecran_des_tuiles(cies: &[Tuile], en_ligne: bool, sans_catalogue: Option<&str>, a_garder: &[suppression::Gardee], a_prevenir: Option<&IdDeCompagnie>) -> EcranDesTuiles {
+/// faire : prévenir l'éditeur d'un incident grave (`a_prevenir`), garder les compagnies creees en demo ; puis ce qui est
+/// nouveau dans les conditions d'utilisation (`conditions`).
+fn ecran_des_tuiles(cies: &[Tuile], en_ligne: bool, sans_catalogue: Option<&str>, a_garder: &[suppression::Gardee], a_prevenir: Option<&IdDeCompagnie>, conditions: Option<GesteDeLaTuile>) -> EcranDesTuiles {
     let mut tuiles: Vec<_> = if en_ligne { cies.iter().map(|c| tuile_de(c, None)).collect() } else { cies.iter().filter(|c| c.reelle).map(|c| tuile_de(c, None)).collect() };
     tuiles.push(tuile_ajouter());
     if !en_ligne {
@@ -770,6 +771,10 @@ fn ecran_des_tuiles(cies: &[Tuile], en_ligne: bool, sans_catalogue: Option<&str>
     }
     if let Some((encart, geste)) = garder_les_compagnies_de_demo(a_garder) {
         encarts.push(encart);
+        gestes.push(geste);
+    }
+    if let Some(geste) = conditions {
+        encarts.push(Encart::de(EtatDEcran::Information, "Les conditions d'utilisation ont changé", ""));
         gestes.push(geste);
     }
     EcranRendu { encarts, gestes, tuiles, ..EcranRendu::vide() }

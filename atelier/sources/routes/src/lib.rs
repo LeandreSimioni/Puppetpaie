@@ -254,7 +254,7 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
         compagnie::coffre::retenir_mot_de_passe_tape(m);
     }
     let rendu = servie(o, route, charge, journal_avant);
-    noter_les_rondes(o, route);
+    noter_les_rondes(o, route, charge);
     rendu
 }
 
@@ -267,15 +267,13 @@ fn sa_compagnie(o: &Options, route: Route) -> Option<&std::path::Path> {
 }
 
 /// UN CALCUL QUI TOURNAIT EN ROND PENDANT LA ROUTE (`socle::pile`) part chez l'éditeur, que la route ait refusé, ou qu'elle
-/// ait mis de côté la chose qui le demandait et répondu le reste.
-fn noter_les_rondes(o: &Options, route: Route) {
-    let mut rondes = socle::pile::les_rondes();
-    rondes.sort_unstable();
-    rondes.dedup();
+/// ait mis de côté la chose qui le demandait et répondu le reste ; avec la charge de la route, de quoi la rejouer.
+fn noter_les_rondes(o: &Options, route: Route, charge: &Charge) {
+    let rondes = socle::pile::les_rondes();
     let Some(racine) = sa_compagnie(o, route) else { return };
     for quoi in rondes {
         let phrase = socle::pile::phrase_de(quoi);
-        match marche(|| compagnie::incidents::depuis_exception(racine, Some(Classe::DefautDuLogiciel), &phrase, None, route.nom(), (), None)) {
+        match marche(|| compagnie::incidents::depuis_exception(racine, Some(Classe::DefautDuLogiciel), &phrase, None, route.nom(), &*charge.a_noter(route), None)) {
             // Le refus que la fenêtre note ensuite serait compté sur cette ligne : c'est elle qui part.
             Ok(Some(n)) if n.neuve => {
                 let racine = racine.to_path_buf();

@@ -328,7 +328,7 @@ async function lireLaCarteOuverte(div) {
   const engagement = JSON.parse(div.dataset.engagement);
   let a, l;
   try {
-    [a, l] = await aSonTour(() => Promise.all([api(ROUTES_DES_CARTES.paie, { mois, engagement }), api(ROUTES_DES_CARTES.ligne, { mois, engagement })]));
+    [a, l] = await aSonTour(() => Promise.all([api(ROUTES_DES_CARTES.paie, { mois, engagement, details: [...joursOuverts(div)] }), api(ROUTES_DES_CARTES.ligne, { mois, engagement })]));
   } catch (e) { dire(e, "erreur"); return false; }
   if (MOIS_AFFICHE !== mois) return false;
   const p = a.paies.find((x) => JSON.stringify(x.engagement) === div.dataset.engagement);
@@ -338,6 +338,20 @@ async function lireLaCarteOuverte(div) {
   div._carte = carte;
   poserLaCarteRendue(div, l.carte);
   return true;
+}
+
+/** UN « DÉTAIL » QU'ON OUVRE SE LIT : la carte, sa paie et ses « Détail » ouverts (`details`), puis elle se redessine. */
+async function lireLesDetails(div) {
+  const mois = MOIS_AFFICHE;
+  let a;
+  try {
+    a = await aSonTour(() => api(ROUTES_DES_CARTES.paie, { mois, engagement: JSON.parse(div.dataset.engagement), details: [...joursOuverts(div)] }));
+  } catch (e) { dire(e, "erreur"); return; }
+  if (MOIS_AFFICHE !== mois || !div.isConnected) return;
+  const p = a.paies.find((x) => JSON.stringify(x.engagement) === div.dataset.engagement);
+  if (!p) return;
+  div._paie = p;
+  redessinerSousLeCurseur(div);
 }
 
 /** DESSINE LA CARTE `div` depuis ce qu'elle sait : sa carte, sa paie, son état. Une carte qui ne se dessine pas dit
@@ -403,7 +417,7 @@ function dessinerLaCarte(div) {
   brancherLesBulles(div, bullesOuvertes(div));
   // Une bulle qu'on ouvre lit ce que la convention fixe à sa rubrique.
   div.querySelectorAll(".bulle-i[data-bulle]").forEach((b) => b.addEventListener("click", () => bullesDeLaCarte(div)));
-  brancherLesJoursDesLignes(div, joursOuverts(div));
+  brancherLesJoursDesLignes(div, joursOuverts(div), () => lireLesDetails(div));
   div.querySelectorAll(".case[data-cle] > select[data-case]").forEach((x) => {
     const cle = x.parentElement.dataset.cle;
     if (Array.isArray(NOUVELLE_CARTE.choix[cle]) && !(r && cle in r.choix)) x.onfocus = () => relireLesChoix(div, x, cle);
@@ -514,7 +528,7 @@ async function changer(div, changements) {
       const g = !div.dataset.engagement && div._proposee;
       avant = g ? g.charge.changements.length : 0;
       if (g) return api(g.route, { ...g.charge, changements: g.charge.changements.concat(changements) });
-      return api(ROUTES_DES_CARTES.enregistrer, { mois, changements, carte: carteVisee(div) });
+      return api(ROUTES_DES_CARTES.enregistrer, { mois, changements, carte: carteVisee(div), details: [...joursOuverts(div)] });
     });
   } catch (e) {
     noteSaisie(`${motDe("non_enregistre")} ${e.message}`);

@@ -2099,11 +2099,7 @@ impl Recherche {
             Etape::Recherche => ("Recherche de mise à jour…", None, false, None),
             Etape::AJour => (
                 "Logiciel à jour",
-                Some(match (&lue, &p.sans_ce_systeme) {
-                    (Some(c), Some(v)) => format!("PuppetPaie {} est la dernière version pour ce système ; la {} est publiée pour les autres.", c, v.lue()),
-                    (Some(c), None) => format!("PuppetPaie {} est la dernière version.", c),
-                    (None, _) => "Cette version est la dernière.".into(),
-                }),
+                p.sans_ce_systeme.as_ref().map(|v| format!("La version {} est publiée pour les autres systèmes.", v.lue())),
                 false,
                 None,
             ),
