@@ -109,3 +109,6 @@ jobs:
         run: PUPPETPAIE_ATELIER="$PWD/atelier/sources/target-atelier/essais/moteur-atelier" node atelier/outils/garde/cliquable.js "$RUNNER_TEMP/garde"
       - name: Chaque bouton va jusqu'au bout
         run: PUPPETPAIE_ATELIER="$PWD/atelier/sources/target-atelier/essais/moteur-atelier" node atelier/outils/garde/tout-cliquer.js "$RUNNER_TEMP/tout-cliquer"
+      # DES VIES AU HASARD (`atelier/outils/garde/vies.js`) : une minute de gestes tires au sort, le logiciel ne se ferme jamais.
+      - name: Des vies de compagnie au hasard
+        run: PUPPETPAIE_ATELIER="$PWD/atelier/sources/target-atelier/essais/moteur-atelier" node atelier/outils/garde/vies.js "$RUNNER_TEMP/vies"

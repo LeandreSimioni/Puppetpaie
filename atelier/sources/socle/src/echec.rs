@@ -348,6 +348,13 @@ impl Echec {
         self.manque_une_case() || matches!(self.classe, Some(Classe::BaremeSansValeur | Classe::ChapitreARecalculer | Classe::PaiePartieIllisible))
     }
 
+    /// CE REFUS RESTE-T-IL SUR LA PAIE QUI SE LIT ? Celui de son chapitre (`refuse_un_chapitre`), ou un calcul qui tourne en
+    /// rond (`pile::question`) : la paie se met de cote et le dit, l'editeur est prevenu, et les autres se montrent. Une
+    /// ronde ne s'ecrit pas, elle, a la place d'une page : le correctif la guerit.
+    pub fn reste_sur_sa_paie(&self) -> bool {
+        self.refuse_un_chapitre() || (self.classe == Some(Classe::DefautDuLogiciel) && crate::pile::dit_une_ronde(&self.phrase))
+    }
+
     /// LE DISQUE A-T-IL REFUSE UN FICHIER (ne pas l'ouvrir, ne pas le lire : `fichiers::panne`, `du_disque`) ? Une panne,
     /// a la difference d'un fichier lu dont le contenu ne se lit pas (abime, sans classe) : une lecture qui met de cote
     /// ce qui ne se lit pas la laisse remonter.

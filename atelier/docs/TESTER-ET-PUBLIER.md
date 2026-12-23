@@ -46,7 +46,11 @@ les boutons ? »), avec le même binaire : `PUPPETPAIE_ATELIER=<moteur-atelier> 
 <dossier neuf>` clique, sur une copie du Fil de Fer, chaque bouton de chaque place, ouvre ses replis et ses cartes, valide
 chaque boîte pré-remplie et le fichier qu'elle écrit ; un geste de la fenêtre qu'elle ne sait pas lire, un refus d'une
 classe de faute, une erreur de la page ou une boîte qui ne se ferme pas sont des fautes (le 14/12/2026, « Préparer les
-virements » montrait une erreur de plomberie, #938) ; le passage `fenetre` le refait aussi. **Et la démo s'ouvre**
+virements » montrait une erreur de plomberie, #938) ; le passage `fenetre` le refait aussi. **Et des vies de compagnie au hasard**
+(Léandre, 23/12/2026, après une compagnie qu'un calcul sans fin fermait) : `PUPPETPAIE_ATELIER=<moteur-atelier> node
+atelier/outils/garde/vies.js <dossier neuf>` joue pendant une minute, sur des copies du Fil de Fer, des gestes tirés au
+sort ; le logiciel ne se ferme jamais et aucun calcul ne tourne en rond ; la graine qu'il dit refait les mêmes vies ; le
+passage `fenetre` le refait aussi. **Et la démo s'ouvre**
 (Léandre, 17/12/2026 : « Pourquoi on est pas capable de faire un truc fonctionnel », la démo publiée s'arrêtait dès
 l'accueil et seule sa compilation était vérifiée) : `node atelier/outils/garde/demo.js <dossier>`, où le dossier porte
 `onglet.wasm.gz`, `demo.tar.gz` et les archives des fictives (`atelier/site/demo/LISEZ-MOI.md` dit comment les

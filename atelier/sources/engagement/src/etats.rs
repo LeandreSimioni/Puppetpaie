@@ -523,8 +523,8 @@ fn validees_lues(
         };
         let paie = match v.paie(ctx, compagnie, &data, i) {
             Ok(p) => p,
-            // Le refus ecrit de son chapitre reste sur sa carte.
-            Err(pourquoi) if lire == Lire::CeQuiSeLit && pourquoi.refuse_un_chapitre() => {
+            // Le refus ecrit de son chapitre, ou son calcul qui tourne en rond, reste sur sa carte.
+            Err(pourquoi) if lire == Lire::CeQuiSeLit && pourquoi.reste_sur_sa_paie() => {
                 de_cote.push(de_cote_pour(&pourquoi)?);
                 continue;
             }

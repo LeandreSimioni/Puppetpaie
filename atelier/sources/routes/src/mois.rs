@@ -2879,8 +2879,8 @@ fn paies_ecrites(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueD
     Ok(paies_ecrites_ou_refus(ctx, compagnie, data, mois)?.into_iter().map(|p| p.and_then(Result::ok)).collect())
 }
 
-/// `paies_ecrites`, chacune lue ou refusee : le refus d'un chapitre (`Echec::refuse_un_chapitre` : une page qui ne se lit
-/// plus, une carte a refaire) reste a son rang ; une panne remonte.
+/// `paies_ecrites`, chacune lue ou refusee : le refus d'un chapitre (`Echec::reste_sur_sa_paie` : une page qui ne se lit
+/// plus, une carte a refaire, un calcul qui tourne en rond) reste a son rang ; une panne remonte.
 fn paies_ecrites_ou_refus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, mois: Mois) -> R<Vec<Option<R<Paie>>>> {
     let disque = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
@@ -2904,7 +2904,7 @@ fn paies_ecrites_ou_refus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, da
                         break;
                     }
                     Ok(None) => {}
-                    Err(e) if e.refuse_un_chapitre() => {
+                    Err(e) if e.reste_sur_sa_paie() => {
                         lue = Some(Err(e));
                         break;
                     }
@@ -2914,7 +2914,7 @@ fn paies_ecrites_ou_refus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, da
             if let (Some((j, x)), Some(d)) = (trouve, disque.as_ref()) {
                 let v = x.valide().ok_or_else(|| socle::echec::refus("engagement en saisie"))?;
                 lue = Some(match v.paie(ctx, compagnie, d, j) {
-                    Err(e) if !e.refuse_un_chapitre() => return Err(e),
+                    Err(e) if !e.reste_sur_sa_paie() => return Err(e),
                     lue => lue,
                 });
             }
