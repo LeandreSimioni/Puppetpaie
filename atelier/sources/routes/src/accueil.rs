@@ -746,7 +746,7 @@ fn prevenir_l_editeur(compagnie: &IdDeCompagnie) -> (Encart, [GesteDeLaTuile; 2]
         let charge = ChargeDeLAccueil::Fermeture { compagnie: compagnie.clone(), envoyer };
         GesteDeRoute::avec_cases(Route::FermetureSignaler, charge, libelle, Vec::new(), ValeursDeLAccueil::default(), ChoixDeLAccueil::default())
     };
-    let encart = Encart::de(EtatDEcran::AFaire, "PuppetPaie a eu un problème grave", "Le signaler à l'éditeur l'aide à le corriger. Les noms et les numéros de sécurité sociale n'y sont pas.");
+    let encart = Encart::de(EtatDEcran::AFaire, "PuppetPaie a eu un problème grave", "Le signaler à l'éditeur l'aide à le corriger. Aucune donnée personnelle ne part.");
     (encart, [geste(true, PREVENIR), geste(false, NE_PAS_PREVENIR)])
 }
 

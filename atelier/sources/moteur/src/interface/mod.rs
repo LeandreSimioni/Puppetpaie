@@ -519,11 +519,11 @@ fn cale(jeton: &socle::secret::Secret, noms: &[&str]) -> String {
 fn page(corps: &str, jeton: &socle::secret::Secret, noms: &[&str]) -> String {
     // Ce que l'accueil et les pages du mot de passe disent : les phrases de la fenetre (`{{P:...}}`), la page n'en ecrit aucune.
     let corps = PHRASES_DE_L_ACCUEIL.iter().fold(corps.to_string(), |c, (cle, phrase)| c.replace(&format!("{{{{P:{}}}}}", cle), phrase));
-    // Le cadre autour ; ses marques se remplacent en lui seul. La version, sous le nom, dans les trois pages.
+    // Le cadre autour ; ses marques se remplacent en lui seul. La version se lit au pied (`maj::Recherche::etat`).
     let corps = format!(
         "{}{}{}",
         CADRE_HAUT.replace("{{EMPREINTE}}", &empreinte()),
-        corps.replace("{{VERSION_DITE}}", &format!("version {}", version())),
+        corps,
         CADRE_BAS.replace("{{EMPREINTE}}", &empreinte()).replace("{{AUTEUR}}", &json_dans_la_page(&compagnie::auteur::auteur()))
     );
     format!(
