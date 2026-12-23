@@ -126,7 +126,7 @@ pub(crate) fn nom_a_l_ecran(sal: &droit::fiche::ChampsSalarie, cle: &droit::cont
 
 /// La pile d'un fil qui sert des routes dans la fenetre : 8 Mo, celle du fil principal d'un `moteur route` sous Linux (un
 /// fil neuf n'en a que 2). Un calcul qui remonte les mois d'avant s'y empile ; un debordement de pile ne se rattrape pas
-/// (`catch_unwind` n'y peut rien), il fermerait la fenetre. Dans le navigateur, le module n'a qu'un fil : sa pile a la
+/// (`catch_unwind` n'y peut rien), il fermerait la fenetre : chaque calcul y demande sa place (`socle::pile`). Dans le navigateur, le module n'a qu'un fil : sa pile a la
 /// meme taille, posee a l'edition des liens (`atelier/sources/.cargo/config.toml`, `[target.wasm32-wasip1]`).
 pub(crate) const PILE_D_UNE_ROUTE: usize = 8 * 1024 * 1024;
 
@@ -134,7 +134,10 @@ pub(crate) const PILE_D_UNE_ROUTE: usize = 8 * 1024 * 1024;
 /// faut (`PILE_D_UNE_ROUTE`). Vrai s'il a demarre ; un fil qui ne demarre pas se dit ici, et `f` ne se fait pas. Dans
 /// le navigateur (WASI), aucun fil ne demarre (`SANS_FIL`).
 pub fn fil_de_routes<F: FnOnce() + Send + 'static>(f: F) -> bool {
-    match std::thread::Builder::new().stack_size(PILE_D_UNE_ROUTE).spawn(f) {
+    match std::thread::Builder::new().stack_size(PILE_D_UNE_ROUTE).spawn(|| {
+        socle::pile::commencer(PILE_D_UNE_ROUTE);
+        f()
+    }) {
         Ok(_) => true,
         Err(e) => {
             eprintln!("Un fil du moteur ne demarre pas : {}.", e);
@@ -177,6 +180,7 @@ pub(crate) fn remettre_le_fil() {
 /// sa commande, et le mot de passe qu'elle a fait taper, retenu (`coffre::retenir_mot_de_passe_tape`), sert a toute la
 /// commande.
 pub fn dans_la_fenetre(o: &Options, route: Route, charge: &Charge) -> Reponse {
+    let _en_cours = compagnie::fermeture::pendant(route.nom(), sa_compagnie(o, route));
     garde_dans_la_fenetre(route, || servir_la_route(o, route, charge))
 }
 
@@ -249,6 +253,36 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
     if let Some(m) = charge.mot_de_passe() {
         compagnie::coffre::retenir_mot_de_passe_tape(m);
     }
+    let rendu = servie(o, route, charge, journal_avant);
+    noter_les_rondes(o, route);
+    rendu
+}
+
+/// La compagnie que la route `route` lit ; aucune, pour une route de l'installation.
+fn sa_compagnie(o: &Options, route: Route) -> Option<&std::path::Path> {
+    if accueil::est_de_l_installation(route) || !crate::service::compagnie_nommee(o) {
+        return None;
+    }
+    o.racine.as_deref()
+}
+
+/// UN CALCUL QUI TOURNAIT EN ROND PENDANT LA ROUTE (`socle::pile`) part chez l'éditeur, que la route ait refusé, ou qu'elle
+/// ait mis de côté la chose qui le demandait et répondu le reste.
+fn noter_les_rondes(o: &Options, route: Route) {
+    let mut rondes = socle::pile::les_rondes();
+    rondes.sort_unstable();
+    rondes.dedup();
+    let Some(racine) = sa_compagnie(o, route) else { return };
+    for quoi in rondes {
+        let phrase = format!(socle::du_logiciel!("Un calcul tourne en rond ({})."), quoi);
+        if let Err(e) = marche(|| compagnie::incidents::depuis_exception(racine, Some(Classe::DefautDuLogiciel), &phrase, None, route.nom(), (), None)) {
+            compagnie::diagnostic::noter_moteur(&format!("Un calcul en rond ne se note pas en incident : {}", e.phrase));
+        }
+    }
+}
+
+/// `servir_la_route`, sa réponse seule.
+fn servie(o: &Options, route: Route, charge: &Charge, journal_avant: u64) -> Reponse {
     let f = match aiguillage(route) {
         // Une route en escalier prend plusieurs marches, chacune sa lecture de la compagnie : ses compteurs la mesurent
         // entiere (`socle::compteurs::geste_entier`), comme une route servie en une marche.

@@ -137,6 +137,7 @@ fn paie_lue(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: Engagement,
 
 /// Les paies ecrites d'une saisie de mois, dans son ordre : `ecrites[i]` est la forme ecrite de l'engagement `i`.
 pub fn paies(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois, ecrites: &[&FormeDePaie<Avis>]) -> R<Vec<Paie>> {
+    let _posee = socle::pile::question("la relecture d'une paie", format!("{} {:?} {:?}", data.mois, data.engagements.iter().map(|c| c.place).collect::<Vec<_>>(), compagnie.validation().place()))?;
     let engs = engagements_ecrits(ctx, compagnie, data, ecrites)?;
     engs.into_iter().zip(ecrites).map(|(e, v)| paie(ctx, compagnie, e, v)).collect()
 }
