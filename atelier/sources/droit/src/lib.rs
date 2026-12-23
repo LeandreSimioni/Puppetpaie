@@ -101,6 +101,7 @@ pub mod nationalite;
 pub mod nature_declaration;
 pub mod natures;
 pub mod organismes;
+pub mod page;
 pub mod pas;
 pub mod permanents;
 pub mod periodes;

@@ -19,6 +19,7 @@
   --erreur: #ec5651;
   --alerte: #f58300;
   --succes: #47a947;
+  --succes-plein: #2f7d30;       /* le même, assez foncé pour porter un texte blanc */
   /* Leurs fonds : `-fond` pour une petite surface (une pastille), `-leger` et `-champ` pour une grande (un message,
      une case illisible, une étape faite). */
   --erreur-fond: #fce4e3;
@@ -179,6 +180,17 @@ body.fenetre .fenetre-boutons { display: flex; gap: 2px; position: absolute; top
 .veille-texte details:not([open]) { display: inline; }
 .veille-texte details[open] { white-space: normal; }
 #veille-maintenant { flex: none; }
+/* LE RETOUR (validé par Léandre le 23/12/2026) : à la place du bandeau, en couleur pleine, pour qui est parti remplir une case
+   ailleurs. À gauche le bouton qui revient, au milieu ce qu'on vient remplir, à droite la croix qui laisse où l'on est ;
+   verte quand c'est enregistré. Sur un téléphone, les mots de liaison se taisent. */
+.retour {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 4px 16px; align-items: center;
+  flex: none; padding: 6px 20px; background: var(--action); color: var(--blanc);
+}
+.retour[hidden], .retour:not([hidden]) + .veille { display: none; }
+.retour.fait { background: var(--succes-plein); }
+.retour-dit { text-align: center; }
+.retour-rester { border: none; background: none; color: inherit; padding: 0 4px; font-size: var(--t-ecran); line-height: 1; cursor: pointer; }
 .lien {
   border: none; background: none; cursor: pointer; padding: 0;
   font: inherit; color: var(--action); text-decoration: underline;
@@ -998,6 +1010,7 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
 }
 /* UN TÉLÉPHONE : l'en-tête tient en deux lignes — la maison, la marotte et la version, le signalement ; puis les onglets.
    L'étiquette de la maison se tait, la marotte se resserre. */
+@media (max-width: 600px) { .retour { padding: 6px 12px; gap: 4px 8px; } .retour-mot { display: none; } }
 @media (max-width: 480px) {
   .bandeau { gap: 4px 8px; padding: 6px 10px; }
   .marque { gap: 12px; }
@@ -1585,6 +1598,10 @@ section.bloc > .encart { margin-bottom: 10px; }
 .rang.ouvrable:hover { border-color: var(--discret); background: var(--fond); }
 .e-resume.ouvrable:hover { background: var(--carte); }
 .ouvrable:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+
+/* La carte qui a une flèche (`.chevron-pluri`) lui laisse sa place, de chaque côté. */
+.engagement:has(> .chevron-pluri.avant) > .e-resume { padding-left: calc(var(--pas) * 2); }
+.engagement:has(> .chevron-pluri.apres) > .e-resume { padding-right: calc(var(--pas) * 4); }
 
 /* LES IMPRÉVUS — js/imprevus.js. Discrets : ils sont rares.
    La porte (« Un imprévu… », « … ») ouvre un petit menu ; sous la carte, une

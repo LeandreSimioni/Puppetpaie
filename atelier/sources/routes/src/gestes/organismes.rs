@@ -48,7 +48,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Lit,
         phrase: 0,
         // La porte de l'écran, sous « Avancé » de la barre.
-        ecran: Ecran::RenduAvance(Place::Organismes),
+        ecran: Ecran::RenduAvance(Place::Configuration(droit::page::Page::Organismes)),
     },
     Fiche {
         route: Route::OrganismesEnregistrer,
@@ -59,7 +59,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[Refus { classe: socle::echec::Classe::Refuse, corriger: "la référence du contrat que la phrase nomme ; rien n'est écrit" }, ILLISIBLE],
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::Geste(Place::Organismes),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Organismes)),
     },
 ];
 

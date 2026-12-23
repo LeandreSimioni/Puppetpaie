@@ -426,11 +426,11 @@ fn ouverture(reg: &Regime, sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool
         }
     }
     Err(socle::refus!(
-        "{} : depuis quand travaille-t-il dans le spectacle vivant ? Sa prévoyance commence après {} mois \
+        concat!("{} : depuis quand travaille-t-il dans le spectacle vivant ? Sa prévoyance commence après {} mois \
 dans la branche, chez nous ou dans une autre compagnie, et {}. À dire sur sa fiche, \
-Configuration › Salariés, « Dans la branche depuis » : le jour où il y est entré ; s'il n'y travaillait pas \
+", crate::page!(Salaries), ", « Dans la branche depuis » : le jour où il y est entré ; s'il n'y travaillait pas \
 avant, son jour d'embauche chez nous. Le supposer venu de la branche le ferait cotiser pour rien, le supposer \
-nouveau le laisserait sans couverture pendant un an.",
+nouveau le laisserait sans couverture pendant un an."),
         nom_du_salarie(sal),
         seuil.mois_dits(),
         match mois_maison {

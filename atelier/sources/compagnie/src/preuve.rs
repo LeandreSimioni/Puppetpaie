@@ -156,7 +156,7 @@ pub fn motdepasse_organisme(ctx: &Contexte, service: &str, ouverture: Option<&so
         let Some(s) = crate::coffre::SERVICES.iter().find(|s| s.nom == service) else {
             return Err(erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Le service « {} » n'est pas au coffre."), service)));
         };
-        return Err(erreur(Classe::Refuse, format!("Le mot de passe {} n'est pas posé : le poser dans Configuration › Mots de passe. Rien n'est parti.", s.libelle)));
+        return Err(erreur(Classe::Refuse, format!(concat!("Le mot de passe {} n'est pas posé : le poser dans ", droit::page!(MotsDePasse), ". Rien n'est parti."), s.libelle)));
     }
     coffre.lire(service, crate::coffre::DEPOT, true, ouverture)
 }

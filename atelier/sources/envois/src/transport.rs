@@ -140,11 +140,11 @@ fn phrase_du_statut_dite(faisait: CeQuOnFaisait, code: http::StatusCode, motifs:
         // Authentification : 401 erreur d'authentification, 403 compte bloque apres des tentatives infructueuses, 422
         // parametres invalides (dont les contraintes de format de net-entreprises).
         CeQuOnFaisait::Identifier(_) => match code {
-            S::UNAUTHORIZED => format!("{} a refusé l'identification : vérifier les accès dans Configuration › Mots de passe.", qui),
+            S::UNAUTHORIZED => format!(concat!("{} a refusé l'identification : vérifier les accès dans ", droit::page!(MotsDePasse), "."), qui),
             S::FORBIDDEN => format!("{} refuse l'accès : le compte est peut-être bloqué un temps après trop d'essais. Attendre, puis réessayer.", qui),
-            S::UNPROCESSABLE_ENTITY => format!("{} refuse les identifiants envoyés : vérifier le compte (SIRET, nom, prénom sans accent) et son mot de passe dans Configuration › Mots de passe.", qui),
+            S::UNPROCESSABLE_ENTITY => format!(concat!("{} refuse les identifiants envoyés : vérifier le compte (SIRET, nom, prénom sans accent) et son mot de passe dans ", droit::page!(MotsDePasse), "."), qui),
             S::TOO_MANY_REQUESTS => espacer(),
-            _ => format!("{} n'a pas répondu comme attendu : le service est peut-être indisponible, ou les accès ne conviennent plus. Réessayer plus tard ; si cela dure, vérifier les accès dans Configuration › Mots de passe.", qui),
+            _ => format!(concat!("{} n'a pas répondu comme attendu : le service est peut-être indisponible, ou les accès ne conviennent plus. Réessayer plus tard ; si cela dure, vérifier les accès dans ", droit::page!(MotsDePasse), "."), qui),
         },
         // Consultation et telechargement : 401 jeton invalide, ou declarant pas encore inscrit (« attendre J+1 ») ; 403
         // une declaration que ce compte n'a pas deposee ; 422 parametres invalides ; 429 les contraintes de consultation.
@@ -169,8 +169,8 @@ fn phrase_du_statut_dite(faisait: CeQuOnFaisait, code: http::StatusCode, motifs:
             _ => format!("{} a refusé le dépôt tel qu'il est parti : {} n'est pas reçue. Le refus part chez l'éditeur du logiciel.", qui, c.declaration()),
         },
         CeQuOnFaisait::Sauvegarder => match code {
-            S::UNAUTHORIZED => "Google ne reconnaît plus l'autorisation du logiciel : lier de nouveau le Drive (Configuration › Mots de passe).".to_string(),
-            S::FORBIDDEN => "Google refuse cette action sur le Drive : nouvel essai plus tard ; si cela dure, lier de nouveau le Drive (Configuration › Mots de passe).".to_string(),
+            S::UNAUTHORIZED => concat!("Google ne reconnaît plus l'autorisation du logiciel : lier de nouveau le Drive (", droit::page!(MotsDePasse), ").").to_string(),
+            S::FORBIDDEN => concat!("Google refuse cette action sur le Drive : nouvel essai plus tard ; si cela dure, lier de nouveau le Drive (", droit::page!(MotsDePasse), ").").to_string(),
             S::TOO_MANY_REQUESTS => espacer(),
             _ => "Google n'a pas répondu comme attendu : nouvel essai plus tard.".to_string(),
         },
@@ -946,7 +946,7 @@ pub fn authentifier(a: &Authentification) -> Result<Session, EchecApi> {
         _ => {
             return Err(EchecApi::nouveau(
                 Classe::Organisme,
-                format!("Le mot de passe de {} n'est pas posé : le poser dans Configuration › Mots de passe. Rien n'est parti.", a.canal.service_du_mot_de_passe()),
+                format!(concat!("Le mot de passe de {} n'est pas posé : le poser dans ", droit::page!(MotsDePasse), ". Rien n'est parti."), a.canal.service_du_mot_de_passe()),
                 None,
             ))
         }

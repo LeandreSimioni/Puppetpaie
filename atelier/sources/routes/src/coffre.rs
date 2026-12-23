@@ -54,8 +54,8 @@ const ETAT: &str = "l'état du coffre : ce qui est posé, depuis quand, jamais l
 const ECRAN_REND: &str = "phrase, encarts, rangs : le mot de passe du logiciel, chaque service du coffre et le compte Google, chacun son titre, ce qu'il dit, sa pastille et son état, et ses gestes (leurs cases, ce que le moteur prend pour une case vide : preremplis, ce que leur boîte dit, la demande du mot de passe du logiciel quand il est posé) ; jamais une valeur";
 
 /// Ou ces routes se voient a l'ecran (une place par module) : `coffre-etat` le rend, ses rangs les rendent en gestes.
-const GESTE: Ecran = Ecran::Geste(Place::Coffre);
-const GESTE_AVANCE: Ecran = Ecran::GesteAvance(Place::Coffre);
+const GESTE: Ecran = Ecran::Geste(Place::Configuration(droit::page::Page::MotsDePasse));
+const GESTE_AVANCE: Ecran = Ecran::GesteAvance(Place::Configuration(droit::page::Page::MotsDePasse));
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -68,7 +68,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Rendu(Place::Coffre),
+        ecran: Ecran::Rendu(Place::Configuration(droit::page::Page::MotsDePasse)),
     },
     Fiche {
         route: Route::GoogleEtat,
@@ -1061,7 +1061,7 @@ impl Jeton {
             std::fs::File::options().write(true).open(p).and_then(|f| f.set_modified(lie)).map_err(|e| socle::echec::du_disque(p, &e))?;
         }
         let texte = String::from_utf8(lu.clair).map_err(|e| socle::echec::abime(p, e))?;
-        socle::forme::lire_texte(&texte, "Le jeton Google ne se lit pas : relier de nouveau le Drive (Configuration › Mots de passe).")
+        socle::forme::lire_texte(&texte, concat!("Le jeton Google ne se lit pas : relier de nouveau le Drive (", droit::page!(MotsDePasse), ")."))
     }
 
     /// LE JETON DE L'ACCUEIL de l'installation `inst` : avant qu'une compagnie soit la, aucun mot de passe du logiciel ne
@@ -1147,7 +1147,7 @@ pub fn autorise(racine: &Path) -> bool {
 pub(crate) fn lie_le(racine: &Path) -> R<Option<socle::paris::Moment>> {
     let p = socle::fichiers::JETON_GOOGLE.dans(racine);
     match std::fs::metadata(&p) {
-        Ok(m) => disque::fichiers::mtime(&m).map(Some).ok_or_else(|| socle::echec::au_chemin("La date du jeton Google ne se lit pas : relier de nouveau le Drive (Configuration › Mots de passe).", &p)),
+        Ok(m) => disque::fichiers::mtime(&m).map(Some).ok_or_else(|| socle::echec::au_chemin(concat!("La date du jeton Google ne se lit pas : relier de nouveau le Drive (", droit::page!(MotsDePasse), ")."), &p)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(socle::echec::du_disque(&p, &e)),
     }
@@ -1601,7 +1601,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             gestes.push(case.en_coche(!sans_aux_actes));
         }
     }
-    rangs.push(RangDeLEcran { bloc: None, titre: "Le mot de passe du logiciel".to_string(), dit: vec![dit], pastille: Some(e.pastille_mot_de_passe.clone()), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None });
+    rangs.push(RangDeLEcran { bloc: None, titre: "Le mot de passe du logiciel".to_string(), dit: vec![dit], pastille: Some(e.pastille_mot_de_passe.clone()), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
 
     // CHAQUE SERVICE DU COFFRE : a quoi il sert, le compte qu'il ouvre, l'adresse posee ; le verifier (une tentative, une
     // seule), le poser ou le changer (pour l'Urssaf avec le compte des DPAE, pour la boite avec son adresse), l'oublier.
@@ -1690,7 +1690,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
                 gestes.push(geste(Route::CoffreOublier, Some(s.service), OUBLIER, Vec::new()).disant(vec![oublier]).exigeant(exigee(&geste_oublier(s.libelle))?));
             }
         }
-        rangs.push(RangDeLEcran { bloc: None, titre: s.libelle.to_string(), dit, pastille: Some(s.pastille.clone()), etat, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None });
+        rangs.push(RangDeLEcran { bloc: None, titre: s.libelle.to_string(), dit, pastille: Some(s.pastille.clone()), etat, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
     }
 
     // LE COMPTE GOOGLE, dit sans reseau : le lier (le moteur ouvre Google dans le navigateur et attend qu'on y accepte),
@@ -1722,7 +1722,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             gestes.push(geste(Route::GoogleOublier, None, OUBLIER, Vec::new()).disant(vec![oublier.to_string()]).exigeant(exigee(GESTE_GOOGLE_OUBLIER)?));
         }
     }
-    rangs.push(RangDeLEcran { bloc: None, titre: "Compte Google".to_string(), dit, pastille: Some(pastille), etat: lie, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None });
+    rangs.push(RangDeLEcran { bloc: None, titre: "Compte Google".to_string(), dit, pastille: Some(pastille), etat: lie, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
 
     // L'APPLI CLAUDE DU POSTE : son agent se sert de cette fenetre (`compagnie::claude`). Des reglages qui ne se lisent
     // pas se disent sur la ligne, et ne ferment pas l'ecran.
@@ -1737,7 +1737,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             }
         };
         let gestes = vec![geste(Route::ClaudeInstaller, None, INSTALLER_POUR_CLAUDE, Vec::new())];
-        rangs.push(RangDeLEcran { bloc: None, titre: "Claude".to_string(), dit, pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None });
+        rangs.push(RangDeLEcran { bloc: None, titre: "Claude".to_string(), dit, pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
     }
 
     Ok(EcranRendu { encarts, rangs, ..EcranRendu::vide() })

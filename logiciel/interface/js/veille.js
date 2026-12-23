@@ -73,15 +73,6 @@ function envoisArrives(v) {
    l'endroit où le faire. Jamais une commande de terminal : une fenêtre
    n'en a pas. La mise à jour n'est pas ici : l'indicateur la dit
    (js/mise-a-jour.js). */
-/** Aller aux mots de passe, d'où qu'on soit. */
-function allerAuxMotsDePasse() {
-  // Déjà dans la configuration : on n'y retourne pas, elle reviendrait à l'Employeur après le coffre.
-  if (document.getElementById("vue-configuration").classList.contains("cachee")) {
-    document.querySelector('.onglets button[data-vue="configuration"]').click();
-  }
-  document.querySelector('.sous-onglets button[data-fiche="coffre"]').click();
-}
-
 function dessinerVeille(v) {
   VEILLE = v;
   const zone = document.getElementById("veille");
@@ -153,13 +144,13 @@ function dessinerVeille(v) {
   // UN ENVOI QUI N'EST PAS ALLÉ AU BOUT : ce qui a échoué, et le geste qui le refait (la boîte d'où il est parti).
   envois.forEach((e, i) => {
     if (e.etat === "echoue") {
-      afaire.push(`${echapper(e.phrase)}${e.refaire
+      afaire.push(`${enPhrase(e.phrase)}${e.refaire
         ? ` <button class="lien" data-refaire="${i}">${echapper(e.refaire.libelle)}</button>` : ""}`);
     }
     // CE QUE L'ENVOI AVERTIT (un salarié sans courriel, la boîte qui envoie), que le moteur dit avec lui, au bout.
     e.avertissements.forEach((a) => afaire.push(echapper(a)));
   });
-  if (d) [...d.manquants, ...d.incidents].forEach((x) => afaire.push(echapper(x)));
+  if (d) [...d.manquants, ...d.incidents].forEach((x) => afaire.push(enPhrase(x)));
   if (v.erreur) afaire.push(echapper(v.erreur));
   if (afaire.length) {
     zone.classList.add("souci");
@@ -176,7 +167,7 @@ function dessinerVeille(v) {
     b.onclick = () => document.querySelector('.onglets button[data-vue="historique"]').click();
   });
   texte.querySelectorAll("[data-aller]").forEach((b) => {
-    b.onclick = () => allerAuxMotsDePasse();
+    b.onclick = () => allerAuManque(null, "coffre", null, null, null, b);
   });
   texte.querySelectorAll("[data-prendre-la-main]").forEach((b) => {
     b.onclick = (ev) => { ev.preventDefault(); faireLeGeste(k.prendre_la_main, {}, () => {}, b); };   // la sauvegarde qui suit (`ensuite`) relit le bandeau

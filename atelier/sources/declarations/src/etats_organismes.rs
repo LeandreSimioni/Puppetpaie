@@ -108,7 +108,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         // Une panne (le disque, un defaut du logiciel, une forme que le moteur ne porte pas) remonte avec sa classe.
         Err(e) if !e.dit_un_manque() => return Err(e),
         Err(e) => {
-            avert.push(format!("Les organismes de la compagnie ne se lisent pas (Configuration › Organismes et contrats) : {} Aucune cotisation n'est ventilée.", socle::texte::avec_son_point(&e.phrase)));
+            avert.push(format!(concat!("Les organismes de la compagnie ne se lisent pas (", droit::page!(Organismes), ") : {} Aucune cotisation n'est ventilée."), socle::texte::avec_son_point(&e.phrase)));
             None
         }
     };
@@ -289,7 +289,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     ]);
     t.colonnes = cols;
     t.sources = vec![
-        "lignes de cotisation du bulletin ; organisme : celui que la DSN donne à chaque ligne et à chacune de ses parts (barème et Configuration › Organismes et contrats), sous son nom dans la DSN".to_string(),
+        concat!("lignes de cotisation du bulletin ; organisme : celui que la DSN donne à chaque ligne et à chacune de ses parts (barème et ", droit::page!(Organismes), "), sous son nom dans la DSN").to_string(),
         "une base additionnée sur plusieurs bulletins est la somme des assiettes, pas une assiette déclarée".to_string(),
     ];
     if !partagees.is_empty() {

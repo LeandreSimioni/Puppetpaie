@@ -39,7 +39,7 @@ pub fn remplir_ecrite<S: serde::Serializer>(c: &CaseARemplir, s: S) -> Result<S:
         OuRemplir::Spectacle { cle, .. } => (None, Some(cle)),
         _ => (None, None),
     };
-    Ecrite { ou: c.ou.endroit(), onglet: c.ou.onglet(), champ: c.case, salarie, spectacle }.serialize(s)
+    Ecrite { ou: c.ou.endroit(), onglet: c.ou.page().onglet(), champ: c.case, salarie, spectacle }.serialize(s)
 }
 
 /// UNE LIGNE DE « POUR DEMARRER » : la case a remplir (`remplir` : ou elle vit, et la racine de son chemin, aucune pour ce
@@ -291,14 +291,7 @@ fn ligne(m: crate::champs::Manquant, piece: PieceQuiLaPorte, ou: OuRemplir) -> M
         OuRemplir::Salarie { cle, nom } => (format!("{}.{}", m.ecran, cle), Some(nom.clone())),
         OuRemplir::Spectacle { cle, nom } => (format!("{}.{}", m.ecran, cle), Some(nom.clone())),
         OuRemplir::Entreprise
-        | OuRemplir::Metiers
-        | OuRemplir::Organismes
-        | OuRemplir::ModelesContrat
-        | OuRemplir::Rubriques
-        | OuRemplir::Identite
-        | OuRemplir::Coffre
-        | OuRemplir::Import
-        | OuRemplir::PlanComptable => (m.ecran.to_string(), None),
+        | OuRemplir::Page(_) => (m.ecran.to_string(), None),
     };
     Manque {
         cle,
@@ -440,7 +433,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
         Err(e) => match e.classe {
             Some(Classe::TauxAtmpAbsent) => out.push(manque_de_la_case(CaseEntreprise::TauxAtmp, format!("Le taux AT/MP {}", an), "toute paie", e.phrase)?),
             Some(Classe::EffectifAbsent) => {}
-            _ => out.push(Manque::bloquante("bareme", format!("Le barème {}", an), "toute paie", CaseARemplir::page(OuRemplir::Entreprise), e.phrase)),
+            _ => out.push(Manque::bloquante("bareme", format!("Le barème {}", an), "toute paie", CaseARemplir::page(droit::page::Page::Employeur), e.phrase)),
         },
     }
     // LE TAUX AT/MP DES ANNEES D'AVANT dont une paie reprise ne se compare pas sans lui (son bulletin ne l'imprime pas :
@@ -497,7 +490,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
             "organismes_permanents",
             "Les contrats de prévoyance et de santé des permanents".into(),
             "le mois d'un salarié au mois",
-            CaseARemplir::page(OuRemplir::Organismes),
+            CaseARemplir::page(droit::page::Page::Organismes),
             "La compagnie emploie des salariés au mois : leurs contrats de prévoyance et de santé se disent avec ceux des intermittents. La référence du contrat se lit sur le certificat d'adhésion de l'assureur. Un stagiaire n'en a pas besoin.".into(),
         // Aucune piece : la DSN dit la reference d'une adhesion, pas ce qu'elle couvre (S21.G00.15) ; l'import ne la
         // pose sur un contrat que par inference, quand elle est seule ou que son libelle nomme son role
@@ -777,7 +770,7 @@ fn natures_par_une_dsn(ctx: &Contexte, salaries: &[droit::contexte::IdSalarie]) 
             &format!("nature.{}", cle),
             "Nature du contrat (CDI ou CDD)".into(),
             "la DSN et les documents de fin de contrat",
-            CaseARemplir::page(OuRemplir::Import),
+            CaseARemplir::page(droit::page::Page::Import),
             "Un bulletin ne dit pas si le contrat est un CDI ou un CDD ; la DSN déposée le déclare.".into(),
         )
         .portee_par(PieceQuiLaPorte::Dsn);

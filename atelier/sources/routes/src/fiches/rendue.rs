@@ -243,7 +243,7 @@ pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &dro
             .montrant_les_courriels(crate::imprevus::CircuitDesCourriels::Fiche);
             e.entete.gestes.push(geste);
         } else {
-            e.entete.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", "Il faut d'abord lier la boîte courriel de la compagnie (Configuration › Mots de passe)."));
+            e.entete.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", concat!("Il faut d'abord lier la boîte courriel de la compagnie (", droit::page!(MotsDePasse), ").")));
         }
         e.entete.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Ou remplissez la fiche vous-même ci-dessous. Le matricule se donne à l'enregistrement."));
         return Ok(e);
@@ -789,15 +789,11 @@ pub(crate) fn case_a_redire(ctx: &Contexte, nom: NomDeFiche, k: CaseDeFiche) -> 
     case_du_champ(ctx, nom, &c, None, &|_: &[&str]| MotEcrit::Vide)
 }
 
-/// Le libelle du lien qui ouvre une fiche sur la case a remplir, et celui qui ouvre une page de la Configuration.
-const REMPLIR_SUR_SA_FICHE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Remplir sur sa fiche");
-const Y_ALLER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Y aller");
-
 /// LA CASE A REMPLIR TELLE QUE LA ROUTE LA REND (`droit::fiche::CaseARemplir`), sous un refus (`enveloppe::APart`) ou
 /// sur la carte (`mois::ACompleter`) : ou elle vit (`ou`, par la cle du sous-onglet qui l'ouvre), la case que la fiche
-/// montre (`case`), l'endroit complet en mots, compose depuis la place de la case dans sa fiche (`champs-base.json` :
-/// son libelle, « Avancé ») et le nom de la fiche, et le libelle du lien qui y mene (`aller`). La page le dessine sous
-/// la phrase ; la ligne de commande le lit tel quel.
+/// montre (`case`), et l'endroit complet en mots, compose depuis la place de la case dans sa fiche (`champs-base.json` :
+/// son libelle, « Avancé ») et le nom de la fiche. La page en fait un lien, sous la phrase ; la ligne de commande le
+/// lit tel quel.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct CaseARemplirVue {
@@ -809,7 +805,6 @@ pub(crate) struct CaseARemplirVue {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     dans: Option<droit::fiche::NomDeCase>,
     endroit: String,
-    aller: String,
 }
 
 impl CaseARemplirVue {
@@ -845,11 +840,7 @@ impl CaseARemplirVue {
             }
             case = Some(montre.cle);
         }
-        let aller = match nom {
-            Some(_) => REMPLIR_SUR_SA_FICHE,
-            None => Y_ALLER,
-        };
-        Ok(CaseARemplirVue { ou: c.ou.clone(), case, dans, endroit: endroit.join(" › "), aller: aller.texte().to_string() })
+        Ok(CaseARemplirVue { ou: c.ou.clone(), case, dans, endroit: endroit.join(" › ") })
     }
 
     /// La case a remplir que le refus `e` porte a part, rendue ; aucune s'il n'en porte pas.

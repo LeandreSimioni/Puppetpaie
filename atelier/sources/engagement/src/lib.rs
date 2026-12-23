@@ -1540,20 +1540,20 @@ pub(crate) fn engagements(
                 // Un stagiaire n'a ni complementaire sante ni prevoyance de la compagnie (`bareme::bareme_du_stage`).
                 if nat.stage() {
                     return Err(socle::refus!(
-                        "{} : pour payer un stage qui commence le {}, cocher « La compagnie emploie aussi des salariés au mois » dans Configuration › Employeur (bloc « Vos salariés »). Un stagiaire n'a besoin d'aucun contrat de santé ni de prévoyance.",
+                        concat!("{} : pour payer un stage qui commence le {}, cocher « La compagnie emploie aussi des salariés au mois » dans ", droit::page!(Employeur), " (bloc « Vos salariés »). Un stagiaire n'a besoin d'aucun contrat de santé ni de prévoyance."),
                         qui,
                         debut.jj_mm_aaaa()
                     ));
                 }
                 return Err(socle::refus!(
-                    "{} : cet engagement est un contrat payé au mois ({}) qui commence le {}, et la compagnie ne dit pas \
+                    concat!("{} : cet engagement est un contrat payé au mois ({}) qui commence le {}, et la compagnie ne dit pas \
                      qu'elle emploie des salariés au mois ce jour-là.\n\
                      \x20 À faire, dans cet ordre : cocher « La compagnie emploie aussi des salariés au mois » dans \
-                     Configuration › Employeur (bloc « Vos salariés »), puis remplir ce que la case ouvre : la \
+                     ", droit::page!(Employeur), " (bloc « Vos salariés »), puis remplir ce que la case ouvre : la \
                      complémentaire santé de chaque permanent (obligatoire, art. L911-7, le logiciel ne paie pas sans \
                      elle) et, pour un non-cadre de moins d'un an dans l'entreprise, son entrée dans la branche.\n\
                      \x20 Si ce n'était pas voulu : la nature se change sur la carte ; un intermittent au cachet est \
-                     un « CDDU ».",
+                     un « CDDU »."),
                     qui,
                     nat.libelle,
                     debut.jj_mm_aaaa()
@@ -3904,9 +3904,9 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
                 None => metier.to_string(),
             };
             let msg = format!(
-                "{} {}, {} : sa carte, ecrite quand une case disait le cadre, le dit non cadre, alors que ce metier est \
+                concat!("{} {}, {} : sa carte, ecrite quand une case disait le cadre, le dit non cadre, alors que ce metier est \
                  habituellement cadre. Si c'est voulu, rien a faire ; sinon, choisir un autre metier, ou en creer un dans \
-                 Configuration › Métiers -- la retraite complementaire en depend.",
+                 ", droit::page!(Metiers), " -- la retraite complementaire en depend."),
                 texte(&p.salarie.nom).ok_or_else(|| socle::fichiers::absent("nom"))?,
                 texte(&p.salarie.prenom_affichage).or_else(|| texte(&p.salarie.prenom)).ok_or_else(|| socle::fichiers::absent("prenom"))?,
                 libelle

@@ -36,7 +36,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Rendu(Place::Salaries),
+        ecran: Ecran::Rendu(Place::Configuration(droit::page::Page::Salaries)),
     },
     Fiche {
         route: Route::ListeSpectacles,
@@ -47,7 +47,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Rendu(Place::Spectacles),
+        ecran: Ecran::Rendu(Place::Configuration(droit::page::Page::Spectacles)),
     },
 ];
 

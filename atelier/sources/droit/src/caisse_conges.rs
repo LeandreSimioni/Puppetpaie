@@ -91,7 +91,7 @@ pub fn intermittent(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) -> R<
             Some(emplois::AnnexeChomage::X) => Ok(true),
             Some(emplois::AnnexeChomage::Viii) => {
                 let idcc = sal.idcc_de_l_employeur.as_ref().ok_or_else(|| {
-                    socle::echec::refus("La convention collective de l'employeur n'est pas dite : la liste de l'annexe 8 qui nomme le métier en dépend (Configuration › Employeur).")
+                    socle::echec::refus(concat!("La convention collective de l'employeur n'est pas dite : la liste de l'annexe 8 qui nomme le métier en dépend (", crate::page!(Employeur), ")."))
                 })?;
                 Ok(m.nomme_par_l_annexe8(idcc, embauche))
             }
@@ -177,7 +177,7 @@ pub fn hors_de_l_annexe8(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) 
         return Ok(None);
     };
     let idcc = sal.idcc_de_l_employeur.as_ref().ok_or_else(|| {
-        socle::echec::refus("La convention collective de l'employeur n'est pas dite : la liste de l'annexe 8 qui nomme le métier en dépend (Configuration › Employeur).")
+        socle::echec::refus(concat!("La convention collective de l'employeur n'est pas dite : la liste de l'annexe 8 qui nomme le métier en dépend (", crate::page!(Employeur), ")."))
     })?;
     if m.nomme_par_l_annexe8(idcc, embauche) {
         return Ok(None);

@@ -55,7 +55,7 @@ pub const IMPORTE: &str = "importe";
 /// L'ecran ou se dit ce que les pieces reprises taisent (Configuration, « Reprendre l'historique »).
 macro_rules! reprendre_l_historique {
     () => {
-        "Configuration › Reprendre l'historique"
+        droit::page!(Import)
     };
 }
 /// Le libelle du geste qui donne le salaire brut d'une paie reprise que ses pieces taisent (`PaieVersee::brut_dit`).

@@ -1051,7 +1051,7 @@ fn ecran_de_la_casc(ctx: &Contexte, r: &crate::importation::casc::Regularisation
             let dit = "Audiens reçoit les masses et les dates des virements ; le CASC-SVP, la liste nominative. Une copie reste dans le dossier, et les années sont notées régularisées.";
             RangDeLEcran { gestes: vec![envoi], ..RangDeLEcran::dit("Depuis la boîte".to_string(), vec![dit.to_string()]) }
         }
-        false => RangDeLEcran::dit("Depuis la boîte".to_string(), vec!["La boîte courriel n'est pas posée : Configuration › Courriel. Une fois posée, l'envoi se fait d'ici en un clic.".to_string()]),
+        false => RangDeLEcran::dit("Depuis la boîte".to_string(), vec![concat!("La boîte courriel n'est pas posée : ", droit::page!(MotsDePasse), ". Une fois posée, l'envoi se fait d'ici en un clic.").to_string()]),
     };
     rangs.push(depuis_la_boite.dans(COURRIELS));
     let a_la_main = RangDeLEcran::dit("À la main".to_string(), vec!["Joindre la liste nominative au courriel du CASC-SVP, recopier les deux courriels ci-dessous, puis noter chaque année régularisée.".to_string()]).dans(COURRIELS);

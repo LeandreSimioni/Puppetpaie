@@ -22,6 +22,7 @@ use socle::date::Jour;
 use socle::mois::{Annee, Graphie, Mois};
 use engagement;
 use compagnie::etat_dsn;
+use crate::fiches::CaseARemplirVue;
 use crate::catalogue::{Acte, Forme, Fiche, Refus as RefusFiche, FORME, OPERATION};
 use crate::catalogue::Route;
 use crate::declaration::{charge, dit, ParSaForme, ValeurDeLaCharge};
@@ -401,8 +402,8 @@ fn pour_demarrer_vu(ctx: &Contexte, (d, pastille_simulee): (declarations::demarr
     // Les listes de la fiche d'un salarie se lisent une fois pour toutes les lignes.
     let listes = std::cell::OnceCell::new();
     let mut manques: Vec<ManqueVu> = d.manques.into_iter().map(|m| ManqueVu::de(ctx, &listes, m)).collect::<socle::echec::R<Vec<_>>>()?;
-    let ecran = ecran_pour_demarrer(&d.titre, &d.note, &mut manques, d.dsn.as_ref(), &poses);
-    Ok(PourDemarrerVu { phrase: socle::phrase!("{}", d.phrase), ecran })
+    let ecran = ecran_pour_demarrer(&d.titre, &d.note, &mut manques, d.dsn.as_ref(), &poses)?;
+    Ok(PourDemarrerVu { phrase: socle::phrase!("{}", d.phrase), titre: POUR_DEMARRER, ecran })
 }
 
 /// L'ecran de « Pour démarrer » : son geste est « Remplir » (les cases de fiche).
@@ -412,6 +413,7 @@ type RangPourDemarrer = RangDeLEcran<SansCharge, crate::imprevus::ValeursDeDepar
 /// Les mots de l'ecran de « Pour démarrer ».
 const REMPLIR: Affiche = Affiche::new("Remplir");
 const A_REMPLIR: &str = "à remplir";
+const POUR_DEMARRER: &str = "Pour démarrer";
 const POSE_POUR_VOUS: &str = "Posé pour vous";
 const PAR_UNE_DSN: &str = "Ce qu'une DSN donnerait";
 
@@ -419,7 +421,7 @@ const PAR_UNE_DSN: &str = "Ce qu'une DSN donnerait";
 /// son titre et sa note ; une ligne par chose a remplir, rangee sous qui elle vise (un salarie, un spectacle), qui dit a
 /// quoi elle sert, et, quand elle ne se remplit pas ici, ou elle se remplit et ou trouver la valeur. Les cases des
 /// fiches qui se remplissent ici partent ensemble par « Remplir » (une ecriture par fiche, `GesteDeRoute::corrigeant`). Puis ce qu'une DSN donnerait, et ce que le moteur a pose de lui-meme.
-fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: Option<&declarations::demarrage::ParUneDsn>, poses: &[PoseVue]) -> EcranPourDemarrer {
+fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: Option<&declarations::demarrage::ParUneDsn>, poses: &[PoseVue]) -> R<EcranPourDemarrer> {
     use socle::ecran::EtatDEcran;
     let mut encarts = Vec::new();
     if !manques.is_empty() {
@@ -434,22 +436,22 @@ fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: O
         let ici = m.ici.take();
         let mut dit: Vec<String> = m.pour.iter().cloned().collect();
         if ici.is_none() {
-            dit.push(m.remplir.ou.endroit());
             dit.extend(m.trouver.iter().cloned());
         }
+        let remplir = ici.is_none().then(|| CaseARemplirVue::de(&m.remplir)).transpose()?;
         cases.extend(ici);
-        let rang = RangDeLEcran { pastille: Some(Pastille::de(EtatDEcran::AFaire, A_REMPLIR)), ..RangDeLEcran::dit(m.libelle.clone(), dit) };
+        let rang = RangDeLEcran { remplir, pastille: Some(Pastille::de(EtatDEcran::AFaire, A_REMPLIR)), ..RangDeLEcran::dit(m.libelle.clone(), dit) };
         rangs.push(match &m.qui {
             Some(q) => rang.dans(q),
             None => rang,
         });
     }
     for m in dsn.iter().flat_map(|d| &d.manques) {
-        let dit = m.qui.iter().cloned().chain(std::iter::once(m.endroit())).collect();
-        rangs.push(RangDeLEcran::dit(m.libelle.clone(), dit).dans(PAR_UNE_DSN));
+        let remplir = Some(CaseARemplirVue::de(&m.remplir)?);
+        rangs.push(RangDeLEcran { remplir, ..RangDeLEcran::dit(m.libelle.clone(), m.qui.iter().cloned().collect()) }.dans(PAR_UNE_DSN));
     }
     for p in poses {
-        let rang = RangDeLEcran { pastille: Some(p.pastille.clone()), ..RangDeLEcran::dit(p.pose.libelle.clone(), vec![p.pose.texte.clone(), p.pose.remplir.ou.endroit()]) };
+        let rang = RangDeLEcran { remplir: Some(CaseARemplirVue::de(&p.pose.remplir)?), pastille: Some(p.pastille.clone()), ..RangDeLEcran::dit(p.pose.libelle.clone(), vec![p.pose.texte.clone()]) };
         rangs.push(rang.dans(POSE_POUR_VOUS));
     }
     let gestes = (!cases.is_empty())
@@ -459,7 +461,7 @@ fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: O
         })
         .into_iter()
         .collect();
-    EcranRendu { encarts, gestes, rangs, ..EcranRendu::vide() }
+    Ok(EcranRendu { encarts, gestes, rangs, ..EcranRendu::vide() })
 }
 
 /// `echeance-faite` : coche (`fait`) ou decoche l'echeance `cle`, au nom de la fenetre (`compagnie::INTERFACE`).
@@ -880,7 +882,7 @@ impl Echeance {
 
     /// L'echeance en rang de l'echeancier, disant `dit`.
     fn en_rang(&self, dit: Vec<String>) -> R<RangDEcheance> {
-        Ok(RangDeLEcran { bloc: None, titre: self.titre.clone(), dit, pastille: Some(self.pastille()), etat: None, montre: None, dossiers: Vec::new(), gestes: self.gestes()?, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None })
+        Ok(RangDeLEcran { bloc: None, titre: self.titre.clone(), dit, pastille: Some(self.pastille()), etat: None, montre: None, dossiers: Vec::new(), gestes: self.gestes()?, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None })
     }
 }
 
@@ -1863,7 +1865,7 @@ fn acces_proposes(ctx: &Contexte) -> socle::echec::R<(Vec<Manque>, Option<(Pose,
         Branchement::Message(_) => ("Dans la démo, rien ne part de cette compagnie : ses mots de passe et ses comptes ne se demandent pas.", "démo"),
     };
     if !mots.is_empty() {
-        let sans_objet = Pose { cle: "acces".into(), libelle: "Les accès aux organismes".into(), texte: texte.into(), remplir: CaseARemplir::page(OuRemplir::Coffre) };
+        let sans_objet = Pose { cle: "acces".into(), libelle: "Les accès aux organismes".into(), texte: texte.into(), remplir: CaseARemplir::page(droit::page::Page::MotsDePasse) };
         return Ok((Vec::new(), Some((sans_objet, Pastille::de(socle::ecran::EtatDEcran::Information, mots)))));
     }
     let etat = super::coffre::coffre_etat_de_la_fiche(&ctx.racine, &ctx.entreprise)?;
@@ -1885,7 +1887,7 @@ fn acces_proposes(ctx: &Contexte) -> socle::echec::R<(Vec<Manque>, Option<(Pose,
 /// UN ACCES PROPOSE, une ligne de « Pour demarrer » (`declarations::demarrage::route`, qui y ajoute sa phrase) : ce qu'il
 /// permet (`utile`), ce qui se fait sans lui (`sinon`), ou il se pose (l'onglet du coffre, aucune case).
 fn acces_propose(cle: String, libelle: String, utile: String, sinon: &str) -> Manque {
-    Manque::utile(cle, libelle, utile, sinon, CaseARemplir::page(OuRemplir::Coffre), String::new())
+    Manque::utile(cle, libelle, utile, sinon, CaseARemplir::page(droit::page::Page::MotsDePasse), String::new())
 }
 
 /// Une pose de « Pour demarrer » et sa pastille.
@@ -1942,14 +1944,7 @@ impl ManqueVu {
                 OuRemplir::Spectacle { .. }
                 | OuRemplir::Salarie { .. }
                 | OuRemplir::Entreprise
-                | OuRemplir::Metiers
-                | OuRemplir::Organismes
-                | OuRemplir::ModelesContrat
-                | OuRemplir::Rubriques
-                | OuRemplir::Identite
-                | OuRemplir::Coffre
-                | OuRemplir::Import
-                | OuRemplir::PlanComptable,
+                | OuRemplir::Page(_),
                 _,
             ) => None,
         };
@@ -1958,7 +1953,7 @@ impl ManqueVu {
             _ => None,
         };
         Ok(ManqueVu {
-            trouver: ici.is_none().then_some(manque.trouver),
+            trouver: ici.is_none().then_some(manque.trouver).filter(|t| !t.is_empty()),
             libelle: manque.libelle,
             remplir: manque.remplir,
             qui: manque.qui,
@@ -1972,6 +1967,8 @@ impl ManqueVu {
 #[derive(Debug, Serialize)]
 struct PourDemarrerVu {
     phrase: Phrase,
+    /// Son nom, que dit le retour d'ou l'on vient (`poserLeRetour`, `js/rappels.js`).
+    titre: &'static str,
     /// Ce qu'il y a a remplir et ce qui est pose (`ecran_pour_demarrer`).
     #[serde(flatten)]
     ecran: EcranPourDemarrer,

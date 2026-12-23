@@ -36,7 +36,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Lit,
         phrase: 0,
         // L'écran que la route rend, sous « Avancé » de la barre.
-        ecran: Ecran::RenduAvance(Place::Metiers),
+        ecran: Ecran::RenduAvance(Place::Configuration(droit::page::Page::Metiers)),
     },
     Fiche {
         route: Route::MetiersRetenus,
@@ -47,7 +47,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, MANQUE, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::Geste(Place::Metiers),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Metiers)),
     },
     Fiche {
         route: Route::MetierCree,
@@ -58,7 +58,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, MANQUE, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::Geste(Place::Metiers),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Metiers)),
     },
     Fiche {
         route: Route::MetierModifie,
@@ -69,7 +69,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, MANQUE, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::Geste(Place::Metiers),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Metiers)),
     },
 ];
 
@@ -149,7 +149,7 @@ impl MetiersAjoutes {
         if !p.exists() {
             return Ok(MetiersAjoutes::aucun());
         }
-        disque::forme::lire_fichier(&p, "Les métiers retenus par la compagnie ne se lisent pas : effacez leur fichier, puis cochez-les de nouveau dans Configuration › Métiers.")
+        disque::forme::lire_fichier(&p, concat!("Les métiers retenus par la compagnie ne se lisent pas : effacez leur fichier, puis cochez-les de nouveau dans ", droit::page!(Metiers), "."))
             .map_err(|m| m.reclasser(socle::echec::Classe::Illisible))
     }
 
@@ -424,7 +424,7 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
                 true => Pastille::de(EtatDEcran::Fait, "proposé"),
                 false => Pastille::de(EtatDEcran::Information, "pas proposé"),
             };
-            rangs.push(RangDeLEcran { bloc: Some(CREES.to_string()), titre: m.libelle.clone(), dit: Vec::new(), pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes: vec![geste_qui_modifie(cree, &classements, idcc)], deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None });
+            rangs.push(RangDeLEcran { bloc: Some(CREES.to_string()), titre: m.libelle.clone(), dit: Vec::new(), pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes: vec![geste_qui_modifie(cree, &classements, idcc)], deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
         }
         // Chaque famille montree a ses comptes : la boucle d'avant les a faits sur ces memes metiers.
         let (coches, dans) = par_famille[&m.famille];
@@ -653,7 +653,7 @@ fn metier_modifie(ctx: &Contexte, c: MetierAModifier) -> R<MetiersEcrits> {
     }
     let Some(m) = crees.iter_mut().find(|m| m.code == c.code) else {
         return Err(refus(match c.code.numero_cree() {
-            Some(_) => format!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord dans Configuration › Métiers.", c.code),
+            Some(_) => format!(concat!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord dans ", droit::page!(Metiers), "."), c.code),
             None => format!("Le métier {} est celui du catalogue : il ne se modifie pas ; créez-en une copie (« {} »), puis modifiez-la.", c.code, CREER.texte()),
         }));
     };

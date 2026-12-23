@@ -464,7 +464,7 @@ impl From<RienDeLivre> for Echec {
         match rien {
             RienDeLivre::Bareme(absent) => absent.into(),
             RienDeLivre::SansCouche { an, idcc, couvertes } => socle::echec::refus_avec(
-                "Le logiciel ne connaît pas les cotisations de votre convention collective : vérifiez-la dans Configuration › Employeur ; si c'est la bonne, dites-le à l'éditeur par « Un problème, une idée ? ».",
+                concat!("Le logiciel ne connaît pas les cotisations de votre convention collective : vérifiez-la dans ", crate::page!(Employeur), " ; si c'est la bonne, dites-le à l'éditeur par « Un problème, une idée ? »."),
                 Lieu {
                     detail: Some(format!(
                         "Bareme {} : la convention collective {} n'a pas de couche dans le \
@@ -720,10 +720,10 @@ fn controler_le_versement_mobilite(pile: &Pile, fiche: &ChampsEntreprise, eff: &
         }
         return Err(socle::echec::refus_avec(
             format!(
-                "Paies de {} : le barème de la compagnie écrit un versement mobilité, qui n'est dû qu'à partir de onze salariés, \
+                concat!("Paies de {} : le barème de la compagnie écrit un versement mobilité, qui n'est dû qu'à partir de onze salariés, \
                  et l'effectif de la compagnie n'atteint pas ce seuil. Le logiciel ne fait pas ces paies plutôt que de les faire \
-                 fausses : saisissez l'effectif dans Configuration › Employeur s'il est d'au moins onze, ou signalez-le à \
-                 l'éditeur par « Un problème, une idée ? ».",
+                 fausses : saisissez l'effectif dans ", crate::page!(Employeur), " s'il est d'au moins onze, ou signalez-le à \
+                 l'éditeur par « Un problème, une idée ? »."),
                 pile.annee
             ),
             Lieu {
@@ -753,7 +753,7 @@ fn controler_le_versement_mobilite(pile: &Pile, fiche: &ChampsEntreprise, eff: &
     Err(crate::fiche::CaseARemplir::de_l_entreprise(case).refus(
         socle::echec::Classe::Manque,
         format!(
-            "Paies de {} : la compagnie a au moins onze salariés depuis cinq ans. {}, dans Configuration › Employeur.",
+            concat!("Paies de {} : la compagnie a au moins onze salariés depuis cinq ans. {}, dans ", crate::page!(Employeur), "."),
             pile.annee, que_faire
         ),
     ))
@@ -811,8 +811,7 @@ pub fn controler_etablissements(fiche: &ChampsEntreprise) -> R<()> {
         // Le code risque se dit toujours ; le taux de la periode, c'est la paie qui le demande (`bareme::surcharger`).
         if e.taux_atmp.dite().and_then(|t| t.code_risque.dite()).is_none() {
             griefs.push(format!(
-                "{} : son code risque AT/MP, tel que la CARSAT le notifie a CET etablissement (Configuration › \
-Employeur › Avancé, « Établissements »)",
+                concat!("{} : son code risque AT/MP, tel que la CARSAT le notifie a CET etablissement (", crate::page!(Employeur), " › Avancé, « Établissements »)"),
                 nom
             ));
         }
@@ -864,7 +863,7 @@ fn controler_organisation_patronale(pile: &Pile, fiche: &ChampsEntreprise) -> R<
     let connues: Vec<&str> = pile.par_organisation_patronale.keys().map(crate::forme_bareme::OrganisationPatronale::as_str).collect();
     let Some((_, couche)) = pile.organisation(nom) else {
         return Err(socle::echec::refus_avec(
-            "Le logiciel ne connaît pas les taux de votre organisation patronale : laissez la case vide dans Configuration › Employeur si la compagnie n'y adhère pas ; sinon, dites-le à l'éditeur par « Un problème, une idée ? ».",
+            concat!("Le logiciel ne connaît pas les taux de votre organisation patronale : laissez la case vide dans ", crate::page!(Employeur), " si la compagnie n'y adhère pas ; sinon, dites-le à l'éditeur par « Un problème, une idée ? »."),
             Lieu {
                 detail: Some(format!(
                     "Bareme {} : la fiche Employeur declare une adhesion a \
@@ -950,8 +949,8 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
     // La personne lit ce qu'elle peut faire ; le detail (chaque valeur, le fichier ou elle s'ecrit, son texte) va a part,
     // pour qui ecrit la surcouche du bareme.
     let effectif = match eff.valeur(an) {
-        None => "l'effectif de la compagnie n'est pas connu, et il compte alors sous ce seuil : saisissez-le dans \
-                 Configuration › Employeur, case « Effectif annuel moyen »"
+        None => concat!("l'effectif de la compagnie n'est pas connu, et il compte alors sous ce seuil : saisissez-le dans \
+                 ", crate::page!(Employeur), ", case « Effectif moyen de l'année (Urssaf) »")
             .to_string(),
         Some(x) if x >= n && n >= GRAND_SEUIL => format!(
             "la compagnie compte {} salariés, mais ce seuil ne compte qu'après cinq années de suite à ce niveau, et \
@@ -1742,7 +1741,7 @@ impl Contexte {
         if champs.est_vide() {
             // Ce qui manque est la date de sa fiche, qu'aucune case ne porte : le refus mene a la fiche.
             let ou = crate::fiche::OuRemplir::Salarie { cle: id.clone(), nom: self.nomme(cle) };
-            return Err(crate::fiche::CaseARemplir::page(ou).refus(
+            return Err(crate::fiche::CaseARemplir { ou, case: None, dans: None }.refus(
                 socle::echec::Classe::Manque,
                 format!(
                     "La fiche de {} ne dit rien au {} : sa premiere valeur est posterieure. Dater sa fiche a partir de ce jour \
@@ -2333,7 +2332,7 @@ PSS_H_METROP).",
                 c.starts_with(&q) || levenshtein(&q, &c) <= 3
             });
             if ressemble {
-                return Err(socle::echec::refus_avec(format!("{} ressemble à {} {}, dont la fiche est archivée : pour l'embaucher à nouveau, rendre sa fiche active dans Configuration › Salariés.", repr_texte(nom), n, p), Lieu { cle: Some(cle.to_string()), detail: Some(format!(
+                return Err(socle::echec::refus_avec(format!(concat!("{} ressemble à {} {}, dont la fiche est archivée : pour l'embaucher à nouveau, rendre sa fiche active dans ", crate::page!(Salaries), "."), repr_texte(nom), n, p), Lieu { cle: Some(cle.to_string()), detail: Some(format!(
                     "Salarie archive : {} ressemble a {} {} (cle {}), dont la fiche porte \
 `actif: false`. L'appeler par sa cle exacte pour rejouer \
 une paie passee ; pour l'embaucher a nouveau, remettre \
@@ -2411,8 +2410,8 @@ une paie passee ; pour l'embaucher a nouveau, remettre \
         }
         let connus: Vec<String> = ordre.iter().filter_map(|(_, v)| v.titre.portee()).map(|t| format!("« {} »", t)).collect();
         Err(socle::refus!(
-            "Spectacle inconnu : {}. Connus : {}.\nUn spectacle se crée dans Configuration › Spectacles, \
-avec son numéro d'objet France Travail.",
+            concat!("Spectacle inconnu : {}. Connus : {}.\nUn spectacle se crée dans ", crate::page!(Spectacles), ", \
+avec son numéro d'objet France Travail."),
             repr_texte(nom),
             if connus.is_empty() { "aucun".to_string() } else { connus.join(", ") }
         ))

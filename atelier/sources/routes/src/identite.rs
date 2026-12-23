@@ -32,7 +32,7 @@ const IDENTITE_REND: &str = "phrase, encarts (ce qui se pose, et comment), rangs
 const POSABLE: Refus = Refus { classe: socle::echec::Classe::Refuse, corriger: "une image lisible (PNG, JPEG, SVG), de 2 Mo au plus, et le poids visé quand on l'allège" };
 
 /// Ou ces routes se voient a l'ecran (une place par module).
-const PLACE: Place = Place::Identite;
+const PLACE: Place = Place::Configuration(droit::page::Page::Identite);
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -56,7 +56,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Piece(Place::Identite),
+        ecran: Ecran::Piece(Place::Configuration(droit::page::Page::Identite)),
     },
     Fiche {
         route: Route::IdentiteAllegement,
@@ -67,7 +67,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[POSABLE, FORME, MANQUE],
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Piece(Place::Identite),
+        ecran: Ecran::Piece(Place::Configuration(droit::page::Page::Identite)),
     },
     Fiche {
         route: Route::PoserIdentite,
@@ -512,7 +512,7 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
                 .disant(vec![INTRO.to_string()])
                 .montrant(Route::IdentiteAllegement),
         );
-        RangDeLEcran { bloc: None, titre, dit: vec![dit], pastille: Some(pastille_de(quoi, e)), etat, montre, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None }
+        RangDeLEcran { bloc: None, titre, dit: vec![dit], pastille: Some(pastille_de(quoi, e)), etat, montre, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None }
     });
     let intro = Encart::de(socle::ecran::EtatDEcran::Information, "", INTRO);
     Ok(EcranRendu { encarts: vec![intro], rangs: rangs.collect(), ..EcranRendu::vide() })

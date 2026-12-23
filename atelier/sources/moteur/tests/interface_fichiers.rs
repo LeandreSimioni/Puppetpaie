@@ -165,6 +165,17 @@ fn un_chemin_qui_sort_de_la_page_rend_404() {
     assert_eq!(get(b, "/js/tuyau.js").code, 200);
 }
 
+/// CHAQUE PAGE DE LA CONFIGURATION A SON ONGLET, sous le nom et la cle du type (`droit::page::Page`) : un message qui y
+/// envoie la personne la nomme, et la page en fait un lien d'apres cet onglet (`enPhrase`, `js/montrer.js`).
+#[test]
+fn chaque_page_de_la_configuration_a_son_onglet() {
+    let page = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../logiciel/interface/index.html")).unwrap();
+    for p in droit::page::Page::TOUTES {
+        let onglet = page.lines().find(|l| l.contains(&format!("data-fiche=\"{}\"", p.onglet()))).unwrap_or_else(|| panic!("{} n'a pas d'onglet", p));
+        assert!(onglet.contains(&format!("data-place=\"{}\"", p.nom().replace('&', "&amp;"))), "{} : {}", p, onglet);
+    }
+}
+
 /// La capture d'ecran du « Un probleme, une idee ? » dessine la page par html2canvas 1.4.1, qui ne lit
 /// que les couleurs hexadecimales, nommees, `rgb()`/`rgba()` et `hsl()`/`hsla()` ; une fonction de couleur plus recente
 /// (`color-mix()`, que Chromium calcule en `color(srgb ...)`, `color()`, `lab()`, `lch()`, `oklab()`, `oklch()`,

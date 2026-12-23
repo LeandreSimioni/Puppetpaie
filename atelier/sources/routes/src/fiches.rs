@@ -73,7 +73,7 @@ const CHARGE_ACTIVER: ChargeDuType = ChargeDuType {
         ChampDuType::du_type::<_, bool>("actif", dit("Active", "vrai : réactiver ; faux : archiver")),
     ],
 };
-const LIE: Refus = Refus { classe: Classe::Refuse, corriger: "un salarié qu'un engagement, un imprévu, une pièce partie ou un contrat déposé lie ne se supprime pas : l'archiver, dans Configuration › Salariés ; rien n'est supprimé" };
+const LIE: Refus = Refus { classe: Classe::Refuse, corriger: concat!("un salarié qu'un engagement, un imprévu, une pièce partie ou un contrat déposé lie ne se supprime pas : l'archiver, dans ", droit::page!(Salaries), " ; rien n'est supprimé") };
 pub(crate) const REFUSEE: Refus = Refus { classe: Classe::FicheRefusee, corriger: "les cases que les anomalies nomment ; forcer passe outre une erreur de forme seulement" };
 const PREUVE: Refus = Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est envoyé" };
 const BOITE: Refus = Refus { classe: Classe::BoiteAbsente, corriger: "poser la boîte courriel (Configuration, Mots de passe)" };
@@ -91,7 +91,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Lit,
         phrase: 0,
         // Une liste de fiches l'ouvre a cote d'elle (`liste_des_fiches`, `ouvrir`) ; la page de sa place la pose.
-        ecran: Ecran::Piece(Place::Fiches),
+        ecran: Ecran::Piece(Place::Configuration(droit::page::Page::Employeur)),
     },
     Fiche {
         route: Route::EnregistrerFiche,
@@ -104,7 +104,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 120,
         // La fiche rendue la nomme (`enregistrer`) : son « Enregistrer ».
-        ecran: Ecran::Geste(Place::Fiches),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Employeur)),
     },
     Fiche {
         route: Route::ActiverFiche,
@@ -116,7 +116,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // Archiver ou reactiver une fiche : un geste de chaque ligne des listes de fiches (`liste_des_fiches`).
-        ecran: Ecran::Geste(Place::Fiches),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Employeur)),
     },
     Fiche {
         route: Route::SupprimerSalarie,
@@ -128,7 +128,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // La fiche d'un salarie que rien ne lie la rend en geste, dans son en-tete (`rendue::entete_du_salarie`).
-        ecran: Ecran::Geste(Place::Fiches),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Employeur)),
     },
     Fiche {
         route: Route::DemanderTaux,
@@ -145,7 +145,7 @@ pub const ROUTES: &[Fiche] = &[
         // Elle reprend le refus du depot et ce que le releve a a dire, tels qu'ils sont.
         phrase: 800,
         // La fiche d'un salarie enregistre la rend en geste, dans son « Avancé » (`rendue::entete_du_salarie`).
-        ecran: Ecran::GesteAvance(Place::Fiches),
+        ecran: Ecran::GesteAvance(Place::Configuration(droit::page::Page::Employeur)),
     },
     Fiche {
         route: Route::FicheDemander,
@@ -157,7 +157,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Engage,
         phrase: 0,
         // L'en-tete de la fiche d'un salarie neuf la rend en geste (`rendue::entete_du_salarie`).
-        ecran: Ecran::Geste(Place::Fiches),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Employeur)),
     },
     Fiche {
         route: Route::FichesRelever,
@@ -169,7 +169,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // Relever les fiches attendues : un geste de la liste des salaries (`liste_des_fiches`).
-        ecran: Ecran::Geste(Place::Fiches),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Employeur)),
     },
     Fiche {
         route: Route::FicheOublierDemande,
@@ -181,7 +181,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 360,
         // Ne plus attendre une fiche demandee : un geste de sa ligne, dans la liste des salaries (`liste_des_fiches`).
-        ecran: Ecran::Geste(Place::Fiches),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Employeur)),
     },
     Fiche {
         route: Route::Effectif,
@@ -194,7 +194,7 @@ pub const ROUTES: &[Fiche] = &[
         phrase: 450,
         // La fiche de l'employeur la rend en geste, dans son « Avancé », d'ou l'effectif d'une annee se dit et se corrige
         // toujours (`rendue::entete_de_l_employeur`), sa phrase dite sous le geste.
-        ecran: Ecran::Geste(Place::Fiches),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Employeur)),
     },
     Fiche {
         route: Route::Couts,
@@ -206,7 +206,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Lit,
         phrase: 0,
         // L'en-tete d'une fiche la pose dessous, pour sa seule ligne (`rendue::EnteteDeLaFiche`).
-        ecran: Ecran::Piece(Place::Fiches),
+        ecran: Ecran::Piece(Place::Configuration(droit::page::Page::Employeur)),
     },
     Fiche {
         route: Route::CompagnieSupprimer,
@@ -218,7 +218,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // La fiche de l'employeur la rend en geste, dans son « Avancé », quand la compagnie se supprime.
-        ecran: Ecran::GesteAvance(Place::Fiches),
+        ecran: Ecran::GesteAvance(Place::Configuration(droit::page::Page::Employeur)),
     },
 ];
 /// Une route de ce module, branchee sur l'enveloppe.
@@ -788,7 +788,7 @@ fn supprimer_salarie(ctx: &Contexte, c: ChargeSupprimerSalarie) -> R<SalarieSupp
     };
     let lignes = journal::lu(&ctx.racine)?.lignes;
     if let Some(lien) = ce_qui_lie(ctx, &c.cle, &lignes)? {
-        return Err(refus(format!("{} ne se supprime pas : {}. L'archiver plutôt, dans Configuration › Salariés : ce qui est fait pour lui se garde.", qui, lien)));
+        return Err(refus(format!(concat!("{} ne se supprime pas : {}. L'archiver plutôt, dans ", droit::page!(Salaries), " : ce qui est fait pour lui se garde."), qui, lien)));
     }
     let demandes = demandes_du_salarie(&lignes, &fiche);
     let mut contenu = lire_fichier::<FicheSalarieDatee>(ctx)?;
@@ -889,7 +889,7 @@ fn oublier_demande(ctx: &Contexte, c: ChargeOublier) -> R<DemandeOubliee> {
             None => return Err(refus(format!("Aucune demande de fiche n'a été envoyée à {}.", adresse))),
             Some(r) if r.abandon => socle::phrase!("Plus rien n'attend de {} : la demande a déjà été abandonnée.", adresse),
             Some(r) => socle::phrase!(
-                "Plus rien n'attend de {} : sa réponse est arrivée le {} ; sa fiche est dans Configuration › Salariés.",
+                concat!("Plus rien n'attend de {} : sa réponse est arrivée le {} ; sa fiche est dans ", droit::page!(Salaries), "."),
                 adresse,
                 r.quand.jour_de_paris().jj_mm_aaaa()
             ),
@@ -1263,7 +1263,7 @@ pub(crate) fn demander_fiche(ctx: &Contexte, adresse: &droit::fiche::Courriel, p
     let questions = questions_pour(ctx, &fiche)?;
     if questions.is_empty() {
         return Err(refus(format!(
-            "La fiche de {} a déjà tout ce que la personne peut dire : rien à lui demander. Pour la relire ou la corriger, ouvre-la dans Configuration › Salariés.",
+            concat!("La fiche de {} a déjà tout ce que la personne peut dire : rien à lui demander. Pour la relire ou la corriger, ouvre-la dans ", droit::page!(Salaries), "."),
             adresse
         )));
     }

@@ -10,6 +10,29 @@
 const echapper = (s) => s.toString().replace(/[&<>"]/g,
   (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+/* UNE PAGE DE LA CONFIGURATION QU'UNE PHRASE NOMME EST UN LIEN vers elle. Les noms sont ceux de ses onglets (`data-place`),
+ * que le moteur prend au même endroit (`droit::page`) ; une page sans onglets (l'accueil) n'en a aucun. */
+const nomsDesPages = () => new Map([...document.querySelectorAll(".sous-onglets [data-fiche][data-place]")].map((b) => [b.dataset.place, b]));
+/** La page de la Configuration ouverte à l'écran, par son nom ; aucune ailleurs. */
+function pageOuverte() {
+  const vue = document.getElementById("vue-configuration");
+  const b = vue && !vue.classList.contains("cachee") && document.querySelector(".sous-onglets button[data-fiche].actif");
+  return b ? b.dataset.place : null;
+}
+/** Une phrase du moteur, échappée, chaque page qu'elle nomme en lien (`allerAuManque`, `js/rappels.js`), sauf celle où
+ *  l'on est. */
+function enPhrase(s) {
+  let html = echapper(s);
+  if (!html.includes("›")) return html;
+  const ici = pageOuverte();
+  for (const [nom, b] of nomsDesPages()) {
+    if (nom === ici) continue;
+    const ecrit = echapper(nom);
+    html = html.split(ecrit).join(`<a href="#" class="lien" data-manque-onglet="${b.dataset.fiche}">${ecrit}</a>`);
+  }
+  return html;
+}
+
 /* LES TEXTES QU'UNE PHRASE RENVOIE À LIRE, tels que la route les rend (`lire` : chacun son `libelle`, et son `adresse`
  * quand il en a une) : un lien qui s'ouvre à côté, son libellé en texte sinon. L'aide d'une ligne et un avis de la paie
  * les montrent ainsi ; la page n'écrit ni le libellé ni l'adresse. */
@@ -47,7 +70,7 @@ const ENCART_DE_COULEUR = { vert: "bien", orange: "attention", rouge: "erreur", 
  * qui règle ce qu'il dit, `remplir`, dessinée comme sous un refus, `htmlDeLaCaseARemplir`) ; rien s'il n'y en a pas. La
  * page n'écrit aucune phrase : ce qu'une boîte dit d'un cas lui vient ainsi de la route. */
 const encart = (e) => e && (e.titre || e.phrase)
-  ? `<div class="encart ${ENCART_DE_COULEUR[e.couleur]}">${e.titre ? `<b>${echapper(e.titre)}</b> ` : ""}${e.phrase ? echapper(e.phrase) : ""}${e.lire ? ` ${textesALire(e.lire)}` : ""}${e.remplir ? htmlDeLaCaseARemplir(e.remplir) : ""}</div>` : "";
+  ? `<div class="encart ${ENCART_DE_COULEUR[e.couleur]}">${e.titre ? `<b>${echapper(e.titre)}</b> ` : ""}${e.phrase ? enPhrase(e.phrase) : ""}${e.lire ? ` ${textesALire(e.lire)}` : ""}${e.remplir ? htmlDeLaCaseARemplir(e.remplir) : ""}</div>` : "";
 const encarts = (l) => l.map(encart).join("");
 
 /** Ce que la réponse dit à lire : sa phrase, puis ses lignes (chaque route automatique rend sa phrase). */

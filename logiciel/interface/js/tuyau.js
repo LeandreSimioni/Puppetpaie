@@ -192,8 +192,11 @@ async function api(route, charge = {}) {
     if (route in lu.lectures) return structuredClone(lireReponse(lu.lectures[route]));
   }
   // Un brouillon ne touche rien autour de lui : il n'attend pas le mois (`Acte::Brouillon`).
-  if (["ecrit", "engage"].includes(acteDe(route))) oublierLeMois();
-  return appelerMoteur(route, charge);
+  const ecrit = ["ecrit", "engage"].includes(acteDe(route));
+  if (ecrit) oublierLeMois();
+  const r = await appelerMoteur(route, charge);
+  if (ecrit) direEnregistreAuRetour(route);
+  return r;
 }
 
 /* LES GESTES DE LA PAGE : un petit historique des actions sur la machine,
@@ -517,7 +520,7 @@ function dire(quoi, type) {
   if (ton === "erreur" && ENVOI_REFUSE_MONTRE !== null && texte === ENVOI_REFUSE_MONTRE) return;
   const el = document.getElementById("message");
   if (unRefus) el.innerHTML = htmlDuRefus(quoi);
-  else el.textContent = texte;
+  else el.innerHTML = enPhrase(texte);
   poserLeMessage(el, ton);
 }
 
@@ -556,7 +559,7 @@ function suiviRepris(suivi) { REFUS_DES_SUIVIS.delete(suivi); }
 
 /* UN AVIS DE LA PAIE que le moteur rend (`AvisVu` : `texte`, et `lire` à part) : la phrase, puis ses textes à lire
  * (`textesALire`, `js/montrer.js`). */
-const avisAvecLien = (a) => `${echapper(a.texte)}${a.lire ? ` ${textesALire(a.lire)}` : ""}`;
+const avisAvecLien = (a) => `${enPhrase(a.texte)}${a.lire ? ` ${textesALire(a.lire)}` : ""}`;
 
 /* ------------------------------------------------------------ navigation */
 document.querySelectorAll(".onglets button").forEach((b) => {

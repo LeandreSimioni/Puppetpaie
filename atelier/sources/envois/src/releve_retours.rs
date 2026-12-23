@@ -1044,7 +1044,7 @@ impl ALaBoite {
                     r.arret = Some(e);
                 }
             }
-            None => r.plateforme_non_lue.push(format!("Le mot de passe de {} n'est pas posé : le poser dans Configuration › Mots de passe.", canal.service_du_mot_de_passe())),
+            None => r.plateforme_non_lue.push(format!(concat!("Le mot de passe de {} n'est pas posé : le poser dans ", droit::page!(MotsDePasse), "."), canal.service_du_mot_de_passe())),
         }
         r
     }

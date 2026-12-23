@@ -721,7 +721,7 @@ fn fichier_du_papier(lignes: &[journal::Ligne], p: &engagement::departs::Papier,
 
 
 /// Pourquoi rien ne part se faire signer, et ou poser ce qui manque : la signature de l'employeur.
-const SANS_SIGNATURE: &str = "Aucune signature de l'employeur n'est posée : un contrat ou un avenant ne part pas se faire signer sans elle. La poser dans Configuration › Signature & tampon ; imprimé, il se signe à la main.";
+const SANS_SIGNATURE: &str = concat!("Aucune signature de l'employeur n'est posée : un contrat ou un avenant ne part pas se faire signer sans elle. La poser dans ", droit::page!(Identite), " ; imprimé, il se signe à la main.");
 
 /// LA SIGNATURE DE L'EMPLOYEUR EST POSEE : le fichier que porte chaque contrat et chaque avenant qui part
 /// (`documents::contrat::description`, `documents::bulletin::identite_de`). Le logo est facultatif ; elle, non : sans elle,

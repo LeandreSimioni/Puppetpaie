@@ -5555,8 +5555,8 @@ pub(crate) fn archives_employees(paies: &[Paie]) -> R<Vec<String>> {
                 None => p.salarie.id.to_string(),
             };
             out.push(format!(
-                "{} : sa fiche est archivée. Pour refaire une paie passée, rien à faire ; pour une nouvelle embauche, la \
-                 réactiver (Configuration › Salariés, « Réactiver »).",
+                concat!("{} : sa fiche est archivée. Pour refaire une paie passée, rien à faire ; pour une nouvelle embauche, la \
+                 réactiver (", droit::page!(Salaries), ", « Réactiver »)."),
                 qui
             ));
         }
@@ -5568,7 +5568,7 @@ pub(crate) fn archives_employees(paies: &[Paie]) -> R<Vec<String>> {
                 Some(objet) => format!("« {} » (objet {})", titre, objet),
                 None => format!("« {} »", titre),
             };
-            out.push(format!("Le spectacle {} est archivé : pour le jouer à nouveau, le réactiver (Configuration › Spectacles).", lequel));
+            out.push(format!(concat!("Le spectacle {} est archivé : pour le jouer à nouveau, le réactiver (", droit::page!(Spectacles), ")."), lequel));
         }
     }
     Ok(out)

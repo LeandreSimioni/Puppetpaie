@@ -342,7 +342,7 @@ impl Lecture<'_> {
                 .iter()
                 .find(|x| x.en_vigueur(&self.periode) && self.orgs.est_de(&x.reference, a))
                 .map(|x| CleDOrganisme::Dsn(x.delegataire.clone()))
-                .ok_or_else(|| "aucune adhésion de la compagnie ne porte sa cotisation (Configuration › Organismes et contrats).".to_string());
+                .ok_or_else(|| concat!("aucune adhésion de la compagnie ne porte sa cotisation (", droit::page!(Organismes), ").").to_string());
         }
         let cle = c.cle_total.or(c.code81.map(Into::into));
         if let Some(v) = cle.and_then(|k| self.orgs.versement_de_la_cle(&k)) {
@@ -370,7 +370,7 @@ impl Lecture<'_> {
                 self.orgs
                     .adhesion_du_contrat(&casc.dsn.contrat)
                     .map(|a| CleDOrganisme::Dsn(a.delegataire.clone()))
-                    .ok_or_else(|| format!("la compagnie n'a pas l'adhésion {} de la CASC-SVP (Configuration › Organismes et contrats).", casc.dsn.contrat)),
+                    .ok_or_else(|| format!(concat!("la compagnie n'a pas l'adhésion {} de la CASC-SVP (", droit::page!(Organismes), ")."), casc.dsn.contrat)),
             );
         }
         for spec in pile.contributions_dsn.iter().flatten().filter(|s| s.lignes.contains(id)) {
@@ -380,7 +380,7 @@ impl Lecture<'_> {
                 self.orgs
                     .adhesion_de_la_contribution(&spec.contribution)
                     .map(|a| CleDOrganisme::Dsn(a.delegataire.clone()))
-                    .ok_or_else(|| format!("la compagnie n'a pas l'adhésion du {} (Configuration › Organismes et contrats).", spec.contribution))
+                    .ok_or_else(|| format!(concat!("la compagnie n'a pas l'adhésion du {} (", droit::page!(Organismes), ")."), spec.contribution))
             });
         }
         let Some(premier) = nommes.first().cloned() else {

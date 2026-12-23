@@ -773,7 +773,7 @@ impl SansLaMain {
 }
 
 /// « PRENDRE LA MAIN », ET OU LE TROUVER, tel que chaque phrase qui le propose le dit.
-pub const PRENDRE_LA_MAIN_OU: &str = "« Prendre la main » (Configuration › Le Drive)";
+pub const PRENDRE_LA_MAIN_OU: &str = concat!("« Prendre la main » (", droit::page!(Drive), ")");
 
 /// UNE MAIN QUI NE SE LIT PAS (`LaMain::de`), dite avec son detail (ce qui est ecrit, et ce qui etait attendu) : la
 /// sauvegarde le dit ainsi dans ses incidents, la vue du Drive et la reprise de meme.

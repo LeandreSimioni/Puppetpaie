@@ -448,8 +448,8 @@ fn urssaf_d_un_etablissement(vue: &ChampsEntreprise) -> R<CodeUrssafDpae> {
     match crate::urssaf::base()?.du_code_postal(cp) {
         Some(code) => Ok(code),
         None => Err(socle::refus!(
-            "La DPAE ne sait pas a quelle Urssaf aller : l'etablissement {} a le code postal {}, qu'aucune Urssaf de la table \
-ne couvre (Configuration › Employeur › Avancé, « Autres établissements »).",
+            concat!("La DPAE ne sait pas a quelle Urssaf aller : l'etablissement {} a le code postal {}, qu'aucune Urssaf de la table \
+ne couvre (", droit::page!(Employeur), " › Avancé, « Autres établissements »)."),
             siret,
             repr(cp)
         )),

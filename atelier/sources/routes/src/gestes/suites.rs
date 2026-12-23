@@ -212,7 +212,7 @@ fn appliquer_taux_atmp(
             let codes: std::collections::BTreeSet<&droit::bareme::CodeRisqueAt> = taux.iter().map(|t| &t.code_risque).collect();
             if codes.len() > 1 {
                 a_faire.push(format!(
-                    "{} : plusieurs codes risques pour l'établissement de NIC {} en {} ({}). La configuration n'en porte qu'un par année : rien n'est posé ; saisissez celui de l'activité principale dans Configuration › Employeur (« Accidents du travail (AT/MP) » pour le siège, « Autres établissements » sous Avancé pour un autre).",
+                    concat!("{} : plusieurs codes risques pour l'établissement de NIC {} en {} ({}). La configuration n'en porte qu'un par année : rien n'est posé ; saisissez celui de l'activité principale dans ", droit::page!(Employeur), " (« Accidents du travail (AT/MP) » pour le siège, « Autres établissements » sous Avancé pour un autre)."),
                     source, nic, an, codes.into_iter().map(droit::bareme::CodeRisqueAt::as_str).collect::<Vec<_>>().join(", ")
                 ));
                 continue;

@@ -226,7 +226,7 @@ pub fn jeton_par_rafraichissement(adresse: &Url, application: &Application, rafr
             };
             match reponse.access_token.filter(|t| !t.devoiler().is_empty()) {
                 Some(acces) => Ok(Ok(acces)),
-                None => Ok(Err(ErreurGoogle::google("Google n'a pas rendu de jeton d'accès. Réessayer plus tard ; si cela dure, lier de nouveau le Drive (Configuration › Mots de passe)."))),
+                None => Ok(Err(ErreurGoogle::google(concat!("Google n'a pas rendu de jeton d'accès. Réessayer plus tard ; si cela dure, lier de nouveau le Drive (", droit::page!(MotsDePasse), ").")))),
             }
         }
         // Un refus de Google (un statut, le reseau injoignable) se rend ; une panne brute refuse.

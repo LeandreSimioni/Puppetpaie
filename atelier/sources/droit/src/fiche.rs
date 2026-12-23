@@ -22,6 +22,7 @@ use socle::ecriture::{CaseEcrite, EcritureDeCase};
 use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, Taux};
 
 use crate::contexte::{IdSalarie, IdSpectacle};
+use crate::page::Page;
 
 // ------------------------------------------------------------------ une case
 
@@ -621,9 +622,9 @@ impl CodeMedecine {
         let bon = c.len() == Self::LONGUEUR && c[0] == 'M' && c[1] == 'T' && c[2..].iter().all(|x| x.is_ascii_digit());
         (!texte.is_empty() && !bon).then(|| {
             format!(
-                "« {} » n'est pas un code de service de santé au travail : la DPAE l'attend en MT suivi de trois chiffres, \
+                concat!("« {} » n'est pas un code de service de santé au travail : la DPAE l'attend en MT suivi de trois chiffres, \
 MT542 par exemple, et MT999 pour une médecine interne à l'établissement (norme DPAE v5.3, zone « Code centre de médecine \
-du travail »). Choisissez votre service par son nom dans la liste de l'Urssaf (Configuration › Employeur)",
+du travail »). Choisissez votre service par son nom dans la liste de l'Urssaf (", crate::page!(Employeur), ")"),
                 texte
             )
         })
@@ -1619,25 +1620,53 @@ impl FicheNommee {
 }
 
 /// OU VIT UNE CASE A REMPLIR : la fiche Employeur, celle d'un salarie ou d'un spectacle (sa cle, et son nom tel que
-/// l'ecran le dit : « NOM Prénom », le titre), ou une page de la Configuration qui n'est pas une fiche. Ecrit par la
-/// cle du sous-onglet qui l'ouvre (`fiche`), ce que la page et la ligne de commande lisent.
+/// l'ecran le dit : « NOM Prénom », le titre), ou une page de la Configuration qui n'est pas une fiche. Elle s'ecrit par
+/// l'onglet qui l'ouvre (`OuRemplirEcrit`), ce que la page et la ligne de commande lisent.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "fiche", rename_all = "snake_case", deny_unknown_fields)]
+#[serde(into = "OuRemplirEcrit", try_from = "OuRemplirEcrit")]
 pub enum OuRemplir {
     Entreprise,
     Salarie { cle: IdSalarie, nom: String },
     Spectacle { cle: IdSpectacle, nom: String },
-    Metiers,
-    Organismes,
-    #[serde(rename = "contrats")]
-    ModelesContrat,
-    Rubriques,
-    Identite,
-    Coffre,
-    #[serde(rename = "importer")]
-    Import,
-    #[serde(rename = "plan-comptable")]
-    PlanComptable,
+    Page(Page),
+}
+
+/// Ou vit une case, ecrit : l'onglet qui l'ouvre (`fiche`, `Page::onglet`) ; la cle et le nom d'un salarie ou d'un
+/// spectacle.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OuRemplirEcrit {
+    fiche: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cle: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    nom: Option<String>,
+}
+
+impl From<OuRemplir> for OuRemplirEcrit {
+    fn from(ou: OuRemplir) -> OuRemplirEcrit {
+        let fiche = ou.page().onglet().to_string();
+        let (cle, nom) = match ou {
+            OuRemplir::Salarie { cle, nom } => (Some(cle.to_string()), Some(nom)),
+            OuRemplir::Spectacle { cle, nom } => (Some(cle.to_string()), Some(nom)),
+            OuRemplir::Entreprise | OuRemplir::Page(_) => (None, None),
+        };
+        OuRemplirEcrit { fiche, cle, nom }
+    }
+}
+
+impl TryFrom<OuRemplirEcrit> for OuRemplir {
+    type Error = socle::echec::Echec;
+
+    fn try_from(e: OuRemplirEcrit) -> R<OuRemplir> {
+        Ok(match (Page::de_l_onglet(&e.fiche)?, e.cle, e.nom) {
+            (Page::Salaries, Some(cle), Some(nom)) => OuRemplir::Salarie { cle: IdSalarie::try_from(cle)?, nom },
+            (Page::Spectacles, Some(cle), Some(nom)) => OuRemplir::Spectacle { cle: IdSpectacle::try_from(cle)?, nom },
+            (Page::Employeur, None, None) => OuRemplir::Entreprise,
+            (p, None, None) => OuRemplir::Page(p),
+            (p, _, _) => return Err(socle::echec::refus(format!("{} ne se dit pas avec la clé d'une fiche.", p))),
+        })
+    }
 }
 
 impl OuRemplir {
@@ -1647,42 +1676,26 @@ impl OuRemplir {
             OuRemplir::Entreprise => Some(FicheNommee::Entreprise),
             OuRemplir::Salarie { cle, .. } => Some(FicheNommee::Salarie(cle.clone())),
             OuRemplir::Spectacle { cle, .. } => Some(FicheNommee::Spectacle(cle.clone())),
-            OuRemplir::Metiers | OuRemplir::Organismes | OuRemplir::ModelesContrat | OuRemplir::Rubriques | OuRemplir::Identite | OuRemplir::Coffre | OuRemplir::Import | OuRemplir::PlanComptable => None,
+            OuRemplir::Page(_) => None,
         }
     }
 
-    /// La cle du sous-onglet de la Configuration qui l'ouvre, telle qu'elle s'ecrit (`fiche`).
-    pub fn onglet(&self) -> &'static str {
+    /// La page de la Configuration qui l'ouvre.
+    pub fn page(&self) -> Page {
         match self {
-            OuRemplir::Entreprise => "entreprise",
-            OuRemplir::Salarie { .. } => "salarie",
-            OuRemplir::Spectacle { .. } => "spectacle",
-            OuRemplir::Metiers => "metiers",
-            OuRemplir::Organismes => "organismes",
-            OuRemplir::ModelesContrat => "contrats",
-            OuRemplir::Rubriques => "rubriques",
-            OuRemplir::Identite => "identite",
-            OuRemplir::Coffre => "coffre",
-            OuRemplir::Import => "importer",
-            OuRemplir::PlanComptable => "plan-comptable",
+            OuRemplir::Entreprise => Page::Employeur,
+            OuRemplir::Salarie { .. } => Page::Salaries,
+            OuRemplir::Spectacle { .. } => Page::Spectacles,
+            OuRemplir::Page(p) => *p,
         }
     }
 
-    /// L'ENDROIT EN MOTS, tel que l'ecran le montre : le sous-onglet de la Configuration, puis le nom du salarie ou du
-    /// spectacle (« Configuration › Salariés › NOM Prénom »).
+    /// L'ENDROIT EN MOTS, tel que l'ecran le montre : la page, puis le nom du salarie ou du spectacle (« Configuration ›
+    /// Salariés › NOM Prénom »).
     pub fn endroit(&self) -> String {
         match self {
-            OuRemplir::Entreprise => "Configuration › Employeur".to_string(),
-            OuRemplir::Salarie { nom, .. } => format!("Configuration › Salariés › {}", nom),
-            OuRemplir::Spectacle { nom, .. } => format!("Configuration › Spectacles › {}", nom),
-            OuRemplir::Metiers => "Configuration › Métiers".to_string(),
-            OuRemplir::Organismes => "Configuration › Organismes et contrats".to_string(),
-            OuRemplir::ModelesContrat => "Configuration › Modèles de contrat".to_string(),
-            OuRemplir::Rubriques => "Configuration › Rubriques".to_string(),
-            OuRemplir::Identite => "Configuration › Signature & tampon".to_string(),
-            OuRemplir::Coffre => "Configuration › Mots de passe".to_string(),
-            OuRemplir::Import => "Configuration › Reprendre l'historique".to_string(),
-            OuRemplir::PlanComptable => "Configuration › Plan comptable".to_string(),
+            OuRemplir::Salarie { nom, .. } | OuRemplir::Spectacle { nom, .. } => format!("{} › {}", self.page(), nom),
+            OuRemplir::Entreprise | OuRemplir::Page(_) => self.page().to_string(),
         }
     }
 }
@@ -1717,8 +1730,12 @@ impl CaseARemplir {
         CaseARemplir { ou: OuRemplir::Spectacle { cle: cle.clone(), nom: nom.to_string() }, case: Some(case.into()), dans: None }
     }
 
-    /// La page `ou`, sans case a viser.
-    pub fn page(ou: OuRemplir) -> CaseARemplir {
+    /// La page `page`, sans case a viser.
+    pub fn page(page: Page) -> CaseARemplir {
+        let ou = match page {
+            Page::Employeur => OuRemplir::Entreprise,
+            page => OuRemplir::Page(page),
+        };
         CaseARemplir { ou, case: None, dans: None }
     }
 

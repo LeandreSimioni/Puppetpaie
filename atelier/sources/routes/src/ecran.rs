@@ -434,6 +434,10 @@ pub(crate) struct RangDeLEcran<C, V, X> {
     /// (`redire::la_demande`) ; aucun : rien n'attend pour lui.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) redire: Option<AOuvrir<SansCharge>>,
+    /// La case a remplir ailleurs que le rang nomme, son endroit en lien, sous ce qu'il dit ; aucune : rien a remplir
+    /// ailleurs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) remplir: Option<crate::fiches::CaseARemplirVue>,
 }
 
 /// UN RANG QUI SE COCHE (les contrats a faire signer) : ce qui le designe d'une lecture de l'ecran a la suivante (`cle`),
@@ -486,7 +490,7 @@ impl<C, V, X> RangDeLEcran<C, V, X> {
     /// Un rang `titre`, qui dit `dit`, sans pastille, sans rien a regarder ni geste : ce qui lui manque s'y pose par son
     /// nom (`..RangDeLEcran::dit`).
     pub(crate) fn dit(titre: String, dit: Vec<String>) -> Self {
-        RangDeLEcran { bloc: None, titre, dit, pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None }
+        RangDeLEcran { bloc: None, titre, dit, pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None }
     }
 
     /// Le meme, dans le bloc `bloc`.

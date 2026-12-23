@@ -946,7 +946,7 @@ fn profil_hors_direction(
             return Ok(profil(None, "l'engagement n'a pas de métier, et la fiche ne dit pas s'il est cadre : choisissez le métier sur sa carte".into()));
         }
         return Ok(profil(None, format!(
-            "le métier {} ne dit pas s'il est cadre : choisissez sur la carte un métier qui le dit, ou créez-le dans Configuration › Métiers",
+            concat!("le métier {} ne dit pas s'il est cadre : choisissez sur la carte un métier qui le dit, ou créez-le dans ", crate::page!(Metiers)),
             code
         )));
     };
@@ -957,7 +957,7 @@ fn profil_hors_direction(
         return Ok(profil(Some(l.categorie), l.dit));
     }
     Ok(profil(None, format!(
-        "le métier {} ne dit pas la catégorie du salarié dans {} : choisissez sur la carte un métier qui la dit, ou créez-le dans Configuration › Métiers",
+        concat!("le métier {} ne dit pas la catégorie du salarié dans {} : choisissez sur la carte un métier qui la dit, ou créez-le dans ", crate::page!(Metiers)),
         code,
         nom(idcc)
     )))

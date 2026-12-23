@@ -175,7 +175,7 @@ fn poser_organismes(ctx: &Contexte, lecture: &LectureDsn, faits: &mut Vec<String
     let attendent = a_saisir.iter().any(|l| !paires.iter().any(|(p, _, _)| std::ptr::eq(*p, *l)));
     if attendent && !restes.is_empty() {
         faits.push(format!(
-            "Contrats de la DSN reprise que rien ne rattache à un contrat attendu : {} ; à choisir dans Configuration › Organismes et contrats.",
+            concat!("Contrats de la DSN reprise que rien ne rattache à un contrat attendu : {} ; à choisir dans ", droit::page!(Organismes), "."),
             restes.join(", ")
         ));
     }

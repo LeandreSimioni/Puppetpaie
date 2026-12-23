@@ -212,7 +212,7 @@ function dessinerOuEnEst(e, mois) {
     <div class="carte" style="margin-top:20px">
       <h2>${echapper(o.titre)}</h2>
       ${encart(o.dernier)}
-      ${envois.map((x, i) => `<div class="encart ${ENCART_DE_COULEUR[x.couleur]}">${echapper(x.phrase)}${x.refaire
+      ${envois.map((x, i) => `<div class="encart ${ENCART_DE_COULEUR[x.couleur]}">${enPhrase(x.phrase)}${x.refaire
         ? ` <button class="lien" data-refaire-mois="${i}">${echapper(x.refaire.libelle)}</button>` : ""}${
         x.avertissements.map((a) => `<div>${echapper(a)}</div>`).join("")}</div>`).join("")}
       ${o.prochaine ? `<p><b>${echapper(o.prochaine)}</b></p>` : ""}

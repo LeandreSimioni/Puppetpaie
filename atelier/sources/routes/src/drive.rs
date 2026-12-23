@@ -46,7 +46,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Rendu(Place::Drive),
+        ecran: Ecran::Rendu(Place::Configuration(droit::page::Page::Drive)),
     },
     Fiche {
         route: Route::DriveActualiser,
@@ -57,7 +57,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 200,
-        ecran: Ecran::Geste(Place::Drive),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Drive)),
     },
     Fiche {
         route: Route::DriveSupprimer,
@@ -72,7 +72,7 @@ pub const ROUTES: &[Fiche] = &[
         ],
         acte: Acte::Engage,
         phrase: 200,
-        ecran: Ecran::Geste(Place::Drive),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Drive)),
     },
     Fiche {
         route: Route::DrivePrendreLaMain,
@@ -88,7 +88,7 @@ pub const ROUTES: &[Fiche] = &[
         // Une valeur a redire n'empeche pas de prendre la main : la compagnie qui revient du Drive la remplace.
         acte: Acte::Ecrit,
         phrase: 400,
-        ecran: Ecran::Geste(Place::Drive),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Drive)),
     },
     Fiche {
         route: Route::SauvegardeMaintenant,
@@ -100,7 +100,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // L'ecran du Drive la rend en geste, sur le rang du Drive lie (`etat`).
-        ecran: Ecran::Geste(Place::Drive),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Drive)),
     },
 ];
 
@@ -572,7 +572,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
     let compte = match crate::coffre::compte_autorise(&ctx.racine) {
         crate::coffre::CompteGoogle::Lie(c) => c,
         crate::coffre::CompteGoogle::Aucun => {
-            encarts.push(Encart::de(EtatDEcran::AFaire, "Aucun compte Google lié", "Lier le Drive : Configuration › Mots de passe."));
+            encarts.push(Encart::de(EtatDEcran::AFaire, "Aucun compte Google lié", concat!("Lier le Drive : ", droit::page!(MotsDePasse), ".")));
             return Ok(fini(encarts, Phrase::fixe("Aucun compte Google lié.")));
         }
         // Un coffre fermé n'est pas un jeton illisible : sa phrase dit comment l'ouvrir.
@@ -582,14 +582,15 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
         }
         // Un jeton illisible n'est pas « aucun compte » : il se dit, et se relie.
         crate::coffre::CompteGoogle::Illisible => {
-            encarts.push(Encart::de(EtatDEcran::Refuse, "Le jeton du compte Google ne se lit pas", "Relier le Drive de nouveau : Configuration › Mots de passe."));
+            encarts.push(Encart::de(EtatDEcran::Refuse, "Le jeton du compte Google ne se lit pas", concat!("Relier le Drive de nouveau : ", droit::page!(MotsDePasse), ".")));
             return Ok(fini(encarts, Phrase::fixe("Le jeton du compte Google ne se lit pas.")));
         }
     };
     let DriveLu { compte, vus, quand } = le_drive(&ctx.racine, compte, relire)?;
     let lu = format!("Lu {}.", crate::veille::heure_du_passage(quand));
     // LE DRIVE LU, en tete : le compte, l'heure de la lecture, et le geste qui le relit.
-    let rang_du_drive = |pastille: Pastille| RangDeLEcran { bloc: None,
+    let rang_du_drive = |pastille: Pastille| RangDeLEcran { remplir: None,
+        bloc: None,
         titre: format!("Le Drive de {}", compte),
         dit: vec![lu.clone()],
         pastille: Some(pastille),
@@ -627,7 +628,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
             encarts.push(Encart::de(
                 EtatDEcran::Information,
                 "Supprimer un dossier demande le mot de passe du logiciel",
-                "Aucun n'est posé pour cette compagnie : le poser d'abord, dans Configuration › Mots de passe.",
+                concat!("Aucun n'est posé pour cette compagnie : le poser d'abord, dans ", droit::page!(MotsDePasse), "."),
             ));
             None
         }
@@ -694,7 +695,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
         if le_sien {
             dossiers.push(DossierDuRang { dit: format!("Sur ce poste : {}.", ctx.racine.display()), ou: OuEstLeDossier::Poste { chemin: ctx.racine.clone() }, ouvrir: "Ouvrir le dossier" });
         }
-        rangs.push(RangDeLEcran { bloc: None, titre: vu.nom.clone(), dit, pastille: Some(pastille), etat: None, montre: None, dossiers, gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None });
+        rangs.push(RangDeLEcran { bloc: None, titre: vu.nom.clone(), dit, pastille: Some(pastille), etat: None, montre: None, dossiers, gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
     }
     let phrase = socle::phrase!("Le Drive de {} : {} dossier(s). {}", compte, vus.len(), lu);
     Ok(DriveDit { phrase, ecran: EcranRendu { encarts, rangs, ..EcranRendu::vide() } })

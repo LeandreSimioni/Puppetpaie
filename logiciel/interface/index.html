@@ -63,6 +63,12 @@
      parce qu'un travail de fond invisible est un travail dont on ne sait pas
      s'il a lieu -- et parce que c'est ici qu'on apprend qu'un retour est
      arrive. -->
+<!-- LE RETOUR (`poserLeRetour`, js/rappels.js), à la place du bandeau tant qu'on n'est pas revenu. -->
+<div class="retour" id="retour" hidden>
+  <button type="button" class="secondaire" data-revenir></button>
+  <span class="retour-dit"></span>
+  <button type="button" class="retour-rester" data-rester>×</button>
+</div>
 <div class="veille" id="veille" data-place="Le bandeau" hidden>
   <span class="veille-texte" id="veille-texte"></span>
   <button class="lien" id="veille-maintenant">relever maintenant</button>
@@ -172,7 +178,7 @@
   <nav class="sous-onglets">
     <!-- DU PLUS GROS AU PLUS PETIT : l'employeur, ses
          salariés, ses spectacles, les métiers. -->
-    <button data-fiche="entreprise" data-place="Configuration › Employeur, Salariés, Spectacles" class="actif">Employeur</button>
+    <button data-fiche="entreprise" data-place="Configuration › Employeur" class="actif">Employeur</button>
     <button data-fiche="salarie" data-place="Configuration › Salariés">Salariés</button>
     <button data-fiche="spectacle" data-place="Configuration › Spectacles">Spectacles</button>
     <!-- LES PORTES QUI SUIVENT ONT UNE ROUTE (`data-route`) : celles que le groupe des réglages porte vont, dans cet ordre, dans la

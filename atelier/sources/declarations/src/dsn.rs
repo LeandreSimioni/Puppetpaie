@@ -1576,7 +1576,7 @@ pub fn affiliations(orgs: &Organismes, nat: &Nature, contributions: &[Contributi
             Some(p) => p,
             None => "Leurs références se lisent sur le certificat d'adhésion de l'assureur.",
         };
-        return Err(droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::Organismes).refus(
+        return Err(droit::fiche::CaseARemplir::page(droit::page::Page::Organismes).refus(
             socle::echec::Classe::CaseExigee,
             format!(
                 "Contrat {} : la DSN rattache chaque salarié à ses contrats de prévoyance et de santé (S21.G00.70.013), et ceux \
@@ -1705,12 +1705,12 @@ pub fn rattachements(p: &Paie, orgs: &Organismes, ent: &ChampsEntreprise, refs: 
                     bareme::AffiliationPrevoyance::AuPlusTardLe(j) => {
                         if *j > e.contrat().debut() {
                             return Err(socle::echec::cle(format!(
-                                "{} : la prevoyance de sa convention s'ouvre apres une anciennete DANS LA BRANCHE, et sa \
+                                concat!("{} : la prevoyance de sa convention s'ouvre apres une anciennete DANS LA BRANCHE, et sa \
 fiche ne date que son anciennete dans l'entreprise (« Dans la compagnie depuis ») : assez pour la cotisation, pas pour dire si \
 l'affiliation a commence avec le contrat (le {}) ou plus tard, au plus tard le {}. La DSN date le debut de \
 l'affiliation quand ce n'est pas celui du contrat (S21.G00.70.014, cahier technique p. 287) ; elle ne le devine pas.\n  \
-A dire sur sa fiche : Configuration › Salariés, bloc « Salarié au mois », « Dans la branche depuis » : la date de son entree dans la branche (s'il n'y \
-travaillait pas avant, sa date d'embauche chez nous). Rien n'est declare.",
+A dire sur sa fiche : ", droit::page!(Salaries), ", bloc « Salarié au mois », « Dans la branche depuis » : la date de son entree dans la branche (s'il n'y \
+travaillait pas avant, sa date d'embauche chez nous). Rien n'est declare."),
                                 qui_contrat(p),
                                 e.contrat().debut().jj_mm_aaaa(),
                                 j.jj_mm_aaaa()
@@ -5213,10 +5213,9 @@ n'est ecrit.",
                 })?;
                 let (code, organisme) = adhesions.get(reference).cloned().ok_or_else(|| {
                     refus!(
-                        "Salarie {} : le contrat se rattache a l'adhesion {} (S21.G00.70.013), que la declaration ne declare \
+                        concat!("Salarie {} : le contrat se rattache a l'adhesion {} (S21.G00.70.013), que la declaration ne declare \
 pas en bloc S21.G00.15. Le code d'affectation (S21.G00.55.003) doit etre un contrat declare en bloc 15 (norme p. 260, \
-CCH-11) : il ne se devine pas. Ce contrat doit figurer, avec sa référence, dans Configuration › Organismes et \
-contrats ouvert sur le mois déclaré. Rien n'est écrit.",
+CCH-11) : il ne se devine pas. Ce contrat doit figurer, avec sa référence, dans ", droit::page!(Organismes), " ouvert sur le mois déclaré. Rien n'est écrit."),
                         nom, reference
                     )
                 })?;
@@ -6848,10 +6847,9 @@ affiliation (S21.G00.78.005). Rien n'est écrit.",
     if let Some(c) = composants.iter().find(|c| !places_oc.iter().any(|(_, v)| v.siret == c.organisme)) {
         if !sans_individu {
             return Err(refus!(
-                "Des cotisations sont déclarées sous l'adhésion {} de l'organisme {} (S21.G00.15.002), et le logiciel ne \
+                concat!("Des cotisations sont déclarées sous l'adhésion {} de l'organisme {} (S21.G00.15.002), et le logiciel ne \
 sait pas payer cet organisme : la table livrée des versements n'en a aucun à {}, et le \
-bloc S21.G00.20 qui les paie ne se devine pas. Si ce code d'organisme a été saisi dans Configuration › Organismes et \
-contrats, le vérifier sur le certificat d'adhésion. Rien n'est écrit.",
+bloc S21.G00.20 qui les paie ne se devine pas. Si ce code d'organisme a été saisi dans ", droit::page!(Organismes), ", le vérifier sur le certificat d'adhésion. Rien n'est écrit."),
                 c.code, c.organisme, c.organisme
             ));
         }

@@ -329,6 +329,6 @@ async function dessinerImprevusDuSalarie(lecture) {
 /** Ce qui est parti d'un imprévu, et ce qui en reste dû : les morceaux que le moteur dit (`parti`), sur une ligne. */
 function ceQuiEnEstParti(i) {
   return i.parti.map((p) => p.discret
-    ? `<span class="discret">${echapper(p.phrase)}</span>`
-    : `${p.pastille ? `${pastilleDeLEtat(p.pastille)} ` : ""}${echapper(p.phrase)}`).join(" · ");
+    ? `<span class="discret">${enPhrase(p.phrase)}</span>`
+    : `${p.pastille ? `${pastilleDeLEtat(p.pastille)} ` : ""}${enPhrase(p.phrase)}`).join(" · ");
 }

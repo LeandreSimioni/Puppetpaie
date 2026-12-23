@@ -813,7 +813,7 @@ function peindreLesMontants(div) {
 /** CE QUE LE SALARIÉ DOIT D'UNE PAIE VERSÉE EN TROP (`trop_percu` de sa paie), un encart par chose que la route dit : sa
  *  phrase, le geste qui pose la ligne de la retenue (`retenir`), et ceux qui notent (`gestes`). */
 function tropPercuDuBloc(liste) {
-  return (liste || []).map((t) => `<div class="encart attention trop-percu">${echapper(t.phrase)} ${t.retenir ? boutonDeLigne("retenir-trop-percu", t.retenir) : ""}${boutonsDesGestes(t.gestes)}</div>`).join("");
+  return (liste || []).map((t) => `<div class="encart attention trop-percu">${enPhrase(t.phrase)} ${t.retenir ? boutonDeLigne("retenir-trop-percu", t.retenir) : ""}${boutonsDesGestes(t.gestes)}</div>`).join("");
 }
 
 function brancherLeTropPercu(div, cible, liste) {

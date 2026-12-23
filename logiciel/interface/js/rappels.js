@@ -39,25 +39,28 @@ function peindreDemarrage(conteneur) {
  *  curseur dedans). Les organismes ont leur onglet ; ce qui se dit sur la
  *  fiche d'un salarié ou d'un spectacle (`salarie`, `spectacle`, du moteur)
  *  ouvre sa fiche. `partie` : la case de sa structure qui manque, quand le
- *  moteur la nomme ; le curseur y va. */
-async function allerAuManque(champ, onglet, nom, cle, partie) {
-  if (!document.getElementById("voile").classList.contains("cachee")) {
-    if (!(await quitterLEcran(document.getElementById("boite")))) return;
-    fermerBoite();
-  }
+ *  moteur la nomme ; le curseur y va. `lien` : ce qu'on a cliqué pour partir ; le retour ramène là où il est
+ *  (`poserLeRetour`). */
+async function allerAuManque(champ, onglet, nom, cle, partie, lien) {
+  const voile = document.getElementById("voile"), boite = document.getElementById("boite");
+  const configurationCachee = document.getElementById("vue-configuration").classList.contains("cachee");
+  if (!(await quitterLEcran(configurationCachee ? document : boite))) return;
+  if (lien) prendreLeRetour(lien);
+  // Le message suivi par son lien a fait son travail.
+  if (lien && lien.closest("#message")) lien.closest("#message").classList.add("cachee");
+  if (!voile.classList.contains("cachee")) fermerBoite();
   // Déjà dans la configuration : on n'y retourne pas. Recliquer l'onglet
   // redessinait la fiche et, sur une fiche en cours de saisie, ouvrait « Vous
   // avez modifié cette fiche » — suivre un manque après l'autre sans
   // enregistrer entre deux ne doit rien demander.
-  if (document.getElementById("vue-configuration").classList.contains("cachee")) {
-    document.querySelector('.onglets button[data-vue="configuration"]').click();
-  }
+  if (configurationCachee) document.querySelector('.onglets button[data-vue="configuration"]').click();
   const fiche = nom || onglet || "entreprise";
   if (nom) await ouvrirFicheImportee(nom, cle);
   else {
     const sous = document.querySelector(`.sous-onglets button[data-fiche="${fiche}"]`);
     if (sous && !sous.classList.contains("actif")) sous.click();
   }
+  poserLeRetour(null);
   if (!champ) return;
   const trouver = () => document.querySelector(`#config-formulaire .case[data-cle="${CSS.escape(champ)}"]`);
   // La fiche arrive par sa route (`fiche`), aussi longue qu'elle soit à répondre : on attend que la case soit posée.
@@ -70,16 +73,117 @@ async function allerAuManque(champ, onglet, nom, cle, partie) {
   const dans = partie ? caseDuManque.querySelector(`[data-partie="${CSS.escape(partie)}"]`) : null;
   const x = (dans || caseDuManque).querySelector("[data-case]");
   const c = (x && zoneDeLaCase(x)) || caseDuManque;
-  const tiroir = c.closest("details");
-  if (tiroir) tiroir.open = true;
-  c.scrollIntoView({ block: "center" });
-  c.focus({ preventScroll: true });
+  const libelle = caseDuManque.querySelector(".case-libelle");
+  poserLeRetour(libelle && libelle.firstChild && libelle.firstChild.textContent.trim());
+  // Une case peut être dans un tiroir d'un tiroir : tous s'ouvrent.
+  for (let d = c.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
+  // Une case étalée dans la grille de sa fiche n'a pas de cadre à elle : son premier champ qui se voit.
+  const vise = c.getClientRects().length ? c : [...caseDuManque.querySelectorAll("input, select, textarea, button")].find((x) => x.getClientRects().length) || c;
+  vise.scrollIntoView({ block: "center" });
+  vise.focus({ preventScroll: true });
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-manque-onglet]");
   if (!b) return;
   e.preventDefault();
-  allerAuManque(b.dataset.manqueChamp, b.dataset.manqueOnglet, b.dataset.manqueFiche, b.dataset.manqueCle, b.dataset.manquePartie);
+  allerAuManque(b.dataset.manqueChamp, b.dataset.manqueOnglet, b.dataset.manqueFiche, b.dataset.manqueCle, b.dataset.manquePartie, b);
+});
+
+/* LE RETOUR : parti par un lien remplir une case ailleurs, on revient d'un clic là d'où l'on vient, tel qu'on l'a laissé
+ * (l'onglet, la fiche, la boîte ouverte et ce qu'on y avait saisi, l'endroit de la page). La barre prend la place du bandeau
+ * tant qu'on n'est pas revenu ; la croix la referme et laisse où l'on est, comme un clic sur un onglet. Un lien suivi depuis
+ * la page où l'on est arrivé garde le premier départ. `{ nom, vue, fiche, cle, defile, boite, ecrit }`, ou `null`. */
+let RETOUR = null;
+
+function prendreLeRetour(lien) {
+  const voile = document.getElementById("voile");
+  const enBoite = !voile.classList.contains("cachee");
+  if (RETOUR && !enBoite && lien.closest("main")) return;
+  lacherLeRetour();
+  const onglet = document.querySelector(".onglets button.actif");
+  const vue = onglet.dataset.vue;
+  RETOUR = {
+    nom: nomDuDepart(lien, enBoite, onglet), vue, ecrit: false, boite: null, defile: document.querySelector("main").scrollTop,
+    fiche: vue === "configuration" ? FICHE_ACTIVE : null, cle: vue === "configuration" ? CLE_ACTIVE : null,
+  };
+  if (enBoite) {
+    RETOUR.boite = mettreDeCote();
+    voile.classList.add("cachee");
+  }
+}
+
+/** Le nom de là d'où l'on part : l'écran nommé où est le lien, sinon la boîte ; la carte, sinon son mois ; sinon l'onglet. */
+function nomDuDepart(lien, enBoite, onglet) {
+  const ecran = lien.closest("[data-nom-ecran]");
+  if (ecran) return ecran.dataset.nomEcran;
+  const titre = enBoite && document.querySelector("#boite h3");
+  if (titre) return titre.textContent.trim();
+  if (onglet.dataset.vue === "paie") {
+    const carte = lien.closest(".engagement");
+    const nom = carte && carte.querySelector(".carte-nom");
+    return (nom || document.getElementById("mois-nom")).textContent.trim();
+  }
+  const sous = onglet.dataset.vue === "configuration" && document.querySelector(".sous-onglets button[data-fiche].actif");
+  return (sous || onglet).textContent.trim();
+}
+
+/** Dessiner la barre : le bouton qui revient, ce qu'on est venu remplir (`case`, ou rien), puis « Enregistré ». */
+function poserLeRetour(laCase) {
+  const barre = document.getElementById("retour");
+  barre.hidden = !RETOUR;
+  if (!RETOUR) return;
+  barre.classList.toggle("fait", RETOUR.ecrit);
+  barre.querySelector("[data-revenir]").innerHTML = `‹ <span class="retour-mot">${echapper(motDe("revenir_a"))} </span>« ${echapper(RETOUR.nom)} »`;
+  barre.querySelector(".retour-dit").innerHTML = RETOUR.ecrit ? `<b>${echapper(motDe("enregistre"))}</b>`
+    : laCase ? `<span class="retour-mot">${echapper(motDe("a_remplir_ici"))} </span><b>${echapper(laCase)}</b>` : "";
+  const croix = barre.querySelector("[data-rester]");
+  croix.title = motDe("rester_ici");
+  croix.setAttribute("aria-label", motDe("rester_ici"));
+}
+
+/** Une route de la Configuration a écrit : la barre le dit. */
+function direEnregistreAuRetour(route) {
+  if (!RETOUR || !CATALOGUE[route] || !nomsDesPages().has(CATALOGUE[route].ecran)) return;
+  RETOUR.ecrit = true;
+  poserLeRetour(null);
+}
+
+/** Rester où l'on est : la boîte mise de côté se referme pour de bon, avec celles qu'elle recouvrait. */
+function lacherLeRetour() {
+  const r = RETOUR;
+  RETOUR = null;
+  poserLeRetour(null);
+  if (!r || !r.boite) return;
+  r.boite();
+  while (!document.getElementById("voile").classList.contains("cachee")) fermerBoite();
+}
+
+async function revenir() {
+  if (!RETOUR || !(await quitterLEcran())) return;
+  const r = RETOUR;
+  RETOUR = null;
+  poserLeRetour(null);
+  if (r.vue !== "configuration") {
+    document.querySelector(`.onglets button[data-vue="${r.vue}"]`).click();
+    await attendre(() => !document.getElementById(`vue-${r.vue}`).classList.contains("cachee"), 5000);
+  } else if (["entreprise", "salarie", "spectacle"].includes(r.fiche)) await ouvrirFicheImportee(r.fiche, r.cle);
+  else document.querySelector(`.sous-onglets button[data-fiche="${r.fiche}"]`).click();
+  if (r.boite) {
+    r.boite();
+    // Ce qu'on vient de remplir a pu changer ce que la boîte disait : elle se relit.
+    const ecran = document.querySelector("#boite [data-ecran]");
+    if (r.ecrit && ecran && ecran.relire) ecran.relire();
+  }
+  const page = document.querySelector("main");
+  await attendre(() => page.scrollHeight >= r.defile + page.clientHeight, 3000);
+  page.scrollTop = r.defile;
+}
+document.querySelector("#retour [data-revenir]").onclick = revenir;
+document.querySelector("#retour [data-rester]").onclick = lacherLeRetour;
+// Un onglet cliqué à la main : on est parti ailleurs, il n'y a plus où revenir (`isTrusted` : un clic du logiciel n'en est
+// pas un).
+document.addEventListener("click", (e) => {
+  if (RETOUR && e.isTrusted && e.target.closest && e.target.closest(".onglets button, .sous-onglets button[data-fiche]")) lacherLeRetour();
 });
 
 /* L'ÉTAPE D'UN RANG MÈNE AILLEURS (le geste d'un rappel : « Vérifier et envoyer ») : tout écran qui porte une saisie non

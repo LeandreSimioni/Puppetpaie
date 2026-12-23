@@ -122,7 +122,7 @@ function refusDe(e) {
 }
 function htmlDuRefus(e) {
   const r = refusDe(e);
-  return echapper(r.phrase) + htmlDeLaCaseARemplir(r.a_part ? r.a_part.remplir : null) + htmlDeLaDemande(r.a_part ? r.a_part.redire : null)
+  return enPhrase(r.phrase) + htmlDeLaCaseARemplir(r.a_part ? r.a_part.remplir : null) + htmlDeLaDemande(r.a_part ? r.a_part.redire : null)
     + htmlDuRelire(r.a_part ? r.a_part.relire : null);
 }
 
@@ -144,16 +144,19 @@ function htmlDeLaDemande(g) {
 }
 
 /** LA CASE À REMPLIR qu'un manque nomme (`remplir`, du moteur : où elle vit, sa case, la case de sa structure qui
- *  manque, l'endroit en mots et le libellé du lien) : l'endroit, puis le lien qui ouvre la fiche ou la page sur la case
- *  (`allerAuManque`, `js/rappels.js`). Sous la phrase d'un refus (`htmlDuRefus`) comme sous « À compléter » sur la
- *  carte. */
+ *  manque, et l'endroit en mots) : l'endroit, en lien, qui ouvre la fiche ou la page sur la case (`allerAuManque`,
+ *  `js/rappels.js`). Sous la phrase d'un refus (`htmlDuRefus`), sous « À compléter » sur la carte, dans un rang. Sur la
+ *  page même, il ne redit pas son nom ; et sans case, il n'y a nulle part où aller. */
 function htmlDeLaCaseARemplir(r) {
   if (!r) return "";
+  const ici = pageOuverte();
+  const sur_place = r.endroit === ici ? "" : ici && r.endroit.startsWith(`${ici} › `) ? r.endroit.slice(ici.length + 3) : r.endroit;
+  if (!sur_place) return "";
   const cle = r.ou.cle ? ` data-manque-fiche="${echapper(r.ou.fiche)}" data-manque-cle="${echapper(r.ou.cle)}"` : "";
   const champ = r.case ? ` data-manque-champ="${echapper(r.case)}"` : "";
   const partie = r.dans ? ` data-manque-partie="${echapper(r.dans)}"` : "";
-  return `<span class="discret case-a-remplir">${echapper(r.endroit)} <button type="button" class="lien"${champ}${partie}
-    data-manque-onglet="${echapper(r.ou.fiche)}"${cle}>${echapper(r.aller)}</button></span>`;
+  return `<span class="case-a-remplir"><a href="#" class="lien"${champ}${partie}
+    data-manque-onglet="${echapper(r.ou.fiche)}"${cle}>${echapper(sur_place)}</a></span>`;
 }
 
 /** Un libellé tel qu'on le cherche : sans accents ni majuscules. */
@@ -1179,7 +1182,7 @@ function porteDeLAide(aide, cle, chiffre) {
  *  demande, la phrase de ce qui la chiffre quand elle en a (`chiffre`), sa référence et ses textes à lire. */
 function aideSousLaCase(titre, aide, cle, chiffre) {
   return `<div class="aide-case" data-aide="${echapper(cle)}" hidden><b>${echapper(titre)}</b><div>${
-    echapper(aide.aide)}</div>${chiffre ? `<div class="aide-chiffre"></div>` : ""}<div>${echapper(aide.reference)} ${textesALire(aide.lire)}</div></div>`;
+    echapper(aide.aide)}</div>${chiffre ? `<div class="aide-chiffre"></div>` : ""}<div>${enPhrase(aide.reference)} ${textesALire(aide.lire)}</div></div>`;
 }
 
 /** CE QUI CHIFFRE UNE AIDE (`porteDeLAide`) : sa route, appelée avec la carte et la ligne (`contexteDuVise`), dit sa
@@ -1650,7 +1653,7 @@ document.addEventListener("change", (ev) => {
 });
 
 /** Ce que le moteur dit sous une case (`dit`), une ligne chacune, puis les pages qu'elle fait lire (`lire`), en liens. */
-const ditsDe = (c) => (c.dit || []).map((l) => `<small class="case-dit">${echapper(l)}</small>`).join("")
+const ditsDe = (c) => (c.dit || []).map((l) => `<small class="case-dit">${enPhrase(l)}</small>`).join("")
   + (c.lire ? `<small class="case-dit">${textesALire(c.lire)}</small>` : "");
 
 /** Une case d'une chose qui existe (une fiche, la boîte qui modifie) : un oui-non y montre comme un pré-rempli sa valeur
@@ -1697,7 +1700,7 @@ function fautesDesCases(cible, cases) {
     x.classList.toggle("suspect", !!a && a.gravite === "avertissement");
     const avant = bloc.querySelector(":scope > .anomalie");
     if (avant) avant.remove();
-    if (a) bloc.insertAdjacentHTML("beforeend", `<small class="anomalie ${echapper(a.gravite)}">${echapper(a.message)}</small>`);
+    if (a) bloc.insertAdjacentHTML("beforeend", `<small class="anomalie ${echapper(a.gravite)}">${enPhrase(a.message)}</small>`);
     const tiroir = a && a.gravite === "erreur" ? bloc.closest("details") : null;
     if (tiroir) tiroir.open = true;
   });
@@ -1883,7 +1886,7 @@ const casesOuvertes = (g, valeurs, o) =>
  *  `casesDesChamps`. Quand un choix du geste ouvre des cases, elles sont dans un bloc qui se redessine quand ce choix
  *  change (`data-ouvre-geste`). */
 function casesDuGeste(g, o = {}) {
-  const phrases = g.phrases.map((p) => `<p class="note">${echapper(p)}</p>`).join("");
+  const phrases = g.phrases.map((p) => `<p class="note">${enPhrase(p)}</p>`).join("");
   const cases = casesOuvertes(g, g.valeurs, o);
   if (!clesQuiOuvrent(g).length) return `${phrases}
     ${cases}`;
@@ -1931,7 +1934,7 @@ function montrerLApercu(bloc, g, cible) {
       return;
     }
     if (n !== numero) return;
-    cible.innerHTML = `${phrasesDe(r).map((p) => `<p class="note">${echapper(p)}</p>`).join("")}${r.image && r.media
+    cible.innerHTML = `${phrasesDe(r).map((p) => `<p class="note">${enPhrase(p)}</p>`).join("")}${r.image && r.media
       ? `<img src="data:${echapper(r.media)};base64,${echapper(r.image)}" alt="">` : ""}`;
     const img = cible.querySelector("img");
     if (img) img.onclick = () => montrerEnGrand(img.src, img.alt);
@@ -2188,7 +2191,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
   const rendre = entete.pardessus ? mettreDeCote() : null;
   ouvrirBoite(`
     <h3>${echapper(g.libelle)}${entete.titre ? ` — ${echapper(entete.titre)}` : ""}</h3>
-    ${entete.dit ? `<p class="discret">${echapper(entete.dit)}</p>` : ""}
+    ${entete.dit ? `<p class="discret">${enPhrase(entete.dit)}</p>` : ""}
     ${question ? `<p>${echapper(question)}</p>` : ""}
     <div id="geste-cases">${casesDuGeste(g, { modifie: entete.modifie })}</div>
     ${g.apercu ? `<div id="geste-apercu" class="geste-apercu"></div>` : ""}
@@ -2428,8 +2431,8 @@ function brancherLeFichier(bloc, f) {
  *  (`encarts`), et ses deux gestes. */
 function proposerLeFichier(f) {
   ouvrirBoite(`<h3>${echapper(f.titre)}</h3>
-    <p>${echapper(f.dit)}</p>
-    ${(f.avec || []).map((a) => `<p>${echapper(a.dit)}</p>`).join("")}
+    <p>${enPhrase(f.dit)}</p>
+    ${(f.avec || []).map((a) => `<p>${enPhrase(a.dit)}</p>`).join("")}
     ${(f.a_savoir || []).map((a) => `<div class="encart info">${echapper(a)}</div>`).join("")}
     ${encarts(f.encarts || [])}
     <div class="actions">${gestesDuFichier(f)}</div>`);
@@ -2940,6 +2943,8 @@ async function poserLaQuestionDuRang(q) {
 }
 
 function poserLEcranRendu(cible, r, relire) {
+  // Son nom, quand il en a un : le retour le dit à qui en est parti par un lien (`poserLeRetour`, `js/rappels.js`).
+  if (r.titre) cible.dataset.nomEcran = r.titre;
   // Ce qui se pose dépasse les lectures de l'écran parties avant (`dessinerLEcranRendu`).
   cible.lectureDemandee = (cible.lectureDemandee || 0) + 1;
   // Un écran où l'on est arrivé par « Avancé » (sa route est avancée, `dessinerLEcranRendu`) montre tous ses gestes.
@@ -2966,7 +2971,7 @@ function poserLEcranRendu(cible, r, relire) {
   const cochables = rangs.some((g) => g.coche);
   // Un dépliant qui dit son rang (`sous`) se lit sous lui ; les autres, après l'écran.
   const unDepliant = (d) => `<details class="relire"><summary>${echapper(d.titre)}</summary>${d.lignes.map((l) =>
-    `<div class="depliant-ligne">${l.titre ? `<b>${echapper(l.titre)}</b>` : ""}${l.dit.map((x) => `<div>${echapper(x)}</div>`).join("")}</div>`).join("")}</details>`;
+    `<div class="depliant-ligne">${l.titre ? `<b>${echapper(l.titre)}</b>` : ""}${l.dit.map((x) => `<div>${enPhrase(x)}</div>`).join("")}</div>`).join("")}</details>`;
   const replisSous = (i) => (r.replis || []).filter((d) => d.sous === i).map(unDepliant).join("");
   const unRang = (g, i) => `${titreDuBloc(g, i)}
       ${g.deplie ? `<details class="rang-deplie" data-lecture="${echapper(lectureDuRang(g.deplie))}">` : ""}<${g.deplie ? "summary" : "div"} class="rang${images ? " rang-image" : ""}" data-rang="${i}"${g.ouvre ? " data-ouvre" : ""}>
@@ -2978,7 +2983,7 @@ function poserLEcranRendu(cible, r, relire) {
             ? `<a class="lien" href="${echapper(d.adresse)}" target="_blank" rel="noopener">${echapper(d.ouvrir)}</a>`
             : fenetreDuPoste() ? `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>`
             : d.telecharger_a ? `<button class="lien" data-telecharger-dossier="${j}">${echapper(d.telecharger)}</button>` : ""}</span>`).join("")}
-          ${g.dit.map((l) => `<div class="discret">${echapper(l)}</div>`).join("")}
+          ${g.dit.map((l) => `<div class="discret">${enPhrase(l)}</div>`).join("")}${htmlDeLaCaseARemplir(g.remplir)}
           ${ouvreAussi(g)}${htmlDeLaDemande(g.redire)}
           <div>${pastilleDeLEtat(g.pastille)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
           ${casesDesGestes(g.gestes)}

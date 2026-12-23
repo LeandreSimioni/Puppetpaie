@@ -2705,9 +2705,9 @@ pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, mut o: Objet, saisie: &Carte,
         if let Some((depuis, nature)) = o.au_mois_depuis()? {
             if !ctx.emploie_des_permanents_pendant(&socle::date::Periode::du_jour(depuis)) {
                 return Err(socle::refus!(
-                    "{} : à partir du {}, ce contrat deviendrait un contrat payé au mois ({}), et la compagnie ne dit pas \
+                    concat!("{} : à partir du {}, ce contrat deviendrait un contrat payé au mois ({}), et la compagnie ne dit pas \
                      qu'elle emploie des salariés au mois ce jour-là. À faire : cocher « La compagnie emploie aussi des \
-                     salariés au mois » dans Configuration › Employeur, à cette date ; sinon garder sa nature. Rien n'est écrit.",
+                     salariés au mois » dans ", droit::page!(Employeur), ", à cette date ; sinon garder sa nature. Rien n'est écrit."),
                     crate::salarie_nomme(ctx, o.carte().salarie.as_ref()),
                     depuis.jj_mm_aaaa(),
                     nature.libelle

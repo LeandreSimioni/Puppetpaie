@@ -110,7 +110,7 @@ pub struct RubriquesSousLaBarre {
     metiers: Vec<(droit::emplois::CodeEmploi, Vec<CodeDeRubrique>)>,
 }
 
-const QUOI_SOUS_LA_BARRE: &str = "Les rubriques que cette compagnie a décochées dans Configuration › Rubriques, « Proposées en tête de liste » : `tous`, pour tous les salariés ; `metiers`, pour un métier. Elles passent sous la barre de la liste d'une ligne de paie, et y restent ; aucun calcul ne change.";
+const QUOI_SOUS_LA_BARRE: &str = concat!("Les rubriques que cette compagnie a décochées dans ", droit::page!(Rubriques), ", « Proposées en tête de liste » : `tous`, pour tous les salariés ; `metiers`, pour un métier. Elles passent sous la barre de la liste d'une ligne de paie, et y restent ; aucun calcul ne change.");
 
 /// Les rubriques que la compagnie passe sous la barre, sous sa racine.
 pub const RUBRIQUES_SOUS_LA_BARRE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/rubriques-sous-la-barre.json");
@@ -128,7 +128,7 @@ impl RubriquesSousLaBarre {
         if !disque::fichiers::existe_lu(&p)? {
             return Ok(RubriquesSousLaBarre::aucune());
         }
-        disque::forme::lire_fichier(&p, "Les rubriques décochées par la compagnie ne se lisent pas : effacez leur fichier, puis décochez-les de nouveau dans Configuration › Rubriques.")
+        disque::forme::lire_fichier(&p, concat!("Les rubriques décochées par la compagnie ne se lisent pas : effacez leur fichier, puis décochez-les de nouveau dans ", droit::page!(Rubriques), "."))
             .map_err(|m| m.reclasser(socle::echec::Classe::Illisible))
     }
 

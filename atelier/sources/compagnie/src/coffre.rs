@@ -1015,11 +1015,11 @@ impl Coffre {
     fn refus_de_format(&self, detail: String) -> Echec {
         let a_part = Lieu { chemin: Some(affiche(&self.chemin())), detail: Some(detail), ..Lieu::default() };
         Echec { a_part: Some(a_part.into()), ..refus(
-            "Le coffre des mots de passe n'est pas au format de cette version : il est plus ancien, ou abîmé, et ne se \
+            concat!("Le coffre des mots de passe n'est pas au format de cette version : il est plus ancien, ou abîmé, et ne se \
              convertit pas. Supprimer ce fichier, avec le jeton Google et la clé de signature, fermés de la même façon ; \
-             puis, dans Configuration › Mots de passe, reposer le mot de passe du logiciel, ceux de net-entreprises, de \
+             puis, dans ", droit::page!(MotsDePasse), ", reposer le mot de passe du logiciel, ceux de net-entreprises, de \
              l'Urssaf et de la boîte courriel, et relier le compte Google. Si ce poste publie les mises à jour, refaire \
-             sa clé de signature.",
+             sa clé de signature."),
         ) }
     }
 
@@ -1162,13 +1162,13 @@ impl Coffre {
         let fiche = service_connu(service)?;
         let motdepasse = motdepasse.devoiler();
         if strip(motdepasse).is_empty() {
-            return Err(refus("Le mot de passe est vide : rien n'a été posé. Le saisir dans Configuration › Mots de passe."));
+            return Err(refus(concat!("Le mot de passe est vide : rien n'a été posé. Le saisir dans ", droit::page!(MotsDePasse), ".")));
         }
         let longueur = motdepasse.chars().count();
         if longueur < LONGUEUR_MINIMALE {
             return Err(refus(format!(
-                "Le mot de passe « {} » n'a que {} caractère{} : c'est trop court pour un compte d'organisme. Rien n'a été \
-                 posé. Le saisir de nouveau, en entier, dans Configuration › Mots de passe.",
+                concat!("Le mot de passe « {} » n'a que {} caractère{} : c'est trop court pour un compte d'organisme. Rien n'a été \
+                 posé. Le saisir de nouveau, en entier, dans ", droit::page!(MotsDePasse), "."),
                 fiche.libelle,
                 longueur,
                 if longueur > 1 { "s" } else { "" }

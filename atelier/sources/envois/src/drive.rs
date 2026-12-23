@@ -424,8 +424,8 @@ impl RaisonDeGoogle {
     pub fn phrase(self) -> Option<&'static str> {
         Some(match self {
             RaisonDeGoogle::JetonRefuse | RaisonDeGoogle::FichierRefuse | RaisonDeGoogle::LimiteDeDebit => return None,
-            RaisonDeGoogle::AutorisationPerdue => "Autorisation Google perdue ou expirée : le plus souvent, l'écran de consentement est resté en mode « Test », ou Google a révoqué le jeton au bout de 7 jours. Le passer « En production » dans la console, puis lier de nouveau le Drive (Configuration › Mots de passe).",
-            RaisonDeGoogle::PermissionManquante => "Permission refusée : l'autorisation en cours ne couvre pas cette action. Lier de nouveau le Drive (Configuration › Mots de passe) pour redemander les permissions.",
+            RaisonDeGoogle::AutorisationPerdue => concat!("Autorisation Google perdue ou expirée : le plus souvent, l'écran de consentement est resté en mode « Test », ou Google a révoqué le jeton au bout de 7 jours. Le passer « En production » dans la console, puis lier de nouveau le Drive (", droit::page!(MotsDePasse), ")."),
+            RaisonDeGoogle::PermissionManquante => concat!("Permission refusée : l'autorisation en cours ne couvre pas cette action. Lier de nouveau le Drive (", droit::page!(MotsDePasse), ") pour redemander les permissions."),
             // Le remede : « Manage your storage in Drive, Gmail & Google Photos », « Buy more Google storage » (l. 979-985).
             RaisonDeGoogle::DrivePlein => "Le Drive du compte Google lié est plein : Google refuse d'y écrire. Faire de la place (Drive, Gmail, Google Photos) ou prendre plus d'espace chez Google ; la sauvegarde ne repart qu'ensuite.",
         })

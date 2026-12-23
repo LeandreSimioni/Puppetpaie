@@ -134,7 +134,7 @@ async function boiteDpae(action) {
   ouvrirBoite(`
     <h3>${echapper(r.titre)}</h3>
     ${moisEnGros(mois)}
-    <p class="note">${echapper(r.note)}</p>
+    <p class="note">${enPhrase(r.note)}</p>
     <div class="liste-choix">
       ${lignes.map((l, i) => {
         const c = l.choix;

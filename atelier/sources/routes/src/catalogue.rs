@@ -4,6 +4,7 @@
 //! routes ; le catalogue est leur documentation, tiree du code : celles d'une compagnie et celles de l'installation
 //! (`accueil`). Les routes de l'atelier (l'horloge du banc, la route d'essai qui tombe) n'y sont pas.
 
+use droit::page::Page;
 use engagement::carte::{CarteValide, Exige, NatureDecrite};
 use socle::echec::{Classe, R};
 
@@ -346,20 +347,8 @@ impl Acte {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Place {
     Paie,
-    Fiches,
-    /// Configuration › Salariés : la liste que la route rend (`ouverture::liste_des_fiches`).
-    Salaries,
-    /// Configuration › Spectacles : la liste que la route rend.
-    Spectacles,
-    Metiers,
-    Rubriques,
-    PlanComptable,
-    Organismes,
-    ModelesContrat,
-    Identite,
-    Coffre,
-    Drive,
-    Import,
+    /// Une page de la Configuration.
+    Configuration(Page),
     Historique,
     Exports,
     Signaler,
@@ -377,18 +366,7 @@ impl Place {
     pub fn nom(self) -> &'static str {
         match self {
             Place::Paie => "Engagements",
-            Place::Fiches => "Configuration › Employeur, Salariés, Spectacles",
-            Place::Salaries => "Configuration › Salariés",
-            Place::Spectacles => "Configuration › Spectacles",
-            Place::Metiers => "Configuration › Métiers",
-            Place::Rubriques => "Configuration › Rubriques",
-            Place::PlanComptable => "Configuration › Plan comptable",
-            Place::Organismes => "Configuration › Organismes et contrats",
-            Place::ModelesContrat => "Configuration › Modèles de contrat",
-            Place::Identite => "Configuration › Signature & tampon",
-            Place::Coffre => "Configuration › Mots de passe",
-            Place::Drive => "Configuration › Le Drive",
-            Place::Import => "Configuration › Reprendre l'historique",
+            Place::Configuration(p) => p.nom(),
             Place::Historique => "Historique",
             Place::Exports => "Exports",
             Place::Signaler => "Un problème, une idée ?",

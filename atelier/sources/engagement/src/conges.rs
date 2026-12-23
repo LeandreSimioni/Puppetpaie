@@ -1720,10 +1720,9 @@ fn avertir_feries(ctx: &Contexte, e: &Carte, presence: &Periode) -> R<Vec<Avis>>
     let restants: socle::feries::Jours = tous.iter().filter(|(j, _)| !chomes.iter().any(|(c, _)| c == j)).cloned().collect();
     if !restants.is_empty() && dits.is_none() {
         out.push(avertir(format!(
-            "{} : {} est ferie, et il a ete compte comme un jour travaille : \
+            concat!("{} : {} est ferie, et il a ete compte comme un jour travaille : \
              la fiche Employeur ne dit pas quels jours feries la compagnie \
-             chome. A regler une fois pour toutes : Configuration › \
-             Employeur, « Jours feries chomes ».",
+             chome. A regler une fois pour toutes : ", droit::page!(Employeur), ", « Jours feries chomes »."),
             qui,
             liste(&restants).iter().map(|(j, n)| format!("{} ({})", n, j)).collect::<Vec<_>>().join(", ")
         )));
