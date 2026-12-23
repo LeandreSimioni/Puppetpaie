@@ -719,6 +719,8 @@ table.tableau td.fichier .blanc { color: var(--discret); opacity: 0.4; }
 .conseil-pourquoi summary { display: inline; cursor: pointer; font-size: var(--t-detail); text-decoration: underline; }
 .conseil-pourquoi summary::-webkit-details-marker { display: none; }
 .conseil-pourquoi[open] summary { display: block; margin-bottom: 3px; }
+/* Deux gestes en lien dans la même phrase : un vrai blanc entre eux, sinon ils se lisent comme un seul. */
+.encart button.lien + button.lien { margin-left: calc(var(--pas) * 2); }
 .encart b { display: block; margin-bottom: 3px; }
 .encart .anomalie b { display: inline; margin: 0; }
 /* L'AVENANT : l'ancien texte du contrat et le nouveau, cites. */
