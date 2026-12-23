@@ -2808,7 +2808,7 @@ function brancherLesTuiles(cible, tuiles, ensuite, ouvrirACote) {
   cible.querySelectorAll("[data-tuile]").forEach((b) => {
     const t = tuiles[+b.dataset.tuile];
     const entete = { titre: t.titre, quitter: cible, avance: cible.quandAvance };
-    rendreOuvrable(b, () => (t.clic.geste ? faireLeGeste(t.clic.geste, entete, ensuite, null) : ouvrirACote(t.clic.ouvre)), t.titre);
+    rendreOuvrable(b, () => (t.clic.geste ? faireLeGeste(t.clic.geste, entete, ensuite, null) : ouvrirACote(t.clic.ouvre)));
     brancherLesGestes(b, t.gestes || [], entete, ensuite);
     // Un logo que la fenêtre ne sert pas (un fichier illisible) laisse l'initiale.
     b.querySelectorAll(".medaillon img").forEach((img) => img.addEventListener("error", () => { img.outerHTML = `<span class="initiale">${echapper(t.tete.compagnie.initiale)}</span>`; }));

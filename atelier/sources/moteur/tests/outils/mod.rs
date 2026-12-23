@@ -103,7 +103,7 @@ pub fn paie_calculee(racine: &Path, mois: &str, salarie: &str, jour: &str) -> Va
     let vue = engagement::vue_requise(&ctx.lu, le_mois(mois)).unwrap();
     let compagnie = engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let s = engagement::pour_l_ecran(&ctx, &compagnie, &vue, &[]).unwrap();
-    s.paies.iter().map(|p| p.canon().unwrap()).find(|p| p["salarie"]["cle"] == salarie).expect("la paie de la carte")
+    s.paies.iter().map(|p| socle::ecriture::en_valeur(&p.canon().unwrap())).find(|p| p["salarie"]["cle"] == salarie).expect("la paie de la carte")
 }
 
 /// La ligne de rubrique `code` d'une paie (`paie_calculee`, `paie_ecrite`).

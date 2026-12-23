@@ -20,7 +20,9 @@ function bandeauEtats(ligne, gestes = true, pieces = false) {
   return `<div class="etats-actes">` + ligne.carres.map((c, i) => {
     const clic = gestes && !!c.action;
     const classe = c.coupee ? "en-attente" : c.couleur;
-    const titre = `title="${echapper(c.phrase + (clic ? " — " + (c.action.libelle || c.action.ouvrir) : ""))}"`;
+    // L'infobulle ne redit pas ce que le carré écrit déjà.
+    const bulle = [c.phrase === c.nom ? "" : c.phrase, clic ? c.action.libelle || c.action.ouvrir : ""].filter(Boolean).join(" — ");
+    const titre = bulle ? `title="${echapper(bulle)}"` : "";
     const geste = `data-carre="${i}" tabindex="0" role="button"`;
     if (pieces && c.lien) {
       const reste = c.reste ? ` <span class="reste${clic ? " cliquable" : ""}"${clic ? ` ${geste}` : ""}>${echapper(c.reste)}</span>` : "";

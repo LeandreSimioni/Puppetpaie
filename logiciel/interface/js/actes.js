@@ -63,7 +63,6 @@ function dessinerCase(et, k, g, colonnes, neuves, gestes) {
   const cote = g.colonnes[0] !== colonnes[0];
   const neuf = g.colonnes.some((c) => neuves.has(c));
   const ech = g.echeance && g.echeance.court;
-  const titre = [g.phrase || et.nom, et.phrase].filter(Boolean).join(" — ");
   let bouton = "";
   if (g.action) {
     gestes.push(g.action);
@@ -80,7 +79,7 @@ function dessinerCase(et, k, g, colonnes, neuves, gestes) {
         <span class="ligne1"><b>${echapper(et.nom)}</b></span>${fini && !g.quoi ? "" : quoi}${limite}
       </span>`;
   return `<div class="kase ${classe}${cote ? " cote" : ""}${neuf ? " neuf" : ""}${bouton ? " cliquable" : ""}"
-      data-k="${k}" style="grid-column:${de} / ${a}" title="${echapper(titre)}" ${bouton}>${corps}</div>`;
+      data-k="${k}" style="grid-column:${de} / ${a}"${et.phrase ? ` title="${echapper(et.phrase)}"` : ""} ${bouton}>${corps}</div>`;
 }
 
 /* -------------------------------------------- le panneau des quatre étapes */
