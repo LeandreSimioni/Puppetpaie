@@ -3117,7 +3117,6 @@ name = "puppetpaie"
 version = "0.1.0"
 dependencies = [
  "compagnie",
- "fabrique-pdf",
  "moteur",
  "routes",
  "socle",

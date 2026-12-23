@@ -351,7 +351,7 @@ L'espace Cargo `atelier/sources/` a une crate par partie ; chaque flèche descen
 | `atelier` | tout ce qui n'est pas le logiciel, dans le binaire du nuage `moteur-atelier` (la ligne de commande du moteur, plus la sienne) : le relevé des textes (`releve/` : LEGI, KALI, les missions de la DGFiP), les référentiels extraits (`extraire/`), les tables Unicode (`generer_tables`), la vérification avant commit, le guet, la veille des sources (`sources`), la fabrique des bulletins fictifs, les outils sur une compagnie (`commandes/outils/`), la redirection vers de faux serveurs, et les commandes `scenario` du banc | n'est jamais livré ; rien ne le prend, et il est hors de `default-members` (il allume la feature `atelier` de ce qu'il prend) |
 | `onglet` | la porte du moteur vers l'hôte JavaScript d'un onglet du navigateur (la démo) : un module WebAssembly (`cdylib`) de quatre exports qui passent des octets (`onglet_entree`, `onglet_demarrer`, `onglet_traiter`, `onglet_sortie`) ; la logique est dans `moteur::interface::onglet` | ne décide rien, ne lit rien de ce qu'il passe ; hors de `default-members`, rien ne le prend, il ne se construit que pour le navigateur |
 
-À part : `fenetre/` (la fenêtre Tauri, programme `puppetpaie`, qui ne fait qu'afficher la page).
+À part : `fenetre/` (la fenêtre Tauri, programme `puppetpaie`, qui affiche la page et porte la ligne de commande du moteur : sous Windows et sous Mac, c'est le seul programme).
 
 **Les cibles** : Windows (`x86_64-pc-windows-gnu`, ce que les compagnies reçoivent), Linux, macOS, et le navigateur
 (`wasm32-wasip1`), la démo de puppetpaie.fr : le même moteur, dans un onglet, sur ses seules fictives. Le navigateur est un système de
@@ -3203,8 +3203,8 @@ jour ». Une version **exigée** bloque tout dépôt réel tant qu'elle n'est pa
 (`windows`, `linux`, `mac` : les fichiers communs et les programmes de ce
 système) et une pour tous (`tout-systeme`). Dans `logiciel/`, les programmes de
 Windows sont à la racine (`puppetpaie.exe`, `WebView2Loader.dll`), ceux de Linux
-et de Mac dans `linux/` et `mac/` (`puppetpaie`, `moteur`), posés par le flux
-seulement (`maj::dossier_programmes_de`, `maj::systeme_du_fichier`).
+et de Mac dans `linux/` et `mac/` (`puppetpaie`, `moteur` ; sous Mac, `moteur` n'est qu'un lanceur de `puppetpaie`, qui
+porte toute la ligne de commande), posés par le flux seulement (`maj::dossier_programmes_de`, `maj::systeme_du_fichier`).
 `derniere.json` porte `version`, `notes`, `calcul`, `exigee`, et sous `archives`
 une entrée par système publié (`archive`, `sha256`, `signature` ; celle de tous
 dit en plus les systèmes qu'elle porte, `systemes`). « Publier » fabrique
@@ -3284,7 +3284,7 @@ dit.
 - `revenir` — `.avant/` reprend la place (`moteur maj --revenir`).
 - `publier` — par le flux « Publier » du dépôt public
   (`.github/workflows/publier.yml`), qui compile les systèmes choisis (le Mac
-  sur les Mac Apple et Intel de GitHub), attend l'approbation de Léandre, signe
+  sur un seul Mac Apple de GitHub, ou un Intel s'il n'en vient pas), attend l'approbation de Léandre, signe
   (`publication::publier::publier_depuis_l_environnement`) et pose leurs archives, celle de
   tous et celle des fictives, les archives d'installation, `derniere.json` et
   l'installeur dans une Release ; jamais republier un numéro.

@@ -1,7 +1,7 @@
 //! PuppetPaie : la fenetre. Le serveur de la fenetre (`moteur::interface`) tourne dans ce processus, et sa page
 //! s'affiche dans une fenetre Tauri (WebView2 sous Windows, WebKit sous Mac et Linux). Les routes du moteur tournent
-//! dans ce processus (`moteur::interface::api::route`). `puppetpaie route ...` et `puppetpaie routes ...` sont `moteur route` et
-//! `moteur routes` : la ligne de commande d'une installation Windows, et la mise a jour y eprouve le nouveau programme.
+//! dans ce processus (`moteur::interface::api::route`). `puppetpaie COMMANDE ...` est `moteur
+//! COMMANDE ...` : la ligne de commande sous Windows et sous Mac, et la mise a jour y eprouve le nouveau programme.
 //!
 //! Sans Tauri (un poste sans moteur de rendu), `moteur interface` ouvre la meme page dans le navigateur.
 
@@ -146,17 +146,12 @@ fn choisir_un_dossier(app: &tauri::AppHandle, depuis: Option<&Path>) -> socle::e
 
 fn main() -> std::process::ExitCode {
     let args = socle::ligne::arguments();
-    // Les sous-commandes du moteur : `route` et `routes` (la ligne de commande, sous Windows la seule), et la fabrique.
     match args.first().map(socle::ligne::Argument::texte) {
-        Some("route") => match routes::service::commande("route", &args[1..]) {
-            Some(code) => return code,
-            None => return std::process::ExitCode::from(2),
-        },
-        Some("routes") => return routes::catalogue::commande(&args[1..]),
+        None => {}
+        // L'argument que macOS ajoute encore a un programme lance depuis le Finder : la fenetre s'ouvre.
+        Some(p) if p.starts_with("-psn") => {}
         // Le serveur d'outils : l'agent regarde, clique et remplit dans la fenetre ; il l'ouvre, ce programme lance sans argument.
         Some("mcp") => return routes::mcp::commande(&args[1..], &lancer_la_fenetre),
-        Some("pdf") => return fabrique_pdf::ligne_de_commande::executer(&socle::ligne::textes(&args[1..])),
-        Some("interface") => return moteur::interface::commande(&args[1..]),
         // Le lanceur Linux demande si la fenetre peut s'ouvrir : le programme se charge (WebKitGTK est la), et un ecran.
         Some("--peut-ouvrir") => {
             let ecran = |n: &str| std::env::var_os(n).is_some_and(|v| !v.is_empty());
@@ -168,15 +163,13 @@ fn main() -> std::process::ExitCode {
         // Le relais du deplacement (`compagnie::deplacement`) : lance du dossier temporaire du poste, il deplace
         // l'installation puis rouvre la fenetre la ou elle est.
         Some(compagnie::deplacement::RELAIS) => return compagnie::deplacement::relais(&args[1..]),
-        // `puppetpaie maj` : chercher et preparer une version tout de suite (le bac a sable de l'atelier s'en sert).
-        Some("maj") => return moteur::commandes::maj::commande(&args[1..]),
-        None => {}
-        // L'argument que macOS ajoute encore a un programme lance depuis le Finder : la fenetre s'ouvre.
-        Some(p) if p.starts_with("-psn") => {}
-        // UNE COMMANDE INCONNUE ne rouvre pas la fenetre : qui l'a tapee attend une reponse, pas une fenetre muette.
-        Some(autre) => {
-            eprintln!("« {} » n'est pas une commande de PuppetPaie. En ligne de commande : `route` (jouer une route) et `routes` (le catalogue).", autre);
-            return std::process::ExitCode::from(2);
+        // Tout le reste est la ligne de commande du moteur, la meme que celle de `moteur` : sous Mac et sous Windows, ce
+        // programme est le seul. Une commande inconnue y rend l'aide, et n'ouvre pas la fenetre.
+        Some(_) => {
+            return moteur::commandes::ligne_de_commande(&args, Vec::new()).unwrap_or_else(|| {
+                eprintln!("Cette commande ne se lit pas : une option inconnue, ou sans sa valeur. « aide » donne les commandes.");
+                std::process::ExitCode::from(2)
+            })
         }
     }
 
