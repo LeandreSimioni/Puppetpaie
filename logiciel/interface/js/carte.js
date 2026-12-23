@@ -680,13 +680,31 @@ async function apresUneEcritureDuMois(x) {
   }
 }
 
+/** UNE ÉCRITURE EST ENCORE EN ROUTE : la carte telle que la route vient de la rendre n'a pas ce qu'elle écrit, et se
+ *  redessiner l'effacerait. Rend vrai, et la carte se redessine quand tout est écrit. */
+function attendreLesEcritures(div) {
+  if (toutEstEcrit()) return false;
+  div._aRedessiner = true;
+  if (div._attendTout) return true;
+  div._attendTout = true;
+  enregistrerSaisie().then(() => {
+    div._attendTout = false;
+    if (div.isConnected && div._aRedessiner) redessinerSousLeCurseur(div);
+  });
+  return true;
+}
+
 /** LE CURSEUR DANS UNE CASE DE TEXTE OÙ L'ON N'A RIEN TAPÉ (on y a cliqué en fermant le calendrier, on y est passé) : la
  *  carte se redessine et le curseur revient dans la même case. Rend faux quand on y tape : rien n'est redessiné. */
 function redessinerEnGardantLeCurseur(div) {
   const a = document.activeElement;
   if (!curseurDansUneCase(div) || a.value !== a.defaultValue || PROPOSITIONS_OUVERTES) return false;
   const cases = () => [...div.querySelectorAll("input:not(.liste-tape), textarea")];
-  const ou = (x) => [x.closest(".ligne-paie")?.dataset.ligne, x.closest("[data-cle]")?.dataset.cle].join(" ");
+  // Sa ligne, son jour et sa clé : une colonne ou un jour qui s'ajoute ne déplace pas le curseur.
+  const ou = (x) => {
+    const d = (x.closest("[data-case], [data-cle]") || x).dataset;
+    return JSON.stringify([x.closest(".ligne-paie")?.dataset.ligne, d.cle, d.jour, d.jourCle, d.jourCase, x.dataset.colonne]);
+  };
   const place = ou(a);
   const rang = cases().filter((x) => ou(x) === place).indexOf(a);
   const [debut, fin] = [a.selectionStart, a.selectionEnd];
@@ -699,17 +717,18 @@ function redessinerEnGardantLeCurseur(div) {
   return true;
 }
 
-/** UNE CARTE CHANGÉE SE REDESSINE. Le curseur dans une case de texte où l'on tape : elle ne se
- *  redessine pas sous les doigts, seuls sa paie et ses états se repeignent, et elle se redessine quand le curseur la
- *  quitte (`redessinerEnQuittant`). Un bouton ou une liste choisie qui garde le curseur ne retient rien. */
+/** UNE CARTE CHANGÉE SE REDESSINE, quand tout est écrit (`attendreLesEcritures`). Le curseur dans une case de texte où
+ *  l'on tape : elle ne se redessine pas sous les doigts, seuls sa paie et ses états se repeignent, et elle se redessine
+ *  quand le curseur la quitte (`focusout`). Un bouton ou une liste choisie qui garde le curseur ne retient rien. */
 function redessinerSousLeCurseur(div) {
-  if (!CALENDRIER_OUVERT && redessinerEnGardantLeCurseur(div)) return;
-  if (curseurDansUneCase(div)) {
+  const attend = attendreLesEcritures(div);
+  if (!attend && !CALENDRIER_OUVERT && redessinerEnGardantLeCurseur(div)) return;
+  if (attend || curseurDansUneCase(div)) {
     div._aRedessiner = true;
     peindreLaPaie(div);
     peindreLesEtats(div);
   } else if (CALENDRIER_OUVERT) { peindreLaPaie(div); peindreLesEtats(div); }
-  else dessinerCarte(div);
+  else { div._aRedessiner = false; dessinerCarte(div); }
 }
 
 /** Le curseur est-il dans une case de texte de la carte (qu'on tape, qu'on colle) ? */
@@ -721,7 +740,7 @@ function curseurDansUneCase(div) {
 /** Une carte qui ne s'est pas redessinée sous le curseur (`changer`) se redessine quand il la quitte. */
 document.addEventListener("focusout", (ev) => {
   const div = ev.target.closest && ev.target.closest("#engagements .engagement");
-  if (!div || !div._aRedessiner || div.contains(ev.relatedTarget) || CALENDRIER_OUVERT) return;
+  if (!div || !div._aRedessiner || div.contains(ev.relatedTarget) || CALENDRIER_OUVERT || attendreLesEcritures(div)) return;
   div._aRedessiner = false;
   if (div.isConnected) dessinerCarte(div);
 });
@@ -899,8 +918,9 @@ function poserLesPaies(a, seule = false) {
     const forme = (x) => JSON.stringify(x ? [x.propose, x.contrat, x.cases, x.aides_de_ligne, x.carte, x.brouillon, !x.a_completer] : null);
     try {
       const change = (oubliees || forme(avant) !== forme(div._paie)) && !CALENDRIER_OUVERT;
-      if (change && !onYTape(div)) dessinerCarte(div);
-      else if (change && redessinerEnGardantLeCurseur(div)) return;
+      const pret = change && !attendreLesEcritures(div);
+      if (pret && !onYTape(div)) dessinerCarte(div);
+      else if (pret && redessinerEnGardantLeCurseur(div)) return;
       else if (carteFermee(div)) dessinerLaLigne(div);
       else peindreLaPaie(div);
     } catch (e) {
@@ -1221,6 +1241,19 @@ async function ouvrirEnModification(div) {
   return div;
 }
 
+/** Une carte qu'on regardait, que la relecture du mois a posée fermée, se rouvre ; réduite avant d'être lue
+ *  (`_seRouvre` effacé par `reduireLesCartes`), elle reste fermée. */
+async function rouvrirLaCarte(div) {
+  div._seRouvre = true;
+  const lue = await lireLaCarteOuverte(div);
+  const voulue = div._seRouvre;
+  div._seRouvre = false;
+  if (!lue || div._ouverte) return;
+  if (voulue) div._ouverte = true;
+  else refermerLaCarte(div);
+  dessinerCarte(div);
+}
+
 /** Les cartes validées ouvertes (`carteFermee` faux) : d'un clic, ou avec un brouillon par-dessus elles. Celles qui se
  *  réduisent. */
 function cartesOuvertes() {
@@ -1266,7 +1299,10 @@ const HORS_DE_LA_CARTE_MAIS_A_ELLE = ".voile, #voile, #voile-mdp, .liste-ouverte
  *  alors celle de même identité qu'il a posée. « Rester » arrête là ; `sansBoite`, les modifiées restent ouvertes et les
  *  autres se réduisent. */
 async function reduireLesCartes(sansBoite = false) {
-  for (const id of cartesOuvertes().map((d) => d.dataset.engagement)) {
+  const cartes = () => [...document.querySelectorAll("#engagements .engagement")];
+  for (const id of cartes().filter((d) => d._seRouvre || cartesOuvertes().includes(d)).map((d) => d.dataset.engagement)) {
+    // Celle que la relecture du mois rouvre encore reste fermée.
+    cartes().filter((d) => d.dataset.engagement === id).forEach((d) => { d._seRouvre = false; });
     const div = cartesOuvertes().find((d) => d.dataset.engagement === id);
     if (div && !(await reduireLaCarte(div, sansBoite)) && !sansBoite) return;
   }
@@ -1446,7 +1482,7 @@ function poserLesCartes(r, quitte, pose) {
     cible.querySelectorAll(".engagement").forEach((div) => {
       if (div.dataset.engagement && div._gestes?.modifier && !carteFermee(div)) {
         gardees.set(div.dataset.engagement, { _ouverte: true, ...commeElleEtaitOuverte(div) });
-      } else if (div.dataset.engagement && carteValidee(div) && !carteFermee(div)) {
+      } else if (div.dataset.engagement && carteValidee(div) && (div._seRouvre || !carteFermee(div))) {
         regardees.set(div.dataset.engagement, commeElleEtaitOuverte(div));
       } else if (!div.dataset.engagement && div._proposee) {
         neuves.push(div);
@@ -1465,7 +1501,7 @@ function poserLesCartes(r, quitte, pose) {
     cible.appendChild(div);
     retenirLaCarte(div);
     const vue = c.validee && !c.saisie ? regardees.get(JSON.stringify(c.engagement)) : null;
-    if (vue) { Object.assign(div, vue); ouvrirEnModification(div); }
+    if (vue) { Object.assign(div, vue); rouvrirLaCarte(div); }
   });
   neuves.forEach((div) => cible.appendChild(div));
 }

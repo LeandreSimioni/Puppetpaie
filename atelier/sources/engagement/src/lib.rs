@@ -1889,8 +1889,9 @@ pub(crate) fn lignes_au_tarif(ctx: &Contexte, lignes: &[LignePaie], mois: Mois) 
 
 /// UNE PAIE VALIDEE QU'ON OUVRE, AVEC CE QUE SES LIGNES DE FRAIS DISENT A L'ECRAN (`ligne::Marques` : ses cases, sa facture,
 /// ses aides), qui ne s'ecrit pas avec elle : elles se refont des lignes de sa carte (`frais_au_dela`), comme le calcul
-/// les pose, et se posent sur les lignes ecrites de memes rubrique, quantite et jours. Aucun montant ne change ; une ligne
-/// que la regle du jour ne couperait plus pareil n'en a pas.
+/// les pose, et se posent sur les lignes ecrites de memes rubrique, quantite et jours. Aucun montant ne change. Une ligne
+/// que la fiche d'aujourd'hui couperait a un autre taux ne garde que son rang et son taux saisi : ses aides diraient une
+/// autre paie que celle qui est ecrite.
 #[cfg(feature = "ecran")]
 pub fn avec_ses_marques(ctx: &Contexte, p: &calcul::Paie, carte: &saisie::Carte, mois: Mois) -> R<calcul::Paie> {
     let mut p = p.clone();
@@ -1910,7 +1911,13 @@ pub fn avec_ses_marques(ctx: &Contexte, p: &calcul::Paie, carte: &saisie::Carte,
     for x in refaites.iter().filter_map(LignePaie::frais).filter(|x| x.marques.rang.is_some()) {
         let mut ecrites = p.ecrire().engagement.lignes.iter_mut().filter_map(LignePaie::frais_mut);
         if let Some(l) = ecrites.find(|l| l.marques.rang.is_none() && l.rubrique == x.rubrique && l.dates == x.dates && l.quantite == x.quantite) {
-            l.marques = x.marques.clone();
+            // La ligne refaite d'une indemnite kilometrique n'a pas de taux : le bareme de l'annee le donne ensuite.
+            l.marques = if l.taux == x.taux || regles.de(&x.rubrique) == INDEMNITE_KILOMETRIQUE {
+                x.marques.clone()
+            } else {
+                let saisi = x.marques.rang.and_then(|r| r.dans(carte.lignes())).and_then(LignePaie::frais).and_then(|f| f.taux);
+                ligne::Marques { rang: x.marques.rang, taux_saisi: saisi, ..Default::default() }
+            };
         }
     }
     Ok(p)

@@ -6152,14 +6152,21 @@ fn apercu_de(
         let fermee = rendues.toutes() && montrees.get(n).is_some_and(Option::is_none) && carte(n)?.est_validee();
         fermees.push(if fermee { Some(PaieFermee::de(p, mois)?) } else { None });
         vues.push(if rendues.rend(id) && !fermee {
-            // Relue telle qu'elle est ecrite, une paie validee n'a pas ce que ses lignes disent a l'ecran. Une fiche qui ne
-            // se lit plus ne ferme pas la carte : sa paie est ecrite, elle s'ouvre sans ces aides.
-            let relue = match carte(n)?.est_validee().then(|| engagement::avec_ses_marques(ctx, p, carte(n)?, mois)) {
-                Some(Ok(r)) => Some(r),
-                Some(Err(m)) if m.vient_du_disque() => return Err(m),
-                Some(Err(_)) | None => None,
+            // Relue telle qu'elle est ecrite, une paie validee n'a pas ce que ses lignes disent a l'ecran. Un refus ne
+            // ferme pas la carte : sa paie est ecrite, elle s'ouvre sans ces aides, et dit le refus.
+            let relue = match carte(n)?.est_validee() {
+                true => Some(socle::echec::ou_son_refus(engagement::avec_ses_marques(ctx, p, carte(n)?, mois))?),
+                false => None,
             };
-            Some(vue_paie(ctx, match &relue { Some(r) => r, None => p }, i, id, vu(n), lignes)?)
+            let montree = match &relue {
+                Some(Ok(r)) => r,
+                Some(Err(_)) | None => p,
+            };
+            let mut v = vue_paie(ctx, montree, i, id, vu(n), lignes)?;
+            if let Some(Err(refus)) = &relue {
+                v.informations.push(AvisVu::phrase(refus.phrase.clone()));
+            }
+            Some(v)
         } else {
             None
         });
