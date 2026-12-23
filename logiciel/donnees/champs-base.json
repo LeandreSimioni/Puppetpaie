@@ -1,12 +1,17 @@
 {
  "blocs": {
-  "entreprise": ["La compagnie", "Adresse", "Convention collective", "Vos salariés", "Numéros chez les organismes", "Qui signe, qui répond", "Paiement des cotisations", "Taxe sur les salaires", "Courriels", ""],
+  "entreprise": [
+   {"categorie": "La compagnie", "blocs": ["Identité", "Adresse"]},
+   {"categorie": "Convention et salariés", "blocs": ["Convention collective", "Vos salariés"]},
+   {"categorie": "Organismes et cotisations", "blocs": ["Numéros chez les organismes", "Paiement des cotisations", "Taxe sur les salaires"]},
+   {"categorie": "Signataire et courriels", "blocs": ["Qui signe, qui répond", "Courriels", ""]}
+  ],
   "salarie": ["Identité", "Naissance et nationalité", "Coordonnées", "Paiement du salaire", "Emploi", "Intermittence", "Salarié au mois", "", "Déduction forfaitaire spécifique", "Cas particuliers", "Véhicule personnel"],
   "spectacle": [""]
  },
  "entreprise": [
   {
-   "cle": "nom_affichage", "bloc": "La compagnie", "largeur": "pleine",
+   "cle": "nom_affichage", "bloc": "Identité", "largeur": "pleine",
    "libelle": "Nom de la compagnie",   "aide": "Tel qu'il figure sur vos statuts ou votre avis de situation Sirene. Il s'imprime sur les contrats et les bulletins.",
    "longueur": null,
    "exemple": "Compagnie du Fil",
@@ -20,7 +25,7 @@
    "ecran": true
   },
   {
-   "cle": "raison_sociale", "bloc": "La compagnie", "largeur": "pleine",
+   "cle": "raison_sociale", "bloc": "Identité", "largeur": "pleine",
    "exige_par": ["dsn"],
    "libelle": "Raison sociale déclarée",   "aide": "60 caractères au plus ; la DPAE l'écrit en deux lignes de 32, coupées entre deux mots.",
    "longueur": null,
@@ -35,7 +40,7 @@
    "ecran": true
   },
   {
-   "cle": "siren", "bloc": "La compagnie", "largeur": "demie",
+   "cle": "siren", "bloc": "Identité", "largeur": "demie",
    "libelle": "SIREN",   "aide": "",
    "longueur": 9,
    "exemple": "",
@@ -49,7 +54,7 @@
    "ecran": false
   },
   {
-   "cle": "nic", "bloc": "La compagnie", "largeur": "demie",
+   "cle": "nic", "bloc": "Identité", "largeur": "demie",
    "libelle": "NIC",   "aide": "Les cinq chiffres qui suivent le SIREN dans le SIRET.",
    "longueur": 5,
    "exemple": "",
@@ -63,7 +68,7 @@
    "ecran": false
   },
   {
-   "cle": "siret", "bloc": "La compagnie", "largeur": "demie",
+   "cle": "siret", "bloc": "Identité", "largeur": "demie",
    "exige_par": ["dsn", "dpae"],
    "libelle": "SIRET",   "aide": "Les 14 chiffres, sans espaces. Ils figurent sur votre avis de situation Sirene et sur vos bordereaux Urssaf.",
    "longueur": 14,
@@ -78,7 +83,7 @@
    "ecran": true
   },
   {
-   "cle": "naf", "bloc": "La compagnie", "largeur": "demie",
+   "cle": "naf", "bloc": "Identité", "largeur": "demie",
    "exige_par": ["dsn", "dpae"],
    "libelle": "Code APE (NAF)",   "aide": "5 caractères, quatre chiffres et une lettre, sur votre avis de situation Sirene. Une compagnie de spectacle vivant est le plus souvent en 9001Z (arts du spectacle vivant). Au 1er janvier 2027, la NAF 2025 remplace ce code : saisir le « Code APE NAF 2025 » que l'Insee donne sur sirene.gouv.fr (souvent 9020Y, activités de spectacle, ou 9039G, production de spectacle).",
    "longueur": 5,
@@ -462,7 +467,7 @@
   },
   {
    "note": "LA LICENCE EST UN CHAMP, PAS UN MECANISME (22/09/2026). Elle etait une\nliste datee -- `[{\"depuis\": ..., \"numero\": ...}]` -- avec sa resolution\na elle dans `Contexte.licence`. C'etait le meme travail que `historique`\nfait deja pour TOUS les champs declares, ecrit une deuxieme fois pour un\nseul d'entre eux. L'editeur : << pas besoin de l'historique, quand on\nchange la licence, celle d'avant reste sauvegardee, simple et\nefficace. >> Elle se tape donc comme le reste, et changer sa valeur\nouvre la boite de datage comme pour une adresse : l'ancienne reste, avec\nla date jusqu'a laquelle elle valait, et le rejeu la retrouve.\nLe spectacle vivant seulement : une production audiovisuelle ou\nde cinema n'en a pas. Vide (compagnie neuve) : la case se montre.\nLA LICENCE ET LA CONVENTION. Est entrepreneur de spectacles vivants qui exploite un lieu, produit ou diffuse des spectacles (L7122-2) ; il declare son activite, et le recepisse vaut licence (L7122-3) ; celui dont ce n'est pas l'activite principale passe par le guichet unique (L7122-22, L7122-23) : `code-du-travail/articles-20261023.md`. La norme DSN l'ecrit dans chaque contrat (S21.G00.40.049, `norme-dsn/texte-2027/bloc-S21.G00.40.txt` l. 1418-1426). `si` : les conventions ou un employeur peut etre entrepreneur de spectacles vivants (3090, 1285, 1790 les lieux, 3252 la creation et l'evenement, et la compagnie sans convention) ; l'audiovisuel ne voit pas la case. `exige_si` : celles dont c'est le champ (3090, 1285, sans convention). En 1790 et en 3252, elle devient exigee quand la compagnie engage pour un spectacle (`demarrage::licence_exigee`, lu par « Pour demarrer » et par la DSN).",
-   "cle": "licence_spectacle", "bloc": "La compagnie", "largeur": "demie",
+   "cle": "licence_spectacle", "bloc": "Identité", "largeur": "demie",
    "libelle": "Licence ou récépissé d'entrepreneur de spectacles",   "aide": "Le numéro de licence attribué par la DRAC (de la forme L-R-20-1234), ou la référence du récépissé de déclaration d'entrepreneur de spectacles vivants, qui vaut licence. Quand il change, saisissez le nouveau : l'ancien est conservé pour les déclarations passées.",
    "longueur": null,
    "exemple": "",
@@ -814,7 +819,7 @@
   },
   {
    "note": "L'EFFECTIF, l'Urssaf le calcule et le renvoie en CRM de nature 118,\net le releve des retours l'ecrit dans config/effectifs.json\n(`envois/src/releve_retours.rs`). Avant la PREMIERE EMBAUCHE, aucun salarie :\nune compagnie neuve n'a pas a attendre cinq ans de 118 pour etre payee\n(art. L. 130-1, II, CSS). Une compagnie plus ancienne, venue d'un autre\nlogiciel, dit l'effectif des annees qui manquent (route `effectif`), qu'un 118\nremplace.",
-   "cle": "premiere_embauche", "bloc": "La compagnie", "largeur": "demie",
+   "cle": "premiere_embauche", "bloc": "Identité", "largeur": "demie",
    "libelle": "Date de la première embauche",   "aide": "La date de la toute première embauche de la compagnie, même faite avec un autre logiciel. Pour une compagnie de moins de cinq ans, elle est nécessaire au calcul de la paie : sans elle, l'effectif est inconnu. Au-delà, « Pour démarrer » demande l'effectif des années que les retours de l'Urssaf n'ont pas encore dit.",
    "longueur": null,
    "exemple": "",
@@ -930,7 +935,7 @@
 
   {
    "note": "LES AUTRES ETABLISSEMENTS que le siege (celui du `nic` ci-dessus) : chacun son SIRET, son adresse, sa date d'ouverture, son code risque et son taux AT/MP (`taux_atmp`, D. 242-6-1 du code de la securite sociale, en vigueur depuis le 15/10/2026, `atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md` : « Le taux de la cotisation due au titre des accidents du travail et des maladies professionnelles est déterminé par établissement. Toutefois, l'entreprise qui relève d'une tarification individuelle ou mixte en application de l'article D. 242-6-2 bénéficie d'un taux unique pour l'établissement ou l'ensemble de ses établissements appartenant à la même catégorie de risque. » ; le logiciel lit le taux notifie a chaque etablissement). Chacun a sa DSN (S21.G00.11) ; un engagement dit le sien (`engagement::Engagement::etablissement`). La liste se date a chaque ouverture, modification et fermeture (`moteur::routes::etablissements`).",
-   "cle": "etablissements", "bloc": "La compagnie", "largeur": "pleine",
+   "cle": "etablissements", "bloc": "Identité", "largeur": "pleine",
    "avance": "cas_particulier",
    "ligne": "établissement",
    "champs": [
@@ -1104,7 +1109,7 @@
   },
   {
    "note": "LE MODELE DU BULLETIN. Deux modeles : << simplifié >>, le bulletin clarifie du modele de l'arrete du 25/02/2016 (art. 1, I), et << complet >>, le meme bulletin suivi d'une page annexe qui detaille chaque cotisation (base, taux et montant des deux parts) sous la ligne du bulletin qui la regroupe : la FAQ du BOSS sur le bulletin, Q 10, n'admet pas plus de detail dans la rubrique des obligatoires et l'admet << au verso du bulletin de paie ou bien sur un document annexe >> (atelier/reference/sources/montant-net-social/boss-regles-generales-bulletin-de-paie-20250207-archive-web.txt). `bulletin::modele_du_bulletin`. La compagnie choisit pour tous, ici : la route `fiche` rend les deux modeles en boutons, chacun avec son bulletin d'exemple (`bulletin-modele-apercu`), et sans choix ecrit montre le simplifie choisi sans l'ecrire (`routes::fiches::rendue`). Vide : le simplifie.",
-   "cle": "modele_bulletin", "bloc": "La compagnie", "largeur": "pleine",
+   "cle": "modele_bulletin", "bloc": "Identité", "largeur": "pleine",
    "libelle": "Modèle du bulletin de paie",   "aide": "Le modèle de bulletin que la compagnie remet à tous ses salariés : « simplifié » (le bulletin clarifié du modèle réglementaire, cotisations regroupées) ou « complet » (le même, suivi d'une page annexe qui détaille chaque cotisation et contribution, avec le taux de la part de l'employeur). « voir l'exemple » ouvre un bulletin d'exemple de chacun.",
    "choix": [
     "",

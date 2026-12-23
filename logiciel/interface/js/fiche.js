@@ -27,6 +27,7 @@ async function ouvrirLaFicheRendue(fiche) {
   let r;
   // Une fiche qui ne s'ouvre pas ne laisse pas celle d'avant à l'écran sous son nom.
   try { r = await api(PORTES.fiche, charge); } catch (e) { if (FICHE_COURANTE === fiche) form.innerHTML = ""; dire(e, "erreur"); return; }
+  poserLesCategories(r);
   // Une autre fiche s'est ouverte pendant que la route répondait : c'est elle qui se dessine.
   if (FICHE_COURANTE !== fiche) return;
   FICHE_SANS_LISTE = !r.annuler;
@@ -34,7 +35,7 @@ async function ouvrirLaFicheRendue(fiche) {
   const encart = (x) => (x.erreurs_titre ? `<div class="encart erreur"><b>${echapper(x.erreurs_titre)}</b> — ${enPhrase(x.erreurs_note)}</div>` : "");
   const ex = r.exporter;
   form.innerHTML = `
-    <div class="carte" style="margin-top:16px">
+    <div class="carte fiche-ouverte">
       <div class="entete-fiche">
         ${r.titre ? `<h2>${echapper(r.titre)}${r.sous_titre ? ` <span class="discret">— ${echapper(r.sous_titre)}</span>` : ""}</h2>` : ""}
         ${ex ? `<button type="button" class="secondaire petit" data-renvoi="${echapper(JSON.stringify(ex))}">${echapper(ex.libelle)}</button>` : ""}
@@ -62,6 +63,7 @@ async function ouvrirLaFicheRendue(fiche) {
   poserLEcranRendu(form.querySelector("[data-fiche-entete]"), r.entete, apresUnGeste);
   cases.apresUnGeste = apresUnGeste;
   poserLaFiche(cases, r);
+  montrerLaCategorie(CATEGORIE);
   let tour = 0;
   let minuterie = null;
   // Les cases qui viennent de changer, de la plus ancienne à la plus récente, chacune au tour de sa dernière frappe :
@@ -77,6 +79,8 @@ async function ouvrirLaFicheRendue(fiche) {
     for (const [k, t] of [...changees]) if (t <= n) changees.delete(k);
     form.querySelector("[data-fiche-erreurs]").innerHTML = encart(r2);
     poserLaFiche(cases, r2);
+    poserLesCategories(r2);
+    montrerLaCategorie(CATEGORIE);
   };
   const changer = (e) => {
     const c = e.target.closest && e.target.closest(".case[data-cle]");
@@ -107,7 +111,7 @@ function montrerModifie(change) {
   if (annuler) annuler.hidden = false;
 }
 
-/* OÙ RENVOIE UN BOUTON (`renvoi`, rendu par la route) : le sous-onglet des métiers, le dossier d'un salarié dans
+/* OÙ RENVOIE UN BOUTON (`renvoi`, rendu par la route) : la page des métiers, le dossier d'un salarié dans
  * Exports, ou la case d'une autre fiche (`allerAuManque`). */
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-renvoi]");

@@ -10,13 +10,29 @@
 const echapper = (s) => s.toString().replace(/[&<>"]/g,
   (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+/* LA TAILLE DU TEXTE choisie sur ce poste (Configuration › Taille du texte), en pour cent, posée dès que la page se charge :
+ * les tailles et le pas de la charte la suivent (`--taille`, `interface.css`). Un navigateur qui ne garde rien montre la
+ * taille ordinaire. */
+const CLE_DE_LA_TAILLE = "taille-du-texte";
+function tailleDuTexte() {
+  let t = null;
+  try { t = Number(localStorage.getItem(CLE_DE_LA_TAILLE)); } catch (e) { /* ce navigateur ne garde rien */ }
+  return t >= 80 && t <= 120 ? t : 100;
+}
+const poserLaTaille = (t) => document.documentElement.style.setProperty("--taille", String(t / 100));
+function garderLaTaille(t) {
+  poserLaTaille(t);
+  try { localStorage.setItem(CLE_DE_LA_TAILLE, t); } catch (e) { /* ce navigateur ne garde rien : elle vaut pour cette page */ }
+}
+poserLaTaille(tailleDuTexte());
+
 /* UNE PAGE DE LA CONFIGURATION QU'UNE PHRASE NOMME EST UN LIEN vers elle. Les noms sont ceux de ses onglets (`data-place`),
  * que le moteur prend au même endroit (`droit::page`) ; une page sans onglets (l'accueil) n'en a aucun. */
-const nomsDesPages = () => new Map([...document.querySelectorAll(".sous-onglets [data-fiche][data-place]")].map((b) => [b.dataset.place, b]));
+const nomsDesPages = () => new Map([...document.querySelectorAll(".menu-configuration [data-fiche][data-place]")].map((b) => [b.dataset.place, b]));
 /** La page de la Configuration ouverte à l'écran, par son nom ; aucune ailleurs. */
 function pageOuverte() {
   const vue = document.getElementById("vue-configuration");
-  const b = vue && !vue.classList.contains("cachee") && document.querySelector(".sous-onglets button[data-fiche].actif");
+  const b = vue && !vue.classList.contains("cachee") && document.querySelector(".menu-configuration button[data-fiche].actif");
   return b ? b.dataset.place : null;
 }
 /** Une phrase du moteur, échappée, chaque page qu'elle nomme en lien (`allerAuManque`, `js/rappels.js`), sauf celle où

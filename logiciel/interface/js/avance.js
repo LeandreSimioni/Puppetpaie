@@ -3377,9 +3377,17 @@ function poserLaFiche(cible, f) {
     cible.dataset.dessin = dessinDeLaFiche(f);
     const tapees = new Map(controles());
     const actif = controles().find(([, x]) => zoneDeLaCase(x) === document.activeElement || x.contains(document.activeElement));
-    const avanceOuvert = cible.querySelector(":scope > details.e-avance[open]");
-    cible.innerHTML = casesDeLaFiche(f, cible.depart);
-    if (avanceOuvert) cible.querySelector(":scope > details.e-avance").open = true;
+    // Une section par catégorie (`categories`, rendues par la route), sous son nom quand elle en a un : ses cases, son
+    // « Avancé », l'historique de ses valeurs datées.
+    const avances = () => [...cible.querySelectorAll(":scope > section")].map((s) => s.querySelector(":scope > details.e-avance"));
+    const ouverts = avances().map((d) => !!d && d.open);
+    cible.innerHTML = f.categories.map((k) => {
+      const cases = f.cases.filter((c) => k.cases.includes(c.cle));
+      const historique = f.historique.filter((h) => k.cases.includes(h.champ));
+      return `<section${k.nom ? ` data-categorie="${echapper(k.nom)}"` : ""}>${k.nom ? `<h2>${echapper(k.nom)}</h2>` : ""}${casesDeLaFiche(
+        { cases, historique, avance_ouvert: k.avance_ouvert, avance: k.avance }, cible.depart)}</section>`;
+    }).join("");
+    avances().forEach((d, i) => { if (d && ouverts[i]) d.open = true; });
     controles().forEach(([k, x]) => {
       const t = tapees.get(k);
       if (!t || reecrites.has(k.split("|")[0])) return;
@@ -3390,8 +3398,10 @@ function poserLaFiche(cible, f) {
     brancherLesCases(cible);
     // Les gestes de son « Avancé », dans son tiroir, posés comme tout écran rendu ; après un geste, ce que la page de la
     // fiche dit (`apresUnGeste`).
-    const lieu = cible.querySelector("[data-avance-gestes]");
-    if (lieu) poserLEcranRendu(lieu, f.avance, cible.apresUnGeste);
+    cible.querySelectorAll(":scope > section").forEach((s, i) => {
+      const lieu = s.querySelector("[data-avance-gestes]");
+      if (lieu) poserLEcranRendu(lieu, f.categories[i].avance, cible.apresUnGeste);
+    });
     const garde = actif ? controles().find(([k]) => k === actif[0]) : null;
     if (garde) zoneDeLaCase(garde[1]).focus();
   } else {

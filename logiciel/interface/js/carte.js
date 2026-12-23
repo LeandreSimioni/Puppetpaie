@@ -600,14 +600,14 @@ async function suivreLesRoutesServies() {
   }
 }
 
-/** LA PORTE D'UNE PLACE (`data-place`, le nom que la fiche de la route donne à son écran) : l'onglet ou le sous-onglet
- *  qui l'ouvre. Les trois fiches (« Configuration › Employeur, Salariés, Spectacles ») : celle que la charge nomme (`nom`), sinon celle qui est ouverte. */
+/** LA PORTE D'UNE PLACE (`data-place`, le nom que la fiche de la route donne à son écran) : l'onglet ou la page du
+ *  menu qui l'ouvre. Les trois fiches (« Configuration › Employeur, Salariés, Spectacles ») : celle que la charge nomme (`nom`), sinon celle qui est ouverte. */
 function porteDeLaPlace(place, charge) {
   const portes = [...document.querySelectorAll("[data-place]")].filter((p) => place.startsWith(p.dataset.place));
   return portes.find((p) => charge.nom && p.dataset.fiche === charge.nom) || portes.find((p) => p.classList.contains("actif")) || portes[0];
 }
 
-/** ALLER À LA PLACE D'UNE ROUTE, comme d'un clic sur son onglet, puis sur son sous-onglet ; le mois que la charge nomme
+/** ALLER À LA PLACE D'UNE ROUTE, comme d'un clic sur son onglet, puis sur sa page du menu ; le mois que la charge nomme
  *  (`mois`), comme d'un choix dans le mois ; la fiche qu'elle nomme (`nom`, `cle`), comme d'un clic dans sa liste. Rend
  *  vrai si la page a changé d'écran : il se dessine alors lui-même. Le bandeau et la boîte « Un problème, une idée ? »
  *  sont toujours là : rien à ouvrir. */
@@ -1340,7 +1340,7 @@ function quelqueChoseDessus() {
   return !document.getElementById("voile").classList.contains("cachee")
     || !document.getElementById("voile-mdp").classList.contains("cachee")
     || !!(LISTE_OUVERTE || PROPOSITIONS_OUVERTES || CALENDRIER_OUVERT || MENU_DE_LIGNE || MENU_IMPREVU || LIGNE_PORTEE)
-    || !!document.querySelector(".image-en-grand, .boite-viser, .avance-liste:not([hidden])")
+    || !!document.querySelector(".image-en-grand, .boite-viser")
     || !document.getElementById("mois-grille").hidden;
 }
 

@@ -125,6 +125,8 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("non_enregistres_titre", "Changements non enregistrés"),
     ("garder_changements", "Enregistrer les changements"),
     ("jeter_changements", "Annuler les changements"),
+    ("taille_du_texte", "Taille du texte"),
+    ("taille_dit", "Taille de tout l'écran, sur ce poste"),
     ("rester", "Rester"),
     ("revenir_a", "Revenir à"),
     ("enregistrer_et_revenir", "Enregistrer et revenir"),

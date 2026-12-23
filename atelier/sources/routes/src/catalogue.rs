@@ -388,7 +388,7 @@ impl Place {
 }
 
 /// OU LA ROUTE SE VOIT A L'ECRAN, et si elle est « avancee » : hors du chemin simple (le catalogue sans `avance` ne la
-/// dit pas ; la porte d'un ecran rendu va dans le groupe « Réglages de la paie » de sa barre, `GroupeDesPortes`). L'ecran seul le dit.
+/// dit pas). L'ecran seul le dit.
 /// AUCUN ECRAN N'EST FAIT MAIN : chaque route se montre par ce que rend une route (son ecran, un geste), ou nourrit un
 /// ecran (une piece, une lecture) ; il n'y a pas de sorte d'ecran qu'une page dessine seule (Leandre, 12/12/2026 : « un
 /// seul logiciel, un seul dessin »).
@@ -398,8 +398,7 @@ pub enum Ecran {
     /// (`ecran::EcranRendu` : ce qu'il dit en tete, ses rangs, ses cases et le geste qui les enregistre) ; la page le
     /// pose depuis sa reponse (`js/avance.js`, `poserLEcranRendu`), sans la nommer.
     Rendu(Place),
-    /// Avancee : la lecture qui rend l'ecran de cette place, comme `Rendu`, hors du chemin simple (la porte de sa place
-    /// va dans le groupe « Réglages de la paie » de sa barre, `GroupeDesPortes`).
+    /// Avancee : la lecture qui rend l'ecran de cette place, comme `Rendu`, hors du chemin simple.
     RenduAvance(Place),
     /// Le chemin simple : la route qui rend un ecran (`ecran::EcranEnBoite` : son titre, le mot qui la referme, l'ecran ;
     /// elle lit, ou fait d'abord ce que s'ouvrir demande : la boite des contrats releve la boite courriel)
@@ -967,7 +966,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire où chaque route se voit, et son acte.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "routes : chacune son nom, son acte, avance, sa place (ecran), et son affichage ; sa charge se lit par la route routes, avec noms ; portes : les routes que la page appelle d'elle-même (demarrage, mois, etat, liste…) ; reglages : le nom du groupe des portes de la Configuration hors du chemin simple, et ses routes",
+        rend: "routes : chacune son nom, son acte, avance, sa place (ecran), et son affichage ; sa charge se lit par la route routes, avec noms ; portes : les routes que la page appelle d'elle-même (demarrage, mois, etat, liste…)",
         refus: &[FORME],
         acte: Acte::Lit,
         phrase: 0,
@@ -1024,20 +1023,7 @@ struct LePlan {
     phrase: socle::texte::Phrase,
     routes: Vec<RouteAuPlan>,
     portes: PortesDeLaPage,
-    reglages: GroupeDesPortes,
 }
-
-/// LE GROUPE DES PORTES HORS DU CHEMIN SIMPLE DE LA CONFIGURATION, dans sa barre : son nom, et les routes dont il porte
-/// la porte (`Ecran::RenduAvance`), dans l'ordre du catalogue ; la page le dessine en liste repliee sous ce nom.
-#[derive(serde::Serialize)]
-struct GroupeDesPortes {
-    nom: &'static str,
-    routes: Vec<&'static str>,
-}
-
-/// Le nom du groupe des portes avancees de la Configuration : ce qu'il contient (les metiers, les organismes et contrats,
-/// les modeles de contrat, les rubriques, le plan comptable), et non « Avancé ».
-const REGLAGES_DE_LA_PAIE: &str = "Réglages de la paie";
 
 /// LES PORTES DE LA PAGE : les routes que la page appelle d'elle-même, et elles seules. `plan-des-routes` est la seule
 /// route que la page nomme ; toute autre lui est donnée par une réponse : ici, celles qu'elle appelle sans qu'un écran
@@ -1159,11 +1145,7 @@ pub fn route(route: Route, charge: &Charge) -> R<Rendu> {
                 .iter()
                 .map(|f| RouteAuPlan { nom: f.nom(), acte: f.acte.mot_ecrit(), avance: f.ecran.avance(), ecran: f.ecran.place().map(Place::nom), affichage: f.ecran.mot() })
                 .collect();
-            let reglages = GroupeDesPortes {
-                nom: REGLAGES_DE_LA_PAIE,
-                routes: catalogue().iter().filter(|f| matches!(f.ecran, Ecran::RenduAvance(_))).map(Fiche::nom).collect(),
-            };
-            en_json(LePlan { phrase: socle::phrase!("Routes : {}.", routes.len()), routes, portes: PORTES, reglages })
+            en_json(LePlan { phrase: socle::phrase!("Routes : {}.", routes.len()), routes, portes: PORTES })
         }
         Route::MotsDeLaPage => {
             let crate::SansCharge {} = charge.lire()?;

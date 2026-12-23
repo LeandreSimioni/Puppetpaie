@@ -12,7 +12,7 @@ use crate::catalogue::Forme;
 use crate::enveloppe::{Dite, Phrase};
 use crate::ouverture::{Choix, DocumentMontre};
 use crate::temps::{CaseDatee, TempsDeLaCase};
-use declarations::champs::{self, Anomalie, Case, Champ, CheminDeFiche, FicheAJuger, Gravite, Largeur, Libelles};
+use declarations::champs::{self, Anomalie, Case, CategorieDeLEmployeur, Champ, CheminDeFiche, FicheAJuger, Gravite, Largeur, Libelles};
 use droit::contexte::{Contexte, IdSalarie, IdSpectacle};
 use droit::fiche::{CaseDeFiche, CaseEntreprise, Changements, ChampsEntreprise, FauteDeCase, FicheEntrepriseDatee, FicheSaisie, FicheSalarieDatee, FicheSpectacleDatee, Lue as _, MotEcrit, NomDeFiche, SorteDeCase, ValeurDeCase};
 use crate::ecran::{EcranRendu, LectureDessous};
@@ -66,7 +66,7 @@ pub(crate) enum FicheARendre {
 /// ce qu'il dit (une note ; la demande qui fait remplir la fiche d'un salarie neuf), ses gestes (supprimer un salarie que
 /// rien ne lie, envoyer la demande), et ce qui se lit dessous (le cout de l'annee et de la precedente, les droits d'un
 /// salarie) ; et les gestes de son « Avancé » (`avance` : demander le taux, l'effectif d'une annee, supprimer la
-/// compagnie), poses dans le tiroir de ses cases avancees. Une fiche qui n'en dit rien n'a que son « Annuler ».
+/// compagnie), chacun dans la categorie ou il se range (`CategorieDeLaFiche`). Une fiche qui n'en dit rien n'a que son « Annuler ».
 #[derive(Debug, Serialize)]
 pub(crate) struct EnteteDeLaFiche {
     titre: Option<String>,
@@ -79,10 +79,10 @@ pub(crate) struct EnteteDeLaFiche {
     #[serde(skip_serializing_if = "Option::is_none")]
     imprevus: Option<crate::ecran::LectureDUnePiece<crate::imprevus::ImprevusDUnSalarie>>,
     entete: EcranDeLEntete,
-    /// LES GESTES DE L'« AVANCÉ » DE LA FICHE (#986 : un seul « Avancé » par chose, dans son cadre) : ils se rangent avec
-    /// ses cases avancees, dans le meme tiroir, sous la fiche ; aucun : la fiche n'en a pas.
-    #[serde(skip_serializing_if = "sans_geste")]
-    avance: EcranDeLEntete,
+    /// Les gestes de l'« Avancé » de la fiche, chacun sa categorie (aucune : la fiche n'en a pas) ; ils partent avec elle
+    /// (`CategorieDeLaFiche::avance`).
+    #[serde(skip)]
+    avance: Vec<(Option<CategorieDeLEmployeur>, GesteDeLEntete)>,
 }
 
 /// L'« Avancé » d'une fiche qui n'a aucun geste ne se rend pas.
@@ -93,6 +93,23 @@ fn sans_geste(e: &EcranDeLEntete) -> bool {
 /// L'ecran de l'en-tete d'une fiche : ses encarts, ses gestes, et ce qui se lit dessous ; les cases d'un geste montrent
 /// d'abord ce que la fiche dit deja (`ValeursDeLaDemande`).
 pub(crate) type EcranDeLEntete = EcranRendu<ChargeDeLEntete, CaseDeFiche, ValeursDeLaDemande, crate::imprevus::ChoixDesCases>;
+
+/// Un geste de l'en-tete d'une fiche, ou de son « Avancé ».
+type GesteDeLEntete = GesteDeRoute<ChargeDeLEntete, ValeursDeLaDemande, crate::imprevus::ChoixDesCases>;
+
+/// UNE CATEGORIE D'UNE FICHE RENDUE : son nom (aucun : la fiche est d'une seule piece), ses cases (leur cle, dans l'ordre ;
+/// celle d'une valeur datee qui ne se montre plus y est aussi, pour son historique), et son « Avancé », un seul par
+/// categorie (#986) : s'il s'ouvre de lui-meme (une de ses cases s'ecarte du cas ordinaire : `champs::Champ::ecart`), et
+/// ses gestes, ranges avec ses cases avancees dans le meme tiroir. La fiche reste une : elle se saisit et s'enregistre
+/// entiere, quelle que soit la categorie montree.
+#[derive(Serialize)]
+pub(crate) struct CategorieDeLaFiche {
+    nom: Option<CategorieDeLEmployeur>,
+    cases: Vec<CaseDeFiche>,
+    avance_ouvert: bool,
+    #[serde(skip_serializing_if = "sans_geste")]
+    avance: EcranDeLEntete,
+}
 
 /// CE QUE DESIGNE UN GESTE OU UNE LECTURE DE L'EN-TETE D'UNE FICHE : le salarie a supprimer ou dont on demande le taux,
 /// l'annee et la fiche d'un cout, le salarie dont on lit les droits, l'effectif d'une annee, la compagnie a supprimer, ou
@@ -149,7 +166,7 @@ pub(crate) enum RenvoiDeLaFiche {
 impl EnteteDeLaFiche {
     /// Un en-tete qui ne dit rien, « Annuler » ramenant a la liste.
     pub(crate) fn aucun() -> EnteteDeLaFiche {
-        EnteteDeLaFiche { titre: None, sous_titre: None, annuler: true, exporter: None, imprevus: None, entete: EcranRendu::vide(), avance: EcranRendu::vide() }
+        EnteteDeLaFiche { titre: None, sous_titre: None, annuler: true, exporter: None, imprevus: None, entete: EcranRendu::vide(), avance: Vec::new() }
     }
 
     /// Un titre, ce qui le suit, et sa note ; « Annuler » ramene a la liste.
@@ -188,7 +205,8 @@ pub(super) fn entete_de_l_employeur(ctx: &Contexte) -> R<EnteteDeLaFiche> {
         Ok(d) => d.phrase.to_string(),
         Err(m) => m.phrase,
     };
-    e.avance.gestes.push(
+    e.avance.push((
+        Some(CategorieDeLEmployeur::ConventionEtSalaries),
         GesteDeRoute::avec_cases(
             crate::catalogue::Route::Effectif,
             ChargeDeLEntete::Effectif(super::ChargeEffectif { annee: None, valeur: None }),
@@ -198,7 +216,7 @@ pub(super) fn entete_de_l_employeur(ctx: &Contexte) -> R<EnteteDeLaFiche> {
             crate::imprevus::ChoixDesCases::default(),
         )
         .disant(vec![dit]),
-    );
+    ));
     // REGARDER N'EST JAMAIS REFUSE : une question qui ne se lit pas ne ferme pas la fiche ; le geste n'est pas offert.
     if let Ok(Some(q)) = crate::accueil::suppression::ce_qu_on_supprime(&ctx.racine) {
         let charge = ChargeDeLEntete::SupprimerLaCompagnie(crate::accueil::suppression::ChargeSupprimer { confirme: Some(true) });
@@ -207,7 +225,7 @@ pub(super) fn entete_de_l_employeur(ctx: &Contexte) -> R<EnteteDeLaFiche> {
             .exigeant(q.demande)
             .parti_par(SUPPRIMER_DEFINITIVEMENT)
             .parmi(|c| c, |_| ValeursDeLaDemande::default(), |x| x);
-        e.avance.gestes.push(geste);
+        e.avance.push((Some(CategorieDeLEmployeur::LaCompagnie), geste));
     }
     Ok(e)
 }
@@ -269,12 +287,13 @@ pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &dro
     // De meme, une demande du mot de passe qui ne se lit pas ne ferme pas la fiche : le geste n'est pas offert.
     if let Ok(demande) = crate::coffre::demande_d_un_acte(&ctx.racine, super::GESTE_DEMANDER_TAUX) {
         let charge = ChargeDeLEntete::Taux(super::ChargeDemanderTaux { salarie: cle.clone(), mode: socle::mode::Mode::Reel });
-        e.avance.gestes.push(
+        e.avance.push((
+            None,
             GesteDeRoute::sans_cases(crate::catalogue::Route::DemanderTaux, charge, DEMANDER_LE_TAUX)
                 .disant(vec![DEMANDER_LE_TAUX_DIT.to_string()])
                 .exigeant(demande)
                 .parmi(|c| c, |_| ValeursDeLaDemande::default(), |x| x),
-        );
+        ));
     }
     Ok(e)
 }
@@ -572,8 +591,7 @@ impl HistoireDUneCase {
 }
 
 /// CE QUE REND `fiche` : la phrase de sa verification, son en-tete, l'encart de ses erreurs (son titre, aucun sans
-/// erreur, et sa note : `ouverture::erreurs_dites`), ses cases ouvertes dans l'ordre, si « Avancé » s'ouvre (une de ses
-/// cases s'ecarte du cas ordinaire : `champs::Champ::ecart`), les cases dont la route a recrit la valeur saisie (le
+/// erreur, et sa note : `ouverture::erreurs_dites`), ses cases ouvertes dans l'ordre, ses categories, les cases dont la route a recrit la valeur saisie (le
 /// numero de securite sociale colle d'un coup, ce que le metier choisi remplit : la page les montre telles que la route
 /// les rend), et l'historique de ses cases datees.
 #[derive(Serialize)]
@@ -583,12 +601,12 @@ pub(crate) struct FicheRendue {
     #[serde(flatten)]
     entete: EnteteDeLaFiche,
     erreurs_titre: Option<String>,
-    erreurs_note: &'static str,
+    erreurs_note: String,
     /// Ce qui l'enregistre (`enregistrer-fiche`, sa fiche et sa cle) : ses cases partent dans ses changements, et ce qui
     /// change se date.
     enregistrer: crate::redire::EnregistrerLaCase,
     cases: Vec<CaseDeLaFiche>,
-    avance_ouvert: bool,
+    categories: Vec<CategorieDeLaFiche>,
     reecrites: Vec<CaseDeFiche>,
     historique: Vec<HistoireDUneCase>,
 }
@@ -685,14 +703,16 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
     let listes = std::cell::OnceCell::new();
     let completer = Completer::de(ctx, F::a_juger(&plate), &|k| montres.contains(&k), &listes, &reecrites)?;
     let mut cases = Vec::new();
-    let mut avance_ouvert = false;
+    let mut ecartees = Vec::new();
     for c in table.iter().filter(|c| montres.contains(&c.cle)) {
         let ecrite = |chemin: &[&str]| plate.ecrite_au_chemin(c.cle, chemin);
         let Some(mut case) = case_du_champ(ctx, F::NOM, c, plate.valeur_ecrite(c.cle), &ecrite)? else { continue };
         if !completer.case(ctx, &mut case)? {
             continue;
         }
-        avance_ouvert |= case.place == PlaceDeLaCase::Avance && c.ecart(&plate, du_code_postal.as_ref().map(|c| c.as_str()));
+        if case.place == PlaceDeLaCase::Avance && c.ecart(&plate, du_code_postal.as_ref().map(|c| c.as_str())) {
+            ecartees.push(c.cle);
+        }
         case.anomalie = anomalies.iter().find(|a| a_l_ecran(&table, a.champ) == c.cle).cloned();
         case.temps = match historique.iter().find(|h| h.temps.champ == CaseDatee::Case(c.cle)) {
             Some(h) => Some(h.temps.clone()),
@@ -705,7 +725,47 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
         Some(c) => crate::redire::EnregistrerLaCase::de(&F::nommee(c.clone())),
         None => crate::redire::EnregistrerLaCase::de_la_neuve(F::NOM),
     };
-    Ok(FicheRendue { phrase, phrases, entete: F::entete(ctx, cle.as_ref(), &enregistree)?, erreurs_titre, erreurs_note, enregistrer, cases, avance_ouvert, reecrites, historique })
+    let mut entete = F::entete(ctx, cle.as_ref(), &enregistree)?;
+    let a_montrer: Vec<CaseDeFiche> = {
+        let datees = historique.iter().filter_map(|h| match &h.temps.champ {
+            CaseDatee::Case(k) if !cases.iter().any(|c| c.cle == *k) => Some(*k),
+            CaseDatee::Case(_) | CaseDatee::Contrat(_) => None,
+        });
+        cases.iter().map(|c| c.cle).chain(datees).collect()
+    };
+    let categories = ranger_par_categorie(F::NOM, &table, &a_montrer, &ecartees, std::mem::take(&mut entete.avance))?;
+    // OU SONT SES ERREURS : dans une fiche rangee par categorie, chacune de celles qui en tiennent, par son nom.
+    let en_faute = |c: &CategorieDeLaFiche| cases.iter().any(|k| c.cases.contains(&k.cle) && k.anomalie.as_ref().is_some_and(|a| a.gravite == Gravite::Erreur));
+    let nommees: Vec<String> = categories.iter().filter(|c| en_faute(c)).filter_map(|c| c.nom).map(|n| format!("« {} »", n)).collect();
+    let erreurs_note = if nommees.is_empty() { erreurs_note.to_string() } else { format!("dans {}", nommees.join(", ")) };
+    Ok(FicheRendue { phrase, phrases, entete, erreurs_titre, erreurs_note, enregistrer, cases, categories, reecrites, historique })
+}
+
+/// LES CATEGORIES DE LA FICHE `nom` (`CategorieDeLaFiche`) : celles de l'employeur, dans l'ordre du menu
+/// (`champs::categories_de_l_employeur`), chacune les cases de ses blocs ; un salarie ou un spectacle, une seule, sans nom.
+/// Une valeur datee d'une case que la table ne connait plus va dans la premiere.
+fn ranger_par_categorie(nom: NomDeFiche, table: &[Champ], cases: &[CaseDeFiche], ecartees: &[CaseDeFiche], gestes: Vec<(Option<CategorieDeLEmployeur>, GesteDeLEntete)>) -> R<Vec<CategorieDeLaFiche>> {
+    let neuve = |nom| CategorieDeLaFiche { nom, cases: Vec::new(), avance_ouvert: false, avance: EcranRendu::vide() };
+    let rangees = match nom {
+        NomDeFiche::Entreprise => champs::categories_de_l_employeur()?,
+        NomDeFiche::Salarie | NomDeFiche::Spectacle => &[],
+    };
+    let mut categories: Vec<CategorieDeLaFiche> = if rangees.is_empty() { vec![neuve(None)] } else { rangees.iter().map(|c| neuve(Some(c.categorie))).collect() };
+    for k in cases {
+        let bloc = table.iter().find(|c| c.cle == *k).map(|c| c.bloc.as_str());
+        let i = match rangees.iter().position(|r| bloc.is_some_and(|b| r.blocs.iter().any(|x| x == b))) {
+            Some(i) => i,
+            None => 0,
+        };
+        categories[i].avance_ouvert |= ecartees.contains(k);
+        categories[i].cases.push(*k);
+    }
+    for (dans, geste) in gestes {
+        if let Some(c) = categories.iter_mut().find(|c| c.nom == dans) {
+            c.avance.gestes.push(geste);
+        }
+    }
+    Ok(categories)
 }
 
 /// CE QUE LE MOTEUR SAIT DE PLUS SUR LES CASES D'UNE FICHE, telle qu'on la saisit, qu'il rend avec elles : celles de

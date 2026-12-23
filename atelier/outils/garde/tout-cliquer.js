@@ -37,7 +37,7 @@ const FAUTES = new Set(["MalFormee", "DemandeIllisible", "DefautDuLogiciel", "Pa
 const PROFONDEUR = 3;
 
 /** Les boutons qui ne sont pas des gestes : la navigation que le garde fait lui-même, et la boîte du bandeau. */
-const PAS_UN_GESTE = "button[data-vue], [data-place], .avance-ouvrir, #signaler";
+const PAS_UN_GESTE = "button[data-vue], [data-place], [data-categorie], #signaler";
 
 /** La page posée : plus rien ne bouge depuis 300 ms (au plus 3 s), comme dans `cliquable.js`. */
 async function posee(page) {
@@ -109,17 +109,13 @@ async function principal() {
 
     const onglets = await page.$$eval("button[data-vue]", (b) => b.map((x) => x.dataset.vue));
     for (const vue of onglets) {
-      // Arriver à une place : l'onglet, puis sa porte (rangée sous « Avancé ▾ » s'il le faut).
+      // Arriver à une place : l'onglet, puis sa porte.
       const aller = async (p) => {
         if (!(await page.isVisible("button[data-vue]"))) await ouvrirLaCompagnie();
         await fermerLesBoites(page);
         await page.click(`button[data-vue="${vue}"]`, { timeout: 5000 }).catch(() => {});
         if (p) {
           const porte = page.locator(`[data-fiche="${p.fiche}"][data-place="${p.place}"]`).first();
-          if (!(await porte.isVisible())) {
-            const g = page.locator(".sous-onglets-avance:visible .avance-ouvrir").first();
-            if (await g.count()) await g.click().catch(() => {});
-          }
           await porte.click({ timeout: 3000 }).catch(() => {});
         }
         await posee(page);

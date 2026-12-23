@@ -559,7 +559,8 @@ lisent au-dessus du type, dans le code.
 | ce qui dessine une carte ouverte, le même chaque mois | `routes::ouverture::CasesDesCartes` | `routes/src/ouverture.rs` |
 | bouton « Un problème, une idée ? » tel que l'ouverture le rend | `routes::filet::BoutonDuFilet` | `routes/src/filet.rs` |
 | portes de la page | `routes::catalogue::PortesDeLaPage` | `routes/src/catalogue.rs` |
-| groupe des portes hors du chemin simple de la Configuration | `routes::catalogue::GroupeDesPortes` | `routes/src/catalogue.rs` |
+| catégorie de la fiche Employeur, une à la fois à l'écran | `CategorieDeLEmployeur` | `declarations/src/champs.rs` |
+| catégorie d'une fiche rendue : ses cases, son « Avancé » | `CategorieDeLaFiche` | `routes/src/fiches/rendue.rs` |
 | ce que la page fait d'une action | `routes::etapes::CeQueFaitLAction` | `routes/src/etapes.rs` |
 | charge qui lit les imprévus d'un salarié, telle que sa fiche la rend | `routes::imprevus::ImprevusDUnSalarie` | `routes/src/imprevus.rs` |
 | ce qui s’insère dans le texte qu’on écrit sur un écran rendu | `routes::ecran::AInserer` | `routes/src/ecran.rs` |

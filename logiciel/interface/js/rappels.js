@@ -58,7 +58,7 @@ async function allerAuManque(champ, onglet, nom, cle, partie, lien) {
   if (surPlace) { /* on y est déjà */ }
   else if (nom) await ouvrirFicheImportee(nom, cle);
   else {
-    const sous = document.querySelector(`.sous-onglets button[data-fiche="${fiche}"]`);
+    const sous = document.querySelector(`.menu-configuration button[data-fiche="${fiche}"]`);
     if (sous && !sous.classList.contains("actif")) sous.click();
   }
   if (RETOUR) { RETOUR.laCase = null; RETOUR.fait = false; }
@@ -72,6 +72,7 @@ async function allerAuManque(champ, onglet, nom, cle, partie, lien) {
   // Une case de route porte sa clé sur son libellé : le curseur va dans sa case.
   const caseDuManque = trouver();
   if (!caseDuManque) return;
+  montrerLaCategorieDe(caseDuManque);
   const dans = partie ? caseDuManque.querySelector(`[data-partie="${CSS.escape(partie)}"]`) : null;
   const x = (dans || caseDuManque).querySelector("[data-case]");
   const c = (x && zoneDeLaCase(x)) || caseDuManque;
@@ -96,7 +97,7 @@ document.addEventListener("click", (e) => {
  * (l'onglet, la fiche, la boîte ouverte et ce qu'on y avait saisi, l'endroit de la page). La barre prend la place du bandeau
  * tant qu'on n'est pas revenu ; la croix la referme et laisse où l'on est, comme un clic sur un onglet. Un lien suivi depuis
  * la page où l'on est arrivé garde le premier départ ; suivi depuis une boîte ouverte sur elle, il en ajoute un : on revient
- * à la boîte, puis au premier (`avant`). `{ nom, vue, fiche, cle, defile, boite, laCase, fait, ecrit, avant }`, ou `null` :
+ * à la boîte, puis au premier (`avant`). `{ nom, vue, fiche, cle, categorie, defile, boite, laCase, fait, ecrit, avant }`, ou `null` :
  * `fait`, ce qu'on est venu remplir est enregistré ; `ecrit`, quelque chose l'a été depuis le départ. */
 let RETOUR = null;
 
@@ -110,7 +111,7 @@ function prendreLeRetour(lien, surPlace) {
   RETOUR = {
     nom: nomDuDepart(lien, enBoite, onglet), vue, laCase: null, fait: false, ecrit: false, boite: null,
     defile: document.querySelector("main").scrollTop, avant: RETOUR,
-    fiche: enConfiguration ? FICHE_ACTIVE : null, cle: enConfiguration ? CLE_ACTIVE : null,
+    fiche: enConfiguration ? FICHE_ACTIVE : null, cle: enConfiguration ? CLE_ACTIVE : null, categorie: enConfiguration ? CATEGORIE : null,
   };
   if (enBoite) {
     RETOUR.boite = mettreDeCote();
@@ -129,7 +130,7 @@ function nomDuDepart(lien, enBoite, onglet) {
     const nom = carte && carte.querySelector(".carte-nom");
     return (nom || document.getElementById("mois-nom")).textContent.trim();
   }
-  const sous = onglet.dataset.vue === "configuration" && document.querySelector(".sous-onglets button[data-fiche].actif");
+  const sous = onglet.dataset.vue === "configuration" && document.querySelector(".menu-configuration button[data-fiche].actif");
   return (sous || onglet).textContent.trim();
 }
 
@@ -185,7 +186,8 @@ async function revenir() {
     document.querySelector(`.onglets button[data-vue="${r.vue}"]`).click();
     await attendre(() => !document.getElementById(`vue-${r.vue}`).classList.contains("cachee"), 5000);
   } else if (r.cle) await ouvrirFicheImportee(r.fiche, r.cle);
-  else document.querySelector(`.sous-onglets button[data-fiche="${r.fiche}"]`).click();
+  else document.querySelector(`.menu-configuration button[data-fiche="${r.fiche}"]`).click();
+  if (r.categorie) montrerLaCategorie(r.categorie);
   if (r.boite) {
     r.boite();
     // Ce qu'on vient de remplir a pu changer ce que la boîte disait : elle se relit.
