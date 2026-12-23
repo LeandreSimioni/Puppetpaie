@@ -86,7 +86,7 @@ fn signalements_en_fond(racine: &Path) {
 
 /// Un incident note pendant la seance part aussitot, en fond, sans que la page attende
 /// (`routes::filet::faire_partir_les_incidents`).
-fn incidents_en_fond(racine: &Path) {
+pub(super) fn incidents_en_fond(racine: &Path) {
     let r = racine.to_path_buf();
     routes::en_fond(move || routes::filet::faire_partir_les_incidents(&r));
 }

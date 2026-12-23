@@ -2320,7 +2320,7 @@ impl EnValidation {
     }
 
     /// La place de l'engagement en cours de validation, s'il en est un.
-    fn place(&self) -> Option<stock::PlaceEcrite> {
+    pub(crate) fn place(&self) -> Option<stock::PlaceEcrite> {
         self.engagement.as_ref().map(|(p, _)| *p)
     }
 
@@ -2803,6 +2803,7 @@ fn mois_lu(data: &crate::saisie::VueDuMois) -> crate::saisie::CeQueLeMoisDit {
 /// de `rangs`, comptes comme valides ; un engagement en saisie n'entre pas dans le calcul d'une paie ecrite. DES AUTRES ENGAGEMENTS DU MOIS, ELLE NE LIT QUE CEUX
 /// DE SON SALARIE : le calcul ne prend qu'eux, et ce qui refuse la paie d'un salarie n'empeche pas celle d'un autre.
 fn calculer_les_rangs(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, rangs: &[RangDansLeMois]) -> R<Vec<PaieEcrite>> {
+    let _posee = socle::pile::question("les paies d'un mois", format!("{} {:?} {:?}", mois, rangs, compagnie.validation().place()))?;
     let ctx = &ctx.du_mois(mois)?;
     let (data, places, objets) = saisie_des_rangs(&ctx.lu, &*stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?, mois, rangs)?;
     let s = crate::charger_donnees(ctx, compagnie, &data, crate::LectureDesCartes::Saisie, &[])?;
@@ -3648,7 +3649,7 @@ fn completee_sans_calcul(ctx: &Contexte, mut o: Objet, a: stock::ARefaire) -> R<
 pub fn valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, o: Objet, departs: &Departs) -> R<Valide> {
     pas_avant_un_solde_valide(ctx, &o)?;
     let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
-    let v = valider_dans_le_brouillon(ctx, compagnie, mois, o, departs, ChapitresTouches::default(), None)?;
+    let v = valider_dans_le_brouillon(ctx, compagnie, mois, o, departs, ChapitresTouches::default())?;
     // Completee sans calcul (`completee_sans_calcul`), ses paies n'ont pas bouge.
     if v.objet().brut.a_refaire.as_ref().is_some_and(|a| a.validee) {
         if let Some(b) = brouillon {
@@ -3732,9 +3733,71 @@ impl Reprise {
 /// « Valider l'engagement » (`valider`), un brouillon ouvert. `rouvert` : les chapitres que touche ce qui rouvre l'engagement
 /// (`rouvrir`, `rouvrir_pour_des_taux`), sans compter ceux que sa saisie change. `compteur` : le premier chapitre ecrit dont le compteur de conges
 /// se relit parce qu'un autre engagement du salarie a change le sien (`le_compteur_suit`). Si le compteur d'un de ses
-/// chapitres change, il suit dans les autres engagements du salarie.
-fn valider_dans_le_brouillon(
-    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, mut o: Objet, departs: &Departs, mut rouvert: ChapitresTouches, compteur: Option<Mois>,
+/// chapitres change, il suit dans les autres engagements du salarie ; ceux qu'elle fait refaire se refont l'un apres
+/// l'autre (`Suites`), jamais l'un dans l'autre.
+fn valider_dans_le_brouillon(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, o: Objet, departs: &Departs, rouvert: ChapitresTouches) -> R<Valide> {
+    let mut suites = Suites::default();
+    let v = valider_celui_ci(ctx, compagnie, mois, o, departs, rouvert, None, &mut suites)?;
+    while let Some(s) = suites.prochaine(ctx)? {
+        let premier = s.engagement.premier_mois();
+        valider_celui_ci(ctx, compagnie, premier, tel_qu_il_est(ctx, &s.engagement, premier)?, departs, ChapitresTouches::default(), s.compteur, &mut suites)?;
+    }
+    Ok(v)
+}
+
+/// UN ENGAGEMENT QUE LA VALIDATION D'UN AUTRE DU MEME SALARIE FAIT REFAIRE : son compteur de conges a relire a partir de
+/// ce mois (`le_compteur_suit`), ou, sans mois, une carte completee dont les paies attendaient leur calcul.
+struct Suite {
+    engagement: Objet,
+    compteur: Option<Mois>,
+}
+
+/// LES ENGAGEMENTS QUI RESTENT A REFAIRE apres une validation, dans l'ordre ou ils se font ; et, de chacun deja refait, le
+/// dernier mois d'ou il l'a ete et combien de fois il l'a ete sans avancer.
+#[derive(Default)]
+struct Suites {
+    a_faire: std::collections::VecDeque<Suite>,
+    faits: Vec<(stock::PlaceEcrite, Option<Mois>, usize)>,
+}
+
+impl Suites {
+    /// Un compteur ne change que les mois d'apres : d'un contrat a l'autre, chaque relecture part d'un mois plus tardif.
+    /// Plusieurs contrats a la fois peuvent en faire revenir une en arriere, quelques fois ; au-dela, les compteurs se
+    /// renvoient l'un a l'autre et ne se fixeront pas.
+    const SANS_AVANCER: usize = 12;
+
+    fn ajouter(&mut self, s: Suite) {
+        // Deja en attente, il ne se refait qu'une fois, a partir du premier des deux mois.
+        match self.a_faire.iter_mut().find(|x| x.engagement.place == s.engagement.place && x.compteur.is_some() == s.compteur.is_some()) {
+            Some(deja) => deja.compteur = deja.compteur.min(s.compteur),
+            None => self.a_faire.push_back(s),
+        }
+    }
+
+    /// Le prochain a refaire ; `None` : tout est fait. Refus, un defaut du logiciel : les compteurs de conges des contrats
+    /// du salarie ne se fixent pas, et rien ne s'ecrit pour lui.
+    fn prochaine(&mut self, ctx: &Contexte) -> R<Option<Suite>> {
+        let Some(s) = self.a_faire.pop_front() else { return Ok(None) };
+        let place = s.engagement.place;
+        match self.faits.iter_mut().find(|(p, ..)| *p == place) {
+            None => self.faits.push((place, s.compteur, 0)),
+            Some((_, dernier, _)) if s.compteur > *dernier => *dernier = s.compteur,
+            Some((_, dernier, sans_avancer)) => {
+                *dernier = s.compteur;
+                *sans_avancer += 1;
+                if *sans_avancer > Suites::SANS_AVANCER {
+                    let phrase = format!(socle::du_logiciel!("{} : les paies de ses contrats se font refaire l'une l'autre, sans fin."), qui_de(ctx, &s.engagement));
+                    return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, phrase));
+                }
+            }
+        }
+        Ok(Some(s))
+    }
+}
+
+/// La validation du seul engagement `o` (`valider_dans_le_brouillon`) ; ce qu'elle fait refaire s'ajoute a `suites`.
+fn valider_celui_ci(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, mut o: Objet, departs: &Departs, mut rouvert: ChapitresTouches, compteur: Option<Mois>, suites: &mut Suites,
 ) -> R<Valide> {
     let racine = &ctx.racine;
     // UNE CARTE A REFAIRE (`stock::ARefaire`) : validee, elle ne se recalcule pas sur ce qui en reste, elle se modifie
@@ -3815,13 +3878,12 @@ fn valider_dans_le_brouillon(
     e.valide = Some(stock::Validation { le, version: Some(version), saisie: Some(saisie), chapitres_jusqu_a: Some(ses_chapitres), mois_a_completer });
     stock::ecrire_a_sa_place(ctx, &mut o)?;
     if let Some(m) = compteur_change_en {
-        le_compteur_suit(ctx, compagnie, &o, m, departs)?;
+        le_compteur_suit(ctx, &o, m, suites)?;
     }
     // Les autres cartes du salarie deja completees l'attendaient : leurs paies se recalculent, l'une appelant la suivante.
     if refaite.is_some() {
         if let Some(x) = autres_a_refaire(ctx, &o, true)?.into_iter().next() {
-            let premier = x.premier_mois();
-            valider_dans_le_brouillon(ctx, compagnie, premier, tel_qu_il_est(ctx, &x, premier)?, departs, ChapitresTouches::default(), None)?;
+            suites.ajouter(Suite { engagement: x, compteur: None });
         }
     }
     Valide::de(o).ok_or_else(|| refus("validation illisible"))
@@ -3847,11 +3909,11 @@ fn avec_l_emploi_montre(ctx: &Contexte, o: &mut Objet) -> R<()> {
 
 /// LE COMPTEUR DE CONGES SUIT LE SALARIE D'UN ENGAGEMENT A L'AUTRE (un CDD puis un CDI) : le compteur ecrit de `o` a
 /// change en `mois` ; chaque autre engagement valide de son salarie qui a un chapitre ecrit d'apres relit le compteur de
-/// ses chapitres a partir du premier de ceux-la (`compteur_reporte`, par `valider_dans_le_brouillon`), dans le brouillon
+/// ses chapitres a partir du premier de ceux-la (`compteur_reporte`, par `valider_celui_ci`), dans le brouillon
 /// ouvert, dans l'ordre de leur premier mois : le compteur avant un mois se lit sur toutes les paies du salarie
 /// (`conges::compteur_ecrit`). Rien d'autre ne s'y recalcule ; un chapitre dont la paie lit le compteur se recalcule
-/// (`compteur_reporte`).
-fn le_compteur_suit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, mois: Mois, departs: &Departs) -> R<()> {
+/// (`compteur_reporte`). Ils s'ajoutent a `suites`.
+fn le_compteur_suit(ctx: &Contexte, o: &Objet, mois: Mois, suites: &mut Suites) -> R<()> {
     let Some(salarie) = o.carte().salarie.as_ref() else { return Ok(()) };
     let mut autres: Vec<Objet> = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?
         .objets()?
@@ -3863,8 +3925,7 @@ fn le_compteur_suit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Obje
     autres.sort_by_key(Objet::premier_mois);
     for x in autres {
         let Some(depuis) = crate::paies::presentes(&ctx.racine, &x)?.into_keys().find(|m| *m > mois) else { continue };
-        let premier = x.premier_mois();
-        valider_dans_le_brouillon(ctx, compagnie, premier, tel_qu_il_est(ctx, &x, premier)?, departs, ChapitresTouches::default(), Some(depuis))?;
+        suites.ajouter(Suite { engagement: x, compteur: Some(depuis) });
     }
     Ok(())
 }
@@ -4155,7 +4216,7 @@ fn rouvrir_ses_chapitres(
             continue;
         }
         let mois = o.premier_mois();
-        let v = valider_dans_le_brouillon(ctx, compagnie, mois, tel_qu_il_est(ctx, &o, mois)?, departs, rouvert, None)?;
+        let v = valider_dans_le_brouillon(ctx, compagnie, mois, tel_qu_il_est(ctx, &o, mois)?, departs, rouvert)?;
         if !memes_chiffres(&avant, &crate::paies::presentes(&ctx.racine, v.objet())?) {
             out.push(v);
         }
@@ -4750,6 +4811,7 @@ pub fn a_refaire_parmi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &V
 /// (`AFaire::Inconnu`) : un papier signe dont la version ne se retrouve pas, un avenant parti sans numero. Tous les
 /// lecteurs (la boite, l'etape Contrat, la pastille, l'horloge, l'avenant, les gestes qui envoient) lisent ceci.
 pub fn etat_des_papiers(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, departs: &Departs) -> R<EtatDesPapiers> {
+    let _posee = socle::pile::question("les papiers d'un contrat", format!("{:?} {:?}", v.objet.place, v.version()))?;
     let papiers = ses_papiers(&v.objet, departs);
     let signe = papiers.iter().rfind(|p| p.signe.is_some());
     let dernier = papiers.last();

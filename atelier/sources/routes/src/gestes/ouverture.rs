@@ -1092,9 +1092,11 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
         Ok(None) => {}
         Ok(Some(echecs)) => {
             r.engagements_reecrits = true;
-            r.incidents.extend(echecs.iter().map(|e| format!("Paie à refaire : {}", nomme(&ctx.racine, e))));
+            for e in &echecs {
+                noter_le_releve_refuse(ctx, &mut r, "Paie à refaire", e);
+            }
         }
-        Err(e) => r.incidents.push(format!("Paies à refaire : {}", nomme(&ctx.racine, &e))),
+        Err(e) => noter_le_releve_refuse(ctx, &mut r, "Paies à refaire", &e),
     }
 
     // APRES UNE MISE A JOUR, LE LIVRE SE ROUVRE UNE FOIS (`rouvrir_le_livre`), avant que l'horloge d'une fictive ne joue :
@@ -1130,10 +1132,12 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
         }
         Ok(Some((_, echecs))) => {
             r.engagements_reecrits = true;
-            r.incidents.extend(echecs.iter().map(|e| format!("Paies à recalculer après la mise à jour : {}", nomme(&ctx.racine, e))));
+            for e in &echecs {
+                noter_le_releve_refuse(ctx, &mut r, "Paies à recalculer après la mise à jour", e);
+            }
         }
         Ok(None) => {}
-        Err(e) => r.incidents.push(format!("Paies à recalculer après la mise à jour : {}", nomme(&ctx.racine, &e))),
+        Err(e) => noter_le_releve_refuse(ctx, &mut r, "Paies à recalculer après la mise à jour", &e),
     }
 
     // LA COMPAGNIE FICTIVE : les retours des depots joues et les signatures demandees arrivent d'ici, sans coffre ni reseau --
@@ -1356,7 +1360,8 @@ pub(crate) fn acces_pose(racine: &Path, service: &str) -> R<bool> {
     }
 }
 
-/// UN RELEVE QUI S'ARRETE (un delai depasse, une reponse coupee, un disque qui refuse) : la compagnie en lit la phrase
+/// UN RELEVE QUI S'ARRETE (un delai depasse, une reponse coupee, un disque qui refuse), ou des paies qui ne se recalculent
+/// pas (`rouvrir_le_livre`, `refaire_les_pages`) : la compagnie en lit la phrase
 /// (`quoi : phrase`) ; ce qu'il porte a part part chez l'editeur par le journal des incidents, sauf une panne de passage
 /// que la veille retente (`suites::noter_le_releve_arrete`), puisque l'ouverture ne refuse pas et qu'aucune route ne le
 /// notera.
