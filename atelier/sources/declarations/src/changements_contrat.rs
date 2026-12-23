@@ -466,8 +466,8 @@ impl MoisCorrige {
     }
 }
 
-/// LES MODALITES DECLAREES A TORT pour des mois que cette DSN corrige, du premier mois mal declare et de ceux qui le suivent
-/// sans interruption.
+/// LES MODALITES DECLAREES A TORT pour des mois que cette DSN corrige : chaque suite de mois mal declares sans interruption se
+/// dit pour elle, de son premier mois.
 ///
 /// UNE VALEUR FAUSSE du debut a la fin : un bloc 41, date du premier mois mal declare, ou du debut du contrat s'il commence
 /// apres. « En cas de déclaration dans une DSN précédente d'une valeur
@@ -485,29 +485,30 @@ impl MoisCorrige {
 fn modalites_corrigees(norme: &crate::norme::Norme, mois: &[MoisCorrige]) -> R<Vec<(RubriqueDeLaNorme, Vec<Ligne>)>> {
     let mut blocs = Vec::new();
     for md in MODALITES.iter().filter(|md| md.saisie) {
-        let Some(i) = mois.iter().position(|m| m.declaree_a_tort(md.r40)) else { continue };
-        let premier = &mois[i];
-        let mut fin = i + 1;
-        while mois.get(fin).is_some_and(|m| m.mois == mois[fin - 1].mois.suivant() && m.declaree_a_tort(md.r40)) {
-            fin += 1;
+        let a_tort: Vec<&MoisCorrige> = mois.iter().filter(|m| m.declaree_a_tort(md.r40)).collect();
+        let mut profondeur_de_recalcul = None;
+        let mut dits: Vec<(Jour, &str)> = Vec::new();
+        for suite in a_tort.chunk_by(|a, b| b.mois == a.mois.suivant()) {
+            let premier = suite[0];
+            let justes = serie(suite.iter().flat_map(|m| m.corrigees.iter()), md.r40);
+            let debut = valeur(&premier.apres, DEBUT_CONTRAT)
+                .and_then(ddmmaaaa)
+                .ok_or_else(|| socle::refus!("La correction de {} : la date de debut du contrat (S21.G00.40.001) ne se lit pas.", premier.mois.libelle(Graphie::Accentuee)))?;
+            let profondeur = premier.mois.premier_jour().max(debut);
+            // Chaque changement a son jour, avec la valeur d'avant ; aucun : la seule valeur juste, du debut.
+            match justes.as_slice() {
+                [(_, seule)] => dits.push((profondeur, *seule)),
+                plusieurs => dits.extend(plusieurs.windows(2).map(|w| (w[1].0, w[0].1))),
+            }
+            profondeur_de_recalcul = profondeur_de_recalcul.or(Some(profondeur));
         }
-        let justes = serie(mois[i..fin].iter().flat_map(|m| m.corrigees.iter()), md.r40);
-        let debut = valeur(&premier.apres, DEBUT_CONTRAT)
-            .and_then(ddmmaaaa)
-            .ok_or_else(|| socle::refus!("La correction de {} : la date de debut du contrat (S21.G00.40.001) ne se lit pas.", premier.mois.libelle(Graphie::Accentuee)))?;
-        let profondeur = premier.mois.premier_jour().max(debut);
-        // Chaque changement a son jour, avec la valeur d'avant ; aucun : la seule valeur juste, du debut.
-        let dits: Vec<(Jour, &str)> = match justes.as_slice() {
-            [(_, seule)] => vec![(profondeur, *seule)],
-            plusieurs => plusieurs.windows(2).map(|w| (w[1].0, w[0].1)).collect(),
-        };
         for (n, (date, dite)) in dits.into_iter().enumerate() {
             let ancienne = match md.liste {
                 Some(relue) => relue(norme, dite)?.to_string(),
                 None => dite.to_string(),
             };
             let mut bloc = vec![(DATE_41, date.jjmmaaaa()), (md.r41, ancienne)];
-            if n == 0 {
+            if let (0, Some(profondeur)) = (n, profondeur_de_recalcul) {
                 bloc.push((droit::rubrique!("S21.G00.41.028"), profondeur.jjmmaaaa()));
             }
             blocs.push((md.r41, bloc));

@@ -2088,6 +2088,12 @@ pub(crate) fn remuneration_ensemble(regle: &RegleDeRubrique) -> RegleDeRubrique 
     droit::catalogue::Regles::d_avant_les_copies().de(&part)
 }
 
+/// Cette rubrique est-elle la part d'un frais au-dela de sa limite (`remuneration_ensemble`) ?
+pub(crate) fn est_une_part_au_dela(regle: &RegleDeRubrique) -> bool {
+    let code = regle.code();
+    FRAIS_LIMITES.iter().any(|x| x.au_dela == *code) || [JOURNEE_A_L_ETRANGER_AU_DELA, FORFAIT_MOBILITES_AU_DELA, ABONNEMENT_TRANSPORT_AU_DELA].contains(code)
+}
+
 /// Une limite d'exoneration (`FRAIS_LIMITES`, la journee a l'etranger) est-elle attachee a cette rubrique ? Ses lignes se
 /// saisissent sur la carte d'un contrat paye au mois, aux memes limites que celles de tout salarie (le reste de sa paie
 /// se compose de ses faits).

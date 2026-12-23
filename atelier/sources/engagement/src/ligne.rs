@@ -2350,7 +2350,7 @@ impl LignePaie {
 
     /// LA LIGNE RAMENEE AUX HEURES DE LA LIGNE `signee` DU PAPIER, quand elle ne fait qu'en compter plus : des heures de la
     /// meme rubrique, le meme lieu, les memes jours, chacun au moins aux heures signees. Sinon, elle-meme : moins d'heures,
-    /// un jour de plus se font signer (`etats::carte_ramenee`).
+    /// un jour de plus, des heures qui ne disent pas leurs jours se font signer (`etats::carte_ramenee`).
     pub(crate) fn ramenee_a_ses_heures(&self, signee: &LignePaie) -> LignePaie {
         let (LignePaie::Unites(l), LignePaie::Unites(s)) = (self, signee) else { return self.clone() };
         let (Some(QuantiteDeLigne::Heures(a)), Some(QuantiteDeLigne::Heures(b))) = (l.quantite, s.quantite) else { return self.clone() };
@@ -2363,7 +2363,8 @@ impl LignePaie {
             }),
             _ => false,
         };
-        if !memes || !par_jour || a < b {
+        let sans_jour = l.dates.is_empty() && l.planning.is_empty();
+        if sans_jour || !memes || !par_jour || a < b {
             return self.clone();
         }
         LignePaie::Unites(Unites { quantite: s.quantite, dates: s.dates.clone(), planning: s.planning.clone(), ..l.clone() })
