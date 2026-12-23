@@ -2513,9 +2513,16 @@ function montrerEnGrand(src, alt) {
   document.body.appendChild(voile);
 }
 
+/** `cible` attend une réponse : ce qu'elle montre reste ; vide, elle ne dit « Lecture… » que si la réponse tarde (400 ms),
+ *  pour qu'une lecture ordinaire ne clignote pas. */
+function attendreLaLecture(cible) {
+  clearTimeout(cible.lectureTarde);
+  cible.lectureTarde = setTimeout(() => { if (!cible.childNodes.length) cible.innerHTML = `<p class="discret">Lecture…</p>`; }, 400);
+}
+
 /** DESSINE DANS `cible` L'ÉCRAN QUE LA ROUTE `f` REND (`routeQuiRend`). Sa charge : le mois de l'écran quand sa fiche le
  *  prend (`mois`), celui de l'onglet Engagements ; sans lui, la route prend le sien. Un refus se dit à la place de l'écran.
- *  Pendant que la route répond, `cible` dit qu'elle lit : l'écran d'avant ne reste pas affiché. */
+ *  Pendant que la route répond, l'écran d'un autre ne reste pas affiché. */
 async function dessinerLEcranRendu(cible, f) {
   await lireLesFiches([f.nom]);
   f = CATALOGUE[f.nom];
@@ -2523,8 +2530,9 @@ async function dessinerLEcranRendu(cible, f) {
     ? { mois: MOIS_AFFICHE } : {};
   // L'ÉCRAN SE RELIT COMME ON L'A LAISSÉ : la charge du dernier geste de sa route qui l'a posé (ce qu'on y cherche, les
   // archivées montrées), le mois affiché par-dessus.
-  // Un autre écran se lit à la place : « Lecture… » le dit ; le même, relu, reste sous les yeux jusqu'à sa réponse.
-  if (cible.routeDeLEcran !== f.nom) cible.innerHTML = `<p class="discret">Lecture…</p>`;
+  // Un autre écran se lit à la place : celui d'avant s'efface ; le même, relu, reste sous les yeux jusqu'à sa réponse.
+  if (cible.routeDeLEcran !== f.nom) cible.innerHTML = "";
+  attendreLaLecture(cible);
   cible.routeDeLEcran = f.nom;
   cible.lectures ||= {};
   // Une lecture d'une fois (`lectureUnique` : la liste ouverte d'ailleurs sur une fiche) s'ajoute, et ne se garde pas.
@@ -2542,7 +2550,7 @@ async function dessinerLEcranRendu(cible, f) {
 }
 
 /** `cible` ne montre plus d'écran rendu (la page de sa place y pose autre chose) : ce qu'une lecture partie avant
- *  rendrait ne s'y pose pas, et l'écran qui s'y relira dira « Lecture… ». Ce qu'on y cherchait reste. */
+ *  rendrait ne s'y pose pas. Ce qu'on y cherchait reste. */
 function oublierLEcranRendu(cible) {
   cible.lectureDemandee = (cible.lectureDemandee || 0) + 1;
   cible.routeDeLEcran = null;
@@ -2577,7 +2585,7 @@ async function ouvrirLeRang(cible, route, charge) {
 /** LE RANG QUI SE DÉPLIE (`deplie` d'un rang) : ouvert, il lit sa route et pose dessous l'écran qu'elle rend, à
  *  chaque ouverture ; un geste de cet écran le relit, avec la charge du dernier geste de sa route qui l'a posé (le choix
  *  d'une liste), comme un écran de sa place (`dessinerLEcranRendu`). Un écran qui se relit à chaque case changée
- *  (`saisi` : ce que disent ses cases) se relit avec elles, sans « Lecture… » ; un refus de cette relecture se dit, et
+ *  (`saisi` : ce que disent ses cases) se relit avec elles ; un refus de cette relecture se dit, et
  *  l'écran reste. Un clic sur un geste du rang fait le geste, sans déplier. */
 function brancherLeDepliant(rang, lecture) {
   const d = rang.parentElement;
@@ -2588,7 +2596,7 @@ function brancherLeDepliant(rang, lecture) {
   rang.addEventListener("click", (e) => { if (e.target.closest("button, a, input, select, label")) e.preventDefault(); });
   const lire = async (_, saisi, encore) => {
     if (!d.open) return null;
-    if (!saisi) dedans.innerHTML = `<p class="discret">Lecture…</p>`;
+    attendreLaLecture(dedans);
     let r;
     try { r = await api(lecture.route, { ...dedans.lectures[lecture.route], ...saisi }); }
     catch (e) {
@@ -2857,7 +2865,7 @@ const LUES_D_AVANCE = new Map();
 function poserLEcranDessous(zone, lecture) {
   const lire = async () => {
     if (!zone.isConnected) return;
-    if (!zone.childNodes.length) zone.innerHTML = `<p class="discret">Lecture…</p>`;
+    attendreLaLecture(zone);
     let r = LUES_D_AVANCE.get(lecture.route);
     LUES_D_AVANCE.delete(lecture.route);
     if (!r) try { r = await api(lecture.route, lecture.charge); }

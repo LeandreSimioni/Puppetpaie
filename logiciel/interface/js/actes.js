@@ -91,7 +91,10 @@ function dessinerCase(et, k, g, colonnes, neuves, gestes) {
 async function dessinerActions(mois, lu) {
   const cible = document.getElementById("actions-mois");
   if (!mois) { cible.innerHTML = ""; return; }
-  if (!lu) cible.innerHTML = `<p class="discret">Lecture…</p>`;
+  if (!lu) {
+    cible.innerHTML = "";
+    attendreLaLecture(cible);
+  }
   let e;
   try {
     e = lu ? lireReponse(lu) : await lirePiece(mois, "etat_du_mois");

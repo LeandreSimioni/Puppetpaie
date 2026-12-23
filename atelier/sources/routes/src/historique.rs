@@ -18,7 +18,7 @@ use crate::ouverture::mois_connus;
 use crate::SansCharge;
 use droit::contexte::Contexte;
 use socle::mode::Mode;
-use envois::reprise_journal::DepotVu;
+use envois::reprise_journal::{DepotVu, DepotsRegardes};
 use socle::echec::{Echec, R};
 
 pub(crate) const ANNEE: Legende = dit("Année", "l'année, AAAA");
@@ -35,7 +35,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "L'écran de l'Historique : les mois, les années, les corrections, le journal.",
         charge: &ChargeDeLEcran::CHARGE,
         exemple: "{}",
-        rend: "l'écran : la reprise du journal (s'il reste des dépôts à reprendre), qui se déplie ; les mois, les plus récents d'abord, une poignée, un rang chacun (sa pastille, sa DSN, ses documents ; actions : le reprendre ; déplié, historique-mois ; tant qu'une valeur d'une fiche attend, ce qui est écrit s'y lit, sa pastille, son dépôt, ses documents, et ce qui se calcule, le reprendre, cède la place à la phrase qui dit ce que le mois attend et à redire, le geste qui ouvre la demande : dit, route valeurs-illisibles, charge), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (mois_anciens : ces mois seuls) ; les années (gestes : l'export compta, clore ou rouvrir ; le dossier des archives) ; les corrections, par mois d'origine (tant qu'une valeur d'une fiche attend, un rang qui dit le refus de regularisations à leur place, et son redire) ; à la fin, le journal des gestes, qui se déplie",
+        rend: "l'écran : les mois, les plus récents d'abord, une poignée, un rang chacun (sa pastille, sa DSN, ses documents ; actions : le reprendre ; déplié, historique-mois ; tant qu'une valeur d'une fiche attend, ce qui est écrit s'y lit, sa pastille, son dépôt, ses documents, et ce qui se calcule, le reprendre, cède la place à la phrase qui dit ce que le mois attend et à redire, le geste qui ouvre la demande : dit, route valeurs-illisibles, charge), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (mois_anciens : ces mois seuls) ; les années (gestes : l'export compta, clore ou rouvrir ; le dossier des archives) ; les corrections, par mois d'origine (tant qu'une valeur d'une fiche attend, un rang qui dit le refus de regularisations à leur place, et son redire) ; à la fin, le journal des gestes, qui se déplie",
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
@@ -82,8 +82,8 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
-        // `historique-ecran` la deplie sous le rang de la reprise.
-        ecran: Ecran::Lecture,
+        // Le releve des retours et l'import reprennent d'eux-memes les depots attestes (`reprendre_les_depots`).
+        ecran: Ecran::SansEcran,
     },
     Fiche {
         route: Route::JournalReprendre,
@@ -95,7 +95,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // `journal-reprise` la rend en geste, tant qu'il reste à reprendre.
-        ecran: Ecran::Geste(Place::Historique),
+        ecran: Ecran::SansEcran,
     },
 ];
 
@@ -168,7 +168,6 @@ enum ChargeDeLHistorique {
     Rembourse(crate::trop_percu::ChargeDuSalarie),
     Oublier(crate::trop_percu::ChargeTropPercuOublier),
     DejaVerse(crate::trop_percu::ChargeTropPercuDejaVerseOublier),
-    Rien(SansCharge),
 }
 
 /// Ce que les cases d'un geste de l'Historique montrent d'abord : ce qu'un salarie reste a rendre, ou rien.
@@ -214,11 +213,10 @@ const LES_TROP_PERCUS: &str = "Les trop-perçus";
 const EXPORT_COMPTA: Affiche = Affiche::new("Export compta");
 const ARCHIVES_DES_EXERCICES: &str = "Archives des exercices";
 
-/// `historique-ecran` : l'ecran de l'Historique. En tete, la reprise du journal quand des depots attendent d'y etre remis
-/// (un depot reel accepte la marque a faire) ; puis les mois, du plus recent au plus ancien, une poignee
+/// `historique-ecran` : l'ecran de l'Historique : les mois, du plus recent au plus ancien, une poignee
 /// (`MONTRES_D_ABORD`), et le rang qui se deplie sur les autres ; les annees ; les corrections, par mois d'origine ; a la
 /// fin, le journal des gestes (Leandre, 14/12/2026 : « tout le journal devrait être à la fin de l'aperçu pas au début et
-/// pas faire de décalage à l'ouverture »). Ce qui se lit long (la reprise, le journal, un mois) se deplie, lu quand on
+/// pas faire de décalage à l'ouverture »). Ce qui se lit long (le journal, un mois) se deplie, lu quand on
 /// l'ouvre. `mois_anciens` : les mois d'apres la poignee, seuls.
 fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistorique> {
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
@@ -235,14 +233,6 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
         return Ok(EcranDeLHistorique { phrase: socle::phrase!("Historique : {} mois plus anciens.", anciens.len()), ecran: EcranRendu { rangs, ..EcranRendu::vide() } });
     }
     let mut rangs: Vec<RangDeLHistorique> = Vec::new();
-    let r = reprise(ctx, false)?;
-    if !r.ajoutes.is_empty() {
-        let pastille = match r.reels {
-            0 => None,
-            _ => Some(socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, "à reprendre")),
-        };
-        rangs.push(RangDeLEcran { pastille, ..RangDeLEcran::qui_deplie(r.resume, Vec::new(), Route::JournalReprise, ChargeDeLHistorique::Rien(SansCharge {})) });
-    }
     // Les mois : les plus recents, puis le rang qui se deplie sur les autres.
     let n = tous.len();
     match tous.is_empty() {
@@ -315,7 +305,7 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
 
 /// Ce que rendent `journal-reprise` et `journal-reprendre` : sa phrase, ce que la reprise a trouve, ajoute (ou ajouterait),
 /// deja connu, sans mois, sans mode (mis de cote, nommes), si elle a ecrit, combien de depots reels acceptes elle remet
-/// (`reels`), ce que son rang dit replie (`resume`), et son ecran : ce qu'elle est, un rang par depot, et le geste qui
+/// (`reels`), et son ecran : ce qu'elle est, un rang par depot, et le geste qui
 /// ecrit ce qui se reprend (tant qu'il reste a reprendre et que rien n'est ecrit).
 #[derive(Debug, Serialize)]
 struct RepriseDite {
@@ -328,7 +318,6 @@ struct RepriseDite {
     ecrit: bool,
     rattaches: usize,
     reels: usize,
-    resume: String,
     #[serde(flatten)]
     ecran: EcranRendu<SansCharge>,
 }
@@ -341,13 +330,10 @@ const AJOUTER_AU_JOURNAL: Affiche = Affiche::new("Ajouter ces dépôts au journa
 fn reprise(ctx: &Contexte, ecrire: bool) -> R<RepriseDite> {
     let r = compagnie::incidents::noter_ceux_des_retours(
         &ctx.racine,
-        envois::reprise_journal::reprise(ctx, ecrire, compagnie::INTERFACE),
+        envois::reprise_journal::reprise(ctx, DepotsRegardes::Tous, ecrire, compagnie::INTERFACE),
     )?;
     let n = r.ajoutes.len();
     let reels = r.ajoutes.iter().filter(|d| d.mode == Mode::Reel && d.accepte).count();
-    let s = if n > 1 { "s" } else { "" };
-    let dont = if reels > 0 { format!(" — dont {} réel{}", reels, if reels > 1 { "s" } else { "" }) } else { String::new() };
-    let resume = format!("{} dépôt{} retrouvé{} dans les retours, absent{} du journal{}", n, s, s, s, dont);
     let mut explication = "Le journal des dépôts est né le 11/09/2026 ; ce qui est parti avant ne s'y est pas écrit. Les accusés d'enregistrement reçus des organismes, eux, s'en souviennent. Les reprendre ne dépose rien et n'envoie rien : ça remet au journal ce qui a déjà eu lieu.".to_string();
     if reels > 0 {
         explication.push_str(&format!(" {} sont des dépôts réels acceptés.", reels));
@@ -376,7 +362,7 @@ fn reprise(ctx: &Contexte, ecrire: bool) -> R<RepriseDite> {
     );
     let rangs = r.ajoutes.iter().map(rang_du_depot).collect();
     let ecran = EcranRendu { encarts, gestes, rangs, ..EcranRendu::vide() };
-    Ok(RepriseDite { phrase, trouves: r.trouves, ajoutes: r.ajoutes, deja: r.deja, sans_mois: r.sans_mois, sans_mode: r.sans_mode, ecrit: r.ecrit, rattaches: r.rattaches, reels, resume, ecran })
+    Ok(RepriseDite { phrase, trouves: r.trouves, ajoutes: r.ajoutes, deja: r.deja, sans_mois: r.sans_mois, sans_mode: r.sans_mode, ecrit: r.ecrit, rattaches: r.rattaches, reels, ecran })
 }
 
 /// Le rang d'un depot que la reprise remet : quand il a ete recu et son mois, qui l'a depose ; sa pastille : un depot reel

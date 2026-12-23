@@ -574,15 +574,15 @@ pub(crate) fn rubrique_de(nom: &str) -> RubriqueDeLHistorique {
     }
 }
 
-/// Les documents du mois : les fichiers de `sorties/<mois>/` (`mois_connus`, la liste de l'Historique) et les PDF de
+/// Les documents du mois : les fichiers de `sorties/<mois>/`, lui seul, et les PDF de
 /// `sorties/<mois>/envoi/` (`pieces_de_l_envoi`). Une archive `.zip` n'est que l'emballage
 /// du fichier de meme nom qui part au depot : elle ne se liste pas.
 fn documents(ctx: &Contexte, mois: Mois, lignes: &[Ligne]) -> R<Vec<Document>> {
     let mut out: Vec<Document> = Vec::new();
     let sorties = DossierDuMois::Sorties.chemin(mois);
     let envoi = DossierDuMois::Envoi.chemin(mois);
-    let noms = crate::ouverture::mois_connus(&ctx.lu, Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|(m, _)| *m == mois).flat_map(|(_, n)| n);
-    for nom in noms.filter(|n| !n.texte().ends_with(".zip")) {
+    let noms = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?.noms(DossierDuMois::Sorties)?;
+    for nom in noms.into_iter().filter(|n| !n.texte().ends_with(".zip")) {
         out.push(Document { sorte: rubrique_de(nom.texte()), ou: OuEstLeDossier::document_du_mois(sorties.joint(&nom)), refaire: None, nom: nom.into() });
     }
     for nom in crate::archives::pieces_de_l_envoi(ctx, mois)? {
@@ -652,6 +652,28 @@ fn retours_illisibles(dossier: &Path, e: std::io::Error) -> Echec {
     )
 }
 
+/// Les noms des pieces archivees d'un dossier des retours, dans l'ordre. Un mois a plusieurs dizaines de retours : le
+/// dossier se liste une fois par geste, et chacun y cherche la sienne.
+struct ArchivesDesRetours(Vec<String>);
+
+/// Le dossier `dossier` liste ; aucun nom s'il n'existe pas.
+fn archives_des_retours(dossier: &Path) -> R<std::sync::Arc<ArchivesDesRetours>> {
+    disque::forme::une_fois_par_geste(dossier, || {
+        let mut noms: Vec<String> = Vec::new();
+        match std::fs::read_dir(dossier) {
+            Ok(lus) => {
+                for e in lus {
+                    noms.push(e.map_err(|x| retours_illisibles(dossier, x))?.file_name().to_string_lossy().into_owned());
+                }
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(retours_illisibles(dossier, e)),
+        }
+        noms.sort();
+        Ok(ArchivesDesRetours(noms))
+    })
+}
+
 /// La piece archivee d'un retour : `retours/[dpae/]AAAAMMJJ-hhmmss_natureN_<flux>[~cle].<ext>` (`envois::releve_retours::nom_d_archive`,
 /// qui nomme `sansflux` un retour sans flux) : celle de sa publication, la premiere quand plusieurs OPS en ont publie ; sans publication datee, la premiere de sa nature
 /// pour ce flux (`etats::archive_du_retour`). Aucune s'il n'y en a pas ; un dossier des retours qui ne se lit pas le dit.
@@ -662,19 +684,8 @@ fn piece_du_retour(racine: &Path, canal: CanalDesRetours, flux: Option<&IdDeFlux
         None => "sansflux".into(),
     };
     let suffixe = format!("_nature{}_{}", nature, flux);
-    let lus = match std::fs::read_dir(&dossier) {
-        Ok(l) => l,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(e) => return Err(retours_illisibles(&dossier, e)),
-    };
-    let mut noms: Vec<String> = Vec::new();
-    for e in lus {
-        let n = e.map_err(|x| retours_illisibles(&dossier, x))?.file_name().to_string_lossy().into_owned();
-        if envois::releve_retours::radical_d_archive(&n).ends_with(&suffixe) {
-            noms.push(n);
-        }
-    }
-    noms.sort();
+    let archives = archives_des_retours(&dossier)?;
+    let noms: Vec<&String> = archives.0.iter().filter(|n| envois::releve_retours::radical_d_archive(n).ends_with(&suffixe)).collect();
     let horo = publication.map(socle::paris::ecrit::compacte::texte).map(|p| format!("{}-{}", &p[..8], &p[8..]));
     // Une publication datee n'a que sa piece : celle d'une autre publication du meme flux dirait un autre retour.
     let choisi = match horo {
