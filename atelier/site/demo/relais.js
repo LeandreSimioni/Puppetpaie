@@ -3,8 +3,7 @@
 // cache et ne garde rien.
 //
 // POURQUOI SA PORTÉE EST LA RACINE DU SITE : la page du logiciel demande des chemins qui partent de la racine (`/js/…`,
-// `/api/…`) et revient à l'accueil par `location.replace("/")` (moteur/src/interface/pages/accueil.html, garder.html ;
-// logiciel/interface/js/configuration.js). Un service worker voit toutes les demandes d'une page qu'il tient, mais une
+// `/api/…`), et chacune de ses pages (l'accueil, une compagnie) est à la racine elle-même (`/`). Un service worker voit toutes les demandes d'une page qu'il tient, mais une
 // navigation ne passe que par celui dont la portée couvre l'adresse visée : avec une portée `/demo/…`, ouvrir une
 // compagnie ferait sortir le cadre vers l'accueil de puppetpaie.fr. Le relais a donc la portée `/` (le serveur l'admet
 // par `Service-Worker-Allowed: /` sur ce fichier), et il ne relaie que ce qui vient du cadre du logiciel : une

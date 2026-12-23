@@ -60,8 +60,7 @@ function impossible(phrase) {
 function arret(phrase) {
   enMarche = false;
   fermerLaMontre();
-  const cadre = $("cadre");
-  if (cadre) cadre.remove();
+  document.querySelectorAll("iframe.logiciel").forEach((c) => c.remove());
   if (worker) worker.terminate();
   worker = null;
   $("arret-phrase").textContent = phrase;
@@ -151,40 +150,59 @@ function confierUnPort(versLeRelais) {
   versLeRelais.postMessage({ quoi: "port" }, [c.port2]);
 }
 
+// LA PAGE DU LOGICIEL, dans un cadre plein écran. UN ÉCRAN, PUIS L'AUTRE, SANS RIEN DE BLANC ENTRE LES DEUX (Léandre,
+// 23/12/2026 : « j'aurais bien aimé que ça soit un écran, après l'autre écran. Pas de flash ») : chaque page se charge dans
+// un cadre neuf, transparent, par-dessus l'écran d'avant (l'animation, l'accueil des compagnies, une compagnie), qui reste
+// tel quel ; elle paraît quand elle se dit peinte (`direPeinte`, moteur/src/interface/mod.rs), et le cadre d'avant s'en va.
+// Quand le logiciel passe à une autre page (`rouvrirLaPage`), c'est donc un cadre neuf qui la prend.
 function ouvrirLeCadre() {
+  // Un cadre qui n'a pas encore paru ne paraîtra pas : celui-ci le remplace.
+  document.querySelectorAll("iframe.logiciel:not(#cadre)").forEach((c) => c.remove());
+  const avant = $("cadre");
+  if (avant) avant.inert = true;
   const cadre = document.createElement("iframe");
-  cadre.id = "cadre";
+  cadre.className = "logiciel";
   cadre.title = "PuppetPaie (démo)";
   cadre.src = "/";
-  cadre.hidden = true;
   cadre.addEventListener("load", () => {
+    const page = cadre.contentWindow;
     // Le cadre n'est le logiciel que si le relais l'a servi ; sinon (le navigateur a passé le relais, par exemple à
     // un rechargement forcé), c'est une autre page du site : on ne la montre pas.
     let tenu = false;
     try {
-      tenu = !!cadre.contentWindow.navigator.serviceWorker.controller;
+      tenu = !!page.navigator.serviceWorker.controller;
     } catch (e) {
       tenu = false;
     }
     if (!tenu) {
       cadre.remove();
+      if (avant) avant.remove();
+      $("accueil").hidden = false;
       impossible("La démo ne s'est pas mise en place dans cette page. Rechargez la page, sans forcer le rechargement.");
       return;
     }
-    if (!cadre.hidden) return;
-    performance.mark("demo:affiche");
-    etape("fin");
-    // Le logiciel apparaît en fondu par-dessus l'animation, puis l'accueil se retire.
-    cadre.classList.add("entre");
-    cadre.hidden = false;
-    cadre.getBoundingClientRect();
-    cadre.classList.replace("entre", "fondu");
-    const fini = () => { $("accueil").hidden = true; };
-    if (getComputedStyle(cadre).transitionDuration === "0s") fini();
-    else cadre.addEventListener("transitionend", fini, { once: true });
-    cadre.focus();
-  }, { once: false });
+    page.rouvrirLaPage = ouvrirLeCadre;
+    if (page.document.documentElement.dataset.peinte) faireParaitre(cadre, avant);
+    else page.addEventListener("page-peinte", () => faireParaitre(cadre, avant), { once: true });
+  }, { once: true });
   document.body.appendChild(cadre);
+}
+
+// Le cadre `cadre`, peint, paraît. À la place d'un autre (`avant`), d'un coup : deux écrans pleins de texte ne se mêlent
+// pas. Le premier, en fondu par-dessus l'animation, qui se retire ensuite.
+function faireParaitre(cadre, avant) {
+  if (!cadre.isConnected) return;
+  if (avant) avant.remove();
+  cadre.id = "cadre";
+  cadre.classList.add("paru");
+  cadre.focus();
+  if (avant) return;
+  performance.mark("demo:affiche");
+  etape("fin");
+  cadre.classList.add("premier");
+  const fini = () => { $("accueil").hidden = true; };
+  if (getComputedStyle(cadre).transitionDuration === "0s") fini();
+  else cadre.addEventListener("transitionend", fini, { once: true });
 }
 
 function lancerLeMoteur() {
@@ -240,7 +258,7 @@ async function lancer() {
     if (m.quoi === "port?") {
       if (enMarche && !remplacee) confierUnPort(e.source);
     } else if (m.quoi === "port pose") {
-      if (enMarche && !$("cadre")) ouvrirLeCadre();
+      if (enMarche && !document.querySelector("iframe.logiciel")) ouvrirLeCadre();
     } else if (m.quoi === "remplacee") {
       remplacee = true;
       arret("La démo s'est ouverte dans un autre onglet : celle-ci s'est arrêtée.");

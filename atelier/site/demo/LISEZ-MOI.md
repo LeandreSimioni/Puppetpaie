@@ -20,15 +20,20 @@ moteur.js              le worker du moteur : télécharge onglet.wasm.gz et demo
 relais.js              le service worker : passe chaque demande du cadre au worker, telle quelle, et rend sa réponse
    ▲
    │ fetch
-cadre « / »            la page du logiciel, inchangée : `/`, `/js/…`, `/api/<route>`, `/lanceur/…`
+cadre « / »            la page du logiciel : `/`, `/js/…`, `/api/<route>`, `/lanceur/…`
 ```
 
-- **La portée du relais est la racine du site** (`/`), et non `/demo/` : la page du logiciel revient à l'accueil des
-  compagnies par `location.replace("/")` (ouvrir une compagnie, la quitter), et une navigation ne passe que par le
+- **La portée du relais est la racine du site** (`/`), et non `/demo/` : chaque page du logiciel (l'accueil des
+  compagnies, une compagnie) est à cette adresse, et une navigation ne passe que par le
   service worker dont la portée couvre l'adresse visée. Le relais ne prend que ce qui vient d'un cadre (une navigation
   de cadre, ou une demande d'une page tenue dans un cadre) et un lien du logiciel ouvert dans un autre onglet (il
   porte le jeton de la fenêtre) : les pages du site sont toutes au premier niveau (sa politique interdit les cadres)
   et passent au réseau, comme les fichiers de la démo elle-même.
+- **Un écran, puis l'autre** : quand le logiciel passe à une autre page (`rouvrirLaPage`), `demo.js` la charge dans un
+  cadre neuf, transparent, par-dessus l'écran d'avant, et ne la montre qu'une fois peinte (`direPeinte`) : jamais de
+  page blanche, et une fictive qui se télécharge mène droit à elle, sans repasser par l'accueil.
+- **Les conditions d'utilisation ne s'y acceptent pas** (`routes::accueil::conditions`) : elles se lisent au pied de
+  l'accueil.
 - **Le relais ne reste pas** : dès qu'une page du site s'ouvre sans qu'aucune démo soit ouverte, il se désinscrit.
   Après une visite, rien de la démo ne reste posé sur le site.
 - **Le relais perd son port quand Chrome l'arrête** (une trentaine de secondes d'inactivité) : revenu, il le redemande

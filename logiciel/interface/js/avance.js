@@ -2180,10 +2180,11 @@ async function faireLeGeste(g, entete, apres, bouton) {
     // Parti en fond : le bandeau dit la suite (`partiEnFond`).
     if (partiEnFond(r)) { rallumer(); return ENREGISTRE_PUIS_SUITE; }
     if (boite) fermerBoite();
-    dire(r.phrase, r.couleur);
+    // Une compagnie qui s'ouvre se voit : rien ne se dit sur l'écran qu'on quitte.
+    if (r.apres !== "ouvrir") dire(r.phrase, r.couleur);
     // La compagnie s'est fermée le temps du geste et revient changée (`apres` : `rouvrir`, routes/src/ecran.rs) : la
     // page la relit entière.
-    if (r.apres === "rouvrir") { location.reload(); return ENREGISTRE_PUIS_SUITE; }
+    if (r.apres === "rouvrir") { window.rouvrirLaPage(); return ENREGISTRE_PUIS_SUITE; }
     // Ce qui a répondu (sa route, sa charge) suit la réponse : l'écran qu'elle pose se relit ensuite ainsi.
     await apres(r, { route: g.route, charge });
     rallumer();

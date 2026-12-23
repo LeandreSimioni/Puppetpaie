@@ -75,13 +75,21 @@ const CALE: &str = r#"<script>
   const lit = (nom) => typeof CATALOGUE !== "undefined" && !!CATALOGUE[nom] && CATALOGUE[nom].acte === "lit";
   window.phraseSansReponse = (nom) => (lit(nom) ? PHRASES.perdu_lecture : PHRASES.perdu_court);
   const parti = (phrase) => () => serveurRepond().then((oui) => ({ ok: false, injoignable: true, arrete: !oui, refus: { phrase: oui ? phrase : PHRASES.perdu } }));
+  // LA PAGE SUIVANTE (la compagnie qu'on ouvre, l'accueil qu'on retrouve, la compagnie qui revient changee) : le serveur sait
+  // laquelle montrer. Le seul chemin qui remplace la page ; qui la tient dans un cadre peut le prendre, pour garder l'ecran
+  // d'avant jusqu'a ce que la suivante soit peinte (`direPeinte`).
+  window.rouvrirLaPage = () => location.replace("/");
+  window.direPeinte = () => {
+    document.documentElement.dataset.peinte = "1";
+    window.dispatchEvent(new Event("page-peinte"));
+  };
   const appel = (nom, args) => fetch("/lanceur/" + nom, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Jeton": JETON },
       body: JSON.stringify(args),
     }).then(lire, parti(PHRASES.perdu_lecture))
       .then((d) => {
-        if (d && d.recharger) location.replace("/");
+        if (d && d.recharger) window.rouvrirLaPage();
         return d;
       });
   const api = {};

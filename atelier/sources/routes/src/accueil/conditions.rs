@@ -1,9 +1,12 @@
 //! LES CONDITIONS D'UTILISATION : celles du site (`atelier/site/utilisation/index.html`, puppetpaie.fr/utilisation/),
 //! le meme fichier, pris tel quel dans le moteur a sa compilation (`include_str!`) : il n'y a qu'un texte, et le
 //! logiciel montre celui que le site publie, sans en ecrire une phrase. Toute installation (l'installeur, l'archive
-//! portable, Linux, la demo) passe par l'accueil : tant que l'installation ne les a pas acceptees, `compagnies` ne rend
+//! portable, Linux) passe par l'accueil : tant que l'installation ne les a pas acceptees, `compagnies` ne rend
 //! qu'elles, entieres, et le geste « J'accepte » (`conditions-accepter`) ; `logiciel-ou` ne rend rien. Acceptees, elles se
 //! relisent dans leur boite, au pied de l'accueil (`conditions-lire`).
+//!
+//! LA DEMO EN LIGNE N'EN DEMANDE PAS L'ACCEPTATION (Leandre, 23/12/2026 : « on fait que des démos ») : ses compagnies sont
+//! fictives, rien n'en part et rien n'y reste ; elles s'y lisent au pied de l'accueil.
 //!
 //! L'ACCEPTATION s'ecrit dans l'installation, a cote de `logiciel/` (`.conditions.json` : la version acceptee, celle de
 //! chacune de ses parties, et le jour), ou la mise a jour ne touche pas. Elle se demande UNE FOIS (Leandre, 23/12/2026 :
@@ -272,9 +275,10 @@ fn acceptation(inst: &Path) -> Option<AcceptationDesConditions> {
     }
 }
 
-/// L'installation `inst` a-t-elle accepte les conditions d'utilisation ?
+/// L'accueil de l'installation `inst` montre-t-il ses compagnies : les conditions d'utilisation y sont acceptees, ou n'y ont
+/// pas a l'etre (la demo en ligne) ?
 pub(crate) fn acceptees(inst: &Path) -> bool {
-    acceptation(inst).is_some()
+    compagnie::demo::dans_le_navigateur() || acceptation(inst).is_some()
 }
 
 /// LES CONDITIONS ONT CHANGE depuis ce que l'installation `inst` en a lu : le geste qui montre les parties changees, ou

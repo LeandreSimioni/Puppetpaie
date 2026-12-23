@@ -19,18 +19,19 @@
 </style>
 <style>
   /* UNE FICTIVE QUI SE TELECHARGE (`fictives-telecharger`, `compagnie-remettre-a-zero`) : l'animation du logo avance
-     avec ce qui est recu, la barre dessous ; fini, le voile s'efface en fondu. */
+     avec ce qui est recu, la barre dessous. Le voile vient en fondu avec l'animation ; fini, il s'efface de meme, ou reste
+     jusqu'a la page de la compagnie qui s'ouvre. */
   #telechargement { position:fixed; inset:0; z-index:5; background:var(--fond); display:flex; flex-direction:column;
-           align-items:center; justify-content:center; padding:0 16px; }
+           align-items:center; justify-content:center; padding:0 16px; opacity:0; transition:opacity .3s ease; }
+  #telechargement.vu { opacity:1; }
   #telechargement[hidden] { display:none; }
   #telechargement .scene { width:min(800px,100%); margin:0 0 1.6rem; }
   #telechargement .scene svg { display:block; width:100%; height:auto; }
   #telechargement .barre { width:min(28rem,100%); height:4px; background:var(--bord); border-radius:var(--rayon); }
-  #telechargement .barre span { display:block; height:100%; width:0; background:var(--texte); border-radius:var(--rayon); }
+  #telechargement .barre span { display:block; height:100%; width:0; background:var(--logo); border-radius:var(--rayon); }
   #telechargement .barre.sans-total span { width:30%; animation:va 1.2s ease-in-out infinite alternate; }
   @keyframes va { from { margin-left:0; } to { margin-left:70%; } }
-  #telechargement.fondu { opacity:0; transition:opacity .8s ease; }
-  @media (prefers-reduced-motion:reduce) { #telechargement.fondu { transition:none; } }
+  @media (prefers-reduced-motion:reduce) { #telechargement { transition:none; } }
 </style>
 <!-- CE QUI SE LIT DEFILE, le pied reste en bas (`main`, `mise-a-jour.css`). -->
 <main>
@@ -72,6 +73,8 @@
   // LA PHRASE D'UNE ROUTE, sur la ligne de l'accueil : une phrase, ou un refus (`refusDe`, js/avance.js), dont la phrase
   // se dit ; une boite ouverte la porte, sous son titre : la ligne de l'accueil est sous le voile.
   function dire(texte, type) {
+    // Le voile d'un telechargement ne cache pas un refus.
+    if (type === "erreur") avancer(null);
     const boite = document.querySelector("#voile:not(.cachee) #boite");
     const titre = boite && boite.querySelector("h3");
     if (titre && !boite.querySelector(".dit")) titre.insertAdjacentHTML("afterend", '<p class="dit"></p>');
@@ -83,13 +86,15 @@
   // (`/logo-anime.svg`, posee dans la page pour en tenir les animations) se joue pour de vrai, a sa vitesse, une fois,
   // une demi-seconde apres le debut, et reste sur sa derniere image (le titre) jusqu'a la fin ; seule la barre dessous dit
   // l'avancement (Leandre, 05/12/2026 : « c'est une vraie animation, pas un truc saccade ») ; sans total connu, la barre
-  // va et vient. Fini, le voile s'efface en fondu.
+  // va et vient. Le voile ne parait qu'avec l'animation : une fictive recue plus vite s'ouvre sans lui. Finie, la compagnie
+  // s'ouvre (`ouvrir`) et le voile reste jusqu'a sa page ; sinon il s'efface en fondu.
   const telechargement = document.getElementById("telechargement");
   const scene = document.getElementById("telechargement-scene");
   const barre = document.getElementById("telechargement-barre");
   const ATTENTE_DE_L_ANIMATION = 500; // ms
   let animation = null;
   let animationLancee = false;
+  let attente = null;
   function placerLaScene() {
     scene.getAnimations({ subtree: true }).forEach((a) => {
       a.currentTime = 0;
@@ -104,13 +109,17 @@
       .then((svg) => { scene.innerHTML = svg; placerLaScene(); })
       .catch((e) => console.error("L'animation de l'accueil ne se charge pas :", e));
     placerLaScene();
-    setTimeout(() => { animationLancee = true; placerLaScene(); }, ATTENTE_DE_L_ANIMATION);
+    attente = setTimeout(() => { animationLancee = true; placerLaScene(); telechargement.classList.add("vu"); }, ATTENTE_DE_L_ANIMATION);
   }
-  // `a` : la reponse de la route qui n'a pas fini ; finie, le voile s'efface ; aucune (un refus), il s'en va.
+  // `a` : la reponse de la route ; aucune (un refus), le voile s'en va.
   async function avancer(a) {
-    if (!a) { telechargement.hidden = true; return; }
+    if (!a) {
+      clearTimeout(attente);
+      telechargement.classList.remove("vu");
+      telechargement.hidden = true;
+      return;
+    }
     if (!a.fini && telechargement.hidden) {
-      telechargement.classList.remove("fondu");
       telechargement.hidden = false;
       poserLaScene();
     }
@@ -125,12 +134,15 @@
     barre.firstElementChild.style.width = (100 * p).toFixed(1) + "%";
     barre.setAttribute("aria-valuenow", Math.round(100 * p));
     if (!a.fini) return;
+    clearTimeout(attente);
+    if (a.apres === "ouvrir") return;
     const sans = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     await new Promise((ok) => {
-      if (sans) return ok();
+      if (sans || !telechargement.classList.contains("vu")) return ok();
       telechargement.addEventListener("transitionend", ok, { once: true });
-      telechargement.classList.add("fondu");
+      telechargement.classList.remove("vu");
     });
+    telechargement.classList.remove("vu");
     telechargement.hidden = true;
   }
   document.getElementById("voile").addEventListener("mousedown", (e) => e.stopPropagation());
@@ -183,7 +195,8 @@
       if (f) return dessinerLEcranRendu(tuiles, f);
       console.error(`Aucune route ne rend « ${tuiles.dataset.place} ».`);
     };
-    CATALOGUE_LU.then(() => { if (PORTES) relireLAccueil(); });
+    // L'ecran pose, ou son refus dit, la page est peinte.
+    CATALOGUE_LU.then(() => (PORTES ? relireLAccueil() : null)).finally(() => window.direPeinte());
   })();
   // La ligne de commande peut faire prendre une compagnie a la fenetre : la page le suit et revient sur « / ».
   if (window.pywebview.api.ligne_de_commande) setInterval(() => window.pywebview.api.ligne_de_commande(), 2000);
