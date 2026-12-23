@@ -2,7 +2,8 @@
 //! le meme fichier, pris tel quel dans le moteur a sa compilation (`include_str!`) : il n'y a qu'un texte, et le
 //! logiciel montre celui que le site publie, sans en ecrire une phrase. Toute installation (l'installeur, l'archive
 //! portable, Linux, la demo) passe par l'accueil : tant que l'installation ne les a pas acceptees, `compagnies` ne rend
-//! qu'elles, entieres, et le geste « J'accepte » (`conditions-accepter`) ; `logiciel-ou` ne rend rien.
+//! qu'elles, entieres, et le geste « J'accepte » (`conditions-accepter`) ; `logiciel-ou` ne rend rien. Acceptees, elles se
+//! relisent dans leur boite, au pied de l'accueil (`conditions-lire`).
 //!
 //! L'ACCEPTATION s'ecrit dans l'installation, a cote de `logiciel/` (`.conditions.json` : la version acceptee, celle de
 //! chacune de ses parties, et le jour), ou la mise a jour ne touche pas. Elle se demande UNE FOIS (Leandre, 23/12/2026 :
@@ -21,7 +22,7 @@ use socle::date::Jour;
 use socle::echec::{erreur, Classe, R};
 use super::{ChargeDeLAccueil, ChoixDeLAccueil, EcranDesTuiles, GesteDeLaTuile, ValeursDeLAccueil};
 use crate::catalogue::{Affiche, Route};
-use crate::ecran::{ApresLeGeste, EcranRendu, RangDeLEcran};
+use crate::ecran::{ApresLeGeste, EcranEnBoite, EcranRendu, RangDeLEcran};
 use crate::enveloppe::{Dite, Phrase};
 use crate::imprevus::GesteDeRoute;
 use crate::SansCharge;
@@ -33,6 +34,8 @@ const PAGE: &str = include_str!("../../../../site/utilisation/index.html");
 /// Le fichier de l'installation qui dit les conditions acceptees.
 const FICHIER: &str = ".conditions.json";
 
+/// Le lien qui les ouvre au pied de l'accueil.
+pub(super) const TITRE: &str = "Conditions d'utilisation";
 const J_ACCEPTE: Affiche = Affiche::new("J'accepte");
 const CE_QUI_CHANGE: Affiche = Affiche::new("Voir ce qui change");
 const C_EST_LU: Affiche = Affiche::new("C'est lu");
@@ -77,6 +80,20 @@ pub(crate) struct ConditionsAAccepter {
     ecran: EcranDesTuiles,
 }
 
+/// Ce que rend `conditions-lire` : la boite qui les montre, sans rien a faire.
+#[derive(Debug, Serialize)]
+pub(crate) struct ConditionsALire {
+    phrase: Phrase,
+    #[serde(flatten)]
+    boite: EcranEnBoite<EcranDesTuiles>,
+}
+
+impl Dite for ConditionsALire {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
 /// Ce que rend `conditions-accepter` : la page se relit entiere (l'accueil, ses compagnies).
 #[derive(Debug, Serialize)]
 pub(crate) struct Acceptees {
@@ -95,6 +112,9 @@ impl Dite for Acceptees {
         &self.phrase
     }
 }
+
+/// Un rang de l'ecran des conditions.
+type RangDesConditions = RangDeLEcran<ChargeDeLAccueil, ValeursDeLAccueil, ChoixDeLAccueil>;
 
 /// Une balise de bloc de la page : ce qui s'y lit.
 #[derive(Debug, Clone, Copy)]
@@ -283,13 +303,29 @@ pub(crate) fn a_accepter(inst: &Path) -> R<Option<ConditionsAAccepter>> {
     }
     let c = livrees()?;
     let mut rangs = vec![RangDeLEcran::dit(c.titre, c.tete)];
-    rangs.extend(c.parties.into_iter().map(|(titre, ps)| RangDeLEcran::dit(titre, ps)));
+    rangs.extend(par_partie(c.parties));
     let accepter = GesteDeRoute::avec_cases(Route::ConditionsAccepter, ChargeDeLAccueil::Rien(SansCharge {}), J_ACCEPTE, Vec::new(), ValeursDeLAccueil::default(), ChoixDeLAccueil::default()).principal();
     Ok(Some(ConditionsAAccepter {
         phrase: Phrase::fixe("Lisez et acceptez les conditions d'utilisation avant d'utiliser le logiciel."),
         conditions: c.version,
         ecran: EcranRendu { rangs, gestes: vec![accepter], gestes_a_la_fin: true, ..EcranRendu::vide() },
     }))
+}
+
+/// Un rang par partie.
+fn par_partie(parties: Vec<(String, Vec<String>)>) -> impl Iterator<Item = RangDesConditions> {
+    parties.into_iter().map(|(titre, ps)| RangDeLEcran::dit(titre, ps))
+}
+
+/// `conditions-lire` : les conditions que ce logiciel livre, entieres, leur titre celui de la boite.
+pub(crate) fn a_lire() -> R<ConditionsALire> {
+    let c = livrees()?;
+    let mut rangs = vec![RangDeLEcran::dit(String::new(), c.tete)];
+    rangs.extend(par_partie(c.parties));
+    Ok(ConditionsALire {
+        phrase: Phrase::fixe("Les conditions d'utilisation de PuppetPaie."),
+        boite: EcranEnBoite { titre: c.titre, fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran: EcranRendu { rangs, ..EcranRendu::vide() } },
+    })
 }
 
 /// `conditions-accepter` : l'installation `inst` accepte les conditions que ce logiciel livre, aujourd'hui.

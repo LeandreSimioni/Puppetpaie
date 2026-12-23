@@ -162,9 +162,13 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) ouvrir: Vec<AOuvrir<C>>,
     /// SES TUILES (l'accueil : une compagnie de ce poste chacune, et celle qui en ajoute une), sous ce qu'il dit en tete,
-    /// dans l'ordre ou il les montre : celles d'un meme bloc se replient sous son titre. Aucune : rien.
+    /// dans l'ordre ou il les montre : celles d'un meme bloc, plus petites, viennent sous son titre. Aucune : rien.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) tuiles: Vec<TuileDeLEcran<C, V, X>>,
+    /// CE QUI S'OUVRE AU PIED DE LA PAGE (l'accueil : le logiciel sur ce poste, les conditions d'utilisation), chacun son
+    /// lien, sa lecture en boite. Aucun : rien.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) au_pied: Vec<AOuvrir<C>>,
     /// CE QU'IL POSE SOUS LUI, d'emblee : l'ecran que rend chaque autre lecture (le Drive, sous « D'où vient-elle ? » ; le
     /// cout de l'annee et les droits, sous l'en-tete d'une fiche), dans l'ordre, lus quand celui-ci se pose, et qui se
     /// relisent seuls apres leurs gestes. Aucune : rien.
@@ -287,6 +291,7 @@ impl<C, K, V, X> EcranRendu<C, K, V, X> {
             historique: Vec::new(),
             ouvrir: Vec::new(),
             tuiles: Vec::new(),
+            au_pied: Vec::new(),
             dessous: Vec::new(),
             en_se_montrant: None,
             enregistrer: None,
@@ -607,7 +612,8 @@ impl<C> EnregistrerLEcran<C> {
 }
 
 /// UNE TUILE D'UN ECRAN RENDU (l'accueil : une compagnie de ce poste, ou celle qui en ajoute une) : le bloc ou elle se
-/// replie (aucun : en tete, hors de tout bloc), son titre (le nom de la compagnie), ce qu'elle dit (son lieu), sa tete,
+/// range (aucun : en tete, hors de tout bloc), son titre (le nom de la compagnie), ce qu'elle dit (son lieu, quand son nom
+/// ne suffit pas), sa tete,
 /// ce que fait un clic sur elle, et ses gestes, ceux seulement que le moteur ouvre (sa couleur, la remettre a zero).
 #[derive(Debug, Serialize)]
 pub(crate) struct TuileDeLEcran<C, V, X> {
@@ -622,7 +628,7 @@ pub(crate) struct TuileDeLEcran<C, V, X> {
     pub(crate) gestes: Vec<GesteDeRoute<C, V, X>>,
 }
 
-/// LA TETE D'UNE TUILE : celle d'une compagnie, de sa couleur (aucune : une compagnie fictive, rayee), son medaillon
+/// LA TETE D'UNE TUILE, un rond : celui d'une compagnie, de sa couleur (aucune : une compagnie fictive, raye),
 /// portant son logo (le fichier que la route nomme) ou, sans logo, son initiale ; ou le « + » qui en ajoute une.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "snake_case")]

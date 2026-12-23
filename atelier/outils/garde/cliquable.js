@@ -315,7 +315,6 @@ async function principal() {
 
     // UNE COMPAGNIE FICTIVE, ouverte comme une personne.
     await page.reload();
-    await page.click(".tuiles-bloc summary");
     await page.locator(".tuile", { hasText: "Fil de Fer" }).first().click();
     await page.waitForSelector("button[data-vue]", { timeout: 60000 });
     await posee(page);

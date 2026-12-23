@@ -244,6 +244,7 @@ routes! {
         AccidentRecapitulatif = "accident-recapitulatif",
         AttestationDeclare = "attestation-declare",
         Compagnies = "compagnies",
+        ConditionsLire = "conditions-lire",
         ConditionsAccepter = "conditions-accepter",
         CompagnieAAjouter = "compagnie-a-ajouter",
         CompagnieAjouter = "compagnie-ajouter",
@@ -360,8 +361,10 @@ pub enum Place {
     Accueil,
     /// Le « + » de l'accueil : d'où vient la compagnie qu'on ajoute, son nom, ou son Drive (`accueil::ajout`, `accueil::drive`).
     AccueilAjouter,
-    /// Sous les tuiles : où est le logiciel, le déplacer (`accueil::deplacement`).
+    /// La boîte « Le logiciel sur ce poste », au pied de l'accueil : où il est, le déplacer (`accueil::deplacement`).
     AccueilLogiciel,
+    /// La boîte des conditions d'utilisation, au pied de l'accueil (`accueil::conditions`).
+    AccueilConditions,
 }
 
 impl Place {
@@ -377,7 +380,8 @@ impl Place {
             Place::Bandeau => "Le bandeau",
             Place::Accueil => "L'accueil des compagnies",
             Place::AccueilAjouter => "L'accueil des compagnies › Ajouter une compagnie",
-            Place::AccueilLogiciel => "L'accueil des compagnies › Où est le logiciel",
+            Place::AccueilLogiciel => "L'accueil des compagnies › Le logiciel sur ce poste",
+            Place::AccueilConditions => "L'accueil des compagnies › Conditions d'utilisation",
         }
     }
 }

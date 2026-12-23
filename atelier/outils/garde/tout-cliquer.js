@@ -99,7 +99,6 @@ async function principal() {
 
     const ouvrirLaCompagnie = async () => {
       await page.goto(new URL("/", page.url()).href);
-      await page.click(".tuiles-bloc summary");
       await page.locator(".tuile", { hasText: "Fil de Fer" }).first().click();
       await page.waitForSelector("button[data-vue]", { timeout: 60000 });
       await posee(page);

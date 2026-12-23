@@ -3042,8 +3042,9 @@ plusieurs compagnies entre dans chacune et y fait ses gestes, par les mêmes rou
   installation ailleurs), et `moteur maj --appliquer` ne refuse que si **cette** installation est ouverte.
 - **Le logiciel se déplace entier, logiciel fermé, et rien ne se déplace d'office** (`compagnie/src/deplacement.rs`,
   `routes/src/accueil/deplacement.rs`). L'installeur propose les Documents (`Documents\PuppetPaie`) ou un autre dossier.
-  L'accueil dit d'emblée où est le logiciel (la route `logiciel-ou`, l'écran rendu de sa place) avec le geste qui le
-  déplace (`logiciel-deplacer`, sa charge : le dossier) ; une **ancienne installation** — celle qui est le dossier de
+  La boîte « Le logiciel sur ce poste », au pied de l'accueil, dit où il est (la route `logiciel-ou`) avec le geste qui le
+  déplace (`logiciel-deplacer`, sa charge : le dossier) ; ce qui demande quelque chose (un déplacement manqué ou demandé,
+  un dossier caché) se dit sur l'accueil même ; une **ancienne installation** — celle qui est le dossier de
   l'utilisateur lui-même (`installation::dossier_de_l_utilisateur`, `AppData\Local\PuppetPaie`), cachée — y voit en
   plus pourquoi la ranger, et « Ranger dans Documents ». Un dossier que OneDrive synchronise (sous un dossier que
   Windows nomme dans `OneDrive`, `OneDriveConsumer` ou `OneDriveCommercial`) se dit dans la boîte du geste, avant de

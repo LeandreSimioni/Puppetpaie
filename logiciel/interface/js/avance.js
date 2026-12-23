@@ -2776,17 +2776,17 @@ async function marqueursAInserer(bloc, colonne, ins) {
   });
 }
 
-/** LES TUILES D'UN ÉCRAN RENDU (`tuiles`, l'accueil), la pièce de la charte qui montre une compagnie : sa tête (la
- *  couleur de la compagnie, rayée si elle est fictive ; dans son médaillon, son logo, sinon son initiale), son nom, ce
- *  qu'elle dit et ses gestes, en liens ; ou le « + ». Celles d'un même bloc se replient sous son titre. Le logo est le
- *  fichier que la route nomme, que la fenêtre sert. */
+/** LES TUILES D'UN ÉCRAN RENDU (`tuiles`, l'accueil), la pièce de la charte qui montre une compagnie : sa tête, un rond
+ *  (de la couleur de la compagnie, rayé si elle est fictive ; dedans, son logo, sinon son initiale), son nom, ce qu'elle
+ *  dit et ses gestes, en liens, qui se montrent au survol ; ou le « + ». Celles d'un même bloc, plus petites, viennent
+ *  sous son titre. Le logo est le fichier que la route nomme, que la fenêtre sert. */
 function dessinDesTuiles(tuiles) {
   if (!tuiles.length) return "";
   const tete = (t) => {
     const c = t.tete.compagnie;
     if (!c) return `<div class="tuile-tete"><span class="tuile-plus" aria-hidden="true">+</span></div>`;
-    const medaillon = c.logo ? `<img src="/accueil/logo?f=${encodeURIComponent(c.logo)}" alt="">` : `<span class="initiale">${echapper(c.initiale)}</span>`;
-    return `<div class="tuile-tete${c.couleur ? "" : " fictive"}"${c.couleur ? ` style="--cie:${echapper(c.couleur)}"` : ""}><span class="medaillon">${medaillon}</span></div>`;
+    const dedans = c.logo ? `<img src="/accueil/logo?f=${encodeURIComponent(c.logo)}" alt="">` : `<span class="initiale">${echapper(c.initiale)}</span>`;
+    return `<div class="tuile-tete${c.couleur ? "" : " fictive"}${c.logo ? " logo-pose" : ""}"${c.couleur ? ` style="--cie:${echapper(c.couleur)}"` : ""}>${dedans}</div>`;
   };
   const gestes = (t) => (!(t.gestes || []).length ? "" : `<span class="tuile-gestes">${t.gestes.map((g, k) => (g.en_case ? caseDuGeste(g, k) : boutonDuGeste(g, k))).join("")}</span>`);
   const une = (t, i) => `<div class="tuile${t.tete.compagnie ? "" : " ajouter"}" data-tuile="${i}">${tete(t)}<div class="tuile-corps">
@@ -2798,7 +2798,7 @@ function dessinDesTuiles(tuiles) {
     blocs[blocs.length - 1].tuiles.push(une(t, i));
   });
   return blocs.map((b) => (!b.bloc ? `<div class="tuiles">${b.tuiles.join("")}</div>`
-    : `<details class="tuiles-bloc"><summary>${echapper(b.bloc)}</summary><div class="tuiles">${b.tuiles.join("")}</div></details>`)).join("");
+    : `<div class="tuiles-bloc"><div class="discret">${echapper(b.bloc)}</div><div class="tuiles">${b.tuiles.join("")}</div></div>`)).join("");
 }
 
 /** Branche les tuiles de `cible` (`dessinDesTuiles`) : un clic sur une tuile fait son geste, ou ouvre à côté ce qu'elle
@@ -2811,8 +2811,11 @@ function brancherLesTuiles(cible, tuiles, ensuite, ouvrirACote) {
     rendreOuvrable(b, () => (t.clic.geste ? faireLeGeste(t.clic.geste, entete, ensuite, null) : ouvrirACote(t.clic.ouvre)));
     brancherLesGestes(b, t.gestes || [], entete, ensuite);
     // Un logo que la fenêtre ne sert pas (un fichier illisible) laisse l'initiale.
-    b.querySelectorAll(".medaillon img").forEach((img) => img.addEventListener("error", () => { img.outerHTML = `<span class="initiale">${echapper(t.tete.compagnie.initiale)}</span>`; }));
     const teteDe = b.querySelector(".tuile-tete");
+    b.querySelectorAll(".tuile-tete img").forEach((img) => img.addEventListener("error", () => {
+      teteDe.classList.remove("logo-pose");
+      img.outerHTML = `<span class="initiale">${echapper(t.tete.compagnie.initiale)}</span>`;
+    }));
     b.querySelectorAll("[data-geste-couleur]").forEach((c) => c.addEventListener("input", () => teteDe.style.setProperty("--cie", c.value)));
   });
 }
@@ -2850,8 +2853,9 @@ function poserLEcranDessous(zone, lecture) {
  *  geste (`ouvrirGeste`) ; si sa route écrit (son `acte`), la boîte, restée ouverte, se relit, et sa relecture rend
  *  l'écran relu. Ouverte depuis une autre boîte (les versions d'un contrat, depuis les contrats du mois), elle s'ouvre
  *  par-dessus : la refermer y revient, et celle de dessous se relit si quelque chose s'est écrit entre-temps ; sauf
- *  `aLaPlace` (le dépôt des embauches qu'on vient de cocher) : elle prend la place de l'autre, qui a fini son travail. */
-async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace } = {}) {
+ *  `aLaPlace` (le dépôt des embauches qu'on vient de cocher) : elle prend la place de l'autre, qui a fini son travail.
+ *  `quandFermee(ecrit)` : ce que la page fait quand elle se referme, `ecrit` si un de ses gestes a écrit. */
+async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quandFermee } = {}) {
   // `lu` : sa première lecture, déjà faite (la boîte de l'ouverture, lue avec elle).
   let r = lu;
   if (!r) try { r = await api(action.route, action.charge); } catch (e) { dire(e, "erreur"); return; }
@@ -2861,6 +2865,7 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace } = {
   // Ouverte par-dessus une autre, elle se referme aussi d'en haut : on y revient sans chercher le bas.
   const haut = dessous ? `<div class="actions"><button class="secondaire" data-fermer></button></div>` : "";
   ouvrirBoite(`${haut}<h3 data-titre></h3><div data-ecran></div><div class="actions"><button class="secondaire" data-fermer></button></div>`, () => {
+    if (quandFermee) quandFermee(ecrit);
     if (!dessous) return;
     dessous();
     const sous = document.querySelector("#boite [data-ecran]");

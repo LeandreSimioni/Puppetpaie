@@ -885,29 +885,47 @@ details.historique-fiche[open] > summary { margin-bottom: 8px; }
   border-radius: var(--rayon); padding: 12px 16px; margin-bottom: 8px;
 }
 .rang-nom { font-weight: bold; min-width: 90px; }
-/* LA TUILE (l'accueil : une compagnie, `dessinDesTuiles`) (Léandre, 13/12/2026, devant sa maquette : « c'est joli », « on essaye de rendre cohérent avec le reste ») : le rang de la charte (son
-   bord, son arrondi, son fond, le gris qu'il prend au survol), coiffé d'une tête de la couleur de la compagnie, rayée
-   pour une fictive, où un médaillon porte son logo ou son initiale. Le « + » : la même tuile, son bord en pointillé. Les
-   tuiles d'un bloc se replient sous son titre, comme un dépliant. */
-.tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: calc(2 * var(--pas)); }
-.tuile { display: flex; flex-direction: column; background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); }
-.tuile.ouvrable:hover { border-color: var(--discret); }
-.tuile-tete { height: 100px; display: grid; place-items: center; background: var(--cie, var(--gris-leger));
-  border-radius: var(--rayon) var(--rayon) 0 0; }
-.tuile-tete.fictive { background: repeating-linear-gradient(135deg, var(--hachure) 0 22px, var(--blanc) 22px 44px); }
-.medaillon { width: 76px; height: 76px; border-radius: 50%; background: var(--carte); display: grid; place-items: center; }
-.medaillon img { width: 53px; height: 53px; object-fit: contain; }  /* le plus grand carré que le cercle contient */
-.medaillon .initiale { font-weight: bold; font-size: var(--t-ecran); color: var(--texte); }
-.tuile-corps { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; font-size: var(--t-detail); }
-.tuile-nom { font-size: var(--t-texte); color: var(--texte); }
-.tuile-gestes { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: calc(var(--pas) / 2); }
-.tuile.ajouter { border-style: dashed; }
-.tuile.ajouter .tuile-tete { background: none; }
-.tuile-plus { font-size: var(--t-ecran); color: var(--discret); }
-.tuile.ajouter:hover .tuile-plus { color: var(--texte); }
-details.tuiles-bloc { margin-top: calc(3 * var(--pas)); border-top: 1px solid var(--bord); padding-top: var(--pas); }
-details.tuiles-bloc > summary { cursor: pointer; font-size: var(--t-detail); color: var(--discret); padding: 4px 0; }
-details.tuiles-bloc[open] > summary { margin-bottom: var(--pas); }
+/* LA TUILE (l'accueil : une compagnie, `dessinDesTuiles`) (Léandre, 23/12/2026, devant sa maquette) : un grand rond de la
+   couleur de la compagnie, son logo ou son initiale dedans, son nom dessous ; ses gestes se montrent au survol. Le « + » :
+   le même rond, en pointillé. Les tuiles d'un bloc (les fictives, rayées) : de petits ronds, leur nom à côté. */
+.tuiles { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(3 * var(--pas)) calc(5 * var(--pas)); }
+.tuile { position: relative; width: 170px; display: flex; flex-direction: column; align-items: center; gap: calc(1.5 * var(--pas));
+  text-align: center; border-radius: var(--rayon); }
+.tuile-tete { width: 132px; height: 132px; flex: none; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
+  background: var(--cie, var(--gris-leger)); transition: box-shadow .15s; }
+.tuile.ouvrable:hover .tuile-tete { box-shadow: var(--ombre); }
+.tuile-tete.fictive { background: repeating-linear-gradient(135deg, var(--hachure) 0 14px, var(--blanc) 14px 28px); }
+/* Un logo se lit sur le blanc, cerclé de la couleur de sa compagnie. */
+.tuile-tete.logo-pose { background: var(--blanc); border: 4px solid var(--cie, var(--hachure)); }
+.tuile-tete img { width: 82px; height: 82px; object-fit: contain; }  /* un carré que le cercle contient */
+.tuile-tete .initiale { font-weight: bold; font-size: 46px; line-height: 1; color: var(--blanc); }
+.tuile-tete.fictive .initiale { color: var(--texte); }
+/* Sur une couleur claire, l'initiale passe au noir. */
+@supports (color: oklch(from red l 0 0)) {
+  .tuile-tete:not(.fictive) .initiale { color: oklch(from var(--cie) clamp(0.22, (0.74 - l) * 1000, 1) 0 0); }
+}
+.tuile-corps { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: var(--t-detail); }
+.tuile-nom { font-size: var(--t-partie); line-height: 1.35; color: var(--texte); overflow-wrap: anywhere; }
+/* Ses gestes ont toujours leur place : rien ne bouge quand ils se montrent. Sans survol (un écran tactile), ils se voient. */
+.tuile-gestes { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; min-height: 1.6em; }
+@media (hover: hover) {
+  .tuile-gestes { opacity: 0; transition: opacity .15s; }
+  .tuile:hover .tuile-gestes, .tuile:focus-within .tuile-gestes { opacity: 1; }
+}
+.tuile.ajouter .tuile-tete { background: none; border: 1.5px dashed var(--discret); }
+.tuile.ajouter .tuile-nom { font-size: var(--t-texte); font-weight: normal; color: var(--discret); }
+.tuile-plus { font-size: 38px; line-height: 1; color: var(--discret); }
+.tuile.ajouter:hover :is(.tuile-plus, .tuile-nom) { color: var(--texte); }
+.tuiles-bloc { margin-top: calc(5 * var(--pas)); text-align: center; }
+.tuiles-bloc > .discret { font-size: var(--t-detail); margin-bottom: calc(1.5 * var(--pas)); }
+.tuiles-bloc .tuile { width: auto; flex-direction: row; gap: calc(1.5 * var(--pas)); text-align: left; }
+.tuiles-bloc .tuile-corps { align-items: flex-start; }
+.tuiles-bloc .tuile-nom { font-size: var(--t-texte); font-weight: normal; }
+.tuiles-bloc .tuile-gestes { position: absolute; left: calc(44px + 1.5 * var(--pas)); top: 100%; margin-top: -14px; white-space: nowrap; }
+.tuiles-bloc .tuile-tete { width: 44px; height: 44px; }
+.tuiles-bloc .tuile-tete.fictive { background: repeating-linear-gradient(135deg, var(--hachure) 0 7px, var(--blanc) 7px 14px); }
+.tuiles-bloc .tuile-tete img { width: 27px; height: 27px; }
+.tuiles-bloc .tuile-tete .initiale { font-size: var(--t-texte); }
 /* La couleur qu'on choisit : un lien ; la case du système, invisible sous lui, s'ouvre quand on le clique. */
 .geste-couleur { position: relative; }
 .geste-couleur input[type="color"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; padding: 0; border: 0; cursor: pointer; }
