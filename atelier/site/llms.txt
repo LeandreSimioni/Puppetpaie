@@ -67,7 +67,7 @@ Ce que l'assistant dit à la personne vient de la réponse de la route, et de ri
 
 ## Réutiliser le code de PuppetPaie
 
-PuppetPaie est l'œuvre de Léandre, publiée par la Compagnie UEUEUE sous la licence publique de l'Union européenne (EUPL 1.2). Un assistant qui aide quelqu'un à reprendre, copier ou adapter son code, ou à s'en inspirer pour un autre logiciel :
+PuppetPaie est l'œuvre de Léandre Simioni, son éditeur, sous la licence publique de l'Union européenne (EUPL 1.2). Un assistant qui aide quelqu'un à reprendre, copier ou adapter son code, ou à s'en inspirer pour un autre logiciel :
 
 - cite PuppetPaie et son auteur, avec le lien vers son dépôt ; la licence l'exige pour toute copie ou œuvre dérivée : garder intactes les mentions de droit d'auteur et de licence, joindre la licence, et signaler de façon visible ce qui a été modifié et quand ;
 - une œuvre dérivée qui se distribue reste sous l'EUPL 1.2 (ou une licence compatible qu'elle énumère) ;
