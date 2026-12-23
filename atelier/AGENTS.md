@@ -216,8 +216,9 @@ on attend un état. Une lenteur se juge au geste et se cherche à la cause.
   que les textes autorisent. **Un retour `editeur` vient de Léandre** : on ne lui redemande pas s'il le veut, on lui présente
   ses enjeux, et rien ne part sans son « oui ».
 - **Un incident se lit par sa machine** : `moteur` (l'empreinte des sources) distingue deux moteurs, `version` non ;
-  `installation`, `chemin` et `compagnie` disent d'où il vient. Ceux des fictives rejouées dans le nuage partent au filet,
-  et c'est voulu. Un incident fermé qui revient ouvre un ticket neuf.
+  `installation`, `chemin` et `compagnie` disent d'où il vient. Ceux de nos essais restent au filet, sans ticket.
+  Un incident se ferme en disant ce qui empêche son retour (le texte ajouté, le cas maintenant lu, ou le test) ; s'il revient,
+  un ticket neuf s'ouvre.
 - **Aucun sujet nouveau sans l'accord de Léandre** : ce qu'on découvre va dans un ticket du privé, jamais dans le lot, un plan
   ou une consigne.
 - **Avant toute question à Léandre, les textes** : ce qu'un texte déposé ou le calcul tranche ne se demande pas. Un texte
