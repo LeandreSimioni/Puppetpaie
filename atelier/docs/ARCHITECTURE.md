@@ -1943,9 +1943,8 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   saisie, `SorteDeNonComparaison::se_recompare`, `Comparaison::a_refaire` ; une paie qui ne se refait pas faute d'une case que
   la compagnie remplira (l'effectif, le taux AT/MP, une case d'une fiche, la fiche d'un spectacle), ou faute de pièces,
   ne part pas : ses lignes sont déjà lues, `SorteDeNonComparaison::dite_a_l_editeur` ; ce qui distingue deux
-  rapports d'une cause est dans leur détail, signé, et le registre `journal/ecarts-import-notes.json` garde les
-  signatures notées ; une compagnie déjà posée, dont ce registre n'existe pas encore, renote une fois ses rapports sous
-  leur genre par cause, et c'est voulu : le filet les regroupe désormais par cause), sans rien afficher ni demander :
+  rapports d'une cause est dans leur détail, signé ; la différence d'une paie part une fois, et le registre
+  `journal/ecarts-import-notes.json` garde ce qui est parti, `import::ecarts::Deja`), sans rien afficher ni demander :
   ils ne désignent personne (ni nom, NIR, naissance, adresse, ni salaire ou montant d'une paie ; seulement la
   cotisation et ses libellés, le mois, l'IDCC et l'annexe, l'organisation patronale, la nature et le statut, d'où vient
   le taux AT/MP, le logiciel reconnu, les deux taux et l'écart relatif), et le texte passe quand même par le

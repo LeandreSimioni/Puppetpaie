@@ -2704,7 +2704,11 @@ fn lire_le_dossier(
             },
         });
         minimum_du_bulletin(inst, &bulletins, i, &mut pieces, &mut non_comparees)?;
-        lignes_lues.push((crate::importation::bulletins::idcc_du_bulletin(b)?, bulletin_ligne_par_ligne(b)?));
+        // Une lecture pour l'editeur seul : ce qui l'empeche se dit au fil, et la page compte ce bulletin.
+        match bulletin_ligne_par_ligne(b) {
+            Ok(lu) => lignes_lues.push(lu),
+            Err(e) => compagnie::diagnostic::noter_moteur(&format!("Un bulletin déposé ne se lit pas ligne par ligne : {}", e.phrase)),
+        }
     }
     // Les pieces en image, une fois lues celles qui se lisent par leur texte : le plus tard des debuts des paies que
     // celles-ci attestent entieres borne ce qu'une image peut encore compter (`premier_jour_qui_compte`).
@@ -2863,11 +2867,11 @@ fn minimum_du_bulletin(
 
 /// UN BULLETIN DEPOSE, LU LIGNE PAR LIGNE (`engagement::ecarts::d_un_bulletin`), par le chemin d'une paie importee : la
 /// page n'en dit rien, ce qu'on n'y connait pas part chez l'editeur.
-fn bulletin_ligne_par_ligne(b: &import::bulletin_lu::BulletinLu) -> R<engagement::ecarts::Comparaison> {
+fn bulletin_ligne_par_ligne(b: &import::bulletin_lu::BulletinLu) -> R<(Option<droit::fiche::Idcc>, engagement::ecarts::Comparaison)> {
     let statut = crate::importation::bulletins::statut_et_metier(b.salarie.statut.as_deref(), b.salarie.emploi.as_deref(), false, None)?.ecrit.statut;
     let inconnues: Vec<String> = b.lignes.iter().filter(|l| l.soumis && l.rubrique.is_none()).map(|l| l.libelle.clone()).collect();
-    let situation = engagement::lignes_imprimees::Situation { logiciel: b.logiciel.as_ref(), mois: b.periode.fin().mois_civil(), statut, au_mois: None };
-    engagement::ecarts::d_un_bulletin(&crate::importation::bulletins::cotisations_imprimees(b), &inconnues, situation)
+    let situation = engagement::lignes_imprimees::Situation { logiciel: b.logiciel.as_ref(), mois: b.periode.fin().mois_civil(), statut, au_mois: None, remunerations: b.lignes.iter().filter(|l| l.soumis).count() };
+    Ok((crate::importation::bulletins::idcc_du_bulletin(b)?, engagement::ecarts::d_un_bulletin(&crate::importation::bulletins::cotisations_imprimees(b), &inconnues, situation)?))
 }
 
 /// Ce que les bulletins deposes ont de lignes inconnues, note pour l'editeur

@@ -1,13 +1,12 @@
 //! LES TAUX QUE LE BAREME CONNAIT A UN JOUR, cotisation par cotisation, quel que soit le contrat : ceux du corps du
-//! bareme et ceux que chaque couche pose (le statut, la nature, la categorie, la convention, la caisse, l'organisation
-//! patronale). Ce qui repond a une seule question, sans compagnie ni salarie : une ligne qu'un bulletin imprime
+//! bareme et ceux que chaque couche pose (le statut, la nature, la categorie, la convention, l'organisation patronale). Ce qui repond a une seule question, sans compagnie ni salarie : une ligne qu'un bulletin imprime
 //! est-elle un calcul que ce moteur connait, pour sa periode (`engagement::ecarts`) ? Il ne dit pas lequel de ces taux un
 //! contrat paie : c'est la pile (`bareme::bareme_applique`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::bareme::parts_t1;
-use crate::forme_bareme::{Cet, Contribution, IdDeCotisation, Part, Pile, Rubrique, RubriqueModifiee, TauxParPopulation, CET, FORFAIT_SOCIAL, MALADIE, REGIME_LOCAL, RETRAITE_T1};
+use crate::forme_bareme::{Cet, Contribution, IdDeCotisation, Part, Pile, Rubrique, RubriqueModifiee, TauxParPopulation, CET, FORFAIT_SOCIAL, MALADIE, REGIME_LOCAL, RETRAITE_T1, RETRAITE_T2};
 use socle::grandeurs::{courte, Taux};
 
 /// Les taux connus, par cotisation et par part.
@@ -85,11 +84,20 @@ impl TauxConnus {
 
     /// Ajoute ceux du bareme `pile`.
     pub fn ajouter(&mut self, pile: &Pile) {
+        let mut siens = TauxConnus::default();
+        siens.lire(pile);
+        for (k, v) in siens.0 {
+            self.0.entry(k).or_default().extend(v);
+        }
+    }
+
+    fn lire(&mut self, pile: &Pile) {
         pile.rubriques_bulletin.iter().for_each(|r| self.rubrique(r));
         for s in pile.par_statut.values() {
             s.rubriques_bulletin.iter().flatten().for_each(|r| self.rubrique(r));
             self.note(&REGIME_LOCAL, Part::TauxSal, Some(s.regime_local_alsace_moselle.taux_sal));
         }
+        self.sans_la_majoration_du_chomage(pile);
         for n in pile.par_nature.values() {
             self.modifiees(&n.rubriques);
             n.rubriques_ajoutees.iter().flatten().for_each(|r| self.rubrique(r));
@@ -122,18 +130,26 @@ impl TauxConnus {
         for t in pile.non_residents.iter().flat_map(|n| n.maladie.values()) {
             self.note(&MALADIE, Part::TauxSal, Some(*t));
         }
-        self.supplements(pile);
-        self.tranche_une(pile);
+        self.le_cpf_d_un_cdd(pile);
+        self.la_retraite(pile);
+        // LE REGIME LOCAL D'ALSACE-MOSELLE, qu'un autre logiciel imprime sur la ligne de la maladie, au taux du salarie.
+        for t in self.de_la_part(&REGIME_LOCAL, Part::TauxSal).collect::<Vec<_>>() {
+            self.note(&MALADIE, Part::TauxSal, Some(t));
+        }
     }
 
-    /// Ce qui s'ajoute a un taux ou s'en retranche : la contribution du CPF d'un CDD, la majoration du chomage d'un CDDU
-    /// court, comprise dans le taux du corps (`bareme::bareme_majoration_chomage`).
-    fn supplements(&mut self, pile: &Pile) {
+    /// La contribution du CPF d'un CDD, qui s'ajoute au taux de sa ligne.
+    fn le_cpf_d_un_cdd(&mut self, pile: &Pile) {
         for c in pile.par_nature.values().filter_map(|n| n.cpf_cdd.as_ref()) {
             for t in self.de_la_part(&c.rubrique, Part::TauxPat).collect::<Vec<_>>() {
                 self.note(&c.rubrique, Part::TauxPat, Some(t + c.taux));
             }
         }
+    }
+
+    /// La majoration du chomage d'un CDDU court, comprise dans le taux du corps (`bareme::bareme_majoration_chomage`) : ce
+    /// taux sans elle. Lue avant les natures et le chomage hors des annexes, qui ne la portent pas.
+    fn sans_la_majoration_du_chomage(&mut self, pile: &Pile) {
         if let Some(m) = &pile.majoration_chomage_cddu {
             for t in self.de_la_part(&m.rubrique, Part::TauxPat).filter(|t| *t > m.taux).collect::<Vec<_>>() {
                 self.note(&m.rubrique, Part::TauxPat, Some(t - m.taux));
@@ -143,8 +159,8 @@ impl TauxConnus {
 
     /// LA RETRAITE COMPLEMENTAIRE EN TRANCHE 1 : chaque taux (le droit commun, celui d'une organisation patronale) sous
     /// chaque repartition de branche, avec la CEG ; et avec la CET, que le modele du bulletin imprime sur la meme ligne
-    /// (arrete du 25/02/2016, art. 3 : « Retraite complementaire, CEG et CET »).
-    fn tranche_une(&mut self, pile: &Pile) {
+    /// (arrete du 25/02/2016, art. 3 : « Retraite complementaire, CEG et CET »), en tranche 2 aussi.
+    fn la_retraite(&mut self, pile: &Pile) {
         if let Some(rep) = &pile.retraite_t1_repartition {
             let organisations = pile.par_organisation_patronale.values().filter_map(|o| o.retraite_t1.as_ref()).flat_map(|t| [t.artiste, t.technicien]).flatten();
             let taux: Vec<Taux> = std::iter::once(rep.taux_droit_commun).chain(organisations).collect();
@@ -159,8 +175,10 @@ impl TauxConnus {
         }
         for part in [Part::TauxPat, Part::TauxSal] {
             let cet: Vec<Taux> = self.de_la_part(&CET, part).collect();
-            for t in self.de_la_part(&RETRAITE_T1, part).collect::<Vec<_>>() {
-                cet.iter().for_each(|c| self.note(&RETRAITE_T1, part, Some(t + *c)));
+            for id in [RETRAITE_T1, RETRAITE_T2] {
+                for t in self.de_la_part(&id, part).collect::<Vec<_>>() {
+                    cet.iter().for_each(|c| self.note(&id, part, Some(t + *c)));
+                }
             }
         }
     }
