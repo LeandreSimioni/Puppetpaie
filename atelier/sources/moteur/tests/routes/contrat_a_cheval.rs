@@ -192,24 +192,25 @@ fn l_avenant_compare_au_papier_signe_tel_qu_il_est_parti() {
     assert!(boite["encarts"].to_string().contains("n'est plus à signer"), "la boîte ne dit pas que l'avenant n'attend plus : {}", boite);
 }
 
-/// DES FRAIS AJOUTES A UN CONTRAT SIGNE NE FERMENT PAS LE LOGICIEL (un bug qui a echappe : la part d'une nuitee au-dela de
-/// sa limite est une remuneration, que les clauses ne disent pas ; l'etat des papiers demandait alors a l'avenant s'il
-/// changeait un article, l'avenant redemandait l'etat des papiers, et le mois ne s'ouvrait plus). Le contrat ne dit rien de
-/// ces frais : rien ne se refait signer.
+/// UN RECALCUL QUI CHANGE LA PAIE D'UN CONTRAT SIGNE NE FERME PAS LE LOGICIEL (un bug qui a echappe : apres une mise a
+/// jour, l'etat des papiers demandait a l'avenant s'il changeait un article, l'avenant redemandait l'etat des papiers, et
+/// la compagnie ne s'ouvrait plus). La page de novembre s'ecrit telle qu'une version d'avant la payait ; une date de
+/// paiement, que les clauses ne disent pas, refait la paie.
 #[test]
-fn des_frais_ajoutes_a_un_contrat_signe_ne_font_pas_tourner_le_mois_en_rond() {
-    let c = fuller_a_cheval("frais_apres_signature");
+fn un_recalcul_apres_la_signature_ne_fait_pas_tourner_le_mois_en_rond() {
+    let c = fuller_a_cheval("recalcul_apres_signature");
     let jour = "2026-12-16";
-    let fuller: Value = saisie(&c, crate::outils::le_mois("2026-12"))["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FULLER").cloned().unwrap();
+    let page = c.join("paies").join("2026-11.json");
+    let mut paies: Value = serde_json::from_str(&std::fs::read_to_string(&page).unwrap()).unwrap();
+    let fuller = paies["paies"].as_array_mut().unwrap().iter_mut().find(|p| p["salarie"] == "FULLER").expect("la paie de FULLER");
+    let ligne = fuller.pointer_mut("/presente/paie/remuneration/0").expect("sa premiere ligne");
+    ligne["montant"] = json!("1");
+    std::fs::write(&page, paies.to_string()).unwrap();
     let id = socle::ecriture::en_valeur(&crate::outils::adresse(&c, crate::outils::le_mois("2026-12"), "FULLER", None));
-    let mut lignes = fuller["lignes"].clone();
-    lignes.as_array_mut().unwrap().push(json!({"rubrique": "nuitee", "quantite": {"unites": 2}, "taux": 80, "lieu": null, "dates": ["2026-11-20", "2026-11-21"], "planning": []}));
-    let r = crate::outils::modifier(&c, "2026-12", &id, &json!({ "lignes": lignes }), true, None, jour);
+    let r = crate::outils::modifier(&c, "2026-12", &id, &json!({"date_paiement": "2026-12-30"}), true, None, jour);
     assert!(r["ok"] == json!(true), "{}", r);
     for mois in ["2026-11", "2026-12"] {
         reussi(&route(&c, "mois", json!({ "mois": mois }), jour));
     }
-    let a = reussi(&route(&c, "signature-apercu", json!({"mois": "2026-11"}), jour)).clone();
-    assert!(crate::outils::part_du_salarie(&a, "FULLER").is_none(), "{}", a);
     assert!(socle::pile::les_rondes().is_empty(), "un calcul a tourne en rond");
 }
