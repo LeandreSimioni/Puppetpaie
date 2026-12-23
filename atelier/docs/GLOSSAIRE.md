@@ -1184,7 +1184,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   d'une AER, `aer::Ligne` ; le registre de l'import le lit dans sa ligne, `import::attestes::Atteste`, et le
   calendrier des mois passés dans la sienne, `routes::mois::Atteste`. Le contrat d'un permanent s'atteste mois par
   mois, aux dates du mois dans le contrat, par un seul découpage, `Importe::mois_par_mois`
-- **liste longue d'un écran** : le journal, les mois de l'Historique, les messages à l'éditeur) : ses plus récents,
+- **liste longue d'un écran** : le journal, les messages à l'éditeur) : ses plus récents,
   `MONTRES_D_ABORD`, puis le rang « Voir les autres » qui se déplie sur le reste, lu quand on l'ouvre
   (`EcranRendu::suite`, ou un rang du bloc des mois
 - **clé gardée d'une carte ou d'une ligne** : écrite et relue telle quelle, sans case : le taux du cachet d'une carte,

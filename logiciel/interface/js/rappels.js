@@ -55,7 +55,7 @@ async function allerAuManque(champ, onglet, nom, cle, partie, lien) {
   // avez modifié cette fiche » — suivre un manque après l'autre sans
   // enregistrer entre deux ne doit rien demander.
   if (configurationCachee) document.querySelector('.onglets button[data-vue="configuration"]').click();
-  if (surPlace) { /* on y est déjà */ }
+  if (surPlace) { if (r.categorie) montrerLaCategorie(r.categorie); }
   else if (nom) await ouvrirFicheImportee(nom, cle);
   else {
     const sous = document.querySelector(`.menu-configuration button[data-fiche="${fiche}"]`);
@@ -181,13 +181,12 @@ async function revenir() {
   RETOUR = r.avant;
   poserLeRetour();
   const surPlace = r.vue === "configuration" && r.fiche === FICHE_ACTIVE && r.cle === CLE_ACTIVE;
-  if (surPlace) { /* on y est déjà */ }
+  if (surPlace) { if (r.categorie) montrerLaCategorie(r.categorie); }
   else if (r.vue !== "configuration") {
     document.querySelector(`.onglets button[data-vue="${r.vue}"]`).click();
     await attendre(() => !document.getElementById(`vue-${r.vue}`).classList.contains("cachee"), 5000);
   } else if (r.cle) await ouvrirFicheImportee(r.fiche, r.cle);
-  else document.querySelector(`.menu-configuration button[data-fiche="${r.fiche}"]`).click();
-  if (r.categorie) montrerLaCategorie(r.categorie);
+  else await ouvrirUnePage(r.fiche, r.categorie, false);
   if (r.boite) {
     r.boite();
     // Ce qu'on vient de remplir a pu changer ce que la boîte disait : elle se relit.

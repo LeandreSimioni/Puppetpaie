@@ -179,6 +179,11 @@ impl ChargeHistoriqueMois {
     pub(crate) fn du_mois(mois: Mois) -> ChargeHistoriqueMois {
         ChargeHistoriqueMois { mois, partie: None, envoi: None }
     }
+
+    /// Les envois du mois et ce qui en est revenu.
+    pub(crate) fn des_envois(mois: Mois) -> ChargeHistoriqueMois {
+        ChargeHistoriqueMois { partie: Some(PartieDuMois::Envois), ..ChargeHistoriqueMois::du_mois(mois) }
+    }
 }
 
 // ------------------------------------------------------------------ les tables
@@ -1901,17 +1906,18 @@ fn envois_du_mois(lignes: &[Ligne], mode: Mode) -> Vec<(usize, &Ligne)> {
     siens
 }
 
-/// LA LIGNE DES ENVOIS, repliee : combien sont partis, combien d'essais ; et la pastille de ce qui attend ou se refuse, quand le dernier
-/// envoi reel d'un acte (la DSN, la DPAE) en est la : un refus qu'un envoi suivant a repare ne se signale plus.
+/// LA LIGNE DES ENVOIS, repliee : combien sont partis, combien d'essais ; et la pastille du refus, sinon de l'attente, d'un
+/// envoi reel qu'aucun suivant n'a refait (`Ligne::refait`).
 fn rang_des_envois(mois: Mois, lignes: &[Ligne]) -> RangDuMois {
     let reels = envois_du_mois(lignes, Mode::Reel);
     let essais = envois_du_mois(lignes, Mode::Test).len();
     if reels.is_empty() && essais == 0 {
         return RangDeLEcran::dit("Rien n'est parti".to_string(), Vec::new());
     }
+    // Du plus recent au plus ancien : ceux d'avant dans la liste sont partis apres.
     let mut derniers: Vec<&Ligne> = Vec::new();
     for (_, l) in &reels {
-        if !derniers.iter().any(|d| d.acte() == l.acte()) {
+        if !l.refait(&derniers) {
             derniers.push(l);
         }
     }

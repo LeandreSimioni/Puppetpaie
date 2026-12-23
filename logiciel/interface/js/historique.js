@@ -10,9 +10,13 @@ function dessinerHistorique() {
   return HISTORIQUE_POSE;
 }
 
-/** Le mois `mois` déplié dans l'Historique : depuis l'étape d'un mois (« voir les envois et leurs retours »). */
-async function ouvrirMoisHistorique(mois) {
+/** Le mois de `charge` (celle de la route `historique-mois`) déplié dans l'Historique, puis la partie qu'elle dit : depuis
+ *  l'étape d'un mois (« Voir le bilan… »). */
+async function ouvrirMoisHistorique(charge) {
   document.querySelector('.onglets button[data-vue="historique"]').click();
   await HISTORIQUE_POSE;
-  ouvrirLeRang(document.getElementById("historique-ecran"), PORTES.historique_mois, { mois }, { annee: Number(mois.slice(0, 4)) });
+  const cible = document.getElementById("historique-ecran");
+  const mois = charge.mois;
+  await ouvrirLeRang(cible, PORTES.historique_mois, { mois }, { annee: Number(mois.slice(0, 4)) });
+  if (charge.partie) await ouvrirLeRang(cible, PORTES.historique_mois, charge);
 }

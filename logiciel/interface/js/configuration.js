@@ -17,10 +17,10 @@ const marquerLaPage = (fiche) => document.querySelectorAll(".menu-configuration 
 
 /* OUVRIR UNE PAGE DU MENU (`fiche` : la clé de sa porte ; `categorie` : celle de l'Employeur). L'Employeur déjà ouvert
  * change de catégorie sans se relire : la fiche est une, ce qu'on y a tapé y reste. */
-async function ouvrirUnePage(fiche, categorie, ev) {
+async function ouvrirUnePage(fiche, categorie, deLaMain) {
   if (fiche === "entreprise" && FICHE_ACTIVE === "entreprise" && casesDeLaFicheOuverte()) { montrerLaCategorie(categorie); return; }
   if (!(await quitterLEcran())) return;
-  if (ev.isTrusted) lacherLeRetour();
+  if (deLaMain) lacherLeRetour();
   if (FICHE_ACTIVE !== fiche) FICHE_NEUVE = false;
   FICHE_ACTIVE = fiche;
   CLE_ACTIVE = null;
@@ -31,7 +31,7 @@ async function ouvrirUnePage(fiche, categorie, ev) {
 }
 document.querySelector(".menu-configuration").addEventListener("click", (ev) => {
   const b = ev.target.closest("button");
-  if (b) ouvrirUnePage(b.dataset.fiche || "entreprise", b.dataset.categorie || null, ev);
+  if (b) ouvrirUnePage(b.dataset.fiche || "entreprise", b.dataset.categorie || null, ev.isTrusted);
 });
 
 /* LES CATÉGORIES DE L'EMPLOYEUR, sous lui dans le menu, telles que la route `fiche` les rend (`categories`) ; celle qui
@@ -79,7 +79,7 @@ function revenirALEmployeur() {
 }
 
 /* La place de la page ouverte (`data-place`), telle que les fiches des routes la nomment. */
-function placeDuSousOnglet() {
+function placeDeLaPage() {
   return document.querySelector(`.menu-configuration button[data-fiche="${FICHE_ACTIVE}"]`).dataset.place;
 }
 
@@ -92,7 +92,7 @@ function dessinerConfig() {
   // Une page dont une route rend l'écran (sa fiche : `affichage: "rendu"`, sa place, `data-place`) :
   // le dessinateur le pose ; la liste des salariés ou des spectacles ouvre sa fiche dessous (`quandOuvre`). La fiche
   // ouverte reste.
-  const rendu = routeQuiRend(placeDuSousOnglet());
+  const rendu = routeQuiRend(placeDeLaPage());
   if (rendu) {
     if (!CLE_ACTIVE && !FICHE_NEUVE) document.getElementById("config-formulaire").innerHTML = "";
     liste.quandOuvre = ouvrirDeLaListe;

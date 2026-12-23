@@ -4452,7 +4452,8 @@ pub fn mois_du_changement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v:
 }
 
 /// LE JOUR OU PREND EFFET LA MODIFICATION qu'un avenant dit (R. 1221-40), de la version `depuis` du papier signe au
-/// present : le premier jour qui change. C'est la premiere des deux dates quand le debut ou la fin change ; le premier jour
+/// present : le premier jour qui change. C'est la premiere des deux dates quand le debut change ou que la fin avance ;
+/// quand elle recule, le premier jour ajoute, ou le lendemain de l'ancienne fin d'un contrat paye au mois ; le premier jour
 /// qui se fait signer et n'est plus paye pareil, ou dont un frais ou une prime promis baisse ; pour un autre terme (le
 /// metier, le salaire), la date que la saisie lui donne, sinon le premier jour du premier mois ou il change. `None` : un
 /// contrat signe hors du logiciel, le premier terme date a faire signer (`premier_terme_a_signer`).
@@ -4469,7 +4470,10 @@ pub fn effet_de_l_avenant(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v:
     let passee = version_du_papier(v, depuis)?;
     let Some(signee) = passee.saisie() else { return Ok(debut) };
     let la_premiere = |a: Option<Jour>, b: Option<Jour>| a.zip(b).filter(|(a, b)| a != b).map(|(a, b)| a.min(b));
-    let bornes = [la_premiere(Some(debut), signee.carte.debut_lu()), la_premiere(v.objet.carte().fin_lue(), signee.carte.fin_lue())];
+    let (fin, fin_signee) = (v.objet.carte().fin_lue(), signee.carte.fin_lue());
+    let prolonge = fin.zip(fin_signee).filter(|(a, b)| a > b).map(|(_, b)| b.apres(socle::date::Duree::jours(1))).transpose()?;
+    let avancee = if prolonge.is_some() { None } else { la_premiere(fin, fin_signee) };
+    let bornes = [la_premiere(Some(debut), signee.carte.debut_lu()), avancee];
     let mut dans_un_mois = None;
     for (m, a, b) in vues_des_deux(ctx, v, passee)? {
         dans_un_mois = match (&a, &b) {
@@ -4482,7 +4486,9 @@ pub fn effet_de_l_avenant(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v:
             break;
         }
     }
-    Ok(match bornes.into_iter().chain([dans_un_mois]).flatten().min() {
+    // Les jours ajoutes apres l'ancienne fin se lisent deja dans leur mois, sauf d'un contrat paye au mois.
+    let suite = prolonge.filter(|_| mensuel || dans_un_mois.is_none());
+    Ok(match bornes.into_iter().chain([dans_un_mois, suite]).flatten().min() {
         Some(jour) => jour,
         None => debut,
     })
@@ -4514,7 +4520,11 @@ fn jour_qui_change(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valid
         return Ok(None);
     }
     let signe = premier_jour_different(ramenee.lignes(), signee.lignes());
-    let baisse = if remuneration_baissee(&totaux_des_remunerations(&v.objet, &ctx.lu, passee, presente, &[mois])?) { premier_jour_en_moins(a.lignes(), b.lignes()) } else { None };
+    // Une remuneration baisse sans qu'aucun jour dise laquelle (une ligne sans date, un recalcul) : tout le mois.
+    let baisse = remuneration_baissee(&totaux_des_remunerations(&v.objet, &ctx.lu, passee, presente, &[mois])?).then(|| match premier_jour_en_moins(a.lignes(), b.lignes()) {
+        Some(jour) => jour,
+        None => debut.max(mois.premier_jour()),
+    });
     Ok(signe.into_iter().chain(baisse).min())
 }
 
@@ -4525,15 +4535,14 @@ fn jours_des<'a>(lignes: impl IntoIterator<Item = &'a crate::LignePaie>) -> std:
 
 /// Le premier jour que deux suites de lignes ne paient pas pareil.
 fn premier_jour_different(a: &[crate::LignePaie], b: &[crate::LignePaie]) -> Option<Jour> {
-    let du_jour = |lignes: &[crate::LignePaie], j: Jour| lignes.iter().filter_map(|l| l.du_jour(j)).map(|x| format!("{:?}", x)).collect::<Vec<_>>();
-    jours_des(a.iter().chain(b)).into_iter().find(|j| du_jour(a, *j) != du_jour(b, *j))
+    jours_des(a.iter().chain(b)).into_iter().find(|j| !a.iter().filter_map(|l| l.du_jour(*j)).eq(b.iter().filter_map(|l| l.du_jour(*j))))
 }
 
 /// Le premier jour ou une ligne signee (`b`) n'est plus au present (`a`), ou y est moins payee.
 fn premier_jour_en_moins(a: &[crate::LignePaie], b: &[crate::LignePaie]) -> Option<Jour> {
     let tenue = |j: Jour, l: &crate::LignePaie| {
         let Some(promis) = l.du_jour(j) else { return true };
-        a.iter().filter_map(|x| x.du_jour(j)).any(|x| x.rubrique == promis.rubrique && x.taux >= promis.taux)
+        a.iter().filter_map(|x| x.du_jour(j)).any(|x| x.tient(&promis))
     };
     jours_des(b).into_iter().find(|j| !b.iter().all(|l| tenue(*j, l)))
 }

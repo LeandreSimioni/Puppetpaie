@@ -345,7 +345,7 @@ impl Acte {
     }
 }
 
-/// LES PLACES DE L'ECRAN, telles que la page les nomme : l'onglet, et le sous-onglet de la Configuration. Une place se
+/// LES PLACES DE L'ECRAN, telles que la page les nomme : l'onglet, et la page de la Configuration. Une place se
 /// nomme d'une seule facon, ici ; une fiche ne peut nommer qu'une de ces places.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Place {

@@ -710,6 +710,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 /* Le tiret qui réduit une carte ouverte, dans son coin : la pièce de la fenêtre. */
 .reduire { position: absolute; top: 2px; right: 2px; cursor: pointer; }
 details:has(> .reduire) { position: relative; }
+details.rang-deplie[open]:has(> .reduire) > summary.rang { padding-right: 44px; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .note { font-size: var(--t-detail); color: var(--discret); margin: 10px 0 0; }

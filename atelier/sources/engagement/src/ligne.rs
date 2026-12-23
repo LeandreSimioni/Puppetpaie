@@ -1059,12 +1059,24 @@ impl Mention {
 /// Ce qu'une ligne dit d'un de ses jours (`LignePaie::du_jour`).
 #[derive(Debug, PartialEq)]
 pub(crate) struct JourPaye<'a> {
-    pub(crate) rubrique: &'a droit::catalogue::CodeDeRubrique,
-    pub(crate) taux: Option<Option<MontantUnitaire>>,
+    rubrique: &'a droit::catalogue::CodeDeRubrique,
+    taux: Option<Option<MontantUnitaire>>,
     lieu: Option<&'a str>,
     quantite: Option<QuantiteDeLigne>,
     heures: Option<HeuresParUnite>,
     date: &'a DateDeLigne,
+}
+
+impl JourPaye<'_> {
+    /// Ce jour tient-il ce que `promis` disait : la meme rubrique, un taux et une quantite au moins egaux ?
+    pub(crate) fn tient(&self, promis: &JourPaye<'_>) -> bool {
+        let quantite = match (self.quantite, promis.quantite) {
+            (_, None) => true,
+            (None, Some(_)) => false,
+            (Some(a), Some(b)) => a.au_moins(b),
+        };
+        self.rubrique == promis.rubrique && self.taux >= promis.taux && quantite
+    }
 }
 
 /// UNE LIGNE DE PAIE, sa forme dite (`forme`).
@@ -1512,6 +1524,21 @@ impl QuantiteDeLigne {
     /// de quantite.
     pub fn cle(unite: Unite) -> Option<&'static str> {
         QuantiteDeLigne::nulle(unite).map(QuantiteDeLigne::cle_ecrite)
+    }
+
+    /// Vaut-elle au moins `autre`, dans la meme unite ? Deux unites ne se comparent pas : non.
+    fn au_moins(self, autre: QuantiteDeLigne) -> bool {
+        use QuantiteDeLigne as Q;
+        match (self, autre) {
+            (Q::Heures(a), Q::Heures(b)) => a >= b,
+            (Q::Cachets(a), Q::Cachets(b)) => a >= b,
+            (Q::Jours(a), Q::Jours(b)) => a >= b,
+            (Q::Services(a), Q::Services(b)) => a >= b,
+            (Q::Semaines(a), Q::Semaines(b)) => a >= b,
+            (Q::PartDuMois(a), Q::PartDuMois(b)) => a >= b,
+            (Q::Unites(a), Q::Unites(b)) => a >= b,
+            _ => false,
+        }
     }
 
     /// Est-elle negative ?

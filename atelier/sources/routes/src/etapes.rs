@@ -712,7 +712,7 @@ fn envoyer_documents(mois: Mois, salarie: Option<IdSalarie>, libelle: String) ->
 
 /// Ce que les retours du mois ont dit (le bilan d'un refus).
 fn historique(mois: Mois) -> Action {
-    action(Route::HistoriqueMois, crate::historique_mois::ChargeHistoriqueMois::du_mois(mois), None, "Voir le bilan…".into())
+    action(Route::HistoriqueMois, crate::historique_mois::ChargeHistoriqueMois::des_envois(mois), None, "Voir le bilan…".into())
 }
 
 /// LA BOITE DES DPAE DU MOIS (`embauches-du-mois`) : les embauches, chacune ce qui en est parti ou si elle se coche,

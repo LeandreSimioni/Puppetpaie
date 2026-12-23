@@ -224,7 +224,6 @@ const LE_RESTE: &str = "Le reste";
 /// `crate::ecran::MONTRES_D_ABORD` derniers, s'y ajoute.
 const MOIS_D_EMBLEE: usize = 4;
 const EXPORT_COMPTA: Affiche = Affiche::new("Export compta");
-const ARCHIVES_DES_EXERCICES: &str = "Archives des exercices";
 
 /// LES MOIS QUE L'HISTORIQUE MONTRE D'EMBLEE (Leandre, 23/12/2026 : « l'historique il pourrait etre un peu plus replié ») :
 /// les `MOIS_D_EMBLEE` plus recents, et, parmi les `MONTRES_D_ABORD` derniers, ceux qui demandent quelque chose ; dans
@@ -269,7 +268,7 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
     let ecran = |phrase: Phrase, rangs: Vec<RangDeLHistorique>| EcranDeLHistorique { phrase, ecran: EcranRendu { rangs, en_lignes: true, ..EcranRendu::vide() } };
     if let Some(partie) = c.partie {
         let rangs = match partie {
-            PartieDeLHistorique::Annees => autres_annees(ctx, etat_exercices(ctx)?),
+            PartieDeLHistorique::Annees => autres_annees(etat_exercices(ctx)?),
             PartieDeLHistorique::Corrections => les_corrections(ctx)?.rangs,
             PartieDeLHistorique::TropPercus => les_trop_percus(ctx, compagnie)?.rangs,
         };
@@ -314,7 +313,9 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
         reste.push(RangDeLEcran::dit(AUCUNE_ANNEE.to_string(), Vec::new()));
     } else {
         let d_avant = exercices.split_off(1);
-        reste.extend(exercices.into_iter().map(ligne_de_l_annee));
+        // La derniere annee ouvre aussi le dossier des archives, celui de toutes.
+        let archives = || crate::ecran::DossierDuRang { dit: String::new(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: documents::DossierHorsDuMois::Exercices.sous(&ctx.racine) }, ouvrir: DOSSIER_DES_ARCHIVES };
+        reste.extend(exercices.into_iter().map(|x| RangDeLEcran { dossiers: vec![archives()], ..ligne_de_l_annee(x) }));
         if !d_avant.is_empty() {
             let dit = d_avant.iter().map(|x| x.annee.to_string()).collect::<Vec<_>>().join(", ");
             reste.push(ligne_de_la_partie(PartieDeLHistorique::Annees, dit, None)?);
@@ -349,12 +350,9 @@ fn ligne_de_l_annee(x: ExerciceDit) -> RangDeLHistorique {
     RangDeLEcran { pastille: Some(x.pastille), gestes, ..RangDeLEcran::dit(format!("L'année {}", x.annee), vec![x.infos_dit]) }
 }
 
-/// Les annees d'avant la derniere, et le dossier de leurs archives.
-fn autres_annees(ctx: &Contexte, exercices: Vec<ExerciceDit>) -> Vec<RangDeLHistorique> {
-    let mut rangs: Vec<RangDeLHistorique> = exercices.into_iter().skip(1).map(ligne_de_l_annee).collect();
-    let dossier = crate::ecran::DossierDuRang { dit: String::new(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: documents::DossierHorsDuMois::Exercices.sous(&ctx.racine) }, ouvrir: DOSSIER_DES_ARCHIVES };
-    rangs.push(RangDeLEcran { dossiers: vec![dossier], ..RangDeLEcran::dit(ARCHIVES_DES_EXERCICES.to_string(), Vec::new()) });
-    rangs
+/// Les annees d'avant la derniere.
+fn autres_annees(exercices: Vec<ExerciceDit>) -> Vec<RangDeLHistorique> {
+    exercices.into_iter().skip(1).map(ligne_de_l_annee).collect()
 }
 
 /// CE QU'UNE PARTIE DE L'HISTORIQUE A : ses lignes ; repliee, ce qu'elle en dit et la pastille de ce qui reste a y faire (aucune : rien

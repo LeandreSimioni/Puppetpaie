@@ -1571,7 +1571,7 @@ pub(crate) struct ResumeDeSuspension {
 /// pièces taisent, `GesteDuBrut`, sa charge `PaieDesignee`, ses cases montrent `ValeursDuBrut`, le brut que la
 /// compagnie a donné ; corriger une fiche que l'import a créée avec des valeurs fausses, et remplir ce que « Pour
 /// démarrer » demande une fois l'historique repris, `corrigeant` ; mettre des pièces dans le dossier d'import,
-/// `prenant_les_fichiers`), de la tête de l'Historique (reprendre le journal, `journal-reprendre`, sans charge ; clore
+/// `prenant_les_fichiers`), de l'Historique (clore
 /// une année ouverte, sa boîte fait cocher « Clore malgré tout », et rouvrir une année close, leur charge
 /// `ChargeCloture`), de l'écran des états dans les Exports (`GesteDesEtats` : ouvrir un autre état du besoin, sa charge
 /// `ChargeDesEtats` ; l'aperçu et l'écrire, `exporter-apercu` et `exporter`, leur charge `ExportFixe`, l'état, et les

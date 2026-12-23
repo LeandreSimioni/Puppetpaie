@@ -150,7 +150,7 @@ function relireFichesAttendues() {
   const liste = document.getElementById("config-liste");
   // La liste n'est à l'écran que sous l'onglet Configuration ouvert.
   if (FICHE_ACTIVE !== "salarie" || !liste.offsetParent) return;
-  const rendu = routeQuiRend(placeDuSousOnglet());
+  const rendu = routeQuiRend(placeDeLaPage());
   if (rendu) dessinerLEcranRendu(liste, rendu);
 }
 

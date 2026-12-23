@@ -152,7 +152,7 @@ pub(crate) struct ValeursDeLaDemande {
     annee: Option<socle::mois::Annee>,
 }
 
-/// OU UNE CASE RENVOIE, que la route rend sous elle (`renvoi`) : le sous-onglet des metiers, ou la case d'une autre fiche
+/// OU UNE CASE RENVOIE, que la route rend sous elle (`renvoi`) : la page des metiers, ou la case d'une autre fiche
 /// (l'option de la deduction forfaitaire, dans la fiche de l'employeur), chacun son libelle ; et ou mene l'en-tete d'un
 /// salarie : ses documents (Exports, ce salarie choisi).
 #[derive(Debug, Clone, Serialize)]
@@ -761,8 +761,9 @@ fn ranger_par_categorie(nom: NomDeFiche, table: &[Champ], cases: &[CaseDeFiche],
         categories[i].cases.push(*k);
     }
     for (dans, geste) in gestes {
-        if let Some(c) = categories.iter_mut().find(|c| c.nom == dans) {
-            c.avance.gestes.push(geste);
+        match categories.iter_mut().find(|c| c.nom == dans) {
+            Some(c) => c.avance.gestes.push(geste),
+            None => return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::du_logiciel!("Un geste de la fiche n'a pas sa catégorie."))),
         }
     }
     Ok(categories)
@@ -850,7 +851,7 @@ pub(crate) fn case_a_redire(ctx: &Contexte, nom: NomDeFiche, k: CaseDeFiche) -> 
 }
 
 /// LA CASE A REMPLIR TELLE QUE LA ROUTE LA REND (`droit::fiche::CaseARemplir`), sous un refus (`enveloppe::APart`) ou
-/// sur la carte (`mois::ACompleter`) : ou elle vit (`ou`, par la cle du sous-onglet qui l'ouvre), la case que la fiche
+/// sur la carte (`mois::ACompleter`) : ou elle vit (`ou`, par la cle de la page qui l'ouvre), la case que la fiche
 /// montre (`case`), et l'endroit complet en mots, compose depuis la place de la case dans sa fiche (`champs-base.json` :
 /// son libelle, « Avancé ») et le nom de la fiche. La page en fait un lien, sous la phrase ; la ligne de commande le
 /// lit tel quel.

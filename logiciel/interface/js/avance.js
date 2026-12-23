@@ -2578,7 +2578,12 @@ async function ouvrirLeRang(cible, route, charge, sous) {
     d = trouve();
     if (!d) return;
   }
-  d.open = true;
+  if (!d.open) {
+    const ouvert = new Promise((r) => d.addEventListener("toggle", r, { once: true }));
+    d.open = true;
+    await ouvert;
+  }
+  await d.querySelector(":scope > .rang-dedans").lu;
   d.scrollIntoView({ block: "start" });
 }
 
@@ -3403,7 +3408,7 @@ function poserLaFiche(cible, f) {
       if (lieu) poserLEcranRendu(lieu, f.categories[i].avance, cible.apresUnGeste);
     });
     const garde = actif ? controles().find(([k]) => k === actif[0]) : null;
-    if (garde) zoneDeLaCase(garde[1]).focus();
+    if (garde) zoneDeLaCase(garde[1]).focus({ preventScroll: true });
   } else {
     f.cases.forEach((c) => {
       const d = cible.querySelector(`.case[data-cle="${CSS.escape(c.cle)}"] > [data-dits]`);
