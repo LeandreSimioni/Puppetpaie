@@ -54,6 +54,8 @@
   --t-detail: 12.5px;
   --t-partie: 16.7px;
   --t-ecran: 21px;
+  --t-initiale: 46px;            /* l'initiale d'une compagnie, dans son rond */
+  --t-plus: 38px;                /* le « + » du rond « Ajouter une compagnie » */
   /* UN ARRONDI, UN PAS (les écarts en sont des multiples : ½, 1, 1½, 2, 3, 4). */
   --rayon: 2px;
   --pas: 9px;
@@ -896,7 +898,7 @@ details.historique-fiche[open] > summary { margin-bottom: 8px; }
 /* Un logo se lit sur le blanc, cerclé de la couleur de sa compagnie. */
 .tuile-tete.logo-pose { background: var(--blanc); border: 4px solid var(--cie, var(--hachure)); }
 .tuile-tete img { width: 82px; height: 82px; object-fit: contain; }  /* un carré que le cercle contient */
-.tuile-tete .initiale { font-weight: bold; font-size: 46px; line-height: 1; color: var(--encre, var(--blanc)); }
+.tuile-tete .initiale { font-weight: bold; font-size: var(--t-initiale); line-height: 1; color: var(--encre, var(--blanc)); }
 .tuile-tete.fictive .initiale { color: var(--texte); }
 .tuile-corps { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: var(--t-detail); }
 .tuile-nom { font-size: var(--t-partie); line-height: 1.35; color: var(--texte); overflow-wrap: anywhere; }
@@ -908,7 +910,7 @@ details.historique-fiche[open] > summary { margin-bottom: 8px; }
 }
 .tuile.ajouter .tuile-tete { background: none; border: 1.5px dashed var(--discret); }
 .tuile.ajouter .tuile-nom { font-size: var(--t-texte); font-weight: normal; color: var(--discret); }
-.tuile-plus { font-size: 38px; line-height: 1; color: var(--discret); }
+.tuile-plus { font-size: var(--t-plus); line-height: 1; color: var(--discret); }
 .tuile.ajouter:hover :is(.tuile-plus, .tuile-nom) { color: var(--texte); }
 .tuiles-bloc { margin-top: calc(5 * var(--pas)); text-align: center; }
 .tuiles-bloc > .discret { font-size: var(--t-detail); margin-bottom: calc(1.5 * var(--pas)); }

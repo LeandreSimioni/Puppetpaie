@@ -149,6 +149,7 @@ function poserLeRetour() {
   croix.title = motDe("rester_ici");
   croix.setAttribute("aria-label", motDe("rester_ici"));
 }
+SUIVEURS_DES_ECRANS.push(poserLeRetour);
 
 /** Une route de la Configuration a écrit : la barre le dit. */
 function direEnregistreAuRetour(route) {

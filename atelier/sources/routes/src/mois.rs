@@ -3125,8 +3125,9 @@ pub(crate) struct CasesDeLaSaisie {
 }
 
 /// LE REPLI « AVANCÉ » D'UNE CARTE S'OUVRE DE LUI-MÊME quand la carte `c` dit une de ses cases : rien de saisi ne se cache.
+/// Ses lignes n'y sont pas : elles ont leur tableau, toujours ouvert.
 fn avance_ouverte(cases: &[engagement::carte::CaseOuverte], c: &SaisieCarte) -> bool {
-    cases.iter().any(|x| x.place == engagement::carte::PlaceDeLaCase::Avance && c.dit(x.cle))
+    cases.iter().any(|x| x.place == engagement::carte::PlaceDeLaCase::Avance && x.cle != engagement::saisie::Champ::Lignes && c.dit(x.cle))
 }
 
 /// Les cases qu'une carte montre : une case `rendue` n'a pas la sienne, elle se lit dans ce que la carte dit du contrat.

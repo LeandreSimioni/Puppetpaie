@@ -154,6 +154,7 @@
       liens.replaceChildren(...(r.au_pied || []).map((o) => {
         const b = document.createElement("button");
         b.type = "button";
+        b.className = "lien";
         b.textContent = o.dit;
         b.onclick = () => enBoite(o);
         return b;

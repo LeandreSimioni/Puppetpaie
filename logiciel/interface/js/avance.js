@@ -2326,6 +2326,11 @@ async function ecrireDansUneFiche(geste, donnees, en_plus = {}) {
  *  Employeur et « Pour démarrer » au-dessus d'elle. */
 let ECRANS_RETENUS = [];
 
+/** Ce qui suit les écrans retenus : appelé dès que l'un s'ouvre, s'oublie ou change (la barre du retour,
+ *  `js/rappels.js`). L'accueil, qui n'a pas de barre, n'y met rien. */
+const SUIVEURS_DES_ECRANS = [];
+const lesEcransOntChange = () => SUIVEURS_DES_ECRANS.forEach((f) => f());
+
 /** Ce que disent les cases d'un bloc, tel qu'on le compare. */
 const casesDuBloc = (bloc) => JSON.stringify(lesCasesLues(bloc));
 
@@ -2341,13 +2346,13 @@ function retenirLEcran(bloc, o) {
     bloc, depart: o.change ? null : casesDuBloc(bloc), change: o.change || null, seul: o.seul || null,
     enregistrer: o.enregistrer, jeter: o.jeter || null, quandChange: o.quandChange || null,
   });
-  poserLeRetour();
+  lesEcransOntChange();
 }
 
 /** Oublie l'écran de `bloc` : ce qu'il porte vient d'être écrit, ou abandonné d'un geste (« Annuler »). */
 function oublierLEcran(bloc) {
   ECRANS_RETENUS = ECRANS_RETENUS.filter((e) => e.bloc !== bloc);
-  poserLeRetour();
+  lesEcransOntChange();
 }
 
 /** L'écran de `bloc` porte une saisie qui n'est pas enregistrée. */
@@ -2359,7 +2364,7 @@ function ecranModifie(bloc) {
 // Chaque frappe dans un écran retenu lui dit s'il a changé (la mention « modifié » d'une fiche, son « Annuler »).
 ["input", "change"].forEach((type) => document.addEventListener(type, (ev) => {
   ECRANS_RETENUS.filter((e) => e.quandChange && e.bloc.contains(ev.target)).forEach((e) => e.quandChange(aChange(e)));
-  poserLeRetour();
+  lesEcransOntChange();
 }));
 
 /** Une saisie de l'écran attend qu'on l'enregistre (un écran qui s'enregistre seul n'attend rien). */
