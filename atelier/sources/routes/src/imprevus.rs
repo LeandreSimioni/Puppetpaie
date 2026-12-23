@@ -872,7 +872,7 @@ fn jours_a_retirer(ctx: &Contexte, imp: &Imprevu, jours: Option<&[JourARetirer]>
             l.sort_by(|a, b| b.cmp(a));
             l.dedup();
             let changements = engagement::carte::Changements::de(l.into_iter().map(|(ligne, jour)| engagement::carte::Changement::Ligne(engagement::carte::GesteDeLigne::RetirerUnJour { ligne, jour })).collect());
-            crate::mois::ChargeCase { mois, carte: crate::mois::CarteVisee::Ecrite(id), changements }
+            crate::mois::ChargeCase { mois, carte: crate::mois::CarteVisee::Ecrite(id), changements, details: None }
         })
         .collect();
     Ok(JoursARetirer { cartes, nombre })
@@ -2125,7 +2125,7 @@ fn cachet_dit((c, en_saisie): (imprevus::CachetPaye, Option<engagement::stock::A
         let le = format!("{} le {}", c.libelle, j.jj_mm_aaaa());
         let retirer = en_saisie.as_ref().map(|id| {
             let changements = engagement::carte::Changements::de(vec![engagement::carte::Changement::Ligne(engagement::carte::GesteDeLigne::RetirerUnJour { ligne: c.ligne, jour: *j })]);
-            crate::etapes::action(Route::EnregistrerSaisie, crate::mois::ChargeCase { mois: c.mois, carte: crate::mois::CarteVisee::Ecrite(id.clone()), changements }, None, crate::mois::RETIRER_CE_JOUR.into())
+            crate::etapes::action(Route::EnregistrerSaisie, crate::mois::ChargeCase { mois: c.mois, carte: crate::mois::CarteVisee::Ecrite(id.clone()), changements, details: None }, None, crate::mois::RETIRER_CE_JOUR.into())
         });
         jours.push(JourPaye { iso: *j, phrase_du_mois: format!("{}, {}", le, mois_dit), phrase: le, retirer });
     }

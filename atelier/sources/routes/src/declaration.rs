@@ -84,12 +84,12 @@ impl<S, T: ValeurDeLaCharge<S>> ValeurDeLaCharge<EnListe<S>> for socle::forme::A
     const FORME: Forme = en_liste(T::FORME);
 }
 
-/// La forme d'une liste dont chaque valeur a la forme `f` : des textes, des jours, des objets, plusieurs valeurs d'une
+/// La forme d'une liste dont chaque valeur a la forme `f` : des textes ou des nombres, des jours, des objets, plusieurs valeurs d'une
 /// liste fermee, des rangees (chacune une valeur faite des memes parties). Une autre n'a pas encore de case qui la
 /// saisisse en liste : elle ne compile pas.
 const fn en_liste(f: Forme) -> Forme {
     match f {
-        Forme::Texte => Forme::Liste,
+        Forme::Texte | Forme::Nombre => Forme::Liste,
         Forme::Date => Forme::Jours,
         Forme::Objet => Forme::Objet,
         Forme::Parties(_) => Forme::Rangees,
