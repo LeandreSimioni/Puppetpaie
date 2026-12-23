@@ -1528,7 +1528,7 @@ fn dsn_partie(ctx: &Contexte, mois: Mois) -> R<DsnPartie> {
             use declarations::echeance_dsn::FenetreDeDepot;
             let a_partir_du = match e.fenetre(&ctx.aujourdhui)? {
                 FenetreDeDepot::PasEncore => Some(format!("Elle se dépose à partir du {}.", e.premier_depot()?.jj_mm_aaaa())),
-                FenetreDeDepot::Fermee if depots.is_empty() => Some(format!("Elle ne se dépose plus depuis le {}.", e.dernier_depot()?.jj_mm_aaaa())),
+                FenetreDeDepot::Fermee if depots.is_empty() => Some(format!("Elle ne se dépose plus : c'était jusqu'au {}.", e.dernier_depot()?.jj_mm_aaaa())),
                 FenetreDeDepot::Ouverte | FenetreDeDepot::EnRetard | FenetreDeDepot::Fermee => None,
             };
             std::iter::once(information(format!("Échéance : {}.", e.phrase()))).chain(a_partir_du.map(information)).collect::<Vec<_>>()

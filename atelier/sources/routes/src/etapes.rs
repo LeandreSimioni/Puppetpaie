@@ -564,7 +564,7 @@ impl OuEnEstLeMois {
         let dernier = du_mois.iter().max_by(|a, b| (a.quand(), a.mode()).cmp(&(b.quand(), b.mode()))).map(|l| crate::historique_mois::fait_du_journal(ctx, l));
         let groupes = || etapes.iter().flat_map(|e| e.groupes.iter().enumerate().map(move |(i, g)| (e, i, g)));
         let a_faire = groupes().find(|(e, _, g)| e.suivante && g.etat.est_a_faire()).and_then(|(e, i, g)| g.phrase.clone().map(|p| ((e.cle, i), p)));
-        let attend = groupes().find(|(_, _, g)| g.etat == EtatCase::EnAttente).and_then(|(e, i, g)| g.phrase.clone().map(|p| ((e.cle, i), p)));
+        let attend = groupes().find(|(_, _, g)| matches!(g.etat, EtatCase::EnAttente | EtatCase::AVenir)).and_then(|(e, i, g)| g.phrase.clone().map(|p| ((e.cle, i), p)));
         let (prochaine, prochaine_de) = match (a_faire, attend) {
             (Some((e, p)), _) => (Some(format!("Prochaine étape — {}.", p)), Some(e)),
             (None, Some((e, p))) => (Some(format!("En attente — {}.", p)), Some(e)),
@@ -3549,12 +3549,12 @@ impl<'a> Moteur<'a> {
                         AttenteDesDocuments::DesLe(jour) => Some(*jour),
                         AttenteDesDocuments::Retenus(_) => None,
                     });
-                    let mots = match (premier.min(), attentes.first()) {
-                        (Some(jour), _) => AttenteDesDocuments::DesLe(jour).court(),
-                        (None, Some(attente)) => attente.court(),
+                    let (etat, mots) = match (premier.min(), attentes.first()) {
+                        (Some(jour), _) => (EtatCase::AVenir, AttenteDesDocuments::DesLe(jour).court()),
+                        (None, Some(attente)) => (EtatCase::EnAttente, attente.court()),
                         (None, None) => return Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Des documents qui ne partent pas encore ne disent pas pourquoi."))),
                     };
-                    Groupe::de(EtatCase::EnAttente, Some(Compte::Nombre(n)), n.to_string(), mots, None, Some(envoyer_documents(le_mois, None, "Voir les documents…".into())))
+                    Groupe::de(etat, Some(Compte::Nombre(n)), n.to_string(), mots, None, Some(envoyer_documents(le_mois, None, "Voir les documents…".into())))
                 }
                 // Ce qui reste a completer se compte en engagements, comme a la DPAE.
                 PointDocuments::ACompleter => a_completer(engagements),
@@ -3642,7 +3642,7 @@ impl<'a> Moteur<'a> {
         let au_depot = echeance_dsn(echeance.limite()?, "Cahier technique DSN 2026.1, § 1.4.2 ; CSS R. 243-6 et R. 133-14 (declarations::echeance_dsn)");
         let fenetre = echeance.fenetre(&self.ctx.aujourdhui)?;
         let dernier = echeance.dernier_depot()?;
-        let trop_tard = |quoi: &str| Groupe::de(EtatCase::TropTard, None, String::new(), format!("{}, trop tard depuis le {}", quoi, dernier.jj_mm_aaaa()), None, Some(voir_les_dsn(le_mois)));
+        let trop_tard = |quoi: &str| Groupe::de(EtatCase::TropTard, None, String::new(), format!("{}, trop tard : c'était jusqu'au {}", quoi, dernier.jj_mm_aaaa()), None, Some(voir_les_dsn(le_mois)));
         let e = compagnie::etat_dsn::du_mois(self.ctx, le_mois, nic)?;
         let partie = e.deposee();
         if !partie {
@@ -4057,7 +4057,11 @@ fn carres(p: &Vue, mois: Mois, signee: bool, aujourdhui: Jour) -> R<Vec<Carre>> 
         // Le travail du mois n'est pas fini : rien ne part encore, mais la boite des documents se regarde.
         PointDocuments::PasEncore => {
             let attente = o.attente.as_ref().ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Des documents qui ne partent pas encore ne disent pas pourquoi.")))?;
-            (EtatCase::EnAttente, format!("Ses documents {}", attente.ses_documents()), route(envoyer_documents(mois, p.salarie.clone(), "Voir les documents…".into())))
+            let etat = match attente {
+                crate::documents::AttenteDesDocuments::DesLe(_) => EtatCase::AVenir,
+                crate::documents::AttenteDesDocuments::Retenus(_) => EtatCase::EnAttente,
+            };
+            (etat, format!("Ses documents {}", attente.ses_documents()), route(envoyer_documents(mois, p.salarie.clone(), "Voir les documents…".into())))
         }
         PointDocuments::Fait | PointDocuments::ACompleter | PointDocuments::AValider => (EtatCase::Fait, format!("Documents partis {}", le_jour_de(o.fait.map(InstantOuJour::jour))?), None),
     };

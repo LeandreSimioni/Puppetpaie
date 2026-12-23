@@ -516,7 +516,7 @@ fn imprevus_declares(
 /// LA DSN DE `mois` NE S'ECRIT NI NE PART HORS DE SA FENETRE : « le dépôt initial de la DSN "normale" peut être émis
 /// jusqu'à 1 mois à l'avance et 3 mois en retard » (cahier technique DSN 2026.1, § 1.4.2,
 /// `atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt` ; `Echeance::fenetre`). Avant, le refus dit le jour ou elle
-/// commence a se deposer ; apres, depuis quand elle ne se depose plus. Seule `fabriquer_dsn` ecrit une mensuelle : c'est elle qui refuse.
+/// commence a se deposer ; apres, jusqu'a quand elle se deposait. Seule `fabriquer_dsn` ecrit une mensuelle : c'est elle qui refuse.
 fn dans_sa_fenetre(ctx: &Contexte, mois: Mois) -> R<()> {
     use declarations::echeance_dsn::FenetreDeDepot;
     let echeance = declarations::echeance_dsn::de_la_compagnie(ctx, mois)?;
@@ -529,7 +529,7 @@ fn dans_sa_fenetre(ctx: &Contexte, mois: Mois) -> R<()> {
             echeance.phrase()
         ),
         FenetreDeDepot::Fermee => format!(
-            "La DSN de {} ne se dépose plus depuis le {} : la norme admet un dépôt jusqu'à trois mois après l'échéance (cahier technique DSN 2026.1, § 1.4.2). Ce qu'elle devait déclarer se règle avec votre Urssaf. Rien n'est parti.",
+            "La DSN de {} ne se dépose plus, elle se déposait jusqu'au {} : la norme admet un dépôt jusqu'à trois mois après l'échéance (cahier technique DSN 2026.1, § 1.4.2). Ce qu'elle devait déclarer se règle avec votre Urssaf. Rien n'est parti.",
             mois.libelle(Graphie::Accentuee),
             echeance.dernier_depot()?.jj_mm_aaaa()
         ),
