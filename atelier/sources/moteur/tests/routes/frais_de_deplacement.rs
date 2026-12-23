@@ -216,11 +216,12 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
 
     // UNE PAIE VALIDÉE QU'ON ROUVRE dit de ses lignes ce que la carte en saisie en disait : ses colonnes « Paris ou petite
     // couronne » et « Facture », ses montants, ses aides (`engagement::avec_ses_marques`).
+    // Le repas à 17,85 €, une nuit payée le même jour, est sous sa limite de 21,40 € : il n'appelle ni case ni facture.
     let en_saisie = paie(&[("repas", &[]), ("nuitee", &[])]);
     reussi(&valider_la_carte(&c, le_mois("2026-11"), "FULLER", "2026-11-02"));
     let charge = json!({"mois": "2026-11", "engagement": carte.borrow()["ecrite"], "details": [0, 1, 2]});
     let validee = reussi(&route(&c, "apercu", charge, "2026-11-02"))["paies"][0].clone();
-    for (i, colonnes) in [(1, 3), (2, 3)] {
+    for (i, colonnes) in [(1, 1), (2, 3)] {
         let par_jour = |p: &Value| p["carte"]["lignes"][i]["par_jour"]["tetes"].clone();
         assert_eq!(par_jour(&validee).as_array().map(Vec::len), Some(colonnes), "{}", validee["carte"]["lignes"][i]);
         assert_eq!(par_jour(&validee), par_jour(&en_saisie["ouverte"]));
