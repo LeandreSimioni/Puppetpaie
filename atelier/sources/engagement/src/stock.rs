@@ -352,6 +352,10 @@ impl Ecrit {
 pub struct CarteEnBrouillon {
     pub mois: Mois,
     pub carte: Carte,
+    /// L'ancien montant de cette paie n'est pas encore verse (`trop-percu-pas-verse`) : la carte ne le demande plus, et la
+    /// validation ne le garde pas (`trop_percu::garder_les_baisses`). La reponse vit et s'efface avec ce brouillon.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pas_verse: bool,
 }
 
 /// LA SAISIE D'UN ENGAGEMENT : la carte de son premier mois, ses avenants dates, les faits de ses mois d'apres. C'est
@@ -2501,6 +2505,9 @@ pub fn poser_le_brouillon(ctx: &Contexte, mois: Mois, adresse: &AdresseDeLaCarte
     if !o.est_valide() {
         return Err(socle::refus!("{} : cet engagement n'est pas validé ; sa carte s'écrit telle qu'elle est. Rien n'est écrit.", mois.libelle(Graphie::Accentuee)));
     }
+    // La carte se reecrit a chaque touche : ce qu'on a repondu de l'ancien montant reste.
+    let deja_repondu = o.brut.brouillon.as_ref().is_some_and(|b| b.mois == mois && b.pas_verse);
+    let brouillon = brouillon.map(|b| CarteEnBrouillon { pas_verse: b.pas_verse || deja_repondu, ..b });
     if o.brut.brouillon == brouillon {
         return Ok(());
     }

@@ -470,6 +470,10 @@ lisent au-dessus du type, dans le code.
 | heures supplémentaires de la semaine civile qu'une annexe fixe à ses techniciens, quel que soit leur contrat, une par annexe avec son texte | `droit::clauses::HeuresSupplementairesDeLaSemaine` | `droit/src/clauses.rs` |
 | délai de l'avenant écrit qu'une convention fixe après l'accord des parties | `droit::clauses::AvenantEcrit` | `droit/src/clauses.rs` |
 | heures supplémentaires de la loi | `droit::permanents::HeuresSupplementaires` | `droit/src/permanents.rs` |
+| ce qui peut couper le mois d'un contrat payé au mois | `engagement::periodes::CeQuiCoupe` | `engagement/src/periodes.rs` |
+| ce que paie une période d'un mois coupé : ses jours, son salaire, sa durée du travail | `engagement::periodes::TermesDUnePeriode` | `engagement/src/periodes.rs` |
+| lignes que le moteur tire du mois d'un contrat payé au mois, celles d'une période à part | `engagement::conges::LignesDUnMois` | `engagement/src/conges.rs` |
+| heures en plus qu'une carte dit d'une période | `engagement::heures_en_plus::HeuresFaites` | `engagement/src/heures_en_plus.rs` |
 | heures supplémentaires de la semaine d'une carte, telles que le moteur les pose | `engagement::heures_en_plus::DeLaSemaine` | `engagement/src/heures_en_plus.rs` |
 | paie de la semaine d'un salarié, telle que le décompte de ses heures supplémentaires la désigne et range ses heures un même jour | `engagement::heures_en_plus::PaieDeLaSemaine`, `engagement::heures_en_plus::Apport` | `engagement/src/heures_en_plus.rs` |
 | jour des lignes d'une carte | `engagement::amplitude::JourDeTravail` | `engagement/src/amplitude.rs` |
@@ -657,7 +661,7 @@ lisent au-dessus du type, dans le code.
 | ce qu'un mois a versé et déclaré, que lit chaque état | `engagement::etats::VersesDuMois` | `engagement/src/etats.rs` |
 | trop-perçu d'un salarié : ce qu'il doit d'une paie corrigée à la baisse, ce qui en est retenu et remboursé | `engagement::trop_percu::TropPercu` | `engagement/src/trop_percu.rs` |
 | montant déjà versé d'une paie corrigée avant sa DSN | `engagement::trop_percu::DejaVerse` | `engagement/src/trop_percu.rs` |
-| ce que versait une paie avant qu'une modification la baisse, sa DSN pas encore partie | `engagement::trop_percu::PaieBaissee` | `engagement/src/trop_percu.rs` |
+| ce que versait une paie avant qu'une modification la baisse ou la change de mois | `engagement::trop_percu::PaieBaissee` | `engagement/src/trop_percu.rs` |
 | remboursement d'un trop-perçu, par virement | `engagement::trop_percu::Remboursement` | `engagement/src/trop_percu.rs` |
 | limites d'une retenue de trop-perçu | `droit::trop_percu::LimitesDuTropPercu` | `droit/src/trop_percu.rs` |
 | écart qu'une DSN porte d'un mois d'avant | `engagement::etats::EcartDeclare` | `engagement/src/etats.rs` |

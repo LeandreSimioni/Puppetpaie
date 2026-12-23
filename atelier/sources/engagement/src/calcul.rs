@@ -370,6 +370,9 @@ pub struct Contenu {
     pub salaire_retabli: Montant,
     pub assiette_chomage: Montant,
     pub heures_travaillees: Heures,
+    /// Les heures du SMIC de sa reduction generale (`calcul::Chiffres::heures_de_la_reduction`), que l'assemblage d'un mois
+    /// decoupe lit de chaque periode ; zero pour une paie relue, qui ne se refait pas.
+    pub heures_de_la_reduction: Heures,
     pub heures_absence: Heures,
     /// LES RAPPELS DE SALAIRE VERSES AVEC CETTE PAIE (`rappel::RappelCotise`), chacun cotise au contexte du mois qu'il
     /// corrige ; vide sans rappel. Ce qu'ils paient n'est dans aucun autre champ de la paie : ses montants, ses lignes et
@@ -411,7 +414,7 @@ impl Paie {
             net_imposable: Montant::ZERO, cout_employeur: Montant::ZERO, numero_bulletin: None,
             bases: BTreeMap::new(), remuneration: Vec::new(), reduction_generale: None,
             deduction_forfaitaire: None, avertissements: Vec::new(), salaire_de_base: Montant::ZERO,
-            salaire_retabli: Montant::ZERO, assiette_chomage: Montant::ZERO, heures_travaillees: Heures::ZERO,
+            salaire_retabli: Montant::ZERO, assiette_chomage: Montant::ZERO, heures_travaillees: Heures::ZERO, heures_de_la_reduction: Heures::ZERO,
             heures_absence: Heures::ZERO, periodes: Vec::new(), pas: None, conges: None, conges_avant: None, plafond_temps_partiel,
             rappels: Vec::new(), prevoyance_reintegree: Montant::ZERO,
         })
@@ -952,7 +955,15 @@ pub(crate) fn calculer_apres(ctx: &Contexte, eng: &Engagement, v: &VariablesDUne
     }
     // Une paie, un compte : ses periodes et les tours d'un maintien au net sont sous ce seul garde.
     let _calcul = socle::compteurs::calcul_d_une_paie();
-    let reconstituer =|e: &Engagement| {
+    calculer_du_mois(ctx, eng, v)
+}
+
+/// La paie d'une periode de `eng` (le mois d'un seul tenant, ou une periode elementaire), son maintien garanti en net
+/// reconstitue (`maintien::au_net`), et l'avis qui le dit. Le net garanti d'un mois decoupe se reconstitue dans chacune de
+/// ses periodes, sur les jours d'arret qu'elle porte et au salaire de ses termes : ce que le salarie aurait recu ces
+/// jours-la.
+fn calculer_d_un_tenant(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> R<(Paie, Option<AnneeDeLaPeriode>, Option<Avis>)> {
+    let reconstituer = |e: &Engagement| {
         let mut paie_des = |lignes: Vec<crate::LignePaie>, hors: &std::collections::BTreeSet<socle::date::Jour>| {
             let mut x = e.clone();
             x.lignes = lignes;
@@ -960,11 +971,14 @@ pub(crate) fn calculer_apres(ctx: &Contexte, eng: &Engagement, v: &VariablesDUne
                 let sans = x.sans_remuneration.as_ref().ok_or_else(|| socle::fichiers::absent("sans_remuneration"))?;
                 x.sans_remuneration = Some(sans.hors(hors));
             }
-            calculer_du_mois(ctx, &x, v)
+            Ok(calculer_periode(ctx, &x, v)?.0)
         };
         crate::maintien::au_net(&e.lignes, &mut paie_des)
     };
-    let Some(mut r) = reconstituer(eng)? else { return calculer_du_mois(ctx, eng, v) };
+    let Some(mut r) = reconstituer(eng)? else {
+        let (p, annee) = calculer_periode(ctx, eng, v)?;
+        return Ok((p, annee, None));
+    };
     let mut e = eng.clone();
     if !r.maintenus.is_empty() {
         let sans = e.sans_remuneration.as_ref().ok_or_else(|| socle::fichiers::absent("sans_remuneration"))?;
@@ -972,32 +986,33 @@ pub(crate) fn calculer_apres(ctx: &Contexte, eng: &Engagement, v: &VariablesDUne
         r = reconstituer(&e)?.ok_or_else(|| socle::refus!("{} : la ligne du maintien a reconstituer en net a disparu entre deux calculs de la paie.", eng.qui()))?;
     }
     e.lignes = crate::maintien::avec_le_montant(&e.lignes, r.montant);
-    let mut p = calculer_du_mois(ctx, &e, v)?;
-    p.ecrire().avertissements.push(r.avis);
-    Ok(p)
+    let (p, annee) = calculer_periode(ctx, &e, v)?;
+    Ok((p, annee, Some(r.avis)))
 }
 
-/// La paie d'un mois, d'un seul tenant ou en periodes elementaires.
+/// La paie d'un mois, d'un seul tenant ou en periodes elementaires (`calculer_d_un_tenant`).
 fn calculer_du_mois(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> R<Paie> {
     let bornes = crate::periodes::bornes(ctx, eng)?;
     if bornes.len() <= 1 {
-        let (mut p, annee) = calculer_periode(ctx, eng, v)?;
+        let (mut p, annee, reconstitue) = calculer_d_un_tenant(ctx, eng, v)?;
         let avis = avis_du_mois(eng, &p, annee.as_slice());
-        p.ecrire().avertissements.extend(avis);
+        p.ecrire().avertissements.extend(avis.into_iter().chain(reconstitue));
         return Ok(p);
     }
     let mut parts: Vec<Paie> = Vec::new();
     // L'avis de la bascule de la CET va a la paie du mois, une fois, net de ses periodes (`avis_du_mois`).
     let mut annees: Vec<AnneeDeLaPeriode> = Vec::new();
+    let mut reconstitues: Vec<Avis> = Vec::new();
     for e in crate::periodes::engagements_des_periodes(ctx, eng, &bornes, v.premier_engagement())? {
         let avant: Vec<Paie> = v.du_mois().iter().chain(parts.iter()).cloned().collect();
-        let (p, annee) = calculer_periode(ctx, &e, &v.clone().apres(&avant))?;
+        let (p, annee, reconstitue) = calculer_d_un_tenant(ctx, &e, &v.clone().apres(&avant))?;
         parts.push(p);
         annees.extend(annee);
+        reconstitues.extend(reconstitue);
     }
     let mut p = crate::periodes::assembler(ctx, eng, parts)?;
     let avis = avis_du_mois(eng, &p, &annees);
-    p.ecrire().avertissements.extend(avis);
+    p.ecrire().avertissements.extend(avis.into_iter().chain(reconstitues));
     Ok(p)
 }
 
@@ -1090,7 +1105,8 @@ fn sante_de_la_suspension(ctx: &Contexte, imprevus: &crate::imprevus::ImprevusLu
         return Ok(fiche);
     }
     let cle = fiche.id.to_string();
-    let payee = eng.periode_payee()?;
+    // Le mois du contrat, pas une de ses periodes elementaires : la suspension se juge sur toute la periode de paie.
+    let payee = eng.contrat_du_mois()?;
     let fin = payee.fin();
     let suspensions = crate::imprevus::suspendu_sans_remuneration(imprevus, &fiche.id, eng.numero.as_ref(), &eng.contrat().debut(), &payee)?;
     let Some(premiere) = suspensions.first() else { return Ok(fiche) };
@@ -1300,6 +1316,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     p.assiette_chomage = c.assiette_chomage;
     p.prevoyance_reintegree = c.prevoyance_reintegree;
     p.heures_travaillees = c.heures_travaillees;
+    p.heures_de_la_reduction = c.heures_de_la_reduction;
     p.remuneration = lb;
     // L'annee de part et d'autre de la periode, quand elle se regularise, ou celle de la retraite d'un intermittent : la
     // bascule de la CET s'en juge (`AnneeDeLaPeriode`).

@@ -1364,6 +1364,7 @@ impl Importe {
             avant: None,
             periode: None,
             sans_remuneration: None,
+            lignes_des_periodes: Vec::new(),
             metier: None,
             niveau: None,
             ecrit: crate::ContratEcrit::default(),

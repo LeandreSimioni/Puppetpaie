@@ -153,6 +153,10 @@ pub struct Engagement {
     /// (`conges::lignes_du_mois`, `calcul::plafond_de_l_engagement`) ; `None` : un engagement dont le moteur ne deduit
     /// pas le mois (au cachet, relu d'une paie ecrite, importe), dont le plafond ne se calcule pas.
     pub sans_remuneration: Option<droit::plafond::JoursSansRemuneration>,
+    /// LES LIGNES D'UN MOIS DECOUPE QUI ONT LEUR PERIODE (`conges::LignesDUnMois::des_periodes`) : les absences, les conges,
+    /// les heures en plus, au salaire de la periode elementaire ou elles tombent. Le calcul les pose dans la sienne
+    /// (`periodes::engagements_des_periodes`), et la paie les porte alors parmi `lignes`. Vide : un mois d'un seul tenant.
+    pub lignes_des_periodes: Vec<(Periode, LignePaie)>,
     /// Le metier que la carte du mois choisit, lu tel que l'engagement l'a choisi (`saisie::Carte::metier_lu`) ; `None` :
     /// la carte n'en choisit pas, ou l'engagement est relu d'une paie ecrite ou importe. La fiche de sa paie le porte
     /// (`calcul::fiche_de_l_engagement`).
@@ -598,6 +602,7 @@ impl Engagement {
             avant: v.avant.clone(),
             periode: None,
             sans_remuneration: None,
+            lignes_des_periodes: Vec::new(),
             metier: None,
             niveau: None,
             ecrit: ContratEcrit {
@@ -801,8 +806,13 @@ impl Engagement {
     pub fn periode_payee(&self) -> R<Periode> {
         match self.periode {
             Some(p) => Ok(p),
-            None => contrat_dans_le_mois(&self.contrat(), self.mois, &self.nom),
+            None => self.contrat_du_mois(),
         }
+    }
+
+    /// Le contrat borne au mois : la periode de paie entiere, que sa paie soit decoupee ou non (`periode_payee`).
+    pub fn contrat_du_mois(&self) -> R<Periode> {
+        contrat_dans_le_mois(&self.contrat(), self.mois, &self.nom)
     }
 
     /// Le jour du versement de ce que l'engagement paie (S21.G00.50.001, la « date de paiement » du bulletin) : celui que
@@ -981,6 +991,7 @@ impl Engagement {
             avant: None,
             periode: None,
             sans_remuneration: None,
+            lignes_des_periodes: Vec::new(),
             metier: None,
             niveau: None,
             // `canon` ne l'ecrit que dit : absent, rien n'etait dit.
@@ -1308,10 +1319,9 @@ impl Termes {
 }
 
 /// Ce que `conges::lignes_du_mois` rend pour un engagement paye
-/// au mois : les lignes de paie du mois, ce qu'il y a a en dire, ses jours travailles (`None` : la saisie les dit), et
-/// les jours qui reduisent son plafond (`Engagement::sans_remuneration` ; `None` : le mois n'est pas deduit).
+/// au mois.
 pub type LignesPermanent<'a> =
-    &'a dyn Fn(&Contexte, &VariablesDeLaCompagnie, &saisie::Carte, Mois) -> R<(Vec<LignePaie>, Vec<Avis>, Option<Jours>, Option<droit::plafond::JoursSansRemuneration>)>;
+    &'a dyn Fn(&Contexte, &VariablesDeLaCompagnie, &saisie::Carte, Mois) -> R<conges::LignesDUnMois>;
 
 /// L'EMPLOI QUE LA CARTE `carte` FAIT DECLARER (`EmploiEngagement`), tel que l'engagement le porte et que sa fiche le lit
 /// (`emplois::emploi_de`) : ce que la carte ecrit a la main, puis le metier de la carte resolu (`emplois::resoudre` : six
@@ -1582,6 +1592,7 @@ pub(crate) fn engagements(
         // Les jours travailles d'un contrat paye au mois : ceux que le moteur tire du mois (`conges::lignes_du_mois`).
         let mut jours_du_mois: Option<Jours> = None;
         let mut sans_remuneration = None;
+        let mut lignes_des_periodes = Vec::new();
         let mut kilometres_a_dire = None;
         let lignes = if let LectureDesCartes::Relecture(ecrites) = lecture {
             // UNE PAIE ECRITE SE RELIT TELLE QU'ELLE A ETE CALCULEE : ses lignes sont celles qu'elle a ecrites, abonnement,
@@ -1597,11 +1608,12 @@ pub(crate) fn engagements(
             Some(lues).filter(|_| nat.mensuelle() || carte.lignes.is_some())
         } else {
             let lignes = if nat.mensuelle() {
-                let (lignes, avis, jours_travailles, sans) = lignes_permanent(ctx, compagnie, carte, mois_dit)?;
-                dits.push(avis);
-                jours_du_mois = jours_travailles;
-                sans_remuneration = sans;
-                Some(lignes)
+                let m = lignes_permanent(ctx, compagnie, carte, mois_dit)?;
+                dits.push(m.avis);
+                jours_du_mois = Some(m.jours_travailles);
+                sans_remuneration = Some(m.sans_remuneration);
+                lignes_des_periodes = m.des_periodes;
+                Some(m.lignes)
             } else {
                 dits.push(Vec::new());
                 match &carte.lignes {
@@ -1683,6 +1695,7 @@ pub(crate) fn engagements(
         };
         let mut eng = Engagement::nouveau(ctx.lu.catalogues()?, &assemble, &qui, versement)?;
         eng.sans_remuneration = sans_remuneration;
+        eng.lignes_des_periodes = lignes_des_periodes;
         eng.kilometres_a_dire = kilometres_a_dire;
         eng.sans_spectacle = match valide {
             carte::CarteLue::CdduSansSpectacle(preuve) => Some(preuve),
@@ -4015,7 +4028,7 @@ pub fn engagements_de_la_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
 /// Le refus que donne la lecture de la saisie `data` quand elle est encore incomplete (`saisie_incomplete`), lignes
 /// d'un permanent mises a part ; `None` si elle se lit, ou si elle refuse pour une autre raison.
 pub fn refus_de_saisie_incomplete(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois) -> Option<Echec> {
-    let vide: LignesPermanent = &|_, _, _, _| Ok((Vec::new(), Vec::new(), None, None));
+    let vide: LignesPermanent = &|_, _, _, _| Ok(conges::LignesDUnMois::vide());
     match engagements(ctx, compagnie, data, &etats::CommeLeurValidation::aucun(), vide, LectureDesCartes::Saisie) {
         Err(m) if saisie_incomplete(&m) => Some(m),
         _ => None,

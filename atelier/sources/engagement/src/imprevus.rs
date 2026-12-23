@@ -853,7 +853,8 @@ pub fn arrets_du_contrat(ctx: &Contexte, paie: &crate::calcul::Paie, periode: &P
 
 // ------------------------------------------------------ les lignes d'un permanent
 
-/// Ce que le mois d'un contrat paye au mois donne pour mesurer une absence (`conges::lignes_du_mois`) : les bornes du
+/// Ce que le mois d'un contrat paye au mois, ou une de ses periodes elementaires, donne pour mesurer une absence
+/// (`conges::lignes_du_mois`) : les bornes du
 /// contrat dans le mois, le salaire que la ligne « mois » paie et les jours travailles payes qu'elle porte
 /// (`droit::periodes::part_du_mois`), l'horaire du salarie qui les compte et les heures d'un jour
 /// (`droit::conges::heures_par_jour`).
@@ -865,6 +866,9 @@ pub struct MoisDuContrat<'a> {
     pub heures_par_jour: socle::grandeurs::HeuresParUnite,
     pub jours_payes: Jours,
     pub horaire: &'a droit::periodes::Horaire,
+    /// Une periode elementaire d'un mois que le contrat coupe, pas le mois entier : `presence` en a les jours, et les
+    /// autres valeurs sont celles de ses termes (`periodes::TermesDUnePeriode`).
+    pub une_periode: bool,
 }
 
 impl MoisDuContrat<'_> {
@@ -1005,6 +1009,10 @@ pub fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &cr
         .flatten()
         .collect();
     for imp in imprevus {
+        // Une periode du mois ne porte que les imprevus qui la traversent.
+        if m.une_periode && !croise(&imp, &m.presence)? {
+            continue;
+        }
         let (premier, dernier) = (premier_jour(&imp)?, dernier_jour(&imp)?);
         let dans_le_mois = absence(&imp)?.and_then(|a| a.croise(&m.presence));
         let jours = match &dans_le_mois {
@@ -1025,10 +1033,12 @@ pub fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &cr
         };
         let en_mots = socle::texte::virgule::<Heures>;
         let au_reel = format!(
-            "{} d'absence ce mois-ci, {} h sur les {} h de travail du mois, retirées au prorata du salaire du mois",
+            "{} d'absence {}, {} h sur les {} h de travail {}",
             if jours > Jours::UN { format!("{} jours travaillés", dit(jours)) } else { format!("{} jour travaillé", dit(jours)) },
+            if m.une_periode { format!("entre le {} et le {}", m.presence.debut().jj_mm_aaaa(), m.presence.fin().jj_mm_aaaa()) } else { "ce mois-ci".to_string() },
             en_mots(heures),
-            en_mots(heures_du_mois)
+            en_mots(heures_du_mois),
+            if m.une_periode { "de ces jours-là, retirées au prorata de leur salaire" } else { "du mois, retirées au prorata du salaire du mois" }
         );
         if let Imprevu::Arret(arret) = &imp {
             let code = arret.motif;

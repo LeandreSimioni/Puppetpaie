@@ -73,8 +73,9 @@ pub fn ligne_de_reduction(rg: &ReductionGenerale, brut: Montant) -> LigneCotisat
     }
 }
 
-/// 7.9 : LA REDUCTION GENERALE de la paie `e`, apres ses cotisations, sa ligne posee a leur suite.
-pub(crate) fn reduire(e: &Entrees, bases: &mut Bases, c: &mut Cotisations, brut: Montant, cotise: Montant, brut_abattu: Option<Montant>) -> R<Option<ReductionGenerale>> {
+/// 7.9 : LA REDUCTION GENERALE de la paie `e`, apres ses cotisations, sa ligne posee a leur suite ; et les heures de son
+/// SMIC de reference, qu'elle en donne une ou non (`Chiffres::heures_de_la_reduction`).
+pub(crate) fn reduire(e: &Entrees, bases: &mut Bases, c: &mut Cotisations, brut: Montant, cotise: Montant, brut_abattu: Option<Montant>) -> R<(Option<ReductionGenerale>, Heures)> {
     let (bar, heures_annexes, statut) = (e.bareme, e.heures(), e.salarie.statut);
     let caisse_conges = bases[&Assiette::BrutCs] > Montant::ZERO;
     // Sous DFS, la reduction se calcule sur le brut abattu, dans la limite que le bareme dit de celle du brut seul, sans
@@ -112,7 +113,7 @@ pub(crate) fn reduire(e: &Entrees, bases: &mut Bases, c: &mut Cotisations, brut:
         c.lignes.push(ligne_de_reduction(rg, brut));
         c.patronales -= rg.montant;
     }
-    Ok(rg)
+    Ok((rg, heures_rg))
 }
 
 #[cfg(test)]

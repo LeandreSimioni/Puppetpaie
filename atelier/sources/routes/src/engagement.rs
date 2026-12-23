@@ -590,8 +590,9 @@ fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::Vari
     let Some(carte) = carte else { return Ok(rien(id)) };
     // LA MODIFICATION SE FAIT DANS UN BROUILLON DE FICHIERS (`engagement::stock::Brouillon`) : calculee en memoire, elle ne
     // s'ecrit sur le disque que quand elle est faite ; un avertissement a confirmer, un refus : rien n'est ecrit.
-    // Ce que versait la paie du mois : baissee, la carte validee demande encore si c'est deja parti.
-    let versait = socle::echec::de_cote(engagement::trop_percu::net_valide(ctx, &id.engagement, mois))?.flatten();
+    // Ce que versaient ses paies : baissees ou passees a un autre mois, la carte validee demande si c'est deja parti.
+    let versaient = engagement::trop_percu::nets_valides(ctx, &o)?;
+    let pas_verse = o.brut.brouillon.as_ref().filter(|b| b.pas_verse).map(|b| b.mois);
     let fichiers = engagement::stock::Brouillon::ouvrir(&ctx.racine);
     let (depuis, ecran, devenu, fichier) = match modifier_puis_revalider(ctx, compagnie, mois, &o, &carte, confirme, jour)? {
         Issue::Ecrite { depuis, ecran, devenu, fichier } => (depuis, ecran, devenu, fichier),
@@ -618,11 +619,9 @@ fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::Vari
         None => None,
     };
     fichiers.ecrire()?;
-    if let Some(versait) = versait {
-        // Un mois qui se corrige dans une DSN suivante dit lui-meme ce qui a ete verse.
-        if !declarations::produire_regularisations::se_corrige_ailleurs(ctx, &envois::journal::lu(&ctx.racine)?.departs, mois)? {
-            engagement::trop_percu::garder_la_baisse(ctx, &id.engagement, mois, versait)?;
-        }
+    if !versaient.is_empty() {
+        let journal = envois::journal::lu(&ctx.racine)?;
+        engagement::trop_percu::garder_les_baisses(ctx, &id.engagement, &versaient, ecran, pas_verse, &|m| declarations::produire_regularisations::se_corrige_ailleurs(ctx, &journal.departs, m))?;
     }
     let phrase = avec_l_anciennete(ctx, phrase, anciennete)?;
     // Son numero ne change pas : seul l'ecran qui le montre peut changer.

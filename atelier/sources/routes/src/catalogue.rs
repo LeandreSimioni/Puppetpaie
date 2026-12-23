@@ -92,6 +92,7 @@ routes! {
         TropPercuRembourse = "trop-percu-rembourse",
         TropPercuOublier = "trop-percu-oublier",
         TropPercuDejaVerse = "trop-percu-deja-verse",
+        TropPercuPasVerse = "trop-percu-pas-verse",
         TropPercuDejaVerseOublier = "trop-percu-deja-verse-oublier",
         FinContratSignaler = "fin-contrat-signaler",
         FinContratDocuments = "fin-contrat-documents",
@@ -702,6 +703,8 @@ impl Forme {
             | C::HeuresSupplementaires
             | C::HeuresSupplementairesA50
             | C::HeuresComplementaires
+            | C::HeuresEnPlusAvant
+            | C::HeuresEnPlusAvantA50
             | C::PreavisMois
             | C::JoursContrat => Forme::Nombre,
             C::SalaireMensuel | C::GratificationHoraire | C::IndemniteLicenciement | C::SalaireReconstitue => Forme::Montant,

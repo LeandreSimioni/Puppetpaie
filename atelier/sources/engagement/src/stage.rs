@@ -17,7 +17,7 @@ use crate::conges::{avertir, info, qui, salarie_de};
 use crate::ligne::PaiementDeLigne;
 use crate::saisie::Carte;
 use crate::variables::VariablesDeLaCompagnie;
-use crate::{Avis, LignePaie};
+use crate::LignePaie;
 
 /// CE QUE L'ATTESTATION DE STAGE DIT : « la durée effective totale du stage et le montant total de la gratification versée »
 /// (Urssaf, « Accueillir un stagiaire étudiant », l. 71-72 ; C. educ. D. 124-9, que cite le BOSS, montant net social, Q 11).
@@ -114,7 +114,7 @@ fn avantages_dans_la_franchise(au: &droit::natures::AuMois, lignes: Vec<LignePai
 /// dans la franchise puis au-dela, et les lignes de la carte (ses frais, ses avantages en nature).
 pub(crate) fn lignes_du_mois(
     ctx: &Contexte, au: &droit::natures::AuMois, e: &Carte, mois: Mois,
-) -> R<(Vec<LignePaie>, Vec<Avis>, Option<Jours>, Option<JoursSansRemuneration>)> {
+) -> R<crate::conges::LignesDUnMois> {
     let qui = qui(ctx, e);
     let Some(contrat) = e.contrat()? else {
         return Err(socle::refus!("{} : saisissez la date de début de son stage, celle de la convention signée, sous « Contrat ».", qui));
@@ -175,5 +175,5 @@ pub(crate) fn lignes_du_mois(
         let reste = if facultative { (heures * minimum).au_centime() - (heures * taux.min(minimum)).au_centime() } else { Montant::ZERO };
         lignes.extend(avantages_dans_la_franchise(au, autres, reste));
     }
-    Ok((lignes, avis, Some(jours), Some(JoursSansRemuneration::aucun())))
+    Ok(crate::conges::LignesDUnMois { lignes, des_periodes: Vec::new(), avis, jours_travailles: jours, sans_remuneration: JoursSansRemuneration::aucun() })
 }

@@ -1918,7 +1918,7 @@ fn brouillon_d_une_carte_validee(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         // La carte validee se compare dans la forme du brouillon : la vue porte en plus ce que l'ecran deduit (sa place,
         // sa validation), qu'un brouillon ne dit jamais.
         let validee = Brouillon::de_la_carte(&sur.ecrite, &qui).map_err(|m| m.reclasser(Classe::Refuse))?.en_carte();
-        let brouillon = (carte != validee).then(|| engagement::stock::CarteEnBrouillon { mois, carte: carte.clone() });
+        let brouillon = (carte != validee).then(|| engagement::stock::CarteEnBrouillon { mois, carte: carte.clone(), pas_verse: false });
         let modifiee = brouillon.is_some();
         let fichiers = engagement::stock::Brouillon::ouvrir(&ctx.racine);
         match &sur.porteur {
@@ -4758,7 +4758,7 @@ fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mo
         }
         choix
     };
-    Ok(match carte_lue(ctx, e, n, niveaux, contrat, rupture, temps) {
+    Ok(match carte_lue(ctx, e, mois, n, niveaux, contrat, rupture, temps) {
         Ok((cases, choix)) => CarteRendue {
             avance: titre(&cases),
             avance_ouverte: avance_ouverte(&cases, e),
@@ -4841,9 +4841,11 @@ fn niveaux_de_la_carte(ctx: &Contexte, e: &SaisieCarte, n: NatureDeContrat, mois
 /// ce mois (`rupture`), son motif et son preavis, sa duree du travail, son metier ecrit, son origine (une paie
 /// importee), les niveaux que son metier peut dire (`niveaux`, `niveaux_de_la_carte`) ; et les choix qui dependent
 /// d'elle.
+#[allow(clippy::too_many_arguments)]
 fn carte_lue(
     ctx: &Contexte,
     e: &SaisieCarte,
+    mois: Mois,
     n: droit::natures::NatureDeContrat,
     niveaux: Vec<(droit::minima::CleDeGrille, String)>,
     contrat: R<ContratAppelle>,
@@ -4868,6 +4870,9 @@ fn carte_lue(
     let plein = temps.is_some_and(|m| m != TempsPartiel);
     let partiel = temps == Some(TempsPartiel);
     let par_semaine = plein && engagement::heures_en_plus::decomptees_par_semaine(ctx)?;
+    // Ce que le calcul refuserait de la carte (un avenant qui ne dit pas ses termes d'avant) n'ouvre pas ces cases ; une
+    // case qui porte deja des heures reste ouverte, pour se vider.
+    let avant_le_changement = socle::echec::de_cote(engagement::conges::a_temps_plein_avant_le_changement(ctx, e, mois))?.flatten();
     let vrai = |f: F| -> R<bool> {
         Ok(match f {
             F::PlusieursEtablissements => plusieurs,
@@ -4881,6 +4886,8 @@ fn carte_lue(
             F::TempsPlein => plein,
             F::HeuresDecompteesParSemaine => par_semaine,
             F::TempsPartiel => partiel,
+            F::ChangeCeMois => avant_le_changement.is_some() || e.heures_en_plus_avant.is_some(),
+            F::ChangeCeMoisParSemaine => (avant_le_changement == Some(true) && engagement::heures_en_plus::decomptees_par_semaine(ctx)?) || e.heures_en_plus_avant_a_50.is_some(),
             F::NiveauADire => !niveaux.is_empty(),
             F::LignesASaisir => engagement::carte::lignes_a_saisir(e),
             F::PrimesEcrites => engagement::carte::primes_ecrites(e),

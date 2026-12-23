@@ -50,20 +50,98 @@ pub fn decomptees_par_semaine(ctx: &Contexte) -> R<bool> {
     Ok(!droit::heures_en_plus::paliers_conventionnels(ctx.entreprise.idcc.dite())?)
 }
 
-/// LES LIGNES DES HEURES EN PLUS DU MOIS de la saisie `e` d'un contrat paye au mois de `salaire` pour `quotite` heures
-/// par mois, a temps `partiel` ou non : une ligne par majoration, au taux horaire du contrat majore. INFERENCE, ecrite
+/// LES LIGNES DES HEURES EN PLUS DU MOIS de la saisie `e` d'un contrat paye au mois, aux termes `termes` de ses periodes,
+/// a temps `partiel` ou non : une ligne par majoration, au taux horaire du contrat majore. INFERENCE, ecrite
 /// comme telle : le taux horaire est le salaire mensuel du contrat sur ses heures par mois ; le BOSS (§ 310) y ajoute les
 /// primes qui sont la contrepartie du travail, que la carte ne distingue pas des autres.
-pub(crate) fn lignes(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &droit::natures::AuMois, e: &Carte, mois: Mois, salaire: MontantUnitaire, quotite: Heures, partiel: bool) -> R<(Vec<crate::LignePaie>, Vec<Avis>)> {
+///
+/// UN MOIS QUE LE CONTRAT COUPE en a de deux sortes (`termes`, ses periodes) : celles d'avant le changement
+/// (`Carte::heures_en_plus_avant`, supplementaires ou complementaires selon le contrat d'alors), et celles d'apres, dans
+/// les cases de tout mois. Chacune se paie au taux horaire de sa periode, et cotise avec elle. La carte qui dit des
+/// heures sans dire lesquelles sont d'avant refuse en nommant la case (zero s'y ecrit) ; un contrat qui change deux fois
+/// dans le mois ne dit pas entre lesquels ses heures d'avant tombent : refus.
+pub(crate) fn lignes(
+    ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &droit::natures::AuMois, e: &Carte, mois: Mois,
+    termes: &[crate::periodes::TermesDUnePeriode], partiel: &dyn Fn(&crate::periodes::TermesDUnePeriode) -> bool,
+) -> R<(Vec<(socle::date::Periode, crate::LignePaie)>, Vec<Avis>)> {
     let heures = |x: &Option<Heures>, nom: &str| crate::conges::heures_dites(ctx, e, x, nom);
-    let (sup, a_50, comp) = (
-        heures(&e.heures_supplementaires, "Heures supplémentaires")?,
-        heures(&e.heures_supplementaires_a_50, "Heures supplémentaires à 50 %")?,
-        heures(&e.heures_complementaires, "Heures complémentaires")?,
-    );
-    if sup.est_nul() && comp.est_nul() && a_50.est_nul() {
+    let faites = HeuresFaites {
+        sup: heures(&e.heures_supplementaires, "Heures supplémentaires")?,
+        a_50: heures(&e.heures_supplementaires_a_50, "Heures supplémentaires à 50 %")?,
+        comp: heures(&e.heures_complementaires, "Heures complémentaires")?,
+    };
+    let Some((dernier, d_avant)) = termes.split_last() else { return Ok((Vec::new(), Vec::new())) };
+    // La part des heures du contrat que la periode porte : tout le mois, quand rien ne le coupe.
+    let jours: socle::grandeurs::Jours = termes.iter().map(|t| t.part.jours).sum();
+    let du_contrat = |t: &crate::periodes::TermesDUnePeriode| match d_avant.is_empty() || jours.est_nul() {
+        true => t.quotite,
+        false => t.quotite.prorata(t.part.jours, jours),
+    };
+    let mut out = Vec::new();
+    let mut avis = Vec::new();
+    let mut deja_ce_mois = Heures::ZERO;
+    if d_avant.is_empty() && e.heures_en_plus_avant.iter().chain(&e.heures_en_plus_avant_a_50).any(|h| !h.est_nul()) {
+        return Err(crate::a_finir(format!(
+            "{} : sa carte dit des heures en plus d'avant un changement de contrat, et il ne change pas ce mois-ci. Videz la case « Heures en plus d'avant le changement », et dites-les dans la case du mois.",
+            qui(ctx, e)
+        )));
+    }
+    if let Some(avant) = d_avant.last() {
+        let en_plus = heures(&e.heures_en_plus_avant, "Heures en plus d'avant le changement")?;
+        let a_50 = heures(&e.heures_en_plus_avant_a_50, "Heures en plus d'avant le changement, à 50 %")?;
+        if e.heures_en_plus_avant.is_none() && !(faites.rien() && a_50.est_nul()) {
+            return Err(crate::a_finir(format!(
+                "{} : son contrat change le {}. Dites ses heures faites avant ce jour dans la case « Heures en plus d'avant le changement » (0 s'il n'y en a pas) ; les autres cases sont pour celles d'après.",
+                qui(ctx, e),
+                dernier.periode.debut().jj_mm_aaaa()
+            )));
+        }
+        if !en_plus.est_nul() && d_avant.len() > 1 {
+            return Err(socle::refus!(
+                "{} : son contrat change plus d'une fois ce mois-ci, et ses heures en plus d'avant le {} ne disent pas sous lequel. Rien n'est calculé.",
+                qui(ctx, e),
+                dernier.periode.debut().jj_mm_aaaa()
+            ));
+        }
+        let siennes = if partiel(avant) { HeuresFaites { sup: Heures::ZERO, a_50, comp: en_plus } } else { HeuresFaites { sup: en_plus, a_50, comp: Heures::ZERO } };
+        let (l, a) = d_une_periode(ctx, compagnie, au, e, mois, &siennes, avant, du_contrat(avant), partiel(avant), deja_ce_mois)?;
+        out.extend(l.into_iter().map(|l| (avant.periode, l)));
+        avis.extend(a);
+        deja_ce_mois += siennes.sup;
+    }
+    let (l, a) = d_une_periode(ctx, compagnie, au, e, mois, &faites, dernier, du_contrat(dernier), partiel(dernier), deja_ce_mois)?;
+    out.extend(l.into_iter().map(|l| (dernier.periode, l)));
+    avis.extend(a);
+    Ok((out, avis))
+}
+
+/// Les heures en plus qu'une carte dit d'une periode : les supplementaires, celles d'entre elles a 50 %, les
+/// complementaires.
+struct HeuresFaites {
+    sup: Heures,
+    a_50: Heures,
+    comp: Heures,
+}
+
+impl HeuresFaites {
+    fn rien(&self) -> bool {
+        self.sup.est_nul() && self.a_50.est_nul() && self.comp.est_nul()
+    }
+}
+
+/// Les lignes des heures en plus `faites` d'une periode, aux termes `t` de son contrat, a temps `partiel` ou non :
+/// `du_contrat`, les heures de son contrat sur la periode (les paliers des complementaires s'y comptent) ; `deja_ce_mois`,
+/// les supplementaires des periodes d'avant dans le mois.
+#[allow(clippy::too_many_arguments)]
+fn d_une_periode(
+    ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &droit::natures::AuMois, e: &Carte, mois: Mois, faites: &HeuresFaites,
+    t: &crate::periodes::TermesDUnePeriode, du_contrat: Heures, partiel: bool, deja_ce_mois: Heures,
+) -> R<(Vec<crate::LignePaie>, Vec<Avis>)> {
+    if faites.rien() {
         return Ok((Vec::new(), Vec::new()));
     }
+    let HeuresFaites { sup, a_50, comp } = *faites;
+    let (salaire, quotite) = (t.salaire, t.quotite);
     if partiel && !(sup.est_nul() && a_50.est_nul()) {
         return Err(socle::refus!(
             "{} : son contrat est à temps partiel ({} h par mois) ; les heures au-delà de son contrat sont des heures \
@@ -84,7 +162,7 @@ pub(crate) fn lignes(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLa
     };
     let idcc = ctx.entreprise.idcc.dite();
     let (rubrique, reparties) = if partiel {
-        (HEURE_COMPLEMENTAIRE, droit::heures_en_plus::complementaires(idcc, comp, quotite)?)
+        (HEURE_COMPLEMENTAIRE, droit::heures_en_plus::complementaires(idcc, comp, du_contrat)?)
     } else {
         let salarie = crate::conges::salarie_de(e)?;
         let deja = if droit::heures_en_plus::paliers_conventionnels(idcc)? || droit::clauses::releve(idcc)?.is_some_and(|c| c.heures_supplementaires.is_some()) {
@@ -98,7 +176,7 @@ pub(crate) fn lignes(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLa
         } else {
             Heures::ZERO
         };
-        (HEURE_SUPPLEMENTAIRE, droit::heures_en_plus::supplementaires(idcc, sup, a_50, deja)?)
+        (HEURE_SUPPLEMENTAIRE, droit::heures_en_plus::supplementaires(idcc, sup, a_50, deja + deja_ce_mois)?)
     };
     let mut out = Vec::new();
     for p in &reparties.paliers {

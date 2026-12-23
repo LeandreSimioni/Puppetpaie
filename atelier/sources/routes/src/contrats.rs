@@ -1152,7 +1152,7 @@ fn revenir_a_la_version(ctx: &Contexte, c: ChargeRevenir) -> R<Revenue> {
         .vue(c.mois, &ctx.lu.catalogues)?
         .ok_or_else(|| refus(format!("La version {} du contrat {} n'a pas de carte en {}. Rien n'est écrit.", c.version, c.numero, c.mois.libelle(socle::mois::Graphie::Accentuee))))?;
     let mut o = v.objet().clone();
-    o.brut_mut().brouillon = Some(engagement::stock::CarteEnBrouillon { mois: c.mois, carte });
+    o.brut_mut().brouillon = Some(engagement::stock::CarteEnBrouillon { mois: c.mois, carte, pas_verse: false });
     engagement::stock::ecrire_a_sa_place(ctx, &mut o)?;
     Ok(Revenue {
         phrase: socle::phrase!("La carte de {} en {} reprend la version {} : la relire, puis « Modifier l'engagement ».", nom, c.mois.libelle(socle::mois::Graphie::Accentuee), c.version),

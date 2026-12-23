@@ -297,6 +297,16 @@ carte! {
         #[champ(Fait, HeuresComplementaires)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         pub heures_complementaires: Option<Heures>,
+        #[champ(Fait, HeuresEnPlusAvant)]
+        /// LE MOIS OU LE CONTRAT CHANGE : ses heures en plus faites avant le changement, supplementaires ou complementaires
+        /// selon le contrat d'alors (`heures_en_plus::lignes`) ; les autres cases sont pour celles d'apres. Vide, elle ne
+        /// s'ecrit pas : une carte ecrite avant elle se relit de meme empreinte.
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
+        pub heures_en_plus_avant: Option<Heures>,
+        #[champ(Fait, HeuresEnPlusAvantA50)]
+        /// Celles d'entre elles qui passent la huitieme d'une semaine, comme `heures_supplementaires_a_50`.
+        #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
+        pub heures_en_plus_avant_a_50: Option<Heures>,
         #[champ(Fait, IndemniteLicenciement)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         pub indemnite_licenciement: Option<Montant>,

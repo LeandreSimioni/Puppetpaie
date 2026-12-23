@@ -126,6 +126,40 @@ fn duree_legale(nat: &droit::natures::Nature) -> R<Heures> {
     nat.quotite_reference_defaut().ok_or_else(|| socle::echec::livree(&droit::natures::BASE, "quotite_reference_defaut"))
 }
 
+/// LES HEURES PAR MOIS D'UN TEMPS PLEIN pour la carte `e` : la plus courte de la duree legale et de la quotite de reference
+/// qu'elle dit (C. trav. L3123-1) ; en dessous, c'est un temps partiel.
+fn temps_plein(ctx: &Contexte, e: &Carte, nat: &droit::natures::Nature) -> R<Heures> {
+    let legale = duree_legale(nat)?;
+    match e.quotite_reference {
+        Some(r) if !r.est_nul() => Ok(r.min(legale)),
+        Some(_) => Err(socle::refus!("{} : la quotité de référence saisie est nulle : elle dit la durée collective du travail de l'entreprise (en heures par mois), ou ne se saisit pas à la durée légale.", qui(ctx, e))),
+        None => Ok(legale),
+    }
+}
+
+/// LE CONTRAT DE LA CARTE `e` CHANGE-T-IL EN COURS DE `mois` (`periodes::CeQuiCoupe`), et y etait-il a temps plein avant le
+/// changement ? Ses heures en plus d'avant se disent alors a part (`carte::FaitQuiOuvre::ChangeCeMois`). `None` : il ne
+/// change pas, ou sa carte n'est pas encore remplie.
+pub fn a_temps_plein_avant_le_changement(ctx: &Contexte, e: &Carte, mois: Mois) -> R<Option<bool>> {
+    let nat = e.nature_lue()?;
+    let (Some(salarie), Some(_), Some(contrat)) = (e.salarie.as_ref(), nat.au_mois(), e.contrat()?) else { return Ok(None) };
+    if nat.stage() {
+        return Ok(None);
+    }
+    let nomme = qui(ctx, e);
+    let presence = crate::contrat_dans_le_mois(&contrat, mois, &nomme)?;
+    let coupe = crate::periodes::CeQuiCoupe { salarie, avant: e.avant.as_ref(), date_modification: e.date_modification, fin_d_apprentissage: e.fin_d_apprentissage, qui: &nomme };
+    if coupe.bornes(ctx, &presence)?.len() < 2 {
+        return Ok(None);
+    }
+    let d_alors = match &e.avant {
+        Some(a) => a.quotite_contrat,
+        None => e.quotite_contrat,
+    };
+    let reference = temps_plein(ctx, e, &nat)?;
+    Ok(d_alors.map(|h| h >= reference))
+}
+
 /// LES HEURES DE PLUS DE SON CONTRAT d'un salarie au mois, une case de sa carte (`nom`) : la somme de ce qu'elle dit,
 /// aucune si elle ne dit rien. Un nombre d'heures negatif se refuse en la nommant.
 pub(crate) fn heures_dites(ctx: &Contexte, e: &Carte, x: &Option<Heures>, nom: &str) -> R<Heures> {
@@ -1368,14 +1402,49 @@ pub(crate) fn conges_pris_de_la_paie(catalogues: &droit::catalogue::Catalogues, 
 
 // ------------------------------------------------- les lignes d'un mois paye
 
+/// CE QUE LE MOTEUR TIRE DU MOIS D'UN CONTRAT PAYE AU MOIS (`lignes_du_mois`, `stage::lignes_du_mois`) : ses lignes, ce
+/// qu'il y a a en dire, ses jours travailles, et ses jours sans remuneration, qui reduisent son plafond.
+pub struct LignesDUnMois {
+    pub lignes: Vec<LignePaie>,
+    /// Les absences, les conges et les heures en plus d'un mois que son contrat coupe, chacun avec sa periode elementaire
+    /// (`Engagement::lignes_des_periodes`) ; vide pour un mois d'un seul tenant, dont `lignes` les porte.
+    pub des_periodes: Vec<(Periode, LignePaie)>,
+    pub avis: Vec<Avis>,
+    pub jours_travailles: Jours,
+    pub sans_remuneration: droit::plafond::JoursSansRemuneration,
+}
+
+impl LignesDUnMois {
+    /// Aucune ligne : la saisie se lit sans que le mois se calcule (`refus_de_saisie_incomplete`).
+    pub(crate) fn vide() -> LignesDUnMois {
+        LignesDUnMois { lignes: Vec::new(), des_periodes: Vec::new(), avis: Vec::new(), jours_travailles: Jours::ZERO, sans_remuneration: droit::plafond::JoursSansRemuneration::aucun() }
+    }
+}
+
+/// Les jours d'un conge `c` que porte la periode de rang `rang` parmi `bornes` : les siens, la premiere et la derniere
+/// periode gardant ceux que le conge a hors du contrat ; toutes ensemble, le conge entier. `None` : aucun.
+fn conge_dans_la_periode(c: &CongePris, bornes: &[Periode], rang: usize) -> R<Option<Periode>> {
+    let jours = c.jours()?;
+    let Some(p) = bornes.get(rang) else { return Ok(None) };
+    let debut = if rang == 0 { jours.debut() } else { jours.debut().max(p.debut()) };
+    let fin = if rang + 1 == bornes.len() { jours.fin() } else { jours.fin().min(p.fin()) };
+    if debut > fin {
+        return Ok(None);
+    }
+    Periode::du_au(debut, fin).map(Some)
+}
+
 /// Les lignes de paie d'un mois de permanent, et ce qu'il y a a en dire.
 /// L'ordre des lignes est celui du bulletin : le salaire de base, les
 /// absences, les indemnites, les primes ecrites avant, le solde de tout compte, puis les lignes que la carte porte (ses
 /// primes, ses repas, ses nuitees),
 /// aux limites de tout salarie (`crate::frais_au_dela`). Et les jours travailles du mois.
+///
+/// UN MOIS QUE LE CONTRAT COUPE (`periodes::CeQuiCoupe`) : une absence, un conge, des heures en plus se comptent dans la
+/// periode ou ils tombent, au salaire et a la duree du travail de ces jours-la (`LignesDUnMois::des_periodes`).
 pub(crate) fn lignes_du_mois(
     ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, e: &Carte, mois: Mois,
-) -> R<(Vec<LignePaie>, Vec<Avis>, Option<socle::grandeurs::Jours>, Option<droit::plafond::JoursSansRemuneration>)> {
+) -> R<LignesDUnMois> {
     let nat = e.nature_lue()?;
     let Some(au) = nat.au_mois() else {
         return Err(socle::refus!("{} n'est pas un contrat paye au mois : ses lignes se saisissent.", nat.libelle));
@@ -1408,6 +1477,13 @@ pub(crate) fn lignes_du_mois(
     let regle = regle_du_mois_incomplet(ctx, &salarie, &presence, mois)?;
     let horaire = horaire_du_mois(ctx, au, &salarie, &debut_saisi, compagnie.premier_engagement(&salarie), mois)?;
     let part = droit::periodes::part_du_mois(&presence, mois, regle, &horaire)?;
+    // Les periodes elementaires du mois : une, sauf quand le contrat change en cours de mois.
+    let nomme = qui(ctx, e);
+    let coupe = crate::periodes::CeQuiCoupe { salarie: &salarie, avant: e.avant.as_ref(), date_modification: e.date_modification, fin_d_apprentissage: e.fin_d_apprentissage, qui: &nomme };
+    let bornes = coupe.bornes(ctx, &presence)?;
+    let avenant = coupe.avenant(&presence)?;
+    let termes = crate::periodes::termes_des_periodes(&bornes, avenant, e.avant.as_ref(), salaire, quotite, mois, regle, &horaire)?;
+    let en_periodes = termes.len() > 1;
     let fraction = part.fraction;
     let heures_par_jour = droit::conges::heures_par_jour(quotite, &horaire.jours);
     let mut avert = Vec::new();
@@ -1423,22 +1499,27 @@ pub(crate) fn lignes_du_mois(
         )));
     }
 
-    // `heures` est par unite (`QuantiteDeLigne::heures`) : un mois vaut la quotite,
-    // et la fraction, en `quantite`, en fait la part ; `precision` la dit sur le bulletin.
-    let mois_paye = LignePaie::Composee(crate::ligne::Composee {
-        rubrique: MOIS_PAYE.code().clone(),
-        paiement: PaiementDeLigne::PartDuMois(courte(fraction), courte(salaire)),
-        heures: Some(quotite.par_mois()),
-        precision: part.sur_le_bulletin(heures_par_jour),
-        libelle: None,
-        dates: Vec::new(),
-    });
-    // Le salaire du mois tel que la ligne « mois » le paie (`calcul::lignes_brut` : le montant arrondi ligne par ligne).
-    let salaire_du_mois = (courte(fraction) * courte(salaire)).au_centime();
-    let mut lignes = vec![mois_paye];
+    // La ligne du salaire : la part du mois entier au salaire de la carte ; un mois coupe la refait dans chaque periode
+    // (`periodes::engagements_des_periodes`).
+    let mois_paye = crate::periodes::TermesDUnePeriode { periode: presence, salaire, quotite, part: part.clone(), heures_par_jour };
+    let mut lignes = vec![mois_paye.ligne_du_mois()];
+    // Chaque periode, telle que ses absences se mesurent.
+    let mois_des_periodes: Vec<crate::imprevus::MoisDuContrat> = termes
+        .iter()
+        .map(|t| crate::imprevus::MoisDuContrat {
+            presence: t.periode,
+            mois,
+            salaire_du_mois: t.salaire_paye(),
+            heures_par_jour: t.heures_par_jour,
+            jours_payes: t.part.jours,
+            horaire: &horaire,
+            une_periode: en_periodes,
+        })
+        .collect();
+    // Ce qui a sa periode, dans l'ordre des periodes.
+    let mut datees: Vec<(Periode, LignePaie)> = Vec::new();
     // L'entreprise dit quels jours feries elle chome.
     let chomes = ctx.entreprise.feries_chomes();
-    let ouvrables = jours_ouvrables(&presence, chomes)?;
 
     // --- les conges pris : une retenue, et une indemnite qui la couvre
     let mut pris = Jours::ZERO;
@@ -1446,24 +1527,44 @@ pub(crate) fn lignes_du_mois(
         pris += jours_ouvrables_de(c, chomes)?;
     }
     if !pris.est_nul() {
-        // Le salaire d'un jour ouvrable de la periode : une periode sans jour ouvrable n'a pas de conge a retenir.
-        let Some(taux_jour_ouvrable) = (fraction * salaire).par_jour(ouvrables) else {
-            return Err(socle::refus!(
-                "{} : {} jour(s) ouvrable(s) de congés pris, et sa période du {} au {} n'a aucun jour ouvrable : un congé pris se date dans la période du contrat.",
-                qui(ctx, e),
-                sans_zero::dit(pris),
-                presence.debut().jj_mm_aaaa(),
-                presence.fin().jj_mm_aaaa()
-            ));
-        };
-        let taux_jour_ouvrable = taux_jour_ouvrable.au_centime();
+        // Ce que chaque periode en retire : ses jours, le salaire d'un jour ouvrable a ses termes, et leur produit.
+        let mut retires: Vec<(Periode, Jours, MontantUnitaire, Montant)> = Vec::new();
+        for (rang, t) in termes.iter().enumerate() {
+            let mut siens = Jours::ZERO;
+            for c in e.conges_pris.iter().flatten() {
+                if let Some(p) = conge_dans_la_periode(c, &bornes, rang)? {
+                    siens += jours_ouvrables(&p, chomes)?;
+                }
+            }
+            if siens.est_nul() {
+                continue;
+            }
+            // Le salaire d'un jour ouvrable de la periode : une periode sans jour ouvrable n'a pas de conge a retenir.
+            let Some(taux) = (t.part.fraction * t.salaire).par_jour(jours_ouvrables(&t.periode, chomes)?) else {
+                return Err(socle::refus!(
+                    "{} : {} jour(s) ouvrable(s) de congés pris, et sa période du {} au {} n'a aucun jour ouvrable : un congé pris se date dans la période du contrat.",
+                    qui(ctx, e),
+                    sans_zero::dit(siens),
+                    t.periode.debut().jj_mm_aaaa(),
+                    t.periode.fin().jj_mm_aaaa()
+                ));
+            };
+            let taux = taux.au_centime();
+            retires.push((t.periode, siens, taux, (siens * taux).au_centime()));
+        }
         let cpt = compteur_conges(ctx, compagnie, au, &salarie, &presence.fin(), mois)?;
-        let maintien = (pris * taux_jour_ouvrable).au_centime();
+        let maintien: Montant = retires.iter().map(|r| r.3).sum();
         let ind = cpt.indemnite_des_jours(pris, maintien)?;
-        // Les jours pris, quantite des deux lignes.
-        let quantite = courte(pris);
-        lignes.push(LignePaie::composee(ABSENCE_CONGES_PAYES, PaiementDeLigne::Jours(quantite, courte(taux_jour_ouvrable))));
-        lignes.push(LignePaie::du_mois(au, droit::catalogue::RubriqueDuMois::IndemniteCongesPayes, PaiementDeLigne::Jours(quantite, courte(taux_au_montant(ind.retenu, pris)?))));
+        // L'indemnite du conge entier, repartie entre les periodes comme ce qu'elles en retirent : la derniere a le reste.
+        let mut reste = ind.retenu;
+        for (rang, (p, siens, taux, retire)) in retires.iter().enumerate() {
+            let sienne = if rang + 1 == retires.len() || maintien.est_nul() { reste } else { ind.retenu.prorata(*retire, maintien).au_centime() };
+            reste -= sienne;
+            // Les jours pris, quantite des deux lignes.
+            let quantite = courte(*siens);
+            datees.push((*p, LignePaie::composee(ABSENCE_CONGES_PAYES, PaiementDeLigne::Jours(quantite, courte(*taux)))));
+            datees.push((*p, LignePaie::du_mois(au, droit::catalogue::RubriqueDuMois::IndemniteCongesPayes, PaiementDeLigne::Jours(quantite, courte(taux_au_montant(sienne, *siens)?)))));
+        }
         avert.push(info(format!(
             "{} : {} jour(s) ouvrable(s) de conges. Indemnite retenue : {} \
              ({}) -- le dixieme donnait {}, le maintien {} (L3141-24). \
@@ -1491,10 +1592,26 @@ pub(crate) fn lignes_du_mois(
     }
 
     // --- les imprevus : un arret de travail, une suspension, saisis une fois sur le salarie (`imprevus`)
-    let mois_du_contrat = crate::imprevus::MoisDuContrat { presence, mois, salaire_du_mois, heures_par_jour, jours_payes: part.jours, horaire: &horaire };
-    let (l, a, absents, sans_remuneration) = crate::imprevus::lignes_du_mois(ctx, compagnie, e, mois, &mois_du_contrat, au)?;
-    lignes.extend(l);
-    avert.extend(a);
+    let mut absents = Jours::ZERO;
+    let mut sans_remuneration = std::collections::BTreeSet::new();
+    for m in &mois_des_periodes {
+        let (l, a, siens, sans) = crate::imprevus::lignes_du_mois(ctx, compagnie, e, mois, m, au)?;
+        datees.extend(l.into_iter().map(|l| (m.presence, l)));
+        // Un avis de l'arret entier se dit une fois, meme quand l'arret traverse deux periodes.
+        for x in a {
+            if !avert.contains(&x) {
+                avert.push(x);
+            }
+        }
+        absents += siens;
+        sans_remuneration.extend(sans);
+    }
+    let mut des_periodes: Vec<(Periode, LignePaie)> = Vec::new();
+    let mut ranger = |datees: Vec<(Periode, LignePaie)>, lignes: &mut Vec<LignePaie>| match en_periodes {
+        true => des_periodes.extend(datees),
+        false => lignes.extend(datees.into_iter().map(|(_, l)| l)),
+    };
+    ranger(datees, &mut lignes);
     // LES JOURS TRAVAILLES DU MOIS (S21.G00.53, unite 12 ; le certificat d'emploi Conges Spectacles) : ceux que l'horaire
     // du salarie programme dans le contrat (`droit::conges::JoursTravailles`, l'horaire reel de `part_du_mois`, les feries
     // qu'il ne voit pas payes hors), moins ceux qu'un arret ou une suspension non remuneree retire. La caisse les demande
@@ -1531,19 +1648,14 @@ pub(crate) fn lignes_du_mois(
     // Le temps partiel comme la DSN le declare (`Engagement::modalite_temps_travail`) : une duree du contrat inferieure a
     // la plus courte de la duree legale et de la quotite de reference (C. trav. L3123-1).
     let legale = duree_legale(&nat)?;
-    let reference = match e.quotite_reference {
-        Some(r) if !r.est_nul() => r.min(legale),
-        Some(_) => {
-            return Err(socle::refus!("{} : la quotité de référence saisie est nulle : elle dit la durée collective du travail de l'entreprise (en heures par mois), ou ne se saisit pas à la durée légale.", qui(ctx, e)))
-        }
-        None => legale,
+    let reference = temps_plein(ctx, e, &nat)?;
+    // Ce que la carte dit du temps de travail vaut des termes de la saisie ; ceux d'avant un avenant se lisent a leur duree.
+    let partiel = |t: &crate::periodes::TermesDUnePeriode| match e.modalite_temps_travail {
+        Some(m) if avenant.is_none_or(|a| t.periode.debut() >= a) => m == droit::natures::ModaliteDuTempsDeTravail::TempsPartiel,
+        _ => t.quotite < reference,
     };
-    let partiel = match e.modalite_temps_travail {
-        Some(m) => m == droit::natures::ModaliteDuTempsDeTravail::TempsPartiel,
-        None => quotite < reference,
-    };
-    let (l, a) = crate::heures_en_plus::lignes(ctx, compagnie, au, e, mois, salaire, quotite, partiel)?;
-    lignes.extend(l);
+    let (l, a) = crate::heures_en_plus::lignes(ctx, compagnie, au, e, mois, &termes, &partiel)?;
+    ranger(l, &mut lignes);
     avert.extend(a);
 
     // --- la prime d'anciennete de l'annexe I de la 3090
@@ -1578,8 +1690,16 @@ pub(crate) fn lignes_du_mois(
         // Le salaire conventionnel est celui d'un temps plein : L3123-5, la remuneration d'un temps partiel « est
         // proportionnelle a celle du salarie qui [...] occupe a temps complet un emploi equivalent »
         // (`atelier/reference/sources/code-du-travail/xml/L3123-5.xml`).
-        let base = base_conv.prorata(quotite, reference).au_centime();
-        let entiere = base.fois_taux(pourcentage).au_centime();
+        // Un mois que le contrat coupe la paie a la duree du travail de chaque periode, pour ses jours travailles.
+        let jours_du_contrat: Jours = termes.iter().map(|t| t.part.jours).sum();
+        let mut entiere = Montant::ZERO;
+        let mut montant = Montant::ZERO;
+        for (t, m) in termes.iter().zip(&mois_des_periodes) {
+            let au_mois = base_conv.prorata(t.quotite, reference).au_centime().fois_taux(pourcentage).au_centime();
+            let sienne = if en_periodes && !jours_du_contrat.est_nul() { au_mois.prorata(t.part.jours, jours_du_contrat).au_centime() } else { au_mois };
+            entiere += sienne;
+            montant += m.part_remuneree(sienne, &sans_remuneration)?;
+        }
         // LE MOIS SANS SALAIRE NE LA VERSE PAS. L'art. 3.11 (3090, annexe I) la calcule « de 1 % du salaire
         // conventionnel, versée mensuellement », et ne dit rien de l'absence. Une telle clause « concerne uniquement le
         // mode de calcul de la prime, indépendant du salaire réel, sans pour autant reconnaître au salarié le droit de la
@@ -1592,17 +1712,17 @@ pub(crate) fn lignes_du_mois(
         // 23/06/2009, n° 07-42.677, `cass-soc-20090623-07-42677-JURITEXT000020801203.xml`). INFERENCE : ces arrets jugent
         // des clauses de meme forme que l'art. 3.11, qui n'a pas d'alinea propre. Elle perd donc ce que le salaire perd
         // pour les jours sans remuneration du mois (une suspension non remuneree, un arret non maintenu :
-        // `imprevus::lignes_du_mois`), par le meme calcul, au meme taux de l'heure (`MoisDuContrat::part_remuneree`) :
+        // `imprevus::lignes_du_mois`), par le meme calcul, au meme taux de l'heure (`MoisDuContrat::part_remuneree`, dans chaque periode) :
         // rien un mois entier sans salaire, la meme part un mois en partie suspendu, entiere quand l'absence est payee
         // (une suspension remuneree, un arret maintenu). Ce qu'elle verse reste un element du travail du mois : il ne
         // rend pas son plafond au mois (`plafond_du_mois`).
-        let montant = mois_du_contrat.part_remuneree(entiere, &sans_remuneration)?;
         // Une prime se paie en une fois, dans l'unite de sa rubrique ; un mois sans aucun jour remunere n'en a pas.
         let unite = ctx.lu.catalogues()?.rubrique(clauses::RUBRIQUE_PRIME_ANCIENNETE.code(), &fin_mois)?.unite;
         if montant > Montant::ZERO {
             lignes.push(LignePaie::composee(clauses::RUBRIQUE_PRIME_ANCIENNETE.code().clone(), PaiementDeLigne::une_fois(unite, socle::grandeurs::courte(montant))));
         }
-        let proratise = if quotite != reference { format!(" proratisé à {} h", virgule(quotite)) } else { String::new() };
+        let durees = termes.iter().map(|t| format!("{} h", virgule(t.quotite))).collect::<Vec<_>>();
+        let proratise = if termes.iter().any(|t| t.quotite != reference) { format!(" proratisé à {}", durees.join(" puis ")) } else { String::new() };
         avert.push(info(format!(
             "{} : prime d'ancienneté {} % ({} an(s) de présence) du salaire \
              conventionnel de {}{} = {}{} -- {}.",
@@ -1646,7 +1766,7 @@ pub(crate) fn lignes_du_mois(
         lignes.extend(crate::frais_au_dela(crate::entrees_des_frais(ctx, e, l.clone(), mois, &qui)?)?);
     }
     let sans_remuneration = plafond_du_mois(sans_remuneration, &presence, prime_versee, avantage_maintenu);
-    Ok((lignes, avert, Some(jours_travailles), Some(sans_remuneration)))
+    Ok(LignesDUnMois { lignes, des_periodes, avis: avert, jours_travailles, sans_remuneration })
 }
 
 /// LES JOURS DU MOIS QUI REDUISENT LE PLAFOND DE LA PAIE (`droit::plafond::JoursSansRemuneration`) : les jours d'absence

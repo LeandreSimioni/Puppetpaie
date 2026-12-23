@@ -44,6 +44,10 @@ pub struct Chiffres {
     pub heures: Heures,
     pub heures_absence: Heures,
     pub heures_travaillees: Heures,
+    /// Les heures du SMIC de reference de la reduction generale : celles de la paie, ou, quand une absence retire du salaire,
+    /// ce que le rapport des remunerations en laisse (`reduction::smic_d_une_absence`). La reduction d'un mois decoupe se
+    /// fait sur leur somme (`engagement::periodes::assembler`).
+    pub heures_de_la_reduction: Heures,
     pub bases: BTreeMap<Assiette, BaseDeCotisation>,
     pub lignes: Vec<LigneCotisation>,
     pub total_pat: Montant,
@@ -109,7 +113,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     }
 
     // 7.9 : ce qui allege les cotisations calculees : la reduction generale, l'exoneration d'un apprenti, les heures en plus.
-    let reduction_generale = reduction::reduire(e, &mut bases, &mut c, brut, reintegree.cotise, brut_abattu)?;
+    let (reduction_generale, heures_de_la_reduction) = reduction::reduire(e, &mut bases, &mut c, brut, reintegree.cotise, brut_abattu)?;
     if let Some(a) = &e.apprenti {
         let (exonere, ligne) = apprenti::exonere_de_la_paie(&a.exoneration, &c.lignes)?;
         if let Some(l) = ligne {
@@ -167,6 +171,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
         heures,
         heures_absence: -e.remuneration.iter().filter(|l| l.heures_annexes < Heures::ZERO).fold(Heures::ZERO, |a, l| a + l.heures_annexes),
         heures_travaillees: Heures::ZERO.max(faites),
+        heures_de_la_reduction,
         bases: bases
             .into_iter()
             .map(|(a, m)| (a, BaseDeCotisation::Montant(m)))

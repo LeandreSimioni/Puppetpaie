@@ -140,7 +140,7 @@ pub fn complementaires(idcc: Option<&crate::fiche::Idcc>, heures: Heures, contra
     let limite = plafond.de(contrat);
     if heures > limite {
         r.avis.push(format!(
-            "{} heures complémentaires pour un contrat de {} heures par mois : au-delà du {} de la durée du contrat que la loi ou la \
+            "{} heures complémentaires pour {} heures prévues au contrat ce mois-ci : au-delà du {} de la durée du contrat que la loi ou la \
              convention permettent (C. trav. L3123-20, L3123-28). Le logiciel les paie ; au-delà, la durée du contrat se revoit.",
             virgule(heures),
             virgule(contrat.a_deux_decimales()),
