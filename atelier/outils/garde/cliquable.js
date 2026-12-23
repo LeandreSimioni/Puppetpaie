@@ -292,6 +292,18 @@ async function principal() {
     // L'ACCUEIL, puis l'écran du « + », pour chaque provenance de sa liste.
     await page.waitForSelector(".tuile.ajouter");
     await regarde("L'accueil");
+    // Au pied, chaque lien ouvre sa boîte (le logiciel sur ce poste, les conditions d'utilisation).
+    const auPied = await page.$$eval(".liens-du-pied button", (b) => b.map((x) => x.textContent.trim()));
+    if (!auPied.length) fautes.push("L'accueil : rien ne s'ouvre au pied de la page");
+    for (const lien of auPied) {
+      await page.locator(".liens-du-pied button", { hasText: lien }).click();
+      await page.waitForSelector("#voile [data-fermer]", { state: "visible", timeout: 10000 })
+        .catch(() => fautes.push(`L'accueil › « ${lien} » : sa boîte ne s'ouvre pas`));
+      await regarde(`L'accueil › « ${lien} »`, "#voile");
+      await page.click("#voile [data-fermer]").catch(() => {});
+      await page.waitForSelector("#voile", { state: "hidden", timeout: 5000 })
+        .catch(() => fautes.push(`L'accueil › « ${lien} » : sa boîte ne se ferme pas`));
+    }
     await page.click(".tuile.ajouter").catch((e) => fautes.push(`L'accueil : « + » ne se clique pas (${e.message.split("\n")[0]})`));
     // La liste « D'où vient-elle ? » se choisit comme la personne le fait : elle s'ouvre, on clique un choix.
     const provenance = "#ajout-ecran [data-geste-liste] .liste-tape";
@@ -311,7 +323,7 @@ async function principal() {
         .catch(() => fautes.push(`L'accueil › « + » : « ${p} » ne se pose pas`));
       await regarde(`L'accueil › « + » › ${p}`, "#ajout");
     }
-    for (const f of plan.filter((f) => (f.ecran || "").startsWith("L'accueil") && f.affichage === "rendu")) vues.add(f.nom);
+    for (const f of plan.filter((f) => (f.ecran || "").startsWith("L'accueil") && ["rendu", "boite"].includes(f.affichage))) vues.add(f.nom);
 
     // UNE COMPAGNIE FICTIVE, ouverte comme une personne.
     await page.reload();
