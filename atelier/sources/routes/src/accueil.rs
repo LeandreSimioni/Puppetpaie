@@ -780,7 +780,7 @@ fn prevenir_l_editeur(compagnie: &IdDeCompagnie) -> (Encart, [GesteDeLaTuile; 2]
 /// sur un poste, les compagnies reelles, le « + », puis les fictives, dans leur bloc. En tete, ce qui est a
 /// faire : prévenir l'éditeur d'un incident grave (`a_prevenir`), garder les compagnies creees en demo ; puis ce qui est
 /// nouveau dans les conditions d'utilisation (`conditions`), et ce que le dossier du logiciel demande (`du_logiciel`), sa
-/// boite a un clic. Au pied, les boites qu'on ouvre rarement : le logiciel sur ce poste, et les conditions d'utilisation.
+/// boite a un clic. Au pied, sur un poste, les boites qu'on ouvre rarement : le logiciel sur ce poste, et les conditions d'utilisation.
 fn ecran_des_tuiles(cies: &[Tuile], en_ligne: bool, sans_catalogue: Option<&str>, a_garder: &[suppression::Gardee], a_prevenir: Option<&IdDeCompagnie>, conditions: Option<GesteDeLaTuile>, du_logiciel: Vec<Encart>) -> EcranDesTuiles {
     let tuile = |c: &Tuile, bloc: Option<&str>| tuile_de(c, cies.iter().filter(|x| x.nom == c.nom).count() > 1, bloc);
     let mut tuiles: Vec<_> = cies.iter().filter(|c| en_ligne || c.reelle).map(|c| tuile(c, None)).collect();
@@ -808,8 +808,7 @@ fn ecran_des_tuiles(cies: &[Tuile], en_ligne: bool, sans_catalogue: Option<&str>
     let logiciel = || boite(deplacement::TITRE, Route::LogicielOu);
     let ouvrir = if du_logiciel.is_empty() { Vec::new() } else { vec![logiciel()] };
     encarts.extend(du_logiciel);
-    // Dans la demo en ligne, le logiciel n'est sur aucun poste.
-    let mut au_pied = if en_ligne { Vec::new() } else { vec![logiciel()] };
-    au_pied.push(boite(conditions::TITRE, Route::ConditionsLire));
+    // Dans la demo en ligne, le logiciel n'est sur aucun poste, et il n'y a pas de conditions d'utilisation (`conditions`).
+    let au_pied = if en_ligne { Vec::new() } else { vec![logiciel(), boite(conditions::TITRE, Route::ConditionsLire)] };
     EcranRendu { encarts, gestes, ouvrir, tuiles, au_pied, ..EcranRendu::vide() }
 }

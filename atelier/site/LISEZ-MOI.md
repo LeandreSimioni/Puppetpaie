@@ -14,7 +14,7 @@ question au serveur du filet (un ticket `question` du privé ; une par jour et p
 (`data-simuler`), que `moteur/tests/routes/simulation.rs` rejoue ; `premier-employeur/` les démarches d'une première embauche).
 
 **Les conditions d'utilisation sont un seul texte** : `utilisation/index.html` est aussi ce que le logiciel montre à
-la première ouverture de son accueil, avec « J'accepte » ; le moteur prend ce fichier à sa compilation
+la première ouverture de son accueil, avec « J'accepte » (la démo en ligne ne les montre pas) ; le moteur prend ce fichier à sa compilation
 (`routes/src/accueil/conditions.rs`) et en lit le `<main>` : son `h1`, puis ses `h2` et leurs `p` (le `p class="pied"`
 n'en est pas). Changer un mot des conditions fait dire à chaque installation, à sa version suivante, ce qui a changé
 (« Voir ce qui change »), sans les redemander ; changer la mise en page seule ne dit rien.

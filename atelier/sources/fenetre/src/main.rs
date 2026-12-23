@@ -166,10 +166,11 @@ fn main() -> std::process::ExitCode {
         // Tout le reste est la ligne de commande du moteur, la meme que celle de `moteur` : sous Mac et sous Windows, ce
         // programme est le seul. Une commande inconnue y rend l'aide, et n'ouvre pas la fenetre.
         Some(_) => {
-            return moteur::commandes::ligne_de_commande(&args, Vec::new()).unwrap_or_else(|| {
+            let Some(fin) = moteur::commandes::ligne_de_commande(&args, Vec::new()) else {
                 eprintln!("Cette commande ne se lit pas : une option inconnue, ou sans sa valeur. « aide » donne les commandes.");
-                std::process::ExitCode::from(2)
-            })
+                return std::process::ExitCode::from(2);
+            };
+            return fin;
         }
     }
 

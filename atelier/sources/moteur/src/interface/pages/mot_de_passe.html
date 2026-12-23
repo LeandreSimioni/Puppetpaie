@@ -42,7 +42,7 @@
     try { await PLAN_LU; }
     catch (x) { err.textContent = x.message; oubliOk.disabled = false; return; }
     const r = await appel(PORTES.mot_de_passe_oublie, {});
-    if (r.ok) { location.replace("/"); return; }
+    if (r.ok) { window.rouvrirLaPage(); return; }
     err.textContent = r.refus.phrase; oubliOk.disabled = false;
   });
   // « Retour » et Echap : revenir au choix de la compagnie. La reponse du geste dit `recharger` et la cale ramene la

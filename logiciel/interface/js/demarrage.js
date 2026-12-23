@@ -97,6 +97,7 @@ async function demarrer() {
 function finirChargement() {
   const v = document.getElementById("chargement");
   if (v) v.remove();
+  window.direPeinte();
 }
 
 demarrer().catch((e) => {
@@ -125,7 +126,7 @@ async function montrerLaDemande(geste) {
   DEMANDE_MONTREE = true;
   let d;
   try { d = await appelerMoteur(geste.route, geste.charge); } catch (e) { DEMANDE_MONTREE = false; dire(e, "erreur"); return; }
-  if (!d.valeurs.length) { location.reload(); return; }
+  if (!d.valeurs.length) { window.rouvrirLaPage(); return; }
   const v = d.valeurs[0];
   const dessous = mettreDeCote();
   ouvrirBoite(`

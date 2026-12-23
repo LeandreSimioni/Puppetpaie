@@ -30,11 +30,11 @@ body{background:var(--papier);color:var(--encre);font:400 1rem/1.5 "Libre Frankl
 button,.lien{font:inherit;padding:.55rem 1.1rem;border:1px solid var(--logo);border-radius:4px;background:var(--logo);
   color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
 .lien.discret{background:none;color:var(--logo)}
-#cadre{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:var(--papier)}
-/* Le logiciel prêt apparaît en fondu par-dessus l'animation. */
-#cadre.entre{opacity:0}
-#cadre.fondu{opacity:1;transition:opacity .8s ease}
-@media (prefers-reduced-motion:reduce){#cadre.fondu{transition:none}}
+/* Une page du logiciel se peint transparente par-dessus l'écran d'avant, puis paraît (demo.js). */
+.logiciel{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:var(--papier);opacity:0;pointer-events:none}
+.logiciel.paru{opacity:1;pointer-events:auto}
+.logiciel.premier{transition:opacity .25s ease}
+@media (prefers-reduced-motion:reduce){.logiciel.premier{transition:none}}
 #montre{position:fixed;inset:0;z-index:2;background:var(--papier);display:flex;flex-direction:column}
 .montre-tete{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;padding:.6rem 16px;border-bottom:1px solid var(--filet)}
 .montre-tete strong{font-weight:500;margin-right:auto;overflow-wrap:anywhere}
