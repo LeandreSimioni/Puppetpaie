@@ -654,8 +654,7 @@ fn question_du_papier(nom: &str, mois: Mois, avenant: Option<NumeroDAvenant>, le
 
 /// LA PASTILLE D'UN CONTRAT, dans les mots de la compagnie : ce qui est a faire signer, ce qui attend sa signature, ce
 /// qui est signe ; le pourquoi est dans la frise. `a_demander` : le papier imprime qui se refait (son avenant, son jour) ;
-/// `echeances` : ses dates, au jour `aujourdhui` ; passees, il est en retard (un contrat qui se refait n'en a pas
-/// d'autre) ; `suivant` : le numero de l'avenant a faire ; `sans_courriel` : a envoyer, la boite posee, sans courriel du salarie.
+/// `echeances` : ses dates, au jour `aujourdhui` ; passees, il est en retard ; `suivant` : le numero de l'avenant a faire ; `sans_courriel` : a envoyer, la boite posee, sans courriel du salarie.
 fn pastille_du_contrat(
     etat: &crate::etapes::Signature,
     papiers: Option<&engagement::etats::EtatDesPapiers>,
@@ -675,7 +674,7 @@ fn pastille_du_contrat(
     } else if let Some((avenant, le)) = a_demander {
         (EtatDEcran::AFaire, format!("{} imprimé le {} : signé ou pas ?", sans_article(avenant), le.jj_mm()))
     } else if etat.caduc && etat.contrat_a_refaire {
-        (EtatDEcran::AFaire, "contrat à refaire signer".to_string())
+        (remise, "contrat à refaire signer".to_string())
     } else if etat.caduc {
         match etat.attend.as_ref().and_then(|a| a.avenant) {
             Some(n) => (avenant_ecrit, format!("{} à refaire signer", avenant_dit(Some(n)))),
@@ -2338,16 +2337,7 @@ impl ContratPartiLu {
             }
             None => (paies, i, mois_paie),
         };
-        let effet = match mois_effet {
-            Some(me) => {
-                // La date de la modification dite, sinon le premier jour du mois ou elle prend effet.
-                match siens.objet().vue(me, &ctx.lu.catalogues)?.and_then(|x| x.date_modification) {
-                    Some(dite) => dite,
-                    None => me.premier_jour(),
-                }
-            }
-            None => *debut,
-        };
+        let effet = engagement::etats::effet_de_l_avenant(ctx, compagnie, siens, Some(depuis))?;
         let p = &paies[i];
         let ent = documents::avenant::ent_du_mois(ctx, mois_parti);
         // Le modele avec lequel le contrat est parti : l'avenant cite ses articles.

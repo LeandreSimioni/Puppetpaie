@@ -4444,6 +4444,66 @@ pub fn mois_du_changement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v:
     Ok(le_premier)
 }
 
+/// LE JOUR OU PREND EFFET LA MODIFICATION qu'un avenant dit (R. 1221-40), de la version `depuis` du papier signe au
+/// present : a partir du mois ou le contrat change (`mois_du_changement`), la date que la saisie de ce mois dit
+/// (`date_modification`), sinon le premier jour de ce mois ; au premier mois du contrat, le premier jour qui change
+/// (`premier_jour_change`). `None` : un contrat signe hors du logiciel, le premier terme date depuis.
+pub fn effet_de_l_avenant(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, depuis: Option<VersionDeLEngagement>) -> R<Jour> {
+    let debut = v.objet.carte().debut_lu().ok_or_else(|| socle::fichiers::absent("debut"))?;
+    let Some(depuis) = depuis else {
+        let premier = v.objet.brut.saisie.avenants.iter().map(|a| a.depuis).min();
+        return premier.ok_or_else(|| papier_sans_version(v));
+    };
+    let passee = version_du_papier(v, depuis)?;
+    let Some(mois) = mois_du_changement(ctx, compagnie, v, passee)? else { return Ok(debut) };
+    let vue = v.objet.vue(mois, &ctx.lu.catalogues)?;
+    if let Some(dite) = vue.as_ref().and_then(|c| c.date_modification) {
+        return Ok(dite);
+    }
+    let du_mois = debut.max(mois.premier_jour());
+    let avant = passee.saisie().map(|s| v.objet.d_apres_la_saisie(s).vue(mois, &ctx.lu.catalogues)).transpose()?.flatten();
+    let change = match (vue, avant) {
+        (Some(a), Some(b)) if !v.objet.mensuel()? => premier_jour_change(ctx, compagnie, v, mois, &a, &b)?,
+        _ => None,
+    };
+    Ok(match change {
+        Some(jour) => jour,
+        None => du_mois,
+    })
+}
+
+/// LE PREMIER JOUR QUI CHANGE entre la carte signee `b` et la presente `a` du meme mois : celui dont une ligne qui se fait
+/// signer s'ajoute, se retire ou n'est plus payee pareil ; sinon celui d'un frais ou d'une prime ; sinon la premiere des
+/// deux fins. `None` : un terme du contrat entier change (le metier, le lieu), ou rien n'a de jour.
+fn premier_jour_change(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, mois: Mois, a: &Carte, b: &Carte) -> R<Option<Jour>> {
+    let Some(presente) = v.objet.brut.valide.as_ref().map(stock::Version::Presente) else { return Ok(None) };
+    let entier = |c: &Carte| {
+        let mut c = clauses_de(c, true);
+        c.ote(Champ::Fin);
+        c
+    };
+    if entier(a) != entier(b) {
+        return Ok(None);
+    }
+    let signee = carte_a_signer(ctx, b)?;
+    let ramenee = carte_ramenee(ctx, compagnie, &v.objet, presente, mois, &carte_a_signer(ctx, a)?, &signee)?;
+    let fins = a.fin.zip(b.fin).filter(|(x, y)| x != y).map(|(x, y)| x.min(y));
+    Ok(premier_jour_different(ramenee.lignes(), signee.lignes()).or_else(|| premier_jour_different(a.lignes(), b.lignes())).or(fins))
+}
+
+/// Le premier jour que deux suites de lignes ne paient pas pareil.
+fn premier_jour_different(a: &[crate::LignePaie], b: &[crate::LignePaie]) -> Option<Jour> {
+    fn du_jour(lignes: &[crate::LignePaie], j: Jour) -> Vec<(&crate::LignePaie, &crate::DateDeLigne)> {
+        lignes.iter().flat_map(|l| l.dates().iter().chain(l.planning()).filter(move |d| d.jour() == j).map(move |d| (l, d))).collect()
+    }
+    let pareil = |j: Jour| {
+        let (x, y) = (du_jour(a, j), du_jour(b, j));
+        x.len() == y.len() && x.iter().zip(&y).all(|((l, d), (m, e))| l.rubrique() == m.rubrique() && l.taux_saisi() == m.taux_saisi() && d == e)
+    };
+    let tous: std::collections::BTreeSet<Jour> = a.iter().chain(b).flat_map(|l| l.dates().iter().chain(l.planning())).map(|d| d.jour()).collect();
+    tous.into_iter().find(|j| !pareil(*j))
+}
+
 /// « MODIFIER… » : l'engagement repasse en saisie. Sa validation se garde (`precedente`) pour la suivante ; son
 /// brouillon (`stock::Ecrit::brouillon`) s'en va : c'est la carte qu'il prend.
 pub fn modifier(ctx: &Contexte, mut o: Objet) -> R<EnSaisie> {
@@ -5031,7 +5091,7 @@ pub fn etat_des_papiers(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &
                 }
                 return Ok(match attente {
                     Some(a) if a_jour(a)? => (AFaire::Rien, Some(a)),
-                    _ => (AFaire::Avenant { depuis: None, accord: accord_des_parties(ctx, compagnie, v, None, mensuel)? }, attente),
+                    _ => (AFaire::Avenant { depuis: None, accord: accord_des_parties(ctx, compagnie, v, None, mensuel)?, effet: effet_de_l_avenant(ctx, compagnie, v, None)? }, attente),
                 });
             }
             // RIEN N'EST SIGNE : le dernier papier a jour attend ; sinon (change, ou parti sur une version qui ne se
@@ -5055,7 +5115,7 @@ pub fn etat_des_papiers(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &
                 return Ok((AFaire::Rien, Some(a)));
             }
         }
-        Ok((AFaire::Avenant { depuis: Some(du_signe), accord: accord_des_parties(ctx, compagnie, v, Some(du_signe), mensuel)? }, attente))
+        Ok((AFaire::Avenant { depuis: Some(du_signe), accord: accord_des_parties(ctx, compagnie, v, Some(du_signe), mensuel)?, effet: effet_de_l_avenant(ctx, compagnie, v, Some(du_signe))? }, attente))
     })();
     let (a_faire, attend, n_attend_plus) = match sans_numero {
         Some(phrase) => (AFaire::Inconnu(phrase), None, None),
@@ -5281,8 +5341,9 @@ pub enum AFaire {
     Contrat,
     /// Le contrat est signe et l'engagement a change depuis le papier signe sur `depuis` : un avenant, neuf, ou refait
     /// sous le numero de celui qui attend (`ARefaire::Avenant`). `accord` : l'accord des parties sur ce qu'il fait
-    /// signer, d'ou court son echeance (`accord_des_parties`).
-    Avenant { depuis: Option<VersionDeLEngagement>, accord: Moment },
+    /// signer (`accord_des_parties`) ; `effet` : le jour ou la modification prend effet (`effet_de_l_avenant`). Les deux
+    /// donnent son echeance.
+    Avenant { depuis: Option<VersionDeLEngagement>, accord: Moment, effet: Jour },
     /// Ce qui est parti ne se compare pas a l'engagement (la phrase dit pourquoi) : rien ne se propose pour ce contrat.
     Inconnu(String),
 }
