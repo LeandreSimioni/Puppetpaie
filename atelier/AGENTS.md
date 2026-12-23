@@ -185,7 +185,8 @@ page que le confort de la main (le curseur, un calendrier où l'on coche).
 
 **On compile peu** (Léandre, 15/12/2026 : « pourquoi tu compiles à chaque fois, c'est ça qui fait perdre un temps fou »,
 « on compile que quand on est sûr du truc » ; 23/12/2026 : « refaire le binaire à chaque fois, c'est hyper fastidieux »).
-**Au moins une heure de code entre deux compilations du binaire** ou d'une suite, le binaire et les tests du lot dans la même commande ; un test rouge se corrige et se relance
+**Au moins une heure de code entre deux compilations du binaire** ou d'une suite, comptée depuis la fin de la précédente (le temps de la machine n'est pas du temps de code), le binaire et les
+tests du lot dans la même commande ; un test rouge se corrige et se relance
 seul, par son nom, autant qu'il faut. Un balayage de l'écran ou une mesure suit la même règle : une fois, à la fin du lot,
 et seulement s'il répond à une question. On passe son temps à coder, pas à faire tourner la machine. Un verrou le tient
 (`.claude/hooks/compiler-peu.js`) ; il ne s'ouvre avant l'heure que si Léandre le demande (la fusion, un correctif urgent).

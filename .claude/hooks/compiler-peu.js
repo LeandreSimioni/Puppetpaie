@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* ON COMPILE PEU (AGENTS.md, « La preuve d'un lot ») : au moins une heure de code entre deux compilations du binaire ou
  * d'une suite. Lu avant chaque commande : `cargo build`, `cargo run`, et `cargo test` sans nom de test se refusent moins
- * d'une heure après les précédents. Passent toujours : `cargo check`, et un test appelé par son nom. Quand Léandre le
+ * d'une heure après la fin des précédents : le temps où la machine tourne n'est pas du temps de code. Passent toujours : `cargo check`, et un test appelé par son nom. Quand Léandre le
  * demande (la fusion, un correctif urgent) : `LEANDRE_LE_DEMANDE=oui` devant la commande. */
 const fs = require("fs"), path = require("path"), os = require("os");
 const HEURE = 60 * 60 * 1000;
@@ -29,6 +29,16 @@ function compile(morceau) {
   }
   return true;
 }
+
+/* Une compilation tourne-t-elle ? L'heure ne part qu'à sa fin. */
+function tourne() {
+  return fs.existsSync("/proc") && fs.readdirSync("/proc").filter((p) => /^\d+$/.test(p)).some((p) => {
+    let args;
+    try { args = fs.readFileSync(`/proc/${p}/cmdline`, "utf8").split("\0"); } catch { return false; } // fini entre-temps
+    return path.basename(args[0]) === "cargo" && compile(args.join(" "));
+  });
+}
+if (tourne()) fs.writeFileSync(MARQUE, "");
 
 if (nue.split(/&&|\|\||[;|&\n()]/).some(compile)) {
   const passees = fs.existsSync(MARQUE) ? Date.now() - fs.statSync(MARQUE).mtimeMs : HEURE;
