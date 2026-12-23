@@ -10,8 +10,9 @@ let CLE_ACTIVE = null;
 let FICHE_NEUVE = false;
 
 document.querySelectorAll(".sous-onglets button[data-fiche]").forEach((b) => {
-  b.onclick = async () => {
+  b.onclick = async (ev) => {
     if (!(await quitterLEcran())) return;
+    if (ev.isTrusted) lacherLeRetour();
     document.querySelectorAll(".sous-onglets button[data-fiche]").forEach((x) => x.classList.remove("actif"));
     b.classList.add("actif");
     if (FICHE_ACTIVE !== b.dataset.fiche) FICHE_NEUVE = false;

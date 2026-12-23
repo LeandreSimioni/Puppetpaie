@@ -42,25 +42,26 @@ function peindreDemarrage(conteneur) {
  *  moteur la nomme ; le curseur y va. `lien` : ce qu'on a cliqué pour partir ; le retour ramène là où il est
  *  (`poserLeRetour`). */
 async function allerAuManque(champ, onglet, nom, cle, partie, lien) {
-  const voile = document.getElementById("voile"), boite = document.getElementById("boite");
   const configurationCachee = document.getElementById("vue-configuration").classList.contains("cachee");
-  if (!(await quitterLEcran(configurationCachee ? document : boite))) return;
-  if (lien) prendreLeRetour(lien);
+  const fiche = nom || onglet;
+  const surPlace = !configurationCachee && fiche === FICHE_ACTIVE && (!nom || (cle || null) === CLE_ACTIVE);
+  // La page qu'on quitte se demande avant de partir ; la boîte, elle, se garde telle qu'on l'a laissée.
+  if (!surPlace && !(await quitterLEcran(document.querySelector("main")))) return;
+  prendreLeRetour(lien, surPlace);
   // Le message suivi par son lien a fait son travail.
-  if (lien && lien.closest("#message")) lien.closest("#message").classList.add("cachee");
-  if (!voile.classList.contains("cachee")) fermerBoite();
+  if (lien.closest("#message")) lien.closest("#message").classList.add("cachee");
   // Déjà dans la configuration : on n'y retourne pas. Recliquer l'onglet
   // redessinait la fiche et, sur une fiche en cours de saisie, ouvrait « Vous
   // avez modifié cette fiche » — suivre un manque après l'autre sans
   // enregistrer entre deux ne doit rien demander.
   if (configurationCachee) document.querySelector('.onglets button[data-vue="configuration"]').click();
-  const fiche = nom || onglet || "entreprise";
-  if (nom) await ouvrirFicheImportee(nom, cle);
+  if (surPlace) { /* on y est déjà */ }
+  else if (nom) await ouvrirFicheImportee(nom, cle);
   else {
     const sous = document.querySelector(`.sous-onglets button[data-fiche="${fiche}"]`);
     if (sous && !sous.classList.contains("actif")) sous.click();
   }
-  if (RETOUR) RETOUR.laCase = null;
+  if (RETOUR) { RETOUR.laCase = null; RETOUR.fait = false; }
   poserLeRetour();
   if (!champ) return;
   const trouver = () => document.querySelector(`#config-formulaire .case[data-cle="${CSS.escape(champ)}"]`);
@@ -94,20 +95,22 @@ document.addEventListener("click", (e) => {
 /* LE RETOUR : parti par un lien remplir une case ailleurs, on revient d'un clic là d'où l'on vient, tel qu'on l'a laissé
  * (l'onglet, la fiche, la boîte ouverte et ce qu'on y avait saisi, l'endroit de la page). La barre prend la place du bandeau
  * tant qu'on n'est pas revenu ; la croix la referme et laisse où l'on est, comme un clic sur un onglet. Un lien suivi depuis
- * la page où l'on est arrivé garde le premier départ. `{ nom, vue, fiche, cle, defile, boite,
- * laCase, ecrit }`, ou `null`. */
+ * la page où l'on est arrivé garde le premier départ ; suivi depuis une boîte ouverte sur elle, il en ajoute un : on revient
+ * à la boîte, puis au premier (`avant`). `{ nom, vue, fiche, cle, defile, boite, laCase, fait, ecrit, avant }`, ou `null` :
+ * `fait`, ce qu'on est venu remplir est enregistré ; `ecrit`, quelque chose l'a été depuis le départ. */
 let RETOUR = null;
 
-function prendreLeRetour(lien) {
+function prendreLeRetour(lien, surPlace) {
   const voile = document.getElementById("voile");
   const enBoite = !voile.classList.contains("cachee");
-  if (RETOUR && !enBoite && lien.closest("main")) return;
-  lacherLeRetour();
+  if (!enBoite && (RETOUR || surPlace)) return;
   const onglet = document.querySelector(".onglets button.actif");
   const vue = onglet.dataset.vue;
+  const enConfiguration = vue === "configuration";
   RETOUR = {
-    nom: nomDuDepart(lien, enBoite, onglet), vue, laCase: null, ecrit: false, boite: null, defile: document.querySelector("main").scrollTop,
-    fiche: vue === "configuration" ? FICHE_ACTIVE : null, cle: vue === "configuration" ? CLE_ACTIVE : null,
+    nom: nomDuDepart(lien, enBoite, onglet), vue, laCase: null, fait: false, ecrit: false, boite: null,
+    defile: document.querySelector("main").scrollTop, avant: RETOUR,
+    fiche: enConfiguration ? FICHE_ACTIVE : null, cle: enConfiguration ? CLE_ACTIVE : null,
   };
   if (enBoite) {
     RETOUR.boite = mettreDeCote();
@@ -136,7 +139,7 @@ function poserLeRetour() {
   const barre = document.getElementById("retour");
   barre.hidden = !RETOUR;
   if (!RETOUR) return;
-  const attend = saisieEnAttente(), fait = RETOUR.ecrit && !attend;
+  const attend = saisieEnAttente(), fait = RETOUR.fait && !attend;
   barre.classList.toggle("fait", fait);
   barre.querySelector("[data-revenir]").innerHTML = attend ? `‹ ${echapper(motDe("enregistrer_et_revenir"))}`
     : `‹ <span class="retour-mot">${echapper(motDe("revenir_a"))} </span>« ${echapper(RETOUR.nom)} »`;
@@ -149,30 +152,38 @@ function poserLeRetour() {
 
 /** Une route de la Configuration a écrit : la barre le dit. */
 function direEnregistreAuRetour(route) {
-  if (!RETOUR || !CATALOGUE[route] || !nomsDesPages().has(CATALOGUE[route].ecran)) return;
-  RETOUR.ecrit = true;
+  if (!RETOUR || !CATALOGUE[route] || ![...nomsDesPages().keys()].some((nom) => (CATALOGUE[route].ecran || "").startsWith(nom))) return;
+  RETOUR.fait = true;
+  for (let r = RETOUR; r; r = r.avant) r.ecrit = true;
   poserLeRetour();
 }
 
-/** Rester où l'on est : la boîte mise de côté se referme pour de bon, avec celles qu'elle recouvrait. */
+/** Rester où l'on est : les boîtes mises de côté se referment pour de bon, avec celles qu'elles recouvraient (une boîte qui
+ *  attendait une réponse remet la sienne une fois répondue). */
 function lacherLeRetour() {
-  const r = RETOUR;
+  let r = RETOUR;
   RETOUR = null;
   poserLeRetour();
-  if (!r || !r.boite) return;
-  r.boite();
-  while (!document.getElementById("voile").classList.contains("cachee")) fermerBoite();
+  const voile = document.getElementById("voile");
+  for (; r; r = r.avant) {
+    if (!r.boite) continue;
+    r.boite();
+    fermerBoite();
+    setTimeout(() => { while (!voile.classList.contains("cachee")) fermerBoite(); });
+  }
 }
 
 async function revenir() {
   if (!RETOUR || !(await quitterLEcran(document, "enregistrer"))) return;
   const r = RETOUR;
-  RETOUR = null;
+  RETOUR = r.avant;
   poserLeRetour();
-  if (r.vue !== "configuration") {
+  const surPlace = r.vue === "configuration" && r.fiche === FICHE_ACTIVE && r.cle === CLE_ACTIVE;
+  if (surPlace) { /* on y est déjà */ }
+  else if (r.vue !== "configuration") {
     document.querySelector(`.onglets button[data-vue="${r.vue}"]`).click();
     await attendre(() => !document.getElementById(`vue-${r.vue}`).classList.contains("cachee"), 5000);
-  } else if (["entreprise", "salarie", "spectacle"].includes(r.fiche)) await ouvrirFicheImportee(r.fiche, r.cle);
+  } else if (r.cle) await ouvrirFicheImportee(r.fiche, r.cle);
   else document.querySelector(`.sous-onglets button[data-fiche="${r.fiche}"]`).click();
   if (r.boite) {
     r.boite();
@@ -186,12 +197,6 @@ async function revenir() {
 }
 document.querySelector("#retour [data-revenir]").onclick = revenir;
 document.querySelector("#retour [data-rester]").onclick = lacherLeRetour;
-// Un onglet cliqué à la main : on est parti ailleurs, il n'y a plus où revenir (`isTrusted` : un clic du logiciel n'en est
-// pas un).
-document.addEventListener("click", (e) => {
-  if (RETOUR && e.isTrusted && e.target.closest && e.target.closest(".onglets button, .sous-onglets button[data-fiche]")) lacherLeRetour();
-});
-
 /* L'ÉTAPE D'UN RANG MÈNE AILLEURS (le geste d'un rappel : « Vérifier et envoyer ») : tout écran qui porte une saisie non
  * enregistrée se quitte d'abord (la boîte, et ce qui est dessous), avant d'ouvrir l'onglet Engagements sur son mois, dont
  * le gestionnaire ne redemande alors rien ; puis l'étape s'ouvre d'après sa route (`ouvrirGeste`). */

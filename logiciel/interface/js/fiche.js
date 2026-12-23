@@ -113,9 +113,9 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-renvoi]");
   if (!b) return;
   const r = JSON.parse(b.dataset.renvoi);
-  if (r.vers === "metiers") document.querySelector('.sous-onglets button[data-fiche="metiers"]').click();
+  if (r.vers === "metiers") allerAuManque(null, "metiers", null, null, null, b);
   else if (r.vers === "exports") exporterSalarie(r.salarie);
-  else allerAuManque(r.case, r.fiche);
+  else allerAuManque(r.case, r.fiche, null, null, null, b);
 });
 
 /* Ce que dit la fiche ouverte, telle que la route la rend (`lireLesCases`) ; aucune fiche ouverte, rien. */

@@ -403,7 +403,7 @@ fn sans_ses_cases_vides<S: serde::Serializer>(c: &SaisieCarte, s: S) -> Result<S
 }
 
 /// CE QUI MANQUE A UNE CARTE POUR SE CALCULER (« À compléter ») : la phrase qui dit ce qui manque, et, quand le manque
-/// est une case d'une fiche ou d'une page de la Configuration, cette case, son endroit en mots et le lien qui y mene
+/// est une case d'une fiche ou d'une page de la Configuration, cette case et son endroit en mots
 /// (`fiches::CaseARemplirVue`).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct ACompleter {

@@ -492,7 +492,7 @@ function marquerLaCaseRefuseeDeLaCarte(div, changements, avant, e) {
   x.classList.add("faute");
   const avantLui = rangee.querySelector(":scope > .ligne-sous[data-refus]");
   if (avantLui) avantLui.remove();
-  x.closest(".ligne-paie").insertAdjacentHTML("beforeend", `<div class="ligne-sous" data-refus><span class="avis-ligne">${echapper(a.detail)}</span></div>`);
+  x.closest(".ligne-paie").insertAdjacentHTML("beforeend", `<div class="ligne-sous" data-refus><span class="avis-ligne">${enPhrase(a.detail)}</span></div>`);
   if (x.focus) x.focus();
   return true;
 }
@@ -586,9 +586,9 @@ async function suivreLesRoutesServies() {
 }
 
 /** LA PORTE D'UNE PLACE (`data-place`, le nom que la fiche de la route donne à son écran) : l'onglet ou le sous-onglet
- *  qui l'ouvre. Les trois fiches partagent leur place : celle que la charge nomme (`nom`), sinon celle qui est ouverte. */
+ *  qui l'ouvre. Les trois fiches (« Configuration › Employeur, Salariés, Spectacles ») : celle que la charge nomme (`nom`), sinon celle qui est ouverte. */
 function porteDeLaPlace(place, charge) {
-  const portes = [...document.querySelectorAll("[data-place]")].filter((p) => p.dataset.place === place);
+  const portes = [...document.querySelectorAll("[data-place]")].filter((p) => place.startsWith(p.dataset.place));
   return portes.find((p) => charge.nom && p.dataset.fiche === charge.nom) || portes.find((p) => p.classList.contains("actif")) || portes[0];
 }
 

@@ -214,7 +214,7 @@ function dessinerOuEnEst(e, mois) {
       ${encart(o.dernier)}
       ${envois.map((x, i) => `<div class="encart ${ENCART_DE_COULEUR[x.couleur]}">${enPhrase(x.phrase)}${x.refaire
         ? ` <button class="lien" data-refaire-mois="${i}">${echapper(x.refaire.libelle)}</button>` : ""}${
-        x.avertissements.map((a) => `<div>${echapper(a)}</div>`).join("")}</div>`).join("")}
+        x.avertissements.map((a) => `<div>${enPhrase(a)}</div>`).join("")}</div>`).join("")}
       ${o.prochaine ? `<p><b>${echapper(o.prochaine)}</b></p>` : ""}
     </div>`;
   cible.querySelectorAll("[data-refaire-mois]").forEach((b) => {

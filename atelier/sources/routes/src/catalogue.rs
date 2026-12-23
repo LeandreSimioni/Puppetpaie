@@ -347,6 +347,8 @@ impl Acte {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Place {
     Paie,
+    /// Les trois pages de fiches de la Configuration : la charge dit laquelle.
+    Fiches,
     /// Une page de la Configuration.
     Configuration(Page),
     Historique,
@@ -366,6 +368,7 @@ impl Place {
     pub fn nom(self) -> &'static str {
         match self {
             Place::Paie => "Engagements",
+            Place::Fiches => concat!(droit::page!(Employeur), ", Salariés, Spectacles"),
             Place::Configuration(p) => p.nom(),
             Place::Historique => "Historique",
             Place::Exports => "Exports",

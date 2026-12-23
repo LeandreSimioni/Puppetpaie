@@ -31,14 +31,14 @@ fn neuve(test: &str) -> PathBuf {
 }
 
 /// Ce que « Pour démarrer » demande : la clé de chaque case à remplir ici, et chaque chose à remplir ailleurs, son titre et où.
-fn demande(racine: &std::path::Path) -> (Vec<String>, Vec<(String, Vec<Value>)>) {
+fn demande(racine: &std::path::Path) -> (Vec<String>, Vec<(String, Value)>) {
     let r = reussi(&route(racine, "pour-demarrer", json!({}), JOUR)).clone();
     let gestes = r["gestes"].as_array().cloned().unwrap_or_default();
     let cases: Vec<&Value> = gestes.iter().flat_map(|g| g["cases_de_fiche"].as_array().unwrap()).map(|c| &c["case"]).collect();
     let ici = cases.iter().map(|c| c["cle"].as_str().unwrap().to_string()).collect();
     let libelles: Vec<&Value> = cases.iter().map(|c| &c["libelle"]).collect();
     let rangs = r["rangs"].as_array().unwrap().iter().filter(|x| x["pastille"]["mots"] == json!("à remplir") && !libelles.contains(&&x["titre"]));
-    (ici, rangs.map(|x| (x["titre"].as_str().unwrap().to_string(), x["dit"].as_array().unwrap().clone())).collect())
+    (ici, rangs.map(|x| (x["titre"].as_str().unwrap().to_string(), x["remplir"]["endroit"].clone())).collect())
 }
 
 /// AUCUN MANQUE NE POINTE VERS UN CHAMP MASQUE, POUR AUCUNE CONVENTION (un bug qui a echappe : « Licence d'entrepreneur de spectacles —
@@ -80,8 +80,8 @@ fn aucun_manque_ne_pointe_vers_un_champ_masque_pour_aucune_convention() {
                 assert!(montre(cle), "{} : « {} » demande, case masquee", nom, cle);
             }
             // Une case de la fiche Employeur se remplit ici : seul le taux AT/MP a sa propre place (`ATMP_HTML`).
-            for (titre, dit) in ailleurs.iter().filter(|(_, dit)| dit.contains(&json!("Configuration › Employeur"))) {
-                assert!(titre.contains("Accidents du travail"), "{} : « {} » demande, case masquee : {:?}", nom, titre, dit);
+            for (titre, ou) in ailleurs.iter().filter(|(_, ou)| ou.as_str().is_some_and(|o| o.starts_with(droit::page!(Employeur)))) {
+                assert!(titre.contains("Accidents du travail"), "{} : « {} » demande, case masquee : {:?}", nom, titre, ou);
             }
             for c in &fiche {
                 if c.exige(&ent) {

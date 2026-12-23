@@ -195,7 +195,8 @@ async function api(route, charge = {}) {
   const ecrit = ["ecrit", "engage"].includes(acteDe(route));
   if (ecrit) oublierLeMois();
   const r = await appelerMoteur(route, charge);
-  if (ecrit) direEnregistreAuRetour(route);
+  // Une route qui avertit d'abord (la date d'un changement se demande) n'a rien écrit.
+  if (ecrit && !(r && r.avertissement)) direEnregistreAuRetour(route);
   return r;
 }
 
@@ -529,7 +530,7 @@ function dire(quoi, type) {
 function direLesAvis(avis, type) {
   const ton = type in TON_DE_COULEUR ? TON_DE_COULEUR[type] : type;
   const el = document.getElementById("message");
-  el.innerHTML = avis.map((a) => typeof a === "string" ? echapper(a) : avisAvecLien(a)).join("  ·  ");
+  el.innerHTML = avis.map((a) => typeof a === "string" ? enPhrase(a) : avisAvecLien(a)).join("  ·  ");
   poserLeMessage(el, ton);
 }
 
@@ -563,7 +564,7 @@ const avisAvecLien = (a) => `${enPhrase(a.texte)}${a.lire ? ` ${textesALire(a.li
 
 /* ------------------------------------------------------------ navigation */
 document.querySelectorAll(".onglets button").forEach((b) => {
-  b.onclick = async () => {
+  b.onclick = async (ev) => {
     // Quitter un écran en cours de saisie sans rien dire, c'est perdre ce qui vient d'être tapé : la boîte ne s'ouvre
     // que si quelque chose a changé (`quitterLEcran`).
     // La Configuration s'ouvre toujours sur l'Employeur. Cachée, elle y revient tout de suite : un geste qui l'ouvre sur
@@ -573,6 +574,8 @@ document.querySelectorAll(".onglets button").forEach((b) => {
     const configurationCachee = document.getElementById("vue-configuration").classList.contains("cachee");
     if (configuration && configurationCachee) revenirALEmployeur();
     if (!(await quitterLEcran())) return;
+    // Un onglet cliqué à la main (`isTrusted` : un clic du logiciel n'en est pas un) : il n'y a plus où revenir.
+    if (ev.isTrusted) lacherLeRetour();
     if (configuration && !configurationCachee) revenirALEmployeur();
     document.querySelectorAll(".onglets button").forEach((x) => x.classList.remove("actif"));
     b.classList.add("actif");

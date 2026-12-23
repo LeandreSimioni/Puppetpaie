@@ -1182,7 +1182,7 @@ function porteDeLAide(aide, cle, chiffre) {
  *  demande, la phrase de ce qui la chiffre quand elle en a (`chiffre`), sa référence et ses textes à lire. */
 function aideSousLaCase(titre, aide, cle, chiffre) {
   return `<div class="aide-case" data-aide="${echapper(cle)}" hidden><b>${echapper(titre)}</b><div>${
-    echapper(aide.aide)}</div>${chiffre ? `<div class="aide-chiffre"></div>` : ""}<div>${enPhrase(aide.reference)} ${textesALire(aide.lire)}</div></div>`;
+    enPhrase(aide.aide)}</div>${chiffre ? `<div class="aide-chiffre"></div>` : ""}<div>${enPhrase(aide.reference)} ${textesALire(aide.lire)}</div></div>`;
 }
 
 /** CE QUI CHIFFRE UNE AIDE (`porteDeLAide`) : sa route, appelée avec la carte et la ligne (`contexteDuVise`), dit sa
@@ -2439,7 +2439,7 @@ function proposerLeFichier(f) {
   ouvrirBoite(`<h3>${echapper(f.titre)}</h3>
     <p>${enPhrase(f.dit)}</p>
     ${(f.avec || []).map((a) => `<p>${enPhrase(a.dit)}</p>`).join("")}
-    ${(f.a_savoir || []).map((a) => `<div class="encart info">${echapper(a)}</div>`).join("")}
+    ${(f.a_savoir || []).map((a) => `<div class="encart info">${enPhrase(a)}</div>`).join("")}
     ${encarts(f.encarts || [])}
     <div class="actions">${gestesDuFichier(f)}</div>`);
   brancherLeFichier(document.getElementById("boite"), f);
@@ -2532,6 +2532,7 @@ async function dessinerLEcranRendu(cible, f) {
 function oublierLEcranRendu(cible) {
   cible.lectureDemandee = (cible.lectureDemandee || 0) + 1;
   cible.routeDeLEcran = null;
+  delete cible.dataset.nomEcran;
   cible.innerHTML = "";
 }
 
@@ -2952,6 +2953,7 @@ async function poserLaQuestionDuRang(q) {
 function poserLEcranRendu(cible, r, relire) {
   // Son nom, quand il en a un : le retour le dit à qui en est parti par un lien (`poserLeRetour`, `js/rappels.js`).
   if (r.titre) cible.dataset.nomEcran = r.titre;
+  else delete cible.dataset.nomEcran;
   // Ce qui se pose dépasse les lectures de l'écran parties avant (`dessinerLEcranRendu`).
   cible.lectureDemandee = (cible.lectureDemandee || 0) + 1;
   // Un écran où l'on est arrivé par « Avancé » (sa route est avancée, `dessinerLEcranRendu`) montre tous ses gestes.
