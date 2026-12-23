@@ -82,7 +82,7 @@ impl ModeleLu {
             morceaux.push(Morceau::Texte(format!("{}\n", &l[depuis..])));
         }
         if !inconnus.is_empty() {
-            return Err(droit::fiche::CaseARemplir::page(droit::page::Page::ModelesContrat).refus(Classe::ModeleIncomplet, format!(
+            return Err(droit::fiche::CaseARemplir::page(droit::page::PageDeLaConfiguration::ModelesContrat).refus(Classe::ModeleIncomplet, format!(
                 "Le modèle « {} » cite des champs que le logiciel ne connaît pas : {}. Les corriger d'après la liste des champs, ou les écrire en texte.",
                 nom,
                 inconnus.iter().map(|c| format!("{{{{{}}}}}", c)).collect::<Vec<_>>().join(", ")

@@ -22,7 +22,7 @@ use socle::ecriture::{CaseEcrite, EcritureDeCase};
 use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, Taux};
 
 use crate::contexte::{IdSalarie, IdSpectacle};
-use crate::page::Page;
+use crate::page::PageDeLaConfiguration;
 
 // ------------------------------------------------------------------ une case
 
@@ -1628,10 +1628,10 @@ pub enum OuRemplir {
     Entreprise,
     Salarie { cle: IdSalarie, nom: String },
     Spectacle { cle: IdSpectacle, nom: String },
-    Page(Page),
+    Page(PageDeLaConfiguration),
 }
 
-/// Ou vit une case, ecrit : l'onglet qui l'ouvre (`fiche`, `Page::onglet`) ; la cle et le nom d'un salarie ou d'un
+/// Ou vit une case, ecrit : l'onglet qui l'ouvre (`fiche`, `PageDeLaConfiguration::onglet`) ; la cle et le nom d'un salarie ou d'un
 /// spectacle.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1659,10 +1659,10 @@ impl TryFrom<OuRemplirEcrit> for OuRemplir {
     type Error = socle::echec::Echec;
 
     fn try_from(e: OuRemplirEcrit) -> R<OuRemplir> {
-        Ok(match (Page::de_l_onglet(&e.fiche)?, e.cle, e.nom) {
-            (Page::Salaries, Some(cle), Some(nom)) => OuRemplir::Salarie { cle: IdSalarie::try_from(cle)?, nom },
-            (Page::Spectacles, Some(cle), Some(nom)) => OuRemplir::Spectacle { cle: IdSpectacle::try_from(cle)?, nom },
-            (Page::Employeur, None, None) => OuRemplir::Entreprise,
+        Ok(match (PageDeLaConfiguration::de_l_onglet(&e.fiche)?, e.cle, e.nom) {
+            (PageDeLaConfiguration::Salaries, Some(cle), Some(nom)) => OuRemplir::Salarie { cle: IdSalarie::try_from(cle)?, nom },
+            (PageDeLaConfiguration::Spectacles, Some(cle), Some(nom)) => OuRemplir::Spectacle { cle: IdSpectacle::try_from(cle)?, nom },
+            (PageDeLaConfiguration::Employeur, None, None) => OuRemplir::Entreprise,
             (p, None, None) => OuRemplir::Page(p),
             (p, _, _) => return Err(socle::echec::refus(format!("{} ne se dit pas avec la clé d'une fiche.", p))),
         })
@@ -1681,11 +1681,11 @@ impl OuRemplir {
     }
 
     /// La page de la Configuration qui l'ouvre.
-    pub fn page(&self) -> Page {
+    pub fn page(&self) -> PageDeLaConfiguration {
         match self {
-            OuRemplir::Entreprise => Page::Employeur,
-            OuRemplir::Salarie { .. } => Page::Salaries,
-            OuRemplir::Spectacle { .. } => Page::Spectacles,
+            OuRemplir::Entreprise => PageDeLaConfiguration::Employeur,
+            OuRemplir::Salarie { .. } => PageDeLaConfiguration::Salaries,
+            OuRemplir::Spectacle { .. } => PageDeLaConfiguration::Spectacles,
             OuRemplir::Page(p) => *p,
         }
     }
@@ -1731,9 +1731,9 @@ impl CaseARemplir {
     }
 
     /// La page `page`, sans case a viser.
-    pub fn page(page: Page) -> CaseARemplir {
+    pub fn page(page: PageDeLaConfiguration) -> CaseARemplir {
         let ou = match page {
-            Page::Employeur => OuRemplir::Entreprise,
+            PageDeLaConfiguration::Employeur => OuRemplir::Entreprise,
             page => OuRemplir::Page(page),
         };
         CaseARemplir { ou, case: None, dans: None }

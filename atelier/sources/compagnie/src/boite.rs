@@ -257,7 +257,7 @@ fn coffre_de(racine: &Path) -> Coffre {
 /// refus y mene.
 #[track_caller]
 fn a_poser(m: impl Into<String>) -> Echec {
-    droit::fiche::CaseARemplir::page(droit::page::Page::MotsDePasse).refus(Classe::Courriel, m)
+    droit::fiche::CaseARemplir::page(droit::page::PageDeLaConfiguration::MotsDePasse).refus(Classe::Courriel, m)
 }
 
 /// L'adresse de la boite, posee avec le mot de passe (`COURRIEL_COMPTE`, puis le coffre), en minuscules ; `None` si

@@ -54,8 +54,8 @@ const ETAT: &str = "l'état du coffre : ce qui est posé, depuis quand, jamais l
 const ECRAN_REND: &str = "phrase, encarts, rangs : le mot de passe du logiciel, chaque service du coffre et le compte Google, chacun son titre, ce qu'il dit, sa pastille et son état, et ses gestes (leurs cases, ce que le moteur prend pour une case vide : preremplis, ce que leur boîte dit, la demande du mot de passe du logiciel quand il est posé) ; jamais une valeur";
 
 /// Ou ces routes se voient a l'ecran (une place par module) : `coffre-etat` le rend, ses rangs les rendent en gestes.
-const GESTE: Ecran = Ecran::Geste(Place::Configuration(droit::page::Page::MotsDePasse));
-const GESTE_AVANCE: Ecran = Ecran::GesteAvance(Place::Configuration(droit::page::Page::MotsDePasse));
+const GESTE: Ecran = Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::MotsDePasse));
+const GESTE_AVANCE: Ecran = Ecran::GesteAvance(Place::Configuration(droit::page::PageDeLaConfiguration::MotsDePasse));
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -68,7 +68,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Rendu(Place::Configuration(droit::page::Page::MotsDePasse)),
+        ecran: Ecran::Rendu(Place::Configuration(droit::page::PageDeLaConfiguration::MotsDePasse)),
     },
     Fiche {
         route: Route::GoogleEtat,

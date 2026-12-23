@@ -36,7 +36,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Lit,
         phrase: 0,
         // L'écran que la route rend, sous « Avancé » de la barre.
-        ecran: Ecran::RenduAvance(Place::Configuration(droit::page::Page::Metiers)),
+        ecran: Ecran::RenduAvance(Place::Configuration(droit::page::PageDeLaConfiguration::Metiers)),
     },
     Fiche {
         route: Route::MetiersRetenus,
@@ -47,7 +47,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, MANQUE, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Metiers)),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Metiers)),
     },
     Fiche {
         route: Route::MetierCree,
@@ -58,7 +58,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, MANQUE, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Metiers)),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Metiers)),
     },
     Fiche {
         route: Route::MetierModifie,
@@ -69,7 +69,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, MANQUE, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Metiers)),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Metiers)),
     },
 ];
 

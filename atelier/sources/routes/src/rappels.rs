@@ -1871,7 +1871,7 @@ fn acces_proposes(ctx: &Contexte) -> socle::echec::R<(Vec<Manque>, Option<(Pose,
         Branchement::Message(_) => ("Dans la démo, rien ne part de cette compagnie : ses mots de passe et ses comptes ne se demandent pas.", "démo"),
     };
     if !mots.is_empty() {
-        let sans_objet = Pose { cle: "acces".into(), libelle: "Les accès aux organismes".into(), texte: texte.into(), remplir: CaseARemplir::page(droit::page::Page::MotsDePasse) };
+        let sans_objet = Pose { cle: "acces".into(), libelle: "Les accès aux organismes".into(), texte: texte.into(), remplir: CaseARemplir::page(droit::page::PageDeLaConfiguration::MotsDePasse) };
         return Ok((Vec::new(), Some((sans_objet, Pastille::de(socle::ecran::EtatDEcran::Information, mots)))));
     }
     let etat = super::coffre::coffre_etat_de_la_fiche(&ctx.racine, &ctx.entreprise)?;
@@ -1893,7 +1893,7 @@ fn acces_proposes(ctx: &Contexte) -> socle::echec::R<(Vec<Manque>, Option<(Pose,
 /// UN ACCES PROPOSE, une ligne de « Pour demarrer » (`declarations::demarrage::route`, qui y ajoute sa phrase) : ce qu'il
 /// permet (`utile`), ce qui se fait sans lui (`sinon`), ou il se pose (l'onglet du coffre, aucune case).
 fn acces_propose(cle: String, libelle: String, utile: String, sinon: &str) -> Manque {
-    Manque::utile(cle, libelle, utile, sinon, CaseARemplir::page(droit::page::Page::MotsDePasse), String::new())
+    Manque::utile(cle, libelle, utile, sinon, CaseARemplir::page(droit::page::PageDeLaConfiguration::MotsDePasse), String::new())
 }
 
 /// Une pose de « Pour demarrer » et sa pastille.

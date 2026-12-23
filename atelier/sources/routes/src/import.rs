@@ -50,7 +50,7 @@ pub const ROUTES: &[Fiche] = &[
         phrase: 0,
         // La porte de « Reprendre l'historique », visible dans la barre : c'est par la qu'une compagnie commence (`atelier/docs/IMPORT.md`,
         // « L'import ») ; une compagnie qui commence par l'import y arrive d'elle-même (`commencer_par_l_import`).
-        ecran: Ecran::Rendu(Place::Configuration(droit::page::Page::Import)),
+        ecran: Ecran::Rendu(Place::Configuration(droit::page::PageDeLaConfiguration::Import)),
     },
     Fiche {
         route: Route::ImportationApercu,
@@ -63,7 +63,7 @@ pub const ROUTES: &[Fiche] = &[
         phrase: 0,
         // Hors du chemin simple : on met les pieces dans `import/` et on importe (`importer` se rejoue). L'ecran de
         // l'import la rend en geste.
-        ecran: Ecran::GesteAvance(Place::Configuration(droit::page::Page::Import)),
+        ecran: Ecran::GesteAvance(Place::Configuration(droit::page::PageDeLaConfiguration::Import)),
     },
     Fiche {
         route: Route::Importer,
@@ -75,7 +75,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // L'ecran de l'import la rend en geste.
-        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Import)),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Import)),
     },
     Fiche {
         route: Route::ImportationNature,
@@ -87,7 +87,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // importation-etat la rend en geste (`ADire::enregistrer`).
-        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Import)),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Import)),
     },
     Fiche {
         route: Route::ImportationBrut,
@@ -99,7 +99,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // importation-etat la rend en geste (`BrutADire::enregistrer`).
-        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Import)),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Import)),
     },
     Fiche {
         route: Route::ImportationIdentite,
@@ -110,7 +110,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié ou la réponse que la phrase nomme ; dans une compagnie fictive, rien : elle ne reprend pas de pièces ; rien n'est écrit" }, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Import)),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Import)),
     },
     Fiche {
         route: Route::ImportationDeposer,
@@ -123,7 +123,7 @@ pub const ROUTES: &[Fiche] = &[
         phrase: 0,
         // L'ecran de l'import la rend en geste : son bouton fait choisir les fichiers, et ce qu'on lache sur l'ecran part
         // par elle.
-        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Import)),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Import)),
     },
 ];
 

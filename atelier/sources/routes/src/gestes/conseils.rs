@@ -81,7 +81,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Lit,
         phrase: 0,
         // L'en-tete de la fiche du salarie la pose dessous (`fiches::rendue::entete_du_salarie`).
-        ecran: Ecran::Piece(Place::Configuration(droit::page::Page::Salaries)),
+        ecran: Ecran::Piece(Place::Configuration(droit::page::PageDeLaConfiguration::Salaries)),
     },
 ];
 

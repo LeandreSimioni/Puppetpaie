@@ -725,7 +725,7 @@ lisent au-dessus du type, dans le code.
 | fiche | `droit::fiche::NomDeFiche`, `Datee<T>` | `droit/src/fiche.rs` |
 | fiche nommée | `FicheNommee` | `droit/src/fiche.rs` |
 | case à remplir | `droit::fiche::CaseARemplir` | `droit/src/fiche.rs`, `routes/src/fiches/rendue.rs` |
-| page de la Configuration, dont le nom ne s'écrit que là | `droit::page::Page`, `page!` | `droit/src/page.rs` |
+| page de la Configuration, dont le nom ne s'écrit que là | `PageDeLaConfiguration`, `page!` | `droit/src/page.rs` |
 | endroit où vit une case à remplir | `droit::fiche::OuRemplir` | `droit/src/fiche.rs` |
 | ce qui manque à une carte pour se calculer | `routes::mois::ACompleter` | `routes/src/mois.rs` |
 | ce qu'une fiche de la compagnie porte et que le moteur ne lit pas | `droit::fiche::NonLu` | `droit/src/fiche.rs` |

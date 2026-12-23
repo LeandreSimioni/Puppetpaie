@@ -36,7 +36,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::RenduAvance(Place::Configuration(droit::page::Page::Rubriques)),
+        ecran: Ecran::RenduAvance(Place::Configuration(droit::page::PageDeLaConfiguration::Rubriques)),
     },
     Fiche {
         route: Route::RubriqueCopiee,
@@ -47,7 +47,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, MANQUE, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Rubriques)),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Rubriques)),
     },
     Fiche {
         route: Route::RubriqueRenommee,
@@ -58,7 +58,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, MANQUE, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Rubriques)),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Rubriques)),
     },
     Fiche {
         route: Route::RubriquesProposees,
@@ -69,7 +69,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, MANQUE, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Rubriques)),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Rubriques)),
     },
     Fiche {
         route: Route::RubriquesDeLaConvention,
@@ -80,7 +80,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Rubriques)),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Rubriques)),
     },
 ];
 

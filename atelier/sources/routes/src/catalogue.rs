@@ -4,7 +4,7 @@
 //! routes ; le catalogue est leur documentation, tiree du code : celles d'une compagnie et celles de l'installation
 //! (`accueil`). Les routes de l'atelier (l'horloge du banc, la route d'essai qui tombe) n'y sont pas.
 
-use droit::page::Page;
+use droit::page::PageDeLaConfiguration;
 use engagement::carte::{CarteValide, Exige, NatureDecrite};
 use socle::echec::{Classe, R};
 
@@ -353,7 +353,7 @@ pub enum Place {
     /// Les trois pages de fiches de la Configuration : la charge dit laquelle.
     Fiches,
     /// Une page de la Configuration.
-    Configuration(Page),
+    Configuration(PageDeLaConfiguration),
     Historique,
     Exports,
     Signaler,

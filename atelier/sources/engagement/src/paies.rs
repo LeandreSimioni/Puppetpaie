@@ -162,6 +162,11 @@ impl Entree {
         self.paie_des_versions(n..)
     }
 
+    /// La version passee `n` a-t-elle deja garde sa paie de ce mois, ou garde qu'elle n'en avait pas ?
+    fn garde_la_sienne(&self, n: VersionDeLEngagement) -> bool {
+        self.versions.contains_key(&n) || self.sans.contains(&n) || self.illisibles.contains_key(&n)
+    }
+
     /// La paie de ce mois des versions d'apres `n` : celle que `n` aurait si elle n'avait pas garde la sienne.
     fn apres_la_version(&self, n: VersionDeLEngagement) -> R<Option<Cow<'_, PaieEcrite>>> {
         self.paie_des_versions((std::ops::Bound::Excluded(n), std::ops::Bound::Unbounded))
@@ -796,10 +801,14 @@ pub fn versements_du_mois(racine: &std::path::Path, mois: Mois) -> R<Vec<(droit:
 
 /// LA VERSION `n` DE L'ENGAGEMENT `o` DEVIENT PASSEE, remplacee par les chapitres `nouveaux` : elle ne garde sa paie que
 /// dans les mois ou elle change, sous son numero (`versions`), ou qu'elle n'en avait pas la ou la suivante en a une
-/// (`sans`). Ailleurs, rien ne s'ecrit : sa paie est celle de la suivante (`de_la_version`).
+/// (`sans`). Ailleurs, rien ne s'ecrit : sa paie est celle de la suivante (`de_la_version`). Un mois dont elle garde deja
+/// la sienne ne change pas.
 pub(crate) fn garder_la_version(racine: &std::path::Path, o: &Objet, n: VersionDeLEngagement, nouveaux: &BTreeMap<Mois, Chapitre>) -> R<()> {
     let mois: BTreeSet<Mois> = mois_ecrits(racine, o)?.into_iter().chain(nouveaux.keys().copied()).collect();
     for m in mois {
+        if dans_l_entree(racine, o, m, |e| e.garde_la_sienne(n))? == Some(true) {
+            continue;
+        }
         let avant = chapitre(racine, o, m)?;
         // Une page qui ne se lit plus, et que son calcul n'a pas refaite, reste a sa version telle quelle.
         if let Some(page) = avant.as_ref().and_then(Chapitre::illisible) {

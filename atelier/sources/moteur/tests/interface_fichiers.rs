@@ -165,12 +165,12 @@ fn un_chemin_qui_sort_de_la_page_rend_404() {
     assert_eq!(get(b, "/js/tuyau.js").code, 200);
 }
 
-/// CHAQUE PAGE DE LA CONFIGURATION A SON ONGLET, sous le nom et la cle du type (`droit::page::Page`) : un message qui y
+/// CHAQUE PAGE DE LA CONFIGURATION A SON ONGLET, sous le nom et la cle du type (`droit::page::PageDeLaConfiguration`) : un message qui y
 /// envoie la personne la nomme, et la page en fait un lien d'apres cet onglet (`enPhrase`, `js/montrer.js`).
 #[test]
 fn chaque_page_de_la_configuration_a_son_onglet() {
     let page = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../logiciel/interface/index.html")).unwrap();
-    for p in droit::page::Page::TOUTES {
+    for p in droit::page::PageDeLaConfiguration::TOUTES {
         let onglet = page.lines().find(|l| l.contains(&format!("data-fiche=\"{}\"", p.onglet()))).unwrap_or_else(|| panic!("{} n'a pas d'onglet", p));
         assert!(onglet.contains(&format!("data-place=\"{}\"", p.nom().replace('&', "&amp;"))), "{} : {}", p, onglet);
     }

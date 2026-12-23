@@ -23,7 +23,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     refus: &[OPERATION, FORME],
     acte: Acte::Lit,
     phrase: 0,
-    ecran: Ecran::Piece(Place::Configuration(droit::page::Page::Employeur)),
+    ecran: Ecran::Piece(Place::Configuration(droit::page::PageDeLaConfiguration::Employeur)),
 }];
 
 /// Une route de ce module, branchee sur l'enveloppe.

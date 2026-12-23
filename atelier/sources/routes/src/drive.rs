@@ -46,7 +46,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Rendu(Place::Configuration(droit::page::Page::Drive)),
+        ecran: Ecran::Rendu(Place::Configuration(droit::page::PageDeLaConfiguration::Drive)),
     },
     Fiche {
         route: Route::DriveActualiser,
@@ -57,7 +57,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 200,
-        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Drive)),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Drive)),
     },
     Fiche {
         route: Route::DriveSupprimer,
@@ -72,7 +72,7 @@ pub const ROUTES: &[Fiche] = &[
         ],
         acte: Acte::Engage,
         phrase: 200,
-        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Drive)),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Drive)),
     },
     Fiche {
         route: Route::DrivePrendreLaMain,
@@ -88,7 +88,7 @@ pub const ROUTES: &[Fiche] = &[
         // Une valeur a redire n'empeche pas de prendre la main : la compagnie qui revient du Drive la remplace.
         acte: Acte::Ecrit,
         phrase: 400,
-        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Drive)),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Drive)),
     },
     Fiche {
         route: Route::SauvegardeMaintenant,
@@ -100,7 +100,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // L'ecran du Drive la rend en geste, sur le rang du Drive lie (`etat`).
-        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::Drive)),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Drive)),
     },
 ];
 

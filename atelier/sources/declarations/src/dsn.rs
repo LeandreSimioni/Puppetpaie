@@ -1576,7 +1576,7 @@ pub fn affiliations(orgs: &Organismes, nat: &Nature, contributions: &[Contributi
             Some(p) => p,
             None => "Leurs références se lisent sur le certificat d'adhésion de l'assureur.",
         };
-        return Err(droit::fiche::CaseARemplir::page(droit::page::Page::Organismes).refus(
+        return Err(droit::fiche::CaseARemplir::page(droit::page::PageDeLaConfiguration::Organismes).refus(
             socle::echec::Classe::CaseExigee,
             format!(
                 "Contrat {} : la DSN rattache chaque salarié à ses contrats de prévoyance et de santé (S21.G00.70.013), et ceux \

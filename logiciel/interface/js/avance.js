@@ -2778,6 +2778,12 @@ async function marqueursAInserer(bloc, colonne, ins) {
   });
 }
 
+/** L'encre qui se lit sur la couleur `#RRGGBB` d'une compagnie : celle du texte sur une couleur claire, blanche sinon. */
+function encreSur(couleur) {
+  const [r, v, b] = [1, 3, 5].map((i) => parseInt(couleur.slice(i, i + 2), 16));
+  return 0.299 * r + 0.587 * v + 0.114 * b > 165 ? "var(--texte)" : "var(--blanc)";
+}
+
 /** LES TUILES D'UN ÉCRAN RENDU (`tuiles`, l'accueil), la pièce de la charte qui montre une compagnie : sa tête, un rond
  *  (de la couleur de la compagnie, rayé si elle est fictive ; dedans, son logo, sinon son initiale), son nom, ce qu'elle
  *  dit et ses gestes, en liens, qui se montrent au survol ; ou le « + ». Celles d'un même bloc, plus petites, viennent
@@ -2788,7 +2794,7 @@ function dessinDesTuiles(tuiles) {
     const c = t.tete.compagnie;
     if (!c) return `<div class="tuile-tete"><span class="tuile-plus" aria-hidden="true">+</span></div>`;
     const dedans = c.logo ? `<img src="/accueil/logo?f=${encodeURIComponent(c.logo)}" alt="">` : `<span class="initiale">${echapper(c.initiale)}</span>`;
-    return `<div class="tuile-tete${c.couleur ? "" : " fictive"}${c.logo ? " logo-pose" : ""}"${c.couleur ? ` style="--cie:${echapper(c.couleur)}"` : ""}>${dedans}</div>`;
+    return `<div class="tuile-tete${c.couleur ? "" : " fictive"}${c.logo ? " logo-pose" : ""}"${c.couleur ? ` style="--cie:${echapper(c.couleur)};--encre:${encreSur(c.couleur)}"` : ""}>${dedans}</div>`;
   };
   const gestes = (t) => (!(t.gestes || []).length ? "" : `<span class="tuile-gestes">${t.gestes.map((g, k) => (g.en_case ? caseDuGeste(g, k) : boutonDuGeste(g, k))).join("")}</span>`);
   const une = (t, i) => `<div class="tuile${t.tete.compagnie ? "" : " ajouter"}" data-tuile="${i}">${tete(t)}<div class="tuile-corps">
@@ -2818,7 +2824,10 @@ function brancherLesTuiles(cible, tuiles, ensuite, ouvrirACote) {
       teteDe.classList.remove("logo-pose");
       img.outerHTML = `<span class="initiale">${echapper(t.tete.compagnie.initiale)}</span>`;
     }));
-    b.querySelectorAll("[data-geste-couleur]").forEach((c) => c.addEventListener("input", () => teteDe.style.setProperty("--cie", c.value)));
+    b.querySelectorAll("[data-geste-couleur]").forEach((c) => c.addEventListener("input", () => {
+      teteDe.style.setProperty("--cie", c.value);
+      teteDe.style.setProperty("--encre", encreSur(c.value));
+    }));
   });
 }
 

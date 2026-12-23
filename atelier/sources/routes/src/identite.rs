@@ -32,7 +32,7 @@ const IDENTITE_REND: &str = "phrase, encarts (ce qui se pose, et comment), rangs
 const POSABLE: Refus = Refus { classe: socle::echec::Classe::Refuse, corriger: "une image lisible (PNG, JPEG, SVG), de 2 Mo au plus, et le poids visé quand on l'allège" };
 
 /// Ou ces routes se voient a l'ecran (une place par module).
-const PLACE: Place = Place::Configuration(droit::page::Page::Identite);
+const PLACE: Place = Place::Configuration(droit::page::PageDeLaConfiguration::Identite);
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -56,7 +56,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Piece(Place::Configuration(droit::page::Page::Identite)),
+        ecran: Ecran::Piece(Place::Configuration(droit::page::PageDeLaConfiguration::Identite)),
     },
     Fiche {
         route: Route::IdentiteAllegement,
@@ -67,7 +67,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[POSABLE, FORME, MANQUE],
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Piece(Place::Configuration(droit::page::Page::Identite)),
+        ecran: Ecran::Piece(Place::Configuration(droit::page::PageDeLaConfiguration::Identite)),
     },
     Fiche {
         route: Route::PoserIdentite,

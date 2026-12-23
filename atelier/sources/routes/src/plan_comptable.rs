@@ -41,7 +41,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, ILLISIBLE],
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::RenduAvance(Place::Configuration(droit::page::Page::PlanComptable)),
+        ecran: Ecran::RenduAvance(Place::Configuration(droit::page::PageDeLaConfiguration::PlanComptable)),
     },
     Fiche {
         route: Route::PlanComptableEnregistrer,
@@ -52,7 +52,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, FORME, ILLISIBLE],
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::PlanComptable)),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::PlanComptable)),
     },
     Fiche {
         route: Route::PlanComptableLivre,
@@ -63,7 +63,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, ILLISIBLE],
         acte: Acte::Ecrit,
         phrase: 0,
-        ecran: Ecran::Geste(Place::Configuration(droit::page::Page::PlanComptable)),
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::PlanComptable)),
     },
 ];
 

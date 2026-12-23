@@ -207,7 +207,7 @@ fn un_repas_ajoute_ne_demande_pas_d_avenant_un_repas_promis_et_retire_si() {
         let mut lignes = fuller["lignes"].clone();
         lignes[0]["taux"] = json!(taux);
         if repas > 0 {
-            lignes.as_array_mut().unwrap().push(json!({"rubrique": "repas", "quantite": repas, "taux": prix, "dates": ["2026-12-02", "2026-12-03"]}));
+            lignes.as_array_mut().unwrap().push(json!({"rubrique": "repas", "quantite": {"unites": repas}, "taux": prix, "dates": ["2026-12-02", "2026-12-03"]}));
         }
         let r = crate::outils::modifier(&c, "2026-12", &id, &json!({ "lignes": lignes }), true, None, jour);
         assert!(r["ok"] == json!(true), "{}", r);
@@ -250,4 +250,33 @@ fn un_recalcul_apres_la_signature_ne_fait_pas_tourner_le_mois_en_rond() {
         reussi(&route(&c, "mois", json!({ "mois": mois }), jour));
     }
     assert!(socle::pile::les_rondes().is_empty(), "un calcul a tourne en rond");
+}
+
+/// LA PAIE D'UNE VERSION PARTIE RESTE LISIBLE QUAND LA SUIVANTE CHANGE A SON TOUR (un bug qui a echappe : la DSN de novembre
+/// partie, le taux d'impot arrive refaisait decembre, puis une correction de novembre remplacait la seule page de ce mois ;
+/// ce que la DSN avait declare etait perdu, et sa correction ne partait dans aucune DSN). Un repas de decembre fait une
+/// version neuve ; le cachet de novembre change ensuite cette version, dont rien n'est parti.
+#[test]
+fn la_paie_d_une_version_partie_reste_lisible_quand_la_suivante_change() {
+    let c = fuller_a_cheval("version_partie");
+    let jour = "2026-12-16";
+    let novembre = || {
+        let paies: Value = serde_json::from_str(&std::fs::read_to_string(c.join("paies").join("2026-11.json")).unwrap()).unwrap();
+        paies["paies"].as_array().unwrap().iter().find(|p| p["salarie"] == "FULLER").cloned().expect("la paie de FULLER")
+    };
+    let partie = novembre()["presente"]["paie"].clone();
+    let fuller: Value = saisie(&c, crate::outils::le_mois("2026-12"))["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FULLER").cloned().unwrap();
+    let id = socle::ecriture::en_valeur(&crate::outils::adresse(&c, crate::outils::le_mois("2026-12"), "FULLER", None));
+    let mut lignes = fuller["lignes"].clone();
+    lignes.as_array_mut().unwrap().push(json!({"rubrique": "repas", "quantite": {"unites": 1}, "taux": 15, "dates": ["2026-12-02"]}));
+    for taux in [None, Some(300)] {
+        if let Some(taux) = taux {
+            lignes[0]["taux"] = json!(taux);
+        }
+        let r = crate::outils::modifier(&c, "2026-12", &id, &json!({ "lignes": lignes }), true, None, jour);
+        assert!(r["ok"] == json!(true), "{}", r);
+    }
+    let apres = novembre();
+    assert!(apres["presente"]["paie"] != partie, "le cachet de novembre n'a pas change");
+    assert!(apres["versions"].as_object().is_some_and(|v| v.values().any(|x| x["paie"] == partie)), "la paie partie est perdue : {}", apres["versions"]);
 }

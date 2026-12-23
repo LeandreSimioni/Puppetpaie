@@ -26,7 +26,7 @@ fn refus(m: String) -> Echec {
 /// Un compte qui manque au plan comptable de la compagnie : la phrase dit lequel, et la page ou l'ajouter va a part
 /// (`droit::fiche::CaseARemplir`), comme toute case a remplir.
 fn manque_au_plan(m: String) -> Echec {
-    droit::fiche::CaseARemplir::page(droit::page::Page::PlanComptable).refus(Classe::Refuse, m)
+    droit::fiche::CaseARemplir::page(droit::page::PageDeLaConfiguration::PlanComptable).refus(Classe::Refuse, m)
 }
 
 droit::cle_opaque! {

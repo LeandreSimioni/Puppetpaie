@@ -3575,9 +3575,13 @@ fn memes_chiffres(a: &BTreeMap<Mois, crate::paies::Chapitre>, b: &BTreeMap<Mois,
 /// LA VERSION QUE PREND LE PRESENT quand la validation `actuelle` de `o` est remplacee le `le` : si un envoi est parti
 /// sur elle (`siens`), elle se garde, datee, dans les versions de l'engagement, ses paies des mois que les chapitres
 /// `nouveaux` changent sous son numero (`paies::garder_la_version`), et le present prend le numero suivant ; sinon le present garde son numero
-/// `n`, sans historique.
+/// `n`, sans historique : la derniere version passee, qui lisait sa paie dans la sienne la ou `n` ne l'avait pas changee,
+/// garde alors la sienne avant qu'elle change. Sans quoi ce qu'une DSN a declare se perdrait, et sa correction avec.
 fn nouvelle_version(racine: &Path, o: &mut Objet, actuelle: &stock::Validation, n: VersionDeLEngagement, siens: &[Depart], le: Moment, nouveaux: &BTreeMap<Mois, crate::paies::Chapitre>) -> R<VersionDeLEngagement> {
     if !siens.iter().any(|d| d.version == n) {
+        if let Some(passee) = o.brut.versions.iter().map(|v| v.version).max() {
+            crate::paies::garder_la_version(racine, o, passee, nouveaux)?;
+        }
         return Ok(n);
     }
     crate::paies::garder_la_version(racine, o, n, nouveaux)?;

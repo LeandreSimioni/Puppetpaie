@@ -891,19 +891,15 @@ details.historique-fiche[open] > summary { margin-bottom: 8px; }
 .tuiles { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(3 * var(--pas)) calc(5 * var(--pas)); }
 .tuile { position: relative; width: 170px; display: flex; flex-direction: column; align-items: center; gap: calc(1.5 * var(--pas));
   text-align: center; border-radius: var(--rayon); }
-.tuile-tete { width: 132px; height: 132px; flex: none; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
+.tuile-tete { width: 132px; height: 132px; flex: none; border-radius: 50%; display: grid; place-items: center;
   background: var(--cie, var(--gris-leger)); transition: box-shadow .15s; }
 .tuile.ouvrable:hover .tuile-tete { box-shadow: var(--ombre); }
 .tuile-tete.fictive { background: repeating-linear-gradient(135deg, var(--hachure) 0 14px, var(--blanc) 14px 28px); }
 /* Un logo se lit sur le blanc, cerclé de la couleur de sa compagnie. */
 .tuile-tete.logo-pose { background: var(--blanc); border: 4px solid var(--cie, var(--hachure)); }
 .tuile-tete img { width: 82px; height: 82px; object-fit: contain; }  /* un carré que le cercle contient */
-.tuile-tete .initiale { font-weight: bold; font-size: 46px; line-height: 1; color: var(--blanc); }
+.tuile-tete .initiale { font-weight: bold; font-size: 46px; line-height: 1; color: var(--encre, var(--blanc)); }
 .tuile-tete.fictive .initiale { color: var(--texte); }
-/* Sur une couleur claire, l'initiale passe au noir. */
-@supports (color: oklch(from red l 0 0)) {
-  .tuile-tete:not(.fictive) .initiale { color: oklch(from var(--cie) clamp(0.22, (0.74 - l) * 1000, 1) 0 0); }
-}
 .tuile-corps { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: var(--t-detail); }
 .tuile-nom { font-size: var(--t-partie); line-height: 1.35; color: var(--texte); overflow-wrap: anywhere; }
 /* Ses gestes ont toujours leur place : rien ne bouge quand ils se montrent. Sans survol (un écran tactile), ils se voient. */

@@ -77,7 +77,7 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "phrase, et la boîte : titre, fermer, rangs (un par partie)",
-        refus: &[],
+        refus: &[FORME],
         acte: Acte::Lit,
         phrase: 80,
         ecran: Ecran::Boite(Place::AccueilConditions),

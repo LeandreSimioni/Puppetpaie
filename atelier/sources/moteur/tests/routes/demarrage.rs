@@ -30,12 +30,13 @@ fn neuve(test: &str) -> PathBuf {
     ajouter_venant(&dossier_de_test("demarrage", test), "Les Tréteaux Neufs", Venue::Neuve).unwrap().racine
 }
 
-/// Ce que « Pour démarrer » demande : la clé de chaque case à remplir ici, et chaque chose à remplir ailleurs, son titre et où.
+/// Ce que « Pour démarrer » demande : la clé de chaque case de la fiche Employeur à remplir ici, et chaque chose à remplir ailleurs, son titre et où.
 fn demande(racine: &std::path::Path) -> (Vec<String>, Vec<(String, Value)>) {
     let r = reussi(&route(racine, "pour-demarrer", json!({}), JOUR)).clone();
     let gestes = r["gestes"].as_array().cloned().unwrap_or_default();
     let cases: Vec<&Value> = gestes.iter().flat_map(|g| g["cases_de_fiche"].as_array().unwrap()).map(|c| &c["case"]).collect();
-    let ici = cases.iter().map(|c| c["cle"].as_str().unwrap().to_string()).collect();
+    let de_l_employeur = |c: &&Value| c["enregistrer"]["charge"]["nom"] == json!("entreprise");
+    let ici = gestes.iter().flat_map(|g| g["cases_de_fiche"].as_array().unwrap()).filter(de_l_employeur).map(|c| c["case"]["cle"].as_str().unwrap().to_string()).collect();
     let libelles: Vec<&Value> = cases.iter().map(|c| &c["libelle"]).collect();
     let rangs = r["rangs"].as_array().unwrap().iter().filter(|x| x["pastille"]["mots"] == json!("à remplir") && !libelles.contains(&&x["titre"]));
     (ici, rangs.map(|x| (x["titre"].as_str().unwrap().to_string(), x["remplir"]["endroit"].clone())).collect())

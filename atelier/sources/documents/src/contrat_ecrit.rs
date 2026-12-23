@@ -439,7 +439,7 @@ pub fn refuser_un_modele_incomplet(m: &ModeleDuContrat, nat: &Nature, valeurs: &
     Err(if m.base {
         erreur(Classe::ModeleIncomplet, phrase("C'est un défaut du logiciel : le signaler."))
     } else {
-        droit::fiche::CaseARemplir::page(droit::page::Page::ModelesContrat)
+        droit::fiche::CaseARemplir::page(droit::page::PageDeLaConfiguration::ModelesContrat)
             .refus(Classe::ModeleIncomplet, phrase("Corriger ce modèle, ou choisir un autre modèle pour ce contrat."))
     })
 }

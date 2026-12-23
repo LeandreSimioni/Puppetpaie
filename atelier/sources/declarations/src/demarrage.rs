@@ -433,7 +433,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
         Err(e) => match e.classe {
             Some(Classe::TauxAtmpAbsent) => out.push(manque_de_la_case(CaseEntreprise::TauxAtmp, format!("Le taux AT/MP {}", an), "toute paie", e.phrase)?),
             Some(Classe::EffectifAbsent) => {}
-            _ => out.push(Manque::bloquante("bareme", format!("Le barème {}", an), "toute paie", CaseARemplir::page(droit::page::Page::Employeur), e.phrase)),
+            _ => out.push(Manque::bloquante("bareme", format!("Le barème {}", an), "toute paie", CaseARemplir::page(droit::page::PageDeLaConfiguration::Employeur), e.phrase)),
         },
     }
     // LE TAUX AT/MP DES ANNEES D'AVANT dont une paie reprise ne se compare pas sans lui (son bulletin ne l'imprime pas :
@@ -490,7 +490,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
             "organismes_permanents",
             "Les contrats de prévoyance et de santé des permanents".into(),
             "le mois d'un salarié au mois",
-            CaseARemplir::page(droit::page::Page::Organismes),
+            CaseARemplir::page(droit::page::PageDeLaConfiguration::Organismes),
             "La compagnie emploie des salariés au mois : leurs contrats de prévoyance et de santé se disent avec ceux des intermittents. La référence du contrat se lit sur le certificat d'adhésion de l'assureur. Un stagiaire n'en a pas besoin.".into(),
         // Aucune piece : la DSN dit la reference d'une adhesion, pas ce qu'elle couvre (S21.G00.15) ; l'import ne la
         // pose sur un contrat que par inference, quand elle est seule ou que son libelle nomme son role
@@ -770,7 +770,7 @@ fn natures_par_une_dsn(ctx: &Contexte, salaries: &[droit::contexte::IdSalarie]) 
             &format!("nature.{}", cle),
             "Nature du contrat (CDI ou CDD)".into(),
             "la DSN et les documents de fin de contrat",
-            CaseARemplir::page(droit::page::Page::Import),
+            CaseARemplir::page(droit::page::PageDeLaConfiguration::Import),
             "Un bulletin ne dit pas si le contrat est un CDI ou un CDD ; la DSN déposée le déclare.".into(),
         )
         .portee_par(PieceQuiLaPorte::Dsn);

@@ -57,12 +57,12 @@ const MODELE_REFUSE: Refus = Refus { classe: Classe::Refuse, corriger: "le modè
 const BASE_CHANGEE: &str = "Le modèle de base a changé depuis la copie : ouvrir ce modèle pour voir quels paragraphes.";
 
 /// Ou se voit la liste des modeles : la lecture qui rend l'ecran de sa place, sous « Avance ».
-const RENDU: Ecran = Ecran::RenduAvance(Place::Configuration(droit::page::Page::ModelesContrat));
+const RENDU: Ecran = Ecran::RenduAvance(Place::Configuration(droit::page::PageDeLaConfiguration::ModelesContrat));
 /// Ou se voit l'editeur d'un modele : une lecture qui nourrit l'ecran de sa place (un geste de la liste l'ouvre) ; la place est
 /// deja sous « Avance », ses gestes se voient sur elle.
-const PIECE: Ecran = Ecran::Piece(Place::Configuration(droit::page::Page::ModelesContrat));
+const PIECE: Ecran = Ecran::Piece(Place::Configuration(droit::page::PageDeLaConfiguration::ModelesContrat));
 /// Ou se voient ses gestes : les deux lectures les rendent (`GesteDuModele`).
-const GESTE: Ecran = Ecran::Geste(Place::Configuration(droit::page::Page::ModelesContrat));
+const GESTE: Ecran = Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::ModelesContrat));
 
 /// Une fiche de ce module.
 const fn fiche(route: Route, geste: &'static str, charge: &'static ChargeDuType, exemple: &'static str, rend: &'static str, refus: &'static [Refus], acte: Acte, ecran: Ecran) -> Fiche {

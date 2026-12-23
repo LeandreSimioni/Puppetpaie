@@ -24,7 +24,7 @@ macro_rules! page {
 /// UNE PAGE DE LA CONFIGURATION : ou une case se remplit (`fiche::OuRemplir`), ou une route se voit
 /// (`routes::catalogue::Place`), ou un message envoie la personne.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Page {
+pub enum PageDeLaConfiguration {
     Employeur,
     Salaries,
     Spectacles,
@@ -39,65 +39,65 @@ pub enum Page {
     Drive,
 }
 
-impl Page {
-    pub const TOUTES: &'static [Page] = &[
-        Page::Employeur,
-        Page::Salaries,
-        Page::Spectacles,
-        Page::Metiers,
-        Page::Organismes,
-        Page::ModelesContrat,
-        Page::Rubriques,
-        Page::PlanComptable,
-        Page::Import,
-        Page::Identite,
-        Page::MotsDePasse,
-        Page::Drive,
+impl PageDeLaConfiguration {
+    pub const TOUTES: &'static [PageDeLaConfiguration] = &[
+        PageDeLaConfiguration::Employeur,
+        PageDeLaConfiguration::Salaries,
+        PageDeLaConfiguration::Spectacles,
+        PageDeLaConfiguration::Metiers,
+        PageDeLaConfiguration::Organismes,
+        PageDeLaConfiguration::ModelesContrat,
+        PageDeLaConfiguration::Rubriques,
+        PageDeLaConfiguration::PlanComptable,
+        PageDeLaConfiguration::Import,
+        PageDeLaConfiguration::Identite,
+        PageDeLaConfiguration::MotsDePasse,
+        PageDeLaConfiguration::Drive,
     ];
 
     /// Son nom, tel que l'ecran le montre (`page!`).
     pub fn nom(self) -> &'static str {
         match self {
-            Page::Employeur => page!(Employeur),
-            Page::Salaries => page!(Salaries),
-            Page::Spectacles => page!(Spectacles),
-            Page::Metiers => page!(Metiers),
-            Page::Organismes => page!(Organismes),
-            Page::ModelesContrat => page!(ModelesContrat),
-            Page::Rubriques => page!(Rubriques),
-            Page::PlanComptable => page!(PlanComptable),
-            Page::Import => page!(Import),
-            Page::Identite => page!(Identite),
-            Page::MotsDePasse => page!(MotsDePasse),
-            Page::Drive => page!(Drive),
+            PageDeLaConfiguration::Employeur => page!(Employeur),
+            PageDeLaConfiguration::Salaries => page!(Salaries),
+            PageDeLaConfiguration::Spectacles => page!(Spectacles),
+            PageDeLaConfiguration::Metiers => page!(Metiers),
+            PageDeLaConfiguration::Organismes => page!(Organismes),
+            PageDeLaConfiguration::ModelesContrat => page!(ModelesContrat),
+            PageDeLaConfiguration::Rubriques => page!(Rubriques),
+            PageDeLaConfiguration::PlanComptable => page!(PlanComptable),
+            PageDeLaConfiguration::Import => page!(Import),
+            PageDeLaConfiguration::Identite => page!(Identite),
+            PageDeLaConfiguration::MotsDePasse => page!(MotsDePasse),
+            PageDeLaConfiguration::Drive => page!(Drive),
         }
     }
 
     /// La cle de l'onglet qui l'ouvre (`data-fiche`, `index.html`).
     pub fn onglet(self) -> &'static str {
         match self {
-            Page::Employeur => "entreprise",
-            Page::Salaries => "salarie",
-            Page::Spectacles => "spectacle",
-            Page::Metiers => "metiers",
-            Page::Organismes => "organismes",
-            Page::ModelesContrat => "contrats",
-            Page::Rubriques => "rubriques",
-            Page::PlanComptable => "plan-comptable",
-            Page::Import => "importer",
-            Page::Identite => "identite",
-            Page::MotsDePasse => "coffre",
-            Page::Drive => "drive",
+            PageDeLaConfiguration::Employeur => "entreprise",
+            PageDeLaConfiguration::Salaries => "salarie",
+            PageDeLaConfiguration::Spectacles => "spectacle",
+            PageDeLaConfiguration::Metiers => "metiers",
+            PageDeLaConfiguration::Organismes => "organismes",
+            PageDeLaConfiguration::ModelesContrat => "contrats",
+            PageDeLaConfiguration::Rubriques => "rubriques",
+            PageDeLaConfiguration::PlanComptable => "plan-comptable",
+            PageDeLaConfiguration::Import => "importer",
+            PageDeLaConfiguration::Identite => "identite",
+            PageDeLaConfiguration::MotsDePasse => "coffre",
+            PageDeLaConfiguration::Drive => "drive",
         }
     }
 
     /// La page que la cle d'onglet `cle` ouvre.
-    pub fn de_l_onglet(cle: &str) -> R<Page> {
-        Page::TOUTES.iter().copied().find(|p| p.onglet() == cle).ok_or_else(|| socle::echec::refus(format!("« {} » n'est pas une page de la Configuration.", cle)))
+    pub fn de_l_onglet(cle: &str) -> R<PageDeLaConfiguration> {
+        PageDeLaConfiguration::TOUTES.iter().copied().find(|p| p.onglet() == cle).ok_or_else(|| socle::echec::refus(format!("« {} » n'est pas une page de la Configuration.", cle)))
     }
 }
 
-impl std::fmt::Display for Page {
+impl std::fmt::Display for PageDeLaConfiguration {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.nom())
     }

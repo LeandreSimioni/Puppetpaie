@@ -1968,7 +1968,7 @@ impl Changements {
             };
             if let Changement::Metier(Some(m)) = &ch {
                 if avant.metier.as_ref() != Some(m) && !metiers.contient(m)? {
-                    return Err(droit::fiche::CaseARemplir::page(droit::page::Page::Metiers).refus(
+                    return Err(droit::fiche::CaseARemplir::page(droit::page::PageDeLaConfiguration::Metiers).refus(
                         socle::echec::Classe::Refuse,
                         format!("{} : le métier {} n'est pas dans les métiers de la compagnie : ajoutez-le d'abord. Rien n'est écrit.", q, m),
                     ));
