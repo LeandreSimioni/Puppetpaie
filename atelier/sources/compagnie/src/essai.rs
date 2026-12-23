@@ -379,7 +379,7 @@ fn absolu(p: &Path) -> R<PathBuf> {
     let mut reste = Vec::new();
     let mut a = p.as_path();
     loop {
-        match socle::fichiers::resolu(&a) {
+        match disque::fichiers::resolu(&a) {
             Ok(mut c) => {
                 for r in reste.iter().rev() {
                     c.push(r);
@@ -490,11 +490,11 @@ pub fn monter(dossier: &Path, fictive: &str, texte: Option<&str>) -> R<Montage> 
             quand: Some(quand),
             quoi: "Compagnie d'ESSAI : ses depots de TEST vont au reseau, sous l'identite d'une vraie compagnie ; tout acte reel est refuse (depot_acte::refuser_si_copie, et pas de coffre). Ne se commite jamais.".to_string(),
         };
-        socle::ecriture::ecrire_json(&dossier.join(MARQUEUR), &marqueur, 2)?;
+        disque::ecriture::ecrire_json(&dossier.join(MARQUEUR), &marqueur, 2)?;
         std::fs::write(dossier.join(".gitignore"), "# Compagnie d'essai : l'identite d'une vraie compagnie. Rien ici ne se commite.\n*\n")
             .map_err(|e| socle::echec::du_disque(&dossier, &e))?;
     }
-    socle::ecriture::ecrire_json(&droit::contexte::ENTREPRISE.dans(dossier), &fiche, 2)?;
+    disque::ecriture::ecrire_json(&droit::contexte::ENTREPRISE.dans(dossier), &fiche, 2)?;
     Ok(Montage { dossier: absolu(dossier)?, fictive: nom, neuf: !deja })
 }
 
@@ -566,7 +566,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> ExitCode {
     // Sans dossier dit : dans le dossier temporaire du systeme.
     let dossier = match dossier {
         Some(d) => d,
-        None => socle::fichiers::dossier_temporaire().join(DOSSIER_PAR_DEFAUT),
+        None => disque::fichiers::dossier_temporaire().join(DOSSIER_PAR_DEFAUT),
     };
     let texte = match std::env::var(VARIABLE) {
         Ok(t) => Some(t),

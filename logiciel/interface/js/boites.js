@@ -30,6 +30,7 @@ function mettreDeCote() {
   const voile = document.getElementById("voile"), boite = document.getElementById("boite");
   if (voile.classList.contains("cachee") || !boite.childNodes.length) return null;
   const noeuds = [...boite.childNodes];
+  const retenus = ECRANS_RETENUS.filter((e) => boite.contains(e.bloc));
   const fermeture = FERMETURE_BOITE, clic = CLIC_DEHORS, defile = boite.scrollTop;
   noeuds.forEach((n) => n.remove());
   FERMETURE_BOITE = null;
@@ -38,6 +39,8 @@ function mettreDeCote() {
     document.getElementById("boite").append(...noeuds);
     document.getElementById("boite").scrollTop = defile;
     voile.classList.remove("cachee");
+    // Sa saisie non enregistrée se demande encore quand on la quitte.
+    ECRANS_RETENUS = [...ECRANS_RETENUS.filter((e) => !retenus.includes(e)), ...retenus];
     FERMETURE_BOITE = fermeture;
     CLIC_DEHORS = clic;
   };

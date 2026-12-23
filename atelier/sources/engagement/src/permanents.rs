@@ -87,6 +87,27 @@ impl Permanents {
     }
 }
 
+/// DES CONTRATS DE SANTE ET DE PREVOYANCE SONT-ILS A DIRE POUR LES PERMANENTS, sur `periode` ? Un stagiaire n'en a pas
+/// (`bareme::bareme_du_stage`) : non, quand tous les engagements au mois de la compagnie, a toute date, sont des stages.
+/// Celle qui n'en a encore aucun prepare son premier permanent : oui.
+pub fn a_couvrir(ctx: &Contexte, periode: &Periode) -> R<bool> {
+    if !Permanents::de(ctx, periode)?.ouverts() {
+        return Ok(false);
+    }
+    let mut des_stages = false;
+    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()? {
+        if o.est_non_actif() || o.importe_seul() {
+            continue;
+        }
+        match o.au_mois_depuis()? {
+            Some((_, nature)) if !nature.stage() => return Ok(true),
+            Some(_) => des_stages = true,
+            None => {}
+        }
+    }
+    Ok(!des_stages)
+}
+
 /// LA CLE DE LA PIECE D'UN PERMANENT QUE TIENT LE SALARIE `salarie` (`droit::natures::AuMois`) : la nature d'un de ses
 /// engagements payes au mois, en saisie ou valide, a toute date, qui se calcule (commence la case des permanents cochee :
 /// sinon il se refuse). `None` : aucun de ses engagements n'est paye au mois ; rien de sa fiche de salarie au mois ne se

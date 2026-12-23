@@ -20,7 +20,7 @@
 //! illisible) a l'appelant, qui le dit sans remplacer l'erreur qu'on cherche a comprendre ; `envoyer` ne leve jamais, son
 //! bilan dit ce qui n'a pas marche.
 //!
-//! Le format sur le disque : `socle::ecriture::ecrire_json`, indent 2.
+//! Le format sur le disque : `disque::ecriture::ecrire_json`, indent 2.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -30,14 +30,15 @@ use serde::{Deserialize, Serialize};
 
 use crate::diagnostic::{Ecriture, Machine};
 use crate::editeur::{Client, ErreurFilet, OrigineDeLIdentite};
-use socle::ecriture::ecrire_json;
+use disque::ecriture::ecrire_json;
 use socle::echec::R;
 use socle::echec::Classe;
-use socle::fichiers::{dossier_du_code, CheminRelatif};
+use disque::fichiers::dossier_du_code;
+use socle::fichiers::CheminRelatif;
 use socle::paris::Moment;
-use socle::garde_reseau::Url;
+use socle::adresse::Url;
 use regex::Regex;
-use socle::verrou::Verrou;
+use disque::verrou::Verrou;
 
 /// La nature d'un incident.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -486,7 +487,7 @@ fn lignes(p: &Path) -> R<Vec<Ligne>> {
     if !p.is_file() {
         return Ok(Vec::new());
     }
-    Ok(socle::forme::lire_fichier(p, "Le journal des incidents ne se lit pas.")?)
+    Ok(disque::forme::lire_fichier(p, "Le journal des incidents ne se lit pas.")?)
 }
 
 fn ecrire_lignes(p: &Path, toutes: &[Ligne]) -> R<()> {
@@ -652,7 +653,7 @@ pub fn noter_retour_illisible(racine: &Path, p: &envois::retours::PieceIllisible
 /// `retour-<nature>/<url>`, une fois (l'empreinte le reconnait). L'adresse de telechargement est ce qui identifie le
 /// retour (§ 3.4.4, l. 1756-1771 : l'identifiant n'est la « que pour rétrocompatibilité ») ; il n'a pas d'archive. La
 /// compagnie n'en voit rien.
-pub fn noter_retour_retire(racine: &Path, nature: envois::retours::NatureDuRetour, url: &socle::garde_reseau::Url, echec: &socle::echec::Echec) -> R<()> {
+pub fn noter_retour_retire(racine: &Path, nature: envois::retours::NatureDuRetour, url: &socle::adresse::Url, echec: &socle::echec::Echec) -> R<()> {
     let ou = format!("retour-{}/{}", nature, url.texte());
     let quoi = echec.classe_notee();
     if lignes(&chemin(racine))?.iter().any(|l| l.empreinte == empreinte(LOGICIEL, &ou, quoi)) {
@@ -872,6 +873,35 @@ fn en_attente(racine: &Path) -> R<Vec<Ligne>> {
     Ok(lire(racine)?.into_iter().filter(|l| l.envoi.etat == EN_ATTENTE).collect())
 }
 
+/// Le genre de l'incident d'une fenêtre qui s'est arrêtée sans se fermer (`crate::fermeture`).
+pub const FERMETURE_INATTENDUE: &str = "FermetureInattendue";
+
+/// Un incident GRAVE : le logiciel s'est fermé tout seul, ou un calcul y tournait en rond (`socle::pile`).
+fn est_grave(l: &Ligne) -> bool {
+    l.genre == FERMETURE_INATTENDUE || socle::pile::dit_une_ronde(&l.resume)
+}
+
+/// DES INCIDENTS GRAVES ATTENDENT-ILS UN OUI ? Quand l'envoi est coupé, rien ne part sans un clic : l'accueil le demande
+/// (`routes::accueil`), une fois par incident. Envoi coché, ils partent seuls ; illisible, l'écran « Ce qui part » le dit.
+pub fn graves_a_proposer(racine: &Path) -> R<bool> {
+    if !chemin(racine).is_file() || lire_config(racine)?.envoi_lu() != Some(false) {
+        return Ok(false);
+    }
+    Ok(en_attente(racine)?.iter().any(est_grave))
+}
+
+/// La personne ne veut pas envoyer les incidents graves qui attendent : ils restent sur le poste, et ne se proposent plus.
+pub fn garder_les_graves(racine: &Path) -> R<()> {
+    socle::marche::faire(|| {
+        let p = chemin(racine);
+        let mut toutes = lignes(&p)?;
+        for l in toutes.iter_mut().filter(|l| l.envoi.etat == EN_ATTENTE && est_grave(l)) {
+            l.envoi = Envoi { etat: SANS_OBJET, quand: None };
+        }
+        ecrire_lignes(&p, &toutes)
+    })
+}
+
 /// `oublier` : vide le journal. Rend le nombre retire.
 /// Un journal qui ne se lit pas s'efface aussi : c'est le journal des incidents du poste, pas une donnee de la compagnie,
 /// et tant qu'il ne se lit pas, aucun incident ne s'y note. Le nombre retire est alors inconnu (`None`).
@@ -1016,7 +1046,7 @@ fn systeme() -> String {
             Err(e) => format!("macOS (version illisible : {})", e),
         },
         _ => {
-            let nomme = match socle::fichiers::texte("/etc/os-release") {
+            let nomme = match disque::fichiers::texte("/etc/os-release") {
                 Ok(t) => t.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=").map(|v| v.trim().trim_matches('"').to_string())),
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
                 Err(e) => Some(format!("Linux (os-release illisible : {})", e)),
@@ -1024,7 +1054,7 @@ fn systeme() -> String {
             if let Some(nom) = nomme {
                 return nom;
             }
-            match socle::fichiers::texte("/proc/sys/kernel/osrelease") {
+            match disque::fichiers::texte("/proc/sys/kernel/osrelease") {
                 Ok(t) => format!("Linux {}", t.trim()),
                 Err(e) => format!("Linux (version illisible : {})", e),
             }
@@ -1169,7 +1199,7 @@ pub fn lire_config(racine: &Path) -> R<ConfigDiagnostic> {
     if !p.is_file() {
         return Ok(ConfigDiagnostic::default());
     }
-    let lue = socle::forme::lire_fichier_pose_en_phrase::<ConfigLue>(&p, |_, _| "La configuration du signalement des dysfonctionnements ne se lit pas.".to_string())
+    let lue = disque::forme::lire_fichier_pose_en_phrase::<ConfigLue>(&p, |_, _| "La configuration du signalement des dysfonctionnements ne se lit pas.".to_string())
         .map_err(|e| if e.classe.is_none() { e.reclasser(Classe::Abime) } else { e })?;
     let mut illisibles = BTreeMap::new();
     Ok(ConfigDiagnostic {
@@ -1199,7 +1229,7 @@ pub fn ecrire_config(racine: &Path, c: &ConfigDiagnostic) -> R<()> {
 }
 
 /// L'ENVOI A L'EDITEUR SE COUPE (une condition de SignPath). `config/diagnostic.json`, cle `envoi` : absente ou vraie,
-/// les incidents partent ; `false`, ils restent notes sur le poste et rien ne part. Une case qui ne se lit pas n'est ni
+/// les incidents partent ; `false`, ils restent notes sur le poste et rien ne part sans un clic (`graves_a_proposer`). Une case qui ne se lit pas n'est ni
 /// l'un ni l'autre (`ConfigDiagnostic::envoi_lu`) : rien ne part tant que la compagnie ne l'a pas dit de nouveau.
 pub const ENVOI_ILLISIBLE: &str = "Le réglage de l'envoi des incidents ne se lit pas : rien ne part chez l'éditeur tant qu'il n'est pas réécrit.";
 
@@ -1430,7 +1460,7 @@ fn porteur(racine: &Path, c: &ConfigDiagnostic) -> R<(Url, PathBuf, Option<Confi
     }
     let editeur = crate::installation::logiciel().join(FICHIER_EDITEUR);
     if editeur.is_file() {
-        let e: Editeur = socle::forme::lire_fichier(&editeur, "Le serveur de l'éditeur livré avec le logiciel ne se lit pas.")?;
+        let e: Editeur = disque::forme::lire_fichier(&editeur, "Le serveur de l'éditeur livré avec le logiciel ne se lit pas.")?;
         return Ok((e.serveur, racine.to_path_buf(), None));
     }
     Ok((crate::editeur::SERVEUR_PAR_DEFAUT, racine.to_path_buf(), None))
@@ -1521,9 +1551,19 @@ pub struct BilanIncidents {
     pub occupe: bool,
 }
 
+/// CE QU'UN PASSAGE EMPORTE : tout ce qui attend, si l'envoi est coché ; ou les seuls incidents graves, sur le clic de la
+/// personne (`graves_a_proposer`), l'envoi restant coupé.
+///
+/// Incidents qu'un envoi emporte : tous, ou les seuls graves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Emporte {
+    Tout,
+    LesGraves,
+}
+
 /// Les lignes qui attendent et que ce passage n'a pas encore tentees (`tentes`, par (empreinte, quand)).
-fn pas_encore_tentees(racine: &Path, tentes: &[(CleDIncident, Moment)]) -> R<Vec<Ligne>> {
-    Ok(en_attente(racine)?.into_iter().filter(|l| !tentes.iter().any(|(e, w)| *e == l.empreinte && *w == l.quand)).collect())
+fn pas_encore_tentees(racine: &Path, emporte: Emporte, tentes: &[(CleDIncident, Moment)]) -> R<Vec<Ligne>> {
+    Ok(en_attente(racine)?.into_iter().filter(|l| emporte == Emporte::Tout || est_grave(l)).filter(|l| !tentes.iter().any(|(e, w)| *e == l.empreinte && *w == l.quand)).collect())
 }
 
 /// UN TOUR D'ENVOI, le verrou de l'envoi tenu (`envoyer`). Le reseau se fait hors de la marche
@@ -1532,9 +1572,9 @@ fn pas_encore_tentees(racine: &Path, tentes: &[(CleDIncident, Moment)]) -> R<Vec
 /// et emporte ce qui s'est note entre-temps ; il s'arrete quand l'attente n'a plus rien qu'il n'ait tente, ou a
 /// `MAX_PAR_PASSAGE`. Les lignes parties s'ecrivent sous la marche (`marquer`) ; le client, avec l'identite du poste,
 /// est fait une fois par `envoyer`.
-fn passage(racine: &Path, client: &Client, bilan: &mut BilanIncidents, tentes: &mut Vec<(CleDIncident, Moment)>) -> R<()> {
+fn passage(racine: &Path, client: &Client, emporte: Emporte, bilan: &mut BilanIncidents, tentes: &mut Vec<(CleDIncident, Moment)>) -> R<()> {
     loop {
-        let neufs = pas_encore_tentees(racine, tentes)?;
+        let neufs = pas_encore_tentees(racine, emporte, tentes)?;
         let place = MAX_PAR_PASSAGE.saturating_sub(tentes.len());
         if neufs.is_empty() || place == 0 {
             break;
@@ -1580,6 +1620,15 @@ fn passage(racine: &Path, client: &Client, bilan: &mut BilanIncidents, tentes: &
 /// jamais. Une panne laisse les lignes `en-attente` : le passage suivant reessaie. Il se lance hors de toute marche ou
 /// dans celle d'une route : le reseau la laisse aux autres, et ce qui s'ecrit la prend (`passage`).
 pub fn envoyer(racine: &Path) -> BilanIncidents {
+    emporter(racine, Emporte::Tout)
+}
+
+/// La personne a cliqué « Prévenir l'éditeur » : les incidents graves qui attendent partent, et eux seuls.
+pub fn envoyer_les_graves(racine: &Path) -> BilanIncidents {
+    emporter(racine, Emporte::LesGraves)
+}
+
+fn emporter(racine: &Path, emporte: Emporte) -> BilanIncidents {
     // Avant le passage : rien d'envoye, rien qui attende, aucun autre passage vu.
     let mut bilan = BilanIncidents { envoyes: 0, reste: 0, erreur: None, occupe: false };
     let p = chemin(racine);
@@ -1597,6 +1646,7 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
     };
     match c.envoi_lu() {
         Some(true) => {}
+        Some(false) if emporte == Emporte::LesGraves => {}
         Some(false) => return bilan,
         None => {
             bilan.erreur = Some(ENVOI_ILLISIBLE.to_string());
@@ -1626,22 +1676,22 @@ pub fn envoyer(racine: &Path) -> BilanIncidents {
     // noter. Note juste apres sa derniere lecture, une ligne n'y serait plus : il relit donc l'attente une fois le verrou
     // rendu, et refait un tour s'il y trouve une ligne qu'il n'a pas tentee. Aucune ne reste ainsi en attente faute de
     // passage ; une panne la laisse attendre, et l'ouverture suivante (ou le prochain incident) la refait partir.
-    let marque = socle::verrou::marque("incidents", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
+    let marque = disque::verrou::marque("incidents", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
     let mut tentes: Vec<(CleDIncident, Moment)> = Vec::new();
     loop {
-        match Verrou::prendre(&p.with_file_name(".envoi.verrou"), &marque, socle::verrou::DELAI_VERROU) {
+        match Verrou::prendre(&p.with_file_name(".envoi.verrou"), &marque, disque::verrou::DELAI_VERROU) {
             Ok(Ok(_verrou)) => {
-                if let Err(e) = passage(racine, &client, &mut bilan, &mut tentes) {
+                if let Err(e) = passage(racine, &client, emporte, &mut bilan, &mut tentes) {
                     bilan.erreur = Some(e.phrase);
                 }
             }
-            Ok(Err(socle::verrou::Verrouille { .. })) => bilan.occupe = true,
+            Ok(Err(disque::verrou::Verrouille { .. })) => bilan.occupe = true,
             Err(m) => bilan.erreur = Some(m.phrase),
         }
         if bilan.occupe || bilan.erreur.is_some() || tentes.len() >= MAX_PAR_PASSAGE {
             break;
         }
-        match pas_encore_tentees(racine, &tentes) {
+        match pas_encore_tentees(racine, emporte, &tentes) {
             Ok(v) if v.is_empty() => break,
             Ok(_) => {}
             Err(e) => {

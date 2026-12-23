@@ -12,7 +12,6 @@
 
 const JETON = document.body.dataset.jeton;
 let ETAT = null;            // configuration + historique, rafraichis a la demande
-let SAISIE = null;          // le mois en cours d'edition
 
 /* ------------------------------------------------------------- le tuyau */
 
@@ -193,8 +192,12 @@ async function api(route, charge = {}) {
     if (route in lu.lectures) return structuredClone(lireReponse(lu.lectures[route]));
   }
   // Un brouillon ne touche rien autour de lui : il n'attend pas le mois (`Acte::Brouillon`).
-  if (["ecrit", "engage"].includes(acteDe(route))) oublierLeMois();
-  return appelerMoteur(route, charge);
+  const ecrit = ["ecrit", "engage"].includes(acteDe(route));
+  if (ecrit) oublierLeMois();
+  const r = await appelerMoteur(route, charge);
+  // Une route qui avertit d'abord (la date d'un changement se demande) n'a rien écrit.
+  if (ecrit && !(r && r.avertissement)) direEnregistreAuRetour(route);
+  return r;
 }
 
 /* LES GESTES DE LA PAGE : un petit historique des actions sur la machine,
@@ -507,8 +510,8 @@ async function ouvrirEtDire(chemin, quoi = "", creer = false) {
 }
 
 /** `type` : "erreur" (en rouge, un refus du moteur), "envoye" (ce qui est parti : en vert, coché), rien pour une simple
- *  nouvelle ; ou la couleur que le moteur donne au message (`couleur` : vert, orange, rouge, gris). */
-const TON_DE_COULEUR = { vert: "envoye", orange: "alerte", rouge: "erreur", gris: "" };
+ *  nouvelle ; ou la couleur que le moteur donne au message (`couleur` : vert, bleu, orange, rouge, gris). */
+const TON_DE_COULEUR = { vert: "envoye", bleu: "faire", orange: "alerte", rouge: "erreur", gris: "" };
 function dire(quoi, type) {
   const ton = type in TON_DE_COULEUR ? TON_DE_COULEUR[type] : type;
   // `quoi` : une phrase, ou le refus d'une route (`refusDe`), dessiné avec sa case à remplir (`htmlDuRefus`).
@@ -518,7 +521,7 @@ function dire(quoi, type) {
   if (ton === "erreur" && ENVOI_REFUSE_MONTRE !== null && texte === ENVOI_REFUSE_MONTRE) return;
   const el = document.getElementById("message");
   if (unRefus) el.innerHTML = htmlDuRefus(quoi);
-  else el.textContent = texte;
+  else el.innerHTML = enPhrase(texte);
   poserLeMessage(el, ton);
 }
 
@@ -527,7 +530,7 @@ function dire(quoi, type) {
 function direLesAvis(avis, type) {
   const ton = type in TON_DE_COULEUR ? TON_DE_COULEUR[type] : type;
   const el = document.getElementById("message");
-  el.innerHTML = avis.map((a) => typeof a === "string" ? echapper(a) : avisAvecLien(a)).join("  ·  ");
+  el.innerHTML = avis.map((a) => typeof a === "string" ? enPhrase(a) : avisAvecLien(a)).join("  ·  ");
   poserLeMessage(el, ton);
 }
 
@@ -557,11 +560,11 @@ function suiviRepris(suivi) { REFUS_DES_SUIVIS.delete(suivi); }
 
 /* UN AVIS DE LA PAIE que le moteur rend (`AvisVu` : `texte`, et `lire` à part) : la phrase, puis ses textes à lire
  * (`textesALire`, `js/montrer.js`). */
-const avisAvecLien = (a) => `${echapper(a.texte)}${a.lire ? ` ${textesALire(a.lire)}` : ""}`;
+const avisAvecLien = (a) => `${enPhrase(a.texte)}${a.lire ? ` ${textesALire(a.lire)}` : ""}`;
 
 /* ------------------------------------------------------------ navigation */
 document.querySelectorAll(".onglets button").forEach((b) => {
-  b.onclick = async () => {
+  b.onclick = async (ev) => {
     // Quitter un écran en cours de saisie sans rien dire, c'est perdre ce qui vient d'être tapé : la boîte ne s'ouvre
     // que si quelque chose a changé (`quitterLEcran`).
     // La Configuration s'ouvre toujours sur l'Employeur. Cachée, elle y revient tout de suite : un geste qui l'ouvre sur
@@ -571,6 +574,8 @@ document.querySelectorAll(".onglets button").forEach((b) => {
     const configurationCachee = document.getElementById("vue-configuration").classList.contains("cachee");
     if (configuration && configurationCachee) revenirALEmployeur();
     if (!(await quitterLEcran())) return;
+    // Un onglet cliqué à la main (`isTrusted` : un clic du logiciel n'en est pas un) : il n'y a plus où revenir.
+    if (ev.isTrusted) lacherLeRetour();
     if (configuration && !configurationCachee) revenirALEmployeur();
     document.querySelectorAll(".onglets button").forEach((x) => x.classList.remove("actif"));
     b.classList.add("actif");

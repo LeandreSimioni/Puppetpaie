@@ -4,6 +4,7 @@
 //! routes ; le catalogue est leur documentation, tiree du code : celles d'une compagnie et celles de l'installation
 //! (`accueil`). Les routes de l'atelier (l'horloge du banc, la route d'essai qui tombe) n'y sont pas.
 
+use droit::page::PageDeLaConfiguration;
 use engagement::carte::{CarteValide, Exige, NatureDecrite};
 use socle::echec::{Classe, R};
 
@@ -91,6 +92,7 @@ routes! {
         TropPercuRembourse = "trop-percu-rembourse",
         TropPercuOublier = "trop-percu-oublier",
         TropPercuDejaVerse = "trop-percu-deja-verse",
+        TropPercuPasVerse = "trop-percu-pas-verse",
         TropPercuDejaVerseOublier = "trop-percu-deja-verse-oublier",
         FinContratSignaler = "fin-contrat-signaler",
         FinContratDocuments = "fin-contrat-documents",
@@ -243,6 +245,7 @@ routes! {
         AccidentRecapitulatif = "accident-recapitulatif",
         AttestationDeclare = "attestation-declare",
         Compagnies = "compagnies",
+        ConditionsLire = "conditions-lire",
         ConditionsAccepter = "conditions-accepter",
         CompagnieAAjouter = "compagnie-a-ajouter",
         CompagnieAjouter = "compagnie-ajouter",
@@ -250,6 +253,7 @@ routes! {
         CompagnieRemettreAZero = "compagnie-remettre-a-zero",
         FictivesTelecharger = "fictives-telecharger",
         CompagniesGarder = "compagnies-garder",
+        FermetureSignaler = "fermeture-signaler",
         PortableCompleter = "portable-completer",
         PortableRetirer = "portable-retirer",
         LogicielOu = "logiciel-ou",
@@ -346,20 +350,10 @@ impl Acte {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Place {
     Paie,
+    /// Les trois pages de fiches de la Configuration : la charge dit laquelle.
     Fiches,
-    /// Configuration › Salariés : la liste que la route rend (`ouverture::liste_des_fiches`).
-    Salaries,
-    /// Configuration › Spectacles : la liste que la route rend.
-    Spectacles,
-    Metiers,
-    Rubriques,
-    PlanComptable,
-    Organismes,
-    ModelesContrat,
-    Identite,
-    Coffre,
-    Drive,
-    Import,
+    /// Une page de la Configuration.
+    Configuration(PageDeLaConfiguration),
     Historique,
     Exports,
     Signaler,
@@ -368,8 +362,10 @@ pub enum Place {
     Accueil,
     /// Le « + » de l'accueil : d'où vient la compagnie qu'on ajoute, son nom, ou son Drive (`accueil::ajout`, `accueil::drive`).
     AccueilAjouter,
-    /// Sous les tuiles : où est le logiciel, le déplacer (`accueil::deplacement`).
+    /// La boîte « Le logiciel sur ce poste », au pied de l'accueil : où il est, le déplacer (`accueil::deplacement`).
     AccueilLogiciel,
+    /// La boîte des conditions d'utilisation, au pied de l'accueil (`accueil::conditions`).
+    AccueilConditions,
 }
 
 impl Place {
@@ -377,25 +373,16 @@ impl Place {
     pub fn nom(self) -> &'static str {
         match self {
             Place::Paie => "Engagements",
-            Place::Fiches => "Configuration › Employeur, Salariés, Spectacles",
-            Place::Salaries => "Configuration › Salariés",
-            Place::Spectacles => "Configuration › Spectacles",
-            Place::Metiers => "Configuration › Métiers",
-            Place::Rubriques => "Configuration › Rubriques",
-            Place::PlanComptable => "Configuration › Plan comptable",
-            Place::Organismes => "Configuration › Organismes et contrats",
-            Place::ModelesContrat => "Configuration › Modèles de contrat",
-            Place::Identite => "Configuration › Signature & tampon",
-            Place::Coffre => "Configuration › Mots de passe",
-            Place::Drive => "Configuration › Le Drive",
-            Place::Import => "Configuration › Reprendre l'historique",
+            Place::Fiches => concat!(droit::page!(Employeur), ", Salariés, Spectacles"),
+            Place::Configuration(p) => p.nom(),
             Place::Historique => "Historique",
             Place::Exports => "Exports",
             Place::Signaler => "Un problème, une idée ?",
             Place::Bandeau => "Le bandeau",
             Place::Accueil => "L'accueil des compagnies",
             Place::AccueilAjouter => "L'accueil des compagnies › Ajouter une compagnie",
-            Place::AccueilLogiciel => "L'accueil des compagnies › Où est le logiciel",
+            Place::AccueilLogiciel => "L'accueil des compagnies › Le logiciel sur ce poste",
+            Place::AccueilConditions => "L'accueil des compagnies › Conditions d'utilisation",
         }
     }
 }
@@ -716,6 +703,8 @@ impl Forme {
             | C::HeuresSupplementaires
             | C::HeuresSupplementairesA50
             | C::HeuresComplementaires
+            | C::HeuresEnPlusAvant
+            | C::HeuresEnPlusAvantA50
             | C::PreavisMois
             | C::JoursContrat => Forme::Nombre,
             C::SalaireMensuel | C::GratificationHoraire | C::IndemniteLicenciement | C::SalaireReconstitue => Forme::Montant,

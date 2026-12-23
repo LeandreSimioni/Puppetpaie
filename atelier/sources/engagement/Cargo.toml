@@ -11,7 +11,9 @@ publish = false
 
 [dependencies]
 socle = { path = "../socle" }
+disque = { path = "../disque" }
 droit = { path = "../droit" }
+calcul = { path = "../calcul" }
 # Le numero de contrat lu et ecrit comme la chaine qu'il est (`numeros::NumeroContrat`).
 serde = { workspace = true }
 sha2 = { workspace = true }

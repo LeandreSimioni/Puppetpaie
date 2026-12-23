@@ -14,9 +14,9 @@ use declarations::champs::Anomalie;
 use droit::fiche::{CaseDeFiche, FicheNommee, NomDeFiche, ValeurDeCase};
 
 use socle::ecran::{couleur_de_l_etat, EtatDEcran, Pastille};
-use engagement::importe::{ContratLu, PaieLue};
+use engagement::importe::ContratLu;
 use socle::date::{Jour, Periode};
-use socle::fichiers::{CheminRelatif, NomDeFichier};
+use socle::fichiers::CheminRelatif;
 use socle::mois::{Graphie, Mois};
 use std::path::PathBuf;
 
@@ -762,7 +762,7 @@ impl PageVu {
 }
 
 /// Le compte rendu d'un fichier du dossier.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub struct FichierVu {
     pub chemin: CheminRelatif,
     /// La sorte du fichier, au tri (`tri::Sorte::nom`).
@@ -770,23 +770,15 @@ pub struct FichierVu {
     pub pages: Vec<PageVu>,
     pub sort: Sort,
     pub raison: String,
-    /// Le nom de sa copie sous `historique/bulletins/`, s'il est repris.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub copie: Option<NomDeFichier>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub doublon_de: Option<CheminRelatif>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub archive: Option<CheminRelatif>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub mois: Option<Mois>,
     /// D'ou il vient : une copie, une archive.
     pub de_dit: Option<String>,
-    /// « 3 pages ».
-    pub pages_dit: String,
 }
 
 impl FichierVu {
-    /// Ses phrases : d'ou il vient, ses pages, ou se lit l'ecart d'une page.
+    /// Ses phrases : d'ou il vient, ou se lit l'ecart d'une page.
     pub fn dire(&mut self) {
         self.de_dit = match (&self.doublon_de, &self.archive) {
             (Some(d), _) => Some(format!("(copie de {})", d)),
@@ -794,7 +786,6 @@ impl FichierVu {
             _ => None,
         };
         let nb = self.pages.len();
-        self.pages_dit = socle::ecran::compte(nb, "page", "pages");
         for p in &mut self.pages {
             p.page_dit = match p.infos.mois {
                 Some(m) => format!("page {} ({})", p.page, m.libelle(Graphie::Accentuee)),
@@ -806,7 +797,7 @@ impl FichierVu {
 }
 
 /// Un fichier qui n'est pas repris, pour l'encart.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub struct NonReprisVu {
     pub chemin: CheminRelatif,
     pub sort: Sort,
@@ -814,18 +805,15 @@ pub struct NonReprisVu {
 }
 
 /// CE QUI N'EST PAS REPRIS : chaque fichier et sa raison ; un import qui en laisse se rejoue (`phrase`).
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub struct NonRepris {
     pub fichiers: Vec<NonReprisVu>,
     pub phrase: &'static str,
 }
 
 /// Le dossier lu, fichier par fichier.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub struct TriVu {
-    /// Le dossier lu ; vide tant qu'aucun ne l'est (`aucun`).
-    #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
-    pub dossier: PathBuf,
     pub fichiers: Vec<FichierVu>,
     /// Les fichiers, par sort.
     pub comptes: ParSort<usize>,
@@ -840,28 +828,24 @@ pub struct TriVu {
 impl TriVu {
     /// Aucun dossier lu encore.
     pub fn aucun() -> TriVu {
-        TriVu { dossier: PathBuf::new(), fichiers: Vec::new(), comptes: ParSort::a_zero(), total: 0, non_repris: None, mises_de_cote: Vec::new(), dit: String::new() }
+        TriVu { fichiers: Vec::new(), comptes: ParSort::a_zero(), total: 0, non_repris: None, mises_de_cote: Vec::new(), dit: String::new() }
     }
 }
 
 // ------------------------------------------------------------------ les pieces lues
 
 /// Les bulletins lus : combien, de quand a quand, ce qu'ils ajoutent.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub struct BlocBulletins {
     pub pages: usize,
     pub lus: usize,
     pub repris: usize,
-    pub par_logiciel: std::collections::BTreeMap<String, usize>,
     /// Du premier jour au dernier que ses bulletins paient.
     pub periode: Option<Periode>,
     pub fiches_a_creer: usize,
     pub contrats_nouveaux: usize,
-    pub contrats: Vec<ContratLu>,
     pub paies_nouvelles: usize,
     pub paies_completees: usize,
-    pub paies: Vec<PaieLue>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub dit: Option<String>,
 }
 
@@ -872,14 +856,11 @@ impl BlocBulletins {
             pages: 0,
             lus: 0,
             repris: 0,
-            par_logiciel: std::collections::BTreeMap::new(),
             periode: None,
             fiches_a_creer: 0,
             contrats_nouveaux: 0,
-            contrats: Vec::new(),
             paies_nouvelles: 0,
             paies_completees: 0,
-            paies: Vec::new(),
             dit: None,
         }
     }
@@ -887,13 +868,12 @@ impl BlocBulletins {
 
 /// Les certificats Congés Spectacles, ou les AEM en PDF, lus : combien, de quand a quand, ce qu'ils ajoutent, et ce qui
 /// reste a saisir dans une fiche qu'ils creent.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub struct BlocPieces {
     pub lus: usize,
     /// Du premier jour au dernier que ses pieces attestent.
     pub periode: Option<Periode>,
     pub contrats_nouveaux: usize,
-    pub contrats: Vec<ContratLu>,
     pub confirmes: usize,
     pub fiches_a_creer: usize,
     pub reste_a_saisir: Vec<&'static str>,
@@ -901,34 +881,28 @@ pub struct BlocPieces {
 }
 
 /// La copie de ce que l'import reprend, dans `historique/bulletins/`.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub struct Copie {
-    pub copies: usize,
-    pub identiques: usize,
     /// Les noms deja copies avec un autre contenu : la copie est gardee telle quelle.
     pub differents: Vec<String>,
-    #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
     pub dossier: PathBuf,
 }
 
 // ------------------------------------------------------------------ la reponse
 
-/// CE QUE L'APERCU OU LA REPRISE D'UN DOSSIER REND (`importation-apercu`, `importer`).
-#[derive(Debug, Clone, Serialize)]
+/// CE QUE L'APERCU OU LA REPRISE D'UN DOSSIER A LU, ou ecrit : le moteur le lit, et l'ecran de l'import en dit ce qui se
+/// montre (`routes::import::CompteRenduDeLImport`) ; rien d'autre n'en sort.
+#[derive(Debug, Clone)]
 pub struct Importation {
     pub phrase: socle::texte::Phrase,
-    pub source: String,
     /// Les DSN lues, les fichiers d'AEM lus.
     pub dsn: usize,
     pub aem: usize,
     pub premier_mois: Option<Mois>,
     pub dernier_mois: Option<Mois>,
     /// Les fiches, que le compte rendu de l'import rend chacune avec son geste (`routes::import`).
-    #[serde(skip)]
     pub entreprise: Option<FicheImportee>,
-    #[serde(skip)]
     pub salaries: Vec<FicheImportee>,
-    #[serde(skip)]
     pub spectacles: Vec<FicheImportee>,
     /// Les contrats attestes par les AEM deposees.
     pub contrats: usize,
@@ -940,44 +914,29 @@ pub struct Importation {
     pub rien_a_faire: bool,
     pub ecrit: bool,
     /// Les fichiers que l'import a ecrits, que le compte rendu de l'import rend dans ce qui le clot (`routes::import`).
-    #[serde(skip)]
     pub fichiers: Vec<PathBuf>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub copie: Option<Copie>,
     /// Le dossier lu, fichier par fichier, que l'ecran de l'import montre en son tableau (`routes::import`,
-    /// `tableaux_du_tri`) : on ne le rend pas une seconde fois.
-    #[serde(skip)]
+    /// `tableaux_du_tri`).
     pub tri: TriVu,
     pub bulletins: BlocBulletins,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub certificats: Option<BlocPieces>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub aem_pdf: Option<BlocPieces>,
-    /// Les depots DSN que les retours deja releves attestent, entres au journal (`importer`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub depots_repris: Option<usize>,
     /// Ce que les DSN reprises ont pose dans la configuration (`importer`).
     pub parametrage: Vec<String>,
     pub declarations_dit: String,
-    pub titre_dit: &'static str,
     /// LES CONTRATS QUE L'HISTORIQUE GAGNE (ou gagnerait) : les engagements importes qui portent un contrat atteste, apres
     /// moins avant (`routes::importation::ecrite`). Une piece et la DSN qui disent le meme contrat en font un ; les blocs
     /// (`contrats_nouveaux`) comptent chacune.
-    #[serde(skip)]
     pub contrats_gagnes: usize,
     /// Ce que le bouton reprendrait, que le compte rendu de l'import dit dans ce qui le clot (`routes::import`).
-    #[serde(skip)]
     pub reprendre: String,
     /// L'encart de ce qui est repris, ou qu'il n'y a rien a reprendre : fait.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub encart: Option<Pastille>,
     /// La couleur de la phrase (`importer`).
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub couleur: Option<&'static str>,
     /// Les individus que les DSN declarent et que l'import met de cote, le temps que la compagnie dise s'ils sont le
     /// salarie d'une fiche sans NIR (`QuestionDIdentite`) ; leurs questions, le compte rendu de l'import les dit dans ce
     /// qui le clot (`routes::import`).
-    #[serde(skip)]
     pub identites: Vec<QuestionDIdentite>,
     /// Ce qu'une DSN reprise par cet import declare d'un contrat repris ou d'un matricule autrement que la carte ou la
     /// fiche, et ce qu'il en advient (`ValeurDeLaDsn`).
@@ -1166,7 +1125,6 @@ impl Importation {
         // Le dossier, fichier par fichier.
         self.tri.dit = format!("{} fichier{} dans le dossier d'import", self.tri.total, s(self.tri.total));
         self.tri.fichiers.iter_mut().for_each(FichierVu::dire);
-        self.titre_dit = if ecrit { "Repris" } else { "Serait repris" };
         // Ce que le bouton reprendrait.
         let nc = self.contrats_gagnes;
         let np = self.bulletins.paies_nouvelles + self.bulletins.paies_completees;
@@ -1181,7 +1139,7 @@ impl Importation {
         .into_iter()
         .filter(|x| !x.is_empty())
         .collect();
-        self.reprendre = quoi.join(", ");
+        self.reprendre = if quoi.is_empty() { String::new() } else { format!("À reprendre : {}.", quoi.join(", ")) };
         self.fiches_mut().for_each(FicheImportee::dire);
         self.encart = (self.ecrit || self.rien_a_faire).then(|| Pastille::de(EtatDEcran::Fait, "repris"));
     }

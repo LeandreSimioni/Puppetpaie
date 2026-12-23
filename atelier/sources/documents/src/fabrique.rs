@@ -28,7 +28,7 @@ pub fn ecrire(description: &Description, chemin: &Path) -> R<PathBuf> {
     }
     let octets = fabriquer_octets(description)?;
     if let Err(e) = std::fs::write(chemin, &octets) {
-        return Err(socle::fichiers::effacer_apres(socle::echec::du_disque(chemin, &e), chemin));
+        return Err(disque::fichiers::effacer_apres(socle::echec::du_disque(chemin, &e), chemin));
     }
     Ok(chemin.to_path_buf())
 }
@@ -101,6 +101,6 @@ impl Temporaire {
 impl Drop for Temporaire {
     fn drop(&mut self) {
         // A la sortie de sa portee, rien ne remonte : un dossier qui ne s'efface pas se note (`effacer_apres_coup`).
-        socle::fichiers::effacer_apres_coup(&self.0);
+        disque::fichiers::effacer_apres_coup(&self.0);
     }
 }

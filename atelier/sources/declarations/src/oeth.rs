@@ -366,8 +366,8 @@ pub fn declaration(ctx: &Contexte, mois: socle::mois::Mois) -> R<Option<Declarat
     }
     let millesime = mois.annee().precedente()?;
     let chemin = OETH.dans(&ctx.racine);
-    let mut fichier: FichierOeth = if socle::fichiers::existe(&chemin) {
-        socle::forme::lire_fichier(&chemin, "Les chiffres OETH de la compagnie (config/oeth.json) ne se lisent pas : les corriger.")?
+    let mut fichier: FichierOeth = if disque::fichiers::existe(&chemin) {
+        disque::forme::lire_fichier(&chemin, "Les chiffres OETH de la compagnie (config/oeth.json) ne se lisent pas : les corriger.")?
     } else {
         FichierOeth::new()
     };

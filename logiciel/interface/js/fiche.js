@@ -31,7 +31,7 @@ async function ouvrirLaFicheRendue(fiche) {
   if (FICHE_COURANTE !== fiche) return;
   FICHE_SANS_LISTE = !r.annuler;
   fiche.enregistrer = r.enregistrer;
-  const encart = (x) => (x.erreurs_titre ? `<div class="encart erreur"><b>${echapper(x.erreurs_titre)}</b> — ${echapper(x.erreurs_note)}</div>` : "");
+  const encart = (x) => (x.erreurs_titre ? `<div class="encart erreur"><b>${echapper(x.erreurs_titre)}</b> — ${enPhrase(x.erreurs_note)}</div>` : "");
   const ex = r.exporter;
   form.innerHTML = `
     <div class="carte" style="margin-top:16px">
@@ -113,9 +113,9 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-renvoi]");
   if (!b) return;
   const r = JSON.parse(b.dataset.renvoi);
-  if (r.vers === "metiers") document.querySelector('.sous-onglets button[data-fiche="metiers"]').click();
+  if (r.vers === "metiers") allerAuManque(null, "metiers", null, null, null, b);
   else if (r.vers === "exports") exporterSalarie(r.salarie);
-  else allerAuManque(r.case, r.fiche);
+  else allerAuManque(r.case, r.fiche, null, null, null, b);
 });
 
 /* Ce que dit la fiche ouverte, telle que la route la rend (`lireLesCases`) ; aucune fiche ouverte, rien. */
@@ -246,7 +246,7 @@ function demanderDateDEffet({ lignes = [], depuis: propose, pourquoi, usage }) {
     let repondu = false;
     const repondre = (v) => { if (!repondu) { repondu = true; resoudre(v); } };
     ouvrirBoite(`<h3>${echapper(motDe("dater_titre"))}</h3>
-      ${usage ? `<p class="encart attention">${echapper(usage)}</p>` : ""}
+      ${usage ? `<p class="encart faire">${echapper(usage)}</p>` : ""}
       ${dater ? `<p>${echapper(motDe("dater"))}</p>
       <div class="changements">${blocs}</div>
       <label class="champ-boite">${echapper(motDe("dater_depuis"))}
@@ -328,8 +328,8 @@ async function ecrireFiche(fiche, donnees, daté, forcer = false) {
       // Le libellé et son message sur une ligne : `.encart b` est un titre.
       ouvrirBoite(`<h3>${echapper(motDe("refus_titre"))}</h3>
         <div class="encart erreur">${e.detail.a_part.erreurs_dit ? `<b>${echapper(e.detail.a_part.erreurs_dit)}</b>` : ""}
-          ${erreurs.map((a) => `<div class="anomalie"><b>${echapper(a.libelle || a.champ)}</b> : ${echapper(a.message)}</div>`).join("")}</div>
-        ${pourquoi.map((p) => `<p class="note">${echapper(p)}</p>`).join("")}
+          ${erreurs.map((a) => `<div class="anomalie"><b>${echapper(a.libelle || a.champ)}</b> : ${enPhrase(a.message)}</div>`).join("")}</div>
+        ${pourquoi.map((p) => `<p class="note">${enPhrase(p)}</p>`).join("")}
         <div class="actions">
           <button class="${forcable ? "secondaire" : "primaire"}" onclick="fermerBoite()">${echapper(motDe("refus_corriger"))}</button>
           ${forcable ? `<button class="primaire" id="b-forcer">${echapper(motDe("refus_forcer"))}</button>` : ""}

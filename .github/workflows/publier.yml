@@ -31,8 +31,10 @@
 #                     `mac/`, aucune fictive) ; et, si Linux est choisi, la fenetre Linux :
 #                     avec le moteur, dans `logiciel/linux/`. Aucun secret, hors l'application Google.
 #   2. compiler-mac   (macOS) compile la fenetre et le moteur Mac, pour Intel et pour Apple, quatre postes en meme
-#                     temps, sur un Mac Apple, sur un Intel a la relance ; fabriquer-mac (Linux, `llvm-lipo`) en fait
-#                     un seul programme de chaque, universel : `logiciel/mac/`. Aucun secret.
+#                     temps, sur des Mac Apple ; veiller-mac et secours-mac passent sur un Mac Intel ce que GitHub ne
+#                     prend pas, encore-mac redemande un Mac Apple pour le moteur Apple ; fabriquer-mac (Linux,
+#                     `llvm-lipo`) prend le premier venu de chaque et en fait un seul programme de chaque, universel :
+#                     `logiciel/mac/`. Aucun secret.
 #   3. publier        ATTEND L'APPROBATION DE LEANDRE (environnement `publication` : approbateur Leandre, `main` seule),
 #                     puis seulement voit le secret PUPPETPAIE_CLE_SIGNATURE (la graine de la cle de GitHub). Il rassemble
 #                     `logiciel/` (les systemes choisis) et `fictives/`, et le moteur lui-meme signe (`moteur maj
@@ -114,6 +116,7 @@ jobs:
     needs: relever
     if: github.repository == 'LeandreSimioni/PuppetPaie' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     continue-on-error: ${{ matrix.programme == 'onglet' }}
     strategy:
       # Un poste qui tombe n'arrete pas les autres : seul le sien se relance (`relancer.yml`).
@@ -142,15 +145,17 @@ jobs:
               cargo build --release --locked --manifest-path atelier/sources/moteur/Cargo.toml --bin moteur
               cp "$C/release/moteur" programmes/linux/ ;;
             fenetre-linux)
-              sudo apt-get update -qq && sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libsoup-3.0-dev librsvg2-dev
+              sh atelier/outils/garde/paquets.sh libwebkit2gtk-4.1-dev libsoup-3.0-dev librsvg2-dev
               cargo build --release --locked --manifest-path atelier/sources/fenetre/Cargo.toml
               cp "$C/release/puppetpaie" programmes/linux/ ;;
             moteur-windows)
-              sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64 && rustup target add $W
+              sh atelier/outils/garde/paquets.sh gcc-mingw-w64-x86-64
+              rustup target add $W
               cargo build --release --locked --target $W --manifest-path atelier/sources/moteur/Cargo.toml
               cp "$C/$W/release/moteur.exe" programmes/windows/ ;;
             fenetre-windows)
-              sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64 && rustup target add $W
+              sh atelier/outils/garde/paquets.sh gcc-mingw-w64-x86-64
+              rustup target add $W
               cargo build --release --locked --target $W --manifest-path atelier/sources/fenetre/Cargo.toml
               cp "$C/$W/release/puppetpaie.exe" programmes/windows/ ;;
             onglet)
@@ -172,6 +177,7 @@ jobs:
     needs: [relever, compiler]
     if: github.repository == 'LeandreSimioni/PuppetPaie' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     outputs:
       version: ${{ steps.version.outputs.version }}
       notes: ${{ steps.notes.outputs.notes }}
@@ -219,7 +225,7 @@ jobs:
 
       # NSIS pour l'installeur Windows ; WebKitGTK pour l'essai de la fenetre Linux.
       - name: Les outils (NSIS, WebKitGTK)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis libwebkit2gtk-4.1-0
+        run: sh atelier/outils/garde/paquets.sh nsis libwebkit2gtk-4.1-0
 
       # L'application Google du logiciel (`logiciel/donnees/google-application.json`, client_id et client_secret, le meme
       # pour toutes les compagnies : la fenetre « PuppetPaie veut acceder a votre Drive ») n'est pas dans le code public ;
@@ -297,6 +303,7 @@ jobs:
       # fabrique pas, la version se publie sans elle (le site garde la demo qu'il a) : l'avertissement le dit.
       - name: La demo du navigateur
         id: demo
+        timeout-minutes: 25
         continue-on-error: true
         run: |
           test -f "$P/onglet.wasm" || { echo "Le module de la demo ne s'est pas compile (compiler, onglet)."; exit 1; }
@@ -311,7 +318,8 @@ jobs:
           ls -l demo
           # La demo s'ouvre et se parcourt, dans Chromium et dans Firefox (`atelier/outils/garde/demo.js`) : une demo qui s'arrete ne part pas, et le
           # site garde celle qu'il a (le 17/12/2026, la demo publiee s'arretait des l'accueil).
-          npm install -g playwright && playwright install --with-deps chromium firefox
+          npm install -g playwright
+          timeout 300 playwright install --with-deps chromium firefox || timeout 300 playwright install --with-deps chromium firefox
           node atelier/outils/garde/demo.js demo
       - name: La demo ne s'est pas fabriquee, ou ne s'ouvre pas
         if: steps.demo.outcome == 'failure'
@@ -366,32 +374,28 @@ jobs:
   compiler-mac:
     needs: relever
     if: github.repository == 'LeandreSimioni/PuppetPaie' && github.ref == 'refs/heads/main'
-    # LE MAC INTEL EN SECOURS (Leandre, 22/12/2026) : GitHub manque parfois de Mac Apple (`macos-latest` : « Due to
-    # capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times »), et abandonne au bout
-    # de quinze minutes. La relance (`relancer.yml`) demande alors un Mac Intel, une autre file : le 22/12/2026, venu en
-    # quelques secondes, il compile en 26 a 31 minutes ce qu'un Mac Apple fait en 8 a 13, d'ou l'Apple d'abord. Un Mac
-    # compile pour les deux. Le moteur Apple reste toujours sur un Mac Apple : il s'y essaie, et ne demarre pas sur un Intel.
-    runs-on: >-
-      ${{ contains(fromJSON('["2", "4"]'), format('{0}', github.run_attempt))
-      && !(matrix.cible == 'aarch64-apple-darwin' && matrix.programme == 'moteur')
-      && 'macos-26-intel' || 'macos-latest' }}
+    runs-on: macos-latest
     # Un poste par programme et par sorte de Mac : chaque programme recompile tout le moteur (la fenetre est hors de
-    # l'espace Cargo), en un seul trait (`lto = "fat"`, `codegen-units = 1`) : environ 25 minutes chacun (17/12/2026).
+    # l'espace Cargo).
+    timeout-minutes: 60
+    outputs:
+      moteur-apple: ${{ steps.moteur-apple.outputs.depose }}
     strategy:
       # GitHub manque parfois de Mac Apple libres (17/12/2026 : « The job was not acquired by Runner […] even after
-      # multiple attempts ») : les autres Mac continuent, et seul le poste tombe se relance (`relancer.yml`).
+      # multiple attempts ») : les autres Mac continuent, et `secours-mac` ou `encore-mac` font ce
+      # qui manque.
       fail-fast: false
       matrix:
         cible: [x86_64-apple-darwin, aarch64-apple-darwin]
         programme: [moteur, puppetpaie]
-    env:
+    env: &env-mac
       CARGO_TARGET_DIR: ${{ github.workspace }}/../cible
       # LE MAC SE COMPILE EN PLUSIEURS TRAITS (Leandre, 17/12/2026 : « c'est pas grave si c'est plus gros pour Mac et
       # qu'on perd pas 2 heures a chaque publication ») : `lto = "thin"` et seize morceaux au lieu d'un, sur les trois
       # ou quatre coeurs du Mac de GitHub. Les programmes Mac sont un peu plus gros ; le reste du profil (`panic = "unwind"`) reste.
       CARGO_PROFILE_RELEASE_LTO: thin
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-    steps:
+    steps: &steps-mac
       - uses: actions/checkout@v4
 
       # Les tables des missions du jour (`relever`), les memes que Linux et Windows : le moteur les range dans le programme.
@@ -423,19 +427,106 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: mac-${{ matrix.cible }}-${{ matrix.programme }}
+          name: ${{ matrix.sorte || 'mac' }}-${{ matrix.cible }}-${{ matrix.programme }}
           path: mac-${{ matrix.cible }}
           retention-days: 1
           if-no-files-found: error
+
+      - name: Le moteur Apple est depose
+        id: moteur-apple
+        if: matrix.programme == 'moteur' && matrix.cible == 'aarch64-apple-darwin'
+        run: echo "depose=oui" >> "$GITHUB_OUTPUT"
+
+  # LE MAC INTEL EN SECOURS (Leandre, 22/12/2026) : GitHub manque parfois de Mac Apple (« Due to capacity constraints, jobs
+  # targeting macOS arm64 runners may experience longer queue times »), et n'abandonne qu'au bout de quinze minutes. Trois
+  # minutes apres la demande, ce qui attend encore se compile aussi sur un Mac Intel, une autre file : le 22/12/2026, venu
+  # en quelques secondes, il a mis 26 a 31 minutes la ou un Mac Apple en met 8 a 13, d'ou l'Apple d'abord. Le moteur
+  # Apple n'y va pas : il s'essaie sur un Mac Apple, et ne demarre pas sur un Intel ; `encore-mac` le
+  # redemande.
+  veiller-mac:
+    needs: relever
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+    outputs:
+      manquent: ${{ steps.regarder.outputs.manquent }}
+    steps:
+      - name: Les Mac qui ne sont pas venus
+        id: regarder
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 180
+          M='[]'
+          for n in 1 2 3 4 5; do
+            if L="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --jq '
+              [.jobs[] | select(.status == "queued" and (.name | startswith("compiler-mac ("))) | .name
+               | capture("\\((?<cible>[^,]+), (?<programme>[^)]+)\\)")
+               | select(.cible != "aarch64-apple-darwin" or .programme != "moteur") | . + {sorte: "secours"}]')"; then M="$L"; break; fi
+            echo "::warning::GitHub n'a pas repondu (essai $n sur 5) : le secours se redemande."
+            sleep 10
+          done
+          echo "A compiler aussi sur un Mac Intel : $M"
+          echo "manquent=$M" >> "$GITHUB_OUTPUT"
+
+  secours-mac:
+    needs: veiller-mac
+    if: needs.veiller-mac.outputs.manquent != '[]'
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.veiller-mac.outputs.manquent) }}
+    env: *env-mac
+    steps: *steps-mac
+
+  # LE MOTEUR APPLE SE REDEMANDE DANS LE MEME FLUX : lui seul exige un Mac Apple. Quand GitHub n'en a pas fourni, il en
+  # redemande un des que les autres Mac ont fini, sans attendre Windows ni `relancer.yml`, qui reste le dernier recours.
+  encore-mac:
+    needs: compiler-mac
+    if: "!cancelled() && needs.compiler-mac.result == 'cancelled' && needs.compiler-mac.outputs.moteur-apple != 'oui'"
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        include:
+          - {cible: aarch64-apple-darwin, programme: moteur, sorte: secours}
+    env: *env-mac
+    steps: *steps-mac
 
   # LE COLLAGE SE FAIT SOUS LINUX (`llvm-lipo`) : chaque travail a son poste neuf, et un Mac libre se fait attendre
   # (le 17/12/2026, plus de dix minutes pour un collage de quelques secondes). Le moteur colle ainsi est le meme, octet
   # pour octet, que celui de `lipo` sur un Mac ; chaque moitie est relue et comparee a celle qui a ete compilee.
   fabriquer-mac:
-    needs: compiler-mac
+    # Il n'attend pas les Mac comme prealables, mais les programmes eux-memes (`attendre-mac.sh`) : sinon un poste absent,
+    # ou un secours devenu inutile, le retiendrait.
+    needs: relever
     runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      actions: read
+      contents: read
     steps:
-      # Les quatre programmes, rassembles par sorte de Mac.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: atelier/outils/garde
+      - name: Les quatre programmes Mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh atelier/outils/garde/attendre-mac.sh
+
+      # Les quatre programmes, rassembles par sorte de Mac : ceux du secours, puis ceux des Mac Apple par-dessus.
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: secours-x86_64-apple-darwin-*
+          path: mac-x86_64-apple-darwin
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: secours-aarch64-apple-darwin-*
+          path: mac-aarch64-apple-darwin
+          merge-multiple: true
       - uses: actions/download-artifact@v4
         with:
           pattern: mac-x86_64-apple-darwin-*
@@ -450,7 +541,7 @@ jobs:
       # Un seul fichier pour les deux sortes de Mac : l'installation n'a pas a savoir quel processeur a le sien.
       - name: Universels, dans logiciel/mac/
         run: |
-          ls /usr/bin/llvm-lipo* >/dev/null 2>&1 || { sudo apt-get update -qq && sudo apt-get install -y -qq llvm; }
+          ls /usr/bin/llvm-lipo* >/dev/null 2>&1 || sh atelier/outils/garde/paquets.sh llvm
           LIPO="$(ls /usr/bin/llvm-lipo* | sort -V | tail -1)"
           mkdir -p logiciel/mac moities
           for P in moteur puppetpaie; do
@@ -583,6 +674,7 @@ jobs:
   essayer-maj:
     needs: publier
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -595,7 +687,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sudo apt-get update -q && sudo apt-get install -y -q libwebkit2gtk-4.1-0
+          sh atelier/outils/garde/paquets.sh libwebkit2gtk-4.1-0
           D="$(gh release list -R "$DEPOT" --limit 1 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[0].tagName // ""')"
           [ -n "$D" ] || { echo "::error::Aucune Release d'avant a mettre a jour."; exit 1; }
           mkdir avant

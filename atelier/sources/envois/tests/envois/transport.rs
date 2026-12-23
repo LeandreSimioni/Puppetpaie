@@ -6,7 +6,7 @@
 use std::io::Write;
 
 use envois::transport::{authentifier, depot, Authentification, Identite};
-use socle::garde_reseau::Url;
+use socle::adresse::Url;
 
 use crate::outils::{serveur, Recu, Requete};
 

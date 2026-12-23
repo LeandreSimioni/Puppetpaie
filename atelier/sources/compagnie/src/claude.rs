@@ -83,6 +83,6 @@ pub fn installer() -> R<PathBuf> {
     let mut r = reglages()?;
     let pas_un_objet = format!("Les réglages de l'appli Claude ({}) ont un « {} » qui n'est pas une liste de serveurs : rien n'y est écrit.", chemin.display(), SERVEURS);
     r.poser_dans(SERVEURS, NOM, &ce_programme()?, &pas_un_objet)?;
-    socle::ecriture::ecrire_json(&chemin, &r, 2)?;
+    disque::ecriture::ecrire_json(&chemin, &r, 2)?;
     Ok(chemin)
 }

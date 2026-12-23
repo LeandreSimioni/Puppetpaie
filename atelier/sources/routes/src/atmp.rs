@@ -44,7 +44,7 @@ fn socle_de(an: Annee) -> R<Option<std::sync::Arc<droit::forme_bareme::Pile>>> {
 // ------------------------------------------------------------------ les sources
 
 /// Ou s'inscrit a la main le taux du siege.
-const CASE_DU_SIEGE: &str = "Configuration › Employeur, « Accidents du travail (AT/MP) »";
+const CASE_DU_SIEGE: &str = concat!(droit::page!(Employeur), ", « Accidents du travail (AT/MP) »");
 
 /// LE CODE ET LE TAUX QUE LA CARSAT NOTIFIE (retour DSN de nature 34, `envois::retours::taux_atmp_d_octets`) s'inscrivent
 /// a leur date d'effet, avec la notification (`le` : le jour ou elle a paru), sur l'etablissement que son SIREN et son
@@ -63,7 +63,7 @@ pub(crate) fn recue(ctx: &Contexte, n: &envois::retours::TauxAtmpNotifie, le: Op
     let au_siege = Some(&n.nic) == ctx.entreprise.nic.dite();
     let ou = match au_siege {
         true => CASE_DU_SIEGE.to_string(),
-        false => format!("Configuration › Employeur › Avancé, « Autres établissements », sur la ligne de l'établissement {}{}", n.siren, n.nic),
+        false => format!(concat!(droit::page!(Employeur), " › Avancé, « Autres établissements », sur la ligne de l'établissement {}{}"), n.siren, n.nic),
     };
     if n.code_risque == bareme::SANS_NOTIFICATION {
         return Ok(Some(format!("{} : code risque {} ; rien n'est inscrit. Le code et le taux se lisent sur la notification (compte AT/MP sur net-entreprises) et s'inscrivent dans {}.", source, n.code_risque, ou)));
@@ -127,7 +127,7 @@ fn recue_par_un_etablissement(ctx: &Contexte, t: TauxAtmp, n: &envois::retours::
     let mut liste: Vec<Etablissement> = derniere_liste.into_iter().flatten().collect();
     let Some(e) = liste.iter_mut().find(|e| e.nic.dite() == Some(&n.nic)) else {
         return Ok(Some(format!(
-            "{} : le taux {} (code risque {}) est celui de l'établissement {}{}, qui n'est ni le siège ni un des autres établissements de la fiche Employeur. Rien n'est posé ; ajoutez-le dans Configuration › Employeur › Avancé, « Autres établissements ».",
+            concat!("{} : le taux {} (code risque {}) est celui de l'établissement {}{}, qui n'est ni le siège ni un des autres établissements de la fiche Employeur. Rien n'est posé ; ajoutez-le dans ", droit::page!(Employeur), " › Avancé, « Autres établissements »."),
             source, socle::texte::virgule(n.taux), n.code_risque, n.siren, n.nic
         )));
     };

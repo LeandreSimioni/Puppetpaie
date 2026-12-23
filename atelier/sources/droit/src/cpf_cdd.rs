@@ -49,7 +49,7 @@ impl OuSeDitLeMotif {
     pub fn dit(self) -> &'static str {
         match self {
             OuSeDitLeMotif::SurLaCarte => "sur la carte de l'engagement",
-            OuSeDitLeMotif::DansLaReprise => "Configuration › Reprendre l'historique",
+            OuSeDitLeMotif::DansLaReprise => crate::page!(Import),
         }
     }
 }

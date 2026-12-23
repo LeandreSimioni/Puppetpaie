@@ -18,6 +18,7 @@ atelier = ["envois/atelier", "compagnie/atelier"]
 
 [dependencies]
 socle = { path = "../socle" }
+disque = { path = "../disque" }
 droit = { path = "../droit" }
 engagement = { path = "../engagement", features = ["ecran"] }
 mur = { path = "../mur" }

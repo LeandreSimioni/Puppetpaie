@@ -48,8 +48,9 @@ function ouvrirGeste(action, mois, sur) {
   }
 }
 
-/** La classe d'une case : la couleur que le moteur donne au groupe (`couleur`) ; une attente se dessine en deux moitiés. */
-const classeDeCase = (g) => g.coupee ? "en-attente" : g.couleur;
+/** La classe d'une case : la couleur que le moteur donne au groupe (`couleur`) ; une attente se dessine en deux moitiés,
+ *  l'attendue de cette couleur. */
+const classeDeCase = (g) => g.coupee ? `en-attente ${g.couleur}` : g.couleur;
 
 /** Les colonnes déjà dessinées pour un mois : une colonne qui apparaît entre en glissant. */
 const COLONNES_VUES = new Map();
@@ -63,7 +64,6 @@ function dessinerCase(et, k, g, colonnes, neuves, gestes) {
   const cote = g.colonnes[0] !== colonnes[0];
   const neuf = g.colonnes.some((c) => neuves.has(c));
   const ech = g.echeance && g.echeance.court;
-  const titre = [g.phrase || et.nom, et.phrase].filter(Boolean).join(" — ");
   let bouton = "";
   if (g.action) {
     gestes.push(g.action);
@@ -71,6 +71,8 @@ function dessinerCase(et, k, g, colonnes, neuves, gestes) {
   }
   const quoi = `<span class="quoi">${g.compte_texte
     ? `<span class="compte">${echapper(g.compte_texte)}</span> ` : ""}${echapper(g.quoi)}</span>`;
+  // Une case coupée posée à côté n'écrit pas le nom de son étape : sa phrase entière le dit au survol.
+  const survol = g.coupee && cote ? g.phrase : et.phrase;
   const limite = ech ? `<span class="ech">${echapper(ech)}</span>` : "";
   const corps = g.coupee ? `
       <span class="moitie faite"><span class="etape-rond">✓</span>${cote ? "" : `<b>${echapper(et.nom)}</b>`}</span>
@@ -80,7 +82,7 @@ function dessinerCase(et, k, g, colonnes, neuves, gestes) {
         <span class="ligne1"><b>${echapper(et.nom)}</b></span>${fini && !g.quoi ? "" : quoi}${limite}
       </span>`;
   return `<div class="kase ${classe}${cote ? " cote" : ""}${neuf ? " neuf" : ""}${bouton ? " cliquable" : ""}"
-      data-k="${k}" style="grid-column:${de} / ${a}" title="${echapper(titre)}" ${bouton}>${corps}</div>`;
+      data-k="${k}" style="grid-column:${de} / ${a}"${survol ? ` title="${echapper(survol)}"` : ""} ${bouton}>${corps}</div>`;
 }
 
 /* -------------------------------------------- le panneau des quatre étapes */
@@ -127,7 +129,8 @@ async function dessinerActions(mois, lu) {
 
 /* L'ARBRE : un trait droit relie une case d'une étape à une case de la suivante. Chaque case du haut a le sien vers le
  * bas si son milieu tombe dans une case ; chaque case du bas qu'aucun trait n'atteint a le sien vers le haut. Un trait
- * est orange si ses deux bouts restent à faire (le rouge compte comme l'orange, l'attente aussi), vert sinon. */
+ * qui touche une case grise est gris, celui qui touche une case faite est vert ; entre deux cases ouvertes, il prend la
+ * couleur de la plus pressée. */
 function dessinerArbre(liste) {
   const svg = liste && liste.querySelector(".arbre");
   if (!svg) return;
@@ -141,8 +144,7 @@ function dessinerArbre(liste) {
     const a = attend ? attend.getBoundingClientRect() : r;
     return { el, r, x: a.left + a.width / 2 };
   });
-  const ouvert = (el) => !el.classList.contains("vert") && !el.classList.contains("gris");
-  const couleur = (h, b) => ouvert(h) && ouvert(b) ? "orange" : "vert";
+  const couleur = (...bouts) => ["gris", "vert", "rouge", "orange"].find((c) => bouts.some((el) => el.classList.contains(c))) || "bleu";
   const traits = [];
   for (let i = 0; i < rangs.length - 1; i++) {
     const dessus = boites(rangs[i]), dessous = boites(rangs[i + 1]);
@@ -157,7 +159,7 @@ function dessinerArbre(liste) {
       if (bas) traits.push({ c: couleur(h.el, bas.el), x: h.x, y1: h.r.bottom, y2: bas.r.top });
     });
   }
-  const ordre = { vert: 1, orange: 2 };
+  const ordre = { gris: 0, vert: 1, bleu: 2, orange: 3, rouge: 4 };
   svg.innerHTML = traits.sort((a, b) => ordre[a.c] - ordre[b.c]).map((t) =>
     `<path class="${t.c}" d="M${t.x - base.left},${t.y1 - base.top} V${t.y2 - base.top}"/>`).join("");
 }
@@ -189,7 +191,7 @@ async function suivreDepot(quoi, flux, mois) {
       await rafraichirActions();
       return;
     }
-    if (phrases.length) dire(phrases.join(" "), "orange");
+    if (phrases.length) dire(phrases.join(" "), "bleu");
     if (r.apres !== "attendre") return;
     await new Promise((ok) => setTimeout(ok, r.relire_ms));
   }
@@ -212,9 +214,9 @@ function dessinerOuEnEst(e, mois) {
     <div class="carte" style="margin-top:20px">
       <h2>${echapper(o.titre)}</h2>
       ${encart(o.dernier)}
-      ${envois.map((x, i) => `<div class="encart ${ENCART_DE_COULEUR[x.couleur]}">${echapper(x.phrase)}${x.refaire
+      ${envois.map((x, i) => `<div class="encart ${ENCART_DE_COULEUR[x.couleur]}">${enPhrase(x.phrase)}${x.refaire
         ? ` <button class="lien" data-refaire-mois="${i}">${echapper(x.refaire.libelle)}</button>` : ""}${
-        x.avertissements.map((a) => `<div>${echapper(a)}</div>`).join("")}</div>`).join("")}
+        x.avertissements.map((a) => `<div>${enPhrase(a)}</div>`).join("")}</div>`).join("")}
       ${o.prochaine ? `<p><b>${echapper(o.prochaine)}</b></p>` : ""}
     </div>`;
   cible.querySelectorAll("[data-refaire-mois]").forEach((b) => {

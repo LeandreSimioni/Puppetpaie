@@ -560,6 +560,9 @@ colonnes_des_etats! {
         /// Ce qu'un ecart qui baisse le net laisse a recuperer sur le salarie (`engagement::etats::EcartDeclare::indu`),
         /// a l'etat des virements : ni un virement, ni un net, hors du total.
         ARecuperer = "a_recuperer", "À récupérer sur le salarié";
+        /// Ce que la compagnie a note deja verse d'une paie corrigee ou passee d'un autre mois
+        /// (`engagement::trop_percu::DejaVerse`), a l'etat des virements : son net est ce qui reste a verser.
+        DejaVerse = "deja_verse", "Déjà versé";
     }
 }
 

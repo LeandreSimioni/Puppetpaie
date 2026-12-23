@@ -254,7 +254,7 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
         compagnie::coffre::retenir_mot_de_passe_tape(m);
     }
     let rendu = servie(o, route, charge, journal_avant);
-    noter_les_rondes(o, route);
+    noter_les_rondes(o, route, charge);
     rendu
 }
 
@@ -267,16 +267,20 @@ fn sa_compagnie(o: &Options, route: Route) -> Option<&std::path::Path> {
 }
 
 /// UN CALCUL QUI TOURNAIT EN ROND PENDANT LA ROUTE (`socle::pile`) part chez l'éditeur, que la route ait refusé, ou qu'elle
-/// ait mis de côté la chose qui le demandait et répondu le reste.
-fn noter_les_rondes(o: &Options, route: Route) {
-    let mut rondes = socle::pile::les_rondes();
-    rondes.sort_unstable();
-    rondes.dedup();
+/// ait mis de côté la chose qui le demandait et répondu le reste ; avec la charge de la route, de quoi la rejouer.
+fn noter_les_rondes(o: &Options, route: Route, charge: &Charge) {
+    let rondes = socle::pile::les_rondes();
     let Some(racine) = sa_compagnie(o, route) else { return };
     for quoi in rondes {
-        let phrase = format!(socle::du_logiciel!("Un calcul tourne en rond ({})."), quoi);
-        if let Err(e) = marche(|| compagnie::incidents::depuis_exception(racine, Some(Classe::DefautDuLogiciel), &phrase, None, route.nom(), (), None)) {
-            compagnie::diagnostic::noter_moteur(&format!("Un calcul en rond ne se note pas en incident : {}", e.phrase));
+        let phrase = socle::pile::phrase_de(quoi);
+        match marche(|| compagnie::incidents::depuis_exception(racine, Some(Classe::DefautDuLogiciel), &phrase, None, route.nom(), &*charge.a_noter(route), None)) {
+            // Le refus que la fenêtre note ensuite serait compté sur cette ligne : c'est elle qui part.
+            Ok(Some(n)) if n.neuve => {
+                let racine = racine.to_path_buf();
+                en_fond(move || filet::faire_partir_les_incidents(&racine));
+            }
+            Ok(_) => {}
+            Err(e) => compagnie::diagnostic::noter_moteur(&format!("Un calcul en rond ne se note pas en incident : {}", e.phrase)),
         }
     }
 }
@@ -296,8 +300,8 @@ fn servie(o: &Options, route: Route, charge: &Charge, journal_avant: u64) -> Rep
     };
     marche(|| {
         // Ce que la compagnie porte (les engagements, leurs paies, les imprevus) se lit une fois par geste
-        // (`socle::forme::geste`).
-        let _geste = socle::forme::geste();
+        // (`disque::forme::geste`).
+        let _geste = disque::forme::geste();
         repondre(o, route, apres_l_ecriture(o, route, servir(o, route, charge, f)), journal_avant)
     })
 }
@@ -316,7 +320,7 @@ fn apres_l_ecriture(o: &Options, route: Route, rendu: R<Rendu>) -> R<Rendu> {
         return rendu;
     }
     let rendu = rendu?;
-    let _geste = socle::forme::geste();
+    let _geste = disque::forme::geste();
     let noter = |e| affiches_qui_ne_se_refont_pas(route, e);
     let suivis = ouvrir(o, None).and_then(|ctx| Ok((etat_garde::mois_suivis(&ctx.racine)?, ctx)));
     match suivis {
@@ -437,7 +441,7 @@ fn servir(o: &Options, route: Route, charge: &Charge, f: Option<EnUneMarche>) ->
     // un refus et servir la suivante (`dans_la_fenetre`, `tests/routes/`). Le fil est laisse sale
     // expres, comme un calcul qui tombe le laisserait. Hors des essais, elle n'existe pas.
     if route == Route::EssaiDefautDuLogiciel {
-        if !socle::garde_reseau::en_essai() {
+        if !disque::garde_reseau::en_essai() {
             return Err(enveloppe::route_inconnue(route.nom()));
         }
         panic!("la route d'essai tombe expres");

@@ -22,6 +22,7 @@ use socle::date::Jour;
 use socle::mois::{Annee, Graphie, Mois};
 use engagement;
 use compagnie::etat_dsn;
+use crate::fiches::CaseARemplirVue;
 use crate::catalogue::{Acte, Forme, Fiche, Refus as RefusFiche, FORME, OPERATION};
 use crate::catalogue::Route;
 use crate::declaration::{charge, dit, ParSaForme, ValeurDeLaCharge};
@@ -71,7 +72,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce que la compagnie peut remplir d'avance pour ses premiers actes.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "manques (ce qui se saisit : chacun son libellé, où il se remplit, qui il vise, à quoi il sert, la valeur que le moteur propose), dsn (après un import sans DSN, ce qu'une DSN pourrait donner), poses (ce que le moteur a posé) ; l'écran : encarts (le titre et la note, ce qu'une DSN donnerait), rangs (une ligne par chose à remplir, rangée sous qui elle vise, qui dit à quoi elle sert et, quand elle ne se remplit pas ici, où elle se remplit et où trouver la valeur ; ce qu'une DSN donnerait ; ce que le moteur a posé, en information), gestes (« Remplir » : les cases des fiches qui se remplissent ici, une écriture par fiche)",
+        rend: "phrase ; l'écran : encarts (le titre et la note, ce qu'une DSN donnerait), rangs (une ligne par chose à remplir, rangée sous qui elle vise, qui dit à quoi elle sert et, quand elle ne se remplit pas ici, où elle se remplit et où trouver la valeur ; ce qu'une DSN donnerait ; ce que le moteur a posé, en information), gestes (« Remplir » : les cases des fiches qui se remplissent ici, une écriture par fiche)",
         refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
@@ -282,6 +283,8 @@ pub(crate) struct ChoixDeLEcheance {
 const CE_MOIS: &str = "Ce mois-ci";
 const RIEN_A_FAIRE: &str = "Rien à faire";
 const L_ANNEE_QUI_VIENT: &str = "L'année qui vient";
+const CHAQUE_MOIS: &str = "Chaque mois";
+const LA_DSN_DE_CHAQUE_MOIS: &str = "Déposer la DSN du mois précédent";
 
 /// Les libelles du geste « C'est fait » d'une echeance que seule la compagnie peut dire faite, et de celui qui le defait.
 const C_EST_FAIT: Affiche = Affiche::new("C'est fait");
@@ -399,8 +402,8 @@ fn pour_demarrer_vu(ctx: &Contexte, (d, pastille_simulee): (declarations::demarr
     // Les listes de la fiche d'un salarie se lisent une fois pour toutes les lignes.
     let listes = std::cell::OnceCell::new();
     let mut manques: Vec<ManqueVu> = d.manques.into_iter().map(|m| ManqueVu::de(ctx, &listes, m)).collect::<socle::echec::R<Vec<_>>>()?;
-    let ecran = ecran_pour_demarrer(&d.titre, &d.note, &mut manques, d.dsn.as_ref(), &poses);
-    Ok(PourDemarrerVu { phrase: socle::phrase!("{}", d.phrase), phrases: d.phrases, manques, dsn: d.dsn, poses, ecran })
+    let ecran = ecran_pour_demarrer(&d.titre, &d.note, &mut manques, d.dsn.as_ref(), &poses)?;
+    Ok(PourDemarrerVu { phrase: socle::phrase!("{}", d.phrase), titre: POUR_DEMARRER, ecran })
 }
 
 /// L'ecran de « Pour démarrer » : son geste est « Remplir » (les cases de fiche).
@@ -410,6 +413,7 @@ type RangPourDemarrer = RangDeLEcran<SansCharge, crate::imprevus::ValeursDeDepar
 /// Les mots de l'ecran de « Pour démarrer ».
 const REMPLIR: Affiche = Affiche::new("Remplir");
 const A_REMPLIR: &str = "à remplir";
+const POUR_DEMARRER: &str = "Pour démarrer";
 const POSE_POUR_VOUS: &str = "Posé pour vous";
 const PAR_UNE_DSN: &str = "Ce qu'une DSN donnerait";
 
@@ -417,7 +421,7 @@ const PAR_UNE_DSN: &str = "Ce qu'une DSN donnerait";
 /// son titre et sa note ; une ligne par chose a remplir, rangee sous qui elle vise (un salarie, un spectacle), qui dit a
 /// quoi elle sert, et, quand elle ne se remplit pas ici, ou elle se remplit et ou trouver la valeur. Les cases des
 /// fiches qui se remplissent ici partent ensemble par « Remplir » (une ecriture par fiche, `GesteDeRoute::corrigeant`). Puis ce qu'une DSN donnerait, et ce que le moteur a pose de lui-meme.
-fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: Option<&declarations::demarrage::ParUneDsn>, poses: &[PoseVue]) -> EcranPourDemarrer {
+fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: Option<&declarations::demarrage::ParUneDsn>, poses: &[PoseVue]) -> R<EcranPourDemarrer> {
     use socle::ecran::EtatDEcran;
     let mut encarts = Vec::new();
     if !manques.is_empty() {
@@ -432,22 +436,22 @@ fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: O
         let ici = m.ici.take();
         let mut dit: Vec<String> = m.pour.iter().cloned().collect();
         if ici.is_none() {
-            dit.push(m.remplir.ou.endroit());
             dit.extend(m.trouver.iter().cloned());
         }
+        let remplir = ici.is_none().then(|| CaseARemplirVue::de(&m.remplir)).transpose()?;
         cases.extend(ici);
-        let rang = RangDeLEcran { pastille: Some(Pastille::de(EtatDEcran::AFaire, A_REMPLIR)), ..RangDeLEcran::dit(m.libelle.clone(), dit) };
+        let rang = RangDeLEcran { remplir, pastille: Some(Pastille::de(EtatDEcran::AFaire, A_REMPLIR)), ..RangDeLEcran::dit(m.libelle.clone(), dit) };
         rangs.push(match &m.qui {
             Some(q) => rang.dans(q),
             None => rang,
         });
     }
     for m in dsn.iter().flat_map(|d| &d.manques) {
-        let dit = m.qui.iter().cloned().chain(std::iter::once(m.endroit())).collect();
-        rangs.push(RangDeLEcran::dit(m.libelle.clone(), dit).dans(PAR_UNE_DSN));
+        let remplir = Some(CaseARemplirVue::de(&m.remplir)?);
+        rangs.push(RangDeLEcran { remplir, ..RangDeLEcran::dit(m.libelle.clone(), m.qui.iter().cloned().collect()) }.dans(PAR_UNE_DSN));
     }
     for p in poses {
-        let rang = RangDeLEcran { pastille: Some(p.pastille.clone()), ..RangDeLEcran::dit(p.pose.libelle.clone(), vec![p.pose.texte.clone(), p.pose.remplir.ou.endroit()]) };
+        let rang = RangDeLEcran { remplir: Some(CaseARemplirVue::de(&p.pose.remplir)?), pastille: Some(p.pastille.clone()), ..RangDeLEcran::dit(p.pose.libelle.clone(), vec![p.pose.texte.clone()]) };
         rangs.push(rang.dans(POSE_POUR_VOUS));
     }
     let gestes = (!cases.is_empty())
@@ -457,7 +461,7 @@ fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: O
         })
         .into_iter()
         .collect();
-    EcranRendu { encarts, gestes, rangs, ..EcranRendu::vide() }
+    Ok(EcranRendu { encarts, gestes, rangs, ..EcranRendu::vide() })
 }
 
 /// `echeance-faite` : coche (`fait`) ou decoche l'echeance `cle`, au nom de la fenetre (`compagnie::INTERFACE`).
@@ -593,9 +597,9 @@ const PARTI_ILLISIBLE: &str = "parti-illisible";
 /// Le titre de ce rappel, avant le nom du salarie.
 const PARTI_ILLISIBLE_TITRE: &str = "Ce qui est parti de l'arrêt ne se lit pas";
 
-/// L'ETAT D'UNE ECHEANCE. « À faire » ne se dit que de ce qui est du ; ce qui ne l'est pas encore (la DSN d'un mois qui
-/// n'est pas fini, une echeance de l'annee dont le premier mois n'est pas venu, une DPAE plus de huit jours avant
-/// l'embauche) est « à venir » (Léandre, ticket #621 : « on peut donner les échéances, par exemple des DSN tous les mois,
+/// L'ETAT D'UNE ECHEANCE. « À faire » ne se dit que de ce qui est du ; ce qui ne l'est pas encore (la DSN d'un mois avant
+/// son premier jour de depot, une echeance de l'annee dont le premier mois n'est pas venu, une DPAE plus de huit jours avant
+/// l'embauche) est « à venir », et ce qui ne peut plus se faire (une DSN passe son dernier jour de depot) « trop tard » (Léandre, ticket #621 : « on peut donner les échéances, par exemple des DSN tous les mois,
 /// mais pas en orange à faire alors que l'on est qu'en janvier »).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -604,14 +608,16 @@ pub(crate) enum EtatEcheance {
     AFaire,
     Fait,
     EnRetard,
+    TropTard,
 }
-use EtatEcheance::{AFaire, AVenir, EnRetard, Fait};
+use EtatEcheance::{AFaire, AVenir, EnRetard, Fait, TropTard};
 
 impl EtatEcheance {
-    /// L'etat que la couleur lit (`socle::ecran::couleur_de_l_etat`) : ce qui est a venir n'est qu'une information.
+    /// L'etat que la couleur lit (`socle::ecran::couleur_de_l_etat`) : ce qui est a venir, ou qui ne peut plus se faire, n'est
+    /// qu'une information.
     fn a_l_ecran(self) -> socle::ecran::EtatDEcran {
         match self {
-            AVenir => socle::ecran::EtatDEcran::Information,
+            AVenir | TropTard => socle::ecran::EtatDEcran::Information,
             AFaire => socle::ecran::EtatDEcran::AFaire,
             Fait => socle::ecran::EtatDEcran::Fait,
             EnRetard => socle::ecran::EtatDEcran::EnRetard,
@@ -624,6 +630,7 @@ impl EtatEcheance {
             EnRetard => "en retard",
             AFaire => "à faire",
             AVenir => "à venir",
+            TropTard => "trop tard",
             Fait => "fait",
         }
     }
@@ -878,7 +885,7 @@ impl Echeance {
 
     /// L'echeance en rang de l'echeancier, disant `dit`.
     fn en_rang(&self, dit: Vec<String>) -> R<RangDEcheance> {
-        Ok(RangDeLEcran { bloc: None, titre: self.titre.clone(), dit, pastille: Some(self.pastille()), etat: None, montre: None, dossiers: Vec::new(), gestes: self.gestes()?, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None })
+        Ok(RangDeLEcran { bloc: None, titre: self.titre.clone(), dit, pastille: Some(self.pastille()), etat: None, montre: None, dossiers: Vec::new(), gestes: self.gestes()?, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None })
     }
 }
 
@@ -1013,7 +1020,8 @@ fn rangees(courant: Mois, tout: Vec<Echeance>) -> R<(Vec<Echeance>, Vec<Echeance
         EnRetard => 0,
         AFaire => 1,
         AVenir => 2,
-        Fait => 3,
+        TropTard => 3,
+        Fait => 4,
     };
     ce_mois.sort_by_cached_key(|e| (ordre(e.etat), e.rang()));
     a_venir.sort_by_key(|e| (e.tombe, e.date));
@@ -1023,7 +1031,7 @@ fn rangees(courant: Mois, tout: Vec<Echeance>) -> R<(Vec<Echeance>, Vec<Echeance
 /// L'ECRAN DE LA BOITE DE L'OUVERTURE, dans cet ordre : les messages de l'editeur qui ne sont pas lus, chacun son « Lu » ;
 /// ce qui est du (`rappels`), chacun ce qu'il demande, son geste et ceux de sa boite ; « Ce mois-ci » : ce qui y tombe
 /// sans qu'un rappel le dise, ou « Rien à faire » (aucun titre quand tout ce qui est du ce mois, un rappel le dit) ;
-/// « L'année qui vient », repliee, mois par mois ; « Pour démarrer » (`pour_demarrer` : il a quelque chose a
+/// « L'année qui vient », repliee : la DSN de chaque mois, dite une fois, puis ce qui est propre a un mois ; « Pour démarrer » (`pour_demarrer` : il a quelque chose a
 /// montrer), en tete quand il demande quelque chose, a la fin quand il ne fait que dire ce que le moteur a pose. CE QUI EST FAIT NE SE RAPPELLE PAS : une echeance faite se tait, sauf celle qui se coche, qui reste pour se
 /// decocher ; faite, elle ne dit plus ni quand ni quoi. UNE CHOSE SE DIT UNE FOIS : celle qu'un rappel dit n'est pas un rang
 /// du mois.
@@ -1052,9 +1060,12 @@ fn ecran_de_l_ouverture(
         rangs.push(RangDeLEcran::dit(RIEN_A_FAIRE.to_string(), Vec::new()).dans(CE_MOIS));
     }
     rangs.extend(du_mois);
-    // L'annee qui vient, mois par mois, dans l'ordre ou ils viennent : ce qui tombe dans chacun (« ✓ » apres une faite).
+    // L'annee qui vient : les DSN, qui reviennent chaque mois, se disent une fois ; puis mois par mois, dans l'ordre ou
+    // ils viennent, ce qui tombe d'autre dans chacun (« ✓ » apres une faite).
+    let (dsn, autres): (Vec<&Echeance>, Vec<&Echeance>) = a_venir.iter().partition(|e| e.quoi == GenreDEcheance::Dsn);
+    let chaque_mois = dsn.iter().any(|e| e.etat != Fait).then(|| crate::ecran::LigneDuDepliant { titre: Some(CHAQUE_MOIS.to_string()), dit: vec![LA_DSN_DE_CHAQUE_MOIS.to_string()] });
     let mut annee: Vec<(Option<Mois>, Vec<String>)> = Vec::new();
-    for e in &a_venir {
+    for e in autres {
         let titre = if e.etat == Fait { format!("{} ✓", e.titre) } else { e.titre.clone() };
         match annee.iter_mut().find(|(m, _)| *m == e.tombe) {
             Some((_, t)) => t.push(titre),
@@ -1062,8 +1073,12 @@ fn ecran_de_l_ouverture(
         }
     }
     annee.sort_by_key(|(m, _)| *m);
-    let replis = (!annee.is_empty())
-        .then(|| crate::ecran::Depliant::de(L_ANNEE_QUI_VIENT.to_string(), annee.into_iter().map(|(m, dit)| crate::ecran::LigneDuDepliant { titre: m.map(|m| m.libelle(Graphie::Accentuee)), dit }).collect()))
+    let lignes: Vec<crate::ecran::LigneDuDepliant> = chaque_mois
+        .into_iter()
+        .chain(annee.into_iter().map(|(m, dit)| crate::ecran::LigneDuDepliant { titre: m.map(|m| m.libelle(Graphie::Accentuee)), dit }))
+        .collect();
+    let replis = (!lignes.is_empty())
+        .then(|| crate::ecran::Depliant::de(L_ANNEE_QUI_VIENT.to_string(), lignes))
         .into_iter()
         .collect();
     let dessous = pour_demarrer.into_iter().collect();
@@ -1153,21 +1168,22 @@ fn premier_mois(ctx: &Contexte) -> R<Option<Mois>> {
     etat_dsn::premier_mois_du(ctx)
 }
 
-/// La DSN d'un mois que les rappels ne reclament pas : faite, ou a venir. LA DSN D'UN MOIS SE FAIT UNE FOIS LE MOIS FINI :
-/// elle declare les paies du mois et part le 5 ou le 15 du mois suivant (R. 243-6 CSS, `echeance_dsn`) ; tant que le mois
-/// court ou n'est pas venu, elle est a venir.
+/// La DSN d'un mois que les rappels ne reclament pas : faite, ou la ou en est sa fenetre de depot
+/// (`Echeance::fenetre`) : a venir, a faire, en retard, trop tard.
 fn dsn_a_venir(st: &Etat, mois: Mois, modele: &ModeleDsn) -> R<Echeance> {
+    use declarations::echeance_dsn::FenetreDeDepot;
     let echeance = declarations::echeance_dsn::de_la_compagnie(st.ctx, mois)?;
     let titre = formater(&modele.titre, &[("de_mois", socle::texte::de(&mois.libelle(Graphie::Accentuee)))])?;
     let mut e = Echeance::nouveau(GenreDEcheance::Dsn, CleDEcheance::Dsn(mois), titre, String::new(), Some(mois.suivant()));
     e.etat = if !etat_dsn::due(st.ctx, mois, None)? {
         Fait
-    } else if st.aujourdhui.mois_civil() <= mois {
-        AVenir
-    } else if echeance.passee_au(&st.aujourdhui) {
-        EnRetard
     } else {
-        AFaire
+        match echeance.fenetre(&st.aujourdhui)? {
+            FenetreDeDepot::PasEncore => AVenir,
+            FenetreDeDepot::Ouverte => AFaire,
+            FenetreDeDepot::EnRetard => EnRetard,
+            FenetreDeDepot::Fermee => TropTard,
+        }
     };
     e.due = false;
     e.mois = Some(mois);
@@ -1271,15 +1287,16 @@ fn annuelle(st: &Etat, e: &Annuelle, annee: Annee, faites: &Cochees, premier: Op
     if *cle == CLOTURE {
         x.annee = Some(precedente);
         x.cle = CleDEcheance::de_l_annee(&CLOTURE, precedente);
-        // LA CLOTURE VIENT APRES LA DSN DE DECEMBRE : tant qu'elle n'est pas partie, c'est son rappel qui parle, et la
-        // cloture est a venir.
+        // LA CLOTURE VIENT APRES LA DSN DE DECEMBRE : tant qu'elle se depose encore, c'est son rappel qui parle, et la
+        // cloture est a venir. Partie, ou trop tard pour la deposer : l'annee se fige.
         x.quand_dit = format!("après la DSN de décembre, due {}", dsn_decembre.phrase());
-        let partie = etat_dsn::du_mois(ctx, decembre, None)?;
-        x.due = x.due && (partie.partie() || partie.refusee());
+        let partie = etat_dsn::du_mois(ctx, decembre, None)?.partie();
+        x.due = x.due && (partie || etat_dsn::trop_tard(ctx, decembre)?);
         x.etat = if x.etat != Fait && !x.due { AVenir } else { x.etat };
         if x.due {
             x.titre = format!("Clôturer l'exercice {}", precedente);
-            x.question = format!("La DSN de décembre est passée. Figer l'année {} ?", precedente);
+            let dsn = if partie { "est passée" } else { "ne se dépose plus" };
+            x.question = format!("La DSN de décembre {}. Figer l'année {} ?", dsn, precedente);
         }
     }
     Ok(Some(x))
@@ -1383,7 +1400,7 @@ fn cochees(ctx: &Contexte) -> socle::echec::R<Cochees> {
     if !p.exists() {
         return Ok(Cochees { quoi: QUOI_COCHEES.to_string(), fait: BTreeMap::new() });
     }
-    socle::forme::lire_fichier(&p, "Les échéances cochées de la compagnie ne se lisent pas.").map_err(|m| m.reclasser(Classe::Illisible))
+    disque::forme::lire_fichier(&p, "Les échéances cochées de la compagnie ne se lisent pas.").map_err(|m| m.reclasser(Classe::Illisible))
 }
 
 /// Coche (ou decoche) une echeance que seule la compagnie peut dire faite : « quoi:AAAA », `quoi` une echeance annuelle
@@ -1410,7 +1427,7 @@ fn marquer_echeance(ctx: &Contexte, cle: &CleDEcheance, fait: bool, qui: &str) -
     if let Some(parent) = p.parent() {
         crate::fiches::creer_dossier(parent)?;
     }
-    socle::ecriture::ecrire_json(&p, &c, 2).map_err(|e| e.reclasser(Classe::Disque))
+    disque::ecriture::ecrire_json(&p, &c, 2).map_err(|e| e.reclasser(Classe::Disque))
 }
 
 /// `{nom}` remplace, `{{` et `}}` s'ecrivent `{` et `}`.
@@ -1478,7 +1495,8 @@ fn derniere_dsn_passee(st: &Etat) -> R<Option<Mois>> {
 /// Les mois dont la DSN manque -- ou a ete refusee --, du plus ancien au plus
 /// recent : depuis le mois qui suit la derniere DSN passee jusqu'au mois d'avant
 /// aujourd'hui. Sans aucune DSN au journal : le seul mois d'avant -- on ne va pas
-/// reclamer cinq ans d'histoire a une compagnie qui commence.
+/// reclamer cinq ans d'histoire a une compagnie qui commence. Une DSN qui ne se depose plus ne se reclame pas
+/// (`etat_dsn::trop_tard`).
 fn mois_a_declarer(st: &Etat) -> R<Vec<Mois>> {
     let dernier = st.aujourdhui.mois_civil().precedent();
     let depuis = derniere_dsn_passee(st)?;
@@ -1491,7 +1509,7 @@ fn mois_a_declarer(st: &Etat) -> R<Vec<Mois>> {
     }
     let mut out = Vec::new();
     for m in premier.jusqu_a(dernier) {
-        if etat_dsn::due(st.ctx, m, None)? {
+        if etat_dsn::due(st.ctx, m, None)? && !etat_dsn::trop_tard(st.ctx, m)? {
             out.push(m);
         }
     }
@@ -1821,11 +1839,10 @@ fn rappels_dpae(st: &Etat) -> R<Vec<Echeance>> {
     Ok(out)
 }
 
-/// QUAND PART LA DPAE D'UNE EMBAUCHE DU `jour` : la date, l'etat et la phrase de son rappel. Elle part « AU PLUS TOT DANS LES
-/// HUIT JOURS PRECEDANT LA DATE PREVISIBLE DE L'EMBAUCHE » (code du travail R1221-4,
-/// `atelier/reference/sources/code-du-travail/xml/R1221-4.xml`) : avant, elle est a venir.
+/// QUAND PART LA DPAE D'UNE EMBAUCHE DU `jour` : la date, l'etat et la phrase de son rappel. Avant son premier jour
+/// (`droit::echeances::dpae_au_plus_tot`), elle est a venir.
 fn quand_part_la_dpae(r: &mut Echeance, jour: &Jour, aujourdhui: &Jour) -> R<()> {
-    let au_plus_tot = jour.avant(socle::date::Duree::jours(8))?;
+    let au_plus_tot = droit::echeances::dpae_au_plus_tot(jour)?;
     r.le(jour);
     r.quand_dit = format!("avant la première heure de travail, le {}", jour.jj_mm_aaaa());
     (r.etat, r.detail) = if jour < aujourdhui {
@@ -1854,7 +1871,7 @@ fn acces_proposes(ctx: &Contexte) -> socle::echec::R<(Vec<Manque>, Option<(Pose,
         Branchement::Message(_) => ("Dans la démo, rien ne part de cette compagnie : ses mots de passe et ses comptes ne se demandent pas.", "démo"),
     };
     if !mots.is_empty() {
-        let sans_objet = Pose { cle: "acces".into(), libelle: "Les accès aux organismes".into(), texte: texte.into(), remplir: CaseARemplir::page(OuRemplir::Coffre) };
+        let sans_objet = Pose { cle: "acces".into(), libelle: "Les accès aux organismes".into(), texte: texte.into(), remplir: CaseARemplir::page(droit::page::PageDeLaConfiguration::MotsDePasse) };
         return Ok((Vec::new(), Some((sans_objet, Pastille::de(socle::ecran::EtatDEcran::Information, mots)))));
     }
     let etat = super::coffre::coffre_etat_de_la_fiche(&ctx.racine, &ctx.entreprise)?;
@@ -1876,39 +1893,27 @@ fn acces_proposes(ctx: &Contexte) -> socle::echec::R<(Vec<Manque>, Option<(Pose,
 /// UN ACCES PROPOSE, une ligne de « Pour demarrer » (`declarations::demarrage::route`, qui y ajoute sa phrase) : ce qu'il
 /// permet (`utile`), ce qui se fait sans lui (`sinon`), ou il se pose (l'onglet du coffre, aucune case).
 fn acces_propose(cle: String, libelle: String, utile: String, sinon: &str) -> Manque {
-    Manque::utile(cle, libelle, utile, sinon, CaseARemplir::page(OuRemplir::Coffre), String::new())
+    Manque::utile(cle, libelle, utile, sinon, CaseARemplir::page(droit::page::PageDeLaConfiguration::MotsDePasse), String::new())
 }
 
 /// Une pose de « Pour demarrer » et sa pastille.
-#[derive(Debug, Serialize)]
 struct PoseVue {
-    #[serde(flatten)]
     pose: Pose,
     pastille: Pastille,
 }
 
-/// UNE LIGNE DE « POUR DEMARRER ».
-///
-/// La ligne ne porte que ce que la page en montre : son libelle, l'endroit de sa case et son lien (`remplir`), le
-/// salarie ou le spectacle sous lequel elle se range (`qui`), ce qu'elle sert (`pour`), la valeur que le moteur
-/// propose, et ou trouver la valeur (`trouver`) quand elle mene a sa place : une case rendue le dit dans son aide.
-#[derive(Debug, Serialize)]
+/// UNE LIGNE DE « POUR DEMARRER », ce que l'ecran en montre : son libelle, l'endroit de sa case (`remplir`), le salarie
+/// ou le spectacle sous lequel elle se range (`qui`), ce qu'elle sert (`pour`), et ou trouver la valeur (`trouver`)
+/// quand elle mene a sa place : une case rendue le dit dans son aide.
 struct ManqueVu {
     libelle: String,
-    #[serde(flatten, serialize_with = "declarations::demarrage::remplir_ecrite")]
     remplir: CaseARemplir,
-    #[serde(skip_serializing_if = "Option::is_none")]
     qui: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pour: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    propose: Option<declarations::demarrage::ValeurProposee>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     trouver: Option<String>,
     /// LA CASE A REMPLIR ICI D'UNE LIGNE QUI NOMME UN SPECTACLE OU UN SALARIE, OU UNE CASE DE L'ENTREPRISE, et ce qui
     /// l'enregistre (`redire::CaseDUneFiche` : `case`, `enregistrer`) : sa valeur est celle que le moteur propose
-    /// (`propose`), sinon celle de la fiche ; une ecriture par fiche.
-    #[serde(skip)]
+    /// (`Manque::propose`), sinon celle de la fiche ; une ecriture par fiche.
     ici: Option<crate::redire::CaseDUneFiche>,
 }
 
@@ -1945,14 +1950,7 @@ impl ManqueVu {
                 OuRemplir::Spectacle { .. }
                 | OuRemplir::Salarie { .. }
                 | OuRemplir::Entreprise
-                | OuRemplir::Metiers
-                | OuRemplir::Organismes
-                | OuRemplir::ModelesContrat
-                | OuRemplir::Rubriques
-                | OuRemplir::Identite
-                | OuRemplir::Coffre
-                | OuRemplir::Import
-                | OuRemplir::PlanComptable,
+                | OuRemplir::Page(_),
                 _,
             ) => None,
         };
@@ -1961,29 +1959,23 @@ impl ManqueVu {
             _ => None,
         };
         Ok(ManqueVu {
-            trouver: ici.is_none().then_some(manque.trouver),
+            trouver: ici.is_none().then_some(manque.trouver).filter(|t| !t.is_empty()),
             libelle: manque.libelle,
             remplir: manque.remplir,
             qui: manque.qui,
             pour: manque.pour,
-            propose: manque.propose,
             ici,
         })
     }
 }
 
-/// `pour-demarrer` (`declarations::demarrage::PourDemarrer`), chaque ligne avec ses gestes, chaque pose avec sa
-/// pastille.
+/// `pour-demarrer` (`declarations::demarrage::PourDemarrer`) : sa phrase, et son ecran, ou chaque chose se dit une fois.
 #[derive(Debug, Serialize)]
 struct PourDemarrerVu {
     phrase: Phrase,
-    phrases: Vec<String>,
-    manques: Vec<ManqueVu>,
-    /// Ce qu'une DSN pourrait donner, quand l'import n'en a repris aucune (`declarations::demarrage::ParUneDsn`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    dsn: Option<declarations::demarrage::ParUneDsn>,
-    poses: Vec<PoseVue>,
-    /// Ce que l'ecran en montre (`ecran_pour_demarrer`).
+    /// Son nom, que dit le retour d'ou l'on vient (`poserLeRetour`, `js/rappels.js`).
+    titre: &'static str,
+    /// Ce qu'il y a a remplir et ce qui est pose (`ecran_pour_demarrer`).
     #[serde(flatten)]
     ecran: EcranPourDemarrer,
 }

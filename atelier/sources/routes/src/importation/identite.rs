@@ -50,7 +50,7 @@ fn fichier(racine: &Path) -> PathBuf {
 
 /// Ecrit les reponses gardees.
 fn garder(racine: &Path, autres: &[PasLaMemePersonne]) -> R<()> {
-    socle::ecriture::ecrire_json(&fichier(racine), &ReponsesDIdentite { quoi: QUOI.to_string(), autres: autres.to_vec() }, 0)
+    disque::ecriture::ecrire_json(&fichier(racine), &ReponsesDIdentite { quoi: QUOI.to_string(), autres: autres.to_vec() }, 0)
 }
 
 /// UNE REPONSE « CE N'EST PAS LA MEME PERSONNE », gardee : l'individu que les DSN declarent sous le NIR `nir` n'est pas
@@ -66,10 +66,10 @@ pub(crate) struct PasLaMemePersonne {
 /// Les reponses « une autre personne » ; aucune tant que le fichier n'existe pas. Un fichier qui ne se lit pas se refuse.
 fn pas_la_meme(racine: &Path) -> R<Vec<PasLaMemePersonne>> {
     let p = fichier(racine);
-    if !socle::fichiers::existe_lu(&p)? {
+    if !disque::fichiers::existe_lu(&p)? {
         return Ok(Vec::new());
     }
-    let lues: ReponsesDIdentite = socle::forme::lire_fichier(&p, socle::du_logiciel!("Les réponses aux questions d'identité de l'import ne se lisent pas."))?;
+    let lues: ReponsesDIdentite = disque::forme::lire_fichier(&p, socle::du_logiciel!("Les réponses aux questions d'identité de l'import ne se lisent pas."))?;
     Ok(lues.autres)
 }
 
@@ -155,7 +155,7 @@ pub(crate) fn en_attente(ctx: &Contexte) -> R<IdentitesEnAttente> {
         return Ok(aucune);
     }
     let dossier = import::mois::dossier_des_bulletins(&ctx.racine);
-    if !socle::fichiers::existe_lu(&dossier)? {
+    if !disque::fichiers::existe_lu(&dossier)? {
         return Ok(aucune);
     }
     // Seule la DSN reprise qui ne se relit plus est un manque ; nos reponses gardees qui ne se lisent pas sont une panne.
@@ -191,7 +191,7 @@ pub(crate) struct IdentitesEnAttente {
 /// sous `historique/bulletins/`) ou une DSN de la boite de l'import (`import/`) ?
 fn declare_et_ressemble(ctx: &Contexte, nir: &Nir, fiche: &ChampsSalarie) -> R<bool> {
     for dossier in [import::mois::dossier_des_bulletins(&ctx.racine), ctx.racine.join(import::BOITE_AUX_LETTRES)] {
-        if !socle::fichiers::existe_lu(&dossier)? {
+        if !disque::fichiers::existe_lu(&dossier)? {
             continue;
         }
         let lecture = import::dsn_aem::lire_dsn(&dossier)?;

@@ -199,7 +199,7 @@ pub fn identifiants(declarant: &crate::transport::Identite, arobase: bool) -> R<
     let manquants = declarant.manquants();
     if !manquants.is_empty() {
         soucis.push(format!(
-            "Le compte des DPAE est incomplet (il manque : {}). Il se saisit dans Configuration › Mots de passe, ligne Urssaf (DPAE) : le nom et le prénom du compte ouvert sur urssaf.fr pour la DPAE.",
+            concat!("Le compte des DPAE est incomplet (il manque : {}). Il se saisit dans ", droit::page!(MotsDePasse), ", ligne Urssaf (DPAE) : le nom et le prénom du compte ouvert sur urssaf.fr pour la DPAE."),
             manquants.join(", ")
         ));
     }

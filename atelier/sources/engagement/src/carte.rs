@@ -178,6 +178,12 @@ pub enum FaitQuiOuvre {
     /// Un contrat paye au mois a temps partiel (modalite 20 de S21.G00.40.014) : ses heures complementaires (L. 3123-20) et
     /// la repartition de ses horaires (L. 3123-6, 1°).
     TempsPartiel,
+    /// Le contrat paye au mois change en cours de ce mois (`conges::a_temps_plein_avant_le_changement`) : ses heures en plus
+    /// d'avant le changement se disent a part, elles ne se paient ni ne cotisent pareil.
+    ChangeCeMois,
+    /// Ce contrat etait a temps plein avant le changement, sous une convention qui laisse la loi decompter ses heures
+    /// supplementaires par semaine (`HeuresDecompteesParSemaine`).
+    ChangeCeMoisParSemaine,
     /// La convention du contrat range ses techniciens par niveau (`droit::minima::Convention::niveaux_de_la_grille`), et le
     /// catalogue ne sait pas sans hesiter celui du metier de la carte (`droit::emplois::Metier::niveau_a_dire`), et la
     /// prime d'anciennete ou le statut DSN le lisent sur la carte (`crate::minima::niveaux_a_dire`).
@@ -401,7 +407,7 @@ nature! {
         }
         facultatif {
             fin: Jour = Fin si TOUJOURS => Imprevu,
-            numero: crate::numeros::NumeroContrat = Numero si TOUJOURS => Avance,
+            numero: crate::numeros::NumeroContrat = Numero si Ouverture::Si(F::NumeroADire) => Base,
             etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
             niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
@@ -421,6 +427,8 @@ nature! {
             heures_supplementaires: Heures = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
             heures_supplementaires_a_50: Heures = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
             heures_complementaires: Heures = HeuresComplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPartiel) => Avance,
+            heures_en_plus_avant: Heures = HeuresEnPlusAvant ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMois) => Avance,
+            heures_en_plus_avant_a_50: Heures = HeuresEnPlusAvantA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMoisParSemaine) => Avance,
             indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::FinCeMois) => Imprevu,
             faute_grave: bool = FauteGrave si Ouverture::Si(F::FinCeMois) => Imprevu,
             motif_rupture: MotifDeRupture = MotifRupture si Ouverture::Si(F::FinCeMois) => Imprevu,
@@ -460,7 +468,7 @@ nature! {
             quotite_contrat: Heures = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
         }
         facultatif {
-            numero: crate::numeros::NumeroContrat = Numero si TOUJOURS => Avance,
+            numero: crate::numeros::NumeroContrat = Numero si Ouverture::Si(F::NumeroADire) => Base,
             etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
             niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
@@ -480,6 +488,8 @@ nature! {
             heures_supplementaires: Heures = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
             heures_supplementaires_a_50: Heures = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
             heures_complementaires: Heures = HeuresComplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPartiel) => Avance,
+            heures_en_plus_avant: Heures = HeuresEnPlusAvant ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMois) => Avance,
+            heures_en_plus_avant_a_50: Heures = HeuresEnPlusAvantA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMoisParSemaine) => Avance,
             indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::FinCeMois) => Imprevu,
             faute_grave: bool = FauteGrave si Ouverture::Si(F::FinCeMois) => Imprevu,
             motif_rupture: MotifDeRupture = MotifRupture si Ouverture::Si(F::FinCeMois) => Imprevu,
@@ -516,7 +526,7 @@ nature! {
             quotite_contrat: Heures = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
         }
         facultatif {
-            numero: crate::numeros::NumeroContrat = Numero si TOUJOURS => Avance,
+            numero: crate::numeros::NumeroContrat = Numero si Ouverture::Si(F::NumeroADire) => Base,
             etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
             niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
@@ -532,6 +542,8 @@ nature! {
             heures_supplementaires: Heures = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
             heures_supplementaires_a_50: Heures = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
             heures_complementaires: Heures = HeuresComplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPartiel) => Avance,
+            heures_en_plus_avant: Heures = HeuresEnPlusAvant ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMois) => Avance,
+            heures_en_plus_avant_a_50: Heures = HeuresEnPlusAvantA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMoisParSemaine) => Avance,
             indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::FinCeMois) => Imprevu,
             faute_grave: bool = FauteGrave si Ouverture::Si(F::FinCeMois) => Imprevu,
             motif_rupture: MotifDeRupture = MotifRupture si Ouverture::Si(F::FinCeMois) => Imprevu,
@@ -563,7 +575,7 @@ nature! {
         }
         facultatif {
             bac_pro: bool = BacPro si TOUJOURS => Base,
-            numero: crate::numeros::NumeroContrat = Numero si TOUJOURS => Avance,
+            numero: crate::numeros::NumeroContrat = Numero si Ouverture::Si(F::NumeroADire) => Base,
             etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
             niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
@@ -579,6 +591,8 @@ nature! {
             heures_supplementaires: Heures = HeuresSupplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPlein) => Avance,
             heures_supplementaires_a_50: Heures = HeuresSupplementairesA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::HeuresDecompteesParSemaine) => Avance,
             heures_complementaires: Heures = HeuresComplementaires ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::TempsPartiel) => Avance,
+            heures_en_plus_avant: Heures = HeuresEnPlusAvant ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMois) => Avance,
+            heures_en_plus_avant_a_50: Heures = HeuresEnPlusAvantA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMoisParSemaine) => Avance,
             indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::FinCeMois) => Imprevu,
             faute_grave: bool = FauteGrave si Ouverture::Si(F::FinCeMois) => Imprevu,
             motif_rupture: MotifDeRupture = MotifRupture si Ouverture::Si(F::FinCeMois) => Imprevu,
@@ -609,7 +623,7 @@ nature! {
         }
         facultatif {
             heures_de_presence: Heures = HeuresDePresence ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
-            numero: crate::numeros::NumeroContrat = Numero si TOUJOURS => Avance,
+            numero: crate::numeros::NumeroContrat = Numero si Ouverture::Si(F::NumeroADire) => Base,
             etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
             niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
@@ -1192,6 +1206,8 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::HeuresSupplementaires
             | Champ::HeuresSupplementairesA50
             | Champ::HeuresComplementaires
+            | Champ::HeuresEnPlusAvant
+            | Champ::HeuresEnPlusAvantA50
             | Champ::IndemniteLicenciement
             | Champ::FauteGrave
             | Champ::MotifRupture
@@ -1768,6 +1784,8 @@ changements! {
     HeuresSupplementaires(Heures) = "heures_supplementaires" => heures_supplementaires,
     HeuresSupplementairesA50(Heures) = "heures_supplementaires_a_50" => heures_supplementaires_a_50,
     HeuresComplementaires(Heures) ="heures_complementaires" => heures_complementaires,
+    HeuresEnPlusAvant(Heures) = "heures_en_plus_avant" => heures_en_plus_avant,
+    HeuresEnPlusAvantA50(Heures) = "heures_en_plus_avant_a_50" => heures_en_plus_avant_a_50,
     IndemniteLicenciement(Montant) = "indemnite_licenciement" => indemnite_licenciement,
     FauteGrave(bool) = "faute_grave" => faute_grave,
     MotifRupture(MotifDeRupture) = "motif_rupture" => motif_rupture,
@@ -1950,7 +1968,7 @@ impl Changements {
             };
             if let Changement::Metier(Some(m)) = &ch {
                 if avant.metier.as_ref() != Some(m) && !metiers.contient(m)? {
-                    return Err(droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::Metiers).refus(
+                    return Err(droit::fiche::CaseARemplir::page(droit::page::PageDeLaConfiguration::Metiers).refus(
                         socle::echec::Classe::Refuse,
                         format!("{} : le métier {} n'est pas dans les métiers de la compagnie : ajoutez-le d'abord. Rien n'est écrit.", q, m),
                     ));
@@ -2268,6 +2286,8 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::HeuresSupplementaires => "Heures supplémentaires",
         Champ::HeuresSupplementairesA50 => "Dont à 50 %",
         Champ::HeuresComplementaires => "Heures complémentaires",
+        Champ::HeuresEnPlusAvant => "Heures en plus d'avant le changement",
+        Champ::HeuresEnPlusAvantA50 => "Dont à 50 %",
         Champ::IndemniteLicenciement => "Indemnité de licenciement",
         Champ::FauteGrave => "Faute grave",
         Champ::MotifRupture => "Motif de la fin",

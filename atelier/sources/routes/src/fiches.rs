@@ -30,7 +30,7 @@ use socle::date::Jour;
 use socle::mois::Annee;
 use socle::echec::{erreur, Classe, Echec, R};
 use socle::grandeurs::{Effectif, Montant};
-use socle::ecriture::ecrire_json;
+use disque::ecriture::ecrire_json;
 use socle::paris::{InstantOuJour, Moment};
 use socle::html::html_echapper;
 use socle::texte::{capitaliser, strip};
@@ -73,7 +73,7 @@ const CHARGE_ACTIVER: ChargeDuType = ChargeDuType {
         ChampDuType::du_type::<_, bool>("actif", dit("Active", "vrai : réactiver ; faux : archiver")),
     ],
 };
-const LIE: Refus = Refus { classe: Classe::Refuse, corriger: "un salarié qu'un engagement, un imprévu, une pièce partie ou un contrat déposé lie ne se supprime pas : l'archiver, dans Configuration › Salariés ; rien n'est supprimé" };
+const LIE: Refus = Refus { classe: Classe::Refuse, corriger: concat!("un salarié qu'un engagement, un imprévu, une pièce partie ou un contrat déposé lie ne se supprime pas : l'archiver, dans ", droit::page!(Salaries), " ; rien n'est supprimé") };
 pub(crate) const REFUSEE: Refus = Refus { classe: Classe::FicheRefusee, corriger: "les cases que les anomalies nomment ; forcer passe outre une erreur de forme seulement" };
 const PREUVE: Refus = Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est envoyé" };
 const BOITE: Refus = Refus { classe: Classe::BoiteAbsente, corriger: "poser la boîte courriel (Configuration, Mots de passe)" };
@@ -614,7 +614,7 @@ pub(crate) fn creer_dossier(d: &Path) -> R<()> {
     std::fs::create_dir_all(d).map_err(|e| socle::echec::du_disque(&d, &e).reclasser(Classe::Disque))
 }
 
-/// Une forme ecrite dans le fichier `chemin` (`socle::ecriture::ecrire_json`).
+/// Une forme ecrite dans le fichier `chemin` (`disque::ecriture::ecrire_json`).
 pub(crate) fn ecrire<T: serde::Serialize + ?Sized>(chemin: &Path, v: &T) -> R<()> {
     ecrire_json(chemin, v, 2).map_err(|e| e.reclasser(Classe::Disque))
 }
@@ -748,7 +748,7 @@ fn ce_qui_lie(ctx: &Contexte, cle: &IdSalarie, lignes: &[journal::Ligne]) -> R<O
         return Ok(Some("une pièce partie le lie (DPAE, DSN, contrat, bulletin ou dossier)"));
     }
     let dossier = crate::gestes::signature::dossier_du_salarie(&ctx.racine, cle);
-    if socle::fichiers::entrees(&dossier)?.is_some_and(|v| !v.is_empty()) {
+    if disque::fichiers::entrees(&dossier)?.is_some_and(|v| !v.is_empty()) {
         return Ok(Some("un contrat déposé dans son dossier le lie"));
     }
     Ok(None)
@@ -788,7 +788,7 @@ fn supprimer_salarie(ctx: &Contexte, c: ChargeSupprimerSalarie) -> R<SalarieSupp
     };
     let lignes = journal::lu(&ctx.racine)?.lignes;
     if let Some(lien) = ce_qui_lie(ctx, &c.cle, &lignes)? {
-        return Err(refus(format!("{} ne se supprime pas : {}. L'archiver plutôt, dans Configuration › Salariés : ce qui est fait pour lui se garde.", qui, lien)));
+        return Err(refus(format!(concat!("{} ne se supprime pas : {}. L'archiver plutôt, dans ", droit::page!(Salaries), " : ce qui est fait pour lui se garde."), qui, lien)));
     }
     let demandes = demandes_du_salarie(&lignes, &fiche);
     let mut contenu = lire_fichier::<FicheSalarieDatee>(ctx)?;
@@ -889,7 +889,7 @@ fn oublier_demande(ctx: &Contexte, c: ChargeOublier) -> R<DemandeOubliee> {
             None => return Err(refus(format!("Aucune demande de fiche n'a été envoyée à {}.", adresse))),
             Some(r) if r.abandon => socle::phrase!("Plus rien n'attend de {} : la demande a déjà été abandonnée.", adresse),
             Some(r) => socle::phrase!(
-                "Plus rien n'attend de {} : sa réponse est arrivée le {} ; sa fiche est dans Configuration › Salariés.",
+                concat!("Plus rien n'attend de {} : sa réponse est arrivée le {} ; sa fiche est dans ", droit::page!(Salaries), "."),
                 adresse,
                 r.quand.jour_de_paris().jj_mm_aaaa()
             ),
@@ -1145,7 +1145,7 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
     let mois = dernier.annee().decembre();
     let jour = mois.jour_exige(1)?;
     let racine = crate::bulletin::dossier_apercu();
-    let gabarit: GabaritDeLExemple = socle::forme::lire_fichier(&racine.join("exemple-deduction.json"), "L'exemple de la déduction forfaitaire ne se lit pas.")?;
+    let gabarit: GabaritDeLExemple = disque::forme::lire_fichier(&racine.join("exemple-deduction.json"), "L'exemple de la déduction forfaitaire ne se lit pas.")?;
     let mut engagements = gabarit.engagements;
     for carte in engagements.iter_mut() {
         carte.debut = Some(jour);
@@ -1263,7 +1263,7 @@ pub(crate) fn demander_fiche(ctx: &Contexte, adresse: &droit::fiche::Courriel, p
     let questions = questions_pour(ctx, &fiche)?;
     if questions.is_empty() {
         return Err(refus(format!(
-            "La fiche de {} a déjà tout ce que la personne peut dire : rien à lui demander. Pour la relire ou la corriger, ouvre-la dans Configuration › Salariés.",
+            concat!("La fiche de {} a déjà tout ce que la personne peut dire : rien à lui demander. Pour la relire ou la corriger, ouvre-la dans ", droit::page!(Salaries), "."),
             adresse
         )));
     }

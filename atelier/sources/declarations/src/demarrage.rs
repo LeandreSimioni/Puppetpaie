@@ -39,7 +39,7 @@ pub fn remplir_ecrite<S: serde::Serializer>(c: &CaseARemplir, s: S) -> Result<S:
         OuRemplir::Spectacle { cle, .. } => (None, Some(cle)),
         _ => (None, None),
     };
-    Ecrite { ou: c.ou.endroit(), onglet: c.ou.onglet(), champ: c.case, salarie, spectacle }.serialize(s)
+    Ecrite { ou: c.ou.endroit(), onglet: c.ou.page().onglet(), champ: c.case, salarie, spectacle }.serialize(s)
 }
 
 /// UNE LIGNE DE « POUR DEMARRER » : la case a remplir (`remplir` : ou elle vit, et la racine de son chemin, aucune pour ce
@@ -47,7 +47,7 @@ pub fn remplir_ecrite<S: serde::Serializer>(c: &CaseARemplir, s: S) -> Result<S:
 /// compagnie trouve la valeur (`trouver`). Elle dit ce qu'elle bloque (`bloque`), ou, quand rien ne se refuse sans elle,
 /// ce qu'elle sert (`utile`) et ce qui se passe sinon (`sinon`). Celle d'un salarie ou d'un spectacle dit aussi qui
 /// (`qui`), sous le nom duquel elle se range ; une structure dit ses cases (`cases`) ; une valeur que le moteur propose
-/// se dit (`propose`). `route` y ajoute sa phrase entiere (`phrase`) et ce qu'elle sert (`pour`).
+/// se dit (`propose`). `route` y ajoute ce qu'elle sert (`pour`).
 #[derive(Debug, Clone, Serialize)]
 pub struct Manque {
     pub cle: String,
@@ -74,8 +74,6 @@ pub struct Manque {
     /// (`routes::rappels::ManqueVu`).
     #[serde(skip)]
     pub depart: Option<droit::fiche::ValeurDeCase>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub phrase: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pour: Option<String>,
     /// La piece qui la porterait (une DSN deposee, que l'import reprend, ou aucune : elle se saisit), jugee par `manques`
@@ -113,7 +111,6 @@ impl Manque {
             qui: None,
             propose: None,
             depart: None,
-            phrase: None,
             pour: None,
             piece: None,
         }
@@ -166,7 +163,7 @@ const AJOUTEZ_UNE_DSN: &str =
     "Il nous manque encore quelques informations : une DSN déposée pourrait les donner. Ajoutez-en une au dossier de l'import, puis relancez l'import.";
 
 /// CE QU'UNE DSN POURRAIT DONNER, quand l'import n'en a repris aucune : la phrase, et chaque ligne qu'elle remplirait.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub struct ParUneDsn {
     pub phrase: String,
     pub manques: Vec<Manque>,
@@ -174,25 +171,22 @@ pub struct ParUneDsn {
 
 /// CE QUE LE MOTEUR A POSE DE LUI-MEME (`poses`), ou ce qui se dit en information a la place d'une ligne : son libelle,
 /// d'ou il vient (`texte`), ou il se change.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub struct Pose {
     pub cle: String,
     pub libelle: String,
     pub texte: String,
-    #[serde(flatten, serialize_with = "remplir_ecrite")]
     pub remplir: CaseARemplir,
 }
 
-/// `pour-demarrer` : sa phrase, chaque ligne et chaque pose en phrase entiere (`phrases`), son titre et sa note, les
+/// `pour-demarrer` : sa phrase, son titre et sa note, les
 /// lignes a saisir (`manques`), ce qu'une DSN pourrait donner (`dsn`, `route`), et ce que le moteur a pose (`poses`).
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub struct PourDemarrer {
     pub phrase: String,
-    pub phrases: Vec<String>,
     pub titre: String,
     pub note: String,
     pub manques: Vec<Manque>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub dsn: Option<ParUneDsn>,
     pub poses: Vec<Pose>,
 }
@@ -297,14 +291,7 @@ fn ligne(m: crate::champs::Manquant, piece: PieceQuiLaPorte, ou: OuRemplir) -> M
         OuRemplir::Salarie { cle, nom } => (format!("{}.{}", m.ecran, cle), Some(nom.clone())),
         OuRemplir::Spectacle { cle, nom } => (format!("{}.{}", m.ecran, cle), Some(nom.clone())),
         OuRemplir::Entreprise
-        | OuRemplir::Metiers
-        | OuRemplir::Organismes
-        | OuRemplir::ModelesContrat
-        | OuRemplir::Rubriques
-        | OuRemplir::Identite
-        | OuRemplir::Coffre
-        | OuRemplir::Import
-        | OuRemplir::PlanComptable => (m.ecran.to_string(), None),
+        | OuRemplir::Page(_) => (m.ecran.to_string(), None),
     };
     Manque {
         cle,
@@ -319,7 +306,6 @@ fn ligne(m: crate::champs::Manquant, piece: PieceQuiLaPorte, ou: OuRemplir) -> M
         qui,
         propose: None,
         depart: None,
-        phrase: None,
         pour: None,
         piece: Some(piece),
     }
@@ -447,7 +433,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
         Err(e) => match e.classe {
             Some(Classe::TauxAtmpAbsent) => out.push(manque_de_la_case(CaseEntreprise::TauxAtmp, format!("Le taux AT/MP {}", an), "toute paie", e.phrase)?),
             Some(Classe::EffectifAbsent) => {}
-            _ => out.push(Manque::bloquante("bareme", format!("Le barème {}", an), "toute paie", CaseARemplir::page(OuRemplir::Entreprise), e.phrase)),
+            _ => out.push(Manque::bloquante("bareme", format!("Le barème {}", an), "toute paie", CaseARemplir::page(droit::page::PageDeLaConfiguration::Employeur), e.phrase)),
         },
     }
     // LE TAUX AT/MP DES ANNEES D'AVANT dont une paie reprise ne se compare pas sans lui (son bulletin ne l'imprime pas :
@@ -498,13 +484,13 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     // donnent : `droit::organismes`). Sans eux, le mois d'un permanent se refuse (`dsn::affiliations`).
     // Le mois que « Pour demarrer » prepare : celui du jour.
     let mois = ctx.aujourdhui.mois_civil();
-    let permanents = de_cote(engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_mois(mois)))?;
-    if permanents.is_some_and(|p| p.ouverts()) && mur::organismes(ctx)?.par_nature.permanent.references.is_empty() {
+    let a_couvrir = de_cote(engagement::permanents::a_couvrir(ctx, &socle::date::Periode::du_mois(mois)))?;
+    if a_couvrir == Some(true) && mur::organismes(ctx)?.par_nature.permanent.references.is_empty() {
         out.push(Manque::bloquante(
             "organismes_permanents",
             "Les contrats de prévoyance et de santé des permanents".into(),
             "le mois d'un salarié au mois",
-            CaseARemplir::page(OuRemplir::Organismes),
+            CaseARemplir::page(droit::page::PageDeLaConfiguration::Organismes),
             "La compagnie emploie des salariés au mois : leurs contrats de prévoyance et de santé se disent avec ceux des intermittents. La référence du contrat se lit sur le certificat d'adhésion de l'assureur. Un stagiaire n'en a pas besoin.".into(),
         // Aucune piece : la DSN dit la reference d'une adhesion, pas ce qu'elle couvre (S21.G00.15) ; l'import ne la
         // pose sur un contrat que par inference, quand elle est seule ou que son libelle nomme son role
@@ -784,7 +770,7 @@ fn natures_par_une_dsn(ctx: &Contexte, salaries: &[droit::contexte::IdSalarie]) 
             &format!("nature.{}", cle),
             "Nature du contrat (CDI ou CDD)".into(),
             "la DSN et les documents de fin de contrat",
-            CaseARemplir::page(OuRemplir::Import),
+            CaseARemplir::page(droit::page::PageDeLaConfiguration::Import),
             "Un bulletin ne dit pas si le contrat est un CDI ou un CDD ; la DSN déposée le déclare.".into(),
         )
         .portee_par(PieceQuiLaPorte::Dsn);
@@ -826,7 +812,6 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
             (None, Some(u), Some(s)) => format!("utile pour {} ; sinon, {}", u, s),
             _ => return Err(socle::refus!(socle::du_logiciel!("La ligne « {} » de « Pour démarrer » ne dit ni ce qu'elle bloque ni ce qu'elle sert."), l.libelle)),
         };
-        l.phrase = Some(format!("{} › {} : {}.", l.endroit(), l.libelle, pour));
         let mut c = pour.chars();
         let initiale: String = c.next().into_iter().flat_map(char::to_uppercase).collect();
         // La page montre `pour` sous la ligne.
@@ -859,15 +844,7 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
     let titre = if lignes.is_empty() && dsn.is_none() { String::new() } else { titre };
     let mut poses = poses(ctx)?;
     poses.extend(pose);
-    // Chaque ligne en phrase entiere, puis ce qu'une DSN donnerait, puis ce que le moteur a pose de lui-meme : ce que la
-    // ligne de commande lit.
-    let mut phrases: Vec<String> = lignes.iter().flat_map(|l| l.phrase.clone()).collect();
-    if let Some(d) = &dsn {
-        phrases.push(d.phrase.clone());
-        phrases.extend(d.manques.iter().flat_map(|l| l.phrase.clone()));
-    }
-    phrases.extend(poses.iter().map(|p| format!("{} : {}", p.libelle, p.texte)));
-    Ok(PourDemarrer { phrase, phrases, titre, note: note.to_string(), manques: lignes, dsn, poses })
+    Ok(PourDemarrer { phrase, titre, note: note.to_string(), manques: lignes, dsn, poses })
 }
 
 /// Ce qui suit le refus d'un acte quand la compagnie n'a pas fini de demarrer : toute la liste, d'un coup, sans ce que

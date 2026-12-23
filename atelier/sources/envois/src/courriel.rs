@@ -146,7 +146,7 @@ fn refus_a_l_identification(texte: &str) -> RefusDeLaBoite {
     if texte.contains("AUTHENTICATIONFAILED") || texte.contains("Username and Password not accepted") {
         return mot_de_passe_refuse(texte);
     }
-    dite("La boîte courriel a refusé la connexion : vérifier l'adresse, les serveurs et le mot de passe (Configuration › Mots de passe) ; nouvel essai plus tard.", texte).into()
+    dite(concat!("La boîte courriel a refusé la connexion : vérifier l'adresse, les serveurs et le mot de passe (", droit::page!(MotsDePasse), ") ; nouvel essai plus tard."), texte).into()
 }
 
 /// LE REFUS DU SERVEUR LA BOITE DEJA OUVERTE (`texte`, tel qu'il l'a ecrit) : l'identification a passe, rien ne
@@ -164,7 +164,7 @@ fn refus_apres_connexion(texte: &str) -> RefusDeLaBoite {
 fn mot_de_passe_refuse(detail: impl std::fmt::Display) -> RefusDeLaBoite {
     RefusDeLaBoite {
         echec: dite(
-            "La boîte refuse le mot de passe : beaucoup de messageries demandent un mot de passe d'application, créé dans le compte de la messagerie, et non celui du compte. Le poser dans Configuration › Mots de passe.",
+            concat!("La boîte refuse le mot de passe : beaucoup de messageries demandent un mot de passe d'application, créé dans le compte de la messagerie, et non celui du compte. Le poser dans ", droit::page!(MotsDePasse), "."),
             detail,
         ),
         sorte: SorteDeRefusDeLaBoite::MotDePasseRefuse,
@@ -192,7 +192,7 @@ fn envoi_refuse(arret: &ArretDeLEnvoi) -> Echec {
             match code {
                 535 => mot_de_passe_refuse(detail).echec,
                 551 => dite("Le serveur d'envoi refuse l'adresse du destinataire (une boîte qu'il ne sert pas) : vérifier l'adresse courriel du salarié. Le message n'est pas parti.", detail),
-                553 => dite("Le serveur d'envoi refuse une adresse mal écrite, sans dire laquelle : celle du salarié destinataire, ou celle de la boîte d'envoi. Vérifier l'adresse courriel du salarié, puis celle de la boîte (Configuration › Mots de passe). Le message n'est pas parti.", detail),
+                553 => dite(concat!("Le serveur d'envoi refuse une adresse mal écrite, sans dire laquelle : celle du salarié destinataire, ou celle de la boîte d'envoi. Vérifier l'adresse courriel du salarié, puis celle de la boîte (", droit::page!(MotsDePasse), "). Le message n'est pas parti."), detail),
                 550 => dite("Le serveur d'envoi refuse le message sans dire pourquoi : l'adresse du salarié destinataire (boîte introuvable), celle de la boîte d'envoi, ou une règle du serveur. Vérifier d'abord l'adresse courriel du salarié. Le message n'est pas parti.", detail),
                 500..=599 => dite("Le serveur d'envoi a refusé le message : il n'est pas parti. Nouvel essai plus tard.", detail),
                 _ => dite("Le serveur d'envoi refuse le message pour l'instant : nouvel essai plus tard.", detail),
@@ -274,7 +274,7 @@ fn sur_tls(hote: &str, tcp: TcpStream) -> Result<Box<dyn Flux>, String> {
 
 fn ouvrir_tls(hote: &str, port: u16) -> Result<Box<dyn Flux>, RefusDeLaBoite> {
     // En essai, le garde-fou reseau : aucune boite reelle.
-    socle::garde_reseau::directe(hote).map_err(|e| RefusDeLaBoite { echec: e.reformuler(|m| format!("Serveur injoignable : {}", m)).reclasser(Classe::Courriel), sorte: SorteDeRefusDeLaBoite::Injoignable })?;
+    disque::garde_reseau::directe(hote).map_err(|e| RefusDeLaBoite { echec: e.reformuler(|m| format!("Serveur injoignable : {}", m)).reclasser(Classe::Courriel), sorte: SorteDeRefusDeLaBoite::Injoignable })?;
     let tcp = connecter(hote, port).map_err(injoignable)?;
     Ok(sur_tls(hote, tcp).map_err(tls)?)
 }
@@ -952,13 +952,13 @@ impl Courriel for Client {
         for a in &destinataires {
             adresse_d_enveloppe(a).map_err(destinataire_illisible)?;
         }
-        adresse_d_enveloppe(&self.compte).map_err(|e| dite("L'adresse de la boîte courriel ne se lit pas : la reposer dans Configuration › Mots de passe. Le message n'est pas parti.", e))?;
+        adresse_d_enveloppe(&self.compte).map_err(|e| dite(concat!("L'adresse de la boîte courriel ne se lit pas : la reposer dans ", droit::page!(MotsDePasse), ". Le message n'est pas parti."), e))?;
         if destinataires.is_empty() {
             return Err(dite("Le message n'a aucun destinataire : vérifier l'adresse courriel du salarié. Il n'est pas parti.", "Aucune adresse dans To, Cc ni Bcc."));
         }
         let (hote, port) = (self.serveurs.smtp.clone(), self.serveurs.port_smtp);
         // En essai, le garde-fou reseau : aucun serveur d'envoi reel.
-        socle::garde_reseau::directe(&hote).map_err(|e| e.reformuler(|m| format!("Serveur injoignable : {}", m)).reclasser(Classe::Courriel))?;
+        disque::garde_reseau::directe(&hote).map_err(|e| e.reformuler(|m| format!("Serveur injoignable : {}", m)).reclasser(Classe::Courriel))?;
         // Le reseau, hors de la marche (`socle::marche`).
         socle::marche::dehors(|| session_smtp(&hote, port, &self.compte, &self.mot_de_passe, &destinataires, &donnees_du_fil(&brut))).map_err(|a| envoi_refuse(&a))?;
         Ok(ident)

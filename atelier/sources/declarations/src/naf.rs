@@ -25,7 +25,7 @@ use serde::Deserialize;
 use droit::fiche::CodeNaf;
 use socle::date::Jour;
 use socle::fichiers::{CheminRelatif, Empreinte, NomDeFichier};
-use socle::garde_reseau::Url;
+use socle::adresse::Url;
 use socle::echec::R;
 
 const BASE: CheminRelatif = CheminRelatif::du_moteur("naf-base.json");

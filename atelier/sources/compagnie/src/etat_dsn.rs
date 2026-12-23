@@ -152,20 +152,30 @@ pub(crate) fn dsn_importee_le(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois)
 }
 
 /// LA DSN QUI PORTE LES CORRECTIONS DE `mois` : la premiere DSN d'un mois suivant qui n'est pas partie (ni ici, ni par
-/// l'ancien logiciel, `engagement::importe::dsn_deposee`). Une correction se declare dans la DSN suivante (cahier
+/// l'ancien logiciel, `engagement::importe::dsn_deposee`) et qui peut encore partir (`trop_tard`). Une correction se declare dans la DSN suivante (cahier
 /// technique DSN 2026.1, § 2.1.2.1, `atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt`).
 pub fn dsn_qui_porte(ctx: &Contexte, mois: Mois) -> R<Mois> {
     let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
     dsn_qui_porte_dans(ctx, &lignes, mois)
 }
 
+/// LA DSN DE `mois` NE SE DEPOSE PLUS : son dernier jour de depot est passe (`Echeance::fenetre`).
+pub fn trop_tard(ctx: &Contexte, mois: Mois) -> R<bool> {
+    Ok(declarations::echeance_dsn::de_la_compagnie(ctx, mois)?.fenetre(&ctx.aujourdhui)? == declarations::echeance_dsn::FenetreDeDepot::Fermee)
+}
+
 /// `dsn_qui_porte`, dans les lignes du journal deja lu par le geste.
 fn dsn_qui_porte_dans(ctx: &Contexte, lignes: &[envois::journal::Ligne], mois: Mois) -> R<Mois> {
     let mut porteur = mois.suivant();
-    while du_mois_dans(ctx, lignes, porteur, None)?.partie() {
+    while !peut_porter(ctx, lignes, porteur)? {
         porteur = porteur.suivant();
     }
     Ok(porteur)
+}
+
+/// LA DSN DE `mois` PEUT-ELLE ENCORE PORTER UNE CORRECTION : elle n'est pas partie, et elle se depose encore (`trop_tard`).
+fn peut_porter(ctx: &Contexte, lignes: &[envois::journal::Ligne], mois: Mois) -> R<bool> {
+    Ok(!du_mois_dans(ctx, lignes, mois, None)?.partie() && !trop_tard(ctx, mois)?)
 }
 
 /// LES MOIS SAISIS JUSQU'A `jusqu_a` QUI SE CORRIGENT AILLEURS QUE DANS LEUR DSN
@@ -202,8 +212,8 @@ pub fn porteurs_des_corrections_de(ctx: &Contexte, journal: &envois::journal::Jo
             Err(e) => Ok(Err(e.phrase)),
         }
     };
-    // La DSN qui porte les corrections de `m`, en descendant depuis le dernier mois : celle de `m + 1` si elle n'est pas
-    // partie, sinon celle qui porte les corrections de `m + 1` (`dsn_qui_porte_dans`).
+    // La DSN qui porte les corrections de `m`, en descendant depuis le dernier mois : celle de `m + 1` si elle peut
+    // encore la porter (`peut_porter`), sinon celle qui porte les corrections de `m + 1` (`dsn_qui_porte_dans`).
     let mut porteur = ou_phrase(dsn_qui_porte_dans(ctx, &journal.lignes, dernier))?;
     let mut m = dernier;
     loop {
@@ -229,9 +239,9 @@ pub fn porteurs_des_corrections_de(ctx: &Contexte, journal: &envois::journal::Jo
         if m == premier {
             break;
         }
-        porteur = match du_mois_dans(ctx, &journal.lignes, m, None) {
-            Ok(etat) if etat.partie() => porteur,
-            Ok(_) => Ok(m),
+        porteur = match peut_porter(ctx, &journal.lignes, m) {
+            Ok(false) => porteur,
+            Ok(true) => Ok(m),
             Err(e) if !e.dit_un_manque() => return Err(e),
             Err(e) => Err(e.phrase),
         };

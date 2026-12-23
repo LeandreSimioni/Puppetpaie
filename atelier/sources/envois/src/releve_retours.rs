@@ -29,7 +29,7 @@ use crate::retours::{Annonce, CleDuRetour, Depot, IdDeFlux, NatureDuRetour, Stat
 use socle::date::Jour;
 use socle::grandeurs::Effectif;
 use socle::paris::Moment;
-use socle::garde_reseau::Url;
+use socle::adresse::Url;
 
 use crate::branchement::Branchement;
 use crate::journal::{Acte, Ligne, RetourOrganisme};
@@ -499,7 +499,7 @@ fn lire_vus(p: &Path) -> R<Vec<Annonce>> {
     if !p.exists() {
         return Ok(Vec::new());
     }
-    socle::forme::lire_fichier(p, "Le journal des retours vus ne se lit pas.")
+    disque::forme::lire_fichier(p, "Le journal des retours vus ne se lit pas.")
 }
 
 /// Ajoute au journal du canal les retours qu'il n'a pas encore vus : un retour vu ne se retelecharge plus.
@@ -512,7 +512,7 @@ pub fn noter_vus(ctx: &Contexte, entrees: &[Annonce], canal: CanalDesRetours) ->
             deja.push(e.clone());
         }
     }
-    socle::ecriture::ecrire_json(&p, &deja, 2)
+    disque::ecriture::ecrire_json(&p, &deja, 2)
 }
 
 // ------------------------------------------------------------------ la plage, et jusqu'ou le releve complet a lu
@@ -620,13 +620,13 @@ fn releve_complet(racine: &Path, canal: CanalDesRetours) -> R<Option<ReleveCompl
     if !p.exists() {
         return Ok(None);
     }
-    socle::forme::lire_fichier(&p, "Le relevé complet des retours ne se lit pas.").map(Some)
+    disque::forme::lire_fichier(&p, "Le relevé complet des retours ne se lit pas.").map(Some)
 }
 
 /// Ecrit jusqu'ou le releve complet du canal a lu, ce qui reste a reprendre, et ce dont le telechargement a rate.
 fn retenir_le_releve_complet(ctx: &Contexte, canal: CanalDesRetours, lu_jusqu_a: Moment, a_reprendre: Vec<Annonce>, rates: Vec<Annonce>, cadence: Cadence) -> R<()> {
     let p = fichier_du_releve_complet(ctx, canal)?;
-    socle::ecriture::ecrire_json(&p, &ReleveComplet { quoi: QUOI_RELEVE_COMPLET.to_string(), lu_jusqu_a, a_reprendre, rates, prochain_appel: cadence.prochain_appel, etendue: cadence.etendue }, 2)
+    disque::ecriture::ecrire_json(&p, &ReleveComplet { quoi: QUOI_RELEVE_COMPLET.to_string(), lu_jusqu_a, a_reprendre, rates, prochain_appel: cadence.prochain_appel, etendue: cadence.etendue }, 2)
 }
 
 /// LES RETOURS DONT LE TELECHARGEMENT A RATE AU DERNIER RELEVE COMPLET DU CANAL (`ReleveComplet::rates`) : un echec
@@ -728,7 +728,7 @@ fn archive_deja_la(racine: &Path, canal: CanalDesRetours, retour: &Annonce) -> R
 fn piece_deja_la(racine: &Path, canal: CanalDesRetours, retour: &Annonce) -> R<Option<(Vec<u8>, PathBuf)>> {
     match archive_deja_la(racine, canal, retour)? {
         Some(chemin) => {
-            let contenu = socle::fichiers::octets(&chemin).map_err(|e| crate::etats::erreur_io(&e, &chemin))?;
+            let contenu = disque::fichiers::octets(&chemin).map_err(|e| crate::etats::erreur_io(&e, &chemin))?;
             Ok(Some((contenu, chemin)))
         }
         None => Ok(None),
@@ -1044,7 +1044,7 @@ impl ALaBoite {
                     r.arret = Some(e);
                 }
             }
-            None => r.plateforme_non_lue.push(format!("Le mot de passe de {} n'est pas posé : le poser dans Configuration › Mots de passe.", canal.service_du_mot_de_passe())),
+            None => r.plateforme_non_lue.push(format!(concat!("Le mot de passe de {} n'est pas posé : le poser dans ", droit::page!(MotsDePasse), "."), canal.service_du_mot_de_passe())),
         }
         r
     }
@@ -1143,7 +1143,7 @@ impl Rapporte {
                     self.plateforme_non_lue.push(p.echec.phrase.clone());
                     // UN HOTE QUI NE REPOND PAS (aucun statut HTTP) n'est plus appele dans cet aller (`telecharger`).
                     if p.code.is_none() {
-                        muets.push((socle::garde_reseau::hote_de(client.adresses.retours.texte()), p.echec.phrase.clone()));
+                        muets.push((disque::garde_reseau::hote_de(client.adresses.retours.texte()), p.echec.phrase.clone()));
                     }
                     self.pannes.push(p);
                     break;
@@ -1171,7 +1171,7 @@ impl Rapporte {
             if archive_deja_la(racine, canal, &r)?.is_some() {
                 continue;
             }
-            let hote = socle::garde_reseau::hote_de(url.texte());
+            let hote = disque::garde_reseau::hote_de(url.texte());
             if let Some((_, panne)) = muets.iter().find(|(h, _)| *h == hote) {
                 let panne = panne.clone();
                 self.rates.push((r, PieceRatee::Muet(panne)));
@@ -1486,7 +1486,7 @@ fn ecrire_effectifs(racine: &Path, existant: Option<&FichierEffectifs>, annees: 
     }
     let donnees = FichierEffectifs { quoi: QUOI_EFFECTIFS.to_string(), annees };
     if existant != Some(&donnees) {
-        socle::ecriture::ecrire_json(&droit::contexte::EFFECTIFS.dans(racine), &donnees, 2).map_err(|m| m.reclasser(Classe::Disque))?;
+        disque::ecriture::ecrire_json(&droit::contexte::EFFECTIFS.dans(racine), &donnees, 2).map_err(|m| m.reclasser(Classe::Disque))?;
     }
     Ok(())
 }
@@ -1526,7 +1526,7 @@ pub fn reconstruire_effectifs(racine: &Path, existant: Option<&FichierEffectifs>
     let mut annees: BTreeMap<Annee, BTreeMap<TypeDeParametreNeores, EffectifEcrit>> = BTreeMap::new();
     for nom in &noms {
         let p = dossier.join(nom);
-        let octets = socle::fichiers::octets(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
+        let octets = disque::fichiers::octets(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
         let mesures = match lire_crm118(&octets) {
             Ok(Some(m)) => m,
             Ok(None) => continue,

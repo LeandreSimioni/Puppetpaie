@@ -89,14 +89,31 @@ pub fn paie_ecrite(racine: &Path, mois: &str, salarie: &str, numero: Option<&str
     f["paies"].as_array().into_iter().flatten().find(|e| e["salarie"] == salarie && numero.is_none_or(|n| e["numero"] == n)).map(|e| e["presente"].clone()).unwrap_or(Value::Null)
 }
 
-/// LA CARTE DE `salarie` OUVERTE AU MOIS `mois`, comme d'un clic : l'aperçu du mois nomme sa carte par son adresse
-/// (une carte validée n'y est que sa ligne), l'aperçu de cette carte rend sa paie entière.
+/// LA CARTE DE `salarie` OUVERTE AU MOIS `mois`, comme d'un clic : l'aperçu de cette carte rend sa paie entière.
 pub fn carte_ouverte(racine: &Path, mois: &str, salarie: &str, jour: &str) -> Value {
     let id = serde_json::to_value(adresse(racine, le_mois(mois), salarie, None)).unwrap();
-    let a = route(racine, "apercu", serde_json::json!({"mois": mois}), jour);
-    assert!(reussi(&a)["paies"].as_array().unwrap().iter().any(|p| p["engagement"] == id), "la carte de {} en {} : {}", salarie, mois, a);
     let a = route(racine, "apercu", serde_json::json!({"mois": mois, "engagement": id}), jour);
     reussi(&a)["paies"][0].clone()
+}
+
+/// LA PAIE DE LA CARTE DE `salarie` telle que le calcul de l'ecran la fait (`engagement::pour_l_ecran`), dans sa forme
+/// canonique : ses lignes, ses taux et ses totaux, que la carte ouverte ne redit pas.
+pub fn paie_calculee(racine: &Path, mois: &str, salarie: &str, jour: &str) -> Value {
+    let ctx = mur::contexte(racine, Some(le_jour(jour))).unwrap();
+    let vue = engagement::vue_requise(&ctx.lu, le_mois(mois)).unwrap();
+    let compagnie = engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    let s = engagement::pour_l_ecran(&ctx, &compagnie, &vue, &[]).unwrap();
+    s.paies.iter().map(|p| socle::ecriture::en_valeur(&p.canon().unwrap())).find(|p| p["salarie"]["cle"] == salarie).expect("la paie de la carte")
+}
+
+/// La ligne de rubrique `code` d'une paie (`paie_calculee`, `paie_ecrite`).
+pub fn ligne_de_paie(p: &Value, code: &str) -> Option<Value> {
+    p["remuneration"].as_array()?.iter().find(|l| l["code"] == code).cloned()
+}
+
+/// Le taux d'une ligne de paie, en euros par unite.
+pub fn taux_de_la_ligne(l: &Value) -> socle::grandeurs::MontantUnitaire {
+    grandeur(l["paiement"].as_object().unwrap().values().next().unwrap()[1].as_str().unwrap())
 }
 
 pub fn ecrire(racine: &Path, rel: &str, v: &Value) {
@@ -333,8 +350,8 @@ pub fn route_avec(racine: &Path, nom: &str, charge: Value, jour: &str, env: &[(&
 
 /// LE POIDS LE PLUS LOURD D'UNE REPONSE que la page lit en chemin, en caracteres (Leandre, 12/12/2026 : « est-ce qu'on
 /// est oblige d'avoir 200 000 caracteres juste pour faire une page ? »). Il ne fait que descendre, vers 20 000 : la plus
-/// lourde, `importation-apercu` de l'Hotel de Bourgogne (son tri redit sous son tableau), en fait 89 000 le 14/12/2026.
-pub const POIDS_D_UNE_REPONSE: usize = 90_000;
+/// lourde, `mois` de l'Hotel de Bourgogne, en fait 47 000 le 23/12/2026.
+pub const POIDS_D_UNE_REPONSE: usize = 60_000;
 
 /// LA PLUS LONGUE LISTE DE CHOIX qu'une reponse porte (AGENTS, « On ne charge que ce qu'on ouvre » : « une liste fermee
 /// y est sa valeur et son libelle […] : ses choix se lisent quand on l'ouvre ») : au-dela, ses choix se lisent par la
@@ -492,7 +509,7 @@ pub fn http_json(statut: u16, v: &Value) -> Vec<u8> {
     http(statut, "application/json", v.to_string().as_bytes())
 }
 
-/// Un faux mandataire, que l'essai nomme comme seule porte du garde-fou reseau (`socle::garde_reseau::VARIABLE`) : il
+/// Un faux mandataire, que l'essai nomme comme seule porte du garde-fou reseau (`disque::garde_reseau::VARIABLE`) : il
 /// note la première ligne de chaque demande (`CONNECT hote:port HTTP/1.1`) et refuse ; rien ne sort de la machine.
 pub fn mandataire() -> (String, Arc<Mutex<Vec<String>>>) {
     let ecoute = TcpListener::bind("127.0.0.1:0").unwrap();

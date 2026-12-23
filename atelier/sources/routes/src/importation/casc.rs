@@ -22,7 +22,7 @@ use socle::grandeurs::{nulle, Montant, Taux};
 
 use droit::contexte::Contexte;
 use socle::date::{Jour, PeriodeOuverte};
-use socle::ecriture::ecrire_json;
+use disque::ecriture::ecrire_json;
 use socle::echec::R;
 use socle::echec::erreur;
 use socle::mois::{Annee, Mois};

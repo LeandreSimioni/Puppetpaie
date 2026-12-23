@@ -85,6 +85,7 @@ version = "0.1.0"
 dependencies = [
  "compagnie",
  "declarations",
+ "disque",
  "documents",
  "droit",
  "engagement",
@@ -214,6 +215,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fc652a48c352aef3ea3aed32080501cf3ef6ed5da78602a020c991775b0aff04"
 
 [[package]]
+name = "calcul"
+version = "0.1.0"
+dependencies = [
+ "droit",
+ "serde",
+ "socle",
+]
+
+[[package]]
 name = "cbc"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -286,6 +296,7 @@ version = "0.1.0"
 dependencies = [
  "aes-gcm",
  "declarations",
+ "disque",
  "documents",
  "droit",
  "ed25519-dalek",
@@ -417,6 +428,7 @@ checksum = "8d7439c3735f405729d52c3fbbe4de140eaf938a1fe47d227c27f8254d4302a5"
 name = "declarations"
 version = "0.1.0"
 dependencies = [
+ "disque",
  "documents",
  "droit",
  "engagement",
@@ -476,9 +488,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "disque"
+version = "0.1.0"
+dependencies = [
+ "roxmltree 0.20.0",
+ "serde",
+ "serde_json",
+ "socle",
+ "ureq",
+ "zip",
+]
+
+[[package]]
 name = "documents"
 version = "0.1.0"
 dependencies = [
+ "disque",
  "droit",
  "engagement",
  "fabrique-pdf",
@@ -539,6 +564,8 @@ dependencies = [
 name = "engagement"
 version = "0.1.0"
 dependencies = [
+ "calcul",
+ "disque",
  "droit",
  "serde",
  "sha2",
@@ -550,6 +577,7 @@ name = "envois"
 version = "0.1.0"
 dependencies = [
  "declarations",
+ "disque",
  "documents",
  "droit",
  "engagement",
@@ -861,6 +889,7 @@ version = "0.1.0"
 dependencies = [
  "compagnie",
  "declarations",
+ "disque",
  "documents",
  "droit",
  "engagement",
@@ -1080,6 +1109,7 @@ version = "0.1.0"
 dependencies = [
  "compagnie",
  "declarations",
+ "disque",
  "documents",
  "droit",
  "ed25519-dalek",
@@ -1110,6 +1140,7 @@ checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 name = "mur"
 version = "0.1.0"
 dependencies = [
+ "disque",
  "droit",
  "engagement",
  "serde",
@@ -1421,6 +1452,7 @@ version = "0.1.0"
 dependencies = [
  "compagnie",
  "declarations",
+ "disque",
  "documents",
  "droit",
  "engagement",
@@ -1813,14 +1845,11 @@ version = "0.1.0"
 dependencies = [
  "erased-serde",
  "getrandom 0.3.4",
- "roxmltree 0.20.0",
  "rust_decimal",
  "serde",
  "serde_json",
  "serde_path_to_error",
  "sha2",
- "ureq",
- "zip",
 ]
 
 [[package]]

@@ -10,6 +10,29 @@
 const echapper = (s) => s.toString().replace(/[&<>"]/g,
   (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+/* UNE PAGE DE LA CONFIGURATION QU'UNE PHRASE NOMME EST UN LIEN vers elle. Les noms sont ceux de ses onglets (`data-place`),
+ * que le moteur prend au même endroit (`droit::page`) ; une page sans onglets (l'accueil) n'en a aucun. */
+const nomsDesPages = () => new Map([...document.querySelectorAll(".sous-onglets [data-fiche][data-place]")].map((b) => [b.dataset.place, b]));
+/** La page de la Configuration ouverte à l'écran, par son nom ; aucune ailleurs. */
+function pageOuverte() {
+  const vue = document.getElementById("vue-configuration");
+  const b = vue && !vue.classList.contains("cachee") && document.querySelector(".sous-onglets button[data-fiche].actif");
+  return b ? b.dataset.place : null;
+}
+/** Une phrase du moteur, échappée, chaque page qu'elle nomme en lien (`allerAuManque`, `js/rappels.js`), sauf celle où
+ *  l'on est. */
+function enPhrase(s) {
+  let html = echapper(s);
+  if (!html.includes("›")) return html;
+  const ici = pageOuverte();
+  for (const [nom, b] of nomsDesPages()) {
+    if (nom === ici) continue;
+    const ecrit = echapper(nom);
+    html = html.split(ecrit).join(`<a href="#" class="lien" data-manque-onglet="${b.dataset.fiche}">${ecrit}</a>`);
+  }
+  return html;
+}
+
 /* LES TEXTES QU'UNE PHRASE RENVOIE À LIRE, tels que la route les rend (`lire` : chacun son `libelle`, et son `adresse`
  * quand il en a une) : un lien qui s'ouvre à côté, son libellé en texte sinon. L'aide d'une ligne et un avis de la paie
  * les montrent ainsi ; la page n'écrit ni le libellé ni l'adresse. */
@@ -34,20 +57,20 @@ function occupe(bouton, texte) {
   };
 }
 
-/* LA PASTILLE D'UN ÉTAT : le moteur dit la couleur (`vert` fait, `orange`
- * à faire, `rouge` refusé, `gris` une information) et les mots ; la page
+/* LA PASTILLE D'UN ÉTAT : le moteur dit la couleur (`vert` fait, `bleu` à
+ * faire, `orange` en retard, `rouge` refusé ou en erreur, `gris` une information) et les mots ; la page
  * les dessine, sans choisir. */
-const CLASSE_DE_COULEUR = { vert: "bien", orange: "alerte", rouge: "erreur", gris: "info" };
+const CLASSE_DE_COULEUR = { vert: "bien", bleu: "faire", orange: "alerte", rouge: "erreur", gris: "info" };
 const pastilleDeLEtat = (p) => p && p.mots
   ? `<span class="pastille ${CLASSE_DE_COULEUR[p.couleur]}">${echapper(p.mots)}</span>` : "";
 /* Un encart de la même couleur : `.encart` a ses propres classes. */
-const ENCART_DE_COULEUR = { vert: "bien", orange: "attention", rouge: "erreur", gris: "info" };
+const ENCART_DE_COULEUR = { vert: "bien", bleu: "faire", orange: "attention", rouge: "erreur", gris: "info" };
 
 /* Un encart que le moteur rend (`routes::encart` : titre, phrase, couleur, les textes qu'il cite, `lire`, et la case
  * qui règle ce qu'il dit, `remplir`, dessinée comme sous un refus, `htmlDeLaCaseARemplir`) ; rien s'il n'y en a pas. La
  * page n'écrit aucune phrase : ce qu'une boîte dit d'un cas lui vient ainsi de la route. */
 const encart = (e) => e && (e.titre || e.phrase)
-  ? `<div class="encart ${ENCART_DE_COULEUR[e.couleur]}">${e.titre ? `<b>${echapper(e.titre)}</b> ` : ""}${e.phrase ? echapper(e.phrase) : ""}${e.lire ? ` ${textesALire(e.lire)}` : ""}${e.remplir ? htmlDeLaCaseARemplir(e.remplir) : ""}</div>` : "";
+  ? `<div class="encart ${ENCART_DE_COULEUR[e.couleur]}">${e.titre ? `<b>${echapper(e.titre)}</b> ` : ""}${e.phrase ? enPhrase(e.phrase) : ""}${e.lire ? ` ${textesALire(e.lire)}` : ""}${e.remplir ? htmlDeLaCaseARemplir(e.remplir) : ""}</div>` : "";
 const encarts = (l) => l.map(encart).join("");
 
 /** Ce que la réponse dit à lire : sa phrase, puis ses lignes (chaque route automatique rend sa phrase). */

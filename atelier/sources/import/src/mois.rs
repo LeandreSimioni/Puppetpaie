@@ -133,7 +133,7 @@ pub struct DsnDeLAncienLogiciel {
 pub fn refuser_la_dsn_de_l_ancien_logiciel(ctx: &Contexte, mois: Mois) -> R<()> {
     let phrase = match dsn_de_l_ancien_logiciel(ctx, mois)? {
         Some(d) => format!("{} Elle ne se refait pas ici.", d.phrase),
-        None if compagnie::etat_dsn::importe(&ctx.lu, mois)? => "mois tenu avant PuppetPaie, sa DSN est celle de l'ancien logiciel et ne se fait pas ici. Pour la garder, mettez son fichier dans le dossier d'import, puis « Importer » (Configuration › Reprendre l'historique).".to_string(),
+        None if compagnie::etat_dsn::importe(&ctx.lu, mois)? => concat!("mois tenu avant PuppetPaie, sa DSN est celle de l'ancien logiciel et ne se fait pas ici. Pour la garder, mettez son fichier dans le dossier d'import, puis « Importer » (", droit::page!(Import), ").").to_string(),
         None => return Ok(()),
     };
     Err(socle::echec::erreur(socle::echec::Classe::DsnDeLAncienLogiciel, format!("{} : {} Rien n'est écrit.", mois.libelle(Graphie::Accentuee), phrase)))
@@ -421,7 +421,7 @@ fn carte(
     let mut manques: Vec<Manque> = Vec::new();
     match (&salarie, &nom) {
         (None, _) => manques.push(manque("salarie", "salarié", "aucune pièce importée ne rattache cette paie à une fiche".into())),
-        (Some(s), None) => manques.push(manque("salarie", "salarié", format!("la fiche « {} » n'existe pas (ou plus) : à créer dans Configuration › Salariés", s))),
+        (Some(s), None) => manques.push(manque("salarie", "salarié", format!(concat!("la fiche « {} » n'existe pas (ou plus) : à créer dans ", droit::page!(Salaries)), s))),
         (Some(_), Some(_)) => {}
     }
     match (&numero, &titre, &spectacle.manque) {
@@ -434,7 +434,7 @@ fn carte(
         (Some(n), None, None) => manques.push(manque(
             "spectacle",
             "titre du spectacle",
-            format!("la DSN ne porte que le numéro d'objet {} : son titre se complète dans Configuration › Spectacles", n),
+            format!(concat!("la DSN ne porte que le numéro d'objet {} : son titre se complète dans ", droit::page!(Spectacles)), n),
         )),
         _ => {}
     }

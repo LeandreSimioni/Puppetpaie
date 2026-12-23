@@ -55,7 +55,7 @@ pub const IMPORTE: &str = "importe";
 /// L'ecran ou se dit ce que les pieces reprises taisent (Configuration, « Reprendre l'historique »).
 macro_rules! reprendre_l_historique {
     () => {
-        "Configuration › Reprendre l'historique"
+        droit::page!(Import)
     };
 }
 /// Le libelle du geste qui donne le salaire brut d'une paie reprise que ses pieces taisent (`PaieVersee::brut_dit`).
@@ -1364,6 +1364,7 @@ impl Importe {
             avant: None,
             periode: None,
             sans_remuneration: None,
+            lignes_des_periodes: Vec::new(),
             metier: None,
             niveau: None,
             ecrit: crate::ContratEcrit::default(),
@@ -1605,7 +1606,7 @@ impl Importe {
     }
 }
 
-/// Tous les engagements importes, fichier par fichier. Ils se relevent une fois par geste (`socle::forme::une_fois_par_geste`,
+/// Tous les engagements importes, fichier par fichier. Ils se relevent une fois par geste (`disque::forme::une_fois_par_geste`,
 /// sur le dossier des engagements : ce que le geste y ecrit les fait relever).
 pub fn tous(lu: &LuDeLaCompagnie) -> R<Vec<Importe>> {
     let r = releves(lu)?;
@@ -1623,7 +1624,7 @@ struct Releves {
 /// Les engagements importes du geste, partages : qui n'en garde qu'une part ne copie que celle-la.
 fn releves(lu: &LuDeLaCompagnie) -> R<std::sync::Arc<Releves>> {
     let dossier = lu.racine.join(stock::Dossier::Engagements.nom());
-    socle::forme::une_fois_par_geste(&dossier, || -> R<Releves> {
+    disque::forme::une_fois_par_geste(&dossier, || -> R<Releves> {
         let stock = stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?;
         let importes = stock.objets_des_fichiers_lus().iter().cloned().filter_map(Importe::de).collect();
         Ok(Releves { importes, stock })

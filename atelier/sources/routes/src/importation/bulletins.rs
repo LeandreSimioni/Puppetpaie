@@ -177,8 +177,8 @@ fn lire_dossier<T>(ctx: &Contexte, dossier: &Path, suite: impl FnOnce(DossierLu)
     let travail = ri::dossier_de_travail();
     let lire = || apercu_des_pieces(ctx, &travail, lire_les_pieces(ctx, dossier, &travail)?, None);
     match lire().and_then(suite) {
-        Ok(t) => socle::fichiers::effacer(&travail).map(|()| t),
-        Err(e) => Err(socle::fichiers::effacer_apres(e, &travail)),
+        Ok(t) => disque::fichiers::effacer(&travail).map(|()| t),
+        Err(e) => Err(disque::fichiers::effacer_apres(e, &travail)),
     }
 }
 
@@ -207,8 +207,8 @@ pub(crate) fn lire_pour_l_import<T>(
         Ok((t, ap))
     };
     match lire() {
-        Ok(x) => socle::fichiers::effacer(&travail).map(|()| x),
-        Err(e) => Err(socle::fichiers::effacer_apres(e, &travail)),
+        Ok(x) => disque::fichiers::effacer(&travail).map(|()| x),
+        Err(e) => Err(disque::fichiers::effacer_apres(e, &travail)),
     }
 }
 
@@ -238,7 +238,7 @@ const EXTENSION_DSN: &str = "dsn";
 /// n'existe pas ; un disque qui refuse se dit.
 pub(crate) fn une_dsn_reprise(racine: &Path) -> R<bool> {
     let dossier = import::mois::dossier_des_bulletins(racine);
-    if !socle::fichiers::existe_lu(&dossier)? {
+    if !disque::fichiers::existe_lu(&dossier)? {
         return Ok(false);
     }
     let disque = |e: std::io::Error| socle::echec::du_disque(&dossier, &e).reclasser(Classe::Disque);
@@ -424,8 +424,8 @@ pub(crate) fn entreprises_du_dossier(ctx: &Contexte) -> R<(Option<droit::fiche::
     let dossier = crate::import::boite_d_import(ctx)?;
     let travail = ri::dossier_de_travail();
     match lire_les_pieces(ctx, &dossier, &travail).map(|p| entreprises_des_pieces(&ctx.entreprise, &p)) {
-        Ok(t) => socle::fichiers::effacer(&travail).map(|()| t),
-        Err(e) => Err(socle::fichiers::effacer_apres(e, &travail)),
+        Ok(t) => disque::fichiers::effacer(&travail).map(|()| t),
+        Err(e) => Err(disque::fichiers::effacer_apres(e, &travail)),
     }
 }
 
@@ -836,7 +836,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
 
     // 4. Les DSN et AEM par l'import existant ; les NIR des bulletins y comptent comme des fiches a venir.
     let a_venir: HashSet<Nir> = lus.iter().map(|l| l.nir.clone()).chain(certificats.iter().filter_map(|c| c.c.identite.nir.clone())).collect();
-    let mut ap = ri::apercu_lu(ctx, &tri.dossier.display().to_string(), dsn_dir.as_deref(), aem_dir.as_deref(), ctx.aujourdhui, &a_venir)?;
+    let mut ap = ri::apercu_lu(ctx, dsn_dir.as_deref(), aem_dir.as_deref(), ctx.aujourdhui, &a_venir)?;
 
     let mut par_nir: HashMap<Nir, IdSalarie> = HashMap::new();
     for (cle, s) in &ctx.salaries {
@@ -1934,19 +1934,16 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             pages: ps,
             sort,
             raison,
-            copie,
             doublon_de: f.doublon_de.clone(),
             archive: f.archive.clone(),
             mois: f.mois.clone(),
             de_dit: None,
-            pages_dit: String::new(),
         });
     }
     // CE QUI N'EST PAS REPRIS, pour l'encart : chaque fichier et sa raison ; un import qui en laisse se rejoue.
     let non_repris: Vec<NonReprisVu> =
         fichiers.iter().filter(|f| f.sort.non_repris()).map(|f| NonReprisVu { chemin: f.chemin.clone(), sort: f.sort, raison: f.raison.clone() }).collect();
     reponse.tri = TriVu {
-        dossier: tri.dossier.clone(),
         fichiers,
         comptes,
         total: tri.fichiers.len(),
@@ -1959,14 +1956,11 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         pages: pages_lues.pages,
         lus: pages_lues.par_logiciel.values().sum(),
         repris: pages_reprises,
-        par_logiciel: pages_lues.par_logiciel,
         periode: pages_lues.lue,
         fiches_a_creer: nouvelles_fiches,
         contrats_nouveaux: contrats_liste.len(),
-        contrats: contrats_liste,
         paies_nouvelles,
         paies_completees,
-        paies: paies_liste,
         dit: None,
     };
     // LES CERTIFICATS ET LES AEM EN PDF, chacun son bloc : combien, de quand a quand, ce qu'ils ajoutent ; et, pour une
@@ -1993,7 +1987,6 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             lus: siennes.len(),
             periode: siennes.iter().filter_map(|c| c.c.periode).reduce(|a, b| a.avec(&b)),
             contrats_nouveaux: ajoutes.len(),
-            contrats: ajoutes,
             confirmes,
             fiches_a_creer: fiches_certificats.iter().filter(|(s, _)| **s == source).map(|(_, n)| *n).sum(),
             reste_a_saisir: reste,

@@ -1,0 +1,15 @@
+[lints]
+workspace = true
+
+[package]
+name = "calcul"
+version = "0.1.0"
+edition = "2021"
+description = "Le calcul d'une paie de PuppetPaie : il recoit ses variables typees (`Entrees`) et rend ses chiffres (`Chiffres`), etape par etape. Il n'ouvre rien : ni fichier, ni reseau, ni horloge."
+license = "EUPL-1.2"
+publish = false
+
+[dependencies]
+socle = { path = "../socle" }
+droit = { path = "../droit" }
+serde = { workspace = true }

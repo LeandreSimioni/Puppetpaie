@@ -30,12 +30,15 @@
 #                   Congés Spectacles, AER, questionnaire, récapitulatif annuel, bordereau, prélèvement, états de paie,
 #                   du personnel et de comptabilité, plan comptable, numéros des pièces, fabrique de PDF) ; ne
 #                   recalcule rien
-#     engagement    la saisie, le calcul de ses paies, la validation, le recalcul ; lit ce qui est parti ; ne fabrique
+#     engagement    la saisie, ce qui entre dans le calcul de ses paies, la validation, le recalcul ; lit ce qui est parti ; ne fabrique
 #                   aucun document
+#     calcul        le calcul d'une paie, de ses entrées typées à ses chiffres ; sans la bibliothèque du système : il
+#                   n'ouvre rien
 #     droit         barèmes datés, conventions, natures de contrat, règles ; lit tout à une date ; ne connaît pas
 #                   l'engagement
-#     socle         dates, heure de Paris, temps simulé, nombres, texte, HTML et base64, fichiers, échecs, garde-fou
-#                   réseau
+#     disque        les fichiers, le verrou, ce que le système impose, le garde-fou réseau ; ni `droit` ni `calcul` ne le
+#                   prennent
+#     socle         dates, heure de Paris, temps simulé, nombres, texte, HTML et base64, formes, échecs
 #
 # `declarations` prend à `documents` (le bordereau, le bulletin, le certificat que la DSN reprend), jamais l'inverse.
 # `envois` prend à `declarations` et à `documents` ce qui part ; l'engagement ne lit pas le journal, les routes lui
@@ -54,8 +57,8 @@
 # que rien ne prend, qui ne se construit que pour le navigateur (`wasm32-wasip1`, profil `navigateur`).
 
 [workspace]
-members = ["socle", "droit", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur", "atelier", "onglet"]
-default-members = ["socle", "droit", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur"]
+members = ["socle", "disque", "droit", "calcul", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur", "atelier", "onglet"]
+default-members = ["socle", "disque", "droit", "calcul", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur"]
 exclude = ["fenetre", "fabrique-pdf"]
 resolver = "2"
 
@@ -88,7 +91,7 @@ path_statements = "forbid"
 unreachable_code = "forbid"
 unreachable_patterns = "forbid"
 # Aucun `unsafe` : les traits scelles du socle (`grandeurs`, `texte`, `piece`, `date`) exigent un jeton que seul leur
-# module fabrique, et `unsafe` le fabriquerait (`std::mem::zeroed`). Un seul module le leve, `socle::systeme` (les appels
+# module fabrique, et `unsafe` le fabriquerait (`std::mem::zeroed`). Un seul module le leve, `disque::systeme` (les appels
 # au noyau de Windows et a l'hote du navigateur), et la racine d'`onglet` pour le seul attribut de ses exports
 # (`no_mangle`), sans bloc `unsafe` ; chaque autre crate le refuse a sa racine (`#![forbid(unsafe_code)]`), qu'aucun
 # `allow` ne leve.

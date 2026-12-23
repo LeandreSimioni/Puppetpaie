@@ -316,15 +316,15 @@ fn du_contenu(contenu: &FichierDesImprevus, chemin: &Path) -> R<Vec<Imprevu>> {
     Ok(contenu.imprevus.clone())
 }
 
-/// Le fichier `f` du magasin, lu en sa forme (`socle::forme::lire_fichier`).
+/// Le fichier `f` du magasin, lu en sa forme (`disque::forme::lire_fichier`).
 fn lu(f: &Path) -> R<Vec<Imprevu>> {
-    du_contenu(&socle::forme::lire_fichier(f, ABIME)?, f)
+    du_contenu(&disque::forme::lire_fichier(f, ABIME)?, f)
 }
 
 /// Tous les imprevus de la compagnie, dans l'ordre des mois du magasin puis de leur saisie, verifies.
 pub fn tous(racine: &Path) -> R<Vec<Imprevu>> {
     let mut out = Vec::new();
-    for f in socle::fichiers::nommes_d_un_mois(&dossier(racine), Some("json"))? {
+    for f in disque::fichiers::nommes_d_un_mois(&dossier(racine), Some("json"))? {
         out.extend(lu(&f.chemin)?);
     }
     Ok(out)
@@ -337,11 +337,11 @@ pub fn du_salarie(racine: &Path, cle: &IdSalarie) -> R<Vec<Imprevu>> {
 }
 
 /// Les imprevus du salarie `cle` (`du_salarie`), leur refus garde (`ImprevusLus`) : lus une fois par geste
-/// (`socle::forme::une_fois_par_geste`, sur le magasin : ce que le geste y ecrit les fait relire), quel que soit le
+/// (`disque::forme::une_fois_par_geste`, sur le magasin : ce que le geste y ecrit les fait relire), quel que soit le
 /// calcul qui les demande.
 pub fn lus_du_salarie(racine: &Path, cle: &IdSalarie) -> ImprevusLus {
     let lire = || ImprevusLus(siens(racine, cle).map(std::sync::Arc::new));
-    match socle::forme::une_fois_par_geste(&dossier(racine), || Ok(std::sync::Mutex::new(std::collections::HashMap::<IdSalarie, ImprevusLus>::new()))) {
+    match disque::forme::une_fois_par_geste(&dossier(racine), || Ok(std::sync::Mutex::new(std::collections::HashMap::<IdSalarie, ImprevusLus>::new()))) {
         Ok(geste) => socle::memoire::tenu(&geste).entry(cle.clone()).or_insert_with(lire).clone(),
         Err(e) => ImprevusLus::refus(e),
     }
@@ -366,12 +366,12 @@ impl ImprevusLus {
     }
 }
 
-/// Les imprevus de `cle`, lus mois par mois du magasin (`socle::forme::partagee`).
+/// Les imprevus de `cle`, lus mois par mois du magasin (`disque::forme::partagee`).
 fn siens(racine: &Path, cle: &IdSalarie) -> R<Vec<Imprevu>> {
     // Un magasin sans dossier n'a aucun imprevu.
     let mut out = Vec::new();
-    for f in socle::fichiers::nommes_d_un_mois(&dossier(racine), Some("json"))? {
-        let Some(contenu) = socle::forme::partagee::<FichierDesImprevus>(&f.chemin, ABIME)? else { continue };
+    for f in disque::fichiers::nommes_d_un_mois(&dossier(racine), Some("json"))? {
+        let Some(contenu) = disque::forme::partagee::<FichierDesImprevus>(&f.chemin, ABIME)? else { continue };
         out.extend(du_contenu(&contenu, &f.chemin)?.into_iter().filter(|imp| imp.salarie() == cle));
     }
     Ok(out)
@@ -385,7 +385,7 @@ pub fn du_mois_du_salarie(compagnie: &VariablesDeLaCompagnie, mois: Mois, genre_
 /// Les imprevus que le fichier d'un mois du magasin range, verifies ; vide s'il n'existe pas.
 pub fn du_fichier(racine: &Path, mois: Mois) -> R<Vec<Imprevu>> {
     let p = chemin(racine, mois);
-    if !socle::fichiers::existe(&p) {
+    if !disque::fichiers::existe(&p) {
         return Ok(Vec::new());
     }
     lu(&p)
@@ -399,7 +399,7 @@ de leur premier jour). Chacun se saisit une fois ; le moteur en tire la ligne de
 de chaque DSN mensuelle dont le mois le croise, et, pour un arret, son signalement (nature 04, 05).",
         mois
     );
-    socle::ecriture::ecrire_json(&chemin(racine, mois), &FichierDesImprevus { quoi, mois, imprevus }, 2)
+    disque::ecriture::ecrire_json(&chemin(racine, mois), &FichierDesImprevus { quoi, mois, imprevus }, 2)
 }
 
 /// Le jour qui range un imprevu dans le magasin : le dernier jour travaille d'un arret, le premier jour d'une suspension.
@@ -853,7 +853,8 @@ pub fn arrets_du_contrat(ctx: &Contexte, paie: &crate::calcul::Paie, periode: &P
 
 // ------------------------------------------------------ les lignes d'un permanent
 
-/// Ce que le mois d'un contrat paye au mois donne pour mesurer une absence (`conges::lignes_du_mois`) : les bornes du
+/// Ce que le mois d'un contrat paye au mois, ou une de ses periodes elementaires, donne pour mesurer une absence
+/// (`conges::lignes_du_mois`) : les bornes du
 /// contrat dans le mois, le salaire que la ligne « mois » paie et les jours travailles payes qu'elle porte
 /// (`droit::periodes::part_du_mois`), l'horaire du salarie qui les compte et les heures d'un jour
 /// (`droit::conges::heures_par_jour`).
@@ -865,6 +866,9 @@ pub struct MoisDuContrat<'a> {
     pub heures_par_jour: socle::grandeurs::HeuresParUnite,
     pub jours_payes: Jours,
     pub horaire: &'a droit::periodes::Horaire,
+    /// Une periode elementaire d'un mois que le contrat coupe, pas le mois entier : `presence` en a les jours, et les
+    /// autres valeurs sont celles de ses termes (`periodes::TermesDUnePeriode`).
+    pub une_periode: bool,
 }
 
 impl MoisDuContrat<'_> {
@@ -985,7 +989,9 @@ pub fn du_contrat_dans_le_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
 /// remuneration normale par son employeur ») ; chaque jour d'un arret ou le maintien ne verse aucun complement
 /// (`maintien::DuMois::jours_maintenus`, ce que `maintien::ajouter` a verse). Une suspension remuneree (637, L3142-2)
 /// n'en donne aucun (§ 820). Ce que la paie verse d'autre pendant ces jours, `conges::lignes_du_mois` le regarde.
-pub fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, mois: Mois, m: &MoisDuContrat, au: &droit::natures::AuMois) -> R<(Vec<crate::LignePaie>, Vec<Avis>, Jours, std::collections::BTreeSet<Jour>)> {
+///
+/// `m` : le mois, ou celle des `periodes` d'un mois que le contrat coupe ; elle ne porte que ses jours.
+pub fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, mois: Mois, m: &MoisDuContrat, periodes: &[MoisDuContrat], au: &droit::natures::AuMois) -> R<(Vec<crate::LignePaie>, Vec<Avis>, Jours, std::collections::BTreeSet<Jour>)> {
     let qui = crate::conges::qui(ctx, e);
     let (mut lignes, mut avert, mut absents) = (Vec::new(), Vec::new(), Jours::ZERO);
     // Les jours d'absence sans remuneration : ceux des suspensions non remunerees, puis ceux des arrets (`arrets`), dont
@@ -1004,9 +1010,13 @@ pub fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &cr
         .into_iter()
         .flatten()
         .collect();
-    for imp in imprevus {
-        let (premier, dernier) = (premier_jour(&imp)?, dernier_jour(&imp)?);
-        let dans_le_mois = absence(&imp)?.and_then(|a| a.croise(&m.presence));
+    for imp in &imprevus {
+        // Une periode du mois ne porte que les imprevus qui la traversent.
+        if m.une_periode && !croise(imp, &m.presence)? {
+            continue;
+        }
+        let (premier, dernier) = (premier_jour(imp)?, dernier_jour(imp)?);
+        let dans_le_mois = absence(imp)?.and_then(|a| a.croise(&m.presence));
         let jours = match &dans_le_mois {
             Some(absence) => droit::periodes::part_du_mois(absence, m.mois, droit::periodes::RegleDuMoisIncomplet::HoraireReel, m.horaire)?.jours,
             None => Jours::ZERO,
@@ -1025,12 +1035,14 @@ pub fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &cr
         };
         let en_mots = socle::texte::virgule::<Heures>;
         let au_reel = format!(
-            "{} d'absence ce mois-ci, {} h sur les {} h de travail du mois, retirées au prorata du salaire du mois",
+            "{} d'absence {}, {} h sur les {} h de travail {}",
             if jours > Jours::UN { format!("{} jours travaillés", dit(jours)) } else { format!("{} jour travaillé", dit(jours)) },
+            if m.une_periode { format!("entre le {} et le {}", m.presence.debut().jj_mm_aaaa(), m.presence.fin().jj_mm_aaaa()) } else { "ce mois-ci".to_string() },
             en_mots(heures),
-            en_mots(heures_du_mois)
+            en_mots(heures_du_mois),
+            if m.une_periode { "de ces jours-là, retirées au prorata de leur salaire" } else { "du mois, retirées au prorata du salaire du mois" }
         );
-        if let Imprevu::Arret(arret) = &imp {
+        if let Imprevu::Arret(arret) = imp {
             let code = arret.motif;
             let motif = droit::arrets::motif_d_arret(code)?;
             // Le bulletin nomme l'absence d'apres le motif de l'arret (S21.G00.60.001) : sa rubrique est celle du motif
@@ -1061,9 +1073,9 @@ nomme cette absence. Rien n'est calcule.",
                 au_reel
             )));
             if motif.as_ref().is_some_and(|m| m.origine.is_some()) {
-                crate::maintien::ajouter(ctx, compagnie, e, arret, &nat, mois, m, &mut maintien)?;
+                crate::maintien::ajouter(ctx, compagnie, e, arret, &nat, mois, m, periodes, &mut maintien)?;
             }
-        } else if let Imprevu::Suspension(s) = &imp {
+        } else if let Imprevu::Suspension(s) = imp {
             let motif = verifier_motif_de_suspension(s.motif, &qui)?;
             let libelle = motif.libelle.clone();
             if motif.remunere {
@@ -1092,6 +1104,21 @@ nomme cette absence. Rien n'est calcule.",
                 )));
             }
         }
+    }
+    if m.une_periode && maintien.convention_brut.is_some() {
+        // Le plus favorable des deux textes se juge sur le mois entier, pas periode par periode.
+        let mut du_mois = Vec::new();
+        for p in periodes {
+            let mut sien = crate::maintien::DuMois::vide();
+            for imp in &imprevus {
+                let Imprevu::Arret(arret) = imp else { continue };
+                if droit::arrets::motif_d_arret(arret.motif)?.is_some_and(|x| x.origine.is_some()) {
+                    crate::maintien::ajouter(ctx, compagnie, e, arret, &nat, mois, p, periodes, &mut sien)?;
+                }
+            }
+            du_mois.push(sien);
+        }
+        maintien.garder_le_plus_favorable(&du_mois);
     }
     lignes.extend(crate::maintien::lignes(&maintien, &arrets, mois, au));
     sans_remuneration.extend(arrets.into_iter().filter(|j| !maintien.jours_maintenus.contains(j)));

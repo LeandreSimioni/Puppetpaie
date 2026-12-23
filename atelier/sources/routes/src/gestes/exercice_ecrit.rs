@@ -223,7 +223,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     }
     avert.extend(documents::ecritures_comptables::phrases_a_repartir(&a_repartir, &plan));
     if !propre.exists() {
-        avert.push("Plan comptable : celui livré avec le logiciel, à faire valider par le comptable (Configuration › Plan comptable).".to_string());
+        avert.push(concat!("Plan comptable : celui livré avec le logiciel, à faire valider par le comptable (", droit::page!(PlanComptable), ").").to_string());
     }
     let zero = Montant::ZERO;
     let total_debit = ecritures.iter().fold(zero, |a, e| a + e.debit);

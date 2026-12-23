@@ -6,8 +6,8 @@ name: Relancer Publier
 # quinze minutes : « The job was not acquired by Runner of type hosted even after multiple attempts »), ce flux relance
 # les postes tombes et ce qui les suit, rien d'autre : ce qui a deja reussi reste. Une vraie faute (une compilation, un
 # garde, une approbation refusee) ne se relance jamais : elle attend Leandre. Cinq essais au plus ;
-# le deuxieme et le quatrieme demandent un Mac Intel (`publier.yml`, compiler-mac) ; une approbation deja
-# donnee se redemande, puisque la publication suit les Mac.
+# une version deja sortie ne se relance pas (un Mac Apple absent, secouru par un Intel, laisse le flux « annule ») ; une
+# approbation deja donnee se redemande, puisque la publication suit les Mac.
 on:
   workflow_run:
     workflows: [Publier]
@@ -35,9 +35,17 @@ jobs:
           # Les seules fautes qui ne sont pas les notres : le poste n'est jamais venu, ou il s'est perdu en route. Un poste que
           # GitHub n'a pas fourni finit « annule », comme ceux qui le suivent (ceux-la n'ont pas de raison a eux) ; une annulation
           # de Leandre (« The run was canceled by @… ») est une autre raison : rien ne se relance.
-          POSTE='was not acquired by Runner|lost communication with the server|runner has received a shutdown signal'
+          POSTE='was not acquired by Runner|lost communication with the server|runner has received a shutdown signal|Un programme Mac manque'
+          sortie=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/attempts/$ESSAI/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.name == "sortir" and .conclusion == "success")] | length')
+          if [ "$sortie" != 0 ]; then echo "La version est sortie : rien a relancer."; exit 0; fi
+          # Les quatre programmes Mac sont la : un Mac absent n'est plus une raison de relancer (Leandre peut avoir annule
+          # au moment d'approuver).
+          mac=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/attempts/$ESSAI/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.name == "fabriquer-mac" and .conclusion == "success")] | length')
           ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/attempts/$ESSAI/jobs?per_page=100" \
-            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | .id')
+            --jq ".jobs[] | select(.conclusion == \"failure\" or .conclusion == \"cancelled\")
+              | select($mac == 0 or (.name | test(\"^(compiler|veiller|secours|encore)-mac\") | not)) | .id")
           if [ -z "$ids" ]; then echo "Aucun poste tombe : rien a relancer."; exit 0; fi
           tombes=0
           for id in $ids; do

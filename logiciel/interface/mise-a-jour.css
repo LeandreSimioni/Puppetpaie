@@ -21,6 +21,14 @@ html, body, main { overscroll-behavior: none; }
   color: var(--discret, #74716B);
 }
 
+/* CE QUI S'OUVRE AU PIED DE L'ACCUEIL (`au_pied`), au milieu, entre l'indicateur et l'auteur, qui prennent autant de place
+   l'un que l'autre. */
+.liens-du-pied { order: 1; flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; padding: 2px 8px; }
+.liens-du-pied button { border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; text-decoration: none; cursor: pointer; }
+.liens-du-pied button:hover { background: none; color: var(--texte, #1D1D1B); text-decoration: underline; }
+.pied:has(.liens-du-pied) .maj { flex: 1 1 0; max-width: none; }
+.pied:has(.liens-du-pied) .auteur { flex: 1 1 0; order: 2; text-align: right; }
+
 /* L'INDICATEUR DE LA MISE A JOUR. Ce qu'il dit vient du moteur (`maj::Recherche::etat`) ; js/mise-a-jour.js ne fait
    que l'afficher. */
 .maj {

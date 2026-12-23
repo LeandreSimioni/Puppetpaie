@@ -19,7 +19,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use socle::echec::{Classe, Echec};
-use socle::garde_reseau::Url;
+use socle::adresse::Url;
 
 use md5::Digest;
 use serde::{Deserialize, Serialize};
@@ -159,7 +159,7 @@ impl EmpreinteMd5 {
     /// L'empreinte du contenu du fichier `chemin`, lu par morceaux.
     pub fn du_fichier(chemin: &Path) -> std::io::Result<EmpreinteMd5> {
         use std::io::Read;
-        let mut f = socle::fichiers::ouvrir(chemin)?;
+        let mut f = disque::fichiers::ouvrir(chemin)?;
         let mut h = md5::Md5::new();
         let mut bloc = vec![0u8; 1024 * 256];
         loop {
@@ -424,8 +424,8 @@ impl RaisonDeGoogle {
     pub fn phrase(self) -> Option<&'static str> {
         Some(match self {
             RaisonDeGoogle::JetonRefuse | RaisonDeGoogle::FichierRefuse | RaisonDeGoogle::LimiteDeDebit => return None,
-            RaisonDeGoogle::AutorisationPerdue => "Autorisation Google perdue ou expirée : le plus souvent, l'écran de consentement est resté en mode « Test », ou Google a révoqué le jeton au bout de 7 jours. Le passer « En production » dans la console, puis lier de nouveau le Drive (Configuration › Mots de passe).",
-            RaisonDeGoogle::PermissionManquante => "Permission refusée : l'autorisation en cours ne couvre pas cette action. Lier de nouveau le Drive (Configuration › Mots de passe) pour redemander les permissions.",
+            RaisonDeGoogle::AutorisationPerdue => concat!("Autorisation Google perdue ou expirée : le plus souvent, l'écran de consentement est resté en mode « Test », ou Google a révoqué le jeton au bout de 7 jours. Le passer « En production » dans la console, puis lier de nouveau le Drive (", droit::page!(MotsDePasse), ")."),
+            RaisonDeGoogle::PermissionManquante => concat!("Permission refusée : l'autorisation en cours ne couvre pas cette action. Lier de nouveau le Drive (", droit::page!(MotsDePasse), ") pour redemander les permissions."),
             // Le remede : « Manage your storage in Drive, Gmail & Google Photos », « Buy more Google storage » (l. 979-985).
             RaisonDeGoogle::DrivePlein => "Le Drive du compte Google lié est plein : Google refuse d'y écrire. Faire de la place (Drive, Gmail, Google Photos) ou prendre plus d'espace chez Google ; la sauvegarde ne repart qu'ensuite.",
         })
@@ -804,7 +804,7 @@ impl Drive for Client {
                 distant.id,
                 encoder(&[("uploadType", "media".into()), ("fields", "id,name,webViewLink".into())])
             ));
-            let contenu = socle::fichiers::octets(fichier).map_err(|e| ErreurGoogle::fichier(&e, fichier))?;
+            let contenu = disque::fichiers::octets(fichier).map_err(|e| ErreurGoogle::fichier(&e, fichier))?;
             let r: FichierDrive = self.appel(&url, Some(&contenu), Some(type_mime), Some("PATCH"))?;
             let mut depose = depose_de(r);
             depose.remplace = true;
@@ -812,7 +812,7 @@ impl Drive for Client {
         }
 
         let frontiere = format!("----{}", hasard_hex()?);
-        let contenu = socle::fichiers::octets(fichier).map_err(|e| ErreurGoogle::fichier(&e, fichier))?;
+        let contenu = disque::fichiers::octets(fichier).map_err(|e| ErreurGoogle::fichier(&e, fichier))?;
         let corps = corps_multipart(&nom, parent, type_mime, &contenu, &frontiere);
         let url = self.adresses.televersement.joindre(&format!(
             "?{}",

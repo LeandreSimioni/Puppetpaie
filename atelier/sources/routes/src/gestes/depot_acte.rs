@@ -101,7 +101,7 @@ fn phrase_repetition(quoi: &str, etat: &etats::Repetition) -> String {
 
 /// OU EN EST LE TEST DU FICHIER `chemin`, tel qu'il est sur le disque (`etats::repetition`).
 pub(crate) fn repetition_du_fichier(lignes: &[Ligne], quoi: Acte, chemin: &Path) -> R<etats::Repetition> {
-    let octets = socle::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))?;
+    let octets = disque::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))?;
     Ok(etats::repetition(lignes, quoi, &Empreinte::des_octets(&octets).courte(), &NomDeFichier::du(chemin)?))
 }
 

@@ -27,7 +27,8 @@ use envois::suites::ADire;
 use socle::date::{Jour, PeriodeOuverte};
 use socle::paris::Moment;
 use socle::echec::{erreur, Classe, Echec, R};
-use socle::fichiers::{dossier_du_code, CheminRelatif, NomDeFichier};
+use disque::fichiers::dossier_du_code;
+use socle::fichiers::{CheminRelatif, NomDeFichier};
 use socle::mode::Mode;
 use socle::mois::{Graphie, Mois};
 use socle::texte::Phrase;
@@ -917,7 +918,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
         let partiel = !marque.is_empty() || compagnie::pieces_ecrites::partie_le(&ctx.racine, &complet)?.is_some();
         let candidats = if !partiel { vec![complet].into_iter().filter(|c| c.is_file()).collect() } else { fichiers_partiels(&sortie, &etiq)? };
         for x in candidats {
-            let contenu = socle::fichiers::octets(&x).map_err(|e| socle::echec::du_disque(&x, &e).reclasser(Classe::Disque))?;
+            let contenu = disque::fichiers::octets(&x).map_err(|e| socle::echec::du_disque(&x, &e).reclasser(Classe::Disque))?;
             if declarations::dpae::meme_declaration(&latin1(&contenu), &voulu) {
                 pareils.push(x);
             }
@@ -1437,7 +1438,7 @@ pub(crate) fn lire_octets(chemin: &Path) -> R<Vec<u8>> {
     if chemin.as_os_str().as_encoded_bytes().contains(&0) {
         return Err(erreur(Classe::Illisible, "embedded null byte"));
     }
-    socle::fichiers::octets(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))
+    disque::fichiers::octets(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))
 }
 
 /// UNE EMBAUCHE QUE LE FICHIER DPAE DECLARE : le salarie (`?` s'il n'est pas de la configuration), son nom, son contrat

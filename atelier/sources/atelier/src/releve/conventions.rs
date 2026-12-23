@@ -251,16 +251,16 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         "fichier" => {
             let r = args[2..].iter().map(|a| Idcc::lire(a)).collect::<R<Vec<Idcc>>>().and_then(|idccs| {
                 compagnie::installation::fixer_le_code()?;
-                let m = crate::sources::manifeste(&socle::fichiers::dossier_du_code())?;
+                let m = crate::sources::manifeste(&disque::fichiers::dossier_du_code())?;
                 let jour = droit::contexte::aujourdhui()?;
-                crate::releve::texte_kali::fabriquer(racine, &idccs, &m, &socle::fichiers::dossier_du_code(), &crate::releve::entrepot_dila::Reseau, jour)
+                crate::releve::texte_kali::fabriquer(racine, &idccs, &m, &disque::fichiers::dossier_du_code(), &crate::releve::entrepot_dila::Reseau, jour)
             });
             sortie(r)
         }
         // Les deux listes vont sur la sortie dans tous les cas (le corps de la PR) ; un lien casse fait finir en echec.
         "comparer" if args.len() == 3 => {
             let r = compagnie::installation::fixer_le_code()
-                .and_then(|()| crate::releve::texte_kali::comparer(&socle::fichiers::dossier_du_code(), racine, Path::new(&args[2])));
+                .and_then(|()| crate::releve::texte_kali::comparer(&disque::fichiers::dossier_du_code(), racine, Path::new(&args[2])));
             match r {
                 Ok(c) => {
                     let dite = sortie(Ok(c.en_markdown()));

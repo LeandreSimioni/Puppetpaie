@@ -59,7 +59,7 @@ fn reecrire() -> bool {
 
 #[test]
 fn la_lecture_des_messages_des_dates_et_des_pays_rend_l_oracle() {
-    let attendu: Oracle = socle::forme::lire_fichier(&chemin(), "L'oracle de la lecture des courriels ne se lit pas.").unwrap_or_else(|e| panic!("{}", e.phrase));
+    let attendu: Oracle = disque::forme::lire_fichier(&chemin(), "L'oracle de la lecture des courriels ne se lit pas.").unwrap_or_else(|e| panic!("{}", e.phrase));
     assert!(attendu.messages.len() > 200, "le fichier de cas est complet");
     let messages: Vec<MessageLu> = attendu
         .messages
@@ -93,7 +93,7 @@ fn la_lecture_des_messages_des_dates_et_des_pays_rend_l_oracle() {
         pays: attendu.pays.iter().map(|p| PaysLu { texte: p.texte.clone(), attendu: fq::pays_lu(&p.texte).unwrap().map(|(c, u)| (c.to_string(), Some(u.as_str().to_string()))) }).collect(),
     };
     if reecrire() {
-        socle::ecriture::ecrire_json(&chemin(), &obtenu, 0).unwrap();
+        disque::ecriture::ecrire_json(&chemin(), &obtenu, 0).unwrap();
         return;
     }
     for (a, o) in attendu.messages.iter().zip(&obtenu.messages) {

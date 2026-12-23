@@ -271,7 +271,7 @@ impl CodeEmploi {
             return self.du_catalogue_ou_de_la_nomenclature();
         }
         let Some(m) = lu.metiers_crees()?.iter().find(|m| m.code == *self) else {
-            return Err(crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Metiers)
+            return Err(crate::fiche::CaseARemplir::page(crate::page::PageDeLaConfiguration::Metiers)
                 .refus(socle::echec::Classe::Manque, format!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord.", self)));
         };
         Ok(m.metier())
@@ -294,7 +294,7 @@ impl CodeEmploi {
     /// on ne le lui donne pas.
     pub fn du_catalogue_ou_de_la_nomenclature(&self) -> R<Metier> {
         if self.numero_cree().is_some() {
-            return Err(crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Metiers)
+            return Err(crate::fiche::CaseARemplir::page(crate::page::PageDeLaConfiguration::Metiers)
                 .refus(socle::echec::Classe::Manque, format!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord.", self)));
         }
         if let Some((_, f)) = base()?.emplois.iter().find(|(c, _)| c == self) {

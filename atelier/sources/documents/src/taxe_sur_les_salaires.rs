@@ -177,8 +177,8 @@ pub fn regime_taxe_sur_les_salaires(ent: &droit::fiche::ChampsEntreprise, plafon
     let mut champs = vec![CaseDeLaTaxe::Tva];
     let manque = |champs: Vec<CaseDeLaTaxe>, quoi: String, consequence: Phrase| RegimeTaxeSalaires {
         decision: Decision::ADire(format!(
-            "Configuration › Employeur, « Taxe sur les salaires » : {} (CGI art. 231, 1). Sans cette reponse, la DSN \
-d'un mois qui a des paies ne se fait pas : elle declare, si la compagnie la doit, la base de chaque salarie.",
+            concat!(droit::page!(Employeur), ", « Taxe sur les salaires » : {} (CGI art. 231, 1). Sans cette reponse, la DSN \
+d'un mois qui a des paies ne se fait pas : elle declare, si la compagnie la doit, la base de chaque salarie."),
             quoi
         )),
         association: false,

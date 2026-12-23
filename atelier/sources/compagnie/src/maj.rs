@@ -73,7 +73,7 @@ use socle::echec::{refus, refus_avec, APart, Echec, Lieu, R};
 use socle::fichiers::{Empreinte, NomDeFichier};
 use socle::grandeurs::{Coefficient, Octets};
 use socle::paris::Moment;
-use socle::garde_reseau::Url;
+use socle::adresse::Url;
 
 
 /// La cle publique d'un poste d'editeur (Ed25519, 32 octets en base64), que les installations posees acceptent encore
@@ -264,13 +264,13 @@ pub fn nom_d_installation(version: &VersionDuLogiciel, cle: CleDArchive) -> R<No
 /// qu'une version, se refuse.
 pub fn courante(code: &Path) -> R<VersionDuLogiciel> {
     let p = code.join("VERSION");
-    let t = socle::fichiers::texte(&p).map_err(|e| socle::echec::du_disque(&p, &e))?;
+    let t = disque::fichiers::texte(&p).map_err(|e| socle::echec::du_disque(&p, &e))?;
     VersionDuLogiciel::lire(&t)
 }
 
 /// Le dossier du logiciel (`logiciel/`) qui porte ce programme : le parent du dossier du code.
 pub fn dossier_installe() -> R<PathBuf> {
-    let code = socle::fichiers::dossier_du_code();
+    let code = disque::fichiers::dossier_du_code();
     code.parent().map(Path::to_path_buf).ok_or_else(|| refus_avec("Le dossier du logiciel ne se trouve pas.", a_part_chemin(&code)))
 }
 
@@ -359,11 +359,11 @@ fn lire_forme<T: serde::de::DeserializeOwned>(p: &Path, phrase: &str) -> R<Optio
     if !p.exists() {
         return Ok(None);
     }
-    socle::forme::lire_fichier(p, phrase).map(Some)
+    disque::forme::lire_fichier(p, phrase).map(Some)
 }
 
 pub fn ecrire_json<T: Serialize + ?Sized>(p: &Path, v: &T) -> R<()> {
-    socle::ecriture::ecrire_json(p, v, 1)
+    disque::ecriture::ecrire_json(p, v, 1)
 }
 
 /// L'INSTALLATION : le dossier qui porte `logiciel/`, et a cote les compagnies (`prive/`, `compagnies/`, les fictives) et
@@ -607,7 +607,7 @@ fn lire_depot_suivi(depot: &DepotDesMisesAJour, nom: &NomDeFichier, suivre: &dyn
         DepotDesMisesAJour::Dossier(dossier) => {
             let p = dossier.join(nom);
             let dit = |e: std::io::Error| (EchecDeMiseAJour::Introuvable, socle::echec::du_disque(&p, &e));
-            let mut f = socle::fichiers::ouvrir(&p).map_err(dit)?;
+            let mut f = disque::fichiers::ouvrir(&p).map_err(dit)?;
             let annonces = f.metadata().map_err(dit)?.len();
             return lire_tout(&mut f, Some(annonces)).map_err(dit);
         }
@@ -624,7 +624,7 @@ fn sur_le_reseau(url: &Url, lire_tout: &dyn Fn(&mut dyn Read, Option<u64>) -> st
         c = c.tls_config(ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build());
     }
     // En essai, le garde-fou reseau : rien ne sort de la machine (une panne de reseau, comme hors ligne).
-    let agent: ureq::Agent = socle::garde_reseau::regler(c, &url).map_err(|e| (EchecDeMiseAJour::HorsLigne, e.reformuler(|m| format!("{} : {}", url, m))))?.build().into();
+    let agent: ureq::Agent = disque::garde_reseau::regler(c, &url).map_err(|e| (EchecDeMiseAJour::HorsLigne, e.reformuler(|m| format!("{} : {}", url, m))))?.build().into();
     let mut r = agent.get(url.texte()).call().map_err(|e| {
         let mot = if matches!(e, ureq::Error::StatusCode(_)) { EchecDeMiseAJour::Introuvable } else { EchecDeMiseAJour::HorsLigne };
         (mot, socle::refus!("{} : {}", url, e))
@@ -1021,7 +1021,7 @@ fn telecharger(inst: &Path, depot: &DepotDesMisesAJour, d: &Publiee, cles: &[&st
     suivi.poser(Etape::Preparation, Some(version), |_| {});
     let au_controle = |e: Echec| (EchecDeMiseAJour::RefuseeAuControle, e);
     let cible = dossier_maj(inst).join(version.texte());
-    socle::fichiers::effacer(&cible).map_err(au_controle)?;
+    disque::fichiers::effacer(&cible).map_err(au_controle)?;
     let neuf = logiciel_de(&cible);
     std::fs::create_dir_all(&neuf).map_err(|e| au_controle(refus(e.to_string())))?;
     for (_, octets) in &prises {
@@ -1033,7 +1033,7 @@ fn telecharger(inst: &Path, depot: &DepotDesMisesAJour, d: &Publiee, cles: &[&st
     }
     // Le programme de chaque systeme doit y etre, meme sans compagnie a controler.
     if let Some(s) = systemes.iter().copied().find(|s| !programme_de(&neuf, *s, "puppetpaie").is_file()) {
-        return Err(au_controle(socle::fichiers::effacer_apres(
+        return Err(au_controle(disque::fichiers::effacer_apres(
             socle::echec::refus_avec(
                 format!("le programme de {} manque dans l'archive", s),
                 socle::echec::Lieu { chemin: Some(programme_de(Path::new(""), s, "puppetpaie").to_string_lossy().into_owned()), ..Default::default() },
@@ -1045,7 +1045,7 @@ fn telecharger(inst: &Path, depot: &DepotDesMisesAJour, d: &Publiee, cles: &[&st
     for racine in compagnies_de(inst).map_err(au_controle)? {
         if let Err(p) = controler(&neuf, &racine) {
             let p = p.reformuler(|m| format!("le nouveau code ne demarre pas sur {} : {}", racine.display(), m));
-            return Err(au_controle(socle::fichiers::effacer_apres(p, &cible)));
+            return Err(au_controle(disque::fichiers::effacer_apres(p, &cible)));
         }
     }
     let prete = Prete {
@@ -1449,7 +1449,7 @@ fn dit_au_clic((mot, e): Rate) -> Echec {
 /// l'issue. Poser les fictives
 /// recues est une marche (`socle::marche`). Dans le navigateur, c'est l'hote de l'onglet qui telecharge
 /// l'archive de la fictive (`<dossier>.tar.gz`, a cote du module) et la deballe ou le moteur la lui nomme
-/// (`socle::systeme::telecharger_par_l_hote`). Le DEPOT DE TRAVAIL (`.git` dans l'installation : les fictives s'y
+/// (`disque::systeme::telecharger_par_l_hote`). Le DEPOT DE TRAVAIL (`.git` dans l'installation : les fictives s'y
 /// refont de leur scenario) ne recoit rien.
 pub fn fictive_au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, cles: Vec<&'static str>, attendre_la_fin: bool) -> R<AvancementDesFictives> {
     if let DemandeDeFictive::Venue(d) = &demande {
@@ -1565,7 +1565,7 @@ fn recevoir(inst: &Path, demande: &DemandeDeFictive, cles: &[&str]) -> R<()> {
     };
     let octets = archive_verifiee(&depot, d.fictives.signee(), cles, &suivre).map_err(dit_au_clic)?;
     let recues = dossier_maj(inst).join(FICTIVES_RECUES);
-    socle::fichiers::effacer(&recues)?;
+    disque::fichiers::effacer(&recues)?;
     let posees = deballer_les_fictives(&octets, &recues).and_then(|()| {
         let fictives = recues.join(crate::installation::DOSSIER_FICTIVES);
         if empreinte_retenue(&fictives)?.as_ref() != Some(&d.fictives.empreinte) {
@@ -1574,12 +1574,12 @@ fn recevoir(inst: &Path, demande: &DemandeDeFictive, cles: &[&str]) -> R<()> {
         socle::marche::faire(|| poser_les_recues(inst, &fictives, demande))
     });
     match posees {
-        Ok(()) => socle::fichiers::effacer(&recues),
-        Err(e) => Err(socle::fichiers::effacer_apres(e, &recues)),
+        Ok(()) => disque::fichiers::effacer(&recues),
+        Err(e) => Err(disque::fichiers::effacer_apres(e, &recues)),
     }
 }
 
-/// CE QUE L'HOTE DE L'ONGLET TELECHARGE (`socle::systeme::telecharger_par_l_hote`) : l'archive d'une fictive, a cote du
+/// CE QUE L'HOTE DE L'ONGLET TELECHARGE (`disque::systeme::telecharger_par_l_hote`) : l'archive d'une fictive, a cote du
 /// module, et le dossier du disque ou il la deballe.
 ///
 /// L'archive d'une fictive que le moteur de l'onglet demande à l'hôte du navigateur de télécharger, et le dossier où la
@@ -1623,7 +1623,7 @@ fn au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, _: Vec<&'static st
     let recues = dossier_maj(inst).join(FICTIVES_RECUES).join(crate::installation::DOSSIER_FICTIVES);
     let dossier = recues.join(demande.dossier());
     let quoi = ATelecharger { archive: crate::installation::archive_de_la_fictive(demande.dossier())?, dossier: &dossier.to_string_lossy() };
-    let brut = socle::systeme::telecharger_par_l_hote(socle::ecriture::json_en_ligne(&quoi).as_bytes());
+    let brut = disque::systeme::telecharger_par_l_hote(socle::ecriture::json_en_ligne(&quoi).as_bytes());
     // La page et le moteur sont publies ensemble : une reponse de la page qui ne se lit pas est un defaut du logiciel.
     let defaut = |detail: String| avec_le_detail(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, PAGE_ILLISIBLE), detail);
     let texte = String::from_utf8(brut).map_err(|e| defaut(e.to_string()))?;
@@ -1636,8 +1636,8 @@ fn au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, _: Vec<&'static st
         None => {
             let base = dossier_maj(inst).join(FICTIVES_RECUES);
             match poser_les_recues(inst, &recues, &demande) {
-                Ok(()) => socle::fichiers::effacer(&base)?,
-                Err(e) => return Err(socle::fichiers::effacer_apres(e, &base)),
+                Ok(()) => disque::fichiers::effacer(&base)?,
+                Err(e) => return Err(disque::fichiers::effacer_apres(e, &base)),
             }
             Ok(AvancementDesFictives::fini(&demande, nom))
         }
@@ -1731,7 +1731,7 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
         return Some("Compagnies fictives non posees : la livraison prete ne dit pas son empreinte.".to_string());
     };
     let avant = dossier_maj(inst).join(FICTIVES_AVANT);
-    if let Err(e) = socle::fichiers::effacer(&avant).and_then(|()| std::fs::create_dir_all(&poste).map_err(|e| socle::echec::du_disque(&poste, &e))) {
+    if let Err(e) = disque::fichiers::effacer(&avant).and_then(|()| std::fs::create_dir_all(&poste).map_err(|e| socle::echec::du_disque(&poste, &e))) {
         return Some(format!("Compagnies fictives non posees : {}", e.phrase));
     }
     let empreinte_de = |a: &Livraison, nom: &NomDeFichier| a.posees.get(nom).cloned();
@@ -1832,7 +1832,7 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
         dit.push(format!("la livraison retenue ne s'ecrit pas ({}) : le lancement suivant la reposera", e.phrase));
     }
     for reste in [&avant, &pretes] {
-        if let Err(e) = socle::fichiers::effacer(reste) {
+        if let Err(e) = disque::fichiers::effacer(reste) {
             dit.push(format!("{} ne s'efface pas ({})", reste.display(), e.phrase));
         }
     }
@@ -2099,11 +2099,7 @@ impl Recherche {
             Etape::Recherche => ("Recherche de mise à jour…", None, false, None),
             Etape::AJour => (
                 "Logiciel à jour",
-                Some(match (&lue, &p.sans_ce_systeme) {
-                    (Some(c), Some(v)) => format!("PuppetPaie {} est la dernière version pour ce système ; la {} est publiée pour les autres.", c, v.lue()),
-                    (Some(c), None) => format!("PuppetPaie {} est la dernière version.", c),
-                    (None, _) => "Cette version est la dernière.".into(),
-                }),
+                p.sans_ce_systeme.as_ref().map(|v| format!("La version {} est publiée pour les autres systèmes.", v.lue())),
                 false,
                 None,
             ),
@@ -2135,10 +2131,16 @@ impl Recherche {
             // a echoue part a l'editeur (`echec_pour_l_editeur`).
             Etape::Echec => ("Logiciel à jour", None, false, None),
         };
-        // A jour, la version en place se lit a cote : c'est la derniere publiee.
-        let texte = match &lue {
-            Some(v) if p.etape == Etape::AJour => format!("{} · version {}", texte, v),
-            _ => texte.to_string(),
+        // La version en place se lit a cote : a jour, celle de la recherche ; sans reponse, celle du logiciel lui-meme (la
+        // recherche garde alors celle qu'elle visait).
+        let en_place = match p.etape {
+            Etape::AJour => lue.clone(),
+            Etape::Echec => crate::incidents::version().map(|v| v.lue()),
+            _ => None,
+        };
+        let texte = match en_place {
+            Some(v) => format!("{} · version {}", texte, v),
+            None => texte.to_string(),
         };
         let en_cours = matches!(p.etape, Etape::Recherche | Etape::Telechargement | Etape::Preparation);
         let relire_ms = if en_cours {
@@ -2296,7 +2298,7 @@ fn appliquer_depuis(maj: &Path, code: &Path) -> R<Basculee> {
     let version = d.version.clone();
     let neuf = maj.join(version.texte()).join(LOGICIEL);
     let avant = code.join(".avant");
-    socle::fichiers::effacer(&avant)?;
+    disque::fichiers::effacer(&avant)?;
     std::fs::create_dir_all(&avant).map_err(|e| refus(e.to_string()))?;
     // Les entrees d'un dossier, dans l'ordre de leur nom (la bascule se deroule toujours de meme), sauf ce qu'elle ne touche pas.
     let entrees = |d: &Path| -> R<Vec<std::ffi::OsString>> {
@@ -2357,8 +2359,8 @@ fn appliquer_depuis(maj: &Path, code: &Path) -> R<Basculee> {
     let quand = socle::temps::secondes().a_la_minute();
     std::fs::create_dir_all(dossier_maj(&inst)).map_err(|e| refus(e.to_string()))?;
     ecrire_appliquee(&dossier_maj(&inst).join(APPLIQUEE), &Appliquee { version: version.clone(), quand, notes: d.notes, calcul: d.calcul, vue: false })?;
-    socle::fichiers::effacer_apres_coup(&maj.join(PRETE));
-    socle::fichiers::effacer_apres_coup(&maj.join(version.texte()));
+    disque::fichiers::effacer_apres_coup(&maj.join(PRETE));
+    disque::fichiers::effacer_apres_coup(&maj.join(version.texte()));
     Ok(Basculee { version, avant, quand })
 }
 
@@ -2373,7 +2375,7 @@ pub fn revenir(inst: &Path) -> R<VersionDuLogiciel> {
     // Ce qui part est DEPLACE dans `.apres/`, puis efface si possible : sous Windows, le programme qui lance `maj
     // --revenir` (`puppetpaie.exe`) ne peut pas s'effacer pendant qu'il tourne, mais il peut se deplacer.
     let apres = code.join(".apres");
-    socle::fichiers::effacer(&apres)?;
+    disque::fichiers::effacer(&apres)?;
     std::fs::create_dir_all(&apres).map_err(|e| refus(e.to_string()))?;
     for e in std::fs::read_dir(code).map_err(|e| socle::echec::du_disque(code, &e))? {
         let e = e.map_err(|e| socle::echec::du_disque(code, &e))?;
@@ -2388,9 +2390,9 @@ pub fn revenir(inst: &Path) -> R<VersionDuLogiciel> {
         deplacer(&e.path(), &code.join(e.file_name())).map_err(|e| refus(e.to_string()))?;
     }
     // `.avant/` est vide a present ; `.apres/` porte, sous Windows, le programme qui tourne : il s'efface la fois suivante.
-    socle::fichiers::effacer_apres_coup(&avant);
-    socle::fichiers::effacer_apres_coup(&apres);
-    socle::fichiers::effacer_apres_coup(&dossier_maj(inst).join(APPLIQUEE));
+    disque::fichiers::effacer_apres_coup(&avant);
+    disque::fichiers::effacer_apres_coup(&apres);
+    disque::fichiers::effacer_apres_coup(&dossier_maj(inst).join(APPLIQUEE));
     Ok(version_avant)
 }
 
@@ -2530,7 +2532,7 @@ fn retirer_les_restes(inst: &Path) {
         let relais = nom.starts_with("PuppetPaie-mise-a-jour-") || nom.starts_with("relais-") || nom == "WebView2Loader.dll";
         let version_perimee = e.path().is_dir() && VersionDuLogiciel::lire(&nom).is_ok_and(|v| Some(&v) != prete.as_ref());
         if relais || version_perimee {
-            socle::fichiers::effacer_apres_coup(&e.path());
+            disque::fichiers::effacer_apres_coup(&e.path());
         }
     }
 }
@@ -2573,7 +2575,7 @@ pub fn lancer_relais(inst: &Path, version: &VersionDuLogiciel) -> R<bool> {
 /// qui ne se confond avec aucun autre) ; le dossier d'installation n'y sert pas.
 #[cfg(windows)]
 pub(crate) fn attendre_fin(pid: u32, _inst: &Path) -> R<bool> {
-    Ok(socle::systeme::attendre_la_fin(pid, std::time::Duration::from_secs(60)))
+    Ok(disque::systeme::attendre_la_fin(pid, std::time::Duration::from_secs(60)))
 }
 
 /// Hors Windows, la prise du verrou n'est jamais heritee (CLOEXEC) : quand LA FENETRE DE CETTE INSTALLATION ne repond plus

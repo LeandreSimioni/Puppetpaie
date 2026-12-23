@@ -46,7 +46,7 @@ nu qu'à l'écriture ou la lecture d'un fichier ou d'une norme (`GLOSSAIRE.md`, 
 - **Pourquoi** : aucun calcul ne se demande si une case est vide ou mal écrite ; le compilateur oblige chaque calcul à
   traiter chaque cas, et suit chaque lecteur quand une forme change. Et la vitesse : avant, ouvrir une page prenait
   jusqu'à 5 s parce que la même carte se relisait 40 à 50 fois ; lue une fois à la porte, elle se passe ensuite en type
-  (`socle::forme::partagee`, le journal lu une fois par geste : `envois::journal::lu`). C'est la structure qui fait la
+  (`disque::forme::partagee`, le journal lu une fois par geste : `envois::journal::lu`). C'est la structure qui fait la
   vitesse, pas Rust seul.
 - **La peau protège la forme, les sources protègent le contenu** : chaque valeur livrée cite le texte déposé qui la
   fonde (« Les sources », `AGENTS.md`). Il faut les deux.
@@ -68,7 +68,7 @@ que par la structure :
   jeton que seul son module fabrique. `unsafe` le fabriquerait (`std::mem::zeroed`) : l'espace interdit `unsafe_code`,
   chaque racine le refuse (`#![forbid(unsafe_code)]`, qu'aucun `allow` ne lève : chaque bibliothèque, binaire, essai,
   exemple et script de construction de l'espace, sauf la bibliothèque du socle et celle de l'onglet ; la fenêtre et la
-  fabrique, hors de l'espace, dans leur manifeste) ; seul `socle::systeme`, les
+  fabrique, hors de l'espace, dans leur manifeste) ; seul `disque::systeme`, les
   appels au noyau de Windows et à l'hôte du navigateur, le lève, et c'est le seul endroit où un entier signé est imposé
   par l'extérieur. La crate `onglet` le lève aussi, à sa racine, pour le seul attribut de ses exports (`no_mangle`),
   sans aucun bloc `unsafe` : rien ne la prend.
@@ -105,7 +105,7 @@ que par la structure :
   fichier est une clé non lue de la fiche datée (la section `non_lues` de `fiche!`, une `socle::forme::NonLue`) : elle
   se lit et ne dit rien, pour que la compagnie s'ouvre après sa mise à jour ; elle ne se réécrit pas, et ni la plate ni
   une charge ne l'ont. **Les fiches d'une compagnie se lisent par `mur::lire_fiche_posee`**, le fichier d'une
-  installation posée (`socle::forme::lire_fichier_pose_en_phrase`) : une valeur datée que le type de sa case ne lit plus
+  installation posée (`disque::forme::lire_fichier_pose_en_phrase`) : une valeur datée que le type de sa case ne lit plus
   est illisible (`Datee::illisible`), jamais vide : elle se garde et se réécrit telle quelle, la compagnie s'ouvre, et le
   logiciel la demande (la route `valeurs-illisibles`, `routes::redire`) ; redite par `enregistrer-fiche`, saisie ou vide
   exprès, elle est remplacée à son `depuis`, et elle seule (`droit::fiche::premiere_illisible`), quelle que soit la case ;
@@ -146,7 +146,7 @@ que par la structure :
     ni son nom de C (`c_int`…) ou ses alias de `libc` et de `std::os` (`RawFd`, `pid_t`, `time_t`, `ssize_t`, `off_t`…),
     ni `NonZeroI…`, `AtomicI…` : le logiciel, ses essais, exemples et scripts de construction, l'atelier, la fenêtre,
     `empreinte.rs` ; seule la cible de Cargo de l'espace (`target/`) n'est pas lue ;
-  - `aucune_porte_publique_du_socle_ni_de_la_fabrique_n_a_d_entier_signe` : le socle et la fabrique calculent en
+  - `aucune_porte_publique_du_socle_du_disque_ni_de_la_fabrique_n_a_d_entier_signe` : ils calculent en
     entiers dedans, mais aucune fonction publique, aucun type d'une constante publique, aucun champ ni alias public,
     aucune variante d'une énumération publique, aucun en-tête d'une implémentation d'un trait (`impl … for …`) de leur
     bibliothèque ne prend ni ne rend un entier signé, sur une ligne comme sur plusieurs : ce qu'ils offrent au reste
@@ -192,7 +192,7 @@ que par la structure :
   lectures d'un texte (`Mois::lire`, `Jour::du_texte`, les `lire` de `socle::paris`) sont privées à `socle`. Hors de
   `socle`, il entre par la forme qui le porte (`Deserialize` d'une charge, d'un fichier, d'une pièce), ou par une porte
   qui nomme son origine dans son type, une par origine : le nom d'un fichier ou d'un dossier lu sur le disque
-  (`socle::fichiers::nommes_d_un_mois`), un argument du processus (`socle::ligne::Argument` : seul `socle::ligne`
+  (`disque::fichiers::nommes_d_un_mois`), un argument du processus (`socle::ligne::Argument` : seul `socle::ligne`
   lit les arguments du processus et en fabrique, les parseurs de la ligne de commande les reçoivent), une zone d'une
   pièce lue, fabriquée avec le format que sa norme donne à cette zone (`socle::piece::Zone`, un type par format dans
   `socle::piece::format`, que le lecteur de chaque pièce passe : la lecture typée de ce qu'on lit, pas une preuve
@@ -216,9 +216,12 @@ La règle est dans `AGENTS.md` (« On ne calcule que ce qu'on montre »). Sa for
 - **Les feuilles** (ce que le dossier de la compagnie et les données livrées écrivent) se lisent par une seule fonction
   chacune, une fois par geste ; le barème se lit une fois avec toutes ses dates.
 - **Le calcul d'une paie reçoit ses variables typées** (ses cartes, ses paies d'avant, les fiches, le barème, la
-  configuration), jamais le dossier : le but est une crate du calcul qui ne dépend d'aucune crate qui lit le disque.
-  Aujourd'hui `engagement` dépend de `socle::fichiers`, et des fonctions de `calcul.rs` reçoivent encore le `Contexte`
-  entier ; ce qui tient la règle est un budget, zéro fichier ouvert pendant un calcul (`moteur/tests/budgets.rs`).
+  configuration), jamais le dossier : il a sa crate, `calcul`, sans la bibliothèque du système (`no_std`), qui ne prend que
+  `socle` et `droit`, sans disque ni réseau. Un fichier qu'on y ouvrirait ne compile pas. Tout ce qui y entre est
+  `calcul::entrees::Entrees`, une variable typée par fait ; `engagement::calcul::calculer_periode` les rassemble et range
+  les chiffres rendus dans la `Paie`. Une étape, un fichier : plafonds, garanties, assiettes, déduction, bases,
+  cotisations, réduction, heures en plus, nets (`calcul::calculer` les enchaîne). Rassembler n'ouvre pas de fichier non
+  plus : un budget le tient (`moteur/tests/budgets.rs`).
 - **Chaque rubrique est une petite mécanique** (AGENTS, « Chaque rubrique est une petite mécanique ») : un type de ses
   entrées, les plus petites possible et typées, et une fonction pure qui rend sa ligne (son montant, sa phrase) ou son
   refus ; la mécanique d'une rubrique se choisit par un `match` sur sa règle, à un seul endroit (`FRAIS_LIMITES` en est
@@ -318,18 +321,24 @@ L'espace Cargo `atelier/sources/` a une crate par partie ; chaque flèche descen
                            │
                           mur       le dossier de la compagnie et le monde, lus et écrits à un seul endroit
                            │
-                       engagement   la saisie, le calcul (le seul), la validation
+                       engagement   la saisie, ce qui entre dans le calcul, la validation
+                           │
+                         calcul     le calcul d'une paie (le seul) ; n'ouvre rien
                            │
                          droit      barèmes datés, conventions, natures de contrat, règles ; lit tout à une date
                            │
-                         socle      dates, heure de Paris, temps simulé, nombres, texte, fichiers, garde-fou réseau
+                         disque     les fichiers, le verrou, le système, le garde-fou réseau ; ni `droit` ni `calcul` ne le prennent
+                           │
+                         socle      dates, heure de Paris, temps simulé, nombres, texte, formes, échecs
 ```
 
 | crate | ce qu'elle fait | ce qu'elle ne fait pas |
 |---|---|---|
-| `socle` | dates, heure de Paris, temps simulé, nombres (`d28` : 28 chiffres significatifs, au pair sur le demi après chaque opération), texte, HTML et base64, fichiers, échecs, garde-fou réseau | aucun droit, aucun métier |
+| `socle` | dates, heure de Paris, temps simulé, nombres (`d28` : 28 chiffres significatifs, au pair sur le demi après chaque opération), texte, HTML et base64, formes, échecs | aucun droit, aucun métier ; n'ouvre ni fichier ni réseau |
+| `disque` | les fichiers et leur écriture, la lecture stricte d'une forme dans un fichier, les classeurs, le verrou, ce que le système impose, le garde-fou réseau | aucun droit, aucun métier ; ni `droit` ni `calcul` ne le prennent |
 | `droit` | barèmes datés et leurs trois étages, conventions, natures de contrat, minima, congés, PAS, cumuls des annexes 8 et 10, effectif | ne connaît pas l'engagement |
-| `engagement` | la saisie, le calcul de ses paies, la validation, la modification et ses versions, l'engagement importé, l'engagement non actif, les écarts d'une paie importée avec le calcul du moteur ; reçoit ce qui est parti (`departs`) | ne fabrique aucun document, ne lit jamais le journal |
+| `calcul` | le calcul d'une paie, étape par étape, de ses entrées typées (`Entrees`) à ses chiffres (`Chiffres`) | n'ouvre rien, ne connaît ni l'engagement ni le `Contexte` |
+| `engagement` | la saisie, ce qui entre dans le calcul de ses paies, la validation, la modification et ses versions, l'engagement importé, l'engagement non actif, les écarts d'une paie importée avec le calcul du moteur ; reçoit ce qui est parti (`departs`) | ne fabrique aucun document, ne lit jamais le journal |
 | `mur` | le dossier de la compagnie et le monde (les fichiers, l'horloge), lus et écrits à un seul endroit ; y sont la lecture de ce que le `Contexte` reçoit (`mur::lu`, ses fiches, effectifs et surcouches, le jour lu une fois par `mur::contexte`) et celle des organismes saisis (`mur::organismes`) ; les autres lectures et les écritures y montent lot après lot | n'est pris par aucune crate du dessous : le calcul ne touche aucun fichier et reçoit ses variables typées |
 | `documents` | contrat, avenant, bulletin, certificat Congés Spectacles, AER, questionnaire, récapitulatif annuel, bordereau, prélèvement, états de paie, du personnel et de comptabilité, plan comptable | ne calcule rien |
 | `declarations` | DSN mensuelle et signalements, DPAE, régularisations, bloc 44, CSA, OETH, CASC-SVP, et la norme qui les contrôle (usages, formats, natures, champs) ; prend à `documents` | ne calcule rien, n'envoie rien |
@@ -346,9 +355,9 @@ L'espace Cargo `atelier/sources/` a une crate par partie ; chaque flèche descen
 
 **Les cibles** : Windows (`x86_64-pc-windows-gnu`, ce que les compagnies reçoivent), Linux, macOS, et le navigateur
 (`wasm32-wasip1`), la démo de puppetpaie.fr : le même moteur, dans un onglet, sur ses seules fictives. Le navigateur est un système de
-plus, aux seuls endroits où un système diffère d'un autre : aucun fil ne démarre (`routes::fil_de_routes` le dit), aucune prise réseau (`socle::garde_reseau` refuse
+plus, aux seuls endroits où un système diffère d'un autre : aucun fil ne démarre (`routes::fil_de_routes` le dit), aucune prise réseau (`disque::garde_reseau` refuse
 toute sortie ; seul le canal de l'éditeur joint le filet, par l'hôte JavaScript : `garde_reseau::par_l_hote`, l'import
-`puppetpaie.poster` de `socle::systeme`), aucun programme ne se lance (`compagnie::poste`), et ni `canonicalize` ni le numéro du processus
+`puppetpaie.poster` de `disque::systeme`), aucun programme ne se lance (`compagnie::poste`), et ni `canonicalize` ni le numéro du processus
 (`socle::fichiers::resolu`, `socle::processus`), ni le dossier temporaire du système, celui que l'hôte nomme
 (`socle::fichiers::dossier_temporaire`). La page y parle à la fenêtre sans serveur (`interface::onglet`), par
 les exports de la crate `onglet` ; le module se fabrique par `cargo build --profile navigateur --target wasm32-wasip1
@@ -426,7 +435,7 @@ engagement (`js/carte.js`) : les cases de sa nature (`natures[].carte` de la rou
 de sa paie, son état et ses gestes. Aucune case n'y est écrite à la main, aucune ne se montre ou se cache par son nom :
 **chaque case de la carte dit, dans sa nature (`nature!` de `engagement/src/carte.rs`), le fait qui l'ouvre et sa
 place** (`si Ouverture => PlaceDeLaCase` : une case qui ne le dit pas ne compile pas). La route rend, pour chaque
-engagement, les seules cases ouvertes pour lui et leur place (`carte.cases` de chaque paie de l'aperçu,
+carte ouverte, les seules cases ouvertes pour elle et leur place (`carte.cases` de sa paie dans l'aperçu,
 `CarteValide::cases_ouvertes`, les faits lus du moteur par `routes::mois::carte_rendue`) : de base, sous « Avancé »,
 derrière « Imprévu… » (la fin d'un contrat qui finit ce mois, ou d'un contrat aux cachets qui se rompt, le dernier
 mois où il est joué, que son planning continue ou non : une fin de rupture après le mois de la carte, ou avant les
@@ -451,7 +460,7 @@ est `carte.prerempli` (`routes::mois::Prerempli`) : ce que le moteur prend pour 
 jour du versement, le début que la porte « Imprévu… » lit, le métier que la paie applique, la fin d'un contrat aux
 cachets qui se rompt) et ce qu'une
 ligne neuve prend (`lignes`, sous le code de sa rubrique : le taux du cachet, celui du dernier cachet du mois, sinon le
-dernier saisi du dossier, lu une fois par geste : `socle::forme::une_fois_par_geste`) ; avant toute paie, une carte
+dernier saisi du dossier, lu une fois par geste : `disque::forme::une_fois_par_geste`) ; avant toute paie, une carte
 neuve a celui de `nouvelle_carte.prerempli` (ses lignes). La page le montre, il ne s'écrit pas tant qu'on ne le change
 pas ; un oui-non pré-rempli se change dans les deux sens, et y revenir
 n'écrit rien ; un choix pré-rempli (le métier) le montre dans sa case vide, et choisir une valeur de la liste l'écrit,
@@ -705,8 +714,8 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   contrat pas signé. Le contrat est signé (ici, hors du logiciel, ou repris) : un avenant, numéroté après le dernier
   avenant signé, qui compare au dernier papier signé tel qu'il est parti, jamais à une version enregistrée sans envoi
   (`ARefaire::Avenant`, `etats::version_du_papier`). Un avenant parti pas signé, et l'engagement change encore : il se
-  refait sous son numéro et dit tout ce qui change depuis le papier signé ; l'engagement revient à ce que dit le papier
-  signé : rien à signer, et l'avenant n'attend plus. **Une seule décision** le tient, pour chaque engagement :
+  refait sous son numéro et dit tout ce qui change depuis le papier signé ; rien de ce qui a changé ne se fait plus
+  signer : l'avenant n'attend plus. **Une seule décision** le tient, pour chaque engagement :
   `engagement::etats::etat_des_papiers` (le dernier papier signé, le papier qui attend, ce qu'il reste à faire, ou ce
   qui ne se compare pas, dit sur ce contrat seul) ; la boîte, l'étape Contrat, l'horloge, `avenant-apercu`, les gestes
   qui envoient et `contrat-recu` la lisent. Ce qui est parti à signer se lit une fois, à la lecture du journal
@@ -719,6 +728,18 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   logiciel le sache : il pose sa question (`EtatDesPapiers::a_demander`), et aucun geste ne le refait sans la réponse
   « non » (`ChargeSignature::non_signes`) ; les autres papiers du geste partent. Un avenant parti sans numéro ne se
   place pas (`envois::ligne::PieceDuContrat`) : la décision dit sur ce contrat ce qui ne se compare pas (`AFaire::Inconnu`).
+- **Un avenant seulement quand il est nécessaire** (Léandre, 23/12/2026). Une seule règle le dit,
+  `engagement::etats::le_contrat_change`, entre ce que le papier signé a promis et l'engagement. Se fait signer : le
+  métier, une date, un jour de plus ou de moins, moins d'heures, la durée du travail, le salaire ou le cachet, et ce que
+  le contrat avait promis et qu'on baisse ou retire, un repas ou une prime compris (`remuneration_baissee`, le total de
+  chaque rémunération ; code civil, art. 1193). Ne se signe pas : un frais ou une prime en plus (`se_signe_en_l_ajoutant`,
+  `reference/sources/cassation-avenant/`) ; des heures en plus un jour déjà convenu, au même taux
+  (`LignePaie::ramenee_a_ses_heures`) ; un taux ou un salaire qui monte au minimum de la convention ou au SMIC et pas
+  au-delà (`au_minimum` ; code du travail R. 1221-40, second alinéa). La paie, le bulletin et la DSN suivent dans tous
+  les cas. Un contrat payé au mois ne compare que ses termes : ses frais et ses primes d'un mois sont le fait de ce mois.
+  Un papier **pas encore signé** se compare, lui, entier (`le_texte_change`) : il se refait dès qu'il ne dit plus ce qui
+  est convenu, un repas ajouté compris. Un avenant qui se fait pour une vraie raison dit tout ce qui a changé ; un avenant qui attendait et qui n'est
+  plus nécessaire n'attend plus (`EtatDesPapiers::n_attend_plus`).
 - **Un contrat rompu n'a pas d'avenant** (code du travail L. 1243-1, `reference/sources/code-du-travail/`) : la rupture
   d'un CDD avant son terme met fin au contrat signé, elle ne le modifie pas. Une saisie qui ne diffère du contrat parti
   que par sa rupture (le motif, la fin et le préavis qu'il appelle, les jours d'après la fin retirés) ne le rend pas à
@@ -1806,7 +1827,7 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   L'import ne complète qu'une case vide : une case d'une structure déjà entamée (une de ses cases dite) se saisit.
   Quand l'import a repris des pièces sans aucune DSN (`declarations::demarrage::CeQueLImportARepris`,
   `importation::parametrage::ce_que_l_import_a_repris`, qui reconnaît une DSN reprise au nom de sa copie), ce qu'une
-  DSN pourrait donner se dit à part, au seul endroit que la page lit (`pour-demarrer`, `dsn` : `ParUneDsn`), sous la
+  DSN pourrait donner se dit à part, au seul endroit que la page lit (l'écran de `pour-demarrer` : `ParUneDsn`), sous la
   phrase qui dit de l'ajouter au dossier et de relancer l'import ; avec une DSN reprise, ce qui manque encore se saisit.
   Le taux AT/MP de l'année n'y entre que si l'import a repris une paie de cette année (une DSN ne déclare que celui de
   la sienne) ; celui d'une année d'avant se demande quand une paie reprise de cette année, dont le bulletin ne
@@ -2114,11 +2135,15 @@ Le jour est celui de R. 243-6, II (le 5 du mois suivant à partir de cinquante s
 mois, le 15 sinon ; `Contexte::echeance_dsn` choisit selon l'effectif) ; R. 133-14, I le **reporte** : « Si le délai
 imparti pour effectuer la déclaration sociale nominative expire un jour férié ou non ouvré, il est prorogé jusqu'au jour
 ouvrable suivant » ; l'heure limite est **midi** (cahier technique 2026.1, § 1.4.2), et l'annule-et-remplace intégral
-s'arrête la veille à minuit (`Echeance::veille`). Les textes et le raisonnement :
+s'arrête la veille à minuit (`Echeance::veille`). Le dépôt initial « peut être émis jusqu'à 1 mois à l'avance et 3 mois
+en retard » (même §) : **la fenêtre de dépôt** (`Echeance::fenetre`, `FenetreDeDepot`) dit au jour du moteur si la DSN ne se
+dépose pas encore (gris), se dépose dans les temps (bleu), se dépose en retard (orange) ou ne se dépose plus (gris, sans
+geste) ; le tableau du mois, l'Historique, l'échéancier, les rappels et la fabrication la lisent, et rien d'autre. Une DSN
+qui ne se dépose plus ne se réclame plus, et ne porte plus les corrections d'un autre mois. Les textes et le raisonnement :
 `atelier/reference/sources/echeances-dsn/` (`RAPPORT-20261015.md`, le calendrier de net-entreprises : samedi
 05/12/2026 → lundi 07/12, dimanche 15/11/2026 → lundi 16/11).
 
-Trois **inférences**, écrites dans le module et rendues dans le champ `inference` des réponses : « non ouvré » se lit
+Trois **inférences** sur l'échéance, écrites dans le module et rendues dans le champ `inference` des réponses : « non ouvré » se lit
 sur le calendrier du point de dépôt (samedi, dimanche, les onze fêtes légales de `feries::feries`), jamais sur les
 fériés chômés de la compagnie (`feries::chomes`) ; « jour ouvrable suivant » se lit « premier jour ouvré » (un vendredi
 férié reporte au lundi, aucune pièce officielle ne montre ce cas) ; la veille de l'annule-et-remplace est celle de
@@ -2704,7 +2729,7 @@ décident. Les articles sont relevés et datés dans
   saisissent (D1226-5) ;
 - **certificat de travail** (L1234-19, D1234-6) et **reçu pour solde de tout
   compte** (L1234-20, D1234-7, D1234-8) : produits par
-  `routes/src/imprevus.rs`, leur texte en donnée dans `logiciel/donnees/modeles/*.modele` (ou le modèle propre de la compagnie, `socle::fichiers::modele_de`).
+  `routes/src/imprevus.rs`, leur texte en donnée dans `logiciel/donnees/modeles/*.modele` (ou le modèle propre de la compagnie, `disque::fichiers::modele_de`).
   Le certificat est le seul document du logiciel dont le contenu soit
   **plafonné** par la loi — D1234-6 dit « exclusivement ».
 
@@ -3033,8 +3058,9 @@ plusieurs compagnies entre dans chacune et y fait ses gestes, par les mêmes rou
   installation ailleurs), et `moteur maj --appliquer` ne refuse que si **cette** installation est ouverte.
 - **Le logiciel se déplace entier, logiciel fermé, et rien ne se déplace d'office** (`compagnie/src/deplacement.rs`,
   `routes/src/accueil/deplacement.rs`). L'installeur propose les Documents (`Documents\PuppetPaie`) ou un autre dossier.
-  L'accueil dit d'emblée où est le logiciel (la route `logiciel-ou`, l'écran rendu de sa place) avec le geste qui le
-  déplace (`logiciel-deplacer`, sa charge : le dossier) ; une **ancienne installation** — celle qui est le dossier de
+  La boîte « Le logiciel sur ce poste », au pied de l'accueil, dit où il est (la route `logiciel-ou`) avec le geste qui le
+  déplace (`logiciel-deplacer`, sa charge : le dossier) ; ce qui demande quelque chose (un déplacement manqué ou demandé,
+  un dossier caché) se dit sur l'accueil même ; une **ancienne installation** — celle qui est le dossier de
   l'utilisateur lui-même (`installation::dossier_de_l_utilisateur`, `AppData\Local\PuppetPaie`), cachée — y voit en
   plus pourquoi la ranger, et « Ranger dans Documents ». Un dossier que OneDrive synchronise (sous un dossier que
   Windows nomme dans `OneDrive`, `OneDriveConsumer` ou `OneDriveCommercial`) se dit dans la boîte du geste, avant de
@@ -3043,7 +3069,7 @@ plusieurs compagnies entre dans chacune et y fait ses gestes, par les mêmes rou
   réelle des tuiles qui en a un (il n'y a pas de mot de passe de l'installation ; aucune n'en a : le geste n'est pas
   offert). **Le logiciel ne se déplace que sur le disque où il est** (Léandre, 25/11/2026 : « Même disque ok sauf si on
   fait une installation portable ») : un dossier sur un autre disque se refuse, sans rien toucher, et le refus dit la
-  façon. Pour une clé USB, l'accueil offre à côté **« Rendre portable »** (`logiciel-rendre-portable`, prouvé du même
+  façon. Pour une clé USB, la même boîte offre **« Rendre portable »** (`logiciel-rendre-portable`, prouvé du même
   mot de passe ; pas offert à une installation déjà portable) : la clé du poste se copie dans le dossier du logiciel (le
   poste garde la sienne) et le marqueur `PORTABLE.json` se pose (`coffre::rendre_portable`, `coffre::marquer_portable`) ; la personne copie ensuite elle-même le dossier sur la clé, et n'efface
   l'ancien qu'une fois la copie réussie. La route de déplacement vérifie tout ce qui se vérifie (un dossier neuf ou
@@ -3283,8 +3309,8 @@ reporté au jour ouvré, à midi ; le rappel la rend dans `echeance_depot`). Pui
 la clôture (seulement si la DSN de décembre est au journal — sinon c'est son
 rappel qui parle), l'export compta (absent, ou plus vieux que la dernière
 saisie de l'année). Ce qui fait taire un rappel, c'est le fait ; jamais un
-clic. « À faire » ne se dit que de ce qui est dû : la DSN d'un mois qui n'est
-pas fini, une échéance de l'année avant son premier mois, une DPAE plus de huit
+clic. « À faire » ne se dit que de ce qui est dû : la DSN d'un mois avant son
+premier jour de dépôt, une échéance de l'année avant son premier mois, une DPAE plus de huit
 jours avant l'embauche (R1221-4), une clôture avant la DSN de décembre sont
 « à venir » (`EtatEcheance::AVenir`, pastille grise).
 

@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use droit::contexte::Contexte;
 use serde::{Deserialize, Serialize};
 use socle::echec::{Classe, R};
-use socle::fichiers::dossier_du_code;
+use disque::fichiers::dossier_du_code;
 use socle::ligne::Argument;
 
 use crate::catalogue::Route;

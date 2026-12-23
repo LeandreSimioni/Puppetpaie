@@ -4,7 +4,7 @@
 //! `http://localhost:` ou `http://[::1]:`) est refusee : jamais une redirection vers l'exterieur. La construction
 //! ordinaire ne lit jamais ces variables : les adresses des organismes y sont en dur.
 
-use socle::garde_reseau::Url;
+use socle::adresse::Url;
 
 /// Le faux net-entreprises :`BASE/authentifier/`, `BASE/lister-retours-declarant/1.0/`, `BASE/lister-retours-flux/1.0/`, `BASE/deposer-dsn/1.0/`.
 pub const VARIABLE_DSN: &str = "PUPPETPAIE_ATELIER_DSN";

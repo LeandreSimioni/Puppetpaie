@@ -45,6 +45,7 @@ use crate::catalogue::{Acte, Fiche};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
 use crate::SansCharge;
+use declarations::echeance_dsn::FenetreDeDepot;
 use crate::declaration::{charge, legendes};
 use socle::ecran::couleur_de_l_etat;
 use crate::enveloppe::{Charge, Dite, Phrase, Porte, Rendu};
@@ -159,13 +160,17 @@ impl Serialize for QuelleEtape {
     }
 }
 
-/// L'etat d'une case, d'un carre, d'un choix : `fait`, `a_faire`, `en_attente`, `refuse` ; `rien` (un mois sans
-/// engagement), `information` (un mois importe). Sa couleur est celle de tout l'ecran (`couleur_de_l_etat`).
+/// L'etat d'une case, d'un carre, d'un choix : `fait` ; `a_venir` (son premier jour n'est pas venu), `a_faire` (dans les
+/// temps), `en_retard` (a faire encore, sa date passee), `trop_tard` (elle ne se fait plus) ; `en_attente`, `refuse` ;
+/// `rien` (un mois sans engagement), `information` (un mois importe). Sa couleur est celle de tout l'ecran (`couleur_de_l_etat`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum EtatCase {
     Fait,
+    AVenir,
     AFaire,
+    EnRetard,
+    TropTard,
     EnAttente,
     Refuse,
     Rien,
@@ -173,15 +178,43 @@ pub(crate) enum EtatCase {
 }
 
 impl EtatCase {
-    fn couleur(self) -> &'static str {
-        couleur_de_l_etat(match self {
+    /// Il y a quelque chose a faire de notre cote : a faire, en retard, ou refuse.
+    fn est_a_faire(self) -> bool {
+        matches!(self, EtatCase::AFaire | EtatCase::EnRetard | EtatCase::Refuse)
+    }
+
+    /// Ce qui se fait encore apres son `echeance` : a faire jusqu'a son jour, en retard ensuite ; sans echeance, a faire.
+    pub(crate) fn au_jour(echeance: Option<&Echeance>, aujourdhui: Jour) -> EtatCase {
+        match echeance {
+            Some(e) if e.jour() < aujourdhui => EtatCase::EnRetard,
+            _ => EtatCase::AFaire,
+        }
+    }
+
+    /// La DPAE a deposer d'une embauche : a venir avant son premier jour (`droit::echeances::dpae_au_plus_tot`), puis
+    /// comme `au_jour`.
+    fn de_la_dpae(echeances: Option<&Echeances>, aujourdhui: Jour) -> R<EtatCase> {
+        Ok(match echeances {
+            Some(e) if aujourdhui < droit::echeances::dpae_au_plus_tot(&e.dpae.jour())? => EtatCase::AVenir,
+            e => EtatCase::au_jour(e.map(|e| &e.dpae), aujourdhui),
+        })
+    }
+
+    /// L'etat que la couleur lit.
+    pub(crate) fn a_l_ecran(self) -> socle::ecran::EtatDEcran {
+        match self {
             EtatCase::Fait => socle::ecran::EtatDEcran::Fait,
             EtatCase::AFaire => socle::ecran::EtatDEcran::AFaire,
+            EtatCase::EnRetard => socle::ecran::EtatDEcran::EnRetard,
             EtatCase::EnAttente => socle::ecran::EtatDEcran::EnAttente,
             EtatCase::Refuse => socle::ecran::EtatDEcran::Refuse,
             EtatCase::Rien => socle::ecran::EtatDEcran::Rien,
-            EtatCase::Information => socle::ecran::EtatDEcran::Information,
-        })
+            EtatCase::Information | EtatCase::AVenir | EtatCase::TropTard => socle::ecran::EtatDEcran::Information,
+        }
+    }
+
+    fn couleur(self) -> &'static str {
+        couleur_de_l_etat(self.a_l_ecran())
     }
 }
 
@@ -517,8 +550,8 @@ impl OuEnEstLeMois {
         // Le plus recent ; a la meme heure, le reel devant son test (l'ordre de l'Historique).
         let dernier = du_mois.iter().max_by(|a, b| (a.quand(), a.mode()).cmp(&(b.quand(), b.mode()))).map(|l| crate::historique_mois::fait_du_journal(ctx, l));
         let groupes = || etapes.iter().flat_map(|e| e.groupes.iter().enumerate().map(move |(i, g)| (e, i, g)));
-        let a_faire = groupes().find(|(e, _, g)| e.suivante && matches!(g.etat, EtatCase::AFaire | EtatCase::Refuse)).and_then(|(e, i, g)| g.phrase.clone().map(|p| ((e.cle, i), p)));
-        let attend = groupes().find(|(_, _, g)| g.etat == EtatCase::EnAttente).and_then(|(e, i, g)| g.phrase.clone().map(|p| ((e.cle, i), p)));
+        let a_faire = groupes().find(|(e, _, g)| e.suivante && g.etat.est_a_faire()).and_then(|(e, i, g)| g.phrase.clone().map(|p| ((e.cle, i), p)));
+        let attend = groupes().find(|(_, _, g)| matches!(g.etat, EtatCase::EnAttente | EtatCase::AVenir)).and_then(|(e, i, g)| g.phrase.clone().map(|p| ((e.cle, i), p)));
         let (prochaine, prochaine_de) = match (a_faire, attend) {
             (Some((e, p)), _) => (Some(format!("Prochaine étape — {}.", p)), Some(e)),
             (None, Some((e, p))) => (Some(format!("En attente — {}.", p)), Some(e)),
@@ -543,8 +576,42 @@ struct MoisAOuvrir {
 pub(crate) struct EtatParEngagement<'a> {
     phrase: Phrase,
     mois: Mois,
+    /// Ce que dit chaque ligne fermee, une fois pour toutes : ce que fait son clic , le nom de son montant au
+    /// survol, et le geste de son « … », auquel la page ajoute l'`engagement` de la ligne. Aucune ligne fermee, aucun.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    des_fermees: Option<DesFermees>,
     engagements: Vec<LigneLue<'a>>,
+    #[serde(skip_serializing_if = "<[NonActif]>::is_empty")]
     non_actifs: &'a [NonActif],
+}
+
+/// CE QUE TOUTES LES LIGNES FERMEES DU MOIS DISENT DE MEME (`EtatParEngagement::des_fermees`).
+#[derive(Debug, Serialize)]
+struct DesFermees {
+    voir: &'static str,
+    net_paye_dit: &'static str,
+    /// Copier l'engagement pour un autre salarie (`copier-engagement`, puis `enregistrer-saisie`).
+    copier: GesteDesFermees,
+}
+
+/// UN GESTE DE CHAQUE LIGNE FERMEE : sa route, son mois, son libelle et la route qui l'acheve ; sa charge est ce mois et
+/// l'`engagement` de la ligne.
+#[derive(Debug, Serialize)]
+struct GesteDesFermees {
+    route: Route,
+    charge: ChargeMois,
+    puis: Route,
+    libelle: &'static str,
+}
+
+impl DesFermees {
+    fn du(mois: Mois) -> DesFermees {
+        DesFermees {
+            voir: "Voir l'engagement",
+            net_paye_dit: super::mois::NET_PAYE,
+            copier: GesteDesFermees { route: Route::CopierEngagement, charge: ChargeMois { mois }, puis: Route::EnregistrerSaisie, libelle: "Copier l'engagement" },
+        }
+    }
 }
 
 impl Dite for EtatParEngagement<'_> {
@@ -697,22 +764,22 @@ fn rien_ici(quoi: &str) -> Groupe {
     Groupe::de(EtatCase::Fait, None, String::new(), quoi.into(), None, None)
 }
 
-/// `n` engagements auxquels il manque un fait (`A_COMPLETER`) : ce qui reste a faire, en orange, sans geste ; la carte
+/// `n` engagements auxquels il manque un fait (`A_COMPLETER`) : ce qui reste a faire, sans geste ; la carte
 /// de chacun dit ce qui lui manque.
 fn a_completer(n: usize) -> Groupe {
     Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à compléter".into(), None, None)
 }
 
-/// `n` engagements complets pas encore valides (`A_VALIDER`) : ce qui reste a faire, en orange, sans geste ; la carte de
+/// `n` engagements complets pas encore valides (`A_VALIDER`) : ce qui reste a faire, sans geste ; la carte de
 /// chacun porte « Valider l'engagement ».
 fn a_valider(n: usize) -> Groupe {
     Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à valider".into(), None, None)
 }
 
-/// Marque `suivante` la premiere etape qui a quelque chose a faire de notre cote (a faire, ou refuse), et donne a chaque
+/// Marque `suivante` la premiere etape qui a quelque chose a faire de notre cote (`EtatCase::est_a_faire`), et donne a chaque
 /// groupe sa phrase entiere (`phrase_du_groupe`).
 fn suivante(mut etapes: Vec<Etape>) -> Vec<Etape> {
-    let i = etapes.iter().position(|e| e.groupes.iter().any(|x| matches!(x.etat, EtatCase::AFaire | EtatCase::Refuse)));
+    let i = etapes.iter().position(|e| e.groupes.iter().any(|x| x.etat.est_a_faire()));
     for (j, e) in etapes.iter_mut().enumerate() {
         e.suivante = Some(j) == i;
         let nom = e.nom;
@@ -723,7 +790,7 @@ fn suivante(mut etapes: Vec<Etape>) -> Vec<Etape> {
     etapes
 }
 
-/// LA PHRASE D'UNE CASE, entiere, telle qu'on la lit hors de la case (son titre, la ligne de commande) : l'etape, ce
+/// LA PHRASE D'UNE CASE, entiere, telle qu'on la lit hors de la case (la ligne de commande ; au survol, quand la case n'ecrit pas le nom de l'etape) : l'etape, ce
 /// qu'elle ecrit et son echeance (« DPAE : 2 à déposer, avant le 19/01/2026 »). Une etape qui n'a rien a faire dans un
 /// mois sans engagement n'en a pas : la phrase du mois le dit une fois (`bilan_du_mois`).
 fn phrase_du_groupe(nom: &str, g: &Groupe) -> Option<String> {
@@ -917,7 +984,7 @@ impl Point {
             None => None,
         };
         // UN ENGAGEMENT A COMPLETER (`ligne_a_completer`) : ce qui n'est pas parti de lui attend qu'il soit complet. Il
-        // reste a faire, en orange, pour qu'on ne l'oublie pas.
+        // reste a faire, pour qu'on ne l'oublie pas.
         if p.a_completer.is_some() {
             let spectacle = p.spectacle.is_some();
             return Ok(Point {
@@ -1372,7 +1439,7 @@ pub(crate) struct LignesDuMois {
 /// les rend, de son adresse (`mois::gestes_de_l_objet`, `mois::gestes_du_versement`), et son refus ne lui en retire aucun.
 pub(crate) enum LigneRefusee {
     Engagement(engagement::stock::CarteRefusee),
-    Versement { adresse: engagement::stock::AdresseDeLaCarte, valide: bool, refus: socle::echec::Echec },
+    Versement { adresse: engagement::stock::AdresseDeLaCarte, gestes: Box<crate::engagement::GestesDeLaCarte>, refus: socle::echec::Echec },
 }
 
 impl LigneRefusee {
@@ -1384,11 +1451,11 @@ impl LigneRefusee {
         }
     }
 
-    /// Sa carte est-elle validee, telle que l'ecran la montre (fermee ou ouverte) ?
-    fn validee_a_l_ecran(&self) -> bool {
+    /// Les gestes de sa carte, d'adresse `id` a l'ecran de `mois`, tires de ce qui est ecrit, sans calcul.
+    fn gestes(&self, mois: Mois, id: &engagement::stock::AdresseDeLaCarte) -> crate::engagement::GestesDeLaCarte {
         match self {
-            LigneRefusee::Engagement(c) => c.objet.est_valide(),
-            LigneRefusee::Versement { valide, .. } => *valide,
+            LigneRefusee::Engagement(c) => crate::mois::gestes_de_l_objet(&c.objet, mois, id),
+            LigneRefusee::Versement { gestes, .. } => (**gestes).clone(),
         }
     }
 
@@ -1436,10 +1503,26 @@ pub(crate) struct Globales {
 /// convention), et l'avenant ecrit de sa version presente, quand la convention en fixe le delai (3090, art. 7.1 ;
 /// 1285, V.3), `droit::echeances`.
 #[derive(Debug, Clone)]
-struct Echeances {
+pub(crate) struct Echeances {
     dpae: Echeance,
-    contrat: Echeance,
-    avenant: Option<Echeance>,
+    pub(crate) contrat: Echeance,
+    pub(crate) avenant: Option<Echeance>,
+}
+
+impl Echeances {
+    /// Celles de l'engagement `p` : la remise de son contrat depend de la convention et du metier ; son avenant a
+    /// l'echeance que la convention donne a L'ACCORD DES PARTIES sur ce qu'il fait signer, que date la seule decision
+    /// (`engagement::etats::AFaire::Avenant`, `accord`).
+    pub(crate) fn de(ctx: &Contexte, p: &Paie, papier: Option<&EtatDesPapiers>) -> R<Echeances> {
+        let debut = p.engagement.contrat().debut();
+        let code_emploi = p.engagement.emploi.ecrit.code_emploi_ft.as_ref().or(p.salarie.code_emploi_ft.dite());
+        let ent = &ctx.entreprise;
+        let avenant = match papier.map(|p| &p.a_faire) {
+            Some(engagement::etats::AFaire::Avenant { accord, .. }) => droit::echeances::avenant_ecrit(&accord.jour_de_paris(), p.engagement.nat()?.duree_indeterminee, ent.idcc.dite(), ent.feries_chomes())?,
+            _ => None,
+        };
+        Ok(Echeances { dpae: droit::echeances::dpae(&debut), contrat: droit::echeances::remise_du_contrat(&debut, ent.idcc.dite(), code_emploi, ent.feries_chomes())?, avenant })
+    }
 }
 
 /// Ce que la carte d'un engagement dit de son contrat : entier pour un engagement qui ne manque de rien, son premier
@@ -1754,6 +1837,8 @@ pub(crate) struct Ligne {
     versions: Option<String>,
     engagement: engagement::stock::AdresseDeLaCarte,
     debut: Option<socle::date::Jour>,
+    /// Le debut que l'ecran montre : celui de son brouillon quand elle est modifiee, sinon `debut`. Il range la ligne.
+    debut_montre: Option<socle::date::Jour>,
     modifiee: bool,
 }
 
@@ -1767,8 +1852,8 @@ enum Seule<'a> {
 
 impl Ligne {
     #[allow(clippy::too_many_arguments)]
-    fn de(vue: Vue, mois: Mois, versions: Option<String>, engagement: engagement::stock::AdresseDeLaCarte, debut: Option<socle::date::Jour>, signee: bool, modifiee: bool) -> R<Ligne> {
-        Ok(Ligne { carres: carres(&vue, mois, signee)?, dpae_choix: choix_dpae(&vue, mois)?, vue, versions, engagement, debut, modifiee })
+    fn de(vue: Vue, mois: Mois, versions: Option<String>, engagement: engagement::stock::AdresseDeLaCarte, debut: Option<socle::date::Jour>, signee: bool, modifiee: bool, aujourdhui: Jour) -> R<Ligne> {
+        Ok(Ligne { carres: carres(&vue, mois, signee, aujourdhui)?, dpae_choix: choix_dpae(&vue, mois, aujourdhui)?, vue, versions, engagement, debut, debut_montre: debut, modifiee })
     }
 }
 
@@ -1782,8 +1867,8 @@ pub(crate) struct VersionsDeLaLigne {
 
 /// LA LIGNE D'UN ENGAGEMENT TELLE QUE LA PAGE LA LIT. On ne charge que ce qu'on ouvre (`AGENTS.md`) : un engagement
 /// valide qu'on ne modifie pas se montre ferme, et n'est que ce que montre sa ligne (`LigneFermee`) ; ouvert, en saisie
-/// ou modifie, sa ligne entiere (`LigneOuverte`). Aucune ne porte de geste : ceux de chaque carte viennent de la route
-/// `saisie`, de son adresse.
+/// ou modifie, sa ligne entiere (`LigneOuverte`). Les gestes d'une carte ouverte viennent de la route
+/// `saisie` ; ceux d'une carte fermee avec elle, quand on l'ouvre (`une_carte`), ou ici si sa ligne refuse.
 #[derive(Debug, Serialize)]
 #[serde(untagged)]
 enum LigneLue<'a> {
@@ -1793,11 +1878,13 @@ enum LigneLue<'a> {
 
 /// LA LIGNE OUVERTE D'UNE CARTE (`LigneLue`) : son adresse, si elle est validee, et ses etats (sa ligne entiere) ou le
 /// refus de leur calcul, qui porte la route qui l'a rendue. Elle s'ecrit `sorte` (`ecrite`), `engagement`, `validee`,
-/// puis `etats` ou `refus`, comme une carte rendue (`CarteRendue`), sans ses gestes.
+/// ses `gestes` quand la route `saisie` ne les rend pas, puis `etats` ou `refus`, comme une carte rendue (`CarteRendue`).
 #[derive(Debug, Clone)]
 pub(crate) struct LigneOuverte {
     engagement: engagement::stock::AdresseDeLaCarte,
     validee: bool,
+    /// Les gestes d'une carte fermee dont la ligne refuse : la route `saisie` ne les rend pas, et elle se retire encore.
+    gestes: Option<crate::engagement::GestesDeLaCarte>,
     etats: Result<LigneDePage, crate::enveloppe::Refus>,
 }
 
@@ -1808,6 +1895,9 @@ impl Serialize for LigneOuverte {
         m.serialize_entry("sorte", "ecrite")?;
         m.serialize_entry("engagement", &self.engagement)?;
         m.serialize_entry("validee", &self.validee)?;
+        if let Some(g) = &self.gestes {
+            m.serialize_entry("gestes", g)?;
+        }
         match &self.etats {
             Ok(l) => m.serialize_entry("etats", l)?,
             Err(r) => m.serialize_entry("refus", r)?,
@@ -1818,31 +1908,29 @@ impl Serialize for LigneOuverte {
 
 impl<'a> LigneLue<'a> {
     /// La ligne `l` telle que la page la lit : entiere (sa carte) quand elle n'est pas validee telle quelle.
-    fn de(l: &'a Ligne, mois: Mois, envois: &crate::envois_en_fond::EnvoisDuMois) -> LigneLue<'a> {
+    /// `paie` : ce que sa ligne fermee dit de sa paie, quand le mois a su la lire.
+    fn de(l: &'a Ligne, mois: Mois, envois: &crate::envois_en_fond::EnvoisDuMois, paie: Option<&'a super::mois::PaieFermee>) -> LigneLue<'a> {
         let v = &l.vue;
         if v.valide() && !l.modifiee {
             let carres = l
                 .carres
                 .iter()
                 .map(|c| c.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref()))
-                .map(|c| CarreFerme { nom: c.nom, etat: c.etat, couleur: c.couleur, phrase: c.phrase, coupee: c.coupee.filter(|coupee| *coupee), reste: c.reste })
+                .map(|c| CarreFerme { nom: c.nom, couleur: c.couleur, phrase: c.phrase, coupee: c.coupee.filter(|coupee| *coupee), reste: c.reste })
                 .collect();
-            let valide = v.valide.map(Moment::dit);
             let ligne = LigneFermee {
                 engagement: &l.engagement,
                 nom: v.nom.as_deref(),
                 pour_quoi: pour_quoi(v),
-                valide: v.valide,
+                paie,
                 carres,
                 repris_dit: repris_dit(v),
                 numero_dit: numero_dit(v),
-                validee_dit: valide.as_ref().map(|q| format!("validée le {}", q)),
-                voir: VOIR,
-                copier: copier(mois, &l.engagement),
+                validee_dit: v.valide.map(|q| format!("validée le {}", q.dit())),
             };
             return LigneLue::Fermee(ligne);
         }
-        LigneLue::Ouverte(LigneOuverte { engagement: l.engagement.clone(), validee: v.valide(), etats: Ok(LigneDePage::de(l, mois, envois)) })
+        LigneLue::Ouverte(LigneOuverte { engagement: l.engagement.clone(), validee: v.valide(), gestes: None, etats: Ok(LigneDePage::de(l, mois, envois)) })
     }
 }
 
@@ -1850,17 +1938,12 @@ impl LigneDePage {
     /// La ligne entiere de `l`, ses carres tels que les envois en cours de `envois` les laissent.
     fn de(l: &Ligne, mois: Mois, envois: &crate::envois_en_fond::EnvoisDuMois) -> LigneDePage {
         let v = &l.vue;
-        let valide = v.valide.map(Moment::dit);
         LigneDePage {
-            valide_dit: valide.as_ref().map(|q| format!("Engagement validé le {}", q)),
-            validee_dit: valide.as_ref().map(|q| format!("validée le {}", q)),
+            valide_dit: v.valide.map(|q| format!("Engagement validé le {}", q.dit())),
             repris_dit: repris_dit(v),
             numero_dit: numero_dit(v),
-            voir: VOIR,
-            copier: copier(mois, &l.engagement),
             nom: v.nom.clone(),
             pour_quoi: pour_quoi(v).map(str::to_string),
-            valide: v.valide,
             versions: l.versions.as_ref().map(|phrase| VersionsDeLaLigne {
                 phrase: phrase.clone(),
                 ouvrir: match (&v.salarie, l.debut, &v.numero) {
@@ -1888,23 +1971,14 @@ fn repris_dit(v: &Vue) -> Option<&'static str> {
     matches!(&v.contrat, ContratDit::Complet(c) if c.repris).then_some("contrat repris")
 }
 
-/// Le geste qui copie la carte d'adresse `id` de l'ecran de `mois` pour un autre salarie (`copier-engagement`, puis
-/// `enregistrer-saisie`).
-fn copier(mois: Mois, id: &engagement::stock::AdresseDeLaCarte) -> Action {
-    action(Route::CopierEngagement, crate::mois::ChargeCarteProposee { mois, engagement: id.clone() }, Some(Route::EnregistrerSaisie), "Copier l'engagement".into())
-}
-
-/// Ce que fait un clic sur une carte fermee : l'ouvrir.
-const VOIR: &str = "Voir l'engagement";
-
 /// Le numero du contrat d'un engagement, tel que sa ligne et la boite des DPAE le disent.
 fn numero_dit(v: &Vue) -> Option<String> {
     v.numero.as_ref().map(|n| format!("contrat n° {}", n))
 }
 
 /// LA LIGNE ENTIERE D'UN ENGAGEMENT, les etats de sa carte ouverte (`CarteRendue`, qui porte son adresse et ses
-/// gestes) : ce que dit sa ligne (qui, pour quoi, la validation, `valide_dit`, `validee_dit`, `repris_dit`,
-/// `numero_dit`), ses versions, ses carres, ce qu'un clic sur sa carte fermee fait (`voir`). Le reste (echeances,
+/// gestes) : ce que dit sa ligne (qui, pour quoi, la validation, `valide_dit`, `repris_dit`, `numero_dit`), ses versions,
+/// ses carres. Le reste (echeances,
 /// pieces, etablissement, etats des envois) ne sert qu'aux etapes du mois ; ce que la boite des DPAE dit de lui, a sa
 /// lecture (`embauches-du-mois`).
 #[derive(Debug, Clone, Serialize)]
@@ -1914,28 +1988,20 @@ pub(crate) struct LigneDePage {
     /// Ce que l'engagement dit de lui-même en un mot : son spectacle, sinon la nature de son contrat.
     #[serde(skip_serializing_if = "Option::is_none")]
     pour_quoi: Option<String>,
-    #[serde(with = "socle::paris::ecrit::seconde::option", skip_serializing_if = "Option::is_none")]
-    valide: Option<Moment>,
     #[serde(skip_serializing_if = "Option::is_none")]
     versions: Option<VersionsDeLaLigne>,
     carres: Vec<Carre>,
     #[serde(skip_serializing_if = "Option::is_none")]
     valide_dit: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    validee_dit: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     repris_dit: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     numero_dit: Option<String>,
-    /// Ce que fait un clic sur sa carte fermee : l'ouvrir.
-    voir: &'static str,
-    /// Le geste qui copie l'engagement pour un autre salarie (`copier-engagement`, puis `enregistrer-saisie`).
-    copier: Action,
 }
 
-/// LA LIGNE D'UN ENGAGEMENT VALIDE, FERMEE : ce qu'elle montre (qui, pour quoi, ses carres, la validation et le contrat au
-/// survol), ce qu'un clic fait (`voir` : l'ouvrir) et le geste de son « … » (`copier`). On ne charge que ce qu'on
-/// ouvre : ses gestes de carte ouverte viennent avec sa ligne entiere, qu'on lit quand on l'ouvre.
+/// LA LIGNE D'UN ENGAGEMENT VALIDE, FERMEE : tout ce qu'elle montre, et rien d'autre (qui, pour quoi, ses jours, son net,
+/// son bulletin, ses carres, la validation et le contrat au survol). Ce que chacune dit de meme est dit une fois
+/// (`DesFermees`) ; ses cases, sa paie et ses gestes se lisent quand on l'ouvre.
 #[derive(Debug, Serialize)]
 struct LigneFermee<'a> {
     engagement: &'a engagement::stock::AdresseDeLaCarte,
@@ -1943,8 +2009,9 @@ struct LigneFermee<'a> {
     nom: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pour_quoi: Option<&'a str>,
-    #[serde(with = "socle::paris::ecrit::seconde::option")]
-    valide: Option<Moment>,
+    /// Ce qu'elle dit de sa paie ; absent : la paie ne se lit pas, et la carte ouverte dit pourquoi.
+    #[serde(flatten)]
+    paie: Option<&'a super::mois::PaieFermee>,
     carres: Vec<CarreFerme>,
     #[serde(skip_serializing_if = "Option::is_none")]
     repris_dit: Option<&'static str>,
@@ -1952,16 +2019,13 @@ struct LigneFermee<'a> {
     numero_dit: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     validee_dit: Option<String>,
-    voir: &'static str,
-    copier: Action,
 }
 
-/// UN CARRE D'UNE LIGNE FERMEE : ce qu'il montre, son nom, son etat et sa couleur, sa phrase au survol, s'il se dessine
+/// UN CARRE D'UNE LIGNE FERMEE : ce qu'il montre, son nom, sa couleur, sa phrase au survol, s'il se dessine
 /// coupe et ce qui lui reste ; ses gestes viennent avec la ligne entiere, quand on l'ouvre.
 #[derive(Debug, Serialize)]
 struct CarreFerme {
     nom: String,
-    etat: EtatCase,
     couleur: &'static str,
     phrase: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2527,7 +2591,7 @@ impl<'a> Moteur<'a> {
             match self.ligne_du_versement(mois, &v, &id, &departs, signee, attentes.get(&v.salarie).cloned()) {
                 Ok(l) => out.lignes.push(l),
                 Err(e) if e.vient_du_disque() => return Err(e),
-                Err(refus) => out.refusees.push(LigneRefusee::Versement { adresse: id, valide: v.versement.valide.is_some(), refus }),
+                Err(refus) => out.refusees.push(LigneRefusee::Versement { gestes: Box::new(crate::mois::gestes_du_versement(&v, mois, &id)), adresse: id, refus }),
             }
         }
         Ok(out)
@@ -2583,7 +2647,7 @@ impl<'a> Moteur<'a> {
                 a_completer: None,
             };
             let modifiee = v.versement.brouillon.as_ref().is_some_and(|b| b.mois == mois);
-            Ligne::de(vue, mois, None, id.clone(), c.debut_lu(), signee, modifiee)
+            Ligne::de(vue, mois, None, id.clone(), c.debut_lu(), signee, modifiee, self.ctx.aujourdhui)
         }
     }
 
@@ -2693,7 +2757,7 @@ impl<'a> Moteur<'a> {
         {
             if let Some(Some(manque)) = s.manques.get(j) {
                 let vue = self.ligne_a_completer(mois, e.objet(), &manque.phrase, departs)?;
-                return Ligne::de(vue, le_mois, None, id.clone(), e.objet().carte().debut_lu(), signee, false);
+                return Ligne::de(vue, le_mois, None, id.clone(), e.objet().carte().debut_lu(), signee, false, self.ctx.aujourdhui);
             }
             // Un engagement ecrit qui ne manque de rien a sa paie dans la saisie du mois (`saisie_chargee`, les memes
             // engagements dans le meme ordre), ou le refus de sa lecture ; ne pas la trouver est un defaut du logiciel.
@@ -2726,24 +2790,7 @@ impl<'a> Moteur<'a> {
             // LES ECHEANCES de l'engagement : sa DPAE (L. 1221-10) et la remise de son contrat (L. 1242-13, ou la couche
             // de la convention), `droit::echeances`. Les documents n'en ont pas : chaque compagnie les envoie quand elle
             // veut, souvent apres la DSN qui fait remonter l'AER. Un mois passe lu a l'ouverture (`ecrit`) ne les demande pas.
-            let echeances = if self.ecrit {
-                None
-            } else {
-                let code_emploi = p.engagement.emploi.ecrit.code_emploi_ft.as_ref().or(sal.code_emploi_ft.dite());
-                let ent = &self.ctx.entreprise;
-                let remise = droit::echeances::remise_du_contrat(&p.engagement.contrat().debut(), ent.idcc.dite(), code_emploi, ent.feries_chomes())?;
-                // L'ACCORD DES PARTIES sur ce que l'avenant fait signer : la seule decision le date
-                // (`engagement::etats::AFaire::Avenant`, `accord`).
-                let accord = match papier.map(|p| &p.a_faire) {
-                    Some(engagement::etats::AFaire::Avenant { accord, .. }) => Some(accord.jour_de_paris()),
-                    _ => None,
-                };
-                let avenant = match accord {
-                    Some(j) => droit::echeances::avenant_ecrit(&j, nat.duree_indeterminee, ent.idcc.dite(), ent.feries_chomes())?,
-                    None => None,
-                };
-                Some(Echeances { dpae: droit::echeances::dpae(&p.engagement.contrat().debut()), contrat: remise, avenant })
-            };
+            let echeances = if self.ecrit { None } else { Some(Echeances::de(self.ctx, p, papier)?) };
             // REPRIS D'UN ANCIEN LOGICIEL : la carte le dit (`engagement::importe::vient_d_un_ancien_logiciel`).
             let repris = engagement::importe::vient_d_un_ancien_logiciel(&self.ctx.lu, &p.engagement.salarie, p.engagement.contrat().debut(), p.engagement.numero.as_ref())?;
             // SIGNE AILLEURS : son contrat ecrit ne se fait pas signer ici, ses avenants si (`engagement::signe_ailleurs`).
@@ -2858,8 +2905,12 @@ impl<'a> Moteur<'a> {
                 Some(v) => engagement::versions::ligne_des_versions(self.ctx, self.compagnie, v, departs, le_mois)?,
                 None => None,
             };
-            let modifiee = e.objet().brut.brouillon.as_ref().is_some_and(|b| b.mois == le_mois);
-            Ligne::de(vue, le_mois, frise, id.clone(), e.objet().carte().debut_lu(), signee, modifiee)
+            let brouillon = e.objet().brut.brouillon.as_ref().filter(|b| b.mois == le_mois);
+            let ligne = Ligne::de(vue, le_mois, frise, id.clone(), e.objet().carte().debut_lu(), signee, brouillon.is_some(), self.ctx.aujourdhui)?;
+            Ok(match brouillon {
+                Some(b) => Ligne { debut_montre: b.carte.debut_lu(), ..ligne },
+                None => ligne,
+            })
         }
     }
 
@@ -3191,7 +3242,7 @@ impl<'a> Moteur<'a> {
         Ok(Some((etape, premier, refus)))
     }
 
-    /// LE GESTE d'une case orange qui depose (DPAE, DSN), une fois sa declaration ecrite : la charge du depot qui la
+    /// LE GESTE d'une case a faire qui depose (DPAE, DSN), une fois sa declaration ecrite : la charge du depot qui la
     /// designe (`depots::designee` : le mois, l'etablissement, les embauches que le fichier ecrit declare) ; sinon `defaut`.
     fn action_de_depot(&mut self, le_mois: Mois, quoi: &str, nic: Option<&Nic>, defaut: Option<Action>) -> R<(Option<Action>, Option<String>)> {
         let Some((etape, fichier, refus)) = self.chemin_de_depot(le_mois, quoi, nic)? else { return Ok((defaut, None)) };
@@ -3344,14 +3395,21 @@ impl<'a> Moteur<'a> {
                     // Le jour de l'embauche passe, la DPAE qui devait le preceder (L. 1221-10) est en retard ; elle se depose
                     // toujours.
                     let echeance = echeance_de(&siens, true);
-                    let en_retard = siens.iter().filter(|p| p.echeances.as_ref().is_some_and(|e| e.dpae.jour() < self.ctx.aujourdhui)).count();
-                    let etat = match en_retard {
-                        0 => "à déposer".to_string(),
-                        r if r == n => "à déposer, en retard".to_string(),
-                        r => format!("à déposer, dont {} en retard", r),
+                    let etats = siens.iter().map(|p| EtatCase::de_la_dpae(p.echeances.as_ref(), self.ctx.aujourdhui)).collect::<R<Vec<_>>>()?;
+                    let en_retard = etats.iter().filter(|e| **e == EtatCase::EnRetard).count();
+                    // Avant le premier jour de toutes, elles sont a venir : la case dit le jour de la premiere.
+                    let des_le = match (&echeance, etats.iter().all(|e| *e == EtatCase::AVenir)) {
+                        (Some(e), true) => Some(droit::echeances::dpae_au_plus_tot(&e.jour())?),
+                        _ => None,
+                    };
+                    let (couleur, etat) = match (en_retard, des_le) {
+                        (0, Some(jour)) => (EtatCase::AVenir, format!("à déposer dès le {}", jour.jj_mm())),
+                        (0, None) => (EtatCase::AFaire, "à déposer".to_string()),
+                        (r, _) if r == n => (EtatCase::EnRetard, "à déposer, en retard".to_string()),
+                        (r, _) => (EtatCase::EnRetard, format!("à déposer, dont {} en retard", r)),
                     };
                     let quoi = avec_refus(&etat, refus);
-                    Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), quoi, echeance, a)
+                    Groupe::de(couleur, Some(Compte::Nombre(n)), n.to_string(), quoi, echeance, a)
                 }
                 // UNE DPAE D'UN MOIS D'AVANT, pas partie : elle est a faire au premier mois du contrat, et la case de ce
                 // mois-la la compte ; celle-ci le dit, sans la compter une seconde fois, et ouvre la boite de ce mois.
@@ -3421,9 +3479,13 @@ impl<'a> Moteur<'a> {
                 // qui se refait n'en a pas d'autre ici.
                 PointContrat::ARefaire => {
                     let avenant = siens.iter().filter(|p| !p.etats.signature.contrat_a_refaire).filter_map(|p| p.echeances.as_ref().and_then(|e| e.avenant.as_ref())).min_by_key(|e| e.jour()).cloned();
-                    Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à refaire signer".into(), avenant, Some(faire_signer(le_mois, None, signee)))
+                    Groupe::de(EtatCase::au_jour(avenant.as_ref(), self.ctx.aujourdhui), Some(Compte::Nombre(n)), n.to_string(), "à refaire signer".into(), avenant, Some(faire_signer(le_mois, None, signee)))
                 }
-                PointContrat::AEnvoyer => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à envoyer".into(), echeance_de(&siens, false), Some(faire_signer(le_mois, None, signee))),
+                // Sa date passee (L. 1242-13), un contrat s'envoie encore : il est en retard.
+                PointContrat::AEnvoyer => {
+                    let echeance = echeance_de(&siens, false);
+                    Groupe::de(EtatCase::au_jour(echeance.as_ref(), self.ctx.aujourdhui), Some(Compte::Nombre(n)), n.to_string(), "à envoyer".into(), echeance, Some(faire_signer(le_mois, None, signee)))
+                }
                 // UN CONTRAT D'UN MOIS D'AVANT, pas parti : il est a envoyer au premier mois du contrat, dont la case le
                 // compte ; celle-ci le dit, sans le compter une seconde fois, et ouvre la boite de ce mois.
                 PointContrat::AuPremierMois(premier) => {
@@ -3473,12 +3535,12 @@ impl<'a> Moteur<'a> {
                         AttenteDesDocuments::DesLe(jour) => Some(*jour),
                         AttenteDesDocuments::Retenus(_) => None,
                     });
-                    let mots = match (premier.min(), attentes.first()) {
-                        (Some(jour), _) => AttenteDesDocuments::DesLe(jour).court(),
-                        (None, Some(attente)) => attente.court(),
+                    let (etat, mots) = match (premier.min(), attentes.first()) {
+                        (Some(jour), _) => (EtatCase::AVenir, AttenteDesDocuments::DesLe(jour).court()),
+                        (None, Some(attente)) => (EtatCase::EnAttente, attente.court()),
                         (None, None) => return Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Des documents qui ne partent pas encore ne disent pas pourquoi."))),
                     };
-                    Groupe::de(EtatCase::EnAttente, Some(Compte::Nombre(n)), n.to_string(), mots, None, Some(envoyer_documents(le_mois, None, "Voir les documents…".into())))
+                    Groupe::de(etat, Some(Compte::Nombre(n)), n.to_string(), mots, None, Some(envoyer_documents(le_mois, None, "Voir les documents…".into())))
                 }
                 // Ce qui reste a completer se compte en engagements, comme a la DPAE.
                 PointDocuments::ACompleter => a_completer(engagements),
@@ -3564,6 +3626,9 @@ impl<'a> Moteur<'a> {
     fn groupes_dsn_de(&mut self, le_mois: Mois, nic: Option<&Nic>) -> R<Groupe> {
         let echeance = declarations::echeance_dsn::de_la_compagnie(self.ctx, le_mois)?;
         let au_depot = echeance_dsn(echeance.limite()?, "Cahier technique DSN 2026.1, § 1.4.2 ; CSS R. 243-6 et R. 133-14 (declarations::echeance_dsn)");
+        let fenetre = echeance.fenetre(&self.ctx.aujourdhui)?;
+        let dernier = echeance.dernier_depot()?;
+        let trop_tard = |quoi: &str| Groupe::de(EtatCase::TropTard, None, String::new(), format!("{}, trop tard : c'était jusqu'au {}", quoi, dernier.jj_mm_aaaa()), None, Some(voir_les_dsn(le_mois)));
         let e = compagnie::etat_dsn::du_mois(self.ctx, le_mois, nic)?;
         let partie = e.deposee();
         if !partie {
@@ -3574,14 +3639,23 @@ impl<'a> Moteur<'a> {
                 return Ok(Groupe::fait());
             }
             let etat = if a_declarer { "à déposer" } else { "à déposer, sans salarié" };
-            // Avant son premier jour de depot (`gestes::depart::pas_avant`), la case reste a deposer, et ouvre ce qui
-            // est parti pour le mois : la boite dit le jour ou elle commence a se deposer.
-            if echeance.premier_depot()? > self.ctx.aujourdhui {
-                return Ok(Groupe::de(EtatCase::AFaire, None, String::new(), etat.into(), Some(au_depot), Some(voir_les_dsn(le_mois))));
-            }
+            // Hors de sa fenetre (`gestes::depart::dans_sa_fenetre`), elle ne se depose pas : avant, la case dit le jour
+            // ou elle commence ; apres, qu'il est trop tard. Elle ouvre ce qui est parti pour le mois, son depot grise (`historique_mois::depot_grise`).
+            let etat_case = match fenetre {
+                FenetreDeDepot::PasEncore => {
+                    let quoi = format!("{} dès le {}", etat, echeance.premier_depot()?.jj_mm());
+                    return Ok(Groupe::de(EtatCase::AVenir, None, String::new(), quoi, Some(au_depot), Some(voir_les_dsn(le_mois))));
+                }
+                FenetreDeDepot::Fermee => return Ok(trop_tard("pas déposée")),
+                FenetreDeDepot::Ouverte => EtatCase::AFaire,
+                FenetreDeDepot::EnRetard => EtatCase::EnRetard,
+            };
             let (a, refus) = self.action_de_depot(le_mois, DSN, nic, Some(deposer_dsn(le_mois, nic, "Déposer la DSN…".into())))?;
             let quoi = avec_refus(etat, refus);
-            return Ok(Groupe::de(EtatCase::AFaire, None, String::new(), quoi, Some(au_depot), a));
+            return Ok(Groupe::de(etat_case, None, String::new(), quoi, Some(au_depot), a));
+        }
+        if e.refusee() && fenetre == FenetreDeDepot::Fermee {
+            return Ok(trop_tard("refusée"));
         }
         if e.refusee() {
             return Ok(Groupe::de(EtatCase::Refuse, None, String::new(), "refusée · l'éditeur est prévenu".into(), Some(au_depot), Some(historique(le_mois))));
@@ -3604,8 +3678,12 @@ impl<'a> Moteur<'a> {
             let suivant = compagnie::etat_dsn::dsn_qui_porte(self.ctx, le_mois)?;
             let e2 = declarations::echeance_dsn::de_la_compagnie(self.ctx, suivant)?;
             let a = deposer_dsn(suivant, nic, format!("Déposer la DSN de {}…", suivant.libelle(Graphie::Accentuee)));
+            let etat = match e2.fenetre(&self.ctx.aujourdhui)? {
+                FenetreDeDepot::EnRetard => EtatCase::EnRetard,
+                FenetreDeDepot::PasEncore | FenetreDeDepot::Ouverte | FenetreDeDepot::Fermee => EtatCase::AFaire,
+            };
             return Ok(Groupe::de(
-                EtatCase::AFaire,
+                etat,
                 None,
                 String::new(),
                 format!("à corriger dans la DSN de {}", suivant.libelle(Graphie::Accentuee)),
@@ -3697,10 +3775,11 @@ impl<'a> Moteur<'a> {
         Ok(MoisAOuvrir { phrase, mois: courant, courant, reste: Vec::new() })
     }
 
-    /// LES ETAPES QUI RESTENT A UN MOIS PASSE : celles dont un groupe n'est pas fait (`bilan_du_mois`).
+    /// LES ETAPES QUI RESTENT A UN MOIS PASSE : celles dont un groupe n'est pas fait et peut encore
+    /// l'etre (`bilan_du_mois`).
     pub(crate) fn etapes_restantes(&mut self, mois: Mois) -> R<Vec<QuelleEtape>> {
         let b = self.bilan_du_mois(mois)?;
-        Ok(b.etapes.iter().filter(|e| e.groupes.iter().any(|x| !matches!(x.etat, EtatCase::Fait | EtatCase::Rien))).map(|e| e.cle).collect())
+        Ok(b.etapes.iter().filter(|e| e.groupes.iter().any(|x| !matches!(x.etat, EtatCase::Fait | EtatCase::Rien | EtatCase::TropTard))).map(|e| e.cle).collect())
     }
 
     /// `embauches_a_declarer` : les contrats des engagements valides dont la DPAE n'est pas encore partie, chacun avec
@@ -3832,10 +3911,10 @@ fn carre(cle: QuelleEtape, nom: impl Into<String>, etat: EtatCase, phrase: Strin
 }
 
 /// LES TROIS CARRES DE LA LIGNE D'UN ENGAGEMENT VALIDE (DPAE, Contrat, Documents), lus comme les cases du panneau
-/// (`Point::de`) : chacun son nom, son etat (`fait`, `a_faire`, `en_attente`, `refuse`), sa phrase (l'infobulle), le
+/// (`Point::de`) : chacun son nom, son etat (`EtatCase`, au jour `aujourdhui`), sa phrase (l'infobulle), le
 /// geste qu'ouvre un clic, et le titre de sa boite. Le contrat ou l'avenant parti et pas revenu se note signe d'un clic
 /// (`contrat-recu`).
-fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
+fn carres(p: &Vue, mois: Mois, signee: bool, aujourdhui: Jour) -> R<Vec<Carre>> {
     // Les carres ne lisent pas la classe DSN du point (la DSN n'a pas de carre).
     let pt = Point::de(p, None)?;
     // A COMPLETER, OU A VALIDER : chaque carre qui l'attend dit ce qui reste, sans geste ; ce qui est deja parti n'attend
@@ -3882,7 +3961,15 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
             let motif = motif_dpae(d);
             (EtatCase::Refuse, format!("DPAE refusée {} : {}", le_jour_de(d.fait.map(InstantOuJour::jour))?, motif), route(historique(mois)))
         }
-        (PointDpae::AFaire, _) => (EtatCase::AFaire, "DPAE à déposer".to_string(), route(declarer_embauches(mois))),
+        (PointDpae::AFaire, _) => {
+            let etat = EtatCase::de_la_dpae(p.echeances.as_ref(), aujourdhui)?;
+            let phrase = match etat {
+                EtatCase::EnRetard => "DPAE à déposer, en retard".to_string(),
+                EtatCase::AVenir => format!("DPAE à déposer dès le {}", droit::echeances::dpae_au_plus_tot(&debut)?.jj_mm_aaaa()),
+                _ => "DPAE à déposer".to_string(),
+            };
+            (etat, phrase, route(declarer_embauches(mois)))
+        }
         (PointDpae::AuPremierMois(premier), _) => (EtatCase::Information, format!("DPAE de l'embauche {}, pas encore déposée", socle::texte::de(&depuis)), route(declarer_embauches(premier))),
         (PointDpae::RefuseeEn(parti), _) => (EtatCase::Information, format!("DPAE refusée {} : {}", le_jour_de(d.fait.map(InstantOuJour::jour))?, motif_dpae(d)), route(historique(parti))),
         (PointDpae::RienADeclarer, _) if p.contrat.sans_dpae() => (EtatCase::Fait, SANS_DPAE.to_string(), None),
@@ -3913,13 +4000,19 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
         .filter(|papier| papier.avenant.is_some() || matches!(debut_du_contrat, DebutDansLeMois::CeMois))
         .and_then(|papier| noter_recu(p, mois, &crate::contrats::libelle_du_recu(papier.avenant), papier.avenant, true))
         .and_then(&route);
+    // Sa date (la remise du contrat, l'avenant ecrit) : passee, il s'envoie encore, en retard. Un contrat qui se refait
+    // n'en a pas d'autre.
+    let remise = p.echeances.as_ref().map(|e| &e.contrat);
+    let a_remettre = EtatCase::au_jour(remise, aujourdhui);
+    let a_refaire = EtatCase::au_jour(p.echeances.as_ref().filter(|_| !s.contrat_a_refaire).and_then(|e| e.avenant.as_ref()), aujourdhui);
     let (etat, phrase, geste) = match (pt.contrat, debut_du_contrat) {
         // CE QUI EST PARTI ET NE SE COMPARE PAS a l'engagement se dit sur ce contrat seul (`AFaire::Inconnu`), et rien d'autre.
         (PointContrat::Inconnu, _) => (EtatCase::Refuse, s.inconnu.clone().into_iter().collect(), route(faire_signer(mois, sien.clone(), signee))),
-        (PointContrat::AEnvoyer, _) => (EtatCase::AFaire, "Contrat à envoyer".to_string(), route(faire_signer(mois, sien.clone(), signee))),
+        (PointContrat::AEnvoyer, _) if a_remettre == EtatCase::EnRetard => (a_remettre, "Contrat à envoyer, en retard".to_string(), route(faire_signer(mois, sien.clone(), signee))),
+        (PointContrat::AEnvoyer, _) => (a_remettre, "Contrat à envoyer".to_string(), route(faire_signer(mois, sien.clone(), signee))),
         (PointContrat::AuPremierMois(premier), _) => (EtatCase::Information, format!("Contrat de l'embauche {}, pas encore envoyé", socle::texte::de(&depuis)), route(faire_signer(premier, sien.clone(), signee))),
-        (PointContrat::ARefaire, _) if !s.parti() => (EtatCase::AFaire, majuscule_initiale(s.pourquoi), route(faire_signer(mois, sien.clone(), signee))),
-        (PointContrat::ARefaire, _) => (EtatCase::AFaire, format!("Contrat parti {} : {}", le_jour_de(s.fait.map(InstantOuJour::jour))?, s.pourquoi), route(faire_signer(mois, sien.clone(), signee))),
+        (PointContrat::ARefaire, _) if !s.parti() => (a_refaire, majuscule_initiale(s.pourquoi), route(faire_signer(mois, sien.clone(), signee))),
+        (PointContrat::ARefaire, _) => (a_refaire, format!("Contrat parti {} : {}", le_jour_de(s.fait.map(InstantOuJour::jour))?, s.pourquoi), route(faire_signer(mois, sien.clone(), signee))),
         // Un avenant parti, imprime ou par courriel, se note signe d'un clic, comme le contrat ; la relance est dans la
         // boite des contrats en attente. `par` est celui du dernier depart, l'avenant attendu.
         (PointContrat::EnAttente, _) if s.avenant_attendu() => (
@@ -3946,7 +4039,11 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
         // Le travail du mois n'est pas fini : rien ne part encore, mais la boite des documents se regarde.
         PointDocuments::PasEncore => {
             let attente = o.attente.as_ref().ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Des documents qui ne partent pas encore ne disent pas pourquoi.")))?;
-            (EtatCase::EnAttente, format!("Ses documents {}", attente.ses_documents()), route(envoyer_documents(mois, p.salarie.clone(), "Voir les documents…".into())))
+            let etat = match attente {
+                crate::documents::AttenteDesDocuments::DesLe(_) => EtatCase::AVenir,
+                crate::documents::AttenteDesDocuments::Retenus(_) => EtatCase::EnAttente,
+            };
+            (etat, format!("Ses documents {}", attente.ses_documents()), route(envoyer_documents(mois, p.salarie.clone(), "Voir les documents…".into())))
         }
         PointDocuments::Fait | PointDocuments::ACompleter | PointDocuments::AValider => (EtatCase::Fait, format!("Documents partis {}", le_jour_de(o.fait.map(InstantOuJour::jour))?), None),
     };
@@ -4034,7 +4131,7 @@ fn pieces_du_contrat(p: &Vue, mois: Mois, s: &Signature, dossier: Option<&Contra
         } else {
             "Il se modifie par un avenant, que le salarié signe à son tour."
         };
-        crate::Encart::de(socle::ecran::EtatDEcran::EnRetard, "Ce contrat n'est plus le bon", format!("{} {}", pourquoi, suite))
+        crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "Ce contrat n'est plus le bon", format!("{} {}", pourquoi, suite))
     });
     let mut gestes = Vec::new();
     if ailleurs {
@@ -4083,8 +4180,8 @@ fn majuscule_initiale(t: &str) -> String {
 
 /// CE QUE LA BOITE DES DPAE DIT D'UN ENGAGEMENT : s'il se coche (une embauche du mois), s'il est coche d'avance (pas de
 /// DPAE, ou une DPAE refusee : c'est la seule raison de redeposer ; une DPAE passee ne se redeclare pas), et son etat
-/// (`fait`, `a_faire`, `en_attente`, `refuse`) avec sa phrase.
-fn choix_dpae(p: &Vue, mois: Mois) -> R<Choix> {
+/// (`EtatCase`, au jour `aujourdhui`) avec sa phrase.
+fn choix_dpae(p: &Vue, mois: Mois, aujourdhui: Jour) -> R<Choix> {
     let d = &p.etats.dpae;
     // Une DPAE partie (`fait`) se lit telle qu'elle est partie, avec ses retours.
     let parti = match (d.fait, p.salarie.clone(), p.numero.clone()) {
@@ -4122,7 +4219,8 @@ fn choix_dpae(p: &Vue, mois: Mois) -> R<Choix> {
     }
     // CE QUI SE COCHE EST CE QUE LE DEPOT PREND : la liste des DPAE a faire (`a_declarer`).
     if d.a_declarer && !d.refusee {
-        return choix(true, true, EtatCase::AFaire, "à déclarer".into());
+        let etat = EtatCase::de_la_dpae(p.echeances.as_ref(), aujourdhui)?;
+        return choix(true, true, etat, if etat == EtatCase::EnRetard { "à déclarer, en retard".into() } else { "à déclarer".into() });
     }
     let le = le_jour_de(d.fait.map(InstantOuJour::jour))?;
     if d.refusee {
@@ -4385,6 +4483,9 @@ impl Dite for MoisAOuvrir {
 pub(crate) struct LesDeuxEtats {
     mois: Mois,
     lignes: std::sync::Arc<LignesDuMois>,
+    /// Le rang de chaque ligne de `lignes` dans l'ordre de l'ecran, celui des cartes (`mois::place_du_debut`) : les
+    /// engagements, puis les versements de rappels.
+    ordre: Vec<usize>,
     /// Les cartes du mois sans ligne (`LigneRefusee`) qui ont une adresse : chacune rendue avec son refus, apres les
     /// lignes.
     refusees: Vec<LigneOuverte>,
@@ -4426,17 +4527,23 @@ impl LesDeuxEtats {
     /// qu'il se montre. Un envoi en cours de ce mois se dit a la place des gestes de son etape. Ce que montre la boite
     /// d'un carre se lit a son ouverture (`boite_du_carre`, `pieces-parties`).
     /// Un engagement non actif qui ne se lit pas, ou leur lecture qui refuse, se dit dans la phrase : les autres se lisent.
-    pub(crate) fn par_engagement(&self, envois: &crate::envois_en_fond::EnvoisDuMois) -> R<EtatParEngagement<'_>> {
-        let engagements = self.lignes.lignes.iter().map(|l| LigneLue::de(l, self.mois, envois)).chain(self.refusees.iter().cloned().map(LigneLue::Ouverte)).collect();
+    /// `paies` : ce que chaque ligne fermee dit de sa paie, que l'apercu du mois a lu (`mois::Apercu`) ; `sans_paies` :
+    /// le refus de cet apercu, qui laisse les lignes sans montant, quand la reponse est seule a pouvoir le dire.
+    pub(crate) fn par_engagement<'a>(&'a self, envois: &crate::envois_en_fond::EnvoisDuMois, paies: &'a super::mois::PaiesFermees, sans_paies: Option<&socle::echec::Echec>) -> R<EtatParEngagement<'a>> {
+        let paie = |l: &Ligne| paies.iter().find(|(id, _)| *id == l.engagement).map(|(_, p)| p);
+        let lignes = self.ordre.iter().filter_map(|n| self.lignes.lignes.get(*n));
+        let engagements: Vec<LigneLue> = lignes.map(|l| LigneLue::de(l, self.mois, envois, paie(l))).chain(self.refusees.iter().cloned().map(LigneLue::Ouverte)).collect();
         let (non_actifs, refuses): (&[NonActif], Vec<String>) = match &self.non_actifs {
             Ok(n) => (&n.lus, n.refuses.iter().map(|e| e.phrase.clone()).collect()),
             Err(e) => (&[], vec![format!("Les engagements retirés de ce mois ne se lisent pas : {}", e.phrase)]),
         };
+        let refuses: Vec<String> = refuses.into_iter().chain(sans_paies.map(|e| e.phrase.clone())).collect();
         let phrase = match refuses.is_empty() {
             true => self.phrase_du_mois(),
             false => socle::phrase!("{} {}", self.phrase_du_mois(), refuses.join(" ")),
         };
-        Ok(EtatParEngagement { phrase, mois: self.mois, engagements, non_actifs })
+        let des_fermees = engagements.iter().any(|l| matches!(l, LigneLue::Fermee(_))).then(|| DesFermees::du(self.mois));
+        Ok(EtatParEngagement { phrase, mois: self.mois, des_fermees, engagements, non_actifs })
     }
 
     /// `embauches-du-mois` : la boite des DPAE ; une DPAE en cours d'envoi y dit son envoi a la place de son choix.
@@ -4501,7 +4608,8 @@ pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::
         .iter()
         .filter_map(|r| {
             let engagement = r.adresse()?.clone();
-            Some(LigneOuverte { engagement, validee: r.validee_a_l_ecran(), etats: Err(crate::enveloppe::Refus::de(Some(Route::EtatParEngagement), r.refus().clone())) })
+            let gestes = r.gestes(mois, &engagement);
+            Some(LigneOuverte { engagement, validee: gestes.validee(), gestes: gestes.d_une_fermee().then_some(gestes), etats: Err(crate::enveloppe::Refus::de(Some(Route::EtatParEngagement), r.refus().clone())) })
         })
         .collect();
     let departs = m.departs()?;
@@ -4513,7 +4621,12 @@ pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::
             LigneRefusee::Engagement(_) | LigneRefusee::Versement { .. } => None,
         })
         .collect();
-    Ok(LesDeuxEtats { mois, lignes, refusees, refus_des_embauches, non_actifs, bilan })
+    let mut ordre: Vec<usize> = (0..lignes.lignes.len()).collect();
+    ordre.sort_by_cached_key(|n| {
+        // Les versements suivent les engagements, dans l'ordre ou l'ecran les lit.
+        lignes.lignes.get(*n).map(|l| (l.engagement.sorte != engagement::stock::SorteDeCarte::Versement).then(|| super::mois::place_du_debut(ctx, l.debut_montre, l.vue.salarie.as_ref()))).map(|p| (p.is_none(), p))
+    });
+    Ok(LesDeuxEtats { mois, lignes, ordre, refusees, refus_des_embauches, non_actifs, bilan })
 }
 
 /// Le refus des etats d'une carte que l'ecran de `mois` ne montre pas (ses dates l'ont mise dans un autre mois) : il
@@ -4537,8 +4650,8 @@ pub(crate) enum QuelleCarte<'a> {
 /// echec de ce que la route a lu de la carte (`GestesDeLaCarte`) ; ce qui peut echouer (les etats, que prepare le mois) est un
 /// champ a part, et un refus n'y remplace que les carres. Chaque route qui pose ou change une carte la rend
 /// (`trousse-des-cartes` et `copier-engagement` qui la posent neuve, `enregistrer-saisie`, `valider-engagement`,
-/// `modifier-engagement`, `annuler-modification`, `retirer-engagement`), faite par `CarteRendue::de`, et par elle
-/// seule ; `etat-par-engagement` ne rend que la ligne ouverte (`LigneOuverte`), sans gestes. Elle s'ecrit
+/// `modifier-engagement`, `annuler-modification`, `retirer-engagement`), et `etat-par-engagement` celle qu'on ouvre,
+/// faite par `CarteRendue::de`, et par elle seule. Elle s'ecrit
 /// `sorte` (`retiree`, `neuve`, `ecrite`), `engagement`, `validee` (ce que la page lit pour savoir si la carte est
 /// validee, jamais ses carres), `gestes`, puis `etats` ou `refus` (qui porte la route qui a rendu la carte).
 #[derive(Debug, Clone)]
@@ -4595,12 +4708,12 @@ impl Serialize for CarteRendue {
     }
 }
 
-/// UNE CARTE LUE (`etat-par-engagement` dont la charge nomme la carte) : sa phrase, et sa ligne ouverte (`LigneOuverte`),
-/// sans ses gestes, que la route `saisie` rend.
+/// UNE CARTE LUE (`etat-par-engagement` dont la charge nomme la carte) : sa phrase, et la carte rendue, avec ses gestes,
+/// comme chaque geste d'une carte la rend (`CarteRendue`).
 #[derive(Debug, Serialize)]
 pub(crate) struct UneCarte {
     phrase: Phrase,
-    carte: LigneOuverte,
+    carte: CarteRendue,
 }
 
 impl Dite for UneCarte {
@@ -4609,15 +4722,14 @@ impl Dite for UneCarte {
     }
 }
 
-/// La carte `id` de l'ecran de `mois`, lue (`UneCarte`) : validee ou non, comme le disent les gestes de sa seule
-/// adresse, sans calcul (`mois::gestes_de_l_adresse`) ; ses etats de sa ligne, ou le refus de leur calcul.
+/// La carte `id` de l'ecran de `mois`, lue (`UneCarte`) : ses gestes, ceux de sa seule adresse, sans calcul
+/// (`mois::gestes_de_l_adresse`), et ses etats, ou le refus de leur calcul.
 pub(crate) fn une_carte(ctx: &Contexte, mois: Mois, id: &engagement::stock::AdresseDeLaCarte) -> R<UneCarte> {
-    let compagnie = engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    let validee = crate::mois::gestes_de_l_adresse(ctx, mois, id)?.validee();
-    let etats = etats_de_la_carte(ctx, &compagnie, mois, id).map_err(|e| crate::enveloppe::Refus::de(Some(Route::EtatParEngagement), e));
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    let gestes = crate::mois::gestes_de_l_adresse(ctx, mois, id)?;
     Ok(UneCarte {
         phrase: socle::phrase!("Engagement de {}.", mois.libelle(Graphie::Accentuee)),
-        carte: LigneOuverte { engagement: id.clone(), validee, etats },
+        carte: CarteRendue::de(ctx, mois, QuelleCarte::Ecrite { id, gestes, compagnie, route: Route::EtatParEngagement }),
     })
 }
 

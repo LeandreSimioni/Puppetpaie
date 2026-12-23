@@ -290,7 +290,7 @@ pub fn rendre_simulee(racine: &Path) -> R<()> {
         quand: Some(socle::temps::secondes().a_la_seconde()),
         quoi: "Une compagnie ajoutee par le « + », devenue fictive aux envois SIMULES sur le banc d'essai de l'atelier (scenario.rs, geste `simuler`) : ses DPAE, DSN et courriels sont joues, rien ne part.".to_string(),
     };
-    socle::ecriture::ecrire_json(&racine.join(compagnie::installation::MARQUEUR), &marqueur, 2)
+    disque::ecriture::ecrire_json(&racine.join(compagnie::installation::MARQUEUR), &marqueur, 2)
 }
 
 /// L'heure lisible d'un instant, a Paris.
@@ -441,7 +441,7 @@ impl std::fmt::Display for CeQueJoueLeGeste {
 /// Les gestes d'un scenario, lus tels qu'ils sont ecrits.
 pub fn lire(scenario: &Path) -> R<Vec<Geste>> {
     let f = scenario.join(GESTES);
-    let texte = socle::fichiers::texte(&f).map_err(|e| du_disque(&f, &e))?;
+    let texte = disque::fichiers::texte(&f).map_err(|e| du_disque(&f, &e))?;
     texte
         .lines()
         .enumerate()
@@ -545,7 +545,7 @@ fn poser_les_pieces(scenario: &Path, racine: &Path, travail: &Path, rang: usize,
             }
             continue;
         }
-        socle::fichiers::effacer(&cible)?;
+        disque::fichiers::effacer(&cible)?;
         std::fs::create_dir_all(&cible).map_err(|e| du_disque(&cible, &e))?;
         for (rel, source) in &fichiers {
             let dest = rel.dans(&cible);
@@ -576,7 +576,7 @@ pub fn rejouer_et_lire(scenario: &Path, inst: &Path, options: &OptionsRejeu, arr
     let gestes = lire(scenario)?;
     let instants = instants(&gestes)?;
     std::fs::create_dir_all(inst).map_err(|e| du_disque(inst, &e))?;
-    let inst = socle::fichiers::resolu(inst).map_err(|e| du_disque(inst, &e))?;
+    let inst = disque::fichiers::resolu(inst).map_err(|e| du_disque(inst, &e))?;
     let travail = inst.join("pieces-deposees");
     socle::temps::liberer();
     socle::temps::aleas_fixes();
@@ -842,7 +842,7 @@ fn hors_comparaison(rel: &CheminRelatif) -> bool {
 /// Les fichiers d'une compagnie, relatifs, hors caches. Une compagnie que le banc n'a pas n'a aucun
 /// fichier ; un dossier qui ne se lit pas se dit.
 fn fichiers_compares(racine: &Path) -> R<BTreeMap<CheminRelatif, PathBuf>> {
-    if !socle::fichiers::present(racine)? {
+    if !disque::fichiers::present(racine)? {
         return Ok(BTreeMap::new());
     }
     Ok(fichiers_de(racine)?.into_iter().filter(|(r, _)| !hors_comparaison(r)).collect())
@@ -850,7 +850,7 @@ fn fichiers_compares(racine: &Path) -> R<BTreeMap<CheminRelatif, PathBuf>> {
 
 /// Le contenu d'un fichier, le chemin de sa compagnie remplace par `<racine>` (un journal note des chemins).
 fn contenu(p: &Path, racine: &Path) -> R<Vec<u8>> {
-    let o = socle::fichiers::octets(p).map_err(|e| du_disque(p, &e))?;
+    let o = disque::fichiers::octets(p).map_err(|e| du_disque(p, &e))?;
     Ok(match String::from_utf8(o) {
         Ok(t) => t.replace(&racine.to_string_lossy().into_owned(), "<racine>").into_bytes(),
         Err(e) => e.into_bytes(),
@@ -862,7 +862,7 @@ fn contenu(p: &Path, racine: &Path) -> R<Vec<u8>> {
 /// (`temps::aleas`) : toute difference est un geste qui a ecrit sans etre enregistre (un fichier touche hors de la page, une
 /// ecriture de fond), ou un ecart du rejeu. Rend les differences, en phrases (vide : le scenario suffit).
 pub fn verifier(scenario: &Path, inst: &Path, travail: &Path) -> R<Vec<String>> {
-    socle::fichiers::effacer(travail)?;
+    disque::fichiers::effacer(travail)?;
     let r = rejouer(scenario, travail, &OptionsRejeu::entier())?;
     let mut ecarts: Vec<String> = r.ecarts.iter().map(|e| format!("au rejeu, {}", e)).collect();
     for (id, rejouee) in &r.compagnies {
@@ -896,11 +896,11 @@ pub fn verifier(scenario: &Path, inst: &Path, travail: &Path) -> R<Vec<String>> 
 /// mois. Le reste d'une compagnie n'est pas compare : ce sont ses saisies et ses journaux, que le rejeu de chaque cote ecrit
 /// des memes gestes. Rend les ecarts, en phrases (vide : les memes resultats).
 pub fn comparer(a: &Path, b: &Path) -> R<Vec<String>> {
-    let _geste = socle::forme::geste();
+    let _geste = disque::forme::geste();
     let compagnies_de = |inst: &Path| -> R<BTreeMap<CheminRelatif, PathBuf>> {
         let mut out = BTreeMap::new();
         for (id, racine) in compagnie::installation::compagnies(inst, |_| true)? {
-            if socle::fichiers::present(&racine)? {
+            if disque::fichiers::present(&racine)? {
                 out.insert(id.dossier(), racine);
             }
         }
@@ -1014,7 +1014,7 @@ pub const DOSSIER_REFERENCE: &str = "atelier/fictives";
 /// est pas une.
 pub fn fictives_de_reference(depot: &Path) -> R<Vec<(String, PathBuf)>> {
     let dossier = depot.join(DOSSIER_REFERENCE);
-    let Some(entrees) = socle::fichiers::entrees(&dossier)? else {
+    let Some(entrees) = disque::fichiers::entrees(&dossier)? else {
         return Err(au_chemin("Les fictives de référence manquent : leur dossier n'existe pas.", &dossier));
     };
     entrees.into_iter().filter(|p| p.join(GESTES).is_file()).map(|p| Ok((socle::fichiers::NomDeFichier::du(&p)?.into(), p))).collect()
@@ -1051,8 +1051,8 @@ fn courriels_gardes(racine: &Path, fin: Option<Moment>) -> R<std::collections::H
 /// et `dest` reste tel qu'il etait.
 pub fn livrer(scenario: &Path, dest: &Path, jusqu_au: Option<Jour>) -> R<Rejeu> {
     let nom = dest.file_name().map(|n| n.to_string_lossy().into_owned()).ok_or_else(|| au_chemin("Un dossier est attendu.", dest))?;
-    let travail = socle::fichiers::dossier_temporaire().join(format!("puppetpaie-livrer-{}-{}", nom, socle::processus::numero()));
-    socle::fichiers::effacer(&travail)?;
+    let travail = disque::fichiers::dossier_temporaire().join(format!("puppetpaie-livrer-{}-{}", nom, socle::processus::numero()));
+    disque::fichiers::effacer(&travail)?;
     let rendu = rejouer(scenario, &travail, &OptionsRejeu { lectures: false, jusqu_au }).and_then(|r| {
         if !r.ecarts.is_empty() {
             return Err(au_chemin(format!("Le scénario s'écarte au rejeu :\n{}", r.ecarts.join("\n")), scenario));
@@ -1062,8 +1062,8 @@ pub fn livrer(scenario: &Path, dest: &Path, jusqu_au: Option<Jour>) -> R<Rejeu> 
         Ok(r)
     });
     match rendu {
-        Ok(r) => socle::fichiers::effacer(&travail).map(|()| r),
-        Err(e) => Err(socle::fichiers::effacer_apres(e, &travail)),
+        Ok(r) => disque::fichiers::effacer(&travail).map(|()| r),
+        Err(e) => Err(disque::fichiers::effacer_apres(e, &travail)),
     }
 }
 
@@ -1072,7 +1072,7 @@ pub fn livrer(scenario: &Path, dest: &Path, jusqu_au: Option<Jour>) -> R<Rejeu> 
 /// dernier geste rejoue.
 fn poser_livree(racine: &Path, dest: &Path, fin: Option<Moment>) -> R<()> {
     let nom = dest.file_name().map(|n| n.to_string_lossy().into_owned()).ok_or_else(|| au_chemin("Un dossier est attendu.", dest))?;
-    socle::fichiers::effacer(dest)?;
+    disque::fichiers::effacer(dest)?;
     let gardes = courriels_gardes(racine, fin)?;
     // `courriels-simules/` montre au visiteur ce que SES gestes envoient : ceux du scenario ne se livrent pas, sauf ceux
     // qu'une demande encore attendue relit.
@@ -1093,7 +1093,7 @@ fn poser_livree(racine: &Path, dest: &Path, fin: Option<Moment>) -> R<()> {
         quand: fin.map(Moment::a_la_seconde),
         quoi: "Compagnie FICTIVE de reference, livree avec le logiciel : le rejeu de son scenario (atelier/fictives/). Ses envois sont joues, rien n'en part.".to_string(),
     };
-    socle::ecriture::ecrire_json(&dest.join(compagnie::installation::MARQUEUR), &marqueur, 2)
+    disque::ecriture::ecrire_json(&dest.join(compagnie::installation::MARQUEUR), &marqueur, 2)
 }
 
 const USAGE: &str = "scenario rejouer <scenario> <installation neuve> [--lectures] [--jusqu-au AAAA-MM-JJ]\n\
@@ -1123,8 +1123,8 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         }
     }
     // Rien ne sort de la machine (`garde_reseau`) : lancee a la main, la commande pose la variable, avant tout fil.
-    if std::env::var_os(socle::garde_reseau::VARIABLE).is_none() {
-        std::env::set_var(socle::garde_reseau::VARIABLE, "1");
+    if std::env::var_os(disque::garde_reseau::VARIABLE).is_none() {
+        std::env::set_var(disque::garde_reseau::VARIABLE, "1");
     }
     let debut = std::time::Instant::now();
     match a.as_slice() {
@@ -1321,7 +1321,7 @@ mod enregistreur {
             Ok(f) => Empreinte::Lue(
                 f.into_iter()
                     .filter(|(r, _)| !hors_empreinte(r))
-                    .map(|(r, p)| (r, std::fs::metadata(&p).map(|m| (m.len(), socle::paris::mtime(&m))).map_err(|e| e.kind())))
+                    .map(|(r, p)| (r, std::fs::metadata(&p).map(|m| (m.len(), disque::fichiers::mtime(&m))).map_err(|e| e.kind())))
                     .collect(),
             ),
             Err(e) => Empreinte::Refusee(crate::enveloppe::Refus::de(None, e)),
@@ -1419,7 +1419,7 @@ mod enregistreur {
 
         /// Recopie un fichier dans `pieces/` (une fois par contenu) ; rend son empreinte.
         fn recopier(&self, p: &Path) -> R<socle::fichiers::Empreinte> {
-            let octets = socle::fichiers::octets(p).map_err(|e| du_disque(p, &e))?;
+            let octets = disque::fichiers::octets(p).map_err(|e| du_disque(p, &e))?;
             let sha = socle::fichiers::Empreinte::des_octets(&octets);
             let dest = self.dossier.join(PIECES).join(sha.texte());
             if !dest.exists() {

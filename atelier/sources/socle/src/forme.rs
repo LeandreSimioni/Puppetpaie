@@ -8,11 +8,9 @@
 //! C'est un des deux modules du BORD (avec `ecriture`, qui ecrit) : les seuls endroits ou le JSON se manipule sans forme
 //! (seul `socle` depend de `serde_json`, `une_crate_ne_prend_qu_a_celles_du_dessous`) ; tout autre module passe par eux.
 
-use std::any::{Any, TypeId};
-use std::cell::RefCell;
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::path::Path;
+use std::sync::{Arc, OnceLock};
 
 use crate::echec::{refus_avec, Lieu, Echec, R};
 use serde::de::DeserializeOwned;
@@ -689,7 +687,7 @@ impl Liste {
 
     /// UNE VALEUR FAITE DE PARTIES SEPAREES NE DIT QUE CE QUI CHANGE, comme la liste ne dit que les cases qui changent :
     /// chaque element dont la case (sa cle `cle`) se dit partie par partie (`separees`) et dont la valeur `sous` est un
-    /// objet se pose sur la case du meme nom de `ecrite`, une forme qui s'ecrit a plat, chaque case sous son nom (une
+    /// objet se pose sur la case du meme nom de `disque::forme::ecrite`, une forme qui s'ecrit a plat, chaque case sous son nom (une
     /// fiche) ; une partie qu'il ne dit pas garde la sienne, une partie `null` se vide. Tout autre element reste tel quel.
     pub fn posee_sur<E: serde::Serialize>(&self, cle: &str, sous: &str, ecrite: &E, separees: impl Fn(&str) -> bool) -> Liste {
         let ecrite = crate::ecriture::en_valeur(ecrite);
@@ -742,7 +740,7 @@ pub fn non_lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<NonLue, D::Erro
 // ------------------------------------------------------------------ le fichier d'une installation posee
 
 thread_local! {
-    /// Vrai le temps de lire le fichier d'une installation posee (`lire_fichier_pose_en_phrase`).
+    /// Vrai le temps de lire le fichier d'une installation posee (`lire_texte_pose_en_phrase`).
     static EN_FICHIER_POSE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
@@ -762,37 +760,7 @@ impl Drop for EnFichierPose {
     }
 }
 
-/// LE FICHIER D'UNE INSTALLATION POSEE (les fiches de la compagnie : `mur::lire_fiche_posee`), lu comme
-/// `lire_fichier_en_phrase`, a ceci pres : la valeur d'une case qui n'a plus la forme de son type se garde telle
-/// quelle et ne dit rien (`LueOuIllisible`), une cle que la forme ne connait pas se garde et ne dit rien
-/// (`ClesInconnues`). Le logiciel est doux : une valeur qu'une version precedente ou une main a ecrite ne ferme pas la
-/// compagnie. Un fichier qui n'est pas du JSON, ou dont la structure d'ensemble est fausse, se refuse comme ailleurs. Les
-/// donnees livrees et les charges des routes ne passent jamais par ici : elles restent strictes.
-/// UNE FOIS PAR CONTENU, comme `partagee` : la forme qu'on en avait tiree sert tant que ses octets sont ceux d'alors.
-#[track_caller]
-pub fn lire_fichier_pose_en_phrase<T: DeserializeOwned + Send + Sync + 'static>(fichier: &Path, phrase: impl Fn(&str, &str) -> String) -> R<Arc<T>> {
-    let cle = (fichier.to_path_buf(), TypeId::of::<T>());
-    let octets = crate::fichiers::octets(fichier).map_err(|e| crate::echec::du_disque(fichier, &e))?;
-    // Les siennes, a part : une forme lue posee ne sert jamais a une lecture stricte du meme fichier (`partagee`).
-    static POSEES: OnceLock<CacheDesFormes> = OnceLock::new();
-    let cache = POSEES.get_or_init(|| Mutex::new(HashMap::new()));
-    let deja = crate::memoire::tenu(cache).get(&cle).filter(|(vus, _)| **vus == octets).map(|(_, f)| f.clone());
-    let f: Forme = match deja {
-        Some(f) => f,
-        None => {
-            let texte = std::str::from_utf8(&octets).map_err(|_| crate::echec::du_disque(fichier, &std::io::Error::new(std::io::ErrorKind::InvalidData, "stream did not contain valid UTF-8")))?;
-            let t: T = {
-                let _remise = EnFichierPose::ouvert();
-                du_texte_en_phrase(texte, phrase)?
-            };
-            let f: Forme = Arc::new(t);
-            crate::fichiers::ranger(cache, cle, (Arc::new(octets), f.clone()));
-            f
-        }
-    };
-    f.downcast::<T>().map_err(|_| crate::echec::erreur(crate::echec::Classe::DefautDuLogiciel, crate::du_logiciel!("Une forme partagée n'a pas le type de sa lecture.")))
-}
-/// Lit-on le fichier d'une installation posee (`lire_fichier_pose_en_phrase`) ? Ce qu'une installation a pu ecrire et
+/// Lit-on le fichier d'une installation posee (`lire_texte_pose_en_phrase`) ? Ce qu'une installation a pu ecrire et
 /// que la forme neuve ne prend plus (le texte d'avant d'une case a choix, `droit::versement`) ne se lit que la.
 pub fn en_fichier_pose() -> bool {
     EN_FICHIER_POSE.get()
@@ -807,6 +775,11 @@ pub fn en_fichier_pose() -> bool {
 pub struct ValeurIllisible(Value);
 
 impl ValeurIllisible {
+    /// Ce que des octets JSON ecrivent, quelle qu'en soit la forme ; `None` : ce n'est pas du JSON.
+    pub fn des_octets(octets: &[u8]) -> Option<ValeurIllisible> {
+        vite(octets)
+    }
+
     /// LA VALEUR TELLE QU'UN ADMINISTRATEUR LA LIT : un texte tel quel, un nombre ou un oui-non tel qu'il s'ecrit, une
     /// liste ou un objet par leurs valeurs, separees d'un point median (les cles d'un objet sont des noms internes : elles
     /// ne se montrent pas) ; rien d'ecrit, un tiret.
@@ -1087,19 +1060,6 @@ impl serde::Serialize for ClesInconnues {
         }
         m.end()
     }
-}
-
-/// Le fichier JSON `fichier` lu en `T` (`lire_texte`, du texte que rend `fichiers::texte`). Le disque qui refuse se dit par `echec::du_disque` ; une forme fausse par `phrase`, le
-/// chemin du fichier, la cle et le detail a part.
-#[track_caller]
-pub fn lire_fichier<T: DeserializeOwned>(fichier: &Path, phrase: &str) -> R<T> {
-    let texte = match crate::fichiers::texte(fichier) { Ok(t) => t, Err(e) => return Err(crate::echec::du_disque(fichier, &e)) };
-    crate::compteurs::compter(crate::compteurs::Compteur::FeuillesLues);
-    if let Some(t) = vite(texte.as_bytes()) {
-        return Ok(t);
-    }
-    let mut d = serde_json::Deserializer::from_str(&texte);
-    match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus(phrase, Some(fichier), &e, &texte, true).reclasser(crate::echec::Classe::Abime)) }
 }
 
 /// UNE DONNEE DONT LES VALEURS NE S'AFFICHENT JAMAIS (l'identite d'une vraie compagnie, `compagnie::essai`) : le
@@ -2034,9 +1994,10 @@ impl NombreLu {
         self.0.as_u64()
     }
 
-    /// Un entier lu en chiffres (la case entiere d'un classeur, `lecture_xlsx`), qui s'ecrit tel quel.
-    pub(crate) fn de_l_entier(n: i64) -> NombreLu {
-        NombreLu(n.into())
+    /// L'entier qu'un texte ecrit en chiffres (la case entiere d'un classeur, `lecture_xlsx`), un signe devant s'il en a un,
+    /// qui s'ecrit tel quel ; `None` : il n'en ecrit pas un.
+    pub fn en_chiffres(t: &str) -> Option<NombreLu> {
+        crate::num::entier_signe(t).map(|n| NombreLu(n.into()))
     }
 }
 
@@ -2090,17 +2051,10 @@ where
     d.deserialize_map(Lues(note, std::marker::PhantomData))
 }
 
-/// `lire_en_phrase`, du fichier JSON `fichier` (`fichiers::texte`) ;
-/// le disque qui refuse se dit par `echec::du_disque`.
+/// LE TEXTE JSON D'UN FICHIER lu en `T`, le fichier deja lu (`disque::forme::lire_fichier_en_phrase`) : `phrase` compose le
+/// refus du chemin de la cle fautive et du detail.
 #[track_caller]
-pub fn lire_fichier_en_phrase<T: DeserializeOwned>(fichier: &Path, phrase: impl Fn(&str, &str) -> String) -> R<T> {
-    let texte = match crate::fichiers::texte(fichier) { Ok(t) => t, Err(e) => return Err(crate::echec::du_disque(fichier, &e)) };
-    du_texte_en_phrase(&texte, phrase)
-}
-
-/// Le texte JSON d'un fichier lu en `T`, comme `lire_fichier_en_phrase`.
-#[track_caller]
-fn du_texte_en_phrase<T: DeserializeOwned>(texte: &str, phrase: impl Fn(&str, &str) -> String) -> R<T> {
+pub fn lire_texte_en_phrase<T: DeserializeOwned>(texte: &str, phrase: impl Fn(&str, &str) -> String) -> R<T> {
     crate::compteurs::compter(crate::compteurs::Compteur::FeuillesLues);
     if let Some(t) = vite(texte.as_bytes()) {
         return Ok(t);
@@ -2109,92 +2063,29 @@ fn du_texte_en_phrase<T: DeserializeOwned>(texte: &str, phrase: impl Fn(&str, &s
     match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus_en_phrase(&phrase, &e, texte)) }
 }
 
+/// `lire_texte_en_phrase`, du fichier d'une installation posee (`disque::forme::lire_fichier_pose_en_phrase`).
 #[track_caller]
-fn refus_en_phrase(phrase: &impl Fn(&str, &str) -> String, e: &serde_path_to_error::Error<serde_json::Error>, texte: &str) -> Echec {
-    let chemin = e.path().to_string();
-    let chemin = if chemin == "." { String::new() } else { chemin };
-    let detail = en_clair(e.inner(), true, texte, true);
-    refus_avec(phrase(&chemin, &detail), Lieu { cle: Some(chemin), detail: Some(detail).filter(|d| !d.is_empty()), ..Lieu::default() })
+pub fn lire_texte_pose_en_phrase<T: DeserializeOwned>(texte: &str, phrase: impl Fn(&str, &str) -> String) -> R<T> {
+    let _remise = EnFichierPose::ouvert();
+    lire_texte_en_phrase(texte, phrase)
 }
 
-// ------------------------------------------------------------------ les formes partagees
-
-/// Une forme lue, rangee par son type.
-type Forme = Arc<dyn Any + Send + Sync>;
-
-/// Ce que chaque fichier lu a donne, par son chemin et le type de sa forme : ses octets d'alors, et sa forme.
-type CacheDesFormes = Mutex<HashMap<(PathBuf, TypeId), (Arc<Vec<u8>>, Forme)>>;
-
-/// Les formes lues ou ecrites (`partagee`, `ecrite`), par contenu.
-fn formes() -> &'static CacheDesFormes {
-    static CACHE: OnceLock<CacheDesFormes> = OnceLock::new();
-    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
-/// LE FICHIER `chemin` VIENT D'ETRE ECRIT DES OCTETS `octets`, TIRES DE `forme` (`ecriture::ecrire_forme`) : sa lecture
-/// (`partagee`) la rend sans relire le fichier, pendant le geste comme apres, tant que ses octets sont ceux-la.
-pub(crate) fn ecrite<T: Send + Sync + 'static>(chemin: &Path, octets: Vec<u8>, forme: Arc<T>) {
-    let cle = (chemin.to_path_buf(), TypeId::of::<T>());
-    crate::fichiers::ranger(formes(), cle.clone(), (Arc::new(octets), forme.clone() as Forme));
-    change_pendant_le_geste(chemin);
-    garder_dans_le_geste(cle, Some(forme));
-}
-
-/// UN FICHIER LU EN SA FORME `T`, UNE FOIS PAR CONTENU : hors d'un geste, le fichier se relit a chaque fois (ses octets),
-/// et la forme qu'on en avait tiree ne sert que si ses octets sont exactement ceux d'alors. Rien ne se lit perime, quel
-/// que soit qui l'a ecrit et quand (une autre fenetre, une restauration, une cle USB aux dates a deux secondes pres) :
-/// seule la lecture s'epargne. PENDANT UN GESTE (`geste`), il se lit une fois : la lecture du geste le garde, et ce que
-/// le geste ecrit ou efface (`ecriture::ecrire_json`, `ecriture::effacer`) se relit. `None` s'il n'existe pas.
-/// Partage : on ne la modifie pas ; deux lectures du meme contenu rendent la meme forme (`Arc::ptr_eq`). Le disque qui
-/// refuse le fichier est une panne, de sa classe (`fichiers::panne`) ; un JSON illisible se dit par `echec::du_disque`,
-/// une forme fausse par `phrase`, la cle et le detail a part (`lire`) : le fichier est abime (`Classe::Abime`).
+/// LE TEXTE `texte` DU FICHIER JSON `fichier` lu en `T` (`disque::forme::lire_fichier`) : une forme fausse se dit par
+/// `phrase`, le chemin du fichier, la cle et le detail a part.
 #[track_caller]
-pub fn partagee<T: DeserializeOwned + Send + Sync + 'static>(chemin: &Path, phrase: &str) -> R<Option<Arc<T>>> {
-    partagee_ou_sauvee(chemin, phrase, |_| None)
-}
-
-/// `partagee`, d'un fichier dont la forme sait garder ce qui se lit encore quand une de ses parties ne se lit plus
-/// (`sauver`) ; `None` : elle ne le sait pas, et le fichier se refuse.
-#[track_caller]
-pub fn partagee_ou_sauvee<T: DeserializeOwned + Send + Sync + 'static>(chemin: &Path, phrase: &str, sauver: fn(&ValeurIllisible) -> Option<T>) -> R<Option<Arc<T>>> {
-    let cle = (chemin.to_path_buf(), TypeId::of::<T>());
-    let en_t = |f: Forme| f.downcast::<T>().map_err(|_| crate::echec::erreur(crate::echec::Classe::DefautDuLogiciel, crate::du_logiciel!("Une forme partagée n'a pas le type de sa lecture.")));
-    if let Some(lu) = GESTE.with(|g| g.borrow().as_ref().and_then(|l| l.get(&cle).cloned())) {
-        return lu.map(en_t).transpose();
+pub fn lire_texte_du_fichier<T: DeserializeOwned>(fichier: &Path, texte: &str, phrase: &str) -> R<T> {
+    crate::compteurs::compter(crate::compteurs::Compteur::FeuillesLues);
+    if let Some(t) = vite(texte.as_bytes()) {
+        return Ok(t);
     }
-    let cache = formes();
-    let octets = match crate::fichiers::octets(chemin) {
-        Ok(o) => o,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            garder_dans_le_geste(cle, None);
-            return Ok(None);
-        }
-        Err(e) => return Err(crate::fichiers::panne(&e, chemin)),
-    };
-    let deja = crate::memoire::tenu(cache).get(&cle).filter(|(vus, _)| **vus == octets).map(|(_, f)| f.clone());
-    let f = match deja {
-        Some(f) => f,
-        None => {
-            crate::compteurs::compter(crate::compteurs::Compteur::FeuillesLues);
-            let f: Forme = Arc::new(match des_octets::<T>(chemin, &octets, phrase) {
-                Ok(t) => t,
-                Err(e) => match vite::<ValeurIllisible>(&octets).and_then(|v| sauver(&v)) {
-                    Some(t) => t,
-                    None => return Err(e),
-                },
-            });
-            crate::fichiers::ranger(cache, cle.clone(), (Arc::new(octets), f.clone()));
-            f
-        }
-    };
-    garder_dans_le_geste(cle, Some(f.clone()));
-    en_t(f).map(Some)
+    let mut d = serde_json::Deserializer::from_str(texte);
+    match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus(phrase, Some(fichier), &e, texte, true).reclasser(crate::echec::Classe::Abime)) }
 }
 
 /// Les octets JSON du fichier `chemin` lus en `T` : un JSON illisible se dit par `echec::du_disque`, une forme fausse par
 /// `phrase`, la cle et le detail a part.
 #[track_caller]
-fn des_octets<T: DeserializeOwned>(chemin: &Path, octets: &[u8], phrase: &str) -> R<T> {
+pub fn lire_octets_du_fichier<T: DeserializeOwned>(chemin: &Path, octets: &[u8], phrase: &str) -> R<T> {
     if let Some(t) = vite(octets) {
         return Ok(t);
     }
@@ -2207,74 +2098,15 @@ fn des_octets<T: DeserializeOwned>(chemin: &Path, octets: &[u8], phrase: &str) -
     match d.end() { Ok(()) => Ok(t), Err(e) => Err(crate::echec::du_disque(&chemin, &e)) }
 }
 
-thread_local! {
-    /// LA LECTURE DU GESTE EN COURS (`geste`) : chaque forme que `partagee` a servie, par son chemin et son type (`None` :
-    /// absent).
-    static GESTE: RefCell<Option<HashMap<(PathBuf, TypeId), Option<Forme>>>> = const { RefCell::new(None) };
+#[track_caller]
+fn refus_en_phrase(phrase: &impl Fn(&str, &str) -> String, e: &serde_path_to_error::Error<serde_json::Error>, texte: &str) -> Echec {
+    let chemin = e.path().to_string();
+    let chemin = if chemin == "." { String::new() } else { chemin };
+    let detail = en_clair(e.inner(), true, texte, true);
+    refus_avec(phrase(&chemin, &detail), Lieu { cle: Some(chemin), detail: Some(detail).filter(|d| !d.is_empty()), ..Lieu::default() })
 }
 
-fn garder_dans_le_geste(cle: (PathBuf, TypeId), f: Option<Forme>) {
-    GESTE.with(|g| {
-        if let Some(l) = g.borrow_mut().as_mut() {
-            l.insert(cle, f);
-        }
-    });
-}
-
-/// Le geste vient d'ecrire ou d'effacer `chemin` (`ecriture::ecrire_json`, `ecriture::effacer`), ou de l'ecrire dans un
-/// brouillon que ses lectures voient, ou de laisser tomber ce brouillon (`engagement::stock::Brouillon`) : ce qu'il en
-/// avait lu ne vaut plus, il le relit ; un calcul sur un dossier qui le contient (`une_fois_par_geste`) se refait.
-pub fn change_pendant_le_geste(chemin: &Path) {
-    GESTE.with(|g| {
-        if let Some(l) = g.borrow_mut().as_mut() {
-            l.retain(|(p, _), _| p != chemin && !chemin.starts_with(p));
-        }
-    });
-}
-
-/// UN CALCUL SUR CE QUE PORTE LE DOSSIER `dossier`, FAIT UNE FOIS PAR GESTE (`geste`), rangé par son type `T` : le
-/// premier appel du geste le fait, les suivants rendent le meme ; ce que le geste ecrit ou efface sous `dossier` le
-/// defait (`change_pendant_le_geste`). Hors d'un geste, il se fait a chaque appel. Un calcul qui echoue ne se garde pas.
-pub fn une_fois_par_geste<T: Send + Sync + 'static>(dossier: &Path, calcul: impl FnOnce() -> R<T>) -> R<Arc<T>> {
-    let cle = (dossier.to_path_buf(), TypeId::of::<T>());
-    if let Some(Some(f)) = GESTE.with(|g| g.borrow().as_ref().and_then(|l| l.get(&cle).cloned())) {
-        return f.downcast::<T>().map_err(|_| crate::echec::refus(crate::du_logiciel!("Un calcul du geste n'a pas le type de sa lecture.")));
-    }
-    let t = Arc::new(calcul()?);
-    garder_dans_le_geste(cle, Some(t.clone()));
-    Ok(t)
-}
-
-/// UN GESTE (une route, l'etat d'un mois refait) LIT UNE FOIS ce que la compagnie porte et que `partagee` sert (les
-/// engagements, leurs paies, les imprevus) : rendu par `geste`, la lecture vit tant que son garde vit, et tombe avec
-/// lui ; un geste ouvert depuis un autre lit dans la lecture de celui-ci. Le geste le plus exterieur est aussi la
-/// frontiere des compteurs (`compteurs`) : il les remet a zero en s'ouvrant, et fixe sa duree en se fermant.
-pub struct Geste(bool);
-
-#[must_use = "la lecture du geste ne vit que tant que son garde vit"]
-pub fn geste() -> Geste {
-    let exterieur = GESTE.with(|g| {
-        let mut g = g.borrow_mut();
-        if g.is_some() {
-            return false;
-        }
-        *g = Some(HashMap::new());
-        true
-    });
-    if exterieur {
-        crate::compteurs::ouvrir_le_geste();
-    }
-    Geste(exterieur)
-}
-
-impl Drop for Geste {
-    fn drop(&mut self) {
-        if self.0 {
-            GESTE.with(|g| *g.borrow_mut() = None);
-            crate::compteurs::fermer_le_geste();
-        }
-    }
-}
+// ------------------------------------------------------------------ les formes partagees
 
 /// LES PHRASES QUE REND UNE ROUTE, celles que l'ecran lit : la `phrase` (un texte), les `phrases` (une liste de textes)
 /// et les `aides` (une table de textes) de la reponse et de chaque ligne qu'elle porte, a toute profondeur. Elles se

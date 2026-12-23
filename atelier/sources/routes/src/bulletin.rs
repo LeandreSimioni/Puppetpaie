@@ -10,7 +10,7 @@ use crate::declaration::{charge, dit};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use documents::bulletin::jeux_et_description;
 use droit::fiche::ModeleBulletin;
-use socle::fichiers::dossier_du_code;
+use disque::fichiers::dossier_du_code;
 use socle::echec::{Classe, R};
 
 /// Les routes de ce module, et leurs fiches.
@@ -23,7 +23,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     refus: &[OPERATION, FORME],
     acte: Acte::Lit,
     phrase: 0,
-    ecran: Ecran::Piece(Place::Fiches),
+    ecran: Ecran::Piece(Place::Configuration(droit::page::PageDeLaConfiguration::Employeur)),
 }];
 
 /// Une route de ce module, branchee sur l'enveloppe.
@@ -98,7 +98,7 @@ struct SaisieDeLApercu {
 /// La description du bulletin de la paie fictive sous `modele` : le moteur du jour, la compagnie fictive, rien d'ecrit.
 pub(crate) fn apercu_description(modele: ModeleBulletin) -> R<fabrique_pdf::Description> {
     let racine = dossier_apercu();
-    let lue: SaisieDeLApercu = socle::forme::lire_fichier(&racine.join("saisie.json"), "La paie de l'aperçu ne se lit pas.")?;
+    let lue: SaisieDeLApercu = disque::forme::lire_fichier(&racine.join("saisie.json"), "La paie de l'aperçu ne se lit pas.")?;
     let saisie = engagement::saisie::VueDuMois { mois: lue.mois, taux_cachet: None, engagements: lue.engagements };
     let le_mois = saisie.mois;
     let ctx = mur::contexte(&racine, Some(saisie.mois.dernier_jour()))?;

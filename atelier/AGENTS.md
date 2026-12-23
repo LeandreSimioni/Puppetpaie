@@ -144,7 +144,8 @@ page que le confort de la main (le curseur, un calendrier où l'on coche).
 
 *Ce que voit la personne*
 - **La charte est la maquette** (`logiciel/interface/interface.css`, en tête) : une pièce, un dessin. Un écran s'assemble
-  avec ses pièces sans rien demander ; une pièce qu'elle n'a pas se montre d'abord à Léandre et y entre avec son oui.
+  avec ses pièces sans rien demander ; une pièce qu'elle n'a pas se montre d'abord à Léandre et y entre avec son oui. **Quatre couleurs, un sens chacune** :
+  vert fait, bleu à faire, orange en retard, rouge refusé ou erreur ; gris, rien à faire (`couleur_de_l_etat`).
 - **Simple pour les simples, compliqué pour ceux qui veulent** : ce que presque tout le monde fait se voit d'emblée ; ce que
   peu de gens changent se range sous « Avancé », là où il sert. On range une possibilité, on ne la retire pas.
 - **Une case de base change la paie ou une déclaration** : avant de la mettre, on nomme son lecteur dans le moteur ; une case
@@ -183,6 +184,14 @@ page que le confort de la main (le curseur, un calendrier où l'on coche).
 
 **Une seule vérification, à l'arrivée.** Opus vérifie beaucoup de lui-même : ici, il vérifie une fois, au bon moment.
 
+**On compile peu** (Léandre, 15/12/2026 : « pourquoi tu compiles à chaque fois, c'est ça qui fait perdre un temps fou »,
+« on compile que quand on est sûr du truc » ; 23/12/2026 : « refaire le binaire à chaque fois, c'est hyper fastidieux »).
+**Au moins une heure de code entre deux compilations du binaire** ou d'une suite, comptée depuis la fin de la précédente (la relecture est du temps de code, celui de la machine non), le binaire et les
+tests du lot dans la même commande ; un test rouge se corrige et se relance
+seul, par son nom, autant qu'il faut. Un balayage de l'écran ou une mesure suit la même règle : une fois, à la fin du lot,
+et seulement s'il répond à une question. On passe son temps à coder, pas à faire tourner la machine. Un verrou le tient
+(`.claude/hooks/compiler-peu.js`) ; il ne s'ouvre avant l'heure que si Léandre le demande (la fusion, un correctif urgent).
+
 1. **Coder, sans compiler** : `cargo check` pour les types, rien d'autre.
 2. **Relire** : l'orchestrateur relit son diff, le relecteur neuf aussi ; on corrige, toujours sans compiler. Un lot nomme
    ce qu'il change (fonctions, clés, formats) et chaque lecteur, trouvé par `grep`.
@@ -216,8 +225,9 @@ on attend un état. Une lenteur se juge au geste et se cherche à la cause.
   que les textes autorisent. **Un retour `editeur` vient de Léandre** : on ne lui redemande pas s'il le veut, on lui présente
   ses enjeux, et rien ne part sans son « oui ».
 - **Un incident se lit par sa machine** : `moteur` (l'empreinte des sources) distingue deux moteurs, `version` non ;
-  `installation`, `chemin` et `compagnie` disent d'où il vient. Ceux des fictives rejouées dans le nuage partent au filet,
-  et c'est voulu. Un incident fermé qui revient ouvre un ticket neuf.
+  `installation`, `chemin` et `compagnie` disent d'où il vient. Ceux de nos essais restent au filet, sans ticket.
+  Un incident se ferme en disant ce qui empêche son retour (le texte ajouté, le cas maintenant lu, ou le test) ; s'il revient,
+  un ticket neuf s'ouvre.
 - **Aucun sujet nouveau sans l'accord de Léandre** : ce qu'on découvre va dans un ticket du privé, jamais dans le lot, un plan
   ou une consigne.
 - **Avant toute question à Léandre, les textes** : ce qu'un texte déposé ou le calcul tranche ne se demande pas. Un texte

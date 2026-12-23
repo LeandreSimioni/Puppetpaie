@@ -86,7 +86,7 @@ impl Exercices {
 /// ne change pas (l'etat d'un mois le demande pour chaque mois) ; le refus d'un fichier illisible ne se garde pas.
 pub fn lire_exercices(racine: &Path) -> R<Exercices> {
     let p = EXERCICES.dans(racine);
-    match socle::forme::partagee::<Exercices>(&p, "Le fichier des exercices clos ne se lit pas.").map_err(|m| m.reclasser(Classe::Illisible))? {
+    match disque::forme::partagee::<Exercices>(&p, "Le fichier des exercices clos ne se lit pas.").map_err(|m| m.reclasser(Classe::Illisible))? {
         Some(e) => Ok((*e).clone()),
         None => Ok(Exercices { clos: BTreeMap::new(), rouverts: Vec::new() }),
     }
@@ -94,7 +94,7 @@ pub fn lire_exercices(racine: &Path) -> R<Exercices> {
 
 /// Ecrit `config/exercices.json` sous la compagnie `racine`.
 pub fn ecrire_exercices(racine: &Path, tous: &Exercices) -> R<()> {
-    socle::ecriture::ecrire_json(&EXERCICES.dans(racine), tous, 1).map_err(|m| m.reclasser(Classe::Disque))
+    disque::ecriture::ecrire_json(&EXERCICES.dans(racine), tous, 1).map_err(|m| m.reclasser(Classe::Disque))
 }
 
 // ------------------------------------------------------------------ la porte
@@ -132,14 +132,14 @@ fn illisible(archive: &Path, e: impl std::fmt::Display) -> socle::echec::Echec {
 
 /// L'archive `archive`, ouverte.
 fn ouverte(archive: &Path) -> R<zip::ZipArchive<std::fs::File>> {
-    let f = socle::fichiers::ouvrir(archive).map_err(|e| socle::echec::du_disque(archive, &e).reclasser(Classe::Disque))?;
+    let f = disque::fichiers::ouvrir(archive).map_err(|e| socle::echec::du_disque(archive, &e).reclasser(Classe::Disque))?;
     zip::ZipArchive::new(f).map_err(|e| illisible(archive, e))
 }
 
 /// L'archive `archive`, ouverte pour prendre une piece : aucune si elle n'existe plus (l'annee n'a plus de pieces) ;
 /// une archive presente qui ne se lit pas se dit, a ce geste.
 fn ouverte_si_la(archive: &Path) -> R<Option<zip::ZipArchive<std::fs::File>>> {
-    match socle::fichiers::ouvrir(archive) {
+    match disque::fichiers::ouvrir(archive) {
         Ok(f) => zip::ZipArchive::new(f).map(Some).map_err(|e| illisible(archive, e)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(socle::echec::du_disque(archive, &e).reclasser(Classe::Disque)),
@@ -221,7 +221,7 @@ impl SortiesDuMois {
         match self {
             SortiesDuMois::EnVrac { racine, mois } => {
                 let dossier = d.dans(racine, *mois);
-                for p in socle::fichiers::entrees(&dossier)?.into_iter().flatten() {
+                for p in disque::fichiers::entrees(&dossier)?.into_iter().flatten() {
                     if p.is_file() {
                         out.push(NomDeFichier::du(&p)?);
                     }
@@ -256,7 +256,7 @@ impl SortiesDuMois {
         match self {
             SortiesDuMois::EnVrac { racine, .. } => {
                 let p = self.chemin_de(d, nom).dans(racine);
-                match socle::fichiers::octets(&p) {
+                match disque::fichiers::octets(&p) {
                     Ok(o) => Ok(Some(o)),
                     Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
                     Err(e) => Err(socle::echec::du_disque(&p, &e).reclasser(Classe::Disque)),
@@ -285,7 +285,7 @@ impl SortiesDuMois {
                 let p = self.chemin_de(d, nom).dans(&copies().join("lecture"));
                 // Une copie deja posee, identique, ne se reecrit pas : un lecteur PDF qui la garde ouverte (Windows) ne
                 // fait pas echouer celui qui la relit.
-                if socle::fichiers::octets(&p).ok().as_ref() != Some(&o) {
+                if disque::fichiers::octets(&p).ok().as_ref() != Some(&o) {
                     poser(&p, &o)?;
                 }
                 Ok(Some(p))
@@ -335,7 +335,7 @@ impl SortiesDuMois {
         let n = ECRITURES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let copie = copies().join(format!("ecriture-{}", n));
         // Le dossier d'une ecriture part vide : ce qu'un autre processus du meme numero y a laisse ne compte pas.
-        socle::fichiers::effacer(&copie).map_err(|m| m.reclasser(Classe::Disque))?;
+        disque::fichiers::effacer(&copie).map_err(|m| m.reclasser(Classe::Disque))?;
         let prefixe = format!("{}/", DossierDuMois::Sorties.chemin(*mois));
         let mut avant: BTreeMap<String, Vec<u8>> = BTreeMap::new();
         {
@@ -356,7 +356,7 @@ impl SortiesDuMois {
         let mut ecrits: Vec<(String, Vec<u8>)> = Vec::new();
         for p in fichiers_sous(&dossier)? {
             let rel = CheminRelatif::sous(&copie, &p)?;
-            let o = socle::fichiers::octets(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
+            let o = disque::fichiers::octets(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
             if avant.get(rel.texte()) != Some(&o) {
                 ecrits.push((rel.texte().to_string(), o));
             }
@@ -411,7 +411,7 @@ impl SortiesDuMois {
 /// Le dossier, dans le dossier temporaire du systeme, des copies des pieces d'une annee close que ce processus a
 /// tirees de leur archive (pour les lire par un chemin, ou y ecrire).
 fn copies() -> PathBuf {
-    socle::fichiers::dossier_temporaire().join(format!("puppetpaie-exercices-{}", socle::processus::numero()))
+    disque::fichiers::dossier_temporaire().join(format!("puppetpaie-exercices-{}", socle::processus::numero()))
 }
 
 /// Ecrit `octets` au fichier `p`, son dossier cree s'il manque.
@@ -425,7 +425,7 @@ fn poser(p: &Path, octets: &[u8]) -> R<()> {
 /// Les fichiers sous le dossier `d`, sous-dossiers compris, tries ; aucun s'il n'existe pas.
 fn fichiers_sous(d: &Path) -> R<Vec<PathBuf>> {
     let mut out = Vec::new();
-    for p in socle::fichiers::entrees(d)?.into_iter().flatten() {
+    for p in disque::fichiers::entrees(d)?.into_iter().flatten() {
         if p.is_dir() {
             out.extend(fichiers_sous(&p)?);
         } else if p.is_file() {
@@ -443,7 +443,7 @@ fn fichiers_sous(d: &Path) -> R<Vec<PathBuf>> {
 fn ranger(racine: &Path, annee: Annee, archive: &Path, mut ecrits: Vec<(String, Vec<u8>)>) -> R<()> {
     use std::io::Write;
     let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
-    let ancienne = socle::fichiers::octets(archive).map_err(|e| socle::echec::du_disque(archive, &e).reclasser(Classe::Disque))?;
+    let ancienne = disque::fichiers::octets(archive).map_err(|e| socle::echec::du_disque(archive, &e).reclasser(Classe::Disque))?;
     let mut z = zip::ZipArchive::new(std::io::Cursor::new(ancienne)).map_err(|e| illisible(archive, e))?;
     let mut w = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     for i in 0..z.len() {
@@ -482,7 +482,7 @@ fn ranger(racine: &Path, annee: Annee, archive: &Path, mut ecrits: Vec<(String, 
 pub fn mois_des_sorties(racine: &Path) -> R<Vec<Mois>> {
     let mut vus: std::collections::BTreeSet<Mois> = std::collections::BTreeSet::new();
     // Les dossiers AAAA-MM seulement : `sorties/exercices/` n'est pas un mois.
-    for d in socle::fichiers::nommes_d_un_mois(&DossierDuMois::des_mois(racine), None)? {
+    for d in disque::fichiers::nommes_d_un_mois(&DossierDuMois::des_mois(racine), None)? {
         vus.insert(d.mois);
     }
     for (annee, clos) in lire_exercices(racine)?.clos() {

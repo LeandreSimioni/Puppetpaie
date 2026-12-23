@@ -1240,7 +1240,7 @@ pub fn composer(
             if (spec.piece() == Some(Piece::Permanent) && !permanents) || !spec.couvre(periode) {
                 continue;
             }
-            return Err(crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Organismes).refus(
+            return Err(crate::fiche::CaseARemplir::page(crate::page::PageDeLaConfiguration::Organismes).refus(
                 socle::echec::Classe::Refuse,
                 format!(
                     "{} : la référence du contrat manque. Elle se lit sur la fiche de paramétrage DSN de l'organisme \

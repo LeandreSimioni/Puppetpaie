@@ -324,7 +324,7 @@ fn compter(octets: &[u8]) -> R<usize> {
 /// Le pied « reedite » sur chaque page d'un PDF du dossier de travail, en place.
 fn marquer(chemin: &Path, aujourdhui: &Jour) -> R<()> {
     let nom = chemin.to_string_lossy().into_owned();
-    let octets = socle::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(chemin, &e))?;
+    let octets = disque::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(chemin, &e))?;
     let pied = PIED_REEDITE.replace("{}", &aujourdhui.jj_mm_aaaa());
     let marque = fabrique_pdf::marquage::marquer(&octets, &pied).map_err(|r| documents::fabrique::echec(r).reformuler(|p| format!("{} : {}", nom, p)))?;
     std::fs::write(chemin, marque).map_err(|e| socle::echec::du_disque(chemin, &e))
@@ -1113,7 +1113,7 @@ pub(crate) fn entree_ecrite(nom: String, octets: Vec<u8>) -> Entree {
 /// Le fichier, date de l'instant ou le zip s'ecrit (le temps du moteur, comme tout ce qu'il ecrit : deux rejeux ecrivent le
 /// meme zip), avec ses droits.
 pub(crate) fn entree_fichier(f: &Path, nom: String) -> R<Entree> {
-    let octets = socle::fichiers::octets(f).map_err(|e| socle::echec::du_disque(&f, &e).reclasser(Classe::Disque))?;
+    let octets = disque::fichiers::octets(f).map_err(|e| socle::echec::du_disque(&f, &e).reclasser(Classe::Disque))?;
     let meta = std::fs::metadata(f).map_err(|e| socle::echec::du_disque(&f, &e).reclasser(Classe::Disque))?;
     Ok(entree_lue(nom, octets, &meta))
 }
@@ -1226,7 +1226,7 @@ pub(crate) fn construire<E: RangementDuDossier>(ctx: &Contexte, demande: &Demand
         deposes_vus: HashSet::new(),
     };
 
-    let racine_tmp = Temporaire::nouveau_dans(&socle::fichiers::dossier_temporaire(), "puppetpaie-dossier")?;
+    let racine_tmp = Temporaire::nouveau_dans(&disque::fichiers::dossier_temporaire(), "puppetpaie-dossier")?;
     let tmp = racine_tmp.0.as_path();
     let ensemble_cles: HashSet<IdSalarie> = cles.iter().cloned().collect();
     let ensemble_cats: HashSet<CategorieDeDocument> = cats.iter().copied().collect();

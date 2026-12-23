@@ -2,11 +2,13 @@
 //! (`Pastille`) ; et une tournure que l'ecran partage, un nombre de choses (`compte`). Le
 //! moteur les rend avec ses reponses ; la page ne les compose jamais.
 
-/// LA COULEUR D'UN ETAT : fait, vert ; a faire, en attente, en retard, orange ; refuse, rouge ; le reste, gris.
+/// LA COULEUR D'UN ETAT (Leandre, 23/12/2026) : fait, vert ; a faire ou en attente, bleu ; en retard, orange ; refuse ou en
+/// erreur, rouge ; le reste (pas encore, trop tard, une information), gris. Une couleur n'a que ce sens, partout.
 pub fn couleur_de_l_etat(etat: EtatDEcran) -> &'static str {
     match etat {
         EtatDEcran::Fait => "vert",
-        EtatDEcran::AFaire | EtatDEcran::EnAttente | EtatDEcran::EnRetard => "orange",
+        EtatDEcran::AFaire | EtatDEcran::EnAttente => "bleu",
+        EtatDEcran::EnRetard => "orange",
         EtatDEcran::Refuse => "rouge",
         EtatDEcran::Information | EtatDEcran::Rien => "gris",
     }

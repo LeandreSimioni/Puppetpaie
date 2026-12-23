@@ -1055,7 +1055,7 @@ pub enum Lu<T> {
 /// La memoire du poste, en Mo : (totale, disponible).
 #[cfg(target_os = "linux")]
 fn memoire() -> (Lu<u64>, Lu<u64>) {
-    let t = match socle::fichiers::texte("/proc/meminfo") {
+    let t = match disque::fichiers::texte("/proc/meminfo") {
         Ok(t) => t,
         Err(e) => return (Lu::PasDit(e.to_string()), Lu::PasDit(e.to_string())),
     };
@@ -1081,7 +1081,7 @@ fn memoire() -> (Lu<u64>, Lu<u64>) {
 
 #[cfg(windows)]
 fn memoire() -> (Lu<u64>, Lu<u64>) {
-    match socle::systeme::memoire_physique() {
+    match disque::systeme::memoire_physique() {
         Ok((totale, libre)) => (Lu::Dit(totale / (1024 * 1024)), Lu::Dit(libre / (1024 * 1024))),
         Err(e) => {
             let pourquoi = e.to_string();
@@ -1099,7 +1099,7 @@ fn memoire() -> (Lu<u64>, Lu<u64>) {
 /// Le disque libre la ou vit `p`, en Mo.
 #[cfg(windows)]
 fn disque_libre(p: &Path) -> Lu<u64> {
-    match socle::systeme::disque_libre(p) {
+    match disque::systeme::disque_libre(p) {
         Ok(libre) => Lu::Dit(libre / (1024 * 1024)),
         Err(e) => Lu::PasDit(e.to_string()),
     }
@@ -1175,7 +1175,7 @@ pub fn machine(racine: &Path) -> Machine {
     };
     // Les dernieres lignes du journal des mises a jour ; sans journal, aucune n'a eu lieu.
     let journal = crate::maj::dossier_maj(&base).join("journal.log");
-    let mises_a_jour: Vec<String> = match socle::fichiers::texte(&journal) {
+    let mises_a_jour: Vec<String> = match disque::fichiers::texte(&journal) {
         Ok(t) => {
             let l: Vec<&str> = t.lines().filter(|l| !l.trim().is_empty()).collect();
             l[l.len().saturating_sub(6)..].iter().map(|x| texte_en_forme(None, &chemin_sans_session(Path::new(x)), 200)).collect()

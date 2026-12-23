@@ -421,7 +421,7 @@ impl Suivi {
         if !p.exists() {
             return Ok(Suivi { fiches: Vec::new() });
         }
-        let f: FichierDuSuivi = socle::forme::lire_fichier(&p, "Le fichier des obligations des imprévus (imprevus/obligations.json) ne se lit pas.").map_err(|m| m.reclasser(Classe::Illisible))?;
+        let f: FichierDuSuivi = disque::forme::lire_fichier(&p, "Le fichier des obligations des imprévus (imprevus/obligations.json) ne se lit pas.").map_err(|m| m.reclasser(Classe::Illisible))?;
         Ok(Suivi { fiches: f.arrets })
     }
 
@@ -452,7 +452,7 @@ impl Suivi {
         changer(&mut self.fiches[i]);
         self.fiches.retain(FicheDeSuivi::dit_quelque_chose);
         let doc = FichierDuSuivi { _quoi: QUOI_DU_SUIVI.to_string(), arrets: std::mem::take(&mut self.fiches) };
-        let ecrit = socle::ecriture::ecrire_json(&chemin(ctx), &doc, 2).map_err(|m| m.reclasser(Classe::Disque));
+        let ecrit = disque::ecriture::ecrire_json(&chemin(ctx), &doc, 2).map_err(|m| m.reclasser(Classe::Disque));
         self.fiches = doc.arrets;
         ecrit
     }

@@ -93,11 +93,11 @@ fn les_primes_d_un_cdi_ecrit_avant_se_lisent_en_lignes() {
     // Sa rubrique dite, la carte se calcule : chaque prime est la ligne que le calcul posait, son libelle compris.
     let dite = json!([nommee, {"montant": 20, "rubrique": "prime", "libelle": null}]);
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-01", "carte": ecrite(), "changements": [{"case": "primes", "valeur": dite}]}), "2026-01-05"));
-    let ouverte = crate::outils::carte_ouverte(&c, "2026-01", "SVOBODA", "2026-01-05");
+    let ouverte = crate::outils::paie_calculee(&c, "2026-01", "SVOBODA", "2026-01-05");
     let lignes = ouverte["remuneration"].as_array().unwrap_or_else(|| panic!("sa paie : {}", ouverte));
-    let primes: Vec<&serde_json::Value> = lignes.iter().filter(|l| l["rubrique"] == "prime").collect();
+    let primes: Vec<&serde_json::Value> = lignes.iter().filter(|l| l["code"] == "prime").collect();
     assert_eq!(primes.len(), 2, "{}", ouverte);
-    assert!(primes[0]["designation"].as_str().unwrap().starts_with("Prime de fin d'année"), "{}", ouverte);
+    assert!(primes[0]["libelle"].as_str().unwrap().starts_with("Prime de fin d'année"), "{}", ouverte);
     let montant = |l: &serde_json::Value| crate::outils::grandeur::<socle::grandeurs::Montant>(l["montant"].as_str().unwrap());
     assert_eq!((montant(primes[0]), montant(primes[1])), (crate::outils::grandeur("150"), crate::outils::grandeur("20")), "{}", ouverte);
 }

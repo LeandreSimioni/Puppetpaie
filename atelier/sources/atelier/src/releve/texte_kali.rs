@@ -806,7 +806,7 @@ fn assembler(idcc: &Idcc, f: &FichiersDeLaConvention, source: SourceDuTexte, auj
 /// change, et ces deux notes gardent le jour ou il a change pour la derniere fois. Absent, ou d'une autre forme que
 /// celle de cette version (`FORME_SERVIE`), il n'est pas le meme : il se reecrit.
 fn deja_ecrit(chemin: &Path, texte: &TexteDeLaConvention) -> R<bool> {
-    let garde = match socle::fichiers::texte(chemin) {
+    let garde = match disque::fichiers::texte(chemin) {
         Ok(t) => t,
         Err(e) if matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::InvalidData) => return Ok(false),
         Err(e) => return Err(socle::echec::du_disque(chemin, &e)),
@@ -857,14 +857,14 @@ fn envoyer(code: &Path, idcc: &Idcc, servi: &Path) -> R<Option<String>> {
     let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
     gz.write_all(&octets).map_err(|e| socle::echec::du_disque(&envoye, &e))?;
     let compresse = gz.finish().map_err(|e| socle::echec::du_disque(&envoye, &e))?;
-    socle::ecriture::ecrire_octets_sur_le_disque(&envoye, &compresse)?;
+    disque::ecriture::ecrire_octets_sur_le_disque(&envoye, &compresse)?;
     Ok(Some(format!("{} : le texte envoyé avec le logiciel, {} octets.\n", envoye.display(), compresse.len())))
 }
 
 /// `fichier <dossier> [<IDCC>...]` : lit la base une fois, assemble le texte de chaque convention nommee (sans IDCC, de
 /// chaque convention suivie : celles que sert le depot public, `conventions/`), et l'ecrit dans le chemin ou il est servi,
 /// sous `<dossier>` (`texte_de_convention::servi_sous` : `<FORME_SERVIE>/<IDCC>.json`), chacun d'un coup et sur le disque
-/// (`socle::ecriture::ecrire_octets_sur_le_disque`) ; rend ce que la commande dit. Une convention qui n'est pas suivie,
+/// (`disque::ecriture::ecrire_octets_sur_le_disque`) ; rend ce que la commande dit. Une convention qui n'est pas suivie,
 /// qui ne s'assemble pas ou ne s'ecrit pas n'arrete pas les autres : chacune est dite, et la commande refuse a la fin en
 /// les nommant. `code` : le dossier des donnees livrees, ou s'ecrit le texte envoye avec le logiciel (`envoyer`).
 pub fn fabriquer(dossier: &Path, idccs: &[Idcc], manifeste: &crate::sources::Manifeste, code: &Path, source: &dyn Source, aujourdhui: Jour) -> R<String> {
@@ -920,7 +920,7 @@ pub fn fabriquer(dossier: &Path, idccs: &[Idcc], manifeste: &crate::sources::Man
             }
         }
         let ecrit = format!("{}\n", socle::ecriture::json_en_ligne(&texte));
-        if let Err(e) = socle::ecriture::ecrire_octets_sur_le_disque(&chemin, ecrit.as_bytes()) {
+        if let Err(e) = disque::ecriture::ecrire_octets_sur_le_disque(&chemin, ecrit.as_bytes()) {
             rates.push(format!("{} : {}", idcc, e.en_lignes()));
             continue;
         }

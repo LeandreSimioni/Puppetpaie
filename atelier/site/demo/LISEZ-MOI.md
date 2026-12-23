@@ -37,7 +37,7 @@ cadre « / »            la page du logiciel, inchangée : `/`, `/js/…`, `/api
 - **Si le moteur tombe** (l'appel au module lève une exception), le worker le dit, la page l'affiche et propose de
   relancer la démo, qui repart de zéro.
 - **Le seul envoi qui sort** va au filet (l'import `poster`, une requête synchrone du worker) ; le moteur ne laisse
-  partir que les adresses du filet (`socle::garde_reseau`), et le filet n'admet de la démo que l'identité d'un poste,
+  partir que les adresses du filet (`disque::garde_reseau`), et le filet n'admet de la démo que l'identité d'un poste,
   ses incidents et ses messages de « Un problème, une idée ? » (`poste`, `rapport`, `retour` ; les messages venus de
   puppetpaie.fr, trois par jour et par adresse). La boîte n'y promet ni réponse ni renvoi : la démo en ligne ne garde
   rien et n'a pas de veille (`routes::filet`, `ecran_du_message` ; `problemes::passage`).

@@ -45,6 +45,7 @@ use socle::paris::Moment;
 
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, Route, FORME};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Phrase, Porte, Rendu};
+use crate::depots::Designation;
 use crate::ecran::{DossierDuRang, EcranRendu, OuEstLeDossier, RangDeLEcran};
 use crate::etapes::{Action, ChargeDuGeste, ChargeMois};
 use crate::imprevus::GesteDeRoute;
@@ -268,7 +269,7 @@ struct RetourLu {
     /// L'adresse ou s'acquitte le mandat SEPA qu'un retour de nature 90 au statut KO dit a acquitter, telle que le retour
     /// la porte (`mandat_dit`) ; aucune pour tout autre retour.
     #[serde(skip_serializing_if = "Option::is_none")]
-    acquitter: Option<socle::garde_reseau::Url>,
+    acquitter: Option<socle::adresse::Url>,
     #[serde(flatten)]
     organisme: Option<RetourDOrganisme>,
 }
@@ -1148,7 +1149,7 @@ enum PieceDuRetour {
 struct MandatDit {
     organisme: Option<String>,
     phrases: Vec<String>,
-    adresse: Option<socle::garde_reseau::Url>,
+    adresse: Option<socle::adresse::Url>,
 }
 
 /// Le mandat a acquitter du retour de nature 90 au statut KO du flux `flux`, publie a `publication`, tel que le journal
@@ -1198,7 +1199,7 @@ fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::RetourOrganisme)
         (None, None) => PieceDuRetour::Aucune,
         _ => match piece_du_retour(racine, canal, flux, nature, publication) {
             Ok(None) => PieceDuRetour::Aucune,
-            Ok(Some(p)) => match socle::fichiers::octets(&p) {
+            Ok(Some(p)) => match disque::fichiers::octets(&p) {
                 Ok(o) => {
                     let mut l = lire_piece(&o, canal, nature, format);
                     // UN SIGNALEMENT REFUSE B1-208-10 : la conduite a tenir se lit sous son bilan, comme le releve la dit
@@ -1297,7 +1298,8 @@ fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::RetourOrganisme)
         Some(t) => t.to_string(),
         None => libelle.clone(),
     };
-    let nature_dit = format!("Nature {} : {}", nature, libelle);
+    // Le titre dit deja le libelle quand la piece n'a pas le sien.
+    let nature_dit = if titre_dit == libelle { format!("Nature {}", nature) } else { format!("Nature {} : {}", nature, libelle) };
     let quand = publication;
     Ok(RetourLu {
         titre: titre_dit.clone(),
@@ -1493,8 +1495,8 @@ fn dpae_partie(ctx: &Contexte, c: ChargeDpaePartie) -> R<DpaePartie> {
 
 // ------------------------------------------------------------------ dsn-partie
 
-/// CE QUI EST PARTI POUR LA DSN D'UN MOIS (`dsn-partie`) : son echeance, le jour ou elle commence a se deposer quand il
-/// n'est pas venu, et chaque declaration du mois partie (mensuelles, signalements), test et reel, avec ses retours.
+/// CE QUI EST PARTI POUR LA DSN D'UN MOIS (`dsn-partie`) : son echeance, son depot grise et pourquoi quand elle ne se
+/// depose pas (`depot_grise`), et chaque declaration du mois partie (mensuelles, signalements), test et reel, avec ses retours.
 ///
 /// Ce qui est parti pour la DSN d'un mois : `dsn-partie`) : son échéance, le jour où elle se dépose, chacun de ses
 /// dépôts.
@@ -1502,13 +1504,38 @@ fn dpae_partie(ctx: &Contexte, c: ChargeDpaePartie) -> R<DpaePartie> {
 pub(crate) struct DsnPartie {
     phrase: Phrase,
     #[serde(flatten)]
-    boite: crate::ecran::EcranEnBoite<EcranRendu<SansCharge>>,
+    boite: crate::ecran::EcranEnBoite<EcranRendu<Designation>>,
 }
 
 impl Dite for DsnPartie {
     fn phrase(&self) -> &Phrase {
         &self.phrase
     }
+}
+
+const DEPOSER: Affiche = Affiche::new("Déposer la DSN…");
+
+/// LE DEPOT DE LA DSN DE `mois`, GRISE quand elle ne se depose pas, et pourquoi : elle est deposee (dans chaque
+/// etablissement), sa fenetre n'est pas ouverte, ou elle est passee (`Echeance::fenetre`). Aucun quand elle se depose :
+/// c'est la case du mois qui ouvre le depot.
+fn depot_grise(ctx: &Contexte, mois: Mois, echeance: &declarations::echeance_dsn::Echeance) -> R<Option<GesteDeRoute<Designation, SansCharge, SansCharge>>> {
+    use declarations::echeance_dsn::FenetreDeDepot;
+    let ent = ctx.entreprise_du_mois(mois);
+    let etats = match ent.secondaires().is_empty() {
+        true => vec![compagnie::etat_dsn::du_mois(ctx, mois, None)?],
+        false => ent.nics()?.iter().map(|n| compagnie::etat_dsn::du_mois(ctx, mois, Some(n))).collect::<R<_>>()?,
+    };
+    let pourquoi = if etats.iter().all(|e| e.partie()) {
+        "Elle est déposée.".to_string()
+    } else {
+        match echeance.fenetre(&ctx.aujourdhui)? {
+            FenetreDeDepot::PasEncore => format!("Elle se dépose à partir du {}.", echeance.premier_depot()?.jj_mm_aaaa()),
+            FenetreDeDepot::Fermee => format!("Elle ne se dépose plus : c'était jusqu'au {}.", echeance.dernier_depot()?.jj_mm_aaaa()),
+            FenetreDeDepot::Ouverte | FenetreDeDepot::EnRetard => return Ok(None),
+        }
+    };
+    let charge = Designation::du_mois(crate::depots::Quoi::Dsn, mois);
+    Ok(Some(GesteDeRoute::avec_cases(Route::DepotApercu, charge, DEPOSER, Vec::new(), SansCharge {}, SansCharge {}).principal().grise(pourquoi)))
 }
 
 /// `dsn-partie {mois}` : lu au journal ; rien ne part.
@@ -1521,22 +1548,20 @@ fn dsn_partie(ctx: &Contexte, mois: Mois) -> R<DsnPartie> {
     let information = |x: String| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", x);
     // L'echeance lit des cases de la fiche Employeur (l'effectif, la premiere embauche) : quand l'une est a saisir de
     // nouveau, elle se tait et le dit, sur elle seule ; les depots, ecrits, se lisent.
-    let echeance = match ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::LaPaie, Some(mois.premier_jour()), None, None) {
+    let (echeance, depot) = match ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::LaPaie, Some(mois.premier_jour()), None, None) {
         Ok(_) => {
             let e = declarations::echeance_dsn::de_la_compagnie(ctx, mois)?;
-            let premier = e.premier_depot()?;
-            let a_partir_du = (premier > ctx.aujourdhui).then(|| format!("Elle se dépose à partir du {}.", premier.jj_mm_aaaa()));
-            std::iter::once(information(format!("Échéance : {}.", e.phrase()))).chain(a_partir_du.map(information)).collect::<Vec<_>>()
+            (information(format!("Échéance : {}.", e.phrase())), depot_grise(ctx, mois, &e)?)
         }
-        Err(attend) => vec![crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", attend.phrase.to_string())],
+        Err(attend) => (crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", attend.phrase.to_string()), None),
     };
-    let encarts = echeance.into_iter().chain(rien_n_est_parti(&depots)).collect();
+    let encarts = std::iter::once(echeance).chain(rien_n_est_parti(&depots)).collect();
     let libelle = mois.libelle(socle::mois::Graphie::Accentuee);
     let phrase = match depots.len() {
         0 => socle::phrase!("DSN de {} : rien n'est parti.", libelle),
         n => socle::phrase!("DSN de {} : {} dépôt{}.", libelle, n, plur(n, "", "s")),
     };
-    let ecran = EcranRendu { encarts, rangs: depots.into_iter().map(DepotParti::en_rang).collect(), ..EcranRendu::vide() };
+    let ecran = EcranRendu { encarts, gestes: depot.into_iter().collect(), gestes_a_la_fin: true, rangs: depots.into_iter().map(DepotParti::en_rang).collect(), ..EcranRendu::vide() };
     Ok(DsnPartie { phrase, boite: crate::ecran::EcranEnBoite { titre: format!("DSN — {}", libelle), fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } })
 }
 

@@ -25,7 +25,7 @@ use serde::Serialize;
 use super::{case, date_du_releve, propre, remplie, sha256, EnOrdre, Rang, Releve};
 use socle::date::Jour;
 use socle::fichiers::{repr, NomDeFichier};
-use socle::lecture_xlsx;
+use disque::lecture_xlsx;
 use socle::echec::R;
 
 const QUOI: &str = "La NAF 2025 (sous-classes) et la correspondance de chaque sous-classe NAF rev. 2 vers la NAF 2025. \

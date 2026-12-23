@@ -29,7 +29,7 @@ button.sg-retirer { position: absolute; top: -7px; right: -7px; width: 20px; hei
    voile, et le clic qui le visait tombait sur le voile, qui fermait la
    fenêtre ouverte. Celui-ci est DANS le voile : il ne ferme rien. */
 button.signaler.sur-voile { position: absolute; top: 10px; right: 16px;
-                            color: var(--blanc, #fff); background: rgba(29, 29, 27, .35); border-radius: var(--rayon, 2px); }
+                            color: var(--blanc, #fff); background: var(--voile, rgba(29, 29, 27, .4)); border-radius: var(--rayon, 2px); }
 button.signaler.sur-voile:hover { color: var(--blanc, #fff); background: rgba(29, 29, 27, .55); }
 .voile:has(#sg-boite) #signaler-voile { display: none; }
 /* UN SEUL « Un problème, une idée ? » A LA FOIS : le voile

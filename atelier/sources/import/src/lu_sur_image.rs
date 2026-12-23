@@ -83,10 +83,10 @@ pub enum MotsDeLaPiece<P = PageLueSurImage> {
 /// sa forme) se dit illisible, et sa cause va au diagnostic. Seule une panne du disque remonte.
 pub fn ranges(racine: &Path, empreinte: &EmpreinteCourte) -> R<MotsDeLaPiece> {
     let f = feuille(racine, empreinte)?;
-    if !socle::fichiers::existe_lu(&f)? {
+    if !disque::fichiers::existe_lu(&f)? {
         return Ok(MotsDeLaPiece::PasLue);
     }
-    let octets = socle::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e))?;
+    let octets = disque::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e))?;
     socle::compteurs::compter(socle::compteurs::Compteur::FeuillesLues);
     let lu = match String::from_utf8(octets) {
         Ok(texte) => socle::forme::lire_texte::<MotsRanges>(&texte, "Les mots lus sur une pièce scannée de l'import").map_err(|e| e.en_lignes()),
@@ -105,6 +105,6 @@ pub fn ranges(racine: &Path, empreinte: &EmpreinteCourte) -> R<MotsDeLaPiece> {
 /// precedents. Rend la feuille ecrite.
 pub fn ranger(racine: &Path, empreinte: &EmpreinteCourte, pages: &[PageLueSurImage]) -> R<PathBuf> {
     let f = feuille(racine, empreinte)?;
-    socle::ecriture::ecrire_json(&f, &MotsRanges { pages: pages.to_vec() }, 0)?;
+    disque::ecriture::ecrire_json(&f, &MotsRanges { pages: pages.to_vec() }, 0)?;
     Ok(f)
 }

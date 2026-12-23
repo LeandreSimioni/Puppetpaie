@@ -192,9 +192,46 @@ fn l_avenant_compare_au_papier_signe_tel_qu_il_est_parti() {
     assert!(boite["encarts"].to_string().contains("n'est plus à signer"), "la boîte ne dit pas que l'avenant n'attend plus : {}", boite);
 }
 
+/// UN AVENANT SEULEMENT QUAND IL EST NECESSAIRE (Leandre, 23/12/2026 ; Cass. soc., 11 janvier 2017, n° 15-23.341, un
+/// remboursement de frais n'est pas un complement de salaire ; code civil, art. 1193, ce qui est signe ne se retire qu'a
+/// deux : `atelier/reference/sources/cassation-avenant/` et `code-civil/`). Des repas ajoutes au contrat signe de FULLER ne
+/// demandent rien. Le cachet change : l'avenant dit aussi ses deux repas. Cet avenant signe les promet : en ajouter un
+/// troisieme ne demande rien ; en retirer un, ou en baisser le prix (sa part au-dela de la limite), se fait signer.
+#[test]
+fn un_repas_ajoute_ne_demande_pas_d_avenant_un_repas_promis_et_retire_si() {
+    let c = fuller_a_cheval("repas_ajoute");
+    let jour = "2026-12-16";
+    let fuller: Value = saisie(&c, crate::outils::le_mois("2026-12"))["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FULLER").cloned().unwrap();
+    let id = socle::ecriture::en_valeur(&crate::outils::adresse(&c, crate::outils::le_mois("2026-12"), "FULLER", None));
+    let engager = |taux: u32, repas: u32, prix: u32| {
+        let mut lignes = fuller["lignes"].clone();
+        lignes[0]["taux"] = json!(taux);
+        if repas > 0 {
+            lignes.as_array_mut().unwrap().push(json!({"rubrique": "repas", "quantite": {"unites": repas}, "taux": prix, "dates": ["2026-12-02", "2026-12-03"]}));
+        }
+        let r = crate::outils::modifier(&c, "2026-12", &id, &json!({ "lignes": lignes }), true, None, jour);
+        assert!(r["ok"] == json!(true), "{}", r);
+    };
+    let propose = || crate::outils::part_du_salarie(reussi(&route(&c, "signature-apercu", json!({"mois": "2026-11"}), jour)), "FULLER");
+    engager(150, 2, 30);
+    assert!(propose().is_none(), "deux repas ajoutés demandent un avenant : {:?}", propose());
+    engager(180, 2, 30);
+    assert!(propose().is_some_and(|x| x["avenants"].is_array()), "un cachet changé ne demande pas d'avenant");
+    let charge = json!({"salarie": "FULLER", "debut": "2026-11-20", "numero": fuller["numero"], "mois": "2026-11"});
+    reussi(&route(&c, "contrats-imprimer", json!({"mois": "2026-11", "avenants": [charge]}), jour));
+    let imprime = propose().expect("l'avenant imprimé attend sa signature");
+    reussi(&route(&c, "contrat-recu", json!({"mois": "2026-11", "recus": imprime["recus"]}), jour));
+    engager(180, 3, 30);
+    assert!(propose().is_none(), "un repas de plus que promis demande un avenant : {:?}", propose());
+    for (repas, prix) in [(1, 30), (2, 25)] {
+        engager(180, repas, prix);
+        assert!(propose().is_some_and(|x| x["avenants"].is_array()), "un repas promis se retire ou baisse sans avenant ({} à {} €)", repas, prix);
+    }
+}
+
 /// UN RECALCUL QUI CHANGE LA PAIE D'UN CONTRAT SIGNE NE FERME PAS LE LOGICIEL (un bug qui a echappe : apres une mise a
 /// jour, l'etat des papiers demandait a l'avenant s'il changeait un article, l'avenant redemandait l'etat des papiers, et
-/// la compagnie ne s'ouvrait plus). La page de novembre s'ecrit telle qu'une version d'avant la payait ; une date de
+/// la compagnie ne s'ouvrait plus). La page de novembre s'ecrit telle qu'une version d'avant la payait, plus cher ; une date de
 /// paiement, que les clauses ne disent pas, refait la paie.
 #[test]
 fn un_recalcul_apres_la_signature_ne_fait_pas_tourner_le_mois_en_rond() {
@@ -204,7 +241,7 @@ fn un_recalcul_apres_la_signature_ne_fait_pas_tourner_le_mois_en_rond() {
     let mut paies: Value = serde_json::from_str(&std::fs::read_to_string(&page).unwrap()).unwrap();
     let fuller = paies["paies"].as_array_mut().unwrap().iter_mut().find(|p| p["salarie"] == "FULLER").expect("la paie de FULLER");
     let ligne = fuller.pointer_mut("/presente/paie/remuneration/0").expect("sa premiere ligne");
-    ligne["montant"] = json!("1");
+    ligne["montant"] = json!("9999");
     std::fs::write(&page, paies.to_string()).unwrap();
     let id = socle::ecriture::en_valeur(&crate::outils::adresse(&c, crate::outils::le_mois("2026-12"), "FULLER", None));
     let r = crate::outils::modifier(&c, "2026-12", &id, &json!({"date_paiement": "2026-12-30"}), true, None, jour);
@@ -213,4 +250,33 @@ fn un_recalcul_apres_la_signature_ne_fait_pas_tourner_le_mois_en_rond() {
         reussi(&route(&c, "mois", json!({ "mois": mois }), jour));
     }
     assert!(socle::pile::les_rondes().is_empty(), "un calcul a tourne en rond");
+}
+
+/// LA PAIE D'UNE VERSION PARTIE RESTE LISIBLE QUAND LA SUIVANTE CHANGE A SON TOUR (un bug qui a echappe : la DSN de novembre
+/// partie, le taux d'impot arrive refaisait decembre, puis une correction de novembre remplacait la seule page de ce mois ;
+/// ce que la DSN avait declare etait perdu, et sa correction ne partait dans aucune DSN). Un repas de decembre fait une
+/// version neuve ; le cachet de novembre change ensuite cette version, dont rien n'est parti.
+#[test]
+fn la_paie_d_une_version_partie_reste_lisible_quand_la_suivante_change() {
+    let c = fuller_a_cheval("version_partie");
+    let jour = "2026-12-16";
+    let novembre = || {
+        let paies: Value = serde_json::from_str(&std::fs::read_to_string(c.join("paies").join("2026-11.json")).unwrap()).unwrap();
+        paies["paies"].as_array().unwrap().iter().find(|p| p["salarie"] == "FULLER").cloned().expect("la paie de FULLER")
+    };
+    let partie = novembre()["presente"]["paie"].clone();
+    for mois in ["2026-12", "2026-11"] {
+        let m = crate::outils::le_mois(mois);
+        let mut lignes = saisie(&c, m)["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FULLER").expect("sa carte")["lignes"].clone();
+        match mois {
+            "2026-12" => lignes.as_array_mut().unwrap().push(json!({"rubrique": "repas", "quantite": {"unites": 1}, "taux": 15, "dates": ["2026-12-02"]})),
+            _ => lignes[0]["taux"] = json!(300),
+        }
+        let id = socle::ecriture::en_valeur(&crate::outils::adresse(&c, m, "FULLER", None));
+        let r = crate::outils::modifier(&c, mois, &id, &json!({ "lignes": lignes }), true, None, jour);
+        assert!(r["ok"] == json!(true), "{}", r);
+    }
+    let apres = novembre();
+    assert!(apres["presente"]["paie"] != partie, "le cachet de novembre n'a pas change");
+    assert!(apres["versions"].as_object().is_some_and(|v| v.values().any(|x| x["paie"] == partie)), "la paie partie est perdue : {}", apres["versions"]);
 }

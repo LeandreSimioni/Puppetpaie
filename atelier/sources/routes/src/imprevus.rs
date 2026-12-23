@@ -872,7 +872,7 @@ fn jours_a_retirer(ctx: &Contexte, imp: &Imprevu, jours: Option<&[JourARetirer]>
             l.sort_by(|a, b| b.cmp(a));
             l.dedup();
             let changements = engagement::carte::Changements::de(l.into_iter().map(|(ligne, jour)| engagement::carte::Changement::Ligne(engagement::carte::GesteDeLigne::RetirerUnJour { ligne, jour })).collect());
-            crate::mois::ChargeCase { mois, carte: crate::mois::CarteVisee::Ecrite(id), changements }
+            crate::mois::ChargeCase { mois, carte: crate::mois::CarteVisee::Ecrite(id), changements, details: None }
         })
         .collect();
     Ok(JoursARetirer { cartes, nombre })
@@ -1550,7 +1550,7 @@ pub(crate) struct ResumeDeSuspension {
 /// de sa boîte qui le fait partir, `bouton`, quand ce n'est pas son libellé ; la question qui confirme le dossier que
 /// le sélecteur du système a fait choisir, `dossier`, une `QuestionDuDossier` ; un geste qui prend des fichiers du
 /// poste, choisis ou lâchés sur son écran, et ce que l'écran dit pendant qu'on les y glisse, `lacher`) : celui d'un
-/// imprévu, de « Où est le logiciel » à l'accueil (sa charge et ce que ses cases montrent d'abord, `VersLeDossier` :
+/// imprévu, de « Le logiciel sur ce poste » à l'accueil (sa charge et ce que ses cases montrent d'abord, `VersLeDossier` :
 /// rien, ou un dossier ; changer de dossier, le ranger dans Documents, annuler une demande, le rendre portable, lui
 /// ajouter les systèmes qui manquent, ou, quand aucun ne manque, retirer ceux des autres ordinateurs), d'une question
 /// d'identité, de l'onglet Métiers (créer un métier, modifier un métier créé, montrer les autres conventions : leur
@@ -1661,6 +1661,9 @@ pub(crate) struct GesteDeRoute<C, V = ValeursDeDepart, X = ChoixDesCases> {
     /// (`courriels-fictifs`, `circuits`) ; aucun : rien a montrer.
     #[serde(skip_serializing_if = "Option::is_none")]
     courriels: Option<CircuitDesCourriels>,
+    /// SON BOUTON EST GRISE : ce que dit la phrase, sous lui (une DSN deja deposee) ; aucune : il se clique.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    grise: Option<String>,
 }
 
 /// LE CIRCUIT DES COURRIELS QU'UN GESTE ENVOIE, tel qu'une compagnie fictive le montre (`courriels-fictifs`,
@@ -1720,14 +1723,14 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le geste dont la boite fait saisir les cases `cases` de la fiche de sa route, montrant d'abord `valeurs`, et
     /// offrant `choix` aux cases qui se choisissent.
     pub(crate) fn avec_cases(route: Route, charge: C, libelle: Affiche, cases: Vec<&'static str>, valeurs: V, choix: X) -> GesteDeRoute<C, V, X> {
-        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), dits: BTreeMap::new(), preremplis: BTreeMap::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, fermer: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None }
+        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), dits: BTreeMap::new(), preremplis: BTreeMap::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, fermer: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None, grise: None }
     }
 
     /// LE MEME GESTE PARMI D'AUTRES SORTES DE GESTES (un ecran rendu dont les rangs ont des gestes de plusieurs routes) :
     /// sa charge, ses valeurs et ses choix rangees dans les sortes de l'ecran (`c`, `v`, `x`), rien d'autre ne change.
     pub(crate) fn parmi<C2, V2, X2>(self, c: impl FnOnce(C) -> C2, v: impl FnOnce(V) -> V2, x: impl FnOnce(X) -> X2) -> GesteDeRoute<C2, V2, X2> {
-        let GesteDeRoute { route, charge, libelle, rang, cases, valeurs, choix, phrases, dits, preremplis, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels } = self;
-        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, valeurs: v(valeurs), choix: x(choix), phrases, dits, preremplis, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels }
+        let GesteDeRoute { route, charge, libelle, rang, cases, valeurs, choix, phrases, dits, preremplis, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, grise } = self;
+        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, valeurs: v(valeurs), choix: x(choix), phrases, dits, preremplis, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, grise }
     }
 
     /// Le meme geste, sa case de dossier choisie d'abord dans la fenetre du systeme, puis confirmee par `question`.
@@ -1817,6 +1820,11 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le meme geste, qui montre ensuite, dans une compagnie fictive, les courriels qu'il a envoyes (`circuit`).
     pub(crate) fn montrant_les_courriels(self, circuit: CircuitDesCourriels) -> GesteDeRoute<C, V, X> {
         GesteDeRoute { courriels: Some(circuit), ..self }
+    }
+
+    /// Le meme geste, son bouton grise, `pourquoi` dessous.
+    pub(crate) fn grise(self, pourquoi: String) -> GesteDeRoute<C, V, X> {
+        GesteDeRoute { grise: Some(pourquoi), ..self }
     }
 
     /// Le meme geste, exigeant le mot de passe du logiciel que `demande` dit (aucune : il n'en exige pas).
@@ -1932,6 +1940,7 @@ impl<C> GesteDeRoute<C> {
             lire: None,
             lacher: None,
             courriels: None,
+            grise: None,
         }
     }
 }
@@ -2125,7 +2134,7 @@ fn cachet_dit((c, en_saisie): (imprevus::CachetPaye, Option<engagement::stock::A
         let le = format!("{} le {}", c.libelle, j.jj_mm_aaaa());
         let retirer = en_saisie.as_ref().map(|id| {
             let changements = engagement::carte::Changements::de(vec![engagement::carte::Changement::Ligne(engagement::carte::GesteDeLigne::RetirerUnJour { ligne: c.ligne, jour: *j })]);
-            crate::etapes::action(Route::EnregistrerSaisie, crate::mois::ChargeCase { mois: c.mois, carte: crate::mois::CarteVisee::Ecrite(id.clone()), changements }, None, crate::mois::RETIRER_CE_JOUR.into())
+            crate::etapes::action(Route::EnregistrerSaisie, crate::mois::ChargeCase { mois: c.mois, carte: crate::mois::CarteVisee::Ecrite(id.clone()), changements, details: None }, None, crate::mois::RETIRER_CE_JOUR.into())
         });
         jours.push(JourPaye { iso: *j, phrase_du_mois: format!("{}, {}", le, mois_dit), phrase: le, retirer });
     }
@@ -3400,7 +3409,7 @@ fn preavis_dit(ctx: &Contexte, e: &Carte, contrat: &Periode) -> R<String> {
         (None, None) => "Sous six mois d'ancienneté, la loi renvoie à la convention ou aux usages (L1234-1) : elle ne dit pas de durée.".to_string(),
     };
     // Ce que dit la convention, a cote, par le moteur (le calcul de `moteur preavis`) ; pas pour un motif sans preavis
-    // ni pour la rupture d'un CDD par le salarie (L1243-2), que la convention du licenciement ne regle pas.
+    // ni pour un preavis que le moteur ne compte pas (L1243-2, L6222-18), que la convention du licenciement ne regle pas.
     if !duree.is_some_and(|m| m.est_nul()) && regle.is_none() {
         let tout = engagement::preavis(ctx, e, contrat, motif)?;
         let hors_la_loi = tout.duree.as_ref().filter(|d| d.source != engagement::solde::SourceDuPreavis::Loi);
@@ -3691,7 +3700,7 @@ fn fin_a_corriger(e: &Carte, mois: Mois, a_corriger: Manque) -> FinASignaler {
         salarie: e.salarie.clone(),
         numero: e.numero.clone(),
         a_corriger,
-        pastille: Pastille::de(socle::ecran::EtatDEcran::AFaire, "à corriger"),
+        pastille: Pastille::de(socle::ecran::EtatDEcran::Refuse, "à corriger"),
         qui_dit: None,
         rang: RANG_D_UNE_CARTE_A_CORRIGER,
     })

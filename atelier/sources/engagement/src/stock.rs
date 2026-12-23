@@ -352,6 +352,10 @@ impl Ecrit {
 pub struct CarteEnBrouillon {
     pub mois: Mois,
     pub carte: Carte,
+    /// L'ancien montant de cette paie n'est pas encore verse (`trop-percu-pas-verse`) : la carte ne le demande plus, et la
+    /// validation ne le garde pas (`trop_percu::garder_les_baisses`). La reponse vit et s'efface avec ce brouillon.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pas_verse: bool,
 }
 
 /// LA SAISIE D'UN ENGAGEMENT : la carte de son premier mois, ses avenants dates, les faits de ses mois d'apres. C'est
@@ -730,7 +734,7 @@ pub fn tel_quel(racine: &Path, mois: Mois) -> R<Option<TelQuel>> {
 pub(crate) fn tel_quel_dans(racine: &Path, d: Dossier, mois: Mois) -> R<Option<TelQuel>> {
     let p = chemin_dans(racine, d, mois);
     let disque = |e: &std::io::Error| socle::echec::du_disque(&p, e).reclasser(socle::echec::Classe::Disque);
-    let octets = match socle::fichiers::octets(&p) {
+    let octets = match disque::fichiers::octets(&p) {
         Ok(o) => o,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(disque(&e)),
@@ -745,11 +749,11 @@ pub fn fichiers(racine: &Path) -> R<Vec<Mois>> {
 }
 
 /// Les mois qui ont un fichier dans le dossier `d`, du plus ancien au plus recent, ceux du brouillon ouvert compris. Un
-/// dossier absent n'en a aucun ; un disque qui refuse de le lire se dit (`socle::fichiers::nommes_d_un_mois`). Le dossier
-/// se liste une fois par geste (`socle::forme::une_fois_par_geste` : ce que le geste y ecrit ou efface le fait relister).
+/// dossier absent n'en a aucun ; un disque qui refuse de le lire se dit (`disque::fichiers::nommes_d_un_mois`). Le dossier
+/// se liste une fois par geste (`disque::forme::une_fois_par_geste` : ce que le geste y ecrit ou efface le fait relister).
 pub(crate) fn fichiers_dans(racine: &Path, d: Dossier) -> R<Vec<Mois>> {
     let dossier = racine.join(d.nom());
-    let listes = socle::forme::une_fois_par_geste(&dossier, || socle::fichiers::nommes_d_un_mois(&dossier, Some("json")))?;
+    let listes = disque::forme::une_fois_par_geste(&dossier, || disque::fichiers::nommes_d_un_mois(&dossier, Some("json")))?;
     let mut v: Vec<Mois> = listes.iter().map(|n| n.mois).collect();
     BROUILLON.with(|b| v.extend(b.borrow().iter().filter(|(r, _)| r == racine).flat_map(|(_, f)| f.keys().filter(|(x, _)| *x == d).map(|(_, m)| *m))));
     v.sort();
@@ -817,7 +821,7 @@ thread_local! {
 /// UN BROUILLON : tant qu'il est ouvert, ce qui s'ecrit dans les engagements de `racine` et dans leurs paies
 /// (`ecrire_a_sa_place`, `paies`) reste en memoire, et toute lecture le voit. `ecrire` le pose sur le disque ; tombe sans, il n'a rien ecrit.
 /// Comme une ecriture sur le disque, ce qu'il tient de plus ou de moins defait ce que le geste avait lu de ce fichier
-/// (`socle::forme::change_pendant_le_geste`) : une lecture faite avant ne se sert pas apres.
+/// (`disque::forme::change_pendant_le_geste`) : une lecture faite avant ne se sert pas apres.
 pub struct Brouillon(PathBuf);
 
 /// Le brouillon ouvert devient `neuf` : ce que l'ancien tenait ne se lit plus, et ce que le geste en avait lu se defait.
@@ -825,7 +829,7 @@ fn changer_de_brouillon(neuf: Option<(PathBuf, BTreeMap<(Dossier, Mois), Tenu>)>
     let ancien = BROUILLON.with(|b| std::mem::replace(&mut *b.borrow_mut(), neuf));
     if let Some((racine, f)) = &ancien {
         for (d, mois) in f.keys() {
-            socle::forme::change_pendant_le_geste(&chemin_dans(racine, *d, *mois));
+            disque::forme::change_pendant_le_geste(&chemin_dans(racine, *d, *mois));
         }
     }
     ancien
@@ -875,7 +879,7 @@ impl Brouillon {
                 f.insert((T::DOSSIER, mois), T::tenu(std::sync::Arc::new(relu)));
             }
         });
-        socle::forme::change_pendant_le_geste(&chemin_dans(racine, T::DOSSIER, mois));
+        disque::forme::change_pendant_le_geste(&chemin_dans(racine, T::DOSSIER, mois));
         Ok(true)
     }
 }
@@ -902,7 +906,7 @@ pub(crate) fn poser_dans<T: FichierDuStock>(racine: &Path, mois: Mois, contenu: 
     if let Some(dir) = p.parent() {
         std::fs::create_dir_all(dir).map_err(|e| socle::fichiers::panne(&e, dir))?;
     }
-    socle::ecriture::ecrire_forme(&p, std::sync::Arc::new(contenu.clone()), 2)?;
+    disque::ecriture::ecrire_forme(&p, std::sync::Arc::new(contenu.clone()), 2)?;
     Ok(p)
 }
 
@@ -914,7 +918,7 @@ pub(crate) fn retirer(racine: &Path, mois: Mois) -> R<PathBuf> {
         return Ok(chemin(racine, mois));
     }
     let p = chemin(racine, mois);
-    socle::ecriture::effacer(&p)?;
+    disque::ecriture::effacer(&p)?;
     Ok(p)
 }
 
@@ -923,13 +927,13 @@ fn lire_partage(racine: &Path, mois: Mois) -> R<Option<std::sync::Arc<FichierDuM
     lire_dans(racine, mois).map_err(|m| m.au_fichier(Path::new(&format!("{}/{}.json", DOSSIER, mois))))
 }
 
-/// Le fichier de `mois` de la forme `T` tel que le geste l'a lu ou ecrit (`socle::forme::partagee`), ou tel que le
+/// Le fichier de `mois` de la forme `T` tel que le geste l'a lu ou ecrit (`disque::forme::partagee`), ou tel que le
 /// brouillon ouvert le tient : chaque lecture des engagements et des paies passe par lui. `None` s'il n'existe pas.
 pub(crate) fn lire_dans<T: FichierDuStock>(racine: &Path, mois: Mois) -> R<Option<std::sync::Arc<T>>> {
     if let Some(f) = Brouillon::lu::<T>(racine, mois) {
         return Ok(Some(f));
     }
-    socle::forme::partagee_ou_sauvee(&chemin_dans(racine, T::DOSSIER, mois), T::ILLISIBLE, T::sauver)
+    disque::forme::partagee_ou_sauvee(&chemin_dans(racine, T::DOSSIER, mois), T::ILLISIBLE, T::sauver)
 }
 
 // ------------------------------------------------------------------ l'objet
@@ -1365,7 +1369,7 @@ pub enum DernierJourEngage {
 }
 
 /// Les fichiers des engagements d'une compagnie tels qu'ils viennent d'etre lus : chaque mois, et ce que son fichier
-/// contient (`socle::forme::partagee` : la meme forme tant que les octets sont les memes).
+/// contient (`disque::forme::partagee` : la meme forme tant que les octets sont les memes).
 type Lus = Vec<(Mois, std::sync::Arc<FichierDuMois>)>;
 
 /// Le stock qu'un geste a deja tire (`Stock::du_dossier`) : un geste demande le stock des milliers de fois, et ne
@@ -1575,7 +1579,7 @@ impl Stock {
         static GARDES: std::sync::OnceLock<Gardes> = std::sync::OnceLock::new();
         let meme_catalogue = |s: &Stock| matches!((&s.catalogues, catalogues), (Ok(a), Ok(b)) if a.dit_les_memes(b));
         // Le stock du geste : ce que le geste ecrit sous le dossier des engagements le defait (`une_fois_par_geste`).
-        let du_geste = socle::forme::une_fois_par_geste(&racine.join(Dossier::Engagements.nom()), || Ok(StockDuGeste::default()))?;
+        let du_geste = disque::forme::une_fois_par_geste(&racine.join(Dossier::Engagements.nom()), || Ok(StockDuGeste::default()))?;
         if let Some(s) = verrouille(&du_geste.0).as_ref().filter(|s| meme_catalogue(s)) {
             return Ok(s.clone());
         }
@@ -2336,12 +2340,12 @@ pub fn squelette(ctx: &Contexte, mois: Mois) -> R<VueDuMois> {
 
 /// Le taux du cachet le plus recemment saisi : une ligne de cachet d'abord, le `taux_cachet` du mois a defaut ; `None` si
 /// aucun mois n'en dit rien -- aucun texte ne fixe un taux de cachet (regle 1, R12), la compagnie saisit le sien.
-/// Il se lit une fois par geste, dans la lecture du geste (`socle::forme::une_fois_par_geste`, sur le dossier de la
+/// Il se lit une fois par geste, dans la lecture du geste (`disque::forme::une_fois_par_geste`, sur le dossier de la
 /// compagnie) : le geste qui ecrit une carte le refait.
 pub fn dernier_taux(ctx: &Contexte) -> R<Option<MontantUnitaire>> {
     /// Le dernier taux de cachet du dossier, tel que le geste l'a lu.
     struct DernierTaux(Option<MontantUnitaire>);
-    let lu = socle::forme::une_fois_par_geste(&ctx.racine, || -> R<DernierTaux> {
+    let lu = disque::forme::une_fois_par_geste(&ctx.racine, || -> R<DernierTaux> {
         let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
         let mut mois = stock.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
         mois.reverse();
@@ -2378,7 +2382,7 @@ pub fn dernier_taux_horaire(ctx: &Contexte, data: &VueDuMois) -> R<Option<Montan
     }
     /// Le dernier taux horaire du dossier, tel que le geste l'a lu.
     struct DernierTauxHoraire(Option<MontantUnitaire>);
-    let lu = socle::forme::une_fois_par_geste(&ctx.racine, || -> R<DernierTauxHoraire> {
+    let lu = disque::forme::une_fois_par_geste(&ctx.racine, || -> R<DernierTauxHoraire> {
         let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
         let mut mois = stock.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
         mois.reverse();
@@ -2501,6 +2505,9 @@ pub fn poser_le_brouillon(ctx: &Contexte, mois: Mois, adresse: &AdresseDeLaCarte
     if !o.est_valide() {
         return Err(socle::refus!("{} : cet engagement n'est pas validé ; sa carte s'écrit telle qu'elle est. Rien n'est écrit.", mois.libelle(Graphie::Accentuee)));
     }
+    // La carte se reecrit a chaque touche : ce qu'on a repondu de l'ancien montant reste.
+    let deja_repondu = o.brut.brouillon.as_ref().is_some_and(|b| b.mois == mois && b.pas_verse);
+    let brouillon = brouillon.map(|b| CarteEnBrouillon { pas_verse: b.pas_verse || deja_repondu, ..b });
     if o.brut.brouillon == brouillon {
         return Ok(());
     }
@@ -2705,9 +2712,9 @@ pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, mut o: Objet, saisie: &Carte,
         if let Some((depuis, nature)) = o.au_mois_depuis()? {
             if !ctx.emploie_des_permanents_pendant(&socle::date::Periode::du_jour(depuis)) {
                 return Err(socle::refus!(
-                    "{} : à partir du {}, ce contrat deviendrait un contrat payé au mois ({}), et la compagnie ne dit pas \
+                    concat!("{} : à partir du {}, ce contrat deviendrait un contrat payé au mois ({}), et la compagnie ne dit pas \
                      qu'elle emploie des salariés au mois ce jour-là. À faire : cocher « La compagnie emploie aussi des \
-                     salariés au mois » dans Configuration › Employeur, à cette date ; sinon garder sa nature. Rien n'est écrit.",
+                     salariés au mois » dans ", droit::page!(Employeur), ", à cette date ; sinon garder sa nature. Rien n'est écrit."),
                     crate::salarie_nomme(ctx, o.carte().salarie.as_ref()),
                     depuis.jj_mm_aaaa(),
                     nature.libelle

@@ -237,7 +237,7 @@ pub fn ecrire_avenant(
         return Err(if modele.base {
             erreur(Classe::ModeleIncomplet, phrase("C'est un défaut du logiciel : le signaler."))
         } else {
-            droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::ModelesContrat).refus(Classe::ModeleIncomplet, phrase("Corriger l'avenant de ce modèle."))
+            droit::fiche::CaseARemplir::page(droit::page::PageDeLaConfiguration::ModelesContrat).refus(Classe::ModeleIncomplet, phrase("Corriger l'avenant de ce modèle."))
         });
     }
     let extra = Valeurs::from([

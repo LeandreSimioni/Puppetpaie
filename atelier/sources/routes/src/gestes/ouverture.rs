@@ -511,7 +511,7 @@ pub(crate) fn route(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
                 }
                 o
             });
-            let efface = socle::fichiers::effacer(&chemin_etape(&ctx.racine));
+            let efface = disque::fichiers::effacer(&chemin_etape(&ctx.racine));
             fait.and_then(|fait| efface.map(|()| fait))
         },
     )?;
@@ -580,7 +580,7 @@ impl AChercher for RetoursAChercher {
             etape = crate::marche(|| redire_l_etape(&racine, dite, socle::temps::secondes().a_la_minute(), None));
             etape.clone().map(|()| boite.aller())
         });
-        let efface = crate::marche(|| socle::fichiers::effacer(&chemin_etape(&racine)));
+        let efface = crate::marche(|| disque::fichiers::effacer(&chemin_etape(&racine)));
         RetoursDesCanaux { canaux, etape: etape.and(efface) }
     }
 
@@ -642,7 +642,7 @@ fn dire_l_etape(ctx: &Contexte, r: &mut Ouverture, etape: &str) -> R<Moment> {
 /// L'etape en cours, commencee a `depuis`, dit ce qu'elle fait maintenant (`etape`) et la part faite : la sauvegarde du
 /// Drive qui avance.
 fn redire_l_etape(racine: &Path, etape: &str, depuis: Moment, progression: Option<Coefficient>) -> R<()> {
-    socle::ecriture::ecrire_json(&chemin_etape(racine), &Etape { etape: etape.to_string(), depuis, progression }, 1)
+    disque::ecriture::ecrire_json(&chemin_etape(racine), &Etape { etape: etape.to_string(), depuis, progression }, 1)
 }
 
 /// CE QUE DIT LA SAUVEGARDE DU DRIVE QUI AVANCE (`sauvegarde::sauvegarder`, son `avancer`) : les fichiers verifies sur
@@ -667,7 +667,7 @@ fn sauvegarde_qui_avance(verifies: usize, envoyes: usize, total: usize) -> R<(St
 
 fn finir_les_etapes(ctx: &Contexte, r: &mut Ouverture) -> R<()> {
     r.finir_l_etape();
-    socle::fichiers::effacer(&chemin_etape(&ctx.racine))
+    disque::fichiers::effacer(&chemin_etape(&ctx.racine))
 }
 
 /// L'etape qu'un passage en cours a ecrite, ou `None` quand aucun n'en a ecrit.
@@ -676,7 +676,7 @@ pub fn etape_en_cours(racine: &Path) -> R<Option<Etape>> {
     if !p.exists() {
         return Ok(None);
     }
-    socle::forme::lire_fichier(&p, "L'étape du passage en cours ne se lit pas.").map(Some)
+    disque::forme::lire_fichier(&p, "L'étape du passage en cours ne se lit pas.").map(Some)
 }
 
 // ------------------------------------------------------------------ la trace
@@ -754,10 +754,10 @@ pub struct SignatureNotee {
 /// refuse.
 pub fn derniere_ouverture(racine: &std::path::Path) -> R<Option<Trace>> {
     let p = TRACE_DE_L_OUVERTURE.dans(racine);
-    if !socle::fichiers::existe_lu(&p)? {
+    if !disque::fichiers::existe_lu(&p)? {
         return Ok(None);
     }
-    Ok(Some(socle::forme::lire_fichier(&p, "La trace de la dernière ouverture ne se lit pas.")?))
+    Ok(Some(disque::forme::lire_fichier(&p, "La trace de la dernière ouverture ne se lit pas.")?))
 }
 
 /// La trace de la derniere ouverture. Une ecriture qui echoue fait echouer le passage (`ecrire_json` cree le dossier).
@@ -819,7 +819,7 @@ fn noter_ouverture(ctx: &Contexte, r: &mut Ouverture) -> R<()> {
         version: r.version.clone(),
         engagements_reecrits: r.engagements_reecrits,
     };
-    socle::ecriture::ecrire_json(&p, &trace, 1)
+    disque::ecriture::ecrire_json(&p, &trace, 1)
 }
 
 /// Ce qui persiste de la sauvegarde (`sauvegarde::souci`) ; un index qui ne se lit pas est un incident du passage.
@@ -869,8 +869,8 @@ fn phrase_des_spectacles_ranges(ranges: &[String]) -> Option<String> {
     let noms = ranges.iter().map(|t| format!("« {} »", t)).collect::<Vec<_>>().join(", ");
     match ranges.len() {
         0 => None,
-        1 => Some(format!("Spectacle rangé dans les archives après 24 mois sans engagement : {}. Il se réactive dans Configuration › Spectacles.", noms)),
-        _ => Some(format!("Spectacles rangés dans les archives après 24 mois sans engagement : {}. Ils se réactivent dans Configuration › Spectacles.", noms)),
+        1 => Some(format!(concat!("Spectacle rangé dans les archives après 24 mois sans engagement : {}. Il se réactive dans ", droit::page!(Spectacles), "."), noms)),
+        _ => Some(format!(concat!("Spectacles rangés dans les archives après 24 mois sans engagement : {}. Ils se réactivent dans ", droit::page!(Spectacles), "."), noms)),
     }
 }
 
@@ -937,7 +937,7 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
     trace.manquants.extend(r.manquants.iter().filter(|m| !r.phrases_coffre.contains(m)).cloned());
     trace.etapes.extend(r.etapes.iter().cloned());
     trace.engagements_reecrits = trace.engagements_reecrits || r.engagements_reecrits;
-    socle::ecriture::ecrire_json(&chemin_trace(ctx), &trace, 1)
+    disque::ecriture::ecrire_json(&chemin_trace(ctx), &trace, 1)
 }
 
 // ------------------------------------------------------------------ l'ouverture
@@ -1383,12 +1383,12 @@ fn relever_les_retours(ctx: &Contexte, ranges: Option<RetoursDesCanaux<R<(Releve
         Some(LesCanaux::Dpae(dpae)) => (None, Some(dpae)),
         None => (None, None),
     };
-    let manque_dsn = "Le mot de passe net-entreprises (DSN) n'est pas posé : les retours de DSN ne se relèvent pas seuls. Le poser dans Configuration › Mots de passe.";
+    let manque_dsn = concat!("Le mot de passe net-entreprises (DSN) n'est pas posé : les retours de DSN ne se relèvent pas seuls. Le poser dans ", droit::page!(MotsDePasse), ".");
     // Un canal qui n'a rien rapporte laisse la releve deja posee.
     if let Some(releve) = ranger_le_canal(ctx, r, dsn, passage_releve, "net-entreprises", "Retours", manque_dsn) {
         r.releve = Some(releve);
     }
-    let manque_dpae = "Le mot de passe Urssaf (DPAE) n'est pas posé : les retours de DPAE ne se relèvent pas seuls. Le poser dans Configuration › Mots de passe.";
+    let manque_dpae = concat!("Le mot de passe Urssaf (DPAE) n'est pas posé : les retours de DPAE ne se relèvent pas seuls. Le poser dans ", droit::page!(MotsDePasse), ".");
     if let Some(releve) = ranger_le_canal(ctx, r, dpae, passage_releve, "urssaf", "Retours DPAE", manque_dpae) {
         r.releve_dpae = Some(releve);
     }
@@ -1434,7 +1434,7 @@ fn sauvegarder_le_dossier(ctx: &Contexte, opt: &Options, clients: &mut Clients<'
     if !pret {
         r.a_poser.push("google".to_string());
         r.manque_coffre(
-            "Le compte Google n'est pas lié : la sauvegarde ne part pas. Le lier dans Configuration › Mots de passe.",
+            concat!("Le compte Google n'est pas lié : la sauvegarde ne part pas. Le lier dans ", droit::page!(MotsDePasse), "."),
         );
         return Ok(());
     }

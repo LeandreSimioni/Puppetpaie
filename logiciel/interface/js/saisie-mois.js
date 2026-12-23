@@ -8,8 +8,8 @@ function erreurEnClair(e) {
   const tete = lignes.shift() || "Erreur";
   // Le refus d'une route (`refusDe`) dit dessous la case à remplir qu'il porte.
   const refus = e !== null && typeof e === "object" ? refusDe(e) : null;
-  return `${echapper(tete)}${lignes.length ? `<details class="discret"><summary>${echapper(motDe("en_savoir_plus"))}</summary>
-    ${lignes.map((l) => `<div>${echapper(l)}</div>`).join("")}</details>` : ""}${
+  return `${enPhrase(tete)}${lignes.length ? `<details class="discret"><summary>${echapper(motDe("en_savoir_plus"))}</summary>
+    ${lignes.map((l) => `<div>${enPhrase(l)}</div>`).join("")}</details>` : ""}${
     htmlDeLaCaseARemplir(refus && refus.a_part ? refus.a_part.remplir : null)}${
     htmlDeLaDemande(refus && refus.a_part ? refus.a_part.redire : null)}${
     htmlDuRelire(refus && refus.a_part ? refus.a_part.relire : null)}`;
@@ -62,8 +62,8 @@ async function calculerApercu(lu, seule = false) {
     const rendueSeule = seule && !!lu;
     const a = lu ? lireReponse(lu) : await aSonTour(() => lirePiece(mois, "apercu"));
     if (MOIS_AFFICHE !== mois) return;
-    // Un mois sans engagement d'ici : ce que la route `saisie` en dit (`vide_dit`).
-    cible.innerHTML = a.paies.length ? vueApercu(a) : `<p class="discret">${echapper(VIDE_DIT)}</p>`;
+    // Un mois sans aucune carte d'ici : ce que la route `saisie` en dit (`vide_dit`), jusqu'à la première qu'on écrit.
+    cible.innerHTML = a.paies.length || !VIDE_DIT ? vueApercu(a) : `<p class="discret">${echapper(VIDE_DIT)}</p>`;
     brancherLesGestesDuMois(cible, a);
     poserLesPaies(a, rendueSeule);
     return null;
@@ -104,8 +104,7 @@ async function chargerMois(mois, repeint = false) {
  *  fin des lectures. */
 async function poserLaSaisieDuMois(mois, r, lu, repeint) {
   const cible = document.getElementById("engagements");
-  SAISIE = r.saisie;
-  IMPORTES = r.importes;
+  IMPORTES = r.importes || [];
   ROUTES_DES_CARTES = r.routes_des_cartes;
   // `ajouter` : null quand le mois ne reçoit pas d'engagement neuf (importé, exercice clôturé) ; la phrase dit pourquoi.
   const ajouter = document.getElementById("ajouter-engagement");
@@ -217,7 +216,7 @@ async function lireLaTrousse() {
 let ROUTES_DES_CARTES = null;
 let CARTES_DES_NATURES = [];   // les cases de chaque nature que le mois montre (route saisie, `cartes_des_natures`)
 
-/* CE QUE DIT UN MOIS SANS PAIE D'ICI (`vide_dit` de la route `saisie`). */
+/* CE QUE DIT UN MOIS SANS CARTE D'ICI (`vide_dit` de la route `saisie`) ; rien pour un mois qui en a. */
 let VIDE_DIT = null;
 
 /** `ferme` : la phrase du moteur quand le mois porte des paies importées (`ferme_aux_neufs` de la route `saisie`),

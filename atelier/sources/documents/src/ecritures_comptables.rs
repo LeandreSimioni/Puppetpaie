@@ -26,7 +26,7 @@ fn refus(m: String) -> Echec {
 /// Un compte qui manque au plan comptable de la compagnie : la phrase dit lequel, et la page ou l'ajouter va a part
 /// (`droit::fiche::CaseARemplir`), comme toute case a remplir.
 fn manque_au_plan(m: String) -> Echec {
-    droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::PlanComptable).refus(Classe::Refuse, m)
+    droit::fiche::CaseARemplir::page(droit::page::PageDeLaConfiguration::PlanComptable).refus(Classe::Refuse, m)
 }
 
 droit::cle_opaque! {
@@ -364,15 +364,15 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
         };
         let brut = dit(p.brut(), "le brut")?;
         ajouter(&mut brut_par_spectacle, titre.clone(), brut);
-        // LES AVANTAGES EN NATURE : du salaire, dans le brut (au compte `brut`), que le net ne paie pas (`engagement::calcul`,
+        // LES AVANTAGES EN NATURE : du salaire, dans le brut ou dans la franchise d'un stagiaire (au compte `brut`), que le net ne paie pas (`engagement::calcul`,
         // 7.10) ; leur valeur va au credit de leur compte (`avantages_en_nature` du plan), par spectacle, et ne se compense
         // pas avec les frais. Une ligne qu'un bulletin importe imprime sans rattachement ne dit pas sa rubrique : elle reste
         // ou les pieces la mettent.
         let mut en_nature = zero;
         for r in p.remuneration() {
             let (code, montant) = match r {
-                RemunerationDuMois::Calculee(l) if l.soumis => (&l.code, l.montant),
-                RemunerationDuMois::Rattachee(l) if l.soumis => (&l.code, l.montant),
+                RemunerationDuMois::Calculee(l) if l.soumis || catalogue::RubriqueDuMois::dans_la_franchise(&l.code) => (&l.code, l.montant),
+                RemunerationDuMois::Rattachee(l) if l.soumis || catalogue::RubriqueDuMois::dans_la_franchise(&l.code) => (&l.code, l.montant),
                 _ => continue,
             };
             if ctx.lu.catalogues().and_then(|c| c.rubrique(code, &ctx.lue_au))?.nature == catalogue::NatureDeRubrique::AvantageNature {
@@ -401,7 +401,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                 }
                 RemunerationDuMois::Imprimee(_) => continue,
             };
-            if catalogue::RubriqueDuMois::GratificationDeStage.nomme(code) {
+            if catalogue::RubriqueDuMois::dans_la_franchise(code) {
                 gratification += l_montant.au_centime();
                 continue;
             }

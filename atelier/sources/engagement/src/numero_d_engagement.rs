@@ -99,7 +99,7 @@ fn chemin(racine: &Path) -> PathBuf {
 /// LA SEULE LECTURE DU COMPTEUR, par sa forme ; absent, il n'a encore rien donne. `None` : il est abime (il n'a pas sa
 /// forme), et se refait (`refait`) ; le disque qui refuse remonte.
 fn lu(racine: &Path) -> R<Option<Compteur>> {
-    match socle::forme::partagee::<Compteur>(&chemin(racine), ABIME) {
+    match disque::forme::partagee::<Compteur>(&chemin(racine), ABIME) {
         Ok(Some(c)) => Ok(Some((*c).clone())),
         // Absent : il n'a encore rien donne.
         Ok(None) => Ok(Some(Compteur::default())),
@@ -118,7 +118,7 @@ fn refait(portes: &Portes) -> Compteur {
 
 /// LA SEULE ECRITURE DU COMPTEUR.
 fn ecrire(racine: &Path, c: Compteur) -> R<()> {
-    socle::ecriture::ecrire_forme(&chemin(racine), std::sync::Arc::new(c), 2)
+    disque::ecriture::ecrire_forme(&chemin(racine), std::sync::Arc::new(c), 2)
 }
 
 /// LE NUMERO D'UN ENGAGEMENT QU'ON ECRIT POUR LA PREMIERE FOIS, dans la marche du geste qui l'ecrit, l'annee du jour `le`

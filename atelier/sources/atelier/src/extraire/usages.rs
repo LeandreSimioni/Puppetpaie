@@ -38,7 +38,7 @@ use fabrique_pdf::mesure;
 use fabrique_pdf::mesure::Mesure;
 use import::releve::PageRelevee;
 use socle::date::Jour;
-use socle::lecture_xlsx;
+use disque::lecture_xlsx;
 use socle::echec::{refus, R};
 use socle::fichiers::NomDeFichier;
 

@@ -181,9 +181,9 @@ fn ecrire(releve: &Releve, sortie: &Path, remplacer: bool) -> R<()> {
     if sortie.exists() && !remplacer {
         return Err(refus!("{} existe deja (`--remplacer` pour l'ecraser) : rien n'est ecrit.", sortie.display()));
     }
-    let tmp = socle::ecriture::provisoire(sortie);
+    let tmp = disque::ecriture::provisoire(sortie);
     std::fs::write(&tmp, releve.octets()).map_err(|e| refus!("{} : {}", tmp.display(), e))?;
-    std::fs::rename(&tmp, sortie).map_err(|e| socle::fichiers::effacer_apres(refus!("{} : {}", sortie.display(), e), &tmp))
+    std::fs::rename(&tmp, sortie).map_err(|e| disque::fichiers::effacer_apres(refus!("{} : {}", sortie.display(), e), &tmp))
 }
 
 // ------------------------------------------------------------------ la transcription du cahier en PDF
@@ -279,9 +279,9 @@ fn transcrire(args: &[&str], remplacer: bool) -> ExitCode {
         }
     };
     for (texte, sortie) in [(u, &sorties[0]), (f, &sorties[1])] {
-        let tmp = socle::ecriture::provisoire(sortie);
+        let tmp = disque::ecriture::provisoire(sortie);
         if let Err(e) = std::fs::write(&tmp, texte).and_then(|_| std::fs::rename(&tmp, sortie)) {
-            eprintln!("{}", socle::fichiers::effacer_apres(refus!("{} : {}", sortie.display(), e), &tmp).en_lignes());
+            eprintln!("{}", disque::fichiers::effacer_apres(refus!("{} : {}", sortie.display(), e), &tmp).en_lignes());
             return ExitCode::FAILURE;
         }
         dire!("-> {}", sortie.display());
@@ -324,7 +324,7 @@ pub(crate) fn nfc(texte: &str) -> String {
 
 /// Une case d'un classeur en texte comme le releve sur PDF le rend : la valeur en texte, blancs ramenes a un, en forme
 /// composee (NFC) ; `None` pour une case vide ou blanche.
-pub(crate) fn propre(c: &Option<socle::lecture_xlsx::Cellule>) -> Option<String> {
+pub(crate) fn propre(c: &Option<disque::lecture_xlsx::Cellule>) -> Option<String> {
     c.as_ref().map(|c| nfc(&blancs_ramenes(&c.en_texte()))).filter(|t| !t.is_empty())
 }
 

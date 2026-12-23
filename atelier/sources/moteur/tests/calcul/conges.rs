@@ -39,8 +39,8 @@ fn le_solde_d_un_cdd_au_mois_valide_avant_son_mois() {
     let cdd = json!({"salarie": "CRAIG", "nature": "cdd", "debut": "2026-03-01", "fin": "2026-03-31", "salaire_mensuel": 4500,
         "quotite_contrat": nombre("151.67"), "metier": "CAT-DIRECTEUR-ADMINISTRATIF-FINANCIER", "motif_recours": "02"});
     reussi(&valider(&c, "2026-03", None, &cdd, "2026-01-20"));
-    let craig = crate::outils::carte_ouverte(&c, "2026-03", "CRAIG", "2026-01-20");
-    assert!(craig["remuneration"].as_array().unwrap().iter().any(|l| l["rubrique"] == "indemnite_compensatrice_conges"), "son indemnite compensatrice : {}", craig);
+    let craig = crate::outils::paie_calculee(&c, "2026-03", "CRAIG", "2026-01-20");
+    assert!(craig["remuneration"].as_array().unwrap().iter().any(|l| l["code"] == "indemnite_compensatrice_conges"), "son indemnite compensatrice : {}", craig);
 }
 
 #[test]

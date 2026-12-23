@@ -119,6 +119,13 @@ pub fn dpae(debut: &Jour) -> Echeance {
     Echeance::du_jour(*debut, Tournure::AvantLe, "Code du travail, art. L. 1221-10 (atelier/reference/sources/code-du-travail/xml/L1221-10.xml)".into())
 }
 
+/// Le premier jour ou part la DPAE d'une embauche du `debut` : « au plus tôt dans les huit jours précédant la date
+/// prévisible de l'embauche » (code du travail, R. 1221-4,
+/// `atelier/reference/sources/code-du-travail/xml/R1221-4.xml`).
+pub fn dpae_au_plus_tot(debut: &Jour) -> R<Jour> {
+    debut.avant(socle::date::Duree::jours(8))
+}
+
 /// L'AVENANT ECRIT d'un accord des parties du jour `accord` : au plus tard tant de jours ouvres apres lui, quand la
 /// couche de la convention `idcc` le dit (3090, art. 7.1 ; 1285, V.3 : « au plus tard 15 jours ouvrés après l'accord
 /// verbal des parties »), pour la nature de contrat que l'article vise (`duree_indeterminee` : le contrat est a duree

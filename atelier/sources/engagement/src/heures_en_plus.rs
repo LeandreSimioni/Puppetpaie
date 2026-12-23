@@ -14,7 +14,10 @@
 
 use droit::fiche::Lue;
 
-use crate::calcul::{BaseDeCotisation, LigneBrut, LigneCotisation};
+pub use ::calcul::heures_en_plus::{DEDUCTION, REDUCTION};
+use ::calcul::entrees::HeuresEnPlus;
+
+use crate::calcul::LigneBrut;
 use crate::conges::{avertir, info, qui};
 use crate::ligne::QuantiteDeLigne;
 use crate::amplitude::JourDeTravail;
@@ -25,9 +28,8 @@ use socle::date::Jour;
 use std::collections::BTreeMap;
 use droit::catalogue::{CodeDeRubrique, RegleDeRubrique, Regles};
 use droit::contexte::Contexte;
-use droit::forme_bareme::{IdDeCotisation, CSG_CRDS_ND, CSG_DED, MUTUELLE, VIEIL_DEPLAF, VIEIL_PLAF};
 use socle::texte::euros;
-use socle::echec::{refus, R};
+use socle::echec::R;
 use socle::mois::Mois;
 use socle::grandeurs::{courte, Heures, Montant, MontantUnitaire, Taux};
 use socle::texte::virgule;
@@ -41,10 +43,6 @@ pub const HEURE_COMPLEMENTAIRE: RegleDeRubrique = RegleDeRubrique::du_moteur("he
 pub const MAJORATION_SUPPLEMENTAIRE: RegleDeRubrique = RegleDeRubrique::du_moteur("majoration_heures_supplementaires");
 pub const AMPLITUDE_DEDUITE: CodeDeRubrique = CodeDeRubrique::du_moteur("majoration_amplitude_deduite");
 
-/// Les lignes du bulletin qui portent la reduction salariale et la deduction patronale.
-pub const REDUCTION: IdDeCotisation = IdDeCotisation::du_moteur("reduction_heures_en_plus");
-pub const DEDUCTION: IdDeCotisation = IdDeCotisation::du_moteur("deduction_heures_supplementaires");
-
 /// LES HEURES SUPPLEMENTAIRES SE DECOMPTENT-ELLES PAR SEMAINE pour la compagnie : quand sa convention ne fixe pas leurs
 /// paliers, la loi les decompte par semaine (C. trav. L3121-29 et L3121-36), et celles qui passent la huitieme d'une
 /// semaine se disent a part (`carte::FaitQuiOuvre::HeuresDecompteesParSemaine`).
@@ -52,21 +50,98 @@ pub fn decomptees_par_semaine(ctx: &Contexte) -> R<bool> {
     Ok(!droit::heures_en_plus::paliers_conventionnels(ctx.entreprise.idcc.dite())?)
 }
 
-
-/// LES LIGNES DES HEURES EN PLUS DU MOIS de la saisie `e` d'un contrat paye au mois de `salaire` pour `quotite` heures
-/// par mois, a temps `partiel` ou non : une ligne par majoration, au taux horaire du contrat majore. INFERENCE, ecrite
+/// LES LIGNES DES HEURES EN PLUS DU MOIS de la saisie `e` d'un contrat paye au mois, aux termes `termes` de ses periodes,
+/// a temps `partiel` ou non : une ligne par majoration, au taux horaire du contrat majore. INFERENCE, ecrite
 /// comme telle : le taux horaire est le salaire mensuel du contrat sur ses heures par mois ; le BOSS (§ 310) y ajoute les
 /// primes qui sont la contrepartie du travail, que la carte ne distingue pas des autres.
-pub(crate) fn lignes(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &droit::natures::AuMois, e: &Carte, mois: Mois, salaire: MontantUnitaire, quotite: Heures, partiel: bool) -> R<(Vec<crate::LignePaie>, Vec<Avis>)> {
+///
+/// UN MOIS QUE LE CONTRAT COUPE en a de deux sortes (`termes`, ses periodes) : celles d'avant le changement
+/// (`Carte::heures_en_plus_avant`, supplementaires ou complementaires selon le contrat d'alors), et celles d'apres, dans
+/// les cases de tout mois. Chacune se paie au taux horaire de sa periode, et cotise avec elle. La carte qui dit des
+/// heures sans dire lesquelles sont d'avant refuse en nommant la case (zero s'y ecrit) ; un contrat qui change deux fois
+/// dans le mois ne dit pas entre lesquels ses heures d'avant tombent : refus.
+pub(crate) fn lignes(
+    ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &droit::natures::AuMois, e: &Carte, mois: Mois,
+    termes: &[crate::periodes::TermesDUnePeriode], partiel: &dyn Fn(&crate::periodes::TermesDUnePeriode) -> bool,
+) -> R<(Vec<(socle::date::Periode, crate::LignePaie)>, Vec<Avis>)> {
     let heures = |x: &Option<Heures>, nom: &str| crate::conges::heures_dites(ctx, e, x, nom);
-    let (sup, a_50, comp) = (
-        heures(&e.heures_supplementaires, "Heures supplémentaires")?,
-        heures(&e.heures_supplementaires_a_50, "Heures supplémentaires à 50 %")?,
-        heures(&e.heures_complementaires, "Heures complémentaires")?,
-    );
-    if sup.est_nul() && comp.est_nul() && a_50.est_nul() {
+    let faites = HeuresFaites {
+        sup: heures(&e.heures_supplementaires, "Heures supplémentaires")?,
+        a_50: heures(&e.heures_supplementaires_a_50, "Heures supplémentaires à 50 %")?,
+        comp: heures(&e.heures_complementaires, "Heures complémentaires")?,
+    };
+    let Some((dernier, d_avant)) = termes.split_last() else { return Ok((Vec::new(), Vec::new())) };
+    // La part des heures du contrat que la periode porte : tout le mois, quand rien ne le coupe.
+    let jours: socle::grandeurs::Jours = termes.iter().map(|t| t.part.jours).sum();
+    let du_contrat = |t: &crate::periodes::TermesDUnePeriode| match d_avant.is_empty() || jours.est_nul() {
+        true => t.quotite,
+        false => t.quotite.prorata(t.part.jours, jours),
+    };
+    let mut out = Vec::new();
+    let mut avis = Vec::new();
+    let mut deja_ce_mois = Heures::ZERO;
+    if d_avant.is_empty() && e.heures_en_plus_avant.iter().chain(&e.heures_en_plus_avant_a_50).any(|h| !h.est_nul()) {
+        return Err(crate::a_finir(format!(
+            "{} : sa carte dit des heures en plus d'avant un changement de contrat, et il ne change pas ce mois-ci. Videz la case « Heures en plus d'avant le changement », et dites-les dans la case du mois.",
+            qui(ctx, e)
+        )));
+    }
+    if let Some(avant) = d_avant.last() {
+        let en_plus = heures(&e.heures_en_plus_avant, "Heures en plus d'avant le changement")?;
+        let a_50 = heures(&e.heures_en_plus_avant_a_50, "Heures en plus d'avant le changement, à 50 %")?;
+        if e.heures_en_plus_avant.is_none() && !(faites.rien() && a_50.est_nul()) {
+            return Err(crate::a_finir(format!(
+                "{} : son contrat change le {}. Dites ses heures faites avant ce jour dans la case « Heures en plus d'avant le changement » (0 s'il n'y en a pas) ; les autres cases sont pour celles d'après.",
+                qui(ctx, e),
+                dernier.periode.debut().jj_mm_aaaa()
+            )));
+        }
+        if !en_plus.est_nul() && d_avant.len() > 1 {
+            return Err(socle::refus!(
+                "{} : son contrat change plus d'une fois ce mois-ci, et ses heures en plus d'avant le {} ne disent pas sous lequel. Rien n'est calculé.",
+                qui(ctx, e),
+                dernier.periode.debut().jj_mm_aaaa()
+            ));
+        }
+        let siennes = if partiel(avant) { HeuresFaites { sup: Heures::ZERO, a_50, comp: en_plus } } else { HeuresFaites { sup: en_plus, a_50, comp: Heures::ZERO } };
+        let (l, a) = d_une_periode(ctx, compagnie, au, e, mois, &siennes, avant, du_contrat(avant), partiel(avant), deja_ce_mois)?;
+        out.extend(l.into_iter().map(|l| (avant.periode, l)));
+        avis.extend(a);
+        deja_ce_mois += siennes.sup;
+    }
+    let (l, a) = d_une_periode(ctx, compagnie, au, e, mois, &faites, dernier, du_contrat(dernier), partiel(dernier), deja_ce_mois)?;
+    out.extend(l.into_iter().map(|l| (dernier.periode, l)));
+    avis.extend(a);
+    Ok((out, avis))
+}
+
+/// Les heures en plus qu'une carte dit d'une periode : les supplementaires, celles d'entre elles a 50 %, les
+/// complementaires.
+struct HeuresFaites {
+    sup: Heures,
+    a_50: Heures,
+    comp: Heures,
+}
+
+impl HeuresFaites {
+    fn rien(&self) -> bool {
+        self.sup.est_nul() && self.a_50.est_nul() && self.comp.est_nul()
+    }
+}
+
+/// Les lignes des heures en plus `faites` d'une periode, aux termes `t` de son contrat, a temps `partiel` ou non :
+/// `du_contrat`, les heures de son contrat sur la periode (les paliers des complementaires s'y comptent) ; `deja_ce_mois`,
+/// les supplementaires des periodes d'avant dans le mois.
+#[allow(clippy::too_many_arguments)]
+fn d_une_periode(
+    ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &droit::natures::AuMois, e: &Carte, mois: Mois, faites: &HeuresFaites,
+    t: &crate::periodes::TermesDUnePeriode, du_contrat: Heures, partiel: bool, deja_ce_mois: Heures,
+) -> R<(Vec<crate::LignePaie>, Vec<Avis>)> {
+    if faites.rien() {
         return Ok((Vec::new(), Vec::new()));
     }
+    let HeuresFaites { sup, a_50, comp } = *faites;
+    let (salaire, quotite) = (t.salaire, t.quotite);
     if partiel && !(sup.est_nul() && a_50.est_nul()) {
         return Err(socle::refus!(
             "{} : son contrat est à temps partiel ({} h par mois) ; les heures au-delà de son contrat sont des heures \
@@ -87,7 +162,7 @@ pub(crate) fn lignes(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLa
     };
     let idcc = ctx.entreprise.idcc.dite();
     let (rubrique, reparties) = if partiel {
-        (HEURE_COMPLEMENTAIRE, droit::heures_en_plus::complementaires(idcc, comp, quotite)?)
+        (HEURE_COMPLEMENTAIRE, droit::heures_en_plus::complementaires(idcc, comp, du_contrat)?)
     } else {
         let salarie = crate::conges::salarie_de(e)?;
         let deja = if droit::heures_en_plus::paliers_conventionnels(idcc)? || droit::clauses::releve(idcc)?.is_some_and(|c| c.heures_supplementaires.is_some()) {
@@ -101,7 +176,7 @@ pub(crate) fn lignes(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLa
         } else {
             Heures::ZERO
         };
-        (HEURE_SUPPLEMENTAIRE, droit::heures_en_plus::supplementaires(idcc, sup, a_50, deja)?)
+        (HEURE_SUPPLEMENTAIRE, droit::heures_en_plus::supplementaires(idcc, sup, a_50, deja + deja_ce_mois)?)
     };
     let mut out = Vec::new();
     for p in &reparties.paliers {
@@ -421,41 +496,10 @@ fn complementaires_payees(lb: &[LigneBrut], regles: &Regles) -> R<Heures> {
     payees(&HEURE_COMPLEMENTAIRE, regles, lb.iter().map(|l| (&l.code, l.paiement.quantite())))
 }
 
-/// Ce que les heures en plus d'une paie font apres ses cotisations.
-pub(crate) struct Suites {
-    pub lignes: Vec<LigneCotisation>,
-    pub reduction: Montant,
-    pub deduction: Montant,
-    pub remuneration: Montant,
-    pub heures: Heures,
-    pub exonere: Montant,
-    pub avis: Vec<String>,
-}
-
-/// LES SUITES DES HEURES EN PLUS d'une paie de `brut`, ses lignes de remuneration `lb` et ses cotisations `lignes` (la
-/// reduction generale comprise), `tot_pat` ses cotisations patronales, `abattue_csg` la part de son brut que l'abattement
-/// de la CSG abat ; `None` sans heure en plus.
-/// - LA REDUCTION DE COTISATIONS SALARIALES (L241-17, II ; D241-21 ; BOSS § 350-370) : la remuneration des heures,
-///   majorations comprises, fois le taux moyen des cotisations salariales d'assurance vieillesse (la famille RETRAITE du
-///   bulletin : vieillesse, Agirc-Arrco, CET ; pas l'Apec) sur le brut, dans la limite de 11,31 % ; imputee sur la
-///   vieillesse salariale de base (L241-3) et dans sa limite (L241-17, II ; BOSS § 450-480). Un apprenti (`apprenti`), que
-///   son contrat exonere deja sous un plafond, n'en a que pour la part de ces heures qui le depasse (BOSS, exoneration
-///   contrat d'apprentissage, § 140), et sa CSG de meme.
-/// - LA DEDUCTION PATRONALE (L241-18 et L241-18-1 ; D241-24) : par heure supplementaire (pas complementaire, BOSS § 570),
-///   1,50 EUR sous vingt salaries, 0,50 EUR a partir de vingt (l'effectif de L130-1), dans la limite des cotisations
-///   patronales du salarie.
-/// - L'EXONERATION D'IMPOT (CGI 81 quater) : le montant net des heures sort de la remuneration nette fiscale et se declare
-///   a part (fiche net-entreprises 2066, S21.G00.58.003 = 01). La limite annuelle de 7 500 EUR se compte sur ce net,
-///   dans l'annee civile, chez l'employeur (`deja`) : le cas d'exemple 1c de la fiche 2066
-///   (`atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2066-heures-supplementaires-exonerees-20251021.txt`)
-///   ecrit « le plafond annuel d'exoneration de 8 037 euros brut est atteint » et « 100 euros brut (soit 93.32 euros
-///   net) » : les 7 500 EUR de l'article 81 quater sont un net. Le net est la remuneration des heures moins la CSG
-///   deductible qui la frappe (l'exemple 1a de la fiche : 400 EUR, 373,28 EUR, soit 400 moins 6,8 % de 98,25 %) ;
-///   INFERENCE, ecrite comme telle, ce qu'on en retire de plus : ce que ses autres cotisations salariales, a leur taux
-///   moyen sur le brut, laissent apres la reduction (la fiche n'en montre aucune).
-pub(crate) fn apres_les_cotisations(
-    ctx: &Contexte, bar: &droit::forme_bareme::Pile, lb: &[LigneBrut], lignes: &[LigneCotisation], brut: Montant, abattue_csg: Montant, apprenti: Option<&droit::contrat_d_apprentissage::Exoneration>, tot_pat: Montant, deja: impl FnOnce() -> R<Montant>,
-) -> R<Option<Suites>> {
+/// LES HEURES EN PLUS QUE PAIENT LES LIGNES `lb` d'une paie de `brut`, telles que son calcul les prend
+/// (`calcul::heures_en_plus::apres_les_cotisations`) ; `deja` : ce que l'annee a exonere d'impot avant ce mois. `None` :
+/// elles n'en paient pas.
+pub(crate) fn de_la_paie(ctx: &Contexte, lb: &[LigneBrut], brut: Montant, deja: impl FnOnce() -> R<Montant>) -> R<Option<HeuresEnPlus>> {
     let regles = ctx.lu.regles()?;
     let mut remuneration = Montant::ZERO;
     for l in lb {
@@ -468,92 +512,7 @@ pub(crate) fn apres_les_cotisations(
         return Ok(None);
     }
     let supplementaires = supplementaires_payees(lb, &regles)?;
-    let heures = supplementaires + complementaires_payees(lb, &regles)?;
-    let sal = |f: &dyn Fn(&LigneCotisation) -> bool| lignes.iter().filter(|l| f(l)).fold(Montant::ZERO, |a, l| a + l.montant_sal);
-    let mut avis = Vec::new();
-
-    // La reduction salariale.
-    let vieillesse = sal(&|l| l.famille == droit::forme_bareme::FAMILLE_RETRAITE);
-    // Le brut n'est pas nul (plus haut).
-    let moyen = vieillesse.rapport(brut).ok_or_else(|| refus("le brut d'une paie aux heures en plus est nul"))?.en_taux();
-    let taux = moyen.min(droit::heures_en_plus::taux_maximum_de_reduction()?).a_deux_decimales();
-    let de_base = sal(&|l| l.est(&VIEIL_PLAF) || l.est(&VIEIL_DEPLAF));
-    let (cotisee, de_base) = match apprenti {
-        Some(e) => (e.au_dela(remuneration, brut).au_centime(), e.au_dela(de_base, brut).au_centime()),
-        None => (remuneration, de_base),
-    };
-    let reduction = cotisee.fois_taux(taux).au_centime().min(de_base).max(Montant::ZERO);
-    let genre = if supplementaires.est_nul() { "complémentaires" } else { "supplémentaires" };
-    let mut out = Vec::new();
-    let de_la_reduction = LigneCotisation {
-        id: REDUCTION,
-        famille: droit::forme_bareme::FAMILLE_ALLEGEMENTS,
-        libelle: format!("Réduction de cotisations salariales sur heures {}", genre),
-        base: BaseDeCotisation::Montant(cotisee),
-        taux_pat: None,
-        montant_pat: Montant::ZERO,
-        taux_sal: Some(socle::grandeurs::courte(taux)),
-        montant_sal: -reduction,
-        masquer_base_et_taux: false,
-    };
-    if !cotisee.est_nul() {
-        out.push(de_la_reduction);
-    }
-
-    // La deduction patronale, des heures supplementaires seules.
-    let mut deduction = Montant::ZERO;
-    if !supplementaires.est_nul() {
-        let annee = ctx.lue_au.annee();
-        let au_moins_20 = ctx.effectif()?.atteint(socle::grandeurs::Effectif::personnes(20), annee);
-        let par_heure = droit::heures_en_plus::deduction_par_heure(au_moins_20)?;
-        deduction = (supplementaires * par_heure).au_centime().min(tot_pat.max(Montant::ZERO));
-        if !deduction.est_nul() {
-            out.push(LigneCotisation {
-                id: DEDUCTION,
-                famille: droit::forme_bareme::FAMILLE_ALLEGEMENTS,
-                libelle: "Déduction patronale sur heures supplémentaires".into(),
-                // Sa base compte des heures : la liste des bases en heures le dit (`calcul::BASES_EN_HEURES`).
-                base: BaseDeCotisation::Heures(supplementaires),
-                taux_pat: None,
-                montant_pat: -deduction,
-                taux_sal: None,
-                montant_sal: Montant::ZERO,
-                masquer_base_et_taux: true,
-            });
-        }
-    }
-
-    // L'exoneration d'impot : le net des heures.
-    // La CSG deductible que la paie retient (une paie sans CSG n'en deduit rien) ; sa ligne porte son taux. Les heures y
-    // entrent pour leur part de l'assiette de la paie (`Pile::assiette_csg`, dont l'abattement abat `abattue_csg`).
-    let taux_csg = lignes
-        .iter()
-        .filter(|l| l.est(&CSG_DED))
-        .take(1)
-        .map(|l| l.taux_sal.ok_or_else(|| refus("la ligne de CSG déductible n'a pas de taux salarial")))
-        .sum::<R<Taux>>()?;
-    let assiette_csg = match apprenti {
-        Some(e) if e.csg_due(brut) => bar.assiette_csg(e.au_dela(remuneration, brut), e.au_dela(brut, brut), abattue_csg),
-        Some(_) => Montant::ZERO,
-        None => bar.assiette_csg(remuneration, brut, abattue_csg),
-    };
-    let csg_deductible = assiette_csg.fois_taux(taux_csg).au_centime();
-    let autres = sal(&|l| !(l.est(&CSG_DED) || l.est(&CSG_CRDS_ND) || l.est(&MUTUELLE)));
-    let leurs_cotisations = autres.prorata(remuneration, brut).au_centime();
-    let net = (remuneration - csg_deductible - (leurs_cotisations - reduction).max(Montant::ZERO)).max(Montant::ZERO);
-    let deja = deja()?;
-    let limite = droit::heures_en_plus::limite_de_l_exoneration()?;
-    let reste = (limite - deja).max(Montant::ZERO);
-    let exonere = net.min(reste);
-    if exonere < net {
-        avis.push(format!(
-            "Heures en plus : {} nets exonérés d'impôt cette année avant ce mois ; la limite de {} (CGI 81 quater) laisse {} \
-             exonérés ce mois, le reste ({}) est imposable.",
-            euros(deja),
-            euros(limite),
-            euros(exonere),
-            euros(net - exonere)
-        ));
-    }
-    Ok(Some(Suites { lignes: out, reduction, deduction, remuneration, heures, exonere, avis }))
+    // Le seuil ne sert qu'a la deduction patronale, des heures supplementaires seules.
+    let au_moins_vingt = !supplementaires.est_nul() && ctx.effectif()?.atteint(socle::grandeurs::Effectif::personnes(20), ctx.lue_au.annee());
+    Ok(Some(HeuresEnPlus { remuneration, heures: supplementaires + complementaires_payees(lb, &regles)?, supplementaires, au_moins_vingt, deja: deja()? }))
 }

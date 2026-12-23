@@ -153,6 +153,10 @@ pub struct Engagement {
     /// (`conges::lignes_du_mois`, `calcul::plafond_de_l_engagement`) ; `None` : un engagement dont le moteur ne deduit
     /// pas le mois (au cachet, relu d'une paie ecrite, importe), dont le plafond ne se calcule pas.
     pub sans_remuneration: Option<droit::plafond::JoursSansRemuneration>,
+    /// LES LIGNES D'UN MOIS DECOUPE QUI ONT LEUR PERIODE (`conges::LignesDUnMois::des_periodes`) : les absences, les conges,
+    /// les heures en plus, au salaire de la periode elementaire ou elles tombent. Le calcul les pose dans la sienne
+    /// (`periodes::engagements_des_periodes`), et la paie les porte alors parmi `lignes`. Vide : un mois d'un seul tenant.
+    pub lignes_des_periodes: Vec<(Periode, LignePaie)>,
     /// Le metier que la carte du mois choisit, lu tel que l'engagement l'a choisi (`saisie::Carte::metier_lu`) ; `None` :
     /// la carte n'en choisit pas, ou l'engagement est relu d'une paie ecrite ou importe. La fiche de sa paie le porte
     /// (`calcul::fiche_de_l_engagement`).
@@ -598,6 +602,7 @@ impl Engagement {
             avant: v.avant.clone(),
             periode: None,
             sans_remuneration: None,
+            lignes_des_periodes: Vec::new(),
             metier: None,
             niveau: None,
             ecrit: ContratEcrit {
@@ -801,8 +806,13 @@ impl Engagement {
     pub fn periode_payee(&self) -> R<Periode> {
         match self.periode {
             Some(p) => Ok(p),
-            None => contrat_dans_le_mois(&self.contrat(), self.mois, &self.nom),
+            None => self.contrat_du_mois(),
         }
+    }
+
+    /// Le contrat borne au mois : la periode de paie entiere, que sa paie soit decoupee ou non (`periode_payee`).
+    pub fn contrat_du_mois(&self) -> R<Periode> {
+        contrat_dans_le_mois(&self.contrat(), self.mois, &self.nom)
     }
 
     /// Le jour du versement de ce que l'engagement paie (S21.G00.50.001, la « date de paiement » du bulletin) : celui que
@@ -981,6 +991,7 @@ impl Engagement {
             avant: None,
             periode: None,
             sans_remuneration: None,
+            lignes_des_periodes: Vec::new(),
             metier: None,
             niveau: None,
             // `canon` ne l'ecrit que dit : absent, rien n'etait dit.
@@ -1028,7 +1039,7 @@ impl Avis {
 struct AvisEcrit {
     texte: String,
     info: bool,
-    convention: Option<socle::garde_reseau::Url>,
+    convention: Option<socle::adresse::Url>,
     liens: Option<Vec<droit::source::TexteALire>>,
 }
 
@@ -1047,7 +1058,7 @@ impl TryFrom<AvisEcrit> for Avis {
                 // s'ecrivait, la phrase entiere : le meme texte qu'avant, rien de perdu.
                 let ancienne = || {
                     let (phrase, adresse) = texte.rsplit_once(AVANT)?;
-                    let adresse = socle::garde_reseau::Url::lire(adresse.strip_suffix('.')?).ok()?;
+                    let adresse = socle::adresse::Url::lire(adresse.strip_suffix('.')?).ok()?;
                     Some((format!("{} vérifiez-le sur le texte de la convention.", phrase), adresse))
                 };
                 Ok(match ancienne() {
@@ -1308,10 +1319,9 @@ impl Termes {
 }
 
 /// Ce que `conges::lignes_du_mois` rend pour un engagement paye
-/// au mois : les lignes de paie du mois, ce qu'il y a a en dire, ses jours travailles (`None` : la saisie les dit), et
-/// les jours qui reduisent son plafond (`Engagement::sans_remuneration` ; `None` : le mois n'est pas deduit).
+/// au mois.
 pub type LignesPermanent<'a> =
-    &'a dyn Fn(&Contexte, &VariablesDeLaCompagnie, &saisie::Carte, Mois) -> R<(Vec<LignePaie>, Vec<Avis>, Option<Jours>, Option<droit::plafond::JoursSansRemuneration>)>;
+    &'a dyn Fn(&Contexte, &VariablesDeLaCompagnie, &saisie::Carte, Mois) -> R<conges::LignesDUnMois>;
 
 /// L'EMPLOI QUE LA CARTE `carte` FAIT DECLARER (`EmploiEngagement`), tel que l'engagement le porte et que sa fiche le lit
 /// (`emplois::emploi_de`) : ce que la carte ecrit a la main, puis le metier de la carte resolu (`emplois::resoudre` : six
@@ -1540,20 +1550,20 @@ pub(crate) fn engagements(
                 // Un stagiaire n'a ni complementaire sante ni prevoyance de la compagnie (`bareme::bareme_du_stage`).
                 if nat.stage() {
                     return Err(socle::refus!(
-                        "{} : pour payer un stage qui commence le {}, cocher « La compagnie emploie aussi des salariés au mois » dans Configuration › Employeur (bloc « Vos salariés »). Un stagiaire n'a besoin d'aucun contrat de santé ni de prévoyance.",
+                        concat!("{} : pour payer un stage qui commence le {}, cocher « La compagnie emploie aussi des salariés au mois » dans ", droit::page!(Employeur), " (bloc « Vos salariés »). Un stagiaire n'a besoin d'aucun contrat de santé ni de prévoyance."),
                         qui,
                         debut.jj_mm_aaaa()
                     ));
                 }
                 return Err(socle::refus!(
-                    "{} : cet engagement est un contrat payé au mois ({}) qui commence le {}, et la compagnie ne dit pas \
+                    concat!("{} : cet engagement est un contrat payé au mois ({}) qui commence le {}, et la compagnie ne dit pas \
                      qu'elle emploie des salariés au mois ce jour-là.\n\
                      \x20 À faire, dans cet ordre : cocher « La compagnie emploie aussi des salariés au mois » dans \
-                     Configuration › Employeur (bloc « Vos salariés »), puis remplir ce que la case ouvre : la \
+                     ", droit::page!(Employeur), " (bloc « Vos salariés »), puis remplir ce que la case ouvre : la \
                      complémentaire santé de chaque permanent (obligatoire, art. L911-7, le logiciel ne paie pas sans \
                      elle) et, pour un non-cadre de moins d'un an dans l'entreprise, son entrée dans la branche.\n\
                      \x20 Si ce n'était pas voulu : la nature se change sur la carte ; un intermittent au cachet est \
-                     un « CDDU ».",
+                     un « CDDU »."),
                     qui,
                     nat.libelle,
                     debut.jj_mm_aaaa()
@@ -1582,6 +1592,7 @@ pub(crate) fn engagements(
         // Les jours travailles d'un contrat paye au mois : ceux que le moteur tire du mois (`conges::lignes_du_mois`).
         let mut jours_du_mois: Option<Jours> = None;
         let mut sans_remuneration = None;
+        let mut lignes_des_periodes = Vec::new();
         let mut kilometres_a_dire = None;
         let lignes = if let LectureDesCartes::Relecture(ecrites) = lecture {
             // UNE PAIE ECRITE SE RELIT TELLE QU'ELLE A ETE CALCULEE : ses lignes sont celles qu'elle a ecrites, abonnement,
@@ -1597,11 +1608,12 @@ pub(crate) fn engagements(
             Some(lues).filter(|_| nat.mensuelle() || carte.lignes.is_some())
         } else {
             let lignes = if nat.mensuelle() {
-                let (lignes, avis, jours_travailles, sans) = lignes_permanent(ctx, compagnie, carte, mois_dit)?;
-                dits.push(avis);
-                jours_du_mois = jours_travailles;
-                sans_remuneration = sans;
-                Some(lignes)
+                let m = lignes_permanent(ctx, compagnie, carte, mois_dit)?;
+                dits.push(m.avis);
+                jours_du_mois = Some(m.jours_travailles);
+                sans_remuneration = Some(m.sans_remuneration);
+                lignes_des_periodes = m.des_periodes;
+                Some(m.lignes)
             } else {
                 dits.push(Vec::new());
                 match &carte.lignes {
@@ -1683,6 +1695,7 @@ pub(crate) fn engagements(
         };
         let mut eng = Engagement::nouveau(ctx.lu.catalogues()?, &assemble, &qui, versement)?;
         eng.sans_remuneration = sans_remuneration;
+        eng.lignes_des_periodes = lignes_des_periodes;
         eng.kilometres_a_dire = kilometres_a_dire;
         eng.sans_spectacle = match valide {
             carte::CarteLue::CdduSansSpectacle(preuve) => Some(preuve),
@@ -2060,6 +2073,26 @@ static FRAIS_LIMITES: [Limites; 5] = [
         regle_a_dire: Some(INSTALLATION_EN_MOBILITE),
     },
 ];
+
+/// LA REMUNERATION DONT CETTE RUBRIQUE EST UNE PART : un frais que sa limite coupe en deux (un repas, sa part au-dela)
+/// et sa part n'en font qu'une, nommee par la part ; tout le reste est la sienne. Baisser la limite ou changer de case ne
+/// change que le partage, pas ce qui est paye (`etats::remuneration_baissee`).
+pub(crate) fn remuneration_ensemble(regle: &RegleDeRubrique) -> RegleDeRubrique {
+    let part = match FRAIS_LIMITES.iter().find(|x| x.rubrique == *regle) {
+        Some(x) => x.au_dela.clone(),
+        None if *regle == JOURNEE_A_L_ETRANGER => JOURNEE_A_L_ETRANGER_AU_DELA,
+        None if *regle == FORFAIT_MOBILITES => FORFAIT_MOBILITES_AU_DELA,
+        None if *regle == ABONNEMENT_TRANSPORT => ABONNEMENT_TRANSPORT_AU_DELA,
+        None => return regle.clone(),
+    };
+    droit::catalogue::Regles::d_avant_les_copies().de(&part)
+}
+
+/// Cette rubrique est-elle la part d'un frais au-dela de sa limite (`remuneration_ensemble`) ?
+pub(crate) fn est_une_part_au_dela(regle: &RegleDeRubrique) -> bool {
+    let code = regle.code();
+    FRAIS_LIMITES.iter().any(|x| x.au_dela == *code) || [JOURNEE_A_L_ETRANGER_AU_DELA, FORFAIT_MOBILITES_AU_DELA, ABONNEMENT_TRANSPORT_AU_DELA].contains(code)
+}
 
 /// Une limite d'exoneration (`FRAIS_LIMITES`, la journee a l'etranger) est-elle attachee a cette rubrique ? Ses lignes se
 /// saisissent sur la carte d'un contrat paye au mois, aux memes limites que celles de tout salarie (le reste de sa paie
@@ -2542,7 +2575,7 @@ enum TexteDesFrais {
 impl TexteDesFrais {
     /// Le lien vers lui : son libelle et sa page.
     fn a_lire(self) -> droit::source::TexteALire {
-        use socle::garde_reseau::Url;
+        use socle::adresse::Url;
         const ARRETE_2025: Url = Url::du_moteur("https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte");
         const ARRETE_2006: Url = Url::du_moteur("https://www.legifrance.gouv.fr/eli/arrete/2006/7/3/BUDB0620004A/jo/texte");
         const BOSS: Url = Url::du_moteur("https://boss.gouv.fr/portail/accueil/autres-elements-de-remuneration/frais-professionnels.html");
@@ -3905,9 +3938,9 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
                 None => metier.to_string(),
             };
             let msg = format!(
-                "{} {}, {} : sa carte, ecrite quand une case disait le cadre, le dit non cadre, alors que ce metier est \
+                concat!("{} {}, {} : sa carte, ecrite quand une case disait le cadre, le dit non cadre, alors que ce metier est \
                  habituellement cadre. Si c'est voulu, rien a faire ; sinon, choisir un autre metier, ou en creer un dans \
-                 Configuration › Métiers -- la retraite complementaire en depend.",
+                 ", droit::page!(Metiers), " -- la retraite complementaire en depend."),
                 texte(&p.salarie.nom).ok_or_else(|| socle::fichiers::absent("nom"))?,
                 texte(&p.salarie.prenom_affichage).or_else(|| texte(&p.salarie.prenom)).ok_or_else(|| socle::fichiers::absent("prenom"))?,
                 libelle
@@ -4015,7 +4048,7 @@ pub fn engagements_de_la_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
 /// Le refus que donne la lecture de la saisie `data` quand elle est encore incomplete (`saisie_incomplete`), lignes
 /// d'un permanent mises a part ; `None` si elle se lit, ou si elle refuse pour une autre raison.
 pub fn refus_de_saisie_incomplete(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois) -> Option<Echec> {
-    let vide: LignesPermanent = &|_, _, _, _| Ok((Vec::new(), Vec::new(), None, None));
+    let vide: LignesPermanent = &|_, _, _, _| Ok(conges::LignesDUnMois::vide());
     match engagements(ctx, compagnie, data, &etats::CommeLeurValidation::aucun(), vide, LectureDesCartes::Saisie) {
         Err(m) if saisie_incomplete(&m) => Some(m),
         _ => None,

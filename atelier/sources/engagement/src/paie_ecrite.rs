@@ -258,11 +258,6 @@ pub(crate) fn lignes_relues<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Ve
     <Vec<LigneCotisation<socle::forme::Nombre>> as Deserialize>::deserialize(d).map(|l| l.into_iter().map(LigneCotisation::relue).collect())
 }
 
-/// La base d'une ligne de cotisation, ecrite sans son unite (`BaseDeCotisation::en_nombre`).
-pub(crate) fn base_en_nombre<B: Copy + Into<BaseDeCotisation>, S: serde::Serializer>(b: &B, s: S) -> Result<S::Ok, S::Error> {
-    s.serialize_str(&(*b).into().en_nombre())
-}
-
 /// UN ENGAGEMENT SOUS SA FORME CANONIQUE (`Engagement::canon`) : ses champs dans l'ordre ou ils s'ecrivent, les nombres
 /// en texte normalise, puis ce qui s'en deduit (sa periode, sa quotite, ses mois).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

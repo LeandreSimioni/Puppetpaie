@@ -83,7 +83,7 @@ pub fn ecrire(ctx: &Contexte, p: &Paie, date: Jour, sortie: &Path) -> R<[PathBuf
     let maintien = engagement::portabilite::de(ctx, p, numero, &fin)?;
     // LE MODELE DU CERTIFICAT : celui de la compagnie (ses `gabarits/`, une copie qu'elle a pu modifier) ou celui livre.
     // Quand un maintien est du, un modele qui ne cite pas sa mention la tairait sans le dire : il se refuse.
-    let chemin_cert = socle::fichiers::modele_de(&const { socle::fichiers::NomDeFichier::du_moteur("certificat-travail.modele") }, Some(&ent.gabarits), &poste);
+    let chemin_cert = disque::fichiers::modele_de(&const { socle::fichiers::NomDeFichier::du_moteur("certificat-travail.modele") }, Some(&ent.gabarits), &poste);
     let lu_cert = ModeleLu::du_fichier(&chemin_cert)?;
     if maintien.is_some() && !lu_cert.cite(Marqueur::CertificatPortabilite) {
         return Err(erreur(
@@ -105,10 +105,10 @@ fait). Rien n'est écrit.",
     valeurs_cert.insert(Marqueur::CertificatPortabilite, dite);
     valeurs.insert(Marqueur::SoldeInventaire, inventaire(p));
     valeurs.insert(Marqueur::SoldeNet, chiffres_en_euros(p.net_a_payer));
-    let lu_recu = ModeleLu::du_fichier(&socle::fichiers::modele_de(&const { socle::fichiers::NomDeFichier::du_moteur("recu-solde-de-tout-compte.modele") }, Some(&ent.gabarits), &poste))?;
+    let lu_recu = ModeleLu::du_fichier(&disque::fichiers::modele_de(&const { socle::fichiers::NomDeFichier::du_moteur("recu-solde-de-tout-compte.modele") }, Some(&ent.gabarits), &poste))?;
     ecrire_papier(&lu_cert, valeurs_cert, &certificat, &ent, true)?;
     if let Err(e) = ecrire_papier(&lu_recu, valeurs, &recu, &ent, false) {
-        return Err(socle::fichiers::effacer_apres(e, &certificat));
+        return Err(disque::fichiers::effacer_apres(e, &certificat));
     }
     Ok([certificat, recu])
 }
@@ -127,7 +127,7 @@ pub fn ecrire_l_attestation_de_stage(ctx: &Contexte, p: &Paie, total: &engagemen
     let mut valeurs = marqueurs_communs(&date, p, numero, fin, &ent)?;
     valeurs.insert(Marqueur::StageHeures, socle::texte::virgule(socle::grandeurs::courte(total.heures)));
     valeurs.insert(Marqueur::StageGratification, chiffres_en_euros(total.gratification));
-    let modele = socle::fichiers::modele_de(&const { socle::fichiers::NomDeFichier::du_moteur("attestation-stage.modele") }, Some(&ent.gabarits), &ctx.gabarits());
+    let modele = disque::fichiers::modele_de(&const { socle::fichiers::NomDeFichier::du_moteur("attestation-stage.modele") }, Some(&ent.gabarits), &ctx.gabarits());
     let sorte = crate::PieceDuMois::AttestationDeStage;
     let chemin = sorte.dossier().sous(sortie).join(format!("{}{}_{}.pdf", sorte.sorte().prefixe(), p.salarie.id, fin.aaaammjj()));
     ecrire_papier(&ModeleLu::du_fichier(&modele)?, valeurs, &chemin, &ent, true)?;

@@ -73,7 +73,7 @@ fn lancer(binaire: &str, args: &[&str], env: &[(&str, &str)]) -> Sortie {
     let m = monde();
     let p = Command::new(binaire)
         .env_clear()
-        .env(socle::garde_reseau::VARIABLE, "1") // le garde-fou reseau des essais : rien ne sort de la machine
+        .env(disque::garde_reseau::VARIABLE, "1") // le garde-fou reseau des essais : rien ne sort de la machine
         .env("PATH", std::env::var("PATH").unwrap_or_default())
         .env("HOME", m)
         .env("PUPPETPAIE_CLE", m.join("cle"))

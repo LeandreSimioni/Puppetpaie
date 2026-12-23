@@ -57,12 +57,12 @@ const MODELE_REFUSE: Refus = Refus { classe: Classe::Refuse, corriger: "le modè
 const BASE_CHANGEE: &str = "Le modèle de base a changé depuis la copie : ouvrir ce modèle pour voir quels paragraphes.";
 
 /// Ou se voit la liste des modeles : la lecture qui rend l'ecran de sa place, sous « Avance ».
-const RENDU: Ecran = Ecran::RenduAvance(Place::ModelesContrat);
+const RENDU: Ecran = Ecran::RenduAvance(Place::Configuration(droit::page::PageDeLaConfiguration::ModelesContrat));
 /// Ou se voit l'editeur d'un modele : une lecture qui nourrit l'ecran de sa place (un geste de la liste l'ouvre) ; la place est
 /// deja sous « Avance », ses gestes se voient sur elle.
-const PIECE: Ecran = Ecran::Piece(Place::ModelesContrat);
+const PIECE: Ecran = Ecran::Piece(Place::Configuration(droit::page::PageDeLaConfiguration::ModelesContrat));
 /// Ou se voient ses gestes : les deux lectures les rendent (`GesteDuModele`).
-const GESTE: Ecran = Ecran::Geste(Place::ModelesContrat);
+const GESTE: Ecran = Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::ModelesContrat));
 
 /// Une fiche de ce module.
 const fn fiche(route: Route, geste: &'static str, charge: &'static ChargeDuType, exemple: &'static str, rend: &'static str, refus: &'static [Refus], acte: Acte, ecran: Ecran) -> Fiche {
@@ -271,7 +271,7 @@ fn disque(chemin: &Path, e: std::io::Error) -> Echec {
 }
 
 fn lire_texte(chemin: &Path) -> R<String> {
-    socle::fichiers::texte(chemin).map_err(|e| disque(chemin, e))
+    disque::fichiers::texte(chemin).map_err(|e| disque(chemin, e))
 }
 
 /// Les modeles de la compagnie ; aucun fichier : elle n'en a fait aucun.
@@ -280,7 +280,7 @@ fn lus(ctx: &Contexte) -> R<ModelesDeContrat> {
     if !chemin.is_file() {
         return Ok(ModelesDeContrat::default());
     }
-    socle::forme::lire_fichier(&chemin, "les modèles de contrat de la compagnie").map_err(|m| m.reclasser(Classe::Illisible))
+    disque::forme::lire_fichier(&chemin, "les modèles de contrat de la compagnie").map_err(|m| m.reclasser(Classe::Illisible))
 }
 
 fn ecrire(ctx: &Contexte, m: &ModelesDeContrat) -> R<()> {
@@ -302,7 +302,7 @@ fn texte_de_base(nat: &Nature, partie: Partie) -> R<String> {
         Partie::Avenant => nat.modele_avenant(),
     };
     let nom = nom.ok_or_else(|| refus(format!("La nature {} n'a pas de contrat écrit.", nat.libelle)))?;
-    lire_texte(&socle::fichiers::dossier_du_code().join("modeles").join(nom))
+    lire_texte(&disque::fichiers::dossier_du_code().join("modeles").join(nom))
 }
 
 /// Un nom en tete de ligne : sa premiere lettre en capitale, le reste tel quel (« Contrat de travail à durée
@@ -854,7 +854,7 @@ fn sans_case(route: Route, sur: SurLeModele, libelle: Affiche) -> GesteDuModele 
 /// Un rang de l'ecran des modeles : son groupe, son titre, ce qu'il dit, sa pastille (aucune : une clause, qui n'a pas
 /// d'etat) et ses gestes.
 fn rang(bloc: Option<String>, titre: String, dit: Vec<String>, pastille: Option<Pastille>, gestes: Vec<GesteDuModele>) -> RangDeLEcran<SurLeModele, ValeursDuModele, ChoixDuModele> {
-    RangDeLEcran { bloc, titre, dit, pastille, etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None }
+    RangDeLEcran { bloc, titre, dit, pastille, etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None }
 }
 
 /// Ce que rendent `modeles-contrat`, `modele-contrat` et chaque geste qui change un modele : l'ecran a poser.

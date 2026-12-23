@@ -2,13 +2,17 @@
 //! le meme fichier, pris tel quel dans le moteur a sa compilation (`include_str!`) : il n'y a qu'un texte, et le
 //! logiciel montre celui que le site publie, sans en ecrire une phrase. Toute installation (l'installeur, l'archive
 //! portable, Linux, la demo) passe par l'accueil : tant que l'installation ne les a pas acceptees, `compagnies` ne rend
-//! qu'elles, entieres, et le geste « J'accepte » (`conditions-accepter`) ; `logiciel-ou` ne rend rien.
+//! qu'elles, entieres, et le geste « J'accepte » (`conditions-accepter`) ; `logiciel-ou` ne rend rien. Acceptees, elles se
+//! relisent dans leur boite, au pied de l'accueil (`conditions-lire`).
 //!
-//! L'ACCEPTATION s'ecrit dans l'installation, a cote de `logiciel/` (`.conditions.json` : la version acceptee et le
-//! jour), ou la mise a jour ne touche pas. La version est l'empreinte du texte lu (ses mots, pas la mise en page du
-//! fichier) : des conditions qui changent ont une autre version, et se redemandent a l'ouverture suivante de l'accueil.
-//! Un fichier qui ne se lit pas n'est pas une acceptation : les conditions se redemandent, et l'echec se note.
+//! L'ACCEPTATION s'ecrit dans l'installation, a cote de `logiciel/` (`.conditions.json` : la version acceptee, celle de
+//! chacune de ses parties, et le jour), ou la mise a jour ne touche pas. Elle se demande UNE FOIS (Leandre, 23/12/2026 :
+//! « enlèves cette acceptation des conditions à chaque mise à jour ») : des conditions qui changent ne ferment plus
+//! l'accueil, qui dit qu'elles ont change et montre les seules parties changees (`nouveautes`). Une version est
+//! l'empreinte du texte lu (ses mots, pas la mise en page du fichier). Un fichier qui ne se lit pas n'est pas une
+//! acceptation : les conditions se redemandent, et l'echec se note.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -16,9 +20,9 @@ use sha2::{Digest, Sha256};
 
 use socle::date::Jour;
 use socle::echec::{erreur, Classe, R};
-use super::{ChargeDeLAccueil, ChoixDeLAccueil, EcranDesTuiles, ValeursDeLAccueil};
+use super::{ChargeDeLAccueil, ChoixDeLAccueil, EcranDesTuiles, GesteDeLaTuile, ValeursDeLAccueil};
 use crate::catalogue::{Affiche, Route};
-use crate::ecran::{ApresLeGeste, EcranRendu, RangDeLEcran};
+use crate::ecran::{ApresLeGeste, EcranEnBoite, EcranRendu, RangDeLEcran};
 use crate::enveloppe::{Dite, Phrase};
 use crate::imprevus::GesteDeRoute;
 use crate::SansCharge;
@@ -30,7 +34,11 @@ const PAGE: &str = include_str!("../../../../site/utilisation/index.html");
 /// Le fichier de l'installation qui dit les conditions acceptees.
 const FICHIER: &str = ".conditions.json";
 
+/// Le lien qui les ouvre au pied de l'accueil.
+pub(super) const TITRE: &str = "Conditions d'utilisation";
 const J_ACCEPTE: Affiche = Affiche::new("J'accepte");
+const CE_QUI_CHANGE: Affiche = Affiche::new("Voir ce qui change");
+const C_EST_LU: Affiche = Affiche::new("C'est lu");
 
 /// LA VERSION DES CONDITIONS : l'empreinte (SHA-256, en hexadecimal) de leur texte lu, mots et ordre.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -50,14 +58,15 @@ pub(crate) struct ConditionsDUtilisation {
     version: VersionDesConditions,
 }
 
-/// CE QUE L'INSTALLATION A ACCEPTE (`.conditions.json`) : la version des conditions, et le jour.
-///
-/// Acceptation des conditions par une installation : `.conditions.json`, à côté de `logiciel/`) : la version acceptée
-/// et le jour.
+/// CE QUE L'INSTALLATION A ACCEPTE, OU LU DEPUIS (`.conditions.json`) : la version des conditions, celle de chaque partie
+/// sous son titre (absentes d'une acceptation ecrite sans elles : ce qui a change ne se sait pas, et se dit tel), et le
+/// jour.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct AcceptationDesConditions {
     version: VersionDesConditions,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    parties: BTreeMap<String, VersionDesConditions>,
     jour: Jour,
 }
 
@@ -69,6 +78,20 @@ pub(crate) struct ConditionsAAccepter {
     conditions: VersionDesConditions,
     #[serde(flatten)]
     ecran: EcranDesTuiles,
+}
+
+/// Ce que rend `conditions-lire` : la boite qui les montre, sans rien a faire.
+#[derive(Debug, Serialize)]
+pub(crate) struct ConditionsALire {
+    phrase: Phrase,
+    #[serde(flatten)]
+    boite: EcranEnBoite<EcranDesTuiles>,
+}
+
+impl Dite for ConditionsALire {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
 }
 
 /// Ce que rend `conditions-accepter` : la page se relit entiere (l'accueil, ses compagnies).
@@ -89,6 +112,9 @@ impl Dite for Acceptees {
         &self.phrase
     }
 }
+
+/// Un rang de l'ecran des conditions.
+type RangDesConditions = RangDeLEcran<ChargeDeLAccueil, ValeursDeLAccueil, ChoixDeLAccueil>;
 
 /// Une balise de bloc de la page : ce qui s'y lit.
 #[derive(Debug, Clone, Copy)]
@@ -211,12 +237,7 @@ fn lire(page: &str) -> R<ConditionsDUtilisation> {
     if parties.is_empty() {
         return Err(defaut("aucune partie"));
     }
-    let mut empreinte = Sha256::new();
-    for ligne in std::iter::once(&titre).chain(&tete).chain(parties.iter().flat_map(|(t, ps)| std::iter::once(t).chain(ps))) {
-        empreinte.update(ligne.as_bytes());
-        empreinte.update(b"\n");
-    }
-    let version = VersionDesConditions(socle::fichiers::hexa(&empreinte.finalize()));
+    let version = VersionDesConditions::de(std::iter::once(&titre).chain(&tete).chain(parties.iter().flat_map(|(t, ps)| std::iter::once(t).chain(ps))));
     Ok(ConditionsDUtilisation { titre, tete, parties, version })
 }
 
@@ -225,35 +246,72 @@ pub(crate) fn livrees() -> R<ConditionsDUtilisation> {
     lire(PAGE)
 }
 
-/// L'installation `inst` a-t-elle accepte les conditions `c` (celles-ci, pas une version d'avant) ?
-fn acceptees_de(inst: &Path, c: &ConditionsDUtilisation) -> bool {
+impl VersionDesConditions {
+    fn de<'a>(lignes: impl Iterator<Item = &'a String>) -> VersionDesConditions {
+        let mut empreinte = Sha256::new();
+        for ligne in lignes {
+            empreinte.update(ligne.as_bytes());
+            empreinte.update(b"\n");
+        }
+        VersionDesConditions(socle::fichiers::hexa(&empreinte.finalize()))
+    }
+}
+
+/// Ce que l'installation `inst` a accepte ; `None` : rien encore, ou un fichier qui ne se lit pas.
+fn acceptation(inst: &Path) -> Option<AcceptationDesConditions> {
     let p = inst.join(FICHIER);
     if !p.exists() {
-        return false;
+        return None;
     }
-    match socle::forme::lire_fichier::<AcceptationDesConditions>(&p, "Le fichier des conditions acceptées ne se lit pas.") {
-        Ok(a) => a.version == c.version,
+    match disque::forme::lire_fichier::<AcceptationDesConditions>(&p, "Le fichier des conditions acceptées ne se lit pas.") {
+        Ok(a) => Some(a),
         Err(e) => {
             socle::echec::noter_echec(e.classe, &e.en_lignes());
-            false
+            None
         }
     }
 }
 
-/// L'installation `inst` a-t-elle accepte les conditions que ce logiciel livre ?
-pub(crate) fn acceptees(inst: &Path) -> R<bool> {
-    Ok(acceptees_de(inst, &livrees()?))
+/// L'installation `inst` a-t-elle accepte les conditions d'utilisation ?
+pub(crate) fn acceptees(inst: &Path) -> bool {
+    acceptation(inst).is_some()
+}
+
+/// LES CONDITIONS ONT CHANGE depuis ce que l'installation `inst` en a lu : le geste qui montre les parties changees, ou
+/// neuves ; « C'est lu » les retient (`accepter`), et l'accueil ne le dit plus. `None` : rien n'a change.
+pub(super) fn nouveautes(inst: &Path) -> R<Option<GesteDeLaTuile>> {
+    let c = livrees()?;
+    let Some(lue) = acceptation(inst).filter(|a| a.version != c.version) else { return Ok(None) };
+    let changees: Vec<String> =
+        c.parties.iter().filter(|p| lue.parties.get(&p.0) != Some(&version_de(p))).flat_map(|(titre, ps)| ps.iter().map(move |p| format!("{} — {}", titre, p))).collect();
+    let retirees: Vec<String> = lue.parties.keys().filter(|t| !c.parties.iter().any(|p| p.0 == **t)).map(|t| format!("« {} » n'y est plus.", t)).collect();
+    let phrases = if lue.parties.is_empty() {
+        // Acceptees avant que chaque partie s'ecrive : laquelle a change ne se sait pas.
+        vec![format!("Elles ont changé depuis votre accord du {}. Elles se lisent en entier au pied de l'accueil, sous « {} ».", lue.jour.jj_mm_aaaa(), TITRE)]
+    } else if changees.is_empty() && retirees.is_empty() {
+        // Seuls le titre ou la tete ont change.
+        c.tete
+    } else {
+        changees.into_iter().chain(retirees).collect()
+    };
+    let geste = GesteDeRoute::avec_cases(Route::ConditionsAccepter, ChargeDeLAccueil::Rien(SansCharge {}), CE_QUI_CHANGE, Vec::new(), ValeursDeLAccueil::default(), ChoixDeLAccueil::default());
+    Ok(Some(geste.disant(phrases).parti_par(C_EST_LU)))
+}
+
+/// La version d'une partie : son titre et ses paragraphes.
+fn version_de((titre, ps): &(String, Vec<String>)) -> VersionDesConditions {
+    VersionDesConditions::de(std::iter::once(titre).chain(ps))
 }
 
 /// CE QUE `compagnies` REND TANT QUE L'INSTALLATION `inst` N'A PAS ACCEPTE LES CONDITIONS : elles, entieres, un rang par
 /// partie, et le geste « J'accepte » a leur fin ; acceptees : rien (les compagnies se rendent).
 pub(crate) fn a_accepter(inst: &Path) -> R<Option<ConditionsAAccepter>> {
-    let c = livrees()?;
-    if acceptees_de(inst, &c) {
+    if acceptees(inst) {
         return Ok(None);
     }
+    let c = livrees()?;
     let mut rangs = vec![RangDeLEcran::dit(c.titre, c.tete)];
-    rangs.extend(c.parties.into_iter().map(|(titre, ps)| RangDeLEcran::dit(titre, ps)));
+    rangs.extend(par_partie(c.parties));
     let accepter = GesteDeRoute::avec_cases(Route::ConditionsAccepter, ChargeDeLAccueil::Rien(SansCharge {}), J_ACCEPTE, Vec::new(), ValeursDeLAccueil::default(), ChoixDeLAccueil::default()).principal();
     Ok(Some(ConditionsAAccepter {
         phrase: Phrase::fixe("Lisez et acceptez les conditions d'utilisation avant d'utiliser le logiciel."),
@@ -262,12 +320,29 @@ pub(crate) fn a_accepter(inst: &Path) -> R<Option<ConditionsAAccepter>> {
     }))
 }
 
+/// Un rang par partie.
+fn par_partie(parties: Vec<(String, Vec<String>)>) -> impl Iterator<Item = RangDesConditions> {
+    parties.into_iter().map(|(titre, ps)| RangDeLEcran::dit(titre, ps))
+}
+
+/// `conditions-lire` : les conditions que ce logiciel livre, entieres, leur titre celui de la boite.
+pub(crate) fn a_lire() -> R<ConditionsALire> {
+    let c = livrees()?;
+    let mut rangs = vec![RangDeLEcran::dit(String::new(), c.tete)];
+    rangs.extend(par_partie(c.parties));
+    Ok(ConditionsALire {
+        phrase: Phrase::fixe("Les conditions d'utilisation de PuppetPaie."),
+        boite: EcranEnBoite { titre: c.titre, fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran: EcranRendu { rangs, ..EcranRendu::vide() } },
+    })
+}
+
 /// `conditions-accepter` : l'installation `inst` accepte les conditions que ce logiciel livre, aujourd'hui.
 pub(crate) fn accepter(inst: &Path) -> R<Acceptees> {
     let c = livrees()?;
-    let a = AcceptationDesConditions { version: c.version, jour: crate::fiches::aujourd_hui() };
-    socle::ecriture::ecrire_json(&inst.join(FICHIER), &a, 2)?;
-    Ok(Acceptees { phrase: Phrase::fixe("Conditions d'utilisation acceptées."), apres: ApresLeGeste::Rouvrir })
+    let parties = c.parties.iter().map(|p| (p.0.clone(), version_de(p))).collect();
+    let a = AcceptationDesConditions { version: c.version, parties, jour: crate::fiches::aujourd_hui() };
+    disque::ecriture::ecrire_json(&inst.join(FICHIER), &a, 2)?;
+    Ok(Acceptees { phrase: Phrase::fixe("Conditions d'utilisation lues et acceptées."), apres: ApresLeGeste::Rouvrir })
 }
 
 #[cfg(test)]

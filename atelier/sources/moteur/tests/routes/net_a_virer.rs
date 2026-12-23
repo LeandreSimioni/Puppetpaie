@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use crate::outils::rejeu::{rejouer_dossier, scenario};
 use socle::grandeurs::{Montant, Taux};
 
-use crate::outils::{dossier_de_test, ecrire, grandeur, lire, reussi, route};
+use crate::outils::{dossier_de_test, ecrire, grandeur, lire, paie_calculee, reussi, route};
 
 #[test]
 fn le_net_a_virer_est_le_net_apres_impot() {
@@ -30,14 +30,16 @@ fn le_net_a_virer_est_le_net_apres_impot() {
     let a = reussi(&r);
     let paies = a["paies"].as_array().unwrap();
     let fuller: &Value = paies.iter().find(|p| p["salarie"]["cle"] == "FULLER").expect("FULLER n'est pas dans l'apercu");
-    let avant = grandeur::<Montant>(fuller["net_a_payer"].as_str().unwrap());
-    let impot = grandeur::<Montant>(fuller["net_imposable"].as_str().unwrap()).fois_taux(Taux::points(10)).au_centime();
+    let calculee = paie_calculee(&c, "2026-11", "FULLER", jour);
+    let avant = grandeur::<Montant>(calculee["net_a_payer"].as_str().unwrap());
+    let impot = grandeur::<Montant>(calculee["net_imposable"].as_str().unwrap()).fois_taux(Taux::points(10)).au_centime();
     assert!(impot > Montant::ZERO, "aucun impot a prelever : {}", fuller);
     let paye = avant - impot;
-    assert_eq!(grandeur::<Montant>(fuller["net_paye"].as_str().unwrap()), paye, "{}", fuller);
-    let ligne = a["par_salarie"].as_array().unwrap().iter().find(|g| g["salarie"]["cle"] == "FULLER").unwrap();
+    let net_paye = |p: &Value| p["montants"].as_array().unwrap().iter().find(|m| m["libelle"] == "Net à payer").map(|m| grandeur::<Montant>(m["montant"].as_str().unwrap()));
+    assert_eq!(net_paye(fuller), Some(paye), "{}", fuller);
+    let ligne = a["par_salarie"].as_array().unwrap().iter().find(|g| g["salarie"] == "FULLER").unwrap();
     assert_eq!(grandeur::<Montant>(ligne["net_paye"].as_str().unwrap()), paye, "{}", ligne);
     // Le net du mois est connu quand celui de chaque paie l'est (une paie pas encore validee n'a pas son prelevement).
-    let total: Option<Montant> = paies.iter().map(|p| p["net_paye"].as_str().map(grandeur)).sum();
+    let total: Option<Montant> = paies.iter().map(net_paye).sum();
     assert_eq!(a["total_net"].as_str().map(grandeur), total);
 }

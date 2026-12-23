@@ -27,7 +27,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use socle::echec::{Classe, Echec};
-use socle::garde_reseau::Url;
+use socle::adresse::Url;
 use socle::mois::Annee;
 use envois::transport::Panne;
 use ureq::http::StatusCode;
@@ -45,7 +45,7 @@ pub const REDEMANDER_IDENTITE: &str = "Le serveur ne reconnait plus ce poste : r
 /// pose le remplace toujours : `serveur` de `config/diagnostic.json`, ou `EDITEUR.json` du
 /// paquet. Jamais dans les essais : le garde-fou reseau (`garde_reseau`) le refuse ; un test pose son serveur local, ou
 /// nomme un faux mandataire local comme seule porte. Dans le navigateur, seul le filet se joint (`garde_reseau::par_l_hote`).
-pub const SERVEUR_PAR_DEFAUT: Url = socle::garde_reseau::FILET;
+pub const SERVEUR_PAR_DEFAUT: Url = disque::garde_reseau::FILET;
 
 /// Le filet ne doit jamais faire attendre une paie.
 pub const DELAI: std::time::Duration = std::time::Duration::from_secs(15);
@@ -480,7 +480,7 @@ fn post_au_filet(url: &Url, entetes: &[(&str, &str)], donnees: &[u8], delai: std
 fn post_au_filet(url: &Url, entetes: &[(&str, &str)], donnees: &[u8], delai: std::time::Duration) -> Result<Vec<u8>, Panne> {
     let mut avec_le_type = entetes.to_vec();
     avec_le_type.push(("Content-Type", "application/json"));
-    let r = socle::garde_reseau::par_l_hote(url, &avec_le_type, donnees, delai).map_err(|e| Panne::Reseau(e.phrase))?;
+    let r = disque::garde_reseau::par_l_hote(url, &avec_le_type, donnees, delai).map_err(|e| Panne::Reseau(e.phrase))?;
     let code = StatusCode::from_u16(r.code).map_err(|e| Panne::Reseau(format!("code HTTP {} illisible ({})", r.code, e)))?;
     match code.is_success() {
         true => Ok(r.corps),

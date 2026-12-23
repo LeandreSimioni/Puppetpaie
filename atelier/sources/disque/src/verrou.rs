@@ -10,7 +10,7 @@ use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use crate::echec::R;
+use socle::echec::R;
 
 /// Au-dela, un verrou est tenu pour abandonne (10 minutes) : une duree mesuree.
 pub const DELAI_VERROU: Duration = Duration::from_secs(600);
@@ -66,7 +66,7 @@ impl Verrouille {
 }
 
 /// Le verrou des compteurs, sous la racine de donnees.
-pub const COMPTEURS: crate::fichiers::CheminRelatif = crate::fichiers::CheminRelatif::du_moteur("config/.compteurs.verrou");
+pub const COMPTEURS: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/.compteurs.verrou");
 
 /// `config/.compteurs.verrou` d'une racine de donnees.
 pub fn chemin_compteurs(racine: &Path) -> PathBuf {
@@ -99,7 +99,7 @@ fn lu(chemin: &Path) -> std::io::Result<Option<(AgeDuVerrou, String)>> {
 /// est leve, une fois (`lever`), puis on retente. Une erreur d'ecriture (dossier
 /// absent...) est une erreur, pas un verrou tenu.
 pub fn prendre(chemin: &Path, marque: &str, delai: Duration) -> R<Result<(), Verrouille>> {
-    let disque = |e: std::io::Error| crate::echec::du_disque(&chemin, &e);
+    let disque = |e: std::io::Error| socle::echec::du_disque(&chemin, &e);
     let mut leve = false;
     loop {
         match OpenOptions::new().write(true).create_new(true).open(chemin) {
@@ -137,30 +137,30 @@ static LEVEES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(
 /// mis a part : un autre l'a leve.
 fn lever(chemin: &Path, abandonne: &str) -> R<()> {
     let mut nom = chemin.as_os_str().to_os_string();
-    nom.push(format!(".leve-{}-{}", crate::processus::numero(), LEVEES.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
+    nom.push(format!(".leve-{}-{}", socle::processus::numero(), LEVEES.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
     let a_part = PathBuf::from(nom);
     match std::fs::rename(chemin, &a_part) {
         Ok(()) => {}
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(()),
-        Err(e) => return Err(crate::echec::du_disque(chemin, &e)),
+        Err(e) => return Err(socle::echec::du_disque(chemin, &e)),
     }
-    let relu = crate::fichiers::octets(&a_part).map_err(|e| crate::echec::du_disque(&a_part, &e))?;
+    let relu = crate::fichiers::octets(&a_part).map_err(|e| socle::echec::du_disque(&a_part, &e))?;
     if String::from_utf8_lossy(&relu).trim() == abandonne {
         return crate::fichiers::effacer(&a_part);
     }
-    std::fs::rename(&a_part, chemin).map_err(|e| crate::echec::du_disque(chemin, &e))
+    std::fs::rename(&a_part, chemin).map_err(|e| socle::echec::du_disque(chemin, &e))
 }
 
 /// LE VERROU EST-IL TENU, sans le prendre : par qui, s'il est sur le disque et ne passe pas pour abandonne a ce `delai` ;
 /// aucun sinon (un verrou abandonne se levera a la prochaine prise).
 pub fn tenu(chemin: &Path, delai: Duration) -> R<Option<Verrouille>> {
-    Ok(lu(chemin).map_err(|e| crate::echec::du_disque(chemin, &e))?.filter(|(age, _)| age.tient(delai)).map(|(age, detenteur)| Verrouille { chemin: chemin.to_path_buf(), detenteur, age }))
+    Ok(lu(chemin).map_err(|e| socle::echec::du_disque(chemin, &e))?.filter(|(age, _)| age.tient(delai)).map(|(age, detenteur)| Verrouille { chemin: chemin.to_path_buf(), detenteur, age }))
 }
 
 /// Retire le verrou s'il porte encore NOTRE marque : si le delai a joue, un
 /// autre l'a peut-etre repris entre-temps (ou deja retire).
 pub fn rendre(chemin: &Path, marque: &str) -> R<()> {
-    rendre_au_disque(chemin, marque).map_err(|e| crate::echec::du_disque(&chemin, &e))
+    rendre_au_disque(chemin, marque).map_err(|e| socle::echec::du_disque(&chemin, &e))
 }
 
 /// `rendre`, tel que le disque le dit.
@@ -190,7 +190,7 @@ impl Verrou {
     /// l'autre le fait. Un verrou qui n'est plus sur le disque est en train d'etre leve par un autre preneur (`lever`) :
     /// il n'est plus le notre non plus.
     pub fn rafraichir(&self) -> R<Result<(), Verrouille>> {
-        let disque = |e: std::io::Error| crate::echec::du_disque(&self.chemin, &e);
+        let disque = |e: std::io::Error| socle::echec::du_disque(&self.chemin, &e);
         let (age, detenteur) = match lu(&self.chemin).map_err(disque)? {
             Some(l) => l,
             None => (AgeDuVerrou::Ecoule(Duration::ZERO), LEVE_PAR_UN_AUTRE.to_string()),
@@ -208,7 +208,7 @@ impl Drop for Verrou {
         // A la sortie de sa portee, rien ne remonte : un verrou qui ne se retire pas se note (`echec::noter_echec`, que les
         // incidents lisent), et le delai le levera.
         if let Err(e) = rendre_au_disque(&self.chemin, &self.marque) {
-            crate::echec::noter_echec(Some(crate::echec::Classe::du_disque(&e)), &format!("Un verrou ne se retire pas ({}) : {}", self.chemin.display(), e));
+            socle::echec::noter_echec(Some(socle::echec::Classe::du_disque(&e)), &format!("Un verrou ne se retire pas ({}) : {}", self.chemin.display(), e));
         }
     }
 }

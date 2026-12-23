@@ -103,7 +103,7 @@ pub fn serveurs_de(racine: &Path, adresse: &str) -> R<ServeursDeLaBoite> {
         })
     };
     let p = chemin_des_serveurs(racine);
-    let octets = match socle::fichiers::octets(&p) {
+    let octets = match disque::fichiers::octets(&p) {
         Ok(o) => o,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             // Sans fichier, la boite posee l'a ete dans l'ancienne forme, sauf si la page de sa messagerie dit ses serveurs.
@@ -162,7 +162,7 @@ pub fn serveurs_de(racine: &Path, adresse: &str) -> R<ServeursDeLaBoite> {
 /// Ecrit les serveurs de la boite d'adresse `adresse` dans leur forme (`config/courriel.json`) : `coffre-poser`.
 pub fn ecrire_serveurs(racine: &Path, adresse: &str, serveurs: &Serveurs) -> R<()> {
     let adresse = adresse.trim().to_lowercase();
-    socle::ecriture::ecrire_json(&chemin_des_serveurs(racine), &ServeursEcritsDeLaBoite { adresse: &adresse, serveurs }, 2)
+    disque::ecriture::ecrire_json(&chemin_des_serveurs(racine), &ServeursEcritsDeLaBoite { adresse: &adresse, serveurs }, 2)
 }
 
 /// ECRIT LES SERVEURS DE LA BOITE D'ADRESSE `adresse`, PUIS POSE SON SECRET (`poser`). Si `poser` refuse (un mot de
@@ -170,7 +170,7 @@ pub fn ecrire_serveurs(racine: &Path, adresse: &str, serveurs: &Serveurs) -> R<(
 /// en avait pas : la boite posee garde ses serveurs.
 pub fn poser_avec_serveurs<T>(racine: &Path, adresse: &str, serveurs: &Serveurs, poser: impl FnOnce() -> R<T>) -> R<T> {
     let p = chemin_des_serveurs(racine);
-    let avant = match socle::fichiers::octets(&p) {
+    let avant = match disque::fichiers::octets(&p) {
         Ok(o) => Some(o),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(e) => return Err(socle::echec::du_disque(&p, &e)),
@@ -180,8 +180,8 @@ pub fn poser_avec_serveurs<T>(racine: &Path, adresse: &str, serveurs: &Serveurs,
         Ok(t) => Ok(t),
         Err(refus) => {
             match avant {
-                Some(o) => socle::ecriture::ecrire_octets_sur_le_disque(&p, &o)?,
-                None => socle::ecriture::effacer(&p)?,
+                Some(o) => disque::ecriture::ecrire_octets_sur_le_disque(&p, &o)?,
+                None => disque::ecriture::effacer(&p)?,
             }
             Err(refus)
         }
@@ -190,7 +190,7 @@ pub fn poser_avec_serveurs<T>(racine: &Path, adresse: &str, serveurs: &Serveurs,
 
 /// Efface les serveurs de la boite (`coffre-oublier`, avec elle).
 pub fn oublier_serveurs(racine: &Path) -> R<()> {
-    socle::ecriture::effacer(&chemin_des_serveurs(racine))
+    disque::ecriture::effacer(&chemin_des_serveurs(racine))
 }
 
 /// POURQUOI LA BOITE NE S'OUVRE PAS, quand elle ne s'ouvre pas (`disponible` faux) : la phrase de serveurs illisibles,
@@ -257,7 +257,7 @@ fn coffre_de(racine: &Path) -> Coffre {
 /// refus y mene.
 #[track_caller]
 fn a_poser(m: impl Into<String>) -> Echec {
-    droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::Coffre).refus(Classe::Courriel, m)
+    droit::fiche::CaseARemplir::page(droit::page::PageDeLaConfiguration::MotsDePasse).refus(Classe::Courriel, m)
 }
 
 /// L'adresse de la boite, posee avec le mot de passe (`COURRIEL_COMPTE`, puis le coffre), en minuscules ; `None` si
@@ -341,12 +341,12 @@ pub struct Ouverture {
 /// La boite s'ouvre-t-elle avec ce qui est pose ? UNE tentative IMAP (`envois::courriel::verifier`).
 pub fn verifier(racine: &Path) -> R<Ouverture> {
     if adresse(racine)?.is_none() {
-        return Ok(Ouverture { ok: false, message: "Aucune adresse n'est posée avec le mot de passe de la boîte.".into(), conseil: Some("Poser l'adresse de la boîte avec son mot de passe, dans Configuration › Mots de passe.") });
+        return Ok(Ouverture { ok: false, message: "Aucune adresse n'est posée avec le mot de passe de la boîte.".into(), conseil: Some(concat!("Poser l'adresse de la boîte avec son mot de passe, dans ", droit::page!(MotsDePasse), ".")) });
     }
     // Des serveurs qui ne sont pas dits ne sont pas un refus de la boite : rien a noter, ce qui manque se dit.
     if serveurs(racine)?.is_none() {
         // Une boite que les variables du poste donnent ne se pose pas dans les mots de passe : ce sont elles qu'il faut retirer.
-        let conseil = if par_l_environnement(racine)? { "Elle vient des variables COURRIEL_COMPTE et COURRIEL_MOTDEPASSE de ce poste : les retirer, puis la poser dans Configuration › Mots de passe." } else { "Les donner dans Configuration › Mots de passe, Boîte courriel." };
+        let conseil = if par_l_environnement(racine)? { concat!("Elle vient des variables COURRIEL_COMPTE et COURRIEL_MOTDEPASSE de ce poste : les retirer, puis la poser dans ", droit::page!(MotsDePasse), ".") } else { concat!("Les donner dans ", droit::page!(MotsDePasse), ", Boîte courriel.") };
         return Ok(Ouverture { ok: false, message: SERVEURS_A_DIRE.into(), conseil: Some(conseil) });
     }
     use envois::courriel::{RefusDeLaBoite, SorteDeRefusDeLaBoite};

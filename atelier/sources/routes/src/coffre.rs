@@ -54,8 +54,8 @@ const ETAT: &str = "l'état du coffre : ce qui est posé, depuis quand, jamais l
 const ECRAN_REND: &str = "phrase, encarts, rangs : le mot de passe du logiciel, chaque service du coffre et le compte Google, chacun son titre, ce qu'il dit, sa pastille et son état, et ses gestes (leurs cases, ce que le moteur prend pour une case vide : preremplis, ce que leur boîte dit, la demande du mot de passe du logiciel quand il est posé) ; jamais une valeur";
 
 /// Ou ces routes se voient a l'ecran (une place par module) : `coffre-etat` le rend, ses rangs les rendent en gestes.
-const GESTE: Ecran = Ecran::Geste(Place::Coffre);
-const GESTE_AVANCE: Ecran = Ecran::GesteAvance(Place::Coffre);
+const GESTE: Ecran = Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::MotsDePasse));
+const GESTE_AVANCE: Ecran = Ecran::GesteAvance(Place::Configuration(droit::page::PageDeLaConfiguration::MotsDePasse));
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -68,7 +68,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Rendu(Place::Coffre),
+        ecran: Ecran::Rendu(Place::Configuration(droit::page::PageDeLaConfiguration::MotsDePasse)),
     },
     Fiche {
         route: Route::GoogleEtat,
@@ -992,7 +992,7 @@ pub(crate) fn identifiants(racine: &Path) -> R<(Application, String)> {
     let p = config(racine).join(FICHIER_IDENTIFIANTS);
     if p.exists() {
         // Un `google.json` illisible est un refus, pas un plantage.
-        let a: ApplicationEcrite = socle::forme::lire_fichier(&p, "L'application Google de la compagnie (google.json) ne se lit pas : la corriger, ou la supprimer pour revenir à celle du logiciel.")
+        let a: ApplicationEcrite = disque::forme::lire_fichier(&p, "L'application Google de la compagnie (google.json) ne se lit pas : la corriger, ou la supprimer pour revenir à celle du logiciel.")
             .map_err(|e| e.reclasser(Classe::Google))?;
         if a.client_id.is_empty() || a.client_secret.devoiler().is_empty() {
             let lieu = socle::echec::Lieu { chemin: Some(p.to_string_lossy().into_owned()), ..socle::echec::Lieu::default() };
@@ -1003,7 +1003,7 @@ pub(crate) fn identifiants(racine: &Path) -> R<(Application, String)> {
         }
         return Ok((Application { client_id: a.client_id, client_secret: a.client_secret }, p.to_string_lossy().into_owned()));
     }
-    let livre = FICHIER_APPLICATION.dans(&socle::fichiers::dossier_du_code());
+    let livre = FICHIER_APPLICATION.dans(&disque::fichiers::dossier_du_code());
     if !livre.exists() {
         let lieu = socle::echec::Lieu {
             chemin: Some(p.to_string_lossy().into_owned()),
@@ -1016,7 +1016,7 @@ pub(crate) fn identifiants(racine: &Path) -> R<(Application, String)> {
             ..erreur(Classe::Google, "L'application Google du logiciel n'est pas renseignée : elle est livrée avec chaque version publiée ; une copie de travail du dépôt ne l'a pas. Sinon, la compagnie peut poser sa propre application Google.")
         });
     }
-    let a: ApplicationEcrite = socle::forme::lire_fichier(&livre, socle::du_logiciel!("L'application Google livrée avec le logiciel ne se lit pas.")).map_err(|e| e.reclasser(Classe::Google))?;
+    let a: ApplicationEcrite = disque::forme::lire_fichier(&livre, socle::du_logiciel!("L'application Google livrée avec le logiciel ne se lit pas.")).map_err(|e| e.reclasser(Classe::Google))?;
     Ok((Application { client_id: a.client_id, client_secret: a.client_secret }, "le logiciel".into()))
 }
 
@@ -1034,7 +1034,7 @@ impl Jeton {
     /// Le jeton scelle sous la racine de la compagnie.
     fn de(racine: &Path) -> Jeton {
         let p = socle::fichiers::JETON_GOOGLE.dans(racine);
-        match socle::fichiers::present(&p) {
+        match disque::fichiers::present(&p) {
             Ok(false) => return Jeton::Absent,
             Ok(true) => {}
             Err(e) => return Jeton::Illisible(e),
@@ -1051,17 +1051,17 @@ impl Jeton {
 
     fn ouvrir(racine: &Path, p: &Path) -> R<JetonEcrit> {
         // Une lecture impossible (droits) se range avec les refus du coffre : l'etat se lit.
-        let brut = socle::fichiers::octets(p).map_err(|e| socle::echec::du_disque(p, &e))?;
+        let brut = disque::fichiers::octets(p).map_err(|e| socle::echec::du_disque(p, &e))?;
         let lu = compagnie::coffre::Coffre::du_poste(racine).deproteger(&brut, DESCRIPTION)?;
         // Scelle autrefois par l'ancienne cle du poste : il se recrit, scelle par le coffre.
         // Sa date reste celle de la liaison, que l'ecran dit (`lie_le`).
         if let Some(rescelle) = &lu.rescelle {
             let lie = std::fs::metadata(p).and_then(|m| m.modified()).map_err(|e| socle::echec::du_disque(p, &e))?;
-            socle::ecriture::ecrire_octets_sur_le_disque(p, rescelle)?;
+            disque::ecriture::ecrire_octets_sur_le_disque(p, rescelle)?;
             std::fs::File::options().write(true).open(p).and_then(|f| f.set_modified(lie)).map_err(|e| socle::echec::du_disque(p, &e))?;
         }
         let texte = String::from_utf8(lu.clair).map_err(|e| socle::echec::abime(p, e))?;
-        socle::forme::lire_texte(&texte, "Le jeton Google ne se lit pas : relier de nouveau le Drive (Configuration › Mots de passe).")
+        socle::forme::lire_texte(&texte, concat!("Le jeton Google ne se lit pas : relier de nouveau le Drive (", droit::page!(MotsDePasse), ")."))
     }
 
     /// LE JETON DE L'ACCUEIL de l'installation `inst` : avant qu'une compagnie soit la, aucun mot de passe du logiciel ne
@@ -1073,7 +1073,7 @@ impl Jeton {
             return Jeton::Lu(j.clone());
         }
         let p = socle::fichiers::JETON_GOOGLE.dans(inst);
-        match socle::fichiers::present(&p) {
+        match disque::fichiers::present(&p) {
             Ok(false) => Jeton::Absent,
             Ok(true) => match Jeton::ouvrir(inst, &p) {
                 Ok(j) => Jeton::Lu(j),
@@ -1118,8 +1118,8 @@ pub(crate) fn lier_l_accueil(inst: &Path) -> R<String> {
     accueil().insert(inst.to_path_buf(), ecrit);
     // Le fichier d'une installation d'avant, illisible ou non, ne sert plus : le compte vient d'etre lie de nouveau.
     let p = socle::fichiers::JETON_GOOGLE.dans(inst);
-    if socle::fichiers::present(&p)? {
-        socle::fichiers::effacer(&p)?;
+    if disque::fichiers::present(&p)? {
+        disque::fichiers::effacer(&p)?;
     }
     Ok(jeton.compte)
 }
@@ -1129,9 +1129,9 @@ pub(crate) fn lier_l_accueil(inst: &Path) -> R<String> {
 pub(crate) fn oublier_l_accueil(inst: &Path) -> R<bool> {
     let tenu = accueil().remove(inst).is_some();
     let p = socle::fichiers::JETON_GOOGLE.dans(inst);
-    let ecrit = socle::fichiers::present(&p)?;
+    let ecrit = disque::fichiers::present(&p)?;
     if ecrit {
-        socle::fichiers::effacer(&p)?;
+        disque::fichiers::effacer(&p)?;
     }
     Ok(tenu || ecrit)
 }
@@ -1147,7 +1147,7 @@ pub fn autorise(racine: &Path) -> bool {
 pub(crate) fn lie_le(racine: &Path) -> R<Option<socle::paris::Moment>> {
     let p = socle::fichiers::JETON_GOOGLE.dans(racine);
     match std::fs::metadata(&p) {
-        Ok(m) => socle::paris::mtime(&m).map(Some).ok_or_else(|| socle::echec::au_chemin("La date du jeton Google ne se lit pas : relier de nouveau le Drive (Configuration › Mots de passe).", &p)),
+        Ok(m) => disque::fichiers::mtime(&m).map(Some).ok_or_else(|| socle::echec::au_chemin(concat!("La date du jeton Google ne se lit pas : relier de nouveau le Drive (", droit::page!(MotsDePasse), ")."), &p)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(socle::echec::du_disque(&p, &e)),
     }
@@ -1184,13 +1184,13 @@ pub(crate) fn ouvrir_google_dit() -> Vec<String> {
 
 /// Le faux Google qui remplace Google : dans l'atelier, celui d'`envois::redirection` ; en essai, celui que l'essai
 /// nomme (`VARIABLE_GOOGLE_ESSAIS`, une adresse locale seulement) ; `None` hors de l'un et de l'autre.
-fn faux_google() -> R<Option<socle::garde_reseau::Url>> {
+fn faux_google() -> R<Option<socle::adresse::Url>> {
     #[cfg(feature = "atelier")]
     if let Some(b) = envois::redirection::base(envois::redirection::VARIABLE_GOOGLE) {
         return Ok(Some(b));
     }
     match std::env::var(VARIABLE_GOOGLE_ESSAIS) {
-        Ok(b) if socle::garde_reseau::en_essai() => Ok(match socle::garde_reseau::Url::lire(b.trim_end_matches('/')) {
+        Ok(b) if disque::garde_reseau::en_essai() => Ok(match socle::adresse::Url::lire(b.trim_end_matches('/')) {
             Ok(u) if envois::redirection::est_locale(&u) => Some(u),
             // Une adresse qui n'est pas locale : le vrai Google.
             Ok(_) | Err(_) => None,
@@ -1279,7 +1279,7 @@ pub(crate) fn lier_google(racine: &Path) -> R<String> {
 /// L'autorisation de Google, avec l'application lue sous `racine` (`google_autorisation::autoriser`).
 fn autoriser(racine: &Path) -> R<envois::google_autorisation::JetonGoogle> {
     let (application, _) = identifiants(racine).map_err(|e| e.reclasser(Classe::Refuse))?;
-    let dire_url = |u: &socle::garde_reseau::Url| {
+    let dire_url = |u: &socle::adresse::Url| {
         eprintln!("La fenetre de Google, a ouvrir dans le navigateur si elle ne s'ouvre pas seule : {}", u);
         if let Err(e) = compagnie::poste::ouvrir_adresse(u) {
             eprintln!("Le navigateur ne s'ouvre pas : {}", e.phrase);
@@ -1339,12 +1339,12 @@ fn google_etat(ctx: &Contexte) -> R<EtatGoogle> {
     let permissions: Vec<String> = PERMISSIONS.iter().map(|p| courte(p)).collect();
     let etat = |compte: Option<String>, verifie: bool, probleme: Option<String>, accordees: Vec<String>| -> EtatGoogle {
         // Ce que la carte dit du compte lie, son bouton et sa pastille : aucun Drive lie, a faire (la sauvegarde attend) ;
-        // lie et l'autorisation tient, fait ; lie mais l'autorisation ne repond pas, a faire.
+        // lie et l'autorisation tient, fait ; lie mais l'autorisation ne repond pas, une erreur.
         let (compte_dit, pastille) = match (&compte, verifie, &probleme) {
             (None, _, _) => (None, Pastille::de(socle::ecran::EtatDEcran::AFaire, "aucun Drive lié")),
             (Some(c), true, _) => (Some(c.clone()), Pastille::de(socle::ecran::EtatDEcran::Fait, "lié")),
-            (Some(c), false, Some(p)) => (Some(format!("{} : {}", c, p)), Pastille::de(socle::ecran::EtatDEcran::AFaire, "lié, mais")),
-            (Some(c), false, None) => (Some(format!("{} : l'autorisation ne répond pas", c)), Pastille::de(socle::ecran::EtatDEcran::AFaire, "lié, mais")),
+            (Some(c), false, Some(p)) => (Some(format!("{} : {}", c, p)), Pastille::de(socle::ecran::EtatDEcran::Refuse, "lié, mais")),
+            (Some(c), false, None) => (Some(format!("{} : l'autorisation ne répond pas", c)), Pastille::de(socle::ecran::EtatDEcran::Refuse, "lié, mais")),
         };
         EtatGoogle {
             phrase: match &compte_dit {
@@ -1601,7 +1601,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             gestes.push(case.en_coche(!sans_aux_actes));
         }
     }
-    rangs.push(RangDeLEcran { bloc: None, titre: "Le mot de passe du logiciel".to_string(), dit: vec![dit], pastille: Some(e.pastille_mot_de_passe.clone()), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None });
+    rangs.push(RangDeLEcran { bloc: None, titre: "Le mot de passe du logiciel".to_string(), dit: vec![dit], pastille: Some(e.pastille_mot_de_passe.clone()), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
 
     // CHAQUE SERVICE DU COFFRE : a quoi il sert, le compte qu'il ouvre, l'adresse posee ; le verifier (une tentative, une
     // seule), le poser ou le changer (pour l'Urssaf avec le compte des DPAE, pour la boite avec son adresse), l'oublier.
@@ -1690,7 +1690,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
                 gestes.push(geste(Route::CoffreOublier, Some(s.service), OUBLIER, Vec::new()).disant(vec![oublier]).exigeant(exigee(&geste_oublier(s.libelle))?));
             }
         }
-        rangs.push(RangDeLEcran { bloc: None, titre: s.libelle.to_string(), dit, pastille: Some(s.pastille.clone()), etat, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None });
+        rangs.push(RangDeLEcran { bloc: None, titre: s.libelle.to_string(), dit, pastille: Some(s.pastille.clone()), etat, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
     }
 
     // LE COMPTE GOOGLE, dit sans reseau : le lier (le moteur ouvre Google dans le navigateur et attend qu'on y accepte),
@@ -1722,7 +1722,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             gestes.push(geste(Route::GoogleOublier, None, OUBLIER, Vec::new()).disant(vec![oublier.to_string()]).exigeant(exigee(GESTE_GOOGLE_OUBLIER)?));
         }
     }
-    rangs.push(RangDeLEcran { bloc: None, titre: "Compte Google".to_string(), dit, pastille: Some(pastille), etat: lie, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None });
+    rangs.push(RangDeLEcran { bloc: None, titre: "Compte Google".to_string(), dit, pastille: Some(pastille), etat: lie, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
 
     // L'APPLI CLAUDE DU POSTE : son agent se sert de cette fenetre (`compagnie::claude`). Des reglages qui ne se lisent
     // pas se disent sur la ligne, et ne ferment pas l'ecran.
@@ -1737,7 +1737,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             }
         };
         let gestes = vec![geste(Route::ClaudeInstaller, None, INSTALLER_POUR_CLAUDE, Vec::new())];
-        rangs.push(RangDeLEcran { bloc: None, titre: "Claude".to_string(), dit, pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None });
+        rangs.push(RangDeLEcran { bloc: None, titre: "Claude".to_string(), dit, pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
     }
 
     Ok(EcranRendu { encarts, rangs, ..EcranRendu::vide() })

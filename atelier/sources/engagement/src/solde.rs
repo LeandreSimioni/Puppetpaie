@@ -210,8 +210,8 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagem
     let mut out = PreavisCompte { duree: None, legal, convention: conv_mois, dit: String::new(), pourquoi: None };
     let rel = clauses::releve(idcc)?;
     let releve = rel.as_ref().is_some_and(|r| r.loi_seule(clauses::Section::Preavis).is_none());
-    // La rupture anticipee d'un CDD par le salarie qui part pour un CDI (L1243-2) : un preavis en jours, que ni la loi du
-    // licenciement ni la convention ne disent, et que le moteur ne compte pas.
+    // La rupture anticipee d'un CDD par le salarie qui part pour un CDI (L1243-2), ou d'un apprentissage par l'apprenti
+    // (L6222-18) : un preavis que ni la loi du licenciement ni la convention ne disent, et que le moteur ne compte pas.
     if let Some(regle) = permanents::regle_du_preavis(motif, cdd)? {
         out.convention = None;
         out.pourquoi = Some(format!("{} Dites sa durée sur la carte (« durée du préavis, en mois »).", regle));
@@ -1211,6 +1211,11 @@ fn indemnite_de_licenciement(
     let qui = qui(ctx, e);
     let saisi = e.indemnite_licenciement;
     if saisi.is_none() && !(nat.duree_indeterminee && motif.is_some()) {
+        return Ok(());
+    }
+    // La rupture de l'apprentissage par lequel commence un CDI n'est pas un licenciement : ni la loi ni la convention ne lui
+    // donnent son indemnite (L. 6222-7 et L. 6222-18).
+    if saisi.is_none() && motif.is_some_and(|m| nat.rompt_l_apprentissage(m)) {
         return Ok(());
     }
     // L1226-14, al. 1 (atelier/reference/sources/code-du-travail/xml/L1226-14.xml) : l'inaptitude d'origine

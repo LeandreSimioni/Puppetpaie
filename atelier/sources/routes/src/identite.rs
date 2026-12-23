@@ -32,7 +32,7 @@ const IDENTITE_REND: &str = "phrase, encarts (ce qui se pose, et comment), rangs
 const POSABLE: Refus = Refus { classe: socle::echec::Classe::Refuse, corriger: "une image lisible (PNG, JPEG, SVG), de 2 Mo au plus, et le poids visé quand on l'allège" };
 
 /// Ou ces routes se voient a l'ecran (une place par module).
-const PLACE: Place = Place::Identite;
+const PLACE: Place = Place::Configuration(droit::page::PageDeLaConfiguration::Identite);
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -56,7 +56,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Piece(Place::Identite),
+        ecran: Ecran::Piece(Place::Configuration(droit::page::PageDeLaConfiguration::Identite)),
     },
     Fiche {
         route: Route::IdentiteAllegement,
@@ -67,7 +67,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[POSABLE, FORME, MANQUE],
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Piece(Place::Identite),
+        ecran: Ecran::Piece(Place::Configuration(droit::page::PageDeLaConfiguration::Identite)),
     },
     Fiche {
         route: Route::PoserIdentite,
@@ -232,7 +232,7 @@ fn posee_dans_un_document(ctx: &Contexte, quoi: SorteDImage) -> R<Option<Octets>
     let Some((f, _)) = chemin_identite(&dossier_identite(ctx), quoi)? else {
         return Ok(None);
     };
-    let octets = socle::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e).reclasser(socle::echec::Classe::Disque))?;
+    let octets = disque::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e).reclasser(socle::echec::Classe::Disque))?;
     match dans_un_document(&octets, quoi) {
         Ok(poids) => Ok(Some(poids)),
         Err(r) if r.classe == fabrique_pdf::Classe::DefautDuLogiciel => Err(documents::fabrique::echec(r)),
@@ -258,7 +258,7 @@ fn image(ctx: &Contexte, c: ChargeQuoi) -> R<ImageDeLIdentite> {
     let quoi = c.quoi;
     let nom = nom_de(quoi);
     if let Some((f, format)) = chemin_identite(&dossier_identite(ctx), quoi)? {
-        let octets = socle::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e).reclasser(socle::echec::Classe::Disque))?;
+        let octets = disque::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e).reclasser(socle::echec::Classe::Disque))?;
         return Ok(ImageDeLIdentite { phrase: socle::phrase!("{} posé, en {}.", nom, format.nom().to_uppercase()), media: format.mime().to_string(), image: socle::base64::ecrire(&octets) });
     }
     match (quoi, documents::cachet::svg(&ctx.entreprise)) {
@@ -509,10 +509,9 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
         }
         gestes.push(
             GesteDeRoute::avec_cases(Route::PoserIdentite, designe(), if e.pose { MODIFIER } else { IMPORTER }, cases_de_la_pose(), PROPOSE, choix.clone())
-                .disant(vec![INTRO.to_string()])
                 .montrant(Route::IdentiteAllegement),
         );
-        RangDeLEcran { bloc: None, titre, dit: vec![dit], pastille: Some(pastille_de(quoi, e)), etat, montre, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None }
+        RangDeLEcran { bloc: None, titre, dit: vec![dit], pastille: Some(pastille_de(quoi, e)), etat, montre, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None }
     });
     let intro = Encart::de(socle::ecran::EtatDEcran::Information, "", INTRO);
     Ok(EcranRendu { encarts: vec![intro], rangs: rangs.collect(), ..EcranRendu::vide() })

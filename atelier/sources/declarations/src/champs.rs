@@ -1104,14 +1104,7 @@ pub fn manques_dits(acte: ActeExigeant, fiches: &[(FicheAJuger<'_>, droit::fiche
             OuRemplir::Salarie { nom, .. } => format!("à {}", nom),
             OuRemplir::Spectacle { nom, .. } => format!("au spectacle {}", nom),
             OuRemplir::Entreprise => "à l'employeur".to_string(),
-            OuRemplir::Metiers
-            | OuRemplir::Organismes
-            | OuRemplir::ModelesContrat
-            | OuRemplir::Rubriques
-            | OuRemplir::Identite
-            | OuRemplir::Coffre
-            | OuRemplir::Import
-            | OuRemplir::PlanComptable => format!("dans {}", ou.endroit()),
+            OuRemplir::Page(_) => format!("dans {}", ou.endroit()),
         };
         let cases: Vec<String> = manquent.iter().map(|m| format!("« {} »", m.libelle)).collect();
         lignes.push(format!("{} {}", a_qui, cases.join(", ")));

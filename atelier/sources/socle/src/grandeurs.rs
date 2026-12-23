@@ -1042,6 +1042,12 @@ impl Heures {
     /// Zero heure.
     pub const ZERO: Heures = Heures(Decimal::ZERO);
 
+    /// La part de ces heures que `part` fait sur `tout`, comme `Montant::prorata` (les heures d'un contrat sur les jours
+    /// travailles d'une periode). `tout` n'est pas nul : l'appelant le garde.
+    pub fn prorata<Q: Grandeur>(self, part: Q, tout: Q) -> Heures {
+        Heures(num::div(num::mul(self.0, part.en_decimal(JETON)), tout.en_decimal(JETON)))
+    }
+
     /// Une heure (le singulier d'une phrase).
     pub const UNE: Heures = Heures(Decimal::ONE);
 
@@ -1317,11 +1323,6 @@ impl Octets {
     /// LA TAILLE DE `octets`, a la porte qui les tient (un fichier lu, une image allegee).
     pub fn de(octets: &[u8]) -> Octets {
         Octets(octets.len() as u64)
-    }
-
-    /// LA TAILLE D'UN FICHIER DU DISQUE, que le systeme dit (`std::fs::metadata`).
-    pub fn du_disque(m: &std::fs::Metadata) -> Octets {
-        Octets(m.len())
     }
 
     /// LA TAILLE QU'UN TIERS DIT EN OCTETS (la taille d'un fichier que Google rend, la longueur d'une reponse HTTP), a la

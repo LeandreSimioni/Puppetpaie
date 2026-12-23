@@ -5,7 +5,7 @@
 //! Un .xlsx est une archive zip de XML (Office Open XML, ECMA-376, partie 1 : SpreadsheetML) : `[Content_Types].xml`,
 //! `_rels/.rels`, `xl/workbook.xml` et ses liens, `xl/styles.xml`, `xl/worksheets/sheet1.xml`. Un nombre s'y ecrit en
 //! texte (`<v>1234.56</v>`) : une grandeur s'y ecrit exacte, dans sa forme la plus courte. Un texte s'ecrit en ligne
-//! (`t="inlineStr"`), comme `socle::lecture_xlsx` le relit.
+//! (`t="inlineStr"`), comme `disque::lecture_xlsx` le relit.
 
 use std::collections::BTreeMap;
 use std::io::Write;

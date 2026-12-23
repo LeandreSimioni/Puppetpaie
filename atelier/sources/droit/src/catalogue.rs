@@ -516,6 +516,8 @@ impl Rubrique {
             NatureDeRubrique::Frais => Ok(HorsAssiette::Frais),
             NatureDeRubrique::Indemnite => Ok(HorsAssiette::Revenu),
             NatureDeRubrique::Retenue => Ok(HorsAssiette::Mouvement),
+            // Une gratification « en espèces ou en nature » (fiche net-entreprises 1332), donc une remuneration.
+            NatureDeRubrique::AvantageNature if RubriqueDuMois::AvantageDansLaFranchise.nomme(&self.code) => Ok(HorsAssiette::Revenu),
             autre => Err(mal_decrite(&self.code, format!(
                 "Rubrique {} : hors assiette (`soumis` faux) et de nature {}. Le montant net social \
                  (S21.G00.58.004, bulletin) ne sait pas si cette ligne est un revenu, un remboursement de frais \
@@ -993,15 +995,27 @@ pub enum RubriqueDuMois {
     GratificationDeStage,
     /// La part de sa gratification au-dela de la franchise, qui cotise.
     GratificationDeStageAuDela,
+    /// La part d'un avantage en nature d'un stagiaire dans cette franchise, qui ne cotise pas.
+    AvantageDansLaFranchise,
 }
 
 impl RubriqueDuMois {
-    pub const TOUTES: [RubriqueDuMois; 4] =
-        [RubriqueDuMois::IndemniteCongesPayes, RubriqueDuMois::IjssNettes, RubriqueDuMois::GratificationDeStage, RubriqueDuMois::GratificationDeStageAuDela];
+    pub const TOUTES: [RubriqueDuMois; 5] = [
+        RubriqueDuMois::IndemniteCongesPayes,
+        RubriqueDuMois::IjssNettes,
+        RubriqueDuMois::GratificationDeStage,
+        RubriqueDuMois::GratificationDeStageAuDela,
+        RubriqueDuMois::AvantageDansLaFranchise,
+    ];
 
     /// Le code `code` d'une ligne ecrite est-il le sien ? (Lire une ligne ne la compose pas.)
     pub fn nomme(self, code: &CodeDeRubrique) -> bool {
         self.code() == *code
+    }
+
+    /// Le code `code` est-il celui d'une ligne dans la franchise d'un stagiaire, en argent ou en nature ?
+    pub fn dans_la_franchise(code: &CodeDeRubrique) -> bool {
+        RubriqueDuMois::GratificationDeStage.nomme(code) || RubriqueDuMois::AvantageDansLaFranchise.nomme(code)
     }
 
     /// Son code au catalogue : ne le prennent que les lignes qui la composent, avec la cle (`engagement::LignePaie`).
@@ -1011,6 +1025,7 @@ impl RubriqueDuMois {
             RubriqueDuMois::IjssNettes => const { CodeDeRubrique::du_moteur("ijss_nettes") },
             RubriqueDuMois::GratificationDeStage => const { CodeDeRubrique::du_moteur("gratification_stage") },
             RubriqueDuMois::GratificationDeStageAuDela => const { CodeDeRubrique::du_moteur("gratification_stage_au_dela") },
+            RubriqueDuMois::AvantageDansLaFranchise => const { CodeDeRubrique::du_moteur("avantage_nature_stage") },
         }
     }
 }

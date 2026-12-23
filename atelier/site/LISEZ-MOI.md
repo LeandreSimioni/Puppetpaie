@@ -16,8 +16,8 @@ question au serveur du filet (un ticket `question` du privé ; une par jour et p
 **Les conditions d'utilisation sont un seul texte** : `utilisation/index.html` est aussi ce que le logiciel montre à
 la première ouverture de son accueil, avec « J'accepte » ; le moteur prend ce fichier à sa compilation
 (`routes/src/accueil/conditions.rs`) et en lit le `<main>` : son `h1`, puis ses `h2` et leurs `p` (le `p class="pied"`
-n'en est pas). Changer un mot des conditions les fait redemander à chaque installation, à sa version suivante ; changer
-la mise en page seule, non.
+n'en est pas). Changer un mot des conditions fait dire à chaque installation, à sa version suivante, ce qui a changé
+(« Voir ce qui change »), sans les redemander ; changer la mise en page seule ne dit rien.
 
 ## Comment il part en ligne
 

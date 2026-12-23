@@ -98,7 +98,7 @@ async function fenetreCourrielsFictifs(genre, repere) {
       : `<p class="discret">${echapper(lu.circuits.sans_bouton)}</p>`;
     else if (retours.length) corps = apercu(retours[0]);
     else if (fiche) corps = `<div class="encart bien"><b>${echapper(c.creee[0])} — ${echapper(fiche)}</b>
-      ${echapper(c.creee[1])}</div>`;
+      ${enPhrase(c.creee[1])}</div>`;
     else if (c.attente) corps = `<p class="discret">⏳ ${echapper(c.attente)}</p>`;
     b.querySelector(".fictive-etape").innerHTML = `<p class="note">${echapper(c.notes[etape])}</p>${corps}`;
     const f = b.querySelector(".fictive-corps");

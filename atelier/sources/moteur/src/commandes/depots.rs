@@ -36,7 +36,7 @@ fn faire(cadre: &Cadre, args: &Args) -> Result<ExitCode, Echec> {
     // Le moteur ouvre le coffre comme pour `retours` s'il est ferme.
     cadre.ouvrir_le_coffre();
     let Some(mdp) = compagnie::consultation::mot_de_passe_de_consultation(&cadre.ctx, "net-entreprises")? else {
-        dire!("Le mot de passe net-entreprises n'est pas posé : le poser une fois dans Configuration › Mots de passe (la route `coffre-poser`, service `net-entreprises`).");
+        dire!(concat!("Le mot de passe net-entreprises n'est pas posé : le poser une fois dans ", droit::page!(MotsDePasse), " (la route `coffre-poser`, service `net-entreprises`)."));
         return Ok(ExitCode::from(2));
     };
     let client = Client::dsn(&cadre.ctx, environnement(args)?, Some(mdp));

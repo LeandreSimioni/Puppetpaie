@@ -27,7 +27,7 @@ use droit::organismes::IdentifiantDOrganisme;
 use droit::type_declaration::TypeDeLaDeclaration;
 use socle::echec::{erreur as echec, Classe, Echec, R};
 use socle::date::Jour;
-use socle::garde_reseau::Url;
+use socle::adresse::Url;
 use socle::grandeurs::EcartEnOctets;
 use socle::paris::{InstantOuJour, Moment};
 use socle::piece::format;
@@ -449,12 +449,11 @@ impl Verdict {
         }
     }
 
-    /// Sa pastille : OK fait, KO refuse, ANO a corriger (la compagnie le peut).
+    /// Sa pastille : OK fait ; KO refuse ; ANO, accepte avec des erreurs : la meme couleur.
     pub fn a_l_ecran(self) -> socle::ecran::EtatDEcran {
         match self {
             Verdict::Ok => socle::ecran::EtatDEcran::Fait,
-            Verdict::Ko => socle::ecran::EtatDEcran::Refuse,
-            Verdict::Ano => socle::ecran::EtatDEcran::AFaire,
+            Verdict::Ko | Verdict::Ano => socle::ecran::EtatDEcran::Refuse,
         }
     }
 }

@@ -14,7 +14,7 @@
 //! (`installation::dossier_de_l_utilisateur`, `EN_COURS`) : on l'y retrouve d'ou que l'on lance, l'ancien dossier ou le
 //! nouveau. Le relais le tient de bout en bout par un VERROU du systeme sur un fichier voisin (`VERROU`), que le systeme
 //! rend quand le relais meurt. Chaque etape s'y ecrit SUR LE DISQUE avant d'etre faite (`Etape`,
-//! `socle::ecriture::ecrire_json_sur_le_disque`). Chacun des deux dossiers, l'ancien et le neuf, porte en plus une MARQUE
+//! `disque::ecriture::ecrire_json_sur_le_disque`). Chacun des deux dossiers, l'ancien et le neuf, porte en plus une MARQUE
 //! (`MARQUE`) le temps du deplacement : une installation sait ainsi d'elle-meme qu'elle se deplace, meme quand le
 //! deplacement en cours ne se lit plus. Une installation que le deplacement CONCERNE (`ici` : le deplacement en cours la
 //! nomme, ou il ne se lit pas et elle porte la marque) ne s'ouvre pas : la fenetre le dit dans une boite et s'arrete,
@@ -179,7 +179,7 @@ pub fn dit(p: &Path) -> String {
 /// Le chemin resolu d'un dossier, sans le prefixe `\\?\` de Windows ; un lecteur reseau (`\\?\UNC\serveur\partage`)
 /// redevient `\\serveur\partage`.
 fn resolu(p: &Path) -> R<PathBuf> {
-    let r = socle::fichiers::resolu(p).map_err(|e| socle::echec::du_disque(p, &e))?;
+    let r = disque::fichiers::resolu(p).map_err(|e| socle::echec::du_disque(p, &e))?;
     let t = r.to_string_lossy();
     Ok(match (t.strip_prefix(r"\\?\UNC\"), t.strip_prefix(r"\\?\")) {
         (Some(reseau), _) => PathBuf::from(format!(r"\\{}", reseau)),
@@ -193,7 +193,7 @@ fn resolu(p: &Path) -> R<PathBuf> {
 /// l'emporte, au lieu d'une erreur du disque.
 fn resolu_ce_qui_existe(p: &Path) -> R<PathBuf> {
     for dessus in p.ancestors() {
-        if socle::fichiers::existe_lu(dessus)? {
+        if disque::fichiers::existe_lu(dessus)? {
             let reste = p.strip_prefix(dessus).map_err(|_| socle::echec::au_chemin("Ce chemin ne se lit pas.", p))?;
             return Ok(resolu(dessus)?.join(reste));
         }
@@ -243,7 +243,7 @@ fn marquer(d: &Path) -> R<()> {
 
 /// Retire la marque du deplacement du dossier `d` (rien si elle n'y est pas).
 fn demarquer(d: &Path) -> R<()> {
-    socle::fichiers::effacer(&d.join(MARQUE))
+    disque::fichiers::effacer(&d.join(MARQUE))
 }
 
 /// LE CHEMIN `p` EST-IL LA (un lien ne se suit pas) ? Seule l'absence vraie dit non : un disque qui refuse de le dire
@@ -280,7 +280,7 @@ pub fn verifier(inst: &Path, vers: &Path) -> R<Verdict> {
     if inst.join(".git").exists() {
         return Err(refus("Ce logiciel est un dépôt de travail : il ne se déplace pas. Rien n'a changé."));
     }
-    let existe = socle::fichiers::existe_lu(vers)?;
+    let existe = disque::fichiers::existe_lu(vers)?;
     let (Some(parent), Some(nom)) = (vers.parent(), vers.file_name()) else {
         return Err(refus("Le logiciel va dans un dossier, pas à la racine d'un disque. Rien n'a changé."));
     };
@@ -315,13 +315,13 @@ pub fn verifier(inst: &Path, vers: &Path) -> R<Verdict> {
     let la_bas = lieu.join(ESSAI);
     std::fs::write(&essai, b"").map_err(|e| socle::echec::du_disque(&essai, &e))?;
     match std::fs::rename(&essai, &la_bas) {
-        Ok(()) => socle::fichiers::effacer(&la_bas)?,
+        Ok(()) => disque::fichiers::effacer(&la_bas)?,
         Err(e) if e.kind() == ErrorKind::CrossesDevices => {
-            socle::fichiers::effacer(&essai)?;
+            disque::fichiers::effacer(&essai)?;
             return Err(refus(autre_disque(&inst)));
         }
         Err(e) => {
-            socle::fichiers::effacer(&essai)?;
+            disque::fichiers::effacer(&essai)?;
             return Err(pas_d_ecriture(&lieu, &e));
         }
     }
@@ -342,7 +342,7 @@ fn pas_d_ecriture(lieu: &Path, e: &std::io::Error) -> socle::echec::Echec {
 pub fn demander(inst: &Path, vers: &Path, avant: impl FnOnce(&Path) -> R<()>) -> R<Verdict> {
     let v = verifier(inst, vers)?;
     match &v {
-        Verdict::DejaLa => socle::fichiers::effacer(&dossier_maj(inst).join(DEMANDE))?,
+        Verdict::DejaLa => disque::fichiers::effacer(&dossier_maj(inst).join(DEMANDE))?,
         Verdict::Possible(vers) => {
             sans_autre_en_cours()?;
             avant(vers)?;
@@ -361,7 +361,7 @@ fn demande(inst: &Path) -> R<Option<Demande>> {
     if !p.is_file() {
         return Ok(None);
     }
-    socle::forme::lire_fichier(&p, "La demande de déplacement du logiciel ne se lit pas.").map(Some)
+    disque::forme::lire_fichier(&p, "La demande de déplacement du logiciel ne se lit pas.").map(Some)
 }
 
 /// Le deplacement en cours, s'il y en a un (pour n'importe quelle installation du poste).
@@ -370,7 +370,7 @@ fn en_cours() -> R<Option<DeplacementEnCours>> {
     if !p.is_file() {
         return Ok(None);
     }
-    socle::forme::lire_fichier(&p, "Le journal du déplacement du logiciel ne se lit pas.").map(Some)
+    disque::forme::lire_fichier(&p, "Le journal du déplacement du logiciel ne se lit pas.").map(Some)
 }
 
 /// Ce qui se dit d'un deplacement en cours dont le journal ne se lit pas, la ou il concerne l'installation.
@@ -387,7 +387,7 @@ fn sans_autre_en_cours() -> R<()> {
 
 /// Ecrit le deplacement en cours, sur le disque avant de rendre la main : l'etape qui suit peut detruire.
 fn ecrire_en_cours(ec: &DeplacementEnCours) -> R<()> {
-    socle::ecriture::ecrire_json_sur_le_disque(&chez_l_utilisateur(EN_COURS), ec, 1)
+    disque::ecriture::ecrire_json_sur_le_disque(&chez_l_utilisateur(EN_COURS), ec, 1)
 }
 
 /// `de` ou `vers` est-il l'installation `inst` ?
@@ -504,7 +504,7 @@ pub fn dernier_ici(inst: &Path) -> R<Option<Dernier>> {
     if !p.is_file() {
         return Ok(None);
     }
-    let d: Dernier = socle::forme::lire_fichier(&p, "Le dernier déplacement du logiciel ne se lit pas.")?;
+    let d: Dernier = disque::forme::lire_fichier(&p, "Le dernier déplacement du logiciel ne se lit pas.")?;
     Ok(concerne(&d.de, &d.vers, inst)?.then_some(d))
 }
 
@@ -512,7 +512,7 @@ pub fn dernier_ici(inst: &Path) -> R<Option<Dernier>> {
 /// console), la sortie d'erreur ailleurs.
 fn dire(texte: &str) {
     #[cfg(windows)]
-    socle::systeme::dire_dans_une_boite("PuppetPaie", texte);
+    disque::systeme::dire_dans_une_boite("PuppetPaie", texte);
     #[cfg(not(windows))]
     eprintln!("{}", texte);
 }
@@ -576,7 +576,7 @@ impl Dernier {
 /// le deplacement en cours s'ecrit, et le relais se lance ; s'il ne se lance pas, le deplacement en cours et la marque
 /// s'effacent. Un deplacement deja en cours sur le poste (lisible ou non) ne s'ecrase pas : rien ne part.
 fn partir(inst: &Path, vers: &Path) -> R<()> {
-    socle::fichiers::effacer(&dossier_maj(inst).join(DEMANDE))
+    disque::fichiers::effacer(&dossier_maj(inst).join(DEMANDE))
         .map_err(|e| e.reformuler(|m| format!("la demande ne s'efface pas ({}) ; rien ne part, pour ne pas la rejouer à chaque lancement.", m)))?;
     sans_autre_en_cours()?;
     let de = resolu(inst)?;
@@ -591,9 +591,9 @@ fn partir(inst: &Path, vers: &Path) -> R<()> {
         quoi: "Le déplacement du logiciel en cours (compagnie::deplacement) : rien ne s'ouvre dans ces deux dossiers tant qu'il est là.".to_string(),
     };
     if let Err(e) = ecrire_en_cours(&ec) {
-        return Err(socle::fichiers::effacer_apres(e, &marque));
+        return Err(disque::fichiers::effacer_apres(e, &marque));
     }
-    lancer_relais(inst).map_err(|e| socle::fichiers::effacer_apres(socle::fichiers::effacer_apres(e, &chez_l_utilisateur(EN_COURS)), &marque))
+    lancer_relais(inst).map_err(|e| disque::fichiers::effacer_apres(disque::fichiers::effacer_apres(e, &chez_l_utilisateur(EN_COURS)), &marque))
 }
 
 /// AU LANCEMENT DE LA FENETRE, AVANT LE VERROU DE SON INSTALLATION (qui ecrit son creneau dans l'installation) : un
@@ -627,7 +627,7 @@ pub fn au_lancement() -> bool {
         Ok(None) => return false,
         Ok(Some(d)) => d,
         Err(e) => {
-            let pourquoi = match socle::fichiers::effacer(&dossier_maj(&inst).join(DEMANDE)) {
+            let pourquoi = match disque::fichiers::effacer(&dossier_maj(&inst).join(DEMANDE)) {
                 Ok(()) => format!("{} Elle est effacée : redemander.", e.phrase),
                 Err(x) => format!("{} Elle ne s'efface pas non plus ({}).", e.phrase, x.phrase),
             };
@@ -672,8 +672,8 @@ fn lancer_relais(inst: &Path) -> R<()> {
         return Err(socle::echec::refus_avec("Le programme de la fenêtre manque.", socle::echec::Lieu { chemin: Some(source.to_string_lossy().into_owned()), ..socle::echec::Lieu::default() }));
     }
     let numero = socle::processus::numero();
-    let ici = socle::fichiers::dossier_temporaire().join(format!("PuppetPaie-deplacement-{}", numero));
-    socle::fichiers::effacer(&ici)?;
+    let ici = disque::fichiers::dossier_temporaire().join(format!("PuppetPaie-deplacement-{}", numero));
+    disque::fichiers::effacer(&ici)?;
     std::fs::create_dir_all(&ici).map_err(|e| socle::echec::du_disque(&ici, &e))?;
     let relais = ici.join(source.file_name().ok_or_else(|| refus("Le programme de la fenêtre n'a pas de nom."))?);
     std::fs::copy(&source, &relais).map_err(|e| socle::echec::du_disque(&relais, &e))?;
@@ -748,7 +748,7 @@ pub fn relais(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
     // puis les marques. La boite ne se pose qu'apres le verrou rendu.
     let suite = match fin.ou() {
         None => Err(fin.phrase.clone()),
-        Some(ou) => match socle::fichiers::effacer(&chez_l_utilisateur(EN_COURS)) {
+        Some(ou) => match disque::fichiers::effacer(&chez_l_utilisateur(EN_COURS)) {
             Err(e) => Err(format!(
                 "{} Le journal du déplacement ne s'efface pas ({}) : l'effacer, puis ouvrir le logiciel. Ce journal : {}.",
                 fin.phrase,
@@ -795,12 +795,12 @@ fn commencer(mut ec: DeplacementEnCours) -> Dernier {
         ec.vers = vers.clone();
         let preparer = || -> R<(bool, Vec<PathBuf>)> {
             let noms = entrees(&de, &ce_qui_reste(&de)?)?.into_iter().map(PathBuf::from).collect();
-            let cree = !socle::fichiers::existe_lu(&vers)?;
+            let cree = !disque::fichiers::existe_lu(&vers)?;
             if cree {
                 std::fs::create_dir(&vers).map_err(|e| socle::echec::du_disque(&vers, &e))?;
             }
             marquer(&vers).map_err(|e| match cree {
-                true => socle::fichiers::effacer_apres(e, &vers),
+                true => disque::fichiers::effacer_apres(e, &vers),
                 false => e,
             })?;
             Ok((cree, noms))

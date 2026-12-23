@@ -761,7 +761,7 @@ pub fn sante_hors_fiche(ent: &ChampsEntreprise) -> R<Option<String>> {
     };
     if prevoyance::a_un_regime_de_sante(ent)? {
         return Ok(Some(format!(
-            "Sa complémentaire santé est le régime de la convention {} : le taux est celui de la branche, et la part de l'employeur se dit dans Configuration › Employeur, « Santé des permanents ». Une dispense se dit ci-dessous.",
+            concat!("Sa complémentaire santé est le régime de la convention {} : le taux est celui de la branche, et la part de l'employeur se dit dans ", crate::page!(Employeur), ", « Santé des permanents ». Une dispense se dit ci-dessous."),
             idcc
         )));
     }
@@ -769,7 +769,7 @@ pub fn sante_hors_fiche(ent: &ChampsEntreprise) -> R<Option<String>> {
         return Ok(None);
     }
     Ok(Some(format!(
-        "Sa complémentaire santé est le contrat de la compagnie (la convention {} n'a pas de régime de santé à elle) : son taux et la part de l'employeur se disent dans Configuration › Employeur, « Santé des permanents ». Une dispense se dit ci-dessous.",
+        concat!("Sa complémentaire santé est le contrat de la compagnie (la convention {} n'a pas de régime de santé à elle) : son taux et la part de l'employeur se disent dans ", crate::page!(Employeur), ", « Santé des permanents ». Une dispense se dit ci-dessous."),
         idcc
     )))
 }
@@ -1584,7 +1584,7 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
             return Err(CaseARemplir::de_l_entreprise(CaseEntreprise::Etablissements).refus(
                 socle::echec::Classe::Manque,
                 format!(
-                    "Établissement « {} » : {}, ou cochez « Moins de 11 salariés dans sa zone » s'il n'y emploie pas plus (Configuration › Employeur › Avancé, « Autres établissements »).",
+                    concat!("Établissement « {} » : {}, ou cochez « Moins de 11 salariés dans sa zone » s'il n'y emploie pas plus (", crate::page!(Employeur), " › Avancé, « Autres établissements »)."),
                     nom, que_faire
                 ),
             ));

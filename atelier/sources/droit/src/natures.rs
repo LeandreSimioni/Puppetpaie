@@ -1353,10 +1353,12 @@ pub struct RuptureOfferte {
     pub dit: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
-    /// La nature ne l'admet que tant que dure l'alternance par laquelle son contrat commence (un CDI : 036, 037 et 084 sous
-    /// les dispositifs 61, 64 et 65).
+    /// La nature ne l'admet que tant que dure l'apprentissage par lequel son contrat commence (un CDI : 036, 037 et 084) : il
+    /// est alors « régi par le présent titre » (C. trav. L. 6222-7), dont L. 6222-18 dit la rupture. La norme les admet aussi sous
+    /// le dispositif 61 ; aucun texte depose ne donne a la professionnalisation d'un CDI une rupture a elle : elle finit comme
+    /// tout CDI.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub en_alternance: Option<bool>,
+    pub en_apprentissage: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -1837,10 +1839,15 @@ impl Nature {
         self.fin_de_contrat.motif_par_defaut.as_ref().map(|m| m.valeur)
     }
 
-    /// Les motifs de rupture que la nature admet ; `en_alternance` : le contrat est rompu pendant l'alternance par laquelle
+    /// Les motifs de rupture que la nature admet ; `en_apprentissage` : le contrat est rompu pendant l'apprentissage par lequel
     /// il commence.
-    pub fn motifs_rupture(&self, en_alternance: bool) -> Vec<&RuptureOfferte> {
-        self.fin_de_contrat.motifs.iter().filter(|m| en_alternance || m.en_alternance != Some(true)).collect()
+    pub fn motifs_rupture(&self, en_apprentissage: bool) -> Vec<&RuptureOfferte> {
+        self.fin_de_contrat.motifs.iter().filter(|m| en_apprentissage || m.en_apprentissage != Some(true)).collect()
+    }
+
+    /// Ce motif rompt-il l'apprentissage par lequel commence un contrat de cette nature ?
+    pub fn rompt_l_apprentissage(&self, motif: MotifDeRupture) -> bool {
+        self.fin_de_contrat.motifs.iter().any(|m| m.code == motif && m.en_apprentissage == Some(true))
     }
 
     /// Cette nature declare-t-elle un motif de rupture ?
@@ -1853,8 +1860,8 @@ impl Nature {
     /// 2026.1, p. 270-273, `norme-dsn/texte/bloc-S21.G00.62.txt`) : un motif hors de la liste serait rejete (091 et 092,
     /// l'inaptitude, ne valent que pour les natures 01, 07, 08, 09, 50, 53, 54, 82, 91 ; un CDD rompu pour inaptitude
     /// est en 033). Le CDDU, de nature 02, a la liste du CDD. Une nature sans liste n'est pas controlee.
-    pub fn motif_rupture_refuse(&self, motif: MotifDeRupture, en_alternance: bool, numero: impl std::fmt::Display) -> Option<String> {
-        let motifs = self.motifs_rupture(en_alternance);
+    pub fn motif_rupture_refuse(&self, motif: MotifDeRupture, en_apprentissage: bool, numero: impl std::fmt::Display) -> Option<String> {
+        let motifs = self.motifs_rupture(en_apprentissage);
         if motifs.is_empty() || motifs.iter().any(|m| m.code == motif) {
             return None;
         }

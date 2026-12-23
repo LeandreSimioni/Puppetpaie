@@ -347,7 +347,7 @@ impl Evenement {
 pub fn veiller(dossier: &Path, suivis: &[Suivi], depuis: &Jour, relever: bool, telecharger: &mut Telecharger) -> R<Rapport> {
     let cache_p = dossier.join(CACHE);
     let avant: Option<Cache> = if cache_p.exists() {
-        Some(socle::forme::lire_fichier(&cache_p, &format!("{} ne se lit pas : le deplacer force la relecture.", cache_p.display()))?)
+        Some(disque::forme::lire_fichier(&cache_p, &format!("{} ne se lit pas : le deplacer force la relecture.", cache_p.display()))?)
     } else {
         None
     };
@@ -463,7 +463,7 @@ pub fn veiller(dossier: &Path, suivis: &[Suivi], depuis: &Jour, relever: bool, t
 
     std::fs::create_dir_all(dossier).map_err(|e| refus!("{} : {}", dossier.display(), e))?;
     let cache = Cache { quoi: QUOI_DU_CACHE.to_string(), livraisons: livraisons_lues, textes_connus: connus, trous, couverture, amorces };
-    socle::ecriture::ecrire_json(&cache_p, &cache, 1)?;
+    disque::ecriture::ecrire_json(&cache_p, &cache, 1)?;
 
     let mut evenements: EnOrdre<Vec<Evenement>> = EnOrdre::new();
     for suivi in suivis {

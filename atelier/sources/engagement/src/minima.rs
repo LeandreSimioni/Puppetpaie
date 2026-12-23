@@ -1097,7 +1097,6 @@ pub(crate) fn saisies_de(paie: &Paie) -> Vec<Option<&crate::LignePaie>> {
 /// Le minimum conventionnel de la ligne `i` de la remuneration de cette paie, tel que `avertissements` le compare
 /// (les conseils de saisie s'en servent pour ne jamais proposer moins que lui ; `conseils::de_saisie`). `Ok(Err)` : ce
 /// qui lui manque et que seule la compagnie dit (`minimum_dans`), que l'avertissement de la ligne demande.
-#[cfg(feature = "ecran")]
 pub(crate) fn minimum_de_la_ligne(ctx: &Contexte, paie: &Paie, i: usize) -> R<Result<Option<Minimum>, Echec>> {
     let Some(l) = paie.remuneration.get(i) else { return Ok(Ok(None)) };
     let saisie = saisies_de(paie)[i];
@@ -1106,6 +1105,31 @@ pub(crate) fn minimum_de_la_ligne(ctx: &Contexte, paie: &Paie, i: usize) -> R<Re
         Some(m) => m,
         None => Ok(None),
     })
+}
+
+/// CE QUE LA LIGNE `l` PAIE DE CE QUE LE MINIMUM `p` COMPARE : a l'heure, ou le prix de son unite (un cachet, un service,
+/// une journee se paient a l'unite). Un repas ou une nuitee dont la part au-dela de la limite s'est detachee
+/// (`crate::frais_au_dela`) paie le taux saisi, pas sa part sous la limite.
+fn paye_de_la_ligne(p: &Minimum, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> Option<MontantUnitaire> {
+    match p.par {
+        Par::Heure => paye_a_l_heure(l),
+        Par::Unite | Par::Cachet | Par::Service => saisie.and_then(|s| s.marques()).and_then(|m| m.taux_saisi).or(l.paiement.taux().par_unite()),
+    }
+}
+
+/// LA LIGNE `i` DE CETTE PAIE NE PAIE-T-ELLE PAS PLUS QUE SON MINIMUM, celui de la convention (`minimum_de_la_ligne`) ou
+/// le SMIC de ses heures faites (`sous_le_smic`) ? Au centime ; une ligne sans minimum qui se lise : non.
+pub(crate) fn au_plus_le_minimum(ctx: &Contexte, paie: &Paie, i: usize) -> R<bool> {
+    let Some(l) = paie.remuneration.get(i) else { return Ok(false) };
+    let au_forfait = ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.heures_forfait.is_some();
+    if !au_forfait {
+        let smic = ctx.smic(&paie.engagement.periode_payee()?.fin())?;
+        if paye_a_l_heure(l).is_some_and(|x| x <= smic) {
+            return Ok(true);
+        }
+    }
+    let Ok(Some(p)) = minimum_de_la_ligne(ctx, paie, i)? else { return Ok(false) };
+    Ok(paye_de_la_ligne(&p, l, saisies_de(paie)[i]).is_some_and(|x| x <= p.montant))
 }
 
 /// LE CACHET DE REPETITION de la 3090 pour ce metier : le « Cachet de répétition » qu'elle prevoit pour lui (`metiers`),
@@ -1540,15 +1564,7 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
                     continue;
                 }
             };
-            // Ce que la ligne paie de ce que le minimum compare : a l'heure, ou le prix de son unite (un cachet, un
-            // service, une journee se paient a l'unite). Un repas ou une nuitee dont la part au-dela de la limite s'est
-            // detachee (`crate::frais_au_dela`) paie le taux saisi, pas sa part sous la limite.
-            let saisi = saisie.and_then(|s| s.marques()).and_then(|m| m.taux_saisi);
-            let paye = match p.par {
-                Par::Heure => paye_a_l_heure(l),
-                Par::Unite | Par::Cachet | Par::Service => saisi.or(l.paiement.taux().par_unite()),
-            };
-            let Some(paye) = paye else { continue };
+            let Some(paye) = paye_de_la_ligne(&p, l, saisie) else { continue };
             // D'ou vient le minimum : un minimum releve pour le metier cite son texte (`minimum_releve`) ; un autre, le
             // texte de la grille.
             let cite = if cx.releve.is_some() { p.quoi.clone() } else { format!("{} ; {}", p.quoi, texte_source) };

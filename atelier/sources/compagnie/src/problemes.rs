@@ -30,11 +30,11 @@ use crate::diagnostic::{Ecriture, Machine};
 use crate::editeur::{NumeroDeRetour, Retour};
 use crate::incidents::{self, Canal, EtatEnvoi, PourLEditeur, DEPOSE, EN_ATTENTE};
 use crate::installation::DossierRattache;
-use socle::ecriture::ecrire_json;
+use disque::ecriture::ecrire_json;
 use socle::echec::{erreur, Classe, R};
 use socle::grandeurs::Octets;
 use socle::paris::Moment;
-use socle::verrou::Verrou;
+use disque::verrou::Verrou;
 
 pub const TEXTE_MAX: usize = 5000;
 /// 1,5 Mo decodes.
@@ -377,7 +377,7 @@ pub struct Signalement {
     pub enregistre: Moment,
     pub envoi: EnvoiDuMessage,
     pub numero: Option<NumeroDeRetour>,
-    pub ticket: Option<socle::garde_reseau::Url>,
+    pub ticket: Option<socle::adresse::Url>,
     pub ticket_numero: Option<crate::editeur::NumeroDeTicket>,
     pub reponse: Option<String>,
     #[serde(with = "socle::paris::ecrit::minute_utc::option")]
@@ -442,7 +442,7 @@ fn chemin_corps(racine: &Path, id: &IdDeMessage) -> PathBuf {
 
 /// Ecrit en entier ou pas du tout : un fichier a cote, puis renomme. Un lecteur ne voit jamais un fichier a moitie.
 fn ecrire_entier<T: Serialize + ?Sized>(p: &Path, v: &T) -> R<()> {
-    let provisoire = socle::ecriture::provisoire(p);
+    let provisoire = disque::ecriture::provisoire(p);
     ecrire_json(&provisoire, v, 2).map_err(|e| e.reclasser(Classe::Disque))?;
     std::fs::rename(&provisoire, p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))
 }
@@ -471,7 +471,7 @@ fn en_ordre(racine: &Path) -> R<Vec<Signalement>> {
     if !p.is_file() {
         return Ok(Vec::new());
     }
-    Ok(socle::forme::lire_fichier(&p, "La boîte des messages à l'éditeur ne se lit pas : rien n'y est écrit, pour ne rien perdre de ce qu'elle garde.")?)
+    Ok(disque::forme::lire_fichier(&p, "La boîte des messages à l'éditeur ne se lit pas : rien n'y est écrit, pour ne rien perdre de ce qu'elle garde.")?)
 }
 
 /// Un message qui n'est pas encore arrive chez l'editeur.
@@ -486,13 +486,13 @@ fn verrouiller(racine: &Path) -> R<Option<Verrou>> {
     if let Some(d) = p.parent() {
         std::fs::create_dir_all(d).map_err(|e| socle::echec::du_disque(&d, &e).reclasser(Classe::Disque))?;
     }
-    let marque = socle::verrou::marque("signalements", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
+    let marque = disque::verrou::marque("signalements", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
     let fin = std::time::Instant::now() + std::time::Duration::from_secs(10);
     loop {
-        match Verrou::prendre(&p, &marque, socle::verrou::DELAI_VERROU).map_err(|e| e.reclasser(Classe::Disque))? {
+        match Verrou::prendre(&p, &marque, disque::verrou::DELAI_VERROU).map_err(|e| e.reclasser(Classe::Disque))? {
             Ok(v) => return Ok(Some(v)),
-            Err(socle::verrou::Verrouille { .. }) if std::time::Instant::now() >= fin => return Ok(None),
-            Err(socle::verrou::Verrouille { .. }) => std::thread::sleep(std::time::Duration::from_millis(50)),
+            Err(disque::verrou::Verrouille { .. }) if std::time::Instant::now() >= fin => return Ok(None),
+            Err(disque::verrou::Verrouille { .. }) => std::thread::sleep(std::time::Duration::from_millis(50)),
         }
     }
 }
@@ -697,10 +697,10 @@ fn passage(racine: &Path) -> R<BilanMessages> {
     if let Some(d) = p.parent() {
         std::fs::create_dir_all(d).map_err(|e| socle::echec::du_disque(&d, &e).reclasser(Classe::Disque))?;
     }
-    let marque = socle::verrou::marque("signalements-envoi", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
-    let _envoi = match Verrou::prendre(&p, &marque, socle::verrou::DELAI_VERROU).map_err(|e| e.reclasser(Classe::Disque))? {
+    let marque = disque::verrou::marque("signalements-envoi", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
+    let _envoi = match Verrou::prendre(&p, &marque, disque::verrou::DELAI_VERROU).map_err(|e| e.reclasser(Classe::Disque))? {
         Ok(v) => v,
-        Err(socle::verrou::Verrouille { .. }) => return Ok(bilan(0, en_ordre(racine)?.iter().filter(|l| en_attente(l)).count(), None, true)),
+        Err(disque::verrou::Verrouille { .. }) => return Ok(bilan(0, en_ordre(racine)?.iter().filter(|l| en_attente(l)).count(), None, true)),
     };
     effacer_les_partis(racine)?;
     // Ce qui attend part maintenant : la boite le dit « en cours d'envoi ».
@@ -732,7 +732,7 @@ fn passage(racine: &Path) -> R<BilanMessages> {
             noter_raison(racine, &[id], "le contenu de ce message n'est plus sur cet ordinateur : il ne peut pas partir.")?;
             continue;
         }
-        let corps: Corps<CaptureQuiPart> = socle::forme::lire_fichier(&fichier, "Le contenu d'un message à l'éditeur ne se lit pas.")?;
+        let corps: Corps<CaptureQuiPart> = disque::forme::lire_fichier(&fichier, "Le contenu d'un message à l'éditeur ne se lit pas.")?;
         if client.is_none() {
             match incidents::canal(racine)? {
                 Canal::Panne(e) => {
@@ -746,7 +746,7 @@ fn passage(racine: &Path) -> R<BilanMessages> {
         match c.signaler(&corps) {
             Ok(r) => {
                 marquer_arrive(racine, &id, &r)?;
-                socle::ecriture::effacer(&fichier).map_err(|e| e.reclasser(Classe::Disque))?;
+                disque::ecriture::effacer(&fichier).map_err(|e| e.reclasser(Classe::Disque))?;
                 partis += 1;
             }
             Err(e) => {
@@ -825,13 +825,13 @@ pub fn reprendre_l_ancienne_boite(racine: &Path) -> R<usize> {
         Ok((n, n > 0))
     })?;
     let Some(n) = repris else { return Ok(0) };
-    socle::ecriture::effacer(&source).map_err(|e| e.reclasser(Classe::Disque))?;
+    disque::ecriture::effacer(&source).map_err(|e| e.reclasser(Classe::Disque))?;
     for l in &anciennes {
-        socle::ecriture::effacer(&chemin_corps(racine, &l.id)).map_err(|e| e.reclasser(Classe::Disque))?;
+        disque::ecriture::effacer(&chemin_corps(racine, &l.id)).map_err(|e| e.reclasser(Classe::Disque))?;
     }
     // Le dossier des corps, vide : rien n'y attend plus (un fichier qui y reste, inconnu de la boite, le garde).
     let attente = dossier_attente(racine);
-    if socle::fichiers::lister(&attente)?.is_some_and(|f| f.is_empty()) {
+    if disque::fichiers::lister(&attente)?.is_some_and(|f| f.is_empty()) {
         std::fs::remove_dir(&attente).map_err(|e| socle::echec::du_disque(&attente, &e).reclasser(Classe::Disque))?;
     }
     // Les verrous de l'ancienne boite : pris, ils se retirent en sortant de portee (`Verrou`) ; un verrou tenu par un
@@ -839,8 +839,8 @@ pub fn reprendre_l_ancienne_boite(racine: &Path) -> R<usize> {
     for nom in [VERROU_BOITE, VERROU_ENVOI] {
         let p = chemin_signalements(racine).with_file_name(nom);
         if p.is_file() {
-            let marque = socle::verrou::marque("signalements-reprise", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
-            let _pris = Verrou::prendre(&p, &marque, socle::verrou::DELAI_VERROU).map_err(|e| e.reclasser(Classe::Disque))?;
+            let marque = disque::verrou::marque("signalements-reprise", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
+            let _pris = Verrou::prendre(&p, &marque, disque::verrou::DELAI_VERROU).map_err(|e| e.reclasser(Classe::Disque))?;
         }
     }
     Ok(n)
@@ -884,7 +884,7 @@ fn noter_raison(racine: &Path, ids: &[IdDeMessage], raison: &str) -> R<()> {
 /// d'ici, n'est jamais celui d'un message en train de s'enregistrer. Boite occupee : rien ne s'efface ce passage-ci.
 fn effacer_les_partis(racine: &Path) -> R<()> {
     modifier(racine, |lignes| {
-        let Some(fichiers) = socle::fichiers::lister(&dossier_attente(racine))? else { return Ok(((), false)) };
+        let Some(fichiers) = disque::fichiers::lister(&dossier_attente(racine))? else { return Ok(((), false)) };
         for f in fichiers {
             let nom = match f.file_name() {
                 Some(n) => n.to_string_lossy().into_owned(),
@@ -894,7 +894,7 @@ fn effacer_les_partis(racine: &Path) -> R<()> {
             // Un nom qui n'est pas un identifiant n'est celui d'aucun message qui attend : il s'efface aussi.
             let id = IdDeMessage::lu(id);
             if !lignes.iter().any(|l| en_attente(l) && Some(&l.id) == id.as_ref()) {
-                socle::ecriture::effacer(&f).map_err(|e| e.reclasser(Classe::Disque))?;
+                disque::ecriture::effacer(&f).map_err(|e| e.reclasser(Classe::Disque))?;
             }
         }
         Ok(((), false))
@@ -1049,11 +1049,11 @@ pub fn chrono(boite: &BoiteDuPoste) -> Option<crate::editeur::ChronoDesProblemes
     static DIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     let lu = std::fs::metadata(&p).map_err(|e| socle::echec::du_disque(&p, &e)).and_then(|m| {
         // Un fichier que le systeme date hors du calendrier (`mtime` : `None`) ne se dit pas recent.
-        let releve = socle::paris::mtime(&m);
+        let releve = disque::fichiers::mtime(&m);
         let depuis = socle::temps::secondes().moins_duree(CHRONO_VALABLE);
         match (releve, depuis) {
             (Some(r), Some(d)) if r >= d => {
-                socle::forme::lire_fichier(&p, "Le chrono des problèmes réglés gardé sur ce poste ne se lit pas.").map(Some)
+                disque::forme::lire_fichier(&p, "Le chrono des problèmes réglés gardé sur ce poste ne se lit pas.").map(Some)
             }
             _ => Ok(None),
         }
@@ -1079,7 +1079,7 @@ fn messages_lus(racine: &Path) -> Option<Vec<MessageDeLEditeur>> {
     if !p.is_file() {
         return Some(Vec::new());
     }
-    match socle::forme::lire_fichier(&p, "Les messages de l'éditeur gardés sur ce poste ne se lisent pas.") {
+    match disque::forme::lire_fichier(&p, "Les messages de l'éditeur gardés sur ce poste ne se lisent pas.") {
         Ok(m) => Some(m),
         Err(e) => {
             if !DIT.swap(true, std::sync::atomic::Ordering::Relaxed) {
@@ -1099,7 +1099,7 @@ fn mettre_les_messages_de_cote(racine: &Path) -> R<()> {
     let de_cote = loop {
         let nom = if n == 1 { "messages-editeur-illisible.json".to_string() } else { format!("messages-editeur-illisible-{}.json", n) };
         let p = chemin.with_file_name(nom);
-        if !socle::fichiers::present(&p)? {
+        if !disque::fichiers::present(&p)? {
             break p;
         }
         n += 1;

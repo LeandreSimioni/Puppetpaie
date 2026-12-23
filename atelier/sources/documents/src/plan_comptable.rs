@@ -861,7 +861,7 @@ pub fn plan(ctx: &Contexte) -> R<(Plan, String)> {
 
 /// D'ou vient le plan comptable de la compagnie : `config/plan-comptable.json`, ou le plan livre.
 pub fn origine(ctx: &Contexte) -> R<String> {
-    Ok(if socle::fichiers::existe_lu(&PLAN_COMPTABLE.dans(&ctx.racine))? {
+    Ok(if disque::fichiers::existe_lu(&PLAN_COMPTABLE.dans(&ctx.racine))? {
         PLAN_COMPTABLE.to_string()
     } else {
         "plan livré avec le logiciel (plan-comptable-base.json)".to_string()
@@ -910,10 +910,10 @@ fn plan_livre() -> R<Plan> {
 /// LA SEULE LECTURE de `config/plan-comptable.json` ; absent, la compagnie ne change rien au plan livre.
 fn plan_propre(ctx: &Contexte) -> R<Option<PlanPropre>> {
     let propre = PLAN_COMPTABLE.dans(&ctx.racine);
-    if !socle::fichiers::existe_lu(&propre)? {
+    if !disque::fichiers::existe_lu(&propre)? {
         return Ok(None);
     }
-    let p: PlanPropre = socle::forme::lire_fichier(&propre, "Le plan comptable de la compagnie (config/plan-comptable.json) ne se lit pas : le corriger.")
+    let p: PlanPropre = disque::forme::lire_fichier(&propre, "Le plan comptable de la compagnie (config/plan-comptable.json) ne se lit pas : le corriger.")
         .map_err(|m| m.reclasser(Classe::Illisible))?;
     Ok(Some(p))
 }

@@ -54,7 +54,7 @@ fn la_notification_lue_pose_le_taux_de_l_annee_a_sa_date_d_effet() {
     assert!(a_faire.is_empty(), "{:?}", a_faire);
     let jour = crate::outils::le_jour;
     let taux_au = |j: socle::date::Jour| {
-        let f: droit::fiche::FicheEntrepriseDatee = droit::fiche::lire_fichier(&racine.join("config/entreprise.json"), "config/entreprise.json").unwrap();
+        let f: droit::fiche::FicheEntrepriseDatee = mur::lire_comme_une_fiche(&racine.join("config/entreprise.json"), "config/entreprise.json").unwrap();
         droit::fiche::valeur_au(f.taux_atmp.as_deref().unwrap(), &j).unwrap()
     };
     let taux = |t: &str| socle::grandeurs::lu::tapee::<socle::grandeurs::Taux>(t).unwrap();

@@ -15,7 +15,7 @@ pub(crate) fn a_reprendre(ctx: &Contexte) -> R<Option<usize>> {
         return Ok(None);
     }
     let boite = ctx.racine.join(import::BOITE_AUX_LETTRES.texte());
-    if socle::fichiers::entrees(&boite)?.is_none_or(|e| e.is_empty()) {
+    if disque::fichiers::entrees(&boite)?.is_none_or(|e| e.is_empty()) {
         return Ok(None);
     }
     // Chaque PDF du dossier se releve une fois pour toute la relecture (`import::releve`).

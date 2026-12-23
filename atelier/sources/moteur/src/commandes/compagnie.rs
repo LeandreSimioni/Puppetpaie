@@ -54,7 +54,7 @@ pub fn mode_actif() -> R<bool> {
     if !p.is_file() {
         return Ok(false);
     }
-    let m: ModeDeveloppeur = socle::forme::lire_fichier(&p, "Le mode développeur (.mode-developpeur.json) ne se lit pas : il dit {\"actif\": true} ou {\"actif\": false}.")?;
+    let m: ModeDeveloppeur = disque::forme::lire_fichier(&p, "Le mode développeur (.mode-developpeur.json) ne se lit pas : il dit {\"actif\": true} ou {\"actif\": false}.")?;
     Ok(m.actif)
 }
 

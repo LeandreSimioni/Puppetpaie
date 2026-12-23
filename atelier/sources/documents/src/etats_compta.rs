@@ -98,7 +98,7 @@ fn ce_que_porte(quoi: &str) -> (&'static str, &'static str) {
         "journal" | "journal3" => ("le code journal", "Raccourcir le code journal dans le plan comptable de la compagnie"),
         "CODAGE" => ("le poste analytique", "Raccourcir le poste analytique dans le plan comptable de la compagnie"),
         "compte" => ("le compte", "Choisir dans le plan comptable de la compagnie un compte qui tient"),
-        "analytique" | "affaire" | "auxiliaire" => ("le code analytique", "Raccourcir le code analytique du spectacle dans Configuration › Spectacles"),
+        "analytique" | "affaire" | "auxiliaire" => ("le code analytique", concat!("Raccourcir le code analytique du spectacle dans ", droit::page!(Spectacles))),
         "piece" | "reference" | "piece10" => ("la pièce", "Ce numéro de pièce est celui du mois : le signaler"),
         _ => ("une zone", "Cette valeur est calculée : le signaler"),
     }
@@ -310,8 +310,8 @@ fn ecritures_de(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, d: &Demand
         }
     }
     avert.extend(crate::ecritures_comptables::phrases_a_repartir(&a_repartir, &plan));
-    if !socle::fichiers::existe_lu(&crate::plan_comptable::PLAN_COMPTABLE.dans(&ctx.racine))? {
-        avert.push("Plan comptable : celui livré avec le logiciel, à faire valider par le comptable (Configuration › Plan comptable).".to_string());
+    if !disque::fichiers::existe_lu(&crate::plan_comptable::PLAN_COMPTABLE.dans(&ctx.racine))? {
+        avert.push(concat!("Plan comptable : celui livré avec le logiciel, à faire valider par le comptable (", droit::page!(PlanComptable), ").").to_string());
     }
     Ok((out, plan, origine, a_completer))
 }
@@ -433,7 +433,7 @@ fn codes_sections(plan: &Plan, ecritures: &[Ecriture], largeur: usize, fiches: &
         };
         if code.is_empty() || code.chars().count() > largeur {
             return Err(refus(format!(
-                "Analytique : le code « {} » du spectacle « {} » ne tient pas dans la zone de ce logiciel ({} caractères au plus). Le raccourcir dans Configuration › Spectacles, case « Code analytique ».",
+                concat!("Analytique : le code « {} » du spectacle « {} » ne tient pas dans la zone de ce logiciel ({} caractères au plus). Le raccourcir dans ", droit::page!(Spectacles), ", case « Code analytique »."),
                 code, titre, largeur
             )));
         }
@@ -442,7 +442,7 @@ fn codes_sections(plan: &Plan, ecritures: &[Ecriture], largeur: usize, fiches: &
             let meme_choix = choisi.is_some() && propres.get(autre) == Some(&code);
             if !meme_choix {
                 return Err(refus(format!(
-                    "Analytique : « {} » et « {} » donnent le même code « {} ». En donner un à chacun dans Configuration › Spectacles, case « Code analytique ».",
+                    concat!("Analytique : « {} » et « {} » donnent le même code « {} ». En donner un à chacun dans ", droit::page!(Spectacles), ", case « Code analytique »."),
                     autre, titre, code
                 )));
             }
@@ -1029,7 +1029,7 @@ impl ChoixCompta {
         if !chemin.exists() {
             return Ok(ChoixCompta::nouveau(None, false));
         }
-        socle::forme::lire_fichier(&chemin, "Le logiciel du comptable retenu (config/compta.json) ne se lit pas.").map_err(|m| m.reclasser(Classe::Illisible))
+        disque::forme::lire_fichier(&chemin, "Le logiciel du comptable retenu (config/compta.json) ne se lit pas.").map_err(|m| m.reclasser(Classe::Illisible))
     }
 
     /// RETENIR LE LOGICIEL `logiciel` ET L'ANALYTIQUE `analytique` (l'export des ecritures comptables qui les dit) : ils
@@ -1042,7 +1042,7 @@ impl ChoixCompta {
             Err(m) if m.vient_du_disque() => return Err(m),
             _ => {}
         }
-        socle::ecriture::ecrire_json(&COMPTA.dans(racine), &ChoixCompta::nouveau(logiciel, analytique), 2).map_err(|m| m.reclasser(Classe::Disque))
+        disque::ecriture::ecrire_json(&COMPTA.dans(racine), &ChoixCompta::nouveau(logiciel, analytique), 2).map_err(|m| m.reclasser(Classe::Disque))
     }
 
     /// Le logiciel retenu, s'il en est un.
@@ -1115,7 +1115,7 @@ pub fn ecritures_comptables(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             let codes = codes_sections(&plan, &ecr, largeur, &codes_des_fiches(ctx.spectacles.values().collect()))?;
             let dits: Vec<String> = codes.iter().map(|(titre, code)| format!("{} = {}", code, titre)).collect();
             t.avertissements.push(format!(
-                "Analytique : les salaires bruts sont ventilés par spectacle ({}). Les sections doivent exister dans le logiciel du comptable ; leurs codes se changent dans Configuration › Spectacles, case « Code analytique ».",
+                concat!("Analytique : les salaires bruts sont ventilés par spectacle ({}). Les sections doivent exister dans le logiciel du comptable ; leurs codes se changent dans ", droit::page!(Spectacles), ", case « Code analytique »."),
                 dits.join(", ")
             ));
             sections = Some(codes);

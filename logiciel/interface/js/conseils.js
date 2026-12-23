@@ -26,7 +26,7 @@ function conseilHtml(c, replie) {
     ? `<details class="conseil-pourquoi"><summary>${echapper(c.pourquoi)}</summary>${
         c.detail ? echapper(c.detail) + " " : ""}${source}</details>`
     : (source ? " " + source : "");
-  return `<div class="encart conseil"><span class="conseil-titre">${echapper(c.titre)}</span> ${echapper(c.texte)}${suite}</div>`;
+  return `<div class="encart conseil"><span class="conseil-titre">${echapper(c.titre)}</span> ${enPhrase(c.texte)}${suite}</div>`;
 }
 
 /** Le conseil d'un bloc d'engagement : le premier que le moteur a posé sur l'une de ses paies (au plus un par carte),

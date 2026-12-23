@@ -67,7 +67,7 @@ pub fn ouvrir(url: &str, profil: &std::path::Path, journal: &dyn Fn(&str)) -> Op
                 let mut a = vec![format!("--app={}", url), "--no-first-run".into(), "--no-default-browser-check".into(), "--window-size=940,640".into()];
                 // Un Chromium en snap n'ecrit pas hors de son bac : il garde son profil.
                 // Le programme lui-meme, au bout de ses liens ; un lien qui ne se resout pas se juge sur son propre chemin.
-                let reel = match socle::fichiers::resolu(&exe) {
+                let reel = match disque::fichiers::resolu(&exe) {
                     Ok(r) => r,
                     Err(e) => {
                         journal(&format!("{} ne se resout pas ({}).\n", exe.display(), e));
@@ -95,7 +95,7 @@ pub fn ouvrir(url: &str, profil: &std::path::Path, journal: &dyn Fn(&str)) -> Op
         }
     }
     journal("Fenetre : le navigateur par defaut.\n");
-    if let Err(e) = socle::garde_reseau::Url::lire(url).and_then(|u| compagnie::poste::ouvrir_adresse(&u)) {
+    if let Err(e) = socle::adresse::Url::lire(url).and_then(|u| compagnie::poste::ouvrir_adresse(&u)) {
         journal(&format!("Le navigateur par defaut ne s'ouvre pas : {}\n", e.phrase));
     }
     None

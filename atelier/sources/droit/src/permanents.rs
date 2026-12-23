@@ -138,6 +138,8 @@ forme! {
     pub struct ReglesDuPreavis {
         pub tranches: Vec<TrancheDePreavis>,
         pub motifs_sans_preavis: ParMotif,
+        /// La loi donne un preavis que le moteur ne compte pas, avec le texte (hors d'un CDD, qui a les siens).
+        pub motifs_a_dire: ParMotif,
         pub rupture_anticipee_cdd: RuptureAnticipeeCdd,
         pub delai_de_prevenance: RegleDuDelaiDePrevenance,
         pub indemnite_compensatrice: IndemniteCompensatriceDePreavis,
@@ -794,13 +796,14 @@ pub fn indemnite_precarite(remuneration_totale: Montant) -> R<Montant> {
     Ok((remuneration_totale * regles()?.indemnite_precarite.taux).au_centime())
 }
 
-/// Ce que `preavis.rupture_anticipee_cdd` dit du motif d'un contrat a duree determinee : `Some(true)` aucun preavis,
-/// `Some(false)` un preavis que le moteur ne compte pas (L1243-2), avec le texte ; `None` hors de la section.
-fn regle_du_cdd(cdd: bool, motif_rupture: Option<MotifDeRupture>) -> R<Option<(bool, String)>> {
-    if !cdd {
-        return Ok(None);
-    }
+/// Ce que le texte dit a part du preavis de ce motif : `Some(true)` aucun preavis, `Some(false)` un preavis que le moteur
+/// ne compte pas, avec le texte ; `None`, les tranches et `preavis.motifs_sans_preavis`. D'un CDD
+/// (`preavis.rupture_anticipee_cdd` : L1243-2), ou de l'apprenti qui rompt un CDI (`preavis.motifs_a_dire` : L6222-18).
+fn regle_a_part(cdd: bool, motif_rupture: Option<MotifDeRupture>) -> R<Option<(bool, String)>> {
     let rg = regles()?;
+    if !cdd {
+        return Ok(dit(&rg.preavis.motifs_a_dire, motif_rupture).map(|t| (false, t)));
+    }
     let sec = &rg.preavis.rupture_anticipee_cdd;
     let Some(m) = motif_rupture else { return Ok(None) };
     for (liste, sans) in [(&sec.motifs_sans_preavis, true), (&sec.motifs_a_dire, false)] {
@@ -815,7 +818,7 @@ fn regle_du_cdd(cdd: bool, motif_rupture: Option<MotifDeRupture>) -> R<Option<(b
 /// pas (ou que le moteur ne sait pas la compter : `regle_du_preavis`) ; zero : le motif n'en ouvre pas. `cdd` : le
 /// contrat est a duree determinee, et ses motifs de rupture anticipee ont leur regle.
 pub fn preavis_mois(anciennete: Anciennete, motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<Coefficient>> {
-    if let Some((sans, _)) = regle_du_cdd(cdd, motif_rupture)? {
+    if let Some((sans, _)) = regle_a_part(cdd, motif_rupture)? {
         return Ok(if sans { Some(Coefficient::ZERO) } else { None });
     }
     let rg = regles()?;
@@ -831,15 +834,15 @@ pub fn preavis_mois(anciennete: Anciennete, motif_rupture: Option<MotifDeRupture
     Ok(None)
 }
 
-/// Le preavis que la loi donne pour ce motif d'un CDD sans que le moteur sache le compter (`motifs_a_dire` : L1243-2).
+/// Le preavis que la loi donne pour ce motif sans que le moteur sache le compter (`motifs_a_dire` : L1243-2, L6222-18).
 pub fn regle_du_preavis(motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<String>> {
-    Ok(regle_du_cdd(cdd, motif_rupture)?.filter(|(sans, _)| !sans).map(|(_, t)| t))
+    Ok(regle_a_part(cdd, motif_rupture)?.filter(|(sans, _)| !sans).map(|(_, t)| t))
 }
 
 /// Pourquoi la loi ne donne aucun preavis pour ce motif (`preavis.motifs_sans_preavis`, et pour un CDD
 /// `preavis.rupture_anticipee_cdd.motifs_sans_preavis`), quand il est de cette liste.
 pub fn raison_sans_preavis(motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<String>> {
-    if let Some((sans, t)) = regle_du_cdd(cdd, motif_rupture)? {
+    if let Some((sans, t)) = regle_a_part(cdd, motif_rupture)? {
         return Ok(if sans { Some(t) } else { None });
     }
     Ok(dit(&regles()?.preavis.motifs_sans_preavis, motif_rupture))

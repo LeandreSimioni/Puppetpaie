@@ -358,6 +358,11 @@ impl GestesDeLaCarte {
     pub(crate) fn validee(&self) -> bool {
         matches!(self, GestesDeLaCarte::Valide { .. } | GestesDeLaCarte::Versement { .. })
     }
+
+    /// Sont-ils ceux d'une carte fermee, validee et sans brouillon du mois ? Ils viennent alors quand on l'ouvre.
+    pub(crate) fn d_une_fermee(&self) -> bool {
+        matches!(self, GestesDeLaCarte::Valide { modifie: None, .. } | GestesDeLaCarte::Versement { modifie: None, .. })
+    }
 }
 
 /// Ce que rend « Valider l'engagement » : l'adresse de la carte ecrite, et la phrase ; et les gestes de la carte
@@ -585,6 +590,9 @@ fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::Vari
     let Some(carte) = carte else { return Ok(rien(id)) };
     // LA MODIFICATION SE FAIT DANS UN BROUILLON DE FICHIERS (`engagement::stock::Brouillon`) : calculee en memoire, elle ne
     // s'ecrit sur le disque que quand elle est faite ; un avertissement a confirmer, un refus : rien n'est ecrit.
+    // Ce que versaient ses paies : baissees ou passees a un autre mois, la carte validee demande si c'est deja parti.
+    let versaient = engagement::trop_percu::nets_valides(ctx, &o, mois)?;
+    let pas_verse = o.brut.brouillon.as_ref().filter(|b| b.pas_verse).map(|b| b.mois);
     let fichiers = engagement::stock::Brouillon::ouvrir(&ctx.racine);
     let (depuis, ecran, devenu, fichier) = match modifier_puis_revalider(ctx, compagnie, mois, &o, &carte, confirme, jour)? {
         Issue::Ecrite { depuis, ecran, devenu, fichier } => (depuis, ecran, devenu, fichier),
@@ -610,7 +618,11 @@ fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::Vari
         Some(cle) => crate::fiches::anciennete_a_l_embauche(ctx, cle, devenu.carte().debut_lu())?,
         None => None,
     };
+    let journal = envois::journal::lu(&ctx.racine)?;
     fichiers.ecrire()?;
+    // L'engagement est ecrit : un mois dont on ne sait pas lire ou il se corrige pose la question, il ne refuse plus rien.
+    let ailleurs = |m| Ok(socle::echec::de_cote(declarations::produire_regularisations::se_corrige_ailleurs(ctx, &journal.departs, m))? == Some(true));
+    engagement::trop_percu::garder_les_baisses(ctx, &id.engagement, &versaient, ecran, pas_verse, &ailleurs)?;
     let phrase = avec_l_anciennete(ctx, phrase, anciennete)?;
     // Son numero ne change pas : seul l'ecran qui le montre peut changer.
     let id = AdresseDeLaCarte { mois: ecran, ..id };

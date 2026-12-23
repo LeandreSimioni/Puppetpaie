@@ -383,13 +383,13 @@ impl TexteALire {
 
     /// « Voir la convention » tel qu'un avis ecrit avant l'a garde : l'adresse qu'il porte (`engagement::Avis`), relue
     /// telle qu'elle etait.
-    pub fn la_convention_gardee(adresse: &socle::garde_reseau::Url) -> TexteALire {
+    pub fn la_convention_gardee(adresse: &socle::adresse::Url) -> TexteALire {
         TexteALire { libelle: VOIR_LA_CONVENTION.to_string(), adresse: Some(adresse.texte().to_string()) }
     }
 
     /// UNE PAGE D'UN ORGANISME, par son libelle et son adresse (la page de l'INSEE ou lire son code APE en NAF 2025,
     /// `declarations::naf::SIRENE`).
-    pub fn page(libelle: &str, adresse: &socle::garde_reseau::Url) -> TexteALire {
+    pub fn page(libelle: &str, adresse: &socle::adresse::Url) -> TexteALire {
         TexteALire { libelle: libelle.to_string(), adresse: Some(adresse.texte().to_string()) }
     }
 }
@@ -487,7 +487,7 @@ impl TryFrom<FondementLu> for Fondement {
 
 /// CE QU'UNE COMPAGNIE LIT DU FONDEMENT D'UNE VALEUR (`Fondement::pour_la_convention`) : les passages de sa convention,
 /// ou ceux d'aucune convention (`SesTextes`) ; faute d'eux, ceux d'une autre convention (`DUneAutreConvention`), que
-/// l'ecran pose en ocre (maquette validee par Leandre le 02/12/2026 : « la couleur suffit »).
+/// l'ecran pose en bleu (maquette validee par Leandre le 02/12/2026 : « la couleur suffit »).
 #[derive(Debug, Clone, PartialEq)]
 pub enum PassagesLus<'a> {
     SesTextes(Vec<&'a Source>),

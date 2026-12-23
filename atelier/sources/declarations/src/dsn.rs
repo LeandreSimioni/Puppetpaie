@@ -1576,7 +1576,7 @@ pub fn affiliations(orgs: &Organismes, nat: &Nature, contributions: &[Contributi
             Some(p) => p,
             None => "Leurs références se lisent sur le certificat d'adhésion de l'assureur.",
         };
-        return Err(droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::Organismes).refus(
+        return Err(droit::fiche::CaseARemplir::page(droit::page::PageDeLaConfiguration::Organismes).refus(
             socle::echec::Classe::CaseExigee,
             format!(
                 "Contrat {} : la DSN rattache chaque salarié à ses contrats de prévoyance et de santé (S21.G00.70.013), et ceux \
@@ -1705,12 +1705,12 @@ pub fn rattachements(p: &Paie, orgs: &Organismes, ent: &ChampsEntreprise, refs: 
                     bareme::AffiliationPrevoyance::AuPlusTardLe(j) => {
                         if *j > e.contrat().debut() {
                             return Err(socle::echec::cle(format!(
-                                "{} : la prevoyance de sa convention s'ouvre apres une anciennete DANS LA BRANCHE, et sa \
+                                concat!("{} : la prevoyance de sa convention s'ouvre apres une anciennete DANS LA BRANCHE, et sa \
 fiche ne date que son anciennete dans l'entreprise (« Dans la compagnie depuis ») : assez pour la cotisation, pas pour dire si \
 l'affiliation a commence avec le contrat (le {}) ou plus tard, au plus tard le {}. La DSN date le debut de \
 l'affiliation quand ce n'est pas celui du contrat (S21.G00.70.014, cahier technique p. 287) ; elle ne le devine pas.\n  \
-A dire sur sa fiche : Configuration › Salariés, bloc « Salarié au mois », « Dans la branche depuis » : la date de son entree dans la branche (s'il n'y \
-travaillait pas avant, sa date d'embauche chez nous). Rien n'est declare.",
+A dire sur sa fiche : ", droit::page!(Salaries), ", bloc « Salarié au mois », « Dans la branche depuis » : la date de son entree dans la branche (s'il n'y \
+travaillait pas avant, sa date d'embauche chez nous). Rien n'est declare."),
                                 qui_contrat(p),
                                 e.contrat().debut().jj_mm_aaaa(),
                                 j.jj_mm_aaaa()
@@ -2050,7 +2050,7 @@ fn motif_rupture(p: &Paie, nat: &Nature) -> R<MotifDeRupture> {
     let e = &p.engagement;
     if let Some(m) = e.motif_rupture {
         // CCH-11 de S21.G00.62.002 : un motif que la nature n'admet pas ne s'ecrit pas.
-        if let Some(phrase) = nat.motif_rupture_refuse(m, e.alternance_en_cours()?.is_some(), e.numero_declare()?) {
+        if let Some(phrase) = nat.motif_rupture_refuse(m, e.en_apprentissage()?, e.numero_declare()?) {
             return Err(refus(phrase));
         }
         return Ok(m);
@@ -2059,7 +2059,7 @@ fn motif_rupture(p: &Paie, nat: &Nature) -> R<MotifDeRupture> {
         return Ok(d);
     }
     let connus: Vec<String> = nat
-        .motifs_rupture(e.alternance_en_cours()?.is_some())
+        .motifs_rupture(e.en_apprentissage()?)
         .iter()
         .map(|m| format!("{} ({})", m.code, m.libelle))
         .collect();
@@ -3837,7 +3837,11 @@ fn bloc_regularisation(
     // (CCH-11 et CCH-13 de S21.G00.51.001-002 ne s'appliquent qu'a un montant « différent de 0.00 ») et le format de
     // 53.002 l'admet (`-?[0]*(0|[1-9][0-9]*)\.[0-9]{2}`) ; seul 51.012 refuse le zero (CCH-12), et il ne s'ecrit pas
     // (cahier technique 2027.1, `atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.51.txt` et `bloc-S21.G00.53.txt`).
-    remunerations(f, apres, &corrigee, Signe::Plus)?;
+    // Un mois decoupe redeclare chacune de ses periodes a ses dates, comme sa DSN l'aurait fait (`bloc_versement`).
+    for q in apres.elementaires() {
+        let sienne = if apres.periodes.is_empty() { corrigee } else { q.engagement.periode_payee()? };
+        remunerations(f, q, &sienne, Signe::Plus)?;
+    }
     if !avant.sans_paie() {
         annuler_le_declare(f, r, &["54"])?;
     }
@@ -3868,7 +3872,10 @@ fn bloc_regularisation(
         annuler_le_declare(f, r, &["78", "79", "81"])?;
     }
     if !apres.engagement.sans_paie() {
-        bases_et_cotisations(f, apres, apres, bar_o, orgs, &corrigee, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[], None)?;
+        for q in apres.elementaires() {
+            let sienne = if apres.periodes.is_empty() { corrigee } else { q.engagement.periode_payee()? };
+            bases_et_cotisations(f, apres, q, bar_o, orgs, &sienne, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[], None)?;
+        }
     }
     rappels_du_versement(f, apres, bar_de, orgs)
 }
@@ -3972,7 +3979,8 @@ struct Ligne81 {
 }
 
 /// UNE PART DE CE QU'UNE DSN A DECLARE POUR LE CONTRAT D'UNE REGULARISATION (`Regularisation::declare`), au mois auquel
-/// elle se rattache : celle du mois corrige, ou celle des rappels de salaire que la paie declaree versait pour un mois
+/// elle se rattache : celle du mois corrige (une par periode elementaire d'un mois decoupe, que la mensuelle a declaree a
+/// ses dates, sous sa propre situation : `bloc_versement`), ou celle des rappels de salaire que la paie declaree versait pour un mois
 /// d'avant, que `rappels_du_versement` a ecrits aux dates de ce mois (51.001, 78.002). L'agrege retranche chacune sous
 /// son mois, comme le nominatif l'annule a ses dates (`annuler_le_declare`) : « Si l'erreur porte sur une assiette, la
 /// régularisation s'opère en différentiel » (guide Urssaf des regularisations v5.2, § 3.1,
@@ -3987,21 +3995,30 @@ struct PartDeclaree {
     /// d'un autre jour est du mois corrige (`corrige`).
     rappels: Vec<(String, Mois)>,
     corrige: Mois,
+    /// D'un mois decoupe, le premier jour de sa periode, tel qu'il s'ecrit : ses blocs sont ceux de ce jour.
+    periode: Option<String>,
 }
 
 impl PartDeclaree {
     /// Les parts de ce que la DSN a declare pour le contrat de `r` : celle du mois corrige, puis une par mois que les
     /// rappels de la paie declaree corrigent (`r.avant.rappels`), lue a la situation du premier d'entre eux.
-    fn de(r: &Regularisation) -> Vec<PartDeclaree> {
+    fn de(r: &Regularisation) -> R<Vec<PartDeclaree>> {
         let rappels: Vec<(String, Mois)> = r.avant.rappels.iter().map(|x| (x.periode.debut().jjmmaaaa(), x.mois_rappele)).collect();
-        let mut out = vec![PartDeclaree { mois: r.mois, situation: r.avant.clone(), rappels: rappels.clone(), corrige: r.mois }];
+        let mut out = Vec::new();
+        for q in r.avant.elementaires() {
+            let periode = match r.avant.periodes.is_empty() {
+                true => None,
+                false => Some(q.engagement.periode_payee()?.debut().jjmmaaaa()),
+            };
+            out.push(PartDeclaree { mois: r.mois, situation: q.clone(), rappels: rappels.clone(), corrige: r.mois, periode });
+        }
         for x in &r.avant.rappels {
             if out.iter().any(|p| p.mois == x.mois_rappele) {
                 continue;
             }
-            out.push(PartDeclaree { mois: x.mois_rappele, situation: x.en_paie(&r.avant), rappels: rappels.clone(), corrige: r.mois });
+            out.push(PartDeclaree { mois: x.mois_rappele, situation: x.en_paie(&r.avant), rappels: rappels.clone(), corrige: r.mois, periode: None });
         }
-        out
+        Ok(out)
     }
 
     /// Le bloc qui commence le jour `debut` (51.001, 78.002, tel qu'il s'ecrit) est-il de cette part ?
@@ -4010,7 +4027,7 @@ impl PartDeclaree {
             Some((_, m)) => *m,
             None => self.corrige,
         };
-        mois == self.mois
+        mois == self.mois && self.periode.as_ref().is_none_or(|p| p == debut)
     }
 }
 
@@ -4033,6 +4050,30 @@ fn brut_declare(d: &crate::versement_declare::VersementDeclare, part: &PartDecla
         }
     }
     Ok(brut)
+}
+
+/// La prevoyance reintegree que la part `part` du versement declare a declaree : le composant 04 (79.001, 79.004) de ses
+/// bases 03 (78.001) dont le premier jour (78.002) est de la part ; elle s'ecrit une fois par periode, sous la base 03 de
+/// l'Urssaf.
+fn prevoyance_declaree(d: &crate::versement_declare::VersementDeclare, part: &PartDeclaree) -> R<Montant> {
+    const CODE_78: RubriqueDeLaNorme = droit::rubrique!("S21.G00.78.001");
+    const DEBUT_78: RubriqueDeLaNorme = droit::rubrique!("S21.G00.78.002");
+    const TYPE_79: RubriqueDeLaNorme = droit::rubrique!("S21.G00.79.001");
+    const MONTANT_79: RubriqueDeLaNorme = droit::rubrique!("S21.G00.79.004");
+    let (mut base_03, mut de_la_part, mut prevoyance) = (false, false, false);
+    let mut somme = Montant::ZERO;
+    for (k, v) in d.blocs(&["78", "79"]) {
+        match *k {
+            CODE_78 => base_03 = v == BaseAssujettie::BruteDeplafonnee.code(),
+            DEBUT_78 => de_la_part = part.porte(v),
+            TYPE_79 => prevoyance = v == TypeDeComposant::PrevoyanceComplementairePatronale.code(),
+            MONTANT_79 if base_03 && de_la_part && prevoyance => {
+                somme += socle::grandeurs::lu::norme::<Montant>(v).ok_or_else(|| crate::versement_declare::illisible(*k, v, &d.dit()))?;
+            }
+            _ => {}
+        }
+    }
+    Ok(somme)
 }
 
 /// Les blocs 78 (78.001, 78.004) et les lignes 81 du versement declare, de ceux de ses blocs 78 dont le premier jour
@@ -4218,7 +4259,9 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
     let stage = p.engagement.nat()?.stage();
     // D'un stagiaire, la base 03 : son 51 porte aussi la gratification exoneree (`brut_du_51`). A zero, il n'a rien
     // declare d'autre (`cotisations`).
-    let brut = if stage { l.base(Assiette::Brut, &b78, &l81)? } else { brut_declare(&r.declare, part)? };
+    // Des autres, le 51 et la prevoyance reintegree, que le 51 ne porte pas et que l'assiette corrigee compte
+    // (`Assiette::Brut`).
+    let brut = if stage { l.base(Assiette::Brut, &b78, &l81)? } else { brut_declare(&r.declare, part)? + prevoyance_declaree(&r.declare, part)? };
     if stage && brut.est_nul() {
         return Ok(Ok(Montant::ZERO));
     }
@@ -4916,11 +4959,11 @@ fn lignes_regularisees(
         regs.iter().flat_map(|r| r.apres.rappels.iter().filter(|x| x.mois_rappele == mois_o).map(|x| x.en_paie(&r.apres))).collect();
     let mut parts: Vec<(&Regularisation, PartDeclaree)> = Vec::new();
     for r in regs {
-        parts.extend(PartDeclaree::de(r).into_iter().filter(|p| p.mois == mois_o).map(|p| (r, p)));
+        parts.extend(PartDeclaree::de(r)?.into_iter().filter(|p| p.mois == mois_o).map(|p| (r, p)));
     }
     let rappels: Vec<&Paie> = rappels.iter().copied().chain(des_corrigees.iter()).collect();
     let rappels = rappels.as_slice();
-    let apres = assiettes_ctp(&siens.iter().map(|r| &r.apres).chain(rappels.iter().copied()).collect::<Vec<_>>(), bar_o)?;
+    let apres = assiettes_ctp(&siens.iter().flat_map(|r| r.apres.elementaires()).chain(rappels.iter().copied()).collect::<Vec<_>>(), bar_o)?;
     let mut lignes = Vec::new();
     let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois_o)? || bar_o.taxe_apprentissage_exoneree);
     for ctp in &ctps {
@@ -5018,7 +5061,7 @@ fn lignes_regularisees(
 /// de la pile de bareme d'un des contrats corriges, celle dont `reduction_generale.dsn.ctp` est ce code (le bareme livre :
 /// `par_nature.permanent` et `par_statut.technicien`). Aucun : `None`.
 fn ctp_de_regularisation(code: &CodeCtp, siens: &[&Regularisation], rappels: &[&Paie], bar: &BaremeDuMois) -> R<Option<CodeCtp>> {
-    for p in siens.iter().flat_map(|r| [&r.apres, &r.avant]).chain(rappels.iter().copied()) {
+    for p in siens.iter().flat_map(|r| r.apres.elementaires().into_iter().chain(r.avant.elementaires())).chain(rappels.iter().copied()) {
         {
             let pile = bareme_de(p, bar)?;
             let Some(dsn) = reduction_dsn(&pile) else { continue };
@@ -5036,7 +5079,7 @@ fn ctp_de_regularisation(code: &CodeCtp, siens: &[&Regularisation], rappels: &[&
 /// corriges, comme `ctp_de_regularisation` : la pile de tout contrat le porte des annees ou le bareme le date
 /// (`bareme::bareme_forfait_social`). Aucun : `None`.
 fn forfait_social_du_mois(siens: &[&Regularisation], rappels: &[&Paie], bar: &BaremeDuMois) -> R<Option<droit::forme_bareme::ForfaitSocial>> {
-    for p in siens.iter().flat_map(|r| [&r.apres, &r.avant]).chain(rappels.iter().copied()) {
+    for p in siens.iter().flat_map(|r| r.apres.elementaires().into_iter().chain(r.avant.elementaires())).chain(rappels.iter().copied()) {
         if let Some(fs) = bareme_de(p, bar)?.forfait_social.clone() {
             return Ok(Some(fs));
         }
@@ -5213,10 +5256,9 @@ n'est ecrit.",
                 })?;
                 let (code, organisme) = adhesions.get(reference).cloned().ok_or_else(|| {
                     refus!(
-                        "Salarie {} : le contrat se rattache a l'adhesion {} (S21.G00.70.013), que la declaration ne declare \
+                        concat!("Salarie {} : le contrat se rattache a l'adhesion {} (S21.G00.70.013), que la declaration ne declare \
 pas en bloc S21.G00.15. Le code d'affectation (S21.G00.55.003) doit etre un contrat declare en bloc 15 (norme p. 260, \
-CCH-11) : il ne se devine pas. Ce contrat doit figurer, avec sa référence, dans Configuration › Organismes et \
-contrats ouvert sur le mois déclaré. Rien n'est écrit.",
+CCH-11) : il ne se devine pas. Ce contrat doit figurer, avec sa référence, dans ", droit::page!(Organismes), " ouvert sur le mois déclaré. Rien n'est écrit."),
                         nom, reference
                     )
                 })?;
@@ -5837,7 +5879,7 @@ fn bareme_du_nic(ctx: &Contexte, lue: &bareme::EntrepriseLue, nic: &Nic, mois: M
 }
 
 /// LES MOIS QUE `corrections` CORRIGENT D'UN CONTRAT DEJA DECLARE, dans l'ordre du calendrier, chacun avec son bloc 40
-/// d'avant et d'apres, ecrits du meme bareme (`changements_contrat::MoisCorrige`). Un contrat ajoute apres la limite n'a
+/// d'avant et d'apres, periode par periode, ecrits du meme bareme (`changements_contrat::MoisCorrige`). Un contrat ajoute apres la limite n'a
 /// rien declare : il n'a rien a corriger.
 fn mois_corriges(corrections: &[&Regularisation], ent: &ChampsEntreprise, orgs: &Organismes, bar_de: &mut dyn FnMut(Mois) -> R<std::sync::Arc<BaremeDuMois>>) -> R<Vec<crate::changements_contrat::MoisCorrige>> {
     let mut out = Vec::new();
@@ -5848,7 +5890,13 @@ fn mois_corriges(corrections: &[&Regularisation], ent: &ChampsEntreprise, orgs: 
             bloc_contrat(&mut f, p, ent, orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar, places_par_contrat(&bar)?), false, &[], NatureDeLaDeclaration::Mensuelle, emplois_multiples(p, &[]))?;
             Ok(f.lignes.into_iter().filter(|(k, _)| k.du_meme_bloc(crate::changements_contrat::DEBUT_CONTRAT)).collect())
         };
-        out.push(crate::changements_contrat::MoisCorrige { mois: r.mois, avant: bloc(&r.avant)?, apres: bloc(&r.apres)? });
+        let periodes = |p: &Paie| -> R<crate::changements_contrat::PeriodesDuContrat> {
+            match p.periodes.as_slice() {
+                [] => Ok(vec![(r.mois.premier_jour(), bloc(p)?)]),
+                coupee => coupee.iter().map(|q| Ok((q.engagement.periode_payee()?.debut(), bloc(q)?))).collect(),
+            }
+        };
+        out.push(crate::changements_contrat::MoisCorrige { mois: r.mois, apres: bloc(&r.apres)?, declarees: periodes(&r.avant)?, corrigees: periodes(&r.apres)? });
     }
     out.sort_by_key(|m| m.mois);
     Ok(out)
@@ -6122,17 +6170,6 @@ etablissement, chacun avec ses salaries. Rien n'est ecrit.",
     }
     let caisse = paies.iter().map(Paie::declaree_a_la_caisse_des_conges).collect::<socle::echec::R<Vec<bool>>>()?.contains(&true);
     exiges(ent0, paies.iter().map(|p| &p.salarie).chain(regs.iter().map(|r| &r.apres.salarie)), caisse)?;
-    // La correction d'un mois decoupe en periodes elementaires : le declare relu (`versement_declare`) et le
-    // corrige se comparent base par base, et un mois decoupe en a une par periode. Un chantier a part.
-    if let Some(r) = regs.iter().find(|r| !r.apres.periodes.is_empty() || !r.avant.periodes.is_empty()) {
-        return Err(refus!(
-            "Correction de {} (contrat {}) : la paie de ce mois se decoupe en periodes elementaires (un changement de \
-statut, de categorie ou de duree du travail en cours de mois). La regularisation d'un tel mois, base par base et periode \
-par periode, n'est pas faite par le logiciel. Rien n'est ecrit.",
-            r.mois,
-            r.apres.engagement.numero_declare()?
-        ));
-    }
     // Les etablissements, celui de cette DSN d'abord : un contrat declare ailleurs a change d'etablissement (bloc 41).
     let nics_courant_d_abord: Vec<Nic> = std::iter::once(nic.clone()).chain(ent0.nics()?.into_iter().filter(|n| *n != nic)).collect();
     // Ce qui est parti, et les engagements du mois : le bloc 40 declare de chaque contrat se lit dans sa version (`bloc_40_declare`).
@@ -6464,7 +6501,7 @@ certificat de conformite du depot precedent.",
         if !origines.contains(&r.mois) {
             origines.push(r.mois);
         }
-        cumuler_totaux(par_origine.entry(r.mois).or_default(), &[&r.apres], &bar_o)?;
+        cumuler_totaux(par_origine.entry(r.mois).or_default(), &r.apres.elementaires(), &bar_o)?;
         for x in &r.apres.rappels {
             let bar_x = bar_de(x.mois_rappele)?;
             if !origines.contains(&x.mois_rappele) {
@@ -6472,7 +6509,7 @@ certificat de conformite du depot precedent.",
             }
             cumuler_totaux(par_origine.entry(x.mois_rappele).or_default(), &[&x.en_paie(&r.apres)], &bar_x)?;
         }
-        for part in PartDeclaree::de(r) {
+        for part in PartDeclaree::de(r)? {
             let bar_p = bar_de(part.mois)?;
             if !origines.contains(&part.mois) {
                 origines.push(part.mois);
@@ -6848,10 +6885,9 @@ affiliation (S21.G00.78.005). Rien n'est écrit.",
     if let Some(c) = composants.iter().find(|c| !places_oc.iter().any(|(_, v)| v.siret == c.organisme)) {
         if !sans_individu {
             return Err(refus!(
-                "Des cotisations sont déclarées sous l'adhésion {} de l'organisme {} (S21.G00.15.002), et le logiciel ne \
+                concat!("Des cotisations sont déclarées sous l'adhésion {} de l'organisme {} (S21.G00.15.002), et le logiciel ne \
 sait pas payer cet organisme : la table livrée des versements n'en a aucun à {}, et le \
-bloc S21.G00.20 qui les paie ne se devine pas. Si ce code d'organisme a été saisi dans Configuration › Organismes et \
-contrats, le vérifier sur le certificat d'adhésion. Rien n'est écrit.",
+bloc S21.G00.20 qui les paie ne se devine pas. Si ce code d'organisme a été saisi dans ", droit::page!(Organismes), ", le vérifier sur le certificat d'adhésion. Rien n'est écrit."),
                 c.code, c.organisme, c.organisme
             ));
         }
@@ -6959,7 +6995,7 @@ mod tests {
                 qui: "test".into(),
             }],
         };
-        socle::ecriture::ecrire_json(&cfg.join("casc-svp.json"), &notee, 0).unwrap();
+        disque::ecriture::ecrire_json(&cfg.join("casc-svp.json"), &notee, 0).unwrap();
         mur::contexte(&racine, Some(j("2026-09-27"))).unwrap()
     }
 

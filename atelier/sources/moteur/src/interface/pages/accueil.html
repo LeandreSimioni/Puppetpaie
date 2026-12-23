@@ -1,19 +1,21 @@
 <style>
-  /* Le corps tient la fenetre, `main` defile, le pied reste en bas (`mise-a-jour.css`, comme dans une compagnie). Ici
-     rien ne se centre : `main` prend toute la largeur, sa barre au bord de la fenetre, et la colonne se centre dedans.
-     Les tuiles, l'ecran du « + » et ou est le logiciel sont les pieces de la charte (`interface.css`). */
-  .les-compagnies { width:100%; max-width:1000px; margin:0 auto; padding:34px 24px 28px; }
-  .les-compagnies h1 svg { height:60px; }
-  .les-compagnies .sous { margin-bottom:20px; }
-  .les-compagnies .version { color:var(--discret); font-size:var(--t-detail); margin:0 0 2px; }
-  .les-compagnies .dit { min-height:1.2em; margin:0 0 var(--pas); font-size:var(--t-detail); }
-  .les-compagnies .dit.erreur { color:var(--texte); background:var(--erreur-champ); padding:calc(var(--pas) / 2) var(--pas); border-radius:var(--rayon); }
+  /* Le corps tient la fenetre, `main` defile, le pied reste en bas (`mise-a-jour.css`, comme dans une compagnie). Le nom
+     et les compagnies au centre de la fenetre, tant qu'ils y tiennent (`margin:auto` : au-dela, `main` defile depuis le
+     haut). Les tuiles et l'ecran du « + » sont les pieces de la charte (`interface.css`). */
+  main { display:flex; }
+  .les-compagnies { width:100%; max-width:1000px; margin:auto; padding:34px 24px 28px; }
+  .les-compagnies h1 { margin:0 0 calc(5 * var(--pas)); }
+  .les-compagnies h1 svg { height:84px; margin:0 auto; }
+  .les-compagnies .sous { text-align:center; margin:calc(-3 * var(--pas)) 0 calc(4 * var(--pas)); }
+  .les-compagnies .sous:empty { display:none; }
+  .dit { margin:0 0 calc(2 * var(--pas)); font-size:var(--t-detail); text-align:center; }
+  .dit:empty { display:none; }
+  /* Ce qui se lit (un message, les conditions a accepter) garde la largeur d'une page. */
+  #les-compagnies > :is(.encart, .rangs, [data-gestes-ecran]) { max-width:680px; margin-left:auto; margin-right:auto; }
+  #les-compagnies > [data-gestes-ecran]:has(+ [data-sous-les-gestes] + .tuiles) { margin-bottom:calc(4 * var(--pas)); }
+  .dit.erreur { color:var(--texte); background:var(--erreur-champ); padding:calc(var(--pas) / 2) var(--pas); border-radius:var(--rayon); }
   /* Ce qu'une tuile ouvre a cote (« Ajouter une compagnie ») : sous les tuiles, comme la fiche sous sa liste. */
-  .ajout { margin-top:calc(3 * var(--pas)); }
-  /* Ou est le logiciel, sous les tuiles : l'ecran que la route rend. */
-  .logiciel-ou { margin-top:calc(3 * var(--pas)); border-top:1px solid var(--bord); padding-top:calc(1.5 * var(--pas)); }
-  /* Un écran qui ne montre rien (la démo, `logiciel-ou`) n'a pas de cadre : pas de trait seul sous les tuiles. */
-  .logiciel-ou:has(#logiciel-ou-ecran > [data-fil]:empty:only-child) { display:none; }
+  .ajout { max-width:680px; margin:calc(4 * var(--pas)) auto 0; }
 </style>
 <style>
   /* UNE FICTIVE QUI SE TELECHARGE (`fictives-telecharger`, `compagnie-remettre-a-zero`) : l'animation du logo avance
@@ -33,10 +35,7 @@
 <!-- CE QUI SE LIT DEFILE, le pied reste en bas (`main`, `mise-a-jour.css`). -->
 <main>
 <div class="les-compagnies">
-  <div class="filet"></div>
   <h1><svg viewBox="64.5 -111.3 657.2 195.4" role="img" aria-label="PuppetPaie"><g fill="currentColor" stroke="currentColor"><g transform="translate(-34.5 -160) scale(0.37)"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M301 146 C298 280 305 450 297 618" stroke-width="30.5"/><path d="M340 170 C420 132 504 196 504 298 C504 398 424 466 338 432" stroke-width="30.5"/><g stroke="none"><circle cx="338" cy="432" r="17"/><circle cx="297" cy="618" r="17"/></g></g></g><g transform="translate(176.5 0) scale(1.08)" fill="none" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(0.63 28 -40)" d="M2 -52 C0 -20 6 -1 22 -1 C36 -1 43 -16 44 -34"/><path transform="rotate(0.63 28 -40)" d="M44 -53 C45 -32 44 -14 46 -1"/><path transform="rotate(-0.83 91 -40)" d="M65 -48.9 C66 -14.9 64 19.1 66 47.1"/><path transform="rotate(-0.83 91 -40)" d="M69 -38.9 C83 -54.9 109 -52.9 109 -25.9 C109 -0.9 85 5.1 69 -6.9"/><path transform="rotate(-1.62 154 -40)" d="M128 -49.3 C129 -15.3 127 18.7 129 46.7"/><path transform="rotate(-1.62 154 -40)" d="M132 -39.3 C146 -55.3 172 -53.3 172 -26.3 C172 -1.3 148 4.7 132 -7.3"/><path transform="rotate(-0.42 215 -40)" d="M193 -26.1 C207 -27.1 219 -27.1 232 -28.1 C234 -45.1 224 -53.1 212 -53.1 C198 -53.1 190 -41.1 190 -25.1 C190 -8.1 200 -0.1 214 -0.1 C224 -0.1 230 -5.1 233 -11.1"/><path transform="rotate(0.69 267 -40)" d="M260 -84.4 C259 -50.4 257 -18.4 262 -4.4 C265 2.6 275 1.6 280 -4.4"/><path transform="rotate(0.69 267 -40)" d="M248 -49.4 C258 -50.4 270 -51.4 280 -51.4"/><path transform="rotate(0.39 329 -40)" d="M303 -48.3 C304 -14.3 302 19.7 304 47.7"/><path transform="rotate(0.39 329 -40)" d="M307 -38.3 C321 -54.3 347 -52.3 347 -25.3 C347 -0.3 323 5.7 307 -6.3"/><path transform="rotate(-1.31 391 -40)" d="M404 -41.4 C399 -51.4 392 -53.4 385 -53.4 C371 -53.4 364 -39.4 364 -25.4 C364 -9.4 373 -0.4 384 -0.4 C396 -0.4 404 -11.4 405 -28.4"/><path transform="rotate(-1.31 391 -40)" d="M406 -53.4 C405 -33.4 406 -15.4 408 -0.4"/><path transform="rotate(0.59 436 -40)" d="M429 -50.9 C428 -32.9 430 -14.9 429 -0.9"/><circle cx="430" cy="-74.93" r="7" stroke="none" fill="currentColor"/><path transform="rotate(-1.85 480 -40)" d="M458 -25.6 C472 -26.6 484 -26.6 497 -27.6 C499 -44.6 489 -52.6 477 -52.6 C463 -52.6 455 -40.6 455 -24.6 C455 -7.6 465 0.4 479 0.4 C489 0.4 495 -4.6 498 -10.6"/></g></g></svg></h1>
-  <!-- La version, sous le nom, comme dans la page d'une compagnie. -->
-  <div class="version">{{VERSION_DITE}}</div>
   <div class="sous">{{SOUS_TITRE}}</div>
   <!-- La ligne ou la page dit la phrase d'une route (`dire`). -->
   <p class="dit" id="accueil-dit"></p>
@@ -53,10 +52,6 @@
     <div class="scene" id="telechargement-scene" aria-hidden="true"></div>
     <div class="barre" id="telechargement-barre" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></div>
   </div>
-  <!-- OU EST LE LOGICIEL : l'ecran que rend la route de cette place, pose de meme. -->
-  <section class="logiciel-ou" id="logiciel-ou">
-    <div id="logiciel-ou-ecran" data-place="L'accueil des compagnies › Où est le logiciel"></div>
-  </section>
 </div>
 </main>
 <!-- LE MOT DE PASSE DU LOGICIEL (`js/boites.js`, demanderMotDePasse), celui de la page d'une compagnie : un geste rendu
@@ -75,9 +70,12 @@
 </div>
 <script>
   // LA PHRASE D'UNE ROUTE, sur la ligne de l'accueil : une phrase, ou un refus (`refusDe`, js/avance.js), dont la phrase
-  // se dit.
+  // se dit ; une boite ouverte la porte, sous son titre : la ligne de l'accueil est sous le voile.
   function dire(texte, type) {
-    const el = document.getElementById("accueil-dit");
+    const boite = document.querySelector("#voile:not(.cachee) #boite");
+    const titre = boite && boite.querySelector("h3");
+    if (titre && !boite.querySelector(".dit")) titre.insertAdjacentHTML("afterend", '<p class="dit"></p>');
+    const el = titre ? boite.querySelector(".dit") : document.getElementById("accueil-dit");
     el.textContent = (texte !== null && typeof texte === "object" ? refusDe(texte).phrase : texte) || "";
     el.className = type === "erreur" ? "dit erreur" : "dit";
   }
@@ -138,17 +136,32 @@
   document.getElementById("voile").addEventListener("mousedown", (e) => e.stopPropagation());
   document.getElementById("voile-mdp").addEventListener("mousedown", (e) => e.stopPropagation());
   const CATALOGUE_LU = PLAN_LU.catch((e) => dire(e.message, "erreur"));
-  /* LES ECRANS DE L'ACCUEIL, chacun celui que rend la route de sa place, pose par le dessinateur du logiciel : les tuiles
-     (ce qu'une tuile ouvre a cote, le « + », se pose dessous, `quandOuvre` ; ce qui suit l'avancement d'un geste,
-     `quandAvance`), et ou est le logiciel (le geste qui deplace ferme la fenetre, qui se rouvre au nouvel endroit). */
+  /* L'ECRAN DE L'ACCUEIL, celui que rend la route de sa place, pose par le dessinateur du logiciel : les tuiles (ce qu'une
+     tuile ouvre a cote, le « + », se pose dessous, `quandOuvre` ; ce qui suit l'avancement d'un geste, `quandAvance`), et ce
+     qui s'ouvre au pied (`au_pied` : le logiciel sur ce poste, les conditions d'utilisation), en boite. */
   (function () {
     const tuiles = document.getElementById("les-compagnies");
     const ajout = document.getElementById("ajout");
     const ajoutEcran = document.getElementById("ajout-ecran");
-    const logiciel = document.getElementById("logiciel-ou-ecran");
-    for (const z of [tuiles, ajout, logiciel]) z.addEventListener("mousedown", (e) => e.stopPropagation());
+    const liens = document.createElement("nav");
+    liens.className = "liens-du-pied";
+    document.addEventListener("DOMContentLoaded", () => document.getElementById("pied").append(liens));
+    for (const z of [tuiles, ajout, liens]) z.addEventListener("mousedown", (e) => e.stopPropagation());
     tuiles.quandAvance = avancer;
+    // Un ecran dont la route s'ouvre en boite s'y ouvre ; refermee apres une ecriture, l'accueil se relit.
+    const enBoite = (o) => ouvrirLEcranEnBoite({ route: o.route, charge: o.charge }, { quandFermee: (ecrit) => { if (ecrit) relireLAccueil(); } });
+    tuiles.quandPose = (r) => {
+      liens.replaceChildren(...(r.au_pied || []).map((o) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "lien";
+        b.textContent = o.dit;
+        b.onclick = () => enBoite(o);
+        return b;
+      }));
+    };
     tuiles.quandOuvre = async (o) => {
+      if (CATALOGUE[o.route].affichage === "boite") return enBoite(o);
       document.getElementById("ajout-titre").textContent = o.dit;
       ajout.hidden = false;
       // L'écran se lit avec la charge que la tuile lui donne.
@@ -165,14 +178,12 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !ajout.hidden && !document.querySelector(".voile:not([hidden]):not(.cachee), .liste-ouverte")) document.getElementById("ajout-fermer").click();
     });
-    CATALOGUE_LU.then(() => {
-      if (!PORTES) return;
-      for (const z of [tuiles, logiciel]) {
-        const f = routeQuiRend(z.dataset.place);
-        if (f) dessinerLEcranRendu(z, f);
-        else console.error(`Aucune route ne rend « ${z.dataset.place} ».`);
-      }
-    });
+    const relireLAccueil = () => {
+      const f = routeQuiRend(tuiles.dataset.place);
+      if (f) return dessinerLEcranRendu(tuiles, f);
+      console.error(`Aucune route ne rend « ${tuiles.dataset.place} ».`);
+    };
+    CATALOGUE_LU.then(() => { if (PORTES) relireLAccueil(); });
   })();
   // La ligne de commande peut faire prendre une compagnie a la fenetre : la page le suit et revient sur « / ».
   if (window.pywebview.api.ligne_de_commande) setInterval(() => window.pywebview.api.ligne_de_commande(), 2000);

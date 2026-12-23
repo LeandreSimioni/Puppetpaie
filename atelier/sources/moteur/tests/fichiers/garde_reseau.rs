@@ -1,4 +1,4 @@
-//! Le garde-fou reseau des essais (`socle/src/garde_reseau.rs`) tient pour TOUTE sortie du moteur, et pour tout
+//! Le garde-fou reseau des essais (`disque/src/garde_reseau.rs`) tient pour TOUTE sortie du moteur, et pour tout
 //! `moteur` qu'un essai lance : un essai ne joint jamais un serveur reel (celui de l'editeur, net-entreprises, l'Urssaf,
 //! Google, la DILA, le depot des versions, une boite courriel). Cargo pose la variable (`.cargo/config.toml`, `[env]`) ;
 //! ces essais verifient, dans les sources, que rien ne la contourne :
@@ -29,8 +29,8 @@ fn code(f: &Path) -> String {
 
 #[test]
 fn chaque_sortie_du_moteur_passe_par_le_garde_fou() {
-    // Le module du garde-fou, tel que le compilateur le nomme (`socle::garde_reseau`).
-    let garde = std::any::type_name_of_val(&socle::garde_reseau::en_essai).rsplit_once("::").unwrap().0.to_string();
+    // Le module du garde-fou, tel que le compilateur le nomme (`disque::garde_reseau`).
+    let garde = std::any::type_name_of_val(&disque::garde_reseau::en_essai).rsplit_once("::").unwrap().0.to_string();
     let racine = espace();
     let mut fautifs = Vec::new();
     for f in sources_des_crates() {
@@ -67,5 +67,5 @@ fn chaque_environnement_vide_d_un_essai_repose_le_garde_fou() {
 /// Cargo pose la variable pour cet essai, et donc pour tout `moteur` qu'il lance sans vider l'environnement.
 #[test]
 fn cargo_pose_le_garde_fou() {
-    assert!(std::env::var_os(socle::garde_reseau::VARIABLE).is_some(), "`.cargo/config.toml` du moteur doit poser {}", socle::garde_reseau::VARIABLE);
+    assert!(std::env::var_os(disque::garde_reseau::VARIABLE).is_some(), "`.cargo/config.toml` du moteur doit poser {}", disque::garde_reseau::VARIABLE);
 }

@@ -437,6 +437,13 @@ pour ses droits (BOSS, frais professionnels, § 2180-2190 ; le formulaire « Rem
 à l'appui) :
 la déduction sans frais réellement supportés (§ 2310) et sa limite de 7 600 € comptée par employeur (§ 2160).
 
+**Quatre couleurs, un sens chacune** (Léandre, 23/12/2026 : « tableau vert tout est fait bleu a faire orange en retard et
+rouge erreur ») : vert, c'est fait ; bleu, c'est à faire ; orange, c'est en retard et se fait encore ; rouge, c'est refusé
+ou c'est une erreur. Le gris n'est pas un état. Chaque chose a ses dates : la DSN (« on a un mois de fenêtre bleue, après
+on est orange, et avant on est gris », puis, passé le dernier jour, « là ça devient gris, on peut plus faire l'action » ;
+une fois passée, « elle peut rester verte, c'est le bouton envoyer à l'intérieur […] qui est grisé ») ;
+le contrat (deux jours pour l'envoyer, « après […] on n'est plus dans les temps, mais on doit toujours pouvoir l'envoyer »).
+
 **Ce que les gens lisent** : une phrase à l'écran dit à la personne ce qu'elle a à faire, jamais comment le moteur
 calcule (Léandre, 01/12/2026 : « écrire 50 000 trucs qui concernent pas la personne, c'est du calcul, ça nous sert à
 nous, ça sert pas à la personne qui utilise le logiciel », « tu es en train de rajouter du bordel pour les gens ») : le
@@ -444,3 +451,10 @@ pourquoi d'un calcul reste dans le code et ses sources ; rien ne promet le futur
 l'exige ; le nom le plus court ; la page reste en HTML et JS, sans TypeScript. **On ne coupe jamais un texte : mieux vaut laid que tronqué** ; une phrase trop longue
 alerte le développeur et se raccourcit dans le moteur.
 
+
+**Un avenant seulement quand il est nécessaire** (Léandre, 23/12/2026 : « il faudrait que les avenants, ils partent
+vraiment quand ils sont nécessaires », « si on veut ajouter un repas, est-ce qu'il faut vraiment faire un avenant ? »).
+Le cachet, le salaire, une date, le métier, la durée du travail, un défraiement promis qu'on baisse : un avenant. Le
+minimum de la convention ou la loi, un repas, un hôtel, des kilomètres, des heures en plus : pas d'avenant, le bulletin
+le dit. Cela remplace sa règle du 02/12/2026 (« si on recalcule, […] ça doit obligatoirement déclencher un avenant ») :
+« cette règle, elle était pourrie », « on peut mettre du détail pour éviter justement ces espèces d'avenants permanents ».

@@ -54,6 +54,16 @@ pub struct Echeance {
     pub sautes: Vec<(Jour, String)>,
 }
 
+/// LA FENETRE DE DEPOT D'UNE DSN (`Echeance::fenetre`) : elle ne se depose pas encore, elle se depose dans les temps,
+/// elle se depose en retard, ou elle ne se depose plus.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FenetreDeDepot {
+    PasEncore,
+    Ouverte,
+    EnRetard,
+    Fermee,
+}
+
 /// `nominale`, reportee au premier jour ouvre qui la suit si elle n'en est pas un (R. 133-14, I ; inferences 1 et 2) :
 /// le calendrier du point de depot, les onze fetes legales.
 pub fn reporter(nominale: Jour) -> R<Echeance> {
@@ -103,6 +113,27 @@ impl Echeance {
     /// compte. Avant ce jour, la DSN est a venir.
     pub fn premier_depot(&self) -> R<Jour> {
         self.nominale.avant(socle::date::Duree::mois(1))
+    }
+
+    /// LE DERNIER JOUR OU LA DSN DU MOIS PEUT PARTIR : trois mois apres son echeance (le meme texte que
+    /// `premier_depot` : « et 3 mois en retard »). INFERENCE : les trois mois se comptent depuis l'echeance reportee, le
+    /// jour ou le retard commence ; le cahier ne dit pas d'ou ils se comptent.
+    pub fn dernier_depot(&self) -> R<Jour> {
+        self.jour.apres(socle::date::Duree::mois(3))
+    }
+
+    /// OU EN EST LE DEPOT INITIAL DE CETTE DSN AU JOUR `aujourdhui` : la seule lecture de ses trois dates (le premier
+    /// jour, l'echeance, le dernier jour).
+    pub fn fenetre(&self, aujourdhui: &Jour) -> R<FenetreDeDepot> {
+        Ok(if *aujourdhui < self.premier_depot()? {
+            FenetreDeDepot::PasEncore
+        } else if !self.passee_au(aujourdhui) {
+            FenetreDeDepot::Ouverte
+        } else if *aujourdhui <= self.dernier_depot()? {
+            FenetreDeDepot::EnRetard
+        } else {
+            FenetreDeDepot::Fermee
+        })
     }
 
     /// Pourquoi la date a bouge, ou `None`.

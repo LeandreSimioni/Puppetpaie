@@ -2872,6 +2872,14 @@
       "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null,
       "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "La part de la gratification d'un stagiaire au-delà de la franchise, la seule qui cotise (Urssaf, « Accueillir un stagiaire étudiant », atelier/reference/sources/apprentissage-et-stages/). Ses heures sont celles de la ligne de la gratification. `engagement::stage`."
+    },
+    "avantage_nature_stage": {
+      "libelle": "Avantage en nature dans la franchise de stage",
+      "unite": "forfait", "nature": "avantage_nature", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["montant", "genre"],
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null, "dsn_autres_bruts": "06",
+      "soumis": false, "imposable": true, "conges_spectacles": false,
+      "source": "La part d'un avantage en nature que la franchise de la gratification absorbe, quand la gratification n'est pas obligatoire : « les avantages en nature (autre que la cantine) sont pris en compte dans l'appréciation du montant de la franchise. Ils seront exonérés si la somme (gratification plus avantages en nature) ne dépasse pas le seuil de la franchise ; dans le cas contraire, le dépassement sera soumis à cotisations sociales » (Urssaf, « Accueillir un stagiaire étudiant », atelier/reference/sources/apprentissage-et-stages/). Dans le montant net social et le net imposable, comme la gratification. `engagement::stage`."
     }
   },
   "hors_du_contrat": {

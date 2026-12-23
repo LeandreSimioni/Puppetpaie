@@ -20,7 +20,7 @@
  *   - l'ancienne a d'abord ouvert sa fenêtre (`moteur interface`) : ce qu'elle a écrit à la racine de l'installation, la
  *     neuve le lit, et son serveur d'outils (`moteur mcp`, l'agent) sert une route sur chaque compagnie (Léandre,
  *     21/12/2026 : l'agent tournait en boucle sur le `.fenetre.json` d'une version d'avant).
- * Rien ne sort de la machine (`PUPPETPAIE_ESSAIS_HORS_RESEAU`, `socle::garde_reseau`).
+ * Rien ne sort de la machine (`PUPPETPAIE_ESSAIS_HORS_RESEAU`, `disque::garde_reseau`).
  */
 "use strict";
 const fs = require("fs");

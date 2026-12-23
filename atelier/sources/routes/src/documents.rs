@@ -696,7 +696,7 @@ pub fn ranger_aer_detail(ctx: &Contexte, mois: Option<Mois>, fichiers: Option<&[
                 Err(AerEchec::Fabrique(e) | AerEchec::Autre(e)) => return Err(e),
             }
         }
-        let donnees = if signees.len() == 1 { signees.remove(0) } else { documents::fabrique::fusion_octets(&signees, &socle::fichiers::dossier_temporaire())? };
+        let donnees = if signees.len() == 1 { signees.remove(0) } else { documents::fabrique::fusion_octets(&signees, &disque::fichiers::dossier_temporaire())? };
         // Elle se range dans les sorties de son mois, par leur porte (en vrac, ou dans l'archive de l'exercice d'une
         // annee close : l'attestation de decembre qui arrive en fevrier entre dans l'archive de l'annee).
         let chemin = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, periode)?.ecrire(|sorties| {
@@ -1081,7 +1081,7 @@ fn compte_de_la_boite(ctx: &Contexte) -> R<String> {
                 .refus(Classe::Manque, "Le courriel du signataire manque : la compagnie fictive envoie de lui.")
         });
     }
-    compagnie::boite::adresse(&ctx.racine)?.ok_or_else(|| erreur(Classe::Manque, "L'adresse de la boîte courriel n'est pas posée : la poser avec son mot de passe, dans Configuration › Mots de passe."))
+    compagnie::boite::adresse(&ctx.racine)?.ok_or_else(|| erreur(Classe::Manque, concat!("L'adresse de la boîte courriel n'est pas posée : la poser avec son mot de passe, dans ", droit::page!(MotsDePasse), ".")))
 }
 
 // ------------------------------------------------------------------ ce que toutes les routes partagent
@@ -1101,7 +1101,7 @@ pub(crate) fn client_courriel(ctx: &Contexte) -> R<Box<dyn Courriel>> {
         return Ok(Box::new(BoiteSimulee::du_contexte(ctx)?));
     }
     if !compagnie::boite::disponible(&ctx.racine)? {
-        return Err(socle::echec::cle(compagnie::boite::pourquoi_fermee(&ctx.racine, "Aucune boîte courriel : poser son adresse, son mot de passe et ses serveurs dans Configuration › Mots de passe.")?, "courriel").reclasser(Classe::BoiteAbsente));
+        return Err(socle::echec::cle(compagnie::boite::pourquoi_fermee(&ctx.racine, concat!("Aucune boîte courriel : poser son adresse, son mot de passe et ses serveurs dans ", droit::page!(MotsDePasse), "."))?, "courriel").reclasser(Classe::BoiteAbsente));
     }
     let client = compagnie::boite::client_du_contexte(ctx)?;
     Ok(Box::new(client))

@@ -11,7 +11,7 @@ use socle::echec::{erreur, Classe};
 use socle::echec::Echec;
 use socle::echec::R;
 use socle::mois::Annee;
-use socle::verrou::Verrou;
+use disque::verrou::Verrou;
 use socle::ecriture::json_indente;
 use engagement::calcul::Paie;
 use engagement::numeros::{NumeroDeBulletin, NumeroDeCertificat};
@@ -43,7 +43,7 @@ pub fn compteurs(racine: &std::path::Path) -> R<Compteurs> {
     if !p.exists() {
         return Ok(Compteurs::new());
     }
-    socle::forme::lire_fichier_en_phrase(&p, |cle, _| {
+    disque::forme::lire_fichier_en_phrase(&p, |cle, _| {
         format!("Les compteurs de numéros de la compagnie (config/compteurs.json) ne se lisent pas{} : le fichier se corrige à la main.", if cle.is_empty() { String::new() } else { format!(" ({})", cle) })
     })
     .map_err(|e| e.reclasser(Classe::Illisible))
@@ -61,10 +61,10 @@ pub fn prochain_certificat(ctx: &Contexte) -> R<NumeroDeCertificat> {
 
 /// `verrou_compteurs(ctx, qui=...)` : refuse si un autre tient les compteurs.
 pub fn prendre_le_verrou(ctx: &Contexte, qui: &str) -> R<Verrou> {
-    let chemin = socle::verrou::chemin_compteurs(&ctx.racine);
+    let chemin = disque::verrou::chemin_compteurs(&ctx.racine);
     let maintenant = socle::paris::ecrit::seconde::texte(socle::temps::secondes()).replace('T', " ");
-    let marque = socle::verrou::marque(qui, socle::processus::numero(), &maintenant);
-    match Verrou::prendre(&chemin, &marque, socle::verrou::DELAI_VERROU).map_err(|m| m.reclasser(Classe::Disque))? {
+    let marque = disque::verrou::marque(qui, socle::processus::numero(), &maintenant);
+    match Verrou::prendre(&chemin, &marque, disque::verrou::DELAI_VERROU).map_err(|m| m.reclasser(Classe::Disque))? {
         Ok(v) => Ok(v),
         Err(v) => Err(erreur(Classe::CompteursVerrouilles, v.message())),
     }

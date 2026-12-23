@@ -92,6 +92,22 @@ pub struct DejaVerse {
     pub qui: String,
 }
 
+/// CE QUE VERSAIT UNE PAIE AVANT QU'UNE MODIFICATION LA BAISSE, sa DSN pas encore partie : la carte validee demande encore si
+/// ce montant est deja parti (`trop-percu-deja-verse`), jusqu'a cette DSN ou a sa reponse (`DejaVerse`, ou `pas_verse`). La validation qui la baisse l'ecrit
+/// (`garder_les_baisses`) : la paie d'avant, elle, ne se garde pas.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PaieBaissee {
+    pub engagement: NumeroDEngagement,
+    pub mois: Mois,
+    #[serde(with = "socle::grandeurs::ecrit::nombre")]
+    pub versait: Montant,
+    /// Le mois ou etait cette paie, quand la modification a fait passer l'engagement a `mois` : la question se pose alors
+    /// meme si le montant n'a pas baisse, et jusqu'a sa reponse.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub etait_en: Option<Mois>,
+}
+
 /// `config/trop-percus.json` : ce que la compagnie a note des trop-percus, dans l'ordre ou cela s'ecrit.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -99,9 +115,12 @@ pub struct NotesDesTropPercus {
     quoi: String,
     pub deja_verses: Vec<DejaVerse>,
     pub rembourses: Vec<Remboursement>,
+    /// Une seule par paie : la plus haute.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub baissees: Vec<PaieBaissee>,
 }
 
-const QUOI: &str = "Ce que la compagnie a noté des paies versées en trop : un montant déjà versé quand la paie a été corrigée avant sa DSN, un remboursement par virement. Noté depuis la carte d'un engagement ou l'Historique ; aucun calcul de paie ne le lit.";
+const QUOI: &str = "Ce que la compagnie a noté des paies versées en trop : un montant déjà versé quand la paie a été corrigée avant sa DSN, un remboursement par virement ; et, noté par le logiciel, ce que versait une paie que sa correction a baissée (baissees). Noté depuis la carte d'un engagement ou l'Historique ; aucun calcul de paie ne le lit.";
 
 /// Les notes des trop-percus, sous la racine.
 pub const NOTES: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/trop-percus.json");
@@ -110,20 +129,25 @@ impl NotesDesTropPercus {
     /// LA SEULE LECTURE de `config/trop-percus.json`, stricte (`Classe::Illisible`) ; absent, aucune note.
     pub fn lire(racine: &std::path::Path) -> R<NotesDesTropPercus> {
         let p = NOTES.dans(racine);
-        if !socle::fichiers::existe_lu(&p)? {
-            return Ok(NotesDesTropPercus { quoi: QUOI.into(), deja_verses: Vec::new(), rembourses: Vec::new() });
+        if !disque::fichiers::existe_lu(&p)? {
+            return Ok(NotesDesTropPercus { quoi: QUOI.into(), deja_verses: Vec::new(), rembourses: Vec::new(), baissees: Vec::new() });
         }
-        socle::forme::lire_fichier(&p, "Les notes des trop-perçus ne se lisent pas : reprenez leur fichier d'une sauvegarde, ou effacez-le et notez-les de nouveau.")
+        disque::forme::lire_fichier(&p, "Les notes des trop-perçus ne se lisent pas : reprenez leur fichier d'une sauvegarde, ou effacez-le et notez-les de nouveau.")
             .map_err(|m| m.reclasser(Classe::Illisible))
     }
 
     pub fn ecrire(&self, racine: &std::path::Path) -> R<()> {
-        socle::ecriture::ecrire_json(&NOTES.dans(racine), self, 1)
+        disque::ecriture::ecrire_json(&NOTES.dans(racine), self, 1)
     }
 
     /// Ce que la paie de `mois` de l'engagement `engagement` avait deja verse, s'il est note.
     pub fn deja_verse(&self, engagement: &NumeroDEngagement, mois: Mois) -> Option<&DejaVerse> {
         self.deja_verses.iter().find(|d| d.engagement == *engagement && d.mois == mois)
+    }
+
+    /// La paie de `mois` de l'engagement `engagement`, telle qu'elle etait avant d'etre baissee ; `None` : elle ne l'a pas ete.
+    pub fn baissee(&self, engagement: &NumeroDEngagement, mois: Mois) -> Option<&PaieBaissee> {
+        self.baissees.iter().find(|b| b.engagement == *engagement && b.mois == mois)
     }
 }
 
@@ -142,6 +166,144 @@ pub fn net_valide(ctx: &Contexte, engagement: &NumeroDEngagement, mois: Mois) ->
     let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let Some((_, o)) = stock.du_numero(mois, engagement)? else { return Ok(None) };
     Ok(crate::paies::chapitre(&ctx.racine, o, mois)?.as_ref().and_then(|c| c.ecrite()).map(net_paye_ecrit))
+}
+
+/// La compagnie a-t-elle repondu, sur le brouillon de la carte de `mois`, que l'ancien montant n'est pas parti
+/// (`stock::CarteEnBrouillon::pas_verse`) ?
+pub fn dite_pas_versee(ctx: &Contexte, engagement: &NumeroDEngagement, mois: Mois) -> R<bool> {
+    let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    Ok(stock.du_numero(mois, engagement)?.is_some_and(|(_, o)| o.brut.brouillon.as_ref().is_some_and(|b| b.mois == mois && b.pas_verse)))
+}
+
+/// CE QUE VERSENT LES PAIES VALIDEES de l'engagement `o`, mois par mois : lu avant de modifier sa carte de `mois`, ce que
+/// `garder_les_baisses` compare apres. Une paie qui ne se lit pas n'y est pas, ni celle d'un mois a venir, que personne n'a
+/// encore versee (une validation ecrit les pages des douze mois suivants) ; celle de la carte elle-meme y est toujours.
+pub fn nets_valides(ctx: &Contexte, o: &crate::stock::Objet, mois: Mois) -> R<Vec<(Mois, Montant)>> {
+    let mut out = Vec::new();
+    let present = ctx.aujourdhui.mois_civil();
+    for m in crate::paies::mois_ecrits(&ctx.racine, o)?.into_iter().filter(|m| *m <= present || *m == mois) {
+        let lue = socle::echec::de_cote(crate::paies::chapitre(&ctx.racine, o, m))?.flatten();
+        out.extend(lue.as_ref().and_then(|c| c.ecrite()).map(|p| (m, net_paye_ecrit(p))));
+    }
+    Ok(out)
+}
+
+/// CE QUI EST DEJA PARTI D'UNE PAIE A VERSER : le contrat dont c'est la paie, le montant, et si la compagnie l'a dit
+/// (`DejaVerse`) ou si la question attend encore sa reponse (`PaieBaissee`).
+#[derive(Debug, Clone)]
+pub struct DejaParti {
+    pub salarie: IdSalarie,
+    pub contrat: Option<NumeroContrat>,
+    pub montant: Montant,
+    pub note: bool,
+}
+
+/// Ce qui est deja parti des paies de `mois`, que l'etat des virements retire de ce qu'il verse, et les questions sans
+/// reponse, qu'il rappelle. Des notes qui ne se lisent pas remontent : sans elles, on verserait peut-etre deux fois.
+pub fn deja_partis(ctx: &Contexte, mois: Mois) -> R<Vec<DejaParti>> {
+    let notes = NotesDesTropPercus::lire(&ctx.racine)?;
+    let dites = notes.deja_verses.iter().filter(|d| d.mois == mois).map(|d| (&d.engagement, d.montant, true));
+    let demandees = notes.baissees.iter().filter(|b| b.mois == mois && notes.deja_verse(&b.engagement, mois).is_none()).map(|b| (&b.engagement, b.versait, false));
+    let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let mut out = Vec::new();
+    for (engagement, montant, note) in dites.chain(demandees) {
+        // Un engagement retire ou efface n'a plus de paie a verser.
+        let Some((_, o)) = stock.du_numero(mois, engagement)? else { continue };
+        let Some(salarie) = o.carte().salarie.clone() else { continue };
+        out.push(DejaParti { salarie, contrat: o.carte().numero.clone(), montant, note });
+    }
+    Ok(out)
+}
+
+/// L'engagement `engagement` a-t-il encore une paie a faire en `mois` ? Ce qui ne se lit pas ne se dit pas parti.
+pub fn touche_encore(ctx: &Contexte, engagement: &NumeroDEngagement, mois: Mois) -> R<bool> {
+    let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    Ok(match stock.du_numero(mois, engagement)? {
+        Some((_, o)) => !matches!(socle::echec::de_cote(o.couvre(mois))?, Some(false)),
+        None => false,
+    })
+}
+
+/// L'ENGAGEMENT `engagement` VIENT D'ETRE MODIFIE, sa carte est a l'ecran de `ecran` ; ses paies versaient `avant`
+/// (`nets_valides`). Chacune, sauf celle d'un mois qui se corrige dans une DSN suivante (`ailleurs` : elle dit elle-meme
+/// ce qui a ete verse), garde ce qu'elle versait si elle baisse (`garder_la_baisse`), les mois suivants d'un contrat au
+/// mois compris. Sa seule paie passee a un autre mois : ce qu'on en savait, et la question, la suivent. `pas_verse` : le
+/// mois dont la compagnie a deja dit que l'ancien montant n'est pas parti (`stock::CarteEnBrouillon::pas_verse`).
+pub fn garder_les_baisses(
+    ctx: &Contexte, engagement: &NumeroDEngagement, avant: &[(Mois, Montant)], ecran: Mois, pas_verse: Option<Mois>, ailleurs: &dyn Fn(Mois) -> R<bool>,
+) -> R<()> {
+    let partie = match avant {
+        [(m, _)] if *m != ecran && !touche_encore(ctx, engagement, *m)? => Some(*m),
+        _ => None,
+    };
+    for (mois, versait) in avant {
+        if ailleurs(*mois)? {
+            continue;
+        }
+        if partie == Some(*mois) {
+            demenager(ctx, engagement, *mois, ecran, (pas_verse != Some(*mois)).then_some(*versait))?;
+        } else if pas_verse != Some(*mois) {
+            garder_la_baisse(ctx, engagement, *mois, *versait)?;
+        }
+    }
+    Ok(())
+}
+
+/// LA PAIE DE L'ENGAGEMENT `engagement` PASSE DU MOIS `de` AU MOIS `vers` : le montant deja verse qu'on en avait note la
+/// suit ; sinon, elle versait `versait`, et la carte demande si c'est deja parti. `None` : la compagnie a deja repondu non.
+fn demenager(ctx: &Contexte, engagement: &NumeroDEngagement, de: Mois, vers: Mois, versait: Option<Montant>) -> R<()> {
+    let Some(mut notes) = socle::echec::de_cote(NotesDesTropPercus::lire(&ctx.racine))? else { return Ok(()) };
+    let mut avait = notes.baissee(engagement, de).cloned();
+    notes.baissees.retain(|b| !(b.engagement == *engagement && b.mois == de));
+    if notes.deja_verse(engagement, vers).is_none() {
+        if let Some(d) = notes.deja_verses.iter_mut().find(|d| d.engagement == *engagement && d.mois == de) {
+            d.mois = vers;
+            avait = None;
+        } else if let Some(versait) = versait {
+            let versait = avait.as_ref().map(|b| b.versait).into_iter().fold(versait, Montant::max);
+            // Revenue au mois ou elle etait d'abord, la paie n'a pas change de mois : seule une baisse se demande encore.
+            let etait_en = avait.as_ref().and_then(|b| b.etait_en).or(Some(de)).filter(|m| *m != vers);
+            avait = Some(PaieBaissee { engagement: *engagement, mois: vers, versait, etait_en });
+        } else {
+            avait = None;
+        }
+        notes.baissees.extend(avait);
+    }
+    notes.ecrire(&ctx.racine)
+}
+
+/// « NON, PAS ENCORE VERSE » : l'ancien montant de la paie de `mois` de l'engagement `o` n'est pas parti. Ce qu'elle versait
+/// s'oublie, et le brouillon qui la baisse le retient jusqu'a sa validation. `false` : rien ne le demandait.
+pub fn pas_verse(ctx: &Contexte, o: &crate::stock::Objet, adresse: &crate::stock::AdresseDeLaCarte, mois: Mois) -> R<bool> {
+    let mut notes = NotesDesTropPercus::lire(&ctx.racine)?;
+    let brouillon = o.brut.brouillon.as_ref().filter(|b| b.mois == mois && !b.pas_verse).cloned();
+    let gardee = notes.baissee(&adresse.engagement, mois).is_some();
+    if gardee {
+        notes.baissees.retain(|b| !(b.engagement == adresse.engagement && b.mois == mois));
+        notes.ecrire(&ctx.racine)?;
+    }
+    let change = gardee || brouillon.is_some();
+    if let Some(b) = brouillon {
+        crate::stock::poser_le_brouillon(ctx, adresse.mois, adresse, Some(crate::stock::CarteEnBrouillon { pas_verse: true, ..b }))?;
+    }
+    Ok(change)
+}
+
+/// LA PAIE DE `mois` DE L'ENGAGEMENT `engagement` VIENT D'ETRE REVALIDEE, elle versait `avant` (`net_valide`) : plus basse, ce
+/// qu'elle versait se garde (`PaieBaissee`), le plus haut quand elle baisse deux fois ; sauf si le montant deja verse est
+/// note. Une paie qui reste a refaire, ou qui n'est plus de ce mois, le garde aussi : ce qu'elle versait n'est ecrit nulle part ailleurs. Des notes qui ne se lisent pas n'empechent pas de valider : l'Historique le dit.
+fn garder_la_baisse(ctx: &Contexte, engagement: &NumeroDEngagement, mois: Mois, avant: Montant) -> R<()> {
+    if socle::echec::de_cote(net_valide(ctx, engagement, mois))?.flatten().is_some_and(|apres| apres >= avant) {
+        return Ok(());
+    }
+    let Some(mut notes) = socle::echec::de_cote(NotesDesTropPercus::lire(&ctx.racine))? else { return Ok(()) };
+    if notes.deja_verse(engagement, mois).is_some() || notes.baissee(engagement, mois).is_some_and(|b| b.versait >= avant) {
+        return Ok(());
+    }
+    let etait_en = notes.baissee(engagement, mois).and_then(|b| b.etait_en);
+    notes.baissees.retain(|b| !(b.engagement == *engagement && b.mois == mois));
+    notes.baissees.push(PaieBaissee { engagement: *engagement, mois, versait: avant, etait_en });
+    notes.ecrire(&ctx.racine)
 }
 
 /// CE QUI A ETE VERSE DE TROP d'un montant deja verse note : lui, moins ce que paie la paie corrigee. La paie corrigee est

@@ -131,7 +131,7 @@ async function montrerLaDemande(geste) {
   const dessous = mettreDeCote();
   ouvrirBoite(`
     <h3>${echapper(d.titre)}</h3>
-    <p>${echapper(v.phrase)}</p>
+    <p>${enPhrase(v.phrase)}</p>
     <div id="redire-case">${v.case ? caseDeRoute(v.case) : ""}</div>
     <div id="redire-dit"></div>
     <div class="actions">
@@ -150,12 +150,12 @@ async function montrerLaDemande(geste) {
     try { r = await appelerMoteur(PORTES.enregistrer_fiche, charge); } catch (e) {
       // Son refus, sans le geste qui ouvre la demande : c'est elle qui est ouverte.
       const refus = refusDe(e);
-      dit.innerHTML = `<div class="encart erreur">${echapper(refus.phrase)}${htmlDeLaCaseARemplir(refus.a_part ? refus.a_part.remplir : null)}</div>`;
+      dit.innerHTML = `<div class="encart erreur">${enPhrase(refus.phrase)}${htmlDeLaCaseARemplir(refus.a_part ? refus.a_part.remplir : null)}</div>`;
       return false;
     }
     // Un avertissement (une phrase à confirmer) : rien n'est écrit ; « Confirmer » renvoie la même charge, confirmée.
     if (r.avertissement) {
-      dit.innerHTML = r.phrases.map((p) => `<p class="note">${echapper(p)}</p>`).join("");
+      dit.innerHTML = r.phrases.map((p) => `<p class="note">${enPhrase(p)}</p>`).join("");
       confirme = true;
       const ok = document.getElementById("redire-ok");
       if (ok) ok.textContent = d.confirmer;

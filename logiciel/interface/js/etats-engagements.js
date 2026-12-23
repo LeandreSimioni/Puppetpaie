@@ -19,8 +19,10 @@
 function bandeauEtats(ligne, gestes = true, pieces = false) {
   return `<div class="etats-actes">` + ligne.carres.map((c, i) => {
     const clic = gestes && !!c.action;
-    const classe = c.coupee ? "en-attente" : c.couleur;
-    const titre = `title="${echapper(c.phrase + (clic ? " — " + (c.action.libelle || c.action.ouvrir) : ""))}"`;
+    const classe = c.coupee ? `en-attente ${c.couleur}` : c.couleur;
+    // L'infobulle ne redit pas ce que le carré écrit déjà.
+    const bulle = [c.phrase === c.nom ? "" : c.phrase, clic ? c.action.libelle || c.action.ouvrir : ""].filter(Boolean).join(" — ");
+    const titre = bulle ? `title="${echapper(bulle)}"` : "";
     const geste = `data-carre="${i}" tabindex="0" role="button"`;
     if (pieces && c.lien) {
       const reste = c.reste ? ` <span class="reste${clic ? " cliquable" : ""}"${clic ? ` ${geste}` : ""}>${echapper(c.reste)}</span>` : "";
@@ -51,6 +53,10 @@ function brancherRecu(div) {
   });
 }
 
+/* CE QUE CHAQUE LIGNE FERMÉE DIT DE MÊME (`des_fermees` d'`etat-par-engagement`) : ce que fait un clic sur elle, le nom de
+ * son montant au survol, et le geste de son « … », que la page complète de son `engagement`. */
+let DES_FERMEES = null;
+
 /** Lit `etat-par-engagement` et le pose sur les cartes (`peindreEtats`, `js/carte.js`) : la ligne de chaque engagement
  *  sur sa carte. Un refus se dit, et chaque carte écrite le redit à la place de ses gestes. */
 async function dessinerEtatsDesEngagements(mois) {
@@ -58,8 +64,10 @@ async function dessinerEtatsDesEngagements(mois) {
   let lignes;
   try {
     const r = await lirePiece(mois, "etats_des_engagements");
+    if (MOIS_AFFICHE !== mois) return;
     lignes = new Map(r.engagements.map((l) => [JSON.stringify(l.engagement), l]));
-    peindreNonActifs(r.non_actifs);
+    DES_FERMEES = r.des_fermees || null;
+    peindreNonActifs(r.non_actifs || []);
   } catch (e) {
     dire(e, "erreur");
     peindreEtats({ refus: e });
@@ -93,7 +101,7 @@ function peindreNonActifs(liste) {
         <span class="mot-etat" title="${echapper(n.non_actif_dit)}">${echapper(n.mot)}</span>
       </div>
       ${n.a_faire?.length ? `<div class="etats-actes">${n.a_faire.map((x) =>
-        `<span class="etat-acte orange"><i class="carre"></i>${echapper(x)}</span>`).join("")}</div>` : ""}`;
+        `<span class="etat-acte bleu"><i class="carre"></i>${echapper(x)}</span>`).join("")}</div>` : ""}`;
     cible.appendChild(d);
   });
 }
@@ -128,7 +136,7 @@ async function boiteDpae(action) {
   ouvrirBoite(`
     <h3>${echapper(r.titre)}</h3>
     ${moisEnGros(mois)}
-    <p class="note">${echapper(r.note)}</p>
+    <p class="note">${enPhrase(r.note)}</p>
     <div class="liste-choix">
       ${lignes.map((l, i) => {
         const c = l.choix;

@@ -143,7 +143,7 @@ pub(crate) fn lire(pour: PourQui, dossier: &Path, travail: &Path, mots: MotsReco
 /// bulletins.
 fn pdf_a_texte(pour: PourQui, f: &Fichier, table: &Table, lecteur: &import::contrat_lu::LecteurDeContrats, mots: MotsReconnus<'_>, catalogues: R<&Catalogues>) -> R<PdfLu> {
     let bulletins = import::bulletin_lu::lire_avec(&f.disque, table);
-    let octets = socle::fichiers::octets(&f.disque).map_err(|e| socle::echec::du_disque(&f.disque, &e).reclasser(Classe::Disque))?;
+    let octets = disque::fichiers::octets(&f.disque).map_err(|e| socle::echec::du_disque(&f.disque, &e).reclasser(Classe::Disque))?;
     let lu = match (import::certificat_lu::lire(&f.disque), import::aem_lu::lire(&f.disque), import::aem_lu::lire_aer(&octets)) {
         (Ok(certificats), Ok(aem), Ok(aer)) => match aer {
             Some(colonnes) => Ok(PdfOuvert { certificats, aem: colonnes, aer: true }),
@@ -224,7 +224,7 @@ impl ImageDUnePage {
 pub(crate) fn image_d_une_page(chemin: &Path) -> R<Option<ImageDUnePage>> {
     use std::io::Read;
     let mut tete = [0u8; 8];
-    let lus = socle::fichiers::ouvrir(chemin)
+    let lus = disque::fichiers::ouvrir(chemin)
         .and_then(|mut f| f.read(&mut tete))
         .map_err(|e| socle::echec::du_disque(chemin, &e).reclasser(Classe::Disque))?;
     let tete = &tete[..lus];

@@ -954,16 +954,14 @@ fn dossier_bulletins(ctx: &Contexte) -> PathBuf {
 /// n'est pas repris). Rend le compte, et les noms des copies faites ou deja la.
 fn copier_repris(ctx: &Contexte, lu: &crate::importation::bulletins::DossierLu) -> R<(Copie, Vec<NomDeFichier>)> {
     let dossier = dossier_bulletins(ctx);
-    let (mut copies, mut identiques) = (0usize, 0usize);
     let (mut differents, mut noms): (Vec<String>, Vec<NomDeFichier>) = (Vec::new(), Vec::new());
     for (i, nom) in &lu.copies {
         let source = &lu.tri.fichiers[*i].disque;
         let cible = dossier.join(nom);
         if cible.exists() {
-            let a = socle::fichiers::octets(source).map_err(|e| en_os(&e, source))?;
-            let b = socle::fichiers::octets(&cible).map_err(|e| en_os(&e, &cible))?;
+            let a = disque::fichiers::octets(source).map_err(|e| en_os(&e, source))?;
+            let b = disque::fichiers::octets(&cible).map_err(|e| en_os(&e, &cible))?;
             if a == b {
-                identiques += 1;
                 noms.push(nom.clone());
             } else {
                 differents.push(nom.to_string());
@@ -972,10 +970,9 @@ fn copier_repris(ctx: &Contexte, lu: &crate::importation::bulletins::DossierLu) 
         }
         std::fs::create_dir_all(&dossier).map_err(|e| en_os(&e, &dossier))?;
         std::fs::copy(source, &cible).map_err(|e| en_os(&e, source))?;
-        copies += 1;
         noms.push(nom.clone());
     }
-    Ok((Copie { copies, identiques, differents, dossier }, noms))
+    Ok((Copie { differents, dossier }, noms))
 }
 
 /// `importer` : la boite aux lettres `import/` de la compagnie -- la copie de ce qui est repris, l'apercu des seules
@@ -1006,7 +1003,6 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
         imp.reponse.avertissements.push(avertissement_differents(&copie.differents, "ce dossier"));
     }
     imp.reponse.tri = tri;
-    imp.reponse.source = dossier.display().to_string();
     let note = format!("Repris par l'import le {}", aujourdhui.jj_mm_aaaa());
     // Ce que l'import fera des matricules se decide sur ce qui s'ecrit : l'apercu des copies, pas le dossier depose
     // (une piece que la copie ecarte n'y est plus).
@@ -1032,8 +1028,8 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     reponse.rien_a_faire = e.rien() && non_ecrites.is_empty();
     reponse.ecrit = true;
     reponse.fichiers = e.fichiers;
-    reponse.copie = Some(copie);
-    reponse.depots_repris = Some(depots_attestes_au_journal(ctx)?);
+    // Les depots DSN que les retours deja releves attestent entrent au journal.
+    depots_attestes_au_journal(ctx)?;
     // Ce que les DSN reprises disent de la configuration hors de la fiche (le taux AT/MP, les organismes), lu avec les
     // fiches telles que l'import les a ecrites.
     let frais = mur::relu(ctx)?;

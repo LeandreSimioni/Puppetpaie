@@ -52,6 +52,7 @@ jobs:
   # passage, une cible Windows cassee ne se voit qu'a la publication (du 11 au 17/11/2026, elle ne compilait plus).
   windows:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
@@ -62,7 +63,7 @@ jobs:
             atelier/sources/fenetre
       - name: MinGW et la cible Windows
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64
+          sh atelier/outils/garde/paquets.sh gcc-mingw-w64-x86-64
           rustup target add x86_64-pc-windows-gnu
       - name: Le moteur pour Windows
         run: cargo check --locked --target x86_64-pc-windows-gnu --manifest-path atelier/sources/moteur/Cargo.toml
@@ -108,3 +109,6 @@ jobs:
         run: PUPPETPAIE_ATELIER="$PWD/atelier/sources/target-atelier/essais/moteur-atelier" node atelier/outils/garde/cliquable.js "$RUNNER_TEMP/garde"
       - name: Chaque bouton va jusqu'au bout
         run: PUPPETPAIE_ATELIER="$PWD/atelier/sources/target-atelier/essais/moteur-atelier" node atelier/outils/garde/tout-cliquer.js "$RUNNER_TEMP/tout-cliquer"
+      # DES VIES AU HASARD (`atelier/outils/garde/vies.js`) : une minute de gestes tires au sort, le logiciel ne se ferme jamais.
+      - name: Des vies de compagnie au hasard
+        run: PUPPETPAIE_ATELIER="$PWD/atelier/sources/target-atelier/essais/moteur-atelier" node atelier/outils/garde/vies.js "$RUNNER_TEMP/vies"
