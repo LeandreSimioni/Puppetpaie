@@ -70,6 +70,12 @@ impl Permanents {
         self.proposes || !self.dus.is_empty()
     }
 
+    /// Des contrats de sante et de prevoyance sont-ils a dire ? Un stagiaire n'en a pas (`bareme::bareme_du_stage`) : non,
+    /// quand la compagnie n'a que des stagiaires au mois.
+    pub fn a_couvrir(&self) -> bool {
+        self.ouverts() && (self.dus.is_empty() || self.dus.iter().any(|d| !d.nature.stage()))
+    }
+
     /// LE FILTRE UNIQUE DES NATURES : celles d'un contrat d'usage toujours ; une nature payee au mois quand un permanent
     /// neuf se propose, ou qu'un engagement du l'a. Dans l'ordre de `contrats-base.json`.
     pub fn natures(&self) -> R<Vec<Arc<Nature>>> {

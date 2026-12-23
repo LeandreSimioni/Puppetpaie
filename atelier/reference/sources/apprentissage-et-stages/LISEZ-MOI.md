@@ -18,7 +18,7 @@ Cinq pages relevées par Léandre le 22/12/2026 (ticket #804), en PDF tel que se
 - `declarations::dsn` écrit le dispositif 64 ou 65, le diplôme préparé, les codes 001, 002 et 109, et les CTP 726, 727 et 423
   (`organismes-base.json`).
 - `logiciel/donnees/stage-base.json` cite la franchise, le temps de présence et la durée d'un stage (`droit::stage`) ; `engagement::stage` en
-  fait la gratification du mois, `droit::bareme::bareme_du_stage` ses cotisations, `declarations::dsn` le code 022 et les rémunérations du bloc 51 (fiche 1332). `documents::fin_de_contrat` écrit
+  fait la gratification du mois, et y compte les avantages en nature quand elle n'est pas obligatoire, `droit::bareme::bareme_du_stage` ses cotisations, `declarations::dsn` le code 022 et les rémunérations du bloc 51 (fiche 1332). `documents::fin_de_contrat` écrit
   l'attestation de stage : ses deux mentions sont celles de la page de l'Urssaf.
   La page de l'Urssaf dit la CSG du stagiaire sur « 97% » de l'excédent ; le moteur applique 98,25 %, l'abattement de 1,75 % de la
   loi (CSS L. 136-2, I, 1°, `../code-de-la-securite-sociale/articles-20261102.md`).

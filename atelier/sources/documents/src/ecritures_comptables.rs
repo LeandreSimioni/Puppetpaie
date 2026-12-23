@@ -371,8 +371,8 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
         let mut en_nature = zero;
         for r in p.remuneration() {
             let (code, montant) = match r {
-                RemunerationDuMois::Calculee(l) if l.soumis => (&l.code, l.montant),
-                RemunerationDuMois::Rattachee(l) if l.soumis => (&l.code, l.montant),
+                RemunerationDuMois::Calculee(l) if l.soumis || catalogue::RubriqueDuMois::dans_la_franchise(&l.code) => (&l.code, l.montant),
+                RemunerationDuMois::Rattachee(l) if l.soumis || catalogue::RubriqueDuMois::dans_la_franchise(&l.code) => (&l.code, l.montant),
                 _ => continue,
             };
             if ctx.lu.catalogues().and_then(|c| c.rubrique(code, &ctx.lue_au))?.nature == catalogue::NatureDeRubrique::AvantageNature {
@@ -401,7 +401,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                 }
                 RemunerationDuMois::Imprimee(_) => continue,
             };
-            if catalogue::RubriqueDuMois::GratificationDeStage.nomme(code) {
+            if catalogue::RubriqueDuMois::dans_la_franchise(code) {
                 gratification += l_montant.au_centime();
                 continue;
             }

@@ -106,7 +106,7 @@ pub struct Remuneration {
     pub en_nature: bool,
     /// Un revenu qui ne cotise pas (une indemnite), que le montant net social compte ; ni frais, ni tresorerie.
     pub revenu_hors_du_brut: bool,
-    /// La gratification d'un stagiaire dans la franchise.
+    /// La gratification d'un stagiaire dans la franchise, en argent ou en nature.
     pub gratification: bool,
     /// L'assiette du prelevement a la source des indemnites journalieres que la compagnie subrogee reverse par cette ligne.
     pub ij_subrogees: Option<Montant>,

@@ -1866,6 +1866,12 @@ impl LignePaie {
         LignePaie::IndemniteJournaliere(IndemniteJournaliere { rubrique, jours, taux, assiette_pas: Some(assiette_pas) })
     }
 
+    /// LA PART `montant` D'UN AVANTAGE EN NATURE DE GENRE `genre` DANS LA FRANCHISE D'UN STAGIAIRE (`stage::lignes_du_mois`) : une
+    /// rubrique de la piece d'un salarie au mois (`RubriqueDuMois::AvantageDansLaFranchise`).
+    pub fn avantage_dans_la_franchise(_cle: &droit::natures::AuMois, montant: Montant, genre: Option<AutreElementDeRevenuBrut>) -> LignePaie {
+        LignePaie::AvantageEnNature(AvantageEnNature { rubrique: droit::catalogue::RubriqueDuMois::AvantageDansLaFranchise.code(), montant: Some(montant), genre })
+    }
+
     /// La ligne de `rubrique` qui paie `paiement` (sa quantite et son taux, dans l'unite de sa rubrique).
     pub fn composee(rubrique: CodeDeRubrique, paiement: PaiementDeLigne) -> LignePaie {
         LignePaie::Composee(Composee { rubrique, paiement, heures: None, precision: None, libelle: None, dates: Vec::new() })

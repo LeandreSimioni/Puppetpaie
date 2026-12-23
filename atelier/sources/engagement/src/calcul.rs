@@ -1343,7 +1343,7 @@ fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut]) -> R<Vec<Re
                 prime_declaree: b.dsn_bloc52.is_some(),
                 en_nature: r.nature == droit::catalogue::NatureDeRubrique::AvantageNature,
                 revenu_hors_du_brut: !b.soumis && r.hors_assiette()? == HorsAssiette::Revenu,
-                gratification: droit::catalogue::RubriqueDuMois::GratificationDeStage.nomme(&b.code),
+                gratification: droit::catalogue::RubriqueDuMois::dans_la_franchise(&b.code),
                 ij_subrogees: match droit::catalogue::RubriqueDuMois::IjssNettes.nomme(&b.code) {
                     true => Some(l.assiette_pas().ok_or_else(|| socle::fichiers::absent("assiette_pas"))?),
                     false => None,
@@ -1372,10 +1372,10 @@ fn deja_dans_le_mois(eng: &Engagement, sal: &SalarieDuContrat, v: &VariablesDUne
     Ok(d)
 }
 
-/// La gratification d'un stagiaire que les lignes `lb` paient dans la franchise (`RubriqueDuMois::GratificationDeStage`) ;
+/// La gratification d'un stagiaire dans la franchise, en argent ou en nature, des lignes `lb` (`RubriqueDuMois::dans_la_franchise`) ;
 /// `None` : aucune n'en est une.
 fn gratification_exoneree(lb: &[LigneBrut]) -> Option<Montant> {
-    lb.iter().filter(|l| droit::catalogue::RubriqueDuMois::GratificationDeStage.nomme(&l.code)).map(|l| l.montant).reduce(|a, b| a + b)
+    lb.iter().filter(|l| droit::catalogue::RubriqueDuMois::dans_la_franchise(&l.code)).map(|l| l.montant).reduce(|a, b| a + b)
 }
 
 /// L'ANNEE DE PART ET D'AUTRE D'UNE PERIODE (`calculer_periode`), quand elle se regularise ou que sa retraite se compte

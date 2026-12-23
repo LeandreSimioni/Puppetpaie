@@ -59,11 +59,10 @@ pub fn total_du_stage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Pa
             // Ce qui recompense le stage : la gratification, dans la franchise et au-dela, un avantage en nature (« la fraction
             // de la gratification, en espèces ou en nature », fiche net-entreprises 1332), une prime ; jamais un frais
             // rembourse (`recompense`).
-            let franchise = RubriqueDuMois::GratificationDeStage.nomme(&l.code);
-            if franchise || recompense(ctx, l)? {
+            if RubriqueDuMois::dans_la_franchise(&l.code) || recompense(ctx, l)? {
                 total.gratification += l.montant;
             }
-            if !franchise {
+            if !RubriqueDuMois::GratificationDeStage.nomme(&l.code) {
                 continue;
             }
             let PaiementDeLigne::Heures(h, _) = l.paiement else {
@@ -89,8 +88,30 @@ fn jours_de_presence(ctx: &Contexte, jours: &droit::conges::JoursTravailles, per
     Ok(jours.jours_entre(periode) - Jours::de_dates(chomes.iter().filter(|(j, _)| jours.travaille(j)).count()))
 }
 
+/// LES LIGNES `lignes`, LEURS AVANTAGES EN NATURE DANS LA FRANCHISE a hauteur de ce qu'elle laisse (`reste`), dans l'ordre de la
+/// carte ; ce qui la depasse cotise. Quand la gratification est obligatoire, elle ne laisse rien : « Les sommes
+/// correspondantes aux avantages en nature [...] ne sont pas exonérées au titre de la franchise » ; sinon ils « sont pris en
+/// compte dans l'appréciation du montant de la franchise » (Urssaf, l. 210-216).
+fn avantages_dans_la_franchise(au: &droit::natures::AuMois, lignes: Vec<LignePaie>, mut reste: Montant) -> Vec<LignePaie> {
+    let mut out = Vec::new();
+    for l in lignes {
+        match l {
+            LignePaie::AvantageEnNature(crate::ligne::AvantageEnNature { rubrique, montant: Some(m), genre }) if reste > Montant::ZERO && m > Montant::ZERO => {
+                let dedans = m.min(reste);
+                reste -= dedans;
+                out.push(LignePaie::avantage_dans_la_franchise(au, dedans, genre));
+                if m > dedans {
+                    out.push(LignePaie::AvantageEnNature(crate::ligne::AvantageEnNature { rubrique, montant: Some(m - dedans), genre }));
+                }
+            }
+            autre => out.push(autre),
+        }
+    }
+    out
+}
+
 /// LES LIGNES DU MOIS `mois` DU STAGE `e` (`conges::lignes_du_mois`) : ses heures de presence a la gratification d'une heure,
-/// dans la franchise puis au-dela, et les lignes de la carte (ses frais).
+/// dans la franchise puis au-dela, et les lignes de la carte (ses frais, ses avantages en nature).
 pub(crate) fn lignes_du_mois(
     ctx: &Contexte, au: &droit::natures::AuMois, e: &Carte, mois: Mois,
 ) -> R<(Vec<LignePaie>, Vec<Avis>, Option<Jours>, Option<JoursSansRemuneration>)> {
@@ -123,9 +144,11 @@ pub(crate) fn lignes_du_mois(
     let minimum = gratification_minimale(ctx, &mois.premier_jour())?;
     // La duree du stage entier, que la convention de stage date (C. educ. L. 124-6 et L. 124-5) : sans fin dite, elle ne se
     // juge pas.
+    let mut facultative = false;
     if let Some(stage) = contrat.fermee() {
         let duree = regles.heures_de(jours_de_presence(ctx, &programme, &stage)?);
-        if taux < minimum && regles.gratification_obligatoire(duree) {
+        facultative = !regles.gratification_obligatoire(duree);
+        if taux < minimum && !facultative {
             avis.push(avertir(format!(
                 "{} : son stage dure {} h, plus de deux mois : la gratification est obligatoire, au moins {} par heure de présence (code de l'éducation, L. 124-6).",
                 qui,
@@ -148,7 +171,9 @@ pub(crate) fn lignes_du_mois(
         lignes.push(ligne(RubriqueDuMois::GratificationDeStageAuDela, taux - minimum));
     }
     if let Some(l) = &e.lignes {
-        lignes.extend(crate::frais_au_dela(crate::entrees_des_frais(ctx, e, l.clone(), mois, &qui)?)?);
+        let autres = crate::frais_au_dela(crate::entrees_des_frais(ctx, e, l.clone(), mois, &qui)?)?;
+        let reste = if facultative { (heures * minimum).au_centime() - (heures * taux.min(minimum)).au_centime() } else { Montant::ZERO };
+        lignes.extend(avantages_dans_la_franchise(au, autres, reste));
     }
     Ok((lignes, avis, Some(jours), Some(JoursSansRemuneration::aucun())))
 }
