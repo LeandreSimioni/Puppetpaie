@@ -482,7 +482,7 @@ pub(crate) fn deja_depose_le(deja: &envois::ligne::Ligne, deposee: &str) -> Stri
 
 impl ApercuDsn {
     /// L'ENCART DE SON ETAT, en tete de la boite, le seul qui ait une couleur d'etat : vert, pret a envoyer (le test de ce
-    /// contenu revenu conforme, le reel ouvert, et rien a faire) ; orange, quelque chose a faire ; rouge, bloque (le test
+    /// contenu revenu conforme, le reel ouvert, et rien a faire) ; bleu, quelque chose a faire ; rouge, bloque (le test
     /// refuse) ; sans couleur, rien a faire et pas encore pret (un test qui attend son compte rendu, un fichier code envoi
     /// de test). Son titre dit ce qu'elle est (le mois, ses salaries, ses contrats) ; sa phrase, chaque chose vraie, dans
     /// l'ordre : ce que le fichier dit compare a la paie, un fichier qui ne dit plus ce que disent les paies, le

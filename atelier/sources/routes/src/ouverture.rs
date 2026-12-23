@@ -17,6 +17,8 @@ use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::etapes::Moteur;
 use compagnie::etat_dsn::Etat;
 use declarations::champs;
+use declarations::echeance_dsn::FenetreDeDepot;
+use socle::ecran::{couleur_de_l_etat, EtatDEcran};
 use droit::fiche::{CaseDeFiche, CaseEntreprise, CaseEtablissement, CaseSalarie, CaseSpectacle, FicheSaisie as _, MotEcrit, NomDeCase, NomDeFiche, ValeurDeCase};
 use droit::autre_revenu_brut::AutreElementDeRevenuBrut;
 use droit::catalogue::Rubrique;
@@ -472,7 +474,7 @@ fn pastille_de_la_fiche<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, l: &Ligne
         }
     }
     Ok(if erreurs > 0 {
-        socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("{} erreur{} : {}", erreurs, pluriel(erreurs), nommer(true)?))
+        socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Refuse, &format!("{} erreur{} : {}", erreurs, pluriel(erreurs), nommer(true)?))
     } else if !a_remplir.is_empty() {
         socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("à remplir : {}", a_remplir.join(", ")))
     } else if a_verifier > 0 {
@@ -790,7 +792,7 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
     for (k, v) in ctx.spectacles.iter() {
         erreurs += erreurs_de::<droit::fiche::FicheSpectacleDatee>(ctx, k, v.clone())?;
     }
-    let erreurs = (erreurs > 0).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("{} erreur{} de configuration", erreurs, if erreurs > 1 { "s" } else { "" })));
+    let erreurs = (erreurs > 0).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Refuse, &format!("{} erreur{} de configuration", erreurs, if erreurs > 1 { "s" } else { "" })));
     // CE QUI MANQUE POUR PAYER (le taux AT/MP, l'effectif, la convention) se demande sur la chose a qui il manque : la
     // case de la fiche Employeur, et « Pour démarrer », qui la nomme (`declarations::demarrage::route`) ; la paie qui en a
     // besoin le refuse a son calcul. Le bandeau, qui est sur tous les ecrans, ne le redit pas.
@@ -970,7 +972,7 @@ impl MoisDuBilan {
             produit: !fichiers.is_empty(),
             dsn: None,
             saisi_dit: "saisi",
-            pastille: Some(socle::ecran::Pastille { couleur: socle::ecran::couleur_de_l_etat(socle::ecran::EtatDEcran::AFaire), mots: pourquoi }),
+            pastille: Some(socle::ecran::Pastille { couleur: socle::ecran::couleur_de_l_etat(socle::ecran::EtatDEcran::Refuse), mots: pourquoi }),
             depose_le: None,
             depose_dit: None,
             documents_dit: None,
@@ -1040,6 +1042,8 @@ fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFic
         };
         let calcul = calcule.as_ref().ok();
         let retard = calcul.is_some_and(|c| c.retard);
+        let trop_tard = calcul.is_some_and(|c| c.trop_tard);
+        let pas_encore = calcul.is_some_and(|c| c.fenetre == FenetreDeDepot::PasEncore);
         let de_la_sorte = |s: documents::SorteDePieceProduite| noms.iter().any(|n| documents::SorteDePieceProduite::du_nom(n.texte()).is_some_and(|(x, _)| x == s));
         let mut sortes: Vec<&'static str> = SORTES.iter().filter(|(s, _)| de_la_sorte(*s)).map(|(_, l)| *l).collect();
         let (aem, mot_aem) = AEM_DE_L_ANCIEN_LOGICIEL;
@@ -1065,18 +1069,20 @@ fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFic
         let a_faire = calcul.is_some_and(|c| c.a_faire);
         // CE QUE LA PASTILLE DIT, et sa couleur (`socle::ecran::couleur_de_l_etat`) : une DSN qui attend son bilan, ou dont
         // l'ancien logiciel garde la trace, n'est rien que la compagnie ait a faire -- une information, en gris.
-        // La DSN d'un mois qui n'est pas fini n'est pas due : le mois se dit, sans rien reclamer.
+        // Une DSN a deposer suit sa fenetre (`Echeance::fenetre`) : grise avant son premier jour, bleue jusqu'a
+        // l'echeance, orange ensuite, et grise quand elle ne se depose plus.
         let ce_mois_ci = Mois::du_jour(&ctx.aujourdhui);
         let (couleur, mots) = match lu.etat {
-            _ if retard => ("orange", "DSN en retard"),
+            _ if retard => (couleur_de_l_etat(EtatDEcran::EnRetard), "DSN en retard"),
+            Etat::Refusee | Etat::ADeposer if trop_tard => ("gris", "DSN pas déclarée, trop tard pour la déposer"),
             Etat::Passee => ("vert", "DSN passée"),
             Etat::Attente => ("gris", "DSN partie, bilan attendu"),
             Etat::Refusee => ("rouge", "DSN refusée"),
             Etat::Importee => ("vert", "DSN déclarée avant PuppetPaie"),
             Etat::SansTrace => ("gris", "tenu avant PuppetPaie — sa DSN est celle de l'ancien logiciel"),
             Etat::ADeposer if le_mois > ce_mois_ci => ("gris", "à venir"),
-            Etat::ADeposer if le_mois == ce_mois_ci => ("gris", "mois en cours"),
-            Etat::ADeposer => ("orange", "DSN à déposer"),
+            Etat::ADeposer if pas_encore => ("gris", "mois en cours"),
+            Etat::ADeposer => (couleur_de_l_etat(EtatDEcran::AFaire), "DSN à déposer"),
         };
         let quand = if depose { lu.quand.clone() } else { None };
         let clos = m.exercice_clos(le_mois.annee())?;
@@ -1112,22 +1118,27 @@ fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFic
 }
 
 /// CE QUE LE BILAN D'UN MOIS CALCULE (`calcul_du_mois`), quand rien n'attend : l'echeance de sa DSN, si elle est
-/// passee (`en_retard`), si la DSN a deposer est en retard (`retard`), et s'il reste a faire (`a_faire`).
+/// passee (`en_retard`), ou en est sa fenetre de depot, si la DSN a deposer est en retard (`retard`) ou ne se depose plus
+/// (`trop_tard`), et s'il reste a faire (`a_faire`).
 struct CalculDuMois {
     echeance: declarations::echeance_dsn::Echeance,
     en_retard: bool,
+    fenetre: FenetreDeDepot,
     retard: bool,
+    trop_tard: bool,
     a_faire: bool,
 }
 
 /// LE CALCUL DU BILAN DE `le_mois` (`bilan_du_mois`), sur l'etat de sa DSN `lu`. L'echeance, que l'effectif de la fiche
-/// Employeur fixe (`echeance_dsn::de_la_compagnie`) ; une DSN a deposer passee l'echeance est en retard. CE QUI RESTE A
-/// FAIRE DANS LA PAGE PAIE : une DSN a deposer, refusee ou en retard, ou une DSN passee dont la paie a change depuis, tant
+/// Employeur fixe (`echeance_dsn::de_la_compagnie`) ; une DSN a deposer passee l'echeance est en retard, puis ne se
+/// depose plus. CE QUI RESTE A FAIRE DANS LA PAGE PAIE : une DSN a deposer, refusee ou en retard, ou une DSN passee dont la paie a change depuis, tant
 /// que l'annule-et-remplace est admis (`etat_remplacement`). Le reste se lit dans l'Historique : un mois fini n'a plus de
 /// chemin vers la page Paie.
 fn calcul_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, lu: &compagnie::etat_dsn::EtatDsn, importe: bool) -> R<CalculDuMois> {
     let echeance = declarations::echeance_dsn::de_la_compagnie(ctx, le_mois)?;
     let en_retard = echeance.passee_au(&ctx.aujourdhui);
+    let fenetre = echeance.fenetre(&ctx.aujourdhui)?;
+    let trop_tard = lu.a_faire() && fenetre == FenetreDeDepot::Fermee;
     let a_faire = match lu.etat {
         _ if importe => false,
         // La DSN de l'ancien logiciel, et la saisie qui ajoute au mois : ce qui reste a declarer va dans une DSN
@@ -1135,9 +1146,11 @@ fn calcul_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, lu: &compagnie:
         Etat::Importee => import::mois::dsn_de_l_ancien_logiciel(ctx, le_mois)?.is_some_and(|d| d.engagements > 0),
         Etat::Passee => m.etat_remplacement(le_mois, None)?.a_envoyer,
         Etat::Attente => false,
-        Etat::Refusee | Etat::SansTrace | Etat::ADeposer => true,
+        Etat::Refusee | Etat::ADeposer => !trop_tard,
+        Etat::SansTrace => true,
     };
-    Ok(CalculDuMois { echeance, en_retard, retard: lu.etat == Etat::ADeposer && en_retard, a_faire })
+    let retard = lu.etat == Etat::ADeposer && fenetre == FenetreDeDepot::EnRetard;
+    Ok(CalculDuMois { echeance, en_retard, fenetre, retard, trop_tard, a_faire })
 }
 
 impl MoisDuBilan {

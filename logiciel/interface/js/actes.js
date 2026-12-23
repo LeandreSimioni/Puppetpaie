@@ -48,8 +48,9 @@ function ouvrirGeste(action, mois, sur) {
   }
 }
 
-/** La classe d'une case : la couleur que le moteur donne au groupe (`couleur`) ; une attente se dessine en deux moitiés. */
-const classeDeCase = (g) => g.coupee ? "en-attente" : g.couleur;
+/** La classe d'une case : la couleur que le moteur donne au groupe (`couleur`) ; une attente se dessine en deux moitiés,
+ *  l'attendue de cette couleur. */
+const classeDeCase = (g) => g.coupee ? `en-attente ${g.couleur}` : g.couleur;
 
 /** Les colonnes déjà dessinées pour un mois : une colonne qui apparaît entre en glissant. */
 const COLONNES_VUES = new Map();
@@ -128,7 +129,7 @@ async function dessinerActions(mois, lu) {
 
 /* L'ARBRE : un trait droit relie une case d'une étape à une case de la suivante. Chaque case du haut a le sien vers le
  * bas si son milieu tombe dans une case ; chaque case du bas qu'aucun trait n'atteint a le sien vers le haut. Un trait
- * est orange si ses deux bouts restent à faire (le rouge compte comme l'orange, l'attente aussi), vert sinon. */
+ * dont les deux bouts restent à faire est bleu, ou orange si l'un est en retard ou refusé ; vert sinon. */
 function dessinerArbre(liste) {
   const svg = liste && liste.querySelector(".arbre");
   if (!svg) return;
@@ -143,7 +144,8 @@ function dessinerArbre(liste) {
     return { el, r, x: a.left + a.width / 2 };
   });
   const ouvert = (el) => !el.classList.contains("vert") && !el.classList.contains("gris");
-  const couleur = (h, b) => ouvert(h) && ouvert(b) ? "orange" : "vert";
+  const presse = (el) => el.classList.contains("orange") || el.classList.contains("rouge");
+  const couleur = (h, b) => !ouvert(h) || !ouvert(b) ? "vert" : presse(h) || presse(b) ? "orange" : "bleu";
   const traits = [];
   for (let i = 0; i < rangs.length - 1; i++) {
     const dessus = boites(rangs[i]), dessous = boites(rangs[i + 1]);
@@ -158,7 +160,7 @@ function dessinerArbre(liste) {
       if (bas) traits.push({ c: couleur(h.el, bas.el), x: h.x, y1: h.r.bottom, y2: bas.r.top });
     });
   }
-  const ordre = { vert: 1, orange: 2 };
+  const ordre = { vert: 1, bleu: 2, orange: 3 };
   svg.innerHTML = traits.sort((a, b) => ordre[a.c] - ordre[b.c]).map((t) =>
     `<path class="${t.c}" d="M${t.x - base.left},${t.y1 - base.top} V${t.y2 - base.top}"/>`).join("");
 }
@@ -190,7 +192,7 @@ async function suivreDepot(quoi, flux, mois) {
       await rafraichirActions();
       return;
     }
-    if (phrases.length) dire(phrases.join(" "), "orange");
+    if (phrases.length) dire(phrases.join(" "), "bleu");
     if (r.apres !== "attendre") return;
     await new Promise((ok) => setTimeout(ok, r.relire_ms));
   }

@@ -597,9 +597,9 @@ const PARTI_ILLISIBLE: &str = "parti-illisible";
 /// Le titre de ce rappel, avant le nom du salarie.
 const PARTI_ILLISIBLE_TITRE: &str = "Ce qui est parti de l'arrêt ne se lit pas";
 
-/// L'ETAT D'UNE ECHEANCE. « À faire » ne se dit que de ce qui est du ; ce qui ne l'est pas encore (la DSN d'un mois qui
-/// n'est pas fini, une echeance de l'annee dont le premier mois n'est pas venu, une DPAE plus de huit jours avant
-/// l'embauche) est « à venir » (Léandre, ticket #621 : « on peut donner les échéances, par exemple des DSN tous les mois,
+/// L'ETAT D'UNE ECHEANCE. « À faire » ne se dit que de ce qui est du ; ce qui ne l'est pas encore (la DSN d'un mois avant
+/// son premier jour de depot, une echeance de l'annee dont le premier mois n'est pas venu, une DPAE plus de huit jours avant
+/// l'embauche) est « à venir », et ce qui ne peut plus se faire (une DSN passe son dernier jour de depot) « trop tard » (Léandre, ticket #621 : « on peut donner les échéances, par exemple des DSN tous les mois,
 /// mais pas en orange à faire alors que l'on est qu'en janvier »).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -608,14 +608,16 @@ pub(crate) enum EtatEcheance {
     AFaire,
     Fait,
     EnRetard,
+    TropTard,
 }
-use EtatEcheance::{AFaire, AVenir, EnRetard, Fait};
+use EtatEcheance::{AFaire, AVenir, EnRetard, Fait, TropTard};
 
 impl EtatEcheance {
-    /// L'etat que la couleur lit (`socle::ecran::couleur_de_l_etat`) : ce qui est a venir n'est qu'une information.
+    /// L'etat que la couleur lit (`socle::ecran::couleur_de_l_etat`) : ce qui est a venir, ou qui ne peut plus se faire, n'est
+    /// qu'une information.
     fn a_l_ecran(self) -> socle::ecran::EtatDEcran {
         match self {
-            AVenir => socle::ecran::EtatDEcran::Information,
+            AVenir | TropTard => socle::ecran::EtatDEcran::Information,
             AFaire => socle::ecran::EtatDEcran::AFaire,
             Fait => socle::ecran::EtatDEcran::Fait,
             EnRetard => socle::ecran::EtatDEcran::EnRetard,
@@ -628,6 +630,7 @@ impl EtatEcheance {
             EnRetard => "en retard",
             AFaire => "à faire",
             AVenir => "à venir",
+            TropTard => "trop tard",
             Fait => "fait",
         }
     }
@@ -1017,7 +1020,8 @@ fn rangees(courant: Mois, tout: Vec<Echeance>) -> R<(Vec<Echeance>, Vec<Echeance
         EnRetard => 0,
         AFaire => 1,
         AVenir => 2,
-        Fait => 3,
+        TropTard => 3,
+        Fait => 4,
     };
     ce_mois.sort_by_cached_key(|e| (ordre(e.etat), e.rang()));
     a_venir.sort_by_key(|e| (e.tombe, e.date));
@@ -1164,21 +1168,22 @@ fn premier_mois(ctx: &Contexte) -> R<Option<Mois>> {
     etat_dsn::premier_mois_du(ctx)
 }
 
-/// La DSN d'un mois que les rappels ne reclament pas : faite, ou a venir. LA DSN D'UN MOIS SE FAIT UNE FOIS LE MOIS FINI :
-/// elle declare les paies du mois et part le 5 ou le 15 du mois suivant (R. 243-6 CSS, `echeance_dsn`) ; tant que le mois
-/// court ou n'est pas venu, elle est a venir.
+/// La DSN d'un mois que les rappels ne reclament pas : faite, ou la ou en est sa fenetre de depot
+/// (`Echeance::fenetre`) : a venir, a faire, en retard, trop tard.
 fn dsn_a_venir(st: &Etat, mois: Mois, modele: &ModeleDsn) -> R<Echeance> {
+    use declarations::echeance_dsn::FenetreDeDepot;
     let echeance = declarations::echeance_dsn::de_la_compagnie(st.ctx, mois)?;
     let titre = formater(&modele.titre, &[("de_mois", socle::texte::de(&mois.libelle(Graphie::Accentuee)))])?;
     let mut e = Echeance::nouveau(GenreDEcheance::Dsn, CleDEcheance::Dsn(mois), titre, String::new(), Some(mois.suivant()));
     e.etat = if !etat_dsn::due(st.ctx, mois, None)? {
         Fait
-    } else if st.aujourdhui.mois_civil() <= mois {
-        AVenir
-    } else if echeance.passee_au(&st.aujourdhui) {
-        EnRetard
     } else {
-        AFaire
+        match echeance.fenetre(&st.aujourdhui)? {
+            FenetreDeDepot::PasEncore => AVenir,
+            FenetreDeDepot::Ouverte => AFaire,
+            FenetreDeDepot::EnRetard => EnRetard,
+            FenetreDeDepot::Fermee => TropTard,
+        }
     };
     e.due = false;
     e.mois = Some(mois);
@@ -1489,7 +1494,8 @@ fn derniere_dsn_passee(st: &Etat) -> R<Option<Mois>> {
 /// Les mois dont la DSN manque -- ou a ete refusee --, du plus ancien au plus
 /// recent : depuis le mois qui suit la derniere DSN passee jusqu'au mois d'avant
 /// aujourd'hui. Sans aucune DSN au journal : le seul mois d'avant -- on ne va pas
-/// reclamer cinq ans d'histoire a une compagnie qui commence.
+/// reclamer cinq ans d'histoire a une compagnie qui commence. Une DSN qui ne se depose plus ne se reclame pas
+/// (`etat_dsn::trop_tard`).
 fn mois_a_declarer(st: &Etat) -> R<Vec<Mois>> {
     let dernier = st.aujourdhui.mois_civil().precedent();
     let depuis = derniere_dsn_passee(st)?;
@@ -1502,7 +1508,7 @@ fn mois_a_declarer(st: &Etat) -> R<Vec<Mois>> {
     }
     let mut out = Vec::new();
     for m in premier.jusqu_a(dernier) {
-        if etat_dsn::due(st.ctx, m, None)? {
+        if etat_dsn::due(st.ctx, m, None)? && !etat_dsn::trop_tard(st.ctx, m)? {
             out.push(m);
         }
     }
@@ -1832,11 +1838,10 @@ fn rappels_dpae(st: &Etat) -> R<Vec<Echeance>> {
     Ok(out)
 }
 
-/// QUAND PART LA DPAE D'UNE EMBAUCHE DU `jour` : la date, l'etat et la phrase de son rappel. Elle part « AU PLUS TOT DANS LES
-/// HUIT JOURS PRECEDANT LA DATE PREVISIBLE DE L'EMBAUCHE » (code du travail R1221-4,
-/// `atelier/reference/sources/code-du-travail/xml/R1221-4.xml`) : avant, elle est a venir.
+/// QUAND PART LA DPAE D'UNE EMBAUCHE DU `jour` : la date, l'etat et la phrase de son rappel. Avant son premier jour
+/// (`droit::echeances::dpae_au_plus_tot`), elle est a venir.
 fn quand_part_la_dpae(r: &mut Echeance, jour: &Jour, aujourdhui: &Jour) -> R<()> {
-    let au_plus_tot = jour.avant(socle::date::Duree::jours(8))?;
+    let au_plus_tot = droit::echeances::dpae_au_plus_tot(jour)?;
     r.le(jour);
     r.quand_dit = format!("avant la première heure de travail, le {}", jour.jj_mm_aaaa());
     (r.etat, r.detail) = if jour < aujourdhui {

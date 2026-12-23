@@ -2087,7 +2087,7 @@ async function confirmerLeGeste(c, e) {
     const repondre = (v) => { if (!repondu) { repondu = true; resoudre(v); } };
     const j = c.jour;
     ouvrirBoite(`<h3>${echapper(c.titre)}</h3>
-      ${e ? `<div class="encart attention">${htmlDuRefus(e)}</div>` : ""}${encarts(c.encarts || [])}
+      ${e ? `<div class="encart erreur">${htmlDuRefus(e)}</div>` : ""}${encarts(c.encarts || [])}
       ${j ? `<p>${echapper(j.dit)}</p><label>${echapper(j.libelle)} <input data-jour class="jour-du-mois" type="text" inputmode="numeric" value="${echapper(j.propose)}"></label>` : ""}
       ${c.mot_de_passe ? `<label class="champ-boite">${echapper(c.mot_de_passe)}<input data-mdp type="password" autocomplete="current-password"></label>` : ""}
       <div class="actions">

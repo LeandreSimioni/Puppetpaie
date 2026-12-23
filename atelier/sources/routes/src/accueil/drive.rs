@@ -845,18 +845,18 @@ fn fin_de_reprise(vu: &DossierVu, id: &IdDeCompagnie, nom: &str, au_bout: bool, 
     if au_bout {
         encarts.push(Encart::de(EtatDEcran::Fait, "Revenue sur ce poste", format!("{} fichier(s) de sa sauvegarde sont revenus dans un dossier neuf.", r.redescendus.len())));
     } else if r.arret == Some(ArretDeLaRestauration::HorsLigne) {
-        encarts.push(Encart::de(EtatDEcran::AFaire, "La connexion est tombée", format!("{} fichier(s) sont revenus, puis la connexion est tombée. « Reprendre » continue où elle en était.", r.redescendus.len())));
+        encarts.push(Encart::de(EtatDEcran::Refuse, "La connexion est tombée", format!("{} fichier(s) sont revenus, puis la connexion est tombée. « Reprendre » continue où elle en était.", r.redescendus.len())));
     } else if r.arret == Some(ArretDeLaRestauration::AutorisationPerdue) {
-        encarts.push(Encart::de(EtatDEcran::AFaire, "L'autorisation Google ne vaut plus", format!("{} fichier(s) sont revenus, puis Google a refusé l'autorisation. {} Ce qui est revenu reste ici.", r.redescendus.len(), RELIER_PUIS_REPRENDRE)));
+        encarts.push(Encart::de(EtatDEcran::Refuse, "L'autorisation Google ne vaut plus", format!("{} fichier(s) sont revenus, puis Google a refusé l'autorisation. {} Ce qui est revenu reste ici.", r.redescendus.len(), RELIER_PUIS_REPRENDRE)));
     } else if r.arret == Some(ArretDeLaRestauration::RefusDeGoogle) {
         // La ligne du fichier sur lequel elle s'est arretee nomme un chemin : elle reste dans `a_retenter`, pour qui lit
         // la reponse, et l'ecran le dit en mots.
-        encarts.push(Encart::de(EtatDEcran::AFaire, "Google a refusé de continuer", format!("{} fichier(s) sont revenus, puis Google a refusé de continuer. Ce qui est revenu reste ici ; « Reprendre », plus tard, continue où elle en était.", r.redescendus.len())));
+        encarts.push(Encart::de(EtatDEcran::Refuse, "Google a refusé de continuer", format!("{} fichier(s) sont revenus, puis Google a refusé de continuer. Ce qui est revenu reste ici ; « Reprendre », plus tard, continue où elle en était.", r.redescendus.len())));
     } else if r.arret == Some(ArretDeLaRestauration::VerrouPerdu) {
         encarts.push(Encart::de(EtatDEcran::AFaire, "Un autre geste a pris la main", format!("{} fichier(s) sont revenus, puis un autre geste a pris ce dossier : celle-ci s'est arrêtée. Relire la liste.", r.redescendus.len())));
     } else if !r.a_retenter.is_empty() {
         encarts.push(Encart::de(
-            EtatDEcran::AFaire,
+            EtatDEcran::Refuse,
             "Des fichiers ne sont pas revenus cette fois",
             format!("{} fichier(s) ne sont pas revenus : Google n'a pas répondu à temps, un contenu est arrivé abîmé, ou le disque a refusé. « Reprendre » les retente.", r.a_retenter.len()),
         ));
@@ -867,7 +867,7 @@ fn fin_de_reprise(vu: &DossierVu, id: &IdDeCompagnie, nom: &str, au_bout: bool, 
     }
     if !r.incidents.is_empty() {
         encarts.push(Encart::de(
-            EtatDEcran::AFaire,
+            EtatDEcran::Refuse,
             "Ce qui ne reviendra pas ainsi",
             format!("{} fichier(s) ne peuvent pas revenir par cette voie (deux du même nom, un nom impossible ici, un document Google, un fichier que Google ne donne pas) : ils restent dans le Drive.", r.incidents.len()),
         ));

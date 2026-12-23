@@ -1525,8 +1525,12 @@ fn dsn_partie(ctx: &Contexte, mois: Mois) -> R<DsnPartie> {
     let echeance = match ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::LaPaie, Some(mois.premier_jour()), None, None) {
         Ok(_) => {
             let e = declarations::echeance_dsn::de_la_compagnie(ctx, mois)?;
-            let premier = e.premier_depot()?;
-            let a_partir_du = (premier > ctx.aujourdhui).then(|| format!("Elle se dépose à partir du {}.", premier.jj_mm_aaaa()));
+            use declarations::echeance_dsn::FenetreDeDepot;
+            let a_partir_du = match e.fenetre(&ctx.aujourdhui)? {
+                FenetreDeDepot::PasEncore => Some(format!("Elle se dépose à partir du {}.", e.premier_depot()?.jj_mm_aaaa())),
+                FenetreDeDepot::Fermee if depots.is_empty() => Some(format!("Elle ne se dépose plus depuis le {}.", e.dernier_depot()?.jj_mm_aaaa())),
+                FenetreDeDepot::Ouverte | FenetreDeDepot::EnRetard | FenetreDeDepot::Fermee => None,
+            };
             std::iter::once(information(format!("Échéance : {}.", e.phrase()))).chain(a_partir_du.map(information)).collect::<Vec<_>>()
         }
         Err(attend) => vec![crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", attend.phrase.to_string())],

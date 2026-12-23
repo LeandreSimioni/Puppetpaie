@@ -3691,7 +3691,7 @@ fn fin_a_corriger(e: &Carte, mois: Mois, a_corriger: Manque) -> FinASignaler {
         salarie: e.salarie.clone(),
         numero: e.numero.clone(),
         a_corriger,
-        pastille: Pastille::de(socle::ecran::EtatDEcran::AFaire, "à corriger"),
+        pastille: Pastille::de(socle::ecran::EtatDEcran::Refuse, "à corriger"),
         qui_dit: None,
         rang: RANG_D_UNE_CARTE_A_CORRIGER,
     })

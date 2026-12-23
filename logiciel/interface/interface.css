@@ -1,4 +1,4 @@
-/* LA CHARTE DU LOGICIEL, validée par Léandre le 13/12/2026 : une couleur pour ce qui se clique, quatre couleurs d'état,
+/* LA CHARTE DU LOGICIEL, validée par Léandre le 13/12/2026 : une couleur pour ce qui se clique, quatre couleurs d'état ;
    le fond d'un état est sa couleur éclaircie (16 % sur le blanc pour une petite surface, 45 % de cela pour une grande :
    plus la surface est grande, plus le fond est pâle), le mot d'un état reste noir. Deux tailles de texte, deux de titre,
    un arrondi, un pas. Une valeur écrite en dur ailleurs est une valeur que la charte ne connaît pas. */
@@ -15,7 +15,12 @@
   --carte: #ffffff;
   --bord: #E8E6E2;
   --discret: #74716B;
-  /* LES QUATRE ÉTATS : fait, à vérifier, en faute ; et l'action pour ce qui est en cours. */
+  /* LES QUATRE ÉTATS (Léandre, 23/12/2026), les mêmes partout, et une couleur n'a que ce sens :
+       vert    --succes   c'est fait ;
+       bleu    --action   c'est à faire, dans les temps ;
+       orange  --alerte   c'est en retard, et se fait encore ;
+       rouge   --erreur   c'est refusé, ou c'est une erreur.
+     Le gris n'est pas un état : pas encore le moment, trop tard, ou une information. */
   --erreur: #ec5651;
   --alerte: #f58300;
   --succes: #47a947;
@@ -163,7 +168,7 @@ body.fenetre .fenetre-boutons { display: flex; gap: 2px; position: absolute; top
   background: var(--veille-fond); border-bottom: 1px solid var(--bord);
   font-size: var(--t-detail); color: var(--discret);
 }
-.veille.souci { background: var(--alerte-leger); color: var(--texte); }
+.veille.souci { background: var(--erreur-champ); color: var(--texte); }
 .veille.neuf { background: var(--succes-leger); color: var(--texte); }
 /* L'étape du passage en cours, dite par le moteur. */
 .veille-etape { font-style: italic; }
@@ -251,7 +256,7 @@ input:focus, select:focus, textarea:focus {
   outline: none; border-color: var(--action);
 }
 input.faute { border-color: var(--erreur); background: var(--erreur-champ); }
-input.suspect { border-color: var(--alerte); }
+input.suspect { border-color: var(--action); }
 
 button {
   font: inherit; line-height: 1.5; cursor: pointer; padding: var(--pas) calc(1.5 * var(--pas));
@@ -563,7 +568,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 /* D'où vient la rubrique, dans sa bulle ; en ocre quand seule une autre convention la définit (`d_une_autre_convention`) :
    sa définition seule, l'aide de la ligne et ce que dit la convention de la compagnie restent dans la bulle. */
 .ligne-bulle .bulle-fondement { display: flex; flex-direction: column; gap: 4px; }
-.ligne-bulle .bulle-fondement.autre-convention { background: var(--alerte-leger); border-left: 3px solid var(--alerte); color: var(--texte);
+.ligne-bulle .bulle-fondement.autre-convention { background: var(--action-leger); border-left: 3px solid var(--action); color: var(--texte);
   padding: 6px 10px; margin: -6px -10px 0 -13px; }
 /* Seule dans sa bulle, la définition d'une autre convention la couvre entière : pas de bande verte dessous. */
 .ligne-bulle .bulle-fondement.autre-convention:last-child { margin-bottom: -6px; }
@@ -700,19 +705,13 @@ table.tableau td:first-child { min-width: 14ch; }
   padding: var(--pas) calc(1.5 * var(--pas)); margin: calc(1.5 * var(--pas)) 0;
   background: var(--gris-leger); font-size: var(--t-detail); border-radius: var(--rayon);
 }
+.encart.faire { background: var(--action-leger); }
 .encart.attention { background: var(--alerte-leger); }
 .encart.erreur { background: var(--erreur-champ); }
 .encart.bien { background: var(--succes-leger); }
 /* CE QUI RENSEIGNE SANS RIEN DEMANDER (engagement.rs, Avis) : un
    contrat qui se poursuit le mois suivant n'est pas une alerte. En gris. */
 .encart.info { color: var(--discret); }
-/* UN AVERTISSEMENT QUI DEMANDE UNE RÉPONSE (modifier un engagement d'un mois dont la DSN ne se remplace plus) :
-   il se voit, il ne se lit pas en passant. */
-.encart.grave {
-  background: var(--alerte-leger); color: var(--texte);
-  font-size: var(--t-texte); line-height: 1.5; padding: 14px 16px;
-}
-.encart.grave b { display: block; font-size: var(--t-partie); margin-bottom: 6px; color: var(--texte); }
 /* LE SAVIEZ-VOUS ? : un conseil renseigne, il ne demande rien. En gris, son titre en tete, la
    reference de son texte a la fin. */
 .encart.conseil { color: var(--discret); }
@@ -757,6 +756,7 @@ details.relire[open] > summary { margin-bottom: 8px; }
   font-size: var(--t-detail); margin-top: 6px;
 }
 .pastille.erreur { background: var(--erreur-fond); color: var(--texte); }
+.pastille.faire { background: var(--action-fond); color: var(--texte); }
 .pastille.alerte { background: var(--alerte-fond); color: var(--texte); }
 .pastille.bien { background: var(--succes-fond); color: var(--texte); }
 .pastille.info { background: var(--archive-fond); color: var(--archive-texte); }
@@ -818,8 +818,8 @@ details.relire[open] > summary { margin-bottom: 8px; }
   border-radius: var(--rayon); background: transparent; color: var(--discret);
   cursor: pointer;
 }
-.retirer-ligne:hover { border-color: var(--alerte); color: var(--alerte); }
-.ligne-paie .retirer-ligne:hover, .detail-contrat .retirer-jour:hover { border-color: var(--erreur); color: var(--erreur); }
+.retirer-ligne:hover { border-color: var(--erreur); color: var(--erreur); }
+.detail-contrat .retirer-jour:hover { border-color: var(--erreur); color: var(--erreur); }
 .ajouter-ligne { font-size: var(--t-detail); padding: 4px 10px; }
 .champ .declare {
   font-size: var(--t-detail); margin-top: 4px; color: var(--discret);
@@ -972,7 +972,7 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
 .boite:has(table) { max-width: min(860px, 92vw); }
 .boite h3 { margin: 0 0 var(--pas); }
 /* Annuler les changements : un trait rouge, le fond pâle de l'erreur, le mot noir. */
-.boite #q-jeter { border-color: var(--alerte); background: var(--alerte-leger); color: var(--texte); }
+.boite #q-jeter { border-color: var(--erreur); background: var(--erreur-champ); color: var(--texte); }
 /* Sur un écran étroit, les boutons d'une boîte passent l'un sous l'autre, le premier geste en haut : chacun garde son
    libellé sur une ligne. */
 @media (max-width: 480px) {
@@ -996,7 +996,8 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
   border-radius: var(--rayon); z-index: 60; font-size: var(--t-detail); max-width: 70vw; overflow-wrap: anywhere;
 }
 .message.erreur { background: var(--erreur-champ); }
-/* Ce que le moteur dit en orange : à vérifier, à confirmer. */
+/* Ce que le moteur dit à faire, puis en retard. */
+.message.faire { background: var(--action-leger); }
 .message.alerte { background: var(--alerte-leger); }
 /* Ce qui est parti : en vert, coché. */
 .message.envoye { background: var(--succes-leger); }
@@ -1077,14 +1078,14 @@ input.x-court { width: auto; }
 .cal .c-dessous p { margin: 2px 0; }
 /* UN MOIS TENU AVANT PUPPETPAIE : une carte par paie, comme une
    paie validée (la ligne d'agenda `.e-resume`), et ses cases sous « Voir les
-   cases ». Une carte où l'import n'a pas tout lu porte un trait orange et dit
+   cases ». Une carte où l'import n'a pas tout lu porte un trait rouge et dit
    ce qui manque. */
 .mi-tete { margin: 0 0 8px; font-size: var(--t-detail); }
 .carte-importee {
   border: 1px solid var(--bord); border-left: 4px solid var(--succes); border-radius: var(--rayon);
   margin-bottom: 10px; background: var(--carte);
 }
-.carte-importee.incomplete { border-left-color: var(--alerte); }
+.carte-importee.incomplete { border-left-color: var(--erreur); }
 .carte-importee .ci-manque { margin: -4px 16px 10px 16px; font-size: var(--t-detail); color: var(--texte); }
 .carte-importee .ci-manque b { color: var(--texte); }
 .ci-case .ci-pourquoi { font-size: var(--t-detail); color: var(--discret); margin-top: 2px; line-height: 1.3; }
@@ -1094,7 +1095,7 @@ input.x-court { width: auto; }
 .ci-case .champ { font-size: var(--t-detail); color: var(--discret); }
 .ci-case .ci-valeur { border: 1px solid var(--bord); border-radius: var(--rayon); padding: 4px 6px; min-height: 26px; background: var(--fond); }
 .ci-case.vide .ci-valeur { color: var(--discret); border-style: dashed; }
-.ci-case.non-lu .ci-valeur { color: var(--texte); border-color: var(--alerte); }
+.ci-case.non-lu .ci-valeur { color: var(--texte); border-color: var(--erreur); }
 .ci-case .ci-source { font-size: var(--t-detail); color: var(--discret); text-transform: uppercase; letter-spacing: .4px; }
 
 .pastille.archive { background: var(--archive-fond); color: var(--archive-texte); }
@@ -1223,14 +1224,8 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 /* Le lien d'un carré vers ses pièces parties (« DPAE partie », « Contrat signé »), sur la carte ouverte. */
 .etat-acte .v-pieces { font-size: inherit; padding: 0; }
 .etat-acte .reste.cliquable { cursor: pointer; text-decoration: underline dotted; }
-.etats-absent {
-  font-size: var(--t-detail); color: var(--texte); margin: 4px 0 0;
-  padding-left: 9px; border-left: 3px solid var(--alerte);
-}
-.etats-absent b { color: var(--texte); }
 
-/* TROIS PETITS CARRÉS SUR UNE LIGNE : gris, puis vert, ou orange s'il y a un
-   problème ou si rien n'est encore revenu. Ce qu'on
+/* TROIS PETITS CARRÉS SUR UNE LIGNE, chacun de la couleur de son état. Ce qu'on
    demande à cet endroit est un coup d'œil — fait / pas fait — et un coup
    d'œil tient dans un carré de huit pixels. La date et la maille sont dans
    l'infobulle : on les cherche rarement, et on les trouve quand on les
@@ -1248,6 +1243,7 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
   background: var(--bord);
 }
 .etat-acte.vert   .carre { background: var(--succes); }
+.etat-acte.bleu   .carre { background: var(--action); }
 .etat-acte.orange .carre { background: var(--alerte); }
 .etat-acte.rouge  .carre { background: var(--erreur); }
 .etat-acte.rouge  { color: var(--texte); font-weight: bold; }
@@ -1255,13 +1251,16 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 .etat-acte.cliquable { cursor: pointer; }
 .etat-acte.cliquable:hover { text-decoration: underline dotted; }
 #config-nouvelle { float: right; }
-.etat-acte.orange { color: var(--texte); }
+.etat-acte.bleu, .etat-acte.orange { color: var(--texte); }
 .etat-acte .reste { color: var(--texte); }
 .etat-acte.rouge .reste { color: var(--texte); }
-/* Le contrat parti, pas revenu : moitié faite, moitié attendue, comme la case du mois. */
-.etat-acte.en-attente .carre { background: linear-gradient(135deg, var(--succes) 50%, var(--alerte) 50%); }
+/* CE QU'ON ATTEND (le contrat parti, pas revenu ; la case du mois) : une moitié faite, une moitié attendue, de la
+   couleur que dit la route, bleue dans les temps, orange en retard. */
+.en-attente { --attendu: var(--action); --attendu-fond: var(--action-leger); }
+.en-attente.orange { --attendu: var(--alerte); --attendu-fond: var(--alerte-leger); }
+.etat-acte.en-attente .carre { background: linear-gradient(135deg, var(--succes) 50%, var(--attendu) 50%); }
 .etat-acte.en-attente { color: var(--texte); }
-.etat-acte.cliquable:focus-visible { outline: 2px solid var(--alerte); outline-offset: 2px; }
+.etat-acte.cliquable:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 
 /* La ligne d'un engagement modifié après un envoi, qui ouvre ses versions. */
 .carte-versions { grid-column: 2 / -1; justify-self: start; text-align: left; font-size: var(--t-detail); margin: 0; }
@@ -1284,7 +1283,7 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 /* Un brouillon porte le même liseré, de la couleur « à faire » : une paie à finir, ni DSN ni paiement tant qu'elle
    n'est pas validée. Une carte validée qu'on modifie reste verte : son brouillon ne compte qu'une fois écrit. La classe
    vient de ce que les routes disent de la carte (`poserLEtatDeLaCarte`, js/carte.js). */
-.engagement.brouillon { border-left: 4px solid var(--alerte); }
+.engagement.brouillon { border-left: 4px solid var(--action); }
 .engagement.validee input:disabled,
 .engagement.validee select:disabled {
   background: var(--carte); color: var(--texte); opacity: 1;
@@ -1374,8 +1373,6 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 #config-formulaire .champ[hidden], #config-formulaire .encart[hidden] { display: none; }
 
 
-/* Rouvrir un mois ferme n'est pas une action ordinaire : le bouton le dit. */
-button.secondaire.alerte { color: var(--texte); border-color: var(--alerte); background: var(--alerte-leger); }
 
 /* ------------------------------------------------- les exports
    L'onglet n'invente presque rien : le formulaire emprunte `.champs` et
@@ -1509,6 +1506,9 @@ section.bloc > .encart { margin-bottom: 10px; }
 .kase.vert { background: var(--succes-leger); border-color: var(--succes-trait); }
 .kase.vert .etape-rond { background: var(--succes); border-color: var(--succes); color: var(--blanc); }
 .kase.vert b { font-weight: 500; }
+.kase.bleu { background: var(--action-leger); border-color: var(--action); }
+.kase.bleu .etape-rond { border-color: var(--action); color: var(--action); }
+.kase.bleu .compte, .kase.bleu .quoi, .kase.bleu .ech { color: var(--texte); }
 .kase.orange { background: var(--alerte-leger); border-color: var(--alerte); }
 .kase.orange .etape-rond { border-color: var(--alerte); color: var(--alerte); }
 .kase.orange .compte, .kase.orange .quoi, .kase.orange .ech { color: var(--texte); }
@@ -1523,14 +1523,14 @@ section.bloc > .encart { margin-bottom: 10px; }
 .kase.cote .ligne1, .kase.cote .etape-rond { display: none; }
 .kase.cote { gap: 6px; }
 /* en attente : à gauche, notre part, faite, la coche et le nom dessous, à la largeur de son contenu ; à droite, ce
-   qu'on attend, en orange. Le trait qui arrive au milieu de la case tombe dans l'orange. */
+   qu'on attend, de sa couleur (`--attendu`). Le trait qui arrive au milieu de la case tombe dans cette moitié. */
 .kase.en-attente { padding: 0; border: none; gap: 0; align-items: stretch; }
 .moitie { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid; }
 .moitie.faite { flex: none; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 8px;
                 background: var(--succes-leger); border-color: var(--succes-trait); border-radius: var(--rayon) 0 0 var(--rayon); }
 .moitie.faite .etape-rond { background: var(--succes); border-color: var(--succes); color: var(--blanc); }
 .moitie.faite b { font-weight: 500; font-size: var(--t-detail); }
-.moitie.attend { flex: 1 1 0; background: var(--alerte-leger); border-color: var(--alerte); border-left-style: dashed;
+.moitie.attend { flex: 1 1 0; background: var(--attendu-fond); border-color: var(--attendu); border-left-style: dashed;
                  border-radius: 0 var(--rayon) var(--rayon) 0; }
 .moitie.attend .compte, .moitie.attend .quoi, .moitie.attend .ech { color: var(--texte); }
 /* écran étroit : une case coupée sur une colonne n'a que la place d'un mot par ligne ; les marges se resserrent pour
@@ -1541,9 +1541,11 @@ section.bloc > .encart { margin-bottom: 10px; }
   .moitie.attend .ech { overflow-wrap: normal; }
 }
 .kase.cliquable { cursor: pointer; }
+.kase.bleu.cliquable:hover { box-shadow: inset 0 0 0 1px var(--action); }
 .kase.orange.cliquable:hover { box-shadow: inset 0 0 0 1px var(--alerte); }
 .kase.rouge.cliquable:hover { box-shadow: inset 0 0 0 1px var(--erreur); }
-.kase.en-attente.cliquable:hover .moitie.attend { box-shadow: inset 0 0 0 1px var(--alerte); }
+.kase.en-attente.cliquable:hover { box-shadow: none; }
+.kase.en-attente.cliquable:hover .moitie.attend { box-shadow: inset 0 0 0 1px var(--attendu); }
 .kase:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .kase.neuf { animation: kase-entree .4s ease-out; }
 @keyframes kase-entree { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
@@ -1552,6 +1554,7 @@ section.bloc > .encart { margin-bottom: 10px; }
                  z-index: 0; }
 .etapes .arbre path { fill: none; stroke-width: 1.5; }
 .etapes .arbre .vert { stroke: var(--succes); }
+.etapes .arbre .bleu { stroke: var(--action); }
 .etapes .arbre .orange { stroke: var(--alerte); }
 
 

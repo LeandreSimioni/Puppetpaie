@@ -144,7 +144,8 @@ page que le confort de la main (le curseur, un calendrier où l'on coche).
 
 *Ce que voit la personne*
 - **La charte est la maquette** (`logiciel/interface/interface.css`, en tête) : une pièce, un dessin. Un écran s'assemble
-  avec ses pièces sans rien demander ; une pièce qu'elle n'a pas se montre d'abord à Léandre et y entre avec son oui.
+  avec ses pièces sans rien demander ; une pièce qu'elle n'a pas se montre d'abord à Léandre et y entre avec son oui. **Quatre couleurs, un sens chacune** :
+  vert fait, bleu à faire, orange en retard, rouge refusé ou erreur ; gris, rien à faire (`couleur_de_l_etat`).
 - **Simple pour les simples, compliqué pour ceux qui veulent** : ce que presque tout le monde fait se voit d'emblée ; ce que
   peu de gens changent se range sous « Avancé », là où il sert. On range une possibilité, on ne la retire pas.
 - **Une case de base change la paie ou une déclaration** : avant de la mettre, on nomme son lecteur dans le moteur ; une case

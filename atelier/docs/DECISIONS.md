@@ -437,6 +437,12 @@ pour ses droits (BOSS, frais professionnels, § 2180-2190 ; le formulaire « Rem
 à l'appui) :
 la déduction sans frais réellement supportés (§ 2310) et sa limite de 7 600 € comptée par employeur (§ 2160).
 
+**Quatre couleurs, un sens chacune** (Léandre, 23/12/2026 : « tableau vert tout est fait bleu a faire orange en retard et
+rouge erreur ») : vert, c'est fait ; bleu, c'est à faire ; orange, c'est en retard et se fait encore ; rouge, c'est refusé
+ou c'est une erreur. Le gris n'est pas un état. Chaque chose a ses dates : la DSN (« on a un mois de fenêtre bleue, après
+on est orange, et avant on est gris », puis, passé le dernier jour, « là ça devient gris, on peut plus faire l'action ») ;
+le contrat (deux jours pour l'envoyer, « après […] on n'est plus dans les temps, mais on doit toujours pouvoir l'envoyer »).
+
 **Ce que les gens lisent** : une phrase à l'écran dit à la personne ce qu'elle a à faire, jamais comment le moteur
 calcule (Léandre, 01/12/2026 : « écrire 50 000 trucs qui concernent pas la personne, c'est du calcul, ça nous sert à
 nous, ça sert pas à la personne qui utilise le logiciel », « tu es en train de rajouter du bordel pour les gens ») : le

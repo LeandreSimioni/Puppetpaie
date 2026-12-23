@@ -510,8 +510,8 @@ async function ouvrirEtDire(chemin, quoi = "", creer = false) {
 }
 
 /** `type` : "erreur" (en rouge, un refus du moteur), "envoye" (ce qui est parti : en vert, coché), rien pour une simple
- *  nouvelle ; ou la couleur que le moteur donne au message (`couleur` : vert, orange, rouge, gris). */
-const TON_DE_COULEUR = { vert: "envoye", orange: "alerte", rouge: "erreur", gris: "" };
+ *  nouvelle ; ou la couleur que le moteur donne au message (`couleur` : vert, bleu, orange, rouge, gris). */
+const TON_DE_COULEUR = { vert: "envoye", bleu: "faire", orange: "alerte", rouge: "erreur", gris: "" };
 function dire(quoi, type) {
   const ton = type in TON_DE_COULEUR ? TON_DE_COULEUR[type] : type;
   // `quoi` : une phrase, ou le refus d'une route (`refusDe`), dessiné avec sa case à remplir (`htmlDuRefus`).

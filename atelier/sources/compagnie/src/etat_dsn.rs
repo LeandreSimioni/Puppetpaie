@@ -152,17 +152,22 @@ pub(crate) fn dsn_importee_le(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois)
 }
 
 /// LA DSN QUI PORTE LES CORRECTIONS DE `mois` : la premiere DSN d'un mois suivant qui n'est pas partie (ni ici, ni par
-/// l'ancien logiciel, `engagement::importe::dsn_deposee`). Une correction se declare dans la DSN suivante (cahier
+/// l'ancien logiciel, `engagement::importe::dsn_deposee`) et qui peut encore partir (`trop_tard`). Une correction se declare dans la DSN suivante (cahier
 /// technique DSN 2026.1, § 2.1.2.1, `atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt`).
 pub fn dsn_qui_porte(ctx: &Contexte, mois: Mois) -> R<Mois> {
     let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
     dsn_qui_porte_dans(ctx, &lignes, mois)
 }
 
+/// LA DSN DE `mois` NE SE DEPOSE PLUS : son dernier jour de depot est passe (`Echeance::fenetre`).
+pub fn trop_tard(ctx: &Contexte, mois: Mois) -> R<bool> {
+    Ok(declarations::echeance_dsn::de_la_compagnie(ctx, mois)?.fenetre(&ctx.aujourdhui)? == declarations::echeance_dsn::FenetreDeDepot::Fermee)
+}
+
 /// `dsn_qui_porte`, dans les lignes du journal deja lu par le geste.
 fn dsn_qui_porte_dans(ctx: &Contexte, lignes: &[envois::journal::Ligne], mois: Mois) -> R<Mois> {
     let mut porteur = mois.suivant();
-    while du_mois_dans(ctx, lignes, porteur, None)?.partie() {
+    while du_mois_dans(ctx, lignes, porteur, None)?.partie() || trop_tard(ctx, porteur)? {
         porteur = porteur.suivant();
     }
     Ok(porteur)

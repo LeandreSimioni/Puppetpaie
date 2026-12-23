@@ -773,14 +773,16 @@ pub fn repetition(lignes: &[Ligne], quoi: Acte, empreinte: &EmpreinteCourte, nom
     }
     let compte_rendu = conforme.map(|c| compte_rendu_du_depot(c.retours_organisme()));
     let motif = ratees.last().map(pourquoi_rate);
-    // LA COULEUR DE L'ENCART qui le dit (la charte des etats, `socle::ecran::couleur_de_l_etat`) : teste conforme, vert ;
-    // essaye et rate (ou un test d'un contenu d'avant), a corriger, orange ; en test, ou jamais essaye, une information.
-    let couleur = match conforme {
-        Some(_) if compte_rendu == Some(CompteRenduDuTest::Ok) => "vert",
-        Some(_) => "gris",
-        None if !ratees.is_empty() || !perimees.is_empty() => "orange",
-        None => "gris",
-    };
+    // LA COULEUR DE L'ENCART qui le dit (la charte des etats, `socle::ecran::couleur_de_l_etat`) : teste conforme, fait ;
+    // essaye et rate, refuse ; un test d'un contenu d'avant, a refaire ; en test, ou jamais essaye, une information.
+    use socle::ecran::EtatDEcran;
+    let couleur = socle::ecran::couleur_de_l_etat(match conforme {
+        Some(_) if compte_rendu == Some(CompteRenduDuTest::Ok) => EtatDEcran::Fait,
+        Some(_) => EtatDEcran::Information,
+        None if !ratees.is_empty() => EtatDEcran::Refuse,
+        None if !perimees.is_empty() => EtatDEcran::AFaire,
+        None => EtatDEcran::Information,
+    });
     // CE QUE L'ENCART DU TEST DIT, titre et phrase, d'apres ou il en est : la page et `moteur route` les lisent tels quels.
     let cette = if quoi == Acte::Dpae { "Cette DPAE" } else { "Cette DSN" };
     const ENSUITE: &str = "Le dépôt réel se fait une fois le test revenu conforme.";

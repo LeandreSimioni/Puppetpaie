@@ -1339,12 +1339,12 @@ fn google_etat(ctx: &Contexte) -> R<EtatGoogle> {
     let permissions: Vec<String> = PERMISSIONS.iter().map(|p| courte(p)).collect();
     let etat = |compte: Option<String>, verifie: bool, probleme: Option<String>, accordees: Vec<String>| -> EtatGoogle {
         // Ce que la carte dit du compte lie, son bouton et sa pastille : aucun Drive lie, a faire (la sauvegarde attend) ;
-        // lie et l'autorisation tient, fait ; lie mais l'autorisation ne repond pas, a faire.
+        // lie et l'autorisation tient, fait ; lie mais l'autorisation ne repond pas, une erreur.
         let (compte_dit, pastille) = match (&compte, verifie, &probleme) {
             (None, _, _) => (None, Pastille::de(socle::ecran::EtatDEcran::AFaire, "aucun Drive lié")),
             (Some(c), true, _) => (Some(c.clone()), Pastille::de(socle::ecran::EtatDEcran::Fait, "lié")),
-            (Some(c), false, Some(p)) => (Some(format!("{} : {}", c, p)), Pastille::de(socle::ecran::EtatDEcran::AFaire, "lié, mais")),
-            (Some(c), false, None) => (Some(format!("{} : l'autorisation ne répond pas", c)), Pastille::de(socle::ecran::EtatDEcran::AFaire, "lié, mais")),
+            (Some(c), false, Some(p)) => (Some(format!("{} : {}", c, p)), Pastille::de(socle::ecran::EtatDEcran::Refuse, "lié, mais")),
+            (Some(c), false, None) => (Some(format!("{} : l'autorisation ne répond pas", c)), Pastille::de(socle::ecran::EtatDEcran::Refuse, "lié, mais")),
         };
         EtatGoogle {
             phrase: match &compte_dit {

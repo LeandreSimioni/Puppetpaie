@@ -246,7 +246,7 @@ function demanderDateDEffet({ lignes = [], depuis: propose, pourquoi, usage }) {
     let repondu = false;
     const repondre = (v) => { if (!repondu) { repondu = true; resoudre(v); } };
     ouvrirBoite(`<h3>${echapper(motDe("dater_titre"))}</h3>
-      ${usage ? `<p class="encart attention">${echapper(usage)}</p>` : ""}
+      ${usage ? `<p class="encart faire">${echapper(usage)}</p>` : ""}
       ${dater ? `<p>${echapper(motDe("dater"))}</p>
       <div class="changements">${blocs}</div>
       <label class="champ-boite">${echapper(motDe("dater_depuis"))}

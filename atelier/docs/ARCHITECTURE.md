@@ -435,7 +435,7 @@ engagement (`js/carte.js`) : les cases de sa nature (`natures[].carte` de la rou
 de sa paie, son état et ses gestes. Aucune case n'y est écrite à la main, aucune ne se montre ou se cache par son nom :
 **chaque case de la carte dit, dans sa nature (`nature!` de `engagement/src/carte.rs`), le fait qui l'ouvre et sa
 place** (`si Ouverture => PlaceDeLaCase` : une case qui ne le dit pas ne compile pas). La route rend, pour chaque
-engagement, les seules cases ouvertes pour lui et leur place (`carte.cases` de chaque paie de l'aperçu,
+carte ouverte, les seules cases ouvertes pour elle et leur place (`carte.cases` de sa paie dans l'aperçu,
 `CarteValide::cases_ouvertes`, les faits lus du moteur par `routes::mois::carte_rendue`) : de base, sous « Avancé »,
 derrière « Imprévu… » (la fin d'un contrat qui finit ce mois, ou d'un contrat aux cachets qui se rompt, le dernier
 mois où il est joué, que son planning continue ou non : une fin de rupture après le mois de la carte, ou avant les
@@ -2123,11 +2123,15 @@ Le jour est celui de R. 243-6, II (le 5 du mois suivant à partir de cinquante s
 mois, le 15 sinon ; `Contexte::echeance_dsn` choisit selon l'effectif) ; R. 133-14, I le **reporte** : « Si le délai
 imparti pour effectuer la déclaration sociale nominative expire un jour férié ou non ouvré, il est prorogé jusqu'au jour
 ouvrable suivant » ; l'heure limite est **midi** (cahier technique 2026.1, § 1.4.2), et l'annule-et-remplace intégral
-s'arrête la veille à minuit (`Echeance::veille`). Les textes et le raisonnement :
+s'arrête la veille à minuit (`Echeance::veille`). Le dépôt initial « peut être émis jusqu'à 1 mois à l'avance et 3 mois
+en retard » (même §) : **la fenêtre de dépôt** (`Echeance::fenetre`, `FenetreDeDepot`) dit au jour du moteur si la DSN ne se
+dépose pas encore (gris), se dépose dans les temps (bleu), se dépose en retard (orange) ou ne se dépose plus (gris, sans
+geste) ; le tableau du mois, l'Historique, l'échéancier, les rappels et la fabrication la lisent, et rien d'autre. Une DSN
+qui ne se dépose plus ne se réclame plus, et ne porte plus les corrections d'un autre mois. Les textes et le raisonnement :
 `atelier/reference/sources/echeances-dsn/` (`RAPPORT-20261015.md`, le calendrier de net-entreprises : samedi
 05/12/2026 → lundi 07/12, dimanche 15/11/2026 → lundi 16/11).
 
-Trois **inférences**, écrites dans le module et rendues dans le champ `inference` des réponses : « non ouvré » se lit
+Trois **inférences** sur l'échéance, écrites dans le module et rendues dans le champ `inference` des réponses : « non ouvré » se lit
 sur le calendrier du point de dépôt (samedi, dimanche, les onze fêtes légales de `feries::feries`), jamais sur les
 fériés chômés de la compagnie (`feries::chomes`) ; « jour ouvrable suivant » se lit « premier jour ouvré » (un vendredi
 férié reporte au lundi, aucune pièce officielle ne montre ce cas) ; la veille de l'annule-et-remplace est celle de
@@ -3293,8 +3297,8 @@ reporté au jour ouvré, à midi ; le rappel la rend dans `echeance_depot`). Pui
 la clôture (seulement si la DSN de décembre est au journal — sinon c'est son
 rappel qui parle), l'export compta (absent, ou plus vieux que la dernière
 saisie de l'année). Ce qui fait taire un rappel, c'est le fait ; jamais un
-clic. « À faire » ne se dit que de ce qui est dû : la DSN d'un mois qui n'est
-pas fini, une échéance de l'année avant son premier mois, une DPAE plus de huit
+clic. « À faire » ne se dit que de ce qui est dû : la DSN d'un mois avant son
+premier jour de dépôt, une échéance de l'année avant son premier mois, une DPAE plus de huit
 jours avant l'embauche (R1221-4), une clôture avant la DSN de décembre sont
 « à venir » (`EtatEcheance::AVenir`, pastille grise).
 

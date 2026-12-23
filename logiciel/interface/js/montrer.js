@@ -57,14 +57,14 @@ function occupe(bouton, texte) {
   };
 }
 
-/* LA PASTILLE D'UN ÉTAT : le moteur dit la couleur (`vert` fait, `orange`
- * à faire, `rouge` refusé, `gris` une information) et les mots ; la page
+/* LA PASTILLE D'UN ÉTAT : le moteur dit la couleur (`vert` fait, `bleu` à
+ * faire, `orange` en retard, `rouge` refusé ou en erreur, `gris` une information) et les mots ; la page
  * les dessine, sans choisir. */
-const CLASSE_DE_COULEUR = { vert: "bien", orange: "alerte", rouge: "erreur", gris: "info" };
+const CLASSE_DE_COULEUR = { vert: "bien", bleu: "faire", orange: "alerte", rouge: "erreur", gris: "info" };
 const pastilleDeLEtat = (p) => p && p.mots
   ? `<span class="pastille ${CLASSE_DE_COULEUR[p.couleur]}">${echapper(p.mots)}</span>` : "";
 /* Un encart de la même couleur : `.encart` a ses propres classes. */
-const ENCART_DE_COULEUR = { vert: "bien", orange: "attention", rouge: "erreur", gris: "info" };
+const ENCART_DE_COULEUR = { vert: "bien", bleu: "faire", orange: "attention", rouge: "erreur", gris: "info" };
 
 /* Un encart que le moteur rend (`routes::encart` : titre, phrase, couleur, les textes qu'il cite, `lire`, et la case
  * qui règle ce qu'il dit, `remplir`, dessinée comme sous un refus, `htmlDeLaCaseARemplir`) ; rien s'il n'y en a pas. La

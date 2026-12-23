@@ -69,7 +69,7 @@ function envoisArrives(v) {
    va bien ? est-ce qu'il est arrivé quelque chose ? est-ce qu'il y a quelque
    chose à FAIRE ? Une phrase calme quand tout va (« À jour — relevé à
    16:28 », le détail au survol) ; les nouvelles en clair (retours,
-   signatures) ; ce qui est à faire en orange, dit en mots, avec le lien vers
+   signatures) ; ce qui est à faire, dit en mots, avec le lien vers
    l'endroit où le faire. Jamais une commande de terminal : une fenêtre
    n'en a pas. La mise à jour n'est pas ici : l'indicateur la dit
    (js/mise-a-jour.js). */

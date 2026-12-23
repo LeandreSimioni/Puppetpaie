@@ -513,25 +513,28 @@ fn imprevus_declares(
     Ok(avis)
 }
 
-/// LA DSN DE `mois` NE S'ECRIT NI NE PART AVANT SON PREMIER JOUR DE DEPOT : « le dépôt initial de la DSN "normale" peut
-/// être émis jusqu'à 1 mois à l'avance » (cahier technique DSN 2026.1, § 1.4.2,
-/// `atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt` ; `Echeance::premier_depot`). Avant ce jour, le refus dit
-/// le jour et l'echeance. Seule `fabriquer_dsn` ecrit une mensuelle : c'est elle qui refuse.
-fn pas_avant(ctx: &Contexte, mois: Mois) -> R<()> {
+/// LA DSN DE `mois` NE S'ECRIT NI NE PART HORS DE SA FENETRE : « le dépôt initial de la DSN "normale" peut être émis
+/// jusqu'à 1 mois à l'avance et 3 mois en retard » (cahier technique DSN 2026.1, § 1.4.2,
+/// `atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt` ; `Echeance::fenetre`). Avant, le refus dit le jour ou elle
+/// commence a se deposer ; apres, depuis quand elle ne se depose plus. Seule `fabriquer_dsn` ecrit une mensuelle : c'est elle qui refuse.
+fn dans_sa_fenetre(ctx: &Contexte, mois: Mois) -> R<()> {
+    use declarations::echeance_dsn::FenetreDeDepot;
     let echeance = declarations::echeance_dsn::de_la_compagnie(ctx, mois)?;
-    let premier = echeance.premier_depot()?;
-    if premier <= ctx.aujourdhui {
-        return Ok(());
-    }
-    Err(erreur(
-        Classe::Refuse,
-        format!(
+    let phrase = match echeance.fenetre(&ctx.aujourdhui)? {
+        FenetreDeDepot::Ouverte | FenetreDeDepot::EnRetard => return Ok(()),
+        FenetreDeDepot::PasEncore => format!(
             "La DSN de {} se dépose à partir du {} : la norme admet un dépôt au plus un mois avant l'échéance (cahier technique DSN 2026.1, § 1.4.2). Son échéance : {}. Rien n'est parti.",
             mois.libelle(Graphie::Accentuee),
-            premier.jj_mm_aaaa(),
+            echeance.premier_depot()?.jj_mm_aaaa(),
             echeance.phrase()
         ),
-    ))
+        FenetreDeDepot::Fermee => format!(
+            "La DSN de {} ne se dépose plus depuis le {} : la norme admet un dépôt jusqu'à trois mois après l'échéance (cahier technique DSN 2026.1, § 1.4.2). Ce qu'elle devait déclarer se règle avec votre Urssaf. Rien n'est parti.",
+            mois.libelle(Graphie::Accentuee),
+            echeance.dernier_depot()?.jj_mm_aaaa()
+        ),
+    };
+    Err(erreur(Classe::Refuse, phrase))
 }
 
 /// LA DSN DU MOIS, A SON DEPOT : une par etablissement, depuis les paies ecrites des engagements valides du mois, avec
@@ -546,7 +549,7 @@ fn pas_avant(ctx: &Contexte, mois: Mois) -> R<()> {
 /// le fichier deja note qu'il refait.
 ///
 /// Refus avant la fabrication des bulletins, qui n'ecrivent rien : un mois de l'ancien logiciel, sa DSN importee ou non
-/// (`import::mois::refuser_la_dsn_de_l_ancien_logiciel`) ; un mois clos ; un depot trop tot ; un mois dont aucun
+/// (`import::mois::refuser_la_dsn_de_l_ancien_logiciel`) ; un mois clos ; un depot trop tot ou trop tard ; un mois dont aucun
 /// engagement n'est valide alors qu'il en a (rien ne part d'un engagement en saisie) ; un mois deja declare dont
 /// l'annule-et-remplace n'est plus admis ; un fichier de la DSN deja parti. Les refus d'apres (ce que les bulletins
 /// exigent, les controles qui lisent le fichier) se jouent dans la marche : les paies et les engagements qu'elle a ecrits
@@ -555,7 +558,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     let mois = le_mois;
     import::mois::refuser_la_dsn_de_l_ancien_logiciel(ctx, mois)?;
     crate::mois::refuser_si_clos(ctx, mois)?;
-    pas_avant(ctx, mois)?;
+    dans_sa_fenetre(ctx, mois)?;
     let mut avertissements: Vec<Avis> = Vec::new();
     if let engagement::taxe_apprentissage::TaxeDuMois::PasEtablie(phrase) = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx).taxe(mois)? {
         avertissements.push(avertissement(phrase));

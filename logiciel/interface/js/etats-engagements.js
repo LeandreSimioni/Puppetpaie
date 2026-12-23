@@ -19,7 +19,7 @@
 function bandeauEtats(ligne, gestes = true, pieces = false) {
   return `<div class="etats-actes">` + ligne.carres.map((c, i) => {
     const clic = gestes && !!c.action;
-    const classe = c.coupee ? "en-attente" : c.couleur;
+    const classe = c.coupee ? `en-attente ${c.couleur}` : c.couleur;
     // L'infobulle ne redit pas ce que le carré écrit déjà.
     const bulle = [c.phrase === c.nom ? "" : c.phrase, clic ? c.action.libelle || c.action.ouvrir : ""].filter(Boolean).join(" — ");
     const titre = bulle ? `title="${echapper(bulle)}"` : "";
@@ -101,7 +101,7 @@ function peindreNonActifs(liste) {
         <span class="mot-etat" title="${echapper(n.non_actif_dit)}">${echapper(n.mot)}</span>
       </div>
       ${n.a_faire?.length ? `<div class="etats-actes">${n.a_faire.map((x) =>
-        `<span class="etat-acte orange"><i class="carre"></i>${echapper(x)}</span>`).join("")}</div>` : ""}`;
+        `<span class="etat-acte bleu"><i class="carre"></i>${echapper(x)}</span>`).join("")}</div>` : ""}`;
     cible.appendChild(d);
   });
 }

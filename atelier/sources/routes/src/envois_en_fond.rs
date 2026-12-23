@@ -254,13 +254,13 @@ struct EnvoiEnFond {
 }
 
 impl EtatDUnEnvoi {
-    /// La couleur de l'encart qui le dit (`couleur_de_l_etat`) : en cours, une information ; parti, fait ; echoue, a
-    /// refaire.
+    /// La couleur de l'encart qui le dit (`couleur_de_l_etat`) : en cours, une information ; parti, fait ; echoue, une
+    /// erreur.
     fn couleur(&self) -> &'static str {
         socle::ecran::couleur_de_l_etat(match self {
             EtatDUnEnvoi::EnCours(_) => socle::ecran::EtatDEcran::Information,
             EtatDUnEnvoi::Parti(_) => socle::ecran::EtatDEcran::Fait,
-            EtatDUnEnvoi::Echoue(_) => socle::ecran::EtatDEcran::AFaire,
+            EtatDUnEnvoi::Echoue(_) => socle::ecran::EtatDEcran::Refuse,
         })
     }
 }

@@ -772,7 +772,7 @@ fn prevenir_l_editeur(compagnie: &IdDeCompagnie) -> (Encart, [GesteDeLaTuile; 2]
         let charge = ChargeDeLAccueil::Fermeture { compagnie: compagnie.clone(), envoyer };
         GesteDeRoute::avec_cases(Route::FermetureSignaler, charge, libelle, Vec::new(), ValeursDeLAccueil::default(), ChoixDeLAccueil::default())
     };
-    let encart = Encart::de(EtatDEcran::AFaire, "PuppetPaie a eu un problème grave", "Le signaler à l'éditeur l'aide à le corriger. Aucune donnée personnelle ne part.");
+    let encart = Encart::de(EtatDEcran::Refuse, "PuppetPaie a eu un problème grave", "Le signaler à l'éditeur l'aide à le corriger. Aucune donnée personnelle ne part.");
     (encart, [geste(true, PREVENIR), geste(false, NE_PAS_PREVENIR)])
 }
 
@@ -789,7 +789,7 @@ fn ecran_des_tuiles(cies: &[Tuile], en_ligne: bool, sans_catalogue: Option<&str>
         tuiles.extend(cies.iter().filter(|c| !c.reelle).map(|c| tuile(c, Some(LES_FICTIVES))));
     }
     // Un catalogue des fictives qui ne se lit pas ne ferme pas l'accueil : il le dit, et ce qu'il faut faire.
-    let mut encarts: Vec<Encart> = sans_catalogue.map(|p| Encart::de(EtatDEcran::AFaire, "Les compagnies fictives de cette version ne se lisent pas", p.to_string())).into_iter().collect();
+    let mut encarts: Vec<Encart> = sans_catalogue.map(|p| Encart::de(EtatDEcran::Refuse, "Les compagnies fictives de cette version ne se lisent pas", p.to_string())).into_iter().collect();
     let mut gestes = Vec::new();
     if let Some(compagnie) = a_prevenir {
         let (encart, siens) = prevenir_l_editeur(compagnie);

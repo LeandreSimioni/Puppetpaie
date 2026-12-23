@@ -436,7 +436,7 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
         cases.push(case.dans_le_bloc(&bloc));
     }
     let mut encarts = vec![Encart::de(EtatDEcran::Information, "", CE_QUI_SE_PROPOSE)];
-    encarts.extend(fautes.into_iter().map(|f| Encart::de(EtatDEcran::AFaire, "", f)));
+    encarts.extend(fautes.into_iter().map(|f| Encart::de(EtatDEcran::Refuse, "", f)));
     let montrer = GesteDeRoute::avec_cases(
         Route::MetiersCatalogue,
         ChargeDesMetiers { code: None, autres_conventions: Some(!autres) },

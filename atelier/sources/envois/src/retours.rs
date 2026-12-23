@@ -449,12 +449,11 @@ impl Verdict {
         }
     }
 
-    /// Sa pastille : OK fait, KO refuse, ANO a corriger (la compagnie le peut).
+    /// Sa pastille : OK fait ; KO refuse ; ANO, accepte avec des erreurs : la meme couleur.
     pub fn a_l_ecran(self) -> socle::ecran::EtatDEcran {
         match self {
             Verdict::Ok => socle::ecran::EtatDEcran::Fait,
-            Verdict::Ko => socle::ecran::EtatDEcran::Refuse,
-            Verdict::Ano => socle::ecran::EtatDEcran::AFaire,
+            Verdict::Ko | Verdict::Ano => socle::ecran::EtatDEcran::Refuse,
         }
     }
 }

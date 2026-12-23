@@ -654,7 +654,8 @@ fn question_du_papier(nom: &str, mois: Mois, avenant: Option<NumeroDAvenant>, le
 
 /// LA PASTILLE D'UN CONTRAT, dans les mots de la compagnie : ce qui est a faire signer, ce qui attend sa signature, ce
 /// qui est signe ; le pourquoi est dans la frise. `a_demander` : le papier imprime qui se refait (son avenant, son jour) ;
-/// `suivant` : le numero de l'avenant a faire ; `sans_courriel` : a envoyer, la boite posee, sans courriel du salarie.
+/// `echeances` : ses dates, au jour `aujourdhui` ; passees, il est en retard (un contrat qui se refait n'en a pas
+/// d'autre) ; `suivant` : le numero de l'avenant a faire ; `sans_courriel` : a envoyer, la boite posee, sans courriel du salarie.
 fn pastille_du_contrat(
     etat: &crate::etapes::Signature,
     papiers: Option<&engagement::etats::EtatDesPapiers>,
@@ -662,8 +663,13 @@ fn pastille_du_contrat(
     suivant: Option<NumeroDAvenant>,
     sans_courriel: bool,
     a_envoyer: bool,
+    echeances: &crate::etapes::Echeances,
+    aujourdhui: Jour,
 ) -> Option<Pastille> {
     use socle::ecran::EtatDEcran;
+    use crate::etapes::EtatCase;
+    let remise = EtatCase::au_jour(Some(&echeances.contrat), aujourdhui).a_l_ecran();
+    let avenant_ecrit = EtatCase::au_jour(echeances.avenant.as_ref(), aujourdhui).a_l_ecran();
     let (ton, mots) = if let Some(pourquoi) = &etat.inconnu {
         (EtatDEcran::Refuse, pourquoi.clone())
     } else if let Some((avenant, le)) = a_demander {
@@ -672,20 +678,20 @@ fn pastille_du_contrat(
         (EtatDEcran::AFaire, "contrat à refaire signer".to_string())
     } else if etat.caduc {
         match etat.attend.as_ref().and_then(|a| a.avenant) {
-            Some(n) => (EtatDEcran::AFaire, format!("{} à refaire signer", avenant_dit(Some(n)))),
+            Some(n) => (avenant_ecrit, format!("{} à refaire signer", avenant_dit(Some(n)))),
             // Sans papier lu, l'avenant n'a pas encore son numero : la pastille ne l'invente pas.
-            None => (EtatDEcran::AFaire, match suivant {
+            None => (avenant_ecrit, match suivant {
                 Some(n) => format!("{} à faire signer", avenant_dit(Some(n))),
                 None => "avenant à faire signer".to_string(),
             }),
         }
     } else if let Some(a) = etat.attend.as_ref() {
         let remis = if a.par_courriel { "envoyé" } else { "imprimé" };
-        (EtatDEcran::EnAttente, format!("{} {} le {}, pas encore signé", sans_article(a.avenant), remis, a.le.jour().jj_mm()))
+        (if a.avenant.is_none() && remise == EtatDEcran::EnRetard { remise } else { EtatDEcran::EnAttente }, format!("{} {} le {}, pas encore signé", sans_article(a.avenant), remis, a.le.jour().jj_mm()))
     } else if let Some((avenant, le)) = papiers.and_then(|e| e.signe.as_ref()).and_then(|s| s.signe.map(|le| (s.avenant, le))) {
         (EtatDEcran::Fait, format!("{} signé le {}", sans_article(avenant), le.jour_de_paris().jj_mm()))
     } else if a_envoyer {
-        (EtatDEcran::AFaire, "contrat à faire signer".to_string())
+        (remise, "contrat à faire signer".to_string())
     } else {
         return None;
     };
@@ -1837,7 +1843,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         // SA PASTILLE : ou en est le papier, dans les mots de la compagnie ; le pourquoi est dans la frise.
         let destinataire = p.salarie.email.dite().cloned();
         let sans_courriel = boite_liee && a_envoyer && destinataire.is_none();
-        let pastille = pastille_du_contrat(&etat, papier, a_demander, suivant, sans_courriel, a_envoyer);
+        let pastille = pastille_du_contrat(&etat, papier, a_demander, suivant, sans_courriel, a_envoyer, &crate::etapes::Echeances::de(ctx, p, papier)?, ctx.aujourdhui);
         // LE PAPIER QUE LA PASTILLE NOMME, et qu'un clic ouvre : ce qui partirait, tel qu'il partirait (`papier-apercu`) ;
         // le papier parti qui attend, ou pose sa question ; le dernier papier signe, son exemplaire contresigne s'il
         // s'est ecrit (`piece-partie`).

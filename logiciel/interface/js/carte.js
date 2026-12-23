@@ -372,7 +372,7 @@ function carteValidee(div) {
 }
 
 /** L'ÉTAT QUE LA CARTE MONTRE, tel que les routes le disent, jamais par ce qu'elles taisent. Validée (le liseré vert) :
- *  `carteValidee`. En saisie (le liseré orange) : la carte rendue la dit non validée, ou c'est la carte neuve que la
+ *  `carteValidee`. En saisie (le liseré bleu) : la carte rendue la dit non validée, ou c'est la carte neuve que la
  *  route rend en brouillon (`nouvelle_carte.brouillon`, une copie, une reprise : `_enSaisie`). Ni l'un ni l'autre tant
  *  qu'aucune ne l'a dit. Un engagement validé qu'on modifie reste validé : son brouillon ne compte qu'écrit. */
 function poserLEtatDeLaCarte(div) {
@@ -401,7 +401,7 @@ function dessinerLaCarte(div) {
   const ditParLaRoute = ceQueDitLaRoute(div);
   const avanceOuvert = div._avance != null ? div._avance : !!(ditParLaRoute && ditParLaRoute.avance_ouverte);
   div.innerHTML = `
-    ${r && r.faute ? `<div class="encart attention">${echapper(r.faute)}</div>` : ""}
+    ${r && r.faute ? `<div class="encart erreur">${echapper(r.faute)}</div>` : ""}
     <div class="e-cases">${cases(places.base)}</div>
     ${cases(places.lignes)}
     ${finOuverte ? `<div class="branche e-fin">
@@ -801,7 +801,7 @@ function peindreLesMontants(div) {
   // La paie de la carte dit ce qui lui manque ; une carte sans paie (jamais calculée) garde ce que sa lecture en a dit.
   const manque = p ? p.a_completer : div._aCompleter;
   if (manque) {
-    cible.innerHTML = `<div class="encart attention"><b>${echapper(manque.titre)}</b> ${erreurEnClair(manque.phrase)}${htmlDeLaCaseARemplir(manque.remplir)}${htmlDeLaDemande(manque.redire)}</div>`;
+    cible.innerHTML = `<div class="encart faire"><b>${echapper(manque.titre)}</b> ${erreurEnClair(manque.phrase)}${htmlDeLaCaseARemplir(manque.remplir)}${htmlDeLaDemande(manque.redire)}</div>`;
     return;
   }
   if (!p) { cible.innerHTML = ""; return; }
@@ -814,7 +814,7 @@ function peindreLesMontants(div) {
   cible.innerHTML = `
     <p class="e-net">${echapper(tete.libelle)} ${montant(tete)}
       ${autres.map((m) => `<span class="e-cout">${echapper(m.libelle)} ${montant(m)}</span>`).join("")}</p>
-    ${p.avertissements.map((a) => `<div class="encart attention">${avisAvecLien(a)}</div>`).join("")}
+    ${p.avertissements.map((a) => `<div class="encart faire">${avisAvecLien(a)}</div>`).join("")}
     ${p.informations.map((a) => `<div class="encart info">${avisAvecLien(a)}</div>`).join("")}
     ${(p.a_dire || []).map((m) => `<div class="encart info">${echapper(m.trouver)}
       <button type="button" class="lien" data-manque-champ="${echapper(m.champ)}" data-manque-onglet="${echapper(m.onglet)}"
@@ -827,7 +827,7 @@ function peindreLesMontants(div) {
 /** CE QUE LE SALARIÉ DOIT D'UNE PAIE VERSÉE EN TROP (`trop_percu` de sa paie), un encart par chose que la route dit : sa
  *  phrase, le geste qui pose la ligne de la retenue (`retenir`), et ceux qui notent (`gestes`). */
 function tropPercuDuBloc(liste) {
-  return (liste || []).map((t) => `<div class="encart attention trop-percu">${enPhrase(t.phrase)} ${t.retenir ? boutonDeLigne("retenir-trop-percu", t.retenir) : ""}${boutonsDesGestes(t.gestes)}</div>`).join("");
+  return (liste || []).map((t) => `<div class="encart faire trop-percu">${enPhrase(t.phrase)} ${t.retenir ? boutonDeLigne("retenir-trop-percu", t.retenir) : ""}${boutonsDesGestes(t.gestes)}</div>`).join("");
 }
 
 function brancherLeTropPercu(div, cible, liste) {
