@@ -24,7 +24,8 @@ fn somme(e: &Entrees, f: impl Fn(&Remuneration) -> bool) -> Montant {
 pub(crate) fn nets(e: &Entrees, lignes: &[LigneCotisation], brut: Montant, tot_sal: Montant, tot_pat: Montant, exonere: Montant) -> R<Nets> {
     // Ce qui est hors assiette se paie ou se retient quand meme.
     let hors_assiette = somme(e, |l| !l.soumis);
-    // L'avantage en nature est dans le brut (il est soumis), et le salarie l'a recu en nature, pas en argent : le net a
+    // L'avantage en nature est dans le brut (il est soumis), ou dans ce qui est hors assiette quand la franchise d'un
+    // stagiaire le prend, et le salarie l'a recu en nature, pas en argent : le net a
     // payer avant impot, « la somme qui aurait été versée au salarié en l'absence de retenue à la source » (C. trav.
     // R. 3243-1, 9°, `atelier/reference/sources/code-du-travail/xml/R3243-1.xml`), ne le compte pas, ni donc ce net moins
     // l'impot preleve, « la somme effectivement reçue par le salarié » (10°). Qu'une valeur fournie en nature ne soit pas

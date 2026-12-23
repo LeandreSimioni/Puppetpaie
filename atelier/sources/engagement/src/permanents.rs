@@ -70,12 +70,6 @@ impl Permanents {
         self.proposes || !self.dus.is_empty()
     }
 
-    /// Des contrats de sante et de prevoyance sont-ils a dire ? Un stagiaire n'en a pas (`bareme::bareme_du_stage`) : non,
-    /// quand la compagnie n'a que des stagiaires au mois.
-    pub fn a_couvrir(&self) -> bool {
-        self.ouverts() && (self.dus.is_empty() || self.dus.iter().any(|d| !d.nature.stage()))
-    }
-
     /// LE FILTRE UNIQUE DES NATURES : celles d'un contrat d'usage toujours ; une nature payee au mois quand un permanent
     /// neuf se propose, ou qu'un engagement du l'a. Dans l'ordre de `contrats-base.json`.
     pub fn natures(&self) -> R<Vec<Arc<Nature>>> {
@@ -91,6 +85,27 @@ impl Permanents {
     pub fn natures_neuves(&self) -> R<Vec<Arc<Nature>>> {
         Ok(droit::natures::natures()?.iter().filter(|n| !n.mensuelle() || self.proposes).cloned().collect())
     }
+}
+
+/// DES CONTRATS DE SANTE ET DE PREVOYANCE SONT-ILS A DIRE POUR LES PERMANENTS, sur `periode` ? Un stagiaire n'en a pas
+/// (`bareme::bareme_du_stage`) : non, quand tous les engagements au mois de la compagnie, a toute date, sont des stages.
+/// Celle qui n'en a encore aucun prepare son premier permanent : oui.
+pub fn a_couvrir(ctx: &Contexte, periode: &Periode) -> R<bool> {
+    if !Permanents::de(ctx, periode)?.ouverts() {
+        return Ok(false);
+    }
+    let mut des_stages = false;
+    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()? {
+        if o.est_non_actif() || o.importe_seul() {
+            continue;
+        }
+        match o.au_mois_depuis()? {
+            Some((_, nature)) if !nature.stage() => return Ok(true),
+            Some(_) => des_stages = true,
+            None => {}
+        }
+    }
+    Ok(!des_stages)
 }
 
 /// LA CLE DE LA PIECE D'UN PERMANENT QUE TIENT LE SALARIE `salarie` (`droit::natures::AuMois`) : la nature d'un de ses

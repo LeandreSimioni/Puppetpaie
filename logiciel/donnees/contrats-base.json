@@ -911,7 +911,7 @@
         }
       },
       "remunerations": {
-        "quoi": "001 et 010 : la gratification entière ; 003 : la part qui cotise ; 002 : zéro, le stagiaire ne relève pas de l'assurance chômage. Fiche net-entreprises 1332, atelier/reference/sources/apprentissage-et-stages/net-entreprises-fiche1332-declarer-un-stagiaire-20250322.txt.",
+        "quoi": "001 : la gratification entière, avantages en nature compris ; 010 : la gratification en argent, sans déduire la franchise ; 003 : la part qui cotise ; 002 : zéro, le stagiaire ne relève pas de l'assurance chômage. Fiche net-entreprises 1332, atelier/reference/sources/apprentissage-et-stages/net-entreprises-fiche1332-declarer-un-stagiaire-20250322.txt.",
         "types": [
           "001",
           "002",

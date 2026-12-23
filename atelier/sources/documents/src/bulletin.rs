@@ -1184,7 +1184,7 @@ pub fn en_clair(ctx: &Contexte, p: &Paie, impot: Option<ImpotDuBulletin>) -> R<V
         for i in &rembourse {
             out.push(RangeeDuBulletin::Versement { designation: designation_au_bulletin(&p.remuneration[*i], sans_taux.contains(i)), montant: p.remuneration[*i].montant });
         }
-        // L'avantage en nature, deja dans le brut, se deduit : le salarie l'a recu en nature.
+        // L'avantage en nature, deja dans le brut (ou, sous la franchise d'un stagiaire, dans ses lignes), se deduit : le salarie l'a recu en nature.
         for i in &nature {
             let l = &p.remuneration[*i];
             out.push(RangeeDuBulletin::Versement { designation: l.designation(), montant: -l.montant });
@@ -1555,7 +1555,7 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
         for i in &j.remboursements {
             corps.push(ligne(vec![s(ligne_au_bulletin(j, *i)), s(chiffres_en_euros(p.remuneration[*i].montant))], vec![]));
         }
-        // L'avantage en nature, deja dans le brut, se deduit : le salarie l'a recu en nature.
+        // L'avantage en nature, deja dans le brut (ou, sous la franchise d'un stagiaire, dans ses lignes), se deduit : le salarie l'a recu en nature.
         for i in &j.en_nature {
             let l = &p.remuneration[*i];
             corps.push(ligne(vec![s(l.designation()), s(chiffres_en_euros(-l.montant))], vec![]));

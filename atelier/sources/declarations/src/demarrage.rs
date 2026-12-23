@@ -498,8 +498,8 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     // donnent : `droit::organismes`). Sans eux, le mois d'un permanent se refuse (`dsn::affiliations`).
     // Le mois que « Pour demarrer » prepare : celui du jour.
     let mois = ctx.aujourdhui.mois_civil();
-    let permanents = de_cote(engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_mois(mois)))?;
-    if permanents.is_some_and(|p| p.a_couvrir()) && mur::organismes(ctx)?.par_nature.permanent.references.is_empty() {
+    let a_couvrir = de_cote(engagement::permanents::a_couvrir(ctx, &socle::date::Periode::du_mois(mois)))?;
+    if a_couvrir == Some(true) && mur::organismes(ctx)?.par_nature.permanent.references.is_empty() {
         out.push(Manque::bloquante(
             "organismes_permanents",
             "Les contrats de prévoyance et de santé des permanents".into(),

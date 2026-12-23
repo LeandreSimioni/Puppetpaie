@@ -364,7 +364,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
         };
         let brut = dit(p.brut(), "le brut")?;
         ajouter(&mut brut_par_spectacle, titre.clone(), brut);
-        // LES AVANTAGES EN NATURE : du salaire, dans le brut (au compte `brut`), que le net ne paie pas (`engagement::calcul`,
+        // LES AVANTAGES EN NATURE : du salaire, dans le brut ou dans la franchise d'un stagiaire (au compte `brut`), que le net ne paie pas (`engagement::calcul`,
         // 7.10) ; leur valeur va au credit de leur compte (`avantages_en_nature` du plan), par spectacle, et ne se compense
         // pas avec les frais. Une ligne qu'un bulletin importe imprime sans rattachement ne dit pas sa rubrique : elle reste
         // ou les pieces la mettent.
