@@ -781,19 +781,34 @@ function chevronsDe(ch) {
   return un("avant", "&#x2039;") + un("apres", "&#x203A;");
 }
 
+/** LE TIRET « RÉDUIRE », celui de la fenêtre (son signe, son nom), en haut à droite de ce qui est ouvert : `faire` le
+ *  réduit. */
+function tiret(faire) {
+  const deLaFenetre = document.getElementById("fenetre-reduire");
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "reduire";
+  b.title = deLaFenetre.title;
+  b.setAttribute("aria-label", deLaFenetre.title);
+  b.textContent = deLaFenetre.textContent;
+  b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); faire(); };
+  return b;
+}
+
+/** CE QUI SE DÉPLIE EN BLOC et se réduit de son tiret ; un mot qui s'explique dans une phrase ou une bulle, une case qui
+ *  s'ouvre à sa place dans une ligne se referment du mot qui les a ouverts. */
+const SE_REDUIT = ".detail-contrat, .e-avance, .rangs-avances, .relire, .bloc-replie, .bloc.avance, .historique-fiche, .rang-deplie, .c-section, .c-texte";
+document.addEventListener("toggle", (ev) => {
+  const d = ev.target;
+  if (!(d instanceof HTMLDetailsElement) || !d.open || !d.matches(SE_REDUIT) || d.querySelector(":scope > .reduire")) return;
+  d.append(tiret(() => { d.open = false; }));
+}, true);
+
 /** LE TIRET D'UNE CARTE VALIDÉE OUVERTE, en haut à droite, celui de la fenêtre et son mot : il la réduit à sa ligne
  *  (`reduireLaCarte`), comme un clic hors de toute carte ou Échap. Une carte en saisie n'a pas de ligne où se réduire. */
 function poserLeTiret(div) {
   if (!carteValidee(div)) return;
-  const deLaFenetre = document.getElementById("fenetre-reduire");
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "carte-reduire";
-  b.title = deLaFenetre.title;
-  b.setAttribute("aria-label", deLaFenetre.title);
-  b.textContent = deLaFenetre.textContent;
-  b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); reduireLaCarte(div); };
-  div.append(b);
+  div.append(tiret(() => reduireLaCarte(div)));
 }
 
 /** Pose les chevrons `ch` au bord de `div` : ceux de sa ligne fermée, ou de sa paie ouverte. */
