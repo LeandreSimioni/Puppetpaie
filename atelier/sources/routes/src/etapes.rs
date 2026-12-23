@@ -3640,7 +3640,7 @@ impl<'a> Moteur<'a> {
             }
             let etat = if a_declarer { "à déposer" } else { "à déposer, sans salarié" };
             // Hors de sa fenetre (`gestes::depart::dans_sa_fenetre`), elle ne se depose pas : avant, la case dit le jour
-            // ou elle commence ; apres, qu'il est trop tard. Elle ouvre ce qui est parti pour le mois.
+            // ou elle commence ; apres, qu'il est trop tard. Elle ouvre ce qui est parti pour le mois, son depot grise (`historique_mois::depot_grise`).
             let etat_case = match fenetre {
                 FenetreDeDepot::PasEncore => {
                     let quoi = format!("{} dès le {}", etat, echeance.premier_depot()?.jj_mm());

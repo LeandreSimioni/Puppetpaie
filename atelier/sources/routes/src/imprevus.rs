@@ -1661,6 +1661,9 @@ pub(crate) struct GesteDeRoute<C, V = ValeursDeDepart, X = ChoixDesCases> {
     /// (`courriels-fictifs`, `circuits`) ; aucun : rien a montrer.
     #[serde(skip_serializing_if = "Option::is_none")]
     courriels: Option<CircuitDesCourriels>,
+    /// SON BOUTON EST GRISE : ce que dit la phrase, sous lui (une DSN deja deposee) ; aucune : il se clique.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    grise: Option<String>,
 }
 
 /// LE CIRCUIT DES COURRIELS QU'UN GESTE ENVOIE, tel qu'une compagnie fictive le montre (`courriels-fictifs`,
@@ -1720,14 +1723,14 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le geste dont la boite fait saisir les cases `cases` de la fiche de sa route, montrant d'abord `valeurs`, et
     /// offrant `choix` aux cases qui se choisissent.
     pub(crate) fn avec_cases(route: Route, charge: C, libelle: Affiche, cases: Vec<&'static str>, valeurs: V, choix: X) -> GesteDeRoute<C, V, X> {
-        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), dits: BTreeMap::new(), preremplis: BTreeMap::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, fermer: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None }
+        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), dits: BTreeMap::new(), preremplis: BTreeMap::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, fermer: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None, grise: None }
     }
 
     /// LE MEME GESTE PARMI D'AUTRES SORTES DE GESTES (un ecran rendu dont les rangs ont des gestes de plusieurs routes) :
     /// sa charge, ses valeurs et ses choix rangees dans les sortes de l'ecran (`c`, `v`, `x`), rien d'autre ne change.
     pub(crate) fn parmi<C2, V2, X2>(self, c: impl FnOnce(C) -> C2, v: impl FnOnce(V) -> V2, x: impl FnOnce(X) -> X2) -> GesteDeRoute<C2, V2, X2> {
-        let GesteDeRoute { route, charge, libelle, rang, cases, valeurs, choix, phrases, dits, preremplis, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels } = self;
-        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, valeurs: v(valeurs), choix: x(choix), phrases, dits, preremplis, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels }
+        let GesteDeRoute { route, charge, libelle, rang, cases, valeurs, choix, phrases, dits, preremplis, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, grise } = self;
+        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, valeurs: v(valeurs), choix: x(choix), phrases, dits, preremplis, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, grise }
     }
 
     /// Le meme geste, sa case de dossier choisie d'abord dans la fenetre du systeme, puis confirmee par `question`.
@@ -1817,6 +1820,11 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le meme geste, qui montre ensuite, dans une compagnie fictive, les courriels qu'il a envoyes (`circuit`).
     pub(crate) fn montrant_les_courriels(self, circuit: CircuitDesCourriels) -> GesteDeRoute<C, V, X> {
         GesteDeRoute { courriels: Some(circuit), ..self }
+    }
+
+    /// Le meme geste, son bouton grise, `pourquoi` dessous.
+    pub(crate) fn grise(self, pourquoi: String) -> GesteDeRoute<C, V, X> {
+        GesteDeRoute { grise: Some(pourquoi), ..self }
     }
 
     /// Le meme geste, exigeant le mot de passe du logiciel que `demande` dit (aucune : il n'en exige pas).
@@ -1932,6 +1940,7 @@ impl<C> GesteDeRoute<C> {
             lire: None,
             lacher: None,
             courriels: None,
+            grise: None,
         }
     }
 }

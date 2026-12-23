@@ -1799,7 +1799,9 @@ function classeDuGeste(g) {
 function boutonsDesGestes(gestes, garde = () => true) {
   return gestes.map((g, k) => (garde(g) && !g.en_case ? boutonDuGeste(g, k) : "")).join("");
 }
-const boutonDuGeste = (g, k) => `<button class="${classeDuGeste(g)}" data-geste="${k}" data-route="${echapper(g.route)}">${echapper(g.libelle)}</button>`;
+/** Un geste grisé (`grise` : pourquoi) ne se clique pas, et dit pourquoi à côté de lui. */
+const boutonDuGeste = (g, k) => `<button class="${classeDuGeste(g)}" data-geste="${k}" data-route="${echapper(g.route)}"${g.grise ? " disabled" : ""}>${echapper(g.libelle)}</button>${
+  g.grise ? `<small class="case-dit">${echapper(g.grise)}</small>` : ""}`;
 
 /** LES GESTES QUI SE DESSINENT EN LEUR CASE (`en_case`) : une case à cocher (`coche` : cochée ou non), leur libellé à
  *  côté, ou la liste de leur seule case (`liste`), dessinée comme dans sa boîte. Un clic sur la coche, un choix dans la
