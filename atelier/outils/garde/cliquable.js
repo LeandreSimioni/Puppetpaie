@@ -81,7 +81,8 @@ function horsCharte(racine) {
       if (r.selectorText !== ":root") continue;
       for (const nom of r.style) {
         const v = rac.getPropertyValue(nom).trim();
-        if (nom.startsWith("--t-")) tailles.add(v);
+        // Une taille suit celle que ce poste a choisie (`calc`) : c'est sa valeur calculée qui se compare.
+        if (nom.startsWith("--t-")) { sonde.style.fontSize = v; tailles.add(getComputedStyle(sonde).fontSize); }
         else if (nom === "--rayon") rayons.add(v);
         else { const c = couleur(v); if (c) couleurs.add(c); }
       }
@@ -137,7 +138,7 @@ const PIECES = [
   ["nom du mois", ".choix-mois-nom"],
   ["mois de l'année", ".choix-mois-douze button"],
   ["jour du calendrier", ".cal button"],
-  ["bouton de la fenêtre", ".fenetre-boutons button, .retour-accueil"],
+  ["bouton de la fenêtre", ".fenetre-boutons button, .retour-accueil, .reduire"],
   ["tuile", ".tuile[data-tuile]"],
   ["fil : message", ".fil-message"],
   ["fil : réponse", ".fil-reponse:not(.attente)"],
@@ -149,6 +150,9 @@ const PIECES = [
   ["texte long", "textarea"],
   ["case", "input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=file]), select, textarea"],
   ["titre d'un message", ".encart h3"],
+  ["titre d'un groupe du menu", ".menu-configuration h3"],
+  ["titre d'une page de la Configuration", ".fiche-ouverte section > h2"],
+  ["titre d'un bloc d'une page de la Configuration", "#vue-configuration .fiche-cases > .bloc-titre"],
   ["titre de partie", "h2, h3"],
   ["tableau d'un texte", ".c-tableau th"],
   ["tête de colonne", "th"],
@@ -428,8 +432,9 @@ async function lecturesDeLaPlace(page, vue, place, porte, actes, appels, fautes)
     await b.click({ timeout: 3000 }).catch((e) => fautes.push(`${place} › « ${libelle} » : ne se clique pas (${e.message.split("\n")[0]})`));
     await posee(page);
     if (await page.isVisible("#geste-ok")) { await page.click("#boite .actions button.secondaire").catch(() => page.keyboard.press("Escape")); continue; }
-    // L'indicateur de la mise à jour se relit de lui-même, au délai que sa réponse dit (`relire_ms`) : il n'est pas du clic.
-    const faits = appels.slice(avant).filter((r) => r !== "routes" && r !== "liste" && r !== "maj-recherche");
+    // L'indicateur de la mise à jour se relit de lui-même, au délai que sa réponse dit (`relire_ms`), et la pastille des
+    // réponses chaque minute (`suivreVeille`) : ils ne sont pas du clic.
+    const faits = appels.slice(avant).filter((r) => r !== "routes" && r !== "liste" && r !== "maj-recherche" && !(r === "signalements" && route !== r));
     if (faits.length !== 1 || faits[0] !== route) {
       fautes.push(`${place} › « ${libelle} » : un clic qui lit appelle ${faits.join(", ") || "rien"} au lieu de ${route} seule`);
     }

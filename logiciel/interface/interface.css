@@ -118,7 +118,7 @@ body {
 .menu-configuration { flex: 0 0 250px; position: sticky; top: 0; display: flex; flex-direction: column; }
 .configuration-corps { flex: 1; min-width: 0; align-self: stretch; border-left: 1px solid var(--bord); padding-left: calc(4 * var(--pas)); }
 .menu-configuration h3 { margin: 0; padding: calc(var(--pas) / 2) var(--pas); font-size: var(--t-detail); color: var(--discret); }
-.menu-configuration h3:not(:first-child) { margin-top: calc(1.5 * var(--pas)); padding-top: calc(1.5 * var(--pas)); border-top: 1px solid var(--bord); }
+.menu-configuration h3:not(:first-child)::before { content: ""; display: block; margin: calc(1.5 * var(--pas)) calc(-1 * var(--pas)); border-top: 1px solid var(--bord); }
 .menu-configuration button { display: block; width: 100%; border: 0; background: none; border-radius: var(--rayon); padding: calc(.7 * var(--pas)) var(--pas);
   font: inherit; color: var(--texte); text-align: left; cursor: pointer; }
 .menu-configuration button:hover { background: var(--gris-leger); }
@@ -164,13 +164,13 @@ body {
   #vue-configuration .fiche-cases > .case > * { grid-column: 1; }
 }
 
-/* LE CURSEUR (la taille du texte) : ses mesures sont fixes, pour qu'il ne bouge pas sous la main quand tout change de
+/* LE CURSEUR (la taille du texte) : ses places sont fixes, pour qu'il ne bouge pas sous la main quand tout change de
    taille autour de lui. */
 label.taille { color: var(--texte); font-size: var(--t-texte); display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid var(--bord); }
 .taille > span:first-child { flex: 0 0 300px; }
 .taille-curseur { display: flex; align-items: center; gap: 14px; height: 32px; }
-.taille-curseur small { font-size: 11px; }
-.taille-curseur big { font-size: 20px; }
+.taille-curseur small { font-size: var(--t-detail); flex: 0 0 12px; }
+.taille-curseur big { font-size: var(--t-ecran); flex: 0 0 18px; }
 .taille-curseur input { flex: 0 0 260px; padding: 0; border: 0; accent-color: var(--action); }
 /* Ce que disent les compteurs prend la place qui reste, et passe a la ligne avant que le signalement ne descende. */
 .etat { margin-left: auto; flex: 1 1 10rem; font-size: var(--t-detail); color: var(--discret); text-align: right; }
@@ -469,6 +469,8 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .e-cases .case-parties > .partie { min-width: 0; }
 .e-cases .case-parties > .partie:has(input[type=text], input[type=radio], select, textarea) { display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
 .e-cases .case-parties > .partie:has(textarea) { grid-column: 1 / -1; }
+/* Deux cases côte à côte dont l'une a un libellé plus haut : la case descend, elle ne grandit pas. */
+.e-cases .case-parties > .partie > input[type=text] { flex: none; margin-top: auto; }
 .e-cases .case-parties > .partie > .partie-libelle { padding-left: calc(var(--pas) / 2); font-size: var(--t-detail); color: var(--discret); }
 .e-cases > .pleine:has(> .case-parties > .partie:only-child):not(:has(textarea)) { grid-column: auto; }
 .e-cases > .case > .case-dits:empty { display: none; }
