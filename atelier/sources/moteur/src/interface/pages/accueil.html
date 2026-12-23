@@ -136,13 +136,8 @@
     if (!a.fini) return;
     clearTimeout(attente);
     if (a.apres === "ouvrir") return;
-    const sans = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    await new Promise((ok) => {
-      if (sans || !telechargement.classList.contains("vu")) return ok();
-      telechargement.addEventListener("transitionend", ok, { once: true });
-      telechargement.classList.remove("vu");
-    });
     telechargement.classList.remove("vu");
+    await Promise.allSettled(telechargement.getAnimations().map((fondu) => fondu.finished));
     telechargement.hidden = true;
   }
   document.getElementById("voile").addEventListener("mousedown", (e) => e.stopPropagation());

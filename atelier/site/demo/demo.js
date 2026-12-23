@@ -181,28 +181,34 @@ function ouvrirLeCadre() {
       impossible("La démo ne s'est pas mise en place dans cette page. Rechargez la page, sans forcer le rechargement.");
       return;
     }
-    page.rouvrirLaPage = ouvrirLeCadre;
-    if (page.document.documentElement.dataset.peinte) faireParaitre(cadre, avant);
+    // Une page se remplace une fois : l'écran d'avant, encore là le temps que la suivante se peigne, peut le redemander.
+    let quittee = false;
+    page.rouvrirLaPage = () => {
+      if (quittee) return;
+      quittee = true;
+      ouvrirLeCadre();
+    };
+    // Une réponse qui n'est pas une page du logiciel (un refus en texte) ne se dira pas peinte : elle paraît telle quelle.
+    if (!page.direPeinte || page.document.documentElement.dataset.peinte) faireParaitre(cadre, avant);
     else page.addEventListener("page-peinte", () => faireParaitre(cadre, avant), { once: true });
-  }, { once: true });
+  });
   document.body.appendChild(cadre);
 }
 
 // Le cadre `cadre`, peint, paraît. À la place d'un autre (`avant`), d'un coup : deux écrans pleins de texte ne se mêlent
 // pas. Le premier, en fondu par-dessus l'animation, qui se retire ensuite.
 function faireParaitre(cadre, avant) {
-  if (!cadre.isConnected) return;
+  if (!cadre.isConnected || cadre.id === "cadre") return;
   if (avant) avant.remove();
   cadre.id = "cadre";
+  if (!avant) cadre.classList.add("premier");
   cadre.classList.add("paru");
+  const fondu = cadre.getAnimations().map((a) => a.finished);
   cadre.focus();
   if (avant) return;
   performance.mark("demo:affiche");
   etape("fin");
-  cadre.classList.add("premier");
-  const fini = () => { $("accueil").hidden = true; };
-  if (getComputedStyle(cadre).transitionDuration === "0s") fini();
-  else cadre.addEventListener("transitionend", fini, { once: true });
+  Promise.allSettled(fondu).then(() => { if (cadre.isConnected) $("accueil").hidden = true; });
 }
 
 function lancerLeMoteur() {

@@ -32,8 +32,8 @@ cadre « / »            la page du logiciel : `/`, `/js/…`, `/api/<route>`, `
 - **Un écran, puis l'autre** : quand le logiciel passe à une autre page (`rouvrirLaPage`), `demo.js` la charge dans un
   cadre neuf, transparent, par-dessus l'écran d'avant, et ne la montre qu'une fois peinte (`direPeinte`) : jamais de
   page blanche, et une fictive qui se télécharge mène droit à elle, sans repasser par l'accueil.
-- **Les conditions d'utilisation ne s'y acceptent pas** (`routes::accueil::conditions`) : elles se lisent au pied de
-  l'accueil.
+- **Pas de conditions d'utilisation** : le moteur les y tient pour acceptées et ne les montre pas
+  (`routes::accueil::conditions`).
 - **Le relais ne reste pas** : dès qu'une page du site s'ouvre sans qu'aucune démo soit ouverte, il se désinscrit.
   Après une visite, rien de la démo ne reste posé sur le site.
 - **Le relais perd son port quand Chrome l'arrête** (une trentaine de secondes d'inactivité) : revenu, il le redemande

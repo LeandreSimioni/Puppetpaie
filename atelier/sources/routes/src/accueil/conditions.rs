@@ -5,8 +5,9 @@
 //! qu'elles, entieres, et le geste « J'accepte » (`conditions-accepter`) ; `logiciel-ou` ne rend rien. Acceptees, elles se
 //! relisent dans leur boite, au pied de l'accueil (`conditions-lire`).
 //!
-//! LA DEMO EN LIGNE N'EN DEMANDE PAS L'ACCEPTATION (Leandre, 23/12/2026 : « on fait que des démos ») : ses compagnies sont
-//! fictives, rien n'en part et rien n'y reste ; elles s'y lisent au pied de l'accueil.
+//! LA DEMO EN LIGNE LES TIENT POUR ACCEPTEES ET NE LES MONTRE PAS (Leandre, 23/12/2026 : « je veux pas de conditions
+//! d'utilisation dans la démo. C'est pas une vraie utilisation ») : ses compagnies sont fictives, rien n'en part et rien n'y
+//! reste.
 //!
 //! L'ACCEPTATION s'ecrit dans l'installation, a cote de `logiciel/` (`.conditions.json` : la version acceptee, celle de
 //! chacune de ses parties, et le jour), ou la mise a jour ne touche pas. Elle se demande UNE FOIS (Leandre, 23/12/2026 :
