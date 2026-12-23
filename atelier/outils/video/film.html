@@ -119,7 +119,7 @@ window.rendre = (t) => {
   let clic = -9; for (const c of F.clics) if (t >= c) clic = c;
   // L'écran neuf se fond dans l'ancien ; pour un autre lieu, on plonge dans l'ancien, là où l'on a cliqué, et le neuf en sort.
   const rang = F.ecrans.indexOf(cur), avant = rang > 0 ? F.ecrans[rang - 1] : null, plongee = F.plongees.includes(cur.etat);
-  const age = t - cur.t, dure = plongee ? .55 : .15, passe = avant && avant.etat !== cur.etat && age < dure, k = age / dure;
+  const age = t - cur.t, dure = plongee ? .75 : .2, passe = avant && avant.etat !== cur.etat && age < dure, k = age / dure;
   for (const [n, i] of Object.entries(ecrans)) {
     const la = n === cur.etat, sous = passe && n === avant.etat;
     i.style.visibility = la || sous ? "visible" : "hidden"; i.style.zIndex = la === (passe && plongee) ? 1 : 2;
