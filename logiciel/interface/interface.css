@@ -380,7 +380,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
   border-right-color: transparent; border-radius: 50%; animation: tourne .8s linear infinite; }
 @keyframes tourne { to { transform: rotate(360deg); } }
 
-.colonnes { display: grid; grid-template-columns: 1fr 400px; gap: calc(3 * var(--pas)); align-items: start; }
+.colonnes { display: grid; grid-template-columns: 1fr minmax(330px, 400px); gap: calc(3 * var(--pas)); align-items: start; }
 /* UN ÉCRAN N'A PAS DE CADRE : un cadre entoure une chose dans une liste (un rang, un engagement), jamais la page qui la
    porte. Restent le mois, son aperçu et où il en est, posés côte à côte. */
 .col-saisie, .col-apercu, #resultat > .carte {
@@ -1127,11 +1127,11 @@ details.rang-deplie > .rang-dedans:has(.rang.fait) { margin-left: 0; padding-lef
 
 
 /* ------------------------------------------------------- ecrans etroits */
-/* Sous 1100 px, la grille a quatre colonnes ecrase les libelles -- « Jours
+/* Sous 1180 px, la grille a quatre colonnes ecrase les libelles -- « Jours
    joues (dans le mois) » se plierait sur cinq lignes. On repasse en colonnes
    plus larges plutot que de raccourcir les libelles : un intitule clair vaut
    mieux qu'un intitule qui tient. */
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
   .colonnes { grid-template-columns: 1fr; }
   .col-apercu { position: static; }
   .grille-mois { grid-template-columns: repeat(2, 1fr); }
@@ -1226,9 +1226,9 @@ input.jour-du-mois { width: 4rem; }
 /* La colonne de droite porte maintenant l'aperçu ET les actes : elle peut
    dépasser la hauteur de l'écran, et collée en haut elle s'y ferait couper.
    On la laisse défiler pour elle-même — mais seulement tant qu'elle est
-   collée. Sous 1100 px elle repasse en pleine largeur et dans le flux : lui
+   collée. Sous 1180 px elle repasse en pleine largeur et dans le flux : lui
    imposer une hauteur là couperait la liste au milieu, sans rien à gagner. */
-@media (min-width: 1101px) {
+@media (min-width: 1181px) {
   .col-apercu { max-height: calc(100vh - 90px); overflow-y: auto; }
 }
 
@@ -1376,7 +1376,7 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
              min-width: 88px; text-align: right; }
 
 /* Étroite, ou à côté du panneau du mois : les pastilles passent sous le nom. */
-@media (max-width: 900px), (min-width: 1101px) and (max-width: 1350px) {
+@media (max-width: 900px), (min-width: 1181px) and (max-width: 1350px) {
   .e-resume { grid-template-columns: 64px minmax(0, 1fr) auto; row-gap: calc(var(--pas) / 2);
               grid-template-areas: "quand qui net" "quand actes modifier"; }
   /* La case du nom est étroite : le nom passe à la ligne plutôt que de se couper. */

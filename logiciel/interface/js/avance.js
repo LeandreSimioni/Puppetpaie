@@ -566,9 +566,8 @@ const attributsDesParties = (v, o) => ` data-valeur="${echapper(JSON.stringify(v
  *  après lui) ; il se tape avec une virgule ou un point, et le moteur le lit. */
 const montantEcrit = (v) => (v == null || v === "" ? null : enEuros(v));
 
-/** UN TAUX DANS SA CASE (en pourcent, ce que sa forme dit) s'écrit avec la virgule de la page ; laissé tel quel, il repart
- *  tel que le moteur l'a écrit. */
-const tauxEcrit = (v) => (v == null || v === "" ? null : String(v).replace(".", ","));
+/** UN NOMBRE DANS SA CASE (des heures, un taux en pourcent) s'écrit avec la virgule de la page. */
+const nombreEcrit = (v) => (v == null || v === "" ? null : String(v).replace(".", ","));
 
 /** UNE COCHE ET SON TEXTE, le seul dessin de toutes : `champ`, son <input> ; `texte`, ce qu'il dit (du HTML
  *  déjà échappé) ; `classe` et `titre` (son survol) s'il en a. Rien entre la coche et son texte : sa marge fait l'écart,
@@ -582,6 +581,14 @@ function casesACocher(v, choix) {
   return `<span data-case data-liste="coches">${choix.length >= 3 ? cocheTout() : ""}${choix.map((c) => coche(`<input type="checkbox" value="${echapper(c.code)}"${(v || []).includes(c.code) ? " checked" : ""}>`,
     echapper(c.libelle), { titre: c.aide })).join("")}</span>`;
 }
+
+/** LA CASE D'UN CHIFFRE, montré tel que la page l'écrit (`ecrit`) ; laissé tel quel, il repart tel que le moteur l'a écrit. */
+const chiffreLu = (x, ecrit) => (x.dataset.ecrit != null && tape(x) === ecrit(x.dataset.ecrit) ? x.dataset.ecrit : tape(x));
+const caseDeChiffre = (ecrit) => ({
+  html: (v, o) => `<input type="text" inputmode="decimal" data-case${valeurDeDepart(ecrit(v))}${
+    v == null ? "" : ` data-ecrit="${echapper(String(v))}"`}${prerempliDe(o, ecrit)}>`,
+  lire: (x) => chiffreLu(x, ecrit),
+});
 
 /** LA TABLE : à chaque forme, sa case (`html`, ce qu'elle montre de `v` ; `o.choix` : ce qu'un choix offre, `o.unite` :
  *  l'unité d'une quantité, `o.prerempli` : ce que le moteur prend pour elle vide, `o.parties` : les parties d'une valeur
@@ -598,22 +605,13 @@ const CASES = {
   },
   // UN TEXTE LONG, sur plusieurs lignes : une zone de texte, lue comme un texte.
   texte_long: { html: (v, o) => `<textarea rows="3" data-case${prerempliDe(o)}>${v == null ? "" : echapper(String(v))}</textarea>`, lire: tape },
-  nombre: { html: (v, o) => `<input type="text" inputmode="decimal" data-case${valeurDeDepart(v)}${prerempliDe(o)}>`, lire: tape },
-  // Un montant montré tel qu'il s'écrit (`montantEcrit`) ; laissé tel quel, il repart tel que le moteur l'a écrit.
-  montant: {
-    html: (v, o) => `<input type="text" inputmode="decimal" data-case${valeurDeDepart(montantEcrit(v))}${
-      v == null ? "" : ` data-ecrit="${echapper(String(v))}"`}${prerempliDe(o, montantEcrit)}>`,
-    lire: (x) => (x.dataset.ecrit != null && tape(x) === montantEcrit(x.dataset.ecrit) ? x.dataset.ecrit : tape(x)),
-  },
-  taux: {
-    html: (v, o) => `<input type="text" inputmode="decimal" data-case${valeurDeDepart(tauxEcrit(v))}${
-      v == null ? "" : ` data-ecrit="${echapper(String(v))}"`}${prerempliDe(o, tauxEcrit)}>`,
-    lire: (x) => (x.dataset.ecrit != null && tape(x) === tauxEcrit(x.dataset.ecrit) ? x.dataset.ecrit : tape(x)),
-  },
+  nombre: caseDeChiffre(nombreEcrit),
+  montant: caseDeChiffre(montantEcrit),
+  taux: caseDeChiffre(nombreEcrit),
   quantite: {
     html: (v, o) => `<input type="text" inputmode="numeric" data-case data-unite="${echapper(o.unite)}"${
-      valeurDeDepart(v == null ? null : v[o.unite])}>`,
-    lire: (x) => (tape(x) == null ? null : { [x.dataset.unite]: tape(x) }),
+      valeurDeDepart(v == null ? null : nombreEcrit(v[o.unite]))}${v == null || v[o.unite] == null ? "" : ` data-ecrit="${echapper(String(v[o.unite]))}"`}>`,
+    lire: (x) => (tape(x) == null ? null : { [x.dataset.unite]: chiffreLu(x, nombreEcrit) }),
   },
   // UN OUI-NON PRÉ-REMPLI (`o.prerempli` : ce que le moteur prend sans lui) se montre tel que le moteur le prend, et se
   // change dans les deux sens : ce qui diffère du pré-rempli s'écrit, y revenir n'écrit rien. Sans pré-rempli, coché
