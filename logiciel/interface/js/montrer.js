@@ -38,7 +38,8 @@ function pageOuverte() {
 /** Une phrase du moteur, échappée, chaque page qu'elle nomme en lien (`allerAuManque`, `js/rappels.js`), sauf celle où
  *  l'on est. */
 function enPhrase(s) {
-  let html = echapper(s);
+  // Un guillemet, un deux-points ne se séparent pas de leur mot en bout de ligne.
+  let html = echapper(s).replace(/« /g, "«\u00a0").replace(/ (?=[»:;?!])/g, "\u00a0");
   if (!html.includes("›")) return html;
   const ici = pageOuverte();
   for (const [nom, b] of nomsDesPages()) {

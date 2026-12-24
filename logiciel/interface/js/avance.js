@@ -239,8 +239,10 @@ function ouvrirLaListe(tape, filtre) {
   }).join("");
   const choisi = l.rangs.findIndex((o) => o.selected);
   // Rien de choisi ni de tapé : aucun rang actif, et Entrée ne choisit rien ; la flèche descend au premier.
-  // Ce qu'on tape vise d'abord le choix qui commence ainsi : « fran » est Française, avant Terres australes françaises.
-  const commence = q ? l.rangs.findIndex((o) => commeCherche(o.text).trim().startsWith(q)) : -1;
+  // Ce qu'on tape vise d'abord le choix de ce nom (« CDD », avant CDDU), puis celui qui commence ainsi : « fran » est
+  // Française, avant Terres australes françaises.
+  const noms = q ? l.rangs.map((o) => commeCherche(o.text).trim()) : [];
+  const commence = noms.includes(q) ? noms.indexOf(q) : noms.findIndex((n) => n.startsWith(q));
   l.actif = !l.rangs.length ? null : q ? Math.max(commence, 0) : choisi < 0 ? null : choisi;
   // Une liste longue ne répond qu'une fois lue (`lireLaListeLongue`) : elle se repeint alors.
   if (select.dataset.liste && !select._lue) l.el.innerHTML = `<div class="liste-groupe">Lecture de la liste…</div>`;
