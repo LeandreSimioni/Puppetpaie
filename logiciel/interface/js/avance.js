@@ -2156,7 +2156,7 @@ async function confirmerLeGeste(c, e) {
 }
 
 async function faireLeGeste(g, entete, apres, bouton) {
-  // UN GESTE DONT LA ROUTE S'OUVRE EN BOÎTE (sa fiche : `affichage` boîte ; « Voir le fichier » de la boîte du dépôt) :
+  // UN GESTE DONT LA ROUTE S'OUVRE EN BOÎTE (sa fiche : `affichage` boîte ; « Voir la DSN ») :
   // sans case à saisir, il ouvre l'écran qu'elle rend, par-dessus, avec le même dessinateur.
   if (CATALOGUE[g.route].affichage === "boite" && !g.cases.length) return ouvrirLEcranEnBoite({ route: g.route, charge: g.charge }, { apres });
   if (g.cases_de_fiche && g.cases_de_fiche.length) return corrigerLaFiche(g, entete, apres);
@@ -3030,11 +3030,13 @@ async function relireEnGardantLesCoches(cible, rangs, relire, sauf) {
 }
 
 /** UN GESTE SUR CE QUI EST COCHÉ (des rangs, ou leurs papiers : les contrats à faire signer) : chaque case du geste reçoit la
- *  part de chaque case cochée, et il part sans boîte (`faireLeGeste`). */
+ *  part de chaque case cochée, et il part sans boîte (`faireLeGeste`), ou avec celle de ce qui se saisit quand même
+ *  (`a_saisir` : le motif d'un dépôt sans test). */
 async function partirSurLesCoches(cible, rangs, g, b, ensuite) {
   const parts = casesDesRangs(cible, rangs).filter((x) => x.c.checked).map((x) => x.coche.part);
   const charge = { ...g.charge, ...Object.fromEntries(g.cases.map((k) => [k, parts.flatMap((p) => p[k] || [])])) };
-  await faireLeGeste({ ...g, cases: [], phrases: [], charge }, { quitter: cible }, ensuite, b);
+  const cases = g.a_saisir || [];
+  await faireLeGeste({ ...g, cases, phrases: cases.length ? g.phrases : [], charge }, { quitter: cible }, ensuite, b);
 }
 
 /** LA CASE DES ARCHIVES : un clic l'ouvre ou la ferme ; une carte qu'on y glisse s'archive, par le geste de son icône. La

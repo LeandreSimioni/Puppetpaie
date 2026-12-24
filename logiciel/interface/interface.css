@@ -1140,8 +1140,14 @@ details.rang-deplie > .rang-dedans:has(.rang.fait) { margin-left: 0; padding-lef
   width: fit-content; min-width: min(360px, 92vw); max-width: min(560px, 92vw); max-height: 86vh; overflow: auto;
   box-shadow: var(--ombre);
 }
-/* DEUX LARGEURS : une boîte qui montre un écran (la DPAE, les contrats, la DSN, les documents) ou un tableau a la même, vide
-   ou pleine ; une question prend celle de son texte. */
+/* LA FENÊTRE D'UNE CASE DU TABLEAU DE BORD, la même pour les quatre : DPAE (`embauches-du-mois`), Contrats
+   (`signature-apercu`), DSN (`depot-apercu`, et `dsn-partie` une fois partie), Documents (`envoi-apercu`). De haut en bas :
+     son titre, « DSN — décembre 2026 » (`.boite h3`) ;
+     un message, seulement si quelque chose ne va pas (`.encart`) ;
+     une ligne par personne (`.rang`), son « i », et dessous ses papiers (`.rang-papier`) : la case, le nom, la pastille à droite ;
+     ses boutons, en bas (`.actions`), le principal en bleu.
+   Ce qu'elle contient se change dans `EcranEnBoite::du_tableau_de_bord` (routes/src/ecran.rs), son dessin ici. Toute boîte qui
+   montre un écran ou un tableau a sa largeur ; une question prend celle de son texte. */
 .boite:has([data-ecran], table) { width: min(860px, 92vw); max-width: none; }
 .boite h3 { margin: 0 0 var(--pas); }
 /* Annuler les changements : un trait rouge, le fond pâle de l'erreur, le mot noir. */

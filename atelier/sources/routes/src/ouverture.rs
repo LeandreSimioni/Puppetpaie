@@ -91,8 +91,6 @@ pub(crate) mod phrases {
     pub(crate) const APERCU_VIDE: &str = "Ajouter un engagement, une ligne de paie et ses jours joués.";
     pub(crate) const APERCU_VIDE_PERMANENTS: &str = "Ajouter un engagement, une ligne de paie et ses jours joués, ou, pour un permanent, son salaire mensuel.";
     pub(crate) const PIECE_ABSENTE: &str = "N'est plus dans le dossier du mois.";
-    pub(crate) const DPAE_COCHEES: &str = "Cochées d'avance : les embauches dont la DPAE peut partir (huit jours avant, au plus tôt), ou a été refusée. Une DPAE déjà passée ne se redéclare pas : l'Urssaf recevrait deux déclarations pour un seul contrat.";
-    pub(crate) const DPAE_HEURE: &str = "Heure d'embauche déclarée : 08h00. Toutes les embauches cochées partent ensemble, dans un seul dépôt. D'abord le test, qui ne déclare rien ; puis, une fois le test revenu conforme, l'envoi réel.";
     pub(crate) const IMPORT_NATURES: &str = "Un bulletin de paie ne dit pas si le contrat est un CDI ou un CDD ; la DSN déposée du même mois pourrait le dire. Sinon, dites-le pour chacun : la DSN et les documents de fin de contrat en dépendent.";
     pub(crate) const IMPORT_NUMERO: &str = "Le numéro du contrat : la rubrique S21.G00.40.009 de sa dernière DSN.";
     pub(crate) const IMPORT_QUOTITE: &str = "La durée du travail, en heures par mois : la rubrique S21.G00.40.013 de la DSN.";

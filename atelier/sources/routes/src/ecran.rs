@@ -257,6 +257,22 @@ pub(crate) struct EcranEnBoite<E> {
     pub(crate) ecran: E,
 }
 
+/// LA FENETRE D'UNE CASE DU TABLEAU DE BORD, la piece de la charte (`interface.css`, « LA FENÊTRE D'UNE CASE DU TABLEAU DE
+/// BORD ») que rendent les quatre cases du mois : `embauches-du-mois` (DPAE), `signature-apercu` (Contrats),
+/// `depot-apercu` et `dsn-partie` (DSN), `envoi-apercu` (Documents). Son titre est celui de sa case, et son mois ; un
+/// encart n'y vient que pour un probleme ; puis une ligne par chose ; et ses boutons, en bas. Ce qu'elle est se change ici,
+/// son dessin dans la charte.
+impl<C, K, V, X> EcranEnBoite<EcranRendu<C, K, V, X>> {
+    pub(crate) fn du_tableau_de_bord(etape: crate::etapes::QuelleEtape, mois: socle::mois::Mois, ecran: EcranRendu<C, K, V, X>) -> Self {
+        EcranEnBoite {
+            titre: format!("{} — {}", etape.nom(), mois.libelle(socle::mois::Graphie::Accentuee)),
+            fermer: crate::FERMER,
+            se_ferme_apres_un_geste: false,
+            ecran: EcranRendu { gestes_a_la_fin: true, ..ecran },
+        }
+    }
+}
+
 /// CE QU'UN ECRAN OUVRE A COTE DE LUI, sans rien ecrire (la fiche d'un salarie, que la page pose sous la liste ; une
 /// fiche neuve) : ce qui le dit, et la lecture qui le rend (sa route et sa charge). La page de cette place le pose ou elle
 /// le montre (`quandOuvre`) ; en ligne de commande, on appelle la route avec la charge. Un refus le porte a part (la

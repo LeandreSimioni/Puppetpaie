@@ -913,7 +913,7 @@ pub(crate) struct ReponseSignalement {
 /// la reponse rend en `suite`. Ecrire un fichier n'engage rien ; le deposer engage tout : deux gestes.
 /// Le fichier est relatif a la compagnie : le depot le trouve par la porte des sorties du mois (`depots::DeclarationEcrite`).
 fn le_depot(fichier: &socle::fichiers::CheminRelatif) -> crate::etapes::Action {
-    crate::etapes::action(Route::DepotApercu, crate::depots::Designation::du_fichier(fichier.clone()), Some(Route::Deposer), "Déposer".into())
+    crate::etapes::action(Route::DepotApercu, crate::depots::DsnDesignee::du_fichier(fichier.clone()), Some(Route::Deposer), "Déposer".into())
 }
 
 /// `fin-contrat-signaler` : le fichier ecrit, et son depot (`suite`).
@@ -1580,6 +1580,10 @@ pub(crate) struct GesteDeRoute<C, V = ValeursDeDepart, X = ChoixDesCases> {
     libelle: &'static str,
     rang: RangDuGeste,
     cases: Vec<&'static str>,
+    /// SUR DES RANGS QUI SE COCHENT, CE QUI SE SAISIT QUAND MEME dans sa boite (le motif d'un depot sans test) ; `cases` vient
+    /// de ce qui est coche. Vide : le geste part sans boite.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    a_saisir: Vec<&'static str>,
     valeurs: V,
     choix: X,
     phrases: Vec<String>,
@@ -1707,14 +1711,21 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le geste dont la boite fait saisir les cases `cases` de la fiche de sa route, montrant d'abord `valeurs`, et
     /// offrant `choix` aux cases qui se choisissent.
     pub(crate) fn avec_cases(route: Route, charge: C, libelle: Affiche, cases: Vec<&'static str>, valeurs: V, choix: X) -> GesteDeRoute<C, V, X> {
-        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), dits: BTreeMap::new(), preremplis: BTreeMap::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, fermer: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None, grise: None, icone: None }
+        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, a_saisir: Vec::new(), valeurs, choix, phrases: Vec::new(), dits: BTreeMap::new(), preremplis: BTreeMap::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, fermer: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None, grise: None, icone: None }
     }
 
     /// LE MEME GESTE PARMI D'AUTRES SORTES DE GESTES (un ecran rendu dont les rangs ont des gestes de plusieurs routes) :
     /// sa charge, ses valeurs et ses choix rangees dans les sortes de l'ecran (`c`, `v`, `x`), rien d'autre ne change.
     pub(crate) fn parmi<C2, V2, X2>(self, c: impl FnOnce(C) -> C2, v: impl FnOnce(V) -> V2, x: impl FnOnce(X) -> X2) -> GesteDeRoute<C2, V2, X2> {
-        let GesteDeRoute { route, charge, libelle, rang, cases, valeurs, choix, phrases, dits, preremplis, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, grise, icone } = self;
-        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, valeurs: v(valeurs), choix: x(choix), phrases, dits, preremplis, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, grise, icone }
+        let GesteDeRoute { route, charge, libelle, rang, cases, a_saisir, valeurs, choix, phrases, dits, preremplis, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, grise, icone } = self;
+        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, a_saisir, valeurs: v(valeurs), choix: x(choix), phrases, dits, preremplis, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, grise, icone }
+    }
+
+    /// LE MEME GESTE SUR LES RANGS COCHES : `cases` recoit ce qui est coche (`valeurs` a l'ouverture), et les cases qu'il
+    /// avait se saisissent dans sa boite.
+    pub(crate) fn sur_les_coches<V2>(self, cases: Vec<&'static str>, valeurs: V2) -> GesteDeRoute<C, V2, X> {
+        let g = self.parmi(|c| c, |_| valeurs, |x| x);
+        GesteDeRoute { a_saisir: g.cases, cases, ..g }
     }
 
     /// Le meme geste, sa case de dossier choisie d'abord dans la fenetre du systeme, puis confirmee par `question`.
@@ -1913,6 +1924,7 @@ impl<C> GesteDeRoute<C> {
             libelle: libelle.texte(),
             rang: RangDuGeste::Second,
             cases: Vec::new(),
+            a_saisir: Vec::new(),
             valeurs: ValeursDeDepart::default(),
             choix: ChoixDesCases::default(),
             phrases: Vec::new(),

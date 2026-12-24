@@ -327,8 +327,8 @@ fn remplacement_en_regle(m: &mut crate::etapes::Moteur, le_mois: Mois, a: &Trace
 /// rouvert s'il n'est pas alle au bout ; le fichier s'y designe par son chemin dans les sorties de son mois, relatif a la
 /// compagnie `racine` (`depots::DeclarationEcrite`) : une charge ne nomme jamais un chemin absolu.
 fn ce_qui_part(racine: &Path, chemin: &Path, sorte: crate::depots::Quoi, place: crate::envois_en_fond::PlaceDeLEnvoi, quoi: String) -> R<crate::envois_en_fond::EnvoiQuiPart> {
-    let d = crate::depots::Designation { quoi: sorte, ..crate::depots::Designation::du_fichier(crate::depots::DeclarationEcrite::du_fichier(racine, chemin)?.chemin()) };
-    Ok(crate::envois_en_fond::EnvoiQuiPart { quoi, place, refaire: Some(crate::etapes::refaire_le_depot(d)), avertissements: Vec::new() })
+    let d = crate::depots::DeclarationEcrite::du_fichier(racine, chemin)?;
+    Ok(crate::envois_en_fond::EnvoiQuiPart { quoi, place, refaire: Some(crate::etapes::refaire_le_depot(sorte, &d)), avertissements: Vec::new() })
 }
 
 /// CE QUE LA PREPARATION D'UN DEPOT REND (`poster_dsn`, `poster_dpae`), dans la marche qui poste (`deposer`) : la lettre,

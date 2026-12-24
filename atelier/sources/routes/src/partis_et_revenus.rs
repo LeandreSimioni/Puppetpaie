@@ -34,7 +34,7 @@ use socle::paris::Moment;
 
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, Route, FORME};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Porte, Rendu};
-use crate::depots::Designation;
+use crate::depots::DsnDesignee;
 use crate::ecran::{DossierDuRang, EcranRendu, RangDeLEcran};
 use crate::etapes::{Action, ChargeMois};
 use crate::imprevus::GesteDeRoute;
@@ -1137,7 +1137,7 @@ fn dpae_partie(ctx: &Contexte, c: ChargeDpaePartie) -> R<DpaePartie> {
 #[derive(Debug, Serialize)]
 pub(crate) struct DsnPartie {
     #[serde(flatten)]
-    boite: crate::ecran::EcranEnBoite<EcranRendu<Designation>>,
+    boite: crate::ecran::EcranEnBoite<EcranRendu<DsnDesignee>>,
 }
 
 impl Dite for DsnPartie {}
@@ -1147,7 +1147,7 @@ const DEPOSER: Affiche = Affiche::new("Déposer la DSN…");
 /// LE DEPOT DE LA DSN DE `mois`, GRISE quand elle ne se depose pas, et pourquoi : elle est deposee (dans chaque
 /// etablissement), sa fenetre n'est pas ouverte, ou elle est passee (`Echeance::fenetre`). Aucun quand elle se depose :
 /// c'est la case du mois qui ouvre le depot.
-fn depot_grise(ctx: &Contexte, mois: Mois, echeance: &declarations::echeance_dsn::Echeance) -> R<Option<GesteDeRoute<Designation, SansCharge, SansCharge>>> {
+fn depot_grise(ctx: &Contexte, mois: Mois, echeance: &declarations::echeance_dsn::Echeance) -> R<Option<GesteDeRoute<DsnDesignee, SansCharge, SansCharge>>> {
     use declarations::echeance_dsn::FenetreDeDepot;
     let ent = ctx.entreprise_du_mois(mois);
     let etats = match ent.secondaires().is_empty() {
@@ -1163,7 +1163,7 @@ fn depot_grise(ctx: &Contexte, mois: Mois, echeance: &declarations::echeance_dsn
             FenetreDeDepot::Ouverte | FenetreDeDepot::EnRetard => return Ok(None),
         }
     };
-    let charge = Designation::du_mois(crate::depots::Quoi::Dsn, mois);
+    let charge = DsnDesignee::du_mois(mois);
     Ok(Some(GesteDeRoute::avec_cases(Route::DepotApercu, charge, DEPOSER, Vec::new(), SansCharge {}, SansCharge {}).principal().grise(pourquoi)))
 }
 
@@ -1185,9 +1185,8 @@ fn dsn_partie(ctx: &Contexte, mois: Mois) -> R<DsnPartie> {
         Err(attend) => (crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", attend.phrase.to_string()), None),
     };
     let encarts = std::iter::once(echeance).chain(rien_n_est_parti(&depots)).collect();
-    let libelle = mois.libelle(socle::mois::Graphie::Accentuee);
-    let ecran = EcranRendu { encarts, gestes: depot.into_iter().collect(), gestes_a_la_fin: true, rangs: depots.into_iter().map(DepotParti::en_rang).collect(), ..EcranRendu::vide() };
-    Ok(DsnPartie { boite: crate::ecran::EcranEnBoite { titre: format!("DSN — {}", libelle), fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } })
+    let ecran = EcranRendu { encarts, gestes: depot.into_iter().collect(), rangs: depots.into_iter().map(DepotParti::en_rang).collect(), ..EcranRendu::vide() };
+    Ok(DsnPartie { boite: crate::ecran::EcranEnBoite::du_tableau_de_bord(crate::etapes::QuelleEtape::Dsn, mois, ecran) })
 }
 
 // ------------------------------------------------------------------ la route

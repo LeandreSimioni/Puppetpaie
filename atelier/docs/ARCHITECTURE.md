@@ -560,7 +560,9 @@ jours travaillés se cochent dans ceux que leur forme déclare (`Declaree::valeu
 (`catalogue::Ecran::Rendu(place)`, affichage `rendu`), et le dessinateur le pose tel qu'elle le rend
 (`poserLEcranRendu`, `js/avance.js`), sans la nommer ; un écran qui s'ouvre en boîte d'un geste (`catalogue::Ecran::Boite`,
 affichage `boite`, que la page lit au plan des routes pour le geste qui l'appelle) rend en plus son titre et le mot qui la referme
-(`routes::ecran::EcranEnBoite`), et le même dessinateur le pose dans la boîte (`ouvrirLEcranEnBoite`). L'écran rendu (`routes::ecran::EcranRendu`) a une seule forme,
+(`routes::ecran::EcranEnBoite`), et le même dessinateur le pose dans la boîte (`ouvrirLEcranEnBoite`). **Les quatre cases du tableau de bord ouvrent la même fenêtre**,
+une pièce de la charte (`interface.css`, « LA FENÊTRE D'UNE CASE DU TABLEAU DE BORD ») que leurs routes rendent par un
+seul constructeur (`EcranEnBoite::du_tableau_de_bord`) ; la changer là la change pour les quatre. L'écran rendu (`routes::ecran::EcranRendu`) a une seule forme,
 dont chaque partie ne s'écrit que s'il en a : ce qu'il dit en tête (ses encarts) ; ses rangs
 (`routes::ecran::RangDeLEcran`), chacun son titre, ce qu'il dit, sa pastille et son état, le document qui s'y regarde
 (`routes::ouverture::DocumentMontre`, que la fenêtre sert à son adresse par la même route) et ses gestes

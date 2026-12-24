@@ -1246,8 +1246,8 @@ echo '{"route":"conseils-salarie","charge":{"salarie":"<CLE>"}}' | moteur route 
 ### La DPAE à envoyer
 
 Dès que l'engagement est validé, la boîte des rappels dit **« DPAE à envoyer —
-embauche du … »**, avec le bouton **Envoyer la DPAE** (**Préparer la DPAE** tant que son fichier n'est pas écrit), qui ouvre le dépôt de
-ce fichier (le réel, avec le mot de passe du logiciel) ; un engagement encore en
+embauche du … »**, avec le bouton **Préparer la DPAE**, qui ouvre la fenêtre des DPAE du mois : on y coche les embauches, on
+envoie le test, puis le réel (avec le mot de passe du logiciel) ; un engagement encore en
 saisie se rappelle huit jours avant l'embauche, « Engagement à valider ». Le
 rappel se tait dès que la DPAE réelle est au journal, et dit « en retard » une
 fois l'embauche commencée.

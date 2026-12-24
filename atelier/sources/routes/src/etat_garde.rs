@@ -77,14 +77,14 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::EmbauchesDuMois,
-        geste: "Lire la boîte des DPAE du mois : chaque embauche et son choix.",
+        geste: "Lire la fenêtre des DPAE du mois : chaque embauche, et les dépôts ouverts.",
         charge: &ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "mois, et un écran qui s'ouvre en boîte : titre (et le mois), fermer ; encarts (ce qui est coché d'avance ou que tout est déclaré, l'heure et le test avant le réel) ; rangs, un par embauche (titre : son nom, son spectacle et sa date d'embauche ; dit : son contrat, et sa date d'embauche si elle a changé depuis sa DPAE ; pastille : où en est sa DPAE ; actions : ce qui en est parti et revenu, dpae-partie ; coche : quand sa DPAE peut partir, cle, cochee d'avance, part : ce qu'elle ajoute à la case engagements du geste) ; gestes : préparer la DPAE des embauches cochées (depot-apercu), quand une se coche",
+        rend: "mois, et un écran qui s'ouvre en boîte : titre (et le mois), fermer ; encarts (ce qui ne va pas : une carte qui ne se lit pas, un test refusé) ; rangs, un par embauche (titre : son nom et sa date d'embauche ; info : son spectacle, son contrat, l'heure déclarée ; dit : sa date d'embauche si elle a changé depuis sa DPAE ; papiers : sa DPAE, sa pastille, ouvre : ce qui en est parti et revenu, dpae-partie, et coche : quand elle peut partir, cle, cochee d'avance, part : ce qu'elle ajoute à la case engagements des gestes) ; gestes, quand une se coche : « Voir la DPAE » une fois écrite, et les dépôts ouverts (deposer, en test ou en réel) ; attendre (la route à appeler, et dans combien de temps, tant qu'on attend le compte rendu du test)",
         refus: &[ILLISIBLE, OPERATION],
         acte: Acte::Lit,
         phrase: 0,
-        // Le geste « Déclarer les embauches » des étapes du mois l'ouvre (`etapes::les_dpae`).
+        // La case « DPAE » du mois l'ouvre (`etapes::les_dpae`).
         ecran: Ecran::Boite(Place::Paie),
     },
     Fiche {
@@ -409,8 +409,9 @@ pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::EmbauchesDuMois => {
             let ChargeMois { mois } = charge.lire()?;
-            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), mois)?;
-            let boite:crate::etapes::EmbauchesDuMois = etats.embauches(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
+            let compagnie = engagement::variables::variables_de_la_compagnie(&porte.ctx.lu);
+            let etats = crate::etapes::les_deux_etats(porte.ctx, &compagnie, mois)?;
+            let boite:crate::etapes::EmbauchesDuMois = etats.embauches(porte.ctx, &compagnie, &crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
             en_json(boite)
         }
         Route::EtatDuMois => {

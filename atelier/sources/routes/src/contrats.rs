@@ -1343,7 +1343,7 @@ fn refuser_les_contrats_partis(etats: &[ContratASigner], choisis: &Choisis) -> R
             || choisis.contrats.as_ref().is_some_and(|l| l.iter().any(|(s, d, n)| s == salarie && *d == debut && n.as_ref().is_none_or(|n| Some(n) == numero)));
         if vise {
             return Err(refus(format!(
-                "Le contrat de {} est signé et l'engagement a changé depuis : il se modifie par un avenant, que la boîte « Faire signer les contrats » propose. Rien n'est parti.",
+                "Le contrat de {} est signé et l'engagement a changé depuis : il se modifie par un avenant, que la boîte « Contrats » du mois propose. Rien n'est parti.",
                 c.nom
             )));
         }
@@ -1904,18 +1904,12 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     // qui empeche de lire les contrats ; un avenant parti qui n'attend plus ; rien a faire
     // partir.
     use socle::ecran::EtatDEcran;
-    let signature = boite_liee.then(|| {
-        if signee {
-            Encart::de(EtatDEcran::Information, "Signature d'un clic", "Le contrat part par courriel avec un bouton « Je signe » ; la réponse du salarié est relevée toute seule, et il reçoit son contrat contresigné.")
-        } else {
-            encart_sans_signature()
-        }
-    });
+    let signature = (boite_liee && !signee).then(encart_sans_signature);
     let a_envoyer = contrats.iter().any(|c| c.a_envoyer);
     let mut encarts: Vec<Encart> = signature.into_iter().collect();
     encarts.extend(en_tete.into_iter().chain(plus_a_signer).map(|x| Encart::de(EtatDEcran::Information, "", x)));
-    if !a_envoyer {
-        encarts.push(Encart::de(EtatDEcran::Information, "", "Aucun contrat à faire partir ce mois-ci."));
+    if rangs.is_empty() && encarts.is_empty() {
+        encarts.push(Encart::de(EtatDEcran::Information, "", "Aucun contrat à faire signer ce mois-ci."));
     }
     let demande = crate::coffre::rendue(&ctx.racine, ChargeSignature::des_contrats(mois, Vec::new()).demande(ctx)?)?;
     // LES BOUTONS DU BAS, chacun sur les papiers coches : il prend leur part dans ses cases. Envoyer est le principal, des
@@ -1944,12 +1938,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     }
     Ok(ApercuSignature {
         // Ce qui est a faire signer : les contrats a envoyer ; un contrat signe n'en est plus.
-        boite: crate::ecran::EcranEnBoite {
-            titre: format!("Faire signer les contrats — {}", mois.libelle(socle::mois::Graphie::Accentuee)),
-            fermer: crate::FERMER,
-            se_ferme_apres_un_geste: false,
-            ecran: EcranDeLaBoite { encarts, gestes, rangs, ..EcranDeLaBoite::vide() },
-        },
+        boite: crate::ecran::EcranEnBoite::du_tableau_de_bord(crate::etapes::QuelleEtape::Signature, mois, EcranDeLaBoite { encarts, gestes, rangs, ..EcranDeLaBoite::vide() }),
         mois,
         contrats,
     })
@@ -1973,9 +1962,10 @@ fn boite_ouverte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
     Ok(apercu)
 }
 
-/// « du 02/11/2026 au 30/11/2026 », « depuis le 02/11/2026 » sans fin : une periode telle qu'une phrase la dit.
+/// « du 02/11/2026 au 30/11/2026 », « le 02/11/2026 » d'un seul jour, « depuis le 02/11/2026 » sans fin : une periode telle qu'une phrase la dit.
 pub(crate) fn periode_dite(contrat: &PeriodeOuverte) -> String {
     match contrat.fin() {
+        Some(f) if f == contrat.debut() => format!("le {}", f.jj_mm_aaaa()),
         Some(f) => format!("du {} au {}", contrat.debut().jj_mm_aaaa(), f.jj_mm_aaaa()),
         None => format!("depuis le {}", contrat.debut().jj_mm_aaaa()),
     }

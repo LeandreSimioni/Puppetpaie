@@ -1284,11 +1284,8 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
     encarts.extend(prets.empechements.into_iter().map(|x| crate::Encart::de(EtatDEcran::AFaire, "", x)));
     encarts.extend(avertissements.into_iter().chain(prets.informations).map(information));
     let rangs = messages.into_iter().map(|x| x.en_rang()).collect::<R<_>>()?;
-    let titre = match seul {
-        Some(cle) => format!("Les documents de {} — {}", ctx.nomme(cle), mois.libelle(Graphie::Accentuee)),
-        None => format!("Les documents — {}", mois.libelle(Graphie::Accentuee)),
-    };
-    Ok(ApercuEnvoi { boite: crate::ecran::EcranEnBoite { titre, fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran: EcranDesDocuments { encarts, gestes, rangs, ..EcranDesDocuments::vide() } } })
+    let ecran = EcranDesDocuments { encarts, gestes, rangs, ..EcranDesDocuments::vide() };
+    Ok(ApercuEnvoi { boite: crate::ecran::EcranEnBoite::du_tableau_de_bord(crate::etapes::QuelleEtape::Documents, mois, ecran) })
 }
 
 /// Le dernier envoi du mois (`lignes`) qui a porte le papier `fichier` a `cle` ; `sinon`, pour un envoi qui ne nomme pas ses

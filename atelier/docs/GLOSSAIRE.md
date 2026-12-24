@@ -846,14 +846,17 @@ lisent au-dessus du type, dans le code.
 | ce que toutes les lignes fermées du mois disent de même | `routes::etapes::DesFermees` | `routes/src/etapes.rs` |
 | ce qu'une ligne fermée dit de sa paie | `routes::mois::PaieFermee` | `routes/src/mois.rs` |
 | carré d'une ligne fermée | `routes::etapes::CarreFerme` | `routes/src/etapes.rs` |
-| boîte des DPAE du mois | `routes::etapes::EmbauchesDuMois` | `routes/src/etapes.rs` |
-| ce qu'une embauche cochée ajoute au geste de la boîte des DPAE | `routes::etapes::PartDeLaDpae` | `routes/src/etapes.rs` |
+| fenêtre d'une case du tableau de bord (DPAE, Contrats, DSN, Documents) | `routes::ecran::EcranEnBoite::du_tableau_de_bord` | `routes/src/ecran.rs` |
+| fenêtre des DPAE du mois | `routes::etapes::EmbauchesDuMois` | `routes/src/etapes.rs` |
+| ce qu'une embauche cochée ajoute aux gestes de la fenêtre des DPAE | `routes::depots::PartDeLaDpae` | `routes/src/depots.rs` |
+| DPAE écrite du mois, pas encore partie en réel | `routes::depots::DpaeDuMois` | `routes/src/depots.rs` |
+| DSN désignée, d'un mois ou d'un signalement | `routes::depots::DsnDesignee` | `routes/src/depots.rs` |
 | ce qu'un refus porte à part, tel que la route le rend et le relit, la seule forme qu'un refus des routes fabrique | `routes::enveloppe::APart` | `routes/src/enveloppe.rs` |
 | fichier ou dossier que le poste a fait ouvrir | `compagnie::poste::OuvertureAuPoste` | `compagnie/src/poste.rs` |
 | PDF qu'aucun programme du poste n'a ouvert | `compagnie::poste::PdfPasOuvert`, `moteur::interface::PdfAMontrer` (en base64, pour la page) | `compagnie/src/poste.rs`, `moteur/src/interface/mod.rs` |
 | geste qui se confirme | `routes::ecran::ConfirmerLeGeste` | `routes/src/ecran.rs` |
 | ce qu'un écran attend | `routes::ecran::AttenteDeLEcran` | `routes/src/ecran.rs` |
-| boîte du dépôt d'une DSN ou d'une DPAE, rendue par `depot-apercu` | `routes::depots::EcranDuDepot` | `routes/src/depots.rs`, `routes/src/apercu_dsn.rs` |
+| fenêtre de la DSN du mois ou d'un signalement, rendue par `depot-apercu` | `routes::depots::EcranDuDepot` | `routes/src/depots.rs`, `routes/src/apercu_dsn.rs` |
 | case où mène un geste, dans la carte d'un contrat | `routes::etapes::CaseDUneCarte` | `routes/src/etapes.rs` |
 | écran de ce qui est dû dans un mois, rendu par `fins-de-contrat` | `routes::imprevus::EcranDesDus` | `routes/src/imprevus.rs` |
 | jour payé pendant un imprévu, à retirer de sa ligne | `routes::imprevus::JourARetirer` | `routes/src/imprevus.rs` |
