@@ -306,7 +306,7 @@ fn salaries_offerts(ctx: &Contexte) -> Vec<crate::ouverture::Choix> {
     fiches
         .into_iter()
         .map(|(k, v)| {
-            let nom = documents::tableaux_export::qui_souple(v);
+            let nom = ctx.nomme(k);
             crate::ouverture::Choix::de(k.as_str(), if v.archivee() { format!("{} — archivé", nom) } else { nom })
         })
         .collect()

@@ -294,7 +294,7 @@ pub(crate) fn dpae_d_une_date_changee(avant: Jour, apres: Jour) -> R<(bool, Stri
 
 /// Le nom d'un salarie tel que la page le montre : « NOM Prenom ».
 fn nom_de(p: &Paie) -> String {
-    documents::tableaux_export::qui_souple(&p.salarie)
+    super::nom_a_l_ecran(&p.salarie, &p.salarie.id)
 }
 
 /// AVANT, APRES, DIFFERENCE : deux paies ecrites d'un contrat (`avant` : la derniere declaree, `None` pour un contrat

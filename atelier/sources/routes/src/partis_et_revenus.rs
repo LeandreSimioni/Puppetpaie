@@ -118,21 +118,13 @@ fn plur(n: usize, un: &'static str, plusieurs: &'static str) -> &'static str {
     if n > 1 { plusieurs } else { un }
 }
 
-/// Le nom d'un salarie que porte `cle` : celui de sa fiche, s'il la dit ; sinon la cle elle-meme.
-pub(crate) fn qui_de_la_cle(ctx: &Contexte, cle: &IdSalarie) -> String {
-    match ctx.salaries.get(cle).map(|s| documents::tableaux_export::qui_souple(s)).filter(|q| !q.is_empty()) {
-        Some(q) => q,
-        None => cle.to_string(),
-    }
-}
-
 /// Le salarie d'une ligne de contrat : le nom que la ligne porte (`detail.nom`, « NOM Prenom », ecrit par
 /// `crate::contrats::contrat_recu` et `releve_signatures`), sinon celui de sa fiche (`detail.salarie` est sa cle),
 /// sinon la cle elle-meme.
 pub(crate) fn qui_du_contrat(ctx: &Contexte, nom: &str, cle: &IdSalarie) -> String {
     match dit(nom) {
         Some(n) => n.to_string(),
-        None => qui_de_la_cle(ctx, cle),
+        None => ctx.nomme(cle),
     }
 }
 
@@ -292,7 +284,7 @@ pub(crate) fn nom_lisible(ctx: &Contexte, nom: &str) -> String {
         return format!("Note des demandes du {}", j);
     }
     if let Some((cle, j)) = reste.strip_suffix(".dsn").and_then(|s| s.rsplit_once('_')).and_then(|(c, t)| Some((IdSalarie::lire(c).ok()?, jour(t)?))) {
-        return format!("Taux de {}, demandé le {}", qui_de_la_cle(ctx, &cle), j);
+        return format!("Taux de {}, demandé le {}", ctx.nomme(&cle), j);
     }
     nom.to_string()
 }

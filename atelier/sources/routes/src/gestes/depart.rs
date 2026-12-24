@@ -639,7 +639,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             let contrat = engagement::numeros::numero_dit(p.engagement.numero.as_ref(), "contrat ", "", "un contrat sans numéro");
             avertissements.push(info(format!(
                 "{} : {} en cours, aucun cachet en {} -- la DSN porte le contrat avec un versement à zéro.",
-                documents::tableaux_export::qui_souple(&p.salarie),
+                crate::nom_a_l_ecran(&p.salarie, &p.salarie.id),
                 contrat,
                 mois.libelle(Graphie::Accentuee)
             )));
@@ -649,7 +649,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             let fin = p.engagement.contrat().fin().ok_or_else(|| socle::echec::refus("fin"))?;
             avertissements.push(info(format!(
                 "{} : {}{}, dernier mois (fin le {}) : {}.",
-                documents::tableaux_export::qui_souple(&p.salarie),
+                crate::nom_a_l_ecran(&p.salarie, &p.salarie.id),
                 p.engagement.nat()?.libelle,
                 engagement::numeros::numero_dit(p.engagement.numero.as_ref(), " (n° ", ")", ""),
                 fin.jj_mm_aaaa(),
@@ -1127,7 +1127,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
                 if ctx.fiche_de(cle)?.nir.is_none() {
                     faits.avertissements.push(format!(
                         "{} : certificat Congés Spectacles émis SANS numéro de sécurité sociale -- Audiens ne pourra pas le rattacher.",
-                        documents::tableaux_export::qui_souple(&paies[i].salarie)
+                        crate::nom_a_l_ecran(&paies[i].salarie, cle)
                     ));
                 }
                 n

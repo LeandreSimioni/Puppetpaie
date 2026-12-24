@@ -31,7 +31,7 @@ use crate::catalogue::Route;
 use crate::ecran::{CeQueLeRangOuvre, RangDeLEcran};
 use crate::etapes::Action;
 use crate::historique::{ChargeDeLEcran, ChargeDeLHistorique, RangDeLHistorique};
-use crate::partis_et_revenus::{nom_lisible, piece_partie, qui_de_la_cle, qui_du_contrat, retour_lu};
+use crate::partis_et_revenus::{nom_lisible, piece_partie, qui_du_contrat, retour_lu};
 
 socle::noms_fermes! {
     /// LA CATEGORIE D'UN FAIT DE L'HISTORIQUE : ce qu'il est pour qui le cherche. Dans l'ordre ou l'ecran les propose d'abord.
@@ -323,7 +323,7 @@ fn depart(ctx: &Contexte, l: &Ligne) -> (CategorieDeFait, Dit) {
             );
             let (etat, mots) = parti_ou_pas(e.accepte, combien(&e.detail.partis), mots);
             let nomme = |n: &str| nom_et_mois(n, l);
-            let qui = e.detail.salaries.iter().map(|s| qui_de_la_cle(ctx, &s.cle)).collect();
+            let qui = e.detail.salaries.iter().map(|s| ctx.nomme(&s.cle)).collect();
             (C::Bulletins, Dit::de(&nomme(un), &nomme(plusieurs), genre, etat, mots).pour(qui))
         }
         Ligne::ContratSignature(e) => {
@@ -334,7 +334,7 @@ fn depart(ctx: &Contexte, l: &Ligne) -> (CategorieDeFait, Dit) {
             };
             let (etat, mots) = parti_ou_pas(e.accepte, combien(&e.detail.partis), mots);
             let avenants = e.detail.contrats.iter().filter(|c| c.piece() != PieceDuContrat::Contrat).count();
-            let qui = e.detail.contrats.iter().map(|c| qui_de_la_cle(ctx, &c.salarie)).collect();
+            let qui = e.detail.contrats.iter().map(|c| ctx.nomme(&c.salarie)).collect();
             (C::Contrats, papiers_du_contrat(avenants, e.detail.contrats.len(), etat, mots).pour(qui))
         }
         Ligne::ContratContresigne(e) => {
@@ -348,7 +348,7 @@ fn depart(ctx: &Contexte, l: &Ligne) -> (CategorieDeFait, Dit) {
         }
         Ligne::DossierSalarie(e) => {
             let (etat, mots) = parti_ou_pas(e.accepte, combien(&e.detail.partis), Mots::Accorde("envoyé", ""));
-            let mut qui: Vec<String> = e.detail.salaries.iter().map(|s| qui_de_la_cle(ctx, &s.cle)).collect();
+            let mut qui: Vec<String> = e.detail.salaries.iter().map(|s| ctx.nomme(&s.cle)).collect();
             qui.dedup();
             if e.detail.des_papiers_en_copie() {
                 let (etat, mots) = parti_ou_pas(e.accepte, combien(&e.detail.partis), Mots::Accorde("renvoyé", "en copie"));
@@ -461,7 +461,7 @@ fn faits(ctx: &Contexte, lignes: &[Ligne]) -> Vec<Fait> {
                         false => (EtatDEcran::Fait, Mots::Accorde("rempli", "")),
                     };
                     let qui = match &r.salarie {
-                        Some(cle) => vec![qui_de_la_cle(ctx, cle)],
+                        Some(cle) => vec![ctx.nomme(cle)],
                         None => e.detail.prenom.iter().cloned().collect(),
                     };
                     noter(r.quand.into(), CategorieDeFait::Contrats, fiche_d_un_salarie(etat, mots).pour(qui), Some(j));
@@ -625,8 +625,8 @@ fn papiers_de(ctx: &Contexte, l: &Ligne, retour: Option<usize>) -> Vec<Papier> {
     match (l, retour) {
         (Ligne::ContratSignature(e), Some(j)) => e.retours.get(j).and_then(|r| r.fichier_signe.as_ref().map(|f| papier(qui_du_contrat(ctx, &r.nom, &r.salarie), l.mois(), f))).into_iter().collect(),
         (_, Some(_)) => Vec::new(),
-        (Ligne::Documents(e), None) => e.detail.salaries.iter().flat_map(|s| s.pieces.iter().map(|p| papier(qui_de_la_cle(ctx, &s.cle), l.mois(), p))).collect(),
-        (Ligne::ContratSignature(e), None) => e.detail.contrats.iter().map(|c| papier(qui_de_la_cle(ctx, &c.salarie), Some(c.mois), &c.fichier)).collect(),
+        (Ligne::Documents(e), None) => e.detail.salaries.iter().flat_map(|s| s.pieces.iter().map(|p| papier(ctx.nomme(&s.cle), l.mois(), p))).collect(),
+        (Ligne::ContratSignature(e), None) => e.detail.contrats.iter().map(|c| papier(ctx.nomme(&c.salarie), Some(c.mois), &c.fichier)).collect(),
         (Ligne::ContratContresigne(e), None) => {
             let qui = || qui_du_contrat(ctx, &e.detail.nom, &e.detail.salarie);
             match e.detail.fichiers.is_empty() {
@@ -635,7 +635,7 @@ fn papiers_de(ctx: &Contexte, l: &Ligne, retour: Option<usize>) -> Vec<Papier> {
             }
         }
         (Ligne::Dsn(_) | Ligne::Dpae(_), None) => l.fichier().map(|f| papier(String::new(), l.mois(), f)).into_iter().collect(),
-        (Ligne::DossierSalarie(e), None) if e.detail.des_papiers_en_copie() => e.detail.salaries.iter().filter_map(|s| s.piece.as_ref().map(|p| papier(qui_de_la_cle(ctx, &s.cle), s.mois, p))).collect(),
+        (Ligne::DossierSalarie(e), None) if e.detail.des_papiers_en_copie() => e.detail.salaries.iter().filter_map(|s| s.piece.as_ref().map(|p| papier(ctx.nomme(&s.cle), s.mois, p))).collect(),
         (Ligne::RegularisationCasc(_) | Ligne::DossierSalarie(_) | Ligne::FicheDemande(_), None) => Vec::new(),
     }
 }

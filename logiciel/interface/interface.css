@@ -167,7 +167,7 @@ body {
 .e-cases.fiche-cases > .case > .case-libelle, .e-cases.fiche-cases > .case > [data-case], .e-cases.fiche-cases > .case:not(:has(input, select, textarea, [contenteditable])) > .case-dits { grid-row: 1; }
 .e-cases.fiche-cases > .case > :is(input[type=checkbox], button) { justify-self: start; }
 .e-cases.fiche-cases > .case > .case-libelle { grid-column: 1; padding-left: 0; font-size: var(--t-texte); color: var(--texte); }
-.e-cases.fiche-cases > .case:has(> .case-parties > .partie + .partie, > .case-rangees), [data-de-fiche] > .case:has(> .case-parties) { align-items: start; }
+.e-cases.fiche-cases > .case:has(> .case-parties > .partie + .partie, > .case-rangees, > [data-liste="coches"]), [data-de-fiche] > .case:has(> .case-parties) { align-items: start; }
 /* Deux cases par ligne ; celle qui reste seule sur la sienne la prend toute (un courriel se lit entier). */
 .e-cases.fiche-cases > .case > .case-parties { gap: var(--pas) calc(1.5 * var(--pas)); align-items: stretch; }
 .e-cases.fiche-cases > .case > .case-parties > .partie { flex: 1 1 calc(50% - 1.5 * var(--pas)); min-width: min(12rem, 100%); }
