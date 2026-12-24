@@ -65,7 +65,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Relever la boîte liée, puis montrer les contrats du mois et leur signature.",
         charge: &ChargeApercuSignature::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "un écran qui s'ouvre en boîte : titre (et le mois), fermer, mois ; encarts (la signature d'un clic, ou pourquoi rien ne part et où poser la signature de l'employeur ; une compagnie fictive ; ce qui empêche de lire les contrats et les incidents du relevé ; un avenant parti qui n'est plus à signer ; comment la liste se lit ; rien à faire partir) ; rangs, un par contrat du mois qui se fait signer ici (titre : son nom et sa période ; pastille : où en est son papier, à faire signer, à refaire signer, envoyé ou imprimé et son jour, signé et son jour, ou la question d'un papier imprimé, « pas de courriel : à imprimer » quand il manque ; gestes : voir le papier tel qu'il partirait, papier-apercu ; actions : ouvrir le papier parti ou signé, piece-partie, et ses autres versions, versions-du-contrat ; coche : sa case, quand il a une part dans un bouton du bas ou pose sa question, cle, cochee d'avance quand il est à envoyer, part (ce qu'il ajoute, coché, à chaque bouton du bas, case par case : contrats, avenants, renvois, recus, retires), question (un papier imprimé qui se refait : titre, texte, question, et ses réponses, chacune son libellé, puis l'étape qu'elle fait d'abord, ou la part qu'elle ajoute)) ; gestes (les boutons du bas, chacun sur les contrats cochés, chacune de ses cases remplie de leur part : noter signé et noter non signé par contrat-recu, imprimer par contrats-imprimer, envoyer / réenvoyer à la signature par demander-signature, quand la boîte et la signature de l'employeur sont posées, principal, demande du mot de passe ; chacun route, charge, libellé, rang, cases, valeurs) ; releve (la boîte liée : le relevé fait à l'ouverture, attendues, recues, incidents, resume ; les signatures arrivées sont dans l'état des contrats, leur phrase en tête des phrases)",
+        rend: "un écran qui s'ouvre en boîte : titre (et le mois), fermer, mois ; encarts (la signature d'un clic, ou pourquoi rien ne part et où poser la signature de l'employeur ; une compagnie fictive ; ce qui empêche de lire les contrats et les incidents du relevé ; un avenant parti qui n'est plus à signer ; comment la liste se lit ; rien à faire partir) ; rangs, un par contrat du mois qui se fait signer ici (titre : son nom et sa période ; pastille : pourquoi ses papiers ne se comparent pas ; papiers, un par ligne, le contrat puis chaque avenant : dit, son nom ; ouvre, qui l'ouvre, papier-apercu tel qu'il partirait ou piece-partie ; etat, où en est sa signature (code : a_faire, a_demander, attend, signe, plus_a_signer ; et son jour) ; pastille, le même en mots ; change, ce qu'un clic sur elle fait, contrat-recu : noté signé, ou la note retirée ; coche : sa case, quand il a une part dans un bouton du bas, cle, cochee d'avance quand il est à envoyer, part (ce qu'il ajoute, coché, à chaque bouton du bas, case par case : contrats, avenants, renvois), question (un papier imprimé qui se refait : titre, texte, question, et ses réponses, chacune son libellé, puis l'étape qu'elle fait d'abord, ou la part qu'elle ajoute)) ; gestes (les boutons du bas, chacun sur les papiers cochés, chacune de ses cases remplie de leur part : imprimer par contrats-imprimer, envoyer / réenvoyer à la signature par demander-signature, qui refuse en disant où poser la boîte courriel ou la signature de l'employeur quand elle manque, et demande sinon le mot de passe ; chacun route, charge, libellé, rang, cases, valeurs)",
         refus: &[MANQUE, ILLISIBLE, CASE_EXIGEE],
         acte: Acte::Ecrit,
         phrase: 0,
@@ -544,34 +544,28 @@ fn attend_dit(avenant: Option<NumeroDAvenant>) -> String {
 }
 
 /// Un bouton du bas de la boite qui fait partir les contrats coches : imprimer, ou envoyer a la signature. Ses cases sont
-/// remplies de la part de chaque contrat coche (`ecran::CocheDuRang`) ; elles montrent d'abord ce qui est coche a
+/// remplies de la part de chaque papier coche (`ecran::CocheDuPapier`) ; elles montrent d'abord ce qui est coche a
 /// l'ouverture.
 pub(crate) type GesteDesContrats = crate::imprevus::GesteDeRoute<ChargeSignature, PartDuContrat, crate::SansCharge>;
 
-/// Un bouton du bas qui note les papiers coches : revenus signes, ou pas signes (la note retiree).
-pub(crate) type GesteDesRecus = crate::imprevus::GesteDeRoute<ChargeRecu, PartDuContrat, crate::SansCharge>;
-
-/// LA CHARGE D'UN GESTE DE LA BOITE DES CONTRATS : faire partir (imprimer, envoyer), noter, ou voir le papier tel qu'il
-/// partirait.
+/// LA CHARGE D'UN GESTE DE LA BOITE DES CONTRATS : faire partir (imprimer, envoyer), ou voir le papier tel qu'il partirait.
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum ChargeDeLaBoite {
     Contrats(ChargeSignature),
-    Recus(ChargeRecu),
     Papier(ChargePapier),
 }
 
 /// Un geste de la boite des contrats : un bouton du bas, ou celui d'un contrat qui montre son papier.
 type GesteDeLaBoite = crate::imprevus::GesteDeRoute<ChargeDeLaBoite, PartDuContrat, crate::SansCharge>;
 
-/// L'ECRAN DE LA BOITE DES CONTRATS : un rang par contrat, qui se coche, et les boutons du bas, qui prennent les coches.
+/// L'ECRAN DE LA BOITE DES CONTRATS : un rang par contrat, dont chaque papier se coche, et les boutons du bas, qui prennent les coches.
 type EcranDeLaBoite = crate::ecran::EcranRendu<ChargeDeLaBoite, droit::fiche::CaseDeFiche, PartDuContrat, crate::SansCharge>;
 type RangDeLaSignature = crate::ecran::RangDeLEcran<ChargeDeLaBoite, PartDuContrat, crate::SansCharge>;
 
-/// CE QU'UN CONTRAT COCHE AJOUTE A LA CHARGE DE CHAQUE BOUTON DU BAS, case par case (le nom de la case est celui de la
-/// charge) : `contrats` et `avenants` (imprimer, envoyer), `renvois` (envoyer : son exemplaire signe), `recus` (noter
-/// signe), `retires` (noter non signe), `non_signes` (la reponse « Non » a la question d'un papier imprime qui se
-/// refait). Une case vide ne s'ecrit pas.
+/// CE QU'UN PAPIER COCHE AJOUTE A LA CHARGE DE CHAQUE BOUTON DU BAS, case par case (le nom de la case est celui de la
+/// charge) : `contrats` et `avenants` (imprimer, envoyer), `renvois` (envoyer : son exemplaire signe),
+/// `non_signes` (la reponse « Non » a la question d'un papier imprime qui se refait). Une case vide ne s'ecrit pas.
 #[derive(Debug, Clone, Default, Serialize)]
 pub(crate) struct PartDuContrat {
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -581,24 +575,14 @@ pub(crate) struct PartDuContrat {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     renvois: Vec<IdSalarie>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    recus: Vec<PapierVise>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    retires: Vec<PapierVise>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
     non_signes: Vec<ContratVise>,
 }
 
 impl PartDuContrat {
-    fn est_vide(&self) -> bool {
-        self.contrats.is_empty() && self.avenants.is_empty() && self.renvois.is_empty() && self.recus.is_empty() && self.retires.is_empty() && self.non_signes.is_empty()
-    }
-
     fn ajouter(&mut self, autre: &PartDuContrat) {
         self.contrats.extend(autre.contrats.iter().cloned());
         self.avenants.extend(autre.avenants.iter().cloned());
         self.renvois.extend(autre.renvois.iter().cloned());
-        self.recus.extend(autre.recus.iter().cloned());
-        self.retires.extend(autre.retires.iter().cloned());
         self.non_signes.extend(autre.non_signes.iter().cloned());
     }
 }
@@ -658,50 +642,48 @@ fn question_du_papier(nom: &str, mois: Mois, avenant: Option<NumeroDAvenant>, le
     }
 }
 
-/// LA PASTILLE D'UN CONTRAT, dans les mots de la compagnie : ce qui est a faire signer, ce qui attend sa signature, ce
-/// qui est signe ; le pourquoi est dans la frise. `a_demander` : le papier imprime qui se refait (son avenant, son jour) ;
-/// `echeances` : ses dates, au jour `aujourdhui` ; passees, il est en retard ; `suivant` : le numero de l'avenant a faire ; `sans_courriel` : a envoyer, la boite posee, sans courriel du salarie.
-fn pastille_du_contrat(
-    etat: &crate::etapes::Signature,
-    papiers: Option<&engagement::etats::EtatDesPapiers>,
-    a_demander: Option<(Option<NumeroDAvenant>, Jour)>,
-    suivant: Option<NumeroDAvenant>,
-    sans_courriel: bool,
-    a_envoyer: bool,
-    echeances: &crate::etapes::Echeances,
-    aujourdhui: Jour,
-) -> Option<Pastille> {
-    use socle::ecran::EtatDEcran;
-    use crate::etapes::EtatCase;
-    let remise = EtatCase::au_jour(Some(&echeances.contrat), aujourdhui).a_l_ecran();
-    let a_refaire = EtatCase::au_jour(echeances.du_papier_a_refaire(etat.contrat_a_refaire), aujourdhui).a_l_ecran();
-    let (ton, mots) = if let Some(pourquoi) = &etat.inconnu {
-        (EtatDEcran::Refuse, pourquoi.clone())
-    } else if let Some((avenant, le)) = a_demander {
-        (a_refaire, format!("{} imprimé le {} : signé ou pas ?", sans_article(avenant), le.jj_mm()))
-    } else if etat.caduc && etat.contrat_a_refaire {
-        (a_refaire, "contrat à refaire signer".to_string())
-    } else if etat.caduc {
-        match etat.attend.as_ref().and_then(|a| a.avenant) {
-            Some(n) => (a_refaire, format!("{} à refaire signer", avenant_dit(Some(n)))),
-            // Sans papier lu, l'avenant n'a pas encore son numero : la pastille ne l'invente pas.
-            None => (a_refaire, match suivant {
-                Some(n) => format!("{} à faire signer", avenant_dit(Some(n))),
-                None => "avenant à faire signer".to_string(),
-            }),
+/// CE QU'IL EN EST D'UN PAPIER A SIGNER, sur sa ligne de la boite des contrats : la route le rend (`code`, et son jour), et
+/// sa pastille en vient ; qui lit la reponse n'a aucun mot a dechiffrer.
+///
+/// État d'un papier à signer : à faire signer, à refaire signer, imprimé et à demander, en attente, signé et son jour, plus
+/// à signer (`signature-apercu`, `etat` de chaque papier) ; un clic sur sa pastille le note signé, ou retire la note.
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "code", rename_all = "snake_case")]
+pub(crate) enum EtatDuPapier {
+    /// Il est a faire signer, jamais parti ou a refaire (`refait`), `du` : son echeance, passee ou non.
+    AFaire {
+        refait: bool,
+        #[serde(skip)]
+        du: socle::ecran::EtatDEcran,
+        sans_courriel: bool,
+    },
+    /// Imprime ce jour-la, il attend, et l'engagement a change depuis.
+    ADemander {
+        le: Jour,
+        #[serde(skip)]
+        du: socle::ecran::EtatDEcran,
+    },
+    Attend,
+    Signe { le: Jour },
+    /// Parti, pas signe, et plus attendu.
+    PlusASigner,
+}
+
+impl EtatDuPapier {
+    /// Sa pastille : le nom du papier est a cote, elle ne le redit pas.
+    fn pastille(&self) -> Pastille {
+        use socle::ecran::EtatDEcran;
+        match self {
+            EtatDuPapier::AFaire { refait, du, sans_courriel } => {
+                let mots = if *refait { "à refaire signer" } else { "à faire signer" };
+                Pastille::de(*du, &if *sans_courriel { format!("{} · pas de courriel : à imprimer", mots) } else { mots.to_string() })
+            }
+            EtatDuPapier::ADemander { le, du } => Pastille::de(*du, &format!("imprimé le {} : signé ou pas ?", le.jj_mm())),
+            EtatDuPapier::Attend => Pastille::de(EtatDEcran::EnAttente, "pas encore signé"),
+            EtatDuPapier::Signe { le } => Pastille::de(EtatDEcran::Fait, &format!("signé le {}", le.jj_mm())),
+            EtatDuPapier::PlusASigner => Pastille::de(EtatDEcran::Information, "plus à signer"),
         }
-    } else if let Some(a) = etat.attend.as_ref() {
-        let remis = if a.par_courriel { "envoyé" } else { "imprimé" };
-        (EtatDEcran::EnAttente, format!("{} {} le {}, pas encore signé", sans_article(a.avenant), remis, a.le.jour().jj_mm()))
-    } else if let Some((avenant, le)) = papiers.and_then(|e| e.signe.as_ref()).and_then(|s| s.signe.map(|le| (s.avenant, le))) {
-        (EtatDEcran::Fait, format!("{} signé le {}", sans_article(avenant), le.jour_de_paris().jj_mm()))
-    } else if a_envoyer {
-        (remise, "contrat à faire signer".to_string())
-    } else {
-        return None;
-    };
-    let mots = if sans_courriel { format!("{} · pas de courriel : à imprimer", mots) } else { mots };
-    Some(Pastille::de(ton, &mots))
+    }
 }
 
 /// « contrat », « avenant n° 2 ».
@@ -722,7 +704,7 @@ fn fichier_du_papier(lignes: &[journal::Ligne], p: &engagement::departs::Papier,
         None => journal::PieceDuContrat::Contrat,
     };
     let x = e.detail.contrats.iter().find(|x| x.salarie == *salarie && x.numero.as_ref() == numero && x.piece() == piece)?;
-    let contresigne = p.signe.and_then(|_| e.retours.iter().rev().find(|d| d.salarie == *salarie && d.numero.as_ref() == numero && d.avenant == p.avenant && d.recu)).and_then(|d| d.fichier_signe.clone());
+    let contresigne = retour_signe(lignes, p, salarie, numero).and_then(|d| d.fichier_signe.clone());
     // Signe, l'exemplaire contresigne quand il s'est ecrit ; sinon le papier parti.
     Some((x.mois, match contresigne {
         Some(f) => f,
@@ -730,6 +712,11 @@ fn fichier_du_papier(lignes: &[journal::Ligne], p: &engagement::departs::Papier,
     }))
 }
 
+/// COMMENT CE PAPIER EST REVENU SIGNE : le dernier retour de sa ligne du journal qui le dit ; aucun, il n'est pas signe.
+fn retour_signe<'a>(lignes: &'a [journal::Ligne], p: &engagement::departs::Papier, salarie: &IdSalarie, numero: Option<&NumeroContrat>) -> Option<&'a journal::RetourContrat> {
+    p.signe?;
+    lignes.get(p.ligne)?.signature()?.retours.iter().rev().find(|d| d.salarie == *salarie && d.numero.as_ref() == numero && d.avenant == p.avenant && d.recu)
+}
 
 /// Pourquoi rien ne part se faire signer, et ou poser ce qui manque : la signature de l'employeur.
 const SANS_SIGNATURE: &str = concat!("Pour envoyer un contrat à signer, posez la signature de l'employeur dans ", droit::page!(Identite), ".");
@@ -753,9 +740,8 @@ fn encart_sans_signature() -> Encart {
 ///
 /// Contrats du mois dans la boîte des contrats : `signature-apercu`) : chacun le papier que sa pastille nomme et le
 /// geste qui l'ouvre, `papier-apercu` ou `piece-partie` ; ce qu'il ajoute, coché, à chaque bouton du bas, case par case
-/// (contrats, avenants, renvois, papiers à noter signés ou pas signés) ; un bouton du bas, qui fait partir (imprimer,
-/// envoyer / réenvoyer à la signature) ou qui note (signé, non signé ; `PartDuContrat` ; `GesteDesContrats` ;
-/// `GesteDesRecus`.
+/// (contrats, avenants, renvois ; `PartDuContrat`) ; un bouton du bas, qui fait partir (imprimer, envoyer / réenvoyer à
+/// la signature ; `GesteDesContrats`).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct ContratASigner {
     pub(crate) salarie: droit::contexte::IdSalarie,
@@ -799,11 +785,11 @@ pub(crate) struct ContratASigner {
 /// CE QUE REND `signature-apercu` : un ecran qui s'ouvre en boite (`catalogue::Ecran::Boite`), son titre et le mot qui la
 /// referme ; ses encarts (la signature d'un clic, ou pourquoi rien ne part sans la signature de l'employeur ; une
 /// compagnie fictive ; ce qui empeche de lire les contrats ; un avenant parti qui n'attend plus ; comment la liste se
-/// lit ; rien a faire partir) ; un rang par contrat du mois qui se fait signer ici, sa pastille (ou en est son papier),
-/// ses gestes (voir le papier tel qu'il partirait ; ouvrir celui qui est parti ; ses autres versions), et sa case, cochee
+/// lit ; rien a faire partir) ; un rang par contrat du mois qui se fait signer ici, ses papiers un par ligne (le contrat,
+/// chaque avenant) : son nom, qui l'ouvre ; sa pastille (ou en est sa signature), qu'un clic change ; sa case, cochee
 /// d'avance quand il est a envoyer, avec sa part dans les boutons du bas et la question d'un papier imprime qui se refait ;
-/// puis les boutons du bas, chacun sur les contrats coches : noter signe, noter non signe, imprimer, et envoyer a la
-/// signature quand la boite et la signature de l'employeur sont posees (alors le principal, par son rang).
+/// puis les boutons du bas, chacun sur les papiers coches : imprimer, et envoyer a la signature (le principal, la boite et
+/// la signature de l'employeur posees ; sinon il dit, au clic, ce qui manque et ou le poser).
 #[derive(Debug, Serialize)]
 pub(crate) struct ApercuSignature {
     phrase: Phrase,
@@ -813,11 +799,6 @@ pub(crate) struct ApercuSignature {
     /// TOUS LES CONTRATS DU MOIS qui se font signer ici : ce que les gestes et l'horloge en lisent.
     #[serde(skip)]
     pub(crate) contrats: Vec<ContratASigner>,
-    phrases: Vec<String>,
-    /// Le releve de la boite fait a l'ouverture de la route (`boite_ouverte`) : ce qu'il a trouve et ses incidents ; aucun
-    /// sans boite liee, ni quand le moteur lit l'etat des contrats pour lui-meme (l'horloge, un geste).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    releve: Option<envois::releve_signatures::ReleveDite>,
 }
 
 /// La note d'un papier : sa phrase, et quand il est revenu signe (rien quand la note est retiree).
@@ -1508,6 +1489,10 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     if !signature_posee(ctx)? {
         return Err(refus(format!("{} Rien n'est parti.", SANS_SIGNATURE)));
     }
+    // Sans boite courriel, ce qui l'ouvre dit ou la poser, avant tout mot de passe.
+    if !crate::ouverture::boite_liee(ctx)? {
+        ouvrir()?;
+    }
     c.aucun_coche()?;
     let mut etats_des_contrats = signature_apercu(ctx, compagnie, c.mois, None)?.contrats;
     let demande_du_mot_de_passe = c.demande(ctx)?;
@@ -1766,10 +1751,9 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     let signee = signature_posee(ctx)?;
     let mut contrats = Vec::new();
     let mut plus_a_signer: Vec<String> = Vec::new();
-    // Ce que l'ecran montre de chaque contrat (son rang), chaque contrat en une phrase, et ce qu'ont tous les contrats
+    // Ce que l'ecran montre de chaque contrat (son rang), et ce qu'ont tous les contrats
     // (`tout`) et les contrats coches d'avance (`coches`) a donner aux boutons du bas.
     let mut rangs: Vec<RangDeLaSignature> = Vec::new();
-    let mut phrases: Vec<String> = Vec::new();
     let (mut tout, mut coches) = (PartDuContrat::default(), PartDuContrat::default());
     for p in &paies {
         // SEUL UN CONTRAT ECRIT SE FAIT SIGNER ICI (`engagement::contrat_a_signer`) ; un contrat signe hors du logiciel
@@ -1841,91 +1825,90 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         let a_demander = attend.as_ref().filter(|_| etat.a_demander && a_envoyer).map(|a| (a.avenant, a.le.jour()));
         let suivant = papier.map(|e| e.avenant_suivant);
         let question = a_demander.map(|(avenant, le)| question_du_papier(&nom, mois, avenant, le, vise.clone(), papier.and_then(|e| e.signe.as_ref()).and_then(|s| s.avenant)));
-        // SA PASTILLE : ou en est le papier, dans les mots de la compagnie ; le pourquoi est dans la frise.
         let destinataire = p.salarie.email.dite().cloned();
-        let sans_courriel = boite_liee && a_envoyer && destinataire.is_none();
-        let pastille = pastille_du_contrat(&etat, papier, a_demander, suivant, sans_courriel, a_envoyer, &crate::etapes::Echeances::de(ctx, p, papier)?, ctx.aujourdhui);
-        // LE PAPIER QUE LA PASTILLE NOMME, et qu'un clic ouvre : ce qui partirait, tel qu'il partirait (`papier-apercu`) ;
-        // le papier parti qui attend, ou pose sa question ; le dernier papier signe, son exemplaire contresigne s'il
-        // s'est ecrit (`piece-partie`).
-        let parti_ou_signe = if a_demander.is_some() {
-            attend.as_ref()
-        } else if caduc || (a_envoyer && parti.is_none()) {
-            None
-        } else {
-            attend.as_ref().or(papier.and_then(|e| e.signe.as_ref())).or(papier.and_then(|e| e.dernier.as_ref()))
+        let echeances = crate::etapes::Echeances::de(ctx, p, papier)?;
+        let du = crate::etapes::EtatCase::au_jour(if caduc { echeances.du_papier_a_refaire(etat.contrat_a_refaire) } else { Some(&echeances.contrat) }, ctx.aujourdhui).a_l_ecran();
+        // SA PART, papier par papier. Ce qui est a envoyer, et ce qui attend sa signature (il se reimprime tel quel, ou part
+        // par courriel : un rappel s'il y est deja parti) ; le contrat signe par courriel : son exemplaire signe, renvoye au
+        // salarie.
+        let part_du_depart = depart.as_ref().map(|d| PartDuContrat { contrats: d.contrats.iter().flatten().cloned().collect(), avenants: d.avenants().to_vec(), ..PartDuContrat::default() });
+        let nom_du_papier = |avenant: Option<NumeroDAvenant>| socle::texte::majuscule(&sans_article(avenant));
+        // CE QUI RESTE A FAIRE PARTIR, par son nom. Sans papier lu, l'avenant n'a pas encore son numero : rien ne l'invente.
+        let a_faire = a_envoyer.then(|| if en_avenant { suivant.map_or_else(|| "Avenant".to_string(), |n| nom_du_papier(Some(n))) } else { nom_du_papier(None) });
+        let coche_du = |dit: &str, cochee: bool, part: PartDuContrat, question: Option<QuestionDuPapier>| {
+            let cle = [p.salarie.id.to_string(), debut.iso()].into_iter().chain(numero.iter().map(|n| n.to_string())).chain([dit.to_string()]).collect::<Vec<_>>().join(" ");
+            crate::ecran::CocheDuPapier { cle, cochee: cochee && seulement.is_none_or(|l| l.contains(&p.salarie.id)), part, question }
         };
-        let mut actions: Vec<crate::etapes::Action> = Vec::new();
-        let mut gestes_du_rang: Vec<GesteDeLaBoite> = Vec::new();
-        let voir = match (parti_ou_signe, &depart) {
-            (Some(x), _) => fichier_du_papier(&lu.lignes, x, &p.salarie.id, numero.as_ref())
-                .map(|(mois, fichier)| crate::etapes::action(Route::PiecePartie, crate::documents::ChargePiecePartie { mois, fichier }, None, "Ouvrir".into())),
-            (None, Some(d)) => Some(crate::etapes::action(Route::PapierApercu, papier_du_depart(d), None, "Ouvrir".into())),
-            (None, None) => None,
+        // SES PAPIERS PARTIS, chacun tel qu'il est parti en dernier : le contrat, puis ses avenants. Un contrat signe le
+        // reste, meme renvoye ensuite.
+        let partis: &[engagement::departs::Papier] = match numero.as_ref() {
+            Some(n) => departs.papiers(&p.salarie.id, n),
+            None => &[],
         };
-        // Sans pastille pour le nommer, il s'ouvre par son bouton.
-        let pastille_ouvre = match pastille {
-            Some(_) => voir,
-            None => {
-                actions.extend(voir);
-                None
-            }
-        };
-        // LA QUESTION DE SA LIGNE (« signé ou pas ? ») y a sa reponse : revenu signe, il se note ici ; non, il se refait.
-        if let Some((avenant, _)) = a_demander {
-            let recu = ChargeRecu { mois, recus: Some(vec![papier_vise(avenant)]), retires: None };
-            gestes_du_rang.push(GesteDesRecus::avec_cases(Route::ContratRecu, recu, NOTER_SIGNE, Vec::new(), PartDuContrat::default(), crate::SansCharge {}).parmi(ChargeDeLaBoite::Recus, |v| v, |x| x));
+        let mut derniers: std::collections::BTreeMap<Option<NumeroDAvenant>, &engagement::departs::Papier> = partis.iter().map(|x| (x.avenant, x)).collect();
+        if let Some(x) = papier.and_then(|e| e.contrat_signe.as_ref()) {
+            derniers.insert(None, x);
         }
-        // SES VERSIONS, des qu'un papier en est parti.
-        actions.extend(numero.clone().filter(|_| papier.is_some_and(|e| e.dernier.is_some() || e.signe.is_some())).map(|n| {
-            crate::etapes::action(Route::VersionsDuContrat, ChargeVersions { mois, salarie: p.salarie.id.clone(), debut, numero: n }, None, "Autres versions".into())
-        }));
-        // SA PART, bouton par bouton. Imprimer et envoyer : ce qui est a envoyer, et ce qui attend sa signature (il se
-        // reimprime tel quel, ou part par courriel : un rappel s'il y est deja parti). Envoyer, le contrat signe et a
-        // jour : son exemplaire signe renvoye au salarie (la boite posee, son courriel dit). Noter signe : le papier qui
-        // attend ; noter non signe : le dernier papier signe, quand rien n'attend.
-        let signe_a_jour = recu && !caduc && attend.is_none();
-        let mut part = PartDuContrat::default();
-        match (&depart, attend.as_ref().filter(|_| !caduc && etat.inconnu.is_none())) {
-            (Some(d), _) => {
-                part.contrats.extend(d.contrats.iter().flatten().cloned());
-                part.avenants.extend(d.avenants().iter().cloned());
+        let mut lignes: Vec<crate::ecran::PapierDuRang<PartDuContrat>> = Vec::new();
+        for (avenant, x) in &derniers {
+            let dit = nom_du_papier(*avenant);
+            let attendu = attend.as_ref().is_some_and(|a| a.avenant == *avenant);
+            // Le papier qui se refait a la ligne de celui qui part ; imprime, il pose sa question sur la sienne.
+            if a_faire.as_ref() == Some(&dit) && a_demander.is_none() {
+                continue;
             }
-            (None, Some(a)) if a.avenant.is_some() => part.avenants.push(AvenantVoulu { salarie: p.salarie.id.clone(), debut, numero: numero.clone(), mois: Some(mois), effet: None }),
-            (None, Some(_)) => part.contrats.push(vise.clone()),
-            (None, None) => {}
-        }
-        if signe_a_jour && boite_liee && destinataire.is_some() {
-            part.renvois.push(p.salarie.id.clone());
-        }
-        // Un contrat a envoyer, coche pour partir, ne porte rien aux boutons qui notent : un clic sur eux n'ecrit que ce
-        // que la compagnie y a coche pour noter. Ses papiers deja partis se notent dans la frise.
-        if !a_envoyer {
-            if let Some(a) = attend.as_ref() {
-                part.recus.push(papier_vise(a.avenant));
-            }
-            if let Some(s) = papier.and_then(|e| e.signe.as_ref()).filter(|s| s.signe.is_some() && attend.is_none()) {
-                part.retires.push(papier_vise(s.avenant));
-            }
-        }
-        // SON RANG : son nom et sa periode, sa pastille, ses gestes ; sa case quand il a une part dans un bouton du bas ou
-        // pose sa question, cochee d'avance quand il est a envoyer, de ceux des salaries choisis s'il en est.
-        if let Some(x) = pastille.as_ref() {
-            phrases.push(format!("{} ({}) : {}", nom, contrat_dit(numero.as_ref()), x.mots));
-        }
-        tout.ajouter(&part);
-        let coche = (!part.est_vide() || question.is_some()).then(|| {
-            let cochee = a_envoyer && seulement.is_none_or(|l| l.contains(&p.salarie.id));
-            if cochee {
-                coches.ajouter(&part);
-            }
-            let cle = match numero.as_ref() {
-                Some(n) => format!("{} {} {}", p.salarie.id, debut.iso(), n),
-                None => format!("{} {}", p.salarie.id, debut.iso()),
+            let retour = retour_signe(&lu.lignes, x, &p.salarie.id, numero.as_ref());
+            let (dans, change, coche) = if let Some((_, le)) = a_demander.filter(|_| attendu) {
+                (EtatDuPapier::ADemander { le, du }, Some(true), part_du_depart.clone().map(|part| coche_du(&dit, true, part, question.clone())))
+            } else if let Some(le) = x.signe {
+                let part = PartDuContrat { renvois: vec![p.salarie.id.clone()], ..PartDuContrat::default() };
+                let renvoi = avenant.is_none() && boite_liee && destinataire.is_some() && retour.is_some_and(|r| r.fichier_signe.is_some());
+                // Ce qu'une reponse « Je signe » prouve ne se retire pas d'un clic.
+                let a_la_main = retour.is_none_or(|r| r.origine.is_none());
+                (EtatDuPapier::Signe { le: le.jour_de_paris() }, a_la_main.then_some(false), renvoi.then(|| coche_du(&dit, false, part, None)))
+            } else if attendu {
+                let part = match avenant {
+                    Some(_) => PartDuContrat { avenants: vec![AvenantVoulu { salarie: p.salarie.id.clone(), debut, numero: numero.clone(), mois: Some(mois), effet: None }], ..PartDuContrat::default() },
+                    None => PartDuContrat { contrats: vec![vise.clone()], ..PartDuContrat::default() },
+                };
+                (EtatDuPapier::Attend, Some(true), (!caduc && etat.inconnu.is_none()).then(|| coche_du(&dit, false, part, None)))
+            } else {
+                (EtatDuPapier::PlusASigner, None, None)
             };
-            crate::ecran::CocheDuRang { cle, cochee, part, question }
-        });
-        rangs.push(RangDeLaSignature { pastille: pastille.clone(), pastille_ouvre, gestes: gestes_du_rang, actions, coche, ..RangDeLaSignature::dit(format!("{} — {}", nom, periode_dite(&contrat)), Vec::new()) });
+            lignes.push(crate::ecran::PapierDuRang {
+                ouvre: fichier_du_papier(&lu.lignes, x, &p.salarie.id, numero.as_ref())
+                    .map(|(mois, fichier)| crate::etapes::action(Route::PiecePartie, crate::documents::ChargePiecePartie { mois, fichier }, None, "Ouvrir".into())),
+                pastille: Some(dans.pastille()),
+                etat: Some(dans),
+                change: change.map(|recu| crate::etapes::action(Route::ContratRecu, ChargeRecu::un(mois, papier_vise(*avenant), recu), None, if recu { NOTER_SIGNE } else { NOTER_NON_SIGNE }.texte().to_string())),
+                coche,
+                dit,
+            });
+        }
+        // CELUI QUI RESTE A FAIRE PARTIR, tel qu'il partirait (`papier-apercu`) ; imprime et a refaire, il a deja sa ligne.
+        if let (Some(dit), Some(d), Some(part), None) = (a_faire, &depart, part_du_depart, a_demander) {
+            let refait = attend.as_ref().is_some_and(|a| nom_du_papier(a.avenant) == dit);
+            let etat_du_papier = EtatDuPapier::AFaire { refait, du, sans_courriel: boite_liee && destinataire.is_none() };
+            let ligne = crate::ecran::PapierDuRang {
+                ouvre: Some(crate::etapes::action(Route::PapierApercu, papier_du_depart(d), None, "Ouvrir".into())),
+                pastille: Some(etat_du_papier.pastille()),
+                etat: Some(etat_du_papier),
+                change: None,
+                coche: Some(coche_du(&dit, true, part, None)),
+                dit,
+            };
+            // Le contrat est en tete, l'avenant a la fin.
+            lignes.insert(if en_avenant { lignes.len() } else { 0 }, ligne);
+        }
+        for c in lignes.iter().filter_map(|l| l.coche.as_ref()) {
+            tout.ajouter(&c.part);
+            if c.cochee {
+                coches.ajouter(&c.part);
+            }
+        }
+        // SON RANG : son nom et sa periode, ses papiers un par ligne ; ce qui empeche de les comparer, en pastille.
+        let pastille = etat.inconnu.as_ref().map(|pourquoi| Pastille::de(socle::ecran::EtatDEcran::Refuse, pourquoi));
+        rangs.push(RangDeLaSignature { pastille, papiers: lignes, ..RangDeLaSignature::dit(format!("{} — {}", nom, periode_dite(&contrat)), Vec::new()) });
         contrats.push(ContratASigner {
             salarie: p.salarie.id.clone(),
             destinataire,
@@ -1949,9 +1932,8 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             nom,
         });
     }
-    let phrases: Vec<String> = phrases.into_iter().chain(en_tete.iter().cloned()).collect();
     // EN TETE DE LA BOITE : la signature d'un clic, la signature de l'employeur posee (sinon, pourquoi rien ne part se
-    // faire signer, et ou la poser : ses mots sont aussi dans les phrases) ; une compagnie fictive, ou rien ne part ; ce
+    // faire signer, et ou la poser) ; une compagnie fictive, ou rien ne part ; ce
     // qui empeche de lire les contrats ; un avenant parti qui n'attend plus ; rien a faire
     // partir.
     use socle::ecran::EtatDEcran;
@@ -1962,7 +1944,6 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             encart_sans_signature()
         }
     });
-    let phrases: Vec<String> = phrases.into_iter().chain(signature.iter().filter(|_| !signee).map(Encart::en_ligne)).collect();
     let a_envoyer = contrats.iter().any(|c| c.a_envoyer);
     let mut encarts: Vec<Encart> = signature.into_iter().collect();
     encarts.extend(en_tete.into_iter().chain(plus_a_signer).map(|x| Encart::de(EtatDEcran::Information, "", x)));
@@ -1970,8 +1951,8 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         encarts.push(Encart::de(EtatDEcran::Information, "", "Aucun contrat à faire partir ce mois-ci."));
     }
     let demande = crate::coffre::rendue(&ctx.racine, ChargeSignature::des_contrats(mois, Vec::new()).demande(ctx)?)?;
-    // LES BOUTONS DU BAS, chacun sur les contrats coches : il prend leur part dans ses cases. Envoyer : quand la boite
-    // courriel et la signature de l'employeur sont posees (l'encart dit sinon pourquoi), et c'est lui le principal.
+    // LES BOUTONS DU BAS, chacun sur les papiers coches : il prend leur part dans ses cases. Envoyer est le principal, des
+    // qu'il peut partir.
     let charge_des_contrats = ChargeSignature { avenants: Some(coches.avenants.clone()), renvois: Some(coches.renvois.clone()), ..ChargeSignature::des_contrats(mois, coches.contrats.clone()) };
     let cases_des_contrats = |renvoyer: bool| {
         let mut cases = vec![crate::declaration::cle!(ChargeSignature, contrats), crate::declaration::cle!(ChargeSignature, avenants)];
@@ -1981,31 +1962,20 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         cases.push(crate::declaration::cle!(ChargeSignature, non_signes));
         cases
     };
-    // UN BOUTON N'EST LA QUE S'IL A SUR QUOI AGIR : un contrat de la liste qui a une part dans ses cases.
+    // UN BOUTON N'EST LA QUE S'IL A SUR QUOI AGIR : un papier de la liste qui a une part dans ses cases.
     let a_faire_partir = !tout.contrats.is_empty() || !tout.avenants.is_empty();
-    let recus = ChargeRecu { mois, recus: Some(coches.recus.clone()), retires: None };
-    let retires = ChargeRecu { mois, recus: None, retires: Some(coches.retires.clone()) };
-    let envoyer = boite_liee && signee && (a_faire_partir || !tout.renvois.is_empty());
+    // L'envoi est pret : la boite et la signature de l'employeur sont posees. Sinon le bouton est la quand meme, et la route
+    // refuse en disant ce qui manque et ou le poser (`demander_signature`), sans demander de mot de passe.
+    let pret = boite_liee && signee;
     let contrats_du_bas = |g: GesteDesContrats| g.parmi(ChargeDeLaBoite::Contrats, |v| v, |x| x);
-    let recus_du_bas = |g: GesteDesRecus| g.parmi(ChargeDeLaBoite::Recus, |v| v, |x| x);
     let mut gestes: Vec<GesteDeLaBoite> = Vec::new();
-    if !tout.recus.is_empty() {
-        gestes.push(recus_du_bas(GesteDesRecus::avec_cases(Route::ContratRecu, recus, NOTER_SIGNE, vec![crate::declaration::cle!(ChargeRecu, recus)], coches.clone(), crate::SansCharge {})));
-    }
-    if !tout.retires.is_empty() {
-        gestes.push(recus_du_bas(GesteDesRecus::avec_cases(Route::ContratRecu, retires, NOTER_NON_SIGNE, vec![crate::declaration::cle!(ChargeRecu, retires)], coches.clone(), crate::SansCharge {})));
-    }
     if a_faire_partir {
         let g = GesteDesContrats::avec_cases(Route::ContratsImprimer, ChargeSignature { renvois: None, ..charge_des_contrats.clone() }, IMPRIMER, cases_des_contrats(false), coches.clone(), crate::SansCharge {});
-        gestes.push(contrats_du_bas(if envoyer { g } else { g.principal() }));
+        gestes.push(contrats_du_bas(if pret { g } else { g.principal() }));
     }
-    if envoyer {
-        gestes.push(contrats_du_bas(
-            GesteDesContrats::avec_cases(Route::DemanderSignature, charge_des_contrats, if a_envoyer { ENVOYER_A_LA_SIGNATURE } else { REENVOYER_A_LA_SIGNATURE }, cases_des_contrats(true), coches, crate::SansCharge {})
-                .principal()
-                .exigeant(demande)
-                .montrant_les_courriels(crate::imprevus::CircuitDesCourriels::Signature),
-        ));
+    if a_faire_partir || !tout.renvois.is_empty() {
+        let g = GesteDesContrats::avec_cases(Route::DemanderSignature, charge_des_contrats, if a_envoyer { ENVOYER_A_LA_SIGNATURE } else { REENVOYER_A_LA_SIGNATURE }, cases_des_contrats(true), coches, crate::SansCharge {});
+        gestes.push(contrats_du_bas(if pret { g.principal().exigeant(demande).montrant_les_courriels(crate::imprevus::CircuitDesCourriels::Signature) } else { g }));
     }
     Ok(ApercuSignature {
         // Ce qui est a faire signer : les contrats a envoyer ; un contrat signe n'en est plus.
@@ -2021,41 +1991,24 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         },
         mois,
         contrats,
-        phrases,
-        releve: None,
     })
 }
 
 /// LA BOITE « FAIRE SIGNER LES CONTRATS » S'OUVRE SUR UN RELEVE : la boite courriel liee se releve d'abord
 /// (`releve_signatures::relever_signatures`, sans mot de passe, comme l'ouverture du logiciel, contresigne renvoye
 /// compris), et c'est l'etat lu apres lui que la boite montre : un papier revenu signe a l'instant y est signe, et son
-/// avenant s'y propose. Ce qu'il a releve se dit (`releve`, sa phrase en tete des phrases), ses incidents dans les
-/// avertissements ; un releve qui echoue, le disque compris, se dit de meme : regarder les contrats ne se refuse pas pour
+/// avenant s'y propose. Ses incidents sont dans les
+/// encarts ; un releve qui echoue, le disque compris, se dit de meme : regarder les contrats ne se refuse pas pour
 /// lui (« Le logiciel est doux »). Seule la route le fait : l'horloge et les gestes lisent `signature_apercu`, qui ne
 /// releve rien.
 fn boite_ouverte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, seulement: Option<&[IdSalarie]>) -> R<ApercuSignature> {
-    let releve = if crate::ouverture::boite_liee(ctx)? {
-        Some(match crate::gestes::releve_signatures::relever_signatures(ctx, None, None, INTERFACE) {
-            Ok(r) => r,
-            Err(e) => {
-                let mut r = crate::gestes::releve_signatures::ReleveSignatures::nouvelle();
-                r.incidents.push(format!("Signatures : {}", e.phrase));
-                r
-            }
-        })
-    } else {
-        None
+    let incidents = match crate::ouverture::boite_liee(ctx)?.then(|| crate::gestes::releve_signatures::relever_signatures(ctx, None, None, INTERFACE)) {
+        Some(Ok(r)) => r.incidents,
+        Some(Err(e)) => vec![format!("Signatures : {}", e.phrase)],
+        None => Vec::new(),
     };
     let mut apercu = signature_apercu(ctx, compagnie, mois, seulement)?;
-    if let Some(r) = releve {
-        // Ses incidents, une seule fois : en tete de la boite, dans ce qu'elle dit.
-        apercu.boite.ecran.encarts.extend(r.incidents.iter().map(|x| Encart::de(socle::ecran::EtatDEcran::Information, "", x.clone())));
-        let dite = r.dite();
-        if !dite.releve.recues.is_empty() {
-            apercu.phrases.insert(0, format!("{}.", dite.resume.trim_end_matches('.')));
-        }
-        apercu.releve = Some(dite);
-    }
+    apercu.boite.ecran.encarts.extend(incidents.into_iter().map(|x| Encart::de(socle::ecran::EtatDEcran::Information, "", x)));
     Ok(apercu)
 }
 

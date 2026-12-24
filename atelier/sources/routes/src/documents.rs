@@ -403,17 +403,20 @@ impl MessageVu {
             .papiers
             .iter()
             .map(|p| {
+                let cle = format!("{} {}", self.cle, p.papier.code()?);
                 Ok(crate::ecran::PapierDuRang {
                     dit: p.papier.libelle()?.to_string(),
                     ouvre: p.ouvre.clone(),
                     pastille: p.pastille.clone(),
+                    etat: None,
+                    change: None,
                     coche: (un_par_un && self.choisissables.contains(&p.papier))
-                        .then(|| crate::ecran::CocheDuPapier { cochee: self.restent.contains(&p.papier), part: PartDesDocuments { papiers: vec![self.voulu(p.papier)] } }),
+                        .then(|| crate::ecran::CocheDuPapier { cle, cochee: self.restent.contains(&p.papier), part: PartDesDocuments { papiers: vec![self.voulu(p.papier)] }, question: None }),
                 })
             })
             .collect::<R<Vec<_>>>()?;
         let part = PartDesDocuments { papiers: self.choisissables.iter().map(|p| self.voulu(*p)).collect() };
-        let coche = (self.part() && !self.choisissables.is_empty()).then(|| crate::ecran::CocheDuRang { cle: self.cle.to_string(), cochee, part, question: None });
+        let coche = (self.part() && !self.choisissables.is_empty()).then(|| crate::ecran::CocheDuRang { cle: self.cle.to_string(), cochee, part });
         let mut dit: Vec<String> = Vec::new();
         if self.renvoi {
             dit.push("Ce qui a changé :".to_string());

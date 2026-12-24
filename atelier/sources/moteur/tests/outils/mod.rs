@@ -275,14 +275,19 @@ pub fn adresse(racine: &Path, mois: socle::mois::Mois, salarie: &str, numero: Op
     adresse_a(racine, mois, k)
 }
 
-/// CE QUE LE CONTRAT DE `salarie` A A FAIRE dans la boite des contrats (`signature-apercu`) : la part que son rang
-/// ajoute, coche, aux boutons qui le font partir ou le notent signe (`contrats`, `avenants`, `recus`) ; aucune, il est
-/// a jour. Signe et a jour, il se renvoie ou se note non signe (`renvois`, `retires`) : rien n'est a faire. Une boite
+/// CE QUE LE CONTRAT DE `salarie` A A FAIRE dans la boite des contrats (`signature-apercu`) : la part que son
+/// papier ajoute, coche, aux boutons qui le font partir (`contrats`, `avenants`), et ce qui le note signe d'un clic sur sa
+/// pastille (`recus`) ; aucune, il est a jour : signe, il se renvoie ou se note non signe, et rien n'est a faire. Une boite
 /// sans contrat n'a pas de rangs.
 pub fn part_du_salarie(boite: &Value, salarie: &str) -> Option<Value> {
-    const A_FAIRE: [&str; 3] = ["contrats", "avenants", "recus"];
-    boite["rangs"].as_array().into_iter().flatten().filter_map(|r| r.get("coche")).map(|c| c["part"].clone())
-        .find(|p| A_FAIRE.iter().flat_map(|k| p[*k].as_array().into_iter().flatten()).any(|x| x == salarie || x["salarie"] == salarie))
+    let papiers = boite["rangs"].as_array().into_iter().flatten().flat_map(|r| r["papiers"].as_array().into_iter().flatten());
+    papiers
+        .map(|p| {
+            let part = &p["coche"]["part"];
+            let dits = [("contrats", &part["contrats"]), ("avenants", &part["avenants"]), ("recus", &p["change"]["charge"]["recus"])];
+            Value::Object(dits.into_iter().filter(|(_, v)| v.is_array()).map(|(k, v)| (k.to_string(), v.clone())).collect())
+        })
+        .find(|p| p.as_object().into_iter().flat_map(|o| o.values()).flat_map(|v| v.as_array().into_iter().flatten()).any(|x| x["salarie"] == salarie))
 }
 
 /// L'adresse de la carte de `salarie` dans l'ecran de `mois` dont le contrat commence le jour `debut` (`Carte::debut_lu`,

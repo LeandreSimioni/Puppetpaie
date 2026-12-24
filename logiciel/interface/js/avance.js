@@ -2974,46 +2974,56 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
   poser(r);
 }
 
-/** UN GESTE SUR LES RANGS COCHÉS (un écran dont des rangs se cochent, `coche` : les contrats à faire signer) : chaque
- *  case du geste reçoit la part de chaque rang coché, et il part sans boîte (`faireLeGeste`). Avant, chaque rang coché
- *  dont la question touche une case du geste la pose (`poserLaQuestionDuRang`) : une réponse qui ajoute une part
- *  l'ajoute ; une réponse qui fait une étape la fait d'abord (noter un papier signé), puis l'écran se relit (`relire`
- *  rend l'écran relu) et le geste repart sur ce qu'il dit alors, les mêmes rangs cochés ; s'il n'y est plus, l'écran
- *  relu dit ce qui reste. */
+/** LES CASES D'UN ÉCRAN DONT DES RANGS SE COCHENT, celles des rangs et celles de leurs papiers, chacune avec ce que la route
+ *  en dit (`coche`) ; une petite case que la grande remplace (grisée) n'en est pas. */
+const casesDesRangs = (cible, rangs) => [...cible.querySelectorAll("[data-coche], [data-coche-papier]:not(:disabled)")].map((c) => ({
+  c, coche: c.dataset.coche ? rangs[+c.dataset.coche].coche : rangs[+c.closest("[data-rang]").dataset.rang].papiers[+c.dataset.cochePapier].coche,
+}));
+
+/** L'ÉCRAN SE RELIT, ET LES CASES GARDENT CE QUE LA PERSONNE Y A COCHÉ OU DÉCOCHÉ, sauf celles de `sauf` (le papier qui vient
+ *  de changer) ; une case neuve s'ouvre comme la route la dit. Rend l'écran relu. */
+async function relireEnGardantLesCoches(cible, rangs, relire, sauf) {
+  const avant = new Map(casesDesRangs(cible, rangs).filter((x) => !sauf.includes(x.coche.cle)).map((x) => [x.coche.cle, x.c.checked]));
+  const neuf = await relire();
+  if (neuf) {
+    casesDesRangs(cible, neuf.rangs || []).filter((x) => avant.has(x.coche.cle) && avant.get(x.coche.cle) !== x.c.checked)
+      .forEach((x) => { x.c.checked = !x.c.checked; x.c.dispatchEvent(new Event("change", { bubbles: true })); });
+  }
+  return neuf;
+}
+
+/** UN GESTE SUR CE QUI EST COCHÉ (des rangs, ou leurs papiers : les contrats à faire signer) : chaque case du geste reçoit la
+ *  part de chaque case cochée, et il part sans boîte (`faireLeGeste`). Avant, chaque papier coché dont la question touche une
+ *  case du geste la pose (`poserLaQuestionDuPapier`) : une réponse qui ajoute une part l'ajoute ; une réponse qui fait une
+ *  étape la fait d'abord (noter un papier signé), puis l'écran se relit et le geste repart sur ce qu'il dit alors ; s'il n'y
+ *  est plus, l'écran relu dit ce qui reste. */
 async function partirSurLesCoches(cible, rangs, g, b, ensuite, relire) {
-  const coches = () => [...cible.querySelectorAll("[data-coche]:checked")].map((x) => rangs[+x.dataset.coche]);
-  let choisis = coches();
-  const ajouts = [];
-  let etape = false;
+  const choisis = () => casesDesRangs(cible, rangs).filter((x) => x.c.checked).map((x) => x.coche);
+  const ajouts = [], notes = [];
   const touche = (r) => r.part && Object.keys(r.part).some((k) => g.cases.includes(k));
-  for (const x of choisis.filter((y) => y.coche.question && y.coche.question.reponses.some(touche))) {
-    const r = await poserLaQuestionDuRang(x.coche.question);
+  for (const x of choisis().filter((y) => y.question && y.question.reponses.some(touche))) {
+    const r = await poserLaQuestionDuPapier(x.question);
     if (!r) return;
     if (r.part) { ajouts.push(r.part); continue; }
     try { await api(r.route, r.charge); } catch (e) { dire(e, "erreur"); return; }
-    etape = true;
+    notes.push(x.cle);
   }
-  if (etape) {
-    const garder = new Set(choisis.map((x) => x.coche.cle));
-    const neuf = await relire();
+  if (notes.length) {
+    const neuf = await relireEnGardantLesCoches(cible, rangs, relire, notes);
     const n = neuf && (neuf.gestes || []).find((x) => x.route === g.route);
     if (!n) return;
     rangs = neuf.rangs || [];
-    cible.querySelectorAll("[data-coche]").forEach((c) => { c.checked = garder.has(rangs[+c.dataset.coche].coche.cle); });
-    choisis = coches();
     g = n;
   }
-  // Les papiers cochés un par un, là où la grande case du rang ne l'est pas.
-  const papiers = [...cible.querySelectorAll("[data-coche-papier]:checked:not(:disabled)")].map((x) => rangs[+x.closest("[data-rang]").dataset.rang].papiers[+x.dataset.cochePapier].coche.part);
-  const parts = [...choisis.map((x) => x.coche.part), ...papiers, ...ajouts];
+  const parts = [...choisis().map((x) => x.part), ...ajouts];
   const charge = { ...g.charge, ...Object.fromEntries(g.cases.map((k) => [k, parts.flatMap((p) => p[k] || [])])) };
   await faireLeGeste({ ...g, cases: [], phrases: [], charge }, { quitter: cible }, ensuite, b);
 }
 
-/** LA QUESTION D'UN RANG COCHÉ (`coche.question` : titre, texte, question, réponses), par-dessus la boîte où il est :
+/** LA QUESTION D'UN PAPIER COCHÉ (`coche.question` : titre, texte, question, réponses), par-dessus la boîte où il est :
  *  rend la réponse choisie (l'étape qu'elle fait, `route` et `charge` ; ou la part qu'elle ajoute, `part`), ou rien si
  *  l'on annule. */
-async function poserLaQuestionDuRang(q) {
+async function poserLaQuestionDuPapier(q) {
   const rendre = mettreDeCote();
   const choix = await new Promise((resoudre) => {
     let repondu = false;
@@ -3062,7 +3072,7 @@ function poserLEcranRendu(cible, r, relire) {
   // l'ouvre d'ailleurs (`ouvrirLeRang`).
   // DES RANGS QUI SE COCHENT (`coche`) : chacun sa case, cochée d'avance quand la route le dit ; « Tout » en tête dès trois
   // (`ajouterToutCocher`) ; les gestes de l'écran viennent dessous, et partent sur les rangs cochés (`partirSurLesCoches`).
-  const cochables = rangs.some((g) => g.coche);
+  const cochables = rangs.some((g) => g.coche || (g.papiers || []).some((p) => p.coche));
   // Un dépliant qui dit son rang (`sous`) se lit sous lui ; les autres, après l'écran.
   const unDepliant = (d) => `<details class="relire"><summary>${echapper(d.titre)}</summary>${d.lignes.map((l) =>
     `<div class="depliant-ligne">${l.titre ? `<b>${echapper(l.titre)}</b>` : ""}${l.dit.map((x) => `<div>${enPhrase(x)}</div>`).join("")}</div>`).join("")}</details>`;
@@ -3078,7 +3088,7 @@ function poserLEcranRendu(cible, r, relire) {
             : fenetreDuPoste() ? `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>`
             : d.telecharger_a ? `<button class="lien" data-telecharger-dossier="${j}">${echapper(d.telecharger)}</button>` : ""}</span>`).join("")}</span>`}
           ${!(g.papiers || []).length ? "" : `<div class="rang-papiers">${g.papiers.map((p, k) => `<div class="rang-papier">${p.coche ? `<input type="checkbox" data-coche-papier="${k}" aria-label="${echapper(p.dit)}"${p.coche.cochee ? " checked" : ""}>` : ""}${p.ouvre
-    ? `<button class="lien" data-papier="${k}">${echapper(p.dit)}</button>` : `<span>${echapper(p.dit)}</span>`}${pastilleDeLEtat(p.pastille)}</div>`).join("")}</div>`}
+    ? `<button class="lien" data-papier="${k}">${echapper(p.dit)}</button>` : `<span>${echapper(p.dit)}</span>`}${pastilleDeLEtat(p.pastille, p.change, `data-papier-change="${k}" title="${echapper(p.change ? p.change.libelle : "")}"`)}</div>`).join("")}</div>`}
           <div class="rang-dit">${g.dit.map((l) => `<div class="discret">${enPhrase(l)}</div>`).join("")}${htmlDeLaCaseARemplir(g.remplir)}
           ${ouvreAussi(g)}${htmlDeLaDemande(g.redire)}</div>
           <div class="rang-ou">${pastilleDeLEtat(g.pastille, g.pastille_ouvre)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
@@ -3238,6 +3248,15 @@ function poserLEcranRendu(cible, r, relire) {
     const faire = (a) => () => (cible.agir ? cible.agir(a) : agirSurRappel({ action: a }));
     b.querySelectorAll("[data-etape]").forEach((o) => { o.onclick = faire(x.actions[+o.dataset.etape]); });
     b.querySelectorAll("[data-papier]").forEach((o) => { o.onclick = faire(x.papiers[+o.dataset.papier].ouvre); });
+    // La pastille d'un papier que la main change (`change` : signé, pas signé) : un clic le fait, et l'écran se relit.
+    b.querySelectorAll("[data-papier-change]").forEach((o) => {
+      o.onclick = async () => {
+        const { change, coche } = x.papiers[+o.dataset.papierChange];
+        o.disabled = true;
+        try { await api(change.route, change.charge); } catch (e) { o.disabled = false; dire(e, "erreur"); return; }
+        await relireEnGardantLesCoches(cible, rangs, relire, coche ? [coche.cle] : []);
+      };
+    });
     // LA GRANDE CASE DU RANG, OU CELLES DE SES PAPIERS, jamais les deux : cochée, la grande ; décochée, elle laisse sa
     // place aux petites, et ne revient pas.
     const petites = [...b.querySelectorAll("[data-coche-papier]")];

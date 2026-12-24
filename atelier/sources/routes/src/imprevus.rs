@@ -1597,8 +1597,7 @@ pub(crate) struct ResumeDeSuspension {
 /// demande n'est pas partie avec la DPAE, sa charge `ChargeDemanderTaux`), des documents du mois (`GesteDesDocuments` :
 /// imprimer, envoyer par courriel ; leur case des salariés montre `ValeursDesDocuments`, tous, et offre
 /// `ChoixDesDocuments`, chaque message) et des contrats (`GesteDesContrats` : imprimer, envoyer / réenvoyer à la
-/// signature ; `GesteDesRecus` : noter signé, noter non signé ; leurs cases montrent `PartDuContrat`, la part des
-/// contrats cochés ; voir le papier tel qu'il partirait, `GesteDuVoir`, sa charge `ChargePapier`), et de l'aperçu d'un
+/// signature ; leurs cases montrent `PartDuContrat`, la part des papiers cochés ; voir le papier tel qu'il partirait, `GesteDuVoir`, sa charge `ChargePapier`), et de l'aperçu d'un
 /// avenant (`GesteDeLAvenant` : envoyer l'avenant, que complète la case que la route rend avec lui, des rangées qui ne
 /// s'ajoutent ni ne se retirent, l'avenant et sa date d'effet ; voir l'avenant, `GesteDuVoir`), de l'aperçu du mois
 /// (préparer les virements : l'état des virements du mois en PDF, par `exporter`, sa charge `ChargeDesVirements`, dès

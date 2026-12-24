@@ -1031,7 +1031,7 @@ function dessinerLaLigne(div) {
   peindreImprevusDesCartes();
 }
 
-/** Sous une carte ouverte : son état (`etat-par-engagement`) et ses gestes ; validée, quand au survol (`valide_dit`), ses pièces et
+/** Sous une carte ouverte : son état (`etat-par-engagement`) et ses gestes ; validée, ses pièces et
  *  ses versions. */
 function peindreLesEtats(div) {
   const cible = div.querySelector(".etats");
@@ -1059,7 +1059,7 @@ function peindreLesEtats(div) {
   // ni le nom et le spectacle, que les cases de la carte disent.
   const fait = valide && ligne ? versionsDe(ligne) || "" : "";
   cible.innerHTML = `${ligne && ligne.carres ? bandeauEtats(ligne, true, valide) : ""}
-    <div class="validation${valide ? " faite" : ""}"${valide && ligne && ligne.valide_dit ? ` title="${echapper(ligne.valide_dit)}"` : ""}>${fait ? `<span>${fait}</span>` : ""}<span class="boutons">${avance}${imprevu}${gestes}</span></div>`;
+    <div class="validation${valide ? " faite" : ""}">${fait ? `<span>${fait}</span>` : ""}<span class="boutons">${avance}${imprevu}${gestes}</span></div>`;
   brancherRecu(div);
   const sur = (s, f) => { const b = cible.querySelector(s); if (b) b.onclick = (ev) => { ev.preventDefault(); f(ev); }; };
   sur(".v-valider", () => validerLaCarte(div, g.valider));

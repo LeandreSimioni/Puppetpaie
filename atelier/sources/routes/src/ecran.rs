@@ -457,23 +457,20 @@ pub(crate) struct RangDeLEcran<C, V, X> {
     pub(crate) remplir: Option<crate::fiches::CaseARemplirVue>,
 }
 
-/// UN RANG QUI SE COCHE (les contrats a faire signer) : ce qui le designe d'une lecture de l'ecran a la suivante (`cle`),
+/// UN RANG QUI SE COCHE (les embauches a declarer) : ce qui le designe d'une lecture de l'ecran a la suivante (`cle`),
 /// coche a l'ouverture ou non, et ce qu'il donne, coche, aux gestes de l'ecran qui ont des cases (`part`, case par case :
 /// la cle d'une case est celle de la charge du geste) ; ces gestes partent sur les rangs coches, sans boite, chacune de
-/// leurs cases remplie de la part de chaque rang coche. Sa question (aucune : rien a demander) se pose avant qu'un geste
-/// dont une reponse remplit une case le fasse partir.
+/// leurs cases remplie de la part de chaque rang coche.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct CocheDuRang<V> {
     pub(crate) cle: String,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) cochee: bool,
     pub(crate) part: V,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) question: Option<QuestionDuRang<V>>,
 }
 
 /// UN PAPIER QUE LE RANG NOMME, sur sa ligne : son nom, qu'un clic ouvre quand il se montre ; en pastille, ce qu'il faut en savoir que ni
-/// sa case ni le bouton ne disent (« envoyé le 27/07 », « envoyez d'abord la DSN ») ; sa case (`CocheDuPapier`), quand les papiers
+/// sa case ni le bouton ne disent (« envoyé le 27/07 », « envoyez d'abord la DSN »), et ce qu'un clic sur elle change (`change` : noter le papier signe, ou pas) ; sa case (`CocheDuPapier`), quand les papiers
 /// du rang se cochent un par un ; aucune : il ne se coche pas seul.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct PapierDuRang<V> {
@@ -482,21 +479,31 @@ pub(crate) struct PapierDuRang<V> {
     pub(crate) ouvre: Option<crate::etapes::Action>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) pastille: Option<Pastille>,
+    /// Ou en est la signature d'un papier a signer, dont sa pastille vient ; aucun : il ne se signe pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) etat: Option<crate::contrats::EtatDuPapier>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) change: Option<crate::etapes::Action>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) coche: Option<CocheDuPapier<V>>,
 }
 
-/// LA CASE D'UN PAPIER : cochee a l'ouverture ou non, et ce qu'elle donne aux gestes de l'ecran. Le rang a sa grande case
+/// LA CASE D'UN PAPIER : ce qui la designe d'une lecture de l'ecran a la suivante (`cle`), cochee a l'ouverture ou non, et ce
+/// qu'elle donne aux gestes de l'ecran ; sa question (aucune : rien a demander) se pose avant qu'un geste dont une reponse
+/// remplit une case le fasse partir. Le rang a sa grande case
 /// (`CocheDuRang`) OU celles de ses papiers, jamais les deux : la grande, tant qu'elle est cochee ; ouverte vide ou decochee,
 /// elle laisse sa place aux petites, et ne revient pas (Leandre, 24/12/2026).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct CocheDuPapier<V> {
+    pub(crate) cle: String,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) cochee: bool,
     pub(crate) part: V,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) question: Option<QuestionDuRang<V>>,
 }
 
-/// LA QUESTION D'UN RANG COCHE, posee par le geste qui le fait partir (un papier imprime qui se refait : a-t-il ete
+/// LA QUESTION D'UN PAPIER COCHE, posee par le geste qui le fait partir (un papier imprime qui se refait : a-t-il ete
 /// signe ?) : son titre, ce qui s'est passe, la question, et ses reponses.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct QuestionDuRang<V> {

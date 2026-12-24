@@ -95,7 +95,6 @@ function peindreNonActifs(liste) {
   liste.forEach((n) => {
     const d = document.createElement("div");
     d.className = "engagement-non-actif";
-    d.title = n.non_actif_dit;
     d.innerHTML = `<div class="na-ligne">
         <span><b>${echapper(n.nom)}</b>
           <span class="discret">· ${echapper(n.dit)}</span></span>

@@ -659,8 +659,6 @@ struct NonActif {
     nom: Option<String>,
     numero: Option<NumeroContrat>,
     contrat: PeriodeOuverte,
-    non_actif: String,
-    non_actif_dit: String,
     dit: String,
     a_faire: Vec<String>,
 }
@@ -1968,7 +1966,6 @@ impl LigneDePage {
     fn de(l: &Ligne, mois: Mois, envois: &crate::envois_en_fond::EnvoisDuMois) -> LigneDePage {
         let v = &l.vue;
         LigneDePage {
-            valide_dit: v.valide.map(|q| format!("Engagement validé le {}", q.dit())),
             repris_dit: repris_dit(v),
             numero_dit: numero_dit(v),
             nom: v.nom.clone(),
@@ -2006,7 +2003,7 @@ fn numero_dit(v: &Vue) -> Option<String> {
 }
 
 /// LA LIGNE ENTIERE D'UN ENGAGEMENT, les etats de sa carte ouverte (`CarteRendue`, qui porte son adresse et ses
-/// gestes) : ce que dit sa ligne (qui, pour quoi, la validation, `valide_dit`, `repris_dit`, `numero_dit`), ses versions,
+/// gestes) : ce que dit sa ligne (qui, pour quoi, `repris_dit`, `numero_dit`), ses versions,
 /// ses carres. Le reste (echeances,
 /// pieces, etablissement, etats des envois) ne sert qu'aux etapes du mois ; ce que la boite des DPAE dit de lui, a sa
 /// lecture (`embauches-du-mois`).
@@ -2020,8 +2017,6 @@ pub(crate) struct LigneDePage {
     #[serde(skip_serializing_if = "Option::is_none")]
     versions: Option<VersionsDeLaLigne>,
     carres: Vec<Carre>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    valide_dit: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     repris_dit: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2106,7 +2101,6 @@ fn rang_de_l_embauche(l: &Ligne, choix: &Choix) -> RangDUneEmbauche {
         cle: format!("{} {}", e.salarie, e.numero),
         cochee: choix.cochee,
         part: PartDeLaDpae { engagements: vec![e.clone()] },
-        question: None,
     });
     RangDUneEmbauche {
         pastille: Some(socle::ecran::Pastille { couleur: choix.couleur, mots: choix.phrase.clone() }),
@@ -4494,8 +4488,6 @@ fn non_actif_lu(ctx: &Contexte, n: &engagement::etats::NonActif, departs: &engag
         numero: b.saisie.carte.numero.clone(),
         dit,
         contrat,
-        non_actif: socle::paris::ecrit::seconde::texte(n.le()),
-        non_actif_dit: format!("non actif depuis le {}", n.le().dit()),
         a_faire: crate::engagement::a_faire_en_phrases(&n.a_refaire(departs)),
     })
 }

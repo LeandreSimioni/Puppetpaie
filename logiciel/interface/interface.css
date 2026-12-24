@@ -1035,6 +1035,11 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
 .rang-papier > span:not(.pastille) { color: var(--texte); }
 .rang-papier > input { position: absolute; top: 50%; left: calc(-16px - .75 * var(--t-texte)); width: calc(1.05 * var(--t-texte)); height: calc(1.05 * var(--t-texte)); transform: translate(-50%, -50%); }
 .rang-papier > input:disabled, .rang > input[data-coche]:disabled { visibility: hidden; }
+/* Un rang sans grande case (un contrat et ses avenants) : les petites sont dans le cadre, sous son nom, et la pastille de
+   chaque papier à droite ; un clic sur elle la change. */
+.rang:not(:has(> [data-coche])) .rang-papiers:has(> .rang-papier > input) { padding-left: calc(16px + 1.275 * var(--t-texte)); }
+.rang:not(:has(> [data-coche])) > .rang-infos > .rang-papiers > .rang-papier > .pastille { margin-left: auto; }
+.pastille[data-papier-change] { text-decoration: none; }
 .rang-etat { font-size: var(--t-detail); }
 .rang .pastille { margin-top: 0; }
 .rang-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-width: 0; }

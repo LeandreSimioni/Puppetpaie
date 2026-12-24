@@ -959,8 +959,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
         a_lire.push(socle::phrase!("{}", sans_adresse.join(" ")));
     }
     let a_lire = (!a_lire.is_empty()).then(|| Phrase::jointes(a_lire, " "));
-    let phrase = [ferme.as_ref().map(|f| socle::phrase!("{}", f)), a_lire.clone()].into_iter().flatten();
-    let phrase = Phrase::jointes(std::iter::once(socle::phrase!("Les engagements {}.", socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)))).chain(phrase), " ");
+    let phrase = socle::phrase!("Les engagements {}.", socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)));
     // ON NE CHARGE QUE CE QU'ON OUVRE : les formes des rubriques d'une carte fermee (`formes-des-rubriques`) et les cases de
     // sa nature (`cases-de-la-nature`) se lisent quand elle s'ouvre. Seules viennent ici celles des cartes ouvertes.
     let en_saisie = || cartes.iter().filter_map(|c| c.ouverte.as_ref()).map(|c| &c.saisie);
