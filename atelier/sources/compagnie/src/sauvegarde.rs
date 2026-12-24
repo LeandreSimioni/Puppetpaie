@@ -225,9 +225,9 @@ impl Sauvegarde {
             if reporte.is_empty() {
                 return format!("Sauvegarde à jour ({} fichiers).", self.identiques);
             }
-            return format!("Sauvegarde : {} fichier(s) inchange(s){}.", self.identiques, reporte);
+            return format!("Sauvegarde : {} fichier(s) inchangé(s){}.", self.identiques, reporte);
         }
-        format!("Sauvegarde : {} fichier(s) envoye(s), {}, {} inchange(s){}.", self.deposes.len(), self.octets_deposes, self.identiques, reporte)
+        format!("Sauvegarde : {} fichier(s) envoyé(s), {}, {} inchangé(s){}.", self.deposes.len(), self.octets_deposes, self.identiques, reporte)
     }
 }
 

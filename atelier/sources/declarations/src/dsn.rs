@@ -771,8 +771,7 @@ fn identifiant_d_affiliation(rang: RangDuContrat, place: PlaceDAffiliation, plac
         return Err(socle::echec::erreur(
             socle::echec::Classe::DefautDuLogiciel,
             format!(
-                "L'affiliation à la place {} d'un contrat qui se réserve {} identifiants (S21.G00.70.012) prendrait celui du \
-contrat suivant : le signaler au développeur.",
+                socle::du_logiciel!("L'affiliation à la place {} d'un contrat qui se réserve {} identifiants (S21.G00.70.012) prendrait celui du contrat suivant."),
                 place.0 + 1,
                 places
             ),
@@ -797,7 +796,7 @@ impl PlaceIllisible {
         match self {
             PlaceIllisible::AvantLaPremiere => socle::echec::erreur(
                 socle::echec::Classe::DefautDuLogiciel,
-                format!("{} : l'affectation {}{} est avant la première place (202) : le signaler au développeur.", qui, a, de),
+                format!(socle::du_logiciel!("{} : l'affectation {}{} est avant la première place (202)."), qui, a, de),
             ),
             PlaceIllisible::PasUnNombre => refus!("{} : l'affectation {}{} ne se lit pas.", qui, socle::fichiers::repr(a.as_str().trim()), de),
         }
@@ -1819,7 +1818,7 @@ pub fn places_par_contrat(bar: &BaremeDuMois) -> R<usize> {
 /// bareme ne place pas, une cotisation nommee sans affectation, deux affectations : un defaut du logiciel.
 fn place_parmi<'a>(lignes: impl Iterator<Item = &'a CotisationDsn>, orgs: &Organismes, reference: &ReferenceDAdhesion, annee: Annee) -> R<PlaceDAffiliation> {
     let qui = format!("Adhésion {} (S21.G00.70.013)", reference);
-    let defaut = |phrase: String| socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("{} : le signaler au développeur.", phrase));
+    let defaut = |phrase: String| socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("{}."), phrase));
     let mut lue: Option<PlaceDAffiliation> = None;
     for c in lignes {
         let Some(adhesion) = c.adhesion.as_ref().filter(|a| orgs.est_de(reference, a)) else { continue };
@@ -2286,7 +2285,7 @@ impl<'a> CompagnieDuContrat<'a> {
             BaremeDeLaDeclaration::DuMois(b) => Ok(b),
             BaremeDeLaDeclaration::Amorcage => Err(socle::echec::erreur(
                 socle::echec::Classe::DefautDuLogiciel,
-                format!("La déclaration admet {} et son contrat s'écrit sans le barème du mois : le signaler au développeur.", rubrique),
+                format!(socle::du_logiciel!("La déclaration admet {} et son contrat s'écrit sans le barème du mois."), rubrique),
             )),
         }
     }
@@ -2661,8 +2660,7 @@ fn affilier_aux_mois_regularises(
             return Err(socle::echec::erreur(
                 socle::echec::Classe::DefautDuLogiciel,
                 format!(
-                    "Contrat {} : la régularisation d'un mois passé le rattache à l'adhésion {} (S21.G00.70.013), et le \
-contrat a déjà ses {} identifiants d'affiliation ce mois-ci : le signaler au développeur.",
+                    socle::du_logiciel!("Contrat {} : la régularisation d'un mois passé le rattache à l'adhésion {} (S21.G00.70.013), et le contrat a déjà ses {} identifiants d'affiliation ce mois-ci."),
                     numero, a.reference, places
                 ),
             ));
@@ -3199,15 +3197,14 @@ fn affiliation_citee(
         (None, _) => Err(socle::echec::erreur(
             socle::echec::Classe::DefautDuLogiciel,
             format!(
-                "{} : une base 31 se déclare sous l'adhésion {}, et aucun bloc 70 du contrat ne la porte (S21.G00.70.013) : le \
-signaler au développeur.",
+                socle::du_logiciel!("{} : une base 31 se déclare sous l'adhésion {}, et aucun bloc 70 du contrat ne la porte (S21.G00.70.013)."),
                 qui_contrat(p),
                 adhesion
             ),
         )),
         (Some(_), Some(_)) => Err(socle::echec::erreur(
             socle::echec::Classe::DefautDuLogiciel,
-            format!("{} : deux affiliations du contrat sont de l'adhésion {} (S21.G00.70.013) : le signaler au développeur.", qui_contrat(p), adhesion),
+            format!(socle::du_logiciel!("{} : deux affiliations du contrat sont de l'adhésion {} (S21.G00.70.013)."), qui_contrat(p), adhesion),
         )),
     }
 }

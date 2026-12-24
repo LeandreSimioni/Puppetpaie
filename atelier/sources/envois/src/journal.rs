@@ -759,7 +759,7 @@ pub fn dernier_ordre_des_signalements(racine: &Path) -> R<Option<droit::natures:
         let sans_ordre = || {
             socle::echec::refus_avec(
                 format!(
-                    "Le journal des envois note le signalement réel du {} sans son numéro d'ordre, lu en S20.G00.05.004 du fichier envoyé. Le numéro d'ordre d'un signalement ne se remet jamais à zéro (cahier technique DSN, p. 136) : sans lui, le suivant ne se numérote pas. Le signaler au développeur. Rien n'est écrit.",
+                    socle::du_logiciel!("Rien n'est écrit : le journal des envois note le signalement réel du {} sans son numéro d'ordre, lu en S20.G00.05.004 du fichier envoyé. Le numéro d'ordre d'un signalement ne se remet jamais à zéro (cahier technique DSN, p. 136) : sans lui, le suivant ne se numérote pas."),
                     e.quand,
                 ),
                 socle::echec::Lieu { chemin: Some(chemin(racine).to_string_lossy().into_owned()), fichier: e.fichier.clone().map(socle::fichiers::CheminRelatif::from), cle: Some("detail.ordre".to_string()), detail: None },

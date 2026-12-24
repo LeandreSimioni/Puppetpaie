@@ -82,7 +82,7 @@ fn le_mot_de_passe_du_logiciel_ouvre_l_enveloppe_et_rien_d_autre() {
     assert!(!c.verifier_ouverture(&s("sesame-123 ")).unwrap());
     assert!(!c.verifier_ouverture(&s("")).unwrap());
     assert!(!String::from_utf8_lossy(&std::fs::read(c.chemin()).unwrap()).contains("sesame-123"));
-    assert!(c.poser_ouverture(&s("12345"), None).unwrap_err().phrase.starts_with("Mot de passe du logiciel trop court : 6 caracteres"));
+    assert!(c.poser_ouverture(&s("12345"), None).unwrap_err().phrase.starts_with("Mot de passe du logiciel trop court : 6 caractères"));
     // Un coffre vide : retirer le mot de passe l'efface ; un coffre qui garde un secret ne se retire pas.
     assert!(c.oublier_ouverture(Some(&s("sesame-123"))).unwrap());
     assert!(!c.ouverture_exigee().unwrap() && !c.chemin().exists());

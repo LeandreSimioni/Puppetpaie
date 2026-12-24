@@ -623,8 +623,7 @@ l'accompagne (78.005) y est interdit lui aussi.",
             let Some(dernier) = versements.last_mut() else {
                 return Err(socle::echec::erreur(
                     socle::echec::Classe::DefautDuLogiciel,
-                    "Le signalement de fin de contrat écrit un bloc 51 hors de tout bloc 50 (S21.G00.51.011 avant tout \
-S21.G00.50.001) : le signaler au développeur.",
+                    socle::du_logiciel!("Le signalement de fin de contrat écrit un bloc 51 hors de tout bloc 50 (S21.G00.51.011 avant tout S21.G00.50.001)."),
                 )
                 .into());
             };
