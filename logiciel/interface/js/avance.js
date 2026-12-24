@@ -3070,7 +3070,7 @@ function poserLEcranRendu(cible, r, relire) {
         ${g.coche ? `<input type="checkbox" class="coche-du-rang" data-coche="${i}"${g.coche.cochee ? " checked" : ""}>` : ""}
         ${apercu(g)}
         <div class="rang-infos">
-          ${g.titre ? `<b class="rang-nom">${echapper(g.titre)}</b>` : ""}
+          ${g.titre ? `<b class="rang-nom">${echapper(g.titre)}${g.info ? ` ${infoDuChamp(g.info)}` : ""}</b>` : ""}
           ${!(g.dossiers || []).length ? "" : `<span class="rang-dossiers">${g.dossiers.map((d, j) => `<span class="discret">${echapper(d.dit)} ${d.adresse
             ? `<a class="lien" href="${echapper(d.adresse)}" target="_blank" rel="noopener">${echapper(d.ouvrir)}</a>`
             : fenetreDuPoste() ? `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>`

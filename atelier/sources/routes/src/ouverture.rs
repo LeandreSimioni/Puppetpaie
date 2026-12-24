@@ -575,19 +575,12 @@ pub fn racine_du_poste() -> PathBuf {
     compagnie::installation::dossier_reel()
 }
 
-/// `DOCUMENTS_IDENTITE` : ou va chaque image.
-fn documents_identite(quoi: documents::SorteDImage) -> &'static [&'static str] {
+/// Les documents qui portent chaque image, et ce qu'elle y vaut : le « i » de son rang.
+fn sur_quoi(quoi: documents::SorteDImage) -> &'static str {
     match quoi {
-        documents::SorteDImage::Signature => &[
-            "les contrats d'engagement", "l'AEM en PDF", "l'attestation employeur (AER)",
-            "le certificat Congés Spectacles",
-            "le certificat de travail et le reçu pour solde de tout compte",
-        ],
-        documents::SorteDImage::Cachet => &["l'attestation employeur (AER), case « Cachet de l'entreprise »"],
-        documents::SorteDImage::Logo => &[
-            "les bulletins de paie", "les contrats d'engagement",
-            "le certificat de travail et le reçu pour solde de tout compte",
-        ],
+        documents::SorteDImage::Signature => "Sur les contrats d'engagement, l'AEM en PDF, l'attestation employeur (AER), le certificat Congés Spectacles, le certificat de travail et le reçu pour solde de tout compte. Elle engage la personne qui signe au nom de la compagnie.",
+        documents::SorteDImage::Cachet => "Sur l'attestation employeur (AER), case « Cachet de l'entreprise ». Il identifie la compagnie, il n'engage personne.",
+        documents::SorteDImage::Logo => "Sur les bulletins de paie, les contrats d'engagement, le certificat de travail et le reçu pour solde de tout compte, en haut à droite.",
     }
 }
 
@@ -638,22 +631,14 @@ pub(crate) fn registre_identite(dossier: &Path) -> R<RegistreIdentite> {
     disque::forme::lire_fichier(&p, "Le registre des images de la compagnie (gabarits/identite/identite.json) ne se lit pas.")
 }
 
-/// UNE IMAGE DE L'IDENTITE (signature, cachet, logo) : posee ou non, dessinee par le logiciel (le cachet), son fichier et
-/// sa forme quand elle est posee, les documents qui la portent ; la signature dit pour qui elle est posee. La route
+/// UNE IMAGE DE L'IDENTITE (signature, cachet, logo) : posee ou non, dessinee par le logiciel (le cachet), les documents
+/// qui la portent (`sur_quoi`) ; la signature dit pour qui elle est posee. La route
 /// `identite` en fait le rang de son ecran (`identite::rang_de_l_image`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct ImageIdentite {
     pub(crate) pose: bool,
     pub(crate) automatique: bool,
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "socle::fichiers::ecrire_chemin")]
-    dossier: Option<PathBuf>,
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "format_ecrit")]
-    pub(crate) format: Option<fabrique_pdf::alleger::FormatDImage>,
-    #[serde(skip_serializing_if = "Option::is_none", with = "socle::paris::ecrit::seconde::option")]
-    pub(crate) quand: Option<socle::paris::Moment>,
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "socle::fichiers::ecrire_chemin")]
-    fichier: Option<PathBuf>,
-    pub(crate) documents: &'static [&'static str],
+    pub(crate) sur_quoi: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) signataire: Option<Signataire>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -662,15 +647,7 @@ pub(crate) struct ImageIdentite {
     pub(crate) autre_personne: Option<bool>,
 }
 
-/// Le format d'une image posee, ecrit par son nom (`png`, `jpg`, `svg`), l'extension de son fichier.
-fn format_ecrit<S: serde::Serializer>(f: &Option<fabrique_pdf::alleger::FormatDImage>, s: S) -> Result<S::Ok, S::Error> {
-    match f {
-        Some(f) => s.serialize_str(f.nom()),
-        None => s.serialize_none(),
-    }
-}
-
-/// `identite` : ce qui est pose (signature, cachet, logo), et depuis quand.
+/// `identite` : ce qui est pose (signature, cachet, logo).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct Identite {
     pub(crate) signature: ImageIdentite,
@@ -678,37 +655,22 @@ pub(crate) struct Identite {
     pub(crate) logo: ImageIdentite,
 }
 
-/// `identite` : ce qui est pose (signature, cachet, logo), et depuis quand. `gabarits` est celui du poste
+/// `identite` : ce qui est pose (signature, cachet, logo). `gabarits` est celui du poste
 /// (`contexte.GABARITS`).
 pub(crate) fn identite(ctx: &Contexte, gabarits: &Path) -> R<Identite> {
     let dossier = gabarits.join("identite");
-    let image = |quoi: documents::SorteDImage| -> R<ImageIdentite> {
-        let pose = fabrique_pdf::alleger::FormatDImage::TOUS.into_iter().map(|f| (dossier.join(format!("{}{}", quoi.nom(), f.extension())), f)).find(|(c, _)| c.exists());
-        let mut e = ImageIdentite {
-            pose: pose.is_some(),
+    let image = |quoi: documents::SorteDImage| {
+        let pose = fabrique_pdf::alleger::FormatDImage::TOUS.into_iter().any(|f| dossier.join(format!("{}{}", quoi.nom(), f.extension())).exists());
+        ImageIdentite {
+            pose,
             automatique: quoi == documents::SorteDImage::Cachet,
-            dossier: None,
-            format: None,
-            quand: None,
-            fichier: None,
-            documents: documents_identite(quoi),
+            sur_quoi: sur_quoi(quoi),
             signataire: None,
             posee_pour: None,
             autre_personne: None,
-        };
-        match pose {
-            None => e.dossier = Some(dossier.clone()),
-            Some((f, format)) => {
-                let st = std::fs::metadata(&f).map_err(|x| socle::echec::du_disque(&f, &x).reclasser(Classe::Disque))?;
-                e.format = Some(format);
-                // Datee hors du calendrier, l'image posee se dit sans sa date.
-                e.quand = disque::fichiers::mtime(&st).map(socle::paris::Moment::a_la_seconde);
-                e.fichier = Some(f);
-            }
         }
-        Ok(e)
     };
-    let mut signature = image(documents::SorteDImage::Signature)?;
+    let mut signature = image(documents::SorteDImage::Signature);
     // LA SIGNATURE EST CELLE D'UNE PERSONNE : celle que la fiche Employeur nomme sous « Qui signe ». Si l'image a ete
     // posee pour une autre, la page le dit.
     let signataire = signataire_de(&ctx.entreprise);
@@ -716,7 +678,7 @@ pub(crate) fn identite(ctx: &Contexte, gabarits: &Path) -> R<Identite> {
     signature.autre_personne = Some(matches!((&pour, &signataire.nom), (Some(p), Some(n)) if p != n));
     signature.posee_pour = pour;
     signature.signataire = Some(signataire);
-    Ok(Identite { signature, cachet: image(documents::SorteDImage::Cachet)?, logo: image(documents::SorteDImage::Logo)? })
+    Ok(Identite { signature, cachet: image(documents::SorteDImage::Cachet), logo: image(documents::SorteDImage::Logo) })
 }
 
 impl Identite {

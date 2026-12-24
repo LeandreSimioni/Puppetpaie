@@ -226,21 +226,6 @@ fn chemin_identite(dossier: &Path, quoi: SorteDImage) -> R<Option<(PathBuf, Form
     Ok(None)
 }
 
-/// CE QUE L'IMAGE POSEE `quoi` PESE DANS CHAQUE DOCUMENT, le poids que dit chaque phrase d'une image (`dans_un_document`,
-/// celui de l'aperçu et de la pose). Rien de pose, ou une image que la fabrique refuse : aucun poids (chaque document
-/// qui la porte dit pourquoi). Un defaut du logiciel remonte.
-fn posee_dans_un_document(ctx: &Contexte, quoi: SorteDImage) -> R<Option<Octets>> {
-    let Some((f, _)) = chemin_identite(&dossier_identite(ctx), quoi)? else {
-        return Ok(None);
-    };
-    let octets = disque::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e).reclasser(socle::echec::Classe::Disque))?;
-    match dans_un_document(&octets, quoi) {
-        Ok(poids) => Ok(Some(poids)),
-        Err(r) if r.classe == fabrique_pdf::Classe::DefautDuLogiciel => Err(documents::fabrique::echec(r)),
-        Err(_) => Ok(None),
-    }
-}
-
 /// LE POIDS D'UNE IMAGE DANS CHAQUE DOCUMENT QUI LA PORTE, a la largeur ou les documents l'impriment
 /// (`documents::SorteDImage::largeur_imprimee`) : la fabrique la ramene a la resolution d'impression et la comprime
 /// (`fabrique_pdf::alleger::poids_dans_un_document`). Le seul poids qu'une phrase dise d'une image.
@@ -452,11 +437,10 @@ const RETIRER: Affiche = Affiche::new("Retirer");
 const TAMPON_DU_LOGICIEL: Affiche = Affiche::new("Tampon du logiciel");
 
 /// L'ECRAN DE LA SIGNATURE ET DU TAMPON, dans l'ordre signature, tampon, logo (`Identite::images`) : pour chaque image
-/// son titre et ce qu'elle dit (ou elle va, ce qu'elle engage, et ce qui la contredit dans la fiche Employeur), sa
-/// pastille et ce qui la suit (l'image posee, ou le tampon dessine), l'image qui se regarde, et ses gestes : la poser
+/// son titre, les documents qui la portent dans son « i », ce qu'il y a a faire (la poser, ou accorder la fiche Employeur), sa
+/// pastille, l'image qui se regarde, et ses gestes : la poser
 /// (ou la changer), et la retirer quand elle est posee (le tampon revient alors au dessin du logiciel).
 fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
-    let ou = |i: &ImageIdentite| if i.documents.is_empty() { String::new() } else { format!("Sur {}", i.documents.join(", ")) };
     let sig = &v.signature;
     let (nom, fonction) = match &sig.signataire {
         Some(s) => (s.nom.clone(), s.fonction.clone()),
@@ -467,34 +451,23 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
         (Some(n), None) => format!("La signature de {}", n),
         (None, _) => "La signature".to_string(),
     };
-    let mut dit = format!("{}. Elle engage la personne qui signe au nom de la compagnie ; sans elle, aucun contrat ne part se faire signer.", ou(sig));
-    if nom.is_none() {
-        dit.push_str(" La fiche Employeur ne dit pas qui signe.");
-    }
-    if let (Some(true), Some(pour), Some(n)) = (sig.autre_personne, &sig.posee_pour, &nom) {
-        dit.push_str(&format!(" Cette image a été posée pour {} ; la personne qui signe est maintenant {}. Importer sa signature à elle, ou corriger la fiche Employeur.", pour, n));
-    }
+    // Ce qu'il y a a faire, quand il y a quelque chose a faire.
+    let faire = match (&nom, sig.autre_personne, &sig.posee_pour) {
+        (None, ..) => Some("La fiche Employeur ne dit pas qui signe.".to_string()),
+        (Some(n), Some(true), Some(pour)) => Some(format!("Posée pour {} ; c'est maintenant {} qui signe : importez sa signature, ou corrigez la fiche Employeur.", pour, n)),
+        _ if !sig.pose => Some("Sans elle, aucun contrat ne part se faire signer.".to_string()),
+        _ => None,
+    };
     let dits = [
-        (titre_signature, dit),
-        ("Le tampon".to_string(), format!("{}. Il identifie la compagnie, il n'engage personne.", ou(&v.cachet))),
-        ("Le logo".to_string(), format!("{}, en haut à droite ; sans lui, rien n'y est imprimé.", ou(&v.logo))),
+        (titre_signature, faire),
+        ("Le tampon".to_string(), None),
+        ("Le logo".to_string(), None),
     ];
     // Le tampon que le logiciel dessine ne se montre que si la fiche Employeur lui donne de quoi le dessiner.
     let dessine = documents::cachet::svg(&ctx.entreprise).is_some();
     let choix = choix_de_la_pose()?;
-    // Ce qu'une image posee pese dans chaque document.
-    let poids = v.images().into_iter().map(|(quoi, e)| if e.pose { posee_dans_un_document(ctx, quoi) } else { Ok(None) }).collect::<R<Vec<_>>>()?;
-    let rangs = v.images().into_iter().zip(dits).zip(poids).map(|(((quoi, e), (titre, dit)), poids)| {
+    let rangs = v.images().into_iter().zip(dits).map(|((quoi, e), (titre, faire))| {
         let designe = || ChargeQuoi { quoi };
-        // Une image posee dit sa forme et son jour (`ouverture::identite`), et son poids dans chaque document quand ils
-        // l'impriment (`posee_dans_un_document`) ; le tampon dessine, d'ou il vient.
-        let etat = match (e.pose, &e.format, &poids, &e.quand) {
-            (true, Some(format), Some(poids), Some(quand)) => Some(format!("{}, {} dans chaque document, posé le {}", format.nom().to_uppercase(), poids, quand.dit())),
-            (true, Some(format), None, Some(quand)) => Some(format!("{}, posé le {}", format.nom().to_uppercase(), quand.dit())),
-            (true, ..) => None,
-            (false, ..) if e.automatique => Some("dessiné depuis la fiche Employeur".to_string()),
-            (false, ..) => None,
-        };
         let montre = if e.pose {
             Some(DocumentMontre::nomme("l'image posée", Route::IdentiteImage, designe(), adresse_de_l_image(quoi)))
         } else if e.automatique && dessine {
@@ -513,7 +486,7 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
                 .disant(vec![CE_QUI_SE_POSE.to_string()])
                 .montrant(Route::IdentiteAllegement),
         );
-        RangDeLEcran { pastille: Some(pastille_de(quoi, e)), montre, gestes, ..RangDeLEcran::dit(titre, etat.into_iter().chain([dit]).collect()) }
+        RangDeLEcran { info: Some(e.sur_quoi), pastille: Some(pastille_de(quoi, e)), montre, gestes, ..RangDeLEcran::dit(titre, faire.into_iter().collect()) }
     });
     Ok(EcranRendu { rangs: rangs.collect(), ..EcranRendu::vide() })
 }
