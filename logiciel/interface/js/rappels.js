@@ -194,16 +194,17 @@ async function revenir() {
 
 /* LES PAGES D'AVANT (`PLACES`, la dernière en dernier), et celle qu'on regarde (`PLACE`) : l'onglet et, dans la
  * Configuration, la page du menu, la fiche ouverte sous sa liste (`""` : une fiche neuve) et la catégorie de l'Employeur.
- * Le « précédent » du navigateur y revient (`RECULER_LA_PAGE`). */
+ * Une fiche que sa propre route rend y garde sa lecture (`ouvre`). Le « précédent » du navigateur y revient (`RECULER_LA_PAGE`). */
 let PLACE = null;
 const PLACES = [];
 const memePlace = (a, b) => !!a && !!b && ["vue", "fiche", "cle", "categorie"].every((k) => a[k] === b[k]);
 
 function placeOuverte() {
   const vue = document.querySelector(".onglets button.actif").dataset.vue;
-  if (vue !== "configuration") return { vue, fiche: null, cle: null, categorie: null };
+  if (vue !== "configuration") return { vue, fiche: null, cle: null, categorie: null, ouvre: null };
   const categorie = document.querySelector("#menu-categories button.actif");
-  return { vue, fiche: FICHE_ACTIVE, cle: FICHE_NEUVE ? "" : CLE_ACTIVE, categorie: categorie ? categorie.dataset.categorie : null };
+  return { vue, fiche: FICHE_ACTIVE, cle: FICHE_NEUVE ? "" : CLE_ACTIVE, categorie: categorie ? categorie.dataset.categorie : null,
+    ouvre: CLE_ACTIVE && FICHE_COURANTE && FICHE_COURANTE.route ? FICHE_COURANTE : null };
 }
 
 /** Une page vient de s'ouvrir : celle d'avant se retient. Une fiche refermée sur sa liste n'est pas un pas en avant : le
@@ -237,7 +238,10 @@ async function remontrerLaPage(p) {
   else if (enConfiguration && p.fiche === FICHE_ACTIVE && p.cle === CLE_ACTIVE && !FICHE_NEUVE) { if (p.categorie) montrerLaCategorie(p.categorie); }
   else {
     if (!enConfiguration) await vers("configuration");
-    if (p.cle) await ouvrirFicheImportee(p.fiche, p.cle);
+    if (p.ouvre) {
+      await ouvrirUnePage(p.fiche, null, false);
+      await ouvrirDeLaListe(p.ouvre);
+    } else if (p.cle) await ouvrirFicheImportee(p.fiche, p.cle);
     else await ouvrirUnePage(p.fiche, p.categorie, false);
   }
   if (rang >= 0) PLACES.length = rang;

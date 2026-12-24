@@ -519,8 +519,7 @@ la fiche enregistrée comme à l'écriture et comme sur la carte, une case qu'on
 `changements`, telle qu'elle est enregistrée, ses anomalies comptées comme la pastille de sa ligne), ses seules cases
 ouvertes (`fiches::montres`), dans l'ordre de `champs-base.json`, chacune son
 libellé, sa forme, sa place (de base, ou « Avancé » quand la table la dit avancée), son aide, sa valeur, ses choix (les
-`libelles` de la table), ses temps et sa faute, en mots ; son en-tête entier (titre, note, où lire le coût de l'année,
-« Annuler ») et l'encart de ses erreurs ; l'historique de ses cases datées, en mots. Une case de route n'a qu'un dessin,
+`libelles` de la table), ses temps et sa faute, en mots ; son en-tête entier (titre, note, où lire le coût de l'année) et l'encart de ses erreurs ; l'historique de ses cases datées, en mots. Une case de route n'a qu'un dessin,
 `caseDeRoute` (`js/avance.js`), que la carte, la fiche, la boîte d'un geste et « Pour démarrer » appellent avec leurs
 données, dans la grille de la carte ; la page relit les cases par `lireLesCases` ; ce qu'on
 tape repart à la même route, qui redit les cases, leurs fautes et l'encart : un seul appel. L'écriture reste

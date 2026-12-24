@@ -34,7 +34,7 @@ use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::ecran::{AInserer, ApresLeGeste, Archives, Bouton, CeQueLeRangOuvre, EcranRendu, EnregistrerLEcran, RangDeLEcran, RangDuGeste};
 use crate::imprevus::{GesteDeRoute, IconeDuGeste};
 use crate::Encart;
-use documents::contrat_ecrit::{ChampDeModele, ModeleDuContrat};
+use documents::contrat_ecrit::{champs_des_modeles, ChampDeModele, ModeleDuContrat};
 use documents::marqueurs::ModeleLu;
 use droit::contexte::{Contexte, IdSalarie};
 use droit::natures::{Nature, NatureDeContrat};
@@ -71,7 +71,7 @@ const fn fiche(route: Route, geste: &'static str, charge: &'static ChargeDuType,
 }
 
 /// Ce que rend un geste qui ecrit les modeles.
-const REND_FAIT: &str = "phrase, apres (relire : la liste des modèles, modeles-contrat)";
+const REND_FAIT: &str = "phrase, apres (relire : la liste des modèles, modeles-contrat), modele (celui qui vient de s'écrire : ce qui rouvre sa fiche ; supprimé, aucun)";
 
 /// Les routes de ce module, et leurs fiches, dans l'ordre ou leurs exemples se jouent : `ecrire-modele-contrat` fait
 /// `m1`, que les suivants lisent, archivent, et que le dernier supprime.
@@ -448,8 +448,8 @@ fn une_ligne(t: &str) -> String {
 }
 
 /// LES ALINEAS D'UN TEXTE DIT : une ligne chacun, sans les lignes vides.
-fn alineas(texte: &str) -> Vec<String> {
-    texte.lines().map(une_ligne).filter(|l| !l.is_empty()).collect()
+fn alineas(texte: Option<&str>) -> Vec<String> {
+    texte.into_iter().flat_map(str::lines).map(une_ligne).filter(|l| !l.is_empty()).collect()
 }
 
 /// LE PARAGRAPHE `n` (a partir de 0) QU'UN TEXTE DIT ECRIT dans la partie `partie` : `ARTICLE: titre`, puis chaque alinea,
@@ -458,7 +458,7 @@ fn alineas(texte: &str) -> Vec<String> {
 fn paragraphe(partie: Partie, n: usize, dit: &ParagrapheDit) -> R<Option<Paragraphe>> {
     let refuse = |classe, sous: &str, m: String| Err(socle::forme::refus_a_la_case(classe, partie.case(), format!("{}[{}].{}", partie.case(), n, sous), m));
     let titre = dit.titre.as_deref().map(une_ligne).filter(|t| !t.is_empty());
-    let alineas = alineas(dit.texte.as_deref().unwrap_or(""));
+    let alineas = alineas(dit.texte.as_deref());
     let Some(titre) = titre else {
         return match alineas.is_empty() {
             true => Ok(None),
@@ -482,9 +482,9 @@ fn paragraphe(partie: Partie, n: usize, dit: &ParagrapheDit) -> R<Option<Paragra
 }
 
 /// Ce qu'un paragraphe du modele dit : son titre et ses alineas, ses notes et ses blancs laisses.
-fn dit_par(p: &Paragraphe) -> R<(String, Vec<String>)> {
+fn dit_par(p: &Paragraphe) -> R<Option<(String, Vec<String>)>> {
     let lu = fabrique_pdf::modele::lire_modele(&p.lignes.join("\n"), &p.titre).map_err(documents::fabrique::echec)?;
-    Ok(lu.articles.into_iter().next().map(|(t, a)| (t, a.iter().map(|x| une_ligne(x)).collect())).unwrap_or_default())
+    Ok(lu.articles.into_iter().next().map(|(t, a)| (t, a.iter().map(|x| une_ligne(x)).collect())))
 }
 
 /// LE TEXTE `avant` D'UNE PARTIE, SES PARAGRAPHES REMPLACES PAR `dits` ; un paragraphe qui dit ce qu'il disait garde ses
@@ -507,7 +507,7 @@ fn recrire(partie: Partie, avant: &str, dits: &[ParagrapheDit]) -> R<String> {
 fn paragraphes_dits(texte: &str, nom: &str) -> R<Vec<ParagrapheDit>> {
     // Un texte sans paragraphe ne se lit pas : aucun geste n'en laisse (chacun verifie le modele), il ne vient que d'un
     // fichier ecrit a la main, et se refuse.
-    let lu = fabrique_pdf::modele::lire_modele(texte, nom).map_err(|r| documents::fabrique::echec(r).reformuler(|p| format!("{} : le supprimer et en refaire un de la base.", p)))?;
+    let lu = fabrique_pdf::modele::lire_modele(texte, nom).map_err(|r| documents::fabrique::echec(r).reformuler(|p| format!("{} : supprimer ce modèle, et en refaire un de la base.", p)))?;
     Ok(lu.articles.into_iter().map(|(titre, alineas)| ParagrapheDit { titre: Some(titre), texte: Some(alineas.join("\n")) }).collect())
 }
 
@@ -635,11 +635,6 @@ const UN_PARAGRAPHE: Affiche = Affiche::new("+ un paragraphe");
 const UNE_DONNEE: Affiche = Affiche::new("+ une donnée");
 const UNE_CONDITION: Affiche = Affiche::new("+ une condition");
 
-/// Les champs qu'une partie d'un modele de cette nature peut citer (`avenant` : ceux de son avenant).
-fn champs(nat: &Nature, avenant: bool) -> R<Vec<ChampDeModele>> {
-    documents::contrat_ecrit::champs_des_modeles(nat, avenant).map_err(|m| m.reclasser(Classe::Illisible))
-}
-
 /// LES CONDITIONS D'UN ALINEA d'un modele de cette nature, de son contrat ou de son avenant (`avenant`) : chacune le texte
 /// qu'elle insere en tete de la ligne (`[si son.champ] `), sous le nom de la donnee qui doit etre remplie.
 pub(crate) fn conditions(nature: NatureDeContrat, avenant: bool) -> R<Vec<Choix>> {
@@ -655,7 +650,7 @@ pub(crate) fn donnees(nature: NatureDeContrat, avenant: bool) -> R<Vec<Choix>> {
 /// Les champs d'une partie d'un modele, au choix : le texte que chacun insere (`insere`), son nom, ce qu'il imprime en
 /// toutes lettres, sous le groupe de ce dont il parle.
 fn au_choix_par_groupe(nature: NatureDeContrat, avenant: bool, insere: impl Fn(&ChampDeModele) -> String) -> R<Vec<Choix>> {
-    Ok(champs(&*nature.proprietes()?, avenant)?.iter().map(|ch| Choix::de(insere(ch), ch.nom).disant(Some(ch.quoi.to_string())).sous(Some(ch.groupe.to_string()))).collect())
+    Ok(champs_des_modeles(&*nature.proprietes()?, avenant).iter().map(|ch| Choix::de(insere(ch), ch.nom).disant(Some(ch.quoi.to_string())).sous(Some(ch.groupe.to_string()))).collect())
 }
 
 /// Ce que rend `modeles-contrat` : la liste, a poser.
@@ -739,14 +734,17 @@ fn nature_dite(nat: &Nature) -> String {
 fn modeles(ctx: &Contexte, c: ListeDemandee) -> R<Modeles> {
     let m = lus(ctx)?;
     let ouvertes = c.archives == Some(true);
-    let mots: Vec<String> = a_plat(c.chercher.as_deref().unwrap_or("")).split_whitespace().map(str::to_string).collect();
+    let mots: Vec<String> = c.chercher.iter().flat_map(|x| a_plat(x).split_whitespace().map(str::to_string).collect::<Vec<_>>()).collect();
     let natures = natures_de(ctx)?;
     let (mut rangs, mut rangees, mut archives) = (Vec::new(), Vec::new(), 0);
     let mut ouvrir = Vec::new();
     for nat in &natures {
         let rang = |s: Option<&Special>, archive: bool| -> R<Option<RangDeLEcran<SurLeModele>>> {
             let id = s.map(|s| s.id.clone());
-            let nom = s.map_or_else(|| "Le modèle de base".to_string(), |s| s.nom.clone());
+            let nom = match s {
+                Some(s) => s.nom.clone(),
+                None => "Le modèle de base".to_string(),
+            };
             let nature = nature_dite(nat);
             if !mots.is_empty() {
                 let fouille = a_plat(&format!("{} {} {} {}", nom, nature, texte_de(nat, s, Partie::Contrat)?, texte_de(nat, s, Partie::Avenant)?));
@@ -907,13 +905,20 @@ fn lire(ctx: &Contexte, c: ChargeLire) -> R<FicheDuModele> {
     };
     let mut ecran = EcranRendu { encarts, gestes, ..EcranRendu::vide() };
     for p in parties {
-        let paragraphes = paragraphes_dits(&texte_de(&nat, s, *p)?, &nom)?;
+        // Un texte qui ne se lit pas ne ferme pas la fiche : elle le dit, et garde le geste qui supprime ce modele.
+        let paragraphes = match paragraphes_dits(&texte_de(&nat, s, *p)?, &nom) {
+            Ok(paragraphes) => paragraphes,
+            Err(illisible) => {
+                ecran.encarts.push(Encart::de(EtatDEcran::Refuse, p.bouton().texte(), illisible.phrase));
+                continue;
+            }
+        };
         let avenant = *p == Partie::Avenant;
         if s.is_none() && !neuf {
-            let champs = champs(&nat, avenant)?;
+            let champs = champs_des_modeles(&nat, avenant);
             ecran.rangs.extend(paragraphes.iter().enumerate().map(|(i, x)| {
-                let titre = format!("{}. {}", i + 1, x.titre.as_deref().unwrap_or(""));
-                RangDeLEcran::dit(titre, alineas(x.texte.as_deref().unwrap_or("")).iter().map(|a| alinea_a_lire(&champs, a)).collect()).dans(p.bouton().texte())
+                let titre = std::iter::once(format!("{}.", i + 1)).chain(x.titre.clone()).collect::<Vec<_>>().join(" ");
+                RangDeLEcran::dit(titre, alineas(x.texte.as_deref()).iter().map(|a| alinea_a_lire(&champs, a)).collect()).dans(p.bouton().texte())
             }));
             continue;
         }
@@ -923,6 +928,9 @@ fn lire(ctx: &Contexte, c: ChargeLire) -> R<FicheDuModele> {
         ];
         let rangees = PARTIES_D_UN_PARAGRAPHE.iter().map(|x| PartieDeLaFiche::de(x, None)).collect();
         ecran.cases.push(CaseDeLaFiche::de_rangees(p.case(), p.bouton(), ValeurDeCase::de(&paragraphes), rangees).ajoutant(UN_PARAGRAPHE).inserant(inserer));
+    }
+    if (s.is_some() || neuf) && ecran.cases.len() < parties.len() {
+        ecran.cases.clear();
     }
     if !ecran.cases.is_empty() {
         let nom = case!(ChargeEcrire, nom);
@@ -996,7 +1004,7 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
 /// s'ecrit, rien ne part. Toutes les donnees sont dites : chaque alinea a condition se montre.
 fn apercu_a_trous(ctx: &Contexte, nat: &Nature, nom: &str, s: Option<&Special>, partie: Partie, id: Option<&IdDeModele>) -> R<Apercu> {
     let avenant = partie == Partie::Avenant;
-    let champs = documents::contrat_ecrit::champs_des_modeles(nat, avenant).map_err(|m| m.reclasser(Classe::Illisible))?;
+    let champs = champs_des_modeles(nat, avenant);
     let trous: documents::marqueurs::Valeurs = champs.iter().filter_map(|ch| droit::marqueurs::Marqueur::lire(ch.condition).map(|m| (m, format!("[{}]", ch.quoi)))).collect();
     let lu = ModeleLu::lire(&texte_de(nat, s, partie)?, nom).map_err(|m| m.reclasser(Classe::ModeleIncomplet))?;
     let ent = documents::avenant::ent_du_mois(ctx, ctx.aujourdhui.mois_civil());

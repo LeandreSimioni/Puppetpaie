@@ -699,7 +699,8 @@ const CASES = {
     },
     lire: (x) => {
       const l = [...x.querySelectorAll(":scope > .rangee > [data-rangee]")].map((r) => lireLesParties(r)).filter((r) => !rienDit(r));
-      return l.length ? l : null;
+      // Des paragraphes tous retirés sont une liste vide, que la route juge ; ailleurs, aucune rangée est une case vide.
+      return l.length || x.classList.contains("paragraphes") ? l : null;
     },
   },
   // UN OUI-NON QUI SE CHOISIT DANS UNE LISTE (« true », « false ») : il écrit vrai ou faux.
@@ -2376,7 +2377,7 @@ function ecranModifie(bloc) {
   return !!e && aChange(e);
 }
 
-// Chaque frappe dans un écran retenu lui dit s'il a changé (la mention « modifié » d'une fiche, son « Annuler »).
+// Chaque frappe dans un écran retenu lui dit s'il a changé (la mention « modifié » d'une fiche).
 ["input", "change"].forEach((type) => document.addEventListener(type, (ev) => {
   ECRANS_RETENUS.filter((e) => e.quandChange && e.bloc.contains(ev.target)).forEach((e) => e.quandChange(aChange(e)));
   lesEcransOntChange();
@@ -2852,7 +2853,7 @@ function editeurDuTexte(ta) {
   ed.addEventListener("keydown", (ev) => {
     if (ev.key !== "Enter") return;
     ev.preventDefault();
-    document.execCommand("insertText", false, "\n");
+    document.execCommand("insertLineBreak");
   });
   // Un texte collé se colle en texte, ses données en puces.
   ed.addEventListener("paste", (ev) => {

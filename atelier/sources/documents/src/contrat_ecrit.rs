@@ -14,7 +14,6 @@
 //! modele peut citer (`champs_des_modeles`), que l'ecran montre a qui ecrit le sien.
 
 use droit::fiche::Lue as _;
-use serde::Serialize;
 
 use crate::marqueurs::{ModeleLu, Valeurs};
 use droit::marqueurs::Marqueur;
@@ -537,46 +536,25 @@ pub const CHAMPS_DE_L_AVENANT: [Champ; 10] = [
     champ(Marqueur::ModificationPhrase, "Ce qui change", "ce qui change", "ce qui change en clair, pour un contrat signé ailleurs", TOUS),
 ];
 
-/// Les champs d'un modele de cette nature, chacun avec ce qu'il imprime et, s'il est obligatoire, le texte qui l'exige ;
-/// ceux d'un avenant (`avenant`) : les memes, aucun obligatoire, et les siens.
-pub fn champs_des_modeles(nat: &Nature, avenant: bool) -> R<Vec<ChampDeModele>> {
-    let mut mentions = if avenant { Vec::new() } else { mentions(nat)? };
-    if !avenant {
-        mentions.push((Marqueur::ContratClausesParticulieres, CLAUSES_EXIGEES.to_string(), true));
-    }
-    let du_contrat = CHAMPS.iter().filter(|c| c.natures.contains(&nat.cle));
-    let siens = CHAMPS_DE_L_AVENANT.iter().filter(|_| avenant);
-    Ok(du_contrat
-        .chain(siens)
-        .map(|c| {
-            let exige = mentions.iter().find(|(m, _, _)| *m == c.cle);
-            ChampDeModele {
-                marqueur: c.cle.to_string(),
-                condition: c.cle.nom(),
-                groupe: c.groupe,
-                nom: c.nom,
-                quoi: c.quoi,
-                obligatoire: exige.is_some(),
-                texte: exige.map(|(_, t, _)| t.clone()),
-                si_dite: exige.is_some_and(|(_, _, s)| *s),
-            }
-        })
-        .collect())
+/// Les champs qu'un modele de cette nature peut citer ; un avenant (`avenant`), les memes et les siens.
+pub fn champs_des_modeles(nat: &Nature, avenant: bool) -> Vec<ChampDeModele> {
+    CHAMPS
+        .iter()
+        .filter(|c| c.natures.contains(&nat.cle))
+        .chain(CHAMPS_DE_L_AVENANT.iter().filter(|_| avenant))
+        .map(|c| ChampDeModele { marqueur: c.cle.to_string(), condition: c.cle.nom(), groupe: c.groupe, nom: c.nom, quoi: c.quoi })
+        .collect()
 }
 
 /// Un champ qu'un modele peut citer : son marqueur, son nom tel qu'une condition d'alinea l'ecrit (`[si nom]`,
-/// `fabrique_pdf::modele::condition`), ce dont il parle et son nom court, ce qu'il imprime, s'il est obligatoire et le texte qui l'exige (nul
-/// sinon), s'il n'est du que dit.
-#[derive(Debug, Clone, Serialize)]
+/// `fabrique_pdf::modele::condition`), ce dont il parle, son nom court et ce qu'il imprime.
+#[derive(Debug, Clone)]
 pub struct ChampDeModele {
     pub marqueur: String,
     pub condition: &'static str,
     pub groupe: &'static str,
     pub nom: &'static str,
     pub quoi: &'static str,
-    pub obligatoire: bool,
-    pub texte: Option<String>,
-    pub si_dite: bool,
 }
 
 /// LE TITRE QUE PORTE UN CONTRAT OU UN AVENANT QUE PUPPETPAIE FABRIQUE : celui du modele de base de sa nature (`TITRE:`

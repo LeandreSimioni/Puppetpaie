@@ -167,14 +167,15 @@ function dessinerLaTaille(liste) {
 async function ouvrirDeLaListe(o) {
   const liste = document.getElementById("config-liste");
   const cle = cleDeLaLecture(o);
-  const neuve = !cle || !ligneDeLaFiche(liste, cle);
+  const neuve = !cle || o.charge.neuf === true;
   if ((cle !== CLE_ACTIVE || neuve) && !(await quitterLEcran())) return;
   CLE_ACTIVE = neuve ? null : cle;
   FICHE_NEUVE = neuve;
-  suivreLaPlace();
   marquerLaListe(liste);
   if (o.route === PORTES.fiche) dessinerFormulaire({ cle, charge: o.charge });
   else ouvrirParSaRoute(o);
+  // La place retient la lecture qui vient de s'ouvrir (`FICHE_COURANTE`).
+  suivreLaPlace();
   document.getElementById("config-formulaire").scrollIntoView({ behavior: "smooth" });
 }
 

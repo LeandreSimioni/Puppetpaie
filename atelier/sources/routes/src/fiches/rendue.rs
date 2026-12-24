@@ -148,12 +148,12 @@ pub(crate) enum RenvoiDeLaFiche {
 }
 
 impl EnteteDeLaFiche {
-    /// Un en-tete qui ne dit rien, « Annuler » ramenant a la liste.
+    /// Un en-tete qui ne dit rien.
     pub(crate) fn aucun() -> EnteteDeLaFiche {
         EnteteDeLaFiche { titre: None, sous_titre: None, imprevus: None, ecran: EcranRendu::vide(), avance: Vec::new() }
     }
 
-    /// Un titre, ce qui le suit, et sa note ; « Annuler » ramene a la liste.
+    /// Un titre, ce qui le suit, et sa note.
     pub(crate) fn de(titre: String, sous_titre: Option<String>, note: Option<&'static str>) -> EnteteDeLaFiche {
         let mut e = EnteteDeLaFiche { titre: Some(titre), sous_titre, ..EnteteDeLaFiche::aucun() };
         e.ecran.encarts.extend(note.map(|n| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", n)));
@@ -175,7 +175,7 @@ impl EnteteDeLaFiche {
     }
 }
 
-/// L'EN-TETE DE L'EMPLOYEUR : aucun titre, aucune liste ou revenir (pas d'« Annuler ») ; dans l'« Avancé » de la fiche,
+/// L'EN-TETE DE L'EMPLOYEUR : aucun titre ; dans l'« Avancé » de la fiche,
 /// l'effectif moyen d'une annee (sous lui, l'effectif que la paie de l'annee lit et d'ou il vient ; sans valeur, il dit l'effectif de l'annee ; avec,
 /// il le pose quand l'Urssaf ne l'a pas renvoye), l'annee finie la plus recente montree d'abord ; puis supprimer la
 /// compagnie quand elle se supprime (une fictive livree se remet a zero, a l'accueil), sa boite disant ce qui s'efface et
@@ -631,7 +631,7 @@ impl HistoireDUneCase {
 
 /// CE QUE REND `fiche` : UN ECRAN COMME LES AUTRES (`EcranRendu` : ce qu'il dit en tete, ses erreurs comprises, ses
 /// gestes, ses cases ouvertes dans l'ordre, l'historique de ses cases datees, ce qu'il ouvre a cote et ce qui s'y lit
-/// d'emblee), et ce qu'une fiche seule a : son titre et ce qui le suit, si « Annuler » ramene a la liste, le dossier des
+/// d'emblee), et ce qu'une fiche seule a : son titre et ce qui le suit, le dossier des
 /// imprevus d'un salarie, ses categories, et les cases dont la route a recrit la valeur saisie (le numero de securite
 /// sociale colle d'un coup, ce que le metier choisi remplit : la page les montre telles que la route les rend).
 #[derive(Serialize)]
