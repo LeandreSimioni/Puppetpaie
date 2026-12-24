@@ -741,7 +741,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 details:has(> .reduire) { position: relative; }
 details.rang-deplie[open]:has(> .reduire) > summary.rang { padding-right: 44px; }
 
-.actions { display: flex; flex-wrap: wrap; gap: var(--pas); margin-top: calc(2 * var(--pas)); }
+.actions { display: flex; flex-wrap: wrap; gap: calc(1.5 * var(--pas)); margin-top: calc(2 * var(--pas)); }
 .note { font-size: var(--t-detail); color: var(--discret); margin: var(--pas) 0 0; }
 
 /* LE TABLEAU, la pièce de la charte (`dessinerUnTableau`) : le nom prend la largeur, les nombres se serrent à droite
@@ -1034,9 +1034,11 @@ details.rang-deplie > .rang-dedans { margin: 0 0 0 calc(4 * var(--pas)); }
 .rang.prise { position: fixed; z-index: 60; margin: 0; box-shadow: var(--ombre); pointer-events: none; }
 .on-glisse, .on-glisse * { user-select: none; cursor: grabbing !important; }
 .rang-actions > button { min-width: 0; overflow-wrap: anywhere; }
-/* Les gestes de l'écran entier, sous ses encarts : espacés comme ceux d'un rang. */
 /* Les gestes de l'écran entier : un bloc (une liste qui fait son geste en est un), espacé comme un paragraphe. */
-[data-gestes-ecran] { display: flex; flex-wrap: wrap; align-items: center; gap: calc(1.5 * var(--pas)); margin: 1em 0; }
+[data-gestes-ecran] { display: flex; flex-wrap: wrap; align-items: center; gap: calc(1.5 * var(--pas)); margin: calc(2 * var(--pas)) 0; }
+/* Dans une boîte, ses gestes la finissent : le vide du bas est celui de la boîte. */
+.boite [data-gestes-ecran] { margin-bottom: 0; }
+[data-gestes-ecran] + [data-sous-les-gestes]:not(:empty), .rangs-avances { margin-top: calc(2 * var(--pas)); }
 /* La recherche dit son nom dans la case. */
 [data-gestes-ecran] > input[type="search"], [data-geste-recherche] { width: 300px; margin: 0; }
 [data-geste-recherche] .case-libelle, [data-geste-recherche] .case-dits:empty { display: none; }
@@ -1233,8 +1235,6 @@ input.jour-du-mois { width: 4rem; }
   .col-apercu { max-height: calc(100vh - 90px); overflow-y: auto; }
 }
 
-/* Qui reçoit quoi : une case, un nom, ce qu'il a déjà reçu. */
-.liste-choix { margin: calc(1.5 * var(--pas)) 0; }
 /* Une pastille qui ouvre le papier qu'elle nomme. */
 button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 /* LA COCHE À CÔTÉ D'UN BOUTON, la pièce de la charte (`precise_par` de la route ; validée par Léandre le 21/12/2026 : « Urgent »

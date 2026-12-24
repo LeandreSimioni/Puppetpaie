@@ -37,12 +37,13 @@ async function boiteSignalement() {
   ouvrirBoite(`<div id="sg-boite">
     ${croixDeLaBoite(r.fermer)}${boutonSigne("reduire", r.reduire, `id="sg-reduire"`)}
     <h3>${echapper(r.titre)}</h3>
-    <div id="sg-ecran"></div></div>`);
+    <div id="sg-ecran"></div></div>`, null, null);
   // Les éléments se tiennent par la boîte, pas par le document : réduite, elle est hors de la page, et ses gestes en
   // cours doivent la trouver. Ce qu'elle recouvrait figure sur la capture de l'écran, à sa place (`_dessous`).
   const boite = document.getElementById("sg-boite");
   boite._dessous = () => dessous && dessous.noeuds;
   const cible = boite.querySelector("#sg-ecran");
+  cible.enFenetre = true;
   const cases = () => cible.querySelector("[data-ecran-cases]");
   const premiere = () => { const t = cible.querySelector("textarea"); if (t) t.focus(); };
   // Chaque fois que l'écran se pose (l'ouverture, l'envoi) : le bouton du bandeau dit les réponses, et tant qu'un
@@ -78,7 +79,7 @@ async function boiteSignalement() {
       SIGNALEMENT_REDUIT = null;
       pastille.remove();
       dessous = mettreDeCote();
-      ouvrirBoite("");
+      ouvrirBoite("", null, null);
       document.getElementById("boite").appendChild(boite);
       surCetteBoite();
       premiere();

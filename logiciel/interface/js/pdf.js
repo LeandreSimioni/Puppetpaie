@@ -75,7 +75,7 @@ async function octetsDuPdf(adresse) {
 /** UN PDF DANS SA BOÎTE, sous son nom ; son « ‹ » ramène à la boîte d'avant, sa croix ferme tout. */
 function montrerUnPdf(octets, nom) {
   const dessous = mettreDeCote();
-  ouvrirBoite(`${croixDeLaBoite(motDe("fermer"))}<h3>${echapper(nom)}</h3><div class="pdf-montre"></div>`, () => { if (dessous) dessous(); });
+  ouvrirBoite(`<h3>${echapper(nom)}</h3><div class="pdf-montre"></div>`, () => { if (dessous) dessous(); });
   return dessinerLePdf(octets, document.querySelector("#boite .pdf-montre"));
 }
 

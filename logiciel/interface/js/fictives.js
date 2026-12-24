@@ -27,7 +27,7 @@ async function repereCourrielsFictifs() {
 function fenetreExplicationFictive(quoi, apres = "") {
   const e = ETAT[quoi];
   ouvrirBoite(`
-    ${croixDeLaBoite(motDe("fermer"))}<div class="fictive-fenetre">
+    <div class="fictive-fenetre">
       <h3>${echapper(e.titre)}</h3>
       ${apres ? `<p class="intro">${echapper(apres)}</p>` : ""}
       ${e.sections.map(([t, x]) => `<h4>${echapper(t)}</h4><p>${echapper(x.replace(/\s+/g, " "))}</p>`).join("")}

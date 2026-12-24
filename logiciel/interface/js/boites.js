@@ -11,9 +11,11 @@ let FERMETURE_BOITE = null;
  * (dans la boîte de signalement, cliquer à côté réduit : le message tapé ne
  * doit pas se perdre). */
 let CLIC_DEHORS = null;
-function ouvrirBoite(html, auFermer) {
+/* `croix` : ce que dit sa croix (`croixDeLaBoite`) ; `null` : elle n'en a pas, on lui répond (enregistrer, jeter, rester),
+ * ou elle pose la sienne. */
+function ouvrirBoite(html, auFermer, croix = motDe("fermer")) {
   // Une boîte s'ouvre en haut : son titre, ce qu'elle dit d'abord ; elle ne garde pas où l'on était dans la précédente.
-  document.getElementById("boite").innerHTML = chevronDeLaBoite() + html;
+  document.getElementById("boite").innerHTML = chevronDeLaBoite() + (croix ? croixDeLaBoite(croix) : "") + html;
   document.getElementById("boite").scrollTop = 0;
   document.getElementById("voile").classList.remove("cachee");
   FERMETURE_BOITE = auFermer || null;

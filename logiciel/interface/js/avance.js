@@ -2400,7 +2400,7 @@ async function demanderSiEnregistrer() {
         <button class="primaire" id="q-enregistrer">${echapper(motDe("garder_changements"))}</button>
         <button class="secondaire" id="q-jeter">${echapper(motDe("jeter_changements"))}</button>
         <button class="secondaire" id="q-rester">${echapper(motDe("rester"))}</button>
-      </div>`, () => repondre("rester"));
+      </div>`, () => repondre("rester"), null);
     // Répondre d'abord, fermer ensuite : dans l'autre ordre, `fermerBoite` appellerait le rappel de fermeture
     // (« rester ») avant le bouton.
     document.getElementById("q-enregistrer").onclick = () => { repondre("enregistrer"); fermerBoite(); };
@@ -3025,7 +3025,7 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
   let posee_dessous = false;
   const posee = { lecture: lectureDuRang(action) };
   BOITES_OUVERTES.push(posee);
-  ouvrirBoite(`${croixDeLaBoite(r.fermer)}<h3 data-titre></h3><div data-ecran></div>`, () => {
+  ouvrirBoite(`<h3 data-titre></h3><div data-ecran></div>`, () => {
     BOITES_OUVERTES.splice(BOITES_OUVERTES.indexOf(posee), 1);
     if (quandFermee) quandFermee(ecrit);
     if (apres && !posee_dessous && CATALOGUE[action.route].acte === "ecrit") apres({ apres: "relire" });
@@ -3033,7 +3033,7 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
     dessous();
     const sous = document.querySelector("#boite [data-ecran]");
     if (ecrit && sous && sous.relire) sous.relire();
-  });
+  }, r.fermer);
   const boite = document.getElementById("boite");
   const cible = boite.querySelector("[data-ecran]");
   const poser = (x) => {
