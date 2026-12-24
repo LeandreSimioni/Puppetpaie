@@ -344,7 +344,7 @@ fn depart(ctx: &Contexte, l: &Ligne) -> (CategorieDeFait, Dit) {
         }
         Ligne::RegularisationCasc(e) => {
             let (etat, mots) = parti_ou_pas(e.accepte, combien(&e.detail.partis), Mots::Accorde("envoyé", ""));
-            (C::DpaeEtDsn, Dit::seul("Régularisation Congés Spectacles".to_string(), Feminin, etat, mots))
+            (C::DpaeEtDsn, Dit::seul("Régularisation de la CASC-SVP".to_string(), Feminin, etat, mots))
         }
         Ligne::DossierSalarie(e) => {
             let (etat, mots) = parti_ou_pas(e.accepte, combien(&e.detail.partis), Mots::Accorde("envoyé", ""));
