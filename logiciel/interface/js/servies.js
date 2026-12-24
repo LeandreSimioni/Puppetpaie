@@ -157,10 +157,14 @@ async function deplierJusquA(x) {
   const elle = lectureDuRang({ route: x.route });
   if (x.fiche.affichage === "rendu" && voulue === elle) return;
   const dit = (cle, v) => JSON.stringify(x.charge[cle] ?? (cle === "annee" && x.charge.mois ? Number(x.charge.mois.slice(0, 4)) : null)) === JSON.stringify(v);
-  const sous = (x.r.sous || []).map((charge) => lectureDuRang({ route: x.route, charge }));
+  const lue = (d) => [d.dataset.lecture.split(" ", 1)[0], JSON.parse(d.dataset.lecture.slice(d.dataset.lecture.indexOf(" ")))];
+  const leNomme = (d) => {
+    const [route, charge] = lue(d);
+    return !!x.r.sous && route === x.route && Object.entries(x.r.sous).every(([k, v]) => charge[k] === v);
+  };
   const mene = (d) => {
-    if (sous.includes(d.dataset.lecture)) return true;
-    const [route, charge] = [d.dataset.lecture.split(" ", 1)[0], Object.entries(JSON.parse(d.dataset.lecture.slice(d.dataset.lecture.indexOf(" "))))];
+    if (leNomme(d)) return true;
+    const [route, charge] = [lue(d)[0], Object.entries(lue(d)[1])];
     return (charge.length > 0 || route === x.route) && charge.every(([k, v]) => dit(k, v));
   };
   const suivants = (ou) => [...ou.querySelectorAll("details.rang-deplie")].filter(mene);
@@ -175,7 +179,7 @@ async function deplierJusquA(x) {
     dernier = d;
   }
   // La réponse est un rang de celui-ci qui ne se déplie pas (un envoi sans retour) : il s'y voit déjà.
-  if (dernier && [voulue, sous.at(-1)].includes(dernier.dataset.lecture)) { dernier.scrollIntoView({ block: "start" }); return; }
+  if (dernier && (dernier.dataset.lecture === voulue || leNomme(dernier))) { dernier.scrollIntoView({ block: "start" }); return; }
   if (dernier && dernier.dataset.lecture.split(" ", 1)[0] === x.route) {
     const dedans = dernier.querySelector(":scope > .rang-dedans");
     dedans.lectures = { [x.route]: x.charge };

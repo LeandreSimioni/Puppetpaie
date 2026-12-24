@@ -193,7 +193,7 @@ function enteteGestes() {
 
 /** Ce sur quoi on a cliqué : la balise, l'identifiant, la classe, le texte lisible, l'écran ouvert. */
 function cibleDuClic(el) {
-  const c = el.closest("button, a, summary, label, select, input, textarea, [role=button], [data-vue], .carte, .choix, tr, li") || el;
+  const c = el.closest("button, a, summary, label, select, input, textarea, [role=button], [data-vue], .carte, tr, li") || el;
   // Un élément SVG n'a ni `title` ni `innerText` : son `textContent`, que tout élément a.
   const texte = String(c.getAttribute("aria-label") || c.title || c.textContent).replace(/\s+/g, " ").trim();
   const etiquette = c.closest("label");

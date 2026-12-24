@@ -138,7 +138,7 @@ const PIECES = [
   ["nom du mois", ".choix-mois-nom"],
   ["mois de l'année", ".choix-mois-douze button"],
   ["jour du calendrier", ".cal button"],
-  ["bouton de la fenêtre", ".fenetre-boutons button, .retour-accueil, .reduire"],
+  ["bouton de la fenêtre", ".fenetre-boutons button, .retour-accueil"],
   ["tuile", ".tuile[data-tuile]"],
   ["fil : message", ".fil-message"],
   ["fil : réponse", ".fil-reponse:not(.attente)"],
@@ -147,6 +147,10 @@ const PIECES = [
   ["croix d'une boîte", ".boite .croix"],
   ["croix d'une rangée", ".croix, .enlever"],
   ["recul d'une boîte", ".recul"],
+  ["réduire une boîte", ".reduire"],
+  ["signe seul", ".geste-icone"],
+  ["case des archives", "button.archives"],
+  ["place où l'on dépose", "button.depot"],
   ["coulisses", ".copie-dev"],
   ["petit bouton", "button.petit"],
   ["bouton", "button"],
@@ -157,6 +161,7 @@ const PIECES = [
   ["titre d'un groupe du menu", ".menu-configuration h3"],
   ["titre d'une page de la Configuration", ".fiche-ouverte section > h2"],
   ["titre d'un bloc d'une page de la Configuration", "#vue-configuration .fiche-cases > .bloc-titre"],
+  ["nom de la page", ".nom-de-page"],
   ["titre de partie", "h2, h3"],
   ["tableau d'un texte", ".c-tableau th"],
   ["tête de colonne", "th"],
@@ -164,7 +169,7 @@ const PIECES = [
 const SANS_MESURE = new Set(["lien"]);
 
 /** Dans la page : chaque pièce visible et sa forme mesurée, [pièce, forme, où] ; et chaque coche qui n'a pas sa taille
- *  (la hauteur des majuscules à côté d'une ligne, 1,5 fois son texte devant une rangée d'une liste où l'on choisit). */
+ *  (la hauteur des majuscules à côté d'une ligne, un peu plus que son texte devant un rang ou dans une liste de coches). */
 function piecesVues([racine, pieces, sansMesure]) {
   const r = document.querySelector(racine) || document.body;
   const dire = (e) => e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.classList.length ? "." + [...e.classList].join(".") : "");
@@ -192,10 +197,10 @@ function piecesVues([racine, pieces, sansMesure]) {
     }
     if (e.matches("input[type=checkbox]")) {
       const st = getComputedStyle(e);
-      // Petite : la hauteur des majuscules de son texte (`1cap`) ; grande : 1,5 fois son texte.
+      // Petite : la hauteur des majuscules de son texte (`1cap`) ; devant un rang ou dans une liste de coches : 1,05 fois son texte.
       const sonde = document.createElement("span"); sonde.style.cssText = "position:absolute;height:1cap;width:0;font:inherit";
       e.parentElement.appendChild(sonde); const cap = sonde.getBoundingClientRect().height; sonde.remove();
-      const [voulu, dit] = e.closest(".liste-choix .choix") ? [1.5 * parseFloat(st.fontSize), "1,5 fois son texte"] : [cap, "la hauteur de ses majuscules"];
+      const [voulu, dit] = e.matches(":is(.rang, .rang-papier, .coches > .case) > input") ? [1.05 * parseFloat(getComputedStyle(document.body).fontSize), "1,05 fois son texte"] : [cap, "la hauteur de ses majuscules"];
       if (Math.abs(parseFloat(st.height) - voulu) > 0.3) coches.push(`coche de ${parseFloat(st.height)} px au lieu de ${dit} (${dire(e)})`);
       continue;
     }

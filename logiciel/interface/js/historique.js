@@ -26,8 +26,9 @@ function garderLeChoix(choix) {
   } catch { /* ce navigateur ne garde rien */ }
 }
 
-/** L'écran de l'Historique, avec le choix gardé ; un choix que la route refuse s'oublie, et l'écran se lit sans lui. */
-async function dessinerHistorique() {
+/** L'écran de l'Historique, posé ou en train de l'être (`pose`), avec le choix gardé ; un choix que la route refuse
+ *  s'oublie, et l'écran se lit sans lui. */
+function dessinerHistorique() {
   const cible = document.getElementById("historique-ecran");
   const f = routeQuiRend("Historique");
   const choix = choixGarde();
@@ -38,7 +39,8 @@ async function dessinerHistorique() {
     cible.lectures = {};
     return true;
   };
-  await dessinerLEcranRendu(cible, f);
+  cible.pose = dessinerLEcranRendu(cible, f);
+  return cible.pose;
 }
 
 /** LES CASES DES CATÉGORIES (`categories` d'un écran), en tête : bleue, on les voit ; noire, non. */
