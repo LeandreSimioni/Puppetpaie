@@ -121,11 +121,25 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         // Les fichiers donnes rejoignent la boite aux lettres `import/`, et elle se lit entiere (`import::bulletins`).
         Route::ImportationApercu => {
-            if let Some(pieces) = &charge.lire::<ChargeDesPieces>()?.pieces {
+            let c: ChargeDesPieces = charge.lire()?;
+            let deposes = c.pieces.is_some();
+            if let Some(pieces) = &c.pieces {
                 import_ouvert(ctx)?;
                 deposer(ctx, pieces)?;
             }
-            let (lu, a_dire) = crate::importation::bulletins::apercu_dossier(ctx)?;
+            let en_boite = |titre: String, ecran: EcranDeLImport| ApercuDeLImport { boite: crate::ecran::EcranEnBoite { titre, fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } };
+            let lu = crate::importation::bulletins::apercu_dossier(ctx);
+            // Les fichiers donnes sont dans le dossier d'import : un apercu qui refuse le dit apres eux, dans sa boite.
+            let (lu, a_dire) = match if deposes { socle::echec::ou_son_refus(lu)? } else { Ok(lu?) } {
+                Ok(lu) => lu,
+                Err(e) => {
+                    let encarts = vec![
+                        crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Vos fichiers sont dans le dossier d'import."),
+                        crate::Encart::de(socle::ecran::EtatDEcran::Refuse, "", e.phrase),
+                    ];
+                    return en_json(en_boite("À importer".to_string(), EcranRendu { encarts, ..EcranRendu::vide() }));
+                }
+            };
             let combien = lu.tri.fichiers.iter().filter(|f| matches!(f.sort, import::reponse::Sort::Repris | import::reponse::Sort::LibelleInconnu)).count();
             let titre = match (lu.rien_a_faire, combien) {
                 (true, _) => "Rien de neuf à importer".to_string(),
@@ -133,7 +147,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
                 (false, n) => format!("{} à importer", socle::ecran::compte(n, "fichier", "fichiers")),
             };
             let ecran = le_compte_rendu(ctx, EcranRendu { gestes_a_la_fin: true, ..EcranRendu::vide() }, lu, &a_dire, None)?.ecran;
-            en_json(ApercuDeLImport { boite: crate::ecran::EcranEnBoite { titre, fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } })
+            en_json(en_boite(titre, ecran))
         }
         Route::ImportationEtat => {
             let _: super::SansCharge = charge.lire()?;

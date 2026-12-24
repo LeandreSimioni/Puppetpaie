@@ -2101,8 +2101,8 @@
   {
    "cle": "actif", "bloc": "Cas particuliers", "largeur": "pleine",
    "avance": {"ordinaire": ["true"]},
-   "libelle": "Fiche active",   "note": "ARCHIVER ET REACTIVER SE FONT PAR LE GESTE DE LA LISTE, et lui seul (la route `activer-fiche`) : la case ne se montre pas sur la fiche.",
-   "aide": "Une fiche archivée reste consultable, mais sort des listes de saisie. Elle s'archive et se réactive depuis la liste des salariés.",
+   "libelle": "Fiche active",   "note": "ARCHIVER ET DESARCHIVER SE FONT PAR LE GESTE DE LA LISTE, et lui seul (la route `activer-fiche`) : la case ne se montre pas sur la fiche.",
+   "aide": "Une fiche archivée reste consultable, mais sort des listes de saisie. Elle s'archive et se désarchive depuis la liste des salariés.",
    "longueur": null,
    "exemple": "",
    "choix": [],

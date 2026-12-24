@@ -28,7 +28,7 @@ macro_rules! sorts {
         pub enum Sort { $($v),* }
 
         impl Sort {
-            /// Tous les sorts, dans leur ordre (celui de `ParSort`) : la declaration de l'enumeration les donne.
+            /// Tous les sorts, dans leur ordre : la declaration de l'enumeration les donne.
             pub const TOUS: [Sort; [$(Sort::$v),*].len()] = [$(Sort::$v),*];
         }
     };
@@ -126,57 +126,6 @@ impl Sort {
             Sort::Doublon => (EtatDEcran::Information, "doublon"),
             Sort::Archive => (EtatDEcran::Information, "archive"),
         }
-    }
-}
-
-/// Une valeur par sort (un compte, une pastille), dans l'ordre des sorts.
-#[derive(Debug, Clone, Serialize)]
-pub struct ParSort<T> {
-    pub repris: T,
-    pub deja_repris: T,
-    pub libelle_inconnu: T,
-    pub deja_saisi: T,
-    pub autre_entreprise: T,
-    pub entreprise_a_dire: T,
-    pub incoherent: T,
-    pub incomplet: T,
-    pub sans_texte: T,
-    pub sans_entetes: T,
-    pub ambigu: T,
-    pub annexe: T,
-    pub contrat: T,
-    pub non_reconnu: T,
-    pub doublon: T,
-    pub archive: T,
-}
-
-impl<T> ParSort<T> {
-    pub fn de(&mut self, s: Sort) -> &mut T {
-        match s {
-            Sort::Repris => &mut self.repris,
-            Sort::DejaRepris => &mut self.deja_repris,
-            Sort::LibelleInconnu => &mut self.libelle_inconnu,
-            Sort::DejaSaisi => &mut self.deja_saisi,
-            Sort::AutreEntreprise => &mut self.autre_entreprise,
-            Sort::EntrepriseADire => &mut self.entreprise_a_dire,
-            Sort::Incoherent => &mut self.incoherent,
-            Sort::Incomplet => &mut self.incomplet,
-            Sort::SansTexte => &mut self.sans_texte,
-            Sort::SansEntetes => &mut self.sans_entetes,
-            Sort::Ambigu => &mut self.ambigu,
-            Sort::Annexe => &mut self.annexe,
-            Sort::Contrat => &mut self.contrat,
-            Sort::NonReconnu => &mut self.non_reconnu,
-            Sort::Doublon => &mut self.doublon,
-            Sort::Archive => &mut self.archive,
-        }
-    }
-}
-
-impl ParSort<usize> {
-    /// Aucun fichier compte, de chaque sort.
-    pub fn a_zero() -> Self {
-        ParSort { repris: 0, deja_repris: 0, libelle_inconnu: 0, deja_saisi: 0, autre_entreprise: 0, entreprise_a_dire: 0, incoherent: 0, incomplet: 0, sans_texte: 0, sans_entetes: 0, ambigu: 0, annexe: 0, contrat: 0, non_reconnu: 0, doublon: 0, archive: 0 }
     }
 }
 
@@ -815,20 +764,15 @@ pub struct NonRepris {
 #[derive(Debug, Clone)]
 pub struct TriVu {
     pub fichiers: Vec<FichierVu>,
-    /// Les fichiers, par sort.
-    pub comptes: ParSort<usize>,
-    pub total: usize,
     pub non_repris: Option<NonRepris>,
     /// Les entrees mises de cote au tri, sans etre lues (`tri::MiseDeCote::dit`).
     pub mises_de_cote: Vec<String>,
-    /// « 12 fichiers dans le dossier d'import ».
-    pub dit: String,
 }
 
 impl TriVu {
     /// Aucun dossier lu encore.
     pub fn aucun() -> TriVu {
-        TriVu { fichiers: Vec::new(), comptes: ParSort::a_zero(), total: 0, non_repris: None, mises_de_cote: Vec::new(), dit: String::new() }
+        TriVu { fichiers: Vec::new(), non_repris: None, mises_de_cote: Vec::new() }
     }
 }
 
@@ -1123,7 +1067,6 @@ impl Importation {
             );
         }
         // Le dossier, fichier par fichier.
-        self.tri.dit = format!("{} fichier{} dans le dossier d'import", self.tri.total, s(self.tri.total));
         self.tri.fichiers.iter_mut().for_each(FichierVu::dire);
         // Ce que le bouton reprendrait.
         let nc = self.contrats_gagnes;

@@ -653,7 +653,7 @@ Un taux périmé est **rendu quand même** par le moteur, marqué : il
 dit quel taux on avait et depuis quand il ne vaut plus. Mais **il ne part pas
 dans la DSN** — c'est la grille qui reprend la main (ci-dessous). Une fiche
 archivée reste hors de cette liste : son taux est périmé, et ça n'intéresse
-personne tant qu'elle n'est pas réactivée.
+personne tant qu'elle n'est pas désarchivée.
 
 ### Ce que la DSN déclare quand il n'y a pas de taux
 

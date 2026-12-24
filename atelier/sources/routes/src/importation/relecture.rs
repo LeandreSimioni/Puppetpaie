@@ -1,7 +1,7 @@
 //! APRES UNE MISE A JOUR, LE DOSSIER D'IMPORT SE RELIT (Léandre, 20/12/2026 : « il faut dire aussi qu'elles vont être
 //! reprises automatiquement […] tant qu'elles sont dans le dossier import », « avec un clic »). A la premiere ouverture
 //! d'une version neuve (`gestes::ouverture`, quand le livre se rouvre), l'apercu de l'import relit `import/` sans rien
-//! ecrire ; ce qui s'y reprendrait desormais se dit en une phrase, et « Importer » le reprend, avec son apercu.
+//! ecrire ; ce qui s'y reprendrait desormais se dit en une phrase, et « Relire » ouvre l'apercu, d'ou « Importer » le reprend.
 
 use droit::contexte::Contexte;
 use import::reponse::Sort;

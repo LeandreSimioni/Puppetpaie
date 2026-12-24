@@ -778,7 +778,7 @@ lisent au-dessus du type, dans le code.
 | contrat repris qu'une AEM, un bulletin ou un certificat et la DSN datent autrement | `ContratDitAutrement` | `routes/src/importation/incident.rs` |
 | les réponses gardées | `ReponsesDIdentite` | `routes/src/importation/identite.rs` |
 | questions d'identité qui attendent la compagnie, leur titre, et ce qui ne s'est pas relu pour les poser | `IdentitesEnAttente` | `routes/src/importation/identite.rs` |
-| ce que `importation-apercu` et `importer` rendent | `CompteRenduDeLImport` | `routes/src/import.rs` |
+| ce que `importer` rend | `CompteRenduDeLImport` | `routes/src/import.rs` |
 | titres du compte rendu de l'import | `MotsDuCompteRenduDeLImport` | `routes/src/import.rs` |
 | geste qu'une route rend et que la page dessine en bouton | `GesteDeRoute` | `routes/src/imprevus.rs` |
 | rang d'un geste rendu dans son écran | `RangDuGeste` | `routes/src/imprevus.rs` |

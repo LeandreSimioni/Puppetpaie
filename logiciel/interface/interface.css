@@ -39,7 +39,6 @@
   --archive-fond: #e9e8e7;       /* le gris de la charte, en fond de pastille */
   --archive-texte: #1D1D1B;
   --gris-leger: #f5f5f4;         /* le gris de la charte, en grand fond */
-  --vide-texte: #74716B;         /* « rien de posé » */
   --apercu-bord: #E8E6E2;        /* le cadre d'une signature, d'un tampon */
   --blanc: #fff;                 /* le texte sur un fond de couleur */
   /* HORS DE LA CHARTE, gardés tels quels (13/12/2026) : ils disent qui on est, pas un état. */
@@ -519,8 +518,6 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .liste-cases .partie input, .liste-cases .partie select { margin-top: 0; }
 .liste-cases > .case > :not(.case-libelle, .case-parties) { grid-column: 1 / -1; }
 .liste-cases > .case > .case-dits:empty { display: none; }
-/* Le dossier d'un salarié : des listes à cocher, hautes ; chaque case part du haut. */
-#d-cases > .e-cases { align-items: start; gap: 14px 28px; margin: 10px 0; }
 .fiche-cases > .pleine, .fiche-cases > .bloc-titre, .fiche-cases > .liste-cases { grid-column: 1 / -1; }
 .fiche-cases > .bloc-titre { margin: var(--pas) 0 0; }
 .case-rangees { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
@@ -804,15 +801,6 @@ table.tableau td.fichier .blanc { color: var(--discret); opacity: 0.4; }
 .encart button.lien + button.lien { margin-left: calc(var(--pas) * 2); }
 .encart b { display: block; margin-bottom: 3px; }
 .encart .anomalie b { display: inline; margin: 0; }
-/* L'AVENANT : l'ancien texte du contrat et le nouveau, cites. */
-/* LA COMPLEMENTAIRE SANTE d'une fiche salarie : un niveau, un conjoint, des
-   enfants. Trois controles sur une ligne -- une case a cocher qui prendrait
-   toute la largeur, avec son libelle au-dessus, se lit comme un champ de
-   saisie et se coche par erreur. */
-#config-sante { display: flex; gap: 16px; align-items: end; flex-wrap: wrap; }
-#config-sante > label:first-child { flex: 1 1 22rem; }
-#config-sante-enfants { width: 6rem; }
-#config-sante .aide { flex-basis: 100%; }
 
 /* -------------------------------------------------------- configuration */
 /* UNE LIGNE QUI OUVRE SA FICHE (`data-ouvre`) : celle qu'on a ouverte se marque, celle qu'on vient d'enregistrer
@@ -1220,7 +1208,6 @@ details.rang-deplie > .rang-dedans:has(.rang.fait) { margin-left: 0; padding-lef
 }
 
 input.jour-du-mois { width: 4rem; }
-/* Une valeur courte se lit entière : la case prend la largeur que sa zone permet (son attribut size). */
 .choix.grise { opacity: .55; }
 
 /* LE CALENDRIER, UN SEUL (js/calendrier.js) : toujours la même boîte, de la même taille. En tête, ‹ mois › et ‹ année ›
@@ -1402,7 +1389,6 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 .etat-acte.vert   { color: var(--texte); }
 .etat-acte.cliquable { cursor: pointer; }
 .etat-acte.cliquable:hover { text-decoration: underline dotted; }
-#config-nouvelle { float: right; }
 .etat-acte.bleu, .etat-acte.orange { color: var(--texte); }
 .etat-acte .reste { color: var(--texte); white-space: nowrap; }
 .etat-acte.rouge .reste { color: var(--texte); }
@@ -1760,8 +1746,6 @@ section.bloc > .encart { margin-bottom: 10px; }
 .fictive-fenetre h4 + p { margin: 0; line-height: 1.5; }
 .fictive-corps[hidden], .fictive-pdf[hidden] { display: none; }
 
-
-/* Deux cases côte à côte dans un encart (le taux AT/MP et son code risque). */
 
 /* DES BLOCS REPLIÉS (`blocs_replies` d'un écran rendu : les métiers, par famille) : la recherche en tête ; chaque bloc
    sous son titre, un trait au-dessus ; ses coches en colonnes, chacune sa case à côté de son libellé, comme la coche de

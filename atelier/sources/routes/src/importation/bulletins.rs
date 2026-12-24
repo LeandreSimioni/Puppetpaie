@@ -85,7 +85,7 @@ use engagement::etats::IdentiteDePaie;
 use socle::mois::Graphie;
 use import::reponse::{
     Attestant, BlocBulletins, BlocPieces, ChampDEcart, DitPar, Ecart, EcartPaie, EtatContrat, EtatFiche, EtatPaie, FicheImportee, FicheNonEcrite, FicheVisee, FichierVu, Importation, InfosPage, NonRepris, NonReprisVu,
-    DeuxBulletins, NumerosImprimes, Origine, PageVu, ParSort, PourLEditeur, Sort, Source, TriVu,
+    DeuxBulletins, NumerosImprimes, Origine, PageVu, PourLEditeur, Sort, Source, TriVu,
 };
 
 /// Ce que l'encart dit d'un import qui laisse des documents : ils restent, et la premiere ouverture d'une version neuve les
@@ -152,7 +152,7 @@ pub(crate) struct DossierLu {
 }
 
 /// `importation-apercu` sur la boite aux lettres `import/` (`crate::import::boite_d_import`) ; avec, quand rien ne dit
-/// laquelle des entreprises des pieces est la compagnie, celles qu'elle doit departager (« Reprendre » le lui demande).
+/// laquelle des entreprises des pieces est la compagnie, celles qu'elle doit departager (« Importer » le lui demande).
 pub(crate) fn apercu_dossier(ctx: &Contexte) -> R<(Importation, BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>)> {
     let dossier = &crate::import::boite_d_import(ctx)?;
     // Ce que l'import ferait des matricules (`importation::matricules`), face a ce qui est parti d'ici (le journal, lu
@@ -1849,7 +1849,6 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
     // 9. Le compte rendu, fichier par fichier.
     let mut fichiers: Vec<FichierVu> = Vec::new();
     let mut copies: BTreeMap<usize, NomDeFichier> = BTreeMap::new();
-    let mut comptes = ParSort::a_zero();
     for (i, f) in tri.fichiers.iter().enumerate() {
         // Ce que le tri dit du fichier ; ce qu'il en dit sans raison, sa sorte.
         let tri_raison = match &f.raison {
@@ -1917,7 +1916,6 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         if let Some(c) = &copie {
             copies.insert(i, c.clone());
         }
-        *comptes.de(sort) += 1;
         fichiers.push(FichierVu {
             chemin: f.chemin.clone(),
             sorte: f.sorte.nom(),
@@ -1935,11 +1933,8 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         fichiers.iter().filter(|f| f.sort.non_repris()).map(|f| NonReprisVu { chemin: f.chemin.clone(), sort: f.sort, raison: f.raison.clone() }).collect();
     reponse.tri = TriVu {
         fichiers,
-        comptes,
-        total: tri.fichiers.len(),
         non_repris: (!non_repris.is_empty()).then_some(NonRepris { fichiers: non_repris, phrase: REESSAYER }),
         mises_de_cote: tri.mises_de_cote.iter().map(import::tri::MiseDeCote::dit).collect(),
-        dit: String::new(),
     };
     let pages_lues = PagesDUnFichier::ensemble(pages_des_fichiers.values());
     reponse.bulletins = BlocBulletins {

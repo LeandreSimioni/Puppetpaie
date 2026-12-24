@@ -157,7 +157,7 @@ function marquerLaListe(liste) {
 }
 
 /* ---------------------------------------------------- reprendre l'historique
-   « Importer » reprend d'un geste, et se rejoue ; l'aperçu (sous « Avancé »)
+   « Importer » reprend d'un geste, et se rejoue ; l'aperçu, la boîte d'où il part,
    dit, sans rien écrire, ce qui serait créé et ce que les DSN disaient
    autrement que les fiches. Une fiche existante reçoit seulement ce qui y est vide ou « A COMPLETER »
    (`import::completer`) ; tout champ rempli fait foi, l'écart

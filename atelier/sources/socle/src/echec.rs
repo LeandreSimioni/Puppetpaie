@@ -428,8 +428,7 @@ impl Echec {
 
 /// CE QUI NE SE LIT PAS NE FERME PAS UNE LECTURE (« Le logiciel est doux » : une route qui lit repond avec ce qu'elle
 /// sait) : une lecture qui refuse rend `None`, et ce qui en a besoin ne se dit pas ; seul le disque qui refuse remonte
-/// (`Echec::vient_du_disque`, que la porte pose). Le fichier qui ne se lit pas se dit avec sa phrase la ou il se regarde
-/// (le mois, `routes::ouverture::bilan_des_mois`).
+/// (`Echec::vient_du_disque`, que la porte pose). Le fichier qui ne se lit pas se dit avec sa phrase la ou il se regarde.
 pub fn de_cote<T>(r: R<T>) -> R<Option<T>> {
     Ok(ou_son_refus(r)?.ok())
 }

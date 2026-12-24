@@ -498,7 +498,7 @@ fn les_certificats_conges_spectacles_seuls_puis_avec_les_bulletins() {
     c2.nom = "TARTEMPION";
     pdf(vec![page_certificat(&artiste()), page_certificat(&c2)], &import.join("certificats.pdf"));
     let r = reussi(&route(&racine, "importer", json!({}))).clone();
-    assert!(r["encarts"].to_string().contains("2 certificats lus") && r["encarts"].to_string().contains("2 déjà attestés par une autre pièce"), "{}", r["encarts"]);
+    assert!(r["rangs"].to_string().contains("2 certificats lus") && r["rangs"].to_string().contains("2 déjà attestés par une autre pièce"), "{}", r["rangs"]);
     let contrats = contrats_importes(&racine);
     assert_eq!(contrats.len(), 2, "{:?}", contrats);
     assert!(contrats.iter().all(|c| c["atteste_par"] == json!("bulletin")), "{:?}", contrats);
