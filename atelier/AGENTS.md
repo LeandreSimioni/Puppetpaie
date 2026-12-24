@@ -187,7 +187,8 @@ page que le confort de la main (le curseur, un calendrier où l'on coche).
 **On compile une fois, quand le lot est fini, et c'est Léandre qui le dit** (24/12/2026 : « Moi, je choisis ») : plus rien à
 coder, la relecture faite, aucun agent en train de chercher des défauts. L'orchestrateur lui demande alors s'il a encore
 quelque chose à changer ; **« compile », en tête de son message, ouvre une compilation du binaire ou d'une suite, et une
-seule**. Le binaire et les tests du lot se font dans la même commande ; un test rouge se corrige et se relance seul, par son
+seule** ; « Compile pendant 8 heures » la laisse à l'orchestrateur ce temps-là (12 heures au plus, une par heure), pour un lot
+fini et relu, jamais pour voir ; « Ne compile plus » referme. Le binaire et les tests du lot se font dans la même commande ; un test rouge se corrige et se relance seul, par son
 nom, autant qu'il faut. Un balayage de l'écran ou une mesure suit la même règle : une
 fois, à la fin du lot, et seulement s'il répond à une question. On passe son temps à coder, pas à faire tourner la machine.
 Un verrou le tient (`.claude/hooks/compiler-peu.js`), sans exception, la fusion et l'urgence comprises ; une séance ouverte

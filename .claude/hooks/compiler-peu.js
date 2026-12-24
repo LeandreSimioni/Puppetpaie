@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 /* LÉANDRE A LA CLÉ (AGENTS.md, « La preuve d'un lot » ; Léandre, 24/12/2026 : « Moi, je choisis ») : une compilation du binaire ou
- * d'une suite se refuse tant qu'il n'a pas écrit « compile » en tête d'un message ; ce message en ouvre une, et une seule. Lu avant
- * chaque commande, scripts compris. Passent toujours : `cargo check`, et un test appelé par son nom. Aucune variable ne l'ouvre. */
+ * d'une suite se refuse tant qu'il n'a pas écrit « compile » en tête d'un message ; ce message en ouvre une, et une seule.
+ * « Compile pendant 8 heures » laisse l'agent autonome ce temps-là (12 heures au plus), une compilation par heure ; « ne compile
+ * plus » referme. Lu avant chaque commande, scripts compris. Passent toujours : `cargo check`, et un test appelé par son nom. Aucune variable ne l'ouvre. */
 const fs = require("fs"), path = require("path"), os = require("os");
+const HEURE = 60 * 60 * 1000;
+const NOMBRES = ["zéro", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze"];
 const SERVIE = path.join(os.homedir(), ".puppetpaie-cle-de-compilation.json");
 const AVEC_VALEUR = new Set(["-p", "--package", "--profile", "--target", "--features", "-F", "-j", "--jobs", "--test", "--bin", "--manifest-path", "--target-dir", "--exclude",
   "--cargo-profile", "--color", "--message-format", "--test-threads", "--skip", "-E", "--filter-expr"]);
@@ -51,10 +54,11 @@ function lance(commande, dossier, vus = new Set()) {
   return false;
 }
 
-/* Le dernier message de Léandre qui ouvre une compilation : écrit de sa main, « compile » en tête, et pas une question. */
+/* Ce que Léandre a ouvert, de sa main, « compile » en tête et sans question : son dernier mot (`cle`), et la fin (`jusqu_a`) des
+ * heures qu'il a données. */
 function laCle(conversation) {
-  let cle = null;
-  if (!conversation || !fs.existsSync(conversation)) return cle;
+  let cle = null, jusqu_a = 0;
+  if (!conversation || !fs.existsSync(conversation)) return { cle, jusqu_a };
   for (const l of fs.readFileSync(conversation, "utf8").split("\n")) {
     if (!l.includes('"human"')) continue;
     let o;
@@ -62,18 +66,27 @@ function laCle(conversation) {
     const m = o.type === "user" ? { de: o.origin, dit: o.message?.content } : o.type === "attachment" ? { de: o.attachment?.origin, dit: o.attachment?.prompt } : {};
     if (m.de?.kind !== "human") continue;
     const texte = typeof m.dit === "string" ? m.dit : (m.dit || []).map((x) => x.text || "").join(" ");
-    if (/^\W*((oui|ok|allez|vas[- ]y)\W+)*compile(?![\p{L}])[^?]*$/iu.test(texte)) cle = o.uuid;
+    if (/^\W*(ne compile plus|arrête de compiler)/iu.test(texte)) { cle = null; jusqu_a = 0; }
+    if (!/^\W*((oui|ok|allez|vas[- ]y)\W+)*compile(?![\p{L}])[^?]*$/iu.test(texte)) continue;
+    const duree = /pendant\s+(\d+|\p{L}+)\s*h(eures?)?(?![\p{L}\d])/iu.exec(texte);
+    const heures = duree && (/^\d/.test(duree[1]) ? Number(duree[1]) : NOMBRES.indexOf(duree[1].toLowerCase()));
+    if (heures > 0) jusqu_a = Date.parse(o.timestamp) + Math.min(heures, 12) * HEURE;
+    else cle = o.uuid;
   }
-  return cle;
+  return { cle, jusqu_a };
 }
 
 const geste = JSON.parse(fs.readFileSync(0, "utf8"));
 if (lance(String(geste.tool_input?.command || ""), geste.cwd || process.cwd())) {
   const servie = fs.existsSync(SERVIE) ? JSON.parse(fs.readFileSync(SERVIE, "utf8")) : {};
-  const cle = laCle(geste.transcript_path);
-  if (!cle || (servie.cle === cle && servie.geste !== geste.tool_use_id)) {
-    console.error("Refusé : Léandre n'a pas écrit « compile ». Finis de coder et de relire, demande-lui s'il a encore quelque chose à changer, et attends son mot. `cargo check` et un test appelé par son nom passent.");
+  const { cle, jusqu_a } = laCle(geste.transcript_path);
+  const maintenant = Date.now(), relu = Boolean(geste.tool_use_id) && servie.geste === geste.tool_use_id;
+  const parLeMot = cle && servie.cle !== cle;
+  const parLesHeures = maintenant < jusqu_a && !(maintenant - servie.quand < HEURE);
+  if (!relu && !parLeMot && !parLesHeures) {
+    if (maintenant < jusqu_a) console.error(`Refusé : dernière compilation il y a ${Math.floor((maintenant - servie.quand) / 60000)} min. Une par heure pendant les heures que Léandre a données : continue à coder et à relire.`);
+    else console.error("Refusé : Léandre n'a pas écrit « compile ». Finis de coder et de relire, demande-lui s'il a encore quelque chose à changer, et attends son mot. `cargo check` et un test appelé par son nom passent.");
     process.exit(2);
   }
-  fs.writeFileSync(SERVIE, JSON.stringify({ cle, geste: geste.tool_use_id }));
+  fs.writeFileSync(SERVIE, JSON.stringify({ cle: parLeMot ? cle : servie.cle, geste: geste.tool_use_id, quand: relu ? servie.quand : maintenant }));
 }
