@@ -687,7 +687,7 @@ const CASES = {
         return t ? t.cases.flatMap((c) => [c.avant, c.a_venir]).filter(Boolean)
           .map((x) => `<small class="case-dit">${echapper(x.valeur)} · ${echapper(x.dit)}</small>`).join("") : "";
       };
-      const retirer = o.ajouter ? boutonSigne("croix", "retirer", "", "retirer-rangee") : "";
+      const retirer = o.ajouter ? boutonSigne("enlever", "retirer", "", "retirer-rangee") : "";
       const rangee = (l) => `<div class="rangee"><span class="case-parties" data-rangee${attributsDesParties(l, o)}>${partiesDe(l || {}, o)}</span>
         ${retirer}${tempsDe(l)}</div>`;
       return `<div class="case-rangees" data-case>${(Array.isArray(v) ? v : []).map(rangee).join("")}${o.ajouter
@@ -1249,10 +1249,10 @@ function brancherLesEtoiles(bloc) {
 
 /** UN GESTE DE LA CARTE SUR SES LIGNES, tel que la route le rend (`GesteSurLesLignes` : son libellé, et le changement
  *  qu'il ajoute à ceux d'`enregistrer-saisie`) : un bouton de la classe `classe`, qui porte son changement
- *  (`data-changement`) ; celui qui retire est la croix (`boutonSigne`), qui dit son libellé au survol. */
+ *  (`data-changement`) ; celui qui retire est la croix rouge (`boutonSigne`), qui dit son libellé au survol. */
 const boutonDeLigne = (classe, g) =>
   `<button type="button" class="lien ${classe}" data-changement="${echapper(JSON.stringify(g.changement))}">${echapper(g.libelle)}</button>`;
-const croixDeLigne = (classe, g) => boutonSigne("croix", g.libelle, `data-changement="${echapper(JSON.stringify(g.changement))}"`, classe);
+const croixDeLigne = (classe, g) => boutonSigne("enlever", g.libelle, `data-changement="${echapper(JSON.stringify(g.changement))}"`, classe);
 
 /** DES LIGNES DE PAIE, une par rangée, aux colonnes fixes et titrées une fois : chaque clé que sa rubrique dit, chacune
  *  sa case, puis la croix qui retire la ligne, au bout. Sous la ligne : ses cases à cocher (une liste, quand des valeurs

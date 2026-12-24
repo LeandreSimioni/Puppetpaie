@@ -145,7 +145,7 @@ const PIECES = [
   ["fil : en attente", ".fil-reponse.attente"],
   ["pastille", ".pastille"],
   ["croix d'une boîte", ".boite .croix"],
-  ["croix d'une rangée", ".croix"],
+  ["croix d'une rangée", ".croix, .enlever"],
   ["recul d'une boîte", ".recul"],
   ["coulisses", ".copie-dev"],
   ["petit bouton", "button.petit"],

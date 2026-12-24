@@ -113,7 +113,7 @@ function brancherLesCaptures(x) {
   const dessiner = () => {
     vignettes.innerHTML = captures.map((c, i) => `
       <span class="sg-vignette"><img src="${c.donnees}" alt="Capture">
-        ${boutonSigne("croix", m.retirer, `data-i="${i}"`, "sg-retirer")}</span>`).join("")
+        ${boutonSigne("enlever", m.retirer, `data-i="${i}"`, "sg-retirer")}</span>`).join("")
       + `<span class="sg-vignette sg-en-cours">${echapper(m.en_capture)}</span>`.repeat(enCours.size);
     vignettes.querySelectorAll(".sg-retirer").forEach((b) => {
       b.onclick = () => { captures.splice(+b.dataset.i, 1); dessiner(); changer(); };

@@ -211,14 +211,15 @@ body.fenetre .bandeau { padding-right: 176px; }
 body.fenetre .bandeau .signaler { position: absolute; bottom: 15px; right: 12px; margin: 0; }
 body.fenetre .bandeau .etat { align-self: flex-end; margin-bottom: 10px; }
 body.fenetre .fenetre-boutons { display: flex; gap: 2px; position: absolute; top: 4px; right: 8px; }
-/* LES SIGNES QUI SE CLIQUENT (`boutonSigne`, js/montrer.js) : la croix (ferme, retire), le chevron (revient), le tiret (réduit).
-   Le même carré, le même gris, la même taille partout ; seule leur place change. */
+/* LES SIGNES QUI SE CLIQUENT (`boutonSigne`, js/montrer.js) : la croix grise (ferme), la croix rouge (enlève), le chevron (revient), le tiret (réduit).
+   Chacun le même dessin partout ; seule sa place change. */
 .bouton-signe {
   flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; margin: 0;
   border: 0; border-radius: var(--rayon); background: transparent; color: var(--discret);
   font: var(--t-ecran)/1 Arial, sans-serif; text-decoration: none; cursor: pointer;
 }
 .bouton-signe:hover { background: var(--fond); color: var(--texte); }
+.bouton-signe.enlever, .bouton-signe.enlever:hover { color: var(--erreur); font-size: var(--t-partie); }
 /* Le tiret et le carré de la fenêtre sont plus larges que hauts : un cran plus petits, ils pèsent autant que la croix. */
 .bouton-signe.reduire, #fenetre-agrandir { font-size: var(--t-detail); }
 .fenetre-boutons .bouton-signe { cursor: default; }
