@@ -184,13 +184,16 @@ page que le confort de la main (le curseur, un calendrier où l'on coche).
 
 **Une seule vérification, à l'arrivée.** Opus vérifie beaucoup de lui-même : ici, il vérifie une fois, au bon moment.
 
-**On compile peu** (Léandre, 15/12/2026 : « pourquoi tu compiles à chaque fois, c'est ça qui fait perdre un temps fou »,
-« on compile que quand on est sûr du truc » ; 23/12/2026 : « refaire le binaire à chaque fois, c'est hyper fastidieux »).
-**Au moins une heure de code entre deux compilations du binaire** ou d'une suite, comptée depuis la fin de la précédente (la relecture est du temps de code, celui de la machine non), le binaire et les
-tests du lot dans la même commande ; un test rouge se corrige et se relance
-seul, par son nom, autant qu'il faut. Un balayage de l'écran ou une mesure suit la même règle : une fois, à la fin du lot,
-et seulement s'il répond à une question. On passe son temps à coder, pas à faire tourner la machine. Un verrou le tient
-(`.claude/hooks/compiler-peu.js`) ; il ne s'ouvre avant l'heure que si Léandre le demande (la fusion, un correctif urgent).
+**On compile une fois, quand le lot est fini** : plus rien à coder, la relecture faite, aucun agent en train de chercher des
+défauts. L'heure n'est qu'une distance minimale entre deux compilations, jamais une raison de compiler. (Léandre,
+15/12/2026 : « pourquoi tu compiles à chaque fois, c'est ça qui fait perdre un temps fou », « on compile que quand on est
+sûr du truc » ; 23/12/2026 : « refaire le binaire à chaque fois, c'est hyper fastidieux ».)
+Cette heure, entre deux compilations du binaire ou d'une suite, se compte depuis la fin de la précédente (la relecture est
+du temps de code, celui de la machine non) ; le binaire et les tests du lot se font dans la même commande ; un test rouge
+se corrige et se relance seul, par son nom, autant qu'il faut. Un balayage de l'écran ou une mesure suit la même règle : une
+fois, à la fin du lot, et seulement s'il répond à une question. On passe son temps à coder, pas à faire tourner la machine.
+Un verrou tient l'heure, et elle seule (`.claude/hooks/compiler-peu.js`) ; il ne s'ouvre avant que si Léandre le demande
+(la fusion, un correctif urgent).
 
 1. **Coder, sans compiler** : `cargo check` pour les types, rien d'autre.
 2. **Relire** : l'orchestrateur relit son diff, le relecteur neuf aussi ; on corrige, toujours sans compiler. Un lot nomme
