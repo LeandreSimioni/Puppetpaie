@@ -42,13 +42,12 @@ zip —, sans qu'aucun logiciel ait à être nommé ; le moteur trie par le
 contenu des fichiers et reconstruit tout ce qu'il peut.
 
 ```
-route importation-apercu          # l'aperçu, en JSON (son tableau : le sort de chaque fichier, et pourquoi) : rien n'est écrit
+route importation-apercu          # ce que l'import reprendrait, en JSON (le sort de chaque fichier, et pourquoi)
 route importer                    # le reprend (import/ seul : aucun autre dossier)
 ```
 
-Ou, dans l'interface : **Configuration › Reprendre l'historique** —
-« Ouvrir le dossier d'import » pour y déposer les fichiers, « Aperçu, sans rien écrire » (le même
-compte rendu), puis « Reprendre ». Les fichiers lus sont copiés dans
+Ou, dans l'interface : **Configuration › Importer** —
+déposer ses fichiers dans la zone, lire ce qui sera importé, puis « Importer ». Les fichiers lus sont copiés dans
 l'historique de la compagnie ; le dossier `import/` les garde : une version suivante
 du logiciel les relit et en tire davantage.
 

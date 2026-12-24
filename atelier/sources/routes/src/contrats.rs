@@ -546,7 +546,7 @@ fn attend_dit(avenant: Option<NumeroDAvenant>) -> String {
 }
 
 /// Un bouton du bas de la boite qui fait partir les contrats coches : imprimer, ou envoyer a la signature. Ses cases sont
-/// remplies de la part de chaque papier coche (`ecran::CocheDuPapier`) ; elles montrent d'abord ce qui est coche a
+/// remplies de la part de chaque papier coche (`ecran::Coche`) ; elles montrent d'abord ce qui est coche a
 /// l'ouverture.
 pub(crate) type GesteDesContrats = crate::imprevus::GesteDeRoute<ChargeSignature, PartDuContrat, crate::SansCharge>;
 
@@ -1805,7 +1805,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         let a_faire = a_envoyer.then(|| if en_avenant { suivant.map_or_else(|| "Avenant".to_string(), |n| nom_du_papier(Some(n))) } else { nom_du_papier(None) });
         let coche_du = |dit: &str, cochee: bool, part: PartDuContrat| {
             let cle = [p.salarie.id.to_string(), debut.iso()].into_iter().chain(numero.iter().map(|n| n.to_string())).chain([dit.to_string()]).collect::<Vec<_>>().join(" ");
-            crate::ecran::CocheDuPapier { cle, cochee: cochee && seulement.is_none_or(|l| l.contains(&p.salarie.id)), part }
+            crate::ecran::Coche { cle, cochee: cochee && seulement.is_none_or(|l| l.contains(&p.salarie.id)), part }
         };
         // SES PAPIERS PARTIS, chacun tel qu'il est parti en dernier : le contrat, puis ses avenants. Un contrat signe le
         // reste, meme renvoye ensuite.
@@ -2568,7 +2568,7 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
             None => PIECES_PARTIES.to_string(),
         },
         Err(e) if e.dit_un_manque() => {
-            ecran.rangs.push(RangDeLaBoite { etat: Some(e.phrase), ..crate::ecran::RangDeLEcran::dit(String::new(), Vec::new()) });
+            ecran.rangs.push(RangDeLaBoite::dit(String::new(), vec![e.phrase]));
             PIECES_PARTIES.to_string()
         }
         Err(e) => return Err(e),

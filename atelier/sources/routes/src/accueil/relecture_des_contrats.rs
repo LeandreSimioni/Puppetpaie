@@ -545,7 +545,7 @@ fn relecture(inst: &Path, charge: ChargeRelectureDesContrats) -> R<RelectureDite
     Ok(RelectureDite {
         phrase: socle::phrase!("{}", titre),
         reponse: ReponseDesContrats { titre, manque: (!manques.is_empty()).then(|| manques.join(" ")), attend, sans_contrat },
-        depot: DepotDesContrats { dossier, libelle: "Déposer mes contrats", aide: "Glissez-les ici, ou cliquez pour les choisir." },
+        depot: DepotDesContrats { dossier, libelle: "Déposer mes contrats", aide: crate::ecran::GLISSER_OU_CLIQUER },
         contrats: ContratsDits { titre: "Vos contrats", contrats, retirer: "Retirer" },
         avance,
     })

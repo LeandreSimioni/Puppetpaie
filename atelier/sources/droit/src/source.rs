@@ -354,6 +354,13 @@ pub struct TexteALire {
     adresse: Option<String>,
 }
 
+impl TexteALire {
+    /// Le meme, son passage cite sans le nom du texte, quand ce nom est deja dit au-dessus de lui.
+    pub fn sans_son_nom(self, s: &Source) -> TexteALire {
+        TexteALire { libelle: format!("« {} »", s.citation), ..self }
+    }
+}
+
 /// Le libelle du lien vers le texte de la convention.
 const VOIR_LA_CONVENTION: &str = "Voir la convention";
 

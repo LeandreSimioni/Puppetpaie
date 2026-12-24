@@ -299,17 +299,17 @@ struct MessageVu {
     nom: String,
     /// Ses papiers, un par ligne, dans leur ordre.
     papiers: Vec<PapierDuSalarie>,
-    /// Ceux qui peuvent partir : la part de sa grande case.
+    /// Ceux qui peuvent partir, chacun sa case ; corriges, ils partent ensemble et n'en ont qu'une.
     choisissables: Vec<PapierDuMois>,
-    /// Ce qui reste a lui envoyer d'un envoi deja fait (`Choix::restes`) : coches d'avance, chacun sa case.
+    /// Ce qui reste a lui envoyer d'un envoi deja fait (`Choix::restes`) : coches d'avance.
     restent: Vec<PapierDuMois>,
     /// Tout est a envoyer : rien n'est parti, ou tout est corrige.
     tout: bool,
     renvoi: bool,
     /// Ce que ni ses cases ni le bouton ne disent : corriges, en attente, ne repartent pas ; rien d'autre.
     pastille: Option<Pastille>,
-    /// Ce qu'ouvre sa pastille : ce qui est parti pour lui ce mois-ci (`documents-partis`).
-    pastille_ouvre: Option<crate::etapes::Action>,
+    /// Ce qui est deja parti pour lui ce mois-ci (`documents-partis`), quand ses documents sont corriges.
+    partis: Option<crate::etapes::Action>,
     changements: Vec<String>,
     /// Ses documents sont partis et ce qui a change ne se lit pas (`Choix::empeches`) : la phrase de son refus. Rien
     /// ne repart pour lui ; sa case n'est pas cochee.
@@ -330,11 +330,6 @@ impl MessageVu {
     /// Rien ne l'empeche de partir maintenant.
     fn part(&self) -> bool {
         self.attente.is_none() && self.empeche.is_none()
-    }
-
-    /// Ses papiers se cochent un par un : il en a plusieurs, et ce ne sont pas des documents corriges (`ce_qui_part`).
-    fn un_par_un(&self) -> bool {
-        self.part() && !self.renvoi && self.choisissables.len() > 1
     }
 
     /// Ce que ses cases cochees d'avance font partir.
@@ -380,14 +375,11 @@ type EcranDesDocuments = crate::ecran::EcranRendu<ChargeDocumentsImprimer, droit
 type RangDesDocuments = crate::ecran::RangDeLEcran<ChargeDocumentsImprimer, PartDesDocuments, crate::SansCharge>;
 
 impl MessageVu {
-    /// LE SALARIE, UN RANG DE LA BOITE : son nom ; ses papiers, un par ligne ; ce qui a change pour des documents corriges ; sa
-    /// grande case, qui les fait tous partir, ou une case par papier (`ecran::CocheDuPapier`). Ce que ses cases et le bouton
+    /// LE SALARIE, UN RANG DE LA BOITE : son nom ; ses papiers, un par ligne ; une case par papier
+    /// (`ecran::Coche`). Des documents corriges partent ensemble (`ce_qui_part`) : une seule case, et ce qui a change. Ce que ses cases et le bouton
     /// disent deja ne se redit pas.
     fn en_rang(self) -> R<RangDesDocuments> {
         use socle::liste::ListeFermee as _;
-        let un_par_un = self.un_par_un();
-        // La grande case, cochee : tout part. Vide, elle laisse la place aux petites, quand il y en a.
-        let cochee = self.part() && (self.tout || (!un_par_un && !self.restent.is_empty()));
         let papiers = self
             .papiers
             .iter()
@@ -399,13 +391,13 @@ impl MessageVu {
                     pastille: p.pastille.clone(),
                     etat: None,
                     change: None,
-                    coche: (un_par_un && self.choisissables.contains(&p.papier))
-                        .then(|| crate::ecran::CocheDuPapier { cle, cochee: self.restent.contains(&p.papier), part: PartDesDocuments { papiers: vec![self.voulu(p.papier)] } }),
+                    coche: (self.part() && !self.renvoi && self.choisissables.contains(&p.papier))
+                        .then(|| crate::ecran::Coche { cle, cochee: self.tout || self.restent.contains(&p.papier), part: PartDesDocuments { papiers: vec![self.voulu(p.papier)] } }),
                 })
             })
             .collect::<R<Vec<_>>>()?;
         let part = PartDesDocuments { papiers: self.choisissables.iter().map(|p| self.voulu(*p)).collect() };
-        let coche = (self.part() && !self.choisissables.is_empty()).then(|| crate::ecran::CocheDuRang { cle: self.cle.to_string(), cochee, part });
+        let coche = (self.part() && self.renvoi && !self.choisissables.is_empty()).then(|| crate::ecran::Coche { cle: self.cle.to_string(), cochee: self.tout || !self.restent.is_empty(), part });
         let mut dit: Vec<String> = Vec::new();
         if self.renvoi {
             dit.push("Ce qui a changé :".to_string());
@@ -423,7 +415,7 @@ impl MessageVu {
                 remplir = crate::fiches::CaseARemplirVue::du_refus(e)?;
             }
         }
-        Ok(RangDesDocuments { pastille: self.pastille, pastille_ouvre: self.pastille_ouvre, papiers, coche, remplir, ..RangDesDocuments::dit(self.nom, dit) })
+        Ok(RangDesDocuments { pastille: self.pastille, actions: self.partis.into_iter().collect(), papiers, coche, remplir, ..RangDesDocuments::dit(self.nom, dit) })
     }
 }
 
@@ -1239,7 +1231,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
             };
             let charge = || crate::etapes::ChargeDuSalarieDuMois { mois, salarie: x.cle.clone() };
             // Ce qui est deja parti pour lui ce mois-ci, envoi par envoi.
-            let pastille_ouvre = (renvoi.is_some() || parti.is_some()).then(|| crate::etapes::action(Route::DocumentsPartis, charge(), None, "Ce qui est parti…".into()));
+            let partis = renvoi.is_some().then(|| crate::etapes::action(Route::DocumentsPartis, charge(), None, "Ce qui est parti…".into()));
             let mut papiers: Vec<PapierDuSalarie> = Vec::new();
             for papier in PapierDuMois::TOUTES.iter().copied() {
                 let fichier = papier.fichier(&x.cle, mois)?;
@@ -1271,7 +1263,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
                 restent,
                 renvoi: renvoi.is_some(),
                 pastille,
-                pastille_ouvre,
+                partis,
                 changements: renvoi.into_iter().flat_map(changements_dits).collect(),
                 empeche,
                 attente,

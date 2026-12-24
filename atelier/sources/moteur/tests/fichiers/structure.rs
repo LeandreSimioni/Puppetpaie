@@ -344,7 +344,7 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
             // Le compte Google de l'accueil : son application et son jeton vivent sous l'installation.
             Route::DriveLier => google_autoriser(&c, &compagnie::installation::IdDeCompagnie::installation_de(&c), f.nom(), exemple),
             Route::DriveReprendre => drive_reprendre(&c, exemple),
-            Route::Importer | Route::ImportationNature | Route::ImportationBrut | Route::ImportationIdentite | Route::ImportationDeposer => {
+            Route::Importer | Route::ImportationNature | Route::ImportationBrut | Route::ImportationIdentite | Route::ImportationApercu => {
                 route(&importee, f.nom(), exemple, "2026-11-02")
             }
             // Une reprise coupee, a abandonner : un dossier de l'installation qui ne porte que sa marque (illisible : elle

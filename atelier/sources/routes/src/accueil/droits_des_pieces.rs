@@ -532,7 +532,6 @@ fn case_en_rangees(nom: &'static str, valeur: Option<socle::ecriture::ValeurDeCa
 
 /// Le depot des pieces, tel que l'ecran le dit.
 const DEPOSER: &str = "Déposer mes bulletins";
-const DEPOSER_AIDE: &str = "Glissez-les ici, ou cliquez pour les choisir.";
 
 /// Ce qui se dit sous l'allocation visee, et le bouton qui vide sa case.
 const PAR_JOUR: &str = "€ par jour";
@@ -583,7 +582,7 @@ fn ecran(
     ecran.push(BlocDesDroits::Renvoi(RenvoiDit { question: VERS_LA_MATERNITE.0, lien: VERS_LA_MATERNITE.1, vers: ANCRE_MATERNITE }));
     let cle_anniversaire = cle!(ChargeDroitsDesPieces, anniversaire);
     let anniversaire = case_simple(cle_anniversaire, c.anniversaire.as_ref().and_then(ValeurDeCase::de))?.disant(ecartees.sous(cle_anniversaire));
-    let depot = BlocDesDroits::Depot(DepotDit { dossier, libelle: DEPOSER, aide: DEPOSER_AIDE });
+    let depot = BlocDesDroits::Depot(DepotDit { dossier, libelle: DEPOSER, aide: crate::ecran::GLISSER_OU_CLIQUER });
     // Les lignes prevues : leurs parties et ce que la charge en dit ; elles se saisissent dans le tableau des paies, qui
     // dit ou chacune se pose, et ses boutons (`tableau_des_paies`). Leur nature se choisit parmi ses quatre valeurs ;
     // vide, elle reste vide, avant comme apres un depot (`PaieComptee::annexe_ou`) : la rangee dit de la choisir.

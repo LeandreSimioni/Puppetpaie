@@ -33,7 +33,7 @@ pub(crate) fn a_reprendre(ctx: &Contexte) -> R<Option<usize>> {
 /// La phrase de l'ouverture qui le dit.
 pub(crate) fn phrase(n: usize) -> String {
     match n {
-        1 => "Depuis la mise à jour, un document du dossier d'import se lit : « Importer », dans l'import, le reprend.".to_string(),
-        n => format!("Depuis la mise à jour, {} documents du dossier d'import se lisent : « Importer », dans l'import, les reprend.", n),
+        1 => "Depuis la mise à jour, un document du dossier d'import se lit : « Relire », dans l'import, le propose.".to_string(),
+        n => format!("Depuis la mise à jour, {} documents du dossier d'import se lisent : « Relire », dans l'import, les propose.", n),
     }
 }

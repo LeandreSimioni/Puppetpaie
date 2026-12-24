@@ -419,17 +419,7 @@ fn au_rang<X>(par_fichier: BTreeMap<usize, X>, rang: &HashMap<usize, usize>) -> 
 /// LES ENTREPRISES QUE PORTENT LES PIECES DU DOSSIER, pour la compagnie qui doit dire laquelle elle est (`routes::import`,
 /// le geste « Importer ») : la reference que l'import prendrait (`import::dsn_aem::siren_de_reference`), et chaque Siren
 /// que porte une DSN, une AEM, un bulletin ou un certificat, avec ce qu'une piece en imprime (raison sociale, Siret ; la
-/// premiere qui le dit). Le dossier se lit dans un dossier de travail efface avant de rendre.
-pub(crate) fn entreprises_du_dossier(ctx: &Contexte) -> R<(Option<droit::fiche::Siren>, BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>)> {
-    let dossier = crate::import::boite_d_import(ctx)?;
-    let travail = ri::dossier_de_travail();
-    match lire_les_pieces(ctx, &dossier, &travail).map(|p| entreprises_des_pieces(&ctx.entreprise, &p)) {
-        Ok(t) => disque::fichiers::effacer(&travail).map(|()| t),
-        Err(e) => Err(disque::fichiers::effacer_apres(e, &travail)),
-    }
-}
-
-/// La reference des pieces lues (`siren_de_reference`) et les entreprises qu'elles portent (`entreprises_du_dossier`).
+/// premiere qui le dit).
 fn entreprises_des_pieces(
     fiche: &ChampsEntreprise,
     p: &PiecesLues,

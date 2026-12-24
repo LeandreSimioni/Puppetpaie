@@ -77,7 +77,7 @@ function occupe(bouton, texte) {
  * faire, `orange` en retard, `rouge` refusé ou en erreur, `gris` une information) et les mots ; la page
  * les dessine, sans choisir. */
 const CLASSE_DE_COULEUR = { vert: "bien", bleu: "faire", orange: "alerte", rouge: "erreur", gris: "info" };
-const pastilleDeLEtat = (p, ouvre, marque = "data-pastille-ouvre") => !p || !p.mots ? ""
+const pastilleDeLEtat = (p, ouvre, marque) => !p || !p.mots ? ""
   : ouvre ? `<button class="pastille ${CLASSE_DE_COULEUR[p.couleur]}" ${marque}>${echapper(p.mots)}</button>`
     : `<span class="pastille ${CLASSE_DE_COULEUR[p.couleur]}">${echapper(p.mots)}</span>`;
 /* Un encart de la même couleur : `.encart` a ses propres classes. */

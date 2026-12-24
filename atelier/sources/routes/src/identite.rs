@@ -513,7 +513,7 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
                 .disant(vec![CE_QUI_SE_POSE.to_string()])
                 .montrant(Route::IdentiteAllegement),
         );
-        RangDeLEcran { pastille: Some(pastille_de(quoi, e)), etat, montre, gestes, ..RangDeLEcran::dit(titre, vec![dit]) }
+        RangDeLEcran { pastille: Some(pastille_de(quoi, e)), montre, gestes, ..RangDeLEcran::dit(titre, etat.into_iter().chain([dit]).collect()) }
     });
     Ok(EcranRendu { rangs: rangs.collect(), ..EcranRendu::vide() })
 }

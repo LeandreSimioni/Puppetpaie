@@ -20,14 +20,14 @@
 //! Ce qui restera a dire : ce qu'aucune de ces lectures ne donne -- la nature d'un contrat de permanent
 //! (`nature`), et ce que « Pour demarrer » demande encore (les conges d'un permanent repris compris)
 //! (`declarations::demarrage`), que la page montre apres l'import ; ce qu'une DSN pourrait donner s'y dit a part
-//! (`declarations::demarrage::ParUneDsn`). Un document ajoute ensuite se reprend en relancant l'import (`rejouer`).
+//! (`declarations::demarrage::ParUneDsn`). Un document ajoute ensuite se reprend de meme : seul le neuf est repris.
 
 /// Le guide, tel que la page le montre.
 #[derive(Debug, serde::Serialize)]
 pub struct Guide {
     /// L'essentiel, en quelques phrases.
     pub essentiel: &'static [&'static str],
-    /// Le bouton qui ouvre le dossier d'import (`import/`), a cote de l'essentiel.
+    /// Le bouton qui ouvre le dossier d'import (`import/`), a cote de ce qu'il porte.
     pub ouvrir: &'static str,
     /// Les deux pieces de l'essentiel, les bulletins et une DSN deposee : ce qui s'en lit.
     pub essentielles: Vec<Piece>,
@@ -37,10 +37,8 @@ pub struct Guide {
     pub autres: Vec<Piece>,
     pub accepte: &'static str,
     pub reste: &'static str,
-    /// Le meme chemin apres une premiere reprise : ajouter une piece, relancer l'import.
-    pub rejouer: &'static str,
     pub rien_n_est_perdu: &'static str,
-    /// Le titre du guide replie, une fois un historique repris.
+    /// Le titre du guide replie.
     pub replie: &'static str,
     /// Le titre de ce qui se lit d'une piece (`Piece::lu`).
     pub ce_qui_s_en_lit: &'static str,
@@ -60,9 +58,8 @@ pub fn guide() -> Guide {
         essentiel: &[
             "Pour un import de bonne qualité, reprenez toutes vos fiches de paie : elles refont votre historique.",
             "Ajoutez une DSN déposée : elle pré-remplit la configuration de la compagnie.",
-            "Mettez le tout dans le dossier d'import, puis importez.",
         ],
-        ouvrir: "Ouvrir le dossier d'import",
+        ouvrir: "Ouvrir",
         essentielles: vec![
             Piece {
                 quoi: "Les bulletins de paie, en PDF",
@@ -129,9 +126,8 @@ pub fn guide() -> Guide {
         ],
         accepte: crate::tri::ACCEPTE,
         reste: "Après l'import, ce qu'une DSN pourrait donner se dit à part, pour l'ajouter ; ce qu'aucune pièce ne porte se demande, une fois, avec l'endroit où le trouver : par exemple qui signe les contrats, ou la date de la première embauche de la compagnie. Une fiche déjà remplie ne reçoit que ce qui lui manque.",
-        rejouer: "Un document oublié ? Glissez-le sur la page, puis « Importer » : seul ce qui est neuf est repris.",
         rien_n_est_perdu: "Un document que le logiciel ne sait pas lire est dit ; il reste dans le dossier d'import et ne change rien au reste. Les noms des fichiers ne comptent pas : le logiciel lit leur contenu.",
-        replie: "Ce qu'on met dans le dossier d'import",
+        replie: "Ce qui se lit dans chaque document",
         ce_qui_s_en_lit: "Ce qui s'en lit",
     }
 }

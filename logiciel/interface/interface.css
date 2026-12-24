@@ -152,7 +152,7 @@ body {
 #config-liste:not(:empty):not([hidden]) + #config-formulaire > .fiche-ouverte { margin-top: calc(4 * var(--pas)); }
 .fiche-ouverte section > h2 { font-size: var(--t-ecran); margin: 0; }
 #vue-configuration .fiche-cases { display: block; }
-#vue-configuration .fiche-cases > .bloc-titre { margin: calc(3 * var(--pas)) 0 var(--pas); font-weight: bold; }
+#vue-configuration .fiche-cases > .bloc-titre { margin: calc(3 * var(--pas)) 0 var(--pas); }
 #vue-configuration .fiche-cases > .case { display: grid; grid-template-columns: 18rem minmax(0, 1fr); align-items: center; gap: 4px calc(2 * var(--pas));
   margin: 0; padding: var(--pas) 0; border-top: 1px solid var(--bord); }
 #vue-configuration .fiche-cases > .bloc-titre + .case { border-top: 0; }
@@ -317,7 +317,9 @@ input, select, textarea {
 /* Le bouton rond d'un choix court a la taille et la place de la petite coche. */
 input[type="checkbox"], input[type="radio"] { display: inline-block; font-size: inherit; font-family: inherit; width: 1cap; height: 1cap; padding: 0; margin: 0;
   vertical-align: baseline; flex: none; }
-.liste-choix .choix input[type="checkbox"], .rang > input[data-coche] { width: 1.5em; height: 1.5em; }
+.liste-choix .choix input[type="checkbox"] { width: 1.5em; height: 1.5em; }
+/* Dans une liste, la même taille partout : un rang, un de ses papiers, une case d'un bloc replié. */
+:is(.rang, .rang-papier, .coches > .case) > input[type="checkbox"] { width: calc(1.05 * var(--t-texte)); height: calc(1.05 * var(--t-texte)); }
 input:focus, select:focus, textarea:focus {
   outline: none; border-color: var(--action);
 }
@@ -635,14 +637,16 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .bulle-du-i { position: fixed; z-index: 1000; max-width: min(40rem, calc(100vw - 8px)); padding: 6px 10px; background: var(--texte);
   color: var(--blanc); font-size: var(--t-detail); line-height: 1.35; border-radius: var(--rayon); pointer-events: none; white-space: normal; }
 .ligne-bulle { grid-column: 1 / -1; flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; font-size: var(--t-detail);
-  background: var(--succes-fond); border-radius: var(--rayon); padding: 6px 10px; margin: 0 0 4px 8px; }
+  background: var(--gris-leger); border-radius: var(--rayon); padding: 6px 10px; margin: 0 0 4px 8px; }
+.rangee-bulle > td { padding-top: 0; }
+.rangee-bulle .ligne-bulle { margin: 0; contain: none; }
 .ligne-bulle[hidden] { display: none; }
 /* D'où vient la rubrique, dans sa bulle ; en bleu quand seule une autre convention la définit (`d_une_autre_convention`) :
    sa définition seule, l'aide de la ligne et ce que dit la convention de la compagnie restent dans la bulle. */
 .ligne-bulle .bulle-fondement { display: flex; flex-direction: column; gap: 4px; }
 .ligne-bulle .bulle-fondement.autre-convention { background: var(--action-leger); color: var(--texte);
   padding: 6px 10px; margin: -6px -10px 0 -13px; }
-/* Seule dans sa bulle, la définition d'une autre convention la couvre entière : pas de bande verte dessous. */
+/* Seule dans sa bulle, la définition d'une autre convention la couvre entière : pas de bande grise dessous. */
 .ligne-bulle .bulle-fondement.autre-convention:last-child { margin-bottom: -6px; }
 .ligne-bulle .bulle-annexe { display: flex; flex-direction: column; gap: 1px; font-variant-numeric: tabular-nums; }
 .ligne-bulle .bulle-tete { font-weight: bold; }
@@ -743,7 +747,9 @@ th { font-size: var(--t-detail); font-weight: normal; color: var(--discret); }
 .nombre, .num { text-align: right; font-variant-numeric: tabular-nums; }
 tr.total td { font-weight: bold; border-bottom: none; }
 table.tableau { margin: var(--pas) 0; }
-table.tableau caption { text-align: left; font-weight: bold; padding: 0 0 var(--pas); }
+/* Son titre est celui d'un groupe de lignes (`.bloc-titre`), et sa première colonne tombe sous lui. */
+table.tableau caption { text-align: left; font-size: var(--t-partie); font-weight: normal; padding: 0 0 var(--pas); }
+table.tableau:not(.serre) :is(th, td):first-child { padding-left: 0; }
 /* Un nombre reste sur sa ligne et se serre (sa colonne ne prend que sa largeur) ; son titre passe à la ligne entre ses
    mots ; un texte aussi : un nom, une date, un métier restent entiers. Un mot de plus de seize lettres (un chemin) passe à la
    ligne là où le dessinateur le permet : le tableau tient dans sa boîte, aucun texte ne déborde. */
@@ -1026,15 +1032,16 @@ details.rang-deplie > .rang-dedans { margin: 0 0 0 calc(4 * var(--pas)); }
 .rang-dedans .rang-infos > .rang-nom { font-weight: normal; }
 .rang-infos { flex: 1 1 12rem; min-width: 0; font-size: var(--t-detail); color: var(--discret); }
 .rang-infos > .rang-nom { font-size: var(--t-texte); color: var(--texte); }
-/* La pastille d'un rang est à droite de son nom (Léandre, 24/12/2026). Sur une ligne, les pastilles tombent les unes sous
-   les autres et ce qu'on en sait les suit ; dans une boîte, il vient dessous. */
+/* Sur une ligne, le nom, puis ce qu'on en sait, puis ses gestes, puis sa pastille au bord droit : les pastilles tombent les
+   unes sous les autres. Dans la boîte d'une fiche, la pastille est à droite du nom et le reste vient dessous. */
 .rang-infos { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
 .rang-infos > * { flex: 0 0 100%; min-width: 0; order: 4; }
 .rang-infos > .rang-nom { flex: 0 1 auto; min-width: 17rem; order: 0; }
 .rang-infos > .rang-ou { flex: 0 1 auto; order: 1; }
 .rang-infos > .rang-dit { flex: 1 1 12rem; order: 2; }
 .rang-infos > .rang-dossiers { flex: 0 1 auto; order: 3; margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px 14px; }
-.rang-infos > :is(.rang-ou, .rang-dit):not(:has(*)) { display: none; }
+.rang-infos > .rang-dit:not(:has(*)) { display: none; }
+.rang > .rang-ou { flex: none; margin-left: auto; }
 .rang[data-ouvre] > .rang-infos {
   gap: 0 8px;
   > .rang-nom { min-width: 90px; }
@@ -1055,17 +1062,14 @@ details.rang-deplie > .rang-dedans { margin: 0 0 0 calc(4 * var(--pas)); }
   > .rang-ou > .pastille { grid-area: 1 / 2; justify-self: start; }
   > .rang-ou > .discret { grid-area: 1 / 3 / 3 / 4; }
 }
-/* LES PAPIERS D'UN RANG, un par ligne (Léandre, 24/12/2026 : « il devrait toujours être à la ligne ») : la petite case de
-   chacun est dans la colonne de la grande, au même centre, et prend sa place ; le texte ne bouge pas. */
-.rang-papiers { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
-.rang-papier { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
-.rang-papier > span:not(.pastille) { color: var(--texte); }
-.rang-papier > input { position: absolute; top: 50%; left: calc(-16px - .75 * var(--t-texte)); width: calc(1.05 * var(--t-texte)); height: calc(1.05 * var(--t-texte)); transform: translate(-50%, -50%); }
-.rang-papier > input:disabled, .rang > input[data-coche]:disabled { visibility: hidden; }
-/* Un rang sans grande case (un contrat et ses avenants) : les petites sont dans le cadre, sous son nom, et la pastille de
-   chaque papier à droite ; un clic sur elle la change. */
-.rang:not(:has(> [data-coche])) .rang-papiers:has(> .rang-papier > input) { padding-left: calc(16px + 1.275 * var(--t-texte)); }
-.rang:not(:has(> [data-coche])) > .rang-infos > .rang-papiers > .rang-papier > .pastille { margin-left: auto; }
+/* LES PAPIERS D'UN RANG, un par ligne sous lui (Léandre, 24/12/2026 : « il devrait toujours être à la ligne ») : sa case,
+   son nom, sa pastille au bord droit ; un papier sans case garde la place de la sienne. */
+.rang-papiers { flex: 0 0 100%; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: var(--t-detail); }
+.rang-papier { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.rang-papiers:has(> .rang-papier > input) > .rang-papier:not(:has(> input)), .rang > .coche-du-rang ~ .rang-papiers { padding-left: calc(1.05 * var(--t-texte) + 8px); }
+.rang-papier > .pastille { margin-left: auto; }
+/* Une ligne sans case, parmi d'autres qui en ont une, garde la place de la sienne. */
+.liste-choix:not(:has(.rang-papiers)):has(> .rang > .coche-du-rang) > .rang:not(:has(> .coche-du-rang)) { padding-left: calc(1.05 * var(--t-texte) + 14px); }
 .pastille[data-papier-change] { text-decoration: none; }
 .rang .pastille { margin-top: 0; }
 .rang-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-width: 0; }
@@ -1553,6 +1557,17 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
   min-width: 40vw;
   object-fit: contain;
 }
+
+/* LA ZONE OU L'ON DEPOSE DES FICHIERS, celle de puppetpaie.fr : un cadre en tirets, un clic dedans les fait choisir. La
+   case d'un seul fichier (une signature, un tampon) est la meme zone ; le nom du fichier choisi s'y lit. */
+.depot, input[type="file"][data-case] { display: block; width: 100%; padding: calc(2.5 * var(--pas)) calc(2 * var(--pas)); border: 1.5px dashed var(--discret);
+  border-radius: var(--rayon); background: var(--carte); text-align: center; font-weight: normal; cursor: pointer; }
+.depot:hover, input[type="file"][data-case]:hover { border-color: var(--action); background: var(--action-leger); }
+input[type="file"][data-case] { margin-top: calc(var(--pas) / 2); }
+.case:has(> input[type="file"]) { grid-column: 1 / -1; }
+.depot > strong { display: block; font-weight: bold; color: var(--action); }
+.depot > span { display: block; font-size: var(--t-detail); color: var(--discret); }
+input[type="file"][data-case]::file-selector-button { border: 0; background: none; padding: 0; margin-right: var(--pas); font: inherit; font-weight: bold; color: var(--action); cursor: pointer; }
 
 /* Une case (ou une boite) sur laquelle on glisse un fichier qu'elle prend. */
 .depot-survole { outline: 2px dashed var(--apercu-bord); outline-offset: 2px; }

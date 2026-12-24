@@ -348,6 +348,10 @@ pub struct RangeeRendue {
     /// prelevement), que la page pose dans la bulle « i » de la case ; aucun : rien a dire.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub infos: Vec<Option<String>>,
+    /// Le code de la rubrique que la rangee dit, quand un texte la fonde : le « i » de sa premiere cellule ouvre sous elle
+    /// d'ou elle vient (`d-ou-vient-la-rubrique`), lu a ce moment-la.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rubrique: Option<String>,
     /// CE QUE DIT CHAQUE CELLULE, une par colonne : la page l'ecrit devant elle, la cellule en gras (« Date de début du
     /// contrat : **05/12/2025** ») ; aucune : la cellule se dit seule.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -357,17 +361,17 @@ pub struct RangeeRendue {
 impl RangeeRendue {
     /// Une rangee qui ne se saisit pas.
     pub fn de(sorte: SorteDeRangee, cellules: Vec<Option<String>>) -> RangeeRendue {
-        RangeeRendue { sorte, cellules, saisie: None, corrige: None, couleur: None, infos: Vec::new(), legendes: Vec::new() }
+        RangeeRendue { sorte, cellules, saisie: None, corrige: None, couleur: None, infos: Vec::new(), rubrique: None, legendes: Vec::new() }
     }
 
     /// Une ligne, la rangee `rang` de la case du tableau.
     pub fn saisie(cellules: Vec<Option<String>>, rang: usize) -> RangeeRendue {
-        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: Some(rang), corrige: None, couleur: None, infos: Vec::new(), legendes: Vec::new() }
+        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: Some(rang), corrige: None, couleur: None, infos: Vec::new(), rubrique: None, legendes: Vec::new() }
     }
 
     /// Une ligne deja lue, qui se corrige (`corrige`).
     pub fn a_corriger(cellules: Vec<Option<String>>, corrige: RangeeACorriger) -> RangeeRendue {
-        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: None, corrige: Some(corrige), couleur: None, infos: Vec::new(), legendes: Vec::new() }
+        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: None, corrige: Some(corrige), couleur: None, infos: Vec::new(), rubrique: None, legendes: Vec::new() }
     }
 
     /// La meme, dans l'etat que dit la pastille `p` : sa couleur ; ses mots sont la cellule de la colonne de l'etat.
@@ -382,6 +386,11 @@ impl RangeeRendue {
         }
         self.infos[colonne] = Some(dit);
         self
+    }
+
+    /// La meme, qui dit la rubrique `code`, fondee par un texte.
+    pub fn de_la_rubrique(self, code: &str) -> RangeeRendue {
+        RangeeRendue { rubrique: Some(code.to_string()), ..self }
     }
 
     /// La meme, la cellule de la colonne `colonne` precedee de ce qu'elle dit (`legendes`).

@@ -158,7 +158,6 @@ routes! {
         ImportationNature = "importation-nature",
         ImportationIdentite = "importation-identite",
         ImportationBrut = "importation-brut",
-        ImportationDeposer = "importation-deposer",
         DossierFormes = "dossier-formes",
         ExportsPeriodes = "exports-periodes",
         ExportsEcran = "exports-ecran",

@@ -17,6 +17,7 @@ use compagnie::avant::sauver_avant;
 use droit::catalogue::{Catalogues, CodeDeRubrique, OrigineDeRubrique, Rubrique, RubriquesDeLaCompagnie, RUBRIQUES_COMPAGNIE};
 use droit::contexte::Contexte;
 use droit::emplois::CodeEmploi;
+use droit::fiche::Lue as _;
 use engagement::proposees::{RubriquesSousLaBarre, RUBRIQUES_SOUS_LA_BARRE};
 use socle::echec::R;
 use std::sync::Arc;
@@ -265,7 +266,7 @@ fn citees(ctx: &Contexte, cat: &[Rubrique]) -> R<Vec<(Option<CodeEmploi>, String
 /// elle ne se coche pas pour un metier, et le dit) et le geste qui les enregistre ; puis toutes les rubriques, en
 /// tableau.
 fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, faite: Option<String>) -> R<OngletDesRubriques> {
-    use socle::ecran::{ColonneRendue, TableauRendu};
+    use socle::ecran::{ColonneRendue, RangeeRendue, SorteDeRangee, TableauRendu};
     let cat = catalogues.au(&ctx.aujourdhui)?;
     let barre = RubriquesSousLaBarre::lire(&ctx.racine)?;
     let mut rangs = Vec::new();
@@ -318,11 +319,11 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
         gestes_du_pour.push(GesteDeRoute::avec_cases(Route::RubriquesDeLaConvention, ChargeDesRubriques::Pour(PourQui { metier: metier.clone() }), REMETTRE, Vec::new(), Default::default(), Default::default()));
     }
     rangs.push(RangDeLEcran { bloc: Some(EN_TETE.to_string()), gestes: gestes_du_pour, ..RangDeLEcran::dit(String::new(), vec![CE_QUI_EST_EN_TETE.to_string()]) });
-    let tableau = TableauRendu::de_lignes(
-        vec![ColonneRendue::de_texte("Rubrique"), ColonneRendue::de_texte("Unité"), ColonneRendue::discrete("Créée par")],
-        cat.iter().map(|r| vec![Some(r.libelle.clone()), Some(r.unite.cle().to_string()), Some(if r.origine == OrigineDeRubrique::Compagnie { "la compagnie" } else { "PuppetPaie" }.to_string())]),
-    )
-    .intitule("Toutes les rubriques");
+    let rangees = cat.iter().map(|r| {
+        let rangee = RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(r.libelle.clone()), Some(r.unite.cle().to_string())]);
+        if crate::ouverture::a_son_fondement(r, ctx.entreprise.idcc.dite()) { rangee.de_la_rubrique(&r.code.to_string()) } else { rangee }
+    });
+    let tableau = TableauRendu::de(vec![ColonneRendue::de_texte("Rubrique"), ColonneRendue::de_texte("Unité")], rangees.collect()).intitule("Toutes les rubriques");
     let phrase = faite.map(|f| socle::phrase!("{}", f));
     let enregistrer = Some(EnregistrerLEcran::de(Route::RubriquesProposees, ChargeDesRubriques::Pour(PourQui { metier }), PROPOSEES, ENREGISTRER));
     let ecran = EcranRendu { gestes: vec![copier], rangs, cases, disposition: crate::ecran::DispositionDesCases::BlocsReplies { chercher: crate::ecran::CHERCHER }, tableaux: vec![tableau], enregistrer, ..EcranRendu::vide() };

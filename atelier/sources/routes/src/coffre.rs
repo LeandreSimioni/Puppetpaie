@@ -1671,7 +1671,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
                 gestes.push(geste(Route::CoffreOublier, Some(s.service), OUBLIER, Vec::new()).disant(vec![oublier]).exigeant(exigee(&geste_oublier(s.libelle))?));
             }
         }
-        rangs.push(RangDeLEcran { pastille: (!fictive).then(|| s.pastille.clone()), etat, gestes, ..RangDeLEcran::dit(s.libelle.to_string(), dit) });
+        rangs.push(RangDeLEcran { pastille: (!fictive).then(|| s.pastille.clone()), gestes, ..RangDeLEcran::dit(s.libelle.to_string(), etat.into_iter().chain(dit).collect()) });
     }
 
     // LE COMPTE GOOGLE, dit sans reseau : le lier (le moteur ouvre Google dans le navigateur et attend qu'on y accepte),
@@ -1703,7 +1703,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             gestes.push(geste(Route::GoogleOublier, None, OUBLIER, Vec::new()).disant(vec![oublier.to_string()]).exigeant(exigee(GESTE_GOOGLE_OUBLIER)?));
         }
     }
-    rangs.push(RangDeLEcran { pastille: Some(pastille), etat: lie, gestes, ..RangDeLEcran::dit("Compte Google".to_string(), dit) });
+    rangs.push(RangDeLEcran { pastille: Some(pastille), gestes, ..RangDeLEcran::dit("Compte Google".to_string(), lie.into_iter().chain(dit).collect()) });
 
     Ok(EcranRendu { encarts, rangs, ..EcranRendu::vide() })
 }

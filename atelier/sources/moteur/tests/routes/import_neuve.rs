@@ -690,7 +690,7 @@ fn une_fictive_d_un_poste_refuse_l_import() {
     let fictive = reelle.parent().unwrap().parent().unwrap().join("fictives").join("fictive-essai");
     crate::outils::copier(&reelle.join("config"), &fictive.join("config"));
     std::fs::write(fictive.join("COPIE-DE-DEVELOPPEMENT.json"), json!({"copie_de": "compagnie fictive essai", "quoi": "livree"}).to_string()).unwrap();
-    let r = route(&fictive, "importation-deposer", json!({"pieces": [{"nom": "bulletin-mars.pdf", "contenu": "JVBERi0xLjQK"}]}));
+    let r = route(&fictive, "importation-apercu", json!({"pieces": [{"nom": "bulletin-mars.pdf", "contenu": "JVBERi0xLjQK"}]}));
     assert_eq!(crate::outils::refus(&r).1, compagnie::demo::REFUS_D_IMPORT_FICTIVE);
     assert!(!fictive.join("import").join("bulletin-mars.pdf").exists());
 }

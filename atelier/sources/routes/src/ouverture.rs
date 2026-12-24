@@ -99,7 +99,6 @@ pub(crate) mod phrases {
     pub(crate) const IMPORT_ECARTS: &str = "Ce qui diffère entre la DSN et le bulletin d'un même mois.";
     pub(crate) const IMPORT_COPIES: &str = "Les fichiers lus sont copiés dans l'historique de la compagnie ; gardez-les aussi dans le dossier d'import : une version suivante du logiciel pourra en lire davantage.";
     pub(crate) const IMPORT_RIEN: &str = "Rien à reprendre : tout est déjà là.";
-    pub(crate) const IMPORT_AVANT_CLIC: &str = "Rien n'est écrit avant ce clic.";
 }
 
 /// LES MOTS COMMUNS DE LA PAGE (ses boutons, ses tiroirs, ses boites : « Annuler », « Avancé », « Compris ») : la fenetre les
@@ -1425,7 +1424,7 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
         choix: offerts,
         code: r.code.clone(),
         libelle: r.libelle.clone(),
-        a_son_fondement: r.fondement.as_ref().and_then(|f| DOuVientLaRubrique::de(&f.pour_la_convention(idcc))).is_some(),
+        a_son_fondement: a_son_fondement(r, idcc),
         dit: r.dit.clone(),
         mots,
     })
@@ -1440,6 +1439,11 @@ pub(crate) fn rubriques_de_la_page<'a>(ctx: &Contexte, codes: impl IntoIterator<
     cat.iter().filter(|r| codes.contains(&r.code) && !r.saisie.is_empty()).map(|r| rubrique_de_la_page(r, ctx.entreprise.idcc.dite())).collect()
 }
 
+/// Un texte fonde-t-il la rubrique `r`, pour la convention `idcc` : a-t-elle son « i » ?
+pub(crate) fn a_son_fondement(r: &droit::catalogue::Rubrique, idcc: Option<&droit::fiche::Idcc>) -> bool {
+    r.fondement.as_ref().is_some_and(|f| !f.pour_la_convention(idcc).sources().is_empty())
+}
+
 /// D'ou vient la rubrique `code` (`DOuVientLaRubrique`), et son libelle ; `None` : son fondement n'est pas releve.
 pub(crate) fn d_ou_vient_la_rubrique(ctx: &Contexte, code: &droit::catalogue::CodeDeRubrique) -> R<(String, Option<DOuVientLaRubrique>)> {
     let cat = ctx.lu.catalogues()?.au(&ctx.lue_au)?;
@@ -1449,11 +1453,10 @@ pub(crate) fn d_ou_vient_la_rubrique(ctx: &Contexte, code: &droit::catalogue::Co
 
 /// D'OU VIENT UNE RUBRIQUE, sous le « i » de sa ligne (maquette validee par Leandre le 02/12/2026 : « on doit savoir
 /// d'où vient la rubrique et qu'est-ce qu'elle veut dire ») : les textes qui la fondent (`d_ou` : la convention et son
-/// IDCC, ou le passage d'un autre texte, chacun une fois), ce qu'en dit un article de convention (`citations`), et
+/// IDCC, ou le passage d'un autre texte, quand il n'y en a qu'un), ce qu'en dit un article de convention (`citations`), et
 /// chaque passage a lire (`lire`, `droit::source::lus` : la convention ouverte a son article, ou le passage d'un autre
-/// texte recopie avec son nom). Quand les articles de plusieurs conventions sont cites ensemble, chaque citation porte le
-/// nom de sa convention devant elle, et ces noms ne se redisent pas dans `d_ou` (absent quand il ne reste rien a y
-/// dire). Tout vient du fondement que le catalogue livre (`droit::catalogue::Rubrique::fondement`).
+/// texte recopie avec son nom). Quand il y en a plusieurs, chaque citation porte le nom de son texte, et `d_ou` est absent :
+/// un nom ne se dit qu'une fois. Tout vient du fondement que le catalogue livre (`droit::catalogue::Rubrique::fondement`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct DOuVientLaRubrique {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1474,8 +1477,8 @@ impl DOuVientLaRubrique {
     /// source par son nom, la convention d'un article du texte d'une convention par son libelle et son numero, un
     /// autre passage par son nom (`Source::nom_du_passage`), une source qui n'en dit aucun par son fichier depose. Une
     /// convention dont le releve ne se lit pas se dit par son numero, suivi de ce qui l'empeche. Un article du
-    /// texte d'une convention dit sa citation (`citations`) ; quand ils sont de plusieurs conventions, chacune
-    /// porte le nom de la sienne devant elle (Leandre, 02/12/2026 : la personne sait laquelle est laquelle).
+    /// texte d'une convention dit sa citation (`citations`) ; quand il y a plusieurs textes, chaque citation
+    /// porte le nom du sien (Leandre, 02/12/2026 : la personne sait laquelle est laquelle).
     /// `None` : aucune source.
     fn de(lus: &droit::source::PassagesLus) -> Option<DOuVientLaRubrique> {
         let sources = lus.sources();
@@ -1485,43 +1488,28 @@ impl DOuVientLaRubrique {
         let d_une_autre_convention = matches!(lus, droit::source::PassagesLus::DUneAutreConvention(_));
         // Un article du texte d'une convention : sa citation se dit dans `citations`, et la convention l'ouvre.
         let d_une_convention = |s: &droit::source::Source| s.article_de_convention().is_some();
-        let mut conventions_citees: Vec<&droit::fiche::Idcc> = Vec::new();
-        for i in sources.iter().filter(|s| d_une_convention(s)).filter_map(|s| s.convention()) {
-            if !conventions_citees.contains(&i) {
-                conventions_citees.push(i);
-            }
-        }
-        let plusieurs = conventions_citees.len() > 1;
-        let mut d_ou: Vec<String> = Vec::new();
-        let mut citations = Vec::new();
-        let mut cites = Vec::new();
-        for s in sources {
-            // Ce qui empeche de lire son releve se dit avec elle : la bulle ne le tait pas.
-            let nom = match s.convention() {
-                Some(i) => match droit::clauses::releve(Some(i)) {
-                    Ok(Some(c)) => format!("{} (IDCC {})", c.libelle, i),
-                    Ok(None) => format!("convention collective (IDCC {})", i),
-                    Err(e) => format!("convention collective (IDCC {}) : {}", i, e.phrase),
-                },
-                None => match s.nom_du_passage() {
-                    Some(n) => n,
-                    None => s.texte.nom(),
-                },
-            };
-            let idcc = s.convention().filter(|_| d_une_convention(s));
-            match idcc {
-                Some(_) if plusieurs => citations.push(format!("{} : « {} »", nom, s.citation)),
-                Some(_) => citations.push(format!("« {} »", s.citation)),
-                None => {}
-            }
-            if !(idcc.is_some() && plusieurs) && !d_ou.contains(&nom) {
-                d_ou.push(nom);
-            }
-            cites.push((*s, idcc));
-        }
-        let lire = droit::source::lus(cites.iter().map(|(s, i)| (*s, *i)));
-        let d_ou = if d_ou.is_empty() { None } else { Some(d_ou.join(" ; ")) };
-        Some(DOuVientLaRubrique { d_ou, citations, lire, d_une_autre_convention })
+        // Ce qui empeche de lire son releve se dit avec elle : la bulle ne le tait pas.
+        let nom = |s: &droit::source::Source| match s.convention() {
+            Some(i) => match droit::clauses::releve(Some(i)) {
+                Ok(Some(c)) => format!("{} (IDCC {})", c.libelle, i),
+                Ok(None) => format!("convention collective (IDCC {})", i),
+                Err(e) => format!("convention collective (IDCC {}) : {}", i, e.phrase),
+            },
+            None => match s.nom_du_passage() {
+                Some(n) => n,
+                None => s.texte.nom(),
+            },
+        };
+        let noms: std::collections::BTreeSet<String> = sources.iter().map(|s| nom(s)).collect();
+        let seul = noms.len() == 1;
+        let citations = sources
+            .iter()
+            .filter(|s| d_une_convention(s))
+            .map(|s| if seul { format!("« {} »", s.citation) } else { format!("{} : « {} »", nom(s), s.citation) })
+            .collect();
+        let lire = droit::source::lus(sources.iter().map(|s| (*s, s.convention().filter(|_| d_une_convention(s)))));
+        let lire = lire.into_iter().zip(sources.iter()).map(|(l, s)| if seul && !d_une_convention(s) { l.sans_son_nom(s) } else { l }).collect();
+        Some(DOuVientLaRubrique { d_ou: noms.into_iter().next().filter(|_| seul), citations, lire, d_une_autre_convention })
     }
 }
 

@@ -634,7 +634,7 @@ lisent au-dessus du type, dans le code.
 | dossier de travail | `documents::DossierDeTravail` | `documents/src/lib.rs` |
 | papier du mois d'un salarié (bulletin, certificat, AER) | `PapierDuMois` | `routes/src/documents.rs` |
 | papier coché d'un salarié, dans la charge d'un départ des documents | `PapierVoulu` | `routes/src/documents.rs` |
-| papier que le rang d'un écran nomme, sur sa ligne, et sa case | `PapierDuRang`, `CocheDuPapier` | `routes/src/ecran.rs` |
+| papier que le rang d'un écran nomme, sur sa ligne, et sa case | `PapierDuRang`, `Coche` | `routes/src/ecran.rs` |
 | catégorie d'un fait de l'Historique (contrats, bulletins, DPAE et DSN, retours, essais) | `CategorieDeFait`, `CategorieAuChoix` | `routes/src/ligne_du_temps.rs` |
 | repères d'un fait de l'Historique : jour, heure, catégorie, qui | `ReperesDuFait` | `routes/src/ligne_du_temps.rs` |
 | ce que l'Historique garde replié sous la ligne du temps | `PartieDeLHistorique` | `routes/src/historique.rs` |

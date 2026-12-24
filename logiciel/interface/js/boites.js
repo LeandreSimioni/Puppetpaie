@@ -57,7 +57,7 @@ function mettreDeCote() {
 function ajouterToutCocher(racine) {
   racine.querySelectorAll(".liste-choix").forEach((liste) => {
     const cases = () => [...liste.querySelectorAll('.choix > input[type="checkbox"]:not(:disabled), .rang input[data-coche]:not(:disabled), .rang input[data-coche-papier]:not(:disabled)')];
-    // Un rang est une ligne, qu'il ait sa grande case ou celles de ses papiers.
+    // Un rang est une ligne, qu'il ait sa case ou celles de ses papiers.
     if (liste.querySelectorAll('.choix > input[type="checkbox"]:not(:disabled), .rang:has(> input[data-coche], [data-coche-papier])').length < 3) return;
     liste.insertAdjacentHTML("beforebegin", cocheTout());
     const maitre = liste.previousElementSibling.querySelector("[data-tout]");

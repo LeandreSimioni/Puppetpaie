@@ -447,7 +447,7 @@ pub(crate) fn compagnies(inst: &Path) -> R<CompagniesDuDrive> {
             Err("Le jeton du compte Google ne se lit pas : le relier."),
         ),
     };
-    let mut rangs = vec![RangDeLEcran { pastille: Some(pastille), etat: compte.clone().ok(), gestes, ..RangDeLEcran::dit("Compte Google".to_string(), vec![dit.to_string()]) }];
+    let mut rangs = vec![RangDeLEcran { pastille: Some(pastille), gestes, ..RangDeLEcran::dit("Compte Google".to_string(), compte.clone().ok().into_iter().chain([dit.to_string()]).collect()) }];
     // Ce qui ne se lit pas sur ce poste se dit en mots (une erreur du disque porte un chemin), et ne ferme pas l'ecran ;
     // mais tant qu'il ne se lit pas, la reprise se refuserait (elle ne saurait pas ce qui est deja ici) : son geste ne se
     // propose pas.
@@ -863,7 +863,7 @@ fn fin_de_reprise(vu: &DossierVu, id: &IdDeCompagnie, nom: &str, au_bout: bool, 
             rangs.push(RangDeLEcran { pastille: Some(Pastille::de(EtatDEcran::AFaire, "à faire")), ..RangDeLEcran::dit("Son coffre des mots de passe".to_string(), a_faire) });
         }
         let ouvrir = GesteDeRoute::avec_cases(Route::CompagnieOuvrir, GesteDeLaReprise::Ouvrir(ChargeOuvrir { compagnie: id.clone() }), OUVRIR, Vec::new(), SansCharge {}, SansCharge {}).principal();
-        rangs.push(RangDeLEcran { pastille: Some(Pastille::de(EtatDEcran::Fait, "sur ce poste")), gestes: vec![ouvrir], ..RangDeLEcran::dit(nom.to_string(), vec!["Reprise de votre Drive.".to_string()]) });
+        rangs.push(RangDeLEcran { gestes: vec![ouvrir], ..RangDeLEcran::dit(nom.to_string(), vec!["Reprise de votre Drive.".to_string()]) });
     } else if continuer {
         let mut gestes = Vec::new();
         // L'autorisation perdue : relier d'abord, puis reprendre.

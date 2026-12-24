@@ -35,7 +35,7 @@ où on lui dit, et ce sont ces PDF qu'il faut déposer dans `import/`.
 ## Puis importer
 
 ```bash
-echo '{"route":"importation-apercu","charge":{}}' | moteur route   # l'aperçu : rien n'est écrit
+echo '{"route":"importation-apercu","charge":{}}' | moteur route   # ce que l'import reprendrait
 echo '{"route":"importer","charge":{}}' | moteur route              # le reprend
 ```
 

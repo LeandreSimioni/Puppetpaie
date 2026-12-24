@@ -2073,7 +2073,7 @@ fn rang_de_l_embauche(l: &Ligne, choix: &Choix) -> RangDUneEmbauche {
     let embauche = [v.spectacle.clone(), debut.map(|d| format!("embauche le {}", d.jj_mm_aaaa()))].into_iter().flatten().collect::<Vec<_>>().join(", ");
     let titre = [v.nom.clone(), Some(embauche).filter(|e| !e.is_empty())].into_iter().flatten().collect::<Vec<_>>().join(" — ");
     let dit = numero_dit(v).into_iter().chain(v.etats.dpae.date_changee.as_ref().map(|d| d.phrase.clone())).collect();
-    let coche = choix.part.as_ref().map(|e| crate::ecran::CocheDuRang {
+    let coche = choix.part.as_ref().map(|e| crate::ecran::Coche {
         cle: format!("{} {}", e.salarie, e.numero),
         cochee: choix.cochee,
         part: PartDeLaDpae { engagements: vec![e.clone()] },
@@ -2172,8 +2172,8 @@ impl BoiteDUnCarre {
     /// phrase d'une boite sans piece quand aucune n'est partie, le dossier d'un contrat signe ailleurs, ses gestes).
     pub(crate) fn en_ecran<C, V, X>(self, des_pieces: bool) -> (Option<crate::Encart>, crate::ecran::RangDeLEcran<C, V, X>) {
         let p = self.pieces;
-        let dit = self.dit.into_iter().chain(p.vide.filter(|_| !des_pieces)).collect();
-        let rang = crate::ecran::RangDeLEcran { etat: Some(self.etat), dossiers: p.dossier.into_iter().collect(), actions: p.gestes, ..crate::ecran::RangDeLEcran::dit(String::new(), dit) };
+        let dit = self.dit.into_iter().chain([self.etat]).chain(p.vide.filter(|_| !des_pieces)).collect();
+        let rang = crate::ecran::RangDeLEcran { dossiers: p.dossier.into_iter().collect(), actions: p.gestes, ..crate::ecran::RangDeLEcran::dit(String::new(), dit) };
         (p.encart, rang)
     }
 }

@@ -1759,23 +1759,19 @@ d'heures ».
 
 Une compagnie qui arrive d'un autre logiciel met tout ce qu'elle a dans sa boîte aux lettres `import/` (DSN, AEM,
 bulletins en PDF, zip, doublons) ; l'import en tire ses fiches et ses **engagements importés**
-(`import/src/`, routes `importation-apercu`, `importer`, `importation-etat`). `importation-apercu` et `importer` ne lisent
-que cette boîte, sans charge (`routes::import::boite_d_import`, qui la crée vide si elle manque) ; la page l'ouvre par
-le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
+(`import/src/`, routes `importation-apercu`, `importer`, `importation-etat`). `importation-apercu` range
+d'abord dans cette boîte les fichiers qu'on lui donne (`pieces`), puis dit ce qui sera importé, avec « Importer » ;
+`importer` la lit, sans charge (`routes::import::boite_d_import`, qui la crée vide si elle manque).
 
 - **Le tri** (`import/tri.rs`) : chaque fichier reçoit une sorte, par son contenu, jamais par son nom (`dsn`, `aem`,
   `pdf_texte`, `pdf_sans_texte`, `archive`…). Une DSN d'une autre entreprise que la compagnie n'est pas lue. Quand
   les pièces portent plusieurs entreprises et que ni la fiche Employeur ni une seule DSN ne dit laquelle est la
   compagnie (`import::dsn_aem::siren_de_reference`), c'est à elle de le dire, pas un défaut de lecture : le geste
-  « Importer » (et « Reprendre ») le lui demande, une case à choisir parmi les entreprises des pièces
-  (`importation::bulletins::entreprises_du_dossier`), l'`EntrepriseChoisie`. Elle fait la référence de l'import, comme
+  « Importer » le lui demande, une case à choisir parmi les entreprises des pièces, l'`EntrepriseChoisie`. Elle fait la référence de l'import, comme
   l'aurait fait une seule entreprise : l'import écrit la fiche Employeur avec le reste, et les pièces des autres sont
   « autre entreprise ». Sans réponse, `importer` refuse en nommant les entreprises et n'écrit rien ; l'aperçu les montre
-  qui attendent (`entreprise_a_dire`), sans incident. « Importer » ne pose la question qu'avant la première reprise
-  (`importation-etat` ne relit les pièces que tant que rien n'est repris et que la fiche Employeur n'a pas de Siren) :
-  ensuite, la fiche Employeur dit son Siren dès qu'une pièce reprise le portait. Si aucune ne le portait, un import
-  suivant de pièces de plusieurs entreprises part sans case, `importer` refuse en les nommant, et la case n'est rendue
-  que par « Reprendre » de l'aperçu (`importation-apercu`, qui lit le dossier).
+  qui attendent (`entreprise_a_dire`), sans incident. La question ne se pose plus dès que la
+  fiche Employeur dit son Siren.
 - **Les DSN et les AEM d'abord** (`import/dsn_aem.rs`) : l'identité, l'emploi, les numéros d'objet, l'entreprise, ce
   qui a été déclaré et versé ; les AEM, les contrats. La dernière DSN où un salarié figure fait foi pour son identité ;
   l'annule-et-remplace d'un mois passe après l'original. Un numéro d'objet sans titre devient `objet-<numéro>`, titre
@@ -1803,14 +1799,14 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   nomme. Une paie dont le bulletin imprime un abattement ne se compare qu'une fois la profession dite sur la fiche
   (`SorteDeNonComparaison::CaseDeLaCompagnie`) : le calcul de la déduction lit plus que son taux (la profession, pour
   les frais que l'annexe 2 de l'arrêté laisse hors de l'assiette, l'option de la compagnie et l'accord du salarié).
-- **L'aperçu n'écrit rien** ; `importer` écrit ce qu'il annonce (`importation/ecrite.rs`) : les fiches à créer, par le même
+- **L'aperçu n'écrit rien dans la compagnie** ; `importer` écrit ce qu'il annonce (`importation/ecrite.rs`) : les fiches à créer, par le même
   chemin que l'écran (`routes::fiches::ecrire_fiche`) ; dans une fiche qui existe, seulement ce qui y est vide ou
   « A COMPLETER » (`importation/completer.rs`), le reste étant signalé (`ecarts`), jamais appliqué ; les engagements
   importés, chacun dans `engagements/AAAA-MM.json`, le fichier du mois où il commence (le contrat qu'une AEM ou un
   bulletin atteste, et ce qui a été versé, mois par mois) ; la copie de chaque pièce reprise dans
   `historique/bulletins/`, nommée par son empreinte (rien de personnel dans un nom). Un import se rejoue sans dommage,
-  et c'est **le seul chemin**, avant comme après une première reprise : on ajoute une pièce au dossier d'import, on relance
-  `importer`, seul le neuf est repris ; l'aperçu (`importation-apercu`) est hors du chemin simple.
+  et c'est **le seul chemin**, avant comme après une première reprise : on dépose une pièce, on importe, seul le neuf
+  est repris.
 - **Active ou archivée** (`import::derniere_piece` ; Léandre, 21/11/2026 : « tous les salariés qui viennent des années
   précédentes […] ils doivent être mis comme archivés » ; 23/11/2026 : « 24 mois ») : une fiche de salarié ou de
   spectacle que l'import crée est active si une pièce reprise la porte dans les vingt-quatre derniers mois (`recente`,
