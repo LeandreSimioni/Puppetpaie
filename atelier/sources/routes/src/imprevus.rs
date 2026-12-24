@@ -209,12 +209,12 @@ charge! {
     struct ChargeArretIndemnites {
         salarie: SalarieDesigne = legendes::SALARIE,
         dernier_jour: Jour = DERNIER_JOUR_TRAVAILLE,
-        ij_brute: Option<MontantUnitaire> = dit("Indemnité brute d'un jour", "l'indemnité d'un jour, avant CSG et CRDS (relevé de la CPAM) ; absente, elle ne change pas"),
+        ij_brute: Option<MontantUnitaire> = dit("Indemnité brute d'un jour", "l'indemnité d'un jour, avant CSG et CRDS, sur le relevé de la CPAM ou son bordereau de paiement : le maintien de salaire s'en déduit ; absente, elle ne change pas"),
         ij_nette: Option<MontantUnitaire> = dit("Indemnité nette d'un jour", "la même, nette de CSG et CRDS"),
         ij_brute_majoree: Option<MontantUnitaire> = dit("Indemnité brute majorée", "accident du travail, dès le 29e jour : brute"),
         ij_nette_majoree: Option<MontantUnitaire> = dit("Indemnité nette majorée", "la même, nette"),
         #[serde(default, deserialize_with = "socle::date::Duree::en_jours_opt")]
-        jours_deja_indemnises: Option<Duree<EnJours>> = dit("Jours déjà indemnisés", "les jours indemnisés dans les douze mois qu'aucun arrêt saisi ne porte"),
+        jours_deja_indemnises: Option<Duree<EnJours>> = dit("Jours déjà indemnisés", "les jours indemnisés dans les douze mois qu'aucun arrêt saisi ne porte : ils réduisent la durée du maintien"),
         retirer: Option<Vec<JourARetirer>> = JOURS_A_RETIRER,
     }
 }
@@ -804,13 +804,13 @@ fn appelle_encore(r: &Resume) -> Option<GesteDeRoute<Designe>> {
             // un autre, celui qui les reprend sous la carte.
             let geste = match &a.a_dire {
                 Some(g) => g.clone(),
-                None => d.geste(Route::ArretIndemnites, APPELLE_ENCORE),
+                None => d.geste(Route::ArretIndemnites, JOURS_PAYES),
             };
             (geste, &a.cachets, case!(ChargeArretIndemnites, retirer))
         }
         Resume::Suspension(s) => {
             let d = Designe::Absence { salarie: s.salarie.clone(), debut: s.debut };
-            (d.geste(Route::SuspensionModifier, APPELLE_ENCORE), &s.cachets, case!(ChargeSuspensionModifier, retirer))
+            (d.geste(Route::SuspensionModifier, JOURS_PAYES), &s.cachets, case!(ChargeSuspensionModifier, retirer))
         }
     };
     // Sans case a remplir ni jour a cocher, la boite n'aurait rien a enregistrer : sous l'imprevu, ses jours le disent.
@@ -835,12 +835,11 @@ fn appelle_encore(r: &Resume) -> Option<GesteDeRoute<Designe>> {
         let jours: Vec<&str> = c.jours.iter().map(|j| j.phrase_du_mois.as_str()).collect();
         phrases.push(format!("{}. {}", jours.join(" ; "), MODIFIEE_DIT));
     }
-    Some(GesteDeRoute { clic: Bouton { libelle: APPELLE_ENCORE.texte().into(), rang: RangDuGeste::Principal, ..geste.clic }, cases, phrases, ..geste }.parti_par(ENREGISTRER).ferme_par(PLUS_TARD))
+    Some(GesteDeRoute { clic: Bouton { rang: RangDuGeste::Principal, ..geste.clic }, cases, phrases, ..geste }.parti_par(ENREGISTRER).ferme_par(PLUS_TARD))
 }
 
-/// Le titre de ce qu'un imprevu enregistre appelle encore, ce qu'il dit des jours payes pendant lui, et le mot qui le
-/// laisse pour plus tard.
-const APPELLE_ENCORE: Affiche = Affiche::new("Ce qu'il appelle encore");
+/// Le titre de la boite des jours payes pendant un imprevu, ce qu'elle en dit, et le mot qui la laisse pour plus tard.
+const JOURS_PAYES: Affiche = Affiche::new("Jours payés");
 const JOURS_DIT: &str = "Des jours sont payés pendant l'imprévu : cocher ceux à retirer de l'engagement.";
 const PLUS_TARD: Affiche = Affiche::new("Plus tard");
 
@@ -976,51 +975,51 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::ArretEnregistrer => {
             let c: ChargeArretEnregistrer = charge.lire()?;
             let mut r = arret_enregistrer(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase)?;
             r.appelle_encore = appelle_encore(&r.arret);
+            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase, &r.appelle_encore)?;
             en_json(r)
         }
         Route::ArretReprise => {
             let c: ChargeArretReprise = charge.lire()?;
             let mut r = arret_reprise(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase)?;
+            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase, &r.appelle_encore)?;
             en_json(r)
         }
         Route::ArretOublier => {
             let c: ChargeArretOublier = charge.lire()?;
             let mut r = arret_oublier(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase)?;
+            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase, &r.appelle_encore)?;
             en_json(r)
         }
         Route::ArretIndemnites => {
             let c: ChargeArretIndemnites = charge.lire()?;
             let mut r = arret_indemnites(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase)?;
+            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase, &r.appelle_encore)?;
             en_json(r)
         }
         Route::ArretProlonger => {
             let c: ChargeArretProlonger = charge.lire()?;
             let mut r = arret_prolonger(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase)?;
+            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase, &r.appelle_encore)?;
             en_json(r)
         }
         Route::SuspensionEnregistrer => {
             let c: ChargeSuspensionEnregistrer = charge.lire()?;
             let mut r = suspension_enregistrer(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, c.debut, &mut r.phrase)?;
             r.appelle_encore = appelle_encore(&r.suspension);
+            regulariser(ctx, compagnie, &c.salarie, c.debut, &mut r.phrase, &r.appelle_encore)?;
             en_json(r)
         }
         Route::SuspensionModifier => {
             let c: ChargeSuspensionModifier = charge.lire()?;
             let mut r = suspension_modifier(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, c.debut, &mut r.phrase)?;
+            regulariser(ctx, compagnie, &c.salarie, c.debut, &mut r.phrase, &r.appelle_encore)?;
             en_json(r)
         }
         Route::SuspensionOublier => {
             let c: ChargeSuspensionOublier = charge.lire()?;
             let mut r = suspension_oublier(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, c.debut, &mut r.phrase)?;
+            regulariser(ctx, compagnie, &c.salarie, c.debut, &mut r.phrase, &r.appelle_encore)?;
             en_json(r)
         }
         Route::FinContratDocuments => en_json(fin_contrat_documents(ctx, compagnie, charge.lire()?)?),
@@ -1033,8 +1032,12 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 /// les suivants) se revalident (`engagement::etats::rouvrir`) ; une paie partie qui change suit le chemin de toute
 /// correction d'un mois parti, et la phrase dit ce qu'il entraine, avec les mots de « Modifier l'engagement »
 /// (`crate::engagement::ce_que_le_changement_entraine`). Un chapitre qui ne se calcule pas s'ecrit refuse, et la carte de
-/// son mois le dit ; la phrase en dit le premier, une fois par engagement.
-fn regulariser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &SalarieDesigne, range_le: Jour, phrase: &mut Phrase) -> R<()> {
+/// son mois le dit ; la phrase en dit le premier, une fois par engagement, sauf quand une boite s'ouvre pour le demander
+/// (`appelle_encore`).
+fn regulariser(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &SalarieDesigne, range_le: Jour, phrase: &mut Phrase,
+    appelle_encore: &Option<GesteDeRoute<Designe>>,
+) -> R<()> {
     let cle = cle_du_nom(ctx, salarie)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let mut dit = Vec::new();
@@ -1042,6 +1045,9 @@ fn regulariser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &Sal
         let lignes = crate::engagement::ce_que_le_changement_entraine(ctx, compagnie, &v, &departs)?;
         if !lignes.is_empty() {
             dit.push(format!("La paie partie change : {}.", lignes.join(", ")));
+        }
+        if appelle_encore.is_some() {
+            continue;
         }
         let presentes = engagement::paies::presentes(&ctx.racine, v.objet())?;
         if let Some(refus) = presentes.range(Mois::du_jour(&range_le)..).find_map(|(_, c)| c.page().err()) {
@@ -1827,12 +1833,7 @@ fn geste_des_indemnites(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &
     cases.push(case!(ChargeArretIndemnites, jours_deja_indemnises).chiffree(a.jours_deja_indemnises));
     // Des indemnites deja dites se reprennent ; pas encore dites, elles sont a dire.
     let libelle = if a.ij_brute.is_some() { INDEMNITES_DITES } else { INDEMNITES_A_DIRE };
-    let mut phrases = vec![crate::ouverture::phrases::INDEMNITES_JOURNALIERES.to_string()];
-    if let Some(dit) = dit {
-        phrases.push(dit);
-    }
-    phrases.push(crate::ouverture::phrases::JOURS_DEJA_INDEMNISES.to_string());
-    Ok(d.geste(Route::ArretIndemnites, libelle).saisissant(cases).disant(phrases))
+    Ok(d.geste(Route::ArretIndemnites, libelle).saisissant(cases).disant(dit.into_iter().collect()))
 }
 
 /// CE QU'UN ARRET OUVRE (rien de remplissable s'il n'y a pas a le remplir) : en cours, il se prolonge ou se reprend plus

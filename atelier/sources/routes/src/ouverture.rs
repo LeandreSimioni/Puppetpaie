@@ -106,8 +106,6 @@ pub(crate) fn aide_de_la_case(c: engagement::saisie::Champ) -> String {
 pub(crate) mod phrases {
     pub(crate) const PLUSIEURS_MOIS: &str = "Les cachets des mois suivants se paieront dans le fichier de leur mois (« reprendre un contrat en cours » les retrouvera cochés) ; ce mois-ci partent le contrat et la DPAE pour le contrat entier.";
     pub(crate) const A_DIRE_AVANT_SIGNALER: &str = "À dire dans sa carte, sous « Contrat », avant de signaler :";
-    pub(crate) const JOURS_DEJA_INDEMNISES: &str = "Les jours d'arrêt déjà indemnisés dans les douze mois : ils réduisent la durée du maintien.";
-    pub(crate) const INDEMNITES_JOURNALIERES: &str = "Le montant d'un jour, tel que l'écrit le relevé de la CPAM ou son bordereau de paiement : brut, avant CSG et CRDS, puis net. Le maintien de salaire s'en déduit.";
     pub(crate) const SIGNALEMENT_DSN: &str = "Le logiciel écrit le fichier du signalement ; le dépôt, sur net-entreprises, est l'étape suivante. La DSN du mois le répétera : l'une ne remplace pas l'autre.";
     pub(crate) const DEJA_SIGNALE: &str = "Pour le corriger, donner ici l'identifiant écrit sur son certificat de conformité.";
     pub(crate) const SIGNALEMENT_FIN: &str = "Il va à France Travail, qui en tire l'attestation employeur : c'est elle qui ouvre les droits du salarié. La DSN du mois ne le remplace pas.";
