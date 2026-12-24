@@ -353,7 +353,7 @@ const fn memes_octets(a: &[u8], b: &[u8]) -> bool {
 
 /// LA CASE OU SE SAISIT UN CHAMP D'UNE CHARGE DECLAREE, entiere (`fiches::CaseDeLaFiche`) : `case!(ChargeArretProlonger, fin)`
 /// a sa cle, son libelle, sa forme, ses choix quand son type est une liste fermee, et si la route l'exige, tires de la
-/// declaration de la charge ; ce qu'elle montre et ce qu'elle offre d'autre s'y ajoute (`valant`, `offrant`, `informant`).
+/// declaration de la charge ; ce qu'elle montre et ce qu'elle offre d'autre s'y ajoute (`valant`, `offrant`, `aidant`).
 macro_rules! case {
     ($t:ty, $f:ident) => {{
         const CHAMP: $crate::declaration::ChampDuType = <$t>::CHARGE.champ(stringify!($f));

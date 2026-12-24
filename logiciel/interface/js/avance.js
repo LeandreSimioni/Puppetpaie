@@ -74,7 +74,7 @@ const attributsDuChoix = (choix, obligatoire) => `${estUneListeLongue(choix) ? `
  *  une case en prend une sait, une fois qu'on l'a ouverte, ce que chacun de ses choix ouvre (`choixDeLaCase`). */
 const LISTES_LUES = new Map();
 
-/** LIT LES CHOIX D'UNE LISTE LONGUE quand on l'ouvre, une fois : la route `liste` les rend ; le `<select>` les prend,
+/** LIT LES CHOIX D'UNE LISTE LONGUE chaque fois qu'on l'ouvre (une fiche créée depuis s'y trouve ; `fermerLaListe`) : la route `liste` les rend ; le `<select>` les prend,
  *  sa case vide et ce qui y est choisi gardés, et sa liste ouverte les suit. */
 function lireLaListeLongue(select) {
   if (!select.dataset.liste) return Promise.resolve();
@@ -273,6 +273,7 @@ function fermerLaListe() {
   const l = LISTE_OUVERTE;
   if (!l) return;
   LISTE_OUVERTE = null;
+  l.select._lecture = null;
   l.el.remove();
   l.tape.setAttribute("aria-expanded", "false");
   accorderLaListe(l.select);

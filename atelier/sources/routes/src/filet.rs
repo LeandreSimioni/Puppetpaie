@@ -918,7 +918,7 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
     let texte = if en_ligne {
         texte
     } else if sans_compagnie {
-        texte.aidant("Part aussi ce qui aide à trouver la panne, sans NIR, IBAN, courriel ni téléphone : à lire ci-dessous.").faisant_lire(voir()?)
+        texte.aidant("Part aussi ce qui aide à trouver la panne, sans NIR, IBAN, courriel ni téléphone ; les noms y restent. À lire ci-dessous.").faisant_lire(voir()?)
     } else {
         texte.aidant("Part aussi ce qui aide à trouver la panne, sans le nom de la compagnie ni ceux des salariés : à lire ci-dessous.").faisant_lire(voir()?)
     };

@@ -578,7 +578,7 @@ fn geste_de_la_nature(salarie: &IdSalarie, natures: &[(&droit::natures::Nature, 
     };
     let offertes = natures.iter().map(|(x, d)| crate::ouverture::Choix::de(x.cle, &x.libelle).ouvrant(d.iter().copied().map(cle_de).collect())).collect();
     let mut cases = vec![case!(ChargeNature, nature).valant(&seule).offrant(offertes)];
-    // Ce que demandent le numero et la duree du travail : dans le « i » de leur case.
+    // Ce que demandent le numero et la duree du travail : dans l'aide de leur case.
     cases.extend(TOUTES.into_iter().filter(|c| demandees(*c)).map(|champ| match champ {
         Demande::Debut => case!(ChargeNature, debut),
         Demande::Fin => case!(ChargeNature, fin),

@@ -1418,6 +1418,8 @@ async function poserContratsEnCours(mois) {
       neuve._proposee = c.reprendre;
       div.replaceWith(neuve);
       await changer(neuve, []);
+      // Refusée, rien n'est écrit : le contrat se propose toujours, et le refus est dit.
+      if (!neuve.dataset.engagement) neuve.replaceWith(div);
     };
     cible.appendChild(div);
   });
