@@ -430,10 +430,10 @@ jour, le calendrier ; des jours, le calendrier où l'on coche (`js/calendrier.js
 l'unité de sa rubrique ; un nombre, un texte, sa case ; un texte qui se propose (`Forme::TextePropose`, le lieu), sa case,
 sous laquelle s'ouvre, pendant qu'on tape, ce que rend la route `propositions` ; un texte long (`Forme::TexteLong` : un alinéa d'un modèle de
 contrat, le motif d'un dépôt réel sans test), une zone de texte ; un oui-non, une coche ; une liste fermée, un choix (celle que la
-fiche porte, ou celle que la route rend sous la clé de la case : `choix` de la route etat, `nouvelle_carte.choix` de la route saisie, `rubriques[].choix`) ; plusieurs valeurs d'une liste fermée, une coche par
+fiche porte, ou celle que la route rend sous la clé de la case : `choix` de la route etat, `rubriques[].choix`) ; plusieurs valeurs d'une liste fermée, une coche par
 choix ; des lignes de paie, des rangées aux colonnes fixes, une colonne par clé de leur rubrique ; une valeur composée, telle quelle ;
 un geste, un bouton. Il dessine les champs d'une fiche de route (« Avancé », la boîte d'un geste) et la carte d'un
-engagement (`js/carte.js`) : les cases de sa nature (`natures[].carte` de la route etat), la valeur que la carte écrit
+engagement (`js/carte.js`) : les cases que la route rend avec elle, chacune entière, comme une case de fiche (`routes::mois::CasesDeLaCarte`), la valeur que la carte écrit
 (route `saisie`, puis le brouillon que rend `enregistrer-saisie`, chaque case changée envoyée seule), ce que l'aperçu dit
 de sa paie, son état et ses gestes. Aucune case n'y est écrite à la main, aucune ne se montre ou se cache par son nom :
 **chaque case de la carte dit, dans sa nature (`nature!` de `engagement/src/carte.rs`), le fait qui l'ouvre et sa
@@ -450,21 +450,17 @@ composée par `routes::mois::bornes_dites`). Une case passe à une autre place q
 juste après son motif (avant ce que le motif appelle), et
 le moteur l'écrit quand un changement écrit le motif sur une carte qui ne dit pas de fin : le dernier jour joué
 (`engagement::carte::Changements::appliquer`, le seul endroit où elle s'écrit d'elle-même ; une fin dite dans le même
-changement l'emporte). Avant le motif, la case montre cette fin (`carte.prerempli.fin`). Avant tout aperçu, la
-page montre les cases de toute carte de sa nature (`ouverte` : « toujours », `natures[].carte`). Une case qu'aucun fait
+changement l'emporte). Avant le motif, la case montre cette fin (son `prerempli`). Avant tout aperçu, la
+route rend celles qu'elle ouvre sans rien lire du moteur (`ouvertes`, `CarteValide::cases_de_la_saisie`). Une case qu'aucun fait
 n'ouvre n'est pas rendue ; ce que rien ne lit pour une nature n'est pas une de ses cases. Un fait qui ne se lit pas
-pour un engagement fait la `faute` de sa carte rendue, et d'elle seule : l'aperçu des autres reste. Ce qu'offrent les
-cases qui se choisissent vient sous la clé de leur case : `choix` de la route etat (la transaction, le type d'un
-préavis), de la nature (`natures[].choix` : ses motifs de recours), de l'écran du mois (`nouvelle_carte.choix` de la
-route saisie, relu quand on ouvre la case : les fiches, les métiers sous leur famille, les établissements ; la nature
-quand elle se choisit, qui est alors une case de `nouvelle_carte.cases`) et de
-la paie (`carte.choix` : le motif de la fin, le choix vide en tête ; les modèles de contrat). **Le seul pré-remplissage**
-est `carte.prerempli` (`routes::mois::Prerempli`) : ce que le moteur prend pour une case que la carte ne dit pas (le
-jour du versement, le début que la porte « Imprévu… » lit, le métier que la paie applique, la fin d'un contrat aux
-cachets qui se rompt) et ce qu'une
-ligne neuve prend (`lignes`, sous le code de sa rubrique : le taux du cachet, celui du dernier cachet du mois, sinon le
-dernier saisi du dossier, lu une fois par geste : `disque::forme::une_fois_par_geste`) ; avant toute paie, une carte
-neuve a celui de `nouvelle_carte.prerempli` (ses lignes). La page le montre, il ne s'écrit pas tant qu'on ne le change
+pour un engagement fait la `faute` de sa carte rendue, et d'elle seule : l'aperçu des autres reste. Ce qu'offre une
+case qui se choisit vient avec elle (`choix`) : une courte liste, ou le nom d'une longue, que la route `liste` rend quand
+on l'ouvre (les fiches, les métiers, les motifs de la fin). **Le seul pré-remplissage**
+est le `prerempli` de chaque case (`routes::mois::Prerempli`) : ce que le moteur prend pour une case que la carte ne dit pas (le
+jour du versement, le métier que la paie applique, la fin d'un contrat aux
+cachets qui se rompt), et ce qu'une
+ligne neuve prend (`lignes_neuves`, sous le code de sa rubrique : le taux du cachet, celui du dernier cachet du mois, sinon le
+dernier saisi du dossier, lu une fois par geste : `disque::forme::une_fois_par_geste`) . La page le montre, il ne s'écrit pas tant qu'on ne le change
 pas ; un oui-non pré-rempli se change dans les deux sens, et y revenir
 n'écrit rien ; un choix pré-rempli (le métier) le montre dans sa case vide, et choisir une valeur de la liste l'écrit,
 celle qui est montrée comprise. **Un pré-remplissage ne refuse ni ne ferme rien** : celui qui ne se lit pas laisse sa
@@ -480,13 +476,12 @@ contrat plus ancien n'est pas le dernier) : rien ne s'en écrit, et la `faute` d
 reprend pas la rubrique » quand seules ses lignes ne se lisent pas).
 Sans dernier contrat qui en dise un, rien ne s'écrit non plus : la paie applique l'emploi de la fiche du salarié, tel
 que la fiche le dit, et l'écrire à sa place par le métier du catalogue changerait la paie. Une carte sans métier
-montre celui que la paie applique (`prerempli.metier`, celui de la fiche), et rien ne s'y écrit tant qu'on ne le
+montre celui que la paie applique (le `prerempli` de sa case, celui de la fiche), et rien ne s'y écrit tant qu'on ne le
 choisit pas. **Pas de ligne avant le salarié** (Léandre, 04/12/2026 : « je veux pas de plus une ligne sinon les gens
 vont peut-être cliquer dans le désordre ») : une carte de CDDU neuve s'ouvre sans ligne (ses lignes ne s'ouvrent que
 quand elle nomme son salarié ou en porte, `FaitQuiOuvre::LignesASaisir`), et aucune carte n'offre « + une ligne » tant
-qu'elle ne nomme pas son salarié (`ajouter_une_ligne`, que la carte rendue et `routes::mois::CasesDeLaSaisie` disent ;
-celle-ci, ce qu'une carte montre avant que l'aperçu rende sa paie, rendue par `saisie`, `copier-engagement`, et
-`enregistrer-saisie` quand l'écriture a fait naître la première ligne, `ouvertes`). Une carte au mois (CDI, CDD) garde ses lignes ouvertes : son salaire se calcule.
+qu'elle ne nomme pas son salarié (`gestes_des_lignes` de `routes::mois::CasesDeLaCarte`, que rendent l'aperçu et, avant lui, sous `ouvertes`,
+`saisie`, `trousse-des-cartes`, `copier-engagement` et `enregistrer-saisie` à la première écriture). Une carte au mois (CDI, CDD) garde ses lignes ouvertes : son salaire se calcule.
 **Sa première ligne naît quand elle nomme son salarié**, sur une carte qui n'est pas au mois (`enregistrer-saisie`,
 posée par `Changements::d_une_ligne`, et montrée dès sa réponse) : de la rubrique des lignes de travail (de nature
 salaire) du dernier contrat du salarié, quand elles n'en portent qu'une, que la carte l'emploie et qu'elle dit le même

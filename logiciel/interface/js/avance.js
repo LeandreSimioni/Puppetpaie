@@ -340,9 +340,6 @@ window.addEventListener("focusin", (ev) => {
   const tape = ev.target;
   if (!tape.classList || !tape.classList.contains("liste-tape")) return;
   tape.select();
-  // Une case dont les choix se relisent quand on y vient (`relireLesChoix` de la carte) l'apprend de son `<select>`.
-  const select = selectDeLaListe(tape);
-  if (select) select.dispatchEvent(new FocusEvent("focus"));
 }, true);
 // UN CLIC QUI ENTRE DANS UNE CASE DE CHIFFRES choisit ce qu'elle porte, comme la tabulation : taper le remplace (« 5 »
 // devant « 10 » ferait 510). Un clic de plus y pose le curseur.

@@ -559,6 +559,16 @@ impl<K> CaseDeLaFiche<K> {
     }
 }
 
+impl CaseDeLaFiche<engagement::saisie::Champ> {
+    /// LA CASE `c` DE LA CARTE D'UN ENGAGEMENT, a sa place : son libelle, sa forme, son aide et ses parties, tels que le
+    /// type de la carte les declare ; vide.
+    pub(crate) fn de_la_carte(c: engagement::saisie::Champ, place: PlaceDeLaCase) -> CaseDeLaFiche<engagement::saisie::Champ> {
+        let forme = Forme::de_la_case(c);
+        let aide = crate::ouverture::aide_de_la_case(c).to_string();
+        CaseDeLaFiche { place, ..CaseDeLaFiche::de_ses_mots(c, engagement::carte::libelle(c).to_string(), forme, aide, None) }
+    }
+}
+
 impl CaseDeLaFiche<&'static str> {
     /// LA CASE OU SE SAISIT LE CHAMP `c` DE LA CHARGE D'UNE ROUTE (`declaration::case`) : son nom pour cle, son libelle, sa
     /// forme, les choix de son type et s'il est exige, tels que la charge les declare ; vide.

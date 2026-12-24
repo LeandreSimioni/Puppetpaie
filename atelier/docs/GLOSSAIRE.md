@@ -447,7 +447,7 @@ lisent au-dessus du type, dans le code.
 | carte d'un engagement telle que la route la rend | `routes::mois::CarteRendue` | `routes/src/mois.rs` |
 | carte du mois, telle que la route `saisie` la rend | `routes::mois::CarteDuMois` | `routes/src/mois.rs` |
 | ce que montre une carte ouverte du mois | `routes::mois::CarteOuverte` | `routes/src/mois.rs` |
-| ce qu'une carte montre tant que l'aperçu n'a pas rendu sa paie | `routes::mois::CasesDeLaSaisie` | `routes/src/mois.rs` |
+| les cases d'une carte, chacune entière | `routes::mois::CasesDeLaCarte` | `routes/src/mois.rs` |
 | ligne de paie d'une carte telle que la route la rend | `routes::mois::LigneRendue` | `routes/src/mois.rs` |
 | mots de la boîte du montant visé, autour de sa case et de la liste de ce qui se vise | `routes::mois::MotsDeLaVisee` | `routes/src/mois.rs` |
 | une ligne de la boîte qui date le changement d'une fiche | `routes::fiches::ecriture::LigneADater` | `routes/src/fiches/ecriture.rs` |

@@ -68,7 +68,6 @@ routes! {
         Propositions = "propositions",
         Liste = "liste",
         FormesDesRubriques = "formes-des-rubriques",
-        CasesDeLaNature = "cases-de-la-nature",
         TrousseDesCartes = "trousse-des-cartes",
         DOuVientLaRubrique = "d-ou-vient-la-rubrique",
         Convention = "convention",
@@ -541,7 +540,7 @@ pub enum Forme {
     /// de la liste.
     PlusieursChoix(ListeDeChoix),
     /// Une valeur d'une liste fermee que la route rend a cote, tiree des donnees, sous la cle de la case : les salaries,
-    /// les spectacles, les metiers et les etablissements d'une carte (`nouvelle_carte.choix` de la route trousse-des-cartes), le genre d'un avantage en
+    /// les spectacles, les metiers et les etablissements d'une carte (le `choix` de sa case), le genre d'un avantage en
     /// nature et le lieu d'une ligne de frais (`rubriques[].choix`), la rubrique d'une ligne (celles que la carte propose,
     /// `propose`) ; l'ecran la fait choisir.
     ChoixRendu,
@@ -590,21 +589,6 @@ pub struct Partie {
     pub libelle: Affiche,
     pub forme: Forme,
     pub toujours: bool,
-}
-
-/// Une partie, telle que la route etat l'ecrit.
-#[derive(Debug, Clone, serde::Serialize)]
-pub(crate) struct PartieEcrite {
-    cle: &'static str,
-    libelle: &'static str,
-    forme: Forme,
-    toujours: bool,
-}
-
-impl Partie {
-    pub(crate) fn ecrite(&self) -> PartieEcrite {
-        PartieEcrite { cle: self.cle, libelle: self.libelle.texte(), forme: self.forme, toujours: self.toujours }
-    }
 }
 
 /// LES PARTIES DU PREAVIS D'UNE FIN DE CONTRAT (`engagement::saisie::Preavis`, S21.G00.62.006 a 008) : son type, au
@@ -719,7 +703,7 @@ impl Forme {
 
     /// LA FORME D'UNE CASE DE LA CARTE, tiree du type de son champ (`engagement::saisie::Carte`) : un jour se choisit
     /// dans le calendrier, un nombre se tape, un oui-non se coche, une fiche (salarie, spectacle, metier, etablissement)
-    /// se choisit dans ce que la route trousse-des-cartes rend (`nouvelle_carte.choix`) ; les lignes sont des lignes (`rubriques[].cles` de la route
+    /// se choisit dans ce que sa case offre (`choix`) ; les lignes sont des lignes (`rubriques[].cles` de la route
     /// formes-des-rubriques) ; une autre valeur composee (les conges, le preavis) est un objet. Chaque champ y est classe : un
     /// champ neuf de la carte ne compile pas tant que sa forme n'est pas dite. C'est la seule declaration de la forme d'une
     /// case de la carte.

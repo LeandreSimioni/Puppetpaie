@@ -782,6 +782,16 @@ impl CarteValide {
         CarteValide::cases_ouvertes(n, &|f| Ok((f == FaitQuiOuvre::LignesASaisir && lignes) || (f == FaitQuiOuvre::PrimesEcrites && primes)))
     }
 
+    /// LES CASES QUE LE MOTIF DE RECOURS `motif` OUVRE sur une carte de nature `n`, en plus des siennes : de base, sur la
+    /// carte qui le choisit (`Proprietes::motif_de_remplacement`) ; aucune pour un autre motif, ou aucun.
+    pub fn cases_du_motif(n: NatureDeContrat, motif: Option<MotifDeRecours>) -> R<Vec<CaseOuverte>> {
+        let nat = n.proprietes()?;
+        Ok(match motif {
+            Some(m) if nat.motif_de_remplacement(m) => CarteValide::du_motif_de(n).iter().map(|c| CaseOuverte { cle: *c, place: PlaceDeLaCase::Base }).collect(),
+            _ => Vec::new(),
+        })
+    }
+
     /// Les cases qu'un motif de recours de la nature `n` porte en plus des siennes.
     fn du_motif_de(n: NatureDeContrat) -> &'static [Champ] {
         match n {
@@ -1458,7 +1468,7 @@ impl Serialize for AucunGeste {
 
 /// CE QU'UNE LIGNE NEUVE DE LA RUBRIQUE PREND SUR UNE CARTE (`GesteDeLigne::Ajouter`, `GesteDeLigne::Rubrique`) : la
 /// route le dit (le taux du cachet du mois, le pourcentage que la convention fixe au metier), comme elle le rend sur
-/// la carte (`prerempli.lignes`).
+/// la carte (`lignes_neuves`).
 pub type LignesNeuves<'a> = dyn Fn(&Carte, &droit::catalogue::CodeDeRubrique) -> R<LigneDonnee> + 'a;
 
 /// La ligne `l` (de la carte du salarie `qui`, au `mois`) se compte-t-elle jour par jour (`QuantiteDeLigne::se_compte_par_jour`) ?

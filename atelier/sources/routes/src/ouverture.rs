@@ -20,7 +20,6 @@ use droit::fiche::{CaseDeFiche, CaseEntreprise, CaseEtablissement, CaseSalarie, 
 use droit::autre_revenu_brut::AutreElementDeRevenuBrut;
 use droit::catalogue::Rubrique;
 use droit::contexte::{Contexte, IdSalarie};
-use droit::natures::{self, MotifDeRupture};
 use engagement::{self};
 use socle::echec::{erreur, Classe, R};
 use socle::mois::Mois;
@@ -33,8 +32,7 @@ pub(crate) mod liste_des_fiches;
 /// Ou ces routes se voient a l'ecran (une place par module).
 const ECRAN: Ecran = Ecran::Lecture;
 
-/// L'AIDE DE CHAQUE CASE DE LA CARTE D'UN ENGAGEMENT (`aides` de la route `trousse-des-cartes`), qu'elle montre dans son
-/// « i » ; la page n'en ecrit aucune. Une aide est celle d'un champ de la carte, et de rien d'autre. Les articles cites
+/// L'AIDE DE CHAQUE CASE DE LA CARTE D'UN ENGAGEMENT (`aide_de_la_case`), qu'elle dit avec elle ; la page n'en ecrit aucune. Une aide est celle d'un champ de la carte, et de rien d'autre. Les articles cites
 /// sont ceux du code du travail, sauf mention.
 const AIDES: &[(engagement::saisie::Champ, &str)] = {
     use engagement::saisie::Champ;
@@ -71,6 +69,11 @@ const AIDES: &[(engagement::saisie::Champ, &str)] = {
         (Champ::Numero, "Le numéro sous lequel votre ancien logiciel a déjà déclaré ce contrat en DSN ; vide : le logiciel en donne un."),
     ]
 };
+
+/// L'aide de la case `c` de la carte d'un engagement (`AIDES`) ; vide : elle n'en a pas.
+pub(crate) fn aide_de_la_case(c: engagement::saisie::Champ) -> &'static str {
+    AIDES.iter().find(|(x, _)| *x == c).map_or("", |(_, a)| *a)
+}
 
 /// LES PHRASES QUE PLUSIEURS ROUTES RENDENT avec un geste ou un encart, chacune une fois ; celle que rien ne rend ne
 /// compile pas.
@@ -960,63 +963,61 @@ impl Choix {
     }
 }
 
-/// CE QUE LES CASES D'UNE CARTE QUI SE CHOISISSENT DANS LES LISTES FIXES OFFRENT (`Forme::ChoixRendu`), sous la cle de
-/// leur case : la transaction d'une fin de contrat (S21.G00.62.008), le type d'un preavis (ceux qui se saisissent,
-/// S21.G00.62.006 ; chacun ouvre les dates quand il en a). Ce qui se choisit dans les fiches (salarie, spectacle, metier,
-/// etablissement) est rendu avec l'ecran du mois, relu a chaque lecture (`choix_des_fiches`, `mois::NouvelleCarte`) ; le
-/// motif de la fin et les modeles de contrat, propres au contrat, avec la carte de chaque paie (`mois::CarteRendue`) ; les
-/// motifs de recours, avec la nature (`NatureDeLaPage::choix`).
-#[derive(Debug, Clone, serde::Serialize)]
-struct ChoixDesCases {
-    transaction: Vec<Choix>,
-    preavis: Vec<Choix>,
+/// Ce que devient une transaction a la fin d'un contrat (S21.G00.62.008), au choix.
+pub(crate) fn transactions_au_choix() -> R<Vec<Choix>> {
+    Ok(droit::preavis::base()?.transaction.codes.iter().map(|c| Choix { defaut: c.defaut, ..Choix::de(c.code, &c.libelle) }).collect())
 }
 
-/// CE QUE LES CASES D'UNE CARTE QUI SE CHOISISSENT DANS LES FICHES OFFRENT (`Forme::ChoixRendu`), sous la cle de leur
-/// case : les salaries et les spectacles courants (une archive reste dans la configuration, ou elle se relit et se
-/// reactive), les metiers du deroulant (ceux de Configuration › Métiers, la seule liste : `metiers::metiers`, chacun sous
-/// sa famille), les etablissements autres que le siege (aucun choisi : le siege ; un seul etablissement : rien). La route
-/// `saisie` les rend avec la carte neuve du mois (`mois::NouvelleCarte`).
-pub(crate) fn choix_des_fiches(ctx: &Contexte) -> R<BTreeMap<&'static str, Vec<Choix>>> {
-    use engagement::saisie::Champ;
-    let mut cles: Vec<&IdSalarie> = ctx.salaries_actifs();
-    cles.sort();
-    // Une liste sans choix dit pourquoi et ou aller, par son choix vide.
-    let ou_aller = |choix: Vec<Choix>, pourquoi: &str| match choix.is_empty() {
+/// Le type d'un preavis (S21.G00.62.006), parmi ceux qui se saisissent : un type qui a des dates ouvre les parties du
+/// preavis qui ne sont pas de toujours (`catalogue::PARTIES_DU_PREAVIS`).
+pub(crate) fn preavis_au_choix() -> R<Vec<Choix>> {
+    let dates = || crate::catalogue::PARTIES_DU_PREAVIS.iter().filter(|p| !p.toujours).map(|p| p.cle).collect();
+    Ok(droit::preavis::base()?.types_preavis.codes.iter().filter(|t| t.saisissable).map(|t| Choix { ouvre: t.dates.then(dates), ..Choix::de(t.code, &t.libelle) }).collect())
+}
+
+/// Une liste sans choix dit pourquoi et ou aller, par son choix vide.
+fn ou_aller(choix: Vec<Choix>, pourquoi: &str) -> Vec<Choix> {
+    match choix.is_empty() {
         true => vec![Choix::de("", pourquoi)],
         false => choix,
-    };
-    let salaries = ou_aller(cles.into_iter().map(|k| Choix::de(k, ctx.nomme(k))).collect(), match ctx.salaries.is_empty() {
+    }
+}
+
+/// LES SALARIES QU'UNE CARTE CHOISIT (`liste::ListeLongue::Salaries`) : les courants, une archive reste dans la
+/// configuration, ou elle se relit et se reactive.
+pub(crate) fn salaries_au_choix(ctx: &Contexte) -> Vec<Choix> {
+    let mut cles: Vec<&IdSalarie> = ctx.salaries_actifs();
+    cles.sort();
+    let pourquoi = match ctx.salaries.is_empty() {
         true => "Aucun encore : Configuration › Salariés",
         false => "Aucun actif : Configuration › Salariés",
-    });
-    let spectacles: Vec<Choix> = ctx
-        .spectacles_actifs()
-        .into_iter()
-        // Un spectacle sans titre ne s'offre pas tant que sa fiche ne le dit pas : sa case vide ne ferme pas l'ecran du
-        // mois (AGENTS, « Le logiciel est doux »), et on ne lui invente pas de nom.
-        .filter_map(|k| ctx.spectacles[k].titre.as_ref().map(|t| Choix::de(k, t)))
-        .collect();
-    let spectacles = ou_aller(spectacles, match (ctx.spectacles.is_empty(), ctx.spectacles_actifs().is_empty()) {
+    };
+    ou_aller(cles.into_iter().map(|k| Choix::de(k, ctx.nomme(k))).collect(), pourquoi)
+}
+
+/// LES SPECTACLES QU'UNE CARTE CHOISIT (`liste::ListeLongue::Spectacles`) : les courants. Un spectacle sans titre ne
+/// s'offre pas tant que sa fiche ne le dit pas : sa case vide ne ferme pas la carte (AGENTS, « Le logiciel est doux »), et
+/// on ne lui invente pas de nom.
+pub(crate) fn spectacles_au_choix(ctx: &Contexte) -> Vec<Choix> {
+    let actifs = ctx.spectacles_actifs();
+    let pourquoi = match (ctx.spectacles.is_empty(), actifs.is_empty()) {
         (true, _) => "Aucun encore : Configuration › Spectacles",
         (false, true) => "Aucun actif : Configuration › Spectacles",
         (false, false) => "Sans titre : à donner dans Configuration › Spectacles",
-    });
-    let metiers = choix_des_metiers(ctx, false)?;
-    let etablissements = choix_d_etablissement(ctx)?
+    };
+    ou_aller(actifs.into_iter().filter_map(|k| ctx.spectacles[k].titre.as_ref().map(|t| Choix::de(k, t))).collect(), pourquoi)
+}
+
+/// LES ETABLISSEMENTS QU'UNE CARTE CHOISIT, autres que le siege (aucun choisi : le siege) ; un seul etablissement : rien.
+pub(crate) fn etablissements_au_choix(ctx: &Contexte) -> R<Vec<Choix>> {
+    Ok(choix_d_etablissement(ctx)?
         .into_iter()
         .flatten()
         .filter_map(|e| {
             let libelle = [Some(e.nom.clone()), e.periode_dit.clone()].into_iter().flatten().collect::<Vec<_>>().join(" — ");
             e.nic.map(|n| Choix::de(n, libelle))
         })
-        .collect();
-    Ok(BTreeMap::from([
-        (Champ::Salarie.nom(), salaries),
-        (Champ::Spectacle.nom(), spectacles),
-        (Champ::Metier.nom(), metiers),
-        (Champ::Etablissement.nom(), etablissements),
-    ]))
+        .collect())
 }
 
 /// LES METIERS QUE LA CASE « Métier » D'UNE CARTE OFFRE, deja dans l'ordre de leurs familles (`metiers::metiers`), chacun
@@ -1027,18 +1028,6 @@ pub(crate) fn choix_des_metiers(ctx: &Contexte, feminin: bool) -> R<Vec<Choix>> 
         .iter()
         .map(|m| Choix::de(&m.code, if feminin { &m.feminin } else { &m.libelle }).sous(Some(m.famille.to_string())))
         .collect())
-}
-
-/// LES PARTIES DES CASES D'UNE CARTE FAITES DE PARTIES, sous la cle de leur case, tirees de leur forme
-/// (`catalogue::Forme::de_la_case`).
-fn parties_des_cases() -> BTreeMap<&'static str, Vec<crate::catalogue::PartieEcrite>> {
-    engagement::saisie::Champ::TOUS
-        .iter()
-        .filter_map(|c| match Forme::de_la_case(*c) {
-            Forme::Parties(p) => Some((c.nom(), p.iter().map(crate::catalogue::Partie::ecrite).collect())),
-            _ => None,
-        })
-        .collect()
 }
 
 /// UNE RUBRIQUE QUI PAIE, telle que la ligne d'une carte la saisit : son code et son libelle, et ce que la page en tire
@@ -1470,66 +1459,6 @@ impl DOuVientLaRubrique {
     }
 }
 
-/// UNE NATURE DE CONTRAT telle que l'ecran la propose : ce que `contrats-base.json` en dit, et ce que la page en tire sans
-/// rien decider (les faits a demander et le signalement, motif par motif ; ses mots).
-#[derive(Debug, Clone, serde::Serialize)]
-struct NatureDeLaPage {
-    cle: droit::natures::NatureDeContrat,
-    libelle: String,
-    aide: String,
-    mensuelle: bool,
-    duree_indeterminee: bool,
-    /// Un permanent ne se rattache a AUCUN spectacle : le numero d'objet (S21.G00.40.050) est INTERDIT hors des natures 02
-    /// et 10 (CCH-11).
-    spectacle: bool,
-    motif_rupture_defaut: Option<MotifDeRupture>,
-    /// Ce qu'offrent les cases de sa carte qui se choisissent dans sa nature, sous la cle de leur case : ses motifs de
-    /// recours (`motif_recours`). Le motif de la fin, qui depend du contrat, est rendu avec la carte de chaque paie
-    /// (`mois::CarteRendue`), les faits que ce motif appelle aussi (ses cases ouvertes).
-    choix: BTreeMap<&'static str, Vec<Choix>>,
-    motif_recours_exige: bool,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    quotite_defaut: Option<socle::grandeurs::Heures>,
-    /// Si la fin se signale, et le choix vide des motifs de fin, c'est
-    /// le contrat qui le dit, pas sa nature (`mois::Rupture`).
-    unite_quotite: natures::UniteDeQuotite,
-}
-
-/// Les natures de contrat, telles que l'ecran les DECRIT : toutes (celle d'un permanent engage avant que la case des
-/// permanents se decoche aussi). Tout vient de `contrats-base.json`. Ce qu'une carte neuve PROPOSE se dit au mois
-/// (`mois::NouvelleCarte`, `engagement::permanents::Permanents::natures_neuves`), et les cases d'une carte, celles de sa
-/// nature, avec lui (`mois::SaisieDuMois::cartes_des_natures`).
-fn natures() -> R<Vec<NatureDeLaPage>> {
-    let toutes = natures::natures()?;
-    // L'ordre est celui du fichier.
-    let mut sortie = Vec::new();
-    for n in toutes.iter() {
-        let mut choix = BTreeMap::new();
-        if let Some(motifs) = n.motifs_recours() {
-            choix.insert(engagement::saisie::Champ::MotifRecours.nom(), motifs.iter().map(|m| Choix::de(m.code, &m.libelle)).collect());
-        }
-        if matches!(n.cle, natures::NatureDeContrat::Apprentissage | natures::NatureDeContrat::Cdi) {
-            use droit::contrat_d_apprentissage::{AnneeDApprentissage, DiplomePrepare};
-            choix.insert(engagement::saisie::Champ::AnneeDApprentissage.nom(), crate::catalogue::ecrits::<AnneeDApprentissage>()?);
-            choix.insert(engagement::saisie::Champ::DiplomePrepare.nom(), crate::catalogue::ecrits::<DiplomePrepare>()?);
-        }
-        sortie.push(NatureDeLaPage {
-            cle: n.cle,
-            libelle: n.libelle.clone(),
-            aide: n.aide.clone(),
-            mensuelle: n.mensuelle(),
-            duree_indeterminee: n.duree_indeterminee,
-            spectacle: n.interdit(droit::rubrique!("S21.G00.40.050")).is_none_or(|s| s.is_empty()),
-            motif_rupture_defaut: n.motif_rupture_par_defaut(),
-            choix,
-            motif_recours_exige: n.motif_recours_exige(),
-            quotite_defaut: n.quotite_reference_defaut(),
-            unite_quotite: n.unite_quotite(),
-        });
-    }
-    Ok(sortie)
-}
-
 /// Un niveau de complementaire sante que le bareme connait : son numero, sa cotisation (en % du PMSS) pour l'assure, le
 /// conjoint et chaque enfant, et ce que le choix en dit.
 #[derive(Debug, Clone)]
@@ -1579,21 +1508,15 @@ pub(crate) struct EtatDeLaPage {
     commencer_par_l_import: bool,
 }
 
-/// CE QUI DESSINE UNE CARTE OUVERTE, le meme chaque mois (route `trousse-des-cartes`) : les listes fixes de ses cases, les
-/// cles et les colonnes de ses lignes, les natures de contrat, les parties de ses cases et l'aide de chacune.
+/// CE QUI DESSINE UNE CARTE OUVERTE, le meme chaque mois (route `trousse-des-cartes`) : les cles
+/// et les colonnes de ses lignes. Ses cases viennent entieres avec elle (`mois::CasesDeLaCarte`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct CasesDesCartes {
-    choix: ChoixDesCases,
     /// Les cles d'une ligne qui n'a pas encore de rubrique : la rubrique seule. Celles d'une ligne qui en a une viennent
     /// avec elle (`liste`, route `formes-des-rubriques`).
     cles_sans_rubrique: Vec<CleDeLaLigne>,
     /// Les colonnes fixes des lignes de paie d'une carte (`ColonneDeLigne`).
     colonnes_de_ligne: Vec<ColonneDeLigne>,
-    natures: Vec<NatureDeLaPage>,
-    /// Les parties de chaque case faite de parties (`catalogue::Forme::Parties`), sous la cle de sa case.
-    parties: BTreeMap<&'static str, Vec<crate::catalogue::PartieEcrite>>,
-    /// L'aide de chaque case qui en a une (`AIDES`), sous sa cle.
-    aides: BTreeMap<&'static str, &'static str>,
     /// Ce que dit le calendrier d'une ligne d'un mois d'apres celui de la carte.
     plusieurs_mois: &'static str,
 }
@@ -1601,35 +1524,13 @@ pub(crate) struct CasesDesCartes {
 impl CasesDesCartes {
     /// Ce qui dessine une carte ouverte, depuis le catalogue des rubriques et les referentiels livres.
     pub(crate) fn de(ctx: &Contexte) -> R<CasesDesCartes> {
-        // Les listes fixes ou l'on choisit ; celles des fiches viennent avec l'ecran du mois (`choix_des_fiches`).
-        let choix = ChoixDesCases {
-            transaction: droit::preavis::base()?.transaction.codes.iter().map(|c| Choix { defaut: c.defaut, ..Choix::de(c.code, &c.libelle) }).collect(),
-            // Le type d'un preavis, parmi ceux qui se saisissent : un type qui a des dates ouvre les parties du preavis qui
-            // ne sont pas de toujours (`catalogue::PARTIES_DU_PREAVIS`).
-            preavis: droit::preavis::base()?
-                .types_preavis
-                .codes
-                .iter()
-                .filter(|t| t.saisissable)
-                .map(|t| Choix {
-                    ouvre: t.dates.then(|| crate::catalogue::PARTIES_DU_PREAVIS.iter().filter(|p| !p.toujours).map(|p| p.cle).collect()),
-                    ..Choix::de(t.code, &t.libelle)
-                })
-                .collect(),
-        };
-    
         // La cle de la rubrique, telle qu'une ligne la saisit : la meme pour toutes, lue sur la premiere qui se saisit.
         let cat = ctx.lu.catalogues()?.au(&ctx.lue_au)?;
         let premiere = cat.iter().find(|r| !r.saisie.is_empty()).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Aucune rubrique ne se saisit.").to_string()))?;
         let cles_sans_rubrique = rubrique_de_la_page(premiere, ctx.entreprise.idcc.dite())?.cles.into_iter().filter(|c| c.cle == engagement::ligne::Cle::Rubrique.nom()).collect();
         Ok(CasesDesCartes {
-            choix,
             cles_sans_rubrique,
             colonnes_de_ligne: colonnes_de_ligne(),
-            // LES NATURES DE CONTRAT : celles que la compagnie engage (une carte dit toujours la sienne).
-            natures: natures()?,
-            parties: parties_des_cases(),
-            aides: AIDES.iter().map(|(c, a)| (c.nom(), *a)).collect(),
             plusieurs_mois: phrases::PLUSIEURS_MOIS,
         })
     }

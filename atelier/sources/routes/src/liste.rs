@@ -2,8 +2,8 @@
 //! Une liste longue (`ListeLongue`) ne vient pas avec la case qui la porte : la case dit son nom et ce qui est choisi
 //! (`CaseALaListe`), et la route `liste` la rend quand on l'ouvre. La forme d'une rubrique (ses cases, ses choix) vient de
 //! même quand une ligne la prend (`formes-des-rubriques`), et d'où elle vient quand on ouvre sa bulle
-//! (`d-ou-vient-la-rubrique`). Les cases d'une carte d'une nature viennent quand une carte de cette nature s'ouvre
-//! (`cases-de-la-nature`) : une carte validée et fermée n'est que sa ligne.
+//! (`d-ou-vient-la-rubrique`). Une
+//! carte validée et fermée n'est que sa ligne.
 
 use serde::{Deserialize, Serialize};
 use socle::date::Jour;
@@ -41,17 +41,6 @@ pub const ROUTES: &[Fiche] = &[
         ecran: Ecran::Lecture,
     },
     Fiche {
-        route: Route::CasesDeLaNature,
-        geste: "Lire les cases de la carte d'une nature, quand elle s'ouvre.",
-        charge: &NatureDemandee::CHARGE,
-        exemple: r#"{"nature":"cdi"}"#,
-        rend: "cartes_des_natures : la carte de la nature, ses cases (chacune son libellé, sa forme, obligatoire ou non, sa place) et les motifs de recours d'un CDD, comme la route saisie les rend",
-        refus: &[FORME, OPERATION],
-        acte: Acte::Lit,
-        phrase: 100,
-        ecran: Ecran::Lecture,
-    },
-    Fiche {
         route: Route::DOuVientLaRubrique,
         geste: "Dire d'où vient une rubrique, sous le « i » de sa ligne.",
         charge: &RubriqueDemandee::CHARGE,
@@ -71,6 +60,10 @@ pub(crate) enum ListeLongue {
     /// Les métiers que la compagnie retient, sous leur famille (`ouverture::choix_des_metiers`) ; au féminin pour une
     /// salariée (Léandre, 29/11/2026 : « C'est un homme Loïe ? »).
     Metiers { feminin: bool },
+    /// Les salaries qu'une carte choisit (`ouverture::salaries_au_choix`).
+    Salaries,
+    /// Les spectacles qu'une carte choisit (`ouverture::spectacles_au_choix`).
+    Spectacles,
     /// Les metiers qu'un metier cree copie : tout le catalogue et les metiers crees (`metiers::metiers_a_copier`).
     MetiersACopier,
     /// LES RUBRIQUES D'UNE LIGNE DE PAIE au catalogue de la compagnie à `jour` (AGENTS, « Toutes les rubriques restent
@@ -143,14 +136,6 @@ charge! {
 }
 
 charge! {
-    /// La charge de `cases-de-la-nature` : la nature de la carte qui s'ouvre.
-    #[derive(Debug)]
-    struct NatureDemandee {
-        nature: droit::natures::NatureDeContrat = dit("Nature du contrat", "la nature de la carte"),
-    }
-}
-
-charge! {
     /// La charge de `d-ou-vient-la-rubrique` : la rubrique d'une ligne.
     #[derive(Debug)]
     struct RubriqueDemandee {
@@ -173,14 +158,6 @@ struct FormesDesRubriques {
 }
 
 impl Dite for FormesDesRubriques {}
-
-/// Ce que rend `cases-de-la-nature`.
-#[derive(Debug, Serialize)]
-struct CasesDeLaNature {
-    cartes_des_natures: Vec<engagement::carte::NatureDecrite<Forme>>,
-}
-
-impl Dite for CasesDeLaNature {}
 
 /// Ce que rend `d-ou-vient-la-rubrique`.
 #[derive(Debug, Serialize)]
@@ -210,14 +187,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let rubriques = crate::ouverture::rubriques_de_la_page(ctx, &c.codes)?;
             en_json(FormesDesRubriques { rubriques })
         }
-        Route::CasesDeLaNature => {
-            let c: NatureDemandee = charge.lire()?;
-            let cartes_des_natures = crate::mois::cartes_des_natures(&[c.nature])?;
-            if cartes_des_natures.is_empty() {
-                return Err(socle::echec::refus(format!(socle::du_logiciel!("La carte d'un contrat {} n'est pas décrite."), c.nature)));
-            }
-            en_json(CasesDeLaNature { cartes_des_natures })
-        }
         Route::DOuVientLaRubrique => {
             let c: RubriqueDemandee = charge.lire()?;
             let (libelle, d_ou_elle_vient) = crate::ouverture::d_ou_vient_la_rubrique(ctx, &c.code)?;
@@ -235,6 +204,8 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 fn choix_de(ctx: &Contexte, liste: &ListeLongue) -> R<Vec<Choix>> {
     match liste {
         ListeLongue::Metiers { feminin } => crate::ouverture::choix_des_metiers(ctx, *feminin),
+        ListeLongue::Salaries => Ok(crate::ouverture::salaries_au_choix(ctx)),
+        ListeLongue::Spectacles => Ok(crate::ouverture::spectacles_au_choix(ctx)),
         ListeLongue::MetiersACopier => crate::metiers::metiers_a_copier(ctx),
         ListeLongue::PaysDeNaissance => crate::fiches::pays_de_naissance(),
         ListeLongue::Communes { code_postal } => crate::fiches::communes_du_code_postal(code_postal),
