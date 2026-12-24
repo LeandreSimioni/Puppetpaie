@@ -470,7 +470,8 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .geste-en-liste .liste-tape { flex: none; width: auto; field-sizing: content; min-width: 14rem; }
 .geste-en-liste .case > .case-dit { flex-basis: 100%; width: 0; }
 /* Une seule case : pas de grille, qui la serrerait dans une colonne. */
-.geste-en-liste > .e-cases { display: block; }
+.geste-en-liste .e-cases { display: block; }
+.geste-en-liste .case > * { margin-top: 0; }
 /* Dans la rangée des gestes, une liste garde sa largeur : la rangée passe à la ligne plutôt que de la serrer. */
 .geste-en-liste { flex: none; }
 .case-objet { font-size: var(--t-detail); overflow-wrap: anywhere; }
