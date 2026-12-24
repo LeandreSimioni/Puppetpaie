@@ -371,8 +371,8 @@ function carteValidee(div) {
   return div._validee === true;
 }
 
-/** L'ÉTAT QUE LA CARTE MONTRE, tel que les routes le disent, jamais par ce qu'elles taisent. Validée (le liseré vert) :
- *  `carteValidee`. En saisie (le liseré bleu) : la carte rendue la dit non validée, ou c'est la carte neuve que la
+/** L'ÉTAT QUE LA CARTE MONTRE, tel que les routes le disent, jamais par ce qu'elles taisent. Validée (le cadre vert) :
+ *  `carteValidee`. En saisie (le cadre bleu) : la carte rendue la dit non validée, ou c'est la carte neuve que la
  *  route rend en brouillon (`nouvelle_carte.brouillon`, une copie, une reprise : `_enSaisie`). Ni l'un ni l'autre tant
  *  qu'aucune ne l'a dit. Un engagement validé qu'on modifie reste validé : son brouillon ne compte qu'écrit. */
 function poserLEtatDeLaCarte(div) {

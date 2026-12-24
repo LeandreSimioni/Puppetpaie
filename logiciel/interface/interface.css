@@ -529,7 +529,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .e-avance[open] { padding: 8px 10px; border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--detail-fond); }
 .e-avance > .e-cases { margin-top: 0; }
 /* UNE BRANCHE : ce qu'un fait a ouvert (le contrat écrit, la fin du contrat), sur un fond à elle. */
-.branche { background: var(--fond); border-left: 3px solid var(--action); border-radius: var(--rayon); padding: 10px 12px; margin-top: 10px; }
+.branche { background: var(--fond); border-radius: var(--rayon); padding: 10px 12px; margin-top: 10px; }
 .branche h3 { margin: 0 0 calc(var(--pas) / 2); }
 .branche > .discret { margin: 0 0 8px; font-size: var(--t-detail); }
 /* Le bas de la carte : ce que l'aperçu dit du contrat, puis sa paie. */
@@ -626,12 +626,12 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .bulle-du-i { position: fixed; z-index: 1000; max-width: min(40rem, calc(100vw - 8px)); padding: 6px 10px; background: var(--texte);
   color: var(--blanc); font-size: var(--t-detail); line-height: 1.35; border-radius: var(--rayon); pointer-events: none; white-space: normal; }
 .ligne-bulle { grid-column: 1 / -1; flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; font-size: var(--t-detail);
-  background: var(--succes-fond); border-left: 3px solid var(--action); padding: 6px 10px; margin: 0 0 4px 8px; }
+  background: var(--succes-fond); border-radius: var(--rayon); padding: 6px 10px; margin: 0 0 4px 8px; }
 .ligne-bulle[hidden] { display: none; }
 /* D'où vient la rubrique, dans sa bulle ; en bleu quand seule une autre convention la définit (`d_une_autre_convention`) :
    sa définition seule, l'aide de la ligne et ce que dit la convention de la compagnie restent dans la bulle. */
 .ligne-bulle .bulle-fondement { display: flex; flex-direction: column; gap: 4px; }
-.ligne-bulle .bulle-fondement.autre-convention { background: var(--action-leger); border-left: 3px solid var(--action); color: var(--texte);
+.ligne-bulle .bulle-fondement.autre-convention { background: var(--action-leger); color: var(--texte);
   padding: 6px 10px; margin: -6px -10px 0 -13px; }
 /* Seule dans sa bulle, la définition d'une autre convention la couvre entière : pas de bande verte dessous. */
 .ligne-bulle .bulle-fondement.autre-convention:last-child { margin-bottom: -6px; }
@@ -681,7 +681,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .detail-contrat .detail-tete-de-ligne { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 18px; margin: 4px 0 10px; }
 /* L'aide d'une colonne du détail, que son « ? » ouvre sous le détail ; et ce que le moteur pose sous la ligne. */
 .aide-case { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; font-size: var(--t-detail);
-  background: var(--succes-fond); border-left: 3px solid var(--action); padding: 6px 10px; margin: 0 0 4px 8px; }
+  background: var(--succes-fond); border-radius: var(--rayon); padding: 6px 10px; margin: 0 0 4px 8px; }
 .aide-case[hidden] { display: none; }
 /* Le montant posé tombe sous la colonne du montant, la cinquième des colonnes fixes (après la poignée). */
 .ligne-posee { grid-column: 2 / 7; display: flex; justify-content: space-between; gap: 14px; font-size: var(--t-detail);
@@ -807,10 +807,10 @@ table.tableau td.fichier .blanc { color: var(--discret); opacity: 0.4; }
 /* -------------------------------------------------------- configuration */
 /* UNE LIGNE QUI OUVRE SA FICHE (`data-ouvre`) : celle qu'on a ouverte se marque, celle qu'on vient d'enregistrer
    aussi, un instant. Le vert ne dit que « fait ». */
-.rang.selectionnee { border-color: var(--action); box-shadow: inset 3px 0 0 var(--action); }
-.rang.vient-d-etre-enregistree { border-color: var(--succes-trait); box-shadow: inset 3px 0 0 var(--succes-trait);
+.rang.selectionnee { border-color: var(--action); }
+.rang.vient-d-etre-enregistree { border-color: var(--succes-trait);
   background: var(--succes-fond);
-  transition: border-color .6s, box-shadow .6s; }
+  transition: border-color .6s; }
 /* Relire un dossier d'import, une fois l'historique repris. */
 details.relire { margin-top: 10px; }
 details.relire > summary { cursor: pointer; font-size: var(--t-detail); color: var(--discret); padding: 4px 0; }
@@ -830,7 +830,7 @@ details.relire[open] > summary { margin-bottom: 8px; }
 
 /* LE FIL, la pièce de la charte (`dessinerLeFil` : « Vos messages », validé le 15/12/2026) : chaque message sa question,
    son jour à droite ; dessous, la réponse en retrait sur le grand fond gris, son libellé et son jour au-dessus de son
-   texte ; une réponse pas encore lue porte le liseré de ce qui se clique et sa pastille ; ce qui tient lieu de réponse
+   texte ; une réponse pas encore lue porte sa pastille ; ce qui tient lieu de réponse
    s'écrit en discret, sans fond. Un trait entre deux messages, aucun entre une question et sa réponse. */
 .fil { margin: var(--pas) 0; }
 .fil > .bloc-titre { margin: 0 0 calc(var(--pas) / 2); }
@@ -842,10 +842,9 @@ details.relire[open] > summary { margin-bottom: 8px; }
 .fil-qui { color: var(--discret); font-size: var(--t-detail); }
 .fil-qui .pastille { margin-top: 0; }
 .fil-reponse { margin: calc(var(--pas) / 2) 0 0 calc(2 * var(--pas)); padding: var(--pas); background: var(--gris-leger);
-  border-left: 3px solid var(--bord); border-radius: var(--rayon); }
-.fil-reponse.neuve { border-left-color: var(--action); }
+  border-radius: var(--rayon); }
 .fil-reponse > .fil-qui + div { white-space: pre-line; }
-.fil-reponse.attente { background: none; border-left-color: transparent; padding-top: 0; padding-bottom: 0; color: var(--discret); }
+.fil-reponse.attente { background: none; padding-top: 0; padding-bottom: 0; color: var(--discret); }
 
 /* L'ASSISTANT (Léandre, 23/12/2026) : un Minitel dans un rond, en bas à droite, qu'on déplace où l'on veut ; et sa petite
    fenêtre, toujours au-dessus, sous la seule demande du mot de passe. Sa tête, la conversation (la pièce « fil » : la
@@ -871,7 +870,7 @@ details.relire[open] > summary { margin-bottom: 8px; }
 .assistant-corps .bloc-titre { display: none; }
 .assistant-corps .fil-message { border-bottom: 0; padding: 0 0 var(--pas); }
 .assistant-corps .fil-question { width: fit-content; max-width: 88%; margin-left: auto; padding: 7px 10px; background: var(--action-fond); white-space: pre-line; }
-.assistant-corps .fil-reponse { margin: var(--pas) 12% 0 0; padding: 7px 10px; background: var(--gris-leger); border-left: 0; white-space: pre-line; }
+.assistant-corps .fil-reponse { margin: var(--pas) 12% 0 0; padding: 7px 10px; background: var(--gris-leger); white-space: pre-line; }
 .assistant-corps .fil-qui { display: none; }
 .assistant-seul { margin: 0; }
 .assistant-seul .assistant { height: 100vh; }
@@ -944,7 +943,7 @@ label.coche input { margin-right: var(--pas); }
 /* L'aide depliee : un encart qui se lit, pas une note de bas de page. */
 #config-formulaire .champ .aide:not([hidden]) {
   font-size: var(--t-detail); line-height: 1.45; color: var(--texte);
-  background: var(--fond); border-left: 3px solid var(--bord);
+  background: var(--fond);
   padding: 6px 10px; margin-top: 6px; border-radius: 0 var(--rayon) var(--rayon) 0;
 }
 /* L'avance : replie, un titre qu'on ouvre comme un tiroir. */
@@ -1187,14 +1186,14 @@ input.x-court { width: auto; }
 .cal .c-dessous p { margin: 2px 0; }
 /* UN MOIS TENU AVANT PUPPETPAIE : une carte par paie, comme une
    paie validée (la ligne d'agenda `.e-resume`), et ses cases sous « Voir les
-   cases ». Une carte où l'import n'a pas tout lu porte un trait rouge et dit
+   cases ». Une carte où l'import n'a pas tout lu porte un cadre rouge et dit
    ce qui manque. */
 .mi-tete { margin: 0 0 8px; font-size: var(--t-detail); }
 .carte-importee {
-  border: 1px solid var(--bord); border-left: 4px solid var(--succes); border-radius: var(--rayon);
+  border: 1px solid var(--succes); border-radius: var(--rayon);
   margin-bottom: 10px; background: var(--carte);
 }
-.carte-importee.incomplete { border-left-color: var(--erreur); }
+.carte-importee.incomplete { border-color: var(--erreur); }
 .carte-importee .ci-manque { margin: -4px 16px 10px 16px; font-size: var(--t-detail); color: var(--texte); }
 .carte-importee .ci-manque b { color: var(--texte); }
 .ci-case .ci-pourquoi { font-size: var(--t-detail); color: var(--discret); margin-top: 2px; line-height: 1.3; }
@@ -1367,16 +1366,15 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 /* --------------------------------------------- un engagement validé est vert
    On valide, c'est vert, on n'y revient pas ; un bouton le modifie, avec un
    avertissement. Le bloc ENTIER change, et pas une pastille de plus : c'est
-   l'état de la paie, pas un détail dedans. Le liseré à gauche porte le
+   l'état de la paie, pas un détail dedans. Le cadre porte le
    message de loin ; la ligne est blanche, voir plus bas. */
 .engagement.validee {
   border-color: var(--succes);
-  border-left: 4px solid var(--succes);
 }
-/* Un brouillon porte le même liseré, de la couleur « à faire » : une paie à finir, ni DSN ni paiement tant qu'elle
+/* Un brouillon porte le même cadre, de la couleur « à faire » : une paie à finir, ni DSN ni paiement tant qu'elle
    n'est pas validée. Une carte validée qu'on modifie reste verte : son brouillon ne compte qu'une fois écrit. La classe
    vient de ce que les routes disent de la carte (`poserLEtatDeLaCarte`, js/carte.js). */
-.engagement.brouillon { border-left: 4px solid var(--action); }
+.engagement.brouillon { border-color: var(--action); }
 .engagement.validee input:disabled,
 .engagement.validee select:disabled {
   background: var(--carte); color: var(--texte); opacity: 1;
@@ -1745,7 +1743,7 @@ section.bloc > .encart { margin-bottom: 10px; }
 .engagement.validee > .e-imprevus { margin: 0; padding: 0 16px 10px; }
 .imprevu { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px;
            padding: 6px 10px; margin-top: 4px; font-size: var(--t-detail);
-           background: var(--fond); border-left: 3px solid var(--bord); border-radius: var(--rayon); }
+           background: var(--fond); border-radius: var(--rayon); }
 .imprevu-quoi { flex: 1 1 16rem; min-width: 0; }
 .imprevu-quoi .discret { margin-left: 6px; }
 .imprevu-gestes { display: flex; gap: 12px; }
@@ -1833,7 +1831,7 @@ body.fictive button.envoi::after { content: " — simulé"; }
 .convention .c-tableau th { background: var(--fond); font-weight: bold; }
 .convention .c-tableau .nombre { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .convention .surligne, .convention .surligne > th, .convention .surligne > td { background: var(--surligne); }
-.convention .c-nota { margin: 14px 0; padding: 8px 12px; border-left: 3px solid var(--bord); font-size: var(--t-texte); color: var(--discret); }
+.convention .c-nota { margin: 14px 0; padding: 8px 12px; background: var(--fond); border-radius: var(--rayon); font-size: var(--t-texte); color: var(--discret); }
 .convention .c-liens { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 18px 0 6px; padding-top: 8px;
   border-top: 1px solid var(--bord); }
 .convention .c-source { margin: 6px 0; font-size: var(--t-detail); line-height: 1.4; color: var(--discret); }
