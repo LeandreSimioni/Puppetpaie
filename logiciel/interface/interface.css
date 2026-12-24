@@ -520,7 +520,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 /* Le dossier d'un salarié : des listes à cocher, hautes ; chaque case part du haut. */
 #d-cases > .e-cases { align-items: start; gap: 14px 28px; margin: 10px 0; }
 .fiche-cases > .pleine, .fiche-cases > .bloc-titre, .fiche-cases > .liste-cases { grid-column: 1 / -1; }
-.fiche-cases > .bloc-titre, .rangs > .bloc-titre { margin: var(--pas) 0 0; }
+.fiche-cases > .bloc-titre { margin: var(--pas) 0 0; }
 .case-rangees { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .case-rangees .rangee { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .case-html { min-height: 4em; border: 1px solid var(--bord); border-radius: var(--rayon); padding: 8px; background: var(--fond); color: var(--texte); }
@@ -809,7 +809,7 @@ table.tableau td.fichier .blanc { color: var(--discret); opacity: 0.4; }
 /* -------------------------------------------------------- configuration */
 /* UNE LIGNE QUI OUVRE SA FICHE (`data-ouvre`) : celle qu'on a ouverte se marque, celle qu'on vient d'enregistrer
    aussi, un instant. Le vert ne dit que « fait ». */
-.rang.selectionnee { border-color: var(--action); }
+.rang[data-ouvre].selectionnee { border-color: var(--action); }
 .rang.vient-d-etre-enregistree { border-color: var(--succes-trait);
   background: var(--succes-fond);
   transition: border-color .6s; }
@@ -958,18 +958,25 @@ details.historique-fiche[open] > summary { margin-bottom: 8px; }
 .champ .corriger { font-size: var(--t-detail); margin-top: 4px; padding: 2px 8px; }
 
 /* ------------------------------------------------------------ historique */
-/* UNE LIGNE : un objet qu'on regarde et sur lequel on agit --
-   un mois, une année, un arrêt, une correction, un mot de passe, une
-   signature. Une seule boîte : son nom, ce qu'on en sait (qui prend la place), son
-   état, ses gestes à droite ; ce qui s'ouvre dessous (une saisie, un
-   verdict, un encart) passe à la ligne. */
-.rangs { display: flex; flex-direction: column; }
+/* DES CHOSES L'UNE SOUS L'AUTRE, deux dessins et pas un de plus (Léandre, 24/12/2026 : « Une fiche ou un engagement, c'est
+   une case. Et le reste, c'est une liste avec des traits ») : un rang est une ligne, un trait fin entre deux ; celui qui
+   ouvre une fiche (`data-ouvre`) est une boîte. Tout le reste leur est commun : le nom, sa pastille à sa droite, ce qu'on
+   en sait, ses gestes à droite, le fond quand la main passe ; ce qui se déplie vient dessous, en retrait. */
+.rangs { display: flex; flex-direction: column; container-type: inline-size; }
+.rangs:not(:has(> .rang[data-ouvre])) { border-bottom: 1px solid var(--bord); }
+.rang-dedans > .rangs { border-bottom: 0; }
 .rang {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
-  background: var(--carte); border: 1px solid var(--bord);
-  border-radius: var(--rayon); padding: 12px 16px; margin-bottom: 8px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px;
+  border-top: 1px solid var(--bord); padding: 10px 0;
 }
-.rang-nom { font-weight: bold; min-width: 90px; }
+.rang[data-ouvre] {
+  background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon);
+  padding: 12px 16px; margin-bottom: 8px;
+}
+/* La main passe, ou la ligne est ouverte : le fond déborde d'un rien, le texte reste au bord de la page. */
+.rang.ouvrable:hover, summary.rang:hover, details.rang-deplie[open] > summary.rang { background: var(--gris-leger); }
+.rang.ouvrable:not([data-ouvre]):hover, summary.rang:hover, details.rang-deplie[open] > summary.rang { box-shadow: -8px 0 var(--gris-leger), 8px 0 var(--gris-leger); }
+.rang-nom { font-weight: bold; }
 /* LA TUILE (l'accueil : une compagnie, `dessinDesTuiles`) (Léandre, 23/12/2026, devant sa maquette) : un grand rond de la
    couleur de la compagnie, son logo ou son initiale dedans, son nom dessous ; ses gestes se montrent au survol. Le « + » :
    le même rond, en pointillé. Les tuiles d'un bloc (les fictives, rayées) : de petits ronds, leur nom à côté. */
@@ -1010,19 +1017,34 @@ details.historique-fiche[open] > summary { margin-bottom: 8px; }
 /* La couleur qu'on choisit : un lien ; la case du système, invisible sous lui, s'ouvre quand on le clique. */
 .geste-couleur { position: relative; }
 .geste-couleur input[type="color"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; padding: 0; border: 0; cursor: pointer; }
-/* LE RANG QUI SE DÉPLIE : le même rang, le triangle d'un dépliant devant ; dessous, l'écran que sa route rend. */
-details.rang-deplie > summary.rang::before { content: "\25B8"; color: var(--discret); transition: transform .15s; }
+/* LE RANG QUI SE DÉPLIE : son triangle devant ; dessous, l'écran que sa route rend. La place du triangle est gardée aux
+   lignes voisines qui n'en ont pas : les noms tombent les uns sous les autres. */
+.rangs:has(> .rang-deplie) > .rang:not(.fait)::before { content: ""; width: 12px; flex: none; }
+details.rang-deplie > summary.rang:not(.fait)::before { content: "\25B8"; width: 12px; flex: none; color: var(--discret); transition: transform .15s; }
 details.rang-deplie[open] > summary.rang::before { transform: rotate(90deg); }
-details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas)); }
+details.rang-deplie > .rang-dedans { margin: 0 0 0 calc(4 * var(--pas)); }
+.rang-dedans .rang-infos > .rang-nom { font-weight: normal; }
 .rang-infos { flex: 1 1 12rem; min-width: 0; font-size: var(--t-detail); color: var(--discret); }
-.rang-infos > .rang-nom { display: block; font-size: var(--t-texte); color: var(--texte); }
-/* La pastille d'un rang est à droite de son nom (Léandre, 24/12/2026), comme celle d'un papier, et ce qu'elle
-   précise à côté d'elle ; le reste vient dessous. */
-:is(.rangs:not(.en-lignes) > .rang, .rangs:not(.en-lignes) > details > .rang) > .rang-infos:has(> .rang-nom) {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px;
-  > * { flex: 0 0 100%; min-width: 0; order: 1; }
-  > .rang-nom { flex: 0 1 auto; order: 0; }
+.rang-infos > .rang-nom { font-size: var(--t-texte); color: var(--texte); }
+/* La pastille d'un rang est à droite de son nom (Léandre, 24/12/2026). Sur une ligne, les pastilles tombent les unes sous
+   les autres et ce qu'on en sait les suit ; dans une boîte, il vient dessous. */
+.rang-infos { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.rang-infos > * { flex: 0 0 100%; min-width: 0; order: 4; }
+.rang-infos > .rang-nom { flex: 0 1 auto; min-width: 17rem; order: 0; }
+.rang-infos > .rang-ou { flex: 0 1 auto; order: 1; }
+.rang-infos > .rang-dit { flex: 1 1 12rem; order: 2; }
+.rang-infos > .rang-dossiers { flex: 0 1 auto; order: 3; margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.rang-infos > :is(.rang-ou, .rang-dit):not(:has(*)) { display: none; }
+.rang[data-ouvre] > .rang-infos {
+  gap: 0 8px;
+  > .rang-nom { min-width: 90px; }
+  > .rang-dit { flex: 0 0 100%; }
   > .rang-ou { display: contents; > .discret { flex: 1 1 12rem; min-width: 0; } }
+}
+/* À l'étroit (une fenêtre, un téléphone), rien ne s'aligne : la pastille suit le nom, le reste vient toujours dessous. */
+@container (max-width: 40rem) {
+  .rang-infos > .rang-nom { min-width: 0; }
+  .rang-infos > .rang-dit { flex: 0 0 100%; }
 }
 /* Dans une liste de fiches, son nom et ce qui l'identifie restent l'un sous l'autre : ce que la pastille précise prend la
    hauteur des deux, à côté, et ne les écarte pas. */
@@ -1047,6 +1069,7 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
 .pastille[data-papier-change] { text-decoration: none; }
 .rang .pastille { margin-top: 0; }
 .rang-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-width: 0; }
+.rang-actions:empty { display: none; }
 .rang-actions > button { min-width: 0; overflow-wrap: anywhere; }
 /* Les gestes de l'écran entier, sous ses encarts : espacés comme ceux d'un rang. */
 /* Les gestes de l'écran entier : un bloc (une liste qui fait son geste en est un), espacé comme un paragraphe. */
@@ -1054,26 +1077,8 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
 /* Une case du geste (la recherche) a son libellé au-dessus : les boutons s'alignent sur la case. */
 [data-gestes-ecran]:has(> .geste-en-liste) { align-items: flex-end; }
 .rang > .encart { flex-basis: 100%; }
-/* DES LIGNES (l'Historique, « simplement et joliment », Léandre, 23/12/2026) : beaucoup de choses, une ligne chacune, sans
-   boîte : son nom, son état, ce qu'elle dit, et à droite ce qui s'ouvre et ce qui se fait. Un trait fin entre deux ; ce qui
-   se déplie vient dessous, en retrait d'un cran par niveau, et les traits partent du même retrait. */
-.rangs.en-lignes > .bloc-titre { margin: 0 0 var(--pas); }
-.rangs.en-lignes > .bloc-titre:not(:first-child) { margin-top: calc(4 * var(--pas)); }
-.en-lignes .rang { background: none; border: 0; border-top: 1px solid var(--bord); border-radius: 0; margin: 0; padding: 10px 8px; gap: 4px 14px; }
-.rangs.en-lignes { border-bottom: 1px solid var(--bord); }
-.rang-dedans > .rangs.en-lignes { border-bottom: 0; }
-.en-lignes details.rang-deplie > .rang-dedans { margin: 0 0 0 calc(4 * var(--pas)); }
-.en-lignes details.rang-deplie[open] > summary.rang { background: var(--gris-leger); }
-.en-lignes summary.rang:hover { background: var(--gris-leger); }
-/* La place du triangle, gardée sur la ligne qui n'en a pas : les noms tombent les uns sous les autres. */
-.en-lignes .rang::before { content: ""; width: 12px; flex: none; }
-.en-lignes .rang > .rang-infos { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
-.en-lignes .rang-infos > .rang-nom { flex: 0 1 auto; min-width: 17rem; }
-.en-lignes .en-lignes .rang-infos > .rang-nom { font-weight: normal; }
-.en-lignes .rang-ou { order: 1; }
-.en-lignes .rang-ou:empty { display: none; }
-.en-lignes .rang-dit { order: 2; flex: 0 1 auto; }
-.en-lignes .rang-dossiers { order: 3; margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.rangs > .bloc-titre { margin: 0 0 var(--pas); }
+.rangs > .bloc-titre:not(:first-child) { margin-top: calc(4 * var(--pas)); }
 /* LES CATÉGORIES DE L'HISTORIQUE, à choisir et à ranger (Léandre, 24/12/2026 : « Case cochée bleu, décochée noir, simple et
    ordonnable ») : chacune son signe et son nom ; un clic la montre ou la cache, un glissé la change de place. */
 .categories { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
@@ -1084,24 +1089,25 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
 .signe { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 /* UN FAIT DE L'HISTORIQUE, une ligne : son jour (dit une fois), son heure, son signe en damier (une colonne par catégorie
    montrée), ce que c'est, ce qui est arrivé, qui. Un trait seulement quand le jour change. */
-.en-lignes .rang.fait { display: grid; grid-template-columns: 52px 50px calc(20px * var(--categories) + 12px) minmax(0, 1fr); gap: 0; align-items: baseline; }
-.en-lignes .rang.fait::before, .en-lignes .rang.fait > .rang-actions, .rang.fait .rang-dit { display: none; }
-.en-lignes .rang.fait.meme-jour { border-top-color: transparent; padding-top: 2px; }
+.rang.fait { display: grid; grid-template-columns: 52px 50px calc(20px * var(--categories) + 12px) minmax(0, 1fr); gap: 0; align-items: baseline; }
+.rang.fait::before, .rang.fait > .rang-actions, .rang.fait .rang-dit { display: none; }
+.rang.fait.meme-jour { border-top-color: transparent; padding-top: 2px; }
 .fait-jour { font-weight: bold; }
 .fait-heure { color: var(--discret); font-size: var(--t-detail); }
 .damier { display: grid; grid-template-columns: repeat(var(--categories), 20px); align-self: stretch; }
 .damier > span { display: flex; align-items: center; justify-content: center; }
-.en-lignes .rang.fait > .rang-infos { gap: 3px 9px; }
-.en-lignes .rang.fait .rang-nom { min-width: 0; font-weight: normal; }
-.fait-qui { order: 2; color: var(--discret); font-size: var(--t-detail); }
-.en-lignes details.rang-deplie:has(> .fait) > .rang-dedans { margin-left: calc(110px + 20px * var(--categories)); }
+.rang.fait > .rang-infos { gap: 3px 9px; }
+.rang.fait .rang-nom { min-width: 0; font-weight: normal; }
+.rang-infos > .fait-qui { flex: 0 1 auto; order: 2; color: var(--discret); font-size: var(--t-detail); }
+details.rang-deplie:has(> .fait) > .rang-dedans { margin-left: calc(110px + 20px * var(--categories)); }
 /* Les mois dépliés d'une année s'alignent sur ceux du dessus. */
-.en-lignes details.rang-deplie > .rang-dedans:has(.rang.fait) { margin-left: 0; padding-left: 0; }
-.en-lignes .rang.ouvrable:hover { background: var(--gris-leger); }
+details.rang-deplie > .rang-dedans:has(.rang.fait) { margin-left: 0; padding-left: 0; }
 /* Un rang d'un écran qu'une route rend (`montrerLEcran`) : ce qui s'y regarde, à gauche. */
 .rang-image .rang-apercu { width: 13rem; flex: none; margin: 0; min-height: 76px; padding: 6px; }
 .rang-image .rang-apercu img { max-height: 84px; }
 .rang-image .rang-apercu:empty { visibility: hidden; }
+.rang-image > .rang-infos > .rang-nom { min-width: 0; }
+.rang-image > .rang-infos > .rang-dit { flex: 0 0 100%; }
 
 /* ---------------------------------------------------------- dialogue */
 .voile {
@@ -1745,7 +1751,6 @@ section.bloc > .encart { margin-bottom: 10px; }
    cliquer ; ce qui, dedans, fait autre chose (bouton, lien, pastille) garde
    son propre geste. */
 .ouvrable { cursor: pointer; transition: border-color .12s, background-color .12s; }
-.rang.ouvrable:hover { border-color: var(--discret); background: var(--fond); }
 .e-resume.ouvrable:hover { background: var(--carte); }
 .ouvrable:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
 

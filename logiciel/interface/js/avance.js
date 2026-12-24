@@ -3053,15 +3053,13 @@ function poserLEcranRendu(cible, r, relire) {
   // UN RANG QUI SE DÉPLIE SUR UNE LECTURE AVANCÉE (sa fiche le dit, `Ecran::avance()`) se range sous « Avancé », à la fin
   // de l'écran ; dans un écran où l'on est arrivé par « Avancé », il reste à sa place.
   const rangAvance = (x) => !dansLAvance && !!x.deplie && !!CATALOGUE[x.deplie.route].avance;
-  // DES RANGS EN LIGNES (`en_lignes` : l'Historique) : une ligne chacun, la pièce « des lignes » de la charte.
-  const enLignes = r.en_lignes ? " en-lignes" : "";
   // DES FAITS DATÉS (`categories` et `fait` de chaque rang : l'Historique) : leurs repères devant (`js/historique.js`), une
   // colonne par catégorie montrée ; les cases des catégories, en tête de l'écran où l'on choisit.
   const colonnes = (r.categories || []).filter((c) => c.montree).map((c) => c.categorie);
   const aChoisir = (r.categories || []).length && !cible.classList.contains("rang-dedans");
   const styleDesFaits = colonnes.length ? ` style="--categories:${colonnes.length}"` : "";
   const lesRangs = (avances) => rangs.map((x, i) => (rangAvance(x) === avances ? unRang(x, i) : "")).join("");
-  const dessinRangs = !rangs.some((x) => !rangAvance(x)) ? "" : `<div class="rangs${enLignes}${cochables ? " liste-choix" : ""}"${styleDesFaits}>${lesRangs(false)}</div>`;
+  const dessinRangs = !rangs.some((x) => !rangAvance(x)) ? "" : `<div class="rangs${cochables ? " liste-choix" : ""}"${styleDesFaits}>${lesRangs(false)}</div>`;
   const dessinRangsAvances = !rangs.some(rangAvance) ? ""
     : `<details class="ligne-avance rangs-avances"><summary>${echapper(motDe("avance"))}</summary><div class="rangs">${lesRangs(true)}</div></details>`;
   // LA SUITE D'UNE LISTE LONGUE (`suite` : « Voir les autres »), sous ses tableaux : un rang comme les autres, le dernier.

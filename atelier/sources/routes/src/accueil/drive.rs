@@ -418,22 +418,7 @@ fn reelle_en_demo(id: &IdDeCompagnie) -> bool {
 
 /// Le rang d'une reprise pas finie que rien ne continue d'ici : `titre`, ce qu'elle `dit`, et le geste qui l'abandonne.
 fn rang_a_abandonner(titre: String, dit: Vec<String>, reprise: &IdDeCompagnie, nom: &str) -> RangDeLEcran<GesteDeLaReprise, SansCharge, SansCharge> {
-    RangDeLEcran { fait: None, ouvre_le_papier: None, pastille_ouvre: None, papiers: Vec::new(),
-        bloc: None,
-        remplir: None,
-        titre,
-        dit,
-        pastille: Some(Pastille::de(EtatDEcran::EnAttente, "reprise pas finie")),
-        etat: None,
-        montre: None,
-        dossiers: Vec::new(),
-        gestes: vec![geste_abandonner(reprise, nom).principal()],
-        deplie: None,
-        ouvre: None,
-        actions: Vec::new(),
-        coche: None,
-        redire: None,
-    }
+    RangDeLEcran { pastille: Some(Pastille::de(EtatDEcran::EnAttente, "reprise pas finie")), gestes: vec![geste_abandonner(reprise, nom).principal()], ..RangDeLEcran::dit(titre, dit) }
 }
 
 /// L'ECRAN DE LA REPRISE (`drive-compagnies`) : le compte Google de l'accueil (le lier, le relier, l'oublier), puis chaque
@@ -462,7 +447,7 @@ pub(crate) fn compagnies(inst: &Path) -> R<CompagniesDuDrive> {
             Err("Le jeton du compte Google ne se lit pas : le relier."),
         ),
     };
-    let mut rangs = vec![RangDeLEcran { fait: None, ouvre_le_papier: None, pastille_ouvre: None, papiers: Vec::new(), bloc: None, titre: "Compte Google".to_string(), dit: vec![dit.to_string()], pastille: Some(pastille), etat: compte.clone().ok(), montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None }];
+    let mut rangs = vec![RangDeLEcran { pastille: Some(pastille), etat: compte.clone().ok(), gestes, ..RangDeLEcran::dit("Compte Google".to_string(), vec![dit.to_string()]) }];
     // Ce qui ne se lit pas sur ce poste se dit en mots (une erreur du disque porte un chemin), et ne ferme pas l'ecran ;
     // mais tant qu'il ne se lit pas, la reprise se refuserait (elle ne saurait pas ce qui est deja ici) : son geste ne se
     // propose pas.
@@ -573,7 +558,7 @@ pub(crate) fn compagnies(inst: &Path) -> R<CompagniesDuDrive> {
                 (Pastille::de(EtatDEcran::Information, "dans le Drive"), gestes)
             }
         };
-        rangs.push(RangDeLEcran { fait: None, ouvre_le_papier: None, pastille_ouvre: None, papiers: Vec::new(), bloc: None, titre: vu.nom.clone(), dit, pastille: Some(pastille), etat: None, montre: None, dossiers: vec![crate::drive::sur_le_drive(vu)], gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
+        rangs.push(RangDeLEcran { pastille: Some(pastille), dossiers: vec![crate::drive::sur_le_drive(vu)], gestes, ..RangDeLEcran::dit(vu.nom.clone(), dit) });
     }
     // LES REPRISES PAS FINIES QU'AUCUN DOSSIER DU DRIVE NE MONTRE : leur dossier n'y est plus (supprime, a la corbeille, sur
     // un autre compte), ou le Drive ne se lit pas ; rien ne les continue d'ici, le geste les abandonne.
@@ -807,7 +792,7 @@ fn arretee(vu: &DossierVu, id: IdDeCompagnie, pourquoi: &str, dit: &str, reprend
     if let Some(boite) = reprendre {
         gestes.push(GesteDeRoute::avec_cases(Route::DriveReprendre, GesteDeLaReprise::Reprendre(ChargeReprendre { dossier: vu.id.clone() }), REPRENDRE, Vec::new(), SansCharge {}, SansCharge {}).disant(boite));
     }
-    let rang = RangDeLEcran { fait: None, ouvre_le_papier: None, pastille_ouvre: None, papiers: Vec::new(), bloc: None, titre: vu.nom.clone(), dit: vec![dit.to_string()], pastille: Some(Pastille::de(EtatDEcran::EnAttente, "reprise pas finie")), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None };
+    let rang = RangDeLEcran { pastille: Some(Pastille::de(EtatDEcran::EnAttente, "reprise pas finie")), gestes, ..RangDeLEcran::dit(vu.nom.clone(), vec![dit.to_string()]) };
     Reprise {
         phrase: socle::phrase!("La reprise de « {} » ne continue pas : rien n'est écrit.", vu.nom),
         apres: ApresLeGeste::PoserLEcran,
@@ -875,10 +860,10 @@ fn fin_de_reprise(vu: &DossierVu, id: &IdDeCompagnie, nom: &str, au_bout: bool, 
             encarts.push(Encart::de(etat, titre, dit));
         }
         if !a_faire.is_empty() {
-            rangs.push(RangDeLEcran { fait: None, ouvre_le_papier: None, pastille_ouvre: None, papiers: Vec::new(), bloc: None, titre: "Son coffre des mots de passe".to_string(), dit: a_faire, pastille: Some(Pastille::de(EtatDEcran::AFaire, "à faire")), etat: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
+            rangs.push(RangDeLEcran { pastille: Some(Pastille::de(EtatDEcran::AFaire, "à faire")), ..RangDeLEcran::dit("Son coffre des mots de passe".to_string(), a_faire) });
         }
         let ouvrir = GesteDeRoute::avec_cases(Route::CompagnieOuvrir, GesteDeLaReprise::Ouvrir(ChargeOuvrir { compagnie: id.clone() }), OUVRIR, Vec::new(), SansCharge {}, SansCharge {}).principal();
-        rangs.push(RangDeLEcran { fait: None, ouvre_le_papier: None, pastille_ouvre: None, papiers: Vec::new(), bloc: None, titre: nom.to_string(), dit: vec!["Reprise de votre Drive.".to_string()], pastille: Some(Pastille::de(EtatDEcran::Fait, "sur ce poste")), etat: None, montre: None, dossiers: Vec::new(), gestes: vec![ouvrir], deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
+        rangs.push(RangDeLEcran { pastille: Some(Pastille::de(EtatDEcran::Fait, "sur ce poste")), gestes: vec![ouvrir], ..RangDeLEcran::dit(nom.to_string(), vec!["Reprise de votre Drive.".to_string()]) });
     } else if continuer {
         let mut gestes = Vec::new();
         // L'autorisation perdue : relier d'abord, puis reprendre.
@@ -886,7 +871,7 @@ fn fin_de_reprise(vu: &DossierVu, id: &IdDeCompagnie, nom: &str, au_bout: bool, 
             gestes.push(geste_lier(RELIER));
         }
         gestes.extend([geste_reprendre(&vu.id, reprendre), geste_abandonner(id, &vu.nom)]);
-        rangs.push(RangDeLEcran { fait: None, ouvre_le_papier: None, pastille_ouvre: None, papiers: Vec::new(), bloc: None, titre: nom.to_string(), dit: vec!["Reprise pas finie : la compagnie ne s'ouvre pas encore.".to_string()], pastille: Some(Pastille::de(EtatDEcran::EnAttente, "reprise pas finie")), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
+        rangs.push(RangDeLEcran { pastille: Some(Pastille::de(EtatDEcran::EnAttente, "reprise pas finie")), gestes, ..RangDeLEcran::dit(nom.to_string(), vec!["Reprise pas finie : la compagnie ne s'ouvre pas encore.".to_string()]) });
     } else {
         rangs.push(rang_a_abandonner(nom.to_string(), vec!["Reprise pas finie : la compagnie ne s'ouvre pas.".to_string()], id, &vu.nom));
     }

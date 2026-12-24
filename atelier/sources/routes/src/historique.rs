@@ -36,7 +36,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "L'écran de l'Historique : tout ce qui est parti et revenu, puis années, corrections, trop-perçus, journal.",
         charge: &ChargeDeLEcran::CHARGE,
         exemple: "{}",
-        rend: "l'écran, en lignes : categories (chacune, dans l'ordre choisi : montree ou non ; ordre et montrees les changent, essais non montrés d'emblée) ; rangs, un par fait du journal des envois, du plus récent au plus ancien, sous le mois du calendrier où il s'est passé (fait : jour, heure, catégorie, qui ; titre ; pastille : ce qui est arrivé ; ouvre_le_papier : son papier, ou deplie : ses papiers par personne, le numéro du dépôt, ce que dit la pièce d'un retour), les mois d'avant repliés par année (annee) ; puis la dernière année (gestes : l'export compta, clore ou rouvrir), et, repliés, chacun avec son compte et sa pastille s'il reste à faire : les autres années, les corrections, les trop-perçus (partie : l'un d'eux, seul) ; à la fin, le journal des gestes",
+        rend: "l'écran : categories (chacune, dans l'ordre choisi : montree ou non ; ordre et montrees les changent, essais non montrés d'emblée) ; rangs, un par fait du journal des envois, du plus récent au plus ancien, sous le mois du calendrier où il s'est passé (fait : jour, heure, catégorie, qui ; titre ; pastille : ce qui est arrivé ; ouvre_le_papier : son papier, ou deplie : ses papiers par personne, le numéro du dépôt, ce que dit la pièce d'un retour), les mois d'avant repliés par année (annee) ; puis la dernière année (gestes : l'export compta, clore ou rouvrir), et, repliés, chacun avec son compte et sa pastille s'il reste à faire : les autres années, les corrections, les trop-perçus (partie : l'un d'eux, seul) ; à la fin, le journal des gestes",
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
@@ -234,7 +234,7 @@ fn ligne_repliee(titre: String, dit: String, c: ChargeDeLEcran) -> RangDeLHistor
 /// décalage à l'ouverture »).
 fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistorique> {
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    let ecran = |rangs: Vec<RangDeLHistorique>| EcranDeLHistorique { ecran: EcranRendu { rangs, en_lignes: true, ..EcranRendu::vide() } };
+    let ecran = |rangs: Vec<RangDeLHistorique>| EcranDeLHistorique { ecran: EcranRendu { rangs, ..EcranRendu::vide() } };
     if let Some(partie) = c.partie {
         let rangs = match partie {
             PartieDeLHistorique::Annees => autres_annees(etat_exercices(ctx)?),
@@ -249,7 +249,7 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
     let categories = crate::ligne_du_temps::au_choix(c.ordre.as_deref(), c.montrees.as_deref())?;
     let mut rangs = crate::ligne_du_temps::rangs(ctx, c, &categories)?;
     if c.annee.is_some() {
-        return Ok(EcranDeLHistorique { ecran: EcranRendu { rangs, en_lignes: true, categories: categories.into_iter().filter(|x| x.montree).collect(), ..EcranRendu::vide() } });
+        return Ok(EcranDeLHistorique { ecran: EcranRendu { rangs, categories: categories.into_iter().filter(|x| x.montree).collect(), ..EcranRendu::vide() } });
     }
     // Le reste : la derniere annee, puis ce qui se deplie, puis le journal.
     let mut reste: Vec<RangDeLHistorique> = Vec::new();
@@ -278,7 +278,7 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
         ChargeDeLHistorique::Journal(crate::journal_des_gestes::ChargeJournal::default()),
     ));
     rangs.extend(reste.into_iter().map(|r| r.dans(LE_RESTE)));
-    Ok(EcranDeLHistorique { ecran: EcranRendu { rangs, en_lignes: true, categories, ..EcranRendu::vide() } })
+    Ok(EcranDeLHistorique { ecran: EcranRendu { rangs, categories, ..EcranRendu::vide() } })
 }
 
 /// La ligne d'une partie repliee, son compte et sa pastille.

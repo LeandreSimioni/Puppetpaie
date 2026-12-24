@@ -575,6 +575,7 @@ lisent au-dessus du type, dans le code.
 | charge qui lit les imprévus d'un salarié, telle que sa fiche la rend | `routes::imprevus::ImprevusDUnSalarie` | `routes/src/imprevus.rs` |
 | ce qui s’insère dans le texte qu’on écrit sur un écran rendu | `routes::ecran::AInserer` | `routes/src/ecran.rs` |
 | rang d'un écran qu'une route rend | `routes::ecran::RangDeLEcran` | `routes/src/ecran.rs` |
+| ce qu'un clic sur un rang ouvre : une fiche (il est une boîte), un écran dessous ou un papier (il est une ligne) | `routes::ecran::CeQueLeRangOuvre` | `routes/src/ecran.rs` |
 | liste longue d'un écran | `routes::ecran::RangDeLEcran::les_autres` | `routes/src/ecran.rs` |
 | la charge de l'écran de l'Historique | `routes::historique::ChargeDeLEcran` | `routes/src/historique.rs` |
 | tuile d'un écran qu'une route rend | `routes::ecran::TuileDeLEcran` | `routes/src/ecran.rs` |

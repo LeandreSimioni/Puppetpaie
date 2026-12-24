@@ -28,7 +28,7 @@ use socle::mois::{Annee, Graphie, Mois};
 use socle::paris::{HeureDuJour, InstantOuJour};
 
 use crate::catalogue::Route;
-use crate::ecran::RangDeLEcran;
+use crate::ecran::{CeQueLeRangOuvre, RangDeLEcran};
 use crate::etapes::Action;
 use crate::historique::{ChargeDeLEcran, ChargeDeLHistorique, RangDeLHistorique};
 use crate::partis_et_revenus::{nom_lisible, piece_partie, qui_de_la_cle, qui_du_contrat, retour_lu};
@@ -558,7 +558,7 @@ fn en_rang(ctx: &Contexte, lignes: &[Ligne], f: &Fait, meme_jour: bool) -> R<Ran
     let papiers = papiers_du_fait(ctx, lignes, f);
     let nu = match (&papiers, f.de.first()) {
         (Papiers::Aucun, _) | (_, None) => RangDeLEcran::dit(titre, Vec::new()),
-        (Papiers::Un(p), _) => RangDeLEcran { ouvre_le_papier: ouvrir(ctx, p)?, ..RangDeLEcran::dit(titre, Vec::new()) },
+        (Papiers::Un(p), _) => RangDeLEcran { ouvre: ouvrir(ctx, p)?.map(CeQueLeRangOuvre::OuvreLePapier), ..RangDeLEcran::dit(titre, Vec::new()) },
         (Papiers::Dessous, Some(o)) => {
             let charge = ChargeDeLEcran { ligne: Some(o.ligne), retour: o.retour, ..ChargeDeLEcran::default() };
             RangDeLEcran::qui_deplie(titre, Vec::new(), Route::HistoriqueEcran, ChargeDeLHistorique::Ecran(charge))
@@ -687,7 +687,7 @@ fn depot_ouvert(ctx: &Contexte, l: &Ligne) -> R<Vec<RangDeLHistorique>> {
     }
     let numero: Vec<String> = l.flux().map(|f| format!("Numéro de dépôt {}", f)).into_iter().collect();
     match papiers_de(ctx, l, None).pop() {
-        Some(p) => out.push(RangDeLEcran { ouvre_le_papier: ouvrir(ctx, &p)?, ..RangDeLEcran::dit(p.quoi, numero) }),
+        Some(p) => out.push(RangDeLEcran { ouvre: ouvrir(ctx, &p)?.map(CeQueLeRangOuvre::OuvreLePapier), ..RangDeLEcran::dit(p.quoi, numero) }),
         None => out.extend(numero.into_iter().map(|n| RangDeLEcran::dit(n, Vec::new()))),
     }
     for r in l.retours_organisme().iter().filter(|r| r.publication.is_none()) {
@@ -707,7 +707,7 @@ fn par_personne(ctx: &Contexte, papiers: Vec<Papier>) -> R<Vec<RangDeLHistorique
     }
     gens.into_iter()
         .map(|(qui, siens)| match siens.as_slice() {
-            [seul] => Ok(RangDeLEcran { ouvre_le_papier: ouvrir(ctx, seul)?, ..RangDeLEcran::dit(qui, vec![seul.quoi.clone()]) }),
+            [seul] => Ok(RangDeLEcran { ouvre: ouvrir(ctx, seul)?.map(CeQueLeRangOuvre::OuvreLePapier), ..RangDeLEcran::dit(qui, vec![seul.quoi.clone()]) }),
             _ => {
                 let papiers = siens
                     .iter()
