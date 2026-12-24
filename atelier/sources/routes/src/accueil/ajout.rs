@@ -13,7 +13,7 @@ use socle::ecran::EtatDEcran;
 
 use super::{ajouter_venant, ChargeDeLAccueil};
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, FORME, MANQUE, OPERATION};
-use crate::declaration::{charge, dit};
+use crate::declaration::{case, charge, dit};
 use crate::ecran::{ApresLeGeste, EcranRendu, LectureDessous};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
 use crate::imprevus::GesteDeRoute;
@@ -101,7 +101,7 @@ pub(crate) fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
 /// D'où vient une compagnie qu'on ajoute : neuve, d'un logiciel précédent, de son Drive), la liste de l'écran du « + »
 /// de l'accueil, et la charge qui la porte ; l'écran du « + » (`compagnie-a-ajouter`) et ce que ses gestes peuvent
 /// offrir ; la compagnie qui s'ouvre après un geste de l'accueil (ajoutée, ou reprise de son Drive), que la fenêtre
-/// ouvre ; `ProvenanceChoisie` ; `AAjouter` ; `ChoixDeLaProvenance` ; `CompagnieQuiSOuvre`.
+/// ouvre ; `ProvenanceChoisie` ; `AAjouter` ; `CompagnieQuiSOuvre`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Provenance {
@@ -161,18 +161,12 @@ pub(crate) struct ProvenanceChoisie {
     provenance: Option<Provenance>,
 }
 
-/// Ce que la liste « D'où vient-elle ? » offre.
-#[derive(Debug, Clone, Serialize)]
-struct ChoixDeLaProvenance {
-    provenance: Vec<crate::ouverture::Choix>,
-}
-
 /// Ce que rend `compagnie-a-ajouter` : l'ecran « Ajouter une compagnie », qui se pose.
 #[derive(Debug, Serialize)]
 struct AAjouter {
     apres: ApresLeGeste,
     #[serde(flatten)]
-    ecran: EcranRendu<ChargeDeLAccueil, &'static str, ProvenanceChoisie, ChoixDeLaProvenance>,
+    ecran: EcranRendu<ChargeDeLAccueil, &'static str>,
 }
 
 impl Dite for AAjouter {}
@@ -190,9 +184,8 @@ fn a_ajouter(inst: &Path, provenance: Option<Provenance>) -> R<AAjouter> {
     let offertes: Vec<Provenance> = Provenance::TOUTES.iter().copied().filter(|p| !(*p == Provenance::LogicielPrecedent && en_ligne)).collect();
     let choix = offertes.iter().map(|p| Ok(crate::ouverture::Choix::de(p.code()?, p.libelle()?))).collect::<R<Vec<_>>>()?;
     let dites = PROVENANCES_DITES.iter().filter(|(p, _)| offertes.contains(p)).map(|(_, dit)| *dit).collect::<Vec<_>>().join(" ");
-    let liste = GesteDeRoute::avec_cases(Route::CompagnieAAjouter, ChargeDeLAccueil::Provenance(ProvenanceChoisie::default()), D_OU_VIENT_ELLE, Vec::new(), ProvenanceChoisie { provenance }, ChoixDeLaProvenance { provenance: choix })
-        .en_liste("provenance")
-        .disant_de("provenance", dites);
+    let liste = GesteDeRoute::de(Route::CompagnieAAjouter, ChargeDeLAccueil::Provenance(ProvenanceChoisie::default()), D_OU_VIENT_ELLE)
+        .en_liste(case!(ChargeAAjouter, provenance).valant(&provenance).offrant(choix).informant(dites));
     let mut encarts = Vec::new();
     if compagnie::demo::le_plus_ajoute_une_fictive(inst)? {
         encarts.push(Encart::de(EtatDEcran::Information, "Logiciel en démo", "Vos vraies données s'y regardent ; rien ne part vers les organismes."));

@@ -38,7 +38,6 @@ use crate::depots::DsnDesignee;
 use crate::ecran::{DossierDuRang, EcranRendu, RangDeLEcran};
 use crate::etapes::{Action, ChargeMois};
 use crate::imprevus::GesteDeRoute;
-use crate::SansCharge;
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[Fiche {
@@ -193,7 +192,7 @@ impl Anomalie {
 impl RetourLu {
     /// Son rang, sous son fait : l'organisme et ce qu'est la piece, ce qu'elle dit et ses anomalies ; ce qui ouvre
     /// la piece, et l'adresse ou s'acquitte un mandat.
-    pub(crate) fn en_rang<C, V, X>(self) -> RangDeLEcran<C, V, X> {
+    pub(crate) fn en_rang<C>(self) -> RangDeLEcran<C> {
         let titre = match self.organisme {
             Some(organisme) => socle::texte::majuscule(&format!("{} — {}", organisme, self.titre)),
             None => self.titre,
@@ -989,7 +988,7 @@ crate::declaration::charge! {
 #[derive(Debug, Serialize)]
 pub(crate) struct DpaePartie {
     #[serde(flatten)]
-    boite: crate::ecran::EcranEnBoite<EcranRendu<crate::fiches::ChargeDemanderTaux, droit::fiche::CaseDeFiche, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>>,
+    boite: crate::ecran::EcranEnBoite<EcranRendu<crate::fiches::ChargeDemanderTaux, droit::fiche::CaseDeFiche>>,
 }
 
 /// LES DEPOTS `lignes`, tels qu'une frise les montre (`DepotParti`) : le plus ancien d'abord ; a la meme heure, le test
@@ -1046,7 +1045,7 @@ impl DepotParti {
     /// 27/11 : », son nom, ce que dit sa pastille) et ce qui l'ouvre : le fichier parti, que `piece-partie` retrouve (une
     /// action) ; la piece recue (un fichier de la compagnie) ; aucun fichier (le retour d'une compagnie fictive) : elle se
     /// dit seulement.
-    fn en_rang<C, V, X>(self) -> RangDeLEcran<C, V, X> {
+    fn en_rang<C>(self) -> RangDeLEcran<C> {
         let mut dit = vec![self.jour];
         let (mut dossiers, mut actions) = (Vec::new(), Vec::new());
         for p in self.pieces {
@@ -1105,7 +1104,7 @@ fn dpae_partie(ctx: &Contexte, c: ChargeDpaePartie) -> R<DpaePartie> {
     let gestes = match crate::coffre::demande_d_un_acte(&ctx.racine, crate::fiches::GESTE_DEMANDER_TAUX) {
         Ok(demande) => {
             let charge = crate::fiches::ChargeDemanderTaux { salarie: c.salarie.clone(), mode: Mode::Reel };
-            vec![GesteDeRoute::sans_cases(Route::DemanderTaux, charge, REDEMANDER_LE_TAUX).secondaire().exigeant(demande)]
+            vec![GesteDeRoute::de(Route::DemanderTaux, charge, REDEMANDER_LE_TAUX).secondaire().exigeant(demande)]
         }
         Err(_) => Vec::new(),
     };
@@ -1148,7 +1147,7 @@ const DEPOSER: Affiche = Affiche::new("Déposer la DSN…");
 /// LE DEPOT DE LA DSN DE `mois`, GRISE quand elle ne se depose pas, et pourquoi : elle est deposee (dans chaque
 /// etablissement), sa fenetre n'est pas ouverte, ou elle est passee (`Echeance::fenetre`). Aucun quand elle se depose :
 /// c'est la case du mois qui ouvre le depot.
-fn depot_grise(ctx: &Contexte, mois: Mois, echeance: &declarations::echeance_dsn::Echeance) -> R<Option<GesteDeRoute<DsnDesignee, SansCharge, SansCharge>>> {
+fn depot_grise(ctx: &Contexte, mois: Mois, echeance: &declarations::echeance_dsn::Echeance) -> R<Option<GesteDeRoute<DsnDesignee>>> {
     use declarations::echeance_dsn::FenetreDeDepot;
     let ent = ctx.entreprise_du_mois(mois);
     let etats = match ent.secondaires().is_empty() {
@@ -1165,7 +1164,7 @@ fn depot_grise(ctx: &Contexte, mois: Mois, echeance: &declarations::echeance_dsn
         }
     };
     let charge = DsnDesignee::du_mois(mois);
-    Ok(Some(GesteDeRoute::avec_cases(Route::DepotApercu, charge, DEPOSER, Vec::new(), SansCharge {}, SansCharge {}).principal().grise(pourquoi)))
+    Ok(Some(GesteDeRoute::de(Route::DepotApercu, charge, DEPOSER).principal().grise(pourquoi)))
 }
 
 /// `dsn-partie {mois}` : lu au journal ; rien ne part.

@@ -163,20 +163,6 @@ pub(crate) enum ChargeDeLHistorique {
     DejaVerse(crate::trop_percu::ChargeTropPercuDejaVerseOublier),
 }
 
-/// Ce que les cases d'un geste de l'Historique montrent d'abord : ce qu'un salarie reste a rendre, ou rien.
-#[derive(Debug, Serialize)]
-#[serde(untagged)]
-pub(crate) enum ValeursDeLHistorique {
-    Rembourse(crate::trop_percu::ValeursDuRemboursement),
-    Rien(SansCharge),
-}
-
-impl Default for ValeursDeLHistorique {
-    fn default() -> ValeursDeLHistorique {
-        ValeursDeLHistorique::Rien(SansCharge {})
-    }
-}
-
 socle::noms_fermes! {
     /// CE QUE L'HISTORIQUE GARDE REPLIE SOUS LA LIGNE DU TEMPS, chacun sa ligne : les annees d'avant la derniere, les corrections,
     /// ce que des salaries ont recu en trop.
@@ -209,13 +195,13 @@ charge! {
 }
 
 /// Un rang de l'ecran de l'Historique.
-pub(crate) type RangDeLHistorique = RangDeLEcran<ChargeDeLHistorique, ValeursDeLHistorique, SansCharge>;
+pub(crate) type RangDeLHistorique = RangDeLEcran<ChargeDeLHistorique>;
 
 /// Ce que rend `historique-ecran` : sa phrase et l'ecran.
 #[derive(Debug, Serialize)]
 struct EcranDeLHistorique {
     #[serde(flatten)]
-    ecran: EcranRendu<ChargeDeLHistorique, droit::fiche::CaseDeFiche, ValeursDeLHistorique>,
+    ecran: EcranRendu<ChargeDeLHistorique, droit::fiche::CaseDeFiche>,
 }
 
 /// Le bloc sous la ligne du temps.
@@ -289,9 +275,9 @@ fn ligne_de_la_partie(partie: PartieDeLHistorique, dit: String, pastille: Option
 
 /// La ligne d'une annee : elle s'exporte, se clot ou se rouvre.
 fn ligne_de_l_annee(x: ExerciceDit) -> RangDeLHistorique {
-    let export = GesteDeRoute::avec_cases(Route::ExportCompta, ChargeDeLHistorique::Geste(ChargeAnnee { annee: x.annee }.into()), EXPORT_COMPTA, Vec::new(), ValeursDeLHistorique::default(), SansCharge {});
+    let export = GesteDeRoute::de(Route::ExportCompta, ChargeDeLHistorique::Geste(ChargeAnnee { annee: x.annee }.into()), EXPORT_COMPTA);
     let mut gestes = vec![export];
-    gestes.extend(x.gestes.into_iter().map(|g| g.parmi(ChargeDeLHistorique::Cloture, ValeursDeLHistorique::Rien, |c| c)));
+    gestes.extend(x.gestes.into_iter().map(|g| g.parmi(ChargeDeLHistorique::Cloture)));
     RangDeLEcran { pastille: Some(x.pastille), gestes, ..RangDeLEcran::dit(format!("L'année {}", x.annee), vec![x.infos_dit]) }
 }
 
@@ -354,10 +340,10 @@ fn les_trop_percus(ctx: &Contexte, compagnie: &engagement::variables::VariablesD
         if pastille.is_none() && t.geste.is_some() {
             pastille.clone_from(&t.pastille);
         }
-        let gestes = t.geste.into_iter().map(|g| g.parmi(ChargeDeLHistorique::Rembourse, ValeursDeLHistorique::Rembourse, |c| c)).collect();
+        let gestes = t.geste.into_iter().map(|g| g.parmi(ChargeDeLHistorique::Rembourse)).collect();
         rangs.push(RangDeLEcran { pastille: t.pastille, gestes, ..RangDeLEcran::dit(t.nom.clone(), vec![t.dit]) });
-        let rembourses = t.rembourses.into_iter().map(|(dit, g)| (dit, Some(g.parmi(ChargeDeLHistorique::Oublier, ValeursDeLHistorique::Rien, |c| c))));
-        let deja_verses = t.deja_verses.into_iter().map(|(dit, g)| (dit, g.map(|g| g.parmi(ChargeDeLHistorique::DejaVerse, ValeursDeLHistorique::Rien, |c| c))));
+        let rembourses = t.rembourses.into_iter().map(|(dit, g)| (dit, Some(g.parmi(ChargeDeLHistorique::Oublier))));
+        let deja_verses = t.deja_verses.into_iter().map(|(dit, g)| (dit, g.map(|g| g.parmi(ChargeDeLHistorique::DejaVerse))));
         for (dit, retirer) in deja_verses.chain(rembourses) {
             let gestes = retirer.into_iter().collect();
             rangs.push(RangDeLEcran { gestes, ..RangDeLEcran::dit(t.nom.clone(), vec![dit]) });
@@ -407,7 +393,7 @@ fn reprise(ctx: &Contexte, ecrire: bool) -> R<RepriseDite> {
     ];
     // Ce qui reste a reprendre s'ecrit par `journal-reprendre`.
     let gestes = if n > 0 && !r.ecrit {
-        vec![GesteDeRoute::avec_cases(Route::JournalReprendre, SansCharge {}, AJOUTER_AU_JOURNAL, Vec::new(), SansCharge {}, SansCharge {})]
+        vec![GesteDeRoute::de(Route::JournalReprendre, SansCharge {}, AJOUTER_AU_JOURNAL)]
     } else {
         Vec::new()
     };
@@ -430,7 +416,7 @@ fn reprise(ctx: &Contexte, ecrire: bool) -> R<RepriseDite> {
 
 /// Le rang d'un depot que la reprise remet : quand il a ete recu et son mois, qui l'a depose ; sa pastille : un depot reel
 /// accepte, fait ; refuse, refuse ; un depot de test, une information.
-fn rang_du_depot(d: &DepotVu) -> RangDeLEcran<SansCharge, SansCharge, SansCharge> {
+fn rang_du_depot(d: &DepotVu) -> RangDeLEcran<SansCharge> {
     let mois = match &d.mois {
         Some(m) => m.libelle(socle::mois::Graphie::Accentuee),
         None => "mois inconnu".to_string(),
@@ -571,7 +557,7 @@ struct ExerciceDit {
     pastille: socle::ecran::Pastille,
     export: Option<ExportDeLAnnee>,
     actions: Vec<Action>,
-    gestes: Vec<GesteDeRoute<ChargeCloture, SansCharge, SansCharge>>,
+    gestes: Vec<GesteDeRoute<ChargeCloture>>,
 }
 
 /// Ce que l'Historique dit quand aucune annee n'est connue.

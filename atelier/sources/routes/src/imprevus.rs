@@ -52,12 +52,12 @@ use crate::catalogue::{Acte, Affiche, Fiche, FORME, ILLISIBLE, MANQUE, OPERATION
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
 use crate::guichet::Escalier;
-use crate::declaration::{charge, cle, dit, forme_du_type, legendes, ChargeDuType, Legende};
+use crate::declaration::{case, charge, cle, dit, forme_du_type, legendes, ChargeDuType, Legende};
 use crate::ecran::EnregistrerLEcran;
 use crate::fiches::CaseDeLaFiche;
 use crate::ouverture::Choix;
 use droit::fiche::ValeurDeCase;
-use crate::rappels::{ChoixDeLEcheance, GesteDEcheance, ValeursDeLEcheance};
+use crate::rappels::GesteDEcheance;
 use crate::metier::imprevus::{arret_a_ecrire, magasin, nomenclatures, tous_les_arrets, ArretDit, ContratAuJour};
 
 /// Le dernier jour travaille avant l'arret, qui le designe.
@@ -309,7 +309,7 @@ charge! {
 const JOURS_A_RETIRER: Legende = dit("Jours à retirer", "les jours payés pendant l'imprévu à retirer de leur ligne, parmi ceux que la route offre (choix)");
 
 /// UN JOUR PAYE PENDANT UN IMPREVU, A RETIRER DE SA LIGNE (`retirer` de `arret-indemnites` et de `suspension-modifier`) :
-/// l'un de ceux que la route offre (`ChoixDesCases::retirer`), paye sur une carte en saisie.
+/// l'un de ceux que la route offre (la case `retirer`), paye sur une carte en saisie.
 ///
 /// Jour payé pendant un imprévu, à retirer de sa ligne : l'un de ceux que la route offre, coché dans ce que l'imprévu
 /// enregistré appelle encore.
@@ -497,11 +497,11 @@ struct ReponseFins {
 /// carte a corriger, puis le plus presse) ; une obligation d'un arret, une fin de contrat qui se signale, une carte a
 /// corriger, chacune sa pastille, pour qui et sa date butoir, ses gestes, et ce qui lui manque, chaque case qui manque
 /// un geste qui y mene (`CaseDUneCarte`) ; le « pourquoi » de chacune, replie dessous. Rien de du : rien.
-type EcranDesDus = crate::ecran::EcranRendu<crate::etapes::ChargeDuGeste, droit::fiche::CaseDeFiche, ValeursDeLEcheance, ChoixDeLEcheance>;
+type EcranDesDus = crate::ecran::EcranRendu<crate::etapes::ChargeDuGeste, droit::fiche::CaseDeFiche>;
 /// Obligation due d'un arrêt, dans ce qui est dû du mois : `imprevus`, `dus` : pour qui, son rang parmi ce qui est dû,
 /// qui se range en texte avec celui des fins de contrat dues de `fins-de-contrat`, `Obligation::rang`, l'obligation,
 /// ses gestes.
-type RangDu = crate::ecran::RangDeLEcran<crate::etapes::ChargeDuGeste, ValeursDeLEcheance, ChoixDeLEcheance>;
+type RangDu = crate::ecran::RangDeLEcran<crate::etapes::ChargeDuGeste>;
 
 /// Le titre de ce qui est du, au-dessus des obligations dues des arrets et des fins de contrat.
 const CE_QUI_EST_DU: &str = "Ce qui est dû";
@@ -535,11 +535,11 @@ pub(crate) fn geste_qui_fait(a: &ResumeDArret, o: &crate::obligations::Obligatio
     }
     let phrases = vec![ce_que_c_est.join(", "), crate::ouverture::phrases::SIGNALEMENT_DSN.to_string()];
     let charge = ChargeArretSignaler::de(a.salarie().clone(), a.dernier_jour_travaille(), nature);
-    let geste = |cases| GesteDeRoute::avec_cases(Route::ArretSignaler, charge.into(), libelle, cases, ValeursDeLEcheance::default(), ChoixDeLEcheance::default()).disant(phrases);
+    let geste = GesteDeRoute::de(Route::ArretSignaler, charge.into(), libelle).disant(phrases);
     Ok(Some(match deja_signale.get(&nature) {
         // Deja parti : sa case « remplace » dit, dans son « i », ce qu'il remplacerait.
-        Some(deja) => geste(vec![cle!(ChargeArretSignaler, remplace)]).disant_de(cle!(ChargeArretSignaler, remplace), format!("{}. {}", deja, crate::ouverture::phrases::DEJA_SIGNALE)),
-        None => geste(Vec::new()),
+        Some(deja) => geste.saisissant(vec![case!(ChargeArretSignaler, remplace).informant(format!("{}. {}", deja, crate::ouverture::phrases::DEJA_SIGNALE))]),
+        None => geste,
     }))
 }
 
@@ -551,8 +551,7 @@ pub(crate) fn geste_du_signalement_de_fin(f: &FinLue) -> R<Option<GesteDEcheance
     }
     let charge = ChargeFinContratSignaler::de(f.mois, f.salarie.clone());
     let phrases = vec![format!("{} — {}", f.libelle_nature, f.contrat_dit), crate::ouverture::phrases::SIGNALEMENT_FIN.to_string()];
-    let cases = vec![cle!(ChargeFinContratSignaler, remplace)];
-    Ok(Some(GesteDeRoute::avec_cases(Route::FinContratSignaler, charge.into(), SIGNALER_LA_FIN, cases, ValeursDeLEcheance::default(), ChoixDeLEcheance::default()).disant(phrases)))
+    Ok(Some(GesteDeRoute::de(Route::FinContratSignaler, charge.into(), SIGNALER_LA_FIN).saisissant(vec![case!(ChargeFinContratSignaler, remplace)]).disant(phrases)))
 }
 
 /// LES GESTES D'UNE FIN DUE : la signaler (`geste_du_signalement_de_fin`), et ecrire les deux papiers qu'on remet au
@@ -561,7 +560,7 @@ fn gestes_d_une_fin(f: &FinLue) -> R<Vec<GesteDEcheance>> {
     let mut gestes: Vec<GesteDEcheance> = geste_du_signalement_de_fin(f)?.into_iter().collect();
     let papiers = ChargeFinContratDocuments::de(f.mois, f.salarie.clone(), f.numero.clone());
     let avis = documents::fin_de_contrat::AVIS.iter().map(|a| a.to_string()).collect();
-    gestes.push(GesteDeRoute::avec_cases(Route::FinContratDocuments, papiers.into(), PAPIERS_DE_FIN, Vec::new(), ValeursDeLEcheance::default(), ChoixDeLEcheance::default()).disant(avis));
+    gestes.push(GesteDeRoute::de(Route::FinContratDocuments, papiers.into(), PAPIERS_DE_FIN).disant(avis));
     Ok(gestes)
 }
 
@@ -797,11 +796,11 @@ fn appelle_encore(r: &Resume) -> Option<GesteDeRoute<Designe>> {
                 Some(g) => g.clone(),
                 None => d.geste(Route::ArretIndemnites, APPELLE_ENCORE),
             };
-            (geste, &a.cachets, cle!(ChargeArretIndemnites, retirer))
+            (geste, &a.cachets, case!(ChargeArretIndemnites, retirer))
         }
         Resume::Suspension(s) => {
             let d = Designe::Absence { salarie: s.salarie.clone(), debut: s.debut };
-            (d.geste(Route::SuspensionModifier, APPELLE_ENCORE), &s.cachets, cle!(ChargeSuspensionModifier, retirer))
+            (d.geste(Route::SuspensionModifier, APPELLE_ENCORE), &s.cachets, case!(ChargeSuspensionModifier, retirer))
         }
     };
     // Sans case a remplir ni jour a cocher, la boite n'aurait rien a enregistrer : sous l'imprevu, ses jours le disent.
@@ -818,17 +817,15 @@ fn appelle_encore(r: &Resume) -> Option<GesteDeRoute<Designe>> {
     }
     let mut phrases = geste.phrases.clone();
     let mut cases = geste.cases.clone();
-    let mut choix = geste.choix.clone();
     if !offerts.is_empty() {
         phrases.push(JOURS_DIT.to_string());
-        cases.push(retirer);
-        choix.retirer = Some(offerts.into_iter().map(|(j, dits)| crate::ouverture::Choix::de(j.iso(), dits.join(" ; "))).collect());
+        cases.push(retirer.offrant(offerts.into_iter().map(|(j, dits)| crate::ouverture::Choix::de(j.iso(), dits.join(" ; "))).collect()));
     }
     for c in cachets.iter().filter(|c| c.valide_dit.is_some()) {
         let jours: Vec<&str> = c.jours.iter().map(|j| j.phrase_du_mois.as_str()).collect();
         phrases.push(format!("{}. {}", jours.join(" ; "), MODIFIEE_DIT));
     }
-    Some(GesteDeRoute { libelle: APPELLE_ENCORE.texte(), rang: RangDuGeste::Principal, cases, choix, phrases, ..geste }.parti_par(ENREGISTRER).ferme_par(PLUS_TARD))
+    Some(GesteDeRoute { libelle: APPELLE_ENCORE.texte(), rang: RangDuGeste::Principal, cases, phrases, ..geste }.parti_par(ENREGISTRER).ferme_par(PLUS_TARD))
 }
 
 /// Le titre de ce qu'un imprevu enregistre appelle encore, ce qu'il dit des jours payes pendant lui, et le mot qui le
@@ -1500,106 +1497,31 @@ pub(crate) struct ResumeDeSuspension {
     parti: Vec<Parti>,
 }
 
-/// UN GESTE QU'UNE ROUTE REND, que la page dessine en bouton et branche (`js/avance.js`, `brancherLesGestes`) : sa
-/// route, sa charge (`C` : ce qui designe un imprevu, une question d'identite de l'import...), son libelle, et ce que sa
-/// boite fait saisir : les cases de la fiche de sa route qu'elle montre (`cases` ; aucune : le geste part tel quel), ce
-/// qu'elles montrent d'abord (`valeurs`, `V` : celles d'un imprevu par defaut), les choix d'une case qui se choisit
-/// (`choix`, `X`) et ce que la boite dit au-dessus (`phrases` ; un geste sans case qui en dit ouvre sa boite, pour les
-/// dire avant de partir : une confirmation). `demande` : le mot de passe du logiciel que le geste exige, que la page fait
-/// taper dans sa boite du mot de passe avant de partir (`js/boites.js`, `demanderMotDePasse`) ; aucune : il n'en exige
-/// pas. `rang` : s'il est le geste principal de son ecran, que la page dessine en bouton principal (`RangDuGeste`). Le
-/// moteur ne rend que ceux qu'il ouvre.
-///
-/// Ce qu'un imprévu qu'on vient d'enregistrer appelle encore : `arret-enregistrer`, `suspension-enregistrer` : le titre
-/// de la page qui le dit, ce qu'elle dit au-dessus des jours payés, le mot qui la laisse pour plus tard et celui qui
-/// enregistre, quand il a le geste de ses indemnités ou des jours payés pendant lui ; rien sinon.
-///
-/// Geste qu'une route rend et que la page dessine en bouton : sa route, sa charge, son libellé, ses cases, ce qu'elles
-/// montrent d'abord et ce qu'elles offrent, ce que sa boîte dit, et la demande du mot de passe du logiciel quand il
-/// l'exige : la page le fait taper avant de partir ; un geste sans case qui dit des phrases ouvre sa boîte pour les
-/// dire, une confirmation ; un geste dont la route est avancée se range sous « Avancé » de son rang, sauf sur un écran
-/// où l'on est arrivé par « Avancé » ; dessiné en sa case, `GesteEnCase` ; les cases de fiches que sa boîte fait
-/// remplir ou corriger sans quitter l'écran, `cases_de_fiche` (des `CaseDUneFiche`, une écriture par fiche) ; le bouton
-/// de sa boîte qui le fait partir, `bouton`, quand ce n'est pas son libellé ; la question qui confirme le dossier que
-/// le sélecteur du système a fait choisir, `dossier`, une `QuestionDuDossier` ; un geste qui prend des fichiers du
-/// poste, choisis ou lâchés sur son écran, et ce que l'écran dit pendant qu'on les y glisse, `lacher`) : celui d'un
-/// imprévu, de « Le logiciel sur ce poste » à l'accueil (sa charge et ce que ses cases montrent d'abord, `VersLeDossier` :
-/// rien, ou un dossier ; changer de dossier, le ranger dans Documents, annuler une demande, le rendre portable, lui
-/// ajouter les systèmes qui manquent, ou, quand aucun ne manque, retirer ceux des autres ordinateurs), d'une question
-/// d'identité, de l'onglet Métiers (créer un métier, modifier un métier créé, montrer les autres conventions : leur
-/// charge `ChargeDesMetiers` ; leurs cases montrent `ValeursDuMetier` et offrent `ChoixDuMetier`), de l'écran Signature
-/// & tampon (poser une image, ses cases montrent `ValeursDeLaPose` et offrent `ChoixDeLaPose`, l'allègement, « alléger
-/// » ouvrant le poids visé, et sa boîte montre l'aperçu que rend `identite-allegement` ; la retirer), de l'écran Mots
-/// de passe (sa charge `ServiceDuRang`, le service du rang ; poser un mot de passe d'organisme, ses cases montrent
-/// `CompteMontre`), de l'écran Modèles de contrat (`GesteDuModele` : sa charge `SurLeModele`, la nature, le modèle, sa
-/// partie, un paragraphe et son sens ; renommer un modèle, ses cases montrent `ValeursDuModele` ; l'aperçu, sa case
-/// offre `ChoixDuModele`, les engagements qu'il remplit), de l'Historique d'un mois (`GesteDuMois` : sa charge
-/// `ChargeMois` ; déposer ses documents dans le Drive), de l'import (`GesteDeLImport` : il ne désigne rien,
-/// `SansCharge` ; importer, l'aperçu, reprendre ce que l'aperçu a lu ; importer et reprendre partent sans case, sauf
-/// quand les pièces portent plusieurs entreprises et que rien ne dit laquelle est la compagnie : ils font alors choisir
-/// la case `compagnie` de `ChargeImporter`, une `EntrepriseChoisie`, parmi les entreprises des pièces, qu'offre
-/// `ChoixDeLImport` ; enregistrer la nature à dire d'un salarié, `GesteDeLaNature`, sa charge `NatureDuSalarie`, ce qui
-/// désigne le salarié, ses cases montrent `ValeursDeLaNature` et offrent `ChoixDeLaNature`, les natures proposées,
-/// chacune ouvrant les cases de ce qu'elle demande ; donner ou changer le salaire brut d'une paie reprise que ses
-/// pièces taisent, `GesteDuBrut`, sa charge `PaieDesignee`, ses cases montrent `ValeursDuBrut`, le brut que la
-/// compagnie a donné ; corriger une fiche que l'import a créée avec des valeurs fausses, et remplir ce que « Pour
-/// démarrer » demande une fois l'historique repris, `corrigeant` ; mettre des pièces dans le dossier d'import,
-/// `prenant_les_fichiers`), de l'Historique (clore
-/// une année ouverte, sa boîte fait cocher « Clore malgré tout », et rouvrir une année close, leur charge
-/// `ChargeCloture`), de l'écran des états dans les Exports (`GesteDesEtats` : ouvrir un autre état du besoin, sa charge
-/// `ChargeDesEtats` ; l'aperçu et l'écrire, `exporter-apercu` et `exporter`, leur charge `ExportFixe`, l'état, et les
-/// cases de l'écran, celles de `ChargeDesEtats` sous leur clé, qui montrent `CasesDUnEtat` ; lire les libellés trop
-/// longs, `libelles_courts::ChargeLire`), du dossier d'un salarié dans les Exports (`GesteDuDossier` : sa charge
-/// `DemandeDeDossier` ; l'aperçu, l'écrire, l'envoyer à chacun ; ses cases, sur l'écran avec eux
-/// (`QuestionsDuDossier`), montrent `ValeursDuDossier` et offrent les salariés et les périodes), de la régularisation
-/// CASC-SVP dans les Exports (noter une année régularisée, un geste par année : sa charge `ChargeAnnee`, ses cases
-/// montrent `ValeursDeLaCasc`), d'une échéance de l'échéancier et des rappels (`GesteDEcheance` : sa charge
-/// `ChargeDuGeste` ; « C'est fait » et « Pas encore fait », `ChargeFaite` ; choisir les spectacles qui continuent,
-/// `ChargeRevue`, ses cases montrent `ValeursDeLEcheance` et offrent `ChoixDeLEcheance`), d'une obligation due d'un
-/// arrêt ou d'une fin de contrat, dans ce qui est dû des imprévus et dans les rappels (les mêmes `GesteDEcheance` :
-/// signaler l'arrêt, sa reprise, la fin, dont la réponse rend le dépôt en `suite`, un `etapes::Action` ; noter faite
-/// une obligation hors DSN, sa charge `ChargeObligationDArret`, ses cases montrent ce qui en est dit et offrent ses
-/// lieux ; dire le jour où on l'a su, `ChargeConnaissance` ; les papiers de fin, `ChargeFinContratDocuments`), d'un
-/// dépôt (`GesteDuDepot` : sa charge `ChargeDeposer` ; le test, le réel une fois le test conforme, le réel sans test et
-/// son motif ; voir le fichier tel qu'il part, sa charge `ChargeDuFichier`), de l'en-tête de la fiche d'un salarié
-/// (supprimer ce salarié, sa charge `ChargeSupprimerSalarie` ; sous « Avancé », demander son taux de PAS quand la
-/// demande n'est pas partie avec la DPAE, sa charge `ChargeDemanderTaux`), des documents du mois (`GesteDesDocuments` :
-/// imprimer, envoyer par courriel ; leur case des salariés montre `ValeursDesDocuments`, tous, et offre
-/// `ChoixDesDocuments`, chaque message) et des contrats (`GesteDesContrats` : imprimer, envoyer / réenvoyer à la
-/// signature ; leurs cases montrent `PartDuContrat`, la part des papiers cochés ; voir le papier tel qu'il partirait, `GesteDuVoir`, sa charge `ChargePapier`), et de l'aperçu d'un
-/// avenant (`GesteDeLAvenant` : envoyer l'avenant, que complète la case que la route rend avec lui, des rangées qui ne
-/// s'ajoutent ni ne se retirent, l'avenant et sa date d'effet ; voir l'avenant, `GesteDuVoir`), de l'aperçu du mois
-/// (préparer les virements : l'état des virements du mois en PDF, par `exporter`, sa charge `ChargeDesVirements`, dès
-/// qu'un engagement du mois est validé) et d'un arrêt pour accident du travail ou de trajet (son récapitulatif,
-/// `accident-recapitulatif`.
+/// UN GESTE QU'UNE ROUTE REND, le seul bouton du logiciel (`js/avance.js`, `brancherLesGestes`) : sa route, sa charge deja
+/// remplie (`C` : ce qu'il designe), son libelle, et ce que sa boite fait saisir, des cases entieres (`cases`). Il part avec
+/// sa charge, a laquelle s'ajoute, sous leur cle, ce que disent ses cases, les rangs coches (`coches`) ou les cases de son
+/// ecran (`de_l_ecran`). Sans case ni phrase, il part au clic ; une phrase sans case ouvre sa boite, une confirmation.
+/// `demande` : le mot de passe du logiciel qu'il exige. Le moteur ne rend que ceux qu'il ouvre.
 #[derive(Debug, Clone, Serialize)]
-pub(crate) struct GesteDeRoute<C, V = ValeursDeDepart, X = ChoixDesCases> {
+pub(crate) struct GesteDeRoute<C> {
     route: Route,
     charge: C,
     libelle: &'static str,
     rang: RangDuGeste,
-    cases: Vec<&'static str>,
-    /// SUR DES RANGS QUI SE COCHENT, CE QUI SE SAISIT QUAND MEME dans sa boite (le motif d'un depot sans test) ; `cases` vient
-    /// de ce qui est coche. Vide : le geste part sans boite.
+    /// CE QUE SA BOITE FAIT SAISIR : ses cases, entieres, chacune la clé d'un champ de la charge de sa route
+    /// (`declaration::case`) ; aucune : il part avec sa charge.
+    cases: Vec<CaseDuGeste>,
+    /// SUR DES RANGS QUI SE COCHENT : les champs de sa charge que donne ce qui est coche (`ecran::Coche::part`), chacun avec ce
+    /// que donnent les rangs coches a l'ouverture. Aucun : il ne lit pas les coches.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    coches: BTreeMap<&'static str, Option<ValeurDeCase>>,
+    /// LES CASES DE SON ECRAN QU'IL PREND (`ecran::EcranRendu::cases`), par leur cle : il part avec ce qu'elles disent, sans
+    /// boite. Aucune : il ne lit pas l'ecran.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    a_saisir: Vec<&'static str>,
-    valeurs: V,
-    choix: X,
+    de_l_ecran: Vec<&'static str>,
     phrases: Vec<String>,
-    /// CE QUE DIT CHACUNE DE SES CASES, sous sa cle : dans le « i » de son libelle (`js/avance.js`, `infoDuChamp`), jamais
-    /// en phrase de la boite ; aucune : rien a dire.
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    dits: BTreeMap<&'static str, String>,
-    /// CE QUE LE MOTEUR PREND POUR CHACUNE DE SES CASES LAISSEE VIDE, sous sa cle : la boite le montre dans la case sans
-    /// l'y ecrire (`js/avance.js`, `prerempli`), et la case vide ne part pas ; aucune : rien a montrer.
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    preremplis: BTreeMap<&'static str, String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     demande: Option<compagnie::demande::DemandeDuMotDePasse>,
-    /// Les parties d'une case faite de parties (`catalogue::Forme::Parties`) que la boite fait saisir, sous la cle de sa
-    /// case, quand la route les rend avec le geste (une date par annee de la regularisation CASC-SVP) ; aucune : rien.
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    parties: BTreeMap<&'static str, Vec<crate::fiches::PartieDeLaFiche>>,
     /// LA LECTURE QUI MONTRE CE QUE LE GESTE FERAIT, tant que ses cases se saisissent (sa fiche : `Ecran::Lecture`) :
     /// elle recoit la charge en cours, celle que le geste enverrait, et rend sa phrase et l'image qu'elle montre ; la
     /// boite la pose sous les cases a chaque case changee (`js/avance.js`, `montrerLApercu`). Aucune : rien a montrer.
@@ -1706,128 +1628,124 @@ impl QuestionDuDossier {
     }
 }
 
-impl<C, V, X> GesteDeRoute<C, V, X> {
-    /// Le geste dont la boite fait saisir les cases `cases` de la fiche de sa route, montrant d'abord `valeurs`, et
-    /// offrant `choix` aux cases qui se choisissent.
-    pub(crate) fn avec_cases(route: Route, charge: C, libelle: Affiche, cases: Vec<&'static str>, valeurs: V, choix: X) -> GesteDeRoute<C, V, X> {
-        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, a_saisir: Vec::new(), valeurs, choix, phrases: Vec::new(), dits: BTreeMap::new(), preremplis: BTreeMap::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, fermer: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None, grise: None, icone: None }
+/// Une case qu'un geste fait saisir : sa cle est celle d'un champ de la charge de sa route.
+pub(crate) type CaseDuGeste = crate::fiches::CaseDeLaFiche<&'static str>;
+
+impl<C> GesteDeRoute<C> {
+    /// Le geste, sans case a saisir : il part avec sa charge.
+    pub(crate) fn de(route: Route, charge: C, libelle: Affiche) -> GesteDeRoute<C> {
+        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases: Vec::new(), coches: BTreeMap::new(), de_l_ecran: Vec::new(), phrases: Vec::new(), demande: None, apercu: None, dossier: None, bouton: None, fermer: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None, grise: None, icone: None }
+    }
+
+    /// Le meme geste, sa boite faisant saisir aussi `cases` (`declaration::case`), chacune avec l'exemple que la fiche de sa
+    /// route en donne.
+    pub(crate) fn saisissant(mut self, cases: Vec<CaseDuGeste>) -> GesteDeRoute<C> {
+        let exemples = crate::catalogue::exemples_de(self.route);
+        self.cases.extend(cases.into_iter().map(|c| c.exemplifiee(&exemples)));
+        self
     }
 
     /// LE MEME GESTE PARMI D'AUTRES SORTES DE GESTES (un ecran rendu dont les rangs ont des gestes de plusieurs routes) :
-    /// sa charge, ses valeurs et ses choix rangees dans les sortes de l'ecran (`c`, `v`, `x`), rien d'autre ne change.
-    pub(crate) fn parmi<C2, V2, X2>(self, c: impl FnOnce(C) -> C2, v: impl FnOnce(V) -> V2, x: impl FnOnce(X) -> X2) -> GesteDeRoute<C2, V2, X2> {
-        let GesteDeRoute { route, charge, libelle, rang, cases, a_saisir, valeurs, choix, phrases, dits, preremplis, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, grise, icone } = self;
-        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, a_saisir, valeurs: v(valeurs), choix: x(choix), phrases, dits, preremplis, demande, parties, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, grise, icone }
+    /// sa charge rangee dans la sorte de l'ecran (`c`), rien d'autre ne change.
+    pub(crate) fn parmi<C2>(self, c: impl FnOnce(C) -> C2) -> GesteDeRoute<C2> {
+        let GesteDeRoute { route, charge, libelle, rang, cases, coches, de_l_ecran, phrases, demande, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, grise, icone } = self;
+        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, coches, de_l_ecran, phrases, demande, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, grise, icone }
     }
 
-    /// LE MEME GESTE SUR LES RANGS COCHES : `cases` recoit ce qui est coche (`valeurs` a l'ouverture), et les cases qu'il
-    /// avait se saisissent dans sa boite.
-    pub(crate) fn sur_les_coches<V2>(self, cases: Vec<&'static str>, valeurs: V2) -> GesteDeRoute<C, V2, X> {
-        let g = self.parmi(|c| c, |_| valeurs, |x| x);
-        GesteDeRoute { a_saisir: g.cases, cases, ..g }
+    /// LE MEME GESTE SUR LES RANGS COCHES : les champs `cles` de sa charge recoivent ce qui est coche, `part` a l'ouverture.
+    pub(crate) fn sur_les_coches<P: Serialize>(self, cles: &[&'static str], part: &P) -> GesteDeRoute<C> {
+        let donnees: BTreeMap<String, Option<ValeurDeCase>> = ValeurDeCase::de(part).and_then(|p| p.cases()).into_iter().flatten().collect();
+        GesteDeRoute { coches: cles.iter().map(|c| (*c, donnees.get(*c).cloned().flatten())).collect(), ..self }
+    }
+
+    /// Le meme geste, qui part avec ce que disent les cases `cles` de son ecran.
+    pub(crate) fn prenant_de_l_ecran(self, cles: Vec<&'static str>) -> GesteDeRoute<C> {
+        GesteDeRoute { de_l_ecran: cles, ..self }
     }
 
     /// Le meme geste, sa case de dossier choisie d'abord dans la fenetre du systeme, puis confirmee par `question`.
-    pub(crate) fn confirmant_le_dossier(self, question: QuestionDuDossier) -> GesteDeRoute<C, V, X> {
+    pub(crate) fn confirmant_le_dossier(self, question: QuestionDuDossier) -> GesteDeRoute<C> {
         GesteDeRoute { dossier: Some(question), ..self }
     }
 
     /// Le meme geste, la page lisant d'abord les pieces en image `lecture`, les mots reconnus partant dans sa charge.
-    pub(crate) fn lisant(self, lecture: crate::import::LectureDesImages) -> GesteDeRoute<C, V, X> {
+    pub(crate) fn lisant(self, lecture: crate::import::LectureDesImages) -> GesteDeRoute<C> {
         GesteDeRoute { lire: Some(lecture), ..self }
     }
 
     /// Le meme geste, qui prend des fichiers du poste choisis ou laches sur son ecran, qui dit `lacher` pendant qu'on les
     /// y glisse.
-    pub(crate) fn prenant_les_fichiers(self, lacher: &'static str) -> GesteDeRoute<C, V, X> {
+    pub(crate) fn prenant_les_fichiers(self, lacher: &'static str) -> GesteDeRoute<C> {
         GesteDeRoute { lacher: Some(lacher), ..self }
     }
 
     /// Le meme geste, son bouton une icone.
-    pub(crate) fn en_icone(self, icone: IconeDuGeste) -> GesteDeRoute<C, V, X> {
+    pub(crate) fn en_icone(self, icone: IconeDuGeste) -> GesteDeRoute<C> {
         GesteDeRoute { icone: Some(icone), ..self }
     }
 
     /// Le meme geste, dessine en case a cocher, cochee si `cochee`.
-    pub(crate) fn en_coche(self, cochee: bool) -> GesteDeRoute<C, V, X> {
+    pub(crate) fn en_coche(self, cochee: bool) -> GesteDeRoute<C> {
         GesteDeRoute { en_case: Some(GesteEnCase::Coche(cochee)), ..self }
     }
 
     /// Le meme geste, dessine en la liste de sa seule case `case` : choisir le fait partir.
-    pub(crate) fn en_liste(self, case: &'static str) -> GesteDeRoute<C, V, X> {
-        GesteDeRoute { cases: vec![case], en_case: Some(GesteEnCase::Liste), ..self }
+    pub(crate) fn en_liste(self, case: CaseDuGeste) -> GesteDeRoute<C> {
+        GesteDeRoute { en_case: Some(GesteEnCase::Liste), ..self.saisissant(vec![case]) }
     }
 
     /// Le geste devient la case ou l'on tape ce qu'on cherche, sa seule case `case` : taper fait partir la lecture.
-    pub(crate) fn en_recherche(self, case: &'static str) -> GesteDeRoute<C, V, X> {
-        GesteDeRoute { cases: vec![case], en_case: Some(GesteEnCase::Recherche), ..self }
+    pub(crate) fn en_recherche(self, case: CaseDuGeste) -> GesteDeRoute<C> {
+        GesteDeRoute { en_case: Some(GesteEnCase::Recherche), ..self.saisissant(vec![case]) }
     }
 
     /// Le geste devient la couleur qu.on choisit, sa seule case `case` : choisir le fait partir.
-    pub(crate) fn en_couleur(self, case: &'static str) -> GesteDeRoute<C, V, X> {
-        GesteDeRoute { cases: vec![case], en_case: Some(GesteEnCase::Couleur), ..self }
+    pub(crate) fn en_couleur(self, case: CaseDuGeste) -> GesteDeRoute<C> {
+        GesteDeRoute { en_case: Some(GesteEnCase::Couleur), ..self.saisissant(vec![case]) }
     }
 
     /// Le meme geste, sa boite le faisant partir par le bouton `bouton`.
-    pub(crate) fn parti_par(self, bouton: Affiche) -> GesteDeRoute<C, V, X> {
+    pub(crate) fn parti_par(self, bouton: Affiche) -> GesteDeRoute<C> {
         GesteDeRoute { bouton: Some(bouton.texte()), ..self }
     }
 
     /// Le meme geste, sa boite se refermant sans rien faire par `fermer` (« Plus tard »).
-    pub(crate) fn ferme_par(self, fermer: Affiche) -> GesteDeRoute<C, V, X> {
+    pub(crate) fn ferme_par(self, fermer: Affiche) -> GesteDeRoute<C> {
         GesteDeRoute { fermer: Some(fermer.texte()), ..self }
     }
 
     /// Le meme geste, sa boite montrant sous ses cases ce que la lecture `apercu` rend de la charge en cours.
-    pub(crate) fn montrant(self, apercu: Route) -> GesteDeRoute<C, V, X> {
+    pub(crate) fn montrant(self, apercu: Route) -> GesteDeRoute<C> {
         GesteDeRoute { apercu: Some(apercu), ..self }
     }
 
     /// Le meme geste, le geste principal de son ecran (« Importer »).
-    pub(crate) fn principal(self) -> GesteDeRoute<C, V, X> {
+    pub(crate) fn principal(self) -> GesteDeRoute<C> {
         GesteDeRoute { rang: RangDuGeste::Principal, ..self }
     }
 
     /// Le meme geste, en bouton secondaire.
-    pub(crate) fn secondaire(self) -> GesteDeRoute<C, V, X> {
+    pub(crate) fn secondaire(self) -> GesteDeRoute<C> {
         GesteDeRoute { rang: RangDuGeste::Secondaire, ..self }
     }
 
-    /// Le meme geste, sa case `cle` faite des parties `parties`.
-    pub(crate) fn en_parties(mut self, cle: &'static str, parties: Vec<crate::fiches::PartieDeLaFiche>) -> GesteDeRoute<C, V, X> {
-        self.parties.insert(cle, parties);
-        self
-    }
-
     /// Le meme geste, sa boite disant `phrases` au-dessus de ses cases.
-    pub(crate) fn disant(self, phrases: Vec<String>) -> GesteDeRoute<C, V, X> {
+    pub(crate) fn disant(self, phrases: Vec<String>) -> GesteDeRoute<C> {
         GesteDeRoute { phrases, ..self }
     }
 
-    /// Le meme geste, sa case `cle` disant `dit` dans le « i » de son libelle.
-    pub(crate) fn disant_de(mut self, cle: &'static str, dit: String) -> GesteDeRoute<C, V, X> {
-        self.dits.insert(cle, dit);
-        self
-    }
-
-    /// Le meme geste, qui montre `valeur` dans sa case `cle` laissee vide : ce que le moteur prend pour elle.
-    pub(crate) fn preremplissant(mut self, cle: &'static str, valeur: String) -> GesteDeRoute<C, V, X> {
-        self.preremplis.insert(cle, valeur);
-        self
-    }
-
     /// Le meme geste, qui montre ensuite, dans une compagnie fictive, les courriels qu'il a envoyes (`circuit`).
-    pub(crate) fn montrant_les_courriels(self, circuit: CircuitDesCourriels) -> GesteDeRoute<C, V, X> {
+    pub(crate) fn montrant_les_courriels(self, circuit: CircuitDesCourriels) -> GesteDeRoute<C> {
         GesteDeRoute { courriels: Some(circuit), ..self }
     }
 
     /// Le meme geste, son bouton grise, `pourquoi` dessous.
-    pub(crate) fn grise(self, pourquoi: String) -> GesteDeRoute<C, V, X> {
+    pub(crate) fn grise(self, pourquoi: String) -> GesteDeRoute<C> {
         GesteDeRoute { grise: Some(pourquoi), ..self }
     }
 
     /// Le meme geste, exigeant le mot de passe du logiciel que `demande` dit (aucune : il n'en exige pas).
-    pub(crate) fn exigeant(self, demande: Option<compagnie::demande::DemandeDuMotDePasse>) -> GesteDeRoute<C, V, X> {
+    pub(crate) fn exigeant(self, demande: Option<compagnie::demande::DemandeDuMotDePasse>) -> GesteDeRoute<C> {
         GesteDeRoute { demande, ..self }
     }
 }
@@ -1836,7 +1754,7 @@ impl GesteDeRoute<crate::SansCharge> {
     /// LE GESTE QUI FAIT REMPLIR OU CORRIGER LES CASES DE FICHES `cases` dans sa boite, sans quitter l'ecran : sa route,
     /// `enregistrer-fiche`, que chaque case appelle avec sa fiche (`redire::CaseDUneFiche`).
     pub(crate) fn corrigeant(libelle: Affiche, cases: Vec<crate::redire::CaseDUneFiche>) -> Self {
-        GesteDeRoute { cases_de_fiche: cases, ..GesteDeRoute::avec_cases(Route::EnregistrerFiche, crate::SansCharge {}, libelle, Vec::new(), ValeursDeDepart::default(), ChoixDesCases::default()) }.parti_par(ENREGISTRER)
+        GesteDeRoute { cases_de_fiche: cases, ..GesteDeRoute::de(Route::EnregistrerFiche, crate::SansCharge {}, libelle) }.parti_par(ENREGISTRER)
     }
 }
 
@@ -1864,37 +1782,6 @@ impl RangDuGeste {
     }
 }
 
-/// Ce que les cases d'un geste montrent d'abord : ce que l'imprevu dit deja, ou ce que le moteur propose.
-#[derive(Debug, Clone, Default, Serialize)]
-pub(crate) struct ValeursDeDepart {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    fin: Option<Jour>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    reprise: Option<Jour>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    motif_reprise: Option<MotifDeReprise>,
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    ij_brute: Option<MontantUnitaire>,
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    ij_nette: Option<MontantUnitaire>,
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    ij_brute_majoree: Option<MontantUnitaire>,
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    ij_nette_majoree: Option<MontantUnitaire>,
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "socle::date::Duree::ecrite_en_jours_opt")]
-    jours_deja_indemnises: Option<Duree<EnJours>>,
-}
-
-/// Les choix d'une case d'un geste qui se choisit dans une liste : le motif d'une reprise (nomenclature du bloc 60).
-#[derive(Debug, Clone, Default, Serialize)]
-pub(crate) struct ChoixDesCases {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    motif_reprise: Option<Vec<crate::ouverture::Choix>>,
-    /// Les jours payes pendant un imprevu qui se retirent de leur ligne (`appelle_encore`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    retirer: Option<Vec<crate::ouverture::Choix>>,
-}
-
 /// Ce qui designe un imprevu aux routes : un arret, son salarie et son dernier jour travaille ; une absence, son salarie
 /// et son premier jour.
 #[derive(Debug, Clone, Serialize)]
@@ -1914,96 +1801,56 @@ const CHANGER_LA_FIN: Affiche = Affiche::new("Changer la fin");
 const RETIRER: Affiche = Affiche::new("Retirer");
 const RECAPITULATIF: Affiche = Affiche::new("Récapitulatif de l'accident");
 
-impl<C> GesteDeRoute<C> {
-    /// Le geste, sans case a saisir : il part avec sa charge.
-    pub(crate) fn sans_cases(route: Route, charge: C, libelle: Affiche) -> GesteDeRoute<C> {
-        GesteDeRoute {
-            route,
-            charge,
-            libelle: libelle.texte(),
-            rang: RangDuGeste::Second,
-            cases: Vec::new(),
-            a_saisir: Vec::new(),
-            valeurs: ValeursDeDepart::default(),
-            choix: ChoixDesCases::default(),
-            phrases: Vec::new(),
-            dits: BTreeMap::new(),
-            preremplis: BTreeMap::new(),
-            demande: None,
-            parties: BTreeMap::new(),
-            apercu: None,
-            dossier: None,
-            bouton: None,
-            fermer: None,
-            en_case: None,
-            cases_de_fiche: Vec::new(),
-            lire: None,
-            lacher: None,
-            courriels: None,
-            grise: None,
-            icone: None,
-        }
-    }
-}
-
 impl Designe {
     /// Le geste, sans case a saisir : il part avec sa charge.
     fn geste(&self, route: Route, libelle: Affiche) -> GesteDeRoute<Designe> {
-        GesteDeRoute::sans_cases(route, self.clone(), libelle)
+        GesteDeRoute::de(route, self.clone(), libelle)
     }
 }
 
 /// La reprise d'un arret, a saisir : son jour et son motif, ceux que l'arret dit deja.
 fn geste_de_reprise(d: &Designe, a: &ArretSaisi, n: &Bloc60, libelle: Affiche) -> GesteDeRoute<Designe> {
     let motifs = n.motifs_reprise.saisissables().into_iter().map(|m| crate::ouverture::Choix::de(m.code, m.libelle)).collect();
-    GesteDeRoute {
-        cases: vec![cle!(ChargeArretReprise, reprise), cle!(ChargeArretReprise, motif_reprise)],
-        valeurs: ValeursDeDepart { reprise: a.reprise.clone(), motif_reprise: a.reprise_motif, ..ValeursDeDepart::default() },
-        choix: ChoixDesCases { motif_reprise: Some(motifs), retirer: None },
-        ..d.geste(Route::ArretReprise, libelle)
-    }
+    d.geste(Route::ArretReprise, libelle).saisissant(vec![
+        case!(ChargeArretReprise, reprise).valant(&a.reprise),
+        case!(ChargeArretReprise, motif_reprise).valant(&a.reprise_motif).offrant(motifs),
+    ])
 }
 
 /// LES INDEMNITES JOURNALIERES D'UN ARRET QUI OUVRE LE MAINTIEN, a dire : les cases que le moteur attend (les majorees,
 /// pour un accident du travail au-dela du vingt-huitieme jour, CSS R433-3), remplies de ce que l'arret dit, sinon du montant de principe
 /// (`engagement::maintien::ij_de_principe`), que la personne garde ou corrige ; sinon, la phrase dit ou le lire.
 fn geste_des_indemnites(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Designe, a: &ArretSaisi, majoree: bool) -> R<GesteDeRoute<Designe>> {
-    let mut propose = ValeursDeDepart::default();
+    let mut principe = None;
     let mut dit = None;
     if !a.ij_brute.is_some_and(|x| !x.est_nul()) {
         use engagement::maintien::IjDePrincipe;
         match magasin(engagement::maintien::ij_de_principe(ctx, compagnie, a))? {
             IjDePrincipe::Calculee(ij) => {
-                propose.ij_brute = Some(ij.brute);
-                propose.ij_nette = Some(ij.nette);
-                propose.ij_brute_majoree = ij.majorees.map(|(b, _)| b);
-                propose.ij_nette_majoree = ij.majorees.map(|(_, n)| n);
+                principe = Some((ij.brute, ij.nette, ij.majorees));
                 dit = Some(ij.phrase);
             }
             IjDePrincipe::AuReleve(phrase) => dit = Some(phrase),
         }
     }
-    let mut cases = vec![cle!(ChargeArretIndemnites, ij_brute), cle!(ChargeArretIndemnites, ij_nette)];
+    let majorees = principe.and_then(|(_, _, m)| m);
+    let mut cases = vec![
+        case!(ChargeArretIndemnites, ij_brute).chiffree(a.ij_brute.or(principe.map(|(b, _, _)| b))),
+        case!(ChargeArretIndemnites, ij_nette).chiffree(a.ij_nette.or(principe.map(|(_, n, _)| n))),
+    ];
     if majoree {
-        cases.extend([cle!(ChargeArretIndemnites, ij_brute_majoree), cle!(ChargeArretIndemnites, ij_nette_majoree)]);
+        cases.push(case!(ChargeArretIndemnites, ij_brute_majoree).chiffree(a.ij_brute_majoree.or(majorees.map(|(b, _)| b))));
+        cases.push(case!(ChargeArretIndemnites, ij_nette_majoree).chiffree(a.ij_nette_majoree.or(majorees.map(|(_, n)| n))));
     }
-    cases.push(cle!(ChargeArretIndemnites, jours_deja_indemnises));
+    cases.push(case!(ChargeArretIndemnites, jours_deja_indemnises).chiffree(a.jours_deja_indemnises));
     // Des indemnites deja dites se reprennent ; pas encore dites, elles sont a dire.
     let libelle = if a.ij_brute.is_some() { INDEMNITES_DITES } else { INDEMNITES_A_DIRE };
-    let valeurs = ValeursDeDepart {
-        ij_brute: a.ij_brute.or(propose.ij_brute),
-        ij_nette: a.ij_nette.or(propose.ij_nette),
-        ij_brute_majoree: a.ij_brute_majoree.or(propose.ij_brute_majoree),
-        ij_nette_majoree: a.ij_nette_majoree.or(propose.ij_nette_majoree),
-        jours_deja_indemnises: a.jours_deja_indemnises,
-        ..ValeursDeDepart::default()
-    };
     let mut phrases = vec![crate::ouverture::phrases::INDEMNITES_JOURNALIERES.to_string()];
     if let Some(dit) = dit {
         phrases.push(dit);
     }
     phrases.push(crate::ouverture::phrases::JOURS_DEJA_INDEMNISES.to_string());
-    Ok(GesteDeRoute { cases, valeurs, phrases, ..d.geste(Route::ArretIndemnites, libelle) })
+    Ok(d.geste(Route::ArretIndemnites, libelle).saisissant(cases).disant(phrases))
 }
 
 /// CE QU'UN ARRET OUVRE (rien de remplissable s'il n'y a pas a le remplir) : en cours, il se prolonge ou se reprend plus
@@ -2015,11 +1862,7 @@ fn gestes_d_un_arret(n: &Bloc60, a: &ArretSaisi, base: &ArretResume, cours: bool
     let mut g = Vec::new();
     // Prolonger lit ce qui est parti de l'arret ; reprendre plus tot ne le lit pas.
     if cours && matches!(base.ce_qui_en_est_parti, CeQuiEnEstParti::Lu { .. }) {
-        g.push(GesteDeRoute {
-            cases: vec![cle!(ChargeArretProlonger, fin)],
-            phrases: vec![crate::ouverture::phrases::PROLONGATION.to_string()],
-            ..d.geste(Route::ArretProlonger, PROLONGER)
-        });
+        g.push(d.geste(Route::ArretProlonger, PROLONGER).saisissant(vec![case!(ChargeArretProlonger, fin)]).disant(vec![crate::ouverture::phrases::PROLONGATION.to_string()]));
     }
     if cours {
         g.push(geste_de_reprise(&d, a, n, REPRISE_PLUS_TOT));
@@ -2042,11 +1885,7 @@ fn gestes_d_un_arret(n: &Bloc60, a: &ArretSaisi, base: &ArretResume, cours: bool
 /// est parti ne se lit pas : son retrait le lit, et refuserait).
 fn gestes_d_une_absence(s: &SuspensionSaisie, parti: &CeQuiEnEstParti) -> Vec<GesteDeRoute<Designe>> {
     let d = Designe::Absence { salarie: s.salarie.clone(), debut: s.debut.clone() };
-    let mut g = vec![GesteDeRoute {
-        cases: vec![cle!(ChargeSuspensionModifier, fin)],
-        valeurs: ValeursDeDepart { fin: Some(s.fin.clone()), ..ValeursDeDepart::default() },
-        ..d.geste(Route::SuspensionModifier, CHANGER_LA_FIN)
-    }];
+    let mut g = vec![d.geste(Route::SuspensionModifier, CHANGER_LA_FIN).saisissant(vec![case!(ChargeSuspensionModifier, fin).valant(&s.fin)])];
     if parti.rien() {
         g.push(d.geste(Route::SuspensionOublier, RETIRER));
     }

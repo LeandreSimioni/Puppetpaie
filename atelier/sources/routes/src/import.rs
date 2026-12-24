@@ -249,11 +249,12 @@ impl Dite for ApercuDeLImport {}
 /// LE SEUL CHEMIN DE L'IMPORT (Leandre, 24/12/2026) : on glisse ses fichiers sur l'ecran, ou on clique dans la zone pour
 /// les choisir ; ce qu'ils donneraient s'ouvre en boite, avec le bouton qui importe.
 fn geste_qui_prend_les_fichiers() -> GesteDeLEcranDeLImport {
-    crate::imprevus::GesteDeRoute::avec_cases(Route::ImportationApercu, crate::SansCharge {}, DEPOSER, vec![crate::declaration::cle!(ChargeDesPieces, pieces)], crate::SansCharge {}, ChoixDeLImport { compagnie: None })
+    crate::imprevus::GesteDeRoute::de(Route::ImportationApercu, crate::SansCharge {}, DEPOSER)
+        .saisissant(vec![crate::declaration::case!(ChargeDesPieces, pieces)])
         .disant(vec![crate::ecran::GLISSER_OU_CLIQUER.to_string(), CE_QUI_S_IMPORTE.to_string()])
         .parti_par(LECTURE)
         .prenant_les_fichiers(LACHER)
-        .parmi(ChargeDUnGesteDeLImport::Sans, ValeursDUnGesteDeLImport::Sans, ChoixDUnGesteDeLImport::Import)
+        .parmi(ChargeDUnGesteDeLImport::Sans)
 }
 
 const DEPOSER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Déposer mes documents");
@@ -1022,16 +1023,16 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
     // CE QUI RESTE A DIRE : les personnes a reconnaitre, la nature des contrats et le brut des paies, chacun son geste.
     let a_dire_pastille = || Pastille::de(EtatDEcran::AFaire, "à dire");
     for (qui, question, gestes) in questions {
-        let gestes = gestes.into_iter().map(|g| g.parmi(ChargeDUnGesteDeLImport::Identite, ValeursDUnGesteDeLImport::Depart, ChoixDUnGesteDeLImport::Cases)).collect();
+        let gestes = gestes.into_iter().map(|g| g.parmi(ChargeDUnGesteDeLImport::Identite)).collect();
         rangs.push(rang(Some(titre_identites), qui, vec![question.to_string()], a_dire_pastille(), gestes));
     }
     for x in a_dire {
         let (nom, dit, geste) = match x {
             ChoseADire::Nature(a) => {
                 let dit = std::iter::once(a.dit).chain(a.en_cours_dit).chain(a.dsn_non_relue.map(|p| p.to_string())).collect();
-                (a.nom, dit, a.enregistrer.parmi(ChargeDUnGesteDeLImport::Nature, ValeursDUnGesteDeLImport::Nature, ChoixDUnGesteDeLImport::Nature))
+                (a.nom, dit, a.enregistrer.parmi(ChargeDUnGesteDeLImport::Nature))
             }
-            ChoseADire::Brut(b) => (b.nom, vec![b.dit], b.enregistrer.parmi(ChargeDUnGesteDeLImport::Brut, ValeursDUnGesteDeLImport::Brut, ChoixDUnGesteDeLImport::Cases)),
+            ChoseADire::Brut(b) => (b.nom, vec![b.dit], b.enregistrer.parmi(ChargeDUnGesteDeLImport::Brut)),
         };
         rangs.push(rang(Some(NATURES), nom, dit, a_dire_pastille(), vec![geste]));
     }
@@ -1040,7 +1041,7 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
     if repris {
         let (ici, dits) = crate::rappels::a_remplir(ctx)?;
         if !dits.is_empty() {
-            let remplir = (!ici.is_empty()).then(|| crate::imprevus::GesteDeRoute::corrigeant(REMPLIR, ici).parmi(ChargeDUnGesteDeLImport::Sans, ValeursDUnGesteDeLImport::Depart, ChoixDUnGesteDeLImport::Cases));
+            let remplir = (!ici.is_empty()).then(|| crate::imprevus::GesteDeRoute::corrigeant(REMPLIR, ici).parmi(ChargeDUnGesteDeLImport::Sans));
             rangs.push(rang(None, POUR_DEMARRER.to_string(), dits, Pastille::de(EtatDEcran::AFaire, "à remplir"), remplir.into_iter().collect()));
         }
     }
@@ -1071,7 +1072,7 @@ fn ecran_qui_ne_se_relit_pas(e: socle::echec::Echec) -> EcranDeLImport {
 const NATURES: &str = "Nature de ces contrats";
 
 /// Un rang de l'ecran de l'import, dans le groupe `bloc` : rien ne s'y regarde, aucun dossier.
-fn rang(bloc: Option<&str>, titre: String, dit: Vec<String>, pastille: impl Into<Option<Pastille>>, gestes: Vec<GesteDeLEcranDeLImport>) -> RangDeLEcran<ChargeDUnGesteDeLImport, ValeursDUnGesteDeLImport, ChoixDUnGesteDeLImport> {
+fn rang(bloc: Option<&str>, titre: String, dit: Vec<String>, pastille: impl Into<Option<Pastille>>, gestes: Vec<GesteDeLEcranDeLImport>) -> RangDeLEcran<ChargeDUnGesteDeLImport> {
     RangDeLEcran { bloc: bloc.map(String::from), pastille: pastille.into(), gestes, ..RangDeLEcran::dit(titre, dit) }
 }
 
@@ -1103,33 +1104,16 @@ enum ChargeDUnGesteDeLImport {
     Identite(crate::importation::identite::ChargeIdentite),
 }
 
-#[derive(Debug, Serialize)]
-#[serde(untagged)]
-enum ValeursDUnGesteDeLImport {
-    Sans(crate::SansCharge),
-    Nature(crate::importation::nature::ValeursDeLaNature),
-    Brut(crate::importation::brut::ValeursDuBrut),
-    Depart(crate::imprevus::ValeursDeDepart),
-}
-
-#[derive(Debug, Serialize)]
-#[serde(untagged)]
-enum ChoixDUnGesteDeLImport {
-    Import(ChoixDeLImport),
-    Nature(crate::importation::nature::ChoixDeLaNature),
-    Cases(crate::imprevus::ChoixDesCases),
-}
-
 /// Un geste de l'ecran de l'import.
-type GesteDeLEcranDeLImport = crate::imprevus::GesteDeRoute<ChargeDUnGesteDeLImport, ValeursDUnGesteDeLImport, ChoixDUnGesteDeLImport>;
+type GesteDeLEcranDeLImport = crate::imprevus::GesteDeRoute<ChargeDUnGesteDeLImport>;
 
 /// L'ECRAN DE L'IMPORT (`importation-etat`, et, sous lui, le compte rendu d'`importer` et de l'apercu).
-type EcranDeLImport = EcranRendu<ChargeDUnGesteDeLImport, droit::fiche::CaseDeFiche, ValeursDUnGesteDeLImport, ChoixDUnGesteDeLImport>;
+type EcranDeLImport = EcranRendu<ChargeDUnGesteDeLImport, droit::fiche::CaseDeFiche>;
 
 impl GesteDeLImport {
     /// Le geste parmi ceux de l'ecran.
     fn dans_l_ecran(self) -> GesteDeLEcranDeLImport {
-        self.parmi(ChargeDUnGesteDeLImport::Sans, ValeursDUnGesteDeLImport::Sans, ChoixDUnGesteDeLImport::Import)
+        self.parmi(ChargeDUnGesteDeLImport::Sans)
     }
 }
 
@@ -1153,16 +1137,8 @@ fn import_ouvert(ctx: &Contexte) -> R<()> {
 }
 
 /// UN GESTE DE L'IMPORT (`imprevus::GesteDeRoute`) : il part sans case, sauf `importer` quand la compagnie doit dire
-/// laquelle des entreprises des pieces elle est (`ChoixDeLImport`).
-type GesteDeLImport = crate::imprevus::GesteDeRoute<crate::SansCharge, crate::SansCharge, ChoixDeLImport>;
-
-/// Les choix de la case d'un geste de l'import : les entreprises des pieces, quand la compagnie doit dire laquelle elle
-/// est (`compagnie`) ; aucun sinon.
-#[derive(Debug, Clone, Serialize)]
-struct ChoixDeLImport {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    compagnie: Option<Vec<crate::ouverture::Choix>>,
-}
+/// laquelle des entreprises des pieces elle est (sa case `compagnie`).
+type GesteDeLImport = crate::imprevus::GesteDeRoute<crate::SansCharge>;
 
 // Les libelles des gestes de l'import, en constantes : un texte fautif ne compile pas (`Affiche::new`).
 const IMPORTER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Importer");
@@ -1170,7 +1146,7 @@ const RELIRE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Relire
 
 /// Le geste de l'import vers `route`, sous `libelle` : sans charge ni case.
 fn geste_de_l_import(route: Route, libelle: crate::catalogue::Affiche) -> GesteDeLImport {
-    crate::imprevus::GesteDeRoute::avec_cases(route, crate::SansCharge {}, libelle, Vec::new(), crate::SansCharge {}, ChoixDeLImport { compagnie: None })
+    crate::imprevus::GesteDeRoute::de(route, crate::SansCharge {}, libelle)
 }
 
 /// LE GESTE QUI IMPORTE (`importer`, sous `libelle`) : quand les pieces portent plusieurs entreprises et que rien ne dit
@@ -1186,15 +1162,9 @@ fn geste_importer(libelle: crate::catalogue::Affiche, a_dire: &BTreeMap<droit::f
         n => n.to_string(),
     };
     let choix = a_dire.iter().map(|(siren, e)| crate::ouverture::Choix::de(siren, nom_de_l_entreprise(siren, e))).collect();
-    crate::imprevus::GesteDeRoute::avec_cases(
-        Route::Importer,
-        crate::SansCharge {},
-        libelle,
-        vec![crate::declaration::cle!(ChargeImporter, compagnie)],
-        crate::SansCharge {},
-        ChoixDeLImport { compagnie: Some(choix) },
-    )
-    .disant(vec![format!("Les pièces viennent de {} entreprises. Laquelle est la compagnie ?", combien)])
+    crate::imprevus::GesteDeRoute::de(Route::Importer, crate::SansCharge {}, libelle)
+        .saisissant(vec![crate::declaration::case!(ChargeImporter, compagnie).offrant(choix)])
+        .disant(vec![format!("Les pièces viennent de {} entreprises. Laquelle est la compagnie ?", combien)])
 }
 
 // LIRE LES PIECES SCANNEES (Léandre, 12/12/2026 : « si on détecte des images, on dit vous avez mis des PDF scannés dans
@@ -1341,7 +1311,7 @@ fn remettre(e: socle::echec::Echec, ecrites: Vec<(PathBuf, Option<Vec<u8>>)>) ->
 }
 
 /// L'ENTREPRISE DES PIECES CHOISIE : celle, parmi les entreprises que portent les pieces du dossier d'import, que la
-/// compagnie dit etre quand rien d'autre ne le dit (le geste « Importer », `ChoixDeLImport`) ; elle se dit par son Siren
+/// compagnie dit etre quand rien d'autre ne le dit (le geste « Importer ») ; elle se dit par son Siren
 /// et fait la reference de l'import (`importation::bulletins::lire_pour_l_import`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[serde(transparent)]
@@ -1353,7 +1323,7 @@ impl EntrepriseChoisie {
     }
 }
 
-/// Dans une charge, l'entreprise des pieces se choisit parmi celles que la route rend a cote (`ChoixDeLImport`).
+/// Dans une charge, l'entreprise des pieces se choisit parmi celles que la route rend avec la case.
 impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for EntrepriseChoisie {
     const FORME: crate::catalogue::Forme = crate::catalogue::Forme::ChoixRendu;
 }
@@ -1540,7 +1510,7 @@ fn geste_corriger(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDe
         cases.extend(case.map(|c| crate::redire::CaseDUneFiche::de(nommee, c)));
     }
     Ok((!cases.is_empty()).then(|| {
-        crate::imprevus::GesteDeRoute::corrigeant(CORRIGER, cases).parmi(ChargeDUnGesteDeLImport::Sans, ValeursDUnGesteDeLImport::Depart, ChoixDUnGesteDeLImport::Cases)
+        crate::imprevus::GesteDeRoute::corrigeant(CORRIGER, cases).parmi(ChargeDUnGesteDeLImport::Sans)
     }))
 }
 
@@ -1562,7 +1532,7 @@ fn geste_nommer(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDeLI
     }
     // Toutes ses cases, ou pas de geste : nommer sans le NIR ne rattache rien.
     Ok((cases.len() == a_montrer.len()).then(|| {
-        crate::imprevus::GesteDeRoute::corrigeant(NOMMER, cases).parmi(ChargeDUnGesteDeLImport::Sans, ValeursDUnGesteDeLImport::Depart, ChoixDUnGesteDeLImport::Cases)
+        crate::imprevus::GesteDeRoute::corrigeant(NOMMER, cases).parmi(ChargeDUnGesteDeLImport::Sans)
     }))
 }
 

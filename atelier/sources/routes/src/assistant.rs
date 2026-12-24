@@ -168,7 +168,7 @@ struct ReglagesDits {
     #[serde(skip_serializing_if = "Option::is_none")]
     phrase: Option<Phrase>,
     #[serde(flatten)]
-    ecran: EcranRendu<SansCharge, &'static str, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>,
+    ecran: EcranRendu<SansCharge, &'static str>,
 }
 
 impl Dite for ReglagesDits {
@@ -186,7 +186,7 @@ struct ConversationDite {
     modele: Option<String>,
     fermer: &'static str,
     #[serde(flatten)]
-    ecran: EcranRendu<SansCharge, &'static str, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>,
+    ecran: EcranRendu<SansCharge, &'static str>,
 }
 
 impl Dite for ConversationDite {}
@@ -357,7 +357,7 @@ fn dire_les_reglages(ctx: &Contexte, fait: Option<&'static str>) -> R<ReglagesDi
                 .avancee()
                 .informant("Pour le fournisseur « Autre » seulement : l'adresse de son API, si elle parle comme celle d'OpenAI. Un modèle installé sur ce poste : http://localhost:11434/v1, par exemple.".into()),
         ] },
-        gestes: if posee { vec![GesteDeRoute::sans_cases(Route::AssistantCleRetirer, SansCharge {}, RETIRER_LA_CLE)] } else { Vec::new() },
+        gestes: if posee { vec![GesteDeRoute::de(Route::AssistantCleRetirer, SansCharge {}, RETIRER_LA_CLE)] } else { Vec::new() },
         enregistrer: pret.then(|| EnregistrerLEcran::a_plat(Route::AssistantEnregistrer, SansCharge {}, ENREGISTRER)),
         ..EcranRendu::vide()
     };
@@ -470,9 +470,9 @@ fn dire_la_conversation(ctx: &Contexte) -> R<ConversationDite> {
     })?;
     let mut gestes = Vec::new();
     if en_cours {
-        gestes.push(GesteDeRoute::sans_cases(Route::AssistantArreter, SansCharge {}, ARRETER));
+        gestes.push(GesteDeRoute::de(Route::AssistantArreter, SansCharge {}, ARRETER));
     } else if !messages.is_empty() {
-        gestes.push(GesteDeRoute::sans_cases(Route::AssistantNouvelle, SansCharge {}, NOUVELLE));
+        gestes.push(GesteDeRoute::de(Route::AssistantNouvelle, SansCharge {}, NOUVELLE));
     }
     let ecran = EcranRendu {
         encarts: if messages.is_empty() { vec![Encart::de(EtatDEcran::Information, "", "Demandez-lui une paie, une DSN, ou où vous en êtes. Il se sert du logiciel devant vous.")] } else { Vec::new() },

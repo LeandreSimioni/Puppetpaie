@@ -1388,10 +1388,13 @@ impl Octets {
         <Option<Lu> as serde::Deserialize>::deserialize(d).map(|l| l.map(|l| l.0))
     }
 
-    /// ECRITE EN KO, facultative (`null` quand elle n'est pas dite) : `#[serde(serialize_with =
-    /// "socle::grandeurs::Octets::ecrite_en_ko_opt")]`.
-    pub fn ecrite_en_ko_opt<S: serde::Serializer>(o: &Option<Octets>, s: S) -> Result<S::Ok, S::Error> {
-        crate::forme::ecrire_a_virgule_opt(&o.map(Octets::ko_dits), s)
+
+    /// SA CASE, dans l'unite ou elle se tape (`Octets::ko`) : un nombre de Ko.
+    pub fn case_en_ko(self) -> Option<crate::ecriture::ValeurDeCase> {
+        #[derive(serde::Serialize)]
+        #[serde(transparent)]
+        struct Ko(#[serde(serialize_with = "crate::forme::ecrire_a_virgule_opt")] Option<Decimal>);
+        crate::ecriture::ValeurDeCase::de(&Ko(Some(self.ko_dits())))
     }
 }
 

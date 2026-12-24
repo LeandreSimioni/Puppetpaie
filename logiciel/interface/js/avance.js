@@ -71,7 +71,7 @@ const attributsDuChoix = (choix, obligatoire) => `${estUneListeLongue(choix) ? `
   obligatoire ? " data-obligatoire" : ""}`;
 
 /** Les choix des listes longues, tels que leur dernière lecture les a rendus, sous le nom de leur liste : un geste dont
- *  une case en prend une sait, une fois qu'on l'a ouverte, ce que chacun de ses choix ouvre (`choixDuGeste`). */
+ *  une case en prend une sait, une fois qu'on l'a ouverte, ce que chacun de ses choix ouvre (`choixDeLaCase`). */
 const LISTES_LUES = new Map();
 
 /** LIT LES CHOIX D'UNE LISTE LONGUE quand on l'ouvre, une fois : la route `liste` les rend ; le `<select>` les prend,
@@ -854,7 +854,7 @@ async function prendreLesFichiers(g, entete, apres, bouton, fichiers) {
   try { pieces = await lireLesFichiers(choisis); } catch (e) { dire(String(e), "erreur"); return; }
   // La zone dit que les fichiers se lisent, le temps de la réponse.
   const rallumer = occupe(bouton || (entete.quitter && entete.quitter.querySelector(".depot")), g.bouton);
-  await faireLeGeste({ ...g, lacher: null, cases: [], phrases: [], charge: { ...g.charge, [g.cases[0]]: pieces } }, entete, apres, null);
+  await faireLeGeste({ ...g, lacher: null, cases: [], phrases: [], charge: { ...g.charge, [g.cases[0].cle]: pieces } }, entete, apres, null);
   rallumer();
 }
 
@@ -1759,39 +1759,19 @@ function marquerLaCaseRefusee(bloc, e) {
 
 /* ------------------------------------------------ les champs d'une fiche de route */
 
-/** Les cases de `champs` (des champs d'une fiche) : chacune sa case (`caseDeRoute`), ce que `valeurs` en dit d'abord, ses
- *  `choix` (ceux que le geste rend, sinon ceux de la fiche), ses parties quand le geste les rend (`o.parties`, sous la clé
- *  de la case), et pour une case vide l'exemple que la fiche de la route
- *  donne de ce champ (`o.exemple`, l'exemple de la fiche : une valeur simple), ou ce que le moteur prend pour elle
- *  (`o.preremplis`, sous la clé de la case, montré sans être écrit). `o.modifie` : la boîte modifie une chose
- *  qui existe (`modifiable`). */
-function casesDesChamps(champs, valeurs, choix, o = {}) {
-  const exemple = (nom) => {
-    const x = o.exemple ? o.exemple[nom] : undefined;
-    return typeof x === "string" || typeof x === "number" ? String(x) : undefined;
-  };
-  const une = (c) => {
-    const d = { cle: c.nom, libelle: c.libelle, forme: c.forme, valeur: valeurs[c.nom], choix: choix[c.nom] || c.choix,
-      exemple: exemple(c.nom), admis: c.admis, obligatoire: c.obligatoire, parties: o.parties ? o.parties[c.nom] : undefined,
-      info: o.dits ? o.dits[c.nom] : undefined, prerempli: o.preremplis ? o.preremplis[c.nom] : undefined };
-    return caseDeRoute(o.modifie ? modifiable(d) : d);
-  };
-  return grilleDesCases(champs.map(une).join(""), "", false);
-}
-
-/** Ce que les cases de `champs` disent, dans `bloc` : un champ vide ne part pas. */
-function lireLesChamps(bloc, champs) {
+/** Ce que les cases `cases` disent, dans `bloc`, sous leur clé : une case vide ne part pas. */
+function lireLesDites(bloc, cases) {
   const lu = lireLesCases(bloc);
-  return Object.fromEntries(champs.filter((c) => lu[c.nom] != null && !(Array.isArray(lu[c.nom]) && !lu[c.nom].length))
-    .map((c) => [c.nom, lu[c.nom]]));
+  return Object.fromEntries(cases.filter((c) => lu[c.cle] != null && !(Array.isArray(lu[c.cle]) && !lu[c.cle].length))
+    .map((c) => [c.cle, lu[c.cle]]));
 }
 
-/** LES CASES QUE LA ROUTE EXIGE ET QUE `charge` NE DIT PAS (`obligatoire` de chaque champ de sa fiche) : chacune marquée
- *  dans `bloc`, son tiroir « Avancé » ouvert ; les autres, démarquées. Vrai s'il en manque : la charge ne part pas. */
-function marquerLesManquantes(bloc, champs, charge) {
-  const manque = (c) => c.obligatoire && charge[c.nom] == null;
-  fautesDesCases(bloc, champs.map((c) => ({ cle: c.nom, anomalie: manque(c) ? { gravite: "erreur", message: motDe("a_remplir") } : null })));
-  return champs.some(manque);
+/** LES CASES QUE LA ROUTE EXIGE ET QUE `charge` NE DIT PAS (`obligatoire` de chaque case) : chacune marquée dans
+ *  `bloc`, son tiroir « Avancé » ouvert ; les autres, démarquées. Vrai s'il en manque : la charge ne part pas. */
+function marquerLesManquantes(bloc, cases, charge) {
+  const manque = (c) => c.obligatoire && charge[c.cle] == null;
+  fautesDesCases(bloc, cases.map((c) => ({ cle: c.cle, anomalie: manque(c) ? { gravite: "erreur", message: motDe("a_remplir") } : null })));
+  return cases.some(manque);
 }
 
 /** LES FICHES DES ROUTES `noms`, lues de la route `routes` pour celles dont la page n'a que le plan (`plan-des-routes`) :
@@ -1851,7 +1831,7 @@ function casesDesGestes(gestes) {
   return gestes.map((g, k) => (!g.en_case ? "" : caseDuGeste(g, k))).join("");
 }
 // La couleur qu.on choisit (`couleur`) : son libellé, un lien, ouvre le choix de la couleur ; sa case montre celle d.avant.
-const caseDuGeste = (g, k) => (g.en_case === "couleur" ? `<label class="lien geste-couleur">${echapper(g.libelle)}<input type="color" data-geste-couleur="${k}" ${g.valeurs[g.cases[0]] ? ` value="${echapper(g.valeurs[g.cases[0]])}"` : ""}></label>`
+const caseDuGeste = (g, k) => (g.en_case === "couleur" ? `<label class="lien geste-couleur">${echapper(g.libelle)}<input type="color" data-geste-couleur="${k}" ${g.cases[0].valeur ? ` value="${echapper(g.cases[0].valeur)}"` : ""}></label>`
   : g.en_case === "liste" ? `<div class="geste-en-liste" data-geste-liste="${k}">${casesDuGeste(g)}</div>`
   : g.en_case === "recherche" ? `<div class="geste-en-liste" data-geste-recherche="${k}">${casesDuGeste(g)}</div>`
   : coche(`<input type="checkbox" data-geste="${k}"${g.en_case.coche ? " checked" : ""}>`, echapper(g.libelle), { classe: "espace-haut" }));
@@ -1895,49 +1875,40 @@ function boutonsRanges(gestes, dansLAvance = false) {
   return `${boutonsDesGestes(gestes, (x) => !gesteAvance(x))}${gestesSousLAvance(gestes, gesteAvance)}`;
 }
 
-/** Les champs de la fiche de la route du geste que sa boîte fait saisir (`cases`), dans l'ordre de la fiche. */
-function champsDuGeste(g) {
-  return CATALOGUE[g.route].charge.filter((c) => g.cases.includes(c.nom));
-}
-
-/** Les choix des cases du geste qui se choisissent (`choix`, sous la clé de chaque case), en paires `[clé, choix]` ;
- *  ceux d'une liste longue, une fois lue (`LISTES_LUES`). */
-const choixDuGeste = (g) => Object.entries(g.choix || {})
-  .map(([cle, l]) => [cle, estUneListeLongue(l) ? LISTES_LUES.get(JSON.stringify(l.liste)) : l])
-  .filter(([, l]) => Array.isArray(l));
+/** Les choix d'une case du geste, ceux d'une liste longue une fois lue (`LISTES_LUES`) ; aucun, une liste vide. */
+const choixDeLaCase = (c) => (estUneListeLongue(c.choix) ? LISTES_LUES.get(JSON.stringify(c.choix.liste)) : c.choix) || [];
 
 /** Les clés des cases du geste dont un choix ouvre d'autres cases (`ouvre` d'un choix) ; une liste longue peut en
  *  ouvrir, ce que ses choix disent quand on la lit. */
-const clesQuiOuvrent = (g) => Object.entries(g.choix || {}).filter(([, l]) => estUneListeLongue(l)).map(([cle]) => cle)
-  .concat(choixDuGeste(g).filter(([cle, l]) => !estUneListeLongue(g.choix[cle]) && l.some((c) => c.ouvre)).map(([cle]) => cle));
+const clesQuiOuvrent = (g) => g.cases.filter((c) => estUneListeLongue(c.choix) || choixDeLaCase(c).some((x) => x.ouvre)).map((c) => c.cle);
 
-/** LES CHAMPS DU GESTE QUI SONT OUVERTS quand ses cases disent `valeurs`, avec la règle des parties (`partiesDe`) : une
- *  case qu'aucun choix n'ouvre est toujours là ; une case que des choix ouvrent (`ouvre`) n'est là que quand chaque case
- *  dont des choix l'ouvrent a choisi l'un d'eux. */
-function champsOuverts(g, valeurs) {
-  const tous = choixDuGeste(g);
-  const choisis = tous.map(([cle, l]) => l.find((c) => c.code !== "" && valeurs[cle] != null && c.code === String(valeurs[cle])))
-    .filter(Boolean);
-  return champsDuGeste(g).filter((c) => tous.every(([, l]) => {
-    const ouvrent = l.filter((x) => (x.ouvre || []).includes(c.nom));
+/** LES CASES DU GESTE QUI SONT OUVERTES, telles qu'elles sont remplies, avec la règle des parties (`partiesDe`) : une case
+ *  qu'aucun choix n'ouvre est toujours là ; une case que des choix ouvrent (`ouvre`) n'est là que quand chaque case dont
+ *  des choix l'ouvrent a choisi l'un d'eux. */
+function casesOuvertes(g) {
+  const choisis = g.cases.map((c) => choixDeLaCase(c).find((x) => x.code !== "" && c.valeur != null && x.code === String(c.valeur))).filter(Boolean);
+  return g.cases.filter((c) => g.cases.every((d) => {
+    const ouvrent = choixDeLaCase(d).filter((x) => (x.ouvre || []).includes(c.cle));
     return !ouvrent.length || choisis.some((x) => ouvrent.includes(x));
   }));
 }
+
+/** Le même geste, ses cases remplies de ce que `dites` en dit (sous leur clé) ; une case qu'il ne dit pas garde la sienne. */
+const rempli = (g, dites) => ({ ...g, cases: g.cases.map((c) => (c.cle in dites ? { ...c, valeur: dites[c.cle] } : c)) });
 
 /** Les gestes dont un choix ouvre des cases, sous le numéro de leur bloc (`data-ouvre-geste`), pour le redessiner. */
 const GESTES_QUI_OUVRENT = new Map();
 let NUMERO_DES_GESTES = 0;
 
-/** Les cases ouvertes du geste `g` quand elles disent `valeurs` (`champsOuverts`). */
-const casesOuvertes = (g, valeurs, o) =>
-  casesDesChamps(champsOuverts(g, valeurs), valeurs, g.choix, { ...o, exemple: CATALOGUE[g.route].exemple, parties: g.parties, dits: g.dits, preremplis: g.preremplis });
+/** Le dessin des cases ouvertes du geste `g` (`casesOuvertes`), chacune entière telle que la route la rend (`caseDeRoute`) ;
+ *  `o.modifie` : la boîte modifie une chose qui existe (`modifiable`). */
+const dessinDesCases = (g, o) => grilleDesCases(casesOuvertes(g).map((c) => caseDeRoute(o.modifie ? modifiable(c) : c)).join(""), "", false);
 
-/** Ce que la boîte d'un geste dit (`phrases`), puis ses cases ouvertes (`champsOuverts`) ; `o.modifie` : voir
- *  `casesDesChamps`. Quand un choix du geste ouvre des cases, elles sont dans un bloc qui se redessine quand ce choix
+/** Ce que la boîte d'un geste dit (`phrases`), puis ses cases ouvertes (`dessinDesCases`). Quand un choix du geste ouvre des cases, elles sont dans un bloc qui se redessine quand ce choix
  *  change (`data-ouvre-geste`). */
 function casesDuGeste(g, o = {}) {
   const phrases = g.phrases.map((p) => `<p class="note">${enPhrase(p)}</p>`).join("");
-  const cases = casesOuvertes(g, g.valeurs, o);
+  const cases = dessinDesCases(g, o);
   if (!clesQuiOuvrent(g).length) return `${phrases}
     ${cases}`;
   // Les blocs d'une boîte fermée ne sont plus dans la page : leur geste s'oublie.
@@ -1958,7 +1929,7 @@ document.addEventListener("change", (ev) => {
   if (!c || !clesQuiOuvrent(geste.g).includes(c.dataset.cle)) return;
   geste.tape = { ...geste.tape, ...lireLesCases(bloc) };
   const fichiers = [...bloc.querySelectorAll(".case[data-cle]")].filter((x) => x.querySelector(':scope > input[type="file"][data-case]'));
-  bloc.innerHTML = casesOuvertes(geste.g, { ...geste.g.valeurs, ...geste.tape }, geste.o);
+  bloc.innerHTML = dessinDesCases(rempli(geste.g, geste.tape), geste.o);
   fichiers.forEach((x) => {
     const neuve = bloc.querySelector(`.case[data-cle="${CSS.escape(x.dataset.cle)}"]`);
     if (neuve) neuve.replaceWith(x);
@@ -1998,7 +1969,7 @@ function montrerLApercu(bloc, g, cible) {
 
 /** Ce que les cases du geste disent, dans `bloc`, ajouté à sa charge ; `null` si aucune ne dit rien. */
 function chargeDuGeste(bloc, g) {
-  const lu = lireLesChamps(bloc, champsDuGeste(g));
+  const lu = lireLesDites(bloc, g.cases);
   return Object.keys(lu).length ? { ...g.charge, ...lu } : null;
 }
 
@@ -2008,7 +1979,7 @@ function chargeDuGeste(bloc, g) {
  *  part dans la charge, et la page ne le garde pas.
  *  `entete` : ce que la boîte dit de quoi il s'agit (`titre`, à la suite du libellé ; `dit`, dessous) ; `pardessus` :
  *  la boîte s'ouvre par-dessus celle qui est ouverte, qui revient quand elle se ferme ; `modifie` : la boîte modifie une
- *  chose qui existe (`casesDesChamps`) ; `quitter` : le bloc dont les écrans retenus se quittent avant le geste, qui
+ *  chose qui existe (`dessinDesCases`) ; `quitter` : le bloc dont les écrans retenus se quittent avant le geste, qui
  *  les redessinera (`quitterLEcran` : enregistrer, jeter ou rester). `apres` : après la réponse. */
 function brancherLesGestes(cible, gestes, entete, apres) {
   cible.querySelectorAll("[data-geste]").forEach((b) => {
@@ -2027,14 +1998,14 @@ function brancherLesGestes(cible, gestes, entete, apres) {
     const avant = lireLesCases(d);
     d.addEventListener("change", async () => {
       const charge = chargeDuGeste(d, g) || g.charge;
-      if (entete.quitter && !(await quitterLEcran(entete.quitter))) { d.innerHTML = casesDuGeste({ ...g, valeurs: { ...g.valeurs, ...avant } }); return; }
+      if (entete.quitter && !(await quitterLEcran(entete.quitter))) { d.innerHTML = casesDuGeste(rempli(g, avant)); return; }
       await faireLeGeste({ ...g, cases: [], phrases: [], charge }, entete, apres, null);
     });
   });
   // LA COULEUR QU'ON CHOISIT (`couleur`) : choisie, elle part dans la charge, sans boîte.
   cible.querySelectorAll("[data-geste-couleur]").forEach((c) => {
     const g = gestes[+c.dataset.gesteCouleur];
-    c.addEventListener("change", () => faireLeGeste({ ...g, cases: [], phrases: [], charge: { ...g.charge, [g.cases[0]]: c.value } }, entete, apres, null));
+    c.addEventListener("change", () => faireLeGeste({ ...g, cases: [], phrases: [], charge: { ...g.charge, [g.cases[0].cle]: c.value } }, entete, apres, null));
   });
   // LA CASE OÙ L'ON CHERCHE (`recherche`) : ce qu'on tape part à sa route un instant après la dernière frappe, sans
   // phrase ; sa réponse est l'écran, qui se pose, et la case garde ce qu'on y a tapé entre-temps, le curseur où il était.
@@ -2164,15 +2135,15 @@ async function faireLeGeste(g, entete, apres, bouton) {
   // UN DOSSIER À CHOISIR (une case de forme `dossier`, et la question que la route rend, `g.dossier`) : quand la fenêtre a
   // le sélecteur de dossier du système (`choisir_dossier`), il s'ouvre d'abord ; annulé, rien ne s'ouvre ; choisi, la
   // boîte le confirme par la question de la route, et la case part remplie. Sans sélecteur, la case se tape.
-  const caseDossier = g.dossier && champsDuGeste(g).find((c) => c.forme === "dossier");
+  const caseDossier = g.dossier && g.cases.find((c) => c.forme === "dossier");
   const selecteur = window.pywebview && window.pywebview.api && window.pywebview.api.choisir_dossier;
   let question = "";
   if (caseDossier && selecteur) {
-    const choisi = await selecteur((g.valeurs && g.valeurs[caseDossier.nom]) || "");
+    const choisi = await selecteur(caseDossier.valeur || "");
     if (!choisi.ok) { dire(choisi.refus, "erreur"); return; }
     if (!choisi.chemin) return;
     question = g.dossier.replace("{}", choisi.chemin);
-    g = { ...g, cases: g.cases.filter((k) => k !== caseDossier.nom), charge: { ...g.charge, [caseDossier.nom]: choisi.chemin } };
+    g = { ...g, cases: g.cases.filter((c) => c !== caseDossier), charge: { ...g.charge, [caseDossier.cle]: choisi.chemin } };
   }
   // Le bouton de la boîte qui fait partir le geste : celui que la route dit (`bouton`), sinon son libellé.
   const libelleOk = (g.bouton || g.libelle).replace(/…$/, "");
@@ -2258,7 +2229,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
   const enregistrer = async () => {
     const charge = chargeDuGeste(bloc, g) || g.charge;
     // Seules les cases ouvertes se marquent : une case qu'un autre choix ouvrirait ne manque pas.
-    if (marquerLesManquantes(bloc, champsOuverts(g, { ...g.valeurs, ...lireLesCases(bloc) }), charge)) return false;
+    if (marquerLesManquantes(bloc, casesOuvertes(rempli(g, lireLesCases(bloc))), charge)) return false;
     return partir(charge, true);
   };
   document.getElementById("geste-ok").onclick = enregistrer;
@@ -3029,14 +3000,13 @@ async function relireEnGardantLesCoches(cible, rangs, relire, sauf) {
   return neuf;
 }
 
-/** UN GESTE SUR CE QUI EST COCHÉ (des rangs, ou leurs papiers : les contrats à faire signer) : chaque case du geste reçoit la
- *  part de chaque case cochée, et il part sans boîte (`faireLeGeste`), ou avec celle de ce qui se saisit quand même
- *  (`a_saisir` : le motif d'un dépôt sans test). */
+/** UN GESTE SUR CE QUI EST COCHÉ (des rangs, ou leurs papiers : les contrats à faire signer) : chaque champ que les coches donnent (`coches`)
+ *  reçoit la part de chaque case cochée, et il part sans boîte (`faireLeGeste`), ou avec la sienne quand il a des cases (le
+ *  motif d'un dépôt sans test). */
 async function partirSurLesCoches(cible, rangs, g, b, ensuite) {
   const parts = casesDesRangs(cible, rangs).filter((x) => x.c.checked).map((x) => x.coche.part);
-  const charge = { ...g.charge, ...Object.fromEntries(g.cases.map((k) => [k, parts.flatMap((p) => p[k] || [])])) };
-  const cases = g.a_saisir || [];
-  await faireLeGeste({ ...g, cases, phrases: cases.length ? g.phrases : [], charge }, { quitter: cible }, ensuite, b);
+  const charge = { ...g.charge, ...Object.fromEntries(Object.keys(g.coches || {}).map((k) => [k, parts.flatMap((p) => p[k] || [])])) };
+  await faireLeGeste({ ...g, phrases: g.cases.length ? g.phrases : [], charge }, { quitter: cible }, ensuite, b);
 }
 
 /** LA CASE DES ARCHIVES : un clic l'ouvre ou la ferme ; une carte qu'on y glisse s'archive, par le geste de son icône. La
@@ -3193,9 +3163,9 @@ function poserLEcranRendu(cible, r, relire) {
   const gestes = r.gestes || [];
   // DES GESTES QUI PRENNENT LES CASES DE L'ÉCRAN (il n'a pas d'« Enregistrer » : l'avenant et sa date d'effet, l'état
   // qu'on exporte) : leurs boutons viennent sous elles, et chacun part avec ce qu'elles disent sous les clés qu'il
-  // déclare, sans autre boîte ; ses listes (choisir l'état) restent au-dessus d'elles. Ce qu'un geste rend pour se poser
+  // prend (`de_l_ecran`), sans autre boîte ; ses listes (choisir l'état) restent au-dessus d'elles. Ce qu'un geste rend pour se poser
   // sous eux (`apres` : `poser_dessous`) va dessous (`data-sous-les-gestes`).
-  const prennent = !!r.cases && !g && gestes.some((x) => x.cases.length);
+  const prennent = !!r.cases && !g && gestes.some((x) => x.de_l_ecran);
   // Ce que l'écran ouvre à côté de lui (`ouvrir` : une fiche neuve), chacun son bouton, avec ses gestes.
   const ouvrir = r.ouvrir || [];
   const sansListe = (x) => !prennent || !x.en_case;
@@ -3277,7 +3247,7 @@ function poserLEcranRendu(cible, r, relire) {
       const x = gestes[+b.dataset.geste];
       b.onclick = () => {
         const lu = lireLesCases(bloc);
-        const charge = { ...x.charge, ...Object.fromEntries(champsDuGeste(x).map((c) => [c.nom, lu[c.nom] ?? null])) };
+        const charge = { ...x.charge, ...Object.fromEntries((x.de_l_ecran || []).map((k) => [k, lu[k] ?? null])) };
         return faireLeGeste({ ...x, charge, cases: [], phrases: [] }, { refus: refusSousLesGestes }, ensuite, b);
       };
     });
@@ -3344,7 +3314,7 @@ function poserLEcranRendu(cible, r, relire) {
     });
     // Un fichier déposé sur le rang ouvre le geste du rang qui prend un fichier (quand il n'y en a qu'un), le fichier
     // déjà choisi dans sa case.
-    const prenants = x.gestes.filter((g) => champsDuGeste(g).some((c) => c.forme === "fichier"));
+    const prenants = x.gestes.filter((g) => g.cases.some((c) => c.forme === "fichier"));
     if (prenants.length === 1) {
       recevoirLeFichier(b, () => (b.isConnected ? (fichiers) => {
         faireLeGeste(prenants[0], { titre: x.titre }, () => relire());

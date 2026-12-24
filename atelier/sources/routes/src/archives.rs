@@ -17,7 +17,7 @@ use compagnie::INTERFACE;
 use crate::SansCharge;
 use socle::mois::{Annee, Mois};
 use crate::catalogue::{Acte, Affiche, Forme, Fiche, Refus, FORME, MANQUE, OPERATION};
-use crate::declaration::{charge, cle, dit, Legende, ParSaForme, ValeurDeLaCharge};
+use crate::declaration::{case, charge, cle, dit, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::imprevus::GesteDeRoute;
 use crate::catalogue::Route;
 use crate::documents::{client_courriel, expediteur_de, refus, Ouvrir};
@@ -222,7 +222,7 @@ fn annees_de(dispo: &[Mois]) -> Vec<Annee> {
 /// Un geste sur le dossier d'un salarie : l'apercu, l'ecrire (`dossier-salarie`), l'envoyer (`dossier-envoyer`, une
 /// boite posee : il exige le mot de passe du logiciel). Leurs cases se saisissent ensemble, une fois chacune ; chaque
 /// geste n'en prend que les siennes.
-pub(crate) type GesteDuDossier = GesteDeRoute<CeQueLeGesteFixe, SansCharge, SansCharge>;
+pub(crate) type GesteDuDossier = GesteDeRoute<CeQueLeGesteFixe>;
 
 /// Ce que la charge d'un geste du dossier porte avant ses cases : l'apercu, pour le geste qui ne fait que regarder.
 #[derive(Debug, Clone, Serialize)]
@@ -286,7 +286,7 @@ struct FormesDuDossier {
 
 /// L'ECRAN DU DOSSIER D'UN SALARIE : ses cases, puis ses gestes (`GesteDuDossier`), qui partent avec elles ; apres l'un d'eux, ce qu'il a fait au-dessus d'elles
 /// (`dossier_salarie::DossierRendu`).
-pub(crate) type EcranDuDossier = EcranRendu<CeQueLeGesteFixe, &'static str, SansCharge, SansCharge>;
+pub(crate) type EcranDuDossier = EcranRendu<CeQueLeGesteFixe, &'static str>;
 
 const APERCU_DU_DOSSIER: Affiche = Affiche::new("Aperçu");
 const ECRIRE_LE_DOSSIER: Affiche = Affiche::new("Écrire le dossier");
@@ -309,14 +309,12 @@ fn salaries_offerts(ctx: &Contexte) -> Vec<crate::ouverture::Choix> {
 /// periode et les sortes de pieces, sur l'ecran, montrant `valeurs` et offrant les salaries et les periodes ; puis
 /// l'apercu et l'ecrire, et, une boite posee, l'envoyer, qui partent avec elles.
 fn questions_du_dossier(ctx: &Contexte, mois: &[Mois], valeurs: ValeursDuDossier) -> R<QuestionsDuDossier> {
-    use socle::ecriture::ValeurDeCase;
     let salaries = salaries_offerts(ctx);
     let periodes = periodes_offertes(mois, documents::plan_comptable::PeriodeDExport::TOUTES)?;
-    let demande = &DemandeDeDossier::CHARGE;
     let cases = vec![
-        case_de_la_charge(demande, cle!(DemandeDeDossier, salaries), ValeurDeCase::de(&valeurs.salaries))?.offrant(salaries),
-        case_de_la_charge(demande, cle!(DemandeDeDossier, periode), ValeurDeCase::de(&valeurs.periode))?.offrant(periodes),
-        case_de_la_charge(demande, cle!(DemandeDeDossier, categories), ValeurDeCase::de(&valeurs.categories))?,
+        case!(DemandeDeDossier, salaries).valant(&valeurs.salaries).offrant(salaries),
+        case!(DemandeDeDossier, periode).valant(&valeurs.periode).offrant(periodes),
+        case!(DemandeDeDossier, categories).valant(&valeurs.categories),
     ];
     let ecrire = vec![
         cle!(DemandeDeDossier, salaries),
@@ -324,12 +322,12 @@ fn questions_du_dossier(ctx: &Contexte, mois: &[Mois], valeurs: ValeursDuDossier
         cle!(DemandeDeDossier, categories),
     ];
     let mut gestes = vec![
-        GesteDeRoute::avec_cases(Route::DossierSalarie, CeQueLeGesteFixe { apercu: Some(true) }, APERCU_DU_DOSSIER, ecrire.clone(), SansCharge {}, SansCharge {}).secondaire(),
-        GesteDeRoute::avec_cases(Route::DossierSalarie, CeQueLeGesteFixe { apercu: None }, ECRIRE_LE_DOSSIER, ecrire, SansCharge {}, SansCharge {}).principal(),
+        GesteDeRoute::de(Route::DossierSalarie, CeQueLeGesteFixe { apercu: Some(true) }, APERCU_DU_DOSSIER).prenant_de_l_ecran(ecrire.clone()).secondaire(),
+        GesteDeRoute::de(Route::DossierSalarie, CeQueLeGesteFixe { apercu: None }, ECRIRE_LE_DOSSIER).prenant_de_l_ecran(ecrire).principal(),
     ];
     if crate::ouverture::boite_liee(ctx)? {
         let envoyer = vec![cle!(ChargeDossierEnvoyer, salaries), cle!(ChargeDossierEnvoyer, periode), cle!(ChargeDossierEnvoyer, categories)];
-        let geste = GesteDeRoute::avec_cases(Route::DossierEnvoyer, CeQueLeGesteFixe { apercu: None }, ENVOYER_LE_DOSSIER, envoyer, SansCharge {}, SansCharge {})
+        let geste = GesteDeRoute::de(Route::DossierEnvoyer, CeQueLeGesteFixe { apercu: None }, ENVOYER_LE_DOSSIER).prenant_de_l_ecran(envoyer)
             .secondaire()
             .exigeant(crate::coffre::demande_d_un_acte(&ctx.racine, GESTE_DOSSIER)?)
             .montrant_les_courriels(crate::imprevus::CircuitDesCourriels::Documents);
@@ -464,27 +462,9 @@ impl ChargeDesEtats {
     }
 }
 
-/// CE QUE LES CASES D'UN ETAT MONTRENT, sous la cle de chacune dans la charge de `exports-periodes` : ce que ses gestes
-/// (`exporter`, `exporter-apercu`) enverront.
-#[derive(Debug, Clone, Default, Serialize)]
-struct CasesDUnEtat {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    periode: Option<socle::mois::PeriodeDemandee>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    regroupement: Option<RegroupementDEtat>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    logiciel: Option<LogicielComptable>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    analytique: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    format: Option<FormatDExport>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    coordonnees: Option<bool>,
-}
-
-/// L'ecran des etats : ses gestes ont la charge `GesteDesEtats`, leurs cases montrent `ValeursDesEtats` ; ses cases sont
+/// L'ecran des etats : ses gestes ont la charge `GesteDesEtats` ; ses cases sont
 /// celles de la charge de `exports-periodes`, sous leur cle.
-type EcranDesEtats = EcranRendu<GesteDesEtats, &'static str, ValeursDesEtats, SansCharge>;
+type EcranDesEtats = EcranRendu<GesteDesEtats, &'static str>;
 
 /// La charge d'un geste ou d'un rang de l'ecran des etats : ouvrir un autre etat du besoin (`exports-periodes`), exporter
 /// l'etat ouvert ou le regarder (`exporter`, `exporter-apercu`), noter une annee de la CASC-SVP regularisee
@@ -503,22 +483,6 @@ enum GesteDesEtats {
 #[derive(Debug, Clone, Serialize)]
 struct ExportFixe {
     etat: EtatDExport,
-}
-
-/// Ce que les cases d'un geste de l'ecran des etats montrent d'abord : les cases de l'etat (ce que l'export enverra), ou
-/// le montant d'une annee de la CASC-SVP.
-#[derive(Debug, Clone, Serialize)]
-#[serde(untagged)]
-enum ValeursDesEtats {
-    Cases(CasesDUnEtat),
-    Casc(ValeursDeLaCasc),
-    Rien(SansCharge),
-}
-
-impl Default for ValeursDesEtats {
-    fn default() -> ValeursDesEtats {
-        ValeursDesEtats::Rien(SansCharge {})
-    }
 }
 
 /// Un etat que la compagnie peut exporter, tel que les tables le livrent, et ce que ses cases offrent et montrent
@@ -727,19 +691,15 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
     let livres = &tables().logiciels;
     let mut cases = Vec::new();
     let mut cles: Vec<&'static str> = Vec::new();
-    // Ce que chaque case montre, sous sa cle : les valeurs des gestes qui partent avec elles.
-    let mut montre = CasesDUnEtat::default();
     if demande("periode") {
         let cle = cle!(ChargeDesEtats, periode);
         let periode = if c.rien_de_ses_cases() { Some(e.periode_proposee) } else { offerte(cle, c.periode, &e.periodes_offertes)? };
         cases.push(case_de_l_etat(cle, ValeurDeCase::de(&periode))?.offrant(e.periodes_offertes.clone()));
         cles.push(cle);
-        montre.periode = periode;
     }
     if demande("regroupement") {
         let cle = cle!(ChargeDesEtats, regroupement);
         let regroupement = if c.rien_de_ses_cases() { e.livre.regroupements.first().copied() } else { offerte(cle, c.regroupement, &e.regroupements_offerts)? };
-        montre.regroupement = regroupement;
         let case = case_de_l_etat(cle, ValeurDeCase::de(&regroupement))?.offrant(e.regroupements_offerts.clone());
         cases.push(match e.regroupement_dit {
             Some(d) => case.informant(d.to_string()),
@@ -767,7 +727,6 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
         };
         cases.push(case_de_l_etat(cle, ValeurDeCase::de(&dit))?.offrant(offerts).disant(trop));
         cles.push(cle);
-        montre.logiciel = dit;
     }
     // LE FORMAT : celui du logiciel choisi ; sans logiciel, celui que la charge dit (l'etat qui vient d'etre choisi : celui qu'il propose).
     let format_dit = if c.rien_de_ses_cases() { e.format_propose } else { offerte(cle!(ChargeDesEtats, format), c.format, &e.formats_offerts)? };
@@ -783,14 +742,12 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
             let analytique = if c.rien_de_ses_cases() { retenu.analytique } else { c.analytique == Some(true) };
             cases.push(case_de_l_etat(cle, ValeurDeCase::de(&analytique))?.informant(ANALYTIQUE_DITE.to_string()));
             cles.push(cle);
-            montre.analytique = Some(analytique);
         }
     }
     if demande("format") && logiciel.is_none() {
         let cle = cle!(ChargeDesEtats, format);
         cases.push(case_de_l_etat(cle, ValeurDeCase::de(&format_dit))?.offrant(e.formats_offerts.clone()));
         cles.push(cle);
-        montre.format = format_dit;
     }
     if demande("coordonnees") {
         // Une coche que la charge ne dit pas n'est pas cochee.
@@ -798,7 +755,6 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
         let coordonnees = c.coordonnees == Some(true);
         cases.push(case_de_l_etat(cle, ValeurDeCase::de(&coordonnees))?.informant(COORDONNEES.to_string()));
         cles.push(cle);
-        montre.coordonnees = Some(coordonnees);
     }
     // LES LIBELLES TROP LONGS POUR LE FORMAT DES ECRITURES COMPTABLES, quand il y en a : un rang qui se deplie sur eux. Ce
     // qui empeche de les compter (une paie d'un mois qui ne se calcule pas) se dit a leur place : l'export le dira aussi.
@@ -815,8 +771,8 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
             }
         }
     }
-    // Chaque geste porte ce que ses cases montrent (`valeurs`) : joue avec elles, il fait ce que la personne voit.
-    let geste = |route: Route, libelle: Affiche| GesteDeRoute::avec_cases(route, GesteDesEtats::Export(ExportFixe { etat: e.livre.etat }), libelle, cles.clone(), ValeursDesEtats::Cases(montre.clone()), SansCharge {});
+    // Chaque geste part avec les cases de l'ecran : ce qu'elles montrent est ce qu'il fait.
+    let geste = |route: Route, libelle: Affiche| GesteDeRoute::de(route, GesteDesEtats::Export(ExportFixe { etat: e.livre.etat }), libelle).prenant_de_l_ecran(cles.clone());
     if e.livre.apercu {
         ecran.gestes.push(geste(Route::ExporterApercu, APERCU_DE_L_ETAT).secondaire());
     }
@@ -901,9 +857,9 @@ const PREPARER_LES_VIREMENTS: Affiche = Affiche::new("Préparer les virements");
 /// virements de salaires du mois (`documents::etats_paie::etat_des_virements` : un virement par salarie et par date de
 /// paiement, son net, son motif, ses paies sous lui, le total), ecrit en PDF par `exporter`, et a cote le fichier pour la banque (`documents::virement_sepa`), dont il rend les chemins. Il part
 /// sans case.
-pub(crate) fn geste_des_virements(mois: Mois) -> GesteDeRoute<ChargeDesVirements, SansCharge, SansCharge> {
+pub(crate) fn geste_des_virements(mois: Mois) -> GesteDeRoute<ChargeDesVirements> {
     let charge = ChargeDesVirements { etat: EtatDExport::EtatDesVirements, periode: mois, format: FormatDExport::Pdf };
-    GesteDeRoute::avec_cases(Route::Exporter, charge, PREPARER_LES_VIREMENTS, Vec::new(), SansCharge {}, SansCharge {}).secondaire()
+    GesteDeRoute::de(Route::Exporter, charge, PREPARER_LES_VIREMENTS).secondaire()
 }
 
 /// Ce que l'etat `forme` demande et que la charge ne dit pas, ou dit hors de ce qu'il permet : sa case (`quoi`, la cle
@@ -983,13 +939,6 @@ fn ecran_du_livre(l: &documents::etats_paie::LivreDePaie) -> TableauRendu {
     TableauRendu::de(colonnes, rangees)
 }
 
-/// Ce que la boite qui note une annee regularisee montre d'abord : la cotisation de l'annee.
-#[derive(Debug, Clone, Serialize)]
-struct ValeursDeLaCasc {
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
-    montant: socle::grandeurs::Montant,
-}
-
 const NOTER_REGULARISEE: Affiche = Affiche::new("Noter comme régularisé");
 const ENVOYER_LES_COURRIELS: Affiche = Affiche::new("Envoyer les 2 courriels");
 const OUVRIR_LES_FICHIERS: &str = "Ouvrir les fichiers";
@@ -998,13 +947,13 @@ const OUVRIR_LES_FICHIERS: &str = "Ouvrir les fichiers";
 /// une annee par rang, chacune son geste qui la note regularisee (`casc-regularise`) ; les deux courriels, depuis la
 /// boite (`casc-envoyer`, qui exige le mot de passe du logiciel et fait saisir la date de chaque virement, la boite
 /// posee) ou a la main (les fichiers a ouvrir, quand ils sont ecrits) ; leur texte, replie ; le detail par mois.
-fn ecran_de_la_casc(ctx: &Contexte, r: &crate::importation::casc::Regularisation) -> R<(Vec<RangDeLEcran<GesteDesEtats, ValeursDesEtats, SansCharge>>, Vec<crate::ecran::Depliant>, TableauRendu)> {
+fn ecran_de_la_casc(ctx: &Contexte, r: &crate::importation::casc::Regularisation) -> R<(Vec<RangDeLEcran<GesteDesEtats>>, Vec<crate::ecran::Depliant>, TableauRendu)> {
     use crate::ecran::{Depliant, LigneDuDepliant};
     let mut rangs = vec![RangDeLEcran::dit(format!("Régularisation CASC-SVP — {} — {}", r.periode, socle::texte::euros(r.total)), r.avertissements.clone())];
     for a in &r.annees {
-        let noter = GesteDeRoute::avec_cases(Route::CascRegularise, crate::etapes::ChargeAnnee { annee: a.annee }, NOTER_REGULARISEE, vec![cle!(ChargeCascRegularise, vire_le), cle!(ChargeCascRegularise, montant)], ValeursDeLaCasc { montant: a.cotisation }, SansCharge {})
+        let noter = GesteDeRoute::de(Route::CascRegularise, crate::etapes::ChargeAnnee { annee: a.annee }, NOTER_REGULARISEE).saisissant(vec![case!(ChargeCascRegularise, vire_le), case!(ChargeCascRegularise, montant).valant(&socle::grandeurs::ecrit::texte::dit(a.cotisation))])
             .disant(vec![format!("CASC-SVP {} : {}, {}.", a.annee, socle::texte::euros(a.cotisation), a.libelle_dit)])
-            .parmi(GesteDesEtats::Annee, ValeursDesEtats::Casc, |_| SansCharge {});
+            .parmi(GesteDesEtats::Annee);
         rangs.push(RangDeLEcran { gestes: vec![noter], ..RangDeLEcran::dit(a.annee.to_string(), vec![format!("{}, {}", socle::texte::euros(a.cotisation), a.libelle_dit)]).dans(&r.virements_titre) });
     }
     rangs.push(RangDeLEcran::dit(String::new(), vec!["Vers Audiens Santé Prévoyance – Encaissement. L'IBAN se lit dans l'espace employeur Audiens ou sur la page employeurs du CASC-SVP.".to_string()]).dans(&r.virements_titre));
@@ -1013,12 +962,12 @@ fn ecran_de_la_casc(ctx: &Contexte, r: &crate::importation::casc::Regularisation
     // annee, sous son annee (`date_libelle`).
     let depuis_la_boite = match r.boite_liee {
         true => {
-            let envoi = GesteDeRoute::avec_cases(Route::CascEnvoyer, SansCharge {}, ENVOYER_LES_COURRIELS, vec![cle!(ChargeCasc, vire_le)], SansCharge {}, SansCharge {})
+            let dates = r.annees.iter().map(|a| crate::fiches::PartieDeLaFiche::ouverte(a.annee.to_string(), a.date_libelle.clone(), crate::catalogue::Forme::Date, None)).collect();
+            let envoi = GesteDeRoute::de(Route::CascEnvoyer, SansCharge {}, ENVOYER_LES_COURRIELS).saisissant(vec![case!(ChargeCasc, vire_le).en_parties(dates)])
                 .principal()
                 .exigeant(crate::coffre::demande_d_un_acte(&ctx.racine, GESTE_CASC)?)
-                .en_parties(cle!(ChargeCasc, vire_le), r.annees.iter().map(|a| crate::fiches::PartieDeLaFiche::ouverte(a.annee.to_string(), a.date_libelle.clone(), crate::catalogue::Forme::Date, None)).collect())
                 .montrant_les_courriels(crate::imprevus::CircuitDesCourriels::Courriel)
-                .parmi(GesteDesEtats::Rien, |_| ValeursDesEtats::default(), |_| SansCharge {});
+                .parmi(GesteDesEtats::Rien);
             let dit = "Audiens reçoit les masses et les dates des virements ; le CASC-SVP, la liste nominative. Une copie reste dans le dossier, et les années sont notées régularisées.";
             RangDeLEcran { gestes: vec![envoi], ..RangDeLEcran::dit("Depuis la boîte".to_string(), vec![dit.to_string()]) }
         }
@@ -1661,7 +1610,7 @@ struct Droits {
     mois: Mois,
     apres: ApresLeGeste,
     #[serde(flatten)]
-    ecran: EcranRendu<DroitsDuMois, droit::fiche::CaseDeFiche, ValeursDesDroits, ChoixDesDroits>,
+    ecran: EcranRendu<DroitsDuMois, droit::fiche::CaseDeFiche>,
 }
 
 /// Ce que la charge du choix d'un intermittent porte avant sa case : le mois du tableau (aucun : celui du jour).
@@ -1669,19 +1618,6 @@ struct Droits {
 struct DroitsDuMois {
     #[serde(skip_serializing_if = "Option::is_none")]
     mois: Option<Mois>,
-}
-
-/// Ce que la liste des intermittents montre : celui qu'on a choisi (aucun : rien).
-#[derive(Debug, Serialize)]
-struct ValeursDesDroits {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    salarie: Option<droit::contexte::IdSalarie>,
-}
-
-/// Ce que la liste des intermittents offre : ceux dont un engagement est connu, importe ou valide.
-#[derive(Debug, Serialize)]
-struct ChoixDesDroits {
-    salarie: Vec<crate::ouverture::Choix>,
 }
 
 /// LES HEURES ET CACHETS D'UN INTERMITTENT au regard des annexes 8 et 10 (`droit::cumul` : la fenetre, le plafond des
@@ -1714,7 +1650,7 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
     let mut ecran = EcranRendu::vide();
     // Choisir un intermittent relit l'ecran pour lui ; personne a choisir, pas de liste.
     if !offerts.is_empty() {
-        ecran.gestes.push(GesteDeRoute::avec_cases(Route::Droits, DroitsDuMois { mois: c.mois }, SALARIE_DES_DROITS, Vec::new(), ValeursDesDroits { salarie: c.salarie.clone() }, ChoixDesDroits { salarie: offerts }).en_liste("salarie"));
+        ecran.gestes.push(GesteDeRoute::de(Route::Droits, DroitsDuMois { mois: c.mois }, SALARIE_DES_DROITS).en_liste(case!(ChargeDroits, salarie).valant(&c.salarie).offrant(offerts)));
     }
     if let Some(cle) = &c.salarie {
         // Des droits comptes sans la date que la fiche porte seraient faux : elle se redit d'abord.

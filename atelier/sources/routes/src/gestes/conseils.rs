@@ -1244,7 +1244,7 @@ struct ConseilDuJour {
     conseil: Option<ConseilVu>,
     apres: crate::ecran::ApresLeGeste,
     #[serde(flatten)]
-    ecran: crate::ecran::EcranRendu<ChargeConseilDuJour, droit::fiche::CaseDeFiche, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>,
+    ecran: crate::ecran::EcranRendu<ChargeConseilDuJour, droit::fiche::CaseDeFiche>,
 }
 
 /// Le titre de l'encart d'un conseil.
@@ -1279,7 +1279,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             encarts.extend(conseil.as_ref().map(encart));
             let gestes = conseil
                 .is_some()
-                .then(|| crate::imprevus::GesteDeRoute::sans_cases(Route::ConseilDuJour, ChargeConseilDuJour { decalage: Some(DecalageDansUneSuite::suivant(decalage)) }, crate::catalogue::Affiche::new("Un autre")).secondaire())
+                .then(|| crate::imprevus::GesteDeRoute::de(Route::ConseilDuJour, ChargeConseilDuJour { decalage: Some(DecalageDansUneSuite::suivant(decalage)) }, crate::catalogue::Affiche::new("Un autre")).secondaire())
                 .into_iter()
                 .collect();
             let ecran = crate::ecran::EcranRendu { encarts, gestes, ..crate::ecran::EcranRendu::vide() };

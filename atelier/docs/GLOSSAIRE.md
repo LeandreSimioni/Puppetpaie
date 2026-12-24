@@ -544,7 +544,6 @@ lisent au-dessus du type, dans le code.
 | boîte qui saisit un imprévu, telle qu'une lecture la rend pour les faits déjà dits | `SaisieDUnImprevu` | `routes/src/imprevus.rs` |
 | contrat qu'un imprévu en saisie suspend, tel que sa boîte le traite | `ContratDeLaSaisie` | `routes/src/imprevus.rs` |
 | où renvoie un bouton d'une fiche rendue | `routes::fiches::RenvoiDeLaFiche` | `routes/src/fiches/rendue.rs` |
-| ce que les cases d'un geste de l'en-tête d'une fiche montrent d'abord | `routes::fiches::ValeursDeLaDemande` | `routes/src/fiches/rendue.rs` |
 | charge d'une route qui ne prend rien, ou d'un geste dont les cases font toute la charge | `routes::SansCharge` | `routes/src/lib.rs` |
 | ce que le moteur sait de plus sur les cases d'une fiche qu'on saisit | `routes::fiches::Completer` | `routes/src/fiches/rendue.rs` |
 | listes que la fiche d'un salarié offre, lues une fois par réponse | `routes::fiches::ListesDuSalarie` | `routes/src/fiches/rendue.rs` |

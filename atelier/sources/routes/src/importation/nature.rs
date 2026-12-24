@@ -537,31 +537,14 @@ pub(crate) struct NatureDuSalarie {
     salarie: IdSalarie,
 }
 
-/// Ce que la case de la nature montre d'abord : la seule nature proposee ; plusieurs, aucune.
-#[derive(Debug, Clone, Default, serde::Serialize)]
-pub(crate) struct ValeursDeLaNature {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    nature: Option<droit::natures::NatureDeContrat>,
-}
-
-/// Ce que les cases du geste offrent : les natures proposees, chacune son code, son libelle et les cases qu'elle ouvre ;
-/// et, quand une nature proposee demande le motif du CDD (`Demande::Motif`), les motifs de recours qu'elle admet
-/// (`Nature::motifs_recours` : ceux que la norme admet pour sa nature, S21.G00.40.021, `contrats-base.json`).
-#[derive(Debug, Clone, serde::Serialize)]
-pub(crate) struct ChoixDeLaNature {
-    nature: Vec<crate::ouverture::Choix>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    motif: Option<Vec<crate::ouverture::Choix>>,
-}
-
 /// LE GESTE QUI DIT LA NATURE D'UN SALARIE (`importation-nature`), comme tout geste : sa charge, ce qui designe le
 /// salarie ; sa boite, ses cases.
-pub(crate) type GesteDeLaNature = crate::imprevus::GesteDeRoute<NatureDuSalarie, ValeursDeLaNature, ChoixDeLaNature>;
+pub(crate) type GesteDeLaNature = crate::imprevus::GesteDeRoute<NatureDuSalarie>;
 
 const ENREGISTRER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Enregistrer");
 
-/// La case de la charge d'`importation-nature` ou se dit ce qu'une nature demande.
-fn case_de(champ: Demande) -> &'static str {
+/// La cle, dans la charge d'`importation-nature`, de la case ou se dit ce qu'une nature demande.
+fn cle_de(champ: Demande) -> &'static str {
     use crate::declaration::cle;
     match champ {
         Demande::Debut => cle!(ChargeNature, debut),
@@ -578,22 +561,8 @@ fn case_de(champ: Demande) -> &'static str {
 /// nature ouvre les cases de ce qu'elle demande (`ouvre` de son choix), et la boite ne montre que celles de la nature
 /// choisie. Au-dessus des cases, ou se lisent le numero (`numero_ou`) et la duree du travail.
 fn geste_de_la_nature(salarie: &IdSalarie, natures: &[(&droit::natures::Nature, Vec<Demande>)], numero_ou: String) -> R<GesteDeLaNature> {
-    use crate::declaration::cle;
+    use crate::declaration::case;
     let demandees = |champ: Demande| natures.iter().any(|(_, d)| d.contains(&champ));
-    let mut cases = vec![cle!(ChargeNature, nature)];
-    // Ce que demandent le numero et la duree du travail : dans le « i » de leur case.
-    let mut dits = Vec::new();
-    for champ in TOUTES {
-        if !demandees(champ) {
-            continue;
-        }
-        cases.push(case_de(champ));
-        match champ {
-            Demande::Numero => dits.push((case_de(champ), format!("{} {}", crate::ouverture::phrases::IMPORT_NUMERO, numero_ou))),
-            Demande::Quotite => dits.push((case_de(champ), crate::ouverture::phrases::IMPORT_QUOTITE.to_string())),
-            Demande::Debut | Demande::Fin | Demande::Salaire | Demande::Motif => {}
-        }
-    }
     // Les motifs que les natures qui le demandent admettent, chacun une fois, dans l'ordre de la norme.
     let mut motifs: Vec<&droit::natures::RecoursOffert> = natures
         .iter()
@@ -602,18 +571,23 @@ fn geste_de_la_nature(salarie: &IdSalarie, natures: &[(&droit::natures::Nature, 
         .collect();
     motifs.sort_by_key(|m| m.code);
     motifs.dedup_by_key(|m| m.code);
-    let valeurs = ValeursDeLaNature {
-        nature: match natures {
-            [(n, _)] => Some(n.cle),
-            _ => None,
-        },
+    // Une seule nature proposee est choisie d'avance.
+    let seule = match natures {
+        [(n, _)] => Some(n.cle),
+        _ => None,
     };
-    let choix = ChoixDeLaNature {
-        nature: natures.iter().map(|(x, d)| crate::ouverture::Choix::de(x.cle, &x.libelle).ouvrant(d.iter().copied().map(case_de).collect())).collect(),
-        motif: (!motifs.is_empty()).then(|| motifs.iter().map(|m| crate::ouverture::Choix::de(m.code, &m.libelle)).collect()),
-    };
-    let geste = GesteDeLaNature::avec_cases(crate::catalogue::Route::ImportationNature, NatureDuSalarie { salarie: salarie.clone() }, ENREGISTRER, cases, valeurs, choix);
-    Ok(dits.into_iter().fold(geste, |g, (cle, dit)| g.disant_de(cle, dit)))
+    let offertes = natures.iter().map(|(x, d)| crate::ouverture::Choix::de(x.cle, &x.libelle).ouvrant(d.iter().copied().map(cle_de).collect())).collect();
+    let mut cases = vec![case!(ChargeNature, nature).valant(&seule).offrant(offertes)];
+    // Ce que demandent le numero et la duree du travail : dans le « i » de leur case.
+    cases.extend(TOUTES.into_iter().filter(|c| demandees(*c)).map(|champ| match champ {
+        Demande::Debut => case!(ChargeNature, debut),
+        Demande::Fin => case!(ChargeNature, fin),
+        Demande::Numero => case!(ChargeNature, numero).informant(format!("{} {}", crate::ouverture::phrases::IMPORT_NUMERO, numero_ou)),
+        Demande::Salaire => case!(ChargeNature, salaire),
+        Demande::Quotite => case!(ChargeNature, quotite).informant(crate::ouverture::phrases::IMPORT_QUOTITE.to_string()),
+        Demande::Motif => case!(ChargeNature, motif).offrant(motifs.iter().map(|m| crate::ouverture::Choix::de(m.code, &m.libelle)).collect()),
+    }));
+    Ok(GesteDeLaNature::de(crate::catalogue::Route::ImportationNature, NatureDuSalarie { salarie: salarie.clone() }, ENREGISTRER).saisissant(cases))
 }
 
 

@@ -12,7 +12,7 @@ use crate::ecran::{ApresLeGeste, EcranRendu, EnregistrerLEcran, RangDeLEcran};
 use crate::fiches::CaseDeLaFiche;
 use crate::Encart;
 use crate::catalogue::Route;
-use crate::declaration::{charge, cle, dit, Legende};
+use crate::declaration::{case, charge, cle, dit, Legende};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::fiches::{creer_dossier, ecrire, refus};
 use crate::imprevus::GesteDeRoute;
@@ -273,10 +273,10 @@ pub(crate) fn metiers_d_une_fiche(emplois: &[MetierDuDeroulant]) -> Vec<MetierDu
 
 /// UN GESTE DE L'ECRAN DES METIERS (`imprevus::GesteDeRoute`) : creer un metier, en modifier un cree, montrer ou non les
 /// autres conventions.
-type GesteDuMetier = GesteDeRoute<ChargeDesMetiers, ValeursDuMetier, ChoixDuMetier>;
+type GesteDuMetier = GesteDeRoute<ChargeDesMetiers>;
 
 /// L'ECRAN DES METIERS (`ecran::EcranRendu`) : une coche par metier, sous le code du metier.
-type EcranDesMetiers = EcranRendu<ChargeDesMetiers, emplois::CodeEmploi, ValeursDuMetier, ChoixDuMetier>;
+type EcranDesMetiers = EcranRendu<ChargeDesMetiers, emplois::CodeEmploi>;
 
 /// LA CHARGE QUE L'ECRAN DES METIERS DONNE A SES ROUTES : le metier cree qu'un rang modifie (`code`), et s'il montre les
 /// autres conventions (`autres_conventions` : la lecture qui rend l'ecran, et l'enregistrement de ses coches, qui le
@@ -289,47 +289,13 @@ struct ChargeDesMetiers {
     autres_conventions: Option<bool>,
 }
 
-/// Ce que les cases du geste qui modifie un metier cree montrent d'abord : ce qu'il dit.
-#[derive(Debug, Clone, Default, Serialize)]
-struct ValeursDuMetier {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    libelle: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    cadre: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    feminin: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    emploi: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pcs_ese: Option<droit::fiche::CodePcsEse>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    code_declare: Option<emplois::CodeEmploi>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    statut_conventionnel: Option<droit::fiche::StatutConventionnel>,
-}
-
-/// Ce qu'offrent les cases d'un geste qui se choisissent dans les donnees : le metier a copier, une liste longue
-/// (`liste::ListeLongue::MetiersACopier`, ses choix sous leur famille, `metiers_a_copier`) ; cadre
-/// ou non ; le classement d'un metier cree (`classements_offerts`). A la creation, la categorie (`statut_conventionnel`)
-/// ne s'ouvre que pour la copie non cadre d'un metier que la convention range cadre : le metier copie l'ouvre, et « Non
-/// cadre » l'ouvre (`Choix::ouvrant`, une case ouverte par les choix de deux cases l'est quand chacune a choisi l'un des
-/// siens).
-#[derive(Debug, Clone, Default, Serialize)]
-struct ChoixDuMetier {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    copie_de: Option<crate::liste::CaseALaListe>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    cadre: Option<Vec<crate::ouverture::Choix>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    statut_conventionnel: Option<Vec<crate::ouverture::Choix>>,
-}
-
 /// Ce que le metier copie dit de lui, quand sa copie non cadre demande sa categorie (`MetierCree::copie_non_cadre_a_classer`).
 const CATEGORIE_A_CHOISIR: &str = "La convention range ce métier cadre : sa copie non cadre demande sa catégorie, que la DSN déclare.";
 
 /// LE GESTE QUI CREE UN METIER : le metier a copier, dans sa liste longue (`metiers_a_copier`), son nom, cadre ou non,
 /// et sa categorie parmi `classements` (`classements_offerts`), ouverte pour la seule copie non cadre d'un metier que la
-/// convention range cadre (`ChoixDuMetier`).
+/// convention range cadre : le metier copie l'ouvre, et « Non cadre » l'ouvre (`Choix::ouvrant` : une case ouverte par les
+/// choix de deux cases l'est quand chacune a choisi l'un des siens).
 fn geste_qui_cree(classements: &[crate::ouverture::Choix]) -> R<GesteDuMetier> {
     use socle::liste::ListeFermee as _;
     let categorie = || vec![cle!(MetierACreer, statut_conventionnel)];
@@ -344,8 +310,13 @@ fn geste_qui_cree(classements: &[crate::ouverture::Choix]) -> R<GesteDuMetier> {
             })
         })
         .collect::<R<Vec<_>>>()?;
-    let choix = ChoixDuMetier { copie_de: Some(copie_de), cadre: Some(cadre), statut_conventionnel: Some(classements.to_vec()) };
-    Ok(GesteDeRoute::avec_cases(Route::MetierCree, ChargeDesMetiers::default(), CREER, MetierACreer::CHARGE.champs.iter().map(|c| c.champ.nom).collect(), ValeursDuMetier::default(), choix).secondaire())
+    let cases = vec![
+        case!(MetierACreer, copie_de).a_choisir(crate::mois::ChoixDeLaCase::ALaListe(copie_de)),
+        case!(MetierACreer, libelle),
+        case!(MetierACreer, cadre).offrant(cadre),
+        case!(MetierACreer, statut_conventionnel).offrant(classements.to_vec()),
+    ];
+    Ok(GesteDeRoute::de(Route::MetierCree, ChargeDesMetiers::default(), CREER).saisissant(cases).secondaire())
 }
 
 const CREER: Affiche = Affiche::new("Créer un métier");
@@ -439,14 +410,7 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
     }
     let mut encarts = vec![Encart::de(EtatDEcran::Information, "", CE_QUI_SE_PROPOSE)];
     encarts.extend(fautes.into_iter().map(|f| Encart::de(EtatDEcran::Refuse, "", f)));
-    let montrer = GesteDeRoute::avec_cases(
-        Route::MetiersCatalogue,
-        ChargeDesMetiers { code: None, autres_conventions: Some(!autres) },
-        AUTRES,
-        Vec::new(),
-        ValeursDuMetier::default(),
-        ChoixDuMetier::default(),
-    )
+    let montrer = GesteDeRoute::de(Route::MetiersCatalogue, ChargeDesMetiers { code: None, autres_conventions: Some(!autres) }, AUTRES)
     .en_coche(autres);
     let gestes = vec![geste_qui_cree(&classements)?, montrer];
     let compte = format!("Métiers : {}, dont {} créés par la compagnie.", tous, crees.len());
@@ -484,20 +448,18 @@ pub(crate) fn metiers_a_copier(ctx: &Contexte) -> R<Vec<crate::ouverture::Choix>
 /// (`emplois::FicheDuCatalogue::classement_dans`).
 fn geste_qui_modifie(m: &emplois::MetierCree, classements: &[crate::ouverture::Choix], idcc: Option<&droit::fiche::Idcc>) -> GesteDuMetier {
     let f = &m.fiche;
-    let valeurs = ValeursDuMetier {
-        libelle: Some(f.libelle.clone()),
-        cadre: Some(f.cadre_par_defaut),
-        feminin: Some(f.feminin.clone()),
-        emploi: Some(f.emploi.clone()),
-        pcs_ese: Some(f.pcs_ese.clone()),
-        code_declare: m.code_declare.clone(),
-        // Un classement de cadre (la copie d'un metier cadre) n'est pas de ceux qui s'offrent : la case se montre vide.
-        statut_conventionnel: Some(f.classement_dans(idcc)).filter(|s| !s.cadre()),
-    };
-    // Ses cases : tous les champs de sa charge, sauf le metier qu'elle designe.
-    let cases = MetierAModifier::CHARGE.champs.iter().map(|c| c.champ.nom).filter(|n| *n != cle!(MetierAModifier, code)).collect();
-    let choix = ChoixDuMetier { copie_de: None, cadre: None, statut_conventionnel: Some(classements.to_vec()) };
-    GesteDeRoute::avec_cases(Route::MetierModifie, ChargeDesMetiers { code: Some(m.code.clone()), autres_conventions: None }, MODIFIER, cases, valeurs, choix)
+    // Un classement de cadre (la copie d'un metier cadre) n'est pas de ceux qui s'offrent : la case se montre vide.
+    let classement = Some(f.classement_dans(idcc)).filter(|s| !s.cadre());
+    let cases = vec![
+        case!(MetierAModifier, libelle).valant(&f.libelle),
+        case!(MetierAModifier, cadre).valant(&f.cadre_par_defaut),
+        case!(MetierAModifier, feminin).valant(&f.feminin),
+        case!(MetierAModifier, emploi).valant(&f.emploi),
+        case!(MetierAModifier, pcs_ese).valant(&f.pcs_ese),
+        case!(MetierAModifier, code_declare).valant(&m.code_declare),
+        case!(MetierAModifier, statut_conventionnel).valant(&classement).offrant(classements.to_vec()),
+    ];
+    GesteDeRoute::de(Route::MetierModifie, ChargeDesMetiers { code: Some(m.code.clone()), autres_conventions: None }, MODIFIER).saisissant(cases)
 }
 
 // ---------------------------------------------------------------- les metiers

@@ -359,7 +359,7 @@ struct SaisieDuMois {
     /// Les gestes sur le mois, sous sa phrase : rouvrir l'exercice cloture (`geste_de_reouverture`) d'un mois qui se
     /// saisit ici ; aucun sinon.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    gestes: Vec<crate::imprevus::GesteDeRoute<crate::gestes::exercice_ecrit::ChargeCloture, crate::SansCharge, crate::SansCharge>>,
+    gestes: Vec<crate::imprevus::GesteDeRoute<crate::gestes::exercice_ecrit::ChargeCloture>>,
     /// SES CARTES, DANS L'ORDRE DE L'ECRAN, chacune une fois, avec tout ce qui la dit (`CarteDuMois`).
     cartes: Vec<CarteDuMois>,
     /// LES CASES DES LIGNES QUE L'ECRAN MONTRE (`ouverture::RubriqueDeLaPage`) : celles des rubriques que portent les
@@ -4761,6 +4761,8 @@ type ChoixDeLaCarte = BTreeMap<&'static str, ChoixDeLaCase>;
 #[serde(untagged)]
 pub(crate) enum ChoixDeLaCase {
     Liste(Vec<crate::ouverture::Choix>),
+    /// Les valeurs du type de la case, une liste fermee.
+    DuType(crate::catalogue::ListeDeChoix),
     ALaListe(crate::liste::CaseALaListe),
     DesRangees(crate::liste::RangeesALaListe),
 }
@@ -5680,7 +5682,7 @@ pub(crate) struct Apercu {
     par_salarie: Vec<ParSalarie>,
     /// Les gestes du mois, sous ses nombres : « Préparer les virements » (`archives::geste_des_virements`), des qu'un
     /// engagement du mois est valide ; aucun sinon.
-    gestes: Vec<crate::imprevus::GesteDeRoute<crate::archives::ChargeDesVirements, crate::SansCharge, crate::SansCharge>>,
+    gestes: Vec<crate::imprevus::GesteDeRoute<crate::archives::ChargeDesVirements>>,
 }
 
 impl Apercu {

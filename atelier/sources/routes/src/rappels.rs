@@ -214,38 +214,14 @@ pub(crate) struct Rappels {
 }
 
 /// L'ecran de la boite de l'ouverture : les gestes de ses rangs sont ceux des echeances et des messages.
-type EcranDeLOuverture = EcranRendu<ChargeDuGeste, droit::fiche::CaseDeFiche, ValeursDeLEcheance, ChoixDeLEcheance>;
+type EcranDeLOuverture = EcranRendu<ChargeDuGeste, droit::fiche::CaseDeFiche>;
 
 /// Une echeance en rang de l'echeancier : son titre, ce qu'elle dit, sa pastille et ses gestes.
-type RangDEcheance = RangDeLEcran<ChargeDuGeste, ValeursDeLEcheance, ChoixDeLEcheance>;
+type RangDEcheance = RangDeLEcran<ChargeDuGeste>;
 
-/// Un geste d'une echeance (`Echeance::gestes`) : la charge de sa route, ce que ses cases montrent d'abord, ce qu'elles
-/// offrent. Une obligation due d'un arret ou d'une fin de contrat a les memes (`obligations::Obligation::geste_qui_la_dit_faite`,
+/// Un geste d'une echeance (`Echeance::gestes`). Une obligation due d'un arret ou d'une fin de contrat a les memes (`obligations::Obligation::geste_qui_la_dit_faite`,
 /// `imprevus::geste_du_signalement`, `imprevus::gestes_d_une_fin`).
-pub(crate) type GesteDEcheance = GesteDeRoute<ChargeDuGeste, ValeursDeLEcheance, ChoixDeLEcheance>;
-
-/// Ce que les cases d'un geste d'une echeance montrent d'abord : une obligation hors DSN deja dite faite, ce qui en est
-/// dit (le jour, le lieu, la reference) ; la connaissance d'un arret ou d'un accident deja dite, son jour et son heure.
-#[derive(Debug, Clone, Default, Serialize)]
-pub(crate) struct ValeursDeLEcheance {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) le: Option<Jour>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) depot: Option<declarations::obligations::LieuHorsDsn>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) reference: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) jour: Option<Jour>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) heure: Option<socle::paris::HeureDuJour>,
-}
-
-/// Ce qu'offrent les cases d'un geste d'une echeance : les lieux ou une obligation hors DSN se fait, chacun dit en court.
-#[derive(Debug, Clone, Default, Serialize)]
-pub(crate) struct ChoixDeLEcheance {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) depot: Option<Vec<crate::ouverture::Choix>>,
-}
+pub(crate) type GesteDEcheance = GesteDeRoute<ChargeDuGeste>;
 
 /// Le titre de l'echeancier du mois, ce qu'il dit quand il n'a rien, et celui de l'annee qui vient.
 const CE_MOIS: &str = "Ce mois-ci";
@@ -343,8 +319,8 @@ fn pour_demarrer_vu(ctx: &Contexte, d: declarations::demarrage::PourDemarrer) ->
 }
 
 /// L'ecran de « Pour démarrer » : son geste est « Remplir » (les cases de fiche).
-type EcranPourDemarrer = EcranRendu<SansCharge, droit::fiche::CaseDeFiche, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>;
-type RangPourDemarrer = RangDeLEcran<SansCharge, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>;
+type EcranPourDemarrer = EcranRendu<SansCharge, droit::fiche::CaseDeFiche>;
+type RangPourDemarrer = RangDeLEcran<SansCharge>;
 
 /// Les mots de l'ecran de « Pour démarrer ».
 const REMPLIR: Affiche = Affiche::new("Remplir");
@@ -809,7 +785,7 @@ impl Echeance {
             let fait = self.etat != Fait;
             let charge = ChargeFaite { cle: self.cle.clone(), fait: Some(fait) };
             let libelle = if fait { C_EST_FAIT } else { PAS_ENCORE_FAIT };
-            gestes.push(GesteDeRoute::avec_cases(Route::EcheanceFaite, charge.into(), libelle, Vec::new(), ValeursDeLEcheance::default(), ChoixDeLEcheance::default()));
+            gestes.push(GesteDeRoute::de(Route::EcheanceFaite, charge.into(), libelle));
         }
         Ok(gestes)
     }

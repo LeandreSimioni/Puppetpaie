@@ -675,7 +675,7 @@ fn sortes_d_incident(lignes: &[Ligne]) -> Vec<SorteDIncident> {
 
 /// LE RANG D'UNE SORTE D'INCIDENT : sa nature et ou (ou son jour), combien de fois et le dernier, sa pastille ; il se
 /// deplie sur ce qui part de lui, mot pour mot (`incident_ouvert`).
-fn rang_d_une_sorte(s: SorteDIncident, envoi: bool) -> crate::ecran::RangDeLEcran<ChargeDuCeQuiPart, SansCharge, SansCharge> {
+fn rang_d_une_sorte(s: SorteDIncident, envoi: bool) -> crate::ecran::RangDeLEcran<ChargeDuCeQuiPart> {
     let pastille = match s.parti_le {
         _ if s.en_attente > 0 && !envoi => Pastille::de(socle::ecran::EtatDEcran::Information, "ne part pas"),
         _ if s.en_attente > 0 => Pastille::de(socle::ecran::EtatDEcran::Information, &format!("{} en attente", s.en_attente)),
@@ -757,7 +757,7 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
     // « Envoyer les incidents » et « Ne rien envoyer », chacun ecrit sa valeur (`incidents::regler_envoi`). Le fichier
     // entier illisible, rien ne se montre pour lui : le reecrire perdrait l'identite du poste, qui y est aussi ; l'encart
     // nomme le fichier.
-    let regler = |actif: bool, libelle: &'static str| crate::imprevus::GesteDeRoute::avec_cases(Route::DiagnosticRegler, ChargeDuCeQuiPart::Regler(ChargeRegler { actif }), Affiche::new(libelle), Vec::new(), SansCharge {}, SansCharge {});
+    let regler = |actif: bool, libelle: &'static str| crate::imprevus::GesteDeRoute::de(Route::DiagnosticRegler, ChargeDuCeQuiPart::Regler(ChargeRegler { actif }), Affiche::new(libelle));
     let mut gestes = Vec::new();
     match (&config, reglage) {
         (Ok(_), Some(e)) => gestes.push(regler(!e, ENVOYER_LES_INCIDENTS).en_coche(e)),
@@ -772,7 +772,7 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
     // pas, aucun incident ne s'y note (`incidents::oublier` l'efface tel quel).
     if !lignes.is_empty() || journal_illisible.is_some() {
         gestes.push(
-            crate::imprevus::GesteDeRoute::avec_cases(Route::IncidentsOublier, ChargeDuCeQuiPart::Rien(SansCharge {}), EFFACER, Vec::new(), SansCharge {}, SansCharge {})
+            crate::imprevus::GesteDeRoute::de(Route::IncidentsOublier, ChargeDuCeQuiPart::Rien(SansCharge {}), EFFACER)
                 .disant(vec!["Effacer de ce poste les incidents gardés ? Ceux qui ne sont pas encore partis ne partiront pas.".to_string()]),
         );
     }

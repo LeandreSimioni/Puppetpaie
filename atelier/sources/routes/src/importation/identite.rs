@@ -228,7 +228,7 @@ impl IdentiteADire {
     fn de(question: QuestionDIdentite) -> IdentiteADire {
         let geste = |reponse: ReponseDIdentite, libelle: Affiche| {
             let charge = ChargeIdentite { nir: question.nir.clone(), salarie: question.salarie.clone(), reponse };
-            crate::imprevus::GesteDeRoute::sans_cases(Route::ImportationIdentite, charge, libelle)
+            crate::imprevus::GesteDeRoute::de(Route::ImportationIdentite, charge, libelle)
         };
         let gestes = vec![geste(ReponseDIdentite::Meme, LA_MEME), geste(ReponseDIdentite::Autre, UNE_AUTRE)];
         IdentiteADire { question, gestes }

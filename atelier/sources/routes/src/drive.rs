@@ -322,8 +322,8 @@ pub(crate) fn demande_de_la_main(racine: &std::path::Path) -> R<Option<compagnie
 /// LE GESTE « PRENDRE LA MAIN… » (`drive-prendre-la-main`), tel que l'ecran du Drive et le bandeau le rendent : `charge`,
 /// la sienne dans l'ecran qui le porte ; `demande`, celle de `demande_de_la_main` ; `recupere` : un autre poste tient la
 /// main, ou elle ne se lit pas, et le geste recupere d'abord le Drive (`a_recuperer`).
-pub(crate) fn geste_prendre_la_main<C>(charge: C, demande: Option<compagnie::demande::DemandeDuMotDePasse>, recupere: bool) -> GesteDeRoute<C, SansCharge, SansCharge> {
-    GesteDeRoute::avec_cases(Route::DrivePrendreLaMain, charge, PRENDRE_LA_MAIN, Vec::new(), SansCharge {}, SansCharge {})
+pub(crate) fn geste_prendre_la_main<C>(charge: C, demande: Option<compagnie::demande::DemandeDuMotDePasse>, recupere: bool) -> GesteDeRoute<C> {
+    GesteDeRoute::de(Route::DrivePrendreLaMain, charge, PRENDRE_LA_MAIN)
         .disant(avant_de_prendre_la_main(recupere))
         .exigeant(demande)
         .principal()
@@ -539,14 +539,14 @@ pub(crate) fn relire_si_garde(racine: &Path) -> R<()> {
 }
 
 /// Le geste « Actualiser », que le rang du Drive lu porte.
-fn geste_actualiser() -> GesteDeRoute<GesteDuDrive, SansCharge, SansCharge> {
-    GesteDeRoute::avec_cases(Route::DriveActualiser, GesteDuDrive::Actualiser(SansCharge {}), ACTUALISER, Vec::new(), SansCharge {}, SansCharge {})
+fn geste_actualiser() -> GesteDeRoute<GesteDuDrive> {
+    GesteDeRoute::de(Route::DriveActualiser, GesteDuDrive::Actualiser(SansCharge {}), ACTUALISER)
 }
 
 /// Envoyer la sauvegarde au Drive tout de suite, sans attendre la veille : un geste du Drive lie, a cote d'« Actualiser »,
 /// la ou le Drive se lie et se lit.
-fn geste_sauvegarder() -> GesteDeRoute<GesteDuDrive, SansCharge, SansCharge> {
-    GesteDeRoute::avec_cases(Route::SauvegardeMaintenant, GesteDuDrive::Sauvegarder(SansCharge {}), SAUVEGARDER_MAINTENANT, Vec::new(), SansCharge {}, SansCharge {})
+fn geste_sauvegarder() -> GesteDeRoute<GesteDuDrive> {
+    GesteDeRoute::de(Route::SauvegardeMaintenant, GesteDuDrive::Sauvegarder(SansCharge {}), SAUVEGARDER_MAINTENANT)
 }
 
 // ------------------------------------------------------------------ drive-etat
@@ -668,7 +668,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<(DriveDit, Phrase)> 
         }
         if let Some(d) = &demande {
             gestes.push(
-                GesteDeRoute::avec_cases(Route::DriveSupprimer, GesteDuDrive::Supprimer(ChargeSupprimer { dossier: vu.id.clone() }), SUPPRIMER, Vec::new(), SansCharge {}, SansCharge {})
+                GesteDeRoute::de(Route::DriveSupprimer, GesteDuDrive::Supprimer(ChargeSupprimer { dossier: vu.id.clone() }), SUPPRIMER)
                     .disant(avant_de_supprimer(vu, le_sien, maintenant))
                     .exigeant(Some(d.clone())),
             );

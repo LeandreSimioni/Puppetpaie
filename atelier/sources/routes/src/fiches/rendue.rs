@@ -93,11 +93,11 @@ fn sans_geste(e: &EcranDeLEntete) -> bool {
 }
 
 /// L'ecran de l'en-tete d'une fiche : ses encarts, ses gestes, et ce qui se lit dessous ; les cases d'un geste montrent
-/// d'abord ce que la fiche dit deja (`ValeursDeLaDemande`).
-pub(crate) type EcranDeLEntete = EcranRendu<ChargeDeLEntete, CaseDeFiche, ValeursDeLaDemande, crate::imprevus::ChoixDesCases>;
+/// d'abord ce que la fiche dit deja.
+pub(crate) type EcranDeLEntete = EcranRendu<ChargeDeLEntete, CaseDeFiche>;
 
 /// Un geste de l'en-tete d'une fiche, ou de son « Avancé ».
-type GesteDeLEntete = GesteDeRoute<ChargeDeLEntete, ValeursDeLaDemande, crate::imprevus::ChoixDesCases>;
+type GesteDeLEntete = GesteDeRoute<ChargeDeLEntete>;
 
 /// UNE CATEGORIE D'UNE FICHE RENDUE : son nom (aucun : la fiche est d'une seule piece), ses cases (leur cle, dans l'ordre ;
 /// celle d'une valeur datee qui ne se montre plus y est aussi, pour son historique), et son « Avancé », un seul par
@@ -143,16 +143,6 @@ const DEMANDER_LE_TAUX_DIT: &str = "Normalement, la demande de taux part toute s
 const SUPPRIMER_LA_COMPAGNIE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Supprimer la compagnie");
 const SUPPRIMER_DEFINITIVEMENT: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Supprimer définitivement");
 const EFFECTIF_DE_L_ANNEE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Effectif moyen de l'année (Urssaf)");
-
-/// CE QUE LES CASES D'UN GESTE DE LA FICHE MONTRENT D'ABORD : le courriel que la fiche dit deja, quand elle le dit (la
-/// demande de fiche) ; l'annee finie la plus recente (l'effectif d'une annee).
-#[derive(Debug, Clone, Default, Serialize)]
-pub(crate) struct ValeursDeLaDemande {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    adresse: Option<droit::fiche::Courriel>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    annee: Option<socle::mois::Annee>,
-}
 
 /// OU UNE CASE RENVOIE, que la route rend sous elle (`renvoi`) : la page des metiers, ou la case d'une autre fiche
 /// (l'option de la deduction forfaitaire, dans la fiche de l'employeur), chacun son libelle ; et ou mene l'en-tete d'un
@@ -200,7 +190,7 @@ impl EnteteDeLaFiche {
 /// demandant le mot de passe du logiciel d'une compagnie reelle.
 pub(super) fn entete_de_l_employeur(ctx: &Contexte) -> R<EnteteDeLaFiche> {
     let mut e = EnteteDeLaFiche { annuler: false, ..EnteteDeLaFiche::aucun() };
-    let valeurs = ValeursDeLaDemande { annee: Some(ctx.aujourdhui.annee().precedente()?), ..ValeursDeLaDemande::default() };
+    let finie = ctx.aujourdhui.annee().precedente()?;
     // L'effectif que la paie de l'annee lit, et d'ou il vient, dit sous le geste. REGARDER N'EST JAMAIS REFUSE : un fichier
     // des effectifs qui ne se lit pas se dit a sa place, et la fiche s'ouvre.
     let dit = match super::effectif(ctx, super::ChargeEffectif { annee: None, valeur: None }) {
@@ -209,24 +199,17 @@ pub(super) fn entete_de_l_employeur(ctx: &Contexte) -> R<EnteteDeLaFiche> {
     };
     e.avance.push((
         Some(CategorieDeLEmployeur::ConventionEtSalaries),
-        GesteDeRoute::avec_cases(
-            crate::catalogue::Route::Effectif,
-            ChargeDeLEntete::Effectif(super::ChargeEffectif { annee: None, valeur: None }),
-            EFFECTIF_DE_L_ANNEE,
-            vec![crate::declaration::cle!(super::ChargeEffectif, annee), crate::declaration::cle!(super::ChargeEffectif, valeur)],
-            valeurs,
-            crate::imprevus::ChoixDesCases::default(),
-        )
+        GesteDeRoute::de(crate::catalogue::Route::Effectif, ChargeDeLEntete::Effectif(super::ChargeEffectif { annee: None, valeur: None }), EFFECTIF_DE_L_ANNEE).saisissant(vec![crate::declaration::case!(super::ChargeEffectif, annee).valant(&finie), crate::declaration::case!(super::ChargeEffectif, valeur)])
         .disant(vec![dit]),
     ));
     // REGARDER N'EST JAMAIS REFUSE : une question qui ne se lit pas ne ferme pas la fiche ; le geste n'est pas offert.
     if let Ok(Some(q)) = crate::accueil::suppression::ce_qu_on_supprime(&ctx.racine) {
         let charge = ChargeDeLEntete::SupprimerLaCompagnie(crate::accueil::suppression::ChargeSupprimer { confirme: Some(true) });
-        let geste = GesteDeRoute::sans_cases(crate::catalogue::Route::CompagnieSupprimer, charge, SUPPRIMER_LA_COMPAGNIE)
+        let geste = GesteDeRoute::de(crate::catalogue::Route::CompagnieSupprimer, charge, SUPPRIMER_LA_COMPAGNIE)
             .disant(q.dit)
             .exigeant(q.demande)
             .parti_par(SUPPRIMER_DEFINITIVEMENT)
-            .parmi(|c| c, |_| ValeursDeLaDemande::default(), |x| x);
+            ;
         e.avance.push((Some(CategorieDeLEmployeur::LaCompagnie), geste));
     }
     Ok(e)
@@ -249,15 +232,8 @@ pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &dro
             e.entete.encarts.extend(en_cours.into_iter().map(|p| crate::Encart::de(socle::ecran::EtatDEcran::EnAttente, "", p)));
         } else if lie {
             // La case adresse du geste montre d'abord le courriel que la fiche dit deja.
-            let valeurs = ValeursDeLaDemande { adresse: p.email.dite().cloned(), ..ValeursDeLaDemande::default() };
-            let geste = GesteDeRoute::avec_cases(
-                crate::catalogue::Route::FicheDemander,
-                ChargeDeLEntete::Rien(crate::SansCharge {}),
-                crate::catalogue::Affiche::new("Envoyer la demande"),
-                vec![crate::declaration::cle!(super::ChargeFicheDemander, adresse), crate::declaration::cle!(super::ChargeFicheDemander, prenom)],
-                valeurs,
-                crate::imprevus::ChoixDesCases::default(),
-            )
+            let geste = GesteDeRoute::de(crate::catalogue::Route::FicheDemander, ChargeDeLEntete::Rien(crate::SansCharge {}), crate::catalogue::Affiche::new("Envoyer la demande"))
+            .saisissant(vec![crate::declaration::case!(super::ChargeFicheDemander, adresse).valant(&p.email.dite()), crate::declaration::case!(super::ChargeFicheDemander, prenom)])
             .principal()
             .exigeant(crate::coffre::demande_d_un_acte(&ctx.racine, super::GESTE_DEMANDER_FICHE)?)
             .montrant_les_courriels(crate::imprevus::CircuitDesCourriels::Fiche);
@@ -284,17 +260,17 @@ pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &dro
     let offerte = ctx.fiche_de(cle).and_then(|f| super::suppression_offerte(ctx, cle, &titre, &f.champs));
     if let Ok(Some(disparait)) = offerte {
         let charge = ChargeDeLEntete::Supprimer(super::ChargeSupprimerSalarie { cle: cle.clone() });
-        e.entete.gestes.push(GesteDeRoute::sans_cases(crate::catalogue::Route::SupprimerSalarie, charge, SUPPRIMER_LE_SALARIE).disant(disparait).parmi(|c| c, |_| ValeursDeLaDemande::default(), |x| x));
+        e.entete.gestes.push(GesteDeRoute::de(crate::catalogue::Route::SupprimerSalarie, charge, SUPPRIMER_LE_SALARIE).disant(disparait));
     }
     // De meme, une demande du mot de passe qui ne se lit pas ne ferme pas la fiche : le geste n'est pas offert.
     if let Ok(demande) = crate::coffre::demande_d_un_acte(&ctx.racine, super::GESTE_DEMANDER_TAUX) {
         let charge = ChargeDeLEntete::Taux(super::ChargeDemanderTaux { salarie: cle.clone(), mode: socle::mode::Mode::Reel });
         e.avance.push((
             None,
-            GesteDeRoute::sans_cases(crate::catalogue::Route::DemanderTaux, charge, DEMANDER_LE_TAUX)
+            GesteDeRoute::de(crate::catalogue::Route::DemanderTaux, charge, DEMANDER_LE_TAUX)
                 .disant(vec![DEMANDER_LE_TAUX_DIT.to_string()])
                 .exigeant(demande)
-                .parmi(|c| c, |_| ValeursDeLaDemande::default(), |x| x),
+                ,
         ));
     }
     Ok(e)
@@ -359,6 +335,12 @@ pub(crate) struct CaseDeLaFiche<K = CaseDeFiche> {
     /// en NAF 2025 (`declarations::naf::SIRENE`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     lire: Vec<droit::source::TexteALire>,
+    /// LA ROUTE EXIGE LA CASE (son type n'est pas `Option`) : vide, elle retient le geste, et le dit sur elle.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    obligatoire: bool,
+    /// Les types de media qu'une case de fichier prend (`catalogue::Forme::Fichier`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    admis: Option<&'static [&'static str]>,
 }
 
 /// UNE LECTURE QU'UNE CASE FAIT AVEC LES CASES DE SON ECRAN (`CaseDeLaFiche::faisant_lire`) : son libelle (le lien), sa
@@ -424,6 +406,8 @@ impl<K> CaseDeLaFiche<K> {
             captures: None,
             voir: None,
             lire: Vec::new(),
+            obligatoire: false,
+            admis: None,
         }
     }
 
@@ -468,6 +452,8 @@ impl<K> CaseDeLaFiche<K> {
             captures: None,
             voir: None,
             lire: Vec::new(),
+            obligatoire: false,
+            admis: None,
         }
     }
 
@@ -487,6 +473,27 @@ impl<K> CaseDeLaFiche<K> {
     /// survol (`aide`, vide : rien) et si elle est cochee ; de base, sur sa demi-largeur, sans bloc.
     pub(crate) fn coche(cle: K, libelle: String, aide: String, cochee: bool) -> CaseDeLaFiche<K> {
         CaseDeLaFiche::de_ses_mots(cle, libelle, Forme::OuiNon, aide, ValeurDeCase::de(&cochee))
+    }
+
+    /// La meme case, qui montre `valeur` d'abord (une valeur nulle : rien).
+    pub(crate) fn valant<T: Serialize + ?Sized>(self, valeur: &T) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche { valeur: ValeurDeCase::de(valeur), ..self }
+    }
+
+    /// La meme case, qui montre d'abord la grandeur `g` (un montant, une duree, un poids) dans l'ecriture d'une case
+    /// (`socle::ecriture::EcritureDeCase`) ; `None` : rien.
+    pub(crate) fn chiffree<G: socle::ecriture::EcritureDeCase>(self, g: Option<G>) -> CaseDeLaFiche<K> {
+        self.valant(&socle::ecriture::CaseEcrite(&g))
+    }
+
+    /// La meme case, faite des parties `parties`.
+    pub(crate) fn en_parties(self, parties: Vec<PartieDeLaFiche>) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche { parties: Some(parties), ..self }
+    }
+
+    /// La meme case, offrant ce que dit `choix` (une liste courte, ou une longue qui se lit quand on l'ouvre).
+    pub(crate) fn a_choisir(self, choix: ChoixDeLaCase) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche { choix: Some(choix), ..self }
     }
 
     /// La meme case, ce que le moteur prend pour elle vide (`prerempli` : la valeur que la route propose) ; `None` : rien.
@@ -549,6 +556,24 @@ impl<K> CaseDeLaFiche<K> {
     /// parties se saisissent), sauf `ajoutant` (les alineas d'un paragraphe d'un modele de contrat).
     pub(crate) fn de_rangees(cle: K, libelle: crate::catalogue::Affiche, valeur: Option<ValeurDeCase>, parties: Vec<PartieDeLaFiche>) -> CaseDeLaFiche<K> {
         CaseDeLaFiche { parties: Some(parties), ..CaseDeLaFiche::simple(cle, libelle, Forme::Rangees, valeur) }
+    }
+}
+
+impl CaseDeLaFiche<&'static str> {
+    /// LA CASE OU SE SAISIT LE CHAMP `c` DE LA CHARGE D'UNE ROUTE (`declaration::case`) : son nom pour cle, son libelle, sa
+    /// forme, les choix de son type et s'il est exige, tels que la charge les declare ; vide.
+    pub(crate) fn du_champ(c: crate::declaration::ChampDuType) -> CaseDeLaFiche<&'static str> {
+        let crate::declaration::ChampDuType { champ, obligatoire, .. } = c;
+        let choix = match champ.forme {
+            Forme::Choix(l) | Forme::PlusieursChoix(l) => Some(ChoixDeLaCase::DuType(l)),
+            _ => None,
+        };
+        CaseDeLaFiche { choix, obligatoire, admis: champ.forme.admis(), ..CaseDeLaFiche::de_la_boite(champ.nom, champ.libelle, champ.forme, "", None) }
+    }
+
+    /// La meme case, vide, montrant l'exemple que `exemples` donne sous sa cle.
+    pub(crate) fn exemplifiee(self, exemples: &std::collections::BTreeMap<String, String>) -> CaseDeLaFiche<&'static str> {
+        CaseDeLaFiche { exemple: exemples.get(self.cle).cloned(), ..self }
     }
 }
 
@@ -1007,6 +1032,8 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
         captures: None,
         voir: None,
         lire: Vec::new(),
+        obligatoire: false,
+        admis: None,
     };
     if let Some(choix) = longue {
         a_la_liste(&mut case, ListeLongue::DeLaFiche { fiche: nom, case: c.cle }, &choix, &|code: &str| Ok(code.to_string()))?;

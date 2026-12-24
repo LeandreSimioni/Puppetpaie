@@ -2054,8 +2054,8 @@ pub(crate) struct EmbauchesDuMois {
     boite: crate::ecran::EcranEnBoite<EcranDesEmbauches>,
 }
 
-type EcranDesEmbauches = crate::ecran::EcranRendu<ChargeDuDepot, droit::fiche::CaseDeFiche, PartDeLaDpae, crate::imprevus::ChoixDesCases>;
-type RangDUneEmbauche = crate::ecran::RangDeLEcran<ChargeDuDepot, PartDeLaDpae, crate::imprevus::ChoixDesCases>;
+type EcranDesEmbauches = crate::ecran::EcranRendu<ChargeDuDepot, droit::fiche::CaseDeFiche>;
+type RangDUneEmbauche = crate::ecran::RangDeLEcran<ChargeDuDepot>;
 
 impl Dite for EmbauchesDuMois {}
 
@@ -2071,11 +2071,7 @@ fn rang_de_l_embauche(l: &Ligne, choix: &Choix) -> RangDUneEmbauche {
     };
     let titre = v.nom.iter().cloned().chain(debut.map(|d| format!("embauche le {}", d.jj_mm_aaaa()))).collect::<Vec<_>>().join(" — ");
     let info = v.spectacle.iter().cloned().chain(numero_dit(v)).chain([format!("embauche déclarée {}", declarations::dpae::HEURE_EMBAUCHE.dite())]).collect::<Vec<_>>().join(", ");
-    let coche = choix.part.as_ref().map(|e| crate::ecran::Coche {
-        cle: format!("{} {}", e.salarie, e.numero),
-        cochee: choix.cochee,
-        part: PartDeLaDpae { engagements: vec![e.clone()] },
-    });
+    let coche = choix.part.as_ref().map(|e| crate::ecran::Coche::de(format!("{} {}", e.salarie, e.numero), choix.cochee, &PartDeLaDpae { engagements: vec![e.clone()] }));
     let dpae = crate::ecran::PapierDuRang {
         dit: QuelleEtape::Dpae.nom().to_string(),
         ouvre: choix.parti.clone(),
@@ -2175,7 +2171,7 @@ pub(crate) struct BoiteDUnCarre {
 impl BoiteDUnCarre {
     /// La boite en ecran : l'encart d'un contrat qui n'est plus le bon, et le rang du carre (ce qu'il est, son etat, la
     /// phrase d'une boite sans piece quand aucune n'est partie, le dossier d'un contrat signe ailleurs, ses gestes).
-    pub(crate) fn en_ecran<C, V, X>(self, des_pieces: bool) -> (Option<crate::Encart>, crate::ecran::RangDeLEcran<C, V, X>) {
+    pub(crate) fn en_ecran<C>(self, des_pieces: bool) -> (Option<crate::Encart>, crate::ecran::RangDeLEcran<C>) {
         let p = self.pieces;
         let dit = self.dit.into_iter().chain([self.etat]).chain(p.vide.filter(|_| !des_pieces)).collect();
         let rang = crate::ecran::RangDeLEcran { dossiers: p.dossier.into_iter().collect(), actions: p.gestes, ..crate::ecran::RangDeLEcran::dit(String::new(), dit) };

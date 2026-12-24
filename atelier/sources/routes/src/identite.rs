@@ -6,13 +6,13 @@
 use std::path::{Path, PathBuf};
 
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, FORME, MANQUE, OPERATION};
-use crate::declaration::{charge, cle, dit, Legende};
+use crate::declaration::{case, charge, cle, dit, Legende};
 use crate::catalogue::Route;
 use crate::ecran::{EcranRendu, RangDeLEcran};
 use droit::fiche::CaseDeFiche;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::fiches::{aujourd_hui, creer_dossier, ecrire, refus};
-use crate::imprevus::GesteDeRoute;
+use crate::imprevus::{CaseDuGeste, GesteDeRoute};
 use crate::ouverture::{DocumentMontre, Identite, ImageIdentite};
 use droit::contexte::Contexte;
 use socle::echec::R;
@@ -140,25 +140,8 @@ struct IdentiteDite {
     ecran: EcranDeLIdentite,
 }
 
-/// L'ecran Signature & tampon : un rang par image, que designe son nom (`ChargeQuoi`), sans case ; les cases du geste
-/// qui pose montrent d'abord ce que le moteur propose (`ValeursDeLaPose`) et offrent l'allegement (`ChoixDeLaPose`).
-type EcranDeLIdentite = EcranRendu<ChargeQuoi, CaseDeFiche, ValeursDeLaPose, ChoixDeLaPose>;
-
-/// Ce que montrent d'abord les cases du geste qui pose une image : l'allegement et le poids vise, que le moteur propose.
-#[derive(Debug, Clone, serde::Serialize)]
-struct ValeursDeLaPose {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    allegement: Option<Allegement>,
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "Octets::ecrite_en_ko_opt")]
-    poids: Option<Octets>,
-}
-
-/// Ce qu'offre la case de l'allegement du geste qui pose une image : chacun de ses choix, alleger ouvrant le poids vise.
-#[derive(Debug, Clone, serde::Serialize)]
-struct ChoixDeLaPose {
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    allegement: Vec<crate::ouverture::Choix>,
-}
+/// L'ecran Signature & tampon : un rang par image, que designe son nom (`ChargeQuoi`).
+type EcranDeLIdentite = EcranRendu<ChargeQuoi, CaseDeFiche>;
 
 socle::noms_fermes! {
     /// L'ALLEGEMENT D'UNE IMAGE A SA POSE : la garder telle qu'elle est recue, ou l'alleger au poids vise
@@ -405,17 +388,9 @@ fn dire_l_identite(v: &Identite) -> Phrase {
     socle::phrase!("Signature : {} ; tampon : {} ; logo : {}.", mots_de(&v.signature), mots_de(&v.cachet), mots_de(&v.logo))
 }
 
-/// Les cases du geste qui pose une image : l'image, l'allegement, et le poids vise, qu'ouvre « alleger ».
-fn cases_de_la_pose() -> Vec<&'static str> {
-    vec![cle!(ChargePoser, contenu), cle!(ChargePoser, allegement), cle!(ChargePoser, poids)]
-}
-
-/// Ce que le geste qui pose une image propose : l'alleger, au poids vise ; la personne voit ce que chacun pese
-/// (`identite-allegement`) et choisit.
-const PROPOSE: ValeursDeLaPose = ValeursDeLaPose { allegement: Some(Allegement::Alleger), poids: Some(POIDS_VISE) };
-
-/// Les choix de l'allegement, ceux du type (`Allegement`), « alleger » ouvrant le poids vise.
-fn choix_de_la_pose() -> R<ChoixDeLaPose> {
+/// Les cases du geste qui pose une image : l'image, l'allegement et le poids vise, qu'ouvre « alleger ». Le moteur propose
+/// de l'alleger, au poids vise ; la personne voit ce que chacun pese (`identite-allegement`) et choisit.
+fn cases_de_la_pose() -> R<Vec<CaseDuGeste>> {
     let allegement = Allegement::TOUTES
         .iter()
         .map(|a| {
@@ -426,7 +401,11 @@ fn choix_de_la_pose() -> R<ChoixDeLaPose> {
             })
         })
         .collect::<R<Vec<_>>>()?;
-    Ok(ChoixDeLaPose { allegement })
+    Ok(vec![
+        case!(ChargePoser, contenu),
+        case!(ChargePoser, allegement).valant(&Allegement::Alleger).offrant(allegement),
+        case!(ChargePoser, poids).valant(&POIDS_VISE.case_en_ko()),
+    ])
 }
 
 // Les mots de l'ecran, en constantes : un texte fautif ne compile pas (`Affiche::new`).
@@ -465,7 +444,7 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
     ];
     // Le tampon que le logiciel dessine ne se montre que si la fiche Employeur lui donne de quoi le dessiner.
     let dessine = documents::cachet::svg(&ctx.entreprise).is_some();
-    let choix = choix_de_la_pose()?;
+    let cases = cases_de_la_pose()?;
     let rangs = v.images().into_iter().zip(dits).map(|((quoi, e), (titre, faire))| {
         let designe = || ChargeQuoi { quoi };
         let montre = if e.pose {
@@ -478,11 +457,10 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
         let mut gestes = Vec::new();
         if e.pose {
             let retirer = if e.automatique { TAMPON_DU_LOGICIEL } else { RETIRER };
-            let rien = ValeursDeLaPose { allegement: None, poids: None };
-            gestes.push(GesteDeRoute::avec_cases(Route::RetirerIdentite, designe(), retirer, Vec::new(), rien, ChoixDeLaPose { allegement: Vec::new() }));
+            gestes.push(GesteDeRoute::de(Route::RetirerIdentite, designe(), retirer));
         }
         gestes.push(
-            GesteDeRoute::avec_cases(Route::PoserIdentite, designe(), if e.pose { MODIFIER } else { IMPORTER }, cases_de_la_pose(), PROPOSE, choix.clone())
+            GesteDeRoute::de(Route::PoserIdentite, designe(), if e.pose { MODIFIER } else { IMPORTER }).saisissant(cases.clone())
                 .disant(vec![CE_QUI_SE_POSE.to_string()])
                 .montrant(Route::IdentiteAllegement),
         );

@@ -557,14 +557,13 @@ const CLOTURER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Clô
 /// LE GESTE QUI CLOT L'ANNEE `annee`, ouverte : sa boite dit ce que la cloture fait et quand elle se refuse, et fait
 /// cocher `forcer` (clore malgre un mois sans DSN acceptee). L'Historique le rend sur l'annee, et le rappel de la
 /// cloture y mene.
-pub(crate) fn geste_de_cloture(annee: Annee) -> R<crate::imprevus::GesteDeRoute<ChargeCloture, crate::SansCharge, crate::SansCharge>> {
+pub(crate) fn geste_de_cloture(annee: Annee) -> R<crate::imprevus::GesteDeRoute<ChargeCloture>> {
     use crate::ouverture::phrases;
     let charge = ChargeCloture { annee, forcer: None, rouvrir: None, qui: None };
-    let cases = vec![crate::declaration::cle!(ChargeCloture, forcer)];
+    let forcer = crate::declaration::case!(ChargeCloture, forcer).informant(phrases::CLOTURE_FORCER.to_string());
     let phrases = vec![format!("L'année se fige. {}", phrases::CLOTURE), phrases::CLOTURE_REFUS.to_string()];
-    Ok(crate::imprevus::GesteDeRoute::avec_cases(crate::catalogue::Route::Cloture, charge, CLOTURER, cases, crate::SansCharge {}, crate::SansCharge {})
-        .disant(phrases)
-        .disant_de(crate::declaration::cle!(ChargeCloture, forcer), phrases::CLOTURE_FORCER.to_string()))
+    Ok(crate::imprevus::GesteDeRoute::de(crate::catalogue::Route::Cloture, charge, CLOTURER).saisissant(vec![forcer])
+        .disant(phrases))
 }
 
 /// Le bouton qui rouvre une annee close.
@@ -572,8 +571,8 @@ const ROUVRIR: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Rouvr
 
 /// LE GESTE QUI ROUVRE L'ANNEE `annee`, close : l'Historique le rend sur l'annee, et chacun de ses mois avec ses
 /// engagements, que la cloture empeche de corriger (`mois::refuser_si_clos`).
-pub(crate) fn geste_de_reouverture(annee: Annee) -> crate::imprevus::GesteDeRoute<ChargeCloture, crate::SansCharge, crate::SansCharge> {
-    crate::imprevus::GesteDeRoute::avec_cases(crate::catalogue::Route::Cloture, ChargeCloture::rouvrir(annee), ROUVRIR, Vec::new(), crate::SansCharge {}, crate::SansCharge {})
+pub(crate) fn geste_de_reouverture(annee: Annee) -> crate::imprevus::GesteDeRoute<ChargeCloture> {
+    crate::imprevus::GesteDeRoute::de(crate::catalogue::Route::Cloture, ChargeCloture::rouvrir(annee), ROUVRIR)
 }
 
 /// Retire la cloture : les sorties de l'annee reviennent en vrac depuis son archive. L'archive reste sur le disque :

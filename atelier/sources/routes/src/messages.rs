@@ -16,7 +16,6 @@ use crate::catalogue::{Affiche, Forme, Route};
 use crate::declaration::{charge, dit, ParSaForme, ValeurDeLaCharge};
 use crate::enveloppe::{Dite, Phrase};
 use crate::imprevus::GesteDeRoute;
-use crate::SansCharge;
 
 /// Ce que dit le geste qui note un message lu.
 const LU: Affiche = Affiche::new("Lu");
@@ -34,13 +33,13 @@ impl ValeurDeLaCharge<ParSaForme> for NumeroDeMessage {
 pub(crate) struct MessageDit {
     date: String,
     texte: String,
-    gestes: Vec<GesteDeRoute<ChargeMessageLu, SansCharge, SansCharge>>,
+    gestes: Vec<GesteDeRoute<ChargeMessageLu>>,
 }
 
 impl MessageDit {
     /// Le message en rang de la boite de l'ouverture : « Message de l'éditeur », son jour et son texte, son geste « Lu ».
-    pub(crate) fn en_rang(&self) -> crate::ecran::RangDeLEcran<crate::etapes::ChargeDuGeste, crate::rappels::ValeursDeLEcheance, crate::rappels::ChoixDeLEcheance> {
-        let gestes = self.gestes.iter().cloned().map(|g| g.parmi(crate::etapes::ChargeDuGeste::Lu, |_| Default::default(), |_| Default::default())).collect();
+    pub(crate) fn en_rang(&self) -> crate::ecran::RangDeLEcran<crate::etapes::ChargeDuGeste> {
+        let gestes = self.gestes.iter().cloned().map(|g| g.parmi(crate::etapes::ChargeDuGeste::Lu)).collect();
         crate::ecran::RangDeLEcran { gestes, ..crate::ecran::RangDeLEcran::dit(MESSAGE_DE_L_EDITEUR.to_string(), vec![self.date.clone(), self.texte.clone()]) }
     }
 }
@@ -52,7 +51,7 @@ pub(crate) fn non_lus(ctx: &Contexte) -> Vec<MessageDit> {
         .into_iter()
         .map(|m| MessageDit {
             date: m.le.jj_mm_aaaa(),
-            gestes: vec![GesteDeRoute::avec_cases(Route::MessageLu, ChargeMessageLu { numero: m.numero }, LU, Vec::new(), SansCharge {}, SansCharge {})],
+            gestes: vec![GesteDeRoute::de(Route::MessageLu, ChargeMessageLu { numero: m.numero }, LU)],
             texte: m.texte,
         })
         .collect()

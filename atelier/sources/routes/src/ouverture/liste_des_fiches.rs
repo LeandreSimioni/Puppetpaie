@@ -6,7 +6,7 @@ use serde::Serialize;
 
 use super::{attente_de_la_fiche, ligne_de_la_fiche, temps_de, LigneDeLaFiche};
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, FORME, OPERATION};
-use crate::declaration::{charge, dit};
+use crate::declaration::{case, charge, dit};
 use crate::ecran::{AOuvrir, ApresLeGeste, Archives, CeQueLeRangOuvre, EcranRendu, OuvrirAussi, RangDeLEcran};
 use crate::enveloppe::{en_json, Charge, Dite, Porte, Rendu};
 use crate::fiches::{ChargeActiver, SorteDeFiche};
@@ -97,27 +97,20 @@ enum ChargeDeLaListe<K: Serialize> {
     Rien(SansCharge),
 }
 
-/// Ce que la case ou l'on cherche montre d'abord : ce qu'on y a tape.
-#[derive(Debug, Clone, Default, Serialize)]
-struct ValeursDeLaListe {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    chercher: Option<String>,
-}
-
-type GesteDeLaListe<K> = GesteDeRoute<ChargeDeLaListe<K>, ValeursDeLaListe, SansCharge>;
-type RangDeLaListe<K> = RangDeLEcran<ChargeDeLaListe<K>, ValeursDeLaListe, SansCharge>;
+type GesteDeLaListe<K> = GesteDeRoute<ChargeDeLaListe<K>>;
+type RangDeLaListe<K> = RangDeLEcran<ChargeDeLaListe<K>>;
 
 /// La reponse des deux listes.
 ///
 /// La liste des salariés ou des spectacles, telle que sa route la rend : `liste-salaries`, `liste-spectacles`) : ce
 /// qu'on y cherche, les archivées, les fiches attendues ; ce qui est propre à chaque sorte ; la charge qu'elle donne à
 /// ses gestes ; ce qu'une ligne lit de sa fiche, la même en tête de la fiche ; `SorteListee` ; `ChargeDeLaListe` ;
-/// `ListeDemandee` ; `ValeursDeLaListe` ; `LueDansLaListe` ; `LigneDeLaFiche`.
+/// `ListeDemandee` ; `LueDansLaListe` ; `LigneDeLaFiche`.
 #[derive(Debug, Serialize)]
 pub(crate) struct ListeDesFiches<K: Serialize> {
     apres: ApresLeGeste,
     #[serde(flatten)]
-    ecran: EcranRendu<ChargeDeLaListe<K>, CaseDeFiche, ValeursDeLaListe, SansCharge>,
+    ecran: EcranRendu<ChargeDeLaListe<K>, CaseDeFiche>,
 }
 
 impl<K: Serialize> Dite for ListeDesFiches<K> {}
@@ -179,7 +172,7 @@ impl SorteListee for droit::fiche::FicheSpectacleDatee {
 
 /// Un geste de la liste : sa route, sa charge, son libelle ; sans case.
 fn geste<K: Serialize>(route: Route, charge: ChargeDeLaListe<K>, libelle: Affiche) -> GesteDeLaListe<K> {
-    GesteDeRoute::avec_cases(route, charge, libelle, Vec::new(), ValeursDeLaListe::default(), SansCharge {})
+    GesteDeRoute::de(route, charge, libelle)
 }
 
 /// Le texte de la case `k`, sans ses blancs autour ; vide, aucun.
@@ -383,15 +376,8 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
     let mut rangs = Vec::new();
     let mut des_archives = None;
     let dit_des_archives = |n: usize| if n == 0 { "Archivés".to_string() } else { format!("Archivés ({})", n) };
-    let mut gestes = vec![GesteDeRoute::avec_cases(
-        F::ROUTE,
-        charge_liste(None, archives),
-        RECHERCHER,
-        Vec::new(),
-        ValeursDeLaListe { chercher: tapee },
-        SansCharge {},
-    )
-    .en_recherche("chercher")];
+    let mut gestes = vec![GesteDeRoute::de(F::ROUTE, charge_liste(None, archives), RECHERCHER)
+        .en_recherche(case!(ListeDemandee, chercher).valant(&chercher))];
     if let Some(q) = &chercher {
         // LA RECHERCHE : toutes les fiches, les actives d'abord ; chaque fiche avec ses valeurs d'une autre date.
         let mots: Vec<String> = a_plat(q).split_whitespace().map(str::to_string).collect();

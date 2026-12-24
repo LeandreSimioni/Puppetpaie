@@ -640,6 +640,13 @@ impl ListeDeChoix {
     }
 }
 
+/// Une liste fermee s'ecrit par ses valeurs, chacune son code et son libelle.
+impl serde::Serialize for ListeDeChoix {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.ecrites().map_err(|m| serde::ser::Error::custom(m))?.serialize(s)
+    }
+}
+
 /// Deux listes sont la meme si elles viennent du meme type.
 impl PartialEq for ListeDeChoix {
     fn eq(&self, autre: &ListeDeChoix) -> bool {
@@ -703,7 +710,7 @@ impl Forme {
     }
 
     /// Les types de media qu'un fichier admet ; aucun pour une autre forme.
-    fn admis(self) -> Option<&'static [&'static str]> {
+    pub(crate) fn admis(self) -> Option<&'static [&'static str]> {
         match self {
             Forme::Fichier(a) => Some(a),
             Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Taux | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::Choix(_) | Forme::PlusieursChoix(_) | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::Fichiers | Forme::Dossier | Forme::MotDePasse | Forme::Captures => None,
@@ -1227,6 +1234,17 @@ pub const FICHES: [&[Fiche]; 48] = [
 /// LE CATALOGUE : toutes les routes, d'une compagnie et de l'installation, chacune une fois, dans l'ordre des modules.
 pub fn catalogue() -> Vec<Fiche> {
     FICHES.iter().flat_map(|l| l.iter().copied()).collect()
+}
+
+/// L'EXEMPLE DE CHAQUE CHAMP DE LA CHARGE DE `route`, quand c'est un mot ou un nombre : ce que montre sa case vide.
+pub(crate) fn exemples_de(route: Route) -> std::collections::BTreeMap<String, String> {
+    let Some(fiche) = FICHES.iter().flat_map(|l| l.iter()).find(|f| f.route == route) else { return Default::default() };
+    let exemple: socle::forme::Objet = match socle::forme::lire_texte(fiche.exemple, socle::du_logiciel!("L'exemple d'une route n'est pas une charge.")) {
+        Ok(o) => o,
+        Err(m) => unreachable!("l'exemple de la route {} n'est pas une charge : {}", route.nom(), m.phrase),
+    };
+    let cases = socle::ecriture::ValeurDeCase::de(&exemple).and_then(|v| v.cases()).into_iter().flatten();
+    cases.filter_map(|(cle, v)| Some((cle, v?.ecrite().mot()?.to_string()))).collect()
 }
 
 /// `moteur routes [NOM] [--avance] [--json]` : le catalogue en texte (le chemin simple ; toutes avec `--avance`), en JSON

@@ -203,7 +203,7 @@ fn la_nature_d_un_contrat_de_permanent_se_demande_apres_l_import() {
     let a_dire = a_dire_de(&etat);
     assert_eq!(a_dire.len(), 1, "{:?}", a_dire);
     assert_eq!(a_dire[0]["gestes"][0]["charge"]["salarie"], json!(permanent));
-    let natures: BTreeSet<String> = a_dire[0]["gestes"][0]["choix"]["nature"].as_array().unwrap().iter().map(|n| n["code"].as_str().unwrap().to_string()).collect();
+    let natures: BTreeSet<String> = a_dire[0]["gestes"][0]["cases"][0]["choix"].as_array().unwrap().iter().map(|n| n["code"].as_str().unwrap().to_string()).collect();
     assert!(natures.contains("cdi") && natures.contains("cdd") && !natures.contains("cddu_spectacle"), "{:?}", natures);
 
     // Une nature qui n'est pas d'un permanent, un salarie sans contrat a dire : refus, rien n'est ecrit.
@@ -317,7 +317,7 @@ fn le_contrat_d_un_permanent_qui_continue_dit_son_debut_et_son_numero() {
     let x = &a_dire_de(&etat)[0];
     let cle = x["gestes"][0]["charge"]["salarie"].as_str().unwrap().to_string();
     assert!(x["dit"].to_string().contains("continue en juin 2025"), "{}", x);
-    let demande = |n: &str| x["gestes"][0]["choix"]["nature"].as_array().unwrap().iter().find(|v| v["code"] == json!(n)).unwrap()["ouvre"].clone();
+    let demande = |n: &str| x["gestes"][0]["cases"][0]["choix"].as_array().unwrap().iter().find(|v| v["code"] == json!(n)).unwrap()["ouvre"].clone();
     assert_eq!(demande("cdi"), json!(["debut", "numero", "salaire", "quotite"]));
     assert_eq!(demande("cdd"), json!(["debut", "fin", "numero", "salaire", "quotite", "motif"]));
 

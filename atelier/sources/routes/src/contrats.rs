@@ -445,7 +445,7 @@ charge! {
 /// LE GESTE QUI MONTRE LE PAPIER TEL QU'IL PARTIRAIT (`papier-apercu`) : la route, sa charge, son libelle, et, pour un
 /// avenant, la case de sa date d'effet (`avenants`, la meme que celle de l'envoi) ; rien ne part, et sa reponse nomme le
 /// PDF a ouvrir.
-pub(crate) type GesteDuVoir = crate::imprevus::GesteDeRoute<ChargePapier, crate::SansCharge, crate::SansCharge>;
+pub(crate) type GesteDuVoir = crate::imprevus::GesteDeRoute<ChargePapier>;
 
 const VOIR_LE_CONTRAT: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Voir le contrat");
 const VOIR_L_AVENANT: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Voir l'avenant");
@@ -460,8 +460,8 @@ fn papier_du_depart(part: &ChargeSignature) -> ChargePapier {
 fn geste_du_voir(part: &ChargeSignature, date_tapee: bool) -> GesteDuVoir {
     let avenant = !part.avenants().is_empty();
     let libelle = if avenant { VOIR_L_AVENANT } else { VOIR_LE_CONTRAT };
-    let cases = if avenant && date_tapee { vec![crate::declaration::cle!(ChargePapier, avenants)] } else { Vec::new() };
-    GesteDuVoir::avec_cases(Route::PapierApercu, papier_du_depart(part), libelle, cases, crate::SansCharge {}, crate::SansCharge {})
+    let de_l_ecran = if avenant && date_tapee { vec![crate::declaration::cle!(ChargePapier, avenants)] } else { Vec::new() };
+    GesteDuVoir::de(Route::PapierApercu, papier_du_depart(part), libelle).prenant_de_l_ecran(de_l_ecran)
 }
 
 /// Ce que rend `papier-apercu` : sa phrase, et le PDF a regarder (`a_regarder` : la page l'ouvre aussitot) ; l'ecran
@@ -548,7 +548,7 @@ fn attend_dit(avenant: Option<NumeroDAvenant>) -> String {
 /// Un bouton du bas de la boite qui fait partir les contrats coches : imprimer, ou envoyer a la signature. Ses cases sont
 /// remplies de la part de chaque papier coche (`ecran::Coche`) ; elles montrent d'abord ce qui est coche a
 /// l'ouverture.
-pub(crate) type GesteDesContrats = crate::imprevus::GesteDeRoute<ChargeSignature, PartDuContrat, crate::SansCharge>;
+pub(crate) type GesteDesContrats = crate::imprevus::GesteDeRoute<ChargeSignature>;
 
 /// LA CHARGE D'UN GESTE DE LA BOITE DES CONTRATS : faire partir (imprimer, envoyer), ou voir le papier tel qu'il partirait.
 #[derive(Debug, Clone, Serialize)]
@@ -559,11 +559,11 @@ pub(crate) enum ChargeDeLaBoite {
 }
 
 /// Un geste de la boite des contrats : un bouton du bas, ou celui d'un contrat qui montre son papier.
-type GesteDeLaBoite = crate::imprevus::GesteDeRoute<ChargeDeLaBoite, PartDuContrat, crate::SansCharge>;
+type GesteDeLaBoite = crate::imprevus::GesteDeRoute<ChargeDeLaBoite>;
 
 /// L'ECRAN DE LA BOITE DES CONTRATS : un rang par contrat, dont chaque papier se coche, et les boutons du bas, qui prennent les coches.
-type EcranDeLaBoite = crate::ecran::EcranRendu<ChargeDeLaBoite, droit::fiche::CaseDeFiche, PartDuContrat, crate::SansCharge>;
-type RangDeLaSignature = crate::ecran::RangDeLEcran<ChargeDeLaBoite, PartDuContrat, crate::SansCharge>;
+type EcranDeLaBoite = crate::ecran::EcranRendu<ChargeDeLaBoite, droit::fiche::CaseDeFiche>;
+type RangDeLaSignature = crate::ecran::RangDeLEcran<ChargeDeLaBoite>;
 
 /// CE QU'UN PAPIER COCHE AJOUTE A LA CHARGE DE CHAQUE BOUTON DU BAS, case par case (le nom de la case est celui de la
 /// charge) : `contrats` et `avenants` (a faire signer), `renvois` (deja parti : il ressort tel quel).
@@ -869,11 +869,11 @@ pub(crate) struct ApercuAvenant {
 
 /// L'ecran de la boite d'un avenant : ses gestes voient le papier ou l'envoient, et prennent sa case (la date d'effet).
 type EcranDeLAvenant = crate::ecran::EcranRendu<ChargeDeLaBoite, &'static str>;
-type RangDeLAvenant = crate::ecran::RangDeLEcran<ChargeDeLaBoite, crate::SansCharge, crate::SansCharge>;
+type RangDeLAvenant = crate::ecran::RangDeLEcran<ChargeDeLaBoite>;
 
 /// UN ENVOI QUE L'APERCU D'UN AVENANT OUVRE (`demander-signature`) : l'avenant, sa case `avenants` saisie dans la boite
 /// (`ApercuAvenant::cases`) ; ou le contrat refait, sans case.
-pub(crate) type GesteDeLAvenant = crate::imprevus::GesteDeRoute<ChargeSignature, crate::SansCharge, crate::SansCharge>;
+pub(crate) type GesteDeLAvenant = crate::imprevus::GesteDeRoute<ChargeSignature>;
 
 const ENVOYER_L_AVENANT: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Envoyer l'avenant");
 const L_AVENANT: crate::catalogue::Affiche = crate::catalogue::Affiche::new("L'avenant");
@@ -899,7 +899,7 @@ impl PiecePartie {
     }
 }
 
-type RangDeLaBoite = crate::ecran::RangDeLEcran<crate::SansCharge, crate::SansCharge, crate::SansCharge>;
+type RangDeLaBoite = crate::ecran::RangDeLEcran<crate::SansCharge>;
 
 /// CE QUE REND `pieces-parties` : la boite d'un carre, un ecran qui s'ouvre en boite (`ecran::EcranEnBoite`). Sa phrase
 /// (chaque piece partie et son jour) ; son titre ; l'encart d'un contrat qui n'est plus le bon ; le rang du carre, quand le
@@ -950,7 +950,7 @@ pub(crate) struct VersionsDuContrat {
 }
 
 /// Un rang de la frise des versions : une version, ou un papier parti sur elle.
-type RangDesVersions = crate::ecran::RangDeLEcran<crate::SansCharge, crate::SansCharge, crate::SansCharge>;
+type RangDesVersions = crate::ecran::RangDeLEcran<crate::SansCharge>;
 
 /// UNE VERSION DU CONTRAT, telle que la frise la montre : son titre (« Version 1 — le 14/11 »), ce qui a change depuis
 /// la precedente, les papiers partis sur elle, et le geste qui y fait revenir la carte (aucun sur celle qui vaut).
@@ -1807,7 +1807,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         let a_faire = a_envoyer.then(|| if en_avenant { suivant.map_or_else(|| "Avenant".to_string(), |n| nom_du_papier(Some(n))) } else { nom_du_papier(None) });
         let coche_du = |dit: &str, cochee: bool, part: PartDuContrat| {
             let cle = [p.salarie.id.to_string(), debut.iso()].into_iter().chain(numero.iter().map(|n| n.to_string())).chain([dit.to_string()]).collect::<Vec<_>>().join(" ");
-            crate::ecran::Coche { cle, cochee: cochee && seulement.is_none_or(|l| l.contains(&p.salarie.id)), part }
+            (crate::ecran::Coche::de(cle, cochee && seulement.is_none_or(|l| l.contains(&p.salarie.id)), &part), part)
         };
         // SES PAPIERS PARTIS, chacun tel qu'il est parti en dernier : le contrat, puis ses avenants. Un contrat signe le
         // reste, meme renvoye ensuite.
@@ -1819,7 +1819,15 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         if let Some(x) = papier.and_then(|e| e.contrat_signe.as_ref()) {
             derniers.insert(None, x);
         }
-        let mut lignes: Vec<crate::ecran::PapierDuRang<PartDuContrat>> = Vec::new();
+        let mut lignes: Vec<crate::ecran::PapierDuRang> = Vec::new();
+        // Ce que la case d'un papier donne aux boutons du bas : a tous, et, cochee, a l'ouverture.
+        let mut a_compter = |(coche, part): (crate::ecran::Coche, PartDuContrat)| {
+            tout.ajouter(&part);
+            if coche.cochee {
+                coches.ajouter(&part);
+            }
+            coche
+        };
         for (avenant, x) in &derniers {
             let dit = nom_du_papier(*avenant);
             let attendu = attend.as_ref().is_some_and(|a| a.avenant == *avenant);
@@ -1851,7 +1859,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
                 pastille: Some(dans.pastille()),
                 etat: Some(dans),
                 change: change.map(|recu| crate::etapes::action(Route::ContratRecu, ChargeRecu::un(mois, papier_vise(*avenant), recu), None, if recu { NOTER_SIGNE } else { NOTER_NON_SIGNE }.texte().to_string())),
-                coche,
+                coche: coche.map(&mut a_compter),
                 dit,
             });
         }
@@ -1864,17 +1872,11 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
                 pastille: Some(etat_du_papier.pastille()),
                 etat: Some(etat_du_papier),
                 change: None,
-                coche: Some(coche_du(&dit, true, part)),
+                coche: Some(a_compter(coche_du(&dit, true, part))),
                 dit,
             };
             // Le contrat est en tete, l'avenant a la fin.
             lignes.insert(if en_avenant { lignes.len() } else { 0 }, ligne);
-        }
-        for c in lignes.iter().filter_map(|l| l.coche.as_ref()) {
-            tout.ajouter(&c.part);
-            if c.cochee {
-                coches.ajouter(&c.part);
-            }
         }
         // SON RANG : son nom et sa periode, ses papiers un par ligne ; ce qui empeche de les comparer, en pastille.
         let pastille = etat.inconnu.as_ref().map(|pourquoi| Pastille::de(socle::ecran::EtatDEcran::Refuse, pourquoi));
@@ -1915,16 +1917,16 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     // LES BOUTONS DU BAS, chacun sur les papiers coches : il prend leur part dans ses cases. Envoyer est le principal, des
     // qu'il peut partir.
     let charge_des_contrats = ChargeSignature { avenants: Some(coches.avenants.clone()), renvois: Some(coches.renvois.clone()), ..ChargeSignature::des_contrats(mois, coches.contrats.clone()) };
-    let cases_des_contrats = || vec![crate::declaration::cle!(ChargeSignature, contrats), crate::declaration::cle!(ChargeSignature, avenants), crate::declaration::cle!(ChargeSignature, renvois)];
+    let des_coches = [crate::declaration::cle!(ChargeSignature, contrats), crate::declaration::cle!(ChargeSignature, avenants), crate::declaration::cle!(ChargeSignature, renvois)];
     // UN BOUTON N'EST LA QUE S'IL A SUR QUOI AGIR : un papier de la liste qui a une part dans ses cases.
     let a_signer = !tout.contrats.is_empty() || !tout.avenants.is_empty();
     // L'envoi est pret : la boite et la signature de l'employeur sont posees. Sinon le bouton est la quand meme, et la route
     // refuse en disant ce qui manque et ou le poser (`demander_signature`), sans demander de mot de passe.
     let pret = boite_liee && (signee || !a_signer);
-    let contrats_du_bas = |g: GesteDesContrats| g.parmi(ChargeDeLaBoite::Contrats, |v| v, |x| x);
+    let contrats_du_bas = |g: GesteDesContrats| g.parmi(ChargeDeLaBoite::Contrats);
     let mut gestes: Vec<GesteDeLaBoite> = Vec::new();
     if a_signer || !tout.renvois.is_empty() {
-        let g = GesteDesContrats::avec_cases(Route::ContratsImprimer, charge_des_contrats.clone(), IMPRIMER, cases_des_contrats(), coches.clone(), crate::SansCharge {});
+        let g = GesteDesContrats::de(Route::ContratsImprimer, charge_des_contrats.clone(), IMPRIMER).sur_les_coches(&des_coches, &coches);
         gestes.push(contrats_du_bas(if pret { g } else { g.principal() }));
         let envoyer = if a_envoyer {
             ENVOYER_A_LA_SIGNATURE
@@ -1933,7 +1935,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         } else {
             RENVOYER
         };
-        let g = GesteDesContrats::avec_cases(Route::DemanderSignature, charge_des_contrats, envoyer, cases_des_contrats(), coches, crate::SansCharge {});
+        let g = GesteDesContrats::de(Route::DemanderSignature, charge_des_contrats, envoyer).sur_les_coches(&des_coches, &coches);
         gestes.push(contrats_du_bas(if pret { g.principal().exigeant(demande).montrant_les_courriels(crate::imprevus::CircuitDesCourriels::Signature) } else { g }));
     }
     Ok(ApercuSignature {
@@ -1992,7 +1994,7 @@ pub(crate) fn avenant_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
         let cases = vec![crate::fiches::CaseDeLaFiche::de_rangees(crate::declaration::cle!(ChargeSignature, avenants), L_AVENANT, ValeurDeCase::de(&[&avenant]), parties)];
         let envoyer = ChargeSignature::des_avenants(brut.mois, vec![avenant]);
         let demande = crate::coffre::rendue(&ctx.racine, envoyer.demande(ctx)?)?;
-        let principal = GesteDeLAvenant::avec_cases(Route::DemanderSignature, envoyer, ENVOYER_L_AVENANT, vec![crate::declaration::cle!(ChargeSignature, avenants)], crate::SansCharge {}, crate::SansCharge {})
+        let principal = GesteDeLAvenant::de(Route::DemanderSignature, envoyer, ENVOYER_L_AVENANT).prenant_de_l_ecran(vec![crate::declaration::cle!(ChargeSignature, avenants)])
             .principal()
             .exigeant(demande);
         (Some(principal), cases)
@@ -2146,9 +2148,9 @@ impl AvenantLu {
             ..RangDeLAvenant::dit(format!("{} — {}, {}", self.nom, self.spectacle, self.periode), std::iter::once(ou_il_en_est).chain(avenants.into_iter().map(|a| a.phrase.to_string())).collect())
         };
         let gestes = voir
-            .map(|g| g.parmi(ChargeDeLaBoite::Papier, |x| x, |x| x))
+            .map(|g| g.parmi(ChargeDeLaBoite::Papier))
             .into_iter()
-            .chain(envoyer.map(|g| g.parmi(ChargeDeLaBoite::Contrats, |x| x, |x| x)))
+            .chain(envoyer.map(|g| g.parmi(ChargeDeLaBoite::Contrats)))
             .collect();
         let ecran = EcranDeLAvenant { encarts, rangs: std::iter::once(contrat).chain(modifications).collect(), cases, gestes, ..EcranDeLAvenant::vide() };
         ApercuAvenant { boite: crate::ecran::EcranEnBoite { titre: format!("Avenant au contrat {}", reference), fermer: crate::FERMER, se_ferme_apres_un_geste: true, ecran } }

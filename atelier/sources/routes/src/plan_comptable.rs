@@ -163,7 +163,7 @@ fn dire(ctx: &Contexte, fait: Option<&str>) -> R<PlanDit> {
         let valeur = socle::ecriture::ValeurDeCase::de(&l.comptes);
         cases.push(CaseDeLaFiche::de_parties(l.ligne.clone(), l.libelle, valeur, parties, Vec::new(), None).dans_le_bloc(l.ligne.section().titre()));
     }
-    let gestes = if changes { vec![GesteDeRoute::avec_cases(Route::PlanComptableLivre, SansCharge {}, REMETTRE, Vec::new(), SansCharge {}, SansCharge {})] } else { Vec::new() };
+    let gestes = if changes { vec![GesteDeRoute::de(Route::PlanComptableLivre, SansCharge {}, REMETTRE)] } else { Vec::new() };
     let mut encarts = vec![crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Changez seulement les comptes que votre comptable tient autrement.")];
     // Ce que le plan de la compagnie ecrivait sous l'ancienne forme (un compte de tiers par ligne) et qui ne se reprend
     // pas en un compte par organisme : a ressaisir, organisme par organisme.

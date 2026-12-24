@@ -130,8 +130,8 @@ const RELIER: Affiche = Affiche::new("Relier le Drive");
 const RELIER_PUIS_REPRENDRE: &str = "L'autorisation du compte Google ne vaut plus : « Relier le Drive », puis « Reprendre ».";
 
 /// Le geste qui lie (ou relie) le compte Google de l'accueil, libelle `libelle`.
-fn geste_lier(libelle: Affiche) -> GesteDeRoute<GesteDeLaReprise, SansCharge, SansCharge> {
-    GesteDeRoute::avec_cases(Route::DriveLier, GesteDeLaReprise::Compte(SansCharge {}), libelle, Vec::new(), SansCharge {}, SansCharge {}).disant(crate::coffre::ouvrir_google_dit())
+fn geste_lier(libelle: Affiche) -> GesteDeRoute<GesteDeLaReprise> {
+    GesteDeRoute::de(Route::DriveLier, GesteDeLaReprise::Compte(SansCharge {}), libelle).disant(crate::coffre::ouvrir_google_dit())
 }
 const OUBLIER: Affiche = Affiche::new("Oublier ce compte");
 const REPRENDRE: Affiche = Affiche::new("Reprendre");
@@ -369,8 +369,8 @@ fn deja_sur_ce_poste(noms: &[&str], douteuses: &[&str]) -> String {
 }
 
 /// Le geste « Reprendre » du dossier `dossier`, et ce que sa boite dit.
-fn geste_reprendre(dossier: &IdDrive, boite: Vec<String>) -> GesteDeRoute<GesteDeLaReprise, SansCharge, SansCharge> {
-    GesteDeRoute::avec_cases(Route::DriveReprendre, GesteDeLaReprise::Reprendre(ChargeReprendre { dossier: dossier.clone() }), REPRENDRE, Vec::new(), SansCharge {}, SansCharge {})
+fn geste_reprendre(dossier: &IdDrive, boite: Vec<String>) -> GesteDeRoute<GesteDeLaReprise> {
+    GesteDeRoute::de(Route::DriveReprendre, GesteDeLaReprise::Reprendre(ChargeReprendre { dossier: dossier.clone() }), REPRENDRE)
         .disant(boite)
         .principal()
 }
@@ -396,12 +396,12 @@ fn la_main_qu_elle_prendra(vu: &DossierVu, fictive: bool, ce_poste: &R<compagnie
 
 /// Le geste « Abandonner cette reprise » du dossier `reprise` sur ce poste, d'une reprise de `nom` : sa boite dit que
 /// rien ne se perd.
-fn geste_abandonner(reprise: &IdDeCompagnie, nom: &str) -> GesteDeRoute<GesteDeLaReprise, SansCharge, SansCharge> {
+fn geste_abandonner(reprise: &IdDeCompagnie, nom: &str) -> GesteDeRoute<GesteDeLaReprise> {
     let boite = format!(
         "La reprise de « {} » s'arrête et son dossier s'efface de ce poste. Rien ne se perd : tout ce qu'il porte est venu du Drive, et y reste.",
         nom
     );
-    GesteDeRoute::avec_cases(Route::DriveAbandonner, GesteDeLaReprise::Abandonner(ChargeAbandonner { reprise: reprise.clone() }), ABANDONNER, Vec::new(), SansCharge {}, SansCharge {})
+    GesteDeRoute::de(Route::DriveAbandonner, GesteDeLaReprise::Abandonner(ChargeAbandonner { reprise: reprise.clone() }), ABANDONNER)
         .disant(vec![boite])
 }
 
@@ -417,7 +417,7 @@ fn reelle_en_demo(id: &IdDeCompagnie) -> bool {
 }
 
 /// Le rang d'une reprise pas finie que rien ne continue d'ici : `titre`, ce qu'elle `dit`, et le geste qui l'abandonne.
-fn rang_a_abandonner(titre: String, dit: Vec<String>, reprise: &IdDeCompagnie, nom: &str) -> RangDeLEcran<GesteDeLaReprise, SansCharge, SansCharge> {
+fn rang_a_abandonner(titre: String, dit: Vec<String>, reprise: &IdDeCompagnie, nom: &str) -> RangDeLEcran<GesteDeLaReprise> {
     RangDeLEcran { pastille: Some(Pastille::de(EtatDEcran::EnAttente, "reprise pas finie")), gestes: vec![geste_abandonner(reprise, nom).principal()], ..RangDeLEcran::dit(titre, dit) }
 }
 
@@ -434,7 +434,7 @@ pub(crate) fn compagnies(inst: &Path) -> R<CompagniesDuDrive> {
     }
     let lu = crate::coffre::compte_de_l_accueil(inst);
     let lier = geste_lier;
-    let oublier = || GesteDeRoute::avec_cases(Route::DriveOublier, GesteDeLaReprise::Compte(SansCharge {}), OUBLIER, Vec::new(), SansCharge {}, SansCharge {}).disant(vec![OUBLIER_DIT.to_string()]);
+    let oublier = || GesteDeRoute::de(Route::DriveOublier, GesteDeLaReprise::Compte(SansCharge {}), OUBLIER).disant(vec![OUBLIER_DIT.to_string()]);
     // `compte` : l'adresse du compte lie, ou la phrase de la route quand aucun ne se lit.
     let (pastille, dit, gestes, compte) = match lu {
         Ok(Some(c)) => (Pastille::de(EtatDEcran::Fait, "lié"), "Le compte dont le Drive porte la sauvegarde de vos compagnies.", vec![lier(RELIER), oublier()], Ok(c)),
@@ -790,7 +790,7 @@ fn arretee(vu: &DossierVu, id: IdDeCompagnie, pourquoi: &str, dit: &str, reprend
     let abandonner = geste_abandonner(&id, &vu.nom);
     gestes.push(if relier { abandonner } else { abandonner.principal() });
     if let Some(boite) = reprendre {
-        gestes.push(GesteDeRoute::avec_cases(Route::DriveReprendre, GesteDeLaReprise::Reprendre(ChargeReprendre { dossier: vu.id.clone() }), REPRENDRE, Vec::new(), SansCharge {}, SansCharge {}).disant(boite));
+        gestes.push(GesteDeRoute::de(Route::DriveReprendre, GesteDeLaReprise::Reprendre(ChargeReprendre { dossier: vu.id.clone() }), REPRENDRE).disant(boite));
     }
     let rang = RangDeLEcran { pastille: Some(Pastille::de(EtatDEcran::EnAttente, "reprise pas finie")), gestes, ..RangDeLEcran::dit(vu.nom.clone(), vec![dit.to_string()]) };
     Reprise {
@@ -862,7 +862,7 @@ fn fin_de_reprise(vu: &DossierVu, id: &IdDeCompagnie, nom: &str, au_bout: bool, 
         if !a_faire.is_empty() {
             rangs.push(RangDeLEcran { pastille: Some(Pastille::de(EtatDEcran::AFaire, "à faire")), ..RangDeLEcran::dit("Son coffre des mots de passe".to_string(), a_faire) });
         }
-        let ouvrir = GesteDeRoute::avec_cases(Route::CompagnieOuvrir, GesteDeLaReprise::Ouvrir(ChargeOuvrir { compagnie: id.clone() }), OUVRIR, Vec::new(), SansCharge {}, SansCharge {}).principal();
+        let ouvrir = GesteDeRoute::de(Route::CompagnieOuvrir, GesteDeLaReprise::Ouvrir(ChargeOuvrir { compagnie: id.clone() }), OUVRIR).principal();
         rangs.push(RangDeLEcran { gestes: vec![ouvrir], ..RangDeLEcran::dit(nom.to_string(), vec!["Reprise de votre Drive.".to_string()]) });
     } else if continuer {
         let mut gestes = Vec::new();

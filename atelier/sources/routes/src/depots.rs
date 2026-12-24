@@ -291,32 +291,21 @@ fn depots_ouverts(
     testee: bool,
     demande: &Option<compagnie::demande::DemandeDuMotDePasse>,
 ) -> Vec<GesteDuDepot> {
-    let test = GesteDuDepot::sans_cases(Route::Deposer, ChargeDeposer::du_mode(d.clone(), Mode::Test), ENVOYER_LE_TEST);
+    let test = GesteDuDepot::de(Route::Deposer, ChargeDeposer::du_mode(d.clone(), Mode::Test), ENVOYER_LE_TEST);
     if mode != Some(Mode::Reel) {
         return vec![test.principal()];
     }
     let reel = ChargeDeposer::du_mode(d.clone(), Mode::Reel);
     if !testee {
-        let sans_test = GesteDuDepot::avec_cases(
-            Route::Deposer,
-            reel,
-            SANS_TEST,
-            vec![crate::declaration::cle!(ChargeDeposer, contournement)],
-            crate::imprevus::ValeursDeDepart::default(),
-            crate::imprevus::ChoixDesCases::default(),
-        )
+        let sans_test = GesteDuDepot::de(Route::Deposer, reel, SANS_TEST).saisissant(vec![crate::declaration::case!(ChargeDeposer, contournement).informant("Si le service de test est indisponible et que l'échéance ne peut pas attendre, le réel part avec un motif écrit (dix caractères au moins) : ce qui empêchait le test, noté au journal des dépôts.".to_string())])
         .disant(vec!["Ce contenu n'est pas revenu conforme d'un test.".to_string()])
-        .disant_de(
-            crate::declaration::cle!(ChargeDeposer, contournement),
-            "Si le service de test est indisponible et que l'échéance ne peut pas attendre, le réel part avec un motif écrit (dix caractères au moins) : ce qui empêchait le test, noté au journal des dépôts.".to_string(),
-        )
         .exigeant(demande.clone());
         // Le geste « Envoyer sans test » dit lui-meme quand le reel part sans test : rien ne le redit.
         return vec![test.principal(), sans_test];
     }
     // Une DSN reelle deja partie pour ce mois : c'est `deposer` qui le refuse (`DsnDejaDeposee`), a lui seul ; le renvoi
     // ne s'offre jamais d'avance.
-    let principal = GesteDuDepot::sans_cases(Route::Deposer, reel, ENVOYER_LE_REEL).principal();
+    let principal = GesteDuDepot::de(Route::Deposer, reel, ENVOYER_LE_REEL).principal();
     vec![test, principal.exigeant(demande.clone())]
 }
 
@@ -368,7 +357,7 @@ pub(crate) struct DepotApercu {
 /// pas (`ApercuDsn::encarts`). Ce qu'elle déclare se regarde par « Voir la DSN » (`fichier-de-la-declaration` : ses
 /// prélèvements, puis le fichier en clair, `declarations::en_clair`) ; `routes::depots::ChargeDuDepot` ;
 /// `routes::depots::DeclarationEcrite` ; `routes::depots::ChargeDuFichier` ; `routes::depots::FichierDeLaDeclaration`.
-pub(crate) type EcranDuDepot = crate::ecran::EcranRendu<ChargeDuDepot, droit::fiche::CaseDeFiche, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>;
+pub(crate) type EcranDuDepot = crate::ecran::EcranRendu<ChargeDuDepot, droit::fiche::CaseDeFiche>;
 
 /// La charge d'un geste des fenetres « DSN » et « DPAE » du mois, ou de ce qu'elles attendent.
 #[derive(Debug, Clone, Serialize)]
@@ -413,7 +402,7 @@ const VOIR_LE_SIGNALEMENT: crate::catalogue::Affiche = crate::catalogue::Affiche
 /// Le geste qui montre la declaration `d`, dessine comme « Imprimer » dans les autres fenetres : son mois et son nom, jamais un chemin.
 fn voir_la_declaration(d: &DeclarationEcrite, libelle: crate::catalogue::Affiche) -> crate::imprevus::GesteDeRoute<ChargeDuDepot> {
     let charge = ChargeDuFichier { mois: d.mois, fichier: d.nom.clone() };
-    crate::imprevus::GesteDeRoute::sans_cases(Route::FichierDeLaDeclaration, ChargeDuDepot::Fichier(charge), libelle)
+    crate::imprevus::GesteDeRoute::de(Route::FichierDeLaDeclaration, ChargeDuDepot::Fichier(charge), libelle)
 }
 
 /// OU EN EST LE TEST, en pastille, la meme pour une DSN et pour une DPAE.
@@ -467,7 +456,7 @@ impl DpaeDuMois {
 }
 
 /// Un geste de la fenetre « DPAE » du mois.
-pub(crate) type GesteDesDpae = crate::imprevus::GesteDeRoute<ChargeDuDepot, PartDeLaDpae, crate::imprevus::ChoixDesCases>;
+pub(crate) type GesteDesDpae = crate::imprevus::GesteDeRoute<ChargeDuDepot>;
 
 /// LES GESTES DE LA FENETRE « DPAE » DU MOIS, sur les embauches cochees (`cochees` a l'ouverture) : regarder la DPAE ecrite
 /// (`ecrite`), et ses depots (`depots_ouverts`), les memes que ceux d'une DSN ; et ce que la fenetre attend de son test.
@@ -475,10 +464,10 @@ pub(crate) fn depots_des_dpae(ctx: &Contexte, mois: Mois, cochees: PartDeLaDpae,
     let demande = crate::coffre::demande_d_un_acte(&ctx.racine, &geste_dpae(Some(mois)))?;
     // Une DPAE pas encore ecrite s'ecrira pour le reel, et n'est pas testee.
     let (mode, testee) = ecrite.map_or((Some(Mode::Reel), false), |e| (e.mode, e.repetition.ouvre_le_reel()));
-    let voir = ecrite.map(|e| voir_la_declaration(&e.declaration, VOIR_LA_DPAE).parmi(|c| c, |_| PartDeLaDpae::default(), |_| crate::imprevus::ChoixDesCases::default()));
+    let voir = ecrite.map(|e| voir_la_declaration(&e.declaration, VOIR_LA_DPAE));
     let depots = depots_ouverts(&Designation::des_dpae(mois, cochees.engagements.clone()), mode, testee, &demande)
         .into_iter()
-        .map(|g| g.sur_les_coches(vec![crate::declaration::cle!(ChargeDeposer, engagements)], cochees.clone()).parmi(ChargeDuDepot::Deposer, |v| v, |x| x));
+        .map(|g| g.sur_les_coches(&[crate::declaration::cle!(ChargeDeposer, engagements)], &cochees).parmi(ChargeDuDepot::Deposer));
     let attendre = ecrite.map(|e| attente_du_test(ctx, Designation::des_dpae(mois, e.embauches.clone()), &e.repetition)).transpose()?.flatten();
     Ok((voir.into_iter().chain(depots).collect(), attendre))
 }
@@ -1727,7 +1716,7 @@ fn depot_apercu(ctx: &Contexte, d: DsnDesignee) -> R<DepotApercu> {
     // Ce que « Voir la DSN » nomme : son mois et son nom, jamais le chemin resolu.
     let declaration = DeclarationEcrite::du_fichier(&ctx.racine, &fichier)?;
     let voir = voir_la_declaration(&declaration, if a.signalement { VOIR_LE_SIGNALEMENT } else { VOIR_LA_DSN });
-    let depots = depots_ouverts(&d, a.mode, a.repetition.ouvre_le_reel(), &demande).into_iter().map(|g| g.parmi(ChargeDuDepot::Deposer, |v| v, |x| x));
+    let depots = depots_ouverts(&d, a.mode, a.repetition.ouvre_le_reel(), &demande).into_iter().map(|g| g.parmi(ChargeDuDepot::Deposer));
     let ecran = EcranDuDepot {
         encarts,
         rangs: a.rangs(),

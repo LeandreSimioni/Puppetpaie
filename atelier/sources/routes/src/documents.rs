@@ -348,7 +348,7 @@ impl MessageVu {
 /// Un depart des documents que la boite ouvre : imprimer, ou envoyer par courriel. Sa case `papiers` prend les papiers
 /// coches des rangs (`PartDesDocuments`). Sa charge est celle des deux departs, `envoyer-documents` prenant de plus le mot
 /// de passe a l'enveloppe.
-type GesteDesDocuments = crate::imprevus::GesteDeRoute<ChargeDocumentsImprimer, PartDesDocuments, crate::SansCharge>;
+type GesteDesDocuments = crate::imprevus::GesteDeRoute<ChargeDocumentsImprimer>;
 
 /// CE QU'UNE CASE COCHEE AJOUTE A LA CHARGE D'UN DEPART DES DOCUMENTS (le nom de la case est celui de la charge).
 #[derive(Debug, Clone, Default, Serialize)]
@@ -369,8 +369,8 @@ struct ApercuEnvoi {
     boite: crate::ecran::EcranEnBoite<EcranDesDocuments>,
 }
 
-type EcranDesDocuments = crate::ecran::EcranRendu<ChargeDocumentsImprimer, droit::fiche::CaseDeFiche, PartDesDocuments, crate::SansCharge>;
-type RangDesDocuments = crate::ecran::RangDeLEcran<ChargeDocumentsImprimer, PartDesDocuments, crate::SansCharge>;
+type EcranDesDocuments = crate::ecran::EcranRendu<ChargeDocumentsImprimer, droit::fiche::CaseDeFiche>;
+type RangDesDocuments = crate::ecran::RangDeLEcran<ChargeDocumentsImprimer>;
 
 impl MessageVu {
     /// LE SALARIE, UN RANG DE LA BOITE : son nom ; ses papiers, un par ligne ; une case par papier
@@ -390,7 +390,7 @@ impl MessageVu {
                     etat: None,
                     change: None,
                     coche: (self.part() && self.choisissables.contains(&p.papier))
-                        .then(|| crate::ecran::Coche { cle, cochee: self.tout || self.restent.contains(&p.papier), part: PartDesDocuments { papiers: vec![self.voulu(p.papier)] } }),
+                        .then(|| crate::ecran::Coche::de(cle, self.tout || self.restent.contains(&p.papier), &PartDesDocuments { papiers: vec![self.voulu(p.papier)] })),
                 })
             })
             .collect::<R<Vec<_>>>()?;
@@ -1261,13 +1261,13 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
         .collect::<R<_>>()?;
     let demande = crate::coffre::rendue(&ctx.racine, demande_documents(ctx, mois)?)?;
     // Les departs ouverts : rien ne part tant qu'un empechement reste ou qu'aucun salarie du mois n'a fini son travail.
-    let cases = vec![crate::declaration::cle!(ChargeDocumentsImprimer, papiers)];
+    let des_coches = [crate::declaration::cle!(ChargeDocumentsImprimer, papiers)];
     let coches = PartDesDocuments { papiers: messages.iter().flat_map(MessageVu::coches).collect() };
     // Ceux dont le travail du mois n'est pas fini ne s'offrent pas : rien ne part encore pour eux.
     let partants = messages.iter().filter(|x| x.attente.is_none()).count();
     // Sa charge porte deja les papiers coches a l'ouverture : jouee telle quelle, elle fait partir exactement cela.
     let charge = ChargeDocumentsImprimer { mois, salaries: None, papiers: Some(coches.papiers.clone()) };
-    let depart = |route, libelle| GesteDesDocuments::avec_cases(route, charge.clone(), libelle, cases.clone(), coches.clone(), crate::SansCharge {});
+    let depart = |route, libelle| GesteDesDocuments::de(route, charge.clone(), libelle).sur_les_coches(&des_coches, &coches);
     let gestes = match (pret && partants > 0, prets.boite_liee) {
         (false, _) => Vec::new(),
         (true, false) => vec![depart(Route::DocumentsImprimer, IMPRIMER).principal()],

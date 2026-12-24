@@ -27,7 +27,7 @@ use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Forme, Place, Refus, MANQUE,
 use crate::fiches::{CaseDeLaFiche, PartieDeLaFiche};
 use crate::ouverture::Choix;
 use droit::fiche::ValeurDeCase;
-use crate::declaration::{charge, cle, dit, ChargeDuType, Legende, ParSaForme, ValeurDeLaCharge};
+use crate::declaration::{case, charge, cle, dit, ChargeDuType, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::ecran::{AInserer, ApresLeGeste, Depliant, EcranRendu, EnregistrerLEcran, LigneDuDepliant, RangDeLEcran};
 use crate::imprevus::GesteDeRoute;
@@ -764,13 +764,12 @@ charge! {
 }
 
 /// UN GESTE DE L'ECRAN DES MODELES DE CONTRAT (`imprevus::GesteDeRoute`) : sa charge designe le modele, sa partie ou son
-/// paragraphe (`SurLeModele`) ; ses cases montrent d'abord le nom du modele (`ValeursDuModele`) et offrent les
-/// engagements de l'apercu (`ChoixDuModele`).
-type GesteDuModele = GesteDeRoute<SurLeModele, ValeursDuModele, ChoixDuModele>;
+/// paragraphe (`SurLeModele`).
+type GesteDuModele = GesteDeRoute<SurLeModele>;
 
 /// L'ECRAN DES MODELES DE CONTRAT, la liste comme l'editeur d'une partie (`ecran::EcranRendu`) : les cases du paragraphe
 /// ouvert, sous leur cle.
-type EcranDesModeles = EcranRendu<SurLeModele, &'static str, ValeursDuModele, ChoixDuModele>;
+type EcranDesModeles = EcranRendu<SurLeModele, &'static str>;
 
 /// CE QUI DESIGNE, AUX GESTES DE L'ECRAN DES MODELES DE CONTRAT, la chose sur laquelle ils se font : la nature (copier sa
 /// base, choisir le defaut), le modele special (aucun : la base), sa partie, un paragraphe et le sens ou il se deplace.
@@ -787,21 +786,6 @@ struct SurLeModele {
     numero: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     sens: Option<Sens>,
-}
-
-/// Ce que montrent d'abord les cases d'un geste de l'ecran des modeles : le nom du special qu'on renomme.
-#[derive(Debug, Clone, Default, Serialize)]
-struct ValeursDuModele {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    nom: Option<String>,
-}
-
-/// Ce qu'offrent les cases d'un geste de l'ecran des modeles : les engagements que l'apercu peut remplir, le plus recent
-/// d'abord.
-#[derive(Debug, Clone, Default, Serialize)]
-struct ChoixDuModele {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    engagement: Option<Vec<Choix>>,
 }
 
 // Les mots de l'ecran, en constantes : un texte fautif ne compile pas (`Affiche::new`).
@@ -848,12 +832,12 @@ fn conditions_choisies(champs: &[ChampDeModele], alineas: &[Alinea]) -> Vec<Choi
 
 /// Un geste de l'ecran sans case : il part avec sa charge.
 fn sans_case(route: Route, sur: SurLeModele, libelle: Affiche) -> GesteDuModele {
-    GesteDeRoute::avec_cases(route, sur, libelle, Vec::new(), ValeursDuModele::default(), ChoixDuModele::default())
+    GesteDeRoute::de(route, sur, libelle)
 }
 
 /// Un rang de l'ecran des modeles : son groupe, son titre, ce qu'il dit, sa pastille (aucune : une clause, qui n'a pas
 /// d'etat) et ses gestes.
-fn rang(bloc: Option<String>, titre: String, dit: Vec<String>, pastille: Option<Pastille>, gestes: Vec<GesteDuModele>) -> RangDeLEcran<SurLeModele, ValeursDuModele, ChoixDuModele> {
+fn rang(bloc: Option<String>, titre: String, dit: Vec<String>, pastille: Option<Pastille>, gestes: Vec<GesteDuModele>) -> RangDeLEcran<SurLeModele> {
     RangDeLEcran { bloc, pastille, gestes, ..RangDeLEcran::dit(titre, dit) }
 }
 
@@ -917,7 +901,7 @@ fn modeles(ctx: &Contexte, fait: Option<Phrase>) -> R<Modeles> {
         let (contrat, avenant) = (texte_de_base(&nat, Partie::Contrat)?, texte_de_base(&nat, Partie::Avenant)?);
         let defaut = m.defauts.get(&nat.cle);
         let bloc = format!("{} — {}", capitale(&nat.nom_du_contrat()), nat.libelle);
-        let rang_du = |id: Option<&IdDeModele>, nom: String, manques: Vec<String>, base_changee: bool| -> R<RangDeLEcran<SurLeModele, ValeursDuModele, ChoixDuModele>> {
+        let rang_du = |id: Option<&IdDeModele>, nom: String, manques: Vec<String>, base_changee: bool| -> R<RangDeLEcran<SurLeModele>> {
             let est_defaut = defaut == id;
             let pastille = match (manques.is_empty(), est_defaut) {
                 (false, _) => Pastille::de(socle::ecran::EtatDEcran::Refuse, "incomplet"),
@@ -936,7 +920,7 @@ fn modeles(ctx: &Contexte, fait: Option<Phrase>) -> R<Modeles> {
                     gestes.push(sans_case(Route::SupprimerModeleContrat, SurLeModele { id: Some(id.clone()), ..SurLeModele::default() }, SUPPRIMER).disant(disparait));
                 }
                 // La base se copie en special.
-                None => gestes.push(GesteDeRoute::avec_cases(Route::CopierModeleContrat, SurLeModele { nature: Some(nat.cle.clone()), ..SurLeModele::default() }, COPIER, vec![cle!(ChargeCopier, nom)], ValeursDuModele::default(), ChoixDuModele::default())),
+                None => gestes.push(GesteDeRoute::de(Route::CopierModeleContrat, SurLeModele { nature: Some(nat.cle.clone()), ..SurLeModele::default() }, COPIER).saisissant(vec![case!(ChargeCopier, nom)])),
             }
             let dit = base_changee.then(|| BASE_CHANGEE.to_string()).into_iter().chain(manques).collect();
             Ok(rang(Some(bloc.clone()), nom, dit, Some(pastille), gestes))
@@ -1082,14 +1066,14 @@ fn lire(ctx: &Contexte, c: ChargeLire, devant: &str) -> R<Modeles> {
             }
             if let Some(s) = s {
                 let renommer = SurLeModele { id: Some(s.id.clone()), ..SurLeModele::default() };
-                gestes.push(GesteDeRoute::avec_cases(Route::RenommerModeleContrat, renommer, RENOMMER, vec![cle!(ChargeRenommer, nom)], ValeursDuModele { nom: Some(s.nom.clone()) }, ChoixDuModele::default()));
+                gestes.push(GesteDeRoute::de(Route::RenommerModeleContrat, renommer, RENOMMER).saisissant(vec![case!(ChargeRenommer, nom).valant(&s.nom)]));
             }
             // Un paragraphe s'ajoute a la fin ; il se deplace ensuite.
             if let Some(sur) = ecrite(Some(dernier + 1), None) {
-                gestes.push(GesteDeRoute::avec_cases(Route::AjouterParagrapheContrat, sur, AJOUTER, vec![cle!(ChargeAjouter, titre)], ValeursDuModele::default(), ChoixDuModele::default()));
+                gestes.push(GesteDeRoute::de(Route::AjouterParagrapheContrat, sur, AJOUTER).saisissant(vec![case!(ChargeAjouter, titre)]));
             }
             let choix = engagements_de(ctx, nat.cle)?.into_iter().map(|(e, nom)| Choix::de(e.code(), nom)).collect();
-            gestes.push(GesteDeRoute::avec_cases(Route::ApercuModeleContrat, de_la_partie(), APERCU, vec![cle!(ChargeApercu, engagement)], ValeursDuModele::default(), ChoixDuModele { engagement: Some(choix) }));
+            gestes.push(GesteDeRoute::de(Route::ApercuModeleContrat, de_la_partie(), APERCU).saisissant(vec![case!(ChargeApercu, engagement).offrant(choix)]));
             let rangs = lu
                 .articles
                 .iter()

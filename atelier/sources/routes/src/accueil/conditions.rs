@@ -24,7 +24,7 @@ use sha2::{Digest, Sha256};
 
 use socle::date::Jour;
 use socle::echec::{erreur, Classe, R};
-use super::{ChargeDeLAccueil, ChoixDeLAccueil, EcranDesTuiles, GesteDeLaTuile, ValeursDeLAccueil};
+use super::{ChargeDeLAccueil, EcranDesTuiles, GesteDeLaTuile};
 use crate::catalogue::{Affiche, Route};
 use crate::ecran::{ApresLeGeste, EcranEnBoite, EcranRendu, RangDeLEcran};
 use crate::enveloppe::{Dite, Phrase};
@@ -108,7 +108,7 @@ impl Dite for Acceptees {
 }
 
 /// Un rang de l'ecran des conditions.
-type RangDesConditions = RangDeLEcran<ChargeDeLAccueil, ValeursDeLAccueil, ChoixDeLAccueil>;
+type RangDesConditions = RangDeLEcran<ChargeDeLAccueil>;
 
 /// Une balise de bloc de la page : ce qui s'y lit.
 #[derive(Debug, Clone, Copy)]
@@ -289,7 +289,7 @@ pub(super) fn nouveautes(inst: &Path) -> R<Option<GesteDeLaTuile>> {
     } else {
         changees.into_iter().chain(retirees).collect()
     };
-    let geste = GesteDeRoute::avec_cases(Route::ConditionsAccepter, ChargeDeLAccueil::Rien(SansCharge {}), CE_QUI_CHANGE, Vec::new(), ValeursDeLAccueil::default(), ChoixDeLAccueil::default());
+    let geste = GesteDeRoute::de(Route::ConditionsAccepter, ChargeDeLAccueil::Rien(SansCharge {}), CE_QUI_CHANGE);
     Ok(Some(geste.disant(phrases).parti_par(C_EST_LU)))
 }
 
@@ -307,7 +307,7 @@ pub(crate) fn a_accepter(inst: &Path) -> R<Option<ConditionsAAccepter>> {
     let c = livrees()?;
     let mut rangs = vec![RangDeLEcran::dit(c.titre, c.tete)];
     rangs.extend(par_partie(c.parties));
-    let accepter = GesteDeRoute::avec_cases(Route::ConditionsAccepter, ChargeDeLAccueil::Rien(SansCharge {}), J_ACCEPTE, Vec::new(), ValeursDeLAccueil::default(), ChoixDeLAccueil::default()).principal();
+    let accepter = GesteDeRoute::de(Route::ConditionsAccepter, ChargeDeLAccueil::Rien(SansCharge {}), J_ACCEPTE).principal();
     Ok(Some(ConditionsAAccepter {
         conditions: c.version,
         ecran: EcranRendu { rangs, gestes: vec![accepter], gestes_a_la_fin: true, ..EcranRendu::vide() },

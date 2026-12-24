@@ -40,7 +40,7 @@ use crate::ecran::{AOuvrir, ApresLeGeste, Attente, ClicDeLaTuile, EcranRendu, Te
 use crate::imprevus::GesteDeRoute;
 use crate::Encart;
 use socle::ecran::EtatDEcran;
-use crate::declaration::{charge, dit, Legende};
+use crate::declaration::{case, charge, dit, Legende};
 use crate::enveloppe::{en_json, Charge, Dite, Options, Phrase, Rendu};
 use socle::echec::{erreur, Classe, Echec, R};
 
@@ -232,8 +232,8 @@ charge! {
 /// Une compagnie de l'accueil, telle que sa tuile la montre : la charge d'un geste de l'accueil (une compagnie, une
 /// provenance, une venue, rien) ; ce que les cases des gestes de l'accueil montrent d'abord (la couleur d'une
 /// compagnie, les compagnies de la démo à garder) et ce qu'elles offrent ; la réponse d'un téléchargement de fictive,
-/// qui attend tant qu'il n'a pas fini et l'ouvre ensuite ; `ChargeDeLAccueil` ; `ValeursDeLAccueil` ; `ChoixDeLAccueil`
-/// ; `Telechargee`.
+/// qui attend tant qu'il n'a pas fini et l'ouvre ensuite ; `ChargeDeLAccueil` ;
+/// `Telechargee`.
 #[derive(Debug, Serialize)]
 pub struct Tuile {
     pub id: IdDeCompagnie,
@@ -624,26 +624,9 @@ pub(crate) enum ChargeDeLAccueil {
     Rien(crate::SansCharge),
 }
 
-/// CE QUE LES CASES D'UN GESTE DE L'ACCUEIL MONTRENT D'ABORD : la couleur d'une tuile, celle de sa compagnie ; les
-/// compagnies creees en demo a garder, toutes. Ce qu'un geste n'a pas ne s'ecrit pas.
-#[derive(Debug, Clone, Default, Serialize)]
-pub(crate) struct ValeursDeLAccueil {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    couleur: Option<CouleurDeCompagnie>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    garder: Vec<IdDeCompagnie>,
-}
-
-/// CE QUE LES CASES D'UN GESTE DE L'ACCUEIL OFFRENT : les compagnies creees en demo, a garder.
-#[derive(Debug, Clone, Default, Serialize)]
-pub(crate) struct ChoixDeLAccueil {
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    garder: Vec<crate::ouverture::Choix>,
-}
-
 /// L'ecran des tuiles, tel que `compagnies` le rend.
-type EcranDesTuiles = EcranRendu<ChargeDeLAccueil, droit::fiche::CaseDeFiche, ValeursDeLAccueil, ChoixDeLAccueil>;
-type GesteDeLaTuile = GesteDeRoute<ChargeDeLAccueil, ValeursDeLAccueil, ChoixDeLAccueil>;
+type EcranDesTuiles = EcranRendu<ChargeDeLAccueil, droit::fiche::CaseDeFiche>;
+type GesteDeLaTuile = GesteDeRoute<ChargeDeLAccueil>;
 
 const OUVRIR: Affiche = Affiche::new("Ouvrir");
 const COULEUR: Affiche = Affiche::new("Couleur");
@@ -669,13 +652,13 @@ fn initiale(nom: &str) -> String {
 /// initiale), le geste de son clic (l'ouvrir ; une fictive livree pas encore la : la telecharger, puis l'ouvrir), et ce
 /// que le moteur ouvre sur elle (la couleur d'une compagnie reelle ; remettre a zero une fictive livree), dans le bloc
 /// `bloc`.
-fn tuile_de(c: &Tuile, homonyme: bool, bloc: Option<&str>) -> TuileDeLEcran<ChargeDeLAccueil, ValeursDeLAccueil, ChoixDeLAccueil> {
+fn tuile_de(c: &Tuile, homonyme: bool, bloc: Option<&str>) -> TuileDeLEcran<ChargeDeLAccueil> {
     let designe = || ChargeDeLAccueil::Compagnie { compagnie: c.id.clone() };
-    let geste = |route: Route, libelle: Affiche| -> GesteDeLaTuile { GesteDeRoute::avec_cases(route, designe(), libelle, Vec::new(), ValeursDeLAccueil::default(), ChoixDeLAccueil::default()) };
+    let geste = |route: Route, libelle: Affiche| -> GesteDeLaTuile { GesteDeRoute::de(route, designe(), libelle) };
     let clic = geste(if c.a_telecharger { Route::FictivesTelecharger } else { Route::CompagnieOuvrir }, OUVRIR);
     let mut gestes = Vec::new();
     if c.reelle {
-        gestes.push(GesteDeRoute::avec_cases(Route::CompagnieCouleur, designe(), COULEUR, Vec::new(), ValeursDeLAccueil { couleur: Some(c.couleur.clone()), ..ValeursDeLAccueil::default() }, ChoixDeLAccueil::default()).en_couleur("couleur"));
+        gestes.push(GesteDeRoute::de(Route::CompagnieCouleur, designe(), COULEUR).en_couleur(case!(ChargeCouleur, couleur).valant(&c.couleur)));
     }
     if c.remise_a_zero {
         gestes.push(geste(Route::CompagnieRemettreAZero, REMETTRE_A_ZERO).disant(vec!["Tout ce qui a été fait dans cette compagnie fictive sera effacé : elle revient telle qu'elle est livrée.".to_string()]));
@@ -695,7 +678,7 @@ fn tuile_de(c: &Tuile, homonyme: bool, bloc: Option<&str>) -> TuileDeLEcran<Char
 }
 
 /// LA TUILE DU « + » : son clic ouvre « Ajouter une compagnie » (`compagnie-a-ajouter`).
-fn tuile_ajouter() -> TuileDeLEcran<ChargeDeLAccueil, ValeursDeLAccueil, ChoixDeLAccueil> {
+fn tuile_ajouter() -> TuileDeLEcran<ChargeDeLAccueil> {
     TuileDeLEcran {
         bloc: None,
         titre: AJOUTER.texte().to_string(),
@@ -715,9 +698,9 @@ fn garder_les_compagnies_de_demo(a_garder: &[suppression::Gardee]) -> Option<(En
         return None;
     }
     let encart = Encart::de(EtatDEcran::AFaire, "Des compagnies créées en démo", "Gardez-les comme compagnies réelles, ou supprimez-les.".to_string());
-    let valeurs = ValeursDeLAccueil { garder: a_garder.iter().map(|c| c.id.clone()).collect(), ..ValeursDeLAccueil::default() };
-    let choix = ChoixDeLAccueil { garder: a_garder.iter().map(|c| crate::ouverture::Choix::de(c.id.to_string(), c.nom.clone())).collect() };
-    let geste = GesteDeRoute::avec_cases(Route::CompagniesGarder, ChargeDeLAccueil::Rien(crate::SansCharge {}), GARDER, vec!["garder"], valeurs, choix)
+    let toutes: Vec<&IdDeCompagnie> = a_garder.iter().map(|c| &c.id).collect();
+    let choix = a_garder.iter().map(|c| crate::ouverture::Choix::de(c.id.to_string(), c.nom.clone())).collect();
+    let geste = GesteDeRoute::de(Route::CompagniesGarder, ChargeDeLAccueil::Rien(crate::SansCharge {}), GARDER).saisissant(vec![case!(ChargeGarder, garder).valant(&toutes).offrant(choix)])
         .disant(vec!["Une compagnie gardée devient une compagnie réelle : son mot de passe du logiciel se choisit à sa première ouverture. Une compagnie décochée est supprimée, avec tout son dossier.".to_string()]);
     Some((encart, geste))
 }
@@ -730,7 +713,7 @@ const NE_PAS_PREVENIR: Affiche = Affiche::new("Non merci");
 fn prevenir_l_editeur(compagnie: &IdDeCompagnie) -> (Encart, [GesteDeLaTuile; 2]) {
     let geste = |envoyer: bool, libelle: Affiche| {
         let charge = ChargeDeLAccueil::Fermeture { compagnie: compagnie.clone(), envoyer };
-        GesteDeRoute::avec_cases(Route::FermetureSignaler, charge, libelle, Vec::new(), ValeursDeLAccueil::default(), ChoixDeLAccueil::default())
+        GesteDeRoute::de(Route::FermetureSignaler, charge, libelle)
     };
     let encart = Encart::de(EtatDEcran::Refuse, "PuppetPaie a eu un problème grave", "Le signaler à l'éditeur l'aide à le corriger. Aucune donnée personnelle ne part.");
     (encart, [geste(true, PREVENIR), geste(false, NE_PAS_PREVENIR)])

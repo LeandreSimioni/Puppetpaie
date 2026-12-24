@@ -317,7 +317,7 @@ pub(crate) fn deja_depose_le(deja: &envois::ligne::Ligne, deposee: &str) -> Stri
 impl ApercuDsn {
     /// SA LIGNE : ce qu'elle est, et ou elle en est ; puis une ligne par contrat ou le fichier et la paie ne disent pas la
     /// meme chose, ou que le fichier ne porte pas.
-    pub(crate) fn rangs<C, V, X>(&self) -> Vec<crate::ecran::RangDeLEcran<C, V, X>> {
+    pub(crate) fn rangs<C>(&self) -> Vec<crate::ecran::RangDeLEcran<C>> {
         use socle::ecran::EtatDEcran;
         use crate::ecran::RangDeLEcran;
         let pastille = match &self.deja_depose {
