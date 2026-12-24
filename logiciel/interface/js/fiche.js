@@ -35,8 +35,8 @@ async function ouvrirLaFicheRendue(fiche) {
     <div class="carte fiche-ouverte">
       <div class="entete-fiche">
         ${r.titre ? `<h2>${echapper(r.titre)}${r.sous_titre ? ` <span class="discret">— ${echapper(r.sous_titre)}</span>` : ""}</h2>` : ""}
-        ${ouvrir.map((o, k) => unBouton(o, `data-ouvrir-fiche="${k}"`, "petit")).join("")}
-        ${r.imprevus ? `<button type="button" class="lien petit" id="fiche-imprevu-porte" hidden>${echapper(motDe("imprevu"))}</button>` : ""}
+        ${ouvrir.map((o, k) => unBouton(o, `data-ouvrir-fiche="${k}"`)).join("")}
+        ${r.imprevus ? `<button type="button" class="secondaire" id="fiche-imprevu-porte" hidden>${echapper(motDe("imprevu"))}</button>` : ""}
       </div>
       <div data-fiche-encarts>${encarts(r.encarts || [])}</div>
       <div data-fiche-entete></div>

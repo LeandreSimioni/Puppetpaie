@@ -51,6 +51,8 @@ const marquerLaPage = (fiche) => document.querySelectorAll(".menu-configuration 
 async function ouvrirUnePage(fiche, categorie, deLaMain) {
   if (fiche === "entreprise" && FICHE_ACTIVE === "entreprise" && casesDeLaFicheOuverte()) { montrerLaCategorie(categorie); return; }
   if (!(await quitterLEcran())) return;
+  // Une page s'ouvre par son haut.
+  document.querySelector("main").scrollTop = 0;
   if (deLaMain) lacherLeRetour();
   if (FICHE_ACTIVE !== fiche) FICHE_NEUVE = false;
   FICHE_ACTIVE = fiche;

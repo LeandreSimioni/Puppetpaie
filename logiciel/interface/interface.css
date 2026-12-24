@@ -481,6 +481,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 /* Une seule case : pas de grille, qui la serrerait dans une colonne. */
 .geste-en-liste .e-cases { display: block; }
 .geste-en-liste .case > * { margin-top: 0; }
+.geste-en-liste .case-libelle { padding-left: 0; }
 /* Dans la rangée des gestes, une liste garde sa largeur : la rangée passe à la ligne plutôt que de la serrer. */
 .geste-en-liste { flex: none; }
 .case-objet { font-size: var(--t-detail); overflow-wrap: anywhere; }
@@ -525,6 +526,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 }
 .liste-cases > .liste-tete { font-size: var(--t-detail); color: var(--discret); padding: var(--pas); align-items: flex-start; }
 .liste-cases > :not(.liste-tete:first-child, .case), .liste-cases > .case > .case-parties > * { padding-left: calc(3 * var(--pas)); }
+.liste-cases > .liste-tete:first-child, .liste-cases > .case > .case-libelle { padding-left: 0; }
 .liste-cases > .case > .case-libelle { grid-column: 1; font-size: var(--t-texte); color: var(--texte); }
 .liste-cases .partie-libelle { display: none; }
 .liste-cases .partie input, .liste-cases .partie select { margin-top: 0; }
@@ -753,6 +755,7 @@ th { font-size: var(--t-detail); font-weight: normal; color: var(--discret); }
 .nombre, .num { text-align: right; font-variant-numeric: tabular-nums; }
 tr.total td { font-weight: bold; border-bottom: none; }
 table.tableau { margin: var(--pas) 0; }
+.actions + table.tableau { margin-top: calc(4 * var(--pas)); }
 /* Son titre est celui d'un groupe de lignes (`.bloc-titre`), et sa première colonne tombe sous lui. */
 table.tableau caption { text-align: left; font-size: var(--t-partie); font-weight: normal; padding: 0 0 var(--pas); }
 table.tableau:not(.serre) :is(th, td):first-child { padding-left: 0; }
@@ -1026,6 +1029,10 @@ details.rang-deplie > .rang-dedans { margin: 0 0 0 calc(4 * var(--pas)); }
   > .rang-dit { flex: 0 0 100%; }
   > .rang-ou { display: contents; > .discret { flex: 1 1 12rem; min-width: 0; } }
 }
+/* Un nom long passe à la ligne dans sa colonne : ce qu'on sait de chacun commence au même endroit. */
+@container (min-width: 40rem) {
+  .rang:not([data-ouvre]) > .rang-infos:has(> .rang-dit > *) > .rang-nom { max-width: 17rem; }
+}
 /* À l'étroit (une fenêtre, un téléphone), rien ne s'aligne : la pastille suit le nom, le reste vient toujours dessous. */
 @container (max-width: 40rem) {
   .rang-infos > .rang-nom { min-width: 0; }
@@ -1080,6 +1087,7 @@ details.rang-deplie > .rang-dedans { margin: 0 0 0 calc(4 * var(--pas)); }
 .rang > .encart { flex-basis: 100%; }
 .rangs > .bloc-titre { margin: 0 0 var(--pas); }
 .rangs > .bloc-titre:not(:first-child) { margin-top: calc(4 * var(--pas)); }
+.fiche-ouverte .rangs > .bloc-titre:first-child { margin-top: calc(3 * var(--pas)); }
 /* LES CATÉGORIES DE L'HISTORIQUE, à choisir et à ranger (Léandre, 24/12/2026 : « Case cochée bleu, décochée noir, simple et
    ordonnable ») : chacune son signe et son nom ; un clic la montre ou la cache, un glissé la change de place. */
 .categories { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
@@ -1593,13 +1601,11 @@ body[data-copie="1"] .copie-dev { display: block; font-family: inherit; font-siz
 body[data-copie="1"] .bandeau { background: repeating-linear-gradient(135deg,
   var(--hachure) 0 22px, var(--carte) 22px 44px); }
 
-/* LA FICHE SALARIE. Le haut de fiche, son nom et le bouton d'export sur une ligne ;
-   la demande par courriel d'une fiche neuve. */
-.entete-fiche {
-  display: flex; align-items: baseline; justify-content: space-between;
-  gap: 12px; flex-wrap: wrap;
-}
-.entete-fiche h2 { margin-bottom: 4px; }
+/* LE HAUT D'UNE FICHE OUVERTE (salarié, spectacle, modèle) : son nom à gauche, ses gestes ensemble à droite, en petit. */
+.entete-fiche { display: flex; align-items: center; gap: var(--pas); flex-wrap: wrap; scroll-margin-top: calc(2 * var(--pas)); }
+.entete-fiche h2 { margin: 0 auto calc(var(--pas) / 2) 0; }
+.entete-fiche [data-gestes-ecran] { gap: var(--pas); margin: 0; }
+.entete-fiche button { font-size: var(--t-detail); padding: calc(var(--pas) / 2) var(--pas); }
 /* Le petit geste (la charte) : le texte en détail, un demi-pas en haut et en bas, un pas sur les côtés. */
 button.petit { font-size: var(--t-detail); padding: calc(var(--pas) / 2) var(--pas); }
 /* Le titre d'un message : ses premiers mots, appuyés, à la taille du texte (la charte). */
@@ -1790,6 +1796,7 @@ section.bloc > .encart { margin-bottom: 10px; }
 .e-imprevus:empty { display: none; }
 .e-imprevus { margin-top: 8px; }
 .engagement.validee > .e-imprevus { margin: 0; padding: 0 16px 10px; }
+.engagement.validee > .e-imprevus .rangs { border-bottom: 0; }
 /* Ce qui est dû, dans la colonne du mois. */
 #dus:empty { display: none; }
 /* Le dossier du salarié. */
@@ -1900,20 +1907,21 @@ body.ligne-portee, body.ligne-portee * { cursor: grabbing !important; user-selec
    dessous, ce qui s'y insère dessous encore ; sa poignée devant le titre, sa croix au bout. Une donnée est une petite
    case grise, qu'on insère et qu'on efface d'un coup, et qui ne s'écrit pas. */
 .e-cases.fiche-cases > .case:has(> .paragraphes) { display: block; border-top: 0; padding-top: 0; }
-.e-cases.fiche-cases > .case:has(> .paragraphes) > .case-libelle { display: block; font-size: var(--t-partie); margin: calc(4 * var(--pas)) 0 calc(2 * var(--pas)); }
+.e-cases.fiche-cases > .case:has(> .paragraphes) > .case-libelle.case-libelle { display: block; font-size: var(--t-partie); margin: calc(4 * var(--pas)) 0 calc(2 * var(--pas)); }
 .case-rangees.paragraphes { align-items: stretch; gap: calc(3 * var(--pas)); }
 .paragraphes > .rangee { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: calc(var(--pas) / 2) var(--pas); align-items: start; }
 .paragraphes > .rangee > .poignee { align-self: start; margin-top: calc(1.6 * var(--pas)); padding: 0; border: 0; background-color: transparent; touch-action: none; }
 .paragraphes > .rangee:hover > .poignee { opacity: .7; }
-.paragraphes > .rangee > .case-parties { display: flex; flex-direction: column; gap: calc(var(--pas) / 2); margin: 0; }
+.paragraphes > .rangee > .case-parties.case-parties { display: flex; flex-flow: column; align-items: stretch; gap: calc(var(--pas) / 2); margin: 0; }
+.case-rangees.paragraphes .case-parties > .partie { display: block; flex: none; }
 .paragraphes .partie-libelle { display: none; }
-.paragraphes .partie[data-partie=titre] > input { border-color: transparent; font-weight: bold; padding-left: 0; }
+.paragraphes .partie[data-partie=titre] > input { width: 100%; border-color: transparent; font-weight: bold; padding-left: 0; }
 .paragraphes .partie[data-partie=titre] > input:is(:hover, :focus, :placeholder-shown) { border-color: var(--bord); padding-left: calc(1.5 * var(--pas)); }
 .paragraphes .a-inserer { grid-column: 2; display: flex; flex-wrap: wrap; gap: calc(var(--pas) / 2) calc(2 * var(--pas)); font-size: var(--t-detail); }
 .choix-a-inserer { flex: 1 0 100%; max-width: 24rem; }
 .paragraphes > .rangee.tiree { opacity: .5; }
 .marqueur { display: inline-block; background: var(--gris-leger); border: 1px solid var(--bord); color: var(--texte); border-radius: var(--rayon);
             padding: 0 6px; margin: 0 1px; font-size: var(--t-detail); line-height: 1.6; user-select: all; white-space: nowrap; }
-.texte-marque { white-space: pre-wrap; min-height: 4.5em; padding: var(--pas) calc(1.5 * var(--pas)); border: 1px solid var(--bord);
-                border-radius: var(--rayon); background: var(--carte); font: inherit; line-height: 1.7; }
+.texte-marque { white-space: pre-wrap; color: var(--texte); min-height: 4.5em; padding: var(--pas) calc(1.5 * var(--pas)); border: 1px solid var(--bord);
+                border-radius: var(--rayon); background: var(--carte); font: inherit; font-size: var(--t-texte); line-height: 1.7; }
 .texte-marque:focus { outline: none; border-color: var(--action); }
