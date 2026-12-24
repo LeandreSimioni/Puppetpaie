@@ -162,7 +162,7 @@ const EN_TETE: &str = "Proposées en tête de liste";
 const CITEES: &str = "Citées par la convention";
 
 /// Ce que dit le « Pour » qu'on regarde.
-const CE_QUI_EST_EN_TETE: &str = "Celles que la convention cite viennent en tête de la liste d'une ligne de paie. Décochée, une rubrique passe sous la barre : elle reste dans la liste.";
+const CE_QUI_EST_EN_TETE: &str = "Décochée, une rubrique passe sous la barre ; elle reste dans la liste.";
 
 /// Ce que dit une rubrique decochee pour tous les salaries, sur la coche d'un metier.
 const DECOCHEE_POUR_TOUS: &str = "Décochée pour tous les salariés.";

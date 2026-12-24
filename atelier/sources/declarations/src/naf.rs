@@ -159,8 +159,7 @@ pub fn a_changer(code: &str, jour: &Jour) -> R<Option<String>> {
     }
     let quand = if *jour < b.en_vigueur_naf_2025 { "ne vaut plus à partir du" } else { "ne vaut plus depuis le" };
     Ok(Some(format!(
-        "« {} » est un code APE de l'ancienne nomenclature, qui {} {}. Votre nouveau code est sur le site de l'Insee : \
-saisissez-y votre SIREN, puis recopiez ici le « Code APE NAF 2025 ».",
+        "« {} » {} {}. Recopiez ici votre « Code APE NAF 2025 », sur le site de l'Insee.",
         net(code),
         quand,
         b.en_vigueur_naf_2025.jj_mm_aaaa()

@@ -723,7 +723,7 @@ pub fn poses(ctx: &Contexte) -> R<Vec<Pose>> {
 fn pose_atmp(an: socle::mois::Annee, t: droit::fiche::TauxAtmp) -> R<Option<Pose>> {
     let d_ou = match (&t.notification, t.provenance) {
         (Some(n), Some(droit::fiche::ProvenanceAtmp::Notification)) => format!(
-            "Ceux de la notification de la CARSAT du {}, en vigueur depuis le {} : le logiciel les a lus dans les retours de la DSN.",
+            "Lus dans votre notification du {}, en vigueur depuis le {}.",
             // Sans jour de calcul, celui de la notification.
             match &n.calcul {
                 Some(c) => c,
@@ -733,7 +733,7 @@ fn pose_atmp(an: socle::mois::Annee, t: droit::fiche::TauxAtmp) -> R<Option<Pose
             n.effet.dite().ok_or_else(|| socle::fichiers::absent("taux_atmp.notification.effet"))?.jj_mm_aaaa()
         ),
         (_, Some(droit::fiche::ProvenanceAtmp::Arrete)) => format!(
-            "Le taux collectif de l'arrêté de {} pour ce risque « TC », le même pour toutes les compagnies qui y sont classées (code de la sécurité sociale, art. D. 242-6-14) : le logiciel l'a inscrit. Si votre notification AT/MP (compte AT/MP sur net-entreprises) en dit un autre, inscrivez-le.",
+            "C'est le taux officiel de votre activité pour {}. Si votre notification AT/MP en dit un autre, changez-le.",
             t.depuis.dite().ok_or_else(|| socle::fichiers::absent("taux_atmp.depuis"))?.annee()
         ),
         // Un taux que la compagnie a inscrit elle-meme : le moteur n'a rien pose.
@@ -748,12 +748,11 @@ fn pose_atmp(an: socle::mois::Annee, t: droit::fiche::TauxAtmp) -> R<Option<Pose
         (Some(r), _) => r.code.to_string(),
         (None, code) => code.dite().ok_or_else(|| socle::fichiers::absent("taux_atmp.code_risque"))?.to_string(),
     };
-    let taux: String = t.valeur.iter().map(|v| format!(", taux {}", socle::texte::pourcent(*v))).collect();
-    let de: String = risque.iter().map(|r| format!("« {} » ", r.libelle)).collect();
+    let taux: String = t.valeur.iter().map(|v| format!(", {}", socle::texte::pourcent(*v))).collect();
     Ok(Some(Pose {
         cle: "taux_atmp".into(),
-        libelle: format!("Accidents du travail : code risque {}{} en {}", nom, taux, an),
-        texte: format!("{}{}", de, d_ou),
+        libelle: format!("Accidents du travail : code {}{} en {}", nom, taux, an),
+        texte: d_ou,
         remplir: CaseARemplir::de_l_entreprise(CaseEntreprise::TauxAtmp),
     }))
 }

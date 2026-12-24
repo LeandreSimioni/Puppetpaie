@@ -335,11 +335,10 @@ pub(crate) fn a_remplir(ctx: &Contexte) -> R<(Vec<crate::redire::CaseDUneFiche>,
 /// `pour-demarrer` : ce que la compagnie peut remplir d'avance, d'un coup ; ce que le moteur a pose de lui-meme se dit en
 /// information (gris) ; les acces aux organismes et le Drive se proposent (`acces_proposes`).
 fn pour_demarrer_vu(ctx: &Contexte, d: declarations::demarrage::PourDemarrer) -> R<PourDemarrerVu> {
-    let poses: Vec<PoseVue> = d.poses.into_iter().map(|pose| PoseVue { pose, pastille: Pastille::de(socle::ecran::EtatDEcran::Information, "posé pour vous") }).collect();
     // Les listes de la fiche d'un salarie se lisent une fois pour toutes les lignes.
     let listes = std::cell::OnceCell::new();
     let mut manques: Vec<ManqueVu> = d.manques.into_iter().map(|m| ManqueVu::de(ctx, &listes, m)).collect::<socle::echec::R<Vec<_>>>()?;
-    let ecran = ecran_pour_demarrer(&d.titre, &d.note, &mut manques, d.dsn.as_ref(), &poses)?;
+    let ecran = ecran_pour_demarrer(&d.titre, &d.note, &mut manques, d.dsn.as_ref(), &d.poses)?;
     Ok(PourDemarrerVu { titre: POUR_DEMARRER, ecran })
 }
 
@@ -358,7 +357,7 @@ const PAR_UNE_DSN: &str = "Ce qu'une DSN donnerait";
 /// son titre et sa note ; une ligne par chose a remplir, rangee sous qui elle vise (un salarie, un spectacle), qui dit a
 /// quoi elle sert, et, quand elle ne se remplit pas ici, ou elle se remplit et ou trouver la valeur. Les cases des
 /// fiches qui se remplissent ici partent ensemble par « Remplir » (une ecriture par fiche, `GesteDeRoute::corrigeant`). Puis ce qu'une DSN donnerait, et ce que le moteur a pose de lui-meme.
-fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: Option<&declarations::demarrage::ParUneDsn>, poses: &[PoseVue]) -> R<EcranPourDemarrer> {
+fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: Option<&declarations::demarrage::ParUneDsn>, poses: &[Pose]) -> R<EcranPourDemarrer> {
     use socle::ecran::EtatDEcran;
     let mut encarts = Vec::new();
     if !manques.is_empty() {
@@ -388,7 +387,7 @@ fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: O
         rangs.push(RangDeLEcran { remplir, ..RangDeLEcran::dit(m.libelle.clone(), m.qui.iter().cloned().collect()) }.dans(PAR_UNE_DSN));
     }
     for p in poses {
-        let rang = RangDeLEcran { remplir: Some(CaseARemplirVue::de(&p.pose.remplir)?), pastille: Some(p.pastille.clone()), ..RangDeLEcran::dit(p.pose.libelle.clone(), vec![p.pose.texte.clone()]) };
+        let rang = RangDeLEcran { remplir: Some(CaseARemplirVue::de(&p.remplir)?), info: Some(p.texte.clone().into()), ..RangDeLEcran::dit(p.libelle.clone(), Vec::new()) };
         rangs.push(rang.dans(POSE_POUR_VOUS));
     }
     let gestes = (!cases.is_empty())
@@ -1781,12 +1780,6 @@ fn acces_proposes(ctx: &Contexte) -> socle::echec::R<Vec<Manque>> {
 /// permet (`utile`), ce qui se fait sans lui (`sinon`), ou il se pose (l'onglet du coffre, aucune case).
 fn acces_propose(cle: String, libelle: String, utile: String, sinon: &str) -> Manque {
     Manque::utile(cle, libelle, utile, sinon, CaseARemplir::page(droit::page::PageDeLaConfiguration::MotsDePasse), String::new())
-}
-
-/// Une pose de « Pour demarrer » et sa pastille.
-struct PoseVue {
-    pose: Pose,
-    pastille: Pastille,
 }
 
 /// UNE LIGNE DE « POUR DEMARRER », ce que l'ecran en montre : son libelle, l'endroit de sa case (`remplir`), le salarie
