@@ -1906,7 +1906,7 @@ let NUMERO_DES_GESTES = 0;
 /** Le dessin des cases ouvertes du geste `g` (`casesOuvertes`), chacune entière telle que la route la rend (`caseDeRoute`) ;
  *  `o.modifie` : la boîte modifie une chose qui existe (`modifiable`) ; `o.lignes` : une boîte, où chaque case est la ligne d'une
  *  fiche ; sans lui, elles se suivent dans la ligne d'outils d'un écran. */
-const dessinDesCases = (g, o) => grilleDesCases(casesOuvertes(g).map((c) => caseDeRoute(o.modifie ? modifiable(c) : c)).join(""), "", false, o.lignes ? "fiche-cases" : "");
+const dessinDesCases = (g, o) => (!g.cases.length ? "" : grilleDesCases(casesOuvertes(g).map((c) => caseDeRoute(o.modifie ? modifiable(c) : c)).join(""), "", false, o.lignes ? "fiche-cases" : ""));
 
 /** Ce que la boîte d'un geste dit (`phrases`), puis ses cases ouvertes (`dessinDesCases`). Quand un choix du geste ouvre des cases, elles sont dans un bloc qui se redessine quand ce choix
  *  change (`data-ouvre-geste`). */
@@ -2196,8 +2196,8 @@ async function faireLeGeste(g, entete, apres, bouton) {
     // Parti en fond : le bandeau dit la suite (`partiEnFond`).
     if (partiEnFond(r)) { rallumer(); return ENREGISTRE_PUIS_SUITE; }
     if (boite) fermerBoite();
-    // Une compagnie qui s'ouvre se voit : rien ne se dit sur l'écran qu'on quitte.
-    if (r.apres !== "ouvrir") dire(r.phrase, r.couleur);
+    // Une compagnie qui s'ouvre se voit : rien ne se dit sur l'écran qu'on quitte. Un fichier écrit a sa boîte, qui le dit.
+    if (r.apres !== "ouvrir" && !r.fichier_ecrit) dire(r.phrase, r.couleur);
     // La compagnie s'est fermée le temps du geste et revient changée (`apres` : `rouvrir`, routes/src/ecran.rs) : la
     // page la relit entière.
     if (r.apres === "rouvrir") { window.rouvrirLaPage(); return ENREGISTRE_PUIS_SUITE; }

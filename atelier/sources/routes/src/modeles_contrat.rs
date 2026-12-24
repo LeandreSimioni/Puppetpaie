@@ -111,7 +111,7 @@ pub const ROUTES: &[Fiche] = &[
         "Faire le PDF d'un modèle de contrat ou d'avenant, rempli ou à trous.",
         &ChargeApercu::CHARGE,
         r#"{"nature":"cddu_spectacle","id":"m1","partie":"avenant","engagement":null}"#,
-        "phrase, apres (garder : l'écran reste), fichier_ecrit (le PDF de l'aperçu : son chemin, et de quoi le télécharger ou ouvrir son dossier)",
+        "phrase, apres (garder : l'écran reste), a_regarder (le PDF de l'aperçu, son chemin relatif à la compagnie, qui s'ouvre)",
         &[MODELE_REFUSE, MANQUE],
         Acte::Lit,
         GESTE,
@@ -680,12 +680,12 @@ struct Fait {
     modele: Option<SurLeModele>,
 }
 
-/// Ce que rend `apercu-modele-contrat` : l'ecran reste, le PDF se propose.
+/// Ce que rend `apercu-modele-contrat` : sa phrase, et le PDF a regarder (`a_regarder` : la page l'ouvre aussitot) ; l'ecran reste.
 #[derive(Debug, Serialize)]
 struct Apercu {
     phrase: Phrase,
     apres: ApresLeGeste,
-    fichier_ecrit: socle::ecran::FichierEcrit,
+    a_regarder: socle::fichiers::CheminRelatif,
 }
 
 impl Dite for Modeles {}
@@ -995,8 +995,8 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
         }
     }
     let dit = format!("{}, {} de {} du {} : l'aperçu est fait, rien n'est parti.", nom, quoi, p.engagement.nom, p.engagement.contrat().debut().jj_mm_aaaa());
-    let fichier_ecrit = socle::ecran::FichierEcrit::de(&ctx.racine, &chemin, APERCU_FAIT.to_string(), dit.clone())?;
-    Ok(Apercu { phrase: socle::phrase!("{}", dit), apres: ApresLeGeste::Garder, fichier_ecrit })
+    let a_regarder = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &chemin)?;
+    Ok(Apercu { phrase: socle::phrase!("{}", dit), apres: ApresLeGeste::Garder, a_regarder })
 }
 
 /// L'APERCU D'UN MODELE SANS ENGAGEMENT A Y METTRE : le PDF de la partie `partie` du modele, chaque donnee qu'elle cite
@@ -1041,8 +1041,8 @@ fn apercu_a_trous(ctx: &Contexte, nat: &Nature, nom: &str, s: Option<&Special>, 
     let chemin = d.join(format!("modele-{}-{}-{}.pdf", nat.cle, modele_du_fichier, sorte));
     documents::fabrique::ecrire_pdf(&description, &chemin)?;
     let dit = format!("{}, {} : l'aperçu est fait, chaque donnée entre crochets ; rien n'est parti.", nom, quoi);
-    let fichier_ecrit = socle::ecran::FichierEcrit::de(&ctx.racine, &chemin, APERCU_FAIT.to_string(), dit.clone())?;
-    Ok(Apercu { phrase: socle::phrase!("{}", dit), apres: ApresLeGeste::Garder, fichier_ecrit })
+    let a_regarder = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &chemin)?;
+    Ok(Apercu { phrase: socle::phrase!("{}", dit), apres: ApresLeGeste::Garder, a_regarder })
 }
 
 /// Le nom d'un special : dit, et qu'aucun autre special (que `sauf`) ne porte, archive ou non.
@@ -1213,5 +1213,3 @@ pub(crate) const COMMENT_FAIRE: [&str; 5] = [
     documents::contrat_ecrit::EN_FRANCAIS,
 ];
 
-/// Le titre de la boite qui propose le PDF d'un apercu.
-const APERCU_FAIT: &str = "Aperçu du modèle";

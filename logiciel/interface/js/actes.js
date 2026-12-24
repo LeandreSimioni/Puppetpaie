@@ -43,10 +43,10 @@ function ouvrirGeste(action, mois, sur) {
   }
 }
 
-/** CE QU'UN GESTE FAIT, DIT : le fichier qu'il a écrit proposé, le document qu'il fait regarder ouvert, celui qu'il
+/** CE QU'UN GESTE FAIT, DIT : le fichier qu'il a écrit proposé dans sa boîte, qui le dit, le document qu'il fait regarder ouvert, celui qu'il
  *  imprime imprimé, sa phrase. */
 function direCeQuiEstFait(r) {
-  if (r.fichier_ecrit) proposerLeFichier(r.fichier_ecrit);
+  if (r.fichier_ecrit) return proposerLeFichier(r.fichier_ecrit);
   if (r.a_regarder) return ouvrirEtDire(r.a_regarder, r.phrase);
   if (r.phrase) dire(r.phrase, r.couleur);
   if (r.a_imprimer) return imprimerLePdf(r.a_imprimer);
