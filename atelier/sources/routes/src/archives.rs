@@ -608,11 +608,7 @@ const APERCU_DE_L_ETAT: Affiche = Affiche::new("Aperçu");
 
 /// Ce que dit une ligne d'un etat : ce qu'il porte, sa premiere lettre en capitale.
 fn ce_qu_il_porte(e: &documents::plan_comptable::EtatLivre) -> String {
-    let mut lettres = e.quoi.chars();
-    match lettres.next() {
-        Some(premiere) => premiere.to_uppercase().chain(lettres).collect(),
-        None => String::new(),
-    }
+    crate::redire::capitale(&e.quoi)
 }
 
 /// L'ECRAN DES ETATS D'UN BESOIN (`exports-periodes`) : l'etat ouvert (celui que la charge dit, sinon le premier du
@@ -639,8 +635,8 @@ fn ecran_des_etats(ctx: &Contexte, c: &ChargeDesEtats) -> R<EcranDesEtats> {
     let mut ecran = EcranRendu::vide();
     questions_d_un_etat(ctx, etat, c, &mut ecran)?;
     if c.etat.is_none() {
-        // L'etat ouvert dit ce qu'il porte, comme les autres sous lui.
-        ecran.encarts.insert(0, crate::Encart::de(socle::ecran::EtatDEcran::Information, etat.livre.etat.libelle()?, ce_qu_il_porte(etat.livre)));
+        // L'etat ouvert dit ce qu'il porte, sur son rang, comme les autres sous lui.
+        ecran.rangs.push(RangDeLEcran::dit(etat.livre.etat.libelle()?.to_string(), vec![ce_qu_il_porte(etat.livre)]));
         for autre in etats.iter().skip(1) {
             let charge = GesteDesEtats::Etats(ChargeDesEtats::choisissant(c.besoin, autre.livre.etat));
             ecran.suite.push(RangDeLEcran::qui_deplie(autre.livre.etat.libelle()?.to_string(), vec![ce_qu_il_porte(autre.livre)], Route::ExportsPeriodes, charge));
