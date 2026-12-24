@@ -264,7 +264,7 @@ fn geste_deposer() -> GesteDeLEcranDeLImport {
 }
 
 const PARCOURIR: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Parcourir…");
-/// Ce que le dossier d'import dit de la facon d'y mettre des fichiers.
+/// Ce que le dossier d'import dit de la facon d'y mettre des fichiers, tant que rien n'est repris.
 const GLISSER: &str = "Glissez vos fichiers sur la page, ou choisissez-les sur ce poste.";
 /// Ce que dit l'ecran de l'import pendant qu'on y glisse des fichiers.
 const LACHER: &str = "Lâchez pour les déposer dans le dossier d'import";
@@ -1062,16 +1062,16 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
     if ferme.is_none() {
         let dossier = DossierDuRang { dit: racine.join(import::BOITE_AUX_LETTRES).display().to_string(), ou: OuEstLeDossier::Poste { chemin: racine.join(import::BOITE_AUX_LETTRES) }, ouvrir: guide.ouvrir };
         let dit_du_dossier = match repris {
-            false => guide.essentiel.to_vec(),
+            false => guide.essentiel.iter().copied().chain([GLISSER]).collect(),
             true => vec![guide.rejouer],
         };
-        let dit_du_dossier = dit_du_dossier.into_iter().chain([GLISSER]).map(String::from).collect();
-        let mut r = rang(None, "Dossier d'import".to_string(), dit_du_dossier, Pastille::de(EtatDEcran::Information, "sur ce poste"), vec![geste_deposer()]);
+        let dit_du_dossier = dit_du_dossier.into_iter().map(String::from).collect();
+        let mut r = rang(None, "Dossier d'import".to_string(), dit_du_dossier, None::<Pastille>, vec![geste_deposer()]);
         r.dossiers = vec![dossier];
         rangs.push(r);
     }
     if let Some(dit) = repris_dit {
-        rangs.push(rang(None, repris_titre, vec![dit], Pastille::de(EtatDEcran::Fait, "fait"), Vec::new()));
+        rangs.push(rang(None, repris_titre, vec![dit], None::<Pastille>, Vec::new()));
     }
     // CE QUI RESTE A DIRE : les personnes a reconnaitre, la nature des contrats et le brut des paies, chacun son geste.
     let a_dire_pastille = || Pastille::de(EtatDEcran::AFaire, "à dire");
@@ -1128,8 +1128,8 @@ fn ecran_qui_ne_se_relit_pas(e: socle::echec::Echec) -> EcranDeLImport {
 const NATURES: &str = "Nature de ces contrats";
 
 /// Un rang de l'ecran de l'import, dans le groupe `bloc` : rien ne s'y regarde, aucun dossier.
-fn rang(bloc: Option<&str>, titre: String, dit: Vec<String>, pastille: Pastille, gestes: Vec<GesteDeLEcranDeLImport>) -> RangDeLEcran<ChargeDUnGesteDeLImport, ValeursDUnGesteDeLImport, ChoixDUnGesteDeLImport> {
-    RangDeLEcran { pastille_ouvre: None, papiers: Vec::new(), bloc: bloc.map(String::from), titre, dit, pastille: Some(pastille), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None }
+fn rang(bloc: Option<&str>, titre: String, dit: Vec<String>, pastille: impl Into<Option<Pastille>>, gestes: Vec<GesteDeLEcranDeLImport>) -> RangDeLEcran<ChargeDUnGesteDeLImport, ValeursDUnGesteDeLImport, ChoixDUnGesteDeLImport> {
+    RangDeLEcran { pastille_ouvre: None, papiers: Vec::new(), bloc: bloc.map(String::from), titre, dit, pastille: pastille.into(), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None }
 }
 
 /// LE GUIDE DE L'IMPORT, replie (`import::guide`) : les pieces essentielles, chacune ce qu'elle est, ou la trouver et ce

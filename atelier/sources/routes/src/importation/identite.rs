@@ -134,7 +134,7 @@ pub(crate) fn questions(ctx: &Contexte, declares: &[SalarieDeclare], a_venir: &H
             }
             let nom = nom_de(cle, fiche);
             let question = socle::phrase!(
-                "{}, déclaré dans la DSN, ressemble à la fiche de {}, qui n'a pas de numéro de sécurité sociale : est-ce la même personne ? Rien de lui n'est repris avant votre réponse.",
+                "{}, déclaré dans la DSN, ressemble à la fiche de {}, qui n'a pas de numéro de sécurité sociale : est-ce la même personne ? Rien de lui n'est repris avant votre réponse : laissez la DSN dans le dossier d'import, répondez, puis relancez l'import.",
                 qui,
                 nom
             );

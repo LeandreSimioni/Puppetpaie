@@ -37,7 +37,7 @@ pub struct Guide {
     pub autres: Vec<Piece>,
     pub accepte: &'static str,
     pub reste: &'static str,
-    /// Le meme chemin apres une premiere reprise : ajouter au dossier d'import, relancer l'import.
+    /// Le meme chemin apres une premiere reprise : ajouter une piece, relancer l'import.
     pub rejouer: &'static str,
     pub rien_n_est_perdu: &'static str,
     /// Le titre du guide replie, une fois un historique repris.
@@ -128,8 +128,8 @@ pub fn guide() -> Guide {
             },
         ],
         accepte: crate::tri::ACCEPTE,
-        reste: "Après l'import, ce qu'une DSN pourrait donner se dit à part, pour l'ajouter ; ce qu'aucune pièce ne porte se demande, une fois, avec l'endroit où le trouver : par exemple qui signe les contrats, ou la date de la première embauche de la compagnie.",
-        rejouer: "Un document oublié, une DSN, une année qui manquait : mettez-le dans le dossier d'import et relancez l'import. Seul ce qui est neuf est repris, et les fiches ne reçoivent que ce qui leur manque. Si une DSN déclare quelqu'un qui ressemble à une fiche sans numéro de sécurité sociale, l'import demande si c'est la même personne et ne reprend rien de lui avant votre réponse : laissez la DSN dans le dossier, répondez, puis relancez l'import.",
+        reste: "Après l'import, ce qu'une DSN pourrait donner se dit à part, pour l'ajouter ; ce qu'aucune pièce ne porte se demande, une fois, avec l'endroit où le trouver : par exemple qui signe les contrats, ou la date de la première embauche de la compagnie. Une fiche déjà remplie ne reçoit que ce qui lui manque.",
+        rejouer: "Un document oublié ? Glissez-le sur la page, puis « Importer » : seul ce qui est neuf est repris.",
         rien_n_est_perdu: "Un document que le logiciel ne sait pas lire est dit ; il reste dans le dossier d'import et ne change rien au reste. Les noms des fichiers ne comptent pas : le logiciel lit leur contenu.",
         replie: "Ce qu'on met dans le dossier d'import",
         ce_qui_s_en_lit: "Ce qui s'en lit",
