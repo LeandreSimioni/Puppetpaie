@@ -190,7 +190,8 @@ fn journal(racine: &Path, c: ChargeJournal) -> R<JournalDesGestes> {
     if n == 0 {
         encarts.push(crate::Encart::de(EtatDEcran::Information, "", format!("Aucun geste{}.", depuis)));
     }
-    if illisibles > 0 {
+    // Dit une fois, en tete : la suite qu'on deplie dessous ne le redit pas.
+    if illisibles > 0 && c.autres != Some(true) {
         encarts.push(crate::Encart::de(EtatDEcran::Refuse, "", if illisibles == 1 { "Une ligne du journal ne se lit pas.".to_string() } else { format!("{} lignes du journal ne se lisent pas.", socle::texte::compte(illisibles)) }));
     }
     let colonnes = vec![ColonneRendue::discrete("Quand"), ColonneRendue::de_texte("Qui"), ColonneRendue::de_texte("Geste"), ColonneRendue::discrete("Refus"), ColonneRendue::de_l_etat("État")];

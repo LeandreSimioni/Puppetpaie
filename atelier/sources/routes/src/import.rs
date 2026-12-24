@@ -54,7 +54,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::ImportationApercu,
-        geste: "Montre ce que l'import reprendrait des fichiers donnés.",
+        geste: "Montre ce que l'import reprendrait du dossier d'import.",
         charge: &ChargeDesPieces::CHARGE,
         exemple: r#"{"pieces":[{"nom":"bulletin-mars.pdf","contenu":"JVBERi0xLjQK"}]}"#,
         rend: "titre et fermer, ceux de la boîte ; encarts (ce qu'il faut savoir avant d'importer), rangs (ce que chaque sorte de pièce donne ; ce qui n'est pas repris et pourquoi ; chaque fiche à créer, à compléter, ou dont il y a quelque chose à dire, et ses fautes), tableaux (fichier par fichier, replié : les fichiers d'un même sort et d'une même raison ensemble, les pages d'un PDF en détail ; les écarts des bulletins), gestes (importer, avec la case compagnie et ses choix quand les pièces portent plusieurs entreprises et que rien ne dit laquelle est la compagnie ; lire les pièces scannées). Les fichiers donnés se copient dans le dossier d'import, une seule fois chacun ; la compagnie, elle, ne change pas",

@@ -36,7 +36,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "L'écran de l'Historique : ce qui est parti et revenu, les années, le journal.",
         charge: &ChargeDeLEcran::CHARGE,
         exemple: "{}",
-        rend: "l'écran : categories_au_choix (chacune, dans l'ordre choisi : montree ou non ; ordre et montrees les changent, essais non montrés d'emblée) ; rangs, un par fait du journal des envois, du plus récent au plus ancien, sous le mois du calendrier où il s'est passé (fait : jour, heure, catégorie, qui ; titre ; pastille : ce qui est arrivé ; ouvre_le_papier : son papier, ou deplie : ses papiers par personne, le numéro du dépôt, ce que dit la pièce d'un retour), les mois d'avant repliés par année (annee) ; puis la dernière année (gestes : l'export compta, clore ou rouvrir), et, repliés, chacun avec son compte et sa pastille s'il reste à faire : les autres années, les corrections, les trop-perçus (partie : l'un d'eux, seul) ; à la fin, le journal des gestes ; d'un fait seul (ligne), sous : l'année où il se replie",
+        rend: "l'écran : categories_au_choix (chacune, dans l'ordre choisi : montree ou non ; ordre et montrees les changent, essais non montrés d'emblée) ; rangs, un par fait du journal des envois, du plus récent au plus ancien, sous le mois du calendrier où il s'est passé (fait : jour, heure, catégorie, qui ; titre ; pastille : ce qui est arrivé ; ouvre_le_papier : son papier, ou deplie : ses papiers par personne, le numéro du dépôt, ce que dit la pièce d'un retour), les mois d'avant repliés par année (annee) ; puis la dernière année (gestes : l'export compta, clore ou rouvrir), et, repliés, chacun avec son compte et sa pastille s'il reste à faire : les autres années, les corrections, les trop-perçus (partie : l'un d'eux, seul) ; à la fin, le journal des gestes ; d'un fait seul (ligne), sous : son année",
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
@@ -197,12 +197,12 @@ charge! {
 /// Un rang de l'ecran de l'Historique.
 pub(crate) type RangDeLHistorique = RangDeLEcran<ChargeDeLHistorique>;
 
-/// Ce que rend `historique-ecran` : sa phrase et l'ecran.
+/// Ce que rend `historique-ecran`.
 #[derive(Debug, Serialize)]
 struct EcranDeLHistorique {
     #[serde(flatten)]
     ecran: EcranRendu<ChargeDeLHistorique, droit::fiche::CaseDeFiche>,
-    /// D'un fait ouvert (`ligne`) : le rang de l'ecran qui le tient replie, l'annee, quand son mois n'est pas montre d'emblee.
+    /// D'un fait ouvert (`ligne`) : son annee, dont le rang replie le fait quand son mois n'est pas montre d'emblee.
     #[serde(skip_serializing_if = "Option::is_none")]
     sous: Option<ChargeDeLEcran>,
 }

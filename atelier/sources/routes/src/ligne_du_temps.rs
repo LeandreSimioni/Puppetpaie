@@ -663,7 +663,7 @@ fn ouvrir(ctx: &Contexte, p: &Papier) -> R<Option<Action>> {
 
 /// CE QUE PORTE LE FAIT QUI VIENT DE LA LIGNE `ligne` DU JOURNAL (et de son retour `retour`) : les papiers, une ligne par
 /// personne ; d'un depot, son numero, son fichier et ce qui en est revenu sans date ; d'un retour, ce que dit sa piece. Et
-/// l'annee ou il s'est passe : le rang replie sous lequel il se lit quand son mois n'est pas montre d'emblee.
+/// l'annee ou il s'est passe.
 pub(crate) fn ouvert(ctx: &Contexte, ligne: usize, retour: Option<usize>) -> R<(Annee, Vec<RangDeLHistorique>)> {
     let journal = envois::journal::lu(&ctx.racine)?;
     let origine = Origine { ligne, retour };

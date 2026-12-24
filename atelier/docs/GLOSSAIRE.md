@@ -625,7 +625,6 @@ lisent au-dessus du type, dans le code.
 | sorte d'une pièce produite | `documents::SorteDePieceProduite` | `documents/src/lib.rs` |
 | pièce d'un mois | `documents::PieceDuMois` | `documents/src/lib.rs` |
 | fichier que le journal nomme | `documents::FichierDuJournal` | `documents/src/lib.rs` |
-| rangement d'une pièce produite | `documents::Rangement` | `documents/src/lib.rs` |
 | dossier hors d'un mois | `documents::DossierHorsDuMois` | `documents/src/lib.rs` |
 | dossier d'un mois | `documents::DossierDuMois` | `documents/src/lib.rs` |
 | sorties d'un mois | `documents::sorties_du_mois::SortiesDuMois` | `documents/src/sorties_du_mois.rs` |

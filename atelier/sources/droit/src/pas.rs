@@ -101,7 +101,7 @@ impl<'de> Deserialize<'de> for TauxDePas {
     }
 }
 
-// Un texte : il s'ecrit et se lit tel que la DGFiP le transmet (« 1.90 », `TauxDePas::lire`), jamais a la francaise.
+// Le fichier le garde tel que la DGFiP le transmet (« 1.90 », `TauxDePas::lire`) ; l'ecran le montre a la francaise.
 impl crate::fiche::FormeDeCase for TauxDePas {
     const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Taux;
 }

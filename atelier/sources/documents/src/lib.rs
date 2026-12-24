@@ -432,13 +432,6 @@ impl FichierDuJournal {
 }
 
 
-/// OU SE RANGE UNE PIECE PRODUITE (`SorteDePieceProduite::rangement`) : dans un dossier d'un mois, ou hors d'un mois.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Rangement {
-    DuMois(DossierDuMois),
-    HorsDuMois(DossierHorsDuMois),
-}
-
 /// LE DOSSIER HORS D'UN MOIS ou se range une piece produite : les exercices (`sorties/exercices/`), les dossiers de
 /// salaries (`exports/dossiers/`), les reponses aux demandes de fiche (`sorties/fiches-salaries/`). Leur chemin n'est
 /// ecrit qu'ici (`sous`).
