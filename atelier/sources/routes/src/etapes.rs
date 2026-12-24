@@ -81,7 +81,7 @@ charge! {
 }
 
 charge! {
-    /// La charge d'une lecture d'un salarie pour un mois (`documents-partis`, `apercu-du-bulletin`) : le mois, et le
+    /// La charge d'une lecture d'un salarie pour un mois (`apercu-du-bulletin`) : le mois, et le
     /// salarie.
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeDuSalarieDuMois {

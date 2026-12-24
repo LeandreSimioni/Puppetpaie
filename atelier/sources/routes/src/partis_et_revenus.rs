@@ -1,5 +1,5 @@
-//! CE QUI EST PARTI, ET CE QUI EN EST REVENU : pour la DPAE d'une embauche (`dpae-partie`), la DSN d'un mois (`dsn-partie`), les
-//! documents d'un salarie (`documents-partis`) ; et chaque retour d'organisme LU (`retour_lu`), que la ligne du temps de
+//! CE QUI EST PARTI, ET CE QUI EN EST REVENU : pour la DPAE d'une embauche (`dpae-partie`), la DSN d'un mois
+//! (`dsn-partie`) ; et chaque retour d'organisme LU (`retour_lu`), que la ligne du temps de
 //! l'Historique ouvre aussi (`ligne_du_temps`) : l'organisme, ce que dit son statut, et ce que dit sa piece archivee
 //! (`lire_piece` : bilans harmonises, NEOReS, organismes complementaires, certificats DPAE, AER). Le format de
 //! l'AGIRC-ARRCO, que personne ne publie, garde son statut et sa piece telle quelle.
@@ -61,16 +61,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     acte: Acte::Lit,
     phrase: 200,
     ecran: Ecran::Boite(Place::Paie),
-}, Fiche {
-    route: Route::DocumentsPartis,
-    geste: "Montrer les documents d'un salarié partis pour un mois, envoi par envoi.",
-    charge: &crate::etapes::ChargeDuSalarieDuMois::CHARGE,
-    exemple: r#"{"mois":"2026-11","salarie":"FULLER"}"#,
-    rend: "un écran qui s'ouvre en boîte : titre (le salarié, le mois), fermer ; encarts (rien n'est parti) ; rangs, un par envoi, du plus ancien au plus récent (titre, dit : quand ; pastille ; actions : chaque fichier parti, piece-partie)",
-    refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
-    acte: Acte::Lit,
-    phrase: 200,
-    ecran: Ecran::Boite(Place::Paie),
 }];
 
 /// La route de ce module, branchee sur l'enveloppe.
@@ -81,7 +71,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let ChargeMois { mois } = charge.lire()?;
             en_json(dsn_partie(porte.ctx, mois)?)
         }
-        Route::DocumentsPartis => en_json(documents_partis(porte.ctx, charge.lire()?)?),
         autre => Err(route_inconnue(autre.nom())),
     }
 }
@@ -1199,60 +1188,6 @@ fn dsn_partie(ctx: &Contexte, mois: Mois) -> R<DsnPartie> {
     let libelle = mois.libelle(socle::mois::Graphie::Accentuee);
     let ecran = EcranRendu { encarts, gestes: depot.into_iter().collect(), gestes_a_la_fin: true, rangs: depots.into_iter().map(DepotParti::en_rang).collect(), ..EcranRendu::vide() };
     Ok(DsnPartie { boite: crate::ecran::EcranEnBoite { titre: format!("DSN — {}", libelle), fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } })
-}
-
-// ------------------------------------------------------------------ documents-partis
-
-/// LES DOCUMENTS D'UN SALARIE PARTIS POUR UN MOIS (`documents-partis`) : chaque envoi qui les porte, imprimes ou par
-/// courriel, premier envoi ou renvoi, du plus ancien au plus recent, avec chaque fichier parti ; le retour a la boite.
-#[derive(Debug, Serialize)]
-pub(crate) struct FriseDesDocuments {
-    #[serde(flatten)]
-    boite: crate::ecran::EcranEnBoite<EcranRendu<SansCharge>>,
-}
-
-impl Dite for FriseDesDocuments {}
-
-/// Ce qui reste a envoyer a un salarie dont les documents du mois sont partis (`documents::papiers_restants`) ; sinon, l'AER
-/// pas encore la suit la DSN (`documents::aer_a_venir`). Une paie qui ne se lit pas ne ferme pas ce qui est parti : elle ne dit rien ici.
-fn ce_que_devient_l_aer(ctx: &Contexte, c: &crate::etapes::ChargeDuSalarieDuMois) -> R<Option<crate::Encart>> {
-    if let Some(restent) = crate::documents::papiers_restants(ctx, c.mois)?.get(&c.salarie) {
-        return Ok(Some(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", crate::documents::reste_a_envoyer(restent))));
-    }
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    let departs = envois::journal::lu(&ctx.racine)?.departs;
-    let (paies, _) = crate::documents::charger_le_mois(ctx, compagnie, c.mois, &departs, Some(std::slice::from_ref(&c.salarie)))?;
-    Ok(crate::documents::aer_a_venir(ctx, c.mois, &paies)?.map(|dit| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", format!("Attestation employeur (AER) : {}.", dit))))
-}
-
-/// `documents-partis {mois, salarie}` : lu au journal ; rien ne part.
-fn documents_partis(ctx: &Contexte, c: crate::etapes::ChargeDuSalarieDuMois) -> R<FriseDesDocuments> {
-    let lignes = envois::journal::lire(&ctx.racine, None, Some(c.mois), None).map_err(|m| m.reclasser(Classe::Disque))?;
-    let mut depots = Vec::new();
-    for l in lignes.iter() {
-        let Some(e) = l.documents() else { continue };
-        let Some(servi) = e.detail.salaries.iter().find(|s| s.cle == c.salarie) else { continue };
-        let titre = match (e.detail.remise, servi.renvoi) {
-            (documents::ModeDeRemise::Courriel, false) => "Envoyés par courriel",
-            (documents::ModeDeRemise::Courriel, true) => "Renvoyés par courriel",
-            (documents::ModeDeRemise::Imprime, false) => "Imprimés",
-            (documents::ModeDeRemise::Imprime, true) => "Réimprimés",
-        };
-        let pieces = servi.pieces.iter().map(|f| piece_partie(&ctx.racine, None, c.mois, f)).collect::<R<_>>()?;
-        depots.push((l.quand(), DepotParti { titre: titre.into(), jour: format!("le {}", l.quand().dit()), pastille: pastille_de_la_ligne(l), pieces }));
-    }
-    depots.sort_by(|a, b| a.0.cmp(&b.0));
-    let depots: Vec<DepotParti> = depots.into_iter().map(|(_, d)| d).collect();
-    let nom = ctx.nomme(&c.salarie);
-    let libelle = c.mois.libelle(socle::mois::Graphie::Accentuee);
-    // Partis sans l'AER qui lui est due : elle est encore a venir, ou elle est revenue et reste a envoyer.
-    let l_aer = match depots.is_empty() {
-        true => None,
-        false => ce_que_devient_l_aer(ctx, &c)?,
-    };
-    let encarts = rien_n_est_parti(&depots).into_iter().chain(l_aer).collect();
-    let ecran = EcranRendu { encarts, rangs: depots.into_iter().map(DepotParti::en_rang).collect(), ..EcranRendu::vide() };
-    Ok(FriseDesDocuments { boite: crate::ecran::EcranEnBoite { titre: format!("Documents — {}, {}", nom, libelle), fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } })
 }
 
 // ------------------------------------------------------------------ la route

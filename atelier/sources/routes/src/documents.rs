@@ -292,25 +292,23 @@ struct ApercuDUnPapier {
     boite: crate::ecran::EcranEnBoite<crate::ecran::EcranRendu<crate::SansCharge>>,
 }
 
-/// Un message de l'apercu : a qui, ses papiers, et, pour un renvoi de documents corriges, sa pastille et ce qui a change. Il
+/// Un message de l'apercu : a qui, ses papiers, et, pour un renvoi de documents corriges, ce qui a change. Il
 /// se montre en rang de la boite (`en_rang`).
 struct MessageVu {
     cle: IdSalarie,
     nom: String,
     /// Ses papiers, un par ligne, dans leur ordre.
     papiers: Vec<PapierDuSalarie>,
-    /// Ceux qui peuvent partir, chacun sa case ; corriges, ils partent ensemble et n'en ont qu'une.
+    /// Ceux qui peuvent partir, chacun sa case ; corriges, ils se cochent ensemble.
     choisissables: Vec<PapierDuMois>,
     /// Ce qui reste a lui envoyer d'un envoi deja fait (`Choix::restes`) : coches d'avance.
     restent: Vec<PapierDuMois>,
     /// Tout est a envoyer : rien n'est parti, ou tout est corrige.
     tout: bool,
-    renvoi: bool,
-    /// Ce que ni ses cases ni le bouton ne disent : corriges, en attente, ne repartent pas ; rien d'autre.
+    /// Ses documents sont corriges : ceux qu'ils remplacent, et ce qui a change, pour le « i » de son nom.
+    corrige: Option<String>,
+    /// Ce que ni ses cases ni le bouton ne disent : en attente, ne repartent pas ; rien d'autre.
     pastille: Option<Pastille>,
-    /// Ce qui est deja parti pour lui ce mois-ci (`documents-partis`), quand ses documents sont corriges.
-    partis: Option<crate::etapes::Action>,
-    changements: Vec<String>,
     /// Ses documents sont partis et ce qui a change ne se lit pas (`Choix::empeches`) : la phrase de son refus. Rien
     /// ne repart pour lui ; sa case n'est pas cochee.
     empeche: Option<String>,
@@ -376,7 +374,7 @@ type RangDesDocuments = crate::ecran::RangDeLEcran<ChargeDocumentsImprimer, Part
 
 impl MessageVu {
     /// LE SALARIE, UN RANG DE LA BOITE : son nom ; ses papiers, un par ligne ; une case par papier
-    /// (`ecran::Coche`). Des documents corriges partent ensemble (`ce_qui_part`) : une seule case, et ce qui a change. Ce que ses cases et le bouton
+    /// (`ecran::Coche`). Des documents corriges partent ensemble (`ce_qui_part`) : leurs cases ont la meme cle. Ce que ses cases et le bouton
     /// disent deja ne se redit pas.
     fn en_rang(self) -> R<RangDesDocuments> {
         use socle::liste::ListeFermee as _;
@@ -384,25 +382,19 @@ impl MessageVu {
             .papiers
             .iter()
             .map(|p| {
-                let cle = format!("{} {}", self.cle, p.papier.code()?);
+                let cle = if self.corrige.is_some() { self.cle.to_string() } else { format!("{} {}", self.cle, p.papier.code()?) };
                 Ok(crate::ecran::PapierDuRang {
                     dit: p.papier.libelle()?.to_string(),
                     ouvre: p.ouvre.clone(),
                     pastille: p.pastille.clone(),
                     etat: None,
                     change: None,
-                    coche: (self.part() && !self.renvoi && self.choisissables.contains(&p.papier))
+                    coche: (self.part() && self.choisissables.contains(&p.papier))
                         .then(|| crate::ecran::Coche { cle, cochee: self.tout || self.restent.contains(&p.papier), part: PartDesDocuments { papiers: vec![self.voulu(p.papier)] } }),
                 })
             })
             .collect::<R<Vec<_>>>()?;
-        let part = PartDesDocuments { papiers: self.choisissables.iter().map(|p| self.voulu(*p)).collect() };
-        let coche = (self.part() && self.renvoi && !self.choisissables.is_empty()).then(|| crate::ecran::Coche { cle: self.cle.to_string(), cochee: self.tout || !self.restent.is_empty(), part });
         let mut dit: Vec<String> = Vec::new();
-        if self.renvoi {
-            dit.push("Ce qui a changé :".to_string());
-            dit.extend(self.changements);
-        }
         if let Some(phrase) = self.empeche {
             dit.push(format!("Ses documents corrigés ne partent pas, ce qui a changé ne se lit pas. {}", phrase));
         }
@@ -415,7 +407,7 @@ impl MessageVu {
                 remplir = crate::fiches::CaseARemplirVue::du_refus(e)?;
             }
         }
-        Ok(RangDesDocuments { pastille: self.pastille, actions: self.partis.into_iter().collect(), papiers, coche, remplir, ..RangDesDocuments::dit(self.nom, dit) })
+        Ok(RangDesDocuments { pastille: self.pastille, info: self.corrige.map(Into::into), papiers, remplir, ..RangDesDocuments::dit(self.nom, dit) })
     }
 }
 
@@ -1220,18 +1212,14 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
             let parti = partis.get(&x.cle);
             let attente = des_le.get(&x.cle).cloned();
             let restent: Vec<PapierDuMois> = choix.restes.get(&x.cle).into_iter().flatten().copied().collect();
-            let pastille = match (&attente, renvoi, &empeche) {
+            let pastille = match (&attente, &empeche) {
                 // Son travail du mois n'est pas fini, ou une de ses paies ne dit pas son jour : rien ne part encore.
-                (Some(attente), _, _) => Some(Pastille::de(socle::ecran::EtatDEcran::EnAttente, &attente.court())),
-                // Un renvoi : des documents corriges, qui remplacent ceux deja partis (a faire partir).
-                (None, Some(r), _) => Some(Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("documents corrigés — remplacent ceux du {}", r.envoye_le.jj_mm_aaaa()))),
+                (Some(attente), _) => Some(Pastille::de(socle::ecran::EtatDEcran::EnAttente, &attente.court())),
                 // Ce qui a change ne se lit pas : rien ne repart, la phrase de son rang dit pourquoi.
-                (None, None, Some(_)) => Some(Pastille::de(socle::ecran::EtatDEcran::Refuse, "ne repartent pas")),
-                (None, None, None) => None,
+                (None, Some(_)) => Some(Pastille::de(socle::ecran::EtatDEcran::Refuse, "ne repartent pas")),
+                (None, None) => None,
             };
             let charge = || crate::etapes::ChargeDuSalarieDuMois { mois, salarie: x.cle.clone() };
-            // Ce qui est deja parti pour lui ce mois-ci, envoi par envoi.
-            let partis = renvoi.is_some().then(|| crate::etapes::action(Route::DocumentsPartis, charge(), None, "Ce qui est parti…".into()));
             let mut papiers: Vec<PapierDuSalarie> = Vec::new();
             for papier in PapierDuMois::TOUTES.iter().copied() {
                 let fichier = papier.fichier(&x.cle, mois)?;
@@ -1253,7 +1241,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
                 let pastille = match (envoye, attendue) {
                     (Some(quand), _) => Some(Pastille::de(socle::ecran::EtatDEcran::Fait, &format!("envoyé{} le {}", if papier == PapierDuMois::Aer { "e" } else { "" }, quand.jour().jj_mm()))),
                     (None, true) => a_venir.map(|dit| Pastille::de(socle::ecran::EtatDEcran::Information, dit)),
-                    (None, false) => None,
+                    (None, false) => (renvoi.is_some() && la).then(|| Pastille::de(socle::ecran::EtatDEcran::AFaire, "corrigé")),
                 };
                 papiers.push(PapierDuSalarie { papier, ouvre, pastille });
             }
@@ -1261,10 +1249,8 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
                 papiers,
                 tout: !choix.a_jour.contains(&x.cle) && restent.is_empty(),
                 restent,
-                renvoi: renvoi.is_some(),
+                corrige: renvoi.map(|r| format!("Remplacent ceux du {}. Ce qui a changé : {}.", r.envoye_le.jj_mm_aaaa(), changements_dits(r).join(" ; ").trim_end_matches('.'))),
                 pastille,
-                partis,
-                changements: renvoi.into_iter().flat_map(changements_dits).collect(),
                 empeche,
                 attente,
                 choisissables: x.papiers,

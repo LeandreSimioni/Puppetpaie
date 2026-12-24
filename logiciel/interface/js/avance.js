@@ -3002,6 +3002,12 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
 
 /** LES CASES D'UN ÉCRAN DONT DES RANGS SE COCHENT, celles des rangs et celles de leurs papiers, chacune avec ce que la route
  *  en dit (`coche`) ; une petite case que la grande remplace (grisée) n'en est pas. */
+// Des papiers qui partent ensemble (la même `cle`) se cochent ensemble, avant que la liste ne lise ses cases.
+document.addEventListener("change", (ev) => {
+  const c = ev.target;
+  if (!c.dataset || c.dataset.cochePapier === undefined) return;
+  c.closest(".rang").querySelectorAll("[data-coche-papier]").forEach((x) => { if (x.dataset.cle === c.dataset.cle) x.checked = c.checked; });
+}, true);
 const casesDesRangs = (cible, rangs) => [...cible.querySelectorAll("[data-coche], [data-coche-papier]")].map((c) => ({
   c, coche: c.dataset.coche ? rangs[+c.dataset.coche].coche : rangs[+c.closest("[data-rang]").dataset.rang].papiers[+c.dataset.cochePapier].coche,
 }));
@@ -3062,7 +3068,7 @@ function poserLEcranRendu(cible, r, relire) {
   // l'Historique, à droite du nom. Ce qui manque à une fiche la suit (`manque`).
   const laPastille = (g) => (!g.pastille ? "" : `<div class="rang-ou">${pastilleDeLEtat(g.pastille)}${g.manque ? ` <span class="discret">${echapper(g.manque)}</span>` : ""}</div>`);
   // SES PAPIERS, un par ligne : sa case, son nom, sa pastille au bord droit.
-  const lesPapiers = (g) => (!(g.papiers || []).length ? "" : `<div class="rang-papiers">${g.papiers.map((p, k) => `<div class="rang-papier">${p.coche ? `<input type="checkbox" data-coche-papier="${k}" aria-label="${echapper(p.dit)}"${p.coche.cochee ? " checked" : ""}>` : ""}${p.ouvre
+  const lesPapiers = (g) => (!(g.papiers || []).length ? "" : `<div class="rang-papiers">${g.papiers.map((p, k) => `<div class="rang-papier">${p.coche ? `<input type="checkbox" data-coche-papier="${k}" data-cle="${echapper(p.coche.cle)}" aria-label="${echapper(p.dit)}"${p.coche.cochee ? " checked" : ""}>` : ""}${p.ouvre
     ? `<button class="lien" data-papier="${k}">${echapper(p.dit)}</button>` : `<span>${echapper(p.dit)}</span>`}${pastilleDeLEtat(p.pastille, p.change, `data-papier-change="${k}" title="${echapper(p.change ? p.change.libelle : "")}"`)}</div>`).join("")}</div>`);
   const unRang = (g, i) => `${titreDuBloc(g, i)}
       ${g.deplie ? `<details class="rang-deplie" data-lecture="${echapper(lectureDuRang(g.deplie))}">` : ""}<${g.deplie ? "summary" : "div"} class="rang${images ? " rang-image" : ""}${g.fait ? ` fait${g.fait.meme_jour ? " meme-jour" : ""}` : ""}" data-rang="${i}"${g.ouvre ? " data-ouvre" : ""}>

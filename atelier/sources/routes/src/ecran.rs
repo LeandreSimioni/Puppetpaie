@@ -431,7 +431,7 @@ pub(crate) struct RangDeLEcran<C, V, X> {
     pub(crate) titre: String,
     /// Ce que dit le « i » de son titre : ce qui explique, et n'est pas a faire ; aucun : rien a expliquer.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) info: Option<&'static str>,
+    pub(crate) info: Option<std::borrow::Cow<'static, str>>,
     pub(crate) dit: Vec<String>,
     /// Sa pastille ; aucune : le rang n'a pas d'etat a dire.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -472,11 +472,11 @@ pub(crate) struct RangDeLEcran<C, V, X> {
     pub(crate) fait: Option<crate::ligne_du_temps::ReperesDuFait>,
 }
 
-/// UNE CASE A COCHER D'UNE LISTE, celle d'un rang (une embauche a declarer, des documents corriges qui partent ensemble)
+/// UNE CASE A COCHER D'UNE LISTE, celle d'un rang (une embauche a declarer)
 /// ou d'un de ses papiers (un contrat, un bulletin) : ce qui la designe d'une lecture de l'ecran a la suivante (`cle`),
 /// cochee a l'ouverture ou non, et ce qu'elle donne, cochee, aux gestes de l'ecran qui ont des cases (`part`, case par
-/// case : la cle d'une case est celle de la charge du geste) ; ces gestes partent sur ce qui est coche, sans boite. Ce qui
-/// part ensemble n'a qu'une case.
+/// case : la cle d'une case est celle de la charge du geste) ; ces gestes partent sur ce qui est coche, sans boite. Des
+/// papiers d'un rang qui partent ensemble ont la meme cle : cocher l'un coche les autres.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct Coche<V> {
     pub(crate) cle: String,

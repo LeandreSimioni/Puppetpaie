@@ -108,7 +108,6 @@ routes! {
         RevenirALaVersion = "revenir-a-la-version",
         DpaePartie = "dpae-partie",
         DsnPartie = "dsn-partie",
-        DocumentsPartis = "documents-partis",
         ModelesContrat = "modeles-contrat",
         ModeleContrat = "modele-contrat",
         CopierModeleContrat = "copier-modele-contrat",
