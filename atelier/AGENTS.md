@@ -190,8 +190,8 @@ quelque chose à changer ; **« compile », en tête de son message, ouvre une c
 seule** ; « Compile pendant 8 heures » la laisse à l'orchestrateur ce temps-là (12 heures au plus, une par heure), pour un lot
 fini et relu, jamais pour voir ; « Ne compile plus » referme.
 **Attendre son mot n'arrête jamais le travail** (Léandre, 24/12/2026 : « que tu continues à travailler pour faire le maximum
-avant la compilation ») : on code, relit, vérifie les types, relance un test par son nom, rejoue avec le binaire déjà fait, et on
-avance le lot suivant dans sa branche ; on ne demande « compile » que quand il ne reste rien d'autre à faire dans le lot. Le binaire et les tests du lot se font dans la même commande ; un test rouge se corrige et se relance seul, par son
+avant la compilation ») : on code, relit, vérifie les types, relance un test par son nom, rejoue avec le binaire déjà fait,
+toujours dans le lot en cours, jusqu'à ce qu'il soit fini ; on ne demande « compile » que quand il ne reste rien d'autre à faire dans le lot. Le binaire et les tests du lot se font dans la même commande ; un test rouge se corrige et se relance seul, par son
 nom, autant qu'il faut. Un balayage de l'écran ou une mesure suit la même règle : une
 fois, à la fin du lot, et seulement s'il répond à une question. On passe son temps à coder, pas à faire tourner la machine.
 Un verrou le tient (`.claude/hooks/compiler-peu.js`), sans exception, la fusion et l'urgence comprises ; une séance ouverte
