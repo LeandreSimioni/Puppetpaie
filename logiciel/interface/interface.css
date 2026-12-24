@@ -192,7 +192,8 @@ label.taille { color: var(--texte); font-size: var(--t-texte); display: flex; fl
 @media (max-width: 480px) { .taille > .taille-curseur { width: 100%; } .taille > .taille-curseur input { flex: 1 1 0; min-width: 0; } }
 .taille-curseur input { flex: 0 0 260px; padding: 0; border: 0; accent-color: var(--action); }
 /* Ce que disent les compteurs prend la place qui reste, et passe a la ligne avant que le signalement ne descende. */
-.etat { margin-left: auto; flex: 1 1 10rem; font-size: var(--t-detail); color: var(--discret); text-align: right; }
+.etat { margin-left: auto; flex: 1 1 8rem; font-size: var(--t-detail); color: var(--discret); text-align: right; }
+.bandeau .signaler { margin-left: auto; }
 
 /* La fenetre PuppetPaie (sans bordure systeme) : le bandeau sert
    de barre de titre ; il se tire, et son texte ne se selectionne pas en le
@@ -384,7 +385,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
   border-right-color: transparent; border-radius: 50%; animation: tourne .8s linear infinite; }
 @keyframes tourne { to { transform: rotate(360deg); } }
 
-.colonnes { display: grid; grid-template-columns: 1fr minmax(330px, 400px); gap: calc(3 * var(--pas)); align-items: start; }
+.colonnes { display: grid; grid-template-columns: minmax(0, 1fr) clamp(330px, 30%, 400px); gap: calc(3 * var(--pas)); align-items: start; }
 /* UN ÉCRAN N'A PAS DE CADRE : un cadre entoure une chose dans une liste (un rang, un engagement), jamais la page qui la
    porte. Restent le mois, son aperçu et où il en est, posés côte à côte. */
 .col-saisie, .col-apercu, #resultat > .carte {
