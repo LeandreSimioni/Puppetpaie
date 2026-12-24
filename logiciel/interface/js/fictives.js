@@ -73,7 +73,7 @@ async function fenetreCourrielsFictifs(genre, repere) {
       const adresse = `/fictive/page?c=${encodeURIComponent(b.dataset.courriel)}&p=${
         b.dataset.rang}&jeton=${encodeURIComponent(JETON)}`;
       const nom = echapper(b.dataset.fichier);
-      zone.innerHTML = `<button class="lien fictive-retour">${echapper(motDe("courriel_revenir"))}</button>
+      zone.innerHTML = `${boutonSigne("recul", motDe("courriel_revenir"), "", "fictive-retour")}
         <a class="lien" href="${adresse}" data-pdf="${nom}" target="_blank" rel="noopener">${echapper(motDe("ouvrir_le_pdf"))}</a>
         <div class="fictive-pdf-cadre"></div>`;
       zone.hidden = false; corps.hidden = true;

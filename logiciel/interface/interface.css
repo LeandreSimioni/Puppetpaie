@@ -56,7 +56,6 @@
   --t-ecran: calc(21px * var(--taille));
   --t-initiale: 46px;            /* l'initiale d'une compagnie, dans son rond */
   --t-plus: 38px;                /* le « + » du rond « Ajouter une compagnie » */
-  --t-recul: 32px;               /* le « ‹ » d'une boîte */
   /* UN ARRONDI, UN PAS (les écarts en sont des multiples : ½, 1, 1½, 2, 3, 4). */
   --rayon: 2px;
   --pas: calc(9px * var(--taille));
@@ -212,15 +211,19 @@ body.fenetre .bandeau { padding-right: 176px; }
 body.fenetre .bandeau .signaler { position: absolute; bottom: 15px; right: 12px; margin: 0; }
 body.fenetre .bandeau .etat { align-self: flex-end; margin-bottom: 10px; }
 body.fenetre .fenetre-boutons { display: flex; gap: 2px; position: absolute; top: 4px; right: 8px; }
-.fenetre-boutons button, .reduire {
-  width: 34px; height: 26px; border: 0; background: transparent; color: var(--discret);
-  font: var(--t-detail)/1 Arial, sans-serif; border-radius: var(--rayon); cursor: default;
-  /* Le glyphe au centre, et pas sur la ligne de base : avec un tiret et une croix, il ne serait pas centre. La marge du
-     retour a l'accueil, dans la boite de taille fixe (`border-box`) : la piece n'a qu'un dessin. */
-  display: inline-flex; align-items: center; justify-content: center; padding: 4px 8px;
+/* LES SIGNES QUI SE CLIQUENT (`boutonSigne`, js/montrer.js) : la croix (ferme, retire), le chevron (revient), le tiret (réduit).
+   Le même carré, le même gris, la même taille partout ; seule leur place change. */
+.bouton-signe {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; margin: 0;
+  border: 0; border-radius: var(--rayon); background: transparent; color: var(--discret);
+  font: var(--t-ecran)/1 Arial, sans-serif; text-decoration: none; cursor: pointer;
 }
-.fenetre-boutons button:hover, .reduire:hover { background: var(--fond); color: var(--texte); }
-.fenetre-boutons button.fermer:hover { background: var(--action); color: var(--blanc); }
+.bouton-signe:hover { background: var(--fond); color: var(--texte); }
+/* Le tiret et le carré de la fenêtre sont plus larges que hauts : un cran plus petits, ils pèsent autant que la croix. */
+.bouton-signe.reduire, #fenetre-agrandir { font-size: var(--t-detail); }
+.fenetre-boutons .bouton-signe { cursor: default; }
+.retour .bouton-signe { color: inherit; }
+.retour .bouton-signe:hover { background: transparent; }
 .etat b { color: var(--texte); }
 
 /* ------------------------------------------------------------- la veille */
@@ -256,13 +259,11 @@ body.fenetre .fenetre-boutons { display: flex; gap: 2px; position: absolute; top
 .retour[hidden], .retour:not([hidden]) + .veille { display: none; }
 .retour.fait { background: var(--succes-plein); }
 .retour-dit { text-align: center; }
-/* LA CROIX, la même partout : elle quitte le retour (ci-dessus), et une boîte (Léandre, 24/12/2026 : à la place du bouton
-   « Fermer »), en haut à droite, où elle reste en vue quand la boîte défile ; sa surface tient sous un doigt. */
-.croix { border: none; background: none; color: inherit; padding: 0 4px; font-size: var(--t-ecran); line-height: 1; cursor: pointer; }
-.boite .croix { position: sticky; top: -12px; float: right; z-index: 2; margin: -12px -12px 0 8px; padding: 0; width: 44px; height: 44px; background: var(--carte); }
-/* LE « ‹ » de toute boîte : en haut à gauche, il recule d'un pas (Léandre, 24/12/2026). */
-.recul { flex: none; border: none; background: none; color: var(--action); padding: 0; width: 44px; height: 44px; font-size: var(--t-recul); line-height: 1; cursor: pointer; }
-.boite .recul { position: sticky; top: -12px; float: left; z-index: 2; margin: -14px 4px 0 -16px; background: var(--carte); }
+/* Dans une boîte, les signes restent en vue quand elle défile : ‹ à gauche, puis à droite le tiret et la croix. */
+.boite .bouton-signe:is([data-fermer], .recul, #sg-reduire) { position: sticky; top: -6px; z-index: 2; margin: -6px 0 0; background: var(--carte); }
+.boite .bouton-signe:is([data-fermer], #sg-reduire) { float: right; }
+.boite .bouton-signe[data-fermer] { margin-right: -6px; }
+.boite .bouton-signe.recul:not(.fictive-retour) { float: left; margin: -6px 6px 0 -10px; }
 .lien {
   border: none; background: none; cursor: pointer; padding: 0;
   font: inherit; color: var(--action); text-decoration: underline;
@@ -586,6 +587,8 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-paie .avec-voisin > .detail-bouton, .ligne-paie .avec-voisin > .detail-place { flex: none; width: 4.2rem; }
 .ligne-paie .avec-voisin > .bulle-i, .ligne-paie .avec-voisin > .bulle-place { flex: none; width: 1.2rem; }
 .ligne-paie .detail-bouton { font-size: var(--t-detail); color: var(--action); white-space: nowrap; padding: 0; text-align: left; }
+.detail-bouton::before { content: "\25B8"; display: inline-block; margin-right: 4px; transition: transform .15s; }
+.detail-bouton[aria-expanded="true"]::before { transform: rotate(90deg); }
 .ligne-paie .detail-bouton .etoile { margin-left: 0; }
 /* L'étoile d'une case vide obligatoire : un astérisque de clavier, dans la case, à la même distance du haut et de la
    droite. */
@@ -614,8 +617,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-paie .colonne-majoree > label.colonne:first-child { flex: 0 0 4rem; }
 .ligne-paie .colonne-majoree > label.colonne + .mot + label.colonne { flex: none; }
 .ligne-paie .colonne-majoree > .mot, .ligne-paie .colonne-majoree > .taux-rendu { flex: none; }
-/* La croix qui retire une ligne ou un jour : rouge. */
-.ligne-paie .retirer-ligne { border: 0; text-decoration: none; color: var(--erreur); font-size: var(--t-partie); justify-self: center; }
+.ligne-paie .retirer-ligne { justify-self: center; }
 /* Ce qui couvre toutes les colonnes d'une ligne (sa bulle, ce qui est sous elle) prend la largeur des colonnes et ne la fait pas : sa
    phrase entière (`max-content`) élargirait la seule colonne qui suit son contenu, la rubrique (`LARGEUR_DE_COLONNE`). */
 .ligne-sous, .ligne-bulle, .aide-case { contain: inline-size; }
@@ -693,8 +695,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 /* Le montant posé tombe sous la colonne du montant, la cinquième des colonnes fixes (après la poignée). */
 .ligne-posee { grid-column: 2 / 7; display: flex; justify-content: space-between; gap: 14px; font-size: var(--t-detail);
   color: var(--discret); padding: 2px 0 4px 8px; }
-.detail-contrat .retirer-jour { border: 0; background: transparent; text-decoration: none; color: var(--erreur); font-size: var(--t-partie); padding: 0;
-  cursor: pointer; justify-self: end; }
+.detail-contrat .retirer-jour { justify-self: end; }
 /* Les titres des cases de la carte (Salarié, Spectacle, Métier), à 4 px du bord de leur case, comme ceux des colonnes. */
 .engagement .case > .case-libelle { padding-left: 4px; }
 /* Au téléphone, les lignes gardent leurs colonnes, comme sur l'ordinateur : le tableau a une largeur fixe et glisse sous le
@@ -728,7 +729,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .chevron-pluri.avant { left: calc(var(--pas) / 2); }
 .chevron-pluri.apres { right: calc(var(--pas) / 2); }
 /* Le tiret qui réduit une carte ouverte, dans son coin : la pièce de la fenêtre. */
-.reduire { position: absolute; top: 2px; right: 2px; cursor: pointer; }
+:is(details, .engagement) > .reduire { position: absolute; top: 2px; right: 2px; }
 details:has(> .reduire) { position: relative; }
 details.rang-deplie[open]:has(> .reduire) > summary.rang { padding-right: 44px; }
 
@@ -858,7 +859,6 @@ details.relire[open] > summary { margin-bottom: 8px; }
 .assistant-tete svg { width: 28px; height: 28px; }
 .assistant-tete [data-modele] { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--t-detail); }
 .assistant .assistant-tete .fenetre-boutons { display: flex; position: static; }
-.assistant .assistant-tete .croix { width: 40px; height: 40px; font-size: var(--t-ecran); color: inherit; cursor: pointer; }
 .assistant-corps { flex: 1; min-height: 0; overflow-y: auto; padding: var(--pas); display: flex; flex-direction: column; }
 .assistant-corps > .carte { flex: 1; display: flex; flex-direction: column; }
 .assistant-corps [data-fil] { order: -1; }
@@ -892,13 +892,6 @@ details.relire[open] > summary { margin-bottom: 8px; }
 .champ .aide p:last-child { margin-bottom: 0; }
 .champ .aide a { color: var(--action); word-break: break-all; }
 
-.retirer-ligne {
-  width: 26px; height: 30px; padding: 0; border: 1px solid var(--bord);
-  border-radius: var(--rayon); background: transparent; color: var(--discret);
-  cursor: pointer;
-}
-.retirer-ligne:hover { border-color: var(--erreur); color: var(--erreur); }
-.detail-contrat .retirer-jour:hover { border-color: var(--erreur); color: var(--erreur); }
 .ajouter-ligne { font-size: var(--t-detail); padding: 4px 10px; }
 .champ .declare {
   font-size: var(--t-detail); margin-top: 4px; color: var(--discret);
@@ -1751,7 +1744,9 @@ section.bloc > .encart { margin-bottom: 10px; }
    sous son titre, un trait au-dessus ; ses coches en colonnes, chacune sa case à côté de son libellé, comme la coche de
    la charte (`label.coche`). */
 .bloc-replie { border-top: 1px solid var(--bord); padding: calc(var(--pas) / 2) 0; }
-.bloc-replie > .coches { columns: 3 220px; column-gap: calc(var(--pas) * 2); margin-top: calc(var(--pas) / 2); }
+.coches { columns: 3 220px; column-gap: calc(var(--pas) * 2); }
+.bloc-replie > .coches { margin-top: calc(var(--pas) / 2); }
+.blocs-replies > .bloc-titre { margin: calc(3 * var(--pas)) 0 var(--pas); }
 .coches > .case { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 calc(var(--pas) / 2); padding: 3px 0; break-inside: avoid; }
 .coches > .case > input[type="checkbox"] { order: -1; margin: 0; align-self: auto; }
 .coches > .case > .case-libelle { color: var(--texte); flex: 1 1 0; min-width: 0; }

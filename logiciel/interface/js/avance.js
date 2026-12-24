@@ -687,7 +687,7 @@ const CASES = {
         return t ? t.cases.flatMap((c) => [c.avant, c.a_venir]).filter(Boolean)
           .map((x) => `<small class="case-dit">${echapper(x.valeur)} · ${echapper(x.dit)}</small>`).join("") : "";
       };
-      const retirer = o.ajouter ? `<button type="button" class="lien retirer-rangee" title="retirer" aria-label="retirer">&times;</button>` : "";
+      const retirer = o.ajouter ? boutonSigne("croix", "retirer", "", "retirer-rangee") : "";
       const rangee = (l) => `<div class="rangee"><span class="case-parties" data-rangee${attributsDesParties(l, o)}>${partiesDe(l || {}, o)}</span>
         ${retirer}${tempsDe(l)}</div>`;
       return `<div class="case-rangees" data-case>${(Array.isArray(v) ? v : []).map(rangee).join("")}${o.ajouter
@@ -1051,7 +1051,7 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
     return `<details class="detail-contrat" data-a-lire${ouverte ? " open" : ""}><summary>${echapper(p.titre)}${
       p.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}</summary></details>`;
   }
-  const croix = (j) => boutonDeLigne("retirer-jour", j.retirer, "&times;");
+  const croix = (j) => croixDeLigne("retirer-jour", j.retirer);
   const marque = (j, c) => (c.code ? `data-case data-jour="${echapper(j.jour)}" data-jour-coche="${echapper(c.cle)}" data-jour-case="${echapper(c.code)}"`
     : c.de_la_ligne ? `data-case data-cle="${echapper(c.cle)}"`
     : `data-case data-jour="${echapper(j.jour)}" data-jour-cle="${echapper(c.cle)}"`);
@@ -1249,12 +1249,10 @@ function brancherLesEtoiles(bloc) {
 
 /** UN GESTE DE LA CARTE SUR SES LIGNES, tel que la route le rend (`GesteSurLesLignes` : son libellé, et le changement
  *  qu'il ajoute à ceux d'`enregistrer-saisie`) : un bouton de la classe `classe`, qui porte son changement
- *  (`data-changement`) ; `marque` : ce qu'il montre à la place de son libellé (la croix), qui le dit alors au survol. */
-function boutonDeLigne(classe, g, marque) {
-  const dit = echapper(g.libelle);
-  return `<button type="button" class="lien ${classe}" data-changement="${echapper(JSON.stringify(g.changement))}"${
-    marque ? ` title="${dit}" aria-label="${dit}">${marque}` : `>${dit}`}</button>`;
-}
+ *  (`data-changement`) ; celui qui retire est la croix (`boutonSigne`), qui dit son libellé au survol. */
+const boutonDeLigne = (classe, g) =>
+  `<button type="button" class="lien ${classe}" data-changement="${echapper(JSON.stringify(g.changement))}">${echapper(g.libelle)}</button>`;
+const croixDeLigne = (classe, g) => boutonSigne("croix", g.libelle, `data-changement="${echapper(JSON.stringify(g.changement))}"`, classe);
 
 /** DES LIGNES DE PAIE, une par rangée, aux colonnes fixes et titrées une fois : chaque clé que sa rubrique dit, chacune
  *  sa case, puis la croix qui retire la ligne, au bout. Sous la ligne : ses cases à cocher (une liste, quand des valeurs
@@ -1337,7 +1335,7 @@ function lignesDePaie(lignes, choixDe, o) {
     const pj = rendue && rendue.par_jour;
     const ouvert = !!(pj && o.parJour && o.parJour.has(i));
     const detail = !avecDetail ? "" : pj
-      ? `<button type="button" class="lien detail-bouton" aria-expanded="${ouvert}">${ouvert ? "▾" : "▸"} ${echapper(pj.titre)}${
+      ? `<button type="button" class="lien detail-bouton" aria-expanded="${ouvert}">${echapper(pj.titre)}${
         pj.obligatoire ? ` <span class="etoile" aria-hidden="true">*</span>` : ""}</button>`
       : `<span class="detail-place"></span>`;
     // Les clés de la ligne sous une colonne : celles de son rang (une même clé peut se ranger ailleurs sur une autre forme
@@ -1414,7 +1412,7 @@ function lignesDePaie(lignes, choixDe, o) {
     return `<div class="ligne-paie" data-ligne="${i}" data-valeur="${echapper(JSON.stringify(l))}">
       ${o.poignees ? `<span class="poignee" tabindex="0" title="${echapper(motDe("poignee_dit"))}" aria-label="${echapper(motDe("poignee_dit"))}"></span>` : ""}
       ${rangee}
-      ${o.retirer && o.retirer[i] ? boutonDeLigne("retirer-ligne", o.retirer[i], "&times;") : ""}
+      ${o.retirer && o.retirer[i] ? croixDeLigne("retirer-ligne", o.retirer[i]) : ""}
       ${aidesSurLaLigne}
       ${pj ? joursDeLaLigne(pj, ouvert, r ? r.quantite : null, i, pied, tete) : ""}
       ${sous.length ? `<div class="ligne-sous">${sous.join("")}</div>` : ""}
@@ -1455,7 +1453,6 @@ function brancherLesJoursDesLignes(bloc, ouverts, lire) {
       if (d.open && d.dataset.aLire !== undefined) lire();
       if (!b) return;
       b.setAttribute("aria-expanded", String(d.open));
-      b.firstChild.textContent = `${d.open ? "▾" : "▸"} ${b.firstChild.textContent.slice(2)}`;
     };
     if (b) b.onclick = () => { d.open = !d.open; };
   });
@@ -2635,17 +2632,17 @@ function brancherLeDepliant(rang, lecture) {
 /** DES BLOCS REPLIÉS (`disposition.blocs_replies` d'un écran rendu, et le mot de sa recherche, `chercher` : beaucoup de cases pareilles, les métiers par famille) : chaque
  *  bloc replié sous son titre, ses cases dessinées comme partout (`caseDeRoute`), une coche sa case à côté de son
  *  libellé. Plusieurs blocs se replient, et une recherche, confort de la main (`chercherDansLesBlocs`), ne montre que les
- *  cases dont le libellé ou la clé contient ce qu'on tape ; un seul reste ouvert. */
+ *  cases dont le libellé ou la clé contient ce qu'on tape ; un seul est un groupe
+ *  comme un autre, sous son titre. */
 function blocsReplies(cases) {
   const blocs = [];
   cases.forEach((c) => {
     if (!blocs.length || blocs[blocs.length - 1].bloc !== c.bloc) blocs.push({ bloc: c.bloc, cases: [] });
     blocs[blocs.length - 1].cases.push(c);
   });
-  const plusieurs = blocs.length > 1;
-  return `<div class="blocs-replies">${blocs.map((b) =>
-    `<details class="bloc-replie"${plusieurs ? "" : " open"}><summary>${echapper(b.bloc)}</summary><div class="coches">${
-      b.cases.map((c) => caseDeRoute(modifiable(c))).join("")}</div></details>`).join("")}</div>`;
+  const coches = (b) => `<div class="coches">${b.cases.map((c) => caseDeRoute(modifiable(c))).join("")}</div>`;
+  return `<div class="blocs-replies">${blocs.length === 1 ? `<h3 class="bloc-titre">${echapper(blocs[0].bloc)}</h3>${coches(blocs[0])}` : blocs.map((b) =>
+    `<details class="bloc-replie"><summary>${echapper(b.bloc)}</summary>${coches(b)}</details>`).join("")}</div>`;
 }
 
 /** La recherche des blocs repliés de `bloc` : une case qui ne contient pas ce qu'on tape se cache, un bloc sans case
@@ -2655,6 +2652,8 @@ function chercherDansLesBlocs(champ, bloc) {
   const sansAccent = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   champ.oninput = () => {
     const tape = sansAccent(champ.value.trim());
+    // Les rangs au-dessus (les métiers de la compagnie) sont aussi dans leur bloc, où l'on cherche.
+    champ.closest(".carte").querySelectorAll(":scope > .rangs").forEach((r) => { r.hidden = Boolean(tape); });
     bloc.querySelectorAll(".bloc-replie").forEach((d) => {
       let vues = 0;
       d.querySelectorAll(".coches > .case").forEach((c) => {
@@ -3066,8 +3065,8 @@ function brancherLesArchives(cible, arch, ensuite) {
 }
 
 /** LA TÊTE D'UNE PAGE DE LA CONFIGURATION : son nom, celui du menu, et son « i » quand sa route dit à quoi elle sert
- *  (`aide`) ; un écran posé ailleurs n'a pas de nom de page (`cible.nomDeLaPage`). */
-const teteDeLaPage = (nom, aide) => (nom ? `<h2 class="nom-de-page">${echapper(nom)}${aide ? ` ${infoDuChamp(aide)}` : ""}</h2>` : "");
+ *  (`aide`) ou comment s'y prendre (`i`, lu à la demande) ; un écran posé ailleurs n'a pas de nom de page (`cible.nomDeLaPage`). */
+const teteDeLaPage = (nom, aide, i) => (nom ? `<h2 class="nom-de-page">${echapper(nom)}${aide || i ? ` ${infoDuChamp(aide, i)}` : ""}</h2>` : "");
 
 function poserLEcranRendu(cible, r, relire) {
   // Son nom, quand il en a un : le retour le dit à qui en est parti par un lien (`poserLeRetour`, `js/rappels.js`).
@@ -3173,7 +3172,7 @@ function poserLEcranRendu(cible, r, relire) {
   const ouvrir = r.ouvrir || [];
   const sansListe = (x) => !prennent || !x.en_case;
   // LA LIGNE D'OUTILS D'UNE PAGE : la recherche, puis ses gestes et ce qu'elle ouvre. Plusieurs blocs repliés se cherchent.
-  const chercher = disposition.blocs_replies && new Set(r.cases.map((c) => c.bloc)).size > 1
+  const chercher = disposition.blocs_replies && new Set((r.cases || []).map((c) => c.bloc)).size > 1
     ? `<input type="search" data-chercher placeholder="${echapper(disposition.blocs_replies.chercher)}">` : "";
   const dessinGestes = chercher || gestes.length || ouvrir.length ? `<div data-gestes-ecran>${chercher}${gestesDansLOrdre(gestes, dansLAvance, sansListe, dansUnTiroir)}${ouvrir
     .map((o, k) => unBouton(o, `data-ouvrir-ecran="${k}"`)).join("")}</div><div data-sous-les-gestes></div>` : "";
@@ -3191,7 +3190,7 @@ function poserLEcranRendu(cible, r, relire) {
   const gestesALaFin = !cochables && !prennent && !!(cible.enFenetre || r.conditions);
   const gestesEnTete = !cochables && !prennent && !gestesALaFin;
   const dedans = `${aChoisir ? casesDesCategories(r.categories_au_choix) : ""}${zonesDessous(true)}${encarts(r.encarts || [])}${gestesEnTete ? dessinGestes : ""}${dessinListes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinSuite}${dessinArchives}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
-  cible.innerHTML = teteDeLaPage(cible.nomDeLaPage, r.aide) + (r.cases ? `<div class="carte">${dedans}</div>` : dedans);
+  cible.innerHTML = teteDeLaPage(cible.nomDeLaPage, r.aide, r.i) + (r.cases ? `<div class="carte">${dedans}</div>` : dedans);
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);
   if (aChoisir) brancherLesCategories(cible);

@@ -50,9 +50,9 @@
        Dans un navigateur, `body` n'a pas la classe `fenetre` et rien de tout
        ca ne s'affiche. -->
   <div class="fenetre-boutons" aria-hidden="true">
-    <button id="fenetre-reduire" title="Réduire">&#x2014;</button>
-    <button id="fenetre-agrandir" title="Agrandir" data-titre="Agrandir" data-titre-agrandie="Restaurer">&#x25A1;</button>
-    <button id="fenetre-fermer" class="fermer" title="Fermer PuppetPaie">&#x2715;</button>
+    <button class="bouton-signe reduire" id="fenetre-reduire" title="Réduire">&#x2014;</button>
+    <button class="bouton-signe" id="fenetre-agrandir" title="Agrandir" data-titre="Agrandir" data-titre-agrandie="Restaurer">&#x25A1;</button>
+    <button id="fenetre-fermer" class="bouton-signe croix fermer" title="Fermer PuppetPaie">×</button>
   </div>
 </header>
 
@@ -65,7 +65,7 @@
 <div class="retour" id="retour" hidden>
   <button type="button" class="secondaire" data-revenir></button>
   <span class="retour-dit"></span>
-  <button type="button" class="croix" data-rester>×</button>
+  <button type="button" class="bouton-signe croix" data-rester>×</button>
 </div>
 <div class="veille" id="veille" data-place="Le bandeau" hidden>
   <span class="veille-texte" id="veille-texte"></span>

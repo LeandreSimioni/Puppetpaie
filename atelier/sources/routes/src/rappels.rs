@@ -61,7 +61,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce que la compagnie peut remplir d'avance pour ses premiers actes.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "l'écran : encarts (le titre et la note, ce qu'une DSN donnerait), rangs (une ligne par chose à remplir, rangée sous qui elle vise, qui dit à quoi elle sert et, quand elle ne se remplit pas ici, où elle se remplit et où trouver la valeur ; ce qu'une DSN donnerait ; ce que le moteur a posé, en information), gestes (« Remplir » : les cases des fiches qui se remplissent ici, une écriture par fiche)",
+        rend: "l'écran : encarts (le titre et la note, ce qu'une DSN donnerait), rangs (une ligne par chose à remplir, rangée sous qui elle vise, qui dit à quoi elle sert et, quand elle ne se remplit pas ici, où elle se remplit et où trouver la valeur ; ce qu'une DSN donnerait), gestes (« Remplir » : les cases des fiches qui se remplissent ici, une écriture par fiche)",
         refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
@@ -884,7 +884,7 @@ fn rappels(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, demarrage: &Demar
         Err(e) => (None, Some(e.phrase)),
     };
     let ouvrir_a_l_ouverture = !rappels.is_empty() || reste.is_some() || reste_illisible.is_some() || tout.iter().any(|e| e.a_faire_dans(courant)) || demarrage_a_quelque_chose || !messages.is_empty();
-    let pour_demarrer = demarrage_a_quelque_chose.then(|| LectureDessous { route: Route::PourDemarrer, charge: ChargeDuGeste::Sans(SansCharge {}), a_faire: demarrage_a_quelque_chose });
+    let pour_demarrer = demarrage_a_quelque_chose.then(|| LectureDessous { route: Route::PourDemarrer, charge: ChargeDuGeste::Sans(SansCharge {}), a_faire: true });
     let des_mois_passes = reste
         .map(|r| RangDeLEcran { actions: vec![r.ouvrir], ..RangDeLEcran::dit(r.titre, r.dit) })
         .into_iter()
@@ -933,8 +933,8 @@ fn rangees(courant: Mois, tout: Vec<Echeance>) -> R<(Vec<Echeance>, Vec<Echeance
 /// L'ECRAN DE LA BOITE DE L'OUVERTURE, dans cet ordre : les messages de l'editeur qui ne sont pas lus, chacun son « Lu » ;
 /// ce qui est du (`rappels`), chacun ce qu'il demande, son geste et ceux de sa boite ; « Ce mois-ci » : ce qui y tombe
 /// sans qu'un rappel le dise, ce qui reste aux mois passes (`des_mois_passes`), ou « Rien à faire » (aucun titre quand tout ce qui est du ce mois, un rappel le dit) ;
-/// « L'année qui vient », repliee : la DSN de chaque mois, dite une fois, puis ce qui est propre a un mois ; « Pour démarrer » (`pour_demarrer` : il a quelque chose a
-/// montrer), en tete quand il demande quelque chose, a la fin quand il ne fait que dire ce que le moteur a pose. CE QUI EST FAIT NE SE RAPPELLE PAS : une echeance faite se tait, sauf celle qui se coche, qui reste pour se
+/// « L'année qui vient », repliee : la DSN de chaque mois, dite une fois, puis ce qui est propre a un mois ; « Pour démarrer » (`pour_demarrer` : il demande quelque
+/// chose), en tete. CE QUI EST FAIT NE SE RAPPELLE PAS : une echeance faite se tait, sauf celle qui se coche, qui reste pour se
 /// decocher ; faite, elle ne dit plus ni quand ni quoi. UNE CHOSE SE DIT UNE FOIS : celle qu'un rappel dit n'est pas un rang
 /// du mois.
 fn ecran_de_l_ouverture(

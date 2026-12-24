@@ -784,8 +784,8 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
         surligne,
         nombres: nombres(&a.blocs),
         legifrance: LienMontre { libelle: "Voir sur Légifrance ↗", adresse: format!("https://www.legifrance.gouv.fr/conv_coll/id/{}", a.id) },
-        precedent: voisin(ici_parmi.and_then(|i| i.checked_sub(1)), "← article précédent"),
-        suivant: voisin(ici_parmi.map(|i| i + 1), "article suivant →"),
+        precedent: voisin(ici_parmi.and_then(|i| i.checked_sub(1)), "‹ article précédent"),
+        suivant: voisin(ici_parmi.map(|i| i + 1), "article suivant ›"),
     };
     let phrase = socle::phrase!("{} · convention {}.", nom, texte.idcc);
     // « depuis le » dit ce que le plan montre : les articles finis dans les douze mois avant aujourd'hui (`Montrer::montre`).

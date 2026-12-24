@@ -5,7 +5,7 @@
 //!
 //! Le texte est celui de la table des fiches (`champs-base.json`, `i`), ou de la carte d'un engagement
 //! (`ouverture::LES_I`) ; un taux d'accident du travail y ajoute ce que la compagnie en a lu (`atmp`), et la franchise de TVA
-//! dit ses plafonds de l'annee.
+//! dit ses plafonds de l'annee ; celui d'une page dit comment s'y prendre (`i_de_la_page`).
 
 use serde::Serialize;
 
@@ -16,13 +16,14 @@ use crate::enveloppe::{en_json, Charge, Dite, Porte, Rendu};
 use droit::cases_des_fiches::Chemin;
 use droit::contexte::Contexte;
 use droit::fiche::{CaseDeFiche, CaseEntreprise, NomDeFiche};
+use droit::page::PageDeLaConfiguration;
 use engagement::saisie::Champ;
 use socle::echec::{erreur, Classe, R};
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[Fiche {
     route: Route::Explication,
-    geste: "Lire le « i » d'une case : tout ce qu'il y a à savoir pour la remplir.",
+    geste: "Lire le « i » d'une case ou d'une page : ce qu'il y a à savoir pour la remplir.",
     charge: &ChargeDeLExplication::CHARGE,
     exemple: r#"{"de":"salarie","case":"nir"}"#,
     rend: "titre : le nom de la case ; fermer : le mot qui referme la boîte ; rangs : ce que son « i » dit (dit). Une case qui a un « i » le dit par sa clé « i » : cette route, et la charge à lui donner",
@@ -33,12 +34,14 @@ pub const ROUTES: &[Fiche] = &[Fiche {
 }];
 
 socle::noms_fermes! {
-    /// OU VIT LA CASE DONT ON LIT LE « i » : une des trois fiches, ou la carte d'un engagement.
+    /// OU VIT LA CASE DONT ON LIT LE « i » : une des trois fiches, la carte d'un engagement ; ou une page de la
+    /// Configuration, dont la cle est celle de son onglet.
     LieuDeLaCase, "un lieu de case" {
         Entreprise = "entreprise" : "Fiche Employeur",
         Salarie = "salarie" : "Fiche d'un salarié",
         Spectacle = "spectacle" : "Fiche d'un spectacle",
         Engagement = "engagement" : "Engagement",
+        Page = "page" : "Page de la Configuration",
     }
 }
 
@@ -56,7 +59,7 @@ charge! {
     /// La charge : ou vit la case, et sa cle (`banque.iban` pour la case d'une structure).
     #[derive(Debug, Clone, Serialize)]
     struct ChargeDeLExplication {
-        de: LieuDeLaCase = dit("Où est la case", "la fiche où la case se remplit, ou l'engagement"),
+        de: LieuDeLaCase = dit("Où est la case", "la fiche où la case se remplit, l'engagement, ou la page"),
         case: String = dit("Case", "la clé de la case, telle que son « i » la porte"),
     }
 }
@@ -84,6 +87,11 @@ impl LeI {
         LeI::de(nom.into(), format!("{}.{}", cle.nom(), dans))
     }
 
+    /// Celui d'une page de la Configuration.
+    pub(crate) fn de_la_page(p: PageDeLaConfiguration) -> LeI {
+        LeI::de(LieuDeLaCase::Page, p.onglet().to_string())
+    }
+
     /// Celui de la case `c` de la carte d'un engagement, si elle en a un.
     pub(crate) fn de_la_carte(c: Champ) -> Option<LeI> {
         crate::ouverture::i_de_la_case(c).map(|_| LeI::de(LieuDeLaCase::Engagement, c.nom().to_string()))
@@ -93,6 +101,26 @@ impl LeI {
 /// Le « i » de la case dit aussi ce que la compagnie a lu : ses taux d'accident du travail, ceux de ses etablissements.
 fn dit_ce_que_la_compagnie_a_lu(cle: CaseDeFiche) -> bool {
     cle == CaseDeFiche::from(CaseEntreprise::TauxAtmp) || cle == CaseDeFiche::from(CaseEntreprise::Etablissements)
+}
+
+/// Ce que le « i » d'une page dit : comment s'y prendre ; rien : elle n'en a pas.
+fn i_de_la_page(p: PageDeLaConfiguration) -> &'static [&'static str] {
+    match p {
+        PageDeLaConfiguration::ModelesContrat => &crate::modeles_contrat::COMMENT_FAIRE,
+        PageDeLaConfiguration::Import => &import::guide::GUIDE,
+        PageDeLaConfiguration::Employeur
+        | PageDeLaConfiguration::Salaries
+        | PageDeLaConfiguration::Spectacles
+        | PageDeLaConfiguration::Metiers
+        | PageDeLaConfiguration::Organismes
+        | PageDeLaConfiguration::Rubriques
+        | PageDeLaConfiguration::PlanComptable
+        | PageDeLaConfiguration::Identite
+        | PageDeLaConfiguration::MotsDePasse
+        | PageDeLaConfiguration::Assistant
+        | PageDeLaConfiguration::Drive
+        | PageDeLaConfiguration::Taille => &[],
+    }
 }
 
 /// Ce que rend `explication` : la boite, titree du nom de la case.
@@ -148,6 +176,10 @@ fn explication(ctx: &Contexte, c: ChargeDeLExplication) -> R<Explication> {
         LieuDeLaCase::Engagement => {
             let champ = Champ::TOUS.iter().copied().find(|x| x.nom() == case).ok_or_else(sans_i)?;
             (engagement::carte::libelle(champ).to_string(), crate::ouverture::i_de_la_case(champ).into_iter().map(str::to_string).collect())
+        }
+        LieuDeLaCase::Page => {
+            let p = PageDeLaConfiguration::de_l_onglet(case)?;
+            (p.titre().to_string(), i_de_la_page(p).iter().map(|l| l.to_string()).collect())
         }
     };
     if dits.is_empty() {

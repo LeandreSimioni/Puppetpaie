@@ -135,7 +135,7 @@ document.getElementById("voile").onclick = (e) => { if (e.target.id === "voile")
 
 /* LE « ‹ » EN HAUT À GAUCHE (Léandre, 24/12/2026 : « en haut à gauche il faudrait toujours un bouton revenir », « dans les
  * flottants »), sur toute boîte : il recule d'un pas, un seul. */
-const chevronDeLaBoite = () => `<button type="button" class="recul" onclick="quitterLaBoite()" title="${echapper(motDe("revenir"))}" aria-label="${echapper(motDe("revenir"))}">‹</button>`;
+const chevronDeLaBoite = () => boutonSigne("recul", motDe("revenir"), `onclick="quitterLaBoite()"`);
 
 /* RECULER D'UN PAS, ce que fait le « précédent » du navigateur dans la démo : le refus d'un envoi, le mot de
  * passe demandé, la boîte ouverte, puis la page (`RECULER_LA_PAGE`, js/rappels.js ; l'accueil n'en a pas). Rend faux quand
@@ -154,7 +154,7 @@ function direUnPasDePlus() { if (window.unPasDePlus) window.unPasDePlus(); }
 /* LA CROIX D'UNE BOÎTE, en haut à droite, qui reste en vue quand la boîte défile : elle ferme tout ce qui est ouvert,
  * jusqu'à la page ; `mot` : ce que la route dit qu'elle fait (fermer, annuler), au survol et pour qui ne la voit pas. */
 function croixDeLaBoite(mot) {
-  return `<button type="button" class="croix" data-fermer onclick="quitterLesBoites()" title="${echapper(mot)}" aria-label="${echapper(mot)}">×</button>`;
+  return boutonSigne("croix", mot, `data-fermer onclick="quitterLesBoites()"`);
 }
 
 /* LE MOT DE PASSE DU LOGICIEL : UN POPUP, TOUJOURS LE MÊME.

@@ -29,7 +29,7 @@ use crate::ouverture::Choix;
 use droit::fiche::ValeurDeCase;
 use crate::declaration::{case, charge, cle, dit, ChargeDuType, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
-use crate::ecran::{AInserer, ApresLeGeste, Depliant, EcranRendu, EnregistrerLEcran, LigneDuDepliant, RangDeLEcran};
+use crate::ecran::{AInserer, ApresLeGeste, EcranRendu, EnregistrerLEcran, RangDeLEcran};
 use crate::imprevus::GesteDeRoute;
 use crate::Encart;
 use documents::contrat_ecrit::{ChampDeModele, ModeleDuContrat};
@@ -805,7 +805,6 @@ const ALINEAS: Affiche = Affiche::new("Alinéas");
 const AJOUTER_UN_ALINEA: Affiche = Affiche::new("Ajouter un alinéa");
 const TOUJOURS: Affiche = Affiche::new("Toujours");
 const INSERER: &str = "Insérer une donnée";
-const COMMENT: &str = "Comment faire un modèle";
 
 /// LES CONDITIONS D'UN ALINEA d'un modele de cette nature, de son contrat ou de son avenant (`avenant`) : « Toujours »
 /// (vide), puis chaque champ, sous son nom tel que la condition l'ecrit (`ChampDeModele::condition`) et ce qu'il imprime.
@@ -931,10 +930,9 @@ fn modeles(ctx: &Contexte, fait: Option<Phrase>) -> R<Modeles> {
             rangs.push(rang_du(Some(&s.id), s.nom.clone(), manques_des_deux(&nat, &s.contrat.texte, &s.avenant.texte)?, change)?);
         }
     }
-    let comment = COMMENT_FAIRE.iter().chain([&documents::contrat_ecrit::EN_FRANCAIS]).map(|l| LigneDuDepliant { titre: None, dit: vec![l.to_string()] }).collect();
     let ecran = EcranRendu {
         rangs,
-        replis: vec![Depliant::de(COMMENT.to_string(), comment)],
+        i: Some(crate::explication::LeI::de_la_page(droit::page::PageDeLaConfiguration::ModelesContrat)),
         ..EcranRendu::vide()
     };
     Ok(Modeles { phrase: fait, apres: ApresLeGeste::PoserLEcran, ecran })
@@ -1346,11 +1344,12 @@ impl ModeleAuChoix {
 }
 
 /// CE QUE L'ECRAN DES MODELES DIT REPLIE (`COMMENT`) : comment faire celui de la compagnie ; le francais suit.
-const COMMENT_FAIRE: [&str; 4] = [
-    "Le modèle de base porte ce que la loi exige et suit les mises à jour : il ne se modifie pas, il se copie. La compagnie choisit son modèle par défaut, et un engagement peut en prendre un autre (Avancé). Un contrat parti garde son texte.",
-    "« Copier la base » fait un modèle spécial, contrat et avenant, qui garde la base dont il part : si elle change avec une mise à jour, le modèle dit quels paragraphes ont changé.",
-    "Un modèle spécial s'écrit paragraphe par paragraphe : un titre, des alinéas. Une donnée s'insère par la liste et se remplit d'elle-même ; un alinéa peut ne s'écrire que si une donnée est remplie (les clauses particulières d'un engagement, par exemple) ; **texte** met en gras.",
-    "Ce que la loi exige doit rester : un geste qui l'ôterait est refusé, et le refus dit quelle donnée manque. L'aperçu montre le contrat rempli avec un engagement de la compagnie.",
+pub(crate) const COMMENT_FAIRE: [&str; 5] = [
+    "Le modèle de base porte ce que la loi exige et suit les mises à jour. Pour l'adapter, copiez-le.",
+    "Votre modèle s'écrit paragraphe par paragraphe, contrat et avenant. Une donnée choisie dans la liste se remplit d'elle-même ; un alinéa peut ne s'écrire que si une donnée est remplie ; **texte** met en gras.",
+    "Ce que la loi exige doit rester : le logiciel dit quelle donnée manque. Si la base change avec une mise à jour, votre modèle dit quels paragraphes ont changé.",
+    "Un engagement peut prendre un autre modèle que celui par défaut (Avancé). Un contrat parti garde son texte.",
+    documents::contrat_ecrit::EN_FRANCAIS,
 ];
 
 /// Le titre de la boite qui propose le PDF d'un apercu.

@@ -620,13 +620,9 @@ function chevronsDe(ch) {
 /** LE TIRET « RÉDUIRE », celui de la fenêtre (son signe, son nom), en haut à droite de ce qui est ouvert : `faire` le
  *  réduit. */
 function tiret(faire) {
-  const deLaFenetre = document.getElementById("fenetre-reduire");
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "reduire";
-  b.title = deLaFenetre.title;
-  b.setAttribute("aria-label", deLaFenetre.title);
-  b.textContent = deLaFenetre.textContent;
+  const t = document.createElement("template");
+  t.innerHTML = boutonSigne("reduire", document.getElementById("fenetre-reduire").title);
+  const b = t.content.firstChild;
   b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); faire(); };
   return b;
 }

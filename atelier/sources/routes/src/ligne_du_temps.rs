@@ -196,7 +196,6 @@ impl Fait {
 
 // ------------------------------------------------------------------ ce que le journal dit
 
-/// « de novembre », « d'octobre » ; avec l'annee quand ce n'est pas celle du jour ou cela s'est passe.
 /// Le nom d'une chose, suivi du mois de la ligne `l` quand elle en a un : « DSN de novembre ».
 fn nom_et_mois(nom: &str, l: &Ligne) -> String {
     match l.mois() {
@@ -204,6 +203,8 @@ fn nom_et_mois(nom: &str, l: &Ligne) -> String {
         None => nom.to_string(),
     }
 }
+
+/// « de novembre », « d'octobre » ; avec l'annee quand ce n'est pas celle du jour ou cela s'est passe.
 fn du_mois(mois: Mois, vu_le: &Jour) -> String {
     let nom = if mois.annee() == Annee::du_jour(vu_le) { mois.nom(Graphie::Accentuee).to_string() } else { mois.libelle(Graphie::Accentuee) };
     socle::texte::de(&nom)

@@ -221,6 +221,10 @@ fn dire(lu: Lus, enregistre: bool, mut temps: Vec<TempsDeLaCase<ContratSaisi>>) 
         cases.push(CaseDeLaFiche::de_parties(ligne.cle, ligne.quoi, valeur, parties, dit, siens));
     }
     // Un ecran dont les textes donnent tout n'a rien a enregistrer : il n'a pas de geste.
+    // Ce qu'on enregistre vaut a partir du mois regarde : cela se voit la ou l'on saisit.
+    if se_saisit {
+        encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "", format!("Ce que vous saisissez vaut à partir de {}.", mois.libelle(socle::mois::Graphie::Accentuee))));
+    }
     let enregistrer = se_saisit.then(|| EnregistrerLEcran::de(Route::OrganismesEnregistrer, ChargeOrganismes { mois: Some(mois) }, CONTRATS, ENREGISTRER));
     Ok(OrganismesDits { phrase, mois, ecran: EcranRendu { aide, encarts, cases, historique, enregistrer, ..EcranRendu::vide() } })
 }

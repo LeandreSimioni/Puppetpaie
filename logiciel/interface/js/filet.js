@@ -35,12 +35,9 @@ async function boiteSignalement() {
   let dessous = mettreDeCote();
   const rendreDessous = () => { const d = dessous; dessous = null; if (d) d(); };
   ouvrirBoite(`<div id="sg-boite">
-    ${croixDeLaBoite(r.fermer)}
+    ${croixDeLaBoite(r.fermer)}${boutonSigne("reduire", r.reduire, `id="sg-reduire"`)}
     <h3>${echapper(r.titre)}</h3>
-    <div id="sg-ecran"></div>
-    <div class="actions">
-      <button class="secondaire" id="sg-reduire">${echapper(r.reduire)}</button>
-    </div></div>`);
+    <div id="sg-ecran"></div></div>`);
   // Les éléments se tiennent par la boîte, pas par le document : réduite, elle est hors de la page, et ses gestes en
   // cours doivent la trouver. Ce qu'elle recouvrait figure sur la capture de l'écran, à sa place (`_dessous`).
   const boite = document.getElementById("sg-boite");
@@ -116,7 +113,7 @@ function brancherLesCaptures(x) {
   const dessiner = () => {
     vignettes.innerHTML = captures.map((c, i) => `
       <span class="sg-vignette"><img src="${c.donnees}" alt="Capture">
-        <button type="button" class="sg-retirer" data-i="${i}" title="${echapper(m.retirer)}">×</button></span>`).join("")
+        ${boutonSigne("croix", m.retirer, `data-i="${i}"`, "sg-retirer")}</span>`).join("")
       + `<span class="sg-vignette sg-en-cours">${echapper(m.en_capture)}</span>`.repeat(enCours.size);
     vignettes.querySelectorAll(".sg-retirer").forEach((b) => {
       b.onclick = () => { captures.splice(+b.dataset.i, 1); dessiner(); changer(); };

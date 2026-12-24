@@ -128,6 +128,9 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche> {
     /// (`catalogue::PageAuMenu`) ; aucune : son nom suffit.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) aide: Option<Cow<'static, str>>,
+    /// Ce que ce « i » a de plus a dire, qui ne vient que demande (`explication::LeI`) : comment s'y prendre sur cette page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) i: Option<crate::explication::LeI>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) encarts: Vec<Encart>,
     /// Les gestes de l'ecran entier, sous ce qu'il dit en tete (« Remettre les comptes livrés ») : ceux seulement que le
@@ -352,6 +355,7 @@ impl<C, K> EcranRendu<C, K> {
     pub(crate) fn vide() -> Self {
         EcranRendu {
             aide: None,
+            i: None,
             encarts: Vec::new(),
             gestes: Vec::new(),
             categories_au_choix: Vec::new(),

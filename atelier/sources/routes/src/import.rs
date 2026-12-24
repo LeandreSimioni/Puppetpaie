@@ -33,7 +33,7 @@ use droit::fiche::{ChampsEntreprise, ChampsSalarie, FauteDeCase, FicheEntreprise
 use socle::date::Jour;
 use socle::echec::{Classe, R};
 use socle::mois::MoisOuJour;
-use crate::ecran::{ApresLeGeste, Depliant, DossierDuRang, EcranRendu, LigneDuDepliant, OuEstLeDossier, RangDeLEcran};
+use crate::ecran::{ApresLeGeste, DossierDuRang, EcranRendu, OuEstLeDossier, RangDeLEcran};
 use socle::ecran::{EtatDEcran, Pastille};
 
 
@@ -44,7 +44,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce qui est repris d'un ancien logiciel, et la boîte où déposer.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "l'écran : encarts (la nature des contrats à dire), gestes (importation-apercu, qui prend les fichiers du poste, choisis ou lâchés sur l'écran), rangs (le dossier d'import, quand il porte des fichiers : ce qui l'ouvre, et importation-apercu qui le relit ; l'historique repris ; pour démarrer, une fois l'historique repris, ce qui reste à remplir pour faire des paies, et enregistrer-fiche qui remplit dans sa boîte les cases des fiches ; par bloc, les personnes à reconnaître et leurs deux gestes importation-identite, la nature des contrats de chaque salarié (importation-nature : la nature à choisir parmi celles proposées, chacune avec les cases qu'elle ouvre) et le brut des paies que les pièces taisent (importation-brut), ce qui attend l'éditeur), replis (ce qui se lit dans chaque document)",
+        rend: "l'écran : encarts (la nature des contrats à dire), gestes (importation-apercu, qui prend les fichiers du poste, choisis ou lâchés sur l'écran), rangs (le dossier d'import, quand il porte des fichiers : ce qui l'ouvre, et importation-apercu qui le relit ; l'historique repris ; pour démarrer, une fois l'historique repris, ce qui reste à remplir pour faire des paies, et enregistrer-fiche qui remplit dans sa boîte les cases des fiches ; par bloc, les personnes à reconnaître et leurs deux gestes importation-identite, la nature des contrats de chaque salarié (importation-nature : la nature à choisir parmi celles proposées, chacune avec les cases qu'elle ouvre) et le brut des paies que les pièces taisent (importation-brut), ce qui attend l'éditeur), i (les pièces à déposer)",
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
@@ -986,7 +986,6 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
     };
     // UN HISTORIQUE EST REPRIS des qu'une reprise ou un contrat l'est : la phrase qui dit quoi faire n'a plus a se dire.
     let repris = !reprises.is_empty() || !contrats.is_empty();
-    let guide = import::guide::guide();
     // CE QUI RESTE A DIRE d'un import (la nature, le brut, les personnes a reconnaitre) : une fictive, ou l'import est
     // ferme, ne le demande pas.
     let (a_dire, (titre_identites, non_relues, questions)): (Vec<ChoseADire>, _) = match ferme {
@@ -1014,7 +1013,7 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
     if ferme.is_none() && portes > 0 {
         let relire = geste_de_l_import(Route::ImportationApercu, RELIRE).dans_l_ecran();
         let mut r = rang(None, "Dossier d'import".to_string(), vec![socle::ecran::compte(portes, "fichier", "fichiers")], None::<Pastille>, vec![relire]);
-        r.dossiers = vec![DossierDuRang { dit: String::new(), ou: OuEstLeDossier::Poste { chemin: boite }, ouvrir: guide.ouvrir }];
+        r.dossiers = vec![DossierDuRang { dit: String::new(), ou: OuEstLeDossier::Poste { chemin: boite }, ouvrir: OUVRIR }];
         rangs.push(r);
     }
     if let Some(dit) = repris_dit {
@@ -1054,7 +1053,7 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
         gestes,
         rangs,
         // Le guide dit ce qui s'importe : une fictive, ou l'import est ferme, ne le montre pas.
-        replis: if ferme.is_none() { vec![depliant_du_guide(&guide)] } else { Vec::new() },
+        i: ferme.is_none().then(|| crate::explication::LeI::de_la_page(droit::page::PageDeLaConfiguration::Import)),
         ..EcranRendu::vide()
     };
     Ok(EtatImportation { ecran })
@@ -1068,28 +1067,15 @@ fn ecran_qui_ne_se_relit_pas(e: socle::echec::Echec) -> EcranDeLImport {
     }
 }
 
+/// Ouvrir le dossier d'import.
+const OUVRIR: &str = "Ouvrir";
+
 /// Le titre des choses que l'historique repris ne dit pas.
 const NATURES: &str = "Nature de ces contrats";
 
 /// Un rang de l'ecran de l'import, dans le groupe `bloc` : rien ne s'y regarde, aucun dossier.
 fn rang(bloc: Option<&str>, titre: String, dit: Vec<String>, pastille: impl Into<Option<Pastille>>, gestes: Vec<GesteDeLEcranDeLImport>) -> RangDeLEcran<ChargeDUnGesteDeLImport> {
     RangDeLEcran { bloc: bloc.map(String::from), pastille: pastille.into(), gestes, ..RangDeLEcran::dit(titre, dit) }
-}
-
-/// LE GUIDE DE L'IMPORT, replie (`import::guide`) : les pieces essentielles, chacune ce qu'elle est, ou la trouver et ce
-/// qui s'en lit ; ce qu'on peut mettre si des documents manquent ; puis ce que l'import accepte et garde.
-fn depliant_du_guide(g: &import::guide::Guide) -> Depliant {
-    // Une archive n'a rien a lire d'elle-meme : ce qu'elle contient se lit comme le reste.
-    let lu = |p: &import::guide::Piece| (!p.lu.is_empty()).then(|| format!("{} : {}.", g.ce_qui_s_en_lit, p.lu.join(" ; ")));
-    let piece = |p: &import::guide::Piece| LigneDuDepliant { titre: Some(p.quoi.to_string()), dit: std::iter::once(p.ou.to_string()).chain(lu(p)).collect() };
-    let phrase = |t: &str| LigneDuDepliant { titre: None, dit: vec![t.to_string()] };
-    let lignes = g.essentiel.iter().copied().map(phrase)
-        .chain(g.essentielles.iter().map(piece))
-        .chain(std::iter::once(phrase(g.si_manquent)))
-        .chain(g.autres.iter().map(piece))
-        .chain([g.accepte, g.reste, g.rien_n_est_perdu].into_iter().map(phrase))
-        .collect();
-    Depliant::de(g.replie.to_string(), lignes)
 }
 
 /// LES SORTES DE GESTES DE L'ECRAN DE L'IMPORT, ses rangs en ayant de plusieurs routes : la charge, ce que les cases

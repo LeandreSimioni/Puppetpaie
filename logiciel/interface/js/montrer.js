@@ -104,3 +104,10 @@ function motDe(k) {
   if (!(k in MOTS)) throw new Error(`motDe : aucun mot « ${k} »`);
   return MOTS[k];
 }
+
+/* LES SIGNES QUI SE CLIQUENT (Léandre, 24/12/2026 : « unifier toutes les croix, unifier tous les retours, unifier toutes les
+ * réduire ») : une croix ferme ou retire, un chevron revient, un tiret réduit. Un seul dessin chacun (`.bouton-signe`), partout ;
+ * ce qu'il fait ici se lit au survol (`mot`). */
+const SIGNES_DES_BOUTONS = { croix: "×", recul: "‹", reduire: "—" };
+const boutonSigne = (nom, mot, attributs = "", classe = "") => `<button type="button" class="bouton-signe ${nom}${classe ? ` ${classe}` : ""}" title="${
+  echapper(mot)}" aria-label="${echapper(mot)}"${attributs ? ` ${attributs}` : ""}>${SIGNES_DES_BOUTONS[nom]}</button>`;
