@@ -1140,9 +1140,9 @@ details.rang-deplie > .rang-dedans:has(.rang.fait) { margin-left: 0; padding-lef
   width: fit-content; min-width: min(360px, 92vw); max-width: min(560px, 92vw); max-height: 86vh; overflow: auto;
   box-shadow: var(--ombre);
 }
-/* Une boîte prend la largeur de son texte, entre 360 et 560 px ; 860 px quand elle porte un tableau, pour qu'aucune
-   colonne ne coupe son texte. */
-.boite:has(table) { max-width: min(860px, 92vw); }
+/* DEUX LARGEURS : une boîte qui montre un écran (la DPAE, les contrats, la DSN, les documents) ou un tableau a la même, vide
+   ou pleine ; une question prend celle de son texte. */
+.boite:has([data-ecran], table) { width: min(860px, 92vw); max-width: none; }
 .boite h3 { margin: 0 0 var(--pas); }
 /* Annuler les changements : un trait rouge, le fond pâle de l'erreur, le mot noir. */
 .boite #q-jeter { border-color: var(--erreur); background: var(--erreur-champ); color: var(--texte); }
@@ -1150,11 +1150,6 @@ details.rang-deplie > .rang-dedans:has(.rang.fait) { margin-left: 0; padding-lef
    libellé sur une ligne. */
 @media (max-width: 480px) {
   .boite .actions { flex-direction: column-reverse; align-items: stretch; }
-}
-/* Les documents du mois : une case, le salarié, son adresse (quand une boîte est posée), ses pièces ; la boîte s'élargit pour
-   lui, et aucune colonne ne déborde : les longs noms passent à la ligne, une pièce par ligne. */
-/* Sur un écran étroit, une carte par salarié : la case et son nom, son adresse, ses pièces, l'un sous l'autre. */
-@media (max-width: 640px) {
 }
 /* Le popup du mot de passe passe au-dessus de la boite courante. */
 #voile-mdp { z-index: 55; }
