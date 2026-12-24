@@ -160,11 +160,22 @@ fn net_paye_ecrit(p: &PaieEcrite) -> Montant {
     }
 }
 
+/// LE CONTRAT DE L'ENGAGEMENT `o` N'A PAS COMMENCE au jour de la compagnie : rien n'y est travaille, aucune paie n'en est
+/// versee, et la carte ne demande pas si l'ancien montant est parti. Une avance se dit sur la carte (l'acompte).
+fn pas_commence(ctx: &Contexte, o: &crate::stock::Objet) -> bool {
+    o.carte().debut_lu().is_some_and(|j| j > ctx.aujourdhui)
+}
+
 /// CE QUE VERSE LA PAIE VALIDEE de `mois` de l'engagement `engagement` : pendant qu'on le modifie, ce que versait la paie
-/// d'avant. `None` : aucune paie validee.
+/// d'avant. `None` : aucune paie validee, ou un contrat qui n'a pas commence (`pas_commence`), ou un
+/// brouillon qui la donne a un autre salarie.
 pub fn net_valide(ctx: &Contexte, engagement: &NumeroDEngagement, mois: Mois) -> R<Option<Montant>> {
     let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let Some((_, o)) = stock.du_numero(mois, engagement)? else { return Ok(None) };
+    let au_brouillon = o.brut.brouillon.as_ref().filter(|b| b.mois == mois).is_some_and(|b| b.carte.salarie != o.carte().salarie);
+    if pas_commence(ctx, o) || au_brouillon {
+        return Ok(None);
+    }
     Ok(crate::paies::chapitre(&ctx.racine, o, mois)?.as_ref().and_then(|c| c.ecrite()).map(net_paye_ecrit))
 }
 
@@ -177,9 +188,13 @@ pub fn dite_pas_versee(ctx: &Contexte, engagement: &NumeroDEngagement, mois: Moi
 
 /// CE QUE VERSENT LES PAIES VALIDEES de l'engagement `o`, mois par mois : lu avant de modifier sa carte de `mois`, ce que
 /// `garder_les_baisses` compare apres. Une paie qui ne se lit pas n'y est pas, ni celle d'un mois a venir, que personne n'a
-/// encore versee (une validation ecrit les pages des douze mois suivants) ; celle de la carte elle-meme y est toujours.
+/// encore versee (une validation ecrit les pages des douze mois suivants) ; celle de la carte elle-meme y est toujours,
+/// si son contrat a commence (`pas_commence`).
 pub fn nets_valides(ctx: &Contexte, o: &crate::stock::Objet, mois: Mois) -> R<Vec<(Mois, Montant)>> {
     let mut out = Vec::new();
+    if pas_commence(ctx, o) {
+        return Ok(out);
+    }
     let present = ctx.aujourdhui.mois_civil();
     for m in crate::paies::mois_ecrits(&ctx.racine, o)?.into_iter().filter(|m| *m <= present || *m == mois) {
         let lue = socle::echec::de_cote(crate::paies::chapitre(&ctx.racine, o, m))?.flatten();

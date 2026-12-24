@@ -842,7 +842,7 @@ fn contrats_recus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Charge
     }
     let notes = preparees.into_iter().map(|n| ecrire_la_note(ctx, n)).collect::<R<Vec<_>>>()?;
     let phrase = match notes.is_empty() {
-        true => socle::phrase!("Aucun papier coché : rien n'est noté."),
+        true => socle::phrase!("Rien à noter : aucun contrat coché n'attend de signature."),
         false => Phrase::jointes(notes.iter().map(|n| n.phrase.clone()), " "),
     };
     Ok(NotesRecues { phrase, notes })

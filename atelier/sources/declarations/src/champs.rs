@@ -861,6 +861,14 @@ pub fn formes_lisibles(nom: NomDeFiche) -> R<Vec<CaseDeFiche>> {
     Ok(table()?.de(nom).iter().flat_map(|c| c.champs.iter().flatten()).filter_map(|c| c.derive_de.as_ref().map(|d| d.nom.into())).collect())
 }
 
+/// LES CASES DES STRUCTURES DE LA FICHE `nom` OU UN OUI-NON SE CHOISIT (`choix` : `true`, `false` ; le conjoint couvert par
+/// la complementaire sante) : ni l'un ni l'autre n'est choisi, la case est vide ; « Non » est une reponse. Une case a
+/// cocher, elle, n'a que deux etats.
+pub fn oui_non_a_dire(nom: NomDeFiche) -> R<Vec<CaseDeFiche>> {
+    let oui_non = |c: &Case| c.choix.as_deref().is_some_and(|l| l.iter().any(|v| v == "false"));
+    Ok(table()?.de(nom).iter().flat_map(|c| c.champs.iter().flatten()).filter(|c| oui_non(c)).map(|c| c.cle.nom.into()).collect())
+}
+
 /// Le champ `cle` de la fiche `nom`, s'il existe.
 pub fn champ(nom: NomDeFiche, cle: impl Into<CaseDeFiche>) -> R<Option<Champ>> {
     let cle = cle.into();

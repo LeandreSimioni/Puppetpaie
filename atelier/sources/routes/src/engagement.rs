@@ -28,10 +28,11 @@ pub(crate) const CHANGEMENTS: Legende = dit(
       1. LES CASES DE LA CARTE, celles de sa nature (`natures` de cette fiche : chacune obligatoire ou facultative à la validation, et les motifs d'un CDD ; une case qu'elle n'a pas se refuse) : salarie (la clé de sa fiche), spectacle, debut, fin, motif_recours (un CDD), lignes (ci-dessous), et celles que la carte ouvre, à leur place (`carte.cases` de sa paie dans la route apercu ; leur sens : `aides` de la route trousse-des-cartes), dont celles de la fin, celles que son contrat écrit appelle, et numero (le numéro déjà déclaré en DSN d'un contrat commencé avant PuppetPaie). {\"case\": \"nature\", \"valeur\": \"cdi\"} change sa nature : les cases des deux natures gardent ce qu'elles disent, les autres naissent vides. metier : un code de métier (\"MAR010\"), parmi les choix de la route liste, {\"liste\": {\"metiers\": {\"feminin\": false}}} (true pour une salariée), celle que nomme `carte.choix.metier.liste` de sa paie dans la route apercu. Le préavis : {type, debut, fin}, ses parties `parties.preavis` de la route trousse-des-cartes, son type parmi `choix.preavis` de la même route.
       2. UN GESTE SUR UNE LIGNE, le plus simple : {\"case\": \"ligne\", \"valeur\": {\"geste\": …}}, sur les lignes telles qu'elles sont, chacune par son rang, 0 pour la première (`carte.lignes[].ligne` de sa paie dans la route apercu) ; les autres lignes ne changent pas. La route rend ceux de chaque carte (`gestes_des_lignes`, et `retirer` de chaque jour). Les gestes :
          ajouter (une ligne neuve, de rubrique si elle est dite, sinon de celle que la carte propose, avec ce qu'une ligne neuve prend : le taux du dernier cachet, ou de la dernière heure, du mois ou du dossier) : {\"geste\": \"ajouter\", \"rubrique\": \"cachet\"} ;
-         ajouter_un_jour {ligne, jour} (un jour coché) : {\"geste\": \"ajouter_un_jour\", \"ligne\": 0, \"jour\": \"2026-11-21\"} ; retirer_un_jour {ligne, jour} ;
+         jours {ligne, jours} (tous ses jours, tels que son calendrier les coche ; sa quantité les suit : un cachet par jour coché, un jour retiré emporte sa part) : {\"geste\": \"jours\", \"ligne\": 0, \"jours\": [\"2026-11-20\", \"2026-11-21\"]} ;
+         ajouter_un_jour {ligne, jour} (un jour coché de plus) : {\"geste\": \"ajouter_un_jour\", \"ligne\": 0, \"jour\": \"2026-11-21\"} ; retirer_un_jour {ligne, jour} ;
          quantite {ligne, quantite} (comme tapée dans sa case) : {\"geste\": \"quantite\", \"ligne\": 0, \"quantite\": {\"cachets\": 3}} ;
          taux {ligne, taux} (le taux qu'elle prend, celui que rend ajuster) : {\"geste\": \"taux\", \"ligne\": 0, \"taux\": 180} ;
-         rubrique {ligne, rubrique} (la ligne devient une ligne neuve de cette rubrique, qui garde ses jours, son planning et sa quantité) ; retirer {ligne} ; deplacer {ligne, vers} (son rang compté sans elle) ; poser {ligne, rang} (une ligne donnée comme dans lignes, au rang dit, sinon au bout).
+         rubrique {ligne, rubrique} (la ligne devient une ligne neuve de cette rubrique, sans rien garder de ce qu'elle disait, ses jours compris) ; retirer {ligne} ; deplacer {ligne, vers} (son rang compté sans elle) ; poser {ligne, rang} (une ligne donnée comme dans lignes, au rang dit, sinon au bout).
       3. TOUTES LES LIGNES D'UN COUP, la case lignes : [{rubrique, et exactement les clés que sa rubrique demande, `rubriques[].cles[].cle` de la route formes-des-rubriques, null pour une case vide}] ; une ligne lue et renvoyée telle quelle ne change pas. Les clés : quantite (dans l'unité de sa rubrique, {\"cachets\": 2} : la clé `rubriques[].quantite` de la route formes-des-rubriques), taux, heures (par unité : 4 pour des services de 4 h), lieu, dates et planning (facultatifs : absents ou null, ils sont vides) ; base et taux_majoration (un pourcentage) ; montant, genre ; territoire (un repas, une nuitée, une double résidence ; facultatif) ; pays (une journée à l'étranger, parmi `rubriques[].choix.pays` de la route formes-des-rubriques) ; affectation (facultative : un repas, une nuitée, une double résidence, une journée à l'étranger) ; cases (facultatives : une ligne de frais qui les a, parmi celles que `cases` de sa paie offre ; un repas coche les siennes jour par jour, dans les cases de ses jours, et ne les dit sur la ligne que sans jour : elles valent alors pour chacun des jours qu'il prendra).
          dates : tous ses jours. Un jour du mois s'écrit seul (\"2026-11-20\"), ou {jour, quantite, heures, lieu, cases, facture}, chacun facultatif : sa quantité dans l'unité de la ligne, ses heures par unité (une ligne qui les dit jour par jour), son lieu, les cases qu'il coche, par leur code, celles que le Détail de sa ligne rend pour ce jour (amplitude d'une ligne d'heures, restaurant d'un repas), et la facture d'un frais qui la prend, par unité (\"72\"). Le moteur range au planning les jours des mois suivants : ils ne portent aucune quantité, ni de cachets ni d'heures (celle qu'on leur donne se refuse : « elle se dit dans la carte de son mois »), sauf quand la quantité de la ligne a été tapée : elle se répartit sur ses seuls jours du mois, et celle d'un jour d'un mois suivant tombe ; leurs heures par unité ne s'écrivent pas, et la réponse dit celles-là.
       4. CE QUE LE MOTEUR FAIT DES QUANTITÉS d'une ligne qui se compte jour par jour (la réponse dit chaque jour) : quand aucun jour ne dit sa quantité, celle de la ligne se répartit sur ses jours du mois, le reste sur les premiers (10 heures sur 3 jours : 4, 3, 3) ; quand des jours disent la leur et que sa quantité est absente ou leur somme, sa quantité est cette somme, un jour qui n'en dit pas restant vide (5, 3, 2 avec 10 restent 5, 3, 2) ; quand sa quantité en diffère, elle a été tapée et se répartit sur tous ses jours (5, 3, 2 avec 12 : 4, 4, 4). En cachets, en journées, en services, et en nuitées, en doubles résidences, en jours d'installation ou en journées à l'étranger, la quantité que personne ne dit est d'une par jour coché, et un jour qui n'en dit pas en prend une (16 jours cochés sans quantité : 16 cachets) ; un repas se tape (un jour en compte un ou deux).",
@@ -588,10 +589,15 @@ fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::Vari
         None => None,
     };
     let Some(carte) = carte else { return Ok(rien(id)) };
+    let change_de_salarie = carte.salarie != o.carte().salarie;
+    if change_de_salarie {
+        pas_celui_d_un_autre(ctx, &o, carte.salarie.as_ref())?;
+    }
     // LA MODIFICATION SE FAIT DANS UN BROUILLON DE FICHIERS (`engagement::stock::Brouillon`) : calculee en memoire, elle ne
     // s'ecrit sur le disque que quand elle est faite ; un avertissement a confirmer, un refus : rien n'est ecrit.
     // Ce que versaient ses paies : baissees ou passees a un autre mois, la carte validee demande si c'est deja parti.
-    let versaient = engagement::trop_percu::nets_valides(ctx, &o, mois)?;
+    // La paie d'un autre salarie n'est pas la sienne : il ne la rendra pas.
+    let versaient = if change_de_salarie { Vec::new() } else { engagement::trop_percu::nets_valides(ctx, &o, mois)? };
     let pas_verse = o.brut.brouillon.as_ref().filter(|b| b.pas_verse).map(|b| b.mois);
     let fichiers = engagement::stock::Brouillon::ouvrir(&ctx.racine);
     let (depuis, ecran, devenu, fichier) = match modifier_puis_revalider(ctx, compagnie, mois, &o, &carte, confirme, jour)? {
@@ -632,6 +638,26 @@ fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::Vari
     }
     let gestes = GestesDeLaCarte::de(ecran, &id, Some(devenu.carte()), false);
     Ok((Modification::Faite { change: true, mois: ecran, engagement: id, phrase }, gestes))
+}
+
+/// UN ENGAGEMENT DONT QUELQUE CHOSE EST PARTI AU NOM DE SON SALARIE ne passe pas a un autre : la DPAE, le contrat signe et
+/// la DSN nomment celui-la, sous ce numero (`envois::journal`), et l'autre a besoin des siens. Le refus dit comment
+/// faire. Un contrat seulement imprime, pas signe, se jette : rien ne le retient.
+fn pas_celui_d_un_autre(ctx: &Contexte, o: &engagement::stock::Objet, autre: Option<&droit::contexte::IdSalarie>) -> R<()> {
+    let carte = o.carte();
+    let (Some(salarie), Some(numero)) = (carte.salarie.as_ref(), carte.numero.as_ref()) else { return Ok(()) };
+    let departs = envois::journal::lu(&ctx.racine)?.departs;
+    let declare = departs.de(salarie, numero).iter().any(|d| d.envoi != engagement::departs::Envoi::Contrat);
+    let signe = departs.papiers(salarie, numero).iter().any(|p| p.signe.is_some() || p.par_courriel);
+    if !declare && !signe {
+        return Ok(());
+    }
+    let pour = autre.map_or_else(|| "l'autre salarié".to_string(), |s| ctx.nomme(s));
+    Err(refus(format!(
+        "Cet engagement est celui de {0} : sa DPAE, son contrat ou sa DSN sont déjà partis à son nom. Rien n'est écrit. Annulez la modification, retirez l'engagement de {0} s'il n'a pas lieu, puis ajoutez un engagement pour {1}.",
+        ctx.nomme(salarie),
+        pour
+    )))
 }
 
 /// Ce que rend « Annuler » : la carte (l'ecran de `mois`, son adresse), telle qu'elle est validee, et la phrase ; et

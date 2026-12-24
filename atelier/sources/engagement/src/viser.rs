@@ -349,40 +349,50 @@ pub fn la_facture(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &Vue
     Ok(CeQueChangeLaFacture { brut, net: -ecart(Cible::Net)?, cotisations: ecart(Cible::Cout)? - brut })
 }
 
-/// Un taux de la carte (le salaire mensuel, le taux d'une ligne) multiplie par `facteur`, au dix-millieme
-/// (`MontantUnitaire::a_quatre_decimales`), dans sa forme la plus courte : un taux se paie tel qu'il est saisi et s'imprime
+/// Un taux de la carte (le salaire mensuel, le taux d'une ligne) multiplie par `facteur`, a la finesse `fin`, dans sa forme la plus courte : un taux se paie tel qu'il est saisi et s'imprime
 /// entier (`socle::texte::euros_du_taux`), et le brut ne se regle au centime que si le taux se cherche plus fin que lui
 /// (30 h et 6 h majorees de 25 %, soit 31,5 h au taux : 13,79 € donne 434,39 €, 13,7903 € donne 434,40 €).
-fn mis_a_l_echelle(x: MontantUnitaire, facteur: Coefficient) -> MontantUnitaire {
-    socle::grandeurs::courte((x * facteur).a_quatre_decimales())
+fn mis_a_l_echelle(x: MontantUnitaire, facteur: Coefficient, fin: Finesse) -> MontantUnitaire {
+    socle::grandeurs::courte(match fin {
+        Finesse::AuCentime => (x * facteur).au_centime(),
+        Finesse::AuDixMillieme => (x * facteur).a_quatre_decimales(),
+    })
+}
+
+/// A QUELLE FINESSE LA VISEE ECRIT SES TAUX : au centime, comme on les dit et comme le contrat les ecrit (« 4 cachets à
+/// 170,00 € »), chaque fois que cela atteint le montant aussi bien ; au dix-millieme (`MontantUnitaire::a_quatre_decimales`)
+/// sinon.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Finesse {
+    AuCentime,
+    AuDixMillieme,
 }
 
 /// Le taux de la ligne `l` multiplie par `facteur`, si elle se hausse (`ligne_ajustable`). Rend si elle a change.
-fn ligne_a_l_echelle(catalogues: &Catalogues, l: &mut LignePaie, mois: Mois, facteur: Coefficient) -> R<bool> {
+fn ligne_a_l_echelle(catalogues: &Catalogues, l: &mut LignePaie, mois: Mois, facteur: Coefficient, fin: Finesse) -> R<bool> {
     if !ligne_ajustable(catalogues, l, mois).map_err(RefusVisee::Refus)? {
         return Ok(false);
     }
-    // Une ligne ajustable dit son taux dans sa case (`taux_saisi`) : au dix-millieme, dans sa forme la plus courte
-    // (`mis_a_l_echelle`).
+    // Une ligne ajustable dit son taux dans sa case (`taux_saisi`).
     if let Some(Some(t)) = l.taux_saisi_mut() {
-        *t = mis_a_l_echelle(*t, facteur);
+        *t = mis_a_l_echelle(*t, facteur, fin);
     }
     Ok(true)
 }
 
 /// L'engagement recopie, ses salaires multiplies -- et rien d'autre ; `ligne` : celle-la seule. Rend aussi s'il y avait
 /// quelque chose a multiplier.
-fn a_l_echelle(catalogues: &Catalogues, e: &mut Carte, mois: Mois, ligne: Option<RangDeLigne>, facteur: Coefficient) -> R<bool> {
+fn a_l_echelle(catalogues: &Catalogues, e: &mut Carte, mois: Mois, ligne: Option<RangDeLigne>, facteur: Coefficient, fin: Finesse) -> R<bool> {
     if let Some(k) = ligne {
-        return ligne_a_l_echelle(catalogues, ligne_de(e, k, mois)?, mois, facteur);
+        return ligne_a_l_echelle(catalogues, ligne_de(e, k, mois)?, mois, facteur, fin);
     }
     let mut touche = false;
     if let Some(s) = e.salaire_mensuel {
-        e.salaire_mensuel = Some(mis_a_l_echelle(s, facteur));
+        e.salaire_mensuel = Some(mis_a_l_echelle(s, facteur, fin));
         touche = true;
     }
     for l in e.lignes.iter_mut().flatten() {
-        touche |= ligne_a_l_echelle(catalogues, l, mois, facteur)?;
+        touche |= ligne_a_l_echelle(catalogues, l, mois, facteur, fin)?;
     }
     Ok(touche)
 }
@@ -390,7 +400,7 @@ fn a_l_echelle(catalogues: &Catalogues, e: &mut Carte, mois: Mois, ligne: Option
 /// Les salaires de l'engagement de rang `i` de la saisie `data` (ou le seul taux de sa ligne `ligne`) qui font atteindre
 /// `vise` a sa `cible` (a ce que la ligne y ajoute). Une ligne de salaire sans taux de la carte en recoit un provisoire ;
 /// le facteur se cherche par approches successives (au plus `TOURS` essais) et le MEILLEUR essai gagne, jamais le
-/// dernier : a egale distance, celui qui ne depasse pas.
+/// dernier : a egale distance, celui qui ne depasse pas, puis celui dont les taux se disent au centime (`Finesse`).
 pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: RangDansLeMois, ligne: Option<RangDeLigne>, cible: Cible, vise: Montant) -> R<Visee> {
     if !admise(ligne, cible) {
         let mut offertes = Vec::new();
@@ -414,9 +424,9 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
         Some(k) => Some(sans_la_ligne(ctx, compagnie, &data, i, k)?),
         None => None,
     };
-    let essai = |facteur: Coefficient| -> R<(VueDuMois, Vec<Paie>, Montant)> {
+    let essai = |facteur: Coefficient, fin: Finesse| -> R<(VueDuMois, Vec<Paie>, Montant)> {
         let mut d = data.clone();
-        if !a_l_echelle(ctx.lu.catalogues().map_err(RefusVisee::Refus)?, engagement_de(&mut d, i)?, mois, ligne, facteur)? {
+        if !a_l_echelle(ctx.lu.catalogues().map_err(RefusVisee::Refus)?, engagement_de(&mut d, i)?, mois, ligne, facteur, fin)? {
             return Err(refus(
                 "Rien a ajuster : cet engagement ne porte aucune ligne de salaire avec une quantite. Un defraiement, une prime ou un \
                  acompte ne se recalcule pas depuis une enveloppe -- c'est un montant, pas un taux. Poser d'abord une ligne de paie \
@@ -428,7 +438,7 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
         Ok((d, paies, atteint))
     };
 
-    let (_, _, depart) = essai(Coefficient::UN)?;
+    let (_, _, depart) = essai(Coefficient::UN, Finesse::AuDixMillieme)?;
     if depart <= Montant::ZERO {
         let quoi = match &nom {
             Some(n) => format!("La ligne {} ajoute", n),
@@ -445,7 +455,7 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
     let mut vus = vec![facteur];
     let mut meilleur: Option<Visee> = None;
     for tour in 1..=TOURS {
-        let (d, paies, atteint) = essai(facteur)?;
+        let (d, paies, atteint) = essai(facteur, Finesse::AuDixMillieme)?;
         if meilleur.as_ref().is_none_or(|m| rang_essai(atteint) < rang_essai(m.atteint)) {
             meilleur = Some(Visee { depart: data.clone(), saisie: d, paies, atteint, facteur, tours: tour });
         }
@@ -459,5 +469,11 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
         vus.push(suivant);
         facteur = suivant;
     }
-    meilleur.ok_or_else(|| refus("aucun essai"))
+    let fin = meilleur.ok_or_else(|| refus("aucun essai"))?;
+    // Les memes taux au centime, s'ils atteignent le montant aussi bien : 170 € plutot que 169,9992 €.
+    let (saisie, paies, atteint) = essai(fin.facteur, Finesse::AuCentime)?;
+    Ok(match rang_essai(atteint) <= rang_essai(fin.atteint) {
+        true => Visee { saisie, paies, atteint, ..fin },
+        false => fin,
+    })
 }

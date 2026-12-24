@@ -191,6 +191,15 @@ impl EtatCase {
         }
     }
 
+    /// Ce qu'on attend jusqu'a son `echeance` (un contrat parti, qui revient signe) : en attente jusqu'a son jour, en
+    /// retard ensuite.
+    fn attendu(echeance: Option<&Echeance>, aujourdhui: Jour) -> EtatCase {
+        match EtatCase::au_jour(echeance, aujourdhui) {
+            EtatCase::EnRetard => EtatCase::EnRetard,
+            _ => EtatCase::EnAttente,
+        }
+    }
+
     /// La DPAE a deposer d'une embauche : a venir avant son premier jour (`droit::echeances::dpae_au_plus_tot`), puis
     /// comme `au_jour`.
     fn de_la_dpae(echeances: Option<&Echeances>, aujourdhui: Jour) -> R<EtatCase> {
@@ -1889,7 +1898,8 @@ enum LigneLue<'a> {
 pub(crate) struct LigneOuverte {
     engagement: engagement::stock::AdresseDeLaCarte,
     validee: bool,
-    /// Les gestes d'une carte fermee dont la ligne refuse : la route `saisie` ne les rend pas, et elle se retire encore.
+    /// Les gestes d'une carte fermee dont la ligne refuse : la route `saisie` ne les rend pas, et elle se retire encore. Et
+    /// ceux d'une carte en saisie : une fiche qu'on vient de completer lui rend « Valider l'engagement ».
     gestes: Option<crate::engagement::GestesDeLaCarte>,
     etats: Result<LigneDePage, crate::enveloppe::Refus>,
 }
@@ -1936,7 +1946,8 @@ impl<'a> LigneLue<'a> {
             };
             return LigneLue::Fermee(ligne);
         }
-        LigneLue::Ouverte(LigneOuverte { engagement: l.engagement.clone(), validee: v.valide(), gestes: None, etats: Ok(LigneDePage::de(l, mois, envois)) })
+        let gestes = (!v.valide()).then(|| crate::engagement::GestesDeLaCarte::de(mois, &l.engagement, None, false).avec_ce_qui_manque(v.a_completer.is_some()));
+        LigneLue::Ouverte(LigneOuverte { engagement: l.engagement.clone(), validee: v.valide(), gestes, etats: Ok(LigneDePage::de(l, mois, envois)) })
     }
 }
 
@@ -3471,12 +3482,13 @@ impl<'a> Moteur<'a> {
                     // L'echeance est celle des contrats attendus (L. 1242-13) ; un avenant attendu n'en a pas ici (la
                     // sienne, ci-dessous, `PointContrat::ARefaire`).
                     let contrats_attendus: Vec<&Vue> = siens.iter().copied().filter(|p| !p.etats.signature.avenant_attendu()).collect();
+                    let echeance = echeance_de(&contrats_attendus, false);
                     Groupe::de(
-                        EtatCase::EnAttente,
+                        EtatCase::attendu(echeance.as_ref(), self.ctx.aujourdhui),
                         Some(Compte::Recus { recus, partis: partis.len() }),
                         format!("{}/{}", recus, partis.len()),
                         format!("reçu{}", plur(recus, "", "s")),
-                        echeance_de(&contrats_attendus, false),
+                        echeance,
                         Some(contrats_du_mois(le_mois, "Reçus ou à relancer…")),
                     )
                 }
@@ -4026,7 +4038,8 @@ fn carres(p: &Vue, mois: Mois, signee: bool, aujourdhui: Jour) -> R<Vec<Carre>> 
             },
             noter.clone(),
         ),
-        (PointContrat::EnAttente, _) => (EtatCase::EnAttente, format!("Contrat {} {}", par_dit, le_jour_de(s.fait.map(InstantOuJour::jour))?), noter.clone()),
+        // Pas revenu signe quand sa date (L. 1242-13) est passee : en retard, et il se note encore.
+        (PointContrat::EnAttente, _) => (EtatCase::attendu(remise, aujourdhui), format!("Contrat {} {}", par_dit, le_jour_de(s.fait.map(InstantOuJour::jour))?), noter.clone()),
         (PointContrat::RienASigner, _) if ailleurs && !p.contrat.anterieur() => (EtatCase::Fait, "Contrat signé hors de PuppetPaie : rien à signer ici".to_string(), geste_du_dossier(dossier)),
         (PointContrat::RienASigner, _) => (EtatCase::Fait, format!("Contrat commencé le {}, avant PuppetPaie : rien à signer ici", debut_dit), geste_du_dossier(dossier)),
         (PointContrat::Fait | PointContrat::ACompleter | PointContrat::AValider, _) if cdi.is_some() => (EtatCase::Fait, format!("CDI en cours depuis {}, sans terme : rien à envoyer", depuis), None),
@@ -4182,7 +4195,7 @@ fn majuscule_initiale(t: &str) -> String {
 }
 
 /// CE QUE LA BOITE DES DPAE DIT D'UN ENGAGEMENT : s'il se coche (une embauche du mois), s'il est coche d'avance (pas de
-/// DPAE, ou une DPAE refusee : c'est la seule raison de redeposer ; une DPAE passee ne se redeclare pas), et son etat
+/// DPAE et son premier jour venu, ou une DPAE refusee : c'est la seule raison de redeposer ; une DPAE passee ne se redeclare pas), et son etat
 /// (`EtatCase`, au jour `aujourdhui`) avec sa phrase.
 fn choix_dpae(p: &Vue, mois: Mois, aujourdhui: Jour) -> R<Choix> {
     let d = &p.etats.dpae;
@@ -4223,7 +4236,13 @@ fn choix_dpae(p: &Vue, mois: Mois, aujourdhui: Jour) -> R<Choix> {
     // CE QUI SE COCHE EST CE QUE LE DEPOT PREND : la liste des DPAE a faire (`a_declarer`).
     if d.a_declarer && !d.refusee {
         let etat = EtatCase::de_la_dpae(p.echeances.as_ref(), aujourdhui)?;
-        return choix(true, true, etat, if etat == EtatCase::EnRetard { "à déclarer, en retard".into() } else { "à déclarer".into() });
+        let phrase = match (etat, p.echeances.as_ref()) {
+            (EtatCase::EnRetard, _) => "à déclarer, en retard".into(),
+            (EtatCase::AVenir, Some(e)) => format!("à déclarer à partir du {}, huit jours avant l'embauche", droit::echeances::dpae_au_plus_tot(&e.dpae.jour())?.jj_mm_aaaa()),
+            _ => "à déclarer".into(),
+        };
+        // Trop tot pour la loi (R. 1221-4) : elle se coche a la main, pas d'avance.
+        return choix(true, etat != EtatCase::AVenir, etat, phrase);
     }
     let le = le_jour_de(d.fait.map(InstantOuJour::jour))?;
     if d.refusee {

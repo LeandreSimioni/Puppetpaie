@@ -972,31 +972,52 @@ pub(crate) fn case_vide(v: Option<&ValeurDeCase>) -> bool {
     })
 }
 
-/// Sans valeur : une case vide (`case_vide`), une case a cocher non cochee, une structure dont aucune case n'a de
-/// valeur. La fiche les montre vides ; un enregistrement qui les laisse ainsi ne change rien.
-fn sans_valeur(v: Option<&ValeurDeCase>) -> bool {
+/// CE QUE LA TABLE DIT DES CASES DES STRUCTURES D'UNE FICHE, pour savoir si une valeur change : celles que l'ecran comble
+/// (`champs::formes_lisibles`), qui ne se declarent pas ; et celles ou « Non » se choisit (`champs::oui_non_a_dire` : le
+/// conjoint couvert), ou un non est une reponse, pas une case laissee vide.
+struct CasesDesStructures {
+    lisibles: Vec<CaseDeFiche>,
+    a_dire: Vec<CaseDeFiche>,
+}
+
+impl CasesDesStructures {
+    fn de(nom: NomDeFiche) -> R<CasesDesStructures> {
+        Ok(CasesDesStructures { lisibles: champs::formes_lisibles(nom)?, a_dire: champs::oui_non_a_dire(nom)? })
+    }
+
+    /// La case `k` d'une structure ne dit rien.
+    fn ne_dit_rien(&self, k: &str, v: Option<&ValeurDeCase>) -> bool {
+        match self.a_dire.iter().any(|c| c.nom() == k) {
+            true => case_vide(v),
+            false => sans_valeur(v, self),
+        }
+    }
+}
+
+/// Sans valeur : une case vide (`case_vide`), une case a cocher non cochee, une structure dont aucune case ne dit rien
+/// (`CasesDesStructures::ne_dit_rien`). La fiche les montre vides ; un enregistrement qui les laisse ainsi ne change rien.
+fn sans_valeur(v: Option<&ValeurDeCase>, des: &CasesDesStructures) -> bool {
     case_vide(v)
         || match v.map(|x| (x.ecrite(), x.cases())) {
             Some((MotEcrit::OuiNon(b), _)) => !b,
-            Some((_, Some(cases))) => cases.iter().all(|(_, x)| sans_valeur(x.as_ref())),
+            Some((_, Some(cases))) => cases.iter().all(|(k, x)| des.ne_dit_rien(k, x.as_ref())),
             // Une valeur simple non vide, une liste non vide (`case_vide` a dit le reste) : elle a une valeur.
             Some((_, None)) | None => false,
         }
 }
 
 /// LA MEME VALEUR, a la forme pres : un nombre ecrit en texte (100 et « 100 »), une structure sans ses formes lisibles
-/// (`lisibles` : les cases que l'ecran comble ne se declarent pas, `champs::formes_lisibles`) ni ses cases laissees
-/// vides.
-fn meme(a: &ValeurDeCase, b: &ValeurDeCase, lisibles: &[CaseDeFiche]) -> bool {
+/// ni ses cases laissees vides (`CasesDesStructures`).
+fn meme(a: &ValeurDeCase, b: &ValeurDeCase, des: &CasesDesStructures) -> bool {
     if a == b {
         return true;
     }
     if let (Some(x), Some(y)) = (a.cases(), b.cases()) {
         let dites = |s: Vec<(String, Option<ValeurDeCase>)>| -> Vec<(String, ValeurDeCase)> {
-            s.into_iter().filter(|(k, v)| !lisibles.iter().any(|l| l.nom() == k) && !sans_valeur(v.as_ref())).filter_map(|(k, v)| v.map(|v| (k, v))).collect()
+            s.into_iter().filter(|(k, v)| !des.lisibles.iter().any(|l| l.nom() == k) && !des.ne_dit_rien(k, v.as_ref())).filter_map(|(k, v)| v.map(|v| (k, v))).collect()
         };
         let (x, y) = (dites(x), dites(y));
-        return x.len() == y.len() && x.iter().all(|(k, v)| y.iter().any(|(l, w)| l == k && meme(v, w, lisibles)));
+        return x.len() == y.len() && x.iter().all(|(k, v)| y.iter().any(|(l, w)| l == k && meme(v, w, des)));
     }
     // Deux valeurs simples se comparent par leur nombre ou leur mot ; une structure ou une liste d'un cote seulement
     // n'est pas la meme valeur.
@@ -1009,27 +1030,27 @@ fn meme(a: &ValeurDeCase, b: &ValeurDeCase, lisibles: &[CaseDeFiche]) -> bool {
         }
 }
 
-fn meme_case(a: Option<&ValeurDeCase>, b: Option<&ValeurDeCase>, lisibles: &[CaseDeFiche]) -> bool {
+fn meme_case(a: Option<&ValeurDeCase>, b: Option<&ValeurDeCase>, des: &CasesDesStructures) -> bool {
     match (a, b) {
-        (Some(a), Some(b)) => meme(a, b, lisibles),
+        (Some(a), Some(b)) => meme(a, b, des),
         (a, b) => a.is_none() && b.is_none(),
     }
 }
 
 /// La structure `apres` garde chaque case de `avant` qui a une valeur (elle n'en remplit que des vides).
-fn seulement_completee(avant: &ValeurDeCase, apres: &ValeurDeCase, lisibles: &[CaseDeFiche]) -> bool {
+fn seulement_completee(avant: &ValeurDeCase, apres: &ValeurDeCase, des: &CasesDesStructures) -> bool {
     // Autre chose qu'une structure, d'un cote ou de l'autre : rien ne s'y complete.
     let (Some(a), Some(b)) = (avant.cases(), apres.cases()) else { return false };
-    a.iter().filter(|(_, x)| !sans_valeur(x.as_ref())).all(|(k, x)| match (x, b.iter().find(|(l, _)| l == k).and_then(|(_, y)| y.as_ref())) {
-        (Some(x), Some(y)) => meme(x, y, lisibles),
+    a.iter().filter(|(k, x)| !des.ne_dit_rien(k, x.as_ref())).all(|(k, x)| match (x, b.iter().find(|(l, _)| l == k).and_then(|(_, y)| y.as_ref())) {
+        (Some(x), Some(y)) => meme(x, y, des),
         _ => false,
     })
 }
 
 /// La case avait une valeur : la changer est un changement, a dater. Une case a cocher que la fiche dit a la sienne,
 /// cochee ou non.
-fn avait_une_valeur(avant: Option<&ValeurDeCase>) -> bool {
-    avant.is_some_and(|v| matches!(v.ecrite(), MotEcrit::OuiNon(_))) || !sans_valeur(avant)
+fn avait_une_valeur(avant: Option<&ValeurDeCase>, des: &CasesDesStructures) -> bool {
+    avant.is_some_and(|v| matches!(v.ecrite(), MotEcrit::OuiNon(_))) || !sans_valeur(avant, des)
 }
 
 /// LES FAITS QUI NE SE DATENT PAS : une case qui dit un fait du passe, vrai de tout temps, et non une valeur qui vaut a
@@ -1069,7 +1090,7 @@ fn changements_a_dater<F: SorteDeFiche>(avant: &F::Plate, apres: &F::Plate, cles
     }
     let sans_date = faits_sans_date();
     let commencent = faits_qui_commencent_un_jour();
-    let lisibles = champs::formes_lisibles(nom)?;
+    let des = CasesDesStructures::de(nom)?;
     Ok(cles
         .iter()
         .copied()
@@ -1080,12 +1101,12 @@ fn changements_a_dater<F: SorteDeFiche>(avant: &F::Plate, apres: &F::Plate, cles
             let apres = apres.valeur_ecrite(*k);
             let b = apres.as_ref();
             !sans_date.contains(&(nom, *k))
-                && !(a.is_some() && b.is_some() && meme_case(a, b, &lisibles))
-                && !(sans_valeur(a) && sans_valeur(b))
-                && (premiere_datee || avait_une_valeur(a))
+                && !(a.is_some() && b.is_some() && meme_case(a, b, &des))
+                && !(sans_valeur(a, &des) && sans_valeur(b, &des))
+                && (premiere_datee || avait_une_valeur(a, &des))
                 // Une structure dont on remplit des cases vides sans changer celles qui ont une valeur : c'est leur
                 // premiere valeur, comme une case vide.
-                && (premiere_datee || !matches!((a, b), (Some(a), Some(b)) if seulement_completee(a, b, &lisibles)))
+                && (premiere_datee || !matches!((a, b), (Some(a), Some(b)) if seulement_completee(a, b, &des)))
         })
         .collect())
 }
@@ -1118,12 +1139,12 @@ pub(crate) fn ecrire_datee<F: SorteDeFiche>(
     }
     let mut ecritures: Vec<(F::Changement, Option<Jour>, bool)> = Vec::new();
     let mut ecrites = Vec::new();
-    let lisibles = champs::formes_lisibles(F::NOM)?;
+    let des = CasesDesStructures::de(F::NOM)?;
     for k in cles {
         let (a, b) = (avant.valeur_ecrite(k), apres.valeur_ecrite(k));
         let (a, b) = (a.as_ref(), b.as_ref());
-        let rien = b.is_none_or(|v| v.ecrite() == MotEcrit::Mot(String::new()) || (v.cases().is_some() && sans_valeur(Some(v))));
-        if (case_vide(a) && rien) || (a.is_some() && b.is_some() && meme_case(a, b, &lisibles)) {
+        let rien = b.is_none_or(|v| v.ecrite() == MotEcrit::Mot(String::new()) || (v.cases().is_some() && sans_valeur(Some(v), &des)));
+        if (case_vide(a) && rien) || (a.is_some() && b.is_some() && meme_case(a, b, &des)) {
             continue;
         }
         let jours = brute.depuis(k);

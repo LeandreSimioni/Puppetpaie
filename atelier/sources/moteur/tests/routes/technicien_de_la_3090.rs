@@ -332,3 +332,63 @@ fn la_semaine_partagee_entre_deux_contrats_ne_paie_ses_heures_supplementaires_qu
     bruts.sort();
     assert_eq!(bruts, vec![grandeur("414.72"), grandeur("544.32")], "{}", f);
 }
+
+/// UNE LIGNE REMPLIE CHANGE DE RUBRIQUE : elle repart a neuf, sans jour, ni quantite, ni l'ancien taux (Leandre, 24/12/2026 :
+/// « changer de rubrique doit tout supprimer »). Douze heures devenues « Nuitée » se refusaient, leur quantite gardee dans
+/// l'autre unite (ticket #1082). La rubrique qu'elle a deja, choisie de nouveau, ne change rien.
+#[test]
+fn une_ligne_remplie_qui_change_de_rubrique_repart_a_neuf() {
+    let c = les_treteaux_et_leur_regisseur("change_de_rubrique");
+    let carte = json!({"salarie": "FORTUNY", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs", "lignes": [
+        {"rubrique": "heure", "quantite": {"heures": 12}, "taux": 20, "lieu": null, "planning": [], "dates": ["2026-11-24", "2026-11-25"]}]});
+    let id = reussi(&saisir(&c, "2026-11", None, &carte, JOUR))["engagement"].clone();
+    let ligne = || {
+        let vue = crate::outils::saisie(&c, crate::outils::le_mois("2026-11"));
+        vue["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FORTUNY").unwrap()["lignes"][0].clone()
+    };
+    let devient = |rubrique: &str| -> Value {
+        let geste = json!({"geste": "rubrique", "ligne": 0, "rubrique": rubrique});
+        reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": {"ecrite": id}, "changements": [{"case": "ligne", "valeur": geste}]}), JOUR));
+        ligne()
+    };
+    let avant = ligne();
+    assert_eq!(devient("heure"), avant);
+    for rubrique in ["nuitee", "semaine", "heure"] {
+        let l = devient(rubrique);
+        assert_eq!((&l["rubrique"], &l["dates"]), (&json!(rubrique), &json!([])), "{}", l);
+        assert!(l["quantite"].is_null() && l["taux"] != avant["taux"], "{}", l);
+    }
+}
+
+/// LA QUANTITE SUIT LES JOURS (un bug qui a echappe : un jour retire laissait sa part payee, deux cachets pour un jour).
+/// Douze heures sur trois jours, un jour retire : huit heures. Deux nuits posees par leurs jours : deux nuitées ; une de
+/// plus au calendrier, trois.
+#[test]
+fn la_quantite_d_une_ligne_suit_ses_jours() {
+    let c = les_treteaux_et_leur_regisseur("quantite_suit_les_jours");
+    let carte = json!({"salarie": "FORTUNY", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs", "lignes": [
+        {"rubrique": "heure", "quantite": {"heures": 12}, "taux": 20, "lieu": null, "planning": [], "dates": ["2026-11-24", "2026-11-25", "2026-11-26"]},
+        {"rubrique": "nuitee", "quantite": {"unites": 2}, "taux": 50, "territoire": null, "cases": [], "lieu": null, "planning": [], "dates": ["2026-11-24", "2026-11-25"]}]});
+    let id = reussi(&saisir(&c, "2026-11", None, &carte, JOUR))["engagement"].clone();
+    let geste = |g: Value, rang: usize| -> Value {
+        reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": {"ecrite": id}, "changements": [{"case": "ligne", "valeur": g}]}), JOUR));
+        let vue = crate::outils::saisie(&c, crate::outils::le_mois("2026-11"));
+        vue["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FORTUNY").unwrap()["lignes"][rang]["quantite"].clone()
+    };
+    let egale = |q: Value, unite: &str, n: &str| assert_eq!(grandeur::<Montant>(q[unite].to_string().trim_matches('"')), grandeur(n), "{}", q);
+    egale(geste(json!({"geste": "retirer_un_jour", "ligne": 0, "jour": "2026-11-25"}), 0), "heures", "8");
+    egale(geste(json!({"geste": "jours", "ligne": 0, "jours": ["2026-11-24"]}), 0), "heures", "4");
+    egale(geste(json!({"geste": "jours", "ligne": 1, "jours": ["2026-11-24", "2026-11-25", "2026-11-26"]}), 1), "unites", "3");
+}
+
+/// « NON » EST UNE REPONSE, LA OU IL SE CHOISIT : le conjoint couvert par la complementaire santé (un bug qui a echappe :
+/// « Rien n'a changé », et la paie le redemandait). Il s'ecrit une fois ; redit, rien ne change.
+#[test]
+fn un_non_choisi_s_enregistre() {
+    let c = les_treteaux_et_leur_regisseur("non_choisi");
+    let pose = |sante: Value| reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FORTUNY", "changements": [{"case": "sante_svp", "valeur": sante}]}), JOUR)).clone();
+    pose(json!({"niveau": "1", "enfants": 0}));
+    pose(json!({"niveau": "1", "enfants": 0, "conjoint": false}));
+    let fiche = std::fs::read_to_string(c.join("config/salaries.json")).unwrap();
+    assert!(fiche.replace(char::is_whitespace, "").contains("\"conjoint\":false"), "{}", fiche);
+}

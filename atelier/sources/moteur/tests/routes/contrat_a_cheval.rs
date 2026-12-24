@@ -280,3 +280,15 @@ fn la_paie_d_une_version_partie_reste_lisible_quand_la_suivante_change() {
     assert!(apres["presente"]["paie"] != partie, "le cachet de novembre n'a pas change");
     assert!(apres["versions"].as_object().is_some_and(|v| v.values().any(|x| x["paie"] == partie)), "la paie partie est perdue : {}", apres["versions"]);
 }
+
+/// L'ENGAGEMENT DE FULLER, DONT LA DPAE ET LE CONTRAT SONT PARTIS, NE PASSE PAS A UN AUTRE (un bug qui a echappe : le
+/// contrat signe de l'un devenait celui de l'autre, sous le meme numero, et son trop-percu avec). Le refus n'ecrit rien.
+#[test]
+fn un_engagement_deja_declare_ne_change_pas_de_salarie() {
+    let c = fuller_a_cheval("autre_salarie");
+    let decembre = crate::outils::le_mois("2026-12");
+    let autre = saisie(&c, decembre)["engagements"].as_array().unwrap().iter().map(|e| e["salarie"].clone()).find(|s| s != "FULLER").unwrap();
+    let id = socle::ecriture::en_valeur(&crate::outils::adresse(&c, decembre, "FULLER", None));
+    let r = crate::outils::modifier(&c, "2026-12", &id, &json!({"salarie": autre}), true, None, "2026-12-16");
+    assert!(refus(&r).1.contains("Cet engagement est celui de"), "{}", r);
+}

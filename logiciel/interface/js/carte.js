@@ -462,13 +462,17 @@ function dessinerLaCarte(div) {
 
 /** Une case a changé : sa valeur, lue par sa forme, part à la route. Une case des lignes : toutes les lignes, telles que
  *  la route les lit ; la rubrique d'une ligne, par le geste `rubrique` sur ses lignes, que le moteur fait (la ligne
- *  devient une ligne neuve de sa rubrique, qui garde ses jours et sa quantité). Une case qui n'est pas de la carte (le
+ *  repart à neuf dans sa rubrique, ses jours compris) ; ses jours, par le geste `jours` (sa quantité les suit). Une case qui n'est pas de la carte (le
  *  montant visé) n'écrit rien. */
 async function caseChangee(div, x) {
   const bloc = x.closest(".case-lignes");
   if (bloc) {
     if (x.dataset.cle === "rubrique") {
       changer(div, [{ case: "ligne", valeur: { geste: "rubrique", ligne: +x.closest(".ligne-paie").dataset.ligne, rubrique: x.value } }]);
+      return;
+    }
+    if (x.matches(".jours-case")) {
+      changer(div, [{ case: "ligne", valeur: { geste: "jours", ligne: +x.closest(".ligne-paie").dataset.ligne, jours: lireLaCase(x).map(jourDe) } }]);
       return;
     }
     changer(div, [{ case: bloc.dataset.cle, valeur: lireLesLignes(bloc) }]);
@@ -1157,8 +1161,8 @@ function poserLaCarteRendue(div, carte) {
 }
 
 /** LA LIGNE OUVERTE D'UNE CARTE, telle qu'`etat-par-engagement` la rend (`validee`, et ses `etats` ou le `refus` de leur
- *  calcul) : la carte garde les gestes que la route `saisie` lui a rendus, et prend ceux que sa ligne porte (une carte
- *  fermée dont la ligne refuse). */
+ *  calcul) : la carte garde les gestes que la route `saisie` lui a rendus, et prend ceux que sa ligne porte (une carte en
+ *  saisie, une carte fermée dont la ligne refuse). */
 function poserLaLigneOuverte(div, ligne) {
   if (ligne.gestes) div._gestes = ligne.gestes;
   div._validee = ligne.validee;
