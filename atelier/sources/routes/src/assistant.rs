@@ -558,7 +558,8 @@ fn commencer(ctx: &Contexte, demande: &str) -> R<()> {
         }
         inscrire(c, Vec::new());
         c.pas.push(Pas::Personne(demande.trim().to_string()));
-        (c.en_cours, c.a_arreter) = (true, false);
+        // Aucun outil ne tourne encore : l'arreter des maintenant finit la demande tout de suite.
+        (c.en_cours, c.a_arreter, c.attend_le_modele) = (true, false, true);
         Ok(c.numero)
     })??;
     let (racine, numero) = (b.racine.clone(), b.numero);

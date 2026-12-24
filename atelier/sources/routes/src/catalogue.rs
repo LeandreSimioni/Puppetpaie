@@ -334,7 +334,7 @@ impl Acte {
             Acte::Brouillon => "écrit un brouillon",
             Acte::Note => "note un incident",
             Acte::Ecrit => "écrit",
-            Acte::Engage => "engage (le mot de passe du logiciel, tapé par un humain)",
+            Acte::Engage => "engagé (le mot de passe du logiciel, tapé par un humain)",
         }
     }
 

@@ -49,7 +49,7 @@ fn vers(e: Echec) -> Echec {
 fn faire(cadre: &Cadre) -> Result<ExitCode, Echec> {
     let c = Coffre::du_poste(&cadre.racine);
     dire!("Coffre : {}", c.chemin().display());
-    dire!("  scelle (AES-256-GCM) par le mot de passe du logiciel.");
+    dire!("  scellé (AES-256-GCM) par le mot de passe du logiciel.");
     dire!();
     for s in c.services().map_err(vers)? {
         let marque = match (s.dans_environnement, s.pose) {
@@ -61,17 +61,17 @@ fn faire(cadre: &Cadre) -> Result<ExitCode, Echec> {
         dire!("  {:<18} {:<14} {}", s.service, marque, depuis);
         dire!("     {}", s.sert_a);
         if let Some(compte) = &s.compte {
-            dire!("     boite : {}", compte);
+            dire!("     boîte : {}", compte);
         }
     }
     dire!();
     if !c.ouverture_exigee().map_err(vers)? {
-        dire!("  Mot de passe du logiciel : AUCUN. Rien ne part en reel tant");
-        dire!("  qu'il n'est pas pose.");
+        dire!("  Mot de passe du logiciel : AUCUN. Rien ne part en réel tant");
+        dire!("  qu'il n'est pas posé.");
         dire!("  En poser un :  la route mot-de-passe-changer (Configuration > Mots de passe).");
     } else {
-        dire!("  Mot de passe du logiciel : pose. Il est demande a l'ouverture");
-        dire!("  de la fenetre et a chaque depot reel, envoi ou signature.");
+        dire!("  Mot de passe du logiciel : posé. Il est demandé à l'ouverture");
+        dire!("  de la fenêtre et à chaque dépôt réel, envoi ou signature.");
     }
     Ok(ExitCode::SUCCESS)
 }
@@ -82,12 +82,12 @@ fn seance(cadre: &Cadre, args: &Args) -> Result<ExitCode, Echec> {
     let coffre = Coffre::du_poste(&cadre.racine);
     if args.texte("service") == Some("fermer") {
         let fermee = coffre.oublier_ouverture_gardee()?;
-        dire!("{}", if fermee { "Seance fermee." } else { "Aucune seance ouverte." });
+        dire!("{}", if fermee { "Séance fermée." } else { "Aucune séance ouverte." });
         return Ok(ExitCode::SUCCESS);
     }
     if let Some(fin) = coffre.fin_ouverture_gardee()? {
         if coffre.ouverture_gardee()?.is_some() {
-            dire!("Seance deja ouverte, jusqu'au {}.", socle::paris::ecrit::minute::texte(fin).replace('T', " a "));
+            dire!("Séance déjà ouverte, jusqu'au {}.", socle::paris::ecrit::minute::texte(fin).replace('T', " a "));
             return Ok(ExitCode::SUCCESS);
         }
     }
@@ -97,9 +97,9 @@ fn seance(cadre: &Cadre, args: &Args) -> Result<ExitCode, Echec> {
             let fin = coffre
                 .fin_ouverture_gardee()
 ?
-                .ok_or_else(|| Echec { classe: Some(socle::echec::Classe::Coffre), phrase: "La seance acceptee n'a pas ete gardee : rien ne la dit.".into(), a_part: None })?;
+                .ok_or_else(|| Echec { classe: Some(socle::echec::Classe::Coffre), phrase: "La séance acceptée n'a pas été gardée : rien ne la dit.".into(), a_part: None })?;
             dire!(
-                "Seance ouverte jusqu'au {} : le coffre s'ouvre sans redemander le mot de passe du logiciel. Un depot REEL le redemande toujours.",
+                "Séance ouverte jusqu'au {} : le coffre s'ouvre sans redemander le mot de passe du logiciel. Un dépôt REEL le redemande toujours.",
                 socle::paris::ecrit::minute::texte(fin).replace('T', " a ")
             );
             Ok(ExitCode::SUCCESS)

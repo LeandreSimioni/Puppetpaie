@@ -750,11 +750,11 @@ pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
     if au_bout {
         if fictive {
             let marqueur = Marqueur {
-                copie_de: format!("{} ajoutee sur ce poste", MARQUE_FICTIVE),
+                copie_de: format!("{} ajoutée sur ce poste", MARQUE_FICTIVE),
                 fictive: None,
                 ajoutee: Some(true),
                 quand: Some(socle::temps::secondes().a_la_seconde()),
-                quoi: "Une compagnie reprise du Drive dans la demo en ligne : tout s'y fait, rien n'en part vers un organisme ni vers une personne.".to_string(),
+                quoi: "Une compagnie reprise du Drive dans la démo en ligne : tout s'y fait, rien n'en part vers un organisme ni vers une personne.".to_string(),
             };
             disque::ecriture::ecrire_json(&racine.join(MARQUEUR), &marqueur, 2)?;
         } else {

@@ -103,7 +103,7 @@ fn version_de(texte: &str, prefixe: &str, ou: &str) -> R<String> {
         .next()
         .and_then(|l| l.strip_prefix("# ")?.strip_prefix(prefixe)?.strip_prefix('-')?.strip_suffix(".txt"))
         .map(str::to_string)
-        .ok_or_else(|| refus!("{} : la premiere ligne ne dit pas la version", ou))
+        .ok_or_else(|| refus!("{} : la première ligne ne dit pas la version", ou))
 }
 
 /// Les lignes `plage ; valeur [; ...] # commentaire` d'un fichier de la base, commentaires retires.

@@ -257,7 +257,7 @@ fn par_region(sites: &Path, codes: &BTreeSet<String>) -> R<EnOrdre<String>> {
         .collect();
     if !ambigus.is_empty() {
         return Err(refus!(
-            "Plusieurs codes Urssaf pour une meme ancienne region : {{{}}}.\n  La deduction ne peut pas trancher toute seule ; \
+            "Plusieurs codes Urssaf pour une même ancienne région : {{{}}}.\n  La déduction ne peut pas trancher toute seule ; \
              relire la source avant d'aller plus loin.",
             ambigus.join(", ")
         ));

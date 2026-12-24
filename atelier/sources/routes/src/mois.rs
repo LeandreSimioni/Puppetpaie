@@ -1510,8 +1510,8 @@ pub(crate) fn refuser_si_avant_la_premiere_embauche(ctx: &Contexte, mois: Mois) 
         && !engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.a_une_saisie(mois)?
     {
         return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::PremiereEmbauche).refus(socle::echec::Classe::Refuse, format!(
-            "{} precede la premiere embauche de la compagnie ({}) : aucune DSN n'y est due, rien ne s'y saisit. Si la \
-             compagnie employait deja, corriger la date de premiere embauche. Rien n'est ecrit.",
+            "{} précède la première embauche de la compagnie ({}) : aucune DSN n'y est due, rien ne s'y saisit. Si la \
+             compagnie employait déjà, corriger la date de première embauche. Rien n'est écrit.",
             mois,
             embauche.jj_mm_aaaa()
         )));
@@ -2429,7 +2429,7 @@ fn ajuster(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeAjuster)
     };
     let vise = socle::grandeurs::courte(montant).au_centime();
     if vise <= Montant::ZERO {
-        return Err(refus(format!("Un montant vise se dit en euros et il est positif (recu : {}).", socle::grandeurs::ecrit::texte::dit(vise))));
+        return Err(refus(format!("Un montant visé se dit en euros et il est positif (reçu : {}).", socle::grandeurs::ecrit::texte::dit(vise))));
     }
     let v = engagement::viser::viser(ctx, compagnie, &data, i, c.ligne, cible, vise).map_err(du_moteur)?;
     let (avant, depart_de_la_visee, apres) = match (i.dans(&data.engagements), i.dans(&v.depart.engagements), i.dans(&v.saisie.engagements)) {
@@ -4497,7 +4497,7 @@ pub(crate) fn ligne_neuve(ctx: &Contexte, mois: Mois, c: &SaisieCarte, code: &dr
             if let Some(taux) = p.taux {
                 let regle = ctx.lu.regles()?.de(code).clone();
                 let minimum = socle::echec::de_cote(crate::convention_du_metier::minimum_d_une_ligne_neuve(ctx, &vue, c, m, &regle))?.flatten();
-                p.taux = Some(minimum.map_or(taux, |x| x.max(taux)));
+                p.taux = [Some(taux), minimum].into_iter().flatten().max();
             }
         }
         Ok(lignes)

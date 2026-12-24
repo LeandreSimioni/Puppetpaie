@@ -124,21 +124,21 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
                 erreur(
                     Classe::MoisNonRegularisable,
                     format!(
-                        "Correction de {} pour {} (contrat {}) : {}. Une regularisation annule ce qui a ete DECLARE : elle le lit dans la version de l'engagement sur laquelle la DSN est partie, elle ne le recalcule pas. La DSN de {} ne se produit pas tant que ce n'est pas regle.",
+                        "Correction de {} pour {} (contrat {}) : {}. Une régularisation annule ce qui a été DECLARE : elle le lit dans la version de l'engagement sur laquelle la DSN est partie, elle ne le recalcule pas. La DSN de {} ne se produit pas tant que ce n'est pas réglé.",
                         mois,
                         documents::tableaux_export::qui_souple(&apres.salarie),
-                        engagement::numeros::numero_dit(numero.as_ref(), "", "", "sans numero"),
+                        engagement::numeros::numero_dit(numero.as_ref(), "", "", "sans numéro"),
                         quoi,
                         mois_courant
                     ),
                 )
             };
             if numero.is_none() {
-                return Err(refus("le numero sous lequel le contrat a ete declare (S21.G00.40.009) n'est pas connu"));
+                return Err(refus("le numéro sous lequel le contrat a été déclaré (S21.G00.40.009) n'est pas connu"));
             }
             let lu = versement_declare::dernier_declare(ctx, compagnie, c.valide.objet(), departs, mois, mois_courant)
                 .map_err(|e| Echec { a_part: e.a_part, ..refus(&e.phrase) })?
-                .ok_or_else(|| refus(&format!("aucune DSN partie n'a declare ce contrat pour {}", mois)))?;
+                .ok_or_else(|| refus(&format!("aucune DSN partie n'a déclaré ce contrat pour {}", mois)))?;
             out.portees.push(Reg {
                 mois,
                 version,
@@ -216,8 +216,8 @@ fn annulations(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &eng
         }
         let lu = versement_declare::dernier_declare(ctx, compagnie, n.objet(), departs, mois, mois_courant)?
             .ok_or_else(|| {
-                let numero = engagement::numeros::numero_dit(n.objet().carte().numero.as_ref(), "le contrat ", "", "un contrat sans numero");
-                erreur(Classe::Illisible, format!("{} : aucune DSN partie n'a declare {} de ce mois", mois, numero))
+                let numero = engagement::numeros::numero_dit(n.objet().carte().numero.as_ref(), "le contrat ", "", "un contrat sans numéro");
+                erreur(Classe::Illisible, format!("{} : aucune DSN partie n'a déclaré {} de ce mois", mois, numero))
             })?;
         let apres = lu.avant.annulee();
         out.portees.push(Reg {
@@ -255,7 +255,7 @@ pub fn versions_portees(ctx: &Contexte, regs: &[Reg], nic: &droit::fiche::Nic) -
             continue;
         }
         let numero = r.apres.engagement.numero.clone().ok_or_else(|| {
-            erreur(Classe::MoisNonRegularisable, format!("{} : la correction de {} n'a pas de numero de contrat (S21.G00.40.009).", r.mois, documents::tableaux_export::qui_souple(&r.apres.salarie)))
+            erreur(Classe::MoisNonRegularisable, format!("{} : la correction de {} n'a pas de numéro de contrat (S21.G00.40.009).", r.mois, documents::tableaux_export::qui_souple(&r.apres.salarie)))
         })?;
         let v = VersionPortee { salarie: r.apres.salarie.id.clone(), numero, version: r.version, mois: r.mois };
         if !out.contains(&v) {
@@ -277,7 +277,7 @@ fn ajout(mois: Mois, version: VersionDeLEngagement, decidee_le: Option<Jour>, ap
     if apres.engagement.numero.is_none() {
         return Err(erreur(
             Classe::MoisNonRegularisable,
-            format!("{} : le contrat ajoute apres la DSN de ce mois n'a pas de numero (S21.G00.40.009). Le revalider.", mois),
+            format!("{} : le contrat ajouté après la DSN de ce mois n'a pas de numéro (S21.G00.40.009). Le revalider.", mois),
         ));
     }
     let declare = VersementDeclare {

@@ -302,7 +302,7 @@ fn quantite<G: socle::grandeurs::Grandeur + PartialEq>(g: G, zero: G) -> String 
 /// periodes (cinq au plus), l'emploi et le motif de rupture de son contrat, l'employeur `ent`, edite le `edite_le`.
 fn attestation(ent: &droit::fiche::ChampsEntreprise, d: &DsnLue, individu: usize, periodes: &[&ColonneDuCadre4], emploi: Option<&str>, motif: droit::natures::MotifDeRupture, idcc: Option<&droit::fiche::Idcc>, edite_le: Jour, remplace: Option<droit::natures::NumeroDOrdre>) -> R<Vec<u8>> {
     if periodes.is_empty() || periodes.len() > COLONNES {
-        return Err(socle::refus!("une attestation porte de 1 a {} periodes ({} donnees)", COLONNES, periodes.len()));
+        return Err(socle::refus!("une attestation porte de 1 à {} périodes ({} données)", COLONNES, periodes.len()));
     }
     let ind = &d.individus[individu];
     let premier_contrat = d.contrats_de(individu).find(|c| cinema_spectacle(c));

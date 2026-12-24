@@ -97,7 +97,7 @@ fn boite_de_la_releve(ctx: &Contexte) -> R<BoiteDeLaReleve> {
     if !compagnie::boite::disponible(&ctx.racine)? {
         return Ok(BoiteDeLaReleve::Aucune(compagnie::boite::pourquoi_fermee(
             &ctx.racine,
-            "Aucune boite courriel : les signatures ne peuvent pas etre relevees. Poser l'adresse, le mot de passe et les serveurs de la boite (Configuration > Mots de passe).",
+            "Aucune boîte courriel : les signatures ne peuvent pas être relevées. Poser l'adresse, le mot de passe et les serveurs de la boîte (Configuration > Mots de passe).",
         )?));
     }
     let vrai_client = compagnie::boite::client_du_contexte(ctx)?;
@@ -216,7 +216,7 @@ pub(crate) fn relever_signatures(ctx: &Contexte, client: Option<&mut dyn Courrie
                     Some(deja) => deja.1 = signe,
                     None => signes.push((nom_f.clone(), signe)),
                 },
-                Err(e) => r.incidents.push(format!("{} : contrat contresigne impossible ({}).", a_nom, e)),
+                Err(e) => r.incidents.push(format!("{} : contrat contresigné impossible ({}).", a_nom, e)),
             }
         }
         let noms_signes = signes.iter().map(|(_, p)| NomDeFichier::du(p)).collect::<R<Vec<_>>>()?;
@@ -255,7 +255,7 @@ pub(crate) fn relever_signatures(ctx: &Contexte, client: Option<&mut dyn Courrie
             match note {
                 Ok(_) => notes += 1,
                 Err(e) => r.incidents.push(format!(
-                    "{} : la signature de {} est arrivee mais le contrat du {} n'a pas pu etre enregistre ({}) ; il n'est pas note signe.",
+                    "{} : la signature de {} est arrivée mais le contrat du {} n'a pas pu être enregistré ({}) ; il n'est pas noté signé.",
                     a_nom, code, debut, e.phrase
                 )),
             }
@@ -300,7 +300,7 @@ pub(crate) fn relever_signatures(ctx: &Contexte, client: Option<&mut dyn Courrie
                 r.recues[dernier].renvoye = true;
             }
             Err(e) => r.incidents.push(format!(
-                "{} : le contrat contresigne n'a pas pu etre renvoye ({}). Il est dans {}.",
+                "{} : le contrat contresigné n'a pas pu être renvoyé ({}). Il est dans {}.",
                 a_nom,
                 e.phrase,
                 noms_signes.iter().map(NomDeFichier::texte).collect::<Vec<_>>().join(", ")

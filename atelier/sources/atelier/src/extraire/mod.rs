@@ -153,7 +153,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> ExitCode {
 /// La sortie avant tout releve : un `.json`, qui n'est aucune des sources, et qui n'existe pas encore (sauf `--remplacer`).
 fn verifier_la_sortie(sources: &[PathBuf], sortie: &Path, remplacer: bool) -> R<()> {
     if sortie.extension().and_then(|e| e.to_str()) != Some("json") {
-        return Err(refus!("La sortie doit etre un fichier .json (recu : {}) : rien n'est ecrit.", sortie.display()));
+        return Err(refus!("La sortie doit être un fichier .json (reçu : {}) : rien n'est écrit.", sortie.display()));
     }
     for s in sources {
         if !s.is_file() {
@@ -169,7 +169,7 @@ fn verifier_la_sortie(sources: &[PathBuf], sortie: &Path, remplacer: bool) -> R<
     }
     if sortie.exists() && !remplacer {
         return Err(refus!(
-            "{} existe deja : un referentiel ne se remplace pas par accident (`--remplacer` pour l'ecraser). Rien n'est ecrit.",
+            "{} existe déjà : un référentiel ne se remplace pas par accident (`--remplacer` pour l'écraser). Rien n'est écrit.",
             sortie.display()
         ));
     }
@@ -179,7 +179,7 @@ fn verifier_la_sortie(sources: &[PathBuf], sortie: &Path, remplacer: bool) -> R<
 /// Ecrit le releve : un fichier temporaire a cote, puis le renommage (la sortie est entiere ou intacte).
 fn ecrire(releve: &Releve, sortie: &Path, remplacer: bool) -> R<()> {
     if sortie.exists() && !remplacer {
-        return Err(refus!("{} existe deja (`--remplacer` pour l'ecraser) : rien n'est ecrit.", sortie.display()));
+        return Err(refus!("{} existe déjà (`--remplacer` pour l'écraser) : rien n'est écrit.", sortie.display()));
     }
     let tmp = disque::ecriture::provisoire(sortie);
     std::fs::write(&tmp, releve.octets()).map_err(|e| refus!("{} : {}", tmp.display(), e))?;
@@ -266,7 +266,7 @@ fn transcrire(args: &[&str], remplacer: bool) -> ExitCode {
             return ExitCode::FAILURE;
         }
         if s.exists() && !remplacer {
-            eprintln!("{} existe deja (`--remplacer` pour l'ecraser) : rien n'est ecrit.", s.display());
+            eprintln!("{} existe déjà (`--remplacer` pour l'écraser) : rien n'est écrit.", s.display());
             return ExitCode::FAILURE;
         }
     }

@@ -361,7 +361,7 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
             Route::CompagnieSupprimer => {
                 let autre = c.parent().unwrap().join("ajoutee-a-supprimer");
                 crate::outils::copier(&c.join("config"), &autre.join("config"));
-                std::fs::write(autre.join("COPIE-DE-DEVELOPPEMENT.json"), json!({"copie_de": "compagnie fictive ajoutee", "ajoutee": true, "quand": "2026-11-09T09:00:00", "quoi": "ajoutee"}).to_string()).unwrap();
+                std::fs::write(autre.join("COPIE-DE-DEVELOPPEMENT.json"), json!({"copie_de": "compagnie fictive ajoutée", "ajoutee": true, "quand": "2026-11-09T09:00:00", "quoi": "ajoutee"}).to_string()).unwrap();
                 let r = route(&autre, f.nom(), exemple, "2026-11-02");
                 assert!(!autre.exists(), "compagnie-supprimer : la compagnie est encore la");
                 r
@@ -619,7 +619,7 @@ fn installation_a_part(c: &Path, test: &str) -> (PathBuf, PathBuf) {
     let inst = crate::outils::installation(&dossier_de_test("structure", test), "2026.10.22");
     let demo = inst.join("fictives").join("ajoutee-demo");
     crate::outils::copier(&c.join("config"), &demo.join("config"));
-    std::fs::write(demo.join("COPIE-DE-DEVELOPPEMENT.json"), json!({"copie_de": "compagnie fictive ajoutee sur ce poste", "ajoutee": true, "quand": "2026-10-22T09:00:00", "quoi": "ajoutee"}).to_string()).unwrap();
+    std::fs::write(demo.join("COPIE-DE-DEVELOPPEMENT.json"), json!({"copie_de": "compagnie fictive ajoutée sur ce poste", "ajoutee": true, "quand": "2026-10-22T09:00:00", "quoi": "ajoutee"}).to_string()).unwrap();
     let reelle = ajouter_venant(&inst, "La Compagnie", Venue::Neuve).unwrap().racine;
     let livree = inst.join("fictives").join("fictive-essai");
     crate::outils::copier(&c.join("config"), &livree.join("config"));

@@ -58,7 +58,7 @@ fn de_la_validation_a_l_attestation() {
     let fuller = &crate::outils::paie_calculee(&c, "2026-05", "FULLER", "2026-05-20");
     assert!(!fuller["remuneration"].as_array().unwrap().iter().any(|l| l["code"] == "indemnite_compensatrice_conges"), "une indemnite compensatrice : {}", fuller);
     let precarite = |p: &serde_json::Value| p["remuneration"].as_array().unwrap().iter().find(|l| l["code"] == "indemnite_precarite").map(|l| l["montant"].clone());
-    let avant = precarite(fuller).expect("l'indemnite de fin de contrat");
+    let avant = precarite(fuller).expect("l'indemnité de fin de contrat");
     // Mai lu avant mars et avril : la remuneration totale du contrat compte deja leurs paies (L1243-8).
     for mois in ["2026-03", "2026-04"] {
         reussi(&route(&c, "apercu", json!({"mois": mois}), "2026-05-20"));

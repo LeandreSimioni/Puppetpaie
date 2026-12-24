@@ -675,7 +675,7 @@ pub struct Compagnie {
 }
 
 /// La nature d'une fictive que son nom porte parfois, entre parentheses.
-const NATURES_DITES: [&str; 3] = [" (fictive)", " (démonstration)", " (demonstration)"];
+const NATURES_DITES: [&str; 3] = [" (fictive)", " (demonstration)", " (démonstration)"];
 
 /// La tuile de la compagnie `racine` (`nom_et_lieu`).
 pub fn entree(id: IdDeCompagnie, racine: &Path, reelle: bool) -> R<Compagnie> {
@@ -814,7 +814,7 @@ pub fn racine_choisie(inst: &Path, id: &IdDeCompagnie) -> R<PathBuf> {
 }
 
 pub fn poser_couleur(inst: &Path, id: &IdDeCompagnie, valeur: &CouleurDeCompagnie) -> R<CouleurDeCompagnie> {
-    let c = liste_de(inst)?.into_iter().find(|c| c.id == *id && c.reelle).ok_or_else(|| socle::echec::refus("Seule une compagnie reelle a une couleur a choisir."))?;
+    let c = liste_de(inst)?.into_iter().find(|c| c.id == *id && c.reelle).ok_or_else(|| socle::echec::refus("Seule une compagnie réelle a une couleur à choisir."))?;
     let v = valeur.en_majuscules();
     disque::ecriture::ecrire_json(&AFFICHAGE.dans(&c.racine), &Affichage { couleur: v.clone() }, 2)?;
     Ok(v)
@@ -1050,11 +1050,8 @@ pub fn catalogue_de(dossiers: &[PathBuf]) -> R<CatalogueDesFictives> {
 
 /// L'etiquette du bandeau d'une compagnie qui n'est pas reelle (deja en HTML).
 pub fn texte_copie(racine: &Path) -> R<String> {
-    if est_ajoutee(racine)? {
-        return Ok("compagnie fictive &mdash; version d&eacute;mo, rien ne part".into());
+    if est_ajoutee(racine)? || est_fictive(racine)? {
+        return Ok("compagnie fictive".into());
     }
-    if est_fictive(racine)? {
-        return Ok("compagnie fictive &mdash; les envois sont simul&eacute;s".into());
-    }
-    Ok("copie de test &mdash; rien ne part en r&eacute;el".into())
+    Ok("copie de test : rien ne part".into())
 }

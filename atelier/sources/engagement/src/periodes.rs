@@ -169,7 +169,7 @@ pub(crate) fn engagements_des_periodes(ctx: &Contexte, eng: &Engagement, bornes:
     let mois = eng.mois;
     // Le contrat borne au mois : la regle d'un premier ou d'un dernier mois incomplet le regarde, pas la coupure.
     let regle = crate::conges::regle_du_mois_incomplet(ctx, &eng.salarie, &payee, mois)?;
-    let au = eng.nat()?.au_mois().ok_or_else(|| socle::refus!(socle::du_logiciel!("{} : ses periodes elementaires sont celles d'un contrat paye au mois, et le sien ne l'est pas."), eng.qui()))?;
+    let au = eng.nat()?.au_mois().ok_or_else(|| socle::refus!(socle::du_logiciel!("{} : ses périodes élémentaires sont celles d'un contrat payé au mois, et le sien ne l'est pas."), eng.qui()))?;
     let horaire = crate::conges::horaire_du_mois(ctx, &au, &eng.salarie, &eng.contrat().debut(), premier, mois)?;
     let avenant = ce_qui_coupe(eng, &eng.qui()).avenant(&payee)?;
     let termes = termes_des_periodes(bornes, avenant, eng.avant.as_ref(), salaire_apres, quotite_apres, mois, regle, &horaire)?;
@@ -294,12 +294,12 @@ fn statut_dit(s: Option<droit::fiche::Statut>) -> &'static str {
 /// Refus : un statut artiste / technicien qui change en cours de mois (deux regimes d'assiette, L. 242-10 ; pas un cas
 /// que le lot porte).
 pub(crate) fn assembler(ctx: &Contexte, eng: &Engagement, mut parts: Vec<Paie>) -> R<Paie> {
-    let derniere = parts.last().ok_or_else(|| refus("assembler : aucune periode"))?;
+    let derniere = parts.last().ok_or_else(|| refus("assembler : aucune période"))?;
     let statut_du_mois = statut(derniere);
     if let Some(p) = parts.iter().find(|p| statut(p) != statut_du_mois) {
         return Err(socle::refus!(
-            "{} : le statut du salarie passe de << {} >> a << {} >> en cours de mois. Artiste et technicien n'ont pas les \
-memes assiettes (taux reduits, plafond, CSS L. 242-10) : la paie d'un tel mois n'est pas decoupee par le logiciel. \
+            "{} : le statut du salarié passe de << {} >> à << {} >> en cours de mois. Artiste et technicien n'ont pas les \
+mêmes assiettes (taux réduits, plafond, CSS L. 242-10) : la paie d'un tel mois n'est pas découpée par le logiciel. \
 Dater le changement au premier jour d'un mois sur la fiche.",
             eng.qui(),
             statut_dit(statut(p)),
@@ -312,9 +312,9 @@ Dater le changement au premier jour d'un mois sur la fiche.",
     // mois ; ce refus-ci la garde si cela changeait.
     if let Some(p) = parts.iter().find(|p| p.deduction_forfaitaire.is_some()) {
         return Err(socle::refus!(
-            "{} : la paie de ce mois se decoupe en periodes elementaires, et la periode du {} porte une deduction \
-forfaitaire specifique. Ni la reduction generale sous deduction (bornee a 130 %), ni le plafond annuel de 7 600 EUR ne se \
-partagent entre periodes d'apres un texte depose. Rien n'est calcule.",
+            "{} : la paie de ce mois se découpe en périodes élémentaires, et la période du {} porte une déduction \
+forfaitaire spécifique. Ni la réduction générale sous déduction (bornée à 130 %), ni le plafond annuel de 7 600 EUR ne se \
+partagent entre périodes d'après un texte déposé. Rien n'est calculé.",
             eng.qui(),
             p.engagement.periode_payee()?.debut().jj_mm_aaaa()
         ));
@@ -350,7 +350,7 @@ partagent entre periodes d'apres un texte depose. Rien n'est calcule.",
         poser_reduction(p, rg);
     }
 
-    let derniere = parts.last().ok_or_else(|| refus("assembler : aucune periode"))?;
+    let derniere = parts.last().ok_or_else(|| refus("assembler : aucune période"))?;
     let mut e = eng.clone();
     e.lignes = parts.iter().flat_map(|p| p.engagement.lignes.iter().cloned()).collect();
     // Les heures du mois, celles de ses periodes (`cachets_et_heures`).

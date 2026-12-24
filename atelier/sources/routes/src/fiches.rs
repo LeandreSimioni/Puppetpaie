@@ -918,7 +918,7 @@ fn abandonner_demandes(ctx: &Contexte, codes: &[CodeDeDemande]) -> R<()> {
             qui: "interface".into(),
             de: None,
             message: None,
-            reponse: "demande abandonnee, sans reponse".into(),
+            reponse: "demande abandonnée, sans réponse".into(),
         };
         journal::rattacher(&ctx.racine, |l| demande_de(l, code), journal::Revenu::Fiche(retour))?;
     }
@@ -1312,7 +1312,7 @@ pub(crate) fn demander_fiche(ctx: &Contexte, adresse: &droit::fiche::Courriel, p
         return Err(e);
     }
     let detail = demande(identifiants.first().cloned(), Some(expediteur.clone()));
-    let ligne = noter(ctx, journal::Ligne::FicheDemande(par_courriel(None, qui, true, &adresse, &format!("fiche demandee a {}", adresse), detail, None)))?;
+    let ligne = noter(ctx, journal::Ligne::FicheDemande(par_courriel(None, qui, true, &adresse, &format!("fiche demandée à {}", adresse), detail, None)))?;
     Ok(FicheDemandee { code, adresse, ligne })
 }
 
@@ -1445,7 +1445,7 @@ pub(crate) fn relever_fiches(ctx: &Contexte, client: Option<&mut dyn Courriel>, 
                 return Ok(r);
             }
             if !compagnie::boite::disponible(&ctx.racine)? {
-                r.incidents.push(compagnie::boite::pourquoi_fermee(&ctx.racine, "Aucune boite courriel : les fiches demandees ne peuvent pas etre relevees.")?);
+                r.incidents.push(compagnie::boite::pourquoi_fermee(&ctx.racine, "Aucune boîte courriel : les fiches demandées ne peuvent pas être relevées.")?);
                 return Ok(r);
             }
             let vrai_client = compagnie::boite::client_du_contexte(ctx)?;
@@ -1614,7 +1614,7 @@ pub(crate) fn relever_fiches(ctx: &Contexte, client: Option<&mut dyn Courriel>, 
                 qui: qui.to_string(),
                 de: Some(venue_de.clone()),
                 message: Some(ident.clone()),
-                reponse: "reponse sans nom lisible : rien n'est cree".to_string(),
+                reponse: "réponse sans nom lisible : rien n'est créé".to_string(),
             };
             journal::rattacher(&ctx.racine, |l| demande_de(l, code), journal::Revenu::Fiche(retour)).map_err(|e| e.reclasser(Classe::Disque))?;
             continue;

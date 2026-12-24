@@ -975,7 +975,7 @@ impl Importe {
 
     /// Ce que l'import a lu de lui.
     pub fn pieces(&self) -> &Pieces {
-        self.objet.pieces().expect("un engagement importe a ses pieces (`de`)")
+        self.objet.pieces().expect("un engagement importé a ses pièces (`de`)")
     }
 
     /// La carte de l'engagement lui-meme (son salarie, ses bornes, son numero, sa nature).
@@ -1276,7 +1276,7 @@ impl Importe {
     ///
     /// Ce que les pieces ne disent pas est vide.
     pub fn paie(&self, ctx: &Contexte, mois: Mois) -> R<PaieImportee> {
-        let p = self.paies().get(&mois).ok_or_else(|| socle::refus!("{} (rang {}) : aucune paie importee en {}", self.objet.place.fichier, self.objet.place.rang, mois))?;
+        let p = self.paies().get(&mois).ok_or_else(|| socle::refus!("{} (rang {}) : aucune paie importée en {}", self.objet.place.fichier, self.objet.place.rang, mois))?;
         let nature = self.nature_rangee()?;
         let nat = nature.proprietes()?;
         let ctx = ctx.du_mois(mois)?;
@@ -1833,7 +1833,7 @@ fn mois_d_entree(carte: &Carte, pieces: &Pieces, dernier: Option<Mois>) -> R<Moi
     Ok(match (dernier, carte.debut) {
         (Some(d), _) if continue_ici(carte, pieces, d)? => d.suivant(),
         (_, Some(premier)) => premier.mois_civil(),
-        _ => pieces.paies.keys().next().copied().ok_or_else(|| socle::echec::refus("un engagement importe sans debut ni paie"))?,
+        _ => pieces.paies.keys().next().copied().ok_or_else(|| socle::echec::refus("un engagement importé sans début ni paie"))?,
     })
 }
 

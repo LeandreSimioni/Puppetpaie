@@ -120,6 +120,7 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   e.preventDefault();
   e.stopPropagation();
+  quitterLeRefus(b);
   montrerLaDemande({ route: b.dataset.route, charge: JSON.parse(b.dataset.charge) });
 }, true);
 async function montrerLaDemande(geste) {

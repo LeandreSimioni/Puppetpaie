@@ -279,7 +279,7 @@ fn chemin(ctx: &Contexte) -> PathBuf {
 }
 
 /// Ce que le fichier de suivi dit de lui-meme.
-const QUOI_DU_SUIVI: &str = "Ce que la compagnie a dit des obligations de ses arrets de travail : le jour ou elle a connu l'arret ou l'accident, la declaration d'accident du travail faite et l'attestation de salaire faite (hors DSN, le deuil d'enfant). Ecrit par les routes `arret-enregistrer` (avec `connu`), `arret-connaissance`, `accident-declare` et `attestation-declare` (`atelier/sources/moteur/src/obligations.rs`) ; les arrets eux-memes sont dans `AAAA-MM.json`.";
+const QUOI_DU_SUIVI: &str = "Ce que la compagnie a dit des obligations de ses arrêts de travail : le jour où elle a connu l'arrêt ou l'accident, la déclaration d'accident du travail faite et l'attestation de salaire faite (hors DSN, le deuil d'enfant). Écrit par les routes `arret-enregistrer` (avec `connu`), `arret-connaissance`, `accident-declare` et `attestation-declare` (`atelier/sources/moteur/src/obligations.rs`) ; les arrêts eux-mêmes sont dans `AAAA-MM.json`.";
 
 /// `imprevus/obligations.json` : ce qu'il est, et une fiche par arret dont la compagnie a dit quelque chose.
 #[derive(Debug, Deserialize, Serialize)]
@@ -1476,7 +1476,7 @@ fn l_arret_de(ctx: &Contexte, salarie: &SalarieDesigne, dernier: &Jour) -> R<(Id
             }
         }
     }
-    Err(refus(format!("Aucun arret de {} dont le dernier jour travaille soit le {}. Rien n'est ecrit.", cle, dernier.iso())))
+    Err(refus(format!("Aucun arrêt de {} dont le dernier jour travaillé soit le {}. Rien n'est écrit.", cle, dernier.jj_mm_aaaa())))
 }
 
 /// Un jour saisi : vide pour effacer, sinon une date qui n'est pas dans le futur.
@@ -1484,7 +1484,7 @@ fn jour_saisi(ctx: &Contexte, j: Option<Jour>, quoi: &str) -> R<Option<Jour>> {
     let Some(j) = j else { return Ok(None) };
     if j > ctx.aujourdhui {
         return Err(refus(format!(
-            "{} au {} : c'est apres aujourd'hui ({}). Un fait deja survenu ne se date pas dans le futur. Rien n'est ecrit.",
+            "{} au {} : c'est après aujourd'hui ({}). Un fait déjà survenu ne se date pas dans le futur. Rien n'est écrit.",
             quoi,
             j.jj_mm_aaaa(),
             ctx.aujourdhui.jj_mm_aaaa()
@@ -1498,7 +1498,7 @@ fn jour_saisi(ctx: &Contexte, j: Option<Jour>, quoi: &str) -> R<Option<Jour>> {
 fn quand_saisi(jour: Jour, heure: Option<HeureDuJour>) -> R<InstantOuJour> {
     jour_et_heure::quand(jour, heure).ok_or_else(|| {
         let h: String = heure.iter().map(HeureDuJour::to_string).collect();
-        refus(format!("Le {} à {}, cette heure n'existe pas à Paris (le passage à l'heure d'été la saute). Rien n'est ecrit.", jour.jj_mm_aaaa(), h))
+        refus(format!("Le {} à {}, cette heure n'existe pas à Paris (le passage à l'heure d'été la saute). Rien n'est écrit.", jour.jj_mm_aaaa(), h))
     })
 }
 
@@ -1554,7 +1554,7 @@ fn arret_connaissance(ctx: &Contexte, c: ChargeConnaissance) -> R<ObligationsDeL
 pub(crate) fn connaissance_saisie(ctx: &Contexte, a: &ArretSaisi, de: DeQuoi, dite: &ConnaissanceDite) -> R<Option<ConnaissanceSaisie>> {
     if de == DeQuoi::Accident && !motif_appelle_la_declaration(a.motif)? {
         return Err(refus(format!(
-            "L'arret de {} (motif {}) n'est pas un accident du travail ou de trajet : il n'y a pas de declaration d'accident, ni de connaissance de l'accident a dire. Rien n'est ecrit.",
+            "L'arrêt de {} (motif {}) n'est pas un accident du travail ou de trajet : il n'y a pas de déclaration d'accident, ni de connaissance de l'accident à dire. Rien n'est écrit.",
             a.salarie, a.motif
         )));
     }
@@ -1567,7 +1567,7 @@ pub(crate) fn connaissance_saisie(ctx: &Contexte, a: &ArretSaisi, de: DeQuoi, di
     if let (Some(j), DeQuoi::Accident, Some(acc)) = (j, de, a.date_accident) {
         if j < acc {
             return Err(refus(format!(
-                "Connu le {}, avant l'accident lui-meme (le {}) : ce n'est pas possible. Rien n'est ecrit.",
+                "Connu le {}, avant l'accident lui-même (le {}) : ce n'est pas possible. Rien n'est écrit.",
                 j.jj_mm_aaaa(),
                 acc.jj_mm_aaaa()
             )));
@@ -1594,8 +1594,8 @@ fn accident_declare(ctx: &Contexte, charge: ChargeFaite) -> R<ObligationsDeLArre
     dire_faite(ctx, &charge, &Faite {
         obligation: CleDObligation::DeclarationAccident,
         connaissance: DeQuoi::Accident,
-        hors_motif: "n'est pas un accident du travail ou de trajet : il n'y a pas de declaration d'accident a dire faite",
-        quoi: "La declaration",
+        hors_motif: "n'est pas un accident du travail ou de trajet : il n'y a pas de déclaration d'accident à dire faite",
+        quoi: "La déclaration",
         dite: "Déclaration d'accident",
         avant: "que la compagnie ait connu l'accident",
         accident: true,
@@ -1611,10 +1611,10 @@ fn attestation_declare(ctx: &Contexte, charge: ChargeFaite) -> R<ObligationsDeLA
     dire_faite(ctx, &charge, &Faite {
         obligation: CleDObligation::AttestationSalaire,
         connaissance: DeQuoi::Arret,
-        hors_motif: "est couvert par la DSN : l'attestation de salaire passe par le signalement d'arret, il n'y a pas d'attestation hors DSN a dire faite",
+        hors_motif: "est couvert par la DSN : l'attestation de salaire passe par le signalement d'arrêt, il n'y a pas d'attestation hors DSN à dire faite",
         quoi: "L'attestation",
         dite: "Attestation de salaire",
-        avant: "que la compagnie ait connu l'arret",
+        avant: "que la compagnie ait connu l'arrêt",
         accident: false,
     })
 }
@@ -1780,7 +1780,7 @@ impl From<ObligationFaite> for ObligationFaiteEcrite {
 fn dire_faite(ctx: &Contexte, charge: &ChargeFaite, f: &Faite) -> R<ObligationsDeLArret> {
     let (cle, a) = l_arret_de(ctx, &charge.salarie, &charge.dernier_jour)?;
     if !motif_appelle(f.obligation, a.motif)? {
-        return Err(refus(format!("L'arret de {} (motif {}) {}. Rien n'est ecrit.", cle, a.motif, f.hors_motif)));
+        return Err(refus(format!("L'arrêt de {} (motif {}) {}. Rien n'est écrit.", cle, a.motif, f.hors_motif)));
     }
     let dernier = a.dernier_jour_travaille;
     let le = jour_saisi(ctx, charge.le, f.quoi)?;
@@ -1791,13 +1791,13 @@ fn dire_faite(ctx: &Contexte, charge: &ChargeFaite, f: &Faite) -> R<ObligationsD
             let codes: Vec<LieuHorsDsn> = base()?.obligations.de(f.obligation).lieux().iter().map(|x| x.code).collect();
             if !codes.contains(&depot) {
                 let dits: Vec<&str> = codes.iter().map(|c| c.texte()).collect();
-                return Err(refus(format!("Ou {} a-t-elle ete faite ? {} n'est pas connu ; les lieux sont : {}. Rien n'est ecrit.", f.quoi.to_lowercase(), repr(depot.texte()), dits.join(", "))));
+                return Err(refus(format!("Où {} a-t-elle été faite ? {} n'est pas connu ; les lieux sont : {}. Rien n'est écrit.", f.quoi.to_lowercase(), repr(depot.texte()), dits.join(", "))));
             }
             let suivi = Suivi::lire(ctx)?;
             if let Some(c) = connaissance(suivi.de(&cle, dernier), f.connaissance, "") {
                 if le < c.jour() {
                     return Err(refus(format!(
-                        "{} faite le {}, avant {} (le {}, saisi) : ce n'est pas possible. Rien n'est ecrit.",
+                        "{} faite le {}, avant {} (le {}, saisi) : ce n'est pas possible. Rien n'est écrit.",
                         f.quoi,
                         le.jj_mm_aaaa(),
                         f.avant,
@@ -1809,7 +1809,7 @@ fn dire_faite(ctx: &Contexte, charge: &ChargeFaite, f: &Faite) -> R<ObligationsD
                 if let Some(acc) = a.date_accident {
                     if le < acc {
                         return Err(refus(format!(
-                            "Declaree le {}, avant l'accident lui-meme (le {}) : ce n'est pas possible. Rien n'est ecrit.",
+                            "Déclarée le {}, avant l'accident lui-même (le {}) : ce n'est pas possible. Rien n'est écrit.",
                             le.jj_mm_aaaa(),
                             acc.jj_mm_aaaa()
                         )));

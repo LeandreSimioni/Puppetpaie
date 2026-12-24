@@ -271,7 +271,7 @@ grandeurs! {
     // majoration d'une heure en plus est un taux (« une majoration de salaire de 25 % », L3121-36) : le taux horaire
     // majoré est le taux horaire × (100 % + majoration) ; ce n'est ni le multiplicateur d'une assiette (un
     // coefficient) ni la majoration de la caisse des congés.
-    Taux, ["%"], "un taux en pourcent", "UN TAUX : un pourcentage applique a une base, ecrit en pourcent comme la norme et les baremes (`6.90` : 6,90 %).", fractionnable;
+    Taux, ["%"], "un taux en pourcent", "UN TAUX : un pourcentage appliqué à une base, écrit en pourcent comme la norme et les barèmes (`6.90` : 6,90 %).", fractionnable;
     // Quantité : Léandre, 17/11 : « 1,5 cachet, ça n'existe pas » ; `Fractionnable`, toutes les autres ; `du_decimal`,
     // `socle::forme::Nombre::grandeur` ; des cachets ne se comptent qu'en entiers : chaque porte d'une grandeur refuse
     // des cachets à virgule en nommant la case, et seule une grandeur qui se fractionne se prend d'un décimal sans
@@ -307,9 +307,9 @@ grandeurs! {
     // (`engagement::ecarts::couvre_le_mois`) : une inférence, le texte ne dit que les heures du salaire payé ; lue par
     // la table de lecture, `import::bulletin_lu::BulletinLu.duree_du_travail`, gardée dans la paie importée,
     // `engagement::importe::PaieVersee.duree_du_travail`.
-    Heures, ["h"], "un nombre d'heures", "DES HEURES : une quantite d'heures (`151.67`).", fractionnable;
-    Cachets, [], "un nombre de cachets", "DES CACHETS : un nombre entier de cachets (`2`) ; chaque porte refuse un nombre a virgule (`lue`), et aucune operation n'en fait un.", entiere;
-    Jours, [], "un nombre de jours", "DES JOURS : une quantite de jours (`4.92`).", fractionnable;
+    Heures, ["h"], "un nombre d'heures", "DES HEURES : une quantité d'heures (`151.67`).", fractionnable;
+    Cachets, [], "un nombre de cachets", "DES CACHETS : un nombre entier de cachets (`2`) ; chaque porte refuse un nombre à virgule (`lue`), et aucune opération n'en fait un.", entiere;
+    Jours, [], "un nombre de jours", "DES JOURS : une quantité de jours (`4.92`).", fractionnable;
     // Coefficient : la part de mois de salaire qu'un barème donne par année d'ancienneté aussi, `droit::clauses`,
     // `droit::permanents` ; la part faite que montre une barre, de 0 à 1 : la mise à jour reçue,
     // `maj::EtatDeLaRecherche`, la sauvegarde du Drive vérifiée, `ouverture::Etape` ; un multiplicateur sans unité, ni
@@ -322,7 +322,7 @@ grandeurs! {
     // ÷ un coefficient non nul, `NonNul<Coefficient>` : la grandeur gardée). Il s'arrondit par une fonction par règle
     // (`au_dix_millieme`, la moitié vers le haut ; `a_decimales`, la moitié au pair) ; ses quatre décimales s'écrivent
     // à part (`socle::grandeurs::decimales_ecrites`).
-    Coefficient, [], "un nombre", "UN COEFFICIENT : un multiplicateur sans unite, ni taux ni montant (l'abattement de la CSG `0.9825`).", fractionnable;
+    Coefficient, [], "un nombre", "UN COEFFICIENT : un multiplicateur sans unité, ni taux ni montant (l'abattement de la CSG `0.9825`).", fractionnable;
     // Montant unitaire : des euros par unité (par heure, par cachet, par jour) : le taux d'une ligne de paie qui se
     // paie à l'unité (`TauxDeLigne::ParUnite`), le plafond de la sécurité sociale horaire, le SMIC horaire, un minimum
     // conventionnel et chaque valeur des grilles des minima (`droit::minima::Minimum`, par heure, par cachet, par
@@ -359,19 +359,19 @@ grandeurs! {
     // conseil cite, « 4 005 », « 46,07 »), `heures_et_minutes` (« 151 h 40 ») ; un compte, `compte` ; une ancienneté,
     // ses mois dits (`Anciennete::mois_dits`, `mois_dits_au_dixieme`) ; la quotité d'un contrat,
     // `QuotiteDuContrat::dite`.
-    MontantUnitaire, ["€"], "un montant en euros", "UN MONTANT UNITAIRE : des euros par unite (par heure, par cachet, par jour : `1.50`) ; le « taux » d'une ligne de paie, le plafond ou le SMIC horaire.", par_unite;
-    Services, [], "un nombre de services", "DES SERVICES : une quantite de services de repetition (`14`).", fractionnable;
-    Semaines, [], "un nombre de semaines", "DES SEMAINES : une quantite de semaines (`2`).", fractionnable;
-    Unites, [], "un nombre d'unités", "DES UNITES : le compte d'un forfait (`3` repas a 15 €).", fractionnable;
+    MontantUnitaire, ["€"], "un montant en euros", "UN MONTANT UNITAIRE : des euros par unité (par heure, par cachet, par jour : `1.50`) ; le « taux » d'une ligne de paie, le plafond ou le SMIC horaire.", par_unite;
+    Services, [], "un nombre de services", "DES SERVICES : une quantité de services de répétition (`14`).", fractionnable;
+    Semaines, [], "un nombre de semaines", "DES SEMAINES : une quantité de semaines (`2`).", fractionnable;
+    Unites, [], "un nombre d'unités", "DES UNITES : le compte d'un forfait (`3` repas à 15 €).", fractionnable;
     // Heures par unité : les heures d'un service, d'un cachet, d'un forfait : 14 services de 4 h ; le `heures` d'une
     // ligne, le `heures_forfait` d'une rubrique ; les heures d'une grille des minima qui paie la semaine, la journée
     // ou l'heure, `droit::minima::Grille.heures_par_unite`, et la semaine d'une convention, 35 h, 31,5 h, 40 h ;
     // quantité × heures par unité = `Heures`, au centième d'heure : `QuantiteDeLigne::heures` ; le prix d'une unité
     // sur ses heures, `MontantUnitaire::par_heure_de_l_unite`.
-    HeuresParUnite, ["h"], "un nombre d'heures", "DES HEURES PAR UNITE : les heures d'un service, d'un cachet, d'un forfait (`4` : 14 services de 4 h) ; quantite x heures par unite = heures.", fractionnable;
+    HeuresParUnite, ["h"], "un nombre d'heures", "DES HEURES PAR UNITE : les heures d'un service, d'un cachet, d'un forfait (`4` : 14 services de 4 h) ; quantite x heures par unité = heures.", fractionnable;
     // Jours par semaine : un rythme : « 1 jour par semaine calendaire » d'ancienneté, un préavis d'une convention,
     // `clauses::TranchePreavis.jours_par_semaine` ; semaines × jours par semaine = `Jours`.
-    JoursParSemaine, [], "un nombre de jours par semaine", "DES JOURS PAR SEMAINE : un rythme, les jours que chaque semaine donne (`1` : « 1 jour par semaine calendaire » d'anciennete, un preavis d'une convention) ; semaines x jours par semaine = jours.", fractionnable;
+    JoursParSemaine, [], "un nombre de jours par semaine", "DES JOURS PAR SEMAINE : un rythme, les jours que chaque semaine donne (`1` : « 1 jour par semaine calendaire » d'ancienneté, un préavis d'une convention) ; semaines x jours par semaine = jours.", fractionnable;
     // Effectif, un nombre de personnes, éventuellement moyen : celui que l'Urssaf calcule, A01 à A07 du 118 ; les
     // bénéficiaires, les manquants et l'ECAP de l'OETH ; les alternants de la CSA ; un seuil d'effectif d'un texte,
     // d'un barème ou d'une ligne du bordereau ; effectif × taux = effectif, effectif × coefficient = effectif,
@@ -379,17 +379,17 @@ grandeurs! {
     // 13.003 et dans le 118 que le banc rend par `norme::quantite` ; R. 130-1 le compte par `droit::effectif`, des DSN
     // déposées pour le banc, `envois::organismes_simules`, des paies reprises pour « Pour démarrer »,
     // `engagement::effectif_repris`, chaque jour d'une personne une part, un `Coefficient`.
-    Effectif, [], "un nombre de personnes", "UN EFFECTIF : un nombre de personnes, eventuellement moyen (`11.42`) : celui que l'Urssaf calcule, les beneficiaires de l'OETH, les alternants de la CSA, un seuil d'effectif.", fractionnable;
+    Effectif, [], "un nombre de personnes", "UN EFFECTIF : un nombre de personnes, éventuellement moyen (`11.42`) : celui que l'Urssaf calcule, les bénéficiaires de l'OETH, les alternants de la CSA, un seuil d'effectif.", fractionnable;
     // Montant en devise : une somme dans la monnaie de son lieu, sa monnaie dite à côté,
     // `droit::missions::CodeMonnaie` : l'indemnité journalière de mission d'un lieu à l'étranger,
     // `droit::missions::Indemnite` ; montant en devise × taux de change = montant.
-    MontantEnDevise, [], "un montant dans sa monnaie", "UN MONTANT EN DEVISE : une somme dans la monnaie de son lieu, qui n'est pas forcement l'euro (`120` dollars : l'indemnite journaliere de mission d'un lieu a l'etranger) ; sa monnaie se dit a cote (`droit::missions::CodeMonnaie`).", fractionnable;
+    MontantEnDevise, [], "un montant dans sa monnaie", "UN MONTANT EN DEVISE : une somme dans la monnaie de son lieu, qui n'est pas forcément l'euro (`120` dollars : l'indemnité journalière de mission d'un lieu à l'étranger) ; sa monnaie se dit à côté (`droit::missions::CodeMonnaie`).", fractionnable;
     // Taux de change : des euros pour une unité d'une monnaie : le taux de chancellerie d'une monnaie pour un lieu,
     // `change.csv` ; `TauxDeChange::UN` : l'euro.
-    TauxDeChange, [], "un taux de change", "UN TAUX DE CHANGE : des euros pour une unite d'une monnaie (`0.92` : le taux de chancellerie d'une monnaie pour un lieu) ; montant en devise x taux de change = montant.", fractionnable;
+    TauxDeChange, [], "un taux de change", "UN TAUX DE CHANGE : des euros pour une unité d'une monnaie (`0.92` : le taux de chancellerie d'une monnaie pour un lieu) ; montant en devise x taux de change = montant.", fractionnable;
     // Minutes : une durée qu'un texte dit en minutes : la pause d'une journée de travail,
     // `droit::clauses::PauseDuJour` ; des heures s'y comptent exactement, `Heures::en_minutes`.
-    Minutes, [], "un nombre de minutes", "DES MINUTES : une duree en minutes (`20` : la pause d'une journee de travail de six heures, C. trav. L. 3121-16) ; des heures s'y comptent exactement (`Heures::en_minutes`), sans le tiers d'heure qu'un decimal n'ecrit pas.", fractionnable;
+    Minutes, [], "un nombre de minutes", "DES MINUTES : une durée en minutes (`20` : la pause d'une journée de travail de six heures, C. trav. L. 3121-16) ; des heures s'y comptent exactement (`Heures::en_minutes`), sans le tiers d'heure qu'un decimal n'écrit pas.", fractionnable;
 }
 
 impl TauxDeChange {
@@ -1346,7 +1346,7 @@ impl Octets {
     pub fn en_usize(self) -> usize {
         match usize::try_from(self.0) {
             Ok(n) => n,
-            Err(_) => unreachable!("une taille de fichier tient en memoire : {} octets", self.0),
+            Err(_) => unreachable!("une taille de fichier tient en mémoire : {} octets", self.0),
         }
     }
 

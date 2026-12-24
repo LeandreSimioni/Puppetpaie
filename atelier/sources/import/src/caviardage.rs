@@ -151,7 +151,7 @@ fn est_marque(c: char) -> bool {
 fn chiffre_prive(d: u32) -> char {
     match char::from_u32(CHIFFRES + d) {
         Some(c) => c,
-        None => unreachable!("un chiffre prive est un caractere de la zone privee"),
+        None => unreachable!("un chiffre privé est un caractère de la zone privée"),
     }
 }
 

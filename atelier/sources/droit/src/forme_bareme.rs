@@ -872,7 +872,7 @@ impl IdDeCotisation {
     /// La cle ecrite `texte` ; vide, elle se refuse.
     pub fn lire(texte: &str) -> socle::echec::R<IdDeCotisation> {
         if texte.is_empty() {
-            return Err(socle::refus!("cle de cotisation vide"));
+            return Err(socle::refus!("clé de cotisation vide"));
         }
         Ok(IdDeCotisation(std::borrow::Cow::Owned(texte.to_string())))
     }
@@ -880,7 +880,7 @@ impl IdDeCotisation {
     /// LA CLE D'UNE COTISATION QUE LE MOTEUR NOMME, ecrite en Rust : une constante, dont le compilateur refuse une cle
     /// vide.
     pub const fn du_moteur(cle: &'static str) -> IdDeCotisation {
-        assert!(!cle.is_empty(), "cle de cotisation vide");
+        assert!(!cle.is_empty(), "clé de cotisation vide");
         IdDeCotisation(std::borrow::Cow::Borrowed(cle))
     }
 

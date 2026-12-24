@@ -521,9 +521,9 @@ fn dire(texte: &str) {
 fn retenir(fin: &Dernier) {
     let ecrit = crate::maj::ecrire_json(&chez_l_utilisateur(DERNIER), fin);
     if let Some(ou) = fin.ou() {
-        noter(ou, &format!("Deplacement : {}", fin.phrase));
+        noter(ou, &format!("Déplacement : {}", fin.phrase));
         if let Err(e) = ecrit {
-            noter(ou, &format!("Deplacement : ce qui s'est passe ne se retient pas ({}).", e.phrase));
+            noter(ou, &format!("Déplacement : ce qui s'est passé ne se retient pas ({}).", e.phrase));
         }
     }
 }
@@ -758,7 +758,7 @@ pub fn relais(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
             Ok(()) => {
                 for d in [&de, &vers] {
                     if let Err(e) = demarquer(d) {
-                        noter(ou, &format!("Deplacement : la marque du deplacement ne s'efface pas ({}).", e.phrase));
+                        noter(ou, &format!("Déplacement : la marque du déplacement ne s'efface pas ({}).", e.phrase));
                     }
                 }
                 Ok(ou.to_path_buf())
@@ -839,7 +839,7 @@ fn commencer(mut ec: DeplacementEnCours) -> Dernier {
         if ailleurs || essai >= ESSAIS_DU_RENOMMAGE || ecrire_en_cours(&ec).is_err() {
             return Dernier::reste(&de, &vers, &pourquoi);
         }
-        noter(&de, &format!("Deplacement : le dossier ne se laisse pas encore deplacer ({}) ; nouvel essai.", pourquoi));
+        noter(&de, &format!("Déplacement : le dossier ne se laisse pas encore déplacer ({}) ; nouvel essai.", pourquoi));
         essai += 1;
         std::thread::sleep(std::time::Duration::from_secs(1));
     }
@@ -1005,14 +1005,14 @@ fn revenir(ec: &DeplacementEnCours, pointeurs: bool) -> Result<(), String> {
     }
     if fautes.is_empty() {
         if let Err(e) = demarquer(vers) {
-            noter(de, &format!("Deplacement : la marque du nouveau dossier ne s'efface pas ({}).", e.phrase));
+            noter(de, &format!("Déplacement : la marque du nouveau dossier ne s'efface pas ({}).", e.phrase));
         }
     }
     if ec.cree {
         if let Err(e) = std::fs::remove_dir(vers) {
             if fautes.is_empty() {
                 // Le logiciel est revenu entier : le dossier vide qui reste n'est qu'un reste.
-                noter(de, &format!("Deplacement : le dossier {} est reste, vide ({}).", dit(vers), e));
+                noter(de, &format!("Déplacement : le dossier {} est resté, vide ({}).", dit(vers), e));
             }
         }
     }

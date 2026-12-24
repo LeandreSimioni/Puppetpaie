@@ -353,7 +353,7 @@ impl CheminRelatif {
     /// Le chemin `texte`, ou la phrase qui le refuse.
     pub fn lire(texte: &str) -> R<CheminRelatif> {
         if !CheminRelatif::a_sa_forme(texte) {
-            return Err(crate::refus!("{} n'est pas un chemin relatif : des noms separes par des barres droites.", repr(texte)));
+            return Err(crate::refus!("{} n'est pas un chemin relatif : des noms séparés par des barres droites.", repr(texte)));
         }
         Ok(CheminRelatif(std::borrow::Cow::Owned(texte.to_string())))
     }
@@ -502,7 +502,7 @@ impl Empreinte {
     /// L'empreinte `texte`, ou la phrase qui la refuse.
     pub fn lire(texte: &str) -> R<Empreinte> {
         if !est_hexa(texte, 64) {
-            return Err(crate::refus!("{} n'est pas une empreinte : 64 caracteres hexadecimaux minuscules.", repr(texte)));
+            return Err(crate::refus!("{} n'est pas une empreinte : 64 caractères hexadécimaux minuscules.", repr(texte)));
         }
         Ok(Empreinte(texte.to_string()))
     }
@@ -548,7 +548,7 @@ impl EmpreinteCourte {
     /// L'empreinte courte `texte`, ou la phrase qui la refuse.
     pub fn lire(texte: &str) -> R<EmpreinteCourte> {
         if !est_hexa(texte, 16) {
-            return Err(crate::refus!("{} n'est pas une empreinte courte : 16 caracteres hexadecimaux minuscules.", repr(texte)));
+            return Err(crate::refus!("{} n'est pas une empreinte courte : 16 caractères hexadécimaux minuscules.", repr(texte)));
         }
         Ok(EmpreinteCourte(texte.to_string()))
     }
@@ -599,7 +599,7 @@ impl EmpreinteDeSaisie {
     pub fn lire(texte: &str) -> R<EmpreinteDeSaisie> {
         match texte.split_once(':') {
             Some((m, e)) => Ok(EmpreinteDeSaisie { mois: Empreinte::lire(m)?, engagements: Empreinte::lire(e)? }),
-            None => Err(crate::refus!("{} n'est pas l'empreinte d'une saisie : deux empreintes separees par « : ».", repr(texte))),
+            None => Err(crate::refus!("{} n'est pas l'empreinte d'une saisie : deux empreintes séparées par « : ».", repr(texte))),
         }
     }
 }

@@ -107,7 +107,7 @@ fn liste_2016(chemin: &Path) -> R<BTreeMap<String, (AnnexeChomage, Option<String
         let annexe = if &c[2] == "8" { AnnexeChomage::Viii } else { AnnexeChomage::X };
         let evolution = c.get(3).map(|e| e.as_str().to_string());
         if codes.insert(c[1].to_string(), (annexe, evolution)).is_some() {
-            return Err(refus!("{}, ligne {} : le code {} est deja lu.", fichier, i + 1, &c[1]));
+            return Err(refus!("{}, ligne {} : le code {} est déjà lu.", fichier, i + 1, &c[1]));
         }
     }
     Ok(codes)

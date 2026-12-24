@@ -175,7 +175,7 @@ impl EmpreinteMd5 {
     /// L'empreinte `texte`, ou la phrase qui la refuse.
     pub fn lire(texte: &str) -> socle::echec::R<EmpreinteMd5> {
         if !socle::fichiers::est_hexa(texte, 32) {
-            return Err(socle::refus!("{} n'est pas une empreinte MD5 : 32 caracteres hexadecimaux minuscules.", socle::fichiers::repr(texte)));
+            return Err(socle::refus!("{} n'est pas une empreinte MD5 : 32 caractères hexadécimaux minuscules.", socle::fichiers::repr(texte)));
         }
         Ok(EmpreinteMd5(texte.to_string()))
     }
@@ -599,7 +599,7 @@ impl Client {
         let Some(rafraichissement) = self.rafraichissement.clone()?.filter(|r| !r.devoiler().is_empty()) else {
             return Err(ErreurGoogle {
                 raison: Some(RaisonDeGoogle::AutorisationPerdue),
-                ..ErreurGoogle::google("Compte Google pas encore lie : Configuration > Mots de passe > Lier le Drive.")
+                ..ErreurGoogle::google("Compte Google pas encore lié : Configuration > Mots de passe > Lier le Drive.")
             });
         };
         let acces = jeton_par_rafraichissement(&self.adresses.jetons, &self.application, &rafraichissement, DELAI_APPEL.min(std::time::Duration::from_secs(60)))??;
@@ -705,7 +705,7 @@ fn octets_de(t: &str) -> Result<socle::grandeurs::Octets, ErreurGoogle> {
 
 /// Des aleas du systeme ; un systeme qui n'en donne pas refuse.
 fn aleas(o: &mut [u8]) -> Result<(), ErreurGoogle> {
-    getrandom::fill(o).map_err(|e| ErreurGoogle::nouvelle(Classe::Disque, format!("Le systeme ne donne pas d'aleas : {}.", e)))
+    getrandom::fill(o).map_err(|e| ErreurGoogle::nouvelle(Classe::Disque, format!("Le système ne donne pas d'aléas : {}.", e)))
 }
 
 /// L'attente avant la nouvelle tentative `n` (0 pour la premiere) : `base * 2^n` plus un hasard d'au plus `base`

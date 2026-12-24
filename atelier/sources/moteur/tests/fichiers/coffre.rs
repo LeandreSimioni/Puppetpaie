@@ -82,7 +82,7 @@ fn le_mot_de_passe_du_logiciel_ouvre_l_enveloppe_et_rien_d_autre() {
     assert!(!c.verifier_ouverture(&s("sesame-123 ")).unwrap());
     assert!(!c.verifier_ouverture(&s("")).unwrap());
     assert!(!String::from_utf8_lossy(&std::fs::read(c.chemin()).unwrap()).contains("sesame-123"));
-    assert!(c.poser_ouverture(&s("12345"), None).unwrap_err().phrase.starts_with("Mot de passe du logiciel trop court : 6 caracteres"));
+    assert!(c.poser_ouverture(&s("12345"), None).unwrap_err().phrase.starts_with("Mot de passe du logiciel trop court : 6 caractères"));
     // Un coffre vide : retirer le mot de passe l'efface ; un coffre qui garde un secret ne se retire pas.
     assert!(c.oublier_ouverture(Some(&s("sesame-123"))).unwrap());
     assert!(!c.ouverture_exigee().unwrap() && !c.chemin().exists());
@@ -169,7 +169,7 @@ fn un_fichier_altere_ou_d_une_autre_version_est_refuse() {
     let t = v["secrets"].as_str().unwrap().to_string();
     v["secrets"] = json!(format!("{}{}", if t.starts_with('A') { "B" } else { "A" }, &t[1..]));
     std::fs::write(c.chemin(), dumps(&v, Some(2), false, true)).unwrap();
-    assert!(lire(&c, None).unwrap_err().phrase.starts_with("Le scelle refuse"));
+    assert!(lire(&c, None).unwrap_err().phrase.starts_with("Le scellé refuse"));
     for contenu in ["", "{}", "[]", "pas du json", "{\"version\": 1}"] {
         std::fs::write(c.chemin(), contenu).unwrap();
         let e = lire(&c, None).unwrap_err();
@@ -196,7 +196,7 @@ fn l_ouverture_gardee_vaut_pour_son_coffre_et_expire() {
     let c = coffre();
     c.poser_ouverture(&s("sesame-123"), None).unwrap();
     let fin = minute("2026-10-04T02:05:00");
-    assert!(c.garder_ouverture(&s("faux-faux"), fin).unwrap_err().phrase.starts_with("Mot de passe du logiciel refuse"));
+    assert!(c.garder_ouverture(&s("faux-faux"), fin).unwrap_err().phrase.starts_with("Mot de passe du logiciel refusé"));
     assert!(c.ouverture_gardee().unwrap().is_none());
     c.garder_ouverture(&s("sesame-123"), fin).unwrap();
     assert!(!String::from_utf8_lossy(&std::fs::read(c.chemin_gardee().unwrap()).unwrap()).contains("sesame-123"));

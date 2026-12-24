@@ -237,8 +237,8 @@ pub fn montant_ligne(l: &LigneBordereau, jour: &Jour) -> R<Montant> {
     let Some(t) = ligne_de_table(&t, &l.code, jour) else {
         return Err(socle::refus!(
             "CTP {} absent de la table de l'Urssaf au {} : le montant du \
-bordereau ne peut pas se calculer. Mettre a jour la table (source \
-urssaf-codes-types-personnel). Rien n'est ecrit.",
+bordereau ne peut pas se calculer. Mettre à jour la table (source \
+urssaf-codes-types-personnel). Rien n'est écrit.",
             l.code,
             jour.jj_mm_aaaa()
         ));
@@ -267,7 +267,7 @@ urssaf-codes-types-personnel). Rien n'est ecrit.",
             let Some(tx) = (if plafonne { t.plafonne } else { t.deplafonne }) else {
                 return Err(socle::refus!(
                     "CTP {} ({}), qualifiant {} : la table de l'Urssaf ne donne pas de taux {}. \
-Rien n'est ecrit.",
+Rien n'est écrit.",
                     l.code,
                     t.libelle,
                     l.qualifiant,
@@ -283,7 +283,7 @@ Rien n'est ecrit.",
         }
         fmt @ FormatDeCtp::B => Err(socle::refus!(
             "CTP {} ({}) : format {} de la table de l'Urssaf, que le moteur ne sait pas \
-valoriser. Rien n'est ecrit.",
+valoriser. Rien n'est écrit.",
             l.code, t.libelle, fmt
         )),
     }

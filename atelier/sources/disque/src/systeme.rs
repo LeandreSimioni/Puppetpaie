@@ -204,7 +204,7 @@ pub fn a_la_fin_demandee(f: impl FnOnce() + Send + 'static) -> std::io::Result<(
     let (mut lu, ecrit) = std::os::unix::net::UnixStream::pair()?;
     let ecrit = ecrit.into_raw_fd();
     if FIN_DEMANDEE.compare_exchange(-1, ecrit, Ordering::SeqCst, Ordering::SeqCst).is_err() {
-        return Err(std::io::Error::other("la fin demandee par le systeme est deja attendue dans ce processus"));
+        return Err(std::io::Error::other("la fin demandée par le système est déjà attendue dans ce processus"));
     }
     std::thread::Builder::new().spawn(move || {
         let mut octet = [0u8];

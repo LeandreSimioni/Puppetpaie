@@ -105,10 +105,10 @@ pub(crate) fn garanties(e: &Entrees, brut: Montant, regularisees: &Regularisees,
         Some(p @ Rubrique { taux_pat: Some(t), .. }) => Some((p, t.0)),
         _ => {
             return Err(refus_detaille(socle::du_logiciel!("Le barème de l'année n'a pas de prévoyance avec un taux patronal."), None, format!(
-                "Bareme {}{} : aucune rubrique `prevoyance` avec un taux \
+                "Barème {}{} : aucune rubrique `prevoyance` avec un taux \
                  patronal. Elle entre dans l'assiette CSG (98,25 % du brut + \
-                 part patronale de prevoyance) : sans elle la CSG serait \
-                 sous-declaree sans que rien ne le signale.",
+                 part patronale de prévoyance) : sans elle la CSG serait \
+                 sous-déclarée sans que rien ne le signale.",
                 bar.annee,
                 if nat.bareme().is_some() { format!(", nature '{}'", nat.cle) } else { String::new() }
             )))
@@ -125,7 +125,7 @@ pub(crate) fn garanties(e: &Entrees, brut: Montant, regularisees: &Regularisees,
         Some(Some(Assiette::Brut)) => brut,
         Some(autre) => {
             return Err(refus_detaille(socle::du_logiciel!("Le barème de l'année porte une prévoyance que le calcul de la CSG ne sait pas lire."), None, format!(
-                "Bareme {} : la ligne `prevoyance` porte l'assiette {:?}, que le calcul de l'assiette CSG ne sait pas lire pour ce contrat.",
+                "Barème {} : la ligne `prevoyance` porte l'assiette {:?}, que le calcul de l'assiette CSG ne sait pas lire pour ce contrat.",
                 bar.annee,
                 autre.map(|a| a.nom())
             )));
@@ -154,10 +154,10 @@ pub(crate) fn garanties(e: &Entrees, brut: Montant, regularisees: &Regularisees,
         };
         let Some(base_t2) = base_t2 else {
             return Err(refus_detaille(socle::du_logiciel!("Le barème de l'année porte une prévoyance que le calcul de la CSG ne sait pas lire."), None, format!(
-                "Bareme {} : la ligne de prevoyance `{}` porte l'assiette \
+                "Barème {} : la ligne de prévoyance `{}` porte l'assiette \
                  `{}`, que le calcul de l'assiette CSG ne sait pas lire. Sa \
                  part patronale doit y entrer : sans elle la CSG serait \
-                 sous-declaree.",
+                 sous-déclarée.",
                 bar.annee, id, base
             )));
         };

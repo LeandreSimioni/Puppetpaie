@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use droit::bareme::{bareme_applique, SANTE_SUSPENSION, SANTE_SUSPENSION_MAINTENUE, SANTE_SUSPENSION_SUSPENDUE};
+use droit::bareme::{bareme_applique, SANTE_SUSPENSION, SANTE_SUSPENSION_SUSPENDUE};
 use droit::natures::{AuMois, Nature};
 use droit::fiche::{AccordDfs, ChampsEntreprise, Lue, ChampsSalarie, FicheSalarie, OptionDfs, SalarieDuContrat, Statut};
 use droit::catalogue::{code_54, HorsAssiette, Unite};
@@ -627,10 +627,10 @@ pub(crate) fn deduction_forfaitaire(bar: &Pile, cases: &CasesDeLaDfs) -> R<Optio
     };
     let Some(fiche_prof) = professions.and_then(|p| p.get(&profession)) else {
         return Err(socle::refus!(
-            "Deduction forfaitaire specifique de {} : la fiche dit << {} >>, que le bareme {} ne connait pas. La deduction \
-est attachee a une PROFESSION (arrete du 4 septembre 2025, art. 9, I : << les professions, prevues a l'article 5 de \
-l'annexe IV du code general des impots dans sa redaction en vigueur au 31 decembre 2000 >>), et c'est elle qui dit le \
-taux et les frais que l'annexe 2 de l'arrete laisse hors de l'assiette : choisir la profession ({}).",
+            "Déduction forfaitaire spécifique de {} : la fiche dit << {} >>, que le barème {} ne connaît pas. La déduction \
+est attachée à une PROFESSION (arrêté du 4 septembre 2025, art. 9, I : << les professions, prévues à l'article 5 de \
+l'annexe IV du code général des impôts dans sa rédaction en vigueur au 31 décembre 2000 >>), et c'est elle qui dit le \
+taux et les frais que l'annexe 2 de l'arrêté laisse hors de l'assiette : choisir la profession ({}).",
             qui, profession, annee, connues()
         ));
     };
@@ -641,10 +641,10 @@ taux et les frais que l'annexe 2 de l'arrete laisse hors de l'assiette : choisir
             return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::DeductionForfaitaireOption).refus(
                 socle::echec::Classe::Manque,
                 format!(
-                    "Deduction forfaitaire specifique de {} : sa fiche dit qu'il l'exerce ({}), mais la compagnie n'a pas \
-opte pour elle. C'est une option de l'EMPLOYEUR (arrete du 4 septembre 2025, art. 9, I, al. 2) : par un accord collectif \
-qui l'a explicitement prevue, avec l'accord du comite social et economique, ou, a defaut, salarie par salarie. Rien \
-n'est calcule.",
+                    "Déduction forfaitaire spécifique de {} : sa fiche dit qu'il l'exerce ({}), mais la compagnie n'a pas \
+opté pour elle. C'est une option de l'EMPLOYEUR (arrêté du 4 septembre 2025, art. 9, I, al. 2) : par un accord collectif \
+qui l'a explicitement prévue, avec l'accord du comité social et économique, ou, à défaut, salarié par salarié. Rien \
+n'est calculé.",
                     qui, profession
                 ),
             ))
@@ -655,10 +655,10 @@ n'est calcule.",
             Some(AccordDfs::Refus) => return Ok(None),
             None => {
                 return Err(socle::refus!(
-                    "Deduction forfaitaire specifique de {} : la compagnie l'exerce salarie par salarie, et la fiche ne \
-dit pas l'accord de celui-ci. L'arrete du 4 septembre 2025 (art. 9, I, al. 3) veut qu'il l'accepte, << soit dans le \
-contrat de travail ou soit dans un avenant >>, a defaut par un consentement annuel recueilli << par tout moyen >> (<< son \
-silence vaut accord >>). Dire lequel ({}, {}) ou son refus ({}). Rien n'est calcule.",
+                    "Déduction forfaitaire spécifique de {} : la compagnie l'exerce salarié par salarié, et la fiche ne \
+dit pas l'accord de celui-ci. L'arrêté du 4 septembre 2025 (art. 9, I, al. 3) veut qu'il l'accepte, << soit dans le \
+contrat de travail ou soit dans un avenant >>, à défaut par un consentement annuel recueilli << par tout moyen >> (<< son \
+silence vaut accord >>). Dire lequel ({}, {}) ou son refus ({}). Rien n'est calculé.",
                     qui, AccordDfs::Contrat, AccordDfs::ConsentementAnnuel, AccordDfs::Refus
                 ))
             }
@@ -668,7 +668,7 @@ silence vaut accord >>). Dire lequel ({}, {}) ou son refus ({}). Rien n'est calc
     // Le taux de l'annee (`DfsDuBareme::taux_de`).
     let taux = dfs.taux_de(fiche_prof).ok_or_else(|| {
         socle::refus!(
-            "Deduction forfaitaire specifique de {} ({}) : le bareme {} n'a pas de taux pour la categorie << {} >>.",
+            "Déduction forfaitaire spécifique de {} ({}) : le barème {} n'a pas de taux pour la catégorie << {} >>.",
             qui, profession, annee, categorie
         )
     })?;
@@ -725,19 +725,19 @@ fn dfs_applicable(
     let qui = eng.qui();
     if nat.mensuelle() {
         return Err(refus_detaille(format!("{} : la déduction forfaitaire spécifique ne se porte que sur un contrat d'usage, pas sur un contrat payé au mois.", qui), None, format!(
-            "{} : une deduction forfaitaire specifique sur un contrat paye au mois ({}). Le logiciel ne la porte que sur \
-un contrat d'usage : pour un salarie au mois, l'assiette du chomage (reglement general d'assurance chomage, art. 49), sa \
-prevoyance conventionnelle, ses tranches de retraite et son assiette minimum ne sont pas encore calculees sous deduction \
-(atelier/reference/sources/dfs/LISEZ-MOI.md, << Ce qui manque >>). Rien n'est calcule.",
+            "{} : une déduction forfaitaire spécifique sur un contrat payé au mois ({}). Le logiciel ne la porte que sur \
+un contrat d'usage : pour un salarié au mois, l'assiette du chômage (règlement général d'assurance chômage, art. 49), sa \
+prévoyance conventionnelle, ses tranches de retraite et son assiette minimum ne sont pas encore calculées sous déduction \
+(atelier/reference/sources/dfs/LISEZ-MOI.md, << Ce qui manque >>). Rien n'est calculé.",
             qui, nat.libelle
         )));
     }
     // Un cadre (S21.G00.40.003 = 01) : la notion qui fait ajouter au bareme les lignes de l'Apec (`bareme_cadre`).
     if droit::bareme::est_cadre(sal) {
         return Err(refus_detaille(format!("{} : la déduction forfaitaire spécifique ne se porte pas sur la paie d'un cadre : aucun texte ne dit l'assiette de l'Apec sous déduction.", qui), None, format!(
-            "{} : une deduction forfaitaire specifique sur la paie d'un cadre (statut categoriel 01, qui lui fait cotiser a \
-l'Apec). L'assiette de l'Apec sous deduction n'est dans aucun texte depose (atelier/reference/sources/dfs/LISEZ-MOI.md, \
-<< Ce qui manque >>) : le logiciel ne la devine pas. Rien n'est calcule.",
+            "{} : une déduction forfaitaire spécifique sur la paie d'un cadre (statut catégoriel 01, qui lui fait cotiser à \
+l'Apec). L'assiette de l'Apec sous déduction n'est dans aucun texte déposé (atelier/reference/sources/dfs/LISEZ-MOI.md, \
+<< Ce qui manque >>) : le logiciel ne la devine pas. Rien n'est calculé.",
             qui
         )));
     }
@@ -752,13 +752,13 @@ l'Apec). L'assiette de l'Apec sous deduction n'est dans aucun texte depose (atel
         let genre = r.hors_assiette()?;
         if genre == HorsAssiette::Revenu {
             return Err(refus_detaille(format!("{} : la ligne « {} » est hors assiette sans être un remboursement de frais, et il est sous déduction forfaitaire spécifique : la soumettre, ou en faire un remboursement de frais.", qui, l.libelle), None, format!(
-                "{} : la ligne << {} >> est hors assiette et n'est pas un remboursement de frais, pour un salarie sous \
-deduction forfaitaire specifique ({}). L'arrete du 4 septembre 2025 (art. 9, I, al. 4) compose l'assiette du << montant \
-global des remunerations, indemnites, primes [...] >> ; le rescrit BOSS-RES-000010 (§ 2325) veut une indemnite de \
-transport conventionnelle dans l'assiette << des le 1er euro prealablement a l'application de l'abattement >>, et aucun \
-texte depose ne dit ce que devient une autre indemnite hors assiette. Le logiciel ne le devine pas : si c'est un \
+                "{} : la ligne << {} >> est hors assiette et n'est pas un remboursement de frais, pour un salarié sous \
+déduction forfaitaire spécifique ({}). L'arrêté du 4 septembre 2025 (art. 9, I, al. 4) compose l'assiette du << montant \
+global des rémunérations, indemnités, primes [...] >> ; le rescrit BOSS-RES-000010 (§ 2325) veut une indemnité de \
+transport conventionnelle dans l'assiette << dès le 1er euro préalablement à l'application de l'abattement >>, et aucun \
+texte déposé ne dit ce que devient une autre indemnité hors assiette. Le logiciel ne le devine pas : si c'est un \
 remboursement de frais, sa rubrique est de nature `frais` ; si elle entre dans l'assiette, elle est soumise. Rien n'est \
-calcule.",
+calculé.",
                 qui, l.libelle, o.profession
             )));
         }
@@ -840,7 +840,7 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, imprevus: &crate::imprevus::
         // La fiche de la derniere periode elementaire : un mois decoupe declare la derniere valeur connue
         // (norme DSN 2026.1, § 2.1.2.4, p. 22) ; un mois d'un seul tenant, la periode de paie entiere. La dispense de
         // sante se lit sur ces memes bornes (`dispense_de_la_periode`).
-        let derniere = *crate::periodes::bornes(ctx, eng)?.last().ok_or_else(|| refus("aucune periode de paie"))?;
+        let derniere = *crate::periodes::bornes(ctx, eng)?.last().ok_or_else(|| refus("aucune période de paie"))?;
         let du_mois = droit::emplois::emploi_du_mois(ctx, cle, &derniere)?;
         let fiche = dispense_de_la_periode(emploi_de(&du_mois, emploi)?, &au_mois, &derniere)?;
         sante_de_la_suspension(ctx, imprevus, eng, &au_mois, convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(fiche, metier)))?
@@ -983,7 +983,7 @@ fn calculer_d_un_tenant(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie)
     if !r.maintenus.is_empty() {
         let sans = e.sans_remuneration.as_ref().ok_or_else(|| socle::fichiers::absent("sans_remuneration"))?;
         e.sans_remuneration = Some(sans.hors(&r.maintenus));
-        r = reconstituer(&e)?.ok_or_else(|| socle::refus!("{} : la ligne du maintien a reconstituer en net a disparu entre deux calculs de la paie.", eng.qui()))?;
+        r = reconstituer(&e)?.ok_or_else(|| socle::refus!("{} : la ligne du maintien à reconstituer en net a disparu entre deux calculs de la paie.", eng.qui()))?;
     }
     e.lignes = crate::maintien::avec_le_montant(&e.lignes, r.montant);
     let (p, annee) = calculer_periode(ctx, &e, v)?;
@@ -1067,11 +1067,11 @@ pub(crate) fn dispense_de_la_periode(mut fiche: FicheSalarie, au_mois: &AuMois, 
     if let Some(borne) = borne {
         let qui = [fiche.prenom.portee(), fiche.nom.portee()].into_iter().flatten().filter(|v| !v.is_empty()).collect::<Vec<_>>().join(" ");
         return Err(socle::refus!(
-            "{} : sa dispense de complementaire sante {}, en cours de periode payee (du {} au {}). Le moteur ne partage \
-pas la cotisation sante d'un mois entre dispense et affiliation : aucun texte depose ne dit comment. Dater la borne de \
-la dispense au premier jour d'un mois (fiche salarie, « Dispense depuis ») ou au dernier jour d'un mois (« Dispense \
-jusqu'au »), si l'organisme et la convention le permettent ; sinon c'est a trancher. Rien n'est calcule.",
-            if qui.is_empty() { "Ce salarie".to_string() } else { qui },
+            "{} : sa dispense de complémentaire santé {}, en cours de période payée (du {} au {}). Le moteur ne partage \
+pas la cotisation santé d'un mois entre dispense et affiliation : aucun texte déposé ne dit comment. Dater la borne de \
+la dispense au premier jour d'un mois (fiche salarié, « Dispense depuis ») ou au dernier jour d'un mois (« Dispense \
+jusqu'au »), si l'organisme et la convention le permettent ; sinon c'est à trancher. Rien n'est calculé.",
+            if qui.is_empty() { "Ce salarié".to_string() } else { qui },
             borne,
             payee.debut().jj_mm_aaaa(),
             payee.fin().jj_mm_aaaa()
@@ -1109,20 +1109,22 @@ fn sante_de_la_suspension(ctx: &Contexte, imprevus: &crate::imprevus::ImprevusLu
     let payee = eng.contrat_du_mois()?;
     let fin = payee.fin();
     let suspensions = crate::imprevus::suspendu_sans_remuneration(imprevus, &fiche.id, eng.numero.as_ref(), &eng.contrat().debut(), &payee)?;
-    let Some(premiere) = suspensions.first() else { return Ok(fiche) };
+    if suspensions.is_empty() {
+        return Ok(fiche);
+    }
     let motifs: Vec<&str> = suspensions.iter().filter_map(|s| s.suspension()).map(|s| s.motif.code()).collect();
     let ent = ctx.entreprise_au(&fin);
     let idcc = ent.idcc.dite();
     let pourquoi = if idcc == Some(&droit::fiche::IDCC_3090) {
         format!(
-            "contrat suspendu sans indemnisation tout le mois (motif {}) : les garanties de sante sont suspendues (CCN 3090, \
-accord sante du 19/07/2024, art. 4.2 et 15)",
+            "contrat suspendu sans indemnisation tout le mois (motif {}) : les garanties de santé sont suspendues (CCN 3090, \
+accord santé du 19/07/2024, art. 4.2 et 15)",
             motifs.join(", ")
         )
     } else {
         match ent.permanent.ouvrir(au_mois).sante_suspension_non_indemnisee.dite() {
             Some(droit::fiche::SanteSuspension::Suspendue) => format!(
-                "contrat suspendu sans indemnisation tout le mois (motif {}) : les garanties de sante sont suspendues (fiche \
+                "contrat suspendu sans indemnisation tout le mois (motif {}) : les garanties de santé sont suspendues (fiche \
 Employeur, « {} »)",
                 motifs.join(", "),
                 SANTE_SUSPENSION_SUSPENDUE
@@ -1130,25 +1132,10 @@ Employeur, « {} »)",
             Some(droit::fiche::SanteSuspension::Maintenue) => return Ok(fiche),
             None => {
                 let qui = [fiche.prenom.portee(), fiche.nom.portee()].into_iter().flatten().filter(|v| !v.is_empty()).collect::<Vec<_>>().join(" ");
-                return Err(refus_detaille(format!(concat!("{} : son contrat est suspendu sans indemnisation, et la fiche Employeur ne dit pas ce que devient sa complémentaire santé : le dire dans ", droit::page!(Employeur), ", « Santé d'un permanent suspendu sans indemnisation »."), if qui.is_empty() { cle.clone() } else { qui.clone() }), Some(SANTE_SUSPENSION.nom()), format!(
-                    concat!("{} : son contrat est suspendu sans indemnisation sur toute la periode payee (du {} au {} ; suspension {} \
-depuis le {}). Que devient sa complementaire sante ce mois-la ? Sous la convention {}, aucun texte ne le dit : c'est le \
-contrat de sante de la compagnie qui tranche (le maintien est facultatif, instruction DSS du 17/06/2021, II.B). A dire \
-une fois pour toutes : ", droit::page!(Employeur), ", « Santé d'un permanent suspendu sans indemnisation » (`{}`) -- « {} » \
-si le contrat suspend les garanties (rien sur la paie), « {} » s'il les maintient avec les cotisations. Rien n'est calcule."),
-                    if qui.is_empty() { cle.clone() } else { qui },
-                    payee.debut().jj_mm_aaaa(),
-                    fin.jj_mm_aaaa(),
-                    motifs.join(", "),
-                    premiere.debut().jj_mm_aaaa(),
-                    match idcc {
-                        Some(i) => &**i,
-                        None => "de la compagnie",
-                    },
-                    SANTE_SUSPENSION.nom(),
-                    SANTE_SUSPENSION_SUSPENDUE,
-                    SANTE_SUSPENSION_MAINTENUE
-                )).reclasser(socle::echec::Classe::CaseExigee));
+                return Err(droit::fiche::CaseARemplir::de_l_entreprise(SANTE_SUSPENSION).refus(
+                    socle::echec::Classe::CaseExigee,
+                    format!(concat!("{} : son contrat est suspendu sans indemnisation, et la fiche Employeur ne dit pas ce que devient sa complémentaire santé : le dire dans ", droit::page!(Employeur), ", « Santé d'un permanent suspendu sans indemnisation »."), if qui.is_empty() { cle.clone() } else { qui }),
+                ));
             }
         }
     };
@@ -1228,8 +1215,8 @@ pub(crate) fn calculer_periode(ctx: &Contexte, eng: &Engagement, v: &VariablesDU
         let conges = |c: &droit::catalogue::CodeDeRubrique| matches!(c.as_str(), "absence_conges_payes" | "indemnite_compensatrice_conges") || droit::catalogue::RubriqueDuMois::IndemniteCongesPayes.nomme(c);
         if let Some(l) = lb.iter().find(|l| conges(&l.code)) {
             return Err(refus_detaille("Cette ligne paie des congés à un salarié déclaré à la caisse des Congés Spectacles : c'est la caisse qui les lui verse ; retirer la ligne.", None, format!(
-                "{} : la ligne << {} >> paie des conges a un salarie que l'employeur declare a la caisse des \
-Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'est la caisse qui les lui verse. Les payer aussi au bulletin serait les payer deux fois. Refus.",
+                "{} : la ligne << {} >> paie des congés à un salarié que l'employeur déclare à la caisse des \
+Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'est la caisse qui les lui verse. Les payer aussi au bulletin serait les payer deux fois. Refus.",
                 eng.qui(),
                 l.code
             )));
@@ -1759,9 +1746,9 @@ pub(crate) fn duree_du_temps_partiel(ctx: &Contexte, e: &Engagement) -> R<(socle
     let regles = ctx.lu.regles()?;
     if let Some(l) = e.lignes.iter().find(|l| regles.de(l.rubrique()) == droit::catalogue::HEURE) {
         return Err(socle::refus!(
-            "{} : le plafond de Securite sociale de ce salarie a temps partiel se corrige a la duree de son \
-contrat << majoree du nombre d'heures complementaires >> du mois (CSS R. 242-2, I, dernier alinea), et la paie porte des \
-heures en plus du salaire mensuel ({} h) : heures complementaires ou non, le logiciel ne le sait pas. Refus : il ne les \
+            "{} : le plafond de Sécurité sociale de ce salarié à temps partiel se corrige à la durée de son \
+contrat << majorée du nombre d'heures complémentaires >> du mois (CSS R. 242-2, I, dernier alinéa), et la paie porte des \
+heures en plus du salaire mensuel ({} h) : heures complémentaires ou non, le logiciel ne le sait pas. Refus : il ne les \
 devine pas.",
             e.qui(),
             heures_de(ctx, l)?.iter().map(|h| socle::grandeurs::ecrit::texte::dit(*h)).collect::<String>()

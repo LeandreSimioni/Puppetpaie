@@ -627,7 +627,7 @@ pub(crate) fn certificats_dus(ctx: &Contexte, paies: &[Paie]) -> R<(Vec<Du>, Vec
             poser(&mut dus, cle, debut, Some(entier));
             if !manquants.is_empty() {
                 avertissements.push(format!(
-                    "Certificat Conges Spectacles du contrat {} : aucune paie sur le disque pour {} -- il ne porte que les mois presents.",
+                    "Certificat Congés Spectacles du contrat {} : aucune paie sur le disque pour {} -- il ne porte que les mois présents.",
                     p.engagement.numero.iter().map(ToString::to_string).collect::<String>(),
                     manquants.iter().map(|m| m.libelle(socle::mois::Graphie::Accentuee)).collect::<Vec<_>>().join(", ")
                 ));

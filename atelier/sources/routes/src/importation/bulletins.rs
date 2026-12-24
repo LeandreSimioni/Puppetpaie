@@ -1012,7 +1012,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             // `importation::lire_aem` garde un contrat une fois : un fichier qui ne rend rien a ete lu ailleurs, sauf
             // s'il est dans ses illisibles.
             let illisible =
-                ap.reponse.avertissements.iter().any(|x| x.strip_prefix("AEM illisible, ignoree : ").is_some_and(|r| r.split(" : ").next() == Some(nom.as_str())));
+                ap.reponse.avertissements.iter().any(|x| x.strip_prefix("AEM illisible, ignorée : ").is_some_and(|r| r.split(" : ").next() == Some(nom.as_str())));
             sorts_export.insert(*i, match (n, nouveaux) {
                 (0, _) if illisible => (Sort::NonReconnu, "AEM dont les enregistrements ne se lisent pas".to_string()),
                 (0, _) => (Sort::DejaRepris, "AEM : ses contrats attestés sont déjà dans un autre fichier du dossier".to_string()),

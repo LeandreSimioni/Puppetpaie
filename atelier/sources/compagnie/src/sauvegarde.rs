@@ -223,11 +223,11 @@ impl Sauvegarde {
         let reporte = if self.reportes.is_empty() { String::new() } else { format!(" ; {} au prochain passage", combien(&self.reportes, "reporte", "reportes")) };
         if self.deposes.is_empty() {
             if reporte.is_empty() {
-                return format!("Sauvegarde a jour ({} fichiers).", self.identiques);
+                return format!("Sauvegarde à jour ({} fichiers).", self.identiques);
             }
-            return format!("Sauvegarde : {} fichier(s) inchange(s){}.", self.identiques, reporte);
+            return format!("Sauvegarde : {} fichier(s) inchangé(s){}.", self.identiques, reporte);
         }
-        format!("Sauvegarde : {} fichier(s) envoye(s), {}, {} inchange(s){}.", self.deposes.len(), self.octets_deposes, self.identiques, reporte)
+        format!("Sauvegarde : {} fichier(s) envoyé(s), {}, {} inchangé(s){}.", self.deposes.len(), self.octets_deposes, self.identiques, reporte)
     }
 }
 
@@ -563,7 +563,7 @@ impl IdentiteSurLeDrive {
         if !texte.strip_prefix(PREFIXE_IDENTITE).is_some_and(|c| socle::fichiers::est_hexa(c, 32)) {
             return Err(socle::echec::refus_avec(
                 "Ce n'est pas la marque qu'écrit PuppetPaie : le dossier a peut-être été changé à la main, ou par une autre application.",
-                socle::echec::Lieu { detail: Some(format!("{} : attendu cie:<32 caracteres hexadecimaux>", socle::fichiers::repr(texte))), ..socle::echec::Lieu::default() },
+                socle::echec::Lieu { detail: Some(format!("{} : attendu cie:<32 caractères hexadécimaux>", socle::fichiers::repr(texte))), ..socle::echec::Lieu::default() },
             ));
         }
         Ok(IdentiteSurLeDrive(texte.to_string()))
@@ -680,7 +680,7 @@ impl PosteSurLeDrive {
         if !texte.strip_prefix(PREFIXE_POSTE).is_some_and(|c| socle::fichiers::est_hexa(c, 32)) {
             return Err(socle::echec::refus_avec(
                 "Le poste noté sur le Drive ne se lit pas : ce n'est pas ce qu'écrit PuppetPaie.",
-                socle::echec::Lieu { detail: Some(format!("{} : attendu poste:<32 caracteres hexadecimaux>", socle::fichiers::repr(texte))), ..socle::echec::Lieu::default() },
+                socle::echec::Lieu { detail: Some(format!("{} : attendu poste:<32 caractères hexadécimaux>", socle::fichiers::repr(texte))), ..socle::echec::Lieu::default() },
             ));
         }
         Ok(PosteSurLeDrive(texte.to_string()))

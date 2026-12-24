@@ -1034,7 +1034,7 @@ impl Point {
             });
         }
         // Un engagement valide dit son premier mois : celui ou se depose sa DPAE, ou se fait signer son contrat.
-        let premier = || p.contrat.premier_mois().ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Un engagement valide ne dit pas son premier mois.")));
+        let premier = || p.contrat.premier_mois().ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Un engagement validé ne dit pas son premier mois.")));
         // LA DPAE A DEPOSER est celle que dit la liste des DPAE a faire (`Moteur::embauches_a_declarer`, `a_declarer`).
         let d = &p.etats.dpae;
         let dpae = match debut {
@@ -3063,7 +3063,7 @@ impl<'a> Moteur<'a> {
         Err(erreur(
             Classe::AnnuleRemplaceHorsDelai,
             format!(
-                "La DSN de {} est deja partie, et l'annule-et-remplace n'est plus admis depuis le {} a minuit (veille de l'echeance, cahier technique DSN §1.4.2). Ce qui a change dans ce mois part dans la DSN d'un mois suivant, en correction. Rien ne part.",
+                "La DSN de {} est déjà partie, et l'annule-et-remplace n'est plus admis depuis le {} à minuit (veille de l'échéance, cahier technique DSN §1.4.2). Ce qui a changé dans ce mois part dans la DSN d'un mois suivant, en correction. Rien ne part.",
                 mois,
                 limite.jj_mm_aaaa()
             ),
@@ -3975,7 +3975,7 @@ fn carres(p: &Vue, mois: Mois, signee: bool, aujourdhui: Jour) -> R<Vec<Carre>> 
     let debut_du_contrat = p.contrat.debut();
     // Un engagement valide dit son premier jour.
     let Some(debut) = p.bornes.map(|b| b.debut()) else {
-        return Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Un engagement valide ne dit pas son premier jour.")));
+        return Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Un engagement validé ne dit pas son premier jour.")));
     };
     let debut_dit = debut.jj_mm_aaaa();
     let depuis = p.contrat.depuis();

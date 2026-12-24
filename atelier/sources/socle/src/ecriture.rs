@@ -467,7 +467,7 @@ fn decimal_canonique(t: &str) -> String {
     match chiffres_et_puissance(t) {
         Some((_, chiffres, _)) if chiffres.is_empty() => "0".to_string(),
         Some((moins, chiffres, puissance)) => format!("{}{}e{}", if moins { "-" } else { "" }, chiffres, puissance - chiffres.len() as i64),
-        None => unreachable!("{} : un decimal ecrit se lit en chiffres", t),
+        None => unreachable!("{} : un décimal écrit se lit en chiffres", t),
     }
 }
 
@@ -726,7 +726,7 @@ pub fn nombre_ecrit(n: &serde_json::Number) -> String {
     }
     match a_virgule(&t) {
         Some(e) => e,
-        None => unreachable!("un nombre JSON s'ecrit en chiffres : {}", t),
+        None => unreachable!("un nombre JSON s'écrit en chiffres : {}", t),
     }
 }
 
@@ -754,7 +754,7 @@ impl serde_json::ser::Formatter for Indente<'_> {
         }
         match a_virgule(t) {
             Some(e) => w.write_all(e.as_bytes()),
-            None => unreachable!("un nombre JSON s'ecrit en chiffres : {}", t),
+            None => unreachable!("un nombre JSON s'écrit en chiffres : {}", t),
         }
     }
     fn begin_array<W: ?Sized + std::io::Write>(&mut self, w: &mut W) -> std::io::Result<()> {

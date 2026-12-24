@@ -449,7 +449,7 @@ pub(crate) fn minimum_d_une_ligne_neuve(
     for a in f.releve.annexes_de(f.annexe.as_ref()) {
         let Some(r) = a.rubrique(regle) else { continue };
         if let Ok(Some((m, _, _))) = minimum_de_la_rubrique(&lu, grille, r, compte.as_ref(), None, Some(&jour), None)? {
-            bas = Some(bas.map_or(m, |b| b.min(m)));
+            bas = [bas, Some(m)].into_iter().flatten().min();
         }
     }
     Ok(bas)

@@ -472,6 +472,7 @@ function dire(quoi, type) {
   const texte = unRefus ? refusDe(quoi).phrase : quoi;
   // Le refus d'un envoi d'une fictive ajoutée est déjà dans sa boîte (`montrerEnvoiRefuse`).
   if (ton === "erreur" && ENVOI_REFUSE_MONTRE !== null && texte === ENVOI_REFUSE_MONTRE) return;
+  if (unRefus && refusDe(quoi).en_boite) { montrerLeRefus(quoi); return; }
   const el = document.getElementById("message");
   if (unRefus) el.innerHTML = htmlDuRefus(quoi);
   else el.innerHTML = enPhrase(texte);
@@ -487,12 +488,27 @@ function direLesAvis(avis, type) {
   poserLeMessage(el, ton);
 }
 
-/** La ligne du message, de son ton, qui se cache d'elle-même. */
+/** La ligne du message, de son ton, qui se cache d'elle-même ; un refus attend qu'on l'ait lu : il reste jusqu'au clic
+ *  suivant, ailleurs que sur lui. */
 function poserLeMessage(el, ton) {
   el.className = "message" + (ton ? " " + ton : "");
+  delete el.dataset.suivi;
   clearTimeout(dire._t);
-  dire._t = setTimeout(() => el.classList.add("cachee"), 6000);
+  if (ton !== "erreur") dire._t = setTimeout(() => el.classList.add("cachee"), 6000);
 }
+document.addEventListener("pointerdown", (ev) => {
+  const el = document.getElementById("message");
+  if (el && el.classList.contains("erreur") && !el.contains(ev.target)) el.classList.add("cachee");
+}, true);
+
+/** LE REFUS QUE LA ROUTE VEUT EN BOÎTE (`en_boite`) : sa phrase, puis un lien par case ; elle reste jusqu'à ce qu'on la
+ *  ferme, et la boîte d'où l'acte partait revient. Suivre un de ses liens la ferme (`quitterLeRefus`) : elle dirait encore
+ *  ce qu'on vient de remplir. */
+function montrerLeRefus(e) {
+  const dessous = mettreDeCote();
+  ouvrirBoite(`<div data-refus><h3>${echapper(motDe("a_revoir"))}</h3><p>${htmlDuRefus(e)}</p></div>`, dessous);
+}
+function quitterLeRefus(lien) { if (lien.closest("#boite [data-refus]")) fermerBoite(); }
 
 /* UN SUIVI QUI TOURNE (le bilan d'un test, l'écoute d'un dépôt, la veille) redemande à chaque tour : un refus se dit
  * une fois, et un même refus déjà montré ne se remontre pas tant qu'il n'a pas changé. Chaque suivi a son nom ; un tour
@@ -502,9 +518,17 @@ function direLeRefusDuSuivi(suivi, e) {
   const message = refusDe(e).phrase;
   if (REFUS_DES_SUIVIS.get(suivi) === message) return;
   REFUS_DES_SUIVIS.set(suivi, message);
-  dire(e, "erreur");
+  // Personne n'a rien demandé : la ligne, sans boîte.
+  const el = document.getElementById("message");
+  el.innerHTML = htmlDuRefus(e);
+  poserLeMessage(el, "erreur");
+  el.dataset.suivi = suivi;
 }
-function suiviRepris(suivi) { REFUS_DES_SUIVIS.delete(suivi); }
+function suiviRepris(suivi) {
+  REFUS_DES_SUIVIS.delete(suivi);
+  const el = document.getElementById("message");
+  if (el.dataset.suivi === suivi) el.classList.add("cachee");
+}
 
 /* L'échappement, le bouton d'un acte en cours, la pastille d'un état et l'encart : `js/montrer.js`, que l'accueil prend
  * aussi. */

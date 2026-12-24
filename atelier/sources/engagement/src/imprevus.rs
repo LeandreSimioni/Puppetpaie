@@ -394,9 +394,9 @@ pub fn du_fichier(racine: &Path, mois: Mois) -> R<Vec<Imprevu>> {
 /// Ecrit le fichier d'un mois du magasin.
 pub fn ecrire(racine: &Path, mois: Mois, imprevus: Vec<Imprevu>) -> R<()> {
     let quoi = format!(
-        "Les imprevus ranges en {} : arrets de travail (au mois du dernier jour travaille) et suspensions (au mois \
+        "Les imprévus ranges en {} : arrêts de travail (au mois du dernier jour travaillé) et suspensions (au mois \
 de leur premier jour). Chacun se saisit une fois ; le moteur en tire la ligne de paie d'un permanent, le bloc 60 ou 65 \
-de chaque DSN mensuelle dont le mois le croise, et, pour un arret, son signalement (nature 04, 05).",
+de chaque DSN mensuelle dont le mois le croise, et, pour un arrêt, son signalement (nature 04, 05).",
         mois
     );
     disque::ecriture::ecrire_json(&chemin(racine, mois), &FichierDesImprevus { quoi, mois, imprevus }, 2)
@@ -573,7 +573,7 @@ pub fn verifier_motif_de_suspension(code: MotifDeSuspension, qui: &str) -> R<Pro
     let m = proprietes_du_motif(code, qui)?;
     if let Some(pourquoi) = &m.ne_se_declare_pas {
         return Err(socle::refus!(
-            "Motif de suspension {} ({}) : {} Les conges payes pris se saisissent dans le mois (« conges pris »).",
+            "Motif de suspension {} ({}) : {} Les congés payés pris se saisissent dans le mois (« congés pris »).",
             code, m.libelle, pourquoi
         ));
     }
@@ -727,7 +727,7 @@ pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, de
         if motif.anciennete == Some(droit::permanents::AncienneteDeSuspension::Moitie) {
             retranches = retranches.plus(jours.moitie());
             dit.push(info(format!(
-                "{} : {} ({}) du {} au {} -- {} comptes pour moitie dans l'anciennete (C. trav. L1225-54).",
+                "{} : {} ({}) du {} au {} -- {} comptés pour moitié dans l'ancienneté (C. trav. L1225-54).",
                 cle,
                 libelle,
                 code,
@@ -738,9 +738,9 @@ pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, de
         } else {
             retranches = retranches.plus(jours);
             dit.push(avertir(format!(
-                "{} : {} ({}) du {} au {} -- {} NON comptes dans l'anciennete : aucun texte depose ne dit comment \
-cette suspension compte (le conge parental seul compte pour moitie, L1225-54). Si la convention ou un accord de la compagnie \
-la compte, a reprendre a la main.",
+                "{} : {} ({}) du {} au {} -- {} NON comptés dans l'ancienneté : aucun texte déposé ne dit comment \
+cette suspension compte (le congé parental seul compte pour moitié, L1225-54). Si la convention ou un accord de la compagnie \
+la compte, à reprendre à la main.",
                 cle,
                 libelle,
                 code,
@@ -1049,8 +1049,8 @@ pub fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &cr
             // (`arrets-base.json`, `rubrique`).
             let Some(rubrique) = motif.as_ref().and_then(|m| m.rubrique.clone()) else {
                 return Err(socle::echec::cle(format!(
-                    "{} : l'arret du {} au {} a pour motif {} ({}), que le logiciel ne paie pas : aucune ligne de bulletin ne \
-nomme cette absence. Rien n'est calcule.",
+                    "{} : l'arrêt du {} au {} a pour motif {} ({}), que le logiciel ne paie pas : aucune ligne de bulletin ne \
+nomme cette absence. Rien n'est calculé.",
                     qui,
                     premier.jj_mm_aaaa(),
                     dernier.jj_mm_aaaa(),
@@ -1302,7 +1302,7 @@ fn avertir_un_jour_paye(imp: &Imprevu, c: &CachetPaye, absence: &Periode) -> R<A
         ),
     };
     Ok(avertir(format!(
-        "{} {} : {} le {} paye(s) pendant {}. Retirer ce jour de la ligne, ou corriger les dates de l'imprevu.",
+        "{} {} : {} le {} paye(s) pendant {}. Retirer ce jour de la ligne, ou corriger les dates de l'imprévu.",
         imp.salarie(),
         c.numero.iter().map(|n| format!("(contrat {})", n)).collect::<String>(),
         c.libelle,

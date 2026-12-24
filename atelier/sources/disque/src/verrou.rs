@@ -57,7 +57,7 @@ impl Verrouille {
     /// La phrase de `CompteursVerrouilles`.
     pub fn message(&self) -> String {
         format!(
-            "Une autre production tient les compteurs depuis {} s ({}).\nAttendre qu'elle finisse. Si elle a ete interrompue, effacer :\n  {}",
+            "Une autre production tient les compteurs depuis {} s ({}).\nAttendre qu'elle finisse. Si elle a été interrompue, effacer :\n  {}",
             self.age,
             self.detenteur,
             self.chemin.display()

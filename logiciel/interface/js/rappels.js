@@ -47,6 +47,7 @@ async function allerAuManque(champ, onglet, nom, cle, partie, lien) {
   const surPlace = !configurationCachee && fiche === FICHE_ACTIVE && (!nom || (cle || null) === CLE_ACTIVE);
   // La page qu'on quitte se demande avant de partir ; la boîte, elle, se garde telle qu'on l'a laissée.
   if (!surPlace && !(await quitterLEcran(document.querySelector("main")))) return;
+  quitterLeRefus(lien);
   prendreLeRetour(lien, surPlace);
   // Le message suivi par son lien a fait son travail.
   if (lien.closest("#message")) lien.closest("#message").classList.add("cachee");

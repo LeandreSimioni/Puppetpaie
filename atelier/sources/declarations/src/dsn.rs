@@ -199,7 +199,7 @@ fn ligne_ecrite(l: &str) -> (Option<RubriqueDeLaNorme>, String) {
 #[track_caller]
 fn absente(rubrique: RubriqueDeLaNorme) -> socle::echec::Echec {
     refus!(
-        "{} : valeur absente. Une rubrique DSN sans valeur ne s'ecrit pas -- et surtout pas avec le mot None.",
+        "{} : valeur absente. Une rubrique DSN sans valeur ne s'écrit pas -- et surtout pas avec le mot None.",
         rubrique
     )
 }
@@ -602,8 +602,8 @@ pub fn bloc_60(f: &mut Fichier, a: &Arret, nature: NatureDeLaDeclaration, banque
         f.add(droit::rubrique!("S21.G00.60.004"), subrogation);
         if crate::signalement::avec_subrogation(a)? {
             let Some((iban, bic)) = banque.and_then(|b| b.iban.remplie().zip(b.bic.remplie())) else {
-                return Err(refus("Subrogation demandee : l'IBAN et le BIC de la compagnie (S21.G00.60.007 et .008) sont \
-obligatoires -- CCH-11. Ils se lisent dans la fiche Employeur, ils ne se saisissent pas dans l'arret."));
+                return Err(refus("Subrogation demandée : l'IBAN et le BIC de la compagnie (S21.G00.60.007 et .008) sont \
+obligatoires -- CCH-11. Ils se lisent dans la fiche Employeur, ils ne se saisissent pas dans l'arrêt."));
             };
             let sub = v.periode_de_subrogation.ok_or_else(|| socle::fichiers::absent("periode_de_subrogation"))?;
             f.add(droit::rubrique!("S21.G00.60.005"), sub.debut().jjmmaaaa());
@@ -771,8 +771,7 @@ fn identifiant_d_affiliation(rang: RangDuContrat, place: PlaceDAffiliation, plac
         return Err(socle::echec::erreur(
             socle::echec::Classe::DefautDuLogiciel,
             format!(
-                "L'affiliation a la place {} d'un contrat qui se reserve {} identifiants (S21.G00.70.012) prendrait celui du \
-contrat suivant : le signaler au developpeur.",
+                socle::du_logiciel!("L'affiliation à la place {} d'un contrat qui se réserve {} identifiants (S21.G00.70.012) prendrait celui du contrat suivant."),
                 place.0 + 1,
                 places
             ),
@@ -797,7 +796,7 @@ impl PlaceIllisible {
         match self {
             PlaceIllisible::AvantLaPremiere => socle::echec::erreur(
                 socle::echec::Classe::DefautDuLogiciel,
-                format!("{} : l'affectation {}{} est avant la premiere place (202) : le signaler au developpeur.", qui, a, de),
+                format!(socle::du_logiciel!("{} : l'affectation {}{} est avant la première place (202)."), qui, a, de),
             ),
             PlaceIllisible::PasUnNombre => refus!("{} : l'affectation {}{} ne se lit pas.", qui, socle::fichiers::repr(a.as_str().trim()), de),
         }
@@ -866,7 +865,7 @@ pub fn cle_abattue(p: &Paie, bloc78: BaseAssujettie, a: Assiette) -> R<Assiette>
         return Ok(abattue);
     }
     Err(socle::echec::cle(format!(
-        "{} : la deduction forfaitaire specifique abat la base {}, mais le calcul n'a pas sa forme abattue \
+        "{} : la déduction forfaitaire spécifique abat la base {}, mais le calcul n'a pas sa forme abattue \
 (aucun texte déposé ne la dit). Rien n'est écrit.",
         qui_contrat(p),
         bloc78
@@ -938,9 +937,9 @@ fn reduction_dsn(pile: &Pile) -> Option<&droit::forme_bareme::CodesDeLaReduction
 }
 
 /// Ce que les lignes 81 que le moteur compose a l'Urssaf ou a France Travail declarent, tel qu'un refus les nomme.
-const PART_URSSAF: &str = "la part Urssaf de la reduction generale";
-const PART_CHOMAGE: &str = "la part chomage de la reduction generale";
-const HEURES_EN_PLUS: &str = "la reduction et la deduction des heures en plus (114, 021), a l'Urssaf";
+const PART_URSSAF: &str = "la part Urssaf de la réduction générale";
+const PART_CHOMAGE: &str = "la part chômage de la réduction générale";
+const HEURES_EN_PLUS: &str = "la réduction et la déduction des heures en plus (114, 021), à l'Urssaf";
 
 /// L'ORGANISME DE LA PREMIERE COTISATION `code` DE LA PILE, chez qui `pour` (une ligne 81 que le moteur compose) se
 /// declare. S21.G00.81.002, « Urssaf : SIRET de l'Urssaf », « France Travail : SIRET de France Travail (uniquement pour
@@ -952,7 +951,7 @@ fn org_de(pile: &Pile, code: CodeCotisation81, pour: &str) -> R<IdentifiantDOrga
             socle::du_logiciel!("Le barème de l'année ne nomme pas l'organisme d'une cotisation que la DSN déclare."),
             "cotisations_dsn.org",
             format!(
-                "bareme {} : aucune cotisation {} (cotisations_dsn) ne nomme son organisme (S21.G00.81.002), chez qui se declare {}. Rien n'est ecrit.",
+                "barème {} : aucune cotisation {} (cotisations_dsn) ne nomme son organisme (S21.G00.81.002), chez qui se déclare {}. Rien n'est écrit.",
                 pile.annee, code, pour
             ),
         )
@@ -1147,7 +1146,7 @@ assiette déplafonnée (03, 22 ou 23), sous laquelle sa part patronale se décla
                 qui_contrat(p)
             )
         })?;
-        let org = org_de(&bar, CodeCotisation81::AssuranceMaladie, "la part patronale Agirc-Arrco (142, 146), a l'Urssaf")?;
+        let org = org_de(&bar, CodeCotisation81::AssuranceMaladie, "la part patronale Agirc-Arrco (142, 146), à l'Urssaf")?;
         out.push(Cotisation { cet: true, ..part_patronale(&sous, org, AGIRC_ARRCO_PATRONALE_T2, cet.0, t, cet.1) });
     }
     // UN 131 NE PART JAMAIS SANS SON 142. SIG-18 (cahier technique 2026.1, `norme-dsn/texte/bloc-S21.G00.81.txt`
@@ -1172,7 +1171,7 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
         })?;
         let r = bar.rubrique(&droit::forme_bareme::RETRAITE_T1).ok_or_else(|| socle::fichiers::absent(droit::forme_bareme::RETRAITE_T1.as_str()))?;
         let taux = r.taux_pat.ok_or_else(|| socle::fichiers::absent("taux_pat"))?.0;
-        let org = org_de(&bar, CodeCotisation81::AssuranceMaladie, "la part patronale Agirc-Arrco (142, 146), a l'Urssaf")?;
+        let org = org_de(&bar, CodeCotisation81::AssuranceMaladie, "la part patronale Agirc-Arrco (142, 146), à l'Urssaf")?;
         out.push(part_patronale(&t1, org, AGIRC_ARRCO_PATRONALE_T1, t1.base78, taux, Montant::ZERO));
     }
     let nat = p.engagement.nat()?;
@@ -1335,8 +1334,8 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
         if c.bloc78 == BaseAssujettie::PrevoyanceSanteRetraite && exclue {
             if let Some(m) = c.montant.filter(|m| !m.est_nul()) {
                 return Err(refus!(
-                    "{} : une cotisation {} de {} sous une affiliation prevoyance que le salarie n'a pas ce mois-la \
-(S21.G00.70). La paie et l'affiliation se contredisent ; rien n'est declare.",
+                    "{} : une cotisation {} de {} sous une affiliation prévoyance que le salarié n'a pas ce mois-là \
+(S21.G00.70). La paie et l'affiliation se contredisent ; rien n'est déclaré.",
                     qui_contrat(p),
                     code_declare(&c)?,
                     // La phrase dit le montant comme la DSN l'ecrit : sa porte.
@@ -1468,11 +1467,11 @@ fn parts_patronales_agirc_arrco(
 ) -> R<Vec<Cotisation>> {
     let rubrique = |id: &IdDeCotisation| pile.rubrique(id);
     let dites = |l: &[IdDeCotisation]| l.iter().map(IdDeCotisation::as_str).collect::<Vec<_>>().join(", ");
-    let org = org_de(pile, CodeCotisation81::AssuranceMaladie, "la part patronale Agirc-Arrco (142, 146), a l'Urssaf")?;
+    let org = org_de(pile, CodeCotisation81::AssuranceMaladie, "la part patronale Agirc-Arrco (142, 146), à l'Urssaf")?;
     let mut out = Vec::new();
     let mut ajouter_a_la_cet = |base: Montant, montant: Montant, t: Taux| -> R<()> {
         if cet.2.is_some_and(|x| x != t) {
-            return Err(refus!("La CET des lignes {} n'a pas un seul taux patronal : sa part patronale (146 en 2026, 148 en 2027) ne s'ecrit pas.", dites(ids)));
+            return Err(refus!("La CET des lignes {} n'a pas un seul taux patronal : sa part patronale (146 en 2026, 148 en 2027) ne s'écrit pas.", dites(ids)));
         }
         cet.2 = Some(t);
         cet.0 += base;
@@ -1487,7 +1486,7 @@ fn parts_patronales_agirc_arrco(
         let base = l.base.montant().ok_or_else(|| refus!("La ligne « {} » du bulletin a une base en heures : sa part Agirc-Arrco ne se déclare pas. Rien n'est écrit.", id))?;
         let taux = match &fondue {
             Some(_) => r.taux_pat.ok_or_else(|| socle::fichiers::absent("taux_pat"))?.0,
-            None => l.taux_pat.ok_or_else(|| refus!("La ligne « {} » du bulletin n'a pas de taux patronal : sa part Agirc-Arrco ne se declare pas.", id))?,
+            None => l.taux_pat.ok_or_else(|| refus!("La ligne « {} » du bulletin n'a pas de taux patronal : sa part Agirc-Arrco ne se déclare pas.", id))?,
         };
         // La CET fondue dans les tranches d'un cadre intermittent (`sans_la_cet`) ; la ligne « cet » d'un permanent ou d'un
         // intermittent non-cadre, toute de la CET.
@@ -1516,9 +1515,9 @@ fn lignes_du_131(c: &CotisationDsn) -> R<Vec<IdDeCotisation>> {
         _ => "d'aucune ligne du bulletin".to_string(),
     };
     Err(refus!(
-        "Le bareme declare un 131 (Agirc-Arrco) fait {} : sa part patronale (142, 146), que l'Urssaf attend sous le \
-meme versement (cahier technique 2026.1, SIG-18 p. 303), ne se lit que sur les lignes de retraite du bulletin \
-({}). Rien n'est ecrit.",
+        "Le barème déclare un 131 (Agirc-Arrco) fait {} : sa part patronale (142, 146), que l'Urssaf attend sous le \
+même versement (cahier technique 2026.1, SIG-18 p. 303), ne se lit que sur les lignes de retraite du bulletin \
+({}). Rien n'est écrit.",
         fait,
         dites(&LIGNES_AGIRC_ARRCO)
     ))
@@ -1641,7 +1640,7 @@ fn affiliations_du_permanent(p: &Paie, ent: &ChampsEntreprise) -> R<Option<Affil
     let suspendue = p.salarie.sante_suspendue.as_deref().filter(|s| !s.is_empty());
     if let Some(motif) = suspendue.filter(|_| p.lignes.iter().any(|l| l.est(&droit::forme_bareme::MUTUELLE))) {
         return Err(refus!(
-            "{} : sa sante est suspendue ce mois-ci ({}) et le bulletin cotise a la mutuelle. Rien n'est declare.",
+            "{} : sa santé est suspendue ce mois-ci ({}) et le bulletin cotise à la mutuelle. Rien n'est déclaré.",
             qui_contrat(p),
             motif
         ));
@@ -1649,10 +1648,10 @@ fn affiliations_du_permanent(p: &Paie, ent: &ChampsEntreprise) -> R<Option<Affil
     if let Some(motif) = dispense.filter(|_| p.lignes.iter().any(|l| l.est(&droit::forme_bareme::MUTUELLE))) {
         return Err(socle::echec::cle(
             format!(
-                "{} : la fiche porte une dispense de complementaire sante (« {} ») et le bulletin cotise a \
-la mutuelle{} : il a ete calcule sans elle. La DSN ne choisit pas entre l'affiliation et la dispense : \
-recalculer le bulletin si le salarie est dispense, retirer la dispense de la fiche s'il est affilie. Rien n'est \
-declare.",
+                "{} : la fiche porte une dispense de complémentaire santé (« {} ») et le bulletin cotise à \
+la mutuelle{} : il a été calculé sans elle. La DSN ne choisit pas entre l'affiliation et la dispense : \
+recalculer le bulletin si le salarié est dispensé, retirer la dispense de la fiche s'il est affilié. Rien n'est \
+déclaré.",
                 qui_contrat(p),
                 motif,
                 ent.idcc.dite().into_iter().map(|i| format!(" (convention {})", i)).collect::<String>()
@@ -1707,12 +1706,12 @@ pub fn rattachements(p: &Paie, orgs: &Organismes, ent: &ChampsEntreprise, refs: 
                     bareme::AffiliationPrevoyance::AuPlusTardLe(j) => {
                         if *j > e.contrat().debut() {
                             return Err(socle::echec::cle(format!(
-                                concat!("{} : la prevoyance de sa convention s'ouvre apres une anciennete DANS LA BRANCHE, et sa \
-fiche ne date que son anciennete dans l'entreprise (« Dans la compagnie depuis ») : assez pour la cotisation, pas pour dire si \
-l'affiliation a commence avec le contrat (le {}) ou plus tard, au plus tard le {}. La DSN date le debut de \
+                                concat!("{} : la prévoyance de sa convention s'ouvre après une ancienneté DANS LA BRANCHE, et sa \
+fiche ne date que son ancienneté dans l'entreprise (« Dans la compagnie depuis ») : assez pour la cotisation, pas pour dire si \
+l'affiliation a commencé avec le contrat (le {}) ou plus tard, au plus tard le {}. La DSN date le début de \
 l'affiliation quand ce n'est pas celui du contrat (S21.G00.70.014, cahier technique p. 287) ; elle ne le devine pas.\n  \
-A dire sur sa fiche : ", droit::page!(Salaries), ", bloc « Salarié au mois », « Dans la branche depuis » : la date de son entree dans la branche (s'il n'y \
-travaillait pas avant, sa date d'embauche chez nous). Rien n'est declare."),
+À dire sur sa fiche : ", droit::page!(Salaries), ", bloc « Salarié au mois », « Dans la branche depuis » : la date de son entrée dans la branche (s'il n'y \
+travaillait pas avant, sa date d'embauche chez nous). Rien n'est déclaré."),
                                 qui_contrat(p),
                                 e.contrat().debut().jj_mm_aaaa(),
                                 j.jj_mm_aaaa()
@@ -1762,17 +1761,17 @@ fn option_retenue(p: &Paie, ent: &ChampsEntreprise, adhesion: &droit::organismes
         return Ok((None, None));
     };
     let lieu = format!(
-        "{} : affilie a {} (S21.G00.70.013 = {}), dont Audiens demande l'option retenue par le salarie (S21.G00.70.004 ; \
-fiche de parametrage Audiens, groupes << PERMANENT SVP SANTE >>, `organismes-base.json`)",
+        "{} : affilié à {} (S21.G00.70.013 = {}), dont Audiens demande l'option retenue par le salarié (S21.G00.70.004 ; \
+fiche de paramétrage Audiens, groupes << PERMANENT SVP SANTE >>, `organismes-base.json`)",
         qui_contrat(p),
         libelle,
         reference
     );
     if bareme::alsace_moselle(ent, &p.salarie) && !options.regime_local {
         return Err(refus!(
-            "{} : ses options sont du regime general (GE), et ce salarie releve du regime local d'Alsace-Moselle -- le code \
-de son option n'est dans aucune fiche de parametrage du depot. Il se lit sur la fiche de parametrage Audiens de la \
-compagnie ; rien n'est declare.",
+            "{} : ses options sont du régime général (GE), et ce salarié relève du régime local d'Alsace-Moselle -- le code \
+de son option n'est dans aucune fiche de paramétrage du dépôt. Il se lit sur la fiche de paramétrage Audiens de la \
+compagnie ; rien n'est déclaré.",
             lieu
         ));
     }
@@ -1783,7 +1782,7 @@ compagnie ; rien n'est declare.",
     let (Some(choix), Some(codes)) = (choix, niveau.and_then(|niveau| options.niveaux.get(niveau))) else {
         return Err(socle::echec::a_la_cle(
             &format!(
-                "{} : elle se lit sur la fiche du salarie (son niveau, son conjoint, ses enfants), d'apres son bulletin d'adhesion -- la meme fiche que sa cotisation. Rien n'est declare.",
+                "{} : elle se lit sur la fiche du salarié (son niveau, son conjoint, ses enfants), d'après son bulletin d'adhésion -- la même fiche que sa cotisation. Rien n'est déclaré.",
                 lieu
             ),
             "sante_svp",
@@ -1818,23 +1817,23 @@ pub fn places_par_contrat(bar: &BaremeDuMois) -> R<usize> {
 /// INTERBRANCHE est a 202, et en 2026 Thalie Sante (TSINTERMITTENTS) a 202 et INTERBRANCHE a 203. Une reference que le
 /// bareme ne place pas, une cotisation nommee sans affectation, deux affectations : un defaut du logiciel.
 fn place_parmi<'a>(lignes: impl Iterator<Item = &'a CotisationDsn>, orgs: &Organismes, reference: &ReferenceDAdhesion, annee: Annee) -> R<PlaceDAffiliation> {
-    let qui = format!("Adhesion {} (S21.G00.70.013)", reference);
-    let defaut = |phrase: String| socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("{} : le signaler au developpeur.", phrase));
+    let qui = format!("Adhésion {} (S21.G00.70.013)", reference);
+    let defaut = |phrase: String| socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("{}."), phrase));
     let mut lue: Option<PlaceDAffiliation> = None;
     for c in lignes {
         let Some(adhesion) = c.adhesion.as_ref().filter(|a| orgs.est_de(reference, a)) else { continue };
         let Some(a) = &c.affectation else {
-            return Err(defaut(format!("{} : le bareme {} nomme son adhesion ({}) sur une cotisation {} sans affectation", qui, annee, adhesion, c.bloc78)));
+            return Err(defaut(format!("{} : le barème {} nomme son adhésion ({}) sur une cotisation {} sans affectation", qui, annee, adhesion, c.bloc78)));
         };
-        let place = place_de(a).map_err(|e| e.faute(a, &qui, &format!(" d'une base {} du bareme {}", c.bloc78, annee)))?;
+        let place = place_de(a).map_err(|e| e.faute(a, &qui, &format!(" d'une base {} du barème {}", c.bloc78, annee)))?;
         match lue {
-            Some(deja) if deja != place => return Err(defaut(format!("{} : le bareme {} lui donne deux affectations", qui, annee))),
+            Some(deja) if deja != place => return Err(defaut(format!("{} : le barème {} lui donne deux affectations", qui, annee))),
             _ => lue = Some(place),
         }
     }
     lue.ok_or_else(|| {
         defaut(format!(
-            "{} : le bareme {} ne lui donne aucune affectation (aucune de ses cotisations ne la nomme), et la DSN n'invente pas \
+            "{} : le barème {} ne lui donne aucune affectation (aucune de ses cotisations ne la nomme), et la DSN n'invente pas \
 l'identifiant de son affiliation (S21.G00.70.012)",
             qui, annee
         ))
@@ -1916,8 +1915,8 @@ fn placer(bar: &Pile, orgs: &Organismes, mois: Mois, a_placer: Vec<AContribuer>,
             let occupees = places_des_adhesions_du_mois(bar, orgs, sec, mois)? + *deja.entry(n).or_insert(0);
             if occupees >= places {
                 return Err(refus!(
-                    "Contrat '{}' : {} adhesions deja, plus de place pour {} ({} identifiants d'affiliation par \
-contrat). Rien n'est ecrit.",
+                    "Contrat '{}' : {} adhésions déjà, plus de place pour {} ({} identifiants d'affiliation par \
+contrat). Rien n'est écrit.",
                     n.population(),
                     occupees,
                     c.nom,
@@ -1950,8 +1949,8 @@ fn casc_svp(ctx: &Contexte, ent: &ChampsEntreprise, orgs: &Organismes, mois: Moi
         Some(a) => a,
         None => {
             return Err(refus!(
-                "Convention 3090 : la CASC-SVP se declare en DSN depuis janvier 2025, et les organismes lus n'ont pas \
-l'adhesion {} que le logiciel compose pour toute compagnie de la 3090. Rien n'est ecrit.",
+                "Convention 3090 : la CASC-SVP se déclare en DSN depuis janvier 2025, et les organismes lus n'ont pas \
+l'adhésion {} que le logiciel compose pour toute compagnie de la 3090. Rien n'est écrit.",
                 contrat
             ))
         }
@@ -1983,8 +1982,8 @@ fn contributions_dsn(ctx: &Contexte, orgs: &Organismes, mois: Mois, bar: &Bareme
             Some(a) => a,
             None => {
                 return Err(refus!(
-                    "Convention {} : le {} se declare en DSN depuis {}, sous une adhesion Audiens, et les organismes \
-du mois n'ont pas l'adhesion de cette contribution, que le logiciel compose depuis le bareme. Rien n'est ecrit.",
+                    "Convention {} : le {} se déclare en DSN depuis {}, sous une adhésion Audiens, et les organismes \
+du mois n'ont pas l'adhésion de cette contribution, que le logiciel compose depuis le barème. Rien n'est écrit.",
                     ent.idcc.exigee(&ent, droit::fiche::CaseEntreprise::Idcc)?,
                     nom,
                     spec.en_dsn_depuis
@@ -2067,7 +2066,7 @@ fn motif_rupture(p: &Paie, nat: &Nature) -> R<MotifDeRupture> {
         .collect();
     Err(socle::echec::cle(format!(
         "Contrat {} ({}) : il se termine le {}, et le motif de la rupture (S21.G00.62.002) n'est pas dit. Un {} ne \
-finit pas tout seul, et le motif commande les droits du salarie a l'assurance chomage : il se saisit. Motifs : {}.",
+finit pas tout seul, et le motif commande les droits du salarié à l'assurance chômage : il se saisit. Motifs : {}.",
         e.numero_declare()?,
         nat.libelle,
         e.contrat().fin().iter().map(|f| f.jjmmaaaa()).collect::<String>(),
@@ -2100,7 +2099,7 @@ fn qui_contrat(p: &Paie) -> String {
     let nom = qui_fiche(&p.salarie, &cle_salarie(p));
     match &p.engagement.numero {
         Some(n) => format!("{}, contrat {}", nom, n),
-        None => format!("{}, contrat sans numero", nom),
+        None => format!("{}, contrat sans numéro", nom),
     }
 }
 
@@ -2113,19 +2112,19 @@ fn qui_contrat(p: &Paie) -> String {
 pub fn anciennete_du_mois(s: &droit::fiche::ChampsSalarie, cle: &IdSalarie, fin_m: &Jour) -> R<Duree<EnJours>> {
     let Some(depuis) = s.date_anciennete.dite().copied() else {
         return Err(socle::echec::cle(format!(
-            "{} : la fiche ne porte pas sa date d'anciennete (« Dans la compagnie depuis »), d'ou se \
-compte l'anciennete declaree en S21.G00.86.003. C'est le jour de son embauche, que la validation de son premier \
+            "{} : la fiche ne porte pas sa date d'ancienneté (« Dans la compagnie depuis »), d'où se \
+compte l'ancienneté déclarée en S21.G00.86.003. C'est le jour de son embauche, que la validation de son premier \
 engagement pose et l'import au premier contrat lu ; cette fiche ne la dit pas, et elle ne se devine pas. La saisir sur \
-la fiche : le jour ou la personne est entree dans la compagnie.",
+la fiche : le jour où la personne est entrée dans la compagnie.",
             qui_fiche(s, cle)
         ), "date_anciennete"));
     };
     let jours = Anciennete::en_jours(&depuis, fin_m);
     if jours.nulle() {
         return Err(socle::echec::cle(format!(
-            "{} : la fiche date son anciennete du {}, apres la fin du mois declare ({}). \
-L'anciennete declaree en S21.G00.86.003 serait de {}, et la norme DSN interdit zero (CCH-12, cahier technique \
-p. 322). Corriger la date sur la fiche : le jour ou la personne est entree dans la compagnie.",
+            "{} : la fiche date son ancienneté du {}, après la fin du mois déclaré ({}). \
+L'ancienneté déclarée en S21.G00.86.003 serait de {}, et la norme DSN interdit zéro (CCH-12, cahier technique \
+p. 322). Corriger la date sur la fiche : le jour où la personne est entrée dans la compagnie.",
             qui_fiche(s, cle),
             depuis.jj_mm_aaaa(),
             fin_m.jj_mm_aaaa(),
@@ -2160,8 +2159,8 @@ pub fn statuts_du_contrat(p: &Paie, idcc: Option<&droit::fiche::Idcc>) -> R<(dro
     let m = s.metier_de_la_paie()?.filter(|m| m.au_catalogue().is_some());
     // Ce qui manque quand le catalogue ne dit rien du metier.
     let metier_dit = || match code {
-        Some(c) => format!("son metier ({}) n'est pas au catalogue des metiers, qui les dirait", c),
-        None => "la fiche n'a pas de metier (code emploi)".to_string(),
+        Some(c) => format!("son métier ({}) n'est pas au catalogue des métiers, qui les dirait", c),
+        None => "la fiche n'a pas de métier (code emploi)".to_string(),
     };
     // Un stagiaire n'a pas de retraite complementaire (40.003 = 99, ecrit par sa nature) : un metier cadre au catalogue ne lui
     // demande pas « Cadre ou non cadre », il le classe en 40.002.
@@ -2171,8 +2170,8 @@ pub fn statuts_du_contrat(p: &Paie, idcc: Option<&droit::fiche::Idcc>) -> R<(dro
         (None, Some(_)) if stage => Rc::Cadre,
         (None, Some(m)) => {
             return Err(refus!(
-                "{} : le metier {} ({}) est cadre au catalogue, et la fiche ne dit pas cadre ou non cadre \
-(S21.G00.40.003, « Cadre ou non cadre »). La paie s'est calculee non cadre ; ni l'un ni l'autre ne se devine. Saisir \
+                "{} : le métier {} ({}) est cadre au catalogue, et la fiche ne dit pas cadre ou non cadre \
+(S21.G00.40.003, « Cadre ou non cadre »). La paie s'est calculée non cadre ; ni l'un ni l'autre ne se devine. Saisir \
 « Cadre ou non cadre » sur la fiche : 01 (cadre, et refaire la paie) ou 04 (non cadre).",
                 qui_contrat(p),
                 m.code,
@@ -2182,14 +2181,14 @@ pub fn statuts_du_contrat(p: &Paie, idcc: Option<&droit::fiche::Idcc>) -> R<(dro
         (None, None) => {
             let aussi = if s.statut_conventionnel.dite().is_none() {
                 ", ni le classement conventionnel (S21.G00.40.002, « Classement conventionnel (DSN) » : 04 cadre, 05 profession \
-intermediaire, 06 employe, 07 ouvrier)"
+intermédiaire, 06 employé, 07 ouvrier)"
             } else {
                 ""
             };
             return Err(refus!(
-                "{} : la fiche ne dit pas le statut categoriel de retraite complementaire (S21.G00.40.003, \
-« Cadre ou non cadre » : 01 cadre, 04 non cadre){}, et {}. Ils ne se devinent pas : choisir le metier dans la liste des \
-metiers, ou saisir « Cadre ou non cadre » et « Classement conventionnel (DSN) » sur la fiche.",
+                "{} : la fiche ne dit pas le statut catégoriel de retraite complémentaire (S21.G00.40.003, \
+« Cadre ou non cadre » : 01 cadre, 04 non cadre){}, et {}. Ils ne se devinent pas : choisir le métier dans la liste des \
+métiers, ou saisir « Cadre ou non cadre » et « Classement conventionnel (DSN) » sur la fiche.",
                 qui_contrat(p),
                 aussi,
                 metier_dit()
@@ -2206,12 +2205,12 @@ metiers, ou saisir « Cadre ou non cadre » et « Classement conventionnel (DSN)
     };
     let Some(sc) = sc else {
         let raison = match &m {
-            Some(m) => format!("le metier {} ne le dit pas pour le statut {}", m.code, rc),
+            Some(m) => format!("le métier {} ne le dit pas pour le statut {}", m.code, rc),
             None => metier_dit(),
         };
         return Err(refus!(
             "{} : la fiche ne dit pas le classement conventionnel (S21.G00.40.002, « Classement conventionnel (DSN) » : 04 cadre, 05 \
-profession intermediaire, 06 employe, 07 ouvrier), et {}. Il ne se devine pas : le saisir sur la fiche.",
+profession intermédiaire, 06 employé, 07 ouvrier), et {}. Il ne se devine pas : le saisir sur la fiche.",
             qui_contrat(p),
             raison
         ));
@@ -2220,7 +2219,7 @@ profession intermediaire, 06 employe, 07 ouvrier), et {}. Il ne se devine pas : 
     if rc == Rc::Cadre && !stage && !matches!(sc, Sc::Cadre03 | Sc::Cadre04) {
         return Err(refus!(
             "{} : cadre (S21.G00.40.003 = 01) et classe {} en S21.G00.40.002. La norme DSN n'admet pour un cadre que 03 \
-(cadre dirigeant), 04 (autres cadres) ou 08 (CCH-11, cahier technique p. 182) : la declaration serait rejetee. Corriger \
+(cadre dirigeant), 04 (autres cadres) ou 08 (CCH-11, cahier technique p. 182) : la déclaration serait rejetée. Corriger \
 « Classement conventionnel (DSN) » (04) ou « Cadre ou non cadre » sur la fiche.",
             qui_contrat(p),
             sc
@@ -2286,7 +2285,7 @@ impl<'a> CompagnieDuContrat<'a> {
             BaremeDeLaDeclaration::DuMois(b) => Ok(b),
             BaremeDeLaDeclaration::Amorcage => Err(socle::echec::erreur(
                 socle::echec::Classe::DefautDuLogiciel,
-                format!("La declaration admet {} et son contrat s'ecrit sans le bareme du mois : le signaler au developpeur.", rubrique),
+                format!(socle::du_logiciel!("La déclaration admet {} et son contrat s'écrit sans le barème du mois."), rubrique),
             )),
         }
     }
@@ -2337,8 +2336,8 @@ fn blocs_du_contrat(
         (Some(_), Some(c), Some(v)) => Some((c.to_string(), Some(v))),
         (Some(bar), _, _) => {
             return Err(socle::echec::cle(format!(
-                "Bareme {} : le taux AT/MP manque (sa valeur et son code risque). C'est le taux AT/MP notifie a l'etablissement, \
-declare en S21.G00.40.043 ; il ne se devine pas.",
+                "Barème {} : le taux AT/MP manque (sa valeur et son code risque). C'est le taux AT/MP notifié à l'établissement, \
+déclaré en S21.G00.40.043 ; il ne se devine pas.",
                 bar.annee
             ), "taux_atmp"))
         }
@@ -2425,8 +2424,8 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
             droit::natures::QuotiteDuContrat::Heures(_) => " CCH-13",
         };
         Err(refus!(
-            "Contrat {} {} : {} de {}, et la norme DSN la plafonne a {} en unite << {} >> \
-({}, bloc 40{}). A trancher avant de le declarer.",
+            "Contrat {} {} : {} de {}, et la norme DSN la plafonne à {} en unité << {} >> \
+({}, bloc 40{}). À trancher avant de le déclarer.",
             e.numero_declare()?,
             match e.contrat().fin() {
                 Some(j) => format!("du {} au {}", e.contrat().debut().jjmmaaaa(), j.jjmmaaaa()),
@@ -2444,11 +2443,11 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     match e.reference_plafonnee()? {
         Some(reference) => {
             let r = reference.au_centieme_au_pair();
-            depasse(droit::rubrique!("S21.G00.40.012"), "quotite de reference", r)?;
+            depasse(droit::rubrique!("S21.G00.40.012"), "quotité de référence", r)?;
             quotite_de_reference_sans_heures_supplementaires(f, p, &nat, reference.quotite())?;
             f.add(droit::rubrique!("S21.G00.40.012"), quotite_ecrite(r.quotite()))
         }
-        None => return Err(refus("S21.G00.40.012 : la quotite de reference manque.")),
+        None => return Err(refus("S21.G00.40.012 : la quotité de référence manque.")),
     }
     f.add(droit::rubrique!("S21.G00.40.013"), quotite_ecrite(quotite.quotite()));
     // La modalite que la nature fixe, sinon celle de l'engagement (`Engagement::modalite_temps_travail`).
@@ -2661,8 +2660,7 @@ fn affilier_aux_mois_regularises(
             return Err(socle::echec::erreur(
                 socle::echec::Classe::DefautDuLogiciel,
                 format!(
-                    "Contrat {} : la regularisation d'un mois passe le rattache a l'adhesion {} (S21.G00.70.013), et le \
-contrat a deja ses {} identifiants d'affiliation ce mois-ci : le signaler au developpeur.",
+                    socle::du_logiciel!("Contrat {} : la régularisation d'un mois passé le rattache à l'adhésion {} (S21.G00.70.013), et le contrat a déjà ses {} identifiants d'affiliation ce mois-ci."),
                     numero, a.reference, places
                 ),
             ));
@@ -2690,11 +2688,11 @@ fn suspension_sans_maintien(f: &Fichier, p: &Paie, s: &engagement::imprevus::Sus
         return Ok(());
     }
     Err(refus!(
-        "{} : suspension au motif {} ({}), du {} au {}, saisie comme imprevu. Ce motif est un conge remunere \
-({}). En norme {}, le bloc S21.G00.65 ne declare qu'une << absence a temps plein du \
-salarie sans maintien de sa remuneration normale par son employeur >> : {} Un conge pour evenement familial se paie (le moteur \
-ne retire rien du salaire) et ne se declare pas en suspension : retirer l'imprevu ; s'il n'est vraiment pas paye, le motif est a revoir. \
-Rien n'est ecrit.",
+        "{} : suspension au motif {} ({}), du {} au {}, saisie comme imprévu. Ce motif est un congé rémunéré \
+({}). En norme {}, le bloc S21.G00.65 ne déclare qu'une << absence à temps plein du \
+salarié sans maintien de sa rémunération normale par son employeur >> : {} Un congé pour évènement familial se paie (le moteur \
+ne retire rien du salaire) et ne se déclare pas en suspension : retirer l'imprévu ; s'il n'est vraiment pas payé, le motif est à revoir. \
+Rien n'est écrit.",
         qui_contrat(p),
         motif,
         m.libelle,
@@ -2720,10 +2718,10 @@ fn quotite_de_reference_sans_heures_supplementaires(f: &Fichier, p: &Paie, nat: 
     }
     let (reference, legale) = (socle::grandeurs::ecrit::sans_zero::dit(reference), socle::grandeurs::ecrit::sans_zero::dit(legale));
     Err(refus!(
-        "{} : quotite de reference de {} h (S21.G00.40.012, la durée de référence de la fiche Employeur ou de l'engagement), \
-au-dessus de la duree legale ({} h par mois, 35 heures par semaine). En norme {}, elle << ne doit pas inclure les heures \
-supplementaires structurelles >> : {} Declarer la duree collective sans les heures supplementaires (une compagnie a 39 h \
-declare {} h ; ses quatre heures sont des heures supplementaires, payees comme telles). Rien n'est ecrit.",
+        "{} : quotité de référence de {} h (S21.G00.40.012, la durée de référence de la fiche Employeur ou de l'engagement), \
+au-dessus de la durée légale ({} h par mois, 35 heures par semaine). En norme {}, elle << ne doit pas inclure les heures \
+supplémentaires structurelles >> : {} Déclarez la durée collective sans les heures supplémentaires (une compagnie à 39 h \
+déclare {} h ; ses quatre heures sont des heures supplémentaires, payées comme telles). Rien n'est écrit.",
         qui_contrat(p),
         reference,
         legale,
@@ -3199,15 +3197,14 @@ fn affiliation_citee(
         (None, _) => Err(socle::echec::erreur(
             socle::echec::Classe::DefautDuLogiciel,
             format!(
-                "{} : une base 31 se declare sous l'adhesion {}, et aucun bloc 70 du contrat ne la porte (S21.G00.70.013) : le \
-signaler au developpeur.",
+                socle::du_logiciel!("{} : une base 31 se déclare sous l'adhésion {}, et aucun bloc 70 du contrat ne la porte (S21.G00.70.013)."),
                 qui_contrat(p),
                 adhesion
             ),
         )),
         (Some(_), Some(_)) => Err(socle::echec::erreur(
             socle::echec::Classe::DefautDuLogiciel,
-            format!("{} : deux affiliations du contrat sont de l'adhesion {} (S21.G00.70.013) : le signaler au developpeur.", qui_contrat(p), adhesion),
+            format!(socle::du_logiciel!("{} : deux affiliations du contrat sont de l'adhésion {} (S21.G00.70.013)."), qui_contrat(p), adhesion),
         )),
     }
 }
@@ -3241,7 +3238,7 @@ pub fn bases_et_cotisations(
     // la doit pas n'ecrit rien, une fiche qui ne le dit pas refuse.
     let part_taxee = if nature_dsn == NatureDeLaDeclaration::Mensuelle && composants {
         documents::taxe_sur_les_salaires::taxe_sur_les_salaires_de_la_fiche(&bar.entreprise.fiche).map_err(|m| {
-            m.reformuler(|m| format!("DSN, base de taxe sur les salaires de {} (S21.G00.79 de type 91) : {} Rien n'est ecrit.", qui_contrat(p), m))
+            m.reformuler(|m| format!("DSN, base de taxe sur les salaires de {} (S21.G00.79 de type 91) : {} Rien n'est écrit.", qui_contrat(p), m))
         })?
     } else {
         None
@@ -3398,9 +3395,9 @@ impl NumeroDeVersement {
     pub fn suivant(self) -> R<NumeroDeVersement> {
         if self.0 >= Self::DERNIER {
             return Err(refus!(
-                "Un individu porte un {}e versement dans cette DSN : le numero de versement (S21.G00.50.003) s'ecrit sur deux \
-chiffres, de 01 a 99 (norme DSN 2026.1, p. 244), et deux versements du meme individu n'ont jamais le meme numero (CCH-11, \
-p. 243). Porter une partie des corrections sur une DSN suivante. Rien n'est ecrit.",
+                "Un individu porte un {}e versement dans cette DSN : le numéro de versement (S21.G00.50.003) s'écrit sur deux \
+chiffres, de 01 à 99 (norme DSN 2026.1, p. 244), et deux versements du même individu n'ont jamais le même numéro (CCH-11, \
+p. 243). Porter une partie des corrections sur une DSN suivante. Rien n'est écrit.",
                 u16::from(self.0) + 1
             ));
         }
@@ -3440,7 +3437,7 @@ fn bloc_versement(
         None if p.sans_paie() => pas_du_versement(taux_pas, bar, p.net_imposable, fin, court(p, fin)?)?,
         None => {
             return Err(socle::echec::cle(format!(
-                "La paie de {} pour {} ne porte pas de prelevement a la source. Revalider l'engagement.",
+                "La paie de {} pour {} ne porte pas de prélèvement à la source. Revalider l'engagement.",
                 p.salarie.id.to_string(),
                 e.mois
             ), "pas"))
@@ -3676,15 +3673,15 @@ fn annuler_le_declare(f: &mut Fichier, r: &Regularisation, bar_o: &BaremeDuMois,
             let reference = d.affiliations.iter().find(|(id, _)| *id == citee).map(|(_, rf)| rf.clone()).ok_or_else(|| {
                 refus!(
                     "Correction de {} (contrat {}) : {} cite l'affiliation {} en S21.G00.78.005 sans la \
-declarer dans les blocs 70 du contrat. L'annulation ne sait pas a quoi la rattacher. Rien n'est ecrit.",
+déclarer dans les blocs 70 du contrat. L'annulation ne sait pas à quoi la rattacher. Rien n'est écrit.",
                     r.mois, numero, d.dit(), citee
                 )
             })?;
             let id = ecrites.iter().find(|(rf, _)| *rf == reference).map(|(_, i)| i.clone()).ok_or_else(|| {
                 refus!(
-                    "Correction de {} (contrat {}) : {} rattachait une base a l'adhesion {} \
-(S21.G00.70.013), que le contrat ne declare plus dans cette DSN. L'annulation ne sait pas a quelle affiliation la \
-rattacher. Rien n'est ecrit.",
+                    "Correction de {} (contrat {}) : {} rattachait une base à l'adhésion {} \
+(S21.G00.70.013), que le contrat ne déclare plus dans cette DSN. L'annulation ne sait pas à quelle affiliation la \
+rattacher. Rien n'est écrit.",
                     r.mois, numero, d.dit(), reference
                 )
             })?;
@@ -4201,11 +4198,11 @@ impl Lecture {
             }
         }
         let Some((_, premiere)) = vus.first() else {
-            return Err(refus!("aucune ligne deposee ne porte la base « {} » (ni bloc 78, ni cotisation que le bareme y rattache sans ambiguite)", nom));
+            return Err(refus!("aucune ligne déposée ne porte la base « {} » (ni bloc 78, ni cotisation que le barème y rattache sans ambiguïté)", nom));
         };
         if vus.iter().any(|(_, v)| v != premiere) {
             let detail: Vec<String> = vus.iter().map(|(q, v)| format!("{} = {}", q, norme::montant(*v))).collect();
-            return Err(refus!("les lignes deposees portent la base « {} » a des montants differents ({})", nom, detail.join(", ")));
+            return Err(refus!("les lignes déposées portent la base « {} » à des montants différents ({})", nom, detail.join(", ")));
         }
         Ok(*premiere)
     }
@@ -4227,14 +4224,14 @@ impl Lecture {
         };
         if self.roles_de(*code, org).iter().any(|r| matches!(r, Role81::Cotisation { .. })) {
             return Err(refus!(
-                "la reduction generale se declare en S21.G00.81.001 = {}{}, comme une cotisation du bareme : les lignes ne disent pas laquelle est laquelle",
+                "la réduction générale se déclare en S21.G00.81.001 = {}{}, comme une cotisation du barème : les lignes ne disent pas laquelle est laquelle",
                 code,
                 org.iter().map(|o| format!(" chez {}", o)).collect::<String>()
             ));
         }
         let mut total = Montant::ZERO;
         for l in l81.iter().filter(|l| l.code == *code && l.org == *org) {
-            total -= l.montant.ok_or_else(|| refus!("la reduction generale {} n'a pas de S21.G00.81.004", code))?;
+            total -= l.montant.ok_or_else(|| refus!("la réduction générale {} n'a pas de S21.G00.81.004", code))?;
         }
         Ok(total)
     }
@@ -4266,7 +4263,7 @@ fn reduction_a_l_urssaf(p: &Paie, bar: &BaremeDuMois) -> R<Montant> {
         return Ok(Montant::ZERO);
     }
     let numero = p.engagement.numero_declare()?;
-    lecture(p, bar)?.reduction_a_l_urssaf(&lignes_81(p, bar)?).map_err(|e| e.reformuler(|e| format!("Contrat {} : {}. Rien n'est ecrit.", numero, e)))
+    lecture(p, bar)?.reduction_a_l_urssaf(&lignes_81(p, bar)?).map_err(|e| e.reformuler(|e| format!("Contrat {} : {}. Rien n'est écrit.", numero, e)))
 }
 
 /// La valeur que la part `part` (`PartDeclaree`) de ce que le contrat d'une regularisation a DECLARE apportait a
@@ -4319,7 +4316,7 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
         match v.first() {
             None => Ok(Montant::ZERO),
             Some(x) if v.iter().all(|y| y == x) => Ok(*x),
-            Some(_) => Err(refus("la DSN deposee porte deux bases 07 differentes")),
+            Some(_) => Err(refus("la DSN déposée porte deux bases 07 différentes")),
         }
     };
     // Ce que la DSN deposee a declare exonere : le 81.003 du 109, une fois par versement.
@@ -4405,7 +4402,7 @@ fn cumuler_le_declare(
     let numero = r.apres.engagement.numero_declare()?;
     let refus = |quoi: String| {
         refus!(
-            "Correction de {} (contrat {}) : {}. Les versements de la regularisation portent la difference « corrige moins declare », comme le nominatif ; elle ne se devine pas. Rien n'est ecrit.",
+            "Correction de {} (contrat {}) : {}. Les versements de la régularisation portent la différence « corrigé moins déclaré », comme le nominatif ; elle ne se devine pas. Rien n'est écrit.",
             r.mois, numero, quoi
         )
     };
@@ -4422,19 +4419,19 @@ fn cumuler_le_declare(
             _ if !sert_a_un_versement(orgs, x.code) => continue,
             _ => {
                 return Err(refus(format!(
-                    "{} declare la cotisation {}{}, que le bareme de {} {} ; a quel versement elle revient ne se lit pas",
+                    "{} déclare la cotisation {}{}, que le barème de {} {} ; à quel versement elle revient ne se lit pas",
                     d.dit(),
                     x.code,
                     x.org.iter().map(|o| format!(" chez {}", o)).collect::<String>(),
                     part.mois,
-                    if cles.is_empty() { "ne connait pas pour ce contrat".to_string() } else { format!("rattache a plusieurs totaux ({})", cles.iter().map(CleDeTotalisation::to_string).collect::<Vec<_>>().join(", ")) }
+                    if cles.is_empty() { "ne connaît pas pour ce contrat".to_string() } else { format!("rattaché à plusieurs totaux ({})", cles.iter().map(CleDeTotalisation::to_string).collect::<Vec<_>>().join(", ")) }
                 )))
             }
         };
         ajouter(totaux, cle, signe.de(montant));
         if x.code == CodeCotisation81::PrevoyanceAssuranceMutuelle && !x.affiliee {
             return Err(refus(format!(
-                "une cotisation 059 de {} n'est rattachee a aucune affiliation (S21.G00.78.005) : son composant de versement (S21.G00.55) ne se lit pas",
+                "une cotisation 059 de {} n'est rattachée à aucune affiliation (S21.G00.78.005) : son composant de versement (S21.G00.55) ne se lit pas",
                 d.dit()
             )));
         }
@@ -4778,7 +4775,7 @@ fn base_07(p: &Paie, bar: &BaremeDuMois) -> R<Montant> {
         match vu {
             Some(v) if v != c.base78 => {
                 return Err(refus!(
-                    "Contrat {} : le bareme declare deux bases 07 differentes ({} et {}). Rien n'est ecrit.",
+                    "Contrat {} : le barème déclare deux bases 07 différentes ({} et {}). Rien n'est écrit.",
                     p.engagement.numero_declare()?,
                     norme::montant(v),
                     norme::montant(c.base78)
@@ -5016,7 +5013,7 @@ fn lignes_regularisees(
             let numero = r.apres.engagement.numero_declare()?;
             let v = assiette_declaree(cle, r, part, bar_o)?.map_err(|e| {
                 e.reformuler(|e| format!(
-                    "Correction de {} (contrat {}) : la ligne {} ({}) du bordereau Urssaf de ce mois, assiette « {} », ne se recompose pas depuis ce que {} a declare pour le contrat : {}. Le bordereau d'une regularisation porte la difference « corrige moins declare », comme le nominatif ; elle ne se devine pas. Rien n'est ecrit.",
+                    "Correction de {} (contrat {}) : la ligne {} ({}) du bordereau Urssaf de ce mois, assiette « {} », ne se recompose pas depuis ce que {} a déclaré pour le contrat : {}. Le bordereau d'une régularisation porte la différence « corrigé moins déclaré », comme le nominatif ; elle ne se devine pas. Rien n'est écrit.",
                     r.mois,
                     numero,
                     ctp.code,
@@ -5195,9 +5192,9 @@ fn periode_d_affectation(cotisee: &Periode) -> R<PeriodeDAffectation> {
     let ((a1, m1), (a2, m2)) = ((premier.annee(), premier.numero()), (dernier.annee(), dernier.numero()));
     if a1 != a2 {
         return Err(refus!(
-            "S21.G00.55.004 : une base de prevoyance couvre du {} au {}, a cheval sur deux annees civiles ; la periode \
-d'affectation est « une periode civile complete [...] contenant la ou les periodes cotisees » (norme p. 260) et aucune \
-ne les contient toutes deux. Rien n'est ecrit.",
+            "S21.G00.55.004 : une base de prévoyance couvre du {} au {}, à cheval sur deux années civiles ; la période \
+d'affectation est « une période civile complète [...] contenant la ou les périodes cotisées » (norme p. 260) et aucune \
+ne les contient toutes deux. Rien n'est écrit.",
             debut.jjmmaaaa(),
             fin.jjmmaaaa()
         ));
@@ -5287,16 +5284,16 @@ pub fn composants_de_versement(lignes: &[(RubriqueDeLaNorme, String)]) -> R<Vec<
                 };
                 let reference = ids.get(aff).ok_or_else(|| {
                     refus!(
-                        "Salarie {} : la cotisation {} est rattachee a l'affiliation {} (S21.G00.78.005), qu'aucun bloc 70 \
-du contrat ne declare. Le code d'affectation de son composant de versement (S21.G00.55.003) ne se lit nulle part. Rien \
-n'est ecrit.",
+                        "Salarié {} : la cotisation {} est rattachée à l'affiliation {} (S21.G00.78.005), qu'aucun bloc 70 \
+du contrat ne déclare. Le code d'affectation de son composant de versement (S21.G00.55.003) ne se lit nulle part. Rien \
+n'est écrit.",
                         nom, code81, aff
                     )
                 })?;
                 let (code, organisme) = adhesions.get(reference).cloned().ok_or_else(|| {
                     refus!(
-                        concat!("Salarie {} : le contrat se rattache a l'adhesion {} (S21.G00.70.013), que la declaration ne declare \
-pas en bloc S21.G00.15. Le code d'affectation (S21.G00.55.003) doit etre un contrat declare en bloc 15 (norme p. 260, \
+                        concat!("Salarié {} : le contrat se rattache à l'adhésion {} (S21.G00.70.013), que la déclaration ne déclare \
+pas en bloc S21.G00.15. Le code d'affectation (S21.G00.55.003) doit être un contrat déclaré en bloc 15 (norme p. 260, \
 CCH-11) : il ne se devine pas. Ce contrat doit figurer, avec sa référence, dans ", droit::page!(Organismes), " ouvert sur le mois déclaré. Rien n'est écrit."),
                         nom, reference
                     )
@@ -5305,7 +5302,7 @@ CCH-11) : il ne se devine pas. Ce contrat doit figurer, avec sa référence, dan
                     .ok_or_else(|| socle::echec::a_la_cle(&format!("Le montant de la cotisation {} ne se lit pas (S21.G00.81.004).", code81), "S21.G00.81.004", v))?;
                 let periode = match (crate::dsn_lue::jour_dsn(debut), crate::dsn_lue::jour_dsn(fin)) {
                     (Some(d), Some(f)) => periode_d_affectation(&Periode::du_au(d, f)?)?,
-                    _ => return Err(refus!("S21.G00.55.004 : periode cotisee illisible ({} - {}).", debut, fin)),
+                    _ => return Err(refus!("S21.G00.55.004 : période cotisée illisible ({} - {}).", debut, fin)),
                 };
                 match out.iter_mut().find(|c| c.organisme == organisme && c.code == code && c.periode == periode) {
                     Some(c) => c.montant += montant,
@@ -5380,9 +5377,9 @@ fn banque_du_prelevement(ent: &ChampsEntreprise) -> R<&droit::fiche::Banque> {
         .collect();
     if !manque.is_empty() {
         return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::Banque).refus(socle::echec::Classe::Refuse, format!(
-            "Coordonnees bancaires absentes de la fiche Employeur : {}. Chaque versement de la DSN (Urssaf, DGFiP, \
-caisses) se paie par prelevement SEPA sur ce compte, et la norme exige les deux (S21.G00.20.010 = 05 : CCH-12 et \
-SIG-13). Le compte et son BIC sont sur le RIB de la compagnie. Rien n'est ecrit.",
+            "Coordonnées bancaires absentes de la fiche Employeur : {}. Chaque versement de la DSN (Urssaf, DGFiP, \
+caisses) se paie par prélèvement SEPA sur ce compte, et la norme exige les deux (S21.G00.20.010 = 05 : CCH-12 et \
+SIG-13). Le compte et son BIC sont sur le RIB de la compagnie. Rien n'est écrit.",
             manque.join(" et ")
         )));
     }
@@ -5436,9 +5433,9 @@ fn versement_dgfip(
             Some(v) => v,
             None => {
                 return Err(refus_avec(format!(
-                    "Annule et remplace de {} sans prelevement a la source a reverser : si la declaration remplacee \
-portait un versement DGFiP, celle-ci doit en porter un a 0.00 (S21.G00.20.005, norme p. 157). La DSN remplacee n'a \
-pas pu etre relue (le fichier du dernier depot accepte) : on ne devine pas. Rien n'est ecrit.",
+                    "Annule et remplace de {} sans prélèvement à la source à reverser : si la déclaration remplacée \
+portait un versement DGFiP, celle-ci doit en porter un à 0.00 (S21.G00.20.005, norme p. 157). La DSN remplacée n'a \
+pas pu être relue (le fichier du dernier dépôt accepté) : on ne devine pas. Rien n'est écrit.",
                     mois
                 ), Lieu { chemin: Some(format!("{}/", documents::DossierDuMois::Sorties.chemin(mois))), ..Lieu::default() }))
             }
@@ -5694,7 +5691,7 @@ fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         .cotisations_dsn
         .iter()
         .find_map(|c| c.org.clone().filter(|_| c.code81 == Some(CodeCotisation81::AssuranceMaladie)))
-        .ok_or_else(|| refus("Le solde de la taxe d'apprentissage se declare a l'Urssaf (81.002), et le bareme ne nomme l'Urssaf sur aucune cotisation 075. Rien n'est ecrit."))?;
+        .ok_or_else(|| refus("Le solde de la taxe d'apprentissage se déclare à l'Urssaf (81.002), et le barème ne nomme l'Urssaf sur aucune cotisation 075. Rien n'est écrit."))?;
     let montant = assiette.fois_taux(taux).au_centime();
     Ok(Some(SoldeTa { annee, assiette, montant, org }))
 }
@@ -5786,7 +5783,7 @@ fn verifier_affiliations(texte: &str, citees: &[(usize, Option<NumeroContrat>, I
     for (contrat, id) in bases.iter().filter_map(|(c, a)| a.clone().map(|a| (c.clone(), a))) {
         if !affiliations.contains(&(contrat.clone(), id.clone())) {
             return Err(defaut(format!(
-                "Une base 31 cite l'affiliation {} (S21.G00.78.005), qu'aucun bloc 70 du contrat {} ne declare (S21.G00.70.012, CCH-12).",
+                "Une base 31 cite l'affiliation {} (S21.G00.78.005), qu'aucun bloc 70 du contrat {} ne déclare (S21.G00.70.012, CCH-12).",
                 id,
                 contrat_dit(&contrat)
             )));
@@ -5797,11 +5794,11 @@ fn verifier_affiliations(texte: &str, citees: &[(usize, Option<NumeroContrat>, I
         let ecrite = references.get(&(contrat.clone(), id.clone()));
         if ecrite != Some(attendue) {
             let dit = match ecrite {
-                Some(r) => format!("dont le bloc 70 declare l'adhesion {} (S21.G00.70.013)", r),
-                None => "qu'aucun bloc 70 du contrat ne declare (S21.G00.70.012, CCH-12)".to_string(),
+                Some(r) => format!("dont le bloc 70 déclare l'adhésion {} (S21.G00.70.013)", r),
+                None => "qu'aucun bloc 70 du contrat ne déclare (S21.G00.70.012, CCH-12)".to_string(),
             };
             return Err(defaut(format!(
-                "Une base 31 du contrat {} se declare sous l'adhesion {} et cite l'affiliation {} (S21.G00.78.005), {}.",
+                "Une base 31 du contrat {} se déclare sous l'adhésion {} et cite l'affiliation {} (S21.G00.78.005), {}.",
                 contrat_dit(&contrat),
                 attendue,
                 id,
@@ -5811,9 +5808,9 @@ fn verifier_affiliations(texte: &str, citees: &[(usize, Option<NumeroContrat>, I
     }
     if !doublons.is_empty() {
         return Err(refus_avec(socle::du_logiciel!("Le barème de l'année déclare deux fois une même affiliation de prévoyance."), Lieu { detail: Some(format!(
-            "Affiliation(s) prevoyance declarees DEUX FOIS en base 31 pour un meme individu, meme periode et meme \
+            "Affiliation(s) prévoyance déclarées DEUX FOIS en base 31 pour un même individu, même période et même \
 signe : {} (S21.G00.78.001/SIG-23).\n  Ce n'est admis que sur un contrat de mission (S21.G00.40.007 = 03). Les \
-`cotisations_dsn` du bareme en declarent deux pour la meme affiliation.",
+`cotisations_dsn` du barème en déclarent deux pour la même affiliation.",
             doublons.iter().map(citee_par_la_base).collect::<Vec<_>>().join(", ")
         )), ..Lieu::default() }));
     }
@@ -5827,10 +5824,10 @@ signe : {} (S21.G00.78.001/SIG-23).\n  Ce n'est admis que sur un contrat de miss
         let mut dites: Vec<String> = bases.iter().map(|(_, a)| citee_par_la_base(a)).collect();
         dites.sort();
         return Err(refus_avec(socle::du_logiciel!("Le barème de l'année ne déclare pas la base de chaque affiliation de prévoyance."), Lieu { detail: Some(format!(
-            "Affiliation(s) prevoyance sans base assujettie de code 31 : {} (S21.G00.78.001/CCH-13).\n  Le bloc 70 \
-declare {} affiliation(s) et le bareme ne donne de cotisation 31 que pour {}. La plate-forme refuse la declaration \
-entiere.\n  Une base 31 par affiliation, meme a 0.00, et sous chacune une et une seule cotisation 81 de code 059 \
-(CCH-15) : c'est aux `cotisations_dsn` du bareme de les dire.",
+            "Affiliation(s) prévoyance sans base assujettie de code 31 : {} (S21.G00.78.001/CCH-13).\n  Le bloc 70 \
+déclare {} affiliation(s) et le barème ne donne de cotisation 31 que pour {}. La plate-forme refuse la déclaration \
+entière.\n  Une base 31 par affiliation, même à 0.00, et sous chacune une et une seule cotisation 81 de code 059 \
+(CCH-15) : c'est aux `cotisations_dsn` du barème de les dire.",
             manquantes.join(", "),
             if affiliations.is_empty() { "aucune".to_string() } else { affiliations.len().to_string() },
             if dites.is_empty() { "aucune".to_string() } else { dites.join(", ") }
@@ -6189,7 +6186,7 @@ pub fn fabriquer(
     };
     let principal = nic == *principal_nic;
     if !principal && ent0.etablissement(&nic).is_none() {
-        return Err(refus!("Etablissement {} inconnu de la fiche Employeur (connus : {}).", nic, ent0.nics()?.iter().map(Nic::to_string).collect::<Vec<_>>().join(", ")));
+        return Err(refus!("Établissement {} inconnu de la fiche Employeur (connus : {}).", nic, ent0.nics()?.iter().map(Nic::to_string).collect::<Vec<_>>().join(", ")));
     }
     let mut egares = BTreeSet::new();
     for s in paies.iter().map(|p| &p.salarie).chain(regs.iter().map(|r| &r.apres.salarie)) {
@@ -6200,8 +6197,8 @@ pub fn fabriquer(
     if !egares.is_empty() {
         let n = egares.len();
         return Err(socle::echec::cle(format!(
-            "DSN de l'etablissement {} : {} n'y appartien{} pas (l'établissement de sa fiche). Une DSN par \
-etablissement, chacun avec ses salaries. Rien n'est ecrit.",
+            "DSN de l'établissement {} : {} n'y appartien{} pas (l'établissement de sa fiche). Une DSN par \
+établissement, chacun avec ses salariés. Rien n'est écrit.",
             nic,
             egares.into_iter().collect::<Vec<_>>().join(", "),
             if n > 1 { "nent" } else { "t" }
@@ -6262,14 +6259,14 @@ etablissement, chacun avec ses salaries. Rien n'est ecrit.",
                     Some(r) => r,
                     None => s.fin_previsionnelle,
                 };
-                let numero = engagement::numeros::numero_dit(s.contrat_numero.as_ref(), "", "", "sans numero");
+                let numero = engagement::numeros::numero_dit(s.contrat_numero.as_ref(), "", "", "sans numéro");
                 format!("{} contrat {} ({} -> {})", s.salarie, numero, s.dernier_jour_travaille.iso(), fin.iso())
             })
             .collect();
         return Err(refus!(
-            "Arret de travail a reporter dans la DSN de {}, mais son contrat n'est pas declare ce mois-ci : {}. Le \
-bloc « Arret de travail - S21.G00.60 » se declare SOUS le contrat suspendu. Reprendre le contrat dans la saisie du \
-mois (il y figure sans cachet), ou corriger les dates de l'arret. Rien n'est ecrit.",
+            "Arrêt de travail à reporter dans la DSN de {}, mais son contrat n'est pas déclaré ce mois-ci : {}. Le \
+bloc « Arrêt de travail - S21.G00.60 » se déclare SOUS le contrat suspendu. Reprendre le contrat dans la saisie du \
+mois (il y figure sans cachet), ou corriger les dates de l'arrêt. Rien n'est écrit.",
             mois,
             liste_o.join(", ")
         ));
@@ -6282,10 +6279,10 @@ mois (il y figure sans cachet), ou corriger les dates de l'arret. Rien n'est ecr
     }
     if !manquants.is_empty() {
         return Err(refus!(
-            "Absence pour arret de travail dans la paie de {}, mais aucun arret saisi en face : {}. La ligne retire \
-le salaire des heures non travaillees ; c'est le bloc « Arret de travail - S21.G00.60 » qui ouvre les indemnites \
-journalieres, et il se construit depuis l'arret, pas depuis la ligne. Saisir l'arret dans les imprévus du salarié, ou \
-retirer la ligne. Rien n'est ecrit.",
+            "Absence pour arrêt de travail dans la paie de {}, mais aucun arrêt saisi en face : {}. La ligne retire \
+le salaire des heures non travaillées ; c'est le bloc « Arrêt de travail - S21.G00.60 » qui ouvre les indemnités \
+journalières, et il se construit depuis l'arrêt, pas depuis la ligne. Saisir l'arrêt dans les imprévus du salarié, ou \
+retirer la ligne. Rien n'est écrit.",
             mois,
             manquants.join(", ")
         ));
@@ -6363,15 +6360,15 @@ du mois, ou corrigez les dates de l'absence. Rien n'est écrit.",
         (_, t) => t,
     };
     if o.remplace.is_some() {
-        return Err(refus("S20.G00.05.006 est interdite sur une DSN mensuelle : la plate-forme a repondu CST-04 le \
-10/09/2026. Un annule et remplace se code par le type de declaration 03 et un numero d'ordre superieur, sans \
-identifiant de declaration remplacee."));
+        return Err(refus("S20.G00.05.006 est interdite sur une DSN mensuelle : la plate-forme a répondu CST-04 le \
+10/09/2026. Un annule et remplace se code par le type de déclaration 03 et un numéro d'ordre supérieur, sans \
+identifiant de déclaration remplacée."));
     }
     if type_declaration.remplace() && o.ordre <= NumeroDOrdre::PREMIER {
         return Err(refus!(
-            "Un annule et remplace doit porter un numero d'ordre STRICTEMENT superieur au dernier ordre accepte du \
-mois civil en cours (recu ordre={}). La plate-forme rend B1-208-11 sinon ; le dernier ordre accepte se lit sur le \
-certificat de conformite du depot precedent.",
+            "Un annule et remplace doit porter un numéro d'ordre STRICTEMENT supérieur au dernier ordre accepté du \
+mois civil en cours (reçu ordre={}). La plate-forme rend B1-208-11 sinon ; le dernier ordre accepté se lit sur le \
+certificat de conformité du dépôt précédent.",
             o.ordre
         ));
     }
@@ -7171,7 +7168,7 @@ mod tests {
         assert_eq!(composants_de_versement(&fichier_55("15032026", "10042026", "202", true)).unwrap()[0].periode.to_string(), "2026S01");
         assert_eq!(composants_de_versement(&fichier_55("15062026", "10072026", "202", true)).unwrap()[0].periode.to_string(), "2026A00");
         let e = composants_de_versement(&fichier_55("15122025", "10012026", "202", true)).unwrap_err().phrase;
-        assert!(e.contains("deux annees civiles"), "{}", e);
+        assert!(e.contains("deux années civiles"), "{}", e);
     }
 
     /// 55.003 : « Le contrat mentionne doit faire l'objet d'un bloc Adhesion Prevoyance S21.G00.15 », CCH-11 (p. 260,

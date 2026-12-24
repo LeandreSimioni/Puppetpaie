@@ -1058,7 +1058,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
             let sg = ctx.entreprise.signataire.exigee(&ctx.entreprise, droit::fiche::CaseEntreprise::Signataire)?;
             if let Some(signataire) = sg.email.portee().map(str::to_lowercase).filter(|s| *s != expediteur) {
                 avertissements.push(format!(
-                    "Les messages partiront de {} (la boite posee), pas de {} (le courriel du signataire, fiche Employeur).",
+                    "Les messages partiront de {} (la boîte posée), pas de {} (le courriel du signataire, fiche Employeur).",
                     expediteur, signataire
                 ));
             }
@@ -1138,7 +1138,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
     encarts.extend(prets.empechements.into_iter().map(|x| crate::Encart::de(EtatDEcran::AFaire, "", x)));
     encarts.extend(avertissements.into_iter().chain(prets.informations).map(information));
     if prets.boite_liee && !gestes.is_empty() && compagnie::demo::branchement(&ctx.racine)?.joue() {
-        encarts.push(crate::Encart::de(EtatDEcran::Information, "Compagnie fictive", "Rien ne part : les courriels se montrent aussitôt."));
+        encarts.push(crate::Encart::de(EtatDEcran::Information, "", "Rien ne part : les courriels se montrent aussitôt."));
     }
     if !gestes.is_empty() {
         encarts.push(information("Cochés d'avance : ce qui reste à envoyer. Les boutons du bas agissent sur ce qui est coché.".to_string()));
@@ -1328,7 +1328,7 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         b.ecrire()?;
     }
     let detail = journal::DetailDocuments { salaries, remise: documents::ModeDeRemise::Imprime, expediteur: None, durees_ms: None, partis: None, echec_a: None };
-    let reponse = format!("documents de {} salarie(s) imprimes pour une remise en main propre", cles.len());
+    let reponse = format!("documents de {} salarié(s) imprimés pour une remise en main propre", cles.len());
     noter(ctx, journal::Ligne::Documents(par_courriel(Some(c.mois), qui, true, "", &reponse, detail, Some(versions))))?;
     Ok(DocumentsImprimes {
         fichier_ecrit,
@@ -1709,7 +1709,7 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     }
     if let Some(signataire) = signataire.filter(|s| *s != *expediteur) {
         avertissements.push(format!(
-            "Les messages partiront de {} (la boite posee), pas de {} (le courriel du signataire, fiche Employeur).",
+            "Les messages partiront de {} (la boîte posée), pas de {} (le courriel du signataire, fiche Employeur).",
             expediteur, signataire
         ));
     }
@@ -1790,7 +1790,7 @@ pub(crate) fn expedier_envoi(ctx: &Contexte, prepare: EnvoiPrepare, mois: Mois, 
     // LES DOCUMENTS SONT PARTIS : leurs numeros s'ecrivent dans les paies des engagements, puis la ligne du journal dit
     // qu'ils sont partis, et sur quelle version.
     documents.engager(ctx, mois)?;
-    let reponse = format!("{} message(s) envoye(s)", partis.len());
+    let reponse = format!("{} message(s) envoyé(s)", partis.len());
     noter(ctx, journal::Ligne::Documents(par_courriel(le_mois, qui, true, &en_liste(&partis, ", "), &reponse, detail(&recus), Some(versions))))?;
     Ok(DocumentsEnvoyes {
         phrase: socle::phrase!("Documents {} envoyés à {} : {}.", socle::texte::de(&mois.libelle(Graphie::Accentuee)), socle::ecran::compte(partis.len(), "salarié", "salariés"), noms.join(", ")),

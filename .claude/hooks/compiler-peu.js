@@ -1,53 +1,92 @@
 #!/usr/bin/env node
-/* ON COMPILE PEU (AGENTS.md, « La preuve d'un lot ») : au moins une heure de code, relecture comprise, entre deux compilations du binaire ou
- * d'une suite. Lu avant chaque commande : `cargo build`, `cargo run`, et `cargo test` sans nom de test se refusent moins
- * d'une heure après la fin des précédents : le temps où la machine tourne n'est pas du temps de code. Passent toujours : `cargo check`, et un test appelé par son nom. Quand Léandre le
- * demande (la fusion, un correctif urgent) : `LEANDRE_LE_DEMANDE=oui` devant la commande. */
+/* LÉANDRE A LA CLÉ (AGENTS.md, « La preuve d'un lot » ; Léandre, 24/12/2026 : « Moi, je choisis ») : une compilation du binaire ou
+ * d'une suite se refuse tant qu'il n'a pas écrit « compile » en tête d'un message ; ce message en ouvre une, et une seule.
+ * « Compile pendant 8 heures » laisse l'agent autonome ce temps-là (12 heures au plus), une compilation par heure ; « ne compile
+ * plus » referme. Lu avant chaque commande, scripts compris. Passent toujours : `cargo check`, et un test appelé par son nom. Aucune variable ne l'ouvre. */
 const fs = require("fs"), path = require("path"), os = require("os");
 const HEURE = 60 * 60 * 1000;
-const MARQUE = path.join(os.tmpdir(), "puppetpaie-derniere-compilation");
-
-const commande = String((JSON.parse(fs.readFileSync(0, "utf8")).tool_input || {}).command || "");
-// Le texte entre guillemets ou d'un document en ligne n'est pas une commande.
-const nue = commande.replace(/\\\n/g, " ")
-  .replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2(?=\n|$)/g, " ")
-  .replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, "texte");
+const NOMBRES = ["zéro", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze"];
+const SERVIE = path.join(os.homedir(), ".puppetpaie-cle-de-compilation.json");
 const AVEC_VALEUR = new Set(["-p", "--package", "--profile", "--target", "--features", "-F", "-j", "--jobs", "--test", "--bin", "--manifest-path", "--target-dir", "--exclude",
   "--cargo-profile", "--color", "--message-format", "--test-threads", "--skip", "-E", "--filter-expr"]);
 
-/* La commande fait-elle le binaire, ou une suite entière ? */
+/* Ce morceau de commande fait-il le binaire, ou une suite entière ? */
 function compile(morceau) {
   const mots = morceau.trim().split(/\s+/);
-  if (/^((ba)?sh\s+)?\S*construire\.sh\b/.test(morceau.trim())) return true;
   const c = mots.findIndex((m) => ["cargo", "cargo-nextest"].includes(path.basename(m)));
   if (c < 0) return false;
-  const g = mots.findIndex((m, i) => i > c && ["build", "b", "run", "r", "test", "t"].includes(m));
+  const g = mots.findIndex((m, i) => i > c && ["build", "b", "run", "r", "test", "t", "rustc", "bench", "install"].includes(m));
   if (g < 0 || mots.slice(c + 1, g).includes("check")) return false;
   if (!["test", "t"].includes(mots[g]) && !mots.slice(c + 1, g).includes("nextest")) return true;
   for (let i = g + 1; i < mots.length; i++) {
     if (/^\d*[<>]/.test(mots[i])) break;
     if (AVEC_VALEUR.has(mots[i])) i++;
-    else if (mots[i] !== "--" && !mots[i].startsWith("-")) return false; // le nom d'un test
+    else if (mots[i] !== "--" && !mots[i].startsWith("-") && mots[i].length > 3) return false; // le nom d'un test ; une lettre ou deux en prendraient toute une suite
   }
   return true;
 }
 
-/* Une compilation tourne-t-elle ? L'heure ne part qu'à sa fin. */
-function tourne() {
-  return fs.existsSync("/proc") && fs.readdirSync("/proc").filter((p) => /^\d+$/.test(p)).some((p) => {
-    let args;
-    try { args = fs.readFileSync(`/proc/${p}/cmdline`, "utf8").split("\0"); } catch { return false; } // fini entre-temps
-    // `--no-run` : la compilation d'avance de l'ouverture du conteneur, que personne n'a demandée.
-    return ["cargo", "cargo-nextest"].includes(path.basename(args[0])) && !args.includes("--no-run") && compile(args.join(" "));
+/* La commande entière : ce qu'elle lance, ce que disent ses scripts, ceux qu'elle écrit et ceux qu'elle appelle. */
+function lance(commande, dossier, vus = new Set()) {
+  let suite = commande.replace(/\\\n/g, " ");
+  // Un document en ligne n'est une commande que s'il s'écrit dans un script, ou se donne au shell.
+  suite = suite.replace(/^([^\n]*)<<-?\s*(['"]?)(\w+)\2([^\n]*)\n([\s\S]*?)\n\s*\3(?=\n|$)/gm, (_, avant, _g, _f, apres, corps) =>
+    /\.sh\b|\b(ba|z)?sh\s*$/.test(avant + apres) ? `${avant}${apres}\n${corps}` : `${avant}${apres}`);
+  // Un texte entre guillemets n'en est une que derrière `-c`, ou s'il commence par cargo (`T="cargo test …"`).
+  suite = suite.replace(/(-\w*c\s+|eval\s+)?(?:'([^']*)'|"((?:\\.|[^"\\])*)")/g, (_, c, a, b) => {
+    const texte = a ?? b;
+    return c || /^\s*(\S+=\S*\s+)*cargo\b/.test(texte) ? `;${texte};` : /^[\w./$~-]+$/.test(texte) ? texte : "texte";
   });
+  const variables = {};
+  for (let ligne of suite.split(/&&|\|\||[;|&\n()]/)) {
+    ligne = ligne.trim().replace(/\$\{?(\w+)\}?/g, (tel, nom) => variables[nom] ?? tel);
+    for (const [, nom, valeur] of ligne.matchAll(/(?:^|\s)(\w+)=(\S*)/g)) variables[nom] = valeur;
+    const mots = ligne.split(/\s+/);
+    if (mots[0] === "cd" && mots[1]) dossier = path.resolve(dossier, mots[1]);
+    if (compile(ligne)) return true;
+    for (const mot of mots.filter((m, i) => m.endsWith(".sh") || /^(ba|z)?sh$/.test(path.basename(mots[i - 1] || "")))) {
+      const p = path.resolve(dossier, mot);
+      if (vus.has(p) || !fs.existsSync(p) || !fs.statSync(p).isFile()) continue;
+      vus.add(p);
+      if (lance(fs.readFileSync(p, "utf8"), dossier, vus)) return true;
+    }
+  }
+  return false;
 }
-if (tourne()) fs.writeFileSync(MARQUE, "");
 
-if (nue.split(/&&|\|\||[;|&\n()]/).some(compile)) {
-  const passees = fs.existsSync(MARQUE) ? Date.now() - fs.statSync(MARQUE).mtimeMs : HEURE;
-  if (passees < HEURE && !/\bLEANDRE_LE_DEMANDE=oui\b/.test(nue)) {
-    console.error(`Refusé : dernière compilation il y a ${Math.floor(passees / 60000)} min. Au moins une heure de code entre deux (AGENTS.md, « La preuve d'un lot »). Continue à coder et à relire ; \`cargo check\` et un test appelé par son nom passent.`);
+/* Ce que Léandre a ouvert, de sa main, « compile » en tête et sans question : son dernier mot (`cle`), et la fin (`jusqu_a`) des
+ * heures qu'il a données. */
+function laCle(conversation) {
+  let cle = null, jusqu_a = 0;
+  if (!conversation || !fs.existsSync(conversation)) return { cle, jusqu_a };
+  for (const l of fs.readFileSync(conversation, "utf8").split("\n")) {
+    if (!l.includes('"human"')) continue;
+    let o;
+    try { o = JSON.parse(l); } catch { continue; } // la dernière ligne, en cours d'écriture
+    const m = o.type === "user" ? { de: o.origin, dit: o.message?.content } : o.type === "attachment" ? { de: o.attachment?.origin, dit: o.attachment?.prompt } : {};
+    if (m.de?.kind !== "human") continue;
+    const texte = typeof m.dit === "string" ? m.dit : (m.dit || []).map((x) => x.text || "").join(" ");
+    if (/^\W*((non|stop|attends)\W+)*(ne compile (plus|pas|rien)|compile (pas|plus|rien)|arrête (de compiler|la compil|les compil))/iu.test(texte)) { cle = null; jusqu_a = 0; }
+    if (!/^\W*((oui|ok|allez|vas[- ]y)\W+)*compile(?![\p{L}])(?!\W+(pas|plus|rien|jamais|demain|((seulement|uniquement)\W+)?(quand|lorsque|si|après|dès|une fois)\W+(qu\p{L}*\W+)?je?(?!\p{L})))[^?]*$/iu.test(texte)) continue;
+    const duree = /pendant\s+(\d+|\p{L}+)\s*h(eures?)?(?![\p{L}\d])/iu.exec(texte);
+    const heures = duree && (/^\d/.test(duree[1]) ? Number(duree[1]) : NOMBRES.indexOf(duree[1].toLowerCase()));
+    if (heures > 0) jusqu_a = Date.parse(o.timestamp) + Math.min(heures, 12) * HEURE;
+    else cle = o.uuid;
+  }
+  return { cle, jusqu_a };
+}
+
+const geste = JSON.parse(fs.readFileSync(0, "utf8"));
+if (lance(String(geste.tool_input?.command || ""), geste.cwd || process.cwd())) {
+  const servie = fs.existsSync(SERVIE) ? JSON.parse(fs.readFileSync(SERVIE, "utf8")) : {};
+  const { cle, jusqu_a } = laCle(geste.transcript_path);
+  const maintenant = Date.now(), relu = Boolean(geste.tool_use_id) && servie.geste === geste.tool_use_id;
+  const parLeMot = cle && servie.cle !== cle;
+  const parLesHeures = maintenant < jusqu_a && !(maintenant - servie.quand < HEURE);
+  if (!relu && !parLeMot && !parLesHeures) {
+    if (maintenant < jusqu_a) console.error(`Refusé : dernière compilation il y a ${Math.floor((maintenant - servie.quand) / 60000)} min. Une par heure pendant les heures que Léandre a données : continue à coder et à relire.`);
+    else console.error("Refusé : Léandre n'a pas écrit « compile ». Finis de coder et de relire, demande-lui s'il a encore quelque chose à changer, et attends son mot. `cargo check` et un test appelé par son nom passent.");
     process.exit(2);
   }
-  fs.writeFileSync(MARQUE, "");
+  fs.writeFileSync(SERVIE, JSON.stringify({ cle: parLeMot ? cle : servie.cle, geste: geste.tool_use_id, quand: relu ? servie.quand : maintenant }));
 }

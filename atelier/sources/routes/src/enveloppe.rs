@@ -425,6 +425,11 @@ pub struct Refus {
     /// Absent quand le refus ne porte rien a part.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub a_part: Option<APart>,
+    /// LE REFUS D'UN GESTE QUI EN DEMANDE UN AUTRE (une case a remplir, une valeur a redire, un mois a relire) : la page lui
+    /// ouvre sa boite, qui attend qu'on la ferme. Une lecture, un brouillon ou un releve que personne n'a demande n'en
+    /// ouvre pas : leur refus se dit a sa place.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub en_boite: bool,
 }
 
 /// CE QU'UN REFUS PORTE A PART : ce que la couche qui refuse a mis hors de la phrase, porte par le refus
@@ -585,12 +590,14 @@ impl Refus {
             (Some(r), Some(c)) => catalogue::catalogue().iter().filter(|f| f.route == r).flat_map(|f| f.tous_les_refus()).find(|x| x.classe == c).map(|x| x.corriger.to_string()),
             _ => None,
         };
-        Refus { classe, phrase, corriger, a_part }
+        let un_geste = route.is_some_and(|r| catalogue::catalogue().iter().any(|f| f.route == r && matches!(f.acte, catalogue::Acte::Ecrit | catalogue::Acte::Engage)));
+        let en_boite = un_geste && a_part.as_ref().is_some_and(|a| a.remplir.is_some() || a.redire.is_some() || a.relire.is_some());
+        Refus { classe, phrase, corriger, a_part, en_boite }
     }
 
     /// Un refus de classe `classe`, en une phrase, sans rien a part : celui de la fenetre, avant ou autour d'une route.
     pub fn nouveau(classe: Classe, phrase: impl Into<String>) -> Refus {
-        Refus { classe: Some(classe), phrase: phrase.into(), corriger: None, a_part: None }
+        Refus { classe: Some(classe), phrase: phrase.into(), corriger: None, a_part: None, en_boite: false }
     }
 }
 

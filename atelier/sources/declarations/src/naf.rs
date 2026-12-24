@@ -140,8 +140,8 @@ pub fn faute_de_saisie(code: &str) -> R<Option<String>> {
         return Ok(None);
     }
     Ok(Some(format!(
-        "« {} » n'est un code ni de la NAF rev. 2 ni de la NAF 2025 (INSEE, {}) : quatre chiffres et une lettre, \
-tels que l'avis de situation Sirene les donne (9001Z en NAF rev. 2 ; 9020Y ou 9039G en NAF 2025, a partir du \
+        "« {} » n'est un code ni de la NAF rév. 2 ni de la NAF 2025 (INSEE, {}) : quatre chiffres et une lettre, \
+tels que l'avis de situation Sirene les donne (9001Z en NAF rév. 2 ; 9020Y ou 9039G en NAF 2025, à partir du \
 1er janvier 2027)",
         code.trim(),
         BASE

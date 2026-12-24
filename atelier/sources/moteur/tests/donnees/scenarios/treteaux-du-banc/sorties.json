@@ -336,7 +336,7 @@
     "COPIE-DE-DEVELOPPEMENT.json": {
       "copie_de": "compagnie fictive ajoutee-les-treteaux-du-banc sur le banc d'essai",
       "quand": "2026-11-02T09:00:47",
-      "quoi": "Une compagnie ajoutee par le « + », devenue fictive aux envois SIMULES sur le banc d'essai de l'atelier (scenario.rs, geste `simuler`) : ses DPAE, DSN et courriels sont joues, rien ne part."
+      "quoi": "Une compagnie ajoutée par le « + », devenue fictive aux envois SIMULES sur le banc d'essai de l'atelier (scenario.rs, geste `simuler`) : ses DPAE, DSN et courriels sont joués, rien ne part."
     },
     "apports/2026-11.json": {
       "mois": "2026-11",
@@ -441,7 +441,7 @@
     "config/creation.json": {
       "le": "2026-11-02",
       "venue": "neuve",
-      "quoi": "Le jour ou la compagnie a ete ajoutee a PuppetPaie (« Ajouter une compagnie »). Ce qui tombait avant lui ne la regarde pas (l'horloge d'une fictive ne coche pas une echeance d'avant). `venue` : le chemin du « + », une compagnie neuve ou d'un logiciel precedent (elle commence alors par l'import)."
+      "quoi": "Le jour où la compagnie a été ajoutée à PuppetPaie (« Ajouter une compagnie »). Ce qui tombait avant lui ne la regarde pas (l'horloge d'une fictive ne coche pas une échéance d'avant). `venue` : le chemin du « + », une compagnie neuve ou d'un logiciel précédent (elle commence alors par l'import)."
     },
     "config/entreprise.json": {
       "nom_affichage": [
@@ -612,7 +612,7 @@
       ]
     },
     "config/horloge.json": {
-      "quoi": "L'horloge de la compagnie fictive : le dernier jour joue, ce qui n'est plus a regarder, et ce qu'elle a fait en dernier (le bandeau le dit).",
+      "quoi": "L'horloge de la compagnie fictive : le dernier jour joué, ce qui n'est plus à regarder, et ce qu'elle a fait en dernier (le bandeau le dit).",
       "le": "2026-12-16",
       "mois_faits": {
         "2026-11": "e5d574b2fda94205"
@@ -634,7 +634,7 @@
           "valeur": []
         }
       ],
-      "quoi": "Ce que la compagnie a saisi dans Configuration › Organismes et contrats, et les identifiants d'adhesion attribues, date : chaque cle est une liste {depuis, valeur}. Le reste se compose des textes livres a la date de chaque mois. Ne pas modifier a la main."
+      "quoi": "Ce que la compagnie a saisi dans Configuration › Organismes et contrats, et les identifiants d'adhésion attribués, datés : chaque clé est une liste {depuis, valeur}. Le reste se compose des textes livrés à la date de chaque mois. Ne pas modifier à la main."
     },
     "config/rubriques-employees.json": {
       "quoi": "Combien de lignes des paies de cette compagnie portent chaque rubrique, compté quand une DSN part et à la fin d'un import : l'ordre de la liste d'une ligne de paie, sous la barre. Aucun calcul ne le lit.",
@@ -1546,7 +1546,7 @@
       {
         "quoi": "contrat-signature",
         "quand": "2026-11-20T06:00:00",
-        "origine": "compagnie fictive : joue par l'horloge",
+        "origine": "compagnie fictive : joué par l'horloge",
         "mois": "2026-11",
         "fichier": null,
         "empreinte": null,
@@ -1574,10 +1574,10 @@
             "fichier_signe": "Contrat_FULLER_FU1.26.01_Novembre2026_signe.pdf",
             "mention": "Signé électroniquement le 20/11/2026 à 06:00\npar FULLER Loïe\nloie.fuller@exemple.invalid\ncode de signature SIG-PXJEKG",
             "qui": "interface",
-            "reponse": "contrat signe par courriel (SIG-PXJEKG, loie.fuller@exemple.invalid)"
+            "reponse": "contrat signé par courriel (SIG-PXJEKG, loie.fuller@exemple.invalid)"
           }
         ],
-        "reponse": "1 contrat(s) envoye(s) a la signature",
+        "reponse": "1 contrat(s) envoyé(s) à la signature",
         "trace": null,
         "detail": {
           "contrats": [
@@ -1625,7 +1625,7 @@
       {
         "quoi": "contrat-contresigne",
         "quand": "2026-11-20T06:00:00",
-        "origine": "compagnie fictive : joue par l'horloge",
+        "origine": "compagnie fictive : joué par l'horloge",
         "mois": "2026-11",
         "fichier": "Contrat_FULLER_FU1.26.01_Novembre2026_signe.pdf",
         "empreinte": "d064fe5471244ce1",
@@ -1635,7 +1635,7 @@
         "destinataire": "loie.fuller@exemple.invalid",
         "flux": null,
         "retours": [],
-        "reponse": "contrat contresigne renvoye au salarie",
+        "reponse": "contrat contresigné renvoyé au salarié",
         "trace": null,
         "detail": {
           "salarie": "FULLER",
@@ -1663,7 +1663,7 @@
       {
         "quoi": "dpae",
         "quand": "2026-11-20T07:00:00",
-        "origine": "compagnie fictive : joue par l'horloge",
+        "origine": "compagnie fictive : joué par l'horloge",
         "mois": "2026-11",
         "fichier": "DPAE_Novembre2026_20261120-0700.txt",
         "empreinte": "5937ebb05f57ae9d",
@@ -1674,21 +1674,21 @@
         "flux": "FICTIF-97604AE3C15F",
         "retours": [
           {
-            "statut": "OK",
-            "publication": "20261120070000",
-            "anomalies": [],
             "nature": "11",
             "verdict": "OK",
-            "libelle": "Bilan de conformite (compagnie fictive)"
+            "anomalies": [],
+            "libelle": "Bilan de conformité (compagnie fictive)",
+            "statut": "OK",
+            "publication": "20261120070000"
           },
           {
-            "statut": "OK",
-            "publication": "20261120070000",
-            "anomalies": [],
             "nature": "41",
             "verdict": "OK",
-            "libelle": "Certificat de conformite des DPAE (compagnie fictive)",
-            "dpae": []
+            "anomalies": [],
+            "dpae": [],
+            "libelle": "Certificat de conformité des DPAE (compagnie fictive)",
+            "statut": "OK",
+            "publication": "20261120070000"
           }
         ],
         "reponse": "<idflux>FICTIF-97604AE3C15F</idflux>\nCompagnie fictive : DPAE de test jouee, rien n'a quitte le poste.",
@@ -1720,7 +1720,7 @@
       {
         "quoi": "dsn",
         "quand": "2026-11-20T07:00:00",
-        "origine": "compagnie fictive : joue par l'horloge",
+        "origine": "compagnie fictive : joué par l'horloge",
         "mois": "2026-11",
         "fichier": "Amorcage01_FULLER_20261120.dsn",
         "empreinte": "f1c77fe343b0ea67",
@@ -1731,20 +1731,20 @@
         "flux": "FICTIF-435B55E36803",
         "retours": [
           {
-            "statut": "OK",
-            "publication": "20261120070000",
-            "anomalies": [],
             "nature": "10",
             "verdict": "OK",
-            "libelle": "Accuse de reception (compagnie fictive)"
+            "anomalies": [],
+            "libelle": "Accusé de réception (compagnie fictive)",
+            "statut": "OK",
+            "publication": "20261120070000"
           },
           {
-            "statut": "OK",
-            "publication": "20261120070000",
-            "anomalies": [],
             "nature": "11",
             "verdict": "OK",
-            "libelle": "Bilan de conformite (compagnie fictive)"
+            "anomalies": [],
+            "libelle": "Bilan de conformité (compagnie fictive)",
+            "statut": "OK",
+            "publication": "20261120070000"
           }
         ],
         "reponse": "<idflux>FICTIF-435B55E36803</idflux>\nCompagnie fictive : DSN de test jouee, rien n'a quitte le poste.",
@@ -1774,7 +1774,7 @@
       {
         "quoi": "dpae",
         "quand": "2026-11-20T07:00:00",
-        "origine": "compagnie fictive : joue par l'horloge",
+        "origine": "compagnie fictive : joué par l'horloge",
         "mois": "2026-11",
         "fichier": "DPAE_Novembre2026_20261120-0700.txt",
         "empreinte": "5937ebb05f57ae9d",
@@ -1785,21 +1785,21 @@
         "flux": "FICTIF-7DC8EBD60849",
         "retours": [
           {
-            "statut": "OK",
-            "publication": "20261120070000",
-            "anomalies": [],
             "nature": "11",
             "verdict": "OK",
-            "libelle": "Bilan de conformite (compagnie fictive)"
+            "anomalies": [],
+            "libelle": "Bilan de conformité (compagnie fictive)",
+            "statut": "OK",
+            "publication": "20261120070000"
           },
           {
-            "statut": "OK",
-            "publication": "20261120070000",
-            "anomalies": [],
             "nature": "41",
             "verdict": "OK",
-            "libelle": "Certificat de conformite des DPAE (compagnie fictive)",
-            "dpae": []
+            "anomalies": [],
+            "dpae": [],
+            "libelle": "Certificat de conformité des DPAE (compagnie fictive)",
+            "statut": "OK",
+            "publication": "20261120070000"
           }
         ],
         "reponse": "<idflux>FICTIF-7DC8EBD60849</idflux>\nCompagnie fictive : DPAE reelle jouee, rien n'a quitte le poste.",
@@ -1836,7 +1836,7 @@
       {
         "quoi": "dsn",
         "quand": "2026-11-20T07:00:00",
-        "origine": "compagnie fictive : joue par l'horloge",
+        "origine": "compagnie fictive : joué par l'horloge",
         "mois": "2026-11",
         "fichier": "Amorcage01_FULLER_20261120.dsn",
         "empreinte": "f1c77fe343b0ea67",
@@ -1847,24 +1847,24 @@
         "flux": "FICTIF-74FB32171894",
         "retours": [
           {
-            "statut": "OK",
-            "publication": "20261120070000",
-            "anomalies": [],
             "nature": "10",
             "verdict": "OK",
-            "libelle": "Accuse de reception (compagnie fictive)"
+            "anomalies": [],
+            "libelle": "Accusé de réception (compagnie fictive)",
+            "statut": "OK",
+            "publication": "20261120070000"
           },
           {
-            "statut": "OK",
-            "publication": "20261120070000",
-            "anomalies": [],
             "nature": "11",
             "verdict": "OK",
-            "libelle": "Bilan de conformite (compagnie fictive)"
+            "anomalies": [],
+            "libelle": "Bilan de conformité (compagnie fictive)",
+            "statut": "OK",
+            "publication": "20261120070000"
           },
           {
             "nature": "94",
-            "libelle": "Compte-rendu metier DGFiP, donnees nominatives (taux du PAS)",
+            "libelle": "Compte-rendu métier DGFiP, données nominatives (taux du PAS)",
             "statut": "OK",
             "publication": "20261120070000"
           }
@@ -1901,7 +1901,7 @@
       {
         "quoi": "dsn",
         "quand": "2026-12-15T10:00:00",
-        "origine": "compagnie fictive : joue par l'horloge",
+        "origine": "compagnie fictive : joué par l'horloge",
         "mois": "2026-11",
         "fichier": "DSN_Novembre2026.dsn",
         "empreinte": "8499a1ae2eea8603",
@@ -1912,20 +1912,20 @@
         "flux": "FICTIF-1777C84CD67B",
         "retours": [
           {
-            "statut": "OK",
-            "publication": "20261215100000",
-            "anomalies": [],
             "nature": "10",
             "verdict": "OK",
-            "libelle": "Accuse de reception (compagnie fictive)"
+            "anomalies": [],
+            "libelle": "Accusé de réception (compagnie fictive)",
+            "statut": "OK",
+            "publication": "20261215100000"
           },
           {
-            "statut": "OK",
-            "publication": "20261215100000",
-            "anomalies": [],
             "nature": "11",
             "verdict": "OK",
-            "libelle": "Bilan de conformite (compagnie fictive)"
+            "anomalies": [],
+            "libelle": "Bilan de conformité (compagnie fictive)",
+            "statut": "OK",
+            "publication": "20261215100000"
           }
         ],
         "reponse": "<idflux>FICTIF-1777C84CD67B</idflux>\nCompagnie fictive : DSN de test jouee, rien n'a quitte le poste.",
@@ -1961,7 +1961,7 @@
       {
         "quoi": "dsn",
         "quand": "2026-12-15T10:00:00",
-        "origine": "compagnie fictive : joue par l'horloge",
+        "origine": "compagnie fictive : joué par l'horloge",
         "mois": "2026-11",
         "fichier": "DSN_Novembre2026.dsn",
         "empreinte": "8499a1ae2eea8603",
@@ -1972,31 +1972,31 @@
         "flux": "FICTIF-265B91C07802",
         "retours": [
           {
-            "statut": "OK",
-            "publication": "20261215100000",
-            "anomalies": [],
             "nature": "10",
             "verdict": "OK",
-            "libelle": "Accuse de reception (compagnie fictive)"
+            "anomalies": [],
+            "libelle": "Accusé de réception (compagnie fictive)",
+            "statut": "OK",
+            "publication": "20261215100000"
           },
           {
-            "statut": "OK",
-            "publication": "20261215100000",
-            "anomalies": [],
             "nature": "11",
             "verdict": "OK",
-            "libelle": "Bilan de conformite (compagnie fictive)"
+            "anomalies": [],
+            "libelle": "Bilan de conformité (compagnie fictive)",
+            "statut": "OK",
+            "publication": "20261215100000"
           },
           {
-            "statut": "OK",
-            "publication": "20261215100000",
-            "anomalies": [],
             "nature": "46",
-            "libelle": "Attestation employeur rematerialisee (compagnie fictive)"
+            "anomalies": [],
+            "libelle": "Attestation employeur rematérialisée (compagnie fictive)",
+            "statut": "OK",
+            "publication": "20261215100000"
           },
           {
             "nature": "94",
-            "libelle": "Compte-rendu metier DGFiP, donnees nominatives (taux du PAS)",
+            "libelle": "Compte-rendu métier DGFiP, données nominatives (taux du PAS)",
             "statut": "OK",
             "publication": "20261215100000"
           }
@@ -2039,7 +2039,7 @@
       {
         "quoi": "documents",
         "quand": "2026-12-15T11:00:00",
-        "origine": "compagnie fictive : joue par l'horloge",
+        "origine": "compagnie fictive : joué par l'horloge",
         "mois": "2026-11",
         "fichier": null,
         "empreinte": null,
@@ -2049,7 +2049,7 @@
         "destinataire": "loie.fuller@exemple.invalid",
         "flux": null,
         "retours": [],
-        "reponse": "1 message(s) envoye(s)",
+        "reponse": "1 message(s) envoyé(s)",
         "trace": null,
         "detail": {
           "salaries": [
@@ -3319,13 +3319,13 @@
       "CERTIFICAT D'EMPLOI DESTINÉ AU SALARIÉ LES CONGES SPECTACLES Audiens TSA 30400 92177 Vanves Cedex Information des Intermittents www.audiens.org Tél. : 0 173 173 434 de 9h30 à 18 h : accueil sur place et téléphone Si vous n'êtes pas inscrit à notre Caisse, contactez-nous à l'adresse ci-dessus mentionnée afin que nous procédions à votre immatriculation. Votre demande de congé doit être adressée chaque année, quinze jours au moins avant votre départ en congé, dûment complétée et signée. Votre formulaire de demande de congé vous sera adressé automatiquement chaque début d'année en même temps que les sommes à déclarer à l'administration fiscale. Si tel n'est pas le cas, vous pouvez le demander par courrier ou 24h/24h : sur notre site internet ou notre serveur vocal téléphonique. La loi n°2004-801 du 6 août 2004 relative à la protection des personnes physiques à l'égard des traitements de données à caractère personnel s'applique aux informations portées sur ce certificat. Elle garantit un droit d'accès et de rectification auprès du service Information des Intermittents. N° SIRET COMPTE N° CE NIR NOM DE NAISSANCE NOM D'USAGE EMPLOI CADRE PRENOM PSEUDONYME DATES DE TRAVAIL NB JOURS OU CACHETS DEBUT FIN BASE CONGE Arrondie à l'euro le plus proche SALAIRE BRUT Arrondi à l'euro le plus proche Date : Nom du signataire Signature LOIE FULLER 7 rue de la Paix 44000 Nantes France 325204402 00011 0000052000F 1 2820144999002 46 LES TRETEAUX DU BANC FULLER FULLER COMEDIEN NON LOIE 20 11 2026 21 11 2026 2 300 300 21/11/26 APPIA N° d'agrément :"
     ],
     "sorties/2026-11/CertificatsCS_Novembre2026_recapitulatif.txt": [
-      "Certificats d'emploi Conges Spectacles",
-      "Compte (adherent Audiens) : 0000052000F",
+      "Certificats d'emploi CongÃ©s Spectacles",
+      "Compte (adhÃ©rent Audiens) : 0000052000F",
       "----------------------------------------------------------------------------",
       "  N CE 1      FULLER LoÃ¯e            20/11/2026 -> 21/11/2026   2 jour(s)/cachet(s)  brut   300  base   300",
       "----------------------------------------------------------------------------",
-      "A remettre au salarie a la fin de son contrat. Rien a envoyer a",
-      "Audiens : la cotisation part deja par la DSN (S21.G00.78 type 27)."
+      "Ã remettre au salariÃ© Ã  la fin de son contrat. Rien Ã  envoyer Ã",
+      "Audiens : la cotisation part dÃ©jÃ  par la DSN (S21.G00.78 type 27)."
     ],
     "sorties/2026-11/DPAE_Novembre2026_20261120-0700.txt": [
       "              DUE                                               912     120                                              20112026070052732520440200011 LES TRETEAUX DU BANC                12 QUAI DE LA FOSSE                                             44000NANTES                     FULLER                          LOIE                            282014499900215011982VILLENEUVE-SUR-LOIRE                        201120260800                                                                                                                     0100000052                                                                                                             9001Z                                                                 F                                                                                                44                                   121112026           000                                                       MT952"
@@ -3334,11 +3334,11 @@
       "empreinte": "4b254c5dade886fa1a6be9a2f1630e51aecc173ad13f42110d848151ab8d5f60"
     },
     "sorties/2026-11/DPAE_Novembre2026_20261120-0700_recapitulatif.txt": [
-      "DPAE - a declarer avant le debut de chaque contrat",
+      "DPAE - Ã  dÃ©clarer avant le dÃ©but de chaque contrat",
       "",
-      "FULLER LOIE - ne(e) le 15/01/1982 a VILLENEUVE-SUR-LOIRE (44)",
+      "FULLER LOIE - nÃ©(e) le 15/01/1982 Ã  VILLENEUVE-SUR-LOIRE (44)",
       "  NIR 282014499900246",
-      "  Embauche le 20/11/2026 a 08h00, fin prevue le 21/11/2026",
+      "  Embauche le 20/11/2026 Ã  08h00, fin prÃ©vue le 21/11/2026",
       "  Emploi : COMEDIEN - CDDU - Le Banc des menteurs"
     ],
     "sorties/2026-11/DSN_Novembre2026.dsn": [

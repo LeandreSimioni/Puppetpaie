@@ -441,7 +441,7 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
     let signes = contrats_revenus_signes(ctx)?;
     let par_salarie: ParSalarie = choisis.map(|c| contrats_choisis(ctx, c, mois, &paies, &signes)).transpose()?.into_iter().flatten().collect();
     if par_salarie.is_empty() && avenants.is_empty() {
-        return Err(refus(format!("Aucun contrat a imprimer pour {}.", mois)));
+        return Err(refus(format!("Aucun contrat à imprimer pour {}.", mois)));
     }
     controler_avenants(ctx, avenants)?;
     // Un contrat parti, pas signe et change depuis se refait : imprime, il annule et remplace celui qui est parti.
@@ -736,9 +736,9 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     let n_rappels = contrats.iter().filter(|c| c.relance == Some(true)).count();
     let detail = DetailSignature { contrats: contrats.clone(), remise: ModeDeRemise::Courriel, expediteur: Some(expediteur.clone()), relance: Some(n_rappels == contrats.len()), acte: None, partis: None, echec_a: None };
     let reponse = match n_rappels {
-        0 => format!("{} contrat(s) envoye(s) a la signature", contrats.len()),
-        n if n == contrats.len() => format!("{} contrat(s) relance(s) a la signature", n),
-        n => format!("{} contrat(s) envoye(s) a la signature, dont {} relance(s)", contrats.len(), n),
+        0 => format!("{} contrat(s) envoyé(s) à la signature", contrats.len()),
+        n if n == contrats.len() => format!("{} contrat(s) relancé(s) à la signature", n),
+        n => format!("{} contrat(s) envoyé(s) à la signature, dont {} relancé(s)", contrats.len(), n),
     };
     noter(ctx, Ligne::ContratSignature(par_courriel(Some(mois), "interface", true, &en_liste(&partis, ", "), &reponse, detail, Some(versions))))?;
     let avertissements: Vec<String> = if noms_sans.is_empty() { Vec::new() } else { vec![sans_courriel_dit(&noms_sans)] };
@@ -824,7 +824,7 @@ impl DemandeDeSignature<'_> {
 
 /// « Aucun contrat a envoyer pour 2026-11. » : la demande ne fait rien partir.
 fn aucun_contrat_a_envoyer(mois: Mois) -> String {
-    format!("Aucun contrat a envoyer pour {}.", mois)
+    format!("Aucun contrat à envoyer pour {}.", mois)
 }
 
 /// Ce que la demande dit d'elle-meme avant que rien ne parte : ce qu'elle dira (`avertissements`).
@@ -1354,7 +1354,7 @@ pub(crate) fn envoyer_avenants(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             c.message = identifiants.first().cloned();
         }
         let reponse = format!(
-            "{} envoye(s) a la signature",
+            "{} envoyé(s) à la signature",
             aa.iter().map(|a| format!("avenant n° {} au contrat {}{}", a.numero, numero_dit(a.contrat.as_ref(), "", "", SANS_NUMERO), if a.rappel() { " (relance)" } else { "" })).collect::<Vec<_>>().join("; ")
         );
         let detail = DetailSignature {

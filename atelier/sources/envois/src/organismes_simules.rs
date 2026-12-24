@@ -161,7 +161,7 @@ fn dit(v: Option<String>) -> Option<String> {
 /// Hors d'une compagnie fictive, refus : le monde ne s'annonce pas.
 pub fn annoncer(racine: &Path, branchement: Branchement, annonce: &Annonce) -> R<()> {
     if !branchement.joue() {
-        return Err(erreur(Classe::Refuse, "Seuls les organismes d'une compagnie fictive s'annoncent : ceux d'une vraie repondent d'eux-memes."));
+        return Err(erreur(Classe::Refuse, "Seuls les organismes d'une compagnie fictive s'annoncent : ceux d'une vraie répondent d'eux-mêmes."));
     }
     let mut gardee = AnnonceGardee {
         le: socle::temps::secondes().a_la_seconde().jour_de_paris(),
@@ -353,7 +353,7 @@ fn bilans_refuses(flux: &IdDeFlux, publication: Moment, l: &Ligne, nature: Natur
     // l. 3836-3843, `atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.8-20260706.txt`).
     let bilan = crate::retours::Annonce { statut: Some(crate::retours::StatutDuRetour::Ko), ..retour(NatureDuRetour::CertificatDeConformite, flux, publication, "Bilan d'anomalies (compagnie fictive)", None) };
     Ok(vec![
-        Piece { retour: retour(NatureDuRetour::AccuseDEnregistrement, flux, publication, "Accuse de reception (compagnie fictive)", None), contenu: rapport("AEE", &envoi) },
+        Piece { retour: retour(NatureDuRetour::AccuseDEnregistrement, flux, publication, "Accusé de réception (compagnie fictive)", None), contenu: rapport("AEE", &envoi) },
         Piece { retour: bilan, contenu: rapport("BAN", &ban) },
     ])
 }
@@ -408,7 +408,7 @@ fn crm_pas(ctx: &Contexte, memoire: &Memoire, l: &Ligne, d: &DsnLue, flux: &IdDe
         return Ok(None);
     }
     let mut o = [0u8; 4];
-    socle::temps::aleas(&mut o).map_err(|e| e.reformuler(|m| format!("pas d'alea du systeme : {}", m)).reclasser(Classe::Disque))?;
+    socle::temps::aleas(&mut o).map_err(|e| e.reformuler(|m| format!("pas d'aléa du système : {}", m)).reclasser(Classe::Disque))?;
     let identifiant = 100_000_000 + u32::from_le_bytes(o) % 900_000_000;
     let xml = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ns2:rapport xmlns:ns2=\"http://www.gip-mds.fr/\" identifiant=\"{}\" type=\"CRM nominatif\" \
@@ -420,7 +420,7 @@ fn crm_pas(ctx: &Contexte, memoire: &Memoire, l: &Ligne, d: &DsnLue, flux: &IdDe
     );
     // Le mois de la declaration (`AAAAMM`), meme pour un signalement date du jour de son fait.
     let production = Some(mois_de(l)?.to_string().replace('-', ""));
-    let r = retour(NatureDuRetour::TauxPas, flux, publication, "Compte-rendu metier DGFiP, taux du PAS (compagnie fictive)", production);
+    let r = retour(NatureDuRetour::TauxPas, flux, publication, "Compte-rendu métier DGFiP, taux du PAS (compagnie fictive)", production);
     Ok(Some(Piece { retour: r, contenu: xml.into_bytes() }))
 }
 
@@ -471,7 +471,7 @@ fn crm_atmp(memoire: &mut Memoire, l: &Ligne, d: &DsnLue, flux: &IdDeFlux, publi
         element(d.etablissement().map(|n| -> &str { n })),
         taux
     );
-    let r = retour(NatureDuRetour::TauxAtMp, flux, publication, "Compte-rendu metier taux AT/MP, notification de la Carsat (compagnie fictive)", None);
+    let r = retour(NatureDuRetour::TauxAtMp, flux, publication, "Compte-rendu métier taux AT/MP, notification de la Carsat (compagnie fictive)", None);
     Ok(Some(Piece { retour: r, contenu: xml.into_bytes() }))
 }
 

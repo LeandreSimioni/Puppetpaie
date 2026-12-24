@@ -38,7 +38,7 @@ use crate::incidents::{CleDIncident, NumeroDePoste};
 pub const ACTIONS_DU_NAVIGATEUR: [&str; 4] = ["poste", "rapport", "retour", "reponses"];
 
 /// Ce que dit le moteur a un 401 du serveur sur une action du poste : l'identite se redemande.
-pub const REDEMANDER_IDENTITE: &str = "Le serveur ne reconnait plus ce poste : retirer \"cle\" de config/diagnostic.json pour lui redemander une identite.";
+pub const REDEMANDER_IDENTITE: &str = "Le serveur ne reconnaît plus ce poste : retirer \"cle\" de config/diagnostic.json pour lui redemander une identité.";
 
 /// Le serveur de l'editeur QUAND LA CONFIGURATION NE DIT RIEN : les
 /// incidents, « Un probleme, une idee ? » et leurs reponses : le filet (`garde_reseau::FILET`). Ce qu'une compagnie a

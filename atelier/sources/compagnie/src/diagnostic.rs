@@ -1033,9 +1033,9 @@ pub fn trace_du_refus(racine: &Path, message: &str, debut: u64) -> Option<String
     let mut t = String::new();
     match endroit {
         Some(e) => t.push_str(&format!("endroit : {} ({}), fil « {} »\n", e.ou, e.classe, e.fil)),
-        None => t.push_str("endroit : aucun echec note ne porte ce message (construit sans `erreur`)\n"),
+        None => t.push_str("endroit : aucun échec noté ne porte ce message (construit sans `erreur`)\n"),
     }
-    t.push_str("echecs construits avant lui sur ce fil, du plus ancien au plus recent :\n");
+    t.push_str("échecs construits avant lui sur ce fil, du plus ancien au plus récent :\n");
     for e in &chaine[debut_chaine..] {
         t.push_str(&format!("  {}  {}  {}\n", e.ou, e.classe, texte_en_forme(Some(racine), &e.message, 200)));
     }

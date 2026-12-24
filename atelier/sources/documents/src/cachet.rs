@@ -111,7 +111,7 @@ fn corps_qui_tient(texte: &str, large: Mesure, depart: Mesure, etroit: Mesure) -
     }
     let tient = match large.sur(n * etroit) {
         Some(t) => t,
-        None => unreachable!("un caractere a une largeur"),
+        None => unreachable!("un caractère a une largeur"),
     };
     depart.min(tient).max(mesure!("5"))
 }
@@ -174,7 +174,7 @@ pub fn svg(ent: &droit::fiche::ChampsEntreprise) -> Option<String> {
         // et rien ne sort du cadre.
         let reduit = |m: Mesure| match m.fois_rapport(haut_utile, total) {
             Some(r) => r,
-            None => unreachable!("le total depasse la hauteur utile : il n'est pas nul"),
+            None => unreachable!("le total dépasse la hauteur utile : il n'est pas nul"),
         };
         items = items.into_iter().map(|(txt, corps, gras, blanc)| (txt, reduit(corps), gras, reduit(blanc))).collect();
         total = haut_utile;

@@ -303,7 +303,7 @@ pub enum PlaceDuMois {
 impl Engagement {
     /// « NOM Prénom, contrat N » : qui une phrase de refus désigne.
     pub fn qui(&self) -> String {
-        numeros::numero_dit(self.numero.as_ref(), &format!("{}, contrat ", self.nom), "", &format!("{}, contrat sans numero", self.nom))
+        numeros::numero_dit(self.numero.as_ref(), &format!("{}, contrat ", self.nom), "", &format!("{}, contrat sans numéro", self.nom))
     }
 
     /// LE NUMERO DU CONTRAT QUE LA DSN DECLARE (S21.G00.40.009, obligatoire) : sans lui, l'engagement ne se declare pas,
@@ -532,8 +532,8 @@ impl Engagement {
         let fin_du_mois = mois.dernier_jour();
         if let Some(j) = planning.iter().find(|j| **j <= fin_du_mois) {
             return Err(socle::refus!(
-                "Le {} est dans le mois {} : c'est un jour joue de ce mois, \
-                 a cocher comme tel, pas un jour de planning.",
+                "Le {} est dans le mois {} : c'est un jour joué de ce mois, \
+                 à cocher comme tel, pas un jour de planning.",
                 j.jj_mm_aaaa(),
                 mois
             ));
@@ -542,7 +542,7 @@ impl Engagement {
             if *dernier > f {
                 return Err(socle::refus!(
                     "Contrat du {} au {}, mais un jour de planning le {} : le \
-                     planning ne depasse pas la fin du contrat.",
+                     planning ne dépasse pas la fin du contrat.",
                     debut.jj_mm_aaaa(),
                     f.jj_mm_aaaa(),
                     dernier.jj_mm_aaaa()
@@ -553,8 +553,8 @@ impl Engagement {
         if let (Some(f), Some(premier), Some(dernier)) = (fin, jours_joues.first(), jours_joues.last()) {
             if *premier < debut || *dernier > f {
                 return Err(socle::refus!(
-                    "Contrat du {} au {}, mais des jours joues le {} et le {} : \
-                     un jour joue hors du contrat n'est couvert par aucune DPAE.",
+                    "Contrat du {} au {}, mais des jours joués le {} et le {} : \
+                     un jour joué hors du contrat n'est couvert par aucune DPAE.",
                     debut.jj_mm_aaaa(),
                     f.jj_mm_aaaa(),
                     premier.jj_mm_aaaa(),
@@ -3972,9 +3972,9 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
                 None => metier.to_string(),
             };
             let msg = format!(
-                concat!("{} {}, {} : sa carte, ecrite quand une case disait le cadre, le dit non cadre, alors que ce metier est \
-                 habituellement cadre. Si c'est voulu, rien a faire ; sinon, choisir un autre metier, ou en creer un dans \
-                 ", droit::page!(Metiers), " -- la retraite complementaire en depend."),
+                concat!("{} {}, {} : sa carte, écrite quand une case disait le cadre, le dit non cadre, alors que ce métier est \
+                 habituellement cadre. Si c'est voulu, rien à faire ; sinon, choisir un autre métier, ou en créer un dans \
+                 ", droit::page!(Metiers), " -- la retraite complémentaire en dépend."),
                 texte(&p.salarie.nom).ok_or_else(|| droit::fiche::QuiSeRemplit::a_remplir(&p.salarie, droit::fiche::CaseSalarie::Nom).manque())?,
                 texte(&p.salarie.prenom_affichage).or_else(|| texte(&p.salarie.prenom)).ok_or_else(|| droit::fiche::QuiSeRemplit::a_remplir(&p.salarie, droit::fiche::CaseSalarie::Prenom).manque())?,
                 libelle

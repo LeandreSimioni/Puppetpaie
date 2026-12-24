@@ -100,7 +100,7 @@ impl<'de> Visitor<'de> for LectureDEntree {
     type Value = Entree;
 
     fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        f.write_str("une rubrique du tableau des usages : son libelle et l'usage de chaque nature de declaration")
+        f.write_str("une rubrique du tableau des usages : son libellé et l'usage de chaque nature de déclaration")
     }
 
     fn visit_map<A: MapAccess<'de>>(self, mut m: A) -> Result<Entree, A::Error> {
@@ -208,7 +208,7 @@ pub fn verifier(texte: &str, nature: NatureDeLaDeclaration, norme: &Norme) -> R<
         .collect();
     Err(refus_avec(
         format!(
-            "Rubrique(s) que la nature {} ({}) n'admet pas -- anomalie bloquante CST-04, le fichier ne declarerait rien :\n{}\n  Tableau des usages du cahier technique NEODeS.",
+            "Rubrique(s) que la nature {} ({}) n'admet pas -- anomalie bloquante CST-04, le fichier ne déclarerait rien :\n{}\n  Tableau des usages du cahier technique NEODeS.",
             nature,
             libelle,
             lignes.join("\n")
@@ -224,7 +224,7 @@ pub fn nature_du_fichier(texte: &str) -> R<Option<NatureDeLaDeclaration>> {
         return Ok(None);
     };
     NatureDeLaDeclaration::du_code(code).map(Some).ok_or_else(|| {
-        socle::refus!("Le fichier porte, en S20.G00.05.001, « {} », qui n'est pas un code de sa liste dans la norme : il ne se controle pas.", code)
+        socle::refus!("Le fichier porte, en S20.G00.05.001, « {} », qui n'est pas un code de sa liste dans la norme : il ne se contrôle pas.", code)
     })
 }
 

@@ -23,13 +23,13 @@ impl TypeDeTauxPas {
     pub fn libelle(self) -> &'static str {
         match self {
             TypeDeTauxPas::TransmisParLaDgfip => "Taux transmis par la DGFIP",
-            TypeDeTauxPas::BaremeMensuelMetropole => "Bareme mensuel metropole",
-            TypeDeTauxPas::BaremeMathematiqueMetropole => "Bareme mathematique sur base mensuelle metropole",
-            TypeDeTauxPas::BaremeMensuelGuadeloupeReunionMartinique => "Bareme mensuel Guadeloupe, Reunion et Martinique",
-            TypeDeTauxPas::BaremeMathematiqueGuadeloupeReunionMartinique => "Bareme mathematique sur base mensuelle Guadeloupe, Reunion, Martinique",
-            TypeDeTauxPas::BaremeMensuelGuyaneMayotte => "Bareme mensuel Guyane et Mayotte",
-            TypeDeTauxPas::BaremeMathematiqueGuyaneMayotte => "Bareme mathematique sur base mensuelle Guyane et Mayotte",
-            TypeDeTauxPas::InduDUnExerciceAnterieur => "Indu relatif a un exercice anterieur - pas de taux de PAS",
+            TypeDeTauxPas::BaremeMensuelMetropole => "Barème mensuel métropole",
+            TypeDeTauxPas::BaremeMathematiqueMetropole => "Barème mathématique sur base mensuelle métropole",
+            TypeDeTauxPas::BaremeMensuelGuadeloupeReunionMartinique => "Barème mensuel Guadeloupe, Réunion et Martinique",
+            TypeDeTauxPas::BaremeMathematiqueGuadeloupeReunionMartinique => "Barème mathématique sur base mensuelle Guadeloupe, Réunion, Martinique",
+            TypeDeTauxPas::BaremeMensuelGuyaneMayotte => "Barème mensuel Guyane et Mayotte",
+            TypeDeTauxPas::BaremeMathematiqueGuyaneMayotte => "Barème mathématique sur base mensuelle Guyane et Mayotte",
+            TypeDeTauxPas::InduDUnExerciceAnterieur => "Indu relatif à un exercice antérieur - pas de taux de PAS",
         }
     }
 

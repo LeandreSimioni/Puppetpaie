@@ -347,7 +347,7 @@ impl EtatDuTexteDila {
     pub fn lire(texte: &str) -> R<EtatDuTexteDila> {
         match EtatDuTexteDila::TOUS.into_iter().find(|e| e.nom() == texte) {
             Some(e) => Ok(e),
-            None => Err(refus(format!("« {} » n'est pas un etat d'un texte de la DILA.", texte))),
+            None => Err(refus(format!("« {} » n'est pas un état d'un texte de la DILA.", texte))),
         }
     }
 

@@ -446,7 +446,7 @@ pub fn envoyer_suivi<Pour: Clone>(
             Err(e) if faits.is_empty() => return Err(ErreurEnvoi { echec: e, partis: faits, echoue: message.destinataire.clone() }),
             Err(e) => {
                 let echec = e
-                    .reformuler(|p| format!("{} : {}\nATTENTION, {} message(s) etaient deja partis : {}", message.destinataire, p, faits.len(), crate::ligne_d_envoi::en_liste(&faits, ", ")))
+                    .reformuler(|p| format!("{} : {}\nATTENTION, {} message(s) étaient déjà partis : {}", message.destinataire, p, faits.len(), crate::ligne_d_envoi::en_liste(&faits, ", ")))
                     .reclasser(Classe::CourrielAvecAvertissement);
                 return Err(ErreurEnvoi { echec, partis: faits, echoue: message.destinataire.clone() });
             }
@@ -803,7 +803,7 @@ fn en_mime_complet<Pour>(message: &Message<Pour>, expediteur: &str, nom: Option<
                 parties.extend(pieces);
                 Noeud { entetes: racine_entetes, corps: Corps::Parties(parties) }
             }
-            (None, true) => unreachable!("un message sans HTML ni piece est du texte seul"),
+            (None, true) => unreachable!("un message sans HTML ni pièce est du texte seul"),
         }
     };
     ecrire_noeud(&racine, frontiere)
@@ -902,7 +902,7 @@ fn frontiere_libre(base: String, texte: &[u8]) -> String {
 /// Huit octets des aleas du systeme ; un systeme qui n'en donne pas refuse.
 fn huit_aleas() -> R<u64> {
     let mut o = [0u8; 8];
-    socle::temps::aleas(&mut o).map_err(|e| e.reformuler(|p| format!("Le systeme ne donne pas d'aleas : {}.", p)))?;
+    socle::temps::aleas(&mut o).map_err(|e| e.reformuler(|p| format!("Le système ne donne pas d'aléas : {}.", p)))?;
     Ok(u64::from_le_bytes(o))
 }
 

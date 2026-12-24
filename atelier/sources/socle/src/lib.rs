@@ -43,6 +43,10 @@ pub mod texte;
 /// UNE PHRASE DITE AUX GENS QUI SE COMPOSE (`format!`) : `texte::Phrase`.
 #[macro_export]
 macro_rules! phrase {
+    ($dit:literal $($arg:tt)*) => {{
+        const _: () = $crate::texte::exiger_les_accents($dit);
+        $crate::texte::Phrase::de_format(format_args!($dit $($arg)*))
+    }};
     ($($arg:tt)*) => {
         $crate::texte::Phrase::de_format(format_args!($($arg)*))
     };
@@ -51,6 +55,10 @@ macro_rules! phrase {
 /// UN REFUS ORDINAIRE DONT LA PHRASE SE COMPOSE (`format!`) : `echec::refus`, son endroit note la ou il s'ecrit.
 #[macro_export]
 macro_rules! refus {
+    ($dit:literal $($arg:tt)*) => {{
+        const _: () = $crate::texte::exiger_les_accents($dit);
+        $crate::echec::refus(format!($dit $($arg)*))
+    }};
     ($($arg:tt)*) => {
         $crate::echec::refus(format!($($arg)*))
     };
@@ -183,6 +191,6 @@ pub fn au_terminal(texte: std::fmt::Arguments<'_>) {
     match std::io::stdout().write_fmt(texte) {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => {}
-        Err(e) => echec::noter_echec(Some(echec::Classe::du_disque(&e)), &format!("la sortie standard refuse d'ecrire : {}", e)),
+        Err(e) => echec::noter_echec(Some(echec::Classe::du_disque(&e)), &format!("la sortie standard refuse d'écrire : {}", e)),
     }
 }

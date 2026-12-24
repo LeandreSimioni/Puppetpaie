@@ -116,7 +116,7 @@ impl Mois {
     /// arrete la compilation.
     const fn constante(texte: &str) -> Mois {
         let o = texte.as_bytes();
-        assert!(o.len() == 7 && o[4] == b'-', "un mois constant s'ecrit AAAA-MM");
+        assert!(o.len() == 7 && o[4] == b'-', "un mois constant s'écrit AAAA-MM");
         let (an, numero) = (chiffres_constants(o, 0, 4), chiffres_constants(o, 5, 2));
         assert!(1 <= an && an <= 9999 && 1 <= numero && numero <= 12, "mois hors du calendrier");
         Mois { an: an as i32, numero }

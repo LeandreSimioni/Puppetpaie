@@ -210,7 +210,7 @@ fn pss(annee: socle::mois::Annee) -> R<droit::plafond::Pss> {
     match (mensuel, horaire) {
         (Some(m), Some(h)) => Ok(entier(m, h)),
         _ => Err(refus!(
-            "pas de plafond de la Sécurité sociale pour {} : ni bareme livré (logiciel/donnees/bareme.json) ni ligne \
+            "pas de plafond de la Sécurité sociale pour {} : ni barème livré (logiciel/donnees/bareme.json) ni ligne \
              PSS_M_METROP/PSS_H_METROP au 01/01/{} dans {} -- déposez le texte qui le donne",
             annee,
             annee,

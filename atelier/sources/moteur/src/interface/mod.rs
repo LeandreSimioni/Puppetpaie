@@ -475,7 +475,7 @@ fn jeton(local: &Path) -> R<socle::secret::Secret> {
     }
     let p = local.join(instance::JETON_DE_LA_FENETRE);
     let mut o = [0u8; 24];
-    getrandom::fill(&mut o).map_err(|e| socle::refus!("Le jeton de la fenetre ne se tire pas au hasard : {}", e))?;
+    getrandom::fill(&mut o).map_err(|e| socle::refus!("Le jeton de la fenêtre ne se tire pas au hasard : {}", e))?;
     let j: String = o.iter().map(|b| format!("{:02x}", b)).collect();
     std::fs::create_dir_all(local).map_err(|e| socle::echec::du_disque(local, &e))?;
     std::fs::write(&p, &j).map_err(|e| socle::echec::du_disque(&p, &e))?;
@@ -667,7 +667,7 @@ impl Fenetre {
         // redemander le mot de passe, une seule seance pour toutes les mains.
         if let (true, Some(m)) = (exigee, coffre.ouverture_gardee()?) {
             coffre.tenir_ouvert(&m)?;
-            self.ecrire("Ouverte par la seance en cours.\n");
+            self.ecrire("Ouverte par la séance en cours.\n");
             self.ouvrir(racine)?;
             return Ok(());
         }
@@ -744,7 +744,7 @@ impl Fenetre {
         self.fermer_apres_les_envois(|| {
             if let Phase::Ouverte { racine, .. } = self.phase() {
                 if let Err(e) = compagnie::coffre::Coffre::du_poste(&racine).oublier_ouverture_gardee() {
-                    self.ecrire(&format!("La seance ne s'efface pas : {}\n", e.phrase));
+                    self.ecrire(&format!("La séance ne s'efface pas : {}\n", e.phrase));
                 }
             }
         });
@@ -813,7 +813,7 @@ impl Fenetre {
                 let ChargeJour { jour } = socle::forme::lire_texte(texte, "Il faut {\"jour\": \"AAAA-MM-JJ\"}.")?;
                 let instant = socle::paris::Moment::a_paris(jour, const { socle::paris::HeureDuJour::a(9, 0) }).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))?;
                 if instant <= socle::temps::secondes() {
-                    return Err(socle::refus!("Le {} n'est pas apres l'instant simule ({}) : le calendrier n'avance que vers demain.", jour.iso(), socle::paris::ecrit::seconde::texte(socle::temps::secondes())));
+                    return Err(socle::refus!("Le {} n'est pas après l'instant simulé ({}) : le calendrier n'avance que vers demain.", jour.iso(), socle::paris::ecrit::seconde::texte(socle::temps::secondes())));
                 }
                 socle::temps::couler_depuis(instant);
                 if let Some(e) = enr {
@@ -841,7 +841,7 @@ impl Fenetre {
                     }))?,
                     None => routes::marche(|| routes::scenario::rendre_simulee(&racine))?,
                 }
-                self.ecrire("Banc d'essai : la compagnie devient une fictive aux envois simules.\n");
+                self.ecrire("Banc d'essai : la compagnie devient une fictive aux envois simulés.\n");
                 Ok(Atelier::Fait { ok: true })
             }
             _ => Err(socle::refus!("Geste d'atelier inconnu : {}.", geste)),
@@ -872,7 +872,7 @@ impl Fenetre {
             if !rendu.est_rendue() || !compagnie::deplacement::une_demande_attend(&inst) {
                 return rendu;
             }
-            self.ecrire("Le logiciel se fermera pour se deplacer, ses envois finis.\n");
+            self.ecrire("Le logiciel se fermera pour se déplacer, ses envois finis.\n");
             let pas_parti = std::cell::RefCell::new(None);
             routes::envois_en_fond::fermer_apres_les_envois(|| match compagnie::deplacement::lancer_s_il_est_demande(&inst) {
                 Ok(true) => {
@@ -951,7 +951,7 @@ impl Fenetre {
                     coffre.lacher_ouvert()?;
                     coffre.oublier_ouverture_gardee()?;
                 }
-                self.ecrire("Retour a l'accueil.\n");
+                self.ecrire("Retour à l'accueil.\n");
                 self.poser_phase(Phase::Accueil);
                 Ok(fait(true))
             }
@@ -1058,7 +1058,7 @@ impl Fenetre {
             // refuse, et rien ne se ferme.
             ("redemarrer", _) => {
                 let v = compagnie::maj::redemarrer_pour_mettre_a_jour(&compagnie::maj::installation(), &compagnie::maj::RECHERCHE)?;
-                self.ecrire(&format!("Redemarrage pour la mise a jour {}.\n", v.lue()));
+                self.ecrire(&format!("Redémarrage pour la mise à jour {}.\n", v.lue()));
                 // La compagnie reste ouverte tant qu'un envoi va au bout : son bandeau dit l'attente.
                 self.fermer_apres_les_envois(|| self.poser_phase(Phase::Accueil));
                 Ok(fait(false))
@@ -1171,7 +1171,7 @@ impl Fenetre {
                     }
                 };
                 if rendu.est_rendue() {
-                    self.ecrire(&format!("Compagnie supprimee : {}.\n", racine.display()));
+                    self.ecrire(&format!("Compagnie supprimée : {}.\n", racine.display()));
                 }
                 return rendu;
             }
@@ -1203,7 +1203,7 @@ impl Fenetre {
                 // Le journal de la fenetre redevient celui de la compagnie (lacher l'avait laisse), sans le recommencer.
                 *tenu(&self.journal) = Some(JOURNAL_INTERFACE.dans(&racine));
                 if let Err(e) = self.ouvrir(racine.clone()) {
-                    self.ecrire(&format!("La compagnie ne se rouvre pas apres {} : {}\n", nom, e.en_lignes()));
+                    self.ecrire(&format!("La compagnie ne se rouvre pas après {} : {}\n", nom, e.en_lignes()));
                 }
                 if let Phase::Ouverte { veille, .. } = self.phase() {
                     veille.faire_suivre(&rendu);
@@ -1647,13 +1647,13 @@ pub fn preparer_l_installation() {
         Ok(restes) => {
             if !restes.partis.is_empty() {
                 let noms: Vec<String> = restes.partis.iter().map(|p| p.display().to_string()).collect();
-                compagnie::maj::noter(&inst, &format!("Restes de compagnies supprimees effaces : {}.", noms.join(", ")));
+                compagnie::maj::noter(&inst, &format!("Restes de compagnies supprimées effacés : {}.", noms.join(", ")));
             }
             for phrase in &restes.resistent {
-                compagnie::maj::noter(&inst, &format!("Un reste de compagnie supprimee resiste, il s'effacera au lancement suivant : {}", phrase));
+                compagnie::maj::noter(&inst, &format!("Un reste de compagnie supprimée résiste, il s'effacera au lancement suivant : {}", phrase));
             }
         }
-        Err(e) => compagnie::maj::noter(&inst, &format!("Les restes de compagnies supprimees ne se cherchent pas : {}", e.phrase)),
+        Err(e) => compagnie::maj::noter(&inst, &format!("Les restes de compagnies supprimées ne se cherchent pas : {}", e.phrase)),
     }
 }
 
@@ -1701,7 +1701,7 @@ fn servir_sur(veille: std::time::Duration, ecouteur: TcpListener, port: u16) -> 
     }
     let servie = f.clone();
     std::thread::Builder::new().spawn(move || http::servir(ecouteur, Arc::new(move |r| servie.traiter(r))))?;
-    f.ecrire(&format!("PuppetPaie {} : la fenetre ecoute sur 127.0.0.1:{}.\n", version(), port));
+    f.ecrire(&format!("PuppetPaie {} : la fenêtre écoute sur 127.0.0.1:{}.\n", version(), port));
     Ok((f, port))
 }
 
@@ -1737,8 +1737,8 @@ pub fn lire_options(args: &[socle::ligne::Argument]) -> R<Options> {
             }
             "--veille" if i + 1 < args.len() => {
                 // Des minutes entieres, la porte de la ligne de commande.
-                let minutes: u64 = args[i + 1].parse().map_err(|_| socle::refus!("Duree de veille illisible : {}. {}", args[i + 1], USAGE))?;
-                o.veille = minutes.checked_mul(60).map(std::time::Duration::from_secs).ok_or_else(|| socle::refus!("Duree de veille illisible : {}. {}", args[i + 1], USAGE))?;
+                let minutes: u64 = args[i + 1].parse().map_err(|_| socle::refus!("Durée de veille illisible : {}. {}", args[i + 1], USAGE))?;
+                o.veille = minutes.checked_mul(60).map(std::time::Duration::from_secs).ok_or_else(|| socle::refus!("Durée de veille illisible : {}. {}", args[i + 1], USAGE))?;
                 i += 2;
             }
             autre => return Err(socle::refus!("Option inconnue : {}. {}", autre, USAGE)),
@@ -1851,11 +1851,11 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
     let prise = match instance {
         Ok(Instance::Tenue(p)) => p,
         Ok(Instance::Devant) => {
-            dire!("PuppetPaie est deja ouvert depuis cette installation : sa fenetre revient devant.");
+            dire!("PuppetPaie est déjà ouvert depuis cette installation : sa fenêtre revient devant.");
             return ExitCode::SUCCESS;
         }
         Err(e) => {
-            eprintln!("La fenetre ne demarre pas : {}", e.phrase);
+            eprintln!("La fenêtre ne démarre pas : {}", e.phrase);
             return ExitCode::FAILURE;
         }
     };
@@ -1872,7 +1872,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
     let (f, port) = match demarre {
         Ok(x) => x,
         Err(e) => {
-            eprintln!("La fenetre ne demarre pas : {}.", e);
+            eprintln!("La fenêtre ne démarre pas : {}.", e);
             return ExitCode::FAILURE;
         }
     };
@@ -1890,7 +1890,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         match attendre_la_reponse {
             Ok(_) => true,
             Err(e) => {
-                eprintln!("Un fil du moteur ne demarre pas : {} ; la fenetre ne se ferme pas.", e);
+                eprintln!("Un fil du moteur ne démarre pas : {} ; la fenêtre ne se ferme pas.", e);
                 false
             }
         }
@@ -1911,7 +1911,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         match guet {
             Ok(_) => guetter_le_silence = false,
             // Le navigateur ne se laisse pas attendre : le guet du silence arretera la fenetre.
-            Err(e) => f.ecrire(&format!("Le fil qui attend le navigateur ne demarre pas ({}) : la fenetre s'arretera apres cinq minutes sans page.\n", e)),
+            Err(e) => f.ecrire(&format!("Le fil qui attend le navigateur ne démarre pas ({}) : la fenêtre s'arrêtera après cinq minutes sans page.\n", e)),
         }
     }
     // Chaque fin ici est la fenetre qui se ferme par son chemin : son temoin part (`compagnie::fermeture`).
@@ -1922,7 +1922,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
             Ok(Signal::NavigateurFini(Ok(_))) => guetter_le_silence = true,
             // Le navigateur ne se laisse pas attendre : le guet du silence arretera la fenetre.
             Ok(Signal::NavigateurFini(Err(e))) => {
-                f.ecrire(&format!("Le navigateur ne se laisse pas attendre ({}) : la fenetre s'arretera apres cinq minutes sans page.\n", e));
+                f.ecrire(&format!("Le navigateur ne se laisse pas attendre ({}) : la fenêtre s'arrêtera après cinq minutes sans page.\n", e));
                 guetter_le_silence = true;
             }
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}

@@ -1728,22 +1728,25 @@ pub struct CaseARemplir {
     pub case: Option<CaseDeFiche>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dans: Option<NomDeCase>,
+    /// Les autres cases que la meme phrase nomme, chacune avec son lien.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub autres: Vec<CaseARemplir>,
 }
 
 impl CaseARemplir {
     /// La case `case` de la fiche Employeur.
     pub fn de_l_entreprise(case: impl Into<CaseDeFiche>) -> CaseARemplir {
-        CaseARemplir { ou: OuRemplir::Entreprise, case: Some(case.into()), dans: None }
+        CaseARemplir { ou: OuRemplir::Entreprise, case: Some(case.into()), dans: None, autres: Vec::new() }
     }
 
     /// La case `case` de la fiche du salarie `cle`, que l'ecran nomme `nom`.
     pub fn du_salarie(cle: &IdSalarie, nom: &str, case: impl Into<CaseDeFiche>) -> CaseARemplir {
-        CaseARemplir { ou: OuRemplir::Salarie { cle: cle.clone(), nom: nom.to_string() }, case: Some(case.into()), dans: None }
+        CaseARemplir { ou: OuRemplir::Salarie { cle: cle.clone(), nom: nom.to_string() }, case: Some(case.into()), dans: None, autres: Vec::new() }
     }
 
     /// La case `case` de la fiche du spectacle `cle`, que l'ecran nomme `nom`.
     pub fn du_spectacle(cle: &IdSpectacle, nom: &str, case: impl Into<CaseDeFiche>) -> CaseARemplir {
-        CaseARemplir { ou: OuRemplir::Spectacle { cle: cle.clone(), nom: nom.to_string() }, case: Some(case.into()), dans: None }
+        CaseARemplir { ou: OuRemplir::Spectacle { cle: cle.clone(), nom: nom.to_string() }, case: Some(case.into()), dans: None, autres: Vec::new() }
     }
 
     /// La page `page`, sans case a viser.
@@ -1752,7 +1755,7 @@ impl CaseARemplir {
             PageDeLaConfiguration::Employeur => OuRemplir::Entreprise,
             page => OuRemplir::Page(page),
         };
-        CaseARemplir { ou, case: None, dans: None }
+        CaseARemplir { ou, case: None, dans: None, autres: Vec::new() }
     }
 
     /// La meme case, visee a sa case `dans`, une case de sa structure (`CaseCumulsReprise`, `CaseSignataire`...).
@@ -1776,7 +1779,7 @@ impl CaseARemplir {
             OuRemplir::Page(_) => format!("dans {}", self.ou.endroit()),
             fiche => format!("à la fiche {}", fiche.de_qui()),
         };
-        CaseARemplir { ou: self.ou, case: Some(case), dans }.refus(socle::echec::Classe::Manque, format!("Il manque « {} » {}.", libelle, ou))
+        CaseARemplir { ou: self.ou, case: Some(case), dans, autres: self.autres }.refus(socle::echec::Classe::Manque, format!("Il manque « {} » {}.", libelle, ou))
     }
 
     /// LE REFUS QUI MANQUE DE CETTE CASE : sa classe, sa phrase (ce qui manque, et seulement cela), et la case a part
@@ -2204,10 +2207,10 @@ impl SorteDeCase {
     pub fn libelle(self) -> &'static str {
         match self {
             SorteDeCase::Texte => "texte libre",
-            SorteDeCase::Officiel => "MAJUSCULES SANS ACCENTS (format declaratif a largeur fixe)",
+            SorteDeCase::Officiel => "MAJUSCULES SANS ACCENTS (format déclaratif à largeur fixe)",
             SorteDeCase::Chiffres => "chiffres uniquement",
             SorteDeCase::Courriel => "adresse de courriel",
-            SorteDeCase::Html => "du HTML colle, nettoye par le moteur, 150 Ko au plus",
+            SorteDeCase::Html => "du HTML collé, nettoyé par le moteur, 150 Ko au plus",
             SorteDeCase::Jour => "JJ/MM/AAAA ou AAAA-MM-JJ",
             SorteDeCase::Mois => "AAAA-MM",
             SorteDeCase::Moment => "un jour et une heure",
@@ -2215,10 +2218,10 @@ impl SorteDeCase {
             SorteDeCase::Taux => "un taux en pourcent",
             SorteDeCase::Nombre => "un nombre",
             SorteDeCase::Choix => "une valeur de la liste",
-            SorteDeCase::Pays => "un pays de la liste (code ISO a deux lettres)",
-            SorteDeCase::CodeRisque => "un code risque AT/MP de l'arrete de l'annee",
+            SorteDeCase::Pays => "un pays de la liste (code ISO à deux lettres)",
+            SorteDeCase::CodeRisque => "un code risque AT/MP de l'arrêté de l'année",
             SorteDeCase::OuiNon => "oui ou non",
-            SorteDeCase::Structure => "sous-objet ou liste : edition libre",
+            SorteDeCase::Structure => "sous-objet ou liste : édition libre",
         }
     }
 }

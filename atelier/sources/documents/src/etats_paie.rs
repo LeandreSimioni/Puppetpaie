@@ -619,7 +619,7 @@ fn ecrit_ou_vide<T: std::fmt::Display>(v: Option<T>) -> String {
 
 /// Le refus d'un regroupement que le livre de paie n'a pas.
 fn regroupement_inconnu(r: Option<RegroupementDEtat>) -> socle::echec::Echec {
-    refus(format!("Regroupement inconnu : « {} ». Les regroupements possibles sont mois, salarie, spectacle.", ecrit_ou_vide(r)))
+    refus(format!("Regroupement inconnu : « {} ». Les regroupements possibles sont mois, salarié, spectacle.", ecrit_ou_vide(r)))
 }
 
 fn regroupement_lisible(r: RegroupementDEtat) -> &'static str {

@@ -658,7 +658,7 @@ pub(crate) fn apercu_lu(
         Some(d) => dsn_aem::lire_dsn(d)?,
         None => dsn_aem::LectureDsn::aucune(),
     };
-    let mut avertissements: Vec<String> = lecture.illisibles.iter().map(|f| format!("DSN illisible, ignoree : {}", f)).collect();
+    let mut avertissements: Vec<String> = lecture.illisibles.iter().map(|f| format!("DSN illisible, ignorée : {}", f)).collect();
     // DES DSN DE PLUSIEURS ETABLISSEMENTS : la paie reprise de chacun compte a son etablissement quand la fiche Employeur
     // le porte, sinon au siege (`engagement::importe::PaieVersee::etablissement_dans`) ; ce qui manque a la fiche se dit.
     if lecture.etablissements.len() > 1 {
@@ -769,7 +769,7 @@ pub(crate) fn apercu_lu(
         Some(d) => dsn_aem::lire_aem(d)?,
         None => (Vec::new(), Vec::new(), Vec::new()),
     };
-    avertissements.extend(illisibles.iter().map(|f| format!("AEM illisible, ignoree : {}", f)));
+    avertissements.extend(illisibles.iter().map(|f| format!("AEM illisible, ignorée : {}", f)));
     avertissements.extend(fautes.iter().map(|f| format!("AEM : {}", f)));
     let n_aem = contrats.iter().map(|c| c.fichier.clone()).collect::<HashSet<_>>().len();
     // Ce que les DSN et les AEM deposees disent de la derniere fois qu'elles portent chaque salarie : le contrat.
@@ -860,7 +860,7 @@ pub(crate) fn apercu_lu(
     let contrats_au = contrats.iter().map(|c| c.periode.fin()).max();
     if sans_fiche > 0 {
         avertissements.push(format!(
-            "{} contrat(s) atteste(s) portent un NIR qu'aucune DSN ne declare : ils ne seront pas rattaches a une fiche, donc pas comptes dans les droits. Creer la fiche a la main, puis reimporter.",
+            "{} contrat(s) attesté(s) portent un NIR qu'aucune DSN ne déclare : ils ne seront pas rattachés à une fiche, donc pas comptés dans les droits. Créer la fiche à la main, puis réimporter.",
             sans_fiche
         ));
     }

@@ -2275,7 +2275,7 @@ fn sa_place(racine: &Path, o: &Objet) -> R<(FichierDuMois, usize)> {
             _ => None,
         }
     };
-    let rang = rang.ok_or_else(|| socle::refus!("{} : l'engagement {} a change sur le disque ; rien n'est ecrit", o.place.fichier, o.place.rang + 1))?;
+    let rang = rang.ok_or_else(|| socle::refus!("{} : l'engagement {} a changé sur le disque ; rien n'est écrit", o.place.fichier, o.place.rang + 1))?;
     Ok((contenu, rang))
 }
 
@@ -2892,8 +2892,8 @@ fn garder_les_bornes(o: &mut Objet) -> R<()> {
                 (None, None) => "sans début ni fin".to_string(),
             };
             return Err(socle::refus!(
-                "Le contrat irait {}, et {} y porte des jours payes : un mois de paie ne tient pas un contrat \
-                 qui ne le couvre pas. Rien n'est ecrit. Retirer d'abord les lignes de {}, ou garder des bornes qui le \
+                "Le contrat irait {}, et {} y porte des jours payés : un mois de paie ne tient pas un contrat \
+                 qui ne le couvre pas. Rien n'est écrit. Retirer d'abord les lignes de {}, ou garder des bornes qui le \
                  couvrent.",
                 bornes,
                 m.libelle(Graphie::Accentuee),
@@ -2959,7 +2959,7 @@ fn dater(o: &mut Objet, terme: Champ, mois: Mois, depuis: Jour, saisie: &Carte) 
         None => {
             s.avenants.push(Avenant { depuis, termes: Carte::default(), retires: Vec::new(), retire_le_cadre: false });
             s.avenants.sort_by_key(|a| a.depuis);
-            s.avenants.iter().position(|a| a.depuis == depuis).expect("l'avenant vient d'etre pose")
+            s.avenants.iter().position(|a| a.depuis == depuis).expect("l'avenant vient d'être posé")
         }
     };
     let a = &mut s.avenants[i];

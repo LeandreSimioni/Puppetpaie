@@ -84,7 +84,7 @@ pub fn envoyer_si_du(ctx: &Contexte) -> BilanDeVie {
     };
     let numero = client.poste.0.clone();
     if partis.as_ref().is_some_and(|(_, v)| v.contains(&numero)) {
-        return bilan(false, "deja parti ce jour", "");
+        return bilan(false, "déjà parti ce jour", "");
     }
     match client.signaler_la_vie(incidents::version().as_ref()) {
         Ok(crate::editeur::Vie { ok: true }) => {

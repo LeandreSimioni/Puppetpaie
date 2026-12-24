@@ -71,8 +71,8 @@ la sécurité sociale qu'ils appliquent (D. 242-6-2, D. 242-6-14) sont relevés 
   écrite par l'import, la notification reçue, la saisie, et le taux collectif de l'annexe 1 de l'arrêté pour un risque
   « TC » (D. 242-6-14, I), que `routes::atmp::inscrire_l_arrete` inscrit au 1er janvier, à l'ouverture, dès que
   le socle livré porte l'arrêté de cette année : l'arrêté est « pour l'année » qu'il nomme (son titre), et `risques_atmp`
-  porte cette année (`annee`, lue par `droit::bareme::arrete_de_l_annee`) ; l'arrêté de 2026 ne s'inscrit pas en 2027. La paie ne lit que la case (`droit::bareme::taux_atmp_de_l_annee`) ; la ligne d'un
-  risque sans TC (ou en Alsace-Moselle) ne vaut pas au-delà de son année, et le taux notifié se demande. La
+  porte cette année (`annee`, lue par `droit::bareme::arrete_de_l_annee`) ; l'arrêté de 2026 ne s'inscrit pas en 2027. La paie ne lit que la case (`droit::bareme::taux_atmp_applique`) ; la ligne d'un
+  risque sans TC (ou en Alsace-Moselle) continue une année au plus, avec un avis, et le taux notifié se demande. La
   fiche Employeur dit, dans le « i » de la case AT/MP, le taux en vigueur, celui d'avant et celui à venir (`routes::atmp::dit_de_la_case`),
   `declarations::demarrage::poses` dans « Pour démarrer ».
 - `routes::importation::parametrage` : le code risque et le taux qu'une DSN importée déclare (S21.G00.40.040, .043).

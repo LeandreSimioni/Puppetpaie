@@ -14,14 +14,14 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         Err(e)
     } else if drapeau("--appliquer") {
         match compagnie::instance::ouverte(&installation(), compagnie::instance::Plage::DU_POSTE) {
-            Ok(true) => Err(socle::echec::refus("PuppetPaie tourne : fermer la fenetre, puis appliquer")),
-            Ok(false) => appliquer(&installation()).map(|r| format!("Version {} en place ; la precedente est dans {}", r.version.lue(), r.avant.display())),
+            Ok(true) => Err(socle::echec::refus("PuppetPaie tourne : fermer la fenêtre, puis appliquer")),
+            Ok(false) => appliquer(&installation()).map(|r| format!("Version {} en place ; la précédente est dans {}", r.version.lue(), r.avant.display())),
             Err(e) => Err(e),
         }
     } else if drapeau("--revenir") {
         match compagnie::instance::ouverte(&installation(), compagnie::instance::Plage::DU_POSTE) {
-            Ok(true) => Err(socle::echec::refus("PuppetPaie tourne : fermer la fenetre, puis revenir")),
-            Ok(false) => revenir(&installation()).map(|v| format!("Retour a la version {}", v.lue())),
+            Ok(true) => Err(socle::echec::refus("PuppetPaie tourne : fermer la fenêtre, puis revenir")),
+            Ok(false) => revenir(&installation()).map(|v| format!("Retour à la version {}", v.lue())),
             Err(e) => Err(e),
         }
     } else {

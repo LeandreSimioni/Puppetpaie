@@ -231,14 +231,14 @@ impl CleDeCotisationDsn {
         let (texte, base) = match texte.split_once('/') {
             Some((t, b)) => {
                 let base = crate::base_assujettie::BaseAssujettie::du_code(b)
-                    .ok_or_else(|| socle::refus!("cle de cotisation de la DSN {} : base assujettie inconnue", socle::fichiers::repr(b)))?;
+                    .ok_or_else(|| socle::refus!("clé de cotisation de la DSN {} : base assujettie inconnue", socle::fichiers::repr(b)))?;
                 (t, Some(base))
             }
             None => (texte, None),
         };
         let (code, affectation) = match texte.split_once(':') {
             Some((c, a)) if !a.is_empty() => (c, Some(IdentifiantDAffiliation::lire(a)?)),
-            Some(_) => return Err(socle::refus!("cle de cotisation de la DSN {} : affectation vide", socle::fichiers::repr(texte))),
+            Some(_) => return Err(socle::refus!("clé de cotisation de la DSN {} : affectation vide", socle::fichiers::repr(texte))),
             None => (texte, None),
         };
         let code = CodeCotisation81::du_code(code).ok_or_else(|| {
@@ -314,7 +314,7 @@ impl CleDeTotalisation {
             Some((c, "chomage")) => (c, Some(Recouvreur::Chomage)),
             Some((_, r)) => {
                 return Err(socle::refus!(
-                    "cle de totalisation {} : recouvreur {} inconnu (connus : urssaf, chomage)",
+                    "clé de totalisation {} : recouvreur {} inconnu (connus : urssaf, chômage)",
                     socle::fichiers::repr(texte),
                     socle::fichiers::repr(r)
                 ))

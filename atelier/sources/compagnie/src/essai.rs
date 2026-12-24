@@ -309,7 +309,7 @@ impl Variable {
                 siret: self.siret_dpae()?,
                 service: dit(&self.api_dpae.service),
             }),
-            note: Some(format!("COMPAGNIE D'ESSAI (moteur essai monter) : l'identite vient de {} ; le reste, de la compagnie fictive copiee. Ne se commite jamais.", VARIABLE)),
+            note: Some(format!("COMPAGNIE D'ESSAI (moteur essai monter) : l'identité vient de {} ; le reste, de la compagnie fictive copiée. Ne se commite jamais.", VARIABLE)),
             ..ChampsEntreprise::default()
         })
     }
@@ -438,8 +438,8 @@ fn retirer_les_depots_de_dsn(dossier: &Path) -> R<()> {
 pub fn monter(dossier: &Path, fictive: &str, texte: Option<&str>) -> R<Montage> {
     let texte = texte.filter(|t| !t.trim().is_empty()).ok_or_else(|| {
         refus_avec(
-            format!("{} absente : elle porte l'identite de la compagnie (un objet JSON sur une ligne). La poser dans les reglages de l'environnement, puis ouvrir une nouvelle seance. Rien n'est ecrit.", VARIABLE),
-            socle::echec::Lieu { detail: Some("ses cles : moteur essai monter --aide".to_string()), ..Default::default() },
+            format!("{} absente : elle porte l'identité de la compagnie (un objet JSON sur une ligne). La poser dans les réglages de l'environnement, puis ouvrir une nouvelle séance. Rien n'est écrit.", VARIABLE),
+            socle::echec::Lieu { detail: Some("ses clés : moteur essai monter --aide".to_string()), ..Default::default() },
         )
     })?;
     let id = Identite::lire(texte)?;
@@ -484,14 +484,14 @@ pub fn monter(dossier: &Path, fictive: &str, texte: Option<&str>) -> R<Montage> 
         retirer_les_depots_de_dsn(dossier)?;
         let quand = socle::temps::secondes().a_la_seconde();
         let marqueur = crate::installation::Marqueur {
-            copie_de: format!("{} (moteur essai monter, identite de {}), depuis la compagnie fictive {}", MARQUE_ESSAI, VARIABLE, nom),
+            copie_de: format!("{} (moteur essai monter, identité de {}), depuis la compagnie fictive {}", MARQUE_ESSAI, VARIABLE, nom),
             fictive: Some(nom.clone()),
             ajoutee: None,
             quand: Some(quand),
-            quoi: "Compagnie d'ESSAI : ses depots de TEST vont au reseau, sous l'identite d'une vraie compagnie ; tout acte reel est refuse (depot_acte::refuser_si_copie, et pas de coffre). Ne se commite jamais.".to_string(),
+            quoi: "Compagnie d'ESSAI : ses dépôts de TEST vont au réseau, sous l'identité d'une vraie compagnie ; tout acte réel est refusé (depot_acte::refuser_si_copie, et pas de coffre). Ne se commite jamais.".to_string(),
         };
         disque::ecriture::ecrire_json(&dossier.join(MARQUEUR), &marqueur, 2)?;
-        std::fs::write(dossier.join(".gitignore"), "# Compagnie d'essai : l'identite d'une vraie compagnie. Rien ici ne se commite.\n*\n")
+        std::fs::write(dossier.join(".gitignore"), "# Compagnie d'essai : l'identité d'une vraie compagnie. Rien ici ne se commite.\n*\n")
             .map_err(|e| socle::echec::du_disque(&dossier, &e))?;
     }
     disque::ecriture::ecrire_json(&droit::contexte::ENTREPRISE.dans(dossier), &fiche, 2)?;
@@ -502,18 +502,18 @@ pub fn monter(dossier: &Path, fictive: &str, texte: Option<&str>) -> R<Montage> 
 
 const AIDE: &str = "usage : moteur essai monter [DOSSIER] [--depuis FICTIVE]
 
-Monte une COMPAGNIE D'ESSAI : la copie d'une compagnie fictive (defaut : fictive-fil-de-fer, dans fictives/ de
-l'installation ; ou un chemin), sous l'identite d'une vraie compagnie lue dans la variable PUPPETPAIE_COMPAGNIE.
-Ses depots de TEST vont au reseau (net-entreprises, Urssaf) ; tout depot reel y est refuse.
-DOSSIER : hors de tout depot Git (defaut : <dossier temporaire>/puppetpaie-essai). Deja monte, seule l'identite
-est reecrite (journal, DSN et retours gardes).
+Monte une COMPAGNIE D'ESSAI : la copie d'une compagnie fictive (défaut : fictive-fil-de-fer, dans fictives/ de
+l'installation ; ou un chemin), sous l'identité d'une vraie compagnie lue dans la variable PUPPETPAIE_COMPAGNIE.
+Ses dépôts de TEST vont au réseau (net-entreprises, Urssaf) ; tout dépôt réel y est refusé.
+DOSSIER : hors de tout dépôt Git (défaut : <dossier temporaire>/puppetpaie-essai). Déjà montée, seule l'identité
+est réécrite (journal, DSN et retours gardés).
 
-PUPPETPAIE_COMPAGNIE : un objet JSON sur une ligne, avec exactement ces cles (ses valeurs ne s'affichent jamais) :
+PUPPETPAIE_COMPAGNIE : un objet JSON sur une ligne, avec exactement ces clés (ses valeurs ne s'affichent jamais) :
   siren, nic, raison_sociale, adresse, code_postal, commune, naf, medecine_travail,
   declarant      {nom, prenom}                              (inscrit au service DSN de net-entreprises)
   declarant_dsn  {civilite, nom_prenom, tel, email, qualite} (la personne que les organismes contactent ;
                  civilite 01 ou 02, qualite : le code du type de contact, S20.G00.07.004, par exemple 04)
-  api_dpae       {nom, prenom, siret, service}               (le compte DPAE d'urssaf.fr ; siret et service peuvent etre vides)
+  api_dpae       {nom, prenom, siret, service}               (le compte DPAE d'urssaf.fr ; siret et service peuvent être vides)
 Les mots de passe restent dans NET_ENTREPRISES_MOTDEPASSE et URSSAF_MOTDEPASSE.
 
 Puis, avec PUPPETPAIE_DONNEES=DOSSIER, par moteur route : deposer (quoi dsn ou dpae, mois AAAA-MM), en test ; ouverture, les retours
@@ -572,7 +572,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> ExitCode {
         Ok(t) => Some(t),
         Err(std::env::VarError::NotPresent) => None,
         Err(std::env::VarError::NotUnicode(_)) => {
-            eprintln!("{} n'est pas un texte lisible : un objet JSON sur une ligne est attendu. Rien n'est ecrit.", VARIABLE);
+            eprintln!("{} n'est pas un texte lisible : un objet JSON sur une ligne est attendu. Rien n'est écrit.", VARIABLE);
             return ExitCode::FAILURE;
         }
     };
@@ -580,16 +580,16 @@ pub fn commande(args: &[socle::ligne::Argument]) -> ExitCode {
         Ok(m) => {
             let d = m.dossier.display();
             if m.neuf {
-                dire!("Compagnie d'essai montee dans {}, depuis la compagnie fictive {}.", d, m.fictive);
+                dire!("Compagnie d'essai montée dans {}, depuis la compagnie fictive {}.", d, m.fictive);
             } else {
-                dire!("Compagnie d'essai {} (depuis {}) : identite reecrite ; journal, DSN et retours gardes.", d, m.fictive);
+                dire!("Compagnie d'essai {} (depuis {}) : identité réécrite ; journal, DSN et retours gardés.", d, m.fictive);
             }
-            dire!("Identite : {} (posee ; ses valeurs ne s'affichent pas). Tout depot reel y est refuse.", VARIABLE);
+            dire!("Identité : {} (posée ; ses valeurs ne s'affichent pas). Tout dépôt réel y est refusé.", VARIABLE);
             dire!();
             dire!("La suite, avec PUPPETPAIE_DONNEES={} :", d);
             dire!("  echo '{{\"route\":\"deposer\",\"charge\":{{\"quoi\":\"dsn\",\"mois\":\"AAAA-MM\"}}}}' | moteur route --texte");
             dire!("  puis les retours : echo '{{\"route\":\"ouverture\",\"charge\":{{\"sauvegarder\":false,\"signatures\":false}}}}' | moteur route --texte");
-            dire!("(atelier/docs/COMPAGNIE-D-ESSAI.md : l'ordre d'un essai deja fait d'ailleurs, les signalements)");
+            dire!("(atelier/docs/COMPAGNIE-D-ESSAI.md : l'ordre d'un essai déjà fait d'ailleurs, les signalements)");
             ExitCode::SUCCESS
         }
         Err(m) => {
