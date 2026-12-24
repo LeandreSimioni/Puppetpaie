@@ -177,6 +177,8 @@ body {
 @media (max-width: 760px) {
   .e-cases.fiche-cases > .case { grid-template-columns: minmax(0, 1fr); }
   .e-cases.fiche-cases > .case > * { grid-column: 1; }
+  .e-cases.fiche-cases > .case > .case-libelle { grid-row: 1; }
+  .e-cases.fiche-cases > .case > [data-case], .e-cases.fiche-cases > .case:not(:has(input, select, textarea, [contenteditable])) > .case-dits { grid-row: 2; }
 }
 
 /* LE CURSEUR (la taille du texte) : ses places sont fixes, pour qu'il ne bouge pas sous la main quand tout change de
