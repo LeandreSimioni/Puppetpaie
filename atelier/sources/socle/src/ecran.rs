@@ -207,6 +207,20 @@ impl FichierEcrit {
 }
 
 
+/// UN PDF A IMPRIMER (« Imprimer » des contrats, des documents) : la page le prend a son adresse et ouvre l'impression du
+/// systeme ; son chemin, sous la compagnie, l'ouvre dans le programme du poste quand l'impression ne s'ouvre pas.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct PdfAImprimer {
+    chemin: crate::fichiers::CheminRelatif,
+    adresse: String,
+}
+
+impl PdfAImprimer {
+    pub fn de(chemin: crate::fichiers::CheminRelatif) -> PdfAImprimer {
+        PdfAImprimer { adresse: adresse_du_fichier_ecrit(&chemin), chemin }
+    }
+}
+
 /// UN FICHIER ECRIT AVEC UN AUTRE, dans le meme dossier, que la boite de l'autre propose (le fichier pour la banque de
 /// l'etat des virements, `FichierEcrit::avec`) : sa phrase, le fichier sous la compagnie et son nom, l'adresse ou la
 /// fenetre le sert et le bouton qui le telecharge ; son dossier et son titre sont ceux de l'autre.

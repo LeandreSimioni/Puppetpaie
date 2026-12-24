@@ -132,7 +132,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Réunir en un PDF les contrats et avenants cochés, même déjà signés.",
         charge: &ChargeImprimer::CHARGE,
         exemple: r#"{"mois":"2026-11","contrats":[{"salarie":"SVOBODA","debut":"2026-11-02"}]}"#,
-        rend: "phrase, fichier_ecrit (le PDF à imprimer, dans sorties/<mois>/envoi/ : son chemin, son adresse, qui se télécharge, et son dossier, qui s'ouvre), fichiers (chaque pièce partie), contrats et avenants partis",
+        rend: "phrase, a_imprimer (le PDF, dans sorties/<mois>/envoi/ : son chemin et son adresse ; l'impression s'ouvre), fichiers (chaque pièce partie), contrats et avenants partis",
         refus: &[CONTRAT_ECRIT, MANQUE, CASE_EXIGEE],
         acte: Acte::Ecrit,
         phrase: 0,
@@ -155,7 +155,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer les versions d'un contrat et les papiers partis sur chacune.",
         charge: &ChargeVersions::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"FULLER","debut":"2026-11-27","numero":"FU1.26.01"}"#,
-        rend: "un écran qui s'ouvre en boîte, par-dessus la boîte des contrats d'où on l'ouvre : titre, fermer ; rangs, la frise des versions, de la plus ancienne à la présente : chaque version (titre ; dit : son jour, les changements depuis la précédente, ce qui est parti d'autre sur elle (DPAE, documents, DSN, signalement), ou, sur celle qui vaut, qu'elle est celle d'aujourd'hui ; actions : revenir, le geste qui y fait revenir la carte), puis chaque papier parti sur elle (sa pastille ; actions : réimprimer, noter signé ou pas signé) ; une version où aucun terme ne change ne se montre pas, ses papiers et ce qui est parti sur elle vont à la précédente",
+        rend: "un écran qui s'ouvre en boîte, depuis la carte de l'engagement : titre, fermer ; rangs, la frise des versions, de la plus ancienne à la présente : chaque version (titre ; dit : son jour, les changements depuis la précédente, ce qui est parti d'autre sur elle (DPAE, documents, DSN, signalement), ou, sur celle qui vaut, qu'elle est celle d'aujourd'hui ; actions : revenir, le geste qui y fait revenir la carte), puis chaque papier parti sur elle (sa pastille ; actions : réimprimer, noter signé ou pas signé) ; une version où aucun terme ne change ne se montre pas, ses papiers et ce qui est parti sur elle vont à la précédente",
         refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié, le début et le numéro d'un contrat validé" }, MANQUE],
         acte: Acte::Lit,
         phrase: 600,
@@ -821,12 +821,12 @@ fn contrats_recus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Charge
     Ok(NotesRecues { phrase, notes })
 }
 
-/// Ce que rend `contrats-imprimer` : sa phrase, le PDF a imprimer tel que sa boite le propose (`fichier_ecrit`, comme les
-/// documents du mois et l'etat des virements), et ce que l'impression a ecrit.
+/// Ce que rend `contrats-imprimer` : sa phrase, le PDF a imprimer (`a_imprimer` : l'impression s'ouvre, comme pour les documents
+/// du mois), et ce que l'impression a ecrit.
 #[derive(Debug, Serialize)]
 pub(crate) struct Imprimes {
     phrase: Phrase,
-    fichier_ecrit: socle::ecran::FichierEcrit,
+    a_imprimer: socle::ecran::PdfAImprimer,
     #[serde(flatten)]
     impression: Impression,
 }
@@ -1438,8 +1438,8 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
         (true, _) => format!("à imprimer, en copie ({}).", copies),
     };
     let phrase = socle::phrase!("{}", socle::texte::majuscule(&dit));
-    let fichier_ecrit = crate::gestes::signature::pdf_a_imprimer(ctx, &impression.pdf, "Fichier écrit", dit)?;
-    Ok(Imprimes { phrase, fichier_ecrit, impression })
+    let a_imprimer = crate::gestes::signature::pdf_a_imprimer(ctx, &impression.pdf)?;
+    Ok(Imprimes { phrase, a_imprimer, impression })
 }
 
 /// « contrat n° 12 », ou « contrat sans numéro ».

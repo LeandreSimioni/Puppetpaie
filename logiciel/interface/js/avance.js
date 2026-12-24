@@ -3124,6 +3124,7 @@ function poserLEcranRendu(cible, r, relire) {
     // Le document que la réponse fait regarder (`a_regarder` : un papier tel qu'il partirait, une pièce partie)
     // s'ouvre aussitôt.
     if (x.a_regarder) ouvrirEtDire(x.a_regarder);
+    if (x.a_imprimer) imprimerLePdf(x.a_imprimer);
     if (x.apres === "garder") return;
     if (x.apres === "ouvrir") return ouvrirLaCompagnie(x);
     if (x.apres === "poser_dessous" && sousLesGestes) return poserSousLesGestes(x, lu);

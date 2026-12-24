@@ -44,11 +44,13 @@ function ouvrirGeste(action, mois, sur) {
   }
 }
 
-/** CE QU'UN GESTE FAIT, DIT : le fichier qu'il a écrit proposé, le document qu'il fait regarder ouvert, sa phrase. */
+/** CE QU'UN GESTE FAIT, DIT : le fichier qu'il a écrit proposé, le document qu'il fait regarder ouvert, celui qu'il
+ *  imprime imprimé, sa phrase. */
 function direCeQuiEstFait(r) {
   if (r.fichier_ecrit) proposerLeFichier(r.fichier_ecrit);
   if (r.a_regarder) return ouvrirEtDire(r.a_regarder, r.phrase);
   if (r.phrase) dire(r.phrase, r.couleur);
+  if (r.a_imprimer) return imprimerLePdf(r.a_imprimer);
 }
 
 /** La classe d'une case : la couleur que le moteur donne au groupe (`couleur`) ; une attente se dessine en deux moitiés,

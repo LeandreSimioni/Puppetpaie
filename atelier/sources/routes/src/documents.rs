@@ -136,7 +136,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Imprimer les documents du mois, à remettre en main propre ; la paie se fige.",
         charge: &ChargeDocumentsImprimer::CHARGE,
         exemple: r#"{"mois":"2026-11","salaries":["SVOBODA"]}"#,
-        rend: "phrase, fichier_ecrit (le PDF à imprimer, dans sorties/<mois>/envoi/ : son chemin, son adresse, qui se télécharge, son dossier, qui s'ouvre, et a_savoir : un salarié qui ne part pas encore, un mis de côté), salaries",
+        rend: "phrase (et ce qu'il faut savoir : un salarié qui ne part pas encore, un mis de côté), a_imprimer (le PDF, dans sorties/<mois>/envoi/ : son chemin et son adresse ; l'impression s'ouvre), salaries",
         refus: &[Refus { classe: Classe::AucunDocument, corriger: "valider un engagement du mois" }, OPERATION, CASE_EXIGEE],
         acte: Acte::Ecrit,
         phrase: 0,
@@ -243,13 +243,12 @@ charge! {
     }
 }
 
-/// Ce que rend `documents-imprimer` : sa phrase, le PDF a imprimer tel que sa boite le propose (`fichier_ecrit` : le
-/// telecharger, ou ouvrir son dossier, comme l'etat des virements, avec ce qu'il faut en savoir, dit une seule fois : un
-/// salarie qui ne part pas encore, un mis de cote, ce que la fabrique a dit), les salaries servis.
+/// Ce que rend `documents-imprimer` : sa phrase, avec ce qu'il faut en savoir (un salarie qui ne part pas encore, un mis de
+/// cote, ce que la fabrique a dit), le PDF a imprimer (`a_imprimer` : l'impression s'ouvre), les salaries servis.
 #[derive(Debug, Serialize)]
 pub(crate) struct DocumentsImprimes {
     phrase: Phrase,
-    fichier_ecrit: socle::ecran::FichierEcrit,
+    a_imprimer: socle::ecran::PdfAImprimer,
     salaries: Vec<IdSalarie>,
 }
 
@@ -1483,13 +1482,11 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     let impression = sorties.ecrire(|s| crate::gestes::signature::reunir_pour_imprimer(s, "documents", &etiq, &pieces))?;
     let qui_les_recoit: Vec<String> = cles.iter().filter_map(|cle| noms.get(cle).map(|nom| nom_a_l_ecran(ctx, cle, nom))).collect();
     let quoi = format!("{} à imprimer pour {}, à remettre en main propre", socle::texte::de(&mois.libelle(Graphie::Accentuee)), qui_les_recoit.join(", "));
-    let phrase = socle::phrase!("Documents {}.", quoi);
     let mut avertissements = phrases_de_cote(&de_cote);
     avertissements.extend(empeches);
     avertissements.extend(documents.avertissements.iter().cloned());
-    // Le PDF tel que sa boite le propose, avec ce qu'il faut savoir (un salarie qui ne part pas encore, un mis de cote),
-    // dit la seulement.
-    let fichier_ecrit = crate::gestes::signature::pdf_a_imprimer(ctx, &impression, "Fichier écrit", format!("documents {}.", quoi))?.sachant(avertissements);
+    let phrase = Phrase::jointes(std::iter::once(socle::phrase!("Documents {}.", quoi)).chain(avertissements.iter().map(|a| socle::phrase!("{}", a))), " ");
+    let a_imprimer = crate::gestes::signature::pdf_a_imprimer(ctx, &impression)?;
     documents.engager(ctx, mois)?;
     if let Some(b) = brouillon {
         b.ecrire()?;
@@ -1498,7 +1495,7 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     let reponse = format!("documents de {} salarié(s) imprimés pour une remise en main propre", cles.len());
     noter(ctx, journal::Ligne::Documents(par_courriel(Some(c.mois), qui, true, "", &reponse, detail, Some(versions))))?;
     Ok(DocumentsImprimes {
-        fichier_ecrit,
+        a_imprimer,
         phrase,
         salaries: cles,
     })

@@ -511,6 +511,7 @@ lisent au-dessus du type, dans le code.
 | colonne d'un tableau qu'une route rend à l'écran | `socle::ecran::ColonneRendue` | `socle/src/ecran.rs` |
 | tableau qu'une route rend à l'écran | `socle::ecran::TableauRendu` | `socle/src/ecran.rs` |
 | fichier que le logiciel vient d'écrire, tel que sa boîte le propose | `socle::ecran::FichierEcrit` | `socle/src/ecran.rs` |
+| PDF que « Imprimer » donne à l'impression du système | `socle::ecran::PdfAImprimer` | `socle/src/ecran.rs` |
 | fichier écrit avec un autre, dans le même dossier, que la boîte de l'autre propose | `socle::ecran::FichierJoint` | `socle/src/ecran.rs` |
 | ce que le dossier de salariés écrit, et donc ce qu'on en fait | `RangementDuDossier` | `routes/src/dossier_salarie.rs` |
 | un fichier pour tous | `UnFichierPourTous` | `routes/src/dossier_salarie.rs` |

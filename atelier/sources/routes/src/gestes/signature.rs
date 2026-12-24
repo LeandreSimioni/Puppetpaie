@@ -399,23 +399,14 @@ pub(crate) fn reunir_pour_imprimer(sorties: &std::path::Path, quoi: &str, etiq: 
     Ok(f)
 }
 
-/// LE PDF A IMPRIMER `impression` (`reunir_pour_imprimer`), tel que sa boite le propose (`socle::ecran::FichierEcrit` :
-/// le telecharger, ou ouvrir son dossier) : son chemin relatif a la compagnie et son dossier tel qu'il s'ouvre, l'un et
-/// l'autre par la porte des sorties du mois (la copie d'un mois d'une annee close). Les contrats et les documents
-/// d'un mois le proposent ainsi, comme l'etat des virements. `titre` et `dit` : ce que sa boite dit, `dit` apres le nom
-/// du PDF et ses deux-points (« impression_documents_2027-01.pdf : documents de janvier 2027 à imprimer… »).
-pub(crate) fn pdf_a_imprimer(ctx: &Contexte, impression: &std::path::Path, titre: &str, dit: String) -> R<socle::ecran::FichierEcrit> {
-    let chemin = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, impression)?;
-    let dossier = match chemin.parent() {
-        Some(d) => documents::sorties_du_mois::SortiesDuMois::a_ouvrir(&ctx.racine, &d)?.map_err(documents::sorties_du_mois::PasDansLArchive::refus)?,
-        None => return Err(erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("{} n'est dans aucun dossier."), chemin))),
-    };
-    let dit = format!("{} : {}", chemin.nom(), dit);
-    Ok(socle::ecran::FichierEcrit::au_chemin(chemin, dossier, titre.to_string(), dit))
+/// LE PDF A IMPRIMER `impression` (`reunir_pour_imprimer`), par la porte des sorties du mois (la copie d'un mois d'une
+/// annee close). Les contrats et les documents d'un mois s'impriment ainsi.
+pub(crate) fn pdf_a_imprimer(ctx: &Contexte, impression: &std::path::Path) -> R<socle::ecran::PdfAImprimer> {
+    Ok(socle::ecran::PdfAImprimer::de(documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, impression)?))
 }
 
 /// Ce que rend `contrats_imprimer` : chaque piece partie (son chemin, relatif a la compagnie : il s'ouvre par la porte
-/// des sorties du mois), le PDF a imprimer (son fichier, que la route propose, `pdf_a_imprimer`), les contrats et les
+/// des sorties du mois), le PDF a imprimer (`pdf_a_imprimer`), les contrats et les
 /// avenants partis tels que le journal les note.
 #[derive(Debug, serde::Serialize)]
 pub(crate) struct Impression {
