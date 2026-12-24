@@ -60,6 +60,7 @@ function montrerLaCategorie(nom) {
   parts.forEach((s) => { s.hidden = s !== montree; });
   // « Pour démarrer » et « Posé pour vous » ouvrent la première catégorie, et elle seule.
   document.getElementById("config-liste").hidden = montree !== parts[0];
+  suivreLaPlace();
 }
 /* La catégorie qui tient l'élément `el` se montre : un lien, une faute y mènent. */
 function montrerLaCategorieDe(el) {
@@ -86,6 +87,7 @@ function placeDeLaPage() {
 function dessinerConfig() {
   // Une fiche que la route `fiche` n'a pas encore rendue ne se pose plus : c'est ce dessin qui occupe l'écran.
   FICHE_COURANTE = null;
+  suivreLaPlace();
   const liste = document.getElementById("config-liste");
   liste.hidden = false;
   if (FICHE_ACTIVE === "taille") { dessinerLaTaille(liste); return; }
@@ -128,6 +130,7 @@ async function ouvrirDeLaListe(o) {
   if ((cle !== CLE_ACTIVE || !cle) && !(await quitterLEcran())) return;
   CLE_ACTIVE = cle;
   FICHE_NEUVE = !cle;
+  suivreLaPlace();
   marquerLaListe(document.getElementById("config-liste"));
   dessinerFormulaire({ cle, charge: o.charge });
   document.getElementById("config-formulaire").scrollIntoView({ behavior: "smooth" });

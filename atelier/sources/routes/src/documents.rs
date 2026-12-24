@@ -344,7 +344,7 @@ fn apercu_du_bulletin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: cra
         phrase: socle::phrase!("Bulletin {} de {}, en aperçu : rien ne part.", socle::texte::de(&c.mois.libelle(Graphie::Accentuee)), ctx.nomme(&c.salarie)),
         boite: crate::ecran::EcranEnBoite {
             titre: format!("Bulletin {} de {}", socle::texte::de(&c.mois.libelle(Graphie::Accentuee)), ctx.nomme(&c.salarie)),
-            fermer: "Revenir",
+            fermer: crate::FERMER,
             se_ferme_apres_un_geste: false,
             ecran,
         },

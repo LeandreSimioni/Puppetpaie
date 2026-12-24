@@ -133,7 +133,13 @@ function fermerLaMontre() {
   if (cadre) cadre.focus();
 }
 
+function quitterLaMontre() {
+  dossierOuvert = null;
+  fermerLaMontre();
+}
+
 function montrer(m) {
+  const dejaMontre = !$("montre").hidden;
   fermerLaMontre();
   const nom = m.chemin.split("/").pop();
   $("montre-nom").textContent = nom;
@@ -184,9 +190,34 @@ function montrer(m) {
       corps.append(p);
     }
   }
+  if (!dejaMontre) unPasDePlus();
   $("montre").hidden = false;
   $("montre-fermer").focus();
 }
+
+// LE « PRÉCÉDENT » DU NAVIGATEUR RECULE DANS LE LOGICIEL, comme son « ‹ » (`reculer`, js/boites.js), et ne ramène pas
+// d'un coup à puppetpaie.fr (Léandre, 24/12/2026). Chaque pas en avant du logiciel (une boîte, une page, une compagnie, un
+// fichier montré) pose une entrée dans l'historique du navigateur ; « précédent » en reprend une et fait un pas en arrière :
+// le fichier montré, puis le logiciel, puis l'accueil des compagnies. De là, il quitte la démo.
+let pas = 0;
+function unPasDePlus() {
+  pas += 1;
+  history.pushState({ pas }, "");
+}
+
+async function reculer() {
+  if (!$("montre").hidden) { quitterLaMontre(); return true; }
+  const page = $("cadre") && $("cadre").contentWindow;
+  return !!page && !!page.reculer && page.reculer();
+}
+
+window.addEventListener("popstate", async (e) => {
+  const ou = (e.state && e.state.pas) || 0;
+  const enArriere = ou < pas;
+  pas = ou;
+  // « Suivant » ne rejoue rien.
+  if (enArriere && enMarche && !(await reculer())) history.go(-(ou + 1));
+});
 
 // UN PORT NEUF ENTRE LE RELAIS ET LE MOTEUR : un bout au worker, l'autre au service worker.
 function confierUnPort(versLeRelais) {
@@ -233,6 +264,7 @@ function ouvrirLeCadre() {
       quittee = true;
       ouvrirLeCadre();
     };
+    page.unPasDePlus = unPasDePlus;
     // La pièce jointe d'un courriel simulé (js/fictives.js) se dessine comme les autres PDF.
     page.dessinerUnPdf = async (adresse, zone) => dessinerLePdf(await (await page.fetch(adresse)).arrayBuffer(), zone);
     // Une réponse qui n'est pas une page du logiciel (un refus en texte) ne se dira pas peinte : elle paraît telle quelle.
@@ -247,6 +279,8 @@ function ouvrirLeCadre() {
 function faireParaitre(cadre, avant) {
   if (!cadre.isConnected || cadre.id === "cadre") return;
   if (avant) avant.remove();
+  // Une compagnie qui s'ouvre est un pas de plus ; revenir à l'accueil n'en est pas un.
+  if (avant && cadre.contentWindow.document.getElementById("fenetre-accueil")) unPasDePlus();
   cadre.id = "cadre";
   if (!avant) cadre.classList.add("premier");
   cadre.classList.add("paru");
@@ -340,7 +374,7 @@ async function lancer() {
   lancerLeMoteur();
 }
 
-$("montre-fermer").addEventListener("click", () => { dossierOuvert = null; fermerLaMontre(); });
+$("montre-fermer").addEventListener("click", quitterLaMontre);
 
 $("relancer").addEventListener("click", () => {
   remplacee = false;

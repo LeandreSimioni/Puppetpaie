@@ -129,6 +129,7 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("taille_dit", "Taille de tout l'écran, sur ce poste"),
     ("rester", "Rester"),
     ("revenir_a", "Revenir à"),
+    ("revenir", "Revenir"),
     ("enregistrer_et_revenir", "Enregistrer et revenir"),
     ("rester_ici", "Rester ici"),
     ("a_remplir_ici", "À remplir :"),

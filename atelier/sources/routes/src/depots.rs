@@ -439,7 +439,7 @@ fn fichier_de_la_declaration(ctx: &Contexte, c: ChargeDuFichier) -> R<FichierDeL
         phrase: socle::phrase!("Le fichier tel qu'il part : rien n'y change."),
         boite: crate::ecran::EcranEnBoite {
             titre: d.nom.texte().to_string(),
-            fermer: "Revenir",
+            fermer: crate::FERMER,
             se_ferme_apres_un_geste: false,
             ecran,
         },
