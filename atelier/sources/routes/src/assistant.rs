@@ -325,16 +325,16 @@ fn dire_les_reglages(ctx: &Contexte, fait: Option<&'static str>) -> R<ReglagesDi
         Some(chez) => Coffre::du_poste(&ctx.racine).cle_de_l_assistant_posee(chez.a_qui())?,
         None => false,
     };
-    let mut encarts = vec![Encart::de(
-        EtatDEcran::AFaire,
-        "Prenez un bon modèle",
-        "Un modèle faible fera beaucoup d'erreurs de paie. Relisez toujours ce qu'il prépare : c'est vous qui validez et qui envoyez.",
-    )];
     let manque = sans_coffre(ctx)?;
     let pret = manque.is_none();
-    if let Some(m) = manque {
-        encarts.insert(0, Encart::de(EtatDEcran::AFaire, m.titre, m.phrase));
-    }
+    let mut encarts = vec![match manque {
+        Some(m) => Encart::de(EtatDEcran::AFaire, m.titre, m.phrase),
+        None => Encart::de(
+            EtatDEcran::AFaire,
+            "Prenez un bon modèle",
+            "Un modèle faible fera beaucoup d'erreurs de paie. Relisez toujours ce qu'il prépare : c'est vous qui validez et qui envoyez.",
+        ),
+    }];
     if let Some(phrase) = illisibles {
         encarts.push(Encart::de(EtatDEcran::Refuse, "Ces réglages ne se lisent plus", format!("Remplissez-les de nouveau, puis enregistrez. {}", phrase)));
     }
