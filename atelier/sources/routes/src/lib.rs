@@ -703,14 +703,17 @@ pub(crate) const FERMER: &str = "Fermer";
 /// Le bouton d'une boite qui cree (« + un métier », « + une rubrique »).
 pub(crate) const CREER: catalogue::Affiche = catalogue::Affiche::new("Créer");
 
-/// UN ENCART, tel que la page le dessine (`encart` de js/tuyau.js) : un titre en gras, sa phrase, la couleur de l'etat.
+/// UN ENCART, tel que la page le dessine (`encart` de js/montrer.js) : un titre en gras, sa phrase, la couleur de l'etat ; l'un
+/// ou l'autre suffit, et celui qu'il n'a pas ne s'ecrit pas.
 /// La page n'ecrit aucune phrase : ce qu'une boite dit d'un cas, la route le rend ainsi. Il se relit aussi dans ce qu'un
 /// refus porte a part (`enveloppe::APart`, la boite qui confirme un geste).
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Encart {
     pub couleur: std::borrow::Cow<'static, str>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub titre: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub phrase: String,
     /// Les textes qu'il cite, a lire a cote de sa phrase (le passage d'une convention qu'un avis du depot nomme) ;
     /// aucun : rien a lire.
