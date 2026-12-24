@@ -444,7 +444,7 @@ fn choix_de_la_pose() -> R<ChoixDeLaPose> {
 }
 
 // Les mots de l'ecran, en constantes : un texte fautif ne compile pas (`Affiche::new`).
-const INTRO: &str = "Ce qui se pose sur les documents de la compagnie : PNG, JPEG ou SVG, 2 Mo au plus. Une image posée part dans chaque document qui la porte : la garder telle quelle, ou l'alléger au poids visé ; la boîte montre ce que chacune pèse.";
+const INTRO: &str = "Ce qui se pose sur les documents de la compagnie : PNG, JPEG ou SVG, 2 Mo au plus.";
 const IMPORTER: Affiche = Affiche::new("Importer…");
 const MODIFIER: Affiche = Affiche::new("Modifier…");
 const RETIRER: Affiche = Affiche::new("Retirer");
@@ -491,7 +491,7 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
             (true, Some(format), Some(poids), Some(quand)) => Some(format!("{}, {} dans chaque document, posé le {}", format.nom().to_uppercase(), poids, quand.dit())),
             (true, Some(format), None, Some(quand)) => Some(format!("{}, posé le {}", format.nom().to_uppercase(), quand.dit())),
             (true, ..) => None,
-            (false, ..) if e.automatique => Some("dessiné depuis la fiche Employeur, il la suit : rien à faire".to_string()),
+            (false, ..) if e.automatique => Some("dessiné depuis la fiche Employeur".to_string()),
             (false, ..) => None,
         };
         let montre = if e.pose {

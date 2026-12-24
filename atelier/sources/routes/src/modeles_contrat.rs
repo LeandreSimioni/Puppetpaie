@@ -938,7 +938,7 @@ fn modeles(ctx: &Contexte, devant: &str) -> R<Modeles> {
             let dit = base_changee.then(|| BASE_CHANGEE.to_string()).into_iter().chain(manques).collect();
             Ok(rang(Some(bloc.clone()), nom, dit, Some(pastille), gestes))
         };
-        rangs.push(rang_du(None, nom_de_base(&nat), manques_des_deux(&nat, &contrat, &avenant)?, false)?);
+        rangs.push(rang_du(None, "Le modèle de base".to_string(), manques_des_deux(&nat, &contrat, &avenant)?, false)?);
         for s in m.speciaux.iter().filter(|s| s.nature == nat.cle) {
             let change = s.contrat.base != contrat || s.avenant.base != avenant;
             rangs.push(rang_du(Some(&s.id), s.nom.clone(), manques_des_deux(&nat, &s.contrat.texte, &s.avenant.texte)?, change)?);

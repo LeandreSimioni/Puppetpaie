@@ -197,20 +197,12 @@ fn dire(lu: Lus, enregistre: bool, mut temps: Vec<TempsDeLaCase<ContratSaisi>>) 
             dit.push(demande.clone());
         }
         dit.push(format!("Bénéficiaires : {}.", ligne.beneficiaires));
-        // Ce que les textes donnent se dit sous le contrat, et ne se saisit pas ; le reste est une partie a saisir.
+        // Ce que les textes donnent ne se saisit pas ; le reste est une partie a saisir.
         let mut parties = Vec::new();
-        if ligne.organisme_fixe {
-            if let Some(o) = &ligne.organisme {
-                dit.push(format!("{} {} : déjà connu, rien à saisir.", ORGANISME.texte(), o.as_str()));
-            }
-        } else {
+        if !ligne.organisme_fixe {
             parties.push(PartieDeLaFiche::texte("organisme", ORGANISME, "De 5 à 9 caractères, sans espace : sur le certificat d'adhésion et la fiche de paramétrage DSN.".to_string(), Some("P0983".to_string())));
         }
-        if ligne.libelle_fixe {
-            if let Some(l) = &ligne.libelle {
-                dit.push(format!("{} {} : déjà connue, rien à saisir.", REFERENCE.texte(), l));
-            }
-        } else {
+        if !ligne.libelle_fixe {
             parties.push(PartieDeLaFiche::texte("libelle", REFERENCE, "De 1 à 30 caractères : sur la fiche de paramétrage DSN de l'organisme.".to_string(), None));
         }
         // La valeur de la case : ce qui se saisit, seul ; ce que les textes donnent ne repart pas.
