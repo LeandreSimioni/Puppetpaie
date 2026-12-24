@@ -45,9 +45,8 @@ function noterCeQuiSeLit(engage) {
     if (typeof appeler !== "function") return;
     window.appelerMoteur = async (route, ...reste) => {
       const r = await appeler(route, ...reste);
-      if (!r || !r.ok || !r.resultat) return r;
-      recevoir(route, "", r.resultat);
-      return { ...r, resultat: suivre(route, "", r.resultat) };
+      recevoir(route, "", r);
+      return suivre(route, "", r);
     };
   });
 }
