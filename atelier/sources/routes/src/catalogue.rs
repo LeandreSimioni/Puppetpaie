@@ -988,7 +988,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire où chaque route se voit, et son acte.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "routes : chacune son nom, son acte, avance, sa place (ecran), et son affichage ; sa charge se lit par la route routes, avec noms ; portes : les routes que la page appelle d'elle-même (demarrage, mois, etat, liste…)",
+        rend: "routes : chacune son nom, son acte, avance, sa place (ecran), et son affichage ; sa charge se lit par la route routes, avec noms ; portes : les routes que la page appelle d'elle-même (demarrage, mois, etat, liste…) ; menu : celui de la Configuration, ses groupes (titre) et leurs pages (cle, titre, place : l'ecran des routes qui s'y voient)",
         refus: &[FORME],
         acte: Acte::Lit,
         phrase: 0,
@@ -1039,6 +1039,28 @@ struct RouteAuPlan {
 struct LePlan {
     routes: Vec<RouteAuPlan>,
     portes: PortesDeLaPage,
+    menu: Vec<GroupeAuMenu>,
+}
+
+/// LE MENU DE LA CONFIGURATION : ses groupes et leurs pages, dans leur ordre (`droit::page`) ; la page le pose tel quel
+/// (`poserLeMenu`, `js/configuration.js`).
+#[derive(serde::Serialize)]
+struct GroupeAuMenu {
+    titre: &'static str,
+    pages: Vec<PageAuMenu>,
+}
+
+/// Une page du menu : la cle de son onglet, son titre, et sa place, celle (`ecran`) des routes qui s'y voient.
+#[derive(serde::Serialize)]
+struct PageAuMenu {
+    cle: &'static str,
+    titre: &'static str,
+    place: &'static str,
+}
+
+fn menu_de_la_configuration() -> Vec<GroupeAuMenu> {
+    let page = |p: PageDeLaConfiguration| PageAuMenu { cle: p.onglet(), titre: p.titre(), place: p.nom() };
+    droit::page::GroupeDuMenu::TOUS.iter().map(|g| GroupeAuMenu { titre: g.titre(), pages: g.pages().map(page).collect() }).collect()
 }
 
 /// LES PORTES DE LA PAGE : les routes que la page appelle d'elle-même, et elles seules. `plan-des-routes` est la seule
@@ -1148,7 +1170,7 @@ pub fn route(route: Route, charge: &Charge) -> R<Rendu> {
                 .iter()
                 .map(|f| RouteAuPlan { nom: f.nom(), acte: f.acte.mot_ecrit(), avance: f.ecran.avance(), ecran: f.ecran.place().map(Place::nom), affichage: f.ecran.mot() })
                 .collect();
-            en_json(LePlan { routes, portes: PORTES })
+            en_json(LePlan { routes, portes: PORTES, menu: menu_de_la_configuration() })
         }
         Route::MotsDeLaPage => {
             let crate::SansCharge {} = charge.lire()?;

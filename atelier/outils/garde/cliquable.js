@@ -352,17 +352,17 @@ async function principal() {
       await page.waitForSelector("#message", { state: "hidden", timeout: 8000 })
         .catch(() => fautes.push(`Onglet ${vue} : la ligne du message reste à l'écran`));
       await regarde(`Onglet ${vue}`);
-      const places = await page.$$eval(`#vue-${vue} [data-place]`, (b) => b.map((x) => ({ place: x.dataset.place, fiche: x.dataset.fiche, route: x.dataset.route || null })))
+      const places = await page.$$eval(`#vue-${vue} [data-place]`, (b) => b.map((x) => ({ place: x.dataset.place, fiche: x.dataset.fiche })))
         .catch(() => []);
       for (const p of places) {
         const porte = page.locator(`[data-fiche="${p.fiche}"][data-place="${p.place}"]`).first();
         await porte.click({ timeout: 2000 }).catch((e) => fautes.push(`${p.place} : sa porte ne se clique pas (${e.message.split("\n")[0]})`));
-        if (p.route) vues.add(p.route);
         // Une route `rendu` n'a pas de porte à son nom : la page la trouve par sa place (`js/avance.js`).
-        for (const f of plan.filter((f) => f.affichage === "rendu" && f.ecran === p.place)) vues.add(f.nom);
+        const rendues = plan.filter((f) => f.affichage === "rendu" && f.ecran === p.place);
+        for (const f of rendues) vues.add(f.nom);
         await regarde(p.place);
         // Un écran avancé ne cache rien une seconde fois : chaque geste s'y voit.
-        if (plan.some((f) => f.nom === p.route && f.avance) && await page.locator(`#vue-${vue} details.ligne-avance:visible`).count()) {
+        if (rendues.some((f) => f.avance) && await page.locator(`#vue-${vue} details.ligne-avance:visible`).count()) {
           fautes.push(`${p.place} : un écran avancé cache encore des gestes sous « Avancé »`);
         }
         await lecturesDeLaPlace(page, `#vue-${vue}`, p.place, porte, actes, appels, fautes);

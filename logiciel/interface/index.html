@@ -168,41 +168,10 @@
 
 <!-- ---------------------------------------------------- CONFIGURATION -->
 <section id="vue-configuration" class="vue cachee">
-  <!-- LE MENU DE LA CONFIGURATION, À GAUCHE (Léandre, 23/12/2026 : « rendre la page de config plus lisible avec des
-       catégories plus claires ») : trois groupes, un trait entre deux. L'onglet s'ouvre toujours sur l'Employeur
-       (`revenirALEmployeur`, js/configuration.js). -->
+  <!-- LE MENU DE LA CONFIGURATION, À GAUCHE : ses groupes et ses pages viennent de `plan-des-routes` (`poserLeMenu`,
+       js/configuration.js). L'onglet s'ouvre toujours sur l'Employeur (`revenirALEmployeur`). -->
   <div class="configuration">
-    <nav class="menu-configuration">
-      <h3>Votre compagnie</h3>
-      <button data-fiche="entreprise" data-place="Configuration › Employeur" class="actif">Employeur</button>
-      <!-- Les catégories de la fiche Employeur, que la route `fiche` rend (`poserLesCategories`, js/configuration.js). -->
-      <span id="menu-categories"></span>
-      <button data-fiche="salarie" data-place="Configuration › Salariés">Salariés</button>
-      <button data-fiche="spectacle" data-place="Configuration › Spectacles">Spectacles</button>
-      <h3>Réglages de la paie</h3>
-      <!-- LES MÉTIERS : la liste que la compagnie coche, et que la fiche d'un salarié et un engagement proposent. -->
-      <button data-fiche="metiers" data-route="metiers-catalogue" data-place="Configuration › Métiers">Métiers</button>
-      <!-- LES ORGANISMES ET LES CONTRATS DE LA DSN : la référence des contrats de prévoyance et de santé, l'organisme quand
-           la branche n'en désigne pas. Le moteur compose config/organismes.json. -->
-      <button data-fiche="organismes" data-route="organismes-contrats" data-place="Configuration › Organismes et contrats">Organismes et contrats</button>
-      <button data-fiche="contrats" data-route="modeles-contrat" data-place="Configuration › Modèles de contrat">Modèles de contrat</button>
-      <button data-fiche="rubriques" data-route="rubriques" data-place="Configuration › Rubriques">Rubriques</button>
-      <button data-fiche="plan-comptable" data-route="plan-comptable" data-place="Configuration › Plan comptable">Plan comptable</button>
-      <h3>Ce poste et vos accès</h3>
-      <!-- Signature et logo. Le cachet, lui, est DESSINÉ depuis la fiche Employeur. -->
-      <button data-fiche="identite" data-place="Configuration › Signature &amp; tampon">Signature &amp; tampon</button>
-      <!-- Les mots de passe : celui du logiciel, et ceux des organismes dans le coffre. La page ne voit jamais une valeur
-           posée. Le compte Google y est aussi, pour la sauvegarde. -->
-      <button data-fiche="coffre" data-place="Configuration › Mots de passe">Mots de passe</button>
-      <button data-fiche="assistant" data-place="Configuration › Assistant">Assistant</button>
-      <!-- Le Drive : ce que le compte Google lié porte, un dossier par compagnie ; la route `drive-etat` rend l'écran. -->
-      <button data-fiche="drive" data-place="Configuration › Le Drive">Le Drive</button>
-      <!-- La taille du texte : le confort de la main, gardé par la page sur ce poste (`js/montrer.js`) ; aucune route. -->
-      <button data-fiche="taille" data-place="Configuration › Taille du texte">Taille du texte</button>
-      <!-- Reprendre ce qui est déjà déclaré : les fiches et cinq ans de contrats attestés, depuis les DSN de n'importe quel
-           logiciel. « Historique » nomme l'onglet des mois : le mot ne nomme qu'une chose. -->
-      <button data-fiche="importer" data-route="importation-etat" data-place="Configuration › Reprendre l'historique">Reprendre l'historique</button>
-    </nav>
+    <nav class="menu-configuration"></nav>
     <div class="configuration-corps">
       <div id="config-liste"></div>
       <div id="config-formulaire"></div>

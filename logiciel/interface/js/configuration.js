@@ -12,6 +12,16 @@ let FICHE_NEUVE = false;
 /* La catégorie de la fiche Employeur qu'on regarde ; aucune : la première. */
 let CATEGORIE = null;
 
+/* LE MENU, tel que `plan-des-routes` le rend (`menu`) : chaque groupe son titre et ses pages ; sous l'Employeur, la place
+ * de ses catégories (`poserLesCategories`). */
+function poserLeMenu(groupes) {
+  const porte = (p) => `<button data-fiche="${echapper(p.cle)}" data-place="${echapper(p.place)}">${echapper(p.titre)}</button>${
+    p.cle === "entreprise" ? `<span id="menu-categories"></span>` : ""}`;
+  document.querySelector(".menu-configuration").innerHTML = groupes
+    .map((g) => `<h3>${echapper(g.titre)}</h3>${g.pages.map(porte).join("")}`).join("");
+  marquerLaPage(FICHE_ACTIVE);
+}
+
 const marquerLaPage = (fiche) => document.querySelectorAll(".menu-configuration button[data-fiche]")
   .forEach((x) => x.classList.toggle("actif", x.dataset.fiche === fiche));
 
