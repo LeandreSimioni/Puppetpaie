@@ -480,7 +480,6 @@ fn dire_la_conversation(ctx: &Contexte) -> R<ConversationDite> {
         cases: if en_cours { Vec::new() } else { vec![case_de(&ChargeDeLaDemande::CHARGE, cle!(ChargeDeLaDemande, demande), None)?] },
         enregistrer: (!en_cours).then(|| EnregistrerLEcran::a_plat(Route::AssistantDemander, SansCharge {}, ENVOYER)),
         gestes,
-        gestes_a_la_fin: true,
         attendre: en_cours.then_some(AttenteDeLEcran { route: Route::Assistant, charge: SansCharge {}, relire_ms: RELIRE_MS }),
         ..EcranRendu::vide()
     };

@@ -155,6 +155,7 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("fiche_annuler", "Annuler"),
     ("compris", "Compris"),
     ("avance", "Avancé"),
+    ("imprevu", "Imprévu…"),
     ("a_remplir", "À remplir."),
     ("choisir", "Choisir…"),
     ("non_enregistre", "Non enregistré :"),

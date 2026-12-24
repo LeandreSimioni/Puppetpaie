@@ -251,6 +251,13 @@ charge! {
     }
 }
 
+impl ChargeDossierFormes {
+    /// Celle qui ouvre le dossier du salarie `cle` (sa fiche).
+    pub(crate) fn du_salarie(cle: droit::contexte::IdSalarie) -> ChargeDossierFormes {
+        ChargeDossierFormes { salarie: Some(cle) }
+    }
+}
+
 /// LES PERIODES QU'OFFRE UNE CASE DE PERIODE (`catalogue::Forme::Periode`), parmi les sortes `admises` et les mois `mois`
 /// qu'il y a matiere a exporter : toutes les annees, puis chaque annee, de la plus recente, et ses mois dans l'ordre ;
 /// une annee et ses mois sous le groupe de l'annee.
@@ -629,14 +636,14 @@ fn ecran_des_etats(ctx: &Contexte, c: &ChargeDesEtats) -> R<EcranDesEtats> {
         (None, Some(premier)) => premier,
         (None, None) => return Ok(rien("Rien de ce besoin ne sert à cette compagnie pour ses mois payés.")),
     };
-    let mut ecran = EcranRendu { rangs_sous_les_gestes: true, ..EcranRendu::vide() };
+    let mut ecran = EcranRendu::vide();
     questions_d_un_etat(ctx, etat, c, &mut ecran)?;
     if c.etat.is_none() {
         // L'etat ouvert dit ce qu'il porte, comme les autres sous lui.
         ecran.encarts.insert(0, crate::Encart::de(socle::ecran::EtatDEcran::Information, etat.livre.etat.libelle()?, ce_qu_il_porte(etat.livre)));
         for autre in etats.iter().skip(1) {
             let charge = GesteDesEtats::Etats(ChargeDesEtats::choisissant(c.besoin, autre.livre.etat));
-            ecran.rangs.push(RangDeLEcran::qui_deplie(autre.livre.etat.libelle()?.to_string(), vec![ce_qu_il_porte(autre.livre)], Route::ExportsPeriodes, charge));
+            ecran.suite.push(RangDeLEcran::qui_deplie(autre.livre.etat.libelle()?.to_string(), vec![ce_qu_il_porte(autre.livre)], Route::ExportsPeriodes, charge));
         }
     }
     Ok(ecran)

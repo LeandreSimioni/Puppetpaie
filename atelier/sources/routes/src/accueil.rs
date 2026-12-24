@@ -752,6 +752,6 @@ fn ecran_des_tuiles(cies: &[Tuile], en_ligne: bool, sans_catalogue: Option<&str>
     let ouvrir = if du_logiciel.is_empty() { Vec::new() } else { vec![logiciel().au_rang(crate::ecran::RangDuGeste::Secondaire)] };
     encarts.extend(du_logiciel);
     // Dans la demo en ligne, le logiciel n'est sur aucun poste, et il n'y a pas de conditions d'utilisation (`conditions`).
-    let au_pied = if en_ligne { Vec::new() } else { vec![logiciel(), boite(conditions::TITRE, Route::ConditionsLire)] };
-    EcranRendu { encarts, gestes, ouvrir, tuiles, au_pied, ..EcranRendu::vide() }
+    let sur_le_logiciel = if en_ligne { Vec::new() } else { vec![logiciel(), boite(conditions::TITRE, Route::ConditionsLire)] };
+    EcranRendu { encarts, gestes, ouvrir, tuiles, sur_le_logiciel, ..EcranRendu::vide() }
 }

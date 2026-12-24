@@ -428,9 +428,9 @@ fn rang_a_abandonner(titre: String, dit: Vec<String>, reprise: &IdDeCompagnie, n
 /// compte lie, un jeton ou un Drive qui ne se lit pas, des compagnies du poste qui ne se listent pas, cela se dit en
 /// encart, en mots, et ne ferme rien ; seul « Reprendre » ne se propose pas tant que ce poste ne se lit pas.
 pub(crate) fn compagnies(inst: &Path) -> R<CompagniesDuDrive> {
-    let mut encarts = vec![Encart::de(EtatDEcran::Information, "", "Une compagnie sauvegardée dans votre Drive revient sur ce poste, telle qu'elle y est, dans un dossier neuf.")];
+    let mut encarts = vec![Encart::de(EtatDEcran::Information, "", "Une compagnie sauvegardée dans votre Drive revient sur ce poste telle qu'elle y est.")];
     if compagnie::demo::le_plus_ajoute_une_fictive(inst)? {
-        encarts.push(Encart::de(EtatDEcran::Information, "Logiciel en démo", "La compagnie reprise sera une compagnie fictive : on y regarde tout, rien n'en part."));
+        encarts.push(Encart::de(EtatDEcran::Information, "Logiciel en démo", "La compagnie reprise sera fictive : rien n'en part."));
     }
     let lu = crate::coffre::compte_de_l_accueil(inst);
     let lier = geste_lier;

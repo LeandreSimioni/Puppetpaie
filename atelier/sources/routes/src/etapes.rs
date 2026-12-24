@@ -255,6 +255,14 @@ pub(crate) enum CeQueFaitLAction {
     AllerAuMois,
     /// Le geste de cloture que l'Historique rend sur l'annee, dans sa boite.
     Cloture,
+    /// Les gestes de la carte d'un engagement (`engagement::GestesDeLaCarte`) : ce qui s'y ecrit encore s'ecrit d'abord,
+    /// et la carte se repose telle que la reponse la rend. `AnnulerLaCarte` efface ce que la carte n'a pas encore ecrit.
+    ValiderLaCarte,
+    ModifierLaCarte,
+    AnnulerLaCarte,
+    RetirerLaCarte,
+    /// Ouvrir la boite qui saisit un imprevu (`imprevus::saisir_un_imprevu`) ; la page les range sous « Imprévu… ».
+    Imprevu,
 }
 
 impl CeQueFaitLAction {
@@ -263,6 +271,11 @@ impl CeQueFaitLAction {
         match route {
             Route::EtatDuMois => CeQueFaitLAction::AllerAuMois,
             Route::Cloture => CeQueFaitLAction::Cloture,
+            Route::ValiderEngagement => CeQueFaitLAction::ValiderLaCarte,
+            Route::ModifierEngagement => CeQueFaitLAction::ModifierLaCarte,
+            Route::AnnulerModification => CeQueFaitLAction::AnnulerLaCarte,
+            Route::RetirerEngagement => CeQueFaitLAction::RetirerLaCarte,
+            Route::ArretObligations | Route::SuspensionSaisie => CeQueFaitLAction::Imprevu,
             _ => CeQueFaitLAction::Appeler,
         }
     }
@@ -311,6 +324,7 @@ pub(crate) enum ChargeDuGeste {
     Annuler(crate::engagement::ChargeAnnuler),
     Retirer(crate::engagement::ChargeRetirer),
     Lu(crate::messages::ChargeMessageLu),
+    Imprevu(crate::imprevus::ChargeDeLaPorte),
     Sans(crate::SansCharge),
 }
 
@@ -366,6 +380,7 @@ charge_du_geste! {
     crate::engagement::ChargeModifier => Modifier,
     crate::engagement::ChargeAnnuler => Annuler,
     crate::engagement::ChargeRetirer => Retirer,
+    crate::imprevus::ChargeDeLaPorte => Imprevu,
 }
 
 /// L'`Action` de `route` sur `charge`, la charge de la route en sa forme.
@@ -394,6 +409,16 @@ impl Action {
         self.au_rang(RangDuGeste::Secondaire)
     }
 
+    /// La meme, dont la page fait `fait`.
+    pub(crate) fn faisant(self, fait: CeQueFaitLAction) -> Action {
+        Action { fait, ..self }
+    }
+
+    /// Ce que la page en fait.
+    pub(crate) fn fait(&self) -> CeQueFaitLAction {
+        self.fait
+    }
+
     /// La meme, au rang `rang` (un geste de la boite d'un carre).
     fn au_rang(self, rang: RangDuGeste) -> Action {
         Action { clic: self.clic.au_rang(rang), ..self }
@@ -405,7 +430,7 @@ impl Action {
     }
 
     /// La meme, avec ce que son bouton dit au survol.
-    fn expliquee(self, titre: &'static str) -> Action {
+    pub(crate) fn expliquee(self, titre: &'static str) -> Action {
         Action { clic: Bouton { titre: Some(titre.into()), ..self.clic }, ..self }
     }
 

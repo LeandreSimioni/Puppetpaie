@@ -310,7 +310,7 @@ pub(crate) fn a_accepter(inst: &Path) -> R<Option<ConditionsAAccepter>> {
     let accepter = GesteDeRoute::de(Route::ConditionsAccepter, ChargeDeLAccueil::Rien(SansCharge {}), J_ACCEPTE).principal();
     Ok(Some(ConditionsAAccepter {
         conditions: c.version,
-        ecran: EcranRendu { rangs, gestes: vec![accepter], gestes_a_la_fin: true, ..EcranRendu::vide() },
+        ecran: EcranRendu { rangs, gestes: vec![accepter], ..EcranRendu::vide() },
     }))
 }
 

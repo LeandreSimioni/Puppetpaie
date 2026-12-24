@@ -1043,7 +1043,7 @@ struct LePlan {
 }
 
 /// LE MENU DE LA CONFIGURATION : ses groupes et leurs pages, dans leur ordre (`droit::page`) ; la page le pose tel quel
-/// (`poserLeMenu`, `js/configuration.js`).
+/// (`poserLeMenuDeLaConfiguration`, `js/configuration.js`).
 #[derive(serde::Serialize)]
 struct GroupeAuMenu {
     titre: &'static str,

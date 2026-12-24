@@ -2974,6 +2974,7 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
     poser(x);
     return x;
   };
+  cible.enFenetre = true;
   cible.relire = relire;
   if (apres) cible.poserDessous = (x) => { posee_dessous = true; fermerBoite(); return apres(x); };
   else delete cible.poserDessous;
@@ -3092,7 +3093,7 @@ function poserLEcranRendu(cible, r, relire) {
   const dansUnTiroir = !!cible.closest("details.e-avance");
   const rangs = r.rangs || [];
   // Tous ses rangs, chacun à son rang (`data-rang`) : les siens, la suite d'une liste longue, ceux de ses archives ouvertes.
-  const tousLesRangs = [...rangs, ...(r.suite ? [r.suite] : []), ...(r.archives ? r.archives.rangs : [])];
+  const tousLesRangs = [...rangs, ...(r.suite || []), ...(r.archives ? r.archives.rangs : [])];
   // Ses cases en grille (rien ne le dit), en tableau, ou en blocs repliés.
   const disposition = r.disposition || {};
   const images = rangs.some((g) => g.montre);
@@ -3146,23 +3147,23 @@ function poserLEcranRendu(cible, r, relire) {
   const rangAvance = (x) => !dansLAvance && !!x.deplie && !!CATALOGUE[x.deplie.route].avance;
   // DES FAITS DATÉS (`categories` et `fait` de chaque rang : l'Historique) : leurs repères devant (`js/historique.js`), une
   // colonne par catégorie montrée ; les cases des catégories, en tête de l'écran où l'on choisit.
-  const colonnes = (r.categories || []).filter((c) => c.montree).map((c) => c.categorie);
-  const aChoisir = (r.categories || []).length && !cible.classList.contains("rang-dedans");
+  const colonnes = (r.categories_au_choix || []).filter((c) => c.montree).map((c) => c.categorie);
+  const aChoisir = (r.categories_au_choix || []).length && !cible.classList.contains("rang-dedans");
   const styleDesFaits = colonnes.length ? ` style="--categories:${colonnes.length}"` : "";
   const lesRangs = (avances) => rangs.map((x, i) => (rangAvance(x) === avances ? unRang(x, i) : "")).join("");
   const dessinRangs = !rangs.some((x) => !rangAvance(x)) ? "" : `<div class="rangs${cochables ? " liste-choix" : ""}"${styleDesFaits}>${lesRangs(false)}</div>`;
   const dessinRangsAvances = !rangs.some(rangAvance) ? ""
     : `<details class="ligne-avance rangs-avances"><summary>${echapper(motDe("avance"))}</summary><div class="rangs">${lesRangs(true)}</div></details>`;
-  // LA SUITE D'UNE LISTE LONGUE (`suite` : « Voir les autres »), sous ses tableaux : un rang comme les autres, le dernier.
+  // SA SUITE (`suite` : « Voir les autres » d'une liste longue, les autres états d'un besoin des Exports), sous ses tableaux.
   // SES ARCHIVES (`archives`) : une case grise, le triangle quand elle s'ouvre, puis ses rangs quand elle l'est.
   const arch = r.archives;
   const dessinArchives = !arch ? "" : `<button class="archives${arch.rangs.length ? " ouvertes" : ""}" data-archives${arch.basculer ? ` title="${echapper(arch.basculer.libelle)}"` : " data-vide"}>${ICONES.archiver}<span>${echapper(arch.dit)}</span></button>${
     arch.rangs.length ? `<div class="rangs">${arch.rangs.map((x, i) => unRang(x, tousLesRangs.length - arch.rangs.length + i)).join("")}</div>` : ""}`;
-  const dessinSuite = r.suite ? `<div class="rangs">${unRang(r.suite, rangs.length)}</div>` : "";
+  const dessinSuite = r.suite ? `<div class="rangs">${r.suite.map((x, i) => unRang(x, rangs.length + i)).join("")}</div>` : "";
   const g = r.enregistrer;
-  // LA CASE À CÔTÉ DU BOUTON (`a_cote` : « Urgent », à côté de « Envoyer ») : hors de la grille des cases, dans la rangée du
+  // LA CASE QUI DIT COMMENT LE BOUTON PART (`precise_par` : « Urgent », à côté de « Envoyer ») : hors de la grille des cases, dans la rangée du
   // bouton, et dans le bloc des cases, d'où elle part avec elles.
-  const aCote = g && g.a_cote ? (r.cases || []).find((c) => c.cle === g.a_cote) : null;
+  const aCote = g && g.precise_par ? (r.cases || []).find((c) => c.cle === g.precise_par) : null;
   const lesAutres = aCote ? r.cases.filter((c) => c !== aCote) : r.cases;
   const lesCases = () => (disposition.blocs_replies ? blocsReplies(lesAutres, disposition.blocs_replies.chercher)
     : casesDeLaFiche({ cases: lesAutres, historique: r.historique || [] }, {}, disposition.en_tableau));
@@ -3190,16 +3191,15 @@ function poserLEcranRendu(cible, r, relire) {
   // Le fil a sa place même vide (`data-fil`) : une relecture qui ne change que lui l'y redessine (`js/filet.js`).
   const dessinTableaux = (r.tableaux || []).map(dessinerUnTableau).join("") + `<div data-fil>${dessinerLeFil(r.fil)}</div>`;
   const dessinReplis = (r.replis || []).filter((d) => d.sous == null).map(unDepliant).join("");
-  // Ses tuiles (`dessinDesTuiles`), sous ce qu.il dit en tête ; ce qu.il pose sous lui (`dessous`), à la fin.
+  // Ses tuiles (`dessinDesTuiles`), sous ce qu.il dit en tête ; ce qu'il pose sous lui (`dessous`), à la fin.
   const tuiles = r.tuiles || [];
-  // Ce qu'il pose d'une autre lecture (`dessous`) : à sa fin, ou en tête quand la route le dit (`en_tete`).
-  const zonesDessous = (enTete) => (r.dessous || []).map((d, k) => (!!d.en_tete === enTete ? `<div class="ecran-dessous" data-dessous="${k}"></div>` : "")).join("");
-  // SES GESTES À LA FIN (`gestes_a_la_fin` : la boîte du dépôt, où l'on lit avant d'agir), sous ses tableaux.
-  const gestesALaFin = !cochables && !prennent && !!r.gestes_a_la_fin;
-  const gestesEnTete = !cochables && !prennent && !r.gestes_a_la_fin;
-  // SES RANGS SOUS SES GESTES (`rangs_sous_les_gestes` : un besoin des Exports, l'état ouvert puis les autres), sinon au-dessus de ses cases.
-  const rangsDessous = !!r.rangs_sous_les_gestes;
-  const dedans = `${aChoisir ? casesDesCategories(r.categories) : ""}${zonesDessous(true)}${encarts(r.encarts || [])}${gestesEnTete ? dessinGestes : ""}${dessinListes}${dessinDesTuiles(tuiles)}${rangsDessous ? "" : dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${rangsDessous ? dessinRangs : ""}${dessinTableaux}${dessinSuite}${dessinArchives}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
+  // Ce qu'il pose d'une autre lecture (`dessous`) : à sa fin, ou en tête quand il y a quelque chose à y faire (`a_faire`).
+  const zonesDessous = (enTete) => (r.dessous || []).map((d, k) => (!!d.a_faire === enTete ? `<div class="ecran-dessous" data-dessous="${k}"></div>` : "")).join("");
+  // SES GESTES, à une place et une seule. DANS UNE FENÊTRE (`enFenetre` : une boîte, l'assistant) ET POUR UN TEXTE À
+  // ACCEPTER (`conditions`), on lit, puis on agit : à la fin. Sur une page : sous ce qu'elle dit en tête.
+  const gestesALaFin = !cochables && !prennent && !!(cible.enFenetre || r.conditions);
+  const gestesEnTete = !cochables && !prennent && !gestesALaFin;
+  const dedans = `${aChoisir ? casesDesCategories(r.categories_au_choix) : ""}${zonesDessous(true)}${encarts(r.encarts || [])}${gestesEnTete ? dessinGestes : ""}${dessinListes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinSuite}${dessinArchives}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);
@@ -3497,7 +3497,7 @@ function sansBougerLaCase(cible, dessiner) {
  *  valeur d'avant la saisie : `modifiable`) ; sinon, seuls changent ses fautes (`fautesDesCases`) et ce que le moteur dit
  *  sous chaque case. Un tiroir « Avancé » ouvert à la main le reste. */
 function poserLaFiche(cible, f) {
-  const reecrites = new Set(f.reecrites || []);
+  const reecrites = new Set(f.reecrites);
   // Chaque contrôle par sa case, sa rangée et sa partie.
   const controles = () => [...cible.querySelectorAll("[data-case]")].map((x) => {
     const c = x.closest(".case[data-cle]");

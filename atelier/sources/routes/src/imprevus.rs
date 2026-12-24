@@ -91,7 +91,7 @@ const GESTE: Ecran = Ecran::Geste(Place::Paie);
 pub const ROUTES: &[Fiche] = &[
     fiche(Route::Imprevus, "Lire les imprévus d'un mois, d'un salarié ou tous, et ce qu'on peut en saisir.",
         &ChargeImprevus::CHARGE,
-        r#"{"mois":"2026-11"}"#, "phrase (combien, dont à signaler), imprevus (chacun résumé avec le nom de son salarié, qui ; un arrêt avec ses obligations, l'état de son signalement et le libellé de sa subrogation), porte (ce qui s'ouvre pour un salarié : chaque choix, la route qui l'enregistre en code, son libellé et ce qu'il couvre) et porte_dit ; pour un salarié, le plus récent d'abord, sous titre ; pour un mois, chaque imprévu ne dit que les jours payés de ce mois (cachets : chaque jour avec retirer, le geste qui le retire de sa ligne tant que sa carte s'écrit ; une carte validée, valide_dit), et cartes : pour chacun, dans son ordre, l'identité de la carte du mois sous laquelle il se montre, celle de son salarié dont le contrat commence le jour du sien, ou null", Acte::Lit, ECRAN),
+        r#"{"mois":"2026-11"}"#, "phrase (combien, dont à signaler), imprevus (chacun résumé avec le nom de son salarié, qui ; un arrêt avec ses obligations, l'état de son signalement et le libellé de sa subrogation), pour un salarié, le plus récent d'abord, sous titre, et gestes : ce qui saisit un arrêt ou une absence de plus ; pour un mois, chaque imprévu ne dit que les jours payés de ce mois (cachets : chaque jour avec retirer, le geste qui le retire de sa ligne tant que sa carte s'écrit ; une carte validée, valide_dit), et cartes : pour chacun, dans son ordre, l'identité de la carte du mois sous laquelle il se montre, celle de son salarié dont le contrat commence le jour du sien, ou null", Acte::Lit, ECRAN),
     fiche(Route::FinsDeContrat, "Lire ce qui est dû ce mois : fins de contrat, obligations des arrêts.", &ChargeMois::CHARGE,
         r#"{"mois":"2026-11"}"#, "l'écran de ce qui est dû ce mois, sous son titre : rangs, un par chose due, dans son rang (une carte à corriger, puis le plus pressé) : une obligation d'un arrêt, une fin de contrat qui se signale, une carte à corriger, chacune sa pastille, pour qui et sa date butoir, ses gestes (route, charge, libellé, cases), ce qui lui manque et, par case qui manque, l'action qui y mène (case : la carte et sa case) ; replis : le pourquoi de chacune, sous son rang (sous)", Acte::Lit, ECRAN),
     fiche(Route::SuspensionSaisie, "Lire la boîte qui saisit une absence, pour ce qui est déjà dit.",
@@ -461,26 +461,36 @@ struct ReponseImprevus {
     /// Pour un mois, la carte de l'écran sous laquelle chaque imprévu se montre, dans leur ordre (`cartes_des_imprevus`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     cartes: Vec<Option<engagement::stock::AdresseDeLaCarte>>,
-    porte: Vec<Choix>,
-    /// Le mot du bouton qui ouvre la porte, dans le dossier d'un salarie.
-    porte_dit: &'static str,
+    /// Pour un salarie, ce qui saisit un imprevu de plus (`saisir_un_imprevu`) ; pour un mois, la carte de chaque
+    /// engagement le porte.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    gestes: Vec<crate::etapes::Action>,
     /// Le titre des imprevus d'un salarie (son dossier), quand il en a.
     #[serde(skip_serializing_if = "Option::is_none")]
     titre: Option<&'static str>,
 }
 
-/// Le mot de la porte (dans le dossier d'un salarie, et sur la carte d'un engagement valide : `GestesDeLaCarte`), et le
-/// titre des imprevus d'un salarie.
-pub(crate) const PORTE_DIT: &str = "Imprévu…";
+/// Le titre des imprevus d'un salarie.
 const SES_IMPREVUS: &str = "Ses imprévus";
 
-/// LA PORTE D'UN IMPREVU, sur la carte d'un engagement et dans le dossier d'un salarie : ce qui s'y ouvre, chaque choix
-/// par la lecture qui rend sa boite de saisie (son code : `arret-obligations`, `suspension-saisie`, `SaisieDUnImprevu`),
-/// son libelle et ce qu'il couvre (`dit`).
-fn porte() -> Vec<Choix> {
+/// CE QUE LA BOITE D'UN IMPREVU RECOIT D'OU ELLE S'OUVRE : son salarie, et, depuis la carte d'un engagement, le numero de
+/// son contrat, qui est le contrat que l'imprevu touche quand plusieurs couvrent son jour (`contrat_de_la_saisie`). Une
+/// carte validee porte toujours son numero (`engagement::numeros::a_la_validation`).
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct ChargeDeLaPorte {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    salarie: Option<IdSalarie>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    carte_numero: Option<NumeroContrat>,
+}
+
+/// LES GESTES QUI SAISISSENT UN IMPREVU, sur la carte d'un engagement valide et dans le dossier d'un salarie : un arret, une
+/// absence, chacun la lecture qui rend sa boite de saisie (`SaisieDUnImprevu`), et ce qu'il couvre au survol.
+pub(crate) fn saisir_un_imprevu(salarie: Option<IdSalarie>, carte_numero: Option<NumeroContrat>) -> Vec<crate::etapes::Action> {
+    let charge = ChargeDeLaPorte { salarie, carte_numero };
     vec![
-        Choix::de(Route::ArretObligations.nom(), "Un arrêt de travail").disant(Some("maladie, accident, maternité".to_string())),
-        Choix::de(Route::SuspensionSaisie.nom(), "Une absence").disant(Some("congé parental, sans solde".to_string())),
+        crate::etapes::action(Route::ArretObligations, charge.clone(), None, "Un arrêt de travail".to_string()).expliquee("maladie, accident, maternité"),
+        crate::etapes::action(Route::SuspensionSaisie, charge, None, "Une absence".to_string()).expliquee("congé parental, sans solde"),
     ]
 }
 
@@ -2176,12 +2186,12 @@ fn imprevus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeImprevu
     let n = nomenclatures()?;
     let mut out = resumes(ctx, compagnie, &n, &c)?;
     // LES IMPREVUS D'UN SALARIE, son dossier : le plus recent d'abord, sous leur titre.
-    let titre = match &c.salarie {
-        Some(_) => {
+    let (titre, gestes) = match &c.salarie {
+        Some(s) => {
             out.sort_by(|x, y| y.premier_jour().cmp(&x.premier_jour()));
-            (!out.is_empty()).then_some(SES_IMPREVUS)
+            ((!out.is_empty()).then_some(SES_IMPREVUS), saisir_un_imprevu(Some(cle_du_nom(ctx, s)?), None))
         }
-        None => None,
+        None => (None, Vec::new()),
     };
     let cartes = match c.mois {
         Some(mois) => cartes_des_imprevus(ctx, mois, &out)?,
@@ -2190,8 +2200,7 @@ fn imprevus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeImprevu
     Ok(ReponseImprevus {
         cartes,
         imprevus: out,
-        porte: porte(),
-        porte_dit: PORTE_DIT,
+        gestes,
         titre,
     })
 }

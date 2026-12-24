@@ -48,7 +48,7 @@ async function demarrer() {
   const plan = await appelerMoteur("plan-des-routes", {});
   CATALOGUE = Object.fromEntries(plan.routes.map((f) => [f.nom, f]));
   PORTES = plan.portes;
-  poserLeMenu(plan.menu);
+  poserLeMenuDeLaConfiguration(plan.menu);
   const o = await appelerMoteur(PORTES.demarrage, {});
   AUJOURDHUI = o.aujourdhui;
   poserEtat(lectureDe(o, PORTES.etat));

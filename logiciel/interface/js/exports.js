@@ -10,14 +10,14 @@ function dessinerExports() {
 }
 
 async function poserLesExports(cible) {
-  const venu = DOSSIER_PRECHOIX;
-  DOSSIER_PRECHOIX = null;
-  const charge = venu ? { salarie: venu } : {};
+  const venu = EXPORT_A_OUVRIR;
+  EXPORT_A_OUVRIR = null;
+  const charge = venu ? venu.charge : {};
   let r;
   try { r = await api(PORTES.exports_ecran, charge); }
   catch (e) { cible.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`; return; }
   poserLEcranRendu(cible, r, () => dessinerExports());
-  if (venu) ouvrirLeRang(cible, PORTES.dossier_formes, charge);
+  if (venu) ouvrirLeRang(cible, venu.route, venu.charge);
 }
 
 /** LA CLÔTURE D'UNE ANNÉE, depuis son rappel (`action` : la route et l'année) : le geste que l'Historique rend sur

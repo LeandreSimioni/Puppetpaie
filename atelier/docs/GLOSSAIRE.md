@@ -597,7 +597,7 @@ lisent au-dessus du type, dans le code.
 | largeur d'une case de fiche à l'écran | `droit::cases_des_fiches::Largeur` | `droit/src/cases_des_fiches.rs` |
 | case qui ne s'ouvre que si une autre est trop longue | `droit::cases_des_fiches::PlusLong` | `droit/src/cases_des_fiches.rs` |
 | case à cocher fermée pour l'instant, et pourquoi | `droit::cases_des_fiches::CaseFermee` | `droit/src/cases_des_fiches.rs` |
-| en-tête d'une fiche rendue | `routes::fiches::EnteteDeLaFiche` | `routes/src/fiches/rendue.rs` |
+| ce qu'une fiche dit d'elle, au-dessus de ses cases | `routes::fiches::EnteteDeLaFiche` | `routes/src/fiches/rendue.rs` |
 | coût d'une fiche sur une année, tel que l'en-tête de la fiche le lit | `CoutDUneFiche` | `routes/src/fiches.rs` |
 | droits d'un salarié tels que sa fiche les lit dessous | `ConseilsDuSalarie` | `routes/src/gestes/conseils.rs` |
 | ce que la suppression de la compagnie dit et demande, tel que l'en-tête de la fiche Employeur le met dans son geste | `CeQuOnSupprime` | `routes/src/accueil/suppression.rs` |
@@ -785,8 +785,7 @@ lisent au-dessus du type, dans le code.
 | geste qu'une route rend et que la page dessine en bouton | `GesteDeRoute` | `routes/src/imprevus.rs` |
 | rang d'un geste rendu dans son écran | `RangDuGeste` | `routes/src/ecran.rs` |
 | gestes de la carte ouverte d'un engagement, que sa carte rendue porte toujours | `routes::engagement::GestesDeLaCarte` | `routes/src/engagement.rs` |
-| porte « Imprévu… » d'une carte validée | `routes::engagement::PorteDeLaCarte` | `routes/src/engagement.rs` |
-| ce que la boîte d'un imprévu reçoit de la carte d'où elle s'ouvre | `routes::engagement::ChargeDeLaPorte` | `routes/src/engagement.rs` |
+| ce que la boîte d'un imprévu reçoit de la carte, ou du salarié, d'où elle s'ouvre | `routes::imprevus::ChargeDeLaPorte` | `routes/src/imprevus.rs` |
 | ce que la DSN reprise déclare autrement que le logiciel | `ValeurDeclaree` | `import/src/reponse.rs` |
 | valeur d'un contrat repris que la DSN reprise déclare autrement que sa carte | `ValeurDuContrat` | `import/src/reponse.rs` |
 | matricule qu'une DSN qui arrive déclare autrement que la fiche | `ValeurDuMatricule` | `import/src/reponse.rs` |

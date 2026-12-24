@@ -204,5 +204,5 @@ fn journal(racine: &Path, c: ChargeJournal) -> R<JournalDesGestes> {
     };
     let colonnes = vec![ColonneRendue::discrete("Quand"), ColonneRendue::de_texte("Qui"), ColonneRendue::de_texte("Geste"), ColonneRendue::discrete("Refus"), ColonneRendue::de_l_etat("État")];
     let tableaux = if rangees.is_empty() { Vec::new() } else { vec![TableauRendu::de(colonnes, rangees)] };
-    Ok(JournalDesGestes { phrase, ecran: crate::ecran::EcranRendu { tableaux, suite, ..crate::ecran::EcranRendu::vide() }, illisibles })
+    Ok(JournalDesGestes { phrase, ecran: crate::ecran::EcranRendu { tableaux, suite: suite.into_iter().collect(), ..crate::ecran::EcranRendu::vide() }, illisibles })
 }

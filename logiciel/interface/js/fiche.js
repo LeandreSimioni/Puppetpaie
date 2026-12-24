@@ -7,11 +7,11 @@ function dessinerFormulaire(fiche) {
   return ouvrirLaFicheRendue(fiche);
 }
 
-/* LA FICHE QUE LA ROUTE REND (`fiche`), dessinée par le dessinateur commun (`js/avance.js`) : son titre et ce qui le suit,
- * où mènent ses documents (`exporter`), l'écran de son en-tête (`entete` : ce qu'il dit, ses gestes, ce qui se lit
- * dessous, posé par `poserLEcranRendu`), l'encart de ses erreurs, ses cases ouvertes (`poserLaFiche`), « Annuler » et
+/* LA FICHE QUE LA ROUTE REND (`fiche`), un écran comme les autres, dessiné par le dessinateur commun (`js/avance.js`) : son
+ * titre et ce qui le suit, ce qu'elle ouvre à côté (`ouvrir`), ce qu'elle dit (`encarts`, ses erreurs comprises), ses gestes
+ * et ce qui se lit d'emblée (`dessous`), par `poserLEcranRendu`, ses cases ouvertes (`poserLaFiche`), « Annuler » et
  * « Enregistrer » (`enregistrer` : la route et sa charge). Ce qu'on tape repart à la même route, 400 ms après la dernière
- * frappe ou à chaque changement ; sa réponse dit les cases, leurs fautes, l'encart, et ce qu'elle a récrit. L'écriture
+ * frappe ou à chaque changement ; sa réponse dit les cases, leurs fautes, les encarts, et ce qu'elle a récrit. L'écriture
  * est celle de toute fiche (`ecrireFiche`). `fiche` : la fiche de la liste (sa `cle`, la `charge` qui l'ouvre), ou une
  * neuve. */
 let FICHE_SANS_LISTE = false;        // la fiche ouverte n'a pas de liste où revenir (la route : pas d'« Annuler »)
@@ -32,17 +32,16 @@ async function ouvrirLaFicheRendue(fiche) {
   if (FICHE_COURANTE !== fiche) return;
   FICHE_SANS_LISTE = !r.annuler;
   fiche.enregistrer = r.enregistrer;
-  const encart = (x) => (x.erreurs_titre ? `<div class="encart erreur"><b>${echapper(x.erreurs_titre)}</b> — ${enPhrase(x.erreurs_note)}</div>` : "");
-  const ex = r.exporter;
+  const ouvrir = r.ouvrir || [];
   form.innerHTML = `
     <div class="carte fiche-ouverte">
       <div class="entete-fiche">
         ${r.titre ? `<h2>${echapper(r.titre)}${r.sous_titre ? ` <span class="discret">— ${echapper(r.sous_titre)}</span>` : ""}</h2>` : ""}
-        ${ex ? `<button type="button" class="secondaire petit" data-renvoi="${echapper(JSON.stringify(ex))}">${echapper(ex.libelle)}</button>` : ""}
+        ${ouvrir.map((o, k) => unBouton(o, `data-ouvrir-fiche="${k}"`, "petit")).join("")}
       </div>
+      <div data-fiche-encarts>${encarts(r.encarts || [])}</div>
       <div data-fiche-entete></div>
       ${r.imprevus ? `<div class="fiche-imprevus" id="fiche-imprevus"></div>` : ""}
-      <div data-fiche-erreurs>${encart(r)}</div>
       <div data-fiche-cases></div>
       <div class="actions">
         <button class="secondaire" id="config-annuler"${r.annuler ? "" : " hidden"}>${echapper(motDe("fiche_annuler"))}</button>
@@ -60,7 +59,8 @@ async function ouvrirLaFicheRendue(fiche) {
     FICHE_NEUVE = false;
     dessinerConfig();
   };
-  poserLEcranRendu(form.querySelector("[data-fiche-entete]"), r.entete, apresUnGeste);
+  poserLEcranRendu(form.querySelector("[data-fiche-entete]"), { gestes: r.gestes, dessous: r.dessous }, apresUnGeste);
+  form.querySelectorAll("[data-ouvrir-fiche]").forEach((b) => { b.onclick = () => ouvrirDepuisLaFiche(ouvrir[+b.dataset.ouvrirFiche]); });
   cases.apresUnGeste = apresUnGeste;
   poserLaFiche(cases, r);
   montrerLaCategorie(CATEGORIE);
@@ -78,7 +78,7 @@ async function ouvrirLaFicheRendue(fiche) {
     if (n !== tour || !cases.isConnected) return;
     for (const [k, t] of [...changees]) if (t <= n) changees.delete(k);
     sansBougerLaCase(cases, () => {
-      form.querySelector("[data-fiche-erreurs]").innerHTML = encart(r2);
+      form.querySelector("[data-fiche-encarts]").innerHTML = encarts(r2.encarts || []);
       poserLaFiche(cases, r2);
       poserLesCategories(r2);
       montrerLaCategorie(CATEGORIE);
@@ -113,14 +113,13 @@ function montrerModifie(change) {
   if (annuler) annuler.hidden = false;
 }
 
-/* OÙ RENVOIE UN BOUTON (`renvoi`, rendu par la route) : la page des métiers, le dossier d'un salarié dans
- * Exports, ou la case d'une autre fiche (`allerAuManque`). */
+/* OÙ RENVOIE UN BOUTON (`renvoi`, rendu par la route) : la page des métiers, ou la case d'une autre fiche
+ * (`allerAuManque`). */
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-renvoi]");
   if (!b) return;
   const r = JSON.parse(b.dataset.renvoi);
   if (r.vers === "metiers") allerAuManque(null, "metiers", null, null, null, b);
-  else if (r.vers === "exports") exporterSalarie(r.salarie);
   else allerAuManque(r.case, r.fiche, null, null, null, b);
 });
 
@@ -135,14 +134,14 @@ function casesDeLaFicheOuverte() {
   return document.querySelector("#config-formulaire [data-fiche-cases]");
 }
 
-/* Le salarie a choisir dans « Le dossier d'un salarié », a l'arrivee dans
- * l'onglet Exports (`dessinerExports` le lit, puis l'oublie). */
-let DOSSIER_PRECHOIX = null;
+/* Ce que la fiche ouvre dans l'onglet Exports (une ouverture de `ouvrir` : sa route et sa charge), à l'arrivée dans cet
+ * onglet (`poserLesExports` le lit, puis l'oublie). */
+let EXPORT_A_OUVRIR = null;
 
-async function exporterSalarie(cle) {
+async function ouvrirDepuisLaFiche(ouverture) {
   if (!(await quitterLEcran())) return;
-  DOSSIER_PRECHOIX = cle;
-  // L'onglet se dessine a son arrivee, et `dessinerExports` y ouvre ses documents.
+  EXPORT_A_OUVRIR = ouverture;
+  // L'onglet se dessine a son arrivee, et `poserLesExports` y ouvre son rang.
   document.querySelector('.onglets button[data-vue="exports"]').click();
 }
 

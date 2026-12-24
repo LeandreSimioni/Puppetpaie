@@ -146,7 +146,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
                 (false, 0) => "À importer".to_string(),
                 (false, n) => format!("{} à importer", socle::ecran::compte(n, "fichier", "fichiers")),
             };
-            let ecran = le_compte_rendu(ctx, EcranRendu { gestes_a_la_fin: true, ..EcranRendu::vide() }, lu, &a_dire, None)?.ecran;
+            let ecran = le_compte_rendu(ctx, EcranRendu::vide(), lu, &a_dire, None)?.ecran;
             en_json(en_boite(titre, ecran))
         }
         Route::ImportationEtat => {

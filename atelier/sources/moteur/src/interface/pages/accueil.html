@@ -145,7 +145,7 @@
   const CATALOGUE_LU = PLAN_LU.catch((e) => dire(e.message, "erreur"));
   /* L'ECRAN DE L'ACCUEIL, celui que rend la route de sa place, pose par le dessinateur du logiciel : les tuiles (ce qu'une
      tuile ouvre a cote, le « + », se pose dessous, `quandOuvre` ; ce qui suit l'avancement d'un geste, `quandAvance`), et ce
-     qui s'ouvre au pied (`au_pied` : le logiciel sur ce poste, les conditions d'utilisation), en boite. */
+     qui parle du logiciel lui-meme (`sur_le_logiciel`), en liens au pied de la page, qui s'ouvrent en boite. */
   (function () {
     const tuiles = document.getElementById("les-compagnies");
     const ajout = document.getElementById("ajout");
@@ -158,7 +158,7 @@
     // Un ecran dont la route s'ouvre en boite s'y ouvre ; refermee apres une ecriture, l'accueil se relit.
     const enBoite = (o) => ouvrirLEcranEnBoite({ route: o.route, charge: o.charge }, { quandFermee: (ecrit) => { if (ecrit) relireLAccueil(); } });
     tuiles.quandPose = (r) => {
-      liens.replaceChildren(...(r.au_pied || []).map((o) => {
+      liens.replaceChildren(...(r.sur_le_logiciel || []).map((o) => {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "lien";

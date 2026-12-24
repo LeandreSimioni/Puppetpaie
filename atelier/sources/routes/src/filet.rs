@@ -817,7 +817,7 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
     }
     rangs.push(crate::ecran::RangDeLEcran::dit("Le numéro de ce poste".to_string(), dit));
     Ok(CeQuiPart {
-        ecran: EcranRendu { encarts, gestes, rangs, suite, ..EcranRendu::vide() },
+        ecran: EcranRendu { encarts, gestes, rangs, suite: suite.into_iter().collect(), ..EcranRendu::vide() },
     })
 }
 
@@ -933,9 +933,9 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
     if urgent {
         cases.push(case_du_message(crate::declaration::cle!(ChargeMessage, urgent))?);
     }
-    // « Urgent » se pose a cote de « Envoyer » : elle dit comment le message part (Léandre, 21/12/2026).
+    // « Urgent » dit comment « Envoyer » part, et se montre avec lui (Léandre, 21/12/2026).
     let envoyer = EnregistrerLEcran::a_plat(Route::SignalementEnvoyer, ChargeDeLaBoiteRendue::Envoi(OuLOnEtait { ecran: ou }), ENVOYER);
-    let envoyer = if urgent { envoyer.avec_a_cote(crate::declaration::cle!(ChargeMessage, urgent)) } else { envoyer };
+    let envoyer = if urgent { envoyer.que_precise(crate::declaration::cle!(ChargeMessage, urgent)) } else { envoyer };
     let reponses_dit = reponses_dit(non_lues);
     Ok(Signalements {
         titre: Place::Signaler.nom(),
@@ -944,7 +944,7 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
             encarts: merci.into_iter().chain(problemes::chrono(boite).as_ref().and_then(chrono_dit)).collect(),
             cases,
             fil,
-            suite,
+            suite: suite.into_iter().collect(),
             // SOUS « AVANCÉ » (sa lecture est avancee : `diagnostic-etat`), ce qui part chez l'editeur, lu quand on l'ouvre.
             rangs: vec![crate::ecran::RangDeLEcran::qui_deplie(
                 CE_QUI_PART.texte().to_string(),

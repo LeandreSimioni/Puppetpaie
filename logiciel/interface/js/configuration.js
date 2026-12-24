@@ -14,7 +14,7 @@ let CATEGORIE = null;
 
 /* LE MENU, tel que `plan-des-routes` le rend (`menu`) : chaque groupe son titre et ses pages ; sous l'Employeur, la place
  * de ses catégories (`poserLesCategories`). */
-function poserLeMenu(groupes) {
+function poserLeMenuDeLaConfiguration(groupes) {
   const porte = (p) => `<button data-fiche="${echapper(p.cle)}" data-place="${echapper(p.place)}">${echapper(p.titre)}</button>${
     p.cle === "entreprise" ? `<span id="menu-categories"></span>` : ""}`;
   document.querySelector(".menu-configuration").innerHTML = groupes

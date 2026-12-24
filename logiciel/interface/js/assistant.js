@@ -16,6 +16,7 @@ async function poserLaConversation(cadre, bouton, fermer) {
   const corps = cadre.querySelector(".assistant-corps");
   const croix = cadre.querySelector(".croix");
   croix.onclick = fermer;
+  corps.enFenetre = true;
   corps.quandPose = (r) => {
     cadre.querySelector("[data-modele]").textContent = r.modele || "";
     croix.title = r.fermer;

@@ -63,28 +63,20 @@ pub(crate) enum FicheARendre {
     },
 }
 
-/// CE QUE L'EN-TETE D'UNE FICHE RENDUE DIT D'ELLE (`SorteDeFiche::entete`) : son titre, ce qui suit le titre, si
-/// « Annuler » ramene a la liste (`annuler` : l'entreprise n'a pas de liste), ou mene « Exporter ses documents »
-/// (`exporter` : un salarie enregistre), l'ecran de l'en-tete (`entete`), que la page pose par le dessinateur commun :
+/// CE QU'UNE FICHE DIT D'ELLE, AU-DESSUS DE SES CASES (`SorteDeFiche::entete`) : son titre, ce qui suit le titre, si
+/// « Annuler » ramene a la liste (`annuler` : l'entreprise n'a pas de liste) ; son ecran (`ecran`, sans ses cases encore) :
 /// ce qu'il dit (une note ; la demande qui fait remplir la fiche d'un salarie neuf), ses gestes (supprimer un salarie que
-/// rien ne lie, envoyer la demande), et ce qui se lit dessous (le cout de l'annee et de la precedente, les droits d'un
-/// salarie) ; et les gestes de son « Avancé » (`avance` : demander le taux, l'effectif d'une annee, supprimer la
-/// compagnie), chacun dans la categorie ou il se range (`CategorieDeLaFiche`). Une fiche qui n'en dit rien n'a que son « Annuler ».
-#[derive(Debug, Serialize)]
+/// rien ne lie, envoyer la demande), ce qu'il ouvre a cote (« Exporter ses documents » d'un salarie enregistre), et ce qui
+/// se lit d'emblee (le cout de l'annee et de la precedente, les droits d'un salarie) ; et les gestes de son « Avancé »
+/// (`avance` : demander le taux, l'effectif d'une annee, supprimer la compagnie), chacun dans la categorie ou il se range
+/// (`CategorieDeLaFiche`). Une fiche qui n'en dit rien n'a que son « Annuler ».
+#[derive(Debug)]
 pub(crate) struct EnteteDeLaFiche {
     titre: Option<String>,
     sous_titre: Option<String>,
     annuler: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    exporter: Option<RenvoiDeLaFiche>,
-    /// LE DOSSIER DES IMPREVUS d'un salarie enregistre, sous son en-tete : la lecture qui le rend ; aucun : la fiche n'en a
-    /// pas.
-    #[serde(skip_serializing_if = "Option::is_none")]
     imprevus: Option<crate::ecran::LectureDUnePiece<crate::imprevus::ImprevusDUnSalarie>>,
-    entete: EcranDeLEntete,
-    /// Les gestes de l'« Avancé » de la fiche, chacun sa categorie (aucune : la fiche n'en a pas) ; ils partent avec elle
-    /// (`CategorieDeLaFiche::avance`).
-    #[serde(skip)]
+    ecran: EcranDeLEntete,
     avance: Vec<(Option<CategorieDeLEmployeur>, GesteDeLEntete)>,
 }
 
@@ -93,8 +85,7 @@ fn sans_geste(e: &EcranDeLEntete) -> bool {
     e.gestes.is_empty()
 }
 
-/// L'ecran de l'en-tete d'une fiche : ses encarts, ses gestes, et ce qui se lit dessous ; les cases d'un geste montrent
-/// d'abord ce que la fiche dit deja.
+/// L'ecran d'une fiche, ou celui de son « Avancé » ; les cases d'un geste montrent d'abord ce que la fiche dit deja.
 pub(crate) type EcranDeLEntete = EcranRendu<ChargeDeLEntete, CaseDeFiche>;
 
 /// Un geste de l'en-tete d'une fiche, ou de son « Avancé ».
@@ -115,8 +106,8 @@ pub(crate) struct CategorieDeLaFiche {
 }
 
 /// CE QUE DESIGNE UN GESTE OU UNE LECTURE DE L'EN-TETE D'UNE FICHE : le salarie a supprimer ou dont on demande le taux,
-/// l'annee et la fiche d'un cout, le salarie dont on lit les droits, l'effectif d'une annee, la compagnie a supprimer, ou
-/// rien.
+/// l'annee et la fiche d'un cout, le salarie dont on lit les droits ou dont on exporte le dossier, l'effectif d'une annee,
+/// la compagnie a supprimer, ou rien.
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum ChargeDeLEntete {
@@ -126,12 +117,15 @@ pub(crate) enum ChargeDeLEntete {
     Couts(super::ChargeCouts),
     Conseils(crate::gestes::conseils::ChargeConseilsSalarie),
     SupprimerLaCompagnie(crate::accueil::suppression::ChargeSupprimer),
+    Dossier(crate::archives::ChargeDossierFormes),
     Rien(crate::SansCharge),
 }
 
 /// Ce que la demande de fiche dit d'elle, en tete de l'en-tete d'un salarie neuf.
 const A_FAIRE_REMPLIR: &str = "À faire remplir";
-const A_FAIRE_REMPLIR_DIT: &str = "Elle reçoit un courriel avec un bouton : une réponse s'ouvre avec les questions (identité, naissance, numéro de sécurité sociale, adresse, compte bancaire), elle y répond et l'envoie. Sa fiche se crée seule à l'arrivée de la réponse ; le métier se choisit ensuite à chaque engagement.";
+const A_FAIRE_REMPLIR_DIT: &str = "La personne répond par courriel, et sa fiche se crée à sa réponse.";
+/// Ce que la boite de la demande en dit de plus.
+const CE_QU_ELLE_RECOIT: &str = "Elle reçoit un courriel avec un bouton : une réponse s'ouvre avec les questions (identité, naissance, numéro de sécurité sociale, adresse, compte bancaire), elle y répond et l'envoie. Sa fiche se crée seule à l'arrivée de la réponse ; le métier se choisit ensuite à chaque engagement.";
 
 /// Le libelle du geste qui supprime un salarie que rien ne lie.
 const SUPPRIMER_LE_SALARIE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Supprimer ce salarié");
@@ -146,26 +140,24 @@ const SUPPRIMER_DEFINITIVEMENT: crate::catalogue::Affiche = crate::catalogue::Af
 const EFFECTIF_DE_L_ANNEE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Effectif moyen de l'année (Urssaf)");
 
 /// OU UNE CASE RENVOIE, que la route rend sous elle (`renvoi`) : la page des metiers, ou la case d'une autre fiche
-/// (l'option de la deduction forfaitaire, dans la fiche de l'employeur), chacun son libelle ; et ou mene l'en-tete d'un
-/// salarie : ses documents (Exports, ce salarie choisi).
+/// (l'option de la deduction forfaitaire, dans la fiche de l'employeur), chacun son libelle.
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "vers", rename_all = "snake_case")]
 pub(crate) enum RenvoiDeLaFiche {
     Metiers { libelle: &'static str },
     Case { libelle: &'static str, fiche: NomDeFiche, case: CaseDeFiche },
-    Exports { libelle: &'static str, salarie: IdSalarie },
 }
 
 impl EnteteDeLaFiche {
     /// Un en-tete qui ne dit rien, « Annuler » ramenant a la liste.
     pub(crate) fn aucun() -> EnteteDeLaFiche {
-        EnteteDeLaFiche { titre: None, sous_titre: None, annuler: true, exporter: None, imprevus: None, entete: EcranRendu::vide(), avance: Vec::new() }
+        EnteteDeLaFiche { titre: None, sous_titre: None, annuler: true, imprevus: None, ecran: EcranRendu::vide(), avance: Vec::new() }
     }
 
     /// Un titre, ce qui le suit, et sa note ; « Annuler » ramene a la liste.
     pub(crate) fn de(titre: String, sous_titre: Option<String>, note: Option<&'static str>) -> EnteteDeLaFiche {
         let mut e = EnteteDeLaFiche { titre: Some(titre), sous_titre, ..EnteteDeLaFiche::aucun() };
-        e.entete.encarts.extend(note.map(|n| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", n)));
+        e.ecran.encarts.extend(note.map(|n| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", n)));
         e
     }
 
@@ -178,7 +170,7 @@ impl EnteteDeLaFiche {
         let an = ctx.aujourdhui.annee();
         for annee in [Some(an), an.precedente().ok()].into_iter().flatten() {
             let charge = super::ChargeCouts { annee, spectacle: spectacle.clone(), salarie: salarie.clone() };
-            self.entete.dessous.push(LectureDessous { route: crate::catalogue::Route::Couts, charge: ChargeDeLEntete::Couts(charge), en_tete: false });
+            self.ecran.dessous.push(LectureDessous { route: crate::catalogue::Route::Couts, charge: ChargeDeLEntete::Couts(charge), a_faire: false });
         }
         self
     }
@@ -224,25 +216,26 @@ pub(super) fn entete_de_l_employeur(ctx: &Contexte) -> R<EnteteDeLaFiche> {
 pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &droit::fiche::ChampsSalarie) -> R<EnteteDeLaFiche> {
     let Some(cle) = cle else {
         let mut e = EnteteDeLaFiche::de("Nouveau salarié".to_string(), None, None);
-        e.entete.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, A_FAIRE_REMPLIR, A_FAIRE_REMPLIR_DIT));
+        e.ecran.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, A_FAIRE_REMPLIR, A_FAIRE_REMPLIR_DIT));
         // UNE DEMANDE EN COURS PARTIE DE LA FICHE D'UN SALARIE NEUF prend la place de son geste, quelle que soit l'adresse
         // tapee dans ses cases : un second clic ne la refait pas partir.
         let en_cours = crate::envois_en_fond::fiches_en_cours(&ctx.racine, None);
         let lie = crate::ouverture::boite_liee(ctx)?;
         if !en_cours.is_empty() {
-            e.entete.encarts.extend(en_cours.into_iter().map(|p| crate::Encart::de(socle::ecran::EtatDEcran::EnAttente, "", p)));
+            e.ecran.encarts.extend(en_cours.into_iter().map(|p| crate::Encart::de(socle::ecran::EtatDEcran::EnAttente, "", p)));
         } else if lie {
             // La case adresse du geste montre d'abord le courriel que la fiche dit deja.
             let geste = GesteDeRoute::de(crate::catalogue::Route::FicheDemander, ChargeDeLEntete::Rien(crate::SansCharge {}), crate::catalogue::Affiche::new("Envoyer la demande"))
             .saisissant(vec![crate::declaration::case!(super::ChargeFicheDemander, adresse).valant(&p.email.dite()), crate::declaration::case!(super::ChargeFicheDemander, prenom)])
+            .disant(vec![CE_QU_ELLE_RECOIT.to_string()])
             .principal()
             .exigeant(crate::coffre::demande_d_un_acte(&ctx.racine, super::GESTE_DEMANDER_FICHE)?)
             .montrant_les_courriels(crate::imprevus::CircuitDesCourriels::Fiche);
-            e.entete.gestes.push(geste);
+            e.ecran.gestes.push(geste);
         } else {
-            e.entete.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", concat!("Il faut d'abord lier la boîte courriel de la compagnie (", droit::page!(MotsDePasse), ").")));
+            e.ecran.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", concat!("Il faut d'abord lier la boîte courriel de la compagnie (", droit::page!(MotsDePasse), ").")));
         }
-        e.entete.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Ou remplissez la fiche vous-même ci-dessous. Le matricule se donne à l'enregistrement."));
+        e.ecran.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Ou remplissez la fiche vous-même ci-dessous. Le matricule se donne à l'enregistrement."));
         return Ok(e);
     };
     let lu = |a: Option<&str>, b: Option<&str>| [a, b].into_iter().flatten().map(str::trim).find(|t| !t.is_empty()).map(str::to_string);
@@ -250,18 +243,19 @@ pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &dro
     let titre = if nom.is_empty() { cle.to_string() } else { nom.join(" ") };
     let matricule = p.code_salarie.portee().map(str::trim).filter(|m| !m.is_empty()).map(|m| format!("matricule {}", m));
     let mut e = EnteteDeLaFiche::de(titre.clone(), matricule, None).coutant(ctx, None, Some(cle.clone()));
-    e.exporter = Some(RenvoiDeLaFiche::Exports { libelle: "Exporter ses documents", salarie: cle.clone() });
+    let dossier = ChargeDeLEntete::Dossier(crate::archives::ChargeDossierFormes::du_salarie(cle.clone()));
+    e.ecran.ouvrir.push(crate::ecran::Bouton::de("Exporter ses documents", crate::catalogue::Route::DossierFormes, dossier).au_rang(crate::ecran::RangDuGeste::Secondaire));
     e.imprevus = Some(crate::ecran::LectureDUnePiece { route: crate::catalogue::Route::Imprevus, charge: crate::imprevus::ImprevusDUnSalarie { salarie: cle.clone() } });
     // Ses droits, sous son cout.
     let conseils = crate::gestes::conseils::ChargeConseilsSalarie { salarie: cle.clone() };
-    e.entete.dessous.push(LectureDessous { route: crate::catalogue::Route::ConseilsSalarie, charge: ChargeDeLEntete::Conseils(conseils), en_tete: false });
+    e.ecran.dessous.push(LectureDessous { route: crate::catalogue::Route::ConseilsSalarie, charge: ChargeDeLEntete::Conseils(conseils), a_faire: false });
     // REGARDER N'EST JAMAIS REFUSE : un fichier que la recherche des liens ne lit pas (le stock, les imprevus, le journal)
     // ne ferme pas la fiche ; le geste n'est alors pas offert, et seule la route `supprimer-salarie`, appelee, le refuse
     // en le disant.
     let offerte = ctx.fiche_de(cle).and_then(|f| super::suppression_offerte(ctx, cle, &titre, &f.champs));
     if let Ok(Some(disparait)) = offerte {
         let charge = ChargeDeLEntete::Supprimer(super::ChargeSupprimerSalarie { cle: cle.clone() });
-        e.entete.gestes.push(GesteDeRoute::de(crate::catalogue::Route::SupprimerSalarie, charge, SUPPRIMER_LE_SALARIE).disant(disparait));
+        e.ecran.gestes.push(GesteDeRoute::de(crate::catalogue::Route::SupprimerSalarie, charge, SUPPRIMER_LE_SALARIE).disant(disparait));
     }
     // De meme, une demande du mot de passe qui ne se lit pas ne ferme pas la fiche : le geste n'est pas offert.
     if let Ok(demande) = crate::coffre::demande_d_un_acte(&ctx.racine, super::GESTE_DEMANDER_TAUX) {
@@ -637,23 +631,28 @@ impl HistoireDUneCase {
     }
 }
 
-/// CE QUE REND `fiche` : la phrase de sa verification, son en-tete, l'encart de ses erreurs (son titre, aucun sans
-/// erreur, et sa note : `ouverture::erreurs_dites`), ses cases ouvertes dans l'ordre, ses categories, les cases dont la route a recrit la valeur saisie (le
-/// numero de securite sociale colle d'un coup, ce que le metier choisi remplit : la page les montre telles que la route
-/// les rend), et l'historique de ses cases datees.
+/// CE QUE REND `fiche` : UN ECRAN COMME LES AUTRES (`EcranRendu` : ce qu'il dit en tete, ses erreurs comprises, ses
+/// gestes, ses cases ouvertes dans l'ordre, l'historique de ses cases datees, ce qu'il ouvre a cote et ce qui s'y lit
+/// d'emblee), et ce qu'une fiche seule a : son titre et ce qui le suit, si « Annuler » ramene a la liste, le dossier des
+/// imprevus d'un salarie, ses categories, et les cases dont la route a recrit la valeur saisie (le numero de securite
+/// sociale colle d'un coup, ce que le metier choisi remplit : la page les montre telles que la route les rend).
 #[derive(Serialize)]
 pub(crate) struct FicheRendue {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    titre: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sous_titre: Option<String>,
+    annuler: bool,
     #[serde(flatten)]
-    entete: EnteteDeLaFiche,
-    erreurs_titre: Option<String>,
-    erreurs_note: String,
+    ecran: EcranDeLEntete,
+    /// LE DOSSIER DES IMPREVUS d'un salarie enregistre : la lecture qui le rend ; aucun : la fiche n'en a pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    imprevus: Option<crate::ecran::LectureDUnePiece<crate::imprevus::ImprevusDUnSalarie>>,
     /// Ce qui l'enregistre (`enregistrer-fiche`, sa fiche et sa cle) : ses cases partent dans ses changements, et ce qui
     /// change se date.
     enregistrer: crate::redire::EnregistrerLaCase,
-    cases: Vec<CaseDeLaFiche>,
     categories: Vec<CategorieDeLaFiche>,
     reecrites: Vec<CaseDeFiche>,
-    historique: Vec<HistoireDUneCase>,
 }
 
 impl Dite for FicheRendue {}
@@ -765,7 +764,7 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
         Some(c) => crate::redire::EnregistrerLaCase::de(&F::nommee(c.clone())),
         None => crate::redire::EnregistrerLaCase::de_la_neuve(F::NOM),
     };
-    let mut entete = F::entete(ctx, cle.as_ref(), &enregistree)?;
+    let EnteteDeLaFiche { titre, sous_titre, annuler, imprevus, mut ecran, avance } = F::entete(ctx, cle.as_ref(), &enregistree)?;
     let a_montrer: Vec<CaseDeFiche> = {
         let datees = historique.iter().filter_map(|h| match &h.temps.champ {
             CaseDatee::Case(k) if !cases.iter().any(|c| c.cle == *k) => Some(*k),
@@ -773,12 +772,15 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
         });
         cases.iter().map(|c| c.cle).chain(datees).collect()
     };
-    let categories = ranger_par_categorie(F::NOM, &table, &a_montrer, &ecartees, std::mem::take(&mut entete.avance))?;
+    let categories = ranger_par_categorie(F::NOM, &table, &a_montrer, &ecartees, avance)?;
     // OU SONT SES ERREURS : dans une fiche rangee par categorie, chacune de celles qui en tiennent, par son nom.
     let en_faute = |c: &CategorieDeLaFiche| cases.iter().any(|k| c.cases.contains(&k.cle) && k.anomalie.as_ref().is_some_and(|a| a.gravite == Gravite::Erreur));
     let nommees: Vec<String> = categories.iter().filter(|c| en_faute(c)).filter_map(|c| c.nom).map(|n| format!("« {} »", n)).collect();
     let erreurs_note = if nommees.is_empty() { erreurs_note.to_string() } else { format!("dans {}", nommees.join(", ")) };
-    Ok(FicheRendue { entete, erreurs_titre, erreurs_note, enregistrer, cases, categories, reecrites, historique })
+    ecran.encarts.extend(erreurs_titre.map(|t| crate::Encart::de(socle::ecran::EtatDEcran::Refuse, &t, erreurs_note)));
+    ecran.cases = cases;
+    ecran.historique = historique;
+    Ok(FicheRendue { titre, sous_titre, annuler, ecran, imprevus, enregistrer, categories, reecrites })
 }
 
 /// LES CATEGORIES DE LA FICHE `nom` (`CategorieDeLaFiche`) : celles de l'employeur, dans l'ordre du menu
