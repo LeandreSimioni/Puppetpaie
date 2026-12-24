@@ -479,7 +479,7 @@ pub(crate) fn ouvrir(o: &Options, mois: Option<socle::mois::Mois>) -> R<droit::c
 }
 
 /// UN ACTE REFUSE PARCE QU'UN MANQUE DE « POUR DEMARRER » LE BLOQUE (une case qu'il exige, le taux AT/MP, l'effectif :
-/// sa classe le dit) dit tout ce qui manque encore, pas un manque a la fois (`avec_ce_qui_manque`). Tout autre refus dit
+/// sa classe le dit) dit aussi ce que la configuration doit encore, pas un manque a la fois (`avec_ce_qui_manque`). Tout autre refus dit
 /// ce qui corrige CE geste, et se dit seul.
 fn bloque_au_demarrage(route: Route, e: &Echec) -> bool {
     est_une_ecriture(route) && matches!(e.classe, Some(Classe::CaseExigee | Classe::TauxAtmpAbsent | Classe::EffectifAbsent))
@@ -494,7 +494,17 @@ fn avec_ce_qui_manque(ctx: &droit::contexte::Contexte, e: Echec) -> Echec {
         return e;
     }
     match declarations::demarrage::a_la_suite(ctx, &e.phrase) {
-        Ok(Some(suite)) => e.reformuler(|p| format!("{}{}", p, suite)),
+        Ok(Some((suite, cases))) => {
+            let a_part = match (e.forme_a_part::<droit::fiche::CaseARemplir>(), cases.split_first()) {
+                (Some(la_sienne), _) => {
+                    let autres = la_sienne.autres.iter().chain(&cases).cloned().collect();
+                    Some(socle::echec::APart::forme(droit::fiche::CaseARemplir { autres, ..la_sienne.clone() }))
+                }
+                (None, Some((premiere, autres))) => Some(socle::echec::APart::forme(droit::fiche::CaseARemplir { autres: autres.to_vec(), ..premiere.clone() })),
+                (None, None) => None,
+            };
+            Echec { a_part, ..e.reformuler(|p| format!("{}{}", p, suite)) }
+        }
         Ok(None) => e,
         // « Pour demarrer » qui ne se lit pas : une panne remonte telle quelle, sa classe avec elle ; un manque
         // qu'il rencontre se dit a la suite du refus, qui garde sa case s'il en porte une.

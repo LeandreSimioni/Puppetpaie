@@ -1086,30 +1086,30 @@ impl FicheAJuger<'_> {
 /// LE REFUS D'UN ACTE quand une fiche qu'il lit n'a pas ce qu'il exige (`exige_par`) : tout ce qui manque, d'un coup,
 /// fiche par fiche. `fiches` : (la fiche, ou elle se remplit) ; `sauf` : les cases qu'un fait de l'acte ne demande
 /// pas. `None` : rien ne manque. La phrase dit les cases, a qui ; le refus porte a part la premiere a remplir
-/// (`CaseARemplir`), ou la route mene. Le refus a sa classe (`Classe::CaseExigee`) : c'est lui, et lui seul parmi les
-/// refus d'une case de fiche, qui dit aussi tout ce qui manque encore pour demarrer (`routes`, `demarrage::a_la_suite`).
+/// et les autres (`CaseARemplir`), ou la route mene. Le refus a sa classe (`Classe::CaseExigee`) : c'est lui, et lui seul parmi les
+/// refus d'une case de fiche, qui dit aussi ce que la configuration doit encore (`routes`, `demarrage::a_la_suite`).
 #[track_caller]
 pub fn refus_des_manques(acte: ActeExigeant, fiches: &[(FicheAJuger<'_>, crate::fiche::OuRemplir)], sauf: &[CaseDeFiche]) -> R<Option<Echec>> {
     let Some((premiere, manque)) = manques_dits(acte, fiches, sauf)? else { return Ok(None) };
     Ok(Some(premiere.refus(socle::echec::Classe::CaseExigee, format!("Pour {}, il manque {}. Rien n'est écrit.", acte.en_clair(), manque))))
 }
 
-/// CE QUI MANQUE AUX FICHES `fiches` POUR L'ACTE `acte` (`refus_des_manques`) : la premiere case a remplir, et ce qui
+/// CE QUI MANQUE AUX FICHES `fiches` POUR L'ACTE `acte` (`refus_des_manques`) : la premiere case a remplir, qui porte les autres, et ce qui
 /// manque, a qui (« à VIDE Luc « Date de naissance » ») ; `None` : rien. Ce que dit aussi un acte qui part pour les
 /// autres (la DPAE du mois, sans l'embauche d'un salarie dont la fiche n'a pas ce qu'elle exige).
 pub fn manques_dits(acte: ActeExigeant, fiches: &[(FicheAJuger<'_>, crate::fiche::OuRemplir)], sauf: &[CaseDeFiche]) -> R<Option<(crate::fiche::CaseARemplir, String)>> {
     use crate::fiche::OuRemplir;
     let mut lignes = Vec::new();
-    let mut premiere: Option<crate::fiche::CaseARemplir> = None;
+    let mut a_remplir: Vec<crate::fiche::CaseARemplir> = Vec::new();
     for (fiche, ou) in fiches {
         let manquent: Vec<Manquant> = fiche.manquants()?
             .into_iter()
             .filter(|m| matches!(&m.sert, Sert::Exigee(actes) if actes.contains(&acte)) && !m.cle.seul().is_some_and(|c| sauf.contains(&c)))
             .collect();
-        let Some(m) = manquent.first() else { continue };
-        if premiere.is_none() {
-            premiere = Some(crate::fiche::CaseARemplir { ou: ou.clone(), case: Some(m.ecran.champ), dans: m.ecran.dans.as_ref().and_then(Chemin::seul) });
+        if manquent.is_empty() {
+            continue;
         }
+        a_remplir.extend(manquent.iter().map(|m| crate::fiche::CaseARemplir { ou: ou.clone(), case: Some(m.ecran.champ), dans: m.ecran.dans.as_ref().and_then(Chemin::seul), autres: Vec::new() }));
         let a_qui = match ou {
             OuRemplir::Salarie { nom, .. } => format!("à {}", nom),
             OuRemplir::Spectacle { nom, .. } => format!("au spectacle {}", nom),
@@ -1119,7 +1119,8 @@ pub fn manques_dits(acte: ActeExigeant, fiches: &[(FicheAJuger<'_>, crate::fiche
         let cases: Vec<String> = manquent.iter().map(|m| format!("« {} »", m.libelle)).collect();
         lignes.push(format!("{} {}", a_qui, cases.join(", ")));
     }
-    Ok(premiere.map(|p| (p, lignes.join(" ; "))))
+    let mut a_remplir = a_remplir.into_iter();
+    Ok(a_remplir.next().map(|premiere| (crate::fiche::CaseARemplir { autres: a_remplir.collect(), ..premiere }, lignes.join(" ; "))))
 }
 
 /// LES CASES D'UNE STRUCTURE, DITES (`champs`) : leur nom, leur forme et leurs valeurs, d'apres la seule table qui les

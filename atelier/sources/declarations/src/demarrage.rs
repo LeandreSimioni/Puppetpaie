@@ -299,7 +299,7 @@ fn ligne(m: droit::cases_des_fiches::Manquant, piece: PieceQuiLaPorte, ou: OuRem
         bloque,
         utile,
         sinon,
-        remplir: CaseARemplir { ou, case: Some(racine), dans: None },
+        remplir: CaseARemplir { ou, case: Some(racine), dans: m.ecran.dans.as_ref().and_then(droit::cases_des_fiches::Chemin::seul), autres: Vec::new() },
         case: Some(m.ecran),
         trouver: m.aide,
         cases: m.cases,
@@ -861,20 +861,25 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
     Ok(PourDemarrer { phrase, titre, note: note.to_string(), manques: lignes, dsn, poses })
 }
 
-/// Ce qui suit le refus d'un acte quand la compagnie n'a pas fini de demarrer : toute la liste, d'un coup, sans ce que
-/// le refus `deja_dit` dit deja (un manque que le refus nomme, ou dont il donne l'explication, ne se redit pas).
-pub fn a_la_suite(ctx: &Contexte, deja_dit: &str) -> R<Option<String>> {
+/// Ce qui suit le refus d'un acte quand la compagnie n'a pas fini de demarrer : tout ce que sa configuration doit encore,
+/// d'un coup, en mots et case par case, sans ce que le refus `deja_dit` dit deja (un manque que le refus nomme, ou dont
+/// il donne l'explication, ne se redit pas). Pas les fiches des salaries et des spectacles : l'acte nomme lui-meme
+/// celles qu'il lit, et une fiche dont il ne se sert pas ne le retient pas.
+pub fn a_la_suite(ctx: &Contexte, deja_dit: &str) -> R<Option<(String, Vec<CaseARemplir>)>> {
     // Les cases d'un meme endroit, pour un meme geste, se disent ensemble : l'endroit ne se redit pas a chaque case.
     let mut groupes: Vec<(String, String, Vec<String>)> = Vec::new();
+    let mut a_remplir = Vec::new();
     for (x, b) in manques(ctx)?
         .iter()
+        .filter(|x| x.qui.is_none())
         .filter_map(|x| x.bloque.as_ref().map(|b| (x, b)))
         .filter(|(x, _)| {
             let t = x.trouver.trim();
             t.is_empty() || !deja_dit.contains(t)
         })
-        .filter(|(x, _)| !(deja_dit.contains(&x.libelle) && x.qui.as_deref().is_none_or(|q| deja_dit.contains(q))))
+        .filter(|(x, _)| !deja_dit.contains(&x.libelle))
     {
+        a_remplir.push(x.remplir.clone());
         let (pour, ou) = (b.to_string(), x.endroit());
         match groupes.iter_mut().find(|(p, o, _)| *p == pour && *o == ou) {
             Some((_, _, cases)) => cases.push(format!("« {} »", x.libelle)),
@@ -885,5 +890,5 @@ pub fn a_la_suite(ctx: &Contexte, deja_dit: &str) -> R<Option<String>> {
         return Ok(None);
     }
     let lignes: Vec<String> = groupes.iter().map(|(pour, ou, cases)| format!("{} pour {}, dans {}", cases.join(", "), pour, ou)).collect();
-    Ok(Some(format!(" Il manque aussi {}.", lignes.join(" ; "))))
+    Ok(Some((format!(" Il manque aussi {}.", lignes.join(" ; ")), a_remplir)))
 }

@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use droit::bareme::{bareme_applique, SANTE_SUSPENSION, SANTE_SUSPENSION_MAINTENUE, SANTE_SUSPENSION_SUSPENDUE};
+use droit::bareme::{bareme_applique, SANTE_SUSPENSION, SANTE_SUSPENSION_SUSPENDUE};
 use droit::natures::{AuMois, Nature};
 use droit::fiche::{AccordDfs, ChampsEntreprise, Lue, ChampsSalarie, FicheSalarie, OptionDfs, SalarieDuContrat, Statut};
 use droit::catalogue::{code_54, HorsAssiette, Unite};
@@ -1109,7 +1109,9 @@ fn sante_de_la_suspension(ctx: &Contexte, imprevus: &crate::imprevus::ImprevusLu
     let payee = eng.contrat_du_mois()?;
     let fin = payee.fin();
     let suspensions = crate::imprevus::suspendu_sans_remuneration(imprevus, &fiche.id, eng.numero.as_ref(), &eng.contrat().debut(), &payee)?;
-    let Some(premiere) = suspensions.first() else { return Ok(fiche) };
+    if suspensions.is_empty() {
+        return Ok(fiche);
+    }
     let motifs: Vec<&str> = suspensions.iter().filter_map(|s| s.suspension()).map(|s| s.motif.code()).collect();
     let ent = ctx.entreprise_au(&fin);
     let idcc = ent.idcc.dite();
@@ -1130,25 +1132,10 @@ Employeur, « {} »)",
             Some(droit::fiche::SanteSuspension::Maintenue) => return Ok(fiche),
             None => {
                 let qui = [fiche.prenom.portee(), fiche.nom.portee()].into_iter().flatten().filter(|v| !v.is_empty()).collect::<Vec<_>>().join(" ");
-                return Err(refus_detaille(format!(concat!("{} : son contrat est suspendu sans indemnisation, et la fiche Employeur ne dit pas ce que devient sa complémentaire santé : le dire dans ", droit::page!(Employeur), ", « Santé d'un permanent suspendu sans indemnisation »."), if qui.is_empty() { cle.clone() } else { qui.clone() }), Some(SANTE_SUSPENSION.nom()), format!(
-                    concat!("{} : son contrat est suspendu sans indemnisation sur toute la periode payee (du {} au {} ; suspension {} \
-depuis le {}). Que devient sa complementaire sante ce mois-la ? Sous la convention {}, aucun texte ne le dit : c'est le \
-contrat de sante de la compagnie qui tranche (le maintien est facultatif, instruction DSS du 17/06/2021, II.B). A dire \
-une fois pour toutes : ", droit::page!(Employeur), ", « Santé d'un permanent suspendu sans indemnisation » (`{}`) -- « {} » \
-si le contrat suspend les garanties (rien sur la paie), « {} » s'il les maintient avec les cotisations. Rien n'est calcule."),
-                    if qui.is_empty() { cle.clone() } else { qui },
-                    payee.debut().jj_mm_aaaa(),
-                    fin.jj_mm_aaaa(),
-                    motifs.join(", "),
-                    premiere.debut().jj_mm_aaaa(),
-                    match idcc {
-                        Some(i) => &**i,
-                        None => "de la compagnie",
-                    },
-                    SANTE_SUSPENSION.nom(),
-                    SANTE_SUSPENSION_SUSPENDUE,
-                    SANTE_SUSPENSION_MAINTENUE
-                )).reclasser(socle::echec::Classe::CaseExigee));
+                return Err(droit::fiche::CaseARemplir::de_l_entreprise(SANTE_SUSPENSION).refus(
+                    socle::echec::Classe::CaseExigee,
+                    format!(concat!("{} : son contrat est suspendu sans indemnisation, et la fiche Employeur ne dit pas ce que devient sa complémentaire santé : le dire dans ", droit::page!(Employeur), ", « Santé d'un permanent suspendu sans indemnisation »."), if qui.is_empty() { cle.clone() } else { qui }),
+                ));
             }
         }
     };

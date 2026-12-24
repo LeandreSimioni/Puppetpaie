@@ -519,7 +519,10 @@ fn les_pas_du_mois(d: &HorlogeFictive, ctx: &Contexte, compagnie: &VariablesDeLa
         let j = debut.jj_mm_aaaa();
         let apres = |heure: HeureDuJour, au_plus_tot: Option<Moment>| -> R<Moment> {
             let a_l_heure = a_l_heure(debut, heure)?;
-            Ok(au_plus_tot.map_or(a_l_heure, |m| m.max(a_l_heure)))
+            Ok(match au_plus_tot {
+                Some(m) => m.max(a_l_heure),
+                None => a_l_heure,
+            })
         };
         calendrier.push(Pas {
             quand: a_l_heure(debut, const { HeureDuJour::a(5, 0) })?,

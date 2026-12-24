@@ -395,7 +395,7 @@ pub fn taxe_sur_les_salaires_de_la_fiche(ent: &droit::fiche::ChampsEntreprise) -
         Decision::NonDue => Ok(None),
         Decision::DueSur(p) => Ok(Some(p)),
         // Une case de la fiche que la compagnie n'a pas dite, que « Pour démarrer » demande.
-        Decision::ADire(phrase) => Err(socle::echec::refus(phrase).reclasser(socle::echec::Classe::CaseExigee)),
+        Decision::ADire(phrase) => Err(droit::fiche::CaseARemplir::de_l_entreprise(CHAMP_TAXE_SUR_LES_SALAIRES).refus(socle::echec::Classe::CaseExigee, phrase)),
     }
 }
 

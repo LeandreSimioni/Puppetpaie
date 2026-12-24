@@ -4497,7 +4497,7 @@ pub(crate) fn ligne_neuve(ctx: &Contexte, mois: Mois, c: &SaisieCarte, code: &dr
             if let Some(taux) = p.taux {
                 let regle = ctx.lu.regles()?.de(code).clone();
                 let minimum = socle::echec::de_cote(crate::convention_du_metier::minimum_d_une_ligne_neuve(ctx, &vue, c, m, &regle))?.flatten();
-                p.taux = Some(minimum.map_or(taux, |x| x.max(taux)));
+                p.taux = [Some(taux), minimum].into_iter().flatten().max();
             }
         }
         Ok(lignes)

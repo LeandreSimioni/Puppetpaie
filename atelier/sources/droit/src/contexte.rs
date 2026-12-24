@@ -1738,7 +1738,7 @@ impl Contexte {
         if champs.est_vide() {
             // Ce qui manque est la date de sa fiche, qu'aucune case ne porte : le refus mene a la fiche.
             let ou = crate::fiche::OuRemplir::Salarie { cle: id.clone(), nom: self.nomme(cle) };
-            return Err(crate::fiche::CaseARemplir { ou, case: None, dans: None }.refus(
+            return Err(crate::fiche::CaseARemplir { ou, case: None, dans: None, autres: Vec::new() }.refus(
                 socle::echec::Classe::Manque,
                 format!(
                     "La fiche de {} ne dit rien au {} : sa premiere valeur est posterieure. Dater sa fiche a partir de ce jour \

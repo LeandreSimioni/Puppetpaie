@@ -102,13 +102,12 @@ function dessinerVeille(v) {
   const detail = d ? [...d.injoignables, d.sauvegarde, d.retours, d.signatures, d.fiches].filter(Boolean).join("\n") : "";
   if (v.sauvegarde_en_cours) suivreLesEtapes();
   // « HORS CONNEXION, C'EST QUAND IL N'Y A PAS INTERNET, PAS QUAND ON ATTEND » : l'attente
-  // dit l'heure du prochain relevé ; un service qui n'a pas répondu se nomme (au survol), et le relevé qui est
+  // dit l'heure du prochain relevé ; un service qui n'a pas répondu se nomme, et le relevé qui est
   // passé reste dit. « Pas de réponse » seulement quand le relevé lui-même n'est pas passé.
   const k = v.dit;
-  const sansReponse = d ? d.injoignables.join("\n") : "";
   const morceaux = [`<span class="veille-etat" title="${echapper(detail)}">${echapper(k.etat)}${v.sauvegarde_en_cours
         ? ` · <span class="veille-etape">${echapper(v.etape || k.sauvegarde)}</span>` : ""}</span>${
-    k.muets ? ` — <span class="veille-sauvegarde" title="${echapper(sansReponse)}">${echapper(k.muets)}</span>` : ""}${k.fictive
+    k.muets ? ` — <span class="veille-sauvegarde">${echapper(k.muets)}</span>` : ""}${k.fictive
     ? ` · <button class="lien" data-fictive-explique="coulisses">${echapper(k.fictive)}</button>` : ""}`];
   // LA SAUVEGARDE QUI N'ARRIVE PAS AU BOUT, à sa place : un dossier que
   // Google refuse une fois repart au passage suivant, sans bruit ; ce qui dure, le moteur le dit

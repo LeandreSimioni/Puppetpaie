@@ -880,6 +880,9 @@ pub(crate) struct CaseARemplirVue {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     dans: Option<droit::fiche::NomDeCase>,
     endroit: String,
+    /// Les autres cases que la meme phrase nomme.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    autres: Vec<CaseARemplirVue>,
 }
 
 impl CaseARemplirVue {
@@ -915,7 +918,8 @@ impl CaseARemplirVue {
             }
             case = Some(montre.cle);
         }
-        Ok(CaseARemplirVue { ou: c.ou.clone(), case, dans, endroit: endroit.join(" › ") })
+        let autres = c.autres.iter().map(CaseARemplirVue::de).collect::<R<_>>()?;
+        Ok(CaseARemplirVue { ou: c.ou.clone(), case, dans, endroit: endroit.join(" › "), autres })
     }
 
     /// La case a remplir que le refus `e` porte a part, rendue ; aucune s'il n'en porte pas.

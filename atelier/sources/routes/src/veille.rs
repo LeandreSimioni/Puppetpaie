@@ -200,12 +200,11 @@ pub fn dit_du_bandeau(
         (false, Some(n)) => format!("À jour, relevé {} · prochain relevé dans {} min", quand, n),
         (false, None) => format!("À jour, relevé {}", quand),
     };
-    let n_muets = d.map(|t| t.injoignables.len());
-    let muets = match (hors_ligne && retours, n_muets) {
-        (true, Some(n)) if n > 1 => Some(format!("{} services n'ont pas répondu (détail au survol) : nouvel essai au prochain relevé", n)),
-        (true, _) => Some("un service n'a pas répondu (détail au survol) : nouvel essai au prochain relevé".to_string()),
-        (false, _) => None,
-    };
+    // Qui n'a pas répondu, en toutes lettres : un téléphone n'a pas de survol.
+    let muets = d.filter(|t| hors_ligne && retours && !t.injoignables.is_empty()).map(|t| {
+        let qui: Vec<&str> = t.injoignables.iter().map(|i| i.trim_end_matches('.')).collect();
+        qui.join(" · ")
+    });
     let nouveaux = d.map(|t| t.nouveaux).filter(|n| *n > 0);
     let horloge = d.map(|t| t.horloge.len()).filter(|n| fictive && *n > 0);
     // CE QUI PERSISTE DE LA SAUVEGARDE, ET LE GESTE QUI PREND LA MAIN, se disent ensemble, apres un passage qui a joint

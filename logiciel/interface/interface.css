@@ -1437,7 +1437,8 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 .carte-net { font-size: var(--t-texte); font-weight: bold; white-space: nowrap;
              min-width: 88px; text-align: right; }
 
-@media (max-width: 900px) {
+/* Étroite, ou à côté du panneau du mois : les pastilles passent sous le nom. */
+@media (max-width: 900px), (min-width: 1101px) and (max-width: 1350px) {
   .e-resume { grid-template-columns: 64px minmax(0, 1fr) auto; row-gap: 6px;
               grid-template-areas: "quand qui net" "quand actes modifier"; }
   /* La case du nom est étroite : le nom passe à la ligne plutôt que de se couper. */

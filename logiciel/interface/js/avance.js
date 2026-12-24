@@ -151,10 +151,12 @@ function htmlDeLaDemande(g) {
 
 /** LA CASE À REMPLIR qu'un manque nomme (`remplir`, du moteur : où elle vit, sa case, la case de sa structure qui
  *  manque, et l'endroit en mots) : l'endroit, en lien, qui ouvre la fiche ou la page sur la case (`allerAuManque`,
- *  `js/rappels.js`). Sous la phrase d'un refus (`htmlDuRefus`), sous « À compléter » sur la carte, dans un rang. Sur la
+ *  `js/rappels.js`), un lien par case quand la phrase en nomme plusieurs (`autres`). Sous la phrase d'un refus (`htmlDuRefus`), sous « À compléter » sur la carte, dans un rang. Sur la
  *  page même, il ne redit pas son nom ; et sans case, il n'y a nulle part où aller. */
 function htmlDeLaCaseARemplir(r) {
-  if (!r) return "";
+  return r ? [r, ...(r.autres || [])].map(lienDeLaCase).join("") : "";
+}
+function lienDeLaCase(r) {
   const ici = pageOuverte();
   const sur_place = r.endroit === ici ? "" : ici && r.endroit.startsWith(`${ici} › `) ? r.endroit.slice(ici.length + 3) : r.endroit;
   if (!sur_place) return "";
@@ -3426,7 +3428,8 @@ function poserLaFiche(cible, f) {
     cible.dataset.posee = "1";
     cible.dataset.dessin = dessinDeLaFiche(f);
     const tapees = new Map(controles());
-    const actif = controles().find(([, x]) => zoneDeLaCase(x) === document.activeElement || x.contains(document.activeElement));
+    // Le plus proche : une case à parties en contient d'autres.
+    const actif = controles().findLast(([, x]) => zoneDeLaCase(x) === document.activeElement || x.contains(document.activeElement));
     // La case où l'on tape garde son curseur.
     const tapee = actif && zoneDeLaCase(actif[1]);
     const place = tapee && { debut: tapee.selectionStart, fin: tapee.selectionEnd };

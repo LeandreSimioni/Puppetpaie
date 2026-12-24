@@ -1240,9 +1240,7 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
         use droit::fiche::Lue as _;
         if let Some(idcc) = ctx.entreprise.idcc.dite() {
             dire_l_etape(ctx, &mut r, "Convention collective : son texte…")?;
-            if let Some(injoignable) = crate::convention::tenir_a_jour(&ctx.racine, idcc) {
-                r.incidents.push(injoignable);
-            }
+            crate::convention::tenir_a_jour(&ctx.racine, idcc);
             r.finir_l_etape();
         }
     }
@@ -1266,14 +1264,16 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
         if let Err(n) = compagnie::maj::noter_l_echec_pour_l_editeur(&ctx.racine) {
             compagnie::diagnostic::noter_moteur(&format!("Une mise à jour qui n'aboutit pas ne se note pas au journal des incidents : {}", n.phrase));
         }
-        // Ce qui echoue ici ne fait pas refuser l'ouverture : la veille suivante reessaie, et l'ouverture le dit.
+        // Ce qui n'arrive pas chez l'editeur ne demande rien a la compagnie : le journal du moteur le note, et la veille
+        // suivante reessaie. Un message de la personne garde, dans sa boite, sa ligne « en attente » et la raison
+        // (`problemes::partir`).
         if let Some(e) = compagnie::incidents::envoyer(&ctx.racine).erreur {
-            r.incidents.push(format!("Incidents chez l'éditeur : {}", e));
+            compagnie::diagnostic::noter_moteur(&format!("Incidents chez l'éditeur : {}", e));
         }
         // LE NOMBRE DE PAIES DE L'ANNEE PASSEE, a partir du 16 janvier, une fois : `nombre_de_paies` decide
         // seul (ni fictive, ni copie de developpement, ni demo en ligne, ni envoi coupe) et retient ce qui est parti.
         if let Some(e) = compagnie::nombre_de_paies::envoyer_si_du(ctx).erreur {
-            r.incidents.push(format!("Nombre de paies chez l'éditeur : {}", e));
+            compagnie::diagnostic::noter_moteur(&format!("Nombre de paies chez l'éditeur : {}", e));
         }
         // LE SIGNAL DE VIE DU POSTE, une fois par jour : `signal_de_vie` decide seul (ni fictive, ni copie de
         // developpement, ni envoi coupe ; la demo en ligne ne l'a pas) et retient le jour dans le processus. Il ne sert
@@ -1286,10 +1286,10 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
         // injoignable...), et les reponses de l'editeur : la boite du poste part et releve sous son identite.
         let boite = compagnie::problemes::boite_de(&ctx.racine);
         if let Some(e) = compagnie::problemes::partir(&boite).erreur {
-            r.incidents.push(format!("Messages à l'éditeur : {}", e));
+            compagnie::diagnostic::noter_moteur(&format!("Messages à l'éditeur : {}", e));
         }
         if let Err(e) = compagnie::problemes::relever_reponses(&boite) {
-            r.incidents.push(format!("Réponses de l'éditeur : {}", nomme(&ctx.racine, &e)));
+            compagnie::diagnostic::noter_moteur(&format!("Réponses de l'éditeur : {}", nomme(&ctx.racine, &e)));
         }
         // LES MESSAGES DE L'EDITEUR A CE POSTE (#1002) : `relever_messages` decide seul, comme le signal de vie (ni
         // fictive, ni copie de developpement, ni envoi coupe), sous l'identite que la compagnie a deja. Un releve qui

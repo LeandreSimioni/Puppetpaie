@@ -1728,22 +1728,25 @@ pub struct CaseARemplir {
     pub case: Option<CaseDeFiche>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dans: Option<NomDeCase>,
+    /// Les autres cases que la meme phrase nomme, chacune avec son lien.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub autres: Vec<CaseARemplir>,
 }
 
 impl CaseARemplir {
     /// La case `case` de la fiche Employeur.
     pub fn de_l_entreprise(case: impl Into<CaseDeFiche>) -> CaseARemplir {
-        CaseARemplir { ou: OuRemplir::Entreprise, case: Some(case.into()), dans: None }
+        CaseARemplir { ou: OuRemplir::Entreprise, case: Some(case.into()), dans: None, autres: Vec::new() }
     }
 
     /// La case `case` de la fiche du salarie `cle`, que l'ecran nomme `nom`.
     pub fn du_salarie(cle: &IdSalarie, nom: &str, case: impl Into<CaseDeFiche>) -> CaseARemplir {
-        CaseARemplir { ou: OuRemplir::Salarie { cle: cle.clone(), nom: nom.to_string() }, case: Some(case.into()), dans: None }
+        CaseARemplir { ou: OuRemplir::Salarie { cle: cle.clone(), nom: nom.to_string() }, case: Some(case.into()), dans: None, autres: Vec::new() }
     }
 
     /// La case `case` de la fiche du spectacle `cle`, que l'ecran nomme `nom`.
     pub fn du_spectacle(cle: &IdSpectacle, nom: &str, case: impl Into<CaseDeFiche>) -> CaseARemplir {
-        CaseARemplir { ou: OuRemplir::Spectacle { cle: cle.clone(), nom: nom.to_string() }, case: Some(case.into()), dans: None }
+        CaseARemplir { ou: OuRemplir::Spectacle { cle: cle.clone(), nom: nom.to_string() }, case: Some(case.into()), dans: None, autres: Vec::new() }
     }
 
     /// La page `page`, sans case a viser.
@@ -1752,7 +1755,7 @@ impl CaseARemplir {
             PageDeLaConfiguration::Employeur => OuRemplir::Entreprise,
             page => OuRemplir::Page(page),
         };
-        CaseARemplir { ou, case: None, dans: None }
+        CaseARemplir { ou, case: None, dans: None, autres: Vec::new() }
     }
 
     /// La meme case, visee a sa case `dans`, une case de sa structure (`CaseCumulsReprise`, `CaseSignataire`...).
@@ -1776,7 +1779,7 @@ impl CaseARemplir {
             OuRemplir::Page(_) => format!("dans {}", self.ou.endroit()),
             fiche => format!("à la fiche {}", fiche.de_qui()),
         };
-        CaseARemplir { ou: self.ou, case: Some(case), dans }.refus(socle::echec::Classe::Manque, format!("Il manque « {} » {}.", libelle, ou))
+        CaseARemplir { ou: self.ou, case: Some(case), dans, autres: self.autres }.refus(socle::echec::Classe::Manque, format!("Il manque « {} » {}.", libelle, ou))
     }
 
     /// LE REFUS QUI MANQUE DE CETTE CASE : sa classe, sa phrase (ce qui manque, et seulement cela), et la case a part

@@ -125,6 +125,8 @@ async function quitterLesBoites(arrivee = () => false) {
     // Une boîte qui attendait une réponse remet la sienne une fois répondue.
     await new Promise((ok) => setTimeout(ok));
     if (boite.firstElementChild === tete && !voile.classList.contains("cachee")) return false;
+    // Ce qu'on enregistrait en partant est refusé : son refus se lit.
+    if (boite.querySelector("[data-refus]")) return false;
   }
   return true;
 }
