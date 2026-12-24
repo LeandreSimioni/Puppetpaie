@@ -418,7 +418,7 @@ fn ligne_de_la_fiche<F: SorteDeFiche>(plate: F::Plate) -> R<LigneDeLaFiche<F::Pl
 }
 
 /// CE QU'UNE FICHE ATTEND, sur sa ligne : la pastille, a droite de son nom, dit quoi faire ; les cases a qui il manque
-/// quelque chose se nomment dessous.
+/// quelque chose se nomment a cote.
 enum AttenteDeLaFiche {
     Archivee,
     Erreurs(usize, Vec<String>),

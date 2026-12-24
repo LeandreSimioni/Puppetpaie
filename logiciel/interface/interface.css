@@ -1028,12 +1028,13 @@ details.rang-deplie[open] > summary.rang::before { transform: rotate(90deg); }
 details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas)); }
 .rang-infos { flex: 1 1 12rem; min-width: 0; font-size: var(--t-detail); color: var(--discret); }
 .rang-infos > .rang-nom { display: block; font-size: var(--t-texte); color: var(--texte); }
-/* La pastille d'un rang est à droite de son nom (Léandre, 24/12/2026), comme celle d'un papier ; le reste vient dessous. */
+/* La pastille d'un rang est à droite de son nom (Léandre, 24/12/2026), comme celle d'un papier, et ce qu'elle
+   précise à côté d'elle ; le reste vient dessous. */
 :is(.rangs:not(.en-lignes) > .rang, .rangs:not(.en-lignes) > details > .rang) > .rang-infos:has(> .rang-nom) {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px;
   > * { flex: 0 0 100%; min-width: 0; order: 1; }
   > .rang-nom { flex: 0 1 auto; order: 0; }
-  > .rang-ou { display: contents; > .discret { flex: 0 0 100%; } }
+  > .rang-ou { display: contents; > .discret { flex: 1 1 12rem; min-width: 0; } }
 }
 /* LES PAPIERS D'UN RANG, un par ligne (Léandre, 24/12/2026 : « il devrait toujours être à la ligne ») : la petite case de
    chacun est dans la colonne de la grande, au même centre, et prend sa place ; le texte ne bouge pas. */
