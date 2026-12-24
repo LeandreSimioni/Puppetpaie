@@ -36,11 +36,12 @@ button,.lien{font:inherit;padding:.55rem 1.1rem;border:1px solid var(--logo);bor
 .logiciel.premier{transition:opacity .25s ease}
 @media (prefers-reduced-motion:reduce){.logiciel.premier{transition:none}}
 #montre{position:fixed;inset:0;z-index:2;background:var(--papier);display:flex;flex-direction:column}
-.montre-tete{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;padding:.6rem 16px;border-bottom:1px solid var(--filet)}
-.montre-tete strong{font-weight:500;margin-right:auto;overflow-wrap:anywhere}
+.montre-tete{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 1rem;padding:.4rem 6px .6rem 16px;border-bottom:1px solid var(--filet)}
+.montre-tete strong{font-weight:500;overflow-wrap:anywhere}
+#montre-liens{grid-column:1/-1}
+#montre-fermer{width:44px;height:44px;padding:0;border:0;background:none;color:var(--encre);font-size:1.45rem;line-height:1}
 .montre-tete a{color:var(--logo);margin-right:1rem}
 #montre-corps{flex:1;min-height:0;overflow:auto}
-#montre-corps iframe{width:100%;height:100%;border:0;display:block}
 #montre-corps ul{list-style:none;margin:0;padding:1rem 16px}
 #montre-corps li{padding:.2rem 0;border:0}
 #montre-corps li button{background:none;border:0;padding:.3rem 0;color:var(--logo);text-align:left}
@@ -71,8 +72,8 @@ button,.lien{font:inherit;padding:.55rem 1.1rem;border:1px solid var(--logo);bor
 <div id="montre" hidden role="dialog" aria-labelledby="montre-nom">
   <div class="montre-tete">
     <strong id="montre-nom"></strong>
+    <button type="button" id="montre-fermer" title="Fermer" aria-label="Fermer">×</button>
     <span id="montre-liens"></span>
-    <button type="button" id="montre-fermer">Fermer</button>
   </div>
   <div id="montre-corps"></div>
 </div>

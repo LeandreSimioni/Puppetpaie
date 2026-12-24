@@ -35,10 +35,10 @@ async function boiteSignalement() {
   let dessous = mettreDeCote();
   const rendreDessous = () => { const d = dessous; dessous = null; if (d) d(); };
   ouvrirBoite(`<div id="sg-boite">
+    ${croixDeLaBoite(r.fermer)}
     <h3>${echapper(r.titre)}</h3>
     <div id="sg-ecran"></div>
     <div class="actions">
-      <button class="secondaire" id="sg-fermer">${echapper(r.fermer)}</button>
       <button class="secondaire" id="sg-reduire">${echapper(r.reduire)}</button>
     </div></div>`);
   // Les éléments se tiennent par la boîte, pas par le document : réduite, elle est hors de la page, et ses gestes en
@@ -71,7 +71,7 @@ async function boiteSignalement() {
     const saisie = () => cases() && lesCasesLues(cases()).some(([, v]) => v != null && v !== "");
     CLIC_DEHORS = () => (saisie() ? boite.querySelector("#sg-reduire").click() : fermerBoite());
   };
-  boite.querySelector("#sg-fermer").onclick = () => fermerBoite();
+  boite.querySelector("[data-fermer]").onclick = () => fermerBoite();
   boite.querySelector("#sg-reduire").onclick = () => {
     const pastille = document.createElement("button");
     pastille.type = "button";

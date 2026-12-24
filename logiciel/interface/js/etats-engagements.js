@@ -134,6 +134,7 @@ async function boiteDpae(action) {
   const g = r.envoyer;
 
   ouvrirBoite(`
+    ${croixDeLaBoite(r.fermer)}
     <h3>${echapper(r.titre)}</h3>
     ${moisEnGros(mois)}
     <p class="note">${enPhrase(r.note)}</p>
@@ -152,10 +153,7 @@ async function boiteDpae(action) {
       }).join("")}
     </div>
     ${r.heure ? `<p class="note">${echapper(r.heure)}</p>` : ""}
-    <div class="actions">
-      <button class="secondaire" onclick="fermerBoite()">${echapper(r.fermer)}</button>
-      ${g ? `<button class="primaire" id="d-ecrire">${echapper(g.libelle)}</button>` : ""}
-    </div>`);
+    ${g ? `<div class="actions"><button class="primaire" id="d-ecrire">${echapper(g.libelle)}</button></div>` : ""}`);
   // CE QUI EST PARTI POUR UNE EMBAUCHE (`parti`, le geste de la route) : la boîte de ses dépôts, par-dessus celle-ci.
   document.querySelectorAll(".d-parti").forEach((b) => {
     b.onclick = (ev) => { ev.preventDefault(); ouvrirLEcranEnBoite(lignes[+b.dataset.i].choix.parti); };

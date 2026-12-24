@@ -108,11 +108,18 @@ function fermerBoite() {
   FERMETURE_BOITE = null;
   if (f) f();
 }
-document.getElementById("voile").onclick = (e) => {
-  if (e.target.id !== "voile") return;
+/* QUITTER LA BOÎTE, sa croix ou un clic à côté : une saisie non enregistrée se demande d'abord (`CLIC_DEHORS`). */
+function quitterLaBoite() {
   if (CLIC_DEHORS) CLIC_DEHORS();
   else fermerBoite();
-};
+}
+document.getElementById("voile").onclick = (e) => { if (e.target.id === "voile") quitterLaBoite(); };
+
+/* LA CROIX D'UNE BOÎTE, en haut à droite, qui reste en vue quand la boîte défile ; `mot` : ce que la route dit qu'elle
+ * fait (fermer, revenir, annuler), au survol et pour qui ne la voit pas. */
+function croixDeLaBoite(mot) {
+  return `<button type="button" class="croix" data-fermer onclick="quitterLaBoite()" title="${echapper(mot)}" aria-label="${echapper(mot)}">×</button>`;
+}
 
 /* LE MOT DE PASSE DU LOGICIEL : UN POPUP, TOUJOURS LE MÊME.
    Chaque acte qui engage — dépôt réel, envoi, signature, écrire dans le

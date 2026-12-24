@@ -2897,9 +2897,7 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
   if (aLaPlace) fermerBoite();
   const dessous = mettreDeCote();
   let ecrit = false;
-  // Ouverte par-dessus une autre, elle se referme aussi d'en haut : on y revient sans chercher le bas.
-  const haut = dessous ? `<div class="actions"><button class="secondaire" data-fermer></button></div>` : "";
-  ouvrirBoite(`${haut}<h3 data-titre></h3><div data-ecran></div><div class="actions"><button class="secondaire" data-fermer></button></div>`, () => {
+  ouvrirBoite(`${croixDeLaBoite(r.fermer)}<h3 data-titre></h3><div data-ecran></div>`, () => {
     if (quandFermee) quandFermee(ecrit);
     if (!dessous) return;
     dessous();
@@ -2910,7 +2908,6 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
   const cible = boite.querySelector("[data-ecran]");
   const poser = (x) => {
     boite.querySelector("[data-titre]").textContent = x.titre;
-    for (const b of boite.querySelectorAll("[data-fermer]")) b.textContent = x.fermer;
     poserLEcranRendu(cible, x, relire);
   };
   // Une relecture suit une écriture : la boîte de dessous se relira aussi. Une boîte qui se ferme après son geste
@@ -2934,7 +2931,6 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
     await ouvrirGeste(a, action.charge.mois);
     if (cible.isConnected && CATALOGUE[a.route].acte !== "lit") relire();
   };
-  for (const b of boite.querySelectorAll("[data-fermer]")) b.onclick = () => fermerBoite();
   poser(r);
 }
 

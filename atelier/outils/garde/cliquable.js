@@ -379,7 +379,7 @@ async function principal() {
     if (await page.locator("#sg-boite [data-ecran-cases]:visible").count()) {
       for (const f of plan.filter((f) => f.affichage === "rendu" && f.ecran === "Un problème, une idée ?")) vues.add(f.nom);
     }
-    await page.click("#sg-fermer").catch(() => {});
+    await page.click("#sg-boite [data-fermer]").catch(() => {});
     // Chaque relecture se dit avec ce que la page a demandé juste avant : c'est là qu'est le clic qui l'a faite.
     await Promise.all(releves);
     const parSaPlace = new Set(plan.filter((f) => f.affichage === "rendu").map((f) => f.nom));

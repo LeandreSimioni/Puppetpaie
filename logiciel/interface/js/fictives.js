@@ -59,8 +59,8 @@ async function fenetreCourrielsFictifs(genre, repere) {
       <div class="fictive-pdf" hidden></div>
       <iframe class="fictive-corps" sandbox title="${echapper(motDe("courriel_corps"))}"></iframe>
     </div>`;
-  // LA PIÈCE JOINTE S'OUVRE ICI : le PDF affiché par le lecteur du
-  // navigateur — le contrat tel que le salarié l'ouvre, et signé à l'étape 3.
+  // LA PIÈCE JOINTE S'OUVRE ICI : le PDF affiché par le lecteur du navigateur, ou dessiné par la page de la démo, qui a
+  // le sien (`dessinerUnPdf`, atelier/site/demo/demo.js) — le contrat tel que le salarié l'ouvre, et signé à l'étape 3.
   const brancherPieces = () => document.querySelectorAll(".fictive-piece").forEach((b) => {
     b.onclick = () => {
       const zone = b.closest(".fictive-courriel").querySelector(".fictive-pdf");
@@ -73,8 +73,9 @@ async function fenetreCourrielsFictifs(genre, repere) {
         b.dataset.rang}&jeton=${encodeURIComponent(JETON)}`;
       zone.innerHTML = `<button class="lien fictive-retour">${echapper(motDe("courriel_revenir"))}</button>
         <a class="lien" href="${adresse}" target="_blank" rel="noopener">${echapper(motDe("ouvrir_le_pdf"))}</a>
-        <iframe class="fictive-pdf-cadre" title="${echapper(b.textContent.trim())}" src="${adresse}#page=1"></iframe>`;
+        ${window.dessinerUnPdf ? `<div class="fictive-pdf-cadre"></div>` : `<iframe class="fictive-pdf-cadre" title="${echapper(b.textContent.trim())}" src="${adresse}#page=1"></iframe>`}`;
       zone.hidden = false; corps.hidden = true;
+      if (window.dessinerUnPdf) window.dessinerUnPdf(adresse, zone.querySelector(".fictive-pdf-cadre"));
       zone.querySelector(".fictive-retour").onclick = () => { zone.hidden = true; corps.hidden = false; };
     };
   });
