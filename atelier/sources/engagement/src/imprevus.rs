@@ -1306,7 +1306,7 @@ fn avertir_ce_qui_est_paye(imp: &Imprevu, payes: &[CachetPaye], absence: &Period
         ),
     };
     Ok(avertir(format!(
-        "{} : payé pendant {} : {}. Retirer ces jours, ou corriger les dates de l'imprévu.",
+        "{} : des jours sont payés pendant {} ({}). Les retirer, ou corriger les dates de l'imprévu.",
         imp.salarie(),
         quoi,
         lignes.join(" ; ")

@@ -957,7 +957,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             };
             // Les versements d'une personne mise de cote attendent la reponse a sa question d'identite.
             let attente = match ap.paies_en_question.get(nom.as_str()).copied() {
-                Some(k) if k > 0 => format!(" ; {} versement(s) d'une personne qui ressemble à une fiche sans numéro de sécurité sociale, repris après votre réponse", k),
+                Some(k) if k > 0 => format!(" ; {} d'une personne qui ressemble à une fiche sans numéro de sécurité sociale, repris après votre réponse", socle::ecran::compte(k, "versement", "versements")),
                 _ => String::new(),
             };
             if n == 0 && non_reprises.contains(nom.as_str()) && attente.is_empty() {
@@ -1986,14 +1986,14 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
     if bulletins_d_une_autre_convention > 0 {
         let reference: String = convention.iter().map(|c| format!(" ({})", c)).collect();
         reponse.avertissements.push(format!(
-            "{} bulletin(s) impriment une autre convention collective que celle de la compagnie{} : la fiche Employeur n'en porte qu'une, à vérifier ; le compte rendu dit lesquels, page par page.",
-            bulletins_d_une_autre_convention, reference
+            "{} une autre convention collective que celle de la compagnie{} : la fiche Employeur n'en porte qu'une, à vérifier ; le compte rendu dit lesquels, page par page.",
+            socle::ecran::compte(bulletins_d_une_autre_convention, "bulletin imprime", "bulletins impriment"), reference
         ));
     }
     if pages_incoherentes > 0 {
         reponse.avertissements.push(format!(
-            "{} bulletin(s) ne retombent pas sur leurs propres totaux (brut, net) : le bulletin fait foi, ses montants imprimés sont repris tels quels ; le compte rendu dit l'écart, page par page.",
-            pages_incoherentes
+            "{} pas sur les totaux imprimés (brut, net) : le bulletin fait foi, ses montants imprimés sont repris tels quels ; le compte rendu dit l'écart, page par page.",
+            socle::ecran::compte(pages_incoherentes, "bulletin ne retombe", "bulletins ne retombent")
         ));
     }
     // UN CONTRAT QUE LA DSN DECLARE SANS SES NETS (`routes::import::SansNets`) : son bulletin, lu ici ou deja

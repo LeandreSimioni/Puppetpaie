@@ -1020,7 +1020,7 @@ fn decider(ctx: &Contexte, opt: &Options) -> R<DecisionDuPassage> {
 
     if let (false, Some(p)) = (opt.pas_avant.is_zero(), &precedente) {
         if let Some(minutes) = trop_recente(p, opt.pas_avant) {
-            r.incidents.push(format!("Ouverture déjà faite il y a {} minute(s) : rien à refaire.", minutes));
+            r.incidents.push(format!("Ouverture déjà faite il y a {} min : rien à refaire.", minutes));
             r.retenue = true;
             return Ok(DecisionDuPassage::Arrete(r));
         }

@@ -779,8 +779,8 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
     let ambigues = rapprocher(&mut par_cle);
     if ambigues > 0 {
         avertissements.push(format!(
-            "{} paie(s) écrite(s) d'un bulletin seul sont du même contrat que plusieurs paies déclarées en DSN : aucune n'est rapprochée, les engagements importés restent côte à côte, à regarder.",
-            ambigues
+            "{} du même contrat que plusieurs paies déclarées en DSN : aucune n'est rapprochée, les engagements importés restent côte à côte, à regarder.",
+            socle::ecran::compte(ambigues, "paie lue sur un bulletin seul est", "paies lues sur un bulletin seul sont")
         ));
     }
     let mut neuves = avant.keys().filter(|k| !par_cle.contains_key(*k)).count();
@@ -930,8 +930,8 @@ fn rapporter_les_ecarts(frais: &Contexte) -> R<usize> {
 }
 fn avertissement_differents(differents: &[String], ou: &str) -> String {
     format!(
-        "{} fichier(s) de {} portent le nom d'un fichier déjà copié avec un autre contenu : la copie est gardée telle quelle, à comparer à la main ({}).",
-        differents.len(),
+        "{} de {} : même nom qu'un fichier déjà copié, autre contenu ; la copie est gardée telle quelle, à comparer à la main ({}).",
+        socle::ecran::compte(differents.len(), "fichier", "fichiers"),
         ou,
         differents.iter().take(5).cloned().collect::<Vec<_>>().join(", ")
     )

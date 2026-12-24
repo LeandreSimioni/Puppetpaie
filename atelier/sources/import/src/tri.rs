@@ -464,7 +464,7 @@ impl Trieur {
             }
         }
         f.sorte = Sorte::Archive;
-        f.raison = Some(format!("zip ouvert : {} fichier(s) extrait(s)", extraites));
+        f.raison = Some(format!("zip ouvert : {}", socle::ecran::compte(extraites, "fichier extrait", "fichiers extraits")));
         let chemin_archive = f.chemin.clone();
         self.fichiers.push(f);
         self.fichiers.extend(refusees);
@@ -535,7 +535,7 @@ fn lire_pdf(f: &mut Fichier, contrats: &[documents::contrat_ecrit::TitreDeContra
     } else {
         f.sorte = Sorte::PdfTexte;
         if avec < total {
-            raisons.push(format!("{} page(s) sur {} sans aucun mot", total - avec, total));
+            raisons.push(format!("{} sur {} sans aucun mot", socle::ecran::compte(total - avec, "page", "pages"), total));
         }
     }
     if !avertissements.is_empty() {

@@ -458,7 +458,7 @@ async function ouvrirEtDire(chemin, quoi = "", creer = false) {
   try {
     const r = await fenetre("ouvrir", chemin, creer);
     const dit = [quoi, r.phrase].filter(Boolean).join(" ");
-    if (dit) dire(dit, quoi ? "envoye" : undefined);
+    if (dit) dire(dit);
     if (r.pdf) await montrerUnPdf(Uint8Array.from(atob(r.pdf.octets), (c) => c.charCodeAt(0)).buffer, r.pdf.nom);
   } catch (e) { dire(e, "erreur"); }
 }

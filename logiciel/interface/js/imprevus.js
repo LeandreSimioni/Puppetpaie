@@ -15,8 +15,8 @@
      quand ses gestes la rendent. Elle propose un arrêt de travail, une absence
      (congé parental, sans solde, sabbatique… : une suspension du contrat,
      bloc 65), et, quand la carte sait déjà dire une fin, la rupture avant
-     terme — qui n'est pas une boîte de plus : elle ouvre la branche de la
-     fin, sur la carte (`ouvrirLaFin`, js/carte.js). Le salarié et le contrat
+     terme — qui n'est pas une boîte de plus : elle ouvre « La fin du
+     contrat », sur la carte (`ouvrirLaFin`, js/carte.js). Le salarié et le contrat
      sont ceux de la carte : on ne les redemande pas. Sous la carte, une ligne
      par imprévu qui la touche ce mois-ci, avec ses gestes (la reprise, les
      indemnités journalières, retirer) et les jours payés pendant l'imprévu, à
@@ -170,7 +170,7 @@ function poserLeMenu(ancre, html) {
 
 /* -------------------------------------------- sous la carte : ses imprévus
    Un rang par imprévu qui touche CE contrat ce mois-ci, tel que la route le rend : ce que c'est, sa période, les jours
-   que la saisie paie pendant lui, ses gestes, et ce qui retire un de ces jours de sa ligne (`actions`), comme si on
+   que la saisie paie pendant lui, ses gestes, et ce qui retire un de ces jours de sa carte (`actions`), comme si on
    l'avait décoché au calendrier. Rien ne se retire seul. */
 function peindreImprevusDesCartes() {
   const cartes = [...document.querySelectorAll("#engagements .engagement")];

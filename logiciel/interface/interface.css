@@ -189,7 +189,8 @@ label.taille { color: var(--texte); font-size: var(--t-texte); display: flex; fl
 .taille-curseur small { font-size: var(--t-detail); flex: 0 0 12px; }
 .taille-curseur big { font-size: var(--t-ecran); flex: 0 0 18px; }
 .taille-curseur b { white-space: nowrap; }
-.taille-curseur input { flex: 0 1 260px; min-width: 0; padding: 0; border: 0; accent-color: var(--action); }
+@media (max-width: 480px) { .taille > .taille-curseur { width: 100%; } .taille > .taille-curseur input { flex: 1 1 0; min-width: 0; } }
+.taille-curseur input { flex: 0 0 260px; padding: 0; border: 0; accent-color: var(--action); }
 /* Ce que disent les compteurs prend la place qui reste, et passe a la ligne avant que le signalement ne descende. */
 .etat { margin-left: auto; flex: 1 1 10rem; font-size: var(--t-detail); color: var(--discret); text-align: right; }
 

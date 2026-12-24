@@ -505,8 +505,8 @@ fn imprevus_declares(
     }
     if non_signales > 0 {
         avis.push(avertissement(format!(
-            "{} arret(s) reporte(s) dans la DSN mais JAMAIS SIGNALE(S) : le signalement d'arrêt est dû dans les cinq jours, la DSN du mois ne le remplace pas (Arrêts de travail › Signaler).",
-            non_signales
+            "{} : le signalement d'arrêt est dû dans les cinq jours, la DSN du mois ne le remplace pas (Arrêts de travail › Signaler).",
+            socle::ecran::compte(non_signales, "arrêt reporté dans la DSN, jamais signalé", "arrêts reportés dans la DSN, jamais signalés")
         )));
     }
     Ok(avis)
@@ -577,8 +577,8 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     }
     if en_saisie > 0 {
         avertissements.push(avertissement(format!(
-            "{} engagement(s) {} encore en saisie : la DSN ne les déclare pas. Une fois validés, la DSN se refait.",
-            en_saisie,
+            "{} {} encore en saisie, que la DSN ne déclare pas. Une fois tout validé, la DSN se refait.",
+            socle::ecran::compte(en_saisie, "engagement", "engagements"),
             socle::texte::de(&mois.libelle(Graphie::Accentuee))
         )));
     }

@@ -430,8 +430,8 @@ fn recuperer_puis_prendre(
     }).map_err(|e| e.echec)? {
         Recuperation::PasAuBout(r) => {
             let phrase = socle::phrase!(
-                "Le Drive n'est pas tout revenu ({} fichier(s) à retenter) : la compagnie reste comme elle était, et la main n'est pas prise. « Prendre la main » de nouveau continue là où cela s'est arrêté.",
-                r.a_retenter.len()
+                "Le Drive n'est pas tout revenu ({} à retenter) : la compagnie reste comme elle était, et la main n'est pas prise. « Prendre la main » de nouveau continue là où cela s'est arrêté.",
+                socle::ecran::compte(r.a_retenter.len(), "fichier", "fichiers")
             );
             return Ok(MainPrise { incidents: r.incidents, a_retenter: r.a_retenter, ..MainPrise::dite(phrase) });
         }
@@ -679,7 +679,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<(DriveDit, Phrase)> 
         }
         rangs.push(RangDeLEcran { pastille: Some(pastille), dossiers, gestes, ..RangDeLEcran::dit(vu.nom.clone(), dit) });
     }
-    let phrase = socle::phrase!("Le Drive de {} : {} dossier(s). {}", compte, vus.len(), lu);
+    let phrase = socle::phrase!("Le Drive de {} : {}. {}", compte, socle::ecran::compte(vus.len(), "dossier", "dossiers"), lu);
     Ok((DriveDit { ecran: EcranRendu { encarts, rangs, ..EcranRendu::vide() } }, phrase))
 }
 

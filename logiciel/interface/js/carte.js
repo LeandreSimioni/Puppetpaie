@@ -1253,7 +1253,7 @@ async function modifierLaCarte(div, geste) {
 /* ------------------------------------------------ ce que les imprévus font sur une carte */
 
 /** LA FIN D'UN CONTRAT, OUVERTE DEPUIS UN IMPRÉVU (la porte de la rupture, ou la case d'un manque de fin) : la carte
- *  s'ouvre (rouverte à la modification si elle est validée), sa branche de fin aussi, et la case `champ` (sinon la
+ *  s'ouvre (rouverte à la modification si elle est validée), « La fin du contrat » aussi, et la case `champ` (sinon la
  *  première de la fin) vient sous le curseur ; une case que la carte n'ouvre pas ne se trouve pas (rend `false`). */
 async function ouvrirLaFin(div, champ) {
   if (carteFermee(div)) div = await ouvrirEnModification(div);

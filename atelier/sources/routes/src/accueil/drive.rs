@@ -835,7 +835,7 @@ fn fin_de_reprise(vu: &DossierVu, id: &IdDeCompagnie, nom: &str, au_bout: bool, 
         encarts.push(Encart::de(
             EtatDEcran::Refuse,
             "Des fichiers ne sont pas revenus cette fois",
-            format!("{} fichier(s) ne sont pas revenus : Google n'a pas répondu à temps, un contenu est arrivé abîmé, ou le disque a refusé. « Reprendre » les retente.", r.a_retenter.len()),
+            format!("{} : Google n'a pas répondu à temps, un contenu est arrivé abîmé, ou le disque a refusé. « Reprendre » recommence.", socle::ecran::compte(r.a_retenter.len(), "fichier manque encore", "fichiers manquent encore")),
         ));
     } else if fiche == FicheRevenue::Illisible {
         encarts.push(Encart::de(EtatDEcran::Refuse, "Sa fiche Employeur ne se lit pas", "Elle est revenue telle que le Drive la porte, mais ne se lit pas : la compagnie ne s'ouvre pas. Reprendre n'y change rien ; l'abandonner."));
@@ -846,7 +846,7 @@ fn fin_de_reprise(vu: &DossierVu, id: &IdDeCompagnie, nom: &str, au_bout: bool, 
         encarts.push(Encart::de(
             EtatDEcran::Refuse,
             "Ce qui ne reviendra pas ainsi",
-            format!("{} fichier(s) ne peuvent pas revenir par cette voie (deux du même nom, un nom impossible ici, un document Google, un fichier que Google ne donne pas) : ils restent dans le Drive.", r.incidents.len()),
+            format!("Dans le Drive reste ce qui ne peut pas revenir par cette voie (deux fichiers du même nom, un nom impossible ici, un document Google, un fichier que Google ne donne pas) : {}.", socle::ecran::compte(r.incidents.len(), "fichier", "fichiers")),
         ));
     }
     let mut rangs = Vec::new();

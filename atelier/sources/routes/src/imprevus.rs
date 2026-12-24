@@ -870,9 +870,14 @@ fn jours_a_retirer(ctx: &Contexte, imp: &Imprevu, jours: Option<&[JourARetirer]>
     let validee = par_carte.iter().any(|(_, c, _)| c.validee);
     let cartes = par_carte
         .into_iter()
-        .map(|(mois, c, l)| crate::mois::ChargeCase { mois, changements: c.retirer(l), carte: crate::mois::CarteVisee::Ecrite(c.adresse), details: None })
+        .map(|(mois, c, l)| charge_du_retrait(mois, &c, l))
         .collect();
     Ok(JoursARetirer { cartes, nombre, validee })
+}
+
+/// La charge qui retire de la carte `c` de `mois` ces jours, chacun avec la ligne qui le paie (`enregistrer-saisie`).
+fn charge_du_retrait(mois: Mois, c: &imprevus::CarteDuRetrait, lignes: Vec<(engagement::ligne::RangDeLigne, Jour)>) -> crate::mois::ChargeCase {
+    crate::mois::ChargeCase { mois, changements: c.retirer(lignes), carte: crate::mois::CarteVisee::Ecrite(c.adresse.clone()), details: None }
 }
 
 /// Les cartes a ecrire pour retirer des jours payes pendant un imprevu, le nombre de jours retires, et si l'une est
@@ -976,50 +981,50 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let c: ChargeArretEnregistrer = charge.lire()?;
             let mut r = arret_enregistrer(ctx, compagnie, &c)?;
             r.appelle_encore = appelle_encore(&r.arret);
-            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase, &r.appelle_encore)?;
+            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase)?;
             en_json(r)
         }
         Route::ArretReprise => {
             let c: ChargeArretReprise = charge.lire()?;
             let mut r = arret_reprise(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase, &r.appelle_encore)?;
+            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase)?;
             en_json(r)
         }
         Route::ArretOublier => {
             let c: ChargeArretOublier = charge.lire()?;
             let mut r = arret_oublier(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase, &r.appelle_encore)?;
+            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase)?;
             en_json(r)
         }
         Route::ArretIndemnites => {
             let c: ChargeArretIndemnites = charge.lire()?;
             let mut r = arret_indemnites(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase, &r.appelle_encore)?;
+            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase)?;
             en_json(r)
         }
         Route::ArretProlonger => {
             let c: ChargeArretProlonger = charge.lire()?;
             let mut r = arret_prolonger(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase, &r.appelle_encore)?;
+            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase)?;
             en_json(r)
         }
         Route::SuspensionEnregistrer => {
             let c: ChargeSuspensionEnregistrer = charge.lire()?;
             let mut r = suspension_enregistrer(ctx, compagnie, &c)?;
             r.appelle_encore = appelle_encore(&r.suspension);
-            regulariser(ctx, compagnie, &c.salarie, c.debut, &mut r.phrase, &r.appelle_encore)?;
+            regulariser(ctx, compagnie, &c.salarie, c.debut, &mut r.phrase)?;
             en_json(r)
         }
         Route::SuspensionModifier => {
             let c: ChargeSuspensionModifier = charge.lire()?;
             let mut r = suspension_modifier(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, c.debut, &mut r.phrase, &r.appelle_encore)?;
+            regulariser(ctx, compagnie, &c.salarie, c.debut, &mut r.phrase)?;
             en_json(r)
         }
         Route::SuspensionOublier => {
             let c: ChargeSuspensionOublier = charge.lire()?;
             let mut r = suspension_oublier(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, c.debut, &mut r.phrase, &r.appelle_encore)?;
+            regulariser(ctx, compagnie, &c.salarie, c.debut, &mut r.phrase)?;
             en_json(r)
         }
         Route::FinContratDocuments => en_json(fin_contrat_documents(ctx, compagnie, charge.lire()?)?),
@@ -1032,12 +1037,8 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 /// les suivants) se revalident (`engagement::etats::rouvrir`) ; une paie partie qui change suit le chemin de toute
 /// correction d'un mois parti, et la phrase dit ce qu'il entraine, avec les mots de « Modifier l'engagement »
 /// (`crate::engagement::ce_que_le_changement_entraine`). Un chapitre qui ne se calcule pas s'ecrit refuse, et la carte de
-/// son mois le dit ; la phrase en dit le premier, une fois par engagement, sauf quand une boite s'ouvre pour le demander
-/// (`appelle_encore`).
-fn regulariser(
-    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &SalarieDesigne, range_le: Jour, phrase: &mut Phrase,
-    appelle_encore: &Option<GesteDeRoute<Designe>>,
-) -> R<()> {
+/// son mois le dit ; la phrase en dit le premier, une fois par engagement.
+fn regulariser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &SalarieDesigne, range_le: Jour, phrase: &mut Phrase) -> R<()> {
     let cle = cle_du_nom(ctx, salarie)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let mut dit = Vec::new();
@@ -1045,9 +1046,6 @@ fn regulariser(
         let lignes = crate::engagement::ce_que_le_changement_entraine(ctx, compagnie, &v, &departs)?;
         if !lignes.is_empty() {
             dit.push(format!("La paie partie change : {}.", lignes.join(", ")));
-        }
-        if appelle_encore.is_some() {
-            continue;
         }
         let presentes = engagement::paies::presentes(&ctx.racine, v.objet())?;
         if let Some(refus) = presentes.range(Mois::du_jour(&range_le)..).find_map(|(_, c)| c.page().err()) {
@@ -1892,6 +1890,7 @@ struct Cachet {
 #[derive(Debug, Clone)]
 struct JourPaye {
     iso: Jour,
+    phrase: String,
     phrase_du_mois: String,
 }
 
@@ -1899,13 +1898,15 @@ struct JourPaye {
 const MODIFIEE_DIT: &str = "Sa carte est modifiée sans être écrite : « Modifier l'engagement » ou « Annuler » d'abord sur elle.";
 
 /// CE QUI SE DIT D'UN IMPREVU, sur son rang et dans ses gestes : ce qu'il est (`quoi`), sa periode
-/// (`periode` ; un arret sans reprise dit sa fin prescrite), son contrat (`contrat_dit`), sa reprise (`reprise_dit`).
+/// (`periode` ; un arret sans reprise dit sa fin prescrite), son contrat (`contrat_dit`), sa reprise (`reprise_dit`), ce
+/// qui est paye pendant (`paye_pendant`).
 #[derive(Debug, Clone)]
 struct Dit {
     quoi: String,
     periode: String,
     contrat_dit: Option<String>,
     reprise_dit: Option<String>,
+    paye_pendant: &'static str,
 }
 
 /// Ce que `Dit` lit d'un imprevu.
@@ -1929,6 +1930,7 @@ impl Dit {
             },
             contrat_dit: x.contrat.map(|c| format!("contrat {}", c)),
             reprise_dit: x.reprise.map(|r| format!("reprise le {}", r.jj_mm_aaaa())),
+            paye_pendant: if x.arret { "Payé pendant l'arrêt" } else { "Payé pendant l'absence" },
         })
     }
 
@@ -1942,7 +1944,14 @@ impl Dit {
 /// Un cachet paye pendant l'imprevu, et chacun de ses jours, dit dans son mois (« de novembre 2026 »).
 fn cachet_dit((c, carte): (imprevus::CachetPaye, Option<imprevus::CarteDuRetrait>)) -> R<Cachet> {
     let mois_dit = crate::regularisation::de_mois_en_clair(c.mois);
-    let jours = c.dates.iter().map(|j| JourPaye { iso: *j, phrase_du_mois: format!("{} le {}, {}", c.libelle, j.jj_mm_aaaa(), mois_dit) }).collect();
+    let jours = c
+        .dates
+        .iter()
+        .map(|j| {
+            let phrase = format!("{} le {}", c.libelle, j.jj_mm_aaaa());
+            JourPaye { iso: *j, phrase_du_mois: format!("{}, {}", phrase, mois_dit), phrase }
+        })
+        .collect();
     Ok(Cachet { lu: c, jours, carte })
 }
 
@@ -2012,9 +2021,8 @@ impl Resume {
         }
     }
 
-    /// SOUS LA CARTE DE `mois`, qui dit deja son contrat et ce qu'elle paie pendant lui (`imprevus::avertir_les_jours_payes`) :
-    /// sa periode, et un geste par jour de ce mois paye pendant lui, qui le retire de chaque ligne de sa carte
-    /// (`enregistrer-saisie`, `retirer_un_jour`) ; ce qui en est parti se lit dans le dossier du salarie.
+    /// SOUS LA CARTE DE `mois`, qui dit deja son contrat : sa periode, ce que les cartes du salarie paient ce mois-ci
+    /// pendant lui, et un geste par jour, qui le retire de chaque ligne de sa carte (`enregistrer-saisie`, `retirer_un_jour`) ; ce qui en est parti se lit dans le dossier du salarie.
     fn sous_la_carte_de(&mut self, mois: Mois) {
         let (cachets, dit, rang) = match self {
             Resume::Arret(a) => (&mut a.cachets, &a.dit, &mut a.rang),
@@ -2023,6 +2031,10 @@ impl Resume {
         cachets.retain(|c| c.lu.mois == mois);
         rang.dit = vec![dit.periode.clone()];
         rang.papiers.clear();
+        let jours: Vec<&str> = cachets.iter().flat_map(|c| &c.jours).map(|j| j.phrase.as_str()).collect();
+        if !jours.is_empty() {
+            rang.dit.push(format!("{} : {}", dit.paye_pendant, jours.join(" · ")));
+        }
         rang.dit.extend(cachets.iter().any(|c| c.carte.is_none()).then(|| MODIFIEE_DIT.to_string()));
         let mut a_retirer: Vec<(&imprevus::CarteDuRetrait, Jour, Vec<(engagement::ligne::RangDeLigne, Jour)>)> = Vec::new();
         for (c, carte) in cachets.iter().filter_map(|c| c.carte.as_ref().map(|r| (c, r))) {
@@ -2036,8 +2048,7 @@ impl Resume {
         rang.actions = a_retirer
             .into_iter()
             .map(|(r, le, lignes)| {
-                let charge = crate::mois::ChargeCase { mois, carte: crate::mois::CarteVisee::Ecrite(r.adresse.clone()), changements: r.retirer(lignes), details: None };
-                crate::etapes::action(Route::EnregistrerSaisie, charge, None, format!("Retirer le {}", le.jj_mm_aaaa()))
+                crate::etapes::action(Route::EnregistrerSaisie, charge_du_retrait(mois, r, lignes), None, format!("Retirer le {}", le.jj_mm_aaaa()))
             })
             .collect();
     }
