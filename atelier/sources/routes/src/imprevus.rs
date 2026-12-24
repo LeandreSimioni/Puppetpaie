@@ -2665,9 +2665,9 @@ l'arrêt traverse porte la nouvelle fin prévisionnelle (S21.G00.60.003, fiche n
     for m in ajoutes.mois() {
         if declares.contains(&m) {
             avertissements.push(socle::phrase!(
-                "La DSN de {} est déjà partie avec l'ancienne fin (le {}) : la paie de ce mois, où les jours ajoutés \
+                "La DSN {} est déjà partie avec l'ancienne fin (le {}) : la paie de ce mois, où les jours ajoutés \
 tombent, est à corriger.",
-                m.libelle(Graphie::Accentuee),
+                socle::texte::de(&m.libelle(Graphie::Accentuee)),
                 fin_avant.jj_mm_aaaa()
             ));
         }
@@ -3622,7 +3622,7 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
     // L'adresse de chaque carte dans l'ecran du mois (`stock::AdresseDeLaCarte`), ou mene le geste d'une case qui manque.
     let adresses = stock.adresses_du_mois(mois)?;
     if adresses.len() != cartes.len() {
-        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes de {} ne s'alignent pas sur ses engagements."), mois.libelle(socle::mois::Graphie::Accentuee))));
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes {} ne s'alignent pas sur ses engagements."), socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)))));
     }
     let journal = envois::journal::lu(&ctx.racine)?;
     let etats = engagement::etats::tels_qu_ecrits(ctx, mois, &journal.departs)?;
@@ -3759,7 +3759,7 @@ fn qui_dit(ctx: &Contexte, f: &FinASignaler, mois: Mois) -> String {
                 Some(s) => ctx.nomme(s),
                 None => "Une carte sans salarié".to_string(),
             };
-            format!("{}, contrat {} : à corriger dans la carte de {}", qui, numero_dit(f.numero.as_ref(), "", "", SANS_NUMERO), f.mois.libelle(Graphie::Accentuee))
+            format!("{}, contrat {} : à corriger dans la carte {}", qui, numero_dit(f.numero.as_ref(), "", "", SANS_NUMERO), socle::texte::de(&f.mois.libelle(Graphie::Accentuee)))
         }
     }
 }

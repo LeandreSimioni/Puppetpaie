@@ -362,7 +362,7 @@ fn trop_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, stock: &Stock, de
         false => match crate::paies::chapitre(&ctx.racine, o, d.mois)? {
             Some(c) => match c.ecrite() {
                 Some(p) => Some(net_paye_ecrit(p)),
-                None => return Err(socle::refus!("sa paie de {} est à refaire.", d.mois.libelle(socle::mois::Graphie::Accentuee))),
+                None => return Err(socle::refus!("sa paie {} est à refaire.", socle::texte::de(&d.mois.libelle(socle::mois::Graphie::Accentuee)))),
             },
             None => None,
         },
@@ -440,7 +440,7 @@ struct Dus {
 fn dus(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, stock: &Stock, notes: &NotesDesTropPercus, departs: &Departs, porteurs: &PorteursDesCorrections, seul: Option<&IdSalarie>, avant: Option<Mois>,
 ) -> R<Dus> {
-    let mut non_lus: Vec<String> = porteurs.inconnus().map(|(m, p)| format!("Les corrections de {} ne se lisent pas : {}", m.libelle(socle::mois::Graphie::Accentuee), p)).collect();
+    let mut non_lus: Vec<String> = porteurs.inconnus().map(|(m, p)| format!("Les corrections {} ne se lisent pas : {}", socle::texte::de(&m.libelle(socle::mois::Graphie::Accentuee)), p)).collect();
     let mut par_mois: BTreeMap<IdSalarie, BTreeMap<Mois, Montant>> = BTreeMap::new();
     for porteur in porteurs.mois_qui_portent(departs).into_iter().filter(|p| avant.is_none_or(|m| *p < m)) {
         let mut de_cote = Vec::new();
@@ -552,7 +552,7 @@ fn retenu_sur_ses_paies(
             }
             match c.ecrite() {
                 Some(p) => total += retenu(regles, &p.paie.remuneration),
-                None => non_lus.push(format!("{} : sa paie de {} est à refaire.", ctx.nomme(salarie), mois.libelle(socle::mois::Graphie::Accentuee))),
+                None => non_lus.push(format!("{} : sa paie {} est à refaire.", ctx.nomme(salarie), socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)))),
             }
         }
     }

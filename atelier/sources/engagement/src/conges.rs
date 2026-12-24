@@ -862,9 +862,9 @@ pub(crate) fn transports_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePa
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
         let paies = v.versees_dans_l_annee(m).map_err(|e| {
             e.reformuler(|e| format!(
-                "Forfait mobilités durables de {} : les paies de {} ne se lisent pas ({}). Rien n'est calculé.",
+                "Forfait mobilités durables de {} : les paies {} ne se lisent pas ({}). Rien n'est calculé.",
                 cle,
-                m.libelle(socle::mois::Graphie::Accentuee),
+                socle::texte::de(&m.libelle(socle::mois::Graphie::Accentuee)),
                 e
             ))
         })?;
@@ -920,9 +920,9 @@ pub(crate) fn kilometres_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePa
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
         let paies = v.versees_dans_l_annee(m).map_err(|e| {
             e.reformuler(|e| format!(
-                "Indemnité kilométrique de {} : les paies de {} ne se lisent pas ({}). Rien n'est calculé.",
+                "Indemnité kilométrique de {} : les paies {} ne se lisent pas ({}). Rien n'est calculé.",
                 cle,
-                m.libelle(socle::mois::Graphie::Accentuee),
+                socle::texte::de(&m.libelle(socle::mois::Graphie::Accentuee)),
                 e
             ))
         })?;
@@ -1259,12 +1259,12 @@ ne se connaît pas. Rien n'est calculé.",
         Some((date, r)) => {
             if date.mois_civil() > mois {
                 return Err(a_reprendre(a_la_date, format!(
-                    "{} de {} : la reprise des cumuls de l'année est datée du {}, après la paie de {} ; PuppetPaie paie \
+                    "{} de {} : la reprise des cumuls de l'année est datée du {}, après la paie {} ; PuppetPaie paie \
                      à partir de cette date. Corriger sa date. Rien n'est calculé.",
                     qui,
                     cle,
                     date.jj_mm_aaaa(),
-                    mois.libelle(socle::mois::Graphie::Accentuee)
+                    socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))
                 )));
             }
             let Some(avant) = de_la_reprise(r) else {

@@ -973,7 +973,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             if n == 0 && non_reprises.contains(nom.as_str()) && attente.is_empty() {
                 faites_ici.insert(nom.to_string());
                 let dsn: String = match &f.mois {
-                    Some(m) => format!("DSN de {}", m.libelle(Graphie::Accentuee)),
+                    Some(m) => format!("DSN {}", socle::texte::de(&m.libelle(Graphie::Accentuee))),
                     None => "DSN".to_string(),
                 };
                 sorts_export.insert(*i, (Sort::DejaSaisi, format!("{} : ces paies sont déjà faites dans ce logiciel.", dsn)));

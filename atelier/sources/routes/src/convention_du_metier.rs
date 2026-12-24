@@ -478,7 +478,7 @@ fn compte_de_la_carte(
         crate::mois::CarteVisee::Ecrite(id) => {
             let i = crate::mois::rang_a_l_adresse(ctx, mois, &ids, id)?;
             let carte = i.dans(&vue.engagements).ok_or_else(|| {
-                socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes de {} ne s'alignent pas sur ses engagements."), mois.libelle(socle::mois::Graphie::Accentuee)))
+                socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes {} ne s'alignent pas sur ses engagements."), socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))))
             })?;
             engagement::minima::CarteDuCompte::Ecrite(carte)
         }

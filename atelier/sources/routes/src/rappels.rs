@@ -1538,7 +1538,7 @@ fn rappel_dsn(st: &Etat, le_mois: Mois, modele: &ModeleDsn) -> R<Echeance> {
             Some(a) if !a.is_empty() => a.join(" ; "),
             _ => "motif non lu".to_string(),
         };
-        r.detail = format!("La DSN de {} a été REFUSÉE : {}. À corriger et à renvoyer.", lib, motif);
+        r.detail = format!("La DSN {} a été REFUSÉE : {}. À corriger et à renvoyer.", socle::texte::de(&lib), motif);
         return Ok(r);
     }
 

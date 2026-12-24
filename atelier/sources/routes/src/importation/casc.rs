@@ -60,8 +60,8 @@ fn versees_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Versee>> {
         // du mois ne se compte pas : la paie se nomme avec le geste qui le donne.
         let Some(brut) = p.paie.brut_lu() else {
             return Err(refus(format!(
-                "La paie reprise de {} de {} ne dit pas son salaire brut : la masse des salaires du mois ne se compte pas sans lui. Le donner : {}.",
-                mois.libelle(socle::mois::Graphie::Accentuee),
+                "La paie reprise {} de {} ne dit pas son salaire brut : la masse des salaires du mois ne se compte pas sans lui. Le donner : {}.",
+                socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)),
                 crate::importation::nature::nom_du_salarie(&ctx.racine, cle)?,
                 engagement::importe::OU_DONNER_LE_BRUT
             )));

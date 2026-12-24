@@ -449,7 +449,7 @@ pub fn ligne_des_versions(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v:
 fn phrase_de_la_frise(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, departs: &Departs, siens: &[Depart]) -> R<String> {
     let mut phrase = format!("Modifié le {}", v.le().jour_de_paris().jj_mm());
     if let Some(m) = premier_mois_change(&ctx.racine, v)?.filter(|m| *m != v.objet().premier_mois()) {
-        phrase.push_str(&format!(", à partir de {}", m.libelle(Graphie::Accentuee)));
+        phrase.push_str(&format!(", à partir {}", socle::texte::de(&m.libelle(Graphie::Accentuee))));
     }
     let (mut contrat, mut dpae) = (false, false);
     let (mut documents, mut dsn) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new());

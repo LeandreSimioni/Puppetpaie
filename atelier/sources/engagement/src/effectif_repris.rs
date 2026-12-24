@@ -66,7 +66,7 @@ fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<
         return Err(socle::refus!("aucune pièce ne dit le motif de recours du {} de {} : un CDD qui remplace un salarié absent ne compte pas", nat.libelle, qui));
     }
     let Some(contrat) = i.contrat_de_la_paie(p)? else {
-        return Err(socle::refus!("ni l'engagement repris ni la paie de {} ne disent le début du contrat de {}", mois.libelle(Graphie::Accentuee), qui));
+        return Err(socle::refus!("ni l'engagement repris ni la paie {} ne disent le début du contrat de {}", socle::texte::de(&mois.libelle(Graphie::Accentuee)), qui));
     };
     let periode: PeriodeOuverte = match contrat.fin() {
         Some(_) => contrat,
@@ -80,8 +80,8 @@ fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<
         }
         let Some(heures) = heures_du_contrat(i, contrat, mois, p) else {
             return Err(socle::refus!(
-                "aucune pièce de {} ne dit les heures par mois du contrat de {} : la DSN les déclare ; la « Durée du travail » d'un bulletin ne les dit que d'un mois qu'il paie entier",
-                mois.libelle(Graphie::Accentuee),
+                "aucune pièce {} ne dit les heures par mois du contrat de {} : la DSN les déclare ; la « Durée du travail » d'un bulletin ne les dit que d'un mois qu'il paie entier",
+                socle::texte::de(&mois.libelle(Graphie::Accentuee)),
                 qui
             ));
         };

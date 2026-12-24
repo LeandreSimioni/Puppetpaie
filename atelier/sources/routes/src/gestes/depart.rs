@@ -283,7 +283,7 @@ fn refabriquer_sur(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lu: Optio
 fn engagement_de(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &NumeroContrat) -> R<engagement::stock::Objet> {
     engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?
         .du_contrat(cle, numero)?
-        .ok_or_else(|| erreur(Classe::Illisible, format!("{} : aucun engagement de {} ne porte le contrat {} qu'une DSN partie a déclaré.", cle, mois.libelle(socle::mois::Graphie::Accentuee), numero)))
+        .ok_or_else(|| erreur(Classe::Illisible, format!("{} : aucun engagement {} ne porte le contrat {} qu'une DSN partie a déclaré.", cle, socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)), numero)))
 }
 
 /// La paie de `mois` que la version `version` de l'engagement `o` (salarie `cle`, contrat `numero`) a ecrite
@@ -292,7 +292,7 @@ fn paie_de_la_version(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &engagement::stock::Objet, cle: &IdSalarie, numero: &NumeroContrat, mois: Mois, version: engagement::stock::VersionDeLEngagement,
 ) -> R<Paie> {
     engagement::etats::paie_de_la_version_n(ctx, compagnie, o, version, mois)?
-        .ok_or_else(|| erreur(Classe::Illisible, format!("{} : la version {} du contrat {} n'a pas de paie de {}.", cle, version, numero, mois.libelle(Graphie::Accentuee))))
+        .ok_or_else(|| erreur(Classe::Illisible, format!("{} : la version {} du contrat {} n'a pas de paie {}.", cle, version, numero, socle::texte::de(&mois.libelle(Graphie::Accentuee)))))
 }
 
 /// Le jour ou la version `n` de l'engagement `o` a ete validee (`le` de la presente, `valide_le` d'une passee) ; `None`
@@ -523,14 +523,14 @@ fn dans_sa_fenetre(ctx: &Contexte, mois: Mois) -> R<()> {
     let phrase = match echeance.fenetre(&ctx.aujourdhui)? {
         FenetreDeDepot::Ouverte | FenetreDeDepot::EnRetard => return Ok(()),
         FenetreDeDepot::PasEncore => format!(
-            "La DSN de {} se dépose à partir du {} : la norme admet un dépôt au plus un mois avant l'échéance (cahier technique DSN 2026.1, § 1.4.2). Son échéance : {}. Rien n'est parti.",
-            mois.libelle(Graphie::Accentuee),
+            "La DSN {} se dépose à partir du {} : la norme admet un dépôt au plus un mois avant l'échéance (cahier technique DSN 2026.1, § 1.4.2). Son échéance : {}. Rien n'est parti.",
+            socle::texte::de(&mois.libelle(Graphie::Accentuee)),
             echeance.premier_depot()?.jj_mm_aaaa(),
             echeance.phrase()
         ),
         FenetreDeDepot::Fermee => format!(
-            "La DSN de {} ne se dépose plus, elle se déposait jusqu'au {} : la norme admet un dépôt jusqu'à trois mois après l'échéance (cahier technique DSN 2026.1, § 1.4.2). Rien n'est parti.",
-            mois.libelle(Graphie::Accentuee),
+            "La DSN {} ne se dépose plus, elle se déposait jusqu'au {} : la norme admet un dépôt jusqu'à trois mois après l'échéance (cahier technique DSN 2026.1, § 1.4.2). Rien n'est parti.",
+            socle::texte::de(&mois.libelle(Graphie::Accentuee)),
             echeance.dernier_depot()?.jj_mm_aaaa()
         ),
     };
@@ -578,9 +578,9 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     }
     if en_saisie > 0 {
         avertissements.push(avertissement(format!(
-            "{} engagement(s) de {} encore en saisie : la DSN ne les déclare pas. Une fois validés, la DSN se refait.",
+            "{} engagement(s) {} encore en saisie : la DSN ne les déclare pas. Une fois validés, la DSN se refait.",
             en_saisie,
-            mois.libelle(Graphie::Accentuee)
+            socle::texte::de(&mois.libelle(Graphie::Accentuee))
         )));
     }
     let fiche = ctx.entreprise_du_mois(mois);
@@ -712,8 +712,8 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             remplacee_versait_pas = remplacee_versait_pas_de(ctx, compagnie, &mut m, mois, n.as_ref())?;
             // L'annule-et-remplace est celui de la DSN de cet etablissement : il se dit avec elle seule.
             siens.push(info(format!(
-                "La DSN de {} est déjà partie : celle-ci est un ANNULE-ET-REMPLACE intégral (ordre {}). Elle remplace la précédente, ordres de télépaiement compris, et s'envoie au plus tard le {} à minuit.",
-                mois.libelle(Graphie::Accentuee),
+                "La DSN {} est déjà partie : celle-ci est un ANNULE-ET-REMPLACE intégral (ordre {}). Elle remplace la précédente, ordres de télépaiement compris, et s'envoie au plus tard le {} à minuit.",
+                socle::texte::de(&mois.libelle(Graphie::Accentuee)),
                 ordre,
                 m.limite(le_mois)?.jj_mm_aaaa()
             )));
@@ -1441,14 +1441,14 @@ pub(crate) fn piece_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, l
                 nettoye?;
                 return Ok(gardee);
             }
-            return Err(refus(format!("{} : aucun envoi de documents de {} n'a fait partir le bulletin n° {}.", nom, mois.libelle(Graphie::Accentuee), numero)));
+            return Err(refus(format!("{} : aucun envoi de documents {} n'a fait partir le bulletin n° {}.", nom, socle::texte::de(&mois.libelle(Graphie::Accentuee)), numero)));
         }
         // Du dernier envoi au premier : le fichier est celui que le dernier envoi qui le porte a ecrit.
         for rang in envois.into_iter().rev() {
             refaire_les_documents(ctx, compagnie, mois, &lignes, rang, true)?;
         }
         return trouvee()?
-            .ok_or_else(|| refus(format!("{} : aucun envoi de documents de {} ne l'a fait partir.", nom, mois.libelle(Graphie::Accentuee))));
+            .ok_or_else(|| refus(format!("{} : aucun envoi de documents {} ne l'a fait partir.", nom, socle::texte::de(&mois.libelle(Graphie::Accentuee)))));
     }
     // LE CONTRAT ET L'AVENANT : la derniere ligne qui les a fait partir.
     let contrat_ou_avenant = match sorte {

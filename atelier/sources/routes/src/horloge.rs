@@ -554,7 +554,7 @@ fn les_pas_du_mois(d: &HorlogeFictive, ctx: &Contexte, compagnie: &VariablesDeLa
     let apercu = match crate::contrats::signature_apercu(ctx, compagnie, le_mois, None) {
         Ok(a) => Some(a.contrats),
         Err(e) if est_une_erreur_d_operation(&e) => {
-            calendrier.push(Pas { quand: maintenant_du(jour)?, quoi: format!("avenants de {} regardés", mois_fr(mois)), geste: Geste::Empeche { refus: e } });
+            calendrier.push(Pas { quand: maintenant_du(jour)?, quoi: format!("avenants {} regardés", socle::texte::de(&mois_fr(mois))), geste: Geste::Empeche { refus: e } });
             None
         }
         Err(e) => return Err(e),
@@ -579,7 +579,7 @@ fn les_pas_du_mois(d: &HorlogeFictive, ctx: &Contexte, compagnie: &VariablesDeLa
     };
     calendrier.push(Pas {
         quand: a_l_heure(valide_le, const { HeureDuJour::a(9, 0) })?,
-        quoi: format!("engagements de {} validés", mois_fr(mois)),
+        quoi: format!("engagements {} validés", socle::texte::de(&mois_fr(mois))),
         geste: Geste::Valider { mois: le_mois, jusqu_au: fin },
     });
     // Le jour ou la DSN est due (`echeance_dsn`, reporte au jour ouvre) : elle part ce matin-la, avant midi.
@@ -605,10 +605,10 @@ fn les_pas_du_mois(d: &HorlogeFictive, ctx: &Contexte, compagnie: &VariablesDeLa
         };
         (a_l_heure(echeance, const { HeureDuJour::a(10, 0) })?, documents)
     };
-    calendrier.push(Pas { quand: quand_dsn, quoi: format!("DSN de {} déposée", mois_fr(mois)), geste: Geste::Dsn { mois: le_mois, echeance } });
+    calendrier.push(Pas { quand: quand_dsn, quoi: format!("DSN {} déposée", socle::texte::de(&mois_fr(mois))), geste: Geste::Dsn { mois: le_mois, echeance } });
     calendrier.push(Pas {
         quand: quand_documents,
-        quoi: format!("documents de {} envoyés aux salariés", mois_fr(mois)),
+        quoi: format!("documents {} envoyés aux salariés", socle::texte::de(&mois_fr(mois))),
         geste: Geste::Documents { mois: le_mois },
     });
     Ok(true)
@@ -827,7 +827,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             if !sans.is_empty() {
                 let noms = sans.iter().map(|(_, n)| n.as_str()).collect::<Vec<_>>().join(", ");
                 let salaries: Vec<droit::contexte::IdSalarie> = sans.iter().map(|(c, _)| c.clone()).collect();
-                let quoi = format!("documents de {} imprimés pour {} (pas de courriel dans sa fiche), remis en main propre", mois_fr(*mois), noms);
+                let quoi = format!("documents {} imprimés pour {} (pas de courriel dans sa fiche), remis en main propre", socle::texte::de(&mois_fr(*mois)), noms);
                 fait.extend(pas(d, &quoi, quand, |ctx, compagnie| {
                     let charge = crate::documents::ChargeDocumentsImprimer { mois: *mois, salaries: Some(salaries.clone()) };
                     crate::documents::documents_imprimer(ctx, compagnie, charge, QUI_HORLOGE)?;

@@ -1203,7 +1203,7 @@ pub struct CachetPaye {
 fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, adresses: Vec<crate::stock::AdresseDeLaCarte>, modifiees: Vec<bool>, cle: &IdSalarie, absence: &Periode) -> R<Vec<(CachetPaye, Option<CarteDuRetrait>)>> {
     let mut out = Vec::new();
     if adresses.len() != data.engagements.len() || modifiees.len() != adresses.len() {
-        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes de {} ne s'alignent pas sur ses engagements."), data.mois.libelle(socle::mois::Graphie::Accentuee))));
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes {} ne s'alignent pas sur ses engagements."), socle::texte::de(&data.mois.libelle(socle::mois::Graphie::Accentuee)))));
     }
     for ((i, e), (adresse, modifiee)) in crate::saisie::RangDansLeMois::de_chacun(&data.engagements).zip(adresses.into_iter().zip(modifiees)) {
         if e.salarie.as_ref() != Some(cle) {

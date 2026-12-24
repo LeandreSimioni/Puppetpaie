@@ -3360,7 +3360,7 @@ impl<'a> Moteur<'a> {
                 (None, _) => Ok(None),
                 (Some(nic), _) => match classes.iter().position(|(nics, _)| nics.iter().any(|n| n == nic)) {
                     Some(k) => Ok(Some(k)),
-                    None => Err(erreur(Classe::Illisible, format!("L'établissement {} d'un engagement de {} n'est pas un établissement de la compagnie : corrigez la fiche du salarié.", nic, le_mois.libelle(socle::mois::Graphie::Accentuee)))),
+                    None => Err(erreur(Classe::Illisible, format!("L'établissement {} d'un engagement {} n'est pas un établissement de la compagnie : corrigez la fiche du salarié.", nic, socle::texte::de(&le_mois.libelle(socle::mois::Graphie::Accentuee))))),
                 },
             }
         };
@@ -3704,7 +3704,7 @@ impl<'a> Moteur<'a> {
             // partie), celle que l'avertissement de « Modifier l'engagement » nomme aussi.
             let suivant = compagnie::etat_dsn::dsn_qui_porte(self.ctx, le_mois)?;
             let e2 = declarations::echeance_dsn::de_la_compagnie(self.ctx, suivant)?;
-            let a = deposer_dsn(suivant, nic, format!("Déposer la DSN de {}…", suivant.libelle(Graphie::Accentuee)));
+            let a = deposer_dsn(suivant, nic, format!("Déposer la DSN {}…", socle::texte::de(&suivant.libelle(Graphie::Accentuee))));
             let etat = match e2.fenetre(&self.ctx.aujourdhui)? {
                 FenetreDeDepot::EnRetard => EtatCase::EnRetard,
                 FenetreDeDepot::PasEncore | FenetreDeDepot::Ouverte | FenetreDeDepot::Fermee => EtatCase::AFaire,
@@ -3713,7 +3713,7 @@ impl<'a> Moteur<'a> {
                 etat,
                 None,
                 String::new(),
-                format!("à corriger dans la DSN de {}", suivant.libelle(Graphie::Accentuee)),
+                format!("à corriger dans la DSN {}", socle::texte::de(&suivant.libelle(Graphie::Accentuee))),
                 Some(echeance_dsn(e2.limite()?, "Cahier technique DSN 2026.1, § 1.4.2 (declarations::echeance_dsn)")),
                 Some(a),
             ));
@@ -4586,7 +4586,7 @@ impl LesDeuxEtats {
         let choix: Vec<(&Ligne, Choix)> = self.lignes.lignes.iter().map(|l| (l, l.dpae_choix.pendant_les_envois(envois, l.vue.salarie.as_ref(), l.vue.numero.as_ref()))).collect();
         // Toutes parties et aucune a cocher d'avance : c'est ce qu'il y a a dire.
         let note = if self.refus_des_embauches.is_empty() && !choix.is_empty() && choix.iter().all(|(_, c)| c.parti.is_some() && !c.cochee) {
-            format!("Toutes les embauches de {} sont déclarées.", self.mois.libelle(socle::mois::Graphie::Accentuee))
+            format!("Toutes les embauches {} sont déclarées.", socle::texte::de(&self.mois.libelle(socle::mois::Graphie::Accentuee)))
         } else {
             let refus = self.refus_des_embauches.iter().map(|e| e.phrase.as_str());
             refus.chain([crate::ouverture::aide("dpae_cochees")?]).collect::<Vec<_>>().join(" ")
@@ -4768,7 +4768,7 @@ pub(crate) fn une_carte(ctx: &Contexte, mois: Mois, id: &engagement::stock::Adre
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let gestes = crate::mois::gestes_de_l_adresse(ctx, mois, id)?;
     Ok(UneCarte {
-        phrase: socle::phrase!("Engagement de {}.", mois.libelle(Graphie::Accentuee)),
+        phrase: socle::phrase!("Engagement {}.", socle::texte::de(&mois.libelle(Graphie::Accentuee))),
         carte: CarteRendue::de(ctx, mois, QuelleCarte::Ecrite { id, gestes, compagnie, route: Route::EtatParEngagement }),
     })
 }

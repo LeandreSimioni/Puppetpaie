@@ -1483,9 +1483,9 @@ fn exercice_clos_dit(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
 fn ferme_aux_neufs(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
     Ok(engagement::importe::un_verse_en(&ctx.lu, mois)?.then(|| {
         format!(
-            "Le mois de {} porte des paies importées de votre ancien logiciel : il ne reçoit pas d'engagement neuf. Finissez ce mois \
+            "Le mois {} porte des paies importées de votre ancien logiciel : il ne reçoit pas d'engagement neuf. Finissez ce mois \
              dans l'ancien logiciel.",
-            mois.libelle(Graphie::Accentuee)
+            socle::texte::de(&mois.libelle(Graphie::Accentuee))
         )
     }))
 }

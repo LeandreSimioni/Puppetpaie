@@ -990,7 +990,7 @@ pub(crate) fn a_faire_en_phrases(a: &[engagement::etats::ARefaire]) -> Vec<Strin
     use engagement::etats::ARefaire;
     a.iter()
         .filter_map(|x| match x {
-            ARefaire::Dsn { mois, .. } => Some(format!("DSN de {} à corriger", mois.libelle(socle::mois::Graphie::Accentuee))),
+            ARefaire::Dsn { mois, .. } => Some(format!("DSN {} à corriger", socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)))),
             _ => None,
         })
         .collect()

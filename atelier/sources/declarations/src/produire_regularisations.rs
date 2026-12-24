@@ -59,9 +59,9 @@ impl CorrectionsDeLaDsn {
         match lu {
             Err(e) if e.classe == Some(Classe::PaiePartieIllisible) => {
                 self.de_cote.push(format!(
-                    "{} : cette DSN ne porte pas sa correction de {}, et part sans elle. La paie déjà déclarée ne se lit plus. Écrire à l'éditeur, « Un problème, une idée ? ».",
+                    "{} : cette DSN ne porte pas sa correction {}, et part sans elle. La paie déjà déclarée ne se lit plus. Écrire à l'éditeur, « Un problème, une idée ? ».",
                     engagement::etats::qui_de(ctx, o),
-                    mois.libelle(socle::mois::Graphie::Accentuee)
+                    socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))
                 ));
                 Ok(None)
             }

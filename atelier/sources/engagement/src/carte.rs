@@ -2081,10 +2081,10 @@ fn la_fin_que_le_motif_ecrit(
         use socle::mois::Graphie;
         return Err(match ecrit.and_then(crate::stock::Objet::dernier_jour_joue) {
             Some(dernier) => socle::refus!(
-                "{} : aucun jour joué en {} : dire la rupture sur la carte de {}, le mois de son dernier jour joué (le {}). Rien n'est écrit.",
+                "{} : aucun jour joué en {} : dire la rupture sur la carte {}, le mois de son dernier jour joué (le {}). Rien n'est écrit.",
                 qui(b),
                 mois.libelle(Graphie::Accentuee),
-                dernier.mois_civil().libelle(Graphie::Accentuee),
+                socle::texte::de(&dernier.mois_civil().libelle(Graphie::Accentuee)),
                 dernier.jj_mm_aaaa()
             ),
             None => socle::refus!("{} : aucun jour joué : cocher d'abord ses jours joués. Rien n'est écrit.", qui(b)),
@@ -2113,12 +2113,12 @@ fn la_rupture_se_dit_le_mois_de_sa_fin(b: &Brouillon, avant: &Carte, mois: socle
     }
     use socle::mois::Graphie;
     Err(socle::refus!(
-        "{} : la fin au {} tombe en {} : choisir une fin en {} au plus tard, ou dire la rupture sur la carte de {}. Rien n'est écrit.",
+        "{} : la fin au {} tombe en {} : choisir une fin en {} au plus tard, ou dire la rupture sur la carte {}. Rien n'est écrit.",
         qui(b),
         fin.jj_mm_aaaa(),
         fin.mois_civil().libelle(Graphie::Accentuee),
         mois.libelle(Graphie::Accentuee),
-        fin.mois_civil().libelle(Graphie::Accentuee)
+        socle::texte::de(&fin.mois_civil().libelle(Graphie::Accentuee))
     ))
 }
 

@@ -995,7 +995,7 @@ pub(crate) fn date_proposee(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSala
                 NomDeFiche::Spectacle => String::new(),
                 NomDeFiche::Salarie | NomDeFiche::Entreprise => format!(", aucun bulletin ni aucune DSN n'étant encore parti{}", qui),
             };
-            let phrase = format!("Proposé : le premier jour de {}{}.", mois.libelle(socle::mois::Graphie::Accentuee), parti);
+            let phrase = format!("Proposé : le premier jour {}{}.", socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)), parti);
             (mois.premier_jour(), phrase)
         }
     })

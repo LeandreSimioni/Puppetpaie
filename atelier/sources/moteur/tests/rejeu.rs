@@ -842,7 +842,7 @@ fn ce_qui_est_abime_se_refait_carte_par_carte() {
     abimees["paies"][k]["versions"][declaree] = partie;
     outils::ecrire(racine, "paies/2026-08.json", &abimees);
     let r = outils::route(racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-09"}), jour);
-    assert!(outils::reussi(&r).to_string().contains("ne porte pas sa correction de août 2026"), "{}", r);
+    assert!(outils::reussi(&r).to_string().contains("ne porte pas sa correction d'août 2026"), "{}", r);
     outils::ecrire(racine, "paies/2026-08.json", &aout);
     let d_avant = &paies_d_avant[2]["paies"][champmesle]["presente"]["paie"];
     assert_eq!((&refaite["net_a_payer"], &refaite["assiette_chomage"]), (&d_avant["net_a_payer"], &d_avant["assiette_chomage"]));
