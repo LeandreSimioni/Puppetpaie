@@ -1152,6 +1152,8 @@ details.rang-deplie > .rang-dedans:has(.rang.fait) { margin-left: 0; padding-lef
    montre un écran ou un tableau a sa largeur ; une question prend celle de son texte. */
 .boite:has([data-ecran], table) { width: min(860px, 92vw); max-width: none; }
 .boite h3 { margin: 0 0 var(--pas); }
+/* Le titre reste en haut avec le « ‹ » et la croix, sur toute la largeur ; ce que la boîte montre défile dessous. */
+.boite > h3:first-of-type { position: sticky; top: -24px; z-index: 1; margin: -24px -24px 0; padding: 24px 24px var(--pas); background: var(--carte); }
 /* Annuler les changements : un trait rouge, le fond pâle de l'erreur, le mot noir. */
 .boite #q-jeter { border-color: var(--erreur); background: var(--erreur-champ); color: var(--texte); }
 /* Sur un écran étroit, les boutons d'une boîte passent l'un sous l'autre, le premier geste en haut : chacun garde son
