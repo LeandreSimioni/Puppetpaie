@@ -87,7 +87,7 @@ pub const ROUTES: &[Fiche] = &[
         "Lister les modèles de contrat de chaque nature, la base et les spéciaux.",
         &super::SansCharge::CHARGE,
         r#"{}"#,
-        "apres (poser_l_ecran), encarts (à quoi sert un modèle), rangs (un par modèle, rangés par nature : sa pastille, ce qui lui manque, si sa base a changé ; ses gestes : l'ouvrir, le choisir par défaut, le supprimer, et sur la base, la copier), replis (comment faire un modèle) : chaque geste a sa route, sa charge, son libellé, les cases que sa boîte fait saisir",
+        "apres (poser_l_ecran), rangs (un par modèle, rangés par nature : sa pastille, ce qui lui manque, si sa base a changé ; ses gestes : l'ouvrir, le choisir par défaut, le supprimer, et sur la base, la copier), replis (comment faire un modèle) : chaque geste a sa route, sa charge, son libellé, les cases que sa boîte fait saisir",
         &[OPERATION],
         Acte::Lit,
         RENDU,
@@ -946,7 +946,6 @@ fn modeles(ctx: &Contexte, devant: &str) -> R<Modeles> {
     }
     let comment = COMMENT_FAIRE.iter().chain([&documents::contrat_ecrit::EN_FRANCAIS]).map(|l| LigneDuDepliant { titre: None, dit: vec![l.to_string()] }).collect();
     let ecran = EcranRendu {
-        encarts: vec![Encart::de(socle::ecran::EtatDEcran::Information, "", INTRO)],
         rangs,
         replis: vec![Depliant::de(COMMENT.to_string(), comment)],
         ..EcranRendu::vide()
@@ -1359,11 +1358,9 @@ impl ModeleAuChoix {
     }
 }
 
-/// CE QUE L'ECRAN DES MODELES DE CONTRAT DIT EN TETE : a quoi sert un modele.
-const INTRO: &str = "Chaque contrat que le logiciel fait signer suit un modèle, et ses avenants l'avenant de ce modèle. Le modèle de base de chaque sorte de contrat porte déjà ce que la loi exige, rempli de lui-même depuis l'engagement et la configuration ; il suit les mises à jour et ne se modifie pas. La compagnie le copie en modèles spéciaux, choisit celui par défaut, et un engagement peut en choisir un autre (Avancé). Un contrat parti garde son texte.";
-
 /// CE QUE L'ECRAN DES MODELES DIT REPLIE (`COMMENT`) : comment faire celui de la compagnie ; le francais suit.
-const COMMENT_FAIRE: [&str; 3] = [
+const COMMENT_FAIRE: [&str; 4] = [
+    "Le modèle de base porte ce que la loi exige et suit les mises à jour : il ne se modifie pas, il se copie. La compagnie choisit son modèle par défaut, et un engagement peut en prendre un autre (Avancé). Un contrat parti garde son texte.",
     "« Copier la base » fait un modèle spécial, contrat et avenant, qui garde la base dont il part : si elle change avec une mise à jour, le modèle dit quels paragraphes ont changé.",
     "Un modèle spécial s'écrit paragraphe par paragraphe : un titre, des alinéas. Une donnée s'insère par la liste et se remplit d'elle-même ; un alinéa peut ne s'écrire que si une donnée est remplie (les clauses particulières d'un engagement, par exemple) ; **texte** met en gras.",
     "Ce que la loi exige doit rester : un geste qui l'ôterait est refusé, et le refus dit quelle donnée manque. L'aperçu montre le contrat rempli avec un engagement de la compagnie.",

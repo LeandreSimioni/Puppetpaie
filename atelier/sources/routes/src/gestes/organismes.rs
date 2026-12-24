@@ -174,7 +174,7 @@ fn dire(lu: Lus, enregistre: bool, mut temps: Vec<TempsDeLaCase<ContratSaisi>>) 
     let reste = if lu.a_saisir { "il en reste à saisir" } else { "rien à saisir" };
     let phrase = enregistre.then(|| socle::phrase!("Enregistré. Contrats de la DSN : {} ; {}.", n, reste));
     let mois = lu.mois;
-    let mut encarts = vec![crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Ce que la DSN déclare de vos adhésions de prévoyance et de santé. La référence du contrat et le code de l'organisme se lisent sur le certificat d'adhésion et sur la fiche de paramétrage DSN de l'organisme. Le reste (organismes payés, Urssaf, taux AT/MP, compte France Travail) vient de la loi, de la convention et de la fiche Employeur.")];
+    let mut encarts = vec![crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "La référence et le code sont sur le certificat d'adhésion et la fiche de paramétrage DSN.")];
     encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "", format!("Les contrats en vigueur en {}.", mois.libelle(socle::mois::Graphie::Accentuee))));
     if lu.a_saisir {
         encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", "Une référence de contrat manque : la DSN refuse les salariés que ce contrat couvre tant qu'elle n'est pas enregistrée."));

@@ -360,7 +360,7 @@ const COCHES: &str = "retenus";
 const CREES: &str = "Métiers créés par la compagnie";
 
 /// Ce que l'ecran dit en tete.
-const CE_QUI_SE_PROPOSE: &str = "Les métiers cochés se proposent dans la fiche d'un salarié et dans un engagement ; ceux de votre convention et ceux que vous créez le sont d'office. Un métier qui manque se crée en en copiant un.";
+const CE_QUI_SE_PROPOSE: &str = "Les métiers cochés se proposent dans les fiches et les engagements.";
 
 /// Ce que rendent `metiers-catalogue` et `metiers-retenus` : la phrase, et l'ecran des metiers, qui se pose a la place
 /// de celui ou le geste s'est fait (`apres`).

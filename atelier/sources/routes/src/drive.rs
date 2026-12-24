@@ -559,7 +559,7 @@ fn geste_sauvegarder() -> GesteDeRoute<GesteDuDrive, SansCharge, SansCharge> {
 /// qui ne se lit pas, une identite ou un coffre illisibles se disent en encart, et rien ne se refuse. Avec
 /// l'ecran, ce que « Actualiser » en dit.
 fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<(DriveDit, Phrase)> {
-    let mut encarts = vec![Encart::de(EtatDEcran::Information, "", "Ce que votre compte Google porte dans son dossier PuppetPaie : un dossier par compagnie, et ce qu'ont laissé les anciennes versions.")];
+    let mut encarts = Vec::new();
     let fini = |encarts: Vec<Encart>, phrase: Phrase| (DriveDit { ecran: EcranRendu { encarts, ..EcranRendu::vide() } }, phrase);
     if compagnie::demo::branchement(&ctx.racine)?.joue() {
         encarts.push(Encart::de(EtatDEcran::Information, "Rien ne part au Drive", "Sa sauvegarde et ses archives sont jouées."));

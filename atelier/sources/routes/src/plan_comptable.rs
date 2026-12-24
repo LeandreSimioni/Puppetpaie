@@ -164,7 +164,7 @@ fn dire(ctx: &Contexte, fait: Option<&str>) -> R<PlanDit> {
         cases.push(CaseDeLaFiche::de_parties(l.ligne.clone(), l.libelle, valeur, parties, Vec::new(), None).dans_le_bloc(l.ligne.section().titre()));
     }
     let gestes = if changes { vec![GesteDeRoute::avec_cases(Route::PlanComptableLivre, SansCharge {}, REMETTRE, Vec::new(), SansCharge {}, SansCharge {})] } else { Vec::new() };
-    let mut encarts = vec![crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Les comptes que l'export comptable écrit. Ceux du plan comptable général sont posés d'office ; changez ceux que votre comptable tient autrement.")];
+    let mut encarts = vec![crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Changez seulement les comptes que votre comptable tient autrement.")];
     // Ce que le plan de la compagnie ecrivait sous l'ancienne forme (un compte de tiers par ligne) et qui ne se reprend
     // pas en un compte par organisme : a ressaisir, organisme par organisme.
     for dit in ancien_plan_non_repris(ctx)? {

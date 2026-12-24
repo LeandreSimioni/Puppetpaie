@@ -9,7 +9,6 @@ use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, FORME, MANQUE,
 use crate::declaration::{charge, cle, dit, Legende};
 use crate::catalogue::Route;
 use crate::ecran::{EcranRendu, RangDeLEcran};
-use crate::Encart;
 use droit::fiche::CaseDeFiche;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::fiches::{aujourd_hui, creer_dossier, ecrire, refus};
@@ -26,7 +25,7 @@ const QUOI_IDENTITE: Legende = dit("Signature, cachet ou logo", "l'image de l'id
 /// Les types de media d'une image qui se pose : ceux que le logiciel reconnait (`FormatDImage`).
 const IMAGES_ADMISES: &[&str] = &[FormatDImage::Png.mime(), FormatDImage::Jpeg.mime(), FormatDImage::Svg.mime()];
 
-const IDENTITE_REND: &str = "phrase (d'un geste : ce qu'il vient de faire), encarts (ce qui se pose, et comment), rangs : la signature, le tampon et le logo, chacun son titre, ce qu'il dit, sa pastille et son état, l'image qui s'y regarde (montre : la route et la charge qui la rendent, l'adresse de la fenêtre) et ses gestes";
+const IDENTITE_REND: &str = "phrase (d'un geste : ce qu'il vient de faire), rangs : la signature, le tampon et le logo, chacun son titre, ce qu'il dit, sa pastille et son état, l'image qui s'y regarde (montre : la route et la charge qui la rendent, l'adresse de la fenêtre) et ses gestes";
 
 /// Le refus d'une image qui ne se pose pas : ce qu'il faut a la place.
 const POSABLE: Refus = Refus { classe: socle::echec::Classe::Refuse, corriger: "une image lisible (PNG, JPEG, SVG), de 2 Mo au plus, et le poids visé quand on l'allège" };
@@ -446,7 +445,7 @@ fn choix_de_la_pose() -> R<ChoixDeLaPose> {
 }
 
 // Les mots de l'ecran, en constantes : un texte fautif ne compile pas (`Affiche::new`).
-const INTRO: &str = "Ce qui se pose sur les documents de la compagnie : PNG, JPEG ou SVG, 2 Mo au plus.";
+const CE_QUI_SE_POSE: &str = "PNG, JPEG ou SVG, 2 Mo au plus.";
 const IMPORTER: Affiche = Affiche::new("Importer…");
 const MODIFIER: Affiche = Affiche::new("Modifier…");
 const RETIRER: Affiche = Affiche::new("Retirer");
@@ -511,10 +510,10 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
         }
         gestes.push(
             GesteDeRoute::avec_cases(Route::PoserIdentite, designe(), if e.pose { MODIFIER } else { IMPORTER }, cases_de_la_pose(), PROPOSE, choix.clone())
+                .disant(vec![CE_QUI_SE_POSE.to_string()])
                 .montrant(Route::IdentiteAllegement),
         );
         RangDeLEcran { pastille: Some(pastille_de(quoi, e)), etat, montre, gestes, ..RangDeLEcran::dit(titre, vec![dit]) }
     });
-    let intro = Encart::de(socle::ecran::EtatDEcran::Information, "", INTRO);
-    Ok(EcranRendu { encarts: vec![intro], rangs: rangs.collect(), ..EcranRendu::vide() })
+    Ok(EcranRendu { rangs: rangs.collect(), ..EcranRendu::vide() })
 }
