@@ -129,6 +129,8 @@ const NOMS_ACCUEIL: &[&str] = &["choisir", "verifier", "accueil", "fermer", "red
 /// Dans la page d'une compagnie : revenir aux compagnies, redemarrer sur la version prete (`js/mise-a-jour.js`), ouvrir ce qu'une route a
 /// rendu (`poste.rs`), le site de l'editeur (`site`), la veille de la fenetre (`js/veille.js`).
 const NOMS_LOGICIEL: &[&str] = &["accueil", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant", "servies"];
+/// Ceux de la petite fenetre de l'assistant.
+const NOMS_ASSISTANT: &[&str] = &["site", "ouvrir"];
 /// Le geste qui attend un autre fil : les routes que la ligne de commande fait servir. Il n'a pas de sens la ou il n'y a
 /// qu'un fil (`Fenetre::noms`).
 const GESTES_QUI_ATTENDENT: &[&str] = &["servies"];
@@ -520,7 +522,19 @@ fn page_de_la_convention(racine: &Path, reponse: &RouteReponse) -> R<String> {
 
 /// La page du logiciel, telle que la fenetre la recoit (publique pour `tests/interface_fichiers.rs`).
 pub fn page_logiciel(racine: &Path, jeton: &socle::secret::Secret, noms: &[&str]) -> R<String> {
-    let brut = disque::fichiers::texte(ressources().join("index.html")).map_err(|e| socle::echec::du_disque(&ressources().join("index.html"), &e))?;
+    page_de_la_compagnie("index.html", racine, jeton, noms)
+}
+
+/// LA PETITE FENETRE DE L'ASSISTANT (`assistant.html`), hors du logiciel : la meme conversation que dans la page, par les
+/// memes routes ; `bouton` : ce que son rond ouvre.
+fn page_de_l_assistant(racine: &Path, jeton: &socle::secret::Secret, noms: &[&str], bouton: &routes::assistant::BoutonDeLAssistant) -> R<String> {
+    Ok(page_de_la_compagnie("assistant.html", racine, jeton, noms)?.replace("{{BOUTON}}", &json_dans_la_page(bouton)))
+}
+
+/// Une page de la compagnie ouverte, qui appelle ses routes : le fichier `nom` de l'interface.
+fn page_de_la_compagnie(nom: &str, racine: &Path, jeton: &socle::secret::Secret, noms: &[&str]) -> R<String> {
+    let chemin = ressources().join(nom);
+    let brut = disque::fichiers::texte(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
     let copie = installation::est_copie(racine);
     let mut p = brut
         .replace("{{JETON}}", jeton.devoiler())
@@ -1311,6 +1325,7 @@ impl Fenetre {
             "/apercu/bulletin" => self.apercu_bulletin(&r),
             socle::ecran::ADRESSE_D_UN_FICHIER_ECRIT => self.fichier_ecrit(&r),
             routes::convention::CHEMIN => self.convention(&r),
+            routes::assistant::CHEMIN => self.assistant(&r),
             routes::import::PIECE_DE_L_IMPORT => self.piece_de_l_import(&r),
             c if c.starts_with(routes::import::DOSSIER_DU_LECTEUR) => self.lecteur(&r, c.trim_start_matches(routes::import::DOSSIER_DU_LECTEUR)),
             c if c.starts_with("/identite/") => self.identite(&r, c.trim_start_matches("/identite/")),
@@ -1484,6 +1499,19 @@ impl Fenetre {
             Err(e) => RouteReponse::de(Route::Convention, Err(e)),
         };
         match page_de_la_convention(&racine, &reponse) {
+            Ok(p) => Reponse::nouvelle(200, "text/html; charset=utf-8", p),
+            Err(e) => Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase),
+        }
+    }
+
+    /// La petite fenetre de l'assistant de la compagnie ouverte ; aucune compagnie ouverte, ou il n'est pas connecte : rien.
+    fn assistant(&self, r: &Requete) -> Reponse {
+        if !self.autorise(r) {
+            return Reponse::nouvelle(403, "text/plain", Vec::new());
+        }
+        let Phase::Ouverte { racine, .. } = self.phase() else { return Reponse::nouvelle(404, "text/plain", Vec::new()) };
+        let Some(bouton) = routes::assistant::bouton(&racine) else { return Reponse::nouvelle(404, "text/plain", Vec::new()) };
+        match page_de_l_assistant(&racine, &self.jeton, &self.noms(NOMS_ASSISTANT, false), &bouton) {
             Ok(p) => Reponse::nouvelle(200, "text/html; charset=utf-8", p),
             Err(e) => Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase),
         }

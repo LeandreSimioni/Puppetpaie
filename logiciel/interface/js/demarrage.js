@@ -25,6 +25,7 @@ function poserEtat(etat) {
   // Une compagnie fictive : ses boutons qui envoient disent « simulé » (interface.css, `.envoi`).
   document.body.classList.toggle("fictive", !!(etat && etat.simulation));
   peindreEtatGlobal();
+  poserLeRondDeLAssistant(etat.assistant);
   return ETAT;
 }
 /** APRÈS UNE ÉCRITURE, ET D'ELLE SEULE (`appelerMoteur`, la seule porte qui l'appelle) : l'état relu, une fois. Un

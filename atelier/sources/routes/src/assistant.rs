@@ -33,6 +33,9 @@ use droit::fiche::ValeurDeCase;
 use droit::page::PageDeLaConfiguration;
 use socle::ecran::EtatDEcran;
 
+/// L'adresse de sa petite fenetre, quand elle sort du logiciel (`assistant.html`).
+pub const CHEMIN: &str = "/assistant";
+
 const ICI: Place = Place::Configuration(PageDeLaConfiguration::Assistant);
 
 const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
@@ -48,7 +51,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Rendre les réglages de l'assistant : s'il est connecté, son fournisseur, son modèle, et si sa clé est posée.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase, encarts, cases (actif, fournisseur, modele, cle, adresse), enregistrer, gestes (retirer la clé), bouton (ce que montre le rond de l'assistant ; absent : il n'est pas connecté)",
+        rend: "phrase, encarts, cases (actif, fournisseur, modele, cle, adresse), enregistrer, gestes (retirer la clé)",
         refus: &[OPERATION, ILLISIBLE],
         acte: Acte::Lit,
         phrase: 0,
@@ -144,28 +147,26 @@ charge! {
     }
 }
 
-/// CE QUE LE ROND DE L'ASSISTANT MONTRE, tel que l'ouverture (`demarrage`) et les reglages le rendent : son titre, et la
+/// CE QUE LE ROND DE L'ASSISTANT MONTRE, tel que l'etat de la compagnie le rend (`etat`, relu apres chaque ecriture) : son titre, et la
 /// route qui rend sa conversation.
-#[derive(Debug, Serialize)]
-pub(crate) struct BoutonDeLAssistant {
+#[derive(Debug, Clone, Serialize)]
+pub struct BoutonDeLAssistant {
     titre: &'static str,
     route: Route,
 }
 
 /// Le rond de l'assistant de la compagnie `racine` ; aucun : il n'est pas connecte, ou ses reglages ne se lisent pas (sa
 /// page le dit).
-pub(crate) fn bouton(racine: &Path) -> Option<BoutonDeLAssistant> {
+pub fn bouton(racine: &Path) -> Option<BoutonDeLAssistant> {
     reglages(racine).is_ok_and(|r| r.actif).then_some(BoutonDeLAssistant { titre: Place::Assistant.nom(), route: Route::Assistant })
 }
 
-/// CE QUE RENDENT LES ROUTES DES REGLAGES : la phrase, l'ecran, et le rond, montre ou non.
+/// CE QUE RENDENT LES ROUTES DES REGLAGES : la phrase et l'ecran.
 #[derive(Debug, Serialize)]
 struct ReglagesDits {
     phrase: Phrase,
     #[serde(flatten)]
     ecran: EcranRendu<SansCharge, &'static str, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    bouton: Option<BoutonDeLAssistant>,
 }
 
 impl Dite for ReglagesDits {
@@ -334,7 +335,6 @@ fn dire_les_reglages(ctx: &Contexte, fait: Option<&'static str>) -> R<ReglagesDi
             None => socle::phrase!("{}", if r.actif { "L'assistant est connecté." } else { "L'assistant n'est pas connecté." }),
         },
         ecran,
-        bouton: bouton(&ctx.racine),
     })
 }
 
@@ -461,7 +461,8 @@ struct Branche {
 }
 
 fn branche(ctx: &Contexte) -> R<Branche> {
-    let a_regler = |quoi: &str| droit::fiche::CaseARemplir::page(PageDeLaConfiguration::Assistant).refus(socle::echec::Classe::Refuse, quoi);
+    // Sa petite fenetre n'a pas la Configuration : la phrase dit ou aller.
+    let a_regler = |quoi: &str| socle::refus!("{} C'est dans {}.", quoi, ICI.nom());
     let r = reglages(&ctx.racine)?;
     if !r.actif {
         return Err(a_regler("L'assistant n'est pas connecté."));

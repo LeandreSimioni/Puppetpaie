@@ -1958,6 +1958,9 @@ pub(crate) struct EtatDeLaPage {
     coulisses: Option<Coulisses>,
     note_fictive: Option<super::Encart>,
     envoi_sans_mot_de_passe: bool,
+    /// Le rond de l'assistant ; aucun : il n'est pas connecte.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    assistant: Option<crate::assistant::BoutonDeLAssistant>,
     demo: Option<crate::accueil::suppression::MentionDemo>,
     commencer_par_l_import: bool,
 }
@@ -2033,6 +2036,7 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
         // UN ENVOI N'A RIEN A PROUVER : joue (`preuve::verifier_preuve` ne demande rien a une fictive), ou refuse
         // avant toute preuve (une fictive ajoutee) ; la page ne demande alors pas le mot de passe du logiciel.
         envoi_sans_mot_de_passe: joue || branchement.refus().is_some(),
+        assistant: crate::assistant::bouton(&ctx.racine),
         // UNE COMPAGNIE CREEE EN DEMO PUIS GARDEE : sa mention, et les mois saisis en demo, ou la page la montre.
         demo: crate::accueil::suppression::mention(&ctx.racine)?,
         // UNE COMPAGNIE VENUE D'UN LOGICIEL PRECEDENT, DONT RIEN N'EST ENCORE REPRIS : la page s'ouvre sur l'import et

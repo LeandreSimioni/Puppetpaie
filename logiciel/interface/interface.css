@@ -841,6 +841,31 @@ details.relire[open] > summary { margin-bottom: 8px; }
 .fil-reponse > .fil-qui + div { white-space: pre-line; }
 .fil-reponse.attente { background: none; border-left-color: transparent; padding-top: 0; padding-bottom: 0; color: var(--discret); }
 
+/* L'ASSISTANT (Léandre, 23/12/2026) : un Minitel dans un rond, en bas à droite, qu'on déplace où l'on veut ; et sa petite
+   fenêtre, toujours au-dessus, sous la seule demande du mot de passe. Sa tête, la conversation (la pièce « fil » : la
+   demande à droite en bleu, la réponse à gauche en gris), puis la case. Hors du logiciel (`assistant-seul`), elle remplit
+   sa fenêtre. */
+.assistant-rond { position: fixed; right: 20px; bottom: 44px; z-index: 54; width: 64px; height: 64px; padding: 0; border: 1px solid var(--bord); border-radius: 50%;
+  background: var(--carte); box-shadow: var(--ombre); display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: none; }
+.assistant-rond[hidden] { display: none; }
+.assistant-rond svg, .assistant-tete svg { width: 42px; height: 42px; flex: none; color: var(--logo); fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.assistant { display: flex; flex-direction: column; background: var(--carte); }
+.assistant-pose { position: fixed; right: 20px; bottom: 20px; z-index: 54; width: min(380px, calc(100vw - 20px)); height: min(460px, calc(100vh - 20px));
+  border: 1px solid var(--bord); border-radius: var(--rayon); box-shadow: var(--ombre); }
+.assistant-tete { display: flex; align-items: center; gap: var(--pas); padding: 4px 4px 4px var(--pas); border-bottom: 1px solid var(--bord); cursor: move; touch-action: none; user-select: none; }
+.assistant-tete svg { width: 28px; height: 28px; }
+.assistant-tete [data-modele] { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--t-detail); }
+.assistant-tete .croix { width: 40px; height: 40px; }
+.assistant-corps { flex: 1; overflow-y: auto; padding: var(--pas); display: flex; flex-direction: column; }
+.assistant-corps .fil { order: -1; margin: 0; }
+.assistant-corps .bloc-titre { display: none; }
+.assistant-corps .fil-message { border-bottom: 0; padding: 0 0 var(--pas); }
+.assistant-corps .fil-question { width: fit-content; max-width: 88%; margin-left: auto; padding: 7px 10px; background: var(--action-fond); white-space: pre-line; }
+.assistant-corps .fil-reponse { margin: var(--pas) 12% 0 0; padding: 7px 10px; background: var(--gris-leger); border-left: 0; white-space: pre-line; }
+.assistant-corps .fil-qui { display: none; }
+.assistant-seul { margin: 0; height: 100vh; overflow: hidden; }
+.assistant-seul .assistant { height: 100%; }
+
 /* LES CASES, la pièce de la charte : deux pas entre deux rangées de cases, trois entre deux colonnes ; deux groupes de
    cases qui se suivent gardent le même écart que deux rangées. Une case s'élargit à ce qu'elle dit et passe à la ligne
    plutôt que de couper son texte (« mieux vaut laid que tronqué »). */
