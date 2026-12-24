@@ -260,7 +260,7 @@ pub(crate) fn acte(ctx: &Contexte, l: &Ligne) -> String {
             }
         }
         Ligne::ContratContresigne(e) => format!("Contrat contresigné renvoyé — {}", qui_du_contrat(ctx, &e.detail.nom, &e.detail.salarie)),
-        Ligne::RegularisationCasc(_) => "Régularisation Congés Spectacles".into(),
+        Ligne::RegularisationCasc(_) => "Régularisation de la CASC-SVP".into(),
         Ligne::DossierSalarie(e) if e.detail.des_papiers_en_copie() => "Contrat renvoyé en copie".into(),
         Ligne::DossierSalarie(_) => "Dossier d'un salarié".into(),
         Ligne::FicheDemande(_) => "Fiche demandée à un salarié".into(),
