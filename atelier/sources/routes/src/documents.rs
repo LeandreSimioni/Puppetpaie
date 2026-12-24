@@ -1207,6 +1207,8 @@ pub(crate) fn envoyer_documents_de(ctx: &Contexte, compagnie: &VariablesDeLaComp
 /// France Travail (celles qui sont ecrites).
 const PIECES_A_IMPRIMER: [documents::PieceDuMois; 3] = [documents::PieceDuMois::Bulletin, documents::PieceDuMois::CertificatCs, documents::PieceDuMois::Aer];
 
+const PERSONNE_DE_COCHE: &str = "Personne n'est coché : cochez au moins un salarié. Rien n'est parti.";
+
 /// La route `documents-imprimer` : les documents du mois des salaries choisis (`salaries`, tous sinon), fabriques comme
 /// pour l'envoi par courriel (`depart::fabriquer_documents`), reunis en un seul PDF a imprimer, salarie par salarie, et
 /// remis en main propre. L'IMPRESSION EST UN DEPART : ce qui est remis au salarie est parti. Les numeros des bulletins et
@@ -1214,6 +1216,9 @@ const PIECES_A_IMPRIMER: [documents::PieceDuMois; 3] = [documents::PieceDuMois::
 /// engagement, et la paie est figee comme par le courriel. Rien ne quitte le poste : aucun mot de passe.
 pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeDocumentsImprimer, qui: &str) -> R<DocumentsImprimes> {
     let mois = c.mois;
+    if c.salaries.as_ref().is_some_and(|l| l.is_empty()) {
+        return Err(refus(PERSONNE_DE_COCHE));
+    }
     let departs = envois::journal::lu(&ctx.racine)?.departs;
     let (paies, de_cote) = charger_le_mois(ctx, compagnie, mois, &departs, None)?;
     if paies.is_empty() {
@@ -1586,6 +1591,9 @@ fn declaration_de_la_correction(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
 /// documents et les messages. Une boite absente se voit avant la preuve ; une preuve refusee n.ecrit rien. Rien n.est parti.
 pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, seulement: Option<&[IdSalarie]>, preuve: Option<&Preuve>, ouvrir: Ouvrir) -> R<EnvoiPrepare> {
     let debut = std::time::Instant::now();
+    if seulement.is_some_and(<[IdSalarie]>::is_empty) {
+        return Err(refus(PERSONNE_DE_COCHE));
+    }
     let departs = envois::journal::lu(&ctx.racine)?.departs;
     // Les salaries coches seuls se lisent : un envoi parti de la boite d'une carte ne calcule que lui.
     let (paies, de_cote) = charger_le_mois(ctx, compagnie, mois, &departs, seulement)?;

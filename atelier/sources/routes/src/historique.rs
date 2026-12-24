@@ -368,6 +368,7 @@ struct LignesDeLaPartie {
 fn les_corrections(ctx: &Contexte) -> R<LignesDeLaPartie> {
     let (dites, attendent) = regularisations(ctx)?;
     let combien: usize = dites.corrections.iter().map(|c| c.corrections.len()).sum();
+    let a_porter = dites.corrections.iter().flat_map(|c| &c.corrections).filter(|x| !x.portee).count();
     let mut pastille = (!attendent.is_empty()).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Refuse, "à relire"));
     let mut rangs: Vec<RangDeLHistorique> = Vec::new();
     for e in attendent {
@@ -383,7 +384,11 @@ fn les_corrections(ctx: &Contexte) -> R<LignesDeLaPartie> {
             rangs.push(RangDeLEcran { pastille: Some(x.pastille), ..RangDeLEcran::dit(titre, vec![dit]).dans(&c.titre) });
         }
     }
-    Ok(LignesDeLaPartie { rangs, dit: combien.to_string(), pastille })
+    let dit = match combien - a_porter {
+        0 => combien.to_string(),
+        portees => format!("{}, dont {} {}", combien, portees, if portees == 1 { "portée" } else { "portées" }),
+    };
+    Ok(LignesDeLaPartie { rangs, dit, pastille })
 }
 
 /// Ce que des salaries doivent d'une paie versee en trop, et ce qu'ils en ont rembourse.

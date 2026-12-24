@@ -202,6 +202,8 @@ function poserLesCalendriers(racine, o = {}) {
     if (x.dataset.calendrierPose) return;
     x.dataset.calendrierPose = "1";
     if (x.dataset.calendrier === "jour") {
+      // La date tapée, puis la case quittée au clavier : le calendrier ne reste pas ouvert par-dessus la suite.
+      x.addEventListener("keydown", (ev) => { if (ev.key === "Tab" || ev.key === "Enter") fermerLesCalendriers(); });
       x.addEventListener("click", () => {
         if (x.disabled) return;
         // Le jour que la case montre (JJ/MM/AAAA), pour ouvrir le calendrier sur lui : le seul confort de la main.

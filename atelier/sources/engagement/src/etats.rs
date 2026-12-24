@@ -4585,7 +4585,7 @@ pub fn supprimer(ctx: &Contexte, o: &Objet, departs: &Departs) -> R<()> {
     let partis = ce_qui_est_parti(o, departs);
     if !partis.is_empty() {
         return Err(socle::refus!(
-            "{} : déjà parti : {}. Il ne se supprime plus ; non actif, il ne compte plus en paie ni en déclaration.",
+            "{} : déjà parti : {}. Il ne se supprime plus ; non actif, il ne compte plus en paie ni en déclaration, et il ne se rouvre pas : pour le reprendre, il faut refaire l'engagement, sa DPAE et son contrat.",
             qui_de(ctx, o),
             partis.join(", "),
         ));
