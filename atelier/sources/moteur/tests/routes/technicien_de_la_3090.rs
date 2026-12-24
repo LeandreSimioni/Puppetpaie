@@ -26,7 +26,7 @@ use serde_json::{json, Value};
 use crate::outils::rejeu::{rejouer_dossier, scenario};
 use socle::grandeurs::{Montant, Taux};
 
-use crate::outils::{dossier_de_test, grandeur, nombre, paie_ecrite, reussi, route, saisir, valider};
+use crate::outils::{carte_ouverte, dossier_de_test, grandeur, ligne_de_paie, nombre, paie_calculee, paie_ecrite, reussi, route, saisir, valider};
 
 /// Le jour de chaque geste : celui ou les Treteaux commencent.
 const JOUR: &str = "2026-11-02";
@@ -158,7 +158,15 @@ fn l_avantage_en_nature_maintenu_pendant_un_mois_sans_solde_garde_le_plafond_ent
     reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FORTUNY", "changements": sante}), "2020-01-01"));
     let logement = json!({"rubrique": "avantage_nature", "montant": 300, "genre": "03"});
     let cdi = json!({"salarie": "FORTUNY", "nature": "cdi", "debut": "2020-01-01", "lieu": "Dijon", "salaire_mensuel": 2400, "quotite_contrat": nombre("151.67"), "lignes": [logement]});
-    reussi(&valider(&c, "2026-10", None, &cdi, JOUR));
+    // Un repas sans taux prend, sur une carte au mois comme sur un cachet, le tarif de la convention (17,85 €) : le calcul
+    // paie ce que la carte montre. La carte est validée ensuite sans lui.
+    let mut au_repas = cdi.clone();
+    au_repas["lignes"] = json!([{"rubrique": "repas", "quantite": {"unites": 1}, "taux": null, "cases": ["restaurant"], "lieu": "Lyon", "dates": ["2026-10-12"], "planning": []}]);
+    let id = reussi(&saisir(&c, "2026-10", None, &au_repas, JOUR))["engagement"].clone();
+    let montree = carte_ouverte(&c, "2026-10", "FORTUNY", JOUR)["carte"]["lignes"][0].clone();
+    let payee = ligne_de_paie(&paie_calculee(&c, "2026-10", "FORTUNY", JOUR), "repas").expect("le repas");
+    assert_eq!((montant(&montree["montant"]), montant(&montree["taux_pris"]), montant(&payee["montant"])), (grandeur("17.85"), grandeur("17.85"), grandeur("17.85")), "{}", montree);
+    reussi(&valider(&c, "2026-10", Some(&id), &cdi, JOUR));
 
     reussi(&route(&c, "suspension-enregistrer", json!({"salarie": "FORTUNY", "debut": "2026-11-01", "fin": "2026-11-30", "motif": "501"}), JOUR));
     reussi(&route(&c, "mois", json!({"mois": "2026-11"}), JOUR));

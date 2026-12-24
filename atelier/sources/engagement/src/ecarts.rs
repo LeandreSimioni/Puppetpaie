@@ -593,10 +593,11 @@ pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &Variabl
                 au_mois: nature.proprietes().ok().map(|n| n.mensuelle()),
                 remunerations: p.lignes.iter().filter(|l| l.soumis).count(),
             };
-            let lignes = taux_de_la_periode(lu, aujourdhui, mois).and_then(|t| lignes_imprimees::lire(p.cotisations.as_deref().unwrap_or_default(), situation, t.as_ref()));
+            let cotisations = p.cotisations.as_deref()?;
+            let lignes = taux_de_la_periode(lu, aujourdhui, mois).and_then(|t| lignes_imprimees::lire(cotisations, situation, t.as_ref()));
             let (lignes, ecarts) = match lignes {
                 Ok(l) => (l, ecarts),
-                Err(e) => (Default::default(), Err(e)),
+                Err(e) => (LignesLues::default(), Err(e)),
             };
             let mut non_rattachees = lignes.non_rattachees;
             for l in p.lignes.iter().filter(|l| l.soumis && l.rubrique.is_none()) {
