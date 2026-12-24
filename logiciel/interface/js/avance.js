@@ -3073,9 +3073,10 @@ function poserLEcranRendu(cible, r, relire) {
             ? `<a class="lien" href="${echapper(d.adresse)}" target="_blank" rel="noopener">${echapper(d.ouvrir)}</a>`
             : fenetreDuPoste() ? `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>`
             : d.telecharger_a ? `<button class="lien" data-telecharger-dossier="${j}">${echapper(d.telecharger)}</button>` : ""}</span>`).join("")}</span>`}
+          ${!(g.papiers || []).length ? "" : `<div class="rang-papiers">${g.papiers.map((a, k) => `<button class="lien" data-papier="${k}">${echapper(a.libelle)}</button>`).join("")}</div>`}
           <div class="rang-dit">${g.dit.map((l) => `<div class="discret">${enPhrase(l)}</div>`).join("")}${htmlDeLaCaseARemplir(g.remplir)}
           ${ouvreAussi(g)}${htmlDeLaDemande(g.redire)}</div>
-          <div class="rang-ou">${pastilleDeLEtat(g.pastille)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
+          <div class="rang-ou">${pastilleDeLEtat(g.pastille, g.pastille_ouvre)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
           ${casesDesGestes(g.gestes)}
         </div>
         <div class="rang-actions">${(g.actions || []).map((a, k) => `<button class="${classeDuGeste(a)}" data-etape="${k}"${a.titre ? ` title="${echapper(a.titre)}"` : ""}>${echapper(a.libelle)}</button>`).join("")}${boutonsRanges(g.gestes, dansLAvance)}</div>
@@ -3228,10 +3229,11 @@ function poserLEcranRendu(cible, r, relire) {
     }
     // Une étape que le rang propose sur son mois (`actions` : « Reprendre ce mois ») se fait dans Engagements, sur ce
     // mois, comme celle d'un rappel ; dans une boîte qu'on a ouverte depuis ce mois, la page de la boîte la fait (`agir`).
-    b.querySelectorAll("[data-etape]").forEach((o) => {
-      const a = x.actions[+o.dataset.etape];
-      o.onclick = () => (cible.agir ? cible.agir(a) : agirSurRappel({ action: a }));
-    });
+    // Un papier s'ouvre d'un clic sur son nom (`papiers`), ou sur la pastille qui le nomme (`pastille_ouvre`).
+    const faire = (a) => () => (cible.agir ? cible.agir(a) : agirSurRappel({ action: a }));
+    b.querySelectorAll("[data-etape]").forEach((o) => { o.onclick = faire(x.actions[+o.dataset.etape]); });
+    b.querySelectorAll("[data-papier]").forEach((o) => { o.onclick = faire(x.papiers[+o.dataset.papier]); });
+    b.querySelectorAll("[data-pastille-ouvre]").forEach((o) => { o.onclick = faire(x.pastille_ouvre); });
     // Un dossier du rang sur ce poste s'ouvre dans l'explorateur, par le geste de la fenêtre `ouvrir`, qui le crée s'il
     // n'existe pas encore (la boîte de l'import) ; celui du Drive est un lien.
     // Un fichier de la compagnie s'ouvre tel qu'il est.

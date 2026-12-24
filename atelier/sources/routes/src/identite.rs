@@ -511,7 +511,7 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
             GesteDeRoute::avec_cases(Route::PoserIdentite, designe(), if e.pose { MODIFIER } else { IMPORTER }, cases_de_la_pose(), PROPOSE, choix.clone())
                 .montrant(Route::IdentiteAllegement),
         );
-        RangDeLEcran { bloc: None, titre, dit: vec![dit], pastille: Some(pastille_de(quoi, e)), etat, montre, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None }
+        RangDeLEcran { pastille_ouvre: None, papiers: Vec::new(), bloc: None, titre, dit: vec![dit], pastille: Some(pastille_de(quoi, e)), etat, montre, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None }
     });
     let intro = Encart::de(socle::ecran::EtatDEcran::Information, "", INTRO);
     Ok(EcranRendu { encarts: vec![intro], rangs: rangs.collect(), ..EcranRendu::vide() })

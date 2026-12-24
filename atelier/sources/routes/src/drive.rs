@@ -589,7 +589,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
     let DriveLu { compte, vus, quand } = le_drive(&ctx.racine, compte, relire)?;
     let lu = format!("Lu {}.", crate::veille::heure_du_passage(quand));
     // LE DRIVE LU, en tete : le compte, l'heure de la lecture, et le geste qui le relit.
-    let rang_du_drive = |pastille: Pastille| RangDeLEcran { remplir: None,
+    let rang_du_drive = |pastille: Pastille| RangDeLEcran { pastille_ouvre: None, papiers: Vec::new(), remplir: None,
         bloc: None,
         titre: format!("Le Drive de {}", compte),
         dit: vec![lu.clone()],
@@ -695,7 +695,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
         if le_sien {
             dossiers.push(DossierDuRang { dit: format!("Sur ce poste : {}.", ctx.racine.display()), ou: OuEstLeDossier::Poste { chemin: ctx.racine.clone() }, ouvrir: "Ouvrir le dossier" });
         }
-        rangs.push(RangDeLEcran { bloc: None, titre: vu.nom.clone(), dit, pastille: Some(pastille), etat: None, montre: None, dossiers, gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
+        rangs.push(RangDeLEcran { pastille_ouvre: None, papiers: Vec::new(), bloc: None, titre: vu.nom.clone(), dit, pastille: Some(pastille), etat: None, montre: None, dossiers, gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
     }
     let phrase = socle::phrase!("Le Drive de {} : {} dossier(s). {}", compte, vus.len(), lu);
     Ok(DriveDit { phrase, ecran: EcranRendu { encarts, rangs, ..EcranRendu::vide() } })

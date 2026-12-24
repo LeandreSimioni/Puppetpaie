@@ -1028,6 +1028,7 @@ details.rang-deplie[open] > summary.rang::before { transform: rotate(90deg); }
 details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas)); }
 .rang-infos { flex: 1 1 12rem; min-width: 0; font-size: var(--t-detail); color: var(--discret); }
 .rang-infos > .rang-nom { display: block; font-size: var(--t-texte); color: var(--texte); }
+.rang-papiers { display: flex; flex-wrap: wrap; gap: 0 14px; }
 .rang-etat { font-size: var(--t-detail); }
 .rang .pastille { margin-top: 0; }
 .rang-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-width: 0; }

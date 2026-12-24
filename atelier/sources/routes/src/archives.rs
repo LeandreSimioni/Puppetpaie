@@ -400,12 +400,10 @@ enum LectureDesExports {
     Rien(SansCharge),
 }
 
-/// Le rang des papiers d'un salarie, et ce qu'il dit.
+/// Le rang des papiers d'un salarie.
 const PAPIERS: &str = "Les papiers d'un salarié";
-const PAPIERS_DIT: &str = "Tout ce qu'on lui a remis : bulletins, contrats, certificats, attestations.";
-/// Le rang des heures d'un intermittent, et ce qu'il dit.
+/// Le rang des heures d'un intermittent.
 const HEURES: &str = "Les heures d'un intermittent";
-const HEURES_DIT: &str = "Ses cachets et ses heures, pour France Travail (annexes 8 et 10).";
 
 /// L'etat `etat` sert-il la compagnie, au regard de sa convention : un etat qu'une convention demande
 /// (`Tables::si_convention` : la CASC-SVP de la 3090, un etat de convention) ne sert qu'a qui la dit.
@@ -428,11 +426,11 @@ fn ecran_des_exports(ctx: &Contexte, salarie: Option<droit::contexte::IdSalarie>
     let mut rangs = Vec::new();
     for b in BesoinDExport::TOUTES.iter().copied().filter(|b| besoin_offert(ctx, *b)) {
         if b == BesoinDExport::Garder {
-            rangs.push(RangDeLEcran::qui_deplie(PAPIERS.to_string(), vec![PAPIERS_DIT.to_string()], Route::DossierFormes, LectureDesExports::Dossier(ChargeDossierFormes { salarie: salarie.clone() })));
-            rangs.push(RangDeLEcran::qui_deplie(HEURES.to_string(), vec![HEURES_DIT.to_string()], Route::Droits, LectureDesExports::Rien(SansCharge {})));
+            rangs.push(RangDeLEcran::qui_deplie(PAPIERS.to_string(), Vec::new(), Route::DossierFormes, LectureDesExports::Dossier(ChargeDossierFormes { salarie: salarie.clone() })));
+            rangs.push(RangDeLEcran::qui_deplie(HEURES.to_string(), Vec::new(), Route::Droits, LectureDesExports::Rien(SansCharge {})));
         }
         let titre = socle::liste::ListeFermee::libelle(&b)?.to_string();
-        rangs.push(RangDeLEcran::qui_deplie(titre, vec![b.exemple().to_string()], Route::ExportsPeriodes, LectureDesExports::Etats(ChargeDesEtats::du_besoin(b))));
+        rangs.push(RangDeLEcran::qui_deplie(titre, b.exemple().map(str::to_string).into_iter().collect(), Route::ExportsPeriodes, LectureDesExports::Etats(ChargeDesEtats::du_besoin(b))));
     }
     Ok(EcranDesExports { phrase: Phrase::fixe("Exports : ce qu'on envoie, ce qu'on paie, ce qu'on garde."), ecran: EcranRendu { rangs, ..EcranRendu::vide() } })
 }

@@ -232,16 +232,18 @@ struct BulletinVu {
 struct MessageVu {
     cle: IdSalarie,
     nom: String,
-    /// Le courriel de la fiche ; vide, ses documents s'impriment.
-    destinataire: Option<droit::fiche::Courriel>,
     sortes: Vec<crate::historique_mois::PartieDuMois>,
     renvoi: bool,
     /// Coche d'avance : ses documents ne sont pas partis, ou plus a jour.
     coche: bool,
     /// Ce qui en est : a envoyer, envoyes le, ou corriges a renvoyer.
     pastille: Pastille,
-    /// Ce qui est parti pour lui ce mois-ci (`documents-partis`) ; aucun : rien.
-    parti: Option<crate::etapes::Action>,
+    /// Ce qu'ouvre sa pastille : ce qui est parti pour lui ce mois-ci (`documents-partis`), ou l'AER qu'elle dit arrivee.
+    pastille_ouvre: Option<crate::etapes::Action>,
+    /// Des documents sont deja partis pour lui ce mois-ci.
+    parti: bool,
+    /// Ses papiers, chacun ouvert d'un clic sur son nom : ceux qui sont partis ; a envoyer, son bulletin en apercu.
+    papiers: Vec<crate::etapes::Action>,
     changements: Vec<String>,
     /// Ses documents sont partis et ce qui a change ne se lit pas (`Choix::empeches`) : la phrase de son refus. Rien
     /// ne repart pour lui ; sa case n'est pas cochee.
@@ -270,7 +272,9 @@ struct ChoixDesDocuments {
 }
 
 const IMPRIMER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Imprimer");
-const ENVOYER_PAR_COURRIEL: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Envoyer / réenvoyer par courriel");
+/// Le bouton du courriel : « Envoyer » tant qu'il reste a envoyer, « Réenvoyer » quand tout est parti et a jour.
+const ENVOYER_PAR_COURRIEL: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Envoyer par courriel");
+const REENVOYER_PAR_COURRIEL: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Réenvoyer par courriel");
 
 /// Ce que rend `envoi-apercu` : un ecran qui s'ouvre en boite, un rang par salarie du mois, qui se coche ; les departs
 /// ouverts (imprimer, envoyer par courriel) partent sur les rangs coches.
@@ -289,14 +293,15 @@ impl MessageVu {
     /// de parti : elles ne s'ecrivent qu'en partant, `envoyer_documents`, et le rang le dit), et ce qui a change pour des
     /// documents corriges ; sa pastille ; ce qui est parti pour lui, qui ouvre chaque piece partie ; sa case, cochee
     /// d'avance quand ses documents ne sont pas partis ou plus a jour, qui donne sa cle aux departs.
-    fn en_rang(self, boite_liee: bool) -> R<RangDesDocuments> {
-        let mut dit: Vec<String> = self.destinataire.iter().filter(|_| boite_liee).map(|d| d.to_string()).collect();
-        let sortes = self.sortes.iter().map(|s| s.titre()).collect::<Vec<_>>().join(", ");
-        // Partis et a jour, ils s'ouvrent par ce qui est parti ; a envoyer ou corriges, ils ne sont pas encore ecrits.
-        dit.push(match self.parti.is_some() && !self.renvoi {
-            true => sortes,
-            false => format!("{} : pas encore produits, ils s'écrivent quand ils partent", sortes),
-        });
+    fn en_rang(self) -> R<RangDesDocuments> {
+        let mut dit: Vec<String> = Vec::new();
+        // Partis et a jour, ils s'ouvrent par leur nom ; a envoyer ou corriges, seul le bulletin se montre d'avance.
+        if !self.parti || self.renvoi {
+            let autres = self.sortes.iter().filter(|s| **s != crate::historique_mois::PartieDuMois::Bulletins).map(|s| s.d_un_salarie()).collect::<Vec<_>>();
+            if !autres.is_empty() {
+                dit.push(format!("{} : pas encore produits, ils s'écrivent quand ils partent", autres.join(", ")));
+            }
+        }
         if self.renvoi {
             dit.push("Ce qui a changé :".to_string());
             dit.extend(self.changements);
@@ -314,7 +319,7 @@ impl MessageVu {
             }
         }
         let coche = self.attente.is_none().then(|| crate::ecran::CocheDuRang { cle: self.cle.to_string(), cochee: self.coche, part: ValeursDesDocuments { salaries: vec![self.cle] }, question: None });
-        Ok(RangDesDocuments { pastille: Some(self.pastille), actions: self.parti.into_iter().collect(), coche, remplir, ..RangDesDocuments::dit(self.nom, dit) })
+        Ok(RangDesDocuments { pastille: Some(self.pastille), pastille_ouvre: self.pastille_ouvre, papiers: self.papiers, coche, remplir, ..RangDesDocuments::dit(self.nom, dit) })
     }
 }
 
@@ -1070,6 +1075,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
     }
     // Ce qui est deja parti : la meme lecture que la case Documents de l'engagement (`etapes::documents_partis`).
     let partis = crate::etapes::documents_partis(ctx, mois, &m.etats_du_mois(le_mois)?)?;
+    let du_mois = envois::journal::lire(&ctx.racine, Some(documents::Acte::Documents), Some(mois), None)?;
     let messages: Vec<MessageVu> = messages
         .into_iter()
         .map(|x| {
@@ -1093,19 +1099,36 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
             // Ce qui est deja parti pour lui ce mois-ci, envoi par envoi.
             let charge = crate::etapes::ChargeDuSalarieDuMois { mois, salarie: x.cle.clone() };
             let parti = (renvoi.is_some() || parti.is_some()).then(|| crate::etapes::action(Route::DocumentsPartis, charge, None, "Ce qui est parti…".into()));
+            // L'AER revenue, seule a envoyer : la pastille qui la nomme l'ouvre, elle est deja la.
+            let l_aer = pieces.first().filter(|_| choix.aer_seule.contains(&x.cle));
+            let pastille_ouvre = match l_aer {
+                Some(f) => Some(crate::etapes::action(Route::PiecePartie, ChargePiecePartie { mois, fichier: f.clone() }, None, "Ouvrir".into())),
+                None => parti.clone(),
+            };
+            let sortes: Vec<_> = pieces.iter().map(|p| crate::historique_mois::partie_de(p.texte())).collect();
+            // Un bulletin a fabriquer qui attend une case ne se montre pas encore.
+            let papiers = if parti.is_some() && renvoi.is_none() {
+                crate::historique_mois::papiers_du_salarie(&du_mois, mois, &x.cle)
+            } else if sortes.contains(&crate::historique_mois::PartieDuMois::Bulletins) && !matches!(attente, Some(AttenteDesDocuments::Retenus(_))) {
+                let charge = crate::etapes::ChargeDuSalarieDuMois { mois, salarie: x.cle.clone() };
+                vec![crate::etapes::action(Route::ApercuDuBulletin, charge, None, crate::historique_mois::PartieDuMois::Bulletins.d_un_salarie().to_string())]
+            } else {
+                Vec::new()
+            };
             Ok(MessageVu {
                 // Ce que l'ecran en dit : la sorte de chaque piece, pas son nom de fichier.
-                sortes: pieces.iter().map(|p| crate::historique_mois::partie_de(p.texte())).collect(),
+                sortes,
+                papiers,
                 renvoi: renvoi.is_some(),
                 coche: !choix.a_jour.contains(&x.cle) && empeche.is_none() && attente.is_none(),
                 pastille,
-                parti,
+                pastille_ouvre,
+                parti: parti.is_some(),
                 changements: renvoi.into_iter().flat_map(changements_dits).collect(),
                 empeche,
                 attente,
                 cle: x.cle,
                 nom: x.nom,
-                destinataire: x.destinataire,
             })
         })
         .collect::<R<_>>()?;
@@ -1124,27 +1147,21 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
         (true, false) => vec![depart(Route::DocumentsImprimer, IMPRIMER).principal()],
         (true, true) => vec![
             depart(Route::DocumentsImprimer, IMPRIMER),
-            depart(Route::EnvoyerDocuments, ENVOYER_PAR_COURRIEL).principal().exigeant(demande).montrant_les_courriels(crate::imprevus::CircuitDesCourriels::Documents),
+            depart(Route::EnvoyerDocuments, if coches.salaries.is_empty() { REENVOYER_PAR_COURRIEL } else { ENVOYER_PAR_COURRIEL }).principal().exigeant(demande).montrant_les_courriels(crate::imprevus::CircuitDesCourriels::Documents),
         ],
     };
-    // CE QUE LA BOITE DIT EN TETE : d'ou partent les courriels ; ce qui empeche les documents de partir ; ce qui est mis
-    // de cote, l'adresse qui part, qui n'a pas de courriel ; une compagnie fictive, ou rien ne part ; comment la liste se lit.
+    // CE QUE LA BOITE DIT EN TETE : ce qui empeche les documents de partir ; ce qui est mis
+    // de cote, l'adresse qui part, qui n'a pas de courriel ; une compagnie fictive, ou rien ne part.
     use socle::ecran::EtatDEcran;
     let information = |x: String| crate::Encart::de(EtatDEcran::Information, "", x);
     let mut encarts: Vec<crate::Encart> = Vec::new();
-    if prets.boite_liee && !messages.is_empty() {
-        encarts.push(information(format!("Courriels depuis {}", expediteur)));
-    }
     encarts.extend(prets.empechements.into_iter().map(|x| crate::Encart::de(EtatDEcran::AFaire, "", x)));
     encarts.extend(avertissements.into_iter().chain(prets.informations).map(information));
     if prets.boite_liee && !gestes.is_empty() && compagnie::demo::branchement(&ctx.racine)?.joue() {
         encarts.push(crate::Encart::de(EtatDEcran::Information, "", "Rien ne part : les courriels se montrent aussitôt."));
     }
-    if !gestes.is_empty() {
-        encarts.push(information("Cochés d'avance : ce qui reste à envoyer. Les boutons du bas agissent sur ce qui est coché.".to_string()));
-    }
     let phrase = socle::phrase!("Documents à envoyer par courriel, de {} : {}.", expediteur, socle::ecran::compte(messages.len(), "message", "messages"));
-    let rangs = messages.into_iter().map(|x| x.en_rang(prets.boite_liee)).collect::<R<_>>()?;
+    let rangs = messages.into_iter().map(|x| x.en_rang()).collect::<R<_>>()?;
     let titre = match seul {
         Some(cle) => format!("Les documents de {} — {}", ctx.nomme(cle), mois.libelle(Graphie::Accentuee)),
         None => format!("Les documents — {}", mois.libelle(Graphie::Accentuee)),

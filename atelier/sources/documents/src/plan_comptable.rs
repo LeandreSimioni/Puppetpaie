@@ -166,14 +166,12 @@ liste_des_exports! {
 }
 
 impl BesoinDExport {
-    /// Ce que l'ecran dit sous son nom : un exemple de ce qu'on y trouve.
-    pub fn exemple(self) -> &'static str {
+    /// Ce que l'ecran dit sous son nom, quand ce nom ne dit pas ce qu'on y trouve ; aucun : le nom suffit.
+    pub fn exemple(self) -> Option<&'static str> {
         match self {
-            BesoinDExport::Comptable => "Les écritures de paie, au format de son logiciel ; le grand livre, la balance.",
-            BesoinDExport::Salaires => "Le net de chaque salarié à virer, et le fichier pour la banque.",
-            BesoinDExport::Caisses => "Ce qu'on doit, organisme par organisme : l'Urssaf, Audiens, les impôts…",
-            BesoinDExport::Contributions => "Ce qui se paie une fois l'an, hors DSN.",
-            BesoinDExport::Garder => "Le livre de paie, le registre du personnel, le journal des déclarations…",
+            BesoinDExport::Comptable | BesoinDExport::Salaires | BesoinDExport::Caisses => None,
+            BesoinDExport::Contributions => Some("Ce qui se paie une fois l'an, hors DSN."),
+            BesoinDExport::Garder => Some("Le livre de paie, le registre du personnel, le journal des déclarations…"),
         }
     }
 }
