@@ -285,8 +285,8 @@ pub(crate) struct HistoriqueDeLaCompagnie {
 /// CE QUE LE BANDEAU DE LA PAGE MONTRE de la configuration : le nom de la compagnie ouverte (`compagnie`, aucun tant que
 /// sa fiche ne le dit pas : qui en gère plusieurs sait dans laquelle il valide), et rien d'autre. Le bandeau est sur
 /// tous les écrans : ce qui manque ou ce qui est faux se dit sur la chose à qui il manque. Une erreur, sur sa case et
-/// dans la pastille de sa fiche (`pastille_de_la_fiche`) ; une valeur qui ne se lit plus, sur sa case
-/// (`redire::anomalies_de`), dans la pastille de sa fiche, et sous chaque refus qu'elle cause, avec le geste qui la
+/// sur la ligne de sa fiche (`attente_de_la_fiche`) ; une valeur qui ne se lit plus, sur sa case
+/// (`redire::anomalies_de`), sur la ligne de sa fiche, et sous chaque refus qu'elle cause, avec le geste qui la
 /// redemande (`redire::demande_du_refus`) ; ce qui manque pour payer, sur sa case, et « Pour démarrer » le nomme.
 ///
 /// Bandeau de la page : ce que la page montre de la configuration en s'ouvrant : ses erreurs, ce qui manque pour payer,
@@ -384,8 +384,8 @@ pub(crate) fn temps_des_etablissements(ctx: &Contexte, jour: &socle::date::Jour)
 
 /// CE QUE LA LIGNE D'UNE FICHE DIT, dans la liste de sa sorte (`liste_des_fiches`) et en tete de la fiche : la fiche
 /// COMBLEE (`montree` : une fiche d'avant ne porte que la forme declaree, et l'ecran doit proposer une forme lisible de
-/// depart ; rien n'est ecrit pour autant), si elle est archivee ou a nommer, et ce qui l'identifie (`quoi_dit`) ; sa
-/// pastille, quand elle se montre (`pastille_de_la_fiche`).
+/// depart ; rien n'est ecrit pour autant), si elle est archivee ou a nommer, et ce qui l'identifie (`quoi_dit`) ; ce
+/// qu'elle attend se lit quand elle se montre (`attente_de_la_fiche`).
 struct LigneDeLaFiche<P> {
     montree: P,
     /// La fiche telle qu'elle se verifie (`SorteDeFiche::retenue`) : sa pastille ne se juge que si sa ligne se montre.
@@ -417,22 +417,49 @@ fn ligne_de_la_fiche<F: SorteDeFiche>(plate: F::Plate) -> R<LigneDeLaFiche<F::Pl
     Ok(LigneDeLaFiche { montree, retenue, archivee, sans_titre, quoi_dit })
 }
 
-/// LA PASTILLE DE LA LIGNE `l`, quand elle se montre : archivee (une information), ses erreurs (a corriger, la compagnie
-/// le peut), ce qui est a verifier, ou complete. La fiche se verifie telle qu'elle est ; sa forme lisible comblee
-/// n'est qu'un depart pour l'ecran ; une valeur qui ne se lit plus y compte par sa seule anomalie
-/// (`fiches::avec_les_illisibles`).
-fn pastille_de_la_fiche<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, l: &LigneDeLaFiche<F::Plate>) -> R<socle::ecran::Pastille> {
+/// CE QU'UNE FICHE ATTEND, sur sa ligne : la pastille, a droite de son nom, dit quoi faire ; les cases a qui il manque
+/// quelque chose se nomment dessous.
+enum AttenteDeLaFiche {
+    Archivee,
+    Erreurs(usize, Vec<String>),
+    ARemplir(Vec<String>),
+    AVerifier(Vec<String>),
+}
+
+impl AttenteDeLaFiche {
+    fn pastille(&self) -> socle::ecran::Pastille {
+        use socle::ecran::{EtatDEcran, Pastille};
+        match self {
+            AttenteDeLaFiche::Archivee => Pastille::de(EtatDEcran::Information, "archivé"),
+            AttenteDeLaFiche::Erreurs(n, _) => Pastille::de(EtatDEcran::Refuse, &socle::ecran::compte(*n, "erreur", "erreurs")),
+            AttenteDeLaFiche::ARemplir(_) => Pastille::de(EtatDEcran::AFaire, "à remplir"),
+            AttenteDeLaFiche::AVerifier(_) => Pastille::de(EtatDEcran::AFaire, "à vérifier"),
+        }
+    }
+
+    /// Les cases en cause, en une ligne ; une fiche archivee n'en nomme aucune.
+    fn cases(&self) -> Option<String> {
+        match self {
+            AttenteDeLaFiche::Archivee => None,
+            AttenteDeLaFiche::Erreurs(_, cases) | AttenteDeLaFiche::ARemplir(cases) | AttenteDeLaFiche::AVerifier(cases) => Some(cases.join(", ")),
+        }
+    }
+}
+
+/// CE QU'ATTEND LA FICHE DE LA LIGNE `l` : ses erreurs, ce qu'un acte exigera, ce qui est a verifier ; rien quand rien ne
+/// lui manque. La fiche se verifie telle qu'elle est ; sa forme lisible comblee n'est qu'un depart pour l'ecran ; une
+/// valeur qui ne se lit plus y compte par sa seule anomalie (`fiches::avec_les_illisibles`).
+fn attente_de_la_fiche<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, l: &LigneDeLaFiche<F::Plate>) -> R<Option<AttenteDeLaFiche>> {
     let nom = F::NOM;
     if l.archivee {
-        return Ok(socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Information, "archivé"));
+        return Ok(Some(AttenteDeLaFiche::Archivee));
     }
     let anomalies = avec_les_illisibles::<F>(ctx, Some(cle), anomalies_enregistrees::<F>(&l.retenue)?);
     let grave = |a: &champs::Anomalie| a.gravite == champs::Gravite::Erreur;
     let erreurs = anomalies.iter().filter(|a| grave(a)).count();
     let a_verifier = anomalies.len() - erreurs;
-    let pluriel = |n: usize| if n > 1 { "s" } else { "" };
     // Ce qui est a corriger ou a verifier se nomme : le libelle de sa case.
-    let nommer = |erreur: bool| -> R<String> {
+    let nommer = |erreur: bool| -> R<Vec<String>> {
         let siennes: Vec<&champs::Anomalie> = anomalies.iter().filter(|a| grave(a) == erreur).collect();
         let mut cases: Vec<String> = Vec::new();
         for a in &siennes {
@@ -446,10 +473,10 @@ fn pastille_de_la_fiche<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, l: &Ligne
                 cases.push(libelle);
             }
         }
-        Ok(cases.join(", "))
+        Ok(cases)
     };
     // CE QU'UN ACTE EXIGERA ET QUI EST VIDE, la liste meme que « Pour demarrer » dit de la fiche
-    // (`demarrage::manquants_de_la_fiche`) : une fiche ne se dit pas complete si le contrat ou la DSN la refuseront.
+    // (`demarrage::manquants_de_la_fiche`) : une fiche n'est pas sans attente si le contrat ou la DSN la refuseront.
     let mut a_remplir: Vec<String> = Vec::new();
     for m in declarations::demarrage::manquants_de_la_fiche(F::a_juger(&l.retenue))? {
         if !matches!(m.sert, cases_des_fiches::Sert::Exigee(_)) {
@@ -462,13 +489,13 @@ fn pastille_de_la_fiche<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, l: &Ligne
         }
     }
     Ok(if erreurs > 0 {
-        socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Refuse, &format!("{} erreur{} : {}", erreurs, pluriel(erreurs), nommer(true)?))
+        Some(AttenteDeLaFiche::Erreurs(erreurs, nommer(true)?))
     } else if !a_remplir.is_empty() {
-        socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("à remplir : {}", a_remplir.join(", ")))
+        Some(AttenteDeLaFiche::ARemplir(a_remplir))
     } else if a_verifier > 0 {
-        socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("à vérifier : {}", nommer(false)?))
+        Some(AttenteDeLaFiche::AVerifier(nommer(false)?))
     } else {
-        socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Fait, "complet")
+        None
     })
 }
 

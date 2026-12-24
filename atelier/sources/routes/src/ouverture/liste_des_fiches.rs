@@ -4,7 +4,7 @@
 use droit::cases_des_fiches;
 use serde::Serialize;
 
-use super::{ligne_de_la_fiche, pastille_de_la_fiche, temps_de, LigneDeLaFiche};
+use super::{attente_de_la_fiche, ligne_de_la_fiche, temps_de, LigneDeLaFiche};
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, FORME, OPERATION};
 use crate::declaration::{charge, dit};
 use crate::ecran::{AOuvrir, ApresLeGeste, CeQueLeRangOuvre, EcranRendu, OuvrirAussi, RangDeLEcran};
@@ -25,7 +25,7 @@ const NE_PLUS_ATTENDRE: Affiche = Affiche::new("Ne plus attendre");
 const RELEVER: Affiche = Affiche::new("Relever les fiches");
 
 /// Ce que rendent les deux listes.
-const REND: &str = "apres (poser_l_ecran), l'écran de la liste : encarts (la liste vide, rien de trouvé, les numéros sans titre), gestes (la case où l'on cherche, la coche des fiches archivées ; pour les salariés, relever les fiches attendues), ouvrir (une fiche neuve, par la route fiche), rangs (une fiche chacun : son nom, ce qui l'identifie et où la recherche l'a trouvée, sa pastille, le geste qui l'archive ou la réactive, ce qu'il ouvre : sa fiche, route fiche, et les anciens numéros d'un spectacle ; les fiches attendues, chacune le geste qui ne l'attend plus ; les archivées sous leur bloc)";
+const REND: &str = "apres (poser_l_ecran), l'écran de la liste : encarts (la liste vide, rien de trouvé, les numéros sans titre), gestes (la case où l'on cherche, la coche des fiches archivées ; pour les salariés, relever les fiches attendues), ouvrir (une fiche neuve, par la route fiche), rangs (une fiche chacun : son nom, ce qui l'identifie où la recherche l'a trouvée et les cases à qui il manque quelque chose ; sa pastille, qui dit ce que la fiche attend, absente quand rien ne lui manque ; le geste qui l'archive ou la réactive, ce qu'il ouvre : sa fiche, route fiche, et les anciens numéros d'un spectacle ; les fiches attendues, chacune le geste qui ne l'attend plus ; les archivées sous leur bloc)";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -339,7 +339,7 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
     archivees.sort_by(numero_desc);
     let charge_liste = |chercher: Option<String>, archives: bool| ChargeDeLaListe::Liste { chercher, archives };
     let ouvrir = |l: &LueDansLaListe<F>, dit: String| AOuvrir { dit, route: Route::Fiche, charge: ChargeDeLaListe::Fiche { nom: F::NOM, cle: Some(l.cle.clone()) } };
-    // UNE LIGNE PAR FICHE : son nom, ce qui l'identifie, ou la recherche l'a trouvee, sa pastille, le geste qui
+    // UNE LIGNE PAR FICHE : son nom, ce qui l'identifie, ou la recherche l'a trouvee, ce qu'elle attend, le geste qui
     // l'archive ou la reactive, et ce qu'elle ouvre.
     let rang = |l: &LueDansLaListe<F>, trouve: Option<&Trouvable>, anciens: &[&LueDansLaListe<F>], bloc: Option<&str>| -> R<RangDeLaListe<F::Cle>> {
         let titre = match (&l.titre, l.ligne.sans_titre) {
@@ -353,6 +353,8 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
                 dit.push(format!("{} : {}{}", ou, t.dit, if t.ancienne { " (valeur d'une autre date)" } else { "" }));
             }
         }
+        let attente = attente_de_la_fiche::<F>(ctx, &l.cle, &l.ligne)?;
+        dit.extend(attente.as_ref().and_then(super::AttenteDeLaFiche::cases));
         let activer = geste(Route::ActiverFiche, ChargeDeLaListe::Activer(F::activer(&l.cle, l.ligne.archivee)), if l.ligne.archivee { super::REACTIVER } else { super::ARCHIVER });
         let aussi = (!anciens.is_empty()).then(|| OuvrirAussi {
             dit: "anciens numéros",
@@ -371,7 +373,7 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
         Ok(RangDeLEcran {
             bloc: bloc.map(str::to_string),
             ouvre: Some(CeQueLeRangOuvre { fiche: ouvrir(l, "Ouvrir la fiche".to_string()), aussi }),
-            pastille: Some(pastille_de_la_fiche::<F>(ctx, &l.cle, &l.ligne)?),
+            pastille: attente.map(|a| a.pastille()),
             gestes: vec![activer],
             ..RangDeLEcran::dit(titre, dit)
         })

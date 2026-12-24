@@ -241,8 +241,7 @@ fn a_des_spectacles(ctx: &Contexte) -> bool {
 }
 
 /// CE QUI MANQUE A LA FICHE D'UN SALARIE OU D'UN SPECTACLE (`cases_des_fiches::manquants`) : la liste que « Pour demarrer » dit
-/// d'elle, et la seule que sa pastille lit (`routes::ouverture`). Elle ne dit « complet » que si aucun acte ne la
-/// refusera ensuite.
+/// d'elle, et la seule que sa ligne lit (`routes::ouverture::attente_de_la_fiche`).
 ///
 /// LE METIER SE CHOISIT A CHAQUE ENGAGEMENT, par l'employeur (Leandre, 22/11/2026 : « le métier, c'est choisi à
 /// l'engagement ») : celui de la fiche d'un salarie n'est que le metier habituel, propose sur une carte neuve
