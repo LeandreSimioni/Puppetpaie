@@ -1099,8 +1099,6 @@ struct PortesDeLaPage {
     /// La boîte de l'ouverture, et « Pour démarrer » dessous ou en tête de Configuration › Employeur.
     rappels: Route,
     pour_demarrer: Route,
-    /// Le rang qu'une autre place ouvre : le dossier d'un salarié dans les Exports (depuis sa fiche).
-    dossier_formes: Route,
     /// Le suivi d'un dépôt réel qui vient de partir, et les courriels d'une compagnie fictive.
     suivre_depot: Route,
     courriels_fictifs: Route,
@@ -1131,7 +1129,6 @@ const PORTES: PortesDeLaPage = PortesDeLaPage {
     conseil_du_jour: Route::ConseilDuJour,
     rappels: Route::Rappels,
     pour_demarrer: Route::PourDemarrer,
-    dossier_formes: Route::DossierFormes,
     suivre_depot: Route::SuivreDepot,
     courriels_fictifs: Route::CourrielsFictifs,
     mot_de_passe_changer: Route::MotDePasseChanger,

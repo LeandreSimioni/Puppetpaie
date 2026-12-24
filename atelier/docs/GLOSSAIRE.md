@@ -785,6 +785,7 @@ lisent au-dessus du type, dans le code.
 | geste qu'une route rend et que la page dessine en bouton | `GesteDeRoute` | `routes/src/imprevus.rs` |
 | rang d'un geste rendu dans son écran | `RangDuGeste` | `routes/src/ecran.rs` |
 | gestes de la carte ouverte d'un engagement, que sa carte rendue porte toujours | `routes::engagement::GestesDeLaCarte` | `routes/src/engagement.rs` |
+| ce qu'est une carte pour ses gestes : en saisie, validée, modifiée | `routes::engagement::EtatDeLaCarte` | `routes/src/engagement.rs` |
 | ce que la boîte d'un imprévu reçoit de la carte, ou du salarié, d'où elle s'ouvre | `routes::imprevus::ChargeDeLaPorte` | `routes/src/imprevus.rs` |
 | ce que la DSN reprise déclare autrement que le logiciel | `ValeurDeclaree` | `import/src/reponse.rs` |
 | valeur d'un contrat repris que la DSN reprise déclare autrement que sa carte | `ValeurDuContrat` | `import/src/reponse.rs` |

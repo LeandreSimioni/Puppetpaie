@@ -3145,7 +3145,7 @@ function poserLEcranRendu(cible, r, relire) {
   // UN RANG QUI SE DÉPLIE SUR UNE LECTURE AVANCÉE (sa fiche le dit, `Ecran::avance()`) se range sous « Avancé », à la fin
   // de l'écran ; dans un écran où l'on est arrivé par « Avancé », il reste à sa place.
   const rangAvance = (x) => !dansLAvance && !!x.deplie && !!CATALOGUE[x.deplie.route].avance;
-  // DES FAITS DATÉS (`categories` et `fait` de chaque rang : l'Historique) : leurs repères devant (`js/historique.js`), une
+  // DES FAITS DATÉS (`categories_au_choix`, et `fait` de chaque rang : l'Historique) : leurs repères devant (`js/historique.js`), une
   // colonne par catégorie montrée ; les cases des catégories, en tête de l'écran où l'on choisit.
   const colonnes = (r.categories_au_choix || []).filter((c) => c.montree).map((c) => c.categorie);
   const aChoisir = (r.categories_au_choix || []).length && !cible.classList.contains("rang-dedans");

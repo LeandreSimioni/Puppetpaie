@@ -98,7 +98,7 @@ async function changerLaFiche(div, x, valeur) {
   relireLEtat();
 }
 
-/** LE GESTE QUI OUVRE « AVANCÉ », son libellé tel que la route le rend (`avance`). */
+/** LE GESTE QUI OUVRE « AVANCÉ », son libellé tel que la route le rend (`avance_dit`). */
 function titreDeLAvance(div) {
   return ceQueDitLaRoute(div).avance_dit;
 }

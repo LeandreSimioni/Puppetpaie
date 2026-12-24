@@ -771,7 +771,7 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
                 Ok(None) => {}
                 Ok(Some(phrase)) => {
                     let charge = GesteDesEtats::Libelles(crate::libelles_courts::ChargeLire::du_format(f));
-                    ecran.rangs.push(RangDeLEcran::qui_deplie(LIBELLES_COURTS.to_string(), vec![phrase.to_string()], Route::LibellesCourts, charge));
+                    ecran.suite.push(RangDeLEcran::qui_deplie(LIBELLES_COURTS.to_string(), vec![phrase.to_string()], Route::LibellesCourts, charge));
                 }
                 Err(m) if m.vient_du_disque() || m.classe == Some(Classe::DefautDuLogiciel) => return Err(m),
                 Err(m) => ecran.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Refuse, LIBELLES_COURTS, m.phrase)),

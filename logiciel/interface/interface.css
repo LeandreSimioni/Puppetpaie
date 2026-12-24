@@ -1341,7 +1341,7 @@ input.jour-du-mois { width: 4rem; }
 .choix .pastille { margin-top: 3px; }
 /* Une pastille qui ouvre le papier qu'elle nomme. */
 button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-/* LA COCHE À CÔTÉ D'UN BOUTON, la pièce de la charte (`a_cote` de la route ; validée par Léandre le 21/12/2026 : « Urgent »
+/* LA COCHE À CÔTÉ D'UN BOUTON, la pièce de la charte (`precise_par` de la route ; validée par Léandre le 21/12/2026 : « Urgent »
    à côté de « Envoyer ») : la coche de la charte, avec son texte, dans la rangée du bouton, à sa droite, centrée sur lui ;
    l'écart est celui de la rangée. Ni couleur, ni taille, ni marge à elle. */
 .actions .a-cote { display: flex; align-items: center; }
