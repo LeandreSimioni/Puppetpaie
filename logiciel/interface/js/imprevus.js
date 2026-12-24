@@ -143,7 +143,7 @@ function menuDeLaLigne(ancre, copier) {
   menu.querySelector('[data-choix="copier"]').onclick = () => { fermerMenuImprevu(); copierLEngagement(copier); };
 }
 
-/** Un petit menu (`html`, ses boutons), ancré sous `ancre`, refermé par un clic dehors ou Échap. */
+/** Un petit menu (`html`, ses boutons), ancré sous `ancre` (au-dessus quand la place manque dessous), refermé par un clic dehors ou Échap. */
 function poserLeMenu(ancre, html) {
   const menu = document.createElement("div");
   menu.className = "menu-imprevu";
@@ -151,7 +151,8 @@ function poserLeMenu(ancre, html) {
   menu.innerHTML = html;
   document.body.appendChild(menu);
   const r = ancre.getBoundingClientRect();
-  menu.style.top = `${window.scrollY + r.bottom + 4}px`;
+  const dessous = r.bottom + 4 + menu.offsetHeight <= window.innerHeight;
+  menu.style.top = `${window.scrollY + (dessous ? r.bottom + 4 : Math.max(4, r.top - 4 - menu.offsetHeight))}px`;
   menu.style.left = `${Math.max(8, window.scrollX + r.right - menu.offsetWidth)}px`;
   MENU_IMPREVU = menu;
   setTimeout(() => {
