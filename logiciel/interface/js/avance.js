@@ -136,8 +136,7 @@ function htmlDuRefus(e) {
  *  désignait ce que l'écran de ce mois montrait et que le mois n'a plus tel quel : un bouton, qui porte la route et la
  *  charge que la réponse donne ; son clic la joue comme tout geste rendu (`js/saisie-mois.js`). */
 function htmlDuRelire(g) {
-  return g ? ` <button type="button" class="lien" data-relire data-route="${echapper(g.route)}" data-charge="${
-    echapper(JSON.stringify(g.charge))}">${echapper(g.dit)}</button>` : "";
+  return g ? ` ${unBouton(g, `data-relire data-route="${echapper(g.route)}" data-charge="${echapper(JSON.stringify(g.charge))}"`)}` : "";
 }
 
 /** LE GESTE QUI OUVRE LA DEMANDE d'une valeur à saisir de nouveau (`redire` : son libellé, sa route, sa charge), que le
@@ -145,8 +144,7 @@ function htmlDuRelire(g) {
  *  la route et la charge que la réponse donne, que `montrerLaDemande` (`js/demarrage.js`) entend, et lui seul ouvre la
  *  demande. */
 function htmlDeLaDemande(g) {
-  return g ? ` <button type="button" class="lien" data-redire data-route="${echapper(g.route)}" data-charge="${
-    echapper(JSON.stringify(g.charge))}">${echapper(g.dit)}</button>` : "";
+  return g ? ` ${unBouton(g, `data-redire data-route="${echapper(g.route)}" data-charge="${echapper(JSON.stringify(g.charge))}"`)}` : "";
 }
 
 /** LA CASE À REMPLIR qu'un manque nomme (`remplir`, du moteur : où elle vit, sa case, la case de sa structure qui
@@ -1802,6 +1800,12 @@ function classeDuGeste(g) {
   return `${forme}${g.demande ? " envoi" : ""}`;
 }
 
+/** UN BOUTON QU'UNE ROUTE REND, la seule façon d'en dessiner un (un geste, une étape, ce qu'un écran ouvre à côté, ce
+ *  qu'un refus propose) : son libellé, sa forme (`classeDuGeste`) et ce qu'il dit au survol (`titre`). `attributs` : ce
+ *  par quoi la page le retrouve pour le brancher ; `classe` : sa place, s'il en a une à elle. */
+const unBouton = (b, attributs = "", classe = "") => `<button type="button" class="${classeDuGeste(b)}${classe ? ` ${classe}` : ""}"${
+  attributs ? ` ${attributs}` : ""}${b.titre ? ` title="${echapper(b.titre)}"` : ""}${b.grise ? " disabled" : ""}>${echapper(b.libelle)}</button>`;
+
 /** Les boutons des gestes, chacun son libellé et sa forme (`classeDuGeste`) ; `garde` : ceux-là seulement (chacun garde
  *  son rang dans `gestes`). */
 // Un geste qui se dessine en sa case (`en_case` : une coche, une liste) n'est pas un bouton : `casesDesGestes` le dessine.
@@ -1814,7 +1818,7 @@ const ICONES = {
   desarchiver: '<svg class="signe" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h18v4H3zM4.5 8.5v11h15v-11M12 17v-5.5M9.5 14 12 11.5 14.5 14"/></svg>',
 };
 /** Un geste grisé (`grise` : pourquoi) ne se clique pas, et dit pourquoi à côté de lui. */
-const boutonDuGeste = (g, k) => g.lacher ? zoneDeDepot(g, k) : g.icone ? `<button class="geste-icone" data-icone="${g.icone}" data-geste="${k}" data-route="${echapper(g.route)}" title="${echapper(g.libelle)}" aria-label="${echapper(g.libelle)}">${ICONES[g.icone]}</button>` : `<button class="${classeDuGeste(g)}" data-geste="${k}" data-route="${echapper(g.route)}"${g.grise ? " disabled" : ""}>${echapper(g.libelle)}</button>${
+const boutonDuGeste = (g, k) => g.lacher ? zoneDeDepot(g, k) : g.icone ? `<button class="geste-icone" data-icone="${g.icone}" data-geste="${k}" data-route="${echapper(g.route)}" title="${echapper(g.libelle)}" aria-label="${echapper(g.libelle)}">${ICONES[g.icone]}</button>` : `${unBouton(g, `data-geste="${k}" data-route="${echapper(g.route)}"`)}${
   g.grise ? `<small class="case-dit">${echapper(g.grise)}</small>` : ""}`;
 
 /** LA ZONE OÙ L'ON DÉPOSE DES FICHIERS (`lacher`), la même que sur puppetpaie.fr : on clique dedans pour les choisir. */
@@ -1853,7 +1857,7 @@ function gestesSousLAvance(gestes, range) {
 /** LES GESTES D'UN « AVANCÉ » : chacun la pièce de la charte du bouton secondaire, à part des autres, avec son « i » qui
  *  dit ce qu'il fait, la phrase de la fiche de sa route (`geste`, lue avec la réponse qui le porte, `routesDesGestes`). */
 function gestesEnTiroir(gestes, range) {
-  const un = (g, k) => `<span class="colonne"><button class="secondaire${g.demande ? " envoi" : ""}" data-geste="${k}" data-route="${echapper(g.route)}">${echapper(g.libelle)}</button>${infoDuChamp(CATALOGUE[g.route].geste)}</span>`;
+  const un = (g, k) => `<span class="colonne">${unBouton({ ...g, rang: "secondaire" }, `data-geste="${k}" data-route="${echapper(g.route)}"`)}${infoDuChamp(CATALOGUE[g.route].geste)}</span>`;
   return `<div class="actions">${gestes.map((g, k) => (range(g) && !g.en_case ? un(g, k) : "")).join("")}</div>`;
 }
 
@@ -3086,7 +3090,7 @@ function poserLEcranRendu(cible, r, relire) {
   // UN RANG QUI OUVRE CE QU'IL DÉSIGNE À CÔTÉ (`ouvre` : sa fiche) d'un clic sur lui : sa lecture le désigne
   // (`data-ouvre`) ; ce qu'il ouvre aussi (les anciens numéros d'un spectacle), chacun son lien.
   const ouvreAussi = (g) => (!g.ouvre || !g.ouvre.aussi ? "" : `<div class="discret">${echapper(g.ouvre.aussi.dit)} ${g.ouvre.aussi.liens
-    .map((o, j) => `<button class="lien" data-ouvrir-aussi="${j}">${echapper(o.dit)}</button>`).join(" · ")}</div>`);
+    .map((o, j) => unBouton(o, `data-ouvrir-aussi="${j}"`)).join(" · ")}</div>`);
   // UN RANG QUI SE DÉPLIE (`deplie`) : le même rang, dans un dépliant ; dessous, l'écran que rend sa lecture, lue à
   // l'ouverture (`brancherLeDepliant`). Sa lecture le désigne (`data-lecture` : sa route et sa charge), pour qu'on
   // l'ouvre d'ailleurs (`ouvrirLeRang`).
@@ -3121,7 +3125,7 @@ function poserLEcranRendu(cible, r, relire) {
           ${g.fait && g.fait.qui ? `<span class="fait-qui">${echapper(g.fait.qui)}</span>` : ""}
           ${casesDesGestes(g.gestes)}
         </div>
-        <div class="rang-actions">${(g.actions || []).map((a, k) => `<button class="${classeDuGeste(a)}" data-etape="${k}"${a.titre ? ` title="${echapper(a.titre)}"` : ""}>${echapper(a.libelle)}</button>`).join("")}${boutonsRanges(g.gestes, dansLAvance)}</div>
+        <div class="rang-actions">${(g.actions || []).map((a, k) => unBouton(a, `data-etape="${k}"`)).join("")}${boutonsRanges(g.gestes, dansLAvance)}</div>
         ${g.fait || g.ouvre ? "" : `${laPastille(g)}${lesPapiers(g)}`}
       </${g.deplie ? "summary" : "div"}>${g.deplie ? `<div class="rang-dedans"></div></details>` : ""}${replisSous(i)}`;
   // UN RANG QUI SE DÉPLIE SUR UNE LECTURE AVANCÉE (sa fiche le dit, `Ecran::avance()`) se range sous « Avancé », à la fin
@@ -3167,7 +3171,7 @@ function poserLEcranRendu(cible, r, relire) {
   const ouvrir = r.ouvrir || [];
   const sansListe = (x) => !prennent || !x.en_case;
   const dessinGestes = gestes.length || ouvrir.length ? `<div data-gestes-ecran>${gestesDansLOrdre(gestes, dansLAvance, sansListe, dansUnTiroir)}${ouvrir
-    .map((o, k) => `<button class="secondaire" data-ouvrir-ecran="${k}">${echapper(o.dit)}</button>`).join("")}</div><div data-sous-les-gestes></div>` : "";
+    .map((o, k) => unBouton(o, `data-ouvrir-ecran="${k}"`)).join("")}</div><div data-sous-les-gestes></div>` : "";
   const dessinListes = !prennent ? "" : `<div data-gestes-listes>${gestesDansLOrdre(gestes, dansLAvance, (x) => !!x.en_case)}</div>`;
   // Ses tableaux (la pièce de la charte, `dessinerUnTableau`) et son fil (`dessinerLeFil`), puis ce qui se lit replié (`unDepliant`, plus haut).
   // Le fil a sa place même vide (`data-fil`) : une relecture qui ne change que lui l'y redessine (`js/filet.js`).
@@ -3277,7 +3281,7 @@ function poserLEcranRendu(cible, r, relire) {
     if (x.ouvre && cible.quandOuvre) {
       // Le rang garde ce qu'il ouvre : la page de sa place le retrouve par là (`marquerLaListe`).
       b.ouvre = x.ouvre.fiche;
-      rendreOuvrable(b, () => ouvrirACote(x.ouvre.fiche), x.ouvre.fiche.dit);
+      rendreOuvrable(b, () => ouvrirACote(x.ouvre.fiche), x.ouvre.fiche.libelle);
       b.querySelectorAll("[data-ouvrir-aussi]").forEach((o) => { o.onclick = () => ouvrirACote(x.ouvre.aussi.liens[+o.dataset.ouvrirAussi]); });
     }
     // Une étape que le rang propose sur son mois (`actions`) se fait dans Engagements, sur ce

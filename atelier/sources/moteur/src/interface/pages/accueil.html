@@ -162,14 +162,14 @@
         const b = document.createElement("button");
         b.type = "button";
         b.className = "lien";
-        b.textContent = o.dit;
+        b.textContent = o.libelle;
         b.onclick = () => enBoite(o);
         return b;
       }));
     };
     tuiles.quandOuvre = async (o) => {
       if (CATALOGUE[o.route].affichage === "boite") return enBoite(o);
-      document.getElementById("ajout-titre").textContent = o.dit;
+      document.getElementById("ajout-titre").textContent = o.libelle;
       ajout.hidden = false;
       // L'écran se lit avec la charge que la tuile lui donne.
       ajoutEcran.lectures = { [o.route]: o.charge || {} };

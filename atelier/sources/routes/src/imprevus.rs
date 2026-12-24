@@ -53,7 +53,7 @@ use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
 use crate::guichet::Escalier;
 use crate::declaration::{case, charge, cle, dit, forme_du_type, legendes, ChargeDuType, Legende};
-use crate::ecran::EnregistrerLEcran;
+use crate::ecran::{Bouton, EnregistrerLEcran, RangDuGeste};
 use crate::fiches::CaseDeLaFiche;
 use crate::ouverture::Choix;
 use droit::fiche::ValeurDeCase;
@@ -825,7 +825,7 @@ fn appelle_encore(r: &Resume) -> Option<GesteDeRoute<Designe>> {
         let jours: Vec<&str> = c.jours.iter().map(|j| j.phrase_du_mois.as_str()).collect();
         phrases.push(format!("{}. {}", jours.join(" ; "), MODIFIEE_DIT));
     }
-    Some(GesteDeRoute { libelle: APPELLE_ENCORE.texte(), rang: RangDuGeste::Principal, cases, phrases, ..geste }.parti_par(ENREGISTRER).ferme_par(PLUS_TARD))
+    Some(GesteDeRoute { clic: Bouton { libelle: APPELLE_ENCORE.texte().into(), rang: RangDuGeste::Principal, ..geste.clic }, cases, phrases, ..geste }.parti_par(ENREGISTRER).ferme_par(PLUS_TARD))
 }
 
 /// Le titre de ce qu'un imprevu enregistre appelle encore, ce qu'il dit des jours payes pendant lui, et le mot qui le
@@ -1497,17 +1497,15 @@ pub(crate) struct ResumeDeSuspension {
     parti: Vec<Parti>,
 }
 
-/// UN GESTE QU'UNE ROUTE REND, le seul bouton du logiciel (`js/avance.js`, `brancherLesGestes`) : sa route, sa charge deja
-/// remplie (`C` : ce qu'il designe), son libelle, et ce que sa boite fait saisir, des cases entieres (`cases`). Il part avec
+/// UN GESTE QU'UNE ROUTE REND (`js/avance.js`, `brancherLesGestes`) : son bouton (`Bouton` : son libelle, sa route, sa charge
+/// deja remplie, `C`, son rang), et ce que sa boite fait saisir, des cases entieres (`cases`). Il part avec
 /// sa charge, a laquelle s'ajoute, sous leur cle, ce que disent ses cases, les rangs coches (`coches`) ou les cases de son
 /// ecran (`de_l_ecran`). Sans case ni phrase, il part au clic ; une phrase sans case ouvre sa boite, une confirmation.
 /// `demande` : le mot de passe du logiciel qu'il exige. Le moteur ne rend que ceux qu'il ouvre.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct GesteDeRoute<C> {
-    route: Route,
-    charge: C,
-    libelle: &'static str,
-    rang: RangDuGeste,
+    #[serde(flatten)]
+    clic: Bouton<C>,
     /// CE QUE SA BOITE FAIT SAISIR : ses cases, entieres, chacune la clé d'un champ de la charge de sa route
     /// (`declaration::case`) ; aucune : il part avec sa charge.
     cases: Vec<CaseDuGeste>,
@@ -1634,13 +1632,13 @@ pub(crate) type CaseDuGeste = crate::fiches::CaseDeLaFiche<&'static str>;
 impl<C> GesteDeRoute<C> {
     /// Le geste, sans case a saisir : il part avec sa charge.
     pub(crate) fn de(route: Route, charge: C, libelle: Affiche) -> GesteDeRoute<C> {
-        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases: Vec::new(), coches: BTreeMap::new(), de_l_ecran: Vec::new(), phrases: Vec::new(), demande: None, apercu: None, dossier: None, bouton: None, fermer: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None, grise: None, icone: None }
+        GesteDeRoute { clic: Bouton::de(libelle.texte(), route, charge), cases: Vec::new(), coches: BTreeMap::new(), de_l_ecran: Vec::new(), phrases: Vec::new(), demande: None, apercu: None, dossier: None, bouton: None, fermer: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None, grise: None, icone: None }
     }
 
     /// Le meme geste, sa boite faisant saisir aussi `cases` (`declaration::case`), chacune avec l'exemple que la fiche de sa
     /// route en donne.
     pub(crate) fn saisissant(mut self, cases: Vec<CaseDuGeste>) -> GesteDeRoute<C> {
-        let exemples = crate::catalogue::exemples_de(self.route);
+        let exemples = crate::catalogue::exemples_de(self.clic.route);
         self.cases.extend(cases.into_iter().map(|c| c.exemplifiee(&exemples)));
         self
     }
@@ -1648,8 +1646,8 @@ impl<C> GesteDeRoute<C> {
     /// LE MEME GESTE PARMI D'AUTRES SORTES DE GESTES (un ecran rendu dont les rangs ont des gestes de plusieurs routes) :
     /// sa charge rangee dans la sorte de l'ecran (`c`), rien d'autre ne change.
     pub(crate) fn parmi<C2>(self, c: impl FnOnce(C) -> C2) -> GesteDeRoute<C2> {
-        let GesteDeRoute { route, charge, libelle, rang, cases, coches, de_l_ecran, phrases, demande, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, grise, icone } = self;
-        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, coches, de_l_ecran, phrases, demande, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, grise, icone }
+        let GesteDeRoute { clic: Bouton { libelle, route, charge, rang, titre }, cases, coches, de_l_ecran, phrases, demande, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, grise, icone } = self;
+        GesteDeRoute { clic: Bouton { libelle, route, charge: c(charge), rang, titre }, cases, coches, de_l_ecran, phrases, demande, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, grise, icone }
     }
 
     /// LE MEME GESTE SUR LES RANGS COCHES : les champs `cles` de sa charge recoivent ce qui est coche, `part` a l'ouverture.
@@ -1721,12 +1719,12 @@ impl<C> GesteDeRoute<C> {
 
     /// Le meme geste, le geste principal de son ecran (« Importer »).
     pub(crate) fn principal(self) -> GesteDeRoute<C> {
-        GesteDeRoute { rang: RangDuGeste::Principal, ..self }
+        GesteDeRoute { clic: self.clic.au_rang(RangDuGeste::Principal), ..self }
     }
 
     /// Le meme geste, en bouton secondaire.
     pub(crate) fn secondaire(self) -> GesteDeRoute<C> {
-        GesteDeRoute { rang: RangDuGeste::Secondaire, ..self }
+        GesteDeRoute { clic: self.clic.au_rang(RangDuGeste::Secondaire), ..self }
     }
 
     /// Le meme geste, sa boite disant `phrases` au-dessus de ses cases.
@@ -1755,30 +1753,6 @@ impl GesteDeRoute<crate::SansCharge> {
     /// `enregistrer-fiche`, que chaque case appelle avec sa fiche (`redire::CaseDUneFiche`).
     pub(crate) fn corrigeant(libelle: Affiche, cases: Vec<crate::redire::CaseDUneFiche>) -> Self {
         GesteDeRoute { cases_de_fiche: cases, ..GesteDeRoute::de(Route::EnregistrerFiche, crate::SansCharge {}, libelle) }.parti_par(ENREGISTRER)
-    }
-}
-
-/// LE RANG D'UN GESTE DANS SON ECRAN : le geste principal (« Importer », « Reprendre »), que la page dessine en bouton
-/// principal ; un geste second, en lien ; ou un geste second dessine en bouton secondaire, a cote du principal
-/// (« Annuler » de la carte d'un engagement ouverte).
-///
-/// Rang d'un geste rendu dans son écran : le geste principal (« Importer », « Reprendre », « Envoyer le réel »), que le
-/// dessinateur seul dessine en bouton principal (`classeDuGeste`), un geste second, en lien, ou un geste secondaire, en
-/// bouton secondaire à côté du principal (« Annuler » de la carte ouverte d'un engagement) ; aucune réponse ne porte un
-/// `principal` à côté ; le portent aussi le geste d'un clic (`etapes::Action`, principal dans un rappel), les gestes
-/// des pièces d'un engagement et le mot qui mène à la case qui manque à une fin (`VersLaCase`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum RangDuGeste {
-    Principal,
-    Second,
-    Secondaire,
-}
-
-impl RangDuGeste {
-    /// Le geste principal si `principal`, un geste second sinon.
-    pub(crate) fn principal_si(principal: bool) -> RangDuGeste {
-        if principal { RangDuGeste::Principal } else { RangDuGeste::Second }
     }
 }
 

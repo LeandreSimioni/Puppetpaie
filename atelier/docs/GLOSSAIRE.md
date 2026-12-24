@@ -581,7 +581,7 @@ lisent au-dessus du type, dans le code.
 | tuile d'un écran qu'une route rend | `routes::ecran::TuileDeLEcran` | `routes/src/ecran.rs` |
 | d'où vient une compagnie qu'on ajoute | `Provenance` | `routes/src/accueil/ajout.rs` |
 | une compagnie de l'accueil, telle que sa tuile la montre | `Tuile` | `routes/src/accueil.rs` |
-| ce qu'un écran ouvre à côté de lui sans rien écrire | `routes::ecran::AOuvrir` | `routes/src/ecran.rs` |
+| bouton : ce que tout clic a en commun | `routes::ecran::Bouton` | `routes/src/ecran.rs` |
 | une valeur d'une fiche telle que la recherche la fouille | `Trouvable` | `routes/src/ouverture/liste_des_fiches.rs` |
 | la liste des salariés ou des spectacles, telle que sa route la rend | `ListeDesFiches` | `routes/src/ouverture/liste_des_fiches.rs`, `routes/src/ouverture.rs` |
 | dossier qu'un rang dit, et le bouton qui l'ouvre dans l'explorateur du poste | `routes::ecran::DossierDuRang` | `routes/src/ecran.rs` |
@@ -780,7 +780,7 @@ lisent au-dessus du type, dans le code.
 | ce que `importer` rend | `CompteRenduDeLImport` | `routes/src/import.rs` |
 | titres du compte rendu de l'import | `MotsDuCompteRenduDeLImport` | `routes/src/import.rs` |
 | geste qu'une route rend et que la page dessine en bouton | `GesteDeRoute` | `routes/src/imprevus.rs` |
-| rang d'un geste rendu dans son écran | `RangDuGeste` | `routes/src/imprevus.rs` |
+| rang d'un geste rendu dans son écran | `RangDuGeste` | `routes/src/ecran.rs` |
 | gestes de la carte ouverte d'un engagement, que sa carte rendue porte toujours | `routes::engagement::GestesDeLaCarte` | `routes/src/engagement.rs` |
 | porte « Imprévu… » d'une carte validée | `routes::engagement::PorteDeLaCarte` | `routes/src/engagement.rs` |
 | ce que la boîte d'un imprévu reçoit de la carte d'où elle s'ouvre | `routes::engagement::ChargeDeLaPorte` | `routes/src/engagement.rs` |

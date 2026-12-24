@@ -463,11 +463,11 @@ pub struct APart {
     /// Le geste qui ouvre la demande, quand le refus attend une valeur a saisir de nouveau (`redire::la_demande`) : ce
     /// qui le dit, sa route (`valeurs-illisibles`) et sa charge.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) redire: Option<crate::ecran::AOuvrir<crate::SansCharge>>,
+    pub(crate) redire: Option<crate::ecran::Bouton<crate::SansCharge>>,
     /// Le geste qui relit le mois (`saisie`), quand le refus designe ce que l'ecran de ce mois montrait et que le mois n'a
     /// plus tel quel (`engagement::stock::MoisARelire`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) relire: Option<crate::ecran::AOuvrir<crate::etapes::ChargeMois>>,
+    pub(crate) relire: Option<crate::ecran::Bouton<crate::etapes::ChargeMois>>,
     /// Le rang d'un engagement dans son fichier (`engagement::stock`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) rang: Option<usize>,
@@ -565,8 +565,8 @@ impl APart {
 }
 
 /// LE GESTE QUI RELIT LE MOIS `mois` TEL QU'IL EST : la route qui rend ses cartes (`saisie`).
-pub(crate) fn relire_le_mois(mois: socle::mois::Mois) -> crate::ecran::AOuvrir<crate::etapes::ChargeMois> {
-    crate::ecran::AOuvrir { dit: "Relire le mois".to_string(), route: Route::Saisie, charge: crate::etapes::ChargeMois { mois } }
+pub(crate) fn relire_le_mois(mois: socle::mois::Mois) -> crate::ecran::Bouton<crate::etapes::ChargeMois> {
+    crate::ecran::Bouton::de("Relire le mois", Route::Saisie, crate::etapes::ChargeMois { mois })
 }
 
 impl Refus {

@@ -157,13 +157,13 @@ fn ce_qui_l_attend(v: &ValeurARedire) -> &'static str {
 }
 
 /// LE GESTE QUI OUVRE LA DEMANDE (`valeurs-illisibles`), le meme sous chaque refus qui y renvoie.
-pub(crate) fn la_demande() -> crate::ecran::AOuvrir<crate::SansCharge> {
-    crate::ecran::AOuvrir { dit: "Saisir de nouveau".to_string(), route: Route::ValeursIllisibles, charge: crate::SansCharge {} }
+pub(crate) fn la_demande() -> crate::ecran::Bouton<crate::SansCharge> {
+    crate::ecran::Bouton::de("Saisir de nouveau", Route::ValeursIllisibles, crate::SansCharge {})
 }
 
 /// Le geste qui ouvre la demande, si le refus `e` y renvoie : celui qu'il porte deja, ou tout refus de sa classe
 /// (`Classe::ValeurARedire`).
-pub(crate) fn demande_du_refus(e: &socle::echec::Echec) -> Option<crate::ecran::AOuvrir<crate::SansCharge>> {
+pub(crate) fn demande_du_refus(e: &socle::echec::Echec) -> Option<crate::ecran::Bouton<crate::SansCharge>> {
     match e.forme_a_part::<crate::enveloppe::APart>().and_then(|a| a.redire.as_ref()) {
         Some(d) => Some(d.clone()),
         None => (e.classe == Some(Classe::ValeurARedire)).then(la_demande),

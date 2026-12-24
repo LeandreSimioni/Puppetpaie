@@ -7,7 +7,7 @@ use serde::Serialize;
 use super::{attente_de_la_fiche, ligne_de_la_fiche, temps_de, LigneDeLaFiche};
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, FORME, OPERATION};
 use crate::declaration::{case, charge, dit};
-use crate::ecran::{AOuvrir, ApresLeGeste, Archives, CeQueLeRangOuvre, EcranRendu, OuvrirAussi, RangDeLEcran};
+use crate::ecran::{Bouton, ApresLeGeste, Archives, CeQueLeRangOuvre, EcranRendu, OuvrirAussi, RangDeLEcran};
 use crate::enveloppe::{en_json, Charge, Dite, Porte, Rendu};
 use crate::fiches::{ChargeActiver, SorteDeFiche};
 use crate::imprevus::{GesteDeRoute, IconeDuGeste};
@@ -331,7 +331,7 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
     }
     archivees.sort_by(numero_desc);
     let charge_liste = |chercher: Option<String>, archives: bool| ChargeDeLaListe::Liste { chercher, archives };
-    let ouvrir = |l: &LueDansLaListe<F>, dit: String| AOuvrir { dit, route: Route::Fiche, charge: ChargeDeLaListe::Fiche { nom: F::NOM, cle: Some(l.cle.clone()) } };
+    let ouvrir = |l: &LueDansLaListe<F>, dit: String| Bouton::de(dit, Route::Fiche, ChargeDeLaListe::Fiche { nom: F::NOM, cle: Some(l.cle.clone()) });
     // UNE LIGNE PAR FICHE : son nom, ce qui l'identifie, ou la recherche l'a trouvee, ce qu'elle attend, le geste qui
     // l'archive ou la sort des archives, et ce qu'elle ouvre.
     let rang = |l: &LueDansLaListe<F>, trouve: Option<&Trouvable>, anciens: &[&LueDansLaListe<F>], bloc: Option<&str>| -> R<RangDeLaListe<F::Cle>> {
@@ -454,7 +454,7 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
             gestes.push(geste(Route::FichesRelever, ChargeDeLaListe::Rien(SansCharge {}), RELEVER));
         }
     }
-    let nouvelle = AOuvrir { dit: format!("+ un {}", F::UN), route: Route::Fiche, charge: ChargeDeLaListe::Fiche { nom: F::NOM, cle: None } };
+    let nouvelle = Bouton::de(format!("+ un {}", F::UN), Route::Fiche, ChargeDeLaListe::Fiche { nom: F::NOM, cle: None }).au_rang(crate::ecran::RangDuGeste::Secondaire);
     let ecran = EcranRendu { encarts, gestes, rangs, archives: des_archives, ouvrir: vec![nouvelle], ..EcranRendu::vide() };
     Ok(ListeDesFiches { apres: ApresLeGeste::PoserLEcran, ecran })
 }

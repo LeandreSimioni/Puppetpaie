@@ -29,7 +29,7 @@ use engagement::calcul::Paie;
 use droit::contexte::{Contexte, IdSalarie};
 use droit::echeances::Echeance;
 use droit::natures::NumeroDOrdre;
-use crate::imprevus::RangDuGeste;
+use crate::ecran::{Bouton, RangDuGeste};
 use socle::date::{Jour, PeriodeOuverte};
 use socle::mois::{Graphie, Mois};
 use socle::paris::{InstantOuJour, Moment};
@@ -228,21 +228,15 @@ impl EtatCase {
     }
 }
 
-/// LE GESTE D'UN CLIC, en routes du catalogue, celles que l'ecran et le LLM appellent : la route qu'il ouvre (`route`,
-/// un apercu le plus souvent), sa charge (`charge`, en sa forme), la route de l'acte qui suit, s'il y en a un (`puis`), et
-/// ce que dit le bouton (`libelle`), et son rang dans son ecran (`rang`, `RangDuGeste` : la page en tire la forme du
-/// bouton). Ce que la page en fait, la route le dit (`fait`).
+/// LE GESTE D'UN CLIC, en routes du catalogue, celles que l'ecran et le LLM appellent : son bouton (`Bouton` : la route
+/// qu'il ouvre, un apercu le plus souvent, sa charge en sa forme, ce qu'il dit, son rang), la route de l'acte qui suit, s'il
+/// y en a un (`puis`), et ce que la page en fait (`fait`).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct Action {
-    route: Route,
-    charge: ChargeDuGeste,
+    #[serde(flatten)]
+    clic: Bouton<ChargeDuGeste>,
     fait: CeQueFaitLAction,
     puis: Option<Route>,
-    libelle: String,
-    rang: RangDuGeste,
-    /// Ce que son bouton dit au survol ; aucun : rien.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    titre: Option<&'static str>,
     /// La case de la carte ou il mene (`CaseDUneCarte`) ; aucune : il ouvre son ecran.
     #[serde(skip_serializing_if = "Option::is_none")]
     case: Option<CaseDUneCarte>,
@@ -376,7 +370,7 @@ charge_du_geste! {
 
 /// L'`Action` de `route` sur `charge`, la charge de la route en sa forme.
 pub(crate) fn action(route: Route, charge: impl Into<ChargeDuGeste>, puis: Option<Route>, libelle: String) -> Action {
-    Action { route, charge: charge.into(), fait: CeQueFaitLAction::de(route), puis, libelle, rang: RangDuGeste::Second, titre: None, case: None }
+    Action { clic: Bouton::de(libelle, route, charge.into()), fait: CeQueFaitLAction::de(route), puis, case: None }
 }
 
 impl Action {
@@ -387,38 +381,38 @@ impl Action {
 
     /// La meme, dite `libelle`.
     pub(crate) fn nommee(self, libelle: &str) -> Action {
-        Action { libelle: libelle.to_string(), ..self }
+        Action { clic: Bouton { libelle: libelle.to_string().into(), ..self.clic }, ..self }
     }
 
     /// La meme, le geste principal de son ecran (celui d'un rappel).
     pub(crate) fn principale(self) -> Action {
-        Action { rang: RangDuGeste::Principal, ..self }
+        self.au_rang(RangDuGeste::Principal)
     }
 
     /// La meme, en bouton secondaire, a cote du geste principal (`RangDuGeste::Secondaire`).
     pub(crate) fn secondaire(self) -> Action {
-        Action { rang: RangDuGeste::Secondaire, ..self }
+        self.au_rang(RangDuGeste::Secondaire)
     }
 
     /// La meme, au rang `rang` (un geste de la boite d'un carre).
     fn au_rang(self, rang: RangDuGeste) -> Action {
-        Action { rang, ..self }
+        Action { clic: self.clic.au_rang(rang), ..self }
     }
 
     /// La meme, dite `libelle`, au rang `rang`.
     fn dite(self, libelle: &str, rang: RangDuGeste) -> Action {
-        Action { libelle: libelle.to_string(), ..self.au_rang(rang) }
+        self.nommee(libelle).au_rang(rang)
     }
 
     /// La meme, avec ce que son bouton dit au survol.
     fn expliquee(self, titre: &'static str) -> Action {
-        Action { titre: Some(titre), ..self }
+        Action { clic: Bouton { titre: Some(titre.into()), ..self.clic }, ..self }
     }
 
     /// Envoie-t-elle quelque chose ? Sa route, ou celle qu'elle ouvre ensuite, engage (`envois_en_fond::part_en_fond`) ;
     /// l'Historique, une boite qui ne fait que montrer, n'envoient rien.
     fn envoie(&self) -> bool {
-        crate::envois_en_fond::part_en_fond(self.route) || self.puis.is_some_and(crate::envois_en_fond::part_en_fond)
+        crate::envois_en_fond::part_en_fond(self.clic.route) || self.puis.is_some_and(crate::envois_en_fond::part_en_fond)
     }
 }
 

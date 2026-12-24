@@ -210,7 +210,7 @@ function peindreImprevusDeLaCarte(div, liste) {
         <span class="imprevu-gestes">${gestesImprevu(i)}</span>
         ${jours.length ? `<div class="imprevu-jours">${echapper(i.paye_pendant)}
           ${jours.map((j, n) => `${echapper(j.phrase)}
-            ${j.retirer ? `<button class="lien" data-retirer="${n}">${echapper(j.retirer.libelle)}</button>` : ""}`).join(" · ")}
+            ${j.retirer ? unBouton(j.retirer, `data-retirer="${n}"`) : ""}`).join(" · ")}
           ${valideDit(i).map((t) => `<span class="discret">— ${echapper(t)}</span>`).join("")}
         </div>` : ""}
       </div>`;

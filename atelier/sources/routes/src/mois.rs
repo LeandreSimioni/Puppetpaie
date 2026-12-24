@@ -410,7 +410,7 @@ pub(crate) struct ACompleter {
     remplir: Option<crate::fiches::CaseARemplirVue>,
     /// Le geste qui ouvre la demande, quand c'est une valeur a saisir de nouveau (`redire::la_demande`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    redire: Option<crate::ecran::AOuvrir<crate::SansCharge>>,
+    redire: Option<crate::ecran::Bouton<crate::SansCharge>>,
 }
 
 impl ACompleter {
@@ -545,7 +545,7 @@ fn reprise(ctx: &Contexte, mois: Mois, salarie: &IdSalarie, spectacle: Option<&d
         Changement::Numero(Some(numero.clone())),
         Changement::Lignes(Some(vec![ligne])),
     ]);
-    Ok(crate::etapes::action(Route::EnregistrerSaisie, ChargeCase { mois, carte: CarteVisee::Neuve(NatureDeContrat::CdduSpectacle), changements, details: None }, None, "Reprendre".into()))
+    Ok(crate::etapes::action(Route::EnregistrerSaisie, ChargeCase { mois, carte: CarteVisee::Neuve(NatureDeContrat::CdduSpectacle), changements, details: None }, None, "Reprendre".into()).secondaire())
 }
 
 #[derive(Debug, Serialize)]

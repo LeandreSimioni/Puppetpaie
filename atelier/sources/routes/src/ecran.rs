@@ -174,7 +174,7 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche> {
     /// CE QUE L'ECRAN OUVRE A COTE DE LUI, sans rien ecrire (« + un salarié » : une fiche neuve), chacun son bouton, sous ce
     /// qu'il dit en tete ; aucun : rien.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub(crate) ouvrir: Vec<AOuvrir<C>>,
+    pub(crate) ouvrir: Vec<Bouton<C>>,
     /// SES TUILES (l'accueil : une compagnie de ce poste chacune, et celle qui en ajoute une), sous ce qu'il dit en tete,
     /// dans l'ordre ou il les montre : celles d'un meme bloc, plus petites, viennent sous son titre. Aucune : rien.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -182,7 +182,7 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche> {
     /// CE QUI S'OUVRE AU PIED DE LA PAGE (l'accueil : le logiciel sur ce poste, les conditions d'utilisation), chacun son
     /// lien, sa lecture en boite. Aucun : rien.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub(crate) au_pied: Vec<AOuvrir<C>>,
+    pub(crate) au_pied: Vec<Bouton<C>>,
     /// CE QU'IL POSE SOUS LUI, d'emblee : l'ecran que rend chaque autre lecture (le Drive, sous « D'où vient-elle ? » ; le
     /// cout de l'annee et les droits, sous l'en-tete d'une fiche), dans l'ordre, lus quand celui-ci se pose, et qui se
     /// relisent seuls apres leurs gestes. Aucune : rien.
@@ -274,16 +274,53 @@ impl<C, K> EcranEnBoite<EcranRendu<C, K>> {
     }
 }
 
-/// CE QU'UN ECRAN OUVRE A COTE DE LUI, sans rien ecrire (la fiche d'un salarie, que la page pose sous la liste ; une
-/// fiche neuve) : ce qui le dit, et la lecture qui le rend (sa route et sa charge). La page de cette place le pose ou elle
-/// le montre (`quandOuvre`) ; en ligne de commande, on appelle la route avec la charge. Un refus le porte a part (la
-/// demande d'une valeur a saisir de nouveau, `redire::la_demande`) : il s'y relit (`enveloppe::APart`).
+/// UN BOUTON, CE QUE TOUT CLIC A EN COMMUN, quoi qu'il fasse : ce qu'il dit (`libelle`), la route qu'il appelle et sa
+/// charge, son rang dans son ecran, qui donne sa forme (`RangDuGeste`), et ce qu'il dit au survol (`titre`). La page le
+/// dessine d'une seule facon (`unBouton`, `js/avance.js`) ; en ligne de commande, on appelle la route avec la charge.
+///
+/// Un geste le porte avec ce que sa boite fait saisir (`imprevus::GesteDeRoute`), une etape avec ce qui la suit
+/// (`etapes::Action`). Seul, il ouvre une lecture a cote de l'ecran, sans rien ecrire (la fiche d'un salarie, que la page
+/// pose sous la liste ; une fiche neuve) : la page de cette place la pose ou elle la montre (`quandOuvre`). Un refus en
+/// porte un a part (la demande d'une valeur a saisir de nouveau, `redire::la_demande`) : il s'y relit (`enveloppe::APart`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct AOuvrir<C> {
-    pub(crate) dit: String,
+pub(crate) struct Bouton<C> {
+    pub(crate) libelle: Cow<'static, str>,
     pub(crate) route: Route,
     pub(crate) charge: C,
+    pub(crate) rang: RangDuGeste,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) titre: Option<Cow<'static, str>>,
+}
+
+impl<C> Bouton<C> {
+    /// Le bouton `libelle` de `route` sur `charge`, second dans son ecran.
+    pub(crate) fn de(libelle: impl Into<Cow<'static, str>>, route: Route, charge: C) -> Bouton<C> {
+        Bouton { libelle: libelle.into(), route, charge, rang: RangDuGeste::Second, titre: None }
+    }
+
+    /// Le meme, au rang `rang`.
+    pub(crate) fn au_rang(self, rang: RangDuGeste) -> Bouton<C> {
+        Bouton { rang, ..self }
+    }
+}
+
+/// LE RANG D'UN BOUTON DANS SON ECRAN, d'ou la page tire sa forme (`classeDuGeste`) : le principal (« Importer »,
+/// « Envoyer le réel »), en bouton principal ; un second, en lien ; un secondaire, en bouton secondaire a cote du
+/// principal (« Annuler » de la carte ouverte d'un engagement).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum RangDuGeste {
+    Principal,
+    Second,
+    Secondaire,
+}
+
+impl RangDuGeste {
+    /// Le geste principal si `principal`, un geste second sinon.
+    pub(crate) fn principal_si(principal: bool) -> RangDuGeste {
+        if principal { RangDuGeste::Principal } else { RangDuGeste::Second }
+    }
 }
 
 /// CE QU'UN CLIC SUR UN RANG OUVRE, une seule chose. C'est ce qui decide de son dessin (Leandre, 24/12/2026 : « Une fiche
@@ -295,7 +332,7 @@ pub(crate) enum CeQueLeRangOuvre<C> {
     /// Une fiche, a cote de l'ecran (`fiche`) ; et ce que le rang ouvre aussi (`aussi` : les anciens numeros d'un
     /// spectacle), chacun son lien sous ce qu'il dit, apres le mot qui les nomme.
     Ouvre {
-        fiche: AOuvrir<C>,
+        fiche: Bouton<C>,
         #[serde(skip_serializing_if = "Option::is_none")]
         aussi: Option<OuvrirAussi<C>>,
     },
@@ -310,7 +347,7 @@ pub(crate) enum CeQueLeRangOuvre<C> {
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct OuvrirAussi<C> {
     pub(crate) dit: &'static str,
-    pub(crate) liens: Vec<AOuvrir<C>>,
+    pub(crate) liens: Vec<Bouton<C>>,
 }
 
 impl<C, K> EcranRendu<C, K> {
@@ -499,7 +536,7 @@ pub(crate) struct RangDeLEcran<C> {
     /// Le geste qui ouvre la demande, quand ce que le rang dit est le refus d'une valeur a saisir de nouveau
     /// (`redire::la_demande`) ; aucun : rien n'attend pour lui.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) redire: Option<AOuvrir<SansCharge>>,
+    pub(crate) redire: Option<Bouton<SansCharge>>,
     /// La case a remplir ailleurs que le rang nomme, son endroit en lien, sous ce qu'il dit ; aucune : rien a remplir
     /// ailleurs.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -708,7 +745,7 @@ pub(crate) enum TeteDeLaTuile {
 #[serde(rename_all = "snake_case")]
 pub(crate) enum ClicDeLaTuile<C> {
     Geste(GesteDeRoute<C>),
-    Ouvre(AOuvrir<C>),
+    Ouvre(Bouton<C>),
 }
 
 /// UNE LECTURE QUI REND UNE PIECE D'UN ECRAN (les cartes d'un mois, son apercu, les imprevus d'un salarie) : sa route et

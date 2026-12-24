@@ -954,7 +954,7 @@ function peindreLesEtats(div) {
   // d'elle.
   const replie = div.querySelector(":scope > .e-avance");
   const avance = replie ? `<button type="button" class="lien e-avance-btn" aria-expanded="${replie.open}">${echapper(titreDeLAvance(div))}</button>` : "";
-  const bouton = (a, classe) => (a ? `<button class="${classeDuGeste(a)} ${classe}">${echapper(a.libelle)}</button>` : "");
+  const bouton = (a, classe) => (a ? unBouton(a, "", classe) : "");
   // Validé et ouvert : il se réduit d'un clic à côté (`reduireLaCarte`) ;
   // avec un brouillon, « Annuler » et « Modifier l'engagement », en bas.
   const refus = div._refusDeLaCarte ? `<span class="encart erreur">${htmlDuRefus(div._refusDeLaCarte)}</span>` : "";
@@ -1404,7 +1404,7 @@ async function poserContratsEnCours(mois) {
     const div = document.createElement("div");
     div.className = "a-reprendre";
     div.innerHTML = `<p><b>${echapper(c.nom)}</b> <span class="discret">— ${echapper(r.reprise || "")}</span></p>
-      <p><button class="secondaire">${echapper(c.reprendre.libelle)}</button></p>`;
+      <p>${unBouton(c.reprendre)}</p>`;
     div.querySelector("button").onclick = async () => {
       // Le geste que la route rend écrit la carte neuve, ses changements d'abord (`_proposee`, comme une copie).
       const neuve = carteDEngagement({ nature: c.reprendre.charge.carte.neuve }, null, undefined, { _enSaisie: true });
