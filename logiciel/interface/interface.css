@@ -197,9 +197,9 @@ body.accueil-possible .retour-accueil:hover { color: var(--texte); }
 /* LES TROIS BOUTONS RESTENT DANS LE COIN, quelle que soit la largeur : leur place est reservee a droite du bandeau, et
    ce qui ne tient pas a cote passe a la ligne dessous. */
 body.fenetre .bandeau { padding-right: 176px; }
-/* Le nom de la compagnie et « Un problème, une idée ? » se tiennent sous eux, au bord droit, poses sur la ligne du bas. */
-body.fenetre .bandeau .signaler { position: absolute; bottom: -1px; right: 12px; margin: 0; }
-body.fenetre .bandeau .etat { align-self: flex-end; margin-bottom: -6px; }
+/* Le nom de la compagnie et « Un problème, une idée ? » se tiennent sous eux, au bord droit, au bas du bandeau. */
+body.fenetre .bandeau .signaler { position: absolute; bottom: 5px; right: 12px; margin: 0; }
+body.fenetre .bandeau .etat { align-self: flex-end; }
 body.fenetre .fenetre-boutons { display: flex; gap: 2px; position: absolute; top: 4px; right: 8px; }
 .fenetre-boutons button, .reduire {
   width: 34px; height: 26px; border: 0; background: transparent; color: var(--discret);
