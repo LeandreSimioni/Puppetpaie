@@ -410,10 +410,10 @@ const VOIR_LA_DSN: crate::catalogue::Affiche = crate::catalogue::Affiche::new("V
 const VOIR_LA_DPAE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Voir la DPAE");
 const VOIR_LE_SIGNALEMENT: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Voir le signalement");
 
-/// Le geste qui montre la declaration `d`, en bouton secondaire : son mois et son nom, jamais un chemin.
+/// Le geste qui montre la declaration `d`, dessine comme « Imprimer » dans les autres fenetres : son mois et son nom, jamais un chemin.
 fn voir_la_declaration(d: &DeclarationEcrite, libelle: crate::catalogue::Affiche) -> crate::imprevus::GesteDeRoute<ChargeDuDepot> {
     let charge = ChargeDuFichier { mois: d.mois, fichier: d.nom.clone() };
-    crate::imprevus::GesteDeRoute::sans_cases(Route::FichierDeLaDeclaration, ChargeDuDepot::Fichier(charge), libelle).secondaire()
+    crate::imprevus::GesteDeRoute::sans_cases(Route::FichierDeLaDeclaration, ChargeDuDepot::Fichier(charge), libelle)
 }
 
 /// OU EN EST LE TEST, en pastille, la meme pour une DSN et pour une DPAE.
