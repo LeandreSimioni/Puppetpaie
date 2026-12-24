@@ -2944,7 +2944,7 @@ fn contrat_appelle(ctx: &Contexte, e: &engagement::Engagement, nat: &droit::natu
     if !engagement::contrat_a_signer(&ctx.lu, e)? {
         return Ok(ContratAppelle::default());
     }
-    Ok(ContratAppelle { ecrit: true, modeles: !crate::modeles_contrat::au_choix(ctx, nat.cle)?.is_empty(), numero: false })
+    Ok(ContratAppelle { ecrit: true, modeles: !crate::modeles_contrat::au_choix(ctx, nat.cle, e.ecrit.modele_contrat.as_ref())?.is_empty(), numero: false })
 }
 
 /// `ContratAppelle` d'un engagement qui ne se calcule pas encore (`a_completer`), lu sur sa saisie `e` de `mois` : la
@@ -2968,7 +2968,7 @@ fn contrat_appelle_en_saisie(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<C
             return Ok(ContratAppelle::default());
         }
     }
-    Ok(ContratAppelle { ecrit: true, modeles: !crate::modeles_contrat::au_choix(ctx, n)?.is_empty(), numero: false })
+    Ok(ContratAppelle { ecrit: true, modeles: !crate::modeles_contrat::au_choix(ctx, n, e.modele_contrat.as_ref())?.is_empty(), numero: false })
 }
 
 /// LES GESTES DE LA CARTE `c` SUR SES LIGNES (`GesteSurLesLignes`) : la croix de chacune, et « + une ligne », qui en
@@ -4773,8 +4773,7 @@ type ChoixDeLaCarte = BTreeMap<&'static str, ChoixDeLaCase>;
 
 /// CE QU'OFFRE UNE CASE D'UNE CARTE QUI SE CHOISIT : une liste courte, ses choix (`Liste`) ; une liste longue, son nom et
 /// ce qui y est choisi (`ALaListe`), ses choix se lisant par la route `liste` quand on l'ouvre (AGENTS, « On ne charge
-/// que ce qu'on ouvre ») ; la partie des rangees d'une case, qui se choisit dans une liste longue, son nom et ce que chaque
-/// rangee y a choisi (`DesRangees`).
+/// que ce qu'on ouvre »).
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum ChoixDeLaCase {
@@ -4782,7 +4781,6 @@ pub(crate) enum ChoixDeLaCase {
     /// Les valeurs du type de la case, une liste fermee.
     DuType(crate::catalogue::ListeDeChoix),
     ALaListe(crate::liste::CaseALaListe),
-    DesRangees(crate::liste::RangeesALaListe),
 }
 
 /// LA CASE « Métier » DE LA CARTE `e` : la liste ou il se choisit, au feminin a une salariee, quand la fiche de son
@@ -4888,7 +4886,7 @@ fn carte_lue(
         choix.insert(engagement::saisie::Champ::MotifRupture.nom(), ChoixDeLaCase::ALaListe(crate::liste::CaseALaListe { liste, choisi }));
     }
     if ouverte(engagement::saisie::Champ::ModeleContrat) {
-        choix.insert(engagement::saisie::Champ::ModeleContrat.nom(), ChoixDeLaCase::Liste(crate::modeles_contrat::au_choix(ctx, n)?.iter().map(|m| m.en_choix()).collect()));
+        choix.insert(engagement::saisie::Champ::ModeleContrat.nom(), ChoixDeLaCase::Liste(crate::modeles_contrat::au_choix(ctx, n, e.modele_contrat.as_ref())?.iter().map(|m| m.en_choix()).collect()));
     }
     if ouverte(engagement::saisie::Champ::Niveau) {
         choix.insert(engagement::saisie::Champ::Niveau.nom(), ChoixDeLaCase::Liste(niveaux.iter().map(|(n, nom)| crate::ouverture::Choix::de(n.as_str(), nom)).collect()));

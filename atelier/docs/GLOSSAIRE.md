@@ -438,6 +438,7 @@ lisent au-dessus du type, dans le code.
 | acte qu'une case exige | `droit::cases_des_fiches::ActeExigeant` | `droit/src/cases_des_fiches.rs` |
 | marqueur | `droit::marqueurs::Marqueur` | `droit/src/marqueurs.rs` |
 | modèle de contrat choisi | `IdDeModele` | `engagement/src/carte.rs` |
+| champ qu’un modèle de contrat peut citer | `documents::contrat_ecrit::Champ` | `documents/src/contrat_ecrit.rs` |
 | carte que le calcul lit | `CarteLue`, `LectureDesCartes`, `PourLaComparaison` | `engagement/src/carte.rs`, `engagement/src/lib.rs`, `engagement/src/ecarts.rs` |
 | fait qui ouvre une case de la carte | `FaitQuiOuvre` | `engagement/src/carte.rs` |
 | fait de la fin qu'un motif appelle | `droit::permanents::FaitDeRupture` | `droit/src/permanents.rs` |
@@ -570,7 +571,7 @@ lisent au-dessus du type, dans le code.
 | catégorie d'une fiche rendue : ses cases, son « Avancé » | `CategorieDeLaFiche` | `routes/src/fiches/rendue.rs` |
 | ce que la page fait d'une action | `routes::etapes::CeQueFaitLAction` | `routes/src/etapes.rs` |
 | charge qui lit les imprévus d'un salarié, telle que sa fiche la rend | `routes::imprevus::ImprevusDUnSalarie` | `routes/src/imprevus.rs` |
-| ce qui s’insère dans le texte qu’on écrit sur un écran rendu | `routes::ecran::AInserer` | `routes/src/ecran.rs` |
+| ce qui s’insère dans les textes d’une case rendue | `routes::ecran::AInserer` | `routes/src/ecran.rs` |
 | rang d'un écran qu'une route rend | `routes::ecran::RangDeLEcran` | `routes/src/ecran.rs` |
 | ce qu'un clic sur un rang ouvre : une fiche (il est une boîte), un écran dessous ou un papier (il est une ligne) | `routes::ecran::CeQueLeRangOuvre` | `routes/src/ecran.rs` |
 | liste longue d'un écran | `routes::ecran::RangDeLEcran::les_autres` | `routes/src/ecran.rs` |

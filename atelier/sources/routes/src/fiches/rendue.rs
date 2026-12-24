@@ -63,18 +63,17 @@ pub(crate) enum FicheARendre {
     },
 }
 
-/// CE QU'UNE FICHE DIT D'ELLE, AU-DESSUS DE SES CASES (`SorteDeFiche::entete`) : son titre, ce qui suit le titre, si
-/// « Annuler » ramene a la liste (`annuler` : l'entreprise n'a pas de liste) ; son ecran (`ecran`, sans ses cases encore) :
+/// CE QU'UNE FICHE DIT D'ELLE, AU-DESSUS DE SES CASES (`SorteDeFiche::entete`) : son titre, ce qui suit le
+/// titre, son ecran (`ecran`, sans ses cases encore) :
 /// ce qu'il dit (une note ; la demande qui fait remplir la fiche d'un salarie neuf), ses gestes (supprimer un salarie que
 /// rien ne lie, envoyer la demande), ce qu'il ouvre a cote (« Exporter ses documents » d'un salarie enregistre), et ce qui
 /// se lit d'emblee (le cout de l'annee et de la precedente, les droits d'un salarie) ; et les gestes de son « Avancé »
 /// (`avance` : demander le taux, l'effectif d'une annee, supprimer la compagnie), chacun dans la categorie ou il se range
-/// (`CategorieDeLaFiche`). Une fiche qui n'en dit rien n'a que son « Annuler ».
+/// (`CategorieDeLaFiche`). Une fiche peut n'en rien dire.
 #[derive(Debug)]
 pub(crate) struct EnteteDeLaFiche {
     titre: Option<String>,
     sous_titre: Option<String>,
-    annuler: bool,
     imprevus: Option<crate::ecran::LectureDUnePiece<crate::imprevus::ImprevusDUnSalarie>>,
     ecran: EcranDeLEntete,
     avance: Vec<(Option<CategorieDeLEmployeur>, GesteDeLEntete)>,
@@ -151,7 +150,7 @@ pub(crate) enum RenvoiDeLaFiche {
 impl EnteteDeLaFiche {
     /// Un en-tete qui ne dit rien, « Annuler » ramenant a la liste.
     pub(crate) fn aucun() -> EnteteDeLaFiche {
-        EnteteDeLaFiche { titre: None, sous_titre: None, annuler: true, imprevus: None, ecran: EcranRendu::vide(), avance: Vec::new() }
+        EnteteDeLaFiche { titre: None, sous_titre: None, imprevus: None, ecran: EcranRendu::vide(), avance: Vec::new() }
     }
 
     /// Un titre, ce qui le suit, et sa note ; « Annuler » ramene a la liste.
@@ -182,7 +181,7 @@ impl EnteteDeLaFiche {
 /// compagnie quand elle se supprime (une fictive livree se remet a zero, a l'accueil), sa boite disant ce qui s'efface et
 /// demandant le mot de passe du logiciel d'une compagnie reelle.
 pub(super) fn entete_de_l_employeur(ctx: &Contexte) -> R<EnteteDeLaFiche> {
-    let mut e = EnteteDeLaFiche { annuler: false, ..EnteteDeLaFiche::aucun() };
+    let mut e = EnteteDeLaFiche::aucun();
     let finie = ctx.aujourdhui.annee().precedente()?;
     // L'effectif que la paie de l'annee lit, et d'ou il vient, dit sous le geste. REGARDER N'EST JAMAIS REFUSE : un fichier
     // des effectifs qui ne se lit pas se dit a sa place, et la fiche s'ouvre.
@@ -335,6 +334,10 @@ pub(crate) struct CaseDeLaFiche<K = CaseDeFiche> {
     /// Les types de media qu'une case de fichier prend (`catalogue::Forme::Fichier`).
     #[serde(skip_serializing_if = "Option::is_none")]
     admis: Option<&'static [&'static str]>,
+    /// CE QUI S'INSERE DANS SES TEXTES (`ecran::AInserer` : les paragraphes d'un modele de contrat), dans l'ordre ; ses
+    /// rangees se lisent alors l'une sous l'autre, chacune son titre et son texte, et se deplacent. Vide : rien.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    a_inserer: Vec<crate::ecran::AInserer>,
 }
 
 /// UNE LECTURE QU'UNE CASE FAIT AVEC LES CASES DE SON ECRAN (`CaseDeLaFiche::faisant_lire`) : son libelle (le lien), sa
@@ -402,6 +405,7 @@ impl<K> CaseDeLaFiche<K> {
             lire: Vec::new(),
             obligatoire: false,
             admis: None,
+            a_inserer: Vec::new(),
         }
     }
 
@@ -447,6 +451,7 @@ impl<K> CaseDeLaFiche<K> {
             lire: Vec::new(),
             obligatoire: false,
             admis: None,
+            a_inserer: Vec::new(),
         }
     }
 
@@ -539,6 +544,11 @@ impl<K> CaseDeLaFiche<K> {
         CaseDeLaFiche { captures: Some(captures), ..self }
     }
 
+    /// Les memes rangees, dans les textes desquelles `a_inserer` s'insere.
+    pub(crate) fn inserant(self, a_inserer: Vec<crate::ecran::AInserer>) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche { a_inserer, ..self }
+    }
+
     /// La meme case, fermee pour l'instant (`pourquoi`, qu'elle dit sous elle) : grisee, elle ne se coche pas.
     pub(crate) fn fermee(self, pourquoi: String) -> CaseDeLaFiche<K> {
         CaseDeLaFiche { fermee: Some(pourquoi), ..self }
@@ -546,7 +556,7 @@ impl<K> CaseDeLaFiche<K> {
 
     /// DES RANGEES QU'UN ECRAN REND HORS D'UNE FICHE : sa cle, son libelle, sa valeur (la liste de ses rangees) et les
     /// parties de chaque rangee. Elles ne s'ajoutent ni ne se retirent (l'avenant que son envoi fait partir : seules leurs
-    /// parties se saisissent), sauf `ajoutant` (les alineas d'un paragraphe d'un modele de contrat).
+    /// parties se saisissent), sauf `ajoutant` (les paragraphes d'un modele de contrat).
     pub(crate) fn de_rangees(cle: K, libelle: crate::catalogue::Affiche, valeur: Option<ValeurDeCase>, parties: Vec<PartieDeLaFiche>) -> CaseDeLaFiche<K> {
         CaseDeLaFiche { parties: Some(parties), ..CaseDeLaFiche::simple(cle, libelle, Forme::Rangees, valeur) }
     }
@@ -586,12 +596,6 @@ impl PartieDeLaFiche {
     /// se choisit dans ce que la route rend.
     pub(crate) fn de(p: &crate::catalogue::Partie, choix: Option<Vec<Choix>>) -> PartieDeLaFiche {
         PartieDeLaFiche { cle: p.cle.to_string(), libelle: p.libelle.texte().to_string(), forme: p.forme, aide: None, i: None, exemple: None, prerempli: None, choix: choix.map(ChoixDeLaCase::Liste), ouverte: p.toujours }
-    }
-
-    /// UNE PARTIE DES RANGEES QUI SE CHOISIT DANS UNE LISTE LONGUE (`RangeesALaListe`) : ses choix se lisent quand on
-    /// l'ouvre.
-    pub(crate) fn a_la_liste(p: &crate::catalogue::Partie, rangees: crate::liste::RangeesALaListe) -> PartieDeLaFiche {
-        PartieDeLaFiche { choix: Some(ChoixDeLaCase::DesRangees(rangees)), ..PartieDeLaFiche::de(p, None) }
     }
 
     /// UNE PARTIE OUVERTE QUE LA ROUTE COMPOSE, d'une case qu'une boite de saisie rend (`CaseDeLaFiche::de_parties`) ou
@@ -636,7 +640,6 @@ pub(crate) struct FicheRendue {
     titre: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     sous_titre: Option<String>,
-    annuler: bool,
     #[serde(flatten)]
     ecran: EcranDeLEntete,
     /// LE DOSSIER DES IMPREVUS d'un salarie enregistre : la lecture qui le rend ; aucun : la fiche n'en a pas.
@@ -758,7 +761,7 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
         Some(c) => crate::redire::EnregistrerLaCase::de(&F::nommee(c.clone())),
         None => crate::redire::EnregistrerLaCase::de_la_neuve(F::NOM),
     };
-    let EnteteDeLaFiche { titre, sous_titre, annuler, imprevus, mut ecran, avance } = F::entete(ctx, cle.as_ref(), &enregistree)?;
+    let EnteteDeLaFiche { titre, sous_titre, imprevus, mut ecran, avance } = F::entete(ctx, cle.as_ref(), &enregistree)?;
     let a_montrer: Vec<CaseDeFiche> = {
         let datees = historique.iter().filter_map(|h| match &h.temps.champ {
             CaseDatee::Case(k) if !cases.iter().any(|c| c.cle == *k) => Some(*k),
@@ -774,7 +777,7 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
     ecran.encarts.extend(erreurs_titre.map(|t| crate::Encart::de(socle::ecran::EtatDEcran::Refuse, &t, erreurs_note)));
     ecran.cases = cases;
     ecran.historique = historique;
-    Ok(FicheRendue { titre, sous_titre, annuler, ecran, imprevus, enregistrer, categories, reecrites })
+    Ok(FicheRendue { titre, sous_titre, ecran, imprevus, enregistrer, categories, reecrites })
 }
 
 /// LES CATEGORIES DE LA FICHE `nom` (`CategorieDeLaFiche`) : celles de l'employeur, dans l'ordre du menu
@@ -1044,6 +1047,7 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
         lire: Vec::new(),
         obligatoire: false,
         admis: None,
+        a_inserer: Vec::new(),
     };
     if let Some(choix) = longue {
         a_la_liste(&mut case, ListeLongue::DeLaFiche { fiche: nom, case: c.cle }, &choix, &|code: &str| Ok(code.to_string()))?;

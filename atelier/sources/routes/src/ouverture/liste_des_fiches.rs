@@ -20,14 +20,9 @@ use droit::fiche::{CaseDeFiche, CaseSalarie, CaseSpectacle, MotEcrit, NomDeFiche
 use socle::echec::R;
 use socle::ecran::EtatDEcran;
 
-const RECHERCHER: Affiche = Affiche::new("Rechercher");
+pub(crate) const RECHERCHER: Affiche = Affiche::new("Rechercher");
 const NE_PLUS_ATTENDRE: Affiche = Affiche::new("Ne plus attendre");
 const RELEVER: Affiche = Affiche::new("Relever les fiches");
-const OUVRIR_LES_ARCHIVES: Affiche = Affiche::new("Voir les archives");
-const FERMER_LES_ARCHIVES: Affiche = Affiche::new("Refermer les archives");
-/// Ce que dit la case des archives pendant qu'on y glisse une carte.
-const LACHER: &str = "Lâchez pour archiver";
-
 /// Ce que rendent les deux listes.
 const REND: &str = "apres (poser_l_ecran), l'écran de la liste : encarts (la liste vide, rien de trouvé, les numéros sans titre), gestes (la case où l'on cherche ; pour les salariés, relever les fiches attendues), ouvrir (une fiche neuve, par la route fiche), rangs (une fiche chacun : son nom, ce qui l'identifie et où la recherche l'a trouvée ; sa pastille, qui dit ce que la fiche attend, et à côté (etat) les cases en cause, absentes quand rien ne lui manque ; le geste qui l'archive, ce qu'il ouvre : sa fiche, route fiche, et les anciens numéros d'un spectacle ; les fiches attendues, chacune le geste qui ne l'attend plus), archives (combien, le geste qui les ouvre ou les ferme, et ouvertes leurs rangs, chacun le geste qui le désarchive ; à la recherche, les archivées trouvées)";
 
@@ -67,11 +62,11 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 }
 
 charge! {
-    /// La charge des deux listes : ce qu'on y cherche, et si les archives sont ouvertes.
+    /// La charge des deux listes, et de celle des modeles de contrat (`modeles_contrat::modeles`) : ce qu'on y cherche, et si les archives sont ouvertes.
     #[derive(Debug)]
     pub(crate) struct ListeDemandee {
-        chercher: Option<String> = dit("Rechercher", "des mots, cherchés dans toutes les cases de chaque fiche, archivées comprises, et dans leurs valeurs d'une autre date ; chacun doit s'y trouver ; absent : toute la liste"),
-        archives: Option<bool> = dit("Archives ouvertes", "vrai : les fiches archivées aussi, dans archives ; faux, absent ou null : les fiches actives seules"),
+        pub(crate) chercher: Option<String> = dit("Rechercher", "des mots, cherchés dans toutes les cases de chaque fiche, archivées comprises, et dans leurs valeurs d'une autre date ; chacun doit s'y trouver ; absent : toute la liste"),
+        pub(crate) archives: Option<bool> = dit("Archives ouvertes", "vrai : les fiches archivées aussi, dans archives ; faux, absent ou null : les fiches actives seules"),
     }
 }
 
@@ -189,7 +184,7 @@ struct LueDansLaListe<F: SorteDeFiche> {
 }
 
 /// LE MOT SOUS LEQUEL ON COMPARE CE QU'ON CHERCHE : sans accents, en minuscules.
-fn a_plat(t: &str) -> String {
+pub(crate) fn a_plat(t: &str) -> String {
     champs::sans_accents(t).to_lowercase()
 }
 
@@ -375,7 +370,6 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
     let mut encarts = Vec::new();
     let mut rangs = Vec::new();
     let mut des_archives = None;
-    let dit_des_archives = |n: usize| if n == 0 { "Archivés".to_string() } else { format!("Archivés ({})", n) };
     let mut gestes = vec![GesteDeRoute::de(F::ROUTE, charge_liste(None, archives), RECHERCHER)
         .en_recherche(case!(ListeDemandee, chercher).valant(&chercher))];
     if let Some(q) = &chercher {
@@ -397,7 +391,7 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
             if l.ligne.archivee { &mut rangees } else { &mut rangs }.push(rang(l, Some(t), &[], None)?);
         }
         if !rangees.is_empty() {
-            des_archives = Some(Archives { dit: dit_des_archives(rangees.len()), lacher: LACHER, basculer: None, rangs: rangees });
+            des_archives = Some(Archives::de(rangees.len(), None, rangees));
         }
         if trouvees.is_empty() {
             encarts.push(Encart::de(EtatDEcran::Information, "", "Aucune fiche trouvée."));
@@ -433,8 +427,7 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
             }
         }
         if !actives.is_empty() || !seules.is_empty() {
-            let basculer = (!seules.is_empty()).then(|| geste(F::ROUTE, charge_liste(None, !archives), if archives { FERMER_LES_ARCHIVES } else { OUVRIR_LES_ARCHIVES }));
-            des_archives = Some(Archives { dit: dit_des_archives(seules.len()), lacher: LACHER, basculer, rangs: rangees });
+            des_archives = Some(Archives::de(seules.len(), (!seules.is_empty()).then(|| (F::ROUTE, charge_liste(None, !archives))), rangees));
         }
     }
     // LES FICHES DE SALARIE DEMANDEES ET PAS ENCORE REVENUES, sous les salaries : chacune ne s'attend plus d'un geste, et

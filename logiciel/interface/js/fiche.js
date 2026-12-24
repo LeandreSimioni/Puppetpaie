@@ -14,7 +14,6 @@ function dessinerFormulaire(fiche) {
  * frappe ou à chaque changement ; sa réponse dit les cases, leurs fautes, les encarts, et ce qu'elle a récrit. L'écriture
  * est celle de toute fiche (`ecrireFiche`). `fiche` : la fiche de la liste (sa `cle`, la `charge` qui l'ouvre), ou une
  * neuve. */
-let FICHE_SANS_LISTE = false;        // la fiche ouverte n'a pas de liste où revenir (la route : pas d'« Annuler »)
 let NOTE_APRES_OUVERTURE = null;     // ce que la fiche qui se rouvre dit sous « Enregistrer » (l'heure de l'écriture)
 
 async function ouvrirLaFicheRendue(fiche) {
@@ -30,7 +29,6 @@ async function ouvrirLaFicheRendue(fiche) {
   poserLesCategories(r);
   // Une autre fiche s'est ouverte pendant que la route répondait : c'est elle qui se dessine.
   if (FICHE_COURANTE !== fiche) return;
-  FICHE_SANS_LISTE = !r.annuler;
   fiche.enregistrer = r.enregistrer;
   const ouvrir = r.ouvrir || [];
   form.innerHTML = `
@@ -44,7 +42,7 @@ async function ouvrirLaFicheRendue(fiche) {
       ${r.imprevus ? `<div class="fiche-imprevus" id="fiche-imprevus"></div>` : ""}
       <div data-fiche-cases></div>
       <div class="actions">
-        <button class="secondaire" id="config-annuler"${r.annuler ? "" : " hidden"}>${echapper(motDe("fiche_annuler"))}</button>
+        <button class="secondaire" id="config-annuler">${echapper(motDe("fiche_annuler"))}</button>
         <button class="primaire" id="config-enregistrer">${echapper(motDe("fiche_enregistrer"))}</button>
         <span class="note" id="config-modifie"${note ? "" : " hidden"}>${note ? echapper(note) : echapper(motDe("fiche_modifiee"))}</span>
       </div>
@@ -99,18 +97,12 @@ async function ouvrirLaFicheRendue(fiche) {
   // enregistrée ; enregistrer peut être annulé dans la boîte de ce qui change, et l'on reste.
   retenirLEcran(cases, { enregistrer: () => enregistrerFiche(fiche), jeter: () => dessinerFormulaire(fiche), quandChange: montrerModifie });
 }
-/* CE QUE LA FICHE MONTRE QUAND ON Y TAPE : la mention « modifié », et « Annuler », qu'une fiche sans liste (Employeur)
- * ne montre qu'après un changement ; revenu à ce qui était, elles s'effacent. */
+/* Ce que la fiche montre quand on y tape : la mention « modifié » ; revenu à ce qui était, elle s'efface. */
 function montrerModifie(change) {
   const t = document.getElementById("config-modifie");
-  const annuler = document.getElementById("config-annuler");
-  if (!change) {
-    if (t) t.hidden = true;
-    if (annuler && FICHE_SANS_LISTE) annuler.hidden = true;
-    return;
-  }
-  if (t) { t.hidden = false; t.textContent = motDe("fiche_modifiee"); }
-  if (annuler) annuler.hidden = false;
+  if (!t) return;
+  t.hidden = !change;
+  if (change) t.textContent = motDe("fiche_modifiee");
 }
 
 /* OÙ RENVOIE UN BOUTON (`renvoi`, rendu par la route) : la page des métiers, ou la case d'une autre fiche
@@ -181,7 +173,7 @@ function enEuros(v, max = 20) {
  * liste (ecrireFiche) ; Annuler aussi, sans rien écrire : une fiche neuve
  * n'est pas créée, une fiche existante reste telle qu'elle est enregistrée.
  * La fiche Employeur n'a pas de liste où revenir : Annuler y reprend ce
- * qui est enregistré, et ne se montre que si l'on a changé quelque chose.
+ * qui est enregistré.
  * C'est le « jeter » de la boîte des changements non enregistrés
  * (`quitterLEcran`), demandé d'un geste : il ne redemande pas. */
 function annulerFiche() {

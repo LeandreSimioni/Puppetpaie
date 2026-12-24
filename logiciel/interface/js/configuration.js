@@ -15,12 +15,33 @@ let CATEGORIE = null;
 /* LE MENU, tel que `plan-des-routes` le rend (`menu`) : chaque groupe son titre et ses pages ; sous l'Employeur, la place
  * de ses catégories (`poserLesCategories`). */
 function poserLeMenuDeLaConfiguration(groupes) {
+  replierLeMenu(menuReplie());
   const porte = (p) => `<button data-fiche="${echapper(p.cle)}" data-place="${echapper(p.place)}">${echapper(p.titre)}</button>${
     p.cle === "entreprise" ? `<span id="menu-categories"></span>` : ""}`;
   document.querySelector(".menu-configuration").innerHTML = groupes
     .map((g) => `<h3>${echapper(g.titre)}</h3>${g.pages.map(porte).join("")}`).join("");
   marquerLaPage(FICHE_ACTIVE);
 }
+
+/* LE MENU SE REPLIE (Léandre, 24/12/2026 : « qu'il y ait un bouton pour réduire le menu ») : un clic le cache, un clic le
+ * rouvre ; la page s'en souvient sur ce poste. */
+const CLE_DU_MENU = "menu-replie";
+function menuReplie() {
+  try { return localStorage.getItem(CLE_DU_MENU) === "1"; } catch (e) { return false; /* ce navigateur ne garde rien */ }
+}
+function replierLeMenu(replie) {
+  document.querySelector(".configuration").classList.toggle("sans-menu", replie);
+  const b = document.getElementById("replier-le-menu");
+  b.innerHTML = ICONES.menu;
+  b.title = motDe(replie ? "menu_rouvrir" : "menu_replier");
+  b.setAttribute("aria-label", b.title);
+  b.setAttribute("aria-expanded", String(!replie));
+}
+document.getElementById("replier-le-menu").onclick = () => {
+  const replie = !document.querySelector(".configuration").classList.contains("sans-menu");
+  replierLeMenu(replie);
+  try { localStorage.setItem(CLE_DU_MENU, replie ? "1" : "0"); } catch (e) { /* il vaut pour cette page */ }
+};
 
 const marquerLaPage = (fiche) => document.querySelectorAll(".menu-configuration button[data-fiche]")
   .forEach((x) => x.classList.toggle("actif", x.dataset.fiche === fiche));
@@ -140,21 +161,56 @@ function dessinerLaTaille(liste) {
   curseur.oninput = () => { garderLaTaille(curseur.value); dire100(); };
 }
 
-/* CE QUE LA LISTE OUVRE (`ouvre` d'un rang, `ouvrir` de l'écran : la route `fiche` et sa charge) : la fiche, sous la
- * liste, telle que la route la rend sur cette charge, après avoir demandé de quitter celle qui est ouverte. */
+/* CE QUE LA LISTE OUVRE (`ouvre` d'un rang, `ouvrir` de l'écran : une route et sa charge) : la fiche, sous la
+ * liste, telle que la route la rend sur cette charge, après avoir demandé de quitter celle qui est ouverte. Une fiche se
+ * désigne par sa clé, ce que rend une autre route (un modèle de contrat) par sa lecture. */
 async function ouvrirDeLaListe(o) {
-  const cle = o.charge.cle || null;
-  if ((cle !== CLE_ACTIVE || !cle) && !(await quitterLEcran())) return;
-  CLE_ACTIVE = cle;
-  FICHE_NEUVE = !cle;
+  const liste = document.getElementById("config-liste");
+  const cle = cleDeLaLecture(o);
+  const neuve = !cle || !ligneDeLaFiche(liste, cle);
+  if ((cle !== CLE_ACTIVE || neuve) && !(await quitterLEcran())) return;
+  CLE_ACTIVE = neuve ? null : cle;
+  FICHE_NEUVE = neuve;
   suivreLaPlace();
-  marquerLaListe(document.getElementById("config-liste"));
-  dessinerFormulaire({ cle, charge: o.charge });
+  marquerLaListe(liste);
+  if (o.route === PORTES.fiche) dessinerFormulaire({ cle, charge: o.charge });
+  else ouvrirParSaRoute(o);
   document.getElementById("config-formulaire").scrollIntoView({ behavior: "smooth" });
 }
 
+/* Ce qui désigne une fiche dans sa liste. */
+const cleDeLaLecture = (o) => (o.route === PORTES.fiche ? o.charge.cle || null : lectureDuRang(o));
+
+/* UNE FICHE QUE SA PROPRE ROUTE REND (un modèle de contrat) : son titre et ses gestes en tête, ses cases, « Annuler » et
+ * « Enregistrer », par le dessinateur commun ; annulée, enregistrée ou supprimée, elle se referme et la liste se relit. */
+async function ouvrirParSaRoute(o) {
+  FICHE_COURANTE = o;
+  const form = document.getElementById("config-formulaire");
+  let r;
+  try { r = await api(o.route, o.charge); } catch (e) { if (FICHE_COURANTE === o) form.innerHTML = ""; dire(e, "erreur"); return; }
+  if (FICHE_COURANTE !== o) return;
+  form.innerHTML = `<div class="fiche-ouverte"><div class="entete-fiche"><h2>${echapper(r.titre)} <span class="discret">— ${echapper(r.sous_titre)}</span></h2></div>
+    <div data-ecran-de-la-fiche></div></div>`;
+  const ecran = form.querySelector("[data-ecran-de-la-fiche]");
+  const refermer = () => {
+    CLE_ACTIVE = null;
+    FICHE_NEUVE = false;
+    dessinerConfig();
+  };
+  ecran.refermer = refermer;
+  ecran.quandEnregistre = (x) => {
+    dire(x.phrase);
+    FICHE_A_MARQUER = cleDeLaLecture({ route: o.route, charge: x.modele });
+    refermer();
+    return true;
+  };
+  poserLEcranRendu(ecran, r, refermer);
+  const gestes = ecran.querySelector("[data-gestes-ecran]");
+  if (gestes) form.querySelector(".entete-fiche").append(gestes);
+}
+
 /* La ligne de la liste qui ouvre la fiche `cle` (ce que le rang ouvre : `ouvre`, posé par le dessinateur). */
-const ligneDeLaFiche = (liste, cle) => [...liste.querySelectorAll(".rang")].find((r) => r.ouvre && r.ouvre.charge.cle === cle);
+const ligneDeLaFiche = (liste, cle) => [...liste.querySelectorAll(".rang")].find((r) => r.ouvre && cleDeLaLecture(r.ouvre) === cle);
 
 /* LA FICHE QU'ON VIENT D'ENREGISTRER, que la liste marque un instant quand elle se repose (`ecrireFiche`). */
 let FICHE_A_MARQUER = null;

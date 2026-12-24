@@ -1709,16 +1709,15 @@ et son avenant**. Chaque nature a sa **base**, livrée (`contrat_ecrit.modele` e
 qui suit les mises à jour et ne se modifie pas ; la compagnie en copie des **modèles spéciaux**
 (`gabarits/contrats/modeles.json` : chacun sa nature, son contrat et son avenant, chacun avec le texte de la base au
 jour de la copie, d'où la route dit quels paragraphes de la base ont changé depuis), choisit le défaut de chaque
-nature, et un engagement en choisit un (sa case `modele_contrat`). Un spécial s'écrit **paragraphe par paragraphe**,
-contrat ou avenant (`partie`), une route par geste (écrire, ajouter, déplacer, supprimer un paragraphe ; renommer),
-que les écrans rendus portent sur la chose où ils se font (`GesteDuModele` : chaque modèle de `modeles-contrat`,
-chaque paragraphe et chaque partie de `modele-contrat`), la page les posant sans rien décider ; un paragraphe d'un
-spécial s'ouvre seul (`numero` de `modele-contrat`) : ses cases (son titre ; ses alinéas en rangées, chacun sa
-condition, au choix dans sa liste, et son texte long), les données qui s'y insèrent et le geste qui les enregistre ; un
-paragraphe de la base se lit ;
-chaque geste passe par le vérificateur de sa partie (`documents::contrat_ecrit::manques`, `manques_de_l_avenant`), qui
-dit, article par article, le champ inconnu, la condition fausse ou la mention exigée qui manque : un geste qui
-laisserait le modèle faux n'écrit rien. Un spécial supprimé garde son id dans `supprimes` : un id ne sert qu'une fois,
+nature, et un engagement en choisit un (sa case `modele_contrat`). **Un spécial est une fiche**, comme un salarié ou un
+spectacle : `modeles-contrat` les liste (la recherche, « + un modèle », leurs archives), `modele-contrat` rend la fiche
+d'un modèle (son nom, « Par défaut », les paragraphes de son contrat et de son avenant en rangées, chacun son titre et
+son texte, une ligne par alinéa, et les listes de ce qui s'y insère, `a_inserer`), et une seule route l'écrit,
+`ecrire-modele-contrat` ; un paragraphe de la base se lit. Le texte enregistré passe par le vérificateur de sa partie
+(`documents::contrat_ecrit::manques`, `manques_de_l_avenant`), qui dit, article par article, le champ inconnu, la
+condition fausse ou la mention exigée qui manque : s'il laissait le modèle faux, rien ne s'écrit. Un spécial archivé
+(`archives`) ne s'offre plus, et l'engagement qui l'avait choisi le garde ; s'il était le défaut, la base le redevient.
+Un spécial supprimé garde son id dans `supprimes` : un id ne sert qu'une fois,
 et l'engagement qui l'avait choisi suit le défaut de sa nature. **Une seule façon de personnaliser** : la compagnie
 écrit ses clauses dans un paragraphe de son spécial ; celles d'un engagement (sa case `clauses_particulieres`) ne
 s'impriment que par un alinéa `[si contrat.clauses_particulieres]`, que le vérificateur exige de tout modèle comme une

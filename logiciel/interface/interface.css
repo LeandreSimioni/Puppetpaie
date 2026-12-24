@@ -120,7 +120,12 @@ body {
    elle, en retrait, en gris. Trop étroit, il passe au-dessus, ses groupes l'un sous l'autre. */
 .configuration { display: flex; align-items: flex-start; gap: calc(4 * var(--pas)); }
 /* Le menu tient dans la fenêtre et défile pour lui-même : sa fin se voit sans descendre toute la page. */
-.menu-configuration { flex: 0 0 250px; position: sticky; top: 0; max-height: calc(100vh - 20 * var(--pas)); overflow-y: auto; display: flex; flex-direction: column; }
+.place-du-menu { flex: 0 0 250px; position: sticky; top: 0; display: flex; flex-direction: column; }
+#replier-le-menu { align-self: flex-end; }
+.menu-configuration { max-height: calc(100vh - 24 * var(--pas)); overflow-y: auto; display: flex; flex-direction: column; }
+/* Replié, il ne reste de lui que son bouton : la page prend sa place. */
+.sans-menu > .place-du-menu { flex-basis: auto; }
+.sans-menu .menu-configuration { display: none; }
 .configuration-corps { flex: 1; min-width: 0; align-self: stretch; border-left: 1px solid var(--bord); padding-left: calc(4 * var(--pas)); }
 .menu-configuration h3 { margin: 0; padding: calc(var(--pas) / 2) var(--pas); font-size: var(--t-detail); color: var(--discret); }
 .menu-configuration h3:not(:first-child)::before { content: ""; display: block; margin: calc(1.5 * var(--pas)) calc(-1 * var(--pas)); border-top: 1px solid var(--bord); }
@@ -135,7 +140,8 @@ body {
 .menu-configuration .a-corriger { color: var(--erreur); }
 @media (max-width: 900px) {
   .configuration { flex-direction: column; align-items: stretch; }
-  .menu-configuration { position: static; max-height: none; flex: none; flex-direction: row; flex-wrap: wrap; }
+  .place-du-menu { position: static; flex: none; }
+  .menu-configuration { max-height: none; flex-direction: row; flex-wrap: wrap; }
   .menu-configuration h3 { flex: 1 0 100%; }
   .menu-configuration button { width: auto; }
   #menu-categories { display: contents; }
@@ -1919,18 +1925,24 @@ body.ligne-portee, body.ligne-portee * { cursor: grabbing !important; user-selec
 .menu-ligne button { all: unset; padding: 6px 14px; font-size: var(--t-detail); color: var(--texte); cursor: pointer; }
 .menu-ligne button:hover, .menu-ligne button:focus-visible { background: var(--succes-fond); }
 
-/* LES MARQUEURS D'UN TEXTE (un modèle de contrat) : le texte à gauche, la colonne des marqueurs à droite ; un marqueur
-   est une petite case grise, qu'on insère et qu'on efface d'un coup, et qui ne s'écrit pas. */
-.avec-marqueurs { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: calc(3 * var(--pas)); align-items: start; }
-.marqueurs { border-left: 1px solid var(--bord); padding-left: calc(2 * var(--pas)); }
-/* Dans la colonne, un marqueur dit tout ce qu'il imprime, sur deux lignes s'il le faut. */
-.marqueurs .marqueur { white-space: normal; }
-.marqueurs .bloc-titre { margin-top: 0; }
+/* DES PARAGRAPHES QU'ON ÉCRIT (un modèle de contrat) : l'un sous l'autre, toute la largeur ; chacun son titre, son texte
+   dessous, ce qui s'y insère dessous encore ; sa poignée devant le titre, sa croix au bout. Une donnée est une petite
+   case grise, qu'on insère et qu'on efface d'un coup, et qui ne s'écrit pas. */
+.e-cases.fiche-cases > .case:has(> .paragraphes) { display: block; border-top: 0; padding-top: 0; }
+.e-cases.fiche-cases > .case:has(> .paragraphes) > .case-libelle { display: block; font-size: var(--t-partie); margin: calc(4 * var(--pas)) 0 calc(2 * var(--pas)); }
+.case-rangees.paragraphes { align-items: stretch; gap: calc(3 * var(--pas)); }
+.paragraphes > .rangee { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: calc(var(--pas) / 2) var(--pas); align-items: start; }
+.paragraphes > .rangee > .poignee { align-self: start; margin-top: calc(1.6 * var(--pas)); padding: 0; border: 0; background-color: transparent; touch-action: none; }
+.paragraphes > .rangee:hover > .poignee { opacity: .7; }
+.paragraphes > .rangee > .case-parties { display: flex; flex-direction: column; gap: calc(var(--pas) / 2); margin: 0; }
+.paragraphes .partie-libelle { display: none; }
+.paragraphes .partie[data-partie=titre] > input { border-color: transparent; font-weight: bold; padding-left: 0; }
+.paragraphes .partie[data-partie=titre] > input:is(:hover, :focus, :placeholder-shown) { border-color: var(--bord); padding-left: calc(1.5 * var(--pas)); }
+.paragraphes .a-inserer { grid-column: 2; display: flex; flex-wrap: wrap; gap: calc(var(--pas) / 2) calc(2 * var(--pas)); font-size: var(--t-detail); }
+.choix-a-inserer { flex: 1 0 100%; max-width: 24rem; }
+.paragraphes > .rangee.tiree { opacity: .5; }
 .marqueur { display: inline-block; background: var(--gris-leger); border: 1px solid var(--bord); color: var(--texte); border-radius: var(--rayon);
             padding: 0 6px; margin: 0 1px; font-size: var(--t-detail); line-height: 1.6; user-select: all; white-space: nowrap; }
-.marqueur-a-inserer { display: block; border: 0; background: none; padding: 2px 0; cursor: pointer; text-align: left; }
-.marqueur-a-inserer:hover .marqueur { background: var(--bord); }
 .texte-marque { white-space: pre-wrap; min-height: 4.5em; padding: var(--pas) calc(1.5 * var(--pas)); border: 1px solid var(--bord);
                 border-radius: var(--rayon); background: var(--carte); font: inherit; line-height: 1.7; }
 .texte-marque:focus { outline: none; border-color: var(--action); }
-@media (max-width: 900px) { .avec-marqueurs { grid-template-columns: 1fr; } .marqueurs { position: static; border-left: 0; padding-left: 0; } }

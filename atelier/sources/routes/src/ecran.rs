@@ -165,10 +165,6 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche> {
     /// Ce qui se lit replie, sous ses tableaux : chaque depliant son titre et ses lignes.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) replis: Vec<Depliant>,
-    /// CE QUI S'INSERE DANS LE TEXTE QU'ON ECRIT (les donnees d'un modele de contrat) : choisi, il s'ecrit la ou l'on
-    /// ecrivait en dernier ; aucun : rien ne s'insere.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) a_inserer: Option<AInserer>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) historique: Vec<HistoireDUneCase>,
     /// CE QUE L'ECRAN OUVRE A COTE DE LUI, sans rien ecrire (« + un salarié » : une fiche neuve), chacun son bouton, sous ce
@@ -367,7 +363,6 @@ impl<C, K> EcranRendu<C, K> {
             suite: Vec::new(),
             archives: None,
             replis: Vec::new(),
-            a_inserer: None,
             historique: Vec::new(),
             ouvrir: Vec::new(),
             tuiles: Vec::new(),
@@ -397,6 +392,20 @@ pub(crate) struct Archives<C> {
     pub(crate) rangs: Vec<RangDeLEcran<C>>,
 }
 
+impl<C> Archives<C> {
+    /// Les archives d'une liste qui en a `combien` : leur nombre, ce qui les ouvre ou les ferme (la route de la liste et sa
+    /// charge), et ouvertes, leurs rangs.
+    pub(crate) fn de(combien: usize, basculer: Option<(Route, C)>, rangs: Vec<RangDeLEcran<C>>) -> Archives<C> {
+        let libelle = if rangs.is_empty() { const { Affiche::new("Voir les archives") } } else { const { Affiche::new("Refermer les archives") } };
+        Archives {
+            dit: if combien == 0 { "Archivés".to_string() } else { format!("Archivés ({})", combien) },
+            lacher: "Lâchez pour archiver",
+            basculer: basculer.map(|(route, charge)| GesteDeRoute::de(route, charge, libelle)),
+            rangs,
+        }
+    }
+}
+
 /// COMMENT LES CASES D'UN ECRAN RENDU SE MONTRENT, une seule facon a la fois.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -419,10 +428,10 @@ impl DispositionDesCases {
 /// Le mot de la case qui filtre des blocs replies.
 pub(crate) const CHERCHER: &str = "Rechercher";
 
-/// CE QUI S'INSERE DANS LE TEXTE QU'ON ECRIT SUR UN ECRAN RENDU : le libelle de la liste (« Insérer une donnée »), et sa
-/// liste longue, dont chaque choix est le texte qu'il insere (`code` : `{{contrat.lieu}}`) sous ce qu'il dit ; ses
-/// choix se lisent quand on l'ouvre (la route `liste`).
-#[derive(Debug, Serialize)]
+/// CE QUI S'INSERE DANS LES TEXTES D'UNE CASE (`CaseDeLaFiche::inserant` : les paragraphes d'un modele de contrat) : le
+/// libelle de la liste (« + une donnée »), et sa liste longue, dont chaque choix est le texte qu'il insere (`code` :
+/// `{{contrat.lieu}}`, ou `[si contrat.lieu] ` en tete de la ligne) sous son nom ; ses choix se lisent par la route `liste`.
+#[derive(Debug, Clone, Serialize)]
 pub(crate) struct AInserer {
     pub(crate) libelle: &'static str,
     pub(crate) liste: crate::liste::ListeLongue,

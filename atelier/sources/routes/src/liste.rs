@@ -112,15 +112,6 @@ pub(crate) struct CaseALaListe {
     pub(crate) choisi: Option<Choix>,
 }
 
-/// LA PARTIE DES RANGEES D'UNE CASE QUI SE CHOISIT DANS UNE LISTE LONGUE : le nom de sa liste, et ce que ses rangees y
-/// ont choisi (`choisis` : chaque valeur une fois, son code et son libelle, et celui du choix vide). Ses choix se lisent par la route `liste`,
-/// quand on l'ouvre.
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct RangeesALaListe {
-    pub(crate) liste: ListeLongue,
-    pub(crate) choisis: Vec<Choix>,
-}
-
 charge! {
     /// La charge de `liste` : la liste que la case nomme (`CaseALaListe::liste`).
     #[derive(Debug)]

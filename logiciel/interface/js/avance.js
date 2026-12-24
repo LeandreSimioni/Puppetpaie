@@ -54,8 +54,7 @@ const estUneListeLongue = (choix) => !!(choix && !Array.isArray(choix) && choix.
 /** Les options d'une liste longue fermée : la case vide (son libellé : ce que le moteur prend pour elle, quand rien
  *  n'est choisi), et ce qui est choisi. */
 function optionsDUneListeLongue(v, choix, obligatoire = false) {
-  // Une partie de rangées : ce que chaque rangée a choisi (`choisis`) ; une case : ce qui y est choisi (`choisi`).
-  const c = choix.choisis ? choix.choisis.find((x) => x.code === (v == null ? "" : String(v))) : choix.choisi;
+  const c = choix.choisi;
   const vide = v == null && c ? c.libelle : "";
   // Le libellé de ce qui est choisi : celui que la case dit, sinon celui de la liste déjà lue (`LISTES_LUES`).
   const lu = v != null && v !== "" ? (LISTES_LUES.get(JSON.stringify(choix.liste)) || []).find((x) => x.code === String(v)) : null;
@@ -688,9 +687,14 @@ const CASES = {
           .map((x) => `<small class="case-dit">${echapper(x.valeur)} · ${echapper(x.dit)}</small>`).join("") : "";
       };
       const retirer = o.ajouter ? boutonSigne("enlever", "retirer", "", "retirer-rangee") : "";
-      const rangee = (l) => `<div class="rangee"><span class="case-parties" data-rangee${attributsDesParties(l, o)}>${partiesDe(l || {}, o)}</span>
-        ${retirer}${tempsDe(l)}</div>`;
-      return `<div class="case-rangees" data-case>${(Array.isArray(v) ? v : []).map(rangee).join("")}${o.ajouter
+      // DES PARAGRAPHES (`a_inserer` : ce qui s'insère dans leur texte) : une poignée pour les ranger, et sous le texte où
+      // l'on écrit, ses listes (`equiperLesTextes`).
+      const ins = o.a_inserer || [];
+      const poignee = ins.length ? `<button type="button" class="poignee" aria-label="${echapper(motDe("deplacer"))}" title="${echapper(motDe("deplacer"))}"></button>` : "";
+      const listes = ins.length ? `<span class="a-inserer">${ins.map((x) => `<button type="button" class="lien" data-inserer="${echapper(JSON.stringify(x.liste))}">${echapper(x.libelle)}</button>`).join("")}</span>` : "";
+      const rangee = (l) => `<div class="rangee">${poignee}<span class="case-parties" data-rangee${attributsDesParties(l, o)}>${partiesDe(l || {}, o)}</span>
+        ${retirer}${listes}${tempsDe(l)}</div>`;
+      return `<div class="case-rangees${ins.length ? " paragraphes" : ""}" data-case>${(Array.isArray(v) ? v : []).map(rangee).join("")}${o.ajouter
         ? `<template>${rangee(null)}</template><button type="button" class="secondaire" data-rangee-plus>${echapper(o.ajouter)}</button>` : ""}</div>`;
     },
     lire: (x) => {
@@ -953,6 +957,7 @@ function brancherLesCases(bloc, o = {}) {
   bloc.querySelectorAll(".retirer-rangee").forEach((b) => {
     b.onclick = () => { const liste = b.closest(".case-rangees"); b.closest(".rangee").remove(); changer(liste); };
   });
+  bloc.querySelectorAll(".case-rangees.paragraphes").forEach(equiperLesTextes);
   poserLesCalendriers(bloc, o);
 }
 
@@ -1633,7 +1638,7 @@ function caseDeRoute(c) {
   const balise = c.voir || ["parties", "rangees", "html", "plusieurs_choix", "plusieurs_choix_rendus", "captures"].includes(forme) ? "div" : "label";
   // UNE CASE FERMÉE POUR L'INSTANT (`fermee` : pourquoi) se montre grisée, ne se coche pas, et dit pourquoi sous elle.
   const bulle = c.aide;
-  const dessin = caseDeForme(forme, c.valeur, { cle: c.cle, choix: c.choix, prerempli: c.prerempli, exemple: c.exemple, parties: c.parties, ajouter: c.ajouter, temps: c.temps, admis: c.admis, obligatoire: c.obligatoire, captures: c.captures });
+  const dessin = caseDeForme(forme, c.valeur, { cle: c.cle, choix: c.choix, prerempli: c.prerempli, exemple: c.exemple, parties: c.parties, ajouter: c.ajouter, temps: c.temps, admis: c.admis, obligatoire: c.obligatoire, captures: c.captures, a_inserer: c.a_inserer });
   return `<${balise} class="case${c.largeur === "pleine" ? " pleine" : ""}${c.fermee ? " fermee" : ""}" data-cle="${echapper(c.cle)}"${bulle ? ` title="${echapper(bulle)}"` : ""}><span class="case-libelle"${c.i ? ` data-le-i="${echapper(JSON.stringify(c.i))}"` : ""}>${echapper(c.libelle)}${
     infoDeLaCase(c.i, choisi && choisi.dit)}</span>
     ${c.fermee ? dessin.replace("data-case", "data-case disabled") : dessin}${c.fermee ? `<small class="case-dit">${echapper(c.fermee)}</small>` : ""}${temps}<span class="case-dits" data-dits>${ditsDe(c)}</span>${
@@ -1809,6 +1814,7 @@ function boutonsDesGestes(gestes, garde = () => true) {
 }
 /** L'icône d'un geste (`icone`), du même trait que les signes de l'Historique. */
 const ICONES = {
+  menu: '<svg class="signe" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5h17v15h-17zM9.5 4.5v15"/></svg>',
   archiver: '<svg class="signe" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h18v4H3zM4.5 8.5v11h15v-11M9.5 12.5h5"/></svg>',
   desarchiver: '<svg class="signe" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h18v4H3zM4.5 8.5v11h15v-11M12 17v-5.5M9.5 14 12 11.5 14.5 14"/></svg>',
 };
@@ -2740,91 +2746,179 @@ function dessinerLeFil(f) {
  *    bouton de son geste (`enregistrer` : sa route, sa charge, le champ de la charge où vont les cases, `dans`, et son
  *    libellé). Enregistrer envoie ce que les cases disent et pose l'écran que la route rend en réponse ; un refus se
  *    dit, et les saisies restent. Quitter avec une saisie non enregistrée se demande (`retenirLEcran`). */
-/** LES MARQUEURS D'UN TEXTE (`a_inserer` d'un écran : ceux d'un modèle de contrat) : dans chaque texte de l'écran,
- *  un marqueur (`{{contrat.lieu}}`) est une petite case grise qui dit ce qu'il imprime ; on ne l'écrit pas, on
- *  l'insère depuis la colonne (au curseur du dernier texte où l'on était) et on l'efface d'un coup. Le texte
- *  enregistré reste celui du modèle, marqueurs compris : la case lue est le `<textarea>`, que l'éditeur tient à jour. */
-async function marqueursAInserer(bloc, colonne, ins) {
-  let choix = [];
-  try { choix = (await api(PORTES.liste, { liste: ins.liste })).choix; } catch (e) { dire(e, "erreur"); }
-  const dit = new Map(choix.map((c) => [c.code, c.libelle]));
+/** DES PARAGRAPHES QU'ON ÉCRIT (`a_inserer` d'une case : ceux d'un modèle de contrat) : `liste`, leurs rangées. Dans chaque
+ *  texte, une donnée (`{{contrat.lieu}}`) et la condition d'une ligne (`[si contrat.lieu] `) sont une petite case grise qui
+ *  dit son nom ; on ne l'écrit pas, on la choisit dans sa liste, sous le texte, et on l'efface d'un coup. Le texte lu
+ *  reste celui du modèle : la case lue est le `<textarea>`, que l'éditeur tient à jour. Une rangée se tire par sa
+ *  poignée. */
+const CE_QUI_S_INSERE = /(\{\{[^{}]+\}\}|^\[si [^\]]+\] ?)/m;
+async function equiperLesTextes(liste) {
+  const neufs = [...liste.querySelectorAll(":scope > .rangee textarea[data-case]")].filter((x) => !x.nextElementSibling || !x.nextElementSibling.classList.contains("texte-marque"));
+  neufs.forEach((x) => editeurDuTexte(x));
+  liste.querySelectorAll(":scope > .rangee > .poignee").forEach((p) => { p.onpointerdown = (ev) => tirerLaRangee(liste, p.parentElement, ev); });
+  liste.querySelectorAll(":scope > .rangee > .a-inserer > [data-inserer]").forEach((b) => {
+    // Le clic ne prend pas le curseur au texte.
+    b.onmousedown = (ev) => ev.preventDefault();
+    b.onclick = () => choisirCeQuiSInsere(b);
+  });
+  // Le nom de chaque donnée, lu de ses listes : les puces le prennent.
+  const noms = await nomsDeCeQuiSInsere(liste);
+  liste.querySelectorAll("[data-marqueur]").forEach((x) => { x.textContent = noms.get(x.dataset.marqueur) || x.textContent; });
+}
+
+/** Les listes de ce qui s'insère dans `liste` (`data-inserer`), lues une fois chacune (`LISTES_LUES`) : le nom de chaque
+ *  texte inséré, une condition « si … : ». */
+async function nomsDeCeQuiSInsere(liste) {
+  const noms = new Map();
+  for (const cle of new Set([...liste.querySelectorAll("[data-inserer]")].map((b) => b.dataset.inserer))) {
+    try { (await choixDeLaListe(cle)).forEach((c) => noms.set(c.code.trim(), c.code.startsWith("[") ? `si ${c.libelle} :` : c.libelle)); }
+    catch (e) { dire(e, "erreur"); }
+  }
+  return noms;
+}
+async function choixDeLaListe(cle) {
+  if (!LISTES_LUES.has(cle)) LISTES_LUES.set(cle, (await api(PORTES.liste, { liste: JSON.parse(cle) })).choix);
+  return LISTES_LUES.get(cle);
+}
+
+/** L'éditeur du texte `ta`, posé après lui ; `ed.inserer(texte)` l'écrit au curseur (en tête de la ligne pour une
+ *  condition), ou à la fin. */
+function editeurDuTexte(ta) {
+  const ed = document.createElement("div");
+  ed.className = "texte-marque";
+  ed.contentEditable = "true";
+  ed.spellcheck = true;
   const puce = (m) => {
     const x = document.createElement("span");
     x.className = "marqueur";
     x.contentEditable = "false";
-    x.dataset.marqueur = m;
-    x.title = m;
-    x.textContent = dit.get(m) || m.replace(/^\{\{|\}\}$/g, "");
+    x.dataset.marqueur = m.trim();
+    x.textContent = m.trim().replace(/^\{\{|\}\}$|^\[|\]$/g, "");
     return x;
   };
-  // Le texte du modèle, tel que l'éditeur le montre : les marqueurs en puces, le reste tel quel.
-  const montrer = (ed, texte) => {
-    ed.replaceChildren(...texte.split(/(\{\{[^{}]+\}\})/).filter((t) => t !== "")
-      .map((t) => (/^\{\{[^{}]+\}\}$/.test(t) ? puce(t) : document.createTextNode(t))));
-  };
-  // Ce que l'éditeur montre, tel que le modèle l'écrit.
+  const noeuds = (texte) => texte.split(/(\{\{[^{}]+\}\}|^\[si [^\]]+\] ?)/m).filter((t) => t !== "" && t != null)
+    .map((t) => (CE_QUI_S_INSERE.test(t) && (t.startsWith("{{") || t.startsWith("[si ")) ? puce(t) : document.createTextNode(t)));
+  // Ce que l'éditeur montre, tel que le modèle l'écrit : une condition, un blanc après elle.
   const lire = (n) => [...n.childNodes].map((c) => (c.nodeType === 3 ? c.textContent
-    : c.dataset && c.dataset.marqueur ? c.dataset.marqueur
+    : c.dataset && c.dataset.marqueur ? c.dataset.marqueur + (c.dataset.marqueur.startsWith("[") ? " " : "")
     : c.nodeName === "BR" ? "\n" : (c.nodeName === "DIV" || c.nodeName === "P" ? "\n" : "") + lire(c))).join("");
-  let dernier = null, plage = null;
+  let plage = null;
   const garder = () => {
     const sel = getSelection();
-    if (sel.rangeCount && dernier && dernier.contains(sel.anchorNode)) plage = sel.getRangeAt(0).cloneRange();
+    if (sel.rangeCount && ed.contains(sel.anchorNode)) plage = sel.getRangeAt(0).cloneRange();
   };
-  const equiper = (ta) => {
-    if (ta._editeur) return;
-    const ed = document.createElement("div");
-    ed.className = "texte-marque";
-    ed.contentEditable = "true";
-    ed.spellcheck = true;
-    montrer(ed, ta.value);
-    ta._editeur = ed;
-    ta.hidden = true;
-    ta.after(ed);
-    const suivre = () => { ta.value = lire(ed); ta.dispatchEvent(new Event("input", { bubbles: true })); };
-    ed.addEventListener("input", suivre);
-    ed.addEventListener("keydown", (ev) => {
-      if (ev.key !== "Enter") return;
-      ev.preventDefault();
-      document.execCommand("insertText", false, "\n");
-    });
-    // Un texte collé se colle en texte, ses marqueurs en puces.
-    ed.addEventListener("paste", (ev) => {
-      ev.preventDefault();
-      inserer(ed, (ev.clipboardData || window.clipboardData).getData("text"));
-    });
-    ed.addEventListener("focus", () => { dernier = ed; });
-    ["keyup", "mouseup", "focus"].forEach((t) => ed.addEventListener(t, garder));
-  };
-  // Insère `texte` (marqueurs compris) au curseur de `ed`, ou à sa fin.
-  const inserer = (ed, texte) => {
-    ed.focus();
-    const sel = getSelection();
-    let r = plage && ed.contains(plage.startContainer) ? plage : null;
-    if (!r) { r = document.createRange(); r.selectNodeContents(ed); r.collapse(false); }
+  const suivre = () => { ta.value = lire(ed); ta.dispatchEvent(new Event("input", { bubbles: true })); };
+  const poser = (r, texte) => {
     r.deleteContents();
-    const morceaux = document.createElement("div");
-    montrer(morceaux, texte);
-    const noeuds = [...morceaux.childNodes];
-    for (const n of noeuds) { r.insertNode(n); r.setStartAfter(n); }
-    r.collapse(false);
+    for (const n of noeuds(texte)) { r.insertNode(n); r.setStartAfter(n); }
+    r.collapse(true);
+    const sel = getSelection();
     sel.removeAllRanges();
     sel.addRange(r);
     plage = r.cloneRange();
-    ed.dispatchEvent(new Event("input", { bubbles: true }));
+    suivre();
   };
-  bloc.querySelectorAll("textarea[data-case]").forEach(equiper);
-  // Un alinéa ajouté reçoit son éditeur.
-  new MutationObserver(() => bloc.querySelectorAll("textarea[data-case]").forEach(equiper)).observe(bloc, { childList: true, subtree: true });
-  colonne.innerHTML = choix.map((c, k) => `<button type="button" class="marqueur-a-inserer" data-k="${k}"><span class="marqueur">${echapper(c.libelle)}</span></button>`).join("");
-  colonne.querySelectorAll("[data-k]").forEach((b) => {
-    // Le clic ne prend pas le curseur au texte.
-    b.onmousedown = (ev) => ev.preventDefault();
-    b.onclick = () => {
-      const ed = dernier && dernier.isConnected ? dernier : bloc.querySelector(".texte-marque");
-      if (ed) inserer(ed, choix[+b.dataset.k].code);
-    };
+  // La tête de la ligne où est `r` : après la fin de ligne qui la précède.
+  const teteDeLaLigne = (r) => {
+    let n = r.startContainer, o = r.startOffset;
+    if (n === ed) { n = ed.childNodes[o - 1] || null; o = n && n.nodeType === 3 ? n.length : 0; }
+    const t = document.createRange();
+    for (; n; n = n.previousSibling, o = n && n.nodeType === 3 ? n.length : 0) {
+      const k = n.nodeType === 3 ? n.data.slice(0, o).lastIndexOf("\n") : -1;
+      if (k >= 0) { t.setStart(n, k + 1); t.collapse(true); return t; }
+    }
+    t.setStart(ed, 0);
+    t.collapse(true);
+    return t;
+  };
+  ed.inserer = async (texte, noms) => {
+    ed.focus();
+    let r = plage && ed.contains(plage.startContainer) ? plage : null;
+    if (!r) { r = document.createRange(); r.selectNodeContents(ed); r.collapse(false); }
+    if (texte.startsWith("[")) {
+      // Une ligne n'a qu'une condition : la neuve prend la place de celle qui y est.
+      r = teteDeLaLigne(r);
+      const n = r.startContainer;
+      const apres = n === ed ? ed.childNodes[r.startOffset] : r.startOffset === n.length ? n.nextSibling : null;
+      if (apres && apres.dataset && apres.dataset.marqueur && apres.dataset.marqueur.startsWith("[")) apres.remove();
+    }
+    poser(r, texte);
+    ed.querySelectorAll("[data-marqueur]").forEach((x) => { x.textContent = noms.get(x.dataset.marqueur) || x.textContent; });
+  };
+  ed.replaceChildren(...noeuds(ta.value));
+  ta.hidden = true;
+  ta.after(ed);
+  ed.addEventListener("input", suivre);
+  ed.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Enter") return;
+    ev.preventDefault();
+    document.execCommand("insertText", false, "\n");
   });
+  // Un texte collé se colle en texte, ses données en puces.
+  ed.addEventListener("paste", (ev) => {
+    ev.preventDefault();
+    garder();
+    const r = plage || (() => { const x = document.createRange(); x.selectNodeContents(ed); x.collapse(false); return x; })();
+    poser(r, ev.clipboardData.getData("text").replace(/\r\n?/g, "\n"));
+  });
+  ["keyup", "mouseup", "focus", "blur"].forEach((e) => ed.addEventListener(e, garder));
+}
+
+/** Ouvre, sous le texte de sa rangée, la liste du bouton `b` (la liste de la charte, qui se cherche en tapant) ; ce qu'on y
+ *  choisit s'insère, et la liste se referme. */
+async function choisirCeQuiSInsere(b) {
+  const zone = b.parentElement;
+  const ouverte = zone.querySelector(".choix-a-inserer");
+  if (ouverte) ouverte.remove();
+  if (ouverte && ouverte.dataset.de === b.dataset.inserer) return;
+  let choix;
+  try { choix = await choixDeLaListe(b.dataset.inserer); } catch (e) { dire(e, "erreur"); return; }
+  const boite = document.createElement("span");
+  boite.className = "choix-a-inserer";
+  boite.dataset.de = b.dataset.inserer;
+  boite.innerHTML = listeQuiSeCherche("", optionsDuChoix(null, choix, null));
+  zone.appendChild(boite);
+  const select = boite.querySelector("select");
+  const tape = boite.querySelector(".liste-tape");
+  // Ce choix n'est pas une case de la fiche : il insère, et rien d'autre ne l'entend.
+  select.addEventListener("change", async (ev) => {
+    ev.stopPropagation();
+    const code = select.value;
+    boite.remove();
+    const liste = zone.closest(".case-rangees");
+    if (code) zone.parentElement.querySelector(".texte-marque").inserer(code, await nomsDeCeQuiSInsere(liste));
+  });
+  tape.addEventListener("blur", () => setTimeout(() => boite.isConnected && !boite.contains(document.activeElement) && boite.remove(), 0));
+  tape.focus();
+  ouvrirLaListe(tape, "");
+}
+
+/** TIRE LA RANGÉE `rangee` de `liste` par sa poignée : elle change de place sous la souris, et reste où on la lâche. */
+function tirerLaRangee(liste, rangee, ev) {
+  if (ev.button !== 0) return;
+  ev.preventDefault();
+  const rangees = () => [...liste.querySelectorAll(":scope > .rangee")];
+  const depuis = rangees().indexOf(rangee);
+  rangee.classList.add("tiree");
+  document.body.classList.add("ligne-portee");
+  const bouger = (e) => {
+    const autres = rangees().filter((r) => r !== rangee);
+    const avant = autres.find((r) => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
+    if (avant ? rangee.nextElementSibling !== avant : autres.length && autres[autres.length - 1].nextElementSibling !== rangee) {
+      if (avant) avant.before(rangee); else autres[autres.length - 1].after(rangee);
+    }
+  };
+  const fin = () => {
+    window.removeEventListener("pointermove", bouger);
+    window.removeEventListener("pointerup", fin);
+    window.removeEventListener("pointercancel", fin);
+    rangee.classList.remove("tiree");
+    document.body.classList.remove("ligne-portee");
+    if (rangees().indexOf(rangee) !== depuis) liste.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  window.addEventListener("pointermove", bouger);
+  window.addEventListener("pointerup", fin);
+  window.addEventListener("pointercancel", fin);
 }
 
 /** L'encre qui se lit sur la couleur `#RRGGBB` d'une compagnie : celle du texte sur une couleur claire, blanche sinon. */
@@ -3154,12 +3248,13 @@ function poserLEcranRendu(cible, r, relire) {
   const lesAutres = aCote ? r.cases.filter((c) => c !== aCote) : r.cases;
   const lesCases = () => (disposition.blocs_replies ? blocsReplies(lesAutres)
     : casesDeLaFiche({ cases: lesAutres, historique: r.historique }, {}, disposition.en_tableau));
-  const rangeeDuBouton = !g ? "" : `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button>${aCote ? `<div class="a-cote">${caseDeRoute(aCote)}</div>` : ""}</div>`;
-  // Ce qui s'insère dans le texte qu'on écrit (`a_inserer`) : une colonne à côté des cases, ses marqueurs lus à
-  // l'ouverture de l'écran, où ils se voient (`marqueursAInserer`).
-  const ins = r.a_inserer;
+  // « ANNULER », À CÔTÉ D'« ENREGISTRER », sur toute page qui se remplit : il reprend ce qui est enregistré, ou referme la
+  // fiche ouverte sous sa liste (`refermer`). Une fenêtre a sa croix.
+  const annuler = g && !cible.enFenetre && (cible.refermer || relire)
+    ? `<button class="secondaire" data-annuler>${echapper(motDe("fiche_annuler"))}</button>` : "";
+  const rangeeDuBouton = !g ? "" : `<div class="actions">${annuler}<button class="primaire" data-enregistrer>${echapper(g.libelle)}</button>${aCote ? `<div class="a-cote">${caseDeRoute(aCote)}</div>` : ""}</div>`;
   const dessinCases = `<div data-ecran-cases>${r.cases ? lesCases() : ""}${aCote ? rangeeDuBouton : ""}</div>`;
-  const cases = !r.cases ? "" : `${!ins ? dessinCases : `<div class="avec-marqueurs">${dessinCases}<aside class="marqueurs" data-marqueurs><h3 class="bloc-titre">${echapper(ins.libelle)}</h3><div data-marqueurs-liste></div></aside></div>`}
+  const cases = !r.cases ? "" : `${dessinCases}
     ${aCote ? "" : rangeeDuBouton}`;
   // Les gestes de l'écran entier, sous ce qu'il dit en tête : la réponse d'un geste est l'écran, qui se pose.
   const gestes = r.gestes || [];
@@ -3195,13 +3290,13 @@ function poserLEcranRendu(cible, r, relire) {
   if (cible.quandPose) cible.quandPose(r);
   if (aChoisir) brancherLesCategories(cible);
   const zoneGestes = cible.querySelector("[data-gestes-ecran]");
-  // La zone sous ses gestes, ses rangs, ses cases, leur bouton et la liste de ses marqueurs, pris avant que rien ne se
+  // La zone sous ses gestes, ses rangs, ses cases, et leur bouton, pris avant que rien ne se
   // pose dans l'écran (les écrans de dessous, `dessous`, ont les leurs) : les siens.
   const sousLesGestes = cible.querySelector("[data-sous-les-gestes]");
   const lesRangsPoses = [...cible.querySelectorAll("[data-rang]")];
   const bloc = cible.querySelector("[data-ecran-cases]");
   const boutonEnregistrer = cible.querySelector("[data-enregistrer]");
-  const listeDesMarqueurs = cible.querySelector("[data-marqueurs-liste]");
+  const boutonAnnuler = annuler && cible.querySelector("[data-annuler]");
   // Un geste de l'écran entier ou d'un rang dont la route dit que sa réponse est l'écran (`apres` : `poser_l_ecran`) le
   // pose ; un autre le relit. L'état de la compagnie, lui, ne se relit qu'à la porte (`appelerMoteur`), après une écriture.
   // Un geste qui a écrit un fichier le propose (`fichier_ecrit`) ; si l'écran reste (`garder`), rien d'autre.
@@ -3345,7 +3440,6 @@ function poserLEcranRendu(cible, r, relire) {
   rangerLesColonnes(bloc, disposition.en_tableau);
   if (zoneGestes) chercherDansLesBlocs(zoneGestes.querySelector("[data-chercher]"), bloc);
   brancherLesCases(bloc);
-  if (ins) marqueursAInserer(bloc, listeDesMarqueurs, ins);
   // UN ÉCRAN QUI SE RELIT À CHAQUE CASE CHANGÉE (`se_relit_a_chaque_case`) : sa route, avec ce que disent ses cases,
   // le rend de nouveau ; une réponse dépassée par une case changée depuis ne se pose pas.
   if (r.se_relit_a_chaque_case) {
@@ -3384,6 +3478,7 @@ function poserLEcranRendu(cible, r, relire) {
     boutonEnregistrer.disabled = true;
     try { await enregistrer(); } finally { boutonEnregistrer.disabled = false; }
   };
+  if (boutonAnnuler) boutonAnnuler.onclick = () => { oublierLEcran(bloc); return cible.refermer ? cible.refermer() : relire(); };
   retenirLEcran(bloc, { enregistrer });
 }
 
