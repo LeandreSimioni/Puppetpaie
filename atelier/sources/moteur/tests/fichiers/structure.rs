@@ -341,6 +341,7 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
     coffre.garder_ouverture(&socle::secret::Secret::nouveau("exemple"), fin).unwrap();
     let mut phrases_fautives = Vec::new();
     let mut trop_lourdes = Vec::new();
+    let mut fautes: Vec<String> = Vec::new();
     for f in &fiches {
         // Un secret ne se lit jamais dans la charge : la fausse demande des essais le tape (`demande::canal_de_la_route`).
         let exemple = serde_json::from_str(f.exemple).unwrap();
@@ -474,7 +475,10 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
             Route::EnvoyerDocuments | Route::DocumentsImprimer | Route::DepotApercu => route_avec(&c, f.nom(), exemple, "2026-12-01", &[(VARIABLE_ESSAIS, "exemple")]),
             _ => route_avec(&c, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")]),
         };
-        assert_eq!(r["ok"], json!(true), "{} refuse l'exemple de sa fiche : {}", f.nom(), r);
+        if r["ok"] != json!(true) {
+            fautes.push(format!("{} refuse l'exemple de sa fiche : {}", f.nom(), r));
+            continue;
+        }
         // On ne charge que ce qu'on ouvre (`AGENTS.md`) : la réponse d'une route que la page lit en chemin ne porte que ce
         // que l'écran montre ; seule une lecture avancée (le catalogue entier, pour la ligne de commande) rend tout, et
         // `liste` rend les choix de la liste qu'on ouvre. Les fictives le tiennent aussi (`rejeu.rs`).
@@ -484,9 +488,11 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
         use routes::catalogue::{Acte, Ecran};
         let dite = r["resultat"]["phrase"].as_str().is_some_and(|p| !p.trim().is_empty());
         match f.ecran {
-            Ecran::Geste(_) | Ecran::GesteAvance(_) if f.acte != Acte::Lit => assert!(dite, "{} : un geste dit ce qu'il a fait, sa phrase manque : {}", f.nom(), r),
+            Ecran::Geste(_) | Ecran::GesteAvance(_) if f.acte != Acte::Lit && !dite => fautes.push(format!("{} : un geste dit ce qu'il a fait, sa phrase manque : {}", f.nom(), r)),
             Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Boite(_) | Ecran::BoitePartout | Ecran::Deplie(_) | Ecran::DeplieAvance(_) => {
-                assert!(r["resultat"].get("phrase").is_none() && r["resultat"].get("phrases").is_none(), "{} : un écran se montre, sa phrase à côté n'est lue de personne : ce qu'elle dit d'utile va dans l'écran (un encart, un rang) : {}", f.nom(), r)
+                if r["resultat"].get("phrase").is_some() || r["resultat"].get("phrases").is_some() {
+                    fautes.push(format!("{} : un écran se montre, sa phrase à côté n'est lue de personne : ce qu'elle dit d'utile va dans l'écran (un encart, un rang) : {}", f.nom(), r));
+                }
             }
             _ => {}
         }
@@ -498,9 +504,12 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
         }
         if f.phrase > 0 {
             let n = phrases.plus_longue();
-            assert!(n <= f.phrase, "{} : une phrase qu'elle rend (la sienne, ou celle d'une de ses lignes) passe sa place ({}) : {} caractères : {}", f.nom(), f.phrase, n, r);
+            if n > f.phrase {
+                fautes.push(format!("{} : une phrase qu'elle rend (la sienne, ou celle d'une de ses lignes) passe sa place ({}) : {} caractères : {}", f.nom(), f.phrase, n, r));
+            }
         }
     }
+    assert!(fautes.is_empty(), "des fiches ne disent pas ce que leur route rend :\n{}", fautes.join("\n"));
     assert!(phrases_fautives.is_empty(), "des phrases que rendent les routes ne sont pas faites pour l'écran (un fichier, un chemin, un terme de code) : récris-les en mots, dans le moteur :\n{}", phrases_fautives.join("\n"));
     assert!(trop_lourdes.is_empty(), "des réponses que la page lit en chemin passent {} caractères, ou une liste {} choix : ce qui ne se voit pas se lit quand on l'ouvre :\n{}", crate::outils::POIDS_D_UNE_REPONSE, crate::outils::CHOIX_D_UNE_LISTE, trop_lourdes.join("\n"));
 }
