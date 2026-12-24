@@ -796,11 +796,13 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     // Ce que la phrase dit des embauches qui ne partent pas, et leurs refus, chacun avec ses cases.
     let mut attendent = String::new();
     let mut attend: Vec<Echec> = Vec::new();
+    let mut illisibles_ailleurs = Vec::new();
+    let en_attente = |e: Echec| e.reformuler(|p| format!("En attente : {}", p));
     if let Some(sel) = selection {
         let voulues: BTreeSet<(IdSalarie, NumeroContrat)> = sel.iter().map(|e| (e.salarie.clone(), e.numero.clone())).collect();
         let joint = |s: BTreeSet<&(IdSalarie, NumeroContrat)>| s.into_iter().map(|(a, b)| format!("{} (contrat {})", a, b)).collect::<Vec<_>>().join(", ");
         // Une embauche demandee que sa carte ne laisse pas lire attend, pour ce qu'elle est ; seule, elle refuse.
-        illisibles.retain(|x| voulues.iter().any(|(s, n)| *s == x.salarie && *n == x.numero));
+        (illisibles, illisibles_ailleurs) = illisibles.into_iter().partition(|x| voulues.iter().any(|(s, n)| *s == x.salarie && *n == x.numero));
         // Une embauche deja partie, ou sortie du mois, se dit ; elle ne ferme pas les autres.
         let hors: BTreeSet<&(IdSalarie, NumeroContrat)> =
             voulues.iter().filter(|(s, n)| !illisibles.iter().any(|x| *s == x.salarie && *n == x.numero)).filter(|k| !a_faire.contains(*k)).collect();
@@ -853,30 +855,33 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
             avec.push(p);
         }
     }
-    // Celle qu'on n'a pas designee et a qui il manque une case attend aussi : la DPAE deja ecrite des autres se rouvre sans
-    // elle (`etapes`), et ne la tait pas.
-    if !avec.is_empty() {
-        for p in paies.iter().filter(|p| cle_de(p).is_some_and(|k| a_faire.contains(&k)) && !retenues.iter().any(|r| std::ptr::eq(*r, *p))) {
-            if manque(p)? {
-                sans.push(p);
-            }
+    // Ce qui les retient, dit d'elles toutes : ce qui manque aux fiches, puis chaque valeur a saisir de nouveau.
+    let ce_qui_retient = |sans: &[&Paie]| -> R<Vec<Echec>> {
+        let fiches: Vec<_> = sans.iter().filter(|p| lisible(p).is_ok()).map(|p| declarations::dpae::fiche_a_juger(&p.salarie)).collect();
+        let manques = droit::cases_des_fiches::manques_dits(droit::cases_des_fiches::ActeExigeant::Dpae, &fiches, &[])?;
+        let manques = manques.map(|(cases, dit)| cases.refus(Classe::CaseExigee, format!("En attente, il manque {}.", dit)));
+        Ok(manques.into_iter().chain(sans.iter().filter_map(|p| lisible(p).err()).map(en_attente)).collect())
+    };
+    // Celles qu'on n'a pas designees et qui attendent se disent aussi : la DPAE deja ecrite des autres se rouvre sans elles
+    // (`etapes`), et ne les tait pas.
+    let mut non_designees: Vec<&Paie> = Vec::new();
+    for p in paies.iter().filter(|p| cle_de(p).is_some_and(|k| a_faire.contains(&k)) && !retenues.iter().any(|r| r.salarie.id == p.salarie.id)) {
+        if manque(p)? {
+            non_designees.push(p);
         }
     }
+    let mut attend_ailleurs = ce_qui_retient(&non_designees)?;
+    attend_ailleurs.extend(illisibles_ailleurs.into_iter().map(|x| en_attente(x.refus)));
     if !sans.is_empty() && !avec.is_empty() {
-        // Celle qu'une valeur a saisir de nouveau retient le dit elle-meme, plus bas.
-        let fiches: Vec<_> = sans.iter().filter(|p| lisible(p).is_ok()).map(|p| declarations::dpae::fiche_a_juger(&p.salarie)).collect();
-        if let Some((cases, dit)) = droit::cases_des_fiches::manques_dits(droit::cases_des_fiches::ActeExigeant::Dpae, &fiches, &[])? {
-            attend.push(cases.refus(Classe::CaseExigee, format!("En attente, il manque {}.", dit)));
-        }
-        attend.extend(sans.iter().filter_map(|p| lisible(p).err()).map(|e| e.reformuler(|p| format!("En attente : {}", p))));
+        attend.extend(ce_qui_retient(&sans)?);
         retenues = avec;
         marque = marque_a_la_minute();
     }
     if !illisibles.is_empty() {
-        attend.extend(illisibles.into_iter().map(|x| x.refus.reformuler(|p| format!("En attente : {}", p))));
+        attend.extend(illisibles.into_iter().map(|x| en_attente(x.refus)));
         marque = marque_a_la_minute();
     }
-    attendent.extend(attend.iter().map(|e| format!(" {}", e.phrase)));
+    attendent.extend(attend.iter().chain(&attend_ailleurs).map(|e| format!(" {}", e.phrase)));
 
     // Une valeur a saisir de nouveau que la DPAE porte la refuse (`Contexte::exiger_lisible`).
     for p in &retenues {
@@ -990,6 +995,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
         chemin: f,
         phrase: socle::phrase!("DPAE {} écrite : {} embauche{}.{}", socle::texte::de(&le_mois.libelle(Graphie::Accentuee)), n, if n > 1 { "s" } else { "" }, attendent),
         attend,
+        attend_ailleurs,
     }))
     })?;
     // Elle se note au journal des pieces ecrites une fois rangee.
@@ -1026,6 +1032,8 @@ pub(crate) struct DpaeEcrite {
     pub(crate) phrase: Phrase,
     /// Ce qui retient les autres embauches demandees, un refus par raison, avec ses cases.
     pub(crate) attend: Vec<Echec>,
+    /// Ce qui retient celles du mois qu'on n'a pas demandees.
+    pub(crate) attend_ailleurs: Vec<Echec>,
 }
 
 /// LES FICHIERS D'UNE DPAE : l'enregistrement de chaque embauche de `retenues` dans `cible` (et son `.zip`), horodate
@@ -1138,7 +1146,7 @@ pub fn designee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Designat
     }
     // Ce qui peut se declarer s'ecrit, le reste attend et se dit ; quand rien ne reste, c'est la DPAE partie.
     match dpae(ctx, compagnie, le_mois, d.engagements.as_deref())? {
-        Dpae::Ecrite(w) => Ok((w.chemin, DitALEcriture { phrase: Some(w.phrase), attend: w.attend, ..Default::default() })),
+        Dpae::Ecrite(w) => Ok((w.chemin, DitALEcriture { phrase: Some(w.phrase), attend: w.attend.into_iter().chain(w.attend_ailleurs).collect(), ..Default::default() })),
         Dpae::Rien(phrase) => partie(ctx, d, le_mois)?.map(|c| (c, DitALEcriture::default())).ok_or_else(|| refus(phrase)),
     }
 }

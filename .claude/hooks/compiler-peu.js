@@ -15,13 +15,13 @@ function compile(morceau) {
   const mots = morceau.trim().split(/\s+/);
   const c = mots.findIndex((m) => ["cargo", "cargo-nextest"].includes(path.basename(m)));
   if (c < 0) return false;
-  const g = mots.findIndex((m, i) => i > c && ["build", "b", "run", "r", "test", "t"].includes(m));
+  const g = mots.findIndex((m, i) => i > c && ["build", "b", "run", "r", "test", "t", "rustc", "bench", "install"].includes(m));
   if (g < 0 || mots.slice(c + 1, g).includes("check")) return false;
   if (!["test", "t"].includes(mots[g]) && !mots.slice(c + 1, g).includes("nextest")) return true;
   for (let i = g + 1; i < mots.length; i++) {
     if (/^\d*[<>]/.test(mots[i])) break;
     if (AVEC_VALEUR.has(mots[i])) i++;
-    else if (mots[i] !== "--" && !mots[i].startsWith("-")) return false; // le nom d'un test
+    else if (mots[i] !== "--" && !mots[i].startsWith("-") && mots[i].length > 3) return false; // le nom d'un test ; une lettre ou deux en prendraient toute une suite
   }
   return true;
 }
@@ -66,8 +66,8 @@ function laCle(conversation) {
     const m = o.type === "user" ? { de: o.origin, dit: o.message?.content } : o.type === "attachment" ? { de: o.attachment?.origin, dit: o.attachment?.prompt } : {};
     if (m.de?.kind !== "human") continue;
     const texte = typeof m.dit === "string" ? m.dit : (m.dit || []).map((x) => x.text || "").join(" ");
-    if (/^\W*(ne compile plus|arrête de compiler)/iu.test(texte)) { cle = null; jusqu_a = 0; }
-    if (!/^\W*((oui|ok|allez|vas[- ]y)\W+)*compile(?![\p{L}])[^?]*$/iu.test(texte)) continue;
+    if (/^\W*((non|stop|attends)\W+)*(ne compile (plus|pas|rien)|compile (pas|plus|rien)|arrête (de compiler|la compil|les compil))/iu.test(texte)) { cle = null; jusqu_a = 0; }
+    if (!/^\W*((oui|ok|allez|vas[- ]y)\W+)*compile(?![\p{L}])(?!\W+(pas|plus|rien|jamais|demain|((seulement|uniquement)\W+)?(quand|lorsque|si|après|dès|une fois)\W+(qu\p{L}*\W+)?je?(?!\p{L})))[^?]*$/iu.test(texte)) continue;
     const duree = /pendant\s+(\d+|\p{L}+)\s*h(eures?)?(?![\p{L}\d])/iu.exec(texte);
     const heures = duree && (/^\d/.test(duree[1]) ? Number(duree[1]) : NOMBRES.indexOf(duree[1].toLowerCase()));
     if (heures > 0) jusqu_a = Date.parse(o.timestamp) + Math.min(heures, 12) * HEURE;
