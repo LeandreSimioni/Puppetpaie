@@ -188,7 +188,8 @@ label.taille { color: var(--texte); font-size: var(--t-texte); display: flex; fl
 .taille-curseur { display: flex; align-items: center; gap: calc(1.5 * var(--pas)); height: 32px; }
 .taille-curseur small { font-size: var(--t-detail); flex: 0 0 12px; }
 .taille-curseur big { font-size: var(--t-ecran); flex: 0 0 18px; }
-.taille-curseur input { flex: 0 0 260px; padding: 0; border: 0; accent-color: var(--action); }
+.taille-curseur b { white-space: nowrap; }
+.taille-curseur input { flex: 0 1 260px; min-width: 0; padding: 0; border: 0; accent-color: var(--action); }
 /* Ce que disent les compteurs prend la place qui reste, et passe a la ligne avant que le signalement ne descende. */
 .etat { margin-left: auto; flex: 1 1 10rem; font-size: var(--t-detail); color: var(--discret); text-align: right; }
 
@@ -525,6 +526,11 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .liste-cases .partie input, .liste-cases .partie select { margin-top: 0; }
 .liste-cases > .case > :not(.case-libelle, .case-parties) { grid-column: 1 / -1; }
 .liste-cases > .case > .case-dits:empty { display: none; }
+/* Étroite : chaque colonne se resserre, et l'écart avec elle, pour que le nom de la ligne garde sa place. */
+@media (max-width: 760px) {
+  .liste-cases { grid-template-columns: minmax(0, 1fr) repeat(var(--colonnes, 1), minmax(0, 7em)); }
+  .liste-cases > :not(.liste-tete:first-child, .case), .liste-cases > .case > .case-parties > * { padding-left: var(--pas); padding-right: 0; }
+}
 .case-rangees { display: flex; flex-direction: column; gap: calc(var(--pas) / 2); align-items: flex-start; }
 .case-rangees .rangee { display: flex; flex-wrap: wrap; gap: calc(var(--pas) / 2) var(--pas); align-items: center; }
 .case-html { min-height: 4em; border: 1px solid var(--bord); border-radius: var(--rayon); padding: var(--pas); background: var(--fond); color: var(--texte); }
@@ -1385,6 +1391,12 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
   /* La case du nom est étroite : le nom passe à la ligne plutôt que de se couper. */
   .carte-nom b { white-space: normal; overflow-wrap: anywhere; }
 }
+/* Sur un téléphone, le nom prend la largeur : le montant passe dessous. */
+@media (max-width: 480px) {
+  .e-resume { grid-template-columns: 60px minmax(0, 1fr) auto; column-gap: var(--pas);
+              grid-template-areas: "quand qui qui" "quand net modifier" "quand actes actes"; }
+  .carte-net { text-align: left; }
+}
 
 
 
@@ -1483,6 +1495,7 @@ body[data-copie="1"] .bandeau { background: repeating-linear-gradient(135deg,
 .entete-fiche { display: flex; align-items: center; gap: var(--pas); flex-wrap: wrap; scroll-margin-top: calc(2 * var(--pas)); }
 .entete-fiche h2 { margin: 0 auto calc(var(--pas) / 2) 0; }
 .entete-fiche [data-gestes-ecran] { gap: var(--pas); margin: 0; }
+@media (max-width: 760px) { .entete-fiche:has(button) { margin-bottom: calc(2 * var(--pas)); } }
 .entete-fiche button { font-size: var(--t-detail); padding: calc(var(--pas) / 2) var(--pas); }
 /* Le titre d'un message : ses premiers mots, appuyés, à la taille du texte (la charte). */
 .encart h3 { margin: 0 0 calc(var(--pas) / 2); font-size: var(--t-texte); font-weight: bold; }
