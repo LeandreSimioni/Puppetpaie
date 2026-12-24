@@ -297,7 +297,7 @@ fn depots_ouverts(
     }
     let reel = ChargeDeposer::du_mode(d.clone(), Mode::Reel);
     if !testee {
-        let sans_test = GesteDuDepot::de(Route::Deposer, reel, SANS_TEST).saisissant(vec![crate::declaration::case!(ChargeDeposer, contournement).informant("Si le service de test est indisponible et que l'échéance ne peut pas attendre, le réel part avec un motif écrit (dix caractères au moins) : ce qui empêchait le test, noté au journal des dépôts.".to_string())])
+        let sans_test = GesteDuDepot::de(Route::Deposer, reel, SANS_TEST).saisissant(vec![crate::declaration::case!(ChargeDeposer, contournement).aidant("Ce qui empêche le test, en dix caractères au moins : le motif est noté au journal des dépôts.")])
         .disant(vec!["Ce contenu n'est pas revenu conforme d'un test.".to_string()])
         .exigeant(demande.clone());
         // Le geste « Envoyer sans test » dit lui-meme quand le reel part sans test : rien ne le redit.

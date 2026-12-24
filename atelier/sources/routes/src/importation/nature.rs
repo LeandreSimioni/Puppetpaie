@@ -582,9 +582,9 @@ fn geste_de_la_nature(salarie: &IdSalarie, natures: &[(&droit::natures::Nature, 
     cases.extend(TOUTES.into_iter().filter(|c| demandees(*c)).map(|champ| match champ {
         Demande::Debut => case!(ChargeNature, debut),
         Demande::Fin => case!(ChargeNature, fin),
-        Demande::Numero => case!(ChargeNature, numero).informant(format!("{} {}", crate::ouverture::phrases::IMPORT_NUMERO, numero_ou)),
+        Demande::Numero => case!(ChargeNature, numero).aidant(format!("{} {}", crate::ouverture::phrases::IMPORT_NUMERO, numero_ou)),
         Demande::Salaire => case!(ChargeNature, salaire),
-        Demande::Quotite => case!(ChargeNature, quotite).informant(crate::ouverture::phrases::IMPORT_QUOTITE.to_string()),
+        Demande::Quotite => case!(ChargeNature, quotite).aidant(crate::ouverture::phrases::IMPORT_QUOTITE),
         Demande::Motif => case!(ChargeNature, motif).offrant(motifs.iter().map(|m| crate::ouverture::Choix::de(m.code, &m.libelle)).collect()),
     }));
     Ok(GesteDeLaNature::de(crate::catalogue::Route::ImportationNature, NatureDuSalarie { salarie: salarie.clone() }, ENREGISTRER).saisissant(cases))

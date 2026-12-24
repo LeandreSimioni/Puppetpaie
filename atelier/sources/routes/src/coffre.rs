@@ -1544,7 +1544,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
     let mut gestes = Vec::new();
     if !fictive {
         let nouveau = "Le nouveau : six caractères au moins.";
-        let mut cases = vec![case!(ChargeChanger, nouveau).informant(nouveau.to_string()), case!(ChargeChanger, confirmation)];
+        let mut cases = vec![case!(ChargeChanger, nouveau).aidant(nouveau), case!(ChargeChanger, confirmation)];
         if pose {
             cases.insert(0, case!(ChargeChanger, motdepasse));
         }
@@ -1620,14 +1620,14 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             // Le mot de passe d'abord ; pour l'Urssaf, le compte des DPAE ; pour la boite, son adresse et ses serveurs.
             let valeur = case!(ChargePoser, valeur);
             let cases = if id.ici {
-                let note = "Le compte ouvert sur urssaf.fr pour la DPAE (service « DPAE Service plus ») : ce n'est pas celui de net-entreprises. Les accents sont retirés, la DPAE les refuse.";
-                vec![valeur.informant(note.to_string()), case!(ChargePoser, nom).valant(&id.nom), case!(ChargePoser, prenom).valant(&id.prenom)]
+                let note = "Celui du compte ouvert sur urssaf.fr pour la DPAE (service « DPAE Service plus »), pas celui de net-entreprises.";
+                vec![valeur.aidant(note), case!(ChargePoser, nom).valant(&id.nom), case!(ChargePoser, prenom).valant(&id.prenom)]
             } else if s.avec_compte {
                 // Ce que la page d'aide de la messagerie dit du mot de passe ; rien si elle n'en dit rien ; pour une
                 // messagerie dont aucune page n'est deposee, ce que la plupart demandent.
                 let note = match &messagerie {
                     Some(m) => m.mot_de_passe.as_ref().map(|p| p.dit.clone()),
-                    None => Some("Beaucoup de messageries demandent un mot de passe d'application, créé dans le compte de la messagerie : c'est celui-là, pas celui du compte.".to_string()),
+                    None => Some("Souvent un mot de passe d'application, créé dans le compte de la messagerie, et non celui du compte.".to_string()),
                 };
                 let (imap, port_imap, smtp, port_smtp) = match serveurs {
                     Some(envois::courriel::Serveurs { imap, port_imap, smtp, port_smtp }) => (socle::ecriture::ValeurDeCase::de(&imap), socle::ecriture::ValeurDeCase::de(&port_imap), socle::ecriture::ValeurDeCase::de(&smtp), socle::ecriture::ValeurDeCase::de(&port_smtp)),
@@ -1635,12 +1635,12 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
                 };
                 vec![
                     match note {
-                        Some(n) => valeur.informant(n),
+                        Some(n) => valeur.aidant(n),
                         None => valeur,
                     },
                     case!(ChargePoser, compte).valant(&s.compte),
                     match dit_des_serveurs {
-                        Some(d) => case!(ChargePoser, imap).informant(d),
+                        Some(d) => case!(ChargePoser, imap).aidant(d),
                         None => case!(ChargePoser, imap),
                     }
                     .proposant(imap),

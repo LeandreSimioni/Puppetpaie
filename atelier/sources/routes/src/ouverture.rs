@@ -32,34 +32,35 @@ pub(crate) mod liste_des_fiches;
 /// Ou ces routes se voient a l'ecran (une place par module).
 const ECRAN: Ecran = Ecran::Lecture;
 
-/// L'AIDE DE CHAQUE CASE DE LA CARTE D'UN ENGAGEMENT (`aide_de_la_case`), qu'elle dit avec elle ; la page n'en ecrit aucune. Une aide est celle d'un champ de la carte, et de rien d'autre. Les articles cites
+/// L'AIDE DE CHAQUE CASE DE LA CARTE D'UN ENGAGEMENT (`aide_de_la_case`), qu'elle dit avec elle, en une phrase courte ; ce qu'il y a de plus
+/// a savoir est dans son « i » (`LES_I`). La page n'en ecrit aucune. Une aide est celle d'un champ de la carte, et de rien d'autre. Les articles cites
 /// sont ceux du code du travail, sauf mention.
 const AIDES: &[(engagement::saisie::Champ, &str)] = {
     use engagement::saisie::Champ;
     &[
         (Champ::Metier, "Le métier de ce contrat ; une carte neuve prend celui du dernier contrat du salarié."),
-        (Champ::Niveau, "Le niveau de ce métier dans la grille de la convention : la DSN en déclare le cadre et le classement ; la prime d'ancienneté et le minimum de l'aide en dépendent."),
-        (Champ::AnneeDApprentissage, "L'année de sa formation au premier jour du contrat ; elle avance seule chaque année. Pour une licence professionnelle préparée en un an, la 2e (D. 6222-32)."),
-        (Champ::FinDApprentissage, "Pour un CDI qui commence par un apprentissage (L. 6222-7) : son dernier jour. Jusque-là il est payé en apprenti, ensuite comme tout CDI. Le contrat est le Cerfa FA13, à envoyer à votre Opco."),
-        (Champ::FinDeProfessionnalisation, "Pour un CDI qui commence par une professionnalisation (L. 6325-11) : son dernier jour. Le contrat est un Cerfa, à envoyer à votre Opco."),
-        (Champ::GratificationHoraire, "Obligatoire au-delà de deux mois de stage (L. 124-6 du code de l'éducation), et alors au moins 15 % du plafond horaire de la Sécurité sociale. Jusque-là elle ne cotise pas ; ce qui dépasse cotise."),
+        (Champ::Niveau, "Le niveau de ce métier dans la grille de la convention : il fixe son salaire minimum."),
+        (Champ::AnneeDApprentissage, "L'année de sa formation au premier jour du contrat ; elle avance seule chaque année."),
+        (Champ::FinDApprentissage, "Pour un CDI qui commence par un apprentissage : le dernier jour de l'apprentissage."),
+        (Champ::FinDeProfessionnalisation, "Pour un CDI qui commence par une professionnalisation : le dernier jour de celle-ci."),
+        (Champ::GratificationHoraire, "Obligatoire au-delà de deux mois de stage, et alors au moins 15 % du plafond horaire de la Sécurité sociale."),
         (Champ::HeuresDePresence, "Les heures où le stagiaire a été présent ce mois. Vide : ses jours travaillés, 7 heures par jour."),
-        (Champ::BacPro, "Son salaire minimum en dépend jusqu'à 26 ans (D. 6325-15) : 55 % du Smic avant 21 ans, 70 % ensuite ; 65 % et 80 % s'il a un bac pro, ou plus."),
-        (Champ::DiplomePrepare, "Le niveau du diplôme qu'il prépare : la DSN le déclare. Le contrat lui-même est le Cerfa FA13, à remplir et à envoyer à votre Opco."),
+        (Champ::BacPro, "Son salaire minimum en dépend jusqu'à 26 ans."),
+        (Champ::DiplomePrepare, "Le niveau du diplôme qu'il prépare : la DSN le déclare."),
         (Champ::PeriodeEssaiJours, "La durée de la période d'essai que le contrat prévoit ; vide : aucune."),
         (Champ::PersonneRemplacee, "Le contrat d'un remplacement nomme la personne remplacée et sa qualification (L. 1242-12, 1°)."),
-        (Champ::RepartitionHoraire, "À temps partiel, le contrat dit la répartition des heures entre les jours de la semaine ou les semaines du mois (L. 3123-6) : par exemple, lundi, mardi et jeudi, de 9 h à 17 h."),
-        (Champ::ClausesParticulieres, "Les clauses propres à ce contrat : le paragraphe « Clauses particulières » du modèle les imprime ; vide : il se tait."),
-        (Champ::ModeleContrat, concat!("Le modèle que suit le contrat de cet engagement ; vide : le modèle par défaut de sa nature (", droit::page!(ModelesContrat), ").")),
+        (Champ::RepartitionHoraire, "À temps partiel, les jours et les heures : par exemple, lundi, mardi et jeudi, de 9 h à 17 h."),
+        (Champ::ClausesParticulieres, "Les clauses propres à ce contrat, qui s'impriment sous ce titre ; vide : rien ne s'imprime."),
+        (Champ::ModeleContrat, "Le modèle que suit le contrat ; vide : le modèle par défaut de sa nature."),
         (Champ::EngagementLicenciement, "La convocation à l'entretien préalable (L1232-2 ; L1332-2 pour une faute)."),
         (Champ::SignatureConvention, "La date de signature de la convention de rupture (L1237-13)."),
         (Champ::DernierJourPaye, "Le dernier jour payé au salaire habituel : la fin du contrat, sauf préavis non effectué."),
-        (Champ::EnDroitALaRetraite, "CGI, art. 80 duodecies, 6° : l'indemnité n'est imposable que si le salarié est en droit de bénéficier d'une pension de retraite d'un régime obligatoire."),
+        (Champ::EnDroitALaRetraite, "À cocher s'il peut déjà toucher une retraite d'un régime obligatoire : l'indemnité est alors imposable."),
         (Champ::PreavisNonEffectue, "L1234-5 : le préavis dont l'employeur dispense le salarié est payé en indemnité compensatrice."),
         (Champ::PreavisMois, "La durée du préavis, en mois ; vide : celle de la loi et de la convention."),
-        (Champ::SalaireReconstitue, "L1226-16 : le salaire mensuel qu'il aurait reçu s'il avait continué à travailler à son poste, primes comprises. Vide, c'est le salaire du contrat : ajoutez-y ses primes."),
-        (Champ::CongeParentalPartiel, "Le premier jour du congé parental à temps partiel en cours au licenciement, pour un salarié engagé à temps plein : l'indemnité se calcule sur son salaire à temps complet (CJUE, 8 mai 2019, C-486/18)."),
-        (Champ::PrecariteDue, "L1243-10 : deux cas ne se lisent pas dans le contrat, l'étudiant pendant ses vacances et le salarié qui refuse un CDI ; dire lequel."),
+        (Champ::SalaireReconstitue, "Le salaire mensuel qu'il aurait reçu à son poste, primes comprises. Vide : celui du contrat."),
+        (Champ::CongeParentalPartiel, "Le premier jour de son congé parental à temps partiel, s'il est en cours et qu'il a été engagé à temps plein."),
+        (Champ::PrecariteDue, "Deux cas à dire : l'étudiant pendant ses vacances, et le salarié qui refuse un CDI."),
         (Champ::DatePaiement, "Le jour du virement de ce contrat, s'il diffère de celui de la configuration."),
         (Champ::Lieu, "Le lieu que le contrat imprime quand une ligne de paie n'en dit pas."),
         (Champ::Jours, "Les jours travaillés que la DSN déclare : ceux que les jours cochés disent, pour un CDDU."),
@@ -69,6 +70,31 @@ const AIDES: &[(engagement::saisie::Champ, &str)] = {
         (Champ::Numero, "Le numéro sous lequel votre ancien logiciel a déjà déclaré ce contrat en DSN ; vide : le logiciel en donne un."),
     ]
 };
+
+/// LE « i » DES CASES DE LA CARTE QUI EN ONT UN : ce qu'il y a de plus a savoir que leur aide, lu a la demande
+/// (`explication`).
+const LES_I: &[(engagement::saisie::Champ, &str)] = {
+    use engagement::saisie::Champ;
+    &[
+        (Champ::GratificationHoraire, "Obligatoire au-delà de deux mois de stage (L. 124-6 du code de l'éducation), et alors au moins 15 % du plafond horaire de la Sécurité sociale. Jusque-là elle ne cotise pas ; ce qui dépasse cotise."),
+        (Champ::Niveau, "Le niveau de ce métier dans la grille de la convention : la DSN en déclare le cadre et le classement ; la prime d'ancienneté et le minimum de l'aide en dépendent."),
+        (Champ::AnneeDApprentissage, "L'année de sa formation au premier jour du contrat ; elle avance seule chaque année. Pour une licence professionnelle préparée en un an, la 2e (D. 6222-32)."),
+        (Champ::FinDApprentissage, "Pour un CDI qui commence par un apprentissage (L. 6222-7) : son dernier jour. Jusque-là il est payé en apprenti, ensuite comme tout CDI. Le contrat est le Cerfa FA13, à envoyer à votre Opco."),
+        (Champ::FinDeProfessionnalisation, "Pour un CDI qui commence par une professionnalisation (L. 6325-11) : son dernier jour. Le contrat est un Cerfa, à envoyer à votre Opco."),
+        (Champ::BacPro, "Son salaire minimum en dépend jusqu'à 26 ans (D. 6325-15) : 55 % du Smic avant 21 ans, 70 % ensuite ; 65 % et 80 % s'il a un bac pro, ou plus."),
+        (Champ::DiplomePrepare, "Le niveau du diplôme qu'il prépare : la DSN le déclare. Le contrat lui-même est le Cerfa FA13, à remplir et à envoyer à votre Opco."),
+        (Champ::RepartitionHoraire, "À temps partiel, le contrat dit la répartition des heures entre les jours de la semaine ou les semaines du mois (L. 3123-6) : par exemple, lundi, mardi et jeudi, de 9 h à 17 h."),
+        (Champ::EnDroitALaRetraite, "CGI, art. 80 duodecies, 6° : l'indemnité n'est imposable que si le salarié est en droit de bénéficier d'une pension de retraite d'un régime obligatoire."),
+        (Champ::SalaireReconstitue, "L1226-16 : le salaire mensuel qu'il aurait reçu s'il avait continué à travailler à son poste, primes comprises. Vide, c'est le salaire du contrat : ajoutez-y ses primes."),
+        (Champ::CongeParentalPartiel, "Le premier jour du congé parental à temps partiel en cours au licenciement, pour un salarié engagé à temps plein : l'indemnité se calcule sur son salaire à temps complet (CJUE, 8 mai 2019, C-486/18)."),
+        (Champ::PrecariteDue, "L1243-10 : deux cas ne se lisent pas dans le contrat, l'étudiant pendant ses vacances et le salarié qui refuse un CDI ; dire lequel."),
+    ]
+};
+
+/// Le « i » de la case `c` de la carte d'un engagement (`LES_I`) ; aucun : son aide dit tout.
+pub(crate) fn i_de_la_case(c: engagement::saisie::Champ) -> Option<&'static str> {
+    LES_I.iter().find(|(x, _)| *x == c).map(|(_, i)| *i)
+}
 
 /// L'aide de la case `c` de la carte d'un engagement (`AIDES`) ; vide : elle n'en a pas.
 pub(crate) fn aide_de_la_case(c: engagement::saisie::Champ) -> &'static str {
@@ -83,7 +109,7 @@ pub(crate) mod phrases {
     pub(crate) const JOURS_DEJA_INDEMNISES: &str = "Les jours d'arrêt déjà indemnisés dans les douze mois : ils réduisent la durée du maintien.";
     pub(crate) const INDEMNITES_JOURNALIERES: &str = "Le montant d'un jour, tel que l'écrit le relevé de la CPAM ou son bordereau de paiement : brut, avant CSG et CRDS, puis net. Le maintien de salaire s'en déduit.";
     pub(crate) const SIGNALEMENT_DSN: &str = "Le logiciel écrit le fichier du signalement ; le dépôt, sur net-entreprises, est l'étape suivante. La DSN du mois le répétera : l'une ne remplace pas l'autre.";
-    pub(crate) const DEJA_SIGNALE: &str = "Un nouveau signalement ne remplace rien : pour corriger ce qui est parti, un annule-et-remplace vise l'identifiant rendu par le point de dépôt (sur le certificat de conformité).";
+    pub(crate) const DEJA_SIGNALE: &str = "Pour le corriger, donner ici l'identifiant écrit sur son certificat de conformité.";
     pub(crate) const SIGNALEMENT_FIN: &str = "Il va à France Travail, qui en tire l'attestation employeur : c'est elle qui ouvre les droits du salarié. La DSN du mois ne le remplace pas.";
     pub(crate) const HORS_DSN: &str = "Elle ne part pas avec la DSN.";
     pub(crate) const PROLONGATION: &str = "La nouvelle fin prescrite, celle de l'avis de prolongation.";
@@ -573,12 +599,12 @@ pub fn racine_du_poste() -> PathBuf {
     compagnie::installation::dossier_reel()
 }
 
-/// Les documents qui portent chaque image, et ce qu'elle y vaut : le « i » de son rang.
+/// Les documents qui portent chaque image, et ce qu'elle y vaut : l'aide de son rang.
 fn sur_quoi(quoi: documents::SorteDImage) -> &'static str {
     match quoi {
-        documents::SorteDImage::Signature => "Sur les contrats d'engagement, l'AEM en PDF, l'attestation employeur (AER), le certificat Congés Spectacles, le certificat de travail et le reçu pour solde de tout compte. Elle engage la personne qui signe au nom de la compagnie.",
-        documents::SorteDImage::Cachet => "Sur l'attestation employeur (AER), case « Cachet de l'entreprise ». Il identifie la compagnie, il n'engage personne.",
-        documents::SorteDImage::Logo => "Sur les bulletins de paie, les contrats d'engagement, le certificat de travail et le reçu pour solde de tout compte, en haut à droite.",
+        documents::SorteDImage::Signature => "Sur les contrats, l'AEM, l'AER, les certificats et le solde de tout compte : elle engage celui qui signe.",
+        documents::SorteDImage::Cachet => "Sur l'attestation employeur (AER), case « Cachet de l'entreprise ».",
+        documents::SorteDImage::Logo => "En haut à droite des bulletins, des contrats, du certificat de travail et du solde de tout compte.",
     }
 }
 

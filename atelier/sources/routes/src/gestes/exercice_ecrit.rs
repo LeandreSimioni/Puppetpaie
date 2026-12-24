@@ -560,7 +560,7 @@ const CLOTURER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Clô
 pub(crate) fn geste_de_cloture(annee: Annee) -> R<crate::imprevus::GesteDeRoute<ChargeCloture>> {
     use crate::ouverture::phrases;
     let charge = ChargeCloture { annee, forcer: None, rouvrir: None, qui: None };
-    let forcer = crate::declaration::case!(ChargeCloture, forcer).informant(phrases::CLOTURE_FORCER.to_string());
+    let forcer = crate::declaration::case!(ChargeCloture, forcer).aidant(phrases::CLOTURE_FORCER);
     let phrases = vec![format!("L'année se fige. {}", phrases::CLOTURE), phrases::CLOTURE_REFUS.to_string()];
     Ok(crate::imprevus::GesteDeRoute::de(crate::catalogue::Route::Cloture, charge, CLOTURER).saisissant(vec![forcer])
         .disant(phrases))

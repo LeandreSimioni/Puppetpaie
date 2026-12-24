@@ -40,7 +40,7 @@ fn le_second_mois_d_un_contrat_d_usage_n_est_pas_une_embauche() {
     // LA BOITE DES DPAE DU SECOND MOIS DIT SON EMBAUCHE ET SON CONTRAT (un bug qui a echappe : la route ne rendait plus ces
     // phrases, la boite ecrivait « FULLER — »).
     let boite = reussi(&route(&c, "embauches-du-mois", json!({"mois": "2026-12"}), jour))["rangs"].clone();
-    let l = boite.as_array().unwrap().iter().find(|l| l["info"].as_str().unwrap().contains("contrat n° FU1.26.01")).unwrap_or_else(|| panic!("{}", boite));
+    let l = boite.as_array().unwrap().iter().find(|l| l["aide"].as_str().unwrap().contains("contrat n° FU1.26.01")).unwrap_or_else(|| panic!("{}", boite));
     assert!(l["titre"].as_str().unwrap().ends_with("embauche le 20/11/2026"), "{}", l);
 
     let ecrite = reussi(&route(&c, "depot-apercu", json!({"mois": "2026-12"}), jour)).clone();

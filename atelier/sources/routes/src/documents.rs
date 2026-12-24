@@ -407,7 +407,7 @@ impl MessageVu {
                 remplir = crate::fiches::CaseARemplirVue::du_refus(e)?;
             }
         }
-        Ok(RangDesDocuments { pastille: self.pastille, info: self.corrige.map(Into::into), papiers, remplir, ..RangDesDocuments::dit(self.nom, dit) })
+        Ok(RangDesDocuments { pastille: self.pastille, aide: self.corrige.map(Into::into), papiers, remplir, ..RangDesDocuments::dit(self.nom, dit) })
     }
 }
 

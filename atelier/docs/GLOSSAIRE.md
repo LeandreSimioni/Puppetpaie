@@ -581,6 +581,8 @@ lisent au-dessus du type, dans le code.
 | tuile d'un écran qu'une route rend | `routes::ecran::TuileDeLEcran` | `routes/src/ecran.rs` |
 | d'où vient une compagnie qu'on ajoute | `Provenance` | `routes/src/accueil/ajout.rs` |
 | une compagnie de l'accueil, telle que sa tuile la montre | `Tuile` | `routes/src/accueil.rs` |
+| le « i » qu'une case porte : où lire, à la demande, ce que son aide ne dit pas | `routes::explication::LeI` | `routes/src/explication.rs` |
+| où vit la case dont on lit le « i » | `routes::explication::LieuDeLaCase` | `routes/src/explication.rs` |
 | bouton : ce que tout clic a en commun | `routes::ecran::Bouton` | `routes/src/ecran.rs` |
 | une valeur d'une fiche telle que la recherche la fouille | `Trouvable` | `routes/src/ouverture/liste_des_fiches.rs` |
 | la liste des salariés ou des spectacles, telle que sa route la rend | `ListeDesFiches` | `routes/src/ouverture/liste_des_fiches.rs`, `routes/src/ouverture.rs` |

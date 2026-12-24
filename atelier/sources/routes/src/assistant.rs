@@ -341,7 +341,7 @@ fn dire_les_reglages(ctx: &Contexte, fait: Option<&'static str>) -> R<ReglagesDi
     let fournisseurs = Fournisseur::TOUTES.iter().map(|f| Ok(Choix::de(f.nom(), f.libelle()?))).collect::<R<Vec<_>>>()?;
     let modele = case(cle!(ChargeDesReglages, modele), r.modele.as_ref().and_then(ValeurDeCase::de))?;
     let modele = if r.modeles.is_empty() {
-        modele.de_forme(crate::catalogue::Forme::Texte).informant("Le nom exact du modèle chez votre fournisseur. Une fois la clé enregistrée, il se choisit dans une liste.".into())
+        modele.de_forme(crate::catalogue::Forme::Texte).aidant("Son nom exact chez votre fournisseur. La clé enregistrée, il se choisit dans une liste.")
     } else {
         modele.offrant(r.modeles.iter().map(|m| Choix::de(m, m)).collect())
     };
@@ -355,7 +355,7 @@ fn dire_les_reglages(ctx: &Contexte, fait: Option<&'static str>) -> R<ReglagesDi
             modele,
             case(cle!(ChargeDesReglages, adresse), r.adresse.as_ref().and_then(ValeurDeCase::de))?
                 .avancee()
-                .informant("Pour le fournisseur « Autre » seulement : l'adresse de son API, si elle parle comme celle d'OpenAI. Un modèle installé sur ce poste : http://localhost:11434/v1, par exemple.".into()),
+                .aidant("Pour le fournisseur « Autre » seulement. Un modèle installé sur ce poste : http://localhost:11434/v1, par exemple."),
         ] },
         gestes: if posee { vec![GesteDeRoute::de(Route::AssistantCleRetirer, SansCharge {}, RETIRER_LA_CLE)] } else { Vec::new() },
         enregistrer: pret.then(|| EnregistrerLEcran::a_plat(Route::AssistantEnregistrer, SansCharge {}, ENREGISTRER)),

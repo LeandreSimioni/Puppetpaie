@@ -498,13 +498,13 @@ struct EtatPropose {
 }
 
 /// Ce que dit le regroupement du livre de paie : ses trois regroupements disent chacun a qui il sert.
-const REGROUPEMENT_LIVRE: &str = "Par salarié, ce qu'on envoie au comptable ; par mois, ce qu'on rapproche de la banque ; par spectacle, ce qui justifie une subvention. Les trois disent la même chose, et le total ne bouge pas.";
+const REGROUPEMENT_LIVRE: &str = "Par salarié pour le comptable, par mois pour la banque, par spectacle pour une subvention : le total est le même.";
 /// Ce que dit le regroupement d'un autre etat.
 const REGROUPEMENT: &str = "Le total ne bouge pas : seule la répartition des lignes change.";
 /// Ce que disent les coordonnees des salaries.
-const COORDONNEES: &str = "Les coordonnées des salariés : le NIR, la naissance, l'adresse. Sans elles, rien de tout cela ne sort ; un fichier qui les porte ne s'envoie qu'à qui en a besoin.";
+const COORDONNEES: &str = "Le NIR, la naissance et l'adresse des salariés : à cocher seulement si le destinataire en a besoin.";
 /// Ce que dit l'analytique d'un logiciel qui la porte.
-const ANALYTIQUE_DITE: &str = "Par spectacle : les salaires bruts ventilés par spectacle. Le code de chaque spectacle se règle sur sa fiche, case « Code analytique » ; vide, il est tiré du titre.";
+const ANALYTIQUE_DITE: &str = "Par spectacle : les salaires bruts sous le « Code analytique » de chaque spectacle, dit sur sa fiche.";
 
 /// L'etat `e`, tel que l'ecran le propose (`EtatPropose`), aux mois `mois` qu'il y a matiere a exporter, dans l'ordre :
 /// sa periode proposee est la plus recente qu'il admet (le dernier mois, sinon la derniere annee, sinon toutes).
@@ -702,7 +702,7 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
         let regroupement = if c.rien_de_ses_cases() { e.livre.regroupements.first().copied() } else { offerte(cle, c.regroupement, &e.regroupements_offerts)? };
         let case = case_de_l_etat(cle, ValeurDeCase::de(&regroupement))?.offrant(e.regroupements_offerts.clone());
         cases.push(match e.regroupement_dit {
-            Some(d) => case.informant(d.to_string()),
+            Some(d) => case.aidant(d),
             None => case,
         });
         cles.push(cle);
@@ -740,7 +740,7 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
             let cle = cle!(ChargeDesEtats, analytique);
             // Une coche que la charge ne dit pas n'est pas cochee ; l'etat qui vient d'etre choisi montre ce que la compagnie a retenu.
             let analytique = if c.rien_de_ses_cases() { retenu.analytique } else { c.analytique == Some(true) };
-            cases.push(case_de_l_etat(cle, ValeurDeCase::de(&analytique))?.informant(ANALYTIQUE_DITE.to_string()));
+            cases.push(case_de_l_etat(cle, ValeurDeCase::de(&analytique))?.aidant(ANALYTIQUE_DITE));
             cles.push(cle);
         }
     }
@@ -753,7 +753,7 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
         // Une coche que la charge ne dit pas n'est pas cochee.
         let cle = cle!(ChargeDesEtats, coordonnees);
         let coordonnees = c.coordonnees == Some(true);
-        cases.push(case_de_l_etat(cle, ValeurDeCase::de(&coordonnees))?.informant(COORDONNEES.to_string()));
+        cases.push(case_de_l_etat(cle, ValeurDeCase::de(&coordonnees))?.aidant(COORDONNEES));
         cles.push(cle);
     }
     // LES LIBELLES TROP LONGS POUR LE FORMAT DES ECRITURES COMPTABLES, quand il y en a : un rang qui se deplie sur eux. Ce

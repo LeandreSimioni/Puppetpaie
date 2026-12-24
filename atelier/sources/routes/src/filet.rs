@@ -908,7 +908,7 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
         taille: "Une capture dépasse 1,5 Mo : réduisez-la, ou découpez-la.",
     };
     let texte = case_du_message(crate::declaration::cle!(ChargeMessage, texte))?;
-    // Ce qui part avec le message se dit dans le « i » de sa case, et se lit mot pour mot sous elle, par la route qui le
+    // Ce qui part avec le message se dit dans l'aide de sa case, et se lit mot pour mot sous elle, par la route qui le
     // montre (`signalement-apercu`, avec ce que les cases disent). Rien dans le navigateur (la démo en ligne, la page des
     // droits) : la page de confidentialité du site le dit (Léandre, 27/11/2026 : « si les gens décident d'envoyer un
     // message ils envoient un message »).
@@ -918,14 +918,14 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
     let texte = if en_ligne {
         texte
     } else if sans_compagnie {
-        texte.informant(String::from("Pour qu'on trouve la panne sans vous redemander, partent avec votre message : cet ordinateur (système, version, mémoire, disque, écran), tout ce que vous et PuppetPaie avez fait ces 3 dernières minutes, et les derniers dysfonctionnements notés. Les NIR, IBAN, courriels et téléphones y sont remplacés par leur forme ; noms, montants, dates et codes restent tels quels.")).faisant_lire(voir()?)
+        texte.aidant("Part aussi ce qui aide à trouver la panne, sans NIR, IBAN, courriel ni téléphone : à lire ci-dessous.").faisant_lire(voir()?)
     } else {
-        texte.informant(String::from("Pour qu'on trouve la panne sans vous redemander, partent avec votre message : cet ordinateur (système, version, mémoire, disque, écran), tout ce que vous et PuppetPaie avez fait ces 3 dernières minutes, et les derniers dysfonctionnements notés. Les noms, NIR, adresses, IBAN, naissances, courriels et téléphones de vos salariés y sont remplacés par leur forme (« salarié n°2 ») et la compagnie n'est pas nommée ; montants, dates et codes restent tels quels.")).faisant_lire(voir()?)
+        texte.aidant("Part aussi ce qui aide à trouver la panne, sans le nom de la compagnie ni ceux des salariés : à lire ci-dessous.").faisant_lire(voir()?)
     };
     let cases = vec![
         texte,
         case_du_message(crate::declaration::cle!(ChargeMessage, captures))?
-            .informant(format!("{} au plus : collez-les (Ctrl+V), choisissez des images ou capturez l'écran.", problemes::CAPTURES_MAX))
+            .aidant(format!("{} au plus : collez-les (Ctrl+V), choisissez des images ou capturez l'écran.", problemes::CAPTURES_MAX))
             .limitee(captures),
     ];
     let mut cases = cases;

@@ -924,12 +924,12 @@ impl Obligation {
         let charge = ChargeConnaissance { salarie: salarie.clone().into(), dernier_jour, de, jour: None, heure: None };
         let mut jour = case!(ChargeConnaissance, jour).valant(&dit.map(|(j, _)| j));
         let mut heure = case!(ChargeConnaissance, heure).valant(&dit.and_then(|(_, h)| h));
-        // Ce que le moteur presume du jour, et l'heure a verifier : dans le « i » de leur case.
+        // Ce que le moteur presume du jour, et l'heure a verifier : dans l'aide de leur case.
         if let Some(presume) = self.depart.as_ref().and_then(|d| d.presume.as_ref()) {
-            jour = jour.informant(format!("Point de départ présumé : {}", presume));
+            jour = jour.aidant(format!("Point de départ présumé : {}", presume));
         }
         if let Some(h) = c.heure_dite {
-            heure = heure.informant(h.to_string());
+            heure = heure.aidant(h);
         }
         Some(GesteDeRoute::de(Route::ArretConnaissance, charge.into(), CONNU_LE).saisissant(vec![jour, heure]).disant(vec![c.titre.to_string()]))
     }

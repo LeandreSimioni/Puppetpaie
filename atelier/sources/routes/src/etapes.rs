@@ -2064,7 +2064,7 @@ fn rang_de_l_embauche(l: &Ligne, choix: &Choix) -> RangDUneEmbauche {
         (None, ContratDit::Complet(_) | ContratDit::Fini(_)) => None,
     };
     let titre = v.nom.iter().cloned().chain(debut.map(|d| format!("embauche le {}", d.jj_mm_aaaa()))).collect::<Vec<_>>().join(" — ");
-    let info = v.spectacle.iter().cloned().chain(numero_dit(v)).chain([format!("embauche déclarée {}", declarations::dpae::HEURE_EMBAUCHE.dite())]).collect::<Vec<_>>().join(", ");
+    let aide = v.spectacle.iter().cloned().chain(numero_dit(v)).chain([format!("embauche déclarée {}", declarations::dpae::HEURE_EMBAUCHE.dite())]).collect::<Vec<_>>().join(", ");
     let coche = choix.part.as_ref().map(|e| crate::ecran::Coche::de(format!("{} {}", e.salarie, e.numero), choix.cochee, &PartDeLaDpae { engagements: vec![e.clone()] }));
     let dpae = crate::ecran::PapierDuRang {
         dit: QuelleEtape::Dpae.nom().to_string(),
@@ -2075,7 +2075,7 @@ fn rang_de_l_embauche(l: &Ligne, choix: &Choix) -> RangDUneEmbauche {
         coche,
     };
     RangDUneEmbauche {
-        info: Some(info.into()),
+        aide: Some(aide.into()),
         papiers: vec![dpae],
         ..RangDUneEmbauche::dit(titre, v.etats.dpae.date_changee.iter().map(|d| d.phrase.clone()).collect())
     }

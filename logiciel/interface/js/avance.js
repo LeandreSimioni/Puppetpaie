@@ -530,7 +530,7 @@ function partiesDe(val, o) {
     const ouvre = Object.fromEntries(choixDe(p).filter((c) => c.ouvre && c.ouvre.length).map((c) => [c.code, c.ouvre]));
     const ouvrable = !(p.toujours || p.ouverte);
     return `<label class="partie" data-partie="${echapper(p.cle)}"${ouvrable ? ` data-ouvrable${ouvertes.includes(p.cle) ? "" : " hidden"}` : ""}${
-      Object.keys(ouvre).length ? ` data-ouvre="${echapper(JSON.stringify(ouvre))}"` : ""}${p.aide ? ` title="${echapper(p.aide)}"` : ""}><span class="partie-libelle">${echapper(p.libelle)}</span> ${
+      Object.keys(ouvre).length ? ` data-ouvre="${echapper(JSON.stringify(ouvre))}"` : ""}${p.aide ? ` title="${echapper(p.aide)}"` : ""}><span class="partie-libelle">${echapper(p.libelle)}${infoDeLaCase(p.i)}</span> ${
       caseDeForme(forme, v, { choix, prerempli: p.prerempli, exemple: p.exemple, booleen: p.forme === "oui_non" })}</label>`;
   }).join("");
 }
@@ -1161,18 +1161,35 @@ function casesDeLaColonne(maitre) {
   return [...maitre.closest(".detail-grille").querySelectorAll(`.detail-case[data-colonne="${maitre.dataset.colonne}"] input[type="checkbox"]:not(:disabled)`)];
 }
 
-/** CE QUE DIT UN CHAMP (Léandre, 13/12/2026 : « un i à côté de regroupement ») : un « i » dans le petit rond gris pâle
- *  de l'aide, après le libellé ; ce qu'il dit se lit au survol. Un seul dessin pour tout le logiciel. */
-function infoDuChamp(texte, id) {
-  return `<span class="bulle-i info-du-champ"${id ? ` id="${id}"` : ""} tabindex="0" aria-label="${echapper(texte)}">i</span>`;
+/** LE « i » (Léandre, 13/12/2026 : « un i à côté de regroupement ») : un petit rond gris pâle après un libellé ; ce qu'il
+ *  dit se lit au survol. `texte` : une phrase courte que la réponse porte (l'aide d'un rang, ce que dit un choix) ; `i` :
+ *  où lire le reste (sa route et sa charge), qui ne se demande que quand on y va. Un seul dessin pour tout le logiciel. */
+function infoDuChamp(texte, i) {
+  return `<span class="bulle-i info-du-champ" tabindex="0" title=""${texte ? ` aria-label="${echapper(texte)}"` : ""}${
+    i ? ` data-i="${echapper(JSON.stringify(i))}"` : ""}>i</span>`;
+}
+
+/** Ce que dit le « i » `i`, sa route et sa charge en JSON : il se demande à chaque fois, une fiche enregistrée peut le changer. */
+async function lireLeI(i) {
+  const { route, charge } = JSON.parse(i);
+  return (await api(route, charge)).rangs.flatMap((g) => g.dit).join("\n");
 }
 
 /** LE TEXTE D'UN « i », DÈS QU'ON Y VA (la souris ou le clavier) : posé sur la page, au-dessus de tout, sous le « i » ;
  *  il part quand on en sort. Une bulle du système attendrait une demi-seconde. */
-let BULLE_DU_I = null;
-function montrerLaBulleDuI(i) {
+let BULLE_DU_I = null, LE_I_VISE = null;
+async function montrerLaBulleDuI(i) {
   cacherLaBulleDuI();
-  const texte = i.getAttribute("aria-label");
+  const demande = (LE_I_VISE = i);
+  let texte = i.getAttribute("aria-label") || "";
+  if (i.dataset.i) {
+    try {
+      texte = [texte, await lireLeI(i.dataset.i)].filter(Boolean).join("\n");
+    } catch (e) {
+      texte = e.message;
+    }
+    if (LE_I_VISE !== demande || !i.isConnected) return;   // on en est déjà sorti
+  }
   if (!texte) return;
   const b = document.createElement("div");
   b.className = "bulle-du-i";
@@ -1187,7 +1204,7 @@ function montrerLaBulleDuI(i) {
 }
 function cacherLaBulleDuI() {
   if (BULLE_DU_I) BULLE_DU_I.remove();
-  BULLE_DU_I = null;
+  BULLE_DU_I = LE_I_VISE = null;
 }
 for (const [entre, sort] of [["mouseover", "mouseout"], ["focusin", "focusout"]]) {
   document.addEventListener(entre, (ev) => {
@@ -1642,8 +1659,8 @@ function caseDeRoute(c) {
   // UNE CASE FERMÉE POUR L'INSTANT (`fermee` : pourquoi) se montre grisée, ne se coche pas, et dit pourquoi sous elle.
   const bulle = c.aide;
   const dessin = caseDeForme(forme, c.valeur, { cle: c.cle, choix: c.choix, prerempli: c.prerempli, exemple: c.exemple, parties: c.parties, ajouter: c.ajouter, temps: c.temps, admis: c.admis, obligatoire: c.obligatoire, captures: c.captures });
-  return `<${balise} class="case${c.largeur === "pleine" ? " pleine" : ""}${c.fermee ? " fermee" : ""}" data-cle="${echapper(c.cle)}"${bulle ? ` title="${echapper(bulle)}"` : ""}><span class="case-libelle"${c.info ? ` data-info="${echapper(c.info)}"` : ""}>${echapper(c.libelle)}${
-    infoDeLaCase(c.info, choisi && choisi.dit)}</span>
+  return `<${balise} class="case${c.largeur === "pleine" ? " pleine" : ""}${c.fermee ? " fermee" : ""}" data-cle="${echapper(c.cle)}"${bulle ? ` title="${echapper(bulle)}"` : ""}><span class="case-libelle"${c.i ? ` data-le-i="${echapper(JSON.stringify(c.i))}"` : ""}>${echapper(c.libelle)}${
+    infoDeLaCase(c.i, choisi && choisi.dit)}</span>
     ${c.fermee ? dessin.replace("data-case", "data-case disabled") : dessin}${c.fermee ? `<small class="case-dit">${echapper(c.fermee)}</small>` : ""}${temps}<span class="case-dits" data-dits>${ditsDe(c)}</span>${
     c.renvoi ? `<button type="button" class="lien case-renvoi" data-renvoi="${echapper(JSON.stringify(c.renvoi))}">${echapper(c.renvoi.libelle)}</button>` : ""}${
     c.voir ? `<button type="button" class="lien case-renvoi" data-voir="${echapper(JSON.stringify(c.voir))}">${echapper(c.voir.libelle)}</button><div data-voir-rendu></div>` : ""}</${balise}>`;
@@ -1668,13 +1685,9 @@ document.addEventListener("click", async (e) => {
   }
 });
 
-/** CE QUE DIT UNE CASE (`info` : ce que la route en dit, `dits` d'un geste) ET SON CHOIX (`dit` d'un choix) : dans le
- *  « i » de son libellé (`infoDuChamp`), jamais sous la case, qui décalerait les cases de sa rangée ; il suit le choix
- *  quand il change. */
-const infoDeLaCase = (info, dit) => {
-  const texte = [info, dit].filter(Boolean).join(" ");
-  return texte ? ` ${infoDuChamp(texte)}` : "";
-};
+/** LE « i » D'UNE CASE : ce que dit son choix (`dit` d'un choix), et où lire le reste (`i` : la route et sa charge) ; jamais
+ *  sous la case, qui décalerait les cases de sa rangée ; il suit le choix quand il change. */
+const infoDeLaCase = (i, dit) => (i || dit ? ` ${infoDuChamp(dit, i)}` : "");
 document.addEventListener("change", (ev) => {
   const x = ev.target;
   if (!(x instanceof HTMLSelectElement)) return;
@@ -1683,7 +1696,7 @@ document.addEventListener("change", (ev) => {
   const o = x.selectedOptions[0];
   const avant = lib.querySelector(":scope > .info-du-champ");
   if (avant) avant.remove();
-  lib.insertAdjacentHTML("beforeend", infoDeLaCase(lib.dataset.info, o && o.dataset.dit));
+  lib.insertAdjacentHTML("beforeend", infoDeLaCase(lib.dataset.leI && JSON.parse(lib.dataset.leI), o && o.dataset.dit));
 });
 
 /** Ce que le moteur dit sous une case (`dit`), une ligne chacune, puis les pages qu'elle fait lire (`lire`), en liens. */
@@ -3113,7 +3126,7 @@ function poserLEcranRendu(cible, r, relire) {
         ${g.coche ? `<input type="checkbox" class="coche-du-rang" data-coche="${i}"${g.coche.cochee ? " checked" : ""}>` : ""}
         ${apercu(g)}
         <div class="rang-infos">
-          ${g.titre ? `<b class="rang-nom">${echapper(g.titre)}${g.info ? ` ${infoDuChamp(g.info)}` : ""}</b>` : ""}
+          ${g.titre ? `<b class="rang-nom">${echapper(g.titre)}${g.aide ? ` ${infoDuChamp(g.aide)}` : ""}</b>` : ""}
           ${!(g.dossiers || []).length ? "" : `<span class="rang-dossiers">${g.dossiers.map((d, j) => `<span class="discret">${echapper(d.dit)} ${d.adresse
             ? `<a class="lien" href="${echapper(d.adresse)}" target="_blank" rel="noopener">${echapper(d.ouvrir)}</a>`
             : fenetreDuPoste() ? `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>`

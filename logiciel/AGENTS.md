@@ -27,7 +27,10 @@ fenêtre de PuppetPaie tient la compagnie, c'est elle qui sert `route`, et la pe
   le `--racine` de ses routes. Sans compagnie : `compagnie-ajouter`.
 - Ce qui est à faire : les routes `pour-demarrer`, `rappels`, `etat-du-mois`. Le geste suivant est l'`action` d'un rappel ou d'un groupe
   d'`etat-du-mois` : sa `route` et sa `charge`, puis la route de l'acte (`puis`) ; ou un des `gestes` d'un rappel : sa
-  `route`, sa `charge`, et ses `cases` à remplir (ce qu'elles montrent d'abord, `valeurs`, et ce qu'elles offrent, `choix`).
+  `route`, sa `charge`, et ses `cases` à remplir.
+- Une case se rend toujours pareil, sur une fiche, un engagement ou un geste : sa `cle`, son `libelle`, sa `forme`, sa `valeur`, ses
+  `choix`, et son `aide`, une phrase. Quand il y a plus à savoir, elle porte un `i` : une `route` et sa `charge`, à appeler
+  seulement si tu en as besoin ; la personne voit alors s'ouvrir ce que tu lis.
 
 **Les règles.**
 - Le mot de passe du logiciel : la personne le tape, jamais toi. Dans la fenêtre, la première ouverture d'une compagnie

@@ -18,6 +18,7 @@ use droit::cases_des_fiches::{Case, CategorieDeLEmployeur, Champ, CheminDeFiche,
 use droit::contexte::{Contexte, IdSalarie, IdSpectacle};
 use droit::fiche::{CaseDeFiche, CaseEntreprise, Changements, ChampsEntreprise, FauteDeCase, FicheEntrepriseDatee, FicheSaisie, FicheSalarieDatee, FicheSpectacleDatee, Lue as _, MotEcrit, NomDeFiche, SorteDeCase, ValeurDeCase};
 use crate::ecran::{EcranRendu, LectureDessous};
+use crate::explication::LeI;
 use crate::imprevus::GesteDeRoute;
 use crate::liste::{CaseALaListe, ListeLongue};
 use crate::mois::ChoixDeLaCase;
@@ -321,9 +322,10 @@ pub(crate) struct CaseDeLaFiche<K = CaseDeFiche> {
     /// dit pourquoi sous elle, cette phrase.
     #[serde(skip_serializing_if = "Option::is_none")]
     fermee: Option<String>,
-    /// CE QUE LA CASE DIT, DANS SON « i » (ce qui part avec un message) : jamais sous elle, qui decalerait sa rangee.
+    /// LE « i » DE LA CASE (`explication::LeI`) : ou lire tout ce qu'il y a a savoir pour la remplir ; son texte ne vient
+    /// que demande. Aucun : son aide dit tout.
     #[serde(skip_serializing_if = "Option::is_none")]
-    info: Option<String>,
+    i: Option<LeI>,
     /// CE QUE DIT UNE CASE DE CAPTURES (`catalogue::Forme::Captures`) : ses limites et les mots de ses gestes.
     #[serde(skip_serializing_if = "Option::is_none")]
     captures: Option<crate::filet::CaseDesCaptures>,
@@ -364,6 +366,9 @@ pub(crate) struct PartieDeLaFiche {
     forme: Forme,
     #[serde(skip_serializing_if = "Option::is_none")]
     aide: Option<String>,
+    /// Son « i », comme celui d'une case (`CaseDeLaFiche::i`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    i: Option<LeI>,
     #[serde(skip_serializing_if = "Option::is_none")]
     exemple: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -402,7 +407,7 @@ impl<K> CaseDeLaFiche<K> {
             temps,
             anomalie: None,
             fermee: None,
-            info: None,
+            i: None,
             captures: None,
             voir: None,
             lire: Vec::new(),
@@ -448,7 +453,7 @@ impl<K> CaseDeLaFiche<K> {
             temps: None,
             anomalie: None,
             fermee: None,
-            info: None,
+            i: None,
             captures: None,
             voir: None,
             lire: Vec::new(),
@@ -531,9 +536,9 @@ impl<K> CaseDeLaFiche<K> {
         CaseDeLaFiche { forme, ..self }
     }
 
-    /// La meme case, qui dit `info` dans son « i ».
-    pub(crate) fn informant(self, info: String) -> CaseDeLaFiche<K> {
-        CaseDeLaFiche { info: Some(info), ..self }
+    /// La meme case, dont l'aide (au survol) est `aide` : une phrase courte.
+    pub(crate) fn aidant(self, aide: impl Into<String>) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche { aide: aide.into(), ..self }
     }
 
     /// La meme case, qui fait lire `voir` avec les cases de son ecran.
@@ -565,7 +570,7 @@ impl CaseDeLaFiche<engagement::saisie::Champ> {
     pub(crate) fn de_la_carte(c: engagement::saisie::Champ, place: PlaceDeLaCase) -> CaseDeLaFiche<engagement::saisie::Champ> {
         let forme = Forme::de_la_case(c);
         let aide = crate::ouverture::aide_de_la_case(c).to_string();
-        CaseDeLaFiche { place, ..CaseDeLaFiche::de_ses_mots(c, engagement::carte::libelle(c).to_string(), forme, aide, None) }
+        CaseDeLaFiche { place, i: LeI::de_la_carte(c), ..CaseDeLaFiche::de_ses_mots(c, engagement::carte::libelle(c).to_string(), forme, aide, None) }
     }
 }
 
@@ -592,7 +597,7 @@ impl PartieDeLaFiche {
     /// libelle et sa forme tels qu'elle les dit, ouverte quand elle est de toujours ; `choix` : ce qu'elle offre quand elle
     /// se choisit dans ce que la route rend.
     pub(crate) fn de(p: &crate::catalogue::Partie, choix: Option<Vec<Choix>>) -> PartieDeLaFiche {
-        PartieDeLaFiche { cle: p.cle.to_string(), libelle: p.libelle.texte().to_string(), forme: p.forme, aide: None, exemple: None, prerempli: None, choix: choix.map(ChoixDeLaCase::Liste), boutons: false, ouverte: p.toujours }
+        PartieDeLaFiche { cle: p.cle.to_string(), libelle: p.libelle.texte().to_string(), forme: p.forme, aide: None, i: None, exemple: None, prerempli: None, choix: choix.map(ChoixDeLaCase::Liste), boutons: false, ouverte: p.toujours }
     }
 
     /// UNE PARTIE DES RANGEES QUI SE CHOISIT DANS UNE LISTE LONGUE (`RangeesALaListe`) : ses choix se lisent quand on
@@ -606,13 +611,13 @@ impl PartieDeLaFiche {
     /// libelle de sa case, « à » ; le jour du virement d'une annee de la CASC-SVP ; vide, rien), sa forme et ce que le
     /// moteur prend pour elle vide (`prerempli` : il le propose, la case le montre sans l'ecrire).
     pub(crate) fn ouverte(cle: String, libelle: String, forme: Forme, prerempli: Option<ValeurDeCase>) -> PartieDeLaFiche {
-        PartieDeLaFiche { cle, libelle, forme, aide: None, exemple: None, prerempli, choix: None, boutons: false, ouverte: true }
+        PartieDeLaFiche { cle, libelle, forme, aide: None, i: None, exemple: None, prerempli, choix: None, boutons: false, ouverte: true }
     }
 
     /// Une partie texte ouverte d'une case qu'un ecran rend (`CaseDeLaFiche::de_parties`) : son chemin, son libelle, son
     /// aide et l'exemple d'une partie vide.
     pub(crate) fn texte(cle: &str, libelle: crate::catalogue::Affiche, aide: String, exemple: Option<String>) -> PartieDeLaFiche {
-        PartieDeLaFiche { cle: cle.to_string(), libelle: libelle.texte().to_string(), forme: Forme::Texte, aide: Some(aide), exemple, prerempli: None, choix: None, boutons: false, ouverte: true }
+        PartieDeLaFiche { cle: cle.to_string(), libelle: libelle.texte().to_string(), forme: Forme::Texte, aide: Some(aide), i: None, exemple, prerempli: None, choix: None, boutons: false, ouverte: true }
     }
 }
 
@@ -995,7 +1000,7 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
     };
     let montrees: Vec<&Case> = parties_decrites.into_iter().flatten().filter(|s| s.ecran && !s.calcule()).collect();
     let parties = match parties_decrites {
-        Some(_) => Some(montrees.iter().map(|s| partie_de(ctx, s, ecrite)).collect::<R<Vec<_>>>()?),
+        Some(_) => Some(montrees.iter().map(|s| partie_de(ctx, nom, c.cle, s, ecrite)).collect::<R<Vec<_>>>()?),
         None => None,
     };
     let place = match c.avance {
@@ -1038,7 +1043,7 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
         temps: None,
         anomalie: None,
         fermee: None,
-        info: None,
+        i: LeI::de_la_fiche(nom, c.cle, c.i.as_deref()),
         captures: None,
         voir: None,
         lire: Vec::new(),
@@ -1066,7 +1071,7 @@ pub(crate) fn choix_de_la_case(nom: NomDeFiche, case: CaseDeFiche) -> R<Vec<Choi
 /// LA PARTIE `s` D'UNE CASE FAITE DE CASES : ouverte quand les autres cases de sa structure l'ouvrent (`si`, sur ce que la
 /// fiche ecrit dans la structure) et que la compagnie en a l'usage (`si_configuration` : le versement mobilite des autres
 /// etablissements).
-fn partie_de(ctx: &Contexte, s: &Case, ecrite: &dyn Fn(&[&str]) -> MotEcrit) -> R<PartieDeLaFiche> {
+fn partie_de(ctx: &Contexte, nom: NomDeFiche, cle: CaseDeFiche, s: &Case, ecrite: &dyn Fn(&[&str]) -> MotEcrit) -> R<PartieDeLaFiche> {
     let configuration = match s.si_configuration.as_deref() {
         None => true,
         Some("versement_mobilite_des_etablissements") => crate::ouverture::versement_mobilite_des_etablissements(ctx)?,
@@ -1082,6 +1087,7 @@ fn partie_de(ctx: &Contexte, s: &Case, ecrite: &dyn Fn(&[&str]) -> MotEcrit) -> 
         libelle: s.libelle.clone(),
         forme,
         aide: s.aide.clone().filter(|a| !a.is_empty()),
+        i: s.i.as_ref().map(|_| LeI::d_une_partie(nom, cle, &s.cle)),
         exemple: s.exemple.clone().filter(|e| !e.is_empty()),
         prerempli: None,
         choix: s.choix.as_deref().map(|l| ChoixDeLaCase::Liste(choix_de(l, s.libelles.as_ref()))),
@@ -1558,12 +1564,9 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
     } else if est(CaseEntreprise::TauxAtmp) {
         let d = crate::atmp::dit_de_la_case(ctx)?;
         case.dit = d.dit;
-        case.info = Some(d.info);
         if let Some(p) = case.parties.iter_mut().flatten().find(|p| p.cle == DATE_D_UNE_VALEUR_DATEE) {
             p.prerempli = ValeurDeCase::de(&d.propose_depuis);
         }
-    } else if est(CaseEntreprise::Etablissements) {
-        case.info = crate::atmp::info_des_etablissements(ctx)?;
     } else if est(CaseEntreprise::Naf) {
         // Le code que la fiche portera en dernier, une valeur a venir comprise : un code NAF 2025 deja saisi pour plus
         // tard ne se signale plus.
@@ -1589,7 +1592,6 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
                 }
             }
             if p.cle == nom(CaseDeLaTaxe::SousFranchise) {
-                p.aide = Some(q.aide.clone());
                 p.choix = Some(ChoixDeLaCase::Liste(vec![Choix::de("true", &q.sous), Choix::de("false", &q.dessus)]));
             }
         }

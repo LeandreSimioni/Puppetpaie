@@ -537,8 +537,8 @@ pub(crate) fn geste_qui_fait(a: &ResumeDArret, o: &crate::obligations::Obligatio
     let charge = ChargeArretSignaler::de(a.salarie().clone(), a.dernier_jour_travaille(), nature);
     let geste = GesteDeRoute::de(Route::ArretSignaler, charge.into(), libelle).disant(phrases);
     Ok(Some(match deja_signale.get(&nature) {
-        // Deja parti : sa case « remplace » dit, dans son « i », ce qu'il remplacerait.
-        Some(deja) => geste.saisissant(vec![case!(ChargeArretSignaler, remplace).informant(format!("{}. {}", deja, crate::ouverture::phrases::DEJA_SIGNALE))]),
+        // Deja parti : sa case « remplace » dit, dans son aide, ce qu'il remplacerait.
+        Some(deja) => geste.saisissant(vec![case!(ChargeArretSignaler, remplace).aidant(format!("{}. {}", deja, crate::ouverture::phrases::DEJA_SIGNALE))]),
         None => geste,
     }))
 }

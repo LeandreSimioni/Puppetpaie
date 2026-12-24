@@ -363,7 +363,7 @@ fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: O
         rangs.push(RangDeLEcran { remplir, ..RangDeLEcran::dit(m.libelle.clone(), m.qui.iter().cloned().collect()) }.dans(PAR_UNE_DSN));
     }
     for p in poses {
-        let rang = RangDeLEcran { remplir: Some(CaseARemplirVue::de(&p.remplir)?), info: Some(p.texte.clone().into()), ..RangDeLEcran::dit(p.libelle.clone(), Vec::new()) };
+        let rang = RangDeLEcran { remplir: Some(CaseARemplirVue::de(&p.remplir)?), aide: Some(p.texte.clone().into()), ..RangDeLEcran::dit(p.libelle.clone(), Vec::new()) };
         rangs.push(rang.dans(POSE_POUR_VOUS));
     }
     let gestes = (!cases.is_empty())

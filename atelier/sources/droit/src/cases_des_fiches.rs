@@ -332,7 +332,11 @@ pub struct Champ {
     pub libelle: String,
     /// Ce que la table dit de plus d'un texte libre (`texte`).
     pub texte: Option<SorteDeTexte>,
+    /// CE QUE LA CASE DEMANDE, en une phrase courte, au survol : toute reponse la porte.
     pub aide: String,
+    /// CE QU'IL Y A DE PLUS A SAVOIR (la regle, l'exemple, ses cas) : le « i » de la case, lu a la demande (la route
+    /// `explication`) ; absent : l'aide dit tout.
+    pub i: Option<String>,
     pub longueur: Option<usize>,
     pub exemple: String,
     pub choix: Vec<String>,
@@ -392,6 +396,8 @@ pub struct Case {
     pub declaree: Option<Declaree>,
     pub ecran: bool,
     pub aide: Option<String>,
+    /// Son « i », comme celui d'un champ (`Champ::i`).
+    pub i: Option<String>,
     pub exemple: Option<String>,
     pub derive_de: Option<Chemin>,
     pub exige_par: Option<Vec<ActeExigeant>>,

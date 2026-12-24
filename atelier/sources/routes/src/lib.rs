@@ -75,6 +75,7 @@ mod metiers;
 mod plan_comptable;
 mod rubriques;
 mod convention_du_metier;
+mod explication;
 pub mod convention;
 pub mod bulletin;
 mod etablissements;
@@ -572,6 +573,7 @@ fn aiguillage(route: Route) -> Option<Service> {
         // Un geste de l'ecran, une route : un module par geste.
         _ if dans(mois::ROUTES) => M(mois::route),
         _ if dans(convention_du_metier::ROUTES) => M(convention_du_metier::route),
+        _ if dans(explication::ROUTES) => M(explication::route),
         // Ce que la compagnie a deja ecrit, propose pendant qu'on tape un texte libre.
         _ if dans(propositions::ROUTES) => M(propositions::route),
         _ if dans(liste::ROUTES) => M(liste::route),

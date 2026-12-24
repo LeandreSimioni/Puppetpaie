@@ -181,6 +181,9 @@ fn ce_que_l_ecran_affiche_est_fait_pour_l_ecran() {
         if let Some(a) = c["aide"].as_str().filter(|a| !a.is_empty()) {
             voir(format!("champs-base.json {} : aide", ou), a, AIDE, false);
         }
+        if let Some(i) = c["i"].as_str() {
+            voir(format!("champs-base.json {} : i", ou), i, LE_I, false);
+        }
         // Un choix sans libelle s'affiche tel qu'il s'ecrit.
         for v in c["choix"].as_array().into_iter().flatten().filter_map(Value::as_str).filter(|v| !v.is_empty()) {
             let l = c["libelles"][v].as_str().unwrap_or(v);
@@ -195,7 +198,9 @@ fn ce_que_l_ecran_affiche_est_fait_pour_l_ecran() {
 
 /// La place du libelle d'une case de fiche (une ligne du formulaire), de son aide et d'un choix de sa liste, en caracteres.
 const CASE: usize = 60;
-const AIDE: usize = 500;
+const AIDE: usize = 140;
+/// Celle de ce que dit son « i », lu a la demande.
+const LE_I: usize = 500;
 const CHOIX: usize = 100;
 
 /// Les Treteaux du Banc au 02/11, avant son premier jour joue : une compagnie configuree, FULLER en saisie.
@@ -480,7 +485,7 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
         let dite = r["resultat"]["phrase"].as_str().is_some_and(|p| !p.trim().is_empty());
         match f.ecran {
             Ecran::Geste(_) | Ecran::GesteAvance(_) if f.acte != Acte::Lit => assert!(dite, "{} : un geste dit ce qu'il a fait, sa phrase manque : {}", f.nom(), r),
-            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Boite(_) | Ecran::Deplie(_) | Ecran::DeplieAvance(_) => {
+            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Boite(_) | Ecran::BoitePartout | Ecran::Deplie(_) | Ecran::DeplieAvance(_) => {
                 assert!(r["resultat"].get("phrase").is_none() && r["resultat"].get("phrases").is_none(), "{} : un écran se montre, sa phrase à côté n'est lue de personne : ce qu'elle dit d'utile va dans l'écran (un encart, un rang) : {}", f.nom(), r)
             }
             _ => {}

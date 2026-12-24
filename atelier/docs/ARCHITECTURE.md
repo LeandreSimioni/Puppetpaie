@@ -537,7 +537,10 @@ salarié dit son coût de l'année, ce qui se fait depuis sa fiche et, neuf, la 
 (`fiche-demander`). **La mise en page est dans la donnée** : chaque case de `champs-base.json` nomme son bloc
 (`bloc`, un des `blocs` déclarés pour sa fiche, dans leur ordre : la table se range bloc par bloc) et sa largeur
 (`largeur`, `declarations::champs::Largeur`) ; la route les rend, avec l'exemple d'une case vide, et le dessin pose un
-titre quand le bloc change. **La forme d'une case n'est pas dans la donnée** : son type la dit (`droit::fiche::SorteDeCase`),
+titre quand le bloc change. **Une case dit au survol ce qu'elle demande, en une phrase courte** (`aide`, 140 caractères au
+plus), que toute réponse porte ; ce qu'il y a de plus à savoir est dans son « i » (`i` : la route `explication` et sa
+charge), qui ne se lit que demandé, à la souris ou en ligne de commande, et s'ouvre alors en boîte à l'écran
+(Léandre, 24/12/2026). **La forme d'une case n'est pas dans la donnée** : son type la dit (`droit::fiche::SorteDeCase`),
 et la route rend un montant, un taux, un nombre écrits à la française (« 29 848,68 », « 17,5 »), qu'elle relit tapés
 ainsi. Une case faite de cases rend ses parties (`routes::fiches::PartieDeLaFiche` : chacune ses
 choix, son aide, si elle est ouverte ; une clé que la route ne décrit pas se garde à l'écriture), une liste de cases
