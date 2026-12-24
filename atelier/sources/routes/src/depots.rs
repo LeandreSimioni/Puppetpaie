@@ -857,15 +857,19 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     }
     // Ce qui les retient, dit d'elles toutes : ce qui manque aux fiches, puis chaque valeur a saisir de nouveau.
     let ce_qui_retient = |sans: &[&Paie]| -> R<Vec<Echec>> {
-        let fiches: Vec<_> = sans.iter().filter(|p| lisible(p).is_ok()).map(|p| declarations::dpae::fiche_a_juger(&p.salarie)).collect();
+        // Une personne qui a deux embauches se dit une fois.
+        let mut dites = BTreeSet::new();
+        let fiches: Vec<_> = sans.iter().filter(|p| lisible(p).is_ok() && dites.insert(p.salarie.id.clone())).map(|p| declarations::dpae::fiche_a_juger(&p.salarie)).collect();
+        let mut illisibles: Vec<Echec> = sans.iter().filter_map(|p| lisible(p).err()).collect();
+        illisibles.dedup_by(|a, b| a.phrase == b.phrase);
         let manques = droit::cases_des_fiches::manques_dits(droit::cases_des_fiches::ActeExigeant::Dpae, &fiches, &[])?;
         let manques = manques.map(|(cases, dit)| cases.refus(Classe::CaseExigee, format!("En attente, il manque {}.", dit)));
-        Ok(manques.into_iter().chain(sans.iter().filter_map(|p| lisible(p).err()).map(en_attente)).collect())
+        Ok(manques.into_iter().chain(illisibles.into_iter().map(en_attente)).collect())
     };
     // Celles qu'on n'a pas designees et qui attendent se disent aussi : la DPAE deja ecrite des autres se rouvre sans elles
     // (`etapes`), et ne les tait pas.
     let mut non_designees: Vec<&Paie> = Vec::new();
-    for p in paies.iter().filter(|p| cle_de(p).is_some_and(|k| a_faire.contains(&k)) && !retenues.iter().any(|r| r.salarie.id == p.salarie.id)) {
+    for p in paies.iter().filter(|p| cle_de(p).is_some_and(|k| a_faire.contains(&k)) && !retenues.iter().any(|r| std::ptr::eq(*r, *p)) && !sans.iter().any(|r| r.salarie.id == p.salarie.id)) {
         if manque(p)? {
             non_designees.push(p);
         }

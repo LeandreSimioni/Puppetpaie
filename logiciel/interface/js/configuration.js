@@ -99,7 +99,7 @@ function dessinerConfig() {
     if (!CLE_ACTIVE && !FICHE_NEUVE) document.getElementById("config-formulaire").innerHTML = "";
     liste.quandOuvre = ouvrirDeLaListe;
     liste.quandPose = () => marquerLaListe(liste);
-    dessinerLEcranRendu(liste, rendu);
+    liste.pose = dessinerLEcranRendu(liste, rendu);
     return;
   }
   oublierLEcranRendu(liste);

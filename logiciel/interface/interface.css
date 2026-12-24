@@ -1435,6 +1435,7 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 .carte-quand span { font-size: var(--t-detail); color: var(--discret); text-transform: uppercase;
                     letter-spacing: .5px; }
 .carte-qui { display: flex; flex-direction: column; min-width: 0; }
+.carte-qui .pastille { align-self: flex-start; }
 .carte-qui b { font-size: var(--t-texte); }
 .carte-qui .discret { font-size: var(--t-detail); }
 .carte-actes .etats-actes { margin: 0; }

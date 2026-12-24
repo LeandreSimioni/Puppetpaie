@@ -4,8 +4,12 @@
 "use strict";
 
 /** L'écran des Exports ; venu d'une fiche salarié (« Exporter ses documents »), ses documents s'ouvrent, lui coché. */
-async function dessinerExports() {
+function dessinerExports() {
   const cible = document.getElementById("exports-ecran");
+  cible.pose = poserLesExports(cible);
+}
+
+async function poserLesExports(cible) {
   const venu = DOSSIER_PRECHOIX;
   DOSSIER_PRECHOIX = null;
   const charge = venu ? { salarie: venu } : {};

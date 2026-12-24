@@ -1,0 +1,59 @@
+# Modèle d'avenant au contrat de travail d'un permanent (CDD ou CDI).
+#
+# CE FICHIER EST UNE DONNÉE, PAS DU CODE, comme avenant-cddu.modele : même
+# format, mêmes marqueurs que le contrat (contrat-cdd.modele,
+# contrat-cdi.modele). C'est l'avenant du modèle de base ; un modèle spécial
+# en copie un, qu'il écrit comme son contrat (Configuration › Modèles de
+# contrat).
+#
+# L'avenant dit ce qui change (code du travail R. 1221-40 : « un document
+# indiquant ces modifications »). Le bloc MODIFICATION: s'écrit une fois par
+# modification :
+#   - pour un contrat fait par le logiciel, article par article, l'ancien
+#     texte et le nouveau (les paragraphes qui portent {{modification.numero}},
+#     {{modification.avant}}, {{modification.apres}}) ;
+#   - pour un contrat signé hors du logiciel, dont le logiciel ne connaît pas
+#     le texte, sans citer d'article : le seul paragraphe qui porte
+#     {{modification.phrase}}, ce qui change en clair (l'ancienne valeur, la
+#     nouvelle, à partir de quand).
+
+TITRE: Avenant n° {{avenant.numero}} au contrat de travail
+
+SOUSTITRE: Contrat de travail {{avenant.reference}}
+
+# La phrase posée en tête d'un avenant qui ANNULE ET REMPLACE celui du même
+# numéro, parti et pas signé. Sans cette clé, le logiciel écrit la même
+# phrase que celle-ci.
+ANNULE:
+Le présent avenant annule et remplace l'avenant n° {{remplace.numero}} du {{remplace.date}}, qui est réputé n'avoir jamais produit d'effet.
+
+PREAMBULE:
+**Entre les soussignés,**
+
+L'employeur : **{{employeur.raison_sociale}}**, {{employeur.adresse}}, {{employeur.code_postal}} {{employeur.commune}} — SIRET {{employeur.siret}}, représentée par {{employeur.signataire}}, en qualité {{employeur.qualite_de}}{{employeur.signataire_fonction}}, ci-après dénommé **l'employeur**,
+
+**Et**
+
+Le salarié : **{{salarie.nom_complet}}**, né{{salarie.e}} le {{salarie.date_naissance}} à {{salarie.lieu_naissance}}, ci-après dénommé{{salarie.e}} **le salarié**,
+
+Les parties sont liées par le contrat de travail {{avenant.reference}}. Elles conviennent de le modifier comme suit.
+
+MODIFICATION:
+L'article {{modification.numero}} « {{modification.article}} » du contrat stipulait :
+
+« {{modification.avant}} »
+
+Il est désormais rédigé ainsi :
+
+« {{modification.apres}} »
+
+{{modification.phrase}}
+
+ARTICLE: Autres clauses
+Les autres clauses du contrat de travail {{avenant.reference}} demeurent inchangées, notamment la convention collective applicable — {{employeur.convention}}, IDCC {{employeur.idcc}}.
+
+ARTICLE: Date d'effet
+Le présent avenant prend effet le **{{avenant.effet}}**.
+
+SIGNATURES:
+Fait en double exemplaire à {{employeur.commune}}, le {{avenant.date}}.

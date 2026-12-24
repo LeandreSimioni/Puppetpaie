@@ -1,0 +1,107 @@
+/* L'état des engagements du mois (`etat-par-engagement`) : ses trois carrés, ses pièces, ses versions, le non actif, et
+   les boîtes qu'il ouvre (la DPAE, l'avertissement d'une modification). La carte qui les montre est `js/carte.js`.
+
+   L'état est celui des engagements enregistrés : un engagement qu'on vient d'ajouter n'en a pas encore, et sa carte n'en
+   montre pas. Les carrés, leurs phrases et leurs gestes viennent du moteur ; un clic ouvre l'envoi que le moteur nomme,
+   rien ne part d'un clic sans sa boîte. */
+"use strict";
+
+/* LES TROIS CARRÉS DE LA LIGNE VALIDÉE : DPAE, Contrat, Documents. Le moteur
+   rend chacun (`etat-par-engagement`, `carres`) : son nom, sa couleur, ce qui
+   reste en un mot, sa phrase et le geste qu'ouvre un clic. La page les
+   dessine ; un carré qui a un geste est un bouton, sauf sur la carte d'un
+   engagement validé, qui s'ouvre toute entière sur son détail. */
+
+/** Le bandeau d'une ligne : un carré par acte. Sur la carte ouverte (`pieces`), un carré qui a des pièces parties le dit
+ *  par son lien (`lien` : « DPAE partie », « Contrat signé »), à la place de son nom, et ce lien ouvre sa boîte (son
+ *  geste, `pieces-parties`) ; ce qui
+ *  lui reste (`reste`) ouvre alors son geste. */
+function bandeauEtats(ligne, gestes = true, pieces = false) {
+  return `<div class="etats-actes">` + ligne.carres.map((c, i) => {
+    const clic = gestes && !!c.action;
+    const classe = c.coupee ? `en-attente ${c.couleur}` : c.couleur;
+    // L'infobulle ne redit pas ce que le carré écrit déjà.
+    const bulle = [c.phrase === c.nom ? "" : c.phrase, clic ? c.action.libelle || c.action.ouvrir : ""].filter(Boolean).join(" — ");
+    const titre = bulle ? `title="${echapper(bulle)}"` : "";
+    const geste = `data-carre="${i}" tabindex="0" role="button"`;
+    if (pieces && c.lien) {
+      const reste = c.reste ? ` <span class="reste${clic ? " cliquable" : ""}"${clic ? ` ${geste}` : ""}>${echapper(c.reste)}</span>` : "";
+      return `<span class="etat-acte ${classe}" ${titre}><i class="carre"></i><button type="button" class="lien v-pieces" data-carre-lien="${
+        i}">${echapper(c.lien.libelle)}</button>${reste}</span>`;
+    }
+    return `<span class="etat-acte ${classe}${clic ? " cliquable" : ""}"
+        ${clic ? geste : ""} ${titre}>
+      <i class="carre"></i>${echapper(c.nom)}${c.reste ? ` <span class="reste">${echapper(c.reste)}</span>` : ""}</span>`;
+  }).join("") + `</div>`;
+}
+
+/** Le clic sur un carré (ou sur ce qui lui reste, quand son lien ouvre ses pièces) : le geste que le moteur lui donne.
+ *  Le contrat ou l'avenant parti et pas revenu se note signé d'un clic, et le message permet de revenir. */
+function brancherRecu(div) {
+  div.querySelectorAll(".cliquable[data-carre]").forEach((s) => {
+    const agir = (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const ligne = (s.closest(".engagement") || div)._ligne;
+      const c = ligne && ligne.carres[+s.dataset.carre];
+      if (!c || !c.action) return;
+      const mois = document.getElementById("mois").value;
+      ouvrirGeste(c.action, mois);
+    };
+    s.onclick = agir;
+    s.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") agir(ev); };
+  });
+}
+
+/* CE QUE CHAQUE LIGNE FERMÉE DIT DE MÊME (`des_fermees` d'`etat-par-engagement`) : ce que fait un clic sur elle, le nom de
+ * son montant au survol, et le geste de son « … », que la page complète de son `engagement`. */
+let DES_FERMEES = null;
+
+/** Lit `etat-par-engagement` et le pose sur les cartes (`peindreEtats`, `js/carte.js`) : la ligne de chaque engagement
+ *  sur sa carte. Un refus se dit, et chaque carte écrite le redit à la place de ses gestes. */
+async function dessinerEtatsDesEngagements(mois) {
+  if (!mois) return;
+  let lignes;
+  try {
+    const r = await lirePiece(mois, "etats_des_engagements");
+    if (MOIS_AFFICHE !== mois) return;
+    lignes = new Map(r.engagements.map((l) => [JSON.stringify(l.engagement), l]));
+    DES_FERMEES = r.des_fermees || null;
+    peindreNonActifs(r.non_actifs || []);
+  } catch (e) {
+    dire(e, "erreur");
+    peindreEtats({ refus: e });
+    return;
+  }
+  peindreEtats({ lignes });
+}
+
+/* UN ENGAGEMENT MODIFIÉ APRÈS UN ENVOI : la ligne que le moteur écrit (« Modifié le 12/11, après l'envoi du contrat »,
+ * `versions.phrase` d'`etat-par-engagement`) ouvre ses versions, que la route rend quand on les ouvre (`versions.ouvrir`).
+ * Jamais modifié après un envoi : rien. */
+function versionsDe(ligne) {
+  if (!ligne || !ligne.versions) return "";
+  return ligne.versions.ouvrir
+    ? `<button class="lien carte-versions">${echapper(ligne.versions.phrase)}</button>`
+    : `<span>${echapper(ligne.versions.phrase)}</span>`;
+}
+
+/** Les engagements non actifs du mois (`etat-par-engagement`, `non_actifs`) : une
+ *  carte qui se lit, qui ne s'ouvre pas, et ce que leur désactivation rend à faire. */
+function peindreNonActifs(liste) {
+  const cible = document.getElementById("engagements");
+  if (!cible) return;
+  cible.querySelectorAll(".engagement-non-actif").forEach((d) => d.remove());
+  liste.forEach((n) => {
+    const d = document.createElement("div");
+    d.className = "engagement-non-actif";
+    d.innerHTML = `<div class="na-ligne">
+        <span><b>${echapper(n.nom)}</b>
+          <span class="discret">· ${echapper(n.dit)}</span></span>
+        <span class="mot-etat" title="${echapper(n.non_actif_dit)}">${echapper(n.mot)}</span>
+      </div>
+      ${n.a_faire?.length ? `<div class="etats-actes">${n.a_faire.map((x) =>
+        `<span class="etat-acte bleu"><i class="carre"></i>${echapper(x)}</span>`).join("")}</div>` : ""}`;
+    cible.appendChild(d);
+  });
+}

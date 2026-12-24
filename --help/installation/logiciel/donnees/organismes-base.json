@@ -1,0 +1,550 @@
+{
+  "quoi": "LA PARTIE NORMATIVE des organismes et des contrats de la DSN, la même pour toute compagnie du spectacle vivant : les organismes que la DSN paie (bloc S21.G00.20), les CTP Urssaf (bloc 23), le bloc 08 d'un mois sans individu, et les CONTRATS que chaque convention exige (`contrats`). Lue par sa forme (`droit::organismes::Base`). Ce qui est propre à une compagnie -- la référence de ses contrats chez l'organisme, l'organisme qu'elle a choisi quand la branche n'en désigne pas -- se saisit dans Configuration › Organismes et contrats et s'écrit dans config/organismes.json. Tout le reste se compose à la date lue, avec la CASC-SVP et les contributions de branche du barème (`droit::organismes::composer`). Le compte France Travail se lit dans la fiche Employeur (`france_travail_dossier_recouvrement`) ; le taux AT/MP dans le barème du mois déclaré.",
+  "versements": [
+    {
+      "siret": "77567608300030",
+      "libelle": "Caisse des Conges Spectacles",
+      "nom": "Caisse des Congés Spectacles",
+      "objet": "la cotisation de congés payés des intermittents",
+      "jour_de_paiement": 25,
+      "codes81": ["066"],
+      "note": "La DSN n'écrit pas de date de paiement pour la caisse (S21.G00.20.011 : « Congés spectacles (AUDIENS) : non concerné ») : le 25 se dit dans la boîte de dépôt (`ordres_paiement`).",
+      "source": {"sources": [
+        {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "citation": "IVO;77567608300030;Caisse des Congés spectacles"},
+        {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "citation": "066 - Cotisation caisse de congés spectacles"},
+        {"fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md", "emetteur": "audiens", "citation": "Pour les Congés Spectacles > 77567608300030"},
+        {"fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md", "emetteur": "audiens", "citation": "L’échéance de paiement pour Audiens est pour un mois M, le 25 du mois M+1. Cette date est automatiquement retenue pour les paiements retraite et Congés Spectacles"}
+      ], "raisonnement": "Le SIRET de la caisse est celui que la table des organismes de la norme et Audiens donnent ; elle reçoit la cotisation 066 ; Audiens dit son échéance, le 25 du mois qui suit."}
+    },
+    {
+      "siret": "13000548100010",
+      "libelle": "FRANCE TRAVAIL",
+      "nom": "France Travail",
+      "objet": "l'assurance chômage et l'AGS des intermittents",
+      "codes81": ["040", "048", "041", "018:chomage"],
+      "note": "Sa date de paiement (S21.G00.20.011) est écrite par la DSN (`dsn::fabriquer`), à l'échéance de la DSN.",
+      "source": {"sources": [
+        {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "citation": "IVO;13000548100010;FRANCE TRAVAIL"},
+        {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "citation": "040 - Cotisation AC : assurance chômage sur rémunérations brutes après déduction"},
+        {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "citation": "041 - Cotisation AC majorée 1"},
+        {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "citation": "048 - Cotisation AGS : assurance garantie des salaires"}
+      ]}
+    },
+    {
+      "siret": "44832375800038",
+      "libelle": "Retraite complementaire",
+      "nom": "Audiens Retraite",
+      "adresse": "74 rue Jean Bleuzen, 92177 Vanves Cedex",
+      "objet": "la retraite complémentaire Agirc-Arrco",
+      "jour_de_paiement": 25,
+      "codes81": ["131", "132", "106", "105"],
+      "note": "Audiens est le groupe de retraite complémentaire du spectacle. 131 : la cotisation du régime unifié Agirc-Arrco ; 132 : la cotisation Apec ; 106 : la réduction générale, part retraite. Le 105 ne s'écrit plus que pour régulariser une période antérieure à 2025 (`dsn::codes_du_versement`). La DSN n'écrit pas de date de paiement (S21.G00.20.011 : « AGIRC-ARRCO : non concerné »). INFÉRENCE : l'adresse du groupe est celle de sa caisse de retraite, que le contrat écrit nomme (code du travail L. 1242-12, 8°).",
+      "source": {"sources": [
+        {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "citation": "IVO;44832375800038;AUDIENS;AAR"},
+        {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "citation": "131 - Cotisation régime unifié Agirc-Arrco"},
+        {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "citation": "132 - Cotisation Apec"},
+        {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "citation": "106 - Réduction générale des cotisations patronales de retraite complémentaire"},
+        {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "citation": "AGIRC-ARRCO : \"105\" (pour régularisation des périodes antérieures à 2025)"},
+        {"fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md", "emetteur": "audiens", "citation": "Pour la retraite Audiens > 44832375800038"},
+        {"fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md", "emetteur": "audiens", "citation": "L’échéance de paiement pour Audiens est pour un mois M, le 25 du mois M+1. Cette date est automatiquement retenue pour les paiements retraite et Congés Spectacles"},
+        {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "citation": "Groupe Audiens • 74 rue Jean Bleuzen • 92177 Vanves Cedex"}
+      ], "raisonnement": "Le SIRET est celui que la table des organismes de la norme et Audiens donnent ; ses codes de cotisation sont ceux d'Agirc-Arrco dans la norme ; Audiens dit son échéance et l'adresse du groupe."}
+    },
+    {
+      "siret": "P0983",
+      "libelle": "AUDIENS PREVOYANCE",
+      "nom": "Audiens Santé Prévoyance",
+      "adresse": "74 rue Jean Bleuzen, 92177 Vanves Cedex",
+      "objet": "la prévoyance et la santé",
+      "jour_de_paiement": 25,
+      "codes81": ["059"],
+      "note": "P0983 est Audiens Santé Prévoyance (institution de prévoyance, famille CTI), pas l'AFDAS : l'AFDAS est l'OPCO, et la contribution formation part à l'Urssaf par ses CTP. Le 25 s'écrit en S21.G00.20.011 (`dsn::fabriquer`). L'échéance trimestrielle (moins de onze salariés, sur option) n'est pas modélisée. INFÉRENCE : l'adresse du groupe est celle de son institution de prévoyance, que le contrat écrit nomme (code du travail L. 1242-12, 8°).",
+      "source": {"sources": [
+        {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "citation": "PREV;P0983;AUDIENS PREVOYANCE"},
+        {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "citation": "IVO;P0983;AUDIENS PREVOYANCE;CTI"},
+        {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "citation": "059 - Cotisation individuelle Prévoyance-Assurance-Mutuelle"},
+        {"fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md", "emetteur": "audiens", "citation": "Pour Audiens Santé Prévoyance > P0983"},
+        {"fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md", "emetteur": "audiens", "citation": "doit être renseignée dans le bloc paiement à destination d’Audiens Santé Prévoyance (P0983)"},
+        {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "citation": "Groupe Audiens • 74 rue Jean Bleuzen • 92177 Vanves Cedex"}
+      ], "raisonnement": "Le code est celui que les tables de la norme et Audiens donnent ; il reçoit la cotisation 059 ; Audiens dit que la date du 25 s'écrit dans son bloc de paiement, et l'adresse du groupe."}
+    },
+    {
+      "siret": "78861779300013",
+      "libelle": "URSSAF",
+      "nom": "Urssaf",
+      "objet": "les cotisations et contributions sociales du bordereau Urssaf",
+      "codes81": ["049", "074", "075", "102", "130", "128", "907", "072", "079", "018:urssaf", "040:urssaf", "048:urssaf"],
+      "note": "Une Urssaf par région, d'où le nom générique : c'est l'organisme du bordereau (S21.G00.22) et des CTP (S21.G00.23), et la DSN le reconnaît à son libellé « URSSAF ». Son montant se CALCULE : la somme des lignes 23, chacune valorisée à la table des CTP de l'Urssaf et arrondie à l'euro (`declarations::bordereau`). Les clés 040:urssaf et 048:urssaf sont le chômage et l'AGS d'un salarié PERMANENT, même code de cotisation qu'un intermittent, recouvrés par l'Urssaf et non par France Travail ; le barème pose la clé (`par_nature.permanent.cotisations_dsn`), et la réduction générale suit le même chemin (018:urssaf).",
+      "source": {"sources": [
+        {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "citation": "IVO;78861779300013;Urssaf Ile-de-France;URS"},
+        {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "citation": "049 - Cotisation Allocation de logement (FNAL)"}
+      ]}
+    }
+  ],
+  "hors_dsn": [
+    {
+      "cle": "afdas",
+      "nom": "Afdas",
+      "source": {"fichier": "atelier/reference/sources/afdas-1790-plaquette-loisirs-2026-20260929.md", "emetteur": "afdas", "article": "plaquette 2026, p. 1", "citation": "L'Afdas reste votre collecteur : pour vos contributions conventionnelles, y compris intermittents du spectacle et volontaires."},
+      "note": "L'Afdas collecte la contribution conventionnelle des intermittents du spectacle hors DSN : aucune cotisation de la DSN ne la porte. Son taux est un composant de la ligne autres_1 des intermittents (`composants_encaisses` du barème) ; le forfait ne passe pas par le bulletin."
+    }
+  ],
+  "sans_individu": {
+    "quoi": "Un mois sans aucun salarié se déclare en « normale sans individu » ; S20.G00.08 nomme les organismes précédemment destinataires qui n'ont plus d'individu rattaché ce mois-ci : Agirc-Arrco 88, France Travail 93, Congés Spectacles 97. L'Urssaf et l'organisme complémentaire n'y figurent pas (`dsn::fabriquer`).",
+    "absence_de_rattachement": ["88", "93", "97"],
+    "source": {"sources": [
+      {"fichier": "atelier/reference/norme-dsn/texte/bloc-S20.G00.08.txt", "emetteur": "gip_mds", "citation": "AGIRC ARRCO : 88"},
+      {"fichier": "atelier/reference/norme-dsn/texte/bloc-S20.G00.08.txt", "emetteur": "gip_mds", "citation": "FRANCE TRAVAIL : 93"},
+      {"fichier": "atelier/reference/norme-dsn/texte/bloc-S20.G00.08.txt", "emetteur": "gip_mds", "citation": "Caisse de congés spectacles : 97"},
+      {"fichier": "atelier/reference/norme-dsn/texte/bloc-S20.G00.08.txt", "emetteur": "gip_mds", "citation": "Organisme complémentaire : non concerné"}
+    ]}
+  },
+  "ctp_urssaf": {
+    "quoi": "La table des CTP Urssaf du bordereau (bloc S21.G00.23) : chaque ligne, son assiette agrégée du mois (ou son montant, `montant`) arrondie à l'euro (`dsn::lignes_bordereau`). Chaque code se lit dans la table des CTP de l'Urssaf.",
+    "note": "Une ligne marquée `statut` (artiste, technicien) ou `nature` (permanent, intermittent), ou dont l'assiette ne somme que les salariés d'Alsace-Moselle (313, 381), ne s'écrit que si son assiette, ou son montant, n'est pas nulle. Sous le qualifiant 921 (« Assiette plafonnée »), une population porte son assiette PLAFONNÉE : `brut_artiste_hors_alsace_moselle` sous 312/921 lit la somme des `brut_plafonne` des artistes hors de la zone (le brut de chaque contrat dans la limite de son plafond, celui du bulletin et de la base 02), `brut_x115_artiste` sous 334/921 celle des `brut_x115_plafonne` ; de même pour les techniciens (100 et 332) ; `t1_permanent` est déjà plafonné. C'est le qualifiant qui dit plafonnée, pas la clé ; une clé qui n'a pas de forme plafonnée refuse sous 921 (`dsn::valeur_ctp`). Une ligne marquée `taux_at` porte le taux AT/MP (S21.G00.23.003) du barème du mois déclaré, 70 % pour l'artiste (`dsn::taux_at_du_ctp`) : il ne se recopie pas ici. `lignes_du_bulletin` : les lignes du bulletin qu'aucune cotisation de la DSN ne nomme et que ce bordereau recouvre par ses CTP ; le journal comptable et l'état des cotisations par organisme les créditent à l'Urssaf (`engagement::encaissements`). Une ligne qui a des composants encaissés (`autres_1` des intermittents) suit ses composants.",
+    "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.23.txt", "emetteur": "gip_mds", "citation": "921 - Assiette plafonnée"},
+    "lignes_du_bulletin": ["maladie", "atmp", "vieil_plaf", "vieil_deplaf", "famille", "csg_ded", "csg_crds_nd", "autres_1", "autres_2", "autres_3", "autres_4"],
+    "lignes": [
+      {"code": "027", "qualifiant": "920", "assiette": "brut",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'027';CONTRIBUTION AU DIALOGUE SOCIAL"}},
+      {"code": "260", "qualifiant": "920", "assiette": "csg",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'260';CSG CRDS REGIME GENERAL"}},
+      {"code": "479", "qualifiant": "920", "assiette": "forfait_social",
+        "note": "Le forfait social de 8 % sur les contributions de l'employeur aux garanties collectives de prévoyance et de santé (barème, `forfait_social`), dû à partir de onze salariés : la paie le décide, une fois, à son calcul (`Pile::forfait_social_est_du`), et le bordereau ne fait que sommer ce qu'elle porte. L'assiette `forfait_social` est la somme des 81.003 de la cotisation 071 que le nominatif de chaque paie déclare, sous la base 05 (`dsn::assiettes_ctp`) ; la ligne ne s'écrit que si elle n'est pas nulle (`AssietteDuBordereau::ne_s_ecrit_que_non_nulle`). Ce qui a été trop déclaré se régularise sous le CTP que le barème nomme (`forfait_social.ctp_regularisation`, le 478 : `dsn::lignes_regularisees`).",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv", "emetteur": "urssaf", "citation": "'479';FORFAIT SOCIAL 8%;FORFAIT SOC. 8 %;E;;8.00;;01/01/2016;;"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "479;FORFAIT SOCIAL 8%;E;2023-01-01;05;;071"}
+        ]}},
+      {"code": "206", "qualifiant": "920", "assiette": "brut_non_resident",
+        "note": "La cotisation maladie à la charge des salariés domiciliés hors de France qui ne sont pas artistes (CSS L131-9, D242-3 : barème, `non_residents`). La ligne ne s'écrit que si son assiette n'est pas nulle (`AssietteDuBordereau::des_non_residents`).",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.xml", "emetteur": "urssaf", "citation": "<lib>SALARIES NON RESIDENTS ACTIFS - BASE DEPLAFONNEE</lib>"}},
+      {"code": "286", "qualifiant": "920", "assiette": "brut_artiste_non_resident",
+        "note": "La cotisation maladie à la charge des artistes domiciliés hors de France (70 % du taux du 206 : arrêté du 24/01/1975). La ligne ne s'écrit que si son assiette n'est pas nulle.",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.xml", "emetteur": "urssaf", "citation": "<lib>ARTISTES SALARIES NON RESIDENTS - BASE DEPLAFONNEE</lib>"}},
+      {"code": "312", "qualifiant": "920", "assiette": "brut_artiste_hors_alsace_moselle", "taux_at": "bareme", "statut": "artiste",
+        "note": "Les artistes, intermittents ou au mois (`dsn::PopulationDuBordereau`), hors d'Alsace-Moselle ; ceux d'un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle relèvent du 313.",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'312';ARTISTES CAS GENERAL ABATTEMENT 30%;ARTISTES 30%;A;10.82;9.38;0.0;2026-01-01"}},
+      {"code": "312", "qualifiant": "921", "assiette": "brut_artiste_hors_alsace_moselle", "statut": "artiste",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'312';ARTISTES CAS GENERAL ABATTEMENT 30%;ARTISTES 30%;A;10.82;9.38;0.0;2026-01-01"}},
+      {"code": "313", "qualifiant": "920", "assiette": "brut_artiste_alsace_moselle", "taux_at": "bareme", "statut": "artiste",
+        "note": "Les artistes, intermittents ou au mois, d'un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle (`bareme::alsace_moselle`), à la place du 312 : le même taux plafonné (10,82), et un taux déplafonné de 10,29 contre 9,38, soit 0,91 de plus, tout entier dans la part salariale (1,19 contre 0,28 au fichier XML de la table) : la cotisation du régime local de l'artiste (barème, `regime_local_alsace_moselle`, 0,91 %). INFÉRENCE : l'artiste n'est donc pas déclaré sous le 381 (1,30), qui compterait son régime local une seconde fois.",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'313';ARTISTES CAS GENERAL ABATTEMENT 30% AL;ARTISTES;A;10.82;10.29;0.0;2026-01-01"},
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.xml", "emetteur": "urssaf", "citation": "<ligne tpcode=\"D\" fmttaux=\"F\" taux=\"10.29\" tauxpo=\"1.19\">"},
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.xml", "emetteur": "urssaf", "citation": "<lib>ARTISTES CAS GENERAL ABATTEMENT 30% - ALSACE MOSELLE - BASE DEPLAFONNEE</lib>"},
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.xml", "emetteur": "urssaf", "citation": "<ligne tpcode=\"D\" fmttaux=\"F\" taux=\"9.38\" tauxpo=\"0.28\">"},
+          {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "citation": "Cotisation maladie supplémentaire pour les départements du              0,91 %"}
+        ]}},
+      {"code": "313", "qualifiant": "921", "assiette": "brut_artiste_alsace_moselle", "statut": "artiste",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'313';ARTISTES CAS GENERAL ABATTEMENT 30% AL;ARTISTES;A;10.82;10.29;0.0;2026-01-01"}},
+      {"code": "381", "qualifiant": "920", "assiette": "brut_regime_local",
+        "note": "Le régime local d'Alsace-Moselle (cotisation 115 du nominatif) des salariés d'un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle qui ne relèvent pas du 313 : techniciens intermittents, et permanents qui ne sont pas artistes. La ligne ne s'écrit que si son assiette n'est pas nulle (`AssietteDuBordereau::de_l_alsace_moselle`).",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'381';MAJO ALSACE MOSELLE - SECTEUR PRIVE AL;MAJ ALS MOS PR;E;;1.3;;2022-01-04;;"},
+          {"fichier": "atelier/reference/sources/regime-local-alsace-moselle/regime-local-cotisation-20261104.txt", "emetteur": "regime_local", "citation": "Une cotisation de 1,3% depuis le 1er avril 2022"}
+        ], "raisonnement": "La table des CTP de l'Urssaf donne au 381 (« MAJO ALSACE MOSELLE ») le taux de 1,3 ; le régime local dit sa cotisation à 1,3 % depuis le 1er avril 2022 : le 381 porte la cotisation du régime local."}},
+      {"code": "334", "qualifiant": "921", "assiette": "brut_x115_artiste", "statut": "artiste", "effectif_sous": 50,
+        "note": "FNAL des artistes, plafonné, sous cinquante salariés. `effectif_sous` : la ligne ne s'écrit que si le seuil n'est pas franchi (config/effectifs.json, cinq années consécutives : `dsn::Seuils`).",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'334';FNAL ARTISTES PLAFONNE;FNAL ARTISTE PLAF;E;0.07"},
+          {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "citation": "Effectif de moins de 50 salariés : 0,07 % dans la limite du plafond"},
+          {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "citation": "CTP 334 : FNAL artistes plafonné"}
+        ]}},
+      {"code": "316", "qualifiant": "920", "assiette": "brut_x115_artiste", "statut": "artiste", "effectif_au_moins": 50,
+        "note": "FNAL des artistes, sur la totalité, à partir de cinquante salariés, sur le brut majoré de 11,5 % (CSS L. 243-1-3 ; barème, `seuils_effectif.fnal.au_dela` : brut_x115). INFÉRENCE : il remplace le 334, la page de l'Urssaf donnant un seul taux par tranche d'effectif.",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'316';FNAL ARTISTES TOTALITE;FNAL ARTISTES TOTAL;E;;0.35;;2012-01-01"},
+          {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "citation": "Effectif 50 salariés et plus : 0,35 %"},
+          {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "citation": "CTP 316 : FNAL artistes totalité"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049"}
+        ]}},
+      {"code": "432", "qualifiant": "920", "assiette": "brut_artiste", "statut": "artiste",
+        "note": "Le complément d'allocations familiales au taux abattu des ARTISTES, sur le brut des artistes, intermittents ou au mois (`brut_artiste`, sans les techniciens) : un technicien relève du 430.",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'432';COMPLEMENT AF ABATT. 30 %;COMPLT AF ABATT.30 %;E;;1.26"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "Ce CTP artistes est à utiliser si la Réduction proportionnelle du taux de cotisations d’allocations familiales n’est pas applicable"},
+          {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "citation": "Seuls les artistes du spectacle sont concernés par l’application des taux réduits. Les techniciens ne sont pas concernés."}
+        ]}},
+      {"code": "636", "qualifiant": "920", "assiette": "brut_artiste", "statut": "artiste",
+        "note": "Le complément maladie au taux abattu des ARTISTES, sur le brut des artistes, intermittents ou au mois (`brut_artiste`, sans les techniciens) : un technicien relève du 635.",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'636';COMPLEMENT MALADIE ABATT. 30%;COMPLT MALADIE 30%;E;;4.2"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "Ce CTP est à utiliser en cas de versement du complément de cotisation maladie à taux réduit pour les artistes."},
+          {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "citation": "Seuls les artistes du spectacle sont concernés par l’application des taux réduits. Les techniciens ne sont pas concernés."}
+        ]}},
+      {"code": "983", "qualifiant": "920", "assiette": "brut_intermittent", "nature": "intermittent",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'983';CFP INTERMITTENTS DU SPECTACLE;CFP INTERMITTENTS;E;;2.0"}},
+      {"code": "992", "qualifiant": "920", "assiette": "ta_principale",
+        "note": "La part principale hors Alsace-Moselle (`ta_principale`) : la ligne s'écrit au bordereau de tout établissement hors de la zone, même nulle ; un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle ne l'écrit pas (`dsn::lignes_bordereau`).",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'992';TA PRINCIPALE HORS ALSACE MOSELLE"}},
+      {"code": "993", "qualifiant": "920", "assiette": "ta_alsace_moselle",
+        "note": "La taxe d'apprentissage des salariés d'un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle (`ta_alsace_moselle`) : la ligne ne s'écrit que si elle n'est pas nulle.",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'993';TA ALSACE MOSELLE"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "La taxe d’apprentissage des établissements des départements du Haut-Rhin, du Bas-Rhin et de la Moselle est due mensuellement à hauteur de 0,44 % de la masse salariale."}
+        ]}},
+      {"code": "100", "qualifiant": "920", "assiette": "brut_technicien", "taux_at": "bareme", "statut": "technicien",
+        "note": "Le régime général, cas général, du technicien intermittent, au taux AT/MP plein de la compagnie.",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'100';RG CAS GENERAL;CAS GENER;A;15.45;13.26;0.0;2026-01-01"}},
+      {"code": "100", "qualifiant": "921", "assiette": "brut_technicien", "statut": "technicien",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'100';RG CAS GENERAL;CAS GENER;A;15.45;13.26;0.0;2026-01-01"}},
+      {"code": "635", "qualifiant": "920", "assiette": "brut_technicien", "statut": "technicien",
+        "note": "Le complément maladie au taux plein : le nominatif d'un technicien intermittent déclare 907 à 6,00 (barème, `par_statut.technicien`), le taux abattu (636) étant celui des artistes seuls.",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'635';COMPLEMENT COTISATION MALADIE;MALADIE TAUX PLEIN;E;;6.0"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "635;COMPLEMENT COTISATION MALADIE;E;2021-01-01;03;01;907"},
+          {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "citation": "Seuls les artistes du spectacle sont concernés par l’application des taux réduits. Les techniciens ne sont pas concernés."}
+        ]}},
+      {"code": "430", "qualifiant": "920", "assiette": "brut_technicien", "statut": "technicien",
+        "note": "Le complément d'allocations familiales au taux plein : le nominatif d'un technicien intermittent déclare 102 à 1,80 (barème, `par_statut.technicien`), le taux abattu (432) étant celui des artistes seuls.",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'430';COMPLEMENT COTISATION AF;AF TAUX PLEIN;E;;1.8"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "430;COMPLEMENT COTISATION AF;E;2021-01-01;03;01;102"}
+        ]}},
+      {"code": "332", "qualifiant": "921", "assiette": "brut_x115_technicien", "statut": "technicien", "effectif_sous": 50,
+        "note": "Le FNAL plafonné des techniciens intermittents, sur le brut majoré de 11,5 %.",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'332';FNAL PLAFONNE;FNAL PLAFONNE;E;0.1"}},
+      {"code": "236", "qualifiant": "920", "assiette": "brut_x115_technicien", "statut": "technicien", "effectif_au_moins": 50,
+        "note": "Le FNAL des techniciens intermittents à partir de cinquante salariés : 0,50 % sur tout le brut majoré de 11,5 % (CSS L. 243-1-3), à la place du 332.",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'236';FNAL TOTALITE;FNAL TOTALITE;E;;0.5;;2012-01-01"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "236;FNAL TOTALITE;E;2021-01-01;03;;049"}
+        ]}},
+      {"code": "671", "qualifiant": "921", "montant": "reduction_generale_urssaf", "statut": "technicien",
+        "note": "La réduction générale des intermittents, dont l'assurance chômage n'est pas recouvrée par l'Urssaf : un montant de cotisation en euros (23.005), positif. Sa régularisation : le CTP 801.",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'671';REDUCTION GENERALE SANS CHOMAGE;REDUC GEN SANS CHOM;F;100.0;;;2026-01-01"}},
+      {"code": "100", "qualifiant": "920", "assiette": "brut_permanent_hors_exoneration", "taux_at": "bareme", "nature": "permanent",
+        "note": "Le régime général, cas général, du permanent qui n'est pas artiste (l'artiste au mois relève du 312 ou du 313 : `dsn::PopulationDuBordereau`) : l'assiette déplafonnée, et le taux AT/MP notifié à l'établissement.",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'100';RG CAS GENERAL;CAS GENER;A;15.45;13.26;0.0;2026-01-01"}},
+      {"code": "100", "qualifiant": "921", "assiette": "t1_permanent", "nature": "permanent",
+        "note": "Le régime général, cas général, assiette plafonnée : la tranche 1 du mois, le plafond de la Sécurité sociale de la période, proratisé quand le contrat ne couvre pas tout le mois.",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'100';RG CAS GENERAL;CAS GENER;A;15.45;13.26;0.0;2026-01-01"}},
+      {"code": "726", "qualifiant": "920", "assiette": "apprenti_exonere", "taux_at": "bareme", "nature": "permanent",
+        "note": "La part de la rémunération d'un apprenti sous le plafond de son exonération, hors d'Alsace-Moselle : les seules parts patronales, et le taux AT/MP. Le reste est au 100.",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv", "emetteur": "urssaf", "citation": "'726';APPRENTIS SECT PRIVE INF SEUIL;APP PRIVE <SEUIL;A;8.55;12.86;0.0;2026-01-01"}},
+      {"code": "726", "qualifiant": "921", "assiette": "apprenti_exonere", "nature": "permanent",
+        "note": "La même part, plafonnée : elle est toujours sous le plafond de la Sécurité sociale.",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv", "emetteur": "urssaf", "citation": "'726';APPRENTIS SECT PRIVE INF SEUIL;APP PRIVE <SEUIL;A;8.55;12.86;0.0;2026-01-01"}},
+      {"code": "727", "qualifiant": "920", "assiette": "apprenti_exonere_alsace_moselle", "taux_at": "bareme", "nature": "permanent",
+        "note": "Le 726 d'un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle.",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv", "emetteur": "urssaf", "citation": "'727';APPRENTIS SECT PRIVE INF SEUIL ALS AL;APP PRIVE AM<SEUIL;A;8.55;12.86;0.0;2026-01-01"}},
+      {"code": "727", "qualifiant": "921", "assiette": "apprenti_exonere_alsace_moselle", "nature": "permanent",
+        "note": "La même part, plafonnée.",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv", "emetteur": "urssaf", "citation": "'727';APPRENTIS SECT PRIVE INF SEUIL ALS AL;APP PRIVE AM<SEUIL;A;8.55;12.86;0.0;2026-01-01"}},
+      {"code": "423", "qualifiant": "920", "assiette": "apprenti_chomage", "nature": "permanent",
+        "note": "L'assurance chômage de la part exonérée, que le 726 ou le 727 appelle ; le reste est au 772.",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv", "emetteur": "urssaf", "citation": "'423';CONTRIB ASSURANCE CHOMAGE APPREN 87 U2;ASSU CHOM APPREN 87;E;;4.0;;2025-05-01"}},
+      {"code": "635", "qualifiant": "920", "assiette": "brut_permanent", "nature": "permanent",
+        "note": "Le complément maladie : le CTP 100 porte 7,00 % de maladie, l'ancien taux réduit, et ce complément fait le taux plein (BOSS, COT_AM_SS_METROP). La même décomposition que pour les artistes (636).",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'635';COMPLEMENT COTISATION MALADIE;MALADIE TAUX PLEIN;E;;6.0"}},
+      {"code": "430", "qualifiant": "920", "assiette": "brut_permanent", "nature": "permanent",
+        "note": "Le complément d'allocations familiales : le CTP 100 porte 3,45 %, ce complément fait le taux plein (BOSS, COT_AF_SS_METROP). L'équivalent non abattu du 432.",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'430';COMPLEMENT COTISATION AF;AF TAUX PLEIN;E;;1.8"}},
+      {"code": "332", "qualifiant": "921", "assiette": "t1_x115_permanent", "nature": "permanent", "effectif_sous": 50,
+        "note": "Le FNAL plafonné, sous cinquante salariés (BOSS, COT_FNAL_49_METROP). Son assiette est la tranche 1, pas le brut : c'est ce que « plafonné » veut dire. Majorée de 11,5 % pour un permanent que l'employeur déclare à la caisse des Congés Spectacles -- un CDD de moins de douze mois d'un artiste (CSS L. 243-1-3 ; seule la part plafonnée : lettre circulaire Acoss 2013-019, annexe 1, R2 ; atelier/reference/sources/caisse-conges-affiliation/LISEZ-MOI.md) --, la tranche 1 nue pour les autres.",
+        "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'332';FNAL PLAFONNE;FNAL PLAFONNE;E;0.1"}},
+      {"code": "236", "qualifiant": "920", "assiette": "brut_x115_permanent", "nature": "permanent", "effectif_au_moins": 50,
+        "note": "Le FNAL des permanents qui ne sont pas artistes à partir de cinquante salariés : 0,50 % sur tout le brut, majoré de 11,5 % pour un contrat déclaré à la caisse des Congés Spectacles (CSS L. 243-1-3), à la place du 332.",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'236';FNAL TOTALITE;FNAL TOTALITE;E;;0.5;;2012-01-01"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "236;FNAL TOTALITE;E;2021-01-01;03;;049"}
+        ]}},
+      {"code": "772", "qualifiant": "920", "assiette": "chomage_permanent_hors_exoneration", "nature": "permanent",
+        "note": "L'assurance chômage que l'Urssaf recouvre : celle du permanent, et celle du CDD d'usage d'un technicien que la liste de l'annexe 8 ne nomme pas (C. trav. L. 5427-1 ; `caisse_conges::chomage_a_l_urssaf`) ; celle d'un intermittent des annexes part à France Travail (codes 040 et 048), d'où sa réduction générale « sans chômage ». Son assiette, `chomage_permanent_hors_exoneration`, est la somme de leurs bases 07 (moins la part exonérée d'un apprenti, que le 423 porte) : le brut dans la limite de quatre plafonds de la Sécurité sociale de la période (règlement général d'assurance chômage du 15/11/2024, art. 49 ; C. trav. L. 5422-9), la même que le bulletin et le nominatif (040).",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'772';CONTRIBUTIONS ASSURANCE CHOMAGE U2;CONTRIB ASSU CHOMAGE;E;;4.0;;2025-01-05"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "772;CONTRIBUTIONS ASSURANCE CHOMAGE U2;E;2020-01-01;07;;040"}
+        ]}},
+      {"code": "937", "qualifiant": "920", "assiette": "chomage_permanent", "nature": "permanent",
+        "note": "L'AGS du permanent, sur l'assiette du chômage, `chomage_permanent` (C. trav. L. 3253-18 : l'AGS est assise sur les rémunérations qui servent au calcul des contributions d'assurance chômage). Les dates de la table des CTP s'écrivent AAAA-JJ-MM : 0,25 % depuis le 01/07/2024.",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'937';COTISATIONS AGS CAS GENERAL U2;COTIS.AGS CAS GENER.;E;;0.25;;2024-01-07"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "937;COTISATIONS AGS CAS GENERAL U2;E;2021-01-01;07;;048"}
+        ]}},
+      {"code": "959", "qualifiant": "920", "assiette": "cfp_permanent", "nature": "permanent", "effectif_sous": 11,
+        "note": "La contribution à la formation professionnelle des entreprises de moins de onze salariés (C. trav. L. 6331-1) ; un intermittent relève du 983. À partir de onze salariés, le 971 le remplace. L'assiette `cfp_permanent` est la somme des 81.003 de la cotisation 128 des permanents : le brut, majoré de 11,5 % pour un contrat déclaré à la caisse des Congés Spectacles (atelier/reference/sources/majoration-caisses-conges/LISEZ-MOI.md ; `dsn::ctp_urssaf`).",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'959';CFP ENTREPRISE < 11 SALARIES;CFP ENTREPRISE < 11;E;;0.55"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "959;CFP ENTREPRISES < 11 SALARIES;E;2022-01-01;03;;128"}
+        ]}},
+      {"code": "971", "qualifiant": "920", "assiette": "cfp_permanent", "nature": "permanent", "effectif_au_moins": 11,
+        "note": "La contribution à la formation professionnelle des entreprises de onze salariés et plus (C. trav. L. 6331-3 : 1 %), sur la même assiette que le 959 qu'il remplace : les 81.003 de la cotisation 128 des permanents.",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'971';CFP ENTREPRISE >= 11 SALARIES;CFP ENTREPRISE >=11;E;;1.0"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "971;CFP ENTREPRISES ≥ 11 SALARIES;E;2022-01-01;03;;128"}
+        ]}},
+      {"code": "987", "qualifiant": "920", "assiette": "cpf_cdd", "nature": "permanent",
+        "note": "La contribution CPF-CDD des CDD de droit commun qui l'ouvrent (ni saisonniers, ni contrats aidés ; le CDDU relève de L. 6331-55). L'assiette `cpf_cdd` est la somme des 81.003 de la cotisation 129 que leur nominatif déclare (`dsn::ctp_urssaf`).",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'987';CONTRIBUTION CPF CDD;CONTRIB. CPF CDD;E;;1.0"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "987;CONTRIBUTION CPF-CDD;E;2022-01-01;03;;129"}
+        ]}},
+      {"code": "668", "qualifiant": "921", "montant": "reduction_generale_permanent", "nature": "permanent",
+        "note": "La réduction générale d'un salarié dont l'Urssaf recouvre AUSSI l'assurance chômage : le pendant du 671 des intermittents, que la table nomme « réduction générale sans chômage ». Un montant de cotisation en euros (23.005), positif. Sa régularisation : le CTP 669.",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'668';REDUCTION GENERALE ETENDUE U2;REDUC GALE ETENDUE;F;100.0;;;2026-01-01"},
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'671';REDUCTION GENERALE SANS CHOMAGE;REDUC GEN SANS CHOM;F;100.0;;;2026-01-01"}
+        ]}},
+      {"code": "003", "qualifiant": "921", "montant": "reduction_heures_en_plus", "nature": "permanent",
+        "note": "La réduction de cotisations salariales des heures supplémentaires et complémentaires (CSS L. 241-17), au format R : le CTP porte le signe négatif, 23.005 est positif. Au nominatif, le code 114 sous la base 03, la rémunération des heures en 81.003, la réduction signée « - » en 81.004.",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'003';REDUCTION SALARIALE HEURES SUP"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "003;REDUCTION SALARIALE HEURES SUP;R;2021-01-01;03;;114"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "L'employeur déclare la totalité de la déduction à l'Urssaf via le CTP 003, y compris la partie portant sur les cotisations de retraite complémentaire"}
+        ]}},
+      {"code": "004", "qualifiant": "921", "montant": "deduction_heures_supplementaires", "nature": "permanent",
+        "note": "La déduction forfaitaire patronale des heures supplémentaires (CSS L. 241-18, L. 241-18-1), quel que soit l'effectif, au format R. Au nominatif, le code 021 sous la base 03, signé « - ».",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'004';DEDUCTION PATRONALE HEURES SUP"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "004;DEDUCTION PATRONALE HEURES SUP;R;2021-01-01;03;;021"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "A compter de 2025 ce CTP ne doit plus être utilisé, la déduction doit être déclarée par le CTP 004"}
+        ]}}
+    ]
+  },
+  "contrats": {
+    "quoi": "Les adhésions (bloc S21.G00.15) qu'une compagnie déclare : celles de toutes (`tous`), puis celles de sa convention (`conventions`). `libelle` : la référence du contrat chez l'organisme (S21.G00.15.001), telle que sa fiche de paramétrage DSN l'écrit ; donnée ici quand elle est la même pour tous, sinon à saisir. `organisme` : son code (S21.G00.15.002) ; `organisme_fixe` quand la branche le désigne. `reference` : l'identifiant de l'adhésion dans nos DSN (S21.G00.15.005), fixe pour ceux qui le donnent ; les autres sont attribués à partir de 104 et ne bougent plus. `role` (prévoyance, santé) : une affiliation d'un salarié payé au mois, rangée dans sa pièce (`Attendu::piece`) ; exigée seulement le jour où la compagnie emploie un permanent -- sans elle, la DSN refuse le permanent, pas la compagnie. `note` se montre sous le contrat, dans Configuration › Organismes et contrats. Les contributions de branche en DSN (FNAS, FCAP, APPAV...) viennent du barème (`contributions_dsn`), la CASC-SVP de casc-svp-base.json : elles ne se recopient pas ici.",
+    "note": "La 2642 et la 3097 n'ont pas de contrat des permanents ici (la 3097 n'a pas de régime ; celui de la 2642 n'est pas relevé) : un permanent y est refusé par la DSN.",
+    "tous": [
+      {
+        "cle": "interbranche",
+        "libelle": "INTERBRANCHE",
+        "reference": "102",
+        "type": "01",
+        "beneficiaires": "intermittents",
+        "quoi": "Prévoyance des intermittents (accord interbranche)",
+        "organisme": "P0983",
+        "organisme_fixe": true,
+        "source": {"fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "emetteur": "audiens", "citation": "<Contrat LibelleContrat=\"PREVOYANCE INTERBRANCHE INTERMITTENTS\" ReferenceContrat=\"INTERBRANCHE\" />"}
+      },
+      {
+        "cle": "tsintermittents",
+        "libelle": "TSINTERMITTENTS",
+        "reference": "103",
+        "type": "01",
+        "depuis": "2026-01-01",
+        "beneficiaires": "intermittents",
+        "quoi": "Thalie Santé, santé au travail des intermittents",
+        "organisme": "P0983",
+        "organisme_fixe": true,
+        "source": {"fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "emetteur": "audiens", "citation": "<ParametresContrats Changement=\"03\" DateDebutValidite=\"01012026\" Periodicite=\"Mensuel\"> <Organisme CodeOC=\"P0983\" /> <Contrat LibelleContrat=\"THALIE SANTE INTERMITTENTS\" ReferenceContrat=\"TSINTERMITTENTS\" />"}
+      }
+    ],
+    "conventions": {
+      "3090": [
+        {
+          "cle": "sante_permanents",
+          "role": "sante",
+          "libelle": "FM SPECT VIVANT PRIV",
+          "reference": "101",
+          "type": "02",
+          "beneficiaires": "permanents",
+          "quoi": "Frais de santé des permanents",
+          "organisme": "P0983",
+          "organisme_fixe": true,
+          "source": {"sources": [
+            {"fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "emetteur": "audiens", "citation": "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV1 (ISOLE) REG GAL\" NumeroGrp=\"00003\">"},
+            {"fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "emetteur": "audiens", "citation": "<Contrat LibelleContrat=\"SVP NIVEAU 1 ISOLE\" ReferenceContrat=\"FM SPECT VIVANT PRIV\" />"}
+          ]},
+          "options": {
+            "quoi": "Le code option (S21.G00.70.004) qu'Audiens demande sous l'affiliation d'un permanent à ce contrat, par niveau de garantie et composition couverte : `sante_svp` de la fiche du salarié, {niveau, conjoint, enfants}, celui qui fait sa cotisation (`bareme_sante`). Isolé : ni conjoint ni enfant ; famille : l'un ou l'autre. Une famille déclare aussi ses ayants droit, conjoint (70.008) et enfants (70.011) : la fiche calcule la cotisation par conjoint et par enfant. 70.009 et 70.010 ne s'écrivent pas : aucun ascendant dans la fiche, aucun calcul sur le total. Lu par `dsn::rattachements` ; une affiliation à ce contrat sans niveau, ou d'un niveau que la table n'a pas, refuse.",
+            "note": "INFÉRENCE : la fiche est celle d'UNE compagnie de la 3090 ; que les codes soient les mêmes pour toute compagnie adhérente au contrat de branche FM SPECT VIVANT PRIV en est une (ce sont les codes du contrat chez Audiens, pas de l'entreprise). Les six options sont du « Régime Général » (GE) ; celle d'un salarié du régime local d'Alsace-Moselle n'est dans aucune fiche du dépôt : la DSN refuse plutôt que d'écrire GE.",
+            "source": {"sources": [
+              {"fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "emetteur": "audiens", "citation": "<Option CodeOption=\"NIV1/I/GE\" LibelleOption=\"Niveau 1 / Isolé / Régime Général\" />"},
+              {"fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "emetteur": "audiens", "citation": "<Option CodeOption=\"NIV1F/ICE/GE\" LibelleOption=\"Niveau 1 Famille/Iso Conjoint Enfant / Régime Général\" />"},
+              {"fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "emetteur": "audiens", "citation": "<Option CodeOption=\"NIV2/I/GE\" LibelleOption=\"Niveau 2 / Isolé / Régime Général\" />"},
+              {"fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "emetteur": "audiens", "citation": "<Option CodeOption=\"NIV2F/IACE/GE\" LibelleOption=\"Niveau 2 Famille / Iso Assuré Conjoint Enf / Rég Gén\" />"},
+              {"fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "emetteur": "audiens", "citation": "<Option CodeOption=\"NIV3/I/GE\" LibelleOption=\"Niveau 3 / Isolé / Régime Général\" />"},
+              {"fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml", "emetteur": "audiens", "citation": "<Option CodeOption=\"NIV3F/IACE/GE\" LibelleOption=\"Niveau 3 Famille/Iso Assuré Conjoint Enf/Rég Gén\" />"},
+              {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.70.txt", "emetteur": "gip_mds", "citation": "Les valeurs de code sont fournies par l'organisme de prévoyance et sont à renseigner seulement sur sa demande."},
+              {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.70.txt", "emetteur": "gip_mds", "citation": "être renseignée si elle intervient dans le calcul de la cotisation du contrat Prévoyance concerné."}
+            ], "raisonnement": "La norme laisse l'organisme fournir les codes d'option et demander les ayants droit qui entrent dans le calcul ; la fiche de paramétrage d'Audiens les donne, groupe par groupe."},
+            "regime_local": false,
+            "niveaux": {
+              "1": {"isole": "NIV1/I/GE", "famille": "NIV1F/ICE/GE"},
+              "2": {"isole": "NIV2/I/GE", "famille": "NIV2F/IACE/GE"},
+              "3": {"isole": "NIV3/I/GE", "famille": "NIV3F/IACE/GE"}
+            }
+          }
+        },
+        {
+          "cle": "prevoyance_permanents",
+          "role": "prevoyance",
+          "type": "02",
+          "beneficiaires": "permanents",
+          "quoi": "Prévoyance des permanents",
+          "organisme": "P0983",
+          "organisme_fixe": true,
+          "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157444", "citation": "les partenaires sociaux ont décidé de confier la garantie des risques décès, incapacité et invalidité à l'institution de prévoyance Audiens Prévoyance"}
+        }
+      ],
+      "1285": [
+        {
+          "cle": "prevoyance_permanents",
+          "role": "prevoyance",
+          "type": "02",
+          "beneficiaires": "permanents",
+          "quoi": "Prévoyance des permanents",
+          "organisme": "P0983",
+          "organisme_fixe": true,
+          "note": "Audiens designe par la branche (XII.2.3.2)."
+        },
+        {
+          "cle": "sante_permanents",
+          "role": "sante",
+          "type": "02",
+          "beneficiaires": "permanents",
+          "quoi": "Frais de santé des permanents",
+          "organisme": "P0983",
+          "organisme_fixe": true,
+          "note": "Audiens designe par la branche (XII.2.3.2)."
+        }
+      ],
+      "2412": [
+        {
+          "cle": "prevoyance_permanents",
+          "role": "prevoyance",
+          "type": "02",
+          "beneficiaires": "permanents",
+          "quoi": "Prévoyance des permanents",
+          "organisme": "P0983",
+          "organisme_fixe": false,
+          "note": "Audiens designe par l'annexe (art. 7), designation exclue de l'extension : l'entreprise peut s'assurer ailleurs."
+        },
+        {
+          "cle": "sante_permanents",
+          "role": "sante",
+          "type": "02",
+          "beneficiaires": "permanents",
+          "quoi": "Frais de santé des permanents",
+          "organisme": "P0983",
+          "organisme_fixe": false,
+          "note": "Audiens designe par l'annexe (art. 7), designation exclue de l'extension : l'entreprise peut s'assurer ailleurs."
+        }
+      ],
+      "1922": [
+        {
+          "cle": "prevoyance_permanents",
+          "role": "prevoyance",
+          "type": "02",
+          "beneficiaires": "permanents",
+          "quoi": "Prévoyance des permanents",
+          "organisme": "P0983",
+          "organisme_fixe": false,
+          "note": "Audiens et l'OCIRP RECOMMANDES (art. 11), pas designes."
+        },
+        {
+          "cle": "sante_permanents",
+          "role": "sante",
+          "type": "02",
+          "beneficiaires": "permanents",
+          "quoi": "Frais de santé des permanents",
+          "organisme": "P0983",
+          "organisme_fixe": false,
+          "note": "Audiens et l'OCIRP RECOMMANDES (art. 11), pas designes."
+        }
+      ],
+      "2121": [
+        {
+          "cle": "prevoyance_permanents",
+          "role": "prevoyance",
+          "type": "02",
+          "beneficiaires": "permanents",
+          "quoi": "Prévoyance des permanents",
+          "organisme": "P0983",
+          "organisme_fixe": false,
+          "note": "Audiens Sante Prevoyance RECOMMANDE (art. 8), pas designe."
+        },
+        {
+          "cle": "sante_permanents",
+          "role": "sante",
+          "type": "02",
+          "beneficiaires": "permanents",
+          "quoi": "Frais de santé des permanents",
+          "organisme": "P0983",
+          "organisme_fixe": false,
+          "note": "Audiens Sante Prevoyance RECOMMANDE (art. 8), pas designe."
+        }
+      ],
+      "3252": [
+        {
+          "cle": "prevoyance_permanents",
+          "role": "prevoyance",
+          "type": "02",
+          "beneficiaires": "permanents",
+          "quoi": "Prévoyance des permanents",
+          "organisme_fixe": false,
+          "note": "Aucun designe (8.4.2 B, 8.4.3 A) : dispositif de branche ou contrat d'entreprise equivalent."
+        },
+        {
+          "cle": "sante_permanents",
+          "role": "sante",
+          "type": "02",
+          "beneficiaires": "permanents",
+          "quoi": "Frais de santé des permanents",
+          "organisme_fixe": false,
+          "note": "Aucun designe (8.4.2 B, 8.4.3 A) : dispositif de branche ou contrat d'entreprise equivalent."
+        }
+      ],
+      "3241": [
+        {
+          "cle": "prevoyance_permanents",
+          "role": "prevoyance",
+          "type": "02",
+          "beneficiaires": "permanents",
+          "quoi": "Prévoyance des permanents",
+          "organisme_fixe": false,
+          "note": "Aucun designe (art. 54.1) : au choix de l'entreprise."
+        },
+        {
+          "cle": "sante_permanents",
+          "role": "sante",
+          "type": "02",
+          "beneficiaires": "permanents",
+          "quoi": "Frais de santé des permanents",
+          "organisme_fixe": false,
+          "note": "Aucun designe (art. 54.1) : au choix de l'entreprise."
+        }
+      ],
+      "1790": [
+        {
+          "cle": "prevoyance_permanents",
+          "role": "prevoyance",
+          "type": "02",
+          "beneficiaires": "permanents",
+          "quoi": "Prévoyance des permanents",
+          "organisme_fixe": false,
+          "note": "Libre (avenant n. 68)."
+        },
+        {
+          "cle": "sante_permanents",
+          "role": "sante",
+          "type": "02",
+          "beneficiaires": "permanents",
+          "quoi": "Frais de santé des permanents",
+          "organisme_fixe": false,
+          "note": "Libre (avenant n. 68)."
+        }
+      ],
+      "1734": [
+        {
+          "cle": "prevoyance_permanents",
+          "role": "prevoyance",
+          "type": "02",
+          "beneficiaires": "permanents",
+          "quoi": "Prévoyance des permanents",
+          "organisme_fixe": false,
+          "note": "Non releve dans prevoyance-conventionnelle-base.json : l'organisme se saisit, il ne se devine pas."
+        },
+        {
+          "cle": "sante_permanents",
+          "role": "sante",
+          "type": "02",
+          "beneficiaires": "permanents",
+          "quoi": "Frais de santé des permanents",
+          "organisme_fixe": false,
+          "note": "Non releve dans prevoyance-conventionnelle-base.json : l'organisme se saisit, il ne se devine pas."
+        }
+      ]
+    }
+  }
+}

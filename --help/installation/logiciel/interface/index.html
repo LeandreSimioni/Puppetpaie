@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PuppetPaie</title>
+<link rel="stylesheet" href="/interface.css?v={{EMPREINTE}}">
+<link rel="stylesheet" href="/mise-a-jour.css?v={{EMPREINTE}}">
+<link rel="stylesheet" href="/filet.css?v={{EMPREINTE}}">
+{{STYLE_COMPAGNIE}}
+<script type="application/json" id="phrases-fenetre">{{PHRASES}}</script>
+</head>
+<body data-jeton="{{JETON}}" data-copie="{{COPIE}}">
+<!-- LE VOILE DU DEMARRAGE : le fond seul, le temps que la page se peigne
+     d'un coup avec l'ouverture, sans roue ni phrase. Retire par `finirChargement` dans js/demarrage.js. -->
+<div id="chargement" aria-live="polite"></div>
+
+<header class="bandeau">
+  <!-- A GAUCHE, AVANT LE LOGO, AVEC UNE MAISON : le
+       chemin vers l'accueil se cherche la ou commence la page. -->
+  <button type="button" class="retour-accueil" id="fenetre-accueil"><svg viewBox="4 4 92 92" class="maison" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 51 C26 38 38 27 50 14 C62 26 74 37 89 49"/><path d="M23 43 C21 60 24 75 22 88 C40 90 60 87 79 89 C77 73 79 58 77 42"/><path d="M42 88 C42 79 41 71 43 64 C48 61 54 62 58 64 C59 72 57 80 58 87"/><path d="M67 30 C67 25 67 21 68 17 C70 16 73 16 75 17 C75 22 74 28 75 35"/></svg> Les compagnies</button>
+  <!-- LA MARQUE : la marotte €P, dessinée au feutre ; elle porte le nom du logiciel. -->
+  <div class="marque">
+    <svg viewBox="70 125 455 515" class="logo" role="img" aria-label="PuppetPaie"><g fill="currentColor" stroke="currentColor"><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="30.5"><path d="M262 164 C186 156 124 218 126 300 C128 382 188 446 266 438"/><path d="M92 268 C130 264 176 265 214 269"/><path d="M98 332 C134 329 172 331 208 334"/><path d="M301 146 C298 280 305 450 297 618"/><path d="M340 170 C420 132 504 196 504 298 C504 398 424 466 338 432"/><g stroke="none"><circle cx="92" cy="268" r="17"/><circle cx="98" cy="332" r="17"/><circle cx="266" cy="438" r="17"/><circle cx="338" cy="432" r="17"/><circle cx="297" cy="618" r="17"/></g></g></g></svg>
+    <div>
+      <button type="button" class="copie-dev" id="copie-dev">{{COPIE_TEXTE}}</button>
+    </div>
+  </div>
+  <nav class="onglets">
+    <button data-vue="paie" data-place="Engagements" class="actif">Engagements</button>
+    <button data-vue="configuration">Configuration</button>
+    <button data-vue="historique" data-place="Historique">Historique</button>
+    <!-- LES EXPORTS : un onglet à part, et
+         non un bouton dans Historique : ce qu'on y fait ne regarde pas un
+         mois mais une période, et rien n'y part nulle part — un export lit. -->
+    <button data-vue="exports" data-place="Exports">Exports</button>
+  </nav>
+  <div class="etat" id="etat-global"></div>
+  <!-- SIGNALER UN PROBLEME : sur tous les ecrans, discret. La boite est dans
+       js/filet.js (boiteSignalement). -->
+  <button type="button" class="signaler" id="signaler" data-place="Un problème, une idée ?" title="Écrire à l'éditeur">Un problème, une idée ?</button>
+  <!-- REVENIR A L'ACCUEIL DES COMPAGNIES. C'est le lanceur
+       qui tient l'accueil : le bouton ne se montre que dans la fenetre
+       PuppetPaie dont le lanceur sait y revenir (`fenetreNative`). -->
+  <!-- LES BOUTONS DE LA FENETRE. La
+       fenetre PuppetPaie n'a pas de bordure systeme : le bandeau EST la
+       mais de la meme couleur que le logiciel en haut ») : le bandeau EST la
+       barre de titre. On le tire pour deplacer, double-clic pour agrandir, et
+       ces trois boutons parlent a la fenetre (`fenetreNative`, js/demarrage.js).
+       Dans un navigateur, `body` n'a pas la classe `fenetre` et rien de tout
+       ca ne s'affiche. -->
+  <div class="fenetre-boutons" aria-hidden="true">
+    <button id="fenetre-reduire" title="Réduire">&#x2014;</button>
+    <button id="fenetre-agrandir" title="Agrandir" data-titre="Agrandir" data-titre-agrandie="Restaurer">&#x25A1;</button>
+    <button id="fenetre-fermer" class="fermer" title="Fermer PuppetPaie">&#x2715;</button>
+  </div>
+</header>
+
+<!-- Ce que le logiciel fait tout seul pendant qu'on travaille : la sauvegarde
+     du dossier prive dans le Drive, et le releve des retours. On l'affiche
+     parce qu'un travail de fond invisible est un travail dont on ne sait pas
+     s'il a lieu -- et parce que c'est ici qu'on apprend qu'un retour est
+     arrive. -->
+<!-- LE RETOUR (`poserLeRetour`, js/rappels.js), à la place du bandeau tant qu'on n'est pas revenu. -->
+<div class="retour" id="retour" hidden>
+  <button type="button" class="secondaire" data-revenir></button>
+  <span class="retour-dit"></span>
+  <button type="button" class="croix" data-rester>×</button>
+</div>
+<div class="veille" id="veille" data-place="Le bandeau" hidden>
+  <span class="veille-texte" id="veille-texte"></span>
+  <button class="lien" id="veille-maintenant">relever</button>
+</div>
+
+<main>
+
+<!-- ------------------------------------------------------------- PAIE -->
+<section id="vue-paie" class="vue">
+
+  <div class="colonnes">
+    <div class="col-saisie">
+      <!-- IL N'Y A PAS DE « PAR DÉFAUT POUR LE MOIS » : un champ affiché est un champ à remplir, à relire et à ne pas se
+           tromper, pour une valeur qui ne change jamais. Le taux se reprend du dernier saisi, la date de paiement est le
+           dernier jour du mois, et le lieu appartient au cachet (chaque engagement a le sien, sous ses lignes).
+
+           Le spectacle n'est pas un défaut du mois non plus : un engagement est un spectacle est un numéro d'objet — un
+           contrat ne peut en porter qu'un — et un mois en porte plusieurs. Un déroulant ne choisit pas à la place de
+           l'utilisateur ce qui part en DSN. -->
+      <div class="grille-mois">
+        <!-- LE MOIS : une seule case. Les flèches y sont, et un
+             clic n'importe où ailleurs ouvre les douze mois de l'année. La
+             valeur vit dans le champ caché #mois, que toute la page lit. -->
+        <div class="choix-mois" id="choix-mois">
+          <span class="choix-mois-lib">Mois</span>
+          <div class="choix-mois-case">
+            <button type="button" class="choix-mois-pas" id="mois-avant"
+                    title="Mois précédent" aria-label="Mois précédent">&lsaquo;</button>
+            <button type="button" class="choix-mois-nom" id="mois-nom"
+                    aria-haspopup="true" aria-expanded="false">—</button>
+            <button type="button" class="choix-mois-pas" id="mois-apres"
+                    title="Mois suivant" aria-label="Mois suivant">&rsaquo;</button>
+          </div>
+          <div class="choix-mois-grille" id="mois-grille" hidden></div>
+          <input type="hidden" id="mois">
+        </div>
+      </div>
+
+      <!-- Un bouton « tout sélectionner » en haut, pour tout envoyer d'un coup. En haut, et pas dans la
+           chose de coché, donc elle ne pouvait pas porter le geste qui coche
+           la première. Elle garde « tout décocher », qui n'a de sens qu'une
+           fois là. -->
+      <h2>Les engagements</h2>
+      <!-- UN MOIS SAISI EN DÉMO, la compagnie créée en démo, puis gardée : rien n'en est parti. js/saisie-mois.js,
+           majAvisDemo(). -->
+      <div class="encart info" id="avis-demo" hidden></div>
+      <div id="engagements"></div>
+      <!-- Un mois tenu avant PuppetPaie : ses paies, en cartes,
+           lues dans l'historique importe (route `saisie`, `importe`). Lecture
+           seule. js/saisie-mois.js, dessinerMoisImporte(). -->
+      <div id="mois-importe" hidden></div>
+      <button class="secondaire" id="ajouter-engagement"></button>
+      <!-- Un contrat signé un mois précédent et qui court encore (contrats sur plusieurs mois) : le bloc arrive prérempli et ses
+           bornes verrouillées, il ne reste qu'à poser les jours du mois.
+           Le bouton ne se montre que s'il y a quelque chose à reprendre. -->
+
+      <!-- Plus de barre d'actions groupées ni de case par carte :
+           les boîtes DPAE et signature de la colonne de droite listent chaque
+           contrat avec sa case, cochée d'avance sur ce qui reste à faire. -->
+
+      <!-- La saisie s'enregistre toute seule, une seconde après la dernière
+           frappe, et la ligne d'état dit quand. Rien ne part d'ici : ce qui part,
+           part depuis la colonne de droite, un acte à la fois, et se fabrique
+           à son départ. -->
+      <p class="note" id="note-saisie"></p>
+      <div id="gestes-saisie"></div>
+    </div>
+
+    <aside class="col-apercu">
+      <h2>Le mois</h2>
+      <div id="apercu"></div>
+
+      <!-- Les étapes du mois (js/actes.js) : ce qui est parti tient dans la
+           grande case de chaque étape, ce qui reste sort à côté. Rien ne part
+           d'un clic — une case ouvre un récapitulatif qui demande le mot de
+           passe du logiciel. -->
+      <h2>Les étapes</h2>
+      <div id="actions-mois"></div>
+
+      <!-- CE QUI EST DÛ : une ligne par obligation à faire ou en
+           retard — le signalement d'un arrêt, la déclaration d'un accident,
+           le signalement d'une reprise anticipée ou d'une fin de contrat —,
+           sa date butoir, son état, et le bouton qui fait l'acte. Vide quand
+           il n'y a rien, titre compris : les imprévus sont rares, et un bloc
+           qui dirait « aucun arrêt » tous les mois finirait par ne plus se
+           lire. Les imprévus eux-mêmes se saisissent sur la carte du
+           salarié (« Un imprévu… »). js/imprevus.js. -->
+      <div id="dus"></div>
+
+      <!-- LE SAVIEZ-VOUS ? : le conseil du jour et ce que vos contrats
+           font pour les droits de vos salariés, quand l'option « conseils » de la
+           fiche Employeur est cochée ; vide sinon. js/conseils.js. -->
+      <div id="conseils-accueil"></div>
+    </aside>
+  </div>
+
+  <div id="resultat"></div>
+</section>
+
+<!-- ---------------------------------------------------- CONFIGURATION -->
+<section id="vue-configuration" class="vue cachee">
+  <!-- LE MENU DE LA CONFIGURATION, À GAUCHE (Léandre, 23/12/2026 : « rendre la page de config plus lisible avec des
+       catégories plus claires ») : trois groupes, un trait entre deux. L'onglet s'ouvre toujours sur l'Employeur
+       (`revenirALEmployeur`, js/configuration.js). -->
+  <div class="configuration">
+    <nav class="menu-configuration">
+      <h3>Votre compagnie</h3>
+      <button data-fiche="entreprise" data-place="Configuration › Employeur" class="actif">Employeur</button>
+      <!-- Les catégories de la fiche Employeur, que la route `fiche` rend (`poserLesCategories`, js/configuration.js). -->
+      <span id="menu-categories"></span>
+      <button data-fiche="salarie" data-place="Configuration › Salariés">Salariés</button>
+      <button data-fiche="spectacle" data-place="Configuration › Spectacles">Spectacles</button>
+      <h3>Réglages de la paie</h3>
+      <!-- LES MÉTIERS : la liste que la compagnie coche, et que la fiche d'un salarié et un engagement proposent. -->
+      <button data-fiche="metiers" data-route="metiers-catalogue" data-place="Configuration › Métiers">Métiers</button>
+      <!-- LES ORGANISMES ET LES CONTRATS DE LA DSN : la référence des contrats de prévoyance et de santé, l'organisme quand
+           la branche n'en désigne pas. Le moteur compose config/organismes.json. -->
+      <button data-fiche="organismes" data-route="organismes-contrats" data-place="Configuration › Organismes et contrats">Organismes et contrats</button>
+      <button data-fiche="contrats" data-route="modeles-contrat" data-place="Configuration › Modèles de contrat">Modèles de contrat</button>
+      <button data-fiche="rubriques" data-route="rubriques" data-place="Configuration › Rubriques">Rubriques</button>
+      <button data-fiche="plan-comptable" data-route="plan-comptable" data-place="Configuration › Plan comptable">Plan comptable</button>
+      <h3>Ce poste et vos accès</h3>
+      <!-- Signature et logo. Le cachet, lui, est DESSINÉ depuis la fiche Employeur. -->
+      <button data-fiche="identite" data-place="Configuration › Signature &amp; tampon">Signature &amp; tampon</button>
+      <!-- Les mots de passe : celui du logiciel, et ceux des organismes dans le coffre. La page ne voit jamais une valeur
+           posée. Le compte Google y est aussi, pour la sauvegarde. -->
+      <button data-fiche="coffre" data-place="Configuration › Mots de passe">Mots de passe</button>
+      <button data-fiche="assistant" data-place="Configuration › Assistant">Assistant</button>
+      <!-- Le Drive : ce que le compte Google lié porte, un dossier par compagnie ; la route `drive-etat` rend l'écran. -->
+      <button data-fiche="drive" data-place="Configuration › Le Drive">Le Drive</button>
+      <!-- La taille du texte : le confort de la main, gardé par la page sur ce poste (`js/montrer.js`) ; aucune route. -->
+      <button data-fiche="taille" data-place="Configuration › Taille du texte">Taille du texte</button>
+      <!-- Reprendre ce qui est déjà déclaré : les fiches et cinq ans de contrats attestés, depuis les DSN de n'importe quel
+           logiciel. « Historique » nomme l'onglet des mois : le mot ne nomme qu'une chose. -->
+      <button data-fiche="importer" data-route="importation-etat" data-place="Configuration › Reprendre l'historique">Reprendre l'historique</button>
+    </nav>
+    <div class="configuration-corps">
+      <div id="config-liste"></div>
+      <div id="config-formulaire"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------- HISTORIQUE -->
+<section id="vue-historique" class="vue cachee">
+  <!-- L'HISTORIQUE : l'écran que rend la route `historique-ecran` (js/historique.js, le dessinateur commun). -->
+  <div id="historique-ecran"></div>
+</section>
+
+<!-- ---------------------------------------------------------- EXPORTS -->
+<section id="vue-exports" class="vue cachee">
+  <!-- L'écran des Exports, que rend la route `exports-ecran` (js/exports.js). -->
+  <div id="exports-ecran"></div>
+</section>
+
+</main>
+<!-- Le pied : l'indicateur de la mise à jour (js/mise-a-jour.js) et l'auteur (js/auteur.js). -->
+<div class="pied" id="pied"></div>
+
+<!-- Boîte de dialogue de production : le montant URSSAF s'y demande. -->
+<div class="voile cachee" id="voile">
+  <button type="button" class="signaler sur-voile" id="signaler-voile" title="Écrire à l'éditeur">Un problème, une idée ?</button>
+  <div class="boite" id="boite"></div>
+</div>
+
+<!-- Le mot de passe du logiciel : un seul popup, au-dessus de la boîte
+     courante, pour chaque acte qui engage (js/boites.js, demanderMotDePasse).
+     Ses trois lignes sont la demande que la route rend. Un formulaire, pour
+     qu'Entrée confirme. -->
+<div class="voile cachee" id="voile-mdp">
+  <form class="boite boite-mdp" id="forme-mdp" autocomplete="off">
+    <h3 id="mdp-titre"></h3>
+    <p id="mdp-de-qui"></p>
+    <p class="discret" id="mdp-pour"></p>
+    <label class="champ-boite">
+      <input type="password" id="mdp-valeur" autocomplete="off">
+    </label>
+    <div class="actions">
+      <button type="button" class="secondaire" id="mdp-annuler">Annuler</button>
+      <button type="submit" class="primaire" id="mdp-ok">Confirmer</button>
+    </div>
+  </form>
+</div>
+
+<!-- L'envoi refusé d'une fictive ajoutée : la phrase du moteur,
+     la même pour tout geste qui ferait partir quelque chose (js/tuyau.js,
+     montrerEnvoiRefuse). -->
+<div class="voile cachee" id="voile-envoi-refuse">
+  <div class="boite boite-mdp" role="dialog" aria-labelledby="envoi-refuse-titre">
+    <h3 id="envoi-refuse-titre"></h3>
+    <p id="envoi-refuse-texte"></p>
+    <div class="actions">
+      <button type="button" class="primaire" id="envoi-refuse-ok"></button>
+    </div>
+  </div>
+</div>
+
+<div id="message" class="message cachee"></div>
+
+<script src="/js/montrer.js?v={{EMPREINTE}}"></script>
+<script src="/js/tuyau.js?v={{EMPREINTE}}"></script>
+<script src="/js/avance.js?v={{EMPREINTE}}"></script>
+<script src="/js/dates.js?v={{EMPREINTE}}"></script>
+<script src="/js/calendrier.js?v={{EMPREINTE}}"></script>
+<script src="/js/carte.js?v={{EMPREINTE}}"></script>
+<script src="/js/saisie-mois.js?v={{EMPREINTE}}"></script>
+<script src="/js/boites.js?v={{EMPREINTE}}"></script>
+<script src="/js/pdf.js?v={{EMPREINTE}}"></script>
+<script src="/js/fictives.js?v={{EMPREINTE}}"></script>
+<script src="/js/actes.js?v={{EMPREINTE}}"></script>
+<script src="/js/imprevus.js?v={{EMPREINTE}}"></script>
+<script src="/js/conseils.js?v={{EMPREINTE}}"></script>
+<script src="/js/etats-engagements.js?v={{EMPREINTE}}"></script>
+<script src="/js/configuration.js?v={{EMPREINTE}}"></script>
+<script src="/js/fiche.js?v={{EMPREINTE}}"></script>
+<script src="/js/historique.js?v={{EMPREINTE}}"></script>
+<script src="/js/rappels.js?v={{EMPREINTE}}"></script>
+<script src="/js/exports.js?v={{EMPREINTE}}"></script>
+<script src="/js/servies.js?v={{EMPREINTE}}"></script>
+<script src="/js/veille.js?v={{EMPREINTE}}"></script>
+<script src="/js/filet.js?v={{EMPREINTE}}"></script>
+<script src="/js/assistant.js?v={{EMPREINTE}}"></script>
+<script src="/js/mise-a-jour.js?v={{EMPREINTE}}"></script>
+<script src="/js/auteur.js?v={{EMPREINTE}}"></script>
+<script src="/js/demarrage.js?v={{EMPREINTE}}"></script>
+</body>
+</html>

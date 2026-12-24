@@ -1,0 +1,84 @@
+/* LE PIED DE LA PAGE, sur l'accueil des compagnies comme dans la page d'une compagnie (les deux pages lient cette
+   feuille) : une bande sous ce qui se lit (`main`), jamais par-dessus. L'indicateur de la mise a jour a
+   gauche, l'auteur a droite, sur la meme ligne et sans fond a eux : le fond est celui de la page. Quand la place
+   manque, l'auteur passe sous l'indicateur et ses mots reviennent a la ligne, rien ne se coupe. */
+
+/* LE PIED RESTE EN BAS DE LA FENETRE, ce qui se lit defile au-dessus de lui : le corps tient la fenetre, `main` prend la
+   place qui reste et porte sa propre barre de defilement. Rien ne se coupe : le corps ne defile que si ce qui ne defile
+   pas (le bandeau d'une compagnie, le pied) ne tient pas dans la fenetre. */
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; overflow: auto; }
+main { flex: 1 1 auto; min-height: 0; overflow: auto; }
+/* LA MOLETTE NE DEPLACE PAS LA FENETRE : arrive en haut ou en bas de ce qui defile, la fenetre de Windows (WebView2)
+   ne rebondit pas et ne passe pas la molette au corps, qui descendrait sous une bande vide. */
+html, body, main { overscroll-behavior: none; }
+
+.pied {
+  flex: none;
+  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 2px 16px;
+  padding: 2px 12px 6px;
+  font: var(--t-detail, 12.5px)/1.35 Arial, Helvetica, sans-serif;
+  color: var(--discret, #74716B);
+}
+
+/* CE QUI S'OUVRE AU PIED DE L'ACCUEIL (`au_pied`), au milieu, entre l'indicateur et l'auteur, qui prennent autant de place
+   l'un que l'autre. */
+.liens-du-pied { order: 1; flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; padding: 2px 8px; }
+.liens-du-pied button { border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; text-decoration: none; cursor: pointer; }
+.liens-du-pied button:hover { background: none; color: var(--texte, #1D1D1B); text-decoration: underline; }
+.pied:has(.liens-du-pied) .maj { flex: 1 1 0; max-width: none; }
+.pied:has(.liens-du-pied) .auteur { flex: 1 1 0; order: 2; text-align: right; }
+
+/* L'INDICATEUR DE LA MISE A JOUR. Ce qu'il dit vient du moteur (`maj::Recherche::etat`) ; js/mise-a-jour.js ne fait
+   que l'afficher. */
+.maj {
+  display: flex; flex-direction: column; gap: 3px;
+  max-width: 260px; padding: 2px 8px;
+}
+.maj[hidden] { display: none; }
+.maj-barre {
+  width: 140px; height: 3px; border-radius: var(--rayon, 2px);
+  background: var(--bord, #E8E6E2);
+}
+.maj-barre[hidden] { display: none; }
+.maj-barre > span {
+  display: block; height: 100%; width: 0; border-radius: inherit;
+  background: var(--action, #2a61ef); transition: width .3s;
+}
+/* Une barre dont la fin n'est pas connue (le depot n'a pas dit la taille) :
+   un trait qui va et vient. */
+.maj-barre.sans-fin > span { width: 30%; animation: maj-va-et-vient 1.2s ease-in-out infinite alternate; }
+@keyframes maj-va-et-vient { from { margin-left: 0; } to { margin-left: 70%; } }
+.maj-redemarrer {
+  margin: 0; padding: 0; width: auto; border: 0; background: none;
+  font: inherit; font-weight: normal; color: var(--action, #2a61ef);
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+  text-align: left;
+}
+.maj-redemarrer:hover { color: var(--action-fonce, #1f4cc0); }
+.maj-redemarrer[disabled] { opacity: .6; cursor: default; }
+.maj-refus { color: var(--texte, #1D1D1B); }
+.maj-refus:empty { display: none; }
+/* Les deux phrases qui se lisent sans survol : ce que la version en place
+   change d'un calcul de paie (au lancement qui suit son installation), et
+   l'exigence d'une version prete (les depots reels l'attendent). */
+.maj-installee { color: var(--texte, #1D1D1B); }
+.maj-exigee { color: var(--texte, #1D1D1B); }
+.maj-installee[hidden], .maj-exigee[hidden] { display: none; }
+
+/* L'AUTEUR DU LOGICIEL (js/auteur.js), a droite du pied. */
+.auteur { margin-left: auto; padding: 2px 8px; text-align: right; }
+.auteur a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.auteur a:hover { color: var(--texte, #1D1D1B); }
+
+/* UN TÉLÉPHONE : le pied tient sur une ligne, quelle que soit la largeur ; c'est la police qui rapetisse. Les liens de
+   l'accueil ont la leur, au-dessus. */
+@media (max-width: 600px) {
+  .pied { flex-wrap: nowrap; align-items: baseline; gap: 2px 8px; padding: 2px 10px 6px; font-size: min(var(--t-detail, 12.5px), 2.4vw); }
+  .pied .maj, .pied .auteur { padding: 0; }
+  .pied .maj { max-width: none; }
+  .pied .auteur { white-space: nowrap; }
+  .pied:has(.liens-du-pied) { flex-wrap: wrap; }
+  .liens-du-pied { flex: 0 0 100%; order: -1; padding: 0; font-size: var(--t-detail, 12.5px); }
+  .pied:has(.liens-du-pied) .maj, .pied:has(.liens-du-pied) .auteur { flex: 0 1 auto; }
+}

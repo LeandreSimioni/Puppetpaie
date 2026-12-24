@@ -1,0 +1,131 @@
+{
+  "quoi": "LE CONTRAT D'APPRENTISSAGE : ce que l'apprenti ne cotise pas, son salaire minimum, ce que sa paie n'impose pas. Lu par sa forme (`droit::contrat_d_apprentissage`).",
+  "note": "Un contrat dont le premier jour est avant le 1er mars 2025 garde l'ancienne exonération jusqu'à son terme (BOSS, § 110). L'employeur dont le contrat, signé avant cette date, a commencé après, a « la possibilité » de la garder : le logiciel applique la règle du premier jour, sans cette option.",
+  "exonerations": [
+    {
+      "contrats_depuis": null,
+      "part_du_smic": 79,
+      "csg_au_dela": false,
+      "quoi": "Un contrat commencé avant le 1er mars 2025 : aucune cotisation salariale jusqu'à 79 % du SMIC, ni CSG ni CRDS sur rien.",
+      "source": {
+        "fichier": "atelier/reference/sources/apprentissage-et-stages/boss-exoneration-contrat-d-apprentissage-20261201.txt",
+        "emetteur": "boss",
+        "article": "Exonération contrat d'apprentissage, § 110",
+        "citation": "Une exonération de la totalité des cotisations salariales d'origine légale et conventionnelle s’applique à leur rémunération dans la limite de 79 % du SMIC"
+      }
+    },
+    {
+      "contrats_depuis": "2025-03-01",
+      "part_du_smic": 50,
+      "csg_au_dela": true,
+      "quoi": "Aucune cotisation salariale jusqu'à 50 % du SMIC, CSG et CRDS au-delà seulement.",
+      "source": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+            "emetteur": "loi",
+            "article": "C. trav. D6243-5",
+            "citation": "Le plafond mentionné à l'article L. 6243-2 est égal à 50 % du salaire minimum de croissance en vigueur au titre du mois considéré."
+          },
+          {
+            "fichier": "atelier/reference/sources/apprentissage-et-stages/boss-exoneration-contrat-d-apprentissage-20261201.txt",
+            "emetteur": "boss",
+            "article": "Exonération contrat d'apprentissage, § 110",
+            "citation": "la fraction de la rémunération de l’apprenti supérieure à 50 % du SMIC est assujettie à la CSG et à la CRDS"
+          }
+        ],
+        "raisonnement": "Le décret fixe à 50 % du SMIC la rémunération exonérée de cotisations salariales. Le BOSS dit que la CSG et la CRDS sont dues sur ce qui dépasse la même limite."
+      }
+    }
+  ],
+  "minimums": [
+    {
+      "moins_de": 18,
+      "part_du_smic": [
+        27,
+        39,
+        55
+      ],
+      "ou_le_minimum_conventionnel": false,
+      "source": {
+        "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+        "emetteur": "loi",
+        "article": "C. trav. D6222-26, 1°",
+        "citation": "a) A 27 % du salaire minimum de croissance pendant la première année d'exécution du contrat ;"
+      }
+    },
+    {
+      "moins_de": 21,
+      "part_du_smic": [
+        43,
+        51,
+        67
+      ],
+      "ou_le_minimum_conventionnel": false,
+      "source": {
+        "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+        "emetteur": "loi",
+        "article": "C. trav. D6222-26, 2°",
+        "citation": "a) A 43 % du salaire minimum de croissance pendant la première année d'exécution du contrat ;"
+      }
+    },
+    {
+      "moins_de": 26,
+      "part_du_smic": [
+        53,
+        61,
+        78
+      ],
+      "ou_le_minimum_conventionnel": true,
+      "source": {
+        "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+        "emetteur": "loi",
+        "article": "C. trav. D6222-26, 3°",
+        "citation": "a) A 53 % du salaire minimum de croissance ou, s'il est supérieur, du salaire minimum conventionnel correspondant à l'emploi occupé pendant la première année d'exécution du contrat ;"
+      }
+    },
+    {
+      "moins_de": null,
+      "part_du_smic": [
+        100,
+        100,
+        100
+      ],
+      "ou_le_minimum_conventionnel": true,
+      "source": {
+        "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+        "emetteur": "loi",
+        "article": "C. trav. D6222-26, 4°",
+        "citation": "4° Pour les jeunes âgés de 26 ans et plus, à 100 % du salaire minimum de croissance ou, s'il est supérieur, du salaire minimum conventionnel correspondant à l'emploi occupé"
+      }
+    }
+  ],
+  "impot": {
+    "quoi": "Le salaire d'un apprenti n'est pas imposable jusqu'au SMIC annuel.",
+    "source": {
+      "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+      "emetteur": "loi",
+      "article": "CGI, 81 bis",
+      "citation": "sont exonérés de l'impôt sur le revenu dans la limite du montant annuel du salaire minimum de croissance"
+    }
+  },
+  "moins_de_onze": {
+    "quoi": "Sous onze salariés, la paie d'un apprenti ne porte ni la contribution à la formation professionnelle, ni la taxe d'apprentissage.",
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+          "emetteur": "loi",
+          "article": "C. trav. L6331-1",
+          "citation": "Les rémunérations versées aux apprentis sont exonérées de cette contribution."
+        },
+        {
+          "fichier": "atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt",
+          "emetteur": "loi",
+          "article": "C. trav. L6241-1-1, I",
+          "citation": "les rémunérations dues aux apprentis par les employeurs de moins de onze salariés, selon les modalités prévues au I de l'article L. 130-1 du code de la sécurité sociale, sont exonérées de la taxe d'apprentissage."
+        }
+      ]
+    }
+  }
+}

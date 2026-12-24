@@ -10,6 +10,10 @@ const SERVIE = path.join(os.homedir(), ".puppetpaie-cle-de-compilation.json");
 const AVEC_VALEUR = new Set(["-p", "--package", "--profile", "--target", "--features", "-F", "-j", "--jobs", "--test", "--bin", "--manifest-path", "--target-dir", "--exclude",
   "--cargo-profile", "--color", "--message-format", "--test-threads", "--skip", "-E", "--filter-expr"]);
 
+/* « Compile », seul ou avec un de ces mots, jusqu'à la ponctuation ; toute autre suite (« compile ce soir ») n'ouvre rien. */
+const OUVRE = /^\W*((oui|ok|allez|vas[- ]y)\W+)*compile(\s+(maintenant|tout|le moteur|le logiciel|stp|pendant\s+\S+\s*h(eures?)?|quand\s+(tu as|tu auras|c['’]est|tout est)\s+(tout\s+)?(fini|terminé|prêt|vert|bon)))*\s*([^\p{L}\p{N}\s?'’-]|\n|$)[^?]*$/iu;
+const REFERME = /(^|[^\p{L}])(n[e']\s*(\p{L}+\s+)?compile[sz]?|compile[sz]?\s+(\p{L}+\s+)?(pas|plus|rien|jamais)|pas\s+(maintenant|encore|tout de suite)|arrête[sz]?\s+(de|la|les|tout))(?![\p{L}])/iu;
+
 /* Ce morceau de commande fait-il le binaire, ou une suite entière ? */
 function compile(morceau) {
   const mots = morceau.trim().split(/\s+/);
@@ -66,8 +70,8 @@ function laCle(conversation) {
     const m = o.type === "user" ? { de: o.origin, dit: o.message?.content } : o.type === "attachment" ? { de: o.attachment?.origin, dit: o.attachment?.prompt } : {};
     if (m.de?.kind !== "human") continue;
     const texte = typeof m.dit === "string" ? m.dit : (m.dit || []).map((x) => x.text || "").join(" ");
-    if (/^\W*((non|stop|attends)\W+)*(ne compile (plus|pas|rien)|compile (pas|plus|rien)|arrête (de compiler|la compil|les compil))/iu.test(texte)) { cle = null; jusqu_a = 0; }
-    if (!/^\W*((oui|ok|allez|vas[- ]y)\W+)*compile(?![\p{L}])(?!\W+(pas|plus|rien|jamais|demain|((seulement|uniquement)\W+)?(quand|lorsque|si|après|dès|une fois)\W+(qu\p{L}*\W+)?je?(?!\p{L})))[^?]*$/iu.test(texte)) continue;
+    if (REFERME.test(texte)) { cle = null; jusqu_a = 0; continue; }
+    if (!OUVRE.test(texte)) continue;
     const duree = /pendant\s+(\d+|\p{L}+)\s*h(eures?)?(?![\p{L}\d])/iu.exec(texte);
     const heures = duree && (/^\d/.test(duree[1]) ? Number(duree[1]) : NOMBRES.indexOf(duree[1].toLowerCase()));
     if (heures > 0) jusqu_a = Date.parse(o.timestamp) + Math.min(heures, 12) * HEURE;

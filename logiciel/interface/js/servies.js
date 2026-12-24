@@ -162,7 +162,8 @@ async function deplierJusquA(x) {
     return (charge.length > 0 || route === x.route) && charge.every(([k, v]) => dit(k, v));
   };
   const suivants = (ou) => [...ou.querySelectorAll("details.rang-deplie")].filter(mene);
-  // L'écran de la place se pose quand sa route a répondu.
+  // L'écran de la place se pose quand sa route a répondu : celui d'avant, resté sous les yeux, va s'effacer.
+  await cible.pose;
   await attendre(() => cible.querySelector(".rang, .case, .encart, table, p:not(.discret)"), 5000);
   let dernier = null;
   for (let ou = cible; ou; ou = dernier.querySelector(":scope > .rang-dedans")) {
