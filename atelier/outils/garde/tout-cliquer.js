@@ -33,7 +33,7 @@ const fs = require("fs");
 const { execFileSync } = require("child_process");
 const banc = require("../banc/banc.js");
 const { coupes } = require("./coupes.js");
-const { noterCeQuiSeLit, jamaisLus } = require("./jamais-lus.js");
+const { noterCeQuiSeLit, jamaisLus, motsDeLaPage } = require("./jamais-lus.js");
 
 const JOUR = "2026-12-12";
 
@@ -215,7 +215,7 @@ async function principal() {
       const dit = await page.innerText("#message").catch(() => "");
       if (refus.ok || !dit.includes(refus.refus.phrase.slice(0, 30))) fautes.push(`un refus servi à la ligne de commande ne se dit pas à l'écran (« ${dit} »)`);
     }
-    fautes.push(...jamaisLus(await page.evaluate(() => window.__garde_textes), montrees));
+    fautes.push(...jamaisLus(await page.evaluate(() => window.__garde_textes), montrees, motsDeLaPage(path.join(depot, "logiciel", "interface"))));
     // Le Fil de Fer a des engagements validés : aucune carte ouverte puis réduite d'un clic à côté, c'est que le garde ne
     // l'a pas vérifié.
     if (onglets.includes("paie") && !cartesVerifiees) fautes.push("Engagements : aucune carte validée ouverte puis réduite d'un clic à côté");

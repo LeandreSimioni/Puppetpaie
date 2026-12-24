@@ -77,7 +77,6 @@ pub(crate) struct ExportCompta {
     pub(crate) total_debit: Montant,
     pub(crate) total_credit: Montant,
     pub(crate) fichier: Option<PathBuf>,
-    pub(crate) plan: String,
     pub(crate) avertissements: Vec<String>,
     /// Les avertissements qu'une case regle (le compte a ajouter au plan comptable), hors d'`avertissements`.
     pub(crate) a_completer: Vec<AvertissementSitue>,
@@ -111,7 +110,6 @@ pub(crate) struct ExportComptaRendu {
     total_credit: Montant,
     #[serde(skip_serializing_if = "Option::is_none")]
     fichier_ecrit: Option<FichierDeLExport>,
-    plan: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     avertissements: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -161,7 +159,6 @@ impl ExportCompta {
             total_debit: self.total_debit,
             total_credit: self.total_credit,
             fichier_ecrit,
-            plan: self.plan,
             avertissements,
             encarts,
         })
@@ -180,7 +177,6 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &journal, socle::mois::PeriodeDemandee::Annee(annee).dernier_mois())?;
     let departs = journal.departs;
     let propre = documents::plan_comptable::PLAN_COMPTABLE.dans(&ctx.racine);
-    let origine = documents::plan_comptable::origine(ctx)?;
     let mut mois: Vec<Mois> = Vec::new();
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).map_err(|e| e.reclasser(Classe::Refuse))?;
     // Un mois dont la DSN porte des ecarts d'un mois d'avant a ses ecritures, meme sans paie a lui.
@@ -244,7 +240,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         compagnie::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &compagnie::pieces_ecrites::cle_de_piece(&f), lues, None, None, None)?;
         fichier = Some(f);
     }
-    Ok(ExportCompta { annee, du, au, mois, ecritures, total_debit, total_credit, fichier, plan: origine, avertissements: avert, a_completer })
+    Ok(ExportCompta { annee, du, au, mois, ecritures, total_debit, total_credit, fichier, avertissements: avert, a_completer })
 }
 
 /// LES SAISIES DE L'ANNEE, PAR LEUR EMPREINTE : `{"AAAA-MM": empreinte}` pour chaque mois saisi de l'annee, l'empreinte
@@ -562,13 +558,13 @@ const CLOTURER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Clô
 /// cocher `forcer` (clore malgre un mois sans DSN acceptee). L'Historique le rend sur l'annee, et le rappel de la
 /// cloture y mene.
 pub(crate) fn geste_de_cloture(annee: Annee) -> R<crate::imprevus::GesteDeRoute<ChargeCloture, crate::SansCharge, crate::SansCharge>> {
-    use crate::ouverture::aide;
+    use crate::ouverture::phrases;
     let charge = ChargeCloture { annee, forcer: None, rouvrir: None, qui: None };
     let cases = vec![crate::declaration::cle!(ChargeCloture, forcer)];
-    let phrases = vec![format!("L'année se fige. {}", aide("cloture")?), aide("cloture_refus")?.to_string()];
+    let phrases = vec![format!("L'année se fige. {}", phrases::CLOTURE), phrases::CLOTURE_REFUS.to_string()];
     Ok(crate::imprevus::GesteDeRoute::avec_cases(crate::catalogue::Route::Cloture, charge, CLOTURER, cases, crate::SansCharge {}, crate::SansCharge {})
         .disant(phrases)
-        .disant_de(crate::declaration::cle!(ChargeCloture, forcer), aide("cloture_forcer")?.to_string()))
+        .disant_de(crate::declaration::cle!(ChargeCloture, forcer), phrases::CLOTURE_FORCER.to_string()))
 }
 
 /// Le bouton qui rouvre une annee close.

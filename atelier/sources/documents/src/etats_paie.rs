@@ -444,8 +444,8 @@ pub fn cumul_de<K: PartialEq>(cumuls: &[(K, CumulDuLivre)], k: &K) -> CumulDuLiv
     }
 }
 
-/// `LigneLivre` : un bulletin, vu du livre de paie, tel que la route le rend.
-#[derive(Clone, Debug, Serialize)]
+/// `LigneLivre` : un bulletin, vu du livre de paie.
+#[derive(Clone, Debug)]
 pub struct LigneLivre {
     pub mois: Mois,
     pub salarie: String,
@@ -453,48 +453,36 @@ pub struct LigneLivre {
     /// Le numero du contrat, quand il est ecrit (un mois produit l'a fige).
     pub contrat: Option<engagement::numeros::NumeroContrat>,
     /// Le libelle de sa nature de contrat.
-    #[serde(rename = "nature")]
     pub libelle_nature: String,
     /// Le titre du spectacle ; vide (`""`) sans spectacle, tant que `fiche_recapitulative` le lit en texte.
     pub spectacle: String,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub brut: Option<Montant>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub cotisations_salariales: Option<Montant>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub cotisations_patronales: Option<Montant>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub net_imposable: Option<Montant>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub net_a_payer: Option<Montant>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub pas: Option<Montant>,
     /// CE QUI PART AU SALARIE : d'une paie, son net a payer, son prelevement deduit (vide quand le bulletin ne dit pas
     /// son net) ; d'un ecart, ce qu'il verse (`engagement::etats::EcartDeclare::a_verser`, le meme que le bulletin
     /// rectificatif), negatif pour un trop-verse. L'etat des virements le lit ; il ne s'ecrit pas au livre.
-    #[serde(skip)]
     pub a_verser: Option<Montant>,
     /// La ligne est un ecart qui reprend un trop-verse (`engagement::etats::EcartDeclare::indu`) : ce qu'elle verse est a
     /// recuperer sur le salarie. L'etat des virements le lit ; il ne s'ecrit pas au livre.
-    #[serde(skip)]
     pub indu: bool,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub cout_employeur: Option<Montant>,
     /// Le jour du versement (`Engagement::versement_dit`) ; vide pour une paie importee dont les pieces ne le disent pas.
     pub verse_le: Option<Jour>,
     /// Le mois d'origine, quand la ligne est un ecart que la DSN de son mois porte (`engagement::etats::EcartDeclare`) :
     /// ses montants sont la difference avec ce qui a ete declare et paye dans ce mois-la.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub ecart_de: Option<Mois>,
     pub nir: Option<droit::fiche::Nir>,
     pub date_naissance: Option<Jour>,
     pub adresse: Option<String>,
 }
 
-/// LES TOTAUX D'UN GROUPE DU LIVRE, rendus dans leur forme (`TotauxRendus`) : le cumul de ses lignes, et les colonnes
+/// LES TOTAUX D'UN GROUPE DU LIVRE : le cumul de ses lignes, et les colonnes
 /// que des lignes taisent, dans l'ordre ou on l'a vu.
-#[derive(Clone, Debug, Serialize)]
-#[serde(into = "TotauxRendus")]
+#[derive(Clone, Debug)]
 pub struct Totaux {
     cumul: CumulDuLivre,
     taisent: Vec<(ColonneDeMontant, fn(&CumulDuLivre) -> SommeDuLivre)>,
@@ -530,18 +518,6 @@ impl Totaux {
     }
 }
 
-/// Les totaux tels que la route les rend : les bulletins (et leur nombre dit), la somme de chaque colonne (a plat, sous
-/// son nom), et ce que combien de lignes ne declarent pas.
-#[derive(Serialize)]
-struct TotauxRendus {
-    bulletins: usize,
-    bulletins_dit: String,
-    #[serde(flatten, serialize_with = "socle::ecriture::en_ordre")]
-    sommes: Vec<(ColonneDeMontant, String)>,
-    #[serde(serialize_with = "socle::ecriture::en_ordre")]
-    inconnus: Vec<(ColonneDEtat, usize)>,
-}
-
 impl Totaux {
     /// Le nombre de bulletins, dit (« 3 bulletins »).
     pub fn bulletins_dit(&self) -> String {
@@ -570,19 +546,8 @@ impl LigneLivre {
     }
 }
 
-impl From<Totaux> for TotauxRendus {
-    fn from(t: Totaux) -> TotauxRendus {
-        TotauxRendus {
-            bulletins: t.bulletins(),
-            bulletins_dit: t.bulletins_dit(),
-            sommes: CUMULABLES.iter().map(|(c, _, somme)| (*c, socle::grandeurs::ecrit::texte::dit(somme(&t.cumul).montant))).collect(),
-            inconnus: t.inconnus(),
-        }
-    }
-}
-
-/// Un groupe tel que la route le rend : son libelle, celui de son sous-total (`total_dit`), ses lignes, ses totaux.
-#[derive(Debug, Serialize)]
+/// Un groupe du livre : son libelle, celui de son sous-total (`total_dit`), ses lignes, ses totaux.
+#[derive(Debug)]
 pub struct Groupe {
     pub libelle: String,
     pub total_dit: String,
@@ -590,8 +555,8 @@ pub struct Groupe {
     pub totaux: Totaux,
 }
 
-/// `LivreDePaie`, tel que la route le rend : son fichier ne s'ecrit que par son nom.
-#[derive(Debug, Serialize)]
+/// LE LIVRE DE PAIE d'une periode, et le fichier ecrit.
+#[derive(Debug)]
 pub struct LivreDePaie {
     pub periode: String,
     pub mois: Vec<Mois>,
@@ -600,11 +565,9 @@ pub struct LivreDePaie {
     pub totaux: Totaux,
     pub coordonnees: bool,
     pub format: FormatDExport,
-    #[serde(serialize_with = "crate::tableaux_export::nom_du_fichier")]
     pub fichier: Option<PathBuf>,
     /// Ce que le livre dit, dont chaque paie qu'il ne compte pas (`engagement::etats::PaieDeCote::phrase`) : la route le
     /// dit une fois, dans le rang du titre de son ecran (`routes::archives::exporter`).
-    #[serde(skip)]
     pub avertissements: Vec<String>,
 }
 

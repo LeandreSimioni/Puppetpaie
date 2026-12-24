@@ -102,7 +102,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire ce qui dessine une carte ouverte du mois, et la carte neuve.",
         charge: &crate::etapes::ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "mois ; ce qui dessine une carte ouverte, le même chaque mois : choix (les listes fixes de ses cases : la transaction, le type d'un préavis), cles_sans_rubrique (chaque clé d'une ligne qui n'a pas encore de rubrique, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, calculé ; une ligne au montant le saisit là), chacune son titre et son survol ; aucune ne porte d'étoile : l'étoile est dans la case qui manque), natures (chacune ses choix), parties (celles des cases faites de parties), aides (l'aide de chaque case, et les phrases que des routes rendent, chacune sous sa clé) ; nouvelle_carte (les natures qu'une carte neuve du mois peut prendre, la case de la nature quand plus d'une se choisit, choix (ce que les cases qui se choisissent dans les fiches offrent : salarie, spectacle, etablissement, relus à chaque lecture ; nature, quand elle se choisit ; metier : le nom de sa liste, que la route liste rend quand on l'ouvre), nature par nature ce qu'elle propose avant de nommer son salarié (propose : par_defaut et liste, comme celui d'une paie de l'aperçu), et prerempli.lignes : ce qu'une ligne neuve prend, le taux du cachet par défaut ; carte : la carte neuve rendue, comme etat-par-engagement rend une carte (sorte neuve, ses seuls gestes : annuler, « Retirer cet engagement », qui relit le mois) ; brouillon : la carte neuve telle qu'elle s'ouvre, sans ligne (sa première naît quand elle nomme son salarié), et enregistrer : le geste qui l'écrit à son premier changement)",
+        rend: "mois ; ce qui dessine une carte ouverte, le même chaque mois : choix (les listes fixes de ses cases : la transaction, le type d'un préavis), cles_sans_rubrique (chaque clé d'une ligne qui n'a pas encore de rubrique, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, calculé ; une ligne au montant le saisit là), chacune son titre et son survol ; aucune ne porte d'étoile : l'étoile est dans la case qui manque), natures (chacune ses choix), parties (celles des cases faites de parties), aides (l'aide de chaque case, sous sa clé), plusieurs_mois (ce que dit le calendrier d'une ligne d'un mois d'après) ; nouvelle_carte (les natures qu'une carte neuve du mois peut prendre, la case de la nature quand plus d'une se choisit, choix (ce que les cases qui se choisissent dans les fiches offrent : salarie, spectacle, etablissement, relus à chaque lecture ; nature, quand elle se choisit ; metier : le nom de sa liste, que la route liste rend quand on l'ouvre), nature par nature ce qu'elle propose avant de nommer son salarié (propose : par_defaut et liste, comme celui d'une paie de l'aperçu), et prerempli.lignes : ce qu'une ligne neuve prend, le taux du cachet par défaut ; carte : la carte neuve rendue, comme etat-par-engagement rend une carte (sorte neuve, ses seuls gestes : annuler, « Retirer cet engagement », qui relit le mois) ; brouillon : la carte neuve telle qu'elle s'ouvre, sans ligne (sa première naît quand elle nomme son salarié), et enregistrer : le geste qui l'écrit à son premier changement)",
         refus: &[MANQUE],
         acte: Acte::Lit,
         phrase: 0,
@@ -884,7 +884,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     let p = engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_mois(mois))?;
     // L'en-tete des cartes importees : son titre, et combien d'engagements viennent de l'ancien logiciel.
     let n_importes = importes.len();
-    let vide_dit = crate::ouverture::aide(if n_importes > 0 { "importes" } else { aide_du_mois_vide(&p) })?;
+    let vide_dit = if n_importes > 0 { crate::ouverture::phrases::IMPORTES } else { dit_du_mois_vide(&p) };
     let demo = crate::accueil::suppression::mention(&ctx.racine)?.and_then(|m| m.du_mois(mois).map(str::to_string));
     let a_completer = ce_qui_manque_a_chacun(ctx, compagnie, &saisie)?;
     // LES VERSEMENTS DE RAPPELS D'UN CONTRAT FINI sont des cartes du mois comme les autres, apres les engagements
@@ -1002,10 +1002,10 @@ fn ecrite_du_mois(ctx: &Contexte, stock: &engagement::stock::Stock, mois: Mois, 
 /// Le bouton qui ouvre une carte neuve, sous les cartes du mois.
 const AJOUTER: &str = "+ un engagement";
 
-/// L'aide d'un mois vide (`ouverture::AIDES`) : celle qui nomme le salaire mensuel d'un permanent quand le mois en propose
+/// Ce que dit un mois vide : la phrase qui nomme le salaire mensuel d'un permanent quand le mois en propose
 /// ou en paie un.
-fn aide_du_mois_vide(p: &engagement::permanents::Permanents) -> &'static str {
-    if p.ouverts() { "apercu_vide_permanents" } else { "apercu_vide" }
+fn dit_du_mois_vide(p: &engagement::permanents::Permanents) -> &'static str {
+    if p.ouverts() { crate::ouverture::phrases::APERCU_VIDE_PERMANENTS } else { crate::ouverture::phrases::APERCU_VIDE }
 }
 
 /// CE QU'UNE CARTE NEUVE DU MOIS PEUT ETRE (`NouvelleCarte`), depuis ce que le mois propose (`p`) et les lignes qu'une

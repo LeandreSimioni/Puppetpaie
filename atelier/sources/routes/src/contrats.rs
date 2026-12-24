@@ -2445,7 +2445,7 @@ fn piece(racine: &Path, quoi: String, quand: InstantOuJour, mois: Option<Mois>, 
     };
     let absente = match ouvrir {
         Some(_) => None,
-        None => Some(crate::ouverture::aide("piece_absente")?),
+        None => Some(crate::ouverture::phrases::PIECE_ABSENTE),
     };
     Ok(PiecePartie { quoi, quand, quand_dit: quand.dit(), declare: Vec::new(), ouvrir, absente })
 }

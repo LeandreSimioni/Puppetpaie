@@ -858,7 +858,7 @@ pub fn plan(ctx: &Contexte) -> R<(Plan, String)> {
 }
 
 /// D'ou vient le plan comptable de la compagnie : `config/plan-comptable.json`, ou le plan livre.
-pub fn origine(ctx: &Contexte) -> R<String> {
+fn origine(ctx: &Contexte) -> R<String> {
     Ok(if disque::fichiers::existe_lu(&PLAN_COMPTABLE.dans(&ctx.racine))? {
         PLAN_COMPTABLE.to_string()
     } else {

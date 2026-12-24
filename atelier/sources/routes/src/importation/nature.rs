@@ -589,8 +589,8 @@ fn geste_de_la_nature(salarie: &IdSalarie, natures: &[(&droit::natures::Nature, 
         }
         cases.push(case_de(champ));
         match champ {
-            Demande::Numero => dits.push((case_de(champ), format!("{} {}", crate::ouverture::aide("import_numero")?, numero_ou))),
-            Demande::Quotite => dits.push((case_de(champ), crate::ouverture::aide("import_quotite")?.to_string())),
+            Demande::Numero => dits.push((case_de(champ), format!("{} {}", crate::ouverture::phrases::IMPORT_NUMERO, numero_ou))),
+            Demande::Quotite => dits.push((case_de(champ), crate::ouverture::phrases::IMPORT_QUOTITE.to_string())),
             Demande::Debut | Demande::Fin | Demande::Salaire | Demande::Motif => {}
         }
     }

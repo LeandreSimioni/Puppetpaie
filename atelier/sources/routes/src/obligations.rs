@@ -905,7 +905,7 @@ impl Obligation {
         if !quand.is_empty() {
             phrases.push(quand.join(" — "));
         }
-        phrases.push(crate::ouverture::aide("hors_dsn")?.to_string());
+        phrases.push(crate::ouverture::phrases::HORS_DSN.to_string());
         if !self.a_avoir.is_empty() {
             phrases.push(format!("Pièces à avoir : {}.", self.a_avoir.join(" ; ")));
         }

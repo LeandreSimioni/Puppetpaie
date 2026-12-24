@@ -100,18 +100,15 @@ impl Echeance {
     }
 }
 
-/// Une echeance telle qu'une case la rend : son jour, son texte, son texte court, sa source.
+/// Une echeance telle qu'une case la rend : son texte court ; la phrase de l'etape dit l'annee.
 #[derive(Serialize)]
 struct EcheanceRendue {
-    jour: Jour,
-    texte: String,
     court: String,
-    source: String,
 }
 
 impl From<Echeance> for EcheanceRendue {
     fn from(e: Echeance) -> EcheanceRendue {
-        EcheanceRendue { jour: e.jour(), texte: e.texte(), court: e.court(), source: e.source }
+        EcheanceRendue { court: e.court() }
     }
 }
 

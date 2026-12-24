@@ -38,80 +38,74 @@ pub(crate) mod liste_des_fiches;
 /// Ou ces routes se voient a l'ecran (une place par module).
 const ECRAN: Ecran = Ecran::Lecture;
 
-/// CE QUE LA CARTE D'UN ENGAGEMENT DIT DE SES CASES (`aides` de la route `etat`) : l'aide de chaque case, qu'elle montre
-/// au survol ou sous la case ; la page n'en ecrit aucune ; et les phrases que des routes rendent par leur cle (`aide`).
-/// Les articles cites sont ceux du code du travail, sauf mention.
-const AIDES: &[(&str, &str)] = &[
-    ("heures_par_mois", "La durée du travail du contrat, en heures par mois (S21.G00.40.013)."),
-    ("net", "Ce que le salarié touche sur son compte."),
-    ("cout", "Le brut et les cotisations patronales : ce que l'employeur sort."),
-    ("viser", "Écrire dans une case : les taux se recalculent pour y tomber."),
-    ("metier", "Le métier de ce contrat ; une carte neuve prend celui du dernier contrat du salarié."),
-    ("niveau", "Le niveau de ce métier dans la grille de la convention : la DSN en déclare le cadre et le classement ; la prime d'ancienneté et le minimum de l'aide en dépendent."),
-    ("recours", "Pourquoi ce CDD est conclu : la DSN le déclare (motif de recours)."),
-    ("annee_d_apprentissage", "L'année de sa formation au premier jour du contrat ; elle avance seule chaque année. Pour une licence professionnelle préparée en un an, la 2e (D. 6222-32)."),
-    ("fin_d_apprentissage", "Pour un CDI qui commence par un apprentissage (L. 6222-7) : son dernier jour. Jusque-là il est payé en apprenti, ensuite comme tout CDI. Le contrat est le Cerfa FA13, à envoyer à votre Opco."),
-    ("fin_de_professionnalisation", "Pour un CDI qui commence par une professionnalisation (L. 6325-11) : son dernier jour. Le contrat est un Cerfa, à envoyer à votre Opco."),
-    ("gratification_horaire", "Obligatoire au-delà de deux mois de stage (L. 124-6 du code de l'éducation), et alors au moins 15 % du plafond horaire de la Sécurité sociale. Jusque-là elle ne cotise pas ; ce qui dépasse cotise."),
-    ("heures_de_presence", "Les heures où le stagiaire a été présent ce mois. Vide : ses jours travaillés, 7 heures par jour."),
-    ("bac_pro", "Son salaire minimum en dépend jusqu'à 26 ans (D. 6325-15) : 55 % du Smic avant 21 ans, 70 % ensuite ; 65 % et 80 % s'il a un bac pro, ou plus."),
-    ("diplome_prepare", "Le niveau du diplôme qu'il prépare : la DSN le déclare. Le contrat lui-même est le Cerfa FA13, à remplir et à envoyer à votre Opco."),
-    ("periode_essai_jours", "La durée de la période d'essai que le contrat prévoit ; vide : aucune."),
-    ("personne_remplacee", "Le contrat d'un remplacement nomme la personne remplacée et sa qualification (L. 1242-12, 1°)."),
-    ("repartition_horaire", "À temps partiel, le contrat dit la répartition des heures entre les jours de la semaine ou les semaines du mois (L. 3123-6) : par exemple, lundi, mardi et jeudi, de 9 h à 17 h."),
-    ("clauses_particulieres", "Les clauses propres à ce contrat : le paragraphe « Clauses particulières » du modèle les imprime ; vide : il se tait."),
-    ("modele_contrat", concat!("Le modèle que suit le contrat de cet engagement ; vide : le modèle par défaut de sa nature (", droit::page!(ModelesContrat), ").")),
-    ("engagement_licenciement", "La convocation à l'entretien préalable (L1232-2 ; L1332-2 pour une faute)."),
-    ("signature_convention", "La date de signature de la convention de rupture (L1237-13)."),
-    ("dernier_paye", "Le dernier jour payé au salaire habituel : la fin du contrat, sauf préavis non effectué."),
-    ("en_droit_a_la_retraite", "CGI, art. 80 duodecies, 6° : l'indemnité n'est imposable que si le salarié est en droit de bénéficier d'une pension de retraite d'un régime obligatoire."),
-    ("preavis_non_effectue", "L1234-5 : le préavis dont l'employeur dispense le salarié est payé en indemnité compensatrice."),
-    ("preavis_mois", "La durée du préavis, en mois ; vide : celle de la loi et de la convention."),
-    ("salaire_reconstitue", "L1226-16 : le salaire mensuel qu'il aurait reçu s'il avait continué à travailler à son poste, primes comprises. Vide, c'est le salaire du contrat : ajoutez-y ses primes."),
-    ("conge_parental_partiel", "Le premier jour du congé parental à temps partiel en cours au licenciement, pour un salarié engagé à temps plein : l'indemnité se calcule sur son salaire à temps complet (CJUE, 8 mai 2019, C-486/18)."),
-    ("precarite_due", "L1243-10 : deux cas ne se lisent pas dans le contrat, l'étudiant pendant ses vacances et le salarié qui refuse un CDI ; dire lequel."),
-    ("date_paiement", "Le jour du virement de ce contrat, s'il diffère de celui de la configuration."),
-    ("lieu", "Le lieu que le contrat imprime quand une ligne de paie n'en dit pas."),
-    ("jours", "Les jours travaillés que la DSN déclare : ceux que les jours cochés disent, pour un CDDU."),
-    ("quotite_reference", "La durée de référence de l'entreprise pour ce contrat (S21.G00.40.012)."),
-    ("indemnite_licenciement", "Le montant retenu, entre l'indemnité légale et la conventionnelle."),
-    ("faute_grave", "Une fin de période d'essai pour faute grave : pas d'indemnité du délai de prévenance (L1221-25)."),
-    ("bornes_au_mois", "Un contrat payé au mois n'a pas de jour coché : ses bornes se disent ici. La date de fin d'un CDD est celle qui déclenche le signalement de fin de contrat (nature 07) : son délai et sa date butoir se lisent sous « Fin de contrat »."),
-    ("bornes_au_calendrier", "Le contrat va du premier au dernier jour coché, planning compris, quand on a coché des jours dans les mois suivants depuis le calendrier d'une ligne. Ses cachets suivants se paient dans le mois suivant (le mois venu, le contrat y est repris, ses jours cochés) ; la DPAE et le contrat imprimé ne partent qu'avec ce mois-ci, le certificat Congés Spectacles à la fin du contrat."),
-    ("numero", "Le numéro sous lequel votre ancien logiciel a déjà déclaré ce contrat en DSN ; vide : le logiciel en donne un."),
-    ("debut_au_mois", "Sa date de début, celle du contrat signé."),
-    ("bornes_jouees", "Du premier au dernier jour joué."),
-    ("plusieurs_mois", "Les cachets des mois suivants se paieront dans le fichier de leur mois (« reprendre un contrat en cours » les retrouvera cochés) ; ce mois-ci partent le contrat et la DPAE pour le contrat entier."),
-    ("a_dire_avant_signaler", "À dire dans sa carte, sous « Contrat », avant de signaler :"),
-    ("jours_deja_indemnises", "Les jours d'arrêt déjà indemnisés dans les douze mois : ils réduisent la durée du maintien."),
-    ("indemnites_journalieres", "Le montant d'un jour, tel que l'écrit le relevé de la CPAM ou son bordereau de paiement : brut, avant CSG et CRDS, puis net. Le maintien de salaire s'en déduit."),
-    ("signalement_dsn", "Le logiciel écrit le fichier du signalement ; le dépôt, sur net-entreprises, est l'étape suivante. La DSN du mois le répétera : l'une ne remplace pas l'autre."),
-    ("deja_signale", "Un nouveau signalement ne remplace rien : pour corriger ce qui est parti, un annule-et-remplace vise l'identifiant rendu par le point de dépôt (sur le certificat de conformité)."),
-    ("signalement_fin", "Il va à France Travail, qui en tire l'attestation employeur : c'est elle qui ouvre les droits du salarié. La DSN du mois ne le remplace pas."),
-    ("identifiant_remplace", "JJMMAAAA suivi du rang de l'envoi, lu sur son certificat de conformité ; vide pour un signalement normal."),
-    ("reference_faite", "L'accusé de réception, le numéro du recommandé, s'il y en a un."),
-    ("hors_dsn", "Elle ne part pas avec la DSN."),
-    ("prolongation", "La nouvelle fin prescrite, celle de l'avis de prolongation."),
-    ("cloture", "Les saisies et les sorties de l'année ne se modifieront plus (rouvrir reste possible, depuis l'Historique). Tout ce qu'il faut garder (saisies, bulletins, contrats signés, DPAE, DSN, certificats, retours des organismes, journal des dépôts, fiches, export compta) est réuni dans l'archive de l'exercice."),
-    ("cloture_refus", "La clôture vient après la dernière DSN de l'année : elle est refusée si un mois avec des paies n'a pas de DSN acceptée au journal."),
-    ("cloture_forcer", "Si une DSN manque au journal (déposée ailleurs, par exemple), cochez « Clore malgré tout »."),
-    ("importes", "Engagements de l'ancien logiciel : rien ne se calcule ici."),
-    ("apercu_vide", "Ajouter un engagement, une ligne de paie et ses jours joués."),
-    ("apercu_vide_permanents", "Ajouter un engagement, une ligne de paie et ses jours joués, ou, pour un permanent, son salaire mensuel."),
-    ("net_attend", "Le net s'affiche dès que l'engagement est complet."),
-    ("qui_d_abord", "Choisir d'abord qui est payé."),
-    ("lieu_jours", "Le lieu et les jours se posent sur chaque ligne de paie."),
-    ("piece_absente", "N'est plus dans le dossier du mois."),
-    ("dpae_cochees", "Cochées d'avance : les embauches dont la DPAE peut partir (huit jours avant, au plus tôt), ou a été refusée. Une DPAE déjà passée ne se redéclare pas : l'Urssaf recevrait deux déclarations pour un seul contrat."),
-    ("dpae_heure", "Heure d'embauche déclarée : 08h00. Toutes les embauches cochées partent ensemble, dans un seul dépôt. D'abord le test, qui ne déclare rien ; puis, une fois le test revenu conforme, l'envoi réel."),
-    ("import_natures", "Un bulletin de paie ne dit pas si le contrat est un CDI ou un CDD ; la DSN déposée du même mois pourrait le dire. Sinon, dites-le pour chacun : la DSN et les documents de fin de contrat en dépendent."),
-    ("import_numero", "Le numéro du contrat : la rubrique S21.G00.40.009 de sa dernière DSN."),
-    ("import_quotite", "La durée du travail, en heures par mois : la rubrique S21.G00.40.013 de la DSN."),
-    ("import_ecarts", "Ce qui diffère entre la DSN et le bulletin d'un même mois."),
-    ("import_copies", "Les fichiers lus sont copiés dans l'historique de la compagnie ; gardez-les aussi dans le dossier d'import : une version suivante du logiciel pourra en lire davantage."),
-    ("import_rien", "Rien à reprendre : tout est déjà là."),
-    ("import_avant_clic", "Rien n'est écrit avant ce clic."),
-];
+/// L'AIDE DE CHAQUE CASE DE LA CARTE D'UN ENGAGEMENT (`aides` de la route `trousse-des-cartes`), qu'elle montre dans son
+/// « i » ; la page n'en ecrit aucune. Une aide est celle d'un champ de la carte, et de rien d'autre. Les articles cites
+/// sont ceux du code du travail, sauf mention.
+const AIDES: &[(engagement::saisie::Champ, &str)] = {
+    use engagement::saisie::Champ;
+    &[
+        (Champ::Metier, "Le métier de ce contrat ; une carte neuve prend celui du dernier contrat du salarié."),
+        (Champ::Niveau, "Le niveau de ce métier dans la grille de la convention : la DSN en déclare le cadre et le classement ; la prime d'ancienneté et le minimum de l'aide en dépendent."),
+        (Champ::AnneeDApprentissage, "L'année de sa formation au premier jour du contrat ; elle avance seule chaque année. Pour une licence professionnelle préparée en un an, la 2e (D. 6222-32)."),
+        (Champ::FinDApprentissage, "Pour un CDI qui commence par un apprentissage (L. 6222-7) : son dernier jour. Jusque-là il est payé en apprenti, ensuite comme tout CDI. Le contrat est le Cerfa FA13, à envoyer à votre Opco."),
+        (Champ::FinDeProfessionnalisation, "Pour un CDI qui commence par une professionnalisation (L. 6325-11) : son dernier jour. Le contrat est un Cerfa, à envoyer à votre Opco."),
+        (Champ::GratificationHoraire, "Obligatoire au-delà de deux mois de stage (L. 124-6 du code de l'éducation), et alors au moins 15 % du plafond horaire de la Sécurité sociale. Jusque-là elle ne cotise pas ; ce qui dépasse cotise."),
+        (Champ::HeuresDePresence, "Les heures où le stagiaire a été présent ce mois. Vide : ses jours travaillés, 7 heures par jour."),
+        (Champ::BacPro, "Son salaire minimum en dépend jusqu'à 26 ans (D. 6325-15) : 55 % du Smic avant 21 ans, 70 % ensuite ; 65 % et 80 % s'il a un bac pro, ou plus."),
+        (Champ::DiplomePrepare, "Le niveau du diplôme qu'il prépare : la DSN le déclare. Le contrat lui-même est le Cerfa FA13, à remplir et à envoyer à votre Opco."),
+        (Champ::PeriodeEssaiJours, "La durée de la période d'essai que le contrat prévoit ; vide : aucune."),
+        (Champ::PersonneRemplacee, "Le contrat d'un remplacement nomme la personne remplacée et sa qualification (L. 1242-12, 1°)."),
+        (Champ::RepartitionHoraire, "À temps partiel, le contrat dit la répartition des heures entre les jours de la semaine ou les semaines du mois (L. 3123-6) : par exemple, lundi, mardi et jeudi, de 9 h à 17 h."),
+        (Champ::ClausesParticulieres, "Les clauses propres à ce contrat : le paragraphe « Clauses particulières » du modèle les imprime ; vide : il se tait."),
+        (Champ::ModeleContrat, concat!("Le modèle que suit le contrat de cet engagement ; vide : le modèle par défaut de sa nature (", droit::page!(ModelesContrat), ").")),
+        (Champ::EngagementLicenciement, "La convocation à l'entretien préalable (L1232-2 ; L1332-2 pour une faute)."),
+        (Champ::SignatureConvention, "La date de signature de la convention de rupture (L1237-13)."),
+        (Champ::DernierJourPaye, "Le dernier jour payé au salaire habituel : la fin du contrat, sauf préavis non effectué."),
+        (Champ::EnDroitALaRetraite, "CGI, art. 80 duodecies, 6° : l'indemnité n'est imposable que si le salarié est en droit de bénéficier d'une pension de retraite d'un régime obligatoire."),
+        (Champ::PreavisNonEffectue, "L1234-5 : le préavis dont l'employeur dispense le salarié est payé en indemnité compensatrice."),
+        (Champ::PreavisMois, "La durée du préavis, en mois ; vide : celle de la loi et de la convention."),
+        (Champ::SalaireReconstitue, "L1226-16 : le salaire mensuel qu'il aurait reçu s'il avait continué à travailler à son poste, primes comprises. Vide, c'est le salaire du contrat : ajoutez-y ses primes."),
+        (Champ::CongeParentalPartiel, "Le premier jour du congé parental à temps partiel en cours au licenciement, pour un salarié engagé à temps plein : l'indemnité se calcule sur son salaire à temps complet (CJUE, 8 mai 2019, C-486/18)."),
+        (Champ::PrecariteDue, "L1243-10 : deux cas ne se lisent pas dans le contrat, l'étudiant pendant ses vacances et le salarié qui refuse un CDI ; dire lequel."),
+        (Champ::DatePaiement, "Le jour du virement de ce contrat, s'il diffère de celui de la configuration."),
+        (Champ::Lieu, "Le lieu que le contrat imprime quand une ligne de paie n'en dit pas."),
+        (Champ::Jours, "Les jours travaillés que la DSN déclare : ceux que les jours cochés disent, pour un CDDU."),
+        (Champ::QuotiteReference, "La durée de référence de l'entreprise pour ce contrat (S21.G00.40.012)."),
+        (Champ::IndemniteLicenciement, "Le montant retenu, entre l'indemnité légale et la conventionnelle."),
+        (Champ::FauteGrave, "Une fin de période d'essai pour faute grave : pas d'indemnité du délai de prévenance (L1221-25)."),
+        (Champ::Numero, "Le numéro sous lequel votre ancien logiciel a déjà déclaré ce contrat en DSN ; vide : le logiciel en donne un."),
+    ]
+};
+
+/// LES PHRASES QUE PLUSIEURS ROUTES RENDENT avec un geste ou un encart, chacune une fois ; celle que rien ne rend ne
+/// compile pas.
+pub(crate) mod phrases {
+    pub(crate) const PLUSIEURS_MOIS: &str = "Les cachets des mois suivants se paieront dans le fichier de leur mois (« reprendre un contrat en cours » les retrouvera cochés) ; ce mois-ci partent le contrat et la DPAE pour le contrat entier.";
+    pub(crate) const A_DIRE_AVANT_SIGNALER: &str = "À dire dans sa carte, sous « Contrat », avant de signaler :";
+    pub(crate) const JOURS_DEJA_INDEMNISES: &str = "Les jours d'arrêt déjà indemnisés dans les douze mois : ils réduisent la durée du maintien.";
+    pub(crate) const INDEMNITES_JOURNALIERES: &str = "Le montant d'un jour, tel que l'écrit le relevé de la CPAM ou son bordereau de paiement : brut, avant CSG et CRDS, puis net. Le maintien de salaire s'en déduit.";
+    pub(crate) const SIGNALEMENT_DSN: &str = "Le logiciel écrit le fichier du signalement ; le dépôt, sur net-entreprises, est l'étape suivante. La DSN du mois le répétera : l'une ne remplace pas l'autre.";
+    pub(crate) const DEJA_SIGNALE: &str = "Un nouveau signalement ne remplace rien : pour corriger ce qui est parti, un annule-et-remplace vise l'identifiant rendu par le point de dépôt (sur le certificat de conformité).";
+    pub(crate) const SIGNALEMENT_FIN: &str = "Il va à France Travail, qui en tire l'attestation employeur : c'est elle qui ouvre les droits du salarié. La DSN du mois ne le remplace pas.";
+    pub(crate) const HORS_DSN: &str = "Elle ne part pas avec la DSN.";
+    pub(crate) const PROLONGATION: &str = "La nouvelle fin prescrite, celle de l'avis de prolongation.";
+    pub(crate) const CLOTURE: &str = "Les saisies et les sorties de l'année ne se modifieront plus (rouvrir reste possible, depuis l'Historique). Tout ce qu'il faut garder (saisies, bulletins, contrats signés, DPAE, DSN, certificats, retours des organismes, journal des dépôts, fiches, export compta) est réuni dans l'archive de l'exercice.";
+    pub(crate) const CLOTURE_REFUS: &str = "La clôture vient après la dernière DSN de l'année : elle est refusée si un mois avec des paies n'a pas de DSN acceptée au journal.";
+    pub(crate) const CLOTURE_FORCER: &str = "Si une DSN manque au journal (déposée ailleurs, par exemple), cochez « Clore malgré tout ».";
+    pub(crate) const IMPORTES: &str = "Engagements de l'ancien logiciel : rien ne se calcule ici.";
+    pub(crate) const APERCU_VIDE: &str = "Ajouter un engagement, une ligne de paie et ses jours joués.";
+    pub(crate) const APERCU_VIDE_PERMANENTS: &str = "Ajouter un engagement, une ligne de paie et ses jours joués, ou, pour un permanent, son salaire mensuel.";
+    pub(crate) const PIECE_ABSENTE: &str = "N'est plus dans le dossier du mois.";
+    pub(crate) const DPAE_COCHEES: &str = "Cochées d'avance : les embauches dont la DPAE peut partir (huit jours avant, au plus tôt), ou a été refusée. Une DPAE déjà passée ne se redéclare pas : l'Urssaf recevrait deux déclarations pour un seul contrat.";
+    pub(crate) const DPAE_HEURE: &str = "Heure d'embauche déclarée : 08h00. Toutes les embauches cochées partent ensemble, dans un seul dépôt. D'abord le test, qui ne déclare rien ; puis, une fois le test revenu conforme, l'envoi réel.";
+    pub(crate) const IMPORT_NATURES: &str = "Un bulletin de paie ne dit pas si le contrat est un CDI ou un CDD ; la DSN déposée du même mois pourrait le dire. Sinon, dites-le pour chacun : la DSN et les documents de fin de contrat en dépendent.";
+    pub(crate) const IMPORT_NUMERO: &str = "Le numéro du contrat : la rubrique S21.G00.40.009 de sa dernière DSN.";
+    pub(crate) const IMPORT_QUOTITE: &str = "La durée du travail, en heures par mois : la rubrique S21.G00.40.013 de la DSN.";
+    pub(crate) const IMPORT_ECARTS: &str = "Ce qui diffère entre la DSN et le bulletin d'un même mois.";
+    pub(crate) const IMPORT_COPIES: &str = "Les fichiers lus sont copiés dans l'historique de la compagnie ; gardez-les aussi dans le dossier d'import : une version suivante du logiciel pourra en lire davantage.";
+    pub(crate) const IMPORT_RIEN: &str = "Rien à reprendre : tout est déjà là.";
+    pub(crate) const IMPORT_AVANT_CLIC: &str = "Rien n'est écrit avant ce clic.";
+}
 
 /// LES MOTS COMMUNS DE LA PAGE (ses boutons, ses tiroirs, ses boites : « Annuler », « Avancé », « Compris ») : la fenetre les
 /// pose dans chaque page avec sa cale (`moteur::interface`, `MOTS`), l'accueil compris, avant qu'aucune compagnie ne
@@ -1860,9 +1854,8 @@ struct NatureDeLaPage {
     motif_recours_exige: bool,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
     quotite_defaut: Option<socle::grandeurs::Heures>,
-    /// Le bouton qui propose la duree d'un temps plein. Si la fin se signale, et le choix vide des motifs de fin, c'est
+    /// Si la fin se signale, et le choix vide des motifs de fin, c'est
     /// le contrat qui le dit, pas sa nature (`mois::Rupture`).
-    temps_plein_dit: Option<String>,
     unite_quotite: natures::UniteDeQuotite,
 }
 
@@ -1895,7 +1888,6 @@ fn natures() -> R<Vec<NatureDeLaPage>> {
             choix,
             motif_recours_exige: n.motif_recours_exige(),
             quotite_defaut: n.quotite_reference_defaut(),
-            temps_plein_dit: n.quotite_reference_defaut().map(|h| format!("temps plein {} h", socle::texte::virgule(h))),
             unite_quotite: n.unite_quotite(),
         });
     }
@@ -1964,7 +1956,10 @@ pub(crate) struct CasesDesCartes {
     natures: Vec<NatureDeLaPage>,
     /// Les parties de chaque case faite de parties (`catalogue::Forme::Parties`), sous la cle de sa case.
     parties: BTreeMap<&'static str, Vec<crate::catalogue::PartieEcrite>>,
-    aides: Aides,
+    /// L'aide de chaque case qui en a une (`AIDES`), sous sa cle.
+    aides: BTreeMap<&'static str, &'static str>,
+    /// Ce que dit le calendrier d'une ligne d'un mois d'apres celui de la carte.
+    plusieurs_mois: &'static str,
 }
 
 impl CasesDesCartes {
@@ -1998,7 +1993,8 @@ impl CasesDesCartes {
             // LES NATURES DE CONTRAT : celles que la compagnie engage (une carte dit toujours la sienne).
             natures: natures()?,
             parties: parties_des_cases(),
-            aides: Aides(AIDES),
+            aides: AIDES.iter().map(|(c, a)| (c.nom(), *a)).collect(),
+            plusieurs_mois: phrases::PLUSIEURS_MOIS,
         })
     }
 }
@@ -2027,17 +2023,6 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
         commencer_par_l_import: import::guide::commencer_par_l_import(&ctx.lu)?,
     })
 }
-
-/// L'aide d'une case (`AIDES`), pour une route qui la rend avec un geste ; une cle absente est un defaut du logiciel.
-pub(crate) fn aide(cle: &str) -> R<&'static str> {
-    AIDES.iter().find(|(k, _)| *k == cle).map(|(_, a)| *a).ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("L'aide « {} » n'existe pas."), cle)))
-}
-
-/// Les aides des cases (`AIDES`), rendues comme un dictionnaire dans leur ordre.
-#[derive(Debug, Clone, Copy, serde::Serialize)]
-#[serde(transparent)]
-struct Aides(#[serde(serialize_with = "socle::ecriture::en_ordre")] &'static [(&'static str, &'static str)]);
-
 
 /// LA VERSION DU LOGICIEL (`maj-etat`) : l'installee, le depot d'ou l'on recoit, la version
 /// prete et ce qu'elle dit (`calcul`, `exigee`), la signature, la version d'avant, et la phrase.

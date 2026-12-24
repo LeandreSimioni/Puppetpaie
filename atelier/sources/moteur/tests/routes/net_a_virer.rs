@@ -78,12 +78,12 @@ fn un_argent_garde_ne_se_verse_pas_une_seconde_fois() {
     let jour = "2027-01-20";
     let virements = |mois: &str| reussi(&route(&c, "exporter-apercu", json!({"etat": "etat-des-virements", "periode": mois, "format": "csv"}), jour)).clone();
     let decembre = virements("2026-12").to_string();
-    assert!(decembre.contains("\"a_recuperer\":\""), "decembre ne dit pas la difference a recuperer : {}", decembre);
+    assert!(decembre.contains("À récupérer sur le salarié"), "decembre ne dit pas la difference a recuperer : {}", decembre);
 
     let r = crate::outils::modifier(&c, "2026-11", &carte, &json!({"lignes": au_taux(&taux)}), true, None, jour);
     assert_eq!(reussi(&r)["change"], json!(true), "{}", r);
     let janvier = virements("2027-01");
-    let vire: Montant = janvier["sections"].as_array().into_iter().flatten().flat_map(|s| s["lignes"].as_array().into_iter().flatten()).filter_map(|l| l["net_paye"].as_str()).map(grandeur::<Montant>).sum();
+    let vire: Montant = crate::outils::lignes_de_l_etat(&janvier).0.iter().filter_map(|l| l["Net à payer"].as_str()).map(grandeur::<Montant>).sum();
     assert_eq!(vire, Montant::ZERO, "janvier vire ce que FULLER a garde : {}", janvier);
     let dit = reussi(&route(&c, "historique-ecran", json!({"partie": "trop-percus"}), jour)).to_string();
     assert!(dit.contains("Trop-perçus : 0."), "FULLER devrait encore quelque chose : {}", dit);

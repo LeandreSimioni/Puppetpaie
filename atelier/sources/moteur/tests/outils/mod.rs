@@ -397,6 +397,39 @@ pub fn reussi(r: &Value) -> &Value {
     &r["resultat"]
 }
 
+/// LES LIGNES D'UN ETAT TEL QU'IL SE LIT (`exporter`, `exporter-apercu`) : chacune ses cellules sous le libelle de leur
+/// colonne, un nombre redevenu lisible (`en_nombre`), et celles qui la detaillent sous `detail` ; puis son total general. Un
+/// etat large se montre en plusieurs tableaux des memes rangees : ils se rejoignent.
+pub fn lignes_de_l_etat(resultat: &Value) -> (Vec<Value>, Value) {
+    let tableaux = resultat["tableaux"].as_array().unwrap_or_else(|| panic!("un etat a ses tableaux : {}", resultat));
+    let (mut lignes, mut total): (Vec<Value>, Value) = (Vec::new(), Value::Null);
+    for (i, premiere) in tableaux.iter().flat_map(|t| t["rangees"].as_array().unwrap()).take(tableaux[0]["rangees"].as_array().unwrap().len()).enumerate() {
+        let cellules: serde_json::Map<String, Value> = tableaux
+            .iter()
+            .flat_map(|t| t["colonnes"].as_array().unwrap().iter().zip(t["rangees"][i]["cellules"].as_array().unwrap()))
+            .map(|(c, v)| (c["libelle"].as_str().unwrap().to_string(), if c["a_droite"] == json!(true) { en_nombre(v) } else { v.clone() }))
+            .collect();
+        match premiere["sorte"].as_str().unwrap() {
+            "ligne" => lignes.push(Value::Object(cellules)),
+            "detail" => {
+                let sienne = lignes.last_mut().unwrap().as_object_mut().unwrap();
+                sienne.entry("detail").or_insert_with(|| json!([])).as_array_mut().unwrap().push(Value::Object(cellules));
+            }
+            "total_general" => total = Value::Object(cellules),
+            _ => {}
+        }
+    }
+    (lignes, total)
+}
+
+/// Un nombre que l'ecran ecrit (« 1 540,04 »), tel que `grandeur` le lit ; `null` pour une cellule que la source ne dit pas.
+fn en_nombre(v: &Value) -> Value {
+    match v.as_str() {
+        Some("—") | None => Value::Null,
+        Some(s) => json!(s.chars().filter(|c| !c.is_whitespace()).collect::<String>().replace(',', ".")),
+    }
+}
+
 /// Un refus : (classe, phrase).
 pub fn refus(r: &Value) -> (String, String) {
     assert_eq!(r["ok"], json!(false), "un refus etait attendu : {}", r);

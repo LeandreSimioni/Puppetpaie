@@ -92,7 +92,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Exporter un état (livre de paie, charges…) en tableau ou en fichier.",
         charge: &ChargeExporter::CHARGE,
         exemple: r#"{"etat":"livre-de-paie","periode":"2026-11","regroupement":"salarie","format":"csv"}"#,
-        rend: "l'état, et le fichier écrit (fichier_ecrit : celui du livre ou du tableau, et sa boîte : le télécharger, ou ouvrir son dossier ; pour l'état des virements, avec lui le fichier pour la banque, avec : le télécharger) ; l'écran de ce qu'il dit et de son tableau (la régularisation CASC-SVP : ses étapes, ses gestes, dont l'envoi, une date par année ; encarts : chaque paie restée hors du journal comptable, avec la case qui la règle, remplir), qui se pose sous les gestes de l'écran des états (apres : poser_dessous) ; les écritures comptables écrites retiennent le logiciel du comptable et l'analytique qu'elles disent (config/compta.json ; rien de dit : aucun logiciel), que l'écran des états propose ensuite",
+        rend: "le fichier écrit (fichier_ecrit : celui du livre ou du tableau, et sa boîte : le télécharger, ou ouvrir son dossier ; pour l'état des virements, avec lui le fichier pour la banque, avec : le télécharger) ; l'écran de ce qu'il dit et de son tableau (la régularisation CASC-SVP : ses étapes, ses gestes, dont l'envoi, une date par année ; encarts : chaque paie restée hors du journal comptable, avec la case qui la règle, remplir), qui se pose sous les gestes de l'écran des états (apres : poser_dessous) ; les écritures comptables écrites retiennent le logiciel du comptable et l'analytique qu'elles disent (config/compta.json ; rien de dit : aucun logiciel), que l'écran des états propose ensuite",
         refus: &[OPERATION, MANQUE],
         acte: Acte::Ecrit,
         phrase: 0,
@@ -104,7 +104,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer un état (livre de paie, charges…) en tableau, sans rien écrire.",
         charge: &ChargeExporter::CHARGE,
         exemple: r#"{"etat":"livre-de-paie","periode":"2026-11","regroupement":"salarie","format":"csv"}"#,
-        rend: "ce que rend exporter, sans fichier écrit : l'état, l'écran de ce qu'il dit et de son tableau, qui se pose sous les gestes de l'écran des états (apres : poser_dessous)",
+        rend: "ce que rend exporter, sans fichier écrit : l'écran de ce qu'il dit et de son tableau, qui se pose sous les gestes de l'écran des états (apres : poser_dessous)",
         refus: &[OPERATION, MANQUE],
         acte: Acte::Lit,
         phrase: 0,
@@ -948,15 +948,12 @@ fn refus_des_cases(manques: Vec<(&'static str, String)>) -> R<()> {
     Err(socle::echec::refus_avec(phrase, lieu).reclasser(Classe::SaisieIncomplete))
 }
 
-/// CE QUE REND `exporter` : sa phrase, l'etat tel que son module le rend (le livre de paie, un tableau, la
-/// regularisation CASC-SVP), et ce qui se pose sous les gestes de l'ecran des etats (`apres`) : ce que l'etat dit (ses
-/// avertissements, dans le rang de son titre, et nulle part ailleurs dans la reponse) et son tableau (pour la CASC-SVP,
-/// ses etapes et ce qui s'y fait).
+/// CE QUE REND `exporter` : sa phrase, et ce qui se pose sous les gestes de l'ecran des etats (`apres`) : ce que l'etat
+/// dit (ses avertissements, dans le rang de son titre) et son tableau (pour la CASC-SVP, ses etapes et ce qui s'y fait).
+/// L'etat ne s'y dit qu'une fois, tel qu'il se lit.
 #[derive(Serialize)]
 pub(crate) struct EtatExporte {
     phrase: Phrase,
-    #[serde(flatten)]
-    etat: EtatRendu,
     /// Le fichier ecrit du livre ou d'un tableau, tel que sa boite le propose (le telecharger, ou ouvrir son dossier) ;
     /// aucun en apercu, ni pour la CASC-SVP (ses fichiers sont plusieurs, et partent par ses etapes).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -964,15 +961,6 @@ pub(crate) struct EtatExporte {
     apres: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranDesEtats,
-}
-
-/// L'etat lui-meme, tel que la route le rend : la regularisation CASC-SVP, le livre de paie, ou un tableau.
-#[derive(Serialize)]
-#[serde(untagged)]
-enum EtatRendu {
-    Casc(crate::importation::casc::Regularisation),
-    Livre(documents::etats_paie::LivreDePaie),
-    Tableau(documents::tableaux_export::Tableau),
 }
 
 /// Ce que dit un etat qui porte des donnees personnelles.
@@ -1101,7 +1089,6 @@ pub(crate) fn renvoyer_les_papiers(ctx: &Contexte, papiers: &[crate::contrats::P
 /// Le verbe unique, `exporter <etat>` (`ecrire`) ou `exporter-apercu <etat>` (rien n'est ecrit) : l'etat demande, et ce
 /// qu'il montre, qui se pose sous les gestes de l'ecran des etats.
 fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> {
-    let nom = |f: &Option<std::path::PathBuf>| -> R<Option<String>> { f.as_deref().map(|p| NomDeFichier::du(p).map(String::from)).transpose() };
     // Le fichier ecrit du livre ou d'un tableau, tel que sa boite le propose : le telecharger, ou ouvrir son dossier.
     let propose = |f: &Option<std::path::PathBuf>, quoi: &str| -> R<Option<socle::ecran::FichierEcrit>> {
         f.as_deref().map(|p| socle::ecran::FichierEcrit::de(&ctx.racine, p, "Fichier écrit".to_string(), format!("{} : {}.", NomDeFichier::du(p)?, quoi))).transpose()
@@ -1114,15 +1101,14 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
     // Ce que l'etat dit et montre ; l'ecran des etats, ses cases et ses gestes, reste au-dessus.
     let mut ecran = EcranDesEtats::vide();
     let mut fichier_ecrit = None;
-    // (l'etat, son titre, les fichiers ecrits)
-    let (titre, ecrits, etat) = match exporte {
+    // (son titre, combien de fichiers ecrits)
+    let (titre, ecrits) = match exporte {
         Exporte::Casc(r) => {
-            let ecrits = r.fichiers.iter().map(|f| NomDeFichier::du(f).map(String::from)).collect::<R<Vec<_>>>()?;
             let (rangs, replis, detail) = ecran_de_la_casc(ctx, &r)?;
             ecran.rangs.extend(rangs);
             ecran.replis.extend(replis);
             ecran.tableaux.push(detail);
-            (r.periode.clone(), ecrits, EtatRendu::Casc(r))
+            (r.periode.clone(), r.fichiers.len())
         }
         Exporte::Livre(l) => {
             let bulletins = l.totaux.bulletins();
@@ -1143,7 +1129,7 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
             ecran.rangs.push(RangDeLEcran::dit(titre, dit));
             ecran.tableaux.push(ecran_du_livre(&l));
             fichier_ecrit = propose(&l.fichier, &l.periode)?.map(|f| f.sachant(l.avertissements.clone()));
-            (l.periode.clone(), nom(&l.fichier)?.into_iter().collect(), EtatRendu::Livre(l))
+            (l.periode.clone(), l.fichier.iter().count())
         }
         Exporte::Tableau(mut t) => {
             // Ce qu'une case regle (le compte a ajouter au plan comptable) se dit une fois, dans un encart qui y mene.
@@ -1175,22 +1161,21 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
             // Ce que l'etat dit de lui-meme (un IBAN qui manque, un fichier qui ne s'ecrit pas) se lit aussi dans la boite
             // du fichier : « Préparer les virements » ne montre qu'elle.
             .map(|f| f.sachant(t.avertissements.clone()));
-            let mut ecrits: Vec<String> = nom(&t.fichier)?.into_iter().collect();
-            ecrits.extend(nom(&t.fichier_pour_la_banque)?);
-            (t.titre.clone(), ecrits, EtatRendu::Tableau(t))
+            (t.titre.clone(), t.fichier.iter().chain(&t.fichier_pour_la_banque).count())
         }
     };
-    // Le nom de chaque fichier ecrit part dans la reponse (`fichier`, `fichiers`) : la phrase le dit en mots.
-    let phrase = match (ecrire, ecrits.len()) {
+    // Ou est chaque fichier ecrit se lit dans sa boite (`fichier_ecrit`), ou au rang de la CASC-SVP qui les ouvre.
+    let phrase = match (ecrire, ecrits) {
         (false, _) => socle::phrase!("{} : aperçu, rien n'est écrit.", titre),
         (true, 0) => socle::phrase!("{} : aucun fichier écrit.", titre),
         (true, 1) => socle::phrase!("{} : le fichier est écrit.", titre),
         (true, n) => socle::phrase!("{} : {} fichiers écrits.", titre, n),
     };
-    Ok(EtatExporte { phrase, etat, fichier_ecrit, apres: ApresLeGeste::PoserDessous, ecran })
+    Ok(EtatExporte { phrase, fichier_ecrit, apres: ApresLeGeste::PoserDessous, ecran })
 }
 
-/// Ce qu'un export rend, avant d'etre mis en JSON (le chemin ecrit en entier, chaque montant dans sa grandeur).
+/// Un export, tel que son module le rend (chaque montant dans sa grandeur) : la regularisation CASC-SVP, le livre de paie,
+/// ou un tableau.
 pub(crate) enum Exporte {
     Casc(crate::importation::casc::Regularisation),
     Livre(documents::etats_paie::LivreDePaie),

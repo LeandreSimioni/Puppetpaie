@@ -503,7 +503,7 @@ impl Groupe {
 }
 
 /// UNE ETAPE DU MOIS : sa cle, son nom, ses groupes, et si elle est la suivante (la premiere qui a quelque chose a faire
-/// de notre cote). Un mois importe dit sa phrase (`import::mois::etapes`) ; les documents nomment ce qui part.
+/// de notre cote). Un mois importe dit sa phrase (`import::mois::etapes`).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct Etape {
     pub(crate) cle: QuelleEtape,
@@ -511,14 +511,12 @@ pub(crate) struct Etape {
     pub(crate) groupes: Vec<Groupe>,
     #[serde(skip_serializing_if = "Option::is_none")]
     phrase: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    detail: Option<String>,
     suivante: bool,
 }
 
 impl Etape {
     fn de(cle: QuelleEtape, groupes: Vec<Groupe>) -> Etape {
-        Etape { cle, nom: cle.nom(), groupes, phrase: None, detail: None, suivante: false }
+        Etape { cle, nom: cle.nom(), groupes, phrase: None, suivante: false }
     }
 }
 
@@ -3558,10 +3556,6 @@ impl<'a> Moteur<'a> {
             };
             documents.push(g.sous(&noms));
         }
-        // CE QUI PART CE MOIS-CI, NOMME PAR LE MOTEUR : les pieces des paies du mois, dans l'ordre de l'envoi.
-        let noms_pieces = [("bulletin", "bulletin"), ("certificat_cs", "certificat Congés Spectacles"), ("aer", "AER")];
-        let presentes: Vec<&str> = noms_pieces.iter().filter(|(c, _)| paies.iter().any(|p| p.vue.pieces.contains(c))).map(|(_, n)| *n).collect();
-
         // UN MOIS SANS ENGAGEMENT n'a rien de fait : ce qui n'a rien a faire s'y dit « rien ce mois-ci », en gris. Ce que le
         // moteur demande quand meme (une DSN due sans salarie) garde son etat.
         let vide = points.is_empty();
@@ -3573,7 +3567,7 @@ impl<'a> Moteur<'a> {
             Etape::de(QuelleEtape::Dpae, rien(dpae)),
             Etape::de(QuelleEtape::Signature, rien(contrats)),
             Etape::de(QuelleEtape::Dsn, dsn),
-            Etape { detail: Some(presentes.join(", ")), ..Etape::de(QuelleEtape::Documents, rien(documents)) },
+            Etape::de(QuelleEtape::Documents, rien(documents)),
         ];
         let noms: Vec<String> = cols.iter().map(|c| c.nom.clone()).collect();
         let etapes = suivante(etapes);
@@ -4525,13 +4519,13 @@ impl LesDeuxEtats {
         let mut encarts = Vec::new();
         if !toutes_parties {
             let refus = self.refus_des_embauches.iter().map(|e| e.phrase.as_str());
-            encarts.push(information(refus.chain([crate::ouverture::aide("dpae_cochees")?]).collect::<Vec<_>>().join(" ")));
+            encarts.push(information(refus.chain([crate::ouverture::phrases::DPAE_COCHEES]).collect::<Vec<_>>().join(" ")));
         }
         // Les embauches cochees passent a l'apercu du depot, qui ecrit leur DPAE ; le test et le reel partent de sa boite,
         // au choix de la personne. Celles dont la DPAE est en cours d'envoi ne se cochent pas.
         let mut gestes = Vec::new();
         if choix.iter().any(|(_, c)| c.part.is_some()) {
-            encarts.push(information(crate::ouverture::aide("dpae_heure")?.to_string()));
+            encarts.push(information(crate::ouverture::phrases::DPAE_HEURE.to_string()));
             let cochees = PartDeLaDpae { engagements: choix.iter().filter(|(_, c)| c.cochee).filter_map(|(_, c)| c.part.clone()).collect() };
             let mut charge = Designation::du_mois(Quoi::Dpae, self.mois);
             charge.engagements = Some(cochees.engagements.clone());

@@ -533,12 +533,12 @@ pub(crate) fn geste_qui_fait(a: &ResumeDArret, o: &crate::obligations::Obligatio
     if nature == NatureSignalement::Reprise {
         ce_que_c_est.extend(a.dit.reprise_dit.clone());
     }
-    let phrases = vec![ce_que_c_est.join(", "), crate::ouverture::aide("signalement_dsn")?.to_string()];
+    let phrases = vec![ce_que_c_est.join(", "), crate::ouverture::phrases::SIGNALEMENT_DSN.to_string()];
     let charge = ChargeArretSignaler::de(a.salarie().clone(), a.dernier_jour_travaille(), nature);
     let geste = |cases| GesteDeRoute::avec_cases(Route::ArretSignaler, charge.into(), libelle, cases, ValeursDeLEcheance::default(), ChoixDeLEcheance::default()).disant(phrases);
     Ok(Some(match deja_signale.get(&nature) {
         // Deja parti : sa case « remplace » dit, dans son « i », ce qu'il remplacerait.
-        Some(deja) => geste(vec![cle!(ChargeArretSignaler, remplace)]).disant_de(cle!(ChargeArretSignaler, remplace), format!("{}. {}", deja, crate::ouverture::aide("deja_signale")?)),
+        Some(deja) => geste(vec![cle!(ChargeArretSignaler, remplace)]).disant_de(cle!(ChargeArretSignaler, remplace), format!("{}. {}", deja, crate::ouverture::phrases::DEJA_SIGNALE)),
         None => geste(Vec::new()),
     }))
 }
@@ -550,7 +550,7 @@ pub(crate) fn geste_du_signalement_de_fin(f: &FinLue) -> R<Option<GesteDEcheance
         return Ok(None);
     }
     let charge = ChargeFinContratSignaler::de(f.mois, f.salarie.clone());
-    let phrases = vec![format!("{} — {}", f.libelle_nature, f.contrat_dit), crate::ouverture::aide("signalement_fin")?.to_string()];
+    let phrases = vec![format!("{} — {}", f.libelle_nature, f.contrat_dit), crate::ouverture::phrases::SIGNALEMENT_FIN.to_string()];
     let cases = vec![cle!(ChargeFinContratSignaler, remplace)];
     Ok(Some(GesteDeRoute::avec_cases(Route::FinContratSignaler, charge.into(), SIGNALER_LA_FIN, cases, ValeursDeLEcheance::default(), ChoixDeLEcheance::default()).disant(phrases)))
 }
@@ -1970,11 +1970,11 @@ fn geste_des_indemnites(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &
         jours_deja_indemnises: a.jours_deja_indemnises,
         ..ValeursDeDepart::default()
     };
-    let mut phrases = vec![crate::ouverture::aide("indemnites_journalieres")?.to_string()];
+    let mut phrases = vec![crate::ouverture::phrases::INDEMNITES_JOURNALIERES.to_string()];
     if let Some(dit) = dit {
         phrases.push(dit);
     }
-    phrases.push(crate::ouverture::aide("jours_deja_indemnises")?.to_string());
+    phrases.push(crate::ouverture::phrases::JOURS_DEJA_INDEMNISES.to_string());
     Ok(GesteDeRoute { cases, valeurs, phrases, ..d.geste(Route::ArretIndemnites, libelle) })
 }
 
@@ -1989,7 +1989,7 @@ fn gestes_d_un_arret(n: &Bloc60, a: &ArretSaisi, base: &ArretResume, cours: bool
     if cours && matches!(base.ce_qui_en_est_parti, CeQuiEnEstParti::Lu { .. }) {
         g.push(GesteDeRoute {
             cases: vec![cle!(ChargeArretProlonger, fin)],
-            phrases: vec![crate::ouverture::aide("prolongation")?.to_string()],
+            phrases: vec![crate::ouverture::phrases::PROLONGATION.to_string()],
             ..d.geste(Route::ArretProlonger, PROLONGER)
         });
     }
@@ -3619,7 +3619,7 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
         let en_retard = obligation.etat == crate::obligations::EtatDObligation::EnRetard;
         let pastille = if incomplet && !en_retard { Pastille::de(socle::ecran::EtatDEcran::AFaire, "à compléter") } else { obligation.pastille.clone() };
         let contrat_dit = format!("contrat {}, fin le {}", numero_dit(e.numero.as_ref(), "", "", SANS_NUMERO), contrat.fin().jj_mm_aaaa());
-        let avant_signaler = if incomplet { Some(crate::ouverture::aide("a_dire_avant_signaler")?) } else { None };
+        let avant_signaler = if incomplet { Some(crate::ouverture::phrases::A_DIRE_AVANT_SIGNALER) } else { None };
         let mut fin = FinLue {
             carte: adresses[i].clone(),
             qui: ctx.nomme(&salarie),

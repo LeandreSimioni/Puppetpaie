@@ -156,7 +156,7 @@ function moisDOuverture(iso) {
 
 /** CE QUE LE CALENDRIER DES JOURS D'UNE CASE DIT DES MOIS AUTOUR DU SIEN (`data-mois`) : un mois d'avant se lit, avec
  *  les contrats que l'écran lit (`o.passes(mois, salarie)` : la réponse de sa route, ses `contrats`, `non_lus`,
- *  `rien_dit`), en jours grisés et une ligne chacun ; un mois d'après dit ce que cocher y fait (`aides.plusieurs_mois`).
+ *  `rien_dit`), en jours grisés et une ligne chacun ; un mois d'après dit ce que cocher y fait (`plusieurs_mois`).
  *  Sans mois, rien de tout cela. */
 function moisAutour(c, o) {
   const sien = c.dataset.mois;
@@ -180,7 +180,7 @@ function moisAutour(c, o) {
       return { classe: joues.length ? "joue" : plages.length ? "plage" : "", titre: dits.join(" / ") };
     },
     dessous: (m) => {
-      if (m > sien) return `<p class="discret">${echapper(TROUSSE.aides.plusieurs_mois)}</p>`;
+      if (m > sien) return `<p class="discret">${echapper(TROUSSE.plusieurs_mois)}</p>`;
       if (m === sien) return "";
       lire(m);
       const r = lus.get(m);

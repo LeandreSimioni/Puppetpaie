@@ -691,9 +691,9 @@ fn la_fictive_du_fil_de_fer_tient_son_annee_et_se_livre() {
     // LES MOIS IMPORTES SE LISENT (le bug du joueur L9 : le FCAP-SVP de 2025 refusait « aucune paie validée ») : la
     // tranche A de 2025 est celle des paies importees de septembre a decembre, et l'annee se dit partielle.
     let fcap = outils::reussi(&outils::route(&racine, "exporter", json!({"etat": "fcap-svp", "periode": "2025", "format": "csv"}), jour)).clone();
-    let ligne = &fcap["sections"][0]["lignes"][0];
-    assert_eq!(ligne["mois"], json!(4), "{}", fcap);
-    assert!(ligne["regle"].as_str().is_some_and(|r| r.contains("partielle")), "{}", fcap);
+    let ligne = &outils::lignes_de_l_etat(&fcap).0[0];
+    assert_eq!(ligne["Mois lus"], json!("4"), "{}", fcap);
+    assert!(ligne["Règle"].as_str().is_some_and(|r| r.contains("partielle")), "{}", fcap);
     // LA DSN D'UN MOIS IMPORTE NE SE FABRIQUE PAS ICI (le bug : septembre 2025, sans trace de sa DSN, s'ecrivait « 0
     // salarié ») : sa DSN importee (decembre) ou non (septembre), le refus dit quoi faire et n'ecrit rien.
     for (mois, dit) in [("2025-09", "« Importer »"), ("2025-12", "Elle ne se refait pas ici.")] {
@@ -1008,7 +1008,7 @@ fn un_mois_declare_se_montre_tel_qu_il_est_parti_et_sa_correction_dans_le_mois_q
     // Les lignes d'un etat de la periode `periode`, a plat, et celles d'un salarie.
     let lignes_de = |etat: &str, periode: &str, jour: &str| -> Vec<Value> {
         let r = outils::route(&racine, "exporter-apercu", json!({"etat": etat, "periode": periode, "format": "csv"}), jour);
-        outils::reussi(&r)["sections"].as_array().unwrap_or_else(|| panic!("{} {} : {}", etat, periode, r)).iter().flat_map(|s| s["lignes"].as_array().unwrap().clone()).collect()
+        outils::lignes_de_l_etat(outils::reussi(&r)).0
     };
     let de = |lignes: &[Value], cle: &str, qui: &str| -> Vec<Value> { lignes.iter().filter(|l| l[cle].as_str().is_some_and(|x| x.to_lowercase().contains(qui))).cloned().collect() };
     let montant = |v: &Value| -> socle::grandeurs::Montant { socle::grandeurs::lu::en_texte(v.as_str().unwrap_or_else(|| panic!("pas un montant : {}", v))).unwrap() };
@@ -1017,31 +1017,32 @@ fn un_mois_declare_se_montre_tel_qu_il_est_parti_et_sa_correction_dans_le_mois_q
     let verifier = |jour: &str| {
         // SEPTEMBRE, tel qu'il est parti.
         let virements = lignes_de("etat-des-virements", "2026-09", jour);
-        let siens = de(&virements, "salarie", "marchetot");
+        let siens = de(&virements, "Salarié", "marchetot");
         assert_eq!(siens.len(), 1, "{} : septembre, un virement a Solene Marchetot : {:?}", jour, siens);
-        assert_eq!((&siens[0]["net_paye"], &siens[0]["verse_le"]), (&json!("474.81"), &json!("30/09/2026")), "{} : {:?}", jour, siens);
+        assert_eq!((&siens[0]["Net à payer"], &siens[0]["Versé le"]), (&json!("474.81"), &json!("30/09/2026")), "{} : {:?}", jour, siens);
         let journal = lignes_de("ecritures-comptables", "2026-09", jour);
-        let net = de(&journal, "analytique", "marchetot").into_iter().filter(|l| l["compte"] == json!("421000")).collect::<Vec<_>>();
-        assert_eq!(somme(&net, "credit"), montant(&json!("474.81")), "{} : 421000 de septembre : {:?}", jour, net);
-        let pas = journal.iter().filter(|l| l["compte"] == json!("442100")).cloned().collect::<Vec<_>>();
-        assert_eq!(somme(&pas, "credit"), montant(&json!("83.62")), "{} : 442100 de septembre : {:?}", jour, pas);
+        let net = de(&journal, "Analytique", "marchetot").into_iter().filter(|l| l["N° compte"] == json!("421000")).collect::<Vec<_>>();
+        assert_eq!(somme(&net, "Crédit"), montant(&json!("474.81")), "{} : 421000 de septembre : {:?}", jour, net);
+        let pas = journal.iter().filter(|l| l["N° compte"] == json!("442100")).cloned().collect::<Vec<_>>();
+        assert_eq!(somme(&pas, "Crédit"), montant(&json!("83.62")), "{} : 442100 de septembre : {:?}", jour, pas);
 
         // NOVEMBRE porte l'ecart de Solene Marchetot et l'indu de Basile Ferrand.
         let virements = lignes_de("etat-des-virements", "2026-11", jour);
         // L'ecart se verse avec la paie de novembre du meme jour, s'il y en a une : il est alors une ligne de son detail.
-        let ecart = de(&virements, "salarie", "marchetot").into_iter().flat_map(|l| std::iter::once(l.clone()).chain(l["detail"].as_array().cloned().unwrap_or_default())).find(|l| l["spectacle"].as_str().is_some_and(|s| s.contains("septembre"))).unwrap_or_else(|| panic!("{} : l'ecart de septembre en novembre : {:?}", jour, virements));
-        assert_eq!(ecart["net_paye"], json!("20.66"), "{} : {}", jour, ecart);
-        let indu = de(&virements, "salarie", "ferrand").into_iter().find(|l| !l["a_recuperer"].is_null()).unwrap_or_else(|| panic!("{} : l'indu de Basile Ferrand : {:?}", jour, virements));
-        assert_eq!(indu["a_recuperer"], json!("450.69"), "{} : {}", jour, indu);
-        assert!(indu["net_paye"].is_null() && indu["verse_le"].is_null() && indu["motif"].is_null(), "{} : un indu n'est pas un virement : {}", jour, indu);
-        let total = outils::reussi(&outils::route(&racine, "exporter-apercu", json!({"etat": "etat-des-virements", "periode": "2026-11", "format": "csv"}), jour))["total"]["net_paye"].clone();
-        assert_eq!(montant(&total), somme(&virements, "net_paye"), "{} : le total des virements de novembre ne compte que les virements", jour);
+        let ecart = de(&virements, "Salarié", "marchetot").into_iter().flat_map(|l| std::iter::once(l.clone()).chain(l["detail"].as_array().cloned().unwrap_or_default())).find(|l| l["Spectacle"].as_str().is_some_and(|s| s.contains("septembre"))).unwrap_or_else(|| panic!("{} : l'ecart de septembre en novembre : {:?}", jour, virements));
+        assert_eq!(ecart["Net à payer"], json!("20.66"), "{} : {}", jour, ecart);
+        let indu = de(&virements, "Salarié", "ferrand").into_iter().find(|l| !l["À récupérer sur le salarié"].is_null()).unwrap_or_else(|| panic!("{} : l'indu de Basile Ferrand : {:?}", jour, virements));
+        assert_eq!(indu["À récupérer sur le salarié"], json!("450.69"), "{} : {}", jour, indu);
+        assert!(indu["Net à payer"].is_null() && indu["Versé le"].is_null() && indu["Motif du virement"].is_null(), "{} : un indu n'est pas un virement : {}", jour, indu);
+        let rendu = outils::route(&racine, "exporter-apercu", json!({"etat": "etat-des-virements", "periode": "2026-11", "format": "csv"}), jour);
+        let total = outils::lignes_de_l_etat(outils::reussi(&rendu)).1["Net à payer"].clone();
+        assert_eq!(montant(&total), somme(&virements, "Net à payer"), "{} : le total des virements de novembre ne compte que les virements", jour);
         let pas = lignes_de("prelevement-a-la-source", "2026-11", jour);
-        assert!(de(&pas, "salarie", "marchetot").iter().any(|l| l.as_object().unwrap().values().any(|v| v == &json!("2.58"))), "{} : le prelevement de l'ecart en novembre : {:?}", jour, pas);
+        assert!(de(&pas, "Salarié", "marchetot").iter().any(|l| l.as_object().unwrap().values().any(|v| v == &json!("2.58"))), "{} : le prelevement de l'ecart en novembre : {:?}", jour, pas);
         let journal = lignes_de("ecritures-comptables", "2026-11", jour);
-        assert_eq!(somme(&journal, "debit"), somme(&journal, "credit"), "{} : le journal de novembre s'equilibre : {:?}", jour, journal);
-        let recuperer = de(&journal, "analytique", "ferrand").into_iter().filter(|l| l["compte"] == json!("425000")).collect::<Vec<_>>();
-        assert_eq!(somme(&recuperer, "debit"), montant(&json!("450.69")), "{} : l'indu au debit du 425000 : {:?}", jour, recuperer);
+        assert_eq!(somme(&journal, "Débit"), somme(&journal, "Crédit"), "{} : le journal de novembre s'equilibre : {:?}", jour, journal);
+        let recuperer = de(&journal, "Analytique", "ferrand").into_iter().filter(|l| l["N° compte"] == json!("425000")).collect::<Vec<_>>();
+        assert_eq!(somme(&recuperer, "Débit"), montant(&json!("450.69")), "{} : l'indu au debit du 425000 : {:?}", jour, recuperer);
     };
     verifier(jour);
     // La DSN de novembre partie (deposee comme le scenario de la fictive la depose, le 1er decembre), rien ne change.

@@ -1053,7 +1053,7 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
         encarts.push(crate::Encart::de(EtatDEcran::AFaire, "", p.to_string()));
     }
     if !a_dire.is_empty() {
-        encarts.push(crate::Encart::de(EtatDEcran::AFaire, NATURES, crate::ouverture::aide("import_natures")?));
+        encarts.push(crate::Encart::de(EtatDEcran::AFaire, NATURES, crate::ouverture::phrases::IMPORT_NATURES));
     }
     // LE DOSSIER D'IMPORT : tant que rien n'est repris, l'essentiel de ce qu'on y met ; ensuite, ce qu'on fait d'un
     // document oublie. Les fichiers s'y mettent en les glissant sur l'ecran, ou par « Parcourir » ; le dossier s'ouvre.
@@ -1538,10 +1538,10 @@ impl CompteRenduDeLImport {
             (true, false) => {
                 let n = std::mem::take(&mut lu.fichiers).len();
                 clot("Repris", format!("{} écrit{} dans la compagnie.", socle::ecran::compte(n, "fichier", "fichiers"), if n > 1 { "s" } else { "" }));
-                vec![crate::ouverture::aide("import_copies")?.to_string()]
+                vec![crate::ouverture::phrases::IMPORT_COPIES.to_string()]
             }
-            (_, true) => vec![crate::ouverture::aide("import_rien")?.to_string()],
-            (false, false) => vec![lu.reprendre.clone(), crate::ouverture::aide("import_avant_clic")?.to_string()],
+            (_, true) => vec![crate::ouverture::phrases::IMPORT_RIEN.to_string()],
+            (false, false) => vec![lu.reprendre.clone(), crate::ouverture::phrases::IMPORT_AVANT_CLIC.to_string()],
         };
         if !lu.parametrage.is_empty() {
             clot(mots.pose, lu.parametrage.join(" "));
@@ -1697,7 +1697,7 @@ fn tableaux_du_tri(tri: &import::reponse::TriVu, mots: &MotsDuCompteRenduDeLImpo
         replie: Some(mots.fichier_par_fichier.to_string()),
     }];
     if !ecarts.is_empty() {
-        encarts.push(crate::Encart::de(EtatDEcran::Information, mots.ecarts, crate::ouverture::aide("import_ecarts")?.to_string()));
+        encarts.push(crate::Encart::de(EtatDEcran::Information, mots.ecarts, crate::ouverture::phrases::IMPORT_ECARTS.to_string()));
         out.push(TableauRendu {
             titre: Some(mots.ecarts),
             colonnes: vec![
