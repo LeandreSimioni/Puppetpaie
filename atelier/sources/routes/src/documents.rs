@@ -107,7 +107,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer les documents du mois de chaque salarié, et à qui ils partiraient.",
         charge: &ChargeEnvoiApercu::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "un écran qui s'ouvre en boîte, du mois, ou d'un salarié depuis sa carte (salarie : ses seules paies, ce qui empêche les autres ne l'empêche pas) : titre (le mois, et le nom du salarié d'une carte), fermer ; encarts (d'où partent les courriels ; ce qui empêche les documents de partir ; ce qui est mis de côté, l'adresse qui part, qui n'a pas de courriel ; une compagnie fictive ; comment la liste se lit) ; rangs, un par salarié du mois (titre : son nom ; dit : pour des documents corrigés, ce qui a changé ; ou pourquoi rien ne part encore ; papiers : un par papier, dit : son nom, ouvre : ce qui le montre, etat : envoyé le, ou pas encore arrivée, coche : sa case, cochee d'avance quand lui seul reste, part : papiers ; pastille : corrigés à renvoyer, dès le dernier jour de son travail du mois, ou en attente ; coche : la case de tous ses papiers, cle, cochee d'avance quand rien n'est parti ou que tout est corrigé, part : papiers ; aucune avant le dernier jour de son travail du mois, que dit son rang) ; gestes (les boutons du bas, sur les papiers cochés, leur case papiers remplie de leur part : imprimer, et envoyer par courriel quand la boîte est posée, principal, demande du mot de passe ; aucun tant que rien n'est prêt)",
+        rend: "un écran qui s'ouvre en boîte, du mois, ou d'un salarié depuis sa carte (salarie : ses seules paies, ce qui empêche les autres ne l'empêche pas) : titre (le mois, et le nom du salarié d'une carte), fermer ; encarts (d'où partent les courriels ; ce qui empêche les documents de partir ; ce qui est mis de côté, l'adresse qui part, qui n'a pas de courriel ; une compagnie fictive ; comment la liste se lit) ; rangs, un par salarié du mois (titre : son nom ; dit : pour des documents corrigés, ce qui a changé ; ou pourquoi rien ne part encore ; papiers : un par papier, dit : son nom, ouvre : ce qui le montre, etat : envoyé le, ou, pour une AER pas encore revenue, que la DSN est à envoyer d'abord ou qu'elle est partie, coche : sa case, cochee d'avance quand lui seul reste, part : papiers ; pastille : corrigés à renvoyer, dès le dernier jour de son travail du mois, ou en attente ; coche : la case de tous ses papiers, cle, cochee d'avance quand rien n'est parti ou que tout est corrigé, part : papiers ; aucune avant le dernier jour de son travail du mois, que dit son rang) ; gestes (les boutons du bas, sur les papiers cochés, leur case papiers remplie de leur part : imprimer, et envoyer par courriel quand la boîte est posée, principal, demande du mot de passe ; aucun tant que rien n'est prêt)",
         refus: &[MANQUE, ILLISIBLE, CASE_EXIGEE],
         acte: Acte::Lit,
         phrase: 0,
@@ -167,6 +167,18 @@ pub const ROUTES: &[Fiche] = &[
         // La carte d'un engagement valide la rend sur son carre Documents (`etapes::carres`).
         ecran: Ecran::Boite(Place::Paie),
     },
+    Fiche {
+        route: Route::ApercuDuCertificat,
+        geste: "Montrer le certificat Congés Spectacles d'un salarié pour un mois, sans rien envoyer.",
+        charge: &crate::etapes::ChargeDuSalarieDuMois::CHARGE,
+        exemple: r#"{"mois":"2026-11","salarie":"SVOBODA"}"#,
+        rend: "phrase ; la boîte : titre (le certificat, son mois et son salarié), fermer, rangs (le PDF, marqué aperçu à la place du numéro, dans le dossier des aperçus, qui s'ouvre ou se télécharge ; aucun numéro pris, rien au journal, rien ne part)",
+        refus: &[Refus { classe: Classe::AucunDocument, corriger: "valider un engagement de ce salarié qui finit ce mois-ci" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
+        acte: Acte::Lit,
+        phrase: 0,
+        // Le clic sur le nom du certificat, dans la boite des documents.
+        ecran: Ecran::Boite(Place::Paie),
+    },
 ];
 
 /// Une route de ce module, branchee sur l'enveloppe.
@@ -179,6 +191,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::DocumentsImprimer => en_json(documents_imprimer(ctx, &compagnie(), charge.lire()?, INTERFACE)?),
         Route::PiecePartie => en_json(piece_partie(ctx, &compagnie(), charge.lire()?)?),
         Route::ApercuDuBulletin => en_json(apercu_du_bulletin(ctx, &compagnie(), charge.lire()?)?),
+        Route::ApercuDuCertificat => en_json(apercu_du_certificat(ctx, &compagnie(), charge.lire()?)?),
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
 }
@@ -207,7 +220,7 @@ impl Dite for PiecePartie {
     }
 }
 
-impl Dite for BulletinVu {
+impl Dite for ApercuDUnPapier {
     fn phrase(&self) -> &Phrase {
         &self.phrase
     }
@@ -283,7 +296,7 @@ struct PiecePartie {
 /// sa boîte, le PDF écrit, sans numéro (« aperçu »), dans le dossier des aperçus, puis le bulletin en clair de chaque
 /// paie.
 #[derive(Debug, Serialize)]
-struct BulletinVu {
+struct ApercuDUnPapier {
     phrase: Phrase,
     #[serde(flatten)]
     boite: crate::ecran::EcranEnBoite<crate::ecran::EcranRendu<crate::SansCharge>>,
@@ -436,22 +449,33 @@ fn piece_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargePie
 /// `apercu-du-bulletin` : le bulletin du salarie pour le mois, fait depuis sa paie validee (`depart::bulletin_a_part`) ;
 /// rien n'est numerote, note ni envoye. La boite le montre comme celle d'une declaration (`depots::fichier_de_la_declaration`) :
 /// le fichier, puis ce qu'il dit en clair.
-fn apercu_du_bulletin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: crate::etapes::ChargeDuSalarieDuMois) -> R<BulletinVu> {
+fn apercu_du_bulletin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: crate::etapes::ChargeDuSalarieDuMois) -> R<ApercuDUnPapier> {
     let (pdf, tableaux) = crate::gestes::depart::bulletin_a_part(ctx, compagnie, c.mois, &c.salarie)?;
+    apercu(ctx, &c, &pdf, "Bulletin", "Ouvrir le bulletin", tableaux)
+}
+
+/// `apercu-du-certificat` : le certificat Conges Spectacles du salarie pour le mois (`depart::certificat_a_part`).
+fn apercu_du_certificat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: crate::etapes::ChargeDuSalarieDuMois) -> R<ApercuDUnPapier> {
+    let pdf = crate::gestes::depart::certificat_a_part(ctx, compagnie, c.mois, &c.salarie)?;
+    apercu(ctx, &c, &pdf, "Certificat Congés Spectacles", "Ouvrir le certificat", Vec::new())
+}
+
+/// La boite d'un apercu : son fichier, puis ce qu'il dit en clair (`tableaux`).
+fn apercu(ctx: &Contexte, c: &crate::etapes::ChargeDuSalarieDuMois, pdf: &Path, papier: &str, ouvrir: &'static str, tableaux: Vec<socle::ecran::TableauRendu>) -> R<ApercuDUnPapier> {
     let fichier = crate::ecran::DossierDuRang {
         dit: String::new(),
-        ou: crate::ecran::OuEstLeDossier::document_du_mois(CheminRelatif::sous(&ctx.racine, &pdf)?),
-        ouvrir: "Ouvrir le bulletin",
+        ou: crate::ecran::OuEstLeDossier::document_du_mois(CheminRelatif::sous(&ctx.racine, pdf)?),
+        ouvrir,
     };
     let ecran = crate::ecran::EcranRendu {
         rangs: vec![crate::ecran::RangDeLEcran { dossiers: vec![fichier], ..crate::ecran::RangDeLEcran::dit(String::new(), Vec::new()) }],
         tableaux,
         ..crate::ecran::EcranRendu::vide()
     };
-    Ok(BulletinVu {
-        phrase: socle::phrase!("Bulletin {} de {}, en aperçu : rien ne part.", socle::texte::de(&c.mois.libelle(Graphie::Accentuee)), ctx.nomme(&c.salarie)),
+    Ok(ApercuDUnPapier {
+        phrase: socle::phrase!("{} {} de {}, en aperçu : rien ne part.", papier, socle::texte::de(&c.mois.libelle(Graphie::Accentuee)), ctx.nomme(&c.salarie)),
         boite: crate::ecran::EcranEnBoite {
-            titre: format!("Bulletin {} de {}", socle::texte::de(&c.mois.libelle(Graphie::Accentuee)), ctx.nomme(&c.salarie)),
+            titre: format!("{} {} de {}", papier, socle::texte::de(&c.mois.libelle(Graphie::Accentuee)), ctx.nomme(&c.salarie)),
             fermer: crate::FERMER,
             se_ferme_apres_un_geste: false,
             ecran,
@@ -861,14 +885,19 @@ fn dues_a_part(paies: &[engagement::calcul::Paie]) -> R<HashMap<IdSalarie, Vec<&
     Ok(out)
 }
 
-/// Ce que l'ecran dit d'une AER qui n'est pas revenue, avant l'envoi des documents et apres (Leandre, 24/12/2026 : « les
-/// AER sont pas encore là », « l'on peut envoyer les documents », « les AER arrive généralement quelques jours après la
-/// dsn » ; la fiche 1903 de net-entreprises, déposée, dit « sous 48h »).
-pub(crate) const AER_A_VENIR: &str = "L'attestation employeur (AER) n'est pas encore là : France Travail l'envoie en général quelques jours après la DSN. À son arrivée, le mois dira qu'elle reste à envoyer.";
-
-/// Une AER est due sur ces paies de `mois`, et France Travail n'a pas encore renvoye celles du mois.
-pub(crate) fn aer_a_venir(ctx: &Contexte, mois: Mois, paies: &[engagement::calcul::Paie]) -> R<bool> {
-    Ok(compagnie::etat_dsn::du_mois(ctx, mois, None)?.aer_attendue() && dues_a_part(paies)?.values().any(|v| v.contains(&"aer")))
+/// CE QUE L'ECRAN DIT D'UNE AER DUE SUR CES PAIES DE `mois` ET PAS ENCORE REVENUE ; aucun : aucune n'est attendue. France
+/// Travail la renvoie apres la DSN (Leandre, 24/12/2026 : « il faut d'abord envoyer la DSN pour que l'AER revienne », ou « la
+/// DSN est partie, mais […] l'AER vient dans les quelques jours qui suivent » ; la fiche 1903 de net-entreprises, déposée, dit
+/// « sous 48h »).
+pub(crate) fn aer_a_venir(ctx: &Contexte, mois: Mois, paies: &[engagement::calcul::Paie]) -> R<Option<&'static str>> {
+    let dsn = compagnie::etat_dsn::du_mois(ctx, mois, None)?;
+    if !dsn.aer_attendue() || !dues_a_part(paies)?.values().any(|v| v.contains(&"aer")) {
+        return Ok(None);
+    }
+    Ok(Some(match dsn.a_faire() {
+        true => "envoyez d'abord la DSN",
+        false => "DSN partie : elle arrive sous quelques jours",
+    }))
 }
 
 /// CE QUI RESTE A ENVOYER AUX SALARIES DONT LES DOCUMENTS DE `mois` SONT PARTIS, dans l'ordre des papiers : ce que leur
@@ -1195,9 +1224,10 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
     let partis = crate::etapes::documents_partis(ctx, mois, &m.etats_du_mois(le_mois)?)?;
     let du_mois = envois::journal::lire(&ctx.racine, Some(documents::Acte::Documents), Some(mois), None)?;
     // L'AER NE SE FABRIQUE PAS : France Travail la renvoie apres la DSN ; due et pas encore la, sa ligne le dit.
-    let attendues = match aer_a_venir(ctx, mois, &paies)? {
-        true => dues_a_part(&paies)?,
-        false => HashMap::new(),
+    let a_venir = aer_a_venir(ctx, mois, &paies)?;
+    let attendues = match a_venir {
+        Some(_) => dues_a_part(&paies)?,
+        None => HashMap::new(),
     };
     let messages: Vec<MessageVu> = messages
         .into_iter()
@@ -1232,14 +1262,14 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
                 let ouvre = match (envoye, papier) {
                     (Some(_), _) => Some(crate::etapes::action(Route::PiecePartie, ChargePiecePartie { mois, fichier }, None, "Ouvrir".into())),
                     (None, PapierDuMois::Aer) if la => Some(crate::etapes::action(Route::PiecePartie, ChargePiecePartie { mois, fichier }, None, "Ouvrir".into())),
-                    // Un bulletin a fabriquer qui attend une case ne se montre pas encore.
+                    // Un papier a fabriquer qui attend une case ne se montre pas encore ; l'AER pas encore la non plus.
                     (None, PapierDuMois::Bulletin) if !matches!(attente, Some(AttenteDesDocuments::Retenus(_))) => Some(crate::etapes::action(Route::ApercuDuBulletin, charge(), None, "Ouvrir".into())),
-                    // Le certificat s'ecrit, numerote, a l'envoi.
+                    (None, PapierDuMois::Certificat) if !matches!(attente, Some(AttenteDesDocuments::Retenus(_))) => Some(crate::etapes::action(Route::ApercuDuCertificat, charge(), None, "Ouvrir".into())),
                     (None, _) => None,
                 };
                 let etat = match (envoye, attendue) {
                     (Some(quand), _) => Some(format!("envoyé{} le {}", if papier == PapierDuMois::Aer { "e" } else { "" }, quand.jour().jj_mm())),
-                    (None, true) => Some("pas encore arrivée".to_string()),
+                    (None, true) => a_venir.map(str::to_string),
                     (None, false) => None,
                 };
                 papiers.push(PapierDuSalarie { papier, ouvre, etat });

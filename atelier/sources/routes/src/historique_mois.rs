@@ -1822,7 +1822,7 @@ impl Dite for FriseDesDocuments {
 }
 
 /// Ce qui reste a envoyer a un salarie dont les documents du mois sont partis (`documents::papiers_restants`) ; sinon, l'AER
-/// pas encore la suit la DSN (`documents::AER_A_VENIR`). Une paie qui ne se lit pas ne ferme pas ce qui est parti : elle ne dit rien ici.
+/// pas encore la suit la DSN (`documents::aer_a_venir`). Une paie qui ne se lit pas ne ferme pas ce qui est parti : elle ne dit rien ici.
 fn ce_que_devient_l_aer(ctx: &Contexte, c: &crate::etapes::ChargeDuSalarieDuMois) -> R<Option<crate::Encart>> {
     if let Some(restent) = crate::documents::papiers_restants(ctx, c.mois)?.get(&c.salarie) {
         return Ok(Some(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", crate::documents::reste_a_envoyer(restent))));
@@ -1830,7 +1830,7 @@ fn ce_que_devient_l_aer(ctx: &Contexte, c: &crate::etapes::ChargeDuSalarieDuMois
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let departs = envois::journal::lu(&ctx.racine)?.departs;
     let (paies, _) = crate::documents::charger_le_mois(ctx, compagnie, c.mois, &departs, Some(std::slice::from_ref(&c.salarie)))?;
-    Ok(crate::documents::aer_a_venir(ctx, c.mois, &paies)?.then(|| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", crate::documents::AER_A_VENIR)))
+    Ok(crate::documents::aer_a_venir(ctx, c.mois, &paies)?.map(|dit| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", format!("Attestation employeur (AER) : {}.", dit))))
 }
 
 /// `documents-partis {mois, salarie}` : lu au journal ; rien ne part.

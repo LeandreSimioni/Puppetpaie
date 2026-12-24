@@ -130,6 +130,7 @@ routes! {
         DocumentsImprimer = "documents-imprimer",
         PiecePartie = "piece-partie",
         ApercuDuBulletin = "apercu-du-bulletin",
+        ApercuDuCertificat = "apercu-du-certificat",
         CoffreEtat = "coffre-etat",
         GoogleEtat = "google-etat",
         CoffrePoser = "coffre-poser",

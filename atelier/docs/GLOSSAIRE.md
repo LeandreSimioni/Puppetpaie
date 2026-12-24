@@ -428,7 +428,7 @@ lisent au-dessus du type, dans le code.
 | les documents d'un salarié partis pour un mois | `routes::historique_mois::FriseDesDocuments` | `routes/src/historique_mois.rs` |
 | le journal des gestes de la compagnie | `routes::journal_des_gestes::GesteNote` | `routes/src/journal_des_gestes.rs` |
 | boîte des documents à envoyer | `routes::documents::ChargeEnvoiApercu` | `routes/src/documents.rs` |
-| bulletin d'une paie validée, regardé sans rien envoyer | `routes::documents::BulletinVu` | `routes/src/documents.rs` |
+| bulletin ou certificat d'une paie validée, regardé sans rien envoyer | `routes::documents::ApercuDUnPapier` | `routes/src/documents.rs` |
 | bulletin en clair d'une paie | `documents::bulletin::RangeeDuBulletin` | `documents/src/bulletin.rs` |
 | détail des cotisations d'une paie, celui de l'annexe du modèle complet et du bulletin en clair | `documents::bulletin::RangeeDuDetail` | `documents/src/bulletin.rs` |
 | papier qui partirait, regardé avant l'envoi | `routes::contrats::ChargePapier` | `routes/src/contrats.rs` |
