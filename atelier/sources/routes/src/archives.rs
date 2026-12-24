@@ -635,8 +635,13 @@ fn ecran_des_etats(ctx: &Contexte, c: &ChargeDesEtats) -> R<EcranDesEtats> {
     let mut ecran = EcranRendu::vide();
     questions_d_un_etat(ctx, etat, c, &mut ecran)?;
     if c.etat.is_none() {
-        // L'etat ouvert dit ce qu'il porte, sur son rang, comme les autres sous lui.
-        ecran.rangs.push(RangDeLEcran::dit(etat.livre.etat.libelle()?.to_string(), vec![ce_qu_il_porte(etat.livre)]));
+        // L'etat ouvert dit ce qu'il porte, sur son rang, comme les autres sous lui ; celui qui ne demande aucune case y
+        // porte ses gestes, au bout de ce qu'ils font.
+        let mut rang = RangDeLEcran::dit(etat.livre.etat.libelle()?.to_string(), vec![ce_qu_il_porte(etat.livre)]);
+        if ecran.cases.is_empty() {
+            rang.gestes.append(&mut ecran.gestes);
+        }
+        ecran.rangs.push(rang);
         for autre in etats.iter().skip(1) {
             let charge = GesteDesEtats::Etats(ChargeDesEtats::choisissant(c.besoin, autre.livre.etat));
             ecran.suite.push(RangDeLEcran::qui_deplie(autre.livre.etat.libelle()?.to_string(), vec![ce_qu_il_porte(autre.livre)], Route::ExportsPeriodes, charge));
