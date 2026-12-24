@@ -891,12 +891,12 @@ fn lire(ctx: &Contexte, c: ChargeLire) -> R<FicheDuModele> {
     if !neuf {
         let choix = engagements_de(ctx, nat.cle)?.into_iter().map(|(e, nom)| Choix::de(e.code(), nom)).collect();
         let modele = SurLeModele::Modele { nature: nat.cle, id: c.id.clone(), neuf: false };
-        gestes.push(GesteDeRoute::de(Route::ApercuModeleContrat, modele, APERCU).saisissant(vec![case!(ChargeApercu, partie).valant(&Partie::Contrat), case!(ChargeApercu, engagement).offrant(choix)]));
+        gestes.push(GesteDeRoute::de(Route::ApercuModeleContrat, modele, APERCU).saisissant(vec![case!(ChargeApercu, partie).valant(&Partie::Contrat), case!(ChargeApercu, engagement).offrant(choix)]).secondaire());
     }
     let est_defaut = s.is_some_and(|s| m.defauts.get(&nat.cle) == Some(&s.id));
     if let Some(s) = s {
         let disparait = ce_que_supprimer_dit(ctx, &s.nom, &s.id, est_defaut)?;
-        gestes.push(GesteDeRoute::de(Route::SupprimerModeleContrat, SurLeModele::Id { id: s.id.clone() }, SUPPRIMER).disant(disparait));
+        gestes.push(GesteDeRoute::de(Route::SupprimerModeleContrat, SurLeModele::Id { id: s.id.clone() }, SUPPRIMER).disant(disparait).secondaire());
     }
     let titre = match s {
         Some(s) => s.nom.clone(),

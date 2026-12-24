@@ -122,7 +122,7 @@ pub(crate) enum ChargeDeLEntete {
 
 /// Ce que la demande de fiche dit d'elle, en tete de l'en-tete d'un salarie neuf.
 const A_FAIRE_REMPLIR: &str = "À faire remplir";
-const A_FAIRE_REMPLIR_DIT: &str = "La personne répond par courriel, et sa fiche se crée à sa réponse.";
+const A_FAIRE_REMPLIR_DIT: &str = "La personne répond par courriel, et sa fiche se crée à sa réponse. Ou remplissez-la vous-même ci-dessous : le matricule se donne à l'enregistrement.";
 /// Ce que la boite de la demande en dit de plus.
 const CE_QU_ELLE_RECOIT: &str = "Elle reçoit un courriel avec un bouton : une réponse s'ouvre avec les questions (identité, naissance, numéro de sécurité sociale, adresse, compte bancaire), elle y répond et l'envoie. Sa fiche se crée seule à l'arrivée de la réponse ; le métier se choisit ensuite à chaque engagement.";
 
@@ -234,7 +234,6 @@ pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &dro
         } else {
             e.ecran.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", concat!("Il faut d'abord lier la boîte courriel de la compagnie (", droit::page!(MotsDePasse), ").")));
         }
-        e.ecran.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Ou remplissez la fiche vous-même ci-dessous. Le matricule se donne à l'enregistrement."));
         return Ok(e);
     };
     let lu = |a: Option<&str>, b: Option<&str>| [a, b].into_iter().flatten().map(str::trim).find(|t| !t.is_empty()).map(str::to_string);
@@ -254,7 +253,7 @@ pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &dro
     let offerte = ctx.fiche_de(cle).and_then(|f| super::suppression_offerte(ctx, cle, &titre, &f.champs));
     if let Ok(Some(disparait)) = offerte {
         let charge = ChargeDeLEntete::Supprimer(super::ChargeSupprimerSalarie { cle: cle.clone() });
-        e.ecran.gestes.push(GesteDeRoute::de(crate::catalogue::Route::SupprimerSalarie, charge, SUPPRIMER_LE_SALARIE).disant(disparait));
+        e.ecran.gestes.push(GesteDeRoute::de(crate::catalogue::Route::SupprimerSalarie, charge, SUPPRIMER_LE_SALARIE).disant(disparait).secondaire());
     }
     // De meme, une demande du mot de passe qui ne se lit pas ne ferme pas la fiche : le geste n'est pas offert.
     if let Ok(demande) = crate::coffre::demande_d_un_acte(&ctx.racine, super::GESTE_DEMANDER_TAUX) {

@@ -59,6 +59,7 @@ async function ouvrirLaFicheRendue(fiche) {
     dessinerConfig();
   };
   poserLEcranRendu(form.querySelector("[data-fiche-entete]"), { gestes: r.gestes, dessous: r.dessous }, apresUnGeste);
+  gestesEnTete(form, r.gestes);
   form.querySelectorAll("[data-ouvrir-fiche]").forEach((b) => { b.onclick = () => ouvrirDepuisLaFiche(ouvrir[+b.dataset.ouvrirFiche]); });
   cases.apresUnGeste = apresUnGeste;
   poserLaFiche(cases, r);

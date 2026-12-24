@@ -1827,6 +1827,8 @@ const boutonDuGeste = (g, k) => g.lacher ? zoneDeDepot(g, k) : g.icone ? `<butto
 const zoneDeDepot = (g, k) => `<button class="depot" data-geste="${k}" data-route="${echapper(g.route)}"><strong>${echapper(g.libelle)}</strong>${
   g.phrases.map((p) => `<span>${enPhrase(p)}</span>`).join("")}</button>`;
 
+/** Une liste qui fait son geste est la ligne d'une fiche. */
+const EN_LIGNES = { lignes: true };
 /** LES GESTES QUI SE DESSINENT EN LEUR CASE (`en_case`) : une case à cocher (`coche` : cochée ou non), leur libellé à
  *  côté, ou la liste de leur seule case (`liste`), dessinée comme dans sa boîte. Un clic sur la coche, un choix dans la
  *  liste fait le geste (`brancherLesGestes`), et c'est sa réponse qui dit ce que la case dit ensuite. */
@@ -1835,8 +1837,8 @@ function casesDesGestes(gestes) {
 }
 // La couleur qu.on choisit (`couleur`) : son libellé, un lien, ouvre le choix de la couleur ; sa case montre celle d.avant.
 const caseDuGeste = (g, k) => (g.en_case === "couleur" ? `<label class="lien geste-couleur">${echapper(g.libelle)}<input type="color" data-geste-couleur="${k}" ${g.cases[0].valeur ? ` value="${echapper(g.cases[0].valeur)}"` : ""}></label>`
-  : g.en_case === "liste" ? `<div class="geste-en-liste" data-geste-liste="${k}">${casesDuGeste(g)}</div>`
-  : g.en_case === "recherche" ? `<div class="geste-en-liste" data-geste-recherche="${k}">${casesDuGeste({ ...g, cases: [{ ...g.cases[0], prerempli: g.libelle }] })}</div>`
+  : g.en_case === "liste" ? `<div class="geste-en-liste" data-geste-liste="${k}">${casesDuGeste(g, EN_LIGNES)}</div>`
+  : g.en_case === "recherche" ? `<div data-geste-recherche="${k}">${casesDuGeste({ ...g, cases: [{ ...g.cases[0], prerempli: g.libelle }] })}</div>`
   : coche(`<input type="checkbox" data-geste="${k}"${g.en_case.coche ? " checked" : ""}>`, echapper(g.libelle), { classe: "espace-haut" }));
 
 /** LES GESTES DE L'ÉCRAN ENTIER, dans l'ordre où la route les rend, boutons et cases ensemble (choisir l'état avant de
@@ -2002,7 +2004,7 @@ function brancherLesGestes(cible, gestes, entete, apres) {
     const avant = lireLesCases(d);
     d.addEventListener("change", async () => {
       const charge = chargeDuGeste(d, g) || g.charge;
-      if (entete.quitter && !(await quitterLEcran(entete.quitter))) { d.innerHTML = casesDuGeste(rempli(g, avant)); return; }
+      if (entete.quitter && !(await quitterLEcran(entete.quitter))) { d.innerHTML = casesDuGeste(rempli(g, avant), EN_LIGNES); return; }
       await faireLeGeste({ ...g, cases: [], phrases: [], charge }, entete, apres, null);
     });
   });

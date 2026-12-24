@@ -16,6 +16,7 @@
   .dit.erreur { color:var(--texte); background:var(--erreur-champ); padding:calc(var(--pas) / 2) var(--pas); border-radius:var(--rayon); }
   /* Ce qu'une tuile ouvre a cote (« Ajouter une compagnie ») : sous les tuiles, comme la fiche sous sa liste. */
   .ajout { max-width:680px; margin:calc(4 * var(--pas)) auto 0; }
+  .ajout:has([data-annuler]) > .actions { display:none; }
 </style>
 <style>
   /* UNE FICTIVE QUI SE TELECHARGE (`fictives-telecharger`, `compagnie-remettre-a-zero`) : l'animation du logo avance
@@ -176,11 +177,13 @@
       await dessinerLEcranRendu(ajoutEcran, CATALOGUE[o.route]);
       ajout.scrollIntoView({ block: "nearest" });
     };
-    document.getElementById("ajout-fermer").onclick = async () => {
-      if (!(await quitterLEcran(ajoutEcran))) return;
+    const fermerLAjout = () => {
       ajout.hidden = true;
       oublierLEcranRendu(ajoutEcran);
     };
+    // « Annuler » de l'écran le ferme ; un écran qui n'en a pas (rien à remplir encore) a « Fermer ».
+    ajoutEcran.refermer = fermerLAjout;
+    document.getElementById("ajout-fermer").onclick = async () => { if (await quitterLEcran(ajoutEcran)) fermerLAjout(); };
     // Échap ferme le « + » comme « Fermer » (une boîte ouverte dessus se ferme d'abord, elle seule).
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !ajout.hidden && !document.querySelector(".voile:not([hidden]):not(.cachee), .liste-ouverte")) document.getElementById("ajout-fermer").click();
