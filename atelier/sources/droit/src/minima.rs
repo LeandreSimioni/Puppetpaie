@@ -1553,7 +1553,7 @@ socle::noms_fermes! {
         JusquA200 = "<= 200 places",
         AuPlus300 = "<= 300 places",
         MoinsDe300 = "< 300 places",
-        De301A600 = "301 a 600 places",
+        De301A600 = "301 à 600 places",
         PlusDe600 = "> 600 places",
         AutresSalles = "autres salles",
     }

@@ -121,7 +121,7 @@ impl Dite for MetiersEcrits {
     }
 }
 
-/// `config/metiers-ajoutes.json` : les metiers que la compagnie a coches ou decoches dans Configuration > Metiers.
+/// `config/metiers-ajoutes.json` : les metiers que la compagnie a coches ou décochés dans Configuration > Metiers.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct MetiersAjoutes {
@@ -132,7 +132,7 @@ pub(crate) struct MetiersAjoutes {
     pub(crate) retires: Vec<emplois::CodeEmploi>,
 }
 
-const QUOI_METIERS: &str = "Les metiers que cette compagnie a coches ou decoches dans Configuration > Metiers : `codes`, pris a une autre convention collective ; `retires`, decoches dans la sienne. Preference d'affichage : aucun calcul ne change. Le catalogue est livre avec le logiciel (donnees/emplois-base.json).";
+const QUOI_METIERS: &str = "Les métiers que cette compagnie a cochés ou décochés dans Configuration > Métiers : `codes`, pris à une autre convention collective ; `retires`, décochés dans la sienne. Préférence d'affichage : aucun calcul ne change. Le catalogue est livré avec le logiciel (donnees/emplois-base.json).";
 
 /// Les metiers que la compagnie a ajoutes ou retires, sous sa racine.
 pub(crate) const METIERS_AJOUTES: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/metiers-ajoutes.json");
@@ -194,7 +194,7 @@ fn rang_des_familles(familles: &[FamilleDeMetier]) -> HashMap<FamilleDeMetier, u
     familles.iter().enumerate().map(|(i, f)| (*f, i)).collect()
 }
 
-/// CE QUE LA COMPAGNIE A DIT DE SES METIERS, lu pour une lecture : ceux qu'elle a coches ou decoches (`MetiersAjoutes`)
+/// CE QUE LA COMPAGNIE A DIT DE SES METIERS, lu pour une lecture : ceux qu'elle a coches ou décochés (`MetiersAjoutes`)
 /// et ceux qu'elle a crees (`LuDeLaCompagnie::metiers_crees`). Regarder n'est jamais refuse (« le logiciel est doux ») : un de
 /// ces fichiers qui ne se lit pas (`Classe::Illisible`) ne ferme ni la route d'etat, ni la liste des metiers d'une carte ;
 /// la lecture se fait sans lui, et sa faute se dit (`fautes`, dans la phrase de l'onglet Metiers). Une carte qui nomme un
@@ -536,7 +536,7 @@ fn metiers_retenus(ctx: &Contexte, c: MetiersARetenir) -> R<MetiersDuCatalogue> 
     let mut changes = 0;
     for (code, retenu) in &c.retenus {
         let Some(m) = catalogue.iter().find(|m| m.code == *code) else {
-            return Err(refus(format!("Metier hors catalogue : {}.", code)));
+            return Err(refus(format!("Métier hors catalogue : {}.", code)));
         };
         let conv = de_la_convention(m, idcc);
         // Une coche qui dit ce qui est deja ecrit ne change rien : enregistrer sans rien changer n'ecrit rien.

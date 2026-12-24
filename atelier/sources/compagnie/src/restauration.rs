@@ -203,7 +203,7 @@ fn le_dossier(client: &mut dyn Drive, parent: &IdDrive, nom: &str, chemin: &str)
         1 => Ok(trouves.into_iter().next()),
         n => Err(ErreurGoogle::nouvelle(
             socle::echec::Classe::SauvegardeAmbigue,
-            format!("{} dossiers « {} » dans le Drive : la restauration ne choisit pas. Les reunir a la main dans le Drive, puis relancer.", n, chemin),
+            format!("{} dossiers « {} » dans le Drive : la restauration ne choisit pas. Les réunir à la main dans le Drive, puis relancer.", n, chemin),
         )),
     }
 }
@@ -302,7 +302,7 @@ pub fn restaurer(cible: &Path, depuis: &DossierVu, racine_drive: &str, client: &
         let fichiers = client.lister(&id)?;
         for (nom, _) in fichiers.par_nom() {
             let Some(n) = nom_sur(nom) else {
-                resultat.incidents.push(format!("{} : ce nom ne peut pas etre un nom de fichier ici, il n'est pas redescendu.", ici(nom)));
+                resultat.incidents.push(format!("{} : ce nom ne peut pas être un nom de fichier ici, il n'est pas redescendu.", ici(nom)));
                 continue;
             };
             let relatif = dans(&dossier, n);
@@ -333,7 +333,7 @@ pub fn restaurer(cible: &Path, depuis: &DossierVu, racine_drive: &str, client: &
                     )),
                 }
             } else {
-                resultat.incidents.push(format!("{}/ : ce nom ne peut pas etre un nom de dossier ici, rien n'en est redescendu.", ici(&nom)));
+                resultat.incidents.push(format!("{}/ : ce nom ne peut pas être un nom de dossier ici, rien n'en est redescendu.", ici(&nom)));
             }
         }
     }
@@ -349,7 +349,7 @@ pub fn restaurer(cible: &Path, depuis: &DossierVu, racine_drive: &str, client: &
             Some(d) if d.md5.as_ref() == Some(&locale) => {
                 deja.insert(relatif.clone());
             }
-            Some(_) => ecarts.push(format!("{} (differe de la copie du Drive)", relatif)),
+            Some(_) => ecarts.push(format!("{} (diffère de la copie du Drive)", relatif)),
             None => ecarts.push(format!("{} (absent de la sauvegarde)", relatif)),
         }
     }
@@ -382,7 +382,7 @@ pub fn restaurer(cible: &Path, depuis: &DossierVu, racine_drive: &str, client: &
         }
         let chemin = relatif.texte().split('/').fold(cible.to_path_buf(), |p, s| p.join(s));
         if disque::fichiers::present(&chemin)? {
-            resultat.incidents.push(format!("{} : il existe deja ici, il est garde tel quel.", relatif));
+            resultat.incidents.push(format!("{} : il existe déjà ici, il est gardé tel quel.", relatif));
             continue;
         }
         let contenu = match client.telecharger(&d.id) {
@@ -421,7 +421,7 @@ pub fn restaurer(cible: &Path, depuis: &DossierVu, racine_drive: &str, client: &
         let recue = EmpreinteMd5::des_octets(&contenu);
         if recue != *attendue {
             resultat.a_retenter.push(format!(
-                "{} : l'empreinte ne colle pas (le Drive annonce {}, le contenu recu donne {}) : rien n'est ecrit ici, il reste dans le Drive.",
+                "{} : l'empreinte ne colle pas (le Drive annonce {}, le contenu reçu donne {}) : rien n'est écrit ici, il reste dans le Drive.",
                 relatif, attendue, recue
             ));
             continue;
@@ -437,7 +437,7 @@ pub fn restaurer(cible: &Path, depuis: &DossierVu, racine_drive: &str, client: &
                 resultat.redescendus.push(relatif.clone());
                 verifies.insert(relatif.clone());
             }
-            Ok(false) => resultat.incidents.push(format!("{} : il est apparu ici pendant la restauration, il est garde tel quel.", relatif)),
+            Ok(false) => resultat.incidents.push(format!("{} : il est apparu ici pendant la restauration, il est gardé tel quel.", relatif)),
             Err(e) => resultat.a_retenter.push(format!("{} : {}", relatif, e.phrase)),
         }
     }

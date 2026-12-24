@@ -39,7 +39,7 @@ fn exigee_en_attente() -> R<Option<String>> {
         return Ok(None);
     }
     Ok(Some(format!(
-        "la version {} est indispensable avant de declarer ({}) : fermez et rouvrez PuppetPaie, elle s'appliquera au demarrage",
+        "la version {} est indispensable avant de déclarer ({}) : fermez et rouvrez PuppetPaie, elle s'appliquera au démarrage",
         version, exigee
     )))
 }

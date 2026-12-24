@@ -1436,7 +1436,7 @@ fn decimal_ecrit(t: &str) -> crate::echec::R<crate::num::Decimal> {
         Ok(d) => d.normalize(),
         Err(e) => {
             return Err(crate::echec::refus_avec(
-                format!("nombre hors de portee : {}", t),
+                format!("nombre hors de portée : {}", t),
                 crate::echec::Lieu { detail: Some(e.to_string()), ..Default::default() },
             ))
         }
@@ -1465,7 +1465,7 @@ pub(crate) fn texte_a_virgule<'de, A: serde::de::MapAccess<'de>>(m: A) -> Result
 pub fn nombre_du_texte(t: &str) -> serde_json::Number {
     match t.parse::<serde_json::Number>() {
         Ok(n) => n,
-        Err(e) => unreachable!("un nombre s'ecrit en chiffres : {} ({})", t, e),
+        Err(e) => unreachable!("un nombre s'écrit en chiffres : {} ({})", t, e),
     }
 }
 

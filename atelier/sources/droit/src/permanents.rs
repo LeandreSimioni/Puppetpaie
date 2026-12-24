@@ -777,8 +777,8 @@ pub fn indemnite_des_jours(
 pub fn precarite_due(nature: &Nature, motif_rupture: Option<MotifDeRupture>) -> R<Option<String>> {
     if nature.duree_indeterminee {
         return Ok(Some(
-            "un contrat a duree indeterminee n'a pas d'indemnite de fin \
-             de contrat : elle compense la precarite d'un terme."
+            "un contrat à durée indéterminée n'a pas d'indemnité de fin \
+             de contrat : elle compense la précarité d'un terme."
                 .to_string(),
         ));
     }
@@ -1288,9 +1288,9 @@ pub fn indemnite_depart_retraite(anciennete: Anciennete, reference: &mut dyn FnM
     };
     let Some(palier) = tries.iter().filter(|t| anciennete >= t.anciennete_annees).last() else {
         return Ok(IndemniteDuDepart { montant: Montant::ZERO, du: false, mois: MoisDeSalaire::ZERO, palier: None, pourquoi: Some(format!(
-            "{} an(s) d'anciennete, et l'indemnite legale de depart a la retraite commence a {} ans \
+            "{} an(s) d'ancienneté, et l'indemnité légale de départ à la retraite commence à {} ans \
              (D1237-1) -- il n'y a pas de prorata en dessous. La convention collective, elle, \
-             en prevoit souvent une des la premiere annee.",
+             en prévoit souvent une dès la première année.",
             anciennete.annees_au_dixieme(), premier.anciennete_annees.annees_ecrites())) });
     };
     let mois = palier.mois_de_salaire;

@@ -42,7 +42,7 @@ fn poser_et_rouvrir(ctx: &Contexte, releves: &[(IdSalarie, TauxRecu)], source: &
                 None => "non dit".to_string(),
             }
         }
-        changements.push(format!("{} : taux {}, type {}, identifiant {}, mis a disposition le {}", cle, r.taux, dit(&r.r#type), r.identifiant, mad.jj_mm_aaaa()));
+        changements.push(format!("{} : taux {}, type {}, identifiant {}, mis à disposition le {}", cle, r.taux, dit(&r.r#type), r.identifiant, mad.jj_mm_aaaa()));
         ecrits.push((cle, r));
     }
     if !a_rouvrir.is_empty() {

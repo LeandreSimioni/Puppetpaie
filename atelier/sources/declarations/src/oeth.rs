@@ -233,8 +233,8 @@ pub fn calculer(millesime: Annee, donnees: &EntreeOeth, smic: MontantUnitaire) -
         return Err(socle::echec::cle(
             format!(
                 "{} : il manque des chiffres, ceux que l'Urssaf transmet avant le 15 mars (D5212-5) -- \
-effectif d'assujettissement, beneficiaires employes, effectif ECAP -- et d'ou ils viennent. \
-Rien n'est ecrit.",
+effectif d'assujettissement, bénéficiaires employés, effectif ECAP -- et d'où ils viennent. \
+Rien n'est écrit.",
                 ou
             ),
             &manque.join(", "),
@@ -270,7 +270,7 @@ Rien n'est ecrit.",
     if let Some(accord) = donnees.accord.as_deref().map(str::trim).filter(|a| !a.is_empty()) {
         if accord.chars().count() != 12 {
             return Err(socle::refus!(
-                "{} : le code d'accord agree {} n'a pas douze caracteres (table AAETH, S21.G00.13.001).",
+                "{} : le code d'accord agréé {} n'a pas douze caractères (table AAETH, S21.G00.13.001).",
                 ou,
                 repr(accord)
             ));
@@ -285,9 +285,9 @@ Rien n'est ecrit.",
         let x = positif(dus, "boeth_dus", millesime)?;
         if x != d.obligation {
             return Err(socle::refus!(
-                "{} : l'Urssaf transmet {} beneficiaire(s) du(s), et 6 % de {} arrondi a l'entier \
-inferieur (D5212-2) en donne {}. L'un des deux est mal recopie -- ou une regle que le moteur ne \
-connait pas s'applique. Rien n'est ecrit.",
+                "{} : l'Urssaf transmet {} bénéficiaire(s) dû(s), et 6 % de {} arrondi à l'entier \
+inférieur (D5212-2) en donne {}. L'un des deux est mal recopié -- ou une règle que le moteur ne \
+connaît pas s'applique. Rien n'est écrit.",
                 ou,
                 sans_zero::dit(x),
                 sans_zero::dit(eff),
@@ -316,10 +316,10 @@ connait pas s'applique. Rien n'est ecrit.",
                 Lieu {
                     fichier: Some(OETH),
                     detail: Some(format!(
-                        "{} : aucun beneficiaire et aucune sous-traitance cette annee. La contribution passe a 1 500 \
-fois le SMIC par manquant si cela dure depuis PLUS DE TROIS ANS (D5212-21), et 400 fois sinon : ecrire \
-\"aucune_action_depuis_plus_de_trois_ans\": true ou false. Le logiciel ne connait pas assez le passe \
-pour le dire. Rien n'est ecrit.",
+                        "{} : aucun bénéficiaire et aucune sous-traitance cette année. La contribution passe à 1 500 \
+fois le SMIC par manquant si cela dure depuis PLUS DE TROIS ANS (D5212-21), et 400 fois sinon : écrire \
+\"aucune_action_depuis_plus_de_trois_ans\": true ou false. Le logiciel ne connaît pas assez le passé \
+pour le dire. Rien n'est écrit.",
                         ou
                     )),
                     ..Default::default()
@@ -378,10 +378,10 @@ pub fn declaration(ctx: &Contexte, mois: socle::mois::Mois) -> R<Option<Declarat
         return Err(refus_avec("La compagnie doit la déclaration OETH de l'année, et ses chiffres ne sont pas saisis : y écrire ceux que l'Urssaf transmet avant le 15 mars.", Lieu {
             fichier: Some(OETH),
             detail: Some(format!(
-                "DSN de {} : l'entreprise a atteint {} salaries cinq annees de suite, elle doit la declaration \
-OETH de {} (L5212-1, D5212-8), et config/oeth.json ne porte rien pour {}. Y ecrire les chiffres que \
+                "DSN de {} : l'entreprise a atteint {} salariés cinq années de suite, elle doit la déclaration \
+OETH de {} (L5212-1, D5212-8), et config/oeth.json ne porte rien pour {}. Y écrire les chiffres que \
 l'Urssaf transmet avant le 15 mars : \"{}\": {{\"effectif_assujettissement\": ..., \"boeth\": ..., \
-\"ecap\": ..., \"source\": \"...\"}}. Rien n'est ecrit.",
+\"ecap\": ..., \"source\": \"...\"}}. Rien n'est écrit.",
                 mois, sans_zero::dit(SEUIL), millesime, millesime, millesime
             )),
             ..Default::default()
@@ -394,8 +394,8 @@ l'Urssaf transmet avant le 15 mars : \"{}\": {{\"effectif_assujettissement\": ..
                 Lieu {
                     fichier: Some(OETH),
                     detail: Some(format!(
-                        "config/oeth.json, {} : \"assujetti\": false sans \"pourquoi\". Dire la raison (delai de cinq \
-ans d'une entreprise creee a vingt salaries, L5212-4 ; seuil pas encore franchi, L. 130-1).",
+                        "config/oeth.json, {} : \"assujetti\": false sans \"pourquoi\". Dire la raison (délai de cinq \
+ans d'une entreprise créée à vingt salariés, L5212-4 ; seuil pas encore franchi, L. 130-1).",
                         millesime
                     )),
                     ..Default::default()

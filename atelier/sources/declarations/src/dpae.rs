@@ -448,7 +448,7 @@ fn urssaf_d_un_etablissement(vue: &ChampsEntreprise) -> R<CodeUrssafDpae> {
     match crate::urssaf::base()?.du_code_postal(cp) {
         Some(code) => Ok(code),
         None => Err(socle::refus!(
-            concat!("La DPAE ne sait pas a quelle Urssaf aller : l'etablissement {} a le code postal {}, qu'aucune Urssaf de la table \
+            concat!("La DPAE ne sait pas à quelle Urssaf aller : l'établissement {} a le code postal {}, qu'aucune Urssaf de la table \
 ne couvre (", droit::page!(Employeur), " › Avancé, « Autres établissements »)."),
             siret,
             repr(cp)
@@ -824,7 +824,7 @@ fn lieu_declare(s: &droit::fiche::SalarieDuContrat) -> R<String> {
 
 /// Texte a recopier si l'on prefere la saisie en ligne sur net-entreprises. L'heure d'embauche s'y dit `HHhMM`.
 pub fn recapitulatif(embauches: &[Embauche]) -> R<String> {
-    let mut lignes: Vec<String> = vec!["DPAE - a declarer avant le debut de chaque contrat".into(), String::new()];
+    let mut lignes: Vec<String> = vec!["DPAE - à déclarer avant le début de chaque contrat".into(), String::new()];
     for e in embauches {
         let s = &e.salarie;
         let nat = nature_de(e)?;
@@ -833,7 +833,7 @@ pub fn recapitulatif(embauches: &[Embauche]) -> R<String> {
         // recopie a la main dans la saisie en ligne -- il ne doit rien dire
         // que le fichier ne dise.
         let terme = match e.contrat.fin() {
-            Some(fin) => format!(", fin prevue le {}", fin.jj_mm_aaaa()),
+            Some(fin) => format!(", fin prévue le {}", fin.jj_mm_aaaa()),
             None => ", sans terme".to_string(),
         };
         let ou = if let Some(sp) = &e.spectacle {
@@ -842,7 +842,7 @@ pub fn recapitulatif(embauches: &[Embauche]) -> R<String> {
             String::new()
         };
         lignes.push(format!(
-            "{} {} - ne(e) le {} a {} ({})",
+            "{} {} - né(e) le {} à {} ({})",
             s.nom.ecrite(&s, droit::fiche::CaseSalarie::Nom)?,
             s.prenom.ecrite(&s, droit::fiche::CaseSalarie::Prenom)?,
             s.date_naissance.exigee(&s, droit::fiche::CaseSalarie::DateNaissance)?.jj_mm_aaaa(),
@@ -851,10 +851,10 @@ pub fn recapitulatif(embauches: &[Embauche]) -> R<String> {
         ));
         lignes.push(match s.nir.portee() {
             Some(nir) => format!("  NIR {}{}", nir, s.nir_cle.ecrite(&s, droit::fiche::CaseSalarie::NirCle)?),
-            None => "  NIR : aucun -- cette DPAE vaut demande d'immatriculation (formalite IMMA)".to_string(),
+            None => "  NIR : aucun -- cette DPAE vaut demande d'immatriculation (formalité IMMA)".to_string(),
         });
         let embauche = e.instant()?;
-        lignes.push(format!("  Embauche le {} a {}{}", embauche.jour_de_paris().jj_mm_aaaa(), heure_minute(embauche, "h"), terme));
+        lignes.push(format!("  Embauche le {} à {}{}", embauche.jour_de_paris().jj_mm_aaaa(), heure_minute(embauche, "h"), terme));
         lignes.push(format!("  Emploi : {} - {}{}", s.emploi.ecrite(&s, droit::fiche::CaseSalarie::Emploi)?, nat.libelle, ou));
         lignes.push(String::new());
     }

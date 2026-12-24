@@ -81,8 +81,8 @@ use compagnie::installation::FICHIER_HORLOGE;
 /// Qui signe, au journal, ce que l'horloge joue.
 pub(crate) const QUI_HORLOGE: &str = "horloge";
 
-const ORIGINE: &str = "compagnie fictive : joue par l'horloge";
-const QUOI: &str = "L'horloge de la compagnie fictive : le dernier jour joue, ce qui n'est plus a regarder, et ce qu'elle a fait en dernier (le bandeau le dit).";
+const ORIGINE: &str = "compagnie fictive : joué par l'horloge";
+const QUOI: &str = "L'horloge de la compagnie fictive : le dernier jour joué, ce qui n'est plus à regarder, et ce qu'elle a fait en dernier (le bandeau le dit).";
 
 // ------------------------------------------------------------------ la garde
 
@@ -158,7 +158,7 @@ fn mois_fr(mois: Mois) -> String {
 fn a_l_heure(jour: Jour, heure: HeureDuJour) -> R<Moment> {
     let m = Moment::a_paris(jour, heure).ok_or_else(|| erreur(Classe::Illisible, socle::date::HORS_CALENDRIER))?;
     if m.jour_de_paris() != jour || m.heure_de_paris() != heure {
-        return Err(erreur(Classe::DefautDuLogiciel, format!("L'instant d'un pas de l'horloge n'existe pas a Paris : {} a {}.", jour.iso(), heure)));
+        return Err(erreur(Classe::DefautDuLogiciel, format!("L'instant d'un pas de l'horloge n'existe pas à Paris : {} a {}.", jour.iso(), heure)));
     }
     Ok(m)
 }
@@ -211,6 +211,7 @@ fn pas(d: &HorlogeFictive, quoi: &str, quand: Moment, mut geste: impl FnMut(&Con
     let fait =socle::temps::pendant_le_pas_fictif(quand, &format!("{} {}", socle::paris::ecrit::seconde::texte(quand), quoi), jouer);
     match fait {
         Ok(Joue::Fait) => vec![format!("Le {} : {}", quand.jour_de_paris().jj_mm_aaaa(), quoi)],
+        Ok(Joue::FaitSauf(attend)) => vec![format!("Le {} : {}. {}", quand.jour_de_paris().jj_mm_aaaa(), quoi, attend)],
         Ok(Joue::Rien) => Vec::new(),
         Err(e) => non_joue(quand, quoi, &e),
     }
@@ -221,9 +222,11 @@ fn non_joue(quand: Moment, quoi: &str, e: &Echec) -> Vec<String> {
     vec![format!("Le {} : {} — non joué ({})", quand.jour_de_paris().jj_mm_aaaa(), quoi, motif_de(e))]
 }
 
-/// Ce qu'un pas a fait : quelque chose (sa phrase se dit), ou rien, faute de quoi faire (ni phrase, ni date).
+/// Ce qu'un pas a fait : quelque chose (sa phrase se dit), tout sauf ce qui attend (sa phrase le dit), ou rien, faute de
+/// quoi faire (ni phrase, ni date).
 enum Joue {
     Fait,
+    FaitSauf(String),
     Rien,
 }
 
@@ -682,15 +685,18 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             }
             let engagements: Vec<crate::depots::EmbaucheDesignee> = attente.iter().map(|e| crate::depots::EmbaucheDesignee { salarie: e.salarie.clone(), numero: e.numero.clone() }).collect();
             // Une DPAE que rien n'ecrit n'a rien a deposer.
-            let chemin = match crate::depots::dpae(ctx, compagnie, *mois, Some(&engagements))? {
-                crate::depots::Dpae::Ecrite(r) => r.chemin,
+            let ecrite = match crate::depots::dpae(ctx, compagnie, *mois, Some(&engagements))? {
+                crate::depots::Dpae::Ecrite(r) => r,
                 crate::depots::Dpae::Rien(_) => return Ok(Joue::Rien),
             };
             // La DPAE emporte la demande de taux de PAS de ses embauches (`depot_acte::deposer_dpae`).
             for mode in [Mode::Test, Mode::Reel] {
-                deposer_dpae_joue(ctx, &chemin, mode)?;
+                deposer_dpae_joue(ctx, &ecrite.chemin, mode)?;
             }
-            Ok(Joue::Fait)
+            Ok(match ecrite.attend.is_empty() {
+                true => Joue::Fait,
+                false => Joue::FaitSauf(ecrite.attend.into_iter().map(|e| e.phrase).collect::<Vec<_>>().join(" ")),
+            })
         }),
         // UN CONTRAT REVIENT SIGNE S'IL EST PARTI (par courriel ou imprime) : jamais un retour sans son depart.
         Geste::Signes { mois, debut } => pas(d, quoi, quand, |ctx, compagnie| {

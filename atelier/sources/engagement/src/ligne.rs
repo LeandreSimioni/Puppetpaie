@@ -1375,7 +1375,7 @@ impl<'de> Deserialize<'de> for QuantiteDeLigne {
             }
             fn visit_map<A: serde::de::MapAccess<'de>>(self, mut m: A) -> Result<QuantiteDeLigne, A::Error> {
                 use QuantiteDeLigne as Q;
-                let Some(cle) = m.next_key::<String>()? else { return Err(serde::de::Error::custom("une quantite dit son unite")) };
+                let Some(cle) = m.next_key::<String>()? else { return Err(serde::de::Error::custom("une quantité dit son unité")) };
                 let cle_de = QuantiteDeLigne::cle;
                 let q = match Some(cle.as_str()) {
                     c if c == cle_de(Unite::Heure) => Q::Heures(m.next_value::<EnTexte<_>>()?.0),
@@ -1385,10 +1385,10 @@ impl<'de> Deserialize<'de> for QuantiteDeLigne {
                     c if c == cle_de(Unite::Semaine) => Q::Semaines(m.next_value::<EnTexte<_>>()?.0),
                     c if c == cle_de(Unite::Mois) => Q::PartDuMois(m.next_value::<EnTexte<_>>()?.0),
                     c if c == cle_de(Unite::Forfait) => Q::Unites(m.next_value::<EnTexte<_>>()?.0),
-                    _ => return Err(serde::de::Error::custom(format!("{} n'est pas l'unite d'une quantite", socle::ecriture::json_en_ligne(&cle)))),
+                    _ => return Err(serde::de::Error::custom(format!("{} n'est pas l'unité d'une quantité", socle::ecriture::json_en_ligne(&cle)))),
                 };
                 if m.next_key::<String>()?.is_some() {
-                    return Err(serde::de::Error::custom("une quantite dit une seule unite"));
+                    return Err(serde::de::Error::custom("une quantité dit une seule unité"));
                 }
                 Ok(q)
             }

@@ -52,7 +52,7 @@ fn environnement(args: &Args) -> Result<EnvironnementNetEntreprises, Echec> {
 pub fn derouler(args: &Args, mut client: Client) -> Result<ExitCode, Echec> {
     let environnement = environnement(args)?;
     let (debut, fin) = fenetre(args)?;
-    dire!("Depots {}, du {} au {}.\n", environnement, debut.jour_de_paris().jj_mm_aaaa(), fin.jour_de_paris().jj_mm_aaaa());
+    dire!("Dépôts {}, du {} au {}.\n", environnement, debut.jour_de_paris().jj_mm_aaaa(), fin.jour_de_paris().jj_mm_aaaa());
     let mut depots = Vec::new();
     let tranches = envois::releve_retours::tranches(debut, fin)?;
     let resultat: Result<(), Panne> = (|| {
@@ -65,17 +65,17 @@ pub fn derouler(args: &Args, mut client: Client) -> Result<ExitCode, Echec> {
     match resultat {
         Ok(()) => {}
         Err(p) if p.est_api() => {
-            dire!("Echec : {}", p.echec.en_lignes());
+            dire!("Échec : {}", p.echec.en_lignes());
             return Ok(ExitCode::FAILURE);
         }
         Err(p) => return Err(p.en_echec()),
     }
     if depots.is_empty() {
-        dire!("Aucun depot sur la periode. Elargir avec --depuis JJ/MM/AAAA.");
+        dire!("Aucun dépôt sur la période. Élargir avec --depuis JJ/MM/AAAA.");
         return Ok(ExitCode::SUCCESS);
     }
     for (i, dep) in depots.iter().enumerate() {
-        dire!("  depot {}", i + 1);
+        dire!("  dépôt {}", i + 1);
         for (k, v) in [("idflux", dep.idflux.to_string()),("date", socle::paris::ecrit::compacte::texte(dep.date)), ("statut", dep.statut.clone())] {
             dire!("     {:<24} {}", k, v);
         }
@@ -88,7 +88,7 @@ pub fn derouler(args: &Args, mut client: Client) -> Result<ExitCode, Echec> {
 /// Le reseau injoignable ou coupe, ou le coffre qui ne s'ouvre pas : une phrase et un code, pas un plantage.
 fn refus_reseau_ou_plantage(cadre: &Cadre, e: Echec) -> ExitCode {
     if matches!(e.classe, Some(Classe::Reseau | Classe::DelaiDepasse)) {
-        dire!("Consultation interrompue : le reseau est injoignable ou a ete coupe ({}).\nRien n'est perdu : relancer la commande quand la connexion est revenue.", e.en_lignes());
+        dire!("Consultation interrompue : le réseau est injoignable ou a été coupe ({}).\nRien n'est perdu : relancer la commande quand la connexion est revenue.", e.en_lignes());
         return ExitCode::FAILURE;
     }
     // Le coffre ferme et la seance refusee : « rien ici ne l'ouvre » est une phrase pour l'utilisateur, pas un defaut du logiciel.

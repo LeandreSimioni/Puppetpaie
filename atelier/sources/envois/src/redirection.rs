@@ -16,7 +16,7 @@ pub const VARIABLE_GOOGLE: &str = "PUPPETPAIE_ATELIER_GOOGLE";
 /// La phrase du refus d'un acte reel dans le binaire de l'atelier : un depot reel, un envoi, une signature passent tous
 /// par `depot_acte::verifier_preuve`, qui y refuse, mot de passe ou non.
 pub const REFUS_ACTE_REEL: &str =
-    "Ceci est le binaire de l'atelier (moteur-atelier) : il refuse tout acte reel (depot reel, envoi, signature), mot de passe ou non. Rien n'est parti.";
+    "Ceci est le binaire de l'atelier (moteur-atelier) : il refuse tout acte réel (dépôt réel, envoi, signature), mot de passe ou non. Rien n'est parti.";
 
 /// Ce que dit une redirection refusee : l'adresse qui n'est pas locale n'est jamais appelee (sans barre finale, comme une
 /// base).

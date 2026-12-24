@@ -646,7 +646,7 @@ pub type Fenetre = (Periode, String);
 /// L'annee civile, arretee a la fin du mois `jusqu_au`.
 pub fn fenetre_annee_civile(jusqu_au: socle::mois::Mois) -> R<Fenetre> {
     let annee = jusqu_au.annee();
-    Ok((Periode::du_au(annee.premier_jour(), jusqu_au.dernier_jour())?, format!("annee civile {}", annee)))
+    Ok((Periode::du_au(annee.premier_jour(), jusqu_au.dernier_jour())?, format!("année civile {}", annee)))
 }
 
 /// LES `jours` JOURS QUI FINISSENT A `fin`, bornes comprises : le guide de France Travail

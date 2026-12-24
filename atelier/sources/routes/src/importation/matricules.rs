@@ -158,7 +158,7 @@ struct Demande {
 fn declare(s: Source) -> String {
     match s {
         Source::Dsn | Source::Aem => format!("{} déclare", s.reprise()),
-        Source::Bulletin | Source::Certificat => format!("{} imprime", s.reprise()),
+        Source::Bulletin | Source::Certificat => format!("{} imprimé", s.reprise()),
     }
 }
 

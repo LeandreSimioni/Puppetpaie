@@ -528,7 +528,7 @@ impl Champ {
             choix: &self.choix,
             declare: self.declare,
             forme_libelle: match self.champs {
-                Some(_) => Some("sous-objet : ses cases sont dans `champs`, une autre cle se refuse"),
+                Some(_) => Some("sous-objet : ses cases sont dans `champs`, une autre clé se refuse"),
                 None => self.sorte().map(SorteDeCase::libelle),
             },
             calcule: self.calcule(),
@@ -747,7 +747,7 @@ fn ranger(mut t: Table) -> R<Table> {
         }
         for c in champs.iter_mut().filter(|c| c.cle != CaseDeFiche::Case(NomDeCase::HISTORIQUE)) {
             let Some(d) = declarees.iter().find(|d| d.cle == c.cle) else {
-                return Err(faute(format!("{}.{} : la fiche {} ne declare pas cette case", nom, c.cle, nom)));
+                return Err(faute(format!("{}.{} : la fiche {} ne déclare pas cette case", nom, c.cle, nom)));
             };
             if texte_hors_d_un_texte(Some(d.sorte), c.texte) {
                 return Err(faute(format!("{}.{} : son type dit sa sorte ({:?}), la table n'en dit pas le texte", nom, c.cle, d.sorte)));
@@ -757,7 +757,7 @@ fn ranger(mut t: Table) -> R<Table> {
                 feuilles(&d.cases, &[], &mut declares);
                 for s in cases.iter_mut() {
                     let Some((_, ds)) = declares.iter().find(|(x, _)| *x == s.cle) else {
-                        return Err(faute(format!("{}.{}.{} : la structure ne declare pas cette case", nom, c.cle, s.cle)));
+                        return Err(faute(format!("{}.{}.{} : la structure ne déclare pas cette case", nom, c.cle, s.cle)));
                     };
                     if texte_hors_d_un_texte(Some(ds.sorte), s.texte) {
                         return Err(faute(format!("{}.{}.{} : son type dit sa sorte ({:?}), la table n'en dit pas le texte", nom, c.cle, s.cle, ds.sorte)));

@@ -116,7 +116,7 @@ pub struct VersementDeclare {
 
 /// Ce qui a ete declare en `mois`, en mots, pour les messages.
 fn paie_declaree(mois: Mois) -> String {
-    format!("la paie declaree de {}", mois)
+    format!("la paie déclarée de {}", mois)
 }
 
 impl VersementDeclare {
@@ -126,7 +126,7 @@ impl VersementDeclare {
     pub fn dit(&self) -> String {
         match self.declaree {
             Some(m) => paie_declaree(m),
-            None => "rien de declare : le contrat a ete ajoute apres la DSN de son mois, qui ne le porte pas".to_string(),
+            None => "rien de déclaré : le contrat a été ajouté après la DSN de son mois, qui ne le porte pas".to_string(),
         }
     }
 
@@ -175,7 +175,7 @@ fn verifier_et_brut(lignes: &[(RubriqueDeLaNorme, String)], numero: &engagement:
             brut = Some(brut.into_iter().sum::<Montant>() + m);
         }
     }
-    brut.ok_or_else(|| socle::refus!("le versement du contrat {} ne declare pas de brut (S21.G00.51.011 = 001) dans {}", numero, quoi))
+    brut.ok_or_else(|| socle::refus!("le versement du contrat {} ne déclare pas de brut (S21.G00.51.011 = 001) dans {}", numero, quoi))
 }
 
 /// Le montant net social declare : le S21.G00.58.004 du seul bloc 58 de type 03 de ces lignes ; aucun ou plusieurs
@@ -193,7 +193,7 @@ fn net_social_de(lignes: &[(RubriqueDeLaNorme, String)], numero: &engagement::nu
     match nets[..] {
         [n] => Ok(n),
         _ => Err(socle::refus!(
-            "le versement du contrat {} declare {} montant(s) net social (S21.G00.58.003 = 03) dans {} : le net verse au salarie ne se lit pas",
+            "le versement du contrat {} déclare {} montant(s) net social (S21.G00.58.003 = 03) dans {} : le net versé au salarié ne se lit pas",
             numero,
             nets.len(),
             quoi
@@ -227,7 +227,7 @@ fn montant_ecrit(k: RubriqueDeLaNorme, v: &str, quoi: &str) -> R<Montant> {
 /// sait pas reprendre, un montant net social absent.
 fn de_la_paie(ctx: &Contexte, p: &Paie, mois: Mois, taux_pas: Option<TauxDePas>) -> R<VersementDeclare> {
     let quoi = paie_declaree(mois);
-    let numero = p.engagement.numero.clone().ok_or_else(|| socle::refus!("{} n'a pas de numero de contrat : ce qu'elle a declare ne se relit pas", quoi))?;
+    let numero = p.engagement.numero.clone().ok_or_else(|| socle::refus!("{} n'a pas de numéro de contrat : ce qu'elle a déclaré ne se relit pas", quoi))?;
     let ecrit = crate::dsn::versement_ecrit(ctx, p, mois)?;
     let du_bloc = |r: &RubriqueDeLaNorme, bloc: &str| r.to_string().starts_with(bloc);
     let lignes: Vec<(RubriqueDeLaNorme, String)> =
@@ -322,6 +322,6 @@ pub fn dernier_declare(
     }
     let bulletin = declarees.iter().rev().find_map(|d| d.paie.numero_bulletin.clone());
     let net_deja_verse = derniere.paie.net_a_payer_verse();
-    let avant = declarees.into_iter().next_back().map(|d| d.paie).ok_or_else(|| refus("aucune paie declaree"))?;
+    let avant = declarees.into_iter().next_back().map(|d| d.paie).ok_or_else(|| refus("aucune paie déclarée"))?;
     Ok(Some(DernierDeclare { versement: etat, net_deja_verse, avant, bulletin }))
 }

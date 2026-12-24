@@ -566,8 +566,8 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
     let mut encarts = vec![Encart::de(EtatDEcran::Information, "", "Ce que votre compte Google porte dans son dossier PuppetPaie : un dossier par compagnie, et ce qu'ont laissé les anciennes versions.")];
     let fini = |encarts: Vec<Encart>, phrase: Phrase| DriveDit { phrase, ecran: EcranRendu { encarts, ..EcranRendu::vide() } };
     if compagnie::demo::branchement(&ctx.racine)?.joue() {
-        encarts.push(Encart::de(EtatDEcran::Information, "Compagnie fictive : rien ne part au Drive", "Sa sauvegarde et ses archives sont jouées."));
-        return Ok(fini(encarts, Phrase::fixe("Compagnie fictive : rien ne part au Drive.")));
+        encarts.push(Encart::de(EtatDEcran::Information, "Rien ne part au Drive", "Sa sauvegarde et ses archives sont jouées."));
+        return Ok(fini(encarts, Phrase::fixe("Rien ne part au Drive.")));
     }
     let compte = match crate::coffre::compte_autorise(&ctx.racine) {
         crate::coffre::CompteGoogle::Lie(c) => c,

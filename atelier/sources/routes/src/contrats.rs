@@ -1294,9 +1294,9 @@ fn note_preparee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
         None => "contrat".to_string(),
     };
     let (reponse, quand) = match courriel {
-        Some(m) => (format!("contrat signe par courriel ({}, {})", m.code, m.adresse), m.quand),
+        Some(m) => (format!("contrat signé par courriel ({}, {})", m.code, m.adresse), m.quand),
         None => (
-            if recu { format!("{} signe recu, range a la main", ce) } else { format!("mention retiree : le {} signe n'est pas la", ce) },
+            if recu { format!("{} signé reçu, rangé à la main", ce) } else { format!("mention retirée : le {} signé n'est pas là", ce) },
             socle::temps::secondes().a_la_seconde(),
         ),
     };
@@ -1956,7 +1956,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     let a_envoyer = contrats.iter().any(|c| c.a_envoyer);
     let mut encarts: Vec<Encart> = signature.into_iter().collect();
     if fictive {
-        encarts.push(Encart::de(EtatDEcran::Information, "Compagnie fictive", "Rien ne part : la réponse est là aussitôt ; en vrai, elle peut prendre quelques jours."));
+        encarts.push(crate::ouverture::encart_fictive());
     }
     encarts.extend(en_tete.into_iter().chain(plus_a_signer).map(|x| Encart::de(EtatDEcran::Information, "", x)));
     if !rangs.is_empty() {

@@ -154,7 +154,6 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("annee_avant", "Année d'avant"),
     ("annee_apres", "Année d'après"),
     ("copie_ailleurs", "Elle ne s'ouvre pas ici : l'écran a quitté le mois de l'engagement. Revenez-y et copiez de nouveau."),
-    ("compagnie_fictive", "Compagnie fictive"),
     ("courriel_de", "De"),
     ("courriel_a", "À"),
     ("courriel_objet", "Objet"),
@@ -761,7 +760,7 @@ pub(crate) struct ConfigurationDite {
 /// a ecrit : ses fiches, ses engagements, les demandes de fiche parties, sa signature et son logo.
 /// CE QU'UNE COMPAGNIE FICTIVE DIT D'UN ENVOI : rien ne part, la reponse est jouee.
 pub(crate) fn encart_fictive() -> super::Encart {
-    super::Encart::de(socle::ecran::EtatDEcran::Information, "Compagnie fictive", "Rien ne part : la réponse est là aussitôt ; en vrai, elle peut prendre quelques jours.")
+    super::Encart::de(socle::ecran::EtatDEcran::Information, "", "Rien ne part : la réponse est là aussitôt ; en vrai, elle peut prendre quelques jours.")
 }
 
 pub(crate) fn configuration_dite(ctx: &Contexte) -> R<ConfigurationDite> {
@@ -1972,7 +1971,6 @@ pub(crate) struct EtatDeLaPage {
     auteur: compagnie::auteur::Auteur,
     simulation: bool,
     coulisses: Option<Coulisses>,
-    note_fictive: Option<super::Encart>,
     envoi_sans_mot_de_passe: bool,
     /// Le rond de l'assistant ; aucun : il n'est pas connecte.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2048,7 +2046,6 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
         simulation: joue,
         // Ce que la boite d'un envoi joue en dit.
         coulisses: joue.then(coulisses_fictives),
-        note_fictive: joue.then(encart_fictive),
         // UN ENVOI N'A RIEN A PROUVER : joue (`preuve::verifier_preuve` ne demande rien a une fictive), ou refuse
         // avant toute preuve (une fictive ajoutee) ; la page ne demande alors pas le mot de passe du logiciel.
         envoi_sans_mot_de_passe: joue || branchement.refus().is_some(),
@@ -2181,12 +2178,12 @@ fn circuits_fictifs() -> Circuits {
 /// de la fictive (`horloge`).
 fn coulisses_fictives() -> Coulisses {
     Coulisses {
-        titre: "Les coulisses de la compagnie fictive",
+        titre: "Les coulisses",
         sections: [
             ["La sauvegarde", "Pour une compagnie réelle, à l'ouverture puis toutes les vingt minutes quand quelque chose a changé, le dossier de la compagnie (saisies, bulletins, contrats, déclarations, retours, journal) part dans son propre Google Drive. Seul ce qui a changé repart, et rien de ce qui est effacé sur le poste ne l'est dans le Drive. Les mots de passe, eux, ne quittent jamais l'ordinateur. Le logiciel ne voit dans le Drive que ce qu'il y a lui-même créé."],
             ["Les mises à jour", "Au lancement, le logiciel regarde si l'éditeur a publié une nouvelle version. Il la télécharge en arrière-plan, vérifie qu'elle est bien signée par l'éditeur, et l'installe au démarrage suivant, sans rien demander. Une version qui change un calcul de paie le dit en une phrase ; une version marquée « exigée » (une norme DSN qui change) bloque les dépôts réels tant qu'elle n'est pas installée."],
-            ["Dans la compagnie fictive", "La sauvegarde ne tourne pas : aucun compte Google n'est lié, rien ne quitte le poste. La mise à jour, elle, est celle du logiciel : elle se fait de la même façon, qu'on ouvre une compagnie fictive ou réelle. Le bandeau dit « À jour » parce que la relève des retours, elle, est jouée."],
-            ["L'horloge de la compagnie fictive", "La compagnie vit sans vous. À chaque ouverture, ce qui tombait depuis votre dernier passage a été fait par un administrateur fictif, chaque geste à sa date limite : le 1er du mois, le mois s'écrit ; le jour d'une embauche, sa DPAE part et son contrat revient signé ; le 15, la DSN du mois précédent part, puis les documents aux salariés ; fin janvier, l'année passée se clôt. Avant la date limite, c'est à vous : faites la DPAE deux jours avant, ou la DSN le 14, et l'horloge ne la refera pas. Ajoutez ou retirez un contrat : à votre retour, le mois est réécrit et tout est à jour."],
+            ["Ici", "La sauvegarde ne tourne pas : aucun compte Google n'est lié, rien ne quitte le poste. La mise à jour, elle, est celle du logiciel : elle se fait de la même façon, qu'on ouvre une compagnie fictive ou réelle. Le bandeau dit « À jour » parce que la relève des retours, elle, est jouée."],
+            ["L'horloge", "La compagnie vit sans vous. À chaque ouverture, ce qui tombait depuis votre dernier passage a été fait par un administrateur fictif, chaque geste à sa date limite : le 1er du mois, le mois s'écrit ; le jour d'une embauche, sa DPAE part et son contrat revient signé ; le 15, la DSN du mois précédent part, puis les documents aux salariés ; fin janvier, l'année passée se clôt. Avant la date limite, c'est à vous : faites la DPAE deux jours avant, ou la DSN le 14, et l'horloge ne la refera pas. Ajoutez ou retirez un contrat : à votre retour, le mois est réécrit et tout est à jour."],
         ],
     }
 }

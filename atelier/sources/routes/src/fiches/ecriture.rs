@@ -1166,8 +1166,8 @@ pub(crate) fn ecrire_datee<F: SorteDeFiche>(
     let a_dater = changements_a_dater::<F>(avant, apres, &cles, premiere_datee)?;
     if depuis.is_none() && !a_dater.is_empty() {
         return Err(refus(format!(
-            "Changer {} demande sa date d'effet (« a partir du ») : ce qui precede garde l'ancienne valeur, et la date ne \
-             se devine pas. Rien n'a ete enregistre.",
+            "Changer {} demande sa date d'effet (« à partir du ») : ce qui précède garde l'ancienne valeur, et la date ne \
+             se devine pas. Rien n'a été enregistré.",
             libelles_a_dater(F::NOM, &a_dater)?.join(", ")
         )));
     }

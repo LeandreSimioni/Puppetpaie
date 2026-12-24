@@ -262,8 +262,8 @@ impl Norme {
             Some(code) => Ok(code),
             None => Err(refus_avec(
                 format!(
-                    "Contribution d'equilibre technique (CET) patronale dans un fichier en norme {} : le code de cotisation \
-(S21.G00.81.001) sous lequel elle se declare n'est pas tranche. {} Rien n'est ecrit.",
+                    "Contribution d'équilibre technique (CET) patronale dans un fichier en norme {} : le code de cotisation \
+(S21.G00.81.001) sous lequel elle se déclare n'est pas tranché. {} Rien n'est écrit.",
                     self.version, e.note
                 ),
                 Lieu { fichier: Some(BASE), cle: Some("cotisation_cet_patronale".to_string()), ..Lieu::default() },
@@ -282,7 +282,7 @@ fn choisir<T: Borne>(quelle: QuellePlage<T>, valeur: &T) -> R<Option<Norme>> {
         [] => Ok(None),
         [k] => Ok(Some(Norme { version: *k })),
         _ => Err(socle::refus!(
-            "{} : {} versions couvrent {} ({}) -- la donnee se contredit, rien n'est ecrit.",
+            "{} : {} versions couvrent {} ({}) -- la donnée se contredit, rien n'est écrit.",
             BASE,
             siennes.len(),
             valeur.ecrite(),
@@ -301,8 +301,8 @@ pub fn de_la_mensuelle(mois: Mois) -> R<Norme> {
         Some(n) => Ok(n),
         None => Err(refus_avec(
             format!(
-                "DSN de {} : aucune version de la norme DSN livree avec le logiciel ne couvre ce mois principal declare. \
-La norme d'une annee se livre avec une mise a jour du logiciel. Rien n'est ecrit.",
+                "DSN de {} : aucune version de la norme DSN livrée avec le logiciel ne couvre ce mois principal déclaré. \
+La norme d'une année se livre avec une mise à jour du logiciel. Rien n'est écrit.",
                 mois
             ),
             Lieu { fichier: Some(BASE), detail: Some(plages(|e| &e.mensuelle)?), ..Lieu::default() },
@@ -317,8 +317,8 @@ pub fn du_signalement(constitution: &Jour) -> R<Norme> {
         Some(n) => Ok(n),
         None => Err(refus_avec(
             format!(
-                "Signalement constitue le {} : aucune version de la norme DSN livree avec le logiciel ne couvre ce jour. \
-La norme d'une annee se livre avec une mise a jour du logiciel. Rien n'est ecrit.",
+                "Signalement constitué le {} : aucune version de la norme DSN livrée avec le logiciel ne couvre ce jour. \
+La norme d'une année se livre avec une mise à jour du logiciel. Rien n'est écrit.",
                 constitution.jj_mm_aaaa()
             ),
             Lieu { fichier: Some(BASE), detail: Some(plages(|e| &e.signalements)?), ..Lieu::default() },
@@ -336,13 +336,13 @@ pub fn du_fichier(texte: &str) -> R<Norme> {
                 None => Err(inconnue(v)?),
             };
             return lue.map_err(|e| {
-                e.reformuler(|e| format!("{} = '{}' : le fichier ne se controle pas, ses tables d'usages et de formats sont celles d'une version. {}", VersionDeLaNorme::RUBRIQUE, v, e))
+                e.reformuler(|e| format!("{} = '{}' : le fichier ne se contrôle pas, ses tables d'usages et de formats sont celles d'une version. {}", VersionDeLaNorme::RUBRIQUE, v, e))
             });
         }
     }
     Err(socle::refus!(
-        "Le fichier ne porte pas {} (numero de version de la norme) : ses tables d'usages et de formats ne se choisissent \
-pas. Rien n'est ecrit.",
+        "Le fichier ne porte pas {} (numéro de version de la norme) : ses tables d'usages et de formats ne se choisissent \
+pas. Rien n'est écrit.",
         VersionDeLaNorme::RUBRIQUE
     ))
 }

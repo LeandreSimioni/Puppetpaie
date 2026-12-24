@@ -247,7 +247,7 @@ impl HeureDuJour {
     /// `heure` h `minute`, qu'un texte ou l'editeur fixe : un litteral du code, evalue a la compilation (`const {
     /// HeureDuJour::a(9, 30) }`), qui ne compile pas hors du jour.
     pub const fn a(heure: u32, minute: u32) -> HeureDuJour {
-        assert!(heure < 24 && minute < 60, "une heure du jour est de 00:00 a 23:59");
+        assert!(heure < 24 && minute < 60, "une heure du jour est de 00:00 à 23:59");
         HeureDuJour(heure * 60 + minute)
     }
 
@@ -851,7 +851,7 @@ pub mod ecrit {
             }
             match HeureDuJour::saisie(&t) {
                 Some(h) => Ok(Some(h)),
-                None => Err(serde::de::Error::custom(format!("Heure {} illisible : HH:MM, de 00:00 a 23:59.", crate::date::repr_texte(&t)))),
+                None => Err(serde::de::Error::custom(format!("Heure {} illisible : HH:MM, de 00:00 à 23:59.", crate::date::repr_texte(&t)))),
             }
         }
     }

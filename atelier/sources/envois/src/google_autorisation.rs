@@ -83,7 +83,7 @@ impl Adresses {
 /// `n` octets du systeme, base64 URL sans `=`.
 fn aleatoire_url(n: usize) -> Result<String, Echec> {
     let mut o = vec![0u8; n];
-    getrandom::fill(&mut o).map_err(|e| refus(format!("Le systeme ne donne pas d'aleas : {}.", e)))?;
+    getrandom::fill(&mut o).map_err(|e| refus(format!("Le système ne donne pas d'aléas : {}.", e)))?;
     Ok(base64_url(&o))
 }
 

@@ -910,7 +910,7 @@ fn controler(neuf: &Path, racine: &Path) -> R<()> {
     // Un programme qui n'a pas recu sa demande le dit par son issue : son refus de la lire passe d'abord.
     let demande = match p.stdin.take() {
         Some(mut e) => e.write_all(br#"{"route": "configuration", "charge": {}}"#),
-        None => Err(std::io::Error::other("son entree n'est pas ouverte")),
+        None => Err(std::io::Error::other("son entrée n'est pas ouverte")),
     };
     let s = p.wait_with_output().map_err(|e| refus(e.to_string()))?;
     if s.status.success() {
@@ -943,7 +943,7 @@ fn archive_verifiee(depot: &DepotDesMisesAJour, (nom, attendu, signature): (&Nom
         return Err((EchecDeMiseAJour::ArchiveAlteree, refus_avec("Une archive téléchargée est altérée : elle se télécharge de nouveau à la prochaine mise à jour.", APart::forme(Alteree { fichier: nom.to_string(), condensat: sha.to_string(), attendu: attendu.to_string() }))));
     }
     if !signee_par_l_une(&octets, signature, cles) {
-        return Err((EchecDeMiseAJour::SignatureRefusee, socle::refus!("la signature de {} n'est pas celle de l'editeur", nom)));
+        return Err((EchecDeMiseAJour::SignatureRefusee, socle::refus!("la signature de {} n'est pas celle de l'éditeur", nom)));
     }
     Ok(octets)
 }
@@ -1044,7 +1044,7 @@ fn telecharger(inst: &Path, depot: &DepotDesMisesAJour, d: &Publiee, cles: &[&st
     // Le programme neuf lit la configuration de chaque compagnie de l'installation (sans compagnie, il n'y a rien a lire).
     for racine in compagnies_de(inst).map_err(au_controle)? {
         if let Err(p) = controler(&neuf, &racine) {
-            let p = p.reformuler(|m| format!("le nouveau code ne demarre pas sur {} : {}", racine.display(), m));
+            let p = p.reformuler(|m| format!("le nouveau code ne démarre pas sur {} : {}", racine.display(), m));
             return Err(au_controle(disque::fichiers::effacer_apres(p, &cible)));
         }
     }
@@ -1725,14 +1725,14 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
     let (nouvelle, ancienne) = match (livraison_retenue(&neuves), livraison_retenue(&poste)) {
         (Ok(None), _) => return None,
         (Ok(Some(n)), Ok(a)) => (n, a),
-        (Err(e), _) | (_, Err(e)) => return Some(format!("Compagnies fictives non posees : {}", e.phrase)),
+        (Err(e), _) | (_, Err(e)) => return Some(format!("Compagnies fictives non posées : {}", e.phrase)),
     };
     let Some(empreinte) = nouvelle.empreinte.clone() else {
-        return Some("Compagnies fictives non posees : la livraison prete ne dit pas son empreinte.".to_string());
+        return Some("Compagnies fictives non posées : la livraison prête ne dit pas son empreinte.".to_string());
     };
     let avant = dossier_maj(inst).join(FICTIVES_AVANT);
     if let Err(e) = disque::fichiers::effacer(&avant).and_then(|()| std::fs::create_dir_all(&poste).map_err(|e| socle::echec::du_disque(&poste, &e))) {
-        return Some(format!("Compagnies fictives non posees : {}", e.phrase));
+        return Some(format!("Compagnies fictives non posées : {}", e.phrase));
     }
     let empreinte_de = |a: &Livraison, nom: &NomDeFichier| a.posees.get(nom).cloned();
     // Un dossier est a la livraison si sa marque dit l'empreinte retenue ; une marque qui ne se lit pas se dit, et le
@@ -1760,11 +1760,11 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
             match a_la_livraison(nom) {
                 Ok(true) => {}
                 Ok(false) => {
-                    dit.push(format!("{} non posee : un dossier de ce nom, que la livraison n'a pas pose, reste tel quel", nom));
+                    dit.push(format!("{} non posée : un dossier de ce nom, que la livraison n'a pas posé, reste tel quel", nom));
                     continue;
                 }
                 Err(e) => {
-                    dit.push(format!("{} non posee : {}", nom, e.phrase));
+                    dit.push(format!("{} non posée : {}", nom, e.phrase));
                     continue;
                 }
             }
@@ -1778,7 +1778,7 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
             }
             Err(e) => {
                 manque = true;
-                dit.push(format!("{} non remplacee ({})", nom, e.phrase));
+                dit.push(format!("{} non remplacée ({})", nom, e.phrase));
                 if let Some(e) = ancienne.as_ref().and_then(|a| empreinte_de(a, nom)) {
                     posees.insert(nom.clone(), e);
                 }
@@ -1795,18 +1795,18 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
             Ok(true) => {}
             Ok(false) => continue,
             Err(e) => {
-                dit.push(format!("{} non retiree : {}", nom, e.phrase));
+                dit.push(format!("{} non retirée : {}", nom, e.phrase));
                 continue;
             }
         }
         if let Err(e) = ecarter(nom) {
             manque = true;
-            dit.push(format!("{} non retiree ({})", nom, e.phrase));
+            dit.push(format!("{} non retirée ({})", nom, e.phrase));
             if let Some(e) = ancienne.as_ref().and_then(|a| empreinte_de(a, nom)) {
                 posees.insert(nom.clone(), e);
             }
         } else {
-            dit.push(format!("{} retiree", nom));
+            dit.push(format!("{} retirée", nom));
         }
     }
     // Les fichiers de `fictives/` livres a la racine (`LISEZ-MOI.md`).
@@ -1829,7 +1829,7 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
     }
     let retenue = if manque { ancienne.as_ref().and_then(|a| a.empreinte.clone()) } else { Some(empreinte.clone()) };
     if let Err(e) = ecrire_json(&poste.join(LIVRAISON), &Livraison { empreinte: retenue, posees: posees.clone() }) {
-        dit.push(format!("la livraison retenue ne s'ecrit pas ({}) : le lancement suivant la reposera", e.phrase));
+        dit.push(format!("la livraison retenue ne s'écrit pas ({}) : le lancement suivant la reposera", e.phrase));
     }
     for reste in [&avant, &pretes] {
         if let Err(e) = disque::fichiers::effacer(reste) {
@@ -1837,7 +1837,7 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
         }
     }
     Some(format!(
-        "Compagnies fictives : livraison {} posee ({}){}.",
+        "Compagnies fictives : livraison {} posée ({}){}.",
         &empreinte.texte()[..12],
         posees.keys().map(NomDeFichier::texte).collect::<Vec<_>>().join(", "),
         if dit.is_empty() { String::new() } else { format!(" ; {}", dit.join(" ; ")) }
@@ -1877,7 +1877,7 @@ fn verifier_en(inst: &Path, telecharger_aussi: bool, cles: &[&str], suivi: &Rech
     };
     let courante_ici = match courante(&c) {
         Ok(v) => v,
-        Err(e) => return echec(EchecDeMiseAJour::Introuvable, None, format!("version installee illisible ({})", e.phrase)),
+        Err(e) => return echec(EchecDeMiseAJour::Introuvable, None, format!("version installée illisible ({})", e.phrase)),
     };
     let cour = courante_ici.lue();
     let depot = match reglage(inst) {
@@ -1887,13 +1887,13 @@ fn verifier_en(inst: &Path, telecharger_aussi: bool, cles: &[&str], suivi: &Rech
     };
     let d = match derniere_dite(&depot) {
         Ok(d) => d,
-        Err((_, e)) if calme => return format!("version {} (depot injoignable : {} ; nouvel essai au tour suivant)", cour, e.en_lignes()),
-        Err((mot, e)) => return echec(mot, None, format!("version {} (depot injoignable : {})", cour, e.en_lignes())),
+        Err((_, e)) if calme => return format!("version {} (dépôt injoignable : {} ; nouvel essai au tour suivant)", cour, e.en_lignes()),
+        Err((mot, e)) => return echec(mot, None, format!("version {} (dépôt injoignable : {})", cour, e.en_lignes())),
     };
     let v = d.version.clone();
     if !v.plus_recente_que(&courante_ici) {
         suivi.poser(Etape::AJour, Some(&courante_ici), |p| p.sans_ce_systeme = None);
-        return format!("version {}, a jour", cour);
+        return format!("version {}, à jour", cour);
     }
     let lue = v.lue();
     // Publiee sans l'un des systemes de l'installation : rien a telecharger, la version en place reste (une tout-systeme
@@ -1902,13 +1902,13 @@ fn verifier_en(inst: &Path, telecharger_aussi: bool, cles: &[&str], suivi: &Rech
     let systemes = systemes_poses(&c);
     if jeux_a_essayer(&d, &systemes).is_empty() {
         suivi.poser(Etape::AJour, Some(&courante_ici), |p| p.sans_ce_systeme = Some(v.clone()));
-        return format!("version {} -- la {} est publiee sans l'un de ses systemes ({}) : cette installation garde sa version", cour, lue, joints(&systemes));
+        return format!("version {} -- la {} est publiée sans l'un de ses systèmes ({}) : cette installation garde sa version", cour, lue, joints(&systemes));
     }
     // Un `prete.json` qui ne se lit pas se remplace : le telechargement qui suit le recrit.
     match prete(inst) {
         Ok(Some(p)) if p.version == v => {
             suivi.prete(&p);
-            return format!("version {} -- la {} est prete", cour, lue);
+            return format!("version {} -- la {} est prête", cour, lue);
         }
         Ok(_) => {}
         Err(e) => noter(inst, &e.phrase),
@@ -1916,20 +1916,20 @@ fn verifier_en(inst: &Path, telecharger_aussi: bool, cles: &[&str], suivi: &Rech
     // `moteur maj --sans-telecharger` (le seul appel sans telechargement, sur un suivi que personne ne lit) : la version
     // existe, rien n'est recu. On le dit tel quel, sans pretendre « a jour » ni « prete ».
     if !telecharger_aussi {
-        return format!("version {} -- la {} est publiee, pas encore telechargee (`moteur maj` la prepare)", cour, lue);
+        return format!("version {} -- la {} est publiée, pas encore téléchargée (`moteur maj` la prépare)", cour, lue);
     }
     match telecharger(inst, &depot, &d, cles, suivi) {
         Ok(p) => {
             suivi.prete(&p);
             let prise = joints(&p.archives);
             format!(
-                "version {} -- la {} est telechargee, controlee, prete : elle s'appliquera au prochain demarrage{}",
+                "version {} -- la {} est téléchargée, contrôlée, prête : elle s'appliquera au prochain démarrage{}",
                 cour,
                 lue,
                 if p.archives == [CleDArchive::Du(Systeme::DE_CE_PROGRAMME)] { String::new() } else { format!(" (archive {})", prise) }
             )
         }
-        Err((mot, e)) => echec(mot, Some(&v), format!("version {} -- la {} existe mais n'a pas pu etre preparee : {}", cour, lue, e.en_lignes())),
+        Err((mot, e)) => echec(mot, Some(&v), format!("version {} -- la {} existe mais n'a pas pu être préparée : {}", cour, lue, e.en_lignes())),
     }
 }
 
@@ -2252,10 +2252,10 @@ pub fn redemarrer_pour_mettre_a_jour(inst: &Path, suivi: &Recherche) -> R<Versio
         _ => return Err(refus("Cette version reste en service jusqu'à ce qu'une nouvelle soit prête.")),
     };
     lancer_relais(inst, &v).map_err(|e| {
-        noter(inst, &format!("Mise a jour {} non appliquee : {}", v.lue(), e.phrase));
+        noter(inst, &format!("Mise à jour {} non appliquée : {}", v.lue(), e.phrase));
         e.reformuler(|m| format!("La mise à jour ne s'installe pas : {}", m))
     })?;
-    noter(inst, &format!("Redemarrage demande pour la mise a jour {}.", v.lue()));
+    noter(inst, &format!("Redémarrage demandé pour la mise à jour {}.", v.lue()));
     Ok(v)
 }
 
@@ -2270,7 +2270,7 @@ pub fn a_installer(inst: &Path) -> R<Option<VersionDuLogiciel>> {
 fn deplacer(de: &Path, vers: &Path) -> std::io::Result<()> {
     #[cfg(test)]
     if tests::echouer_sur(de) {
-        return Err(std::io::Error::other("echec provoque par l'essai"));
+        return Err(std::io::Error::other("échec provoqué par l'essai"));
     }
     std::fs::rename(de, vers)
 }
@@ -2294,7 +2294,7 @@ pub struct Basculee {
 /// `--racine`, le `maj/` de la compagnie ou la version prete est rangee.
 fn appliquer_depuis(maj: &Path, code: &Path) -> R<Basculee> {
     let inst = code.parent().map(Path::to_path_buf).ok_or_else(|| refus_avec("Le logiciel n'est dans aucune installation.", a_part_chemin(code)))?;
-    let d = prete_dans(maj)?.ok_or_else(|| refus("aucune version prete a appliquer"))?;
+    let d = prete_dans(maj)?.ok_or_else(|| refus("aucune version prête à appliquer"))?;
     let version = d.version.clone();
     let neuf = maj.join(version.texte()).join(LOGICIEL);
     let avant = code.join(".avant");
@@ -2352,9 +2352,9 @@ fn appliquer_depuis(maj: &Path, code: &Path) -> R<Basculee> {
             }
         }
         if !pas_revenus.is_empty() {
-            return Err(e.reformuler(|m| format!("la bascule a echoue, et l'ancienne version n'est pas revenue entiere ({}) : {}", pas_revenus.join(", "), m)));
+            return Err(e.reformuler(|m| format!("la bascule a échoué, et l'ancienne version n'est pas revenue entière ({}) : {}", pas_revenus.join(", "), m)));
         }
-        return Err(e.reformuler(|m| format!("la bascule a echoue, l'ancienne version reste en place : {}", m)));
+        return Err(e.reformuler(|m| format!("la bascule a échoué, l'ancienne version reste en place : {}", m)));
     }
     let quand = socle::temps::secondes().a_la_minute();
     std::fs::create_dir_all(dossier_maj(&inst)).map_err(|e| refus(e.to_string()))?;
@@ -2416,14 +2416,14 @@ pub fn au_lancement() -> bool {
         Ok(Some(v)) => v,
         Ok(None) => return false,
         Err(e) => {
-            noter(&inst, &format!("Mise a jour non appliquee : {}", e.phrase));
+            noter(&inst, &format!("Mise à jour non appliquée : {}", e.phrase));
             return false;
         }
     };
     match lancer_relais(&inst, &v) {
         Ok(_) => true,
         Err(e) => {
-            noter(&inst, &format!("Mise a jour {} non appliquee : {}", v.lue(), e.phrase));
+            noter(&inst, &format!("Mise à jour {} non appliquée : {}", v.lue(), e.phrase));
             false
         }
     }
@@ -2445,7 +2445,7 @@ pub fn chercher_en_fond() {
     // Le fil qui ne demarre pas (dans le navigateur, aucun ne demarre) : aucune recherche dans ce processus, et l'indicateur
     // n'en montre aucune.
     if let Err(e) = std::thread::Builder::new().spawn(move || chercher_tant_qu_il_tourne(&inst, &cles_de_l_editeur(), &RECHERCHE, &ATTENTES_HORS_LIGNE, RYTHME_A_JOUR)) {
-        eprintln!("Un fil du moteur ne demarre pas : {} ; aucune mise a jour ne se cherche.", e);
+        eprintln!("Un fil du moteur ne démarre pas : {} ; aucune mise à jour ne se cherche.", e);
         RECHERCHE.poser(Etape::Aucune, None, |_| {});
     }
 }
@@ -2617,32 +2617,32 @@ pub fn relais(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         Some(Ok(p)) => match attendre_fin(p, &inst) {
             Ok(true) => true,
             Ok(false) => {
-                noter(&inst, "Mise a jour non appliquee : le programme qui l'a lancee ne s'est pas arrete.");
+                noter(&inst, "Mise à jour non appliquée : le programme qui l'a lancée ne s'est pas arrêté.");
                 false
             }
             Err(e) => {
-                noter(&inst, &format!("Mise a jour non appliquee : on ne sait pas si le programme qui l'a lancee s'est arrete ({}).", e.phrase));
+                noter(&inst, &format!("Mise à jour non appliquée : on ne sait pas si le programme qui l'a lancée s'est arrêté ({}).", e.phrase));
                 false
             }
         },
         Some(Err(e)) => {
-            noter(&inst, &format!("Mise a jour non appliquee : le numero du programme a attendre ne se lit pas ({}).", e));
+            noter(&inst, &format!("Mise à jour non appliquée : le numéro du programme à attendre ne se lit pas ({}).", e));
             false
         }
         None => {
-            noter(&inst, "Mise a jour non appliquee : le relais ne dit pas quel programme attendre.");
+            noter(&inst, "Mise à jour non appliquée : le relais ne dit pas quel programme attendre.");
             false
         }
     };
     if attendu {
         let journal = |t: &str| noter(&inst, t);
         match appliquer_depuis(&maj, &code) {
-            Ok(r) => journal(&format!("Mise a jour appliquee : PuppetPaie {} (la precedente est gardee dans .avant/).", r.version.lue())),
-            Err(e) => journal(&format!("Mise a jour non appliquee : {}", e.phrase)),
+            Ok(r) => journal(&format!("Mise à jour appliquée : PuppetPaie {} (la précédente est gardée dans .avant/).", r.version.lue())),
+            Err(e) => journal(&format!("Mise à jour non appliquée : {}", e.phrase)),
         }
     }
     if let Err(e) = std::process::Command::new(programme(&code, "puppetpaie")).spawn() {
-        noter(&inst, &format!("La fenetre ne se relance pas apres la mise a jour ({}) : la rouvrir a la main.", e));
+        noter(&inst, &format!("La fenêtre ne se relance pas après la mise à jour ({}) : la rouvrir à la main.", e));
     }
     std::process::ExitCode::SUCCESS
 }
@@ -2695,7 +2695,7 @@ mod tests {
         ECHOUER_SUR.with(|e| *e.borrow_mut() = Some(neuf.join("interface")));
         let r = appliquer(&racine);
         ECHOUER_SUR.with(|e| *e.borrow_mut() = None);
-        assert!(r.unwrap_err().phrase.starts_with("la bascule a echoue"));
+        assert!(r.unwrap_err().phrase.starts_with("la bascule a échoué"));
         assert_eq!(courante(&code).unwrap().texte(), "2026.10.09");
         assert_eq!(std::fs::read_to_string(code.join("donnees").join("a.json")).unwrap(), "2026.10.09");
         assert_eq!(std::fs::read_to_string(code.join("interface").join("index.html")).unwrap(), "2026.10.09");

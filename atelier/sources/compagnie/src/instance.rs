@@ -117,7 +117,7 @@ pub fn creneau_retenu(inst: &Path, plage: Plage) -> R<Option<u16>> {
     if !p.is_file() {
         return Ok(None);
     }
-    let r: Retenu = disque::forme::lire_fichier(&p, "Le creneau de la fenetre (.fenetre.json) ne se lit pas : l'effacer, la fenetre en retiendra un.")?;
+    let r: Retenu = disque::forme::lire_fichier(&p, "Le créneau de la fenêtre (.fenetre.json) ne se lit pas : l'effacer, la fenêtre en retiendra un.")?;
     Ok((r.creneau < plage.creneaux).then_some(r.creneau))
 }
 
@@ -126,7 +126,7 @@ pub fn creneau_retenu(inst: &Path, plage: Plage) -> R<Option<u16>> {
 fn retenir(inst: &Path, creneau: u16) -> R<()> {
     let r = Retenu {
         creneau,
-        quoi: "Le creneau de la fenetre de cette installation (moteur/src/interface/instance.rs) : son port de page reste le meme d'un lancement a l'autre, et le navigateur y retrouve ce qu'il a retenu.".to_string(),
+        quoi: "Le créneau de la fenêtre de cette installation (moteur/src/interface/instance.rs) : son port de page reste le même d'un lancement à l'autre, et le navigateur y retrouve ce qu'il a retenu.".to_string(),
     };
     disque::ecriture::ecrire_json(&inst.join(FICHIER), &r, 2)
 }
@@ -159,7 +159,7 @@ enum Occupant {
 /// Qui tient le verrou au port `port`. `devant` : lui demander de revenir devant (elle ne le fait que si c'est la
 /// sienne, `ici`). Une erreur du systeme qui n'est aucun de ces etats remonte.
 fn demander(port: u16, ici: &str, devant: bool) -> R<Occupant> {
-    let refus = |e: std::io::Error| socle::refus!("Le creneau du port {} ne se demande pas : {}", port, e);
+    let refus = |e: std::io::Error| socle::refus!("Le créneau du port {} ne se demande pas : {}", port, e);
     let mut c = match disque::garde_reseau::vers_cette_machine(port, Some(DELAI)) {
         Ok(c) => c,
         Err(e) if matches!(e.kind(), ErrorKind::ConnectionRefused | ErrorKind::TimedOut | ErrorKind::ConnectionReset) => return Ok(Occupant::Personne),
@@ -194,7 +194,7 @@ fn demander(port: u16, ici: &str, devant: bool) -> R<Occupant> {
 fn repondre(ecoute: TcpListener, ici: String, devant: impl Fn() + Send + 'static) -> R<Verrou> {
     let ferme = Arc::new(AtomicBool::new(false));
     let vu = ferme.clone();
-    ecoute.set_nonblocking(true).map_err(|e| socle::refus!("Le verrou de la fenetre n'attend pas sans bloquer : {}", e))?;
+    ecoute.set_nonblocking(true).map_err(|e| socle::refus!("Le verrou de la fenêtre n'attend pas sans bloquer : {}", e))?;
     std::thread::Builder::new().spawn(move || {
         while !vu.load(Ordering::SeqCst) {
             let c = match ecoute.accept() {
@@ -241,7 +241,7 @@ fn repondre(ecoute: TcpListener, ici: String, devant: impl Fn() + Send + 'static
             }
         }
     })
-    .map_err(|e| socle::refus!("Le verrou de la fenetre ne demarre pas son fil : {}", e))?;
+    .map_err(|e| socle::refus!("Le verrou de la fenêtre ne démarre pas son fil : {}", e))?;
     Ok(Verrou { ferme })
 }
 
@@ -259,7 +259,7 @@ fn ecouter(port: u16) -> R<Option<TcpListener>> {
             Ok(Some(l))
         }
         Err(e) if matches!(e.kind(), ErrorKind::AddrInUse | ErrorKind::PermissionDenied) => Ok(None),
-        Err(e) => Err(socle::refus!("Le port {} ne s'ecoute pas : {}", port, e)),
+        Err(e) => Err(socle::refus!("Le port {} ne s'écoute pas : {}", port, e)),
     }
 }
 
@@ -293,8 +293,8 @@ pub fn prendre_de(inst: &Path, plage: Plage, devant: impl Fn() + Send + 'static)
         return Ok(Instance::Tenue(Prise { verrou: Some(verrou), page, port: plage.page(k), creneau: Some(k) }));
     }
     // Aucun creneau : la fenetre s'ouvre quand meme, sans verrou, a un port du systeme.
-    let page = ecouter(0)?.ok_or_else(|| socle::echec::refus("Le systeme ne donne aucun port a la fenetre."))?;
-    let port = page.local_addr().map_err(|e| socle::refus!("Le port de la fenetre ne se lit pas : {}", e))?.port();
+    let page = ecouter(0)?.ok_or_else(|| socle::echec::refus("Le système ne donne aucun port à la fenêtre."))?;
+    let port = page.local_addr().map_err(|e| socle::refus!("Le port de la fenêtre ne se lit pas : {}", e))?.port();
     Ok(Instance::Tenue(Prise { verrou: None, page, port, creneau: None }))
 }
 

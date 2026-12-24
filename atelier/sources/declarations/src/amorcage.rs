@@ -98,7 +98,7 @@ pub fn verifier(paie: &Paie, motif: NatureDEvenementDeclencheur, type_declaratio
         Some(m) => m,
         None => {
             return impossible(format!(
-                "Nature d'evenement declencheur {} inconnue de la norme (S20.G00.05.011). Les sept valeurs sont \
+                "Nature d'événement déclencheur {} inconnue de la norme (S20.G00.05.011). Les sept valeurs sont \
 dans amorcage-base.json.",
                 repr(motif.code())
             ))
@@ -111,8 +111,8 @@ dans amorcage-base.json.",
             .map(|c| format!("{} ({})", c.code, c.libelle))
             .collect();
         return impossible(format!(
-            "Le motif {} ({}) existe dans la norme, mais ce moteur ne l'emet pas : il sert l'affiliation aux \
-organismes complementaires, pas la demande d'un taux de PAS. Les deux portes d'un salarie sont {}.",
+            "Le motif {} ({}) existe dans la norme, mais ce moteur ne l'émet pas : il sert l'affiliation aux \
+organismes complémentaires, pas la demande d'un taux de PAS. Les deux portes d'un salarié sont {}.",
             motif,
             m.libelle,
             portes.join(" et ")
@@ -120,15 +120,15 @@ organismes complementaires, pas la demande d'un taux de PAS. Les deux portes d'u
     }
     if type_declaration == TypeDeLaDeclaration::AnnuleEtRemplace {
         return impossible(
-            "Un signalement d'amorcage ne s'annule et ne se remplace pas d'un seul envoi : le type << 03 - annule et \
-remplace integral >> lui est interdit (CCH-15, cahier technique DSN p. 135). Pour le corriger, deposer un << 04 - \
-annule >> qui vise le dernier envoi valide, puis un nouveau signalement << 01 - normale >> (paragraphe 1.4.3.4, p. 15)."
+            "Un signalement d'amorçage ne s'annule et ne se remplace pas d'un seul envoi : le type << 03 - annule et \
+remplace intégral >> lui est interdit (CCH-15, cahier technique DSN p. 135). Pour le corriger, déposer un << 04 - \
+annule >> qui vise le dernier envoi validé, puis un nouveau signalement << 01 - normale >> (paragraphe 1.4.3.4, p. 15)."
                 .into(),
         );
     }
     if !ADMIS.contains(&type_declaration) {
         return impossible(format!(
-            "Type de declaration {}. Un signalement d'amorcage est {}.",
+            "Type de déclaration {}. Un signalement d'amorçage est {}.",
             repr(type_declaration.code()),
             ADMIS.iter().map(|t| format!("<< {} - {} >>", t.code(), t.libelle())).collect::<Vec<_>>().join(", ")
         ));
@@ -136,15 +136,15 @@ annule >> qui vise le dernier envoi valide, puis un nouveau signalement << 01 - 
     let libelle_type = type_declaration.libelle();
     if type_declaration == TypeDeLaDeclaration::Annule && remplace.is_none() {
         return impossible(format!(
-            "Un signalement << {} >> doit viser la declaration qu'il reprend (S20.G00.05.006) : l'identifiant du \
-dernier envoi VALIDE par le point de depot, lu sur son certificat de conformite. Sans lui, la plate-forme rend \
+            "Un signalement << {} >> doit viser la déclaration qu'il reprend (S20.G00.05.006) : l'identifiant du \
+dernier envoi VALIDÉ par le point de dépôt, lu sur son certificat de conformité. Sans lui, la plate-forme rend \
 B1-208-08.",
             libelle_type
         ));
     }
     if type_declaration == TypeDeLaDeclaration::Normale && remplace.is_some() {
         return impossible(
-            "S20.G00.05.006 est interdite sur un signalement normal (CCH-12) : elle ne s'ecrit que sur un \
+            "S20.G00.05.006 est interdite sur un signalement normal (CCH-12) : elle ne s'écrit que sur un \
 annule-et-remplace ou un annule."
                 .into(),
         );

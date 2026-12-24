@@ -29,8 +29,8 @@ impl Expediteur {
     pub fn pourquoi_aucune_adresse(&self) -> String {
         match self {
             Expediteur::Adresse(a) => a.clone(),
-            Expediteur::Muet => "aucun expediteur".to_string(),
-            Expediteur::PasUneAdresse { texte, raison } => format!("expediteur « {} » qui n'est pas une adresse ({})", texte, raison),
+            Expediteur::Muet => "aucun expéditeur".to_string(),
+            Expediteur::PasUneAdresse { texte, raison } => format!("expéditeur « {} » qui n'est pas une adresse ({})", texte, raison),
         }
     }
 }

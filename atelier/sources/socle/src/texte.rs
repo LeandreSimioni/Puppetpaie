@@ -581,3 +581,49 @@ pub fn jetons(texte: &str) -> Vec<String> {
         })
         .collect()
 }
+
+/// Des mots qu'une phrase lue par une personne n'écrit jamais sans leurs accents.
+const MOTS_A_ACCENTS: [&str; 30] = [
+    "deja", "apres", "etre", "etait", "ete", "meme", "annee", "duree", "periode", "numero", "arret", "conge", "conges", "salarie", "salaries",
+    "declaree", "deposee", "enregistree", "validee", "ecrite", "premiere", "derniere", "etablissement", "indemnite", "metier", "bareme",
+    "declaration", "cle", "donnee", "donnees",
+];
+
+/// UNE PHRASE QUI S'AFFICHE A SES ACCENTS : `refus!` et `phrase!` l'exigent de leur texte à la compilation. Ce qui est entre
+/// accolades ou entre accents graves est un nom du code, et ne se juge pas.
+pub const fn exiger_les_accents(dit: &str) {
+    const fn du_mot(o: u8) -> bool {
+        o.is_ascii_alphanumeric() || o == b'_' || o == b'-' || o == b'.' || o == b'/' || o >= 128
+    }
+    let t = dit.as_bytes();
+    let (mut i, mut accolade, mut code) = (0, false, false);
+    while i < t.len() {
+        match t[i] {
+            b'{' => accolade = true,
+            b'}' => accolade = false,
+            b'`' => code = !code,
+            _ => {}
+        }
+        let debut = i;
+        while i < t.len() && du_mot(t[i]) {
+            i += 1;
+        }
+        let mut long = i - debut;
+        while long > 0 && t[debut + long - 1] == b'.' {
+            long -= 1;
+        }
+        let mut m = 0;
+        while !accolade && !code && long > 0 && m < MOTS_A_ACCENTS.len() {
+            let mot = MOTS_A_ACCENTS[m].as_bytes();
+            let mut k = 0;
+            while k < long && long == mot.len() && t[debut + k].to_ascii_lowercase() == mot[k] {
+                k += 1;
+            }
+            assert!(k < long, "Une phrase qui s'affiche s'écrit avec ses accents.");
+            m += 1;
+        }
+        if i == debut {
+            i += 1;
+        }
+    }
+}

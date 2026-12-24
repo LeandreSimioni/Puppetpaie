@@ -6,7 +6,6 @@
    moteur le dit dans `etat` ; la page ne fait que ne pas demander de mot de
    passe, et le dire au moment de l'acte. */
 const enFictive = () => !!(ETAT && ETAT.simulation);
-const noteFictive = () => encart(ETAT && ETAT.note_fictive);
 
 /* ---------------------------------------- LA COMPAGNIE FICTIVE QUI EXPLIQUE
    La démo est informative : à chaque courriel joué, une petite fenêtre montre ce que le
@@ -29,12 +28,15 @@ function fenetreExplicationFictive(quoi, apres = "") {
   const e = ETAT[quoi];
   ouvrirBoite(`
     <div class="fictive-fenetre">
-      <h3>${echapper(motDe("compagnie_fictive"))} — ${echapper(e.titre)}</h3>
+      <h3>${echapper(e.titre)}</h3>
       ${apres ? `<p class="intro">${echapper(apres)}</p>` : ""}
       ${e.sections.map(([t, x]) => `<h4>${echapper(t)}</h4><p>${echapper(x.replace(/\s+/g, " "))}</p>`).join("")}
       <div class="actions"><button class="primaire" onclick="fermerBoite()">${echapper(motDe("compris"))}</button></div>
     </div>`);
 }
+
+/* L'étiquette de l'en-tête les ouvre, dans une compagnie fictive ; une copie de test n'en a pas. */
+document.getElementById("copie-dev").onclick = () => { if (ETAT && ETAT.coulisses) fenetreExplicationFictive("coulisses"); };
 
 let ATTENTE_FICTIVE = null;
 async function fenetreCourrielsFictifs(genre, repere) {
@@ -110,7 +112,7 @@ async function fenetreCourrielsFictifs(genre, repere) {
 
   ouvrirBoite(`
     <div class="fictive-fenetre">
-      <h3>${echapper(motDe("compagnie_fictive"))} — ${echapper(c.titre)}</h3>
+      <h3>${echapper(c.titre)}</h3>
       <p class="intro">${echapper(lu.intro)}</p>
       ${partis.length > 1 ? `<div class="fictive-destinataires">${partis.map((m, i) => `
         <button class="${i === 0 ? "primaire" : "secondaire"} fictive-destinataire" data-rang="${i}"

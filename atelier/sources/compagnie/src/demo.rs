@@ -43,7 +43,7 @@ static BANC: OnceLock<PathBuf> = OnceLock::new();
 /// Le processus est le banc d'essai de l'atelier, qui enregistre un scenario dans l'installation `inst`
 /// (`routes::scenario::Enregistreur`).
 pub fn ouvrir_le_banc(inst: &Path) -> R<()> {
-    BANC.set(inst.to_path_buf()).map_err(|_| socle::echec::refus("Un banc d'essai est deja ouvert dans ce processus."))
+    BANC.set(inst.to_path_buf()).map_err(|_| socle::echec::refus("Un banc d'essai est déjà ouvert dans ce processus."))
 }
 
 /// Ou tourne l'installation `inst` (le dossier qui porte `logiciel/`, `compagnies/`, `fictives/`).

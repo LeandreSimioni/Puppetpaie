@@ -421,7 +421,7 @@ struct FichierDemo {
     quoi: String,
 }
 
-const QUOI_DEMO: &str = "Cette compagnie a ete creee dans la version demo de PuppetPaie, puis gardee comme compagnie reelle : rien de ce qui y a ete fait avant n'est parti (ni DPAE, ni contrat a la signature, ni DSN, ni document).";
+const QUOI_DEMO: &str = "Cette compagnie a été créée dans la version démo de PuppetPaie, puis gardée comme compagnie réelle : rien de ce qui y a été fait avant n'est parti (ni DPAE, ni contrat à la signature, ni DSN, ni document).";
 
 /// `config/demo.json`, lu par sa forme ; `None` pour une compagnie qui n'a pas ete creee en demo.
 fn lire_la_demo(racine: &Path) -> R<Option<FichierDemo>> {

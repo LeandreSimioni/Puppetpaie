@@ -462,13 +462,13 @@ impl From<RienDeLivre> for Echec {
                 concat!("Le logiciel ne connaît pas les cotisations de votre convention collective : vérifiez-la dans ", crate::page!(Employeur), " ; si c'est la bonne, dites-le à l'éditeur par « Un problème, une idée ? »."),
                 Lieu {
                     detail: Some(format!(
-                        "Bareme {} : la convention collective {} n'a pas de couche dans le \
+                        "Barème {} : la convention collective {} n'a pas de couche dans le \
 socle, et le moteur refuse de payer avec celle d'une autre \
 branche.\n\
-\x20 Couvertes a ce jour : {}.\n\
-\x20 Ce qui manque n'est pas du code : les cotisations propres a \
-cette convention (celle qui remplace la CASC-SVP, la prevoyance \
-de ses intermittents cadres), a relever puis a ajouter, datees, \
+\x20 Couvertes à ce jour : {}.\n\
+\x20 Ce qui manque n'est pas du code : les cotisations propres à \
+cette convention (celle qui remplace la CASC-SVP, la prévoyance \
+de ses intermittents cadres), à relever puis à ajouter, datées, \
 dans `par_convention` de donnees/bareme.json, avec leur source.",
                         an,
                         idcc,
@@ -478,8 +478,8 @@ dans `par_convention` de donnees/bareme.json, avec leur source.",
                 },
             ),
             RienDeLivre::NonConfirmee { an, idcc, libelle, a_confirmer } => socle::refus!(
-                "Bareme {}, convention {} ({}) : la couche est RELEVEE mais pas \
-confirmee, le moteur ne paie donc pas.\n  {}",
+                "Barème {}, convention {} ({}) : la couche est RELEVEE mais pas \
+confirmée, le moteur ne paie donc pas.\n  {}",
                 an,
                 idcc,
                 libelle,
@@ -724,8 +724,8 @@ fn controler_le_versement_mobilite(pile: &Pile, fiche: &ChampsEntreprise, eff: &
             Lieu {
                 cle: Some("versement_mobilite".into()),
                 detail: Some(format!(
-                    "config/baremes/{}.json, versement_mobilite : un taux est ecrit, du qu'a partir de onze salaries (CGCT \
-                     L2333-64, L2531-2). A FAIRE : l'effacer de la surcouche.",
+                    "config/baremes/{}.json, versement_mobilite : un taux est écrit, dû qu'à partir de onze salariés (CGCT \
+                     L2333-64, L2531-2). À FAIRE : l'effacer de la surcouche.",
                     pile.annee
                 )),
                 ..Lieu::default()
@@ -796,7 +796,7 @@ pub fn controler_etablissements(fiche: &ChampsEntreprise) -> R<()> {
         }
         vus.push(nic);
         if let Some(siren) = siren.filter(|s| !cle_siret(&format!("{}{}", s, nic))) {
-            griefs.push(format!("{} : le SIRET {}{} n'a pas une cle juste", nom, siren, nic));
+            griefs.push(format!("{} : le SIRET {}{} n'a pas une clé juste", nom, siren, nic));
         }
         for (cle, c) in [("adresse", e.adresse.portee()), ("code_postal", e.code_postal.portee()), ("commune", e.commune.portee())] {
             if c.is_none_or(|t| t.trim().is_empty()) {
@@ -806,7 +806,7 @@ pub fn controler_etablissements(fiche: &ChampsEntreprise) -> R<()> {
         // Le code risque se dit toujours ; le taux de la periode, c'est la paie qui le demande (`bareme::surcharger`).
         if e.taux_atmp.dite().and_then(|t| t.code_risque.dite()).is_none() {
             griefs.push(format!(
-                concat!("{} : son code risque AT/MP, tel que la CARSAT le notifie a CET etablissement (", crate::page!(Employeur), " › Avancé, « Établissements »)"),
+                concat!("{} : son code risque AT/MP, tel que la CARSAT le notifie à CET établissement (", crate::page!(Employeur), " › Avancé, « Établissements »)"),
                 nom
             ));
         }
@@ -818,8 +818,8 @@ pub fn controler_etablissements(fiche: &ChampsEntreprise) -> R<()> {
         "Les établissements de la fiche Employeur se mêlent : chacun se déclare dans sa propre DSN, avec ce qui est à lui.",
         Lieu {
             detail: Some(format!(
-                "config/entreprise.json, etablissements : chaque etablissement se \
-declare dans sa propre DSN, avec ce qui est a lui.\n  - {}",
+                "config/entreprise.json, établissements : chaque établissement se \
+déclare dans sa propre DSN, avec ce qui est à lui.\n  - {}",
                 griefs.join("\n  - ")
             )),
             ..Lieu::default()
@@ -861,15 +861,15 @@ fn controler_organisation_patronale(pile: &Pile, fiche: &ChampsEntreprise) -> R<
             concat!("Le logiciel ne connaît pas les taux de votre organisation patronale : laissez la case vide dans ", crate::page!(Employeur), " si la compagnie n'y adhère pas ; sinon, dites-le à l'éditeur par « Un problème, une idée ? »."),
             Lieu {
                 detail: Some(format!(
-                    "Bareme {} : la fiche Employeur declare une adhesion a \
+                    "Barème {} : la fiche Employeur déclare une adhésion à \
 l'organisation patronale {}, et le socle n'a pas de couche pour \
 elle.\n\
-\x20 Couvertes a ce jour : {}.\n\
-\x20 Ce qui manque n'est pas du code : les taux que cette adhesion \
-change, a relever a la source (l'accord lui-meme, la fiche de \
-parametrage de l'organisme), puis a ecrire, datees, dans \
+\x20 Couvertes à ce jour : {}.\n\
+\x20 Ce qui manque n'est pas du code : les taux que cette adhésion \
+change, à relever à la source (l'accord lui-même, la fiche de \
+paramétrage de l'organisme), puis à écrire, datées, dans \
 `par_organisation_patronale` de donnees/bareme.json.\n\
-\x20 Une compagnie qui n'adhere a rien laisse ce champ vide, et rien \
+\x20 Une compagnie qui n'adhère à rien laisse ce champ vide, et rien \
 ne change pour elle.",
                     annee,
                     repr_texte(nom.as_str()),
@@ -881,7 +881,7 @@ ne change pour elle.",
     };
     if !couche.applicable {
         return Err(socle::refus!(
-            "Bareme {}, adhesion a l'organisation patronale {} ({}) : la \
+            "Barème {}, adhésion à l'organisation patronale {} ({}) : la \
 couche existe mais n'est pas applicable, le moteur ne paie donc \
 pas.\n  {}",
             annee,
@@ -927,10 +927,10 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
             None => v.seuil,
         });
         griefs.push(format!(
-            "  - {} : l'effectif n'atteint pas le seuil de {} salaries, et la surcouche ecrit une autre valeur que celle du socle
+            "  - {} : l'effectif n'atteint pas le seuil de {} salariés, et la surcouche écrit une autre valeur que celle du socle
     {}
-    Ecrit : {}
-    A FAIRE : effacer ces valeurs de la surcouche ({}) ; le socle porte celle qui est due.
+    Écrit : {}
+    À FAIRE : effacer ces valeurs de la surcouche ({}) ; le socle porte celle qui est due.
     Source : {}",
             v.cle,
             sans_zero::dit(v.seuil),
@@ -1023,8 +1023,8 @@ fn controler_l_au_dela(pile: &Pile, s: &Surcouche, eff: &EffectifsParAnnee, ou: 
         Lieu {
             cle: Some("seuils_effectif".into()),
             detail: Some(format!(
-                "{} : au-dela d'un seuil franchi, ces valeurs sont celles du bareme livre, et la surcouche les ecrit autrement : {}. \
-                 A FAIRE : effacer ces valeurs de la surcouche ; le socle porte celle qui est due.",
+                "{} : au-delà d'un seuil franchi, ces valeurs sont celles du barème livré, et la surcouche les écrit autrement : {}. \
+                 À FAIRE : effacer ces valeurs de la surcouche ; le socle porte celle qui est due.",
                 ou,
                 reecrites.join(", ")
             )),
@@ -1144,7 +1144,7 @@ impl IdSalarie {
     /// La cle ecrite `texte` ; vide ou faite de blancs (`socle::texte::blanc`), elle se refuse.
     pub fn lire(texte: &str) -> R<IdSalarie> {
         if texte.chars().all(socle::texte::blanc) {
-            return Err(refus("cle de salarie vide"));
+            return Err(refus("clé de salarié vide"));
         }
         Ok(IdSalarie(texte.to_string()))
     }
@@ -1239,7 +1239,7 @@ impl IdSpectacle {
     /// La cle ecrite `texte` ; vide, elle se refuse.
     pub fn lire(texte: &str) -> R<IdSpectacle> {
         if texte.is_empty() {
-            return Err(refus("cle de spectacle vide"));
+            return Err(refus("clé de spectacle vide"));
         }
         Ok(IdSpectacle(texte.to_string()))
     }
@@ -1733,7 +1733,7 @@ impl Contexte {
             .salaries
             .fiches
             .get_key_value(cle)
-            .ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("Salarie inconnu : {}.", repr_texte(cle.as_str()))))?;
+            .ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("Salarié inconnu : {}.", repr_texte(cle.as_str()))))?;
         let champs = fiche_du_mois(brute, jour);
         if champs.est_vide() {
             // Ce qui manque est la date de sa fiche, qu'aucune case ne porte : le refus mene a la fiche.
@@ -1741,8 +1741,8 @@ impl Contexte {
             return Err(crate::fiche::CaseARemplir { ou, case: None, dans: None, autres: Vec::new() }.refus(
                 socle::echec::Classe::Manque,
                 format!(
-                    "La fiche de {} ne dit rien au {} : sa premiere valeur est posterieure. Dater sa fiche a partir de ce jour \
-(« a partir du »).",
+                    "La fiche de {} ne dit rien au {} : sa première valeur est postérieure. Dater sa fiche à partir de ce jour \
+(« à partir du »).",
                     cle,
                     jour.jj_mm_aaaa()
                 ),
@@ -2109,10 +2109,10 @@ impl Contexte {
                 socle::du_logiciel!("Le barème de l'année n'a pas le plafond de la Sécurité sociale."),
                 Lieu {
                     detail: Some(format!(
-                        "Pas de plafond de Securite sociale pour {} dans \
+                        "Pas de plafond de Sécurité sociale pour {} dans \
 config/baremes/{}.json : ajouter la section \
 plafond_securite_sociale ({{\"mensuel\": ..., \"horaire\": ...}}), \
-relevee sur la table des parametres du BOSS (PSS_M_METROP, \
+relevée sur la table des paramètres du BOSS (PSS_M_METROP, \
 PSS_H_METROP).",
                         annee, annee
                     )),
@@ -2129,7 +2129,7 @@ PSS_H_METROP).",
     pub fn smic(&self, jour: &Jour) -> R<MontantUnitaire> {
         match self.smic_livre(jour)? {
             Ok(Some(v)) => Ok(v),
-            Ok(None) => Err(socle::refus!("Aucun SMIC applicable au {} dans le bareme.", jour.iso())),
+            Ok(None) => Err(socle::refus!("Aucun SMIC applicable au {} dans le barème.", jour.iso())),
             Err(sans_valeur) => Err(sans_valeur.into()),
         }
     }
@@ -2266,7 +2266,7 @@ PSS_H_METROP).",
     /// La fiche dont la cle est `cle`, telle que le contexte la tient, pour en lire quelques cases sans la copier
     /// (`fiche_de`).
     pub fn fiche_lue(&self, cle: &IdSalarie) -> R<&FicheSalarie> {
-        self.salaries.get(cle).ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("Salarie inconnu : {}.", repr_texte(cle.as_str()))))
+        self.salaries.get(cle).ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("Salarié inconnu : {}.", repr_texte(cle.as_str()))))
     }
 
     /// LA CLE DE LA FICHE QUE `designe` RETROUVE, la seule resolution d'un salarie designe : par cle, NIR, nom, prenom
@@ -2308,7 +2308,7 @@ PSS_H_METROP).",
         }
         if trouves.len() > 1 {
             return Err(socle::refus!(
-                "Salarie ambigu : {} designe {} fiches ({}). L'appeler par son nom, ou par sa cle.",
+                "Salarié ambigu : {} désigne {} fiches ({}). L'appeler par son nom, ou par sa clé.",
                 repr_texte(nom),
                 trouves.len(),
                 trouves.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(", ")
@@ -2331,7 +2331,7 @@ PSS_H_METROP).",
         }
         if prefixes.len() > 1 {
             return Err(socle::refus!(
-                "Salarie ambigu : {} commence {} fiches ({}). Ecrire le nom en entier.",
+                "Salarié ambigu : {} commence {} fiches ({}). Écrire le nom en entier.",
                 repr_texte(nom),
                 prefixes.len(),
                 prefixes.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(", ")
@@ -2366,9 +2366,9 @@ PSS_H_METROP).",
             });
             if ressemble {
                 return Err(socle::echec::refus_avec(format!(concat!("{} ressemble à {} {}, dont la fiche est archivée : pour l'embaucher à nouveau, rendre sa fiche active dans ", crate::page!(Salaries), "."), repr_texte(nom), n, p), Lieu { cle: Some(cle.to_string()), detail: Some(format!(
-                    "Salarie archive : {} ressemble a {} {} (cle {}), dont la fiche porte \
-`actif: false`. L'appeler par sa cle exacte pour rejouer \
-une paie passee ; pour l'embaucher a nouveau, remettre \
+                    "Salarié archivé : {} ressemble à {} {} (clé {}), dont la fiche porte \
+`actif: false`. L'appeler par sa clé exacte pour rejouer \
+une paie passée ; pour l'embaucher à nouveau, remettre \
 `actif: true` dans config/salaries.json.",
                     repr_texte(nom),
                     n,
@@ -2377,7 +2377,7 @@ une paie passee ; pour l'embaucher a nouveau, remettre \
                 )), ..Lieu::default() }));
             }
         }
-        Err(socle::refus!("Salarie inconnu : {}. Connus : {}.", repr_texte(nom), actifs.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(", ")))
+        Err(socle::refus!("Salarié inconnu : {}. Connus : {}.", repr_texte(nom), actifs.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(", ")))
     }
 
     /// Par cle, titre ou numero d'objet, puis par inclusion dans un sens ou l'autre. Rend la fiche et sa cle, ou le
@@ -2389,8 +2389,8 @@ une paie passee ; pour l'embaucher a nouveau, remettre \
         let q = cle_recherche(nom);
         if q.is_empty() && !self.spectacles.contains_key(nom.trim()) {
             return Err(socle::refus!(
-                "Aucun spectacle n'est nomme ({}). Le spectacle porte le numero d'objet, qui part en DSN, \
-                 en AEM et sur le bulletin : il se choisit, il ne se devine pas. Un contrat paye au mois \
+                "Aucun spectacle n'est nommé ({}). Le spectacle porte le numéro d'objet, qui part en DSN, \
+                 en AEM et sur le bulletin : il se choisit, il ne se devine pas. Un contrat payé au mois \
                  (CDI, CDD de droit commun) n'en a pas.",
                 repr_texte(nom)
             ));

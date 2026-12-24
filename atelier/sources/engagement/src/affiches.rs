@@ -108,7 +108,7 @@ pub fn empreinte_de<T: std::fmt::Debug>(reponse: &T) -> Empreinte {
     }
     let mut h = Hache(sha2::Sha256::new());
     if std::fmt::write(&mut h, format_args!("{:?}", reponse)).is_err() {
-        unreachable!("le texte Debug d'une reponse s'ecrit toujours");
+        unreachable!("le texte Debug d'une réponse s'écrit toujours");
     }
     Empreinte::du_hachage(h.0)
 }

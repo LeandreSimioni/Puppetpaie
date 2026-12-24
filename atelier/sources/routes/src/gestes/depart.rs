@@ -283,7 +283,7 @@ fn refabriquer_sur(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lu: Optio
 fn engagement_de(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &NumeroContrat) -> R<engagement::stock::Objet> {
     engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?
         .du_contrat(cle, numero)?
-        .ok_or_else(|| erreur(Classe::Illisible, format!("{} : aucun engagement de {} ne porte le contrat {} qu'une DSN partie a declare.", cle, mois.libelle(socle::mois::Graphie::Accentuee), numero)))
+        .ok_or_else(|| erreur(Classe::Illisible, format!("{} : aucun engagement de {} ne porte le contrat {} qu'une DSN partie a déclaré.", cle, mois.libelle(socle::mois::Graphie::Accentuee), numero)))
 }
 
 /// La paie de `mois` que la version `version` de l'engagement `o` (salarie `cle`, contrat `numero`) a ecrite
@@ -485,12 +485,12 @@ fn imprevus_declares(
             None => a.fin_previsionnelle,
         };
         avis.push(info(format!(
-            "Arret de travail reporte dans la DSN : {}, {}, du {} au {}{}.",
+            "Arrêt de travail reporté dans la DSN : {}, {}, du {} au {}{}.",
             a.salarie,
             motif_libelle,
             engagement::imprevus::dernier_jour_declare(a).map_err(|e| e.reclasser(Classe::Illisible))?.jj_mm_aaaa(),
             fin.jj_mm_aaaa(),
-            if reprise.is_some() { " (reprise)" } else { " (fin previsionnelle)" }
+            if reprise.is_some() { " (reprise)" } else { " (fin prévisionnelle)" }
         )));
         // Un signalement (04 ou 05) en est-il parti ? Ce qui ne s'en lit pas refuse la DSN, qui le reporte.
         let envois = crate::obligations::ce_qui_est_parti(ctx, &engagement::imprevus::Imprevu::Arret(a.clone()))??;
@@ -502,11 +502,11 @@ fn imprevus_declares(
         if !de_l_etablissement(fiche, nic, &engagement::imprevus::fiche_du_salarie(ctx, s)?)? {
             continue;
         }
-        avis.push(info(format!("Suspension declaree dans la DSN : {}, motif {}, du {} au {}.", s.salarie, s.motif, s.debut.jj_mm_aaaa(), s.fin.jj_mm_aaaa())));
+        avis.push(info(format!("Suspension déclarée dans la DSN : {}, motif {}, du {} au {}.", s.salarie, s.motif, s.debut.jj_mm_aaaa(), s.fin.jj_mm_aaaa())));
     }
     if non_signales > 0 {
         avis.push(avertissement(format!(
-            "{} arret(s) reporte(s) dans la DSN mais JAMAIS SIGNALE(S) : le signalement d'arret est du dans les cinq jours, la DSN du mois ne le remplace pas (Arrets de travail › Signaler).",
+            "{} arret(s) reporte(s) dans la DSN mais JAMAIS SIGNALE(S) : le signalement d'arrêt est dû dans les cinq jours, la DSN du mois ne le remplace pas (Arrêts de travail › Signaler).",
             non_signales
         )));
     }
@@ -571,14 +571,14 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         return Err(erreur(
             Classe::EngagementEnSaisie,
             format!(
-                "{} : aucun engagement n'est valide. Rien ne part d'un engagement en saisie : le valider d'abord (« Valider l'engagement »). Rien n'est ecrit.",
+                "{} : aucun engagement n'est validé. Rien ne part d'un engagement en saisie : le valider d'abord (« Valider l'engagement »). Rien n'est écrit.",
                 mois.libelle(Graphie::Accentuee)
             ),
         ));
     }
     if en_saisie > 0 {
         avertissements.push(avertissement(format!(
-            "{} engagement(s) de {} encore en saisie : la DSN ne les declare pas. Une fois valides, la DSN se refait.",
+            "{} engagement(s) de {} encore en saisie : la DSN ne les déclare pas. Une fois validés, la DSN se refait.",
             en_saisie,
             mois.libelle(Graphie::Accentuee)
         )));
@@ -639,7 +639,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         if p.sans_paie() {
             let contrat = engagement::numeros::numero_dit(p.engagement.numero.as_ref(), "contrat ", "", "un contrat sans numéro");
             avertissements.push(info(format!(
-                "{} : {} en cours, aucun cachet en {} -- la DSN porte le contrat avec un versement a zero.",
+                "{} : {} en cours, aucun cachet en {} -- la DSN porte le contrat avec un versement à zéro.",
                 documents::tableaux_export::qui_souple(&p.salarie),
                 contrat,
                 mois.libelle(Graphie::Accentuee)
@@ -712,7 +712,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             remplacee_versait_pas = remplacee_versait_pas_de(ctx, compagnie, &mut m, mois, n.as_ref())?;
             // L'annule-et-remplace est celui de la DSN de cet etablissement : il se dit avec elle seule.
             siens.push(info(format!(
-                "La DSN de {} est deja partie : celle-ci est un ANNULE-ET-REMPLACE integral (ordre {}). Elle remplace la precedente, ordres de telepaiement compris, et s'envoie au plus tard le {} a minuit.",
+                "La DSN de {} est déjà partie : celle-ci est un ANNULE-ET-REMPLACE intégral (ordre {}). Elle remplace la précédente, ordres de télépaiement compris, et s'envoie au plus tard le {} à minuit.",
                 mois.libelle(Graphie::Accentuee),
                 ordre,
                 m.limite(le_mois)?.jj_mm_aaaa()
@@ -1127,7 +1127,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
                 }
                 if ctx.fiche_de(cle)?.nir.is_none() {
                     faits.avertissements.push(format!(
-                        "{} : certificat Conges Spectacles emis SANS numero de securite sociale -- Audiens ne pourra pas le rattacher.",
+                        "{} : certificat Congés Spectacles émis SANS numéro de sécurité sociale -- Audiens ne pourra pas le rattacher.",
                         documents::tableaux_export::qui_souple(&paies[i].salarie)
                     ));
                 }
@@ -1649,13 +1649,13 @@ fn refaire_le_signalement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mo
     let manque = |quoi: &str| erreur(Classe::Illisible, format!("journal : {} sans {}", nom, quoi));
     let detail = l.dsn().map(|e| e.detail.clone()).ok_or_else(|| manque("son signalement"))?;
     let nature = detail.nature_declaration.ok_or_else(|| manque("sa nature"))?;
-    let ordre = detail.ordre.ok_or_else(|| manque("son numero d'ordre"))?;
+    let ordre = detail.ordre.ok_or_else(|| manque("son numéro d'ordre"))?;
     if detail.type_declaration.is_some_and(|t| t != TypeDeLaDeclaration::Normale) {
         return Err(erreur(Classe::Refuse, format!("{} annulait et remplaçait un signalement : il ne se refait pas ; le fichier a été déplacé ou effacé.", nom)));
     }
     let (jour, instant, _) = ecrite_a(ctx, mois, nom.texte(), l)?;
     let ctx_j = contexte_du_jour(ctx, jour)?;
-    let premier = || l.versions().and_then(|v| v.first()).map(|v| v.salarie.clone()).ok_or_else(|| manque("le salarie qu'il signale"));
+    let premier = || l.versions().and_then(|v| v.first()).map(|v| v.salarie.clone()).ok_or_else(|| manque("le salarié qu'il signale"));
     let refaire = || -> R<()> {
         match nature {
             declarations::amorcage::NATURE => {
@@ -1689,7 +1689,7 @@ fn refaire_le_signalement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mo
             n => {
                 // L'arret tel qu'il etait a l'ecriture : celui de ses etats d'alors que l'empreinte reconnait.
                 let premier = premier()?;
-                let evenement = detail.evenement.ok_or_else(|| manque("l'evenement qu'il signale"))?;
+                let evenement = detail.evenement.ok_or_else(|| manque("l'événement qu'il signale"))?;
                 let dernier = crate::imprevus::dernier_jour_saisi(&ctx_j, &premier, evenement)?;
                 let nature = crate::imprevus::NatureSignalement::de(n).ok_or_else(|| {
                     erreur(Classe::Illisible, format!("La nature de signalement {} n'est ni un arrêt (04) ni une reprise (05).", n))
@@ -1785,7 +1785,7 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     let contrats: Vec<&envois::journal::ContratParti> = l.signature().into_iter().flat_map(|s| s.detail.contrats.iter().filter(|c| c.fichier == nom)).collect();
     let mut paies: Vec<Paie> = Vec::new();
     for c in &contrats {
-        let numero = c.numero.clone().ok_or_else(|| erreur(Classe::Illisible, format!("journal : un contrat de {} est parti sans numero", nom)))?;
+        let numero = c.numero.clone().ok_or_else(|| erreur(Classe::Illisible, format!("journal : un contrat de {} est parti sans numéro", nom)))?;
         let (cle, mois_c) = (c.salarie.clone(), c.mois);
         let version = l
             .versions()
@@ -1809,7 +1809,7 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         let numero_av = match premier.piece() {
             envois::journal::PieceDuContrat::Contrat => None,
             envois::journal::PieceDuContrat::Avenant(n) => Some(n),
-            envois::journal::PieceDuContrat::AvenantSansNumero => return Err(erreur(Classe::Illisible, format!("journal : {} sans numero d'avenant", nom))),
+            envois::journal::PieceDuContrat::AvenantSansNumero => return Err(erreur(Classe::Illisible, format!("journal : {} sans numéro d'avenant", nom))),
         };
         if let Some(numero_av) = numero_av {
             // Le contrat qu'il modifie : parti avant lui, avec son modele fige ; ou signe hors du logiciel (`ailleurs`),
@@ -1845,7 +1845,7 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompag
                     Some(n) => n.to_string(),
                     None => SANS_NUMERO.to_string(),
                 };
-                let le_sien = c.numero.as_ref().ok_or_else(|| erreur(Classe::Illisible, format!("journal : un contrat de {} est parti sans numero", nom)))?;
+                let le_sien = c.numero.as_ref().ok_or_else(|| erreur(Classe::Illisible, format!("journal : un contrat de {} est parti sans numéro", nom)))?;
                 let date = engagement::etats::date_du_contrat(avant.papiers(&c.salarie, le_sien))
                     .ok_or_else(|| erreur(Classe::Illisible, format!("journal : {} remplace un contrat qui n'est pas parti avant lui", nom)))?;
                 remplacements.push(((c.salarie.clone(), c.contrat.debut(), le_sien.clone()), (numero, date)));

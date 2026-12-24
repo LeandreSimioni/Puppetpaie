@@ -141,7 +141,7 @@ pub fn faute(valeur: &str, siren: &str) -> R<Option<String>> {
     }
     if let Some(i) = c.iter().position(|&x| x == ' ') {
         return Ok(Some(format!(
-            "le caractere espace y est interdit (CSL-12) ; il porte un espace en position {}",
+            "le caractère espace y est interdit (CSL-12) ; il porte un espace en position {}",
             i + 1
         )));
     }
@@ -149,7 +149,7 @@ pub fn faute(valeur: &str, siren: &str) -> R<Option<String>> {
         let milieu: String = c.iter().skip(1).take(9).collect();
         if milieu != siren {
             return Ok(Some(format!(
-                "ses caracteres 2 a 10 doivent etre le SIREN declare, {} (CCH-13) ; il porte {}",
+                "ses caractères 2 à 10 doivent être le SIREN déclaré, {} (CCH-13) ; il porte {}",
                 siren,
                 repr(&milieu)
             )));

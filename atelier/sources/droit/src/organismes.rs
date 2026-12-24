@@ -512,7 +512,7 @@ impl<'de> Deserialize<'de> for AdhesionDeLaCotisation {
             "INTERBRANCHE" => AdhesionDeLaCotisation::Contrat(INTERBRANCHE),
             autre => {
                 return Err(serde::de::Error::custom(format!(
-                    "adhesion d'une cotisation inconnue : {} (connues : PREVOYANCE, SANTE, TSINTERMITTENTS, INTERBRANCHE)",
+                    "adhésion d'une cotisation inconnue : {} (connues : PREVOYANCE, SANTE, TSINTERMITTENTS, INTERBRANCHE)",
                     socle::fichiers::repr(autre)
                 )))
             }

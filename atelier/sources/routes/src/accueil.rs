@@ -626,7 +626,7 @@ pub fn ajouter_venant(inst: &Path, nom: &str, venue: Venue) -> R<Compagnie> {
     let quand = Creation {
         le: creation,
         venue,
-        quoi: "Le jour ou la compagnie a ete ajoutee a PuppetPaie (« Ajouter une compagnie »). Ce qui tombait avant lui ne la regarde pas (l'horloge d'une fictive ne coche pas une echeance d'avant). `venue` : le chemin du « + », une compagnie neuve ou d'un logiciel precedent (elle commence alors par l'import).".to_string(),
+        quoi: "Le jour où la compagnie a été ajoutée à PuppetPaie (« Ajouter une compagnie »). Ce qui tombait avant lui ne la regarde pas (l'horloge d'une fictive ne coche pas une échéance d'avant). `venue` : le chemin du « + », une compagnie neuve ou d'un logiciel précédent (elle commence alors par l'import).".to_string(),
     };
     disque::ecriture::ecrire_json(&cfg.join(FICHIER_CREATION), &quand, 2)?;
     // VENUE D'UN LOGICIEL PRECEDENT, elle commence par reprendre son passe : la boite ou poser ses pieces (`import/`,
@@ -641,11 +641,11 @@ pub fn ajouter_venant(inst: &Path, nom: &str, venue: Venue) -> R<Compagnie> {
     // Le marqueur d'une fictive (`est_fictive`), et la marque qui la dit ajoutee. `copie_de` ne dit pas le nom d'une
     // fictive livree (`maj::marquee_comme_livree` compare « compagnie fictive <nom du dossier> ») : elle n'en est pas une.
     let marqueur = Marqueur {
-        copie_de: format!("{} ajoutee sur ce poste", MARQUE_FICTIVE),
+        copie_de: format!("{} ajoutée sur ce poste", MARQUE_FICTIVE),
         fictive: None,
         ajoutee: Some(true),
         quand: Some(socle::temps::secondes().a_la_seconde()),
-        quoi: "Une compagnie fictive ajoutee dans la demo : tout s'y fait, rien n'en part vers un organisme ni vers une personne.".to_string(),
+        quoi: "Une compagnie fictive ajoutée dans la démo : tout s'y fait, rien n'en part vers un organisme ni vers une personne.".to_string(),
     };
     disque::ecriture::ecrire_json(&dossier.join(MARQUEUR), &marqueur, 2)?;
     entree(id, &dossier, false)

@@ -1020,7 +1020,7 @@ fn decider(ctx: &Contexte, opt: &Options) -> R<DecisionDuPassage> {
 
     if let (false, Some(p)) = (opt.pas_avant.is_zero(), &precedente) {
         if let Some(minutes) = trop_recente(p, opt.pas_avant) {
-            r.incidents.push(format!("Ouverture deja faite il y a {} minute(s) : rien a refaire.", minutes));
+            r.incidents.push(format!("Ouverture déjà faite il y a {} minute(s) : rien à refaire.", minutes));
             r.retenue = true;
             return Ok(DecisionDuPassage::Arrete(r));
         }
@@ -1144,14 +1144,14 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     // et rien ne manque au coffre, puisqu'il n'y a rien a y poser.
     if branchement.joue() {
         // L'HORLOGE D'ABORD : ce qui etait du avant aujourd'hui se joue, a sa date.
-        dire_l_etape(ctx, &mut r, "Compagnie fictive : l'administrateur fictif fait ce qui tombait…")?;
+        dire_l_etape(ctx, &mut r, "L'administrateur fictif fait ce qui tombait…")?;
         let jouee = crate::horloge::rattraper(&ctx.racine, None, true).and_then(|fait| if fait.is_empty() { crate::horloge::dernier_rattrapage(&ctx.racine, None) } else { Ok(fait) });
         match jouee {
             Ok(fait) => r.horloge = fait,
             Err(e) => r.incidents.push(format!("Horloge de la compagnie fictive : {}", nomme(&ctx.racine, &e))),
         }
         if retours {
-            dire_l_etape(ctx, &mut r, "Compagnie fictive : retours des dépôts joués…")?;
+            dire_l_etape(ctx, &mut r, "Retours des dépôts joués…")?;
             let mut releve = Releve::vide();
             match crate::gestes::releve::rattacher_simulation(ctx) {
                 Ok((n, dit)) => {
@@ -1163,7 +1163,7 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
             }
             r.releve = Some(releve);
         }
-        dire_l_etape(ctx, &mut r, "Compagnie fictive : signatures et fiches des salariés…")?;
+        dire_l_etape(ctx, &mut r, "Signatures et fiches des salariés…")?;
         // Le resultat de la relève jouee n'est pas gardé.
         if let Err(e) = releve_signatures::relever_signatures_fictive(ctx) {
             r.incidents.push(format!("Signatures : {}", nomme(&ctx.racine, &e)));

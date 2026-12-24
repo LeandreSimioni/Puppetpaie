@@ -157,7 +157,7 @@ impl TryFrom<String> for CleDEcheance {
     /// `quoi` va jusqu'au premier deux-points, le jour d'une obligation apres le dernier ; le salarie est entre les deux.
     fn try_from(texte: String) -> R<CleDEcheance> {
         use serde::de::IntoDeserializer;
-        let inconnue = || erreur(Classe::Refuse, format!("Echeance inconnue : {}.", socle::fichiers::repr(&texte)));
+        let inconnue = || erreur(Classe::Refuse, format!("Échéance inconnue : {}.", socle::fichiers::repr(&texte)));
         let (quoi, reste) = texte.split_once(':').ok_or_else(inconnue)?;
         fn lu<'de, T: Deserialize<'de>>(t: &'de str) -> Option<T> {
             T::deserialize(IntoDeserializer::<serde::de::value::Error>::into_deserializer(t)).ok()
@@ -288,18 +288,13 @@ impl Dite for Faite {
 }
 
 /// CE QUE LA COMPAGNIE PEUT REMPLIR D'AVANCE (`declarations::demarrage::route`), avec les acces aux organismes et le
-/// Drive qui se proposent (`acces_proposes`), et la pastille de ce qui est simule quand rien ne part de la compagnie. Ce
-/// qu'une DSN pourrait donner se range a part quand l'import n'en a repris aucune.
+/// Drive qui se proposent (`acces_proposes`). Ce qu'une DSN pourrait donner se range a part quand l'import n'en a repris aucune.
 fn pour_demarrer(ctx: &Contexte) -> DemarrageLu {
-    let (proposes, simules) = acces_proposes(ctx)?;
-    let (simule, pastille_simulee) = match simules {
-        Some((pose, pastille)) => (Some(pose), Some(pastille)),
-        None => (None, None),
-    };
+    let proposes = acces_proposes(ctx)?;
     // « Pour démarrer » est une lecture : des engagements repris qui ne se lisent pas ne la ferment pas, tout s'y saisit
     // (`demarrage::route`) ; seul le disque qui refuse remonte.
     let repris = de_cote(crate::importation::parametrage::ce_que_l_import_a_repris(ctx))?;
-    Ok((declarations::demarrage::route(ctx, proposes, simule, repris)?, pastille_simulee))
+    declarations::demarrage::route(ctx, proposes, repris)
 }
 
 /// Une route de ce module.
@@ -333,7 +328,7 @@ pub(crate) fn rappels_et_pour_demarrer(ctx: &Contexte, compagnie: &VariablesDeLa
 /// qui se remplissent la ou l'on est (`redire::CaseDUneFiche`), et chaque ligne en mots, celle qui se remplit ailleurs
 /// avec l'endroit ou (« Effectif moyen 2025 : Configuration › Employeur »).
 pub(crate) fn a_remplir(ctx: &Contexte) -> R<(Vec<crate::redire::CaseDUneFiche>, Vec<String>)> {
-    let (d, _) = pour_demarrer(ctx)?;
+    let d = pour_demarrer(ctx)?;
     let listes = std::cell::OnceCell::new();
     let (mut ici, mut dits) = (Vec::new(), Vec::new());
     for m in d.manques {
@@ -351,21 +346,8 @@ pub(crate) fn a_remplir(ctx: &Contexte) -> R<(Vec<crate::redire::CaseDUneFiche>,
 
 /// `pour-demarrer` : ce que la compagnie peut remplir d'avance, d'un coup ; ce que le moteur a pose de lui-meme se dit en
 /// information (gris) ; les acces aux organismes et le Drive se proposent (`acces_proposes`).
-fn pour_demarrer_vu(ctx: &Contexte, (d, pastille_simulee): (declarations::demarrage::PourDemarrer, Option<Pastille>)) -> R<PourDemarrerVu> {
-    // Chaque pose a sa pastille : celle de la compagnie dont rien ne part (la derniere), « posé pour vous » sinon.
-    let n = d.poses.len();
-    let poses: Vec<PoseVue> = d
-        .poses
-        .into_iter()
-        .enumerate()
-        .map(|(i, pose)| {
-            let pastille = match (&pastille_simulee, i + 1 == n) {
-                (Some(p), true) => p.clone(),
-                _ => Pastille::de(socle::ecran::EtatDEcran::Information, "posé pour vous"),
-            };
-            PoseVue { pose, pastille }
-        })
-        .collect();
+fn pour_demarrer_vu(ctx: &Contexte, d: declarations::demarrage::PourDemarrer) -> R<PourDemarrerVu> {
+    let poses: Vec<PoseVue> = d.poses.into_iter().map(|pose| PoseVue { pose, pastille: Pastille::de(socle::ecran::EtatDEcran::Information, "posé pour vous") }).collect();
     // Les listes de la fiche d'un salarie se lisent une fois pour toutes les lignes.
     let listes = std::cell::OnceCell::new();
     let mut manques: Vec<ManqueVu> = d.manques.into_iter().map(|m| ManqueVu::de(ctx, &listes, m)).collect::<socle::echec::R<Vec<_>>>()?;
@@ -463,7 +445,7 @@ impl CleDAnnuelle {
     /// La cle ecrite `texte` ; vide, ou avec un deux-points, elle se refuse.
     fn lire(texte: &str) -> R<CleDAnnuelle> {
         if texte.is_empty() || texte.contains(':') {
-            return Err(erreur(Classe::Refuse, format!("Echeance inconnue : {}.", socle::fichiers::repr(texte))));
+            return Err(erreur(Classe::Refuse, format!("Échéance inconnue : {}.", socle::fichiers::repr(texte))));
         }
         Ok(CleDAnnuelle(std::borrow::Cow::Owned(texte.to_string())))
     }
@@ -471,11 +453,11 @@ impl CleDAnnuelle {
     /// LA CLE QUE LE MOTEUR NOMME, ecrite en Rust : une constante, dont le compilateur refuse une cle vide ou a
     /// deux-points.
     const fn du_moteur(cle: &'static str) -> CleDAnnuelle {
-        assert!(!cle.is_empty(), "echeance de l'annee vide");
+        assert!(!cle.is_empty(), "échéance de l'année vide");
         let octets = cle.as_bytes();
         let mut i = 0;
         while i < octets.len() {
-            assert!(octets[i] != b':', "echeance de l'annee a deux-points");
+            assert!(octets[i] != b':', "échéance de l'année à deux-points");
             i += 1;
         }
         CleDAnnuelle(std::borrow::Cow::Borrowed(cle))
@@ -922,7 +904,7 @@ fn dues(tout: &[Echeance]) -> R<Vec<EcheanceDite>> {
 }
 
 /// Ce que « Pour démarrer » a dit (`pour_demarrer`), ou son refus.
-type DemarrageLu = R<(declarations::demarrage::PourDemarrer, Option<Pastille>)>;
+type DemarrageLu = R<declarations::demarrage::PourDemarrer>;
 
 /// `rappels` : les echeances dues maintenant (`echeances`, `due`), dans l'ordre ou elles se font, au jour de la compagnie,
 /// et si la boite de l'ouverture s'ouvre, d'apres elles, ce qui est a faire ce mois-ci et ce que « Pour démarrer » a dit
@@ -933,13 +915,13 @@ fn rappels(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, demarrage: &Demar
     let rappels = dues(&tout)?;
     let courant = st.aujourdhui.mois_civil();
     let demarrage_a_quelque_chose = match demarrage {
-        Ok((d, _)) => !d.manques.is_empty() || d.dsn.is_some(),
+        Ok(d) => !d.manques.is_empty() || d.dsn.is_some(),
         Err(_) => true,
     };
     // « Pour démarrer » se pose sous la boite quand il a quelque chose a montrer (ce que le moteur a pose compris), ou
     // pour dire son refus.
     let demarrage_se_montre = match demarrage {
-        Ok((d, _)) => !d.manques.is_empty() || d.dsn.is_some() || !d.poses.is_empty(),
+        Ok(d) => !d.manques.is_empty() || d.dsn.is_some() || !d.poses.is_empty(),
         Err(_) => true,
     };
     // LES MESSAGES DE L'EDITEUR qui ne sont pas lus : ils ouvrent la boite. Leur fichier illisible, aucun ne se montre, et
@@ -1337,7 +1319,7 @@ struct Cochees {
 }
 
 /// Ce qu'est `config/echeancier.json`.
-const QUOI_COCHEES: &str = "Les echeances que l'utilisateur a dites faites.";
+const QUOI_COCHEES: &str = "Les échéances que l'utilisateur a dites faites.";
 
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -1359,7 +1341,7 @@ fn cochees(ctx: &Contexte) -> socle::echec::R<Cochees> {
 /// Coche (ou decoche) une echeance que seule la compagnie peut dire faite : « quoi:AAAA », `quoi` une echeance annuelle
 /// cochable de l'echeancier livre.
 fn marquer_echeance(ctx: &Contexte, cle: &CleDEcheance, fait: bool, qui: &str) -> socle::echec::R<()> {
-    let inconnue = || erreur(Classe::Refuse, format!("Echeance inconnue : {}.", socle::fichiers::repr(&cle.to_string())));
+    let inconnue = || erreur(Classe::Refuse, format!("Échéance inconnue : {}.", socle::fichiers::repr(&cle.to_string())));
     let CleDEcheance::DeLAnnee { quoi, annee } = cle else { return Err(inconnue()) };
     let base = echeancier_base()?;
     let Some(e) = base.annuelles.iter().find(|x| x.cle == *quoi) else {
@@ -1815,17 +1797,12 @@ fn quand_part_la_dpae(r: &mut Echeance, jour: &Jour, aujourdhui: &Jour) -> R<()>
 /// On configure, on saisit, on fabrique la DPAE et la DSN sans eux ; ils servent a envoyer depuis le logiciel, et chacun
 /// est un choix. « Pour demarrer » propose ceux qui ne sont pas poses, avec ce qu'ils permettent (`sinon` : ce qui se
 /// fait sans eux) ; une compagnie dont rien ne part (envois simules, ou la demo : `demo::branchement`) n'en propose
-/// aucun et le dit, une fois.
-fn acces_proposes(ctx: &Contexte) -> socle::echec::R<(Vec<Manque>, Option<(Pose, Pastille)>)> {
+/// aucun.
+fn acces_proposes(ctx: &Contexte) -> socle::echec::R<Vec<Manque>> {
     use envois::branchement::Branchement;
-    let (texte, mots) = match compagnie::demo::branchement(&ctx.racine)? {
-        Branchement::Monde => ("", ""),
-        Branchement::Simulateur => ("Les envois de cette compagnie sont simulés : rien ne part, ses mots de passe et ses comptes ne se demandent pas.", "simulé"),
-        Branchement::Message(_) => ("Dans la démo, rien ne part de cette compagnie : ses mots de passe et ses comptes ne se demandent pas.", "démo"),
-    };
-    if !mots.is_empty() {
-        let sans_objet = Pose { cle: "acces".into(), libelle: "Les accès aux organismes".into(), texte: texte.into(), remplir: CaseARemplir::page(droit::page::PageDeLaConfiguration::MotsDePasse) };
-        return Ok((Vec::new(), Some((sans_objet, Pastille::de(socle::ecran::EtatDEcran::Information, mots)))));
+    match compagnie::demo::branchement(&ctx.racine)? {
+        Branchement::Monde => {}
+        Branchement::Simulateur | Branchement::Message(_) => return Ok(Vec::new()),
     }
     let etat = super::coffre::coffre_etat_de_la_fiche(&ctx.racine, &ctx.entreprise)?;
     let mut out = Vec::new();
@@ -1840,7 +1817,7 @@ fn acces_proposes(ctx: &Contexte) -> socle::echec::R<(Vec<Manque>, Option<(Pose,
     if super::coffre::lie_le(&ctx.racine)?.is_none() {
         out.push(acces_propose("acces.google".into(), "Google Drive".into(), "sauvegarder la compagnie dans votre Drive".into(), "rien ne se sauvegarde hors de ce poste"));
     }
-    Ok((out, None))
+    Ok(out)
 }
 
 /// UN ACCES PROPOSE, une ligne de « Pour demarrer » (`declarations::demarrage::route`, qui y ajoute sa phrase) : ce qu'il

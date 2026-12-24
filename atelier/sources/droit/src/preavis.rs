@@ -206,7 +206,7 @@ pub fn desaccord_du_preavis(type_preavis: TypeDePreavis, versees: &[(TypeDePrime
     let types = &b.types_preavis;
     let t = types.du_code(type_preavis).ok_or_else(|| {
         socle::echec::refus_avec(
-            format!("Type de preavis {} inconnu de la norme (S21.G00.63.001).", repr(type_preavis.code())),
+            format!("Type de préavis {} inconnu de la norme (S21.G00.63.001).", repr(type_preavis.code())),
             socle::echec::Lieu { fichier: Some(FCTU), cle: Some("types_preavis".to_string()), ..Default::default() },
         )
     })?;
@@ -214,17 +214,17 @@ pub fn desaccord_du_preavis(type_preavis: TypeDePreavis, versees: &[(TypeDePrime
     let codes = types.codes_52_de_l_indemnite_de_preavis.iter().map(|c| c.code()).collect::<Vec<_>>().join(" ou ");
     Ok(match t.indemnite_de_preavis {
         Some(IndemniteDuType::Versee) if versees.is_empty() => Some(format!(
-            "le preavis se declare {} (S21.G00.63.001), et la paie de ce contrat ne verse aucune indemnite compensatrice \
-de preavis (S21.G00.52.001 = {}) : le signalement dirait paye un preavis qui ne l'est pas. Si aucune indemnite n'est due \
-pour ce motif (le solde de tout compte le dit), le type est « 03 - preavis non effectue et non paye » ; si elle est due, \
+            "le préavis se déclare {} (S21.G00.63.001), et la paie de ce contrat ne verse aucune indemnité compensatrice \
+de préavis (S21.G00.52.001 = {}) : le signalement dirait payé un préavis qui ne l'est pas. Si aucune indemnité n'est due \
+pour ce motif (le solde de tout compte le dit), le type est « 03 - préavis non effectué et non payé » ; si elle est due, \
 c'est la saisie qui le dit (`preavis_non_effectue`), et le solde la paie.",
             nom, codes
         )),
         Some(IndemniteDuType::Aucune) if !versees.is_empty() => {
             let lignes: Vec<String> = versees.iter().map(|(c, l)| format!("« {} » ({})", l, c)).collect();
             Some(format!(
-                "le preavis se declare {} (S21.G00.63.001), et la paie de ce contrat verse {} : l'indemnite d'un preavis \
-non effectue. Un preavis non effectue dont l'indemnite est versee se declare « 02 - preavis non effectue et paye ».",
+                "le préavis se déclare {} (S21.G00.63.001), et la paie de ce contrat verse {} : l'indemnité d'un préavis \
+non effectué. Un préavis non effectué dont l'indemnité est versée se déclare « 02 - préavis non effectué et payé ».",
                 nom,
                 lignes.join(", ")
             ))

@@ -114,7 +114,7 @@ fn texte_de(n: roxmltree::Node) -> String {
 fn colonne(reference: &str) -> R<usize> {
     let lettres: Vec<char> = reference.chars().take_while(|c| c.is_ascii_uppercase()).collect();
     if lettres.is_empty() {
-        return Err(refus(format!("reference de case illisible : {}", socle::fichiers::repr(reference))));
+        return Err(refus(format!("référence de case illisible : {}", socle::fichiers::repr(reference))));
     }
     let mut n: usize = 0;
     for c in lettres {
@@ -200,8 +200,8 @@ pub fn lignes(chemin: &Path, feuille: &str) -> R<Vec<Ligne>> {
     let mut rangs: Vec<Ligne> = Vec::new();
     for rang in enfants(donnees, "row") {
         let numero = compte(
-            rang.attribute("r").ok_or_else(|| refus(format!("{} : une ligne sans numero", c.nom)))?,
-            "numero de ligne",
+            rang.attribute("r").ok_or_else(|| refus(format!("{} : une ligne sans numéro", c.nom)))?,
+            "numéro de ligne",
         )?;
         let mut cellules: std::collections::BTreeMap<usize, Cellule> = std::collections::BTreeMap::new();
         for case in enfants(rang, "c") {
@@ -232,7 +232,7 @@ pub fn lignes(chemin: &Path, feuille: &str) -> R<Vec<Ligne>> {
             } else {
                 continue;
             };
-            let r = case.attribute("r").ok_or_else(|| refus(format!("{} : une case sans reference", c.nom)))?;
+            let r = case.attribute("r").ok_or_else(|| refus(format!("{} : une case sans référence", c.nom)))?;
             cellules.insert(colonne(r)?, valeur);
         }
         while rangs.len() + 1 < numero {

@@ -1122,7 +1122,7 @@ stagiaire se dit dans « Heures de présence ce mois », sur sa carte.",
                 })
                 .collect();
             Err(refus(format!(
-                "Deux contrats de {} couvrent le {} ({}). Le cahier technique laisse le choix au declarant : dire lequel.",
+                "Deux contrats de {} couvrent le {} ({}). Le cahier technique laisse le choix au déclarant : dire lequel.",
                 cle,
                 jour.jj_mm_aaaa(),
                 liste.join(", ")
@@ -1151,12 +1151,12 @@ fn sans_chevauchement(ctx: &Contexte, nouveau: &Imprevu, sauf: Option<&Imprevu>)
         let Some(l_autre) = magasin(imprevus::absence(&autre))? else { continue };
         if le_sien.croise(&l_autre).is_some() {
             return Err(refus(format!(
-                "{} : du {} au {}, cet imprevu chevauche {} du {} au {} sur le meme contrat ({}). Un jour d'absence ne se \
-declare et ne se retire qu'une fois : corriger les dates, ou reprendre l'autre imprevu.",
+                "{} : du {} au {}, cet imprévu chevauche {} du {} au {} sur le même contrat ({}). Un jour d'absence ne se \
+déclare et ne se retire qu'une fois : corrigez les dates, ou reprenez l'autre imprévu.",
                 cle,
                 le_sien.debut().jj_mm_aaaa(),
                 le_sien.fin().jj_mm_aaaa(),
-                if imprevus::est_un_arret(&autre) { "l'arret de travail" } else { "la suspension" },
+                if imprevus::est_un_arret(&autre) { "l'arrêt de travail" } else { "la suspension" },
                 l_autre.debut().jj_mm_aaaa(),
                 l_autre.fin().jj_mm_aaaa(),
                 match numero {
@@ -1213,7 +1213,7 @@ fn trouver_suspension(ctx: &Contexte, cle: &IdSalarie, debut: &Jour) -> R<Option
 /// L'arret de ce salarie a ce dernier jour travaille, ou le refus qui dit ou les lire.
 fn l_arret(ctx: &Contexte, cle: &IdSalarie, dernier: &Jour) -> R<(usize, Vec<Imprevu>, ArretSaisi)> {
     trouver_arret(ctx, cle, dernier)?.ok_or_else(|| {
-        refus(format!("Aucun arret de {} dont le dernier jour travaille soit le {} : choisir un arret de la liste.", cle, dernier.jj_mm_aaaa()))
+        refus(format!("Aucun arrêt de {} dont le dernier jour travaillé soit le {} : choisissez un arrêt de la liste.", cle, dernier.jj_mm_aaaa()))
     })
 }
 
@@ -2697,7 +2697,7 @@ fn verifier_suspension(s: &SuspensionSaisie, contrat_fin: Option<Jour>) -> R<()>
     }
     if let Some(contrat_fin) = contrat_fin.filter(|f| fin > *f) {
         return Err(refus(format!(
-            "Suspension jusqu'au {}, mais le contrat {} finit le {} : une suspension ne survit pas a son contrat.",
+            "Suspension jusqu'au {}, mais le contrat {} finit le {} : une suspension ne survit pas à son contrat.",
             fin.jj_mm_aaaa(),
             numero_dit(s.contrat_numero.as_ref(), "", "", SANS_NUMERO),
             contrat_fin.jj_mm_aaaa()
@@ -2723,9 +2723,13 @@ fn suspension_enregistrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c:
         note: c.note.clone(),
     };
     verifier_suspension(&s, contrat.periode.fin())?;
-    if trouver_suspension(ctx, &cle, &debut)?.is_some() {
+    if let Some((_, _, deja)) = trouver_suspension(ctx, &cle, &debut)? {
+        // La meme, enregistree de nouveau : rien ne change.
+        if (SuspensionSaisie { saisi_le: deja.saisi_le, qui: deja.qui.clone(), ..s }) == deja {
+            return reponse_suspension(ctx, compagnie, &deja, Phrase::fixe("Absence enregistrée."));
+        }
         return Err(refus(format!(
-            "Une suspension de {} au {} est deja enregistree : la modifier plutot que d'en saisir une seconde.",
+            "Une absence de {} qui commence le {} est déjà enregistrée : ouvrez-la dans les imprévus du mois pour la changer.",
             cle,
             debut.jj_mm_aaaa()
         )));
@@ -2843,7 +2847,7 @@ fn arret_enregistrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     // Les jours deja indemnises (D1226-4) ne se disent que pour un arret qui ouvre le maintien de salaire.
     if c.jours_deja_indemnises.is_some() && !ouvre_le_maintien(ctx, compagnie, &arret)? {
         return Err(refus(
-            "Les jours deja indemnises (D1226-4) ne servent qu'au maintien de salaire, que cet arret n'ouvre pas. Rien n'est ecrit.",
+            "Les jours déjà indemnisés (D1226-4) ne servent qu'au maintien de salaire, que cet arrêt n'ouvre pas. Rien n'est écrit.",
         ));
     }
     // LA SUBROGATION SE TIRE DU DROIT : la convention qui la donne, ou le choix de la compagnie, et la duree maximale du
@@ -2857,9 +2861,16 @@ fn arret_enregistrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
         Some(dite) => Some(crate::obligations::connaissance_saisie(ctx, &arret, crate::obligations::DeQuoi::Accident, dite)?),
         None => None,
     };
-    if trouver_arret(ctx, &cle, &dernier)?.is_some() {
+    if let Some((_, _, deja)) = trouver_arret(ctx, &cle, &dernier)? {
+        // Le meme, enregistre de nouveau : rien ne change, que le jour ou la compagnie a su l'accident s'il est dit.
+        if (ArretSaisi { saisi_le: deja.saisi_le, qui: deja.qui.clone(), ..arret }) == deja {
+            if let Some(saisie) = connu {
+                crate::obligations::connaissance_ecrire(ctx, &deja, crate::obligations::DeQuoi::Accident, saisie)?;
+            }
+            return reponse_arret(ctx, compagnie, &deja, Phrase::fixe("Arrêt enregistré."));
+        }
         return Err(refus(format!(
-            "Un arret de {} au {} est deja enregistre. Le modifier plutot que d'en saisir un second : deux arrets au meme dernier jour travaille, ce sont deux declarations qui se contredisent.",
+            "Un arrêt de {} dont le dernier jour travaillé est le {} est déjà enregistré : ouvrez-le dans les imprévus du mois pour le prolonger ou le retirer.",
             cle,
             dernier.jj_mm_aaaa()
         )));
@@ -2908,7 +2919,7 @@ fn arret_oublier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &ChargeA
     let envois = ses_envois(ctx, &Imprevu::Arret(a.clone()))?.len();
     if envois > 0 {
         return Err(refus(format!(
-            "Cet arret a deja ete declare ({} envoi(s)). Le retirer du magasin n'annule rien aupres des organismes et ferait disparaitre la trace de ce qui est parti : emettre un annule-et-remplace.",
+            "Cet arrêt a déjà été déclaré ({} envoi(s)) : le retirer ici n'annulerait rien auprès des organismes et ferait disparaître la trace de ce qui est parti. Envoyez un annule-et-remplace.",
             envois
         )));
     }
@@ -2960,7 +2971,7 @@ fn paie_de_l_engagement(paies: &[Paie], rang: RangDansLeMois, cle: &IdSalarie, n
     rang.dans(paies)
         .filter(|p| p.salarie.id == *cle)
         .cloned()
-        .ok_or_else(|| refus(format!("{} n'a aucune paie validee en {} pour ce contrat.", nom, mois.libelle(Graphie::Accentuee))))
+        .ok_or_else(|| refus(format!("{} n'a aucune paie validée en {} pour ce contrat.", nom, mois.libelle(Graphie::Accentuee))))
 }
 
 /// `fin-contrat-documents` : le certificat de travail et le recu pour solde de tout compte (`documents::fin_de_contrat`)

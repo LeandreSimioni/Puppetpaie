@@ -830,7 +830,7 @@ fn compte_dpae_change(ctx: &Contexte, nom: Option<&str>, prenom: Option<&str>) -
             Some(v) => dits.push((cle, v)),
             None => {
                 return Err(refus(format!(
-                    "Le {} du compte Urssaf manque. Il est celui du compte ouvert sur urssaf.fr pour la DPAE -- pas forcement celui de la personne qui signe. Rien n'a ete modifie.",
+                    "Le {} du compte Urssaf manque. Il est celui du compte ouvert sur urssaf.fr pour la DPAE -- pas forcément celui de la personne qui signe. Rien n'a été modifié.",
                     cle
                 )))
             }
@@ -864,7 +864,7 @@ fn mot_de_passe_changer(ctx: &Contexte, c: ChargeChanger, mdp: Option<&socle::se
     // La page tape le nouveau et sa confirmation dans ses cases ; par `moteur route`, l'humain le tape deux fois.
     let (nouveau, confirmation) = match (c.nouveau, c.confirmation) {
         (Some(n), Some(k)) => (n, k),
-        (Some(_), None) => return Err(refus("La confirmation du nouveau mot de passe manque. Rien n'a ete modifie.")),
+        (Some(_), None) => return Err(refus("La confirmation du nouveau mot de passe manque. Rien n'a été modifié.")),
         (None, _) => {
             let lignes = ["Le NOUVEAU mot de passe du logiciel (pas celui d'un organisme).".to_string(), "La frappe ne s'affiche pas.".to_string()];
             let m = secret_a_poser(None, "PuppetPaie : mot de passe du logiciel", &lignes)?;
@@ -1257,7 +1257,7 @@ pub(crate) fn lier_google(racine: &Path) -> R<String> {
 fn autoriser(racine: &Path) -> R<envois::google_autorisation::JetonGoogle> {
     let (application, _) = identifiants(racine).map_err(|e| e.reclasser(Classe::Refuse))?;
     let dire_url = |u: &socle::adresse::Url| {
-        eprintln!("La fenetre de Google, a ouvrir dans le navigateur si elle ne s'ouvre pas seule : {}", u);
+        eprintln!("La fenêtre de Google, à ouvrir dans le navigateur si elle ne s'ouvre pas seule : {}", u);
         if let Err(e) = compagnie::poste::ouvrir_adresse(u) {
             eprintln!("Le navigateur ne s'ouvre pas : {}", e.phrase);
         }
@@ -1272,7 +1272,7 @@ fn sceller_le_jeton(racine: &Path, jeton: &envois::google_autorisation::JetonGoo
     let brut = socle::json_ascii::dumps(&ecrit, None, false, false);
     let scelle = compagnie::coffre::Coffre::du_poste(racine)
         .proteger(brut.as_bytes(), DESCRIPTION)
-        .map_err(|e| e.reformuler(|m| format!("Le jeton n'a pas pu etre scelle, rien n'est enregistre : {}", m)).reclasser(Classe::Google))?;
+        .map_err(|e| e.reformuler(|m| format!("Le jeton n'a pas pu être scellé, rien n'est enregistré : {}", m)).reclasser(Classe::Google))?;
     let dossier = config(racine);
     std::fs::create_dir_all(&dossier).map_err(|e| socle::echec::du_disque(&dossier, &e).reclasser(Classe::Google))?;
     let chemin = socle::fichiers::JETON_GOOGLE.dans(racine);
@@ -1294,7 +1294,7 @@ pub(crate) fn refus_de_copie(racine: &Path) -> Option<Echec> {
     Path::new(racine).join(MARQUEUR_COPIE).is_file().then(|| {
         erreur(
             Classe::CopieDeDeveloppement,
-            "Copie de developpement : la sauvegarde Drive ne part jamais d'ici. Les essais se font en \
+            "Copie de développement : la sauvegarde Drive ne part jamais d'ici. Les essais se font en \
              test ; pour le faire en vrai, ouvrir la vraie compagnie.",
         )
     })
@@ -1532,7 +1532,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
         GesteDeRoute::avec_cases(route, ServiceDuRang::Service { service }, libelle, cases, CompteMontre::default(), SansCharge {})
     };
     let encart = if fictive {
-        Some(super::Encart::de(socle::ecran::EtatDEcran::Information, "Compagnie fictive : rien ne se pose ici", "Les dépôts de DPAE et de DSN, leurs retours, les courriels et les signatures sont simulés : aucun mot de passe n'est demandé, et rien ne quitte le poste. Dans une compagnie réelle, c'est ici que se posent les accès à net-entreprises, à l'Urssaf et à la boîte courriel."))
+        Some(super::Encart::de(socle::ecran::EtatDEcran::Information, "Rien ne se pose ici", "Les dépôts de DPAE et de DSN, leurs retours, les courriels et les signatures sont simulés : aucun mot de passe n'est demandé, et rien ne quitte le poste. Dans une compagnie réelle, c'est ici que se posent les accès à net-entreprises, à l'Urssaf et à la boîte courriel."))
     } else {
         None
     };
@@ -1577,7 +1577,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             gestes.push(case.en_coche(!sans_aux_actes));
         }
     }
-    rangs.push(RangDeLEcran { bloc: None, titre: "Le mot de passe du logiciel".to_string(), dit: vec![dit], pastille: Some(e.pastille_mot_de_passe.clone()), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
+    rangs.push(RangDeLEcran { bloc: None, titre: "Le mot de passe du logiciel".to_string(), dit: vec![dit], pastille: (!fictive).then(|| e.pastille_mot_de_passe.clone()), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
 
     // CHAQUE SERVICE DU COFFRE : a quoi il sert, le compte qu'il ouvre, l'adresse posee ; le verifier (une tentative, une
     // seule), le poser ou le changer (pour l'Urssaf avec le compte des DPAE, pour la boite avec son adresse), l'oublier.
@@ -1666,7 +1666,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
                 gestes.push(geste(Route::CoffreOublier, Some(s.service), OUBLIER, Vec::new()).disant(vec![oublier]).exigeant(exigee(&geste_oublier(s.libelle))?));
             }
         }
-        rangs.push(RangDeLEcran { bloc: None, titre: s.libelle.to_string(), dit, pastille: Some(s.pastille.clone()), etat, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
+        rangs.push(RangDeLEcran { bloc: None, titre: s.libelle.to_string(), dit, pastille: (!fictive).then(|| s.pastille.clone()), etat, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
     }
 
     // LE COMPTE GOOGLE, dit sans reseau : le lier (le moteur ouvre Google dans le navigateur et attend qu'on y accepte),

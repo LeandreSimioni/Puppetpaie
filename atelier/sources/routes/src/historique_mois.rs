@@ -1495,7 +1495,7 @@ fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::RetourOrganisme)
                 // Le retour d'un depot joue par une compagnie fictive (`envois::releve_retours::rattacher_simulation`, qui
                 // le reconnait a son flux) : le bilan est joue sans piece ; seule l'AER (nature 46) a la sienne, fabriquee
                 // (`aer_fictive`).
-                phrases.push("Compagnie fictive : ce retour est joué par le logiciel, sans pièce d'organisme.".into());
+                phrases.push("Ce retour est joué par le logiciel, sans pièce d'organisme.".into());
             } else {
                 phrases.push("La pièce de ce retour n'est pas archivée sur ce poste : ce qui est dit ici vient du relevé.".into());
             }

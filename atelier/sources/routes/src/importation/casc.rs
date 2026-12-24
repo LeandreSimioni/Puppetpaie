@@ -66,7 +66,7 @@ fn versees_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Versee>> {
                 engagement::importe::OU_DONNER_LE_BRUT
             )));
         };
-        let salarie = ctx.salaries.get(cle).cloned().ok_or_else(|| refus(format!("{} : la fiche du salarie « {} » d'un engagement importe n'existe pas.", mois, cle)))?;
+        let salarie = ctx.salaries.get(cle).cloned().ok_or_else(|| refus(format!("{} : la fiche du salarié « {} » d'un engagement importé n'existe pas.", mois, cle)))?;
         let periode = p.paie.periode;
         // L'activite du mois que les pieces disent, la seule regle (`Importe::activite_du_mois`).
         let activite = i.activite_du_mois(mois)?.non_nulle();
@@ -271,7 +271,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     let idcc = ent.idcc.exigee(&ent, droit::fiche::CaseEntreprise::Idcc).map_err(|e| e.reclasser(Classe::Refuse))?;
     if *idcc != base.idcc {
         return Err(refus(format!(
-            "La CASC-SVP est une cotisation de la convention 3090 ; la fiche Employeur dit {}. Il n'y a rien a regulariser.",
+            "La CASC-SVP est une cotisation de la convention 3090 ; la fiche Employeur dit {}. Il n'y a rien à régulariser.",
             idcc
         )));
     }
@@ -302,7 +302,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     let liste = |v: &[Mois]| v.iter().map(Mois::to_string).collect::<Vec<_>>().join(", ");
     if candidats.is_empty() && !exemptes.is_empty() {
         return Ok(ARegulariser::Rien(format!(
-            "L'entreprise est hors du dispositif CASC-SVP (article 4.22 B : au moins 50 salaries, un CSE qui contribue au moins autant) pour {} : il n'y a rien a regulariser.",
+            "L'entreprise est hors du dispositif CASC-SVP (article 4.22 B : au moins 50 salariés, un CSE qui contribue au moins autant) pour {} : il n'y a rien à régulariser.",
             liste(&exemptes)
         )));
     }
@@ -331,29 +331,29 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     if lues.is_empty() {
         if !faits.is_empty() {
             return Ok(ARegulariser::Rien(format!(
-                "Tout est regularise : {}. Les DSN suivantes portent la CASC-SVP elles-memes.",
+                "Tout est régularisé : {}. Les DSN suivantes portent la CASC-SVP elles-mêmes.",
                 deja_faites(ctx)?
             )));
         }
         return Ok(ARegulariser::Rien(format!(
-            "Aucun mois importe sans la CASC-SVP dans sa DSN depuis {} dans la periode demandee : rien a regulariser.",
+            "Aucun mois importé sans la CASC-SVP dans sa DSN depuis {} dans la période demandée : rien à régulariser.",
             depuis
         )));
     }
     if !faits.is_empty() {
         let mut tries = faits.clone();
         tries.sort();
-        avert.push(format!("Deja regularises, donc hors du dossier : {}.", tries.iter().map(|m| m.to_string()).collect::<Vec<_>>().join(", ")));
+        avert.push(format!("Déjà régularisés, donc hors du dossier : {}.", tries.iter().map(|m| m.to_string()).collect::<Vec<_>>().join(", ")));
     }
     if !portees.is_empty() {
-        avert.push(format!("La DSN porte deja la CASC-SVP, donc hors du dossier : {}.", liste(&portees)));
+        avert.push(format!("La DSN porte déjà la CASC-SVP, donc hors du dossier : {}.", liste(&portees)));
     }
 
     let mut par_mois: Vec<MoisReg> = vec![];
     let mut par_salarie: Vec<((Annee, Nir), SalarieReg)> = vec![];
     let mut emplois: Vec<EmploiReg> = vec![];
     for (m, paies) in &lues {
-        let source = format!("engagements importes de {}", m);
+        let source = format!("engagements importés de {}", m);
         let mut masse: Montant = nulle();
         let mut mois_sal: Vec<(Nir, String, Montant)> = vec![];
         let an = annee_de(m);
@@ -429,7 +429,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
         }
         let taux = base.taux.de(an).ok_or_else(|| {
             socle::echec::refus_avec(
-                format!("Le taux de la CASC-SVP pour {} n'est pas releve : l'export refuse plutot que de prolonger celui d'une autre annee.", an),
+                format!("Le taux de la CASC-SVP pour {} n'est pas relevé : l'export refuse plutôt que de prolonger celui d'une autre année.", an),
                 socle::echec::Lieu { fichier: Some(const { socle::fichiers::CheminRelatif::du_moteur("donnees/casc-svp-base.json") }), cle: Some(format!("taux.{}", an)), ..Default::default() },
             )
             .reclasser(Classe::Refuse)
@@ -510,7 +510,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
         base.courriel_casc.a.clone(),
         base.courriel_casc.objet.replace("{siret}", &siret),
         corps_casc,
-        Some("CASC-SVP_liste-nominative.xlsx (le modele du CASC-SVP, rempli)"),
+        Some("CASC-SVP_liste-nominative.xlsx (le modèle du CASC-SVP, rempli)"),
     );
     let mut a_faire = vec![format!(
         "Faire {} virement(s), un par année, à {} — l'IBAN se lit sur la page employeurs du CASC-SVP ({}) ou dans l'espace Audiens :",
@@ -813,7 +813,7 @@ pub fn marquer_regularise(ctx: &Contexte, annee: Annee, vire_le: Jour, montant: 
     let mut d = match declarations::casc::lue(ctx).map_err(|m| m.reclasser(Classe::Illisible))? {
         Some(d) => d,
         None => declarations::casc::CascSvp {
-            quoi: "Les regularisations CASC-SVP faites hors DSN. Un mois ici ne revient plus dans un dossier de regularisation.".into(),
+            quoi: "Les régularisations CASC-SVP faites hors DSN. Un mois ici ne revient plus dans un dossier de régularisation.".into(),
             regularisations: vec![],
         },
     };

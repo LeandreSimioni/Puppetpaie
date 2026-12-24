@@ -291,7 +291,7 @@ pub fn poser_numeros_des_documents(ctx: &Contexte, mois: Mois, cle: &IdSalarie, 
         return Ok(());
     }
     let Some(mut p) = crate::paies::presente(racine, &o, mois)?.filter(|_| o.est_valide()).map(|p| (*p).clone()) else {
-        return Err(socle::refus!("{} : l'engagement de {} au contrat {} n'a pas de paie validee", mois, cle, numero));
+        return Err(socle::refus!("{} : l'engagement de {} au contrat {} n'a pas de paie validée", mois, cle, numero));
     };
     let mut change = false;
     if let Some(b) = bulletin.filter(|_| p.bulletin.is_none()) {
@@ -394,14 +394,14 @@ pub fn tels_qu_ecrits(ctx: &Contexte, mois: Mois, departs: &Departs) -> R<Vec<Et
 fn a_revalider(ctx: &Contexte, o: &Objet, v: stock::Version) -> Option<String> {
     let mut manque = Vec::new();
     if v.numero().is_none() {
-        manque.push("son numero de version".to_string());
+        manque.push("son numéro de version".to_string());
     }
     if v.saisie().is_none() {
         manque.push("sa saisie".to_string());
     }
     (!manque.is_empty()).then(|| {
         format!(
-            "{} : sa validation ne porte pas {}. Cet engagement est a revalider : ouvrir sa carte, puis « Modifier l'engagement » ; rien n'est ecrit.",
+            "{} : sa validation ne porte pas {}. Cet engagement est à revalider : ouvrir sa carte, puis « Modifier l'engagement » ; rien n'est écrit.",
             qui_de(ctx, o),
             manque.join(", ni ")
         )
@@ -2699,7 +2699,7 @@ impl PrelevementDeLaCorrection {
 /// elle.
 pub fn phrase_sans_taux_d_origine(mois: Mois, qui: &str) -> String {
     format!(
-        "Correction de {} pour {} : le taux de prelevement a la source applique ce mois-la est introuvable dans le versement declare (rubrique S21.G00.50.006). Le bloc 56 de regularisation du PAS doit le citer, et on ne le devine pas. Rien n'est ecrit.",
+        "Correction de {} pour {} : le taux de prélèvement à la source appliqué ce mois-là est introuvable dans le versement déclaré (rubrique S21.G00.50.006). Le bloc 56 de régularisation du PAS doit le citer, et on ne le devine pas. Rien n'est écrit.",
         mois, qui
     )
 }
@@ -2767,11 +2767,11 @@ pub(crate) fn poser_les_paies_ecrites(racine: &Path, mois: Mois, objets: &[Objet
         if e.valide.is_none() || !garder(e) {
             continue;
         }
-        let numero = e.numero.clone().ok_or_else(|| socle::fichiers::absent("numero d'un engagement valide"))?;
+        let numero = e.numero.clone().ok_or_else(|| socle::fichiers::absent("numéro d'un engagement validé"))?;
         let o = objets
             .iter()
             .find(|o| o.carte().salarie == e.salarie && o.carte().numero.as_ref() == Some(&numero))
-            .ok_or_else(|| refus(format!("{} : l'engagement valide {} n'est pas parmi ceux du mois.", mois, numero)))?;
+            .ok_or_else(|| refus(format!("{} : l'engagement validé {} n'est pas parmi ceux du mois.", mois, numero)))?;
         let paie = crate::paies::chapitre(racine, o, mois)?.and_then(|c| c.ecrite().map(|p| p.paie.engagement.lignes.clone()));
         if let Some(v) = e.valide.as_mut() {
             v.paie_ecrite = paie;
@@ -4699,7 +4699,7 @@ pub fn desactiver(ctx: &Contexte, mut o: Objet, departs: &Departs) -> R<NonActif
     }
     o.brut_mut().non_actif = Some(stock::NonActif { le, version });
     stock::ecrire_a_sa_place(ctx, &mut o)?;
-    NonActif::de(o).ok_or_else(|| refus("desactivation illisible"))
+    NonActif::de(o).ok_or_else(|| refus("désactivation illisible"))
 }
 
 /// LES ENGAGEMENTS NON ACTIFS QUE `mois` MONTRERAIT, tels qu'ils sont ecrits, chacun lu ou refuse pour lui seul
@@ -5736,7 +5736,7 @@ pub fn paies_declarees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &O
             .map(|v| paie_de_la_version(ctx, compagnie, o, v, mois))
             .transpose()?
             .flatten()
-            .ok_or_else(|| socle::refus!("{} : la version {} sur laquelle une DSN a declare {} n'a pas de paie de ce mois", qui_de(ctx, o), n, mois))?;
+            .ok_or_else(|| socle::refus!("{} : la version {} sur laquelle une DSN a déclaré {} n'a pas de paie de ce mois", qui_de(ctx, o), n, mois))?;
         out.push(Declaree { par, version: n, paie });
     }
     Ok(out)
@@ -5751,7 +5751,7 @@ fn versions_declarees(ctx: &Contexte, o: &Objet, departs: &Departs, mois: Mois, 
             (None, _) => chaine = vec![(None, d.version)],
             (Some(p), Some(avant)) if p > avant => {
                 return Err(socle::refus!(
-                    "{} : une correction de {} est deja partie dans la DSN de {}, posterieure a {}. Une correction se porte dans un mois posterieur au dernier qui a declare le contrat.",
+                    "{} : une correction de {} est déjà partie dans la DSN de {}, postérieure à {}. Une correction se porte dans un mois postérieur au dernier qui a déclaré le contrat.",
                     qui_de(ctx, o),
                     mois,
                     p,

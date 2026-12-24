@@ -231,6 +231,7 @@ body.fenetre .fenetre-boutons { display: flex; gap: 2px; position: absolute; top
 .veille-texte b { color: var(--texte); }
 /* Le texte se lit entier : ce qui dépasse passe à la ligne. */
 .veille-texte { flex: 1; min-width: 0; }
+.veille-texte button { text-align: left; }
 .veille-texte details:not([open]) { display: inline; }
 .veille-texte details[open] { white-space: normal; }
 #veille-maintenant { flex: none; }
@@ -1135,7 +1136,8 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
 @media (max-width: 600px) { .retour { padding: 6px 12px; gap: 4px 8px; } .retour-mot { display: none; } }
 @media (max-width: 480px) {
   .bandeau { gap: 4px 8px; padding: 6px 10px; }
-  .marque { gap: 12px; }
+  /* L'étiquette d'une fictive se plie à côté de la marotte : elle ne la fait jamais descendre sous la maison. */
+  .marque { gap: 8px; flex: 1 1 0; min-width: 0; }
   .logo { height: 34px; margin: 0 4px; }
   body.accueil-possible .bandeau .retour-accueil { font-size: 0; padding: 2px 4px; margin-right: 0; }
   .retour-accueil .maison { width: 27px; height: 27px; }
@@ -1343,7 +1345,7 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 .etat-acte.cliquable:hover { text-decoration: underline dotted; }
 #config-nouvelle { float: right; }
 .etat-acte.bleu, .etat-acte.orange { color: var(--texte); }
-.etat-acte .reste { color: var(--texte); }
+.etat-acte .reste { color: var(--texte); white-space: nowrap; }
 .etat-acte.rouge .reste { color: var(--texte); }
 /* CE QU'ON ATTEND (le contrat parti, pas revenu ; la case du mois) : une moitié faite, une moitié attendue, bleue. */
 .en-attente { --attendu: var(--action); --attendu-fond: var(--action-leger); }
@@ -1537,8 +1539,8 @@ pre.courriel { white-space: pre-wrap; font: var(--t-detail)/1.5 Consolas, monosp
 /* LA COPIE DE DEVELOPPEMENT (interface/compagnies.rs) : on doit la reconnaitre
    d'un coup d'oeil, pour ne jamais la prendre pour la vraie compagnie. */
 .copie-dev { display: none; }
-body[data-copie="1"] .copie-dev { display: block; font-size: var(--t-detail); font-weight: bold;
-  color: var(--blanc); background: var(--copie); padding: 1px 6px; border-radius: var(--rayon); margin-top: 2px; }
+body[data-copie="1"] .copie-dev { display: block; font-family: inherit; font-size: var(--t-detail); font-weight: bold; line-height: 1.4; text-align: left; border: 0; cursor: pointer;
+  color: var(--blanc); background: var(--copie); padding: 1px 6px; border-radius: var(--rayon); }
 /* Le code de l'accueil : une compagnie qui n'est pas reelle --
    la copie de test, une fictive -- a le bandeau HACHURE, bleu clair et blanc,
    comme sa tuile. Sa couleur ne se choisit pas. */

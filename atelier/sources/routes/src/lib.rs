@@ -140,7 +140,7 @@ pub fn fil_de_routes<F: FnOnce() + Send + 'static>(f: F) -> bool {
     }) {
         Ok(_) => true,
         Err(e) => {
-            eprintln!("Un fil du moteur ne demarre pas : {}.", e);
+            eprintln!("Un fil du moteur ne démarre pas : {}.", e);
             false
         }
     }
@@ -444,7 +444,7 @@ fn servir(o: &Options, route: Route, charge: &Charge, f: Option<EnUneMarche>) ->
         if !disque::garde_reseau::en_essai() {
             return Err(enveloppe::route_inconnue(route.nom()));
         }
-        panic!("la route d'essai tombe expres");
+        panic!("la route d'essai tombe exprès");
     }
     // UNE ROUTE DE L'INSTALLATION (l'accueil des compagnies) ne porte sur aucune compagnie : elle se sert sans contexte.
     if accueil::est_de_l_installation(route) {

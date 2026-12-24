@@ -1924,7 +1924,7 @@ fn mettre_en_forme(objet: &Objet, spec: &str) -> Result<String, Faute> {
                 return Err((Classe::Illisible, "pas de précision pour un nombre entier".into()));
             }
             if s.groupe.is_some() && (s.zero || s.alignement == Some('=')) {
-                return Err((Classe::FormeNonPortee, "le groupement des milliers avec remplissage de zeros".into()));
+                return Err((Classe::FormeNonPortee, "le groupement des milliers avec remplissage de zéros".into()));
             }
             let negatif = n.negatif();
             let mut corps = match genre {

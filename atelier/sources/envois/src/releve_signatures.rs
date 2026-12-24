@@ -199,7 +199,7 @@ pub fn chercher_reponse(client: &mut dyn Courriel, a: &Attendue, expediteur: &st
             lecture::Expediteur::Adresse(de) => de,
             sans_adresse => {
                 incidents.push(format!(
-                    "{} : une reponse portant {} ne dit pas d'ou elle vient ({}) ; elle n'est pas retenue.",
+                    "{} : une réponse portant {} ne dit pas d'où elle vient ({}) ; elle n'est pas retenue.",
                     a_nom,
                     code,
                     sans_adresse.pourquoi_aucune_adresse()
@@ -211,7 +211,7 @@ pub fn chercher_reponse(client: &mut dyn Courriel, a: &Attendue, expediteur: &st
             continue; // un autre de nos envois (le contresigne)
         }
         if de != *a_adresse {
-            incidents.push(format!("{} : une reponse portant {} vient de {} et non de {} ; elle n'est pas retenue.", a_nom, code, de, a_adresse));
+            incidents.push(format!("{} : une réponse portant {} vient de {} et non de {} ; elle n'est pas retenue.", a_nom, code, de, a_adresse));
             continue;
         }
         let quand = lecture::date_de(&m, socle::temps::secondes().a_la_seconde());
@@ -303,7 +303,7 @@ pub fn renvoyer_contresigne(racine: &Path, client: &mut dyn Courriel, c: &Contre
     let noms_signes = c.signes.iter().map(|p| socle::fichiers::NomDeFichier::du(p)).collect::<R<Vec<_>>>()?;
     envoi::envoyer(&[message], c.expediteur, client, None, None)?;
     let detail = DetailContresigne { salarie: a.salarie.clone(), nom, code: a.code.clone(), contrats: c.contrats.to_vec(), fichiers: noms_signes };
-    let mut e = Envoi::nouveau(Mode::Reel, qui, true, c.de, "contrat contresigne renvoye au salarie", detail);
+    let mut e = Envoi::nouveau(Mode::Reel, qui, true, c.de, "contrat contresigné renvoyé au salarié", detail);
     e.mois = a.mois;
     journal::noter(racine, Ligne::ContratContresigne(e), Some(&c.signes[0]), journal::Datation::Maintenant).map(|_| ())
 }

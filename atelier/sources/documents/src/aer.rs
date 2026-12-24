@@ -414,7 +414,7 @@ pub fn ecarts(imprime: &[Ligne], paies: &[Paie]) -> socle::echec::R<Vec<String>>
         let p = paies.iter().find(|(numero, periode, _, _)| Some(*numero) == ligne.numero.as_ref() && ligne.porte(periode));
         let Some((_, _, cachets, heures)) = p else {
             ecarts.push(format!(
-                "{} ({}) : une periode sur l'attestation qu'aucune paie n'explique ({} cachets, {} heures)",
+                "{} ({}) : une période sur l'attestation qu'aucune paie n'explique ({} cachets, {} heures)",
                 nom_du_contrat(ligne.numero.as_ref()),
                 periode(ligne.debut, ligne.fin),
                 nombre(ligne.cachets),
@@ -435,7 +435,7 @@ pub fn ecarts(imprime: &[Ligne], paies: &[Paie]) -> socle::echec::R<Vec<String>>
     for (numero, p, cachets, heures) in &paies {
         if !imprime.iter().any(|l| l.numero.as_ref() == Some(*numero) && l.porte(p)) {
             ecarts.push(format!(
-                "{} ({}) : une periode de la paie ({} cachets, {} heures) que l'attestation ne porte pas",
+                "{} ({}) : une période de la paie ({} cachets, {} heures) que l'attestation ne porte pas",
                 nom_du_contrat(Some(*numero)),
                 periode(Some(p.debut()), Some(p.fin())),
                 nombre(Some(*cachets)),

@@ -57,13 +57,13 @@ fn taille_d_ouverture(ecran: Option<tauri::Monitor>) -> (u32, u32) {
 fn devant() {
     if let Some(w) = APPLICATION.get().and_then(|a| a.get_webview_window("principale")) {
         if let Err(e) = w.unminimize() {
-            eprintln!("La fenetre ne se deplie pas : {}.", e);
+            eprintln!("La fenêtre ne se déplie pas : {}.", e);
         }
         if let Err(e) = w.show() {
-            eprintln!("La fenetre ne se montre pas : {}.", e);
+            eprintln!("La fenêtre ne se montre pas : {}.", e);
         }
         if let Err(e) = w.set_focus() {
-            eprintln!("La fenetre ne prend pas la main : {}.", e);
+            eprintln!("La fenêtre ne prend pas la main : {}.", e);
         }
     }
 }
@@ -134,7 +134,7 @@ fn a_cote(app: &tauri::AppHandle, poste: &Arc<moteur::interface::Fenetre>, origi
         let ecran = match a.primary_monitor() {
             Ok(m) => m,
             Err(e) => {
-                eprintln!("L'ecran ne se lit pas ({}) : la convention s'ouvre a la taille visee.", e);
+                eprintln!("L'écran ne se lit pas ({}) : la convention s'ouvre à la taille visée.", e);
                 None
             }
         };
@@ -216,7 +216,7 @@ fn main() -> std::process::ExitCode {
     }
 
     if let Err(e) = compagnie::installation::fixer_le_code() {
-        eprintln!("La fenetre ne demarre pas : {}", e.en_lignes());
+        eprintln!("La fenêtre ne démarre pas : {}", e.en_lignes());
         return std::process::ExitCode::FAILURE;
     }
     // Le logiciel qui se deplace (`compagnie::deplacement`) : rien ne s'y ouvre, pas meme le verrou (il ecrit dans
@@ -231,7 +231,7 @@ fn main() -> std::process::ExitCode {
         Ok(compagnie::instance::Instance::Tenue(p)) => p,
         Ok(compagnie::instance::Instance::Devant) => return std::process::ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("La fenetre ne demarre pas : {}.", e);
+            eprintln!("La fenêtre ne démarre pas : {}.", e);
             return std::process::ExitCode::FAILURE;
         }
     };
@@ -253,7 +253,7 @@ fn main() -> std::process::ExitCode {
     let (fenetre, port) = match moteur::interface::demarrer(moteur::interface::VEILLE, &prise) {
         Ok(x) => x,
         Err(e) => {
-            eprintln!("La fenetre ne demarre pas : {}.", e);
+            eprintln!("La fenêtre ne démarre pas : {}.", e);
             return std::process::ExitCode::FAILURE;
         }
     };
@@ -282,7 +282,7 @@ fn main() -> std::process::ExitCode {
         .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
             if APPLICATION.set(app.handle().clone()).is_err() {
-                eprintln!("La poignee de la fenetre etait deja posee : un second lancement ramene la premiere.");
+                eprintln!("La poignée de la fenêtre était déjà posée : un second lancement ramène la première.");
             }
             *pour_fermer.lock().unwrap() =Some(app.handle().clone());
             // La page voit le selecteur de dossier (`choisir_dossier`) des que la fenetre Tauri est la.
@@ -301,7 +301,7 @@ fn main() -> std::process::ExitCode {
             let ecran = match app.primary_monitor() {
                 Ok(m) => m,
                 Err(e) => {
-                    eprintln!("L'ecran ne se lit pas ({}) : la fenetre s'ouvre a la taille visee.", e);
+                    eprintln!("L'écran ne se lit pas ({}) : la fenêtre s'ouvre à la taille visée.", e);
                     None
                 }
             };
@@ -332,7 +332,7 @@ fn main() -> std::process::ExitCode {
                         // La page de la compagnie s'en va : la conversation de l'assistant, qui la lisait, aussi.
                         if let Some(assistant) = principale.app_handle().get_webview_window(ASSISTANT) {
                             if let Err(e) = assistant.destroy() {
-                                eprintln!("La fenetre de l'assistant ne se ferme pas : {}.", e);
+                                eprintln!("La fenêtre de l'assistant ne se ferme pas : {}.", e);
                             }
                         }
                     }
@@ -363,7 +363,7 @@ fn main() -> std::process::ExitCode {
                     api.prevent_close();
                     let f = pour_la_croix.clone();
                     if std::thread::Builder::new().spawn(move || f.fermer_le_logiciel()).is_err() {
-                        eprintln!("Le fil de la fermeture ne demarre pas : la fenetre attend ici la fin des envois, figee.");
+                        eprintln!("Le fil de la fermeture ne démarre pas : la fenêtre attend ici la fin des envois, figée.");
                         pour_la_croix.fermer_le_logiciel();
                     }
                 };
@@ -375,7 +375,7 @@ fn main() -> std::process::ExitCode {
                             *etat = Fermeture::Remise;
                         }
                         Err(e) => {
-                            eprintln!("La demande de fermeture ne parvient pas a la page ({}) : la fenetre se ferme, apres les envois.", e);
+                            eprintln!("La demande de fermeture ne parvient pas à la page ({}) : la fenêtre se ferme, après les envois.", e);
                             fermer_apres_les_envois();
                         }
                     },
@@ -394,7 +394,7 @@ fn main() -> std::process::ExitCode {
             }
         }),
         Err(e) => {
-            fenetre.ecrire(&format!("La fenetre Tauri ne s'ouvre pas ({}) ; le navigateur prend le relais.\n", e));
+            fenetre.ecrire(&format!("La fenêtre Tauri ne s'ouvre pas ({}) ; le navigateur prend le relais.\n", e));
             // Le navigateur tenu, s'il l'est, vit jusqu'a la fin ; ce qui ne s'ouvre pas, `ouvrir` le note au journal.
             let _navigateur = moteur::interface::navigateur::ouvrir(&fenetre.adresse("puppetpaie.localhost", port), &fenetre.dossier_local().join("navigateur"), &|t| fenetre.ecrire(t));
             loop {

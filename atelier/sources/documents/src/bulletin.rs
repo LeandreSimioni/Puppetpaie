@@ -900,8 +900,8 @@ fn tableau_modele(p: &Paie, garanties: &[IdDeCotisation]) -> R<Vec<Ligne>> {
     if oblig_sal + fac_sal + all_sal != total_sal || oblig_pat + fac_pat + all_pat != total_pat {
         let e = socle::texte::euros;
         return Err(socle::refus!(
-            "Le bulletin ne retrouve pas les totaux de la paie : salarie {} + {} + {} pour {}, employeur {} + {} + {} \
-             pour {}. Une ligne de cotisation n'a pas trouve sa place dans le modele.",
+            "Le bulletin ne retrouve pas les totaux de la paie : salarié {} + {} + {} pour {}, employeur {} + {} + {} \
+             pour {}. Une ligne de cotisation n'a pas trouvé sa place dans le modèle.",
             e(oblig_sal), e(fac_sal), e(all_sal), e(total_sal), e(oblig_pat), e(fac_pat), e(all_pat), e(total_pat)
         ));
     }
@@ -1751,7 +1751,7 @@ pub fn jeux_et_description(
     passe: &Passe,
 ) -> R<Description> {
     if numeros.len() != paies.len() {
-        return Err(socle::refus!("{} numeros de bulletin pour {} paies.", numeros.len(), paies.len()));
+        return Err(socle::refus!("{} numéros de bulletin pour {} paies.", numeros.len(), paies.len()));
     }
     let pas_par_paie = crate::prelevement::des_paies(ctx, compagnie, paies, departs)?;
     let mut colonnes_par_salarie: HashMap<droit::contexte::IdSalarie, Vec<Colonne>> = HashMap::new();
@@ -1801,7 +1801,7 @@ pub fn jeux_et_description(
         });
     }
     if jeux.is_empty() {
-        return Err(refus("Aucun bulletin a ecrire : toutes les paies sont des mois sans paie."));
+        return Err(refus("Aucun bulletin à écrire : toutes les paies sont des mois sans paie."));
     }
     description(&jeux, ent)
 }

@@ -2207,10 +2207,10 @@ impl SorteDeCase {
     pub fn libelle(self) -> &'static str {
         match self {
             SorteDeCase::Texte => "texte libre",
-            SorteDeCase::Officiel => "MAJUSCULES SANS ACCENTS (format declaratif a largeur fixe)",
+            SorteDeCase::Officiel => "MAJUSCULES SANS ACCENTS (format déclaratif à largeur fixe)",
             SorteDeCase::Chiffres => "chiffres uniquement",
             SorteDeCase::Courriel => "adresse de courriel",
-            SorteDeCase::Html => "du HTML colle, nettoye par le moteur, 150 Ko au plus",
+            SorteDeCase::Html => "du HTML collé, nettoyé par le moteur, 150 Ko au plus",
             SorteDeCase::Jour => "JJ/MM/AAAA ou AAAA-MM-JJ",
             SorteDeCase::Mois => "AAAA-MM",
             SorteDeCase::Moment => "un jour et une heure",
@@ -2218,10 +2218,10 @@ impl SorteDeCase {
             SorteDeCase::Taux => "un taux en pourcent",
             SorteDeCase::Nombre => "un nombre",
             SorteDeCase::Choix => "une valeur de la liste",
-            SorteDeCase::Pays => "un pays de la liste (code ISO a deux lettres)",
-            SorteDeCase::CodeRisque => "un code risque AT/MP de l'arrete de l'annee",
+            SorteDeCase::Pays => "un pays de la liste (code ISO à deux lettres)",
+            SorteDeCase::CodeRisque => "un code risque AT/MP de l'arrêté de l'année",
             SorteDeCase::OuiNon => "oui ou non",
-            SorteDeCase::Structure => "sous-objet ou liste : edition libre",
+            SorteDeCase::Structure => "sous-objet ou liste : édition libre",
         }
     }
 }

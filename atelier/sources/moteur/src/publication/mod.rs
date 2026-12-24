@@ -36,26 +36,26 @@ pub fn commande(args: &[socle::ligne::Argument]) -> Option<std::process::ExitCod
         };
         generer_cle_github(&dossier).map(|r| {
             format!(
-                "Cle de GitHub fabriquee.\nLa GRAINE (secrete) est dans : {}\n  l'ouvrir, copier tout son contenu dans le secret PUPPETPAIE_CLE_SIGNATURE de l'environnement \
-                 « publication » du depot public, puis EFFACER ce fichier.\nLa cle publique (pas secrete), aussi dans {} :\n  {}\n  a reporter dans compagnie/src/maj.rs, CLE_PUBLIQUE_GITHUB.",
+                "Clé de GitHub fabriquée.\nLa GRAINE (secrète) est dans : {}\n  l'ouvrir, copier tout son contenu dans le secret PUPPETPAIE_CLE_SIGNATURE de l'environnement \
+                 « publication » du dépôt public, puis EFFACER ce fichier.\nLa clé publique (pas secrete), aussi dans {} :\n  {}\n  a reporter dans compagnie/src/maj.rs, CLE_PUBLIQUE_GITHUB.",
                 r.graine.display(), r.publique.display(), r.cle_publique
             )
         })
     } else if drapeau("--publier-github") {
         match (valeur("--logiciel"), valeur("--sortie")) {
             (Some(l), Some(s)) => publier_depuis_l_environnement(Path::new(&l), Path::new(&s), &phrase_publiee(valeur("--notes")), &phrase_publiee(valeur("--calcul")), &phrase_publiee(valeur("--exigee")))
-                .map(|r| format!("Signee : {} ({}) dans {}", r.manifeste.version, r.dire_les_archives(), r.dossier.display())),
+                .map(|r| format!("Signée : {} ({}) dans {}", r.manifeste.version, r.dire_les_archives(), r.dossier.display())),
             _ => Err(options_manquantes("La publication demande le dossier du logiciel et celui où écrire.", "--logiciel DOSSIER --sortie DOSSIER")),
         }
     } else if drapeau("--archiver-la-demo") {
         match (valeur("--logiciel"), valeur("--sortie")) {
             (Some(l), Some(s)) => archiver_la_demo(Path::new(&l), Path::new(&s))
-                .map(|noms| format!("Archives des fictives de la demo : {}", noms.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(", "))),
+                .map(|noms| format!("Archives des fictives de la démo : {}", noms.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(", "))),
             _ => Err(options_manquantes("Les archives de la démo demandent le dossier du logiciel et celui où écrire.", "--logiciel DOSSIER --sortie DOSSIER")),
         }
     } else {
         match valeur("--logiciel") {
-            Some(l) => marquer_les_fictives(Path::new(&l)).map(|e| format!("Fictives marquees, catalogue ecrit : livraison {}.", e)),
+            Some(l) => marquer_les_fictives(Path::new(&l)).map(|e| format!("Fictives marquées, catalogue écrit : livraison {}.", e)),
             None => Err(options_manquantes("Marquer les fictives demande le dossier du logiciel.", "--logiciel DOSSIER")),
         }
     };

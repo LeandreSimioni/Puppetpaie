@@ -149,7 +149,7 @@ fn rien_de_change_rien_ne_part_et_les_dossiers_connus_ne_sont_pas_recherches() {
     assert_eq!(d.appels("en_place"), 1, "le dossier de la compagnie se verifie une fois");
     assert_eq!(d.appels("lister"), 8, "un listage par dossier");
     assert_eq!(d.appels("marquer"), 0, "rien d'envoye, la marque ne change pas");
-    assert_eq!(s.resume(), "Sauvegarde a jour (9 fichiers).");
+    assert_eq!(s.resume(), "Sauvegarde à jour (9 fichiers).");
     assert_eq!(d.arbre().len(), 9);
 }
 

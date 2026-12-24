@@ -58,7 +58,7 @@ crate::noms_fermes! {
 
 crate::noms_fermes! {
     /// LES ETAPES D'UN GESTE dont la duree se dit a part (`mesurer`, `CalculDUnePaie`) ; leur somme n'est pas le geste.
-    Etape, "une etape d'un geste" {
+    Etape, "une étape d'un geste" {
         /// Ouvrir la compagnie : son contexte, le barrage d'une valeur a redire (`routes::service::contexte_de_la_route`).
         OuvrirLaCompagnie = "ouvrir la compagnie",
         /// Le calcul des paies, toutes ensemble (`CalculDUnePaie`).
@@ -112,7 +112,7 @@ impl Compteurs {
         let ms = |d: Duration| crate::temps::ecrit::millisecondes_dites(d);
         let mut l = vec![match self.duree {
             Some(d) => format!("geste : {} ms", ms(d)),
-            None => "geste : aucun geste ferme sur ce fil".to_string(),
+            None => "geste : aucun geste fermé sur ce fil".to_string(),
         }];
         l.extend(Etape::TOUTES.iter().map(|e| format!("  {} : {} ms", e.nom(), ms(self.etape(*e)))));
         l.extend(Compteur::TOUTES.iter().map(|c| format!("  {} : {}", c.nom(), self.de(*c))));

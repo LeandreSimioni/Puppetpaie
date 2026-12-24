@@ -237,7 +237,7 @@ pub(crate) fn sante_conventionnelle(ent: &ChampsEntreprise, sal: &SalarieDuContr
     }
     let Some((_, mut total)) = derniere(&sante.taux, fin) else {
         return Err(socle::refus!(
-            "Complementaire sante des permanents, convention {} : aucun taux \
+            "Complémentaire santé des permanents, convention {} : aucun taux \
 en vigueur au {} dans le catalogue de branche.",
             idcc,
             match fin {
@@ -267,7 +267,7 @@ en vigueur au {} dans le catalogue de branche.",
     if part < minimum || part > Taux::CENT_POUR_CENT {
         return Err(socle::refus!(
             "Fiche Employeur, « Santé des permanents », part employeur {} % : \
-la convention {} met au moins {} % de la cotisation sante a la \
+la convention {} met au moins {} % de la cotisation santé à la \
 charge de l'employeur (XII.2.1.11), et pas plus de 100.",
             socle::texte::virgule(part),
             idcc,
@@ -300,17 +300,17 @@ pub fn regime(idcc: &Idcc) -> R<Regime> {
             socle::du_logiciel!("La prévoyance des permanents de cette convention collective n'est pas relevée."),
             Lieu {
                 detail: Some(format!(
-                    "Prevoyance des permanents : la convention collective {} n'est pas \
-relevee.\n  \
-Relevees a ce jour : {}.\n  \
-Ce qui manque n'est pas du code -- le mecanisme est ecrit -- mais \
-un bloc de nombres : le titre << prevoyance >> de cette convention \
-sur Legifrance (taux, assiette, repartition, conditions \
-d'ouverture), a ajouter dans logiciel/donnees/prevoyance-\
+                    "Prévoyance des permanents : la convention collective {} n'est pas \
+relevée.\n  \
+Relevées à ce jour : {}.\n  \
+Ce qui manque n'est pas du code -- le mécanisme est écrit -- mais \
+un bloc de nombres : le titre << prévoyance >> de cette convention \
+sur Légifrance (taux, assiette, répartition, conditions \
+d'ouverture), à ajouter dans logiciel/donnees/prevoyance-\
 conventionnelle-base.json avec sa source.\n  \
 Tant qu'il manque, le moteur refuse de payer un permanent : une \
-prevoyance oubliee ne se voit pas sur un bulletin, elle se \
-decouvre le jour ou le salarie en a besoin.",
+prévoyance oubliée ne se voit pas sur un bulletin, elle se \
+découvre le jour où le salarié en a besoin.",
                     idcc,
                     if connues.is_empty() { "aucune".to_string() } else { connues.join(", ") }
                 )),
@@ -323,10 +323,10 @@ decouvre le jour ou le salarie en a besoin.",
             socle::du_logiciel!("La prévoyance des permanents de cette convention n'est pas encore vérifiée."),
             Lieu {
                 detail: Some(format!(
-                    "Prevoyance des permanents, convention {} ({}) : les taux sont \
-RELEVES mais pas confirmes, le moteur ne paie donc pas.\n  \
+                    "Prévoyance des permanents, convention {} ({}) : les taux sont \
+RELEVES mais pas confirmés, le moteur ne paie donc pas.\n  \
 {}\n  \
-Ce qui a ete lu, a verifier : {}.\n  \
+Ce qui a été lu, à vérifier : {}.\n  \
 Quand c'est fait : `applicable: true` dans \
 donnees/prevoyance-conventionnelle-base.json.",
                     idcc,
@@ -378,7 +378,7 @@ fn a_la_date(mut reg: Regime, jour: Option<&Jour>) -> R<Regime> {
 fn resume(reg: &Regime) -> String {
     let mut out = Vec::new();
     if reg.beneficiaires.non_cadres == Some(false) {
-        out.push("non cadres : aucun regime de branche".to_string());
+        out.push("non cadres : aucun régime de branche".to_string());
     } else if let Some(t) = reg.obligatoire.taux {
         out.push(format!("non cadres {} de la tranche 1", pourcent(t)));
     }
@@ -390,7 +390,7 @@ fn resume(reg: &Regime) -> String {
         out.push(s);
     }
     if out.is_empty() {
-        "(aucun taux dans l'entree)".to_string()
+        "(aucun taux dans l'entrée)".to_string()
     } else {
         out.join(" ; ")
     }
@@ -418,7 +418,7 @@ fn seuil(reg: &Regime, cadre: bool) -> Anciennete {
 fn ouverture(reg: &Regime, sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: Option<&Jour>) -> R<(bool, String)> {
     let seuil = seuil(reg, cadre);
     if seuil <= Anciennete::ZERO {
-        return Ok((true, "due des l'embauche".to_string()));
+        return Ok((true, "due dès l'embauche".to_string()));
     }
     let branche = sal.permanent.ouvrir(au_mois).prevoyance_branche_depuis.dite();
     if let (Some(depuis), Some(mois)) = (branche, mois_entre(branche, fin)) {
@@ -472,7 +472,7 @@ fn minimum_t1(reg: &Regime, annexe: Option<&crate::fiche::AnnexeConvention>, cad
         let plancher = obligation.taux_t1;
         if retenu.as_ref().is_none_or(|m| plancher > m.taux) {
             let origine = match &retenu {
-                Some(m) => format!("{}, porte a {} par l'obligation cadre (ANI du 17/11/2017)", m.origine, pourcent(plancher)),
+                Some(m) => format!("{}, porté à {} par l'obligation cadre (ANI du 17/11/2017)", m.origine, pourcent(plancher)),
                 None => format!("l'obligation cadre (ANI du 17/11/2017) : {}", pourcent(plancher)),
             };
             retenu = Some(Minimum { taux: plancher, origine, source: obligation.source.clone() });
@@ -536,12 +536,12 @@ pub fn cotisation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: Op
             "La prévoyance des permanents de cette convention suit le contrat de la compagnie : poser ses taux dans la fiche Employeur, « Prévoyance des permanents ».",
             Lieu {
                 detail: Some(format!(
-                    "Prevoyance des permanents, convention {} : {} fixe les garanties \
-et leur repartition, pas le taux -- c'est celui du contrat que \
+                    "Prévoyance des permanents, convention {} : {} fixe les garanties \
+et leur répartition, pas le taux -- c'est celui du contrat que \
 l'entreprise a souscrit.\n  \
-A poser : fiche Employeur, « Prévoyance des permanents », \
-regime « contrat », avec ses taux (t1_non_cadre, t1_cadre), \
-lus sur le contrat ou l'appel de cotisations. Rien n'est calcule.",
+À poser : fiche Employeur, « Prévoyance des permanents », \
+régime « contrat », avec ses taux (t1_non_cadre, t1_cadre), \
+lus sur le contrat ou l'appel de cotisations. Rien n'est calculé.",
                     idcc, reg.texte
                 )),
                 ..Lieu::default()
@@ -567,7 +567,7 @@ lus sur le contrat ou l'appel de cotisations. Rien n'est calcule.",
         let pour = if cadre { "cadres" } else { "non-cadres" };
         let Some(t1_contrat) = ent_taux.and_then(|t| if cadre { t.t1_cadre.dite() } else { t.t1_non_cadre.dite() }) else {
             return Err(socle::refus!(
-                "Fiche Employeur, « Prévoyance des permanents » : le regime \
+                "Fiche Employeur, « Prévoyance des permanents » : le régime \
 est « contrat d'entreprise » mais son taux {} manque. Un contrat \
 d'entreprise remplace le taux conventionnel : il faut le dire \
 en entier, sinon le moteur ne sait pas s'il atteint le \
@@ -581,8 +581,8 @@ minimum de la branche.",
                 "Fiche Employeur, « Prévoyance des permanents », taux {} : \
 {} : c'est sous le minimum de la branche ({}, {}).\n  \
 Une entreprise peut souscrire mieux que la convention, \
-jamais moins : le minimum conventionnel s'impose a elle. \
-Corriger le contrat, ou revenir au regime conventionnel.",
+jamais moins : le minimum conventionnel s'impose à elle. \
+Corriger le contrat, ou revenir au régime conventionnel.",
                 pour,
                 pourcent(propose),
                 pourcent(*mini),
@@ -610,7 +610,7 @@ la compagnie se pose dans la fiche Employeur, « Prévoyance des permanents »."
         return Err(socle::echec::refus(
             "Fiche Employeur, « Prévoyance des permanents » : la part \
 patronale d'un cadre ne peut pas descendre sous 100 % -- les \
-1,50 % de la tranche A sont dus << a titre exclusif >> par \
+1,50 % de la tranche A sont dus << à titre exclusif >> par \
 l'employeur (ANI du 17/11/2017, art. 1er).",
         ));
     }
@@ -637,7 +637,7 @@ l'employeur (ANI du 17/11/2017, art. 1er).",
         });
         let (Some(opt), Some(propre)) = (opt, propre) else {
             return Err(socle::refus!(
-                "L'extension T2 << {} >> n'existe pas dans le regime de la \
+                "L'extension T2 << {} >> n'existe pas dans le régime de la \
 convention {}.",
                 ext.as_str(),
                 idcc

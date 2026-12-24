@@ -103,9 +103,9 @@ pub fn acces_a_poser(racine: &std::path::Path, d: Option<&Trace>) -> socle::eche
             continue;
         }
         let (phrase, geste) = match service.as_str() {
-            "net-entreprises" => ("Les retours de DSN ne se relèvent pas seuls : le mot de passe net-entreprises n'est pas posé.", "Poser le mot de passe"),
-            "urssaf" => ("Les retours de DPAE ne se relèvent pas seuls : le mot de passe Urssaf (DPAE) n'est pas posé.", "Poser le mot de passe"),
-            "google" => ("La sauvegarde ne part pas : aucun Drive n'est lié.", "Lier le Drive"),
+            "net-entreprises" => ("Le mot de passe net-entreprises manque.", "Le poser"),
+            "urssaf" => ("Le mot de passe Urssaf (DPAE) manque.", "Le poser"),
+            "google" => ("Pas de sauvegarde sur le Drive.", "Le lier"),
             autre => return Err(socle::refus!("La trace de la dernière ouverture nomme un accès inconnu : {}.", autre)),
         };
         a_poser.push(APoser { service: service.clone(), phrase, geste });
@@ -152,6 +152,8 @@ pub fn main_a_prendre(racine: &std::path::Path) -> socle::echec::R<Option<Prendr
 #[derive(Debug, Clone, Serialize)]
 pub struct DitDuBandeau {
     etat: String,
+    /// Quand part le prochain releve : a cote de l'etat, au survol.
+    prochain: Option<String>,
     muets: Option<String>,
     /// Ce qui manque maintenant (`acces_a_poser`), une ligne par acces.
     a_poser: Vec<APoser>,
@@ -167,7 +169,6 @@ pub struct DitDuBandeau {
     #[serde(skip_serializing_if = "Option::is_none")]
     fermeture: Option<&'static str>,
     retours: Option<String>,
-    fictive: Option<&'static str>,
     horloge: Option<String>,
     horloge_titre: &'static str,
     horloge_intro: &'static str,
@@ -194,11 +195,9 @@ pub fn dit_du_bandeau(
     };
     let hors_ligne = d.is_some_and(|t| t.hors_ligne);
     let retours = d.and_then(|t| t.retours.as_deref()).is_some_and(|r| !r.is_empty());
-    let etat = match (hors_ligne && !retours, dans) {
-        (true, Some(n)) => format!("Pas de réponse au relevé {} : vérifier la connexion ; nouvel essai dans {} min", quand, n),
-        (true, None) => format!("Pas de réponse au relevé {} : vérifier la connexion", quand),
-        (false, Some(n)) => format!("À jour, relevé {} · prochain relevé dans {} min", quand, n),
-        (false, None) => format!("À jour, relevé {}", quand),
+    let etat = match hors_ligne && !retours {
+        true => format!("Pas de réponse au relevé {} : vérifier la connexion", quand),
+        false => format!("À jour, relevé {}", quand),
     };
     // Qui n'a pas répondu, en toutes lettres : un téléphone n'a pas de survol.
     let muets = d.filter(|t| hors_ligne && retours && !t.injoignables.is_empty()).map(|t| {
@@ -212,15 +211,15 @@ pub fn dit_du_bandeau(
     let joint = d.is_some() && !hors_ligne;
     DitDuBandeau {
         etat,
+        prochain: dans.map(|n| format!("Prochain relevé dans {} min", n)),
         muets,
         a_poser,
         sauvegarde_souci: sauvegarde_souci.filter(|_| joint),
         prendre_la_main: prendre_la_main.filter(|_| joint),
         envois,
         fermeture: fermeture.then_some("PuppetPaie se fermera dès que l'envoi en cours sera parti."),
-        retours: nouveaux.map(|n| format!("{} retour{} nouveau{} : les lire dans l'Historique", n, if n > 1 { "s" } else { "" }, if n > 1 { "x" } else { "" })),
-        fictive: fictive.then_some("les coulisses de la compagnie fictive"),
-        horloge: horloge.map(|n| format!("pendant votre absence, la compagnie a travaillé ({}) : voir", n)),
+        retours: nouveaux.map(|n| if n > 1 { format!("{} nouveaux retours", n) } else { "1 nouveau retour".to_string() }),
+        horloge: horloge.map(|n| if n > 1 { format!("{} gestes faits en votre absence", n) } else { "1 geste fait en votre absence".to_string() }),
         horloge_titre: "Pendant votre absence",
         horloge_intro: "L'administrateur fictif a fait ce qui tombait, chacun à sa date limite : le 1er du mois, le mois s'écrit ; le jour d'une embauche, sa DPAE part ; à l'échéance, la DSN. Tout est joué, rien n'a quitté le poste, et le journal de chaque mois le montre.",
         en_cours: "Relevé des retours…",

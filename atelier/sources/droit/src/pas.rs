@@ -348,8 +348,8 @@ pub fn grille<'a>(bareme: &'a Pile, le: Option<Jour>, zone: &str) -> RPas<&'a Gr
     meilleure.ok_or_else(|| {
         let connues: BTreeSet<&str> = grilles.iter().map(|g| g.zone.as_str()).collect();
         ErreurPas::SansGrille(socle::refus!(
-            "Aucune grille de taux par defaut pour la zone {}{}. Zones \
-             connues du bareme : {}.",
+            "Aucune grille de taux par défaut pour la zone {}{}. Zones \
+             connues du barème : {}.",
             repr(zone),
             match le {
                 Some(j) => format!(" au {}", j.iso()),

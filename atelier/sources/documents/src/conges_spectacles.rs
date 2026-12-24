@@ -336,7 +336,7 @@ fn base_de_la_part(brut: Montant, brut_du_contrat: Montant, base_du_contrat: Mon
 
 /// Le contrat, tel qu'un refus le nomme : « FA1.26.13 », ou « sans numero ».
 fn nomme(numero: Option<&engagement::numeros::NumeroContrat>) -> String {
-    engagement::numeros::numero_dit(numero, "", "", "sans numero")
+    engagement::numeros::numero_dit(numero, "", "", "sans numéro")
 }
 
 /// Les 31 mars strictement traverses par un contrat.
@@ -413,7 +413,7 @@ fn au_31_mars(periode: Periode, dates_travail: &[Jour], cachets: Cachets, jours:
         return Err(erreur(
             Classe::Illisible,
             format!(
-                "Contrat {} a cheval sur le 31 mars ET porteur d'heures ({} h) : les heures ne sont pas datees, le moteur ne sait pas les repartir entre les deux periodes de conges. Scinder le contrat en deux engagements dans le fichier de paie.",
+                "Contrat {} à cheval sur le 31 mars ET porteur d'heures ({} h) : les heures ne sont pas datées, le moteur ne sait pas les répartir entre les deux périodes de congés. Scinder le contrat en deux engagements dans le fichier de paie.",
                 nomme(numero),
                 socle::grandeurs::ecrit::texte::dit(courte(h))
             ),
@@ -424,7 +424,7 @@ fn au_31_mars(periode: Periode, dates_travail: &[Jour], cachets: Cachets, jours:
         return Err(erreur(
             Classe::Illisible,
             format!(
-                "Contrat {} a cheval sur le 31 mars : {} cachet(s) et {} jour(s) declares pour {} date(s) travaillee(s). La repartition entre les deux periodes de conges serait arbitraire. Scinder le contrat en deux engagements dans le fichier de paie.",
+                "Contrat {} à cheval sur le 31 mars : {} cachet(s) et {} jour(s) déclarés pour {} date(s) travaillee(s). La répartition entre les deux périodes de congés serait arbitraire. Scinder le contrat en deux engagements dans le fichier de paie.",
                 nomme(numero),
                 dit(cachets),
                 dit(jours),
@@ -493,7 +493,7 @@ pub fn certificats(paie: &ContratDuCertificat, premier_numero: NumeroDeCertifica
                     return Err(erreur(
                         Classe::Illisible,
                         format!(
-                            "Contrat {} a cheval sur le 31 mars : {} cachet(s) dans la periode du {} au {}, et aucun taux de cachet n'est ecrit -- le brut de chaque periode de conges ne se repartit pas sans lui, et le moteur ne l'invente pas. Ecrire le taux sur la ligne de cachet de l'engagement.",
+                            "Contrat {} à cheval sur le 31 mars : {} cachet(s) dans la période du {} au {}, et aucun taux de cachet n'est écrit -- le brut de chaque période de congés ne se répartit pas sans lui, et le moteur ne l'invente pas. Écrire le taux sur la ligne de cachet de l'engagement.",
                             nomme(e.numero.as_ref()),
                             nb.dit(),
                             periode.debut().jj_mm_aaaa(),
@@ -725,7 +725,7 @@ pub fn description(certs: &[(Certificat, &ContratDuCertificat)], ent: &Entrepris
         }),
         style: None,
         logo: None,
-        titre: Some("Certificats d'emploi Conges Spectacles".to_string()),
+        titre: Some("Certificats d'emploi Congés Spectacles".to_string()),
         documents,
         entete_page: None,
         pied_page: None,
@@ -751,7 +751,7 @@ pub fn description_numerotee(paires: &[(&ContratDuCertificat, NumeroDeCertificat
 /// consommes).
 pub fn recapitulatif(paires: &[(&ContratDuCertificat, NumeroDeCertificat)], ent: &ChampsEntreprise) -> R<String> {
     let adherent = ent.congesspectacles_adherent.ecrite(ent, droit::fiche::CaseEntreprise::CongesspectaclesAdherent)?.to_string();
-    let mut lignes = vec!["Certificats d'emploi Conges Spectacles".to_string(), format!("Compte (adherent Audiens) : {}", adherent), "-".repeat(76)];
+    let mut lignes = vec!["Certificats d'emploi Congés Spectacles".to_string(), format!("Compte (adhérent Audiens) : {}", adherent), "-".repeat(76)];
     for (p, premier) in paires {
         for c in certificats(p, *premier)? {
             let nom = format!(
@@ -772,8 +772,8 @@ pub fn recapitulatif(paires: &[(&ContratDuCertificat, NumeroDeCertificat)], ent:
         }
     }
     lignes.push("-".repeat(76));
-    lignes.push("A remettre au salarie a la fin de son contrat. Rien a envoyer a".to_string());
-    lignes.push("Audiens : la cotisation part deja par la DSN (S21.G00.78 type 27).".to_string());
+    lignes.push("À remettre au salarié à la fin de son contrat. Rien à envoyer à".to_string());
+    lignes.push("Audiens : la cotisation part déjà par la DSN (S21.G00.78 type 27).".to_string());
     Ok(lignes.join("\n") + "\n")
 }
 

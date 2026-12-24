@@ -154,9 +154,9 @@ fn excede_deux_mille(ctx: &Contexte, n: Annee) -> R<bool> {
         return Ok(true);
     }
     Err(socle::refus!(
-        "Contribution supplementaire a l'apprentissage {} : l'effectif depasse 250 salaries, mais le moteur ne sait pas s'il \
-excede 2 000 (le taux passe de 0,4 a 0,6 %, L. 6242-1, IV) : l'effectif moyen annuel de {} manque. L'Urssaf le renvoie en \
-compte rendu metier de nature 118 (code A01) : relever les retours. Rien n'est ecrit.",
+        "Contribution supplémentaire à l'apprentissage {} : l'effectif dépasse 250 salariés, mais le moteur ne sait pas s'il \
+excède 2 000 (le taux passe de 0,4 à 0,6 %, L. 6242-1, IV) : l'effectif moyen annuel de {} manque. L'Urssaf le renvoie en \
+compte rendu métier de nature 118 (code A01) : relever les retours. Rien n'est écrit.",
         n,
         inconnues.join(", ")
     ))
@@ -186,12 +186,12 @@ pub fn declaration(ctx: &Contexte, compagnie: &engagement::variables::VariablesD
     let (alternants, denominateur) = (effectif_du_118(effectifs, n, CODE_ALTERNANTS), effectif_du_118(effectifs, n, CODE_DENOMINATEUR));
     let (Some(alternants), Some(denominateur)) = (alternants, denominateur) else {
         return Err(socle::refus!(
-            "DSN de mars {} : la compagnie compte au moins 250 salaries et doit la taxe d'apprentissage ; la contribution \
-supplementaire a l'apprentissage {} (code du travail L. 6242-1) se calcule sur le quotient de ses alternants, que l'Urssaf \
-calcule et renvoie debut mars en compte rendu metier de nature 118 (fiche net-entreprises 2624) : l'effectif moyen annuel \
-des contrats favorisant l'insertion professionnelle (code {}) et celui de determination du taux d'alternants (code {}). \
+            "DSN de mars {} : la compagnie compte au moins 250 salariés et doit la taxe d'apprentissage ; la contribution \
+supplémentaire à l'apprentissage {} (code du travail L. 6242-1) se calcule sur le quotient de ses alternants, que l'Urssaf \
+calcule et renvoie début mars en compte rendu métier de nature 118 (fiche net-entreprises 2624) : l'effectif moyen annuel \
+des contrats favorisant l'insertion professionnelle (code {}) et celui de détermination du taux d'alternants (code {}). \
 Le logiciel ne les a pas pour {} : relever les retours, le moteur les garde. Ils ne se \
-saisissent pas. Rien n'est ecrit.",
+saisissent pas. Rien n'est écrit.",
             declaree,
             n,
             CODE_ALTERNANTS,
@@ -201,8 +201,8 @@ saisissent pas. Rien n'est ecrit.",
     };
     let Some(quotient) = alternants.rapport(denominateur).filter(|_| denominateur > Effectif::ZERO) else {
         return Err(socle::refus!(
-            "DSN de mars {} : le compte rendu metier 118 donne un effectif de determination du taux d'alternants ({}) nul \
-pour {} : le quotient de la contribution supplementaire a l'apprentissage ne se calcule pas. Rien n'est ecrit.",
+            "DSN de mars {} : le compte rendu métier 118 donne un effectif de détermination du taux d'alternants ({}) nul \
+pour {} : le quotient de la contribution supplémentaire à l'apprentissage ne se calcule pas. Rien n'est écrit.",
             declaree,
             CODE_DENOMINATEUR,
             n
@@ -227,9 +227,9 @@ pour {} : le quotient de la contribution supplementaire a l'apprentissage ne se 
         let Some(avant) = effectif_du_118(effectifs, n_moins_un, CODE_ALTERNANTS) else {
             return Err(socle::refus!(
                 "DSN de mars {} : les alternants font {} % de l'effectif en {}, entre 3 et 5 % : la contribution \
-supplementaire a l'apprentissage n'est pas due si leur effectif a progresse d'au moins 10 % sur {} (L. 6242-1, II). \
-Le logiciel n'a pas l'effectif des alternants de {} (code {} du compte rendu metier 118) : relever les retours \
-de {}. Rien n'est ecrit.",
+supplémentaire à l'apprentissage n'est pas due si leur effectif a progressé d'au moins 10 % sur {} (L. 6242-1, II). \
+Le logiciel n'a pas l'effectif des alternants de {} (code {} du compte rendu métier 118) : relever les retours \
+de {}. Rien n'est écrit.",
                 declaree,
                 sans_zero::dit(en_pourcent(quotient)),
                 n,
@@ -253,9 +253,9 @@ de {}. Rien n'est ecrit.",
     }
     if (assiette + alsace).est_nul() {
         return Err(socle::refus!(
-            "DSN de mars {} : la contribution supplementaire a l'apprentissage {} est due (alternants {} % de l'effectif), \
-et aucune paie de {} (validee ici ou reprise d'une DSN) ne porte d'assiette de la taxe d'apprentissage (CTP 992 ou 993) : elle se calcule sur cette \
-assiette (L. 6242-1, III). Rien n'est ecrit.",
+            "DSN de mars {} : la contribution supplémentaire à l'apprentissage {} est due (alternants {} % de l'effectif), \
+et aucune paie de {} (validée ici ou reprise d'une DSN) ne porte d'assiette de la taxe d'apprentissage (CTP 992 ou 993) : elle se calcule sur cette \
+assiette (L. 6242-1, III). Rien n'est écrit.",
             declaree,
             n,
             sans_zero::dit(en_pourcent(quotient)),

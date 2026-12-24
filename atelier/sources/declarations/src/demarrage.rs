@@ -389,7 +389,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
             format!("titre.{}", cle),
             "Titre".into(),
             "les contrats et les bulletins".into(),
-            "ils impriment « A COMPLETER »",
+            "ils impriment « À COMPLETER »",
             CaseARemplir::du_spectacle(cle, &format!("numéro d'objet {}", objet), droit::fiche::CaseSpectacle::Titre),
             trouver,
         );
@@ -798,7 +798,7 @@ fn natures_par_une_dsn(ctx: &Contexte, salaries: &[droit::contexte::IdSalarie]) 
 /// a repris ne se lit pas (`repris` vide), tout se saisit.
 /// Le titre compte toutes les cases exigees, ou qu'elles soient rangees. Une case dont la
 /// valeur ne se lit plus s'y dit a remplir : la remplir la redit (`routes::redire`).
-pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: Option<CeQueLImportARepris>) -> R<PourDemarrer> {
+pub fn route(ctx: &Contexte, proposes: Vec<Manque>, repris: Option<CeQueLImportARepris>) -> R<PourDemarrer> {
     let mut lignes = manques(ctx)?;
     lignes.extend(proposes);
     if let Some(CeQueLImportARepris::SansDsn { annees, natures_a_dire }) = &repris {
@@ -856,8 +856,7 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
         }
     }
     lignes.sort_by_key(|l| ordre.iter().position(|q| *q == l.qui));
-    let mut poses = poses(ctx)?;
-    poses.extend(pose);
+    let poses = poses(ctx)?;
     Ok(PourDemarrer { phrase, titre, note: note.to_string(), manques: lignes, dsn, poses })
 }
 

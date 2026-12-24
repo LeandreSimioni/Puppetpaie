@@ -159,7 +159,7 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
     }
     // Sur la sortie d'ERREUR : la reponse, sur la sortie standard, ne change pas.
     if chrono {
-        eprintln!("{}\n  reponse ecrite : {} ms", compteurs.en_lignes(), socle::temps::ecrit::millisecondes_dites(ecrite.elapsed()));
+        eprintln!("{}\n  réponse écrite : {} ms", compteurs.en_lignes(), socle::temps::ecrit::millisecondes_dites(ecrite.elapsed()));
     }
     // UN REFUS SORT EN 1 (la reponse reste la meme) : qui se fie au code de sortie ne croit pas le geste fait. 2 : la
     // commande elle-meme est mal dite (`usage`).

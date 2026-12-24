@@ -1184,7 +1184,7 @@ pub fn indemnite_licenciement(
         Ok(Indemnite { releve: true, du, bas, haut, lectures, hors_primes, article: Some(article), pourquoi })
     };
     if let Some(m) = motif.filter(|_| sec.motifs_sans_indemnite.as_deref().is_some_and(dans)) {
-        let p = format!("le motif {} n'ouvre pas d'indemnite de licenciement", m);
+        let p = format!("le motif {} n'ouvre pas d'indemnité de licenciement", m);
         return sortie(lectures, article, hors_primes, Some(p), false);
     }
 
@@ -1218,7 +1218,7 @@ pub fn indemnite_licenciement(
             match age {
                 None if !vises.is_empty() => {
                     set(&mut lectures, "sans_majoration_age", commun);
-                    pourquoi = Some(format!("l'indemnite de {} depend de l'age du salarie, et sa date de naissance manque", article));
+                    pourquoi = Some(format!("l'indemnité de {} dépend de l'âge du salarié, et sa date de naissance manque", article));
                     vises = vises.split_off(vises.len() - 1);
                 }
                 Some(age) => vises.retain(|m| m.age_min <= age && m.age_max.is_none_or(|h| age < h)),
@@ -1246,7 +1246,7 @@ pub fn indemnite_licenciement(
                     set(&mut lectures, "sans_majoration_age", commun);
                     commun = majore;
                     pourquoi = Some(format!(
-                        "la majoration de {} % depend de l'age du salarie, et sa date de \
+                        "la majoration de {} % dépend de l'âge du salarié, et sa date de \
                          naissance manque",
                         socle::grandeurs::ecrit::texte::dit(maj.pourcentage)
                     ));
@@ -1517,7 +1517,7 @@ pub fn prime_anciennete(
     let Some(g) = sec.salaires_conventionnels.iter().filter(|g| g.depuis <= *jour).last() else {
         let premiere = sec.salaires_conventionnels.first().map(|g| g.depuis.iso()).ok_or_else(|| manque("prime_anciennete.salaires_conventionnels"))?;
         return Ok(Some(prime(None, Some(format!(
-            "les grilles de salaire conventionnel de l'annexe I ne sont relevees qu'a partir du {}",
+            "les grilles de salaire conventionnel de l'annexe I ne sont relevées qu'à partir du {}",
             premiere
         )))));
     };
@@ -1548,7 +1548,7 @@ pub fn prime_anciennete(
                 code
             )));
         }
-        return Ok(Some(prime(None, Some(format!("le niveau 3090 du metier {} n'est pas connu", code)))));
+        return Ok(Some(prime(None, Some(format!("le niveau 3090 du métier {} n'est pas connu", code)))));
     };
     let base = if famille.is_some_and(|famille| sec.familles_costume.iter().flatten().any(|f| *f == famille)) {
         g.costume.get(niveau).ok_or_else(|| manque(&format!("prime_anciennete.salaires_conventionnels.costume.{}", niveau)))?
@@ -1557,7 +1557,7 @@ pub fn prime_anciennete(
         let Some((_, salaires)) = jauge.and_then(|j| g.technique.iter().find(|(k, _)| *k == j)) else {
             let cles: Vec<String> = g.technique.iter().map(|(k, _)| format!("\"{}\"", k)).collect();
             return Ok(Some(prime(None, Some(format!(
-                "le salaire conventionnel d'un technicien de l'annexe I depend de la JAUGE de la \
+                "le salaire conventionnel d'un technicien de l'annexe I dépend de la JAUGE de la \
                  salle, et la fiche de la compagnie ne la dit pas (`jauge_annexe_1` : {})",
                 cles.join(", ")
             )))));

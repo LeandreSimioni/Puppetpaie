@@ -23,7 +23,7 @@ struct Naturel([u64; MOTS]);
 /// une donnee : son arrondi le dit (`arrondi`), et le montant se refuse (`Montant × MoisDeSalaire`). L'ecriture d'une
 /// anciennete dans une phrase (`date::Anciennete`) n'a pas de refus : la sienne, au-dela d'un decimal, tombe ici.
 pub(crate) fn deborde() -> ! {
-    panic!("une fraction exacte deborde ses 1 024 bits : un nombre de l'anciennete ou des mois de salaire ne les atteint pas")
+    panic!("une fraction exacte déborde ses 1 024 bits : un nombre de l'ancienneté ou des mois de salaire ne les atteint pas")
 }
 
 impl Naturel {
@@ -422,7 +422,7 @@ impl std::ops::Div for Fraction {
     type Output = Fraction;
     fn div(self, o: Fraction) -> Fraction {
         if o.num.nul() {
-            panic!("une fraction exacte ne se divise pas par zero");
+            panic!("une fraction exacte ne se divise pas par zéro");
         }
         Fraction::reduite(self.negative != o.negative, self.num.fois(o.den), self.den.fois(o.num))
     }

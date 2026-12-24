@@ -205,8 +205,8 @@ fn provisoires(catalogues: &Catalogues, data: &mut VueDuMois, i: RangDansLeMois)
         };
         let noms: Vec<&str> = sans_taux.iter().map(|(_, l)| l.as_str()).collect();
         return Err(refus(format!(
-            "{} : {} lignes de salaire sans taux ({}). Le montant vise ne dit pas comment le partager entre elles : saisir un taux \
-             sur chacune, meme approximatif, et l'ajustement gardera leurs proportions.",
+            "{} : {} lignes de salaire sans taux ({}). Le montant visé ne dit pas comment le partager entre elles : saisir un taux \
+             sur chacune, même approximatif, et l'ajustement gardera leurs proportions.",
             qui,
             sans_taux.len(),
             noms.join(", ")
@@ -428,9 +428,9 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
         let mut d = data.clone();
         if !a_l_echelle(ctx.lu.catalogues().map_err(RefusVisee::Refus)?, engagement_de(&mut d, i)?, mois, ligne, facteur, fin)? {
             return Err(refus(
-                "Rien a ajuster : cet engagement ne porte aucune ligne de salaire avec une quantite. Un defraiement, une prime ou un \
+                "Rien à ajuster : cet engagement ne porte aucune ligne de salaire avec une quantité. Un défraiement, une prime ou un \
                  acompte ne se recalcule pas depuis une enveloppe -- c'est un montant, pas un taux. Poser d'abord une ligne de paie \
-                 (cachet, service, heure, journee...) avec sa quantite ; le taux, lui, peut rester vide.",
+                 (cachet, service, heure, journée...) avec sa quantité ; le taux, lui, peut rester vide.",
             ));
         }
         let paies = paies_de(ctx, compagnie, &d)?;

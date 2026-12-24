@@ -224,8 +224,8 @@ pub fn affilie(nat: &Nature, sal: &SalarieDuContrat, contrat: &PeriodeOuverte) -
         None if !nat.mensuelle() => return Ok(true),
         None => {
             return Err(socle::refus!(
-                "{} d'un artiste ou d'un technicien du spectacle commence le {} sans terme : la duree d'un contrat a duree determinee dit s'il est \
-declare a la caisse des Conges Spectacles (moins de douze mois : code du travail D. 7121-41, fiche Audiens), et le \
+                "{} d'un artiste ou d'un technicien du spectacle commencé le {} sans terme : la durée d'un contrat à durée déterminée dit s'il est \
+déclaré à la caisse des Congés Spectacles (moins de douze mois : code du travail D. 7121-41, fiche Audiens), et le \
 moteur ne la devine pas.",
                 nat.libelle,
                 contrat.debut().jj_mm_aaaa()
