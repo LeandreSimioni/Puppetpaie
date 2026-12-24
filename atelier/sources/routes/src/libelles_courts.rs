@@ -61,8 +61,8 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 }
 
 impl Dite for Libelles {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        self.phrase.as_ref()
     }
 }
 
@@ -174,7 +174,9 @@ struct Libelles {
     format: Option<FormatDExport>,
     #[serde(skip_serializing_if = "Option::is_none")]
     nom: Option<&'static str>,
-    phrase: Phrase,
+    /// Ce qu'un geste vient de faire ; l'ecran qu'on lit n'en a pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    phrase: Option<Phrase>,
     apres: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranRendu<FormatChoisi, CleDUnLibelle>,
@@ -190,18 +192,18 @@ struct FormatChoisi {
 const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
 
 impl Libelles {
-    /// L'ecran du format `format` (aucun : aucun choisi), son nom, ce qui y depasse (`lignes`, une case chacune) et sa
-    /// phrase.
-    fn de(format: Option<FormatDExport>, nom: Option<&'static str>, lignes: Vec<Ligne>, phrase: Phrase) -> Libelles {
+    /// L'ecran du format `format` (aucun : aucun choisi), son nom, ce qui y depasse (`lignes`, une case chacune) et ce
+    /// qu'il en dit.
+    fn de(format: Option<FormatDExport>, nom: Option<&'static str>, lignes: Vec<Ligne>, dit: Phrase) -> Libelles {
         use crate::fiches::CaseDeLaFiche;
         let cases: Vec<CaseDeLaFiche<CleDUnLibelle>> = lignes
             .into_iter()
             .map(|l| CaseDeLaFiche::de_son_libelle(CleDUnLibelle { quoi: l.quoi, cle: l.cle }, l.long, Forme::Texte, socle::ecriture::ValeurDeCase::de(&l.valeur)).disant(vec![l.zone]))
             .collect();
         let enregistrer = (!cases.is_empty()).then(|| crate::ecran::EnregistrerLEcran::de(Route::LibellesCourtsEnregistrer, FormatChoisi { format }, "courts", ENREGISTRER));
-        let encart = crate::Encart::de(socle::ecran::EtatDEcran::Information, "", phrase.to_string());
+        let encart = crate::Encart::de(socle::ecran::EtatDEcran::Information, "", dit.to_string());
         let ecran = EcranRendu { encarts: vec![encart], cases, enregistrer, ..EcranRendu::vide() };
-        Libelles { format, nom, phrase, apres: ApresLeGeste::PoserLEcran, ecran }
+        Libelles { format, nom, phrase: None, apres: ApresLeGeste::PoserLEcran, ecran }
     }
 }
 
@@ -305,7 +307,7 @@ fn enregistrer(ctx: &Contexte, c: ChargeEnregistrer) -> R<Libelles> {
     };
     if c.courts.is_empty() {
         let phrase = socle::phrase!("Aucun libellé court à enregistrer pour {} : rien n'est écrit.", borne.nom());
-        return Ok(Libelles::de(Some(format), Some(borne.nom()), Vec::new(), phrase));
+        return Ok(Libelles { phrase: Some(phrase.clone()), ..Libelles::de(Some(format), Some(borne.nom()), Vec::new(), phrase) });
     }
     let trop: Vec<Depasse> = depasses(ctx, format)?;
     let mut fichier = lc::lire(&ctx.racine)?;
@@ -339,6 +341,6 @@ fn enregistrer(ctx: &Contexte, c: ChargeEnregistrer) -> R<Libelles> {
     let mut r = libelles_courts(ctx, ChargeLire { format: Some(format) })?;
     let reste = depasses(ctx, format)?.iter().filter(|d| d.court.is_none()).count();
     let suite = if reste == 0 { format!("chaque libellé trop long pour {} a sa valeur courte", borne.nom()) } else { format!("{} encore sans valeur courte pour {}", reste, borne.nom()) };
-    r.phrase = socle::phrase!("{} enregistré{} ; {}.", socle::ecran::compte(c.courts.len(), "libellé court", "libellés courts"), if c.courts.len() > 1 { "s" } else { "" }, suite);
+    r.phrase = Some(socle::phrase!("{} enregistré{} ; {}.", socle::ecran::compte(c.courts.len(), "libellé court", "libellés courts"), if c.courts.len() > 1 { "s" } else { "" }, suite));
     Ok(r)
 }

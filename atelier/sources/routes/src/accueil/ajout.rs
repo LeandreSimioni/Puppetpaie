@@ -26,7 +26,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire d'où vient la compagnie qu'on ajoute : son nom, ou son Drive.",
         charge: &ChargeAAjouter::CHARGE,
         exemple: r#"{"provenance":"neuve"}"#,
-        rend: "apres (poser_l_ecran), phrase, et l'écran : la liste « D'où vient-elle ? » ; neuve ou d'un logiciel précédent, la case du nom et le geste compagnie-ajouter ; de son Drive, dessous : l'écran que rend drive-compagnies",
+        rend: "apres (poser_l_ecran), l'écran : la liste « D'où vient-elle ? » ; neuve ou d'un logiciel précédent, la case du nom et le geste compagnie-ajouter ; de son Drive, dessous : l'écran que rend drive-compagnies",
         refus: &[FORME, OPERATION],
         acte: Acte::Lit,
         phrase: 80,
@@ -69,8 +69,8 @@ pub struct CompagnieQuiSOuvre {
 }
 
 impl Dite for CompagnieQuiSOuvre {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -170,17 +170,12 @@ struct ChoixDeLaProvenance {
 /// Ce que rend `compagnie-a-ajouter` : l'ecran « Ajouter une compagnie », qui se pose.
 #[derive(Debug, Serialize)]
 struct AAjouter {
-    phrase: Phrase,
     apres: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranRendu<ChargeDeLAccueil, &'static str, ProvenanceChoisie, ChoixDeLaProvenance>,
 }
 
-impl Dite for AAjouter {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for AAjouter {}
 
 const D_OU_VIENT_ELLE: Affiche = Affiche::new("D'où vient-elle ?");
 const CREER_ET_OUVRIR: Affiche = Affiche::new("Créer et ouvrir");
@@ -211,10 +206,5 @@ fn a_ajouter(inst: &Path, provenance: Option<Provenance>) -> R<AAjouter> {
         }
         Some((_, None)) => ecran.dessous = vec![LectureDessous { route: Route::DriveCompagnies, charge: ChargeDeLAccueil::Rien(crate::SansCharge {}), en_tete: false }],
     }
-    let phrase = match provenance {
-        None => socle::phrase!("D'où vient la compagnie ?"),
-        Some(Provenance::Drive) => socle::phrase!("Reprendre une compagnie de votre Drive."),
-        Some(_) => socle::phrase!("Son nom, puis « Créer et ouvrir »."),
-    };
-    Ok(AAjouter { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
+    Ok(AAjouter { apres: ApresLeGeste::PoserLEcran, ecran })
 }

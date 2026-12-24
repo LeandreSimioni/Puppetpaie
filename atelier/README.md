@@ -458,7 +458,7 @@ mot de passe, ouvrir un fichier, se fermer) :
 moteur routes                     # le catalogue : le geste de chaque route, sa charge, un exemple (--avance : tout)
 moteur routes deposer             # la fiche d'une route
 echo '{"route":"etat-du-mois","charge":{"mois":"2026-10"}}' | moteur route           # la réponse en JSON
-echo '{"route":"etat-du-mois","charge":{"mois":"2026-10"}}' | moteur route --texte   # les phrases que la page affiche
+echo '{"route":"etat-du-mois","charge":{"mois":"2026-10"}}' | moteur route --texte   # ce que l'écran montre, un texte par ligne
 ```
 
 Dans ce texte, « route NOM {charge} » se lit `echo '{"route":"NOM","charge":{…}}' | moteur route`. Un acte réel

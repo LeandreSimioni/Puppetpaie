@@ -123,8 +123,8 @@ pub(crate) struct BrutDonne {
 }
 
 impl crate::enveloppe::Dite for BrutDonne {
-    fn phrase(&self) -> &socle::texte::Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&socle::texte::Phrase> {
+        Some(&self.phrase)
     }
 }
 

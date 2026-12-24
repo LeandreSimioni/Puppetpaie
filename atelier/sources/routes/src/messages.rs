@@ -43,11 +43,6 @@ impl MessageDit {
         let gestes = self.gestes.iter().cloned().map(|g| g.parmi(crate::etapes::ChargeDuGeste::Lu, |_| Default::default(), |_| Default::default())).collect();
         crate::ecran::RangDeLEcran { gestes, ..crate::ecran::RangDeLEcran::dit(MESSAGE_DE_L_EDITEUR.to_string(), vec![self.date.clone(), self.texte.clone()]) }
     }
-
-    /// Le message en une phrase, pour qui lit les phrases de la boite : « Message de l'éditeur (02/01/2027) : … ».
-    pub(crate) fn en_phrase(&self) -> String {
-        format!("{} ({}) : {}", MESSAGE_DE_L_EDITEUR, self.date, self.texte)
-    }
 }
 
 /// LES MESSAGES DE L'EDITEUR QUI NE SONT PAS LUS, que la boite de l'ouverture montre (`rappels`), du plus ancien au plus
@@ -79,8 +74,8 @@ pub(crate) struct MessageLu {
 }
 
 impl Dite for MessageLu {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 

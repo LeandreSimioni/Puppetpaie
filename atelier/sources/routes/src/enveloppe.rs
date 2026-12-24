@@ -6,7 +6,7 @@
 //! s'ecrit une fois (`Rendu::de`), la reponse une fois (`Reponse::en_json`).
 //!
 //! LA REPONSE :
-//! - rendue : `{"ok": true, "relire": …, "resultat": {"phrase": "…", …}}` ;
+//! - rendue : `{"ok": true, "relire": …, "resultat": {…}}` : un ecran, ou ce qu'un geste a fait, sa `phrase` ;
 //! - refusee : `{"ok": false, "relire": …, "refus": {"classe": "Manque", "phrase": "…", "corriger": "…", "a_part": {…}}}`.
 //!
 //! `relire` dit que la route a pu changer la compagnie, et que ce qu'on en a lu avant elle se relit : toute route dont
@@ -354,40 +354,44 @@ pub(crate) fn enregistre_dit(enregistre_a: Option<socle::paris::Moment>) -> Stri
     }
 }
 
-/// CE QU'UNE ROUTE BRANCHEE REND : une forme `serde`, qui porte la phrase que l'ecran affiche et que
-/// `moteur route --texte` imprime. Chaque reponse en a une ; la forme la dit (`phrase`), l'enveloppe la verifie.
+/// CE QU'UNE ROUTE BRANCHEE REND : une forme `serde`. LA PHRASE EST CE QU'UN GESTE DIT A CELUI QUI L'A FAIT : la page
+/// l'affiche une fois. Une route qui rend un ecran n'en a pas : ce qu'elle a a dire est dans l'ecran, et un resume que la
+/// page ne montre pas serait un second logiciel pour qui lit la route (Leandre, 24/12/2026 : « si c'est pas utile pour
+/// l'humain, c'est pas utile pour l'agent »).
 pub trait Dite: Serialize {
-    fn phrase(&self) -> &Phrase;
+    fn phrase(&self) -> Option<&Phrase> {
+        None
+    }
 }
 
-/// LE RENDU D'UNE ROUTE, ecrit en JSON une fois, a la porte : un objet dont la `phrase` est en tete, et les phrases
-/// qu'il porte, lues une fois en leur forme (`PhrasesRendues`).
+/// LE RENDU D'UNE ROUTE, ecrit en JSON une fois, a la porte : un objet, sa `phrase` en tete quand il en dit une, et les
+/// phrases qu'il porte, lues une fois en leur forme (`PhrasesRendues`).
 #[derive(Clone, Debug)]
 pub struct Rendu {
     objet: Objet,
-    phrase: Phrase,
+    phrase: Option<Phrase>,
     phrases: PhrasesRendues,
 }
 
-/// La phrase d'un rendu, seule, lue en sa forme : un texte, exige.
+/// La phrase d'un rendu, seule, lue en sa forme : un texte, ou rien.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PhraseDuRendu {
-    phrase: Phrase,
+    phrase: Option<Phrase>,
 }
 
 impl Rendu {
-    /// Ce qu'une route branchee rend (`Dite`), ecrit, puis relu : sa `phrase` (un texte non vide) et les phrases qu'il
-    /// porte (`PhrasesRendues`). Une phrase vide ou absente, une phrase qui n'a pas sa forme sont un defaut du logiciel :
-    /// la route le refuse.
+    /// Ce qu'une route branchee rend (`Dite`), ecrit, puis relu : sa `phrase` (celle que sa forme dit, jamais vide) et
+    /// les phrases qu'il porte (`PhrasesRendues`). Une phrase vide, une phrase ecrite que la forme ne dit pas, ou l'inverse,
+    /// sont un defaut du logiciel : la route le refuse.
     pub fn de<T: Dite>(t: &T) -> R<Rendu> {
-        const SANS_PHRASE: &str = socle::du_logiciel!("La route n'a pas rendu de phrase.");
-        if t.phrase().est_vide() {
+        const SANS_PHRASE: &str = socle::du_logiciel!("La phrase de la route est vide, ou n'est pas celle qu'elle dit.");
+        if t.phrase().is_some_and(Phrase::est_vide) {
             return Err(erreur(Classe::DefautDuLogiciel, SANS_PHRASE));
         }
         let objet = socle::ecriture::en_objet(t).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("La route a rendu autre chose qu'un objet.")))?;
         let ecrite: PhraseDuRendu = objet.lire_cles(&["phrase"], SANS_PHRASE).map_err(|m| m.reclasser(Classe::DefautDuLogiciel))?;
-        if ecrite.phrase.est_vide() {
+        if ecrite.phrase.is_some() != t.phrase().is_some() {
             return Err(erreur(Classe::DefautDuLogiciel, SANS_PHRASE));
         }
         let phrases = objet.lire(&[], socle::du_logiciel!("Une phrase que la route rend n'est pas un texte.")).map_err(|m| m.reclasser(Classe::DefautDuLogiciel))?;
@@ -399,9 +403,9 @@ impl Rendu {
         &self.phrases
     }
 
-    /// Sa phrase (celle que la reponse porte).
-    pub fn phrase(&self) -> &Phrase {
-        &self.phrase
+    /// Sa phrase, quand il en dit une.
+    pub fn phrase(&self) -> Option<&Phrase> {
+        self.phrase.as_ref()
     }
 }
 
@@ -616,7 +620,7 @@ pub struct Reponse {
 #[derive(Clone, Debug)]
 struct Rendue {
     objet: Objet,
-    phrase: Phrase,
+    phrase: Option<Phrase>,
 }
 
 impl Reponse {
@@ -667,7 +671,7 @@ impl<'de> Deserialize<'de> for Reponse {
         let r = ReponseLue::deserialize(d)?;
         let issue = match (r.ok, r.resultat, r.refus) {
             (true, Some(objet), None) => {
-                let lue: PhraseDuRendu = objet.lire_cles(&["phrase"], "Une réponse rendue porte sa phrase.").map_err(|e| serde::de::Error::custom(e.phrase))?;
+                let lue: PhraseDuRendu = objet.lire_cles(&["phrase"], "La phrase d'une réponse ne se lit pas.").map_err(|e| serde::de::Error::custom(e.phrase))?;
                 Ok(Rendue { objet, phrase: lue.phrase })
             }
             (false, None, Some(refus)) => Err(refus),
@@ -728,9 +732,9 @@ impl Reponse {
         self.issue.as_ref().err()
     }
 
-    /// CE QUE LA REPONSE DIT, en une phrase : celle du rendu, ou le refus ; sans rien relire.
-    pub(crate) fn issue_dite(&self) -> Result<&Phrase, &Refus> {
-        self.issue.as_ref().map(|r| &r.phrase)
+    /// CE QUE LA REPONSE DIT, en une phrase : celle du rendu (un ecran n'en a pas), ou le refus ; sans rien relire.
+    pub(crate) fn issue_dite(&self) -> Result<Option<&Phrase>, &Refus> {
+        self.issue.as_ref().map(|r| r.phrase.as_ref())
     }
 
     /// LE RENDU LU EN SA FORME `T` (ce qu'une route rend, relu par le moteur qui l'a demandee : la fenetre, le banc), ou
@@ -766,8 +770,8 @@ impl Reponse {
         socle::ecriture::json_en_ligne(self)
     }
 
-    /// `moteur route --texte` : ce que l'ecran lit de la reponse, sans la composer, et jamais du JSON. Rendue : la phrase de
-    /// la route, puis les lignes de sa liste `phrases` ; refusee : sa phrase, et ce qu'il faut corriger.
+    /// `moteur route --texte` : ce que l'ecran lit de la reponse, sans la composer, et jamais du JSON. Rendue : ce que l'ecran
+    /// montre, un texte par ligne (`PhrasesRendues::a_l_ecran`) ; refusee : sa phrase, et ce qu'il faut corriger.
     pub fn en_texte(&self, route: &str) -> String {
         let r = match &self.issue {
             Err(r) => {
@@ -778,19 +782,18 @@ impl Reponse {
             }
             Ok(r) => &r.objet,
         };
-        /// Ce que `--texte` lit d'un rendu : sa phrase, et les lignes de sa liste `phrases` quand il en porte une.
+        /// Ce qu'un rendu dit suivre.
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
-        struct EnTexte {
-            phrase: String,
-            phrases: Option<Vec<String>>,
+        struct Suite {
             ensuite: Option<crate::veille::SauvegardeQuiSuit>,
         }
-        match r.lire_cles::<EnTexte>(&["phrase", "phrases", "ensuite"], socle::du_logiciel!("La réponse d'une route ne se relit pas.")) {
-            Ok(t) => {
+        const ILLISIBLE: &str = socle::du_logiciel!("La réponse d'une route ne se relit pas.");
+        match r.lire_cles::<Suite>(&["ensuite"], ILLISIBLE).and_then(|s| Ok((s, r.lire::<PhrasesRendues>(&[], ILLISIBLE)?))) {
+            Ok((t, ecran)) => {
                 // Ce que la reponse dit suivre, que la fenetre fait d'elle-meme : en texte, la route a appeler.
                 let ensuite = t.ensuite.map(|s| format!("Ensuite : la route {}.", s.route().nom()));
-                std::iter::once(t.phrase).chain(t.phrases.into_iter().flatten()).chain(ensuite).map(|p| format!("{}\n", p)).collect()
+                ecran.a_l_ecran().map(String::from).chain(ensuite).map(|p| format!("{}\n", p)).collect()
             }
             Err(e) => format!("Refus : {} (route {})\n", e.phrase, route),
         }

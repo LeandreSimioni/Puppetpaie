@@ -373,10 +373,13 @@ fn repondre(o: &Options, route: Route, rendu: R<Rendu>, journal_avant: u64) -> R
         }
         if let Some(r) = racine.as_deref().filter(|_| !accueil::est_de_l_installation(route)) {
             let issue = match &rendu {
-                Ok(v) => Ok(v.phrase().to_string()),
-                Err(e) => Err(e.phrase.clone()),
+                Ok(v) => v.phrase().map(|p| Ok(p.to_string())),
+                Err(e) => Some(Err(e.phrase.clone())),
             };
-            journal_des_gestes::noter(r, route, issue);
+            // Un ecran qui s'ouvre ne dit rien : ce n'est pas un geste a noter.
+            if let Some(issue) = issue {
+                journal_des_gestes::noter(r, route, issue);
+            }
         }
         let reponse = Reponse::du_geste(route, rendu, au_journal);
         if let (Some(refus), Some(r)) = (reponse.refus(), &racine) {
@@ -658,7 +661,6 @@ fn refus_a_sa_place(racine: &Path, route: &str, phrase: &str) {
 /// incident silencieux au developpeur : la route, la place, la longueur ; jamais la phrase, qui peut nommer un salarie. On
 /// la corrige a la cause, en l'ecrivant plus breve.
 fn phrase_a_sa_place(racine: &Path, route: Route, rendu: &Rendu) {
-    // Une reponse sans phrase ne passe pas la porte : `Rendu::de` la refuse.
     // UNE PHRASE QUI N'EST PAS FAITE POUR L'ECRAN (un nom de fichier, un terme de code : `affiche::defaut`) : un
     // incident silencieux, sans la phrase.
     if let Some(d) = rendu.phrases().toutes().find_map(|p| affiche::defaut(p, usize::MAX, false)) {

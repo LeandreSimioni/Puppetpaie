@@ -51,7 +51,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Rendre les réglages de l'assistant : fournisseur, modèle, clé posée ou non.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase, encarts, cases (actif, fournisseur, modele, cle, adresse), enregistrer, gestes (retirer la clé)",
+        rend: "phrase (d'un geste : ce qu'il vient de faire), encarts, cases (actif, fournisseur, modele, cle, adresse), enregistrer, gestes (retirer la clé)",
         refus: &[OPERATION, ILLISIBLE],
         acte: Acte::Lit,
         phrase: 0,
@@ -125,7 +125,7 @@ pub const ROUTES: &[Fiche] = &[
     },
 ];
 
-const CONVERSATION: &str = "phrase, titre, modele, fermer, encarts, fil (chaque demande et sa réponse), cases (demande), enregistrer (envoyer), gestes (arrêter, nouvelle conversation), attendre (tant qu'il travaille, l'écran se relit)";
+const CONVERSATION: &str = "titre, modele, fermer, encarts, fil (chaque demande et sa réponse), cases (demande), enregistrer (envoyer), gestes (arrêter, nouvelle conversation), attendre (tant qu'il travaille, l'écran se relit)";
 
 charge! {
     /// La charge de `assistant-enregistrer`.
@@ -164,14 +164,16 @@ pub fn bouton(racine: &Path) -> Option<BoutonDeLAssistant> {
 /// CE QUE RENDENT LES ROUTES DES REGLAGES : la phrase et l'ecran.
 #[derive(Debug, Serialize)]
 struct ReglagesDits {
-    phrase: Phrase,
+    /// Ce qu'un geste vient de faire ; l'ecran qu'on lit n'en a pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    phrase: Option<Phrase>,
     #[serde(flatten)]
     ecran: EcranRendu<SansCharge, &'static str, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>,
 }
 
 impl Dite for ReglagesDits {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        self.phrase.as_ref()
     }
 }
 
@@ -179,7 +181,6 @@ impl Dite for ReglagesDits {
 /// qui la ferme.
 #[derive(Debug, Serialize)]
 struct ConversationDite {
-    phrase: Phrase,
     titre: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     modele: Option<String>,
@@ -188,11 +189,7 @@ struct ConversationDite {
     ecran: EcranRendu<SansCharge, &'static str, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>,
 }
 
-impl Dite for ConversationDite {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for ConversationDite {}
 
 /// Une route de ce module, en une marche.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
@@ -365,10 +362,7 @@ fn dire_les_reglages(ctx: &Contexte, fait: Option<&'static str>) -> R<ReglagesDi
         ..EcranRendu::vide()
     };
     Ok(ReglagesDits {
-        phrase: match fait {
-            Some(f) => socle::phrase!("{}", f),
-            None => socle::phrase!("{}", if r.actif { "L'assistant est connecté." } else { "L'assistant n'est pas connecté." }),
-        },
+        phrase: fait.map(Phrase::fixe),
         ecran,
     })
 }
@@ -491,7 +485,6 @@ fn dire_la_conversation(ctx: &Contexte) -> R<ConversationDite> {
         ..EcranRendu::vide()
     };
     Ok(ConversationDite {
-        phrase: socle::phrase!("{}", if en_cours { "L'assistant travaille." } else { "La conversation avec l'assistant." }),
         titre: Place::Assistant.nom(),
         modele: r.modele,
         fermer: crate::FERMER,

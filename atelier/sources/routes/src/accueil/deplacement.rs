@@ -52,7 +52,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire où sont le logiciel et ses compagnies, et le geste qui les déplace.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase, encarts (un déplacement en cours ou demandé ; le dernier ; une ancienne installation, cachée), la boîte (titre, fermer), rangs : où il est (le dossier du rang, et le bouton qui l'ouvre ; les dossiers que OneDrive synchronise), puis un par geste : le déplacer, annuler la demande, le rendre portable, lui ajouter les systèmes qui manquent",
+        rend: "encarts (un déplacement en cours ou demandé ; le dernier ; une ancienne installation, cachée), la boîte (titre, fermer), rangs : où il est (le dossier du rang, et le bouton qui l'ouvre ; les dossiers que OneDrive synchronise), puis un par geste : le déplacer, annuler la demande, le rendre portable, lui ajouter les systèmes qui manquent",
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 200,
@@ -167,7 +167,6 @@ pub(crate) enum VersLeDossier {
 /// Ce que rend `logiciel-ou`.
 #[derive(Debug, Serialize)]
 struct OuEstLeLogiciel {
-    phrase: Phrase,
     #[serde(flatten)]
     boite: EcranEnBoite<EcranDuLogiciel>,
 }
@@ -177,8 +176,8 @@ type GesteDuLogiciel = GesteDeRoute<VersLeDossier, VersLeDossier, SansCharge>;
 type RangDuLogiciel = RangDeLEcran<VersLeDossier, VersLeDossier, SansCharge>;
 
 impl OuEstLeLogiciel {
-    fn de(phrase: Phrase, ecran: EcranDuLogiciel) -> OuEstLeLogiciel {
-        OuEstLeLogiciel { phrase, boite: EcranEnBoite { titre: TITRE.to_string(), fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } }
+    fn de(ecran: EcranDuLogiciel) -> OuEstLeLogiciel {
+        OuEstLeLogiciel { boite: EcranEnBoite { titre: TITRE.to_string(), fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } }
     }
 }
 
@@ -204,20 +203,16 @@ struct LogicielPortable {
 }
 
 impl Dite for LogicielPortable {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
-impl Dite for OuEstLeLogiciel {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for OuEstLeLogiciel {}
 
 impl Dite for Deplacement {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -228,7 +223,7 @@ pub fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
             let SansCharge {} = charge.lire()?;
             // Tant que les conditions d'utilisation attendent, l'accueil ne montre qu'elles (`super::conditions`).
             if !super::conditions::acceptees(inst) {
-                return en_json(OuEstLeLogiciel::de(Phrase::fixe("Les conditions d'utilisation s'acceptent d'abord."), EcranRendu::vide()));
+                return en_json(OuEstLeLogiciel::de(EcranRendu { rangs: vec![RangDeLEcran::dit("Les conditions d'utilisation s'acceptent d'abord.".to_string(), Vec::new())], ..EcranRendu::vide() }));
             }
             en_json(ou_est(inst))
         }
@@ -320,7 +315,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
     // DANS LE NAVIGATEUR (la demo), le logiciel n'a ni dossier sur un poste, ni cle USB, ni systemes a ajouter : l'ecran
     // ne montre rien (Leandre, 17/12/2026 : « retire-les de la démo »).
     if cfg!(target_os = "wasi") {
-        return OuEstLeLogiciel::de(Phrase::fixe("Dans la démo, le logiciel vit dans le navigateur."), EcranRendu::vide());
+        return OuEstLeLogiciel::de(EcranRendu::vide());
     }
     let mut encarts = Vec::new();
     let mut dit_du_rang = Vec::new();
@@ -506,7 +501,7 @@ fn rendre(inst: &Path, encarts: Vec<Encart>, dit_du_rang: Vec<String>, gestes: V
     let dossier = DossierDuRang { dit: dit(inst), ou: OuEstLeDossier::Poste { chemin: inst.to_path_buf() }, ouvrir: OUVRIR_LE_DOSSIER };
     let mut rangs = vec![RangDeLEcran { dossiers: vec![dossier], ..RangDeLEcran::dit("Où il est".to_string(), dit_du_rang) }];
     rangs.extend(gestes);
-    OuEstLeLogiciel::de(Phrase::fixe("Le logiciel et ses compagnies : leur dossier sur ce poste, et le geste qui les déplace."), EcranRendu { encarts, rangs, ..EcranRendu::vide() })
+    OuEstLeLogiciel::de(EcranRendu { encarts, rangs, ..EcranRendu::vide() })
 }
 
 /// `logiciel-deplacer` sur l'installation `inst` : verifie ; possible, un dossier sous OneDrive se refuse tant que la

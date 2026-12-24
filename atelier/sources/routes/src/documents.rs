@@ -160,7 +160,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer le bulletin d'un salarié pour un mois, sans rien envoyer.",
         charge: &crate::etapes::ChargeDuSalarieDuMois::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"SVOBODA"}"#,
-        rend: "phrase ; la boîte : titre (le bulletin, son mois et son salarié), fermer, rangs (le PDF, marqué aperçu à la place du numéro, dans le dossier des aperçus, hors des sorties du mois, qui s'ouvre ou se télécharge ; aucun numéro pris, rien au journal, rien ne part), tableaux (le bulletin en clair de chaque paie, sous sa période quand il y en a plusieurs : ses lignes de rémunération, le brut, chaque cotisation sous la ligne du bulletin qui la porte avec sa base, ses taux et ses parts salarié et employeur, le texte qui fonde son taux dans son « i », les totaux, le net social, les remboursements, le net avant impôt, le net imposable, l'impôt prélevé et le net à payer, le total versé par l'employeur)",
+        rend: "la boîte : titre (le bulletin, son mois et son salarié), fermer, rangs (le PDF, marqué aperçu à la place du numéro, dans le dossier des aperçus, hors des sorties du mois, qui s'ouvre ou se télécharge ; aucun numéro pris, rien au journal, rien ne part), tableaux (le bulletin en clair de chaque paie, sous sa période quand il y en a plusieurs : ses lignes de rémunération, le brut, chaque cotisation sous la ligne du bulletin qui la porte avec sa base, ses taux et ses parts salarié et employeur, le texte qui fonde son taux dans son « i », les totaux, le net social, les remboursements, le net avant impôt, le net imposable, l'impôt prélevé et le net à payer, le total versé par l'employeur)",
         refus: &[Refus { classe: Classe::AucunDocument, corriger: "valider un engagement de ce salarié pour ce mois" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
         acte: Acte::Lit,
         phrase: 0,
@@ -172,7 +172,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer le certificat Congés Spectacles d'un salarié pour un mois, sans rien envoyer.",
         charge: &crate::etapes::ChargeDuSalarieDuMois::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"SVOBODA"}"#,
-        rend: "phrase ; la boîte : titre (le certificat, son mois et son salarié), fermer, rangs (le PDF, marqué aperçu à la place du numéro, dans le dossier des aperçus, qui s'ouvre ou se télécharge ; aucun numéro pris, rien au journal, rien ne part)",
+        rend: "la boîte : titre (le certificat, son mois et son salarié), fermer, rangs (le PDF, marqué aperçu à la place du numéro, dans le dossier des aperçus, qui s'ouvre ou se télécharge ; aucun numéro pris, rien au journal, rien ne part)",
         refus: &[Refus { classe: Classe::AucunDocument, corriger: "valider un engagement de ce salarié qui finit ce mois-ci" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
         acte: Acte::Lit,
         phrase: 0,
@@ -196,35 +196,27 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     }
 }
 
-impl Dite for ApercuEnvoi {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for ApercuEnvoi {}
 
 impl Dite for DocumentsEnvoyes {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 impl Dite for DocumentsImprimes {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 impl Dite for PiecePartie {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
-impl Dite for ApercuDUnPapier {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for ApercuDUnPapier {}
 
 // ------------------------------------------------------------------ les formes
 
@@ -297,7 +289,6 @@ struct PiecePartie {
 /// paie.
 #[derive(Debug, Serialize)]
 struct ApercuDUnPapier {
-    phrase: Phrase,
     #[serde(flatten)]
     boite: crate::ecran::EcranEnBoite<crate::ecran::EcranRendu<crate::SansCharge>>,
 }
@@ -382,7 +373,6 @@ const REENVOYER_PAR_COURRIEL: crate::catalogue::Affiche = crate::catalogue::Affi
 /// departs ouverts (imprimer, envoyer par courriel) partent sur les papiers coches.
 #[derive(Debug, Serialize)]
 struct ApercuEnvoi {
-    phrase: Phrase,
     #[serde(flatten)]
     boite: crate::ecran::EcranEnBoite<EcranDesDocuments>,
 }
@@ -476,7 +466,6 @@ fn apercu(ctx: &Contexte, c: &crate::etapes::ChargeDuSalarieDuMois, pdf: &Path, 
         ..crate::ecran::EcranRendu::vide()
     };
     Ok(ApercuDUnPapier {
-        phrase: socle::phrase!("{} {} de {}, en aperçu : rien ne part.", papier, socle::texte::de(&c.mois.libelle(Graphie::Accentuee)), ctx.nomme(&c.salarie)),
         boite: crate::ecran::EcranEnBoite {
             titre: format!("{} {} de {}", papier, socle::texte::de(&c.mois.libelle(Graphie::Accentuee)), ctx.nomme(&c.salarie)),
             fermer: crate::FERMER,
@@ -1205,11 +1194,11 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
     let des_le = attentes(ctx, mois, &departs, seul.map(std::slice::from_ref), &a_fabriquer, &paies)?;
     // CE QUI PARTIRA, nomme sans etre fabrique : les documents s'ecrivent, numerotes, a l'envoi (`envoyer_documents`).
     let messages = if pret { preparer(ctx, &paies, mois)? } else { Vec::new() };
-    let (mut expediteur, mut avertissements) = (String::new(), phrases_de_cote(&de_cote));
+    let mut avertissements = phrases_de_cote(&de_cote);
     if prets.boite_liee {
         // La boite qui enverrait, quand des documents sont dus.
         if !messages.is_empty() {
-            expediteur = compte_de_la_boite(ctx)?.to_lowercase();
+            let expediteur = compte_de_la_boite(ctx)?.to_lowercase();
             let sg = ctx.entreprise.signataire.exigee(&ctx.entreprise, droit::fiche::CaseEntreprise::Signataire)?;
             if let Some(signataire) = sg.email.portee().map(str::to_lowercase).filter(|s| *s != expediteur) {
                 avertissements.push(format!(
@@ -1317,13 +1306,12 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
     let mut encarts: Vec<crate::Encart> = Vec::new();
     encarts.extend(prets.empechements.into_iter().map(|x| crate::Encart::de(EtatDEcran::AFaire, "", x)));
     encarts.extend(avertissements.into_iter().chain(prets.informations).map(information));
-    let phrase = socle::phrase!("Documents à envoyer par courriel, de {} : {}.", expediteur, socle::ecran::compte(messages.len(), "message", "messages"));
     let rangs = messages.into_iter().map(|x| x.en_rang()).collect::<R<_>>()?;
     let titre = match seul {
         Some(cle) => format!("Les documents de {} — {}", ctx.nomme(cle), mois.libelle(Graphie::Accentuee)),
         None => format!("Les documents — {}", mois.libelle(Graphie::Accentuee)),
     };
-    Ok(ApercuEnvoi { phrase, boite: crate::ecran::EcranEnBoite { titre, fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran: EcranDesDocuments { encarts, gestes, rangs, ..EcranDesDocuments::vide() } } })
+    Ok(ApercuEnvoi { boite: crate::ecran::EcranEnBoite { titre, fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran: EcranDesDocuments { encarts, gestes, rangs, ..EcranDesDocuments::vide() } } })
 }
 
 /// Le dernier envoi du mois (`lignes`) qui a porte le papier `fichier` a `cle` ; `sinon`, pour un envoi qui ne nomme pas ses

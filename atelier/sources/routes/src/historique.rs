@@ -126,35 +126,27 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     }
 }
 
-impl Dite for ExercicesDits {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for ExercicesDits {}
 
 impl Dite for Regularisations {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 impl Dite for ClotureDite {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 impl Dite for RepriseDite {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
-impl Dite for EcranDeLHistorique {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for EcranDeLHistorique {}
 
 /// LA CHARGE QUE L'ECRAN DE L'HISTORIQUE DONNE A SES ROUTES : celle d'un geste des etapes (un mois, une annee), celle de
 /// la cloture, celle du journal des gestes (depuis un jour), ou rien.
@@ -212,7 +204,6 @@ type RangDeLHistorique = RangDeLEcran<ChargeDeLHistorique, ValeursDeLHistorique,
 /// Ce que rend `historique-ecran` : sa phrase et l'ecran.
 #[derive(Debug, Serialize)]
 struct EcranDeLHistorique {
-    phrase: Phrase,
     #[serde(flatten)]
     ecran: EcranRendu<ChargeDeLHistorique, droit::fiche::CaseDeFiche, ValeursDeLHistorique>,
 }
@@ -265,14 +256,14 @@ fn titre_des_mois(annee: socle::mois::Annee, mois: &[socle::mois::Mois], entiere
 /// de l'aperçu pas au début et pas faire de décalage à l'ouverture »).
 fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistorique> {
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    let ecran = |phrase: Phrase, rangs: Vec<RangDeLHistorique>| EcranDeLHistorique { phrase, ecran: EcranRendu { rangs, en_lignes: true, ..EcranRendu::vide() } };
+    let ecran = |rangs: Vec<RangDeLHistorique>| EcranDeLHistorique { ecran: EcranRendu { rangs, en_lignes: true, ..EcranRendu::vide() } };
     if let Some(partie) = c.partie {
         let rangs = match partie {
             PartieDeLHistorique::Annees => autres_annees(etat_exercices(ctx)?),
             PartieDeLHistorique::Corrections => les_corrections(ctx)?.rangs,
             PartieDeLHistorique::TropPercus => les_trop_percus(ctx, compagnie)?.rangs,
         };
-        return Ok(ecran(socle::phrase!("Historique, {} : {}.", socle::liste::ListeFermee::libelle(&partie)?, rangs.len()), rangs));
+        return Ok(ecran(rangs));
     }
     let mut m = crate::etapes::Moteur::nouveau(ctx, compagnie);
     let tous = crate::ouverture::mois_de_l_historique(ctx)?;
@@ -285,7 +276,7 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
         };
         let siens: Vec<MoisEtFichiers> = tous.into_iter().filter(|(x, _)| x.annee() == annee && !montres.iter().any(|(y, _)| x == y)).collect();
         let rangs: Vec<RangDeLHistorique> = crate::ouverture::bilan_des_mois(&mut m, ctx, &siens)?.into_iter().map(ligne_du_mois).collect();
-        return Ok(ecran(socle::phrase!("Historique de {} : {} mois.", annee, rangs.len()), rangs));
+        return Ok(ecran(rangs));
     }
     let mut rangs: Vec<RangDeLHistorique> = Vec::new();
     if tous.is_empty() {
@@ -333,7 +324,7 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
         ChargeDeLHistorique::Journal(crate::journal_des_gestes::ChargeJournal::default()),
     ));
     rangs.extend(reste.into_iter().map(|r| r.dans(LE_RESTE)));
-    Ok(ecran(socle::phrase!("Historique : {} mois.", tous.len()), rangs))
+    Ok(ecran(rangs))
 }
 
 /// La ligne d'une partie repliee, son compte et sa pastille.
@@ -600,12 +591,10 @@ fn cloture(ctx: &Contexte, c: crate::gestes::exercice_ecrit::ChargeCloture) -> R
     Ok(ClotureDite { phrase, cloture })
 }
 
-/// Ce que rend `exercices` : sa phrase, une ligne par annee (`phrases`), chaque annee (`exercices_dit` quand il n'y en a
+/// Ce que rend `exercices` : chaque annee (`exercices_dit` quand il n'y en a
 /// aucune), et le dossier des archives, avec ce que dit le bouton qui l'ouvre (`dossier_dit`).
 #[derive(Debug, serde::Serialize)]
 struct ExercicesDits {
-    phrase: Phrase,
-    phrases: Vec<Phrase>,
     exercices: Vec<ExerciceDit>,
     #[serde(skip_serializing_if = "Option::is_none")]
     exercices_dit: Option<&'static str>,
@@ -649,8 +638,6 @@ struct ExportDeLAnnee {
 fn exercices_route(ctx: &Contexte) -> R<ExercicesDits> {
     let exercices = etat_exercices(ctx)?;
     Ok(ExercicesDits {
-        phrase: socle::phrase!("Exercices : {}.", exercices.len()),
-        phrases: exercices.iter().map(|e| socle::phrase!("{} : {}", e.annee, e.pastille.mots)).collect(),
         exercices_dit: exercices.is_empty().then_some(AUCUNE_ANNEE),
         exercices,
         dossier: documents::DossierHorsDuMois::Exercices.sous(&ctx.racine),

@@ -49,8 +49,8 @@ pub struct LigneDeConvention {
 }
 
 impl Dite for ConventionsPrises {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 

@@ -58,7 +58,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les compagnies du Drive lié à l'accueil, et le geste qui reprend chacune.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase, encarts, rangs : le compte Google de l'accueil (le lier, l'oublier), puis chaque compagnie du Drive (sa dernière sauvegarde, son volume, une reprise pas finie sur ce poste, ou la compagnie de ce poste qui l'est déjà) et le geste qui la reprend, puis chaque reprise pas finie dont le dossier du Drive ne se voit pas, et le geste qui l'abandonne ; ce qui ne se lit pas se dit en encart ; detail_du_drive : ce que Google a répondu quand le Drive ne se lit pas",
+        rend: "encarts, rangs : le compte Google de l'accueil (le lier, l'oublier), puis chaque compagnie du Drive (sa dernière sauvegarde, son volume, une reprise pas finie sur ce poste, ou la compagnie de ce poste qui l'est déjà) et le geste qui la reprend, puis chaque reprise pas finie dont le dossier du Drive ne se voit pas, et le geste qui l'abandonne ; ce qui ne se lit pas se dit en encart ; detail_du_drive : ce que Google a répondu quand le Drive ne se lit pas",
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 120,
@@ -183,7 +183,6 @@ type EcranDeLaReprise = EcranRendu<GesteDeLaReprise>;
 /// (l'ecran le dit en mots ; le detail, pour qui lit la reponse, peut porter un chemin).
 #[derive(Debug, Serialize)]
 pub(crate) struct CompagniesDuDrive {
-    phrase: Phrase,
     #[serde(flatten)]
     ecran: EcranDeLaReprise,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -239,33 +238,29 @@ pub(crate) struct Reprise {
     a_retenter: Vec<String>,
 }
 
-impl Dite for CompagniesDuDrive {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for CompagniesDuDrive {}
 
 impl Dite for DriveLie {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 impl Dite for DriveOublie {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 impl Dite for Reprise {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 impl Dite for RepriseAbandonnee {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -597,11 +592,7 @@ pub(crate) fn compagnies(inst: &Path) -> R<CompagniesDuDrive> {
         let dit = vec!["Une reprise commencée dans ce dossier de ce poste ne se lit pas (sa marque a été changée à la main) : rien ne la continue.".to_string()];
         rangs.push(rang_a_abandonner(nom.clone(), dit, id, nom));
     }
-    let phrase = match drive {
-        Ok((c, v)) => socle::phrase!("Le Drive de {} : {} compagnie(s) à reprendre.", c, v.len()),
-        Err(p) => p,
-    };
-    Ok(CompagniesDuDrive { phrase, ecran: EcranRendu { encarts, rangs, ..EcranRendu::vide() }, detail_du_drive })
+    Ok(CompagniesDuDrive { ecran: EcranRendu { encarts, rangs, ..EcranRendu::vide() }, detail_du_drive })
 }
 
 /// LIER LE COMPTE GOOGLE DE L'ACCUEIL (`drive-lier`) : la meme autorisation que celle d'une compagnie, que le processus

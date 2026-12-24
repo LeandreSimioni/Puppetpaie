@@ -48,7 +48,7 @@ use crate::SansCharge;
 use declarations::echeance_dsn::FenetreDeDepot;
 use crate::declaration::{charge, legendes};
 use socle::ecran::couleur_de_l_etat;
-use crate::enveloppe::{Charge, Dite, Phrase, Porte, Rendu};
+use crate::enveloppe::{Charge, Dite, Porte, Rendu};
 use crate::depots::{Designation, EmbaucheDesignee, Quoi};
 use crate::gestes::signature::ContratSigneDit;
 
@@ -522,11 +522,10 @@ impl Etape {
     }
 }
 
-/// LE BILAN DU MOIS (`bilan_du_mois`), ce que rend `etat-du-mois` : sa phrase, ses colonnes (G d'abord), ses etapes.
+/// LE BILAN DU MOIS (`bilan_du_mois`), ce que rend `etat-du-mois` : ses colonnes (G d'abord), ses etapes.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct Bilan {
     mois: Mois,
-    phrase: Phrase,
     colonnes: Vec<String>,
     pub(crate) etapes: Vec<Etape>,
     /// Le cadre sous le mois : son dernier fait et sa prochaine etape (`OuEnEstLeMois`).
@@ -574,17 +573,15 @@ impl OuEnEstLeMois {
 /// `mois-a-ouvrir` : le mois a ouvrir, celui du jour, et les etapes qui restent au premier.
 #[derive(Debug, Serialize)]
 struct MoisAOuvrir {
-    phrase: Phrase,
     mois: Mois,
     courant: Mois,
     reste: Vec<QuelleEtape>,
 }
 
-/// `etat-par-engagement` : la phrase du mois, les lignes que la page lit (`LigneLue` : ce que dit chacune est dans ses
+/// `etat-par-engagement` : les lignes que la page lit (`LigneLue` : ce que dit chacune est dans ses
 /// carres et ses versions), et les engagements non actifs du mois.
 #[derive(Debug, Serialize)]
 pub(crate) struct EtatParEngagement<'a> {
-    phrase: Phrase,
     mois: Mois,
     /// Ce que dit chaque ligne fermee, une fois pour toutes : ce que fait son clic , le nom de son montant au
     /// survol, et le geste de son « … », auquel la page ajoute l'`engagement` de la ligne. Aucune ligne fermee, aucun.
@@ -624,18 +621,9 @@ impl DesFermees {
     }
 }
 
-impl Dite for EtatParEngagement<'_> {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for EtatParEngagement<'_> {}
 
 impl Bilan {
-    /// La phrase du bilan, celle de l'ecran du mois.
-    pub(crate) fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-
     /// DES ENVOIS DE CE MOIS SONT EN COURS (`envois_en_fond`, la fenetre) : chaque case d'une etape dont un envoi est en
     /// vol dit « 1 contrat en cours d'envoi… » a la place de son geste, et la prochaine etape aussi quand c'est elle
     /// (`Groupe::pendant_les_envois`). Un second clic ne refait pas partir ce qui part.
@@ -658,9 +646,17 @@ struct NonActif {
     salarie: Option<IdSalarie>,
     nom: Option<String>,
     numero: Option<NumeroContrat>,
-    contrat: PeriodeOuverte,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    contrat: Option<PeriodeOuverte>,
     dit: String,
     a_faire: Vec<String>,
+}
+
+impl NonActif {
+    /// Un engagement retire qui ne se lit pas : `refus`, qui le nomme et dit quoi corriger, a la place de ce qu'il dirait.
+    fn qui_ne_se_lit_pas(refus: String) -> NonActif {
+        NonActif { salarie: None, nom: Some("Engagement retiré".to_string()), numero: None, contrat: None, dit: refus, a_faire: Vec::new() }
+    }
 }
 
 // ------------------------------------------------------------ les groupes
@@ -809,14 +805,6 @@ fn phrase_du_groupe(nom: &str, g: &Groupe) -> Option<String> {
         Some(t) => Some(format!("{} : {}, {}", nom, ecrit, t)),
         None => Some(format!("{} : {}", nom, ecrit)),
     }
-}
-
-/// LA PHRASE DU MOIS : ce qu'en disent ses cases, l'une apres l'autre (`phrase_du_groupe`) ; un mois sans engagement le
-/// dit une fois en tete (`tete`), sans redire ses etapes qui n'ont rien a faire.
-fn phrase_du_mois(tete: Option<String>, etapes: &[Etape]) -> Phrase {
-    let cases = etapes.iter().flat_map(|e| &e.groupes).filter_map(|g| g.phrase.clone());
-    let morceaux: Vec<String> = tete.into_iter().chain(cases).collect();
-    socle::phrase!("{}.", morceaux.join(". "))
 }
 
 // ------------------------------------------------------------ les colonnes
@@ -2063,7 +2051,6 @@ struct CarreFerme {
 /// quand rien ne se coche.
 #[derive(Debug, Serialize)]
 pub(crate) struct EmbauchesDuMois {
-    phrase: Phrase,
     mois: Mois,
     #[serde(flatten)]
     boite: crate::ecran::EcranEnBoite<EcranDesEmbauches>,
@@ -2078,11 +2065,7 @@ pub(crate) struct PartDeLaDpae {
     engagements: Vec<EmbaucheDesignee>,
 }
 
-impl Dite for EmbauchesDuMois {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for EmbauchesDuMois {}
 
 /// UNE EMBAUCHE DANS LA BOITE DES DPAE, son rang : qui, son spectacle et sa date d'embauche ; son contrat, et la phrase
 /// d'une date d'embauche changee depuis sa DPAE ; ou en est sa DPAE ; ce qui en est parti ; sa case (`choix`).
@@ -3335,7 +3318,7 @@ impl<'a> Moteur<'a> {
             let etapes = suivante(etapes);
             let lignes = envois::journal::lu(&self.ctx.racine)?.lignes;
             let ou_en_est = OuEnEstLeMois::de(self.ctx, le_mois, &lignes, &etapes);
-            return Ok(Bilan { mois: le_mois, phrase: phrase_du_mois(None, &etapes), colonnes, etapes, ou_en_est });
+            return Ok(Bilan { mois: le_mois, colonnes, etapes, ou_en_est });
         }
         // LE BILAN COMPTE CHAQUE CARTE DU MOIS : une carte qui ne se lit pas y est « à compléter », et ne ferme que ses cases
         // qui attendent (`Point::refusee`) ; sa ligne la montre a sa place, avec son refus et ses gestes.
@@ -3586,15 +3569,6 @@ impl<'a> Moteur<'a> {
         let dsn_partie = vide && compagnie::etat_dsn::du_mois(self.ctx, le_mois, None)?.partie();
         let rien = |gs: Vec<Groupe>| -> Vec<Groupe> { gs.into_iter().map(|g| if vide && g.etat == EtatCase::Fait { Groupe::rien_ce_mois(g.colonnes) } else { g }).collect() };
         let dsn = if dsn_partie { dsn } else { rien(dsn) };
-        // Un mois sans engagement se dit une fois : ce qui reste (sa DSN) se dit dans sa case.
-        let debut = match (vide, dsn.iter().all(|g| g.etat == EtatCase::Rien)) {
-            (false, _) => None,
-            (true, rien_du_tout) => Some(format!(
-                "Aucun engagement en {} : {}",
-                le_mois.libelle(Graphie::Accentuee),
-                if rien_du_tout { "rien à faire" } else { "ni DPAE, ni contrat, ni document" }
-            )),
-        };
         let etapes = vec![
             Etape::de(QuelleEtape::Dpae, rien(dpae)),
             Etape::de(QuelleEtape::Signature, rien(contrats)),
@@ -3605,7 +3579,7 @@ impl<'a> Moteur<'a> {
         let etapes = suivante(etapes);
         let lignes = envois::journal::lu(&self.ctx.racine)?.lignes;
         let ou_en_est = OuEnEstLeMois::de(self.ctx, le_mois, &lignes, &etapes);
-        Ok(Bilan { mois: le_mois, phrase: phrase_du_mois(debut, &etapes), colonnes: noms, etapes, ou_en_est })
+        Ok(Bilan { mois: le_mois, colonnes: noms, etapes, ou_en_est })
     }
 
     /// LA DSN DU MOIS, par etablissement. Elle « est mensuelle et produite par établissement employeur » (cahier technique
@@ -3791,12 +3765,10 @@ impl<'a> Moteur<'a> {
             }
             let reste = self.etapes_restantes(m)?;
             if !reste.is_empty() {
-                let phrase = socle::phrase!("À ouvrir : {}, où il reste {}.", m.libelle(socle::mois::Graphie::Accentuee), noms_des_etapes(&reste));
-                return Ok(MoisAOuvrir { phrase, mois: m, courant, reste });
+                return Ok(MoisAOuvrir { mois: m, courant, reste });
             }
         }
-        let phrase = socle::phrase!("À ouvrir : {}, le mois du jour ; rien ne reste aux mois d'avant.", courant.libelle(Graphie::Accentuee));
-        Ok(MoisAOuvrir { phrase, mois: courant, courant, reste: Vec::new() })
+        Ok(MoisAOuvrir { mois: courant, courant, reste: Vec::new() })
     }
 
     /// LES ETAPES QUI RESTENT A UN MOIS PASSE : celles dont un groupe n'est pas fait et peut encore
@@ -4434,37 +4406,30 @@ pub(crate) fn etat_signature(papiers: Option<&EtatDesPapiers>, avenants: Option<
 
 /// LES ENGAGEMENTS NON ACTIFS que `mois` montrerait (`engagement::etats::non_actifs_du_mois`), pour qu'ils se lisent :
 /// le salarie, son nom, le contrat, depuis quand, et ce que leur desactivation rend a faire (`a_faire`). L'engagement se
-/// lit tel qu'il est ecrit (`brut`). Celui qui ne se lit pas ne ferme que lui : son refus, qui le nomme, va dans la
-/// seconde liste (`NonActifsDuMois`).
-fn non_actifs(ctx: &Contexte, mois: Mois) -> R<NonActifsDuMois> {
+/// lit tel qu'il est ecrit (`brut`). Celui qui ne se lit pas ne ferme que lui : son refus, qui le nomme, se dit
+/// a sa place, apres les autres.
+fn non_actifs(ctx: &Contexte, mois: Mois) -> R<Vec<NonActif>> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let mut out = NonActifsDuMois::default();
+    let (mut lus, mut a_part) = (Vec::new(), Vec::new());
     for lu in engagement::etats::non_actifs_lus_du_mois(ctx, mois)? {
         let n = match lu {
             Ok(n) => n,
             Err(c) => {
-                out.refuses.push(c.refus_pour(&ctx.lu, mois));
+                a_part.push(NonActif::qui_ne_se_lit_pas(c.refus_pour(&ctx.lu, mois).phrase));
                 continue;
             }
         };
         match non_actif_lu(ctx, &n, &departs) {
-            Ok(x) => out.lus.push(x),
+            Ok(x) => lus.push(x),
             Err(e) if e.vient_du_disque() => return Err(e),
             Err(e) => {
                 let qui = engagement::etats::qui_de(ctx, n.objet());
-                out.refuses.push(e.reformuler(|p| format!("{} : {}", qui, p)));
+                a_part.push(NonActif::qui_ne_se_lit_pas(format!("{} : {}", qui, e.phrase)));
             }
         }
     }
-    Ok(out)
-}
-
-/// Les engagements non actifs du mois (`non_actifs`) : ceux qui se lisent, et le refus de chacun des autres, qui le
-/// nomme.
-#[derive(Default)]
-struct NonActifsDuMois {
-    lus: Vec<NonActif>,
-    refuses: Vec<socle::echec::Echec>,
+    lus.append(&mut a_part);
+    Ok(lus)
 }
 
 /// Ce que l'ecran lit de l'engagement non actif `n` (`non_actifs`).
@@ -4486,7 +4451,7 @@ fn non_actif_lu(ctx: &Contexte, n: &engagement::etats::NonActif, departs: &engag
         nom,
         numero: b.saisie.carte.numero.clone(),
         dit,
-        contrat,
+        contrat: Some(contrat),
         a_faire: crate::engagement::a_faire_en_phrases(&n.a_refaire(departs)),
     })
 }
@@ -4502,11 +4467,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     }
 }
 
-impl Dite for MoisAOuvrir {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for MoisAOuvrir {}
 
 /// LES DEUX ETATS DE `mois`, servis par une meme lecture (`Moteur`) : les lignes de chaque engagement et ceux qui ne sont
 /// pas actifs (ce que `etat-par-engagement` rend : `par_engagement`), et le bilan du mois (`etat-du-mois` : `bilan`), tels
@@ -4525,7 +4486,7 @@ pub(crate) struct LesDeuxEtats {
     /// (`embauche_retenue`) : son refus, qui la nomme. Il ne ferme pas les autres embauches.
     refus_des_embauches: Vec<socle::echec::Echec>,
     /// Les engagements non actifs du mois, ou le refus de leur lecture : il ne ferme pas les lignes des engagements.
-    non_actifs: R<NonActifsDuMois>,
+    non_actifs: Vec<NonActif>,
     /// Le bilan, ou son refus : il ne ferme pas les lignes des engagements.
     bilan: R<Bilan>,
 }
@@ -4542,40 +4503,17 @@ impl LesDeuxEtats {
         Ok(std::borrow::Cow::Owned(b))
     }
 
-    /// Le bilan garde, sans les envois (ce que le filet emporte, la phrase de l'ecran du mois), ou son refus.
-    pub(crate) fn bilan_garde(&self) -> &R<Bilan> {
-        &self.bilan
-    }
-
-    /// La phrase du mois : combien d'engagements il a.
-    fn phrase_du_mois(&self) -> Phrase {
-        match self.lignes.lignes.len() + self.lignes.refusees.len() {
-            0 => socle::phrase!("Aucun engagement enregistré en {}.", self.mois.libelle(socle::mois::Graphie::Accentuee)),
-            n => socle::phrase!("Engagements du mois : {}.", n),
-        }
-    }
-
-    /// `etat-par-engagement` : la phrase du mois, et ce que la page lit de chaque engagement (`LigneLue`), chacun tel
+    /// `etat-par-engagement` : ce que la page lit de chaque engagement (`LigneLue`), chacun tel
     /// qu'il se montre. Un envoi en cours de ce mois se dit a la place des gestes de son etape. Ce que montre la boite
     /// d'un carre se lit a son ouverture (`boite_du_carre`, `pieces-parties`).
-    /// Un engagement non actif qui ne se lit pas, ou leur lecture qui refuse, se dit dans la phrase : les autres se lisent.
-    /// `paies` : ce que chaque ligne fermee dit de sa paie, que l'apercu du mois a lu (`mois::Apercu`) ; `sans_paies` :
-    /// le refus de cet apercu, qui laisse les lignes sans montant, quand la reponse est seule a pouvoir le dire.
-    pub(crate) fn par_engagement<'a>(&'a self, envois: &crate::envois_en_fond::EnvoisDuMois, paies: &'a super::mois::PaiesFermees, sans_paies: Option<&socle::echec::Echec>) -> R<EtatParEngagement<'a>> {
+    /// Un engagement non actif qui ne se lit pas, ou leur lecture qui refuse, se dit a sa place (`NonActif::qui_ne_se_lit_pas`) : les autres se lisent.
+    /// `paies` : ce que chaque ligne fermee dit de sa paie, que l'apercu du mois a lu (`mois::Apercu`).
+    pub(crate) fn par_engagement<'a>(&'a self, envois: &crate::envois_en_fond::EnvoisDuMois, paies: &'a super::mois::PaiesFermees) -> R<EtatParEngagement<'a>> {
         let paie = |l: &Ligne| paies.iter().find(|(id, _)| *id == l.engagement).map(|(_, p)| p);
         let lignes = self.ordre.iter().filter_map(|n| self.lignes.lignes.get(*n));
         let engagements: Vec<LigneLue> = lignes.map(|l| LigneLue::de(l, self.mois, envois, paie(l))).chain(self.refusees.iter().cloned().map(LigneLue::Ouverte)).collect();
-        let (non_actifs, refuses): (&[NonActif], Vec<String>) = match &self.non_actifs {
-            Ok(n) => (&n.lus, n.refuses.iter().map(|e| e.phrase.clone()).collect()),
-            Err(e) => (&[], vec![format!("Les engagements retirés de ce mois ne se lisent pas : {}", e.phrase)]),
-        };
-        let refuses: Vec<String> = refuses.into_iter().chain(sans_paies.map(|e| e.phrase.clone())).collect();
-        let phrase = match refuses.is_empty() {
-            true => self.phrase_du_mois(),
-            false => socle::phrase!("{} {}", self.phrase_du_mois(), refuses.join(" ")),
-        };
         let des_fermees = engagements.iter().any(|l| matches!(l, LigneLue::Fermee(_))).then(|| DesFermees::du(self.mois));
-        Ok(EtatParEngagement { phrase, mois: self.mois, des_fermees, engagements, non_actifs })
+        Ok(EtatParEngagement { mois: self.mois, des_fermees, engagements, non_actifs: &self.non_actifs })
     }
 
     /// `embauches-du-mois` : la boite des DPAE ; une DPAE en cours d'envoi y dit son envoi a la place de son choix.
@@ -4602,7 +4540,6 @@ impl LesDeuxEtats {
         }
         let rangs = choix.iter().map(|(l, c)| rang_de_l_embauche(l, c)).collect();
         Ok(EmbauchesDuMois {
-            phrase: self.phrase_du_mois(),
             mois: self.mois,
             boite: crate::ecran::EcranEnBoite {
                 titre: format!("Déclarer les embauches — {}", self.mois.libelle(socle::mois::Graphie::Accentuee)),
@@ -4636,7 +4573,8 @@ pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::
     let lignes = m.etat_par_engagement(mois)?;
     let non_actifs = match non_actifs(ctx, mois) {
         Err(e) if e.vient_du_disque() => return Err(e),
-        lus => lus,
+        Err(e) => vec![NonActif::qui_ne_se_lit_pas(format!("Les engagements retirés de ce mois ne se lisent pas : {}", e.phrase))],
+        Ok(lus) => lus,
     };
     let bilan = m.bilan_du_mois(mois);
     let refusees = lignes
@@ -4748,15 +4686,10 @@ impl Serialize for CarteRendue {
 /// comme chaque geste d'une carte la rend (`CarteRendue`).
 #[derive(Debug, Serialize)]
 pub(crate) struct UneCarte {
-    phrase: Phrase,
     carte: CarteRendue,
 }
 
-impl Dite for UneCarte {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for UneCarte {}
 
 /// La carte `id` de l'ecran de `mois`, lue (`UneCarte`) : ses gestes, ceux de sa seule adresse, sans calcul
 /// (`mois::gestes_de_l_adresse`), et ses etats, ou le refus de leur calcul.
@@ -4764,7 +4697,6 @@ pub(crate) fn une_carte(ctx: &Contexte, mois: Mois, id: &engagement::stock::Adre
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let gestes = crate::mois::gestes_de_l_adresse(ctx, mois, id)?;
     Ok(UneCarte {
-        phrase: socle::phrase!("Engagement {}.", socle::texte::de(&mois.libelle(Graphie::Accentuee))),
         carte: CarteRendue::de(ctx, mois, QuelleCarte::Ecrite { id, gestes, compagnie, route: Route::EtatParEngagement }),
     })
 }

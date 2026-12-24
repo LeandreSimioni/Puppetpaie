@@ -90,7 +90,7 @@ const encart = (e) => e && (e.titre || e.phrase)
   ? `<div class="encart ${ENCART_DE_COULEUR[e.couleur]}">${e.titre ? `<b>${echapper(e.titre)}</b> ` : ""}${e.phrase ? enPhrase(e.phrase) : ""}${e.lire ? ` ${textesALire(e.lire)}` : ""}${e.remplir ? htmlDeLaCaseARemplir(e.remplir) : ""}</div>` : "";
 const encarts = (l) => l.map(encart).join("");
 
-/** Ce que la réponse dit à lire : sa phrase, puis ses lignes (chaque route automatique rend sa phrase). */
+/** Ce que la réponse dit à lire : sa phrase, puis ses lignes (un geste rend la sienne ; un écran n'en a pas). */
 function phrasesDe(r) {
   const p = [];
   if (r && r.phrase) p.push(r.phrase);

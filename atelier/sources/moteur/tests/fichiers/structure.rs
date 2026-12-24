@@ -217,8 +217,8 @@ fn treteaux_avec(test: &str, de_plus: impl FnOnce(&Path) -> Option<Value>) -> Pa
 }
 
 /// Les exemples des fiches, joues dans l'ordre du catalogue sur une compagnie de test (Les Treteaux du Banc, au 02/11) :
-/// chacun est accepte, rend sa phrase (ce que `moteur route --texte` imprime, jamais du JSON), et celle-ci tient dans sa
-/// place.
+/// chacun est accepte. UN GESTE dit ce qu'il a fait, d'une phrase qui tient dans sa place ; UN ECRAN n'a pas de phrase a
+/// cote de lui : personne ne la lirait, ni la page, ni `moteur route --texte`, qui imprime ce que l'ecran montre.
 #[test]
 fn l_exemple_de_chaque_fiche_est_accepte() {
     // Les bulletins d'un ancien logiciel : un artiste (janvier 2026) et un permanent (mai 2025) dont aucune pièce ne dit
@@ -476,7 +476,15 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
         if f.ecran != routes::catalogue::Ecran::LectureAvancee && f.route != Route::Liste {
             trop_lourdes.extend(crate::outils::trop_lourde(f.nom(), &r));
         }
-        assert!(r["resultat"]["phrase"].as_str().is_some_and(|p| !p.trim().is_empty()), "{} : sa phrase manque (moteur route --texte ne rend que des phrases, celles que l'écran lit) : {}", f.nom(), r);
+        use routes::catalogue::{Acte, Ecran};
+        let dite = r["resultat"]["phrase"].as_str().is_some_and(|p| !p.trim().is_empty());
+        match f.ecran {
+            Ecran::Geste(_) | Ecran::GesteAvance(_) if f.acte != Acte::Lit => assert!(dite, "{} : un geste dit ce qu'il a fait, sa phrase manque : {}", f.nom(), r),
+            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Boite(_) | Ecran::Deplie(_) | Ecran::DeplieAvance(_) => {
+                assert!(r["resultat"].get("phrase").is_none() && r["resultat"].get("phrases").is_none(), "{} : un écran se montre, sa phrase à côté n'est lue de personne : ce qu'elle dit d'utile va dans l'écran (un encart, un rang) : {}", f.nom(), r)
+            }
+            _ => {}
+        }
         let phrases: socle::forme::PhrasesRendues = socle::forme::lire(&r["resultat"], "les phrases que rend une route").unwrap();
         for p in phrases.toutes() {
             if let Some(d) = routes::affiche::defaut(p, usize::MAX, false) {

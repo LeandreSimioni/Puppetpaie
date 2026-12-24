@@ -76,7 +76,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les conseils qui valent pour un salarié.",
         charge: &ChargeConseilsSalarie::CHARGE,
         exemple: r#"{"salarie":"FULLER"}"#,
-        rend: "conseils (chacun titre, texte, reference, detail et pourquoi), phrases, et l'écran que l'en-tête de la fiche du salarié pose dessous : ses droits, un encart par conseil (aucun : rien)",
+        rend: "l'écran que l'en-tête de la fiche du salarié pose dessous : ses droits, un encart par conseil (aucun : rien)",
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
@@ -1240,7 +1240,6 @@ charge! {
 /// autre », qui rend le meme ecran au cran suivant (`apres` : il se pose a la place).
 #[derive(Serialize)]
 struct ConseilDuJour {
-    phrase: Phrase,
     #[serde(skip_serializing_if = "Option::is_none")]
     conseil: Option<ConseilVu>,
     apres: crate::ecran::ApresLeGeste,
@@ -1256,47 +1255,17 @@ fn encart(c: &ConseilVu) -> crate::Encart {
     crate::Encart::de(socle::ecran::EtatDEcran::Information, c.titre, format!("{} ({})", c.texte, c.reference)).lisant(c.lire.clone())
 }
 
-/// Ce que rend `conseils-salarie` : les conseils, et le texte de chacun, une phrase par conseil.
-#[derive(Serialize)]
-struct Conseils {
-    phrase: Phrase,
-    phrases: Vec<Phrase>,
-    conseils: Vec<ConseilVu>,
-}
-
-/// CE QUE REND `conseils-salarie` : les conseils du salarie, et l'ecran que l'en-tete de sa fiche pose dessous : ses droits, un
+/// CE QUE REND `conseils-salarie` : l'ecran que l'en-tete de sa fiche pose dessous : ses droits, un
 /// encart par conseil, son texte suivi de sa reference ; aucun conseil (l'option decochee, rien a dire) : rien.
 #[derive(Serialize)]
 struct ConseilsDuSalarie {
     #[serde(flatten)]
-    conseils: Conseils,
-    #[serde(flatten)]
     ecran: crate::ecran::EcranRendu<crate::SansCharge>,
 }
 
-impl Dite for ConseilsDuSalarie {
-    fn phrase(&self) -> &Phrase {
-        &self.conseils.phrase
-    }
-}
+impl Dite for ConseilsDuSalarie {}
 
-impl Dite for ConseilDuJour {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
-
-impl Dite for Conseils {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
-
-impl Conseils {
-    fn de(conseils: Vec<ConseilVu>) -> Conseils {
-        Conseils { phrase: socle::phrase!("Conseils : {}.", conseils.len()), phrases: conseils.iter().map(|c| c.texte.clone()).collect(), conseils }
-    }
-}
+impl Dite for ConseilDuJour {}
 
 /// L'aiguillage des trois routes de lecture.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
@@ -1305,10 +1274,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::ConseilDuJour => {
             let ChargeConseilDuJour { decalage } = charge.lire()?;
             let conseil = du_jour(ctx, decalage)?;
-            let phrase = match &conseil {
-                Some(c) => c.texte.clone(),
-                None => Phrase::fixe("Pas de conseil aujourd'hui."),
-            };
             // Ce que la compagnie a fait pour ses salaries, puis le conseil du jour ; l'option decochee, rien.
             let mut encarts: Vec<crate::Encart> = resume(ctx)?.iter().map(encart).collect();
             encarts.extend(conseil.as_ref().map(encart));
@@ -1318,13 +1283,12 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
                 .into_iter()
                 .collect();
             let ecran = crate::ecran::EcranRendu { encarts, gestes, ..crate::ecran::EcranRendu::vide() };
-            en_json(ConseilDuJour { phrase, conseil, apres: crate::ecran::ApresLeGeste::PoserLEcran, ecran })
+            en_json(ConseilDuJour { conseil, apres: crate::ecran::ApresLeGeste::PoserLEcran, ecran })
         }
         Route::ConseilsSalarie => {
             let ChargeConseilsSalarie { salarie } = charge.lire()?;
-            let conseils = Conseils::de(du_salarie(ctx, &salarie)?);
-            let encarts = conseils.conseils.iter().map(|c| crate::Encart::de(socle::ecran::EtatDEcran::Information, "Ses droits", format!("{} ({})", c.texte, c.reference)).lisant(c.lire.clone())).collect();
-            en_json(ConseilsDuSalarie { conseils, ecran: crate::ecran::EcranRendu { encarts, ..crate::ecran::EcranRendu::vide() } })
+            let encarts = du_salarie(ctx, &salarie)?.iter().map(|c| crate::Encart::de(socle::ecran::EtatDEcran::Information, "Ses droits", format!("{} ({})", c.texte, c.reference)).lisant(c.lire.clone())).collect();
+            en_json(ConseilsDuSalarie { ecran: crate::ecran::EcranRendu { encarts, ..crate::ecran::EcranRendu::vide() } })
         }
         autre => Err(route_inconnue(autre.nom())),
     }

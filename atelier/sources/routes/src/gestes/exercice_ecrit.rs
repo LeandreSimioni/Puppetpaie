@@ -119,8 +119,8 @@ pub(crate) struct ExportComptaRendu {
 }
 
 impl crate::enveloppe::Dite for ExportComptaRendu {
-    fn phrase(&self) -> &socle::texte::Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&socle::texte::Phrase> {
+        Some(&self.phrase)
     }
 }
 

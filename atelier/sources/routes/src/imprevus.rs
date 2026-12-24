@@ -457,7 +457,6 @@ pub(crate) fn route_fin_contrat_signaler(escalier: &Escalier, charge: &Charge) -
 /// `imprevus` : les imprevus resumes, et ce que l'ecran lit de chacun ; les motifs se lisent quand leur case s'ouvre.
 #[derive(Debug, Serialize)]
 struct ReponseImprevus {
-    phrase: Phrase,
     imprevus: Vec<Resume>,
     /// Pour un mois, la carte de l'écran sous laquelle chaque imprévu se montre, dans leur ordre (`cartes_des_imprevus`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -468,7 +467,6 @@ struct ReponseImprevus {
     /// Le titre des imprevus d'un salarie (son dossier), quand il en a.
     #[serde(skip_serializing_if = "Option::is_none")]
     titre: Option<&'static str>,
-    phrases: Vec<String>,
 }
 
 /// Le mot de la porte (dans le dossier d'un salarie, et sur la carte d'un engagement valide : `GestesDeLaCarte`), et le
@@ -490,7 +488,6 @@ fn porte() -> Vec<Choix> {
 /// on le deplie.
 #[derive(Debug, Serialize)]
 struct ReponseFins {
-    phrase: Phrase,
     mois: Mois,
     #[serde(flatten)]
     ecran: EcranDesDus,
@@ -949,13 +946,15 @@ struct ReponsePapiers {
 macro_rules! dites {
     ($($t:ty),*) => {$(
         impl Dite for $t {
-            fn phrase(&self) -> &Phrase {
-                &self.phrase
+            fn phrase(&self) -> Option<&Phrase> {
+                Some(&self.phrase)
             }
         }
     )*};
 }
-dites!(ReponseImprevus, ReponseFins, ReponseSaisieDUneAbsence, ReponseArret, ReponseSuspension, ReponseSignalement, ReponseSignalementFin, ReponsePapiers);
+dites!(ReponseSaisieDUneAbsence, ReponseArret, ReponseSuspension, ReponseSignalement, ReponseSignalementFin, ReponsePapiers);
+impl Dite for ReponseFins {}
+impl Dite for ReponseImprevus {}
 
 /// Une route de ce module.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
@@ -1375,29 +1374,11 @@ impl CeQuiEnEstParti {
         })
     }
 
-    /// L'etat du signalement d'un arret ; aucun pour une absence, ni quand ce qui est parti ne se lit pas.
-    fn etat(&self) -> Option<EtatDuSignalement> {
-        match self {
-            CeQuiEnEstParti::Lu { signalements: Some(s), .. } => Some(s.etat),
-            _ => None,
-        }
-    }
-
     /// Rien n'en est parti, ni signalement, ni DSN qui l'a reporte ; faux quand on ne le sait pas.
     fn rien(&self) -> bool {
         match self {
             CeQuiEnEstParti::Lu { signalements, reporte_par, .. } => reporte_par.is_empty() && signalements.as_ref().is_none_or(|s| s.signalements.is_empty()),
             CeQuiEnEstParti::NeSeLitPas { .. } => false,
-        }
-    }
-
-    /// L'etat de son signalement tel que les lignes de `imprevus` le disent ; que ce qui est parti ne se lit
-    /// pas, quand c'est le cas (la ligne de ce qui en est parti dit pourquoi).
-    fn etat_dit(&self) -> &'static str {
-        match self {
-            CeQuiEnEstParti::Lu { signalements: Some(s), .. } => s.etat.dit(),
-            CeQuiEnEstParti::Lu { signalements: None, .. } => "",
-            CeQuiEnEstParti::NeSeLitPas { .. } => "ce qui en est parti ne se lit pas",
         }
     }
 
@@ -1419,17 +1400,6 @@ enum EtatDuSignalement {
     ASignaler,
     #[serde(rename = "sans signalement")]
     SansSignalement,
-}
-
-impl EtatDuSignalement {
-    /// Tel que l'ecran le dit.
-    fn dit(self) -> &'static str {
-        match self {
-            EtatDuSignalement::Signale => "signalé",
-            EtatDuSignalement::ASignaler => "à signaler",
-            EtatDuSignalement::SansSignalement => "sans signalement",
-        }
-    }
 }
 
 /// UN ARRET TEL QUE LA PAGE LE LIT : le resume de toujours (`ArretResume`), plus le nom de son salarie (`qui`), `genre`,
@@ -2226,18 +2196,6 @@ impl Resume {
             Resume::Suspension(s) => s.premier_jour,
         }
     }
-
-    /// L'imprevu en lignes, tel que `imprevus` le dit : qui, quel contrat, quoi, quand, ou en est son signalement, puis
-    /// chacune de ses obligations.
-    fn en_lignes(&self) -> Vec<String> {
-        let (salarie, contrat, libelle, premier, dernier, etat, obligations) = match self {
-            Resume::Arret(a) => (&a.base.salarie, &a.base.contrat, &a.base.motif_libelle, &a.premier_jour, &a.dernier_jour, a.base.ce_qui_en_est_parti.etat_dit(), a.obligations.as_slice()),
-            Resume::Suspension(s) => (&s.salarie, &s.contrat, &s.motif_libelle, &s.premier_jour, &s.dernier_jour, "", &[][..]),
-        };
-        let mut l = vec![format!("{} ({}) : {}, du {} au {} — {}", salarie, numero_dit(contrat.as_ref(), "", "", SANS_NUMERO), libelle, premier.jj_mm_aaaa(), dernier.jj_mm_aaaa(), etat)];
-        l.extend(crate::obligations::en_phrases(obligations).into_iter().map(|o| format!("  {}", o)));
-        l
-    }
 }
 
 /// UN IMPREVU TEL QUE LA PAGE LE LIT (`Resume`), avec les cachets qui tombent dedans.
@@ -2388,22 +2346,7 @@ fn imprevus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeImprevu
         Some(mois) => cartes_des_imprevus(ctx, mois, &out)?,
         None => Vec::new(),
     };
-    // Les arrets qui restent a signaler, et ceux dont on ne le sait pas : ce qui est parti ne se lit pas (leur resume
-    // dit pourquoi).
-    let arrets = || out.iter().filter_map(|r| match r {
-        Resume::Arret(a) => Some(&a.base.ce_qui_en_est_parti),
-        Resume::Suspension(_) => None,
-    });
-    let a_signaler = arrets().filter(|p| p.etat() == Some(EtatDuSignalement::ASignaler)).count();
-    let illisibles = arrets().filter(|p| matches!(p, CeQuiEnEstParti::NeSeLitPas { .. })).count();
-    let phrase = match (a_signaler, illisibles) {
-        (0, 0) => socle::phrase!("Imprévus : {}.", out.len()),
-        (k, 0) => socle::phrase!("Imprévus : {}, {} à signaler.", out.len(), k),
-        (k, i) => socle::phrase!("Imprévus : {}, {} à signaler ; {} dont ce qui est parti ne se lit pas.", out.len(), k, i),
-    };
     Ok(ReponseImprevus {
-        phrase,
-        phrases: out.iter().flat_map(Resume::en_lignes).collect(),
         cartes,
         imprevus: out,
         porte: porte(),
@@ -3731,14 +3674,8 @@ fn fins_de_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Charge
             FinASignaler::ACorriger(f) => f.qui_dit = Some(dit),
         }
     }
-    // Une carte a corriger compte parmi les fins : la phrase le dit.
-    let a_corriger = fins.iter().filter(|f| matches!(f, FinASignaler::ACorriger(_))).count();
-    let phrase = match a_corriger {
-        0 => socle::phrase!("Fins de contrat du mois : {}.", fins.len()),
-        n => socle::phrase!("Fins de contrat du mois : {}, dont {} à corriger.", fins.len(), n),
-    };
     let ecran = ecran_des_dus(ctx, compagnie, c.mois, &fins)?;
-    Ok(ReponseFins { phrase, mois: c.mois, ecran })
+    Ok(ReponseFins { mois: c.mois, ecran })
 }
 
 /// CE QUE L'ECRAN DIT D'UNE FIN, vue de l'ecran de `mois` : qui, quelle nature, quel jour (et le mois d'une fin d'un

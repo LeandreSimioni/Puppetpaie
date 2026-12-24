@@ -46,8 +46,8 @@ fn apercu(c: ChargeModele) -> R<ApercuModele> {
 }
 
 impl Dite for ApercuModele {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 

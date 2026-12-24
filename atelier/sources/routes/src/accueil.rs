@@ -65,7 +65,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les compagnies de cette installation, et où est chacune.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "tant que l'installation n'a pas accepté les conditions d'utilisation : elles seules (conditions — leur version —, phrase, et l'écran : un rang par partie, le geste J'accepte, conditions-accepter) ; acceptées : compagnies (id, nom, lieu, chemin — le --racine de ses routes —, reelle, remise_a_zero, a_telecharger — une fictive livrée pas encore là : fictives-telecharger la pose —, couleur), a_garder (les compagnies créées en démo), phrase, phrases (une par compagnie), auteur (phrase, nom, adresse), et l'écran : ses encarts (ce qui est à faire), ses tuiles (chacune son nom, son lieu quand une autre porte le même nom, sa tête, le geste de son clic, ses gestes : couleur, remettre à zéro ; le « + », qui ouvre compagnie-a-ajouter), et au_pied (les boîtes qui s'ouvrent sous les tuiles : logiciel-ou, conditions-lire)",
+        rend: "tant que l'installation n'a pas accepté les conditions d'utilisation : elles seules (conditions — leur version —, et l'écran : un rang par partie, le geste J'accepte, conditions-accepter) ; acceptées : compagnies (id, nom, lieu, chemin — le --racine de ses routes —, reelle, remise_a_zero, a_telecharger — une fictive livrée pas encore là : fictives-telecharger la pose —, couleur), a_garder (les compagnies créées en démo), auteur (phrase, nom, adresse), et l'écran : ses encarts (ce qui est à faire), ses tuiles (chacune son nom, son lieu quand une autre porte le même nom, sa tête, le geste de son clic, ses gestes : couleur, remettre à zéro ; le « + », qui ouvre compagnie-a-ajouter), et au_pied (les boîtes qui s'ouvrent sous les tuiles : logiciel-ou, conditions-lire)",
         refus: &[FORME, OPERATION, ILLISIBLE, DISQUE, ABSENT],
         acte: Acte::Lit,
         phrase: 80,
@@ -76,7 +76,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les conditions d'utilisation.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase, et la boîte : titre, fermer, rangs (un par partie)",
+        rend: "la boîte : titre, fermer, rangs (un par partie)",
         refus: &[FORME],
         acte: Acte::Lit,
         phrase: 80,
@@ -155,7 +155,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire où en est la recherche de la mise à jour.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase, etape, texte, detail, barre, progression, en_cours, relire_ms (la relire dans ce délai ; null : elle se tait), redemarrer (le clic est offert : le geste redemarrer de la fenêtre), version, exigee, installee ; un programme qui ne cherche pas (moteur route) n'a rien à dire",
+        rend: "etape, texte, detail, barre, progression, en_cours, relire_ms (la relire dans ce délai ; null : elle se tait), redemarrer (le clic est offert : le geste redemarrer de la fenêtre), version, exigee, installee ; un programme qui ne cherche pas (moteur route) n'a rien à dire",
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 80,
@@ -253,10 +253,8 @@ pub struct Tuile {
 /// Ce que rend `compagnies` : les compagnies de ce poste, et l'ecran de l'accueil qui les montre en tuiles.
 #[derive(Debug, Serialize)]
 pub struct Liste {
-    phrase: Phrase,
     pub compagnies: Vec<Tuile>,
     pub a_garder: Vec<suppression::Gardee>,
-    phrases: Vec<Phrase>,
     pub auteur: compagnie::auteur::Auteur,
     /// L.ecran de l.accueil : ses tuiles.
     #[serde(flatten)]
@@ -289,8 +287,8 @@ impl SuiteDuTelechargement {
 }
 
 impl Dite for Telechargee {
-    fn phrase(&self) -> &Phrase {
-        &self.avancement.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.avancement.phrase)
     }
 }
 
@@ -305,36 +303,11 @@ struct Couleur {
 /// que l'indicateur du pied la montre, et sa phrase.
 #[derive(Debug, Serialize)]
 struct RechercheDite {
-    phrase: Phrase,
     #[serde(flatten)]
     etat: compagnie::maj::EtatDeLaRecherche,
 }
 
-impl RechercheDite {
-    /// La phrase est ce que le pied montre : le texte de l'indicateur, sinon ce que la version en place vient de changer
-    /// (`installee`) ; un programme qui ne cherche pas (`Etape::Aucune`) et n'a rien a dire le dit.
-    fn de(etat: compagnie::maj::EtatDeLaRecherche) -> RechercheDite {
-        let phrase = match (etat.texte.is_empty(), &etat.installee) {
-            (false, _) => socle::phrase!("{}.", etat.texte.trim_end_matches('…')),
-            // « PuppetPaie X est en place. » : ce qu'elle change d'un calcul suit dans `installee`, entier.
-            (true, Some(installee)) => {
-                let premiere = match installee.split_once(". ") {
-                    Some((premiere, _)) => premiere,
-                    None => installee.as_str(),
-                };
-                socle::phrase!("{}.", premiere.trim_end_matches('.'))
-            }
-            (true, None) => Phrase::fixe("Ce programme ne cherche pas de mise à jour."),
-        };
-        RechercheDite { phrase, etat }
-    }
-}
-
-impl Dite for RechercheDite {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for RechercheDite {}
 
 /// Ce que rend `compagnies-garder`.
 #[derive(Debug, Serialize)]
@@ -344,21 +317,17 @@ struct Gardees {
     reponse: suppression::Reponse,
 }
 
-impl Dite for Liste {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for Liste {}
 
 impl Dite for Couleur {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 impl Dite for Gardees {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -448,7 +417,7 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
         _ if crate::catalogue::dans(simulation::ROUTES, nom).is_some() => simulation::route(&inst, nom, charge),
         Route::MajRecherche => {
             let super::SansCharge {} = charge.lire()?;
-            en_json(RechercheDite::de(compagnie::maj::RECHERCHE.etat()))
+            en_json(RechercheDite { etat: compagnie::maj::RECHERCHE.etat() })
         }
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }
@@ -462,8 +431,8 @@ struct FermetureSignalee {
 }
 
 impl Dite for FermetureSignalee {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -538,17 +507,8 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
         });
     }
     let a_garder: Vec<suppression::Gardee> = suppression::a_garder(inst)?.into_iter().map(|c| suppression::Gardee { id: c.id, nom: c.nom }).collect();
-    let reelles = cies.iter().filter(|c| c.reelle).count();
-    let phrase = match &sans_catalogue {
-        Some(quoi_faire) => socle::phrase!("{}", quoi_faire),
-        None => socle::phrase!("{} compagnie(s), dont {} fictive(s).", cies.len(), cies.len() - reelles),
-    };
-    let phrases: Vec<Phrase> = cies
-        .iter()
-        .map(|c| socle::phrase!("{}{}", c.nom, if c.reelle { "" } else if c.a_telecharger { ", fictive, à télécharger" } else { ", fictive" }))
-        .collect();
     let ecran = ecran_des_tuiles(&cies, compagnie::demo::dans_le_navigateur(), sans_catalogue.as_deref(), &a_garder, a_prevenir.first(), conditions::nouveautes(inst)?, deplacement::a_dire(inst));
-    Ok(Liste { phrase, compagnies: cies, a_garder, phrases, auteur: compagnie::auteur::auteur(), ecran })
+    Ok(Liste { compagnies: cies, a_garder, auteur: compagnie::auteur::auteur(), ecran })
 }
 
 /// La fictive livree `id` a telecharger : son dossier, et son nom (celui de sa tuile). Deja la, elle est prise telle
@@ -568,20 +528,20 @@ fn fictive_du_catalogue(inst: &Path, id: &IdDeCompagnie) -> R<(NomDeFichier, Str
 }
 
 impl Dite for compagnie::maj::AvancementDesFictives {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 impl Dite for compagnie::maj::PortableComplete {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 impl Dite for compagnie::maj::AutresSystemesRetires {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 

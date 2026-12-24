@@ -174,8 +174,8 @@ struct RelectureDite {
 }
 
 impl Dite for RelectureDite {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 

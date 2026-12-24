@@ -26,7 +26,7 @@ const QUOI_IDENTITE: Legende = dit("Signature, cachet ou logo", "l'image de l'id
 /// Les types de media d'une image qui se pose : ceux que le logiciel reconnait (`FormatDImage`).
 const IMAGES_ADMISES: &[&str] = &[FormatDImage::Png.mime(), FormatDImage::Jpeg.mime(), FormatDImage::Svg.mime()];
 
-const IDENTITE_REND: &str = "phrase, encarts (ce qui se pose, et comment), rangs : la signature, le tampon et le logo, chacun son titre, ce qu'il dit, sa pastille et son état, l'image qui s'y regarde (montre : la route et la charge qui la rendent, l'adresse de la fenêtre) et ses gestes";
+const IDENTITE_REND: &str = "phrase (d'un geste : ce qu'il vient de faire), encarts (ce qui se pose, et comment), rangs : la signature, le tampon et le logo, chacun son titre, ce qu'il dit, sa pastille et son état, l'image qui s'y regarde (montre : la route et la charge qui la rendent, l'adresse de la fenêtre) et ses gestes";
 
 /// Le refus d'une image qui ne se pose pas : ce qu'il faut a la place.
 const POSABLE: Refus = Refus { classe: socle::echec::Classe::Refuse, corriger: "une image lisible (PNG, JPEG, SVG), de 2 Mo au plus, et le poids visé quand on l'allège" };
@@ -100,7 +100,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::Identite => {
             let super::SansCharge {} = charge.lire()?;
             let identite = identite(ctx)?;
-            en_json(IdentiteDite { phrase: dire_l_identite(&identite), ecran: ecran_de_l_identite(ctx, &identite)? })
+            en_json(IdentiteDite { phrase: None, ecran: ecran_de_l_identite(ctx, &identite)? })
         }
         Route::IdentiteImage => en_json(image(ctx, charge.lire()?)?),
         Route::IdentiteAllegement => {
@@ -109,32 +109,34 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::PoserIdentite => {
             let (identite, poids) = poser_identite(ctx, charge.lire()?)?;
-            en_json(IdentiteDite { phrase: socle::phrase!("Posé. {} {}", poids, dire_l_identite(&identite)), ecran: ecran_de_l_identite(ctx, &identite)? })
+            en_json(IdentiteDite { phrase: Some(socle::phrase!("Posé. {} {}", poids, dire_l_identite(&identite))), ecran: ecran_de_l_identite(ctx, &identite)? })
         }
         Route::RetirerIdentite => {
             let identite = retirer_identite(ctx, charge.lire()?)?;
-            en_json(IdentiteDite { phrase: socle::phrase!("Retiré. {}", dire_l_identite(&identite)), ecran: ecran_de_l_identite(ctx, &identite)? })
+            en_json(IdentiteDite { phrase: Some(socle::phrase!("Retiré. {}", dire_l_identite(&identite))), ecran: ecran_de_l_identite(ctx, &identite)? })
         }
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }
 }
 
 impl Dite for IdentiteDite {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        self.phrase.as_ref()
     }
 }
 
 impl Dite for ImageDeLIdentite {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 /// L'IDENTITE DE LA COMPAGNIE telle que ses routes la rendent : sa phrase, et l'ecran Signature & tampon.
 #[derive(Debug, serde::Serialize)]
 struct IdentiteDite {
-    phrase: Phrase,
+    /// Ce qu'un geste vient de faire ; l'ecran qu'on lit n'en a pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    phrase: Option<Phrase>,
     #[serde(flatten)]
     ecran: EcranDeLIdentite,
 }

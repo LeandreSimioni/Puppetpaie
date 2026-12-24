@@ -4569,8 +4569,8 @@ fn minuscule(phrase: &str) -> String {
 }
 
 impl Dite for DroitsDesPieces {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 

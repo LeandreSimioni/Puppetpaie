@@ -51,7 +51,7 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for &'
 
 const PREUVE: Refus = Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est modifié" };
 const ETAT: &str = "l'état du coffre : ce qui est posé, depuis quand, jamais les valeurs";
-const ECRAN_REND: &str = "phrase, encarts, rangs : le mot de passe du logiciel, chaque service du coffre et le compte Google, chacun son titre, ce qu'il dit, sa pastille et son état, et ses gestes (leurs cases, ce que le moteur prend pour une case vide : preremplis, ce que leur boîte dit, la demande du mot de passe du logiciel quand il est posé) ; jamais une valeur";
+const ECRAN_REND: &str = "encarts, rangs : le mot de passe du logiciel, chaque service du coffre et le compte Google, chacun son titre, ce qu'il dit, sa pastille et son état, et ses gestes (leurs cases, ce que le moteur prend pour une case vide : preremplis, ce que leur boîte dit, la demande du mot de passe du logiciel quand il est posé) ; jamais une valeur";
 
 /// Ou ces routes se voient a l'ecran (une place par module) : `coffre-etat` le rend, ses rangs les rendent en gestes.
 const GESTE: Ecran = Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::MotsDePasse));
@@ -278,7 +278,6 @@ pub(crate) struct ServiceDit {
 /// L'ETAT DU COFFRE : ce qui est pose, pour quel usage, depuis quand ; jamais les valeurs.
 #[derive(Debug, Serialize)]
 pub(crate) struct EtatDuCoffre {
-    phrase: Phrase,
     pub(crate) services: Vec<ServiceDit>,
     mot_de_passe_pose: bool,
     pastille_mot_de_passe: Pastille,
@@ -287,18 +286,30 @@ pub(crate) struct EtatDuCoffre {
 }
 
 impl EtatDuCoffre {
-    /// La phrase de l'etat : `fait` (le geste fait), puis chaque service et ce que l'ecran en dit.
-    fn dit(mut self, fait: &str) -> EtatDuCoffre {
+    /// L'etat que laisse un geste, et sa phrase : `fait` (le geste fait), puis chaque service et ce que l'ecran en dit.
+    fn apres(self, fait: &str) -> CoffreApresUnGeste {
         let services: Vec<String> = self.services.iter().map(|s| format!("{} : {}", s.libelle, s.pastille.mots)).collect();
-        self.phrase = socle::phrase!("{}{}.", fait, services.join(" ; "));
-        self
+        CoffreApresUnGeste { phrase: socle::phrase!("{}{}.", fait, services.join(" ; ")), etat: self }
+    }
+}
+
+/// CE QUE REND UN GESTE DU COFFRE : sa phrase, et l'etat qu'il laisse.
+#[derive(Debug, Serialize)]
+struct CoffreApresUnGeste {
+    phrase: Phrase,
+    #[serde(flatten)]
+    etat: EtatDuCoffre,
+}
+
+impl Dite for CoffreApresUnGeste {
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 /// Ce que rend `google-etat` : le compte lie, s'il repond, ce qu'il a accorde ; jamais le jeton.
 #[derive(Debug, Serialize)]
 struct EtatGoogle {
-    phrase: Phrase,
     application: Option<String>,
     permissions: Vec<String>,
     accordees: Vec<String>,
@@ -339,17 +350,20 @@ struct GoogleLie {
 macro_rules! dites {
     ($($t:ty),*) => {
         $(impl Dite for $t {
-            fn phrase(&self) -> &Phrase {
-                &self.phrase
+            fn phrase(&self) -> Option<&Phrase> {
+                Some(&self.phrase)
             }
         })*
     };
 }
-dites!(EtatDuCoffre, EtatGoogle, Verifie, GoogleLie, CoffreDit);
+dites!(Verifie, GoogleLie);
+impl Dite for CoffreDit {}
+impl Dite for EtatGoogle {}
+impl Dite for EtatDuCoffre {}
 
 impl Dite for GoogleOublie {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -362,9 +376,8 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::CoffreEtat => {
             let SansCharge {} = charge.lire()?;
-            let etat: EtatDuCoffre = coffre_etat(ctx)?.dit("");
-            let ecran = ecran_du_coffre(ctx, &etat)?;
-            en_json(CoffreDit { phrase: etat.phrase, ecran })
+            let etat: EtatDuCoffre = coffre_etat(ctx)?;
+            en_json(CoffreDit { ecran: ecran_du_coffre(ctx, &etat)? })
         }
         Route::GoogleEtat => {
             let SansCharge {} = charge.lire()?;
@@ -386,22 +399,22 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             en_json(Verifie { phrase, verdict })
         }
         Route::CoffreOublier => {
-            let etat: EtatDuCoffre = coffre_oublier(ctx, charge.lire()?, mdp)?.dit("Mot de passe retiré du coffre. ");
+            let etat: CoffreApresUnGeste = coffre_oublier(ctx, charge.lire()?, mdp)?.apres("Mot de passe retiré du coffre. ");
             en_json(etat)
         }
         Route::MotDePasseChanger => {
-            let etat: EtatDuCoffre = mot_de_passe_changer(ctx, charge.lire()?, mdp)?.dit("Mot de passe du logiciel posé. ");
+            let etat: CoffreApresUnGeste = mot_de_passe_changer(ctx, charge.lire()?, mdp)?.apres("Mot de passe du logiciel posé. ");
             en_json(etat)
         }
         Route::MotDePasseOublie => {
             let SansCharge {} = charge.lire()?;
-            let etat: EtatDuCoffre = mot_de_passe_oublie(ctx)?
-                .dit("Mots de passe enregistrés effacés : choisissez un nouveau mot de passe du logiciel, puis saisissez de nouveau ceux des organismes et le lien au Drive. ");
+            let etat: CoffreApresUnGeste = mot_de_passe_oublie(ctx)?
+                .apres("Mots de passe enregistrés effacés : choisissez un nouveau mot de passe du logiciel, puis saisissez de nouveau ceux des organismes et le lien au Drive. ");
             en_json(etat)
         }
         Route::MotDePasseRetirer => {
             let SeulLeMotDePasse {} = charge.lire()?;
-            let etat: EtatDuCoffre = mot_de_passe_retirer(ctx, mdp)?.dit("Mot de passe du logiciel retiré. ");
+            let etat: CoffreApresUnGeste = mot_de_passe_retirer(ctx, mdp)?.apres("Mot de passe du logiciel retiré. ");
             en_json(etat)
         }
         Route::MotDePasseAuxActes => {
@@ -727,7 +740,7 @@ fn serveurs_dits(s: &envois::courriel::Serveurs) -> String {
 /// compte qui depose les DPAE (`nom`, `prenom`), ecrits dans la fiche Employeur s'ils changent. Un seul geste, une seule
 /// preuve : tout se verifie avant d'ecrire. Rend l'etat du coffre, sans valeur. Rien a poser se refuse avant la porte du
 /// mot de passe du logiciel : il n'y a rien a autoriser.
-fn coffre_poser(ctx: &Contexte, c: ChargePoser, mdp: Option<&socle::secret::Secret>) -> R<EtatDuCoffre> {
+fn coffre_poser(ctx: &Contexte, c: ChargePoser, mdp: Option<&socle::secret::Secret>) -> R<CoffreApresUnGeste> {
     let service = c.service;
     let compte = if c.nom.is_some() || c.prenom.is_some() { compte_dpae_change(ctx, c.nom.as_deref(), c.prenom.as_deref())? } else { None };
     let boite = boite_du_geste(ctx, &c)?;
@@ -793,7 +806,7 @@ fn coffre_poser(ctx: &Contexte, c: ChargePoser, mdp: Option<&socle::secret::Secr
             Err(e) => (socle::phrase!("{} ; vérification impossible : {}", quoi, e.phrase), "rouge"),
         },
     };
-    Ok(EtatDuCoffre { phrase, couleur: Some(couleur), ..etat })
+    Ok(CoffreApresUnGeste { phrase, etat: EtatDuCoffre { couleur: Some(couleur), ..etat } })
 }
 
 /// `coffre-oublier` : retire un secret du coffre.
@@ -896,7 +909,7 @@ fn mot_de_passe_retirer(ctx: &Contexte, mdp: Option<&socle::secret::Secret>) -> 
 /// LE MOT DE PASSE DU LOGICIEL AUX ACTES REELS : le demander (`demander`), ou non. Ne plus le demander, c'est laisser
 /// partir un depot, un envoi, une signature sans lui, qui que ce soit qui clique : cela se fait avec lui
 /// (`exiger_mot_de_passe`). Le redemander se fait sans. Ce qui est deja dit ne change rien.
-fn mot_de_passe_aux_actes(ctx: &Contexte, demander: bool, mdp: Option<&socle::secret::Secret>) -> R<EtatDuCoffre> {
+fn mot_de_passe_aux_actes(ctx: &Contexte, demander: bool, mdp: Option<&socle::secret::Secret>) -> R<CoffreApresUnGeste> {
     let c = coffre(ctx);
     // Seul un changement s'ecrit : enregistrer ce qui est deja ne demande rien, et la phrase dit l'etat.
     if c.actes_sans_mot_de_passe()? == demander {
@@ -905,13 +918,12 @@ fn mot_de_passe_aux_actes(ctx: &Contexte, demander: bool, mdp: Option<&socle::se
         }
         c.demander_aux_actes(demander, actuel(mdp).as_ref())?;
     }
-    let mut etat = coffre_etat(ctx)?;
-    etat.phrase = if demander {
+    let phrase = if demander {
         socle::phrase!("Le mot de passe du logiciel est demandé à chaque dépôt réel, envoi ou signature.")
     } else {
         socle::phrase!("Les dépôts réels, les envois et les signatures partent sans le mot de passe du logiciel.")
     };
-    Ok(etat)
+    Ok(CoffreApresUnGeste { phrase, etat: coffre_etat(ctx)? })
 }
 
 /// Le geste de ne plus demander le mot de passe aux actes reels, tel que la demande le dit.
@@ -1324,10 +1336,6 @@ fn google_etat(ctx: &Contexte) -> R<EtatGoogle> {
             (Some(c), false, None) => (Some(format!("{} : l'autorisation ne répond pas", c)), Pastille::de(socle::ecran::EtatDEcran::Refuse, "lié, mais")),
         };
         EtatGoogle {
-            phrase: match &compte_dit {
-                Some(c) => socle::phrase!("Google Drive : {} ({}).", pastille.mots, c),
-                None => socle::phrase!("Google Drive : {}.", pastille.mots),
-            },
             application: origine.clone(),
             permissions: permissions.clone(),
             accordees,
@@ -1449,7 +1457,6 @@ pub(crate) fn coffre_etat_de_la_fiche(racine: &Path, entreprise: &droit::fiche::
     }
     let mot_de_passe_pose = coffre.ouverture_exigee()?;
     Ok(EtatDuCoffre {
-        phrase: Phrase::fixe(""),
         services,
         mot_de_passe_pose,
         // La pastille du mot de passe du logiciel.
@@ -1499,10 +1506,9 @@ struct CompteMontre {
 type EcranDuCoffre = EcranRendu<ServiceDuRang, CaseDeFiche, CompteMontre>;
 type GesteDuCoffre = GesteDeRoute<ServiceDuRang, CompteMontre, SansCharge>;
 
-/// Ce que rend `coffre-etat` : la phrase de l'etat du coffre, et l'ecran des mots de passe.
+/// Ce que rend `coffre-etat` : l'ecran des mots de passe.
 #[derive(Debug, Serialize)]
 struct CoffreDit {
-    phrase: Phrase,
     #[serde(flatten)]
     ecran: EcranDuCoffre,
 }

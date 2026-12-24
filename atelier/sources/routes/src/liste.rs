@@ -23,7 +23,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les choix d'une liste quand on l'ouvre.",
         charge: &ListeDemandee::CHARGE,
         exemple: r#"{"liste":{"metiers":{"feminin":false}}}"#,
-        rend: "phrase ; choix : chacun son code et son libellé, sous son groupe (groupe) ; trait_avant : le premier choix sous la barre (les rubriques d'une ligne : celles que la carte cite d'abord, puis les autres, celles que les paies de la compagnie emploient le plus d'abord, puis par ordre alphabétique)",
+        rend: "choix : chacun son code et son libellé, sous son groupe (groupe) ; trait_avant : le premier choix sous la barre (les rubriques d'une ligne : celles que la carte cite d'abord, puis les autres, celles que les paies de la compagnie emploient le plus d'abord, puis par ordre alphabétique)",
         refus: &[FORME, OPERATION],
         acte: Acte::Lit,
         phrase: 100,
@@ -34,7 +34,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les cases d'une ligne de paie de chacune de ces rubriques.",
         charge: &RubriquesDemandees::CHARGE,
         exemple: r#"{"codes":["cachet"]}"#,
-        rend: "phrase ; rubriques : chacune son code, son libellé, ses cles (chaque clé d'une ligne, sa colonne, sa place, obligatoire, survol et aide), ses choix, aides_des_choix, mots, quantite, dit, et a_son_fondement (oui : d'où elle vient se lit sous son « i », d-ou-vient-la-rubrique)",
+        rend: "rubriques : chacune son code, son libellé, ses cles (chaque clé d'une ligne, sa colonne, sa place, obligatoire, survol et aide), ses choix, aides_des_choix, mots, quantite, dit, et a_son_fondement (oui : d'où elle vient se lit sous son « i », d-ou-vient-la-rubrique)",
         refus: &[FORME, OPERATION],
         acte: Acte::Lit,
         phrase: 100,
@@ -45,7 +45,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les cases de la carte d'une nature, quand elle s'ouvre.",
         charge: &NatureDemandee::CHARGE,
         exemple: r#"{"nature":"cdi"}"#,
-        rend: "phrase ; cartes_des_natures : la carte de la nature, ses cases (chacune son libellé, sa forme, obligatoire ou non, sa place) et les motifs de recours d'un CDD, comme la route saisie les rend",
+        rend: "cartes_des_natures : la carte de la nature, ses cases (chacune son libellé, sa forme, obligatoire ou non, sa place) et les motifs de recours d'un CDD, comme la route saisie les rend",
         refus: &[FORME, OPERATION],
         acte: Acte::Lit,
         phrase: 100,
@@ -161,41 +161,26 @@ charge! {
 /// Ce que rend `liste`.
 #[derive(Debug, Serialize)]
 struct ChoixDeLaListe {
-    phrase: Phrase,
     choix: Vec<Choix>,
 }
 
-impl Dite for ChoixDeLaListe {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for ChoixDeLaListe {}
 
 /// Ce que rend `formes-des-rubriques`.
 #[derive(Debug, Serialize)]
 struct FormesDesRubriques {
-    phrase: Phrase,
     rubriques: Vec<crate::ouverture::RubriqueDeLaPage>,
 }
 
-impl Dite for FormesDesRubriques {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for FormesDesRubriques {}
 
 /// Ce que rend `cases-de-la-nature`.
 #[derive(Debug, Serialize)]
 struct CasesDeLaNature {
-    phrase: Phrase,
     cartes_des_natures: Vec<engagement::carte::NatureDecrite<Forme>>,
 }
 
-impl Dite for CasesDeLaNature {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for CasesDeLaNature {}
 
 /// Ce que rend `d-ou-vient-la-rubrique`.
 #[derive(Debug, Serialize)]
@@ -206,8 +191,8 @@ struct DOuElleVient {
 }
 
 impl Dite for DOuElleVient {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -218,17 +203,12 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::Liste => {
             let c: ListeDemandee = charge.lire()?;
             let choix = choix_de(ctx, &c.liste)?;
-            let phrase = match choix.len() {
-                0 => Phrase::fixe("La liste est vide."),
-                1 => Phrase::fixe("Un choix."),
-                n => socle::phrase!("{} choix.", n),
-            };
-            en_json(ChoixDeLaListe { phrase, choix })
+            en_json(ChoixDeLaListe { choix })
         }
         Route::FormesDesRubriques => {
             let c: RubriquesDemandees = charge.lire()?;
             let rubriques = crate::ouverture::rubriques_de_la_page(ctx, &c.codes)?;
-            en_json(FormesDesRubriques { phrase: socle::phrase!("{} rubrique(s).", rubriques.len()), rubriques })
+            en_json(FormesDesRubriques { rubriques })
         }
         Route::CasesDeLaNature => {
             let c: NatureDemandee = charge.lire()?;
@@ -236,7 +216,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             if cartes_des_natures.is_empty() {
                 return Err(socle::echec::refus(format!(socle::du_logiciel!("La carte d'un contrat {} n'est pas décrite."), c.nature)));
             }
-            en_json(CasesDeLaNature { phrase: Phrase::fixe("Les cases de la carte."), cartes_des_natures })
+            en_json(CasesDeLaNature { cartes_des_natures })
         }
         Route::DOuVientLaRubrique => {
             let c: RubriqueDemandee = charge.lire()?;

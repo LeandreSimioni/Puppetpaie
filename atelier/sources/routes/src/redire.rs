@@ -263,8 +263,8 @@ struct ValeursIllisibles {
 }
 
 impl Dite for ValeursIllisibles {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 

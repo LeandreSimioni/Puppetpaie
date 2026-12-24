@@ -1063,8 +1063,8 @@ struct Rattrape {
 }
 
 impl Dite for Rattrape {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 

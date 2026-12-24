@@ -69,8 +69,8 @@ pub fn route(porte: &Porte, charge: &Charge) -> Result<Rendu, Echec> {
 }
 
 impl Dite for DossierRendu {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 

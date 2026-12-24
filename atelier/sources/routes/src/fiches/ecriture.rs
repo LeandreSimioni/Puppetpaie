@@ -1780,9 +1780,9 @@ pub(crate) enum FicheEnregistree<K> {
 }
 
 impl<K: Serialize> crate::enveloppe::Dite for FicheEnregistree<K> {
-    fn phrase(&self) -> &socle::texte::Phrase {
+    fn phrase(&self) -> Option<&socle::texte::Phrase> {
         match self {
-            FicheEnregistree::Avertie { phrase, .. } | FicheEnregistree::Ecrite { phrase, .. } => phrase,
+            FicheEnregistree::Avertie { phrase, .. } | FicheEnregistree::Ecrite { phrase, .. } => Some(phrase),
         }
     }
 }
@@ -2097,20 +2097,5 @@ fn phrase_d_anomalie(nom: NomDeFiche, a: &Anomalie) -> R<String> {
         Some(l) => socle::forme::case_refusee(&l, &a.message),
         None => a.message.clone(),
     })
-}
-
-/// Ce que la verification d'une fiche `nom` dit de ses anomalies : sa phrase, et une ligne par anomalie
-/// (`phrase_d_anomalie`). Seule une erreur est une anomalie ; un avertissement (un salarie pas encore immatricule) est
-/// une chose a savoir, et la phrase le dit sans alarmer.
-pub(crate) fn verdict(nom: NomDeFiche, anomalies: &[Anomalie]) -> R<(socle::texte::Phrase, Vec<String>)> {
-    let phrases: Vec<String> = anomalies.iter().map(|a| phrase_d_anomalie(nom, a)).collect::<R<_>>()?;
-    let erreurs = anomalies.iter().filter(|a| a.gravite == Gravite::Erreur).count();
-    let phrase = match (erreurs, phrases.len()) {
-        (_, 0) => socle::texte::Phrase::fixe("La fiche est juste."),
-        (0, n) => socle::phrase!("À savoir sur la fiche : {}.", n),
-        (e, n) if e == n => socle::phrase!("Anomalies de la fiche : {}.", e),
-        (e, n) => socle::phrase!("Anomalies de la fiche : {} ; à savoir : {}.", e, n - e),
-    };
-    Ok((phrase, phrases))
 }
 

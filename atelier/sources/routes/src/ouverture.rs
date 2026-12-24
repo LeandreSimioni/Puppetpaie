@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 
 use crate::catalogue::{Acte, Affiche, Forme, Fiche, Refus, OPERATION};
 use crate::catalogue::Route;
-use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
+use crate::enveloppe::{en_json, Charge, Dite, Porte, Rendu};
 use crate::etapes::Moteur;
 use compagnie::etat_dsn::Etat;
 use declarations::champs;
@@ -204,7 +204,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les mois de la compagnie, chacun son bilan.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "historique (les mois, chacun son titre, sa pastille, ses phrases, saisi_dit, son dépôt (depose_le, depose_dit), ses documents (documents_dit, sortes, fichiers), son exercice clos (clos, clos_dit), son échéance (echeance, echeance_depot), s'il se corrige (corrigeable) et, tant qu'il n'est pas fini, le geste qui l'ouvre : reprendre, comme une action des étapes ; tant qu'une valeur d'une fiche attend d'être saisie de nouveau, ce qui est écrit se lit, et ce qui se calcule (l'échéance, corrigeable, reprendre) cède la place à attend, la phrase qui dit ce qu'il attend, et à redire, le geste qui ouvre la demande : dit, route valeurs-illisibles, charge), phrase (aucun mois, quand il n'y en a pas)",
+        rend: "historique (les mois, chacun son titre, sa pastille, ses phrases, saisi_dit, son dépôt (depose_le, depose_dit), ses documents (documents_dit, sortes, fichiers), son exercice clos (clos, clos_dit), son échéance (echeance, echeance_depot), s'il se corrige (corrigeable) et, tant qu'il n'est pas fini, le geste qui l'ouvre : reprendre, comme une action des étapes ; tant qu'une valeur d'une fiche attend d'être saisie de nouveau, ce qui est écrit se lit, et ce qui se calcule (l'échéance, corrigeable, reprendre) cède la place à attend, la phrase qui dit ce qu'il attend, et à redire, le geste qui ouvre la demande : dit, route valeurs-illisibles, charge)",
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
@@ -212,10 +212,10 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::Configuration,
-        geste: "Dire la compagnie, le compte de ses fiches et leurs erreurs.",
+        geste: "Lire tout ce que la compagnie a écrit, et la nommer.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase (la compagnie, le compte de ses fiches, ses erreurs), bandeau (comme la route etat le rend : compagnie) ; elle lit tout ce que la compagnie a écrit : la mise à jour la demande au programme neuf",
+        rend: "bandeau (comme la route etat le rend : compagnie) ; elle lit tout ce que la compagnie a écrit : la mise à jour la demande au programme neuf",
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
@@ -226,7 +226,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire la version du logiciel.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "la version installée et ce que la mise à jour en sait, phrase",
+        rend: "la version installée et ce que la mise à jour en sait",
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
@@ -264,8 +264,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
             let mut m = Moteur::nouveau(ctx, compagnie);
             let historique = historique(&mut m, ctx)?;
-            let phrase = if historique.is_empty() { Phrase::fixe(AUCUN_MOIS) } else { socle::phrase!("{} mois.", historique.len()) };
-            en_json(HistoriqueDeLaCompagnie { phrase, historique })
+            en_json(HistoriqueDeLaCompagnie { historique })
         }
         Route::MajEtat => {
             let super::SansCharge {} = charge.lire()?;
@@ -276,21 +275,15 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     }
 }
 
-macro_rules! dites {
-    ($($t:ty),*) => {
-        $(impl Dite for $t {
-            fn phrase(&self) -> &Phrase {
-                &self.phrase
-            }
-        })*
-    };
-}
-dites!(EtatDeLaPage, ConfigurationDite, Version, CourrielsFictifs, HistoriqueDeLaCompagnie);
+impl Dite for HistoriqueDeLaCompagnie {}
+impl Dite for CourrielsFictifs {}
+impl Dite for Version {}
+impl Dite for ConfigurationDite {}
+impl Dite for EtatDeLaPage {}
 
 /// Ce que rend la route `historique` : les mois de la compagnie, chacun son bilan.
 #[derive(Debug, serde::Serialize)]
 pub(crate) struct HistoriqueDeLaCompagnie {
-    phrase: Phrase,
     historique: Vec<MoisDuBilan>,
 }
 
@@ -306,12 +299,6 @@ pub(crate) struct HistoriqueDeLaCompagnie {
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct BandeauDeLaPage {
     compagnie: Option<String>,
-}
-
-impl BandeauDeLaPage {
-    fn de(c: &ConfigurationDeLaPage) -> BandeauDeLaPage {
-        BandeauDeLaPage { compagnie: c.nom.clone() }
-    }
 }
 
 // ------------------------------------------------------------ la configuration
@@ -736,21 +723,9 @@ pub(crate) fn boite_liee(ctx: &Contexte) -> R<bool> {
     compagnie::boite::disponible(&ctx.racine)
 }
 
-/// CE QUE LA CONFIGURATION DIT D'ELLE-MEME, dans la phrase et le bandeau de `etat` et de `configuration` : le nom de la
-/// compagnie, le compte de ses fiches, leurs erreurs (toutes fiches comptees). Une
-/// fiche ne se lit ici que pour ses erreurs ; ses cases se lisent quand on
-/// l'ouvre (`fiche`), les listes quand on les ouvre (`liste_des_fiches`).
-pub(crate) struct ConfigurationDeLaPage {
-    nom: Option<String>,
-    salaries: usize,
-    spectacles: usize,
-    erreurs: Option<socle::ecran::Pastille>,
-}
-
-/// La route `configuration` : sa phrase, et ce que le bandeau en montre.
+/// La route `configuration` : ce que le bandeau en montre.
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct ConfigurationDite {
-    phrase: Phrase,
     /// Ce que le bandeau en montre, comme la route `etat` le rend.
     bandeau: BandeauDeLaPage,
 }
@@ -762,12 +737,21 @@ pub(crate) fn configuration_dite(ctx: &Contexte) -> R<ConfigurationDite> {
     engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_jour(ctx.aujourdhui))?;
     crate::fiches::fiches_attendues(&ctx.racine)?;
     identite(ctx, &ctx.gabarits())?;
-    let configuration = configuration(ctx)?;
-    Ok(ConfigurationDite { phrase: dire_la_configuration(&configuration), bandeau: BandeauDeLaPage::de(&configuration) })
+    juger_chaque_fiche(ctx)?;
+    Ok(ConfigurationDite { bandeau: BandeauDeLaPage { compagnie: nom_de_la_compagnie(ctx)? } })
 }
 
-/// Ce que la configuration dit d'elle-meme, a la date du jour.
-fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
+/// La fiche de l'employeur du contexte, avec ses autres etablissements, tels que la fiche les dit en dernier.
+fn employeur_entier(ctx: &Contexte) -> droit::fiche::ChampsEntreprise {
+    let autres = ctx.etablissements_dits();
+    droit::fiche::ChampsEntreprise { etablissements: (!autres.is_empty()).then_some(autres), ..ctx.entreprise.clone() }
+}
+
+/// LE NOM DE LA COMPAGNIE a la date du jour, comme sa fiche la montre (comblee : son nom d'affichage se deduit de sa raison
+/// sociale). CE QUI MANQUE POUR PAYER (le taux AT/MP, l'effectif, la convention) se demande sur la chose a qui il manque : la
+/// case de la fiche Employeur, et « Pour démarrer », qui la nomme (`declarations::demarrage::route`) ; la paie qui en a
+/// besoin le refuse a son calcul. Le bandeau, qui est sur tous les ecrans, ne le redit pas.
+fn nom_de_la_compagnie(ctx: &Contexte) -> R<Option<String>> {
     let du_jour;
     let ctx = if ctx.lue_au == ctx.aujourdhui {
         ctx
@@ -775,34 +759,27 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
         du_jour = ctx.au(&ctx.aujourdhui)?;
         &du_jour
     };
-    // LES ERREURS DE CONFIGURATION, toutes fiches comptees, que la phrase de la configuration dit : une valeur saisie et fausse,
-    // les memes que la pastille de chaque fiche. Une case vide n'en est jamais une : ce qu'un acte exige, « Pour demarrer »
-    // le dit. La fiche de l'employeur se juge avec ses autres etablissements, tels que la fiche les dit en dernier. Une
-    // valeur qui ne se lit plus y compte par sa seule anomalie (`fiches::avec_les_illisibles`).
-    fn erreurs_de<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, plate: F::Plate) -> R<usize> {
-        Ok(avec_les_illisibles::<F>(ctx, Some(cle), anomalies_enregistrees::<F>(&F::retenue(plate))?).iter().filter(|a| a.gravite == champs::Gravite::Erreur).count())
+    Ok(comblee::<droit::fiche::FicheEntrepriseDatee>(&<droit::fiche::FicheEntrepriseDatee as SorteDeFiche>::retenue(employeur_entier(ctx)))?.nommee().map(str::to_string))
+}
+
+/// CHAQUE FICHE DE LA COMPAGNIE SE LIT ET SE JUGE, a la date du jour : la preuve d'une mise a jour (`configuration_dite`). Ce
+/// qu'elle y trouve se dit sur la fiche elle-meme, et sur sa ligne de la liste.
+fn juger_chaque_fiche(ctx: &Contexte) -> R<()> {
+    let du_jour;
+    let ctx = if ctx.lue_au == ctx.aujourdhui {
+        ctx
+    } else {
+        du_jour = ctx.au(&ctx.aujourdhui)?;
+        &du_jour
+    };
+    anomalies_enregistrees::<droit::fiche::FicheEntrepriseDatee>(&<droit::fiche::FicheEntrepriseDatee as SorteDeFiche>::retenue(employeur_entier(ctx)))?;
+    for v in ctx.salaries.values() {
+        anomalies_enregistrees::<droit::fiche::FicheSalarieDatee>(&<droit::fiche::FicheSalarieDatee as SorteDeFiche>::retenue(v.champs.clone()))?;
     }
-    let autres = ctx.etablissements_dits();
-    let employeur = droit::fiche::ChampsEntreprise { etablissements: (!autres.is_empty()).then_some(autres), ..ctx.entreprise.clone() };
-    // La compagnie se nomme comme sa fiche la montre (comblee : son nom d'affichage se deduit de sa raison sociale).
-    let nom = comblee::<droit::fiche::FicheEntrepriseDatee>(&<droit::fiche::FicheEntrepriseDatee as SorteDeFiche>::retenue(employeur.clone()))?.nommee().map(str::to_string);
-    let mut erreurs = erreurs_de::<droit::fiche::FicheEntrepriseDatee>(ctx, &(), employeur)?;
-    for (k, v) in ctx.salaries.iter() {
-        erreurs += erreurs_de::<droit::fiche::FicheSalarieDatee>(ctx, k, v.champs.clone())?;
+    for v in ctx.spectacles.values() {
+        anomalies_enregistrees::<droit::fiche::FicheSpectacleDatee>(&<droit::fiche::FicheSpectacleDatee as SorteDeFiche>::retenue(v.clone()))?;
     }
-    for (k, v) in ctx.spectacles.iter() {
-        erreurs += erreurs_de::<droit::fiche::FicheSpectacleDatee>(ctx, k, v.clone())?;
-    }
-    let erreurs = (erreurs > 0).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Refuse, &format!("{} erreur{} de configuration", erreurs, if erreurs > 1 { "s" } else { "" })));
-    // CE QUI MANQUE POUR PAYER (le taux AT/MP, l'effectif, la convention) se demande sur la chose a qui il manque : la
-    // case de la fiche Employeur, et « Pour démarrer », qui la nomme (`declarations::demarrage::route`) ; la paie qui en a
-    // besoin le refuse a son calcul. Le bandeau, qui est sur tous les ecrans, ne le redit pas.
-    Ok(ConfigurationDeLaPage {
-        nom,
-        salaries: ctx.salaries.len(),
-        spectacles: ctx.spectacles.len(),
-        erreurs,
-    })
+    Ok(())
 }
 
 /// LES NUMEROS D'OBJET SANS TITRE (importes des DSN, « A COMPLETER »), archives : la phrase sous laquelle la liste des
@@ -1961,7 +1938,6 @@ pub(crate) fn niveaux_sante(ctx: &Contexte) -> R<Result<Vec<NiveauDeSante>, Stri
 /// `trousse-des-cartes`) : on ne charge que ce qu'on ouvre.
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct EtatDeLaPage {
-    phrase: Phrase,
     bandeau: BandeauDeLaPage,
     auteur: compagnie::auteur::Auteur,
     simulation: bool,
@@ -2028,13 +2004,11 @@ impl CasesDesCartes {
 
 /// La route `etat` : ce que la page montre en s'ouvrant.
 pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
-    let configuration = configuration(ctx)?;
     let branchement = compagnie::demo::branchement(&ctx.racine)?;
     let joue = branchement.joue();
 
     Ok(EtatDeLaPage {
-        phrase: dire_la_configuration(&configuration),
-        bandeau: BandeauDeLaPage::de(&configuration),
+        bandeau: BandeauDeLaPage { compagnie: nom_de_la_compagnie(ctx)? },
         // L'auteur, au pied de la page (`compagnie::auteur`).
         auteur: compagnie::auteur::auteur(),
         // UNE COMPAGNIE FICTIVE : les envois sont joues (`demo::branchement`).
@@ -2075,7 +2049,6 @@ pub(crate) struct Version {
     exigee: Option<String>,
     signee: bool,
     avant: Option<compagnie::maj::VersionDuLogiciel>,
-    phrase: Phrase,
 }
 
 /// La version du logiciel, ce qui est pret, ce
@@ -2088,14 +2061,11 @@ pub(crate) fn version() -> R<Version> {
     let prete = compagnie::maj::prete(&inst).map_err(|e| e.reclasser(Classe::Illisible))?;
     let courante_v = compagnie::maj::courante(&code)?;
     let avant = if code.join(".avant").join("donnees").is_dir() { Some(compagnie::maj::courante(&code.join(".avant"))?) } else { None };
-    // Une version prete se dit dans la phrase ; sans elle, la phrase n'en dit rien.
-    let dite: String = prete.iter().map(|p| format!(" La version {} est prête.", p.version)).collect();
     let (prete, calcul, exigee) = match prete {
         Some(p) => (Some(p.version), Some(p.calcul), Some(p.exigee)),
         None => (None, None, None),
     };
     Ok(Version {
-        phrase: socle::phrase!("Version installée : {}.{}", courante_v, dite),
         courante: courante_v,
         // Le depot d'ou l'on recoit : celui qui est pose, sinon celui du moteur (`maj::DEPOT_PAR_DEFAUT`).
         depot: compagnie::maj::depot(depot),
@@ -2106,22 +2076,6 @@ pub(crate) fn version() -> R<Version> {
         signee: true,
         avant,
     })
-}
-
-/// La configuration en une phrase : la compagnie, ses fiches, et ses erreurs s'il y en a.
-fn dire_la_configuration(c: &ConfigurationDeLaPage) -> Phrase {
-    let nom = match &c.nom {
-        Some(n) => n.clone(),
-        None => "Compagnie sans nom".to_string(),
-    };
-    let erreurs: String = c.erreurs.iter().map(|p| format!(" ; {}", p.mots)).collect();
-    socle::phrase!(
-        "{} : {}, {}{}.",
-        nom,
-        socle::ecran::compte(c.salaries, "salarié", "salariés"),
-        socle::ecran::compte(c.spectacles, "spectacle", "spectacles"),
-        erreurs
-    )
 }
 
 /// LE CIRCUIT D'UN COURRIEL JOUE PAR UNE COMPAGNIE FICTIVE, genre par genre (`circuits` de `courriels-fictifs`) : ce que
@@ -2218,7 +2172,6 @@ pub(crate) struct Coulisses {
 /// l'intro, le circuit de chaque genre et la phrase de chaque courriel.
 #[derive(Debug, Clone, serde::Serialize)]
 struct CourrielsFictifs {
-    phrase: Phrase,
     courriels: Vec<envois::simulation_courriels::CourrielJoue>,
     dernier: Option<String>,
     intro: String,
@@ -2241,7 +2194,6 @@ fn courriels_fictifs(ctx: &Contexte, charge: &crate::simulation_courriels::Charg
     let n = phrases.len();
     let s = if n > 1 { "s" } else { "" };
     Ok(CourrielsFictifs {
-        phrase: socle::phrase!("Courriels simulés : {}.", n),
         courriels: joues.courriels,
         dernier: joues.dernier,
         intro: format!("{} courriel{} joué{} — rien n'a quitté le poste.{}", n, s, s, if n > 1 { " Chacun reçoit les siens :" } else { "" }),

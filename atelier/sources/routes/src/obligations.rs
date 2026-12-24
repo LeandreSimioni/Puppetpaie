@@ -1428,38 +1428,16 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 }
 
 impl Dite for ObligationsDeLArret {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
-/// CE QUE RENDENT LES ROUTES DE CE MODULE : leur phrase, les obligations de l'arret, une ligne par obligation et par
-/// suite (`phrases`, `en_phrases`).
+/// CE QUE REND UN GESTE DE CE MODULE : sa phrase, et les obligations de l'arret.
 #[derive(Debug, Serialize)]
 pub(crate) struct ObligationsDeLArret {
     phrase: Phrase,
     obligations: Vec<Obligation>,
-    phrases: Vec<String>,
-}
-
-impl ObligationsDeLArret {
-    /// Les obligations, et leur phrase (`phrase(n)`, `n` : combien il y en a).
-    fn de(obligations: Vec<Obligation>, phrase: impl FnOnce(usize) -> Phrase) -> ObligationsDeLArret {
-        ObligationsDeLArret { phrase: phrase(obligations.len()), phrases: en_phrases(&obligations), obligations }
-    }
-}
-
-/// LES OBLIGATIONS D'UN ARRET EN PHRASES, telles que l'ecran les dit : chacune, son libelle et ce qu'elle dit d'elle-meme,
-/// puis ses suites (les reserves, la feuille d'accident). Ce que les routes qui en rendent mettent dans `phrases`.
-pub(crate) fn en_phrases(obligations: &[Obligation]) -> Vec<String> {
-    let mut out = Vec::new();
-    for o in obligations {
-        out.push(format!("{} : {}", o.libelle, o.phrase));
-        for s in o.suites.iter().flatten() {
-            out.push(if s.libelle.is_empty() || s.libelle == s.phrase { s.phrase.clone() } else { format!("{} : {}", s.libelle, s.phrase) });
-        }
-    }
-    out
 }
 
 fn refus(m: impl Into<String>) -> socle::echec::Echec {
@@ -1505,7 +1483,8 @@ fn quand_saisi(jour: Jour, heure: Option<HeureDuJour>) -> R<InstantOuJour> {
 /// Les obligations de l'arret `a`, comptees aujourd'hui, et leur phrase.
 fn reponse(ctx: &Contexte, a: &ArretSaisi, phrase: impl FnOnce(usize) -> Phrase) -> R<ObligationsDeLArret> {
     let suivi = Suivi::lire(ctx)?;
-    Ok(ObligationsDeLArret::de(de_l_arret_aujourdhui(ctx, a, &suivi)?, phrase))
+    let obligations = de_l_arret_aujourdhui(ctx, a, &suivi)?;
+    Ok(ObligationsDeLArret { phrase: phrase(obligations.len()), obligations })
 }
 
 charge! {
@@ -1637,8 +1616,8 @@ pub(crate) struct RecapitulatifEcrit {
 }
 
 impl Dite for RecapitulatifEcrit {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -1865,18 +1844,19 @@ charge! {
 
 /// L'arret tel qu'il s'ecrirait (`imprevus::arret_a_ecrire`), sa subrogation tiree du contrat suspendu (`voulu` : le
 /// sien, ou celui qu'on a choisi ; aucun : le seul qui couvre le jour) et du droit (`imprevus::subrogation_de`), comme a
-/// l'enregistrement ; ou ce qui l'empeche encore de s'ecrire (le salarie, son contrat), en phrase : c'est
-/// `arret-enregistrer` qui le refusera.
-fn arret_tel_qu_il_s_ecrirait(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, c: &ChargeArretObligations, salarie: &SalarieDesigne, voulu: Option<&engagement::numeros::NumeroContrat>, dernier: Jour, debut: Jour, fin: Jour) -> R<ArretEcrit> {
+/// l'enregistrement ; aucun, tant que le salarie, son contrat ou le motif manque : c'est
+/// `arret-enregistrer` qui dira pourquoi.
+fn arret_tel_qu_il_s_ecrirait(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, c: &ChargeArretObligations, salarie: &SalarieDesigne, voulu: Option<&engagement::numeros::NumeroContrat>, dernier: Jour, debut: Jour, fin: Jour) -> R<Option<ArretSaisi>> {
     let cle = match ctx.cle_du_salarie(salarie) {
         Ok(cle) => cle,
-        Err(m) => return Ok(ArretEcrit::PasEncore(m.phrase)),
+        Err(_) => return Ok(None),
     };
     let contrat = match crate::imprevus::contrat_suspendu(ctx, &cle, &dernier, voulu) {
         Ok(contrat) => contrat,
-        Err(e) => return Ok(ArretEcrit::PasEncore(e.phrase)),
+        Err(e) if e.vient_du_disque() => return Err(e),
+        Err(_) => return Ok(None),
     };
-    let Some(motif) = c.motif else { return Ok(ArretEcrit::PasEncore("le motif n'est pas encore dit.".to_string())) };
+    let Some(motif) = c.motif else { return Ok(None) };
     let mut arret = crate::metier::imprevus::arret_a_ecrire(crate::metier::imprevus::ArretDit {
         cle: &cle,
         contrat: &contrat,
@@ -1889,29 +1869,18 @@ fn arret_tel_qu_il_s_ecrirait(ctx: &Contexte, compagnie: &engagement::variables:
         note: None,
     });
     crate::imprevus::poser_la_subrogation(ctx, compagnie, &mut arret)?;
-    Ok(ArretEcrit::Saisi(arret))
-}
-
-/// L'arret tel qu'il s'ecrirait, ou la phrase qui dit ce qui l'empeche encore de s'ecrire.
-enum ArretEcrit {
-    Saisi(ArretSaisi),
-    PasEncore(String),
+    Ok(Some(arret))
 }
 
 /// CE QUE REND `arret-obligations` : les obligations de l'arret ainsi saisi, et la boite qui le saisit.
 #[derive(Debug, Serialize)]
 pub(crate) struct ArretASaisir {
-    #[serde(flatten)]
-    obligations: ObligationsDeLArret,
+    obligations: Vec<Obligation>,
     #[serde(flatten)]
     boite: crate::imprevus::SaisieDUnImprevu,
 }
 
-impl Dite for ArretASaisir {
-    fn phrase(&self) -> &Phrase {
-        &self.obligations.phrase
-    }
-}
+impl Dite for ArretASaisir {}
 
 // Les libelles et les aides des cases de la boite d'un arret.
 const DERNIER_JOUR_TRAVAILLE: Affiche = Affiche::new("Dernier jour travaillé");
@@ -1991,15 +1960,10 @@ fn arret_obligations(ctx: &Contexte, c: ChargeArretObligations) -> R<ArretASaisi
     let contrat = crate::imprevus::contrat_de_la_saisie(ctx, cle.as_ref(), dernier, c.carte_numero.as_ref())?;
     let voulu = contrat.voulu(c.contrat.as_ref());
     // L'ARRET TEL QU'IL S'ECRIRAIT, quand le salarie, son contrat et les trois jours le permettent : d'ou la subrogation
-    // et le premier jour d'absence. Sinon, ce qui est tape seulement ; ce qui l'empeche se dit.
-    let ecrit = match (c.salarie.as_ref(), dernier, debut, fin) {
-        (Some(s), Some(dj), Some(d), Some(f)) => Some(arret_tel_qu_il_s_ecrirait(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &c, s, voulu.as_ref(), dj, d, f)?),
+    // et le premier jour d'absence. Sinon, ce qui est tape seulement : ce qui l'empeche, « Enregistrer » le dit.
+    let saisi = match (c.salarie.as_ref(), dernier, debut, fin) {
+        (Some(s), Some(dj), Some(d), Some(f)) => arret_tel_qu_il_s_ecrirait(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &c, s, voulu.as_ref(), dj, d, f)?,
         _ => None,
-    };
-    let (saisi, pas_encore) = match ecrit {
-        Some(ArretEcrit::Saisi(a)) => (Some(a), None),
-        Some(ArretEcrit::PasEncore(m)) => (None, Some(m)),
-        None => (None, None),
     };
     let a = match &saisi {
         Some(s) => ArretLu { reprise: c.reprise, date_accident: c.date_accident, ..ArretLu::de(s)? },
@@ -2036,11 +2000,7 @@ fn arret_obligations(ctx: &Contexte, c: ChargeArretObligations) -> R<ArretASaisi
         .collect::<R<_>>()?;
     let ensuite = (c.motif.is_some() && dernier.is_some() && !suites.is_empty()).then(|| format!("Il faudra ensuite : {}.", suites.join(" ; ")));
     let boite = boite_de_l_arret(ctx, &c, cle.as_ref(), illisible, &contrat, &obligations, ensuite)?;
-    let mut r = ObligationsDeLArret::de(obligations, |n| socle::phrase!("Obligations de l'arrêt : {}.", n));
-    if let Some(m) = pas_encore {
-        r.phrases.push(format!("La subrogation ne se tire pas encore : {}", m));
-    }
-    Ok(ArretASaisir { obligations: r, boite })
+    Ok(ArretASaisir { obligations, boite })
 }
 
 #[cfg(test)]

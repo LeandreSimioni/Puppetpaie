@@ -190,8 +190,8 @@ impl Suppression {
 }
 
 impl crate::enveloppe::Dite for Suppression {
-    fn phrase(&self) -> &socle::texte::Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&socle::texte::Phrase> {
+        Some(&self.phrase)
     }
 }
 

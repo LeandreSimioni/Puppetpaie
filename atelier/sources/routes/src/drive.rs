@@ -42,7 +42,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire chaque dossier du Drive lié, tel que le moteur l'a lu pour la session.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase, encarts, rangs : d'abord le Drive lu (le compte, l'heure de la lecture, les gestes « Actualiser » et « Sauvegarder maintenant »), puis chaque dossier sous PuppetPaie (le dossier de cette compagnie, celui d'une autre, l'ancienne sauvegarde commune, un dossier d'une ancienne version), sa dernière sauvegarde, son volume, et le geste qui le supprime quand le mot de passe du logiciel est posé (sinon un encart dit pourquoi) ; ce qui ne se lit pas se dit en encart. Le Drive se lit une fois pour la session (en fond à l'ouverture de la compagnie) : une lecture en cours se fait attendre",
+        rend: "encarts, rangs : d'abord le Drive lu (le compte, l'heure de la lecture, les gestes « Actualiser » et « Sauvegarder maintenant »), puis chaque dossier sous PuppetPaie (le dossier de cette compagnie, celui d'une autre, l'ancienne sauvegarde commune, un dossier d'une ancienne version), sa dernière sauvegarde, son volume, et le geste qui le supprime quand le mot de passe du logiciel est posé (sinon un encart dit pourquoi) ; ce qui ne se lit pas se dit en encart. Le Drive se lit une fois pour la session (en fond à l'ouverture de la compagnie) : une lecture en cours se fait attendre",
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
@@ -115,8 +115,8 @@ struct SauvegardeFaite {
 }
 
 impl Dite for SauvegardeFaite {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -170,7 +170,6 @@ type EcranDuDrive = EcranRendu<GesteDuDrive>;
 /// Ce que rend `drive-etat`.
 #[derive(Debug, Serialize)]
 struct DriveDit {
-    phrase: Phrase,
     #[serde(flatten)]
     ecran: EcranDuDrive,
 }
@@ -182,27 +181,23 @@ struct DossierSupprime {
     dossier: String,
 }
 
-/// Ce que rend `drive-actualiser` : la phrase de l'ecran du Drive relu.
+/// Ce que rend `drive-actualiser` : ce que le Drive relu porte.
 #[derive(Debug, Serialize)]
 struct DriveRelu {
     phrase: Phrase,
 }
 
 impl Dite for DriveRelu {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
-impl Dite for DriveDit {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for DriveDit {}
 
 impl Dite for DossierSupprime {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -229,8 +224,8 @@ impl MainPrise {
 }
 
 impl Dite for MainPrise {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -239,11 +234,11 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::DriveEtat => {
             let SansCharge {} = charge.lire()?;
-            en_json(etat(porte.ctx, false)?)
+            en_json(etat(porte.ctx, false)?.0)
         }
         Route::DriveActualiser => {
             let SansCharge {} = charge.lire()?;
-            en_json(DriveRelu { phrase: etat(porte.ctx, true)?.phrase })
+            en_json(DriveRelu { phrase: etat(porte.ctx, true)?.1 })
         }
         Route::DriveSupprimer => {
             let c: ChargeSupprimer = charge.lire()?;
@@ -561,10 +556,11 @@ fn geste_sauvegarder() -> GesteDeRoute<GesteDuDrive, SansCharge, SansCharge> {
 /// sous `PuppetPaie/`, et son geste « Supprimer… » quand le mot de passe du logiciel est pose (sa demande ; sans lui, le
 /// geste ne se propose pas et un encart dit pourquoi). Le Drive est celui que le moteur garde pour la session
 /// (`le_drive`) ; `relire` (`drive-actualiser`) le relit d'abord. Doux : une compagnie fictive, un Drive non lie, un Drive
-/// qui ne se lit pas, une identite ou un coffre illisibles se disent en encart, et rien ne se refuse.
-fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
+/// qui ne se lit pas, une identite ou un coffre illisibles se disent en encart, et rien ne se refuse. Avec
+/// l'ecran, ce que « Actualiser » en dit.
+fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<(DriveDit, Phrase)> {
     let mut encarts = vec![Encart::de(EtatDEcran::Information, "", "Ce que votre compte Google porte dans son dossier PuppetPaie : un dossier par compagnie, et ce qu'ont laissé les anciennes versions.")];
-    let fini = |encarts: Vec<Encart>, phrase: Phrase| DriveDit { phrase, ecran: EcranRendu { encarts, ..EcranRendu::vide() } };
+    let fini = |encarts: Vec<Encart>, phrase: Phrase| (DriveDit { ecran: EcranRendu { encarts, ..EcranRendu::vide() } }, phrase);
     if compagnie::demo::branchement(&ctx.racine)?.joue() {
         encarts.push(Encart::de(EtatDEcran::Information, "Rien ne part au Drive", "Sa sauvegarde et ses archives sont jouées."));
         return Ok(fini(encarts, Phrase::fixe("Rien ne part au Drive.")));
@@ -610,7 +606,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
             encarts.push(Encart::de(EtatDEcran::Refuse, "Le Drive ne se lit pas", e));
             let phrase = socle::phrase!("Le Drive de {} ne se lit pas. {}", compte, lu);
             let rangs = vec![rang_du_drive(Pastille::de(EtatDEcran::Refuse, "ne se lit pas"))];
-            return Ok(DriveDit { phrase, ecran: EcranRendu { encarts, rangs, ..EcranRendu::vide() } });
+            return Ok((DriveDit { ecran: EcranRendu { encarts, rangs, ..EcranRendu::vide() } }, phrase));
         }
     };
     // Ce qui ne se lit pas ici se dit en encart ; le reste de l'ecran se montre.
@@ -698,7 +694,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
         rangs.push(RangDeLEcran { pastille_ouvre: None, papiers: Vec::new(), bloc: None, titre: vu.nom.clone(), dit, pastille: Some(pastille), etat: None, montre: None, dossiers, gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
     }
     let phrase = socle::phrase!("Le Drive de {} : {} dossier(s). {}", compte, vus.len(), lu);
-    Ok(DriveDit { phrase, ecran: EcranRendu { encarts, rangs, ..EcranRendu::vide() } })
+    Ok((DriveDit { ecran: EcranRendu { encarts, rangs, ..EcranRendu::vide() } }, phrase))
 }
 
 // ------------------------------------------------------------------ drive-supprimer

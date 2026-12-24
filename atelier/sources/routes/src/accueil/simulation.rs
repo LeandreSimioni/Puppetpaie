@@ -155,8 +155,8 @@ pub(crate) struct PaieSimulee {
 }
 
 impl Dite for PaieSimulee {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 

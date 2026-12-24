@@ -474,6 +474,8 @@ function dire(quoi, type) {
   // Le refus d'un envoi d'une fictive ajoutée est déjà dans sa boîte (`montrerEnvoiRefuse`).
   if (ton === "erreur" && ENVOI_REFUSE_MONTRE !== null && texte === ENVOI_REFUSE_MONTRE) return;
   if (unRefus && refusDe(quoi).en_boite) { montrerLeRefus(quoi); return; }
+  // Un geste qui ouvre une lecture n'a rien fait à dire : l'écran se montre, le message reste.
+  if (!unRefus && !texte) return;
   const el = document.getElementById("message");
   if (unRefus) el.innerHTML = htmlDuRefus(quoi);
   else el.innerHTML = enPhrase(texte);

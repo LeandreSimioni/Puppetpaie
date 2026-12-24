@@ -489,7 +489,7 @@ fn la_fictive_tient_son_annee_et_se_livre(nom: &str, decembre: usize, dpae: &[&s
         let mois = format!("2026-{:02}", m);
         let e = outils::reussi(&outils::route(&racine, "etat-du-mois", json!({"mois": mois}), jour)).clone();
         let etats: Vec<&str> = e["etapes"].as_array().unwrap().iter().flat_map(|x| x["groupes"].as_array().unwrap().iter().filter_map(|g| g["etat"].as_str())).collect();
-        assert!(etats.contains(&"fait") && etats.iter().all(|x| *x == "fait" || *x == "rien"), "{} : {}", mois, e["phrase"]);
+        assert!(etats.contains(&"fait") && etats.iter().all(|x| *x == "fait" || *x == "rien"), "{} : {}", mois, e["etapes"]);
     }
     let exercices = outils::lire(&racine, "config/exercices.json");
     assert_eq!(exercices["clos"]["2026"]["sans_dsn"], json!([]), "2026 se clot avec ses douze DSN : {}", exercices);
@@ -881,7 +881,7 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     // sans terme, et 3 paies de decembre « completees ») : le contrat d'un permanent s'atteste mois par mois, et la paie
     // du mois porte ce que son bulletin compte.
     let apercu = outils::reussi(&outils::route(&racine, "importation-apercu", json!({}), jour)).clone();
-    assert!(apercu["encarts"].to_string().contains("tout est déjà là"), "{}", apercu["phrase"]);
+    assert!(apercu["encarts"].to_string().contains("tout est déjà là"), "{}", apercu["encarts"]);
     // UN INTERMITTENT D'UNE COMPAGNIE QUI EMPLOIE DES PERMANENTS NE VOIT RIEN D'UN PERMANENT (le bug : Molière et Talma, en
     // CDDU, voyaient les cases d'un salarie au mois) ; une permanente voit ce que la grille de son metier lit (le bug :
     // Champmesle, CDI, ADM020, groupe 4 de la CCNEAC, ne voyait pas son echelon, que son minimum exige : art. X.4.1).

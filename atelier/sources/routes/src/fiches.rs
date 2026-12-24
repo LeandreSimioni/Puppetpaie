@@ -292,8 +292,8 @@ pub(crate) enum ChargeActiver {
 macro_rules! dites {
     ($($t:ty),*) => {
         $(impl Dite for $t {
-            fn phrase(&self) -> &Phrase {
-                &self.phrase
+            fn phrase(&self) -> Option<&Phrase> {
+                Some(&self.phrase)
             }
         })*
     };
@@ -1800,13 +1800,12 @@ struct CoutsDits {
 /// la fiche la montre (un encart titre de l'annee) ; une fiche dont l'annee n'a rien a dire n'en montre rien.
 #[derive(Debug, serde::Serialize)]
 struct CoutDUneFiche {
-    phrase: Phrase,
     #[serde(flatten)]
     ecran: crate::ecran::EcranRendu<super::SansCharge>,
 }
 
 dites!(EffectifDit, CoutsDits, DemandeOubliee);
-dites!(CoutDUneFiche);
+impl Dite for CoutDUneFiche {}
 
 /// `couts` d'une seule fiche (`CoutDUneFiche`) : l'annee entiere se compte (`couts`), et seule sa ligne se dit.
 fn cout_d_une_fiche(ctx: &Contexte, c: ChargeCouts) -> R<CoutDUneFiche> {
@@ -1819,12 +1818,8 @@ fn cout_d_une_fiche(ctx: &Contexte, c: ChargeCouts) -> R<CoutDUneFiche> {
     let tous = couts(ctx, ChargeCouts { spectacle: None, salarie: None, ..c })?;
     let lignes = if cote { tous.spectacles } else { tous.salaries };
     let ligne = lignes.into_iter().find(|(k, _)| *k == de).map(|(_, l)| l.phrase);
-    let phrase = match &ligne {
-        Some(p) => socle::phrase!("{} : {}", annee, p),
-        None => socle::phrase!("{} : rien à dire.", annee),
-    };
     let encarts = ligne.map(|p| crate::Encart::de(socle::ecran::EtatDEcran::Information, &annee.to_string(), p.to_string())).into_iter().collect();
-    Ok(CoutDUneFiche { phrase, ecran: crate::ecran::EcranRendu { encarts, ..crate::ecran::EcranRendu::vide() } })
+    Ok(CoutDUneFiche { ecran: crate::ecran::EcranRendu { encarts, ..crate::ecran::EcranRendu::vide() } })
 }
 
 /// `couts` : le cout de l'annee, au jour du contexte (`documents::fiche_recapitulative::Recapitulatifs::couts_de_l_annee`).

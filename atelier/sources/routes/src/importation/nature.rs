@@ -878,8 +878,8 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
 }
 
 impl crate::enveloppe::Dite for NatureDite {
-    fn phrase(&self) -> &socle::texte::Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&socle::texte::Phrase> {
+        Some(&self.phrase)
     }
 }
 

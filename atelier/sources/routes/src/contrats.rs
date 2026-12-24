@@ -25,13 +25,17 @@ use socle::ecran::Pastille;
 macro_rules! dites {
     ($($t:ty),*) => {$(
         impl Dite for $t {
-            fn phrase(&self) -> &Phrase {
-                &self.phrase
+            fn phrase(&self) -> Option<&Phrase> {
+                Some(&self.phrase)
             }
         }
     )*};
 }
-dites!(ApercuSignature, ApercuAvenant, PapierVu, PiecesParties, SignaturesDemandees, Imprimes, NoteRecue, NotesRecues, VersionsDuContrat, Revenue);
+dites!(PapierVu, SignaturesDemandees, Imprimes, NoteRecue, NotesRecues, Revenue);
+impl Dite for VersionsDuContrat {}
+impl Dite for PiecesParties {}
+impl Dite for ApercuAvenant {}
+impl Dite for ApercuSignature {}
 use droit::contexte::{Contexte, IdSalarie};
 use droit::fiche::ValeurDeCase;
 use engagement::numeros::{NumeroContrat, NumeroDAvenant};
@@ -106,7 +110,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lister ce qui est parti pour un contrat : DPAE, contrat envoyé, signé, preuve.",
         charge: &ChargePieces::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"FULLER","numero":"FU1.26.01","acte":"contrat-signature"}"#,
-        rend: "la boîte du carré de l'acte, un écran qui s'ouvre en boîte : phrase (chaque pièce partie et son jour), titre, fermer ; encarts (un contrat qui n'est plus le bon) ; rangs : d'abord celui du carré, quand le mois montre l'engagement (dit : son spectacle ou la nature de son contrat, sa période, et, quand rien n'est parti, ce qui se dit sans pièce ; etat : la phrase du carré ; dossiers : celui d'un contrat signé ailleurs, ce qu'on y dépose et ce qui l'ouvre ; actions : ses gestes, chacun son libellé, son survol (titre), sa route, sa charge et son rang), ou, quand il manque de quoi calculer l'état du mois, son etat dit ce qui manque et les pièces se montrent quand même ; puis un rang par fichier parti, lu au journal : titre (ce qu'il est), dit (quand ; pour une DPAE, ce qu'elle a déclaré pour ce salarié, relu du fichier : quand elle a été écrite, l'embauche et son contrat, son NIR ou son absence, ou que le fichier ne se relit pas ou ne le déclare pas ; et absente : la phrase d'un fichier qui n'est plus là), actions (Ouvrir, le geste second qui ouvre la pièce telle qu'elle est partie)",
+        rend: "la boîte du carré de l'acte, un écran qui s'ouvre en boîte : titre, fermer ; encarts (un contrat qui n'est plus le bon) ; rangs : d'abord celui du carré, quand le mois montre l'engagement (dit : son spectacle ou la nature de son contrat, sa période, et, quand rien n'est parti, ce qui se dit sans pièce ; etat : la phrase du carré ; dossiers : celui d'un contrat signé ailleurs, ce qu'on y dépose et ce qui l'ouvre ; actions : ses gestes, chacun son libellé, son survol (titre), sa route, sa charge et son rang), ou, quand il manque de quoi calculer l'état du mois, son etat dit ce qui manque et les pièces se montrent quand même ; puis un rang par fichier parti, lu au journal : titre (ce qu'il est), dit (quand ; pour une DPAE, ce qu'elle a déclaré pour ce salarié, relu du fichier : quand elle a été écrite, l'embauche et son contrat, son NIR ou son absence, ou que le fichier ne se relit pas ou ne le déclare pas ; et absente : la phrase d'un fichier qui n'est plus là), actions (Ouvrir, le geste second qui ouvre la pièce telle qu'elle est partie)",
         refus: &[MANQUE],
         acte: Acte::Lit,
         phrase: 0,
@@ -151,7 +155,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer les versions d'un contrat et les papiers partis sur chacune.",
         charge: &ChargeVersions::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"FULLER","debut":"2026-11-27","numero":"FU1.26.01"}"#,
-        rend: "un écran qui s'ouvre en boîte, par-dessus la boîte des contrats d'où on l'ouvre : phrase, titre, fermer ; rangs, la frise des versions, de la plus ancienne à la présente : chaque version (titre ; dit : son jour, les changements depuis la précédente, ce qui est parti d'autre sur elle (DPAE, documents, DSN, signalement), ou, sur celle qui vaut, qu'elle est celle d'aujourd'hui ; actions : revenir, le geste qui y fait revenir la carte), puis chaque papier parti sur elle (sa pastille ; actions : réimprimer, noter signé ou pas signé) ; une version où aucun terme ne change ne se montre pas, ses papiers et ce qui est parti sur elle vont à la précédente",
+        rend: "un écran qui s'ouvre en boîte, par-dessus la boîte des contrats d'où on l'ouvre : titre, fermer ; rangs, la frise des versions, de la plus ancienne à la présente : chaque version (titre ; dit : son jour, les changements depuis la précédente, ce qui est parti d'autre sur elle (DPAE, documents, DSN, signalement), ou, sur celle qui vaut, qu'elle est celle d'aujourd'hui ; actions : revenir, le geste qui y fait revenir la carte), puis chaque papier parti sur elle (sa pastille ; actions : réimprimer, noter signé ou pas signé) ; une version où aucun terme ne change ne se montre pas, ses papiers et ce qui est parti sur elle vont à la précédente",
         refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié, le début et le numéro d'un contrat validé" }, MANQUE],
         acte: Acte::Lit,
         phrase: 600,
@@ -775,7 +779,6 @@ pub(crate) struct ContratASigner {
 /// la signature de l'employeur posees ; sinon il dit, au clic, ce qui manque et ou le poser).
 #[derive(Debug, Serialize)]
 pub(crate) struct ApercuSignature {
-    phrase: Phrase,
     #[serde(flatten)]
     boite: crate::ecran::EcranEnBoite<EcranDeLaBoite>,
     mois: Mois,
@@ -858,7 +861,6 @@ pub(crate) struct AvenantDit {
 /// l'avenant tel qu'il partirait (`papier-apercu`), l'envoyer (`demander-signature`). Parti, la boite se ferme.
 #[derive(Debug, Serialize)]
 pub(crate) struct ApercuAvenant {
-    phrase: Phrase,
     #[serde(flatten)]
     boite: crate::ecran::EcranEnBoite<EcranDeLAvenant>,
 }
@@ -904,7 +906,6 @@ type RangDeLaBoite = crate::ecran::RangDeLEcran<crate::SansCharge, crate::SansCh
 /// refuse) ; un rang par piece partie pour cet acte ; le mot qui la referme.
 #[derive(Debug, Serialize)]
 struct PiecesParties {
-    phrase: Phrase,
     #[serde(flatten)]
     boite: crate::ecran::EcranEnBoite<crate::ecran::EcranRendu<crate::SansCharge>>,
 }
@@ -942,7 +943,6 @@ charge! {
 /// plus ancienne a la presente.
 #[derive(Debug, Serialize)]
 pub(crate) struct VersionsDuContrat {
-    phrase: Phrase,
     #[serde(flatten)]
     boite: crate::ecran::EcranEnBoite<crate::ecran::EcranRendu<crate::SansCharge>>,
 }
@@ -1088,15 +1088,9 @@ fn versions_du_contrat(ctx: &Contexte, c: ChargeVersions) -> R<VersionsDuContrat
         }
     }
     let nom = ctx.nomme(&c.salarie);
-    let phrase = socle::phrase!(
-        "{}, contrat {} : {}.",
-        nom,
-        c.numero,
-        versions.iter().map(|x| format!("{} ({} papier{})", x.titre, x.papiers.len(), if x.papiers.len() > 1 { "s" } else { "" })).collect::<Vec<_>>().join(" ; ")
-    );
     // Ouverte depuis la boite des contrats, elle s'ouvre par-dessus : la refermer y revient.
     let ecran = crate::ecran::EcranRendu { rangs: versions.into_iter().flat_map(VersionDuContrat::en_rangs).collect(), ..crate::ecran::EcranRendu::vide() };
-    Ok(VersionsDuContrat { phrase, boite: crate::ecran::EcranEnBoite { titre: format!("Versions — {}, contrat {}", nom, c.numero), fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } })
+    Ok(VersionsDuContrat { boite: crate::ecran::EcranEnBoite { titre: format!("Versions — {}, contrat {}", nom, c.numero), fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } })
 }
 
 /// Ce que rend `revenir-a-la-version` : sa phrase.
@@ -1950,10 +1944,6 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     }
     Ok(ApercuSignature {
         // Ce qui est a faire signer : les contrats a envoyer ; un contrat signe n'en est plus.
-        phrase: match contrats.iter().filter(|c| c.a_envoyer).count() {
-            0 => socle::phrase!("Aucun contrat à faire partir ce mois-ci."),
-            n => socle::phrase!("Contrats à faire signer : {}.", n),
-        },
         boite: crate::ecran::EcranEnBoite {
             titre: format!("Faire signer les contrats — {}", mois.libelle(socle::mois::Graphie::Accentuee)),
             fermer: crate::FERMER,
@@ -2138,14 +2128,6 @@ impl AvenantLu {
         // Le contrat comme l'avenant le nomme (`{{avenant.reference}}`) : signe hors du logiciel, le papier ne porte
         // pas le numero que le logiciel lui a donne.
         let reference = if ailleurs { format!("commencé le {}", self.bornes.debut().jj_mm_aaaa()) } else { contrat };
-        let phrase = socle::phrase!(
-            "Avenant {} au contrat {} de {}, à effet du {} : {}.",
-            self.numero,
-            reference,
-            self.nom,
-            self.effet.jj_mm_aaaa(),
-            socle::ecran::compte(n, "modification", "modifications")
-        );
         // UNE MODIFICATION, UN RANG : l'article cite, l'ancien texte et le nouveau ; ou ce qui change, dit en clair.
         let modifications = self.modifications.iter().map(|m| match m.phrase.clone().filter(|_| m.en_clair()) {
             Some(phrase) => RangDeLAvenant::dit(m.article.clone(), vec![phrase]),
@@ -2179,7 +2161,7 @@ impl AvenantLu {
             .chain(envoyer.map(|g| g.parmi(ChargeDeLaBoite::Contrats, |x| x, |x| x)))
             .collect();
         let ecran = EcranDeLAvenant { encarts, rangs: std::iter::once(contrat).chain(modifications).collect(), cases, gestes, ..EcranDeLAvenant::vide() };
-        ApercuAvenant { phrase, boite: crate::ecran::EcranEnBoite { titre: format!("Avenant au contrat {}", reference), fermer: crate::FERMER, se_ferme_apres_un_geste: true, ecran } }
+        ApercuAvenant { boite: crate::ecran::EcranEnBoite { titre: format!("Avenant au contrat {}", reference), fermer: crate::FERMER, se_ferme_apres_un_geste: true, ecran } }
     }
 }
 
@@ -2565,19 +2547,10 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
         }
     }
     contrat.sort_by(|a, b| a.quand.cmp(&b.quand));
-    let de: String = qui.as_ref().map(|cle| format!(" de {}", ctx.nomme(cle))).into_iter().collect();
-    // La DPAE garde ses capitales ; une piece du contrat se dit en minuscule initiale.
-    let (pieces, dites): (Vec<PiecePartie>, Vec<String>) = match c.acte {
-        crate::etapes::ActeDuCarre::Dpae => {
-            let dites = dpae.iter().map(|p| format!("{} le {}", p.quoi, p.quand_dit)).collect();
-            (dpae, dites)
-        }
-        crate::etapes::ActeDuCarre::Contrat => {
-            let dites = contrat.iter().map(|p| format!("{} le {}", p.quoi[..1].to_lowercase() + &p.quoi[1..], p.quand_dit)).collect();
-            (contrat, dites)
-        }
+    let pieces: Vec<PiecePartie> = match c.acte {
+        crate::etapes::ActeDuCarre::Dpae => dpae,
+        crate::etapes::ActeDuCarre::Contrat => contrat,
     };
-    let phrase = if dites.is_empty() { socle::phrase!("Contrat {}{} : rien n'est parti.", numero, de) } else { socle::phrase!("Contrat {}{} : {}.", numero, de, dites.join(" ; ")) };
     // Ce que le carre en dit : la ligne de cet engagement, comme l'ecran du mois la calcule (`ligne_d_un_engagement`), et rien
     // d'autre. S'il manque de quoi la calculer, ce qui manque se dit a la place de l'etat : les pieces parties se montrent
     // quand meme. Une panne n'est pas un manque : elle remonte.
@@ -2601,5 +2574,5 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
         Err(e) => return Err(e),
     };
     ecran.rangs.extend(pieces.into_iter().map(PiecePartie::en_rang));
-    Ok(PiecesParties { phrase, boite: crate::ecran::EcranEnBoite { titre, fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } })
+    Ok(PiecesParties { boite: crate::ecran::EcranEnBoite { titre, fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } })
 }

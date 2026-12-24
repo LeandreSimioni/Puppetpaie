@@ -160,29 +160,28 @@ struct AvecLaCarte<T> {
 }
 
 impl<T: Dite> Dite for AvecLaCarte<T> {
-    fn phrase(&self) -> &Phrase {
+    fn phrase(&self) -> Option<&Phrase> {
         self.rendu.phrase()
     }
 }
 
 impl Dite for Validation {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 impl Dite for Modification {
-    fn phrase(&self) -> &Phrase {
+    fn phrase(&self) -> Option<&Phrase> {
         match self {
-            Modification::Faite { phrase, .. } => phrase,
-            Modification::Avertie { phrase, .. } => phrase,
+            Modification::Faite { phrase, .. } | Modification::Avertie { phrase, .. } => Some(phrase),
         }
     }
 }
 
 impl Dite for Retrait {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -678,8 +677,8 @@ struct Annulation {
 }
 
 impl Dite for Annulation {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 

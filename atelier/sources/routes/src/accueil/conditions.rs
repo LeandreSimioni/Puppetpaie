@@ -78,7 +78,6 @@ struct AcceptationDesConditions {
 /// le geste « J'accepte ».
 #[derive(Debug, Serialize)]
 pub(crate) struct ConditionsAAccepter {
-    phrase: Phrase,
     conditions: VersionDesConditions,
     #[serde(flatten)]
     ecran: EcranDesTuiles,
@@ -87,16 +86,11 @@ pub(crate) struct ConditionsAAccepter {
 /// Ce que rend `conditions-lire` : la boite qui les montre, sans rien a faire.
 #[derive(Debug, Serialize)]
 pub(crate) struct ConditionsALire {
-    phrase: Phrase,
     #[serde(flatten)]
     boite: EcranEnBoite<EcranDesTuiles>,
 }
 
-impl Dite for ConditionsALire {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for ConditionsALire {}
 
 /// Ce que rend `conditions-accepter` : la page se relit entiere (l'accueil, ses compagnies).
 #[derive(Debug, Serialize)]
@@ -105,15 +99,11 @@ pub(crate) struct Acceptees {
     apres: ApresLeGeste,
 }
 
-impl Dite for ConditionsAAccepter {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for ConditionsAAccepter {}
 
 impl Dite for Acceptees {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -319,7 +309,6 @@ pub(crate) fn a_accepter(inst: &Path) -> R<Option<ConditionsAAccepter>> {
     rangs.extend(par_partie(c.parties));
     let accepter = GesteDeRoute::avec_cases(Route::ConditionsAccepter, ChargeDeLAccueil::Rien(SansCharge {}), J_ACCEPTE, Vec::new(), ValeursDeLAccueil::default(), ChoixDeLAccueil::default()).principal();
     Ok(Some(ConditionsAAccepter {
-        phrase: Phrase::fixe("Lisez et acceptez les conditions d'utilisation avant d'utiliser le logiciel."),
         conditions: c.version,
         ecran: EcranRendu { rangs, gestes: vec![accepter], gestes_a_la_fin: true, ..EcranRendu::vide() },
     }))
@@ -336,7 +325,6 @@ pub(crate) fn a_lire() -> R<ConditionsALire> {
     let mut rangs = vec![RangDeLEcran::dit(String::new(), c.tete)];
     rangs.extend(par_partie(c.parties));
     Ok(ConditionsALire {
-        phrase: Phrase::fixe("Les conditions d'utilisation de PuppetPaie."),
         boite: EcranEnBoite { titre: c.titre, fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran: EcranRendu { rangs, ..EcranRendu::vide() } },
     })
 }

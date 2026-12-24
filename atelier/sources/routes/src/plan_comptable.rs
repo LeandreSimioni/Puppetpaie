@@ -28,7 +28,7 @@ const POSTE: Affiche = Affiche::new("Poste");
 const DEBITE: ColonneDeLaListe = ColonneDeLaListe::de("charge", Affiche::new("Compte débité"));
 const CREDITE: ColonneDeLaListe = ColonneDeLaListe::de("tiers", Affiche::new("Compte crédité"));
 
-const REND: &str = "phrase, encarts, gestes (remettre les comptes livrés, quand un compte en diffère), disposition en_tableau (les postes sont une liste : un tableau, le poste puis le compte débité et le compte crédité), cases (une ligne du plan par case, sa clé : brut, frais, avantages_en_nature, net, pas, retenues.<rubrique>, lignes.<cotisation>, regroupements.<regroupement>, organismes.<organisme> (son identifiant dans la DSN : le SIRET de son versement, ou le code de l'organisme complémentaire), provision_conges.conges ou provision_conges.charges ; son libellé, ce que le compte reçoit ; son bloc, la section ; ses parties, charge et tiers, celles qu'elle porte), enregistrer (la route, la charge, le champ où vont les cases : chacune sous sa clé)";
+const REND: &str = "phrase (d'un geste : ce qu'il vient de faire), encarts, gestes (remettre les comptes livrés, quand un compte en diffère), disposition en_tableau (les postes sont une liste : un tableau, le poste puis le compte débité et le compte crédité), cases (une ligne du plan par case, sa clé : brut, frais, avantages_en_nature, net, pas, retenues.<rubrique>, lignes.<cotisation>, regroupements.<regroupement>, organismes.<organisme> (son identifiant dans la DSN : le SIRET de son versement, ou le code de l'organisme complémentaire), provision_conges.conges ou provision_conges.charges ; son libellé, ce que le compte reçoit ; son bloc, la section ; ses parties, charge et tiers, celles qu'elle porte), enregistrer (la route, la charge, le champ où vont les cases : chacune sous sa clé)";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -78,14 +78,16 @@ charge! {
 /// CE QUE RENDENT LES ROUTES DU PLAN COMPTABLE : la phrase, et l'ecran tel qu'on le saisit.
 #[derive(Debug, Serialize)]
 struct PlanDit {
-    phrase: Phrase,
+    /// Ce qu'un geste vient de faire ; l'ecran qu'on lit n'en a pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    phrase: Option<Phrase>,
     #[serde(flatten)]
     ecran: EcranRendu<SansCharge, LigneDuPlan>,
 }
 
 impl Dite for PlanDit {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        self.phrase.as_ref()
     }
 }
 
@@ -172,11 +174,7 @@ fn dire(ctx: &Contexte, fait: Option<&str>) -> R<PlanDit> {
     for dit in a_faire {
         encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", dit));
     }
-    let phrase = match fait {
-        Some(f) => socle::phrase!("{}", f),
-        None if changes => socle::phrase!("Plan comptable : des comptes diffèrent du plan livré."),
-        None => socle::phrase!("Plan comptable : celui livré avec le logiciel."),
-    };
+    let phrase = fait.map(|f| socle::phrase!("{}", f));
     let enregistrer = Some(EnregistrerLEcran::de(Route::PlanComptableEnregistrer, SansCharge {}, COMPTES, ENREGISTRER));
     Ok(PlanDit { phrase, ecran: EcranRendu { encarts, gestes, cases, disposition: crate::ecran::DispositionDesCases::EnTableau(en_tableau()), enregistrer, ..EcranRendu::vide() } })
 }

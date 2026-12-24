@@ -77,7 +77,9 @@ charge! {
 /// saisit.
 #[derive(Debug, Serialize)]
 pub(crate) struct OrganismesDits {
-    phrase: Phrase,
+    /// Ce qu'un geste vient de faire ; l'ecran qu'on lit n'en a pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    phrase: Option<Phrase>,
     mois: Mois,
     #[serde(flatten)]
     ecran: EcranRendu<ChargeOrganismes, CleDeContrat>,
@@ -139,8 +141,8 @@ fn temps_des_contrats(ctx: &droit::contexte::Contexte) -> R<Vec<TempsDeLaCase<Co
 }
 
 impl Dite for OrganismesDits {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        self.phrase.as_ref()
     }
 }
 
@@ -163,15 +165,14 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     }
 }
 
-/// L'ecran des contrats tel qu'on le saisit : sa phrase (ce qui reste a dire a la compagnie, sinon combien de contrats la
-/// DSN declare), d'ou viennent les valeurs, les contrats de quel mois, ce qui manque ; un contrat par case, ses parties
+/// L'ecran des contrats tel qu'on le saisit : ce qu'un enregistrement vient de faire (`enregistre`), d'ou viennent les valeurs, les contrats de quel mois, ce qui manque ; un contrat par case, ses parties
 /// que la compagnie saisit (ce que les textes donnent se dit dessous et ne se saisit pas), sa periode, ses beneficiaires,
 /// ses temps ; l'historique de chaque contrat saisi ; et, quand une partie au moins se saisit, le geste qui enregistre, a
 /// partir du mois regarde.
 fn dire(lu: Lus, enregistre: bool, mut temps: Vec<TempsDeLaCase<ContratSaisi>>) -> R<OrganismesDits> {
     let n = lu.lignes.len();
     let reste = if lu.a_saisir { "il en reste à saisir" } else { "rien à saisir" };
-    let phrase = if enregistre { socle::phrase!("Enregistré. Contrats de la DSN : {} ; {}.", n, reste) } else { socle::phrase!("Contrats de la DSN : {} ; {}.", n, reste) };
+    let phrase = enregistre.then(|| socle::phrase!("Enregistré. Contrats de la DSN : {} ; {}.", n, reste));
     let mois = lu.mois;
     let mut encarts = vec![crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Ce que la DSN déclare de vos adhésions de prévoyance et de santé. La référence du contrat et le code de l'organisme se lisent sur le certificat d'adhésion et sur la fiche de paramétrage DSN de l'organisme. Le reste (organismes payés, Urssaf, taux AT/MP, compte France Travail) vient de la loi, de la convention et de la fiche Employeur.")];
     encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "", format!("Les contrats en vigueur en {}.", mois.libelle(socle::mois::Graphie::Accentuee))));

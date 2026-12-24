@@ -1021,15 +1021,10 @@ pub const ROUTES: &[Fiche] = &[
 /// demande à la route `mots-de-la-page` ; leur liste : `routes::ouverture::mots_de_la_page`.
 #[derive(serde::Serialize)]
 struct MotsDeLaPage {
-    phrase: socle::texte::Phrase,
     mots_communs: std::collections::BTreeMap<&'static str, &'static str>,
 }
 
-impl Dite for MotsDeLaPage {
-    fn phrase(&self) -> &socle::texte::Phrase {
-        &self.phrase
-    }
-}
+impl Dite for MotsDeLaPage {}
 
 /// OU CHAQUE ROUTE SE VOIT, ET SON ACTE (`plan-des-routes`) : ce que la page lit en s'ouvrant pour poser ses portes. La
 /// charge d'une route, et le reste de sa fiche, se lisent quand un geste l'appelle (`routes` avec `noms`) : AGENTS,
@@ -1049,7 +1044,6 @@ struct RouteAuPlan {
 /// Ce que rend `plan-des-routes`.
 #[derive(serde::Serialize)]
 struct LePlan {
-    phrase: socle::texte::Phrase,
     routes: Vec<RouteAuPlan>,
     portes: PortesDeLaPage,
 }
@@ -1133,11 +1127,7 @@ const PORTES: PortesDeLaPage = PortesDeLaPage {
     maj: Route::MajRecherche,
 };
 
-impl Dite for LePlan {
-    fn phrase(&self) -> &socle::texte::Phrase {
-        &self.phrase
-    }
-}
+impl Dite for LePlan {}
 
 crate::declaration::charge! {
     /// La charge de `routes` : toutes les routes (`avance`), ou le chemin simple.
@@ -1147,19 +1137,13 @@ crate::declaration::charge! {
     }
 }
 
-/// Ce que rend `routes` : la phrase, une ligne par route (« nom : geste »), et la fiche de chacune.
+/// Ce que rend `routes` : la fiche de chaque route.
 #[derive(serde::Serialize)]
 struct LeCatalogue {
-    phrase: socle::texte::Phrase,
-    phrases: Vec<socle::texte::Phrase>,
     routes: Vec<FicheEcrite>,
 }
 
-impl Dite for LeCatalogue {
-    fn phrase(&self) -> &socle::texte::Phrase {
-        &self.phrase
-    }
-}
+impl Dite for LeCatalogue {}
 
 /// `routes` : le catalogue, ce que `moteur routes --json` imprime. Il ne porte sur aucune compagnie.
 pub fn route(route: Route, charge: &Charge) -> R<Rendu> {
@@ -1174,12 +1158,12 @@ pub fn route(route: Route, charge: &Charge) -> R<Rendu> {
                 .iter()
                 .map(|f| RouteAuPlan { nom: f.nom(), acte: f.acte.mot_ecrit(), avance: f.ecran.avance(), ecran: f.ecran.place().map(Place::nom), affichage: f.ecran.mot() })
                 .collect();
-            en_json(LePlan { phrase: socle::phrase!("Routes : {}.", routes.len()), routes, portes: PORTES })
+            en_json(LePlan { routes, portes: PORTES })
         }
         Route::MotsDeLaPage => {
             let crate::SansCharge {} = charge.lire()?;
             let mots = crate::ouverture::mots_de_la_page();
-            en_json(MotsDeLaPage { phrase: socle::phrase!("Mots de la page : {}.", mots.len()), mots_communs: mots })
+            en_json(MotsDeLaPage { mots_communs: mots })
         }
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }
@@ -1190,8 +1174,7 @@ fn le_catalogue(c: ChargeDuCatalogue) -> R<LeCatalogue> {
         Some(noms) => catalogue().into_iter().filter(|f| noms.contains(&f.route)).collect(),
         None => catalogue().into_iter().filter(|f| c.avance == Some(true) || !f.ecran.avance()).collect(),
     };
-    let phrases: Vec<socle::texte::Phrase> = fiches.iter().map(|f| socle::phrase!("{} : {}", f.nom(), f.geste)).collect();
-    Ok(LeCatalogue { phrase: socle::phrase!("Routes : {} (la fiche de chacune : moteur routes NOM).", phrases.len()), phrases, routes: fiches.iter().map(Fiche::ecrite).collect::<R<_>>()? })
+    Ok(LeCatalogue { routes: fiches.iter().map(Fiche::ecrite).collect::<R<_>>()? })
 }
 
 /// Les modules dont les routes portent leur fiche, dans l'ordre du catalogue : l'ordre ou leurs exemples se jouent.

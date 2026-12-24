@@ -14,7 +14,7 @@ fenêtre de PuppetPaie tient la compagnie, c'est elle qui sert `route`, et la pe
   elle est avancée). `moteur routes NOM` : la fiche d'une route (son geste, sa charge, un exemple, ce qu'elle rend, ses
   refus et quoi corriger, si elle lit, écrit ou engage).
 - Jouer une route : `echo '{"route":"NOM","charge":{…}}' | moteur route [--racine <dossier de la compagnie>] [--texte]`
-  (`--texte` : la phrase que la fenêtre affiche). Un refus sort avec le code 1, la réponse dit pourquoi ; une commande
+  (`--texte` : ce que l'écran montre, un texte par ligne). Un refus sort avec le code 1, la réponse dit pourquoi ; une commande
   mal dite (option inconnue), avec le code 2.
 - Quand la fenêtre de PuppetPaie est ouverte sur la même compagnie, ou sur ses tuiles (elle prend alors la compagnie),
   c'est elle qui sert la route : la personne voit à l'écran ce que tu changes. Si elle demande le mot de passe, la

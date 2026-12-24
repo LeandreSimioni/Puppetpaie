@@ -130,7 +130,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les heures et cachets cumulés d'un intermittent (annexes 8 et 10).",
         charge: &ChargeDroits::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "phrase (ce que vaut ce compte), et l'écran : la liste des intermittents dont un engagement est connu ; celui choisi, son rang (son nom et sa fenêtre, ses comptes, où il en est, ses notes) et le tableau du mois",
+        rend: "l'écran : la liste des intermittents dont un engagement est connu ; celui choisi, son rang (son nom et sa fenêtre, ses comptes, où il en est, ses notes) et le tableau du mois",
         refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
@@ -181,14 +181,16 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 macro_rules! dite {
     ($($t:ty),*) => {
         $(impl Dite for $t {
-            fn phrase(&self) -> &Phrase {
-                &self.phrase
+            fn phrase(&self) -> Option<&Phrase> {
+                Some(&self.phrase)
             }
         })*
     };
 }
 
-dite!(FormesDuDossier, EcranDesExports, EtatsAExporter, CascNotee, EtatExporte, CascEnvoyee, Droits);
+dite!(FormesDuDossier, EcranDesExports, EtatsAExporter, CascNotee, EtatExporte, CascEnvoyee);
+
+impl Dite for Droits {}
 
 /// Les pieces du mois a ouvrir ou a remettre a la main : les PDF de `sorties/<mois>/envoi/`, chacune seule (jamais le PDF
 /// a imprimer, qui reunit celles de plusieurs salaries : ce fichier n'est la piece de personne).
@@ -1646,9 +1648,7 @@ const SALARIE_DES_DROITS: Affiche = Affiche::new("Salarié");
 /// (son nom et sa fenetre, ses comptes, ou il en est, ses notes, le tableau du mois).
 #[derive(Serialize)]
 struct Droits {
-    phrase: Phrase,
     mois: Mois,
-    phrases: Vec<String>,
     apres: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranRendu<DroitsDuMois, droit::fiche::CaseDeFiche, ValeursDesDroits, ChoixDesDroits>,
@@ -1706,7 +1706,6 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
     if !offerts.is_empty() {
         ecran.gestes.push(GesteDeRoute::avec_cases(Route::Droits, DroitsDuMois { mois: c.mois }, SALARIE_DES_DROITS, Vec::new(), ValeursDesDroits { salarie: c.salarie.clone() }, ChoixDesDroits { salarie: offerts }).en_liste("salarie"));
     }
-    let mut phrases = Vec::new();
     if let Some(cle) = &c.salarie {
         // Des droits comptes sans la date que la fiche porte seraient faux : elle se redit d'abord.
         if ctx.salarie_brut(cle).is_some_and(|f| droit::fiche::porte_un_illisible(f.anniversaire_droits.as_deref())) {
@@ -1729,10 +1728,10 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
                 lignes.push(("Avant la date anniversaire".into(), jours.dite_en_abrege()));
             }
         }
-        let phrase = if a.manque.est_nul() {
-            socle::phrase!("Seuil atteint, avec {} h de marge.", dit(p.heures_ouverture()? - a.heures_exigees))
+        let ou_il_en_est = if a.manque.est_nul() {
+            format!("Seuil atteint, avec {} h de marge.", dit(p.heures_ouverture()? - a.heures_exigees))
         } else {
-            socle::phrase!("Chez nous : {} h. Les {} h se comptent chez tous ses employeurs.", dit(p.heures_ouverture()?), dit(a.heures_exigees))
+            format!("Chez nous : {} h. Les {} h se comptent chez tous ses employeurs.", dit(p.heures_ouverture()?), dit(a.heures_exigees))
         };
         if anniv.is_none() {
             let case = droit::cases_des_fiches::champ(droit::fiche::NomDeFiche::Salarie, droit::fiche::CaseSalarie::AnniversaireDroits)?
@@ -1756,25 +1755,20 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
             ],
         );
         let nom = nom_de(cle);
-        phrases.push(format!("{} ({}) : {}", nom, p.libelle_fenetre, phrase));
         let mut dits: Vec<String> = lignes.into_iter().map(|(quoi, valeur)| format!("{} : {}", quoi, valeur)).collect();
-        dits.push(phrase.to_string());
+        dits.push(ou_il_en_est);
         dits.extend(notes);
         ecran.rangs.push(RangDeLEcran::dit(format!("{} — {}", nom, p.libelle_fenetre), dits));
         ecran.tableaux.push(tableau);
     }
-    // L'encart dit ce que vaut le compte ; la phrase, ce que dit celui du salarie choisi : la meme ne se dit pas deux fois.
+    // Ce que vaut le compte.
     let encart = if cles.is_empty() {
         "Aucun engagement d'intermittent n'est encore validé ni importé."
     } else {
         "Ce compte ne porte que les engagements de cette compagnie : le relevé de France Travail seul fait foi, et le seuil se compte sur tous les employeurs. Ces totaux sont un plancher."
     };
     ecran.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "", encart.to_string()));
-    let phrase = match phrases.first() {
-        Some(p) => socle::phrase!("{}", p),
-        None => Phrase::fixe(encart),
-    };
-    Ok(Droits { phrase, mois, phrases, apres: ApresLeGeste::PoserLEcran, ecran })
+    Ok(Droits { mois, apres: ApresLeGeste::PoserLEcran, ecran })
 }
 
 /// LA DATE DE NAISSANCE MANQUE-T-ELLE AU PLAFOND DE L'ENSEIGNEMENT de l'affiliation `a` ? Il depend de l'age : sans

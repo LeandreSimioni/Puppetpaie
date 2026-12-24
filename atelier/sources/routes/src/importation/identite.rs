@@ -276,8 +276,8 @@ pub(crate) struct IdentiteRepondue {
 }
 
 impl crate::enveloppe::Dite for IdentiteRepondue {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 

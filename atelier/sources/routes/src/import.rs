@@ -44,7 +44,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce qui est repris d'un ancien logiciel, et la boîte où déposer.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase ; l'écran : encarts (la nature des contrats à dire), gestes (importer, avec la case compagnie et ses choix quand les pièces portent plusieurs entreprises et que rien ne dit laquelle est la compagnie ; importation-apercu, sous « Avancé »), rangs (le dossier d'import : tant que rien n'est repris, ce qu'on y met, ensuite ce qu'on fait d'un document oublié ; ce qui l'ouvre, et importation-deposer, qui y met des fichiers du poste, choisis ou lâchés sur l'écran ; l'historique repris ; pour démarrer, une fois l'historique repris, ce qui reste à remplir pour faire des paies, et enregistrer-fiche qui remplit dans sa boîte les cases des fiches ; par bloc, les personnes à reconnaître et leurs deux gestes importation-identite, la nature des contrats de chaque salarié (importation-nature : la nature à choisir parmi celles proposées, chacune avec les cases qu'elle ouvre) et le brut des paies que les pièces taisent (importation-brut), ce qui attend l'éditeur), replis (ce qu'on met dans le dossier d'import)",
+        rend: "l'écran : encarts (la nature des contrats à dire), gestes (importer, avec la case compagnie et ses choix quand les pièces portent plusieurs entreprises et que rien ne dit laquelle est la compagnie ; importation-apercu, sous « Avancé »), rangs (le dossier d'import : tant que rien n'est repris, ce qu'on y met, ensuite ce qu'on fait d'un document oublié ; ce qui l'ouvre, et importation-deposer, qui y met des fichiers du poste, choisis ou lâchés sur l'écran ; l'historique repris ; pour démarrer, une fois l'historique repris, ce qui reste à remplir pour faire des paies, et enregistrer-fiche qui remplit dans sa boîte les cases des fiches ; par bloc, les personnes à reconnaître et leurs deux gestes importation-identite, la nature des contrats de chaque salarié (importation-nature : la nature à choisir parmi celles proposées, chacune avec les cases qu'elle ouvre) et le brut des paies que les pièces taisent (importation-brut), ce qui attend l'éditeur), replis (ce qu'on met dans le dossier d'import)",
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
@@ -250,8 +250,8 @@ struct PiecesMises {
 }
 
 impl Dite for PiecesMises {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -979,7 +979,6 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
     let importe_le = contrats.iter().filter_map(|c| c.contrat.importe_le).chain(paies.iter().filter_map(|p| p.paie.importe_le)).max();
     let debut = contrats.iter().filter_map(|c| c.periode).map(|p| p.debut()).min();
     let fin = contrats.iter().filter_map(|c| c.periode).filter_map(|p| p.fin()).max();
-    let salaries: HashSet<&droit::contexte::IdSalarie> = contrats.iter().map(|c| &c.salarie).collect();
     let editeur = attend_l_editeur(racine)?;
     let reprises = reprises_faites(racine, &contrats, &paies)?;
     // LE GESTE QUI IMPORTE demande la compagnie quand les pieces portent plusieurs entreprises (`entreprises_a_dire`).
@@ -1033,17 +1032,6 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
     let repris_titre = match le {
         Some(l) => format!("Historique repris le {}", l.jj_mm_aaaa()),
         None => "Historique repris".to_string(),
-    };
-    let phrase = match (&importe_le, &debut, &fin) {
-        (Some(le), Some(du), Some(au)) => {
-            socle::phrase!("Repris le {} : {} contrats, {} salariés, du {} au {}.", le.jj_mm_aaaa(), contrats.len(), salaries.len(), du.jj_mm_aaaa(), au.jj_mm_aaaa())
-        }
-        (Some(le), _, _) => socle::phrase!("Repris le {} : {} contrats, {} salariés.", le.jj_mm_aaaa(), contrats.len(), salaries.len()),
-        (None, _, _) => match ferme {
-            // L'encart dit pourquoi.
-            Some(_) => Phrase::fixe("Rien n'est repris d'un ancien logiciel."),
-            None => Phrase::fixe("Rien n'est repris d'un ancien logiciel : mettez ses bulletins de paie et une DSN déposée dans le dossier d'import, puis importez."),
-        },
     };
     // UN HISTORIQUE EST REPRIS des qu'une reprise ou un contrat l'est : la phrase qui dit quoi faire n'a plus a se dire.
     let repris = !reprises.is_empty() || !contrats.is_empty();
@@ -1125,7 +1113,7 @@ fn etat_importation(ctx: &Contexte, lues: Option<&BTreeMap<droit::fiche::Siren, 
         replis: if ferme.is_none() { vec![depliant_du_guide(&guide)] } else { Vec::new() },
         ..EcranRendu::vide()
     };
-    Ok(EtatImportation { phrase, ecran })
+    Ok(EtatImportation { ecran })
 }
 
 /// L'ecran de l'import qui ne se relit pas apres un import ecrit : ce qui l'en empeche, seul.
@@ -1786,24 +1774,19 @@ const MOTS_DU_COMPTE_RENDU: MotsDuCompteRenduDeLImport = MotsDuCompteRenduDeLImp
 };
 
 impl Dite for CompteRenduDeLImport {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 /// `importation-etat` : l'ecran de l'import (`EcranDeLImport`), tel que la page le pose.
 #[derive(Debug, Serialize)]
 struct EtatImportation {
-    phrase: Phrase,
     #[serde(flatten)]
     ecran: EcranDeLImport,
 }
 
-impl Dite for EtatImportation {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for EtatImportation {}
 
 /// Une source reprise, telle que la page la lit.
 #[derive(Debug, Serialize)]

@@ -21,7 +21,9 @@
  *     avec le même texte (les heures, les blancs et ce qu'une carte ouverte porte de saisie mis à part), depuis un autre onglet (`seMontreServi`) ; une boîte ouverte sous une autre, où l'agent ne revient
  *     pas ; un refus servi que la page ne dit pas ;
  *   - un texte coupé dans ce qu'une ouverture (une carte, un repli) ou une boîte montre (`coupes.js`) : le garde
- *     « chaque route se clique » ne regarde que ce qui se voit sans rien ouvrir.
+ *     « chaque route se clique » ne regarde que ce qui se voit sans rien ouvrir ;
+ *   - un texte qu'une route envoie et que la page n'emploie jamais (`jamais-lus.js`) : personne ne le voit, il s'ôte du
+ *     moteur.
  * Les actes réels (`acte` : `engage`) ne se cliquent jamais.
  *
  *   PUPPETPAIE_ATELIER=<moteur-atelier> node atelier/outils/garde/tout-cliquer.js <dossier de travail neuf> */
@@ -31,6 +33,7 @@ const fs = require("fs");
 const { execFileSync } = require("child_process");
 const banc = require("../banc/banc.js");
 const { coupes } = require("./coupes.js");
+const { noterCeQuiSeLit, jamaisLus } = require("./jamais-lus.js");
 
 const JOUR = "2026-12-12";
 
@@ -66,6 +69,8 @@ async function principal() {
   if (!fs.existsSync(fil)) atelier(["scenario", "livrer", path.join(depot, "atelier", "fictives", "fictive-fil-de-fer"), fil, "--jusqu-au", JOUR]);
   const plan = JSON.parse(atelier(["route", "--racine", fil, "--date", JOUR], JSON.stringify({ route: "plan-des-routes", charge: {} }))).resultat.routes;
   const engage = new Set(plan.filter((f) => f.acte && f.acte.startsWith("engage")).map((f) => f.nom));
+  // Les routes que la page montre : toutes, sauf les lectures avancées (le catalogue), faites pour la ligne de commande.
+  const montrees = new Set(plan.filter((f) => f.ecran || !f.avance).map((f) => f.nom));
   const fautes = [];
   // Ce que le moteur dit, à l'instant, de la compagnie que la page montre : la même route, par la ligne de commande.
   const lire = (d) => JSON.parse(atelier(["route", "--racine", fil, "--date", JOUR], JSON.stringify(d)));
@@ -111,6 +116,7 @@ async function principal() {
       await posee(page);
       for (let i = 0; i < 3 && await page.isVisible("#voile"); i++) await page.click("#voile", { position: { x: 5, y: 5 } });
     };
+    await page.addInitScript(noterCeQuiSeLit, [...engage]);
     await page.waitForSelector(".tuile.ajouter");
     await ouvrirLaCompagnie();
 
@@ -209,6 +215,7 @@ async function principal() {
       const dit = await page.innerText("#message").catch(() => "");
       if (refus.ok || !dit.includes(refus.refus.phrase.slice(0, 30))) fautes.push(`un refus servi à la ligne de commande ne se dit pas à l'écran (« ${dit} »)`);
     }
+    fautes.push(...jamaisLus(await page.evaluate(() => window.__garde_textes), montrees));
     // Le Fil de Fer a des engagements validés : aucune carte ouverte puis réduite d'un clic à côté, c'est que le garde ne
     // l'a pas vérifié.
     if (onglets.includes("paie") && !cartesVerifiees) fautes.push("Engagements : aucune carte validée ouverte puis réduite d'un clic à côté");

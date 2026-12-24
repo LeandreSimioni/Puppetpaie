@@ -61,7 +61,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce que la compagnie peut remplir d'avance pour ses premiers actes.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase ; l'écran : encarts (le titre et la note, ce qu'une DSN donnerait), rangs (une ligne par chose à remplir, rangée sous qui elle vise, qui dit à quoi elle sert et, quand elle ne se remplit pas ici, où elle se remplit et où trouver la valeur ; ce qu'une DSN donnerait ; ce que le moteur a posé, en information), gestes (« Remplir » : les cases des fiches qui se remplissent ici, une écriture par fiche)",
+        rend: "l'écran : encarts (le titre et la note, ce qu'une DSN donnerait), rangs (une ligne par chose à remplir, rangée sous qui elle vise, qui dit à quoi elle sert et, quand elle ne se remplit pas ici, où elle se remplit et où trouver la valeur ; ce qu'une DSN donnerait ; ce que le moteur a posé, en information), gestes (« Remplir » : les cases des fiches qui se remplissent ici, une écriture par fiche)",
         refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
@@ -202,13 +202,10 @@ impl Ord for CleDEcheance {
 /// Ce que rend `rappels`.
 #[derive(Debug, Serialize)]
 pub(crate) struct Rappels {
-    phrase: Phrase,
-    rappels: Vec<EcheanceDite>,
     /// LA BOITE DE L'OUVERTURE S'OUVRE-T-ELLE : quand il y a quelque chose a montrer, et seulement alors (un rappel du, une
     /// echeance du mois a faire, une ligne de « Pour démarrer », ce qu'une DSN pourrait donner). « Pour démarrer » refuse :
     /// la boite s'ouvre aussi, et son refus se dit a sa place.
     ouvrir_a_l_ouverture: bool,
-    phrases: Vec<String>,
     /// LA BOITE DE L'OUVERTURE, telle qu'elle se montre : la bienvenue et le jour ; les messages de l'editeur, chacun son
     /// geste « Lu » ; ce qui est du, chacun son geste ; ce qui tombe ce mois-ci ; l'annee qui vient, repliee ; et dessous,
     /// « Pour démarrer » (sa route). Elle se ferme « Plus tard » quand il y a quelque chose a faire.
@@ -269,21 +266,12 @@ struct Faite {
     fait: bool,
 }
 
-/// Ce que chaque route de ce module rend porte sa phrase.
-macro_rules! dites {
-    ($($t:ty),*) => {$(
-        impl Dite for $t {
-            fn phrase(&self) -> &Phrase {
-                &self.phrase
-            }
-        }
-    )*};
-}
-dites!(Rappels, PourDemarrerVu);
+impl Dite for PourDemarrerVu {}
+impl Dite for Rappels {}
 
 impl Dite for Faite {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -352,7 +340,7 @@ fn pour_demarrer_vu(ctx: &Contexte, d: declarations::demarrage::PourDemarrer) ->
     let listes = std::cell::OnceCell::new();
     let mut manques: Vec<ManqueVu> = d.manques.into_iter().map(|m| ManqueVu::de(ctx, &listes, m)).collect::<socle::echec::R<Vec<_>>>()?;
     let ecran = ecran_pour_demarrer(&d.titre, &d.note, &mut manques, d.dsn.as_ref(), &poses)?;
-    Ok(PourDemarrerVu { phrase: socle::phrase!("{}", d.phrase), titre: POUR_DEMARRER, ecran })
+    Ok(PourDemarrerVu { titre: POUR_DEMARRER, ecran })
 }
 
 /// L'ecran de « Pour démarrer » : son geste est « Remplir » (les cases de fiche).
@@ -934,7 +922,6 @@ fn rappels(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, demarrage: &Demar
     };
     let ouvrir_a_l_ouverture = !rappels.is_empty() || reste.is_some() || reste_illisible.is_some() || tout.iter().any(|e| e.a_faire_dans(courant)) || demarrage_a_quelque_chose || !messages.is_empty();
     let pour_demarrer = demarrage_se_montre.then(|| LectureDessous { route: Route::PourDemarrer, charge: ChargeDuGeste::Sans(SansCharge {}), en_tete: demarrage_a_quelque_chose });
-    let reste_dit: Vec<String> = reste.iter().flat_map(|r| std::iter::once(&r.titre).chain(&r.dit)).chain(&reste_illisible).cloned().collect();
     let des_mois_passes = reste
         .map(|r| RangDeLEcran { actions: vec![r.ouvrir], ..RangDeLEcran::dit(r.titre, r.dit) })
         .into_iter()
@@ -942,24 +929,14 @@ fn rappels(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, demarrage: &Demar
         .map(|r| r.dans(CE_MOIS))
         .collect();
     let ecran = ecran_de_l_ouverture(courant, tout, &rappels, &messages, des_mois_passes, pour_demarrer)?;
-    let mut phrases: Vec<String> = messages.iter().map(crate::messages::MessageDit::en_phrase).collect();
-    phrases.extend(rappels.iter().map(|r| {
-        let quand = if r.quand_dit.is_empty() { String::new() } else { format!(" Échéance : {}.", r.quand_dit) };
-        format!("{} ({}) : {} {}{}", r.titre, r.pastille.mots, r.question, r.detail, quand).replace("  ", " ")
-    }));
-    phrases.extend(reste_dit);
-    phrases.extend(sans_numero_conges_spectacles(ctx));
     Ok(Rappels {
-        phrase: socle::phrase!("Rappels : {}.", rappels.len()),
         boite: EcranEnBoite {
             titre: format!("{} — {}", BIENVENUE, st.aujourdhui.en_clair()),
             fermer: if rappels.is_empty() { "Fermer" } else { "Plus tard" },
             se_ferme_apres_un_geste: false,
             ecran,
         },
-        rappels,
         ouvrir_a_l_ouverture,
-        phrases,
     })
 }
 
@@ -1048,26 +1025,6 @@ fn ecran_de_l_ouverture(
         .collect();
     let dessous = pour_demarrer.into_iter().collect();
     Ok(EcranRendu { rangs, replis, dessous, ..EcranRendu::vide() })
-}
-
-/// LES SALARIES ACTIFS DONT LA FICHE DIT QU'ILS N'ONT PAS DE NUMERO CONGES SPECTACLES (`NumeroCongesSpectacles::SansNumero`)
-/// : une phrase chacun, qui dit la demarche sans rien promettre. « Tout salarié doit […] effectuer une demande
-/// d'immatriculation en ligne » ; « Si le salarié est de nationalité étrangère, l'employeur doit procéder à son
-/// immatriculation » (Audiens, mode d'emploi employeur :
-/// `atelier/reference/sources/audiens-dsn/audiens-conges-spectacles-mode-emploi-employeur-20261030.txt`, l. 168-180).
-fn sans_numero_conges_spectacles(ctx: &Contexte) -> Vec<String> {
-    use droit::fiche::Lue as _;
-    ctx.salaries
-        .values()
-        .filter(|s| !s.archivee() && s.num_conges_spectacles.dite().is_some_and(droit::fiche::NumeroCongesSpectacles::sans_numero))
-        .map(|s| {
-            let nom = [s.prenom_affichage.remplie(), s.nom_affichage.remplie()].into_iter().flatten().collect::<Vec<_>>().join(" ");
-            format!(
-                "{} n'a pas de numéro Congés Spectacles : la demande d'immatriculation à la caisse (Audiens) est à faire, en ligne par le salarié, ou par l'employeur pour un salarié de nationalité étrangère.",
-                nom
-            )
-        })
-        .collect()
 }
 
 /// TOUT CE QUI EST DU, ET QUAND : la seule fonction qui compose les echeances, dans l'ordre ou elles se font. D'abord
@@ -1906,7 +1863,6 @@ impl ManqueVu {
 /// `pour-demarrer` (`declarations::demarrage::PourDemarrer`) : sa phrase, et son ecran, ou chaque chose se dit une fois.
 #[derive(Debug, Serialize)]
 struct PourDemarrerVu {
-    phrase: Phrase,
     /// Son nom, que dit le retour d'ou l'on vient (`poserLeRetour`, `js/rappels.js`).
     titre: &'static str,
     /// Ce qu'il y a a remplir et ce qui est pose (`ecran_pour_demarrer`).

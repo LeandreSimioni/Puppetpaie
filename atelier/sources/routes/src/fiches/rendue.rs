@@ -10,7 +10,7 @@ use droit::cases_des_fiches;
 use serde::{Deserialize, Serialize};
 
 use crate::catalogue::Forme;
-use crate::enveloppe::{Dite, Phrase};
+use crate::enveloppe::Dite;
 use crate::ouverture::{Choix, DocumentMontre};
 use crate::temps::{CaseDatee, TempsDeLaCase};
 use declarations::champs::{self, Anomalie, Gravite};
@@ -24,7 +24,7 @@ use crate::mois::ChoixDeLaCase;
 use engagement::carte::PlaceDeLaCase;
 use socle::echec::{Classe, R};
 
-use super::ecriture::{anomalies_enregistrees, anomalies_saisies, comblee, verdict, SorteDeFiche, Tapee};
+use super::ecriture::{anomalies_enregistrees, anomalies_saisies, comblee, SorteDeFiche, Tapee};
 
 /// LA FICHE A RENDRE (`fiche`) : `{"nom": …}`, sa cle pour une fiche enregistree (aucune : une fiche neuve, ou
 /// l'entreprise), et ce qui est saisi (`changements`, comme a l'ecriture `enregistrer-fiche` et comme la carte : chacun
@@ -603,8 +603,6 @@ impl HistoireDUneCase {
 /// les rend), et l'historique de ses cases datees.
 #[derive(Serialize)]
 pub(crate) struct FicheRendue {
-    phrase: Phrase,
-    phrases: Vec<String>,
     #[serde(flatten)]
     entete: EnteteDeLaFiche,
     erreurs_titre: Option<String>,
@@ -618,11 +616,7 @@ pub(crate) struct FicheRendue {
     historique: Vec<HistoireDUneCase>,
 }
 
-impl Dite for FicheRendue {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for FicheRendue {}
 
 /// `fiche` : la fiche nommee, rendue (`rendre`). Une lecture : elle ne refuse que ce qui ne se lit pas (une cle
 /// inconnue) ; une case que son type refuse est sa faute, et le reste se rend.
@@ -684,7 +678,6 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
     };
     // Une valeur que le fichier porte et qui ne se lit plus se montre sur sa case, sa seule anomalie.
     let anomalies = super::ecriture::avec_les_illisibles::<F>(ctx, cle.as_ref(), anomalies);
-    let (phrase, phrases) = verdict(F::NOM, &anomalies)?;
     // L'entreprise d'une fiche de salarie ou de spectacle est celle de la compagnie ; celle de la fiche Employeur, la
     // fiche elle-meme, telle qu'on la saisit.
     let entreprise: &ChampsEntreprise = match F::a_juger(&plate) {
@@ -745,7 +738,7 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
     let en_faute = |c: &CategorieDeLaFiche| cases.iter().any(|k| c.cases.contains(&k.cle) && k.anomalie.as_ref().is_some_and(|a| a.gravite == Gravite::Erreur));
     let nommees: Vec<String> = categories.iter().filter(|c| en_faute(c)).filter_map(|c| c.nom).map(|n| format!("« {} »", n)).collect();
     let erreurs_note = if nommees.is_empty() { erreurs_note.to_string() } else { format!("dans {}", nommees.join(", ")) };
-    Ok(FicheRendue { phrase, phrases, entete, erreurs_titre, erreurs_note, enregistrer, cases, categories, reecrites, historique })
+    Ok(FicheRendue { entete, erreurs_titre, erreurs_note, enregistrer, cases, categories, reecrites, historique })
 }
 
 /// LES CATEGORIES DE LA FICHE `nom` (`CategorieDeLaFiche`) : celles de l'employeur, dans l'ordre du menu

@@ -185,8 +185,8 @@ fn sous_le_smic_dit(jour: &Jour) -> String {
 }
 
 impl Dite for ConventionDuMetier {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 

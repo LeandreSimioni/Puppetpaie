@@ -29,6 +29,6 @@ async function boiteCloture(action) {
   const x = r.exercices.find((e) => String(e.annee) === String(action.charge.annee));
   const g = x && x.gestes.find((y) => y.route === action.route);
   // L'année n'est plus à clore (close entre-temps) : ce que l'Historique en dit se dit ici.
-  if (!g) { dire(x ? `${x.annee} : ${x.infos_dit}` : r.phrase); return; }
+  if (!g) { dire(x ? `${x.annee} : ${x.infos_dit}` : r.exercices_dit); return; }
   await faireLeGeste(g, { titre: String(x.annee) }, async () => {});
 }
