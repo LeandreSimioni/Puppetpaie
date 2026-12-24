@@ -75,10 +75,10 @@ static PROCHAINE_CONVENTION: std::sync::atomic::AtomicUsize = std::sync::atomic:
 
 /// La petite fenetre de l'assistant (`l_assistant`) : une seule, sa taille a l'ouverture et la plus petite.
 const ASSISTANT: &str = "assistant";
-const TAILLE_DE_L_ASSISTANT: (i32, i32) = (380, 460);
-const TAILLE_MIN_DE_L_ASSISTANT: (i32, i32) = (300, 320);
+const TAILLE_DE_L_ASSISTANT: (u32, u32) = (380, 460);
+const TAILLE_MIN_DE_L_ASSISTANT: (u32, u32) = (300, 320);
 /// Son ecart au coin de la principale.
-const ECART_DE_L_ASSISTANT: i32 = 20;
+const ECART_DE_L_ASSISTANT: u32 = 20;
 
 /// LA PETITE FENETRE DE L'ASSISTANT (`routes::assistant::CHEMIN`), que son rond ouvre (Leandre, 23/12/2026 : « vraiment
 /// une deuxieme fenetre […] hors de la fenetre ») : toujours au-dessus, en bas a droite de la principale, qu'on pose ou l'on
@@ -99,8 +99,12 @@ fn l_assistant(app: &tauri::AppHandle, profil: std::path::PathBuf, page: Url) ->
         .data_directory(profil);
     if let Some(principale) = app.get_webview_window("principale") {
         let echelle = principale.scale_factor()?;
-        let (coin, taille) = (principale.outer_position()?.to_logical::<i32>(echelle), principale.outer_size()?.to_logical::<i32>(echelle));
-        fenetre = fenetre.position((coin.x + (taille.width - largeur - ECART_DE_L_ASSISTANT).max(0)).into(), (coin.y + (taille.height - hauteur - ECART_DE_L_ASSISTANT).max(0)).into());
+        let (mut coin, taille) = (principale.outer_position()?, principale.outer_size()?);
+        let sienne = tauri::LogicalSize::new(largeur + ECART_DE_L_ASSISTANT, hauteur + ECART_DE_L_ASSISTANT).to_physical::<u32>(echelle);
+        coin.x = coin.x.saturating_add_unsigned(taille.width.saturating_sub(sienne.width));
+        coin.y = coin.y.saturating_add_unsigned(taille.height.saturating_sub(sienne.height));
+        let coin: tauri::LogicalPosition<_> = coin.to_logical(echelle);
+        fenetre = fenetre.position(coin.x, coin.y);
     }
     fenetre.build().map(|_| ())
 }

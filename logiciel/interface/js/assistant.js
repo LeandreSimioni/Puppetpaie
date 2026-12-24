@@ -63,9 +63,10 @@ function rendreDeplacable(x, poignee, cle) {
     const r = x.getBoundingClientRect();
     const [dx, dy, x0, y0] = [ev.clientX - r.left, ev.clientY - r.top, ev.clientX, ev.clientY];
     let bouge = false;
+    // Tenu dès l'appui : un geste rapide sort de la poignée avant son premier mouvement.
+    poignee.setPointerCapture(ev.pointerId);
     const suivre = (e) => {
       if (!bouge && Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return;
-      if (!bouge) poignee.setPointerCapture(ev.pointerId);
       bouge = true;
       poser(e.clientX - dx, e.clientY - dy);
     };

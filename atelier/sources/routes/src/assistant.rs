@@ -59,7 +59,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::AssistantEnregistrer,
-        geste: "Écrire les réglages de l'assistant ; une clé neuve est d'abord éprouvée chez son fournisseur.",
+        geste: "Écrire les réglages de l'assistant, sa clé éprouvée chez son fournisseur.",
         charge: &ChargeDesReglages::CHARGE,
         exemple: r#"{"actif":true,"fournisseur":"mistral","modele":"mistral-large-latest"}"#,
         rend: "ce que assistant-reglages rend",
@@ -92,7 +92,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::AssistantDemander,
-        geste: "Demander quelque chose à l'assistant ; il répond dans la conversation, en se servant des routes.",
+        geste: "Demander quelque chose à l'assistant ; il répond en se servant des routes.",
         charge: &ChargeDeLaDemande::CHARGE,
         exemple: r#"{"demande":"Où en est la DSN de novembre ?"}"#,
         rend: CONVERSATION,
@@ -249,9 +249,10 @@ pub fn enregistrer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R<Re
     let voulus = Reglages { actif, fournisseur: c.fournisseur, adresse: mots(c.adresse), modele: mots(c.modele), modeles: Vec::new() };
     // Dans la demo du navigateur, rien ne va au reseau : la coche montre le rond, et sa conversation dit ou il repond.
     let chez = if crate::SANS_FIL { None } else { voulus.chez()? };
-    let posee = escalier.marche(|ctx| match &chez {
-        Some(chez) if actif && cle_neuve.is_none() => Coffre::du_poste(&ctx.racine).cle_de_l_assistant(chez.a_qui()),
-        Some(_) | None => Ok(None),
+    let posee = escalier.marche(|ctx| match (&chez, sans_coffre(ctx)?) {
+        (Some(_), Some(manque)) if actif || cle_neuve.is_some() => Err(socle::refus!("{}", manque.phrase)),
+        (Some(chez), _) if actif && cle_neuve.is_none() => Coffre::du_poste(&ctx.racine).cle_de_l_assistant(chez.a_qui()),
+        (_, _) => Ok(None),
     })?;
     let connus = match (&chez, cle_neuve.as_ref().or(posee.as_ref())) {
         (Some(chez), Some(cle)) => modeles(chez, cle)?,
@@ -277,6 +278,28 @@ pub fn enregistrer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R<Re
         };
         en_json(dire_les_reglages(ctx, Some(fait))?)
     })
+}
+
+/// Ce qui manque a la compagnie pour garder une cle.
+struct SansCoffre {
+    titre: &'static str,
+    phrase: &'static str,
+}
+
+/// LA CLE SE SCELLE DANS LE COFFRE, que le mot de passe du logiciel ouvre : une compagnie qui n'en a pas ne peut pas la garder. La demo du
+/// navigateur n'en demande pas.
+fn sans_coffre(ctx: &Contexte) -> R<Option<SansCoffre>> {
+    if crate::SANS_FIL || Coffre::du_poste(&ctx.racine).ouverture_exigee()? {
+        return Ok(None);
+    }
+    Ok(Some(if compagnie::demo::branchement(&ctx.racine)?.joue() {
+        SansCoffre {
+            titre: "Il se connecte dans votre compagnie",
+            phrase: "Une compagnie fictive n'a pas de mot de passe du logiciel, et c'est lui qui protège la clé. Ouvrez la vôtre, puis Configuration › Assistant.",
+        }
+    } else {
+        SansCoffre { titre: "Posez d'abord le mot de passe du logiciel", phrase: "C'est lui qui protège la clé. Il se pose dans Configuration › Mots de passe." }
+    }))
 }
 
 /// La case d'un champ des reglages, son libelle et sa forme tels que la charge les declare.
@@ -307,6 +330,11 @@ fn dire_les_reglages(ctx: &Contexte, fait: Option<&'static str>) -> R<ReglagesDi
         "Prenez un bon modèle",
         "Un modèle faible fera beaucoup d'erreurs de paie. Relisez toujours ce qu'il prépare : c'est vous qui validez et qui envoyez.",
     )];
+    let manque = sans_coffre(ctx)?;
+    let pret = manque.is_none();
+    if let Some(m) = manque {
+        encarts.insert(0, Encart::de(EtatDEcran::AFaire, m.titre, m.phrase));
+    }
     if let Some(phrase) = illisibles {
         encarts.push(Encart::de(EtatDEcran::Refuse, "Ces réglages ne se lisent plus", format!("Remplissez-les de nouveau, puis enregistrez. {}", phrase)));
     }
@@ -322,7 +350,7 @@ fn dire_les_reglages(ctx: &Contexte, fait: Option<&'static str>) -> R<ReglagesDi
     };
     let ecran = EcranRendu {
         encarts,
-        cases: vec![
+        cases: if !pret { Vec::new() } else { vec![
             case(cle!(ChargeDesReglages, actif), ValeurDeCase::de(&r.actif))?
                 .disant(vec!["Ce qu'il lit à l'écran (les noms, les montants) part chez le fournisseur, qui facture votre clé.".into()]),
             case(cle!(ChargeDesReglages, fournisseur), r.fournisseur.as_ref().and_then(ValeurDeCase::de))?.offrant(fournisseurs),
@@ -331,9 +359,9 @@ fn dire_les_reglages(ctx: &Contexte, fait: Option<&'static str>) -> R<ReglagesDi
             case(cle!(ChargeDesReglages, adresse), r.adresse.as_ref().and_then(ValeurDeCase::de))?
                 .avancee()
                 .informant("Pour le fournisseur « Autre » seulement : l'adresse de son API, si elle parle comme celle d'OpenAI. Un modèle installé sur ce poste : http://localhost:11434/v1, par exemple.".into()),
-        ],
+        ] },
         gestes: if posee { vec![GesteDeRoute::sans_cases(Route::AssistantCleRetirer, SansCharge {}, RETIRER_LA_CLE)] } else { Vec::new() },
-        enregistrer: Some(EnregistrerLEcran::a_plat(Route::AssistantEnregistrer, SansCharge {}, ENREGISTRER)),
+        enregistrer: pret.then(|| EnregistrerLEcran::a_plat(Route::AssistantEnregistrer, SansCharge {}, ENREGISTRER)),
         ..EcranRendu::vide()
     };
     Ok(ReglagesDits {

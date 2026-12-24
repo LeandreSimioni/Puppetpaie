@@ -858,9 +858,13 @@ details.relire[open] > summary { margin-bottom: 8px; }
 .assistant-tete { display: flex; align-items: center; gap: var(--pas); padding: 4px 4px 4px var(--pas); border-bottom: 1px solid var(--bord); cursor: move; touch-action: none; user-select: none; }
 .assistant-tete svg { width: 28px; height: 28px; }
 .assistant-tete [data-modele] { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--t-detail); }
-.assistant-tete .croix { width: 40px; height: 40px; }
+.assistant .assistant-tete .fenetre-boutons { display: flex; position: static; }
+.assistant .assistant-tete .croix { width: 40px; height: 40px; font-size: var(--t-ecran); color: inherit; cursor: pointer; }
 .assistant-corps { flex: 1; min-height: 0; overflow-y: auto; padding: var(--pas); display: flex; flex-direction: column; }
-.assistant-corps .fil { order: -1; margin: 0; }
+.assistant-corps > .carte { flex: 1; display: flex; flex-direction: column; margin: 0; padding: 0; border: 0; }
+.assistant-corps [data-fil] { order: -1; }
+.assistant-corps [data-ecran-cases] { margin-top: auto; }
+.assistant-corps .fil { margin: 0; }
 .assistant-corps .bloc-titre { display: none; }
 .assistant-corps .fil-message { border-bottom: 0; padding: 0 0 var(--pas); }
 .assistant-corps .fil-question { width: fit-content; max-width: 88%; margin-left: auto; padding: 7px 10px; background: var(--action-fond); white-space: pre-line; }

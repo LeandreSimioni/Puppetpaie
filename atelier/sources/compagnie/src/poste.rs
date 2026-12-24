@@ -122,8 +122,8 @@ fn pas_ouvert(chemin: &Path, e: &std::io::Error) -> R<OuvertureAuPoste> {
         "Le dossier"
     } else if est_un_pdf(chemin) {
         let octets = disque::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
-        let nom = chemin.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        return Ok(OuvertureAuPoste { phrase: format!("Aucun programme de cet ordinateur n'a ouvert ce PDF : il s'affiche ici. Il est là : {}.", chemin.display()), pdf: Some(PdfPasOuvert { nom, octets }) });
+        let pdf = chemin.file_name().map(|n| PdfPasOuvert { nom: n.to_string_lossy().into_owned(), octets });
+        return Ok(OuvertureAuPoste { phrase: format!("Aucun programme de cet ordinateur n'a ouvert ce PDF : il s'affiche ici. Il est là : {}.", chemin.display()), pdf });
     } else {
         "Le fichier"
     };
