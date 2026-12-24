@@ -85,7 +85,13 @@ async function poserLaListeLongue(select) {
   let r;
   const nom = select.dataset.liste;
   try { r = await api(PORTES.liste, { liste: JSON.parse(nom) }); }
-  catch (e) { select._lecture = null; dire(e, "erreur"); return; }
+  catch (e) {
+    select._lecture = null;
+    if (LISTE_OUVERTE && LISTE_OUVERTE.select === select) fermerLaListe();
+    dire(e, "erreur");
+    return;
+  }
+  select._lue = true;
   LISTES_LUES.set(nom, r.choix);
   if (!select.isConnected) return;
   const v = select.value;
@@ -237,7 +243,9 @@ function ouvrirLaListe(tape, filtre) {
   // Ce qu'on tape vise d'abord le choix qui commence ainsi : « fran » est Française, avant Terres australes françaises.
   const commence = q ? l.rangs.findIndex((o) => commeCherche(o.text).trim().startsWith(q)) : -1;
   l.actif = !l.rangs.length ? null : q ? Math.max(commence, 0) : choisi < 0 ? null : choisi;
-  if (q && !l.rangs.length) l.el.innerHTML = `<div class="liste-groupe">Aucun choix ne correspond à « ${echapper(filtre.trim())} ».</div>`;
+  // Une liste longue ne répond qu'une fois lue (`lireLaListeLongue`) : elle se repeint alors.
+  if (select.dataset.liste && !select._lue) l.el.innerHTML = `<div class="liste-groupe">Lecture de la liste…</div>`;
+  else if (q && !l.rangs.length) l.el.innerHTML = `<div class="liste-groupe">Aucun choix ne correspond à « ${echapper(filtre.trim())} ».</div>`;
   const r = tape.getBoundingClientRect();
   l.el.style.left = `${r.left}px`;
   l.el.style.minWidth = `${r.width}px`;
@@ -3389,6 +3397,16 @@ function casesDeLaFiche(f, depart = {}, enTableau = null) {
 const dessinDeLaFiche = (f) => JSON.stringify(f.cases.map((c) => [c.cle, c.choix,
   (c.parties || []).filter((p) => p.ouverte).map((p) => [p.cle, p.choix])]));
 
+/** FAIT `dessiner` SANS QUE BOUGE À L'ÉCRAN la case de `cible` où l'on tape : ce qui se pose, se montre ou se cache
+ *  au-dessus d'elle fait défiler la page d'autant. */
+function sansBougerLaCase(cible, dessiner) {
+  const haut = () => (cible.contains(document.activeElement) ? document.activeElement.getBoundingClientRect().top : null);
+  const avant = haut();
+  dessiner();
+  const apres = haut();
+  if (avant != null && apres != null) document.querySelector("main").scrollBy(0, apres - avant);
+}
+
 /** POSE DANS `cible` LA FICHE RENDUE `f` : la première fois, quand la route rend un autre dessin (d'autres cases, d'autres
  *  parties ouvertes, d'autres choix), ou quand elle a récrit des cases (`reecrites` : elles montrent ce qu'elle rend),
  *  elle se dessine (ce qui est déjà tapé reste dans sa case, et le curseur aussi ; un oui-non garde pour pré-rempli sa
@@ -3409,9 +3427,9 @@ function poserLaFiche(cible, f) {
     cible.dataset.dessin = dessinDeLaFiche(f);
     const tapees = new Map(controles());
     const actif = controles().find(([, x]) => zoneDeLaCase(x) === document.activeElement || x.contains(document.activeElement));
-    // La case où l'on tape garde sa place à l'écran et son curseur, quoi que la fiche redessinée pose au-dessus d'elle.
+    // La case où l'on tape garde son curseur.
     const tapee = actif && zoneDeLaCase(actif[1]);
-    const place = tapee && { haut: tapee.getBoundingClientRect().top, debut: tapee.selectionStart, fin: tapee.selectionEnd };
+    const place = tapee && { debut: tapee.selectionStart, fin: tapee.selectionEnd };
     // Une section par catégorie (`categories`, rendues par la route), sous son nom quand elle en a un : ses cases, son
     // « Avancé », l'historique de ses valeurs datées.
     const avances = () => [...cible.querySelectorAll(":scope > section")].map((s) => s.querySelector(":scope > details.e-avance"));
@@ -3442,7 +3460,6 @@ function poserLaFiche(cible, f) {
       const zone = zoneDeLaCase(garde[1]);
       zone.focus({ preventScroll: true });
       if (place.debut != null) zone.setSelectionRange(place.debut, place.fin);
-      document.querySelector("main").scrollBy(0, zone.getBoundingClientRect().top - place.haut);
     }
   } else {
     f.cases.forEach((c) => {

@@ -438,7 +438,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
         },
     }
     // LE TAUX AT/MP DE L'ANNEE, tant que la CARSAT ne l'a pas notifie : les paies appliquent celui d'avant.
-    if let Some(attendu) = ctx.taux_atmp_attendu(an) {
+    for attendu in ctx.taux_atmp_attendus(an)? {
         let l = manque_de_la_case(CaseEntreprise::TauxAtmp, format!("Le taux AT/MP {}", an), "", attendu.phrase)?;
         out.push(Manque { bloque: None, utile: Some("cotiser au taux de l'année".to_string()), sinon: Some("celui de l'année d'avant s'applique".to_string()), ..l });
     }

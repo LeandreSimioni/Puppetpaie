@@ -76,8 +76,8 @@ pub struct Departs {
 }
 
 impl Departs {
-    /// Les mois dont une DSN est partie.
-    pub fn mois_declares(&self) -> std::collections::BTreeSet<Mois> {
+    /// Les mois dont une DSN partie declare un engagement (sans salarie : `dsn_partie`).
+    pub fn mois_aux_engagements_declares(&self) -> std::collections::BTreeSet<Mois> {
         self.par_engagement.values().flatten().filter(|d| d.envoi == Envoi::Dsn).filter_map(|d| d.mois).collect()
     }
 

@@ -4011,11 +4011,11 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
                 p.ecrire().avertissements.push(Avis::de(v.dit.clone(), true));
             }
         }
-        // Un jour, une semaine ou douze semaines au-dela de la duree maximale du travail, toutes les cartes du salarie
-        // comprises : on le dit, l'employeur en repond.
         if let Some(texte) = deja_engage(data, e, &qui_de(&p.salarie)?) {
             p.ecrire().avertissements.push(Avis::de(texte, false));
         }
+        // Un jour, une semaine ou douze semaines au-dela de la duree maximale du travail, toutes les cartes du salarie
+        // comprises : on le dit, l'employeur en repond.
         for texte in duree::au_dela_des_maximums(ctx, compagnie, data, e, &p.salarie.id, &qui_de(&p.salarie)?)? {
             p.ecrire().avertissements.push(Avis::de(texte, false));
         }
@@ -4033,10 +4033,19 @@ pub fn deja_engage(vue: &saisie::VueDuMois, carte: &saisie::Carte, qui: &str) ->
     let communs = autre
         .filter(|c| c.salarie == carte.salarie && c.spectacle.is_some() && c.spectacle == carte.spectacle && c.metier == carte.metier)
         .find_map(|c| Some((c, jours(c).intersection(&siens).copied().collect::<Vec<_>>())).filter(|(_, j)| !j.is_empty()))?;
+    // Les premiers jours suffisent a le reconnaitre.
+    const JOURS_DITS: usize = 5;
+    let dits = communs.1.iter().take(JOURS_DITS).map(|j| j.jj_mm()).collect::<Vec<_>>().join(", le ");
+    let suite = match communs.1.len().saturating_sub(JOURS_DITS) {
+        0 => String::new(),
+        1 => " et un autre jour".to_string(),
+        n => format!(" et {} autres jours", n),
+    };
     Some(format!(
-        "{} a déjà un engagement pour ce spectacle le {} (contrat{}). Si c'est le même, supprimez l'un des deux.",
+        "{} a déjà un engagement pour ce spectacle le {}{} (contrat{}). Si c'est le même, supprimez l'un des deux.",
         qui,
-        communs.1.iter().map(|j| j.jj_mm()).collect::<Vec<_>>().join(", le "),
+        dits,
+        suite,
         crate::numeros::numero_dit(communs.0.numero.as_ref(), " n° ", "", " validé")
     ))
 }

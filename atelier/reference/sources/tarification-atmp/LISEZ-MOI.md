@@ -91,8 +91,10 @@ la sécurité sociale qu'ils appliquent (D. 242-6-2, D. 242-6-14) sont relevés 
   `routes::atmp::d_un_etablissement`) ; un taux laissé vide est celui de l'annexe 1 pour un risque « TC »
   (`droit::bareme::taux_atmp_applique`, lu par `bareme_atmp` pour la compagnie comme pour ses établissements). Tout autre
   taux se saisit tel que la CARSAT le notifie à l'établissement.
-- **Le taux d'une année pas encore notifié** : celui de l'année d'avant continue, une année au plus, et les mois déposés se
-  corrigent à la notification (`droit::bareme::taux_atmp_applique`), comme l'exemple de la fiche 863 de net-entreprises
+- **Le taux d'une année pas encore notifié** : celui de l'année d'avant continue, une année au plus
+  (`droit::bareme::taux_atmp_applique`). C'est une INFÉRENCE tirée de l'exemple de la fiche 863 de net-entreprises : un
+  taux notifié en novembre avec effet au 1er janvier, les mois déclarés à l'ancien taux restant à régulariser avec
+  l'Urssaf. Le logiciel nomme ces mois et ne les corrige pas
   (`../net-entreprises-base-connaissances/net-entreprises-fiche863-code-risque-taux-atmp-20250409.txt`).
 
 ## Empreintes

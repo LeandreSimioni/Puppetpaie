@@ -817,7 +817,16 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
         return Err(x.refus.clone());
     }
     if retenues.is_empty() {
-        let en_saisie = engagement::etats::valides_du_mois(ctx, le_mois)?.iter().filter(|v| !**v).count();
+        // Ceux dont la DPAE se fera une fois valides : leur contrat commence ce mois-ci, sa nature en a une, et elle n'est
+        // pas deja partie.
+        let mut en_saisie = 0;
+        for o in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(le_mois)? {
+            let carte = o.carte();
+            let partie = carte.salarie.as_ref().zip(carte.numero.as_ref()).is_some_and(|(s, n)| journal.departs.de(s, n).iter().any(|d| d.envoi == engagement::departs::Envoi::Dpae));
+            if !o.est_valide() && !partie && o.premier_mois() == le_mois && !crate::etapes::nature_sans_dpae(carte)? {
+                en_saisie += 1;
+            }
+        }
         let attendent = match en_saisie {
             0 => String::new(),
             1 => " Un engagement attend sa validation : sa DPAE se fait ensuite.".to_string(),
@@ -1688,18 +1697,26 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
             let demande = crate::coffre::demande_d_un_acte(&ctx.racine, &geste_dsn(a.nature_declaration, a.mois, a.evenement))?;
             let (gestes, sans_test, reel_ferme) = depots_ouverts(&d, a.mode, a.repetition.ouvre_le_reel(), &demande, false);
             let mut encarts: Vec<Encart> = joue.then(crate::ouverture::encart_fictive).into_iter().collect();
-            // LES BULLETINS DU MOIS SE FABRIQUENT AU DEPOT : ce que l'un d'eux attend d'une fiche se dit des l'ouverture.
-            if a.nature_declaration == droit::nature_declaration::NatureDeLaDeclaration::Mensuelle {
-                if let Some(e) = crate::gestes::depart::manque_des_bulletins(ctx, compagnie, a.mois)? {
-                    encarts.push(Encart::de(socle::ecran::EtatDEcran::AFaire, "", e.phrase.clone()).a_la_case_de(&e)?);
+            // CE QUE LA DSN DU MOIS ATTEND ENCORE SE DIT DES L'OUVERTURE, tant qu'elle n'est pas deposee : ce qu'une fiche doit
+            // aux bulletins, qui se fabriquent au depot ; le taux AT/MP de l'annee. Ce qui ne se lit pas se dit aussi, et ne
+            // ferme pas la boite.
+            if a.nature_declaration == droit::nature_declaration::NatureDeLaDeclaration::Mensuelle && a.deja_depose.is_none() {
+                use socle::ecran::EtatDEcran::AFaire;
+                use socle::echec::ou_son_refus;
+                let manque = ou_son_refus(crate::gestes::depart::manque_des_bulletins(ctx, compagnie, a.mois))?.unwrap_or_else(Some);
+                if let Some(e) = manque {
+                    encarts.push(Encart::de(AFaire, "", e.phrase.clone()).a_la_case_de(&e)?);
                 }
-            }
-            if let Some(e) = ctx.taux_atmp_attendu(a.mois.annee()) {
-                encarts.push(Encart::de(
-                    socle::ecran::EtatDEcran::AFaire,
-                    format!("Taux AT/MP {}", a.mois.annee()),
-                    "Il n'est pas encore inscrit : cette DSN déclare celui de l'année d'avant. Si la notification de la CARSAT est arrivée, inscrivez-le d'abord.",
-                ).a_la_case_de(&e)?);
+                let titre = format!("Taux AT/MP {}", a.mois.annee());
+                match ou_son_refus(ctx.taux_atmp_attendus(a.mois.annee()))? {
+                    Ok(attendus) => {
+                        for e in attendus {
+                            let phrase = format!("{} Cette DSN déclare celui de l'année d'avant. Si la notification est arrivée, inscrivez-le d'abord.", e.phrase);
+                            encarts.push(Encart::de(AFaire, titre.clone(), phrase).a_la_case_de(&e)?);
+                        }
+                    }
+                    Err(e) => encarts.push(Encart::de(AFaire, titre, e.phrase.clone()).a_la_case_de(&e)?),
+                }
             }
             // L'encart de son etat dit la comparaison a la paie, le remplacement, les avertissements de son ecriture, le
             // test, ce qui ferme le reel : sa ligne a la suite de la phrase du remplacement, et rien de cela ne se redit
@@ -1744,7 +1761,7 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
                 tableaux: vec![a.tableau.clone()],
                 rangs: Vec::new(),
             };
-            let boite = ecran_du_depot(&declaration, titre, declare, (&avertissements, &informations), encarts, &a.repetition, depots, attendre(&a.repetition));
+            let boite = ecran_du_depot(&declaration, titre, declare, (&avertissements, &informations), encarts, &a.repetition, depots, (!faite).then(|| attendre(&a.repetition)).flatten());
             DepotApercu::Dpae(Dit { phrase, demande, phrases, apercu: a, boite })
         }
     })

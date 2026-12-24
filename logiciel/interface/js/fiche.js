@@ -77,10 +77,12 @@ async function ouvrirLaFicheRendue(fiche) {
     } catch (e) { dire(e, "erreur"); return; }
     if (n !== tour || !cases.isConnected) return;
     for (const [k, t] of [...changees]) if (t <= n) changees.delete(k);
-    form.querySelector("[data-fiche-erreurs]").innerHTML = encart(r2);
-    poserLaFiche(cases, r2);
-    poserLesCategories(r2);
-    montrerLaCategorie(CATEGORIE);
+    sansBougerLaCase(cases, () => {
+      form.querySelector("[data-fiche-erreurs]").innerHTML = encart(r2);
+      poserLaFiche(cases, r2);
+      poserLesCategories(r2);
+      montrerLaCategorie(CATEGORIE);
+    });
   };
   const changer = (e) => {
     const c = e.target.closest && e.target.closest(".case[data-cle]");

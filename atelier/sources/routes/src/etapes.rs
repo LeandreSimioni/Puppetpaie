@@ -2304,7 +2304,7 @@ fn embauche_retenue(departs: &engagement::departs::Departs, mois: Mois, o: &enga
 }
 
 /// La nature que dit la carte `e` n'a pas de DPAE (`Nature::sans_dpae`) ; une carte qui n'en dit pas en aura une.
-fn nature_sans_dpae(e: &engagement::saisie::Carte) -> R<bool> {
+pub(crate) fn nature_sans_dpae(e: &engagement::saisie::Carte) -> R<bool> {
     Ok(e.nature.map(droit::natures::NatureDeContrat::proprietes).transpose()?.is_some_and(|n| n.sans_dpae()))
 }
 
@@ -4784,12 +4784,38 @@ fn noms_des_etapes(cles: &[QuelleEtape]) -> String {
     ORDRE.iter().filter(|c| cles.contains(c)).map(|c| c.nom()).collect::<Vec<_>>().join(", ")
 }
 
-/// CE QUI RESTE AU PLUS ANCIEN MOIS PASSE qui n'est pas fini, et qu'aucun rappel ne dit (la DPAE et la DSN ont les
-/// leurs) : une phrase ; `None`, rien.
-pub(crate) fn reste_d_un_mois_passe(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie) -> R<Option<String>> {
-    let a_ouvrir = Moteur::nouveau(ctx, compagnie).mois_a_ouvrir()?;
-    let reste: Vec<QuelleEtape> = a_ouvrir.reste.into_iter().filter(|c| matches!(c, QuelleEtape::Signature | QuelleEtape::Documents)).collect();
-    Ok((!reste.is_empty()).then(|| format!("{} : il reste {}", a_ouvrir.mois.libelle(Graphie::Accentuee), noms_des_etapes(&reste))))
+/// CE QUI RESTE AUX MOIS PASSES et qu'aucun rappel ne dit (la DPAE et la DSN ont les leurs) : le plus ancien, avec le geste
+/// qui l'ouvre ; les autres se nomment sous lui. `None` : rien.
+pub(crate) struct ResteDesMoisPasses {
+    pub(crate) titre: String,
+    pub(crate) dit: Vec<String>,
+    pub(crate) ouvrir: Action,
+}
+
+/// Le reste des mois passes, lu de ce qui est ecrit, sans calcul. Un mois qui ne se lit pas le dit a sa place, et ne tait
+/// pas les autres.
+pub(crate) fn reste_des_mois_passes(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie) -> R<Option<ResteDesMoisPasses>> {
+    let mut m = Moteur::nouveau(ctx, compagnie);
+    m.ecrit = true;
+    let mut restent: Vec<(Mois, String)> = Vec::new();
+    for mois in crate::rappels::mois_a_parcourir(ctx, compagnie, ctx.aujourdhui)? {
+        if mois >= ctx.aujourdhui.mois_civil() || m.exercice_clos(mois.annee())? {
+            continue;
+        }
+        match socle::echec::ou_son_refus(m.etapes_restantes(mois))? {
+            Ok(reste) => {
+                let reste: Vec<QuelleEtape> = reste.into_iter().filter(|c| matches!(c, QuelleEtape::Signature | QuelleEtape::Documents)).collect();
+                if !reste.is_empty() {
+                    restent.push((mois, format!("il reste {}", noms_des_etapes(&reste))));
+                }
+            }
+            Err(e) => restent.push((mois, e.phrase)),
+        }
+    }
+    let mut lignes = restent.into_iter().map(|(mois, reste)| (mois, format!("{} : {}", mois.libelle(Graphie::Accentuee), reste)));
+    let Some((mois, titre)) = lignes.next() else { return Ok(None) };
+    let ouvrir = action(Route::EtatDuMois, ChargeMois { mois }, None, "Ouvrir le mois".into());
+    Ok(Some(ResteDesMoisPasses { titre, dit: lignes.map(|(_, l)| l).collect(), ouvrir }))
 }
 
 /// CE QUI RESTE AUX MOIS DE L'ANNEE `annee` : une phrase par mois qui n'est pas fini.

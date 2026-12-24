@@ -914,6 +914,18 @@ fn numero_en_nom(n: &NumeroDeBulletin) -> String {
 /// annexes VIII et X) ; tout ce qui manque, d'un coup, avant que rien ne s'ecrive. Une valeur a saisir de nouveau que l'un
 /// d'eux porte le refuse aussi (`Contexte::exiger_lisible`).
 fn exiges_des_bulletins(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, paies: &[&Paie]) -> R<()> {
+    match droit::cases_des_fiches::refus_des_manques(BULLETIN, &fiches_des_bulletins(ctx, ent, paies)?, &[])? {
+        Some(m) => Err(m),
+        None => Ok(()),
+    }
+}
+
+/// L'acte qui exige des fiches ce que les bulletins portent.
+const BULLETIN: droit::cases_des_fiches::ActeExigeant = droit::cases_des_fiches::ActeExigeant::Bulletin;
+
+/// Les fiches que les bulletins des paies `paies` lisent, lisibles (`exiges_des_bulletins`), chacune avec l'endroit ou elle se
+/// remplit.
+fn fiches_des_bulletins<'a>(ctx: &Contexte, ent: &'a droit::fiche::ChampsEntreprise, paies: &[&'a Paie]) -> R<Vec<(droit::cases_des_fiches::FicheAJuger<'a>, droit::fiche::OuRemplir)>> {
     use droit::cases_des_fiches::FicheAJuger;
     ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, paies.iter().map(|p| p.engagement.contrat().debut()).min(), paies.iter().map(|p| &p.salarie.id), paies.iter().filter_map(|p| p.spectacle.as_ref()).map(|s| &s.cle))?;
     let mut fiches: Vec<(FicheAJuger<'_>, droit::fiche::OuRemplir)> = vec![(FicheAJuger::Entreprise(ent), droit::fiche::OuRemplir::Entreprise)];
@@ -930,19 +942,22 @@ fn exiges_des_bulletins(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, pa
         };
         fiches.push((FicheAJuger::Spectacle(&sp.champs), droit::fiche::OuRemplir::Spectacle { cle: sp.cle.clone(), nom }));
     }
-    match droit::cases_des_fiches::refus_des_manques(droit::cases_des_fiches::ActeExigeant::Bulletin, &fiches, &[])? {
-        Some(m) => Err(m),
-        None => Ok(()),
-    }
+    Ok(fiches)
 }
 
-/// Un refus qu'une case de fiche regle : elle manque, ou se saisit de nouveau.
-fn attend_une_case(e: &Echec) -> bool {
-    matches!(e.classe, Some(Classe::CaseExigee | Classe::ValeurARedire))
+/// CE QUE LES BULLETINS DES PAIES `paies` ATTENDENT D'UNE FICHE, dit avant l'acte, avec sa case : elle manque, ou se saisit
+/// de nouveau ; `None` : rien.
+fn attendu_des_bulletins(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, paies: &[&Paie]) -> R<Option<Echec>> {
+    let fiches = match fiches_des_bulletins(ctx, ent, paies) {
+        Err(e) if e.classe == Some(Classe::ValeurARedire) => return Ok(Some(e)),
+        lues => lues?,
+    };
+    let manque = droit::cases_des_fiches::manques_dits(BULLETIN, &fiches, &[])?;
+    Ok(manque.map(|(case, m)| case.refus(Classe::CaseExigee, format!("Pour {}, il manque {}.", BULLETIN.en_clair(), m))))
 }
 
-/// CE QUE LES BULLETINS QUI RESTENT A FABRIQUER EN `mois` ATTENDENT D'UNE FICHE (`exiges_des_bulletins`) : le refus que
-/// leur fabrication rendrait, avec sa case ; `None` : rien.
+/// CE QUE LES BULLETINS QUI RESTENT A FABRIQUER EN `mois` ATTENDENT D'UNE FICHE (`attendu_des_bulletins`), avec sa case ;
+/// `None` : rien.
 pub(crate) fn manque_des_bulletins(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<Option<Echec>> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let cles = engagement::etats::bulletins_du_mois(ctx, compagnie, mois, &departs)?.manquent;
@@ -952,32 +967,20 @@ pub(crate) fn manque_des_bulletins(ctx: &Contexte, compagnie: &VariablesDeLaComp
     let sien = |v: &engagement::etats::Valide| v.objet().carte().salarie.as_ref().is_some_and(|s| cles.contains(s));
     let Some((_, paies)) = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &sien)? else { return Ok(None) };
     let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));
-    match exiges_des_bulletins(ctx, &ent, &paies.iter().filter(|p| !p.sans_paie()).collect::<Vec<_>>()) {
-        Ok(()) => Ok(None),
-        Err(e) if attend_une_case(&e) => Ok(Some(e)),
-        Err(e) => Err(e),
-    }
+    attendu_des_bulletins(ctx, &ent, &paies.iter().filter(|p| !p.sans_paie()).collect::<Vec<_>>())
 }
 
-/// LES SALARIES `cles` DONT LES BULLETINS PEUVENT SE FABRIQUER, et une phrase pour chacun des autres : ce qui manque a
-/// son spectacle ne retient que lui. Personne ne reste : le refus du premier, avec sa case.
-pub(crate) fn sans_les_incomplets(ctx: &Contexte, mois: Mois, cles: Vec<IdSalarie>, paies: &[Paie], nom: impl Fn(&IdSalarie) -> String) -> R<(Vec<IdSalarie>, Vec<String>)> {
+/// LES SALARIES PARMI `cles` DONT LE BULLETIN ATTEND UNE CASE DE FICHE, chacun avec ce qui lui manque et sa case : ce qui
+/// manque a son spectacle ne retient que lui.
+pub(crate) fn incomplets(ctx: &Contexte, mois: Mois, cles: &[IdSalarie], paies: &[Paie]) -> R<HashMap<IdSalarie, Echec>> {
     let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));
-    let (mut gardes, mut dits, mut premier) = (Vec::new(), Vec::new(), None);
+    let mut attendent = HashMap::new();
     for cle in cles {
-        match exiges_des_bulletins(ctx, &ent, &paies.iter().filter(|p| p.salarie.id == cle && !p.sans_paie()).collect::<Vec<_>>()) {
-            Ok(()) => gardes.push(cle),
-            Err(e) if attend_une_case(&e) => {
-                dits.push(format!("{} attend : {}", nom(&cle), e.phrase));
-                premier.get_or_insert(e);
-            }
-            Err(e) => return Err(e),
+        if let Some(e) = attendu_des_bulletins(ctx, &ent, &paies.iter().filter(|p| p.salarie.id == *cle && !p.sans_paie()).collect::<Vec<_>>())? {
+            attendent.insert(cle.clone(), e);
         }
     }
-    match premier {
-        Some(e) if gardes.is_empty() => Err(e),
-        _ => Ok((gardes, dits)),
-    }
+    Ok(attendent)
 }
 
 /// CE QUE LA DSN DE L'ETABLISSEMENT `nic` CORRIGE DES MOIS PASSES, parmi les corrections `regs`

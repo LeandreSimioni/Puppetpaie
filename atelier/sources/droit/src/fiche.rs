@@ -4828,7 +4828,7 @@ impl FicheSalarie {
     /// SA NATIONALITE TELLE QUE LA DSN LA DECLARE (`nationalite::codification_ue`), S21.G00.30.013 : ni code ni pays, elle
     /// manque a sa fiche.
     pub fn nationalite_declaree(&self) -> R<CodeNationalite> {
-        crate::nationalite::codification_ue(&self.nationalite())?.ok_or_else(|| self.a_remplir(CaseSalarie::CodeNationaliteDsn).manque())
+        crate::nationalite::codification_ue(&self.nationalite())?.ok_or_else(|| self.a_remplir(CaseSalarie::PaysNationalite).manque())
     }
 
     /// Son adresse a l'etranger n'a pas de code de distribution.
@@ -5033,10 +5033,10 @@ impl std::ops::DerefMut for SalarieDuContrat {
     }
 }
 
-/// Les cases `cases` de la fiche `$de` passent dans `$vers` quand celle-ci n'en dit aucune : elles se disent ensemble.
+/// Les cases de la fiche `$de` passent ensemble dans `$vers`, quand `$incomplet` : elles se disent ensemble.
 macro_rules! reprises_ensemble {
-    ($vers:expr, $de:expr, $($case:ident),+ $(,)?) => {
-        if $($vers.$case.is_none())&&+ {
+    ($vers:expr, $de:expr, $incomplet:expr, $($case:ident),+ $(,)?) => {
+        if $incomplet {
             $($vers.$case = $de.$case.clone();)+
         }
     };
@@ -5044,16 +5044,24 @@ macro_rules! reprises_ensemble {
 
 impl SalarieDuContrat {
     /// CE QUE LA PERSONNE A DIT D'ELLE APRES LA VALIDATION : une fiche figee ou son sexe, sa naissance, sa nationalite ou son
-    /// adresse etaient vides les prend dans celle d'aujourd'hui (`fiche`). Aucun ne change une paie, et la DSN partie les
-    /// portait : elle les exige, et les lit dans la fiche du jour ou elle part. Une case dite reste telle quelle. Le NIR ne
-    /// se reprend pas : sans lui, la DSN partie a pu declarer un NTT, que la suivante doit relier (`ntt::poser_ntt`).
+    /// adresse manquaient, en tout ou en partie, les prend dans celle d'aujourd'hui (`fiche`) : la DSN partie les
+    /// portait, elle les exige, et les lit dans la fiche du jour ou elle part. Ce qui est dit en entier reste tel quel.
+    /// UNE ADRESSE QUI CHANGERAIT SON DOMICILE FISCAL ne se reprend pas : ses cotisations en dependent, et la paie se
+    /// refait. Le NIR ne se reprend pas non plus : sans lui, la DSN partie a pu declarer un NTT, que la suivante doit
+    /// relier (`ntt::poser_ntt`), et que le sexe qu'il dit refait.
     pub fn completer_l_etat_civil(&mut self, fiche: &ChampsSalarie) {
         let c = &mut self.fiche.champs;
-        reprises_ensemble!(c, fiche, sexe);
-        reprises_ensemble!(c, fiche, date_naissance);
-        reprises_ensemble!(c, fiche, lieu_naissance, lieu_naissance_affichage, departement_naissance, pays_naissance);
-        reprises_ensemble!(c, fiche, code_nationalite_dsn, pays_nationalite, pays_nationalite_hors_liste);
-        reprises_ensemble!(c, fiche, adresse, adresse_affichage, code_postal, commune, commune_affichage, residence_a_l_etranger);
+        if c.sexe().is_none() {
+            c.sexe = fiche.sexe();
+        }
+        reprises_ensemble!(c, fiche, c.date_naissance.is_none(), date_naissance);
+        let naissance_incomplete = c.lieu_naissance.is_none() || (c.departement_naissance.is_none() && c.pays_naissance.is_none());
+        reprises_ensemble!(c, fiche, naissance_incomplete, lieu_naissance, lieu_naissance_affichage, departement_naissance, pays_naissance);
+        let sans_nationalite = c.code_nationalite_dsn.is_none() && c.pays_nationalite.is_none() && c.pays_nationalite_hors_liste.is_none();
+        reprises_ensemble!(c, fiche, sans_nationalite, code_nationalite_dsn, pays_nationalite, pays_nationalite_hors_liste);
+        let adresse_incomplete = c.adresse.is_none() || (c.residence_a_l_etranger.is_none() && (c.code_postal.is_none() || c.commune.is_none()));
+        let meme_domicile = c.domicile_fiscal() == fiche.domicile_fiscal();
+        reprises_ensemble!(c, fiche, adresse_incomplete && meme_domicile, adresse, adresse_affichage, code_postal, commune, commune_affichage, residence_a_l_etranger);
     }
 
     /// La fiche du contrat d'une carte, sans rien d'autre que le contrat ajoute : `metier`, le metier que la carte

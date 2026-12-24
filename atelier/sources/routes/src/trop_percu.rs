@@ -233,7 +233,7 @@ pub(crate) struct TropPercuDeLaCarte {
     gestes: Vec<GesteDeRoute<ChargeDeLEncart, ValeursDeLEncart, SansCharge>>,
 }
 
-/// L'encart du trop-percu sur la carte de la paie `p` de `mois`, en saisie ; `None` : son salarie ne doit rien. Ce qui ne
+/// L'encart du trop-percu sur la carte de la paie `p` de `mois` ; `None` : son salarie ne doit rien. Ce qui ne
 /// se lit pas ne ferme pas la carte : l'encart le dit, et ne propose pas de retenir sur un compte peut-etre faux.
 fn de_la_carte(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, journal: &envois::journal::Journal, mois: Mois, id: &AdresseDeLaCarte, p: &Paie, validee: bool,
@@ -320,7 +320,7 @@ fn de_la_carte(
     Ok(Some(TropPercuDeLaCarte { phrase, retenir, gestes }))
 }
 
-/// LES ENCARTS DU TROP-PERCU D'UNE CARTE EN SAISIE. Celui de sa propre paie d'abord : quand elle baisse avant sa DSN, il
+/// LES ENCARTS DU TROP-PERCU D'UNE CARTE EN SAISIE. Celui de sa propre paie d'abord : quand elle change avant sa DSN, il
 /// demande si l'ancien montant est deja parti ; note, il le dit. Et ce que son salarie doit de ses autres paies
 /// (`de_la_carte`), sauf quand la note est de cette paie : son trop-percu se retient sur une paie suivante.
 pub(crate) fn de_la_carte_en_saisie(
@@ -329,7 +329,12 @@ pub(crate) fn de_la_carte_en_saisie(
     // Ce qui ne se lit pas ne demande rien ici : `de_la_carte` le dit.
     let notes = socle::echec::de_cote(NotesDesTropPercus::lire(&ctx.racine))?;
     if let Some(verse) = notes.as_ref().and_then(|n| n.deja_verse(&id.engagement, mois)).map(|d| d.montant) {
-        let phrase = format!("{} déjà versés pour cette paie. Ce qu'elle verse de moins se retiendra sur une paie suivante.", euros(verse));
+        let suite = match verse.cmp(&net_a_payer(p)) {
+            std::cmp::Ordering::Greater => " Ce qu'elle verse de moins se retiendra sur une paie suivante.",
+            std::cmp::Ordering::Less => " Les virements ne verseront que la différence.",
+            std::cmp::Ordering::Equal => "",
+        };
+        let phrase = format!("{} déjà versés pour cette paie.{}", euros(verse), suite);
         let note = TropPercuDeLaCarte { phrase, retenir: None, gestes: Vec::new() };
         return Ok(std::iter::once(note).chain(des_mois_quittes(ctx, journal, mois, id, notes.as_ref())?).collect());
     }
@@ -411,7 +416,13 @@ fn deja_versee(
         false => engagement::trop_percu::net_valide(ctx, &id.engagement, mois)?,
     };
     let baissee = baissee.map(|b| b.versait);
-    let Some(avant) = validee.max(baissee).filter(|m| *m > maintenant).or(baissee.filter(|m| *m < maintenant)) else { return Ok(None) };
+    // Ce qu'une modification d'avant a garde d'abord : c'est ce qui a pu partir. Sinon, ce que verse la paie validee que le
+    // brouillon baisse.
+    let avant = match baissee {
+        Some(b) => Some(b).filter(|m| *m != maintenant),
+        None => validee.filter(|m| *m > maintenant),
+    };
+    let Some(avant) = avant else { return Ok(None) };
     if declarations::produire_regularisations::se_corrige_ailleurs(ctx, &journal.departs, mois)? {
         return Ok(None);
     }

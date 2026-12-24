@@ -1966,6 +1966,31 @@ impl Contexte {
         matches!(crate::bareme::taux_atmp_applique(&dit, an, None, true), Some(Ok(_))).then_some(manque)
     }
 
+    /// TOUS LES TAUX DE L'ANNEE `an` ENCORE ATTENDUS : celui du siege (`taux_atmp_attendu`), puis celui de chaque autre
+    /// etablissement que la paie cotise a son taux d'avant, nomme.
+    pub fn taux_atmp_attendus(&self, an: Annee) -> R<Vec<Echec>> {
+        let jour = self.jour_du_taux_atmp(an);
+        let socle_an = socle_livre_au(&jour)?.ok();
+        let mut attendus: Vec<Echec> = self.taux_atmp_attendu(an).into_iter().collect();
+        for e in self.entreprise_au(&jour).secondaires() {
+            let Some(dit) = e.taux_atmp.as_ref().filter(|t| !t.est_vide()) else { continue };
+            let alsace_moselle = crate::bareme::en_alsace_moselle(e.code_postal.portee());
+            let manque = match crate::bareme::taux_atmp_de_l_annee(dit, an, socle_an.as_deref(), alsace_moselle) {
+                Some(Err(m)) if m.classe == Some(socle::echec::Classe::TauxAtmpAbsent) => m,
+                _ => continue,
+            };
+            if !matches!(crate::bareme::taux_atmp_applique(dit, an, socle_an.as_deref(), alsace_moselle), Some(Ok(_))) {
+                continue;
+            }
+            let nom = match e.libelle.portee().filter(|l| !l.trim().is_empty()) {
+                Some(l) => l.to_string(),
+                None => e.nic.dite().map(ToString::to_string).into_iter().collect(),
+            };
+            attendus.push(manque.reformuler(|p| format!("Établissement « {} » : {}", nom, p)));
+        }
+        Ok(attendus)
+    }
+
     /// La compagnie a-t-elle dit son taux AT/MP pour l'annee `an` (sa fiche le porte avec cette annee) ? Sinon, celui
     /// qu'une piece atteste se lit (`avec_le_taux_atmp_lu`).
     pub fn taux_atmp_dit(&self, an: Annee) -> bool {

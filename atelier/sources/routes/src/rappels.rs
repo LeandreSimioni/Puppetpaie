@@ -945,19 +945,27 @@ fn rappels(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, demarrage: &Demar
     // LES MESSAGES DE L'EDITEUR qui ne sont pas lus : ils ouvrent la boite. Leur fichier illisible, aucun ne se montre, et
     // rien d'autre ne se ferme (`compagnie::problemes::messages_non_lus`).
     let messages = crate::messages::non_lus(ctx);
-    let ouvrir_a_l_ouverture = !rappels.is_empty() || tout.iter().any(|e| e.a_faire_dans(courant)) || demarrage_a_quelque_chose || !messages.is_empty();
-    let pour_demarrer = demarrage_se_montre.then(|| LectureDessous { route: Route::PourDemarrer, charge: ChargeDuGeste::Sans(SansCharge {}), en_tete: demarrage_a_quelque_chose });
-    // Un mois passe qui ne se lit pas se dit a sa place, sans fermer la boite.
-    let reste = match crate::etapes::reste_d_un_mois_passe(ctx, compagnie) {
-        Ok(r) => r,
-        Err(e) => Some(e.phrase),
+    // Des mois passes qui ne se lisent pas se disent a leur place, sans fermer la boite.
+    let (reste, reste_illisible) = match crate::etapes::reste_des_mois_passes(ctx, compagnie) {
+        Ok(r) => (r, None),
+        Err(e) => (None, Some(e.phrase)),
     };
-    let ecran = ecran_de_l_ouverture(courant, tout, &rappels, &messages, reste, pour_demarrer)?;
+    let ouvrir_a_l_ouverture = !rappels.is_empty() || reste.is_some() || reste_illisible.is_some() || tout.iter().any(|e| e.a_faire_dans(courant)) || demarrage_a_quelque_chose || !messages.is_empty();
+    let pour_demarrer = demarrage_se_montre.then(|| LectureDessous { route: Route::PourDemarrer, charge: ChargeDuGeste::Sans(SansCharge {}), en_tete: demarrage_a_quelque_chose });
+    let reste_dit: Vec<String> = reste.iter().flat_map(|r| std::iter::once(&r.titre).chain(&r.dit)).chain(&reste_illisible).cloned().collect();
+    let des_mois_passes = reste
+        .map(|r| RangDeLEcran { actions: vec![r.ouvrir], ..RangDeLEcran::dit(r.titre, r.dit) })
+        .into_iter()
+        .chain(reste_illisible.map(|p| RangDeLEcran::dit(p, Vec::new())))
+        .map(|r| r.dans(CE_MOIS))
+        .collect();
+    let ecran = ecran_de_l_ouverture(courant, tout, &rappels, &messages, des_mois_passes, pour_demarrer)?;
     let mut phrases: Vec<String> = messages.iter().map(crate::messages::MessageDit::en_phrase).collect();
     phrases.extend(rappels.iter().map(|r| {
         let quand = if r.quand_dit.is_empty() { String::new() } else { format!(" Échéance : {}.", r.quand_dit) };
         format!("{} ({}) : {} {}{}", r.titre, r.pastille.mots, r.question, r.detail, quand).replace("  ", " ")
     }));
+    phrases.extend(reste_dit);
     phrases.extend(sans_numero_conges_spectacles(ctx));
     Ok(Rappels {
         phrase: socle::phrase!("Rappels : {}.", rappels.len()),
@@ -1002,7 +1010,7 @@ fn rangees(courant: Mois, tout: Vec<Echeance>) -> R<(Vec<Echeance>, Vec<Echeance
 
 /// L'ECRAN DE LA BOITE DE L'OUVERTURE, dans cet ordre : les messages de l'editeur qui ne sont pas lus, chacun son « Lu » ;
 /// ce qui est du (`rappels`), chacun ce qu'il demande, son geste et ceux de sa boite ; « Ce mois-ci » : ce qui y tombe
-/// sans qu'un rappel le dise, ce qui reste a un mois passe (`reste`), ou « Rien à faire » (aucun titre quand tout ce qui est du ce mois, un rappel le dit) ;
+/// sans qu'un rappel le dise, ce qui reste aux mois passes (`des_mois_passes`), ou « Rien à faire » (aucun titre quand tout ce qui est du ce mois, un rappel le dit) ;
 /// « L'année qui vient », repliee : la DSN de chaque mois, dite une fois, puis ce qui est propre a un mois ; « Pour démarrer » (`pour_demarrer` : il a quelque chose a
 /// montrer), en tete quand il demande quelque chose, a la fin quand il ne fait que dire ce que le moteur a pose. CE QUI EST FAIT NE SE RAPPELLE PAS : une echeance faite se tait, sauf celle qui se coche, qui reste pour se
 /// decocher ; faite, elle ne dit plus ni quand ni quoi. UNE CHOSE SE DIT UNE FOIS : celle qu'un rappel dit n'est pas un rang
@@ -1012,7 +1020,7 @@ fn ecran_de_l_ouverture(
     tout: Vec<Echeance>,
     rappels: &[EcheanceDite],
     messages: &[crate::messages::MessageDit],
-    reste: Option<String>,
+    des_mois_passes: Vec<RangDEcheance>,
     pour_demarrer: Option<LectureDessous<ChargeDuGeste>>,
 ) -> R<EcranDeLOuverture> {
     let mut rangs: Vec<RangDEcheance> = messages.iter().map(crate::messages::MessageDit::en_rang).collect();
@@ -1029,8 +1037,8 @@ fn ecran_de_l_ouverture(
             Ok(e.en_rang(dit)?.dans(CE_MOIS))
         })
         .collect::<R<_>>()?;
-    let rien_ne_reste = reste.is_none();
-    rangs.extend(reste.map(|r| RangDeLEcran::dit(r, Vec::new()).dans(CE_MOIS)));
+    let rien_ne_reste = des_mois_passes.is_empty();
+    rangs.extend(des_mois_passes);
     if rien_ne_reste && du_mois.is_empty() && !ce_mois.iter().any(|e| e.due) {
         rangs.push(RangDeLEcran::dit(RIEN_A_FAIRE.to_string(), Vec::new()).dans(CE_MOIS));
     }

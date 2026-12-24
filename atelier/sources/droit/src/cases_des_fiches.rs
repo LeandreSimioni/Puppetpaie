@@ -902,7 +902,7 @@ impl ActeExigeant {
     }
 
     /// Son nom en clair.
-    fn en_clair(self) -> &'static str {
+    pub fn en_clair(self) -> &'static str {
         match self {
             ActeExigeant::Dsn => "la DSN",
             ActeExigeant::Dpae => "la DPAE",

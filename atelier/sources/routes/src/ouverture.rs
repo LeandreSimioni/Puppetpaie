@@ -1367,12 +1367,15 @@ pub(crate) fn choix_des_fiches(ctx: &Contexte) -> R<BTreeMap<&'static str, Vec<C
     use engagement::saisie::Champ;
     let mut cles: Vec<&IdSalarie> = ctx.salaries_actifs();
     cles.sort();
-    // Une liste sans fiche dit ou la premiere se cree, par son choix vide.
-    let ou_creer = |choix: Vec<Choix>, ou: &str| match choix.is_empty() {
-        true => vec![Choix::de("", ou)],
+    // Une liste sans choix dit pourquoi et ou aller, par son choix vide.
+    let ou_aller = |choix: Vec<Choix>, pourquoi: &str| match choix.is_empty() {
+        true => vec![Choix::de("", pourquoi)],
         false => choix,
     };
-    let salaries = ou_creer(cles.into_iter().map(|k| Choix::de(k, ctx.nomme(k))).collect(), "Aucun encore : Configuration › Salariés");
+    let salaries = ou_aller(cles.into_iter().map(|k| Choix::de(k, ctx.nomme(k))).collect(), match ctx.salaries.is_empty() {
+        true => "Aucun encore : Configuration › Salariés",
+        false => "Aucun actif : Configuration › Salariés",
+    });
     let spectacles: Vec<Choix> = ctx
         .spectacles_actifs()
         .into_iter()
@@ -1380,7 +1383,11 @@ pub(crate) fn choix_des_fiches(ctx: &Contexte) -> R<BTreeMap<&'static str, Vec<C
         // mois (AGENTS, « Le logiciel est doux »), et on ne lui invente pas de nom.
         .filter_map(|k| ctx.spectacles[k].titre.as_ref().map(|t| Choix::de(k, t)))
         .collect();
-    let spectacles = ou_creer(spectacles, "Aucun encore : Configuration › Spectacles");
+    let spectacles = ou_aller(spectacles, match (ctx.spectacles.is_empty(), ctx.spectacles_actifs().is_empty()) {
+        (true, _) => "Aucun encore : Configuration › Spectacles",
+        (false, true) => "Aucun actif : Configuration › Spectacles",
+        (false, false) => "Sans titre : à donner dans Configuration › Spectacles",
+    });
     let metiers = choix_des_metiers(ctx, false)?;
     let etablissements = choix_d_etablissement(ctx)?
         .into_iter()
