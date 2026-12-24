@@ -773,6 +773,8 @@ table.tableau tr.partie td { font-weight: bold; padding-top: calc(3 * var(--pas)
 /* La colonne d'un fichier, tel qu'il est écrit : chaque caractère à sa place, le texte passe à la ligne n'importe où
    plutôt que de sortir de la boîte ; un blanc qui ouvre ou ferme un morceau, un point pâle. */
 table.tableau td.fichier { font-family: Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+/* Le fichier tel qu'il est écrit prend la moitié de la largeur : un morceau de la DSN y tient sur une ligne. */
+table.tableau th.fichier { width: 54%; }
 table.tableau td.fichier .blanc { color: var(--discret); opacity: 0.4; }
 
 
