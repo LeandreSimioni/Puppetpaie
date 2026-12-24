@@ -336,8 +336,7 @@ pub fn canal_de_la_route(racine: &Path) -> R<Rc<dyn Canal>> {
     })
 }
 
-/// LE CANAL D'UNE ROUTE QUE L'AGENT FAIT SERVIR (le serveur d'outils, `routes::mcp`) hors de la fenetre : jamais le
-/// terminal, qui est celui du programme qui l'a lance ; le mot de passe se tape dans la fenetre (`ParLaFenetre`). La
+/// LE CANAL D'UNE ROUTE QUE L'ASSISTANT FAIT SERVIR (`routes::assistant`) : le mot de passe se tape dans la fenetre (`ParLaFenetre`). La
 /// fausse demande des essais, comme pour `moteur route`.
 pub fn canal_de_l_agent(racine: &Path) -> R<Rc<dyn Canal>> {
     Ok(match fausse_des_essais(racine)? {

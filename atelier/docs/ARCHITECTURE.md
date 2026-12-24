@@ -15,7 +15,7 @@ nu qu'à l'écriture ou la lecture d'un fichier ou d'une norme (`GLOSSAIRE.md`, 
 - **Une donnée lue est une forme, déclarée une fois.** Fichier, barème, charge ou réponse d'une route : une structure
   `serde` (`deny_unknown_fields`), lue par `socle::forme`, écrite par `socle::ecriture`. Le JSON brut ne se touche
   qu'au bord, ces deux modules : tout autre passe par eux (la charge et la réponse d'une route y sont un
-  `socle::forme::Objet`, qui ne se lit qu'en une forme ; le fichier d'un autre programme que le moteur complète, les réglages de l'appli Claude, est un `Objet` où il ne pose que son entrée, `Objet::poser_dans`, et garde le reste sans le lire ; le JSON ASCII s'écrit dans `socle::json_ascii`). Aucune lecture par clé
+  `socle::forme::Objet`, qui ne se lit qu'en une forme ; le fichier d'un autre programme que le moteur nettoie, les réglages de l'appli Claude, est un `Objet` dont il ne retire que son entrée, `Objet::retirer_dans`, et garde le reste sans le lire ; le JSON ASCII s'écrit dans `socle::json_ascii`). Aucune lecture par clé
   texte, aucune clé libre, aucun repli (une donnée facultative absente est `None`, une donnée exigée absente se refuse),
   aucune erreur avalée. Les états impossibles ne s'écrivent pas : une nature de contrat est une `enum`
   (`droit::natures::NatureDeContrat`), dont `contrats-base.json` dit les propriétés ; un motif de recours ou de rupture
@@ -33,15 +33,15 @@ nu qu'à l'écriture ou la lecture d'un fichier ou d'une norme (`GLOSSAIRE.md`, 
   (`droit::assiette::Assiette`) : un barème la nomme (`base`, `base78`) et une assiette inconnue le refuse à sa lecture ;
   elle indexe les bases d'une paie, calculée, écrite ou importée ; ce qui est propre à une assiette (par rubrique de
   salaire, sa forme abattue) est une de ses propriétés.
-- **La porte des tiers : les réponses de Google, les messages du client MCP.** On ne lit que des clés connues ; seule une
-  réponse de Google, ou un message du client MCP (Claude, au serveur d'outils `routes::mcp`), peut porter en plus des clés qu'on ignore à la porte. Sa forme se déclare elle-même réponse d'un tiers
+- **La porte des tiers : les réponses de Google et du fournisseur de l'assistant.** On ne lit que des clés connues ; seule une
+  réponse de Google, ou du fournisseur de l'assistant (`envois::assistant`), peut porter en plus des clés qu'on ignore à la porte. Sa forme se déclare elle-même réponse d'un tiers
   (`impl socle::forme::ReponseDUnTiers`, à côté de sa structure, sans `deny_unknown_fields`) et ne se lit que par
   `socle::forme::lire_reponse_tiers` : stricte sur les clés qu'elle déclare (une clé exigée qui manque, ou d'un autre
-  type, refuse la réponse) ; une clé que Google ajoute et qu'on ne lit pas n'est ni lue, ni gardée, ni transmise. Rien
-  d'inconnu n'entre dans le logiciel. **Pourquoi** : Google ajoute des clés à ses réponses sans prévenir ; en strict, la
-  connexion du compte ou le Drive tomberaient jusqu'à une nouvelle version. Ne l'empruntent que le jeton, l'erreur, le
-  compte et le Drive (`envois::google`, `google_autorisation`, `drive`), et l'enveloppe d'un message MCP (`routes::mcp` :
-  son protocole ajoute des clés au fil de ses versions ; la charge d'un outil reste celle de sa route, stricte). Nos propres formes et les retours de la norme
+  type, refuse la réponse) ; une clé qu'ils ajoutent et qu'on ne lit pas n'est ni lue, ni gardée, ni transmise. Rien
+  d'inconnu n'entre dans le logiciel. **Pourquoi** : ils ajoutent des clés à leurs réponses sans prévenir ; en strict, la
+  connexion du compte, le Drive ou l'assistant tomberaient jusqu'à une nouvelle version. Ne l'empruntent que le jeton, l'erreur, le
+  compte et le Drive (`envois::google`, `google_autorisation`, `drive`), et la réponse d'un modèle (`envois::assistant` :
+  la charge d'un outil reste celle de sa route, stricte). Nos propres formes et les retours de la norme
   (net-entreprises, Urssaf) restent stricts : un format de la norme ne change pas sans nouvelle version de la norme.
 - **Pourquoi** : aucun calcul ne se demande si une case est vide ou mal écrite ; le compilateur oblige chaque calcul à
   traiter chaque cas, et suit chaque lecteur quand une forme change. Et la vitesse : avant, ouvrir une page prenait
@@ -609,6 +609,15 @@ de `/api/convention` (un paramètre inconnu la refuse, et la page dit le refus),
 qui l'ouvre dans un nouvel onglet (`target="_blank"`) ouvre, dans la fenêtre Tauri, une seconde fenêtre du logiciel,
 « Convention », qu'on ferme ou garde à côté ; la fermer ne ferme pas le logiciel, fermer le logiciel la ferme
 (`fenetre/src/main.rs`).
+
+**L'assistant est une main de plus, pas un second logiciel** (`routes::assistant`, Configuration › Assistant). La compagnie le
+connecte avec sa clé d'API (`envois::assistant` parle au fournisseur ; la clé reste dans le coffre, `compagnie::assistant`
+garde le reste). Le modèle a deux outils : le catalogue, et une route sur la compagnie ouverte, servie par le chemin de la
+ligne de commande ; la page montre donc ce qu'il fait, et un acte réel demande le mot de passe à la personne. Ses propres
+routes lui sont refusées. La conversation vit en mémoire, le temps que la compagnie est ouverte. À l'écran, un rond
+(`js/assistant.js`), que l'état de la compagnie montre quand il est connecté ; il ouvre la conversation dans la page, ou,
+dans la fenêtre du logiciel, une petite fenêtre à elle, toujours au-dessus (`assistant.html`, `fenetre/src/main.rs`),
+qui se ferme avec la compagnie.
 
 ## L'engagement : un objet, ses paies validées dans le fichier de leur mois
 

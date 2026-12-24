@@ -73,20 +73,57 @@ const CONVENTION: &str = "convention-";
 /// Le numero de la prochaine fenetre de la convention.
 static PROCHAINE_CONVENTION: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
 
+/// La petite fenetre de l'assistant (`l_assistant`) : une seule, sa taille a l'ouverture et la plus petite.
+const ASSISTANT: &str = "assistant";
+const TAILLE_DE_L_ASSISTANT: (f64, f64) = (380.0, 460.0);
+const TAILLE_MIN_DE_L_ASSISTANT: (f64, f64) = (300.0, 320.0);
+
+/// LA PETITE FENETRE DE L'ASSISTANT (`routes::assistant::CHEMIN`), que son rond ouvre (Leandre, 23/12/2026 : « vraiment
+/// une deuxieme fenetre […] hors de la fenetre ») : toujours au-dessus, en bas a droite de la principale, qu'on pose ou l'on
+/// veut, meme sur un autre ecran ; sa page lui tient lieu de barre (`CADRE`). Deja ouverte, elle revient devant.
+fn l_assistant(app: &tauri::AppHandle, profil: std::path::PathBuf, page: Url) -> tauri::Result<()> {
+    if let Some(ouverte) = app.get_webview_window(ASSISTANT) {
+        ouverte.unminimize()?;
+        return ouverte.set_focus();
+    }
+    let (largeur, hauteur) = TAILLE_DE_L_ASSISTANT;
+    let mut fenetre = WebviewWindowBuilder::new(app, ASSISTANT, WebviewUrl::External(page))
+        .title("PuppetPaie · assistant")
+        .decorations(false)
+        .always_on_top(true)
+        .inner_size(largeur, hauteur)
+        .min_inner_size(TAILLE_MIN_DE_L_ASSISTANT.0, TAILLE_MIN_DE_L_ASSISTANT.1)
+        .initialization_script(CADRE)
+        .data_directory(profil);
+    if let Some(principale) = app.get_webview_window("principale") {
+        let echelle = principale.scale_factor()?;
+        let (coin, taille) = (principale.outer_position()?.to_logical::<f64>(echelle), principale.outer_size()?.to_logical::<f64>(echelle));
+        fenetre = fenetre.position(coin.x + (taille.width - largeur - 20.0).max(0.0), coin.y + (taille.height - hauteur - 20.0).max(0.0));
+    }
+    fenetre.build().map(|_| ())
+}
+
 /// UNE PAGE QUE LA PAGE OUVRE DANS UN NOUVEL ONGLET (`target="_blank"`, `window.open`). La convention, servie par la
 /// fenetre (`routes::convention::CHEMIN`, sur l'origine de la page) : une fenetre neuve du logiciel par lien (Leandre,
 /// 28/11/2026 : « une par lien »), avec sa barre a elle, qu'on ferme ou garde a cote. Elle a le profil de la
 /// principale (`profil`) : le jeton passe en cookie lui sert. Elle se construit sur le fil de la fenetre, apres la
 /// demande : la demande, elle, ne s'ouvre pas. Toute autre page s'ouvre comme avant. Une convention qui ne s'ouvre pas
 /// va au journal des incidents (`Fenetre::noter_un_echec_de_la_fenetre`) : sous Windows, la sortie d'erreur ne va nulle
-/// part.
+/// part. La petite fenetre de l'assistant s'ouvre de la meme facon (`l_assistant`).
 fn a_cote(app: &tauri::AppHandle, poste: &Arc<moteur::interface::Fenetre>, origine: &Url, profil: &Path, demandee: Url) -> NewWindowResponse<tauri::Wry> {
     let de_la_page = demandee.scheme() == origine.scheme() && demandee.host_str() == origine.host_str() && demandee.port() == origine.port();
-    if !de_la_page || demandee.path() != routes::convention::CHEMIN {
+    let assistant = demandee.path() == routes::assistant::CHEMIN;
+    if !de_la_page || !(assistant || demandee.path() == routes::convention::CHEMIN) {
         return NewWindowResponse::Allow;
     }
     let (a, profil, pour_l_echec) = (app.clone(), profil.to_path_buf(), poste.clone());
     let construite = app.run_on_main_thread(move || {
+        if assistant {
+            if let Err(e) = l_assistant(&a, profil, demandee) {
+                pour_l_echec.noter_un_echec_de_la_fenetre("fenetre::l_assistant", &format!("La fenêtre de l'assistant ne s'ouvre pas : {}.", e));
+            }
+            return;
+        }
         let etiquette = format!("{}{}", CONVENTION, PROCHAINE_CONVENTION.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
         let ecran = match a.primary_monitor() {
             Ok(m) => m,
@@ -107,7 +144,7 @@ fn a_cote(app: &tauri::AppHandle, poste: &Arc<moteur::interface::Fenetre>, origi
         }
     });
     if let Err(e) = construite {
-        poste.noter_un_echec_de_la_fenetre("fenetre::a_cote", &format!("La fenêtre de la convention ne se prépare pas : {}.", e));
+        poste.noter_un_echec_de_la_fenetre("fenetre::a_cote", &format!("La fenêtre demandée ne se prépare pas : {}.", e));
     }
     NewWindowResponse::Deny
 }
@@ -283,9 +320,15 @@ fn main() -> std::process::ExitCode {
                 // `disable_drag_drop_handler`).
                 .disable_drag_drop_handler()
                 .on_new_window(move |demandee, _| a_cote(&pour_a_cote, &poste_a_cote, &origine, &profil_a_cote, demandee))
-                .on_page_load(move |_, chargement| {
+                .on_page_load(move |principale, chargement| {
                     if let PageLoadEvent::Started = chargement.event() {
                         *au_chargement.lock().unwrap() = Fermeture::Libre;
+                        // La page de la compagnie s'en va : la conversation de l'assistant, qui la lisait, aussi.
+                        if let Some(assistant) = principale.app_handle().get_webview_window(ASSISTANT) {
+                            if let Err(e) = assistant.destroy() {
+                                eprintln!("La fenetre de l'assistant ne se ferme pas : {}.", e);
+                            }
+                        }
                     }
                 })
                 .build()?;
@@ -294,13 +337,13 @@ fn main() -> std::process::ExitCode {
             let page = w.clone();
             let (pour_la_convention, poste_a_la_fermeture) = (app.handle().clone(), poste.clone());
             w.on_window_event(move |evenement| {
-                // LA PRINCIPALE PARTIE, LES CONVENTIONS AUSSI : le logiciel se ferme avec sa derniere fenetre.
+                // LA PRINCIPALE PARTIE, LES CONVENTIONS ET L'ASSISTANT AUSSI : le logiciel se ferme avec sa derniere fenetre.
                 if let WindowEvent::Destroyed = evenement {
                     for (etiquette, c) in pour_la_convention.webview_windows() {
-                        if etiquette.starts_with(CONVENTION) {
+                        if etiquette.starts_with(CONVENTION) || etiquette == ASSISTANT {
                             if let Err(e) = c.destroy() {
                                 poste_a_la_fermeture
-                                    .noter_un_echec_de_la_fenetre("fenetre::main", &format!("La fenêtre de la convention ne se ferme pas avec le logiciel : {}.", e));
+                                    .noter_un_echec_de_la_fenetre("fenetre::main", &format!("La fenêtre « {} » ne se ferme pas avec le logiciel : {}.", etiquette, e));
                             }
                         }
                     }

@@ -18,8 +18,8 @@
  *   - `moteur maj --appliquer` : la bascule ; `logiciel/VERSION` dit la neuve ;
  *   - la neuve sert l'accueil et ouvre chaque compagnie que l'ancienne avait ouverte ;
  *   - l'ancienne a d'abord ouvert sa fenêtre (`moteur interface`) : ce qu'elle a écrit à la racine de l'installation, la
- *     neuve le lit, et son serveur d'outils (`moteur mcp`, l'agent) sert une route sur chaque compagnie (Léandre,
- *     21/12/2026 : l'agent tournait en boucle sur le `.fenetre.json` d'une version d'avant).
+ *     neuve le lit, et sert ses routes sur chaque compagnie (Léandre, 21/12/2026 : l'agent tournait en boucle sur le
+ *     `.fenetre.json` d'une version d'avant).
  * Rien ne sort de la machine (`PUPPETPAIE_ESSAIS_HORS_RESEAU`, `disque::garde_reseau`).
  */
 "use strict";
@@ -78,18 +78,6 @@ function ouvrirLaFenetre(moteur, inst) {
       else ko(faute || new Error(`la fenêtre d'avant s'arrête (${c}) : ${erreurs.trim().slice(-500)}`));
     });
   });
-}
-
-// L'AGENT, PAR LE SERVEUR D'OUTILS DE LA NEUVE : la route `nom` sur la compagnie `racine`, par l'outil `route`.
-function parLAgent(moteur, nom, racine) {
-  const messages = [
-    { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "garde", version: "1" } } },
-    { jsonrpc: "2.0", method: "notifications/initialized" },
-    { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "route", arguments: { route: nom, charge: {}, compagnie: racine } } },
-  ];
-  const lignes = lancer(moteur, ["mcp"], messages.map((m) => JSON.stringify(m)).join("\n") + "\n").trim().split("\n");
-  const r = lignes.map((l) => JSON.parse(l)).find((m) => m.id === 2);
-  if (!r || !r.result || r.result.isError) throw new Error(`l'agent ne sert pas « ${nom} » sur ${path.basename(racine)} : ${JSON.stringify(r || lignes).slice(0, 300)}`);
 }
 
 const version = (inst) => fs.readFileSync(path.join(inst, "logiciel", "VERSION"), "utf8").trim();
@@ -151,9 +139,8 @@ async function principal() {
   for (const c of compagnies) {
     route(moteur, "ouverture", c);
     route(moteur, "configuration", c);
-    parLAgent(moteur, "ouverture", c);
   }
-  process.stdout.write(`La mise à jour de la ${avant} à la ${neuve} passe, et ses ${compagnies.length} compagnies s'ouvrent, l'agent compris.\n`);
+  process.stdout.write(`La mise à jour de la ${avant} à la ${neuve} passe, et ses ${compagnies.length} compagnies s'ouvrent.\n`);
 }
 
 principal().catch((e) => {

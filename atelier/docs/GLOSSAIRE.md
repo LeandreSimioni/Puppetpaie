@@ -354,8 +354,14 @@ lisent au-dessus du type, dans le code.
 | ce qu'une messagerie dit du mot de passe d'un logiciel de messagerie, avec sa source | `MotDePasseDeLaMessagerie` | `compagnie/src/boite.rs` |
 | une demande de la page dans un onglet du navigateur, sans serveur | `DemandeDeLOnglet` | `moteur/src/interface/onglet.rs` |
 | ce que fait « choisir un dossier », un geste de la fenêtre | `moteur::interface::ChoisirUnDossier` | `moteur/src/interface/mod.rs` |
-| l'écran partagé avec l'agent | `routes::mcp::GesteALEcran`, `moteur::interface::EcranPartage`, `moteur::interface::GestePris`, `routes::mcp::GestePasFait` | `routes/src/mcp.rs`, `moteur/src/interface/mod.rs`, `routes/src/enveloppe.rs` |
-| le canal du mot de passe d'une route que l'agent fait servir hors de la fenêtre | `compagnie::demande::ParLaFenetre` | `compagnie/src/demande.rs` |
+| fournisseur du modèle de l'assistant | `Fournisseur` | `envois/src/assistant.rs` |
+| chez qui l'assistant demande : le fournisseur et son adresse | `Chez` | `envois/src/assistant.rs` |
+| ce qui se dit dans une conversation : la personne, le modèle, le résultat d'un outil | `Pas` | `envois/src/assistant.rs` |
+| une réponse du modèle, et pourquoi elle s'arrête | `Tour`, `Fin` | `envois/src/assistant.rs` |
+| une route que le modèle demande | `Appel` | `envois/src/assistant.rs` |
+| les réglages de l'assistant d'une compagnie | `Reglages` | `compagnie/src/assistant.rs` |
+| le rond de l'assistant | `BoutonDeLAssistant` | `routes/src/assistant.rs` |
+| le canal du mot de passe d'une route que l'assistant fait servir | `compagnie::demande::ParLaFenetre` | `compagnie/src/demande.rs` |
 | ce qui arrête un envoi SMTP | `ArretDeLEnvoi` | `envois/src/courriel.rs` |
 | ce qu'on faisait quand un organisme ou Google a mal répondu | `CeQuOnFaisait` | `envois/src/transport.rs` |
 | plage d'un relevé des retours | `PlageDuReleve` | `envois/src/releve_retours.rs` |

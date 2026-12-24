@@ -48,8 +48,8 @@ soient droits.
   le numéro du contrat est la clé de ce qui est parti.
 - **Chaque forme est déclarée une fois, en Rust** : une donnée lue ou rendue (fichier, barème, charge et réponse d'une
   route) est une structure (`serde`, `deny_unknown_fields`), lue par une seule fonction stricte ; aucune lecture par clé
-  texte, aucune clé inconnue n'entre, aucune exception. On ne lit que des clés connues ; seule une réponse de Google, ou un
-  message du client MCP au serveur d'outils (`routes::mcp`), peut porter en plus des clés qu'on ignore à la porte : sa forme se déclare elle-même réponse d'un tiers
+  texte, aucune clé inconnue n'entre, aucune exception. On ne lit que des clés connues ; seule une réponse de Google, ou du
+  fournisseur de l'assistant (`envois::assistant`), peut porter en plus des clés qu'on ignore à la porte : sa forme se déclare elle-même réponse d'un tiers
   (`socle::forme::ReponseDUnTiers`) et ne se lit que par `socle::forme::lire_reponse_tiers`, stricte sur les clés
   qu'elle déclare (`docs/ARCHITECTURE.md`, « Le corps et ses portes »). Nos formes et les retours de la norme
   (net-entreprises, Urssaf) restent stricts. Les notes d'un fichier sont `source`, `note` et `quoi`.
@@ -458,3 +458,11 @@ Le cachet, le salaire, une date, le métier, la durée du travail, un défraieme
 minimum de la convention ou la loi, un repas, un hôtel, des kilomètres, des heures en plus : pas d'avenant, le bulletin
 le dit. Cela remplace sa règle du 02/12/2026 (« si on recalcule, […] ça doit obligatoirement déclencher un avenant ») :
 « cette règle, elle était pourrie », « on peut mettre du détail pour éviter justement ces espèces d'avenants permanents ».
+
+**Un assistant dans le logiciel, sur la clé de la compagnie** (Léandre, 23/12/2026 : « une fenêtre de LLM dans le logiciel »,
+  « il faut aussi pouvoir juste rentrer une clé API », « Fais juste l'API alors »). Il est éteint tant qu'on ne l'a pas
+  connecté (« Il faut qu'il y ait une coche… une configuration où on puisse choisir le modèle, la clé API »). Il passe par
+  les routes, comme la personne, et par elles seules (« Même chemin exactement ») ; un acte réel lui demande le mot de passe,
+  à elle. Un Minitel dans un rond, en bas à droite, « qu'on puisse déplacer n'importe où sur la page » ; dans la fenêtre du
+  logiciel, il ouvre « vraiment une deuxième fenêtre », qui en sort. L'ancien plugin de Claude part avec lui : un agent du
+  dehors a `logiciel/AGENTS.md` et `moteur route`, et rien d'autre à installer.

@@ -57,7 +57,7 @@ geste), puis la graisse (taux, imports, fonctions avancées).
 - **Une notion, un type**, au glossaire (`docs/GLOSSAIRE.md`, une ligne courte) dans le lot qui le crée. **Un seul chemin pour chaque
   chose** ; un second se ferme dans le commit qui ouvre le premier.
 - **Chaque forme est déclarée une fois, en Rust** (`serde`, `deny_unknown_fields`) et lue par une seule fonction stricte.
-  Seule une réponse de Google ou un message du client MCP peut porter des clés inconnues
+  Seule une réponse de Google ou du fournisseur de l'assistant peut porter des clés inconnues
   (`socle::forme::ReponseDUnTiers`, `lire_reponse_tiers`) ; nos formes et les retours de la norme restent stricts. Les
   notes d'un fichier sont `source`, `note` et `quoi`.
 - **Vide, illisible, non** : une valeur absente ou `null` est vide, et vide n'est pas zéro ; elle ne s'écrit pas et ne
@@ -125,7 +125,7 @@ qui existe pour une contrainte et ajouter à côté au lieu de remplacer ; poser
 **Tout se décide dans la route ; la page montre.** Une personne clique dans la page, un LLM lit la réponse des routes : ce
 sont deux écrans du même logiciel, et ce que la page déciderait seule, l'autre ne le saurait pas. On ne distingue donc
 jamais un « côté écran » et un « côté LLM ». La page ne parle au moteur que par `/api/<route>` ; le
-pont de la fenêtre ne fait que ses listes `NOMS_ACCUEIL` et `NOMS_LOGICIEL` (`moteur/src/interface/mod.rs`).
+pont de la fenêtre ne fait que ses listes `NOMS_ACCUEIL`, `NOMS_LOGICIEL` et `NOMS_ASSISTANT` (`moteur/src/interface/mod.rs`).
 
 **Trois questions jugent un écran :** qui lit la route voit-il les mêmes cases, les mêmes choix, les mêmes phrases ? Y
 voit-il les gestes permis ici (bouton, libellé, route, charge) ? La page décide-t-elle encore quelque chose ? N'est à la

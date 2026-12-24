@@ -166,7 +166,7 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
     Some(if reponse.est_rendue() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
 }
 
-/// LA DEMANDE `entree` D'UN PROGRAMME (`moteur route`, le serveur d'outils `mcp`), SERVIE : par la fenetre ouverte sur
+/// LA DEMANDE `entree` D'UN PROGRAMME (`moteur route`), SERVIE : par la fenetre ouverte sur
 /// cette compagnie (`par_la_fenetre`), sinon ici, la compagnie ouverte par son mot de passe comme dans la fenetre
 /// (`interface::prendre`) : une seule fois, puis la seance la garde ouverte ; un acte reel le redemande toujours. Seule
 /// `configuration`, la route du controle d'une mise a jour, se sert sans l'ouvrir (`se_sert_sans_ouvrir`). Rend la
@@ -203,7 +203,7 @@ fn servir_l_entree_ici(o: &Options, entree: &str) -> (Option<Route>, Reponse, so
     (nom, reponse, compteurs)
 }
 
-/// LA DEMANDE QUE `moteur route` OU LE SERVEUR D'OUTILS PASSE A LA FENETRE OUVERTE (`LIGNE_DE_COMMANDE`) : la compagnie
+/// LA DEMANDE QUE `moteur route` PASSE A LA FENETRE OUVERTE (`LIGNE_DE_COMMANDE`) : la compagnie
 /// qu'elle nomme et l'entree standard telle quelle. La fenetre ne la sert que si c'est la compagnie qu'elle tient ouverte. Elle
 /// passe par la machine seule, sous le jeton de la fenetre.
 #[derive(Serialize, Deserialize)]

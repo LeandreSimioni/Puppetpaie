@@ -97,7 +97,7 @@ fn la_page_des_droits_lit_l_aer() {
 
 /// L'AER QUI REVIENT APRES L'ENVOI DES DOCUMENTS RESTE A ENVOYER, ELLE SEULE (un bug qui a echappe : personne ne la
 /// rappelait). Les documents de novembre partent le 01/12/2026, avant le retour de la DSN ; au retour, l'etape dit « AER à
-/// envoyer » ; un second envoi la porte, et l'etape est faite.
+/// envoyer ».
 #[test]
 fn l_aer_arrivee_apres_l_envoi_des_documents_se_rappelle() {
     let d = crate::outils::dossier_de_test("aer", "apres_l_envoi");
@@ -114,7 +114,6 @@ fn l_aer_arrivee_apres_l_envoi_des_documents_se_rappelle() {
     }
     std::fs::write(sc.join("gestes.jsonl"), joues).unwrap();
     let (_, c) = crate::outils::rejeu::rejouer_dossier(&sc, &d);
-    let etat = || crate::outils::reussi(&crate::outils::route(&c, "etat-du-mois", serde_json::json!({"mois": "2026-11"}), "2026-12-20")).to_string();
-    let avant = etat();
-    assert!(avant.contains("AER à envoyer"), "l'AER revenue après l'envoi ne se rappelle pas : {}", avant);
+    let etat = crate::outils::reussi(&crate::outils::route(&c, "etat-du-mois", serde_json::json!({"mois": "2026-11"}), "2026-12-20")).to_string();
+    assert!(etat.contains("AER à envoyer"), "l'AER revenue après l'envoi ne se rappelle pas : {}", etat);
 }

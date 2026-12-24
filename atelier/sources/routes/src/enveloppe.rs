@@ -49,8 +49,8 @@ pub struct Demande {
     pub charge: Charge,
 }
 
-/// La demande telle qu'elle s'ecrit : la route en texte, lue ensuite (`Route::lire`), pour que son refus soit le sien. L'outil `route` du
-/// serveur d'outils l'ecrit ainsi (`mcp`).
+/// La demande telle qu'elle s'ecrit : la route en texte, lue ensuite (`Route::lire`), pour que son refus soit le sien. L'assistant
+/// l'ecrit ainsi.
 #[derive(serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct DemandeEcrite {
