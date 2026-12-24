@@ -115,16 +115,18 @@ async function quitterLaBoite() {
   if (CLIC_DEHORS) await CLIC_DEHORS();
   else fermerBoite();
 }
-/* QUITTER TOUTES LES BOÎTES posées l'une sur l'autre (la croix), jusqu'à la page ; celle où l'on choisit de rester reste. */
-async function quitterLesBoites() {
+/* QUITTER TOUTES LES BOÎTES posées l'une sur l'autre (la croix), jusqu'à la page, ou jusqu'à celle où `arrivee` dit vrai ;
+ * celle où l'on choisit de rester reste, et cela rend faux. */
+async function quitterLesBoites(arrivee = () => false) {
   const boite = document.getElementById("boite"), voile = document.getElementById("voile");
-  while (!voile.classList.contains("cachee")) {
+  while (!voile.classList.contains("cachee") && !arrivee()) {
     const tete = boite.firstElementChild;
     await quitterLaBoite();
     // Une boîte qui attendait une réponse remet la sienne une fois répondue.
     await new Promise((ok) => setTimeout(ok));
-    if (boite.firstElementChild === tete) return;
+    if (boite.firstElementChild === tete && !voile.classList.contains("cachee")) return false;
   }
+  return true;
 }
 document.getElementById("voile").onclick = (e) => { if (e.target.id === "voile") quitterLaBoite(); };
 

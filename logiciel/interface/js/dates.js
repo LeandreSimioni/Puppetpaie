@@ -26,7 +26,6 @@ function aujourdhuiIso() { return AUJOURDHUI; }
 /** L'année du moteur (un nombre), ou null avant l'ouverture. */
 function anneeDuJour() { return AUJOURDHUI ? +AUJOURDHUI.slice(0, 4) : null; }
 
-
 const moisEnTexte = (a, m) => `${a}-${String(m).padStart(2, "0")}`;
 function moisLu(v) {
   if (!v) return null;
@@ -38,13 +37,6 @@ function moisLu(v) {
 function moisEnClair(iso) {
   if (iso.length !== 7) return iso;
   return `${MOIS_FR[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
-}
-
-/* Le mois déclaré, EN GROS : son nom en clair. */
-function moisEnGros(mois) {
-  return `<div class="mois-gros">
-    <span class="clair">${echapper(moisEnClair(mois))}</span>
-  </div>`;
 }
 
 /* JJ/MM/AAAA, la date telle qu'on la lit en France. Un texte qui n'est pas une date ISO revient tel quel ;

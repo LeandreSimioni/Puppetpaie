@@ -258,8 +258,6 @@ pub(crate) enum CeQueFaitLAction {
     AllerALaCase,
     /// Aller au mois qu'elle nomme, l'ecran des engagements : rien de plus.
     AllerAuMois,
-    /// La boite des DPAE du mois.
-    BoiteDesDpae,
     /// Le bilan du mois, dans l'Historique.
     BilanDuMois,
     /// Le geste de cloture que l'Historique rend sur l'annee, dans sa boite.
@@ -271,7 +269,6 @@ impl CeQueFaitLAction {
     const fn de(route: Route) -> CeQueFaitLAction {
         match route {
             Route::EtatDuMois => CeQueFaitLAction::AllerAuMois,
-            Route::EmbauchesDuMois => CeQueFaitLAction::BoiteDesDpae,
             Route::HistoriqueMois => CeQueFaitLAction::BilanDuMois,
             Route::Cloture => CeQueFaitLAction::Cloture,
             _ => CeQueFaitLAction::Appeler,
@@ -2057,66 +2054,56 @@ struct CarreFerme {
     reste: Option<String>,
 }
 
-/// LA BOITE DES DPAE DU MOIS (`embauches-du-mois`) : sa phrase, son titre, sa note (ce qui est coche d'avance, ou que tout
-/// est declare), chaque embauche, l'heure et le test avant le reel quand quelque chose se coche (`heure`), le geste qui
-/// envoie les embauches cochees (`envoyer` : l'apercu du depot, d'ou partent le test et le reel ; sa case `engagements`
-/// prend la `part` de chaque embauche cochee), aucun quand rien ne se coche, ce que son bouton dit quand rien n'est coche
-/// (`rien`), et son « Fermer ».
+/// LA BOITE DES DPAE DU MOIS (`embauches-du-mois`) : sa phrase, et son ecran en boite : en tete, ce qui est coche d'avance,
+/// ou que tout est declare, puis l'heure et le test avant le reel quand quelque chose se coche ; un rang par embauche, qui
+/// se coche ; et le geste qui prepare la DPAE des cochees (l'apercu du depot, d'ou partent le test et le reel), aucun
+/// quand rien ne se coche.
 #[derive(Debug, Serialize)]
-pub(crate) struct EmbauchesDuMois<'a> {
+pub(crate) struct EmbauchesDuMois {
     phrase: Phrase,
     mois: Mois,
-    titre: &'static str,
-    note: String,
-    embauches: Vec<EmbaucheDeLaBoite<'a>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    heure: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    envoyer: Option<Action>,
-    rien: &'static str,
-    fermer: &'static str,
+    #[serde(flatten)]
+    boite: crate::ecran::EcranEnBoite<EcranDesEmbauches>,
 }
 
-impl Dite for EmbauchesDuMois<'_> {
+type EcranDesEmbauches = crate::ecran::EcranRendu<Designation, droit::fiche::CaseDeFiche, PartDeLaDpae>;
+type RangDUneEmbauche = crate::ecran::RangDeLEcran<Designation, PartDeLaDpae, crate::SansCharge>;
+
+/// CE QU'UNE EMBAUCHE COCHEE AJOUTE AU GESTE DE LA BOITE : elle, dans sa case `engagements`.
+#[derive(Debug, Clone, Default, Serialize)]
+pub(crate) struct PartDeLaDpae {
+    engagements: Vec<EmbaucheDesignee>,
+}
+
+impl Dite for EmbauchesDuMois {
     fn phrase(&self) -> &Phrase {
         &self.phrase
     }
 }
 
-/// UNE EMBAUCHE DANS LA BOITE DES DPAE : qui, son spectacle et sa date d'embauche (`embauche_dit`), son contrat, ce que la
-/// boite en dit (`choix`), et la phrase d'une date d'embauche changee depuis sa DPAE.
-#[derive(Debug, Serialize)]
-struct EmbaucheDeLaBoite<'a> {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    nom: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    embauche_dit: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    numero_dit: Option<String>,
-    choix: Choix,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    date_changee: Option<&'a DateChangee>,
-}
-
-impl<'a> EmbaucheDeLaBoite<'a> {
-    fn de(l: &'a Ligne, envois: &crate::envois_en_fond::EnvoisDuMois) -> EmbaucheDeLaBoite<'a> {
-        let v = &l.vue;
-        let debut = match (&v.bornes, &v.contrat) {
-            (Some(b), _) => Some(b.debut()),
-            (None, ContratDit::ACompleter(c)) => c.debut_lu,
-            (None, ContratDit::Complet(_) | ContratDit::Fini(_)) => None,
-        };
-        let embauche = debut.map(|d| format!("embauche le {}", d.jj_mm_aaaa()));
-        EmbaucheDeLaBoite {
-            nom: v.nom.as_deref(),
-            embauche_dit: match (&v.spectacle, embauche) {
-                (Some(s), Some(e)) => Some(format!("{}, {}", s, e)),
-                (_, e) => e,
-            },
-            numero_dit: numero_dit(v),
-            choix: l.dpae_choix.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref()),
-            date_changee: v.etats.dpae.date_changee.as_ref(),
-        }
+/// UNE EMBAUCHE DANS LA BOITE DES DPAE, son rang : qui, son spectacle et sa date d'embauche ; son contrat, et la phrase
+/// d'une date d'embauche changee depuis sa DPAE ; ou en est sa DPAE ; ce qui en est parti ; sa case (`choix`).
+fn rang_de_l_embauche(l: &Ligne, choix: &Choix) -> RangDUneEmbauche {
+    let v = &l.vue;
+    let debut = match (&v.bornes, &v.contrat) {
+        (Some(b), _) => Some(b.debut()),
+        (None, ContratDit::ACompleter(c)) => c.debut_lu,
+        (None, ContratDit::Complet(_) | ContratDit::Fini(_)) => None,
+    };
+    let embauche = [v.spectacle.clone(), debut.map(|d| format!("embauche le {}", d.jj_mm_aaaa()))].into_iter().flatten().collect::<Vec<_>>().join(", ");
+    let titre = [v.nom.clone(), Some(embauche).filter(|e| !e.is_empty())].into_iter().flatten().collect::<Vec<_>>().join(" — ");
+    let dit = numero_dit(v).into_iter().chain(v.etats.dpae.date_changee.as_ref().map(|d| d.phrase.clone())).collect();
+    let coche = choix.part.as_ref().map(|e| crate::ecran::CocheDuRang {
+        cle: format!("{} {}", e.salarie, e.numero),
+        cochee: choix.cochee,
+        part: PartDeLaDpae { engagements: vec![e.clone()] },
+        question: None,
+    });
+    RangDUneEmbauche {
+        pastille: Some(socle::ecran::Pastille { couleur: choix.couleur, mots: choix.phrase.clone() }),
+        actions: choix.parti.iter().cloned().collect(),
+        coche,
+        ..RangDUneEmbauche::dit(titre, dit)
     }
 }
 
@@ -2223,7 +2210,7 @@ struct Pieces {
 }
 
 /// CE QUE LA BOITE DES DPAE DIT D'UN ENGAGEMENT (`choix_dpae`) ; `part` : l'embauche qu'il ajoute, coche, a la case
-/// `engagements` du geste de la boite (`EmbauchesDuMois::envoyer`), quand il se coche.
+/// `engagements` du geste de la boite (`PartDeLaDpae`), quand il se coche.
 #[derive(Debug, Clone, Serialize)]
 struct Choix {
     cochable: bool,
@@ -4581,38 +4568,43 @@ impl LesDeuxEtats {
     }
 
     /// `embauches-du-mois` : la boite des DPAE ; une DPAE en cours d'envoi y dit son envoi a la place de son choix.
-    pub(crate) fn embauches(&self, envois: &crate::envois_en_fond::EnvoisDuMois) -> R<EmbauchesDuMois<'_>> {
-        let embauches: Vec<EmbaucheDeLaBoite> = self.lignes.lignes.iter().map(|l| EmbaucheDeLaBoite::de(l, envois)).collect();
-        // Les embauches cochees passent a l'apercu du depot, qui ecrit leur DPAE ; le test et le reel partent de sa boite,
-        // au choix de la personne. Celles dont la DPAE est en cours d'envoi ne se cochent pas.
-        let envoyer = embauches.iter().any(|l| l.choix.cochable).then(|| {
-            let mut charge = Designation::du_mois(Quoi::Dpae, self.mois);
-            charge.engagements = Some(Vec::new());
-            action(Route::DepotApercu, charge, Some(Route::Deposer), "Préparer la DPAE…".into())
-        });
+    pub(crate) fn embauches(&self, envois: &crate::envois_en_fond::EnvoisDuMois) -> R<EmbauchesDuMois> {
+        let choix: Vec<(&Ligne, Choix)> = self.lignes.lignes.iter().map(|l| (l, l.dpae_choix.pendant_les_envois(envois, l.vue.salarie.as_ref(), l.vue.numero.as_ref()))).collect();
         // Toutes parties et aucune a cocher d'avance : c'est ce qu'il y a a dire.
-        let note = if self.refus_des_embauches.is_empty() && !embauches.is_empty() && embauches.iter().all(|l| l.choix.parti.is_some() && !l.choix.cochee) {
+        let note = if self.refus_des_embauches.is_empty() && !choix.is_empty() && choix.iter().all(|(_, c)| c.parti.is_some() && !c.cochee) {
             format!("Toutes les embauches de {} sont déclarées.", self.mois.libelle(socle::mois::Graphie::Accentuee))
         } else {
             let refus = self.refus_des_embauches.iter().map(|e| e.phrase.as_str());
             refus.chain([crate::ouverture::aide("dpae_cochees")?]).collect::<Vec<_>>().join(" ")
         };
+        let information = |t: String| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", t);
+        let mut encarts = vec![information(note)];
+        // Les embauches cochees passent a l'apercu du depot, qui ecrit leur DPAE ; le test et le reel partent de sa boite,
+        // au choix de la personne. Celles dont la DPAE est en cours d'envoi ne se cochent pas.
+        let mut gestes = Vec::new();
+        if choix.iter().any(|(_, c)| c.part.is_some()) {
+            encarts.push(information(crate::ouverture::aide("dpae_heure")?.to_string()));
+            let cochees = PartDeLaDpae { engagements: choix.iter().filter(|(_, c)| c.cochee).filter_map(|(_, c)| c.part.clone()).collect() };
+            let mut charge = Designation::du_mois(Quoi::Dpae, self.mois);
+            charge.engagements = Some(cochees.engagements.clone());
+            let cases = vec![crate::declaration::cle!(Designation, engagements)];
+            gestes.push(crate::imprevus::GesteDeRoute::avec_cases(Route::DepotApercu, charge, PREPARER_LA_DPAE, cases, cochees, crate::SansCharge {}));
+        }
+        let rangs = choix.iter().map(|(l, c)| rang_de_l_embauche(l, c)).collect();
         Ok(EmbauchesDuMois {
             phrase: self.phrase_du_mois(),
             mois: self.mois,
-            titre: "Déclarer les embauches",
-            note,
-            embauches,
-            heure: match envoyer {
-                Some(_) => Some(crate::ouverture::aide("dpae_heure")?.to_string()),
-                None => None,
+            boite: crate::ecran::EcranEnBoite {
+                titre: format!("Déclarer les embauches — {}", self.mois.libelle(socle::mois::Graphie::Accentuee)),
+                fermer: crate::FERMER,
+                se_ferme_apres_un_geste: false,
+                ecran: EcranDesEmbauches { encarts, gestes, rangs, ..EcranDesEmbauches::vide() },
             },
-            envoyer,
-            rien: "Rien de coché",
-            fermer: crate::FERMER,
         })
     }
 }
+
+const PREPARER_LA_DPAE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Préparer la DPAE…");
 
 /// LA BOITE DU CARRE `acte` DE LA LIGNE `l` d'un engagement (`Moteur::ligne_d_un_engagement`), telle qu'elle s'ouvre : un
 /// envoi en cours de son etape s'y dit a la place de ses gestes qui envoient. Un carre sans pieces n'a pas de boite.

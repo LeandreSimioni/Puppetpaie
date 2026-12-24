@@ -16,6 +16,10 @@
  *   - un téléchargement que l'adresse rendue ne sert pas ;
  *   - sur la paie, après un clic, un écran qui ne suit pas le moteur (`ecranSuit`) : une carte ouverte sans « Retirer
  *     cet engagement », ou des étapes qui ne disent pas ce que la route `etat-du-mois` rend ;
+ *   - MÊME LOGICIEL (Léandre, 24/12/2026 : « même logiciel, c'est même logiciel ») : ce qu'un clic ouvre (une boîte, un
+ *     rang déplié, une carte), et que la même route, servie à la ligne de commande par la fenêtre, n'ouvre pas de même,
+ *     mot pour mot, depuis un autre onglet (`seMontreServi`) ; une boîte ouverte sous une autre, où l'agent ne revient
+ *     pas ; un refus servi que la page ne dit pas ;
  *   - un texte coupé dans ce qu'une ouverture (une carte, un repli) ou une boîte montre (`coupes.js`) : le garde
  *     « chaque route se clique » ne regarde que ce qui se voit sans rien ouvrir.
  * Les actes réels (`acte` : `engage`) ne se cliquent jamais.
@@ -72,6 +76,9 @@ async function principal() {
   const chercherLesCoupes = async (ou) => {
     for (const [cle, f] of await page.evaluate(coupes, "body")) if (!coupesVues.has(cle + f)) { coupesVues.add(cle + f); fautes.push(`${ou} : ${f}`); }
   };
+  // Ce qu'un clic a ouvert et que la ligne de commande a rouvert (`seMontreServi`), une fois par lecture.
+  const servies = new Map();
+  const servir = (d) => banc.appeler(banc.lireEtat(dossier), "/ligne-de-commande", { racine: fil, entree: JSON.stringify(d) });
   let ou = "l'ouverture";
   let page, fermer;
   try {
@@ -166,6 +173,8 @@ async function principal() {
               if (faute) fautes.push(`${ou} : ${faute}`);
               else cartesVerifiees += 1;
             }
+            const autrement = await seMontreServi(page, vue, servir, servies);
+            if (autrement) fautes.push(`${ou} : ${autrement}`);
             if (!vus) continue;
             const cle = (c) => `${c.sorte}|${c.libelle}|${c.rang}`;
             const deja = new Set(connus.map(cle));
@@ -174,6 +183,8 @@ async function principal() {
           }
           await posee(page);
           await chercherLesCoupes(ou);
+          const autrement = await seMontreServi(page, vue, servir, servies);
+          if (autrement) fautes.push(`${ou} : ${autrement}`);
           if (!(await suivreLaBoite(page, engage, ou, (x) => { ou = x; }))) fautes.push(`${ou} : sa boîte ne se ferme pas d'un clic à côté`);
           else if (vue === "paie") {
             await posee(page);
@@ -181,6 +192,22 @@ async function principal() {
           }
         }
       }
+    }
+    ou = "l'agent revient à la boîte d'avant";
+    const boites = [...servies].filter(([, s]) => s === "boite").map(([l]) => l);
+    if (boites.length < 2 || ![...servies.values()].includes("deplie") || ![...servies.values()].includes("carte")) {
+      fautes.push(`même logiciel : le garde n'a pas vu deux boîtes, un rang déplié et une carte (${JSON.stringify([...servies])})`);
+    } else {
+      await fermerLesBoites(page);
+      for (const l of [boites[0], boites[1], boites[0]]) {
+        await servir(demandeDe(l));
+        if (!(await vientAuDessus(page, l))) fautes.push(`${ou} : ${l} ne se montre pas`);
+      }
+      await fermerLesBoites(page);
+      const refus = await servir({ route: "etat-du-mois", charge: { mois: "pas un mois" } });
+      await posee(page);
+      const dit = await page.innerText("#message").catch(() => "");
+      if (refus.ok || !dit.includes(refus.refus.phrase.slice(0, 30))) fautes.push(`un refus servi à la ligne de commande ne se dit pas à l'écran (« ${dit} »)`);
     }
     // Le Fil de Fer a des engagements validés : aucune carte ouverte puis réduite d'un clic à côté, c'est que le garde ne
     // l'a pas vérifié.
@@ -297,6 +324,52 @@ async function seReduitDUnClicACote(page) {
     return "le clic à côté d'une carte ouverte sans rien changer ouvre une boîte";
   }
   return (await ouvertes()) === 0 ? null : "la carte ouverte ne se réduit pas d'un clic à côté";
+}
+
+/** La demande que porte une lecture de la page (`lectureDuRang` : sa route, puis sa charge). */
+const demandeDe = (l) => ({ route: l.split(" ", 1)[0], charge: JSON.parse(l.slice(l.indexOf(" "))) });
+
+/** La boîte de cette lecture est-elle celle qu'on voit, au plus tard dans cinq secondes ? */
+async function vientAuDessus(page, lecture) {
+  const vue = await page.waitForFunction((l) => {
+    const b = BOITES_OUVERTES.at(-1);
+    return b && b.lecture === l && !document.getElementById("voile").classList.contains("cachee");
+  }, lecture, { timeout: 5000 }).then(() => true, () => false);
+  await posee(page);
+  return vue;
+}
+
+/** CE QU'UN CLIC VIENT D'OUVRIR S'OUVRE DE MÊME QUAND L'AGENT LE DEMANDE : la boîte du dessus, le dernier rang déplié, ou la
+ *  carte ouverte, son texte relevé ; puis la page part sur un autre onglet, la même route se sert par la fenêtre
+ *  (`servir`), et le même écran doit revenir, le même texte dedans (les heures mises à part). Rend l'écart, ou `null`. */
+async function seMontreServi(page, vue, servir, servies) {
+  const regarder = () => page.evaluate((vue) => {
+    const boite = !document.getElementById("voile").classList.contains("cachee") && BOITES_OUVERTES.at(-1);
+    if (boite) return { sorte: "boite", lecture: boite.lecture, texte: document.getElementById("boite").innerText };
+    if (!document.getElementById("voile").classList.contains("cachee")) return null;
+    const rang = [...document.querySelectorAll(`#vue-${vue} details.rang-deplie[open]`)].filter((d) => d.checkVisibility() && !d.querySelector("details.rang-deplie[open]")).at(-1);
+    if (rang) return { sorte: "deplie", lecture: rang.dataset.lecture, texte: rang.querySelector(".rang-dedans").innerText };
+    const carte = document.querySelector("#engagements .engagement.en-modification");
+    if (carte) return { sorte: "carte", lecture: lectureDuRang({ route: "apercu", charge: { mois: MOIS_AFFICHE, engagement: JSON.parse(carte.dataset.engagement) } }), texte: "" };
+    return null;
+  }, vue);
+  const nu = (t) => t.replace(/\d\d ?[:h] ?\d\d(:\d\d)?/g, "").replace(/\s+/g, " ").trim();
+  const clique = await regarder();
+  if (!clique || servies.has(clique.lecture)) return null;
+  servies.set(clique.lecture, clique.sorte);
+  await fermerLesBoites(page);
+  await page.click(`button[data-vue="${vue === "exports" ? "historique" : "exports"}"]`, { timeout: 5000 }).catch(() => {});
+  await posee(page);
+  const r = await servir(demandeDe(clique.lecture));
+  if (!r.ok) return `${clique.lecture}, demandée par la ligne de commande, refuse : ${r.refus && r.refus.phrase}`;
+  let vu = null;
+  for (let i = 0; i < 20; i++) {
+    await posee(page);
+    vu = await regarder();
+    if (vu && vu.lecture === clique.lecture && nu(vu.texte) === nu(clique.texte)) return null;
+  }
+  return !vu || vu.lecture !== clique.lecture ? `${clique.lecture}, demandée par la ligne de commande, ne se montre pas (à l'écran : ${vu ? vu.lecture : "rien d'ouvert"})`
+    : `${clique.lecture} dit autre chose à la ligne de commande : « ${nu(vu.texte).slice(0, 300)} », et d'un clic « ${nu(clique.texte).slice(0, 300)} »`;
 }
 
 async function fermerLesBoites(page) {

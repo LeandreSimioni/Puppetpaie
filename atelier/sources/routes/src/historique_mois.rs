@@ -89,7 +89,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     acte: Acte::Lit,
     phrase: 0,
     // Un mois de l'ecran de l'Historique (`historique-ecran`) se deplie sur elle.
-    ecran: Ecran::Lecture,
+    ecran: Ecran::Deplie(Place::Historique),
 }];
 
 /// La route de ce module, branchee sur l'enveloppe.

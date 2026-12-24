@@ -2561,8 +2561,9 @@ function oublierLEcranRendu(cible) {
   cible.innerHTML = "";
 }
 
-/** Ce qui désigne un rang qui se déplie : sa lecture, sa route et sa charge. */
-const lectureDuRang = (l) => `${l.route} ${JSON.stringify(l.charge)}`;
+/** Ce qui désigne une lecture (un rang qui se déplie, une boîte) : sa route et sa charge, ses clés dans l'ordre et sans les
+ *  vides, qu'un rang ou la ligne de commande l'ait écrite. */
+const lectureDuRang = (l) => `${l.route} ${JSON.stringify(Object.fromEntries(Object.entries(l.charge || {}).filter(([, v]) => v != null).sort(([a], [b]) => (a < b ? -1 : 1))))}`;
 
 /** Ouvre, dans `cible`, le rang qui se déplie sur la lecture `route` `charge`, et l'amène sous les yeux. S'il
  *  n'est pas montré d'emblée, il est sous le rang qui se déplie sur `sous` (la charge de la route de l'écran lui-même :
@@ -2574,20 +2575,22 @@ async function ouvrirLeRang(cible, route, charge, sous) {
   if (!d) {
     const autres = sous && celui({ route: cible.routeDeLEcran, charge: sous });
     if (!autres || autres.open) return;
-    const ouvert = new Promise((r) => autres.addEventListener("toggle", r, { once: true }));
-    autres.open = true;
-    await ouvert;
-    await autres.querySelector(":scope > .rang-dedans").lu;
+    await ouvrirLeDepliant(autres);
     d = trouve();
     if (!d) return;
   }
+  await ouvrirLeDepliant(d);
+  d.scrollIntoView({ block: "start" });
+}
+
+/** Ouvre le rang qui se déplie `d`, s'il ne l'est pas, et attend que sa lecture soit posée. */
+async function ouvrirLeDepliant(d) {
   if (!d.open) {
     const ouvert = new Promise((r) => d.addEventListener("toggle", r, { once: true }));
     d.open = true;
     await ouvert;
   }
   await d.querySelector(":scope > .rang-dedans").lu;
-  d.scrollIntoView({ block: "start" });
 }
 
 /** LE RANG QUI SE DÉPLIE (`deplie` d'un rang) : ouvert, il lit sa route et pose dessous l'écran qu'elle rend, à
@@ -2617,6 +2620,7 @@ function brancherLeDepliant(rang, lecture) {
     poserLEcranRendu(dedans, r, lire);
     return r;
   };
+  dedans.relire = lire;
   // Chaque ouverture repart de la lecture du rang.
   d.addEventListener("toggle", () => { dedans.lectures = { [lecture.route]: lecture.charge }; dedans.lu = lire(); });
 }
@@ -2871,6 +2875,7 @@ async function ouvrirLaCompagnie(x) {
  * coup : « Pour démarrer », sous la boîte de l'ouverture). */
 const LUES_D_AVANCE = new Map();
 function poserLEcranDessous(zone, lecture) {
+  zone.dataset.dessous = lecture.route;
   const lire = async () => {
     if (!zone.isConnected) return;
     attendreLaLecture(zone);
@@ -2889,7 +2894,9 @@ function poserLEcranDessous(zone, lecture) {
  *  l'écran relu. Ouverte depuis une autre boîte (les versions d'un contrat, depuis les contrats du mois), elle s'ouvre
  *  par-dessus : la refermer y revient, et celle de dessous se relit si quelque chose s'est écrit entre-temps ; sauf
  *  `aLaPlace` (le dépôt des embauches qu'on vient de cocher) : elle prend la place de l'autre, qui a fini son travail.
- *  `quandFermee(ecrit)` : ce que la page fait quand elle se referme, `ecrit` si un de ses gestes a écrit. */
+ *  `quandFermee(ecrit)` : ce que la page fait quand elle se referme, `ecrit` si un de ses gestes a écrit.
+ *  `BOITES_OUVERTES` : celles qui sont posées l'une sur l'autre, la dernière dessus, chacune sa lecture et son écran. */
+const BOITES_OUVERTES = [];
 async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quandFermee } = {}) {
   // `lu` : sa première lecture, déjà faite (la boîte de l'ouverture, lue avec elle).
   let r = lu;
@@ -2897,7 +2904,10 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
   if (aLaPlace) fermerBoite();
   const dessous = mettreDeCote();
   let ecrit = false;
+  const posee = { lecture: lectureDuRang(action) };
+  BOITES_OUVERTES.push(posee);
   ouvrirBoite(`${croixDeLaBoite(r.fermer)}<h3 data-titre></h3><div data-ecran></div>`, () => {
+    BOITES_OUVERTES.splice(BOITES_OUVERTES.indexOf(posee), 1);
     if (quandFermee) quandFermee(ecrit);
     if (!dessous) return;
     dessous();
@@ -2923,6 +2933,7 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
     return x;
   };
   cible.relire = relire;
+  posee.poser = poser;
   // Ce que la page de la boîte fait de ce qu'elle a enregistré (la suite d'un imprévu) ; sans elle, l'écran se repose.
   cible.quandEnregistre = quandEnregistre;
   // Ouverte d'un mois, l'étape d'un rang s'y fait, par-dessus ; sinon (la boîte de l'ouverture), elle mène à son mois

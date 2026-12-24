@@ -553,7 +553,7 @@ fn resume_en_parties(ligne: &Ligne) -> ResumeDUnEnvoi {
             } else if revenus > 0 {
                 Some(format!("{} contrat{} sur {} revenu{} signé{}", revenus, pluriel(revenus), n, pluriel(revenus), pluriel(revenus)))
             } else {
-                Some("pas encore revenu signé".to_string())
+                Some("aucun retour signé".to_string())
             }
         }
         Ligne::Documents(_) | Ligne::ContratContresigne(_) | Ligne::RegularisationCasc(_) => None,

@@ -32,7 +32,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Lit,
         phrase: 160,
         // Un rang de l'ecran des etats se deplie sur elle, sous les ecritures comptables.
-        ecran: Ecran::Lecture,
+        ecran: Ecran::Deplie(crate::catalogue::Place::Exports),
     },
     Fiche {
         route: Route::LibellesCourtsEnregistrer,

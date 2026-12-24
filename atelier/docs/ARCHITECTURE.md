@@ -276,7 +276,10 @@ c'est le même geste : la même route, la même réponse, les mêmes phrases, le
 (phrase, état, geste) ; la page n'est qu'une façon de lire cette réponse : elle la met en page, ne décide rien et n'a rien en propre. Il n'y a donc **ni « côté écran », ni
 « côté LLM »**, et on ne les distingue jamais, que ce soit dans un ticket, une consigne, un plan ou un commit. Une chose
 est faite quand la route la fait ; un manque, où qu'on le voie, est un manque de la route. Chaque route porte sa fiche
-dans son code (`routes/src/catalogue.rs`) ; `moteur routes` tire le catalogue de ces fiches.
+dans son code (`routes/src/catalogue.rs`) ; `moteur routes` tire le catalogue de ces fiches. **Ce qu'un agent demande se
+montre dans la fenêtre comme d'un clic**, lectures comprises (Léandre, 24/12/2026 : « même logiciel, c'est même
+logiciel », « même si c'est trop rapide ») : `Fiche::ecran` dit où, et `js/servies.js` a une entrée par sorte d'écran,
+sans valeur par défaut.
 
 **Tout est daté.** Barèmes, configuration entière de la compagnie, engagements et leurs versions, journal : chaque
 valeur porte sa date, et le moteur lit à la date de la période payée, jamais « à aujourd'hui ». Une donnée non datée

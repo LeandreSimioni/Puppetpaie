@@ -55,9 +55,8 @@ async function allerAuManque(champ, onglet, nom, cle, partie, lien) {
   // avez modifié cette fiche » — suivre un manque après l'autre sans
   // enregistrer entre deux ne doit rien demander.
   if (configurationCachee) document.querySelector('.onglets button[data-vue="configuration"]').click();
-  if (surPlace) { if (r.categorie) montrerLaCategorie(r.categorie); }
-  else if (nom) await ouvrirFicheImportee(nom, cle);
-  else {
+  if (!surPlace && nom) await ouvrirFicheImportee(nom, cle);
+  else if (!surPlace) {
     const sous = document.querySelector(`.menu-configuration button[data-fiche="${fiche}"]`);
     if (sous && !sous.classList.contains("actif")) sous.click();
   }
@@ -180,7 +179,7 @@ async function revenir() {
   const r = RETOUR;
   RETOUR = r.avant;
   poserLeRetour();
-  await allerALaPlace(r);
+  await remontrerLaPage(r);
   if (r.boite) {
     r.boite();
     // Ce qu'on vient de remplir a pu changer ce que la boîte disait : elle se relit.
@@ -226,7 +225,7 @@ function suivreLaPlace() {
 }
 
 /** Montrer la page `p` (une `PLACE`, ou le départ d'un lien : `RETOUR`) ; les pages ouvertes après elle s'oublient. */
-async function allerALaPlace(p) {
+async function remontrerLaPage(p) {
   const rang = PLACES.findLastIndex((x) => memePlace(x, p));
   const vers = (vue) => {
     document.querySelector(`.onglets button[data-vue="${vue}"]`).click();
@@ -255,7 +254,7 @@ RECULER_LA_PAGE = async () => {
     document.getElementById("fenetre-accueil").click();
     return true;
   }
-  if (await quitterLEcran()) await allerALaPlace(p);
+  if (await quitterLEcran()) await remontrerLaPage(p);
   return true;
 };
 suivreLaPlace();

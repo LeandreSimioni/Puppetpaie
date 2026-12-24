@@ -5658,8 +5658,8 @@ struct Calcul {
     /// Au rang de chaque carte, ses chiffres ; vide pour une carte a completer. Ceux du mois s'en somment (`compter`).
     chiffres: Vec<Option<Chiffres>>,
     /// Au rang de chaque carte validee qu'on modifie, les chiffres de sa paie validee : la carte montre son brouillon, le
-    /// mois compte ce qui est valide (« Ce qui n'est pas validé n'existe pas » : le net a virer est celui que
-    /// « Préparer les virements » vire). Vide pour toute autre carte.
+    /// mois compte ce qui est valide (« Ce qui n'est pas validé n'existe pas » : le net a payer est celui dont
+    /// « Préparer les virements » part). Vide pour toute autre carte.
     sous_les_brouillons: Vec<Option<Chiffres>>,
     par_salarie: Vec<ParSalarie>,
 }
@@ -5680,7 +5680,8 @@ pub(crate) struct Apercu {
     /// Vide tant qu'un net paye du mois ne l'est (`Chiffres::net_paye`).
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     total_net: Option<Montant>,
-    /// Ce que disent les deux nombres du mois : le net (ce qu'on vire), le cout employeur.
+    /// Ce que disent les deux nombres du mois : le net des paies du mois (les virements y ajoutent les
+    /// ecarts des rectificatifs et en retirent ce qui est deja verse), le cout employeur.
     total_net_dit: &'static str,
     total_cout_dit: &'static str,
     par_salarie: Vec<ParSalarie>,
@@ -5826,7 +5827,7 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rendue
         fermees,
         total_cout: r.total_cout,
         total_net: r.total_net,
-        total_net_dit: "Net à virer",
+        total_net_dit: "Net à payer",
         total_cout_dit: "Coût employeur",
         par_salarie: r.par_salarie,
         gestes,

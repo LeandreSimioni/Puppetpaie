@@ -663,7 +663,7 @@ fn le_catalogue_est_range() {
     use routes::catalogue::{Acte, Ecran, FICHES};
     for f in catalogue() {
         match f.ecran {
-            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => assert!(f.acte == Acte::Lit, "{} est une lecture et écrit", f.nom()),
+            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Deplie(_) | Ecran::DeplieAvance(_) | Ecran::Demande | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => assert!(f.acte == Acte::Lit, "{} est une lecture et écrit", f.nom()),
             _ => {}
         }
     }

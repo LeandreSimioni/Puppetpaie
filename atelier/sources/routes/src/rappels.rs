@@ -1,7 +1,7 @@
 //! Ce qui est du, et quand : `echeances` est la seule fonction qui compose les echeances de la compagnie (les DPAE, les
 //! obligations de `obligations.rs`, la DSN de chaque mois, les echeances annuelles de `donnees/echeancier-base.json` --
-//! la cloture de l'exercice apres la DSN de decembre, l'export compta, les contributions de branche). Chacune porte sa date et dit si elle est due maintenant (`due`). Les deux routes la lisent :
-//! `echeancier` (tout, date, ce mois-ci et l'annee qui vient) et `rappels` (ce qui est du maintenant, avec son geste).
+//! la cloture de l'exercice apres la DSN de decembre, l'export compta, les contributions de branche). Chacune porte sa date et
+//! dit si elle est due maintenant (`due`). La route `rappels` les dit toutes : ce qui est du, ce mois-ci, l'annee qui vient.
 //! Le panneau et l'horloge lisent les mois dont la DSN est due (`mois_a_declarer`, `mois_a_parcourir`), qu'elle compose.
 //! Aucun calcul de paie : les engagements se lisent sans chiffrer, et leur etat (`engagement::etats`), le journal par
 //! `etats`.
@@ -57,17 +57,6 @@ pub const ROUTES: &[Fiche] = &[
         ecran: Ecran::Boite(Place::Paie),
     },
     Fiche {
-        route: Route::Echeancier,
-        geste: "Lire les échéances du mois et de l'année.",
-        charge: &SansCharge::CHARGE,
-        exemple: "{}",
-        rend: "ce_mois et a_venir : les échéances, chacune avec sa date, son état, si un rappel la dit et ses gestes ; a_faire, aujourdhui, date, compagnie, idcc",
-        refus: &[OPERATION, FORME],
-        acte: Acte::Lit,
-        phrase: 0,
-        ecran: Ecran::Lecture,
-    },
-    Fiche {
         route: Route::PourDemarrer,
         geste: "Dire ce que la compagnie peut remplir d'avance pour ses premiers actes.",
         charge: &SansCharge::CHARGE,
@@ -76,7 +65,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Lecture,
+        ecran: Ecran::Piece(Place::Configuration(droit::page::PageDeLaConfiguration::Employeur)),
     },
     Fiche {
         route: Route::EcheanceFaite,
@@ -109,7 +98,7 @@ charge! {
     /// echeance l'ecrit aussi (`Echeance::gestes`).
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeFaite {
-        cle: CleDEcheance = dit("Échéance", "l'échéance et son année, « quoi:AAAA » (celle que rappels ou echeancier rendent)"),
+        cle: CleDEcheance = dit("Échéance", "l'échéance et son année, « quoi:AAAA » (celle que rappels rend)"),
         fait: Option<bool> = dit("Faite", "faux : la décocher"),
     }
 }
@@ -230,24 +219,6 @@ pub(crate) struct Rappels {
 /// L'ecran de la boite de l'ouverture : les gestes de ses rangs sont ceux des echeances et des messages.
 type EcranDeLOuverture = EcranRendu<ChargeDuGeste, droit::fiche::CaseDeFiche, ValeursDeLEcheance, ChoixDeLEcheance>;
 
-/// Ce que rend `echeancier`.
-#[derive(Debug, Serialize)]
-struct Echeancier {
-    phrase: Phrase,
-    aujourdhui: Jour,
-    /// Aujourd'hui en clair, « lundi 2 novembre 2026 ».
-    #[serde(rename = "date")]
-    date_dite: String,
-    /// Le nom de la compagnie ; `null` : la fiche ne le dit pas encore.
-    compagnie: Option<String>,
-    /// La convention de la fiche de l'employeur ; `null` : la fiche ne la dit pas.
-    idcc: Option<droit::fiche::Idcc>,
-    ce_mois: Vec<EcheanceDite>,
-    a_venir: Vec<EcheanceDite>,
-    a_faire: usize,
-    phrases: Vec<String>,
-}
-
 /// Une echeance en rang de l'echeancier : son titre, ce qu'elle dit, sa pastille et ses gestes.
 type RangDEcheance = RangDeLEcran<ChargeDuGeste, ValeursDeLEcheance, ChoixDeLEcheance>;
 
@@ -308,7 +279,7 @@ macro_rules! dites {
         }
     )*};
 }
-dites!(Rappels, Echeancier, PourDemarrerVu);
+dites!(Rappels, PourDemarrerVu);
 
 impl Dite for Faite {
     fn phrase(&self) -> &Phrase {
@@ -339,10 +310,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::Rappels => {
             let SansCharge {} = charge.lire()?;
             en_json(rappels(ctx, &compagnie(), &pour_demarrer(ctx))?)
-        }
-        Route::Echeancier => {
-            let SansCharge {} = charge.lire()?;
-            en_json(echeancier(ctx, &compagnie())?)
         }
         Route::EcheanceFaite => en_json(echeance_faite(ctx, charge.lire()?)?),
         Route::MessageLu => en_json(crate::messages::noter_lu(ctx, charge.lire()?)?),
@@ -889,7 +856,7 @@ impl Echeance {
     }
 }
 
-/// UNE ECHEANCE TELLE QUE LES ROUTES LA RENDENT (`rappels`, `echeancier`), champ par champ.
+/// UNE ECHEANCE TELLE QUE LA ROUTE `rappels` LA REND, champ par champ.
 #[derive(Debug, Serialize)]
 pub(crate) struct EcheanceDite {
     pub(crate) quoi: GenreDEcheance,
@@ -1103,36 +1070,6 @@ fn sans_numero_conges_spectacles(ctx: &Contexte) -> Vec<String> {
             )
         })
         .collect()
-}
-
-/// `echeancier` : les memes echeances, rangees. « Ce mois-ci » : celles qui sont dues (un rappel les dit, avec leur
-/// geste) et celles qui tombent ce mois ; « a venir » : les autres, sur douze mois.
-fn echeancier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> socle::echec::R<Echeancier> {
-    let st = Etat::de(ctx, compagnie)?;
-    let courant = st.aujourdhui.mois_civil();
-    let (ce_mois, a_venir) = rangees(courant, echeances(&st)?)?;
-    let compagnie = ctx.entreprise.nommee().map(str::to_string);
-    let (ce_mois_dit, a_venir_dit) = (socle::ecran::compte(ce_mois.len(), "échéance", "échéances"), a_venir.len());
-    let phrase = match &compagnie {
-        Some(c) => socle::phrase!("{} : {} ce mois-ci, {} à venir.", c, ce_mois_dit, a_venir_dit),
-        None => socle::phrase!("{} ce mois-ci, {} à venir.", ce_mois_dit, a_venir_dit),
-    };
-    let a_faire = ce_mois.iter().filter(|x| x.a_faire_dans(courant)).count();
-    let ce_mois: Vec<EcheanceDite> = ce_mois.iter().map(Echeance::dite).collect::<R<_>>()?;
-    let a_venir: Vec<EcheanceDite> = a_venir.iter().map(Echeance::dite).collect::<R<_>>()?;
-    let ligne = |x: &EcheanceDite| format!("{} ({}{})", x.titre, x.pastille.mots, if x.quand_dit.is_empty() { String::new() } else { format!(", {}", x.quand_dit) });
-    let phrases: Vec<String> = ce_mois.iter().chain(&a_venir).map(ligne).collect();
-    Ok(Echeancier {
-        phrase,
-        aujourdhui: st.aujourdhui,
-        date_dite: st.aujourdhui.en_clair(),
-        compagnie,
-        idcc: ctx.entreprise.idcc.dite().cloned(),
-        ce_mois,
-        a_venir,
-        a_faire,
-        phrases,
-    })
 }
 
 /// TOUT CE QUI EST DU, ET QUAND : la seule fonction qui compose les echeances, dans l'ordre ou elles se font. D'abord

@@ -427,7 +427,7 @@ fn ouverture(reg: &Regime, sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool
     let mois_maison = mois_entre(sal.date_anciennete.dite(), fin);
     if let Some(m) = mois_maison {
         if m >= seuil {
-            return Ok((true, format!("{} mois d'anciennete dans l'entreprise, donc au moins autant dans la branche (seuil {})", m.mois_dits(), seuil.mois_dits())));
+            return Ok((true, format!("{} mois d'ancienneté dans l'entreprise, donc au moins autant dans la branche (seuil {})", m.mois_dits(), seuil.mois_dits())));
         }
     }
     Err(socle::refus!(
@@ -671,8 +671,8 @@ pub fn affiliation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: &
     match sal.date_anciennete.dite().copied().and_then(|d| seuil.atteinte(&d)) {
         Some(j) => Ok(A::AuPlusTardLe(j)),
         None => Err(socle::refus!(
-            "{} : la prevoyance s'ouvre apres {} mois d'anciennete dans la branche, et sa fiche ne date ni son \
-entree dans la branche (« Dans la branche depuis ») ni son anciennete (« Dans la compagnie depuis »).",
+            "{} : la prévoyance s'ouvre après {} mois d'ancienneté dans la branche, et sa fiche ne date ni son \
+entrée dans la branche (« Dans la branche depuis ») ni son ancienneté (« Dans la compagnie depuis »).",
             nom_du_salarie(sal),
             seuil.mois_dits()
         )),

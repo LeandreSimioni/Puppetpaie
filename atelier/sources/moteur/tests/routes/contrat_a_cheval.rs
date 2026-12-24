@@ -39,9 +39,9 @@ fn le_second_mois_d_un_contrat_d_usage_n_est_pas_une_embauche() {
     assert!(routes::etapes::Moteur::nouveau(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu)).embauches_a_declarer(None).unwrap().dues.is_empty());
     // LA BOITE DES DPAE DU SECOND MOIS DIT SON EMBAUCHE ET SON CONTRAT (un bug qui a echappe : la route ne rendait plus ces
     // phrases, la boite ecrivait « FULLER — »).
-    let boite = reussi(&route(&c, "embauches-du-mois", json!({"mois": "2026-12"}), jour))["embauches"].clone();
-    let l = boite.as_array().unwrap().iter().find(|l| l["numero_dit"] == json!("contrat n° FU1.26.01")).unwrap_or_else(|| panic!("{}", boite));
-    assert!(l["embauche_dit"].as_str().unwrap().ends_with("embauche le 20/11/2026"), "{}", l);
+    let boite = reussi(&route(&c, "embauches-du-mois", json!({"mois": "2026-12"}), jour))["rangs"].clone();
+    let l = boite.as_array().unwrap().iter().find(|l| l["dit"].as_array().unwrap().contains(&json!("contrat n° FU1.26.01"))).unwrap_or_else(|| panic!("{}", boite));
+    assert!(l["titre"].as_str().unwrap().ends_with("embauche le 20/11/2026"), "{}", l);
 
     let ecrite = reussi(&route(&c, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-12"}), jour)).clone();
     let decembre = String::from_utf8_lossy(&std::fs::read(ecrite["fichier"].as_str().unwrap()).unwrap()).to_string();

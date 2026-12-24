@@ -4,7 +4,7 @@
 //! (`etat-par-engagement`), celui du mois (`etat-du-mois`), et les lectures que la page faisait une a une (`LECTURES` :
 //! la saisie, les contrats en cours, les fins, les imprevus, l'apercu de la saisie enregistree). L'ouverture d'une
 //! compagnie (`demarrage`) porte ce que la page lit en s'ouvrant et qui n'est pas l'ecran d'un mois
-//! (`LECTURES_OUVERTURE` : la configuration et l'historique, le mois a ouvrir, l'echeancier, les rappels, ce qui manque
+//! (`LECTURES_OUVERTURE` : la configuration et l'historique, le mois a ouvrir, les rappels, ce qui manque
 //! pour demarrer, les conseils), avec l'ecran du mois a ouvrir.
 //!
 //! LIRE NE CALCULE RIEN : chaque geste qui ecrit refait ce qui en depend avant de rendre la main (les paies ecrites, les
@@ -58,7 +58,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire d'un coup ce que l'écran d'une compagnie montre en s'ouvrant.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "le mois à ouvrir et son écran, aujourdhui, les lectures de l'ouverture (etat, echeancier, rappels…), signalements (le bouton « Un problème, une idée ? » : titre, survol, reponses_dit ; sa boîte se lit quand il se clique) ; pendant qu'une valeur d'une fiche attend d'être saisie de nouveau, chaque lecture répond ou refuse comme sa route, et le refus reste sur sa pièce",
+        rend: "le mois à ouvrir et son écran, aujourdhui, les lectures de l'ouverture (etat, rappels…), signalements (le bouton « Un problème, une idée ? » : titre, survol, reponses_dit ; sa boîte se lit quand il se clique) ; pendant qu'une valeur d'une fiche attend d'être saisie de nouveau, chaque lecture répond ou refuse comme sa route, et le refus reste sur sa pièce",
         refus: &[ILLISIBLE],
         acte: Acte::Lit,
         phrase: 0,
@@ -80,12 +80,12 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire la boîte des DPAE du mois : chaque embauche et son choix.",
         charge: &ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "phrase, mois, titre, note (ce qui est coché d'avance, ou que tout est déclaré), embauches (chacune nom, embauche_dit : son spectacle et sa date d'embauche, numero_dit, choix : s'il se coche, s'il est coché d'avance, grisé, son état et sa couleur, sa phrase, part : ce qu'il ajoute coché à la case engagements du geste d'envoi, parti : ce qui est parti pour sa DPAE et ce qui en est revenu, et date_changee : une date d'embauche changée depuis sa DPAE), heure quand quelque chose se coche, envoyer : le geste qui envoie les embauches cochées, rien, fermer ; une DPAE en fond en cours d'envoi se dit « en cours d'envoi » à la place de son choix",
+        rend: "phrase, mois, et un écran qui s'ouvre en boîte : titre (et le mois), fermer ; encarts (ce qui est coché d'avance ou que tout est déclaré, l'heure et le test avant le réel) ; rangs, un par embauche (titre : son nom, son spectacle et sa date d'embauche ; dit : son contrat, et sa date d'embauche si elle a changé depuis sa DPAE ; pastille : où en est sa DPAE ; actions : ce qui en est parti et revenu, dpae-partie ; coche : quand sa DPAE peut partir, cle, cochee d'avance, part : ce qu'elle ajoute à la case engagements du geste) ; gestes : préparer la DPAE des embauches cochées (depot-apercu), quand une se coche",
         refus: &[ILLISIBLE, OPERATION],
         acte: Acte::Lit,
         phrase: 0,
-        // Le geste « Déclarer les embauches » des étapes du mois l'ouvre en boîte (`etapes::les_dpae`).
-        ecran: Ecran::Lecture,
+        // Le geste « Déclarer les embauches » des étapes du mois l'ouvre (`etapes::les_dpae`).
+        ecran: Ecran::Boite(Place::Paie),
     },
     Fiche {
         route: Route::EtatDuMois,

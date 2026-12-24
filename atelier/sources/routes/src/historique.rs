@@ -25,7 +25,7 @@ pub(crate) const ANNEE: Legende = dit("Année", "l'année, AAAA");
 
 /// Une lecture sans charge, qui nourrit l'ecran de l'Historique.
 const fn lecture(route: Route, geste: &'static str, rend: &'static str) -> Fiche {
-    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, refus: &[OPERATION], acte: Acte::Lit, phrase: 0, ecran: Ecran::Lecture }
+    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, refus: &[OPERATION], acte: Acte::Lit, phrase: 0, ecran: Ecran::Piece(Place::Historique) }
 }
 
 /// Les routes de ce module, et leurs fiches.

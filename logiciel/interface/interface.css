@@ -1250,20 +1250,6 @@ input.x-court { width: auto; }
   .col-apercu { max-height: calc(100vh - 90px); overflow-y: auto; }
 }
 
-/* --------------------------------------------- le mois déclaré, EN GROS
-   Ce n'est pas de la décoration : le mot de passe se tape de mémoire, les
-   yeux ailleurs. Ce bloc porte
-   donc à lui seul la lecture avant un acte irréversible — d'où sa taille. */
-.mois-gros {
-  display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
-  margin: 6px 0 14px; padding: 12px 16px;
-  border: 2px solid var(--action); border-radius: var(--rayon); background: var(--fond);
-}
-.mois-gros .clair {
-  font-size: var(--t-ecran); line-height: 1.1; font-weight: bold;
-  color: var(--action); text-transform: capitalize;
-}
-
 /* Qui reçoit quoi : une case, un nom, ce qu'il a déjà reçu. */
 .liste-choix { margin: 12px 0; }
 .choix {

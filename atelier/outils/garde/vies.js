@@ -159,7 +159,7 @@ async function vivre(modele, g) {
     if (["taux", "frais", "jours", "terme", "versement"].includes(quoi)) await modifier(mois, quoi);
     else if (quoi === "signer") { const parts = await aSigner(mois); if (parts.length) await signer(mois, un(parts)); }
     else if (quoi === "jour") jour++;
-    else if (quoi === "ouvrir") for (const r of ["ouverture", "demarrage", "echeancier"]) await geste(r, {});
+    else if (quoi === "ouvrir") for (const r of ["ouverture", "demarrage", "rappels"]) await geste(r, {});
     else await geste(un(["signature-apercu", "embauches-du-mois"]), { mois });
     await geste("mois", { mois });
   }

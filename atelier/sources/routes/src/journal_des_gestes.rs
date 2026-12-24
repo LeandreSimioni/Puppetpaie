@@ -30,7 +30,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     refus: &[OPERATION],
     acte: Acte::Lit,
     phrase: 0,
-    ecran: Ecran::Lecture,
+    ecran: Ecran::Deplie(crate::catalogue::Place::Historique),
 }];
 
 charge! {

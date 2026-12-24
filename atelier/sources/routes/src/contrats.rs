@@ -1860,6 +1860,11 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             (None, Some(d)) => gestes_du_rang.push(geste_du_voir(d, false).parmi(ChargeDeLaBoite::Papier, |_| PartDuContrat::default(), |x| x)),
             (None, None) => {}
         }
+        // LA QUESTION DE SA LIGNE (« signé ou pas ? ») y a sa reponse : revenu signe, il se note ici ; non, il se refait.
+        if let Some((avenant, _)) = a_demander {
+            let recu = ChargeRecu { mois, recus: Some(vec![papier_vise(avenant)]), retires: None };
+            gestes_du_rang.push(GesteDesRecus::avec_cases(Route::ContratRecu, recu, NOTER_SIGNE, Vec::new(), PartDuContrat::default(), crate::SansCharge {}).parmi(ChargeDeLaBoite::Recus, |v| v, |x| x));
+        }
         // SES VERSIONS, des qu'un papier en est parti.
         actions.extend(numero.clone().filter(|_| papier.is_some_and(|e| e.dernier.is_some() || e.signe.is_some())).map(|n| {
             crate::etapes::action(Route::VersionsDuContrat, ChargeVersions { mois, salarie: p.salarie.id.clone(), debut, numero: n }, None, "Autres versions".into())

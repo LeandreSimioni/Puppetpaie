@@ -35,17 +35,20 @@ function ouvrirGeste(action, mois, sur) {
     // La carte du contrat, sur la case où le geste mène (`case`) ; elle s'écrit par `puis`.
     case "aller_a_la_case": return allerALaCase(action.case);
     case "aller_au_mois": return null;   // le mois, déjà ouvert
-    case "boite_des_dpae": return boiteDpae(action);
     case "bilan_du_mois": return ouvrirMoisHistorique(action.charge);
     case "cloture": return boiteCloture(action);
     // SA ROUTE, appelée : sa phrase dite, le fichier qu'elle a écrit proposé (`fichier_ecrit`), le document qu'elle fait
     // regarder ouvert (`a_regarder`) ; une route qui écrit fait se relire le mois (`appelerMoteur`).
     case "appeler":
-      return api(action.route, action.charge).then((r) => {
-        if (r.fichier_ecrit) proposerLeFichier(r.fichier_ecrit);
-        return r.a_regarder ? ouvrirEtDire(r.a_regarder, r.phrase) : dire(r.phrase);
-      }, (e) => dire(e, "erreur"));
+      return api(action.route, action.charge).then(direCeQuiEstFait, (e) => dire(e, "erreur"));
   }
+}
+
+/** CE QU'UN GESTE FAIT, DIT : le fichier qu'il a écrit proposé, le document qu'il fait regarder ouvert, sa phrase. */
+function direCeQuiEstFait(r) {
+  if (r.fichier_ecrit) proposerLeFichier(r.fichier_ecrit);
+  if (r.a_regarder) return ouvrirEtDire(r.a_regarder, r.phrase);
+  if (r.phrase) dire(r.phrase, r.couleur);
 }
 
 /** La classe d'une case : la couleur que le moteur donne au groupe (`couleur`) ; une attente se dessine en deux moitiés,

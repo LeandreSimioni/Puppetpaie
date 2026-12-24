@@ -52,7 +52,7 @@ const LOGICIEL_D_EXPORT: Legende = dit("Logiciel du comptable", "le logiciel du 
 
 /// Une lecture des Exports, sans charge : un rang de l'ecran des exports se deplie sur elle.
 const fn lecture(route: Route, geste: &'static str, rend: &'static str) -> Fiche {
-    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, refus: &[OPERATION], acte: Acte::Lit, phrase: 0, ecran: Ecran::Lecture }
+    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, refus: &[OPERATION], acte: Acte::Lit, phrase: 0, ecran: Ecran::Deplie(Place::Exports) }
 }
 
 /// Un geste des Exports : un ecran des exports le rend.
@@ -133,8 +133,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
-        // Un rang de l'ecran des exports se deplie sur elle.
-        ecran: Ecran::Lecture,
+        ecran: Ecran::Deplie(Place::Exports),
     },
     Fiche {
         route: Route::CascEnvoyer,

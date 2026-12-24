@@ -130,6 +130,7 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("rester", "Rester"),
     ("revenir_a", "Revenir à"),
     ("revenir", "Revenir"),
+    ("fermer", "Fermer"),
     ("enregistrer_et_revenir", "Enregistrer et revenir"),
     ("rester_ici", "Rester ici"),
     ("a_remplir_ici", "À remplir :"),
@@ -216,7 +217,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Lecture,
+        ecran: Ecran::SansEcran,
     },
     Fiche {
         route: Route::MajEtat,

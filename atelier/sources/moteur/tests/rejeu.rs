@@ -972,7 +972,7 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     // les contrats passes refusaient tous en bloc).
     outils::reussi(&outils::route(&racine, "enregistrer-fiche", json!({"nom": "entreprise", "changements": [{"case": "idcc", "valeur": null}], "depuis": "2026-01-02", "confirme": true}), jour));
     for (nom, charge) in [
-        ("etat-du-mois", json!({"mois": "2026-05"})), ("etat-du-mois", json!({"mois": "2026-09"})), ("echeancier", json!({})), ("rappels", json!({})),
+        ("etat-du-mois", json!({"mois": "2026-05"})), ("etat-du-mois", json!({"mois": "2026-09"})), ("rappels", json!({})),
         ("mois-a-ouvrir", json!({})), ("embauches-du-mois", json!({"mois": "2026-09"})), ("contrats-passes", json!({"mois": "2026-05"})),
     ] {
         outils::reussi(&outils::route(&racine, nom, charge, jour));

@@ -232,7 +232,6 @@ routes! {
         MajEtat = "maj-etat",
         CourrielsFictifs = "courriels-fictifs",
         Rappels = "rappels",
-        Echeancier = "echeancier",
         PourDemarrer = "pour-demarrer",
         EcheanceFaite = "echeance-faite",
         MessageLu = "message-lu",
@@ -392,6 +391,9 @@ impl Place {
 /// AUCUN ECRAN N'EST FAIT MAIN : chaque route se montre par ce que rend une route (son ecran, un geste), ou nourrit un
 /// ecran (une piece, une lecture) ; il n'y a pas de sorte d'ecran qu'une page dessine seule (Leandre, 12/12/2026 : « un
 /// seul logiciel, un seul dessin »).
+/// ET CE QU'ELLE MONTRE SE VOIT, QUI QUE SOIT LA MAIN (Leandre, 24/12/2026 : « c'est le même logiciel ») : servie a la
+/// ligne de commande par la fenetre, la route s'y montre comme d'un clic, selon la sorte dite ici (`MONTRER`,
+/// `js/servies.js` : une entree par sorte, sans defaut).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Ecran {
     /// Le chemin simple : la lecture qui rend l'ecran de cette place tel qu'on le voit et le saisit
@@ -405,13 +407,19 @@ pub enum Ecran {
     /// que la page ouvre en boite sur cette place, d'un geste qu'une autre route rend (`etapes::Action`) : la page lit
     /// cet affichage dans le plan des routes et le pose avec le meme dessinateur (`ouvrirLEcranEnBoite`, `js/avance.js`), sans la nommer.
     Boite(Place),
+    /// Le chemin simple : la lecture qu'un rang de l'ecran de cette place ouvre sous lui (`RangDeLEcran::qui_deplie`).
+    Deplie(Place),
+    /// Avancee : ouverte sous un rang, comme `Deplie`, hors du chemin simple.
+    DeplieAvance(Place),
+    /// Le chemin simple : la demande d'une valeur a saisir de nouveau (`redire`), dans sa boite, ou que l'on soit.
+    Demande,
     /// Le chemin simple : une autre route de cette place la rend en geste (sa route, sa charge, son libelle, les cases
     /// a saisir) ; la page le dessine et fait saisir ces cases depuis sa fiche (`js/avance.js`), sans la nommer.
     Geste(Place),
     /// Avancee : rendue en geste, comme `Geste`, hors du chemin simple.
     GesteAvance(Place),
     /// Le chemin simple : une lecture qui nourrit l'ecran de cette place (une de ses pieces : l'etat d'un mois, la
-    /// configuration, l'image d'une signature) ; la fenetre qui la sert a la ligne de commande y va.
+    /// configuration, l'image d'une signature), ou la carte que sa charge designe.
     Piece(Place),
     /// Avancee : une lecture qui nourrit l'ecran de cette place, hors du chemin simple.
     PieceAvancee(Place),
@@ -428,25 +436,34 @@ pub enum Ecran {
 impl Ecran {
     pub fn place(self) -> Option<Place> {
         match self {
-            Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::Boite(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Piece(p) | Ecran::PieceAvancee(p) => Some(p),
-            Ecran::Lecture | Ecran::LectureAvancee | Ecran::SansEcran => None,
+            Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::Boite(p) | Ecran::Deplie(p) | Ecran::DeplieAvance(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Piece(p) | Ecran::PieceAvancee(p) => Some(p),
+            Ecran::Demande | Ecran::Lecture | Ecran::LectureAvancee | Ecran::SansEcran => None,
         }
     }
 
     /// La route est-elle « avancee » (hors du chemin simple) ?
     pub fn avance(self) -> bool {
         match self {
-            Ecran::Rendu(_) | Ecran::Boite(_) | Ecran::Geste(_) | Ecran::Piece(_) | Ecran::Lecture => false,
-            Ecran::RenduAvance(_) | Ecran::GesteAvance(_) | Ecran::PieceAvancee(_) | Ecran::LectureAvancee | Ecran::SansEcran => true,
+            Ecran::Rendu(_) | Ecran::Boite(_) | Ecran::Deplie(_) | Ecran::Demande | Ecran::Geste(_) | Ecran::Piece(_) | Ecran::Lecture => false,
+            Ecran::RenduAvance(_) | Ecran::DeplieAvance(_) | Ecran::GesteAvance(_) | Ecran::PieceAvancee(_) | Ecran::LectureAvancee | Ecran::SansEcran => true,
         }
+    }
+
+    /// Un rang peut-il se deplier sur elle : ce que rend une lecture qui s'ouvre sous un rang, ou l'ecran d'une place (ses
+    /// annees, ses messages plus anciens) ?
+    pub(crate) fn se_deplie(self) -> bool {
+        matches!(self, Ecran::Deplie(_) | Ecran::DeplieAvance(_) | Ecran::Rendu(_) | Ecran::RenduAvance(_))
     }
 
     fn mot(self) -> &'static str {
         match self {
             Ecran::Rendu(_) | Ecran::RenduAvance(_) => "rendu",
             Ecran::Boite(_) => "boite",
+            Ecran::Deplie(_) | Ecran::DeplieAvance(_) => "deplie",
+            Ecran::Demande => "demande",
             Ecran::Geste(_) | Ecran::GesteAvance(_) => "geste",
-            Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => "lecture",
+            Ecran::Piece(_) | Ecran::PieceAvancee(_) => "piece",
+            Ecran::Lecture | Ecran::LectureAvancee => "lecture",
             Ecran::SansEcran => "sans-ecran",
         }
     }
@@ -456,6 +473,8 @@ impl Ecran {
         match self {
             Ecran::Rendu(p) | Ecran::RenduAvance(p) => format!("{} (l'écran que la route rend)", p.nom()),
             Ecran::Boite(p) => format!("{} (l'écran que la route rend, en boîte, d'un geste)", p.nom()),
+            Ecran::Deplie(p) | Ecran::DeplieAvance(p) => format!("{} (ce qu'un de ses rangs ouvre sous lui)", p.nom()),
+            Ecran::Demande => "(la demande d'une valeur à saisir de nouveau, en boîte, où que l'on soit)".to_string(),
             Ecran::Geste(p) | Ecran::GesteAvance(p) => format!("{} (un geste qu'une route rend)", p.nom()),
             Ecran::Piece(p) | Ecran::PieceAvancee(p) => format!("{} (une lecture de cet écran)", p.nom()),
             Ecran::Lecture | Ecran::LectureAvancee => "(une lecture de plusieurs écrans)".to_string(),
