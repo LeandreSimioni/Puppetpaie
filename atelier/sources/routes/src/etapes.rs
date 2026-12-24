@@ -1725,9 +1725,8 @@ pub(crate) struct Signature {
     pub(crate) avenant: Option<envois::journal::AvenantParti>,
     /// Le papier qui attend sa signature (`EtatDesPapiers::attend`) : le contrat, ou un avenant (son numero).
     pub(crate) attend: Option<engagement::departs::Papier>,
-    /// Le papier qui attend, imprime, se refait : on demande s'il est signe avant de le refaire
-    /// (`EtatDesPapiers::a_demander`).
-    pub(crate) a_demander: bool,
+    /// Le papier qui attend, imprime, se refait (`EtatDesPapiers::imprime_a_refaire`).
+    pub(crate) imprime_a_refaire: bool,
     /// Le papier qui attend, parti par courriel, se refait : la boite se releve avant (`EtatDesPapiers::a_relever`).
     pub(crate) a_relever: bool,
     cdi_en_cours: Option<CdiEnCours>,
@@ -1776,7 +1775,7 @@ impl Etats {
     fn sans_envoi() -> Etats {
         Etats {
             dpae: EtatDpae { date_changee: None, a_declarer: false, fait: None, au_journal: None, passee: false, refusee: false, anomalies: None, certifiee: None },
-            signature: Signature { fait: None, par: None, recu: None, caduc: false, contrat_a_refaire: false, pourquoi: "", inconnu: None, avenant: None, attend: None, a_demander: false, a_relever: false, cdi_en_cours: None },
+            signature: Signature { fait: None, par: None, recu: None, caduc: false, contrat_a_refaire: false, pourquoi: "", inconnu: None, avenant: None, attend: None, imprime_a_refaire: false, a_relever: false, cdi_en_cours: None },
             documents: EtatDocuments { fait: None, caduc: false, pourquoi: "", restent: Vec::new(), attente: None },
         }
     }
@@ -4425,7 +4424,7 @@ pub(crate) fn etat_signature(papiers: Option<&EtatDesPapiers>, avenants: Option<
         // L'AVENANT QUI ATTEND, tel que sa ligne l'ecrit.
         avenant: avenants.and_then(|a| attend.and_then(|d| d.avenant).and_then(|n| a.iter().rfind(|x| x.numero == Some(n)))).cloned(),
         attend: attend.cloned(),
-        a_demander: papiers.is_some_and(|p| p.a_demander().is_some()),
+        imprime_a_refaire: papiers.is_some_and(|p| p.imprime_a_refaire().is_some()),
         a_relever: papiers.is_some_and(|p| p.a_relever().is_some()),
         cdi_en_cours: None,
     }

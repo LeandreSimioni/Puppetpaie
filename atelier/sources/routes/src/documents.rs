@@ -411,7 +411,7 @@ impl MessageVu {
                     etat: None,
                     change: None,
                     coche: (un_par_un && self.choisissables.contains(&p.papier))
-                        .then(|| crate::ecran::CocheDuPapier { cle, cochee: self.restent.contains(&p.papier), part: PartDesDocuments { papiers: vec![self.voulu(p.papier)] }, question: None }),
+                        .then(|| crate::ecran::CocheDuPapier { cle, cochee: self.restent.contains(&p.papier), part: PartDesDocuments { papiers: vec![self.voulu(p.papier)] } }),
                 })
             })
             .collect::<R<Vec<_>>>()?;

@@ -2993,56 +2993,11 @@ async function relireEnGardantLesCoches(cible, rangs, relire, sauf) {
 }
 
 /** UN GESTE SUR CE QUI EST COCHÉ (des rangs, ou leurs papiers : les contrats à faire signer) : chaque case du geste reçoit la
- *  part de chaque case cochée, et il part sans boîte (`faireLeGeste`). Avant, chaque papier coché dont la question touche une
- *  case du geste la pose (`poserLaQuestionDuPapier`) : une réponse qui ajoute une part l'ajoute ; une réponse qui fait une
- *  étape la fait d'abord (noter un papier signé), puis l'écran se relit et le geste repart sur ce qu'il dit alors ; s'il n'y
- *  est plus, l'écran relu dit ce qui reste. */
-async function partirSurLesCoches(cible, rangs, g, b, ensuite, relire) {
-  const choisis = () => casesDesRangs(cible, rangs).filter((x) => x.c.checked).map((x) => x.coche);
-  const ajouts = [], notes = [];
-  const touche = (r) => r.part && Object.keys(r.part).some((k) => g.cases.includes(k));
-  for (const x of choisis().filter((y) => y.question && y.question.reponses.some(touche))) {
-    const r = await poserLaQuestionDuPapier(x.question);
-    if (!r) return;
-    if (r.part) { ajouts.push(r.part); continue; }
-    try { await api(r.route, r.charge); } catch (e) { dire(e, "erreur"); return; }
-    notes.push(x.cle);
-  }
-  if (notes.length) {
-    const neuf = await relireEnGardantLesCoches(cible, rangs, relire, notes);
-    const n = neuf && (neuf.gestes || []).find((x) => x.route === g.route);
-    if (!n) return;
-    rangs = neuf.rangs || [];
-    g = n;
-  }
-  const parts = [...choisis().map((x) => x.part), ...ajouts];
+ *  part de chaque case cochée, et il part sans boîte (`faireLeGeste`). */
+async function partirSurLesCoches(cible, rangs, g, b, ensuite) {
+  const parts = casesDesRangs(cible, rangs).filter((x) => x.c.checked).map((x) => x.coche.part);
   const charge = { ...g.charge, ...Object.fromEntries(g.cases.map((k) => [k, parts.flatMap((p) => p[k] || [])])) };
   await faireLeGeste({ ...g, cases: [], phrases: [], charge }, { quitter: cible }, ensuite, b);
-}
-
-/** LA QUESTION D'UN PAPIER COCHÉ (`coche.question` : titre, texte, question, réponses), par-dessus la boîte où il est :
- *  rend la réponse choisie (l'étape qu'elle fait, `route` et `charge` ; ou la part qu'elle ajoute, `part`), ou rien si
- *  l'on annule. */
-async function poserLaQuestionDuPapier(q) {
-  const rendre = mettreDeCote();
-  const choix = await new Promise((resoudre) => {
-    let repondu = false;
-    const repondre = (v) => { if (!repondu) { repondu = true; resoudre(v); } };
-    ouvrirBoite(`<h3>${echapper(q.titre)}</h3>
-      <p>${echapper(q.texte)}</p>
-      <p><b>${echapper(q.question)}</b></p>
-      <div class="actions en-colonne">
-        ${q.reponses.map((r, k) => `<button class="${k ? "secondaire" : "primaire"}" data-reponse="${k}">${echapper(r.libelle)}</button>`).join("")}
-        <button class="secondaire" id="q-annuler">${echapper(motDe("fiche_annuler"))}</button>
-      </div>`, () => repondre(null));
-    // Répondre d'abord, fermer ensuite : dans l'autre ordre, `fermerBoite` appellerait le rappel de fermeture (annuler).
-    document.querySelectorAll("#boite [data-reponse]").forEach((b) => {
-      b.onclick = () => { repondre(q.reponses[+b.dataset.reponse]); fermerBoite(); };
-    });
-    document.getElementById("q-annuler").onclick = () => { repondre(null); fermerBoite(); };
-  });
-  if (rendre) rendre();
-  return choix;
 }
 
 function poserLEcranRendu(cible, r, relire) {

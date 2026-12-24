@@ -489,8 +489,7 @@ pub(crate) struct PapierDuRang<V> {
 }
 
 /// LA CASE D'UN PAPIER : ce qui la designe d'une lecture de l'ecran a la suivante (`cle`), cochee a l'ouverture ou non, et ce
-/// qu'elle donne aux gestes de l'ecran ; sa question (aucune : rien a demander) se pose avant qu'un geste dont une reponse
-/// remplit une case le fasse partir. Le rang a sa grande case
+/// qu'elle donne aux gestes de l'ecran. Le rang a sa grande case
 /// (`CocheDuRang`) OU celles de ses papiers, jamais les deux : la grande, tant qu'elle est cochee ; ouverte vide ou decochee,
 /// elle laisse sa place aux petites, et ne revient pas (Leandre, 24/12/2026).
 #[derive(Debug, Clone, Serialize)]
@@ -499,36 +498,6 @@ pub(crate) struct CocheDuPapier<V> {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) cochee: bool,
     pub(crate) part: V,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) question: Option<QuestionDuRang<V>>,
-}
-
-/// LA QUESTION D'UN PAPIER COCHE, posee par le geste qui le fait partir (un papier imprime qui se refait : a-t-il ete
-/// signe ?) : son titre, ce qui s'est passe, la question, et ses reponses.
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct QuestionDuRang<V> {
-    pub(crate) titre: String,
-    pub(crate) texte: String,
-    pub(crate) question: String,
-    pub(crate) reponses: Vec<ReponseDuRang<V>>,
-}
-
-/// Une reponse a la question d'un rang : son libelle, et ce qu'elle fait.
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct ReponseDuRang<V> {
-    pub(crate) libelle: String,
-    #[serde(flatten)]
-    pub(crate) fait: CeQueFaitLaReponse<V>,
-}
-
-/// CE QUE FAIT UNE REPONSE A LA QUESTION D'UN RANG : une etape, faite d'abord (noter le papier signe), apres quoi l'ecran
-/// se relit et le geste part sur ce qu'il dit alors ; ou une part de plus, que le geste prend avec celle du rang (le
-/// papier a refaire).
-#[derive(Debug, Clone, Serialize)]
-#[serde(untagged)]
-pub(crate) enum CeQueFaitLaReponse<V> {
-    Agir(crate::etapes::Action),
-    Ajouter { part: V },
 }
 
 /// Le libelle de la lecture d'un rang qui se deplie : la page ne le montre pas, le rang se deplie d'un clic.

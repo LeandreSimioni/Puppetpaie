@@ -737,9 +737,10 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   (`engagement::departs::Papier`, `Departs::papiers`) ; c'est ce que la décision lit, et rien d'autre. Un papier remplacé
   ne se note plus reçu signé : ce qui revient se range sur la dernière ligne qui a fait partir le papier
   (`journal::rattacher`), et seuls les papiers que la décision dit attendus attendent (`EtatDesPapiers::demandes`,
-  `envois::etats::signatures_attendues`). Un papier imprimé qui attend et se refait a pu revenir signé sans que le
-  logiciel le sache : il pose sa question (`EtatDesPapiers::a_demander`), et aucun geste ne le refait sans la réponse
-  « non » (`ChargeSignature::non_signes`) ; les autres papiers du geste partent. Un avenant parti sans numéro ne se
+  `envois::etats::signatures_attendues`). Un papier imprimé n'est signé que quand on le note signé, d'un clic
+  sur sa pastille ; d'ici là, si l'engagement change, il se refait (`EtatDesPapiers::imprime_a_refaire`). Tout papier parti
+  se garde et ressort tel quel, signé ou non, imprimé ou renvoyé (`renvois`, `routes::contrats::PapierRessorti`) : rien ne
+  se refait et le journal n'y voit aucun départ à signer. Un avenant parti sans numéro ne se
   place pas (`envois::ligne::PieceDuContrat`) : la décision dit sur ce contrat ce qui ne se compare pas (`AFaire::Inconnu`).
 - **Un avenant seulement quand il est nécessaire** (Léandre, 23/12/2026). Une seule règle le dit,
   `engagement::etats::le_contrat_change`, entre ce que le papier signé a promis et l'engagement. Se fait signer : le

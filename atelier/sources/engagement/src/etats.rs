@@ -5368,9 +5368,9 @@ impl EtatDesPapiers {
         matches!(self.a_faire, AFaire::Contrat { .. } | AFaire::Avenant { .. })
     }
 
-    /// LE PAPIER IMPRIME A DEMANDER : celui qui attend, remis en main propre, et qui se refait. Il a pu revenir signe sans
-    /// que le logiciel le sache : on demande s'il est signe avant de le refaire, et rien ne le refait sans la reponse.
-    pub fn a_demander(&self) -> Option<&Papier> {
+    /// LE PAPIER IMPRIME A REFAIRE : celui qui attend, remis en main propre, et qui se refait. Tant que rien ne le note signe,
+    /// il ne l'est pas.
+    pub fn imprime_a_refaire(&self) -> Option<&Papier> {
         self.attend.as_ref().filter(|p| self.a_refaire() && !p.par_courriel)
     }
 

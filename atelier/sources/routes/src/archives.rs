@@ -1069,27 +1069,31 @@ const GESTE_CASC: &str = "envoyer à Audiens et au CASC-SVP les deux courriels d
 /// Le geste de `dossier-envoyer`, tel que la demande du mot de passe le dit.
 const GESTE_DOSSIER: &str = "envoyer par courriel à chaque salarié choisi son dossier";
 
-/// LES CONTRATS SIGNES DU MOIS `mois` A RENVOYER PAR COURRIEL A CHACUN DE `salaries` (le courriel perdu, efface) : son
-/// dossier de ce mois, rien que les contrats signes, et l'adresse de chacun, lus avant que rien ne parte ; un refus
-/// ici n'ecrit rien.
-pub(crate) fn renvoi_des_contrats_signes(ctx: &Contexte, salaries: socle::forme::AuMoinsUn<droit::contexte::IdSalarie>, mois: socle::mois::Mois) -> R<Dossier<UnFichierParSalarie>> {
-    let demande = DemandeDeDossier {
-        salaries,
-        periode: socle::mois::PeriodeDemandee::Mois(mois),
-        categories: socle::forme::AuMoinsUn::un(documents::CategorieDeDocument::ContratsSignes),
-        apercu: Some(false),
-    };
-    let d = construire::<UnFichierParSalarie>(ctx, &demande)?;
-    adresses_de(ctx, &d.salaries)?;
-    Ok(d)
+/// CHAQUE SALARIE DES PAPIERS A RENVOYER (le courriel perdu, efface) A SON ADRESSE, lue avant que rien ne parte.
+pub(crate) fn adresses_des_papiers(ctx: &Contexte, papiers: &[crate::contrats::PapierRessorti]) -> R<()> {
+    adresses_de(ctx, &papiers.iter().map(|p| p.salarie.clone()).collect::<Vec<_>>()).map(|_| ())
 }
 
-/// LE RENVOI PREPARE (`renvoi_des_contrats_signes`) PART, la preuve deja verifiee par l'envoi qui le demande
-/// (`demander-signature`). Rend la phrase qui le dit.
-pub(crate) fn renvoyer_les_contrats_signes(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Preuve, ouvrir: Ouvrir) -> R<String> {
-    envoyer_dossier(ctx, d, preuve, INTERFACE, ouvrir)?;
-    let noms: Vec<String> = d.salaries.iter().map(|c| ctx.nomme(c)).collect();
-    Ok(format!("Contrat signé renvoyé à {}.", noms.join(", ")))
+/// LES PAPIERS DEJA PARTIS REPARTENT TELS QUELS (`demander-signature`, `renvois`), un courriel par salarie, la preuve deja
+/// verifiee par l'envoi qui le demande. Rend la phrase qui le dit.
+pub(crate) fn renvoyer_les_papiers(ctx: &Contexte, papiers: &[crate::contrats::PapierRessorti], mois: socle::mois::Mois, preuve: &Preuve, ouvrir: Ouvrir) -> R<String> {
+    let mut servis: Vec<PiecesDUnSalarie> = Vec::new();
+    for p in papiers {
+        let i = match servis.iter().position(|s| s.salarie == p.salarie) {
+            Some(i) => i,
+            None => {
+                servis.push(PiecesDUnSalarie { salarie: p.salarie.clone(), pieces: Vec::new(), liste: Vec::new(), reedition: false });
+                servis.len() - 1
+            }
+        };
+        servis[i].liste.push(p.dit.clone());
+        // Deux contrats d'un salarie partis dans le meme PDF n'en font qu'une piece.
+        if !servis[i].pieces.contains(&p.fichier) {
+            servis[i].pieces.push(p.fichier.clone());
+        }
+    }
+    envoyer_aux_salaries(ctx, &servis, &mois.libelle(socle::mois::Graphie::Accentuee), &[documents::CategorieDeDocument::ContratsSignes], preuve, INTERFACE, ouvrir)?;
+    Ok(format!("Renvoyé en copie : {}.", servis.iter().map(|s| format!("{} ({})", ctx.nomme(&s.salarie), s.liste.join(", "))).collect::<Vec<_>>().join(" ; ")))
 }
 
 /// Le verbe unique, `exporter <etat>` (`ecrire`) ou `exporter-apercu <etat>` (rien n'est ecrit) : l'etat demande, et ce
@@ -1350,35 +1354,55 @@ fn adresses_de(ctx: &Contexte, cles: &[droit::contexte::IdSalarie]) -> R<Vec<Str
 }
 
 /// Envoie a chaque salarie SON dossier, par la boite de la compagnie.
-/// Irreversible : la meme preuve que les pieces du mois, le meme journal.
 fn envoyer_dossier(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Preuve, qui: &str, ouvrir: Ouvrir) -> R<DossierEnvoye> {
     // Un dossier construit pour partir est ecrit : un fichier par salarie.
     let fichiers = &d.ecrit.0;
     if fichiers.len() != d.salaries.len() {
         return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Le dossier à envoyer a {} fichiers pour {} salariés."), fichiers.len(), d.salaries.len())));
     }
+    let servis: Vec<PiecesDUnSalarie> = d
+        .salaries
+        .iter()
+        .zip(fichiers)
+        .map(|(cle, f)| {
+            let ses_pages = d.pages.get(cle.as_str());
+            PiecesDUnSalarie {
+                salarie: cle.clone(),
+                pieces: vec![f.clone()],
+                liste: d.categories.iter().filter(|c| ses_pages.is_some_and(|p| p.get(c.texte()).is_some())).map(|c| c.libelle().to_lowercase()).collect(),
+                reedition: ses_pages.is_some_and(|p| p.get(documents::CategorieDeDocument::Contrats.texte()).is_some()),
+            }
+        })
+        .collect();
+    envoyer_aux_salaries(ctx, &servis, &d.periode, &d.categories, preuve, qui, ouvrir)
+}
+
+/// Ce qu'un salarie recoit : ses pieces jointes, ce que le courriel en nomme, et si ses contrats sont reedites.
+struct PiecesDUnSalarie {
+    salarie: droit::contexte::IdSalarie,
+    pieces: Vec<std::path::PathBuf>,
+    liste: Vec<String>,
+    reedition: bool,
+}
+
+/// UN COURRIEL A CHACUN DE `servis`, avec ses pieces (son dossier, ou les papiers qu'on lui renvoie).
+/// Irreversible : la meme preuve que les pieces du mois, le meme journal.
+fn envoyer_aux_salaries(ctx: &Contexte, servis: &[PiecesDUnSalarie], periode: &str, categories: &[documents::CategorieDeDocument], preuve: &Preuve, qui: &str, ouvrir: Ouvrir) -> R<DossierEnvoye> {
     let mut messages: Vec<Message<droit::contexte::IdSalarie>> = Vec::new();
-    let adresses = adresses_de(ctx, &d.salaries)?;
-    for ((cle, f), email) in d.salaries.iter().zip(fichiers).zip(adresses) {
+    let adresses = adresses_de(ctx, &servis.iter().map(|s| s.salarie.clone()).collect::<Vec<_>>())?;
+    for (servi, email) in servis.iter().zip(adresses) {
+        let cle = &servi.salarie;
         let s = ctx.fiche_lue(cle)?;
         let prenom = s.prenom_affichage.portee().or(s.prenom.portee()).ok_or_else(|| s.a_remplir(droit::fiche::CaseSalarie::Prenom).manque())?.to_string();
         let signataire = ctx.entreprise.signataire.exigee(&ctx.entreprise, droit::fiche::CaseEntreprise::Signataire)?;
         let signe = signataire.prenom_affichage.remplie().or(signataire.prenom.portee()).ok_or_else(|| droit::fiche::LeSignataire.a_remplir(droit::fiche::CaseSignataire::Prenom).manque())?;
-        let ses_pages = d.pages.get(cle.as_str());
-        let liste = d
-            .categories
-            .iter()
-            .filter(|c| ses_pages.is_some_and(|p| p.get(c.texte()).is_some()))
-            .map(|c| c.libelle().to_lowercase())
-            .collect::<Vec<_>>()
-            .join(", ");
         let corps = envoi::formater(
             CORPS_DOSSIER,
             &[
                 ("prenom", prenom.clone()),
-                ("periode", if d.periode == "toute la période" { String::new() } else { format!(" ({})", d.periode) }),
-                ("liste", liste),
-                ("reedition", if ses_pages.is_some_and(|p| p.get(documents::CategorieDeDocument::Contrats.texte()).is_some()) { REEDITION_CONTRATS.to_string() } else { String::new() }),
+                ("periode", if periode == "toute la période" { String::new() } else { format!(" ({})", periode) }),
+                ("liste", servi.liste.join(", ")),
+                ("reedition", if servi.reedition { REEDITION_CONTRATS.to_string() } else { String::new() }),
                 ("signataire", signe.to_string()),
                 ("raison_sociale", ctx.entreprise.nommee().ok_or_else(|| ctx.entreprise.a_remplir(droit::fiche::CaseEntreprise::RaisonSociale).manque())?.to_string()),
             ],
@@ -1387,9 +1411,9 @@ fn envoyer_dossier(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Pr
             pour: cle.clone(),
             nom: ctx.nomme(cle),
             destinataire: email.to_lowercase(),
-            sujet: format!("Ton dossier de salarié — {}", d.periode),
+            sujet: format!("Ton dossier de salarié — {}", periode),
             corps,
-            pieces: vec![f.clone()],
+            pieces: servi.pieces.clone(),
             html: None,
         });
     }
@@ -1397,13 +1421,11 @@ fn envoyer_dossier(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Pr
     let mut client = ouvrir()?;
     let expediteur = expediteur_de(client.as_ref())?;
     let detail = journal::DetailDossier {
-        periode: d.periode.clone(),
-        categories: d.categories.clone(),
-        salaries: d
-            .salaries
+        periode: periode.to_string(),
+        categories: categories.to_vec(),
+        salaries: servis
             .iter()
-            .zip(&messages)
-            .map(|(cle, m)| Ok(journal::DossierServi { cle: cle.clone(), piece: m.pieces.first().map(|p| NomDeFichier::du(p)).transpose()? }))
+            .flat_map(|s| s.pieces.iter().map(|p| Ok(journal::DossierServi { cle: s.salarie.clone(), piece: Some(NomDeFichier::du(p)?) })))
             .collect::<R<Vec<_>>>()?,
         expediteur: expediteur.clone(),
         partis: None,

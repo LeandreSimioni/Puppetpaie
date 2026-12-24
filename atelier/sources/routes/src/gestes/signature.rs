@@ -431,9 +431,21 @@ pub(crate) struct Impression {
 /// chacun : un PDF de contrats par salarie, un PDF par avenant), et tous reunis en un seul PDF a imprimer (`impression`),
 /// a remettre en main propre. L'IMPRESSION EST UN DEPART : chaque contrat y part sous son numero, chaque avenant sous le
 /// sien, et le journal le note (`contrat-signature`, `remise` ; une ligne pour les contrats, une pour les avenants) ;
-/// ce qui revient signe se note ensuite d'un clic (`contrat-recu`). Rien ne quitte le poste : aucun mot de passe. `qui` :
-/// la ligne du journal.
-pub(crate) fn contrats_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, choisis: Option<&Choisis>, avenants: &[(IdSalarie, Vec<UnAvenant>)], qui: &str) -> R<Impression> {
+/// ce qui revient signe se note ensuite d'un clic (`contrat-recu`). Un papier deja parti
+/// (`ressortis`, signe ou plus a signer) y entre tel quel, en copie : ni refait, ni note. Rien ne quitte le poste : aucun mot
+/// de passe. `qui` : la ligne du journal.
+pub(crate) fn contrats_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, choisis: Option<&Choisis>, avenants: &[(IdSalarie, Vec<UnAvenant>)], ressortis: &[crate::contrats::PapierRessorti], qui: &str) -> R<Impression> {
+    let mut copies: Vec<std::path::PathBuf> = Vec::new();
+    for p in ressortis {
+        // Deux contrats d'un salarie partis dans le meme PDF ne s'impriment qu'une fois.
+        if !copies.contains(&p.fichier) {
+            copies.push(p.fichier.clone());
+        }
+    }
+    if choisis.is_none() && avenants.is_empty() && !copies.is_empty() {
+        let pdf = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?.ecrire(|s| reunir_pour_imprimer(s, "contrats", &mois.etiquette(), &copies))?;
+        return Ok(Impression { fichiers: Vec::new(), pdf, contrats: Vec::new(), avenants: Vec::new() });
+    }
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, None, &departs)?;
     let s_mois = data.mois;
@@ -477,7 +489,7 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
             lignes_avenants.push(c);
         }
     }
-    let impression = sorties.ecrire(|s| reunir_pour_imprimer(s, "contrats", &etiq, &fichiers))?;
+    let impression = sorties.ecrire(|s| reunir_pour_imprimer(s, "contrats", &etiq, &[fichiers.as_slice(), copies.as_slice()].concat()))?;
     let le_mois = Some(mois);
     if !contrats.is_empty() {
         let detail = DetailSignature { contrats: contrats.clone(), remise: ModeDeRemise::Imprime, expediteur: None, relance: None, acte: None, partis: None, echec_a: None };

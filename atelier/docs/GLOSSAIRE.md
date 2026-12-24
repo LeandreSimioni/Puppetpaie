@@ -418,9 +418,9 @@ lisent au-dessus du type, dans le code.
 | contrat déclaré ou attesté | `ContratDeclare` | — |
 | acte d'un contrat parti | `envois::ligne::ActeDuContrat` | `envois/src/ligne.rs` |
 | ce qu'est un papier parti parmi ceux de son contrat, la seule clé qui le place | `envois::ligne::PieceDuContrat` | `envois/src/ligne.rs` |
-| question d'un papier imprimé qui attend et se refait | `routes::contrats::QuestionDuPapier` | `routes/src/contrats.rs`, `routes/src/ecran.rs` |
 | contrats du mois dans la boîte des contrats | `routes::contrats::ContratASigner` | `routes/src/contrats.rs` |
 | papier noté signé ou pas signé | `routes::contrats::PapierVise` | `routes/src/contrats.rs` |
+| papier déjà parti, réimprimé ou renvoyé tel quel | `routes::contrats::PapierRessorti` | `routes/src/contrats.rs` |
 | état d'un papier à signer (à faire signer, en attente, signé) | `routes::contrats::EtatDuPapier` | `routes/src/contrats.rs` |
 | les versions d'un contrat | `routes::contrats::ChargeVersions` | `routes/src/contrats.rs` |
 | ce qui est parti pour la DPAE d'une embauche | `routes::historique_mois::ChargeDpaePartie` | `routes/src/historique_mois.rs` |
