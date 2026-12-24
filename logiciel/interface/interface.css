@@ -161,7 +161,7 @@ body {
 .e-cases.fiche-cases > .bloc-titre { margin: calc(3 * var(--pas)) 0 var(--pas); }
 .e-cases.fiche-cases > .case { display: grid; grid-template-columns: 18rem minmax(0, 1fr); align-items: center; gap: calc(var(--pas) / 2) calc(2 * var(--pas));
   margin: 0; padding: var(--pas) 0; border-top: 1px solid var(--bord); }
-.e-cases.fiche-cases > .bloc-titre + .case, .boite [data-de-fiche]:first-child > .case { border-top: 0; }
+.e-cases.fiche-cases > .bloc-titre + .case { border-top: 0; }
 .boite:has(.fiche-cases) { width: min(860px, 92vw); max-width: none; }
 .e-cases.fiche-cases > .case > * { grid-column: 2; margin-top: 0; }
 .e-cases.fiche-cases > .case > .case-libelle, .e-cases.fiche-cases > .case > [data-case], .e-cases.fiche-cases > .case:not(:has(input, select, textarea, [contenteditable])) > .case-dits { grid-row: 1; }
@@ -1038,6 +1038,8 @@ details.rang-deplie > .rang-dedans { margin: 0 0 0 calc(4 * var(--pas)); }
 [data-gestes-ecran] { display: flex; flex-wrap: wrap; align-items: center; gap: calc(1.5 * var(--pas)); margin: calc(2 * var(--pas)) 0; }
 /* Dans une boîte, ses gestes la finissent : le vide du bas est celui de la boîte. */
 .boite [data-gestes-ecran] { margin-bottom: 0; }
+/* Ce qu'une boîte dit avant ses lignes. */
+.boite .note:has(+ .e-cases, + [data-ouvre-geste]) { margin: var(--pas) 0; }
 [data-gestes-ecran] + [data-sous-les-gestes]:not(:empty), .rangs-avances { margin-top: calc(2 * var(--pas)); }
 /* La recherche dit son nom dans la case. */
 [data-gestes-ecran] > input[type="search"], [data-geste-recherche] { width: 300px; margin: 0; }

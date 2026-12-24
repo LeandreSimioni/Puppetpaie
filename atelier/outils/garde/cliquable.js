@@ -162,6 +162,7 @@ const PIECES = [
   ["titre d'une page de la Configuration", ".fiche-ouverte section > h2"],
   ["titre d'un bloc d'une page de la Configuration", "#vue-configuration .fiche-cases > .bloc-titre"],
   ["nom de la page", ".nom-de-page"],
+  ["titre d'une boîte", ".boite > h3"],
   ["titre de partie", "h2, h3"],
   ["tableau d'un texte", ".c-tableau th"],
   ["tête de colonne", "th"],

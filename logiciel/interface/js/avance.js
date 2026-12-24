@@ -1904,8 +1904,9 @@ const GESTES_QUI_OUVRENT = new Map();
 let NUMERO_DES_GESTES = 0;
 
 /** Le dessin des cases ouvertes du geste `g` (`casesOuvertes`), chacune entière telle que la route la rend (`caseDeRoute`) ;
- *  `o.modifie` : la boîte modifie une chose qui existe (`modifiable`). */
-const dessinDesCases = (g, o) => grilleDesCases(casesOuvertes(g).map((c) => caseDeRoute(o.modifie ? modifiable(c) : c)).join(""), "", false);
+ *  `o.modifie` : la boîte modifie une chose qui existe (`modifiable`) ; `o.lignes` : une boîte, où chaque case est la ligne d'une
+ *  fiche ; sans lui, elles se suivent dans la ligne d'outils d'un écran. */
+const dessinDesCases = (g, o) => grilleDesCases(casesOuvertes(g).map((c) => caseDeRoute(o.modifie ? modifiable(c) : c)).join(""), "", false, o.lignes ? "fiche-cases" : "");
 
 /** Ce que la boîte d'un geste dit (`phrases`), puis ses cases ouvertes (`dessinDesCases`). Quand un choix du geste ouvre des cases, elles sont dans un bloc qui se redessine quand ce choix
  *  change (`data-ouvre-geste`). */
@@ -2215,10 +2216,10 @@ async function faireLeGeste(g, entete, apres, bouton) {
   if (!g.cases.length && !g.phrases.length && !question) { await partir(g.charge, false); return; }
   const rendre = entete.pardessus ? mettreDeCote() : null;
   ouvrirBoite(`
-    <h3>${echapper(g.libelle)}${entete.titre ? ` — ${echapper(entete.titre)}` : ""}</h3>
+    <h3>${titreDuGeste(g, entete)}</h3>
     ${entete.dit ? `<p class="discret">${enPhrase(entete.dit)}</p>` : ""}
     ${question ? `<p>${echapper(question)}</p>` : ""}
-    <div id="geste-cases">${casesDuGeste(g, { modifie: entete.modifie })}</div>
+    <div id="geste-cases">${casesDuGeste(g, { modifie: entete.modifie, lignes: true })}</div>
     ${g.apercu ? `<div id="geste-apercu" class="geste-apercu"></div>` : ""}
     <div class="actions">
       <button class="secondaire" onclick="fermerBoite()">${echapper(g.fermer || motDe("fiche_annuler"))}</button>
@@ -2244,6 +2245,9 @@ async function faireLeGeste(g, entete, apres, bouton) {
   }
 }
 
+/** Le titre de la boîte d'un geste : ce que dit son bouton, sans les « … » qui annonçaient la boîte, puis ce qu'il touche. */
+const titreDuGeste = (g, entete) => echapper([g.libelle.replace(/…$/, ""), entete.titre].filter(Boolean).join(" — "));
+
 /** DES CASES DE FICHES À REMPLIR OU CORRIGER SANS QUITTER L'ÉCRAN (`cases_de_fiche` d'un geste :
  *  `GesteDeRoute::corrigeant`) : sa boîte dessine chaque case comme dans sa fiche (`caseDeRoute`), remplie de ce
  *  qu'elle écrit, et son bouton écrit chaque fiche, une fois, avec ses cases (`ecrireDansUneFiche`, ce qui enregistre
@@ -2251,7 +2255,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
  *  boîte reste. Tout écrit : la boîte se ferme, et `apres` reçoit la dernière réponse. */
 async function corrigerLaFiche(g, entete, apres) {
   ouvrirBoite(`
-    <h3>${echapper(g.libelle)}${entete.titre ? ` — ${echapper(entete.titre)}` : ""}</h3>
+    <h3>${titreDuGeste(g, entete)}</h3>
     <div id="geste-cases">${g.cases_de_fiche.map((c, i) => `<div class="e-cases fiche-cases" data-de-fiche="${i}">${caseDeRoute(modifiable(c.case))}</div>`).join("")}</div>
     <div class="actions">
       <button class="secondaire" onclick="fermerBoite()">${echapper(motDe("fiche_annuler"))}</button>
