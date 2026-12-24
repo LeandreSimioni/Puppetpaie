@@ -474,6 +474,8 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 /* Un geste en liste qui agit (« Pour » des rubriques) : la ligne d'une fiche. */
 .geste-en-liste { flex: 1 1 100%; }
 .case-objet { font-size: var(--t-detail); overflow-wrap: anywhere; }
+/* Dans une carte, à la hauteur des cases de sa rangée. */
+.engagement .case > .case-objet { margin-top: calc(var(--pas) / 2); padding: calc(var(--pas) + 1px) calc(1.5 * var(--pas)); line-height: calc(1.5 * var(--t-texte)); }
 .case-dit { font-size: var(--t-detail); color: var(--discret); }
 .case-dits .case-dit { display: block; }
 .case-parties { display: flex; flex-wrap: wrap; gap: calc(var(--pas) / 2) var(--pas); align-items: center; }
