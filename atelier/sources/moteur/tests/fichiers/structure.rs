@@ -469,9 +469,9 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
                 std::fs::write(&p, json!([{"numero": 1, "texte": "Un message d'essai.", "le": "2026-11-02", "lu": false}]).to_string()).unwrap();
                 route_avec(&c, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")])
             }
-            // Les documents d'un salarie partent des le dernier jour de son travail du mois : ceux de novembre, en
-            // decembre.
-            Route::EnvoyerDocuments | Route::DocumentsImprimer => route_avec(&c, f.nom(), exemple, "2026-12-01", &[(VARIABLE_ESSAIS, "exemple")]),
+            // Les documents d'un salarie partent des le dernier jour de son travail du mois, et sa DSN s'ouvre un mois avant
+            // son echeance : ceux de novembre, en decembre.
+            Route::EnvoyerDocuments | Route::DocumentsImprimer | Route::DepotApercu => route_avec(&c, f.nom(), exemple, "2026-12-01", &[(VARIABLE_ESSAIS, "exemple")]),
             _ => route_avec(&c, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")]),
         };
         assert_eq!(r["ok"], json!(true), "{} refuse l'exemple de sa fiche : {}", f.nom(), r);

@@ -169,18 +169,8 @@ pub struct ParUneDsn {
     pub manques: Vec<Manque>,
 }
 
-/// CE QUE LE MOTEUR A POSE DE LUI-MEME (`poses`), ou ce qui se dit en information a la place d'une ligne : son libelle,
-/// d'ou il vient (`texte`), ou il se change.
-#[derive(Debug, Clone)]
-pub struct Pose {
-    pub cle: String,
-    pub libelle: String,
-    pub texte: String,
-    pub remplir: CaseARemplir,
-}
-
 /// `pour-demarrer` : sa phrase, son titre et sa note, les
-/// lignes a saisir (`manques`), ce qu'une DSN pourrait donner (`dsn`, `route`), et ce que le moteur a pose (`poses`).
+/// lignes a saisir (`manques`), et ce qu'une DSN pourrait donner (`dsn`, `route`).
 #[derive(Debug, Clone)]
 pub struct PourDemarrer {
     pub phrase: String,
@@ -188,7 +178,6 @@ pub struct PourDemarrer {
     pub note: String,
     pub manques: Vec<Manque>,
     pub dsn: Option<ParUneDsn>,
-    pub poses: Vec<Pose>,
 }
 
 /// Le champ `cle` de la fiche Employeur (`champs-base.json`), que cette table doit porter.
@@ -703,60 +692,6 @@ fn conges_a_reprendre(ctx: &Contexte) -> R<Vec<(droit::contexte::IdSalarie, Stri
     Ok(out)
 }
 
-/// CE QUE LE MOTEUR A INSCRIT DE LUI-MEME, et qui se dit avec ce qui manque : le taux AT/MP de l'annee, quand il vient de
-/// la notification de la CARSAT recue avec les retours (`routes::atmp::recue`, avec sa date) ou du taux collectif
-/// de l'arrete pour un risque « TC » (`routes::atmp::inscrire_l_arrete`), d'apres sa `provenance`. Le libelle est celui de
-/// l'arrete de l'annee (`droit::bareme::risques_atmp`, `atelier/reference/sources/tarification-atmp/`).
-pub fn poses(ctx: &Contexte) -> R<Vec<Pose>> {
-    let an = jour_de_la_premiere_paie(ctx, &ctx.effectif()?).annee();
-    // Sans taux AT/MP de l'annee, le moteur n'en a pose aucun : son manque a sa ligne (`manques`, le bareme de l'annee),
-    // et ne ferme pas la liste. Le socle livre qui ne se lit pas remonte.
-    let t = match ctx.taux_atmp_de(an) {
-        None => return Ok(Vec::new()),
-        Some(Err(e)) if e.classe == Some(Classe::TauxAtmpAbsent) => return Ok(Vec::new()),
-        Some(t) => t?,
-    };
-    Ok(pose_atmp(an, t)?.into_iter().collect())
-}
-
-/// Le taux AT/MP `t` de l'annee `an`, s'il est pose par le moteur (sa `provenance`).
-fn pose_atmp(an: socle::mois::Annee, t: droit::fiche::TauxAtmp) -> R<Option<Pose>> {
-    let d_ou = match (&t.notification, t.provenance) {
-        (Some(n), Some(droit::fiche::ProvenanceAtmp::Notification)) => format!(
-            "Lus dans votre notification du {}, en vigueur depuis le {}.",
-            // Sans jour de calcul, celui de la notification.
-            match &n.calcul {
-                Some(c) => c,
-                None => n.le.dite().ok_or_else(|| socle::fichiers::absent("taux_atmp.notification.le"))?,
-            }
-            .jj_mm_aaaa(),
-            n.effet.dite().ok_or_else(|| socle::fichiers::absent("taux_atmp.notification.effet"))?.jj_mm_aaaa()
-        ),
-        (_, Some(droit::fiche::ProvenanceAtmp::Arrete)) => format!(
-            "C'est le taux officiel de votre activité pour {}. Si votre notification AT/MP en dit un autre, changez-le.",
-            t.depuis.dite().ok_or_else(|| socle::fichiers::absent("taux_atmp.depuis"))?.annee()
-        ),
-        // Un taux que la compagnie a inscrit elle-meme : le moteur n'a rien pose.
-        _ => return Ok(None),
-    };
-    let risque = match &t.code_risque {
-        Some(code) => droit::contexte::socle_livre_au(&an.premier_jour())?.ok().and_then(|s| droit::bareme::risques_de(&s).into_iter().find(|r| r.code == *code)),
-        None => None,
-    };
-    let nom = match (&risque, &t.code_risque) {
-        (Some(droit::bareme::RisqueAtmp { code_arrete: Some(c), .. }), _) => c.a_l_arrete(),
-        (Some(r), _) => r.code.to_string(),
-        (None, code) => code.dite().ok_or_else(|| socle::fichiers::absent("taux_atmp.code_risque"))?.to_string(),
-    };
-    let taux: String = t.valeur.iter().map(|v| format!(", {}", socle::texte::pourcent(*v))).collect();
-    Ok(Some(Pose {
-        cle: "taux_atmp".into(),
-        libelle: format!("Accidents du travail : code {}{} en {}", nom, taux, an),
-        texte: d_ou,
-        remplir: CaseARemplir::de_l_entreprise(CaseEntreprise::TauxAtmp),
-    }))
-}
-
 /// LA NATURE D'UN CONTRAT DE PERMANENT REPRIS, A DIRE (`routes::importation::nature`) : un bulletin ne dit pas si c'est un
 /// CDI ou un CDD ; la DSN deposee la declare (S21.G00.40.007), et l'import qui la reprend la dit de lui-meme
 /// (`nature::dire_depuis_les_dsn`), pour le salarie qu'elle atteint : celui dont la fiche a un NIR. Ces lignes ne se
@@ -785,8 +720,7 @@ fn natures_par_une_dsn(ctx: &Contexte, salaries: &[droit::contexte::IdSalarie]) 
 }
 
 /// `pour-demarrer`. `proposes` : les propositions qui ne se tirent pas des fiches (les acces aux organismes, que le
-/// moteur lit dans le coffre), a la suite ; `pose` : ce qui se dit en information a leur place, apres ce que le moteur a
-/// pose. Une case est EXIGEE POUR un geste (sans elle, il ne se fait pas : `bloque`) ou UTILE POUR un geste (sans elle,
+/// moteur lit dans le coffre), a la suite. Une case est EXIGEE POUR un geste (sans elle, il ne se fait pas : `bloque`) ou UTILE POUR un geste (sans elle,
 /// il se fait autrement : `utile`, `sinon`) ; chaque ligne le dit (`pour`), et sa phrase entiere dit aussi ou elle vit
 /// et de qui (`phrase`). Le refus reste a l'acte (`cases_des_fiches::refus_des_manques`).
 ///
@@ -854,8 +788,7 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, repris: Option<CeQueLImportA
         }
     }
     lignes.sort_by_key(|l| ordre.iter().position(|q| *q == l.qui));
-    let poses = poses(ctx)?;
-    Ok(PourDemarrer { phrase, titre, note: note.to_string(), manques: lignes, dsn, poses })
+    Ok(PourDemarrer { phrase, titre, note: note.to_string(), manques: lignes, dsn })
 }
 
 /// Ce qui suit le refus d'un acte quand la compagnie n'a pas fini de demarrer : tout ce que sa configuration doit encore,

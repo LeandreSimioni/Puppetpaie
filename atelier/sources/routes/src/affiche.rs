@@ -95,10 +95,12 @@ const fn extension(b: &[u8], j: usize) -> bool {
     false
 }
 
-/// Le texte commence par une capitale (ou un chiffre) : A-Z, ou une capitale accentuee (À à Þ, sauf ×).
+/// Le texte commence par une capitale (ou un chiffre) : A-Z, ou une capitale accentuee (À à Þ, sauf ×) ; ou c'est le
+/// bouton qui ajoute, « + un métier ».
 const fn commence_par_une_capitale(b: &[u8]) -> bool {
     match b {
         [c, ..] if c.is_ascii_uppercase() || c.is_ascii_digit() => true,
+        [b'+', b' ', c, ..] => c.is_ascii_lowercase(),
         [0xC3, c, ..] => *c >= 0x80 && *c <= 0x9E && *c != 0x97,
         // Un autre premier octet, ou un texte vide.
         [_, ..] | [] => false,

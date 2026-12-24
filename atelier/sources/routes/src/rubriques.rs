@@ -144,7 +144,7 @@ impl Dite for OngletDesRubriques {
     }
 }
 
-const COPIER: Affiche = Affiche::new("Copier une rubrique");
+const COPIER: Affiche = Affiche::new("+ une rubrique");
 const RENOMMER: Affiche = Affiche::new("Renommer");
 const REMETTRE: Affiche = Affiche::new("Remettre les rubriques de la convention");
 const CHOISIR: Affiche = Affiche::new("Changer");
@@ -167,7 +167,7 @@ const CE_QUI_EST_EN_TETE: &str = "Décochée, une rubrique passe sous la barre ;
 /// Ce que dit une rubrique decochee pour tous les salaries, sur la coche d'un metier.
 const DECOCHEE_POUR_TOUS: &str = "Décochée pour tous les salariés.";
 
-/// Ce que dit la boite de « Copier une rubrique ».
+/// Ce que dit la boite de « + une rubrique ».
 const COPIE: &str = "Elle se paie et se déclare comme l'originale : seul son nom change.";
 
 /// Ce qui designe une rubrique a son geste, et le « Pour » que l'ecran garde.
@@ -240,6 +240,13 @@ fn citees(ctx: &Contexte, cat: &[Rubrique]) -> R<Vec<(Option<CodeEmploi>, String
     Ok(out)
 }
 
+/// LES RUBRIQUES QU'ON PEUT COPIER (la liste longue `liste::ListeLongue::RubriquesACopier`) : celles du catalogue du jour
+/// qu'une ligne choisit.
+pub(crate) fn rubriques_a_copier(ctx: &Contexte) -> R<Vec<Choix>> {
+    let cat = ctx.lu.catalogues()?.au(&ctx.aujourdhui)?;
+    Ok(cat.iter().filter(|r| r.se_choisit()).map(|r| Choix::de(&r.code, &r.libelle)).collect())
+}
+
 /// L'ECRAN DES RUBRIQUES, « Proposées en tête de liste » pour `pour` (aucun metier : tous les salaries), sa phrase
 /// `faite` (ce qu'un geste vient de faire) en tete : le geste qui copie une rubrique ; les rubriques de la compagnie,
 /// chacune le geste qui la renomme ; pour qui l'on regarde, le geste qui en choisit un autre et celui qui remet les
@@ -255,8 +262,8 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
         let renommer = GesteDeRoute::de(Route::RubriqueRenommee, ChargeDesRubriques::Rubrique(RubriqueDesignee { code: r.code.clone(), metier: pour.cloned() }), RENOMMER).saisissant(vec![case!(RubriqueARenommer, libelle).valant(&r.libelle)]);
         rangs.push(RangDeLEcran { bloc: Some(DE_LA_COMPAGNIE.to_string()), gestes: vec![renommer], ..RangDeLEcran::dit(r.libelle.clone(), Vec::new()) });
     }
-    let copiables = cat.iter().filter(|r| r.se_choisit()).map(|r| Choix::de(&r.code, &r.libelle)).collect();
-    let copier = GesteDeRoute::de(Route::RubriqueCopiee, ChargeDesRubriques::Pour(PourQui { metier: pour.cloned() }), COPIER).saisissant(vec![case!(RubriqueACopier, copie_de).offrant(copiables), case!(RubriqueACopier, libelle)]).disant(vec![COPIE.to_string()]).secondaire();
+    let copiables = crate::liste::CaseALaListe { liste: crate::liste::ListeLongue::RubriquesACopier, choisi: None };
+    let copier = GesteDeRoute::de(Route::RubriqueCopiee, ChargeDesRubriques::Pour(PourQui { metier: pour.cloned() }), COPIER).saisissant(vec![case!(RubriqueACopier, copie_de).a_choisir(crate::mois::ChoixDeLaCase::ALaListe(copiables)), case!(RubriqueACopier, libelle)]).disant(vec![COPIE.to_string()]).parti_par(crate::CREER).secondaire();
     let libelle = |c: &CodeDeRubrique| cat.iter().find(|r| r.code == *c).map(|r| r.libelle.clone());
     let tous = citees(ctx, &cat)?;
     let (metier, nom, codes) = match tous.into_iter().find(|(m, _, _)| m.as_ref() == pour) {

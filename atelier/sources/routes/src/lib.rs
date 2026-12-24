@@ -700,6 +700,9 @@ declaration::charge! {
 /// Le bouton qui ferme une boite, le meme dans chaque route qui en rend une.
 pub(crate) const FERMER: &str = "Fermer";
 
+/// Le bouton d'une boite qui cree (« + un métier », « + une rubrique »).
+pub(crate) const CREER: catalogue::Affiche = catalogue::Affiche::new("Créer");
+
 /// UN ENCART, tel que la page le dessine (`encart` de js/tuyau.js) : un titre en gras, sa phrase, la couleur de l'etat.
 /// La page n'ecrit aucune phrase : ce qu'une boite dit d'un cas, la route le rend ainsi. Il se relit aussi dans ce qu'un
 /// refus porte a part (`enveloppe::APart`, la boite qui confirme un geste).

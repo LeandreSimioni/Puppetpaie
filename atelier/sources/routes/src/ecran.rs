@@ -124,6 +124,10 @@ pub(crate) struct AttenteDeLEcran<C> {
 /// enregistre) ; `K` : la cle de ses cases.
 #[derive(Debug, Serialize)]
 pub(crate) struct EcranRendu<C, K = CaseDeFiche> {
+    /// A QUOI SERT CETTE PAGE de la Configuration, en une phrase courte : le « i » a cote de son nom, que le menu donne
+    /// (`catalogue::PageAuMenu`) ; aucune : son nom suffit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) aide: Option<Cow<'static, str>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) encarts: Vec<Encart>,
     /// Les gestes de l'ecran entier, sous ce qu'il dit en tete (« Remettre les comptes livrés ») : ceux seulement que le
@@ -347,6 +351,7 @@ impl<C, K> EcranRendu<C, K> {
     /// Un ecran qui ne dit encore rien : ce qu'il montre s'y pose par son nom (`..EcranRendu::vide()`).
     pub(crate) fn vide() -> Self {
         EcranRendu {
+            aide: None,
             encarts: Vec::new(),
             gestes: Vec::new(),
             categories_au_choix: Vec::new(),
@@ -408,7 +413,7 @@ impl DispositionDesCases {
 }
 
 /// Le mot de la case qui filtre des blocs replies.
-pub(crate) const CHERCHER: &str = "Chercher";
+pub(crate) const CHERCHER: &str = "Rechercher";
 
 /// CE QUI S'INSERE DANS LE TEXTE QU'ON ECRIT SUR UN ECRAN RENDU : le libelle de la liste (« Insérer une donnée »), et sa
 /// liste longue, dont chaque choix est le texte qu'il insere (`code` : `{{contrat.lieu}}`) sous ce qu'il dit ; ses

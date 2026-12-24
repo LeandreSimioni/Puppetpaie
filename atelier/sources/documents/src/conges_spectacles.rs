@@ -600,7 +600,13 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
     out.push(("dest_pays", pays));
     out.push(("siret", siret_espace(&ent.siret.ecrite(&ent, droit::fiche::CaseEntreprise::Siret).map(str::to_string)?)));
     out.push(("compte", ent.congesspectacles_adherent.ecrite(&ent, droit::fiche::CaseEntreprise::CongesspectaclesAdherent).map(str::to_string)?));
-    out.push(("num_ce", c.numero.map_or_else(|| "aperçu".to_string(), |n| n.to_string())));
+    out.push((
+        "num_ce",
+        match c.numero {
+            Some(n) => n.to_string(),
+            None => "aperçu".to_string(),
+        },
+    ));
     if let Some(nir) = s.nir.portee() {
         out.push((
             "nir",

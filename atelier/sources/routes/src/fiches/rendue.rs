@@ -274,8 +274,8 @@ pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &dro
 /// UNE CASE OUVERTE D'UNE FICHE, telle que la page la dessine : sa cle, son bloc (le titre sous lequel elle se range,
 /// `""` : aucun) et sa largeur, son libelle, sa forme, sa place, son aide (la bulle au survol), l'exemple d'une case vide,
 /// sa valeur (celle de la fiche, ou ce que le moteur propose d'y ecrire : « Pour démarrer »), ce que le moteur prend pour
-/// elle vide (`prerempli`), les choix d'une case qui se choisit (code et libelle), s'ils se montrent en boutons a cocher,
-/// chacun avec le document qui le montre quand il en a un (`boutons`, le modele du bulletin), ses parties (une case faite de cases,
+/// elle vide (`prerempli`), les choix d'une case qui se choisit (code et libelle, et le
+/// document qui le montre quand il en a un : le modele du bulletin), ses parties (une case faite de cases,
 /// ou chaque rangee d'une liste), le bouton qui ajoute une rangee et celui qui en retire une (`retirer`, quand la route
 /// le nomme), ce que le moteur dit sous elle (`dit`) et ou elle renvoie (`renvoi`), ses temps (la valeur d'avant et
 /// celle a venir, en mots), sa faute, et pourquoi elle est fermee pour l'instant (`fermee`). Sa cle est celle d'une case
@@ -296,8 +296,6 @@ pub(crate) struct CaseDeLaFiche<K = CaseDeFiche> {
     prerempli: Option<ValeurDeCase>,
     #[serde(skip_serializing_if = "Option::is_none")]
     choix: Option<ChoixDeLaCase>,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    boutons: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     parties: Option<Vec<PartieDeLaFiche>>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -350,7 +348,7 @@ pub(crate) struct LectureDeLaCase {
 
 /// UNE PARTIE D'UNE CASE FAITE DE CASES (le signataire, le compte bancaire, le taux AT/MP, une rangee d'un autre
 /// etablissement) : son chemin dans la valeur (`taux.t1_cadre`), son libelle, sa forme, son aide, son exemple, ce que le
-/// moteur prend pour elle vide, ses choix, s'ils se montrent en boutons a cocher (chacun une phrase entiere), et si elle
+/// moteur prend pour elle vide, ses choix, et si elle
 /// est ouverte (une partie fermee est vide : elle n'a pas de sens pour ce qu'on saisit). Une cle de la valeur que la
 /// route ne rend pas en partie (une forme declaree qui se deduit, une note, d'ou vient un taux) se garde telle quelle.
 #[derive(Debug, Clone, Serialize)]
@@ -369,8 +367,6 @@ pub(crate) struct PartieDeLaFiche {
     prerempli: Option<ValeurDeCase>,
     #[serde(skip_serializing_if = "Option::is_none")]
     choix: Option<ChoixDeLaCase>,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    boutons: bool,
     ouverte: bool,
 }
 
@@ -392,7 +388,6 @@ impl<K> CaseDeLaFiche<K> {
             exemple: None,
             prerempli: None,
             choix: None,
-            boutons: false,
             parties: Some(parties),
             ajouter: None,
             retirer: None,
@@ -438,7 +433,6 @@ impl<K> CaseDeLaFiche<K> {
             exemple: None,
             prerempli: None,
             choix: None,
-            boutons: false,
             parties: None,
             ajouter: None,
             retirer: None,
@@ -563,7 +557,7 @@ impl CaseDeLaFiche<engagement::saisie::Champ> {
     /// type de la carte les declare ; vide.
     pub(crate) fn de_la_carte(c: engagement::saisie::Champ, place: PlaceDeLaCase) -> CaseDeLaFiche<engagement::saisie::Champ> {
         let forme = Forme::de_la_case(c);
-        let aide = crate::ouverture::aide_de_la_case(c).to_string();
+        let aide = crate::ouverture::aide_de_la_case(c);
         CaseDeLaFiche { place, i: LeI::de_la_carte(c), ..CaseDeLaFiche::de_ses_mots(c, engagement::carte::libelle(c).to_string(), forme, aide, None) }
     }
 }
@@ -591,7 +585,7 @@ impl PartieDeLaFiche {
     /// libelle et sa forme tels qu'elle les dit, ouverte quand elle est de toujours ; `choix` : ce qu'elle offre quand elle
     /// se choisit dans ce que la route rend.
     pub(crate) fn de(p: &crate::catalogue::Partie, choix: Option<Vec<Choix>>) -> PartieDeLaFiche {
-        PartieDeLaFiche { cle: p.cle.to_string(), libelle: p.libelle.texte().to_string(), forme: p.forme, aide: None, i: None, exemple: None, prerempli: None, choix: choix.map(ChoixDeLaCase::Liste), boutons: false, ouverte: p.toujours }
+        PartieDeLaFiche { cle: p.cle.to_string(), libelle: p.libelle.texte().to_string(), forme: p.forme, aide: None, i: None, exemple: None, prerempli: None, choix: choix.map(ChoixDeLaCase::Liste), ouverte: p.toujours }
     }
 
     /// UNE PARTIE DES RANGEES QUI SE CHOISIT DANS UNE LISTE LONGUE (`RangeesALaListe`) : ses choix se lisent quand on
@@ -605,13 +599,13 @@ impl PartieDeLaFiche {
     /// libelle de sa case, « à » ; le jour du virement d'une annee de la CASC-SVP ; vide, rien), sa forme et ce que le
     /// moteur prend pour elle vide (`prerempli` : il le propose, la case le montre sans l'ecrire).
     pub(crate) fn ouverte(cle: String, libelle: String, forme: Forme, prerempli: Option<ValeurDeCase>) -> PartieDeLaFiche {
-        PartieDeLaFiche { cle, libelle, forme, aide: None, i: None, exemple: None, prerempli, choix: None, boutons: false, ouverte: true }
+        PartieDeLaFiche { cle, libelle, forme, aide: None, i: None, exemple: None, prerempli, choix: None, ouverte: true }
     }
 
     /// Une partie texte ouverte d'une case qu'un ecran rend (`CaseDeLaFiche::de_parties`) : son chemin, son libelle, son
     /// aide et l'exemple d'une partie vide.
     pub(crate) fn texte(cle: &str, libelle: crate::catalogue::Affiche, aide: String, exemple: Option<String>) -> PartieDeLaFiche {
-        PartieDeLaFiche { cle: cle.to_string(), libelle: libelle.texte().to_string(), forme: Forme::Texte, aide: Some(aide), i: None, exemple, prerempli: None, choix: None, boutons: false, ouverte: true }
+        PartieDeLaFiche { cle: cle.to_string(), libelle: libelle.texte().to_string(), forme: Forme::Texte, aide: Some(aide), i: None, exemple, prerempli: None, choix: None, ouverte: true }
     }
 }
 
@@ -1036,7 +1030,6 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
         exemple: Some(c.exemple.clone()).filter(|e| !e.is_empty()),
         prerempli: None,
         choix: choix.map(ChoixDeLaCase::Liste),
-        boutons: false,
         parties,
         ajouter: c.ligne.as_ref().map(|l| format!("+ Ajouter un {}", l)),
         retirer: None,
@@ -1093,7 +1086,6 @@ fn partie_de(ctx: &Contexte, nom: NomDeFiche, cle: CaseDeFiche, s: &Case, ecrite
         exemple: s.exemple.clone().filter(|e| !e.is_empty()),
         prerempli: None,
         choix: s.choix.as_deref().map(|l| ChoixDeLaCase::Liste(choix_de(l, s.libelles.as_ref()))),
-        boutons: s.boutons == Some(true),
         ouverte,
     })
 }
@@ -1539,7 +1531,7 @@ pub(super) fn reprendre_le_salarie(
 /// neuve propose ; sous un code APE de l'ancienne nomenclature, ce qu'il faut en faire et la page de l'INSEE ou lire le
 /// nouveau (`declarations::naf::a_changer`) ; pour la taxe sur les salaires, les questions que sa conclusion ouvre,
 /// l'aide et les reponses de la franchise chiffrees au bareme de l'annee, et ce qui en decoule (`fiches::regime_de_la_taxe`, CGI art. 231, 1) ; les
-/// deux modeles du bulletin en boutons, chacun avec son bulletin d'exemple, et sans choix ecrit celui que le moteur
+/// deux modeles du bulletin, chacun avec son bulletin d'exemple, et sans choix ecrit celui que le moteur
 /// applique.
 fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseDeLaFiche) -> R<()> {
     let est = |k: CaseEntreprise| case.cle == CaseDeFiche::from(k);
@@ -1607,13 +1599,12 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
             choix.retain(|c| c.code().is_empty() || siennes.iter().chain(ecrite.as_ref()).any(|a| a.as_str() == c.code()));
         }
     } else if est(CaseEntreprise::ModeleBulletin) {
-        // Les deux modeles en boutons, chacun avec son bulletin d'exemple ; sans choix ecrit, celui que le moteur applique
+        // Les deux modeles, chacun avec son bulletin d'exemple ; sans choix ecrit, celui que le moteur applique
         // (`documents::bulletin::modele_de_la_compagnie`) se montre choisi, et rien ne s'ecrit tant qu'on n'en change pas.
-        case.boutons = true;
         case.choix = Some(ChoixDeLaCase::Liste(
             droit::fiche::ModeleBulletin::TOUS
                 .iter()
-                .map(|m| Choix::de(m, m.nom()).montre_par(DocumentMontre::du_modele("voir l'exemple", *m)))
+                .map(|m| Choix::de(m, m.nom()).montre_par(DocumentMontre::du_modele(*m)))
                 .collect(),
         ));
         if e.modele_bulletin.dite().is_none() {

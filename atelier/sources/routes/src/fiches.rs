@@ -204,7 +204,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire le coût de l'année, spectacle par spectacle.",
         charge: &ChargeCouts::CHARGE,
         exemple: r#"{"annee":2026}"#,
-        rend: "le coût de l'année, spectacle par spectacle et salarié par salarié, le total en tête ; pour un seul spectacle ou un seul salarié, l'écran que l'en-tête de sa fiche pose dessous : sa ligne de l'année, en encart (aucun : rien à dire)",
+        rend: "le coût de l'année, spectacle par spectacle et salarié par salarié, le total en tête ; pour un seul spectacle ou un seul salarié, l'écran que l'en-tête de sa fiche pose dessous : sa ligne de l'année, un rang (aucun : rien à dire)",
         refus: &[MANQUE, OPERATION],
         acte: Acte::Lit,
         phrase: 0,
@@ -1818,8 +1818,8 @@ fn cout_d_une_fiche(ctx: &Contexte, c: ChargeCouts) -> R<CoutDUneFiche> {
     let tous = couts(ctx, ChargeCouts { spectacle: None, salarie: None, ..c })?;
     let lignes = if cote { tous.spectacles } else { tous.salaries };
     let ligne = lignes.into_iter().find(|(k, _)| *k == de).map(|(_, l)| l.phrase);
-    let encarts = ligne.map(|p| crate::Encart::de(socle::ecran::EtatDEcran::Information, &annee.to_string(), p.to_string())).into_iter().collect();
-    Ok(CoutDUneFiche { ecran: crate::ecran::EcranRendu { encarts, ..crate::ecran::EcranRendu::vide() } })
+    let rangs = ligne.map(|p| crate::ecran::RangDeLEcran::dit(annee.to_string(), vec![p.to_string()])).into_iter().collect();
+    Ok(CoutDUneFiche { ecran: crate::ecran::EcranRendu { rangs, ..crate::ecran::EcranRendu::vide() } })
 }
 
 /// `couts` : le cout de l'annee, au jour du contexte (`documents::fiche_recapitulative::Recapitulatifs::couts_de_l_annee`).

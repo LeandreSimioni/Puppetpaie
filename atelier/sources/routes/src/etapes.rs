@@ -2669,7 +2669,7 @@ impl<'a> Moteur<'a> {
             // Le versement paie un travail deja fait, mais ses documents partent avec ceux de son salarie : s'ils attendent
             // le dernier jour de son travail du mois, il attend avec eux.
             // Un versement de rappels n'a pas d'AER : elle vient avec le contrat du mois.
-            etats.documents = etat_documents(documents_le, caduc, &[], attente);
+            etats.documents = etat_documents(documents_le, caduc, Vec::new(), attente);
             let vue = Vue {
                 salarie: Some(v.salarie.clone()),
                 nom: self.ctx.salaries.get(&v.salarie).map(|f| super::nom_a_l_ecran(f, &v.salarie)),
@@ -2921,7 +2921,8 @@ impl<'a> Moteur<'a> {
             });
             let bulletin = refaire.iter().any(|a| matches!(a, ARefaire::Bulletin { mois: m, .. } if *m == mois));
             // L'attente des documents de son salarie, la meme pour toutes ses lignes du mois (`documents::pas_encore`).
-            let documents = etat_documents(documents_le, bulletin, restent.get(&cle).map_or(&[], Vec::as_slice), attentes.get(&cle).cloned());
+            let restent = restent.get(&cle).into_iter().flatten().cloned().collect();
+            let documents = etat_documents(documents_le, bulletin, restent, attentes.get(&cle).cloned());
             let vue = Vue {
                 salarie: Some(cle.clone()),
                 nom: Some(super::nom_a_l_ecran(sal, &cle)),
@@ -4323,8 +4324,8 @@ pub(crate) const DOCUMENTS_CADUCS: &str = "la paie a changé depuis l'envoi";
 /// ils ne sont plus les bons, ils sont a renvoyer ; `restent` : ce qui reste a envoyer a son salarie
 /// (`documents::papiers_restants`) ; `attente` : celle des documents de son salarie
 /// (`documents::pas_encore`).
-fn etat_documents(parti_le: Option<InstantOuJour>, caduc: bool, restent: &[crate::documents::PapierDuMois], attente: Option<crate::documents::AttenteDesDocuments>) -> EtatDocuments {
-    let d = EtatDocuments { fait: parti_le, caduc: false, pourquoi: "", restent: if parti_le.is_some() { restent.to_vec() } else { Vec::new() }, attente };
+fn etat_documents(parti_le: Option<InstantOuJour>, caduc: bool, restent: Vec<crate::documents::PapierDuMois>, attente: Option<crate::documents::AttenteDesDocuments>) -> EtatDocuments {
+    let d = EtatDocuments { fait: parti_le, caduc: false, pourquoi: "", restent: if parti_le.is_some() { restent } else { Vec::new() }, attente };
     let caduc = d.parti() && caduc;
     EtatDocuments { caduc, pourquoi: if caduc { DOCUMENTS_CADUCS } else { "" }, ..d }
 }

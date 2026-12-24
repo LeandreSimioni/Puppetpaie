@@ -146,7 +146,6 @@ lisent au-dessus du type, dans le code.
 | ce que les étapes du mois lisent d'une carte en saisie, sans rien calculer | `routes::etapes::LuParLesEtapes` | `routes/src/etapes.rs` |
 | DPAE à faire | `routes::etapes::EmbauchesADeclarer` | `routes/src/etapes.rs` |
 | mois déclaré et corrigé depuis | `declarations::changements_contrat::MoisCorrige` | `declarations/src/changements_contrat.rs` |
-| engagements non actifs d'un mois tels que l'écran les lit | `routes::etapes::NonActifsDuMois` | `routes/src/etapes.rs` |
 | cartes importées d'un mois | `import::mois::CartesImportees` | `import/src/mois.rs` |
 | mois avec les brouillons de ses cartes validées | `routes::mois::BrouillonsDuMois` | `routes/src/mois.rs` |
 | ancienneté qu'une validation pose sur la fiche de son salarié | `routes::fiches::AncienneteAPoser` | `routes/src/fiches.rs` |
@@ -426,7 +425,6 @@ lisent au-dessus du type, dans le code.
 | ce qui est parti pour la DPAE d'une embauche | `routes::partis_et_revenus::ChargeDpaePartie` | `routes/src/partis_et_revenus.rs` |
 | ce qui est parti pour la DSN d'un mois | `routes::partis_et_revenus::DsnPartie` | `routes/src/partis_et_revenus.rs` |
 | une lecture d'un salarié pour un mois | `routes::etapes::ChargeDuSalarieDuMois` | `routes/src/etapes.rs` |
-| les documents d'un salarié partis pour un mois | `routes::partis_et_revenus::FriseDesDocuments` | `routes/src/partis_et_revenus.rs` |
 | le journal des gestes de la compagnie | `routes::journal_des_gestes::GesteNote` | `routes/src/journal_des_gestes.rs` |
 | boîte des documents à envoyer | `routes::documents::ChargeEnvoiApercu` | `routes/src/documents.rs` |
 | bulletin ou certificat d'une paie validée, regardé sans rien envoyer | `routes::documents::ApercuDUnPapier` | `routes/src/documents.rs` |
@@ -555,7 +553,6 @@ lisent au-dessus du type, dans le code.
 | mots communs de la page | `routes::catalogue::MotsDeLaPage` | `routes/src/catalogue.rs`, `routes/src/ouverture.rs` |
 | route au plan | `routes::catalogue::RouteAuPlan` | `routes/src/catalogue.rs` |
 | bandeau de la page | `routes::ouverture::BandeauDeLaPage` | `routes/src/ouverture.rs` |
-| ce que la configuration dit d'elle-même | `routes::ouverture::ConfigurationDeLaPage` | `routes/src/ouverture.rs` |
 | case de texte libre qui se propose pendant qu'on tape | `routes::propositions::TexteAPropositions` | `routes/src/propositions.rs` |
 | document qu'une route nomme pour qu'on le regarde | `routes::ouverture::DocumentMontre` | `routes/src/ouverture.rs` |
 | la façon dont les cases d'un écran rendu se montrent, une seule à la fois | `routes::ecran::DispositionDesCases` | `routes/src/ecran.rs` |

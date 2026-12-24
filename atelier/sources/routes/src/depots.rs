@@ -463,7 +463,10 @@ pub(crate) type GesteDesDpae = crate::imprevus::GesteDeRoute<ChargeDuDepot>;
 pub(crate) fn depots_des_dpae(ctx: &Contexte, mois: Mois, cochees: PartDeLaDpae, ecrite: Option<&DpaeDuMois>) -> R<(Vec<GesteDesDpae>, Option<crate::ecran::AttenteDeLEcran<ChargeDuDepot>>)> {
     let demande = crate::coffre::demande_d_un_acte(&ctx.racine, &geste_dpae(Some(mois)))?;
     // Une DPAE pas encore ecrite s'ecrira pour le reel, et n'est pas testee.
-    let (mode, testee) = ecrite.map_or((Some(Mode::Reel), false), |e| (e.mode, e.repetition.ouvre_le_reel()));
+    let (mode, testee) = match ecrite {
+        Some(e) => (e.mode, e.repetition.ouvre_le_reel()),
+        None => (Some(Mode::Reel), false),
+    };
     let voir = ecrite.map(|e| voir_la_declaration(&e.declaration, VOIR_LA_DPAE));
     let depots = depots_ouverts(&Designation::des_dpae(mois, cochees.engagements.clone()), mode, testee, &demande)
         .into_iter()

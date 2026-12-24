@@ -68,7 +68,7 @@ function montrerLaCategorie(nom) {
   const parts = [...document.querySelectorAll("#config-formulaire [data-fiche-cases] > section")];
   const montree = parts.find((s) => s.dataset.categorie === nom) || parts[0];
   parts.forEach((s) => { s.hidden = s !== montree; });
-  // « Pour démarrer » et « Posé pour vous » ouvrent la première catégorie, et elle seule.
+  // « Pour démarrer » ouvre la première catégorie, et elle seule.
   document.getElementById("config-liste").hidden = montree !== parts[0];
   suivreLaPlace();
 }
@@ -94,12 +94,19 @@ function placeDeLaPage() {
   return document.querySelector(`.menu-configuration button[data-fiche="${FICHE_ACTIVE}"]`).dataset.place;
 }
 
+/* Son nom, celui du menu. */
+function nomDeLaPage() {
+  return document.querySelector(`.menu-configuration button[data-fiche="${FICHE_ACTIVE}"]`).textContent;
+}
+
 function dessinerConfig() {
   // Une fiche que la route `fiche` n'a pas encore rendue ne se pose plus : c'est ce dessin qui occupe l'écran.
   FICHE_COURANTE = null;
   suivreLaPlace();
   const liste = document.getElementById("config-liste");
   liste.hidden = false;
+  // La tête de la page (`teteDeLaPage`) ; chaque catégorie de l'Employeur a la sienne, dans sa fiche.
+  liste.nomDeLaPage = FICHE_ACTIVE === "entreprise" ? null : nomDeLaPage();
   if (FICHE_ACTIVE === "taille") { dessinerLaTaille(liste); return; }
   // Une page dont une route rend l'écran (sa fiche : `affichage: "rendu"`, sa place, `data-place`) :
   // le dessinateur le pose ; la liste des salariés ou des spectacles ouvre sa fiche dessous (`quandOuvre`). La fiche
@@ -124,7 +131,7 @@ function dessinerConfig() {
 function dessinerLaTaille(liste) {
   oublierLEcranRendu(liste);
   document.getElementById("config-formulaire").innerHTML = "";
-  liste.innerHTML = `<h2>${echapper(motDe("taille_du_texte"))}</h2>
+  liste.innerHTML = `${teteDeLaPage(liste.nomDeLaPage)}
     <label class="taille"><span>${echapper(motDe("taille_dit"))}</span><span class="taille-curseur"><small>A</small>
       <input type="range" min="80" max="120" step="5" value="${tailleDuTexte()}"><big>A</big> <b></b></span></label>`;
   const curseur = liste.querySelector("input");

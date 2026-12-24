@@ -30,7 +30,7 @@ use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Phrase, Porte, Ren
 use crate::imprevus::{FinASignaler, FinLue, ResumeDArret};
 use crate::SansCharge;
 use socle::ecran::Pastille;
-use declarations::demarrage::{Manque, Pose};
+use declarations::demarrage::Manque;
 use droit::cases_des_fiches::FicheAJuger;
 use droit::fiche::{CaseARemplir, OuRemplir};
 use socle::echec::{de_cote, erreur, Classe};
@@ -308,13 +308,12 @@ pub(crate) fn a_remplir(ctx: &Contexte) -> R<(Vec<crate::redire::CaseDUneFiche>,
     Ok((ici, dits))
 }
 
-/// `pour-demarrer` : ce que la compagnie peut remplir d'avance, d'un coup ; ce que le moteur a pose de lui-meme se dit en
-/// information (gris) ; les acces aux organismes et le Drive se proposent (`acces_proposes`).
+/// `pour-demarrer` : ce que la compagnie peut remplir d'avance, d'un coup ; les acces aux organismes et le Drive se proposent (`acces_proposes`).
 fn pour_demarrer_vu(ctx: &Contexte, d: declarations::demarrage::PourDemarrer) -> R<PourDemarrerVu> {
     // Les listes de la fiche d'un salarie se lisent une fois pour toutes les lignes.
     let listes = std::cell::OnceCell::new();
     let mut manques: Vec<ManqueVu> = d.manques.into_iter().map(|m| ManqueVu::de(ctx, &listes, m)).collect::<socle::echec::R<Vec<_>>>()?;
-    let ecran = ecran_pour_demarrer(&d.titre, &d.note, &mut manques, d.dsn.as_ref(), &d.poses)?;
+    let ecran = ecran_pour_demarrer(&d.titre, &d.note, &mut manques, d.dsn.as_ref())?;
     Ok(PourDemarrerVu { titre: POUR_DEMARRER, ecran })
 }
 
@@ -326,14 +325,13 @@ type RangPourDemarrer = RangDeLEcran<SansCharge>;
 const REMPLIR: Affiche = Affiche::new("Remplir");
 const A_REMPLIR: &str = "à remplir";
 const POUR_DEMARRER: &str = "Pour démarrer";
-const POSE_POUR_VOUS: &str = "Posé pour vous";
 const PAR_UNE_DSN: &str = "Ce qu'une DSN donnerait";
 
 /// L'ECRAN DE « POUR DÉMARRER », le meme sous la boite de l'ouverture et en tete de Configuration › Employeur : en tete,
 /// son titre et sa note ; une ligne par chose a remplir, rangee sous qui elle vise (un salarie, un spectacle), qui dit a
 /// quoi elle sert, et, quand elle ne se remplit pas ici, ou elle se remplit et ou trouver la valeur. Les cases des
-/// fiches qui se remplissent ici partent ensemble par « Remplir » (une ecriture par fiche, `GesteDeRoute::corrigeant`). Puis ce qu'une DSN donnerait, et ce que le moteur a pose de lui-meme.
-fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: Option<&declarations::demarrage::ParUneDsn>, poses: &[Pose]) -> R<EcranPourDemarrer> {
+/// fiches qui se remplissent ici partent ensemble par « Remplir » (une ecriture par fiche, `GesteDeRoute::corrigeant`). Puis ce qu'une DSN donnerait.
+fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: Option<&declarations::demarrage::ParUneDsn>) -> R<EcranPourDemarrer> {
     use socle::ecran::EtatDEcran;
     let mut encarts = Vec::new();
     if !manques.is_empty() {
@@ -361,10 +359,6 @@ fn ecran_pour_demarrer(titre: &str, note: &str, manques: &mut [ManqueVu], dsn: O
     for m in dsn.iter().flat_map(|d| &d.manques) {
         let remplir = Some(CaseARemplirVue::de(&m.remplir)?);
         rangs.push(RangDeLEcran { remplir, ..RangDeLEcran::dit(m.libelle.clone(), m.qui.iter().cloned().collect()) }.dans(PAR_UNE_DSN));
-    }
-    for p in poses {
-        let rang = RangDeLEcran { remplir: Some(CaseARemplirVue::de(&p.remplir)?), aide: Some(p.texte.clone().into()), ..RangDeLEcran::dit(p.libelle.clone(), Vec::new()) };
-        rangs.push(rang.dans(POSE_POUR_VOUS));
     }
     let gestes = (!cases.is_empty())
         .then(|| {
@@ -881,12 +875,6 @@ fn rappels(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, demarrage: &Demar
         Ok(d) => !d.manques.is_empty() || d.dsn.is_some(),
         Err(_) => true,
     };
-    // « Pour démarrer » se pose sous la boite quand il a quelque chose a montrer (ce que le moteur a pose compris), ou
-    // pour dire son refus.
-    let demarrage_se_montre = match demarrage {
-        Ok(d) => !d.manques.is_empty() || d.dsn.is_some() || !d.poses.is_empty(),
-        Err(_) => true,
-    };
     // LES MESSAGES DE L'EDITEUR qui ne sont pas lus : ils ouvrent la boite. Leur fichier illisible, aucun ne se montre, et
     // rien d'autre ne se ferme (`compagnie::problemes::messages_non_lus`).
     let messages = crate::messages::non_lus(ctx);
@@ -896,7 +884,7 @@ fn rappels(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, demarrage: &Demar
         Err(e) => (None, Some(e.phrase)),
     };
     let ouvrir_a_l_ouverture = !rappels.is_empty() || reste.is_some() || reste_illisible.is_some() || tout.iter().any(|e| e.a_faire_dans(courant)) || demarrage_a_quelque_chose || !messages.is_empty();
-    let pour_demarrer = demarrage_se_montre.then(|| LectureDessous { route: Route::PourDemarrer, charge: ChargeDuGeste::Sans(SansCharge {}), a_faire: demarrage_a_quelque_chose });
+    let pour_demarrer = demarrage_a_quelque_chose.then(|| LectureDessous { route: Route::PourDemarrer, charge: ChargeDuGeste::Sans(SansCharge {}), a_faire: demarrage_a_quelque_chose });
     let des_mois_passes = reste
         .map(|r| RangDeLEcran { actions: vec![r.ouvrir], ..RangDeLEcran::dit(r.titre, r.dit) })
         .into_iter()

@@ -43,7 +43,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Rendre l'écran des contrats de la DSN (prévoyance, santé…) d'un mois.",
         charge: &ChargeOrganismes::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "mois, encarts, cases (un contrat par case, sa clé : ses parties à saisir, organisme et libelle ; dessous, sa période, ses bénéficiaires et ce que les textes en donnent ; ses temps), historique (les valeurs datées de chaque contrat saisi), enregistrer, quand une partie au moins se saisit (la route, la charge, le champ où vont les cases : chacune sous sa clé)",
+        rend: "mois, aide (les contrats de quel mois), encarts, cases (un contrat par case, sa clé : ses parties à saisir, organisme et libelle ; dessous, sa période, ses bénéficiaires et ce que les textes en donnent ; ses temps), historique (les valeurs datées de chaque contrat saisi), enregistrer, quand une partie au moins se saisit (la route, la charge, le champ où vont les cases : chacune sous sa clé)",
         refus: &[OPERATION, ILLISIBLE],
         acte: Acte::Lit,
         phrase: 0,
@@ -174,7 +174,8 @@ fn dire(lu: Lus, enregistre: bool, mut temps: Vec<TempsDeLaCase<ContratSaisi>>) 
     let reste = if lu.a_saisir { "il en reste à saisir" } else { "rien à saisir" };
     let phrase = enregistre.then(|| socle::phrase!("Enregistré. Contrats de la DSN : {} ; {}.", n, reste));
     let mois = lu.mois;
-    let mut encarts = vec![crate::Encart::de(socle::ecran::EtatDEcran::Information, "", format!("Vos contrats de {}.", mois.libelle(socle::mois::Graphie::Accentuee)))];
+    let aide = Some(format!("Vos contrats de {}.", mois.libelle(socle::mois::Graphie::Accentuee)).into());
+    let mut encarts = Vec::new();
     if lu.a_saisir {
         encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", "Une référence de contrat manque : la DSN refuse les salariés que ce contrat couvre tant qu'elle n'est pas enregistrée."));
     }
@@ -221,5 +222,5 @@ fn dire(lu: Lus, enregistre: bool, mut temps: Vec<TempsDeLaCase<ContratSaisi>>) 
     }
     // Un ecran dont les textes donnent tout n'a rien a enregistrer : il n'a pas de geste.
     let enregistrer = se_saisit.then(|| EnregistrerLEcran::de(Route::OrganismesEnregistrer, ChargeOrganismes { mois: Some(mois) }, CONTRATS, ENREGISTRER));
-    Ok(OrganismesDits { phrase, mois, ecran: EcranRendu { encarts, cases, historique, enregistrer, ..EcranRendu::vide() } })
+    Ok(OrganismesDits { phrase, mois, ecran: EcranRendu { aide, encarts, cases, historique, enregistrer, ..EcranRendu::vide() } })
 }

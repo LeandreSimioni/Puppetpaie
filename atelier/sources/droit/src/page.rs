@@ -128,7 +128,10 @@ impl PageDeLaConfiguration {
 
     /// Son titre, dans le menu et en tete de la page : son nom, sans l'onglet qui la porte.
     pub fn titre(self) -> &'static str {
-        self.nom().split_once(" › ").map_or(self.nom(), |(_, t)| t)
+        match self.nom().split_once(" › ") {
+            Some((_, titre)) => titre,
+            None => self.nom(),
+        }
     }
 
     /// La cle de l'onglet qui l'ouvre (`data-fiche`, que la page pose d'apres le menu de `plan-des-routes`).

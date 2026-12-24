@@ -266,7 +266,7 @@ impl GestesDeLaCarte {
     /// Les gestes de la carte d'adresse `engagement` de l'ecran de `mois`, en saisie (`validee` absente) ou validee :
     /// `validee` est alors sa carte ecrite, avec ou sans brouillon de ce mois par-dessus elle (`modifiee`).
     pub(crate) fn de(mois: Mois, engagement: &AdresseDeLaCarte, validee: Option<&engagement::saisie::Carte>, modifiee: bool) -> GestesDeLaCarte {
-        let propres = validee.map_or_else(Vec::new, |carte| {
+        let propres = validee.into_iter().flat_map(|carte| {
             if carte.nature != Some(droit::natures::NatureDeContrat::Stage) {
                 return crate::imprevus::saisir_un_imprevu(carte.salarie.clone(), carte.numero.clone());
             }
@@ -278,7 +278,7 @@ impl GestesDeLaCarte {
                 _ => Vec::new(),
             }
         });
-        GestesDeLaCarte::de_la_carte(mois, engagement, validee.is_some(), modifiee, propres)
+        GestesDeLaCarte::de_la_carte(mois, engagement, validee.is_some(), modifiee, propres.collect())
     }
 
     /// Ceux de toute carte ecrite, apres `propres`.

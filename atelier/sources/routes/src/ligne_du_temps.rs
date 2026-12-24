@@ -197,6 +197,13 @@ impl Fait {
 // ------------------------------------------------------------------ ce que le journal dit
 
 /// « de novembre », « d'octobre » ; avec l'annee quand ce n'est pas celle du jour ou cela s'est passe.
+/// Le nom d'une chose, suivi du mois de la ligne `l` quand elle en a un : « DSN de novembre ».
+fn nom_et_mois(nom: &str, l: &Ligne) -> String {
+    match l.mois() {
+        Some(m) => format!("{} {}", nom, du_mois(m, &l.quand().jour())),
+        None => nom.to_string(),
+    }
+}
 fn du_mois(mois: Mois, vu_le: &Jour) -> String {
     let nom = if mois.annee() == Annee::du_jour(vu_le) { mois.nom(Graphie::Accentuee).to_string() } else { mois.libelle(Graphie::Accentuee) };
     socle::texte::de(&nom)
@@ -215,8 +222,7 @@ fn dsn_dite(l: &Ligne) -> (String, Genre) {
                 Some(n @ NatureDeLaDeclaration::Substitution) => n.libelle(),
                 _ => "DSN",
             };
-            let de = l.mois().map(|m| format!(" {}", du_mois(m, &l.quand().jour())));
-            (format!("{}{}", base, de.as_deref().unwrap_or_default()), Genre::Feminin)
+            (nom_et_mois(base, l), Genre::Feminin)
         }
         Some(n @ NatureDeLaDeclaration::SignalementAmorcage) => (n.libelle().to_string(), Genre::Feminin),
         Some(n) => (n.libelle().to_string(), Genre::Masculin),
@@ -315,8 +321,7 @@ fn depart(ctx: &Contexte, l: &Ligne) -> (CategorieDeFait, Dit) {
                 "",
             );
             let (etat, mots) = parti_ou_pas(e.accepte, combien(&e.detail.partis), mots);
-            let de = l.mois().map(|m| format!(" {}", du_mois(m, &l.quand().jour())));
-            let nomme = |n: &str| format!("{}{}", n, de.as_deref().unwrap_or_default());
+            let nomme = |n: &str| nom_et_mois(n, l);
             let qui = e.detail.salaries.iter().map(|s| qui_de_la_cle(ctx, &s.cle)).collect();
             (C::Bulletins, Dit::de(&nomme(un), &nomme(plusieurs), genre, etat, mots).pour(qui))
         }

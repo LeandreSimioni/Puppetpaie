@@ -22,7 +22,7 @@ use droit::emplois::{self, FamilleDeMetier, MetierDuDeroulant};
 use socle::echec::R;
 
 /// Ce que rendent les deux routes de l'ecran des metiers.
-const ECRAN_REND: &str = "phrase (d'un geste : ce qu'il vient de faire), apres (poser_l_ecran), l'écran des métiers : encarts, gestes (créer un métier : le métier à copier se choisit dans une liste longue, route liste ; la coche des autres conventions, cochée quand l’écran les montre), rangs (les métiers créés, chacun le geste qui le modifie), cases (une coche par métier, sous son code, rangée sous sa famille : ceux de la convention et ceux qui sont cochés, ou tout le catalogue avec autres_conventions), disposition blocs_replies (le mot de la case qui les filtre), enregistrer (metiers-retenus)";
+const ECRAN_REND: &str = "phrase (d'un geste : ce qu'il vient de faire), apres (poser_l_ecran), l'écran des métiers : aide (à quoi sert la page), encarts, gestes (créer un métier : le métier à copier se choisit dans une liste longue, route liste ; la coche des autres conventions, cochée quand l’écran les montre), rangs (les métiers créés, chacun le geste qui le modifie), cases (une coche par métier, sous son code, rangée sous sa famille : ceux de la convention et ceux qui sont cochés, ou tout le catalogue avec autres_conventions), disposition blocs_replies (le mot de la case qui les filtre), enregistrer (metiers-retenus)";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -316,10 +316,10 @@ fn geste_qui_cree(classements: &[crate::ouverture::Choix]) -> R<GesteDuMetier> {
         case!(MetierACreer, cadre).offrant(cadre),
         case!(MetierACreer, statut_conventionnel).offrant(classements.to_vec()),
     ];
-    Ok(GesteDeRoute::de(Route::MetierCree, ChargeDesMetiers::default(), CREER).saisissant(cases).secondaire())
+    Ok(GesteDeRoute::de(Route::MetierCree, ChargeDesMetiers::default(), CREER).saisissant(cases).parti_par(crate::CREER).secondaire())
 }
 
-const CREER: Affiche = Affiche::new("Créer un métier");
+const CREER: Affiche = Affiche::new("+ un métier");
 const MODIFIER: Affiche = Affiche::new("Modifier");
 const AUTRES: Affiche = Affiche::new("Autres conventions");
 const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
@@ -330,7 +330,7 @@ const COCHES: &str = "retenus";
 /// Le bloc des metiers que la compagnie a crees, chacun avec le geste qui le modifie.
 const CREES: &str = "Métiers créés par la compagnie";
 
-/// Ce que l'ecran dit en tete.
+/// A quoi sert la page.
 const CE_QUI_SE_PROPOSE: &str = "Les métiers cochés se proposent dans les fiches et les engagements.";
 
 /// Ce que rendent `metiers-catalogue` et `metiers-retenus` : la phrase, et l'ecran des metiers, qui se pose a la place
@@ -408,15 +408,14 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
         };
         cases.push(case.dans_le_bloc(&bloc));
     }
-    let mut encarts = vec![Encart::de(EtatDEcran::Information, "", CE_QUI_SE_PROPOSE)];
-    encarts.extend(fautes.into_iter().map(|f| Encart::de(EtatDEcran::Refuse, "", f)));
+    let encarts = fautes.into_iter().map(|f| Encart::de(EtatDEcran::Refuse, "", f)).collect();
     let montrer = GesteDeRoute::de(Route::MetiersCatalogue, ChargeDesMetiers { code: None, autres_conventions: Some(!autres) }, AUTRES)
     .en_coche(autres);
     let gestes = vec![geste_qui_cree(&classements)?, montrer];
     let compte = format!("Métiers : {}, dont {} créés par la compagnie.", tous, crees.len());
     let phrase = fait.map(|f| socle::phrase!("{} {}", f, compte));
     let enregistrer = Some(EnregistrerLEcran::de(Route::MetiersRetenus, ChargeDesMetiers { code: None, autres_conventions: Some(autres) }, COCHES, ENREGISTRER));
-    let ecran = EcranRendu { encarts, gestes, rangs, cases, disposition: crate::ecran::DispositionDesCases::BlocsReplies { chercher: crate::ecran::CHERCHER }, enregistrer, ..EcranRendu::vide() };
+    let ecran = EcranRendu { aide: Some(CE_QUI_SE_PROPOSE.into()), encarts, gestes, rangs, cases, disposition: crate::ecran::DispositionDesCases::BlocsReplies { chercher: crate::ecran::CHERCHER }, enregistrer, ..EcranRendu::vide() };
     Ok(MetiersDuCatalogue { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
 }
 /// LES METIERS QU'ON PEUT COPIER (la liste longue `liste::ListeLongue::MetiersACopier`, lue quand on ouvre la case du

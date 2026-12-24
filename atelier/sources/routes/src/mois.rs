@@ -3059,8 +3059,11 @@ impl CasesDeLaCarte {
         use engagement::saisie::Champ;
         let neuves = engagement::permanents::Permanents::natures_neuves(ctx, &socle::date::Periode::du_mois(mois))?;
         let mut choix = du_contrat;
-        let metiers = || ChoixDeLaCase::ALaListe(crate::liste::CaseALaListe { liste: crate::liste::ListeLongue::Metiers { feminin: false }, choisi: None });
-        choix.insert(Champ::Metier.nom(), metier.unwrap_or_else(metiers));
+        let metier = match metier {
+            Some(m) => m,
+            None => ChoixDeLaCase::ALaListe(crate::liste::CaseALaListe { liste: crate::liste::ListeLongue::Metiers { feminin: false }, choisi: None }),
+        };
+        choix.insert(Champ::Metier.nom(), metier);
         let mut cases = Vec::new();
         if neuves.len() > 1 {
             // Une carte garde sa nature, meme quand une carte neuve ne la prendrait plus ce mois.

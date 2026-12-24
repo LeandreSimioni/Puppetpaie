@@ -1804,7 +1804,11 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         let part_du_depart = depart.as_ref().map(|d| PartDuContrat { contrats: d.contrats.iter().flatten().cloned().collect(), avenants: d.avenants().to_vec(), ..PartDuContrat::default() });
         let nom_du_papier = |avenant: Option<NumeroDAvenant>| socle::texte::majuscule(&sans_article(avenant));
         // CE QUI RESTE A FAIRE PARTIR, par son nom. Sans papier lu, l'avenant n'a pas encore son numero : rien ne l'invente.
-        let a_faire = a_envoyer.then(|| if en_avenant { suivant.map_or_else(|| "Avenant".to_string(), |n| nom_du_papier(Some(n))) } else { nom_du_papier(None) });
+        let a_faire = a_envoyer.then(|| match (en_avenant, suivant) {
+            (true, Some(n)) => nom_du_papier(Some(n)),
+            (true, None) => "Avenant".to_string(),
+            (false, _) => nom_du_papier(None),
+        });
         let coche_du = |dit: &str, cochee: bool, part: PartDuContrat| {
             let cle = [p.salarie.id.to_string(), debut.iso()].into_iter().chain(numero.iter().map(|n| n.to_string())).chain([dit.to_string()]).collect::<Vec<_>>().join(" ");
             (crate::ecran::Coche::de(cle, cochee && seulement.is_none_or(|l| l.contains(&p.salarie.id)), &part), part)

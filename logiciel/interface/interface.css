@@ -150,7 +150,9 @@ body {
    remplit. Un groupe de cases met son nom à gauche et ses cases à droite, chacune son libellé au-dessus. */
 .carte.fiche-ouverte { max-width: 860px; }
 #config-liste:not(:empty):not([hidden]) + #config-formulaire > .fiche-ouverte { margin-top: calc(4 * var(--pas)); }
-.fiche-ouverte section > h2 { font-size: var(--t-ecran); margin: 0; }
+/* Le nom d'une page de la Configuration, ou d'une catégorie de l'Employeur ; puis ses outils sur une ligne. */
+.nom-de-page, .fiche-ouverte section > h2 { font-size: var(--t-ecran); margin: 0; }
+.nom-de-page { margin-bottom: calc(2 * var(--pas)); }
 .e-cases.fiche-cases { display: block; }
 .e-cases.fiche-cases > .bloc-titre { margin: calc(3 * var(--pas)) 0 var(--pas); }
 .e-cases.fiche-cases > .case { display: grid; grid-template-columns: 18rem minmax(0, 1fr); align-items: center; gap: 4px calc(2 * var(--pas));
@@ -161,10 +163,10 @@ body {
 .e-cases.fiche-cases > .case > .case-libelle, .e-cases.fiche-cases > .case > [data-case], .e-cases.fiche-cases > .case:not(:has(input, select, textarea, [contenteditable])) > .case-dits { grid-row: 1; }
 .e-cases.fiche-cases > .case > :is(input[type=checkbox], button) { justify-self: start; }
 .e-cases.fiche-cases > .case > .case-libelle { grid-column: 1; padding-left: 0; font-size: var(--t-texte); color: var(--texte); }
-.e-cases.fiche-cases > .case:has(> .case-parties > .partie + .partie, > .case-rangees, > .boutons-choix) { align-items: start; }
+.e-cases.fiche-cases > .case:has(> .case-parties > .partie + .partie, > .case-rangees) { align-items: start; }
 .e-cases.fiche-cases > .case > .case-parties { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--pas) calc(1.5 * var(--pas)); align-items: start; }
 /* Une liste ou des choix à cocher prennent la ligne : on ne coupe jamais un texte. */
-.e-cases.fiche-cases > .case > .case-parties > .partie:has(select, input[type=radio], textarea) { grid-column: 1 / -1; }
+.e-cases.fiche-cases > .case > .case-parties > .partie:has(select, textarea) { grid-column: 1 / -1; }
 .e-cases.fiche-cases > .case > .case-parties:has(> .partie:only-child) { display: block; }
 .e-cases.fiche-cases > .case > .case-dits:empty { display: none; }
 @media (max-width: 760px) {
@@ -316,7 +318,7 @@ input, select, textarea {
    de la hauteur des majuscules de son texte et posée sur la ligne des lettres, comme une majuscule, à côté d'une
    ligne ; grande, devant une rangée de deux lignes d'une liste où l'on choisit (`.liste-choix`). */
 /* Le bouton rond d'un choix court a la taille et la place de la petite coche. */
-input[type="checkbox"], input[type="radio"] { display: inline-block; font-size: inherit; font-family: inherit; width: 1cap; height: 1cap; padding: 0; margin: 0;
+input[type="checkbox"] { display: inline-block; font-size: inherit; font-family: inherit; width: 1cap; height: 1cap; padding: 0; margin: 0;
   vertical-align: baseline; flex: none; }
 .liste-choix .choix input[type="checkbox"] { width: 1.5em; height: 1.5em; }
 /* Dans une liste, la même taille partout : un rang, un de ses papiers, une case d'un bloc replié. */
@@ -488,7 +490,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .e-cases > .case:has(> .case-parties > .partie + .partie), .e-cases > .case:has(> .case-parties > .partie + .partie) > .case-parties { display: contents; }
 .e-cases > .case:has(> .case-parties > .partie + .partie) > :not(.case-parties) { grid-column: 1 / -1; }
 .e-cases .case-parties > .partie { min-width: 0; }
-.e-cases .case-parties > .partie:has(input[type=text], input[type=radio], select, textarea) { display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
+.e-cases .case-parties > .partie:has(input[type=text], select, textarea) { display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
 .e-cases .case-parties > .partie:has(textarea) { grid-column: 1 / -1; }
 /* Deux cases côte à côte dont l'une a un libellé plus haut : la case descend, elle ne grandit pas. */
 .e-cases .case-parties > .partie > input[type=text] { flex: none; margin-top: auto; }
@@ -522,7 +524,6 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .case-rangees .rangee { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .case-html { min-height: 4em; border: 1px solid var(--bord); border-radius: var(--rayon); padding: 8px; background: var(--fond); color: var(--texte); }
 .case-html:empty::before { content: attr(data-exemple); color: var(--discret); }
-.boutons-choix { display: flex; flex-direction: column; gap: 2px; }
 .ligne-avance summary { cursor: pointer; color: var(--discret); }
 .ligne-avance .colonne { display: inline-flex; gap: 4px; align-items: center; margin-right: 10px; }
 /* Sous « Avancé » d'une ligne, une liste prend la largeur de son choix : on ne coupe jamais un texte. */
@@ -890,8 +891,6 @@ details.relire[open] > summary { margin-bottom: 8px; }
 .champ .aide p:last-child { margin-bottom: 0; }
 .champ .aide a { color: var(--action); word-break: break-all; }
 
-.boutons-choix { margin-top: 3px; }
-.choix-et-exemple { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
 .retirer-ligne {
   width: 26px; height: 30px; padding: 0; border: 1px solid var(--bord);
   border-radius: var(--rayon); background: transparent; color: var(--discret);
@@ -1083,8 +1082,10 @@ details.rang-deplie > .rang-dedans { margin: 0 0 0 calc(4 * var(--pas)); }
 /* Les gestes de l'écran entier, sous ses encarts : espacés comme ceux d'un rang. */
 /* Les gestes de l'écran entier : un bloc (une liste qui fait son geste en est un), espacé comme un paragraphe. */
 [data-gestes-ecran] { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 1em 0; }
-/* Une case du geste (la recherche) a son libellé au-dessus : les boutons s'alignent sur la case. */
-[data-gestes-ecran]:has(> .geste-en-liste) { align-items: flex-end; }
+/* La recherche dit son nom dans la case. */
+[data-gestes-ecran] > input[type="search"], [data-geste-recherche] { width: 300px; margin: 0; }
+[data-geste-recherche] .case-libelle, [data-geste-recherche] .case-dits:empty { display: none; }
+[data-gestes-ecran] .espace-haut { margin-top: 0; }
 .rang > .encart { flex-basis: 100%; }
 .rangs > .bloc-titre { margin: 0 0 var(--pas); }
 .rangs > .bloc-titre:not(:first-child) { margin-top: calc(4 * var(--pas)); }
@@ -1745,10 +1746,9 @@ section.bloc > .encart { margin-bottom: 10px; }
 .fictive-corps[hidden], .fictive-pdf[hidden] { display: none; }
 
 
-/* DES BLOCS REPLIÉS (`blocs_replies` d'un écran rendu : les métiers, par famille) : la recherche en tête ; chaque bloc
+/* DES BLOCS REPLIÉS (`blocs_replies` d'un écran rendu : les métiers, par famille) : chaque bloc
    sous son titre, un trait au-dessus ; ses coches en colonnes, chacune sa case à côté de son libellé, comme la coche de
    la charte (`label.coche`). */
-.blocs-replies > input[type="search"] { width: 100%; max-width: 360px; margin: 0 0 var(--pas); }
 .bloc-replie { border-top: 1px solid var(--bord); padding: calc(var(--pas) / 2) 0; }
 .bloc-replie > .coches { columns: 3 220px; column-gap: calc(var(--pas) * 2); margin-top: calc(var(--pas) / 2); }
 .coches > .case { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 calc(var(--pas) / 2); padding: 3px 0; break-inside: avoid; }

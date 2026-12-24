@@ -1010,7 +1010,7 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
     // retirer un, et se relit. Puis l'historique repris.
     let mut rangs = Vec::new();
     let boite = racine.join(import::BOITE_AUX_LETTRES);
-    let portes = disque::fichiers::entrees(&boite)?.map_or(0, |e| e.len());
+    let portes = disque::fichiers::entrees(&boite)?.into_iter().flatten().count();
     if ferme.is_none() && portes > 0 {
         let relire = geste_de_l_import(Route::ImportationApercu, RELIRE).dans_l_ecran();
         let mut r = rang(None, "Dossier d'import".to_string(), vec![socle::ecran::compte(portes, "fichier", "fichiers")], None::<Pastille>, vec![relire]);

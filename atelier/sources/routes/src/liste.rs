@@ -66,6 +66,8 @@ pub(crate) enum ListeLongue {
     Spectacles,
     /// Les metiers qu'un metier cree copie : tout le catalogue et les metiers crees (`metiers::metiers_a_copier`).
     MetiersACopier,
+    /// Les rubriques qu'une rubrique copie (`rubriques::rubriques_a_copier`).
+    RubriquesACopier,
     /// LES RUBRIQUES D'UNE LIGNE DE PAIE au catalogue de la compagnie à `jour` (AGENTS, « Toutes les rubriques restent
     /// accessibles sur toutes les cartes ») : celles que la carte cite pour son salarié, en tête (`citees`,
     /// `engagement::proposees::proposees`), puis, après la barre, toutes les autres
@@ -207,6 +209,7 @@ fn choix_de(ctx: &Contexte, liste: &ListeLongue) -> R<Vec<Choix>> {
         ListeLongue::Salaries => Ok(crate::ouverture::salaries_au_choix(ctx)),
         ListeLongue::Spectacles => Ok(crate::ouverture::spectacles_au_choix(ctx)),
         ListeLongue::MetiersACopier => crate::metiers::metiers_a_copier(ctx),
+        ListeLongue::RubriquesACopier => crate::rubriques::rubriques_a_copier(ctx),
         ListeLongue::PaysDeNaissance => crate::fiches::pays_de_naissance(),
         ListeLongue::Communes { code_postal } => crate::fiches::communes_du_code_postal(code_postal),
         ListeLongue::PaysDeNationalite => crate::fiches::pays_de_nationalite(),

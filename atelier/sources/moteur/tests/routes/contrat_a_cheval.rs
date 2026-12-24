@@ -181,7 +181,7 @@ fn l_avenant_compare_au_papier_signe_tel_qu_il_est_parti() {
     au_taux(200);
     let a = avenant();
     let m = a["rangs"].to_string();
-    assert!(a["phrase"].as_str().is_some_and(|p| p.starts_with("Avenant 1 ")) && m.contains("150,00") && m.contains("200,00") && !m.contains("180,00"), "l'avenant refait ne part pas du contrat signé : {}", a);
+    assert!(a["encarts"].to_string().contains("L'avenant n° 1 ") && m.contains("150,00") && m.contains("200,00") && !m.contains("180,00"), "l'avenant refait ne part pas du contrat signé : {}", a);
     assert!(a["encarts"].to_string().contains("remplace celui remis le"), "{}", a);
 
     au_taux(150);

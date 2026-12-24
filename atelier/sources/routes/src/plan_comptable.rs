@@ -28,7 +28,7 @@ const POSTE: Affiche = Affiche::new("Poste");
 const DEBITE: ColonneDeLaListe = ColonneDeLaListe::de("charge", Affiche::new("Compte débité"));
 const CREDITE: ColonneDeLaListe = ColonneDeLaListe::de("tiers", Affiche::new("Compte crédité"));
 
-const REND: &str = "phrase (d'un geste : ce qu'il vient de faire), encarts, gestes (remettre les comptes livrés, quand un compte en diffère), disposition en_tableau (les postes sont une liste : un tableau, le poste puis le compte débité et le compte crédité), cases (une ligne du plan par case, sa clé : brut, frais, avantages_en_nature, net, pas, retenues.<rubrique>, lignes.<cotisation>, regroupements.<regroupement>, organismes.<organisme> (son identifiant dans la DSN : le SIRET de son versement, ou le code de l'organisme complémentaire), provision_conges.conges ou provision_conges.charges ; son libellé, ce que le compte reçoit ; son bloc, la section ; ses parties, charge et tiers, celles qu'elle porte), enregistrer (la route, la charge, le champ où vont les cases : chacune sous sa clé)";
+const REND: &str = "phrase (d'un geste : ce qu'il vient de faire), aide (à quoi sert la page), encarts, gestes (remettre les comptes livrés, quand un compte en diffère), disposition en_tableau (les postes sont une liste : un tableau, le poste puis le compte débité et le compte crédité), cases (une ligne du plan par case, sa clé : brut, frais, avantages_en_nature, net, pas, retenues.<rubrique>, lignes.<cotisation>, regroupements.<regroupement>, organismes.<organisme> (son identifiant dans la DSN : le SIRET de son versement, ou le code de l'organisme complémentaire), provision_conges.conges ou provision_conges.charges ; son libellé, ce que le compte reçoit ; son bloc, la section ; ses parties, charge et tiers, celles qu'elle porte), enregistrer (la route, la charge, le champ où vont les cases : chacune sous sa clé)";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -164,7 +164,8 @@ fn dire(ctx: &Contexte, fait: Option<&str>) -> R<PlanDit> {
         cases.push(CaseDeLaFiche::de_parties(l.ligne.clone(), l.libelle, valeur, parties, Vec::new(), None).dans_le_bloc(l.ligne.section().titre()));
     }
     let gestes = if changes { vec![GesteDeRoute::de(Route::PlanComptableLivre, SansCharge {}, REMETTRE)] } else { Vec::new() };
-    let mut encarts = vec![crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Changez seulement les comptes que votre comptable tient autrement.")];
+    let aide = Some("Changez seulement les comptes que votre comptable tient autrement.".into());
+    let mut encarts = Vec::new();
     // Ce que le plan de la compagnie ecrivait sous l'ancienne forme (un compte de tiers par ligne) et qui ne se reprend
     // pas en un compte par organisme : a ressaisir, organisme par organisme.
     for dit in ancien_plan_non_repris(ctx)? {
@@ -176,5 +177,5 @@ fn dire(ctx: &Contexte, fait: Option<&str>) -> R<PlanDit> {
     }
     let phrase = fait.map(|f| socle::phrase!("{}", f));
     let enregistrer = Some(EnregistrerLEcran::de(Route::PlanComptableEnregistrer, SansCharge {}, COMPTES, ENREGISTRER));
-    Ok(PlanDit { phrase, ecran: EcranRendu { encarts, gestes, cases, disposition: crate::ecran::DispositionDesCases::EnTableau(en_tableau()), enregistrer, ..EcranRendu::vide() } })
+    Ok(PlanDit { phrase, ecran: EcranRendu { aide, encarts, gestes, cases, disposition: crate::ecran::DispositionDesCases::EnTableau(en_tableau()), enregistrer, ..EcranRendu::vide() } })
 }

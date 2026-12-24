@@ -97,8 +97,8 @@ pub(crate) fn i_de_la_case(c: engagement::saisie::Champ) -> Option<&'static str>
 }
 
 /// L'aide de la case `c` de la carte d'un engagement (`AIDES`) ; vide : elle n'en a pas.
-pub(crate) fn aide_de_la_case(c: engagement::saisie::Champ) -> &'static str {
-    AIDES.iter().find(|(x, _)| *x == c).map_or("", |(_, a)| *a)
+pub(crate) fn aide_de_la_case(c: engagement::saisie::Champ) -> String {
+    AIDES.iter().filter(|(x, _)| *x == c).map(|(_, a)| *a).collect()
 }
 
 /// LES PHRASES QUE PLUSIEURS ROUTES RENDENT avec un geste ou un encart, chacune une fois ; celle que rien ne rend ne
@@ -141,7 +141,6 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("non_enregistres_titre", "Changements non enregistrés"),
     ("garder_changements", "Enregistrer les changements"),
     ("jeter_changements", "Annuler les changements"),
-    ("taille_du_texte", "Taille du texte"),
     ("taille_dit", "Taille de tout l'écran, sur ce poste"),
     ("rester", "Rester"),
     ("revenir_a", "Revenir à"),
@@ -942,8 +941,12 @@ impl<C> DocumentMontre<C> {
 }
 
 impl DocumentMontre<crate::bulletin::ChargeModele> {
-    /// Le bulletin d'exemple du modele `modele`, ouvert par le lien `libelle`.
-    pub(crate) fn du_modele(libelle: &'static str, modele: droit::fiche::ModeleBulletin) -> Self {
+    /// Le bulletin d'exemple du modele `modele`, ouvert par un lien qui le nomme.
+    pub(crate) fn du_modele(modele: droit::fiche::ModeleBulletin) -> Self {
+        let libelle = match modele {
+            droit::fiche::ModeleBulletin::Simplifie => "voir le simplifié",
+            droit::fiche::ModeleBulletin::Complet => "voir le complet",
+        };
         DocumentMontre::nomme(libelle, Route::BulletinModeleApercu, crate::bulletin::ChargeModele { modele }, crate::bulletin::adresse_apercu(modele))
     }
 }

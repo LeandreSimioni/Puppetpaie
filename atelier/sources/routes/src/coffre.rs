@@ -51,7 +51,7 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for &'
 
 const PREUVE: Refus = Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est modifié" };
 const ETAT: &str = "l'état du coffre : ce qui est posé, depuis quand, jamais les valeurs";
-const ECRAN_REND: &str = "encarts, rangs : le mot de passe du logiciel, chaque service du coffre et le compte Google, chacun son titre, ce qu'il dit, sa pastille et son état, et ses gestes (leurs cases, ce que le moteur prend pour une case vide : preremplis, ce que leur boîte dit, la demande du mot de passe du logiciel quand il est posé) ; jamais une valeur";
+const ECRAN_REND: &str = "aide (d'une compagnie fictive : rien ne s'y pose), rangs : le mot de passe du logiciel, chaque service du coffre et le compte Google, chacun son titre, ce qu'il dit, sa pastille et son état, et ses gestes (leurs cases, ce que le moteur prend pour une case vide : preremplis, ce que leur boîte dit, la demande du mot de passe du logiciel quand il est posé) ; jamais une valeur";
 
 /// Ou ces routes se voient a l'ecran (une place par module) : `coffre-etat` le rend, ses rangs les rendent en gestes.
 const GESTE: Ecran = Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::MotsDePasse));
@@ -1523,12 +1523,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
     let geste = |route: Route, service: Option<&'static str>, libelle: Affiche, cases: Vec<crate::imprevus::CaseDuGeste>| -> GesteDuCoffre {
         GesteDeRoute::de(route, ServiceDuRang::Service { service }, libelle).saisissant(cases)
     };
-    let encart = if fictive {
-        Some(super::Encart::de(socle::ecran::EtatDEcran::Information, "Rien ne se pose ici", "Dans une compagnie fictive, tout est simulé et rien ne quitte le poste."))
-    } else {
-        None
-    };
-    let encarts = encart.into_iter().collect();
+    let aide = fictive.then_some("Rien ne se pose ici : dans une compagnie fictive, tout est simulé et rien ne quitte le poste.".into());
     let mut rangs = Vec::new();
 
     // LE MOT DE PASSE DU LOGICIEL : le poser, le changer (l'actuel se tape dans la boite, au-dessus du nouveau : il est ce
@@ -1697,5 +1692,5 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
     }
     rangs.push(RangDeLEcran { pastille: Some(pastille), gestes, ..RangDeLEcran::dit("Compte Google".to_string(), lie.into_iter().chain(dit).collect()) });
 
-    Ok(EcranRendu { encarts, rangs, ..EcranRendu::vide() })
+    Ok(EcranRendu { aide, rangs, ..EcranRendu::vide() })
 }

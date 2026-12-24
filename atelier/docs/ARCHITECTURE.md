@@ -547,7 +547,7 @@ choix, son aide, si elle est ouverte ; une clé que la route ne décrit pas se g
 ses rangées ; ce que le moteur sait d'une case vient avec elle (`dit`, `prerempli`, ses choix) : la convention et
 l'Urssaf se choisissent dans les listes du moteur, le taux AT/MP dit sous lui ce qui manque et, dans son « i », ses lignes, son risque et où lire la notification (`routes::atmp::dit_de_la_case`), la taxe sur les
 salaires n'ouvre que les questions que sa conclusion pose et dit ce qui en découle, le modèle du bulletin se coche
-entre ses deux modèles (`boutons`), chacun avec son bulletin d'exemple, que la route nomme par la route qui le rend, sa charge et son adresse
+entre ses deux modèles, chacun avec son bulletin d'exemple, que la route nomme par la route qui le rend, sa charge et son adresse
 (`routes::ouverture::DocumentMontre`), et sans choix écrit montre coché le simplifié, qu'il n'écrit pas tant qu'on
 n'en coche pas un autre. Sur la fiche d'un salarié, les deux
 pays se choisissent dans leurs listes (la table « Pays » de la DSN, le COG de l'INSEE) ; avec un pays de nationalité de
