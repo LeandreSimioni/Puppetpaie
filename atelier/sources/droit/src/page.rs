@@ -18,6 +18,7 @@ macro_rules! page {
     (Import) => { "Configuration › Reprendre l'historique" };
     (Identite) => { "Configuration › Signature & tampon" };
     (MotsDePasse) => { "Configuration › Mots de passe" };
+    (Assistant) => { "Configuration › Assistant" };
     (Drive) => { "Configuration › Le Drive" };
 }
 
@@ -36,6 +37,7 @@ pub enum PageDeLaConfiguration {
     Import,
     Identite,
     MotsDePasse,
+    Assistant,
     Drive,
 }
 
@@ -52,6 +54,7 @@ impl PageDeLaConfiguration {
         PageDeLaConfiguration::Import,
         PageDeLaConfiguration::Identite,
         PageDeLaConfiguration::MotsDePasse,
+        PageDeLaConfiguration::Assistant,
         PageDeLaConfiguration::Drive,
     ];
 
@@ -69,6 +72,7 @@ impl PageDeLaConfiguration {
             PageDeLaConfiguration::Import => page!(Import),
             PageDeLaConfiguration::Identite => page!(Identite),
             PageDeLaConfiguration::MotsDePasse => page!(MotsDePasse),
+            PageDeLaConfiguration::Assistant => page!(Assistant),
             PageDeLaConfiguration::Drive => page!(Drive),
         }
     }
@@ -87,6 +91,7 @@ impl PageDeLaConfiguration {
             PageDeLaConfiguration::Import => "importer",
             PageDeLaConfiguration::Identite => "identite",
             PageDeLaConfiguration::MotsDePasse => "coffre",
+            PageDeLaConfiguration::Assistant => "assistant",
             PageDeLaConfiguration::Drive => "drive",
         }
     }

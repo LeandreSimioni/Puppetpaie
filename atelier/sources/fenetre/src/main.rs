@@ -150,8 +150,6 @@ fn main() -> std::process::ExitCode {
         None => {}
         // L'argument que macOS ajoute encore a un programme lance depuis le Finder : la fenetre s'ouvre.
         Some(p) if p.starts_with("-psn") => {}
-        // Le serveur d'outils : l'agent regarde, clique et remplit dans la fenetre ; il l'ouvre, ce programme lance sans argument.
-        Some("mcp") => return routes::mcp::commande(&args[1..], &lancer_la_fenetre),
         // Le lanceur Linux demande si la fenetre peut s'ouvrir : le programme se charge (WebKitGTK est la), et un ecran.
         Some("--peut-ouvrir") => {
             let ecran = |n: &str| std::env::var_os(n).is_some_and(|v| !v.is_empty());
@@ -369,9 +367,4 @@ fn lever_le_temoin() {
     if let Err(e) = compagnie::fermeture::fermer_proprement() {
         eprintln!("Le témoin de la séance ne s'efface pas : {}", e.phrase);
     }
-}
-
-/// LA FENETRE, LANCEE PAR LE SERVEUR D'OUTILS (`routes::mcp`) : ce programme, sans argument, sans l'attendre.
-fn lancer_la_fenetre() -> std::io::Result<()> {
-    std::process::Command::new(std::env::current_exe()?).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).spawn().map(drop)
 }

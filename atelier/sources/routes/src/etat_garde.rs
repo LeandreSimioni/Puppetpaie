@@ -324,6 +324,9 @@ pub struct Demarrage<'a> {
     lectures: BTreeMap<&'a str, ALaPage<'a>>,
     ecran: EcranDuMois<'a>,
     signalements: Reponse,
+    /// Le rond de l'assistant ; aucun : il n'est pas connecte.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    assistant: Option<crate::assistant::BoutonDeLAssistant>,
 }
 
 impl Dite for Demarrage<'_> {
@@ -450,7 +453,7 @@ pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
             let etat = lire_le_mois(o, porte.ctx, ouv.mois(&jour))?;
             let ecran = etat.ecran(&porte.ctx.racine)?;
             let signalements = signalements_du_poste(&porte.ctx.racine);
-            let r = Demarrage { phrase: ecran.phrase.clone(), mois: etat.mois, aujourdhui: jour.iso(), lectures: ouv.a_la_page(), ecran, signalements };
+            let r = Demarrage { phrase: ecran.phrase.clone(), mois: etat.mois, aujourdhui: jour.iso(), lectures: ouv.a_la_page(), ecran, signalements, assistant: crate::assistant::bouton(&porte.ctx.racine) };
             en_json(r)
         }
         autre => Err(route_inconnue(autre.nom())),

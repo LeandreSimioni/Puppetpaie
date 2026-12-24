@@ -11,6 +11,7 @@ extern crate socle;
 pub mod amorcage_demande;
 pub mod auteur;
 pub mod avant;
+pub mod assistant;
 pub mod boite;
 pub mod demo;
 pub mod claude;

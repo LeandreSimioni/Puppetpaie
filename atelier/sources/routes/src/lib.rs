@@ -102,6 +102,7 @@ mod historique_mois;
 pub mod horloge;
 mod importation;
 mod messages;
+pub mod assistant;
 mod metier;
 mod non_lus;
 mod obligations;
@@ -109,7 +110,6 @@ mod redire;
 mod regularisation;
 pub mod scenario;
 pub mod service;
-pub mod mcp;
 mod simulation_courriels;
 pub mod veille;
 pub mod envois_en_fond;
@@ -548,6 +548,9 @@ fn aiguillage(route: Route) -> Option<Service> {
         _ if dans(bulletin::ROUTES) => M(bulletin::route),
         _ if dans(metiers::ROUTES) => M(metiers::route),
         _ if dans(rubriques::ROUTES) => M(rubriques::route),
+        // L'assistant : sa cle s'eprouve chez son fournisseur hors de toute marche.
+        Route::AssistantEnregistrer => E(assistant::enregistrer),
+        _ if dans(assistant::ROUTES) => M(assistant::route),
         _ if dans(plan_comptable::ROUTES) => M(plan_comptable::route),
         _ if dans(libelles_courts::ROUTES) => M(libelles_courts::route),
         // L'ecran d'un mois et l'ouverture, lus tels qu'ils sont ecrits (`etat_garde`).

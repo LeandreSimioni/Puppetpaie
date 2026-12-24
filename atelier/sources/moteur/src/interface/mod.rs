@@ -65,7 +65,7 @@ const CALE: &str = r#"<script>
   const PHRASES = {{PHRASES}};
   // PUPPETPAIE REPOND-IL ENCORE ? Une feuille qu'il sert a toutes les pages, prise sans cache : une lecture, qui n'ecrit
   // rien. La seule verification de toutes les pages (`js/tuyau.js` la prend ici).
-  const serveurRepond = () => fetch("/js/ecran-partage.js", { cache: "no-store" }).then((r) => r.ok, () => false);
+  const serveurRepond = () => fetch("/js/montrer.js", { cache: "no-store" }).then((r) => r.ok, () => false);
   window.serveurRepond = serveurRepond;
   // Une demande qui n'a pas eu de reponse : le plus souvent, la connexion du poste a coupe celle-la seule ; `injoignable`
   // le dit a la page, qui peut redemander une lecture, et la phrase dit seulement qu'il n'a pas repondu a l'instant.
@@ -94,9 +94,6 @@ const CALE: &str = r#"<script>
       });
   const api = {};
   for (const nom of {{NOMS}}) api[nom] = (...args) => appel(nom, args);
-  // LES GESTES DE LA FENETRE QUI ATTENDENT UN AUTRE FIL (`GESTES_QUI_ATTENDENT`) : ils ne sont pas un travail de la page
-  // (`js/ecran-partage.js`).
-  window.ATTENTES_DE_LA_FENETRE = {{ATTENDENT}}.map((nom) => "/lanceur/" + nom);
   window.pywebview = { api };
   // LES MOTS COMMUNS DE LA PAGE (`routes::ouverture::mots_de_la_page`) : la page n'en ecrit aucun (`motDe`).
   window.MOTS = {{MOTS}};
@@ -109,7 +106,6 @@ const CALE: &str = r#"<script>
   document.addEventListener("DOMContentLoaded", () => window.dispatchEvent(new Event("pywebviewready")));
 })();
 </script>
-<script src="/js/ecran-partage.js?v={{EMPREINTE}}"></script>
 "#;
 
 /// LES GESTES DE LA FENETRE ELLE-MEME (`window.pywebview.api.<nom>`, servis par `Fenetre::lanceur`) : aucun n'est un geste
@@ -127,17 +123,15 @@ const CALE: &str = r#"<script>
 /// fenetre Tauri) : `choisir_dossier`, le selecteur de dossier du systeme ; sans lui, la page ne le voit pas.
 /// Dans la page d'une compagnie, quand la fenetre sait l'ouvrir (`Fenetre::enregistrer_sous`) : `enregistrer_sous`, un
 /// fichier ecrit copie la ou la personne le choisit ; sans lui, la page le telecharge.
-/// Dans l'une et l'autre page : `ecran_attendre`, `ecran_travaille` et `ecran_rendre`, l'ecran partage avec l'agent (`EcranPartage`).
 /// Le parametre de l'adresse qui porte le jeton de la fenetre (`autorise`), la premiere fois : ensuite, un cookie.
 const JETON: &str = "jeton";
-const NOMS_ACCUEIL: &[&str] = &["choisir", "verifier", "accueil", "fermer", "redemarrer", "site", "ouvrir", "ligne_de_commande", "ecran_attendre", "ecran_travaille", "ecran_rendre"];
+const NOMS_ACCUEIL: &[&str] = &["choisir", "verifier", "accueil", "fermer", "redemarrer", "site", "ouvrir", "ligne_de_commande"];
 /// Dans la page d'une compagnie : revenir aux compagnies, redemarrer sur la version prete (`js/mise-a-jour.js`), ouvrir ce qu'une route a
 /// rendu (`poste.rs`), le site de l'editeur (`site`), la veille de la fenetre (`js/veille.js`).
-const NOMS_LOGICIEL: &[&str] = &["accueil", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant", "servies", "ecran_attendre", "ecran_travaille", "ecran_rendre"];
-/// Les gestes de l'ecran partage avec l'agent et des routes que la ligne de commande fait servir : ils attendent un autre fil,
-/// ou n'ont de sens qu'avec lui. Ils n'ont pas de sens la ou il n'y a qu'un fil (`Fenetre::noms`), et ne sont pas un travail
-/// de la page (`js/ecran-partage.js`, `ATTENTES_DE_LA_FENETRE`).
-const GESTES_QUI_ATTENDENT: &[&str] = &["ecran_attendre", "ecran_travaille", "ecran_rendre", "servies"];
+const NOMS_LOGICIEL: &[&str] = &["accueil", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant", "servies"];
+/// Le geste qui attend un autre fil : les routes que la ligne de commande fait servir. Il n'a pas de sens la ou il n'y a
+/// qu'un fil (`Fenetre::noms`).
+const GESTES_QUI_ATTENDENT: &[&str] = &["servies"];
 /// Le selecteur de dossier du systeme, quand la fenetre en a un.
 const CHOISIR_DOSSIER: &str = "choisir_dossier";
 /// « Enregistrer sous » du systeme, quand la fenetre en a un : dans la page d'une compagnie, un fichier ecrit
@@ -206,46 +200,7 @@ enum Geste {
     /// Les routes que la ligne de commande a fait servir par la fenetre apres le numero que la page a vu
     /// (`Fenetre::de_la_ligne_de_commande`), et le dernier numero.
     Servies { ok: bool, dernier: u64, servies: Vec<RouteServie> },
-    /// Le geste de l'agent que la page fait maintenant (`EcranPartage`), sous son numero.
-    Ecran {
-        ok: bool,
-        numero: u64,
-        #[serde(flatten)]
-        geste: routes::mcp::GesteALEcran,
-    },
     Refuse { ok: bool, refus: Refus },
-}
-
-/// L'ECRAN PARTAGE (Léandre, 12/12/2026 : « Tout ce qui est visible par l'agent est visible par l'utilisateur […] Tout ce
-/// que fait l'utilisateur est visible par l'agent ») : l'agent (`routes::mcp`) regarde la page de cette fenetre, y clique et
-/// y remplit des cases ; la page fait chacun de ses gestes et rend l'ecran en texte (`js/ecran-partage.js`). Un geste a la
-/// fois : le suivant attend que la page ait rendu le precedent. Une page neuve (rechargee, ou la suivante) reprend le
-/// geste pris par celle d'avant et pas encore rendu en regardant seulement : il ne se fait pas deux fois.
-#[derive(Default)]
-struct EcranPartage {
-    dernier: u64,
-    a_faire: Option<(u64, routes::mcp::GesteALEcran)>,
-    pris: Option<GestePris>,
-    rendus: std::collections::HashMap<u64, String>,
-    /// La page qui suit l'ecran (son nom, tire a son ouverture) : celle d'avant cesse d'attendre.
-    page: String,
-}
-
-/// LE GESTE DE L'AGENT QU'UNE PAGE A PRIS, et quand elle a fait signe pour la derniere fois qu'elle y travaille
-/// (`ecran_travaille`) : une page qui se tait plus de `routes::mcp::SILENCE_DE_LA_PAGE` est partie.
-struct GestePris {
-    numero: u64,
-    signe: Instant,
-    /// Une page neuve l'a repris en regardant : celle qui l'avait pris est partie (le geste l'a rechargee, ou autre chose).
-    repris: bool,
-}
-
-/// Ce que lit l'agent quand la page a change pendant son geste (`GestePris::repris`).
-const PAGE_CHANGEE: &str = "La page s'est rechargée pendant le geste : voici l'écran qui en résulte ; regarder avant de recommencer si le geste n'y paraît pas.";
-
-/// Le numero d'un geste de l'agent, tel que la page le rend.
-fn numero_d_un_geste(t: &str) -> R<u64> {
-    t.parse().map_err(|_| socle::refus!("Le numéro d'un geste de l'agent se lit en chiffres."))
 }
 
 /// CE QUE REND UN GESTE DU BANC D'ESSAI (`Fenetre::atelier`).
@@ -334,9 +289,6 @@ pub struct Fenetre {
     /// Les routes que la ligne de commande a fait servir par cette fenetre, pour la page (`Servies`).
     servies: Mutex<Servies>,
     servie: Condvar,
-    /// L'ecran partage avec l'agent, et ce qui reveille ceux qui l'attendent.
-    ecran: Mutex<EcranPartage>,
-    ecran_change: Condvar,
 }
 
 /// La cle d'une compagnie dans la fenetre : son dossier resolu ; un dossier qui ne se resout plus (efface, deplace) se
@@ -518,7 +470,6 @@ fn json_dans_la_page(v: &impl serde::Serialize) -> String {
 fn cale(jeton: &socle::secret::Secret, noms: &[&str]) -> String {
     CALE.replace("{{JETON}}", jeton.devoiler())
         .replace("{{NOMS}}", &socle::ecriture::json_en_ligne(noms))
-        .replace("{{ATTENDENT}}", &socle::ecriture::json_en_ligne(GESTES_QUI_ATTENDENT))
         .replace("{{EMPREINTE}}", &empreinte())
         .replace("{{PHRASES}}", &json_dans_la_page(&PHRASES_DE_LA_FENETRE))
         .replace("{{MOTS}}", &json_dans_la_page(&routes::ouverture::mots_de_la_page()))
@@ -600,8 +551,6 @@ impl Fenetre {
             enregistrer_sous: Mutex::new(None),
             servies: Mutex::new(Servies::default()),
             servie: Condvar::new(),
-            ecran: Mutex::new(EcranPartage::default()),
-            ecran_change: Condvar::new(),
         }))
     }
 
@@ -706,6 +655,7 @@ impl Fenetre {
             _ => None,
         };
         // Un envoi en fond ecrit dans ce dossier : il va au bout avant que la compagnie s'en aille, et rien de neuf ne part.
+        routes::assistant::arreter(racine);
         routes::envois_en_fond::lacher(racine)?;
         if let Some(v) = veille {
             v.arreter_et_attendre();
@@ -994,57 +944,6 @@ impl Fenetre {
                 }
                 Ok(Geste::Dit { ok: true, phrase: poste::ouvrir(&base)? })
             }
-            // L'ECRAN PARTAGE (`EcranPartage`) : la page attend le geste suivant de l'agent ; une page neuve reprend en
-            // regardant celui que la precedente a pris sans le rendre, et la precedente cesse d'attendre.
-            ("ecran_attendre", _) => {
-                let page = texte(args, 0)?;
-                let mut e = tenu(&self.ecran);
-                if e.page != page {
-                    e.page = page.to_string();
-                    self.ecran_change.notify_all();
-                    if let Some(p) = e.pris.as_mut() {
-                        p.signe = Instant::now();
-                        p.repris = true;
-                        return Ok(Geste::Ecran { ok: true, numero: p.numero, geste: routes::mcp::GesteALEcran::Regarder });
-                    }
-                }
-                // L'attente est courte, et la page la redemande : celle d'un onglet ferme ne tient pas plus longtemps, et
-                // ne prend pas un geste que personne ne ferait.
-                let debut = Instant::now();
-                loop {
-                    if e.page != page {
-                        return Err(socle::echec::refus("Une autre page suit l'écran."));
-                    }
-                    if let Some((numero, geste)) = e.a_faire.take() {
-                        e.pris = Some(GestePris { numero, signe: Instant::now(), repris: false });
-                        return Ok(Geste::Ecran { ok: true, numero, geste });
-                    }
-                    let Some(reste) = routes::mcp::ATTENTE_D_UN_GESTE.checked_sub(debut.elapsed()) else { return Ok(fait(false)) };
-                    e = repris(self.ecran_change.wait_timeout(e, reste)).0;
-                }
-            }
-            // La page fait signe qu'elle travaille encore au geste qu'elle a pris.
-            ("ecran_travaille", _) => {
-                let numero = numero_d_un_geste(texte(args, 0)?)?;
-                if let Some(p) = tenu(&self.ecran).pris.as_mut().filter(|p| p.numero == numero) {
-                    p.signe = Instant::now();
-                }
-                Ok(fait(false))
-            }
-            // L'ecran rendu va a l'agent qui l'attend : celui du geste pris. Un rendu que plus personne n'attend (l'agent a
-            // conclu que la page etait partie, ou une page neuve l'a deja rendu) ne se garde pas.
-            ("ecran_rendre", _) => {
-                let numero = numero_d_un_geste(texte(args, 0)?)?;
-                let ecran = texte(args, 1)?.to_string();
-                let mut e = tenu(&self.ecran);
-                if let Some(p) = e.pris.take_if(|p| p.numero == numero) {
-                    // L'agent sait que la page a change pendant son geste : ce qu'il voit n'est peut-etre pas ce qu'il a fait.
-                    let ecran = if p.repris { format!("{}\n\n{}", PAGE_CHANGEE, ecran) } else { ecran };
-                    e.rendus.insert(numero, ecran);
-                    self.ecran_change.notify_all();
-                }
-                Ok(fait(false))
-            }
             // LE SELECTEUR DE DOSSIER DU SYSTEME, depuis le dossier que la case porte deja s'il en est un : le dossier
             // choisi, ou rien si l'on a annule. Une fenetre sans selecteur ne l'offre pas (`noms`).
             (CHOISIR_DOSSIER, _) => {
@@ -1088,7 +987,7 @@ impl Fenetre {
             // la route `ouverture`, qui releve et sauvegarde).
             // LES ROUTES SERVIES APRES CELLE QUE LA PAGE `page` A VUE : la fenetre repond quand il y en a une. Rien vu encore
             // (`""`, la page qui s'ouvre) : le dernier numero seul, tout de suite. Une page neuve prend la suite, et celle
-            // d'avant cesse d'attendre (comme `ecran_attendre`).
+            // d'avant cesse d'attendre.
             ("servies", Phase::Ouverte { .. }) => {
                 let page = texte(args, 0)?;
                 let vu = texte(args, 1)?;
@@ -1131,47 +1030,6 @@ impl Fenetre {
                 Ok(fait(false))
             }
             _ => Err(socle::refus!("Geste inconnu ici : {}.", nom)),
-        }
-    }
-
-    /// UN GESTE DE L'AGENT SUR L'ECRAN (`routes::mcp`, `EcranPartage`) : il attend que le precedent soit rendu, la page le
-    /// fait, et l'ecran qu'elle rend en texte est la reponse.
-    fn de_l_agent(&self, r: &Requete) -> Reponse {
-        let geste: routes::mcp::GesteALEcran = match std::str::from_utf8(&r.corps).map_err(|e| socle::echec::refus(format!("La demande ne se lit pas : ce n'est pas du texte ({}).", e))).and_then(|t| socle::forme::lire_texte(t, "Un geste de l'agent sur l'écran.")) {
-            Ok(d) => d,
-            Err(e) => return Reponse::nouvelle(400, "text/plain; charset=utf-8", e.en_lignes()),
-        };
-        // Le geste n'a ete pris par aucune page, ou la page qui l'a pris s'est tue (`routes::mcp::GestePasFait`).
-        use routes::mcp::GestePasFait;
-        let mut e = tenu(&self.ecran);
-        // Le geste precedent finit : son agent l'attend, et conclut seul si sa page s'est tue.
-        while e.a_faire.is_some() || e.pris.is_some() {
-            e = repris(self.ecran_change.wait(e));
-        }
-        e.dernier += 1;
-        let numero = e.dernier;
-        e.a_faire = Some((numero, geste));
-        self.ecran_change.notify_all();
-        let pose = Instant::now();
-        loop {
-            if let Some(ecran) = e.rendus.remove(&numero) {
-                return Reponse::nouvelle(200, "text/plain; charset=utf-8", ecran);
-            }
-            let attente = match (&e.a_faire, &e.pris) {
-                (Some((n, _)), _) if *n == numero => routes::mcp::PRISE_PAR_LA_PAGE.checked_sub(pose.elapsed()).ok_or(GestePasFait::SansPage),
-                (_, Some(p)) if p.numero == numero => routes::mcp::SILENCE_DE_LA_PAGE.checked_sub(p.signe.elapsed()).ok_or(GestePasFait::PagePartie),
-                // Ni a faire, ni pris, ni rendu : rien ne le retire d'autre que cet agent.
-                _ => Err(GestePasFait::PagePartie),
-            };
-            match attente {
-                Ok(reste) => e = repris(self.ecran_change.wait_timeout(e, reste)).0,
-                Err(pas_fait) => {
-                    e.a_faire = None;
-                    e.pris = None;
-                    self.ecran_change.notify_all();
-                    return Reponse::nouvelle(pas_fait.code(), "text/plain; charset=utf-8", pas_fait.phrase().as_bytes().to_vec());
-                }
-            }
         }
     }
 
@@ -1369,9 +1227,6 @@ impl Fenetre {
             }
             if r.chemin == routes::service::LIGNE_DE_COMMANDE {
                 return self.de_la_ligne_de_commande(&r);
-            }
-            if r.chemin == routes::mcp::ECRAN {
-                return self.de_l_agent(&r);
             }
             if let Some(texte) = r.chemin.strip_prefix("/api/") {
                 // LE NOM DE LA ROUTE SE LIT ICI, UNE FOIS : un nom qui n'est celui d'aucune route se refuse ; une charge qui

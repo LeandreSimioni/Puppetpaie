@@ -139,7 +139,6 @@ routes! {
         MotDePasseOublie = "mot-de-passe-oublie",
         MotDePasseRetirer = "mot-de-passe-retirer",
         MotDePasseAuxActes = "mot-de-passe-aux-actes",
-        ClaudeInstaller = "claude-installer",
         GoogleAutoriser = "google-autoriser",
         GoogleOublier = "google-oublier",
         DriveEtat = "drive-etat",
@@ -213,6 +212,13 @@ routes! {
         PlanComptable = "plan-comptable",
         PlanComptableEnregistrer = "plan-comptable-enregistrer",
         PlanComptableLivre = "plan-comptable-livre",
+        AssistantReglages = "assistant-reglages",
+        AssistantEnregistrer = "assistant-enregistrer",
+        AssistantCleRetirer = "assistant-cle-retirer",
+        Assistant = "assistant",
+        AssistantDemander = "assistant-demander",
+        AssistantArreter = "assistant-arreter",
+        AssistantNouvelle = "assistant-nouvelle",
         BulletinModeleApercu = "bulletin-modele-apercu",
         OrganismesContrats = "organismes-contrats",
         OrganismesEnregistrer = "organismes-enregistrer",
@@ -356,6 +362,8 @@ pub enum Place {
     Historique,
     Exports,
     Signaler,
+    /// La petite fenêtre de l'assistant, que son rond ouvre (`assistant`).
+    Assistant,
     Bandeau,
     /// L'accueil : les tuiles des compagnies de ce poste (`accueil::liste`).
     Accueil,
@@ -377,6 +385,7 @@ impl Place {
             Place::Historique => "Historique",
             Place::Exports => "Exports",
             Place::Signaler => "Un problème, une idée ?",
+            Place::Assistant => "Assistant",
             Place::Bandeau => "Le bandeau",
             Place::Accueil => "L'accueil des compagnies",
             Place::AccueilAjouter => "L'accueil des compagnies › Ajouter une compagnie",
@@ -1185,7 +1194,7 @@ fn le_catalogue(c: ChargeDuCatalogue) -> R<LeCatalogue> {
 }
 
 /// Les modules dont les routes portent leur fiche, dans l'ordre du catalogue : l'ordre ou leurs exemples se jouent.
-pub const FICHES: [&[Fiche]; 47] = [
+pub const FICHES: [&[Fiche]; 48] = [
     crate::engagement::ROUTES,
     crate::etat_garde::ROUTES,
     crate::mois::ROUTES,
@@ -1213,6 +1222,7 @@ pub const FICHES: [&[Fiche]; 47] = [
     crate::metiers::ROUTES,
     crate::rubriques::ROUTES,
     crate::plan_comptable::ROUTES,
+    crate::assistant::ROUTES,
     crate::bulletin::ROUTES,
     crate::gestes::organismes::ROUTES,
     crate::filet::ROUTES,

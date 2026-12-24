@@ -517,6 +517,11 @@ impl<K> CaseDeLaFiche<K> {
         CaseDeLaFiche { dit, ..self }
     }
 
+    /// La meme case, d'une autre forme : une liste qui n'a encore rien a offrir s'ecrit en texte.
+    pub(crate) fn de_forme(self, forme: Forme) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche { forme, ..self }
+    }
+
     /// La meme case, qui dit `info` dans son « i ».
     pub(crate) fn informant(self, info: String) -> CaseDeLaFiche<K> {
         CaseDeLaFiche { info: Some(info), ..self }

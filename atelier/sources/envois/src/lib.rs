@@ -9,6 +9,7 @@
 #![forbid(unsafe_code)]
 
 pub mod aer_fictive;
+pub mod assistant;
 pub mod branchement;
 pub mod depot;
 pub mod depot_acte;

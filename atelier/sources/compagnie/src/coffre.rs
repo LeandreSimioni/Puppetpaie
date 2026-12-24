@@ -103,10 +103,14 @@ pub const SERVICES: [Service; 3] = [
 const ACTES_SANS_MOT_DE_PASSE: &str = "actes-sans-mot-de-passe";
 const OUI: &str = "oui";
 
-/// Ce que le coffre garde est-il encore lu : un service, ou le choix des actes. Un coffre d'avant qui garde un secret
+/// LA CLE D'API DE L'ASSISTANT (Configuration › Assistant), parmi les secrets scelles : elle ne sert a aucun organisme, et
+/// son ecran n'est pas celui des mots de passe. Sa fiche dit en clair chez qui elle vaut (`FichePosee::compte`).
+const CLE_DE_L_ASSISTANT: &str = "assistant";
+
+/// Ce que le coffre garde est-il encore lu : un service, le choix des actes, ou la cle de l'assistant. Un coffre d'avant qui garde un secret
 /// retire (la cle d'un agent) le lit et n'en dit rien ; sa premiere ecriture le laisse.
 fn encore_lu(nom: &str) -> bool {
-    nom == ACTES_SANS_MOT_DE_PASSE || SERVICES.iter().any(|s| s.nom == nom)
+    nom == ACTES_SANS_MOT_DE_PASSE || nom == CLE_DE_L_ASSISTANT || SERVICES.iter().any(|s| s.nom == nom)
 }
 
 /// LES SERVICES DU COFFRE SONT UNE LISTE QU'UNE CHARGE NOMME (`service`), par leur nom.
@@ -1317,6 +1321,44 @@ impl Coffre {
             secrets.insert(ACTES_SANS_MOT_DE_PASSE.into(), OUI.into());
         }
         self.enregistrer(contenu, &maitresse, &secrets)
+    }
+
+    /// POSE LA CLE DE L'ASSISTANT, qui vaut chez `chez` (l'adresse de son fournisseur) et nulle part ailleurs.
+    pub fn poser_la_cle_de_l_assistant(&self, cle: &Secret, chez: &str) -> R<PathBuf> {
+        let (maitresse, mut contenu) = self.ouvrir_ou_lever(None)?;
+        let mut secrets = self.secrets(&contenu, &maitresse)?;
+        secrets.insert(CLE_DE_L_ASSISTANT.into(), strip(cle.devoiler()).into());
+        contenu.fiches.insert(CLE_DE_L_ASSISTANT.into(), FichePosee { pose_le: self.pose_le(), libelle: "Assistant".into(), compte: Some(chez.into()) });
+        self.enregistrer(contenu, &maitresse, &secrets)
+    }
+
+    /// Retire la cle de l'assistant ; faux : aucune n'etait posee.
+    pub fn retirer_la_cle_de_l_assistant(&self) -> R<bool> {
+        if !self.fiches()?.contains_key(CLE_DE_L_ASSISTANT) {
+            return Ok(false);
+        }
+        let (maitresse, mut contenu) = self.ouvrir_ou_lever(None)?;
+        let mut secrets = self.secrets(&contenu, &maitresse)?;
+        contenu.fiches.remove(CLE_DE_L_ASSISTANT);
+        secrets.remove(CLE_DE_L_ASSISTANT);
+        self.enregistrer(contenu, &maitresse, &secrets)?;
+        Ok(true)
+    }
+
+    /// Une cle de l'assistant est-elle posee pour `chez` ? N'ouvre rien.
+    pub fn cle_de_l_assistant_posee(&self, chez: &str) -> R<bool> {
+        Ok(self.fiches()?.get(CLE_DE_L_ASSISTANT).is_some_and(|f| f.compte.as_deref() == Some(chez)))
+    }
+
+    /// LA CLE DE L'ASSISTANT, si elle vaut chez `chez` ; un coffre ferme se refuse.
+    pub fn cle_de_l_assistant(&self, chez: &str) -> R<Option<Secret>> {
+        let Some(contenu) = self.lire_fichier()? else { return Ok(None) };
+        if !contenu.fiches.get(CLE_DE_L_ASSISTANT).is_some_and(|f| f.compte.as_deref() == Some(chez)) {
+            return Ok(None);
+        }
+        let Some(maitresse) = self.ouvrir(&contenu, None)? else { return Err(self.refus_ferme()) };
+        let mut secrets = self.secrets(&contenu, &maitresse)?;
+        Ok(secrets.remove(CLE_DE_L_ASSISTANT).map(Secret::nouveau))
     }
 
     // ------------------------------------------- le mot de passe du logiciel
