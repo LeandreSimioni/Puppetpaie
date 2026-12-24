@@ -538,10 +538,8 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .e-avance > summary { cursor: pointer; color: var(--discret); }
 .e-avance[open] { padding: var(--pas); border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--gris-leger); }
 .e-avance > .e-cases { margin-top: 0; }
-/* UNE BRANCHE : ce qu'un fait a ouvert (le contrat écrit, la fin du contrat), sur un fond à elle. */
-.branche { background: var(--fond); border-radius: var(--rayon); padding: var(--pas) calc(1.5 * var(--pas)); margin-top: var(--pas); }
-.branche h3 { margin: 0 0 calc(var(--pas) / 2); }
-.branche > .discret { margin: 0 0 var(--pas); font-size: var(--t-detail); }
+/* La fin du contrat, dans la carte : un titre de partie, puis ses cases. */
+.e-fin h3 { margin: calc(2 * var(--pas)) 0 var(--pas); }
 /* Le bas de la carte : ce que l'aperçu dit du contrat, puis sa paie. */
 .e-bas { margin-top: var(--pas); }
 .e-paie { font-size: var(--t-detail); }

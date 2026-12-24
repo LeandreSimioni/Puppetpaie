@@ -314,9 +314,8 @@ function dessinerLaCarte(div) {
     ${r && r.faute ? `<div class="encart erreur">${echapper(r.faute)}</div>` : ""}
     <div class="e-cases">${cases(places.base)}</div>
     ${cases(places.lignes)}
-    ${finOuverte ? `<div class="branche e-fin">
+    ${finOuverte ? `<div class="e-fin">
       <h3>${echapper(rupture.porte)}</h3>
-      ${rupture.dit ? `<p class="discret">${echapper(rupture.dit)}</p>` : ""}
       <div class="e-cases">${cases(places.imprevu)}</div></div>` : ""}
     <div class="e-bas"><p class="e-montre discret"></p><div class="e-paie"></div></div>
     <div class="e-imprevus"></div>

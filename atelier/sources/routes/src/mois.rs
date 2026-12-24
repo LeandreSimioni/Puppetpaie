@@ -2808,20 +2808,14 @@ fn paies_ecrites_ou_refus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, da
 }
 
 /// LA RUPTURE d'un engagement, telle que la page la propose (« Un imprévu… ») : le libelle de la porte et la fin du
-/// contrat (celle qu'il dit, ou son dernier jour travaille quand il est aux cachets) ; si cette fin se signale, au motif
-/// que dit la carte (au motif par defaut sans lui ; `Nature::signalement_fctu`, avec ce que la DSN sait du contrat : un
-/// CDDU a son terme part dans la mensuelle s'il est infra DSN mensuelle, il se signale s'il est rompu avant ou deja
-/// declare, au calendrier : `ConnuDeLaDsn::du_contrat`) ; et le choix vide des motifs (le defaut d'une fin qui ne se
-/// signale pas), que la carte offre en tete de ses motifs (`CarteRendue`). La page ne decide rien.
+/// contrat (celle qu'il dit, ou son dernier jour travaille quand il est aux cachets) ; et le choix vide des motifs, que la
+/// carte offre en tete (`CarteRendue`). La page ne decide rien.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct Rupture {
     porte: &'static str,
     fin: Option<Jour>,
-    /// Ce qu'un signalement de fin de contrat en declare ; aucun : elle part dans la DSN du mois (`Nature::signalement_fctu`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    dit: Option<&'static str>,
     #[serde(skip)]
-    motif_vide_dit: String,
+    motif_vide_dit: &'static str,
 }
 
 /// LA FIN DU CONTRAT TELLE QUE LA ROUTE LA REND (`contrat.rupture`) : aucune (`null` : elle n'a pas de sens ici), la
@@ -2855,7 +2849,7 @@ fn rupture_de(e: &engagement::Engagement, brut: &SaisieCarte, nat: &droit::natur
     let connu = droit::natures::ConnuDeLaDsn::du_contrat(e.contrat().debut(), e.mois);
     // Un contrat paye au mois (CDI, CDD) dit sa fin dans sa case : elle se tape, le mois ou elle a lieu.
     if nat.duree_indeterminee || nat.mensuelle() {
-        return Ok(Some(rupture_pour(nat, connu, e.contrat().fin(), e.motif_rupture)));
+        return Ok(Some(rupture_pour(nat, connu, e.contrat().fin())));
     }
     // Un contrat aux cachets se rompt le mois de son dernier jour joue, que son planning continue apres ou non : sa fin se
     // dit dans sa rupture (`Champ::Fin`, a la place « Imprévu… »), son motif est un fait de ce mois, et le bloc 62 s'ecrit
@@ -2865,7 +2859,7 @@ fn rupture_de(e: &engagement::Engagement, brut: &SaisieCarte, nat: &droit::natur
         return Ok(None);
     }
     // Sa fin est celle que sa case montre et que le moteur prend (`Carte::fin_que_la_rupture_prend`, comme `prerempli`).
-    Ok(Some(rupture_pour(nat, connu, brut.fin_que_la_rupture_prend(), e.motif_rupture)))
+    Ok(Some(rupture_pour(nat, connu, brut.fin_que_la_rupture_prend())))
 }
 
 /// LA RUPTURE D'UN CONTRAT AUX CACHETS SE PROPOSE LE MOIS DE SON DERNIER JOUR JOUE : la carte `c` de `mois` a au moins un
@@ -2893,25 +2887,23 @@ fn rupture_en_saisie(ctx: &Contexte, e: &SaisieCarte, id: &AdresseDeLaCarte, moi
     }
     let connu = droit::natures::ConnuDeLaDsn::du_contrat(debut, mois);
     let fin = if nat.duree_indeterminee || nat.mensuelle() { e.fin } else { e.fin_que_la_rupture_prend() };
-    Ok(Some(rupture_pour(&nat, connu, fin, e.motif_rupture)))
+    Ok(Some(rupture_pour(&nat, connu, fin)))
 }
 
-const FIN_SIGNALEE_DIT: &str = "Ce que le signalement de fin de contrat (nature 07) déclarera.";
 /// Le survol du numéro de contrat, sur la ligne du contrat (`VuePaie::contrat_survol`).
 const NUMERO_CONTRAT_DIT: &str = "Attribué à la production, il ne change plus.";
 /// Un contrat sans paie ce mois-ci, dit au bout de la ligne du contrat.
 const SANS_CACHET_DIT: &str = "Pas de bulletin, la DSN porte le contrat.";
 
-/// La rupture d'un contrat de nature `nat`, que la DSN connait comme `connu`, qui finit le `fin` au motif `motif` : si
-/// cette fin se signale (`Nature::signalement_fctu`), et le choix vide des motifs.
-fn rupture_pour(nat: &droit::natures::Nature, connu: droit::natures::ConnuDeLaDsn, fin: Option<Jour>, motif: Option<droit::natures::MotifDeRupture>) -> Rupture {
+/// La rupture d'un contrat de nature `nat`, que la DSN connait comme `connu`, qui finit le `fin`. Sans motif, il va a son
+/// terme quand cette fin part dans la mensuelle (`Nature::signalement_fctu`) ; celle qui se signale en veut un.
+fn rupture_pour(nat: &droit::natures::Nature, connu: droit::natures::ConnuDeLaDsn, fin: Option<Jour>) -> Rupture {
     let porte = if nat.duree_indeterminee { "La fin du contrat (licenciement, démission…)" } else { "Une rupture avant terme" };
     let motif_vide_dit = match nat.motif_rupture_par_defaut() {
-        Some(d) if !nat.signalement_fctu(None, connu) => format!("— {}, à son terme —", d),
-        _ => "— à choisir —".to_string(),
+        Some(_) if !nat.signalement_fctu(None, connu) => "— à son terme —",
+        _ => "— à choisir —",
     };
-    let dit = nat.signalement_fctu(motif, connu).then_some(FIN_SIGNALEE_DIT);
-    Rupture { porte, fin, dit, motif_vide_dit }
+    Rupture { porte, fin, motif_vide_dit }
 }
 
 
@@ -4879,7 +4871,7 @@ fn carte_lue(
         let en_apprentissage = e.finit_en_apprentissage();
         let choisi = match e.motif_rupture {
             Some(m) => motifs_de_rupture(&nat, en_apprentissage).into_iter().find(|c| c.code() == m.to_string()),
-            None => Some(crate::ouverture::Choix::de("", &r.motif_vide_dit)),
+            None => Some(crate::ouverture::Choix::de("", r.motif_vide_dit)),
         };
         let liste = crate::liste::ListeLongue::MotifsDeRupture { nature: n, en_apprentissage };
         choix.insert(engagement::saisie::Champ::MotifRupture.nom(), ChoixDeLaCase::ALaListe(crate::liste::CaseALaListe { liste, choisi }));
