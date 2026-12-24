@@ -1413,7 +1413,8 @@ fn le_compte_rendu(ctx: &Contexte, mut ecran: EcranDeLImport, mut lu: Importatio
             clot("Repris", format!("{} écrit{} dans la compagnie.", socle::ecran::compte(n, "fichier", "fichiers"), if n > 1 { "s" } else { "" }));
             vec![crate::ouverture::phrases::IMPORT_COPIES.to_string()]
         }
-        (_, true) => vec![crate::ouverture::phrases::IMPORT_RIEN.to_string()],
+        // Le titre de la boite le dit.
+        (_, true) => Vec::new(),
         (false, false) => vec![lu.reprendre.clone()],
     };
     if !lu.parametrage.is_empty() {
@@ -1453,7 +1454,7 @@ fn le_compte_rendu(ctx: &Contexte, mut ecran: EcranDeLImport, mut lu: Importatio
     fiches(std::mem::take(&mut lu.salaries), mots.salaries)?;
     fiches(std::mem::take(&mut lu.spectacles), mots.spectacles)?;
     // LES TABLEAUX : le tri, fichier par fichier (les pages d'un PDF en detail) ; les ecarts des bulletins.
-    ecran.tableaux = tableaux_du_tri(&lu.tri, &mots, &mut encarts)?;
+    ecran.tableaux = tableaux_du_tri(&lu.tri, &mots)?;
     encarts.extend(std::mem::take(&mut ecran.encarts));
     ecran.encarts = encarts;
     Ok(CompteRenduDeLImport { phrase: lu.phrase, couleur: lu.couleur, apres: ApresLeGeste::PoserSurLaPage, ecran })
@@ -1528,9 +1529,9 @@ const REMPLIR: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Rempl
 const POUR_DEMARRER: &str = "Pour démarrer";
 
 /// Le tableau du tri, fichier par fichier, replie : les fichiers qui ont le meme sort pour la meme raison s'y disent
-/// ensemble, a la place du premier ; un PDF de plusieurs pages a sa rangee, et ses pages en detail. Puis celui des ecarts entre un bulletin et ce que la DSN ou l'historique disait
-/// de la meme paie (le bulletin fait foi sur les montants : l'ecart est note, et l'encart qui le dit se pose).
-fn tableaux_du_tri(tri: &import::reponse::TriVu, mots: &MotsDuCompteRenduDeLImport, encarts: &mut Vec<crate::Encart>) -> R<Vec<socle::ecran::TableauRendu>> {
+/// ensemble, a la place du premier ; un PDF de plusieurs pages a sa rangee, et ses pages en detail. Puis celui des
+/// ecarts entre un bulletin et ce que la DSN ou l'historique disait de la meme paie (le bulletin fait foi sur les montants).
+fn tableaux_du_tri(tri: &import::reponse::TriVu, mots: &MotsDuCompteRenduDeLImport) -> R<Vec<socle::ecran::TableauRendu>> {
     use socle::ecran::{ColonneRendue, Pastille, RangeeRendue, SorteDeRangee, TableauRendu};
     // Le sort d'un fichier ou d'une page : ses mots dans la colonne de l'etat, sa couleur sur la rangee.
     let rangee = |sorte, quoi: String, s: import::reponse::Sort, raison: &str| {
@@ -1569,7 +1570,6 @@ fn tableaux_du_tri(tri: &import::reponse::TriVu, mots: &MotsDuCompteRenduDeLImpo
         replie: Some(mots.fichier_par_fichier.to_string()),
     }];
     if !ecarts.is_empty() {
-        encarts.push(crate::Encart::de(EtatDEcran::Information, mots.ecarts, crate::ouverture::phrases::IMPORT_ECARTS.to_string()));
         out.push(TableauRendu {
             titre: Some(mots.ecarts),
             colonnes: vec![

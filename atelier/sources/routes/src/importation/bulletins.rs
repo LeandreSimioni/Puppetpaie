@@ -2626,8 +2626,7 @@ fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::imp
     ] {
         let Some(v) = v else { continue };
         if let Some(avant) = place.filter(|a| *a != v) {
-            let ecrit = |m: Montant| socle::grandeurs::ecrit::texte::texte(m).map_err(socle::echec::refus);
-            ecarts.push((champ, ecrit(avant)?, true, ecrit(v)?));
+            ecarts.push((champ, socle::texte::euros(avant), true, socle::texte::euros(v)));
         }
         *place = Some(v);
     }

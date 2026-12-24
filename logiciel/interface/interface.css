@@ -153,7 +153,7 @@ body {
    ligne, son nom à gauche, ce qui se remplit à droite, un trait fin entre deux ; ce que la case dit se lit sous ce qui se
    remplit. Un groupe de cases met son nom à gauche et ses cases à droite, chacune son libellé au-dessus. */
 .carte.fiche-ouverte { max-width: 860px; }
-#config-liste:not(:empty):not([hidden]) + #config-formulaire > .fiche-ouverte { margin-top: calc(4 * var(--pas)); }
+#config-liste:has(> :not(:empty)):not([hidden]) + #config-formulaire > .fiche-ouverte { margin-top: calc(4 * var(--pas)); }
 /* Le nom d'une page de la Configuration, ou d'une catégorie de l'Employeur ; puis ses outils sur une ligne. */
 .nom-de-page, .fiche-ouverte section > h2 { font-size: var(--t-ecran); margin: 0; }
 .nom-de-page { margin-bottom: calc(2 * var(--pas)); }
@@ -167,7 +167,7 @@ body {
 .e-cases.fiche-cases > .case > .case-libelle, .e-cases.fiche-cases > .case > [data-case], .e-cases.fiche-cases > .case:not(:has(input, select, textarea, [contenteditable])) > .case-dits { grid-row: 1; }
 .e-cases.fiche-cases > .case > :is(input[type=checkbox], button) { justify-self: start; }
 .e-cases.fiche-cases > .case > .case-libelle { grid-column: 1; padding-left: 0; font-size: var(--t-texte); color: var(--texte); }
-.e-cases.fiche-cases > .case:has(> .case-parties > .partie, > .case-rangees) { align-items: start; }
+.e-cases.fiche-cases > .case:has(> .case-parties > .partie + .partie, > .case-rangees), [data-de-fiche] > .case:has(> .case-parties) { align-items: start; }
 .e-cases.fiche-cases > .case > .case-parties { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--pas) calc(1.5 * var(--pas)); align-items: start; }
 /* Une liste ou des choix à cocher prennent la ligne : on ne coupe jamais un texte. */
 .e-cases.fiche-cases > .case > .case-parties > .partie:has(select, textarea) { grid-column: 1 / -1; }
@@ -501,7 +501,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .e-cases > .case > .case-dits:empty { display: none; }
 /* Une case fermée qui se range dans la grille (un groupe, une liste) n’a plus de boîte à elle : ce qu’elle montre pâlit. */
 .e-cases > .case.fermee:has(> .case-parties > .partie + .partie) > *, .liste-cases > .case.fermee > *, .liste-cases > .case.fermee > .case-parties > *, .e-cases > .case.fermee:has(> .case-parties > .partie + .partie) > .case-parties > * { opacity: .55; }
-.e-cases:not(.fiche-cases) > .case > .case-parties > .partie:only-child > .partie-libelle { display: none; }
+.e-cases:not([data-de-fiche]) > .case > .case-parties > .partie:only-child > .partie-libelle { display: none; }
 /* LE SOUS-TITRE (Léandre, 13/12/2026 : « il manque un sous-titre ») : le nom d'un groupe de cases, sous le titre de son
    bloc, à la taille et dans la couleur du texte, sans retrait. */
 :not(.liste-cases) > .case:has(> .case-parties > .partie + .partie, > .case-rangees) > .case-libelle { font-size: var(--t-texte); color: var(--texte); padding-left: 0; margin-top: var(--pas); }
@@ -1647,8 +1647,8 @@ body[data-copie="1"] .bandeau { background: repeating-linear-gradient(135deg,
 /* La carte qui a une flèche (`.chevron-pluri`) lui laisse sa place, de chaque côté. */
 .engagement:has(> .chevron-pluri.avant) > .e-resume { padding-left: calc(var(--pas) * 2); }
 .engagement:has(> .chevron-pluri.apres) > .e-resume { padding-right: calc(var(--pas) * 4); }
-.engagement.en-modification:has(> .chevron-pluri.avant) { padding-left: calc(var(--pas) * 4); }
-.engagement.en-modification:has(> .chevron-pluri.apres) { padding-right: calc(var(--pas) * 4); }
+.engagement:not(:has(> .e-resume)):has(> .chevron-pluri.avant) { padding-left: calc(var(--pas) * 4); }
+.engagement:not(:has(> .e-resume)):has(> .chevron-pluri.apres) { padding-right: calc(var(--pas) * 4); }
 
 /* LES IMPRÉVUS — js/imprevus.js. Discrets : ils sont rares.
    La porte (« Un imprévu… », « … ») ouvre un petit menu ; sous la carte, une

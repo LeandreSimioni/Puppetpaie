@@ -990,25 +990,32 @@ impl Importation {
         let creer = |k: usize| if ecrit { if k > 1 { " créées" } else { " créée" } } else { " à créer" };
         // Les declarations.
         // Une periode ne se dit qu'avec ses deux bornes.
-        let periode: String = self.premier_mois.zip(self.dernier_mois).map(|(p, d)| format!(" ({} → {})", p.libelle(Graphie::Accentuee), d.libelle(Graphie::Accentuee))).into_iter().collect();
+        let periode: String = self.premier_mois.zip(self.dernier_mois).map(|(p, d)| match p == d {
+            true => format!(" ({})", p.libelle(Graphie::Accentuee)),
+            false => format!(" ({} → {})", p.libelle(Graphie::Accentuee), d.libelle(Graphie::Accentuee)),
+        }).into_iter().collect();
         let contrats_du_au: String = self.contrats_du.zip(self.contrats_au).map(|(du, au)| format!(" du {} au {}", du.jj_mm_aaaa(), au.jj_mm_aaaa())).into_iter().collect();
         let contrats = if self.contrats > 0 {
+            let connus = self.contrats.saturating_sub(self.contrats_nouveaux + self.contrats_sans_fiche);
             format!(
-                "{} contrat(s) attesté(s){} : {} {} à l'historique, {} déjà connu(s){}",
+                "{} contrat{pl} attesté{pl}{} : {} {} à l'historique, {} déjà connu{}{}",
                 self.contrats,
                 contrats_du_au,
                 self.contrats_nouveaux,
-                if ecrit { "ajouté(s)" } else { "à ajouter" },
-                self.contrats.saturating_sub(self.contrats_nouveaux + self.contrats_sans_fiche),
-                if self.contrats_sans_fiche > 0 { format!(", {} sans fiche", self.contrats_sans_fiche) } else { String::new() }
+                if ecrit { format!("ajouté{}", s(self.contrats_nouveaux)) } else { "à ajouter".to_string() },
+                connus,
+                s(connus),
+                if self.contrats_sans_fiche > 0 { format!(", {} sans fiche", self.contrats_sans_fiche) } else { String::new() },
+                pl = s(self.contrats)
             )
         } else {
             "aucun contrat attesté par une AEM".to_string()
         };
-        self.declarations_dit = if self.dsn + self.aem > 0 {
-            format!("{} DSN{}, {} fichier(s) AEM : {}.", self.dsn, periode, self.aem, contrats)
-        } else {
-            "Aucune DSN ni fichier d'AEM déposé dans le dossier.".to_string()
+        self.declarations_dit = match (self.dsn, self.aem) {
+            (0, 0) => "Aucune DSN ni fichier d'AEM déposé dans le dossier.".to_string(),
+            (dsn, 0) => format!("{} DSN{}.", dsn, periode),
+            (0, aem) => format!("{} d'AEM : {}.", n_mots(aem, "fichier"), contrats),
+            (dsn, aem) => format!("{} DSN{}, {} d'AEM : {}.", dsn, periode, n_mots(aem, "fichier"), contrats),
         };
         // Les bulletins.
         let b = &mut self.bulletins;

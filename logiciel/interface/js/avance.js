@@ -590,7 +590,7 @@ function casesACocher(v, choix) {
 const chiffreLu = (x, ecrit) => (x.dataset.ecrit != null && tape(x) === ecrit(x.dataset.ecrit) ? x.dataset.ecrit : tape(x));
 const caseDeChiffre = (ecrit) => ({
   html: (v, o) => `<input type="text" inputmode="decimal" data-case${valeurDeDepart(ecrit(v))}${
-    v == null ? "" : ` data-ecrit="${echapper(String(v))}"`}${prerempliDe(o, ecrit)}>`,
+    v == null ? "" : ` data-ecrit="${echapper(String(v))}"`}${prerempliDe({ ...o, exemple: nombreEcrit(o.exemple) }, ecrit)}>`,
   lire: (x) => chiffreLu(x, ecrit),
 });
 
@@ -1908,8 +1908,8 @@ const GESTES_QUI_OUVRENT = new Map();
 let NUMERO_DES_GESTES = 0;
 
 /** Le dessin des cases ouvertes du geste `g` (`casesOuvertes`), chacune entière telle que la route la rend (`caseDeRoute`) ;
- *  `o.modifie` : la boîte modifie une chose qui existe (`modifiable`) ; `o.lignes` : une boîte, où chaque case est la ligne d'une
- *  fiche ; sans lui, elles se suivent dans la ligne d'outils d'un écran. */
+ *  `o.modifie` : la boîte modifie une chose qui existe (`modifiable`) ; `o.lignes` : chaque case est la ligne d'une fiche ;
+ *  sans lui, elles se suivent (la recherche d'un écran). */
 const dessinDesCases = (g, o) => (!g.cases.length ? "" : grilleDesCases(casesOuvertes(g).map((c) => caseDeRoute(o.modifie ? modifiable(c) : c)).join(""), "", false, o.lignes ? "fiche-cases" : ""));
 
 /** Ce que la boîte d'un geste dit (`phrases`), puis ses cases ouvertes (`dessinDesCases`). Quand un choix du geste ouvre des cases, elles sont dans un bloc qui se redessine quand ce choix
@@ -3314,7 +3314,7 @@ function poserLEcranRendu(cible, r, relire) {
     if (x.fichier_ecrit) proposerLeFichier(x.fichier_ecrit);
     // Le document que la réponse fait regarder (`a_regarder` : un papier tel qu'il partirait, une pièce partie)
     // s'ouvre aussitôt.
-    if (x.a_regarder) ouvrirEtDire(x.a_regarder);
+    if (x.a_regarder) ouvrirEtDire(x.a_regarder, x.phrase);
     if (x.a_imprimer) imprimerLePdf(x.a_imprimer);
     if (x.apres === "garder") return;
     if (x.apres === "ouvrir") return ouvrirLaCompagnie(x);

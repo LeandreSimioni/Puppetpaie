@@ -1212,4 +1212,3 @@ pub(crate) const COMMENT_FAIRE: [&str; 5] = [
     "Un engagement peut prendre un autre modèle que celui par défaut (Avancé). Un contrat parti garde son texte.",
     documents::contrat_ecrit::EN_FRANCAIS,
 ];
-
