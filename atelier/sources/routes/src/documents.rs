@@ -107,7 +107,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer les documents du mois de chaque salarié, et à qui ils partiraient.",
         charge: &ChargeEnvoiApercu::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "un écran qui s'ouvre en boîte, du mois, ou d'un salarié depuis sa carte (salarie : ses seules paies, ce qui empêche les autres ne l'empêche pas) : titre (le mois, et le nom du salarié d'une carte), fermer ; encarts (d'où partent les courriels ; ce qui empêche les documents de partir ; ce qui est mis de côté, l'adresse qui part, qui n'a pas de courriel ; une compagnie fictive ; comment la liste se lit) ; rangs, un par salarié du mois (titre : son nom ; dit : pour des documents corrigés, ce qui a changé ; ou pourquoi rien ne part encore ; papiers : un par papier, dit : son nom, ouvre : ce qui le montre, etat : envoyé le, ou, pour une AER pas encore revenue, que la DSN est à envoyer d'abord ou qu'elle est partie, coche : sa case, cochee d'avance quand lui seul reste, part : papiers ; pastille : corrigés à renvoyer, dès le dernier jour de son travail du mois, ou en attente ; coche : la case de tous ses papiers, cle, cochee d'avance quand rien n'est parti ou que tout est corrigé, part : papiers ; aucune avant le dernier jour de son travail du mois, que dit son rang) ; gestes (les boutons du bas, sur les papiers cochés, leur case papiers remplie de leur part : imprimer, et envoyer par courriel quand la boîte est posée, principal, demande du mot de passe ; aucun tant que rien n'est prêt)",
+        rend: "un écran qui s'ouvre en boîte, du mois, ou d'un salarié depuis sa carte (salarie : ses seules paies, ce qui empêche les autres ne l'empêche pas) : titre (le mois, et le nom du salarié d'une carte), fermer ; encarts (d'où partent les courriels ; ce qui empêche les documents de partir ; ce qui est mis de côté, l'adresse qui part, qui n'a pas de courriel ; une compagnie fictive ; comment la liste se lit) ; rangs, un par salarié du mois (titre : son nom ; dit : pour des documents corrigés, ce qui a changé ; ou pourquoi rien ne part encore ; papiers : un par papier, dit : son nom, ouvre : ce qui le montre, pastille : envoyé le, ou, pour une AER pas encore revenue, que la DSN est à envoyer d'abord ou qu'elle est partie, coche : sa case, cochee d'avance quand lui seul reste, part : papiers ; pastille : corrigés à renvoyer, dès le dernier jour de son travail du mois, ou en attente ; coche : la case de tous ses papiers, cle, cochee d'avance quand rien n'est parti ou que tout est corrigé, part : papiers ; aucune avant le dernier jour de son travail du mois, que dit son rang) ; gestes (les boutons du bas, sur les papiers cochés, leur case papiers remplie de leur part : imprimer, et envoyer par courriel quand la boîte est posée, principal, demande du mot de passe ; aucun tant que rien n'est prêt)",
         refus: &[MANQUE, ILLISIBLE, CASE_EXIGEE],
         acte: Acte::Lit,
         phrase: 0,
@@ -333,7 +333,7 @@ struct MessageVu {
 struct PapierDuSalarie {
     papier: PapierDuMois,
     ouvre: Option<crate::etapes::Action>,
-    etat: Option<String>,
+    pastille: Option<Pastille>,
 }
 
 impl MessageVu {
@@ -406,7 +406,7 @@ impl MessageVu {
                 Ok(crate::ecran::PapierDuRang {
                     dit: p.papier.libelle()?.to_string(),
                     ouvre: p.ouvre.clone(),
-                    etat: p.etat.clone(),
+                    pastille: p.pastille.clone(),
                     coche: (un_par_un && self.choisissables.contains(&p.papier))
                         .then(|| crate::ecran::CocheDuPapier { cochee: self.restent.contains(&p.papier), part: PartDesDocuments { papiers: vec![self.voulu(p.papier)] } }),
                 })
@@ -1267,12 +1267,12 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
                     (None, PapierDuMois::Certificat) if !matches!(attente, Some(AttenteDesDocuments::Retenus(_))) => Some(crate::etapes::action(Route::ApercuDuCertificat, charge(), None, "Ouvrir".into())),
                     (None, _) => None,
                 };
-                let etat = match (envoye, attendue) {
-                    (Some(quand), _) => Some(format!("envoyé{} le {}", if papier == PapierDuMois::Aer { "e" } else { "" }, quand.jour().jj_mm())),
-                    (None, true) => a_venir.map(str::to_string),
+                let pastille = match (envoye, attendue) {
+                    (Some(quand), _) => Some(Pastille::de(socle::ecran::EtatDEcran::Fait, &format!("envoyé{} le {}", if papier == PapierDuMois::Aer { "e" } else { "" }, quand.jour().jj_mm()))),
+                    (None, true) => a_venir.map(|dit| Pastille::de(socle::ecran::EtatDEcran::Information, dit)),
                     (None, false) => None,
                 };
-                papiers.push(PapierDuSalarie { papier, ouvre, etat });
+                papiers.push(PapierDuSalarie { papier, ouvre, pastille });
             }
             Ok(MessageVu {
                 papiers,

@@ -3078,7 +3078,7 @@ function poserLEcranRendu(cible, r, relire) {
             : fenetreDuPoste() ? `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>`
             : d.telecharger_a ? `<button class="lien" data-telecharger-dossier="${j}">${echapper(d.telecharger)}</button>` : ""}</span>`).join("")}</span>`}
           ${!(g.papiers || []).length ? "" : `<div class="rang-papiers">${g.papiers.map((p, k) => `<div class="rang-papier">${p.coche ? `<input type="checkbox" data-coche-papier="${k}" aria-label="${echapper(p.dit)}"${p.coche.cochee ? " checked" : ""}>` : ""}${p.ouvre
-    ? `<button class="lien" data-papier="${k}">${echapper(p.dit)}</button>` : `<span>${echapper(p.dit)}</span>`}${p.etat ? `<span class="discret">${echapper(p.etat)}</span>` : ""}</div>`).join("")}</div>`}
+    ? `<button class="lien" data-papier="${k}">${echapper(p.dit)}</button>` : `<span>${echapper(p.dit)}</span>`}${pastilleDeLEtat(p.pastille)}</div>`).join("")}</div>`}
           <div class="rang-dit">${g.dit.map((l) => `<div class="discret">${enPhrase(l)}</div>`).join("")}${htmlDeLaCaseARemplir(g.remplir)}
           ${ouvreAussi(g)}${htmlDeLaDemande(g.redire)}</div>
           <div class="rang-ou">${pastilleDeLEtat(g.pastille, g.pastille_ouvre)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>

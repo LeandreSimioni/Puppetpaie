@@ -1032,6 +1032,7 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
    chacun est dans la colonne de la grande, au même centre, et prend sa place ; le texte ne bouge pas. */
 .rang-papiers { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
 .rang-papier { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.rang-papier > span:not(.pastille) { color: var(--texte); }
 .rang-papier > input { position: absolute; top: 50%; left: calc(-16px - .75 * var(--t-texte)); width: calc(1.05 * var(--t-texte)); height: calc(1.05 * var(--t-texte)); transform: translate(-50%, -50%); }
 .rang-papier > input:disabled, .rang > input[data-coche]:disabled { visibility: hidden; }
 .rang-etat { font-size: var(--t-detail); }

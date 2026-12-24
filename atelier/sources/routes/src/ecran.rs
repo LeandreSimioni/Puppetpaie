@@ -472,7 +472,7 @@ pub(crate) struct CocheDuRang<V> {
     pub(crate) question: Option<QuestionDuRang<V>>,
 }
 
-/// UN PAPIER QUE LE RANG NOMME, sur sa ligne : son nom, qu'un clic ouvre quand il se montre ; ce qu'il faut en savoir que ni
+/// UN PAPIER QUE LE RANG NOMME, sur sa ligne : son nom, qu'un clic ouvre quand il se montre ; en pastille, ce qu'il faut en savoir que ni
 /// sa case ni le bouton ne disent (« envoyé le 27/07 », « envoyez d'abord la DSN ») ; sa case (`CocheDuPapier`), quand les papiers
 /// du rang se cochent un par un ; aucune : il ne se coche pas seul.
 #[derive(Debug, Clone, Serialize)]
@@ -481,7 +481,7 @@ pub(crate) struct PapierDuRang<V> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) ouvre: Option<crate::etapes::Action>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) etat: Option<String>,
+    pub(crate) pastille: Option<Pastille>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) coche: Option<CocheDuPapier<V>>,
 }
