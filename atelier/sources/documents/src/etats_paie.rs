@@ -1541,7 +1541,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         }
     }
     if compagnie.is_none() && virements > 0 {
-        avert.push("Remplir le nom d'usage (fiche Employeur) : sans lui, les virements n'ont pas de motif, et le fichier pour la banque ne s'écrit pas.".to_string());
+        avert.push("Remplir le nom d'usage (Configuration › Employeur) : sans lui, les virements n'ont pas de motif, et le fichier pour la banque ne s'écrit pas.".to_string());
     }
     let est_retenu = retenu.is_some();
     if let Some(e) = retenu {
@@ -1564,11 +1564,10 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                     Err(e) => avert.push(e.phrase),
                 }
             }
-            ([], None) => avert.push("Le fichier pour la banque ne s'écrit pas : l'IBAN de la compagnie manque (fiche Employeur).".to_string()),
+            ([], None) => avert.push("Le fichier pour la banque ne s'écrit pas : l'IBAN de la compagnie manque (Configuration › Employeur).".to_string()),
             (manquent, _) => avert.push(format!(
-                "Le fichier pour la banque ne s'écrit pas : l'IBAN de {} manque ({}).",
-                manquent.iter().map(|(_, n)| n.as_str()).collect::<Vec<_>>().join(", "),
-                if manquent.len() == 1 { "sa fiche" } else { "leur fiche" }
+                "Le fichier pour la banque ne s'écrit pas. IBAN à remplir (Configuration › Salariés) : {}.",
+                manquent.iter().map(|(_, n)| n.as_str()).collect::<Vec<_>>().join(", ")
             )),
         },
         (_, Some(_), true) => avert.push("Le fichier pour la banque s'écrit pour un mois : choisir un seul mois.".to_string()),

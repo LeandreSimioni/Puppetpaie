@@ -1185,7 +1185,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
             let sg = ctx.entreprise.signataire.exigee(&ctx.entreprise, droit::fiche::CaseEntreprise::Signataire)?;
             if let Some(signataire) = sg.email.portee().map(str::to_lowercase).filter(|s| *s != expediteur) {
                 avertissements.push(format!(
-                    "Les messages partiront de {} (la boîte posée), pas de {} (le courriel du signataire, fiche Employeur).",
+                    "Les messages partiront de {} (la boîte posée), pas de {} (le courriel du signataire, Configuration › Employeur).",
                     expediteur, signataire
                 ));
             }
@@ -1902,7 +1902,7 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     }
     if let Some(signataire) = signataire.filter(|s| *s != *expediteur) {
         avertissements.push(format!(
-            "Les messages partiront de {} (la boîte posée), pas de {} (le courriel du signataire, fiche Employeur).",
+            "Les messages partiront de {} (la boîte posée), pas de {} (le courriel du signataire, Configuration › Employeur).",
             expediteur, signataire
         ));
     }
