@@ -37,12 +37,13 @@ async function dessinerLePdf(octets, zone) {
       const largeur = Math.min(pages.clientWidth, 900);
       // Deux points par point de l'écran au moins : un bulletin se lit encore quand on l'agrandit du doigt.
       const vue = page.getViewport({ scale: (largeur * Math.max(2, window.devicePixelRatio)) / page.getViewport({ scale: 1 }).width });
-      const toile = zone.ownerDocument.createElement("canvas");
+      // Dessinée dans la page qui a chargé les polices du PDF, puis posée : la démo la pose dans une autre page, qui ne les a pas.
+      const toile = document.createElement("canvas");
       toile.width = Math.round(vue.width);
       toile.height = Math.round(vue.height);
       toile.style.cssText = `display:block;width:${largeur}px;margin:0 auto 8px`;
-      pages.append(toile);
       await page.render({ canvasContext: toile.getContext("2d"), viewport: vue }).promise;
+      pages.append(toile);
     }
     pdf.destroy();
   } catch (e) {

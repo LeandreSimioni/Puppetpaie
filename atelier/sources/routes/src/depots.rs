@@ -853,6 +853,15 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
             avec.push(p);
         }
     }
+    // Celle qu'on n'a pas designee et a qui il manque une case attend aussi : la DPAE deja ecrite des autres se rouvre sans
+    // elle (`etapes`), et ne la tait pas.
+    if !avec.is_empty() {
+        for p in paies.iter().filter(|p| cle_de(p).is_some_and(|k| a_faire.contains(&k)) && !retenues.iter().any(|r| std::ptr::eq(*r, *p))) {
+            if manque(p)? {
+                sans.push(p);
+            }
+        }
+    }
     if !sans.is_empty() && !avec.is_empty() {
         // Celle qu'une valeur a saisir de nouveau retient le dit elle-meme, plus bas.
         let fiches: Vec<_> = sans.iter().filter(|p| lisible(p).is_ok()).map(|p| declarations::dpae::fiche_a_juger(&p.salarie)).collect();
