@@ -298,8 +298,7 @@ grandeurs! {
     // `droit::minima::Convention.heures_mensuelles`, et une grille au mois sa valeur,
     // `droit::minima::Grille.heures_du_mois` ; une grille ne dit ses heures que dans la grandeur de son unité,
     // `droit::minima::table` refuse l'autre clé ; un mensuel sur les heures du mois : `MontantUnitaire::par_heure`, au
-    // centime le plus proche dans toute convention, `engagement::minima` ; dites dans une phrase en heures et minutes,
-    // « 151 h 40 », par `socle::texte::heures_et_minutes`.
+    // centime le plus proche dans toute convention, `engagement::minima`.
     //
     // Durée du travail imprimée : l'en-tête d'un bulletin, « Durée du travail : 151,67 h » : le nombre d'heures de
     // travail auquel le salaire se rapporte, C. trav. R. 3243-1, 5° ; la comparaison et l'effectif repris la prennent
@@ -356,7 +355,7 @@ grandeurs! {
     // une grandeur s'écrit par `socle::texte`, une fonction par écriture, qui prend la grandeur : `euros` (« 1 234,50
     // € »), `pourcent` (« 1,50 % »), `virgule` (sans zéro inutile, « 151,67 »), `a_virgule` (son échelle gardée, «
     // 12,50 » ; aussi la case d'un état ou d'un CSV à la française), `par_milliers` et `par_milliers_a` (ce qu'un
-    // conseil cite, « 4 005 », « 46,07 »), `heures_et_minutes` (« 151 h 40 ») ; un compte, `compte` ; une ancienneté,
+    // conseil cite, « 4 005 », « 46,07 ») ; un compte, `compte` ; une ancienneté,
     // ses mois dits (`Anciennete::mois_dits`, `mois_dits_au_dixieme`) ; la quotité d'un contrat,
     // `QuotiteDuContrat::dite`.
     MontantUnitaire, ["€"], "un montant en euros", "UN MONTANT UNITAIRE : des euros par unité (par heure, par cachet, par jour : `1.50`) ; le « taux » d'une ligne de paie, le plafond ou le SMIC horaire.", par_unite;

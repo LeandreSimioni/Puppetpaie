@@ -1,7 +1,7 @@
 //! Ce qu'est une fiche : les champs, leur forme, et ce qui
 //! les rend valides. Seule la part que l'accueil lit est portee : la
-//! description des champs, la forme lisible comblee, la forme declaree qui en
-//! decoule (`apercu_derive`) et les anomalies d'une fiche (`verifier_fiche`).
+//! description des champs, la forme lisible comblee et les anomalies d'une
+//! fiche (`verifier_fiche`).
 //!
 //! La table des champs est `donnees/champs-base.json` : une seule source, lue dans sa forme (`Table`). Chaque champ y
 //! porte, en `note`, son commentaire. Elle juge une fiche typee (`droit::fiche::FicheSaisie`), telle que sa porte l'a lue
@@ -389,11 +389,6 @@ pub fn a_combler<F: FicheSaisie>(donnees: &F) -> R<Vec<Comble>> {
     }
     Ok(out)
 }
-
-/// `apercu_derive` : ce qui SERAIT declare, sans rien modifier : chaque forme declaree que sa forme lisible donne.
-#[derive(Debug, Clone, Default, PartialEq, Serialize)]
-#[serde(transparent)]
-pub struct Apercu(#[serde(serialize_with = "socle::ecriture::en_ordre")] pub Vec<(CaseDeFiche, String)>);
 
 // ------------------------------------------------------------- verification
 

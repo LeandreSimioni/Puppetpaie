@@ -50,8 +50,7 @@ use crate::Avis;
 #[cfg(feature = "ecran")]
 const FORMAT: u64 = 5;
 
-/// Le dossier des affiches, a la racine de la compagnie : hors des dossiers dont l'etat d'un mois prend l'empreinte
-/// (`stock::dossiers_tenus`), pour qu'ecrire une affiche ne perime aucun etat. Le moteur les tire de la compagnie : elles
+/// Le dossier des affiches, a la racine de la compagnie : hors des dossiers dont l'etat d'un mois prend l'empreinte, pour qu'ecrire une affiche ne perime aucun etat. Le moteur les tire de la compagnie : elles
 /// ne montent pas sur le Drive (`compagnie::sauvegarde::ecarte`).
 pub const DOSSIER: &str = "affiches";
 
