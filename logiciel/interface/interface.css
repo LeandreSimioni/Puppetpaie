@@ -1402,6 +1402,7 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
    que la case entière. */
 .carte-nom { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 0; min-width: 0; }
 .carte-nom b { max-width: 100%; }
+.carte-nom .pastille { margin-top: 0; }
 
 /* L'ENGAGEMENT VALIDÉ, EN UNE LIGNE D'AGENDA -- voir peindreCarte().
    Quand | qui et pour quoi | ce qui reste à faire | le net | Modifier.
@@ -1435,7 +1436,6 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 .carte-quand span { font-size: var(--t-detail); color: var(--discret); text-transform: uppercase;
                     letter-spacing: .5px; }
 .carte-qui { display: flex; flex-direction: column; min-width: 0; }
-.carte-qui .pastille { align-self: flex-start; }
 .carte-qui b { font-size: var(--t-texte); }
 .carte-qui .discret { font-size: var(--t-detail); }
 .carte-actes .etats-actes { margin: 0; }
