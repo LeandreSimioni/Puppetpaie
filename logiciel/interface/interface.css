@@ -167,7 +167,7 @@ body {
 .e-cases.fiche-cases > .case > .case-libelle, .e-cases.fiche-cases > .case > [data-case], .e-cases.fiche-cases > .case:not(:has(input, select, textarea, [contenteditable])) > .case-dits { grid-row: 1; }
 .e-cases.fiche-cases > .case > :is(input[type=checkbox], button) { justify-self: start; }
 .e-cases.fiche-cases > .case > .case-libelle { grid-column: 1; padding-left: 0; font-size: var(--t-texte); color: var(--texte); }
-.e-cases.fiche-cases > .case:has(> .case-parties > .partie + .partie, > .case-rangees) { align-items: start; }
+.e-cases.fiche-cases > .case:has(> .case-parties > .partie, > .case-rangees) { align-items: start; }
 .e-cases.fiche-cases > .case > .case-parties { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--pas) calc(1.5 * var(--pas)); align-items: start; }
 /* Une liste ou des choix à cocher prennent la ligne : on ne coupe jamais un texte. */
 .e-cases.fiche-cases > .case > .case-parties > .partie:has(select, textarea) { grid-column: 1 / -1; }
@@ -499,7 +499,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .e-cases > .case > .case-dits:empty { display: none; }
 /* Une case fermée qui se range dans la grille (un groupe, une liste) n’a plus de boîte à elle : ce qu’elle montre pâlit. */
 .e-cases > .case.fermee:has(> .case-parties > .partie + .partie) > *, .liste-cases > .case.fermee > *, .liste-cases > .case.fermee > .case-parties > *, .e-cases > .case.fermee:has(> .case-parties > .partie + .partie) > .case-parties > * { opacity: .55; }
-.e-cases > .case > .case-parties > .partie:only-child > .partie-libelle { display: none; }
+.e-cases:not(.fiche-cases) > .case > .case-parties > .partie:only-child > .partie-libelle { display: none; }
 /* LE SOUS-TITRE (Léandre, 13/12/2026 : « il manque un sous-titre ») : le nom d'un groupe de cases, sous le titre de son
    bloc, à la taille et dans la couleur du texte, sans retrait. */
 :not(.liste-cases) > .case:has(> .case-parties > .partie + .partie, > .case-rangees) > .case-libelle { font-size: var(--t-texte); color: var(--texte); padding-left: 0; margin-top: var(--pas); }
@@ -1030,6 +1030,7 @@ details.rang-deplie > .rang-dedans { margin: 0 0 0 calc(4 * var(--pas)); }
 [data-gestes-ecran] { display: flex; flex-wrap: wrap; align-items: center; gap: calc(1.5 * var(--pas)); margin: calc(2 * var(--pas)) 0; }
 /* Dans une boîte, ses gestes la finissent : le vide du bas est celui de la boîte. */
 .boite [data-gestes-ecran] { margin-bottom: 0; }
+.boite [data-gestes-ecran] ~ .rangs { margin-top: calc(2 * var(--pas)); }
 /* Ce qu'une boîte dit avant ses lignes. */
 .boite .note:has(+ .e-cases, + [data-ouvre-geste]) { margin: var(--pas) 0; }
 [data-gestes-ecran] + [data-sous-les-gestes]:not(:empty), .rangs-avances { margin-top: calc(2 * var(--pas)); }
