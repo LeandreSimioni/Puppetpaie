@@ -829,7 +829,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
                 let salaries: Vec<droit::contexte::IdSalarie> = sans.iter().map(|(c, _)| c.clone()).collect();
                 let quoi = format!("documents {} imprimés pour {} (pas de courriel dans sa fiche), remis en main propre", socle::texte::de(&mois_fr(*mois)), noms);
                 fait.extend(pas(d, &quoi, quand, |ctx, compagnie| {
-                    let charge = crate::documents::ChargeDocumentsImprimer { mois: *mois, salaries: Some(salaries.clone()) };
+                    let charge = crate::documents::ChargeDocumentsImprimer { mois: *mois, salaries: Some(salaries.clone()), papiers: None };
                     crate::documents::documents_imprimer(ctx, compagnie, charge, QUI_HORLOGE)?;
                     Ok(Joue::Fait)
                 }));

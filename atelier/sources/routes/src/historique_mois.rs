@@ -150,39 +150,6 @@ impl PartieDuMois {
     }
 }
 
-impl PartieDuMois {
-    /// Le nom d'un papier de cette partie, celui d'un seul salarie : ses autres parties gardent leur titre.
-    pub(crate) const fn d_un_salarie(self) -> &'static str {
-        match self {
-            PartieDuMois::Bulletins => "Bulletin de paie",
-            PartieDuMois::Certificats => "Certificat Congés Spectacles",
-            PartieDuMois::Attestations => "Attestation employeur (AER)",
-            _ => self.titre(),
-        }
-    }
-}
-
-/// LES PAPIERS PARTIS A UN SALARIE pour le mois, chacun par son nom, qu'un clic ouvre : le dernier parti de chaque sorte,
-/// de `lignes`, celles du mois au journal.
-pub(crate) fn papiers_du_salarie(lignes: &[Ligne], mois: Mois, salarie: &IdSalarie) -> Vec<crate::etapes::Action> {
-    let mut derniers: Vec<(PartieDuMois, socle::paris::InstantOuJour, &NomDeFichier)> = Vec::new();
-    for l in lignes {
-        for f in l.documents().into_iter().flat_map(|e| &e.detail.salaries).filter(|s| s.cle == *salarie).flat_map(|s| &s.pieces) {
-            let partie = partie_de(f.texte());
-            match derniers.iter_mut().find(|(p, ..)| *p == partie) {
-                Some(d) if d.1 <= l.quand() => *d = (partie, l.quand(), f),
-                Some(_) => {}
-                None => derniers.push((partie, l.quand(), f)),
-            }
-        }
-    }
-    derniers.sort_by_key(|(p, ..)| PartieDuMois::TOUTES.iter().position(|x| x == p));
-    derniers
-        .into_iter()
-        .map(|(p, _, f)| crate::etapes::action(Route::PiecePartie, crate::documents::ChargePiecePartie { mois, fichier: f.clone() }, None, p.d_un_salarie().to_string()))
-        .collect()
-}
-
 impl socle::liste::ListeFermee for PartieDuMois {
     const TOUTES: &'static [PartieDuMois] = PartieDuMois::TOUTES;
 
@@ -1854,11 +1821,11 @@ impl Dite for FriseDesDocuments {
     }
 }
 
-/// L'AER d'un salarie dont les documents du mois sont partis : revenue depuis, elle reste a envoyer ; pas encore la, elle
-/// suit la DSN (`documents::AER_A_VENIR`). Une paie qui ne se lit pas ne ferme pas ce qui est parti : elle ne dit rien ici.
+/// Ce qui reste a envoyer a un salarie dont les documents du mois sont partis (`documents::papiers_restants`) ; sinon, l'AER
+/// pas encore la suit la DSN (`documents::AER_A_VENIR`). Une paie qui ne se lit pas ne ferme pas ce qui est parti : elle ne dit rien ici.
 fn ce_que_devient_l_aer(ctx: &Contexte, c: &crate::etapes::ChargeDuSalarieDuMois) -> R<Option<crate::Encart>> {
-    if crate::documents::aer_arrivees(ctx, c.mois)?.contains(&c.salarie) {
-        return Ok(Some(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", "L'attestation employeur (AER) est arrivée depuis : elle reste à envoyer.")));
+    if let Some(restent) = crate::documents::papiers_restants(ctx, c.mois)?.get(&c.salarie) {
+        return Ok(Some(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", crate::documents::reste_a_envoyer(restent))));
     }
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let departs = envois::journal::lu(&ctx.racine)?.departs;

@@ -629,6 +629,9 @@ lisent au-dessus du type, dans le code.
 | fichier d'un mois clos que l'archive de son exercice ne porte pas | `documents::sorties_du_mois::PasDansLArchive` | `documents/src/sorties_du_mois.rs` |
 | exercices clos de la compagnie | `documents::sorties_du_mois::Exercices` | `documents/src/sorties_du_mois.rs` |
 | dossier de travail | `documents::DossierDeTravail` | `documents/src/lib.rs` |
+| papier du mois d'un salarié (bulletin, certificat, AER) | `PapierDuMois` | `routes/src/documents.rs` |
+| papier coché d'un salarié, dans la charge d'un départ des documents | `PapierVoulu` | `routes/src/documents.rs` |
+| papier que le rang d'un écran nomme, sur sa ligne, et sa case | `PapierDuRang`, `CocheDuPapier` | `routes/src/ecran.rs` |
 | partie d'un mois de l'Historique (une sorte de documents, ses envois, ses essais) | `PartieDuMois` | `routes/src/historique_mois.rs` |
 | papier d'un mois : un document et ses fichiers (signé, récapitulatif), sur une ligne | `Papier` | `routes/src/historique_mois.rs` |
 | ce que l'Historique garde replié sous les mois | `PartieDeLHistorique` | `routes/src/historique.rs` |

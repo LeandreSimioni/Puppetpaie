@@ -1122,8 +1122,10 @@ document.addEventListener("change", (ev) => {
   const x = ev.target;
   if (!(x instanceof HTMLInputElement) || x.type !== "checkbox") return;
   if (x.dataset.tout != null) {
+    // Retenu avant : chaque coche qui change fait suivre « Tout ».
+    const voulu = x.checked;
     casesSousTout(x).forEach((c) => {
-      if (c.checked !== x.checked) { c.checked = x.checked; c.dispatchEvent(new Event("change", { bubbles: true })); }
+      if (c.checked !== voulu) { c.checked = voulu; c.dispatchEvent(new Event("change", { bubbles: true })); }
     });
     return;
   }
@@ -3001,7 +3003,9 @@ async function partirSurLesCoches(cible, rangs, g, b, ensuite, relire) {
     choisis = coches();
     g = n;
   }
-  const parts = [...choisis.map((x) => x.coche.part), ...ajouts];
+  // Les papiers cochés un par un, là où la grande case du rang ne l'est pas.
+  const papiers = [...cible.querySelectorAll("[data-coche-papier]:checked:not(:disabled)")].map((x) => rangs[+x.closest("[data-rang]").dataset.rang].papiers[+x.dataset.cochePapier].coche.part);
+  const parts = [...choisis.map((x) => x.coche.part), ...papiers, ...ajouts];
   const charge = { ...g.charge, ...Object.fromEntries(g.cases.map((k) => [k, parts.flatMap((p) => p[k] || [])])) };
   await faireLeGeste({ ...g, cases: [], phrases: [], charge }, { quitter: cible }, ensuite, b);
 }
@@ -3073,7 +3077,8 @@ function poserLEcranRendu(cible, r, relire) {
             ? `<a class="lien" href="${echapper(d.adresse)}" target="_blank" rel="noopener">${echapper(d.ouvrir)}</a>`
             : fenetreDuPoste() ? `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>`
             : d.telecharger_a ? `<button class="lien" data-telecharger-dossier="${j}">${echapper(d.telecharger)}</button>` : ""}</span>`).join("")}</span>`}
-          ${!(g.papiers || []).length ? "" : `<div class="rang-papiers">${g.papiers.map((a, k) => `<button class="lien" data-papier="${k}">${echapper(a.libelle)}</button>`).join("")}</div>`}
+          ${!(g.papiers || []).length ? "" : `<div class="rang-papiers">${g.papiers.map((p, k) => `<div class="rang-papier">${p.coche ? `<input type="checkbox" data-coche-papier="${k}" aria-label="${echapper(p.dit)}"${p.coche.cochee ? " checked" : ""}>` : ""}${p.ouvre
+    ? `<button class="lien" data-papier="${k}">${echapper(p.dit)}</button>` : `<span>${echapper(p.dit)}</span>`}${p.etat ? `<span class="discret">${echapper(p.etat)}</span>` : ""}</div>`).join("")}</div>`}
           <div class="rang-dit">${g.dit.map((l) => `<div class="discret">${enPhrase(l)}</div>`).join("")}${htmlDeLaCaseARemplir(g.remplir)}
           ${ouvreAussi(g)}${htmlDeLaDemande(g.redire)}</div>
           <div class="rang-ou">${pastilleDeLEtat(g.pastille, g.pastille_ouvre)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
@@ -3232,7 +3237,16 @@ function poserLEcranRendu(cible, r, relire) {
     // Un papier s'ouvre d'un clic sur son nom (`papiers`), ou sur la pastille qui le nomme (`pastille_ouvre`).
     const faire = (a) => () => (cible.agir ? cible.agir(a) : agirSurRappel({ action: a }));
     b.querySelectorAll("[data-etape]").forEach((o) => { o.onclick = faire(x.actions[+o.dataset.etape]); });
-    b.querySelectorAll("[data-papier]").forEach((o) => { o.onclick = faire(x.papiers[+o.dataset.papier]); });
+    b.querySelectorAll("[data-papier]").forEach((o) => { o.onclick = faire(x.papiers[+o.dataset.papier].ouvre); });
+    // LA GRANDE CASE DU RANG, OU CELLES DE SES PAPIERS, jamais les deux : cochée, la grande ; décochée, elle laisse sa
+    // place aux petites, et ne revient pas.
+    const petites = [...b.querySelectorAll("[data-coche-papier]")];
+    const grande = b.querySelector("[data-coche]");
+    if (petites.length && grande) {
+      const placer = () => { petites.forEach((c) => { c.disabled = grande.checked; }); grande.disabled = !grande.checked; };
+      grande.addEventListener("change", placer);
+      placer();
+    }
     b.querySelectorAll("[data-pastille-ouvre]").forEach((o) => { o.onclick = faire(x.pastille_ouvre); });
     // Un dossier du rang sur ce poste s'ouvre dans l'explorateur, par le geste de la fenêtre `ouvrir`, qui le crée s'il
     // n'existe pas encore (la boîte de l'import) ; celui du Drive est un lien.

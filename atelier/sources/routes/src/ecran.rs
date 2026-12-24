@@ -420,9 +420,9 @@ pub(crate) struct RangDeLEcran<C, V, X> {
     /// s'ouvre pas.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) pastille_ouvre: Option<crate::etapes::Action>,
-    /// LES PAPIERS QUE LE RANG NOMME, chacun ouvert d'un clic sur son nom (Leandre, 24/12/2026).
+    /// LES PAPIERS QUE LE RANG NOMME, un par ligne (`PapierDuRang`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub(crate) papiers: Vec<crate::etapes::Action>,
+    pub(crate) papiers: Vec<PapierDuRang<V>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) etat: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -470,6 +470,30 @@ pub(crate) struct CocheDuRang<V> {
     pub(crate) part: V,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) question: Option<QuestionDuRang<V>>,
+}
+
+/// UN PAPIER QUE LE RANG NOMME, sur sa ligne : son nom, qu'un clic ouvre quand il se montre ; ce qu'il faut en savoir que ni
+/// sa case ni le bouton ne disent (« envoyé le 27/07 », « pas encore arrivée ») ; sa case (`CocheDuPapier`), quand les papiers
+/// du rang se cochent un par un ; aucune : il ne se coche pas seul.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct PapierDuRang<V> {
+    pub(crate) dit: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) ouvre: Option<crate::etapes::Action>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) etat: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) coche: Option<CocheDuPapier<V>>,
+}
+
+/// LA CASE D'UN PAPIER : cochee a l'ouverture ou non, et ce qu'elle donne aux gestes de l'ecran. Le rang a sa grande case
+/// (`CocheDuRang`) OU celles de ses papiers, jamais les deux : la grande, tant qu'elle est cochee ; ouverte vide ou decochee,
+/// elle laisse sa place aux petites, et ne revient pas (Leandre, 24/12/2026).
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct CocheDuPapier<V> {
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) cochee: bool,
+    pub(crate) part: V,
 }
 
 /// LA QUESTION D'UN RANG COCHE, posee par le geste qui le fait partir (un papier imprime qui se refait : a-t-il ete

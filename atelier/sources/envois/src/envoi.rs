@@ -269,8 +269,8 @@ pub const MONTANTS_INCHANGES: &str = "  - ton bulletin est refait ; tes montants
 /// `renvois` (cle -> `Renvoi`) : ceux dont la paie a change depuis l'envoi de leurs documents recoivent le courriel de
 /// renvoi (`CORPS_RENVOI`), qui dit ce qui a change ; les autres, le premier courriel (`CORPS`).
 /// `a_part` (cle -> pieces) : ce qui est du au salarie et ne part pas avec ce courriel, tel que le moteur le decide
-/// (`aer`, `attestation_fctu`) ; le courriel le dit, sans rien promettre. `aer_seule` : ceux dont les documents sont
-/// partis et ne changent pas, et dont l'AER est revenue depuis : elle part seule. Chaque piece, dans le dossier de sa sorte sous
+/// (`aer`, `attestation_fctu`) ; le courriel le dit, sans rien promettre. `seuls` : ceux a qui ne partent que certains de
+/// leurs papiers, et lesquels ; un salarie qui n'y est pas les recoit tous. Chaque piece, dans le dossier de sa sorte sous
 /// les sorties du mois `sorties`.
 pub fn preparer_avec(
     paies: &[Paie],
@@ -279,7 +279,7 @@ pub fn preparer_avec(
     sorties: &documents::sorties_du_mois::SortiesDuMois,
     renvois: &std::collections::HashMap<droit::contexte::IdSalarie, Renvoi>,
     a_part: &std::collections::HashMap<droit::contexte::IdSalarie, Vec<&'static str>>,
-    aer_seule: &std::collections::HashSet<droit::contexte::IdSalarie>,
+    seuls: &std::collections::HashMap<droit::contexte::IdSalarie, Vec<PieceDuMois>>,
 ) -> R<Vec<Message<droit::contexte::IdSalarie>>> {
     let (an, etiq, nom_mois) = (m.annee(), m.etiquette(), m.nom(socle::mois::Graphie::Accentuee));
     let mut vus: Vec<droit::contexte::IdSalarie> = Vec::new();
@@ -310,8 +310,14 @@ pub fn preparer_avec(
         let mut pieces = Vec::new();
         let mut libelles = Vec::new();
         let mut presents: Vec<&Piece> = Vec::new();
-        for piece in PIECES.iter().filter(|p| p.sorte == PieceDuMois::Aer || !aer_seule.contains(&cle)) {
+        // L'AER est la, jointe ou non : seule celle qui n'est pas revenue se dit absente.
+        let mut aer_la = false;
+        for piece in PIECES.iter() {
             if let Some(chemin) = sorties.fichier(piece.sorte.dossier(), &nom_de_la_piece(piece.sorte, &cle, &etiq)?)? {
+                aer_la = aer_la || piece.sorte == PieceDuMois::Aer;
+                if seuls.get(&cle).is_some_and(|s| !s.contains(&piece.sorte)) {
+                    continue;
+                }
                 pieces.push(chemin);
                 libelles.push(format!("  - {}", piece.libelle));
                 presents.push(piece);
@@ -328,7 +334,7 @@ pub fn preparer_avec(
             v
         };
         let a_part_du = |piece: &str| a_part.get(&cle).is_some_and(|a| a.contains(&piece));
-        if a_part_du("aer") && !presents.iter().any(|p| p.champ == "aer") {
+        if a_part_du("aer") && !aer_la {
             notes.push(NOTE_SANS_AER);
         }
         if a_part_du("attestation_fctu") {

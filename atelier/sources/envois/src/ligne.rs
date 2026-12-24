@@ -585,7 +585,7 @@ pub struct Durees {
     pub envoi: std::time::Duration,
 }
 
-/// Un salarie que des documents ont servi : ses pieces, et si c'etait un renvoi.
+/// Un salarie que des documents ont servi : ses pieces, celles qu'on a laissees de cote (`laisses`), et si c'etait un renvoi.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Servi {
@@ -597,6 +597,10 @@ pub struct Servi {
     #[serde(default, skip_serializing, deserialize_with = "socle::forme::non_lue")]
     pub resume: socle::forme::NonLue,
     pub renvoi: bool,
+    /// Ce qui lui restait du et que l'envoi n'a pas emporte, parce qu'on n'a coche que d'autres papiers : cela reste a
+    /// envoyer. Vide, il ne s'ecrit pas : l'envoi a tout emporte.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub laisses: Vec<NomDeFichier>,
 }
 
 /// LE DETAIL D'UN ENVOI DE DOCUMENTS : les salaries servis, imprimes (`remise`) ou partis par courriel (de

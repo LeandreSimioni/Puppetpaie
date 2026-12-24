@@ -95,15 +95,33 @@ fn la_page_des_droits_lit_l_aer() {
     assert!(toutes.iter().any(|c| c.first() == Some(&serde_json::json!("21/11/2026")) && c.get(2) == Some(&serde_json::json!("2"))), "la paie de l'AER ne compte pas : {}", rendu);
 }
 
+/// UN PAPIER LAISSE DE COTE RESTE A ENVOYER (Leandre, 24/12/2026 : « on peut cocher une case les unes après les autres ») :
+/// le bulletin de novembre part seul le 01/12/2026 ; l'horloge, qui envoie ce que l'etape reclame, envoie ensuite le reste,
+/// et jamais le bulletin une seconde fois.
+#[test]
+fn un_papier_laisse_de_cote_reste_a_envoyer() {
+    let partis = pieces_parties("un_par_un", serde_json::json!({"mois": "2026-11", "papiers": [{"salarie": "FULLER", "papier": "bulletin"}]}));
+    assert_eq!(partis[0], serde_json::json!(["Bulletin_FULLER_Novembre2026.pdf"]));
+    let ensuite: Vec<&str> = partis[1..].iter().flat_map(|p| p.as_array().unwrap()).map(|p| p.as_str().unwrap()).collect();
+    assert_eq!(ensuite, ["CertificatCS_FULLER_Novembre2026.pdf", "AER_FULLER_Novembre2026.pdf"]);
+}
+
 /// L'AER QUI REVIENT APRES L'ENVOI DES DOCUMENTS RESTE A ENVOYER, ELLE SEULE (un bug qui a echappe : personne ne la
 /// rappelait). Les documents de novembre partent le 01/12/2026, avant la DSN ; elle deposee, l'horloge, qui envoie ce que
 /// l'etape reclame, envoie l'AER, et rien d'autre.
 #[test]
 fn l_aer_arrivee_apres_l_envoi_des_documents_se_rappelle() {
-    let d = crate::outils::dossier_de_test("aer", "apres_l_envoi");
+    let partis = pieces_parties("apres_l_envoi", serde_json::json!({"mois": "2026-11"}));
+    assert_eq!(partis.len(), 2, "{:?}", partis);
+    assert_eq!(partis[1], serde_json::json!(["AER_FULLER_Novembre2026.pdf"]));
+}
+
+/// Les pieces de chaque envoi de documents du banc, ou `envoyer-documents` part le 01/12/2026 avec `charge`, avant la DSN.
+fn pieces_parties(nom: &str, charge: serde_json::Value) -> Vec<serde_json::Value> {
+    let d = crate::outils::dossier_de_test("aer", nom);
     let sc = d.join("scenario");
     std::fs::create_dir_all(&sc).unwrap();
-    let envoyer = serde_json::json!({"compagnie": "fictives/ajoutee-les-treteaux-du-banc", "route": "envoyer-documents", "charge": {"mois": "2026-11"}, "ecrit": true, "ok": true}).to_string();
+    let envoyer = serde_json::json!({"compagnie": "fictives/ajoutee-les-treteaux-du-banc", "route": "envoyer-documents", "charge": charge, "ecrit": true, "ok": true}).to_string();
     let gestes = std::fs::read_to_string(crate::outils::rejeu::scenario("treteaux-du-banc").join("gestes.jsonl")).unwrap();
     let mut joues = String::new();
     for l in gestes.lines() {
@@ -115,8 +133,5 @@ fn l_aer_arrivee_apres_l_envoi_des_documents_se_rappelle() {
     std::fs::write(sc.join("gestes.jsonl"), joues).unwrap();
     let (_, c) = crate::outils::rejeu::rejouer_dossier(&sc, &d);
     let journal = std::fs::read_to_string(c.join("journal/depots.jsonl")).unwrap();
-    let partis: Vec<serde_json::Value> =
-        journal.lines().map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap()["ligne"].take()).filter(|l| l["quoi"] == "documents").map(|mut l| l["detail"]["salaries"][0]["pieces"].take()).collect();
-    assert_eq!(partis.len(), 2, "{:?}", partis);
-    assert_eq!(partis[1], serde_json::json!(["AER_FULLER_Novembre2026.pdf"]));
+    journal.lines().map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap()["ligne"].take()).filter(|l| l["quoi"] == "documents").map(|mut l| l["detail"]["salaries"][0]["pieces"].take()).collect()
 }
