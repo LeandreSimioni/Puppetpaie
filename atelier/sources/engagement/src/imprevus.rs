@@ -1248,7 +1248,7 @@ fn cachets_de_l_engagement(ctx: &Contexte, mois: Mois, i: crate::saisie::RangDan
 }
 
 /// UN JOUR PAYE PENDANT UN IMPREVU EST NOMME (regle 1 : le moteur montre, il ne retire rien). Pour chaque engagement de
-/// la saisie (dans l'ordre de `engagements`), les avertissements de ses lignes datees d'un jour d'absence du salarie :
+/// la saisie (dans l'ordre de `engagements`), l'avertissement de chaque imprevu qui nomme ses lignes datees d'un jour d'absence :
 /// un arret de travail est une suspension « durant laquelle le salarie ne peut exercer son activite » (bloc S21.G00.60,
 /// cahier technique DSN 2026.1 p. 265), une autre suspension, une raison « pour laquelle le contrat est suspendu »
 /// (bloc S21.G00.65, p. 281).
@@ -1271,8 +1271,9 @@ pub fn avertir_les_jours_payes(ctx: &Contexte, compagnie: &crate::variables::Var
         let mut siens_avis = Vec::new();
         for imp in siens.iter().filter(|imp| e.salarie.as_ref() == Some(imp.salarie())) {
             let Some(absence) = absence(imp)? else { continue };
-            for c in cachets_de_l_engagement(ctx, data.mois, i, e, &absence)? {
-                siens_avis.push(avertir_un_jour_paye(imp, &c, &absence)?);
+            let payes = cachets_de_l_engagement(ctx, data.mois, i, e, &absence)?;
+            if !payes.is_empty() {
+                siens_avis.push(avertir_ce_qui_est_paye(imp, &payes, &absence)?);
             }
         }
         out.push(siens_avis);
@@ -1280,34 +1281,35 @@ pub fn avertir_les_jours_payes(ctx: &Contexte, compagnie: &crate::variables::Var
     Ok(out)
 }
 
-/// L'avertissement d'une ligne `c` datee d'un jour de l'`absence` de l'imprevu `imp`.
-fn avertir_un_jour_paye(imp: &Imprevu, c: &CachetPaye, absence: &Periode) -> R<Avis> {
+/// L'avertissement des lignes `payes` d'un engagement, datees d'un jour de l'`absence` de l'imprevu `imp`.
+fn avertir_ce_qui_est_paye(imp: &Imprevu, payes: &[CachetPaye], absence: &Periode) -> R<Avis> {
     let (premier, dernier) = (absence.debut(), absence.fin());
-    let dates: Vec<String> = c.dates.iter().map(Jour::jj_mm_aaaa).collect();
+    let lignes: Vec<String> = payes.iter().map(|c| format!("{} le {}", c.libelle, c.dates.iter().map(Jour::jj_mm_aaaa).collect::<Vec<_>>().join(", "))).collect();
     let quoi = match imp {
         Imprevu::Arret(a) => {
             let motif = droit::arrets::motif_d_arret(a.motif)?;
             format!(
-                "l'arrêt de travail ({}) du {} au {} : un salarié en arrêt ne peut exercer son activité",
+                "l'arrêt de travail ({}) du {} au {}",
                 libelle_du_motif(&motif),
                 premier.jj_mm_aaaa(),
                 dernier.jj_mm_aaaa()
             )
         }
         Imprevu::Suspension(s) => format!(
-            "la suspension {} du {} au {} : le contrat est suspendu",
-            s.motif,
+            "l'absence ({}) du {} au {}",
+            match motif_de_suspension(s.motif)? {
+                Some(m) => m.libelle,
+                None => format!("motif {}", s.motif),
+            },
             premier.jj_mm_aaaa(),
             dernier.jj_mm_aaaa()
         ),
     };
     Ok(avertir(format!(
-        "{} {} : {} le {} paye(s) pendant {}. Retirer ce jour de la ligne, ou corriger les dates de l'imprévu.",
+        "{} : payé pendant {} : {}. Retirer ces jours, ou corriger les dates de l'imprévu.",
         imp.salarie(),
-        c.numero.iter().map(|n| format!("(contrat {})", n)).collect::<String>(),
-        c.libelle,
-        dates.join(", "),
-        quoi
+        quoi,
+        lignes.join(" ; ")
     )))
 }
 

@@ -110,7 +110,6 @@ pub(crate) mod phrases {
     pub(crate) const DEJA_SIGNALE: &str = "Pour le corriger, donner ici l'identifiant écrit sur son certificat de conformité.";
     pub(crate) const SIGNALEMENT_FIN: &str = "Il va à France Travail, qui en tire l'attestation employeur : c'est elle qui ouvre les droits du salarié. La DSN du mois ne le remplace pas.";
     pub(crate) const HORS_DSN: &str = "Elle ne part pas avec la DSN.";
-    pub(crate) const PROLONGATION: &str = "La nouvelle fin prescrite, celle de l'avis de prolongation.";
     pub(crate) const CLOTURE: &str = "Les saisies et les sorties de l'année ne se modifieront plus (rouvrir reste possible, depuis l'Historique). Tout ce qu'il faut garder (saisies, bulletins, contrats signés, DPAE, DSN, certificats, retours des organismes, journal des dépôts, fiches, export compta) est réuni dans l'archive de l'exercice.";
     pub(crate) const CLOTURE_REFUS: &str = "La clôture vient après la dernière DSN de l'année : elle est refusée si un mois avec des paies n'a pas de DSN acceptée au journal.";
     pub(crate) const CLOTURE_FORCER: &str = "Si une DSN manque au journal (déposée ailleurs, par exemple), cochez « Clore malgré tout ».";
