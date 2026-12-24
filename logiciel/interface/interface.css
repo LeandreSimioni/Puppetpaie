@@ -579,6 +579,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-paie input, .ligne-paie select, .ligne-paie .jours-coches { margin-top: 0; }
 .ligne-paie .montant-rendu, .ligne-paie .montant-rendu .montant-vise { font-weight: bold; }
 .lignes-paie > .ajout { grid-column: 1 / -1; padding: calc(var(--pas) / 2) var(--pas) calc(var(--pas) / 2) calc(2 * var(--pas)); border-top: 1px solid var(--bord); }
+.lignes-paie > .ajout:first-child { border-top: 0; }
 .lignes-paie > .ajout > .ajouter-ligne { padding: 0; }
 /* Le « Détail » à côté des jours, le « ? » à côté de la rubrique : chacun garde sa place, qu'une ligne l'ait ou non,
    pour que les cases restent alignées ; le « Détail » ne bouge jamais, ouvert les jours viennent sous la rangée. */
@@ -1646,6 +1647,8 @@ body[data-copie="1"] .bandeau { background: repeating-linear-gradient(135deg,
 /* La carte qui a une flèche (`.chevron-pluri`) lui laisse sa place, de chaque côté. */
 .engagement:has(> .chevron-pluri.avant) > .e-resume { padding-left: calc(var(--pas) * 2); }
 .engagement:has(> .chevron-pluri.apres) > .e-resume { padding-right: calc(var(--pas) * 4); }
+.engagement.en-modification:has(> .chevron-pluri.avant) { padding-left: calc(var(--pas) * 4); }
+.engagement.en-modification:has(> .chevron-pluri.apres) { padding-right: calc(var(--pas) * 4); }
 
 /* LES IMPRÉVUS — js/imprevus.js. Discrets : ils sont rares.
    La porte (« Un imprévu… », « … ») ouvre un petit menu ; sous la carte, une

@@ -562,6 +562,10 @@ function montrerLesPartiesOuvertes(x) {
 const attributsDesParties = (v, o) => ` data-valeur="${echapper(JSON.stringify(v == null ? null : v))}" data-parties="${
   echapper((o.parties || []).map((p) => p.cle).join(" "))}"`;
 
+/** LES JOURS D'UNE CARTE, puis son mois : une suite de jours (« 12–14 ») ne se coupe pas. */
+const quandDeLaCarte = (q) => `<div class="carte-quand"${q && q.titre ? ` title="${echapper(q.titre)}"` : ""}>${
+  q ? `<b class="${q.epars ? "epars" : ""}">${echapper(q.jours || "").replace(/–/g, "\u2060–\u2060")}</b><span>${echapper(q.mois)}</span>` : ""}</div>`;
+
 /** UN MONTANT DANS SA CASE s'écrit comme la page écrit un montant (`euros`, « 1 053,08 »), sans l'euro (la ligne le dit
  *  après lui) ; il se tape avec une virgule ou un point, et le moteur le lit. */
 const montantEcrit = (v) => (v == null || v === "" ? null : enEuros(v));

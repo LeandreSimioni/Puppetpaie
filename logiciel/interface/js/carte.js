@@ -912,14 +912,13 @@ function dessinerLaLigne(div) {
     if (carteValidee(div)) rendreOuvrable(div.querySelector(".etats"), () => ouvrirEnModification(div));
     return;
   }
-  const ligne = div._resume, q = ligne.quand;
+  const ligne = div._resume;
   const copier = { ...DES_FERMEES.copier, charge: { ...DES_FERMEES.copier.charge, engagement: ligne.engagement } };
   const pourquoi = [ligne.pour_quoi, ligne.paye_dit, ligne.repris_dit].filter(Boolean).join(" · ");
   const detail = [ligne.bulletin_dit, ligne.numero_dit, ligne.validee_dit].filter(Boolean).join(" · ");
   div.innerHTML = `
     <div class="e-resume">
-      <div class="carte-quand"${q && q.titre ? ` title="${echapper(q.titre)}"` : ""}>
-        ${q ? `<b class="${q.epars ? "epars" : ""}">${echapper(q.jours || "")}</b><span>${echapper(q.mois)}</span>` : ""}</div>
+      ${quandDeLaCarte(ligne.quand)}
       <div class="carte-qui" title="${echapper(detail)}"><span class="carte-nom"><b>${echapper(ligne.nom)}</b>${pastilleDeLEtat(ligne.a_verifier)}</span>
         <span class="discret">${echapper(pourquoi)}</span></div>
       <div class="carte-actes">${bandeauEtats(ligne, false)}</div>
