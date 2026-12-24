@@ -144,30 +144,32 @@ body {
   .configuration-corps { border-left: 0; padding-left: 0; border-top: 1px solid var(--bord); padding-top: calc(2 * var(--pas)); }
 }
 
-/* UNE FICHE EN LIGNES, dans la Configuration (Léandre, 23/12/2026) : une case par ligne, son nom à gauche, ce qui se
-   remplit à droite, un trait fin entre deux ; ce que la case dit se lit sous ce qui se remplit. Un groupe de cases met son
-   nom à gauche et ses cases à droite, chacune son libellé au-dessus. */
+/* DES CASES EN LIGNES, partout où un écran rend des cases (`casesDeLaFiche`, `js/avance.js`) : une fiche et les réglages de la
+   Configuration (la route `fiche`), les Exports, et la boîte qui remplit ce qui manque à une fiche (`corrigerLaFiche`). Une case par
+   ligne, son nom à gauche, ce qui se remplit à droite, un trait fin entre deux ; ce que la case dit se lit sous ce qui se
+   remplit. Un groupe de cases met son nom à gauche et ses cases à droite, chacune son libellé au-dessus. */
 .carte.fiche-ouverte { max-width: 860px; }
 #config-liste:not(:empty):not([hidden]) + #config-formulaire > .fiche-ouverte { margin-top: calc(4 * var(--pas)); }
 .fiche-ouverte section > h2 { font-size: var(--t-ecran); margin: 0; }
-#vue-configuration .fiche-cases { display: block; }
-#vue-configuration .fiche-cases > .bloc-titre { margin: calc(3 * var(--pas)) 0 var(--pas); }
-#vue-configuration .fiche-cases > .case { display: grid; grid-template-columns: 18rem minmax(0, 1fr); align-items: center; gap: 4px calc(2 * var(--pas));
+.e-cases.fiche-cases { display: block; }
+.e-cases.fiche-cases > .bloc-titre { margin: calc(3 * var(--pas)) 0 var(--pas); }
+.e-cases.fiche-cases > .case { display: grid; grid-template-columns: 18rem minmax(0, 1fr); align-items: center; gap: 4px calc(2 * var(--pas));
   margin: 0; padding: var(--pas) 0; border-top: 1px solid var(--bord); }
-#vue-configuration .fiche-cases > .bloc-titre + .case { border-top: 0; }
-#vue-configuration .fiche-cases > .case > * { grid-column: 2; margin-top: 0; }
-#vue-configuration .fiche-cases > .case > .case-libelle, #vue-configuration .fiche-cases > .case > [data-case], #vue-configuration .fiche-cases > .case:not(:has(input, select, textarea, [contenteditable])) > .case-dits { grid-row: 1; }
-#vue-configuration .fiche-cases > .case > :is(input[type=checkbox], button) { justify-self: start; }
-#vue-configuration .fiche-cases > .case > .case-libelle { grid-column: 1; padding-left: 0; font-size: var(--t-texte); color: var(--texte); }
-#vue-configuration .fiche-cases > .case:has(> .case-parties > .partie + .partie, > .case-rangees, > .boutons-choix) { align-items: start; }
-#vue-configuration .fiche-cases > .case > .case-parties { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--pas) calc(1.5 * var(--pas)); align-items: start; }
+.e-cases.fiche-cases > .bloc-titre + .case, .boite [data-de-fiche]:first-child > .case { border-top: 0; }
+.boite:has(.fiche-cases) { width: min(860px, 92vw); max-width: none; }
+.e-cases.fiche-cases > .case > * { grid-column: 2; margin-top: 0; }
+.e-cases.fiche-cases > .case > .case-libelle, .e-cases.fiche-cases > .case > [data-case], .e-cases.fiche-cases > .case:not(:has(input, select, textarea, [contenteditable])) > .case-dits { grid-row: 1; }
+.e-cases.fiche-cases > .case > :is(input[type=checkbox], button) { justify-self: start; }
+.e-cases.fiche-cases > .case > .case-libelle { grid-column: 1; padding-left: 0; font-size: var(--t-texte); color: var(--texte); }
+.e-cases.fiche-cases > .case:has(> .case-parties > .partie + .partie, > .case-rangees, > .boutons-choix) { align-items: start; }
+.e-cases.fiche-cases > .case > .case-parties { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--pas) calc(1.5 * var(--pas)); align-items: start; }
 /* Une liste ou des choix à cocher prennent la ligne : on ne coupe jamais un texte. */
-#vue-configuration .fiche-cases > .case > .case-parties > .partie:has(select, input[type=radio], textarea) { grid-column: 1 / -1; }
-#vue-configuration .fiche-cases > .case > .case-parties:has(> .partie:only-child) { display: block; }
-#vue-configuration .fiche-cases > .case > .case-dits:empty { display: none; }
+.e-cases.fiche-cases > .case > .case-parties > .partie:has(select, input[type=radio], textarea) { grid-column: 1 / -1; }
+.e-cases.fiche-cases > .case > .case-parties:has(> .partie:only-child) { display: block; }
+.e-cases.fiche-cases > .case > .case-dits:empty { display: none; }
 @media (max-width: 760px) {
-  #vue-configuration .fiche-cases > .case { grid-template-columns: minmax(0, 1fr); }
-  #vue-configuration .fiche-cases > .case > * { grid-column: 1; }
+  .e-cases.fiche-cases > .case { grid-template-columns: minmax(0, 1fr); }
+  .e-cases.fiche-cases > .case > * { grid-column: 1; }
 }
 
 /* LE CURSEUR (la taille du texte) : ses places sont fixes, pour qu'il ne bouge pas sous la main quand tout change de
@@ -479,8 +481,6 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 /* Un texte long dans une partie (le texte d'un alinéa) prend la ligne. */
 .case-parties .partie:has(textarea) { flex: 1 1 100%; align-items: flex-start; }
 .case-parties .partie textarea { flex: 1; min-width: 0; }
-/* Une fiche rendue : deux cases par ligne, une case « pleine » sur toute la ligne, un titre à chaque bloc. */
-.e-cases.fiche-cases { grid-template-columns: 1fr 1fr; align-items: start; }
 /* UNE SEULE GRILLE (Léandre, 13/12/2026 : « c'est toujours des suites de cases avec un libellé au-dessus. Il faut que
    ça soit toujours mis en forme pareil, partout ») : deux cases par ligne, qui se suivent, le libellé au-dessus. Un groupe
    de cases (« Qui signe », « Taux AT/MP ») pose son sous-titre sur une ligne, puis ses cases se suivent dans la même
@@ -518,8 +518,6 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .liste-cases .partie input, .liste-cases .partie select { margin-top: 0; }
 .liste-cases > .case > :not(.case-libelle, .case-parties) { grid-column: 1 / -1; }
 .liste-cases > .case > .case-dits:empty { display: none; }
-.fiche-cases > .pleine, .fiche-cases > .bloc-titre, .fiche-cases > .liste-cases { grid-column: 1 / -1; }
-.fiche-cases > .bloc-titre { margin: var(--pas) 0 0; }
 .case-rangees { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .case-rangees .rangee { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .case-html { min-height: 4em; border: 1px solid var(--bord); border-radius: var(--rayon); padding: 8px; background: var(--fond); color: var(--texte); }
@@ -1181,7 +1179,7 @@ details.rang-deplie > .rang-dedans:has(.rang.fait) { margin-left: 0; padding-lef
   .colonnes { grid-template-columns: 1fr; }
   .col-apercu { position: static; }
   .grille-mois { grid-template-columns: repeat(2, 1fr); }
-  .champs, .e-cases.fiche-cases { grid-template-columns: 1fr; }
+  .champs { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
   main { padding: 12px; }

@@ -2278,7 +2278,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
 async function corrigerLaFiche(g, entete, apres) {
   ouvrirBoite(`
     <h3>${echapper(g.libelle)}${entete.titre ? ` — ${echapper(entete.titre)}` : ""}</h3>
-    <div id="geste-cases">${grilleDesCases(g.cases_de_fiche.map((c, i) => `<div data-de-fiche="${i}">${caseDeRoute(modifiable(c.case))}</div>`).join(""), "", false)}</div>
+    <div id="geste-cases">${g.cases_de_fiche.map((c, i) => `<div class="e-cases fiche-cases" data-de-fiche="${i}">${caseDeRoute(modifiable(c.case))}</div>`).join("")}</div>
     <div class="actions">
       <button class="secondaire" onclick="fermerBoite()">${echapper(motDe("fiche_annuler"))}</button>
       <button class="${classeDuGeste({ ...g, rang: "principal" })}" id="geste-ok">${echapper(g.bouton || g.libelle)}</button>
