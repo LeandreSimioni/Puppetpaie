@@ -92,7 +92,7 @@ pub enum Instance {
 }
 
 /// `.fenetre.json` : le creneau que l'installation a retenu. Sa note s'est ecrite `_commentaire` avant `quoi` : une
-/// installation qui la porte encore se lit (le serveur d'outils y cherche la fenetre ouverte, `port_de_la_page`).
+/// installation qui la porte encore se lit (la ligne de commande y cherche la fenetre ouverte, `port_de_la_page`).
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Retenu {
@@ -415,7 +415,7 @@ pub fn sans_heritage(_l: &TcpListener) {}
 
 #[cfg(test)]
 mod tests {
-    /// UN `.fenetre.json` ECRIT AVANT `quoi` (sa note sous `_commentaire`) se lit : le serveur d'outils y trouvait la
+    /// UN `.fenetre.json` ECRIT AVANT `quoi` (sa note sous `_commentaire`) se lit : la ligne de commande y trouvait la
     /// fenetre ouverte et echouait a chaque geste de l'agent (Léandre, 21/12/2026 : « il était en train de tourner en
     /// boucle à essayer de regarder »).
     #[test]

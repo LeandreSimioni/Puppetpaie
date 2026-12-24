@@ -130,6 +130,7 @@ impl Parametres {
 
 /// UN PAS DE LA CONVERSATION, tel que le fournisseur le relit : ce que la personne a dit ; ce que le modele a rendu, garde
 /// tel quel (ses blocs signes ne se reecrivent pas) ; ce que ses outils ont rendu.
+#[derive(Clone)]
 pub enum Pas {
     Personne(String),
     Modele(Vec<Objet>),
@@ -137,6 +138,7 @@ pub enum Pas {
 }
 
 /// Ce qu'un outil a rendu a l'appel `appel` ; `refuse` : un refus.
+#[derive(Clone)]
 pub struct Resultat {
     pub appel: String,
     pub texte: String,
@@ -387,6 +389,10 @@ struct ReponseDeChat {
     choices: Vec<ChoixDeChat>,
 }
 impl ReponseDUnTiers for ReponseDeChat {}
+impl ReponseDUnTiers for ChoixDeChat {}
+impl ReponseDUnTiers for MessageRendu {}
+impl ReponseDUnTiers for AppelDeChat {}
+impl ReponseDUnTiers for FonctionAppelee {}
 
 #[derive(Deserialize)]
 struct ChoixDeChat {
@@ -458,7 +464,11 @@ fn lu(langue: Langue, texte: &str) -> R<Tour> {
         }
         Langue::Responses => {
             let r: ReponseDeResponses = lire_reponse_tiers(texte, ILLISIBLE)?;
-            let mut fin = if r.status.as_deref() == Some("incomplete") { Fin::Coupe } else { Fin::Rendu };
+            let mut fin = match r.status.as_deref() {
+                Some("failed" | "cancelled") => return Err(erreur(Classe::Refuse, "Le fournisseur s'est arrêté avant de répondre : recommencez dans un moment.")),
+                Some("incomplete") => Fin::Coupe,
+                Some(_) | None => Fin::Rendu,
+            };
             for e in &r.output {
                 match e.lire(&[], ILLISIBLE)? {
                     ElementRendu::Message { content } => {
@@ -525,7 +535,7 @@ pub fn demander(chez: &Chez, cle: &Secret, modele: &str, consigne: &str, outils:
         Langue::ChatCompletions => "/chat/completions",
     });
     let corps = socle::ecriture::json_en_ligne(&corps(langue, modele, consigne, outils, pas));
-    let octets = recevoir(chez, cle, &url, Some(corps.as_bytes()), DELAI).map_err(|p| panne_du_fournisseur(chez, p))?;
+    let octets = recevoir(chez, cle, &url, Some(corps.as_bytes()), DELAI).map_err(|p| panne_du_fournisseur(chez, cle, p))?;
     lu(langue, &en_texte(octets)?)
 }
 
@@ -540,6 +550,7 @@ pub fn modeles(chez: &Chez, cle: &Secret) -> R<Vec<String>> {
         id: String,
     }
     impl ReponseDUnTiers for Modeles {}
+    impl ReponseDUnTiers for Modele {}
     let url = chez.adresse.joindre(match chez.fournisseur.langue() {
         Langue::Messages => "/models?limit=1000",
         Langue::Responses | Langue::ChatCompletions => "/models",
@@ -547,10 +558,10 @@ pub fn modeles(chez: &Chez, cle: &Secret) -> R<Vec<String>> {
     let lus: Modeles = match recevoir(chez, cle, &url, None, DELAI_DES_MODELES) {
         // Un autre fournisseur peut ne pas donner sa liste : le modele s'ecrit alors a la main.
         Err(Panne::Statut { code, .. }) if code.as_u16() == 404 && matches!(chez.fournisseur, Fournisseur::Autre) => return Ok(Vec::new()),
-        r => lire_reponse_tiers(&en_texte(r.map_err(|p| panne_du_fournisseur(chez, p))?)?, ILLISIBLE)?,
+        r => lire_reponse_tiers(&en_texte(r.map_err(|p| panne_du_fournisseur(chez, cle, p))?)?, ILLISIBLE)?,
     };
     // Google ecrit « models/ » devant chacun ; l'appel prend le nom seul.
-    let mut noms: Vec<String> = lus.data.into_iter().map(|m| m.id.strip_prefix("models/").map(str::to_string).unwrap_or(m.id)).collect();
+    let mut noms: Vec<String> = lus.data.into_iter().map(|m| m.id.trim_start_matches("models/").to_string()).collect();
     // Anthropic les donne du plus recent au plus ancien ; les autres sans ordre dit.
     if !matches!(chez.fournisseur, Fournisseur::Anthropic) {
         noms.sort_unstable();
@@ -587,20 +598,25 @@ struct MotifRendu {
     message: Option<String>,
 }
 impl ReponseDUnTiers for RefusRendu {}
+impl ReponseDUnTiers for MotifRendu {}
 
-/// LA PANNE DU FOURNISSEUR, en mots : ce qu'il y a a faire, et ce que le fournisseur en dit.
+/// LA PANNE DU FOURNISSEUR, en mots : ce qu'il y a a faire, et ce que le fournisseur en dit, sans la cle s'il la repete.
 #[track_caller]
-fn panne_du_fournisseur(chez: &Chez, p: Panne) -> socle::echec::Echec {
+fn panne_du_fournisseur(chez: &Chez, cle: &Secret, p: Panne) -> socle::echec::Echec {
     let qui = chez.nom();
     let phrase = match p {
         Panne::Statut { code, corps } => {
-            let motif = corps
+            let nue = cle.transforme(|c| c.trim().to_string());
+            let dit = corps
                 .ok()
                 .and_then(|c| String::from_utf8(c).ok())
                 .and_then(|t| lire_reponse_tiers::<RefusRendu>(&t, ILLISIBLE).ok())
-                .and_then(|r| r.error.and_then(|e| e.message).or(r.message))
-                .map(|m| format!(" {} répond : « {} »", qui, m.trim()))
-                .unwrap_or_default();
+                .and_then(|r| r.error.and_then(|e| e.message).or(r.message));
+            let motif = match dit {
+                Some(m) if nue.devoiler().is_empty() => format!(" {} répond : « {} »", qui, m.trim()),
+                Some(m) => format!(" {} répond : « {} »", qui, m.trim().replace(nue.devoiler(), "[la clé]")),
+                None => String::new(),
+            };
             match code.as_u16() {
                 401 | 403 => format!(concat!("{} refuse la clé : vérifiez-la dans ", droit::page!(Assistant), ".{}"), qui, motif),
                 404 => format!(concat!("{} ne connaît pas ce modèle ou cette adresse : vérifiez-les dans ", droit::page!(Assistant), ".{}"), qui, motif),

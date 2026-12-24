@@ -462,7 +462,7 @@ le dit. Cela remplace sa règle du 02/12/2026 (« si on recalcule, […] ça doi
 **Un assistant dans le logiciel, sur la clé de la compagnie** (Léandre, 23/12/2026 : « une fenêtre de LLM dans le logiciel »,
   « il faut aussi pouvoir juste rentrer une clé API », « Fais juste l'API alors »). Il est éteint tant qu'on ne l'a pas
   connecté (« Il faut qu'il y ait une coche… une configuration où on puisse choisir le modèle, la clé API »). Il passe par
-  les routes, comme la personne, et par elles seules (« Même chemin exactement ») ; un acte réel lui demande le mot de passe,
-  à elle. Un Minitel dans un rond, en bas à droite, « qu'on puisse déplacer n'importe où sur la page » ; dans la fenêtre du
+  les routes, comme la personne, et par elles seules (« Même chemin exactement ») ; un acte réel reste à elle :
+  elle clique et tape son mot de passe. Un Minitel dans un rond, en bas à droite, « qu'on puisse déplacer n'importe où sur la page » ; dans la fenêtre du
   logiciel, il ouvre « vraiment une deuxième fenêtre », qui en sort. L'ancien plugin de Claude part avec lui : un agent du
   dehors a `logiciel/AGENTS.md` et `moteur route`, et rien d'autre à installer.

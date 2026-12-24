@@ -613,8 +613,9 @@ qui l'ouvre dans un nouvel onglet (`target="_blank"`) ouvre, dans la fenêtre Ta
 **L'assistant est une main de plus, pas un second logiciel** (`routes::assistant`, Configuration › Assistant). La compagnie le
 connecte avec sa clé d'API (`envois::assistant` parle au fournisseur ; la clé reste dans le coffre, `compagnie::assistant`
 garde le reste). Le modèle a deux outils : le catalogue, et une route sur la compagnie ouverte, servie par le chemin de la
-ligne de commande ; la page montre donc ce qu'il fait, et un acte réel demande le mot de passe à la personne. Ses propres
-routes lui sont refusées. La conversation vit en mémoire, le temps que la compagnie est ouverte. À l'écran, un rond
+ligne de commande ; la page montre donc ce qu'il fait, et un acte qui demande le mot de passe se refuse à lui : la personne
+le fait, d'un clic à elle. Ses propres
+routes lui sont refusées. La conversation vit en mémoire, et la fenêtre qui quitte la compagnie l'oublie (`interface::poser_phase`). À l'écran, un rond
 (`js/assistant.js`), que l'état de la compagnie montre quand il est connecté ; il ouvre la conversation dans la page, ou,
 dans la fenêtre du logiciel, une petite fenêtre à elle, toujours au-dessus (`assistant.html`, `fenetre/src/main.rs`),
 qui se ferme avec la compagnie.

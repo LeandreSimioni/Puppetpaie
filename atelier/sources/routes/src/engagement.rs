@@ -652,7 +652,10 @@ fn pas_celui_d_un_autre(ctx: &Contexte, o: &engagement::stock::Objet, autre: Opt
     if !declare && !signe {
         return Ok(());
     }
-    let pour = autre.map_or_else(|| "l'autre salarié".to_string(), |s| ctx.nomme(s));
+    let pour = match autre {
+        Some(s) => ctx.nomme(s),
+        None => "l'autre salarié".to_string(),
+    };
     Err(refus(format!(
         "Cet engagement est celui de {0} : sa DPAE, son contrat ou sa DSN sont déjà partis à son nom. Rien n'est écrit. Annulez la modification, retirez l'engagement de {0} s'il n'a pas lieu, puis ajoutez un engagement pour {1}.",
         ctx.nomme(salarie),

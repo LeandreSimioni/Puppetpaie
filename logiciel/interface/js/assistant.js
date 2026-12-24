@@ -27,7 +27,14 @@ async function poserLaConversation(cadre, bouton, fermer) {
     if (cases) oublierLEcran(cases);
     corps.scrollTop = corps.scrollHeight;
   };
-  const relire = async () => { try { poser(await api(bouton.route)); } catch (e) { dire(e, "erreur"); } };
+  // Une lecture qui manque se dit, et se refait : la conversation ne reste pas en attente.
+  const relire = async () => {
+    try { poser(await api(bouton.route)); }
+    catch (e) {
+      dire(e, "erreur");
+      setTimeout(() => { if (corps.isConnected && !SERVEUR_PERDU) relire(); }, 10000);
+    }
+  };
   corps.quandEnregistre = (r) => { poser(r); return true; };
   corps.addEventListener("keydown", (ev) => {
     if (ev.key !== "Enter" || ev.shiftKey || ev.isComposing || !ev.target.matches("textarea")) return;
@@ -40,7 +47,7 @@ async function poserLaConversation(cadre, bouton, fermer) {
 }
 
 /** `x` SE DÉPLACE PAR `poignee`, au doigt comme à la souris, et reste dans la page ; ce poste garde sa place sous `cle`. Un
- *  appui sans mouvement reste un clic. */
+ *  appui sans mouvement reste un clic. Rend de quoi la replacer, quand elle se montre de nouveau. */
 function rendreDeplacable(x, poignee, cle) {
   const poser = (g, h) => {
     const borne = (v, max) => Math.max(0, Math.min(v, max));
@@ -49,7 +56,8 @@ function rendreDeplacable(x, poignee, cle) {
   let place = null;
   try { place = JSON.parse(localStorage.getItem(cle)); } catch (e) { /* ce navigateur ne garde rien : la place de la charte */ }
   if (place) poser(place.g, place.h);
-  addEventListener("resize", () => { if (x.style.left) poser(parseFloat(x.style.left), parseFloat(x.style.top)); });
+  const replacer = () => { if (x.style.left && x.isConnected && !x.hidden) poser(parseFloat(x.style.left), parseFloat(x.style.top)); };
+  addEventListener("resize", replacer);
   poignee.addEventListener("pointerdown", (ev) => {
     if (ev.button || (ev.target.closest("button") && ev.target.closest("button") !== poignee)) return;
     const r = x.getBoundingClientRect();
@@ -76,6 +84,7 @@ function rendreDeplacable(x, poignee, cle) {
     poignee.addEventListener("pointerup", lacher);
     poignee.addEventListener("pointercancel", lacher);
   });
+  return replacer;
 }
 
 /** LE ROND DE L'ASSISTANT, tel que l'état de la compagnie le rend (`assistant`, route `etat`) : montré quand il est connecté,
@@ -94,14 +103,14 @@ function poserLeRondDeLAssistant(bouton) {
   Object.assign(b, { type: "button", id: "assistant-rond", className: "assistant-rond", title: bouton.titre, innerHTML: MINITEL });
   b.setAttribute("aria-label", bouton.titre);
   document.body.append(b);
-  rendreDeplacable(b, b, "assistant-rond");
+  const replacer = rendreDeplacable(b, b, "assistant-rond");
   b.onclick = () => {
     if (window.fenetrePuppetPaie) { window.open(FENETRE_DE_L_ASSISTANT); return; }
     const x = document.createElement("section");
     Object.assign(x, { id: "assistant", className: "assistant assistant-pose" });
     document.body.append(x);
     b.hidden = true;
-    poserLaConversation(x, bouton, () => { x.remove(); b.hidden = false; });
+    poserLaConversation(x, bouton, () => { x.remove(); b.hidden = false; replacer(); });
     rendreDeplacable(x, x.querySelector(".assistant-tete"), "assistant");
   };
 }

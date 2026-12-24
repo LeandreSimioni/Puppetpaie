@@ -11,8 +11,9 @@
 <script type="application/json" id="bouton">{{BOUTON}}</script>
 </head>
 <!-- LA PETITE FENÊTRE DE L'ASSISTANT, hors du logiciel : la même conversation que dans la page (js/assistant.js). -->
-<body class="assistant-seul">
-<section class="assistant" id="assistant"></section>
+<body class="assistant-seul" data-jeton="{{JETON}}">
+<!-- `fenetre-boutons` : la page a sa croix, le cadre de la fenêtre n'y pose pas les siennes (fenetre/src/cadre.js). -->
+<section class="assistant" id="assistant"><span class="fenetre-boutons"></span></section>
 <div class="voile cachee" id="voile"><div class="boite" id="boite"></div></div>
 <div id="message" class="message cachee"></div>
 <script src="/js/montrer.js?v={{EMPREINTE}}"></script>

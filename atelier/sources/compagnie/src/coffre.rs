@@ -1403,7 +1403,7 @@ impl Coffre {
         let (_, c) = self.ouvrir_ou_lever(ancien)?;
         if c.fiches.keys().any(|nom| encore_lu(nom)) || existe(&socle::fichiers::JETON_GOOGLE.dans(&self.racine))? {
             return Err(refus(
-                "Le mot de passe du logiciel ferme le coffre, qui garde les mots de passe des organismes et le lien au Drive : il se change, il ne se retire pas. Rien n'a été modifié.",
+                "Le mot de passe du logiciel ferme le coffre, qui garde les mots de passe des organismes, le lien au Drive ou la clé de l'assistant : il se change, il ne se retire pas. Rien n'a été modifié.",
             ));
         }
         effacer(&self.chemin())?;

@@ -588,8 +588,10 @@ impl Fenetre {
     /// La phase change. La compagnie qu'on quitte arrete sa veille.
     fn poser_phase(&self, p: Phase) {
         let avant = std::mem::replace(&mut *tenu(&self.phase), p);
-        if let Phase::Ouverte { veille, .. } = avant {
+        if let Phase::Ouverte { racine, veille } = avant {
             veille.arreter();
+            // La compagnie quittee emporte sa conversation : l'assistant ne la rouvre pas derriere la personne.
+            routes::assistant::oublier(&racine);
         }
     }
 
@@ -669,7 +671,6 @@ impl Fenetre {
             _ => None,
         };
         // Un envoi en fond ecrit dans ce dossier : il va au bout avant que la compagnie s'en aille, et rien de neuf ne part.
-        routes::assistant::arreter(racine);
         routes::envois_en_fond::lacher(racine)?;
         if let Some(v) = veille {
             v.arreter_et_attendre();
@@ -1105,7 +1106,7 @@ impl Fenetre {
         if ouvrir {
             return Reponse::json(200, &self.route_de_l_installation(d.route, &d.charge));
         }
-        let canal = match compagnie::demande::canal_de_la_route(&racine) {
+        let canal = match compagnie::demande::canal_de_la_fenetre(&racine) {
             Ok(c) => c,
             Err(e) => return Reponse::json(200, &RouteReponse::de(d.route, Err(e))),
         };

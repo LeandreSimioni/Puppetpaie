@@ -61,7 +61,7 @@ struct GesteNote {
 
 /// QUI A FAIT LE GESTE (Léandre, 11/12/2026 : « je trouve ça bien qu'on sache qui a fait […] si c'est l'agent ou si
 /// c'est l'utilisateur ») : le même logiciel sert les deux mains ; seule l'entrée diffère. La ligne de commande (`moteur
-/// route`, le serveur d'outils) est la main de l'agent ; la fenêtre, celle de la personne.
+/// route`, l'assistant) est la main de l'agent ; la fenêtre, celle de la personne.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum Main {

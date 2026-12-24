@@ -416,6 +416,20 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
             }
             // La fictive de l'exemple est celle de l'installation a part, deja la (rien ne sort de la machine) : elle
             // s'ouvre telle quelle.
+            // L'exemple de `assistant-enregistrer`, chez un faux fournisseur sur cette machine, qui prend la cle et donne son modele.
+            Route::AssistantEnregistrer => {
+                let modele = exemple["modele"].clone();
+                let (faux, _) = crate::outils::serveur(move |_| Some(crate::outils::http_json(200, &json!({"data": [{"id": modele}]}))));
+                let mut charge = exemple;
+                (charge["fournisseur"], charge["adresse"], charge["cle"]) = (json!("autre"), json!(faux), json!("cle-d-essai"));
+                route_avec(&c, f.nom(), charge, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")])
+            }
+            // L'assistant ne repond que dans la fenetre : sa lecture montre la conversation, sa demande dit ou aller.
+            Route::AssistantDemander => {
+                let r = route(&c, f.nom(), exemple, "2026-11-02");
+                assert!(crate::outils::refus(&r).1.contains("dans la fenêtre PuppetPaie"), "{} : {}", f.nom(), r);
+                continue;
+            }
             Route::FictivesTelecharger => route(&installation_a_part(&c, f.nom()).1, f.nom(), exemple, "2026-11-02"),
             // Le dossier de l'exemple est celui d'un poste ; ici, celui ou l'installation est deja : rien ne bouge.
             Route::LogicielDeplacer => route(&c, f.nom(), json!({ "dossier": inst }), "2026-11-02"),

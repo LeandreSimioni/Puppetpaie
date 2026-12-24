@@ -1514,7 +1514,10 @@ fn poser_les_jours(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, l: 
     }
     let avant: Vec<DateDeLigne> = l.dates.iter().flatten().chain(l.planning.iter().flatten()).cloned().collect();
     // Tous dans une seule cle : la ligne les range a leur mois (`LigneDonnee::ranger`).
-    l.dates = Some(voulus.into_iter().map(|j| avant.iter().find(|d| d.jour() == j).cloned().unwrap_or(DateDeLigne::Nue(j))).collect());
+    l.dates = Some(voulus.into_iter().map(|j| match avant.iter().find(|d| d.jour() == j) {
+        Some(d) => d.clone(),
+        None => DateDeLigne::Nue(j),
+    }).collect());
     if let Some(p) = l.planning.as_mut() {
         p.clear();
     }

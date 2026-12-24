@@ -35,6 +35,8 @@ function serveurPerdu() {
   if (SERVEUR_PERDU) return;
   SERVEUR_PERDU = true;
   const zone = document.getElementById("veille");
+  // La petite fenêtre de l'assistant n'a pas de bandeau : elle le dit à la place de la conversation.
+  if (!zone) { document.getElementById("assistant").querySelector(".assistant-corps").innerHTML = `<b>${echapper(PHRASES_FENETRE.perdu)}</b>`; return; }
   zone.hidden = false;
   zone.classList.add("souci");
   document.getElementById("veille-texte").innerHTML = `<b>${echapper(PHRASES_FENETRE.perdu)}</b>`;
@@ -353,7 +355,8 @@ const sansJeton = (t) => t.replace(/jeton=[^&\s"']+/gi, "jeton=[retiré]");
 /** L'onglet ouvert : ce que l'utilisatrice était en train de faire. */
 function ouDansLaPage() {
   const b = document.querySelector(".onglets button.actif");
-  return b.dataset.vue;
+  // La petite fenêtre de l'assistant (assistant.html) n'a pas d'onglets : elle est la sienne.
+  return b ? b.dataset.vue : "assistant";
 }
 
 function noterIncident(rapport) {
