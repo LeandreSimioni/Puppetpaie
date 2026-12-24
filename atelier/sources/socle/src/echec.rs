@@ -370,6 +370,14 @@ impl Echec {
         matches!(self.classe, Some(Classe::Manque | Classe::CaseExigee | Classe::ValeurARedire | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete))
     }
 
+    /// LE SEUL TRI D'UN ECHEC : une panne ferme la lecture (`Panne`) ; un refus se dit sur la seule chose qui le porte.
+    pub fn trier(self) -> Result<Echec, Panne> {
+        match self.vient_du_disque() {
+            true => Err(Panne(self)),
+            false => Ok(self),
+        }
+    }
+
     /// Le meme refus, sa phrase recomposee par `f` (« <ce qu'on faisait> : <la phrase> ») : sa classe et ce qu'il porte a
     /// part restent, l'endroit ou il est ne aussi.
     pub fn reformuler(self, f: impl FnOnce(&str) -> String) -> Echec {
@@ -430,17 +438,28 @@ impl Echec {
 /// sait) : une lecture qui refuse rend `None`, et ce qui en a besoin ne se dit pas ; seul le disque qui refuse remonte
 /// (`Echec::vient_du_disque`, que la porte pose). Le fichier qui ne se lit pas se dit avec sa phrase la ou il se regarde
 /// (le mois, `routes::ouverture::bilan_des_mois`).
-pub fn de_cote<T>(r: R<T>) -> R<Option<T>> {
+pub fn de_cote<T>(r: R<T>) -> Result<Option<T>, Panne> {
     Ok(ou_son_refus(r)?.ok())
 }
 
 /// La meme lecture, qui garde son refus entier (sa classe, sa phrase, ce qu'il porte a part) pour le dire sur la chose
 /// qui ne se lit pas ; seul le disque qui refuse remonte, comme `de_cote`.
-pub fn ou_son_refus<T>(r: R<T>) -> R<Result<T, Echec>> {
+pub fn ou_son_refus<T>(r: R<T>) -> Result<Result<T, Echec>, Panne> {
     match r {
         Ok(t) => Ok(Ok(t)),
-        Err(e) if e.vient_du_disque() => Err(e),
-        Err(e) => Ok(Err(e)),
+        Err(e) => e.trier().map(Err),
+    }
+}
+
+/// UNE PANNE : le disque a refuse un fichier, et la lecture entiere ne vaut plus rien. Le seul echec qui ferme une route
+/// qui lit : elle rend `Result<_, Panne>`, et un refus n'y passe pas, il se dit sur la chose qui le porte. Elle ne nait
+/// que d'`Echec::trier` ; aucun `From<Echec>` : un `?` sur un refus ne compile pas dans une lecture.
+#[derive(Debug, Clone)]
+pub struct Panne(Echec);
+
+impl From<Panne> for Echec {
+    fn from(p: Panne) -> Echec {
+        p.0
     }
 }
 

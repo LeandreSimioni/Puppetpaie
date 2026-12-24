@@ -1098,7 +1098,7 @@ fn connaissance(dit: CeQueDitLaCompagnie, de: DeQuoi, quoi: &str) -> Option<Depa
 /// (« Le logiciel est doux ») ; seul le disque qui refuse remonte (`socle::echec::ou_son_refus`). Une route qui ecrit et
 /// en a besoin refuse de ce refus, avant d'ecrire.
 pub(crate) fn ce_qui_est_parti(ctx: &Contexte, lu: &Imprevu) -> R<Result<Vec<EnvoiDeLArret>, socle::echec::Echec>> {
-    socle::echec::ou_son_refus(lire_ce_qui_est_parti(ctx, lu))
+    Ok(socle::echec::ou_son_refus(lire_ce_qui_est_parti(ctx, lu))?)
 }
 
 /// Ce qui est parti de l'imprevu `lu` (`ce_qui_est_parti`), ou le premier refus de sa lecture.
