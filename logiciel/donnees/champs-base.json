@@ -2183,11 +2183,11 @@
    "cle": "taux_pas", "bloc": "Cas particuliers", "largeur": "pleine",
    "libelle": "Taux de prélèvement à la source reçu",   "aide": "",
    "champs": [
-    {"cle": "taux", "libelle": "Taux", "ecran": true},
-    {"cle": "type", "libelle": "Type", "ecran": true},
-    {"cle": "identifiant", "libelle": "Identifiant", "ecran": true},
-    {"cle": "mis_a_disposition", "libelle": "Mis à disposition", "ecran": true},
-    {"cle": "en_retour_de", "libelle": "En retour de la DSN du mois", "ecran": true}
+    {"cle": "taux", "libelle": "Taux (%)", "ecran": true},
+    {"cle": "type", "libelle": "Type", "ecran": true, "choix": ["13", "17", "23", "27", "33", "37", "99", "01"], "libelles": {"13": "Taux non personnalisé (barème)", "17": "Taux non personnalisé (barème)", "23": "Taux non personnalisé (barème)", "27": "Taux non personnalisé (barème)", "33": "Taux non personnalisé (barème)", "37": "Taux non personnalisé (barème)", "99": "Indu d'un exercice antérieur", "01": "Transmis par la DGFiP"}},
+    {"cle": "identifiant", "libelle": "Identifiant", "ecran": false},
+    {"cle": "mis_a_disposition", "libelle": "Mis à disposition", "ecran": false},
+    {"cle": "en_retour_de", "libelle": "En retour de la DSN du mois", "ecran": false}
    ],
    "longueur": null,
    "exemple": "",

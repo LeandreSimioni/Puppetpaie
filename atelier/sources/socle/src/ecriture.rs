@@ -127,7 +127,8 @@ impl ValeurDeCase {
     /// LA MEME VALEUR, LE NOMBRE AU BOUT DE `chemin` DIT PAR `dire` (les cles des structures qui y menent, dans chaque
     /// rangee d'une liste ; vide : la valeur elle-meme) : une grandeur d'une case telle que la route la montre
     /// (`texte::dans_sa_case`), et que la personne retape telle quelle (`grandeurs::lu::tapee`). Ce que le chemin
-    /// n'atteint pas, ou qui n'est pas un nombre, reste tel qu'il est ecrit.
+    /// n'atteint pas, ou qui n'est pas un nombre, reste tel qu'il est ecrit. Un nombre ecrit en texte en est un (un taux de
+    /// prelevement a la source garde la forme de la norme, « 5.50 »).
     pub fn nombre_dit_au_chemin(self, chemin: &[&str], dire: &dyn Fn(crate::num::Decimal) -> String) -> ValeurDeCase {
         fn poser(v: &mut Value, chemin: &[&str], dire: &dyn Fn(crate::num::Decimal) -> String) {
             if let Value::Array(l) = v {
@@ -136,10 +137,11 @@ impl ValeurDeCase {
             }
             match chemin.split_first() {
                 None => {
-                    // Un nombre JSON que le logiciel ecrit est un decimal (`nombre_json`) : il se lit exactement.
                     let lu = match &*v {
+                        // Un nombre JSON que le logiciel ecrit est un decimal (`nombre_json`) : il se lit exactement.
                         Value::Number(n) => crate::num::dec_texte(&nombre_ecrit(n)).ok(),
-                        Value::Null | Value::Bool(_) | Value::String(_) | Value::Array(_) | Value::Object(_) => None,
+                        Value::String(t) => crate::num::dec_texte(t).ok(),
+                        Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
                     };
                     if let Some(d) = lu {
                         *v = Value::String(dire(d));

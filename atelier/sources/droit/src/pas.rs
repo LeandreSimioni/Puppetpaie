@@ -103,7 +103,7 @@ impl<'de> Deserialize<'de> for TauxDePas {
 
 // Un texte : il s'ecrit et se lit tel que la DGFiP le transmet (« 1.90 », `TauxDePas::lire`), jamais a la francaise.
 impl crate::fiche::FormeDeCase for TauxDePas {
-    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Texte;
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Taux;
 }
 
 /// L'IDENTIFIANT DU TAUX DE PAS (S21.G00.50.008) : « Identifiant du taux porté par le CRM PAS [...] transmis par la
