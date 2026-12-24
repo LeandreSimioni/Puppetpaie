@@ -421,7 +421,7 @@ fn ecran_des_exports(ctx: &Contexte, salarie: Option<droit::contexte::IdSalarie>
         let titre = socle::liste::ListeFermee::libelle(&b)?.to_string();
         rangs.push(RangDeLEcran::qui_deplie(titre, b.exemple().map(str::to_string).into_iter().collect(), Route::ExportsPeriodes, LectureDesExports::Etats(ChargeDesEtats::du_besoin(b))));
     }
-    Ok(EcranDesExports { phrase: Phrase::fixe("Exports : ce qu'on envoie, ce qu'on paie, ce qu'on garde."), ecran: EcranRendu { rangs, ..EcranRendu::vide() } })
+    Ok(EcranDesExports { phrase: Phrase::fixe("Exports : ce qu'on envoie, ce qu'on paie, ce qu'on garde."), ecran: EcranRendu { rangs, en_lignes: true, ..EcranRendu::vide() } })
 }
 
 charge! {
@@ -667,7 +667,7 @@ fn ecran_des_etats(ctx: &Contexte, c: &ChargeDesEtats) -> R<(Phrase, EcranDesEta
         (None, None) => return Ok(rien("Rien de ce besoin ne sert à cette compagnie pour ses mois payés.")),
     };
     let phrase = socle::phrase!("{} : {}.", besoin, etat.livre.etat.libelle()?);
-    let mut ecran = EcranRendu { rangs_sous_les_gestes: true, ..EcranRendu::vide() };
+    let mut ecran = EcranRendu { rangs_sous_les_gestes: true, en_lignes: true, ..EcranRendu::vide() };
     questions_d_un_etat(ctx, etat, c, &mut ecran)?;
     if c.etat.is_none() {
         // L'etat ouvert dit ce qu'il porte, comme les autres sous lui.

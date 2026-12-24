@@ -218,7 +218,7 @@ function dessinerOuEnEst(e, mois) {
   const envois = e.envois || [];
   if (!o.dernier && !o.prochaine && !envois.length) { cible.innerHTML = ""; return; }
   cible.innerHTML = `
-    <div class="carte" style="margin-top:20px">
+    <div class="carte">
       <h2>${echapper(o.titre)}</h2>
       ${encart(o.dernier)}
       ${envois.map((x, i) => `<div class="encart ${ENCART_DE_COULEUR[x.couleur]}">${enPhrase(x.phrase)}${x.refaire

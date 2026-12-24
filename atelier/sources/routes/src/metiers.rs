@@ -345,7 +345,7 @@ fn geste_qui_cree(classements: &[crate::ouverture::Choix]) -> R<GesteDuMetier> {
         })
         .collect::<R<Vec<_>>>()?;
     let choix = ChoixDuMetier { copie_de: Some(copie_de), cadre: Some(cadre), statut_conventionnel: Some(classements.to_vec()) };
-    Ok(GesteDeRoute::avec_cases(Route::MetierCree, ChargeDesMetiers::default(), CREER, MetierACreer::CHARGE.champs.iter().map(|c| c.champ.nom).collect(), ValeursDuMetier::default(), choix))
+    Ok(GesteDeRoute::avec_cases(Route::MetierCree, ChargeDesMetiers::default(), CREER, MetierACreer::CHARGE.champs.iter().map(|c| c.champ.nom).collect(), ValeursDuMetier::default(), choix).secondaire())
 }
 
 const CREER: Affiche = Affiche::new("Créer un métier");
