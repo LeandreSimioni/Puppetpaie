@@ -362,6 +362,7 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
     use socle::ecran::{ColonneRendue, RangeeRendue, SorteDeRangee};
     use socle::grandeurs::Montant;
     let pile = engagement::calcul::pile_de_la_paie(ctx, p)?;
+    let du_contrat = engagement::calcul::garanties_de_prevoyance(ctx, p)?.into_iter().chain([droit::forme_bareme::MUTUELLE]).collect::<Vec<_>>();
     let euros = |m: Montant| (!m.est_nul()).then(|| socle::texte::euros(m));
     let taux = |t: socle::grandeurs::Taux| format!("{} %", socle::texte::taux_au_millieme(t));
     let colonnes = vec![
@@ -408,6 +409,11 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
                     Some(r) => {
                         let rangee = match &r.source {
                             Some(f) => rangee.avec_le_i(0, ce_qui_fonde(f)),
+                            // Une somme : chaque ligne qui suit dit son texte.
+                            None if r.composants_encaisses.is_some() => rangee.avec_le_i(0, "La somme des lignes qui suivent.".to_string()),
+                            // Une garantie sans texte est celle du contrat que la compagnie a souscrit (`bareme_sante`,
+                            // `bareme_prevoyance`).
+                            None if du_contrat.contains(&r.id) => rangee.avec_le_i(0, concat!("Le taux du contrat de la compagnie, dit dans ", droit::page!(Employeur), ".").to_string()),
                             None => rangee,
                         };
                         // Ce qu'est sa base, quand la ligne la montre.
@@ -416,7 +422,10 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
                             None => rangee,
                         }
                     }
-                    None if engagement::calcul::ALLEGEMENTS.contains(&l.id) => rangee,
+                    None if engagement::calcul::ALLEGEMENTS.contains(&l.id) => match engagement::base_dite::ce_qui_fonde_l_allegement(&pile, p, &l.id)? {
+                        Some(f) => rangee.avec_le_i(0, ce_qui_fonde(&f)),
+                        None => rangee,
+                    },
                     None => return Err(socle::refus!("La ligne « {} » de la paie n'est pas dans le barème sur lequel elle s'est calculée.", l.libelle)),
                 }
             }
@@ -434,19 +443,34 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
                 RangeeRendue::de(SorteDeRangee::SousTotal, vec![Some(libelle), None, None, euros(salarie), None, Some(socle::texte::euros(employeur))])
             }
             RangeeDuBulletin::Versement { designation, montant } => RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(designation), None, None, Some(socle::texte::euros(montant))]),
-            RangeeDuBulletin::Montant { libelle, montant, sorte } => {
+            RangeeDuBulletin::Montant { libelle, montant, sorte, compose } => {
                 let dit = Some(socle::texte::euros(montant));
-                match sorte {
+                let rangee = match sorte {
                     SorteDeMontantDuBulletin::MisEnValeur => RangeeRendue::de(SorteDeRangee::TotalGeneral, vec![Some(libelle), None, None, dit]),
                     SorteDeMontantDuBulletin::Dit => RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(libelle), None, None, dit]),
                     // Ce que l'employeur verse en tout, dans sa colonne.
                     SorteDeMontantDuBulletin::VerseParLEmployeur => RangeeRendue::de(SorteDeRangee::TotalGeneral, vec![Some(libelle), None, None, None, None, dit]),
+                };
+                match compose {
+                    Some(de) => rangee.avec_le_i(0, de.to_string()),
+                    None => rangee,
                 }
             }
-            RangeeDuBulletin::Impot(i) => RangeeRendue::de(
-                SorteDeRangee::Ligne,
-                vec![Some(i.libelle.to_string()), i.base.map(socle::texte::euros), i.taux.map(|t| taux(t.taux())), Some(socle::texte::euros(i.montant))],
-            ),
+            RangeeDuBulletin::Impot(i) => {
+                let rangee = RangeeRendue::de(
+                    SorteDeRangee::Ligne,
+                    vec![Some(i.libelle.to_string()), i.base.map(socle::texte::euros), i.taux.map(|t| taux(t.taux())), Some(socle::texte::euros(i.montant))],
+                );
+                // BOI-IR-PAS-30-10-20, § 10 (`atelier/reference/sources/bofip/BOI-IR-PAS-30-10-20-extrait-taux.md`).
+                rangee.avec_le_i(
+                    0,
+                    match i.taux {
+                        Some(_) => "Le taux que l'administration fiscale transmet pour ce salarié ou, à défaut, celui de la grille par défaut (BOFiP, BOI-IR-PAS-30-10-20, § 10).",
+                        None => "La retenue d'un salarié domicilié hors de France, à la place du prélèvement à la source (CGI, articles 182 A et 182 A bis).",
+                    }
+                    .to_string(),
+                )
+            }
         });
     }
     Ok(socle::ecran::TableauRendu::de(colonnes, rangees))

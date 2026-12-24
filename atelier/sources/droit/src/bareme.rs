@@ -14,6 +14,7 @@ use crate::assiette::Assiette;
 use crate::base_assujettie::BaseAssujettie;
 use crate::code_cotisation::CodeCotisation81;
 use crate::natures::{AuMois, Nature};
+use crate::source::Fondement;
 use crate::fiche::{CaseARemplir, CaseEntreprise, ChampsEntreprise, Lue, ChampsSalarie, Etablissement, Nic, SalarieDuContrat, Siret, Statut, StatutCategorielRc, IDCC_3090};
 use socle::date::{Duree, EnMois, Jour};
 use socle::mois::Annee;
@@ -66,8 +67,12 @@ fn nom_du_salarie(sal: &SalarieDuContrat) -> String {
     }
 }
 
-/// Ce qu'une couche ecrit d'une rubrique remplace ce que la rubrique portait.
+/// Ce qu'une couche ecrit d'une rubrique remplace ce que la rubrique portait. UN TAUX VIENT AVEC SON TEXTE : la couche qui
+/// change une part porte la source du nouveau taux, ou n'en a pas ; celle du taux d'avant ne le fonde pas.
 pub(crate) fn modifier(r: &mut Rubrique, m: &RubriqueModifiee) {
+    if change_un_taux(m) {
+        r.source = None;
+    }
     macro_rules! si {
         ($($c:ident),*) => { $( if let Some(x) = &m.$c { r.$c = Some(x.clone()); } )* };
     }
@@ -100,9 +105,17 @@ pub(crate) fn modifier(r: &mut Rubrique, m: &RubriqueModifiee) {
     }
 }
 
+/// La couche change-t-elle une part de la rubrique : un taux, ses composants, ou une part effacee ?
+fn change_un_taux(m: &RubriqueModifiee) -> bool {
+    m.taux_pat.is_some() || m.taux_sal.is_some() || m.composants.is_some() || m.composants_pat.is_some() || m.composants_sal.is_some() || m.efface.iter().flatten().next().is_some()
+}
+
 /// Ce qu'une couche ecrit d'une modification s'ajoute a ce qu'une autre en ecrit (une couche de statut sur celle de sa
 /// categorie).
 pub(crate) fn par_dessus(base: &mut RubriqueModifiee, m: &RubriqueModifiee) {
+    if change_un_taux(m) {
+        base.source = None;
+    }
     macro_rules! si {
         ($($c:ident),*) => { $( if m.$c.is_some() { base.$c = m.$c.clone(); } )* };
     }
@@ -124,6 +137,9 @@ pub(crate) fn par_dessus(base: &mut RubriqueModifiee, m: &RubriqueModifiee) {
 
 /// Ce qu'une couche ecrit d'une cotisation de la DSN remplace ce qu'elle portait.
 pub(crate) fn modifier_cotisation(c: &mut CotisationDsn, m: &CotisationModifiee) {
+    if change_le_taux(m) {
+        c.source = None;
+    }
     if let Some(b) = &m.bloc78 {
         c.bloc78 = b.clone();
     }
@@ -153,8 +169,16 @@ pub(crate) fn modifier_cotisation(c: &mut CotisationDsn, m: &CotisationModifiee)
     }
 }
 
+/// `change_un_taux`, pour une cotisation.
+fn change_le_taux(m: &CotisationModifiee) -> bool {
+    m.taux.is_some() || m.composants.is_some() || m.efface.iter().flatten().next().is_some()
+}
+
 /// `par_dessus`, pour une cotisation.
 pub(crate) fn cotisation_par_dessus(base: &mut CotisationModifiee, m: &CotisationModifiee) {
+    if change_le_taux(m) {
+        base.source = None;
+    }
     macro_rules! si {
         ($($c:ident),*) => { $( if m.$c.is_some() { base.$c = m.$c.clone(); } )* };
     }
@@ -677,14 +701,16 @@ fn sans_mutuelle(mut bar: Pile) -> Pile {
     bar
 }
 
-/// Pose la cotisation de la mutuelle sur sa rubrique.
-fn poser_mutuelle(mut bar: Pile, base: Option<Assiette>, total: Taux, pat: Coefficient, libelle: Option<&str>) -> Pile {
+/// Pose la cotisation de la mutuelle sur sa rubrique ; `source` : le texte qui fixe son taux, aucun quand c'est celui du
+/// contrat de la compagnie.
+fn poser_mutuelle(mut bar: Pile, base: Option<Assiette>, total: Taux, pat: Coefficient, libelle: Option<&str>, source: Option<Fondement>) -> Pile {
     for r in bar.rubriques_bulletin.iter_mut().filter(|r| r.id == MUTUELLE) {
         if let Some(b) = base {
             r.base = Some(b);
         }
         r.taux_pat = Some(TauxDate((total * pat).au_pair(4)));
         r.taux_sal = Some((total - total * pat).au_pair(4));
+        r.source = source.clone();
         if let Some(l) = libelle {
             r.libelle = Some(l.to_string());
         }
@@ -695,8 +721,8 @@ fn poser_mutuelle(mut bar: Pile, base: Option<Assiette>, total: Taux, pat: Coeff
 /// Ce que la convention fait de la ligne mutuelle.
 pub(crate) enum Mutuelle {
     Sans,
-    /// `total` : la cotisation, en % du plafond mensuel ; `pat` : la part de l'employeur.
-    Pose { base: Assiette, total: Taux, pat: Coefficient },
+    /// `total` : la cotisation, en % du plafond mensuel ; `pat` : la part de l'employeur ; `source` : le texte du taux.
+    Pose { base: Assiette, total: Taux, pat: Coefficient, source: Option<Fondement> },
 }
 
 /// Le champ de la fiche Employeur qui dit ce que le contrat de sante de la compagnie fait d'un mois entierement suspendu
@@ -816,8 +842,8 @@ pub fn bareme_sante(bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat, n
     let au_mois = &au_mois;
     match prevoyance::sante_conventionnelle(ent, sal, au_mois, fin)? {
         Some(Mutuelle::Sans) => return Ok(sans_mutuelle(bar)),
-        Some(Mutuelle::Pose { base, total, pat }) => {
-            return Ok(poser_mutuelle(bar, Some(base), total, pat, Some("Complémentaire santé conventionnelle")))
+        Some(Mutuelle::Pose { base, total, pat, source }) => {
+            return Ok(poser_mutuelle(bar, Some(base), total, pat, Some("Complémentaire santé conventionnelle"), source))
         }
         None => {}
     }
@@ -859,7 +885,7 @@ la Securite sociale), et pas plus de 100.",
                 socle::texte::virgule(part)
             ));
         }
-        return Ok(poser_mutuelle(bar, Some(Assiette::PssPeriode), total, part.en_coefficient(), Some("Complémentaire santé (contrat de l'entreprise)")));
+        return Ok(poser_mutuelle(bar, Some(Assiette::PssPeriode), total, part.en_coefficient(), Some("Complémentaire santé (contrat de l'entreprise)"), None));
     }
     // La dispense d'un permanent 3090 : l'accord du 19/07/2024 (art. 9.1, 9.2,
     // `atelier/reference/sources/kali-3090-accord-sante-permanents-20240719-20261011.md`) rend l'adhesion obligatoire
@@ -904,7 +930,7 @@ ou sa dispense s'il en a une.",
     total = total + taux.enfant.fois(ayants.enfants);
     // Au moins la moitie a la charge de l'employeur (L911-7) : le releve du bareme dit la part.
     let part_pat = releve.part_employeur.en_coefficient();
-    Ok(poser_mutuelle(bar, None, total, part_pat, None))
+    Ok(poser_mutuelle(bar, None, total, part_pat, None, releve.source))
 }
 
 /// Le taux AT/MP : un seul endroit ou l'ecrire, les rubriques s'en deduisent. Le taux que la case de la configuration
@@ -964,7 +990,8 @@ pub fn bareme_prevoyance(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuC
             // Une convention sans regime pour ses non cadres : pas de ligne.
             prevoyance::Cotisation::SansRegime => {}
             // Pas encore due : la ligne reste, a taux nul, sur l'assiette du bareme.
-            prevoyance::Cotisation::PasDue => {
+            prevoyance::Cotisation::PasDue { source } => {
+                rr.source = source.clone();
                 rr.taux_pat = Some(TauxDate(Taux::points(0)));
                 rr.taux_sal = Some(Taux::points(0));
                 rubriques.push(rr);
@@ -973,6 +1000,7 @@ pub fn bareme_prevoyance(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuC
                 rr.taux_pat = Some(TauxDate(t1.taux_pat));
                 rr.taux_sal = Some(t1.taux_sal);
                 rr.base = Some(t1.base.clone());
+                rr.source = t1.source.clone();
                 rubriques.push(rr);
                 if let Some((t2, composant)) = t2 {
                     rubriques.push(Rubrique {
@@ -984,6 +1012,7 @@ pub fn bareme_prevoyance(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuC
                         // Le composant que le regime de la convention dit de sa tranche 2 (`Tranche2::composant_79`, ou
                         // celui de l'extension), avec sa source.
                         composant_79: Some(composant.clone()),
+                        source: t2.source.clone(),
                         ..Rubrique::nommee(PREVOYANCE_T2)
                     });
                 }

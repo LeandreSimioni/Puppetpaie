@@ -2407,7 +2407,23 @@
       "taux_sal": null,
       "facteur_atmp": 0.7,
       "rempli_par": "bareme::bareme_atmp -- le taux AT/MP est propre a l'etablissement (config/baremes/<annee>.json, cle `taux_atmp`) et il ne s'ecrit qu'une fois. La rubrique porte son FACTEUR : 0,70 pour un artiste, dont les taux Urssaf sont abattus de 30 % (arrete du 24/01/1975), 1 pour tout le monde d'autre.",
-      "note": "Le taux AT/MP est celui de l'établissement : notifié par la CARSAT et saisi par la compagnie (code risque et taux), ou, pour un risque « TC », le taux collectif de l'arrêté de l'année (`risques_atmp`). L'artiste du spectacle cotise à 70 % du taux (arrêté du 24/01/1975, art. 1 ; l'Urssaf : « le taux d'accident du travail à deux décimales doit être abattu et arrondi à la décimale la plus proche ») ; l'abattement porte sur le taux, et ne vaut pas pour le technicien."
+      "note": "Le taux AT/MP est celui de l'établissement : notifié par la CARSAT et saisi par la compagnie (code risque et taux), ou, pour un risque « TC », le taux collectif de l'arrêté de l'année (`risques_atmp`). L'artiste du spectacle cotise à 70 % du taux (arrêté du 24/01/1975, art. 1 ; l'Urssaf : « le taux d'accident du travail à deux décimales doit être abattu et arrondi à la décimale la plus proche ») ; l'abattement porte sur le taux, et ne vaut pas pour le technicien.",
+      "source": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+            "emetteur": "loi",
+            "article": "L242-5",
+            "citation": "Le taux de la cotisation due au titre des accidents du travail et des maladies professionnelles est déterminé annuellement pour chaque catégorie de risques par la caisse d'assurance retraite et de la santé au travail d'après les règles fixées par décret."
+          },
+          {
+            "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+            "emetteur": "loi",
+            "article": "arrêté du 24/01/1975, art. 1er",
+            "citation": "sont fixés à raison de 70 % des taux du régime général des salariés"
+          }
+        ]
+      }
     },
     {
       "id": "vieil_plaf",
@@ -3153,7 +3169,23 @@
       "taux_sal": null,
       "facteur_atmp": 0.7,
       "rempli_par": "bareme::bareme_atmp -- le taux AT/MP est propre a l'etablissement (config/baremes/<annee>.json, cle `taux_atmp`) et il ne s'ecrit qu'une fois. La rubrique porte son FACTEUR : 0,70 pour un artiste, dont les taux Urssaf sont abattus de 30 % (arrete du 24/01/1975), 1 pour tout le monde d'autre.",
-      "note": "Le taux AT/MP est celui de l'établissement (notifié par la CARSAT, saisi par la compagnie ; pour un risque TC, le taux collectif de l'arrêté). L'artiste cotise à 70 % du taux, à deux décimales arrondi à la décimale la plus proche (arrêté du 24/01/1975 ; Urssaf) ; pas le technicien."
+      "note": "Le taux AT/MP est celui de l'établissement (notifié par la CARSAT, saisi par la compagnie ; pour un risque TC, le taux collectif de l'arrêté). L'artiste cotise à 70 % du taux, à deux décimales arrondi à la décimale la plus proche (arrêté du 24/01/1975 ; Urssaf) ; pas le technicien.",
+      "source": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+            "emetteur": "loi",
+            "article": "L242-5",
+            "citation": "Le taux de la cotisation due au titre des accidents du travail et des maladies professionnelles est déterminé annuellement pour chaque catégorie de risques par la caisse d'assurance retraite et de la santé au travail d'après les règles fixées par décret."
+          },
+          {
+            "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+            "emetteur": "loi",
+            "article": "arrêté du 24/01/1975, art. 1er",
+            "citation": "sont fixés à raison de 70 % des taux du régime général des salariés"
+          }
+        ]
+      }
     },
     {
       "id": "vieil_plaf",
@@ -4733,7 +4765,13 @@
           "taux_sal": null,
           "facteur_atmp": 1.0,
           "rempli_par": "bareme::bareme_atmp -- le taux AT/MP est propre a l'etablissement (config/baremes/<annee>.json, cle `taux_atmp`) et il ne s'ecrit qu'une fois. La rubrique porte son FACTEUR : 0,70 pour un artiste, dont les taux Urssaf sont abattus de 30 % (arrete du 24/01/1975), 1 pour tout le monde d'autre.",
-          "note": "Le technicien cotise au taux AT/MP de l'établissement, sans abattement (l'Urssaf : « Seuls les artistes du spectacle sont concernés par l'application des taux réduits »)."
+          "note": "Le technicien cotise au taux AT/MP de l'établissement, sans abattement (l'Urssaf : « Seuls les artistes du spectacle sont concernés par l'application des taux réduits »).",
+          "source": {
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+            "emetteur": "loi",
+            "article": "L242-5",
+            "citation": "Le taux de la cotisation due au titre des accidents du travail et des maladies professionnelles est déterminé annuellement pour chaque catégorie de risques par la caisse d'assurance retraite et de la santé au travail d'après les règles fixées par décret."
+          }
         },
         {
           "id": "vieil_plaf",
@@ -5964,7 +6002,13 @@
           "taux_sal": null,
           "facteur_atmp": 1.0,
           "rempli_par": "bareme::bareme_atmp -- le taux AT/MP est propre a l'etablissement (config/baremes/<annee>.json, cle `taux_atmp`) et il ne s'ecrit qu'une fois. La rubrique porte son FACTEUR : 0,70 pour un artiste, dont les taux Urssaf sont abattus de 30 % (arrete du 24/01/1975), 1 pour tout le monde d'autre.",
-          "note": "Le technicien cotise au taux AT/MP de l'établissement, sans abattement."
+          "note": "Le technicien cotise au taux AT/MP de l'établissement, sans abattement.",
+          "source": {
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+            "emetteur": "loi",
+            "article": "L242-5",
+            "citation": "Le taux de la cotisation due au titre des accidents du travail et des maladies professionnelles est déterminé annuellement pour chaque catégorie de risques par la caisse d'assurance retraite et de la santé au travail d'après les règles fixées par décret."
+          }
         },
         {
           "id": "vieil_plaf",
@@ -7414,7 +7458,17 @@
           "taux_sal": 0.12,
           "base": "t1_journaliere",
           "libelle": "Complémentaire Incapacité Invalidité Décès (Audiens, cadres)",
-          "note": "Prevoyance INTERBRANCHE des cadres intermittents : 1,74 % en 2025 (fiche de parametrage Audiens version 139 du 13/12/2025 (atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml), periode de validite 01/01/2025-31/12/2025, groupe CADRE ET ASSIMILES PREVOYANCE), 1,62 employeur / 0,12 salarie. Lu au centime sur la metteuse en scene de juin 2025 (320,00) : assiette CSG 319,58 = 314,40 + 320 x 1,62 ; 059 = 5,18 + 0,38 = 5,56."
+          "note": "Prevoyance INTERBRANCHE des cadres intermittents : 1,74 % en 2025 (fiche de parametrage Audiens version 139 du 13/12/2025 (atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml), periode de validite 01/01/2025-31/12/2025, groupe CADRE ET ASSIMILES PREVOYANCE), 1,62 employeur / 0,12 salarie. Lu au centime sur la metteuse en scene de juin 2025 (320,00) : assiette CSG 319,58 = 314,40 + 320 x 1,62 ; 059 = 5,18 + 0,38 = 5,56.",
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+                "emetteur": "audiens",
+                "article": "Paramètres Audiens 2025, p. 4, prévoyance et santé des intermittents cadres",
+                "citation": "Cadres 0,12% 0,88% 0,74% 0,12% 1,62%"
+              }
+            ]
+          }
         },
         "retraite_t1": {
           "base": "t1_journaliere",
@@ -7432,6 +7486,22 @@
           "cet_si_depasse": {
             "pat": 0.21,
             "sal": 0.14
+          },
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+                "emetteur": "audiens",
+                "article": "Paramètres Audiens 2025, p. 3, cadres, T1 journalière",
+                "citation": "T1 journalière 3,93 % 3,94 %"
+              },
+              {
+                "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+                "emetteur": "audiens",
+                "article": "Paramètres Audiens 2025, p. 3, CEG T1",
+                "citation": "T1 journalière 0,86 % 1,29 %"
+              }
+            ]
           }
         },
         "ccn": {
@@ -7587,7 +7657,17 @@
             0.12
           ],
           "base": "t1_journaliere",
-          "note": "Prevoyance INTERBRANCHE cadres : 0,12 + 0,88 = 1,00 prevoyance, 0,81 fonds collectif. Sur la T1 journaliere, comme la ligne du bulletin (220 pour un cachet de 250) ; sans reel en face au-dela de la T1 -- juin 2025 (320 < 440) ne tranche pas.\nPrevoyance INTERBRANCHE des cadres intermittents : 1,74 % en 2025 (fiche de parametrage Audiens version 139 du 13/12/2025 (atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml), periode de validite 01/01/2025-31/12/2025, groupe CADRE ET ASSIMILES PREVOYANCE), 1,62 employeur / 0,12 salarie. Lu au centime sur la metteuse en scene de juin 2025 (320,00) : assiette CSG 319,58 = 314,40 + 320 x 1,62 ; 059 = 5,18 + 0,38 = 5,56. Affectation 202 : la seule affiliation Audiens de 2025."
+          "note": "Prevoyance INTERBRANCHE cadres : 0,12 + 0,88 = 1,00 prevoyance, 0,81 fonds collectif. Sur la T1 journaliere, comme la ligne du bulletin (220 pour un cachet de 250) ; sans reel en face au-dela de la T1 -- juin 2025 (320 < 440) ne tranche pas.\nPrevoyance INTERBRANCHE des cadres intermittents : 1,74 % en 2025 (fiche de parametrage Audiens version 139 du 13/12/2025 (atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml), periode de validite 01/01/2025-31/12/2025, groupe CADRE ET ASSIMILES PREVOYANCE), 1,62 employeur / 0,12 salarie. Lu au centime sur la metteuse en scene de juin 2025 (320,00) : assiette CSG 319,58 = 314,40 + 320 x 1,62 ; 059 = 5,18 + 0,38 = 5,56. Affectation 202 : la seule affiliation Audiens de 2025.",
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+                "emetteur": "audiens",
+                "article": "Paramètres Audiens 2025, p. 4, prévoyance et santé des intermittents cadres",
+                "citation": "Cadres 0,12% 0,88% 0,74% 0,12% 1,62%"
+              }
+            ]
+          }
         }
       },
       "source": {
@@ -7734,7 +7814,23 @@
             }
           ],
           "base": "t1_journaliere",
-          "libelle": "Complémentaire Incapacité Invalidité Décès (Audiens, cadres)"
+          "libelle": "Complémentaire Incapacité Invalidité Décès (Audiens, cadres)",
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+                "emetteur": "audiens",
+                "article": "Paramètres 2026, p. 4, prévoyance et santé des intermittents cadres",
+                "citation": "Cadres 0,12% 0,88% 0,81% 0,12% 1,69%"
+              },
+              {
+                "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+                "emetteur": "audiens",
+                "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents cadres",
+                "citation": "Cadres 0,265% 1,025% 0,81% 0,265% 1,835%"
+              }
+            ]
+          }
         },
         "retraite_t1": {
           "base": "t1_journaliere",
@@ -7752,6 +7848,22 @@
           "cet_si_depasse": {
             "pat": 0.21,
             "sal": 0.14
+          },
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+                "emetteur": "audiens",
+                "article": "Paramètres Audiens 2026, p. 3, cadres, T1 journalière",
+                "citation": "T1 journalière 3,93 % 3,94 %"
+              },
+              {
+                "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+                "emetteur": "audiens",
+                "article": "Paramètres Audiens 2026, p. 3, CEG T1",
+                "citation": "T1 journalière 0,86 % 1,29 %"
+              }
+            ]
           }
         },
         "ccn": {

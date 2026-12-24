@@ -10,6 +10,7 @@ use crate::assiette::Assiette;
 use crate::fiche::{ExtensionT2, Idcc, Lue};
 use crate::forme_bareme::Composant79;
 use crate::natures::AuMois;
+use crate::source::Fondement;
 use socle::echec::Lieu;
 use socle::grandeurs::{Montant, Taux};
 use socle::texte::pourcent;
@@ -274,7 +275,7 @@ charge de l'employeur (XII.2.1.11), et pas plus de 100.",
         ));
     }
     let base = sante.base.clone();
-    Ok(Some(Mutuelle::Pose { base, total, pat: part.en_coefficient() }))
+    Ok(Some(Mutuelle::Pose { base, total, pat: part.en_coefficient(), source: sante.source.clone() }))
 }
 
 /// `super::minimum_sante`.
@@ -355,6 +356,10 @@ fn bloc_au(b: &Bloc, jour: &Jour) -> R<Bloc> {
         }
         if c.ventilation.is_some() {
             out.ventilation = c.ventilation.clone();
+        }
+        // Le nouveau taux vient avec son texte.
+        if c.taux.is_some() || c.t2.is_some() {
+            out.source = c.source.clone();
         }
     }
     Ok(out)
@@ -440,42 +445,52 @@ nouveau le laisserait sans couverture pendant un an."),
     ))
 }
 
-/// (taux minimum de tranche 1, d'ou il vient) pour ce salarie ; `None` : ni la convention (elle fixe la repartition,
+/// Le minimum de tranche 1 d'un salarie : son taux, d'ou il vient en mots, et le texte qui le fixe.
+struct Minimum {
+    taux: Taux,
+    origine: String,
+    source: Option<Fondement>,
+}
+
+/// Le taux minimum de tranche 1 pour ce salarie ; `None` : ni la convention (elle fixe la repartition,
 /// pas le taux : `contrat_requis`) ni l'obligation cadre n'en fixent.
-fn minimum_t1(reg: &Regime, annexe: Option<&crate::fiche::AnnexeConvention>, cadre: bool) -> R<Option<(Taux, String)>> {
-    let mut retenu = reg.obligatoire.taux.map(|t| (t, format!("{} : {}", reg.texte, pourcent(t))));
-    let sup = annexe.and_then(|n| reg.annexes.as_ref().and_then(|a| a.get(n)).map(|a| (n, a.taux)));
-    if let Some((n, s)) = sup.filter(|(_, s)| retenu.as_ref().is_none_or(|(t, _)| s > t)) {
-        retenu = Some((s, format!("annexe {} de la convention : {}", n, pourcent(s))));
+fn minimum_t1(reg: &Regime, annexe: Option<&crate::fiche::AnnexeConvention>, cadre: bool) -> R<Option<Minimum>> {
+    let mut retenu = reg.obligatoire.taux.map(|t| Minimum { taux: t, origine: format!("{} : {}", reg.texte, pourcent(t)), source: reg.obligatoire.source.clone() });
+    let sup = annexe.and_then(|n| reg.annexes.as_ref().and_then(|a| a.get(n)).map(|a| (n, a)));
+    if let Some((n, a)) = sup.filter(|(_, a)| retenu.as_ref().is_none_or(|m| a.taux > m.taux)) {
+        retenu = Some(Minimum { taux: a.taux, origine: format!("annexe {} de la convention : {}", n, pourcent(a.taux)), source: a.source.clone() });
     }
     if cadre {
-        if let Some(propre) = reg.obligatoire_cadre.as_ref().and_then(|oc| oc.taux) {
-            let t = match sup {
-                Some((_, s)) => propre.max(s),
-                None => propre,
+        if let Some((oc, propre)) = reg.obligatoire_cadre.as_ref().and_then(|oc| oc.taux.map(|t| (oc, t))) {
+            let (taux, source) = match sup {
+                Some((_, a)) if a.taux > propre => (a.taux, &a.source),
+                _ => (propre, &oc.source),
             };
-            retenu = Some((t, format!("{} : {} (cadres)", reg.texte, pourcent(t))));
+            retenu = Some(Minimum { taux, origine: format!("{} : {} (cadres)", reg.texte, pourcent(taux)), source: source.clone() });
         }
-        let plancher = catalogue()?.obligation_cadre.taux_t1;
-        if retenu.as_ref().is_none_or(|(t, _)| plancher > *t) {
-            let pourquoi = match &retenu {
-                Some((_, p)) => format!("{}, porte a {} par l'obligation cadre (ANI du 17/11/2017)", p, pourcent(plancher)),
+        let obligation = &catalogue()?.obligation_cadre;
+        let plancher = obligation.taux_t1;
+        if retenu.as_ref().is_none_or(|m| plancher > m.taux) {
+            let origine = match &retenu {
+                Some(m) => format!("{}, porte a {} par l'obligation cadre (ANI du 17/11/2017)", m.origine, pourcent(plancher)),
                 None => format!("l'obligation cadre (ANI du 17/11/2017) : {}", pourcent(plancher)),
             };
-            retenu = Some((plancher, pourquoi));
+            retenu = Some(Minimum { taux: plancher, origine, source: obligation.source.clone() });
         }
     }
     Ok(retenu)
 }
 
 /// Une tranche de la prevoyance d'un permanent : ses deux parts, en pourcent, son assiette, et si le regime de la
-/// convention l'impose (la tranche 2 obligatoire) ou si c'est son extension.
+/// convention l'impose (la tranche 2 obligatoire) ou si c'est son extension ; `source` : le texte de son taux, aucun quand
+/// c'est celui du contrat de la compagnie.
 #[derive(Debug, Clone)]
 pub struct Part {
     pub taux_pat: Taux,
     pub taux_sal: Taux,
     pub base: Assiette,
     pub obligatoire: bool,
+    pub source: Option<Fondement>,
 }
 
 /// Ce qu'un permanent cotise en prevoyance ce mois-la.
@@ -483,16 +498,17 @@ pub struct Part {
 pub enum Cotisation {
     /// La convention n'a pas de regime pour ses non cadres : pas de ligne.
     SansRegime,
-    /// Le regime existe, l'anciennete qui l'ouvre n'est pas atteinte (`ouverture`) : la ligne est a taux nul.
-    PasDue,
+    /// Le regime existe, l'anciennete qui l'ouvre n'est pas atteinte (`ouverture`) : la ligne est a taux nul ; `source` : le
+    /// texte qui dit quand elle s'ouvre.
+    PasDue { source: Option<Fondement> },
     /// La tranche 1, et la tranche 2 quand le regime ou son extension la porte.
     Due { t1: Part, t2: Option<(Part, Composant79)> },
 }
 
 /// `part_patronale` : la part du taux a la charge de l'employeur, en pourcent du taux.
-fn repartir(taux: Taux, part_patronale: Taux, base: Assiette, obligatoire: bool) -> Part {
+fn repartir(taux: Taux, part_patronale: Taux, base: Assiette, obligatoire: bool, source: Option<Fondement>) -> Part {
     let pat = (taux * part_patronale.en_coefficient()).au_pair(4);
-    Part { taux_pat: pat, taux_sal: (taux - pat).au_pair(4), base, obligatoire }
+    Part { taux_pat: pat, taux_sal: (taux - pat).au_pair(4), base, obligatoire, source }
 }
 
 /// La part patronale de la tranche 2 d'un bloc : la sienne quand le texte les distingue, sinon celle du bloc, que le
@@ -534,7 +550,7 @@ lus sur le contrat ou l'appel de cotisations. Rien n'est calcule.",
     }
     let (due, _) = ouverture(&reg, sal, au_mois, cadre, fin)?;
     if !due {
-        return Ok(Cotisation::PasDue);
+        return Ok(Cotisation::PasDue { source: reg.beneficiaires.source.clone() });
     }
 
     let minimum = minimum_t1(&reg, entreprise.annexe_convention.dite(), cadre)?;
@@ -547,7 +563,7 @@ lus sur le contrat ou l'appel de cotisations. Rien n'est calcule.",
             None => catalogue()?.obligation_cadre.part_patronale,
         };
     }
-    let taux = if contrat {
+    let (taux, source) = if contrat {
         let pour = if cadre { "cadres" } else { "non-cadres" };
         let Some(t1_contrat) = ent_taux.and_then(|t| if cadre { t.t1_cadre.dite() } else { t.t1_non_cadre.dite() }) else {
             return Err(socle::refus!(
@@ -560,7 +576,7 @@ minimum de la branche.",
             ));
         };
         let propose = socle::grandeurs::courte(*t1_contrat);
-        if let Some((mini, origine)) = minimum.as_ref().filter(|(mini, _)| propose < *mini) {
+        if let Some(Minimum { taux: mini, origine, .. }) = minimum.as_ref().filter(|m| propose < m.taux) {
             return Err(socle::refus!(
                 "Fiche Employeur, « Prévoyance des permanents », taux {} : \
 {} : c'est sous le minimum de la branche ({}, {}).\n  \
@@ -576,10 +592,10 @@ Corriger le contrat, ou revenir au regime conventionnel.",
         if let Some(p) = part_du_contrat {
             part_pat = socle::grandeurs::courte(*p);
         }
-        propose
+        (propose, None)
     } else {
         match minimum {
-            Some((mini, _)) => mini,
+            Some(m) => (m.taux, m.source),
             None => {
                 return Err(socle::refus!(
                     "Prévoyance des permanents, convention {} : {} ne fixe pas de taux de tranche 1 ; celui du contrat de \
@@ -599,7 +615,7 @@ l'employeur (ANI du 17/11/2017, art. 1er).",
         ));
     }
 
-    let t1 = repartir(taux, part_pat, obl.base.clone().ok_or_else(|| socle::fichiers::absent("obligatoire.base"))?, false);
+    let t1 = repartir(taux, part_pat, obl.base.clone().ok_or_else(|| socle::fichiers::absent("obligatoire.base"))?, false, source);
     let mut t2: Option<(Part, Composant79)> = None;
     // La tranche 2 dont le texte fixe le taux : celle des cadres quand leur bloc en a une, sinon celle du bloc commun.
     fn tranche_2(b: &Bloc) -> Option<(&Tranche2, Taux)> {
@@ -610,7 +626,7 @@ l'employeur (ANI du 17/11/2017, art. 1er).",
         None => Some(obl).filter(|b| tranche_2(b).is_some()),
     };
     if let Some((b, (tr, t2_taux))) = obligatoire_t2.filter(|_| !contrat).and_then(|b| tranche_2(b).map(|t| (b, t))) {
-        t2 = Some((repartir(t2_taux, part_t2(b, tr), tr.base.clone(), true), tr.composant_79.clone()));
+        t2 = Some((repartir(t2_taux, part_t2(b, tr), tr.base.clone(), true, b.source.clone()), tr.composant_79.clone()));
     }
     let ext = ent.and_then(|p| p.extension_t2.dite());
     if let Some(ext) = ext.filter(|e| **e == ExtensionT2::Tous || cadre) {
@@ -631,7 +647,7 @@ convention {}.",
             Some(p) => socle::grandeurs::courte(*p),
             None => opt.part_patronale,
         };
-        t2 = Some((repartir(propre, part, opt.base.clone(), false), opt.composant_79.clone()));
+        t2 = Some((repartir(propre, part, opt.base.clone(), false, opt.source.clone()), opt.composant_79.clone()));
     }
     Ok(Cotisation::Due { t1, t2 })
 }
@@ -641,7 +657,7 @@ convention {}.",
 pub fn affiliation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: &Jour, entreprise: &ChampsEntreprise) -> R<super::AffiliationPrevoyance> {
     use super::AffiliationPrevoyance as A;
     match cotisation(sal, au_mois, cadre, Some(fin), entreprise)? {
-        Cotisation::SansRegime | Cotisation::PasDue => return Ok(A::NonAffilie),
+        Cotisation::SansRegime | Cotisation::PasDue { .. } => return Ok(A::NonAffilie),
         Cotisation::Due { .. } => {}
     }
     let reg = a_la_date(regime(super::la_convention(entreprise)?)?, Some(fin))?;

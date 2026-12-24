@@ -1117,6 +1117,11 @@ impl ImpotDuBulletin {
     }
 }
 
+/// De quoi se composent le montant net social (CSS R. 844-1, II) et le net imposable (norme DSN 2026.1, § 2.3.2), comme le
+/// calcul les fait (`calcul::net`).
+const COMPOSE_LE_NET_SOCIAL: &str = "Tout ce qui paie le travail, moins les cotisations du salarié, avant l'impôt et sans les remboursements de frais. C'est le montant à déclarer pour le RSA et la prime d'activité.";
+const COMPOSE_LE_NET_IMPOSABLE: &str = "Le brut moins les cotisations du salarié, plus la CSG et la CRDS non déductibles et ce que l'employeur paie pour la complémentaire santé, moins ce que la loi exonère d'impôt (les heures en plus, l'apprentissage). L'impôt se calcule dessus.";
+
 const IMPOT_PRELEVE: &str = "IMPÔT SUR LE REVENU PRÉLEVÉ À LA SOURCE";
 const IMPOT_NON_RESIDENT: &str = "IMPÔT SUR LE REVENU RETENU À LA SOURCE (NON-RÉSIDENT)";
 
@@ -1142,8 +1147,9 @@ pub enum RangeeDuBulletin {
     Detail(RangeeDuDetail),
     /// Une ligne de remuneration, un remboursement, un avantage en nature qui se deduit : sa designation et son montant.
     Versement { designation: String, montant: Montant },
-    /// Un montant du bulletin (le brut, un net, le total verse par l'employeur), et ce qu'il est (`SorteDeMontantDuBulletin`).
-    Montant { libelle: String, montant: Montant, sorte: SorteDeMontantDuBulletin },
+    /// Un montant du bulletin (le brut, un net, le total verse par l'employeur), ce qu'il est (`SorteDeMontantDuBulletin`),
+    /// et de quoi il se compose, quand son nom ne le dit pas.
+    Montant { libelle: String, montant: Montant, sorte: SorteDeMontantDuBulletin, compose: Option<&'static str> },
     /// L'impot sur le revenu.
     Impot(ImpotDuBulletin),
     /// Une ligne de cotisation d'un rappel de salaire verse avec la paie (`engagement::rappel::RappelCotise`), sous le
@@ -1161,7 +1167,8 @@ pub fn en_clair(ctx: &Contexte, p: &Paie, impot: Option<ImpotDuBulletin>) -> R<V
     let rembourse = remboursements(ctx, p)?;
     let nature = en_nature(ctx, p)?;
     let sans_taux = sans_taux(ctx, p)?;
-    let montant = |libelle: &str, montant: Montant, sorte: SorteDeMontantDuBulletin| RangeeDuBulletin::Montant { libelle: libelle.to_string(), montant, sorte };
+    let montant = |libelle: &str, montant: Montant, sorte: SorteDeMontantDuBulletin| RangeeDuBulletin::Montant { libelle: libelle.to_string(), montant, sorte, compose: None };
+    let compose = |libelle: &str, montant: Montant, sorte: SorteDeMontantDuBulletin, de: &'static str| RangeeDuBulletin::Montant { libelle: libelle.to_string(), montant, sorte, compose: Some(de) };
     let partie = |titre: &str| RangeeDuBulletin::Detail(RangeeDuDetail::Partie(titre.to_string()));
     let mut out = Vec::new();
     for (i, l) in p.remuneration.iter().enumerate().filter(|(i, _)| !rembourse.contains(i)) {
@@ -1178,7 +1185,7 @@ pub fn en_clair(ctx: &Contexte, p: &Paie, impot: Option<ImpotDuBulletin>) -> R<V
         out.extend(r.lignes.iter().cloned().map(RangeeDuBulletin::Rappel));
     }
     let des_rappels = |f: fn(&engagement::rappel::RappelCotise) -> Montant| p.rappels.iter().map(f).sum::<Montant>();
-    out.push(montant("MONTANT NET SOCIAL", p.net_social + des_rappels(|r| r.net_social), SorteDeMontantDuBulletin::MisEnValeur));
+    out.push(compose("MONTANT NET SOCIAL", p.net_social + des_rappels(|r| r.net_social), SorteDeMontantDuBulletin::MisEnValeur, COMPOSE_LE_NET_SOCIAL));
     if !rembourse.is_empty() || !nature.is_empty() {
         out.push(partie("REMBOURSEMENTS ET DÉDUCTIONS DIVERSES"));
         for i in &rembourse {
@@ -1193,7 +1200,7 @@ pub fn en_clair(ctx: &Contexte, p: &Paie, impot: Option<ImpotDuBulletin>) -> R<V
     let net_a_payer = p.net_a_payer + des_rappels(|r| r.net_a_payer);
     out.push(montant("MONTANT NET À PAYER AVANT IMPÔT SUR LE REVENU", net_a_payer, SorteDeMontantDuBulletin::MisEnValeur));
     out.push(partie("IMPÔT SUR LE REVENU"));
-    out.push(montant("Montant net imposable", p.net_imposable + des_rappels(|r| r.net_imposable), SorteDeMontantDuBulletin::Dit));
+    out.push(compose("Montant net imposable", p.net_imposable + des_rappels(|r| r.net_imposable), SorteDeMontantDuBulletin::Dit, COMPOSE_LE_NET_IMPOSABLE));
     if let Some(i) = impot {
         let retenu = i.montant;
         out.push(RangeeDuBulletin::Impot(i));
