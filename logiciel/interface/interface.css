@@ -1065,9 +1065,10 @@ details.rang-deplie > .rang-dedans { margin: 0 0 0 calc(4 * var(--pas)); }
 /* LES PAPIERS D'UN RANG, un par ligne sous lui (Léandre, 24/12/2026 : « il devrait toujours être à la ligne ») : sa case,
    son nom, sa pastille au bord droit ; un papier sans case garde la place de la sienne. */
 .rang-papiers { flex: 0 0 100%; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: var(--t-detail); }
-.rang-papier { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.rang-papier { display: flex; align-items: center; gap: 0 8px; }
+.rang-papier > :is(span, .lien):not(.pastille) { min-width: 0; text-align: left; }
 .rang-papiers:has(> .rang-papier > input) > .rang-papier:not(:has(> input)), .rang > .coche-du-rang ~ .rang-papiers { padding-left: calc(1.05 * var(--t-texte) + 8px); }
-.rang-papier > .pastille { margin-left: auto; }
+.rang-papier > .pastille { margin-left: auto; flex: none; }
 /* Une ligne sans case, parmi d'autres qui en ont une, garde la place de la sienne. */
 .liste-choix:not(:has(.rang-papiers)):has(> .rang > .coche-du-rang) > .rang:not(:has(> .coche-du-rang)) { padding-left: calc(1.05 * var(--t-texte) + 14px); }
 .pastille[data-papier-change] { text-decoration: none; }
