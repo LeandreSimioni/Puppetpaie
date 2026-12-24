@@ -2,6 +2,9 @@
 //! va dans un dossier utilisateur sous `CARGO_TARGET_TMPDIR`, jamais celui du poste ; le serveur n'ecoute que sur 127.0.0.1.
 #![forbid(unsafe_code)]
 
+#[path = "outils/mod.rs"]
+pub mod outils;
+
 use moteur::interface::demarrer_sur;
 use std::path::Path;
 
@@ -65,5 +68,110 @@ fn le_lanceur_refuse_en_phrase_et_un_corps_trop_gros_se_dit_en_json() {
     let v: serde_json::Value = serde_json::from_str(&corps).unwrap_or_else(|_| panic!("corps illisible : {:?}", corps));
     assert_eq!(v["ok"], serde_json::json!(false));
     assert!(v["refus"]["phrase"].as_str().unwrap().contains("trop"), "{}", corps);
+    let _ = std::fs::remove_dir_all(&utilisateur);
+}
+
+/// L'ASSISTANT, dans la fenetre d'une compagnie qui a son mot de passe du logiciel (pose par l'essai), chez un faux
+/// fournisseur : sa cle se scelle et ne s'ecrit nulle part en clair ; il sert les routes de la page et repond avec ce
+/// qu'elles rendent ; un acte reel et ses propres reglages lui sont refuses ; l'arreter finit la demande tout de suite ;
+/// quitter la compagnie oublie la conversation.
+#[test]
+fn l_assistant_sert_les_routes_sans_acte_reel_ni_cle_en_clair() {
+    use serde_json::{json, Value};
+    const CLE: &str = "cle-fictive-de-l-essai";
+    let (_verrou, utilisateur) = utilisateur();
+    let inst = outils::installation(&outils::dossier_de_test("interface_http", "assistant"), "2026.10.22");
+    std::fs::write(inst.join("logiciel/AGENTS.md"), "La notice.").unwrap();
+    std::env::set_var("PUPPETPAIE_CODE", outils::code_de(&inst));
+    std::env::set_var("PUPPETPAIE_CLE", inst.join("poste"));
+    let racine = routes::accueil::ajouter_venant(&inst, "La Compagnie", compagnie::installation::Venue::Neuve).unwrap().racine;
+    let sesame = socle::secret::Secret::nouveau("exemple");
+    compagnie::coffre::Coffre::du_poste(&racine).poser_ouverture(&sesame, None).unwrap();
+    compagnie::demande::garder_la_seance(&racine, &sesame).unwrap();
+
+    // LE FAUX FOURNISSEUR, de la forme d'OpenAI : une demande appelle l'outil qu'elle nomme (« <route> <charge> »), puis il
+    // repete ce que l'outil a rendu.
+    let (base, recu) = outils::serveur(move |q| {
+        if q.entete("authorization") != format!("Bearer {}", CLE) {
+            return Some(outils::http_json(401, &json!({"error": {"message": "inconnue"}})));
+        }
+        if q.chemin.ends_with("/models") {
+            return Some(outils::http_json(200, &json!({"data": [{"id": "grand"}]})));
+        }
+        let demande: Value = serde_json::from_slice(&q.corps).unwrap();
+        let dernier = demande["messages"].as_array().unwrap().last().unwrap().clone();
+        let texte = dernier["content"].as_str().unwrap().to_string();
+        let message = if dernier["role"] == "tool" {
+            json!({"role": "assistant", "content": format!("Rendu : {}", texte)})
+        } else {
+            if texte == "lent" {
+                std::thread::sleep(std::time::Duration::from_secs(8));
+            }
+            let (route, charge) = texte.split_once(' ').unwrap_or((&texte, "{}"));
+            let arguments = json!({"route": route, "charge": serde_json::from_str::<Value>(charge).unwrap()}).to_string();
+            json!({"role": "assistant", "content": null, "tool_calls": [{"id": "a", "type": "function", "function": {"name": "route", "arguments": arguments}}]})
+        };
+        let fin = if message["tool_calls"].is_array() { "tool_calls" } else { "stop" };
+        Some(outils::http_json(200, &json!({"choices": [{"message": message, "finish_reason": fin}]})))
+    });
+
+    let (f, port) = demarrer_sur(std::time::Duration::ZERO, 0).unwrap();
+    let jeton = f.adresse("x", port).split_once("jeton=").unwrap().1.to_string();
+    let poster = |chemin: &str, charge: Value| -> Value {
+        let corps = charge.to_string();
+        let (code, rendu) = requete_brute(port, &format!("POST {} HTTP/1.1\r\nHost: x\r\nX-Jeton: {}\r\nContent-Length: {}\r\n\r\n{}", chemin, jeton, corps.len(), corps));
+        assert_eq!(code, 200, "{} : {}", chemin, rendu);
+        serde_json::from_str(&rendu).unwrap()
+    };
+    let id = &compagnie::installation::liste_de(&inst).unwrap().into_iter().find(|c| c.racine == racine).unwrap().id.to_string();
+    assert_eq!(poster("/lanceur/choisir", json!([id]))["ok"], json!(true));
+
+    let regler = |cle: &str| poster("/api/assistant-enregistrer", json!({"actif": true, "fournisseur": "autre", "adresse": base, "modele": "grand", "cle": cle}));
+    assert!(regler("une-autre")["refus"]["phrase"].as_str().unwrap().contains("refuse la clé"));
+    let r = regler(CLE);
+    assert_eq!(r["ok"], json!(true), "{}", r);
+
+    // Une demande, et sa reponse, lue comme la page la lit : tant qu'il travaille, l'ecran se relit.
+    let dit = |r: &Value| r["resultat"]["fil"]["messages"].as_array().unwrap().last().unwrap()["reponse"].to_string();
+    let demander = |texte: &str| -> String {
+        let mut r = poster("/api/assistant-demander", json!({"demande": texte}));
+        while !r["resultat"]["attendre"].is_null() {
+            std::thread::sleep(std::time::Duration::from_millis(30));
+            r = poster("/api/assistant", json!({}));
+        }
+        assert_eq!(r["ok"], json!(true), "{}", r);
+        dit(&r)
+    };
+    let t = demander("coffre-etat");
+    assert!(t.contains("Le mot de passe du logiciel"), "{}", t);
+    let t = demander("assistant-reglages");
+    assert!(t.contains("sont à la personne"), "{}", t);
+    let t = demander("mot-de-passe-aux-actes {\"demander\": false}");
+    assert!(t.contains("mot de passe") && t.contains("refus"), "{}", t);
+
+    let debut = std::time::Instant::now();
+    assert!(!poster("/api/assistant-demander", json!({"demande": "lent"}))["resultat"]["attendre"].is_null());
+    let r = poster("/api/assistant-arreter", json!({}));
+    assert!(r["resultat"]["attendre"].is_null() && dit(&r).contains("Arrêté."), "{}", r);
+    assert!(debut.elapsed() < std::time::Duration::from_secs(5));
+
+    poster("/lanceur/accueil", json!([]));
+    compagnie::demande::garder_la_seance(&racine, &sesame).unwrap();
+    poster("/lanceur/choisir", json!([id]));
+    assert!(poster("/api/assistant", json!({}))["resultat"]["fil"].is_null());
+
+    // La cle : au fournisseur dans son en-tete, et dans aucun fichier de l'installation.
+    assert!(!recu.lock().unwrap().is_empty());
+    let mut dossiers = vec![inst.clone(), utilisateur.clone()];
+    while let Some(d) = dossiers.pop() {
+        for e in std::fs::read_dir(d).unwrap() {
+            let p = e.unwrap().path();
+            if p.is_dir() {
+                dossiers.push(p);
+            } else {
+                assert!(!String::from_utf8_lossy(&std::fs::read(&p).unwrap()).contains(CLE), "la cle est en clair dans {}", p.display());
+            }
+        }
+    }
     let _ = std::fs::remove_dir_all(&utilisateur);
 }

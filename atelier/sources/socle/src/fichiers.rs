@@ -79,18 +79,12 @@ pub fn imprimable(c: char) -> bool {
 // Un fichier ou une demande dont un champ manque ou n'a pas la forme attendue :
 // la phrase nomme le champ, ce qui etait attendu et ce qui a ete lu.
 
-/// « champ 'prenom' absent » : une cle qu'une donnee du logiciel devait porter (un bareme, une ligne calculee, un
-/// fichier qu'il a ecrit). Rien que la compagnie puisse dire : un defaut. Une case qu'elle n'a pas dite : `manque`.
+/// UNE CLE QU'UNE DONNEE DU LOGICIEL DEVAIT PORTER (un bareme, une ligne calculee, un fichier qu'il a ecrit) : un defaut,
+/// que sa phrase dit tel ; la cle va a part. Une case que la compagnie n'a pas dite n'est jamais ici : elle s'exige de sa
+/// fiche (`droit::fiche::Lue::exigee`) ou de sa carte (`engagement::carte::manque`), qui la nomment.
 #[track_caller]
 pub fn absent(cle: &str) -> Echec {
-    crate::echec::cle("Il manque une donnée attendue.", cle)
-}
-
-/// UNE CASE QUE LA COMPAGNIE N'A PAS DITE (celle d'une fiche, d'une saisie, d'une demande), et que l'acte exige : un
-/// manque (`Classe::Manque`), qui se demande, pas un defaut du logiciel. La cle va a part.
-#[track_caller]
-pub fn manque(cle: &str) -> Echec {
-    crate::echec::cle("Il manque une donnée attendue.", cle).reclasser(crate::echec::Classe::Manque)
+    crate::echec::cle(crate::du_logiciel!("Une donnée du logiciel manque."), cle)
 }
 
 /// Une valeur dite en francais, depuis son nom de type (`NoneType`, `bool`, `int`, `float`, `str`, `list`, `dict`).
@@ -359,7 +353,7 @@ impl CheminRelatif {
     /// Le chemin `texte`, ou la phrase qui le refuse.
     pub fn lire(texte: &str) -> R<CheminRelatif> {
         if !CheminRelatif::a_sa_forme(texte) {
-            return Err(crate::refus!("{} n'est pas un chemin relatif : des noms separes par des barres droites.", repr(texte)));
+            return Err(crate::refus!("{} n'est pas un chemin relatif : des noms séparés par des barres droites.", repr(texte)));
         }
         Ok(CheminRelatif(std::borrow::Cow::Owned(texte.to_string())))
     }
@@ -508,7 +502,7 @@ impl Empreinte {
     /// L'empreinte `texte`, ou la phrase qui la refuse.
     pub fn lire(texte: &str) -> R<Empreinte> {
         if !est_hexa(texte, 64) {
-            return Err(crate::refus!("{} n'est pas une empreinte : 64 caracteres hexadecimaux minuscules.", repr(texte)));
+            return Err(crate::refus!("{} n'est pas une empreinte : 64 caractères hexadécimaux minuscules.", repr(texte)));
         }
         Ok(Empreinte(texte.to_string()))
     }
@@ -554,7 +548,7 @@ impl EmpreinteCourte {
     /// L'empreinte courte `texte`, ou la phrase qui la refuse.
     pub fn lire(texte: &str) -> R<EmpreinteCourte> {
         if !est_hexa(texte, 16) {
-            return Err(crate::refus!("{} n'est pas une empreinte courte : 16 caracteres hexadecimaux minuscules.", repr(texte)));
+            return Err(crate::refus!("{} n'est pas une empreinte courte : 16 caractères hexadécimaux minuscules.", repr(texte)));
         }
         Ok(EmpreinteCourte(texte.to_string()))
     }
@@ -605,7 +599,7 @@ impl EmpreinteDeSaisie {
     pub fn lire(texte: &str) -> R<EmpreinteDeSaisie> {
         match texte.split_once(':') {
             Some((m, e)) => Ok(EmpreinteDeSaisie { mois: Empreinte::lire(m)?, engagements: Empreinte::lire(e)? }),
-            None => Err(crate::refus!("{} n'est pas l'empreinte d'une saisie : deux empreintes separees par « : ».", repr(texte))),
+            None => Err(crate::refus!("{} n'est pas l'empreinte d'une saisie : deux empreintes séparées par « : ».", repr(texte))),
         }
     }
 }

@@ -394,9 +394,9 @@ pub fn du_fichier(racine: &Path, mois: Mois) -> R<Vec<Imprevu>> {
 /// Ecrit le fichier d'un mois du magasin.
 pub fn ecrire(racine: &Path, mois: Mois, imprevus: Vec<Imprevu>) -> R<()> {
     let quoi = format!(
-        "Les imprevus ranges en {} : arrets de travail (au mois du dernier jour travaille) et suspensions (au mois \
+        "Les imprévus ranges en {} : arrêts de travail (au mois du dernier jour travaillé) et suspensions (au mois \
 de leur premier jour). Chacun se saisit une fois ; le moteur en tire la ligne de paie d'un permanent, le bloc 60 ou 65 \
-de chaque DSN mensuelle dont le mois le croise, et, pour un arret, son signalement (nature 04, 05).",
+de chaque DSN mensuelle dont le mois le croise, et, pour un arrêt, son signalement (nature 04, 05).",
         mois
     );
     disque::ecriture::ecrire_json(&chemin(racine, mois), &FichierDesImprevus { quoi, mois, imprevus }, 2)
@@ -573,7 +573,7 @@ pub fn verifier_motif_de_suspension(code: MotifDeSuspension, qui: &str) -> R<Pro
     let m = proprietes_du_motif(code, qui)?;
     if let Some(pourquoi) = &m.ne_se_declare_pas {
         return Err(socle::refus!(
-            "Motif de suspension {} ({}) : {} Les conges payes pris se saisissent dans le mois (« conges pris »).",
+            "Motif de suspension {} ({}) : {} Les congés payés pris se saisissent dans le mois (« congés pris »).",
             code, m.libelle, pourquoi
         ));
     }
@@ -727,7 +727,7 @@ pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, de
         if motif.anciennete == Some(droit::permanents::AncienneteDeSuspension::Moitie) {
             retranches = retranches.plus(jours.moitie());
             dit.push(info(format!(
-                "{} : {} ({}) du {} au {} -- {} comptes pour moitie dans l'anciennete (C. trav. L1225-54).",
+                "{} : {} ({}) du {} au {} -- {} comptés pour moitié dans l'ancienneté (C. trav. L1225-54).",
                 cle,
                 libelle,
                 code,
@@ -738,9 +738,9 @@ pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, de
         } else {
             retranches = retranches.plus(jours);
             dit.push(avertir(format!(
-                "{} : {} ({}) du {} au {} -- {} NON comptes dans l'anciennete : aucun texte depose ne dit comment \
-cette suspension compte (le conge parental seul compte pour moitie, L1225-54). Si la convention ou un accord de la compagnie \
-la compte, a reprendre a la main.",
+                "{} : {} ({}) du {} au {} -- {} NON comptés dans l'ancienneté : aucun texte déposé ne dit comment \
+cette suspension compte (le congé parental seul compte pour moitié, L1225-54). Si la convention ou un accord de la compagnie \
+la compte, à reprendre à la main.",
                 cle,
                 libelle,
                 code,
@@ -1049,8 +1049,8 @@ pub fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &cr
             // (`arrets-base.json`, `rubrique`).
             let Some(rubrique) = motif.as_ref().and_then(|m| m.rubrique.clone()) else {
                 return Err(socle::echec::cle(format!(
-                    "{} : l'arret du {} au {} a pour motif {} ({}), que le logiciel ne paie pas : aucune ligne de bulletin ne \
-nomme cette absence. Rien n'est calcule.",
+                    "{} : l'arrêt du {} au {} a pour motif {} ({}), que le logiciel ne paie pas : aucune ligne de bulletin ne \
+nomme cette absence. Rien n'est calculé.",
                     qui,
                     premier.jj_mm_aaaa(),
                     dernier.jj_mm_aaaa(),
@@ -1140,8 +1140,9 @@ fn libelle_du_motif(motif: &Option<droit::arrets::CodeDuBloc60<MotifDArret>>) ->
 /// engagements du MEME salarie (tout contrat : un arret de travail est une suspension « durant laquelle le salarie ne
 /// peut exercer son activite », bloc S21.G00.60 p. 265) dont une date tombe entre son premier et son dernier jour
 /// d'absence. Une ligne par ligne de saisie, avec les seules dates qui tombent dedans, pour qu'on les retire une a une,
-/// et l'adresse de sa carte tant qu'elle s'ecrit encore (`None` : validee). Le moteur ne retire rien (regle 1).
-pub fn cachets_dans(ctx: &Contexte, imp: &Imprevu) -> R<Vec<(CachetPaye, Option<crate::stock::AdresseDeLaCarte>)>> {
+/// et la carte ou elles se retirent (`CarteDuRetrait` ; `None` : elle porte deja une modification, qui s'ecrit ou
+/// s'annule d'abord). Le moteur ne retire rien (regle 1).
+pub fn cachets_dans(ctx: &Contexte, imp: &Imprevu) -> R<Vec<(CachetPaye, Option<CarteDuRetrait>)>> {
     let cle = imp.salarie();
     let mut out = Vec::new();
     let Some(absence) = absence(imp)? else { return Ok(out) };
@@ -1150,9 +1151,35 @@ pub fn cachets_dans(ctx: &Contexte, imp: &Imprevu) -> R<Vec<(CachetPaye, Option<
         let Some(data) = stock.vue_du_mois(mois)? else { continue };
         // L'adresse de chaque carte, telle que l'ecran du mois la rend (`stock::AdresseDeLaCarte`).
         let adresses = stock.adresses_du_mois(mois)?;
-        out.extend(cachets_de_la_saisie(ctx, &data, adresses, cle, &absence)?);
+        let modifiees = stock.du_mois(mois)?.iter().map(|o| o.brut.brouillon.is_some()).collect();
+        out.extend(cachets_de_la_saisie(ctx, &data, adresses, modifiees, cle, &absence)?);
     }
     Ok(out)
+}
+
+/// LA CARTE D'OU SE RETIRENT LES JOURS PAYES PENDANT UN IMPREVU : son adresse, si elle est validee (le retrait s'ecrit
+/// alors dans son brouillon), et la periode de son contrat quand elle ne tient qu'a ses jours joues.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CarteDuRetrait {
+    pub adresse: crate::stock::AdresseDeLaCarte,
+    pub validee: bool,
+    periode: (Option<Jour>, Option<Jour>),
+}
+
+impl CarteDuRetrait {
+    /// CE QUI RETIRE `jours` DE LA CARTE (chacun avec la ligne qui le paie), sans raccourcir le contrat : ses dates
+    /// s'ecrivent quand elles se deduisaient des jours retires. Un arret suspend le contrat, il n'en change pas le terme
+    /// (code du travail, L1243-6 : `atelier/reference/sources/legifrance-20261105/`).
+    pub fn retirer(&self, mut jours: Vec<(crate::ligne::RangDeLigne, Jour)>) -> crate::carte::Changements {
+        use crate::carte::{Changement, Changements, GesteDeLigne};
+        // Du bas de la carte vers le haut, le plus tardif d'abord : une ligne que son dernier jour vide ne decale pas
+        // celles dont on retire ensuite un jour.
+        jours.sort_by(|a, b| b.cmp(a));
+        jours.dedup();
+        let (debut, fin) = self.periode;
+        let dates = debut.map(|d| Changement::Debut(Some(d))).into_iter().chain(fin.map(|f| Changement::Fin(Some(f))));
+        Changements::de(dates.chain(jours.into_iter().map(|(ligne, jour)| Changement::Ligne(GesteDeLigne::RetirerUnJour { ligne, jour }))).collect())
+    }
 }
 
 /// UNE LIGNE DE LA SAISIE PAYEE PENDANT UN IMPREVU (`cachets_dans`) : son mois, l'engagement de la saisie et sa ligne
@@ -1173,17 +1200,20 @@ pub struct CachetPaye {
     pub taux: Option<crate::ligne::TauxDeLigne>,
 }
 
-fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, adresses: Vec<crate::stock::AdresseDeLaCarte>, cle: &IdSalarie, absence: &Periode) -> R<Vec<(CachetPaye, Option<crate::stock::AdresseDeLaCarte>)>> {
+fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, adresses: Vec<crate::stock::AdresseDeLaCarte>, modifiees: Vec<bool>, cle: &IdSalarie, absence: &Periode) -> R<Vec<(CachetPaye, Option<CarteDuRetrait>)>> {
     let mut out = Vec::new();
-    if adresses.len() != data.engagements.len() {
-        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes de {} ne s'alignent pas sur ses engagements."), data.mois.libelle(socle::mois::Graphie::Accentuee))));
+    if adresses.len() != data.engagements.len() || modifiees.len() != adresses.len() {
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes {} ne s'alignent pas sur ses engagements."), socle::texte::de(&data.mois.libelle(socle::mois::Graphie::Accentuee)))));
     }
-    for ((i, e), id) in crate::saisie::RangDansLeMois::de_chacun(&data.engagements).zip(adresses) {
+    for ((i, e), (adresse, modifiee)) in crate::saisie::RangDansLeMois::de_chacun(&data.engagements).zip(adresses.into_iter().zip(modifiees)) {
         if e.salarie.as_ref() != Some(cle) {
             continue;
         }
-        let en_saisie = (!e.est_validee()).then_some(id);
-        out.extend(cachets_de_l_engagement(ctx, data.mois, i, e, absence)?.into_iter().map(|c| (c, en_saisie.clone())));
+        // Un contrat sans terme n'a pas de fin deduite, et une fin ecrite ne se reecrit pas.
+        let au_terme = !e.nature_lue()?.duree_indeterminee;
+        let periode = (e.debut.is_none().then(|| e.debut_lu()).flatten(), (au_terme && e.fin.is_none()).then(|| e.fin_lue()).flatten());
+        let carte = (!modifiee).then(|| CarteDuRetrait { adresse, validee: e.est_validee(), periode });
+        out.extend(cachets_de_l_engagement(ctx, data.mois, i, e, absence)?.into_iter().map(|c| (c, carte.clone())));
     }
     Ok(out)
 }
@@ -1258,21 +1288,21 @@ fn avertir_un_jour_paye(imp: &Imprevu, c: &CachetPaye, absence: &Periode) -> R<A
         Imprevu::Arret(a) => {
             let motif = droit::arrets::motif_d_arret(a.motif)?;
             format!(
-                "l'arret de travail ({}) du {} au {} : un salarie en arret ne peut exercer son activite (bloc S21.G00.60)",
+                "l'arrêt de travail ({}) du {} au {} : un salarié en arrêt ne peut exercer son activité",
                 libelle_du_motif(&motif),
                 premier.jj_mm_aaaa(),
                 dernier.jj_mm_aaaa()
             )
         }
         Imprevu::Suspension(s) => format!(
-            "la suspension {} du {} au {} : le contrat est suspendu (bloc S21.G00.65)",
+            "la suspension {} du {} au {} : le contrat est suspendu",
             s.motif,
             premier.jj_mm_aaaa(),
             dernier.jj_mm_aaaa()
         ),
     };
     Ok(avertir(format!(
-        "{} {} : {} le {} paye(s) pendant {}. Retirer ce jour de la ligne, ou corriger les dates de l'imprevu.",
+        "{} {} : {} le {} paye(s) pendant {}. Retirer ce jour de la ligne, ou corriger les dates de l'imprévu.",
         imp.salarie(),
         c.numero.iter().map(|n| format!("(contrat {})", n)).collect::<String>(),
         c.libelle,

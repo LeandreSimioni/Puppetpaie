@@ -777,8 +777,8 @@ pub fn indemnite_des_jours(
 pub fn precarite_due(nature: &Nature, motif_rupture: Option<MotifDeRupture>) -> R<Option<String>> {
     if nature.duree_indeterminee {
         return Ok(Some(
-            "un contrat a duree indeterminee n'a pas d'indemnite de fin \
-             de contrat : elle compense la precarite d'un terme."
+            "un contrat à durée indéterminée n'a pas d'indemnité de fin \
+             de contrat : elle compense la précarité d'un terme."
                 .to_string(),
         ));
     }
@@ -1132,7 +1132,7 @@ pub fn indemnite_licenciement(
     let mini = r.anciennete_minimale_mois;
     if anciennete < mini {
         return Ok(IndemniteLegale::non_due(format!(
-            "{} mois d'anciennete, et l'indemnite legale de licenciement en demande {} (L1234-9).",
+            "{} mois d'ancienneté, et l'indemnité légale de licenciement en demande {} (L1234-9).",
             anciennete.mois_complets().mois_dits(), mini.mois_dits())));
     }
     let (montant, annees) = bareme_licenciement(anciennete, reference()?)?;
@@ -1245,8 +1245,8 @@ pub fn indemnite_mise_a_la_retraite(anciennete: Anciennete, reference: &mut dyn 
     let mini = anciennete_minimale()?;
     if anciennete < mini {
         return Ok(IndemniteLegale::non_due(format!(
-            "{} mois d'anciennete : L1237-7 renvoie a l'indemnite de L1234-9, qui en demande {}. \
-             La convention collective peut en prevoir une.",
+            "{} mois d'ancienneté : L1237-7 renvoie à l'indemnité de L1234-9, qui en demande {}. \
+             La convention collective peut en prévoir une.",
             anciennete.mois_complets().mois_dits(), mini.mois_dits())));
     }
     let (montant, annees) = bareme_licenciement(anciennete, reference()?)?;
@@ -1269,7 +1269,7 @@ pub fn indemnite_rupture_conventionnelle(anciennete: Anciennete, reference: &mut
                 anciennete.mois_complets().mois_dits(), mini.mois_dits())) });
         }
         return Ok(PlancherDeLaRupture { plancher: None, annees: anciennete, pourquoi: Some(format!(
-            "{} mois d'anciennete : L1237-13 renvoie a l'indemnite de L1234-9, qui en demande {}, \
+            "{} mois d'ancienneté : L1237-13 renvoie à l'indemnité de L1234-9, qui en demande {}, \
              donc la loi ne donne pas de plancher. Le montant de la convention se saisit.",
             anciennete.mois_complets().mois_dits(), mini.mois_dits())) });
     }
@@ -1288,9 +1288,9 @@ pub fn indemnite_depart_retraite(anciennete: Anciennete, reference: &mut dyn FnM
     };
     let Some(palier) = tries.iter().filter(|t| anciennete >= t.anciennete_annees).last() else {
         return Ok(IndemniteDuDepart { montant: Montant::ZERO, du: false, mois: MoisDeSalaire::ZERO, palier: None, pourquoi: Some(format!(
-            "{} an(s) d'anciennete, et l'indemnite legale de depart a la retraite commence a {} ans \
+            "{} an(s) d'ancienneté, et l'indemnité légale de départ à la retraite commence à {} ans \
              (D1237-1) -- il n'y a pas de prorata en dessous. La convention collective, elle, \
-             en prevoit souvent une des la premiere annee.",
+             en prévoit souvent une dès la première année.",
             anciennete.annees_au_dixieme(), premier.anciennete_annees.annees_ecrites())) });
     };
     let mois = palier.mois_de_salaire;
@@ -1310,8 +1310,8 @@ pub fn droit_au_maintien(nature: Option<&Nature>, anciennete: Anciennete) -> R<O
     if let Some(n) = nature {
         if !n.mensuelle() {
             return Ok(Some(format!(
-                "L1226-1 ne s'applique pas a un {} : l'indemnite complementaire est due aux \
-                 salaries permanents, pas aux intermittents.",
+                "L1226-1 ne s'applique pas à un {} : l'indemnité complémentaire est due aux \
+ salariés permanents, pas aux intermittents.",
                 n.libelle
             )));
         }
@@ -1319,9 +1319,9 @@ pub fn droit_au_maintien(nature: Option<&Nature>, anciennete: Anciennete) -> R<O
     let minimum = regles()?.maintien_de_salaire.anciennete_mois_minimum;
     if anciennete < minimum {
         return Ok(Some(format!(
-            "L1226-1 demande {} mois d'anciennete au premier jour de l'absence (D1226-8) ; il y en a {}.",
+            "L1226-1 demande {} mois d'ancienneté au premier jour de l'absence (D1226-8) ; il y en a {}.",
             minimum.mois_dits(),
-            anciennete.au_demi_mois_superieur().mois_dits()
+            anciennete.mois_dits_au_dixieme()
         )));
     }
     Ok(None)

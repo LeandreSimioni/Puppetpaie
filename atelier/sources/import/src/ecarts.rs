@@ -5,9 +5,10 @@
 //! incidents et le registre des paies comparees (`journal/ecarts-import.json`, leurs empreintes).
 //!
 //! UN INCIDENT DE FONCTIONNEMENT COMME LES AUTRES : rien ne s'affiche ni ne se demande. Nature `logiciel`, `ou` =
-//! `ecarts_import`, un incident par sorte d'ecart (la cotisation, la grandeur, le logiciel d'origine) ; une paie qui ne
-//! se compare pas en fait un par raison, et les libelles de cotisation que la table de lecture ne rattache a rien, un
-//! par logiciel. LE GENRE NOMME LA CAUSE, JAMAIS LE CAS : des codes du logiciel (la cotisation, la grandeur et le
+//! `ecarts_import`, un incident par sorte d'ecart (la cotisation, la grandeur, le logiciel d'origine) ; les libelles que la
+//! table de lecture ne connait pas, un par logiciel ; et ce que seul le logiciel peut changer quand toute la paie ne se
+//! refait pas (`SorteDeNonComparaison::dite_a_l_editeur`). Les bulletins deposes sur la page des droits passent par le meme
+//! chemin (`noter_les_bulletins_deposes`). LE GENRE NOMME LA CAUSE, JAMAIS LE CAS : des codes du logiciel (la cotisation, la grandeur et le
 //! logiciel d'un ecart ; la sorte de raison d'une paie non comparee, `engagement::ecarts::SorteDeNonComparaison` ; le
 //! logiciel des lignes non rattachees), sans aucune valeur de la compagnie, pour que le serveur range sous un meme ticket
 //! une cause, d'une compagnie a l'autre ; ce qui distingue deux rapports d'une cause est dans leur detail, signe
@@ -56,10 +57,12 @@ pub struct Rapport {
     pub genre: String,
     pub resume: String,
     pub detail: Detail,
+    /// Ce qu'il dit de neuf, paie par paie (`Deja`).
+    signatures: BTreeSet<EmpreinteCourte>,
 }
 
 /// LE DETAIL D'UN RAPPORT : un ecart de calcul (une cotisation, une grandeur, un logiciel, et chaque paie), une paie qui
-/// ne se compare pas (sa raison), des lignes de cotisation que la table ne rattache a rien.
+/// ne se refait pas (sa raison), des lignes que la table de lecture ne connait pas.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum Detail {
@@ -133,7 +136,8 @@ pub struct Cas {
     mois: socle::mois::Mois,
     #[serde(skip_serializing_if = "Option::is_none")]
     logiciel: Option<LogicielDUnBulletin>,
-    nature: droit::natures::NatureDeContrat,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    nature: Option<droit::natures::NatureDeContrat>,
     statut: Option<droit::fiche::Statut>,
     cadre: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -195,7 +199,7 @@ fn comparees(racine: &Path) -> R<BTreeSet<EmpreinteCourte>> {
     Ok(lues.into_iter().collect())
 }
 
-/// Le registre des rapports deja notes au journal des incidents (leurs signatures : `noter`).
+/// Le registre des differences deja notees au journal des incidents (leurs signatures : `Deja`).
 fn registre_des_notes(racine: &Path) -> PathBuf {
     racine.join(envois::journal::JOURNAL).join("ecarts-import-notes.json")
 }
@@ -309,7 +313,7 @@ pub struct Revue {
 /// paies qui ne sont plus a comparer : comparees, ou que leurs pieces empechent de comparer (une paie que le calcul a
 /// refusee se compare de nouveau la fois suivante), et les ecarts connus constates. UN REGISTRE ILLISIBLE ne dit
 /// d'aucune paie qu'elle est deja comparee : toutes se comparent.
-fn rapports(ctx: &Contexte, deja: &RegistreLu<BTreeSet<EmpreinteCourte>>) -> R<Revue> {
+fn rapports(ctx: &Contexte, deja: &RegistreLu<BTreeSet<EmpreinteCourte>>, notes: &RegistreLu<BTreeSet<EmpreinteCourte>>) -> R<Revue> {
     let importes = engagement::importe::tous(&ctx.lu)?;
     let comparee = |e: &EmpreinteCourte| match deja {
         RegistreLu::Lu(s) => s.contains(e),
@@ -320,19 +324,42 @@ fn rapports(ctx: &Contexte, deja: &RegistreLu<BTreeSet<EmpreinteCourte>>) -> R<R
     // Une paie qui ne se compare pas et se comparera de nouveau (`Comparaison::a_refaire`) n'entre pas au registre.
     let faites: Vec<EmpreinteCourte> = comparaisons.iter().filter(|c| !c.a_refaire()).map(|c| c.empreinte.clone()).collect();
     // LES ECARTS CONNUS D'UNE PAIE sont ceux de sa derniere comparaison : leur registre est a part de celui des paies
-    // comparees, et la carte de la paie les montre. Une comparaison
-    // qui echoue n'en constate aucun (`comparer` les vide) : elle retire ceux qu'une comparaison d'avant avait notes.
+    // comparees, et la carte de la paie les montre.
     let connus = comparaisons.iter().map(|c| (c.empreinte.clone(), c.connus.clone())).collect();
-    Ok(Revue { rapports: rapports_de(ctx, &comparaisons)?, faites, connus })
+    let e = &ctx.entreprise;
+    let employeur = Employeur { idcc: e.idcc.dite().cloned(), annexe: e.annexe_convention.dite().copied(), organisation: e.organisation_patronale.dite().cloned() };
+    let mut noms = Connus::default();
+    ajouter_les_fiches(ctx, &mut noms)?;
+    Ok(Revue { rapports: rapports_de(employeur, &noms, &comparaisons, &Deja(notes)), faites, connus })
 }
 
-fn rapports_de(ctx: &Contexte, comparaisons: &[Comparaison]) -> R<Vec<Rapport>> {
-    let e = &ctx.entreprise;
-    let (idcc, annexe, organisation) =
-        (e.idcc.dite().cloned(), e.annexe_convention.dite().copied(), e.organisation_patronale.dite().cloned());
-    let mut connus = Connus::default();
-    ajouter_les_fiches(ctx, &mut connus)?;
-    let mut propre = Propre { connus: &connus, vus: Default::default() };
+/// L'employeur que les rapports nomment : sa convention, son annexe, son organisation patronale ; rien d'autre de lui.
+#[derive(Debug, Default)]
+struct Employeur {
+    idcc: Option<droit::fiche::Idcc>,
+    annexe: Option<AnnexeConvention>,
+    organisation: Option<droit::forme_bareme::OrganisationPatronale>,
+}
+
+/// CE QUI EST DEJA PARTI : une difference d'une paie part une fois, quoi que deviennent les autres paies du meme rapport.
+/// Sa signature est ce qu'elle est (le genre, et le libelle ou la raison qui la precise) et l'empreinte de sa paie, que le
+/// registre des rapports notes garde. UN REGISTRE ILLISIBLE ne dit d'aucune qu'elle est partie.
+struct Deja<'a>(&'a RegistreLu<BTreeSet<EmpreinteCourte>>);
+
+impl Deja<'_> {
+    /// La signature de la difference `quoi` de la paie `c` ; `None` : elle est deja partie.
+    fn neuve(&self, quoi: &str, c: &Comparaison) -> Option<EmpreinteCourte> {
+        let signature = Empreinte::des_octets(format!("{}|{}", quoi, c.empreinte).as_bytes()).courte();
+        match self.0 {
+            RegistreLu::Lu(s) if s.contains(&signature) => None,
+            RegistreLu::Lu(_) | RegistreLu::Illisible(_) => Some(signature),
+        }
+    }
+}
+
+fn rapports_de(employeur: Employeur, connus: &Connus, comparaisons: &[Comparaison], deja: &Deja) -> Vec<Rapport> {
+    let Employeur { idcc, annexe, organisation } = employeur;
+    let mut propre = Propre { connus, vus: Default::default() };
     // Le logiciel que le lecteur a reconnu au bulletin ; un autre se dit « autre ».
     let logiciel = |c: &Comparaison| LogicielDuRapport(c.logiciel.clone());
     let cas = |c: &Comparaison| Cas {
@@ -347,46 +374,53 @@ fn rapports_de(ctx: &Contexte, comparaisons: &[Comparaison]) -> R<Vec<Rapport>> 
         ecart_relatif: None,
     };
 
-    let mut ecarts: BTreeMap<(RegroupementDeComparaison, CeQuiDiffere, LogicielDuRapport), (Vec<String>, Vec<Cas>)> = BTreeMap::new();
-    let mut refus: BTreeMap<(SorteDeNonComparaison, String), Vec<Cas>> = BTreeMap::new();
-    let mut seules: BTreeMap<LogicielDuRapport, Vec<String>> = BTreeMap::new();
+    let mut ecarts: BTreeMap<(RegroupementDeComparaison, CeQuiDiffere, LogicielDuRapport), (Vec<String>, Vec<Cas>, BTreeSet<EmpreinteCourte>)> = BTreeMap::new();
+    let mut refus: BTreeMap<(SorteDeNonComparaison, String), (Vec<Cas>, BTreeSet<EmpreinteCourte>)> = BTreeMap::new();
+    let mut seules: BTreeMap<LogicielDuRapport, (Vec<String>, BTreeSet<EmpreinteCourte>)> = BTreeMap::new();
     for c in comparaisons {
-        match &c.ecarts {
-            // Une case que la compagnie remplira : elle le voit (« Pour démarrer », la fiche), rien ne part.
-            Err(non) if !non.sorte.dite_a_l_editeur() => {}
-            Err(non) => {
-                let raison = montant().replace_all(&propre.texte(&non.raison.phrase), "<MONTANT>").into_owned();
-                let x = Cas { logiciel: c.logiciel.clone(), taux_atmp: None, ..cas(c) };
-                refus.entry((non.sorte, raison)).or_default().push(x);
-            }
-            Ok(liste) => {
-                for e in liste {
-                    // Ce que l'ecart mesure, ecrit dans le rapport.
-                    let (notre_taux, leur_taux, ecart_relatif) = match e.mesure {
-                        MesureDeLEcart::TauxSalarie { notre, leur } | MesureDeLEcart::TauxEmployeur { notre, leur } => (Some(notre), Some(leur), None),
-                        MesureDeLEcart::Base(r) | MesureDeLEcart::MontantSalarie(r) | MesureDeLEcart::MontantEmployeur(r) => (None, None, r),
-                        MesureDeLEcart::AbsenteDuBulletin | MesureDeLEcart::AbsenteDuCalcul => (None, None, None),
-                    };
-                    let x = Cas { notre_taux, leur_taux, ecart_relatif, ..cas(c) };
-                    let (libelles, v) = ecarts.entry((e.cotisation.clone(), e.mesure.ce_qui_differe(), logiciel(c))).or_default();
-                    for l in &e.libelles {
-                        if !libelles.contains(l) {
-                            libelles.push(l.clone());
-                        }
-                    }
-                    v.push(x);
-                }
+        // Ce que seul le logiciel peut changer ; une case que la compagnie remplira, elle la voit, et rien ne part.
+        if let Some(non) = c.refus_pour_l_editeur() {
+            let raison = montant().replace_all(&propre.texte(&non.raison.phrase), "<MONTANT>").into_owned();
+            let x = Cas { logiciel: c.logiciel.clone(), taux_atmp: None, ..cas(c) };
+            if let Some(signature) = deja.neuve(&format!("{}|{}", genre_d_un_refus(non.sorte), raison), c) {
+                let (cas, signatures) = refus.entry((non.sorte, raison)).or_default();
+                cas.push(x);
+                signatures.insert(signature);
             }
         }
-        for l in &c.non_rattachees {
-            let v = seules.entry(logiciel(c)).or_default();
-            if !v.contains(l) {
-                v.push(l.clone());
+        for e in &c.ecarts {
+            let Some(signature) = deja.neuve(&genre_d_un_ecart(&e.cotisation, e.mesure.ce_qui_differe(), &logiciel(c)), c) else { continue };
+            // Ce que l'ecart mesure, ecrit dans le rapport.
+            let (notre_taux, leur_taux, ecart_relatif) = match e.mesure {
+                MesureDeLEcart::TauxSalarie { notre, leur } | MesureDeLEcart::TauxEmployeur { notre, leur } => (Some(notre), Some(leur), None),
+                MesureDeLEcart::TauxInconnu { leur, .. } => (None, Some(leur), None),
+                MesureDeLEcart::Base(r) | MesureDeLEcart::MontantSalarie(r) | MesureDeLEcart::MontantEmployeur(r) => (None, None, r),
+                MesureDeLEcart::CalculDeLaLigne { leur, ecart, .. } => (None, Some(leur), ecart),
+                MesureDeLEcart::AbsenteDuBulletin | MesureDeLEcart::AbsenteDuCalcul => (None, None, None),
+            };
+            let x = Cas { notre_taux, leur_taux, ecart_relatif, ..cas(c) };
+            let (libelles, v, signatures) = ecarts.entry((e.cotisation.clone(), e.mesure.ce_qui_differe(), logiciel(c))).or_default();
+            for l in &e.libelles {
+                if !libelles.contains(l) {
+                    libelles.push(l.clone());
+                }
             }
+            v.push(x);
+            signatures.insert(signature);
+        }
+        for l in &c.non_rattachees {
+            // Un libelle peut porter un montant de la paie : il n'en part rien.
+            let l = montant().replace_all(l, "<MONTANT>").into_owned();
+            let Some(signature) = deja.neuve(&format!("{}|{}", genre_d_une_ligne_inconnue(&logiciel(c)), l), c) else { continue };
+            let (v, signatures) = seules.entry(logiciel(c)).or_default();
+            if !v.contains(&l) {
+                v.push(l);
+            }
+            signatures.insert(signature);
         }
     }
     let mut sortie = Vec::new();
-    for ((cotisation, grandeur, logiciel), (libelles, cas)) in ecarts {
+    for ((cotisation, grandeur, logiciel), (libelles, cas, signatures)) in ecarts {
         // CE QUE LE RESUME DIT SE LIT EN MOTS (il se montre a l'ecran, `diagnostic-etat`) : les libelles que le bulletin
         // imprime, ou le nom du total ; la cle de la cotisation reste dans le genre et le detail.
         let nommee = match (&cotisation, libelles.is_empty()) {
@@ -415,27 +449,54 @@ fn rapports_de(ctx: &Contexte, comparaisons: &[Comparaison]) -> R<Vec<Rapport>> 
             organisation_patronale: propre.organisation(organisation.as_ref()),
             cas,
         };
-        sortie.push(Rapport { genre, resume: propre.texte(&resume), detail });
+        sortie.push(Rapport { genre, resume: propre.texte(&resume), detail, signatures });
     }
-    for ((sorte, raison), cas) in refus {
+    for ((sorte, raison), (cas, signatures)) in refus {
         let resume = format!("Paie importée non comparée : {} ; {} paie(s).", raison, cas.len());
-        let genre = format!("non comparée · {}", sorte.code());
+        let genre = genre_d_un_refus(sorte);
         let detail = Detail::NonComparee { sorte, raison: propre.texte(&raison), idcc: idcc.clone(), annexe, cas };
-        sortie.push(Rapport { genre, resume: propre.texte(&resume), detail });
+        sortie.push(Rapport { genre, resume: propre.texte(&resume), detail, signatures });
     }
-    for (logiciel, libelles) in seules {
-        let resume = format!("Lignes de cotisation non comparées (bulletin {}) : la table de lecture ne les rattache à aucune cotisation : {}.", logiciel, libelles.join(" ; "));
-        let genre = format!("cotisation non rattachée · {}", logiciel);
+    for (logiciel, (libelles, signatures)) in seules {
+        let resume = format!("Lignes d'un bulletin {} que la table de lecture ne connaît pas : {}.", logiciel, libelles.join(" ; "));
+        let genre = genre_d_une_ligne_inconnue(&logiciel);
         let detail = Detail::NonRattachees { logiciel, libelles: propre.textes(&libelles), idcc: idcc.clone() };
-        sortie.push(Rapport { genre, resume: propre.texte(&resume), detail });
+        sortie.push(Rapport { genre, resume: propre.texte(&resume), detail, signatures });
     }
-    Ok(sortie)
+    sortie
 }
 
 /// LE GENRE D'UN ECART, sa cause et rien de son cas : la cotisation (du bareme, ou le regroupement que le modele du
 /// bulletin imprime), ce qui differe, le logiciel reconnu (une cle de la table de lecture, ou « autre »).
 fn genre_d_un_ecart(cotisation: &RegroupementDeComparaison, grandeur: CeQuiDiffere, logiciel: &LogicielDuRapport) -> String {
     format!("{} · {} · {}", cotisation, grandeur.code(), logiciel)
+}
+
+fn genre_d_un_refus(sorte: SorteDeNonComparaison) -> String {
+    format!("non comparée · {}", sorte.code())
+}
+
+fn genre_d_une_ligne_inconnue(logiciel: &LogicielDuRapport) -> String {
+    format!("ligne non rattachée · {}", logiciel)
+}
+
+/// LES BULLETINS DEPOSES SUR LA PAGE DES DROITS, chacun lu ligne par ligne (`engagement::ecarts::d_un_bulletin`), avec sa
+/// convention : ce qu'on n'y connait pas se note au journal des incidents `racine` (la boite du poste : la page est sans
+/// compagnie), puis l'envoi ordinaire. Rien ne s'en dit a la personne. `noms` : ce que les pieces disent des personnes, a
+/// caviarder. La page se recalcule a chaque saisie : une difference deja partie ne part plus (`Deja`).
+pub fn noter_les_bulletins_deposes(racine: &Path, noms: &Connus, lus: Vec<(Option<droit::fiche::Idcc>, Comparaison)>) -> R<()> {
+    let mut par_convention: BTreeMap<Option<droit::fiche::Idcc>, Vec<Comparaison>> = BTreeMap::new();
+    for (idcc, c) in lus {
+        par_convention.entry(idcc).or_default().push(c);
+    }
+    let signees = RegistreLu::de(signatures_notees(racine));
+    let rapports: Vec<Rapport> =
+        par_convention.into_iter().flat_map(|(idcc, cs)| rapports_de(Employeur { idcc, ..Default::default() }, noms, &cs, &Deja(&signees))).collect();
+    let notes = noter_les_rapports(racine, rapports, signees)?;
+    if notes > 0 && incidents::envoi_actif(racine) {
+        incidents::envoyer(racine);
+    }
+    Ok(())
 }
 
 /// A la fin d'un import : les rapports notes, puis l'envoi ordinaire. Ne dit rien a l'ecran : rend le nombre de rapports
@@ -463,38 +524,8 @@ pub fn noter(ctx: &Contexte) -> R<usize> {
     let comparees = RegistreLu::de(comparees(racine)).dit_a_l_editeur(racine, REGISTRE_DES_COMPAREES);
     let signees = RegistreLu::de(signatures_notees(racine)).dit_a_l_editeur(racine, REGISTRE_DES_NOTES);
     let connus_notes = ecarts_connus_lus(racine).dit_a_l_editeur(racine, REGISTRE_DES_CONNUS);
-    let Revue { rapports, mut faites, connus } = rapports(ctx, &comparees)?;
-    // Les signatures des rapports notes ici. UN REGISTRE DES RAPPORTS NOTES ILLISIBLE ne dit d'aucun rapport qu'il est
-    // deja note : tous se notent (le journal des incidents compte ses doublons).
-    let mut neuves: BTreeSet<EmpreinteCourte> = BTreeSet::new();
-    let mut notes = 0;
-    for r in rapports {
-        // CE QUI RECONNAIT UN RAPPORT DEJA NOTE : la signature de ce qu'il dit en entier (son resume et son detail), que
-        // le registre des rapports notes garde ; le genre ne dit que la cause, pour que le serveur regroupe sous un meme
-        // ticket tous les rapports d'une cause, d'une compagnie a l'autre.
-        let signature = Empreinte::des_octets(format!("{}|{}", r.resume, socle::ecriture::json_en_ligne(&r.detail)).as_bytes()).courte();
-        let deja_notee = match &signees {
-            RegistreLu::Lu(s) => s.contains(&signature),
-            RegistreLu::Illisible(_) => false,
-        };
-        if deja_notee || neuves.contains(&signature) {
-            continue;
-        }
-        let detail = DetailSigne { signature: signature.clone(), detail: &r.detail };
-        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &r.resume, ou: OU, quoi: &r.genre, detail: &detail, trace: None, sans_contexte: true };
-        match incidents::noter(racine, &note) {
-            Ok(Some(_)) => {
-                notes += 1;
-                neuves.insert(signature);
-            }
-            Ok(None) => {}
-            Err(e) => eprintln!("Un écart d'import ne se note pas au journal des incidents : {}", e.phrase),
-        }
-    }
-    if let (RegistreLu::Lu(mut s), false) = (signees, neuves.is_empty()) {
-        s.extend(neuves);
-        disque::ecriture::ecrire_json(&registre_des_notes(racine), &s, 0)?;
-    }
+    let Revue { rapports, mut faites, connus } = rapports(ctx, &comparees, &signees)?;
+    let notes = noter_les_rapports(racine, rapports, signees)?;
     // Les ecarts connus de chaque paie comparee remplacent les siens, avant le registre qui dit leurs paies comparees :
     // une paie comparee pour de bon ne se compare plus, ils se gardent. Leur registre illisible : les paies qui en ont
     // constate restent a comparer.
@@ -516,6 +547,33 @@ pub fn noter(ctx: &Contexte) -> R<usize> {
     if let (RegistreLu::Lu(mut toutes), false) = (comparees, faites.is_empty()) {
         toutes.extend(faites);
         disque::ecriture::ecrire_json(&registre(racine), &toutes, 0)?;
+    }
+    Ok(notes)
+}
+
+/// Les rapports se notent au journal des incidents, et le registre `signees` retient ce qu'ils ont dit (`Deja`) ; illisible,
+/// il ne se reecrit pas. Rend leur nombre ; un incident qui ne s'ecrit pas ne se compte pas, et repartira.
+fn noter_les_rapports(racine: &Path, rapports: Vec<Rapport>, signees: RegistreLu<BTreeSet<EmpreinteCourte>>) -> R<usize> {
+    let mut neuves: BTreeSet<EmpreinteCourte> = BTreeSet::new();
+    let mut notes = 0;
+    for r in rapports {
+        // La signature du detail distingue deux rapports d'une cause ; le genre ne dit que la cause, pour que le serveur
+        // regroupe sous un meme ticket tous les rapports d'une cause, d'une compagnie a l'autre.
+        let signature = Empreinte::des_octets(format!("{}|{}", r.resume, socle::ecriture::json_en_ligne(&r.detail)).as_bytes()).courte();
+        let detail = DetailSigne { signature, detail: &r.detail };
+        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &r.resume, ou: OU, quoi: &r.genre, detail: &detail, trace: None, sans_contexte: true };
+        match incidents::noter(racine, &note) {
+            Ok(Some(_)) => {
+                notes += 1;
+                neuves.extend(r.signatures);
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("Un écart d'import ne se note pas au journal des incidents : {}", e.phrase),
+        }
+    }
+    if let (RegistreLu::Lu(mut s), false) = (signees, neuves.is_empty()) {
+        s.extend(neuves);
+        disque::ecriture::ecrire_json(&registre_des_notes(racine), &s, 0)?;
     }
     Ok(notes)
 }

@@ -2,7 +2,8 @@
 //! mensuelle et produite par établissement employeur. [...] A défaut, une DSN Sans individu devra être produite » (cahier
 //! technique DSN 2026.1, § 2.4, `atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt`
 //! l. 2291-2309). Les Faisceaux : CRAIG joue les 29 et 30 janvier 2026, personne en fevrier ; au 20 mars, l'horloge a
-//! depose la DSN de fevrier, sans individu.
+//! depose la DSN de fevrier, sans individu. Un cachet de fevrier retrouve en avril part dans la DSN suivante : rien de ce
+//! que la DSN sans individu a declare ne l'a porte.
 
 use serde_json::json;
 
@@ -19,6 +20,7 @@ fn l_horloge_depose_la_dsn_d_un_mois_sans_engagement() {
         .lines()
         .take_while(|l| !l.contains("\"enregistrer-saisie\""))
         .map(|l| l.replacen("\"case\":\"declarant_dsn\",\"valeur\":{", "\"case\":\"declarant_dsn\",\"valeur\":{\"civilite\":\"01\",", 1))
+        .map(|l| l.replacen("{\"case\":\"declarant_dsn\"", "{\"case\":\"taxe_sur_les_salaires\",\"valeur\":{\"tva\":\"assujettie\",\"part_tva\":100}},{\"case\":\"declarant_dsn\"", 1))
         .map(|l| if l.contains("\"cle\":\"CRAIG\"") { l.replacen("{\"case\":\"date_anciennete\",\"valeur\":\"2026-02-02\"}", "{\"case\":\"date_anciennete\",\"valeur\":\"2026-01-29\"}", 1) } else { l })
         .collect();
     std::fs::write(sc.join("gestes.jsonl"), gestes.join("\n") + "\n").unwrap();
@@ -36,4 +38,16 @@ fn l_horloge_depose_la_dsn_d_un_mois_sans_engagement() {
     assert!(fait.iter().any(|p| p.contains("DSN de février 2026 déposée") && !p.contains("non joué")), "{:?}", fait);
     let dsn = std::fs::read_to_string(c.join("sorties/2026-02/DSN_Fevrier2026.dsn")).unwrap_or_else(|e| panic!("{:?} : {}", fait, e));
     assert!(dsn.contains("S20.G00.05.002,'02'"), "la DSN de fevrier n'est pas sans individu");
+
+    reussi(&crate::outils::valider(
+        &c,
+        "2026-02",
+        None,
+        &json!({"salarie": "CRAIG", "nature": "cddu_spectacle", "spectacle": "nuits-d-ete",
+            "lignes": [{"rubrique": "heure", "quantite": {"heures": 8}, "taux": nombre("18.75"), "lieu": null, "dates": ["2026-02-14"], "planning": []}]}),
+        "2026-04-05",
+    ));
+    reussi(&route(&c, "horloge-rattraper", json!({"aujourdhui": "2026-04-20"}), "2026-04-20"));
+    let dsn = std::fs::read_to_string(c.join("sorties/2026-03/DSN_Mars2026.dsn")).unwrap();
+    assert!(dsn.contains("S21.G00.30.002,'CRAIG'") && dsn.contains("S21.G00.40.001,'14022026'"), "la DSN de mars ne porte pas le cachet de fevrier");
 }

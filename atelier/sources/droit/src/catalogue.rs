@@ -490,18 +490,18 @@ impl Rubrique {
         let code = &self.code;
         if self.source.is_empty() {
             return Err(mal_decrite(code, format!(
-                "Rubrique {} : `source` est vide. Une rubrique dit d'ou vient \
-                 sa regle, sinon personne ne pourra la verifier.", repr(code.as_str()))));
+                "Rubrique {} : `source` est vide. Une rubrique dit d'où vient \
+                 sa règle, sinon personne ne pourra la vérifier.", repr(code.as_str()))));
         }
         if self.conges_spectacles && !self.soumis {
             return Err(mal_decrite(code, format!(
-                "Rubrique {} : `conges_spectacles` sans `soumis`. Les Conges \
+                "Rubrique {} : `conges_spectacles` sans `soumis`. Les Congés \
                  Spectacles sont une cotisation : leur assiette ne peut pas \
-                 depasser ce qui entre dans l'assiette des cotisations.", repr(code.as_str()))));
+                 dépasser ce qui entre dans l'assiette des cotisations.", repr(code.as_str()))));
         }
         if self.heures_forfait.is_some() && self.unite == Unite::Heure {
             return Err(mal_decrite(code, format!(
-                "Rubrique {} : `heures_forfait` sur une rubrique dont l'unite \
+                "Rubrique {} : `heures_forfait` sur une rubrique dont l'unité \
                  est l'heure. Les heures y sont un fait, pas un forfait : \
                  elles compteraient deux fois.", repr(code.as_str()))));
         }
@@ -521,9 +521,9 @@ impl Rubrique {
             autre => Err(mal_decrite(&self.code, format!(
                 "Rubrique {} : hors assiette (`soumis` faux) et de nature {}. Le montant net social \
                  (S21.G00.58.004, bulletin) ne sait pas si cette ligne est un revenu, un remboursement de frais \
-                 ou un mouvement de tresorerie, et ne le devine pas. Hors assiette, la nature doit etre `frais` \
+                 ou un mouvement de trésorerie, et ne le devine pas. Hors assiette, la nature doit être `frais` \
                  (remboursement de frais professionnels : hors du montant net social), `indemnite` (une somme \
-                 versee a l'occasion du travail, exoneree ou non : dans le montant net social) ou `retenue` \
+                 versée à l'occasion du travail, exonérée ou non : dans le montant net social) ou `retenue` \
                  (acompte, avance, saisie : hors du montant net social).",
                 repr(self.code.as_str()), repr(autre.cle())))),
         }

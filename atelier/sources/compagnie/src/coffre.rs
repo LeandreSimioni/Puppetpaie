@@ -103,10 +103,14 @@ pub const SERVICES: [Service; 3] = [
 const ACTES_SANS_MOT_DE_PASSE: &str = "actes-sans-mot-de-passe";
 const OUI: &str = "oui";
 
-/// Ce que le coffre garde est-il encore lu : un service, ou le choix des actes. Un coffre d'avant qui garde un secret
+/// LA CLE D'API DE L'ASSISTANT (Configuration › Assistant), parmi les secrets scelles : elle ne sert a aucun organisme, et
+/// son ecran n'est pas celui des mots de passe. Sa fiche dit en clair chez qui elle vaut (`FichePosee::compte`).
+const CLE_DE_L_ASSISTANT: &str = "assistant";
+
+/// Ce que le coffre garde est-il encore lu : un service, le choix des actes, ou la cle de l'assistant. Un coffre d'avant qui garde un secret
 /// retire (la cle d'un agent) le lit et n'en dit rien ; sa premiere ecriture le laisse.
 fn encore_lu(nom: &str) -> bool {
-    nom == ACTES_SANS_MOT_DE_PASSE || SERVICES.iter().any(|s| s.nom == nom)
+    nom == ACTES_SANS_MOT_DE_PASSE || nom == CLE_DE_L_ASSISTANT || SERVICES.iter().any(|s| s.nom == nom)
 }
 
 /// LES SERVICES DU COFFRE SONT UNE LISTE QU'UNE CHARGE NOMME (`service`), par leur nom.
@@ -354,7 +358,7 @@ fn repr_chaine(s: &str) -> String {
 /// ignore, le remplissage s'arrete la ou il est complet.
 pub fn d64(t: &str) -> R<Vec<u8>> {
     if !t.is_ascii() {
-        return Err(echec(Classe::Illisible, "du base64 ne porte que des caracteres ASCII"));
+        return Err(echec(Classe::Illisible, "du base64 ne porte que des caractères ASCII"));
     }
     let (mut sortie, mut quad, mut reste, mut bourrage) = (Vec::new(), 0u8, 0u8, 0u8);
     for c in t.bytes() {
@@ -397,7 +401,7 @@ pub fn d64(t: &str) -> R<Vec<u8>> {
         1 => Err(echec(
             Classe::Illisible,
             format!(
-                "base64 illisible : {} caracteres utiles, un de plus qu'un multiple de 4",
+                "base64 illisible : {} caractères utiles, un de plus qu'un multiple de 4",
                 sortie.len() / 3 * 4 + 1
             ),
         )),
@@ -468,14 +472,14 @@ fn permissions(_: &Path, _: u32) -> R<()> {
 
 fn aleas(n: usize) -> R<Vec<u8>> {
     let mut o = vec![0u8; n];
-    getrandom::fill(&mut o).map_err(|e| echec(Classe::Disque, format!("pas d'alea du systeme : {}", e)))?;
+    getrandom::fill(&mut o).map_err(|e| echec(Classe::Disque, format!("pas d'aléa du système : {}", e)))?;
     Ok(o)
 }
 
 // ---------------------------------------------------------------- le scellage
 
 fn boite(cle: &[u8]) -> R<Aes256Gcm> {
-    Aes256Gcm::new_from_slice(cle).map_err(|_| echec(Classe::Illisible, "une cle AES-GCM fait 32 octets"))
+    Aes256Gcm::new_from_slice(cle).map_err(|_| echec(Classe::Illisible, "une clé AES-GCM fait 32 octets"))
 }
 
 /// nonce (12 octets) suivi du scelle.
@@ -493,12 +497,12 @@ pub fn sceller(cle: &[u8], clair: &[u8], aad: &[u8]) -> R<Vec<u8>> {
 pub fn desceller(cle: &[u8], scelle: &[u8], aad: &[u8]) -> R<Vec<u8>> {
     let b = boite(cle)?;
     if scelle.len() < 13 {
-        return Err(refus(format!("Scelle tronque : {} octets.", scelle.len())));
+        return Err(refus(format!("Scellé tronqué : {} octets.", scelle.len())));
     }
     b.decrypt(Nonce::from_slice(&scelle[..12]), Payload { msg: &scelle[12..], aad }).map_err(|_| {
         refus(
-            "Le scelle refuse de s'ouvrir : ce n'est pas la bonne cle, ou le \
-             contenu a ete modifie.",
+            "Le scellé refuse de s'ouvrir : ce n'est pas la bonne clé, ou le \
+             contenu a été modifié.",
         )
     })
 }
@@ -513,7 +517,7 @@ fn aad_fiches(fiches: &BTreeMap<String, FichePosee>) -> Vec<u8> {
 /// verifies avant la derivation, memoire comprise (`SCRYPT_MAXMEM`).
 pub fn deriver(motdepasse: &Secret, kdf: &Kdf) -> R<Vec<u8>> {
     if kdf.algo != "scrypt" {
-        return Err(refus(format!("Ce coffre dit avoir ete ferme par {}, que cette version ne sait pas ouvrir.", repr_chaine(&kdf.algo))));
+        return Err(refus(format!("Ce coffre dit avoir été fermé par {}, que cette version ne sait pas ouvrir.", repr_chaine(&kdf.algo))));
     }
     let sel = d64(&kdf.sel)?;
     let parametres = ParametresDuCoffre::lus(kdf)?;
@@ -535,22 +539,22 @@ const PR_MAXIMAL: u128 = (1 << 30) - 1;
 
 /// Le refus de parametres que la derivation n'accepte pas.
 fn parametres_incompatibles() -> Echec {
-    echec(Classe::Illisible, "parametres scrypt incompatibles (n, r, p)")
+    echec(Classe::Illisible, "paramètres scrypt incompatibles (n, r, p)")
 }
 
 impl ParametresDuCoffre {
     /// Les parametres que `kdf` ecrit, ou le refus de ce qui les rend inacceptables, dans cet ordre.
     fn lus(kdf: &Kdf) -> R<ParametresDuCoffre> {
-        let memoire_max = || echec(Classe::Illisible, "parametres scrypt : la memoire demandee depasse la borne");
+        let memoire_max = || echec(Classe::Illisible, "paramètres scrypt : la mémoire demandée dépasse la borne");
         let (n, r, p) = (u128::from(kdf.n), u128::from(kdf.r), u128::from(kdf.p));
         if n < 2 || !n.is_power_of_two() {
-            return Err(echec(Classe::Illisible, "le parametre scrypt n est une puissance de 2"));
+            return Err(echec(Classe::Illisible, "le paramètre scrypt n est une puissance de 2"));
         }
         if r == 0 || p == 0 {
             return Err(parametres_incompatibles());
         }
         let (Ok(r32), Ok(p32)) = (u32::try_from(kdf.r), u32::try_from(kdf.p)) else {
-            return Err(echec(Classe::Illisible, "parametres scrypt : r ou p trop grand"));
+            return Err(echec(Classe::Illisible, "paramètres scrypt : r ou p trop grand"));
         };
         if p > PR_MAXIMAL / r {
             return Err(memoire_max());
@@ -904,7 +908,7 @@ impl Coffre {
         }
         let (maitresse, _) = self.ouvrir_ou_lever(None)?;
         let clair = desceller(&maitresse, donnees, description.as_bytes())
-            .map_err(|e| e.reformuler(|m| format!("{} Ce fichier a ete scelle par un autre coffre : il faut reposer ce qu'il contenait.", m)))?;
+            .map_err(|e| e.reformuler(|m| format!("{} Ce fichier a été scellé par un autre coffre : il faut reposer ce qu'il contenait.", m)))?;
         Ok(Deprotege { clair, rescelle: None })
     }
 
@@ -952,7 +956,7 @@ fn cle_dans(p: &Path, creer: bool) -> R<Option<Vec<u8>>> {
             let cle = lire_cle_posee(&p)?;
             if cle.len() != 32 {
                 return Err(refus(format!(
-                    "La cle {} fait {} octets au lieu de 32 : elle est abimee. La \
+                    "La clé {} fait {} octets au lieu de 32 : elle est abîmée. La \
                      supprimer, puis retaper le mot de passe du logiciel.",
                     affiche(&p),
                     cle.len()
@@ -1271,7 +1275,7 @@ impl Coffre {
         let usage = Usage::lu(usage)?;
         if usage == Usage::Depot && !confirme {
             return Err(socle::echec::cle(
-                "Un depot ne puise dans le coffre qu'apres confirmation d'un humain : le mois recopie, ou la reponse de la fenetre.",
+                "Un dépôt ne puise dans le coffre qu'après confirmation d'un humain : le mois recopié, ou la réponse de la fenêtre.",
                 "confirme",
             ));
         }
@@ -1319,6 +1323,44 @@ impl Coffre {
         self.enregistrer(contenu, &maitresse, &secrets)
     }
 
+    /// POSE LA CLE DE L'ASSISTANT, qui vaut chez `chez` (l'adresse de son fournisseur) et nulle part ailleurs.
+    pub fn poser_la_cle_de_l_assistant(&self, cle: &Secret, chez: &str) -> R<PathBuf> {
+        let (maitresse, mut contenu) = self.ouvrir_ou_lever(None)?;
+        let mut secrets = self.secrets(&contenu, &maitresse)?;
+        secrets.insert(CLE_DE_L_ASSISTANT.into(), strip(cle.devoiler()).into());
+        contenu.fiches.insert(CLE_DE_L_ASSISTANT.into(), FichePosee { pose_le: self.pose_le(), libelle: "Assistant".into(), compte: Some(chez.into()) });
+        self.enregistrer(contenu, &maitresse, &secrets)
+    }
+
+    /// Retire la cle de l'assistant ; faux : aucune n'etait posee.
+    pub fn retirer_la_cle_de_l_assistant(&self) -> R<bool> {
+        if !self.fiches()?.contains_key(CLE_DE_L_ASSISTANT) {
+            return Ok(false);
+        }
+        let (maitresse, mut contenu) = self.ouvrir_ou_lever(None)?;
+        let mut secrets = self.secrets(&contenu, &maitresse)?;
+        contenu.fiches.remove(CLE_DE_L_ASSISTANT);
+        secrets.remove(CLE_DE_L_ASSISTANT);
+        self.enregistrer(contenu, &maitresse, &secrets)?;
+        Ok(true)
+    }
+
+    /// Une cle de l'assistant est-elle posee pour `chez` ? N'ouvre rien.
+    pub fn cle_de_l_assistant_posee(&self, chez: &str) -> R<bool> {
+        Ok(self.fiches()?.get(CLE_DE_L_ASSISTANT).is_some_and(|f| f.compte.as_deref() == Some(chez)))
+    }
+
+    /// LA CLE DE L'ASSISTANT, si elle vaut chez `chez` ; un coffre ferme se refuse.
+    pub fn cle_de_l_assistant(&self, chez: &str) -> R<Option<Secret>> {
+        let Some(contenu) = self.lire_fichier()? else { return Ok(None) };
+        if !contenu.fiches.get(CLE_DE_L_ASSISTANT).is_some_and(|f| f.compte.as_deref() == Some(chez)) {
+            return Ok(None);
+        }
+        let Some(maitresse) = self.ouvrir(&contenu, None)? else { return Err(self.refus_ferme()) };
+        let mut secrets = self.secrets(&contenu, &maitresse)?;
+        Ok(secrets.remove(CLE_DE_L_ASSISTANT).map(Secret::nouveau))
+    }
+
     // ------------------------------------------- le mot de passe du logiciel
 
     /// Pose (ou change) le mot de passe du logiciel. `ancien` ouvre le coffre qui est la, quand ni la fenetre ni la
@@ -1326,10 +1368,10 @@ impl Coffre {
     pub fn poser_ouverture(&self, motdepasse: &Secret, ancien: Option<&Secret>) -> R<PathBuf> {
         if strip(motdepasse.devoiler()).chars().count() < LONGUEUR_MINIMALE_LOGICIEL {
             return Err(refus(format!(
-                "Mot de passe du logiciel trop court : {} caracteres au moins. \
+                "Mot de passe du logiciel trop court : {} caractères au moins. \
                  Il n'est plus seulement un oui ou non depuis le 20/09/2026 -- il \
-                 ouvre le coffre sur une machine qui n'a pas sa cle, donc qui \
-                 vole le fichier peut l'essayer hors ligne. Rien n'a ete pose.",
+                 ouvre le coffre sur une machine qui n'a pas sa clé, donc qui \
+                 volé le fichier peut l'essayer hors ligne. Rien n'a été posé.",
                 LONGUEUR_MINIMALE_LOGICIEL
             )));
         }
@@ -1361,7 +1403,7 @@ impl Coffre {
         let (_, c) = self.ouvrir_ou_lever(ancien)?;
         if c.fiches.keys().any(|nom| encore_lu(nom)) || existe(&socle::fichiers::JETON_GOOGLE.dans(&self.racine))? {
             return Err(refus(
-                "Le mot de passe du logiciel ferme le coffre, qui garde les mots de passe des organismes et le lien au Drive : il se change, il ne se retire pas. Rien n'a été modifié.",
+                "Le mot de passe du logiciel ferme le coffre, qui garde les mots de passe des organismes, le lien au Drive ou la clé de l'assistant : il se change, il ne se retire pas. Rien n'a été modifié.",
             ));
         }
         effacer(&self.chemin())?;
@@ -1397,13 +1439,13 @@ impl Coffre {
     /// Refuse un mot de passe qui n'ouvre pas le coffre.
     pub fn garder_ouverture(&self, motdepasse: &Secret, fin: Moment) -> R<Moment> {
         if !self.verifier_ouverture(motdepasse)? {
-            return Err(refus("Mot de passe du logiciel refuse : rien n'est garde."));
+            return Err(refus("Mot de passe du logiciel refusé : rien n'est gardé."));
         }
         let d = Gardee { motdepasse: motdepasse.clone(), fin, coffre: affiche(&resoudre(&self.chemin())?) };
         let clair = dumps(&d, None, false, false);
         let p = self.chemin_gardee()?;
         dossier_de(&p)?;
-        let cle = self.cle_des_seances(true)?.ok_or_else(|| echec(Classe::Disque, "la cle des seances de ce poste n'a pas pu etre posee"))?;
+        let cle = self.cle_des_seances(true)?.ok_or_else(|| echec(Classe::Disque, "la clé des séances de ce poste n'a pas pu être posée"))?;
         std::fs::write(&p, sceller(&cle, clair.as_bytes(), AAD_GARDEE)?).map_err(|e| oserr(&e, &p))?;
         Ok(fin)
     }
@@ -1417,7 +1459,7 @@ impl Coffre {
         }
         let illisible = |detail: String| Echec {
             a_part: Some(Lieu { detail: Some(detail), ..Lieu::default() }.into()),
-            ..echec(Classe::CoffreIllisible, "La seance gardee ne se lit pas.")
+            ..echec(Classe::CoffreIllisible, "La séance gardée ne se lit pas.")
         };
         let clair = match lire_octets(&p).and_then(|o| desceller(&cle, &o, AAD_GARDEE)) {
             Ok(c) => c,
@@ -1425,7 +1467,7 @@ impl Coffre {
             Err(x) => return Err(x),
         };
         let texte = String::from_utf8(clair).map_err(|e| illisible(e.to_string()))?;
-        socle::forme::lire_texte(&texte, "La seance gardee ne se lit pas.")
+        socle::forme::lire_texte(&texte, "La séance gardée ne se lit pas.")
             .map(Some)
             .map_err(|e| e.reclasser(Classe::CoffreIllisible))
     }

@@ -73,7 +73,7 @@ impl IdDEnvoi {
 
     /// L'identifiant ecrit `texte`, ou la phrase qui le refuse.
     fn lire(texte: &str) -> R<IdDEnvoi> {
-        let refuse = || socle::refus!("{} n'est pas l'identifiant d'un envoi : 16 caracteres hexadecimaux minuscules, suivis de « -<rang> » a partir de 2.", socle::fichiers::repr(texte));
+        let refuse = || socle::refus!("{} n'est pas l'identifiant d'un envoi : 16 caractères hexadécimaux minuscules, suivis de « -<rang> » à partir de 2.", socle::fichiers::repr(texte));
         let (empreinte, rang) = match texte.split_once('-') {
             None => (texte, 1),
             Some((e, r)) => {
@@ -667,6 +667,9 @@ fn noter_ligne(d: &mut engagement::departs::Departs, rang: usize, l: &Ligne) {
         }
         return;
     }
+    if let (Envoi::Dsn, Some(m), Some(_)) = (envoi, mois, l.versions()) {
+        d.noter_dsn(m);
+    }
     for v in l.versions().into_iter().flatten() {
         // La correction d'un mois passe que la DSN porte : sa version est celle de l'engagement du mois corrige.
         let corrige = (envoi == Envoi::Dsn).then_some(v.mois).flatten().filter(|m| Some(*m) != mois);
@@ -756,7 +759,7 @@ pub fn dernier_ordre_des_signalements(racine: &Path) -> R<Option<droit::natures:
         let sans_ordre = || {
             socle::echec::refus_avec(
                 format!(
-                    "Le journal des envois note le signalement reel du {} sans son numero d'ordre, lu en S20.G00.05.004 du fichier envoye. Le numero d'ordre d'un signalement ne se remet jamais a zero (cahier technique DSN, p. 136) : sans lui, le suivant ne se numerote pas. Le signaler au developpeur. Rien n'est ecrit.",
+                    socle::du_logiciel!("Rien n'est écrit : le journal des envois note le signalement réel du {} sans son numéro d'ordre, lu en S20.G00.05.004 du fichier envoyé. Le numéro d'ordre d'un signalement ne se remet jamais à zéro (cahier technique DSN, p. 136) : sans lui, le suivant ne se numérote pas."),
                     e.quand,
                 ),
                 socle::echec::Lieu { chemin: Some(chemin(racine).to_string_lossy().into_owned()), fichier: e.fichier.clone().map(socle::fichiers::CheminRelatif::from), cle: Some("detail.ordre".to_string()), detail: None },

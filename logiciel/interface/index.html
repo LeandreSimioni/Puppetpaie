@@ -23,9 +23,7 @@
   <div class="marque">
     <svg viewBox="70 125 455 515" class="logo" role="img" aria-label="PuppetPaie"><g fill="currentColor" stroke="currentColor"><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="30.5"><path d="M262 164 C186 156 124 218 126 300 C128 382 188 446 266 438"/><path d="M92 268 C130 264 176 265 214 269"/><path d="M98 332 C134 329 172 331 208 334"/><path d="M301 146 C298 280 305 450 297 618"/><path d="M340 170 C420 132 504 196 504 298 C504 398 424 466 338 432"/><g stroke="none"><circle cx="92" cy="268" r="17"/><circle cx="98" cy="332" r="17"/><circle cx="266" cy="438" r="17"/><circle cx="338" cy="432" r="17"/><circle cx="297" cy="618" r="17"/></g></g></g></svg>
     <div>
-      <!-- La version, remplie par le serveur. -->
-      <span class="sous version">{{VERSION_DITE}}</span>
-      <span class="copie-dev">{{COPIE_TEXTE}}</span>
+      <button type="button" class="copie-dev" id="copie-dev">{{COPIE_TEXTE}}</button>
     </div>
   </div>
   <nav class="onglets">
@@ -67,11 +65,11 @@
 <div class="retour" id="retour" hidden>
   <button type="button" class="secondaire" data-revenir></button>
   <span class="retour-dit"></span>
-  <button type="button" class="retour-rester" data-rester>×</button>
+  <button type="button" class="croix" data-rester>×</button>
 </div>
 <div class="veille" id="veille" data-place="Le bandeau" hidden>
   <span class="veille-texte" id="veille-texte"></span>
-  <button class="lien" id="veille-maintenant">relever maintenant</button>
+  <button class="lien" id="veille-maintenant">relever</button>
 </div>
 
 <main>
@@ -196,6 +194,7 @@
       <!-- Les mots de passe : celui du logiciel, et ceux des organismes dans le coffre. La page ne voit jamais une valeur
            posée. Le compte Google y est aussi, pour la sauvegarde. -->
       <button data-fiche="coffre" data-place="Configuration › Mots de passe">Mots de passe</button>
+      <button data-fiche="assistant" data-place="Configuration › Assistant">Assistant</button>
       <!-- Le Drive : ce que le compte Google lié porte, un dossier par compagnie ; la route `drive-etat` rend l'écran. -->
       <button data-fiche="drive" data-place="Configuration › Le Drive">Le Drive</button>
       <!-- La taille du texte : le confort de la main, gardé par la page sur ce poste (`js/montrer.js`) ; aucune route. -->
@@ -275,6 +274,7 @@
 <script src="/js/carte.js?v={{EMPREINTE}}"></script>
 <script src="/js/saisie-mois.js?v={{EMPREINTE}}"></script>
 <script src="/js/boites.js?v={{EMPREINTE}}"></script>
+<script src="/js/pdf.js?v={{EMPREINTE}}"></script>
 <script src="/js/fictives.js?v={{EMPREINTE}}"></script>
 <script src="/js/actes.js?v={{EMPREINTE}}"></script>
 <script src="/js/imprevus.js?v={{EMPREINTE}}"></script>
@@ -285,8 +285,10 @@
 <script src="/js/historique.js?v={{EMPREINTE}}"></script>
 <script src="/js/rappels.js?v={{EMPREINTE}}"></script>
 <script src="/js/exports.js?v={{EMPREINTE}}"></script>
+<script src="/js/servies.js?v={{EMPREINTE}}"></script>
 <script src="/js/veille.js?v={{EMPREINTE}}"></script>
 <script src="/js/filet.js?v={{EMPREINTE}}"></script>
+<script src="/js/assistant.js?v={{EMPREINTE}}"></script>
 <script src="/js/mise-a-jour.js?v={{EMPREINTE}}"></script>
 <script src="/js/auteur.js?v={{EMPREINTE}}"></script>
 <script src="/js/demarrage.js?v={{EMPREINTE}}"></script>

@@ -161,10 +161,10 @@ fn versions_du_signalement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, t
         return Err(erreur(
             Classe::Refuse,
             format!(
-                "Le signalement cite le contrat {} du salarié de matricule {}, et aucun contrat validé de {} ne le porte : l'engagement a été retiré, ou son numéro ou le matricule a changé depuis qu'il est écrit. Refaites le signalement. Rien n'est parti.",
+                "Le signalement cite le contrat {} du salarié de matricule {}, et aucun contrat validé {} ne le porte : l'engagement a été retiré, ou son numéro ou le matricule a changé depuis qu'il est écrit. Refaites le signalement. Rien n'est parti.",
                 n,
                 m,
-                mois.libelle(socle::mois::Graphie::Accentuee)
+                socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))
             ),
         ));
     }
@@ -229,7 +229,7 @@ fn refuser_si_copie(ctx: &Contexte, quoi: &str) -> R<()> {
     if ctx.racine.join("COPIE-DE-DEVELOPPEMENT.json").is_file() {
         return Err(erreur(
             Classe::Refuse,
-            format!("Copie de developpement : {} ne part jamais d'ici. Les essais se font en test ; pour le faire en vrai, ouvrir la vraie compagnie.", quoi),
+            format!("Copie de développement : {} ne part jamais d'ici. Les essais se font en test ; pour le faire en vrai, ouvrir la vraie compagnie.", quoi),
         ));
     }
     Ok(())
@@ -312,7 +312,7 @@ fn remplacement_en_regle(m: &mut crate::etapes::Moteur, le_mois: Mois, a: &Trace
         return Err(erreur(
             Classe::OrdreTropPetit,
             format!(
-                "Cet annule-et-remplace porte l'ordre {}, et la derniere DSN reelle connue pour {} (journal et bilans de la plate-forme) l'ordre {} : la plate-forme n'integre pas un rang inferieur ou egal (cahier technique DSN, p. 15 ; B1-208-11). Refaire la DSN du mois : elle partira a l'ordre {}. Rien n'est parti.",
+                "Cet annule-et-remplace porte l'ordre {}, et la dernière DSN réelle connue pour {} (journal et bilans de la plate-forme) l'ordre {} : la plate-forme n'intègre pas un rang inférieur ou égal (cahier technique DSN, p. 15 ; B1-208-11). Refaire la DSN du mois : elle partira à l'ordre {}. Rien n'est parti.",
                 ordre,
                 mois,
                 dernier,
@@ -578,7 +578,7 @@ fn porte_du_depot_dsn(ctx: &Contexte, mode: Mode, environnement: EnvironnementNe
     if mode == Mode::Reel && environnement != EnvironnementNetEntreprises::Production {
         return Err(erreur(
             Classe::Refuse,
-            format!("L'environnement '{}' est la plate-forme d'essai de l'editeur : rien n'y est declare. Un depot REEL ne part que sur 'production' ; pour essayer, un depot de test. Rien n'est parti.", environnement),
+            format!("L'environnement '{}' est la plate-forme d'essai de l'éditeur : rien n'y est déclaré. Un dépôt REEL ne part que sur 'production' ; pour essayer, un dépôt de test. Rien n'est parti.", environnement),
         ));
     }
     Ok(porte)
@@ -619,7 +619,7 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
     if compagnie::essai::est_essai(&ctx.racine)? && envoye.emetteur.as_deref() != ctx.entreprise.siren.portee() {
         return Err(erreur(
             Classe::Refuse,
-            "Compagnie d'essai : ce fichier ne porte pas le SIREN de la compagnie (il a ete ecrit sous une autre identite : celle de la compagnie fictive, avant le montage, ou une identite d'avant). Déposer ici la DSN du mois, qui s'y fabrique. Rien n'est parti.",
+            "Compagnie d'essai : ce fichier ne porte pas le SIREN de la compagnie (il a été écrit sous une autre identité : celle de la compagnie fictive, avant le montage, ou une identité d'avant). Déposer ici la DSN du mois, qui s'y fabrique. Rien n'est parti.",
         ));
     }
     let nic: Option<&Nic> = Some(&trace.etablissement);
@@ -669,11 +669,17 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
             // L'ANNULE-ET-REMPLACE EN REGLE PART SANS QU'ON FORCE RIEN (ses gardes passent toujours).
             let remplace = verifier_depot_remplacement(ctx, compagnie, le_mois, &trace, nic)?;
             if etat_mois.partie() && !remplace && !forcer {
+                // Ce qui corrige le mois : sa propre DSN refaite, tant que l'annule-et-remplace est admis ; ensuite, la suivante.
+                let corriger = match crate::etapes::Moteur::nouveau(ctx, compagnie).etat_remplacement(le_mois, nic)?.admis() {
+                    true => "Pour corriger, refaites la DSN du mois : elle partira en annule-et-remplace.",
+                    false => "Une paie corrigée part d'elle-même dans la DSN d'un mois suivant : il n'y a rien à renvoyer.",
+                };
                 return Err(dsn_deja_partie(
                     format!(
-                        "{}{}. Rien n'est parti : la plate-forme n'accepte pas une seconde DSN normale pour le même mois (cahier technique DSN §1.4.3.2). Pour corriger, refaites la DSN du mois : elle sortira en annule-et-remplace.",
+                        "{}{}. Rien n'est parti : la plate-forme n'accepte pas une seconde DSN normale pour le même mois (cahier technique DSN §1.4.3.2). {}",
                         socle::texte::capitaliser(&le_mois.libelle(socle::mois::Graphie::Accentuee)),
-                        etat_mois.phrase.iter().map(|p| format!(" : {}", p)).collect::<String>()
+                        etat_mois.phrase.iter().map(|p| format!(" : {}", p)).collect::<String>(),
+                        corriger
                     ),
                     &etat_mois,
                 ));
@@ -690,7 +696,7 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
             return Err(erreur(
                 Classe::Refuse,
                 format!(
-                    "{} : {}. Rien n'est parti. Réécrire le mois, déposer la nouvelle DSN en test, puis l'envoyer.",
+                    "{} : {}. Rien n'est parti. Refaites la DSN de ce mois, envoyez-la en test, puis pour de vrai.",
                     NomDeFichier::du(&chemin)?,
                     c
                 ),
@@ -706,7 +712,7 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
         mdp = motdepasse_organisme(ctx, "net-entreprises", preuve.and_then(|p| p.motdepasse.as_ref()))?;
     }
     if mode == Mode::Reel && !joue {
-        refuser_si_copie(ctx, "une DSN reelle")?;
+        refuser_si_copie(ctx, "une DSN réelle")?;
     }
 
     // LA PAIE DECLAREE : la version de chaque engagement que la DSN emporte -- pour la mensuelle, ceux du mois qui relevent
@@ -944,10 +950,10 @@ fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuv
         let soucis = c.verifier_identifiants()?;
         client = Some(c);
         if !soucis.is_empty() {
-            return Err(erreur(Classe::Refuse, format!("Ces points feraient echouer la connexion MtoM. Rien n'est envoye :\n  {}", soucis.join("\n  "))));
+            return Err(erreur(Classe::Refuse, format!("Ces points feraient échouer la connexion MtoM. Rien n'est envoyé :\n  {}", soucis.join("\n  "))));
         }
         if depot::mode_dpae(&contenu) == Some(Mode::Reel) {
-            refuser_si_copie(ctx, "une DPAE reelle")?;
+            refuser_si_copie(ctx, "une DPAE réelle")?;
         }
     }
 

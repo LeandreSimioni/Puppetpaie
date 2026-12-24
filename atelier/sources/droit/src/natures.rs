@@ -183,7 +183,7 @@ impl RubriqueDeLaNorme {
     pub const fn du_moteur(texte: &'static str) -> RubriqueDeLaNorme {
         match RubriqueDeLaNorme::de_la_forme(texte.as_bytes()) {
             Some(r) => r,
-            None => panic!("rubrique de la norme mal formee"),
+            None => panic!("rubrique de la norme mal formée"),
         }
     }
 
@@ -1867,7 +1867,7 @@ impl Nature {
         }
         let connus: Vec<String> = motifs.iter().map(|m| format!("{} ({})", m.code, m.libelle)).collect();
         Some(format!(
-            "Contrat {} ({}) : le motif de rupture {} n'est pas autorise pour cette nature de contrat (CCH-11 de S21.G00.62.002, cahier technique DSN p. 270-273) ; la declaration serait rejetee. Motifs : {}. Rien n'est ecrit.",
+            "Contrat {} ({}) : le motif de rupture {} n'est pas autorisé pour cette nature de contrat (CCH-11 de S21.G00.62.002, cahier technique DSN p. 270-273) ; la déclaration serait rejetée. Motifs : {}. Rien n'est écrit.",
             numero,
             self.libelle,
             motif,

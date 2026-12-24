@@ -221,7 +221,7 @@ pub fn produire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paies: &[Pai
             return Err(erreur(
                 Classe::Refuse,
                 format!(
-                    "Ces salaries n'ont pas de taux a demander, ou n'ont pas de contrat a declarer dans le mois retenu : {}. Rien n'est ecrit.",
+                    "Ces salariés n'ont pas de taux à demander, ou n'ont pas de contrat à déclarer dans le mois retenu : {}. Rien n'est écrit.",
                     inconnus.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
                 ),
             ));
@@ -250,11 +250,11 @@ pub fn produire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paies: &[Pai
     let mut out: Vec<String> = vec![
         "SIGNALEMENTS D'AMORCAGE DES DONNEES VARIABLES (nature 08)".into(),
         format!("Motif {} - {}", d.motif, am::libelle_motif(d.motif).map_err(|e| e.reclasser(Classe::Illisible))?),
-        format!("Constitues le {}", d.constitution.jj_mm_aaaa()),
+        format!("Constitués le {}", d.constitution.jj_mm_aaaa()),
         String::new(),
-        format!("Un signalement par individu : {} fichier(s) a deposer.", retenus.len()),
-        "La DGFiP repond sous cinq jours ouvres, par un compte-rendu metier de".into(),
-        "nature 94 que la releve des retours ramassera comme les autres.".into(),
+        format!("Un signalement par individu : {} fichier(s) à déposer.", retenus.len()),
+        "La DGFiP répond sous cinq jours ouvrés, par un compte-rendu métier de".into(),
+        "nature 94 que la relève des retours ramassera comme les autres.".into(),
         String::new(),
         "DEMANDES :".into(),
     ];

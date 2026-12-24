@@ -209,7 +209,7 @@ pub fn mot_de_passe_de_l_acte(racine: &Path, demande: &DemandeDuMotDePasse) -> R
 }
 
 /// LA SEANCE DE LA COMPAGNIE `racine`, que `motdepasse` ouvre : gardee `DUREE_DE_LA_SEANCE` sur ce poste, elle sert
-/// chaque processus qui ouvre cette compagnie (la fenetre, la ligne de commande, le serveur d'outils), qui ne
+/// chaque processus qui ouvre cette compagnie (la fenetre, la ligne de commande), qui ne
 /// redemande donc pas le mot de passe. Elle n'autorise aucun acte reel.
 pub fn garder_la_seance(racine: &Path, motdepasse: &Secret) -> R<()> {
     let coffre = Coffre::du_poste(racine);
@@ -336,10 +336,10 @@ pub fn canal_de_la_route(racine: &Path) -> R<Rc<dyn Canal>> {
     })
 }
 
-/// LE CANAL D'UNE ROUTE QUE L'AGENT FAIT SERVIR (le serveur d'outils, `routes::mcp`) hors de la fenetre : jamais le
-/// terminal, qui est celui du programme qui l'a lance ; le mot de passe se tape dans la fenetre (`ParLaFenetre`). La
+/// LE CANAL D'UNE ROUTE QUE LA FENETRE SERT A UN PROGRAMME (`moteur route`, l'assistant) : le mot de passe ne se tape que dans une
+/// boite de la fenetre, d'un clic de la personne (`ParLaFenetre`) ; le terminal d'ou la fenetre a ete lancee n'y sert pas. La
 /// fausse demande des essais, comme pour `moteur route`.
-pub fn canal_de_l_agent(racine: &Path) -> R<Rc<dyn Canal>> {
+pub fn canal_de_la_fenetre(racine: &Path) -> R<Rc<dyn Canal>> {
     Ok(match fausse_des_essais(racine)? {
         Some(f) => f,
         None => Rc::new(ParLaFenetre),
@@ -355,10 +355,10 @@ fn fausse_des_essais(racine: &Path) -> R<Option<Rc<dyn Canal>>> {
     })
 }
 
-/// Ce que dit une route de l'agent qui a besoin du mot de passe du logiciel hors de la fenetre.
-pub const DANS_LA_FENETRE: &str = "Le mot de passe du logiciel se tape dans la fenêtre PuppetPaie : y ouvrir la compagnie, puis recommencer ; la route passera par elle.";
+/// Ce que dit une route qu'un programme fait servir a la fenetre, et qui a besoin du mot de passe du logiciel.
+pub const DANS_LA_FENETRE: &str = "Rien n'est parti : cet acte demande le mot de passe du logiciel. La personne le fait elle-même dans la fenêtre PuppetPaie : elle ouvre son écran, clique, et y tape son mot de passe.";
 
-/// Le canal de l'agent hors de la fenetre : il ne tape pas le mot de passe, la personne le tape dans la fenetre.
+/// Le canal d'une route qu'un programme fait servir a la fenetre : il refuse, la personne fait l'acte.
 pub struct ParLaFenetre;
 
 impl Canal for ParLaFenetre {

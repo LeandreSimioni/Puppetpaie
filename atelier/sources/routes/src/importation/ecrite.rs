@@ -632,7 +632,7 @@ fn engagements_importes(
             let carte = engagement::saisie::Carte {
                 // Les lignes que l'ecriture garde portent la fiche de leur NIR (`ecrire` : `par_nir`) ; une ligne sans elle
                 // ne fait pas d'engagement.
-                salarie: Some(g.salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?),
+                salarie: Some(g.salarie.clone().ok_or_else(|| ::engagement::carte::manque(::engagement::saisie::Champ::Salarie))?),
                 debut: g.periode.map(|o| o.debut()),
                 fin: g.periode.and_then(|o| o.fin()),
                 numero,

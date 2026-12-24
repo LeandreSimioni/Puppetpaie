@@ -10,6 +10,7 @@
 //! quelles ; elle ne fabrique aucun bulletin : celui de la paie corrigee part avec les documents de son mois.
 
 
+use droit::fiche::Lue as _;
 use engagement::calcul::Paie;
 use engagement::stock::VersionDeLEngagement;
 use engagement::variables::VariablesDeLaCompagnie;
@@ -58,9 +59,9 @@ impl CorrectionsDeLaDsn {
         match lu {
             Err(e) if e.classe == Some(Classe::PaiePartieIllisible) => {
                 self.de_cote.push(format!(
-                    "{} : cette DSN ne porte pas sa correction de {}, et part sans elle. La paie déjà déclarée ne se lit plus. Écrire à l'éditeur, « Un problème, une idée ? ».",
+                    "{} : cette DSN ne porte pas sa correction {}, et part sans elle. La paie déjà déclarée ne se lit plus. Écrire à l'éditeur, « Un problème, une idée ? ».",
                     engagement::etats::qui_de(ctx, o),
-                    mois.libelle(socle::mois::Graphie::Accentuee)
+                    socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))
                 ));
                 Ok(None)
             }
@@ -69,19 +70,15 @@ impl CorrectionsDeLaDsn {
     }
 }
 
-/// UN MOIS SE CORRIGE DANS UNE DSN SUIVANTE quand sa DSN reelle est partie (un depart DSN du mois lui-meme, `departs`)
+/// UN MOIS SE CORRIGE DANS UNE DSN SUIVANTE quand sa DSN reelle est partie (`Departs::dsn_partie`, meme sans salarie)
 /// et que son annule-et-remplace n'est plus admis (la veille de l'echeance passee, cahier technique DSN §1.4.2) ; tant qu'il l'est,
 /// sa propre DSN se refait. Un mois dont la DSN est celle de l'ancien logiciel (`engagement::importe::dsn_deposee`) se
 /// corrige toujours ailleurs : sa DSN n'a pas ete faite ici et ne se refait pas ici (regle 4).
 pub fn se_corrige_ailleurs(ctx: &Contexte, departs: &engagement::departs::Departs, mois: Mois) -> R<bool> {
-    use engagement::departs::Envoi;
     if engagement::importe::dsn_deposee(&ctx.lu, mois).map_err(|e| e.reclasser(Classe::Illisible))?.is_some() {
         return Ok(true);
     }
-    let partie = departs
-        .engagements()
-        .any(|(c, n)| departs.de(c, n).iter().any(|d| d.envoi == Envoi::Dsn && d.par.is_none() && d.mois == Some(mois)));
-    if !partie {
+    if !departs.dsn_partie(mois) {
         return Ok(false);
     }
     let limite = crate::echeance_dsn::de_la_compagnie(ctx, mois)?.veille()?;
@@ -127,21 +124,21 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
                 erreur(
                     Classe::MoisNonRegularisable,
                     format!(
-                        "Correction de {} pour {} (contrat {}) : {}. Une regularisation annule ce qui a ete DECLARE : elle le lit dans la version de l'engagement sur laquelle la DSN est partie, elle ne le recalcule pas. La DSN de {} ne se produit pas tant que ce n'est pas regle.",
+                        "Correction de {} pour {} (contrat {}) : {}. Une régularisation annule ce qui a été DECLARE : elle le lit dans la version de l'engagement sur laquelle la DSN est partie, elle ne le recalcule pas. La DSN de {} ne se produit pas tant que ce n'est pas réglé.",
                         mois,
                         documents::tableaux_export::qui_souple(&apres.salarie),
-                        engagement::numeros::numero_dit(numero.as_ref(), "", "", "sans numero"),
+                        engagement::numeros::numero_dit(numero.as_ref(), "", "", "sans numéro"),
                         quoi,
                         mois_courant
                     ),
                 )
             };
             if numero.is_none() {
-                return Err(refus("le numero sous lequel le contrat a ete declare (S21.G00.40.009) n'est pas connu"));
+                return Err(refus("le numéro sous lequel le contrat a été déclaré (S21.G00.40.009) n'est pas connu"));
             }
             let lu = versement_declare::dernier_declare(ctx, compagnie, c.valide.objet(), departs, mois, mois_courant)
                 .map_err(|e| Echec { a_part: e.a_part, ..refus(&e.phrase) })?
-                .ok_or_else(|| refus(&format!("aucune DSN partie n'a declare ce contrat pour {}", mois)))?;
+                .ok_or_else(|| refus(&format!("aucune DSN partie n'a déclaré ce contrat pour {}", mois)))?;
             out.portees.push(Reg {
                 mois,
                 version,
@@ -219,8 +216,8 @@ fn annulations(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &eng
         }
         let lu = versement_declare::dernier_declare(ctx, compagnie, n.objet(), departs, mois, mois_courant)?
             .ok_or_else(|| {
-                let numero = engagement::numeros::numero_dit(n.objet().carte().numero.as_ref(), "le contrat ", "", "un contrat sans numero");
-                erreur(Classe::Illisible, format!("{} : aucune DSN partie n'a declare {} de ce mois", mois, numero))
+                let numero = engagement::numeros::numero_dit(n.objet().carte().numero.as_ref(), "le contrat ", "", "un contrat sans numéro");
+                erreur(Classe::Illisible, format!("{} : aucune DSN partie n'a déclaré {} de ce mois", mois, numero))
             })?;
         let apres = lu.avant.annulee();
         out.portees.push(Reg {
@@ -258,7 +255,7 @@ pub fn versions_portees(ctx: &Contexte, regs: &[Reg], nic: &droit::fiche::Nic) -
             continue;
         }
         let numero = r.apres.engagement.numero.clone().ok_or_else(|| {
-            erreur(Classe::MoisNonRegularisable, format!("{} : la correction de {} n'a pas de numero de contrat (S21.G00.40.009).", r.mois, documents::tableaux_export::qui_souple(&r.apres.salarie)))
+            erreur(Classe::MoisNonRegularisable, format!("{} : la correction de {} n'a pas de numéro de contrat (S21.G00.40.009).", r.mois, documents::tableaux_export::qui_souple(&r.apres.salarie)))
         })?;
         let v = VersionPortee { salarie: r.apres.salarie.id.clone(), numero, version: r.version, mois: r.mois };
         if !out.contains(&v) {
@@ -280,7 +277,7 @@ fn ajout(mois: Mois, version: VersionDeLEngagement, decidee_le: Option<Jour>, ap
     if apres.engagement.numero.is_none() {
         return Err(erreur(
             Classe::MoisNonRegularisable,
-            format!("{} : le contrat ajoute apres la DSN de ce mois n'a pas de numero (S21.G00.40.009). Le revalider.", mois),
+            format!("{} : le contrat ajouté après la DSN de ce mois n'a pas de numéro (S21.G00.40.009). Le revalider.", mois),
         ));
     }
     let declare = VersementDeclare {
@@ -306,11 +303,9 @@ pub fn resume_regularisations(regs: &[Reg]) -> R<Vec<String>> {
     let mut out = Vec::new();
     for r in regs {
         let s = &r.apres.salarie;
-        if s.nom.is_none() {
-            return Err(socle::fichiers::manque("nom"));
-        }
+        s.nom.exigee(s, droit::fiche::CaseSalarie::Nom)?;
         // Une regularisation corrige un contrat deja declare : son numero se lit (regle 4).
-        let numero = r.apres.engagement.numero.as_ref().ok_or_else(|| socle::fichiers::manque("numero"))?;
+        let numero = r.apres.engagement.numero.as_ref().ok_or_else(|| socle::fichiers::absent("numero"))?;
         out.push(format!(
             "{}, contrat {} ({}) : brut {} → {}, net {} → {}",
             documents::tableaux_export::qui_souple(s),

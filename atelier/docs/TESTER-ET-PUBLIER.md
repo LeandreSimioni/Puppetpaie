@@ -46,7 +46,8 @@ les boutons ? »), avec le même binaire : `PUPPETPAIE_ATELIER=<moteur-atelier> 
 <dossier neuf>` clique, sur une copie du Fil de Fer, chaque bouton de chaque place, ouvre ses replis et ses cartes, valide
 chaque boîte pré-remplie et le fichier qu'elle écrit ; un geste de la fenêtre qu'elle ne sait pas lire, un refus d'une
 classe de faute, une erreur de la page ou une boîte qui ne se ferme pas sont des fautes (le 14/12/2026, « Préparer les
-virements » montrait une erreur de plomberie, #938) ; le passage `fenetre` le refait aussi. **Et des vies de compagnie au hasard**
+virements » montrait une erreur de plomberie, #938) ; et ce que chaque clic ouvre, il le ferme et le redemande par la
+ligne de commande : le même écran revient, mot pour mot, sinon c'est une faute ; le passage `fenetre` le refait aussi. **Et des vies de compagnie au hasard**
 (Léandre, 23/12/2026, après une compagnie qu'un calcul sans fin fermait) : `PUPPETPAIE_ATELIER=<moteur-atelier> node
 atelier/outils/garde/vies.js <dossier neuf>` joue pendant une minute, sur des copies du Fil de Fer, des gestes tirés au
 sort ; le logiciel ne se ferme jamais et aucun calcul ne tourne en rond ; la graine qu'il dit refait les mêmes vies ; le

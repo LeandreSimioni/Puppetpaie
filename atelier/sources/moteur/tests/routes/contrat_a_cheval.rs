@@ -39,9 +39,9 @@ fn le_second_mois_d_un_contrat_d_usage_n_est_pas_une_embauche() {
     assert!(routes::etapes::Moteur::nouveau(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu)).embauches_a_declarer(None).unwrap().dues.is_empty());
     // LA BOITE DES DPAE DU SECOND MOIS DIT SON EMBAUCHE ET SON CONTRAT (un bug qui a echappe : la route ne rendait plus ces
     // phrases, la boite ecrivait « FULLER — »).
-    let boite = reussi(&route(&c, "embauches-du-mois", json!({"mois": "2026-12"}), jour))["embauches"].clone();
-    let l = boite.as_array().unwrap().iter().find(|l| l["numero_dit"] == json!("contrat n° FU1.26.01")).unwrap_or_else(|| panic!("{}", boite));
-    assert!(l["embauche_dit"].as_str().unwrap().ends_with("embauche le 20/11/2026"), "{}", l);
+    let boite = reussi(&route(&c, "embauches-du-mois", json!({"mois": "2026-12"}), jour))["rangs"].clone();
+    let l = boite.as_array().unwrap().iter().find(|l| l["dit"].as_array().unwrap().contains(&json!("contrat n° FU1.26.01"))).unwrap_or_else(|| panic!("{}", boite));
+    assert!(l["titre"].as_str().unwrap().ends_with("embauche le 20/11/2026"), "{}", l);
 
     let ecrite = reussi(&route(&c, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-12"}), jour)).clone();
     let decembre = String::from_utf8_lossy(&std::fs::read(ecrite["fichier"].as_str().unwrap()).unwrap()).to_string();
@@ -279,4 +279,28 @@ fn la_paie_d_une_version_partie_reste_lisible_quand_la_suivante_change() {
     let apres = novembre();
     assert!(apres["presente"]["paie"] != partie, "le cachet de novembre n'a pas change");
     assert!(apres["versions"].as_object().is_some_and(|v| v.values().any(|x| x["paie"] == partie)), "la paie partie est perdue : {}", apres["versions"]);
+}
+
+/// L'ENGAGEMENT DE FULLER, DONT LA DPAE ET LE CONTRAT SONT PARTIS, NE PASSE PAS A UN AUTRE (un bug qui a echappe : le
+/// contrat signe de l'un devenait celui de l'autre, sous le meme numero, et son trop-percu avec). Le refus n'ecrit rien.
+#[test]
+fn un_engagement_deja_declare_ne_change_pas_de_salarie() {
+    let c = fuller_a_cheval("autre_salarie");
+    let decembre = crate::outils::le_mois("2026-12");
+    // Sa voisine, la fiche de FULLER sous un autre nom.
+    let gestes = std::fs::read_to_string(scenario("treteaux-du-banc").join("gestes.jsonl")).unwrap();
+    let fiche = gestes.lines().map(|l| serde_json::from_str::<Value>(l).unwrap()).rfind(|g| g["route"] == "enregistrer-fiche" && g["charge"]["nom"] == "salarie").unwrap();
+    let mut charge = fiche["charge"].clone();
+    for (case, valeur) in [("prenom_affichage", "Jane"), ("nom_affichage", "Avril"), ("nir", ""), ("nir_cle", "")] {
+        let cases = charge["changements"].as_array_mut().unwrap();
+        match valeur {
+            "" => cases.retain(|x| x["case"] != case),
+            v => cases.iter_mut().find(|x| x["case"] == case).unwrap()["valeur"] = json!(v),
+        }
+    }
+    reussi(&route(&c, "enregistrer-fiche", charge, "2026-12-16"));
+    let autre = "AVRIL";
+    let id = socle::ecriture::en_valeur(&crate::outils::adresse(&c, decembre, "FULLER", None));
+    let r = crate::outils::modifier(&c, "2026-12", &id, &json!({"salarie": autre}), true, None, "2026-12-16");
+    assert!(refus(&r).1.contains("Cet engagement est celui de"), "{}", r);
 }

@@ -95,9 +95,9 @@ fn retenir(racine: &Path, annee: Annee, paies: usize, poste: &NumeroDePoste) -> 
 }
 
 /// La raison d'`empechement_de` quand l'interrupteur de l'envoi est coupe.
-pub(crate) const ENVOI_COUPE: &str = "envoi coupe";
+pub(crate) const ENVOI_COUPE: &str = "envoi coupé";
 /// La raison d'`empechement_de` quand l'interrupteur de l'envoi ne se lit pas : ce n'est pas un envoi coupe.
-pub(crate) const ENVOI_ILLISIBLE: &str = "reglage de l'envoi illisible";
+pub(crate) const ENVOI_ILLISIBLE: &str = "réglage de l'envoi illisible";
 
 /// Pourquoi rien de ce qui compte l'usage du logiciel ne part de cette compagnie (le nombre de paies ici, le signal de
 /// vie, `signal_de_vie`), ou `None` si elle peut envoyer. `envoi` : l'interrupteur de l'envoi, deja lu
@@ -146,7 +146,7 @@ pub fn envoyer_si_du(ctx: &Contexte) -> BilanDesPaies {
         Err(e) => return bilan(None, false, None, "", &e.phrase),
     }
     if crate::demo::dans_le_navigateur() {
-        return bilan(None, false, None, "demo en ligne", "");
+        return bilan(None, false, None, "démo en ligne", "");
     }
     let annee = match annee_due(ctx.aujourdhui) {
         Ok(Some(a)) => a,
@@ -154,7 +154,7 @@ pub fn envoyer_si_du(ctx: &Contexte) -> BilanDesPaies {
         Err(e) => return bilan(None, false, None, "", &e.phrase),
     };
     match parties(&c) {
-        Ok(Some(p)) if p.contains_key(&annee) => return bilan(Some(annee), false, None, "deja parti", ""),
+        Ok(Some(p)) if p.contains_key(&annee) => return bilan(Some(annee), false, None, "déjà parti", ""),
         Ok(_) => {}
         Err(e) => return bilan(Some(annee), false, None, "", &e.phrase),
     }
@@ -165,7 +165,7 @@ pub fn envoyer_si_du(ctx: &Contexte) -> BilanDesPaies {
     };
     let paies = match compter(ctx, annee) {
         Ok(n) => n,
-        Err(e) => return bilan(Some(annee), false, None, "", &format!("compte refuse : {}", e.phrase)),
+        Err(e) => return bilan(Some(annee), false, None, "", &format!("compte refusé : {}", e.phrase)),
     };
     if let Err(e) = client.compter_paies(annee, paies) {
         return bilan(Some(annee), false, Some(paies), "", &e.dite());

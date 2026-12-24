@@ -46,7 +46,7 @@ pub fn faute_bic(saisi: &str) -> Option<String> {
     let lettres = |a: usize, b: usize| bic[a..b].iter().all(char::is_ascii_uppercase);
     let alnum = |a: usize, b: usize| bic[a..b].iter().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
     let bon = (bic.len() == 8 || bic.len() == 11) && lettres(0, 6) && alnum(6, bic.len());
-    (!bon).then(|| "un BIC a 8 ou 11 caractères : quatre lettres pour la banque, deux pour le pays, puis des lettres ou des chiffres".into())
+    (!bon).then(|| "un BIC à 8 ou 11 caractères : quatre lettres pour la banque, deux pour le pays, puis des lettres ou des chiffres".into())
 }
 
 

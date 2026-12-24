@@ -64,9 +64,9 @@ impl EtatDsn {
         self.est(&[Etat::Passee, Etat::Attente, Etat::Refusee])
     }
 
-    /// Passée, sans que France Travail ait encore renvoyé l'attestation employeur (AER) qu'elle en édite.
+    /// France Travail n'a pas encore renvoyé l'attestation employeur (AER) qu'elle édite de cette DSN, déposée ou non.
     pub fn aer_attendue(&self) -> bool {
-        self.etat == Etat::Passee && self.aer_recue != Some(true)
+        self.est(&[Etat::ADeposer, Etat::Attente, Etat::Refusee, Etat::Passee]) && self.aer_recue != Some(true)
     }
 
     /// Le bilan l'a refusée.
@@ -104,7 +104,7 @@ fn du_mois_dans(ctx: &Contexte, lignes: &[envois::journal::Ligne], le_mois: Mois
     if nic.is_none() && principal.is_none() && nommee() && nic_attend() {
         return Err(socle::echec::erreur(
             socle::echec::Classe::ValeurARedire,
-            format!("L'état de la DSN de {} attend le NIC de la fiche Employeur, à saisir de nouveau.", le_mois.libelle(socle::mois::Graphie::Accentuee)),
+            format!("L'état de la DSN {} attend le NIC de la fiche Employeur, à saisir de nouveau.", socle::texte::de(&le_mois.libelle(socle::mois::Graphie::Accentuee))),
         ));
     }
     if let Some(e) = etats::etat_dsn_du_mois(&lignes, le_mois, nic, principal) {

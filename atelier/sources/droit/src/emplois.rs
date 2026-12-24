@@ -1351,13 +1351,13 @@ pub fn emploi_du_mois(ctx: &Contexte, cle: &IdSalarie, periode: &Periode) -> R<F
         };
         let qui = [a_la_fin.prenom.portee(), a_la_fin.nom.portee()].into_iter().flatten().filter(|s| !s.trim().is_empty()).collect::<Vec<_>>().join(" ");
         return Err(socle::echec::a_la_cle(&format!(
-            "{} : la fiche change une case {}({} -> {}), dans une periode de paie qui n'est pas coupee a ce jour-la : une \
-periode se calcule sur une seule pile de bareme. Dater le changement au premier jour d'un mois sur la fiche : le {} (il \
-vaut pour tout ce mois-ci) ou le {} (il vaut a partir du mois suivant).",
-            if qui.is_empty() { "Ce salarie".to_string() } else { qui },
+            "{} : la fiche change une case {}({} -> {}), dans une période de paie qui n'est pas coupée à ce jour-là : une \
+période se calcule sur une seule pile de barème. Dater le changement au premier jour d'un mois sur la fiche : le {} (il \
+vaut pour tout ce mois-ci) ou le {} (il vaut à partir du mois suivant).",
+            if qui.is_empty() { "Ce salarié".to_string() } else { qui },
             match le {
                 Some(j) => format!("le {} ", j.jj_mm_aaaa()),
-                None => "en cours de periode ".to_string(),
+                None => "en cours de période ".to_string(),
             },
             texte(&avant),
             texte(&apres),
@@ -1542,7 +1542,7 @@ pub struct MetiersCrees {
 }
 
 /// Ce que dit le fichier des metiers crees (`MetiersCrees::quoi`).
-pub const QUOI_METIERS_CREES: &str = "Les metiers que cette compagnie a crees dans Configuration > Metiers : chacun copie d'un metier (copie_de), puis modifie. Son code (CIE- et un numero) ne se declare pas : la DSN declare son code_declare, un code de la nomenclature des emplois du spectacle. Sa fiche a la forme d'un metier du catalogue (donnees/emplois-base.json).";
+pub const QUOI_METIERS_CREES: &str = "Les métiers que cette compagnie a créés dans Configuration > Métiers : chacun copié d'un métier (copie_de), puis modifié. Son code (CIE- et un numéro) ne se déclare pas : la DSN déclare son code_declare, un code de la nomenclature des emplois du spectacle. Sa fiche à la forme d'un métier du catalogue (donnees/emplois-base.json).";
 
 socle::noms_fermes! {
     /// CADRE OU NON, tel que la creation d'un metier le dit (`metier-cree`) : la charge le dit, rien ne se suppose.
@@ -1750,7 +1750,7 @@ pub fn catalogue(idcc: Option<&Idcc>, crees: &[MetierCree]) -> R<Vec<MetierDuDer
     let du_deroulant = |code: &CodeEmploi, f: &FicheDuCatalogue, cree: Option<&MetierCree>| -> R<MetierDuDeroulant> {
         let m = Metier::du_catalogue(code, f);
         Ok(MetierDuDeroulant {
-            cadre_par_defaut: m.cadre_par_defaut(idcc, None)?.ok_or_else(|| socle::refus!("Metier {} : le catalogue ne dit pas s'il est cadre.", repr(code.as_str())))?,
+            cadre_par_defaut: m.cadre_par_defaut(idcc, None)?.ok_or_else(|| socle::refus!("Métier {} : le catalogue ne dit pas s'il est cadre.", repr(code.as_str())))?,
             code: code.clone(),
             libelle: f.libelle.clone(),
             feminin: f.feminin.clone(),

@@ -98,7 +98,7 @@ pub fn verifier(paie: &Paie, motif: NatureDEvenementDeclencheur, type_declaratio
         Some(m) => m,
         None => {
             return impossible(format!(
-                "Nature d'evenement declencheur {} inconnue de la norme (S20.G00.05.011). Les sept valeurs sont \
+                "Nature d'événement déclencheur {} inconnue de la norme (S20.G00.05.011). Les sept valeurs sont \
 dans amorcage-base.json.",
                 repr(motif.code())
             ))
@@ -111,8 +111,8 @@ dans amorcage-base.json.",
             .map(|c| format!("{} ({})", c.code, c.libelle))
             .collect();
         return impossible(format!(
-            "Le motif {} ({}) existe dans la norme, mais ce moteur ne l'emet pas : il sert l'affiliation aux \
-organismes complementaires, pas la demande d'un taux de PAS. Les deux portes d'un salarie sont {}.",
+            "Le motif {} ({}) existe dans la norme, mais ce moteur ne l'émet pas : il sert l'affiliation aux \
+organismes complémentaires, pas la demande d'un taux de PAS. Les deux portes d'un salarié sont {}.",
             motif,
             m.libelle,
             portes.join(" et ")
@@ -120,15 +120,15 @@ organismes complementaires, pas la demande d'un taux de PAS. Les deux portes d'u
     }
     if type_declaration == TypeDeLaDeclaration::AnnuleEtRemplace {
         return impossible(
-            "Un signalement d'amorcage ne s'annule et ne se remplace pas d'un seul envoi : le type << 03 - annule et \
-remplace integral >> lui est interdit (CCH-15, cahier technique DSN p. 135). Pour le corriger, deposer un << 04 - \
-annule >> qui vise le dernier envoi valide, puis un nouveau signalement << 01 - normale >> (paragraphe 1.4.3.4, p. 15)."
+            "Un signalement d'amorçage ne s'annule et ne se remplace pas d'un seul envoi : le type << 03 - annule et \
+remplace intégral >> lui est interdit (CCH-15, cahier technique DSN p. 135). Pour le corriger, déposer un << 04 - \
+annule >> qui vise le dernier envoi validé, puis un nouveau signalement << 01 - normale >> (paragraphe 1.4.3.4, p. 15)."
                 .into(),
         );
     }
     if !ADMIS.contains(&type_declaration) {
         return impossible(format!(
-            "Type de declaration {}. Un signalement d'amorcage est {}.",
+            "Type de déclaration {}. Un signalement d'amorçage est {}.",
             repr(type_declaration.code()),
             ADMIS.iter().map(|t| format!("<< {} - {} >>", t.code(), t.libelle())).collect::<Vec<_>>().join(", ")
         ));
@@ -136,15 +136,15 @@ annule >> qui vise le dernier envoi valide, puis un nouveau signalement << 01 - 
     let libelle_type = type_declaration.libelle();
     if type_declaration == TypeDeLaDeclaration::Annule && remplace.is_none() {
         return impossible(format!(
-            "Un signalement << {} >> doit viser la declaration qu'il reprend (S20.G00.05.006) : l'identifiant du \
-dernier envoi VALIDE par le point de depot, lu sur son certificat de conformite. Sans lui, la plate-forme rend \
+            "Un signalement << {} >> doit viser la déclaration qu'il reprend (S20.G00.05.006) : l'identifiant du \
+dernier envoi VALIDÉ par le point de dépôt, lu sur son certificat de conformité. Sans lui, la plate-forme rend \
 B1-208-08.",
             libelle_type
         ));
     }
     if type_declaration == TypeDeLaDeclaration::Normale && remplace.is_some() {
         return impossible(
-            "S20.G00.05.006 est interdite sur un signalement normal (CCH-12) : elle ne s'ecrit que sur un \
+            "S20.G00.05.006 est interdite sur un signalement normal (CCH-12) : elle ne s'écrit que sur un \
 annule-et-remplace ou un annule."
                 .into(),
         );
@@ -199,12 +199,12 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
     f.add(droit::rubrique!("S10.G00.00.007"), "01");
     // << 02 - envoi neant >> n'a pas de sens ici.
     f.add(droit::rubrique!("S10.G00.00.008"), "01");
-    f.add_case(droit::rubrique!("S10.G00.01.001"), &ent.siren, "siren")?;
-    f.add_case(droit::rubrique!("S10.G00.01.002"), &ent.nic, "nic")?;
-    f.add_case(droit::rubrique!("S10.G00.01.003"), &ent.raison_sociale, "raison_sociale")?;
-    f.add_case(droit::rubrique!("S10.G00.01.004"), &ent.adresse, "adresse")?;
-    f.add_case(droit::rubrique!("S10.G00.01.005"), &ent.code_postal, "code_postal")?;
-    f.add_case(droit::rubrique!("S10.G00.01.006"), &ent.commune, "commune")?;
+    f.add_case(droit::rubrique!("S10.G00.01.001"), &ent.siren, &ent, droit::fiche::CaseEntreprise::Siret)?;
+    f.add_case(droit::rubrique!("S10.G00.01.002"), &ent.nic, &ent, droit::fiche::CaseEntreprise::Siret)?;
+    f.add_case(droit::rubrique!("S10.G00.01.003"), &ent.raison_sociale, &ent, droit::fiche::CaseEntreprise::RaisonSociale)?;
+    f.add_case(droit::rubrique!("S10.G00.01.004"), &ent.adresse, &ent, droit::fiche::CaseEntreprise::Adresse)?;
+    f.add_case(droit::rubrique!("S10.G00.01.005"), &ent.code_postal, &ent, droit::fiche::CaseEntreprise::CodePostal)?;
+    f.add_case(droit::rubrique!("S10.G00.01.006"), &ent.commune, &ent, droit::fiche::CaseEntreprise::Commune)?;
     f.add_complement(droit::rubrique!("S10.G00.01.009"), &ent.complement_adresse);
     crate::dsn::contact_emetteur(&mut f, ent)?;
 
@@ -229,27 +229,27 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
     if changement {
         let siret = match &etab.siret {
             Some(s) => s.clone(),
-            None => droit::fiche::Siret::de(etab.siren.exigee("siren")?, etab.nic.exigee("nic")?),
+            None => droit::fiche::Siret::de(etab.siren.exigee(&etab, droit::fiche::CaseEntreprise::Siret)?, etab.nic.exigee(&etab, droit::fiche::CaseEntreprise::Siret)?),
         };
         f.add(droit::rubrique!("S20.G00.05.012"), siret.to_string());
     }
     crate::dsn::contact_chez_le_declare(&mut f, ent)?;
 
     // ------------------------------------------------------------ S21 entreprise
-    f.add_case(droit::rubrique!("S21.G00.06.001"), &ent.siren, "siren")?;
-    f.add_case(droit::rubrique!("S21.G00.06.002"), &ent.nic, "nic")?;
+    f.add_case(droit::rubrique!("S21.G00.06.001"), &ent.siren, &ent, droit::fiche::CaseEntreprise::Siret)?;
+    f.add_case(droit::rubrique!("S21.G00.06.002"), &ent.nic, &ent, droit::fiche::CaseEntreprise::Siret)?;
     for (rub, case, cle) in [
-        (droit::rubrique!("S21.G00.11.001"), &etab.nic.en_texte(), "nic"),
-        (droit::rubrique!("S21.G00.11.002"), &etab.naf.en_texte(), "naf"),
-        (droit::rubrique!("S21.G00.11.003"), &etab.adresse.en_texte(), "adresse"),
-        (droit::rubrique!("S21.G00.11.004"), &etab.code_postal.en_texte(), "code_postal"),
-        (droit::rubrique!("S21.G00.11.005"), &etab.commune.en_texte(), "commune"),
+        (droit::rubrique!("S21.G00.11.001"), &etab.nic.en_texte(), droit::fiche::CaseEntreprise::Siret),
+        (droit::rubrique!("S21.G00.11.002"), &etab.naf.en_texte(), droit::fiche::CaseEntreprise::Naf),
+        (droit::rubrique!("S21.G00.11.003"), &etab.adresse.en_texte(), droit::fiche::CaseEntreprise::Adresse),
+        (droit::rubrique!("S21.G00.11.004"), &etab.code_postal.en_texte(), droit::fiche::CaseEntreprise::CodePostal),
+        (droit::rubrique!("S21.G00.11.005"), &etab.commune.en_texte(), droit::fiche::CaseEntreprise::Commune),
     ] {
         // Le code APET : obligatoire en amorcage en P26V01, retire de la norme P27V01 (cahier 2027.1.1, p. 145).
         if rub == droit::rubrique!("S21.G00.11.002") && !usage_admet(&f, droit::rubrique!("S21.G00.11.002"), NATURE)? {
             continue;
         }
-        f.add_case(rub, case, cle)?;
+        f.add_case(rub, case, &etab, cle)?;
         if rub == droit::rubrique!("S21.G00.11.005") {
             f.add_complement(droit::rubrique!("S21.G00.11.006"), &etab.complement_adresse);
         }
@@ -287,7 +287,7 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
         bloc_contrat(&mut f, paie, &etab, &orgs, RangDuContrat::PREMIER, &du_contrat, false, &[], NATURE, emplois)?;
         // L'anciennete, due des qu'une adhesion prevoyance est declaree.
         // Elle part de `date_anciennete` de la fiche, que la validation du premier engagement pose (comme le FCTU).
-        let depuis = *s.date_anciennete.exigee("date_anciennete")?;
+        let depuis = *s.date_anciennete.exigee(&s, droit::fiche::CaseSalarie::DateAnciennete)?;
         // La norme interdit zero (CCH-12) : un debut avant la date d'anciennete en declare un jour.
         let jours = Anciennete::en_jours(&depuis, &e.contrat().debut());
         bloc_anciennete(&mut f, paie, if jours.nulle() { Duree::jours(1) } else { jours })?;
@@ -307,7 +307,7 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
         ordre: o.ordre,
         declare: socle::mois::MoisOuJour::Jour(if changement { constitution } else { e.contrat().debut() }),
         constitution,
-        etablissement: etab.nic.exigee("nic")?.clone(),
+        etablissement: etab.nic.exigee(&etab, droit::fiche::CaseEntreprise::Siret)?.clone(),
     };
     Ok((texte, trace))
 }

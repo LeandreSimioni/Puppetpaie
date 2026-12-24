@@ -1122,10 +1122,6 @@ pub struct Marques {
     pub dans_le_brut: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none", with = "texte_option")]
     pub taux_saisi: Option<MontantUnitaire>,
-    /// La quantite saisie d'une ligne de frais dont des jours, coupes a leur limite, se paient sur une ligne a eux
-    /// (`crate::frais_au_dela`) : la ligne de la paie n'en garde que celle de ses jours restants.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub quantite_saisie: Option<QuantiteDeLigne>,
     /// CE QUE LA LIGNE DIT D'ELLE-MEME, une aide pour la remplir (son taux au tarif de la convention, la limite
     /// d'exoneration, ce qui entre dans le brut, la case qui l'eviterait), et sa reference quand elle en a une (la
     /// journee a l'etranger, `crate::REFERENCE_JOURNEE_A_L_ETRANGER`) : l'aide de la ligne, pas un avertissement.
@@ -1375,11 +1371,11 @@ impl<'de> Deserialize<'de> for QuantiteDeLigne {
         impl<'de> serde::de::Visitor<'de> for Visiteur {
             type Value = QuantiteDeLigne;
             fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("une quantité dans son unité : {\"cachets\": 2}")
+                f.write_str("une quantité dans l'unité de sa rubrique, celle que dit `rubriques[].cles` de la route formes-des-rubriques : {\"cachets\": 2} pour un cachet, {\"heures\": \"7\"} pour une heure")
             }
             fn visit_map<A: serde::de::MapAccess<'de>>(self, mut m: A) -> Result<QuantiteDeLigne, A::Error> {
                 use QuantiteDeLigne as Q;
-                let Some(cle) = m.next_key::<String>()? else { return Err(serde::de::Error::custom("une quantite dit son unite")) };
+                let Some(cle) = m.next_key::<String>()? else { return Err(serde::de::Error::custom("une quantité dit son unité")) };
                 let cle_de = QuantiteDeLigne::cle;
                 let q = match Some(cle.as_str()) {
                     c if c == cle_de(Unite::Heure) => Q::Heures(m.next_value::<EnTexte<_>>()?.0),
@@ -1389,10 +1385,10 @@ impl<'de> Deserialize<'de> for QuantiteDeLigne {
                     c if c == cle_de(Unite::Semaine) => Q::Semaines(m.next_value::<EnTexte<_>>()?.0),
                     c if c == cle_de(Unite::Mois) => Q::PartDuMois(m.next_value::<EnTexte<_>>()?.0),
                     c if c == cle_de(Unite::Forfait) => Q::Unites(m.next_value::<EnTexte<_>>()?.0),
-                    _ => return Err(serde::de::Error::custom(format!("{} n'est pas l'unite d'une quantite", socle::ecriture::json_en_ligne(&cle)))),
+                    _ => return Err(serde::de::Error::custom(format!("{} n'est pas l'unité d'une quantité", socle::ecriture::json_en_ligne(&cle)))),
                 };
                 if m.next_key::<String>()?.is_some() {
-                    return Err(serde::de::Error::custom("une quantite dit une seule unite"));
+                    return Err(serde::de::Error::custom("une quantité dit une seule unité"));
                 }
                 Ok(q)
             }

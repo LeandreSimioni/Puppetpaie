@@ -13,7 +13,7 @@ use socle::echec::Classe;
 use engagement::calcul::Paie;
 use engagement::numeros::NumeroContrat;
 use droit::contexte::Contexte;
-use socle::echec::{refus, R};
+use socle::echec::R;
 use socle::grandeurs::{ecrit, Cachets, Heures, Jours, Montant};
 use socle::mois::{Graphie, Mois};
 use crate::etapes::Moteur;
@@ -313,10 +313,10 @@ fn avant_apres(mois: Mois, avant: Option<&Paie>, apres: &Paie) -> R<Correction> 
         Some(n) => format!("contrat {}, {}", n, apres.engagement.contrat().debut().jj_mm_aaaa()),
         None => format!("contrat du {}", apres.engagement.contrat().debut().jj_mm_aaaa()),
     };
-    let dit = |m: Montant| ecrit::centimes::texte(m).map_err(refus);
+    let dit = socle::texte::euros::<Montant>;
     let montants = match &r_avant {
-        Some(a) => format!("brut {} → {}, net {} → {}", dit(a.brut)?, dit(r_apres.brut)?, dit(a.net_a_payer)?, dit(r_apres.net_a_payer)?),
-        None => format!("ajouté : brut {}, net {}", dit(r_apres.brut)?, dit(r_apres.net_a_payer)?),
+        Some(a) => format!("brut {} → {}, net {} → {}", dit(a.brut), dit(r_apres.brut), dit(a.net_a_payer), dit(r_apres.net_a_payer)),
+        None => format!("ajouté : brut {}, net {}", dit(r_apres.brut), dit(r_apres.net_a_payer)),
     };
     Ok(Correction {
         infos_dit: format!("{} — {}", contrat, montants),

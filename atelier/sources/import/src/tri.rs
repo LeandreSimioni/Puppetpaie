@@ -395,7 +395,7 @@ impl Trieur {
         let pret = disque::fichiers::effacer(&cible).and_then(|()| std::fs::create_dir_all(&cible).map_err(|e| socle::echec::du_disque(&cible, &e)));
         if let Err(e) = pret {
             f.sorte = Sorte::Illisible;
-            f.raison = Some(format!("le dossier de travail de l'archive ne se cree pas ({})", e.phrase));
+            f.raison = Some(format!("le dossier de travail de l'archive ne se crée pas ({})", e.phrase));
             self.fichiers.push(f);
             return Ok(());
         }
@@ -426,7 +426,7 @@ impl Trieur {
                 if let Err(x) = std::fs::create_dir_all(&chemin) {
                     let mut r = self.nouveau(f.chemin.suivi(&rel), chemin.clone(), Some(&f.chemin));
                     r.sorte = Sorte::Illisible;
-                    r.raison = Some(format!("dossier d'archive qui ne se cree pas ({})", x));
+                    r.raison = Some(format!("dossier d'archive qui ne se crée pas ({})", x));
                     refusees.push(r);
                 }
                 continue;
@@ -453,8 +453,8 @@ impl Trieur {
                     r.sorte = Sorte::Illisible;
                     r.taille = e.size();
                     r.raison = Some(match disque::fichiers::effacer(&chemin) {
-                        Ok(()) => format!("entree d'archive qui ne s'extrait pas ({})", m),
-                        Err(n) => format!("entree d'archive qui ne s'extrait pas ({}), et ce qui en est sorti ne s'efface pas ({})", m, n.phrase),
+                        Ok(()) => format!("entrée d'archive qui ne s'extrait pas ({})", m),
+                        Err(n) => format!("entrée d'archive qui ne s'extrait pas ({}), et ce qui en est sorti ne s'efface pas ({})", m, n.phrase),
                     });
                     refusees.push(r);
                     if total > DECOMPRESSE_MAX {
@@ -514,7 +514,7 @@ fn lire_pdf(f: &mut Fichier, contrats: &[documents::contrat_ecrit::TitreDeContra
         }
         Err(crate::releve::Refus::Releve(e)) => {
             f.sorte = Sorte::Illisible;
-            f.raison = Some(format!("PDF dont le releve ne se lit pas ({})", e.phrase));
+            f.raison = Some(format!("PDF dont le relevé ne se lit pas ({})", e.phrase));
             return;
         }
     };
@@ -564,9 +564,9 @@ fn lire_aem(f: &mut Fichier, octets: &[u8]) {
         let defaut = if marque != AEM_MARQUE {
             Some(format!("ne porte pas la marque {} (« {} »)", AEM_MARQUE, marque))
         } else if l.len() != AEM_LONGUEUR {
-            Some(format!("fait {} caracteres au lieu de {}", l.len(), AEM_LONGUEUR))
+            Some(format!("fait {} caractères au lieu de {}", l.len(), AEM_LONGUEUR))
         } else if !date(l, 618) || !date(l, 627) {
-            Some("n'a pas ses dates de debut et de fin (positions 618 et 627, AAAAMMJJ)".to_string())
+            Some("n'a pas ses dates de début et de fin (positions 618 et 627, AAAAMMJJ)".to_string())
         } else {
             None
         };

@@ -132,14 +132,14 @@ fn controler_62_006(
 ) -> R<()> {
     if jour_paye > fin {
         return Err(socle::refus!(
-            "Le dernier jour travaille et paye au salaire habituel ({}) est posterieur a la fin du contrat ({}).",
+            "Le dernier jour travaillé et payé au salaire habituel ({}) est postérieur à la fin du contrat ({}).",
             jour_paye.iso(),
             fin.iso()
         ));
     }
     if jour_paye < debut {
         return Err(socle::refus!(
-            "Le dernier jour travaille et paye au salaire habituel ({}) est anterieur au debut du contrat ({}) -- CCH-15 \
+            "Le dernier jour travaillé et payé au salaire habituel ({}) est antérieur au début du contrat ({}) -- CCH-15 \
 de S21.G00.62.006.",
             jour_paye.iso(),
             debut.iso()
@@ -148,8 +148,8 @@ de S21.G00.62.006.",
     if let (Some(t), Some(dp)) = (type_preavis, debut_preavis) {
         if preavis_non_effectue(t)? && jour_paye >= dp {
             return Err(socle::refus!(
-                "Preavis « {} » : le dernier jour travaille et paye au salaire habituel ({}) doit preceder le debut du \
-preavis ({}) -- CCH-12 de S21.G00.62.006.",
+                "Préavis « {} » : le dernier jour travaillé et payé au salaire habituel ({}) doit précéder le début du \
+préavis ({}) -- CCH-12 de S21.G00.62.006.",
                 libelle_preavis(t)?,
                 jour_paye.iso(),
                 dp.iso()
@@ -179,9 +179,9 @@ pub fn dernier_jour_paye(e: &Engagement) -> R<Jour> {
             if let Some(t) = type_preavis {
                 if preavis_non_effectue(t)? {
                     return Err(socle::refus!(
-                        "Contrat {} : preavis « {} », et la saisie ne dit pas le dernier jour travaille et paye au salaire \
-habituel (« Dernier jour payé », S21.G00.62.006). Sur un preavis non effectue, ce n'est pas la fin du contrat ({}) : il \
-precede le debut du preavis (CCH-12, cahier technique DSN p. 275). Il se saisit ; le moteur ne le devine pas.",
+                        "Contrat {} : préavis « {} », et la saisie ne dit pas le dernier jour travaillé et payé au salaire \
+habituel (« Dernier jour payé », S21.G00.62.006). Sur un préavis non effectué, ce n'est pas la fin du contrat ({}) : il \
+précède le début du préavis (CCH-12, cahier technique DSN p. 275). Il se saisit ; le moteur ne le devine pas.",
                         numero,
                         libelle_preavis(t)?,
                         fin.iso()
@@ -203,7 +203,7 @@ pub fn verifier(fin: &FinDeContrat, e: &Engagement, type_declaration: TypeDeLaDe
     let mut avertissements = Vec::new();
     if !ADMIS.contains(&type_declaration) {
         return Err(Echec::impossible(format!(
-            "Type de declaration {}. Un FCTU est {}.",
+            "Type de déclaration {}. Un FCTU est {}.",
             repr(type_declaration.code()),
             ADMIS.iter().map(|t| format!("{} - {}", t.code(), t.libelle())).collect::<Vec<_>>().join(", ")
         )));
@@ -214,7 +214,7 @@ pub fn verifier(fin: &FinDeContrat, e: &Engagement, type_declaration: TypeDeLaDe
         Some(p) => p,
         None => {
             return Err(Echec::impossible(format!(
-                "Type de preavis {} inconnu de la norme (S21.G00.63.001). Les types sont dans fctu-base.json.",
+                "Type de préavis {} inconnu de la norme (S21.G00.63.001). Les types sont dans fctu-base.json.",
                 repr(fin.type_preavis.code())
             )))
         }
@@ -226,22 +226,22 @@ pub fn verifier(fin: &FinDeContrat, e: &Engagement, type_declaration: TypeDeLaDe
     // Le bloc 63 est (1,*) : un FCTU en porte toujours un.
     if dates && !(debut_p.is_some() && fin_p.is_some()) {
         return Err(Echec::impossible(format!(
-            "Preavis « {} » : ses deux dates sont OBLIGATOIRES (CCH-11 de S21.G00.63.002 et CCH-14 de .003 -- elles \
-sont presentes si et seulement si le type n'est pas 90). Si le contrat n'a pas de preavis, le type est « 90 - pas de \
-clause de preavis applicable », et les dates sont alors interdites.",
+            "Préavis « {} » : ses deux dates sont OBLIGATOIRES (CCH-11 de S21.G00.63.002 et CCH-14 de .003 -- elles \
+sont présentés si et seulement si le type n'est pas 90). Si le contrat n'a pas de préavis, le type est « 90 - pas de \
+clause de préavis applicable », et les dates sont alors interdites.",
             libelle
         )));
     }
     if !dates && (debut_p.is_some() || fin_p.is_some()) {
         return Err(Echec::impossible(format!(
-            "Preavis « {} » : les dates de preavis y sont INTERDITES (CCH-11 de S21.G00.63.002).",
+            "Préavis « {} » : les dates de préavis y sont INTERDITES (CCH-11 de S21.G00.63.002).",
             libelle
         )));
     }
     if let (true, Some(pd), Some(pf)) = (dates, debut_p, fin_p) {
         if pf < pd {
             return Err(Echec::impossible(format!(
-                "Preavis : la date de fin ({}) est anterieure a la date de debut ({}) -- CCH-13 de S21.G00.63.003.",
+                "Préavis : la date de fin ({}) est antérieure à la date de début ({}) -- CCH-13 de S21.G00.63.003.",
                 pf.iso(),
                 pd.iso()
             )));
@@ -249,7 +249,7 @@ clause de preavis applicable », et les dates sont alors interdites.",
         // CCH-16 : le preavis commence apres le debut du contrat.
         if pd < e.contrat().debut() {
             return Err(Echec::impossible(format!(
-                "Preavis : il commence le {}, avant le debut du contrat ({}) -- CCH-16 de S21.G00.63.002.",
+                "Préavis : il commence le {}, avant le début du contrat ({}) -- CCH-16 de S21.G00.63.002.",
                 pd.iso(),
                 e.contrat().debut().iso()
             )));
@@ -258,7 +258,7 @@ clause de preavis applicable », et les dates sont alors interdites.",
         if let Some(n) = fin.notification {
             if pd < n {
                 return Err(Echec::impossible(format!(
-                    "Preavis : il commence le {}, avant la notification de la rupture ({}) -- CCH-13 de \
+                    "Préavis : il commence le {}, avant la notification de la rupture ({}) -- CCH-13 de \
 S21.G00.63.002.",
                     pd.iso(),
                     n.iso()
@@ -277,16 +277,16 @@ S21.G00.63.002.",
                 noms.push(format!("« {} - {} »", c, lib.ok_or_else(|| socle::fichiers::absent(c.code()))?));
             }
             return Err(Echec::impossible(format!(
-                "Preavis « {} » avec le motif de rupture {} : {} n'y permet que {}. {}",
+                "Préavis « {} » avec le motif de rupture {} : {} n'y permet que {}. {}",
                 libelle,
                 fin.motif,
                 limite.controle,
                 noms.join(", "),
                 if fin.motif == droit::natures::MotifDeRupture::RuptureConventionnelle {
-                    "Une rupture conventionnelle n'a pas de preavis : sa convention FIXE la date de rupture (L1237-13)."
+                    "Une rupture conventionnelle n'a pas de préavis : sa convention FIXE la date de rupture (L1237-13)."
                 } else {
-                    "Une rupture en periode d'essai releve du delai de prevenance (L1221-25 et L1221-26), pas du \
-preavis de L1234-1."
+                    "Une rupture en période d'essai relève du délai de prévenance (L1221-25 et L1221-26), pas du \
+préavis de L1234-1."
                 }
             )));
         }
@@ -309,8 +309,8 @@ preavis de L1234-1."
     if fin.notification.is_none() && droit::preavis::notification_exigee(fin.motif)? {
         return Err(Echec::impossible(format!(
             "Motif de rupture {} : la date de notification de la rupture (S21.G00.62.003, `notification_rupture` dans la \
-saisie) est OBLIGATOIRE -- CCH-12 de S21.G00.62.003, cahier technique DSN p. 275. Le point de depot refuserait le \
-signalement sans elle. Rien n'est ecrit.",
+saisie) est OBLIGATOIRE -- CCH-12 de S21.G00.62.003, cahier technique DSN p. 275. Le point de dépôt refuserait le \
+signalement sans elle. Rien n'est écrit.",
             fin.motif
         )));
     }
@@ -421,14 +421,14 @@ pub fn generer(
     let remplace = o.remplace;
     if matches!(type_declaration, TypeDeLaDeclaration::AnnuleEtRemplace | TypeDeLaDeclaration::Annule) && remplace.is_none() {
         return Err(Echec::impossible(format!(
-            "Un signalement « {} » doit viser la declaration qu'il reprend (S20.G00.05.006) : sans elle, la \
+            "Un signalement « {} » doit viser la déclaration qu'il reprend (S20.G00.05.006) : sans elle, la \
 plate-forme rend B1-208-08.",
             type_declaration.libelle()
         )));
     }
     if type_declaration == TypeDeLaDeclaration::Normale && remplace.is_some() {
         return Err(Echec::impossible(
-            "S20.G00.05.006 est interdite sur un signalement normal : elle ne s'ecrit que sur un annule-et-remplace \
+            "S20.G00.05.006 est interdite sur un signalement normal : elle ne s'écrit que sur un annule-et-remplace \
 ou un annule.",
         ));
     }
@@ -474,12 +474,12 @@ ou un annule.",
     f.ecrire_la_version()?;
     f.add(droit::rubrique!("S10.G00.00.007"), "01");
     f.add(droit::rubrique!("S10.G00.00.008"), "01");
-    f.add_case(droit::rubrique!("S10.G00.01.001"), &ent0.siren, "siren")?;
-    f.add_case(droit::rubrique!("S10.G00.01.002"), &ent0.nic, "nic")?;
-    f.add_case(droit::rubrique!("S10.G00.01.003"), &ent0.raison_sociale, "raison_sociale")?;
-    f.add_case(droit::rubrique!("S10.G00.01.004"), &ent0.adresse, "adresse")?;
-    f.add_case(droit::rubrique!("S10.G00.01.005"), &ent0.code_postal, "code_postal")?;
-    f.add_case(droit::rubrique!("S10.G00.01.006"), &ent0.commune, "commune")?;
+    f.add_case(droit::rubrique!("S10.G00.01.001"), &ent0.siren, &ent0, droit::fiche::CaseEntreprise::Siret)?;
+    f.add_case(droit::rubrique!("S10.G00.01.002"), &ent0.nic, &ent0, droit::fiche::CaseEntreprise::Siret)?;
+    f.add_case(droit::rubrique!("S10.G00.01.003"), &ent0.raison_sociale, &ent0, droit::fiche::CaseEntreprise::RaisonSociale)?;
+    f.add_case(droit::rubrique!("S10.G00.01.004"), &ent0.adresse, &ent0, droit::fiche::CaseEntreprise::Adresse)?;
+    f.add_case(droit::rubrique!("S10.G00.01.005"), &ent0.code_postal, &ent0, droit::fiche::CaseEntreprise::CodePostal)?;
+    f.add_case(droit::rubrique!("S10.G00.01.006"), &ent0.commune, &ent0, droit::fiche::CaseEntreprise::Commune)?;
     f.add_complement(droit::rubrique!("S10.G00.01.009"), &ent0.complement_adresse);
     crate::dsn::contact_emetteur(&mut f, ent0)?;
 
@@ -498,31 +498,31 @@ ou un annule.",
     crate::dsn::contact_chez_le_declare(&mut f, ent0)?;
 
     // ------------------------------------------------------------ S21 entreprise
-    f.add_case(droit::rubrique!("S21.G00.06.001"), &ent0.siren, "siren")?;
-    f.add_case(droit::rubrique!("S21.G00.06.002"), &ent0.nic, "nic")?;
+    f.add_case(droit::rubrique!("S21.G00.06.001"), &ent0.siren, &ent0, droit::fiche::CaseEntreprise::Siret)?;
+    f.add_case(droit::rubrique!("S21.G00.06.002"), &ent0.nic, &ent0, droit::fiche::CaseEntreprise::Siret)?;
     // Code APEN et code APET : retires de la norme P27V01 (cahier 2027.1.1, p. 142 et 145) ; la version en decide.
     if usage_admet(&f, droit::rubrique!("S21.G00.06.003"), NATURE)? {
-        f.add_case(droit::rubrique!("S21.G00.06.003"), &ent0.naf, "naf")?;
+        f.add_case(droit::rubrique!("S21.G00.06.003"), &ent0.naf, &ent0, droit::fiche::CaseEntreprise::Naf)?;
     }
-    f.add_case(droit::rubrique!("S21.G00.06.004"), &ent0.adresse, "adresse")?;
-    f.add_case(droit::rubrique!("S21.G00.06.005"), &ent0.code_postal, "code_postal")?;
-    f.add_case(droit::rubrique!("S21.G00.06.006"), &ent0.commune, "commune")?;
+    f.add_case(droit::rubrique!("S21.G00.06.004"), &ent0.adresse, &ent0, droit::fiche::CaseEntreprise::Adresse)?;
+    f.add_case(droit::rubrique!("S21.G00.06.005"), &ent0.code_postal, &ent0, droit::fiche::CaseEntreprise::CodePostal)?;
+    f.add_case(droit::rubrique!("S21.G00.06.006"), &ent0.commune, &ent0, droit::fiche::CaseEntreprise::Commune)?;
     f.add_complement(droit::rubrique!("S21.G00.06.007"), &ent0.complement_adresse);
     // L'etablissement est celui du salarie, comme dans ses mensuelles (`droit::bareme::entreprise_du_salarie`) : le NIC est
     // une donnee identifiante (cahier technique DSN 2026.1, § 2.5.1, p. 67).
     let etab = droit::bareme::entreprise_du_salarie(ent0, &paie.salarie)?;
     for (rub, case, cle) in [
-        (droit::rubrique!("S21.G00.11.001"), &etab.nic.en_texte(), "nic"),
-        (droit::rubrique!("S21.G00.11.002"), &etab.naf.en_texte(), "naf"),
-        (droit::rubrique!("S21.G00.11.003"), &etab.adresse.en_texte(), "adresse"),
-        (droit::rubrique!("S21.G00.11.004"), &etab.code_postal.en_texte(), "code_postal"),
-        (droit::rubrique!("S21.G00.11.005"), &etab.commune.en_texte(), "commune"),
-        (droit::rubrique!("S21.G00.11.022"), &etab.idcc.en_texte(), "idcc"),
+        (droit::rubrique!("S21.G00.11.001"), &etab.nic.en_texte(), droit::fiche::CaseEntreprise::Siret),
+        (droit::rubrique!("S21.G00.11.002"), &etab.naf.en_texte(), droit::fiche::CaseEntreprise::Naf),
+        (droit::rubrique!("S21.G00.11.003"), &etab.adresse.en_texte(), droit::fiche::CaseEntreprise::Adresse),
+        (droit::rubrique!("S21.G00.11.004"), &etab.code_postal.en_texte(), droit::fiche::CaseEntreprise::CodePostal),
+        (droit::rubrique!("S21.G00.11.005"), &etab.commune.en_texte(), droit::fiche::CaseEntreprise::Commune),
+        (droit::rubrique!("S21.G00.11.022"), &etab.idcc.en_texte(), droit::fiche::CaseEntreprise::Idcc),
     ] {
         if rub == droit::rubrique!("S21.G00.11.002") && !usage_admet(&f, droit::rubrique!("S21.G00.11.002"), NATURE)? {
             continue;
         }
-        f.add_case(rub, case, cle)?;
+        f.add_case(rub, case, &etab, cle)?;
         if rub == droit::rubrique!("S21.G00.11.005") {
             f.add_complement(droit::rubrique!("S21.G00.11.006"), &etab.complement_adresse);
         }
@@ -569,7 +569,7 @@ ou un annule.",
     }
 
     // ------------------------------------------------------------ S21 anciennete
-    let depuis = *s.date_anciennete.exigee("date_anciennete")?;
+    let depuis = *s.date_anciennete.exigee(&s, droit::fiche::CaseSalarie::DateAnciennete)?;
     bloc_anciennete(&mut f, paie, socle::date::Anciennete::en_jours(&depuis, &fin_jour))?;
 
     let n = f.lignes.len() + 2;
@@ -585,7 +585,7 @@ ou un annule.",
         ordre: o.ordre,
         declare: socle::mois::MoisOuJour::Jour(fin_jour),
         constitution,
-        etablissement: etab.nic.exigee("nic")?.clone(),
+        etablissement: etab.nic.exigee(&etab, droit::fiche::CaseEntreprise::Siret)?.clone(),
     };
     Ok((texte, trace))
 }
@@ -610,7 +610,7 @@ pub fn verifier_controles_07(texte: &str) -> Result<(), Echec> {
     if bases.any(|b| b == Some(BaseAssujettie::PrevoyanceSanteRetraite)) {
         return Err(Echec::impossible(
             "CCH-14 : la valeur « 31 » est interdite en S21.G00.78.001 dans un signalement de fin de contrat. Le \
-bareme declare une base assujettie de prevoyance, qui n'a pas sa place ici -- l'identifiant d'affiliation qui \
+barème déclare une base assujettie de prévoyance, qui n'a pas sa place ici -- l'identifiant d'affiliation qui \
 l'accompagne (78.005) y est interdit lui aussi.",
         ));
     }
@@ -623,8 +623,7 @@ l'accompagne (78.005) y est interdit lui aussi.",
             let Some(dernier) = versements.last_mut() else {
                 return Err(socle::echec::erreur(
                     socle::echec::Classe::DefautDuLogiciel,
-                    "Le signalement de fin de contrat ecrit un bloc 51 hors de tout bloc 50 (S21.G00.51.011 avant tout \
-S21.G00.50.001) : le signaler au developpeur.",
+                    socle::du_logiciel!("Le signalement de fin de contrat écrit un bloc 51 hors de tout bloc 50 (S21.G00.51.011 avant tout S21.G00.50.001)."),
                 )
                 .into());
             };
@@ -645,7 +644,7 @@ S21.G00.50.001) : le signaler au developpeur.",
         if !manquants.is_empty() {
             return Err(Echec::impossible(format!(
                 "CCH-15 : un signalement de fin de contrat porte au moins trois blocs 51 par versement -- « 001 » \
-(remuneration brute non plafonnee), « 002 » (salaire brut soumis a contributions chomage) et « 010 » (salaire de \
+(rémunération brute non plafonnée), « 002 » (salaire brut soumis à contributions chômage) et « 010 » (salaire de \
 base). {}Manque{} : {}.",
                 if plusieurs { format!("Versement {} : ", i + 1) } else { String::new() },
                 if manquants.len() > 1 { "nt" } else { "" },

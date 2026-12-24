@@ -114,7 +114,7 @@ fn sans_la_variable_le_montage_refuse_et_n_ecrit_rien() {
     for variable in [None, Some(""), Some("   ")] {
         let s = monter_avec(PAIE, &d, variable);
         assert_eq!(s.statut.code(), Some(1), "{}", s.texte);
-        assert!(s.texte.contains("PUPPETPAIE_COMPAGNIE absente") && s.texte.contains("Rien n'est ecrit"), "{}", s.texte);
+        assert!(s.texte.contains("PUPPETPAIE_COMPAGNIE absente") && s.texte.contains("Rien n'est écrit"), "{}", s.texte);
         assert!(!d.exists(), "le dossier a ete cree");
     }
 }

@@ -439,7 +439,7 @@ fn fichier_de_la_declaration(ctx: &Contexte, c: ChargeDuFichier) -> R<FichierDeL
         phrase: socle::phrase!("Le fichier tel qu'il part : rien n'y change."),
         boite: crate::ecran::EcranEnBoite {
             titre: d.nom.texte().to_string(),
-            fermer: "Revenir",
+            fermer: crate::FERMER,
             se_ferme_apres_un_geste: false,
             ecran,
         },
@@ -776,7 +776,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     // reelle, ou un contrat en cours depuis un mois precedent (sa DPAE part avec son premier mois), n'y est pas ; celle que
     // sa carte ne laisse pas lire y est a part. Seules les embauches a faire se lisent : une autre carte ne les ferme pas.
     let liste = crate::etapes::Moteur::nouveau(ctx, compagnie).embauches_a_declarer(Some(le_mois))?;
-    let illisibles = liste.refusees;
+    let mut illisibles = liste.refusees;
     let a_faire: BTreeSet<(IdSalarie, NumeroContrat)> = liste.dues.into_iter().map(|e| (e.salarie, e.numero)).collect();
     data.engagements.retain(|c| a_faire.iter().any(|(s, n)| c.salarie.as_ref() == Some(s) && c.numero.as_ref() == Some(n)));
     let paies: Vec<Paie> = {
@@ -793,70 +793,100 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
 
     let mut retenues: Vec<&Paie> = paies.iter().filter(|p| cle_de(p).is_some_and(|k| a_faire.contains(&k))).collect();
     let mut marque = String::new();
+    // Ce que la phrase dit des embauches qui ne partent pas, et leurs refus, chacun avec ses cases.
+    let mut attendent = String::new();
+    let mut attend: Vec<Echec> = Vec::new();
+    let mut illisibles_ailleurs = Vec::new();
+    let en_attente = |e: Echec| e.reformuler(|p| format!("En attente : {}", p));
     if let Some(sel) = selection {
         let voulues: BTreeSet<(IdSalarie, NumeroContrat)> = sel.iter().map(|e| (e.salarie.clone(), e.numero.clone())).collect();
         let joint = |s: BTreeSet<&(IdSalarie, NumeroContrat)>| s.into_iter().map(|(a, b)| format!("{} (contrat {})", a, b)).collect::<Vec<_>>().join(", ");
-        // Une embauche demandee que sa carte ne laisse pas lire refuse, pour ce qu'elle est.
-        if let Some(x) = illisibles.iter().find(|x| voulues.iter().any(|(s, n)| *s == x.salarie && *n == x.numero)) {
-            return Err(x.refus.clone());
-        }
-        let hors: BTreeSet<&(IdSalarie, NumeroContrat)> = voulues.difference(&a_faire).collect();
+        // Une embauche demandee que sa carte ne laisse pas lire attend, pour ce qu'elle est ; seule, elle refuse.
+        (illisibles, illisibles_ailleurs) = illisibles.into_iter().partition(|x| voulues.iter().any(|(s, n)| *s == x.salarie && *n == x.numero));
+        // Une embauche deja partie, ou sortie du mois, se dit ; elle ne ferme pas les autres.
+        let hors: BTreeSet<&(IdSalarie, NumeroContrat)> =
+            voulues.iter().filter(|(s, n)| !illisibles.iter().any(|x| *s == x.salarie && *n == x.numero)).filter(|k| !a_faire.contains(*k)).collect();
         if !hors.is_empty() {
-            let tous = hors.len() == voulues.len();
-            let phrase = format!(
-                "Aucune DPAE a faire pour : {} (deja partie, en cours depuis un mois precedent, ou absente de la saisie de {}). Rien n'est ecrit.",
-                joint(hors),
-                mois
-            );
-            return if tous { Ok(Dpae::Rien(phrase)) } else { Err(refus(phrase)) };
+            let toutes = hors.len() == voulues.len();
+            let sans_dpae = format!("Aucune DPAE à faire pour : {} (déjà partie, en cours depuis un mois précédent, ou absente de la saisie de {}).", joint(hors), mois);
+            if toutes {
+                return Ok(Dpae::Rien(format!("{} Rien n'est écrit.", sans_dpae)));
+            }
+            attendent = format!(" {}", sans_dpae);
         }
         retenues.retain(|p| cle_de(p).is_some_and(|k| voulues.contains(&k)));
         marque = marque_a_la_minute();
     }
-    if let Some(x) = illisibles.first().filter(|_| retenues.is_empty() && selection.is_none()) {
-        return Err(x.refus.clone());
+    if retenues.is_empty() && !illisibles.is_empty() {
+        return Err(en_un_refus(illisibles.into_iter().map(|x| x.refus).collect()));
     }
     if retenues.is_empty() {
-        return Ok(Dpae::Rien(format!("Aucune DPAE à faire en {}. Rien n'est écrit.", le_mois.libelle(Graphie::Accentuee))));
+        // Ceux dont la DPAE se fera une fois valides : leur contrat commence ce mois-ci, sa nature en a une, et elle n'est
+        // pas deja partie.
+        let mut en_saisie = 0;
+        for o in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(le_mois)? {
+            let carte = o.carte();
+            let partie = carte.salarie.as_ref().zip(carte.numero.as_ref()).is_some_and(|(s, n)| journal.departs.de(s, n).iter().any(|d| d.envoi == engagement::departs::Envoi::Dpae));
+            if !o.est_valide() && !partie && o.premier_mois() == le_mois && !crate::etapes::nature_sans_dpae(carte)? {
+                en_saisie += 1;
+            }
+        }
+        let attendent = match en_saisie {
+            0 => String::new(),
+            1 => " Un engagement attend sa validation : sa DPAE se fait ensuite.".to_string(),
+            n => format!(" {} engagements attendent leur validation : leur DPAE se fait ensuite.", n),
+        };
+        return Ok(Dpae::Rien(format!("Aucune DPAE à faire en {}. Rien n'est écrit.{}", le_mois.libelle(Graphie::Accentuee), attendent)));
     }
     // LA FICHE D'UN SALARIE NE FERME PAS LA DPAE DES AUTRES : la DPAE se fait par personne, avant son embauche (code du
-    // travail, L. 1221-10). Sans selection, l'embauche d'un salarie dont la fiche n'a pas ce que la DPAE exige attend, et
+    // travail, L. 1221-10). Cochee ou non, l'embauche d'un salarie dont la fiche n'a pas ce que la DPAE exige attend, et
     // la phrase dit ce qui lui manque ; les autres partent, sous un nom a la minute (ce qui reste partira a cote). Quand
     // aucune ne peut partir, l'ecriture refuse et nomme tout ce qui manque (`dpae::enregistrements`).
-    let mut attendent = String::new();
     let lisible = |p: &Paie| ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, Some(p.engagement.contrat().debut()), [&p.salarie.id], None);
-    if selection.is_none() {
-        let manque = |p: &Paie| -> R<bool> {
-            Ok(lisible(p).is_err() || declarations::champs::refus_des_manques(declarations::champs::ActeExigeant::Dpae, &[declarations::dpae::fiche_a_juger(&p.salarie)], &[])?.is_some())
-        };
-        let mut sans: Vec<&Paie> = Vec::new();
-        let mut avec: Vec<&Paie> = Vec::new();
-        for p in retenues.iter().copied() {
-            if manque(p)? {
-                sans.push(p);
-            } else {
-                avec.push(p);
-            }
-        }
-        if !sans.is_empty() && !avec.is_empty() {
-            // Celle qu'une valeur a saisir de nouveau retient le dit elle-meme, plus bas.
-            let fiches: Vec<_> = sans.iter().filter(|p| lisible(p).is_ok()).map(|p| declarations::dpae::fiche_a_juger(&p.salarie)).collect();
-            if let Some((_, dit)) = declarations::champs::manques_dits(declarations::champs::ActeExigeant::Dpae, &fiches, &[])? {
-                attendent = format!(" En attente, il manque {}.", dit);
-            }
-            for p in &sans {
-                if let Err(e) = lisible(p) {
-                    attendent.push_str(&format!(" En attente : {}", e.phrase));
-                }
-            }
-            retenues = avec;
-            marque = marque_a_la_minute();
-        }
-        for x in &illisibles {
-            attendent.push_str(&format!(" En attente : {}", x.refus.phrase));
-            marque = marque_a_la_minute();
+    let manque = |p: &Paie| -> R<bool> {
+        Ok(lisible(p).is_err() || droit::cases_des_fiches::refus_des_manques(droit::cases_des_fiches::ActeExigeant::Dpae, &[declarations::dpae::fiche_a_juger(&p.salarie)], &[])?.is_some())
+    };
+    let mut sans: Vec<&Paie> = Vec::new();
+    let mut avec: Vec<&Paie> = Vec::new();
+    for p in retenues.iter().copied() {
+        if manque(p)? {
+            sans.push(p);
+        } else {
+            avec.push(p);
         }
     }
+    // Ce qui les retient, dit d'elles toutes : ce qui manque aux fiches, puis chaque valeur a saisir de nouveau.
+    let ce_qui_retient = |sans: &[&Paie]| -> R<Vec<Echec>> {
+        // Une personne qui a deux embauches se dit une fois.
+        let mut dites = BTreeSet::new();
+        let fiches: Vec<_> = sans.iter().filter(|p| lisible(p).is_ok() && dites.insert(p.salarie.id.clone())).map(|p| declarations::dpae::fiche_a_juger(&p.salarie)).collect();
+        let mut illisibles: Vec<Echec> = sans.iter().filter_map(|p| lisible(p).err()).collect();
+        let mut phrases = BTreeSet::new();
+        illisibles.retain(|e| phrases.insert(e.phrase.clone()));
+        let manques = droit::cases_des_fiches::manques_dits(droit::cases_des_fiches::ActeExigeant::Dpae, &fiches, &[])?;
+        let manques = manques.map(|(cases, dit)| cases.refus(Classe::CaseExigee, format!("En attente, il manque {}.", dit)));
+        Ok(manques.into_iter().chain(illisibles.into_iter().map(en_attente)).collect())
+    };
+    // Celles qu'on n'a pas designees et qui attendent se disent aussi : la DPAE deja ecrite des autres se rouvre sans elles
+    // (`etapes`), et ne les tait pas.
+    let mut non_designees: Vec<&Paie> = Vec::new();
+    for p in paies.iter().filter(|p| cle_de(p).is_some_and(|k| a_faire.contains(&k)) && !retenues.iter().any(|r| std::ptr::eq(*r, *p)) && !sans.iter().any(|r| r.salarie.id == p.salarie.id)) {
+        if manque(p)? {
+            non_designees.push(p);
+        }
+    }
+    let mut attend_ailleurs = ce_qui_retient(&non_designees)?;
+    attend_ailleurs.extend(illisibles_ailleurs.into_iter().map(|x| en_attente(x.refus)));
+    if !sans.is_empty() && !avec.is_empty() {
+        attend.extend(ce_qui_retient(&sans)?);
+        retenues = avec;
+        marque = marque_a_la_minute();
+    }
+    if !illisibles.is_empty() {
+        attend.extend(illisibles.into_iter().map(|x| en_attente(x.refus)));
+        marque = marque_a_la_minute();
+    }
+    attendent.extend(attend.iter().chain(&attend_ailleurs).map(|e| format!(" {}", e.phrase)));
 
     // Une valeur a saisir de nouveau que la DPAE porte la refuse (`Contexte::exiger_lisible`).
     for p in &retenues {
@@ -885,7 +915,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
         }
         if !doubles.is_empty() {
             return Err(refus(format!(
-                "Deux lignes identiques dans la saisie de {} declareraient deux fois la meme embauche : {}. Corrigez la saisie (une seule ligne par embauche). Rien n'est ecrit.",
+                "Deux lignes identiques dans la saisie de {} déclareraient deux fois la même embauche : {}. Corrigez la saisie (une seule ligne par embauche). Rien n'est écrit.",
                 mois,
                 doubles.join(", ")
             )));
@@ -969,6 +999,8 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     Ok(Dpae::Ecrite(DpaeEcrite {
         chemin: f,
         phrase: socle::phrase!("DPAE {} écrite : {} embauche{}.{}", socle::texte::de(&le_mois.libelle(Graphie::Accentuee)), n, if n > 1 { "s" } else { "" }, attendent),
+        attend,
+        attend_ailleurs,
     }))
     })?;
     // Elle se note au journal des pieces ecrites une fois rangee.
@@ -978,9 +1010,21 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     Ok(rendue)
 }
 
+/// Plusieurs refus en un seul : leurs phrases a la suite, et toutes leurs cases, chacune avec son lien.
+fn en_un_refus(refus: Vec<Echec>) -> Echec {
+    let phrase = refus.iter().map(|e| e.phrase.as_str()).collect::<Vec<_>>().join(" ");
+    let classe = refus.first().and_then(|e| e.classe);
+    let mut cases = refus.iter().filter_map(|e| e.forme_a_part::<droit::fiche::CaseARemplir>().cloned());
+    let a_part = cases.next().map(|mut c| {
+        c.autres.extend(cases);
+        socle::echec::APart::forme(c)
+    });
+    Echec { classe, phrase, a_part }
+}
+
 /// CE QUE `dpae` REND : la DPAE ecrite, ou rien a declarer de ce que la charge designe (tout est parti, ou rien n'est
-/// valide), avec la phrase qui le dit. Un manque (une case de fiche, deux lignes identiques) est un refus, jamais
-/// « rien » : celui qui depose doit le lire.
+/// valide), avec la phrase qui le dit. Ce qui manque a une embauche la fait attendre (`DpaeEcrite::attend`) ; quand
+/// aucune ne peut partir, et pour deux lignes identiques, c'est un refus, jamais « rien » : celui qui depose doit le lire.
 pub(crate) enum Dpae {
     Ecrite(DpaeEcrite),
     Rien(String),
@@ -991,6 +1035,10 @@ pub(crate) enum Dpae {
 pub(crate) struct DpaeEcrite {
     pub(crate) chemin: PathBuf,
     pub(crate) phrase: Phrase,
+    /// Ce qui retient les autres embauches demandees, un refus par raison, avec ses cases.
+    pub(crate) attend: Vec<Echec>,
+    /// Ce qui retient celles du mois qu'on n'a pas demandees.
+    pub(crate) attend_ailleurs: Vec<Echec>,
 }
 
 /// LES FICHIERS D'UNE DPAE : l'enregistrement de chaque embauche de `retenues` dans `cible` (et son `.zip`), horodate
@@ -1050,6 +1098,8 @@ mod tests_dpae_partielles {
 #[derive(Debug, Default)]
 pub struct DitALEcriture {
     phrase: Option<Phrase>,
+    /// Les embauches de la DPAE qui attendent (`DpaeEcrite::attend`).
+    attend: Vec<Echec>,
     avertissements: Vec<crate::mois::AvisVu>,
     informations: Vec<crate::mois::AvisVu>,
 }
@@ -1066,7 +1116,7 @@ pub fn designee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Designat
     // Un signalement se nomme par son fichier, la declaration du mois par son mois : les deux ne designent pas la meme.
     let (le_mois, fichier) = (d.mois, d.fichier.as_ref());
     let Some(le_mois) = le_mois else {
-        let f = fichier.ok_or_else(|| socle::fichiers::manque("fichier"))?;
+        let f = fichier.ok_or_else(|| sans_mois_ni_fichier())?;
         return Ok((DeclarationEcrite::du_chemin(f)?.ouvrir(&ctx.racine)?, DitALEcriture::default()));
     };
     if fichier.is_some() {
@@ -1097,18 +1147,18 @@ pub fn designee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Designat
         let (chemin, siens) = deposee.ok_or_else(|| refus("Aucune DSN de cet etablissement ce mois-ci. Rien n'est parti."))?;
         // L'avis nomme ce que la DSN de cet etablissement declare, et ce qui vaut pour le mois.
         let (avertissements, informations) = dsn.avis(siens);
-        return Ok((chemin.clone(), DitALEcriture { phrase: None, avertissements, informations }));
+        return Ok((chemin.clone(), DitALEcriture { avertissements, informations, ..Default::default() }));
     }
-    // Ce qui reste a declarer s'ecrit, et un manque refuse ; quand rien ne reste, c'est la DPAE partie.
+    // Ce qui peut se declarer s'ecrit, le reste attend et se dit ; quand rien ne reste, c'est la DPAE partie.
     match dpae(ctx, compagnie, le_mois, d.engagements.as_deref())? {
-        Dpae::Ecrite(w) => Ok((w.chemin, DitALEcriture { phrase: Some(w.phrase), ..Default::default() })),
+        Dpae::Ecrite(w) => Ok((w.chemin, DitALEcriture { phrase: Some(w.phrase), attend: w.attend.into_iter().chain(w.attend_ailleurs).collect(), ..Default::default() })),
         Dpae::Rien(phrase) => partie(ctx, d, le_mois)?.map(|c| (c, DitALEcriture::default())).ok_or_else(|| refus(phrase)),
     }
 }
 
 /// CE QUI EST PARTI POUR LA DESIGNATION `d` du mois `mois`, en test ou en reel, lu au journal (`envois::journal::lu`) :
-/// le fichier de la derniere ligne du mois, du meme etablissement (DSN mensuelle) ou des memes embauches (DPAE, quand la
-/// designation les nomme). Rien ne se fabrique.
+/// le fichier de la derniere ligne du mois, du meme etablissement (DSN mensuelle) ou qui ne declare que des embauches
+/// designees (DPAE, quand la designation les nomme : celle qui attendait n'y est pas). Rien ne se fabrique.
 fn partie(ctx: &Contexte, d: &Designation, mois: Mois) -> R<Option<PathBuf>> {
     let lignes = envois::journal::lu(&ctx.racine)?.lignes;
     // Une fiche qui ne dit pas encore son NIC n'a que son siege, et aucune DSN n'en est partie.
@@ -1121,7 +1171,7 @@ fn partie(ctx: &Contexte, d: &Designation, mois: Mois) -> R<Option<PathBuf>> {
             let de = l.etablissement().or(principal);
             l.fichier().is_some_and(|f| matches!(SorteDePieceProduite::du_nom(f.texte()), Some((SorteDePieceProduite::Dsn, _)))) && de == nic
         }
-        Ligne::Dpae(e) => voulues.as_ref().is_none_or(|v| e.detail.embauches.iter().map(|x| (x.salarie.clone(), x.numero.clone())).collect::<BTreeSet<_>>() == *v),
+        Ligne::Dpae(e) => voulues.as_ref().is_none_or(|v| !e.detail.embauches.is_empty() && e.detail.embauches.iter().all(|x| v.contains(&(x.salarie.clone(), x.numero.clone())))),
         // `filtrer` n'a rendu que des lignes de l'acte demande, une DSN ou une DPAE.
         Ligne::Documents(_) | Ligne::ContratSignature(_) | Ligne::ContratContresigne(_) | Ligne::RegularisationCasc(_) | Ligne::DossierSalarie(_) | Ligne::FicheDemande(_) => false,
     });
@@ -1152,7 +1202,13 @@ pub(crate) fn deposer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R
         Mode::Reel => crate::gestes::depart::DsnPour::DepotReel,
         Mode::Test => crate::gestes::depart::DsnPour::Depot,
     };
-    let designer = |ctx: &Contexte| Ok(designee(ctx, &variables_de_la_compagnie(&ctx.lu), &d, pour)?.0);
+    // Les embauches qui attendent se disent avec le depot des autres.
+    let attend = std::cell::RefCell::new(Vec::new());
+    let designer = |ctx: &Contexte| {
+        let (chemin, dit) = designee(ctx, &variables_de_la_compagnie(&ctx.lu), &d, pour)?;
+        attend.replace(dit.attend.into_iter().map(|e| e.phrase).collect());
+        Ok(chemin)
+    };
     let preuve = Preuve::du_mot_de_passe(motdepasse.cloned());
     // Le motif ecrit d'un reel sans test ; aucun motif, aucun contournement (`depot_acte::exiger_repetition`).
     let contournement: String = contournement.iter().map(|c| c.trim()).collect();
@@ -1160,30 +1216,29 @@ pub(crate) fn deposer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R
     // La phrase du depot se fait dans la marche de sa suite, sur la compagnie de l'escalier.
     let suite = match quoi {
         Quoi::Dsn => depot_acte::deposer_dsn(escalier, designer, mode, Some(&preuve), "interface", releve_retours::EnvironnementNetEntreprises::Production, forcer, contournement, |ctx, fichier, fait| {
-            deposee(ctx.ok(), quoi, fichier, mode, fait?)
+            deposee(ctx.ok(), quoi, fichier, mode, fait?, Vec::new())
         }),
-        Quoi::Dpae => depot_acte::deposer_dpae(escalier, designer, mode, Some(&preuve), "interface", contournement, |ctx, fichier, fait| deposee(ctx.ok(), quoi, fichier, mode, fait)),
+        Quoi::Dpae => depot_acte::deposer_dpae(escalier, designer, mode, Some(&preuve), "interface", contournement, |ctx, fichier, fait| deposee(ctx.ok(), quoi, fichier, mode, fait, attend.take())),
     }?;
     // Une compagnie qui ne se rouvre pas pour ranger les retours ne fait pas refuser le depot parti : il se dit.
     en_json(escalier.puis_la_boite(suite, |e, parti| Ok(parti.dit(Some(Err(e)))))?)
 }
 
-/// UN DEPOT PARTI, que sa phrase attend (`deposee`).
-///
-/// Un dépôt parti que sa phrase attend : ce qu'il est, son mode, ce qu'il a fait), que ses retours à aller chercher ne
-/// font jamais refuser.
+/// UN DEPOT PARTI, que sa phrase attend (`deposee`) : ce qu'il est, son mode, ce qu'il a fait, et les embauches qui
+/// attendent. Ses retours a aller chercher ne le font jamais refuser.
 struct Parti {
     quoi: Quoi,
     mode: Mode,
     fait: depot_acte::DepotFait,
+    attend: Vec<String>,
 }
 
 /// LA PHRASE DU DEPOT : ou en est son test, ou ce qu'ont dit les retours du reel s'il en a deja (ceux de la derniere
 /// journee, releves en deux temps : l'aller, puis `retours_du_depot`) ; puis ses suites. Sans la compagnie (`None` : elle ne s'est pas
 /// rouverte apres le depot, et ses suites le disent), seules ses suites se lisent. CE QUI EST PARTI SE DIT TOUJOURS : un
 /// bilan ou des retours qui ne se lisent pas ne font pas refuser le depot parti, ils se disent a sa suite.
-fn deposee(ctx: Option<&Contexte>, quoi: Quoi, fichier: &Path, mode: Mode, fait: depot_acte::DepotFait) -> R<std::ops::ControlFlow<Deposee, crate::guichet::ApresLaBoite<Parti, R<releve_retours::ALaBoite>, fn(&Contexte, Parti, Option<crate::gestes::releve::RelevePosee>) -> R<Deposee>>>> {
-    let parti = Parti { quoi, mode, fait };
+fn deposee(ctx: Option<&Contexte>, quoi: Quoi, fichier: &Path, mode: Mode, fait: depot_acte::DepotFait, attend: Vec<String>) -> R<std::ops::ControlFlow<Deposee, crate::guichet::ApresLaBoite<Parti, R<releve_retours::ALaBoite>, fn(&Contexte, Parti, Option<crate::gestes::releve::RelevePosee>) -> R<Deposee>>>> {
+    let parti = Parti { quoi, mode, fait, attend };
     match ctx {
         Some(ctx) if mode == Mode::Test => Ok(Break(parti.dit(Some(bilan_du_fichier(ctx, quoi, fichier).map(|b| socle::phrase!("{} {}", b.titre, b.phrase)))))),
         Some(ctx) if parti.fait.ligne.nombre_de_retours() > 0 => match boite_du_depot(ctx, quoi, parti.fait.flux.clone()) {
@@ -1204,7 +1259,7 @@ fn retours_du_depot(ctx: &Contexte, parti: Parti, range: Option<crate::gestes::r
 impl Parti {
     /// Ce que le depot dit : ce qui s'en lit (`lu`, rien : il est parti), ou ce qui l'a empeche, puis ses suites.
     fn dit(self, lu: Option<R<Phrase>>) -> Deposee {
-        let Parti { quoi, mode, mut fait } = self;
+        let Parti { quoi, mode, mut fait, attend } = self;
         let parti = match quoi {
             Quoi::Dpae => Phrase::fixe("La DPAE est partie."),
             Quoi::Dsn => Phrase::fixe("La DSN est partie."),
@@ -1214,7 +1269,7 @@ impl Parti {
             Some(Ok(p)) => p,
             Some(Err(e)) => socle::phrase!("{} Ses retours ne se lisent pas : {}", parti, e.phrase),
         };
-        let phrase = socle::phrase!("{}{}", tranche, fait.suites.iter().map(|s| format!(" {}", s)).collect::<String>());
+        let phrase = socle::phrase!("{}{}", tranche, fait.suites.iter().chain(&attend).map(|s| format!(" {}", s)).collect::<String>());
         // Ce qui suit la DSN reelle (les documents des salaries) se lit dans le cadre du mois (`etat-du-mois`, `ou_en_est`).
         etats::poser_les_pastilles(&mut fait.ligne);
         poser_les_pastilles(&mut fait.deja);
@@ -1681,7 +1736,31 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
             };
             let demande = crate::coffre::demande_d_un_acte(&ctx.racine, &geste_dsn(a.nature_declaration, a.mois, a.evenement))?;
             let (gestes, sans_test, reel_ferme) = depots_ouverts(&d, a.mode, a.repetition.ouvre_le_reel(), &demande, false);
-            let encarts: Vec<Encart> = joue.then(crate::ouverture::encart_fictive).into_iter().collect();
+            let mut encarts: Vec<Encart> = joue.then(crate::ouverture::encart_fictive).into_iter().collect();
+            // CE QUE LA DSN DU MOIS ATTEND ENCORE SE DIT DES L'OUVERTURE, tant qu'elle n'est pas deposee : ce qu'une fiche doit
+            // aux bulletins, qui se fabriquent au depot ; le taux AT/MP de l'annee. Ce qui ne se lit pas se dit aussi, et ne
+            // ferme pas la boite.
+            if a.nature_declaration == droit::nature_declaration::NatureDeLaDeclaration::Mensuelle && a.deja_depose.is_none() {
+                use socle::ecran::EtatDEcran::AFaire;
+                use socle::echec::ou_son_refus;
+                let manque = match ou_son_refus(crate::gestes::depart::manque_des_bulletins(ctx, compagnie, a.mois))? {
+                    Ok(manque) => manque,
+                    Err(refus) => Some(refus),
+                };
+                if let Some(e) = manque {
+                    encarts.push(Encart::de(AFaire, "", e.phrase.clone()).a_la_case_de(&e)?);
+                }
+                let titre = format!("Taux AT/MP {}", a.mois.annee());
+                match ou_son_refus(ctx.taux_atmp_attendus(a.mois.annee()))? {
+                    Ok(attendus) => {
+                        for e in attendus {
+                            let phrase = format!("{} Cette DSN déclare celui de l'année d'avant. Si la notification est arrivée, inscrivez-le d'abord.", e.phrase);
+                            encarts.push(Encart::de(AFaire, titre.clone(), phrase).a_la_case_de(&e)?);
+                        }
+                    }
+                    Err(e) => encarts.push(Encart::de(AFaire, titre, e.phrase.clone()).a_la_case_de(&e)?),
+                }
+            }
             // L'encart de son etat dit la comparaison a la paie, le remplacement, les avertissements de son ecriture, le
             // test, ce qui ferme le reel : sa ligne a la suite de la phrase du remplacement, et rien de cela ne se redit
             // a cote.
@@ -1703,12 +1782,22 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
                 (None, None) => socle::phrase!("DPAE : {}.", embauches),
             };
             let demande = crate::coffre::demande_d_un_acte(&ctx.racine, &geste_dpae(a.mois))?;
-            let depots = depots_ouverts(&d, a.mode, a.repetition.ouvre_le_reel(), &demande, a.embauches.iter().any(|e| e.deja_declaree));
+            // Deposee en reel, elle est faite : ni depot de plus, ni test a raconter.
+            let faite = a.deja_depose.is_some();
+            let depots = match faite {
+                true => (Vec::new(), None, None),
+                false => depots_ouverts(&d, a.mode, a.repetition.ouvre_le_reel(), &demande, a.embauches.iter().any(|e| e.deja_declaree)),
+            };
             let mut encarts = encarts_du_depot(&a);
+            for e in &dit.attend {
+                encarts.push(Encart::de(socle::ecran::EtatDEcran::AFaire, "", e.phrase.clone()).a_la_case_de(e)?);
+            }
             encarts.extend(joue.then(crate::ouverture::encart_fictive));
-            let phrases = phrases(vec![Some(a.repetition.phrase.clone())], &encarts, &avertissements, &depots.2);
+            let phrases = phrases(vec![(!faite).then(|| a.repetition.phrase.clone())], &encarts, &avertissements, &depots.2);
             // Ou en est son test, de la couleur que le test lui donne (`etats::repetition`), apres les autres encarts du depot.
-            encarts.push(Encart { couleur: a.repetition.couleur.clone().into(), titre: a.repetition.titre.clone(), phrase: a.repetition.phrase.to_string(), lire: Vec::new(), remplir: None });
+            if !faite {
+                encarts.push(Encart { couleur: a.repetition.couleur.clone().into(), titre: a.repetition.titre.clone(), phrase: a.repetition.phrase.to_string(), lire: Vec::new(), remplir: None });
+            }
             let titre = match a.mois {
                 Some(m) => format!("Déposer la DPAE — {}", m.libelle(Graphie::Accentuee)),
                 None => "Déposer la DPAE".to_string(),
@@ -1718,10 +1807,15 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
                 tableaux: vec![a.tableau.clone()],
                 rangs: Vec::new(),
             };
-            let boite = ecran_du_depot(&declaration, titre, declare, (&avertissements, &informations), encarts, &a.repetition, depots, attendre(&a.repetition));
+            let boite = ecran_du_depot(&declaration, titre, declare, (&avertissements, &informations), encarts, &a.repetition, depots, (!faite).then(|| attendre(&a.repetition)).flatten());
             DepotApercu::Dpae(Dit { phrase, demande, phrases, apercu: a, boite })
         }
     })
+}
+
+/// Une designation qui ne dit ni le mois de la declaration, ni le fichier du signalement.
+fn sans_mois_ni_fichier() -> Echec {
+    socle::forme::refus_a_la_case(Classe::Refuse, "mois", "mois".to_string(), "dites le mois de la déclaration, ou le fichier du signalement".to_string())
 }
 
 /// Le fichier dont on suit le test : ce qui est parti pour la designation (`partie`), ou le signalement nomme, resolu
@@ -1729,7 +1823,7 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
 fn fichier_du_test(ctx: &Contexte, d: &Designation) -> R<PathBuf> {
     match d.mois {
         Some(m) => partie(ctx, d, m)?.ok_or_else(|| refus(format!("Rien n'est parti pour {} : le déposer d'abord en test.", m))),
-        None => DeclarationEcrite::du_chemin(d.fichier.as_ref().ok_or_else(|| socle::fichiers::manque("fichier"))?)?.ouvrir(&ctx.racine),
+        None => DeclarationEcrite::du_chemin(d.fichier.as_ref().ok_or_else(|| sans_mois_ni_fichier())?)?.ouvrir(&ctx.racine),
     }
 }
 

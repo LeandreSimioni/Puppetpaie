@@ -64,7 +64,7 @@ pub fn basculer_dsn(octets: &[u8]) -> R<Vec<u8>> {
     let prefixe = format!("{},'", RUB_NATURE);
     match premier(octets, prefixe.as_bytes(), deux_chiffres) {
         Some((i, n)) => Ok(remplacer(octets, i, n, format!("{},'{}'", RUB_NATURE, Mode::Test.code_de_la_norme()).as_bytes())),
-        None => Err(depot_refuse(format!("Rubrique {} introuvable : ce fichier ne ressemble pas a une DSN.", RUB_NATURE))),
+        None => Err(depot_refuse(format!("Rubrique {} introuvable : ce fichier ne ressemble pas à une DSN.", RUB_NATURE))),
     }
 }
 
@@ -75,7 +75,7 @@ fn poser(octets: &[u8], rubrique: droit::natures::RubriqueDeLaNorme, valeur: &st
     match premier(octets, prefixe.as_bytes(), fin) {
         Some((i, n)) => Ok(remplacer(octets, i, n, format!("{},'{}'", rubrique, valeur).as_bytes())),
         None => Err(depot_refuse(format!(
-            "Rubrique {} introuvable : ce fichier ne ressemble pas a une DSN mensuelle.",
+            "Rubrique {} introuvable : ce fichier ne ressemble pas à une DSN mensuelle.",
             rubrique
         ))),
     }
@@ -132,8 +132,8 @@ pub fn verifier(a: &DsnLue, mode: Mode, presence_prouvee: bool) -> R<()> {
             let attendu = a.confirmation_attendue().map_err(|m| m.reclasser(Classe::DepotRefuse))?;
             if !presence_prouvee {
                 return Err(depot_refuse(format!(
-                    "Un depot REEL demande une preuve : reecrire {} ({}), ou retaper le mot de passe du logiciel.",
-                    if a.est_signalement() { "le jour de l'evenement signale" } else { "le mois declare" },
+                    "Un dépôt REEL demande une preuve : réécrire {} ({}), ou retaper le mot de passe du logiciel.",
+                    if a.est_signalement() { "le jour de l'événement signalé" } else { "le mois déclaré" },
                     attendu
                 )));
             }
@@ -174,7 +174,7 @@ pub fn mode_dpae(octets: &[u8]) -> Option<Mode> {
 /// flux s'ajoute a la fin).
 pub fn basculer_dpae(octets: &[u8], longueur: usize) -> R<Vec<u8>> {
     if longueur == 0 {
-        return Err(refus(Classe::CalculImpossible,"integer modulo by zero"));
+        return Err(refus(Classe::CalculImpossible,"integer modulo by zéro"));
     }
     let n = octets.len();
     if n % longueur != 0 {
@@ -206,7 +206,7 @@ pub fn identifiants(declarant: &crate::transport::Identite, arobase: bool) -> R<
     for (c, v) in [("nom", &declarant.nom), ("prenom", &declarant.prenom)].into_iter().filter_map(|(c, v)| v.as_deref().map(|v| (c, v))) {
         if v != ascii_nfkd(v) {
             soucis.push(format!(
-                "Le {} du declarant (« {} ») porte un accent. La DUE MtoM les refuse : corriger config/entreprise.json.",
+                "Le {} du déclarant (« {} ») porte un accent. La DUE MtoM les refuse : corriger config/entreprise.json.",
                 c,
                 v
             ));
@@ -214,7 +214,7 @@ pub fn identifiants(declarant: &crate::transport::Identite, arobase: bool) -> R<
     }
     if arobase {
         soucis.push(
-            "Le mot de passe contient un caractere @, que la connexion MtoM refuse. Il doit etre change sur net-entreprises.fr."
+            "Le mot de passe contient un caractère @, que la connexion MtoM refuse. Il doit être change sur net-entreprises.fr."
                 .to_string(),
         );
     }

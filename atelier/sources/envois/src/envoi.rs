@@ -269,7 +269,8 @@ pub const MONTANTS_INCHANGES: &str = "  - ton bulletin est refait ; tes montants
 /// `renvois` (cle -> `Renvoi`) : ceux dont la paie a change depuis l'envoi de leurs documents recoivent le courriel de
 /// renvoi (`CORPS_RENVOI`), qui dit ce qui a change ; les autres, le premier courriel (`CORPS`).
 /// `a_part` (cle -> pieces) : ce qui est du au salarie et ne part pas avec ce courriel, tel que le moteur le decide
-/// (`aer`, `attestation_fctu`) ; le courriel le dit, sans rien promettre. Chaque piece, dans le dossier de sa sorte sous
+/// (`aer`, `attestation_fctu`) ; le courriel le dit, sans rien promettre. `aer_seule` : ceux dont les documents sont
+/// partis et ne changent pas, et dont l'AER est revenue depuis : elle part seule. Chaque piece, dans le dossier de sa sorte sous
 /// les sorties du mois `sorties`.
 pub fn preparer_avec(
     paies: &[Paie],
@@ -278,6 +279,7 @@ pub fn preparer_avec(
     sorties: &documents::sorties_du_mois::SortiesDuMois,
     renvois: &std::collections::HashMap<droit::contexte::IdSalarie, Renvoi>,
     a_part: &std::collections::HashMap<droit::contexte::IdSalarie, Vec<&'static str>>,
+    aer_seule: &std::collections::HashSet<droit::contexte::IdSalarie>,
 ) -> R<Vec<Message<droit::contexte::IdSalarie>>> {
     let (an, etiq, nom_mois) = (m.annee(), m.etiquette(), m.nom(socle::mois::Graphie::Accentuee));
     let mut vus: Vec<droit::contexte::IdSalarie> = Vec::new();
@@ -300,15 +302,15 @@ pub fn preparer_avec(
                 socle::echec::Classe::Manque,
                 format!(
                     "Pas d'adresse e-mail pour {} {} : saisir son courriel, ou imprimer ses documents.",
-                    s.nom.ecrite("nom")?,
-                    s.prenom.ecrite("prenom")?
+                    s.nom.ecrite(&s, droit::fiche::CaseSalarie::Nom)?,
+                    s.prenom.ecrite(&s, droit::fiche::CaseSalarie::Prenom)?
                 ),
             ));
         };
         let mut pieces = Vec::new();
         let mut libelles = Vec::new();
         let mut presents: Vec<&Piece> = Vec::new();
-        for piece in &PIECES {
+        for piece in PIECES.iter().filter(|p| p.sorte == PieceDuMois::Aer || !aer_seule.contains(&cle)) {
             if let Some(chemin) = sorties.fichier(piece.sorte.dossier(), &nom_de_la_piece(piece.sorte, &cle, &etiq)?)? {
                 pieces.push(chemin);
                 libelles.push(format!("  - {}", piece.libelle));
@@ -332,19 +334,19 @@ pub fn preparer_avec(
         if a_part_du("attestation_fctu") {
             notes.push(NOTE_SANS_ATTESTATION_FCTU);
         }
-        let nom_affichage = ent.nom_affichage.ecrite("nom_affichage")?.to_string();
+        let nom_affichage = ent.nom_affichage.ecrite(&ent, droit::fiche::CaseEntreprise::NomAffichage)?.to_string();
         let mut ft = recap_france_travail(&siennes, m, &nom_affichage)?;
         if !ft.is_empty() && !notes.is_empty() {
             ft = format!("\n{}", ft);
         }
-        let signataire = ent.signataire.exigee("signataire")?;
+        let signataire = ent.signataire.exigee(&ent, droit::fiche::CaseEntreprise::Signataire)?;
         let nom_signataire = match signataire.prenom_affichage.remplie() {
             Some(v) => v.to_string(),
-            None => signataire.prenom.ecrite("prenom")?.to_string(),
+            None => signataire.prenom.ecrite(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Prenom)?.to_string(),
         };
         let courts: Vec<&str> = presents.iter().map(|p| p.court).collect();
         let mut champs = vec![
-            ("prenom", s.prenom_affichage.ecrite("prenom_affichage")?.to_string()),
+            ("prenom", s.prenom_affichage.ecrite(&s, droit::fiche::CaseSalarie::PrenomAffichage)?.to_string()),
             ("mois", nom_mois.to_string()),
             ("de_mois", socle::texte::de(nom_mois)),
             ("annee", an.to_string()),
@@ -365,7 +367,7 @@ pub fn preparer_avec(
         };
         messages.push(Message {
             pour: cle,
-            nom: format!("{} {}", s.prenom_affichage.ecrite("prenom_affichage")?, s.nom.ecrite("nom")?),
+            nom: format!("{} {}", s.prenom_affichage.ecrite(&s, droit::fiche::CaseSalarie::PrenomAffichage)?, s.nom.ecrite(&s, droit::fiche::CaseSalarie::Nom)?),
             destinataire: email.to_lowercase(),
             sujet,
             corps,
@@ -444,7 +446,7 @@ pub fn envoyer_suivi<Pour: Clone>(
             Err(e) if faits.is_empty() => return Err(ErreurEnvoi { echec: e, partis: faits, echoue: message.destinataire.clone() }),
             Err(e) => {
                 let echec = e
-                    .reformuler(|p| format!("{} : {}\nATTENTION, {} message(s) etaient deja partis : {}", message.destinataire, p, faits.len(), crate::ligne_d_envoi::en_liste(&faits, ", ")))
+                    .reformuler(|p| format!("{} : {}\nATTENTION, {} message(s) étaient déjà partis : {}", message.destinataire, p, faits.len(), crate::ligne_d_envoi::en_liste(&faits, ", ")))
                     .reclasser(Classe::CourrielAvecAvertissement);
                 return Err(ErreurEnvoi { echec, partis: faits, echoue: message.destinataire.clone() });
             }
@@ -801,7 +803,7 @@ fn en_mime_complet<Pour>(message: &Message<Pour>, expediteur: &str, nom: Option<
                 parties.extend(pieces);
                 Noeud { entetes: racine_entetes, corps: Corps::Parties(parties) }
             }
-            (None, true) => unreachable!("un message sans HTML ni piece est du texte seul"),
+            (None, true) => unreachable!("un message sans HTML ni pièce est du texte seul"),
         }
     };
     ecrire_noeud(&racine, frontiere)
@@ -900,7 +902,7 @@ fn frontiere_libre(base: String, texte: &[u8]) -> String {
 /// Huit octets des aleas du systeme ; un systeme qui n'en donne pas refuse.
 fn huit_aleas() -> R<u64> {
     let mut o = [0u8; 8];
-    socle::temps::aleas(&mut o).map_err(|e| e.reformuler(|p| format!("Le systeme ne donne pas d'aleas : {}.", p)))?;
+    socle::temps::aleas(&mut o).map_err(|e| e.reformuler(|p| format!("Le système ne donne pas d'aléas : {}.", p)))?;
     Ok(u64::from_le_bytes(o))
 }
 

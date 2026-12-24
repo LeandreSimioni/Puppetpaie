@@ -18,7 +18,8 @@
 //!   date qu'elle tape fait foi. Si elle change un taux recu par la DSN, l'avertissement le dit.
 //!
 //! La paie ne lit que la case (`droit::bareme::taux_atmp_de_l_annee`) : sans ligne, ou avec une ligne perimee (un risque
-//! sans TC ne vaut pas au-dela du 31 decembre de son annee), le taux se demande, comme toute case vide.
+//! sans TC ne vaut pas au-dela du 31 decembre de son annee), le taux se demande ; la paie applique en attendant celui de
+//! l'annee d'avant (`droit::bareme::taux_atmp_applique`).
 //! Ce que les textes disent (`atelier/reference/sources/tarification-atmp/LISEZ-MOI.md`) : la CARSAT notifie le code
 //! risque et le taux ; l'employeur declare 999ZZ tant qu'il n'a pas de notification, sans taux (norme DSN, S21.G00.40.040
 //! et .043, `norme-dsn/texte/bloc-S21.G00.40.txt` l. 1224-1315).
@@ -405,12 +406,13 @@ pub(crate) fn dit_de_la_case(ctx: &Contexte) -> R<DitDeLaCase> {
             None => Vec::new(),
         },
         info: info(lignes, risque),
-        propose_depuis: an.suivante()?.premier_jour(),
+        // L'annee dont le taux est attendu ; sinon la suivante, dont la notification viendra.
+        propose_depuis: if ctx.taux_atmp_attendu(an).is_some() { an } else { an.suivante()? }.premier_jour(),
     })
 }
 
-/// CE QUE DIT LA CASE DES AUTRES ETABLISSEMENTS, dans son « i » : pour chacun, son nom, la phrase du taux de l'annee que la
-/// paie lit et ce qui manque, ses trois lignes et son risque (un code laisse vide prend celui de la compagnie,
+/// CE QUE DIT LA CASE DES AUTRES ETABLISSEMENTS, dans son « i » : pour chacun, son nom, la phrase du taux de l'annee et
+/// ce qui manque, ses trois lignes et son risque (un code laisse vide prend celui de la compagnie,
 /// `routes::etablissements`). Rien sans autre etablissement.
 pub(crate) fn info_des_etablissements(ctx: &Contexte) -> R<Option<String>> {
     let aujourdhui = ctx.aujourdhui;
@@ -448,6 +450,47 @@ pub(crate) fn recalculer_ce_qui_n_est_pas_parti(avant: &Contexte) -> R<()> {
         Some(e) => Err(e),
         None => Ok(()),
     }
+}
+
+/// CE QUI EST DECLARE A L'ANCIEN TAUX SE DIT quand la ligne AT/MP change : les DSN parties des mois dont le taux applique
+/// n'est plus le meme (`taux_du_mois`, au siege et dans chaque etablissement) gardent l'ancien
+/// taux (`recalculer_ce_qui_n_est_pas_parti`), et doivent se regulariser (fiche 863 de net-entreprises, l. 65 :
+/// `net-entreprises-fiche863-code-risque-taux-atmp-20250409.txt`). Une premiere ligne ne change aucun taux declare.
+pub(crate) fn deja_declare_a_l_ancien_taux(avant: &Contexte) -> R<Option<String>> {
+    let relu = mur::relu(avant)?;
+    if premier_changement(avant.entreprise_brute(), relu.entreprise_brute()).is_none() {
+        return Ok(None);
+    }
+    let mut touches: Vec<String> = Vec::new();
+    for mois in envois::journal::lu(&relu.racine)?.departs.mois_aux_engagements_declares() {
+        let apres = taux_du_mois(&relu, mois)?;
+        if taux_du_mois(avant, mois)?.iter().any(|t| !apres.contains(t)) {
+            touches.push(mois.libelle(socle::mois::Graphie::Accentuee));
+        }
+    }
+    Ok((!touches.is_empty()).then(|| {
+        format!("Déjà déclaré à l'ancien taux : {}. La DSN ne le corrige pas ; voyez la régularisation avec l'Urssaf.", touches.join(", "))
+    }))
+}
+
+/// Le taux d'un lieu (`taux_du_mois`) : l'etablissement (`None` : le siege), son code risque, son taux.
+type TauxDUnLieu = (Option<droit::fiche::Nic>, Option<CodeRisqueAt>, Option<socle::grandeurs::Taux>);
+
+/// Le code risque et le taux AT/MP que la paie de `mois` applique (`droit::bareme::taux_atmp_applique`), au siege (`None`)
+/// et dans chaque autre etablissement (son NIC) qui en a un.
+fn taux_du_mois(ctx: &Contexte, mois: socle::mois::Mois) -> R<Vec<TauxDUnLieu>> {
+    let socle = socle_de(mois.annee())?;
+    let ent = ctx.entreprise_du_mois(mois);
+    let siege = ent.taux_atmp.as_ref().map(|t| (None, t, ent.code_postal.portee()));
+    let autres = ent.secondaires().into_iter().filter_map(|e| e.taux_atmp.as_ref().map(|t| (e.nic.dite().cloned(), t, e.code_postal.portee())));
+    Ok(siege
+        .into_iter()
+        .chain(autres)
+        .filter_map(|(nic, dit, cp)| match bareme::taux_atmp_applique(dit, mois.annee(), socle.as_deref(), bareme::en_alsace_moselle(cp)) {
+            Some(Ok(t)) => Some((nic, t.code_risque, t.valeur)),
+            Some(Err(_)) | None => None,
+        })
+        .collect())
 }
 
 /// LE PREMIER JOUR OU UNE LIGNE AT/MP DIFFERE entre deux etats de la fiche Employeur : `None`, aucune ; `Some(None)`, une

@@ -6,7 +6,7 @@
 
 use serde::Serialize;
 
-use declarations::champs::FicheAJuger;
+use droit::cases_des_fiches::FicheAJuger;
 use droit::fiche::{CaseDeFiche, ChampsEntreprise, ChampsSalarie, ChampsSpectacle, FauteDeCase, FicheSaisie, NomDeFiche, ValeurDeCase};
 use socle::echec::R;
 

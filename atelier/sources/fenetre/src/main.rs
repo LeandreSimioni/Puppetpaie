@@ -57,13 +57,13 @@ fn taille_d_ouverture(ecran: Option<tauri::Monitor>) -> (u32, u32) {
 fn devant() {
     if let Some(w) = APPLICATION.get().and_then(|a| a.get_webview_window("principale")) {
         if let Err(e) = w.unminimize() {
-            eprintln!("La fenetre ne se deplie pas : {}.", e);
+            eprintln!("La fenêtre ne se déplie pas : {}.", e);
         }
         if let Err(e) = w.show() {
-            eprintln!("La fenetre ne se montre pas : {}.", e);
+            eprintln!("La fenêtre ne se montre pas : {}.", e);
         }
         if let Err(e) = w.set_focus() {
-            eprintln!("La fenetre ne prend pas la main : {}.", e);
+            eprintln!("La fenêtre ne prend pas la main : {}.", e);
         }
     }
 }
@@ -73,25 +73,68 @@ const CONVENTION: &str = "convention-";
 /// Le numero de la prochaine fenetre de la convention.
 static PROCHAINE_CONVENTION: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
 
+/// La petite fenetre de l'assistant (`l_assistant`) : une seule, sa taille a l'ouverture et la plus petite.
+const ASSISTANT: &str = "assistant";
+const TAILLE_DE_L_ASSISTANT: (u32, u32) = (380, 460);
+const TAILLE_MIN_DE_L_ASSISTANT: (u32, u32) = (300, 320);
+/// Son ecart au coin de la principale.
+const ECART_DE_L_ASSISTANT: u32 = 20;
+
+/// LA PETITE FENETRE DE L'ASSISTANT (`routes::assistant::CHEMIN`), que son rond ouvre (Leandre, 23/12/2026 : « vraiment
+/// une deuxieme fenetre […] hors de la fenetre ») : toujours au-dessus, en bas a droite de la principale, qu'on pose ou l'on
+/// veut, meme sur un autre ecran ; sa page lui tient lieu de barre (`CADRE`). Deja ouverte, elle revient devant.
+fn l_assistant(app: &tauri::AppHandle, profil: std::path::PathBuf, page: Url) -> tauri::Result<()> {
+    if let Some(ouverte) = app.get_webview_window(ASSISTANT) {
+        ouverte.unminimize()?;
+        return ouverte.set_focus();
+    }
+    let (largeur, hauteur) = TAILLE_DE_L_ASSISTANT;
+    let mut fenetre = WebviewWindowBuilder::new(app, ASSISTANT, WebviewUrl::External(page))
+        .title("PuppetPaie · assistant")
+        .decorations(false)
+        .always_on_top(true)
+        .inner_size(largeur.into(), hauteur.into())
+        .min_inner_size(TAILLE_MIN_DE_L_ASSISTANT.0.into(), TAILLE_MIN_DE_L_ASSISTANT.1.into())
+        .initialization_script(CADRE)
+        .data_directory(profil);
+    if let Some(principale) = app.get_webview_window("principale") {
+        let echelle = principale.scale_factor()?;
+        let (mut coin, taille) = (principale.outer_position()?, principale.outer_size()?);
+        let sienne = tauri::LogicalSize::new(largeur + ECART_DE_L_ASSISTANT, hauteur + ECART_DE_L_ASSISTANT).to_physical::<u32>(echelle);
+        coin.x = coin.x.saturating_add_unsigned(taille.width.saturating_sub(sienne.width));
+        coin.y = coin.y.saturating_add_unsigned(taille.height.saturating_sub(sienne.height));
+        let coin: tauri::LogicalPosition<_> = coin.to_logical(echelle);
+        fenetre = fenetre.position(coin.x, coin.y);
+    }
+    fenetre.build().map(|_| ())
+}
+
 /// UNE PAGE QUE LA PAGE OUVRE DANS UN NOUVEL ONGLET (`target="_blank"`, `window.open`). La convention, servie par la
 /// fenetre (`routes::convention::CHEMIN`, sur l'origine de la page) : une fenetre neuve du logiciel par lien (Leandre,
 /// 28/11/2026 : « une par lien »), avec sa barre a elle, qu'on ferme ou garde a cote. Elle a le profil de la
 /// principale (`profil`) : le jeton passe en cookie lui sert. Elle se construit sur le fil de la fenetre, apres la
 /// demande : la demande, elle, ne s'ouvre pas. Toute autre page s'ouvre comme avant. Une convention qui ne s'ouvre pas
 /// va au journal des incidents (`Fenetre::noter_un_echec_de_la_fenetre`) : sous Windows, la sortie d'erreur ne va nulle
-/// part.
+/// part. La petite fenetre de l'assistant s'ouvre de la meme facon (`l_assistant`).
 fn a_cote(app: &tauri::AppHandle, poste: &Arc<moteur::interface::Fenetre>, origine: &Url, profil: &Path, demandee: Url) -> NewWindowResponse<tauri::Wry> {
     let de_la_page = demandee.scheme() == origine.scheme() && demandee.host_str() == origine.host_str() && demandee.port() == origine.port();
-    if !de_la_page || demandee.path() != routes::convention::CHEMIN {
+    let assistant = demandee.path() == routes::assistant::CHEMIN;
+    if !de_la_page || !(assistant || demandee.path() == routes::convention::CHEMIN) {
         return NewWindowResponse::Allow;
     }
     let (a, profil, pour_l_echec) = (app.clone(), profil.to_path_buf(), poste.clone());
     let construite = app.run_on_main_thread(move || {
+        if assistant {
+            if let Err(e) = l_assistant(&a, profil, demandee) {
+                pour_l_echec.noter_un_echec_de_la_fenetre("fenetre::l_assistant", &format!("La fenêtre de l'assistant ne s'ouvre pas : {}.", e));
+            }
+            return;
+        }
         let etiquette = format!("{}{}", CONVENTION, PROCHAINE_CONVENTION.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
         let ecran = match a.primary_monitor() {
             Ok(m) => m,
             Err(e) => {
-                eprintln!("L'ecran ne se lit pas ({}) : la convention s'ouvre a la taille visee.", e);
+                eprintln!("L'écran ne se lit pas ({}) : la convention s'ouvre à la taille visée.", e);
                 None
             }
         };
@@ -107,7 +150,7 @@ fn a_cote(app: &tauri::AppHandle, poste: &Arc<moteur::interface::Fenetre>, origi
         }
     });
     if let Err(e) = construite {
-        poste.noter_un_echec_de_la_fenetre("fenetre::a_cote", &format!("La fenêtre de la convention ne se prépare pas : {}.", e));
+        poste.noter_un_echec_de_la_fenetre("fenetre::a_cote", &format!("La fenêtre demandée ne se prépare pas : {}.", e));
     }
     NewWindowResponse::Deny
 }
@@ -150,8 +193,6 @@ fn main() -> std::process::ExitCode {
         None => {}
         // L'argument que macOS ajoute encore a un programme lance depuis le Finder : la fenetre s'ouvre.
         Some(p) if p.starts_with("-psn") => {}
-        // Le serveur d'outils : l'agent regarde, clique et remplit dans la fenetre ; il l'ouvre, ce programme lance sans argument.
-        Some("mcp") => return routes::mcp::commande(&args[1..], &lancer_la_fenetre),
         // Le lanceur Linux demande si la fenetre peut s'ouvrir : le programme se charge (WebKitGTK est la), et un ecran.
         Some("--peut-ouvrir") => {
             let ecran = |n: &str| std::env::var_os(n).is_some_and(|v| !v.is_empty());
@@ -175,7 +216,7 @@ fn main() -> std::process::ExitCode {
     }
 
     if let Err(e) = compagnie::installation::fixer_le_code() {
-        eprintln!("La fenetre ne demarre pas : {}", e.en_lignes());
+        eprintln!("La fenêtre ne démarre pas : {}", e.en_lignes());
         return std::process::ExitCode::FAILURE;
     }
     // Le logiciel qui se deplace (`compagnie::deplacement`) : rien ne s'y ouvre, pas meme le verrou (il ecrit dans
@@ -190,7 +231,7 @@ fn main() -> std::process::ExitCode {
         Ok(compagnie::instance::Instance::Tenue(p)) => p,
         Ok(compagnie::instance::Instance::Devant) => return std::process::ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("La fenetre ne demarre pas : {}.", e);
+            eprintln!("La fenêtre ne démarre pas : {}.", e);
             return std::process::ExitCode::FAILURE;
         }
     };
@@ -212,7 +253,7 @@ fn main() -> std::process::ExitCode {
     let (fenetre, port) = match moteur::interface::demarrer(moteur::interface::VEILLE, &prise) {
         Ok(x) => x,
         Err(e) => {
-            eprintln!("La fenetre ne demarre pas : {}.", e);
+            eprintln!("La fenêtre ne démarre pas : {}.", e);
             return std::process::ExitCode::FAILURE;
         }
     };
@@ -241,7 +282,7 @@ fn main() -> std::process::ExitCode {
         .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
             if APPLICATION.set(app.handle().clone()).is_err() {
-                eprintln!("La poignee de la fenetre etait deja posee : un second lancement ramene la premiere.");
+                eprintln!("La poignée de la fenêtre était déjà posée : un second lancement ramène la première.");
             }
             *pour_fermer.lock().unwrap() =Some(app.handle().clone());
             // La page voit le selecteur de dossier (`choisir_dossier`) des que la fenetre Tauri est la.
@@ -260,7 +301,7 @@ fn main() -> std::process::ExitCode {
             let ecran = match app.primary_monitor() {
                 Ok(m) => m,
                 Err(e) => {
-                    eprintln!("L'ecran ne se lit pas ({}) : la fenetre s'ouvre a la taille visee.", e);
+                    eprintln!("L'écran ne se lit pas ({}) : la fenêtre s'ouvre à la taille visée.", e);
                     None
                 }
             };
@@ -285,9 +326,15 @@ fn main() -> std::process::ExitCode {
                 // `disable_drag_drop_handler`).
                 .disable_drag_drop_handler()
                 .on_new_window(move |demandee, _| a_cote(&pour_a_cote, &poste_a_cote, &origine, &profil_a_cote, demandee))
-                .on_page_load(move |_, chargement| {
+                .on_page_load(move |principale, chargement| {
                     if let PageLoadEvent::Started = chargement.event() {
                         *au_chargement.lock().unwrap() = Fermeture::Libre;
+                        // La page de la compagnie s'en va : la conversation de l'assistant, qui la lisait, aussi.
+                        if let Some(assistant) = principale.app_handle().get_webview_window(ASSISTANT) {
+                            if let Err(e) = assistant.destroy() {
+                                eprintln!("La fenêtre de l'assistant ne se ferme pas : {}.", e);
+                            }
+                        }
                     }
                 })
                 .build()?;
@@ -296,13 +343,13 @@ fn main() -> std::process::ExitCode {
             let page = w.clone();
             let (pour_la_convention, poste_a_la_fermeture) = (app.handle().clone(), poste.clone());
             w.on_window_event(move |evenement| {
-                // LA PRINCIPALE PARTIE, LES CONVENTIONS AUSSI : le logiciel se ferme avec sa derniere fenetre.
+                // LA PRINCIPALE PARTIE, LES CONVENTIONS ET L'ASSISTANT AUSSI : le logiciel se ferme avec sa derniere fenetre.
                 if let WindowEvent::Destroyed = evenement {
                     for (etiquette, c) in pour_la_convention.webview_windows() {
-                        if etiquette.starts_with(CONVENTION) {
+                        if etiquette.starts_with(CONVENTION) || etiquette == ASSISTANT {
                             if let Err(e) = c.destroy() {
                                 poste_a_la_fermeture
-                                    .noter_un_echec_de_la_fenetre("fenetre::main", &format!("La fenêtre de la convention ne se ferme pas avec le logiciel : {}.", e));
+                                    .noter_un_echec_de_la_fenetre("fenetre::main", &format!("La fenêtre « {} » ne se ferme pas avec le logiciel : {}.", etiquette, e));
                             }
                         }
                     }
@@ -316,7 +363,7 @@ fn main() -> std::process::ExitCode {
                     api.prevent_close();
                     let f = pour_la_croix.clone();
                     if std::thread::Builder::new().spawn(move || f.fermer_le_logiciel()).is_err() {
-                        eprintln!("Le fil de la fermeture ne demarre pas : la fenetre attend ici la fin des envois, figee.");
+                        eprintln!("Le fil de la fermeture ne démarre pas : la fenêtre attend ici la fin des envois, figée.");
                         pour_la_croix.fermer_le_logiciel();
                     }
                 };
@@ -328,7 +375,7 @@ fn main() -> std::process::ExitCode {
                             *etat = Fermeture::Remise;
                         }
                         Err(e) => {
-                            eprintln!("La demande de fermeture ne parvient pas a la page ({}) : la fenetre se ferme, apres les envois.", e);
+                            eprintln!("La demande de fermeture ne parvient pas à la page ({}) : la fenêtre se ferme, après les envois.", e);
                             fermer_apres_les_envois();
                         }
                     },
@@ -347,7 +394,7 @@ fn main() -> std::process::ExitCode {
             }
         }),
         Err(e) => {
-            fenetre.ecrire(&format!("La fenetre Tauri ne s'ouvre pas ({}) ; le navigateur prend le relais.\n", e));
+            fenetre.ecrire(&format!("La fenêtre Tauri ne s'ouvre pas ({}) ; le navigateur prend le relais.\n", e));
             // Le navigateur tenu, s'il l'est, vit jusqu'a la fin ; ce qui ne s'ouvre pas, `ouvrir` le note au journal.
             let _navigateur = moteur::interface::navigateur::ouvrir(&fenetre.adresse("puppetpaie.localhost", port), &fenetre.dossier_local().join("navigateur"), &|t| fenetre.ecrire(t));
             loop {
@@ -369,9 +416,4 @@ fn lever_le_temoin() {
     if let Err(e) = compagnie::fermeture::fermer_proprement() {
         eprintln!("Le témoin de la séance ne s'efface pas : {}", e.phrase);
     }
-}
-
-/// LA FENETRE, LANCEE PAR LE SERVEUR D'OUTILS (`routes::mcp`) : ce programme, sans argument, sans l'attendre.
-fn lancer_la_fenetre() -> std::io::Result<()> {
-    std::process::Command::new(std::env::current_exe()?).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).spawn().map(drop)
 }

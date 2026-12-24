@@ -25,7 +25,7 @@ pub(crate) const ANNEE: Legende = dit("Année", "l'année, AAAA");
 
 /// Une lecture sans charge, qui nourrit l'ecran de l'Historique.
 const fn lecture(route: Route, geste: &'static str, rend: &'static str) -> Fiche {
-    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, refus: &[OPERATION], acte: Acte::Lit, phrase: 0, ecran: Ecran::Lecture }
+    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, refus: &[OPERATION], acte: Acte::Lit, phrase: 0, ecran: Ecran::Piece(Place::Historique) }
 }
 
 /// Les routes de ce module, et leurs fiches.
@@ -368,6 +368,7 @@ struct LignesDeLaPartie {
 fn les_corrections(ctx: &Contexte) -> R<LignesDeLaPartie> {
     let (dites, attendent) = regularisations(ctx)?;
     let combien: usize = dites.corrections.iter().map(|c| c.corrections.len()).sum();
+    let a_porter = dites.corrections.iter().flat_map(|c| &c.corrections).filter(|x| !x.portee).count();
     let mut pastille = (!attendent.is_empty()).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Refuse, "à relire"));
     let mut rangs: Vec<RangDeLHistorique> = Vec::new();
     for e in attendent {
@@ -383,7 +384,11 @@ fn les_corrections(ctx: &Contexte) -> R<LignesDeLaPartie> {
             rangs.push(RangDeLEcran { pastille: Some(x.pastille), ..RangDeLEcran::dit(titre, vec![dit]).dans(&c.titre) });
         }
     }
-    Ok(LignesDeLaPartie { rangs, dit: combien.to_string(), pastille })
+    let dit = match combien - a_porter {
+        0 => combien.to_string(),
+        portees => format!("{}, dont {} {}", combien, portees, if portees == 1 { "portée" } else { "portées" }),
+    };
+    Ok(LignesDeLaPartie { rangs, dit, pastille })
 }
 
 /// Ce que des salaries doivent d'une paie versee en trop, et ce qu'ils en ont rembourse.
@@ -572,12 +577,24 @@ struct ClotureDite {
 /// `cloture` : clore une annee passee, ou la rouvrir (`exercice_ecrit::cloture_route`), et le dire.
 fn cloture(ctx: &Contexte, c: crate::gestes::exercice_ecrit::ChargeCloture) -> R<ClotureDite> {
     use crate::gestes::exercice_ecrit::Cloture;
+    // Ce qui reste a faire dans l'annee se lit avant qu'elle se fige, et se dit apres : clore ne l'empeche pas. Une annee
+    // dont l'etat ne se lit pas se clot quand meme, et le dit.
+    let compagnie = engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    let reste = if c.rouvrir == Some(true) {
+        String::new()
+    } else {
+        match crate::etapes::reste_de_l_annee(ctx, &compagnie, c.annee) {
+            Ok(r) if r.is_empty() => String::new(),
+            Ok(r) => format!(" Il restait à faire : {}.", r.join(" ; ")),
+            Err(e) => format!(" {}", socle::texte::avec_son_point(&e.phrase)),
+        }
+    };
     let cloture = crate::gestes::exercice_ecrit::cloture_route(ctx, c)?;
     let phrase = match &cloture {
         Cloture::Rouverte(r) => socle::phrase!("Exercice {} rouvert ; son archive reste.", r.annee),
         Cloture::Close(e) => {
-            let reste = if e.manques.is_empty() { String::new() } else { format!(" Pas archivé : {}.", e.manques.iter().map(|m| m.trim_end_matches('.')).collect::<Vec<_>>().join(" ; ")) };
-            socle::phrase!("Exercice {} clos : {} fichiers archivés.{}", e.annee, e.fichiers, reste)
+            let manques = if e.manques.is_empty() { String::new() } else { format!(" Pas archivé : {}.", e.manques.iter().map(|m| m.trim_end_matches('.')).collect::<Vec<_>>().join(" ; ")) };
+            socle::phrase!("Exercice {} clos : {} fichiers archivés.{}{}", e.annee, e.fichiers, manques, reste)
         }
     };
     Ok(ClotureDite { phrase, cloture })

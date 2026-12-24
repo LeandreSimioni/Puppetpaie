@@ -100,7 +100,7 @@ fn un_dossier_qui_porte_autre_chose_refuse_et_rien_n_est_ecrit_ni_efface() {
     assert!(e.phrase.contains("2 fichier(s)") && e.phrase.contains("Rien n'a été redescendu, rien n'a été effacé"), "{}", e.phrase);
     assert!(!e.phrase.contains('/') && !e.phrase.contains(&cible.display().to_string()), "ni chemin ni dossier dans la phrase : {}", e.phrase);
     let a_part = e.en_lignes();
-    assert!(a_part.contains("config/entreprise.json (differe de la copie du Drive)"), "{}", a_part);
+    assert!(a_part.contains("config/entreprise.json (diffère de la copie du Drive)"), "{}", a_part);
     assert!(a_part.contains("paies/2026-07/martin.json (absent de la sauvegarde)"), "{}", a_part);
     assert!(!a_part.contains("notes.txt"), "{}", a_part);
     // Rien de touche : les memes fichiers, le meme contenu, pas d'index, aucun telechargement.

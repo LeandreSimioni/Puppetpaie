@@ -84,7 +84,7 @@ impl Cadre {
         }
         // Sur la sortie d'ERREUR : les phrases d'une seance ne doivent pas polluer la sortie standard d'un `--json`.
         eprintln!();
-        eprintln!("Le coffre est ferme. Ouverture de la seance : le mot de passe du logiciel, une");
+        eprintln!("Le coffre est fermé. Ouverture de la séance : le mot de passe du logiciel, une");
         eprintln!("fois, pour {}.", socle::temps::ecrit::heures_dites(::compagnie::demande::DUREE_DE_LA_SEANCE));
         let verdict = match ::routes::coffre::qui_ouvre(&self.racine) {
             Ok(qui) => ::compagnie::demande::ouvrir_seance(&self.racine, &qui),
@@ -109,9 +109,9 @@ pub struct Commande {
 /// Les commandes du produit, puis `de_l_atelier` (celles de `moteur-atelier`, aucune dans `moteur`), dans cet ordre.
 fn commandes(de_l_atelier: Vec<Commande>) -> Vec<Commande> {
     let mut v = vec![
-        Commande { nom: "coffre", aide: "les mots de passe des organismes, scelles sur le disque (ce qui est pose)", cachee: false, spec: &coffre::SPEC, executer: coffre::executer },
+        Commande { nom: "coffre", aide: "les mots de passe des organismes, scellés sur le disque (ce qui est posé)", cachee: false, spec: &coffre::SPEC, executer: coffre::executer },
         // L'enquete de l'editeur sur le poste d'une compagnie : elle marche, elle ne figure pas dans l'aide.
-        Commande { nom: "depots", aide: "lister les depots vus par net-entreprises (enquete)", cachee: true, spec: &depots::SPEC, executer: depots::executer },
+        Commande { nom: "depots", aide: "lister les dépôts vus par net-entreprises (enquête)", cachee: true, spec: &depots::SPEC, executer: depots::executer },
         Commande { nom: "restaurer", aide: "reprendre une compagnie du Drive sur ce poste : la route drive-reprendre (poste neuf, ordinateur perdu)", cachee: false, spec: &restaurer::SPEC, executer: restaurer::executer },
     ];
     v.extend(de_l_atelier);
@@ -125,7 +125,7 @@ fn aide(table: &[Commande]) -> String {
     for c in table.iter().filter(|c| !c.cachee) {
         t.push_str(&format!("  {:<11} {}\n", c.nom, c.aide));
     }
-    t.push_str("\nTout ce que fait la fenetre : `moteur routes` (le catalogue), `moteur route` (une route, `--texte` : ses phrases, `--chrono` : la duree du geste et ses compteurs). `moteur pdf` est la fabrique de PDF.\n");
+    t.push_str("\nTout ce que fait la fenêtre : `moteur routes` (le catalogue), `moteur route` (une route, `--texte` : ses phrases, `--chrono` : la durée du geste et ses compteurs). `moteur pdf` est la fabrique de PDF.\n");
     t
 }
 
@@ -142,8 +142,8 @@ pub fn ligne_de_commande(args: &[Argument], de_l_atelier: Vec<Commande>) -> Opti
         Some("route") => routes::service::commande("route", &args[1..])?,
         // Le catalogue des routes, tire de leurs fiches.
         Some("routes") => routes::catalogue::commande(&args[1..]),
-        // Le serveur d'outils : chaque route est un outil ; la fenetre s'ouvre dans le navigateur du poste.
-        Some("mcp") => routes::mcp::commande(&args[1..], &lancer_l_interface),
+        // Les reglages de l'appli Claude qui lancent encore ce mot : PuppetPaie s'en retire (`compagnie::claude`).
+        Some("mcp") => ::compagnie::claude::commande(),
         // La mise a jour : verifier, appliquer, revenir ; et la publication par GitHub.
         Some("maj") => match crate::publication::commande(&args[1..]) {
             Some(c) => c,
@@ -223,9 +223,4 @@ fn executer(args: &[Argument], de_l_atelier: Vec<Commande>) -> ExitCode {
     };
     let _canaux = ::compagnie::demande::installer(Rc::new(reel));
     (c.executer)(&cadre, &a)
-}
-
-/// LA FENETRE, LANCEE PAR LE SERVEUR D'OUTILS (`routes::mcp`) : ce programme, `interface`, sans l'attendre.
-fn lancer_l_interface() -> std::io::Result<()> {
-    std::process::Command::new(std::env::current_exe()?).arg("interface").stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).spawn().map(drop)
 }

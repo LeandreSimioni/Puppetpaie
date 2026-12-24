@@ -79,7 +79,7 @@ pub fn ecrire(ctx: &Contexte, p: &Paie, date: Jour, sortie: &Path) -> R<[PathBuf
     let recu = piece(crate::PieceDuMois::RecuSoldeToutCompte);
     let mut valeurs_cert = marqueurs_communs(&date, p, numero, fin, &ent)?;
     let mut valeurs = valeurs_cert.clone();
-    let nom = format!("{} {}", p.salarie.prenom.ecrite("prenom")?, p.salarie.nom.ecrite("nom")?);
+    let nom = format!("{} {}", p.salarie.prenom.ecrite(&p.salarie, droit::fiche::CaseSalarie::Prenom)?, p.salarie.nom.ecrite(&p.salarie, droit::fiche::CaseSalarie::Nom)?);
     let maintien = engagement::portabilite::de(ctx, p, numero, &fin)?;
     // LE MODELE DU CERTIFICAT : celui de la compagnie (ses `gabarits/`, une copie qu'elle a pu modifier) ou celui livre.
     // Quand un maintien est du, un modele qui ne cite pas sa mention la tairait sans le dire : il se refuse.
@@ -138,28 +138,25 @@ pub fn ecrire_l_attestation_de_stage(ctx: &Contexte, p: &Paie, total: &engagemen
 fn marqueurs_communs(date: &Jour, p: &Paie, numero: &engagement::numeros::NumeroContrat, fin: Jour, ent: &droit::fiche::ChampsEntreprise) -> R<Valeurs> {
     let s = &p.salarie;
     let e = &p.engagement;
-    fn ecrite<T: AsRef<str>>(c: &Option<T>, k: &str) -> R<String> {
-        c.ecrite(k).map(str::to_string)
-    }
-    let sig = ent.signataire.exigee("signataire")?;
+    let sig = ent.signataire.exigee(&ent, droit::fiche::CaseEntreprise::Signataire)?;
     let aujourdhui = date.jj_mm_aaaa();
     let mut m = Valeurs::new();
     let mut poser = |k: Marqueur, v: String| {
         m.insert(k, v);
     };
-    poser(Marqueur::EmployeurRaisonSociale, ecrite(&ent.raison_sociale, "raison_sociale")?);
-    poser(Marqueur::EmployeurAdresse, droit::fiche::avec_complement(ecrite(&ent.adresse.en_texte(), "adresse")?, ent.complement_adresse.remplie()));
-    poser(Marqueur::EmployeurCodePostal, ecrite(&ent.code_postal, "code_postal")?);
-    poser(Marqueur::EmployeurCommune, ecrite(&ent.commune, "commune")?);
-    poser(Marqueur::EmployeurSiret, ecrite(&ent.siret, "siret")?);
-    poser(Marqueur::EmployeurNaf, ecrite(&ent.naf, "naf")?);
-    poser(Marqueur::EmployeurSignataire, format!("{} {}", ecrite(&sig.prenom, "prenom")?, ecrite(&sig.nom, "nom")?));
-    poser(Marqueur::EmployeurSignataireFonction, ecrite(&sig.fonction, "fonction")?);
-    poser(Marqueur::SalarieNomComplet, format!("{} {}", ecrite(&s.prenom, "prenom")?, ecrite(&s.nom, "nom")?));
+    poser(Marqueur::EmployeurRaisonSociale, ent.raison_sociale.ecrite(&ent, droit::fiche::CaseEntreprise::RaisonSociale).map(str::to_string)?);
+    poser(Marqueur::EmployeurAdresse, droit::fiche::avec_complement(ent.adresse.ecrite(&ent, droit::fiche::CaseEntreprise::Adresse).map(str::to_string)?, ent.complement_adresse.remplie()));
+    poser(Marqueur::EmployeurCodePostal, ent.code_postal.ecrite(&ent, droit::fiche::CaseEntreprise::CodePostal).map(str::to_string)?);
+    poser(Marqueur::EmployeurCommune, ent.commune.ecrite(&ent, droit::fiche::CaseEntreprise::Commune).map(str::to_string)?);
+    poser(Marqueur::EmployeurSiret, ent.siret.ecrite(&ent, droit::fiche::CaseEntreprise::Siret).map(str::to_string)?);
+    poser(Marqueur::EmployeurNaf, ent.naf.ecrite(&ent, droit::fiche::CaseEntreprise::Naf).map(str::to_string)?);
+    poser(Marqueur::EmployeurSignataire, format!("{} {}", sig.prenom.ecrite(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Prenom).map(str::to_string)?, sig.nom.ecrite(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Nom).map(str::to_string)?));
+    poser(Marqueur::EmployeurSignataireFonction, sig.fonction.ecrite(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Fonction).map(str::to_string)?);
+    poser(Marqueur::SalarieNomComplet, format!("{} {}", s.prenom.ecrite(&s, droit::fiche::CaseSalarie::Prenom).map(str::to_string)?, s.nom.ecrite(&s, droit::fiche::CaseSalarie::Nom).map(str::to_string)?));
     poser(Marqueur::SalarieAccord, crate::avenant::accord(s.sexe()).to_string());
-    poser(Marqueur::SalarieDateNaissance, s.date_naissance.exigee("date_naissance")?.jj_mm_aaaa());
-    poser(Marqueur::SalarieLieuNaissance, crate::avenant::lisible(&s.lieu_naissance_affichage, &s.lieu_naissance, "lieu_naissance")?);
-    poser(Marqueur::SalarieAdresse, ecrite(&s.adresse, "adresse")?);
+    poser(Marqueur::SalarieDateNaissance, s.date_naissance.exigee(&s, droit::fiche::CaseSalarie::DateNaissance)?.jj_mm_aaaa());
+    poser(Marqueur::SalarieLieuNaissance, crate::avenant::lisible(&s.lieu_naissance_affichage, &s.lieu_naissance, &s, droit::fiche::CaseSalarie::LieuNaissance)?);
+    poser(Marqueur::SalarieAdresse, s.adresse.ecrite(&s, droit::fiche::CaseSalarie::Adresse).map(str::to_string)?);
     // En France, le code postal et la commune ; a l'etranger, le code de distribution, la localite et le pays.
     let (code, ville) = s.ville_de_residence(s.commune.portee())?;
     poser(Marqueur::SalarieCodePostal, code);
@@ -167,7 +164,7 @@ fn marqueurs_communs(date: &Jour, p: &Paie, numero: &engagement::numeros::Numero
     poser(Marqueur::ContratNumero, numero.to_string());
     poser(Marqueur::ContratDebut, e.contrat().debut().jj_mm_aaaa());
     poser(Marqueur::ContratFin, fin.jj_mm_aaaa());
-    poser(Marqueur::ContratEmploi, ecrite(&s.emploi, "emploi")?);
+    poser(Marqueur::ContratEmploi, s.emploi.ecrite(&s, droit::fiche::CaseSalarie::Emploi).map(str::to_string)?);
     poser(Marqueur::ContratNature, e.nat()?.libelle.clone());
     poser(Marqueur::CertificatDate, aujourdhui.clone());
     poser(Marqueur::RecuDate, aujourdhui);

@@ -163,7 +163,7 @@ fn un_engagement_non_actif_fait_annuler_ce_qui_a_ete_declare_pour_lui() {
     };
     let charge = json!({"mois": "2026-11", "engagement": outils::adresse_a(&racine, novembre(), 0), "confirme": true});
     outils::reussi(&outils::route(&racine, "retirer-engagement", charge, "2026-12-16"));
-    assert_eq!(dsn_de_decembre(), ["a_faire"], "la DSN de decembre porte la correction de novembre");
+    assert_eq!(dsn_de_decembre(), ["a_faire"], "la DSN de décembre porte la correction de novembre");
 
     let ctx = |j: socle::date::Jour| mur::contexte(&racine, Some(j)).unwrap();
     let na = engagement::etats::non_actifs_du_mois(&ctx(le_jour("2026-12-16")), novembre()).unwrap().pop().expect("l'engagement non actif");
@@ -234,7 +234,7 @@ fn un_engagement_ajoute_a_un_mois_declare_a_un_seul_bulletin() {
     assert_eq!(documents(), ["fait", "a_faire"], "le bulletin du contrat ajoute est a envoyer, celui du premier est parti");
     outils::reussi(&outils::route(&racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-12"}), jour));
     let dsn = std::fs::read(racine.join("sorties/2026-12/DSN_Decembre2026.dsn")).unwrap().iter().map(|&o| o as char).collect::<String>();
-    assert!(dsn.contains("S21.G00.40.009,'FU1.26.02'"), "la DSN de decembre declare le contrat ajoute");
+    assert!(dsn.contains("S21.G00.40.009,'FU1.26.02'"), "la DSN de décembre déclare le contrat ajouté");
     assert!(bulletins_hors_du_mois().is_empty(), "la DSN a fabrique un bulletin : {:?}", bulletins_hors_du_mois());
     outils::reussi(&outils::route(&racine, "documents-imprimer", json!({"mois": "2026-11"}), jour));
     assert_eq!(documents(), ["fait"]);
@@ -523,10 +523,10 @@ fn la_fictive_tient_son_annee_et_se_livre(nom: &str, decembre: usize, dpae: &[&s
     let de_la_compagnie = Some(engagement::ecarts::OrigineDuTauxAtmp::Compagnie);
     let ecartees: Vec<String> = comparaisons
         .iter()
-        .filter(|c| !matches!(&c.ecarts, Ok(e) if e.is_empty()) || !c.non_rattachees.is_empty() || c.taux_atmp != de_la_compagnie)
-        .map(|c| match &c.ecarts {
-            Ok(e) => format!("{} : {:?} ; non rattachees : {:?} ; taux AT/MP : {:?}", c.mois, e, c.non_rattachees, c.taux_atmp),
-            Err(m) => format!("{} : non comparee ({}) : {}", c.mois, m.sorte, m.raison.phrase),
+        .filter(|c| !c.ecarts.is_empty() || c.pas_refaite.is_some() || !c.non_rattachees.is_empty() || c.taux_atmp != de_la_compagnie)
+        .map(|c| match &c.pas_refaite {
+            None => format!("{} : {:?} ; non rattachees : {:?} ; taux AT/MP : {:?}", c.mois, c.ecarts, c.non_rattachees, c.taux_atmp),
+            Some(m) => format!("{} : non comparee ({}) : {}", c.mois, m.sorte, m.raison.phrase),
         })
         .collect();
     assert!(ecartees.is_empty(), "{} paie(s) importee(s) s'ecartent du calcul :\n{}", ecartees.len(), ecartees.join("\n"));
@@ -630,7 +630,7 @@ fn la_fictive_tient_son_annee_et_se_livre(nom: &str, decembre: usize, dpae: &[&s
 fn aucune_piece_fermee_ne_se_montre(racine: &std::path::Path, jour: &str) -> (bool, std::collections::BTreeMap<String, Vec<String>>, std::collections::BTreeSet<String>) {
     use droit::fiche::NomDeFiche;
     let pieces = |nom: NomDeFiche| -> std::collections::BTreeMap<String, String> {
-        declarations::champs::fiche(nom)
+        droit::cases_des_fiches::fiche(nom)
             .unwrap()
             .into_iter()
             .filter_map(|c| Some((json!(c.cle).as_str()?.to_string(), json!(c.piece?).as_str()?.to_string())))
@@ -842,7 +842,7 @@ fn ce_qui_est_abime_se_refait_carte_par_carte() {
     abimees["paies"][k]["versions"][declaree] = partie;
     outils::ecrire(racine, "paies/2026-08.json", &abimees);
     let r = outils::route(racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-09"}), jour);
-    assert!(outils::reussi(&r).to_string().contains("ne porte pas sa correction de août 2026"), "{}", r);
+    assert!(outils::reussi(&r).to_string().contains("ne porte pas sa correction d'août 2026"), "{}", r);
     outils::ecrire(racine, "paies/2026-08.json", &aout);
     let d_avant = &paies_d_avant[2]["paies"][champmesle]["presente"]["paie"];
     assert_eq!((&refaite["net_a_payer"], &refaite["assiette_chomage"]), (&d_avant["net_a_payer"], &d_avant["assiette_chomage"]));
@@ -972,7 +972,7 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     // les contrats passes refusaient tous en bloc).
     outils::reussi(&outils::route(&racine, "enregistrer-fiche", json!({"nom": "entreprise", "changements": [{"case": "idcc", "valeur": null}], "depuis": "2026-01-02", "confirme": true}), jour));
     for (nom, charge) in [
-        ("etat-du-mois", json!({"mois": "2026-05"})), ("etat-du-mois", json!({"mois": "2026-09"})), ("echeancier", json!({})), ("rappels", json!({})),
+        ("etat-du-mois", json!({"mois": "2026-05"})), ("etat-du-mois", json!({"mois": "2026-09"})), ("rappels", json!({})),
         ("mois-a-ouvrir", json!({})), ("embauches-du-mois", json!({"mois": "2026-09"})), ("contrats-passes", json!({"mois": "2026-05"})),
     ] {
         outils::reussi(&outils::route(&racine, nom, charge, jour));

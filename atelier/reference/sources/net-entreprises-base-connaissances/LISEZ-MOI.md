@@ -460,8 +460,8 @@ avec la norme et le guide Urssaf, disent ce qu'il en advient.
   nouveaux CRM ; ceux de la DSN remplacée ne sont plus disponibles (code 410 en API, message au tableau de bord). La
   fiche 1903 donne le délai : « sous 48h ».
 - Où le moteur s'en sert : `etats.rs` (`etat_dsn_du_mois` : l'AER attendue est celle de la dernière DSN acceptée du
-  mois, donc de l'annule et remplace) ; `routes_documents.rs` (`documents_prets` : les documents ne partent pas tant
-  qu'elle n'est pas revenue).
+  mois, donc de l'annule et remplace) ; `routes/src/documents.rs` (`AER_A_VENIR` : les documents peuvent partir
+  avant elle ; `aer_arrivees` : revenue après, elle reste à envoyer).
 
 ## Fiche 3300 — Déclaration préalable à l'embauche (DPAE) en DSN
 

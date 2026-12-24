@@ -1721,10 +1721,8 @@ pub fn jj(iso: &str) -> String {
 }
 
 /// « NOM Prenom ».
-pub fn qui(fiche: &droit::fiche::ChampsSalarie) -> R<String> {
-    if fiche.nom.is_none() {
-        return Err(socle::fichiers::manque("nom"));
-    }
+pub fn qui(fiche: &droit::fiche::FicheSalarie) -> R<String> {
+    fiche.nom.exigee(fiche, droit::fiche::CaseSalarie::Nom)?;
     Ok(qui_souple(fiche))
 }
 

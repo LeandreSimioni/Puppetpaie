@@ -6,16 +6,8 @@ ne calcule rien de tête et n'invente aucune valeur.
 
 **Le programme.** L'installation est le dossier qui contient ce `logiciel/` (sous Windows, par défaut
 `Documents\PuppetPaie`). Le programme est `logiciel/linux/moteur` sous Linux, `logiciel/mac/moteur` sous macOS,
-`logiciel\puppetpaie.exe` sous Windows ; ci-dessous, `moteur`. Il a trois sous-commandes, `routes`, `route` et `mcp`.
-
-**Le serveur d'outils.** `moteur mcp` parle le protocole MCP sur l'entrée et la sortie standard. Il donne à l'agent
-de quoi tout faire, de deux façons, au choix. À l'écran, dans la fenêtre de PuppetPaie, la même que celle de la personne : `regarder` (l'écran en texte, chaque chose
-à cliquer ou à remplir avec son repère `[n]`), `cliquer` (un repère) et `remplir` (un repère et sa valeur). Ce que
-l'agent fait, la personne le voit ; ce qu'elle fait, l'agent le voit au regard suivant. La fenêtre s'ouvre s'il le
-faut. Sans l'écran : `route` (une route, sa charge, et le chemin de la compagnie que rend la route
-`compagnies`), la même que `moteur route` ; quand la fenêtre tient la compagnie, c'est elle qui la sert, et la personne
-y voit le résultat. Le bouton « Installer pour Claude » (Configuration › Mots de passe) le pose dans les réglages de l'appli Claude
-du poste ; à la main : `{"mcpServers": {"puppetpaie": {"command": "<le programme>", "args": ["mcp"]}}}`.
+`logiciel\puppetpaie.exe` sous Windows ; ci-dessous, `moteur`. Il a deux sous-commandes, `routes` et `route`. Quand la
+fenêtre de PuppetPaie tient la compagnie, c'est elle qui sert `route`, et la personne y voit le résultat.
 
 **Demander.**
 - `moteur routes` : le catalogue des routes (les plus courantes ; `--avance` : toutes ; `--json` : toutes, chacune dit si

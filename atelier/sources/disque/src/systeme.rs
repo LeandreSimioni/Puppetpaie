@@ -78,6 +78,29 @@ pub fn disque_libre(p: &Path) -> std::io::Result<u64> {
     }
 }
 
+/// Un programme du poste ouvre-t-il les fichiers d'extension `extension` (« .pdf ») ? `AssocQueryStringW` le nomme, present
+/// sur le disque (`ASSOCF_VERIFY`), et ce n'est pas `OpenWith.exe`, qui demande lequel prendre ; une application du
+/// Microsoft Store n'a pas de programme, mais son identifiant.
+#[cfg(windows)]
+pub fn un_programme_ouvre(extension: &str) -> bool {
+    #[link(name = "shlwapi")]
+    extern "system" {
+        fn AssocQueryStringW(options: u32, quoi: i32, association: *const u16, verbe: *const u16, sortie: *mut u16, longueur: *mut u32) -> i32;
+    }
+    const ASSOCF_VERIFY: u32 = 0x40;
+    const ASSOCSTR_EXECUTABLE: i32 = 2;
+    const ASSOCSTR_APPID: i32 = 21;
+    let large: Vec<u16> = extension.encode_utf16().chain(std::iter::once(0)).collect();
+    [ASSOCSTR_EXECUTABLE, ASSOCSTR_APPID].into_iter().any(|quoi| {
+        let mut sortie = [0u16; 1024];
+        let mut longueur = 1024u32;
+        // SAFETY : un texte termine par zero, aucun verbe, une sortie vivante dont la longueur est dite ; S_OK vaut zero.
+        let rendu = unsafe { AssocQueryStringW(ASSOCF_VERIFY, quoi, large.as_ptr(), std::ptr::null(), sortie.as_mut_ptr(), &mut longueur) };
+        let nomme: Vec<u16> = sortie.iter().copied().take_while(|c| *c != 0).collect();
+        rendu == 0 && !nomme.is_empty() && !String::from_utf16_lossy(&nomme).to_ascii_lowercase().ends_with("openwith.exe")
+    })
+}
+
 /// UNE BOITE DE WINDOWS qui dit `texte` sous le titre `titre`, et attend qu'on la ferme (`MessageBoxW`, bouton OK,
 /// icone d'information) : ce que dit un programme qui ne s'ouvre pas, quand il n'a ni fenetre ni console.
 #[cfg(windows)]
@@ -181,7 +204,7 @@ pub fn a_la_fin_demandee(f: impl FnOnce() + Send + 'static) -> std::io::Result<(
     let (mut lu, ecrit) = std::os::unix::net::UnixStream::pair()?;
     let ecrit = ecrit.into_raw_fd();
     if FIN_DEMANDEE.compare_exchange(-1, ecrit, Ordering::SeqCst, Ordering::SeqCst).is_err() {
-        return Err(std::io::Error::other("la fin demandee par le systeme est deja attendue dans ce processus"));
+        return Err(std::io::Error::other("la fin demandée par le système est déjà attendue dans ce processus"));
     }
     std::thread::Builder::new().spawn(move || {
         let mut octet = [0u8];

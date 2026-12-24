@@ -179,7 +179,7 @@ pub fn conventionnel(idcc: Option<&crate::fiche::Idcc>, anciennete: Anciennete, 
             let mut lignes: Vec<&clauses::LigneDeMaintien> = m.par_anciennete.iter().collect();
             lignes.sort_by_key(|l| l.anciennete_annees_min);
             let liste = match lignes.into_iter().filter(|l| anciennete >= l.anciennete_annees_min).last() {
-                None => Err(format!("{} (art. {}) : aucune tranche a cette anciennete.", nom, m.article)),
+                None => Err(format!("{} (art. {}) : aucune tranche à cette ancienneté.", nom, m.article)),
                 Some(l) => match l.tranches.as_deref() {
                     Some(t) if !t.is_empty() => Ok(tranches(t, &ou)?),
                     _ => Ok(vec![
@@ -195,7 +195,7 @@ pub fn conventionnel(idcc: Option<&crate::fiche::Idcc>, anciennete: Anciennete, 
     };
     if anciennete < minimum {
         return Ok(Some(Droit::PasDu(format!(
-            "{} (art. {}) demande {} mois d'anciennete ; il y en a {}.",
+            "{} (art. {}) demande {} mois d'ancienneté ; il y en a {}.",
             nom,
             article,
             minimum.mois_dits(),

@@ -89,8 +89,8 @@ pub fn motif_de_la_fiche(ent: &ChampsEntreprise) -> R<Option<(MotifNonAssujettis
     match motifs.iter().find(|(c, _)| *c == motif) {
         Some(m) => Ok(Some(m.clone())),
         None => Err(socle::refus!(
-            "Le motif de non-assujettissement a la taxe d'apprentissage de la fiche (« {} ») n'est pas dans la table MNATA \
-de la DSN (S21.G00.44.004 : {}). {}. Rien n'est ecrit.",
+            "Le motif de non-assujettissement à la taxe d'apprentissage de la fiche (« {} ») n'est pas dans la table MNATA \
+de la DSN (S21.G00.44.004 : {}). {}. Rien n'est écrit.",
             motif,
             motifs.iter().map(|(c, l)| format!("{} {}", c, l)).collect::<Vec<_>>().join(" ; "),
             champ_du_motif()

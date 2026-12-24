@@ -31,7 +31,7 @@ const PROGRAMMES_UNIX: [&str; 2] = ["puppetpaie", "moteur"];
 
 fn signer(octets: &[u8], privee: &[u8]) -> R<String> {
     use ed25519_dalek::Signer;
-    let k = <[u8; 32]>::try_from(privee).map_err(|_| refus("cle privee illisible (32 octets attendus)"))?;
+    let k = <[u8; 32]>::try_from(privee).map_err(|_| refus("clé privee illisible (32 octets attendus)"))?;
     Ok(socle::base64::ecrire(&ed25519_dalek::SigningKey::from_bytes(&k).sign(octets).to_bytes()))
 }
 
@@ -385,7 +385,7 @@ fn publier_signe(c: &Path, d: &Path, privee: &[u8], cle_publique: &str, notes: &
         let avant = derniere_lue(&lire_depot(&depot, &const { NomDeFichier::du_moteur(DERNIERE) })?)?;
         if !version.plus_recente_que(&avant.version) {
             return Err(socle::refus!(
-                "le depot est deja en {} ; augmenter VERSION (aujourd'hui {}, le fichier s'ecrit AAAA.MM.JJ : {}) avant de publier",
+                "le dépôt est déjà en {} ; augmenter VERSION (aujourd'hui {}, le fichier s'écrit AAAA.MM.JJ : {}) avant de publier",
                 avant.version.lue(),
                 version.lue(),
                 version
@@ -542,8 +542,8 @@ pub fn publier_depuis_l_environnement(logiciel: &Path, sortie: &Path, notes: &st
     // Le refus ne dit rien de la valeur : c'est la graine.
     let g = match std::env::var(VARIABLE_GRAINE) {
         Ok(g) if !g.trim().is_empty() => socle::secret::Secret::nouveau(g),
-        Ok(_) | Err(std::env::VarError::NotPresent) => return Err(socle::refus!("{} absente : rien n'est publie", VARIABLE_GRAINE)),
-        Err(std::env::VarError::NotUnicode(_)) => return Err(socle::refus!("{} n'est pas du texte : rien n'est publie", VARIABLE_GRAINE)),
+        Ok(_) | Err(std::env::VarError::NotPresent) => return Err(socle::refus!("{} absente : rien n'est publié", VARIABLE_GRAINE)),
+        Err(std::env::VarError::NotUnicode(_)) => return Err(socle::refus!("{} n'est pas du texte : rien n'est publié", VARIABLE_GRAINE)),
     };
     publier_par_graine(logiciel, sortie, &g, CLE_PUBLIQUE_GITHUB, notes, calcul, exigee)
 }

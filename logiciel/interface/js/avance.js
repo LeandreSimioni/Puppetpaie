@@ -85,7 +85,13 @@ async function poserLaListeLongue(select) {
   let r;
   const nom = select.dataset.liste;
   try { r = await api(PORTES.liste, { liste: JSON.parse(nom) }); }
-  catch (e) { select._lecture = null; dire(e, "erreur"); return; }
+  catch (e) {
+    select._lecture = null;
+    if (LISTE_OUVERTE && LISTE_OUVERTE.select === select) fermerLaListe();
+    dire(e, "erreur");
+    return;
+  }
+  select._lue = true;
   LISTES_LUES.set(nom, r.choix);
   if (!select.isConnected) return;
   const v = select.value;
@@ -145,10 +151,12 @@ function htmlDeLaDemande(g) {
 
 /** LA CASE À REMPLIR qu'un manque nomme (`remplir`, du moteur : où elle vit, sa case, la case de sa structure qui
  *  manque, et l'endroit en mots) : l'endroit, en lien, qui ouvre la fiche ou la page sur la case (`allerAuManque`,
- *  `js/rappels.js`). Sous la phrase d'un refus (`htmlDuRefus`), sous « À compléter » sur la carte, dans un rang. Sur la
+ *  `js/rappels.js`), un lien par case quand la phrase en nomme plusieurs (`autres`). Sous la phrase d'un refus (`htmlDuRefus`), sous « À compléter » sur la carte, dans un rang. Sur la
  *  page même, il ne redit pas son nom ; et sans case, il n'y a nulle part où aller. */
 function htmlDeLaCaseARemplir(r) {
-  if (!r) return "";
+  return r ? [r, ...(r.autres || [])].map(lienDeLaCase).join("") : "";
+}
+function lienDeLaCase(r) {
   const ici = pageOuverte();
   const sur_place = r.endroit === ici ? "" : ici && r.endroit.startsWith(`${ici} › `) ? r.endroit.slice(ici.length + 3) : r.endroit;
   if (!sur_place) return "";
@@ -234,7 +242,12 @@ function ouvrirLaListe(tape, filtre) {
   }).join("");
   const choisi = l.rangs.findIndex((o) => o.selected);
   // Rien de choisi ni de tapé : aucun rang actif, et Entrée ne choisit rien ; la flèche descend au premier.
-  l.actif = !l.rangs.length ? null : q ? 0 : choisi < 0 ? null : choisi;
+  // Ce qu'on tape vise d'abord le choix qui commence ainsi : « fran » est Française, avant Terres australes françaises.
+  const commence = q ? l.rangs.findIndex((o) => commeCherche(o.text).trim().startsWith(q)) : -1;
+  l.actif = !l.rangs.length ? null : q ? Math.max(commence, 0) : choisi < 0 ? null : choisi;
+  // Une liste longue ne répond qu'une fois lue (`lireLaListeLongue`) : elle se repeint alors.
+  if (select.dataset.liste && !select._lue) l.el.innerHTML = `<div class="liste-groupe">Lecture de la liste…</div>`;
+  else if (q && !l.rangs.length) l.el.innerHTML = `<div class="liste-groupe">Aucun choix ne correspond à « ${echapper(filtre.trim())} ».</div>`;
   const r = tape.getBoundingClientRect();
   l.el.style.left = `${r.left}px`;
   l.el.style.minWidth = `${r.width}px`;
@@ -330,6 +343,18 @@ window.addEventListener("focusin", (ev) => {
   // Une case dont les choix se relisent quand on y vient (`relireLesChoix` de la carte) l'apprend de son `<select>`.
   const select = selectDeLaListe(tape);
   if (select) select.dispatchEvent(new FocusEvent("focus"));
+}, true);
+// UN CLIC QUI ENTRE DANS UNE CASE DE CHIFFRES choisit ce qu'elle porte, comme la tabulation : taper le remplace (« 5 »
+// devant « 10 » ferait 510). Un clic de plus y pose le curseur.
+let CHIFFRES_OU_L_ON_ENTRE = null;
+window.addEventListener("pointerdown", (ev) => {
+  const x = ev.target;
+  CHIFFRES_OU_L_ON_ENTRE = x.matches && x.matches('input[inputmode="decimal"], input[inputmode="numeric"]') && document.activeElement !== x ? x : null;
+}, true);
+window.addEventListener("click", (ev) => {
+  const x = CHIFFRES_OU_L_ON_ENTRE;
+  CHIFFRES_OU_L_ON_ENTRE = null;
+  if (x && ev.target === x && document.activeElement === x && x.selectionStart === x.selectionEnd) x.select();
 }, true);
 window.addEventListener("focusout", (ev) => {
   if (!LISTE_OUVERTE || LISTE_OUVERTE.tape !== ev.target) return;
@@ -686,7 +711,7 @@ const CASES = {
     html: (v, o) => {
       const nom = `boutons-${++NUMERO_DES_BOUTONS}`;
       const choisi = v != null ? String(v) : o.prerempli != null ? String(o.prerempli) : null;
-      const exemple = (c) => (c.exemple ? ` <a class="lien" href="${echapper(adresseDuDocument(c.exemple))}" target="_blank" rel="noopener">${
+      const exemple = (c) => (c.exemple ? ` <a class="lien" href="${echapper(adresseDuDocument(c.exemple))}" data-pdf="${echapper(c.exemple.libelle)}" target="_blank" rel="noopener">${
         echapper(c.exemple.libelle)}</a>` : "");
       return `<span class="boutons-choix" role="radiogroup" data-case${o.booleen ? " data-booleen" : ""}${
         v == null && o.prerempli != null ? ` data-prerempli="${echapper(String(o.prerempli))}"` : ""}>${(o.choix || []).filter((c) => c.code !== "")
@@ -1291,10 +1316,11 @@ function lignesDePaie(lignes, choixDe, o) {
       if (nombres.length === 1) return ["", mot(r.mots[2], " apres-seul")];
       return k === 0 ? ["", mot(r.mots[0])] : [mot(r.mots[1]), mot(r.mots[2])];
     };
-    // Le taux horaire qu'une majoration d'heures majore n'est pas une case : la route l'écrit (`majoration.taux`, après
-    // son mot, `majoration.mot`), sous la colonne qu'elle dit (`majoration.colonne`), et rend la case qui le choisit
-    // quand il se choisit (`majoration.case` : sa clé, ses choix, sa valeur).
-    const maj = rendue && rendue.majoration;
+    // Le taux qu'une ligne prend sans qu'il soit une case à elle (l'heure qu'une majoration majore, le barème d'une
+    // indemnité kilométrique) : la route l'écrit (`taux_ecrit.taux`, après son mot, `taux_ecrit.mot`), sous la colonne
+    // qu'elle dit (`taux_ecrit.colonne`), et rend la case qui le choisit quand il se choisit (`taux_ecrit.case` : sa clé,
+    // ses choix, sa valeur).
+    const maj = rendue && rendue.taux_ecrit;
     const majoration = (col) => {
       if (!maj || col.colonne !== maj.colonne) return "";
       const m = maj.case;
@@ -1342,7 +1368,8 @@ function lignesDePaie(lignes, choixDe, o) {
       const aide = r && r.aides_des_choix[c.cle] ? ` title="${echapper(r.aides_des_choix[c.cle])}"` : "";
       const [avant, apres] = mots(c.cle);
       const saisie = `<label class="colonne${manque(c) ? " requise" : ""}"${aide}><span class="colonne-libelle">${echapper(c.libelle)}</span>${avant}${marque(caseDeForme(c.forme, v, {
-        cle: c.cle, unite: r ? r.quantite : null, choix: choix[c.cle], mois: siennes.length > 1 ? o.mois : null, salarie: o.salarie }))}${apres}${etoileDeLaCase(manque(c))}</label>`;
+        cle: c.cle, unite: r ? r.quantite : null, choix: choix[c.cle], mois: siennes.length > 1 ? o.mois : null, salarie: o.salarie,
+        prerempli: c.cle === "taux" && rendue ? rendue.taux_pris : null }))}${apres}${etoileDeLaCase(manque(c))}</label>`;
       // La case de la majoration garde sa largeur, ce que la route écrit la suit (« [10] % de 10,00 € »).
       return ecrit ? `<span class="colonne colonne-majoree">${saisie}${ecrit}</span>` : saisie;
     };
@@ -1587,7 +1614,7 @@ function lireLesLignes(bloc) {
     if (!r) return lu;
     const donnee = ligneDonnee(lu, r);
     // La quantité de la ligne ne part que si l'on a touché à sa case (le seul confort de la saisie : quelle case a
-    // bougé) ; sinon la route prend la somme des jours (`LignePaie::jours_tenus`), et un jour changé ou retiré compte.
+    // bougé) ; sinon la route prend la somme des jours (`LignePaie::jours_tenus`), et la quantité changée d'un jour compte.
     const q = rangee.querySelector('[data-case][data-cle="quantite"]');
     if (q && q.value === q.defaultValue && rangee.querySelector('[data-jour-cle="quantite"]')) delete donnee.quantite;
     return donnee;
@@ -2451,12 +2478,13 @@ function brancherLeFichier(bloc, f) {
  *  ou on ouvre le dossier ») : ce que la route en dit, ce qu'il faut en savoir, ce qui reste à régler et sa case
  *  (`encarts`), et ses deux gestes. */
 function proposerLeFichier(f) {
+  const dessous = mettreDeCote();
   ouvrirBoite(`<h3>${echapper(f.titre)}</h3>
     <p>${enPhrase(f.dit)}</p>
     ${(f.avec || []).map((a) => `<p>${enPhrase(a.dit)}</p>`).join("")}
     ${(f.a_savoir || []).map((a) => `<div class="encart info">${enPhrase(a)}</div>`).join("")}
     ${encarts(f.encarts || [])}
-    <div class="actions">${gestesDuFichier(f)}</div>`);
+    <div class="actions">${gestesDuFichier(f)}</div>`, dessous);
   brancherLeFichier(document.getElementById("boite"), f);
 }
 
@@ -2559,8 +2587,9 @@ function oublierLEcranRendu(cible) {
   cible.innerHTML = "";
 }
 
-/** Ce qui désigne un rang qui se déplie : sa lecture, sa route et sa charge. */
-const lectureDuRang = (l) => `${l.route} ${JSON.stringify(l.charge)}`;
+/** Ce qui désigne une lecture (un rang qui se déplie, une boîte) : sa route et sa charge, ses clés dans l'ordre et sans les
+ *  vides, qu'un rang ou la ligne de commande l'ait écrite. */
+const lectureDuRang = (l) => `${l.route} ${JSON.stringify(Object.fromEntries(Object.entries(l.charge || {}).filter(([, v]) => v != null).sort(([a], [b]) => (a < b ? -1 : 1))))}`;
 
 /** Ouvre, dans `cible`, le rang qui se déplie sur la lecture `route` `charge`, et l'amène sous les yeux. S'il
  *  n'est pas montré d'emblée, il est sous le rang qui se déplie sur `sous` (la charge de la route de l'écran lui-même :
@@ -2572,20 +2601,22 @@ async function ouvrirLeRang(cible, route, charge, sous) {
   if (!d) {
     const autres = sous && celui({ route: cible.routeDeLEcran, charge: sous });
     if (!autres || autres.open) return;
-    const ouvert = new Promise((r) => autres.addEventListener("toggle", r, { once: true }));
-    autres.open = true;
-    await ouvert;
-    await autres.querySelector(":scope > .rang-dedans").lu;
+    await ouvrirLeDepliant(autres);
     d = trouve();
     if (!d) return;
   }
+  await ouvrirLeDepliant(d);
+  d.scrollIntoView({ block: "start" });
+}
+
+/** Ouvre le rang qui se déplie `d`, s'il ne l'est pas, et attend que sa lecture soit posée. */
+async function ouvrirLeDepliant(d) {
   if (!d.open) {
     const ouvert = new Promise((r) => d.addEventListener("toggle", r, { once: true }));
     d.open = true;
     await ouvert;
   }
   await d.querySelector(":scope > .rang-dedans").lu;
-  d.scrollIntoView({ block: "start" });
 }
 
 /** LE RANG QUI SE DÉPLIE (`deplie` d'un rang) : ouvert, il lit sa route et pose dessous l'écran qu'elle rend, à
@@ -2615,6 +2646,7 @@ function brancherLeDepliant(rang, lecture) {
     poserLEcranRendu(dedans, r, lire);
     return r;
   };
+  dedans.relire = lire;
   // Chaque ouverture repart de la lecture du rang.
   d.addEventListener("toggle", () => { dedans.lectures = { [lecture.route]: lecture.charge }; dedans.lu = lire(); });
 }
@@ -2869,6 +2901,7 @@ async function ouvrirLaCompagnie(x) {
  * coup : « Pour démarrer », sous la boîte de l'ouverture). */
 const LUES_D_AVANCE = new Map();
 function poserLEcranDessous(zone, lecture) {
+  zone.dataset.dessous = lecture.route;
   const lire = async () => {
     if (!zone.isConnected) return;
     attendreLaLecture(zone);
@@ -2887,7 +2920,9 @@ function poserLEcranDessous(zone, lecture) {
  *  l'écran relu. Ouverte depuis une autre boîte (les versions d'un contrat, depuis les contrats du mois), elle s'ouvre
  *  par-dessus : la refermer y revient, et celle de dessous se relit si quelque chose s'est écrit entre-temps ; sauf
  *  `aLaPlace` (le dépôt des embauches qu'on vient de cocher) : elle prend la place de l'autre, qui a fini son travail.
- *  `quandFermee(ecrit)` : ce que la page fait quand elle se referme, `ecrit` si un de ses gestes a écrit. */
+ *  `quandFermee(ecrit)` : ce que la page fait quand elle se referme, `ecrit` si un de ses gestes a écrit.
+ *  `BOITES_OUVERTES` : celles qui sont posées l'une sur l'autre, la dernière dessus, chacune sa lecture et son écran. */
+const BOITES_OUVERTES = [];
 async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quandFermee } = {}) {
   // `lu` : sa première lecture, déjà faite (la boîte de l'ouverture, lue avec elle).
   let r = lu;
@@ -2895,9 +2930,10 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
   if (aLaPlace) fermerBoite();
   const dessous = mettreDeCote();
   let ecrit = false;
-  // Ouverte par-dessus une autre, elle se referme aussi d'en haut : on y revient sans chercher le bas.
-  const haut = dessous ? `<div class="actions"><button class="secondaire" data-fermer></button></div>` : "";
-  ouvrirBoite(`${haut}<h3 data-titre></h3><div data-ecran></div><div class="actions"><button class="secondaire" data-fermer></button></div>`, () => {
+  const posee = { lecture: lectureDuRang(action) };
+  BOITES_OUVERTES.push(posee);
+  ouvrirBoite(`${croixDeLaBoite(r.fermer)}<h3 data-titre></h3><div data-ecran></div>`, () => {
+    BOITES_OUVERTES.splice(BOITES_OUVERTES.indexOf(posee), 1);
     if (quandFermee) quandFermee(ecrit);
     if (!dessous) return;
     dessous();
@@ -2908,7 +2944,6 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
   const cible = boite.querySelector("[data-ecran]");
   const poser = (x) => {
     boite.querySelector("[data-titre]").textContent = x.titre;
-    for (const b of boite.querySelectorAll("[data-fermer]")) b.textContent = x.fermer;
     poserLEcranRendu(cible, x, relire);
   };
   // Une relecture suit une écriture : la boîte de dessous se relira aussi. Une boîte qui se ferme après son geste
@@ -2924,6 +2959,8 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
     return x;
   };
   cible.relire = relire;
+  posee.poser = poser;
+  posee.cible = cible;
   // Ce que la page de la boîte fait de ce qu'elle a enregistré (la suite d'un imprévu) ; sans elle, l'écran se repose.
   cible.quandEnregistre = quandEnregistre;
   // Ouverte d'un mois, l'étape d'un rang s'y fait, par-dessus ; sinon (la boîte de l'ouverture), elle mène à son mois
@@ -2932,7 +2969,6 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
     await ouvrirGeste(a, action.charge.mois);
     if (cible.isConnected && CATALOGUE[a.route].acte !== "lit") relire();
   };
-  for (const b of boite.querySelectorAll("[data-fermer]")) b.onclick = () => fermerBoite();
   poser(r);
 }
 
@@ -3363,6 +3399,16 @@ function casesDeLaFiche(f, depart = {}, enTableau = null) {
 const dessinDeLaFiche = (f) => JSON.stringify(f.cases.map((c) => [c.cle, c.choix,
   (c.parties || []).filter((p) => p.ouverte).map((p) => [p.cle, p.choix])]));
 
+/** FAIT `dessiner` SANS QUE BOUGE À L'ÉCRAN la case de `cible` où l'on tape : ce qui se pose, se montre ou se cache
+ *  au-dessus d'elle fait défiler la page d'autant. */
+function sansBougerLaCase(cible, dessiner) {
+  const haut = () => (cible.contains(document.activeElement) ? document.activeElement.getBoundingClientRect().top : null);
+  const avant = haut();
+  dessiner();
+  const apres = haut();
+  if (avant != null && apres != null) document.querySelector("main").scrollBy(0, apres - avant);
+}
+
 /** POSE DANS `cible` LA FICHE RENDUE `f` : la première fois, quand la route rend un autre dessin (d'autres cases, d'autres
  *  parties ouvertes, d'autres choix), ou quand elle a récrit des cases (`reecrites` : elles montrent ce qu'elle rend),
  *  elle se dessine (ce qui est déjà tapé reste dans sa case, et le curseur aussi ; un oui-non garde pour pré-rempli sa
@@ -3382,7 +3428,11 @@ function poserLaFiche(cible, f) {
     cible.dataset.posee = "1";
     cible.dataset.dessin = dessinDeLaFiche(f);
     const tapees = new Map(controles());
-    const actif = controles().find(([, x]) => zoneDeLaCase(x) === document.activeElement || x.contains(document.activeElement));
+    // Le plus proche : une case à parties en contient d'autres.
+    const actif = controles().findLast(([, x]) => zoneDeLaCase(x) === document.activeElement || x.contains(document.activeElement));
+    // La case où l'on tape garde son curseur.
+    const tapee = actif && zoneDeLaCase(actif[1]);
+    const place = tapee && { debut: tapee.selectionStart, fin: tapee.selectionEnd };
     // Une section par catégorie (`categories`, rendues par la route), sous son nom quand elle en a un : ses cases, son
     // « Avancé », l'historique de ses valeurs datées.
     const avances = () => [...cible.querySelectorAll(":scope > section")].map((s) => s.querySelector(":scope > details.e-avance"));
@@ -3409,7 +3459,11 @@ function poserLaFiche(cible, f) {
       if (lieu) poserLEcranRendu(lieu, f.categories[i].avance, cible.apresUnGeste);
     });
     const garde = actif ? controles().find(([k]) => k === actif[0]) : null;
-    if (garde) zoneDeLaCase(garde[1]).focus({ preventScroll: true });
+    if (garde) {
+      const zone = zoneDeLaCase(garde[1]);
+      zone.focus({ preventScroll: true });
+      if (place.debut != null) zone.setSelectionRange(place.debut, place.fin);
+    }
   } else {
     f.cases.forEach((c) => {
       const d = cible.querySelector(`.case[data-cle="${CSS.escape(c.cle)}"] > [data-dits]`);

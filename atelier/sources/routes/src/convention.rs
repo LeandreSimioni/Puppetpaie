@@ -544,19 +544,14 @@ const DUREE_DU_TEXTE_SERVI: std::time::Duration = std::time::Duration::from_secs
 /// compagnie d'un scenario rejoue), ni la demo.
 ///
 /// RIEN NE SE REFUSE, RIEN NE BLOQUE : sans le fichier servi (injoignable, delai depasse, tout statut hors 2xx autre que
-/// 404, un corps qui n'est pas du JSON), la phrase rendue le dit (« Texte de la convention 3090 : réseau injoignable. »,
-/// que l'ouverture range avec ce qui n'a pas repondu, `trier_hors_ligne`, par ses mots « réseau injoignable »), l'adresse
-/// et la cause vont au diagnostic, et l'ouverture suivante reessaie ; un JSON recu qui n'est pas le texte de cette
+/// 404, un corps qui n'est pas du JSON), l'adresse et la cause vont au diagnostic, la compagnie, qui a deja le texte envoye
+/// et n'y peut rien, n'en voit rien, et l'ouverture suivante reessaie ; un JSON recu qui n'est pas le texte de cette
 /// convention (une autre forme, une autre convention, aucun article), une version installee qui ne se lit pas
-/// (`adresse_servie`) ou le disque qui refuse est un incident silencieux pour l'editeur, et ne rend rien.
-pub(crate) fn tenir_a_jour(racine: &std::path::Path, idcc: &Idcc) -> Option<String> {
+/// (`adresse_servie`) ou le disque qui refuse est un incident silencieux pour l'editeur.
+pub(crate) fn tenir_a_jour(racine: &std::path::Path, idcc: &Idcc) {
     match prendre_le_texte_servi(racine, idcc) {
-        Ok(()) => None,
-        Err(e) if e.classe == Some(socle::echec::Classe::Reseau) => Some(format!("Texte de la convention {} : {}", idcc, e.phrase)),
-        Err(e) => {
-            noter_le_texte_qui_ne_se_pose_pas(racine, idcc, "servi", &e);
-            None
-        }
+        Err(e) if e.classe != Some(socle::echec::Classe::Reseau) => noter_le_texte_qui_ne_se_pose_pas(racine, idcc, "servi", &e),
+        Ok(()) | Err(_) => {}
     }
 }
 
@@ -651,7 +646,6 @@ fn prendre_le_texte_servi(racine: &std::path::Path, idcc: &Idcc) -> R<()> {
     use envois::transport::{envoyer, Panne, Requete};
     use socle::echec::Classe;
     let url = adresse_servie(idcc)?;
-    // La phrase dit ce que la compagnie a a savoir ; l'adresse et la cause vont au diagnostic.
     let injoignable = |pourquoi: &str| {
         compagnie::diagnostic::noter_moteur(&format!("Texte de la convention {} : {} ne répond pas ({}).", idcc, url, pourquoi));
         socle::echec::erreur(Classe::Reseau, "réseau injoignable.")

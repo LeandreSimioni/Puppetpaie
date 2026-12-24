@@ -512,6 +512,7 @@ impl<C, V, X> RangDeLEcran<C, V, X> {
 impl<C, V: Default, X: Default> RangDeLEcran<C, V, X> {
     /// Le rang `titre`, qui dit `dit`, et se deplie sur l'ecran que la route `route` rend pour `charge`.
     pub(crate) fn qui_deplie(titre: String, dit: Vec<String>, route: Route, charge: C) -> Self {
+        debug_assert!(crate::catalogue::catalogue().iter().any(|f| f.route == route && f.ecran.se_deplie()), "{} se déplie sous un rang : sa fiche le dit (Ecran::Deplie)", route.nom());
         RangDeLEcran { deplie: Some(GesteDeRoute::avec_cases(route, charge, DEPLIER, Vec::new(), V::default(), X::default())), ..RangDeLEcran::dit(titre, dit) }
     }
 

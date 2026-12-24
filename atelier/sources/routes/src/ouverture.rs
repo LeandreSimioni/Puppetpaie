@@ -6,6 +6,7 @@
 //! booleen (l'adresse posee et le secret present dans l'environnement ou le
 //! coffre, jamais sa valeur), la compagnie fictive par son marqueur.
 
+use droit::cases_des_fiches;
 use droit::fiche::Lue as _;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -101,7 +102,7 @@ const AIDES: &[(&str, &str)] = &[
     ("qui_d_abord", "Choisir d'abord qui est payé."),
     ("lieu_jours", "Le lieu et les jours se posent sur chaque ligne de paie."),
     ("piece_absente", "N'est plus dans le dossier du mois."),
-    ("dpae_cochees", "Cochées d'avance : les embauches sans DPAE, ou dont la DPAE a été refusée. Une DPAE déjà passée ne se redéclare pas : l'Urssaf recevrait deux déclarations pour un seul contrat."),
+    ("dpae_cochees", "Cochées d'avance : les embauches dont la DPAE peut partir (huit jours avant, au plus tôt), ou a été refusée. Une DPAE déjà passée ne se redéclare pas : l'Urssaf recevrait deux déclarations pour un seul contrat."),
     ("dpae_heure", "Heure d'embauche déclarée : 08h00. Toutes les embauches cochées partent ensemble, dans un seul dépôt. D'abord le test, qui ne déclare rien ; puis, une fois le test revenu conforme, l'envoi réel."),
     ("import_natures", "Un bulletin de paie ne dit pas si le contrat est un CDI ou un CDD ; la DSN déposée du même mois pourrait le dire. Sinon, dites-le pour chacun : la DSN et les documents de fin de contrat en dépendent."),
     ("import_numero", "Le numéro du contrat : la rubrique S21.G00.40.009 de sa dernière DSN."),
@@ -129,9 +130,12 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("taille_dit", "Taille de tout l'écran, sur ce poste"),
     ("rester", "Rester"),
     ("revenir_a", "Revenir à"),
+    ("revenir", "Revenir"),
+    ("fermer", "Fermer"),
     ("enregistrer_et_revenir", "Enregistrer et revenir"),
     ("rester_ici", "Rester ici"),
     ("a_remplir_ici", "À remplir :"),
+    ("a_revoir", "À revoir"),
     ("enregistre", "Enregistré"),
     ("fiche_annuler", "Annuler"),
     ("compris", "Compris"),
@@ -150,7 +154,6 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("annee_avant", "Année d'avant"),
     ("annee_apres", "Année d'après"),
     ("copie_ailleurs", "Elle ne s'ouvre pas ici : l'écran a quitté le mois de l'engagement. Revenez-y et copiez de nouveau."),
-    ("compagnie_fictive", "Compagnie fictive"),
     ("courriel_de", "De"),
     ("courriel_a", "À"),
     ("courriel_objet", "Objet"),
@@ -159,6 +162,7 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("courriel_corps", "Le courriel"),
     ("courriel_revenir", "← revenir au courriel"),
     ("ouvrir_le_pdf", "ouvrir le PDF"),
+    ("pdf_pas_affiche", "Ce PDF ne s'affiche pas : il est peut-être abîmé, ou protégé par un mot de passe."),
     ("etape_suivante", "Étape suivante"),
     ("fiche_enregistrer", "Enregistrer"),
     ("fiche_modifiee", "modifications non enregistrées"),
@@ -215,7 +219,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Lecture,
+        ecran: Ecran::SansEcran,
     },
     Fiche {
         route: Route::MajEtat,
@@ -450,7 +454,7 @@ fn pastille_de_la_fiche<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, l: &Ligne
         let siennes: Vec<&champs::Anomalie> = anomalies.iter().filter(|a| grave(a) == erreur).collect();
         let mut cases: Vec<String> = Vec::new();
         for a in &siennes {
-            let libelle = match champs::champ(nom, a.champ)?.map(|c| c.libelle).filter(|l| !l.is_empty()) {
+            let libelle = match cases_des_fiches::champ(nom, a.champ)?.map(|c| c.libelle).filter(|l| !l.is_empty()) {
                 Some(l) => l,
                 None => a.champ.to_string(),
             };
@@ -466,7 +470,7 @@ fn pastille_de_la_fiche<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, l: &Ligne
     // (`demarrage::manquants_de_la_fiche`) : une fiche ne se dit pas complete si le contrat ou la DSN la refuseront.
     let mut a_remplir: Vec<String> = Vec::new();
     for m in declarations::demarrage::manquants_de_la_fiche(F::a_juger(&l.retenue))? {
-        if !matches!(m.sert, champs::Sert::Exigee(_)) {
+        if !matches!(m.sert, cases_des_fiches::Sert::Exigee(_)) {
             continue;
         }
         let mut lettres = m.libelle.chars();
@@ -756,7 +760,7 @@ pub(crate) struct ConfigurationDite {
 /// a ecrit : ses fiches, ses engagements, les demandes de fiche parties, sa signature et son logo.
 /// CE QU'UNE COMPAGNIE FICTIVE DIT D'UN ENVOI : rien ne part, la reponse est jouee.
 pub(crate) fn encart_fictive() -> super::Encart {
-    super::Encart::de(socle::ecran::EtatDEcran::Information, "Compagnie fictive", "Rien ne part : la réponse est là aussitôt ; en vrai, elle peut prendre quelques jours.")
+    super::Encart::de(socle::ecran::EtatDEcran::Information, "", "Rien ne part : la réponse est là aussitôt ; en vrai, elle peut prendre quelques jours.")
 }
 
 pub(crate) fn configuration_dite(ctx: &Contexte) -> R<ConfigurationDite> {
@@ -835,7 +839,7 @@ pub(crate) fn numeros_sans_titre(ctx: &Contexte) -> Option<String> {
 /// ne l'exerce pas, et la fiche du salarie n'en a aucune case (`si_entreprise` de `champs-base.json`).
 pub(crate) fn deduction_forfaitaire_dite(ctx: &Contexte) -> R<Option<String>> {
     let Some(option) = ctx.entreprise.deduction_forfaitaire_option.code() else { return Ok(None) };
-    let nom = champs::champ(NomDeFiche::Entreprise, CaseEntreprise::DeductionForfaitaireOption)?.and_then(|c| c.libelles).and_then(|l| l.de(option).map(str::to_string)).filter(|n| !n.is_empty());
+    let nom = cases_des_fiches::champ(NomDeFiche::Entreprise, CaseEntreprise::DeductionForfaitaireOption)?.and_then(|c| c.libelles).and_then(|l| l.de(option).map(str::to_string)).filter(|n| !n.is_empty());
     let nom = match nom {
         Some(n) => n,
         None => option.to_string(),
@@ -1363,14 +1367,27 @@ pub(crate) fn choix_des_fiches(ctx: &Contexte) -> R<BTreeMap<&'static str, Vec<C
     use engagement::saisie::Champ;
     let mut cles: Vec<&IdSalarie> = ctx.salaries_actifs();
     cles.sort();
-    let salaries: Vec<Choix> = cles.into_iter().map(|k| Choix::de(k, ctx.nomme(k))).collect();
-    let spectacles = ctx
+    // Une liste sans choix dit pourquoi et ou aller, par son choix vide.
+    let ou_aller = |choix: Vec<Choix>, pourquoi: &str| match choix.is_empty() {
+        true => vec![Choix::de("", pourquoi)],
+        false => choix,
+    };
+    let salaries = ou_aller(cles.into_iter().map(|k| Choix::de(k, ctx.nomme(k))).collect(), match ctx.salaries.is_empty() {
+        true => "Aucun encore : Configuration › Salariés",
+        false => "Aucun actif : Configuration › Salariés",
+    });
+    let spectacles: Vec<Choix> = ctx
         .spectacles_actifs()
         .into_iter()
         // Un spectacle sans titre ne s'offre pas tant que sa fiche ne le dit pas : sa case vide ne ferme pas l'ecran du
         // mois (AGENTS, « Le logiciel est doux »), et on ne lui invente pas de nom.
         .filter_map(|k| ctx.spectacles[k].titre.as_ref().map(|t| Choix::de(k, t)))
         .collect();
+    let spectacles = ou_aller(spectacles, match (ctx.spectacles.is_empty(), ctx.spectacles_actifs().is_empty()) {
+        (true, _) => "Aucun encore : Configuration › Spectacles",
+        (false, true) => "Aucun actif : Configuration › Spectacles",
+        (false, false) => "Sans titre : à donner dans Configuration › Spectacles",
+    });
     let metiers = choix_des_metiers(ctx, false)?;
     let etablissements = choix_d_etablissement(ctx)?
         .into_iter()
@@ -1508,7 +1525,7 @@ fn colonnes_de_ligne() -> Vec<ColonneDeLigne> {
 
 /// CE QUE LIT UNE CASE D'UNE LIGNE DE PAIE, celles de la ligne (`DeLaCle`) comme celles de chacun de ses jours : ses
 /// lecteurs, la paie (le calcul), une declaration (la DSN), le contrat, et s'il en est un qui ne se fait pas sans elle
-/// (`declarations::champs::Sert` : `Exigee`, elle est obligatoire ; `Utile`, il se fait sans elle). Chaque lecteur est
+/// (`droit::cases_des_fiches::Sert` : `Exigee`, elle est obligatoire ; `Utile`, il se fait sans elle). Chaque lecteur est
 /// celui du moteur :
 /// - la rubrique, la quantite, le taux (ou la base et le pourcentage, ou le montant), le taux majore : la paie ne se
 ///   calcule pas sans eux (`engagement::ligne::LignePaie::paiement`, `MajorationDHeures::payee`) ; la rubrique et la
@@ -1549,9 +1566,9 @@ impl CeQueLitUneCase {
         }
     }
 
-    /// Ses lecteurs (`declarations::champs::Sert`).
-    fn sert(self) -> declarations::champs::Sert {
-        use declarations::champs::{ActeExigeant as A, Sert};
+    /// Ses lecteurs (`droit::cases_des_fiches::Sert`).
+    fn sert(self) -> droit::cases_des_fiches::Sert {
+        use droit::cases_des_fiches::{ActeExigeant as A, Sert};
         use engagement::ligne::Cle as C;
         let exigee = |a: &[A]| Sert::Exigee(a.to_vec());
         let utile = |a: &[A]| Sert::Utile { gestes: a.to_vec(), sinon: None };
@@ -1575,13 +1592,13 @@ impl CeQueLitUneCase {
 
     /// Un lecteur ne se fait-il pas sans elle ? Son titre porte alors l'etoile rouge.
     pub(crate) fn obligatoire(self) -> bool {
-        matches!(self.sert(), declarations::champs::Sert::Exigee(_))
+        matches!(self.sert(), droit::cases_des_fiches::Sert::Exigee(_))
     }
 
     /// CE QUE DIT SON SURVOL, tire de ses lecteurs, le plus court : « Compte dans la paie », « Écrit au contrat »,
     /// « Écrit au contrat et à la DSN », « Compte dans la paie, écrit au contrat et à la DSN ».
     pub(crate) fn survol(self) -> String {
-        use declarations::champs::{ActeExigeant as A, Sert};
+        use droit::cases_des_fiches::{ActeExigeant as A, Sert};
         let actes = match self.sert() {
             Sert::Exigee(a) | Sert::Utile { gestes: a, .. } => a,
         };
@@ -1667,7 +1684,7 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
     let mots = match forme {
         engagement::ligne::FormeSaisie::Mention => ["", "", ""],
         // Ses heures, puis son pourcentage, « % », et « de » le taux horaire que la route ecrit apres lui
-        // (`routes::mois::MajorationRendue`) : « [10] % de 10,00 € ».
+        // (`routes::mois::TauxEcrit`) : « [10] % de 10,00 € ».
         engagement::ligne::FormeSaisie::MajorationDHeures => ["", "", "%"],
         engagement::ligne::FormeSaisie::Pourcentage => ["€", "à", "%"],
         // Ses kilometres seuls, « km » apres eux (Leandre, 01/12/2026 : « Km est écrit à côté comme € ») : le moteur en
@@ -1954,8 +1971,10 @@ pub(crate) struct EtatDeLaPage {
     auteur: compagnie::auteur::Auteur,
     simulation: bool,
     coulisses: Option<Coulisses>,
-    note_fictive: Option<super::Encart>,
     envoi_sans_mot_de_passe: bool,
+    /// Le rond de l'assistant ; aucun : il n'est pas connecte.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    assistant: Option<crate::assistant::BoutonDeLAssistant>,
     demo: Option<crate::accueil::suppression::MentionDemo>,
     commencer_par_l_import: bool,
 }
@@ -2027,10 +2046,10 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
         simulation: joue,
         // Ce que la boite d'un envoi joue en dit.
         coulisses: joue.then(coulisses_fictives),
-        note_fictive: joue.then(encart_fictive),
         // UN ENVOI N'A RIEN A PROUVER : joue (`preuve::verifier_preuve` ne demande rien a une fictive), ou refuse
         // avant toute preuve (une fictive ajoutee) ; la page ne demande alors pas le mot de passe du logiciel.
         envoi_sans_mot_de_passe: joue || branchement.refus().is_some(),
+        assistant: crate::assistant::bouton(&ctx.racine),
         // UNE COMPAGNIE CREEE EN DEMO PUIS GARDEE : sa mention, et les mois saisis en demo, ou la page la montre.
         demo: crate::accueil::suppression::mention(&ctx.racine)?,
         // UNE COMPAGNIE VENUE D'UN LOGICIEL PRECEDENT, DONT RIEN N'EST ENCORE REPRIS : la page s'ouvre sur l'import et
@@ -2159,12 +2178,12 @@ fn circuits_fictifs() -> Circuits {
 /// de la fictive (`horloge`).
 fn coulisses_fictives() -> Coulisses {
     Coulisses {
-        titre: "Les coulisses de la compagnie fictive",
+        titre: "Les coulisses",
         sections: [
             ["La sauvegarde", "Pour une compagnie réelle, à l'ouverture puis toutes les vingt minutes quand quelque chose a changé, le dossier de la compagnie (saisies, bulletins, contrats, déclarations, retours, journal) part dans son propre Google Drive. Seul ce qui a changé repart, et rien de ce qui est effacé sur le poste ne l'est dans le Drive. Les mots de passe, eux, ne quittent jamais l'ordinateur. Le logiciel ne voit dans le Drive que ce qu'il y a lui-même créé."],
             ["Les mises à jour", "Au lancement, le logiciel regarde si l'éditeur a publié une nouvelle version. Il la télécharge en arrière-plan, vérifie qu'elle est bien signée par l'éditeur, et l'installe au démarrage suivant, sans rien demander. Une version qui change un calcul de paie le dit en une phrase ; une version marquée « exigée » (une norme DSN qui change) bloque les dépôts réels tant qu'elle n'est pas installée."],
-            ["Dans la compagnie fictive", "La sauvegarde ne tourne pas : aucun compte Google n'est lié, rien ne quitte le poste. La mise à jour, elle, est celle du logiciel : elle se fait de la même façon, qu'on ouvre une compagnie fictive ou réelle. Le bandeau dit « À jour » parce que la relève des retours, elle, est jouée."],
-            ["L'horloge de la compagnie fictive", "La compagnie vit sans vous. À chaque ouverture, ce qui tombait depuis votre dernier passage a été fait par un administrateur fictif, chaque geste à sa date limite : le 1er du mois, le mois s'écrit ; le jour d'une embauche, sa DPAE part et son contrat revient signé ; le 15, la DSN du mois précédent part, puis les documents aux salariés ; fin janvier, l'année passée se clôt. Avant la date limite, c'est à vous : faites la DPAE deux jours avant, ou la DSN le 14, et l'horloge ne la refera pas. Ajoutez ou retirez un contrat : à votre retour, le mois est réécrit et tout est à jour."],
+            ["Ici", "La sauvegarde ne tourne pas : aucun compte Google n'est lié, rien ne quitte le poste. La mise à jour, elle, est celle du logiciel : elle se fait de la même façon, qu'on ouvre une compagnie fictive ou réelle. Le bandeau dit « À jour » parce que la relève des retours, elle, est jouée."],
+            ["L'horloge", "La compagnie vit sans vous. À chaque ouverture, ce qui tombait depuis votre dernier passage a été fait par un administrateur fictif, chaque geste à sa date limite : le 1er du mois, le mois s'écrit ; le jour d'une embauche, sa DPAE part et son contrat revient signé ; le 15, la DSN du mois précédent part, puis les documents aux salariés ; fin janvier, l'année passée se clôt. Avant la date limite, c'est à vous : faites la DPAE deux jours avant, ou la DSN le 14, et l'horloge ne la refera pas. Ajoutez ou retirez un contrat : à votre retour, le mois est réécrit et tout est à jour."],
         ],
     }
 }

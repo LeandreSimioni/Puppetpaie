@@ -445,7 +445,7 @@ impl LecteurDeContrats {
                 if derniere != Some(m.ligne) || lignes.is_empty() {
                     lignes.push(String::new());
                 }
-                let l = lignes.last_mut().expect("une ligne vient d'etre ouverte");
+                let l = lignes.last_mut().expect("une ligne vient d'être ouverte");
                 if !l.is_empty() {
                     l.push(' ');
                 }

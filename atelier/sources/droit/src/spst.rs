@@ -9,7 +9,7 @@ use std::sync::{Arc, OnceLock};
 
 use serde::Deserialize;
 
-use droit::fiche::{CodeMedecine, IdentifiantSpst};
+use crate::fiche::{CodeMedecine, IdentifiantSpst};
 use socle::echec::R;
 
 /// `spst-base.json`.

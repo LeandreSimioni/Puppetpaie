@@ -142,7 +142,7 @@ pub(crate) fn avec_les_majorations(ctx: &Contexte, compagnie: &crate::variables:
         None => Vec::new(),
     };
     if let Some(s) = crate::heures_en_plus::de_la_semaine(ctx, compagnie, cartes, rang, &avec, mois)? {
-        plus.extend(s.lignes.into_iter().map(|(_, m)| m));
+        plus.extend(s.lignes.into_iter().map(|l| l.ligne));
     }
     lignes.extend(plus);
     Ok(lignes)

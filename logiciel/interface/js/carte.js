@@ -371,8 +371,8 @@ function carteValidee(div) {
   return div._validee === true;
 }
 
-/** L'ÉTAT QUE LA CARTE MONTRE, tel que les routes le disent, jamais par ce qu'elles taisent. Validée (le liseré vert) :
- *  `carteValidee`. En saisie (le liseré bleu) : la carte rendue la dit non validée, ou c'est la carte neuve que la
+/** L'ÉTAT QUE LA CARTE MONTRE, tel que les routes le disent, jamais par ce qu'elles taisent. Validée (le cadre vert) :
+ *  `carteValidee`. En saisie (le cadre bleu) : la carte rendue la dit non validée, ou c'est la carte neuve que la
  *  route rend en brouillon (`nouvelle_carte.brouillon`, une copie, une reprise : `_enSaisie`). Ni l'un ni l'autre tant
  *  qu'aucune ne l'a dit. Un engagement validé qu'on modifie reste validé : son brouillon ne compte qu'écrit. */
 function poserLEtatDeLaCarte(div) {
@@ -462,13 +462,17 @@ function dessinerLaCarte(div) {
 
 /** Une case a changé : sa valeur, lue par sa forme, part à la route. Une case des lignes : toutes les lignes, telles que
  *  la route les lit ; la rubrique d'une ligne, par le geste `rubrique` sur ses lignes, que le moteur fait (la ligne
- *  devient une ligne neuve de sa rubrique, qui garde ses jours et sa quantité). Une case qui n'est pas de la carte (le
+ *  repart à neuf dans sa rubrique, ses jours compris) ; ses jours, par le geste `jours` (sa quantité les suit). Une case qui n'est pas de la carte (le
  *  montant visé) n'écrit rien. */
 async function caseChangee(div, x) {
   const bloc = x.closest(".case-lignes");
   if (bloc) {
     if (x.dataset.cle === "rubrique") {
       changer(div, [{ case: "ligne", valeur: { geste: "rubrique", ligne: +x.closest(".ligne-paie").dataset.ligne, rubrique: x.value } }]);
+      return;
+    }
+    if (x.matches(".jours-case")) {
+      changer(div, [{ case: "ligne", valeur: { geste: "jours", ligne: +x.closest(".ligne-paie").dataset.ligne, jours: lireLaCase(x).map(jourDe) } }]);
       return;
     }
     changer(div, [{ case: bloc.dataset.cle, valeur: lireLesLignes(bloc) }]);
@@ -580,80 +584,6 @@ function poserLaCarteEcrite(div, r) {
   poserLaCarteRendue(div, r.carte);
   // Validée, on y travaille : elle reste ouverte, même revenue telle qu'elle est validée.
   if (carteValidee(div)) div._ouverte = true;
-}
-
-/** UN SEUL LOGICIEL : LES ROUTES QUE LA LIGNE DE COMMANDE FAIT SERVIR PAR LA FENÊTRE (`servies`), qu'elles lisent ou
- *  qu'elles écrivent, se montrent comme après un clic sur ce geste (`montrerLaRouteServie`). La fenêtre rend celles
- *  d'après la dernière vue quand il y en a (la première fois, le dernier numéro seul) ; la page les montre, puis attend
- *  les suivantes. Une page neuve prend la suite (son nom, `page`). Un refus de `servies` veut toujours dire que cette
- *  page ne suit plus (une page neuve a pris la suite, la compagnie s'est fermée) : elle le dit et s'arrête. */
-async function suivreLesRoutesServies() {
-  const page = `${Date.now()}-${Math.random()}`;
-  let vues = "";
-  for (;;) {
-    let r;
-    try { r = await fenetre("servies", page, vues); } catch (e) { dire(e, "erreur"); return; }
-    vues = String(r.dernier);
-    for (const x of r.servies) {
-      try { await montrerLaRouteServie(x); } catch (e) { dire(e, "erreur"); }
-    }
-  }
-}
-
-/** LA PORTE D'UNE PLACE (`data-place`, le nom que la fiche de la route donne à son écran) : l'onglet ou la page du
- *  menu qui l'ouvre. Les trois fiches (« Configuration › Employeur, Salariés, Spectacles ») : celle que la charge nomme (`nom`), sinon celle qui est ouverte. */
-function porteDeLaPlace(place, charge) {
-  const portes = [...document.querySelectorAll("[data-place]")].filter((p) => place.startsWith(p.dataset.place));
-  return portes.find((p) => charge.nom && p.dataset.fiche === charge.nom) || portes.find((p) => p.classList.contains("actif")) || portes[0];
-}
-
-/** ALLER À LA PLACE D'UNE ROUTE, comme d'un clic sur son onglet, puis sur sa page du menu ; le mois que la charge nomme
- *  (`mois`), comme d'un choix dans le mois ; la fiche qu'elle nomme (`nom`, `cle`), comme d'un clic dans sa liste. Rend
- *  vrai si la page a changé d'écran : il se dessine alors lui-même. Le bandeau et la boîte « Un problème, une idée ? »
- *  sont toujours là : rien à ouvrir. */
-async function allerALaPlace(place, charge) {
-  const porte = porteDeLaPlace(place, charge);
-  if (!porte || !(porte.dataset.vue || porte.dataset.fiche)) return false;
-  let change = false;
-  if (porte.dataset.fiche) {
-    if (document.getElementById("vue-configuration").classList.contains("cachee")) {
-      document.querySelector('.onglets button[data-vue="configuration"]').click();
-      change = true;
-    }
-    if (["entreprise", "salarie", "spectacle"].includes(charge.nom) && (charge.nom !== FICHE_ACTIVE || (charge.cle ?? null) !== CLE_ACTIVE)) {
-      await ouvrirFicheImportee(charge.nom, charge.cle ?? null);
-      return true;
-    }
-    if (!porte.classList.contains("actif")) { porte.click(); change = true; }
-    return change;
-  }
-  if (!porte.classList.contains("actif")) { porte.click(); change = true; }
-  if (porte.dataset.vue === "paie" && typeof charge.mois === "string" && charge.mois !== MOIS_AFFICHE) {
-    allerAuMois(charge.mois);
-    change = true;
-  }
-  return change;
-}
-
-/** UNE ROUTE SERVIE SE MONTRE (`x` : sa route, sa charge sans secrets, sa réponse) : la page va où sa fiche la place,
- *  comme d'un clic. Ce qu'elle a écrit se montre comme après le clic de la page sur ce geste : une carte écrite (la
- *  réponse d'`enregistrer-saisie`) se repeint seule ; toute autre écriture sur le mois affiché le relit ; ailleurs,
- *  l'écran se redessine (s'il porte une saisie non enregistrée, la boîte le demande, `quitterLEcran`). Une lecture
- *  sur l'écran déjà ouvert n'y change rien. */
-async function montrerLaRouteServie(x) {
-  const fiche = CATALOGUE[x.route];
-  const ecrit = !!fiche && fiche.acte !== "lit";
-  if (ecrit) oublierLeMois();
-  const change = fiche && fiche.ecran ? await allerALaPlace(fiche.ecran, x.charge) : false;
-  if (!ecrit) return;
-  relireLEtat();
-  if (change || !x.reponse.ok) return;
-  const vue = document.querySelector(".onglets button.actif").dataset.vue;
-  if (vue === "paie") { await apresUneEcritureDuMois(x); return; }
-  if (!(await quitterLEcran())) return;
-  if (vue === "configuration") dessinerConfig();
-  if (vue === "historique") dessinerHistorique();
-  if (vue === "exports") dessinerExports();
 }
 
 /** Ce qu'une écriture servie montre sur le mois affiché, comme après le clic de la page sur ce geste : la route servie
@@ -1086,7 +1016,7 @@ function dessinerLaLigne(div) {
     <div class="e-resume">
       <div class="carte-quand"${q && q.titre ? ` title="${echapper(q.titre)}"` : ""}>
         ${q ? `<b class="${q.epars ? "epars" : ""}">${echapper(q.jours || "")}</b><span>${echapper(q.mois)}</span>` : ""}</div>
-      <div class="carte-qui" title="${echapper(detail)}"><span class="carte-nom"><b>${echapper(ligne.nom)}</b></span>
+      <div class="carte-qui" title="${echapper(detail)}"><span class="carte-nom"><b>${echapper(ligne.nom)}</b>${pastilleDeLEtat(ligne.a_verifier)}</span>
         <span class="discret">${echapper(pourquoi)}</span></div>
       <div class="carte-actes">${bandeauEtats(ligne, false)}</div>
       <div class="carte-net" title="${echapper(DES_FERMEES.net_paye_dit)}">${echapper(netPaye(ligne.net_paye))}</div>
@@ -1157,8 +1087,8 @@ function poserLaCarteRendue(div, carte) {
 }
 
 /** LA LIGNE OUVERTE D'UNE CARTE, telle qu'`etat-par-engagement` la rend (`validee`, et ses `etats` ou le `refus` de leur
- *  calcul) : la carte garde les gestes que la route `saisie` lui a rendus, et prend ceux que sa ligne porte (une carte
- *  fermée dont la ligne refuse). */
+ *  calcul) : la carte garde les gestes que la route `saisie` lui a rendus, et prend ceux que sa ligne porte (une carte en
+ *  saisie, une carte fermée dont la ligne refuse). */
 function poserLaLigneOuverte(div, ligne) {
   if (ligne.gestes) div._gestes = ligne.gestes;
   div._validee = ligne.validee;

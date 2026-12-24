@@ -68,9 +68,10 @@ forme! {
 }
 
 forme! {
-    /// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE qu'une annexe fixe a ses techniciens, quelle que soit la nature de leur
-    /// contrat, une par annexe avec son texte (`source`) : celles de la semaine civile au-dela de la duree legale, aux
-    /// taux de la loi (3090, annexe IV, art. 3.2.9 : « Les heures supplémentaires sont payées au taux majoré de 25 % de
+    /// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE qu'une annexe fixe a ceux qui n'y sont pas artistes, quelle que soit la
+    /// nature de leur contrat, avec leur texte (`source`) : celles de la semaine civile au-dela de la duree legale, a ses
+    /// paliers (`paliers` : annexe III, titre VII, art. 7.2, pour les metiers de la salle et de la restauration,
+    /// `metiers`), ou, sans paliers a elle, aux taux de la loi (3090, annexe IV, art. 3.2.9 : « Les heures supplémentaires sont payées au taux majoré de 25 % de
     /// la 36e à la 43e heure et au taux de 50 % à compter de la 44e heure » ; annexe II, III.3, art. 3 : les memes que
     /// L3121-27 et L3121-36, `permanents::HeuresSupplementaires`, que la donnee ne recopie pas). Ce que l'annexe y
     /// ajoute : `amplitude_deduite`, la majoration des journees de grande amplitude de la semaine
@@ -80,22 +81,22 @@ forme! {
     pub struct HeuresSupplementairesDeLaSemaine {
         pub article: String,
         pub annexe: AnnexeConvention,
+        /// Les seuls metiers qu'elle vise ; absents, tous ceux de l'annexe.
+        pub metiers: Option<Vec<emplois::CodeEmploi>>,
+        /// Ses paliers, au-dela de la duree legale ; absents, ceux de la loi.
+        pub paliers: Option<socle::forme::AuMoinsUn<crate::permanents::PalierHebdomadaire>>,
         pub amplitude_deduite: bool,
     }
 }
 
 /// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE (`HeuresSupplementairesDeLaSemaine`) qui visent un engagement de la compagnie
-/// (convention `idcc`, annexe `annexe` de sa fiche Employeur) dont la carte dit ce `statut` : celles que la convention
-/// fixe a cette annexe, pour un salarie qui n'est pas artiste (les titres III des annexes II et IV visent le personnel
-/// technique ; un artiste au cachet est paye au forfait, sans heure). `None` : la convention n'en fixe pas a cette
-/// annexe, l'annexe n'est pas dite, le salarie est artiste, ou son statut n'est pas encore dit.
-pub fn heures_supplementaires_de_la_semaine(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, statut: Option<Statut>) -> R<Option<HeuresSupplementairesDeLaSemaine>> {
-    if statut != Some(Statut::Technicien) {
-        return Ok(None);
-    }
+/// (convention `idcc`, annexe `annexe` de sa fiche Employeur) pour un salarie qui n'est pas artiste, de metier
+/// `metier`. `None` : la convention n'en fixe pas a cette annexe ni a ce metier, ou l'annexe n'est pas dite ; celles de
+/// la convention entiere, sinon de la loi, valent alors (`heures_en_plus::RegleDeLaSemaine`, qui seule les appelle).
+pub(crate) fn heures_supplementaires_de_la_semaine(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, metier: Option<&emplois::CodeEmploi>) -> R<Option<HeuresSupplementairesDeLaSemaine>> {
     let Some(annexe) = annexe else { return Ok(None) };
     let t = table()?;
-    Ok(t.convention(idcc).and_then(|c| c.heures_supplementaires_de_la_semaine.as_ref()).and_then(|l| l.iter().find(|h| h.annexe == annexe)).cloned())
+    Ok(t.convention(idcc).and_then(|c| c.heures_supplementaires_de_la_semaine.as_ref()).and_then(|l| l.iter().find(|h| h.annexe == annexe && h.metiers.as_ref().is_none_or(|v| metier.is_some_and(|m| v.contains(m))))).cloned())
 }
 
 forme! {
@@ -1183,7 +1184,7 @@ pub fn indemnite_licenciement(
         Ok(Indemnite { releve: true, du, bas, haut, lectures, hors_primes, article: Some(article), pourquoi })
     };
     if let Some(m) = motif.filter(|_| sec.motifs_sans_indemnite.as_deref().is_some_and(dans)) {
-        let p = format!("le motif {} n'ouvre pas d'indemnite de licenciement", m);
+        let p = format!("le motif {} n'ouvre pas d'indemnité de licenciement", m);
         return sortie(lectures, article, hors_primes, Some(p), false);
     }
 
@@ -1217,7 +1218,7 @@ pub fn indemnite_licenciement(
             match age {
                 None if !vises.is_empty() => {
                     set(&mut lectures, "sans_majoration_age", commun);
-                    pourquoi = Some(format!("l'indemnite de {} depend de l'age du salarie, et sa date de naissance manque", article));
+                    pourquoi = Some(format!("l'indemnité de {} dépend de l'âge du salarié, et sa date de naissance manque", article));
                     vises = vises.split_off(vises.len() - 1);
                 }
                 Some(age) => vises.retain(|m| m.age_min <= age && m.age_max.is_none_or(|h| age < h)),
@@ -1245,7 +1246,7 @@ pub fn indemnite_licenciement(
                     set(&mut lectures, "sans_majoration_age", commun);
                     commun = majore;
                     pourquoi = Some(format!(
-                        "la majoration de {} % depend de l'age du salarie, et sa date de \
+                        "la majoration de {} % dépend de l'âge du salarié, et sa date de \
                          naissance manque",
                         socle::grandeurs::ecrit::texte::dit(maj.pourcentage)
                     ));
@@ -1262,7 +1263,7 @@ pub fn indemnite_licenciement(
         article = format!("{}, {}", nom(idcc), c.article);
         hors_primes = c.hors_primes == Some(true);
         if anciennete < c.anciennete_minimale_mois {
-            let p = format!("{} demande {} mois d'anciennete", article, c.anciennete_minimale_mois.mois_dits());
+            let p = format!("{} demande {} mois d'ancienneté", article, c.anciennete_minimale_mois.mois_dits());
             return sortie(Vec::new(), article, hors_primes, Some(p), false);
         }
         let ref_ = reference()?;
@@ -1276,7 +1277,7 @@ pub fn indemnite_licenciement(
         }
     }
     if lectures.is_empty() {
-        let p = format!("{} mois d'anciennete, et {} en demande {}", anciennete.mois_complets().mois_ecrits(), article, sec.anciennete_minimale_mois.mois_dits());
+        let p = format!("{} mois d'ancienneté, et {} en demande {}", anciennete.mois_complets().mois_ecrits(), article, sec.anciennete_minimale_mois.mois_dits());
         return sortie(lectures, article, hors_primes, Some(p), false);
     }
     sortie(lectures, article, hors_primes, pourquoi, true)
@@ -1516,7 +1517,7 @@ pub fn prime_anciennete(
     let Some(g) = sec.salaires_conventionnels.iter().filter(|g| g.depuis <= *jour).last() else {
         let premiere = sec.salaires_conventionnels.first().map(|g| g.depuis.iso()).ok_or_else(|| manque("prime_anciennete.salaires_conventionnels"))?;
         return Ok(Some(prime(None, Some(format!(
-            "les grilles de salaire conventionnel de l'annexe I ne sont relevees qu'a partir du {}",
+            "les grilles de salaire conventionnel de l'annexe I ne sont relevées qu'à partir du {}",
             premiere
         )))));
     };
@@ -1547,7 +1548,7 @@ pub fn prime_anciennete(
                 code
             )));
         }
-        return Ok(Some(prime(None, Some(format!("le niveau 3090 du metier {} n'est pas connu", code)))));
+        return Ok(Some(prime(None, Some(format!("le niveau 3090 du métier {} n'est pas connu", code)))));
     };
     let base = if famille.is_some_and(|famille| sec.familles_costume.iter().flatten().any(|f| *f == famille)) {
         g.costume.get(niveau).ok_or_else(|| manque(&format!("prime_anciennete.salaires_conventionnels.costume.{}", niveau)))?
@@ -1556,7 +1557,7 @@ pub fn prime_anciennete(
         let Some((_, salaires)) = jauge.and_then(|j| g.technique.iter().find(|(k, _)| *k == j)) else {
             let cles: Vec<String> = g.technique.iter().map(|(k, _)| format!("\"{}\"", k)).collect();
             return Ok(Some(prime(None, Some(format!(
-                "le salaire conventionnel d'un technicien de l'annexe I depend de la JAUGE de la \
+                "le salaire conventionnel d'un technicien de l'annexe I dépend de la JAUGE de la \
                  salle, et la fiche de la compagnie ne la dit pas (`jauge_annexe_1` : {})",
                 cles.join(", ")
             )))));

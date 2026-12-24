@@ -65,7 +65,7 @@ fn ligne_sans_valeur(an: Annee, masse: Montant, sans_valeur: droit::contexte::Sa
 
 /// L'IDCC de la fiche Employeur, que chacun de ces etats exige.
 fn idcc_de(ctx: &Contexte) -> R<Idcc> {
-    ctx.entreprise.idcc.exigee("idcc").cloned().map_err(|e| e.reclasser(Classe::Refuse))
+    ctx.entreprise.idcc.exigee(&ctx.entreprise, droit::fiche::CaseEntreprise::Idcc).cloned().map_err(|e| e.reclasser(Classe::Refuse))
 }
 
 // ===================================== 6. les cotisations par organisme
@@ -346,7 +346,7 @@ fn dsn_des_mois(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, dsn_du_moi
     // abattues), que ses bulletins n'impriment pas.
     let importes = p.importes();
     if !importes.is_empty() {
-        let quand = if importes.len() == p.mois.len() { format!("Les paies de {}", p.libelle) } else { format!("Les paies de {}", importes.iter().map(|m| m.libelle(Graphie::Accentuee)).collect::<Vec<_>>().join(", ")) };
+        let quand = if importes.len() == p.mois.len() { format!("Les paies {}", socle::texte::de(&p.libelle)) } else { format!("Les paies {}", socle::texte::de(&importes.iter().map(|m| m.libelle(Graphie::Accentuee)).collect::<Vec<_>>().join(", "))) };
         avert.push(format!(
             "{} sont reprises d'un ancien logiciel : leurs versements ne se composent pas ici. La DSN se compose sur les assiettes que ce logiciel calcule (majorées, plafonnées), et leurs bulletins ne les impriment pas.",
             quand
@@ -368,7 +368,7 @@ fn dsn_des_mois(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, dsn_du_moi
                 }
                 Ok(None) => {}
                 Err(e) if e.dit_un_manque() => {
-                    a_dire.push(format!("La DSN de {} ne se fait pas, et ce mois n'est pas dans l'état : {}", libelle_mois(m), e.phrase));
+                    a_dire.push(format!("La DSN {} ne se fait pas, et ce mois n'est pas dans l'état : {}", socle::texte::de(&m.libelle(Graphie::Accentuee)), e.phrase));
                     refusee = true;
                 }
                 Err(e) => return Err(e),
@@ -400,7 +400,7 @@ fn dsn_des_mois(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, dsn_du_moi
 
 /// Le nom de la DSN d'un mois dans un etat : partie, ou a deposer.
 fn nom_de_la_dsn(m: Mois, partie: bool) -> String {
-    format!("DSN de {}{}", libelle_mois(m), if partie { "" } else { " (à déposer)" })
+    format!("DSN {}{}", socle::texte::de(&m.libelle(Graphie::Accentuee)), if partie { "" } else { " (à déposer)" })
 }
 
 /// SIRET -> libelle, lu dans les organismes de la compagnie (`mur::organismes`).

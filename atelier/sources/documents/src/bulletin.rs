@@ -1,6 +1,7 @@
 //! La description du bulletin de paie (`fabrique_pdf::forme`) : des blocs que la fabrique met en page. Ce module
 //! s'arrete a la description ; l'ecriture du PDF est `fabrique::ecrire`.
 
+use droit::fiche::QuiSeRemplit;
 use engagement::calcul::Paie;
 use engagement::conges::CompteurConges;
 use droit::contexte::Contexte;
@@ -99,12 +100,6 @@ fn jours_de_conges(j: socle::grandeurs::Jours) -> String {
 }
 
 // ------------------------------------------------------------ les briques
-
-/// La case texte `cle` du spectacle de la paie ; refus si elle manque.
-fn du_spectacle<T: AsRef<str>>(sp: Option<&droit::fiche::Spectacle>, case: fn(&droit::fiche::Spectacle) -> &Option<T>, cle: &str) -> R<String> {
-    sp.map(case).and_then(Option::as_ref).map(|t| t.as_ref().to_string()).ok_or_else(|| socle::fichiers::manque(cle))
-}
-
 
 /// Un morceau de texte d'un paragraphe ou d'une cellule, droit ; sans couleur, celle de ce qui le porte.
 fn m(texte: impl Into<String>, gras: bool, couleur: Option<&str>) -> Morceau {
@@ -314,23 +309,23 @@ pub(crate) fn classification(
 /// Le nom du salarie tel que le bulletin l'imprime : son nom d'usage avec ses accents (`nom_affichage`, sinon `nom`), en
 /// capitales, puis son prenom (`prenom_affichage`, sinon `prenom`). La DSN et la DPAE declarent le nom sans accents ;
 /// le bulletin est lu par le salarie, sous son nom.
-fn nom_imprime(sal: &ChampsSalarie) -> R<String> {
+fn nom_imprime(sal: &FicheSalarie) -> R<String> {
     let lu = |cases: [Option<&str>; 2]| -> Option<String> {
         cases.into_iter().flatten().find(|t| !t.trim().is_empty()).map(str::to_string)
     };
-    let nom = lu([sal.nom_affichage.portee(), sal.nom.portee()]).ok_or_else(|| socle::fichiers::manque("nom"))?;
-    let prenom = lu([sal.prenom_affichage.portee(), sal.prenom.portee()]).ok_or_else(|| socle::fichiers::manque("prenom"))?;
+    let nom = lu([sal.nom_affichage.portee(), sal.nom.portee()]).ok_or_else(|| sal.a_remplir(droit::fiche::CaseSalarie::Nom).manque())?;
+    let prenom = lu([sal.prenom_affichage.portee(), sal.prenom.portee()]).ok_or_else(|| sal.a_remplir(droit::fiche::CaseSalarie::Prenom).manque())?;
     Ok(format!("{} {}", nom.to_uppercase(), prenom))
 }
 
 /// L'emploi tel que le bulletin l'imprime : celui que l'engagement choisit, lisible et accorde a la fiche
 /// (`emploi_affichage`), sinon celui de la fiche, sinon le libelle que la DSN declare (`emploi`, S21.G00.40.006).
-pub(crate) fn emploi_imprime(e: &engagement::Engagement, sal: &ChampsSalarie) -> R<String> {
+pub(crate) fn emploi_imprime(e: &engagement::Engagement, sal: &FicheSalarie) -> R<String> {
     let lisible = e.emploi.emploi_affichage.clone().filter(|t| !t.trim().is_empty())
         .or_else(|| sal.emploi_affichage.portee().filter(|t| !t.trim().is_empty()).map(str::to_string));
     match lisible {
         Some(t) => Ok(t),
-        None => exige(&sal.emploi, "emploi"),
+        None => sal.emploi.ecrite(&sal, droit::fiche::CaseSalarie::Emploi).map(str::to_string),
     }
 }
 
@@ -905,8 +900,8 @@ fn tableau_modele(p: &Paie, garanties: &[IdDeCotisation]) -> R<Vec<Ligne>> {
     if oblig_sal + fac_sal + all_sal != total_sal || oblig_pat + fac_pat + all_pat != total_pat {
         let e = socle::texte::euros;
         return Err(socle::refus!(
-            "Le bulletin ne retrouve pas les totaux de la paie : salarie {} + {} + {} pour {}, employeur {} + {} + {} \
-             pour {}. Une ligne de cotisation n'a pas trouve sa place dans le modele.",
+            "Le bulletin ne retrouve pas les totaux de la paie : salarié {} + {} + {} pour {}, employeur {} + {} + {} \
+             pour {}. Une ligne de cotisation n'a pas trouvé sa place dans le modèle.",
             e(oblig_sal), e(fac_sal), e(all_sal), e(total_sal), e(oblig_pat), e(fac_pat), e(all_pat), e(total_pat)
         ));
     }
@@ -1117,6 +1112,11 @@ impl ImpotDuBulletin {
     }
 }
 
+/// De quoi se composent le montant net social (CSS R. 844-1, II) et le net imposable (norme DSN 2026.1, § 2.3.2), comme le
+/// calcul les fait (`calcul::net`).
+const COMPOSE_LE_NET_SOCIAL: &str = "Tout ce qui paie le travail, moins les cotisations du salarié, avant l'impôt et sans les remboursements de frais. C'est le montant à déclarer pour le RSA et la prime d'activité.";
+const COMPOSE_LE_NET_IMPOSABLE: &str = "Le brut moins les cotisations du salarié, plus la CSG et la CRDS non déductibles et ce que l'employeur paie pour la complémentaire santé, moins ce que la loi exonère d'impôt (les heures en plus, l'apprentissage). L'impôt se calcule dessus.";
+
 const IMPOT_PRELEVE: &str = "IMPÔT SUR LE REVENU PRÉLEVÉ À LA SOURCE";
 const IMPOT_NON_RESIDENT: &str = "IMPÔT SUR LE REVENU RETENU À LA SOURCE (NON-RÉSIDENT)";
 
@@ -1142,8 +1142,9 @@ pub enum RangeeDuBulletin {
     Detail(RangeeDuDetail),
     /// Une ligne de remuneration, un remboursement, un avantage en nature qui se deduit : sa designation et son montant.
     Versement { designation: String, montant: Montant },
-    /// Un montant du bulletin (le brut, un net, le total verse par l'employeur), et ce qu'il est (`SorteDeMontantDuBulletin`).
-    Montant { libelle: String, montant: Montant, sorte: SorteDeMontantDuBulletin },
+    /// Un montant du bulletin (le brut, un net, le total verse par l'employeur), ce qu'il est (`SorteDeMontantDuBulletin`),
+    /// et de quoi il se compose, quand son nom ne le dit pas.
+    Montant { libelle: String, montant: Montant, sorte: SorteDeMontantDuBulletin, compose: Option<&'static str> },
     /// L'impot sur le revenu.
     Impot(ImpotDuBulletin),
     /// Une ligne de cotisation d'un rappel de salaire verse avec la paie (`engagement::rappel::RappelCotise`), sous le
@@ -1161,7 +1162,8 @@ pub fn en_clair(ctx: &Contexte, p: &Paie, impot: Option<ImpotDuBulletin>) -> R<V
     let rembourse = remboursements(ctx, p)?;
     let nature = en_nature(ctx, p)?;
     let sans_taux = sans_taux(ctx, p)?;
-    let montant = |libelle: &str, montant: Montant, sorte: SorteDeMontantDuBulletin| RangeeDuBulletin::Montant { libelle: libelle.to_string(), montant, sorte };
+    let montant = |libelle: &str, montant: Montant, sorte: SorteDeMontantDuBulletin| RangeeDuBulletin::Montant { libelle: libelle.to_string(), montant, sorte, compose: None };
+    let compose = |libelle: &str, montant: Montant, sorte: SorteDeMontantDuBulletin, de: &'static str| RangeeDuBulletin::Montant { libelle: libelle.to_string(), montant, sorte, compose: Some(de) };
     let partie = |titre: &str| RangeeDuBulletin::Detail(RangeeDuDetail::Partie(titre.to_string()));
     let mut out = Vec::new();
     for (i, l) in p.remuneration.iter().enumerate().filter(|(i, _)| !rembourse.contains(i)) {
@@ -1178,7 +1180,7 @@ pub fn en_clair(ctx: &Contexte, p: &Paie, impot: Option<ImpotDuBulletin>) -> R<V
         out.extend(r.lignes.iter().cloned().map(RangeeDuBulletin::Rappel));
     }
     let des_rappels = |f: fn(&engagement::rappel::RappelCotise) -> Montant| p.rappels.iter().map(f).sum::<Montant>();
-    out.push(montant("MONTANT NET SOCIAL", p.net_social + des_rappels(|r| r.net_social), SorteDeMontantDuBulletin::MisEnValeur));
+    out.push(compose("MONTANT NET SOCIAL", p.net_social + des_rappels(|r| r.net_social), SorteDeMontantDuBulletin::MisEnValeur, COMPOSE_LE_NET_SOCIAL));
     if !rembourse.is_empty() || !nature.is_empty() {
         out.push(partie("REMBOURSEMENTS ET DÉDUCTIONS DIVERSES"));
         for i in &rembourse {
@@ -1193,7 +1195,7 @@ pub fn en_clair(ctx: &Contexte, p: &Paie, impot: Option<ImpotDuBulletin>) -> R<V
     let net_a_payer = p.net_a_payer + des_rappels(|r| r.net_a_payer);
     out.push(montant("MONTANT NET À PAYER AVANT IMPÔT SUR LE REVENU", net_a_payer, SorteDeMontantDuBulletin::MisEnValeur));
     out.push(partie("IMPÔT SUR LE REVENU"));
-    out.push(montant("Montant net imposable", p.net_imposable + des_rappels(|r| r.net_imposable), SorteDeMontantDuBulletin::Dit));
+    out.push(compose("Montant net imposable", p.net_imposable + des_rappels(|r| r.net_imposable), SorteDeMontantDuBulletin::Dit, COMPOSE_LE_NET_IMPOSABLE));
     if let Some(i) = impot {
         let retenu = i.montant;
         out.push(RangeeDuBulletin::Impot(i));
@@ -1274,25 +1276,25 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
     let barre = format!(" {}|{} ", NBSP, NBSP);
 
     // L'adresse et la commune lisibles de la compagnie, sinon celles de sa fiche, qu'elle doit dire.
-    let nom_affichage = ent.nom_affichage.ecrite("nom_affichage")?;
-    let adresse_civile = ent.adresse.ecrite("adresse")?;
+    let nom_affichage = ent.nom_affichage.ecrite(&ent, droit::fiche::CaseEntreprise::NomAffichage)?;
+    let adresse_civile = ent.adresse.ecrite(&ent, droit::fiche::CaseEntreprise::Adresse)?;
     let adresse = match ent.adresse_affichage.portee() {
         Some(a) => a,
         None => adresse_civile,
     };
-    let code_postal = ent.code_postal.ecrite("code_postal")?;
-    let commune_civile = ent.commune.ecrite("commune")?;
+    let code_postal = ent.code_postal.ecrite(&ent, droit::fiche::CaseEntreprise::CodePostal)?;
+    let commune_civile = ent.commune.ecrite(&ent, droit::fiche::CaseEntreprise::Commune)?;
     let commune = match ent.commune_affichage.portee() {
         Some(c) => c,
         None => commune_civile,
     };
-    let licence = ent.licence_spectacle.ecrite("licence_spectacle")?;
+    let licence = ent.licence_spectacle.ecrite(&ent, droit::fiche::CaseEntreprise::LicenceSpectacle)?;
     // « Le nom et l'adresse de l'employeur ainsi que, le cas echeant, la designation de l'etablissement dont depend le
     // salarie » et l'activite « de l'etablissement d'emploi » (code du travail, R. 3243-1, 1° et 2°,
     // `atelier/reference/sources/code-du-travail/xml/R3243-1.xml`) : l'en-tete dit l'employeur, le cadre EMPLOYEUR
     // l'etablissement du contrat, celui sous lequel la DSN le declare (`droit::bareme::entreprise_du_salarie`).
     let vue = droit::bareme::entreprise_du_salarie(ent, sal)?;
-    let (siret, naf) = (vue.siret.ecrite("siret")?, vue.naf.ecrite("naf")?);
+    let (siret, naf) = (vue.siret.ecrite(&vue, droit::fiche::CaseEntreprise::Siret)?, vue.naf.ecrite(&vue, droit::fiche::CaseEntreprise::Naf)?);
     let etablissement = vue.nic.dite().and_then(|n| ent.etablissement(n)).map(|l| {
         // La forme lisible, sinon la forme civile ; ce que l'etablissement ne dit pas ne s'imprime pas.
         let ou = |usage: &Option<String>, civil: &Option<String>| usage.remplie().or(civil.portee()).map(str::to_string);
@@ -1309,7 +1311,7 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
             None => lieu,
         }
     });
-    let (siret_siege, naf_siege) = (ent.siret.ecrite("siret")?, ent.naf.ecrite("naf")?);
+    let (siret_siege, naf_siege) = (ent.siret.ecrite(&ent, droit::fiche::CaseEntreprise::Siret)?, ent.naf.ecrite(&ent, droit::fiche::CaseEntreprise::Naf)?);
     let mut blocs = vec![
         para(vec![m(nom_affichage, true, None)], mesure!("13"), Some(ARDOISE), Mesure::ZERO, Mesure::ZERO),
         para(
@@ -1343,7 +1345,7 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
             Some(ecart) => format!(" : il en porte l'écart, versé avec la paie {}.", socle::texte::de(&ecart.mois_versement.libelle(Graphie::Accentuee))),
         };
         blocs.push(para(
-            vec![m(format!("Rectifie le bulletin n° {} de {}", r.rectifie, r.mois_origine.libelle(Graphie::Accentuee)), true, None), mt(suite)],
+            vec![m(format!("Rectifie le bulletin n° {} {}", r.rectifie, socle::texte::de(&r.mois_origine.libelle(Graphie::Accentuee))), true, None), mt(suite)],
             mesure!("7"),
             Some(GRIS),
             Mesure::ZERO,
@@ -1371,8 +1373,13 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
         ligne_caisse = Vec::new();
         travail = vec![m("Durée du travail :", true, None), mt(format!(" {} h", e.quotite()?.dite()))];
     } else {
-        sous_titre =
-            format!("Numéro d'objet : {} {} Spectacle : {}", du_spectacle(sp.as_ref(), |s| &s.numero_objet, "numero_objet")?, tiret, du_spectacle(sp.as_ref(), |s| &s.titre, "titre")?);
+        let spectacle = sp.as_ref().ok_or_else(|| socle::fichiers::absent("spectacle"))?;
+        sous_titre = format!(
+            "Numéro d'objet : {} {} Spectacle : {}",
+            spectacle.numero_objet.ecrite(spectacle, droit::fiche::CaseSpectacle::NumeroObjet)?,
+            tiret,
+            spectacle.titre.ecrite(spectacle, droit::fiche::CaseSpectacle::Titre)?
+        );
         ligne_caisse = vec![
             k("N° Congés Spectacles :"),
             // « N'en a pas » s'imprime comme l'absence de numero.
@@ -1385,11 +1392,11 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
 
     // Le cadre d'identite : un tableau d'une ligne, deux cellules a filet.
     let nir_affiche = match sal.nir.remplie() {
-        Some(n) => format!("{}{}", n, sal.nir_cle.exigee("nir_cle")?),
+        Some(n) => format!("{}{}", n, sal.nir_cle.exigee(&sal, droit::fiche::CaseSalarie::NirCle)?),
         None => "en cours d'immatriculation".to_string(),
     };
     // En France, le code postal et la commune ; a l'etranger, le code de distribution, la localite et le pays.
-    let adresse = exige(&sal.adresse, "adresse")?;
+    let adresse = sal.adresse.ecrite(&sal, droit::fiche::CaseSalarie::Adresse).map(str::to_string)?;
     let (code, ville) = sal.ville_de_residence(sal.commune.portee())?;
     let mut salarie = vec![
         m(nom_imprime(sal)?, true, None),
@@ -1397,7 +1404,7 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
         k("N° Sécurité sociale :"),
         mt(format!(" {}\n", nir_affiche)),
         k("Date de naissance :"),
-        mt(format!(" {}\n", sal.date_naissance.exigee("date_naissance")?.jj_mm_aaaa())),
+        mt(format!(" {}\n", sal.date_naissance.exigee(&sal, droit::fiche::CaseSalarie::DateNaissance)?.jj_mm_aaaa())),
         k("Emploi :"),
         mt(format!(" {}\n", emploi_imprime(e, sal)?)),
     ];
@@ -1447,7 +1454,7 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
         k("Urssaf :"),
         mt(format!(
             " {}\n",
-            ent.urssaf_compte.ecrite("urssaf_compte")?
+            ent.urssaf_compte.ecrite(&ent, droit::fiche::CaseEntreprise::UrssafCompte)?
         )),
         k("Conv. collective :"),
         mt(format!(" IDCC {} - {}\n", conv.0, conv.1)),
@@ -1744,7 +1751,7 @@ pub fn jeux_et_description(
     passe: &Passe,
 ) -> R<Description> {
     if numeros.len() != paies.len() {
-        return Err(socle::refus!("{} numeros de bulletin pour {} paies.", numeros.len(), paies.len()));
+        return Err(socle::refus!("{} numéros de bulletin pour {} paies.", numeros.len(), paies.len()));
     }
     let pas_par_paie = crate::prelevement::des_paies(ctx, compagnie, paies, departs)?;
     let mut colonnes_par_salarie: HashMap<droit::contexte::IdSalarie, Vec<Colonne>> = HashMap::new();
@@ -1794,7 +1801,7 @@ pub fn jeux_et_description(
         });
     }
     if jeux.is_empty() {
-        return Err(refus("Aucun bulletin a ecrire : toutes les paies sont des mois sans paie."));
+        return Err(refus("Aucun bulletin à écrire : toutes les paies sont des mois sans paie."));
     }
     description(&jeux, ent)
 }
@@ -1811,11 +1818,6 @@ pub fn passe_des_bulletins<'a>(ctx: &'a Contexte, compagnie: &'a engagement::var
     Ok(Passe::lire(ctx, compagnie, Some(mois), Some(au_cachet), departs))
 }
 
-
-/// Le texte d'une case de la fiche, exigee : vide, elle se refuse en se nommant.
-fn exige(c: &Option<String>, cle: &str) -> R<String> {
-    c.ecrite(cle).map(str::to_string)
-}
 
 /// Le modele du bulletin que la fiche du salarie choisit, `None` si elle n'en choisit pas.
 pub fn modele_du_salarie(sal: &FicheSalarie) -> R<Option<ModeleBulletin>> {

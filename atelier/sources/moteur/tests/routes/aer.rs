@@ -94,3 +94,29 @@ fn la_page_des_droits_lit_l_aer() {
     rangees(&rendu, &mut toutes);
     assert!(toutes.iter().any(|c| c.first() == Some(&serde_json::json!("21/11/2026")) && c.get(2) == Some(&serde_json::json!("2"))), "la paie de l'AER ne compte pas : {}", rendu);
 }
+
+/// L'AER QUI REVIENT APRES L'ENVOI DES DOCUMENTS RESTE A ENVOYER, ELLE SEULE (un bug qui a echappe : personne ne la
+/// rappelait). Les documents de novembre partent le 01/12/2026, avant la DSN ; elle deposee, l'horloge, qui envoie ce que
+/// l'etape reclame, envoie l'AER, et rien d'autre.
+#[test]
+fn l_aer_arrivee_apres_l_envoi_des_documents_se_rappelle() {
+    let d = crate::outils::dossier_de_test("aer", "apres_l_envoi");
+    let sc = d.join("scenario");
+    std::fs::create_dir_all(&sc).unwrap();
+    let envoyer = serde_json::json!({"compagnie": "fictives/ajoutee-les-treteaux-du-banc", "route": "envoyer-documents", "charge": {"mois": "2026-11"}, "ecrit": true, "ok": true}).to_string();
+    let gestes = std::fs::read_to_string(crate::outils::rejeu::scenario("treteaux-du-banc").join("gestes.jsonl")).unwrap();
+    let mut joues = String::new();
+    for l in gestes.lines() {
+        joues.push_str(&format!("{}\n", l));
+        if l.contains("\"geste\":\"jour\",\"jour\":\"2026-12-01\"") {
+            joues.push_str(&format!("{}\n", envoyer));
+        }
+    }
+    std::fs::write(sc.join("gestes.jsonl"), joues).unwrap();
+    let (_, c) = crate::outils::rejeu::rejouer_dossier(&sc, &d);
+    let journal = std::fs::read_to_string(c.join("journal/depots.jsonl")).unwrap();
+    let partis: Vec<serde_json::Value> =
+        journal.lines().map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap()["ligne"].take()).filter(|l| l["quoi"] == "documents").map(|mut l| l["detail"]["salaries"][0]["pieces"].take()).collect();
+    assert_eq!(partis.len(), 2, "{:?}", partis);
+    assert_eq!(partis[1], serde_json::json!(["AER_FULLER_Novembre2026.pdf"]));
+}

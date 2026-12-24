@@ -210,13 +210,13 @@ impl Lecteur {
             '(' => {
                 if self.peek() == Some('?') {
                     if self.c.get(self.i + 1) != Some(&':') {
-                        return Err(refus("groupe special non pris en charge"));
+                        return Err(refus("groupe spécial non pris en charge"));
                     }
                     self.i += 2;
                 }
                 let a = self.alt()?;
                 if self.peek() != Some(')') {
-                    return Err(refus("parenthese non fermee"));
+                    return Err(refus("parenthese non fermée"));
                 }
                 self.i += 1;
                 Ok(Noeud::Groupe(a))
@@ -228,7 +228,7 @@ impl Lecteur {
                 }
                 let mut elts = Vec::new();
                 loop {
-                    let c = self.peek().ok_or_else(|| refus("crochet non ferme"))?;
+                    let c = self.peek().ok_or_else(|| refus("crochet non fermé"))?;
                     self.i += 1;
                     if c == ']' && !elts.is_empty() {
                         break;
@@ -552,7 +552,7 @@ fn dire(norme: &Norme, r: RubriqueDeLaNorme, v: &str, pourquoi: &str, libelle: O
         format!("{} n'y {} pas admis", liste.join(", "), if refuses.len() > 1 { "sont" } else { "est" })
     };
     Ok(format!(
-        "    {} : {}{} -- fiche {}, champ {} (la valeur n'est pas recopiee ici : elle est dans la fiche)",
+        "    {} : {}{} -- fiche {}, champ {} (la valeur n'est pas recopiée ici : elle est dans la fiche)",
         r,
         pourquoi,
         libelle,
@@ -583,7 +583,7 @@ pub fn verifier_fichier(texte: &str) -> R<()> {
         String::new()
     } else {
         format!(
-            "\n  TROU DANS LA TABLE DE SAISIE : {} se saisi(ssen)t dans une fiche et auraient du etre refuse(s) au clavier, pas ici. Voir `champs.RUBRIQUES`.",
+            "\n  TROU DANS LA TABLE DE SAISIE : {} se saisi(ssen)t dans une fiche et auraient dû être refusé(s) au clavier, pas ici. Voir `champs.RUBRIQUES`.",
             saisies.iter().map(|s| s.0.to_string()).collect::<Vec<_>>().join(", ")
         )
     };

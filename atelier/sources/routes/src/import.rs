@@ -386,7 +386,7 @@ pub(crate) fn titre_de(v: Option<&str>) -> Option<String> {
 /// Les champs DECLARES que la DSN disait autrement que la fiche.
 fn ecarts<P: FicheSaisie>(fiche: &P, declare: &P, mois: socle::mois::Mois) -> R<Vec<Ecart>> {
     let mut out = Vec::new();
-    for c in declarations::champs::fiche(P::NOM)?.into_iter().filter(|c| c.declare) {
+    for c in droit::cases_des_fiches::fiche(P::NOM)?.into_iter().filter(|c| c.declare) {
         let (Some(b), Some(a)) = (declare.valeur_ecrite(c.cle), fiche.valeur_ecrite(c.cle)) else { continue };
         // Une case vide ou « A COMPLETER » n'est pas un ecart : l'import la complete (`import::completer`).
         if crate::fiches::case_vide(Some(&a)) || a.en_mots() == b.en_mots() {
@@ -658,7 +658,7 @@ pub(crate) fn apercu_lu(
         Some(d) => dsn_aem::lire_dsn(d)?,
         None => dsn_aem::LectureDsn::aucune(),
     };
-    let mut avertissements: Vec<String> = lecture.illisibles.iter().map(|f| format!("DSN illisible, ignoree : {}", f)).collect();
+    let mut avertissements: Vec<String> = lecture.illisibles.iter().map(|f| format!("DSN illisible, ignorée : {}", f)).collect();
     // DES DSN DE PLUSIEURS ETABLISSEMENTS : la paie reprise de chacun compte a son etablissement quand la fiche Employeur
     // le porte, sinon au siege (`engagement::importe::PaieVersee::etablissement_dans`) ; ce qui manque a la fiche se dit.
     if lecture.etablissements.len() > 1 {
@@ -769,7 +769,7 @@ pub(crate) fn apercu_lu(
         Some(d) => dsn_aem::lire_aem(d)?,
         None => (Vec::new(), Vec::new(), Vec::new()),
     };
-    avertissements.extend(illisibles.iter().map(|f| format!("AEM illisible, ignoree : {}", f)));
+    avertissements.extend(illisibles.iter().map(|f| format!("AEM illisible, ignorée : {}", f)));
     avertissements.extend(fautes.iter().map(|f| format!("AEM : {}", f)));
     let n_aem = contrats.iter().map(|c| c.fichier.clone()).collect::<HashSet<_>>().len();
     // Ce que les DSN et les AEM deposees disent de la derniere fois qu'elles portent chaque salarie : le contrat.
@@ -860,7 +860,7 @@ pub(crate) fn apercu_lu(
     let contrats_au = contrats.iter().map(|c| c.periode.fin()).max();
     if sans_fiche > 0 {
         avertissements.push(format!(
-            "{} contrat(s) atteste(s) portent un NIR qu'aucune DSN ne declare : ils ne seront pas rattaches a une fiche, donc pas comptes dans les droits. Creer la fiche a la main, puis reimporter.",
+            "{} contrat(s) attesté(s) portent un NIR qu'aucune DSN ne déclare : ils ne seront pas rattachés à une fiche, donc pas comptés dans les droits. Créer la fiche à la main, puis réimporter.",
             sans_fiche
         ));
     }
@@ -1329,7 +1329,7 @@ fn geste_lire_les_scans(fichiers: &[import::reponse::FichierVu]) -> Option<Geste
     let lecture = LectureDesImages { lecteur: LECTEUR, injoignable: LECTEUR_INJOIGNABLE, pas_lue: PIECE_PAS_LUE, en_cours: "Lecture des pièces scannées : {} sur {}", pieces };
     Some(
         geste_de_l_import(Route::Importer, LIRE_LES_SCANS)
-            .disant(vec![question, "La lecture se fait sur cet ordinateur : les pièces n'en sortent pas. La première fois, le lecteur se télécharge (5 Mo).".to_string()])
+            .disant(vec![question, "La lecture se fait sur cet ordinateur : les pièces n'en sortent pas. La première fois, le lecteur se télécharge (4 Mo).".to_string()])
             .parti_par(LIRE)
             .lisant(lecture),
     )
@@ -1603,7 +1603,8 @@ impl CompteRenduDeLImport {
 /// ses cases fausses, remplies de ce que l'import a lu, et les enregistre dans la fiche (`GesteDeRoute::corrigeant`).
 /// Aucun geste quand la fiche n'est plus dans la compagnie, ou qu'aucune de ses cases fausses ne se saisit.
 fn geste_corriger(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDeLImport>> {
-    use declarations::champs::{CheminDeFiche, FicheAJuger, Gravite};
+    use declarations::champs::Gravite;
+    use droit::cases_des_fiches::{CheminDeFiche, FicheAJuger};
     let Some(nommee) = f.fiche.nommee() else { return Ok(None) };
     let listes = std::cell::OnceCell::new();
     let mut cases = Vec::new();

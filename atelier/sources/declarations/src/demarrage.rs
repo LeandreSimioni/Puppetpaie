@@ -6,7 +6,7 @@
 //!
 //! Les regles ne sont pas recopiees : le bareme de l'annee se demande au contexte (`Contexte::bareme` : le taux AT/MP,
 //! l'effectif, la premiere embauche), ce que chaque acte exige des fiches a `champs-base.json` (`exige_par`), que l'acte
-//! lit aussi (`champs::refus_des_manques`) : un champ qu'on y marque sans qu'un acte le lise serait un faux manque.
+//! lit aussi (`cases_des_fiches::refus_des_manques`) : un champ qu'on y marque sans qu'un acte le lise serait un faux manque.
 
 use droit::fiche::Lue as _;
 use serde::Serialize;
@@ -60,7 +60,7 @@ pub struct Manque {
     pub sinon: Option<String>,
     #[serde(flatten, serialize_with = "remplir_ecrite")]
     pub remplir: CaseARemplir,
-    pub case: Option<crate::champs::CheminDeFiche>,
+    pub case: Option<droit::cases_des_fiches::CheminDeFiche>,
     pub trouver: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cases: Option<String>,
@@ -104,7 +104,7 @@ impl Manque {
             bloque: Some(bloque.to_string()),
             utile: None,
             sinon: None,
-            case: remplir.case.map(crate::champs::CheminDeFiche::de),
+            case: remplir.case.map(droit::cases_des_fiches::CheminDeFiche::de),
             remplir,
             trouver,
             cases: None,
@@ -192,9 +192,9 @@ pub struct PourDemarrer {
 }
 
 /// Le champ `cle` de la fiche Employeur (`champs-base.json`), que cette table doit porter.
-fn champ_entreprise(cle: impl Into<CaseDeFiche>) -> R<crate::champs::Champ> {
+fn champ_entreprise(cle: impl Into<CaseDeFiche>) -> R<droit::cases_des_fiches::Champ> {
     let cle = cle.into();
-    crate::champs::champ(NomDeFiche::Entreprise, cle)?.ok_or_else(|| socle::echec::livree(&crate::champs::BASE, &format!("entreprise.{}", cle)))
+    droit::cases_des_fiches::champ(NomDeFiche::Entreprise, cle)?.ok_or_else(|| socle::echec::livree(&droit::cases_des_fiches::BASE, &format!("entreprise.{}", cle)))
 }
 
 /// Le libelle et l'aide du champ `cle` de la fiche Employeur (`champs-base.json`).
@@ -207,10 +207,10 @@ fn champ(cle: impl Into<CaseDeFiche>) -> R<(String, String)> {
 /// valeurs), d'apres la table qui les decrit.
 fn manque_de_la_case(cle: impl Into<CaseDeFiche>, libelle: String, bloque: &str, trouver: String) -> R<Manque> {
     let nom: CaseDeFiche = cle.into();
-    let piece = PieceQuiLaPorte::de_la_case(NomDeFiche::Entreprise, &crate::champs::CheminDeFiche::de(nom));
+    let piece = PieceQuiLaPorte::de_la_case(NomDeFiche::Entreprise, &droit::cases_des_fiches::CheminDeFiche::de(nom));
     let mut l = Manque::bloquante(nom.nom(), libelle, bloque, CaseARemplir::de_l_entreprise(nom), trouver).portee_par(piece);
     l.cases = match champ_entreprise(nom)?.champs.as_deref() {
-        Some(cases) => Some(crate::champs::cases_dites(cases)?),
+        Some(cases) => Some(droit::cases_des_fiches::cases_dites(cases)?),
         None => None,
     };
     Ok(l)
@@ -232,7 +232,7 @@ fn manque_de_la_case(cle: impl Into<CaseDeFiche>, libelle: String, bloque: &str,
 ///   sans spectacle n'a rien a dire ; l'audiovisuel ne voit pas la case.
 pub fn licence_exigee(ent: &ChampsEntreprise, spectacle: bool) -> R<bool> {
     let c = champ_entreprise(CaseEntreprise::LicenceSpectacle)?;
-    Ok(c.exige(ent) || (spectacle && crate::champs::condition_remplie(c.si.as_ref(), ent)))
+    Ok(c.exige(ent) || (spectacle && droit::cases_des_fiches::condition_remplie(c.si.as_ref(), ent)))
 }
 
 /// La compagnie emploie-t-elle des intermittents ? Un spectacle actif le dit : un CDDU se rattache a un spectacle.
@@ -240,7 +240,7 @@ fn a_des_spectacles(ctx: &Contexte) -> bool {
     ctx.spectacles.values().any(|s| !s.archivee())
 }
 
-/// CE QUI MANQUE A LA FICHE D'UN SALARIE OU D'UN SPECTACLE (`champs::manquants`) : la liste que « Pour demarrer » dit
+/// CE QUI MANQUE A LA FICHE D'UN SALARIE OU D'UN SPECTACLE (`cases_des_fiches::manquants`) : la liste que « Pour demarrer » dit
 /// d'elle, et la seule que sa pastille lit (`routes::ouverture`). Elle ne dit « complet » que si aucun acte ne la
 /// refusera ensuite.
 ///
@@ -253,10 +253,10 @@ fn a_des_spectacles(ctx: &Contexte) -> bool {
 /// Un spectacle ne se rattache qu'a un contrat d'usage qui declare son numero d'objet (S21.G00.40.050 : « n'est
 /// autorisée que si la Nature du contrat est 02 ou 10 », et un CDD ordinaire ne se rattache a aucun spectacle :
 /// `contrats-base.json`) : ce que sa fiche exige se demande des qu'elle est active, avant le premier engagement.
-pub fn manquants_de_la_fiche(f: crate::champs::FicheAJuger<'_>) -> R<Vec<crate::champs::Manquant>> {
-    let du_metier = |m: &crate::champs::Manquant| droit::emplois::ChampsDuMetier::CASES.iter().any(|k| droit::fiche::CaseDeFiche::from(*k) == m.cle.champ);
+pub fn manquants_de_la_fiche(f: droit::cases_des_fiches::FicheAJuger<'_>) -> R<Vec<droit::cases_des_fiches::Manquant>> {
+    let du_metier = |m: &droit::cases_des_fiches::Manquant| droit::emplois::ChampsDuMetier::CASES.iter().any(|k| droit::fiche::CaseDeFiche::from(*k) == m.cle.champ);
     Ok(match f {
-        crate::champs::FicheAJuger::Salarie(s) => crate::champs::manquants(s)?.into_iter().filter(|m| !du_metier(m)).collect(),
+        droit::cases_des_fiches::FicheAJuger::Salarie(s) => droit::cases_des_fiches::manquants(s)?.into_iter().filter(|m| !du_metier(m)).collect(),
         f => f.manquants()?,
     })
 }
@@ -278,14 +278,14 @@ fn une_suspension_non_remuneree(ctx: &Contexte) -> R<Option<droit::natures::AuMo
     Ok(None)
 }
 
-/// La ligne d'une case vide qu'un acte exige ou qu'un geste sert (`champs::manquants`), ou elle vit, et la piece qui la
+/// La ligne d'une case vide qu'un acte exige ou qu'un geste sert (`cases_des_fiches::manquants`), ou elle vit, et la piece qui la
 /// porterait (`piece`, jugee sur la case declaree) ; celle d'un salarie ou d'un spectacle dit qui (son nom) et porte sa
 /// cle dans la sienne.
-fn ligne(m: crate::champs::Manquant, piece: PieceQuiLaPorte, ou: OuRemplir) -> Manque {
+fn ligne(m: droit::cases_des_fiches::Manquant, piece: PieceQuiLaPorte, ou: OuRemplir) -> Manque {
     let racine = m.ecran.champ;
     let (bloque, utile, sinon) = match m.sert {
-        crate::champs::Sert::Exigee(actes) => (crate::champs::actes_en_clair(&actes), None, None),
-        crate::champs::Sert::Utile { gestes, sinon } => (None, crate::champs::actes_en_clair(&gestes), sinon),
+        droit::cases_des_fiches::Sert::Exigee(actes) => (droit::cases_des_fiches::actes_en_clair(&actes), None, None),
+        droit::cases_des_fiches::Sert::Utile { gestes, sinon } => (None, droit::cases_des_fiches::actes_en_clair(&gestes), sinon),
     };
     let (cle, qui) = match &ou {
         OuRemplir::Salarie { cle, nom } => (format!("{}.{}", m.ecran, cle), Some(nom.clone())),
@@ -299,7 +299,7 @@ fn ligne(m: crate::champs::Manquant, piece: PieceQuiLaPorte, ou: OuRemplir) -> M
         bloque,
         utile,
         sinon,
-        remplir: CaseARemplir { ou, case: Some(racine), dans: None },
+        remplir: CaseARemplir { ou, case: Some(racine), dans: m.ecran.dans.as_ref().and_then(droit::cases_des_fiches::Chemin::seul), autres: Vec::new() },
         case: Some(m.ecran),
         trouver: m.aide,
         cases: m.cases,
@@ -315,7 +315,7 @@ fn ligne(m: crate::champs::Manquant, piece: PieceQuiLaPorte, ou: OuRemplir) -> M
 /// vide (`routes::importation::completer`) : une case d'une structure deja entamee (une de ses cases dite, `dite`) ne
 /// recoit rien d'une DSN, elle se saisit ; de meme un champ declare dont la forme lisible (`Manquant::ecran`) est deja
 /// dite : il se derive d'elle a l'ecriture, l'import ne le complete pas (`completer::champs_a_completer`).
-fn piece_de<F: droit::fiche::FicheSaisie>(f: &F, m: &crate::champs::Manquant) -> PieceQuiLaPorte {
+fn piece_de<F: droit::fiche::FicheSaisie>(f: &F, m: &droit::cases_des_fiches::Manquant) -> PieceQuiLaPorte {
     let entamee = m.cle.dans.is_some() && f.dite(m.cle.champ);
     let derivee = m.ecran.champ != m.cle.champ && f.dite(m.ecran.champ);
     if entamee || derivee {
@@ -333,9 +333,9 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     let mut out: Vec<Manque> = Vec::new();
     let intermittents = a_des_spectacles(ctx);
     // CE QUE LES ACTES EXIGENT DES FICHES (`exige_par` de `champs-base.json`, que chaque acte lit aussi :
-    // `champs::refus_des_manques`) : l'entreprise, puis chaque salarie actif ; ce qui ne bloque rien dit ce qui se passe
+    // `cases_des_fiches::refus_des_manques`) : l'entreprise, puis chaque salarie actif ; ce qui ne bloque rien dit ce qui se passe
     // sans lui (`sinon`).
-    for m in crate::champs::manquants(ent)? {
+    for m in droit::cases_des_fiches::manquants(ent)? {
         if m.cle.seul() == Some(documents::conges_spectacles::CLE_ADHERENT.into()) && !intermittents {
             continue;
         }
@@ -350,7 +350,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
         // L'import rattache un salarie a sa DSN par son NIR (`routes::import`, « Les salaries, par NIR ») : une fiche
         // sans NIR ne recoit rien d'une DSN, ce qui lui manque se saisit.
         let rattache = s.nir.dite().is_some();
-        for m in manquants_de_la_fiche(crate::champs::FicheAJuger::Salarie(&s.champs))? {
+        for m in manquants_de_la_fiche(droit::cases_des_fiches::FicheAJuger::Salarie(&s.champs))? {
             let piece = if rattache { piece_de(&s.champs, &m) } else { PieceQuiLaPorte::Aucune };
             out.push(ligne(m, piece, OuRemplir::Salarie { cle: cle.clone(), nom: nom.clone() }));
         }
@@ -360,7 +360,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
             Some(t) => t.to_string(),
             None => cle.to_string(),
         };
-        for m in manquants_de_la_fiche(crate::champs::FicheAJuger::Spectacle(sp))? {
+        for m in manquants_de_la_fiche(droit::cases_des_fiches::FicheAJuger::Spectacle(sp))? {
             let piece = piece_de(sp, &m);
             out.push(ligne(m, piece, OuRemplir::Spectacle { cle: cle.clone(), nom: titre.clone() }));
         }
@@ -389,7 +389,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
             format!("titre.{}", cle),
             "Titre".into(),
             "les contrats et les bulletins".into(),
-            "ils impriment « A COMPLETER »",
+            "ils impriment « À COMPLETER »",
             CaseARemplir::du_spectacle(cle, &format!("numéro d'objet {}", objet), droit::fiche::CaseSpectacle::Titre),
             trouver,
         );
@@ -431,10 +431,16 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
         }
         Ok(_) => {}
         Err(e) => match e.classe {
+            // Aucun taux, pas meme celui de l'annee d'avant.
             Some(Classe::TauxAtmpAbsent) => out.push(manque_de_la_case(CaseEntreprise::TauxAtmp, format!("Le taux AT/MP {}", an), "toute paie", e.phrase)?),
             Some(Classe::EffectifAbsent) => {}
             _ => out.push(Manque::bloquante("bareme", format!("Le barème {}", an), "toute paie", CaseARemplir::page(droit::page::PageDeLaConfiguration::Employeur), e.phrase)),
         },
+    }
+    // LE TAUX AT/MP DE L'ANNEE, tant que la CARSAT ne l'a pas notifie : les paies appliquent celui d'avant.
+    for attendu in ctx.taux_atmp_attendus(an)? {
+        let l = manque_de_la_case(CaseEntreprise::TauxAtmp, format!("Le taux AT/MP {}", an), "", attendu.phrase)?;
+        out.push(Manque { bloque: None, utile: Some("cotiser au taux de l'année".to_string()), sinon: Some("celui de l'année d'avant s'applique".to_string()), ..l });
     }
     // LE TAUX AT/MP DES ANNEES D'AVANT dont une paie reprise ne se compare pas sans lui (son bulletin ne l'imprime pas :
     // `engagement::ecarts::annees_du_taux_atmp_a_dire`). La fiche Employeur le porte, une ligne par annee, datee de
@@ -722,14 +728,14 @@ fn pose_atmp(an: socle::mois::Annee, t: droit::fiche::TauxAtmp) -> R<Option<Pose
             // Sans jour de calcul, celui de la notification.
             match &n.calcul {
                 Some(c) => c,
-                None => n.le.exigee("taux_atmp.notification.le")?,
+                None => n.le.dite().ok_or_else(|| socle::fichiers::absent("taux_atmp.notification.le"))?,
             }
             .jj_mm_aaaa(),
-            n.effet.exigee("taux_atmp.notification.effet")?.jj_mm_aaaa()
+            n.effet.dite().ok_or_else(|| socle::fichiers::absent("taux_atmp.notification.effet"))?.jj_mm_aaaa()
         ),
         (_, Some(droit::fiche::ProvenanceAtmp::Arrete)) => format!(
             "Le taux collectif de l'arrêté de {} pour ce risque « TC », le même pour toutes les compagnies qui y sont classées (code de la sécurité sociale, art. D. 242-6-14) : le logiciel l'a inscrit. Si votre notification AT/MP (compte AT/MP sur net-entreprises) en dit un autre, inscrivez-le.",
-            t.depuis.exigee("taux_atmp.depuis")?.annee()
+            t.depuis.dite().ok_or_else(|| socle::fichiers::absent("taux_atmp.depuis"))?.annee()
         ),
         // Un taux que la compagnie a inscrit elle-meme : le moteur n'a rien pose.
         _ => return Ok(None),
@@ -741,7 +747,7 @@ fn pose_atmp(an: socle::mois::Annee, t: droit::fiche::TauxAtmp) -> R<Option<Pose
     let nom = match (&risque, &t.code_risque) {
         (Some(droit::bareme::RisqueAtmp { code_arrete: Some(c), .. }), _) => c.a_l_arrete(),
         (Some(r), _) => r.code.to_string(),
-        (None, code) => code.exigee("taux_atmp.code_risque")?.to_string(),
+        (None, code) => code.dite().ok_or_else(|| socle::fichiers::absent("taux_atmp.code_risque"))?.to_string(),
     };
     let taux: String = t.valeur.iter().map(|v| format!(", taux {}", socle::texte::pourcent(*v))).collect();
     let de: String = risque.iter().map(|r| format!("« {} » ", r.libelle)).collect();
@@ -784,7 +790,7 @@ fn natures_par_une_dsn(ctx: &Contexte, salaries: &[droit::contexte::IdSalarie]) 
 /// moteur lit dans le coffre), a la suite ; `pose` : ce qui se dit en information a leur place, apres ce que le moteur a
 /// pose. Une case est EXIGEE POUR un geste (sans elle, il ne se fait pas : `bloque`) ou UTILE POUR un geste (sans elle,
 /// il se fait autrement : `utile`, `sinon`) ; chaque ligne le dit (`pour`), et sa phrase entiere dit aussi ou elle vit
-/// et de qui (`phrase`). Le refus reste a l'acte (`champs::refus_des_manques`).
+/// et de qui (`phrase`). Le refus reste a l'acte (`cases_des_fiches::refus_des_manques`).
 ///
 /// CE QU'UNE DSN DONNERAIT SE DIT A PART (`dsn`) quand l'import a repris des pieces sans aucune DSN (`repris`) : chaque
 /// ligne qu'une DSN deposee porte (`Manque::piece`) y passe, sous la phrase qui dit de l'ajouter au dossier et de
@@ -792,7 +798,7 @@ fn natures_par_une_dsn(ctx: &Contexte, salaries: &[droit::contexte::IdSalarie]) 
 /// a repris ne se lit pas (`repris` vide), tout se saisit.
 /// Le titre compte toutes les cases exigees, ou qu'elles soient rangees. Une case dont la
 /// valeur ne se lit plus s'y dit a remplir : la remplir la redit (`routes::redire`).
-pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: Option<CeQueLImportARepris>) -> R<PourDemarrer> {
+pub fn route(ctx: &Contexte, proposes: Vec<Manque>, repris: Option<CeQueLImportARepris>) -> R<PourDemarrer> {
     let mut lignes = manques(ctx)?;
     lignes.extend(proposes);
     if let Some(CeQueLImportARepris::SansDsn { annees, natures_a_dire }) = &repris {
@@ -842,25 +848,37 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
         None => phrase,
     };
     let titre = if lignes.is_empty() && dsn.is_none() { String::new() } else { titre };
-    let mut poses = poses(ctx)?;
-    poses.extend(pose);
+    // La compagnie d'abord, puis chacun : ce qui n'est de personne ne se lit pas sous le nom d'un salarie.
+    let mut ordre: Vec<Option<String>> = vec![None];
+    for l in &lignes {
+        if !ordre.contains(&l.qui) {
+            ordre.push(l.qui.clone());
+        }
+    }
+    lignes.sort_by_key(|l| ordre.iter().position(|q| *q == l.qui));
+    let poses = poses(ctx)?;
     Ok(PourDemarrer { phrase, titre, note: note.to_string(), manques: lignes, dsn, poses })
 }
 
-/// Ce qui suit le refus d'un acte quand la compagnie n'a pas fini de demarrer : toute la liste, d'un coup, sans ce que
-/// le refus `deja_dit` dit deja (un manque que le refus nomme, ou dont il donne l'explication, ne se redit pas).
-pub fn a_la_suite(ctx: &Contexte, deja_dit: &str) -> R<Option<String>> {
+/// Ce qui suit le refus d'un acte quand la compagnie n'a pas fini de demarrer : tout ce que sa configuration doit encore,
+/// d'un coup, en mots et case par case, sans ce que le refus `deja_dit` dit deja (un manque que le refus nomme, ou dont
+/// il donne l'explication, ne se redit pas). Pas les fiches des salaries et des spectacles : l'acte nomme lui-meme
+/// celles qu'il lit, et une fiche dont il ne se sert pas ne le retient pas.
+pub fn a_la_suite(ctx: &Contexte, deja_dit: &str) -> R<Option<(String, Vec<CaseARemplir>)>> {
     // Les cases d'un meme endroit, pour un meme geste, se disent ensemble : l'endroit ne se redit pas a chaque case.
     let mut groupes: Vec<(String, String, Vec<String>)> = Vec::new();
+    let mut a_remplir = Vec::new();
     for (x, b) in manques(ctx)?
         .iter()
+        .filter(|x| x.qui.is_none())
         .filter_map(|x| x.bloque.as_ref().map(|b| (x, b)))
         .filter(|(x, _)| {
             let t = x.trouver.trim();
             t.is_empty() || !deja_dit.contains(t)
         })
-        .filter(|(x, _)| !(deja_dit.contains(&x.libelle) && x.qui.as_deref().is_none_or(|q| deja_dit.contains(q))))
+        .filter(|(x, _)| !deja_dit.contains(&x.libelle))
     {
+        a_remplir.push(x.remplir.clone());
         let (pour, ou) = (b.to_string(), x.endroit());
         match groupes.iter_mut().find(|(p, o, _)| *p == pour && *o == ou) {
             Some((_, _, cases)) => cases.push(format!("« {} »", x.libelle)),
@@ -871,5 +889,5 @@ pub fn a_la_suite(ctx: &Contexte, deja_dit: &str) -> R<Option<String>> {
         return Ok(None);
     }
     let lignes: Vec<String> = groupes.iter().map(|(pour, ou, cases)| format!("{} pour {}, dans {}", cases.join(", "), pour, ou)).collect();
-    Ok(Some(format!(" Il manque aussi {}.", lignes.join(" ; "))))
+    Ok(Some((format!(" Il manque aussi {}.", lignes.join(" ; ")), a_remplir)))
 }

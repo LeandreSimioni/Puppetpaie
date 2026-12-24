@@ -177,8 +177,8 @@ pub fn regime_taxe_sur_les_salaires(ent: &droit::fiche::ChampsEntreprise, plafon
     let mut champs = vec![CaseDeLaTaxe::Tva];
     let manque = |champs: Vec<CaseDeLaTaxe>, quoi: String, consequence: Phrase| RegimeTaxeSalaires {
         decision: Decision::ADire(format!(
-            concat!(droit::page!(Employeur), ", « Taxe sur les salaires » : {} (CGI art. 231, 1). Sans cette reponse, la DSN \
-d'un mois qui a des paies ne se fait pas : elle declare, si la compagnie la doit, la base de chaque salarie."),
+            concat!(droit::page!(Employeur), ", « Taxe sur les salaires » : {} (CGI art. 231, 1). Sans cette réponse, la DSN \
+d'un mois qui a des paies ne se fait pas : elle déclare, si la compagnie la doit, la base de chaque salarié."),
             quoi
         )),
         association: false,
@@ -205,7 +205,7 @@ d'un mois qui a des paies ne se fait pas : elle declare, si la compagnie la doit
                     p => {
                         return manque(
                             champs,
-                            format!("la part des recettes soumise a la TVA vaut {}, qui n'est pas un pourcentage de 0 a 100", socle::texte::virgule(p)),
+                            format!("la part des recettes soumise à la TVA vaut {}, qui n'est pas un pourcentage de 0 à 100", socle::texte::virgule(p)),
                             Phrase::fixe("La part des recettes soumise à la TVA est un pourcentage, de 0 à 100."),
                         )
                     }
@@ -214,8 +214,8 @@ d'un mois qui a des paies ne se fait pas : elle declare, si la compagnie la doit
             let Some(part) = part else {
                 return manque(
                     champs,
-                    "dire quelle part de ses recettes de l'annee precedente (de l'annee en cours, la premiere annee de la \
-compagnie) etait soumise a la TVA"
+                    "dire quelle part de ses recettes de l'année précédente (de l'année en cours, la première année de la \
+compagnie) était soumise à la TVA"
                         .to_string(),
                     Phrase::fixe(
                         "Dites quelle part de vos recettes de l'an dernier (de l'année en cours, la première année de la \
@@ -239,7 +239,7 @@ art. 231)",
         None => {
             return manque(
                 champs,
-                "dire si la compagnie est assujettie a la TVA ou exoneree".to_string(),
+                "dire si la compagnie est assujettie à la TVA ou exonérée".to_string(),
                 Phrase::fixe(
                     "Dites si la compagnie est assujettie à la TVA ou exonérée : le logiciel en déduit si elle doit la taxe \
 sur les salaires. Sans réponse, la DSN d'un mois qui a des paies ne se fait pas.",
@@ -268,7 +268,7 @@ sur les salaires. Sans réponse, la DSN d'un mois qui a des paies ne se fait pas
         _ => {
             return manque(
                 champs,
-                "dire si le chiffre d'affaires de l'annee precedente depasse les plafonds de la franchise en base de TVA \
+                "dire si le chiffre d'affaires de l'année précédente dépasse les plafonds de la franchise en base de TVA \
 (art. 293 B)"
                     .to_string(),
                 socle::phrase!(
@@ -395,7 +395,7 @@ pub fn taxe_sur_les_salaires_de_la_fiche(ent: &droit::fiche::ChampsEntreprise) -
         Decision::NonDue => Ok(None),
         Decision::DueSur(p) => Ok(Some(p)),
         // Une case de la fiche que la compagnie n'a pas dite, que « Pour démarrer » demande.
-        Decision::ADire(phrase) => Err(socle::echec::refus(phrase).reclasser(socle::echec::Classe::CaseExigee)),
+        Decision::ADire(phrase) => Err(droit::fiche::CaseARemplir::de_l_entreprise(CHAMP_TAXE_SUR_LES_SALAIRES).refus(socle::echec::Classe::CaseExigee, phrase)),
     }
 }
 

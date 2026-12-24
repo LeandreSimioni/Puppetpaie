@@ -13,11 +13,12 @@ let FERMETURE_BOITE = null;
 let CLIC_DEHORS = null;
 function ouvrirBoite(html, auFermer) {
   // Une boîte s'ouvre en haut : son titre, ce qu'elle dit d'abord ; elle ne garde pas où l'on était dans la précédente.
-  document.getElementById("boite").innerHTML = html;
+  document.getElementById("boite").innerHTML = chevronDeLaBoite() + html;
   document.getElementById("boite").scrollTop = 0;
   document.getElementById("voile").classList.remove("cachee");
   FERMETURE_BOITE = auFermer || null;
   CLIC_DEHORS = null;
+  direUnPasDePlus();
   ajouterToutCocher(document.getElementById("boite"));
 }
 
@@ -108,11 +109,52 @@ function fermerBoite() {
   FERMETURE_BOITE = null;
   if (f) f();
 }
-document.getElementById("voile").onclick = (e) => {
-  if (e.target.id !== "voile") return;
-  if (CLIC_DEHORS) CLIC_DEHORS();
+/* QUITTER LA BOÎTE, un clic à côté ou son « ‹ » : une saisie non enregistrée se demande d'abord (`CLIC_DEHORS`) ; celle
+ * de dessous revient, s'il y en a une. */
+async function quitterLaBoite() {
+  if (CLIC_DEHORS) await CLIC_DEHORS();
   else fermerBoite();
-};
+}
+/* QUITTER TOUTES LES BOÎTES posées l'une sur l'autre (la croix), jusqu'à la page, ou jusqu'à celle où `arrivee` dit vrai ;
+ * celle où l'on choisit de rester reste, et cela rend faux. */
+async function quitterLesBoites(arrivee = () => false) {
+  const boite = document.getElementById("boite"), voile = document.getElementById("voile");
+  while (!voile.classList.contains("cachee") && !arrivee()) {
+    const tete = boite.firstElementChild;
+    await quitterLaBoite();
+    // Une boîte qui attendait une réponse remet la sienne une fois répondue.
+    await new Promise((ok) => setTimeout(ok));
+    if (boite.firstElementChild === tete && !voile.classList.contains("cachee")) return false;
+    // Ce qu'on enregistrait en partant est refusé : son refus se lit.
+    if (boite.querySelector("[data-refus]")) return false;
+  }
+  return true;
+}
+document.getElementById("voile").onclick = (e) => { if (e.target.id === "voile") quitterLaBoite(); };
+
+/* LE « ‹ » EN HAUT À GAUCHE (Léandre, 24/12/2026 : « en haut à gauche il faudrait toujours un bouton revenir », « dans les
+ * flottants »), sur toute boîte : il recule d'un pas, un seul. */
+const chevronDeLaBoite = () => `<button type="button" class="recul" onclick="quitterLaBoite()" title="${echapper(motDe("revenir"))}" aria-label="${echapper(motDe("revenir"))}">‹</button>`;
+
+/* RECULER D'UN PAS, ce que fait le « précédent » du navigateur dans la démo : le refus d'un envoi, le mot de
+ * passe demandé, la boîte ouverte, puis la page (`RECULER_LA_PAGE`, js/rappels.js ; l'accueil n'en a pas). Rend faux quand
+ * il n'y a plus de pas à faire en arrière. */
+let RECULER_LA_PAGE = async () => false;
+async function reculer() {
+  const bouton = ["#voile-envoi-refuse:not(.cachee) #envoi-refuse-ok", "#voile-mdp:not(.cachee) #mdp-annuler"]
+    .map((s) => document.querySelector(s)).find(Boolean);
+  if (bouton) { bouton.click(); return true; }
+  if (!document.getElementById("voile").classList.contains("cachee")) { await quitterLaBoite(); return true; }
+  return RECULER_LA_PAGE();
+}
+/* Un pas de plus (une boîte, une page) : la démo le compte, pour le « précédent » du navigateur (site/demo/demo.js). */
+function direUnPasDePlus() { if (window.unPasDePlus) window.unPasDePlus(); }
+
+/* LA CROIX D'UNE BOÎTE, en haut à droite, qui reste en vue quand la boîte défile : elle ferme tout ce qui est ouvert,
+ * jusqu'à la page ; `mot` : ce que la route dit qu'elle fait (fermer, annuler), au survol et pour qui ne la voit pas. */
+function croixDeLaBoite(mot) {
+  return `<button type="button" class="croix" data-fermer onclick="quitterLesBoites()" title="${echapper(mot)}" aria-label="${echapper(mot)}">×</button>`;
+}
 
 /* LE MOT DE PASSE DU LOGICIEL : UN POPUP, TOUJOURS LE MÊME.
    Chaque acte qui engage — dépôt réel, envoi, signature, écrire dans le

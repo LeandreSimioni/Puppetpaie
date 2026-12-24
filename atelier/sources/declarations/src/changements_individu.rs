@@ -227,8 +227,10 @@ impl<'a> Declarations<'a> {
                 tous.push(Declaree {
                     mois,
                     identite: IdentiteDeclaree {
+                        // Sans sexe dit, son NTT ne se refait pas : lui seul s'en passe, les autres se declarent.
                         ntt: match nir {
-                            None => Some(crate::ntt::numero(self.ctx.entreprise.siren.ecrite("siren")?, s)?),
+                            None if s.sexe().is_none() => None,
+                            None => Some(crate::ntt::numero(self.ctx.entreprise.siren.ecrite(&self.ctx.entreprise, droit::fiche::CaseEntreprise::Siret)?, s)?),
                             Some(_) => None,
                         },
                         nir,
@@ -263,8 +265,8 @@ impl<'a> Declarations<'a> {
             // L'identite seule (sans le mois ni le matricule) : deux etablissements d'un meme mois doivent dire la meme.
             if let Some(autre) = siens.iter().find(|d| d.identite != premier.identite) {
                 return Err(socle::refus!(
-                    "{} : la DSN de {} le declare deux fois, sous deux identites ({} et {}) : laquelle a ete declaree ne se \
-devine pas. Rien n'est ecrit.",
+                    "{} : la DSN de {} le déclare deux fois, sous deux identités ({} et {}) : laquelle a été déclarée ne se \
+devine pas. Rien n'est écrit.",
                     qui(salarie),
                     premier.mois,
                     decrire(premier),
@@ -300,7 +302,7 @@ fn decrire(d: &Declaree) -> String {
     // Ce que la declaration ne porte pas se dit tel.
     let dite = |c: &Option<String>| match c {
         Some(v) => v.clone(),
-        None => "(non declare)".to_string(),
+        None => "(non déclaré)".to_string(),
     };
     format!(
         "{} {}, ne(e) le {}, {}",
@@ -362,9 +364,9 @@ pub fn ecrire(f: &mut Fichier, fiche: &FicheSalarie, brute: Option<&FicheSalarie
             return Err(a_remplir(case).refus(
                 socle::echec::Classe::Refuse,
                 format!(
-                    "{} a ete declare(e) sous le NIR {} (DSN de {}, la paie declaree), et sa fiche n'a plus de NIR : un NIR declare ne se \
-retire pas, il se reporte a l'identique d'une DSN a la suivante (cahier technique, § 2.1.1, p. 18). Remettre le NIR, ou le \
-remplacer par le NIR corrige, date. Rien n'est ecrit.",
+                    "{} a été déclaré(e) sous le NIR {} (DSN de {}, la paie déclarée), et sa fiche n'a plus de NIR : un NIR déclaré ne se \
+retire pas, il se reporte à l'identique d'une DSN à la suivante (cahier technique, § 2.1.1, p. 18). Remettre le NIR, ou le \
+remplacer par le NIR corrigé, daté. Rien n'est écrit.",
                     qui(salarie),
                     avant,
                     d.mois
@@ -376,7 +378,7 @@ remplacer par le NIR corrige, date. Rien n'est ecrit.",
             None => sans_date.push({
                 premiere_sans_date.get_or_insert(case);
                 format!(
-                "  - {} : declare(e) \u{ab} {} \u{bb} dans la DSN de {} (la paie declaree), {} dans la fiche",
+                "  - {} : déclaré(e) \u{ab} {} \u{bb} dans la DSN de {} (la paie déclarée), {} dans la fiche",
                 case.libelle(),
                 avant,
                 d.mois,
@@ -392,11 +394,11 @@ remplacer par le NIR corrige, date. Rien n'est ecrit.",
         return Err(a_remplir(case).refus(
             socle::echec::Classe::Refuse,
             format!(
-                "La DSN de {} ne se fait pas : l'identite de {} a change depuis sa derniere declaration, et la fiche ne dit pas \
-depuis quand.\n{}\nLa DSN declare l'ancienne valeur et la date du changement (bloc \u{ab} Changements individu \u{bb} \
-S21.G00.31, cahier technique p. 177 ; \u{ab} obligatoirement des la premiere DSN mensuelle dans laquelle est utilisee \
-la nouvelle identite \u{bb}, p. 20) : dater ce changement (remettre l'ancienne valeur, enregistrer, puis saisir la \
-nouvelle : l'ecran demande alors la date d'effet). Rien n'est ecrit.",
+                "La DSN de {} ne se fait pas : l'identité de {} a changé depuis sa dernière déclaration, et la fiche ne dit pas \
+depuis quand.\n{}\nLa DSN déclare l'ancienne valeur et la date du changement (bloc \u{ab} Changements individu \u{bb} \
+S21.G00.31, cahier technique p. 177 ; \u{ab} obligatoirement dès la première DSN mensuelle dans laquelle est utilisée \
+la nouvelle identité \u{bb}, p. 20) : dater ce changement (remettre l'ancienne valeur, enregistrer, puis saisir la \
+nouvelle : l'écran demande alors la date d'effet). Rien n'est écrit.",
                 mois,
                 qui(salarie),
                 sans_date.join("\n")

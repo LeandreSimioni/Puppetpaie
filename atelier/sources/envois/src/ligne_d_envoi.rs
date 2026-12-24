@@ -43,7 +43,7 @@ pub fn noter_echec_d_envoi<D: EnRoute, Rt>(
     versions: Option<Vec<Version>>,
 ) -> R<Ligne> {
     detail.coupe(partis.to_vec(), Courriel::lire(echoue)?);
-    let reponse = if partis.is_empty() { format!("echec de l'envoi a {} : {}", echoue, message) } else { message.to_string() };
+    let reponse = if partis.is_empty() { format!("échec de l'envoi à {} : {}", echoue, message) } else { message.to_string() };
     noter(ctx, sorte(par_courriel(mois, qui, false, &en_liste(partis, ", "), &reponse, detail, versions)))
 }
 

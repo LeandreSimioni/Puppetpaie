@@ -57,7 +57,7 @@ geste), puis la graisse (taux, imports, fonctions avancées).
 - **Une notion, un type**, au glossaire (`docs/GLOSSAIRE.md`, une ligne courte) dans le lot qui le crée. **Un seul chemin pour chaque
   chose** ; un second se ferme dans le commit qui ouvre le premier.
 - **Chaque forme est déclarée une fois, en Rust** (`serde`, `deny_unknown_fields`) et lue par une seule fonction stricte.
-  Seule une réponse de Google ou un message du client MCP peut porter des clés inconnues
+  Seule une réponse de Google ou du fournisseur de l'assistant peut porter des clés inconnues
   (`socle::forme::ReponseDUnTiers`, `lire_reponse_tiers`) ; nos formes et les retours de la norme restent stricts. Les
   notes d'un fichier sont `source`, `note` et `quoi`.
 - **Vide, illisible, non** : une valeur absente ou `null` est vide, et vide n'est pas zéro ; elle ne s'écrit pas et ne
@@ -125,7 +125,7 @@ qui existe pour une contrainte et ajouter à côté au lieu de remplacer ; poser
 **Tout se décide dans la route ; la page montre.** Une personne clique dans la page, un LLM lit la réponse des routes : ce
 sont deux écrans du même logiciel, et ce que la page déciderait seule, l'autre ne le saurait pas. On ne distingue donc
 jamais un « côté écran » et un « côté LLM ». La page ne parle au moteur que par `/api/<route>` ; le
-pont de la fenêtre ne fait que ses listes `NOMS_ACCUEIL` et `NOMS_LOGICIEL` (`moteur/src/interface/mod.rs`).
+pont de la fenêtre ne fait que ses listes `NOMS_ACCUEIL`, `NOMS_LOGICIEL` et `NOMS_ASSISTANT` (`moteur/src/interface/mod.rs`).
 
 **Trois questions jugent un écran :** qui lit la route voit-il les mêmes cases, les mêmes choix, les mêmes phrases ? Y
 voit-il les gestes permis ici (bouton, libellé, route, charge) ? La page décide-t-elle encore quelque chose ? N'est à la
@@ -184,13 +184,18 @@ page que le confort de la main (le curseur, un calendrier où l'on coche).
 
 **Une seule vérification, à l'arrivée.** Opus vérifie beaucoup de lui-même : ici, il vérifie une fois, au bon moment.
 
-**On compile peu** (Léandre, 15/12/2026 : « pourquoi tu compiles à chaque fois, c'est ça qui fait perdre un temps fou »,
-« on compile que quand on est sûr du truc » ; 23/12/2026 : « refaire le binaire à chaque fois, c'est hyper fastidieux »).
-**Au moins une heure de code entre deux compilations du binaire** ou d'une suite, comptée depuis la fin de la précédente (la relecture est du temps de code, celui de la machine non), le binaire et les
-tests du lot dans la même commande ; un test rouge se corrige et se relance
-seul, par son nom, autant qu'il faut. Un balayage de l'écran ou une mesure suit la même règle : une fois, à la fin du lot,
-et seulement s'il répond à une question. On passe son temps à coder, pas à faire tourner la machine. Un verrou le tient
-(`.claude/hooks/compiler-peu.js`) ; il ne s'ouvre avant l'heure que si Léandre le demande (la fusion, un correctif urgent).
+**On compile une fois, quand le lot est fini, et c'est Léandre qui le dit** (24/12/2026 : « Moi, je choisis ») : plus rien à
+coder, la relecture faite, aucun agent en train de chercher des défauts. L'orchestrateur lui demande alors s'il a encore
+quelque chose à changer ; **« compile », en tête de son message, ouvre une compilation du binaire ou d'une suite, et une
+seule** ; « Compile pendant 8 heures » la laisse à l'orchestrateur ce temps-là (12 heures au plus, une par heure), pour un lot
+fini et relu, jamais pour voir ; « Ne compile plus » referme.
+**Attendre son mot n'arrête jamais le travail** (Léandre, 24/12/2026 : « que tu continues à travailler pour faire le maximum
+avant la compilation ») : on code, relit, vérifie les types, relance un test par son nom, rejoue avec le binaire déjà fait,
+toujours dans le lot en cours, jusqu'à ce qu'il soit fini ; on ne demande « compile » que quand il ne reste rien d'autre à faire dans le lot. Le binaire et les tests du lot se font dans la même commande ; un test rouge se corrige et se relance seul, par son
+nom, autant qu'il faut. Un balayage de l'écran ou une mesure suit la même règle : une
+fois, à la fin du lot, et seulement s'il répond à une question. On passe son temps à coder, pas à faire tourner la machine.
+Un verrou le tient (`.claude/hooks/compiler-peu.js`), sans exception, la fusion et l'urgence comprises ; une séance ouverte
+au-dessus du dépôt le reçoit du script de l'environnement. Le contourner est une faute ; un refus de trop se dit à Léandre.
 
 1. **Coder, sans compiler** : `cargo check` pour les types, rien d'autre.
 2. **Relire** : l'orchestrateur relit son diff, le relecteur neuf aussi ; on corrige, toujours sans compiler. Un lot nomme

@@ -9,6 +9,7 @@
 //! ou celui d'un modele special.
 
 
+use droit::fiche::QuiSeRemplit;
 use droit::fiche::Lue as _;
 use std::collections::BTreeMap;
 
@@ -70,16 +71,11 @@ pub fn normaliser(texte: &str) -> String {
 
 // ------------------------------------------------------ les valeurs du modele
 
-/// Une case texte de la fiche du salarie, que le modele exige : vide, elle se refuse en se nommant.
-fn case<T: AsRef<str>>(c: &Option<T>, cle: &str) -> R<String> {
-    c.ecrite(cle).map(str::to_string)
-}
-
-/// La forme lisible d'une case de la fiche du salarie si elle est dite, la forme declaree sinon (`case`).
-pub(crate) fn lisible<T: AsRef<str>>(affichage: &Option<String>, c: &Option<T>, cle: &str) -> R<String> {
+/// La forme lisible d'une case de la fiche du salarie si elle est dite, la forme declaree sinon (`Lue::ecrite`).
+pub(crate) fn lisible<T: AsRef<str>, F: QuiSeRemplit>(affichage: &Option<String>, c: &Option<T>, fiche: &F, case: F::Case) -> R<String> {
     match affichage.remplie() {
         Some(a) => Ok(a.to_string()),
-        None => case(c, cle),
+        None => c.ecrite(fiche, case).map(str::to_string),
     }
 }
 
@@ -320,12 +316,12 @@ fn lieu_du_contrat(e: &Engagement) -> String {
 /// Les valeurs offertes au modele. `remuneration`, `brut` et `net` sont ceux
 /// de la paie calculee ; `fiche` celle du salarie telle qu'elle vaut pour cet engagement ; `numero`, celui que la paie
 /// porte vraiment.
-fn marqueurs(lu: &droit::contexte::LuDeLaCompagnie, ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, sp: &droit::fiche::Spectacle, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
+fn marqueurs(lu: &droit::contexte::LuDeLaCompagnie, ent: &ChampsEntreprise, fiche: &droit::fiche::FicheSalarie, sp: &droit::fiche::Spectacle, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
     let e = &paie.engagement;
     let catalogues = lu.catalogues()?;
     let regles = &catalogues.regles();
     let remuneration: Vec<&LigneBrut> = paie.remuneration.iter().collect();
-    let licence = ent.licence_spectacle.ecrite("licence_spectacle")?.to_string();
+    let licence = ent.licence_spectacle.ecrite(&ent, droit::fiche::CaseEntreprise::LicenceSpectacle)?.to_string();
     let mut m = parties(ent, fiche, paie.salarie.metier_de_la_paie()?.as_ref(), Some(sp), e, numero)?;
     let mut poser = |k: Marqueur, v: String| {
         m.insert(k, v);
@@ -354,7 +350,7 @@ fn marqueurs(lu: &droit::contexte::LuDeLaCompagnie, ent: &ChampsEntreprise, fich
     }
     poser(Marqueur::RemunerationBrut, chiffres_en_euros(paie.brut));
     poser(Marqueur::RemunerationNetEstime, chiffres_en_euros(paie.net_a_payer));
-    poser(Marqueur::SpectacleTitre, case(&sp.titre, "titre")?);
+    poser(Marqueur::SpectacleTitre, sp.titre.ecrite(&sp, droit::fiche::CaseSpectacle::Titre).map(str::to_string)?);
     // LE NUMERO D'OBJET se reporte sur le contrat « a chaque fois que cela est possible » (annexes VIII et X, art. 47 § 3 :
     // atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt l. 1183-1184, et l'annexe X,
     // l. 1161-1162) : un spectacle qui n'en a pas encore fait son contrat, qui n'en dit rien. Le bulletin, lui, l'exige
@@ -380,27 +376,27 @@ fn marqueurs(lu: &droit::contexte::LuDeLaCompagnie, ent: &ChampsEntreprise, fich
 /// nomme comme le bareme du mois de la paie qui ecrit le document la nomme (`bareme::libelle_convention`) : le premier
 /// mois d'un contrat pour le contrat, le mois de l'avenant pour un avenant -- un contrat commence avant le logiciel n'a
 /// pas de bareme de son annee. `metier` : le metier de la paie (`SalarieDuContrat::metier_de_la_paie`).
-pub(crate) fn parties(ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, metier: Option<&droit::emplois::Metier>, sp: Option<&droit::fiche::Spectacle>, e: &Engagement, numero: Option<&NumeroContrat>) -> R<Valeurs> {
+pub(crate) fn parties(ent: &ChampsEntreprise, fiche: &droit::fiche::FicheSalarie, metier: Option<&droit::emplois::Metier>, sp: Option<&droit::fiche::Spectacle>, e: &Engagement, numero: Option<&NumeroContrat>) -> R<Valeurs> {
     let (idcc, convention) = convention_du_contrat(ent, sp, fiche, metier, &e.mois.premier_jour())?;
-    let sig = ent.signataire.exigee("signataire")?;
+    let sig = ent.signataire.exigee(&ent, droit::fiche::CaseEntreprise::Signataire)?;
     let mut m = Valeurs::new();
     let mut poser = |k: Marqueur, v: String| {
         m.insert(k, v);
     };
-    poser(Marqueur::EmployeurRaisonSociale, case(&ent.raison_sociale, "raison_sociale")?);
+    poser(Marqueur::EmployeurRaisonSociale, ent.raison_sociale.ecrite(&ent, droit::fiche::CaseEntreprise::RaisonSociale).map(str::to_string)?);
     let complement = ent.complement_adresse_affichage.remplie().or(ent.complement_adresse.remplie());
-    poser(Marqueur::EmployeurAdresse, droit::fiche::avec_complement(lisible(&ent.adresse_affichage, &ent.adresse, "adresse")?, complement));
-    poser(Marqueur::EmployeurCodePostal, case(&ent.code_postal, "code_postal")?);
-    poser(Marqueur::EmployeurCommune, lisible(&ent.commune_affichage, &ent.commune, "commune")?);
-    poser(Marqueur::EmployeurSiret, case(&ent.siret, "siret")?);
-    poser(Marqueur::EmployeurNaf, case(&ent.naf, "naf")?);
+    poser(Marqueur::EmployeurAdresse, droit::fiche::avec_complement(lisible(&ent.adresse_affichage, &ent.adresse, &ent, droit::fiche::CaseEntreprise::Adresse)?, complement));
+    poser(Marqueur::EmployeurCodePostal, ent.code_postal.ecrite(&ent, droit::fiche::CaseEntreprise::CodePostal).map(str::to_string)?);
+    poser(Marqueur::EmployeurCommune, lisible(&ent.commune_affichage, &ent.commune, &ent, droit::fiche::CaseEntreprise::Commune)?);
+    poser(Marqueur::EmployeurSiret, ent.siret.ecrite(&ent, droit::fiche::CaseEntreprise::Siret).map(str::to_string)?);
+    poser(Marqueur::EmployeurNaf, ent.naf.ecrite(&ent, droit::fiche::CaseEntreprise::Naf).map(str::to_string)?);
     poser(Marqueur::EmployeurIdcc, idcc.to_string());
     poser(Marqueur::EmployeurConvention, convention);
     poser(
         Marqueur::EmployeurSignataire,
-        format!("{} {}", lisible(&sig.prenom_affichage, &sig.prenom, "prenom")?, lisible(&sig.nom_affichage, &sig.nom, "nom")?),
+        format!("{} {}", lisible(&sig.prenom_affichage, &sig.prenom, &droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Prenom)?, lisible(&sig.nom_affichage, &sig.nom, &droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Nom)?),
     );
-    let fonction = case(&sig.fonction, "fonction")?;
+    let fonction = sig.fonction.ecrite(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Fonction).map(str::to_string)?;
     // « en qualité d'administratrice », « de président » : l'élision devant la fonction de qui signe.
     poser(Marqueur::EmployeurQualiteDe, de_devant(&fonction).to_string());
     poser(Marqueur::EmployeurSignataireFonction, fonction);
@@ -408,12 +404,12 @@ pub(crate) fn parties(ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalari
     // (`contrat_ecrit::marqueurs_au_mois`, qui suit).
     poser(Marqueur::SalarieCaseSignature, "L'artiste".into());
     let s = fiche;
-    poser(Marqueur::SalarieNom, case(&s.nom, "nom")?);
-    poser(Marqueur::SalariePrenom, lisible(&s.prenom_affichage, &s.prenom, "prenom")?);
-    poser(Marqueur::SalarieNomComplet, format!("{} {}", lisible(&s.prenom_affichage, &s.prenom, "prenom")?, case(&s.nom, "nom")?));
-    poser(Marqueur::SalarieDateNaissance, s.date_naissance.exigee("date_naissance")?.jj_mm_aaaa());
-    poser(Marqueur::SalarieLieuNaissance, lisible(&s.lieu_naissance_affichage, &s.lieu_naissance, "lieu_naissance")?);
-    poser(Marqueur::SalarieAdresse, lisible(&s.adresse_affichage, &s.adresse, "adresse")?);
+    poser(Marqueur::SalarieNom, s.nom.ecrite(&s, droit::fiche::CaseSalarie::Nom).map(str::to_string)?);
+    poser(Marqueur::SalariePrenom, lisible(&s.prenom_affichage, &s.prenom, &s, droit::fiche::CaseSalarie::Prenom)?);
+    poser(Marqueur::SalarieNomComplet, format!("{} {}", lisible(&s.prenom_affichage, &s.prenom, &s, droit::fiche::CaseSalarie::Prenom)?, s.nom.ecrite(&s, droit::fiche::CaseSalarie::Nom).map(str::to_string)?));
+    poser(Marqueur::SalarieDateNaissance, s.date_naissance.exigee(&s, droit::fiche::CaseSalarie::DateNaissance)?.jj_mm_aaaa());
+    poser(Marqueur::SalarieLieuNaissance, lisible(&s.lieu_naissance_affichage, &s.lieu_naissance, &s, droit::fiche::CaseSalarie::LieuNaissance)?);
+    poser(Marqueur::SalarieAdresse, lisible(&s.adresse_affichage, &s.adresse, &s, droit::fiche::CaseSalarie::Adresse)?);
     // En France, le code postal et la commune ; a l'etranger, le code de distribution, la localite et le pays.
     let commune = s.commune_affichage.remplie().or(s.commune.portee());
     let (code, ville) = s.ville_de_residence(commune)?;
@@ -424,11 +420,11 @@ pub(crate) fn parties(ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalari
     poser(
         Marqueur::SalarieNir,
         match s.nir.remplie() {
-            Some(nir) => format!("{}{}", nir, s.nir_cle.ecrite("nir_cle")?),
+            Some(nir) => format!("{}{}", nir, s.nir_cle.ecrite(&s, droit::fiche::CaseSalarie::NirCle)?),
             None => "en cours d'immatriculation".to_string(),
         },
     );
-    let emploi_texte = lisible(&s.emploi_affichage, &s.emploi, "emploi")?;
+    let emploi_texte = lisible(&s.emploi_affichage, &s.emploi, &s, droit::fiche::CaseSalarie::Emploi)?;
     poser(Marqueur::SalarieEmploi, emploi_texte.to_lowercase());
     poser(Marqueur::SalarieQualiteDe, de_devant(&emploi_texte).to_string());
     poser(Marqueur::SalarieAccord, accord(s.sexe()).to_string());
@@ -602,7 +598,10 @@ fn valeur_en_clair(ctx: &Contexte, nat: &droit::natures::Nature, terme: Champ, v
             _ => return Err(socle::refus!("{} : une durée en heures est attendue, lu {}", terme.nom(), texte)),
         },
         Champ::MotifRecours => droit::natures::MotifDeRecours::du_code(&texte).and_then(|m| nat.libelle_motif_recours(m)).ok_or_else(|| socle::refus!("Motif de recours {} inconnu pour un {}.", texte, nat.libelle))?,
-        Champ::Spectacle => droit::fiche::Lue::ecrite(&ctx.spectacle(&texte)?.titre, "titre")?.to_string(),
+        Champ::Spectacle => {
+            let sp = ctx.spectacle(&texte)?;
+            sp.titre.ecrite(&sp, droit::fiche::CaseSpectacle::Titre)?.to_string()
+        },
         Champ::Emploi => format!("« {} »", texte),
         _ => texte,
     })

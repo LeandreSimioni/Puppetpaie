@@ -182,17 +182,22 @@ impl Exoneration {
 /// est une part du SMIC mensuel, que ni une absence ni un temps partiel ne reduisent ; un mois ou le contrat commence ou
 /// finit le reduit au nombre de ses jours calendaires (BOSS, exoneration contrat d'apprentissage, § 120).
 pub fn exoneration(debut: Jour, periode: &Periode, smic: MontantUnitaire) -> R<Exoneration> {
-    let regles = regles()?;
-    let e = regles
-        .exonerations
-        .iter()
-        .filter(|e| e.contrats_depuis.is_none_or(|d| d <= debut))
-        .max_by_key(|e| e.contrats_depuis)
-        .ok_or_else(|| socle::fichiers::absent("exonerations"))?;
+    let e = regle_de_l_exoneration(debut)?;
     let mois = periode.fin().mois_civil();
     let entier = smic_mensuel(smic).fois_taux(e.part_du_smic);
     let plafond = entier.prorata(Jours::de_dates(periode.jours().count()), Jours::de_dates(mois.jours() as usize)).au_centime();
     Ok(Exoneration { plafond, csg_au_dela: e.csg_au_dela })
+}
+
+/// La regle de l'exoneration d'un contrat commence le `debut` : la derniere qui le prend, avec le texte qui la fonde.
+pub fn regle_de_l_exoneration(debut: Jour) -> R<ExonerationDeLApprenti> {
+    regles()?
+        .exonerations
+        .iter()
+        .filter(|e| e.contrats_depuis.is_none_or(|d| d <= debut))
+        .max_by_key(|e| e.contrats_depuis)
+        .cloned()
+        .ok_or_else(|| socle::fichiers::absent("exonerations"))
 }
 
 /// L'ANNEE D'APPRENTISSAGE au `jour`, d'un contrat commence le `debut` en annee `au_debut` : une de plus a chaque

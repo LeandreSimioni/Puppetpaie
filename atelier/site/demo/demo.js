@@ -75,6 +75,9 @@ const TYPES = { pdf: "application/pdf", txt: "text/plain;charset=utf-8", csv: "t
 let adresseMontree = null;
 let dossierOuvert = null;
 
+// UN PDF SE DESSINE PAR L'AFFICHEUR DU LOGICIEL (`dessinerLePdf`, js/pdf.js) : le lecteur du navigateur ne s'ouvre dans la
+// page d'aucun téléphone.
+
 function fermerLaMontre() {
   $("montre").hidden = true;
   $("montre-corps").replaceChildren();
@@ -85,7 +88,13 @@ function fermerLaMontre() {
   if (cadre) cadre.focus();
 }
 
+function quitterLaMontre() {
+  dossierOuvert = null;
+  fermerLaMontre();
+}
+
 function montrer(m) {
+  const dejaMontre = !$("montre").hidden;
   fermerLaMontre();
   const nom = m.chemin.split("/").pop();
   $("montre-nom").textContent = nom;
@@ -128,20 +137,44 @@ function montrer(m) {
     };
     lien("Ouvrir dans un autre onglet", (a) => { a.target = "_blank"; a.rel = "noopener"; });
     lien("Télécharger", (a) => { a.download = nom; });
-    if (ext === "pdf") {
-      const f = document.createElement("iframe");
-      f.title = nom;
-      f.src = adresseMontree;
-      corps.append(f);
+    // L'accueil des compagnies n'a pas l'afficheur : aucun PDF ne s'y ouvre.
+    const page = $("cadre") && $("cadre").contentWindow;
+    if (ext === "pdf" && page && page.dessinerLePdf) {
+      page.dessinerLePdf(m.octets, corps);
     } else {
       const p = document.createElement("p");
       p.textContent = "Ce fichier ne s'affiche pas ici : ouvrez-le dans un autre onglet, ou téléchargez-le.";
       corps.append(p);
     }
   }
+  if (!dejaMontre) unPasDePlus();
   $("montre").hidden = false;
   $("montre-fermer").focus();
 }
+
+// LE « PRÉCÉDENT » DU NAVIGATEUR RECULE DANS LE LOGICIEL, comme son « ‹ » (`reculer`, js/boites.js), et ne ramène pas
+// d'un coup à puppetpaie.fr (Léandre, 24/12/2026). Chaque pas en avant du logiciel (une boîte, une page, une compagnie, un
+// fichier montré) pose une entrée dans l'historique du navigateur ; « précédent » en reprend une et fait un pas en arrière :
+// le fichier montré, puis le logiciel, puis l'accueil des compagnies. De là, il quitte la démo.
+let pas = 0;
+function unPasDePlus() {
+  pas += 1;
+  history.pushState({ pas }, "");
+}
+
+async function reculer() {
+  if (!$("montre").hidden) { quitterLaMontre(); return true; }
+  const page = $("cadre") && $("cadre").contentWindow;
+  return !!page && !!page.reculer && page.reculer();
+}
+
+window.addEventListener("popstate", async (e) => {
+  const ou = (e.state && e.state.pas) || 0;
+  const enArriere = ou < pas;
+  pas = ou;
+  // « Suivant » ne rejoue rien.
+  if (enArriere && enMarche && !(await reculer())) history.go(-(ou + 1));
+});
 
 // UN PORT NEUF ENTRE LE RELAIS ET LE MOTEUR : un bout au worker, l'autre au service worker.
 function confierUnPort(versLeRelais) {
@@ -188,6 +221,9 @@ function ouvrirLeCadre() {
       quittee = true;
       ouvrirLeCadre();
     };
+    page.unPasDePlus = unPasDePlus;
+    // Tout PDF se dessine par l'afficheur du logiciel (js/pdf.js).
+    page.lecteurDePdf = () => false;
     // Une réponse qui n'est pas une page du logiciel (un refus en texte) ne se dira pas peinte : elle paraît telle quelle.
     if (!page.direPeinte || page.document.documentElement.dataset.peinte) faireParaitre(cadre, avant);
     else page.addEventListener("page-peinte", () => faireParaitre(cadre, avant), { once: true });
@@ -200,6 +236,8 @@ function ouvrirLeCadre() {
 function faireParaitre(cadre, avant) {
   if (!cadre.isConnected || cadre.id === "cadre") return;
   if (avant) avant.remove();
+  // Une compagnie qui s'ouvre est un pas de plus ; revenir à l'accueil n'en est pas un.
+  if (avant && cadre.contentWindow.document.getElementById("fenetre-accueil")) unPasDePlus();
   cadre.id = "cadre";
   if (!avant) cadre.classList.add("premier");
   cadre.classList.add("paru");
@@ -293,7 +331,7 @@ async function lancer() {
   lancerLeMoteur();
 }
 
-$("montre-fermer").addEventListener("click", () => { dossierOuvert = null; fermerLaMontre(); });
+$("montre-fermer").addEventListener("click", quitterLaMontre);
 
 $("relancer").addEventListener("click", () => {
   remplacee = false;

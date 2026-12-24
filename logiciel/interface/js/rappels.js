@@ -47,6 +47,7 @@ async function allerAuManque(champ, onglet, nom, cle, partie, lien) {
   const surPlace = !configurationCachee && fiche === FICHE_ACTIVE && (!nom || (cle || null) === CLE_ACTIVE);
   // La page qu'on quitte se demande avant de partir ; la boîte, elle, se garde telle qu'on l'a laissée.
   if (!surPlace && !(await quitterLEcran(document.querySelector("main")))) return;
+  quitterLeRefus(lien);
   prendreLeRetour(lien, surPlace);
   // Le message suivi par son lien a fait son travail.
   if (lien.closest("#message")) lien.closest("#message").classList.add("cachee");
@@ -55,9 +56,8 @@ async function allerAuManque(champ, onglet, nom, cle, partie, lien) {
   // avez modifié cette fiche » — suivre un manque après l'autre sans
   // enregistrer entre deux ne doit rien demander.
   if (configurationCachee) document.querySelector('.onglets button[data-vue="configuration"]').click();
-  if (surPlace) { if (r.categorie) montrerLaCategorie(r.categorie); }
-  else if (nom) await ouvrirFicheImportee(nom, cle);
-  else {
+  if (!surPlace && nom) await ouvrirFicheImportee(nom, cle);
+  else if (!surPlace) {
     const sous = document.querySelector(`.menu-configuration button[data-fiche="${fiche}"]`);
     if (sous && !sous.classList.contains("actif")) sous.click();
   }
@@ -180,13 +180,7 @@ async function revenir() {
   const r = RETOUR;
   RETOUR = r.avant;
   poserLeRetour();
-  const surPlace = r.vue === "configuration" && r.fiche === FICHE_ACTIVE && r.cle === CLE_ACTIVE;
-  if (surPlace) { if (r.categorie) montrerLaCategorie(r.categorie); }
-  else if (r.vue !== "configuration") {
-    document.querySelector(`.onglets button[data-vue="${r.vue}"]`).click();
-    await attendre(() => !document.getElementById(`vue-${r.vue}`).classList.contains("cachee"), 5000);
-  } else if (r.cle) await ouvrirFicheImportee(r.fiche, r.cle);
-  else await ouvrirUnePage(r.fiche, r.categorie, false);
+  await remontrerLaPage(r);
   if (r.boite) {
     r.boite();
     // Ce qu'on vient de remplir a pu changer ce que la boîte disait : elle se relit.
@@ -197,6 +191,74 @@ async function revenir() {
   await attendre(() => page.scrollHeight >= r.defile + page.clientHeight, 3000);
   page.scrollTop = r.defile;
 }
+
+/* LES PAGES D'AVANT (`PLACES`, la dernière en dernier), et celle qu'on regarde (`PLACE`) : l'onglet et, dans la
+ * Configuration, la page du menu, la fiche ouverte sous sa liste (`""` : une fiche neuve) et la catégorie de l'Employeur.
+ * Le « précédent » du navigateur y revient (`RECULER_LA_PAGE`). */
+let PLACE = null;
+const PLACES = [];
+const memePlace = (a, b) => !!a && !!b && ["vue", "fiche", "cle", "categorie"].every((k) => a[k] === b[k]);
+
+function placeOuverte() {
+  const vue = document.querySelector(".onglets button.actif").dataset.vue;
+  if (vue !== "configuration") return { vue, fiche: null, cle: null, categorie: null };
+  const categorie = document.querySelector("#menu-categories button.actif");
+  return { vue, fiche: FICHE_ACTIVE, cle: FICHE_NEUVE ? "" : CLE_ACTIVE, categorie: categorie ? categorie.dataset.categorie : null };
+}
+
+/** Une page vient de s'ouvrir : celle d'avant se retient. Une fiche refermée sur sa liste n'est pas un pas en avant : le
+ *  pas qui l'avait ouverte s'oublie. */
+function suivreLaPlace() {
+  const p = placeOuverte(), avant = PLACE;
+  if (memePlace(p, avant)) return;
+  PLACE = p;
+  if (!avant) return;
+  const memePage = avant.vue === p.vue && avant.fiche === p.fiche;
+  // L'Employeur s'ouvre, puis sa route dit ses catégories : la même page.
+  if (memePage && avant.cle === p.cle && !avant.categorie) return;
+  if (memePage && avant.cle !== null && p.cle === null) {
+    if (memePlace(PLACES.at(-1), p)) PLACES.pop();
+  } else {
+    // Une fiche neuve qu'on a quittée n'est plus là : on revient à sa liste.
+    PLACES.push(avant.cle === "" ? { ...avant, cle: null } : avant);
+    direUnPasDePlus();
+  }
+}
+
+/** Montrer la page `p` (une `PLACE`, ou le départ d'un lien : `RETOUR`) ; les pages ouvertes après elle s'oublient. */
+async function remontrerLaPage(p) {
+  const rang = PLACES.findLastIndex((x) => memePlace(x, p));
+  const vers = (vue) => {
+    document.querySelector(`.onglets button[data-vue="${vue}"]`).click();
+    return attendre(() => !document.getElementById(`vue-${vue}`).classList.contains("cachee"), 5000);
+  };
+  const enConfiguration = !document.getElementById("vue-configuration").classList.contains("cachee");
+  if (p.vue !== "configuration") await vers(p.vue);
+  else if (enConfiguration && p.fiche === FICHE_ACTIVE && p.cle === CLE_ACTIVE && !FICHE_NEUVE) { if (p.categorie) montrerLaCategorie(p.categorie); }
+  else {
+    if (!enConfiguration) await vers("configuration");
+    if (p.cle) await ouvrirFicheImportee(p.fiche, p.cle);
+    else await ouvrirUnePage(p.fiche, p.categorie, false);
+  }
+  if (rang >= 0) PLACES.length = rang;
+  PLACE = placeOuverte();
+}
+
+/** Reculer d'une page : le départ d'un lien suivi d'abord (`revenir`), puis la page d'avant, puis la liste des compagnies
+ *  (le « précédent » du navigateur, dans la démo), par la maison du bandeau. Une saisie non enregistrée se
+ *  demande ; rester, c'est avoir répondu. */
+RECULER_LA_PAGE = async () => {
+  if (RETOUR) { await revenir(); return true; }
+  const p = PLACES.at(-1);
+  if (!p) {
+    if (!document.body.classList.contains("accueil-possible")) return false;
+    document.getElementById("fenetre-accueil").click();
+    return true;
+  }
+  if (await quitterLEcran()) await remontrerLaPage(p);
+  return true;
+};
+suivreLaPlace();
 document.querySelector("#retour [data-revenir]").onclick = revenir;
 document.querySelector("#retour [data-rester]").onclick = lacherLeRetour;
 /* L'ÉTAPE D'UN RANG MÈNE AILLEURS (le geste d'un rappel : « Vérifier et envoyer ») : tout écran qui porte une saisie non

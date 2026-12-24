@@ -70,7 +70,7 @@ pub fn ouvrir(url: &str, profil: &std::path::Path, journal: &dyn Fn(&str)) -> Op
                 let reel = match disque::fichiers::resolu(&exe) {
                     Ok(r) => r,
                     Err(e) => {
-                        journal(&format!("{} ne se resout pas ({}).\n", exe.display(), e));
+                        journal(&format!("{} ne se résout pas ({}).\n", exe.display(), e));
                         exe.clone()
                     }
                 };
@@ -90,11 +90,11 @@ pub fn ouvrir(url: &str, profil: &std::path::Path, journal: &dyn Fn(&str)) -> Op
                     journal(&format!("Fenetre : {}\n", exe.display()));
                     return Some(p);
                 }
-                Err(e) => journal(&format!("Navigateur {} injoignable ({}) ; navigateur par defaut.\n", exe.display(), e)),
+                Err(e) => journal(&format!("Navigateur {} injoignable ({}) ; navigateur par défaut.\n", exe.display(), e)),
             }
         }
     }
-    journal("Fenetre : le navigateur par defaut.\n");
+    journal("Fenetre : le navigateur par défaut.\n");
     if let Err(e) = socle::adresse::Url::lire(url).and_then(|u| compagnie::poste::ouvrir_adresse(&u)) {
         journal(&format!("Le navigateur par defaut ne s'ouvre pas : {}\n", e.phrase));
     }

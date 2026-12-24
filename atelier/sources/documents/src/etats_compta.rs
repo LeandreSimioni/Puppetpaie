@@ -1587,8 +1587,8 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         if let Some(c) = charges {
             charges_dites += c;
         }
-        let fiche = ctx.salaries.get(&cle).ok_or_else(|| socle::fichiers::manque(cle.as_str()))?;
-        let nom = fiche.nom.exigee("nom")?;
+        let fiche = ctx.fiche_lue(&cle)?;
+        let nom = fiche.nom.exigee(&fiche, droit::fiche::CaseSalarie::Nom)?;
         let mut l = Ligne::nouvelle();
         l.t(C::Salarie, match fiche.prenom.portee() {
             Some(prenom) => format!("{} {}", nom, prenom),

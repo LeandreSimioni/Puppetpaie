@@ -71,8 +71,8 @@ la sécurité sociale qu'ils appliquent (D. 242-6-2, D. 242-6-14) sont relevés 
   écrite par l'import, la notification reçue, la saisie, et le taux collectif de l'annexe 1 de l'arrêté pour un risque
   « TC » (D. 242-6-14, I), que `routes::atmp::inscrire_l_arrete` inscrit au 1er janvier, à l'ouverture, dès que
   le socle livré porte l'arrêté de cette année : l'arrêté est « pour l'année » qu'il nomme (son titre), et `risques_atmp`
-  porte cette année (`annee`, lue par `droit::bareme::arrete_de_l_annee`) ; l'arrêté de 2026 ne s'inscrit pas en 2027. La paie ne lit que la case (`droit::bareme::taux_atmp_de_l_annee`) ; la ligne d'un
-  risque sans TC (ou en Alsace-Moselle) ne vaut pas au-delà de son année, et le taux notifié se demande. La
+  porte cette année (`annee`, lue par `droit::bareme::arrete_de_l_annee`) ; l'arrêté de 2026 ne s'inscrit pas en 2027. La paie ne lit que la case (`droit::bareme::taux_atmp_applique`) ; la ligne d'un
+  risque sans TC (ou en Alsace-Moselle) continue une année au plus, avec un avis, et le taux notifié se demande. La
   fiche Employeur dit, dans le « i » de la case AT/MP, le taux en vigueur, celui d'avant et celui à venir (`routes::atmp::dit_de_la_case`),
   `declarations::demarrage::poses` dans « Pour démarrer ».
 - `routes::importation::parametrage` : le code risque et le taux qu'une DSN importée déclare (S21.G00.40.040, .043).
@@ -91,6 +91,11 @@ la sécurité sociale qu'ils appliquent (D. 242-6-2, D. 242-6-14) sont relevés 
   `routes::atmp::d_un_etablissement`) ; un taux laissé vide est celui de l'annexe 1 pour un risque « TC »
   (`droit::bareme::taux_atmp_applique`, lu par `bareme_atmp` pour la compagnie comme pour ses établissements). Tout autre
   taux se saisit tel que la CARSAT le notifie à l'établissement.
+- **Le taux d'une année pas encore notifié** : celui de l'année d'avant continue, une année au plus
+  (`droit::bareme::taux_atmp_applique`). C'est une INFÉRENCE tirée de l'exemple de la fiche 863 de net-entreprises : un
+  taux notifié en novembre avec effet au 1er janvier, les mois déclarés à l'ancien taux restant à régulariser avec
+  l'Urssaf. Le logiciel nomme ces mois et ne les corrige pas
+  (`../net-entreprises-base-connaissances/net-entreprises-fiche863-code-risque-taux-atmp-20250409.txt`).
 
 ## Empreintes
 

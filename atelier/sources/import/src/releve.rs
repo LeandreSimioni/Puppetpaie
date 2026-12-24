@@ -139,7 +139,7 @@ impl Refus {
     pub fn en_echec(self) -> Echec {
         match self {
             Refus::Fabrique(r) => documents::fabrique::echec(r).reformuler(|p| format!("PDF que la fabrique n'ouvre pas : {}", p)),
-            Refus::Releve(e) => e.reformuler(|p| format!("releve du PDF illisible ({})", p)),
+            Refus::Releve(e) => e.reformuler(|p| format!("relevé du PDF illisible ({})", p)),
         }
     }
 }

@@ -842,7 +842,7 @@ fn contrats_recus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Charge
     }
     let notes = preparees.into_iter().map(|n| ecrire_la_note(ctx, n)).collect::<R<Vec<_>>>()?;
     let phrase = match notes.is_empty() {
-        true => socle::phrase!("Aucun papier coché : rien n'est noté."),
+        true => socle::phrase!("Rien à noter : aucun contrat coché n'attend de signature."),
         false => Phrase::jointes(notes.iter().map(|n| n.phrase.clone()), " "),
     };
     Ok(NotesRecues { phrase, notes })
@@ -1294,9 +1294,9 @@ fn note_preparee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
         None => "contrat".to_string(),
     };
     let (reponse, quand) = match courriel {
-        Some(m) => (format!("contrat signe par courriel ({}, {})", m.code, m.adresse), m.quand),
+        Some(m) => (format!("contrat signé par courriel ({}, {})", m.code, m.adresse), m.quand),
         None => (
-            if recu { format!("{} signe recu, range a la main", ce) } else { format!("mention retiree : le {} signe n'est pas la", ce) },
+            if recu { format!("{} signé reçu, rangé à la main", ce) } else { format!("mention retirée : le {} signé n'est pas là", ce) },
             socle::temps::secondes().a_la_seconde(),
         ),
     };
@@ -1860,6 +1860,11 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             (None, Some(d)) => gestes_du_rang.push(geste_du_voir(d, false).parmi(ChargeDeLaBoite::Papier, |_| PartDuContrat::default(), |x| x)),
             (None, None) => {}
         }
+        // LA QUESTION DE SA LIGNE (« signé ou pas ? ») y a sa reponse : revenu signe, il se note ici ; non, il se refait.
+        if let Some((avenant, _)) = a_demander {
+            let recu = ChargeRecu { mois, recus: Some(vec![papier_vise(avenant)]), retires: None };
+            gestes_du_rang.push(GesteDesRecus::avec_cases(Route::ContratRecu, recu, NOTER_SIGNE, Vec::new(), PartDuContrat::default(), crate::SansCharge {}).parmi(ChargeDeLaBoite::Recus, |v| v, |x| x));
+        }
         // SES VERSIONS, des qu'un papier en est parti.
         actions.extend(numero.clone().filter(|_| papier.is_some_and(|e| e.dernier.is_some() || e.signe.is_some())).map(|n| {
             crate::etapes::action(Route::VersionsDuContrat, ChargeVersions { mois, salarie: p.salarie.id.clone(), debut, numero: n }, None, "Autres versions".into())
@@ -1951,7 +1956,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     let a_envoyer = contrats.iter().any(|c| c.a_envoyer);
     let mut encarts: Vec<Encart> = signature.into_iter().collect();
     if fictive {
-        encarts.push(Encart::de(EtatDEcran::Information, "Compagnie fictive", "Rien ne part : la réponse est là aussitôt ; en vrai, elle peut prendre quelques jours."));
+        encarts.push(crate::ouverture::encart_fictive());
     }
     encarts.extend(en_tete.into_iter().chain(plus_a_signer).map(|x| Encart::de(EtatDEcran::Information, "", x)));
     if !rangs.is_empty() {
@@ -2257,9 +2262,9 @@ impl AvenantLu {
 /// La decision sur les papiers (`engagement::etats::etat_des_papiers`) l'appelle : rien ici ne la redemande.
 pub(crate) fn avenant_modifie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &engagement::etats::Valide, depuis: engagement::stock::VersionDeLEngagement) -> R<bool> {
     let o = v.objet();
-    let salarie = o.carte().salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+    let salarie = o.carte().salarie.clone().ok_or_else(|| ::engagement::carte::manque(::engagement::saisie::Champ::Salarie))?;
     let numero = o.carte().numero.clone().ok_or_else(|| socle::fichiers::absent("numero"))?;
-    let debut = engagement::debut_brut(&o.brut).ok_or_else(|| socle::fichiers::absent("debut"))?;
+    let debut = engagement::debut_brut(&o.brut).ok_or_else(|| ::engagement::carte::manque(::engagement::saisie::Champ::Debut))?;
     let Some(parti) = ContratPartiLu::de(ctx, &salarie, debut, &numero)? else { return Ok(false) };
     Ok(!parti.comparer(ctx, compagnie, depuis)?.modifications.is_empty())
 }

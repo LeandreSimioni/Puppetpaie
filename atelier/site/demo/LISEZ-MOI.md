@@ -48,7 +48,8 @@ cadre « / »            la page du logiciel : `/`, `/js/…`, `/api/<route>`, `
   rien et n'a pas de veille (`routes::filet`, `ecran_du_message` ; `problemes::passage`).
 - **Ce que le logiciel « ouvre »** (un PDF, un dossier) : sur un poste, un programme du poste le montre ; ici, le
   moteur le passe à la page (l'import `montrer`, `compagnie::poste`), qui l'affiche par-dessus le logiciel : un PDF
-  dans un cadre, tout fichier à ouvrir dans un autre onglet ou à télécharger, un dossier par la liste de ce qu'il
+  dessiné page après page par le pdf.js de la page des droits (`/droits/ocr/` ; le lecteur du navigateur ne s'ouvre dans
+  la page d'aucun téléphone), comme la pièce jointe d'un courriel simulé, tout fichier à ouvrir dans un autre onglet ou à télécharger, un dossier par la liste de ce qu'il
   contient.
 - **Sans second fil**, le premier passage de la veille (la relève jouée, les incidents) se fait quand la page du
   logiciel demande l'état de la veille (`Veille::suivie`), et un message à l'éditeur part sur place (`routes::en_fond`).
@@ -97,7 +98,7 @@ le moteur ni l'installation, et les incidents ne partent pas) et `frame-src 'sel
 est refusé ; `blob:` montre un PDF que le logiciel « ouvre ») :
 
 ```
-default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self' https://filet.puppetpaie.fr; frame-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://filet.puppetpaie.fr; frame-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 ```
 
 - `worker-src` n'est pas nécessaire : il retombe sur `script-src 'self'`.
@@ -114,7 +115,7 @@ default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inli
 Les pages que le relais fabrique ne portent pas les en-têtes du serveur : le relais leur pose sa propre politique
 (`relais.js`), sauf quand le moteur en donne une (ses PDF), comme le serveur du logiciel sur le poste. Elle ajoute à
 celle du site ce que la page du logiciel exige : ses scripts et attributs `on…` en ligne (`'unsafe-inline'`), ses
-feuilles de style (`style-src 'self'`) et ses styles en ligne, ses images (`img-src 'self'` : le cachet), ses appels
+feuilles de style (`style-src 'self'`) et ses styles en ligne, ses images (`img-src 'self'` : le cachet ; `data:` : les vignettes des captures de « Un problème, une idée ? »), ses appels
 (`connect-src 'self'`), ses cadres (`frame-src 'self'` : les PDF des courriels joués et de l'aperçu du bulletin), et
 `frame-ancestors 'self'` ; chacun casse quelque chose quand on le retire.
 

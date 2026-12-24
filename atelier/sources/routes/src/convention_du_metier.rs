@@ -214,7 +214,7 @@ fn representations_dites(n: Cachets) -> String {
 /// partie, son nom dans la table (`Convention::partie_dite`).
 fn titre_de(c: &Convention, partie: &PartieDeLaConvention) -> R<String> {
     let Some(annexe) = partie.annexe() else { return c.partie_dite(partie) };
-    let champ = declarations::champs::champ(NomDeFiche::Entreprise, CaseEntreprise::AnnexeConvention)?;
+    let champ = droit::cases_des_fiches::champ(NomDeFiche::Entreprise, CaseEntreprise::AnnexeConvention)?;
     champ.and_then(|c| c.libelles).and_then(|l| l.de(annexe.as_str()).map(str::to_string)).ok_or_else(|| socle::fichiers::absent(&format!("annexe_convention.libelles.{}", annexe)))
 }
 
@@ -427,6 +427,34 @@ pub(crate) fn de_la_carte(
     ce_que_fixe_la_convention(ctx, code, niveau, mois, contrat)
 }
 
+/// LE PLUS BAS DES MINIMUMS QUE LA CONVENTION FIXE A UNE LIGNE NEUVE de la rubrique que regle `regle`, sur la carte `c`
+/// du mois `vue` : lu comme l'aide le lit, pour ce que son salarie compte deja dans le mois et cette ligne, qui en paie
+/// au moins un de plus. Une ligne neuve ne se propose pas dessous (`crate::mois::ligne_neuve`).
+pub(crate) fn minimum_d_une_ligne_neuve(
+    ctx: &Contexte, vue: &engagement::saisie::VueDuMois, c: &engagement::saisie::Carte, code: &CodeEmploi, regle: &droit::catalogue::RegleDeRubrique,
+) -> R<Option<MontantUnitaire>> {
+    let Some(f) = de_la_carte(ctx, code, c.niveau.as_ref(), vue.mois, c.salarie.as_ref(), c.spectacle.as_ref())? else { return Ok(None) };
+    let lu = LuPour::Compagnie(ctx);
+    let (grille, _) = f.grille(&lu)?;
+    let compte = match &c.salarie {
+        Some(s) => {
+            let mut x = engagement::minima::compte_du_salarie(&ctx.lu.regles()?, vue, s, engagement::minima::CarteDuCompte::Ecrite(c))?;
+            x.representations += socle::grandeurs::Cachets::UN;
+            Some(x)
+        }
+        None => None,
+    };
+    let jour = engagement::jour_du_tarif(&[], vue.mois);
+    let mut bas: Option<MontantUnitaire> = None;
+    for a in f.releve.annexes_de(f.annexe.as_ref()) {
+        let Some(r) = a.rubrique(regle) else { continue };
+        if let Ok(Some((m, _, _))) = minimum_de_la_rubrique(&lu, grille, r, compte.as_ref(), None, Some(&jour), None)? {
+            bas = [bas, Some(m)].into_iter().flatten().min();
+        }
+    }
+    Ok(bas)
+}
+
 /// CE QUE LE SALARIE `salarie` COMPTE DANS LE MOIS `mois` POUR LA CARTE `carte` (`engagement::minima::compte_du_salarie`),
 /// sur le mois tel que la carte le voit (`crate::mois::mois_vu_par`) : ses cartes validees, telles qu'elles sont validees,
 /// et la carte elle-meme, telle qu'elle est ecrite, ou par son brouillon. Une carte neuve n'a rien d'ecrit ; une carte ecrite que le mois ne montre pas se refuse, comme a l'apercu.
@@ -450,7 +478,7 @@ fn compte_de_la_carte(
         crate::mois::CarteVisee::Ecrite(id) => {
             let i = crate::mois::rang_a_l_adresse(ctx, mois, &ids, id)?;
             let carte = i.dans(&vue.engagements).ok_or_else(|| {
-                socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes de {} ne s'alignent pas sur ses engagements."), mois.libelle(socle::mois::Graphie::Accentuee)))
+                socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes {} ne s'alignent pas sur ses engagements."), socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))))
             })?;
             engagement::minima::CarteDuCompte::Ecrite(carte)
         }

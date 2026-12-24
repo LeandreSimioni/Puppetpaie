@@ -84,12 +84,12 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Dire l'Historique d'un mois : ses documents, ses envois et ce qui en est revenu.",
     charge: &ChargeHistoriqueMois::CHARGE,
     exemple: r#"{"mois":"2026-11","partie":"envois"}"#,
-    rend: "mois, et un écran de rangs en lignes. Le mois seul : une ligne par partie, son compte (dit), et deplie, la lecture qui l'ouvre. Avec partie : ses papiers, une ligne chacun (dossiers : ce qui les ouvre ; s'il manque, le geste piece-partie qui le refait ; dit : pas encore envoyé, signé) ; partie envois : les envois réels du plus récent au plus ancien, où chacun en est, le compte de ses retours, et deplie, qui les ouvre, puis les essais. Avec envoi (celui qu'un rang deplie) : ses retours, ce qu'ils disent, leurs anomalies, la pièce à ouvrir, l'adresse où s'acquitte un mandat SEPA",
+    rend: "mois, sous (les parties sous lesquelles l'écran range un envoi ou les essais), et un écran de rangs en lignes. Le mois seul : une ligne par partie, son compte (dit), et deplie, la lecture qui l'ouvre. Avec partie : ses papiers, une ligne chacun (dossiers : ce qui les ouvre ; s'il manque, le geste piece-partie qui le refait ; dit : pas encore envoyé, signé) ; partie envois : les envois réels du plus récent au plus ancien, où chacun en est, le compte de ses retours, et deplie, qui les ouvre, puis les essais. Avec envoi (celui qu'un rang deplie) : ses retours, ce qu'ils disent, leurs anomalies, la pièce à ouvrir, l'adresse où s'acquitte un mandat SEPA",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois ou une liste des bulletins repris, que la phrase dit illisible" }],
     acte: Acte::Lit,
     phrase: 0,
     // Un mois de l'ecran de l'Historique (`historique-ecran`) se deplie sur elle.
-    ecran: Ecran::Lecture,
+    ecran: Ecran::Deplie(Place::Historique),
 }];
 
 /// La route de ce module, branchee sur l'enveloppe.
@@ -256,6 +256,10 @@ fn qui_du_contrat(ctx: &Contexte, nom: &str, cle: &IdSalarie) -> String {
 struct Historique {
     phrase: Phrase,
     mois: Mois,
+    /// Les parties du mois sous lesquelles l'ecran range cette lecture, de la plus haute a la plus proche ; aucune : elle est
+    /// sous le mois meme.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    sous: Vec<ChargeHistoriqueMois>,
     #[serde(flatten)]
     ecran: EcranRendu<ChargeDuGeste>,
 }
@@ -1495,7 +1499,7 @@ fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::RetourOrganisme)
                 // Le retour d'un depot joue par une compagnie fictive (`envois::releve_retours::rattacher_simulation`, qui
                 // le reconnait a son flux) : le bilan est joue sans piece ; seule l'AER (nature 46) a la sienne, fabriquee
                 // (`aer_fictive`).
-                phrases.push("Compagnie fictive : ce retour est joué par le logiciel, sans pièce d'organisme.".into());
+                phrases.push("Ce retour est joué par le logiciel, sans pièce d'organisme.".into());
             } else {
                 phrases.push("La pièce de ce retour n'est pas archivée sur ce poste : ce qui est dit ici vient du relevé.".into());
             }
@@ -1793,8 +1797,8 @@ fn dsn_partie(ctx: &Contexte, mois: Mois) -> R<DsnPartie> {
     let encarts = std::iter::once(echeance).chain(rien_n_est_parti(&depots)).collect();
     let libelle = mois.libelle(socle::mois::Graphie::Accentuee);
     let phrase = match depots.len() {
-        0 => socle::phrase!("DSN de {} : rien n'est parti.", libelle),
-        n => socle::phrase!("DSN de {} : {} dépôt{}.", libelle, n, plur(n, "", "s")),
+        0 => socle::phrase!("DSN {} : rien n'est parti.", socle::texte::de(&libelle)),
+        n => socle::phrase!("DSN {} : {} dépôt{}.", socle::texte::de(&libelle), n, plur(n, "", "s")),
     };
     let ecran = EcranRendu { encarts, gestes: depot.into_iter().collect(), gestes_a_la_fin: true, rangs: depots.into_iter().map(DepotParti::en_rang).collect(), ..EcranRendu::vide() };
     Ok(DsnPartie { phrase, boite: crate::ecran::EcranEnBoite { titre: format!("DSN — {}", libelle), fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } })
@@ -1815,6 +1819,18 @@ impl Dite for FriseDesDocuments {
     fn phrase(&self) -> &Phrase {
         &self.phrase
     }
+}
+
+/// L'AER d'un salarie dont les documents du mois sont partis : revenue depuis, elle reste a envoyer ; pas encore la, elle
+/// suit la DSN (`documents::AER_A_VENIR`). Une paie qui ne se lit pas ne ferme pas ce qui est parti : elle ne dit rien ici.
+fn ce_que_devient_l_aer(ctx: &Contexte, c: &crate::etapes::ChargeDuSalarieDuMois) -> R<Option<crate::Encart>> {
+    if crate::documents::aer_arrivees(ctx, c.mois)?.contains(&c.salarie) {
+        return Ok(Some(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", "L'attestation employeur (AER) est arrivée depuis : elle reste à envoyer.")));
+    }
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    let departs = envois::journal::lu(&ctx.racine)?.departs;
+    let (paies, _) = crate::documents::charger_le_mois(ctx, compagnie, c.mois, &departs, Some(std::slice::from_ref(&c.salarie)))?;
+    Ok(crate::documents::aer_a_venir(ctx, c.mois, &paies)?.then(|| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", crate::documents::AER_A_VENIR)))
 }
 
 /// `documents-partis {mois, salarie}` : lu au journal ; rien ne part.
@@ -1841,7 +1857,12 @@ fn documents_partis(ctx: &Contexte, c: crate::etapes::ChargeDuSalarieDuMois) -> 
         0 => socle::phrase!("Documents de {} pour {} : rien n'est parti.", nom, libelle),
         n => socle::phrase!("Documents de {} pour {} : {} envoi{}.", nom, libelle, n, plur(n, "", "s")),
     };
-    let encarts = rien_n_est_parti(&depots).into_iter().collect();
+    // Partis sans l'AER qui lui est due : elle est encore a venir, ou elle est revenue et reste a envoyer.
+    let l_aer = match depots.is_empty() {
+        true => None,
+        false => ce_que_devient_l_aer(ctx, &c)?,
+    };
+    let encarts = rien_n_est_parti(&depots).into_iter().chain(l_aer).collect();
     let ecran = EcranRendu { encarts, rangs: depots.into_iter().map(DepotParti::en_rang).collect(), ..EcranRendu::vide() };
     Ok(FriseDesDocuments { phrase, boite: crate::ecran::EcranEnBoite { titre: format!("Documents — {}, {}", nom, libelle), fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } })
 }
@@ -1854,25 +1875,33 @@ fn historique(ctx: &Contexte, c: ChargeHistoriqueMois) -> R<Historique> {
     let libelle = le_mois.libelle(socle::mois::Graphie::Accentuee);
     // Les lignes du mois ; un signalement porte le mois de son evenement.
     let lignes = envois::journal::lire(&ctx.racine, None, Some(le_mois), None).map_err(|m| m.reclasser(Classe::Disque))?;
+    let mut sous = Vec::new();
     let (phrase, rangs): (Phrase, Vec<RangDuMois>) = match (c.envoi, c.partie) {
         (Some(rang), _) => {
-            let l = lignes.get(rang).ok_or_else(|| socle::refus!("Cet envoi n'est plus dans le journal de {} : rouvrir le mois.", libelle))?;
+            let l = lignes.get(rang).ok_or_else(|| socle::refus!("Cet envoi n'est plus dans le journal {} : rouvrir le mois.", socle::texte::de(&libelle)))?;
+            sous.push(ChargeHistoriqueMois::des_envois(le_mois));
+            if l.mode() == Mode::Test {
+                sous.push(ChargeHistoriqueMois { partie: Some(PartieDuMois::Essais), ..ChargeHistoriqueMois::du_mois(le_mois) });
+            }
             let retours = retours_lus(ctx, l)?;
             (socle::phrase!("{} : {}.", acte(ctx, l), socle::ecran::compte(retours.len(), "retour", "retours")), retours.into_iter().map(RetourLu::en_rang).collect())
         }
         (None, Some(partie @ (PartieDuMois::Envois | PartieDuMois::Essais))) => {
             let mode = if partie == PartieDuMois::Essais { Mode::Test } else { Mode::Reel };
+            if mode == Mode::Test {
+                sous.push(ChargeHistoriqueMois::des_envois(le_mois));
+            }
             let mut rangs = envois_du_mois(&lignes, mode).into_iter().map(|(rang, l)| rang_de_l_envoi(ctx, le_mois, rang, l)).collect::<R<Vec<_>>>()?;
             let n = rangs.len();
             let essais = envois_du_mois(&lignes, Mode::Test).len();
             if mode == Mode::Reel && essais > 0 {
                 rangs.push(rang_de_la_partie(le_mois, PartieDuMois::Essais, essais.to_string()));
             }
-            (socle::phrase!("{} de {} : {}.", partie.titre(), libelle, n), rangs)
+            (socle::phrase!("{} {} : {}.", partie.titre(), socle::texte::de(&libelle), n), rangs)
         }
         (None, Some(partie)) => {
             let rangs: Vec<RangDuMois> = papiers(ctx, le_mois, &lignes)?.into_iter().filter(|p| p.partie == partie).map(Papier::en_rang).collect();
-            (socle::phrase!("{} de {} : {}.", partie.titre(), libelle, rangs.len()), rangs)
+            (socle::phrase!("{} {} : {}.", partie.titre(), socle::texte::de(&libelle), rangs.len()), rangs)
         }
         (None, None) => {
             let papiers = papiers(ctx, le_mois, &lignes)?;
@@ -1887,10 +1916,10 @@ fn historique(ctx: &Contexte, c: ChargeHistoriqueMois) -> R<Historique> {
                 rangs.push(RangDeLEcran::dit("Aucun document".to_string(), Vec::new()));
             }
             rangs.push(rang_des_envois(le_mois, &lignes));
-            (socle::phrase!("Historique de {} : {} documents, {} envois.", libelle, papiers.len(), lignes.len()), rangs)
+            (socle::phrase!("Historique {} : {} documents, {} envois.", socle::texte::de(&libelle), papiers.len(), lignes.len()), rangs)
         }
     };
-    Ok(Historique { phrase, mois: le_mois, ecran: EcranRendu { rangs, en_lignes: true, ..EcranRendu::vide() } })
+    Ok(Historique { phrase, mois: le_mois, sous, ecran: EcranRendu { rangs, en_lignes: true, ..EcranRendu::vide() } })
 }
 
 /// La ligne d'une partie du mois, repliee : son titre et ce qu'elle dit d'elle (son compte).

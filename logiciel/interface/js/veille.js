@@ -99,17 +99,15 @@ function dessinerVeille(v) {
 
   // 1. L'ÉTAT, en une phrase. Le détail des relevés passe au survol : on
   //    le cherche rarement, et il reste à portée.
-  const detail = d ? [...d.injoignables, d.sauvegarde, d.retours, d.signatures, d.fiches].filter(Boolean).join("\n") : "";
+  const detail = d ? [v.dit.prochain, ...d.injoignables, d.sauvegarde, d.retours, d.signatures, d.fiches].filter(Boolean).join("\n") : "";
   if (v.sauvegarde_en_cours) suivreLesEtapes();
   // « HORS CONNEXION, C'EST QUAND IL N'Y A PAS INTERNET, PAS QUAND ON ATTEND » : l'attente
-  // dit l'heure du prochain relevé ; un service qui n'a pas répondu se nomme (au survol), et le relevé qui est
+  // dit l'heure du prochain relevé au survol ; un service qui n'a pas répondu se nomme, et le relevé qui est
   // passé reste dit. « Pas de réponse » seulement quand le relevé lui-même n'est pas passé.
   const k = v.dit;
-  const sansReponse = d ? d.injoignables.join("\n") : "";
   const morceaux = [`<span class="veille-etat" title="${echapper(detail)}">${echapper(k.etat)}${v.sauvegarde_en_cours
         ? ` · <span class="veille-etape">${echapper(v.etape || k.sauvegarde)}</span>` : ""}</span>${
-    k.muets ? ` — <span class="veille-sauvegarde" title="${echapper(sansReponse)}">${echapper(k.muets)}</span>` : ""}${k.fictive
-    ? ` · <button class="lien" data-fictive-explique="coulisses">${echapper(k.fictive)}</button>` : ""}`];
+    k.muets ? ` — <span class="veille-sauvegarde">${echapper(k.muets)}</span>` : ""}`];
   // LA SAUVEGARDE QUI N'ARRIVE PAS AU BOUT, à sa place : un dossier que
   // Google refuse une fois repart au passage suivant, sans bruit ; ce qui dure, le moteur le dit
   // en une phrase (`sauvegarde::souci`), et elle se lit ici, à côté de l'état, pas parmi les retours. Le moteur dit
@@ -177,14 +175,11 @@ function dessinerVeille(v) {
   const bh = texte.querySelector("#fictive-horloge");
   if (bh) bh.onclick = () => ouvrirBoite(`
     <div class="fictive-fenetre">
-      <h3>${echapper(motDe("compagnie_fictive"))} — ${echapper(k.horloge_titre)}</h3>
+      <h3>${echapper(k.horloge_titre)}</h3>
       <p class="intro">${echapper(k.horloge_intro)}</p>
       <ul>${d.horloge.map((x) => `<li>${echapper(x)}</li>`).join("")}</ul>
       <div class="actions"><button class="primaire" onclick="fermerBoite()">${echapper(motDe("compris"))}</button></div>
     </div>`);
-  texte.querySelectorAll("[data-fictive-explique]").forEach((b) => {
-    b.onclick = (ev) => { ev.preventDefault(); fenetreExplicationFictive(b.dataset.fictiveExplique); };
-  });
 }
 
 /** LE PASSAGE EN COURS, ÉTAPE PAR ÉTAPE : un message dans la ligne dit ce que fait la
@@ -192,7 +187,7 @@ function dessinerVeille(v) {
  *  drapeaux et l'étape que le moteur a écrite en y entrant, sans processus ni calcul — la page ne rame pas. Le passage
  *  fini, le bandeau se repeint d'un coup (`suivreVeille`). Un seul suivi à la fois. */
 let SUIVI_ETAPES = null;
-let RELEVE_DEMANDE = false;     // « relever maintenant » attend sa réponse : le suivi tient jusque-là
+let RELEVE_DEMANDE = false;     // « relever » attend sa réponse : le suivi tient jusque-là
 let RELEVE_VUE_EN_COURS = false; // la relève tournait au tour d'avant du suivi
 function suivreLesEtapes() {
   if (SUIVI_ETAPES || SERVEUR_PERDU) return;

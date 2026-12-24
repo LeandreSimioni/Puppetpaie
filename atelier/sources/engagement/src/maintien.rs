@@ -619,11 +619,11 @@ fn indemnites_des_jours(imp: &ArretSaisi, origine: Origine, arret: &Periode, abs
 /// Le refus d'un mois dont les indemnites d'un arret ne sont pas dites : une saisie a finir (`IJ_A_DIRE`).
 fn refus_des_indemnites(qui: &str, mois: Mois, arret: &Periode, majoree: bool) -> String {
     format!(
-        "{} : les indemnités journalières de {} (l'arrêt du {} au {}){} : le montant par jour{}, brut puis net de CSG et \
+        "{} : les indemnités journalières {} (l'arrêt du {} au {}){} : le montant par jour{}, brut puis net de CSG et \
 CRDS : celui du relevé de la CPAM ou le montant de principe proposé. Le maintien de salaire s'en déduit ; rien n'est \
 calculé.",
         qui,
-        mois.libelle(Graphie::Accentuee),
+        socle::texte::de(&mois.libelle(Graphie::Accentuee)),
         arret.debut().jj_mm_aaaa(),
         arret.fin().jj_mm_aaaa(),
         IJ_A_DIRE,

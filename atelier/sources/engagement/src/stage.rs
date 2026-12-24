@@ -119,7 +119,7 @@ pub(crate) fn lignes_du_mois(
     let Some(contrat) = e.contrat()? else {
         return Err(socle::refus!("{} : saisissez la date de début de son stage, celle de la convention signée, sous « Contrat ».", qui));
     };
-    let taux = e.gratification_horaire.ok_or_else(|| socle::fichiers::absent("gratification_horaire"))?;
+    let taux = e.gratification_horaire.ok_or_else(|| crate::carte::manque(crate::saisie::Champ::GratificationHoraire))?;
     let presence = crate::contrat_dans_le_mois(&contrat, mois, &qui)?;
     let programme = droit::conges::JoursTravailles::de_la_fiche(&ctx.fiche_de(salarie_de(e)?)?, au)?;
     let regles = droit::stage::regles()?;

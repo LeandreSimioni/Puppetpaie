@@ -975,7 +975,7 @@ impl Importe {
 
     /// Ce que l'import a lu de lui.
     pub fn pieces(&self) -> &Pieces {
-        self.objet.pieces().expect("un engagement importe a ses pieces (`de`)")
+        self.objet.pieces().expect("un engagement importé a ses pièces (`de`)")
     }
 
     /// La carte de l'engagement lui-meme (son salarie, ses bornes, son numero, sa nature).
@@ -1276,11 +1276,11 @@ impl Importe {
     ///
     /// Ce que les pieces ne disent pas est vide.
     pub fn paie(&self, ctx: &Contexte, mois: Mois) -> R<PaieImportee> {
-        let p = self.paies().get(&mois).ok_or_else(|| socle::refus!("{} (rang {}) : aucune paie importee en {}", self.objet.place.fichier, self.objet.place.rang, mois))?;
+        let p = self.paies().get(&mois).ok_or_else(|| socle::refus!("{} (rang {}) : aucune paie importée en {}", self.objet.place.fichier, self.objet.place.rang, mois))?;
         let nature = self.nature_rangee()?;
         let nat = nature.proprietes()?;
         let ctx = ctx.du_mois(mois)?;
-        let cle = self.carte().salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+        let cle = self.carte().salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
         // Une paie importee : ce que l'ancien logiciel a declare, son metier par son code declare, son etablissement celui
         // que sa DSN declare (`PaieVersee::etablissement` ; vide, le siege, comme un engagement d'ici qui n'en dit pas).
         let mut sal = crate::calcul::convention_de_l_employeur(&ctx, droit::fiche::SalarieDuContrat::sans_carte(crate::fiche_du_salarie(&ctx, cle)?));
@@ -1833,7 +1833,7 @@ fn mois_d_entree(carte: &Carte, pieces: &Pieces, dernier: Option<Mois>) -> R<Moi
     Ok(match (dernier, carte.debut) {
         (Some(d), _) if continue_ici(carte, pieces, d)? => d.suivant(),
         (_, Some(premier)) => premier.mois_civil(),
-        _ => pieces.paies.keys().next().copied().ok_or_else(|| socle::echec::refus("un engagement importe sans debut ni paie"))?,
+        _ => pieces.paies.keys().next().copied().ok_or_else(|| socle::echec::refus("un engagement importé sans début ni paie"))?,
     })
 }
 
@@ -1951,8 +1951,8 @@ pub fn dire_le_brut(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: 
         Some(b) if b == brut => return Ok(SortDuBrut::DejaDit),
         Some(b) => {
             return Err(socle::refus!(
-                "Les pièces de la paie de {} disent son salaire brut, {} € : il ne se remplace pas. Rien n'est écrit.",
-                mois.libelle(socle::mois::Graphie::Accentuee),
+                "Les pièces de la paie {} disent son salaire brut, {} € : il ne se remplace pas. Rien n'est écrit.",
+                socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)),
                 socle::grandeurs::ecrit::sans_zero::dit(b)
             ))
         }

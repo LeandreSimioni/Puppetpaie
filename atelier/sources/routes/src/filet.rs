@@ -124,7 +124,7 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Lit,
         phrase: 0,
         // Le rang « Ce qui part chez l'éditeur » de la boite (`signalements`) se deplie sur elle, sous « Avancé ».
-        ecran: Ecran::PieceAvancee(Place::Signaler),
+        ecran: Ecran::DeplieAvance(Place::Signaler),
     },
     Fiche {
         route: Route::DiagnosticRegler,

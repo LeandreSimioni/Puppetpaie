@@ -361,7 +361,7 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
             Route::CompagnieSupprimer => {
                 let autre = c.parent().unwrap().join("ajoutee-a-supprimer");
                 crate::outils::copier(&c.join("config"), &autre.join("config"));
-                std::fs::write(autre.join("COPIE-DE-DEVELOPPEMENT.json"), json!({"copie_de": "compagnie fictive ajoutee", "ajoutee": true, "quand": "2026-11-09T09:00:00", "quoi": "ajoutee"}).to_string()).unwrap();
+                std::fs::write(autre.join("COPIE-DE-DEVELOPPEMENT.json"), json!({"copie_de": "compagnie fictive ajoutée", "ajoutee": true, "quand": "2026-11-09T09:00:00", "quoi": "ajoutee"}).to_string()).unwrap();
                 let r = route(&autre, f.nom(), exemple, "2026-11-02");
                 assert!(!autre.exists(), "compagnie-supprimer : la compagnie est encore la");
                 r
@@ -412,6 +412,20 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
                 let r = route(&reelle, f.nom(), exemple, "2026-11-02");
                 assert_eq!(crate::outils::refus(&r).0, "Reseau", "{} : hors ligne, le refus du réseau : {}", f.nom(), r);
                 assert!(inst.join("fictives/fictive-essai/COPIE-DE-DEVELOPPEMENT.json").is_file(), "{} : hors ligne, la fictive est restée", f.nom());
+                continue;
+            }
+            // Un programme ne pose pas la cle de l'assistant (`Charge::sans_les_secrets`) : la route la demande, meme si sa charge la porte.
+            Route::AssistantEnregistrer => {
+                let mut charge = exemple;
+                charge["cle"] = json!("cle-d-essai");
+                let r = route_avec(&c, f.nom(), charge, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")]);
+                assert!(crate::outils::refus(&r).1.contains("Donnez la clé API"), "{} : {}", f.nom(), r);
+                continue;
+            }
+            // L'assistant ne repond que dans la fenetre : sa lecture montre la conversation, sa demande dit ou aller.
+            Route::AssistantDemander => {
+                let r = route(&c, f.nom(), exemple, "2026-11-02");
+                assert!(crate::outils::refus(&r).1.contains("dans la fenêtre PuppetPaie"), "{} : {}", f.nom(), r);
                 continue;
             }
             // La fictive de l'exemple est celle de l'installation a part, deja la (rien ne sort de la machine) : elle
@@ -605,7 +619,7 @@ fn installation_a_part(c: &Path, test: &str) -> (PathBuf, PathBuf) {
     let inst = crate::outils::installation(&dossier_de_test("structure", test), "2026.10.22");
     let demo = inst.join("fictives").join("ajoutee-demo");
     crate::outils::copier(&c.join("config"), &demo.join("config"));
-    std::fs::write(demo.join("COPIE-DE-DEVELOPPEMENT.json"), json!({"copie_de": "compagnie fictive ajoutee sur ce poste", "ajoutee": true, "quand": "2026-10-22T09:00:00", "quoi": "ajoutee"}).to_string()).unwrap();
+    std::fs::write(demo.join("COPIE-DE-DEVELOPPEMENT.json"), json!({"copie_de": "compagnie fictive ajoutée sur ce poste", "ajoutee": true, "quand": "2026-10-22T09:00:00", "quoi": "ajoutee"}).to_string()).unwrap();
     let reelle = ajouter_venant(&inst, "La Compagnie", Venue::Neuve).unwrap().racine;
     let livree = inst.join("fictives").join("fictive-essai");
     crate::outils::copier(&c.join("config"), &livree.join("config"));
@@ -663,7 +677,7 @@ fn le_catalogue_est_range() {
     use routes::catalogue::{Acte, Ecran, FICHES};
     for f in catalogue() {
         match f.ecran {
-            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => assert!(f.acte == Acte::Lit, "{} est une lecture et écrit", f.nom()),
+            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Deplie(_) | Ecran::DeplieAvance(_) | Ecran::Demande | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => assert!(f.acte == Acte::Lit, "{} est une lecture et écrit", f.nom()),
             _ => {}
         }
     }
@@ -2015,5 +2029,10 @@ fn le_lecteur_des_pieces_en_image_a_l_empreinte_du_depot() {
         let chemin = depot().join(DOSSIER_DU_DEPOT).join(f.nom);
         let octets = std::fs::read(&chemin).unwrap_or_else(|e| panic!("{} : {}", chemin.display(), e));
         assert_eq!(socle::fichiers::Empreinte::des_octets(&octets).texte(), f.empreinte, "{} n'a pas l'empreinte que le logiciel attend", f.nom);
+    }
+    // pdf.js, que le logiciel embarque : le meme fichier.
+    for nom in ["pdf.min.js", "pdf.worker.min.js"] {
+        let lire = |d: &str| std::fs::read(depot().join(d).join(nom)).unwrap();
+        assert!(lire("logiciel/interface/pdf") == lire("atelier/site/droits/ocr"), "{} livre n'est pas celui du depot", nom);
     }
 }

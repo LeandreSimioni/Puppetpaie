@@ -247,39 +247,39 @@ impl NatureDuRetour {
         use FormatDuRetour::{AgircArrco, Aucun, Harmonise, Neores, Oc, Pdf};
         use NatureDuRetour as N;
         Some(match self {
-            N::AccuseDEnregistrement => ("Accuse d'enregistrement electronique / avis de rejet", "le point de dépôt (SI DSN)", Harmonise),
-            N::CertificatDeConformite => ("Certificat de conformite / bilan d'anomalies", "le point de dépôt (SI DSN)", Harmonise),
-            N::BilanDIdentification => ("Bilan d'identification des salaries", "le SI DSN", Harmonise),
-            N::ControlesInterDeclarations => ("Controles inter-declarations / signalement AT-RT", "le SI DSN", Harmonise),
-            N::ControlesArretSixMois => ("Controles arret de plus de 6 mois", "le SI DSN", Harmonise),
-            N::ControlesTempsPartielTherapeutique => ("Controles temps partiel therapeutique", "le SI DSN", Harmonise),
-            N::AccuseArretSixMois => ("Accuse de reception arret +6mois (A6M)", "la CNAM", Aucun),
-            N::TauxAtMp => ("Compte-rendu metier taux AT/MP (notification de la Carsat)", "la CNAM (taux AT/MP)", Harmonise),
-            N::AccuseTptCnam => ("Accuse de reception TPT CNAM", "la CNAM", Aucun),
-            N::AccuseTptMsa => ("Accuse de reception TPT MSA", "la MSA", Aucun),
-            N::AccuseFranceTravail => ("Accuse de reception France Travail", "France Travail", Aucun),
-            N::CompteRenduCdduD => ("Compte-rendu metier CDDU-D", "France Travail", Harmonise),
+            N::AccuseDEnregistrement => ("Accusé d'enregistrement électronique / avis de rejet", "le point de dépôt (SI DSN)", Harmonise),
+            N::CertificatDeConformite => ("Certificat de conformité / bilan d'anomalies", "le point de dépôt (SI DSN)", Harmonise),
+            N::BilanDIdentification => ("Bilan d'identification des salariés", "le SI DSN", Harmonise),
+            N::ControlesInterDeclarations => ("Contrôles inter-déclarations / signalement AT-RT", "le SI DSN", Harmonise),
+            N::ControlesArretSixMois => ("Contrôles arrêt de plus de 6 mois", "le SI DSN", Harmonise),
+            N::ControlesTempsPartielTherapeutique => ("Contrôles temps partiel thérapeutique", "le SI DSN", Harmonise),
+            N::AccuseArretSixMois => ("Accusé de réception arrêt +6mois (A6M)", "la CNAM", Aucun),
+            N::TauxAtMp => ("Compte-rendu métier taux AT/MP (notification de la Carsat)", "la CNAM (taux AT/MP)", Harmonise),
+            N::AccuseTptCnam => ("Accusé de réception TPT CNAM", "la CNAM", Aucun),
+            N::AccuseTptMsa => ("Accusé de réception TPT MSA", "la MSA", Aucun),
+            N::AccuseFranceTravail => ("Accusé de réception France Travail", "France Travail", Aucun),
+            N::CompteRenduCdduD => ("Compte-rendu métier CDDU-D", "France Travail", Harmonise),
             N::AerCdduD => ("AER CDDU-D (archive PDF)", "France Travail", Pdf),
-            N::Fctu => ("AER ou compte-rendu metier FCTU", "France Travail", Harmonise),
-            N::CompteRenduSpectacle => ("Compte-rendu metier « cinema, spectacle, expatries »", "France Travail", Harmonise),
-            N::AerSpectacle => ("AER « cinema, spectacle » (archive PDF)", "France Travail", Pdf),
-            N::AccuseDeDistributionOc => ("Accuse de distribution a l'organisme complementaire", "l'organisme complémentaire", Aucun),
-            N::CompteRenduOc => ("Compte-rendu metier de l'organisme complementaire", "l'organisme complémentaire", Oc),
-            N::AccuseUrssaf => ("Accuse de reception URSSAF", "l'Urssaf", Aucun),
-            N::CompteRenduUrssafAgregees => ("Compte-rendu metier URSSAF, donnees agregees", "l'Urssaf", Harmonise),
-            N::AccuseAgircArrco => ("Accuse de reception AGIRC-ARRCO", "l'AGIRC-ARRCO", Aucun),
-            N::CompteRenduAgircArrco => ("Compte-rendu metier AGIRC-ARRCO", "l'AGIRC-ARRCO", AgircArrco),
-            N::MandatAAcquitter => ("Compte-rendu mandat a acquitter", "l'organisme complémentaire ou l'Urssaf", Aucun),
-            N::AccuseDgfip => ("Accuse de reception DGFiP", "la DGFiP", Aucun),
-            N::CompteRenduDgfipAgregees => ("Compte-rendu metier DGFiP, donnees agregees", "la DGFiP", Harmonise),
-            N::TauxPas => ("Compte-rendu metier DGFiP, donnees nominatives (taux du PAS)", "la DGFiP", Harmonise),
-            N::TauxSurTaux => ("Compte-rendu metier DGFiP, controles taux sur taux", "la DGFiP", Harmonise),
-            N::BonusMalus => ("Compte-rendu metier bonus-malus contribution chomage", "l'Urssaf ou la MSA", Harmonise),
-            N::Effectifs => ("Compte-rendu metier effectifs", "l'Urssaf ou la MSA", Neores),
-            N::UrssafImmediat => ("Compte-rendu metier URSSAF H+4 (immediat)", "l'Urssaf", Neores),
-            N::UrssafOpposable => ("Compte-rendu metier URSSAF J+5 (opposable)", "l'Urssaf", Neores),
-            N::Identite => ("Compte-rendu metier identite", "le SI DSN", Neores),
-            N::UrssafRappel => ("Compte-rendu metier URSSAF de rappel", "l'Urssaf", Neores),
+            N::Fctu => ("AER ou compte-rendu métier FCTU", "France Travail", Harmonise),
+            N::CompteRenduSpectacle => ("Compte-rendu métier « cinéma, spectacle, expatriés »", "France Travail", Harmonise),
+            N::AerSpectacle => ("AER « cinéma, spectacle » (archive PDF)", "France Travail", Pdf),
+            N::AccuseDeDistributionOc => ("Accusé de distribution à l'organisme complémentaire", "l'organisme complémentaire", Aucun),
+            N::CompteRenduOc => ("Compte-rendu métier de l'organisme complémentaire", "l'organisme complémentaire", Oc),
+            N::AccuseUrssaf => ("Accusé de réception URSSAF", "l'Urssaf", Aucun),
+            N::CompteRenduUrssafAgregees => ("Compte-rendu métier URSSAF, données agrégées", "l'Urssaf", Harmonise),
+            N::AccuseAgircArrco => ("Accusé de réception AGIRC-ARRCO", "l'AGIRC-ARRCO", Aucun),
+            N::CompteRenduAgircArrco => ("Compte-rendu métier AGIRC-ARRCO", "l'AGIRC-ARRCO", AgircArrco),
+            N::MandatAAcquitter => ("Compte-rendu mandat à acquitter", "l'organisme complémentaire ou l'Urssaf", Aucun),
+            N::AccuseDgfip => ("Accusé de réception DGFiP", "la DGFiP", Aucun),
+            N::CompteRenduDgfipAgregees => ("Compte-rendu métier DGFiP, données agrégées", "la DGFiP", Harmonise),
+            N::TauxPas => ("Compte-rendu métier DGFiP, données nominatives (taux du PAS)", "la DGFiP", Harmonise),
+            N::TauxSurTaux => ("Compte-rendu métier DGFiP, contrôles taux sur taux", "la DGFiP", Harmonise),
+            N::BonusMalus => ("Compte-rendu métier bonus-malus contribution chômage", "l'Urssaf ou la MSA", Harmonise),
+            N::Effectifs => ("Compte-rendu métier effectifs", "l'Urssaf ou la MSA", Neores),
+            N::UrssafImmediat => ("Compte-rendu métier URSSAF H+4 (immédiat)", "l'Urssaf", Neores),
+            N::UrssafOpposable => ("Compte-rendu métier URSSAF J+5 (opposable)", "l'Urssaf", Neores),
+            N::Identite => ("Compte-rendu métier identité", "le SI DSN", Neores),
+            N::UrssafRappel => ("Compte-rendu métier URSSAF de rappel", "l'Urssaf", Neores),
             _ => return None,
         })
     }
@@ -315,10 +315,10 @@ impl NatureDuRetour {
             return self.libelle_dit();
         }
         match self {
-            N::AccuseDEnregistrement => "avis de rejet du depot".into(),
-            N::CertificatDeConformite => "certificat de conformite / bilan d'anomalies".into(),
-            N::BilanDIdentification => "bilan d'identification des salaries".into(),
-            N::CertificatDpae => "certificat de conformite des DPAE".into(),
+            N::AccuseDEnregistrement => "avis de rejet du dépôt".into(),
+            N::CertificatDeConformite => "certificat de conformité / bilan d'anomalies".into(),
+            N::BilanDIdentification => "bilan d'identification des salariés".into(),
+            N::CertificatDpae => "certificat de conformité des DPAE".into(),
             autre => format!("nature {} (inconnue du canal DPAE)", autre),
         }
     }
@@ -870,7 +870,7 @@ fn controle_declaration(c: &[char]) -> R<()> {
     if commence_par(c, 0, "<?xml") && blanc_xml(c.get(5)) {
         if let Some(fin) = chercher(c, 5, "?>") {
             if !declaration_valide(&c[5..fin]) {
-                return Err(mal_forme("XML mal forme : la declaration <?xml ?>"));
+                return Err(mal_forme("XML mal formé : la déclaration <?xml ?>"));
             }
         }
     }
@@ -922,7 +922,7 @@ fn controle_expat(s: &str) -> R<()> {
             k += 1;
         }
         if k > debut && c.get(k) == Some(&';') && ((0xD800..0xE000).contains(&v) || v > 0x10FFFF) {
-            return Err(mal_forme("XML mal forme : un numero de caractere invalide"));
+            return Err(mal_forme("XML mal formé : un numéro de caractère invalide"));
         }
         Ok(())
     };
@@ -946,7 +946,7 @@ fn controle_expat(s: &str) -> R<()> {
             let est_declaration = i == 0 && cible == ['x', 'm', 'l'] && blanc_xml(c.get(fin));
             let xml = cible.len() == 3 && cible.iter().collect::<String>().eq_ignore_ascii_case("xml");
             if (!nom_valide(cible) || cible.contains(&':') || (xml && !est_declaration)) || !(blanc_xml(c.get(fin)) || commence_par(&c, fin, "?>")) {
-                return Err(mal_forme("XML mal forme : un caractere inattendu"));
+                return Err(mal_forme("XML mal formé : un caractère inattendu"));
             }
             i = apres(&c, fin, "?>", 2);
         } else if commence_par(&c, i, "<!") {
@@ -961,7 +961,7 @@ fn controle_expat(s: &str) -> R<()> {
                 }
                 let fin = nom_a(k, &c, &|x| blanc_xml(Some(&x)) || matches!(x, '[' | '>'));
                 if !nom_valide(&c[k..fin]) {
-                    return Err(mal_forme("XML mal forme : un caractere inattendu"));
+                    return Err(mal_forme("XML mal formé : un caractère inattendu"));
                 }
             }
             while i < c.len() {
@@ -989,13 +989,13 @@ fn controle_expat(s: &str) -> R<()> {
             let fin = nom_a(i + 2, &c, &|x| blanc_xml(Some(&x)) || x == '>');
             let nom: String = c[i + 2..fin].iter().collect();
             if pile.pop().is_some_and(|ouvert| ouvert != nom) {
-                return Err(mal_forme("XML mal forme : une balise fermee sans etre ouverte"));
+                return Err(mal_forme("XML mal formé : une balise fermée sans être ouverte"));
             }
             i = apres(&c, i + 2, ">", 1);
         } else {
             let fin = nom_a(i + 1, &c, &|x| blanc_xml(Some(&x)) || x == '/' || x == '>');
             if fin > i + 1 && !nom_valide(&c[i + 1..fin]) {
-                return Err(mal_forme("XML mal forme : un caractere inattendu"));
+                return Err(mal_forme("XML mal formé : un caractère inattendu"));
             }
             let nom_balise: String = c[i + 1..fin].iter().collect();
             i = fin;
@@ -1017,15 +1017,15 @@ fn controle_expat(s: &str) -> R<()> {
                             break;
                         }
                         if !nom_valide(&c[i..fin]) {
-                            return Err(mal_forme("XML mal forme : un caractere inattendu"));
+                            return Err(mal_forme("XML mal formé : un caractère inattendu"));
                         }
                         let nom_attr: String = c[i..fin].iter().collect();
                         if let Some((prefixe, local)) = nom_attr.split_once(':') {
                             if (prefixe == "xmlns" && local == "xmlns") || (local == "xmlns" && prefixe != "xmlns" && !declares.contains(prefixe) && prefixe != "xml") {
-                                return Err(mal_forme("XML mal forme : un prefixe sans espace de noms"));
+                                return Err(mal_forme("XML mal formé : un préfixe sans espace de noms"));
                             }
                             if prefixe == "xmlns" && vide_apres(&c, fin) {
-                                return Err(mal_forme("XML mal forme : un prefixe retire"));
+                                return Err(mal_forme("XML mal formé : un préfixe retiré"));
                             }
                         }
                         i = fin;
@@ -1072,7 +1072,7 @@ fn lire_texte(s: &str) -> R<Arbre> {
 /// Le texte sans son BOM : un second est un caractere de tete que XML refuse.
 fn lire_texte_nu(s: &str) -> R<Arbre> {
     if s.starts_with('\u{feff}') {
-        return Err(mal_forme("XML mal forme : un caractere inattendu"));
+        return Err(mal_forme("XML mal formé : un caractère inattendu"));
     }
     controle_expat(s)?;
     let options = roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() };
@@ -1172,8 +1172,8 @@ fn erreur_codage(c: &Codage, nom: &str) -> Echec {
 
 /// `ET.fromstring(octets)` : l'encodage declare est celui qui decode.
 fn lire_octets(o: &[u8]) -> R<Arbre> {
-    let invalide = || echec(Classe::XmlIllisible, "XML mal forme : un caractere inattendu");
-    let incorrect = || echec(Classe::XmlIllisible, "l'encodage declare par le XML n'est pas le sien");
+    let invalide = || echec(Classe::XmlIllisible, "XML mal formé : un caractère inattendu");
+    let incorrect = || echec(Classe::XmlIllisible, "l'encodage déclaré par le XML n'est pas le sien");
     let (o, bom8) = match o.strip_prefix(&[0xEF, 0xBB, 0xBF]) {
         Some(r) => (r, true),
         None => (o, false),
@@ -1541,7 +1541,7 @@ fn code_du_retour<T: ListeDeLaNorme>(code: Option<&str>, quoi: &str) -> R<Option
     .transpose()
 }
 
-/// L'arbre d'octets ; un XML mal forme n'en est pas un (`None`), tout autre refus (un
+/// L'arbre d'octets ; un XML mal formé n'en est pas un (`None`), tout autre refus (un
 /// encodage inconnu) remonte.
 fn octets_arbre(o: &[u8]) -> R<Option<Arbre>> {
     match lire_octets(o) {
@@ -2215,7 +2215,7 @@ pub fn taux_pas_d_octets(o: &[u8]) -> R<TauxPasLus> {
     let strategies: [(&'static str, fn(&Arbre) -> R<Vec<ReleveTauxPas>>); 4] = [
         ("rapport CRM nominatif", pas_rapport_crm),
         ("rubriques codees", pas_par_code),
-        ("noms metier NEODeS", pas_par_nom_metier),
+        ("noms métier NEODeS", pas_par_nom_metier),
         ("balayage large", pas_par_balayage),
     ];
     for (nom, f) in strategies {
@@ -2276,7 +2276,7 @@ fn nom_zip(o: &[u8], drapeaux: usize) -> R<String> {
     if drapeaux & 0x800 != 0 {
         std::str::from_utf8(o)
             .map(str::to_string)
-            .map_err(|e| echec(Classe::Illisible, format!("texte illisible en UTF-8 a l'octet {}", e.valid_up_to())))
+            .map_err(|e| echec(Classe::Illisible, format!("texte illisible en UTF-8 à l'octet {}", e.valid_up_to())))
     } else {
         cp437(o)
     }
@@ -2320,13 +2320,13 @@ fn extra_zip64(extra: &[u8], m: &mut Membre) -> R<()> {
     while e.len() >= 4 {
         let (tp, ln) = (u16_le(e, 0), u16_le(e, 2));
         if ln + 4 > e.len() {
-            return Err(mauvais(format!("archive zip abimee : champ supplementaire {:04x} (taille {})", tp, ln)));
+            return Err(mauvais(format!("archive zip abîmée : champ supplémentaire {:04x} (taille {})", tp, ln)));
         }
         if tp == 0x0001 {
             let mut d = &e[4..ln + 4];
             let mut lire = |champ: &str| -> R<u64> {
                 if d.len() < 8 {
-                    return Err(mauvais(format!("archive zip64 abimee : {} absent du champ supplementaire", champ)));
+                    return Err(mauvais(format!("archive zip64 abîmée : {} absent du champ supplémentaire", champ)));
                 }
                 let v = u64_le(d, 0);
                 d = &d[8..];
@@ -2374,7 +2374,7 @@ fn repertoire_zip(b: &[u8]) -> R<Vec<Membre>> {
         }
         let offset = EcartEnOctets::de_position(loc) - fin64;
         if reloff > offset {
-            return Err(mauvais("archive zip64 abimee : le reperage de la fin du repertoire"));
+            return Err(mauvais("archive zip64 abîmée : le repérage de la fin du répertoire"));
         }
         let lire56 = |de: EcartEnOctets| -> Option<&[u8]> {
             let de = de.au_plus(b.len())?;
@@ -2387,12 +2387,12 @@ fn repertoire_zip(b: &[u8]) -> R<Vec<Membre>> {
             data = lire56(offset).ok_or_else(pas_un_zip)?;
         }
         if !data.starts_with(b"PK\x06\x06") {
-            return Err(mauvais("archive zip64 sans fin de repertoire"));
+            return Err(mauvais("archive zip64 sans fin de répertoire"));
         }
         let (sz, dirsize, diroffset) = (EcartEnOctets::lu(u64_le(data, 4)), EcartEnOctets::lu(u64_le(data, 40)), EcartEnOctets::lu(u64_le(data, 48)));
         // `sz` ne compte ni la signature ni lui-meme (12 octets).
         if diroffset + dirsize != reloff || sz + EcartEnOctets::lu(12) != fin64 + extrasz {
-            return Err(mauvais("archive zip64 abimee : la fin du repertoire"));
+            return Err(mauvais("archive zip64 abîmée : la fin du répertoire"));
         }
         taille_cd = dirsize;
         decalage_cd = diroffset;
@@ -2400,22 +2400,22 @@ fn repertoire_zip(b: &[u8]) -> R<Vec<Membre>> {
     }
     let concat = location - taille_cd - decalage_cd;
     let Some(debut_cd) = (decalage_cd + concat).au_plus(b.len()) else {
-        return Err(mauvais("archive zip abimee : la position du repertoire"));
+        return Err(mauvais("archive zip abîmée : la position du répertoire"));
     };
     let fin_cd = match (EcartEnOctets::de_position(debut_cd) + taille_cd).au_plus(b.len()) {
         Some(f) => f,
-        None => unreachable!("le debut du repertoire et sa taille ne precedent pas le debut du fichier"),
+        None => unreachable!("le début du répertoire et sa taille ne précédent pas le début du fichier"),
     };
     let cd = &b[debut_cd..fin_cd];
     let mut membres = Vec::new();
     let (mut total, mut p) = (EcartEnOctets::ZERO, 0usize);
     while total < taille_cd {
         if cd.len() < p + 46 {
-            return Err(mauvais("archive zip tronquee : le repertoire"));
+            return Err(mauvais("archive zip tronquée : le répertoire"));
         }
         let c = &cd[p..p + 46];
         if &c[0..4] != b"PK\x01\x02" {
-            return Err(mauvais("archive zip abimee : la signature du repertoire"));
+            return Err(mauvais("archive zip abîmée : la signature du répertoire"));
         }
         p += 46;
         let (ln_nom, ln_extra, ln_comm) = (u16_le(c, 28), u16_le(c, 30), u16_le(c, 32));
@@ -2475,28 +2475,28 @@ fn lire_membre(b: &[u8], m: &Membre) -> R<Vec<u8>> {
         return Err(echec(Classe::Illisible, format!("negative seek value {}", m.decalage)));
     };
     if dec.saturating_add(30) > b.len() {
-        return Err(mauvais("archive zip tronquee : l'en-tete d'un fichier"));
+        return Err(mauvais("archive zip tronquée : l'en-tête d'un fichier"));
     }
     let h = &b[dec..dec + 30];
     if &h[0..4] != b"PK\x03\x04" {
-        return Err(mauvais("archive zip abimee : la signature de l'en-tete d'un fichier"));
+        return Err(mauvais("archive zip abîmée : la signature de l'en-tête d'un fichier"));
     }
     let (ln_nom, ln_extra) = (u16_le(h, 26), u16_le(h, 28));
     let debut_nom = dec + 30;
     let nom_brut = &b[debut_nom.min(b.len())..(debut_nom + ln_nom).min(b.len())];
     let debut_donnees = debut_nom + ln_nom + ln_extra;
     if m.drapeaux & 0x20 != 0 {
-        return Err(echec(Classe::ArchiveNonLue, "archive zip a donnees corrigees (bit 5) : non lue"));
+        return Err(echec(Classe::ArchiveNonLue, "archive zip à données corrigées (bit 5) : non lue"));
     }
     if m.drapeaux & 0x40 != 0 {
-        return Err(echec(Classe::ArchiveNonLue, "archive zip chiffree (bit 6) : non lue"));
+        return Err(echec(Classe::ArchiveNonLue, "archive zip chiffrée (bit 6) : non lue"));
     }
     let nom_en_tete = nom_zip(nom_brut, u16_le(h, 6))?;
     if nom_en_tete != m.original {
-        return Err(mauvais(format!("archive zip abimee : le repertoire nomme « {} », l'en-tete « {} »", m.original, nom_en_tete)));
+        return Err(mauvais(format!("archive zip abîmée : le répertoire nomme « {} », l'en-tête « {} »", m.original, nom_en_tete)));
     }
     if EcartEnOctets::de_position(debut_donnees) + EcartEnOctets::lu(m.taille_comp) > m.fin {
-        return Err(mauvais(format!("archive zip abimee : « {} » chevauche un autre fichier", m.original)));
+        return Err(mauvais(format!("archive zip abîmée : « {} » chevauche un autre fichier", m.original)));
     }
     if m.drapeaux & 1 != 0 {
         return Err(echec(Classe::ArchiveNonLue, format!("File « {} » is encrypted, password required for extraction", m.nom)));
@@ -2506,7 +2506,7 @@ fn lire_membre(b: &[u8], m: &Membre) -> R<Vec<u8>> {
         0 => {
             let n = (m.taille as usize).min(m.taille_comp as usize);
             if comprime.len() < n {
-                return Err(echec(Classe::ArchiveNonLue, format!("archive zip tronquee : « {} » stocke {} octets, il en annonce {}", m.original, comprime.len(), n)));
+                return Err(echec(Classe::ArchiveNonLue, format!("archive zip tronquée : « {} » stocké {} octets, il en annonce {}", m.original, comprime.len(), n)));
             }
             comprime[..n].to_vec()
         }
@@ -2540,7 +2540,7 @@ fn lire_membre(b: &[u8], m: &Membre) -> R<Vec<u8>> {
         }
     };
     if crc32(&donnees) != m.crc {
-        return Err(mauvais(format!("archive zip abimee : le CRC-32 de « {} » ne correspond pas", m.nom)));
+        return Err(mauvais(format!("archive zip abîmée : le CRC-32 de « {} » ne correspond pas", m.nom)));
     }
     Ok(donnees)
 }

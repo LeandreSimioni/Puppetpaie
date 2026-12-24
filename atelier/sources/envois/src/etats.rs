@@ -553,7 +553,7 @@ fn resume_en_parties(ligne: &Ligne) -> ResumeDUnEnvoi {
             } else if revenus > 0 {
                 Some(format!("{} contrat{} sur {} revenu{} signé{}", revenus, pluriel(revenus), n, pluriel(revenus), pluriel(revenus)))
             } else {
-                Some("pas encore revenu signé".to_string())
+                Some("aucun retour signé".to_string())
             }
         }
         Ligne::Documents(_) | Ligne::ContratContresigne(_) | Ligne::RegularisationCasc(_) => None,
@@ -1496,8 +1496,8 @@ mod tests {
         let pose = &fichier[0].retours_organisme()[0];
         assert_eq!(pose.verdict(), Some(Verdict::Ko));
         assert_eq!(pose.anomalies(), Some(&["Code URSSAF invalide (bloquant) -- FAVART".to_string()][..]));
-        assert_eq!(pose.libelle, "Certificat de conformite / bilan d'anomalies");
-        assert_eq!(fichier[1].retours_organisme()[0].libelle, "bilan d'identification des salaries");
+        assert_eq!(pose.libelle, "Certificat de conformité / bilan d'anomalies");
+        assert_eq!(fichier[1].retours_organisme()[0].libelle, "bilan d'identification des salariés");
         // un second passage ne rajoute rien
         assert_eq!(rattacher_retours(&r, &retours, &contenus, &mut Vec::new(), &mut Vec::new()).unwrap(), 0);
         std::fs::remove_dir_all(&r).unwrap();

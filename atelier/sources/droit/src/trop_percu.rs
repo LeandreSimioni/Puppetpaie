@@ -66,6 +66,16 @@ fn limites() -> R<Arc<LimitesDuTropPercu>> {
     socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/trop-percu-base.json"), socle::du_logiciel!("Les limites d'une retenue de trop-perçu livrées avec le logiciel ne se lisent pas."), Ok)
 }
 
+/// Le bareme livre n'a pas les limites du `jour`.
+fn inconnue(jour: Jour) -> socle::echec::Echec {
+    socle::echec::erreur(socle::echec::Classe::BaremeSansValeur, format!("La limite d'une retenue de trop-perçu au {} n'est pas encore dans le logiciel : rien ne se retient, la personne peut rembourser par virement.", jour.jj_mm_aaaa()))
+}
+
+/// LA SOMME QUE LA LOI LAISSE TOUJOURS A LA PERSONNE, au `jour` (`SommeLaissee`) : une paie qui ne la depasse pas ne retient rien.
+pub fn toujours_laisse(jour: Jour) -> R<Montant> {
+    Ok(limites()?.toujours_laisse.iter().find(|s| s.depuis <= jour && jour <= s.jusqu_au).ok_or_else(|| inconnue(jour))?.montant)
+}
+
 /// LE PLUS QU'UNE PAIE VERSEE LE `jour` PUISSE RETENIR D'UN TROP-PERCU, au centime inferieur : le dixieme de `net`, sans
 /// depasser la part saisissable, ni laisser moins que la somme toujours laissee. `net` : la remuneration apres les
 /// cotisations et le prelevement a la source, sans les remboursements de frais (L3252-3). Les tranches de R3252-2 sont
@@ -73,11 +83,8 @@ fn limites() -> R<Arc<LimitesDuTropPercu>> {
 /// (`Classe::BaremeSansValeur`) : le bareme livre n'a pas ceux de ce jour-la.
 pub fn plafond(net: Montant, jour: Jour, a_charge: usize) -> R<Montant> {
     let l = limites()?;
-    let inconnu = || {
-        socle::echec::erreur(socle::echec::Classe::BaremeSansValeur, format!("La limite d'une retenue de trop-perçu au {} n'est pas encore dans le logiciel : rien ne se retient, la personne peut rembourser par virement.", jour.jj_mm_aaaa()))
-    };
-    let bareme = l.baremes.iter().find(|b| b.depuis <= jour && jour <= b.jusqu_au).ok_or_else(inconnu)?;
-    let laisse = l.toujours_laisse.iter().find(|s| s.depuis <= jour && jour <= s.jusqu_au).ok_or_else(inconnu)?.montant;
+    let bareme = l.baremes.iter().find(|b| b.depuis <= jour && jour <= b.jusqu_au).ok_or_else(|| inconnue(jour))?;
+    let laisse = toujours_laisse(jour)?;
     if net <= laisse {
         return Ok(Montant::ZERO);
     }

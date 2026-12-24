@@ -6,8 +6,8 @@
 //! D241-24) et l'exoneration d'impot sur le revenu (CGI 81 quater) qui sort leur montant net de la remuneration nette
 //! fiscale. Textes : `logiciel/donnees/permanents-base.json`, `heures_en_plus`, qui les cite.
 //!
-//! LES HEURES SUPPLEMENTAIRES DE LA SEMAINE d'un salarie dont les heures sont ses lignes (un contrat d'usage, un
-//! technicien des annexes II et IV de la 3090 : `droit::clauses::HeuresSupplementairesDeLaSemaine`) : ses heures de la
+//! LES HEURES SUPPLEMENTAIRES DE LA SEMAINE d'un salarie dont les heures sont ses lignes et qui n'est pas artiste (un
+//! technicien en contrat d'usage : `droit::heures_en_plus::RegleDeLaSemaine`) : ses heures de la
 //! semaine civile, au-dela de la duree legale, deja payees par ses lignes d'heures, dont le moteur pose la majoration
 //! (`de_la_semaine`), moins celle des journees de grande amplitude de la meme semaine (`amplitude`) ; leur remuneration
 //! entiere suit le meme chemin (`apres_les_cotisations`).
@@ -23,6 +23,7 @@ use crate::ligne::QuantiteDeLigne;
 use crate::amplitude::JourDeTravail;
 use crate::saisie::{Carte, RangDansLeMois};
 use crate::Avis;
+use droit::heures_en_plus::RegleDeLaSemaine;
 use droit::contexte::IdSalarie;
 use socle::date::Jour;
 use std::collections::BTreeMap;
@@ -166,13 +167,8 @@ fn d_une_periode(
     } else {
         let salarie = crate::conges::salarie_de(e)?;
         let deja = if droit::heures_en_plus::paliers_conventionnels(idcc)? || droit::clauses::releve(idcc)?.is_some_and(|c| c.heures_supplementaires.is_some()) {
-            {
-                // L'annee des heures supplementaires : l'annee civile, ou celle qu'un accord fixe
-                // (`ChampsEntreprise::debut_annee_heures_supplementaires`, une case des permanents).
-                let debut = ctx.entreprise.permanent.ouvrir(au).debut_annee_heures_supplementaires.dite().map(|d| d.mois());
-                let avant = crate::variables::mois_de_l_annee_des_heures(mois, debut)?;
-                crate::conges::heures_supplementaires_des_mois_anterieurs(ctx, &crate::variables::panier_des_mois(ctx, compagnie, &salarie, avant.clone()), &avant, mois)?
-            }
+            let debut = ctx.entreprise.permanent.ouvrir(au).debut_annee_heures_supplementaires.dite().map(|d| d.mois());
+            supplementaires_de_l_annee(ctx, compagnie, &salarie, debut, mois)?
         } else {
             Heures::ZERO
         };
@@ -209,30 +205,41 @@ fn d_une_periode(
     Ok((out, avis))
 }
 
-/// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE QUI VISENT LA CARTE `carte` (`droit::clauses::heures_supplementaires_de_la_semaine`) :
-/// celles de l'annexe de la fiche Employeur, pour un salarie que sa carte dit technicien ou administratif, comme la
-/// majoration d'amplitude (`amplitude::regle`). Une carte payee au mois a les siennes (`lignes`). `None` : aucune.
-fn regle_de_la_semaine(ctx: &Contexte, carte: &Carte) -> R<Option<droit::clauses::HeuresSupplementairesDeLaSemaine>> {
-    let (mensuelle, statut, _) = crate::proposees::lu_sur_la_carte(ctx, carte)?;
+/// LA REGLE DES HEURES SUPPLEMENTAIRES DE LA SEMAINE QUI VISE LA CARTE `carte` (`droit::heures_en_plus::RegleDeLaSemaine`),
+/// d'un salarie qu'elle dit technicien ou administratif, comme la majoration d'amplitude (`amplitude::regle`). Une carte
+/// payee au mois a les siennes (`lignes`). `None` : aucune.
+fn regle_de_la_semaine(ctx: &Contexte, carte: &Carte) -> R<Option<RegleDeLaSemaine>> {
+    let (mensuelle, statut, metier) = crate::proposees::lu_sur_la_carte(ctx, carte)?;
     if mensuelle == Some(true) {
         return Ok(None);
     }
-    droit::clauses::heures_supplementaires_de_la_semaine(ctx.entreprise.idcc.dite(), ctx.entreprise.annexe_convention.dite().copied(), statut)
+    RegleDeLaSemaine::visant(ctx.entreprise.idcc.dite(), ctx.entreprise.annexe_convention.dite().copied(), statut, metier.as_ref().map(|m| &m.code))
 }
 
-/// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE D'UNE CARTE (`de_la_semaine`) : la loi qui les majore (son seuil et ses
-/// paliers, que la route dit sous chaque ligne), et les lignes de leur majoration, chacune avec le rang (dans les lignes
+/// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE D'UNE CARTE (`de_la_semaine`) : la duree legale au-dela de laquelle elles se
+/// comptent (que la route dit sous chaque ligne), et les lignes de leur majoration, chacune avec le rang (dans les lignes
 /// de la carte) de la premiere ligne qui porte son taux, sous laquelle elle se pose.
 ///
-/// Heures supplémentaires de la semaine d'une carte, telles que le moteur les pose : la loi qui les majore, et les
+/// Heures supplémentaires de la semaine d'une carte, telles que le moteur les pose : la durée légale, et les
 /// lignes de leur majoration et de l'amplitude déduite, chacune sous la ligne d'heures qui porte son taux ; chaque
 /// heure a son rang dans la semaine du salarié, par son jour, puis par l'engagement (le premier commencé, puis l'ordre
 /// de l'écran), lu dans la saisie des autres cartes valides, jamais en calculant leur paie ; la majoration d'amplitude
 /// de toute la semaine se déduit, paie après paie dans l'ordre de leur première heure, chacune au plus sa majoration
 /// d'heures supplémentaires.
 pub struct DeLaSemaine {
-    pub loi: droit::permanents::HeuresSupplementaires,
-    pub lignes: Vec<(usize, crate::LignePaie)>,
+    pub seuil: Heures,
+    pub lignes: Vec<LigneDeLaSemaine>,
+}
+
+/// Une ligne que les heures supplementaires de la semaine posent sous la ligne de rang `sous` : leur majoration, de
+/// `majoration`, ou l'amplitude qui s'en deduit (sans majoration a elle).
+///
+/// Ligne des heures supplémentaires de la semaine : le rang de la ligne d'heures sous laquelle elle se pose, son taux de
+/// majoration, et la ligne de paie.
+pub struct LigneDeLaSemaine {
+    pub sous: usize,
+    pub majoration: Option<Taux>,
+    pub ligne: crate::LignePaie,
 }
 
 /// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE de la carte de rang `rang` parmi les cartes `cartes` de l'ecran de `mois`,
@@ -251,11 +258,13 @@ pub struct DeLaSemaine {
 ///   Chaque paie ne prend que les heures supplementaires de ses propres heures, au rang qu'elles ont : deux paies de la
 ///   semaine n'en prennent jamais deux fois la meme.
 /// - LEUR MAJORATION : chaque heure de rang au-dela de la duree legale prend celle de son palier
-///   (`droit::heures_en_plus::de_la_semaine`), au taux le plus haut des lignes du jour ou elle est faite
+///   (`RegleDeLaSemaine::majorees`), au taux le plus haut des lignes du jour ou elle est faite
 ///   (`amplitude::par_jour`) : une ligne `MAJORATION_SUPPLEMENTAIRE` par taux et par palier. INFERENCE, ecrite comme
 ///   telle : les textes ne disent pas quel taux horaire majorer quand les lignes d'un jour en ont plusieurs ; le moteur
 ///   prend celui que la majoration d'amplitude prend (Leandre, 02/12/2026 : l'interet du salarie).
-/// - LA MAJORATION D'AMPLITUDE DE LA SEMAINE S'EN DEDUIT, dans sa limite (annexe IV, art. 3.3.1 : « ces majorations
+/// - QUAND LES PALIERS COMPTENT L'ANNEE (1285, VI.12 : les 80 premieres heures, puis les suivantes), le rang d'une heure
+///   supplementaire suit celles des mois d'avant (`supplementaires_de_l_annee`), puis celles du mois, dans le meme ordre.
+/// - LA MAJORATION D'AMPLITUDE DE LA SEMAINE S'EN DEDUIT quand l'annexe le dit, dans sa limite (annexe IV, art. 3.3.1 : « ces majorations
 ///   seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires » ; note [1] de l'avenant du
 ///   21/07/2025) : les majorations d'amplitude de toute la semaine du salarie, celles des jours de la carte et celles
 ///   des autres cartes (jours coches ou au-dela du seuil, lus dans leur saisie), se deduisent des majorations des heures
@@ -270,23 +279,39 @@ pub fn de_la_semaine(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLa
     let carte = rang.dans(cartes).ok_or_else(|| socle::refus!(socle::du_logiciel!("La carte {} n'est pas dans son mois."), rang))?;
     let Some(s) = regle_de_la_semaine(ctx, carte)? else { return Ok(None) };
     let Some(salarie) = carte.salarie.as_ref() else { return Ok(None) };
-    let loi = droit::heures_en_plus::loi_de_la_semaine()?;
     let siens = crate::amplitude::par_jour(lignes);
     if siens.is_empty() {
-        return Ok(Some(DeLaSemaine { loi, lignes: Vec::new() }));
+        return Ok(Some(DeLaSemaine { seuil: s.seuil, lignes: Vec::new() }));
     }
     let deduite = s.amplitude_deduite;
     let sienne = PaieDeLaSemaine { debut: carte.debut, mois, rang };
     let a = if deduite { crate::amplitude::regle(ctx, carte)? } else { None };
     let mut apports = apports_des_jours(sienne, &siens, a.as_ref())?;
-    let lundis: std::collections::BTreeSet<Jour> = apports.iter().map(|x| x.lundi).collect();
+    let mut lundis: std::collections::BTreeSet<Jour> = apports.iter().map(|x| x.lundi).collect();
+    // Les paliers de l'annee rangent une heure apres toutes celles du mois : ses semaines d'avant comptent aussi.
+    if let Some(dernier) = lundis.last().copied().filter(|_| s.par_annee()) {
+        for d in socle::date::Periode::du_mois(mois).jours() {
+            let lundi = socle::date::Periode::semaine_civile(d)?.debut();
+            if lundi < dernier {
+                lundis.insert(lundi);
+            }
+        }
+    }
     for x in des_autres(ctx, compagnie, cartes, rang, salarie, mois, &lundis, deduite)? {
         if lundis.contains(&x.lundi) {
             apports.push(x);
         }
     }
-    let lignes = majorees(&loi, sienne, &apports)?;
-    Ok(Some(DeLaSemaine { loi, lignes }))
+    let lignes = majorees(&s, sienne, &apports, &|| supplementaires_de_l_annee(ctx, compagnie, salarie, None, mois))?;
+    Ok(Some(DeLaSemaine { seuil: s.seuil, lignes }))
+}
+
+/// LES HEURES SUPPLEMENTAIRES DU SALARIE `salarie` DEJA PAYEES DANS L'ANNEE, avant `mois` : l'annee civile, ou celle qui
+/// commence en `debut`, qu'un accord fixe et que la compagnie dit dans une case de ses permanents. Les paliers annuels
+/// d'une convention et son contingent les comptent.
+fn supplementaires_de_l_annee(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, salarie: &IdSalarie, debut: Option<socle::mois::MoisDeLAnnee>, mois: Mois) -> R<Heures> {
+    let avant = crate::variables::mois_de_l_annee_des_heures(mois, debut)?;
+    crate::conges::heures_supplementaires_des_mois_anterieurs(ctx, &crate::variables::panier_des_mois(ctx, compagnie, salarie, avant.clone()), &avant, mois)
 }
 
 /// UNE PAIE DE LA SEMAINE DU SALARIE, ce qui la designe et range ses heures un meme jour (`de_la_semaine`) : le debut de
@@ -378,12 +403,13 @@ fn apports_saisis(ctx: &Contexte, c: &Carte, paie: PaieDeLaSemaine, deduite: boo
     apports_des_jours(paie, &crate::amplitude::par_jour(&avec), a.as_ref())
 }
 
-/// LES LIGNES DES HEURES SUPPLEMENTAIRES DE LA PAIE `sienne` sous la loi `loi`, des apports `apports` de ses semaines
+/// LES LIGNES DES HEURES SUPPLEMENTAIRES DE LA PAIE `sienne` sous la regle `regle`, des apports `apports` de ses semaines
 /// (les siens et ceux des autres paies du salarie, `de_la_semaine`) : chaque semaine, les heures prennent rang par leur
 /// jour puis par leur paie ; chaque paie a la majoration de ses heures de rang au-dela de la duree legale ; puis les
 /// paies, dans l'ordre de leur premiere heure, deduisent la majoration d'amplitude de la semaine, chacune au plus la
-/// sienne, moins ce que les precedentes ont deduit. Dans l'ordre de leur rang.
-fn majorees(loi: &droit::permanents::HeuresSupplementaires, sienne: PaieDeLaSemaine, apports: &[Apport]) -> R<Vec<(usize, crate::LignePaie)>> {
+/// sienne, moins ce que les precedentes ont deduit. Dans l'ordre de leur rang. `deja` : celles de l'annee avant le mois,
+/// lues seulement si les paliers comptent l'annee et que la paie en a.
+fn majorees(regle: &RegleDeLaSemaine, sienne: PaieDeLaSemaine, apports: &[Apport], deja: &dyn Fn() -> R<Heures>) -> R<Vec<LigneDeLaSemaine>> {
     use crate::ligne::PaiementDeLigne;
     let mut semaines: BTreeMap<Jour, Vec<&Apport>> = BTreeMap::new();
     for x in apports {
@@ -392,6 +418,8 @@ fn majorees(loi: &droit::permanents::HeuresSupplementaires, sienne: PaieDeLaSema
     // Par taux et par majoration : leurs heures, et le rang de la premiere ligne qui porte le taux.
     let mut par_palier: Vec<(MontantUnitaire, Taux, Heures, usize)> = Vec::new();
     let mut deduite = Montant::ZERO;
+    let mut avant_le_mois: Option<Heures> = None;
+    let mut du_mois = Heures::ZERO;
     for jours in semaines.values_mut() {
         jours.sort_by_key(|x| (x.jour, x.paie));
         let mut faites = Heures::ZERO;
@@ -399,7 +427,22 @@ fn majorees(loi: &droit::permanents::HeuresSupplementaires, sienne: PaieDeLaSema
         // Les paies dans l'ordre de leur premiere heure, et la majoration des heures supplementaires de chacune.
         let mut paies: Vec<(PaieDeLaSemaine, Montant)> = Vec::new();
         for x in jours.iter() {
-            let paliers = droit::heures_en_plus::de_la_semaine(loi, faites, x.travail.heures);
+            let au_dela = regle.au_dela(faites, x.travail.heures);
+            // Le rang dans l'annee ne sert qu'aux heures supplementaires de cette paie.
+            let deja = if regle.par_annee() && x.paie == sienne && au_dela > Heures::ZERO {
+                let avant = match avant_le_mois {
+                    Some(h) => h,
+                    None => deja()?,
+                };
+                avant_le_mois = Some(avant);
+                avant + du_mois
+            } else {
+                Heures::ZERO
+            };
+            let paliers = regle.majorees(faites, x.travail.heures, deja)?;
+            if x.paie.mois == sienne.mois {
+                du_mois += au_dela;
+            }
             faites += x.travail.heures;
             amplitude += x.amplitude;
             if !paies.iter().any(|(p, _)| *p == x.paie) {
@@ -433,12 +476,13 @@ fn majorees(loi: &droit::permanents::HeuresSupplementaires, sienne: PaieDeLaSema
             }
         }
     }
-    let mut out: Vec<(usize, crate::LignePaie)> = par_palier
+    let mut out: Vec<LigneDeLaSemaine> = par_palier
         .iter()
         .map(|(t, m, h, k)| {
-            (
-                *k,
-                crate::LignePaie::Composee(crate::ligne::Composee {
+            LigneDeLaSemaine {
+                sous: *k,
+                majoration: Some(*m),
+                ligne: crate::LignePaie::Composee(crate::ligne::Composee {
                     rubrique: MAJORATION_SUPPLEMENTAIRE.code().clone(),
                     paiement: PaiementDeLigne::HeuresMajorees(courte(*h), courte(*t), m.en_coefficient()),
                     heures: None,
@@ -446,14 +490,18 @@ fn majorees(loi: &droit::permanents::HeuresSupplementaires, sienne: PaieDeLaSema
                     libelle: None,
                     dates: Vec::new(),
                 }),
-            )
+            }
         })
         .collect();
     let deduite = deduite.au_centime();
     if let Some(k) = par_palier.iter().map(|x| x.3).min().filter(|_| deduite > Montant::ZERO) {
-        out.push((k, crate::LignePaie::composee(AMPLITUDE_DEDUITE, PaiementDeLigne::une_fois(droit::catalogue::Unite::Forfait, deduite))));
+        out.push(LigneDeLaSemaine {
+            sous: k,
+            majoration: None,
+            ligne: crate::LignePaie::composee(AMPLITUDE_DEDUITE, PaiementDeLigne::une_fois(droit::catalogue::Unite::Forfait, deduite)),
+        });
     }
-    out.sort_by_key(|(k, _)| *k);
+    out.sort_by_key(|l| l.sous);
     Ok(out)
 }
 

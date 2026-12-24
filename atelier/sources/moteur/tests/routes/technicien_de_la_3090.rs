@@ -26,7 +26,7 @@ use serde_json::{json, Value};
 use crate::outils::rejeu::{rejouer_dossier, scenario};
 use socle::grandeurs::{Montant, Taux};
 
-use crate::outils::{dossier_de_test, grandeur, nombre, paie_ecrite, reussi, route, saisir, valider};
+use crate::outils::{carte_ouverte, dossier_de_test, grandeur, ligne_de_paie, nombre, paie_calculee, paie_ecrite, reussi, route, saisir, valider};
 
 /// Le jour de chaque geste : celui ou les Treteaux commencent.
 const JOUR: &str = "2026-11-02";
@@ -158,7 +158,15 @@ fn l_avantage_en_nature_maintenu_pendant_un_mois_sans_solde_garde_le_plafond_ent
     reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FORTUNY", "changements": sante}), "2020-01-01"));
     let logement = json!({"rubrique": "avantage_nature", "montant": 300, "genre": "03"});
     let cdi = json!({"salarie": "FORTUNY", "nature": "cdi", "debut": "2020-01-01", "lieu": "Dijon", "salaire_mensuel": 2400, "quotite_contrat": nombre("151.67"), "lignes": [logement]});
-    reussi(&valider(&c, "2026-10", None, &cdi, JOUR));
+    // Un repas sans taux prend, sur une carte au mois comme sur un cachet, le tarif de la convention (17,85 €) : le calcul
+    // paie ce que la carte montre. La carte est validée ensuite sans lui.
+    let mut au_repas = cdi.clone();
+    au_repas["lignes"] = json!([{"rubrique": "repas", "quantite": {"unites": 1}, "taux": null, "cases": ["restaurant"], "lieu": "Lyon", "dates": ["2026-10-12"], "planning": []}]);
+    let id = reussi(&saisir(&c, "2026-10", None, &au_repas, JOUR))["engagement"].clone();
+    let montree = carte_ouverte(&c, "2026-10", "FORTUNY", JOUR)["carte"]["lignes"][0].clone();
+    let payee = ligne_de_paie(&paie_calculee(&c, "2026-10", "FORTUNY", JOUR), "repas").expect("le repas");
+    assert_eq!((montant(&montree["montant"]), montant(&montree["taux_pris"]), montant(&payee["montant"])), (grandeur("17.85"), grandeur("17.85"), grandeur("17.85")), "{}", montree);
+    reussi(&valider(&c, "2026-10", Some(&id), &cdi, JOUR));
 
     reussi(&route(&c, "suspension-enregistrer", json!({"salarie": "FORTUNY", "debut": "2026-11-01", "fin": "2026-11-30", "motif": "501"}), JOUR));
     reussi(&route(&c, "mois", json!({"mois": "2026-11"}), JOUR));
@@ -300,6 +308,27 @@ fn les_heures_supplementaires_de_la_semaine_d_un_technicien_moins_l_amplitude() 
     assert_eq!(montant(&paie["paie"]["brut"]), grandeur("959.04"), "{}", paie);
 }
 
+/// LES PALIERS DE L'ANNEE DE LA 1285 (VI.12 : 25 % « pour chacune des 80 premières heures supplémentaires », 50 % pour les
+/// suivantes) RANGENT LES HEURES DU MOIS L'UNE APRES L'AUTRE. FORTUNY, en CDDU, 9 h 30 par jour a 18 € du lundi au samedi,
+/// quatre semaines de novembre 2026 : 22 h au-dela de 35 par semaine, 88 en tout ; 80 x 18 x 25 % = 360 € et
+/// 8 x 18 x 50 % = 72 € ; brut 228 x 18 + 432 = 4 536 €.
+#[test]
+fn les_heures_supplementaires_d_un_technicien_de_la_1285_suivent_les_paliers_de_l_annee() {
+    let c = les_treteaux_et_leur_regisseur("heures_supplementaires_1285");
+    let idcc = json!([{"case": "idcc", "valeur": "1285"}, {"case": "annexe_convention", "valeur": null}]);
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": idcc}), JOUR));
+    let jours: Vec<Value> = [2, 9, 16, 23].iter().flat_map(|l| (0..6).map(move |j| l + j)).map(|j| json!({"jour": format!("2026-11-{:02}", j), "quantite": {"heures": nombre("9.5")}})).collect();
+    let carte = json!({"salarie": "FORTUNY", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs",
+        "lignes": [{"rubrique": "heure", "quantite": {"heures": 228}, "taux": 18, "lieu": null, "dates": jours, "planning": []}]});
+    reussi(&valider(&c, "2026-11", None, &carte, JOUR));
+    let paie = paie_ecrite(&c, "2026-11", "FORTUNY", None);
+    let mut majorations: Vec<Montant> =
+        paie["paie"]["remuneration"].as_array().unwrap().iter().filter(|x| x["code"] == "majoration_heures_supplementaires").map(|x| montant(&x["montant"])).collect();
+    majorations.sort();
+    assert_eq!(majorations, vec![grandeur("72.00"), grandeur("360.00")], "{}", paie);
+    assert_eq!(montant(&paie["paie"]["brut"]), grandeur("4536.00"), "{}", paie);
+}
+
 /// LA SEMAINE PARTAGEE ENTRE DEUX CONTRATS NE PAIE SES HEURES SUPPLEMENTAIRES QU'UNE FOIS (bug du 02/12/2026 : chaque paie
 /// comptait les heures de l'autre « avant » elle). FORTUNY, deux CDDU dans la semaine du 23/11/2026, 10 h par jour a
 /// 17,28 € : A du lundi au mercredi (30 h, aucune heure supplementaire ; amplitude 3 x 2 x 17,28 x 25 % = 25,92 €), B
@@ -323,4 +352,64 @@ fn la_semaine_partagee_entre_deux_contrats_ne_paie_ses_heures_supplementaires_qu
         f["paies"].as_array().unwrap().iter().filter(|e| e["salarie"] == "FORTUNY").map(|e| montant(&e["presente"]["paie"]["brut"])).collect();
     bruts.sort();
     assert_eq!(bruts, vec![grandeur("414.72"), grandeur("544.32")], "{}", f);
+}
+
+/// UNE LIGNE REMPLIE CHANGE DE RUBRIQUE : elle repart a neuf, sans jour, ni quantite, ni l'ancien taux (Leandre, 24/12/2026 :
+/// « changer de rubrique doit tout supprimer »). Douze heures devenues « Nuitée » se refusaient, leur quantite gardee dans
+/// l'autre unite (ticket #1082). La rubrique qu'elle a deja, choisie de nouveau, ne change rien.
+#[test]
+fn une_ligne_remplie_qui_change_de_rubrique_repart_a_neuf() {
+    let c = les_treteaux_et_leur_regisseur("change_de_rubrique");
+    let carte = json!({"salarie": "FORTUNY", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs", "lignes": [
+        {"rubrique": "heure", "quantite": {"heures": 12}, "taux": 20, "lieu": null, "planning": [], "dates": ["2026-11-24", "2026-11-25"]}]});
+    let id = reussi(&saisir(&c, "2026-11", None, &carte, JOUR))["engagement"].clone();
+    let ligne = || {
+        let vue = crate::outils::saisie(&c, crate::outils::le_mois("2026-11"));
+        vue["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FORTUNY").unwrap()["lignes"][0].clone()
+    };
+    let devient = |rubrique: &str| -> Value {
+        let geste = json!({"geste": "rubrique", "ligne": 0, "rubrique": rubrique});
+        reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": {"ecrite": id}, "changements": [{"case": "ligne", "valeur": geste}]}), JOUR));
+        ligne()
+    };
+    let avant = ligne();
+    assert_eq!(devient("heure"), avant);
+    for rubrique in ["nuitee", "semaine", "heure"] {
+        let l = devient(rubrique);
+        assert_eq!((&l["rubrique"], &l["dates"]), (&json!(rubrique), &json!([])), "{}", l);
+        assert!(l["quantite"].is_null() && l["taux"] != avant["taux"], "{}", l);
+    }
+}
+
+/// LA QUANTITE SUIT LES JOURS (un bug qui a echappe : un jour retire laissait sa part payee, deux cachets pour un jour).
+/// Douze heures sur trois jours, un jour retire : huit heures. Deux nuits posees par leurs jours : deux nuitées ; une de
+/// plus au calendrier, trois.
+#[test]
+fn la_quantite_d_une_ligne_suit_ses_jours() {
+    let c = les_treteaux_et_leur_regisseur("quantite_suit_les_jours");
+    let carte = json!({"salarie": "FORTUNY", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs", "lignes": [
+        {"rubrique": "heure", "quantite": {"heures": 12}, "taux": 20, "lieu": null, "planning": [], "dates": ["2026-11-24", "2026-11-25", "2026-11-26"]},
+        {"rubrique": "nuitee", "quantite": {"unites": 2}, "taux": 50, "territoire": null, "cases": [], "lieu": null, "planning": [], "dates": ["2026-11-24", "2026-11-25"]}]});
+    let id = reussi(&saisir(&c, "2026-11", None, &carte, JOUR))["engagement"].clone();
+    let geste = |g: Value, rang: usize| -> Value {
+        reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": {"ecrite": id}, "changements": [{"case": "ligne", "valeur": g}]}), JOUR));
+        let vue = crate::outils::saisie(&c, crate::outils::le_mois("2026-11"));
+        vue["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FORTUNY").unwrap()["lignes"][rang]["quantite"].clone()
+    };
+    let egale = |q: Value, unite: &str, n: &str| assert_eq!(grandeur::<Montant>(q[unite].to_string().trim_matches('"')), grandeur(n), "{}", q);
+    egale(geste(json!({"geste": "retirer_un_jour", "ligne": 0, "jour": "2026-11-25"}), 0), "heures", "8");
+    egale(geste(json!({"geste": "jours", "ligne": 0, "jours": ["2026-11-24"]}), 0), "heures", "4");
+    egale(geste(json!({"geste": "jours", "ligne": 1, "jours": ["2026-11-24", "2026-11-25", "2026-11-26"]}), 1), "unites", "3");
+}
+
+/// « NON » EST UNE REPONSE, LA OU IL SE CHOISIT : le conjoint couvert par la complementaire santé (un bug qui a echappe :
+/// « Rien n'a changé », et la paie le redemandait). Il s'ecrit une fois ; redit, rien ne change.
+#[test]
+fn un_non_choisi_s_enregistre() {
+    let c = les_treteaux_et_leur_regisseur("non_choisi");
+    let pose = |sante: Value| reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FORTUNY", "changements": [{"case": "sante_svp", "valeur": sante}]}), JOUR)).clone();
+    pose(json!({"niveau": "1", "enfants": 0}));
+    pose(json!({"niveau": "1", "enfants": 0, "conjoint": false}));
+    let fiche = std::fs::read_to_string(c.join("config/salaries.json")).unwrap();
+    assert!(fiche.replace(char::is_whitespace, "").contains("\"conjoint\":false"), "{}", fiche);
 }

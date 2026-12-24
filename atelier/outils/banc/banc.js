@@ -179,10 +179,10 @@ async function accepterLesConditions(page) {
 
 /* OUVRIR LA PAGE : un Chromium sans tête, la page de la fenêtre (le jeton passe en cookie), les conditions d'utilisation
  * acceptées si l'accueil les montre (`accepter` : faux, elles restent à l'écran). Rend { page, navigateur, fermer }. */
-async function ouvrir(banc, { largeur = 1400, hauteur = 900, compagnie, accepter = true } = {}) {
+async function ouvrir(banc, { largeur = 1400, hauteur = 900, echelle = 1, compagnie, accepter = true } = {}) {
   const e = lireEtat(path.resolve(banc));
   const navigateur = await chromium();
-  const contexte = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, locale: "fr-FR",
+  const contexte = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, deviceScaleFactor: echelle, locale: "fr-FR",
     timezoneId: "Europe/Paris" });
   // L'HORLOGE DE LA PAGE est celle du moteur : la page préremplit des dates (« à partir du », l'ancienneté) avec le jour
   // du navigateur ; au banc, c'est le jour simulé, qui coule ensuite au pas de la montre.

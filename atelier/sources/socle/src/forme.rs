@@ -500,7 +500,7 @@ impl Objet {
         };
         match u32::try_from(n).ok().and_then(|n| mois.jour(n)) {
             Some(j) => Ok(Some(j)),
-            None => Err(refusee(format!("« {} » n'est pas un jour de {}", n, mois.libelle(crate::mois::Graphie::Accentuee)))),
+            None => Err(refusee(format!("« {} » n'est pas un jour {}", n, crate::texte::de(&mois.libelle(crate::mois::Graphie::Accentuee))))),
         }
     }
 
@@ -583,23 +583,13 @@ impl Objet {
         Objet(vider_l_objet(&self.0, prefixe))
     }
 
-    /// LE FICHIER D'UN AUTRE PROGRAMME, QU'ON COMPLETE SANS RIEN Y PERDRE (les reglages de l'appli Claude,
-    /// `compagnie::claude`) : `valeur` posee sous `cle` › `nom`, l'objet `cle` cree s'il manque ; tout le reste, que le
-    /// moteur ne lit pas, reste tel quel. `cle` qui porte autre chose qu'un objet se refuse par `pas_un_objet`.
-    pub fn poser_dans<T: serde::Serialize + ?Sized>(&mut self, cle: &str, nom: &str, valeur: &T, pas_un_objet: &str) -> R<()> {
-        let sous = self.0.entry(cle.to_string()).or_insert_with(|| Value::Object(serde_json::Map::new()));
-        match sous {
-            Value::Object(o) => {
-                o.insert(nom.to_string(), crate::ecriture::en_valeur(valeur));
-                Ok(())
-            }
-            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_) => Err(crate::echec::erreur(crate::echec::Classe::MalFormee, pas_un_objet)),
+    /// LE FICHIER D'UN AUTRE PROGRAMME, DONT ON NE RETIRE QUE CE QU'ON Y A POSE (les reglages de l'appli Claude,
+    /// `compagnie::claude`) : `cle` › `nom` ; tout le reste, que le moteur ne lit pas, reste tel quel. Y etait-il ?
+    pub fn retirer_dans(&mut self, cle: &str, nom: &str) -> bool {
+        match self.0.get_mut(cle) {
+            Some(Value::Object(o)) => o.remove(nom).is_some(),
+            Some(Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_)) | None => false,
         }
-    }
-
-    /// `cle` › `nom` porte-t-il exactement `valeur` ?
-    pub fn porte_dans<T: serde::Serialize + ?Sized>(&self, cle: &str, nom: &str, valeur: &T) -> bool {
-        self.0.get(cle).and_then(|s| s.get(nom)) == Some(&crate::ecriture::en_valeur(valeur))
     }
 }
 
@@ -1446,7 +1436,7 @@ fn decimal_ecrit(t: &str) -> crate::echec::R<crate::num::Decimal> {
         Ok(d) => d.normalize(),
         Err(e) => {
             return Err(crate::echec::refus_avec(
-                format!("nombre hors de portee : {}", t),
+                format!("nombre hors de portée : {}", t),
                 crate::echec::Lieu { detail: Some(e.to_string()), ..Default::default() },
             ))
         }
@@ -1475,7 +1465,7 @@ pub(crate) fn texte_a_virgule<'de, A: serde::de::MapAccess<'de>>(m: A) -> Result
 pub fn nombre_du_texte(t: &str) -> serde_json::Number {
     match t.parse::<serde_json::Number>() {
         Ok(n) => n,
-        Err(e) => unreachable!("un nombre s'ecrit en chiffres : {} ({})", t, e),
+        Err(e) => unreachable!("un nombre s'écrit en chiffres : {} ({})", t, e),
     }
 }
 

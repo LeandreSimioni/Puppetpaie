@@ -2,6 +2,7 @@
 //! comptable, les droits des intermittents), et ce qui part d'elles (le dossier par courriel, la regularisation de la
 //! CASC-SVP).
 
+use droit::fiche::QuiSeRemplit;
 use droit::fiche::Lue as _;
 use std::collections::{BTreeSet, HashSet};
 use std::path::PathBuf;
@@ -52,7 +53,7 @@ const LOGICIEL_D_EXPORT: Legende = dit("Logiciel du comptable", "le logiciel du 
 
 /// Une lecture des Exports, sans charge : un rang de l'ecran des exports se deplie sur elle.
 const fn lecture(route: Route, geste: &'static str, rend: &'static str) -> Fiche {
-    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, refus: &[OPERATION], acte: Acte::Lit, phrase: 0, ecran: Ecran::Lecture }
+    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, refus: &[OPERATION], acte: Acte::Lit, phrase: 0, ecran: Ecran::Deplie(Place::Exports) }
 }
 
 /// Un geste des Exports : un ecran des exports le rend.
@@ -133,8 +134,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
-        // Un rang de l'ecran des exports se deplie sur elle.
-        ecran: Ecran::Lecture,
+        ecran: Ecran::Deplie(Place::Exports),
     },
     Fiche {
         route: Route::CascEnvoyer,
@@ -1138,7 +1138,7 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
             let titre = format!("{} — {}", socle::liste::ListeFermee::libelle(&EtatDExport::LivreDePaie)?, l.periode);
             ecran.rangs.push(RangDeLEcran::dit(titre, dit));
             ecran.tableaux.push(ecran_du_livre(&l));
-            fichier_ecrit = propose(&l.fichier, &l.periode)?;
+            fichier_ecrit = propose(&l.fichier, &l.periode)?.map(|f| f.sachant(l.avertissements.clone()));
             (l.periode.clone(), nom(&l.fichier)?.into_iter().collect(), EtatRendu::Livre(l))
         }
         Exporte::Tableau(mut t) => {
@@ -1167,7 +1167,10 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
                     Some(pdf.avec(socle::ecran::FichierJoint::de(&ctx.racine, banque, dit, "Télécharger le fichier pour la banque")?))
                 }
                 (f, _) => f,
-            };
+            }
+            // Ce que l'etat dit de lui-meme (un IBAN qui manque, un fichier qui ne s'ecrit pas) se lit aussi dans la boite
+            // du fichier : « Préparer les virements » ne montre qu'elle.
+            .map(|f| f.sachant(t.avertissements.clone()));
             let mut ecrits: Vec<String> = nom(&t.fichier)?.into_iter().collect();
             ecrits.extend(nom(&t.fichier_pour_la_banque)?);
             (t.titre.clone(), ecrits, EtatRendu::Tableau(t))
@@ -1339,7 +1342,7 @@ fn dossier_envoyer(ctx: &Contexte, c: ChargeDossierEnvoyer, motdepasse: Option<&
 fn adresses_de(ctx: &Contexte, cles: &[droit::contexte::IdSalarie]) -> R<Vec<String>> {
     cles.iter()
         .map(|cle| {
-            let s = ctx.salaries.get(cle).ok_or_else(|| socle::fichiers::manque(cle.as_str()))?;
+            let s = ctx.fiche_lue(cle)?;
             s.email.en_texte().ok_or_else(|| {
                 droit::fiche::CaseARemplir::du_salarie(cle, &ctx.nomme(cle), droit::fiche::CaseSalarie::Email)
                     .refus(socle::echec::Classe::Refuse, format!("Il manque l'adresse e-mail de {}. Rien n'est parti.", ctx.nomme(cle)))
@@ -1359,10 +1362,10 @@ fn envoyer_dossier(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Pr
     let mut messages: Vec<Message<droit::contexte::IdSalarie>> = Vec::new();
     let adresses = adresses_de(ctx, &d.salaries)?;
     for ((cle, f), email) in d.salaries.iter().zip(fichiers).zip(adresses) {
-        let s = ctx.salaries.get(cle).ok_or_else(|| socle::fichiers::manque(cle.as_str()))?;
-        let prenom = s.prenom_affichage.portee().or(s.prenom.portee()).ok_or_else(|| socle::fichiers::manque("prenom"))?.to_string();
-        let signataire = ctx.entreprise.signataire.dite().ok_or_else(|| socle::fichiers::manque("signataire"))?;
-        let signe = signataire.prenom_affichage.remplie().or(signataire.prenom.portee()).ok_or_else(|| socle::fichiers::manque("prenom"))?;
+        let s = ctx.fiche_lue(cle)?;
+        let prenom = s.prenom_affichage.portee().or(s.prenom.portee()).ok_or_else(|| s.a_remplir(droit::fiche::CaseSalarie::Prenom).manque())?.to_string();
+        let signataire = ctx.entreprise.signataire.exigee(&ctx.entreprise, droit::fiche::CaseEntreprise::Signataire)?;
+        let signe = signataire.prenom_affichage.remplie().or(signataire.prenom.portee()).ok_or_else(|| droit::fiche::LeSignataire.a_remplir(droit::fiche::CaseSignataire::Prenom).manque())?;
         let ses_pages = d.pages.get(cle.as_str());
         let liste = d
             .categories
@@ -1379,7 +1382,7 @@ fn envoyer_dossier(ctx: &Contexte, d: &Dossier<UnFichierParSalarie>, preuve: &Pr
                 ("liste", liste),
                 ("reedition", if ses_pages.is_some_and(|p| p.get(documents::CategorieDeDocument::Contrats.texte()).is_some()) { REEDITION_CONTRATS.to_string() } else { String::new() }),
                 ("signataire", signe.to_string()),
-                ("raison_sociale", ctx.entreprise.nommee().ok_or_else(|| socle::fichiers::manque("raison_sociale"))?.to_string()),
+                ("raison_sociale", ctx.entreprise.nommee().ok_or_else(|| ctx.entreprise.a_remplir(droit::fiche::CaseEntreprise::RaisonSociale).manque())?.to_string()),
             ],
         );
         messages.push(Message {
@@ -1472,7 +1475,7 @@ fn casc_envoyer(ctx: &Contexte, c: ChargeCasc, motdepasse: Option<&socle::secret
     for (a, jour) in c.vire_le.iter().filter_map(|(a, j)| j.map(|j| (a, j))) {
         if jour > aujourdhui {
             return Err(refus(format!(
-                "Le virement {} est date du {}, qui n'est pas encore arrive : le courriel annonce un virement FAIT. Rien n'est parti.",
+                "Le virement {} est daté du {}, qui n'est pas encore arrivé : le courriel annonce un virement FAIT. Rien n'est parti.",
                 a,
                 jour.jj_mm_aaaa()
             )));
@@ -1480,7 +1483,7 @@ fn casc_envoyer(ctx: &Contexte, c: ChargeCasc, motdepasse: Option<&socle::secret
         dates.push((*a, jour));
     }
     if dates.is_empty() {
-        return Err(refus("Aucune date de virement : les courriels annoncent des virements faits, ils partent apres. Rien n'est parti."));
+        return Err(refus("Aucune date de virement : les courriels annoncent des virements faits, ils partent après. Rien n'est parti."));
     }
     let mut annees_voulues: Vec<socle::mois::Annee> = dates.iter().map(|(a, _)| *a).collect();
     annees_voulues.sort();
@@ -1489,7 +1492,7 @@ fn casc_envoyer(ctx: &Contexte, c: ChargeCasc, motdepasse: Option<&socle::secret
     let mut r = regularisation(ctx, &Demande { mois: None, annee: None, toutes_les_annees: true, jusqu_a: None, annees: annees_voulues.clone(), vire_le: dates.clone(), boite_liee: false })?.dossier()?;
     let manquent: Vec<String> = annees_voulues.iter().filter(|a| !r.annees.iter().any(|x| x.annee == **a)).map(|a| a.to_string()).collect();
     if !manquent.is_empty() {
-        return Err(refus(format!("Rien a regulariser pour {} (deja fait, ou aucune DSN deposee). Rien n'est parti.", manquent.join(", "))));
+        return Err(refus(format!("Rien à régulariser pour {} (déjà fait, ou aucune DSN déposée). Rien n'est parti.", manquent.join(", "))));
     }
 
     verifier_preuve(ctx, Some(&Preuve::du_mot_de_passe(motdepasse.cloned())), &crate::coffre::demande(&ctx.racine, GESTE_CASC)?)?;
@@ -1565,7 +1568,7 @@ fn casc_envoyer(ctx: &Contexte, c: ChargeCasc, motdepasse: Option<&socle::secret
         std::fs::write(&p, brut).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
     }
     detail.eml = emls.clone();
-    noter(ctx, journal::Ligne::RegularisationCasc(par_courriel(None, qui, true, &en_liste(&partis, ", "), &format!("{} courriel(s) envoye(s)", partis.len()), detail, None)))?;
+    noter(ctx, journal::Ligne::RegularisationCasc(par_courriel(None, qui, true, &en_liste(&partis, ", "), &format!("{} courriel(s) envoyé(s)", partis.len()), detail, None)))?;
     // Les annees regularisees : leurs mois sortent des dossiers suivants. S'ecrit APRES le virement, jamais avant.
     let auj = socle::temps::secondes().a_la_seconde().jour_de_paris();
     let mut annees: Vec<RegularisationNotee> = Vec::new();
@@ -1712,7 +1715,7 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
             socle::phrase!("Chez nous : {} h. Les {} h se comptent chez tous ses employeurs.", dit(p.heures_ouverture()?), dit(a.heures_exigees))
         };
         if anniv.is_none() {
-            let case = declarations::champs::champ(droit::fiche::NomDeFiche::Salarie, droit::fiche::CaseSalarie::AnniversaireDroits)?
+            let case = droit::cases_des_fiches::champ(droit::fiche::NomDeFiche::Salarie, droit::fiche::CaseSalarie::AnniversaireDroits)?
                 .map(|ch| ch.libelle)
                 .filter(|l| !l.is_empty())
                 .ok_or_else(|| socle::fichiers::absent("anniversaire_droits (champs-base.json)"))?;

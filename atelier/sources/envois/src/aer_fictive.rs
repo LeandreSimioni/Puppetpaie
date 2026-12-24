@@ -302,7 +302,7 @@ fn quantite<G: socle::grandeurs::Grandeur + PartialEq>(g: G, zero: G) -> String 
 /// periodes (cinq au plus), l'emploi et le motif de rupture de son contrat, l'employeur `ent`, edite le `edite_le`.
 fn attestation(ent: &droit::fiche::ChampsEntreprise, d: &DsnLue, individu: usize, periodes: &[&ColonneDuCadre4], emploi: Option<&str>, motif: droit::natures::MotifDeRupture, idcc: Option<&droit::fiche::Idcc>, edite_le: Jour, remplace: Option<droit::natures::NumeroDOrdre>) -> R<Vec<u8>> {
     if periodes.is_empty() || periodes.len() > COLONNES {
-        return Err(socle::refus!("une attestation porte de 1 a {} periodes ({} donnees)", COLONNES, periodes.len()));
+        return Err(socle::refus!("une attestation porte de 1 à {} périodes ({} données)", COLONNES, periodes.len()));
     }
     let ind = &d.individus[individu];
     let premier_contrat = d.contrats_de(individu).find(|c| cinema_spectacle(c));
@@ -592,7 +592,7 @@ pub fn archive(ctx: &Contexte, dsn: &[u8], mois: socle::mois::Mois, edite_le: Jo
     };
     let lignes = crate::journal::lu(&ctx.racine).map(|j| j.lignes)?;
     let ent = &ctx.entreprise;
-    let siret = ent.siret.ecrite("siret")?;
+    let siret = ent.siret.ecrite(&ent, droit::fiche::CaseEntreprise::Siret)?;
     let idcc = ent.idcc.dite();
     let mut pdfs: Vec<(String, Vec<u8>)> = Vec::new();
     for (individu, ind) in d.individus.iter().enumerate() {

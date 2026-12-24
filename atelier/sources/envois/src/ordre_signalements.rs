@@ -58,12 +58,12 @@ pub struct OrdreConnu {
 }
 
 /// Le SIREN de l'entreprise : `siren`, sinon les neuf premiers chiffres du `siret` ; sans l'un ni l'autre, le refus
-/// nomme `siren`.
+/// nomme le SIRET, la case que la page montre.
 fn siren(ent: &droit::fiche::ChampsEntreprise) -> Result<Siren, Echec> {
     match (ent.siren.dite(), ent.siret.dite()) {
         (Some(s), _) => Ok(s.clone()),
         (None, Some(siret)) => Ok(siret.siren()),
-        (None, None) => Err(socle::fichiers::manque("siren")),
+        (None, None) => Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::Siret).manque()),
     }
 }
 
@@ -167,7 +167,7 @@ pub fn dernier_ordre_connu(ctx: &Contexte, pas_lue: Option<String>) -> Result<Or
     };
     if let Some(pourquoi) = pas_lue {
         avertissements.push(format!(
-            "La plate-forme n'a pas pu etre consultee ({}) : l'ordre {} suit le journal de ce dossier et les retours deja archives, qui ne savent que ce que ce dossier a depose et releve. Un signalement depose d'ailleurs sous le meme SIREN (un autre poste, une copie, un essai) peut avoir pris cet ordre : la plate-forme le refuserait (B1-208-10). Pour en etre sur : relever les retours, puis refaire le signalement.",
+            "La plate-forme n'a pas pu être consultée ({}) : l'ordre {} suit le journal de ce dossier et les retours déjà archivés, qui ne savent que ce que ce dossier a déposé et relevé. Un signalement déposé d'ailleurs sous le même SIREN (un autre poste, une copie, un essai) peut avoir pris cet ordre : la plate-forme le refuserait (B1-208-10). Pour en être sûr : relever les retours, puis refaire le signalement.",
             pourquoi.trim_end_matches('.'),
             NumeroDOrdre::suivant(dernier)?
         ));
@@ -179,7 +179,7 @@ pub fn dernier_ordre_connu(ctx: &Contexte, pas_lue: Option<String>) -> Result<Or
             None => "0".to_string(),
         };
         avertissements.push(format!(
-            "Ordre {} : la plate-forme connait un signalement a l'ordre {} (flux {}) que le journal de ce dossier ne connait pas (il s'arretait a {}). Elle fait foi : le numero d'ordre d'un signalement ne se prend pas deux fois (cahier technique DSN 2026.1, §1.4.3.2, p. 14).",
+            "Ordre {} : la plate-forme connaît un signalement à l'ordre {} (flux {}) que le journal de ce dossier ne connaît pas (il s'arrêtait à {}). Elle fait foi : le numéro d'ordre d'un signalement ne se prend pas deux fois (cahier technique DSN 2026.1, §1.4.3.2, p. 14).",
             NumeroDOrdre::suivant(dernier)?,
             plateforme,
             match flux {

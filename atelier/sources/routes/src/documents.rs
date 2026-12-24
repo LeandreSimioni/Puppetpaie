@@ -289,7 +289,7 @@ impl MessageVu {
     /// de parti : elles ne s'ecrivent qu'en partant, `envoyer_documents`, et le rang le dit), et ce qui a change pour des
     /// documents corriges ; sa pastille ; ce qui est parti pour lui, qui ouvre chaque piece partie ; sa case, cochee
     /// d'avance quand ses documents ne sont pas partis ou plus a jour, qui donne sa cle aux departs.
-    fn en_rang(self, boite_liee: bool) -> RangDesDocuments {
+    fn en_rang(self, boite_liee: bool) -> R<RangDesDocuments> {
         let mut dit: Vec<String> = self.destinataire.iter().filter(|_| boite_liee).map(|d| d.to_string()).collect();
         let sortes = self.sortes.iter().map(|s| s.titre()).collect::<Vec<_>>().join(", ");
         // Partis et a jour, ils s'ouvrent par ce qui est parti ; a envoyer ou corriges, ils ne sont pas encore ecrits.
@@ -306,11 +306,15 @@ impl MessageVu {
         }
         // Son travail du mois n'est pas fini (ou une de ses paies ne dit pas son jour) : il n'a pas de case, rien ne part
         // pour lui.
+        let mut remplir = None;
         if let Some(attente) = &self.attente {
             dit.push(format!("Ses documents {}.", attente.ses_documents()));
+            if let AttenteDesDocuments::Retenus(e) = attente {
+                remplir = crate::fiches::CaseARemplirVue::du_refus(e)?;
+            }
         }
         let coche = self.attente.is_none().then(|| crate::ecran::CocheDuRang { cle: self.cle.to_string(), cochee: self.coche, part: ValeursDesDocuments { salaries: vec![self.cle] }, question: None });
-        RangDesDocuments { pastille: Some(self.pastille), actions: self.parti.into_iter().collect(), coche, ..RangDesDocuments::dit(self.nom, dit) }
+        Ok(RangDesDocuments { pastille: Some(self.pastille), actions: self.parti.into_iter().collect(), coche, remplir, ..RangDesDocuments::dit(self.nom, dit) })
     }
 }
 
@@ -344,7 +348,7 @@ fn apercu_du_bulletin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: cra
         phrase: socle::phrase!("Bulletin {} de {}, en aperçu : rien ne part.", socle::texte::de(&c.mois.libelle(Graphie::Accentuee)), ctx.nomme(&c.salarie)),
         boite: crate::ecran::EcranEnBoite {
             titre: format!("Bulletin {} de {}", socle::texte::de(&c.mois.libelle(Graphie::Accentuee)), ctx.nomme(&c.salarie)),
-            fermer: "Revenir",
+            fermer: crate::FERMER,
             se_ferme_apres_un_geste: false,
             ecran,
         },
@@ -362,6 +366,8 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
     use socle::ecran::{ColonneRendue, RangeeRendue, SorteDeRangee};
     use socle::grandeurs::Montant;
     let pile = engagement::calcul::pile_de_la_paie(ctx, p)?;
+    let annee = p.engagement.periode_payee()?.fin().annee();
+    let du_contrat = engagement::calcul::garanties_de_prevoyance(ctx, p)?.into_iter().chain([droit::forme_bareme::MUTUELLE]).collect::<Vec<_>>();
     let euros = |m: Montant| (!m.est_nul()).then(|| socle::texte::euros(m));
     let taux = |t: socle::grandeurs::Taux| format!("{} %", socle::texte::taux_au_millieme(t));
     let colonnes = vec![
@@ -385,11 +391,11 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
         };
         RangeeRendue::de(SorteDeRangee::Detail, vec![Some(l.libelle.clone()), base, ts, euros(l.montant_sal), tp, euros(l.montant_pat)])
     };
-    // Ce qui fonde un taux, tel qu'une compagnie de sa convention le lit (`Fondement::pour_la_convention`) ; le passage d'une
+    // Ce qui fonde un taux l'annee de la paie, tel qu'une compagnie de sa convention le lit (`Fondement::pour_la_convention`) ; le passage d'une
     // autre convention se dit tel.
     let ce_qui_fonde = |f: &droit::source::Fondement| {
         let lus = f.pour_la_convention(ctx.entreprise.idcc.dite());
-        let textes = lus.sources().iter().map(|s| s.recopie()).collect::<Vec<_>>().join("\n");
+        let textes = droit::source::Source::de_l_annee(lus.sources(), annee).iter().map(|s| s.recopie()).collect::<Vec<_>>().join("\n");
         match lus {
             droit::source::PassagesLus::SesTextes(_) => textes,
             droit::source::PassagesLus::DUneAutreConvention(_) => format!("D'une autre convention :\n{}", textes),
@@ -408,6 +414,11 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
                     Some(r) => {
                         let rangee = match &r.source {
                             Some(f) => rangee.avec_le_i(0, ce_qui_fonde(f)),
+                            // Une somme : chaque ligne qui suit dit son texte.
+                            None if r.composants_encaisses.is_some() => rangee.avec_le_i(0, "La somme des lignes qui suivent.".to_string()),
+                            // Une garantie sans texte est celle du contrat que la compagnie a souscrit (`bareme_sante`,
+                            // `bareme_prevoyance`).
+                            None if du_contrat.contains(&r.id) => rangee.avec_le_i(0, concat!("Le taux du contrat de la compagnie, dit dans ", droit::page!(Employeur), ".").to_string()),
                             None => rangee,
                         };
                         // Ce qu'est sa base, quand la ligne la montre.
@@ -416,7 +427,10 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
                             None => rangee,
                         }
                     }
-                    None if engagement::calcul::ALLEGEMENTS.contains(&l.id) => rangee,
+                    None if engagement::calcul::ALLEGEMENTS.contains(&l.id) => match engagement::base_dite::ce_qui_fonde_l_allegement(&pile, p, &l.id)? {
+                        Some(f) => rangee.avec_le_i(0, ce_qui_fonde(&f)),
+                        None => rangee,
+                    },
                     None => return Err(socle::refus!("La ligne « {} » de la paie n'est pas dans le barème sur lequel elle s'est calculée.", l.libelle)),
                 }
             }
@@ -434,19 +448,34 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
                 RangeeRendue::de(SorteDeRangee::SousTotal, vec![Some(libelle), None, None, euros(salarie), None, Some(socle::texte::euros(employeur))])
             }
             RangeeDuBulletin::Versement { designation, montant } => RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(designation), None, None, Some(socle::texte::euros(montant))]),
-            RangeeDuBulletin::Montant { libelle, montant, sorte } => {
+            RangeeDuBulletin::Montant { libelle, montant, sorte, compose } => {
                 let dit = Some(socle::texte::euros(montant));
-                match sorte {
+                let rangee = match sorte {
                     SorteDeMontantDuBulletin::MisEnValeur => RangeeRendue::de(SorteDeRangee::TotalGeneral, vec![Some(libelle), None, None, dit]),
                     SorteDeMontantDuBulletin::Dit => RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(libelle), None, None, dit]),
                     // Ce que l'employeur verse en tout, dans sa colonne.
                     SorteDeMontantDuBulletin::VerseParLEmployeur => RangeeRendue::de(SorteDeRangee::TotalGeneral, vec![Some(libelle), None, None, None, None, dit]),
+                };
+                match compose {
+                    Some(de) => rangee.avec_le_i(0, de.to_string()),
+                    None => rangee,
                 }
             }
-            RangeeDuBulletin::Impot(i) => RangeeRendue::de(
-                SorteDeRangee::Ligne,
-                vec![Some(i.libelle.to_string()), i.base.map(socle::texte::euros), i.taux.map(|t| taux(t.taux())), Some(socle::texte::euros(i.montant))],
-            ),
+            RangeeDuBulletin::Impot(i) => {
+                let rangee = RangeeRendue::de(
+                    SorteDeRangee::Ligne,
+                    vec![Some(i.libelle.to_string()), i.base.map(socle::texte::euros), i.taux.map(|t| taux(t.taux())), Some(socle::texte::euros(i.montant))],
+                );
+                // BOI-IR-PAS-30-10-20, § 10 (`atelier/reference/sources/bofip/BOI-IR-PAS-30-10-20-extrait-taux.md`).
+                rangee.avec_le_i(
+                    0,
+                    match i.taux {
+                        Some(_) => "Le taux que l'administration fiscale transmet pour ce salarié ou, à défaut, celui de la grille par défaut (BOFiP, BOI-IR-PAS-30-10-20, § 10).",
+                        None => "La retenue d'un salarié domicilié hors de France, à la place du prélèvement à la source (CGI, articles 182 A et 182 A bis).",
+                    }
+                    .to_string(),
+                )
+            }
         });
     }
     Ok(socle::ecran::TableauRendu::de(colonnes, rangees))
@@ -728,6 +757,43 @@ fn dues_a_part(paies: &[engagement::calcul::Paie]) -> R<HashMap<IdSalarie, Vec<&
     Ok(out)
 }
 
+/// Ce que l'ecran dit d'une AER qui n'est pas revenue, avant l'envoi des documents et apres (Leandre, 24/12/2026 : « les
+/// AER sont pas encore là », « l'on peut envoyer les documents », « les AER arrive généralement quelques jours après la
+/// dsn » ; la fiche 1903 de net-entreprises, déposée, dit « sous 48h »).
+pub(crate) const AER_A_VENIR: &str = "L'attestation employeur (AER) n'est pas encore là : France Travail l'envoie en général quelques jours après la DSN. À son arrivée, le mois dira qu'elle reste à envoyer.";
+
+/// Une AER est due sur ces paies de `mois`, et France Travail n'a pas encore renvoye celles du mois.
+pub(crate) fn aer_a_venir(ctx: &Contexte, mois: Mois, paies: &[engagement::calcul::Paie]) -> R<bool> {
+    Ok(compagnie::etat_dsn::du_mois(ctx, mois, None)?.aer_attendue() && dues_a_part(paies)?.values().any(|v| v.contains(&"aer")))
+}
+
+/// LES SALARIES DONT L'AER DE `mois` EST REVENUE APRES L'ENVOI DE LEURS DOCUMENTS : elle est rangee avec les pieces du
+/// mois, et aucun envoi note au journal ne la porte. Elle leur reste due. Un envoi qui ne nomme pas ses pieces ne dit pas
+/// qu'elle manquait.
+pub(crate) fn aer_arrivees(ctx: &Contexte, mois: Mois) -> R<std::collections::HashSet<IdSalarie>> {
+    let (aer, etiquette) = (documents::PieceDuMois::Aer, mois.etiquette());
+    let mut sans: HashMap<IdSalarie, bool> = HashMap::new();
+    let lignes = journal::lire(&ctx.racine, None, Some(mois), None)?;
+    for s in lignes.iter().filter_map(|l| l.documents()).flat_map(|e| &e.detail.salaries) {
+        let elle = envoi::nom_de_la_piece(aer, &s.cle, &etiquette)?;
+        let partie = s.pieces.is_empty() || s.pieces.contains(&elle);
+        let encore = sans.entry(s.cle.clone()).or_insert(true);
+        *encore = *encore && !partie;
+    }
+    sans.retain(|_, encore| *encore);
+    if sans.is_empty() {
+        return Ok(Default::default());
+    }
+    let rangees = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?.noms(aer.dossier())?;
+    let mut out = std::collections::HashSet::new();
+    for cle in sans.into_keys() {
+        if rangees.contains(&envoi::nom_de_la_piece(aer, &cle, &etiquette)?) {
+            out.insert(cle);
+        }
+    }
+    Ok(out)
+}
+
 /// Peut-on envoyer les documents du mois ? Ce qui l'empeche, ce qui est a savoir, et si une boite est posee.
 struct Prets {
     empechements: Vec<String>,
@@ -744,21 +810,18 @@ fn documents_prets(ctx: &Contexte, mois: Mois, paies: &[engagement::calcul::Paie
         // D'une carte, son engagement est valide mais sa paie peut etre mise de cote : la phrase de cote dit pourquoi.
         empechements.push(match seul {
             Some(cle) => format!("Aucune paie de {} ne peut partir ce mois-ci.", ctx.nomme(cle)),
-            None => "Aucun engagement valide ce mois-ci : rien ne part d'un engagement en saisie.".to_string(),
+            None => "Aucun engagement validé ce mois-ci : rien ne part d'un engagement en saisie.".to_string(),
         });
     }
     // L'AER NE SE FABRIQUE PAS : France Travail la renvoie apres la DSN, et elle part avec les documents quand elle est la.
     let mut informations: Vec<String> = Vec::new();
-    if compagnie::etat_dsn::du_mois(ctx, mois, None)?.aer_attendue() && dues_a_part(paies)?.values().any(|v| v.contains(&"aer")) {
-        informations.push(
-            "L'attestation employeur (AER) de France Travail n'est pas encore revenue : France Travail l'édite à partir de la DSN, et chaque relevé des retours la cherche. Elle partira avec un envoi suivant."
-                .to_string(),
-        );
+    if aer_a_venir(ctx, mois, paies)? {
+        informations.push(format!("{} Vous pouvez envoyer les documents maintenant.", AER_A_VENIR));
     }
     let manquent = aer_manquantes(ctx, mois, seul)?;
     if !manquent.is_empty() {
         informations.push(format!(
-            "L'attestation employeur (AER) est revenue de France Travail, mais elle n'est pas signee pour {} : la paie ne confirme pas ce qu'elle affiche, ou le nom n'est pas reconnu. Voir les messages de l'ouverture.",
+            "L'attestation employeur (AER) est revenue de France Travail, mais elle n'est pas signée pour {} : la paie ne confirme pas ce qu'elle affiche, ou le nom n'est pas reconnu. Voir les messages de l'ouverture.",
             manquent.join(", ")
         ));
     }
@@ -781,11 +844,10 @@ struct Message {
 fn preparer(ctx: &Contexte, paies: &[engagement::calcul::Paie], mois: Mois, sorties: &Path) -> R<Vec<Message>> {
     let etiq = mois.etiquette();
     let ent = &ctx.entreprise;
-    let requis = |c: &Option<String>, k: &str| if c.is_none() { Err(socle::fichiers::manque(k)) } else { Ok(()) };
-    requis(&ent.nom_affichage, "nom_affichage")?;
-    let sg = ent.signataire.dite().ok_or_else(|| socle::fichiers::manque("signataire"))?;
+    ent.nom_affichage.exigee(ent, droit::fiche::CaseEntreprise::NomAffichage)?;
+    let sg = ent.signataire.exigee(ent, droit::fiche::CaseEntreprise::Signataire)?;
     if sg.prenom_affichage.remplie().is_none() {
-        requis(&sg.prenom, "prenom")?;
+        sg.prenom.exigee(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Prenom)?;
     }
     let (certificats, _) = crate::dossier_salarie::certificats_dus(ctx, paies)?;
     let mut messages: Vec<Message> = Vec::new();
@@ -923,6 +985,32 @@ impl AttenteDesDocuments {
     }
 }
 
+/// L'ATTENTE DES DOCUMENTS DE CHAQUE SALARIE, `parmi` ceux que l'on regarde : son travail du mois (`pas_encore`), puis, pour
+/// ceux dont le bulletin se fabrique (`a_fabriquer`), ce qu'une fiche ne dit pas encore (`depart::incomplets`).
+fn attentes(
+    ctx: &Contexte, mois: Mois, departs: &engagement::departs::Departs, parmi: Option<&[IdSalarie]>, a_fabriquer: &[IdSalarie], paies: &[engagement::calcul::Paie],
+) -> R<HashMap<IdSalarie, AttenteDesDocuments>> {
+    let mut attentes = pas_encore(ctx, mois, departs, parmi)?;
+    for (cle, manque) in crate::gestes::depart::incomplets(ctx, mois, a_fabriquer, paies)? {
+        attentes.entry(cle).or_insert(AttenteDesDocuments::Retenus(manque));
+    }
+    Ok(attentes)
+}
+
+/// LE REFUS D'UN DEPART OU PERSONNE NE PART (`empeches` : pourquoi, un par un ; `fin` : ce qui n'est pas fait) : il porte la
+/// case que le premier des `cles` attend, s'il en attend une.
+fn personne_ne_part(attentes: &HashMap<IdSalarie, AttenteDesDocuments>, cles: &[IdSalarie], empeches: &[String], fin: &str) -> Echec {
+    let phrase = format!("{} {}", empeches.join(" "), fin);
+    let attendue = cles.iter().find_map(|c| match attentes.get(c) {
+        Some(AttenteDesDocuments::Retenus(e)) if e.classe == Some(Classe::CaseExigee) => Some(e.clone()),
+        _ => None,
+    });
+    match attendue {
+        Some(e) => e.reformuler(|_| phrase),
+        None => refus(phrase),
+    }
+}
+
 /// Les cles `cles` sans celles dont les documents ne partent pas encore (`pas_encore`), et ce que l'acte en dit, nomme
 /// par `nom`.
 fn sans_ceux_d_apres(cles: Vec<IdSalarie>, des_le: &HashMap<IdSalarie, AttenteDesDocuments>, nom: impl Fn(&IdSalarie) -> String) -> (Vec<IdSalarie>, Vec<String>) {
@@ -947,22 +1035,30 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
     let m = Moteur::nouveau(ctx, compagnie);
     let prets = documents_prets(ctx, mois, &paies, seul)?;
     let pret = prets.empechements.is_empty();
-    // Ceux dont le travail du mois n'est pas fini : rien ne part encore pour eux.
-    let des_le = pas_encore(ctx, mois, &departs, seul.map(std::slice::from_ref))?;
     let sorties = documents::DossierDuMois::Sorties.dans(&ctx.racine, mois);
     // A QUI ILS PARTENT : le meme choix que l'envoi (`choisir`).
     let choix = choisir(ctx, compagnie, mois, &paies)?;
+    // Ceux dont le travail du mois n'est pas fini, ou dont le bulletin a fabriquer attend une case : rien ne part encore pour
+    // eux. Des documents partis et a jour restent ce qu'ils sont.
+    let mut a_fabriquer: Vec<IdSalarie> = paies.iter().map(|p| p.salarie.id.clone()).filter(|c| !choix.a_jour.contains(c) || choix.aer_seule.contains(c)).collect();
+    a_fabriquer.sort();
+    a_fabriquer.dedup();
+    let des_le = attentes(ctx, mois, &departs, seul.map(std::slice::from_ref), &a_fabriquer, &paies)?;
     // CE QUI PARTIRA, nomme sans etre fabrique : les documents s'ecrivent, numerotes, a l'envoi (`envoyer_documents`).
-    let messages = if pret { preparer(ctx, &paies, mois, &sorties)? } else { Vec::new() };
+    let mut messages = if pret { preparer(ctx, &paies, mois, &sorties)? } else { Vec::new() };
+    for x in messages.iter_mut().filter(|x| choix.aer_seule.contains(&x.cle)) {
+        let elle = envoi::nom_de_la_piece(documents::PieceDuMois::Aer, &x.cle, &mois.etiquette())?;
+        x.pieces.retain(|p| p.file_name().is_some_and(|n| n == elle.texte()));
+    }
     let (mut expediteur, mut avertissements) = (String::new(), phrases_de_cote(&de_cote));
     if prets.boite_liee {
         // La boite qui enverrait, quand des documents sont dus.
         if !messages.is_empty() {
             expediteur = compte_de_la_boite(ctx)?.to_lowercase();
-            let sg = ctx.entreprise.signataire.dite().ok_or_else(|| socle::fichiers::manque("signataire"))?;
+            let sg = ctx.entreprise.signataire.exigee(&ctx.entreprise, droit::fiche::CaseEntreprise::Signataire)?;
             if let Some(signataire) = sg.email.portee().map(str::to_lowercase).filter(|s| *s != expediteur) {
                 avertissements.push(format!(
-                    "Les messages partiront de {} (la boite posee), pas de {} (le courriel du signataire, fiche Employeur).",
+                    "Les messages partiront de {} (la boîte posée), pas de {} (le courriel du signataire, fiche Employeur).",
                     expediteur, signataire
                 ));
             }
@@ -989,6 +1085,8 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
                 (None, Some(r), _, _) => Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("documents corrigés — remplacent ceux du {}", r.envoye_le.jj_mm_aaaa())),
                 // Ce qui a change ne se lit pas : rien ne repart, la phrase de son rang dit pourquoi.
                 (None, None, Some(_), _) => Pastille::de(socle::ecran::EtatDEcran::Refuse, "ne repartent pas"),
+                // Ses documents sont partis, l'AER est revenue depuis : elle seule reste a envoyer.
+                (None, None, None, Some(_)) if choix.aer_seule.contains(&x.cle) => Pastille::de(socle::ecran::EtatDEcran::AFaire, "AER arrivée, à envoyer"),
                 (None, None, None, Some(p)) => Pastille::de(socle::ecran::EtatDEcran::Fait, &format!("envoyés le {}", p.quand.jour().jj_mm())),
                 (None, None, None, None) => Pastille::de(socle::ecran::EtatDEcran::AFaire, "à envoyer"),
             };
@@ -1040,13 +1138,13 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
     encarts.extend(prets.empechements.into_iter().map(|x| crate::Encart::de(EtatDEcran::AFaire, "", x)));
     encarts.extend(avertissements.into_iter().chain(prets.informations).map(information));
     if prets.boite_liee && !gestes.is_empty() && compagnie::demo::branchement(&ctx.racine)?.joue() {
-        encarts.push(crate::Encart::de(EtatDEcran::Information, "Compagnie fictive", "Rien ne part : les courriels se montrent aussitôt."));
+        encarts.push(crate::Encart::de(EtatDEcran::Information, "", "Rien ne part : les courriels se montrent aussitôt."));
     }
     if !gestes.is_empty() {
         encarts.push(information("Cochés d'avance : ce qui reste à envoyer. Les boutons du bas agissent sur ce qui est coché.".to_string()));
     }
     let phrase = socle::phrase!("Documents à envoyer par courriel, de {} : {}.", expediteur, socle::ecran::compte(messages.len(), "message", "messages"));
-    let rangs = messages.into_iter().map(|x| x.en_rang(prets.boite_liee)).collect();
+    let rangs = messages.into_iter().map(|x| x.en_rang(prets.boite_liee)).collect::<R<_>>()?;
     let titre = match seul {
         Some(cle) => format!("Les documents de {} — {}", ctx.nomme(cle), mois.libelle(Graphie::Accentuee)),
         None => format!("Les documents — {}", mois.libelle(Graphie::Accentuee)),
@@ -1143,6 +1241,8 @@ pub(crate) fn envoyer_documents_de(ctx: &Contexte, compagnie: &VariablesDeLaComp
 /// France Travail (celles qui sont ecrites).
 const PIECES_A_IMPRIMER: [documents::PieceDuMois; 3] = [documents::PieceDuMois::Bulletin, documents::PieceDuMois::CertificatCs, documents::PieceDuMois::Aer];
 
+const PERSONNE_DE_COCHE: &str = "Personne n'est coché : cochez au moins un salarié. Rien n'est parti.";
+
 /// La route `documents-imprimer` : les documents du mois des salaries choisis (`salaries`, tous sinon), fabriques comme
 /// pour l'envoi par courriel (`depart::fabriquer_documents`), reunis en un seul PDF a imprimer, salarie par salarie, et
 /// remis en main propre. L'IMPRESSION EST UN DEPART : ce qui est remis au salarie est parti. Les numeros des bulletins et
@@ -1150,6 +1250,9 @@ const PIECES_A_IMPRIMER: [documents::PieceDuMois; 3] = [documents::PieceDuMois::
 /// engagement, et la paie est figee comme par le courriel. Rien ne quitte le poste : aucun mot de passe.
 pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeDocumentsImprimer, qui: &str) -> R<DocumentsImprimes> {
     let mois = c.mois;
+    if c.salaries.as_ref().is_some_and(|l| l.is_empty()) {
+        return Err(refus(PERSONNE_DE_COCHE));
+    }
     let departs = envois::journal::lu(&ctx.racine)?.departs;
     let (paies, de_cote) = charger_le_mois(ctx, compagnie, mois, &departs, None)?;
     if paies.is_empty() {
@@ -1175,10 +1278,12 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     // Un salarie empeche (ce qui a change ne se lit pas), ou dont le travail du mois n'est pas fini (`pas_encore`), ne
     // s'imprime pas : l'acte le dit ; les autres s'impriment.
     let (cles, mut empeches) = choix.sans_les_empeches(cles, |c| nom_de_la_paie(&paies, c));
-    let (cles, apres) = sans_ceux_d_apres(cles.clone(), &pas_encore(ctx, mois, &departs, Some(&cles))?, |c| nom_de_la_paie(&paies, c));
+    let attendent = attentes(ctx, mois, &departs, Some(&cles), &cles, &paies)?;
+    let demandes = cles.clone();
+    let (cles, apres) = sans_ceux_d_apres(cles, &attendent, |c| nom_de_la_paie(&paies, c));
     empeches.extend(apres);
     if cles.is_empty() {
-        return Err(refus(format!("{} Rien n'est imprimé.", empeches.join(" "))));
+        return Err(personne_ne_part(&attendent, &demandes, &empeches, "Rien n'est imprimé."));
     }
     // Les paies que la fabrication ecrit, et leurs numeros, se tiennent dans le brouillon du geste, pose une fois ses
     // refus passes : un refus n'ecrit aucune paie.
@@ -1190,7 +1295,7 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     let mut salaries: Vec<journal::Servi> = Vec::new();
     for cle in &cles {
         let mut siennes: Vec<std::path::PathBuf> = Vec::new();
-        for sorte in PIECES_A_IMPRIMER {
+        for sorte in PIECES_A_IMPRIMER.into_iter().filter(|s| *s == documents::PieceDuMois::Aer || !choix.aer_seule.contains(cle)) {
             if let Some(f) = sorties.fichier(sorte.dossier(), &envoi::nom_de_la_piece(sorte, cle, &etiq)?)? {
                 siennes.push(f);
             }
@@ -1223,7 +1328,7 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         b.ecrire()?;
     }
     let detail = journal::DetailDocuments { salaries, remise: documents::ModeDeRemise::Imprime, expediteur: None, durees_ms: None, partis: None, echec_a: None };
-    let reponse = format!("documents de {} salarie(s) imprimes pour une remise en main propre", cles.len());
+    let reponse = format!("documents de {} salarié(s) imprimés pour une remise en main propre", cles.len());
     noter(ctx, journal::Ligne::Documents(par_courriel(Some(c.mois), qui, true, "", &reponse, detail, Some(versions))))?;
     Ok(DocumentsImprimes {
         fichier_ecrit,
@@ -1261,7 +1366,7 @@ pub(crate) struct EnvoiPrepare {
     /// La duree de la preparation (lecture du mois, messages, boite) : le journal la garde.
     preparation: std::time::Duration,
 }
-/// A QUI LES DOCUMENTS DU MOIS PARTENT. Chaque salarie du mois est dans l'un de quatre cas, lus dans le journal
+/// A QUI LES DOCUMENTS DU MOIS PARTENT. Chaque salarie du mois est dans l'un de cinq cas, lus dans le journal
 /// (`crate::etapes::documents_partis` : ce que l'engagement sait de ce qui est parti) et dans ses engagements :
 ///
 /// * ses documents ne sont jamais partis : ils partent, avec le premier courriel ;
@@ -1270,6 +1375,7 @@ pub(crate) struct EnvoiPrepare {
 ///   a change (`envoi::CORPS_RENVOI`, `envoi::ce_qui_a_change` : ce que la paie compte, `bulletins_a_refaire`) ;
 /// * ils sont partis et ce qui a change ne se lit pas (`CeQuiAChange::Empeche`) : rien ne repart pour lui, la phrase
 ///   de son refus le dit, et les autres partent ;
+/// * ils sont partis, sa paie n'a pas bouge et l'AER est revenue depuis (`aer_arrivees`) : elle part, seule ;
 /// * ils sont partis et sa paie n'a pas bouge : ils ne repartent pas.
 ///
 /// Quand TOUS sont a jour, l'envoi est un renvoi voulu, a l'identique : tous repartent, avec le premier courriel.
@@ -1279,6 +1385,8 @@ pub(crate) struct Choix {
     pub(crate) renvois: HashMap<IdSalarie, envoi::Renvoi>,
     /// Ceux dont les documents sont partis et dont ce qui a change ne se lit pas : la phrase de son refus.
     pub(crate) empeches: HashMap<IdSalarie, String>,
+    /// Ceux dont les documents sont partis, dont la paie n'a pas change, et dont l'AER est revenue depuis : elle seule part.
+    pub(crate) aer_seule: std::collections::HashSet<IdSalarie>,
     /// Ceux dont les documents sont partis et dont la paie n'a pas change.
     pub(crate) a_jour: std::collections::HashSet<IdSalarie>,
 }
@@ -1443,13 +1551,17 @@ pub(crate) fn choisir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: 
     let partis = crate::etapes::documents_partis(ctx, mois, &engagement::etats::tels_qu_ecrits(ctx, mois, &journal.departs)?)?;
     let cles: Vec<IdSalarie> = paies.iter().map(|p| p.salarie.id.clone()).collect();
     let BulletinsARefaire { par_salarie, clos } = bulletins_a_refaire(ctx, compagnie, mois, &journal, &cles)?;
+    let arrivees = aer_arrivees(ctx, mois)?;
     let mut choix = Choix::default();
     // Ou la correction se declare ne se lit que pour un renvoi, et le mois clos n'est lu qu'une fois.
     let mut declaration: Option<Option<DeclarationDUneCorrection>> = None;
     for (cle, parti) in partis.iter().filter(|(c, _)| cles.contains(c)) {
         let faits = match par_salarie.get(cle) {
             None => {
-                choix.a_jour.insert(cle.clone());
+                match arrivees.contains(cle) {
+                    true => choix.aer_seule.insert(cle.clone()),
+                    false => choix.a_jour.insert(cle.clone()),
+                };
                 continue;
             }
             Some(CeQuiAChange::Empeche(phrase)) => {
@@ -1515,6 +1627,9 @@ fn declaration_de_la_correction(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
 /// documents et les messages. Une boite absente se voit avant la preuve ; une preuve refusee n.ecrit rien. Rien n.est parti.
 pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, seulement: Option<&[IdSalarie]>, preuve: Option<&Preuve>, ouvrir: Ouvrir) -> R<EnvoiPrepare> {
     let debut = std::time::Instant::now();
+    if seulement.is_some_and(<[IdSalarie]>::is_empty) {
+        return Err(refus(PERSONNE_DE_COCHE));
+    }
     let departs = envois::journal::lu(&ctx.racine)?.departs;
     // Les salaries coches seuls se lisent : un envoi parti de la boite d'une carte ne calcule que lui.
     let (paies, de_cote) = charger_le_mois(ctx, compagnie, mois, &departs, seulement)?;
@@ -1541,18 +1656,21 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
         None => cles,
     };
     let (cles, mut empeches) = choix.sans_les_empeches(cles, |c| nom_de_la_paie(&paies, c));
-    // Un salarie dont le travail du mois n'est pas fini (`pas_encore`) ne part pas encore, coche ou non : l'acte le dit.
-    let (cles, apres) = sans_ceux_d_apres(cles.clone(), &pas_encore(ctx, mois, &departs, Some(&cles))?, |c| nom_de_la_paie(&paies, c));
+    // Un salarie dont le travail du mois n'est pas fini, ou dont le bulletin attend une case (`attentes`), ne part pas
+    // encore, coche ou non : l'acte le dit.
+    let attendent = attentes(ctx, mois, &departs, Some(&cles), &cles, &paies)?;
+    let demandes = cles.clone();
+    let (cles, apres) = sans_ceux_d_apres(cles, &attendent, |c| nom_de_la_paie(&paies, c));
     empeches.extend(apres);
     let cles = match seulement {
         Some(_) => cles,
         None => choix.garder(cles, |c| c),
     };
     if cles.is_empty() {
-        return Err(refus(match empeches.is_empty() {
-            true => "Aucun salarié coché. Rien n'est parti.".to_string(),
-            false => format!("{} Rien n'est parti.", empeches.join(" ")),
-        }));
+        return Err(match empeches.is_empty() {
+            true => refus("Aucun salarié coché. Rien n'est parti."),
+            false => personne_ne_part(&attendent, &demandes, &empeches, "Rien n'est parti."),
+        });
     }
     // UN SALARIE SANS COURRIEL n'empeche pas les autres : ses documents ne partent pas par courriel, ils s'impriment
     // (`documents-imprimer`) ; les autres partent.
@@ -1577,10 +1695,10 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     };
     let client = ouvrir()?;
     let expediteur = expediteur_de(client.as_ref())?;
-    let signataire = ctx.entreprise.signataire.dite().ok_or_else(|| socle::fichiers::manque("signataire"))?.email.portee().map(str::to_lowercase);
+    let signataire = ctx.entreprise.signataire.exigee(&ctx.entreprise, droit::fiche::CaseEntreprise::Signataire)?.email.portee().map(str::to_lowercase);
     let documents = crate::gestes::depart::fabriquer_documents(ctx, compagnie, mois, &cles, "interface")?;
     let paies_servies: Vec<engagement::calcul::Paie> = paies.iter().filter(|p| cles.contains(&p.salarie.id)).cloned().collect();
-    let messages = envoi::preparer_avec(&paies_servies, &ctx.entreprise, mois, &sorties, &choix.renvois, &dues_a_part(&paies_servies)?)?;
+    let messages = envoi::preparer_avec(&paies_servies, &ctx.entreprise, mois, &sorties, &choix.renvois, &dues_a_part(&paies_servies)?, &choix.aer_seule)?;
     // Les cles sont deja choisies (plus haut) : leurs messages partent tous.
     let messages: Vec<envoi::Message<IdSalarie>> = messages.into_iter().filter(|m| cles.contains(&m.pour)).collect();
     let mut avertissements: Vec<String> = phrases_de_cote(&de_cote);
@@ -1591,7 +1709,7 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     }
     if let Some(signataire) = signataire.filter(|s| *s != *expediteur) {
         avertissements.push(format!(
-            "Les messages partiront de {} (la boite posee), pas de {} (le courriel du signataire, fiche Employeur).",
+            "Les messages partiront de {} (la boîte posée), pas de {} (le courriel du signataire, fiche Employeur).",
             expediteur, signataire
         ));
     }
@@ -1672,7 +1790,7 @@ pub(crate) fn expedier_envoi(ctx: &Contexte, prepare: EnvoiPrepare, mois: Mois, 
     // LES DOCUMENTS SONT PARTIS : leurs numeros s'ecrivent dans les paies des engagements, puis la ligne du journal dit
     // qu'ils sont partis, et sur quelle version.
     documents.engager(ctx, mois)?;
-    let reponse = format!("{} message(s) envoye(s)", partis.len());
+    let reponse = format!("{} message(s) envoyé(s)", partis.len());
     noter(ctx, journal::Ligne::Documents(par_courriel(le_mois, qui, true, &en_liste(&partis, ", "), &reponse, detail(&recus), Some(versions))))?;
     Ok(DocumentsEnvoyes {
         phrase: socle::phrase!("Documents {} envoyés à {} : {}.", socle::texte::de(&mois.libelle(Graphie::Accentuee)), socle::ecran::compte(partis.len(), "salarié", "salariés"), noms.join(", ")),

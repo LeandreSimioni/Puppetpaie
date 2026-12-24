@@ -144,6 +144,10 @@ const PIECES = [
   ["fil : réponse", ".fil-reponse:not(.attente)"],
   ["fil : en attente", ".fil-reponse.attente"],
   ["pastille", ".pastille"],
+  ["croix d'une boîte", ".boite .croix"],
+  ["croix d'une rangée", ".croix"],
+  ["recul d'une boîte", ".recul"],
+  ["coulisses", ".copie-dev"],
   ["petit bouton", "button.petit"],
   ["bouton", "button"],
   ["liste", "select, .liste-tape"],
@@ -379,7 +383,7 @@ async function principal() {
     if (await page.locator("#sg-boite [data-ecran-cases]:visible").count()) {
       for (const f of plan.filter((f) => f.affichage === "rendu" && f.ecran === "Un problème, une idée ?")) vues.add(f.nom);
     }
-    await page.click("#sg-fermer").catch(() => {});
+    await page.click("#sg-boite [data-fermer]").catch(() => {});
     // Chaque relecture se dit avec ce que la page a demandé juste avant : c'est là qu'est le clic qui l'a faite.
     await Promise.all(releves);
     const parSaPlace = new Set(plan.filter((f) => f.affichage === "rendu").map((f) => f.nom));

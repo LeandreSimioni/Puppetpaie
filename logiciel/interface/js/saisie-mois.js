@@ -146,6 +146,7 @@ document.addEventListener("click", async (e) => {
   e.preventDefault();
   e.stopPropagation();
   const g = { route: b.dataset.route, charge: JSON.parse(b.dataset.charge), libelle: b.textContent, cases: [], phrases: [] };
+  quitterLeRefus(b);
   if (!(await quitterLEcran())) return;
   const mois = g.charge.mois;
   await faireLeGeste(g, {}, async (r) => {

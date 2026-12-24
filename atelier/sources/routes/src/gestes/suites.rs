@@ -26,7 +26,7 @@ pub fn faire(ctx: &Contexte, mut s: Suites) -> R<ADire> {
                 faites.a_faire.extend(sans_taux);
                 lus.extend(&s.taux_pas);
             }
-            Err(e) => faites.incidents.push(format!("Taux de PAS recus mais non appliques : {}", e.phrase)),
+            Err(e) => faites.incidents.push(format!("Taux de PAS reçus mais non appliqués : {}", e.phrase)),
         }
     }
     if !s.taux_atmp.is_empty() {
@@ -45,7 +45,7 @@ pub fn faire(ctx: &Contexte, mut s: Suites) -> R<ADire> {
                 faites.a_faire.extend(a_faire);
                 illisibles.extend(pieces);
             }
-            Err(e) => faites.incidents.push(format!("Attestations France Travail recues mais non rangees : {}", e.phrase)),
+            Err(e) => faites.incidents.push(format!("Attestations France Travail reçues mais non rangées : {}", e.phrase)),
         }
     }
     noter_ce_qui_n_a_pas_ete_lu(&ctx.racine, &s, &illisibles, &mut faites);

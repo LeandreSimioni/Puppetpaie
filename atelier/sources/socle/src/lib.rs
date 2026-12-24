@@ -43,6 +43,10 @@ pub mod texte;
 /// UNE PHRASE DITE AUX GENS QUI SE COMPOSE (`format!`) : `texte::Phrase`.
 #[macro_export]
 macro_rules! phrase {
+    ($dit:literal $($arg:tt)*) => {{
+        const _: () = $crate::texte::exiger_les_accents($dit);
+        $crate::texte::Phrase::de_format(format_args!($dit $($arg)*))
+    }};
     ($($arg:tt)*) => {
         $crate::texte::Phrase::de_format(format_args!($($arg)*))
     };
@@ -51,6 +55,10 @@ macro_rules! phrase {
 /// UN REFUS ORDINAIRE DONT LA PHRASE SE COMPOSE (`format!`) : `echec::refus`, son endroit note la ou il s'ecrit.
 #[macro_export]
 macro_rules! refus {
+    ($dit:literal $($arg:tt)*) => {{
+        const _: () = $crate::texte::exiger_les_accents($dit);
+        $crate::echec::refus(format!($dit $($arg)*))
+    }};
     ($($arg:tt)*) => {
         $crate::echec::refus(format!($($arg)*))
     };
@@ -175,24 +183,14 @@ macro_rules! noms_fermes {
     };
 }
 
-/// LA SORTIE STANDARD EST RESERVEE (`reserver_la_sortie`) : ce qui s'y dirait va sur la sortie d'erreur.
-static SORTIE_RESERVEE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// LA SORTIE STANDARD EST CELLE D'UN PROTOCOLE (le serveur d'outils, `routes::mcp`) : rien d'autre ne s'y ecrit, sinon
-/// son lecteur la lirait pour un message. Pour tout le processus.
-pub fn reserver_la_sortie() {
-    SORTIE_RESERVEE.store(true, std::sync::atomic::Ordering::SeqCst);
-}
-
 /// Ecrit sur la sortie standard. Un tuyau ferme (`| head`) n'est pas une erreur du programme : son lecteur a fini. Une
 /// autre panne du terminal n'a personne a qui se dire : elle est notee (`echec::noter_echec`, que les incidents lisent).
 #[doc(hidden)]
 pub fn au_terminal(texte: std::fmt::Arguments<'_>) {
     use std::io::Write;
-    let ecrit = if SORTIE_RESERVEE.load(std::sync::atomic::Ordering::SeqCst) { std::io::stderr().write_fmt(texte) } else { std::io::stdout().write_fmt(texte) };
-    match ecrit {
+    match std::io::stdout().write_fmt(texte) {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => {}
-        Err(e) => echec::noter_echec(Some(echec::Classe::du_disque(&e)), &format!("la sortie standard refuse d'ecrire : {}", e)),
+        Err(e) => echec::noter_echec(Some(echec::Classe::du_disque(&e)), &format!("la sortie standard refuse d'écrire : {}", e)),
     }
 }

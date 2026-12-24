@@ -302,6 +302,37 @@ fn chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit() {
     assert!(fautes.is_empty(), "{} source(s) fausse(s) :\n{}", fautes.len(), fautes.join("\n"));
 }
 
+/// UN TAUX VIENT AVEC SON TEXTE : chaque rubrique du bareme livre qui pose un taux, dans le socle ou dans une couche (un
+/// statut, une categorie, une nature, une convention), porte sa `source`. La couche qui change un taux sans texte laisse le
+/// « i » du bulletin vide (`droit::bareme::modifier`) : celui du taux d'avant ne le fonde pas. Une somme de
+/// `composants_encaisses` le dit pour chacun.
+#[test]
+fn chaque_taux_du_bareme_porte_son_texte() {
+    fn regarder(v: &Value, ou: &str, rubrique: bool, fautes: &mut Vec<String>) {
+        match v {
+            Value::Array(l) => l.iter().enumerate().for_each(|(i, x)| regarder(x, &format!("{}/{}", ou, i), rubrique, fautes)),
+            Value::Object(o) => {
+                let pose = |cles: &[&str]| cles.iter().any(|c| o.get(*c).is_some_and(|x| !x.is_null()));
+                if rubrique && pose(&["taux_pat", "taux_sal", "facteur_atmp"]) && !pose(&["source", "composants_encaisses"]) {
+                    fautes.push(ou.to_string());
+                }
+                for c in o.get("composants_encaisses").and_then(Value::as_array).into_iter().flatten().filter(|c| c.get("source").is_none_or(Value::is_null)) {
+                    fautes.push(format!("{}/composants_encaisses/{}", ou, c["libelle"]));
+                }
+                for (k, x) in o {
+                    // Une valeur datee (`{depuis, valeur}`) garde ce qu'elle est.
+                    let dedans = matches!(k.as_str(), "rubriques" | "rubriques_ajoutees" | "rubriques_bulletin") || (rubrique && k != "complement" && !pose(&["taux_pat", "taux_sal"]));
+                    regarder(x, &format!("{}/{}", ou, k), dedans, fautes);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut fautes = Vec::new();
+    regarder(&lu("bareme.json"), "", false, &mut fautes);
+    assert!(fautes.is_empty(), "sans texte :\n{}", fautes.join("\n"));
+}
+
 /// CE QUE LA CONVENTION RELEVE POUR UN METIER SE LIT DANS SON TEXTE : chaque minimum que l'aide d'une ligne de paie peut
 /// rendre (`metiers` d'une convention, `droit::minima::MetierDansLaConvention`, et chaque grille par classement d'une
 /// partie, `droit::minima::Annexe::par_classement`) est dans le passage qu'elle surligne, avec

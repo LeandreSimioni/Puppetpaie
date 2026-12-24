@@ -288,7 +288,7 @@ pub fn rendre_simulee(racine: &Path) -> R<()> {
         fictive: None,
         ajoutee: None,
         quand: Some(socle::temps::secondes().a_la_seconde()),
-        quoi: "Une compagnie ajoutee par le « + », devenue fictive aux envois SIMULES sur le banc d'essai de l'atelier (scenario.rs, geste `simuler`) : ses DPAE, DSN et courriels sont joues, rien ne part.".to_string(),
+        quoi: "Une compagnie ajoutée par le « + », devenue fictive aux envois SIMULES sur le banc d'essai de l'atelier (scenario.rs, geste `simuler`) : ses DPAE, DSN et courriels sont joués, rien ne part.".to_string(),
     };
     disque::ecriture::ecrire_json(&racine.join(compagnie::installation::MARQUEUR), &marqueur, 2)
 }
@@ -446,7 +446,7 @@ pub fn lire(scenario: &Path) -> R<Vec<Geste>> {
         .lines()
         .enumerate()
         .filter(|(_, l)| !l.trim().is_empty())
-        .map(|(i, l)| socle::forme::lire_texte(l, "Un geste du scenario ne se lit pas.").map_err(|e| au_chemin(format!("Ligne {} : {}", i + 1, e.phrase), &f)))
+        .map(|(i, l)| socle::forme::lire_texte(l, "Un geste du scénario ne se lit pas.").map_err(|e| au_chemin(format!("Ligne {} : {}", i + 1, e.phrase), &f)))
         .collect()
 }
 
@@ -481,7 +481,7 @@ fn instants(gestes: &[Geste]) -> R<Vec<Moment>> {
         let t = match instant_ecrit(g).map_err(|e| e.reformuler(|p| format!("geste {} : {}", i + 1, p)))? {
             Some(t) => {
                 if ecrit_avant.is_some_and(|a| t < a) {
-                    return Err(geste(format!("{} vient avant le geste qui le precede : les gestes vont dans l'ordre du temps", heure(t))));
+                    return Err(geste(format!("{} vient avant le geste qui le précède : les gestes vont dans l'ordre du temps", heure(t))));
                 }
                 ecrit_avant = Some(t);
                 match precedent {
@@ -530,11 +530,11 @@ fn poser_les_pieces(scenario: &Path, racine: &Path, travail: &Path, rang: usize,
             None => travail.join(rang.to_string()).join(cle.nom()),
         };
         if est_fichier {
-            let (_, source) = fichiers.first().ok_or_else(|| refus("piece sans contenu"))?;
+            let (_, source) = fichiers.first().ok_or_else(|| refus("pièce sans contenu"))?;
             let dest = match (dans, &nom) {
                 (Some(_), _) => cible.clone(),
                 (None, Some(n)) => cible.join(n),
-                (None, None) => return Err(refus!("piece {} : un fichier sans nom", cle)),
+                (None, None) => return Err(refus!("pièce {} : un fichier sans nom", cle)),
             };
             if let Some(d) = dest.parent() {
                 std::fs::create_dir_all(d).map_err(|e| du_disque(d, &e))?;
@@ -683,11 +683,11 @@ fn rejouer_les_gestes(
             CeQueJoueLeGeste::DuBanc(Genre::Ajouter) => {
                 let nom = g.nom.as_deref().ok_or_else(|| refus!("Geste {} : une compagnie s'ajoute avec son nom.", n))?;
                 let venue = g.venue.ok_or_else(|| refus!("Geste {} : une compagnie s'ajoute avec sa venue (« neuve » ou « logiciel_precedent »).", n))?;
-                let c = crate::accueil::ajouter_venant(inst, nom, venue).map_err(|m| m.reformuler(|p| format!("geste {} : « + » refuse : {}", n, p)))?;
+                let c = crate::accueil::ajouter_venant(inst, nom, venue).map_err(|m| m.reformuler(|p| format!("geste {} : « + » refusé : {}", n, p)))?;
                 let id = IdDeCompagnie::de_la_racine(inst, &c.racine).map_err(|m| m.reformuler(|p| format!("geste {} : {}", n, p)))?;
                 let nomme = match compagnie {
                     Some(c) if *c != id => {
-                        r.ecarts.push(format!("geste {} : le « + » a cree {} (enregistre : {})", n, id.dossier(), c.dossier()));
+                        r.ecarts.push(format!("geste {} : le « + » a créé {} (enregistré : {})", n, id.dossier(), c.dossier()));
                         c.clone()
                     }
                     Some(_) | None => id,
@@ -754,7 +754,7 @@ fn rejouer_les_gestes(
                 if ok != attendu {
                     let refus: String = rep.refus().map(|e| format!(" : {}", e.phrase)).into_iter().collect();
                     r.ecarts.push(format!(
-                        "geste {} ({} {}) : {} au rejeu, {} a l'enregistrement{}",
+                        "geste {} ({} {}) : {} au rejeu, {} à l'enregistrement{}",
                         n,
                         heure(t),
                         nom,
@@ -871,14 +871,14 @@ pub fn verifier(scenario: &Path, inst: &Path, travail: &Path) -> R<Vec<String>> 
         let (a, b) = (fichiers_compares(&banc)?, fichiers_compares(rejouee)?);
         for (f, p) in &a {
             let Some(q) = b.get(f) else {
-                ecarts.push(format!("{}/{} : au banc, pas au rejeu (ecrit sans etre enregistre ?)", rel, f));
+                ecarts.push(format!("{}/{} : au banc, pas au rejeu (écrit sans être enregistré ?)", rel, f));
                 continue;
             };
             let (x, y) = (contenu(p, &banc)?, contenu(q, rejouee)?);
             if x != y {
                 let ligne = String::from_utf8_lossy(&x).lines().zip(String::from_utf8_lossy(&y).lines()).position(|(u, v)| u != v);
-                let ou: String = ligne.map(|l| format!(" (des la ligne {})", l + 1)).into_iter().collect();
-                ecarts.push(format!("{}/{} : differe du rejeu{}", rel, f, ou));
+                let ou: String = ligne.map(|l| format!(" (dès la ligne {})", l + 1)).into_iter().collect();
+                ecarts.push(format!("{}/{} : diffère du rejeu{}", rel, f, ou));
             }
         }
         for f in b.keys().filter(|f| !a.contains_key(*f)) {
@@ -939,12 +939,12 @@ fn comparer_les_paies(rel: &CheminRelatif, ra: &Path, rb: &Path, ecarts: &mut Ve
         let cles: std::collections::BTreeSet<_> = pa.keys().chain(pb.keys()).collect();
         for cle in cles {
             let (salarie, numero, version) = cle;
-            let quelle: String = version.iter().map(|v| format!(" (version passee {})", v)).collect();
+            let quelle: String = version.iter().map(|v| format!(" (version passée {})", v)).collect();
             let dite = format!("{} paies {} {} {}{}", rel, m, salarie, numero, quelle);
             match (pa.get(cle), pb.get(cle)) {
                 (Some(x), Some(y)) => ecarts.extend(socle::ecriture::differences(x, y).iter().map(|d| format!("{} : {}", dite, difference_dite(d)))),
-                (Some(_), None) => ecarts.push(format!("{} : d'un cote seulement (le premier)", dite)),
-                (None, Some(_)) => ecarts.push(format!("{} : d'un cote seulement (le second)", dite)),
+                (Some(_), None) => ecarts.push(format!("{} : d'un côté seulement (le premier)", dite)),
+                (None, Some(_)) => ecarts.push(format!("{} : d'un côté seulement (le second)", dite)),
                 (None, None) => {}
             }
         }
@@ -986,13 +986,13 @@ fn comparer_les_pieces(rel: &CheminRelatif, ra: &Path, rb: &Path, ecarts: &mut V
                     (Some(x), Some(y)) => {
                         let ou = x.iter().zip(&y).position(|(u, v)| u != v);
                         let ou: String = match ou {
-                            Some(i) => format!("des l'octet {}", i),
+                            Some(i) => format!("dès l'octet {}", i),
                             None => format!("longueurs {} / {}", x.len(), y.len()),
                         };
-                        ecarts.push(format!("{} : differe ({})", dite, ou));
+                        ecarts.push(format!("{} : diffère ({})", dite, ou));
                     }
-                    (Some(_), None) => ecarts.push(format!("{} : d'un cote seulement (le premier)", dite)),
-                    (None, Some(_)) => ecarts.push(format!("{} : d'un cote seulement (le second)", dite)),
+                    (Some(_), None) => ecarts.push(format!("{} : d'un côté seulement (le premier)", dite)),
+                    (None, Some(_)) => ecarts.push(format!("{} : d'un côté seulement (le second)", dite)),
                     (None, None) => {}
                 }
             }
@@ -1091,7 +1091,7 @@ fn poser_livree(racine: &Path, dest: &Path, fin: Option<Moment>) -> R<()> {
         fictive: None,
         ajoutee: None,
         quand: fin.map(Moment::a_la_seconde),
-        quoi: "Compagnie FICTIVE de reference, livree avec le logiciel : le rejeu de son scenario (atelier/fictives/). Ses envois sont joues, rien n'en part.".to_string(),
+        quoi: "Compagnie FICTIVE de référence, livrée avec le logiciel : le rejeu de son scénario (atelier/fictives/). Ses envois sont joués, rien n'en part.".to_string(),
     };
     disque::ecriture::ecrire_json(&dest.join(compagnie::installation::MARQUEUR), &marqueur, 2)
 }
@@ -1151,7 +1151,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
                         dire!("{} -> {}", id.dossier(), racine.display());
                     }
                     dire!(
-                        "{} route(s) rejouee(s), {} lecture(s) ecartee(s), {} geste(s) sur une autre compagnie, en {} s.",
+                        "{} route(s) rejouée(s), {} lecture(s) ecartee(s), {} geste(s) sur une autre compagnie, en {} s.",
                         r.routes_rejouees,
                         r.lectures_ecartees,
                         r.autres_compagnies,
@@ -1196,7 +1196,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         },
         ["livrer", sc, dest] => match livrer(Path::new(sc), Path::new(dest), options.jusqu_au) {
             Ok(r) => {
-                dire!("{} : {} route(s) rejouee(s), {} geste(s) d'apres le jour laisse(s) a l'horloge, en {} s.", dest, r.routes_rejouees, r.laisses, socle::temps::ecrit::secondes_au_dixieme_dites(debut.elapsed()));
+                dire!("{} : {} route(s) rejouée(s), {} geste(s) d'après le jour laissé(s) à l'horloge, en {} s.", dest, r.routes_rejouees, r.laisses, socle::temps::ecrit::secondes_au_dixieme_dites(debut.elapsed()));
                 ExitCode::SUCCESS
             }
             Err(m) => {
@@ -1206,7 +1206,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         },
         ["comparer", ia, ib] => match comparer(Path::new(ia), Path::new(ib)) {
             Ok(e) if e.is_empty() => {
-                dire!("Les deux installations ont les memes paies, DSN et bulletins ({} s).", socle::temps::ecrit::secondes_au_dixieme_dites(debut.elapsed()));
+                dire!("Les deux installations ont les mêmes paies, DSN et bulletins ({} s).", socle::temps::ecrit::secondes_au_dixieme_dites(debut.elapsed()));
                 ExitCode::SUCCESS
             }
             Ok(e) => {
@@ -1336,7 +1336,7 @@ mod enregistreur {
             // Un scenario commence se poursuit apres son dernier rang ; un neuf n'a pas encore de gestes.
             let deja = if dossier.join(GESTES).is_file() { lire(dossier)?.iter().filter_map(|g| g.n).fold(0, u64::max) } else { 0 };
             let e = Enregistreur { dossier: dossier.to_path_buf(), inst: inst.to_path_buf(), tour: Mutex::new(deja), lectures };
-            ENREGISTREUR.set(e).map_err(|_| refus("Un enregistreur est deja pose dans ce processus."))?;
+            ENREGISTREUR.set(e).map_err(|_| refus("Un enregistreur est déjà pose dans ce processus."))?;
             // Le banc qui enregistre est la fabrique des fictives : son « + » en ajoute une, et l'import s'y fait.
             compagnie::demo::ouvrir_le_banc(inst)?;
             Ok(ENREGISTREUR.get().expect("pose"))
@@ -1479,7 +1479,7 @@ mod enregistreur {
     /// Une ligne du scenario qui ne s'ecrit pas : la route a ete servie, le banc le dit sur sa console.
     fn non_enregistre(ecrite: R<()>) {
         if let Err(m) = ecrite {
-            eprintln!("Banc d'essai : un geste ne s'enregistre pas dans le scenario : {}", m.en_lignes());
+            eprintln!("Banc d'essai : un geste ne s'enregistre pas dans le scénario : {}", m.en_lignes());
         }
     }
 }

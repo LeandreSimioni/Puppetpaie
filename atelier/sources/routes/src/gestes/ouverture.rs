@@ -1020,7 +1020,7 @@ fn decider(ctx: &Contexte, opt: &Options) -> R<DecisionDuPassage> {
 
     if let (false, Some(p)) = (opt.pas_avant.is_zero(), &precedente) {
         if let Some(minutes) = trop_recente(p, opt.pas_avant) {
-            r.incidents.push(format!("Ouverture deja faite il y a {} minute(s) : rien a refaire.", minutes));
+            r.incidents.push(format!("Ouverture déjà faite il y a {} minute(s) : rien à refaire.", minutes));
             r.retenue = true;
             return Ok(DecisionDuPassage::Arrete(r));
         }
@@ -1144,14 +1144,14 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     // et rien ne manque au coffre, puisqu'il n'y a rien a y poser.
     if branchement.joue() {
         // L'HORLOGE D'ABORD : ce qui etait du avant aujourd'hui se joue, a sa date.
-        dire_l_etape(ctx, &mut r, "Compagnie fictive : l'administrateur fictif fait ce qui tombait…")?;
+        dire_l_etape(ctx, &mut r, "L'administrateur fictif fait ce qui tombait…")?;
         let jouee = crate::horloge::rattraper(&ctx.racine, None, true).and_then(|fait| if fait.is_empty() { crate::horloge::dernier_rattrapage(&ctx.racine, None) } else { Ok(fait) });
         match jouee {
             Ok(fait) => r.horloge = fait,
             Err(e) => r.incidents.push(format!("Horloge de la compagnie fictive : {}", nomme(&ctx.racine, &e))),
         }
         if retours {
-            dire_l_etape(ctx, &mut r, "Compagnie fictive : retours des dépôts joués…")?;
+            dire_l_etape(ctx, &mut r, "Retours des dépôts joués…")?;
             let mut releve = Releve::vide();
             match crate::gestes::releve::rattacher_simulation(ctx) {
                 Ok((n, dit)) => {
@@ -1163,7 +1163,7 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
             }
             r.releve = Some(releve);
         }
-        dire_l_etape(ctx, &mut r, "Compagnie fictive : signatures et fiches des salariés…")?;
+        dire_l_etape(ctx, &mut r, "Signatures et fiches des salariés…")?;
         // Le resultat de la relève jouee n'est pas gardé.
         if let Err(e) = releve_signatures::relever_signatures_fictive(ctx) {
             r.incidents.push(format!("Signatures : {}", nomme(&ctx.racine, &e)));
@@ -1240,9 +1240,7 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
         use droit::fiche::Lue as _;
         if let Some(idcc) = ctx.entreprise.idcc.dite() {
             dire_l_etape(ctx, &mut r, "Convention collective : son texte…")?;
-            if let Some(injoignable) = crate::convention::tenir_a_jour(&ctx.racine, idcc) {
-                r.incidents.push(injoignable);
-            }
+            crate::convention::tenir_a_jour(&ctx.racine, idcc);
             r.finir_l_etape();
         }
     }
@@ -1266,14 +1264,16 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
         if let Err(n) = compagnie::maj::noter_l_echec_pour_l_editeur(&ctx.racine) {
             compagnie::diagnostic::noter_moteur(&format!("Une mise à jour qui n'aboutit pas ne se note pas au journal des incidents : {}", n.phrase));
         }
-        // Ce qui echoue ici ne fait pas refuser l'ouverture : la veille suivante reessaie, et l'ouverture le dit.
+        // Ce qui n'arrive pas chez l'editeur ne demande rien a la compagnie : le journal du moteur le note, et la veille
+        // suivante reessaie. Un message de la personne garde, dans sa boite, sa ligne « en attente » et la raison
+        // (`problemes::partir`).
         if let Some(e) = compagnie::incidents::envoyer(&ctx.racine).erreur {
-            r.incidents.push(format!("Incidents chez l'éditeur : {}", e));
+            compagnie::diagnostic::noter_moteur(&format!("Incidents chez l'éditeur : {}", e));
         }
         // LE NOMBRE DE PAIES DE L'ANNEE PASSEE, a partir du 16 janvier, une fois : `nombre_de_paies` decide
         // seul (ni fictive, ni copie de developpement, ni demo en ligne, ni envoi coupe) et retient ce qui est parti.
         if let Some(e) = compagnie::nombre_de_paies::envoyer_si_du(ctx).erreur {
-            r.incidents.push(format!("Nombre de paies chez l'éditeur : {}", e));
+            compagnie::diagnostic::noter_moteur(&format!("Nombre de paies chez l'éditeur : {}", e));
         }
         // LE SIGNAL DE VIE DU POSTE, une fois par jour : `signal_de_vie` decide seul (ni fictive, ni copie de
         // developpement, ni envoi coupe ; la demo en ligne ne l'a pas) et retient le jour dans le processus. Il ne sert
@@ -1286,10 +1286,10 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
         // injoignable...), et les reponses de l'editeur : la boite du poste part et releve sous son identite.
         let boite = compagnie::problemes::boite_de(&ctx.racine);
         if let Some(e) = compagnie::problemes::partir(&boite).erreur {
-            r.incidents.push(format!("Messages à l'éditeur : {}", e));
+            compagnie::diagnostic::noter_moteur(&format!("Messages à l'éditeur : {}", e));
         }
         if let Err(e) = compagnie::problemes::relever_reponses(&boite) {
-            r.incidents.push(format!("Réponses de l'éditeur : {}", nomme(&ctx.racine, &e)));
+            compagnie::diagnostic::noter_moteur(&format!("Réponses de l'éditeur : {}", nomme(&ctx.racine, &e)));
         }
         // LES MESSAGES DE L'EDITEUR A CE POSTE (#1002) : `relever_messages` decide seul, comme le signal de vie (ni
         // fictive, ni copie de developpement, ni envoi coupe), sous l'identite que la compagnie a deja. Un releve qui

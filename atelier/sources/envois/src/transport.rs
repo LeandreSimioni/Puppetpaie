@@ -23,17 +23,17 @@ pub const USER_AGENT: &str = "Client-DSN (PuppetPaie/1.0; PuppetPaie)";
 
 /// Les messages de l'API par statut HTTP (guide, section 8).
 pub const MESSAGES: [(http::StatusCode, &str); 7] = [
-    (http::StatusCode::UNAUTHORIZED, "Authentification refusee, ou declarant non inscrit au service DSN."),
+    (http::StatusCode::UNAUTHORIZED, "Authentification refusée, ou déclarant non inscrit au service DSN."),
     (
         http::StatusCode::FORBIDDEN,
-        "Compte temporairement bloque (trop de tentatives), ou tentative d'acces a des donnees deposees par quelqu'un d'autre.",
+        "Compte temporairement bloqué (trop de tentatives), ou tentative d'accès à des données déposées par quelqu'un d'autre.",
     ),
     (http::StatusCode::NOT_FOUND, "Service ou identifiant inconnu. Peut aussi signaler une interruption de service."),
-    (http::StatusCode::NOT_ACCEPTABLE, "Format de reponse demande non supporte."),
-    (http::StatusCode::UNPROCESSABLE_ENTITY, "Parametres invalides."),
+    (http::StatusCode::NOT_ACCEPTABLE, "Format de réponse demandé non supporté."),
+    (http::StatusCode::UNPROCESSABLE_ENTITY, "Paramètres invalides."),
     (
         http::StatusCode::TOO_MANY_REQUESTS,
-        "Contraintes de consultation non respectees : trop d'appels, ou plage de recherche trop large. Attendre et relancer.",
+        "Contraintes de consultation non respectées : trop d'appels, ou plage de recherche trop large. Attendre et relancer.",
     ),
     (http::StatusCode::SERVICE_UNAVAILABLE, "Service indisponible."),
 ];
@@ -109,7 +109,7 @@ pub fn panne_dite(faisait: CeQuOnFaisait, classe_du_statut: Classe, url: &Url, p
                 ),
                 _ => format!("{} injoignable : vérifier la connexion internet ; nouvel essai plus tard.", qui),
             };
-            (Some(classe_du_statut), phrase, format!("Reseau injoignable pour {} : {}", sans_secret(url.texte()), r), None)
+            (Some(classe_du_statut), phrase, format!("Réseau injoignable pour {} : {}", sans_secret(url.texte()), r), None)
         }
         Panne::Brute(e) => {
             let phrase = match (faisait, e.classe) {
@@ -476,7 +476,7 @@ fn errno_texte(e: &std::io::Error) -> String {
 
 fn delai_expire(https: bool) -> &'static str {
     if https {
-        "The read operation timed out"
+        "The read opération timed out"
     } else {
         "timed out"
     }
@@ -847,7 +847,7 @@ pub fn debut_lisible(o: &[u8], n: usize) -> String {
 fn debut_du_corps(corps: Result<Vec<u8>, Box<Panne>>, n: usize) -> String {
     match corps.and_then(|c| corps_d_erreur_lu(&c).map_err(Box::new)) {
         Ok(c) => debut_lisible(&c, n),
-        Err(illisible) => format!("Le corps de la reponse ne s'est pas lu : {}", echec_brut(*illisible).echec.phrase),
+        Err(illisible) => format!("Le corps de la réponse ne s'est pas lu : {}", echec_brut(*illisible).echec.phrase),
     }
 }
 

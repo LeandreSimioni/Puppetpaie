@@ -111,9 +111,9 @@ pub fn enregistrer(ctx: &Contexte, charge: ChargeEnregistrer) -> R<Lus> {
     // Le fichier ne garde que la saisie : tout autre cle se recompose des textes (`droit::organismes`).
     let mut date = (*fichier).clone();
     date.quoi = Some(
-        concat!("Ce que la compagnie a saisi dans ", droit::page!(Organismes), ", et les identifiants d'adhesion \
-attribues, date : chaque cle est une liste {depuis, valeur}. Le reste se compose des textes livres a la date de chaque \
-mois. Ne pas modifier a la main.")
+        concat!("Ce que la compagnie a saisi dans ", droit::page!(Organismes), ", et les identifiants d'adhésion \
+attribués, datés : chaque clé est une liste {depuis, valeur}. Le reste se compose des textes livrés à la date de chaque \
+mois. Ne pas modifier à la main.")
             .to_string(),
     );
     // Rien de saisi en vigueur s'ecrit aussi : la composition du mois devient la saisie de la periode.

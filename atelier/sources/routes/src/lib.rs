@@ -102,6 +102,7 @@ mod historique_mois;
 pub mod horloge;
 mod importation;
 mod messages;
+pub mod assistant;
 mod metier;
 mod non_lus;
 mod obligations;
@@ -109,7 +110,6 @@ mod redire;
 mod regularisation;
 pub mod scenario;
 pub mod service;
-pub mod mcp;
 mod simulation_courriels;
 pub mod veille;
 pub mod envois_en_fond;
@@ -140,7 +140,7 @@ pub fn fil_de_routes<F: FnOnce() + Send + 'static>(f: F) -> bool {
     }) {
         Ok(_) => true,
         Err(e) => {
-            eprintln!("Un fil du moteur ne demarre pas : {}.", e);
+            eprintln!("Un fil du moteur ne démarre pas : {}.", e);
             false
         }
     }
@@ -444,7 +444,7 @@ fn servir(o: &Options, route: Route, charge: &Charge, f: Option<EnUneMarche>) ->
         if !disque::garde_reseau::en_essai() {
             return Err(enveloppe::route_inconnue(route.nom()));
         }
-        panic!("la route d'essai tombe expres");
+        panic!("la route d'essai tombe exprès");
     }
     // UNE ROUTE DE L'INSTALLATION (l'accueil des compagnies) ne porte sur aucune compagnie : elle se sert sans contexte.
     if accueil::est_de_l_installation(route) {
@@ -479,7 +479,7 @@ pub(crate) fn ouvrir(o: &Options, mois: Option<socle::mois::Mois>) -> R<droit::c
 }
 
 /// UN ACTE REFUSE PARCE QU'UN MANQUE DE « POUR DEMARRER » LE BLOQUE (une case qu'il exige, le taux AT/MP, l'effectif :
-/// sa classe le dit) dit tout ce qui manque encore, pas un manque a la fois (`avec_ce_qui_manque`). Tout autre refus dit
+/// sa classe le dit) dit aussi ce que la configuration doit encore, pas un manque a la fois (`avec_ce_qui_manque`). Tout autre refus dit
 /// ce qui corrige CE geste, et se dit seul.
 fn bloque_au_demarrage(route: Route, e: &Echec) -> bool {
     est_une_ecriture(route) && matches!(e.classe, Some(Classe::CaseExigee | Classe::TauxAtmpAbsent | Classe::EffectifAbsent))
@@ -494,7 +494,17 @@ fn avec_ce_qui_manque(ctx: &droit::contexte::Contexte, e: Echec) -> Echec {
         return e;
     }
     match declarations::demarrage::a_la_suite(ctx, &e.phrase) {
-        Ok(Some(suite)) => e.reformuler(|p| format!("{}{}", p, suite)),
+        Ok(Some((suite, cases))) => {
+            let a_part = match (e.forme_a_part::<droit::fiche::CaseARemplir>(), cases.split_first()) {
+                (Some(la_sienne), _) => {
+                    let autres = la_sienne.autres.iter().chain(&cases).cloned().collect();
+                    Some(socle::echec::APart::forme(droit::fiche::CaseARemplir { autres, ..la_sienne.clone() }))
+                }
+                (None, Some((premiere, autres))) => Some(socle::echec::APart::forme(droit::fiche::CaseARemplir { autres: autres.to_vec(), ..premiere.clone() })),
+                (None, None) => None,
+            };
+            Echec { a_part, ..e.reformuler(|p| format!("{}{}", p, suite)) }
+        }
         Ok(None) => e,
         // « Pour demarrer » qui ne se lit pas : une panne remonte telle quelle, sa classe avec elle ; un manque
         // qu'il rencontre se dit a la suite du refus, qui garde sa case s'il en porte une.
@@ -548,6 +558,9 @@ fn aiguillage(route: Route) -> Option<Service> {
         _ if dans(bulletin::ROUTES) => M(bulletin::route),
         _ if dans(metiers::ROUTES) => M(metiers::route),
         _ if dans(rubriques::ROUTES) => M(rubriques::route),
+        // L'assistant : sa cle s'eprouve chez son fournisseur hors de toute marche.
+        Route::AssistantEnregistrer => E(assistant::enregistrer),
+        _ if dans(assistant::ROUTES) => M(assistant::route),
         _ if dans(plan_comptable::ROUTES) => M(plan_comptable::route),
         _ if dans(libelles_courts::ROUTES) => M(libelles_courts::route),
         // L'ecran d'un mois et l'ouverture, lus tels qu'ils sont ecrits (`etat_garde`).
@@ -716,6 +729,11 @@ impl Encart {
     pub(crate) fn de_l_avertissement(a: &::documents::tableaux_export::AvertissementSitue) -> socle::echec::R<Encart> {
         let remplir = a.remplir.as_ref().map(fiches::CaseARemplirVue::de).transpose()?;
         Ok(Encart { remplir, ..Encart::de(socle::ecran::EtatDEcran::AFaire, "", a.phrase.clone()) })
+    }
+
+    /// Le meme encart, et la case qui regle ce qu'il dit, celle que le refus `e` porte.
+    pub(crate) fn a_la_case_de(self, e: &socle::echec::Echec) -> socle::echec::R<Encart> {
+        Ok(Encart { remplir: fiches::CaseARemplirVue::du_refus(e)?, ..self })
     }
 
     /// L'encart en une ligne pour `moteur route --texte` : « titre : phrase ».

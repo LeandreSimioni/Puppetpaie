@@ -134,7 +134,7 @@ pub fn reponse_fictive(quoi: crate::ligne::Acte, mode: socle::mode::Mode) -> R<S
         autre => return Err(erreur(Classe::Refuse, format!("Un dépôt joué est une DSN ou une DPAE, pas « {} ».", autre.nom()))),
     };
     let mut o = [0u8; 6];
-    socle::temps::aleas(&mut o).map_err(|e| e.reformuler(|m| format!("pas d'alea du systeme : {}", m)).reclasser(Classe::Disque))?;
+    socle::temps::aleas(&mut o).map_err(|e| e.reformuler(|m| format!("pas d'aléa du système : {}", m)).reclasser(Classe::Disque))?;
     let flux = format!("{}{}", PREFIXE_FLUX_FICTIF, o.iter().map(|b| format!("{:02X}", b)).collect::<String>());
     Ok(format!(
         "<idflux>{}</idflux>\nCompagnie fictive : {} {} jouee, rien n'a quitte le poste.",

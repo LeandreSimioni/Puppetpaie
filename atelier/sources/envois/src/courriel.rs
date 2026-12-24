@@ -222,7 +222,7 @@ fn illisible(detail: impl std::fmt::Display) -> Echec {
 /// La boite a ferme la connexion avant de tout rendre.
 #[track_caller]
 fn fermee_en_chemin() -> Echec {
-    dite("La boîte courriel a fermé la connexion en chemin : nouvel essai plus tard.", "Connexion fermee par le serveur.")
+    dite("La boîte courriel a fermé la connexion en chemin : nouvel essai plus tard.", "Connexion fermée par le serveur.")
 }
 
 /// La connexion securisee a la boite ne s'etablit pas (`e` : ce que la bibliotheque TLS en dit).
@@ -302,7 +302,7 @@ const LITTERAL_MAXIMUM: usize = 256 * 1024 * 1024;
 
 fn quoter(texte: &str) -> R<String> {
     if texte.chars().any(|c| c.is_control()) {
-        return Err(erreur("Un caractere de controle ne passe pas dans une commande IMAP."));
+        return Err(erreur("Un caractère de contrôle ne passe pas dans une commande IMAP."));
     }
     Ok(format!("\"{}\"", texte.replace('\\', "\\\\").replace('"', "\\\"")))
 }
@@ -323,7 +323,7 @@ fn longueur_litteral(ligne: &[u8]) -> Option<usize> {
 fn es(e: std::io::Error) -> RefusDeLaBoite {
     use std::io::ErrorKind::*;
     match e.kind() {
-        TimedOut | WouldBlock => injoignable(format!("delai depasse ({})", e)),
+        TimedOut | WouldBlock => injoignable(format!("délai dépassé ({})", e)),
         _ => dite("La boîte courriel a coupé l'échange en chemin : nouvel essai plus tard.", e).into(),
     }
 }
@@ -377,7 +377,7 @@ impl<F: Read + Write> Imap<F> {
             let ligne = self.lire_ligne()?;
             unite.extend_from_slice(&ligne);
             match longueur_litteral(&ligne) {
-                Some(n) if n > LITTERAL_MAXIMUM => return Err(illisible(format!("Reponse du serveur trop grosse : un litteral de {} octets.", n)).into()),
+                Some(n) if n > LITTERAL_MAXIMUM => return Err(illisible(format!("Réponse du serveur trop grosse : un littéral de {} octets.", n)).into()),
                 Some(n) => {
                     let corps = self.lire_octets(n)?;
                     unite.extend_from_slice(&corps);
@@ -848,7 +848,7 @@ impl Client {
             let flux = ouvrir_tls(&self.serveurs.imap, self.serveurs.port_imap)?;
             self.imap = Some(Imap::ouvrir(flux, &self.compte, &self.mot_de_passe, DOSSIER_RECEPTION)?);
         }
-        Ok(self.imap.as_mut().expect("boite ouverte"))
+        Ok(self.imap.as_mut().expect("boîte ouverte"))
     }
 }
 
@@ -1004,7 +1004,7 @@ impl BoiteSimulee {
     /// `entreprise` : la fiche de la compagnie (le courriel du signataire est l'adresse de la boite ; sans lui, elle
     /// refuse en le nommant).
     pub fn nouvelle(racine: &Path, entreprise: &droit::fiche::ChampsEntreprise) -> R<BoiteSimulee> {
-        let adresse = entreprise.signataire.exigee("signataire")?.email.ecrite("signataire.email")?;
+        let adresse = entreprise.signataire.exigee(&entreprise, droit::fiche::CaseEntreprise::Signataire)?.email.ecrite(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Email)?;
         Ok(BoiteSimulee { racine: racine.to_path_buf(), compte: adresse.to_lowercase() })
     }
 
@@ -1041,7 +1041,7 @@ fn message_id_de(brut: &[u8]) -> Option<String> {
 /// `octets` octets des aleas du systeme, en hexadecimal ; un systeme qui n'en donne pas refuse.
 pub fn hexa_au_hasard(octets: usize) -> R<String> {
     let mut o = vec![0u8; octets];
-    socle::temps::aleas(&mut o).map_err(|e| e.reformuler(|p| format!("Le systeme ne donne pas d'aleas : {}.", p)).reclasser(Classe::Courriel))?;
+    socle::temps::aleas(&mut o).map_err(|e| e.reformuler(|p| format!("Le système ne donne pas d'aléas : {}.", p)).reclasser(Classe::Courriel))?;
     Ok(o.iter().map(|c| format!("{:02x}", c)).collect())
 }
 

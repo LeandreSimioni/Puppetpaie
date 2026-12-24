@@ -103,9 +103,9 @@ pub fn plafond_journees(dates: &[Jour], pss: &dyn Fn(Annee) -> R<Pss>) -> R<Mont
 #[track_caller]
 fn journees_illisibles(contrat: &Periode, dites: Jours, datees: usize) -> socle::echec::Echec {
     socle::refus!(
-        "Contrat du {} au {} : le plafond d'un artiste engage moins de cinq jours se compte par journee de travail \
-         accomplie, repetitions comprises (arrete du 24/01/1975, art. 3, al. 2), et la saisie dit {} jour(s) \
-         travaille(s) pour {} date(s). Dater chaque journee de travail sur les lignes de paie : elle ne se devine pas.",
+        "Contrat du {} au {} : le plafond d'un artiste engagé moins de cinq jours se compte par journée de travail \
+         accomplie, répétitions comprises (arrêté du 24/01/1975, art. 3, al. 2), et la saisie dit {} jour(s) \
+         travaillé(s) pour {} date(s). Dater chaque journée de travail sur les lignes de paie : elle ne se devine pas.",
         contrat.debut().iso(), contrat.fin().iso(), dit(dites), datees)
 }
 
@@ -122,7 +122,7 @@ pub fn plafond_urssaf(contrat: &Periode, artiste: bool, pss: &dyn Fn(Annee) -> R
         return Err(journees_illisibles(contrat, nulle(), 0));
     }
     if let Some(j) = dates.iter().find(|j| !contrat.contient(j)) {
-        return Err(socle::refus!("journee de travail le {} hors du contrat du {} au {}", j.iso(), contrat.debut().iso(), contrat.fin().iso()));
+        return Err(socle::refus!("journée de travail le {} hors du contrat du {} au {}", j.iso(), contrat.debut().iso(), contrat.fin().iso()));
     }
     Ok(plafond_journees(dates, pss)?.au_centime())
 }
@@ -158,7 +158,7 @@ pub fn plafond_de_la_periode(
     match temps_partiel {
         Some((contrat, reference)) if contrat < reference => {
             if reference <= Heures::ZERO {
-                return Err(socle::refus!("duree de reference du temps partiel nulle ou negative : {}", dit(reference)));
+                return Err(socle::refus!("durée de référence du temps partiel nulle ou négative : {}", dit(reference)));
             }
             Ok(prorata.prorata(contrat, reference).au_centime())
         }
@@ -632,7 +632,7 @@ pub fn pour_paie(e: &EngagementPlafond, pss: &dyn Fn(Annee) -> R<Pss>) -> R<Mont
     if !engagement_court(&e.contrat, e.artiste) {
         let couverte = e.periode.croise(&e.contrat).ok_or_else(|| {
             socle::refus!(
-                "la periode de paie du {} au {} ne touche pas le contrat du {} au {}",
+                "la période de paie du {} au {} ne touche pas le contrat du {} au {}",
                 e.periode.debut().iso(), e.periode.fin().iso(), e.contrat.debut().iso(), e.contrat.fin().iso())
         })?;
         return plafond_de_la_periode(&couverte, &JoursSansRemuneration::aucun(), None, pss);
@@ -646,7 +646,7 @@ pub fn pour_paie(e: &EngagementPlafond, pss: &dyn Fn(Annee) -> R<Pss>) -> R<Mont
     }
     if let Some(j) = e.dates_travail.iter().find(|j| !e.periode.contient(j)) {
         return Err(socle::refus!(
-            "journee de travail le {} hors de la periode de paie du {} au {} : le plafond se retient pour chaque paie \
+            "journée de travail le {} hors de la période de paie du {} au {} : le plafond se retient pour chaque paie \
              (R. 242-2 CSS), sur les jours de cette paie",
             j.iso(), e.periode.debut().iso(), e.periode.fin().iso()));
     }

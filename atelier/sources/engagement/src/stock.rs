@@ -149,7 +149,7 @@ impl ARefaire {
     /// La case `c` en mots, avec son mois des que la carte en a perdu dans plusieurs.
     fn en_mots(&self, c: &CasePerdue) -> String {
         match c.mois {
-            Some(m) => format!("{} de {}", c.dit, m.libelle(Graphie::Accentuee)),
+            Some(m) => format!("{} {}", c.dit, socle::texte::de(&m.libelle(Graphie::Accentuee))),
             None if self.perdu.iter().any(|x| x.mois.is_some()) => format!("{} du premier mois", c.dit),
             None => c.dit.clone(),
         }
@@ -1154,6 +1154,12 @@ impl Objet {
         Ok(Some(v))
     }
 
+    /// La vue de `mois` (`vue`), avec la validation de l'engagement.
+    fn vue_validee(&self, mois: Mois, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>) -> R<Option<Carte>> {
+        let valide = self.brut.valide.as_ref().map(|x| crate::saisie::Validee { le: Some(x.le.clone()), paie_ecrite: None });
+        Ok(self.vue(mois, catalogues)?.map(|v| Carte { valide, ..v }))
+    }
+
     /// LES RAPPELS DE SALAIRE QUI CORRIGENT `mois` ET SONT VERSES AVANT `verse` (`ligne::RappelDeSalaire`) : les lignes de
     /// rappel que les cartes des mois d'entre les deux disent pour lui, dans l'ordre de ces mois et de leurs lignes. Le
     /// rappel verse en `verse` se cotise sur la paie de `mois` qui les compte deja (`etats::rappels_verses`). Seules
@@ -1768,7 +1774,7 @@ impl Stock {
     pub fn les_fichiers_se_lisent_jusqu_a(&self, mois: Mois) -> R<()> {
         match self.illisibles.iter().find(|(m, _)| *m <= mois) {
             Some((m, e)) if *m == mois => Err(e.clone()),
-            Some((m, e)) => Err(e.clone().reformuler(|p| format!("{} : un engagement de {} peut y avoir sa paie. {}", mois.libelle(Graphie::Accentuee), m.libelle(Graphie::Accentuee), p))),
+            Some((m, e)) => Err(e.clone().reformuler(|p| format!("{} : un engagement {} peut y avoir sa paie. {}", mois.libelle(Graphie::Accentuee), socle::texte::de(&m.libelle(Graphie::Accentuee)), p))),
             None => Ok(()),
         }
     }
@@ -1966,11 +1972,8 @@ impl Stock {
             let refus = match self.touche(i, mois) {
                 Touche::Non => continue,
                 Touche::Refuse(e) => e,
-                Touche::Oui => match (AdresseDeLaCarte::de_l_engagement(o, mois), o.vue(mois, &self.catalogues)) {
-                    (Ok(a), Ok(Some(mut v))) if !self.doublons.contains(&a.engagement) => {
-                        if let Some(x) = &o.brut.valide {
-                            v.valide = Some(crate::saisie::Validee { le: Some(x.le.clone()), paie_ecrite: None });
-                        }
+                Touche::Oui => match (AdresseDeLaCarte::de_l_engagement(o, mois), o.vue_validee(mois, &self.catalogues)) {
+                    (Ok(a), Ok(Some(v))) if !self.doublons.contains(&a.engagement) => {
                         cartes.push(v);
                         lu.objets.push(o.clone());
                         lu.adresses.push(a);
@@ -2272,7 +2275,7 @@ fn sa_place(racine: &Path, o: &Objet) -> R<(FichierDuMois, usize)> {
             _ => None,
         }
     };
-    let rang = rang.ok_or_else(|| socle::refus!("{} : l'engagement {} a change sur le disque ; rien n'est ecrit", o.place.fichier, o.place.rang + 1))?;
+    let rang = rang.ok_or_else(|| socle::refus!("{} : l'engagement {} a changé sur le disque ; rien n'est écrit", o.place.fichier, o.place.rang + 1))?;
     Ok((contenu, rang))
 }
 
@@ -2689,7 +2692,7 @@ pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, mut o: Objet, saisie: &Carte,
                     mois.libelle(Graphie::Accentuee)
                 ));
             }
-            let debut = o.carte().debut.ok_or_else(|| socle::fichiers::absent("debut"))?;
+            let debut = o.carte().debut.ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?;
             let fin = o.carte().fin;
             if j < debut || fin.is_some_and(|f| j > f) {
                 return Err(socle::refus!(
@@ -2741,6 +2744,64 @@ fn poser_sur(o: &mut Objet, mois: Mois, saisie: &Carte, le: Option<Jour>, lu: &d
     let avant = o.brut.clone();
     poser_le_mois(o, mois, &saisie, le, &lu.catalogues)?;
     figer_les_metiers(&mut o.brut_mut().saisie, &avant, lu)
+}
+
+/// LA CARTE TELLE QU'ELLE EST ECRITE, la seule que les routes `saisie` et `apercu` montrent : elle ne se fabrique qu'ici, en la lisant (son
+/// engagement, son versement, ou le brouillon de l'un d'eux), et rien ne la change ensuite. Ce que le calcul prend pour une
+/// case vide se dit a cote d'elle, jamais dedans : la case montree est la case ecrite.
+#[derive(Debug, Clone)]
+pub struct CarteMontree(Carte);
+
+impl std::ops::Deref for CarteMontree {
+    type Target = Carte;
+    fn deref(&self) -> &Carte {
+        &self.0
+    }
+}
+
+impl CarteMontree {
+    /// Celle que l'ecran de `mois` montre pour l'engagement `o` : valide et modifie, son brouillon de ce mois, a sa place
+    /// (rendu aussi) ; sinon ce que l'engagement dit du mois (`Objet::vue`) ; `None` : il ne le touche pas. `qui` : le
+    /// salarie qu'un refus nomme.
+    pub fn de_l_engagement(o: &Objet, mois: Mois, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, qui: &str) -> R<Option<(CarteMontree, Option<crate::carte::Brouillon>)>> {
+        let Some(ecrite) = o.vue_validee(mois, catalogues)? else { return Ok(None) };
+        Ok(Some(match Self::sous_le_brouillon(o, mois, &ecrite, catalogues, qui)? {
+            Some((carte, b)) => (carte, Some(b)),
+            None => (CarteMontree(ecrite), None),
+        }))
+    }
+
+    /// Le brouillon de `mois` de l'engagement valide `o`, et la carte qu'il montre a la place de `ecrite` ; `None` : il n'en
+    /// a pas. L'avenant du mois se deduit des termes dates de l'engagement ecrit (`Objet::vue`) : le brouillon ne le porte
+    /// pas ; ses cles portees (la ligne du metier cree, la place de l'engagement) ne s'ecrivent pas (`en_forme`) : la carte
+    /// changee reste celle de son engagement, quel que soit le debut qu'elle dit. Ses lignes se lisent comme celles de la
+    /// carte ecrite (`Objet::heures_lues`) : les heures que font leurs jours ne s'ecrivent pas sur elles.
+    pub fn sous_le_brouillon(o: &Objet, mois: Mois, ecrite: &Carte, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, qui: &str) -> R<Option<(CarteMontree, crate::carte::Brouillon)>> {
+        let Some(m) = o.brut.brouillon.as_ref().filter(|m| m.mois == mois && o.est_valide()) else { return Ok(None) };
+        let mut changee = m.carte.clone();
+        if let Some(lignes) = changee.lignes.take() {
+            changee.lignes = Some(lignes.into_iter().map(|l| Objet::heures_lues(catalogues, l, mois)).collect::<R<Vec<_>>>()?);
+        }
+        let b = crate::carte::Brouillon::de_la_carte(&changee, qui)?;
+        let carte = Carte {
+            date_modification: ecrite.date_modification.clone(),
+            avant: ecrite.avant.clone(),
+            metier_cree: ecrite.metier_cree.clone(),
+            place: ecrite.place,
+            ..en_forme(&b.en_carte())?
+        };
+        Ok(Some((CarteMontree(carte), b)))
+    }
+
+    /// Celle que l'ecran de `mois` montre pour le versement `v` : valide et modifie, son brouillon de ce mois, a sa place
+    /// (rendu aussi), avec la validation de la carte ecrite ; sinon sa carte.
+    pub fn du_versement(v: &crate::etats::CarteDeVersement, mois: Mois, qui: &str) -> R<(CarteMontree, Option<crate::carte::Brouillon>)> {
+        let Some(m) = v.versement.brouillon.as_ref().filter(|m| m.mois == mois && v.versement.valide.is_some()) else {
+            return Ok((CarteMontree(v.carte.clone()), None));
+        };
+        let b = crate::carte::Brouillon::de_la_carte(&m.carte, qui)?;
+        Ok((CarteMontree(Carte { valide: v.carte.valide.clone(), ..b.en_carte() }), Some(b)))
+    }
 }
 
 /// CE QU'UNE CARTE ECRIT, DANS LA FORME ECRITE : ni ce que le moteur tient seul ni ce qu'il deduit ; sa nature, toujours.
@@ -2831,12 +2892,12 @@ fn garder_les_bornes(o: &mut Objet) -> R<()> {
                 (None, None) => "sans début ni fin".to_string(),
             };
             return Err(socle::refus!(
-                "Le contrat irait {}, et {} y porte des jours payes : un mois de paie ne tient pas un contrat \
-                 qui ne le couvre pas. Rien n'est ecrit. Retirer d'abord les lignes de {}, ou garder des bornes qui le \
+                "Le contrat irait {}, et {} y porte des jours payés : un mois de paie ne tient pas un contrat \
+                 qui ne le couvre pas. Rien n'est écrit. Retirer d'abord les lignes {}, ou garder des bornes qui le \
                  couvrent.",
                 bornes,
                 m.libelle(Graphie::Accentuee),
-                m.libelle(Graphie::Accentuee)
+                socle::texte::de(&m.libelle(Graphie::Accentuee))
             ));
         }
         o.brut_mut().saisie.faits.remove(&m);
@@ -2898,7 +2959,7 @@ fn dater(o: &mut Objet, terme: Champ, mois: Mois, depuis: Jour, saisie: &Carte) 
         None => {
             s.avenants.push(Avenant { depuis, termes: Carte::default(), retires: Vec::new(), retire_le_cadre: false });
             s.avenants.sort_by_key(|a| a.depuis);
-            s.avenants.iter().position(|a| a.depuis == depuis).expect("l'avenant vient d'etre pose")
+            s.avenants.iter().position(|a| a.depuis == depuis).expect("l'avenant vient d'être posé")
         }
     };
     let a = &mut s.avenants[i];

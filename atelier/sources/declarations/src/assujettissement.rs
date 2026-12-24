@@ -1,4 +1,4 @@
-//! Le bloc S21.G00.44 « Assujettissement fiscal » de la DSN de decembre.
+//! Le bloc S21.G00.44 « Assujettissement fiscal » de la DSN de décembre.
 //!
 //! LA NORME (cahier technique DSN 2026.1, `atelier/reference/norme-dsn/texte/`) :
 //! - § 2.3.1, p. 58 (`chapitre-2-principes-de-constitution.txt`, lignes 1954-1967 ; taxe par taxe, p. 58-59, lignes
@@ -66,7 +66,7 @@ use socle::mois::{Annee, Mois};
 use socle::grandeurs::{Effectif, Montant, Taux};
 
 /// Un bloc S21.G00.44 : le code taxe (44.001) et, s'il y en a un, le montant (44.002). Le millesime (44.003) est
-/// l'annee de la DSN de decembre.
+/// l'annee de la DSN de décembre.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Bloc44 {
     pub code: CodeTaxe,
@@ -111,11 +111,11 @@ fn refus_de_cote(annee: &[MoisDeLAnnee], an: Annee, quoi: &str) -> Option<socle:
 /// (`engagement::importe::OU_DONNER_LE_BRUT`).
 fn sans_brut(an: Annee, quoi: &str, mois: Mois, qui: &str) -> socle::echec::Echec {
     socle::refus!(
-        "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), {} : la paie de {} du contrat {}, reprise de l'ancien \
+        "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), {} : la paie {} du contrat {}, reprise de l'ancien \
 logiciel, ne dit pas son salaire brut ; l'assiette de l'année ne se compte pas sans lui. Le donner : {}. Rien n'est écrit.",
         an,
         quoi,
-        mois.libelle(socle::mois::Graphie::Accentuee),
+        socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)),
         qui,
         engagement::importe::OU_DONNER_LE_BRUT
     )
@@ -218,7 +218,7 @@ fn assiettes_taxe_sur_les_salaires(annee: &[MoisDeLAnnee], bar: &droit::forme_ba
             let Some(assiette) = documents::taxe_sur_les_salaires::assiette_d_une_reprise(r.chiffres.brut, r.chiffres.base_csg, bar) else {
                 return Err(sans_brut(an, "taxe sur les salaires", m.mois, &r.qui));
             };
-            let salarie = r.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+            let salarie = r.salarie.as_ref().ok_or_else(|| engagement::carte::manque(engagement::saisie::Champ::Salarie))?;
             *par_salarie.entry(salarie.to_string()).or_insert(Montant::ZERO) += assiette;
         }
     }
@@ -283,7 +283,7 @@ pub fn ctp_sans_la_taxe_non_due(ctps: Vec<droit::organismes::Ctp>, non_due: bool
 fn taxe_d_apprentissage(ent: &droit::fiche::ChampsEntreprise, ctp: &[CodeCtp], an: Annee) -> R<Bloc44> {
     let paye = ctp.iter().any(|c| CTP_TAXE_APPRENTISSAGE.contains(c));
     let champ = champ_du_motif();
-    let motif = motif_de_la_fiche(ent).map_err(|e| e.reformuler(|e| format!("DSN de decembre {} : {}", an, e)))?;
+    let motif = motif_de_la_fiche(ent).map_err(|e| e.reformuler(|e| format!("DSN de décembre {} : {}", an, e)))?;
     let Some((code, libelle)) = motif else {
         if paye {
             return Ok(Bloc44 { code: CodeTaxe::TaxeApprentissage, montant: None, motif: None });
@@ -299,7 +299,7 @@ compagnie ne la corrige. Rien n'est écrit.",
     };
     if code == MNATA_ASSOCIATIONS && an >= MILLESIME_ASSOCIATIONS_REDEVABLES {
         return Err(socle::refus!(
-            "DSN de decembre {} : la fiche dit la compagnie non assujettie a la taxe d'apprentissage au motif {} « {} ». \
+            "DSN de décembre {} : la fiche dit la compagnie non assujettie à la taxe d'apprentissage au motif {} « {} ». \
 Depuis le 21/02/2026, le code du travail (L. 6241-1, I) dit qu'« en sont également redevables les associations [...] à \
 activités non lucratives » : pour le millesime {}, l'association la doit. Effacer le motif ({}) : le bordereau la paie alors de lui-même. \
 Rien n'est écrit.",
@@ -308,7 +308,7 @@ Rien n'est écrit.",
     }
     if paye {
         return Err(socle::echec::cle(format!(
-            "DSN de decembre {} : la fiche dit la compagnie non assujettie a la taxe d'apprentissage (motif MNATA {}), et le \
+            "DSN de décembre {} : la fiche dit la compagnie non assujettie à la taxe d'apprentissage (motif MNATA {}), et le \
 bordereau la paie (CTP {} ou {} de la table livrée). L'un des deux est faux : {}, \
 ou la table livrée. Rien n'est écrit.",
             an, code, CTP_TAXE_APPRENTISSAGE[0], CTP_TAXE_APPRENTISSAGE[1], champ
@@ -343,13 +343,13 @@ pub fn blocs(
     out.push(Bloc44 { code: csa, montant: None, motif: None });
 
     // Ce qui demande les montants de l'annee : la taxe sur les salaires et la PEEC.
-    let ts = taxe_sur_les_salaires_de_la_fiche(ent).map_err(|m| m.reformuler(|m| format!("DSN de decembre {}, bloc S21.G00.44 : {} Rien n'est ecrit.", an, m)))?;
+    let ts = taxe_sur_les_salaires_de_la_fiche(ent).map_err(|m| m.reformuler(|m| format!("DSN de décembre {}, bloc S21.G00.44 : {} Rien n'est écrit.", an, m)))?;
     if ts.is_some() {
         if let Some(cp) = ent_e.code_postal.portee().filter(|cp| cp.starts_with("97") || cp.starts_with("98")) {
             return Err(socle::refus!(
-                "DSN de decembre {} : l'etablissement {} est outre-mer (code postal {}), ou la taxe sur les salaires a un taux \
-unique et pas de taux majores (CGI art. 231, 2 bis et 5). Le moteur ne connait que le bareme de metropole et n'ecrit \
-pas son assiette. Rien n'est ecrit.",
+                "DSN de décembre {} : l'établissement {} est outre-mer (code postal {}), où la taxe sur les salaires a un taux \
+unique et pas de taux majorés (CGI art. 231, 2 bis et 5). Le moteur ne connaît que le barème de métropole et n'écrit \
+pas son assiette. Rien n'est écrit.",
                 an, nic, cp
             ));
         }
@@ -410,7 +410,7 @@ mod tests {
         let motifs = droit::apprentissage::motifs_mnata().unwrap();
         assert_eq!(motifs.len(), 19);
         assert_eq!(motifs.iter().find(|(c, _)| c.as_str() == "007").map(|(_, l)| l.as_str()), Some("Associations sans but lucratif"));
-        let champ = crate::champs::champ(droit::fiche::NomDeFiche::Entreprise, droit::apprentissage::CHAMP_MOTIF_TAXE_APPRENTISSAGE).unwrap().unwrap();
+        let champ = droit::cases_des_fiches::champ(droit::fiche::NomDeFiche::Entreprise, droit::apprentissage::CHAMP_MOTIF_TAXE_APPRENTISSAGE).unwrap().unwrap();
         let choix: Vec<String> = champ.choix.iter().map(|c| c.to_string()).filter(|c| !c.is_empty()).collect();
         assert_eq!(choix, motifs.iter().map(|(c, _)| c.to_string()).collect::<Vec<_>>());
     }

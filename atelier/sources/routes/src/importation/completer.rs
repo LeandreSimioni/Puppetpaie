@@ -11,7 +11,7 @@
 //! imprime, par le meme chemin que la fiche qu'il creerait. La fiche qui existe et ce que l'import en ferait se
 //! confrontent case par case, chacune la valeur ecrite de sa case (`droit::fiche::ValeurDeCase`).
 
-use declarations::champs::Champ;
+use droit::cases_des_fiches::Champ;
 use droit::fiche::{CaseDeFiche, CaseSalarie, FicheSaisie};
 use import::proposee::FicheProposee;
 use socle::echec::R;
@@ -36,7 +36,7 @@ pub(crate) fn vide<P: FicheSaisie>(f: &P, k: CaseDeFiche) -> bool {
 /// (`actif` : une fiche archivee l'est exprès). La forme lisible (`*_affichage`) d'un champ complete suit, quand elle
 /// est vide : celle que la piece donne, sinon celle que l'ecran en ferait (`fiches::comblee`).
 pub(crate) fn champs_a_completer<F: SorteDeFiche>(fiche: &F::Plate, proposees: &F::Plate) -> R<F::Plate> {
-    let champs = declarations::champs::fiche(F::NOM)?;
+    let champs = droit::cases_des_fiches::fiche(F::NOM)?;
     let actif: CaseDeFiche = CaseSalarie::Actif.into();
     let mut out = F::Plate::default();
     for c in &champs {

@@ -59,7 +59,7 @@ fn aucun_manque_ne_pointe_vers_un_champ_masque_pour_aucune_convention() {
     let mut conventions: Vec<String> = bareme.par_convention.keys().map(|k| k.to_string()).collect();
     assert_eq!(conventions.len(), 10, "les dix conventions de 2026 : {:?}", conventions);
     conventions.push(String::new());
-    let fiche = declarations::champs::fiche(droit::fiche::NomDeFiche::Entreprise).unwrap();
+    let fiche = droit::cases_des_fiches::fiche(droit::fiche::NomDeFiche::Entreprise).unwrap();
     for idcc in &conventions {
         for (permanents, spectacle) in [(false, false), (false, true), (true, false), (true, true)] {
             let nom = format!("grille-{}-{}-{}", if idcc.is_empty() { "sans" } else { idcc }, permanents, spectacle);

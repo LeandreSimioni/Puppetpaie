@@ -216,6 +216,11 @@ fn demarrage_du_systeme_ms() -> Result<u64, String> {
     Err(format!("{} ne dit pas l'heure de son démarrage au moteur", std::env::consts::OS))
 }
 
+/// Ce programme sert-il une fenêtre ? Non en ligne de commande, qui s'arrête avec sa route.
+pub fn dans_une_fenetre() -> bool {
+    SEANCE.get().is_some()
+}
+
 /// PENDANT LA SEANCE, à chaque demande de la page : la compagnie ouverte (`compagnie`), et au plus une fois par minute
 /// la dernière heure où la fenêtre vivait et ses dernières actions (`diagnostic::fil`). Hors d'une fenêtre, rien.
 pub fn tenir(compagnie: Option<&Path>) {

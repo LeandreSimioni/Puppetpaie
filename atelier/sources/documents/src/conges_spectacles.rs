@@ -229,7 +229,7 @@ const NOIR: &str = "#000000";
 #[derive(Debug, Clone)]
 pub struct ContratDuCertificat {
     pub engagement: Engagement,
-    pub salarie: droit::fiche::ChampsSalarie,
+    pub salarie: droit::fiche::FicheSalarie,
     pub mois_payes: Vec<MoisPaye>,
 }
 
@@ -336,7 +336,7 @@ fn base_de_la_part(brut: Montant, brut_du_contrat: Montant, base_du_contrat: Mon
 
 /// Le contrat, tel qu'un refus le nomme : « FA1.26.13 », ou « sans numero ».
 fn nomme(numero: Option<&engagement::numeros::NumeroContrat>) -> String {
-    engagement::numeros::numero_dit(numero, "", "", "sans numero")
+    engagement::numeros::numero_dit(numero, "", "", "sans numéro")
 }
 
 /// Les 31 mars strictement traverses par un contrat.
@@ -413,7 +413,7 @@ fn au_31_mars(periode: Periode, dates_travail: &[Jour], cachets: Cachets, jours:
         return Err(erreur(
             Classe::Illisible,
             format!(
-                "Contrat {} a cheval sur le 31 mars ET porteur d'heures ({} h) : les heures ne sont pas datees, le moteur ne sait pas les repartir entre les deux periodes de conges. Scinder le contrat en deux engagements dans le fichier de paie.",
+                "Contrat {} à cheval sur le 31 mars ET porteur d'heures ({} h) : les heures ne sont pas datées, le moteur ne sait pas les répartir entre les deux périodes de congés. Scinder le contrat en deux engagements dans le fichier de paie.",
                 nomme(numero),
                 socle::grandeurs::ecrit::texte::dit(courte(h))
             ),
@@ -424,7 +424,7 @@ fn au_31_mars(periode: Periode, dates_travail: &[Jour], cachets: Cachets, jours:
         return Err(erreur(
             Classe::Illisible,
             format!(
-                "Contrat {} a cheval sur le 31 mars : {} cachet(s) et {} jour(s) declares pour {} date(s) travaillee(s). La repartition entre les deux periodes de conges serait arbitraire. Scinder le contrat en deux engagements dans le fichier de paie.",
+                "Contrat {} à cheval sur le 31 mars : {} cachet(s) et {} jour(s) déclarés pour {} date(s) travaillee(s). La répartition entre les deux périodes de congés serait arbitraire. Scinder le contrat en deux engagements dans le fichier de paie.",
                 nomme(numero),
                 dit(cachets),
                 dit(jours),
@@ -493,7 +493,7 @@ pub fn certificats(paie: &ContratDuCertificat, premier_numero: NumeroDeCertifica
                     return Err(erreur(
                         Classe::Illisible,
                         format!(
-                            "Contrat {} a cheval sur le 31 mars : {} cachet(s) dans la periode du {} au {}, et aucun taux de cachet n'est ecrit -- le brut de chaque periode de conges ne se repartit pas sans lui, et le moteur ne l'invente pas. Ecrire le taux sur la ligne de cachet de l'engagement.",
+                            "Contrat {} à cheval sur le 31 mars : {} cachet(s) dans la période du {} au {}, et aucun taux de cachet n'est écrit -- le brut de chaque période de congés ne se répartit pas sans lui, et le moteur ne l'invente pas. Écrire le taux sur la ligne de cachet de l'engagement.",
                             nomme(e.numero.as_ref()),
                             nb.dit(),
                             periode.debut().jj_mm_aaaa(),
@@ -517,7 +517,7 @@ pub fn certificats(paie: &ContratDuCertificat, premier_numero: NumeroDeCertifica
         if total != brut_du_contrat {
             let qui = match &e.numero {
                 Some(n) => n.to_string(),
-                None => texte_requis(&paie.salarie.nom, "nom")?,
+                None => paie.salarie.nom.ecrite(&paie.salarie, droit::fiche::CaseSalarie::Nom).map(str::to_string)?,
             };
             return Err(erreur(
                 Classe::Illisible,
@@ -566,17 +566,12 @@ fn siret_espace(siret: &str) -> String {
     }
 }
 
-/// Une case texte de la fiche du salarie que le certificat exige : absente, elle se refuse.
-fn texte_requis<T: AsRef<str>>(c: &Option<T>, k: &str) -> R<String> {
-    c.ecrite(k).map(str::to_string)
-}
-
 /// `valeurs` : ce qui va dans chaque case, dans l'ordre du formulaire.
 fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R<Vec<(&'static str, String)>> {
     let s = &p.salarie;
-    let sig = ent.signataire.exigee("signataire")?;
+    let sig = ent.signataire.exigee(&ent, droit::fiche::CaseEntreprise::Signataire)?;
 
-    let adresse_defaut = texte_requis(&s.adresse, "adresse")?;
+    let adresse_defaut = s.adresse.ecrite(&s, droit::fiche::CaseSalarie::Adresse).map(str::to_string)?;
     // La forme lisible quand la fiche la porte, la forme declaree sinon.
     let lisible = |c: &Option<String>, declaree: String| match c {
         Some(l) => l.clone(),
@@ -586,23 +581,23 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
     // fiche la dit, et le pays.
     let (commune, pays) = match s.residence()? {
         droit::fiche::Residence::EnFrance { code_postal } => {
-            let commune_defaut = texte_requis(&s.commune, "commune")?;
+            let commune_defaut = s.commune.ecrite(&s, droit::fiche::CaseSalarie::Commune).map(str::to_string)?;
             (format!("{} {}", code_postal, lisible(&s.commune_affichage, commune_defaut)), "France".to_string())
         }
         droit::fiche::Residence::ALEtranger(r) => {
-            let code = r.code_distribution.as_ref().ok_or_else(|| socle::fichiers::manque("residence_a_l_etranger.code_distribution"))?;
+            let code = r.code_distribution.as_ref().ok_or_else(|| s.sans_code_de_distribution())?;
             let localite = s.commune_affichage.as_deref().filter(|t| !t.trim().is_empty()).or(s.commune.as_deref().filter(|t| !t.trim().is_empty()));
             let ligne = [Some(code.to_string()), localite.map(str::to_string)].into_iter().flatten().collect::<Vec<_>>().join(" ");
             (ligne, r.pays.nom()?)
         }
     };
     let mut out: Vec<(&'static str, String)> = Vec::new();
-    out.push(("dest_nom", format!("{} {}", texte_requis(&s.prenom, "prenom")?, texte_requis(&s.nom, "nom")?)));
+    out.push(("dest_nom", format!("{} {}", s.prenom.ecrite(&s, droit::fiche::CaseSalarie::Prenom).map(str::to_string)?, s.nom.ecrite(&s, droit::fiche::CaseSalarie::Nom).map(str::to_string)?)));
     out.push(("dest_adresse", lisible(&s.adresse_affichage, adresse_defaut)));
     out.push(("dest_commune", commune));
     out.push(("dest_pays", pays));
-    out.push(("siret", siret_espace(&texte_requis(&ent.siret, "siret")?)));
-    out.push(("compte", texte_requis(&ent.congesspectacles_adherent, "congesspectacles_adherent")?));
+    out.push(("siret", siret_espace(&ent.siret.ecrite(&ent, droit::fiche::CaseEntreprise::Siret).map(str::to_string)?)));
+    out.push(("compte", ent.congesspectacles_adherent.ecrite(&ent, droit::fiche::CaseEntreprise::CongesspectaclesAdherent).map(str::to_string)?));
     out.push(("num_ce", c.numero.to_string()));
     if let Some(nir) = s.nir.portee() {
         out.push((
@@ -613,21 +608,21 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
             },
         ));
     }
-    out.push(("raison_sociale", texte_requis(&ent.raison_sociale, "raison_sociale")?));
-    out.push(("nom_naissance", texte_requis(&s.nom, "nom")?));
+    out.push(("raison_sociale", ent.raison_sociale.ecrite(&ent, droit::fiche::CaseEntreprise::RaisonSociale).map(str::to_string)?));
+    out.push(("nom_naissance", s.nom.ecrite(&s, droit::fiche::CaseSalarie::Nom).map(str::to_string)?));
     // Le nom d'usage de la fiche quand elle le dit (celui que la DSN declare, S21.G00.30.003) ; sinon le nom declare, que
     // le modele du certificat de la caisse repete quand il n'y en a pas d'autre.
     let usage = match s.nom_usage.remplie() {
         Some(u) => u.to_string(),
-        None => texte_requis(&s.nom, "nom")?,
+        None => s.nom.ecrite(&s, droit::fiche::CaseSalarie::Nom).map(str::to_string)?,
     };
     out.push(("nom_usage", usage));
-    out.push(("emploi", texte_requis(&s.emploi, "emploi")?));
+    out.push(("emploi", s.emploi.ecrite(&s, droit::fiche::CaseSalarie::Emploi).map(str::to_string)?));
     // Le modele du certificat de la caisse porte la zone « cadre » ; la lire comme le statut de retraite complementaire
     // (S21.G00.40.003 cadre, `bareme::est_cadre`) est une INFERENCE : la seule notion de cadre des textes deposes (fiche
     // DSN Audiens).
     out.push(("cadre", if droit::bareme::est_cadre(s) { "OUI" } else { "NON" }.to_string()));
-    out.push(("prenom", texte_requis(&s.prenom, "prenom")?));
+    out.push(("prenom", s.prenom.ecrite(&s, droit::fiche::CaseSalarie::Prenom).map(str::to_string)?));
     if let Some(p) = s.pseudonyme.portee() {
         out.push(("pseudonyme", p.to_string()));
     }
@@ -639,7 +634,7 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
     out.push(("salaire_brut", dit(c.brut.a_l_euro())));
     let e = c.emission;
     out.push(("date", e.jj_mm_aa()));
-    out.push(("signataire", texte_requis(&sig.nom, "nom")?));
+    out.push(("signataire", sig.nom.ecrite(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Nom).map(str::to_string)?));
     out.push((
         "agrement",
         "N° d'agrément :".to_string(),
@@ -730,7 +725,7 @@ pub fn description(certs: &[(Certificat, &ContratDuCertificat)], ent: &Entrepris
         }),
         style: None,
         logo: None,
-        titre: Some("Certificats d'emploi Conges Spectacles".to_string()),
+        titre: Some("Certificats d'emploi Congés Spectacles".to_string()),
         documents,
         entete_page: None,
         pied_page: None,
@@ -755,14 +750,14 @@ pub fn description_numerotee(paires: &[(&ContratDuCertificat, NumeroDeCertificat
 /// `recapitulatif` : le meme contenu en texte, ce qui va etre imprime et sous quels numeros (la trace des N CE
 /// consommes).
 pub fn recapitulatif(paires: &[(&ContratDuCertificat, NumeroDeCertificat)], ent: &ChampsEntreprise) -> R<String> {
-    let adherent = ent.congesspectacles_adherent.remplie().ok_or_else(|| socle::fichiers::manque("congesspectacles_adherent"))?.to_string();
-    let mut lignes = vec!["Certificats d'emploi Conges Spectacles".to_string(), format!("Compte (adherent Audiens) : {}", adherent), "-".repeat(76)];
+    let adherent = ent.congesspectacles_adherent.ecrite(ent, droit::fiche::CaseEntreprise::CongesspectaclesAdherent)?.to_string();
+    let mut lignes = vec!["Certificats d'emploi Congés Spectacles".to_string(), format!("Compte (adhérent Audiens) : {}", adherent), "-".repeat(76)];
     for (p, premier) in paires {
         for c in certificats(p, *premier)? {
             let nom = format!(
                 "{} {}",
-                texte_requis(&p.salarie.nom, "nom")?,
-                texte_requis(&p.salarie.prenom_affichage, "prenom_affichage")?
+                p.salarie.nom.ecrite(&p.salarie, droit::fiche::CaseSalarie::Nom).map(str::to_string)?,
+                p.salarie.prenom_affichage.ecrite(&p.salarie, droit::fiche::CaseSalarie::PrenomAffichage).map(str::to_string)?
             );
             lignes.push(format!(
                 "  N CE {:<6} {:<22} {} -> {}  {:>2} jour(s)/cachet(s)  brut {:>5}  base {:>5}",
@@ -777,8 +772,8 @@ pub fn recapitulatif(paires: &[(&ContratDuCertificat, NumeroDeCertificat)], ent:
         }
     }
     lignes.push("-".repeat(76));
-    lignes.push("A remettre au salarie a la fin de son contrat. Rien a envoyer a".to_string());
-    lignes.push("Audiens : la cotisation part deja par la DSN (S21.G00.78 type 27).".to_string());
+    lignes.push("À remettre au salarié à la fin de son contrat. Rien à envoyer à".to_string());
+    lignes.push("Audiens : la cotisation part déjà par la DSN (S21.G00.78 type 27).".to_string());
     Ok(lignes.join("\n") + "\n")
 }
 

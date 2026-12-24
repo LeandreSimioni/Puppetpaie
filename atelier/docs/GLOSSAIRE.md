@@ -137,6 +137,7 @@ lisent au-dessus du type, dans le code.
 | sorte d'une carte de l'écran d'un mois | `SorteDeCarte` | `engagement/src/stock.rs` |
 | mois à relire, que porte à part le refus d'un geste qui désigne ce que l'écran du mois montrait et que le mois n'a plus tel quel | `engagement::stock::MoisARelire` | `engagement/src/stock.rs` |
 | carte d'un mois qui ne se lit pas, dont la ligne refuse, ou dont la modification ne se lit pas | `engagement::stock::CarteRefusee` | `engagement/src/stock.rs` |
+| carte telle qu'elle est écrite, que l'écran d'un mois montre | `engagement::stock::CarteMontree` | `engagement/src/stock.rs` |
 | carte à refaire | `engagement::stock::ARefaire` | `engagement/src/stock.rs` |
 | case perdue d'une carte, et le mois où elle se ressaisit | `engagement::stock::CasePerdue` | `engagement/src/stock.rs` |
 | ce qu'une forme lue en partie a perdu | `socle::forme::Perdu` | `socle/src/forme.rs` |
@@ -353,8 +354,14 @@ lisent au-dessus du type, dans le code.
 | ce qu'une messagerie dit du mot de passe d'un logiciel de messagerie, avec sa source | `MotDePasseDeLaMessagerie` | `compagnie/src/boite.rs` |
 | une demande de la page dans un onglet du navigateur, sans serveur | `DemandeDeLOnglet` | `moteur/src/interface/onglet.rs` |
 | ce que fait « choisir un dossier », un geste de la fenêtre | `moteur::interface::ChoisirUnDossier` | `moteur/src/interface/mod.rs` |
-| l'écran partagé avec l'agent | `routes::mcp::GesteALEcran`, `moteur::interface::EcranPartage`, `moteur::interface::GestePris`, `routes::mcp::GestePasFait` | `routes/src/mcp.rs`, `moteur/src/interface/mod.rs`, `routes/src/enveloppe.rs` |
-| le canal du mot de passe d'une route que l'agent fait servir hors de la fenêtre | `compagnie::demande::ParLaFenetre` | `compagnie/src/demande.rs` |
+| fournisseur du modèle de l'assistant | `Fournisseur` | `envois/src/assistant.rs` |
+| chez qui l'assistant demande : le fournisseur et son adresse | `Chez` | `envois/src/assistant.rs` |
+| ce qui se dit dans une conversation : la personne, le modèle, le résultat d'un outil | `Pas` | `envois/src/assistant.rs` |
+| une réponse du modèle, et pourquoi elle s'arrête | `Tour`, `Fin` | `envois/src/assistant.rs` |
+| une route que le modèle demande | `Appel` | `envois/src/assistant.rs` |
+| les réglages de l'assistant d'une compagnie | `Reglages` | `compagnie/src/assistant.rs` |
+| le rond de l'assistant | `BoutonDeLAssistant` | `routes/src/assistant.rs` |
+| le canal du mot de passe d'une route que l'assistant fait servir | `compagnie::demande::ParLaFenetre` | `compagnie/src/demande.rs` |
 | ce qui arrête un envoi SMTP | `ArretDeLEnvoi` | `envois/src/courriel.rs` |
 | ce qu'on faisait quand un organisme ou Google a mal répondu | `CeQuOnFaisait` | `envois/src/transport.rs` |
 | plage d'un relevé des retours | `PlageDuReleve` | `envois/src/releve_retours.rs` |
@@ -429,7 +436,7 @@ lisent au-dessus du type, dans le code.
 | ce qu'il reste à faire signer d'un engagement | `engagement::etats::AFaire` | `engagement/src/etats.rs` |
 | papier parti à signer | `engagement::departs::Papier` | `engagement/src/departs.rs` |
 | papiers dont la décision attend la réponse | `envois::etats::PapiersQuiAttendent` | `envois/src/etats.rs` |
-| acte qu'une case exige | `declarations::champs::ActeExigeant` | `declarations/src/champs.rs` |
+| acte qu'une case exige | `droit::cases_des_fiches::ActeExigeant` | `droit/src/cases_des_fiches.rs` |
 | marqueur | `droit::marqueurs::Marqueur` | `droit/src/marqueurs.rs` |
 | modèle de contrat choisi | `IdDeModele` | `engagement/src/carte.rs` |
 | carte que le calcul lit | `CarteLue`, `LectureDesCartes`, `PourLaComparaison` | `engagement/src/carte.rs`, `engagement/src/lib.rs`, `engagement/src/ecarts.rs` |
@@ -474,7 +481,8 @@ lisent au-dessus du type, dans le code.
 | ce que paie une période d'un mois coupé : ses jours, son salaire, sa durée du travail | `engagement::periodes::TermesDUnePeriode` | `engagement/src/periodes.rs` |
 | lignes que le moteur tire du mois d'un contrat payé au mois, celles d'une période à part | `engagement::conges::LignesDUnMois` | `engagement/src/conges.rs` |
 | heures en plus qu'une carte dit d'une période | `engagement::heures_en_plus::HeuresFaites` | `engagement/src/heures_en_plus.rs` |
-| heures supplémentaires de la semaine d'une carte, telles que le moteur les pose | `engagement::heures_en_plus::DeLaSemaine` | `engagement/src/heures_en_plus.rs` |
+| règle des heures supplémentaires d'un salarié payé par ses lignes d'heures : la durée légale, les paliers de la convention ou de la loi | `droit::heures_en_plus::RegleDeLaSemaine` | `droit/src/heures_en_plus.rs` |
+| heures supplémentaires de la semaine d'une carte, telles que le moteur les pose | `engagement::heures_en_plus::DeLaSemaine`, `engagement::heures_en_plus::LigneDeLaSemaine` | `engagement/src/heures_en_plus.rs` |
 | paie de la semaine d'un salarié, telle que le décompte de ses heures supplémentaires la désigne et range ses heures un même jour | `engagement::heures_en_plus::PaieDeLaSemaine`, `engagement::heures_en_plus::Apport` | `engagement/src/heures_en_plus.rs` |
 | jour des lignes d'une carte | `engagement::amplitude::JourDeTravail` | `engagement/src/amplitude.rs` |
 | case d'un jour d'une ligne | `routes::mois::CaseDuJour` | `routes/src/mois.rs` |
@@ -559,7 +567,7 @@ lisent au-dessus du type, dans le code.
 | ce qui dessine une carte ouverte, le même chaque mois | `routes::ouverture::CasesDesCartes` | `routes/src/ouverture.rs` |
 | bouton « Un problème, une idée ? » tel que l'ouverture le rend | `routes::filet::BoutonDuFilet` | `routes/src/filet.rs` |
 | portes de la page | `routes::catalogue::PortesDeLaPage` | `routes/src/catalogue.rs` |
-| catégorie de la fiche Employeur, une à la fois à l'écran | `CategorieDeLEmployeur` | `declarations/src/champs.rs` |
+| catégorie de la fiche Employeur, une à la fois à l'écran | `CategorieDeLEmployeur` | `droit/src/cases_des_fiches.rs` |
 | catégorie d'une fiche rendue : ses cases, son « Avancé » | `CategorieDeLaFiche` | `routes/src/fiches/rendue.rs` |
 | ce que la page fait d'une action | `routes::etapes::CeQueFaitLAction` | `routes/src/etapes.rs` |
 | charge qui lit les imprévus d'un salarié, telle que sa fiche la rend | `routes::imprevus::ImprevusDUnSalarie` | `routes/src/imprevus.rs` |
@@ -581,9 +589,9 @@ lisent au-dessus du type, dans le code.
 | avertissement d'un retrait d'engagement dont un envoi est parti | `Avertissement` | `routes/src/engagement.rs` |
 | ce qu'un imprévu qu'on vient d'enregistrer appelle encore | `GesteDeRoute<Designe>` | `routes/src/imprevus.rs` |
 | partie d'une case de fiche faite de cases, ou de chaque rangée d'une liste | `routes::fiches::PartieDeLaFiche` | `routes/src/fiches/rendue.rs` |
-| largeur d'une case de fiche à l'écran | `declarations::champs::Largeur` | `declarations/src/champs.rs` |
-| case qui ne s'ouvre que si une autre est trop longue | `declarations::champs::PlusLong` | `declarations/src/champs.rs` |
-| case à cocher fermée pour l'instant, et pourquoi | `declarations::champs::CaseFermee` | `declarations/src/champs.rs` |
+| largeur d'une case de fiche à l'écran | `droit::cases_des_fiches::Largeur` | `droit/src/cases_des_fiches.rs` |
+| case qui ne s'ouvre que si une autre est trop longue | `droit::cases_des_fiches::PlusLong` | `droit/src/cases_des_fiches.rs` |
+| case à cocher fermée pour l'instant, et pourquoi | `droit::cases_des_fiches::CaseFermee` | `droit/src/cases_des_fiches.rs` |
 | en-tête d'une fiche rendue | `routes::fiches::EnteteDeLaFiche` | `routes/src/fiches/rendue.rs` |
 | coût d'une fiche sur une année, tel que l'en-tête de la fiche le lit | `CoutDUneFiche` | `routes/src/fiches.rs` |
 | droits d'un salarié tels que sa fiche les lit dessous | `ConseilsDuSalarie` | `routes/src/gestes/conseils.rs` |
@@ -664,7 +672,7 @@ lisent au-dessus du type, dans le code.
 | ce qu'un mois a versé et déclaré, que lit chaque état | `engagement::etats::VersesDuMois` | `engagement/src/etats.rs` |
 | trop-perçu d'un salarié : ce qu'il doit d'une paie corrigée à la baisse, ce qui en est retenu et remboursé | `engagement::trop_percu::TropPercu` | `engagement/src/trop_percu.rs` |
 | montant déjà versé d'une paie corrigée avant sa DSN | `engagement::trop_percu::DejaVerse` | `engagement/src/trop_percu.rs` |
-| ce que versait une paie avant qu'une modification la baisse ou la change de mois | `engagement::trop_percu::PaieBaissee` | `engagement/src/trop_percu.rs` |
+| ce que versait une paie avant qu'une modification la change, ou la passe à un autre mois | `engagement::trop_percu::PaieBaissee` | `engagement/src/trop_percu.rs` |
 | ce qui est déjà parti d'une paie à verser, noté ou encore demandé | `engagement::trop_percu::DejaParti` | `engagement/src/trop_percu.rs` |
 | remboursement d'un trop-perçu, par virement | `engagement::trop_percu::Remboursement` | `engagement/src/trop_percu.rs` |
 | limites d'une retenue de trop-perçu | `droit::trop_percu::LimitesDuTropPercu` | `droit/src/trop_percu.rs` |
@@ -709,7 +717,7 @@ lisent au-dessus du type, dans le code.
 | mois payé d'un contrat, tel que sa paie validée le porte | `documents::conges_spectacles::MoisPaye` | `documents/src/conges_spectacles.rs` |
 | population | `droit::natures::Paie` | `droit/src/natures.rs` |
 | sorte d'une case de fiche | `droit::fiche::SorteDeCase` | `droit/src/fiche.rs`, `routes/src/fiches/rendue.rs` |
-| ce que la table des fiches dit d'un texte libre | `declarations::champs::SorteDeTexte` | `declarations/src/champs.rs` |
+| ce que la table des fiches dit d'un texte libre | `droit::cases_des_fiches::SorteDeTexte` | `droit/src/cases_des_fiches.rs` |
 | ligne de paie | `engagement::ligne::LignePaie` | `engagement/src/ligne.rs` |
 | forme d'une case | `routes::catalogue::Forme` | `routes/src/catalogue.rs`, `engagement/src/carte.rs`, `routes/src/ouverture.rs` |
 | liste fermée | `socle::liste::ListeFermee` | `socle/src/liste.rs`, `routes/src/catalogue.rs` |
@@ -792,7 +800,7 @@ lisent au-dessus du type, dans le code.
 | saisie qui colle deux cases | `SaisieCollee` | `droit/src/fiche.rs` |
 | fiche proposée | `FicheProposee` | `import/src/proposee.rs` |
 | note d'une fiche | `NoteDeFiche` | `droit/src/fiche.rs` |
-| fiche à juger | `FicheAJuger` | `declarations/src/champs.rs` |
+| fiche à juger | `FicheAJuger` | `droit/src/cases_des_fiches.rs` |
 | ce qu'une case écrit | `MotEcrit` | `socle/src/ecriture.rs` |
 | valeur d'une case d'une fiche | `ValeurDeCase` | `socle/src/ecriture.rs` |
 | liste lue élément par élément | `socle::forme::Liste` | `socle/src/forme.rs` |
@@ -832,8 +840,10 @@ lisent au-dessus du type, dans le code.
 | ce qu'une ligne fermée dit de sa paie | `routes::mois::PaieFermee` | `routes/src/mois.rs` |
 | carré d'une ligne fermée | `routes::etapes::CarreFerme` | `routes/src/etapes.rs` |
 | boîte des DPAE du mois | `routes::etapes::EmbauchesDuMois` | `routes/src/etapes.rs` |
-| embauche dans la boîte des DPAE | `routes::etapes::EmbaucheDeLaBoite` | `routes/src/etapes.rs` |
+| ce qu'une embauche cochée ajoute au geste de la boîte des DPAE | `routes::etapes::PartDeLaDpae` | `routes/src/etapes.rs` |
 | ce qu'un refus porte à part, tel que la route le rend et le relit, la seule forme qu'un refus des routes fabrique | `routes::enveloppe::APart` | `routes/src/enveloppe.rs` |
+| fichier ou dossier que le poste a fait ouvrir | `compagnie::poste::OuvertureAuPoste` | `compagnie/src/poste.rs` |
+| PDF qu'aucun programme du poste n'a ouvert | `compagnie::poste::PdfPasOuvert`, `moteur::interface::PdfAMontrer` (en base64, pour la page) | `compagnie/src/poste.rs`, `moteur/src/interface/mod.rs` |
 | geste qui se confirme | `routes::ecran::ConfirmerLeGeste` | `routes/src/ecran.rs` |
 | ce qu'un écran attend | `routes::ecran::AttenteDeLEcran` | `routes/src/ecran.rs` |
 | boîte du dépôt d'une DSN ou d'une DPAE, rendue par `depot-apercu` | `routes::depots::EcranDuDepot` | `routes/src/depots.rs`, `routes/src/apercu_dsn.rs` |
@@ -870,7 +880,7 @@ lisent au-dessus du type, dans le code.
 | une règle que plusieurs genres d'une annexe disent par la même phrase | `RegleDeGenres` | `droit/src/minima.rs` |
 | la citation d'un genre dans une règle de plusieurs genres | `CitationDUnGenre` | `droit/src/minima.rs` |
 | pourcentage qu'un texte fixe seul à une rubrique | `PourcentageReleve` | `droit/src/minima.rs` |
-| le taux horaire d'une majoration d'heures tel que la route le rend sur sa ligne, sous la colonne qu'elle dit | `MajorationRendue` | `routes/src/mois.rs` |
+| le taux d'une ligne dont il n'est pas une case (l'heure majorée, le kilomètre), sous la colonne que la route dit | `TauxEcrit` | `routes/src/mois.rs` |
 | une case d'une autre fiche montrée sur une carte | `CaseDUneFicheSurLaCarte` | `routes/src/mois.rs` |
 | une case d'une fiche montrée hors de sa fiche | `routes::redire::CaseDUneFiche` | `routes/src/redire.rs` |
 | le fil d'un écran, la pièce « fil » de la charte | `routes::ecran::FilRendu` | `routes/src/ecran.rs` |
@@ -898,11 +908,13 @@ lisent au-dessus du type, dans le code.
 | origine du taux AT/MP comparé | `OrigineDuTauxAtmp` | `engagement/src/ecarts.rs` |
 | mesure d'un écart de la comparaison | `MesureDeLEcart` | `engagement/src/ecarts.rs` |
 | ce qui diffère dans un écart de la comparaison | `CeQuiDiffere` | `engagement/src/ecarts.rs` |
-| écart connu d'un ancien logiciel | `EcartConnu`, `Constat`, `EffetSurLaPaie`, `EcartConnuConstate` | `engagement/src/ecarts_connus.rs` |
+| glossaire des différences, écart connu d'un ancien logiciel | `EcartConnu`, `SorteDeDifference`, `Constat`, `EffetSurLaPaie`, `EcartConnuConstate` | `engagement/src/ecarts_connus.rs` |
 | taux appliqué par un ancien logiciel | `TauxApplique` | `droit/src/contexte.rs` |
 | revue des paies importées pas encore comparées | `Revue` | `import/src/ecarts.rs` |
 | registre des écarts d'import tel qu'il se lit | `RegistreLu` | `import/src/ecarts.rs` |
-| paie importée qui ne se compare pas | `NonComparee`, `SorteDeNonComparaison` | `engagement/src/ecarts.rs` |
+| lecture d'un bulletin ligne par ligne | `LignesLues`, `Situation` | `engagement/src/lignes_imprimees.rs` |
+| taux que le barème connaît à un jour | `TauxConnus` | `droit/src/taux_connus.rs` |
+| paie importée qui ne se refait pas entière | `NonComparee`, `SorteDeNonComparaison` | `engagement/src/ecarts.rs` |
 | logiciel d'un bulletin importé | `LogicielDUnBulletin` | `engagement/src/importe.rs` |
 | ce qui dit si le contrat écrit sur une version passée de l'engagement dit autre chose qu'aujourd'hui, article par article | `AvenantModifie` | `engagement/src/etats.rs` |
 | cotisation de la DSN | `CodeCotisation81` | `droit/src/code_cotisation.rs` |

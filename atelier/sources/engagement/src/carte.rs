@@ -1415,8 +1415,8 @@ pub enum GesteDeLigne {
     },
     /// La ligne `ligne` s'en va.
     Retirer { ligne: crate::ligne::RangDeLigne },
-    /// LA LIGNE `ligne` PREND LA RUBRIQUE `rubrique` : elle devient la ligne neuve de cette rubrique (`LignesNeuves`), qui
-    /// garde d'elle ses jours, son planning et sa quantite quand sa rubrique les a.
+    /// LA LIGNE `ligne` PREND LA RUBRIQUE `rubrique` : elle devient la ligne neuve de cette rubrique (`LignesNeuves`), sans
+    /// rien garder de ce qu'elle disait, ses jours compris (Leandre, 24/12/2026 : « changer de rubrique doit tout supprimer »).
     Rubrique { ligne: crate::ligne::RangDeLigne, rubrique: droit::catalogue::CodeDeRubrique },
     /// LA LIGNE `ligne` PREND LE TAUX `taux` (`null` : sa case se vide) : celui que le montant vise a trouve (la route
     /// `ajuster` le rend dans les changements qui l'ecrivent).
@@ -1428,6 +1428,10 @@ pub enum GesteDeLigne {
     /// LA LIGNE `ligne` PREND LA QUANTITE `quantite` (`null` : sa case se vide), comme si on la tapait dans sa case :
     /// une ligne qui se compte jour par jour la repartit sur ses jours (`LigneDonnee::ranger`).
     Quantite { ligne: crate::ligne::RangDeLigne, quantite: Option<crate::ligne::QuantiteDeLigne> },
+    /// LA LIGNE `ligne` PREND LES JOURS `jours`, tels que son calendrier les coche, et aucun autre : la seule facon dont
+    /// ses jours changent, un jour ajoute ou retire compris. Un jour qu'elle a deja garde tout ce qu'il dit ; sa quantite
+    /// suit ses jours (`poser_les_jours`).
+    Jours { ligne: crate::ligne::RangDeLigne, jours: Vec<Jour> },
     /// LE JOUR `jour` S'AJOUTE A LA LIGNE `ligne`, comme une case qu'on coche dans son calendrier : un jour d'un mois
     /// suivant va a son planning (`LigneDonnee::ranger`) ; un jour qu'elle a deja ne change rien ; une ligne qui n'a pas
     /// de jours se refuse en le disant.
@@ -1474,6 +1478,52 @@ fn jours_dits(l: &mut LigneDonnee) {
     }
 }
 
+/// Les jours de la ligne `l`, ceux du mois et ceux du planning.
+fn ses_jours(l: &LigneDonnee) -> impl Iterator<Item = Jour> + '_ {
+    [&l.dates, &l.planning].into_iter().flatten().flatten().map(|d| d.jour())
+}
+
+/// LA LIGNE `l` (de la carte du salarie `qui`, au `mois`) PREND LES JOURS `jours`, et sa quantite les suit : une ligne qui
+/// se compte jour par jour ne la dit plus, chaque jour garde ce qu'il portait et un jour neuf arrive sans la sienne
+/// (`LignePaie::jours_tenus` : 4 · 3 · 3 puis un jour ajoute, 4 · 3 · 3 · vide, 10 heures, un jour retire, 4 · 3, 7 heures ;
+/// un cachet par jour coche, 2 cachets pour 2 jours). Aucun de ses jours du mois ne reste : une quantite qui ne se deduit
+/// pas d'un nombre de jours (des heures) passe aux nouveaux (35 heures d'une semaine deplacee a la suivante). Sans jour du
+/// mois avant, sa quantite est celle qu'on a tapee : elle reste. Une ligne qui n'a pas de jours les refuse.
+fn poser_les_jours(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, l: &mut LigneDonnee, jours: &[Jour], qui: &str) -> R<()> {
+    use crate::ligne::{DateDeLigne, QuantiteDeLigne};
+    let r = ctx.lu.catalogues()?.rubrique(l.rubrique.as_ref().ok_or_else(|| socle::refus!("{} : cette ligne n'a pas de rubrique.", qui))?, &mois.premier_jour())?;
+    if !crate::ligne::FormeSaisie::de(&r)?.is_some_and(|f| f.cles().contains(&crate::ligne::Cle::Dates)) {
+        return Err(socle::refus!("{} : la ligne « {} » ne se compte pas en jours, elle n'en prend aucun. Rien n'est écrit.", qui, r.libelle));
+    }
+    let mut voulus = jours.to_vec();
+    voulus.sort();
+    voulus.dedup();
+    let mut deja: Vec<Jour> = ses_jours(l).collect();
+    deja.sort();
+    deja.dedup();
+    if voulus == deja {
+        return Ok(());
+    }
+    if QuantiteDeLigne::se_compte_par_jour(r.unite) && l.dates.as_ref().is_some_and(|d| !d.is_empty()) {
+        jours_dits(l);
+        let reste = l.dates.iter().flatten().any(|d| voulus.contains(&d.jour()));
+        let au_mois = voulus.iter().any(|j| j.mois_civil() <= mois);
+        if reste || !au_mois || QuantiteDeLigne::par_dates(&r, 1).is_some() {
+            l.quantite = None;
+        }
+    }
+    let avant: Vec<DateDeLigne> = l.dates.iter().flatten().chain(l.planning.iter().flatten()).cloned().collect();
+    // Tous dans une seule cle : la ligne les range a leur mois (`LigneDonnee::ranger`).
+    l.dates = Some(voulus.into_iter().map(|j| match avant.iter().find(|d| d.jour() == j) {
+        Some(d) => d.clone(),
+        None => DateDeLigne::Nue(j),
+    }).collect());
+    if let Some(p) = l.planning.as_mut() {
+        p.clear();
+    }
+    Ok(())
+}
+
 impl GesteDeLigne {
     /// Les lignes de la carte `c` une fois ce geste fait, telles qu'elles se donnent (`LignePaie::donnee`) ; `neuve` :
     /// ce qu'une ligne neuve prend. Un rang que la carte n'a pas se refuse en le disant ; `qui` : le salarie qu'il nomme.
@@ -1502,19 +1552,10 @@ impl GesteDeLigne {
             }
             GesteDeLigne::Rubrique { ligne, rubrique } => {
                 let i = rang(ligne, lignes.len())?;
-                let mut x = neuve(c, &rubrique)?;
-                if let Some(avant) = lignes[i].take() {
-                    if x.dates.is_some() && avant.dates.is_some() {
-                        x.dates = avant.dates;
-                    }
-                    if x.planning.is_some() && avant.planning.is_some() {
-                        x.planning = avant.planning;
-                    }
-                    if x.quantite.is_some() && avant.quantite.is_some() {
-                        x.quantite = avant.quantite;
-                    }
+                // La rubrique qu'elle a deja, choisie de nouveau, ne change rien.
+                if lignes[i].as_ref().is_none_or(|l| l.rubrique.as_ref() != Some(&rubrique)) {
+                    lignes[i] = Some(neuve(c, &rubrique)?);
                 }
-                lignes[i] = Some(x);
             }
             GesteDeLigne::Taux { ligne, taux } => {
                 let i = rang(ligne, lignes.len())?;
@@ -1533,34 +1574,24 @@ impl GesteDeLigne {
                     l.quantite = Some(quantite);
                 }
             }
+            GesteDeLigne::Jours { ligne, jours } => {
+                let i = rang(ligne, lignes.len())?;
+                if let Some(l) = lignes[i].as_mut() {
+                    poser_les_jours(ctx, mois, l, &jours, qui)?;
+                }
+            }
             GesteDeLigne::AjouterUnJour { ligne, jour } => {
                 let i = rang(ligne, lignes.len())?;
                 if let Some(l) = lignes[i].as_mut() {
-                    let r = ctx.lu.catalogues()?.rubrique(l.rubrique.as_ref().ok_or_else(|| socle::refus!("{} : cette ligne n'a pas de rubrique.", qui))?, &mois.premier_jour())?;
-                    if !crate::ligne::FormeSaisie::de(&r)?.is_some_and(|f| f.cles().contains(&crate::ligne::Cle::Dates)) {
-                        return Err(socle::refus!("{} : la ligne « {} » ne se compte pas en jours, elle n'en prend aucun. Rien n'est écrit.", qui, r.libelle));
-                    }
-                    let deja = [&l.dates, &l.planning].into_iter().flatten().flatten().any(|d| d.jour() == jour);
-                    if !deja {
-                        // Comme un jour coche dans son calendrier : ses jours gardent chacun sa quantite, la ligne n'en dit
-                        // plus, et le jour neuf arrive sans la sienne (`LignePaie::jours_tenus` : 4 · 3 · 3 puis un jour
-                        // ajoute, 4 · 3 · 3 · vide, 10 heures ; un cachet par jour coche, 2 cachets pour 2 jours).
-                        if crate::ligne::QuantiteDeLigne::se_compte_par_jour(r.unite) && l.dates.as_ref().is_some_and(|d| !d.is_empty()) {
-                            jours_dits(l);
-                            l.quantite = None;
-                        }
-                        let dates = l.dates.get_or_insert_with(Vec::new);
-                        dates.push(crate::ligne::DateDeLigne::Nue(jour));
-                        dates.sort_by_key(|d| d.jour());
-                    }
+                    let jours: Vec<Jour> = ses_jours(l).chain([jour]).collect();
+                    poser_les_jours(ctx, mois, l, &jours, qui)?;
                 }
             }
             GesteDeLigne::RetirerUnJour { ligne, jour } => {
                 let i = rang(ligne, lignes.len())?;
                 if let Some(l) = lignes[i].as_mut() {
-                    for jours in [&mut l.dates, &mut l.planning].into_iter().flatten() {
-                        jours.retain(|d| d.jour() != jour);
-                    }
+                    let jours: Vec<Jour> = ses_jours(l).filter(|j| *j != jour).collect();
+                    poser_les_jours(ctx, mois, l, &jours, qui)?;
                 }
             }
             GesteDeLigne::Deplacer { ligne, vers } => {
@@ -2050,10 +2081,10 @@ fn la_fin_que_le_motif_ecrit(
         use socle::mois::Graphie;
         return Err(match ecrit.and_then(crate::stock::Objet::dernier_jour_joue) {
             Some(dernier) => socle::refus!(
-                "{} : aucun jour joué en {} : dire la rupture sur la carte de {}, le mois de son dernier jour joué (le {}). Rien n'est écrit.",
+                "{} : aucun jour joué en {} : dire la rupture sur la carte {}, le mois de son dernier jour joué (le {}). Rien n'est écrit.",
                 qui(b),
                 mois.libelle(Graphie::Accentuee),
-                dernier.mois_civil().libelle(Graphie::Accentuee),
+                socle::texte::de(&dernier.mois_civil().libelle(Graphie::Accentuee)),
                 dernier.jj_mm_aaaa()
             ),
             None => socle::refus!("{} : aucun jour joué : cocher d'abord ses jours joués. Rien n'est écrit.", qui(b)),
@@ -2082,12 +2113,12 @@ fn la_rupture_se_dit_le_mois_de_sa_fin(b: &Brouillon, avant: &Carte, mois: socle
     }
     use socle::mois::Graphie;
     Err(socle::refus!(
-        "{} : la fin au {} tombe en {} : choisir une fin en {} au plus tard, ou dire la rupture sur la carte de {}. Rien n'est écrit.",
+        "{} : la fin au {} tombe en {} : choisir une fin en {} au plus tard, ou dire la rupture sur la carte {}. Rien n'est écrit.",
         qui(b),
         fin.jj_mm_aaaa(),
         fin.mois_civil().libelle(Graphie::Accentuee),
         mois.libelle(Graphie::Accentuee),
-        fin.mois_civil().libelle(Graphie::Accentuee)
+        socle::texte::de(&fin.mois_civil().libelle(Graphie::Accentuee))
     ))
 }
 
@@ -2239,6 +2270,13 @@ fn guillemets(noms: &[&str]) -> String {
 /// Le libelle de la case de la carte dont la cle est `cle` (`Champ::nom`) ; aucun pour une cle qui n'en est pas une.
 pub fn libelle_de_la_case(cle: &str) -> Option<&'static str> {
     Champ::TOUS.iter().find(|c| c.nom() == cle).map(|c| libelle(*c))
+}
+
+/// LA CASE `c` DE LA CARTE EST VIDE, ET CE QUI LA LIT L'EXIGE : le refus la nomme comme l'ecran l'ecrit. La seule fabrique
+/// d'un manque de carte qui n'a pas de phrase a lui.
+#[track_caller]
+pub fn manque(c: Champ) -> socle::echec::Echec {
+    socle::echec::erreur(socle::echec::Classe::Manque, format!("Il manque « {} » à la carte de l'engagement.", libelle(c)))
 }
 
 /// LE LIBELLE D'UNE CASE DE LA CARTE, tel que l'ecran l'ecrit.

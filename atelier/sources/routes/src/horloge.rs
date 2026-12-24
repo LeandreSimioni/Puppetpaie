@@ -66,7 +66,7 @@ use socle::date::Jour;
 use socle::fichiers::{Empreinte, EmpreinteCourte};
 use socle::mode::Mode;
 use socle::mois::{Annee, Mois};
-use socle::paris::{HeureDuJour, Moment};
+use socle::paris::{HeureDuJour, InstantOuJour, Moment};
 use compagnie::preuve::Preuve;
 use crate::gestes::depot_acte;
 use crate::guichet::Escalier;
@@ -81,8 +81,8 @@ use compagnie::installation::FICHIER_HORLOGE;
 /// Qui signe, au journal, ce que l'horloge joue.
 pub(crate) const QUI_HORLOGE: &str = "horloge";
 
-const ORIGINE: &str = "compagnie fictive : joue par l'horloge";
-const QUOI: &str = "L'horloge de la compagnie fictive : le dernier jour joue, ce qui n'est plus a regarder, et ce qu'elle a fait en dernier (le bandeau le dit).";
+const ORIGINE: &str = "compagnie fictive : joué par l'horloge";
+const QUOI: &str = "L'horloge de la compagnie fictive : le dernier jour joué, ce qui n'est plus à regarder, et ce qu'elle a fait en dernier (le bandeau le dit).";
 
 // ------------------------------------------------------------------ la garde
 
@@ -158,7 +158,7 @@ fn mois_fr(mois: Mois) -> String {
 fn a_l_heure(jour: Jour, heure: HeureDuJour) -> R<Moment> {
     let m = Moment::a_paris(jour, heure).ok_or_else(|| erreur(Classe::Illisible, socle::date::HORS_CALENDRIER))?;
     if m.jour_de_paris() != jour || m.heure_de_paris() != heure {
-        return Err(erreur(Classe::DefautDuLogiciel, format!("L'instant d'un pas de l'horloge n'existe pas a Paris : {} a {}.", jour.iso(), heure)));
+        return Err(erreur(Classe::DefautDuLogiciel, format!("L'instant d'un pas de l'horloge n'existe pas à Paris : {} a {}.", jour.iso(), heure)));
     }
     Ok(m)
 }
@@ -186,9 +186,9 @@ fn est_une_erreur_d_operation(e: &Echec) -> bool {
     )
 }
 
-/// Le message entier, ses lignes mises bout a bout sur une seule, ou le nom de la classe quand le message est vide.
+/// La phrase du refus, ses lignes mises bout a bout sur une seule, ou le nom de la classe quand elle est vide.
 fn motif_de(e: &Echec) -> String {
-    let message = e.en_lignes();
+    let message = &e.phrase;
     if message.trim().is_empty() {
         return e.classe_notee().to_string();
     }
@@ -211,6 +211,7 @@ fn pas(d: &HorlogeFictive, quoi: &str, quand: Moment, mut geste: impl FnMut(&Con
     let fait =socle::temps::pendant_le_pas_fictif(quand, &format!("{} {}", socle::paris::ecrit::seconde::texte(quand), quoi), jouer);
     match fait {
         Ok(Joue::Fait) => vec![format!("Le {} : {}", quand.jour_de_paris().jj_mm_aaaa(), quoi)],
+        Ok(Joue::FaitSauf(attend)) => vec![format!("Le {} : {}. {}", quand.jour_de_paris().jj_mm_aaaa(), quoi, attend)],
         Ok(Joue::Rien) => Vec::new(),
         Err(e) => non_joue(quand, quoi, &e),
     }
@@ -221,9 +222,11 @@ fn non_joue(quand: Moment, quoi: &str, e: &Echec) -> Vec<String> {
     vec![format!("Le {} : {} — non joué ({})", quand.jour_de_paris().jj_mm_aaaa(), quoi, motif_de(e))]
 }
 
-/// Ce qu'un pas a fait : quelque chose (sa phrase se dit), ou rien, faute de quoi faire (ni phrase, ni date).
+/// Ce qu'un pas a fait : quelque chose (sa phrase se dit), tout sauf ce qui attend (sa phrase le dit), ou rien, faute de
+/// quoi faire (ni phrase, ni date).
 enum Joue {
     Fait,
+    FaitSauf(String),
     Rien,
 }
 
@@ -488,6 +491,8 @@ fn rattraper_l_horloge(racine: &Path, d: HorlogeFictive, aujourdhui: Option<Jour
 /// - le jour de chaque embauche du mois : ses engagements se valident a 5 h, ses contrats partent a la signature a 6 h
 ///   (imprimes, sans courriel dans la fiche),
 ///   sa DPAE a 7 h, ses contrats reviennent signes a 8 h ;
+///   chacun de ces trois envois apres la validation de ses engagements (une carte validee en retard part en retard), et le
+///   retour signe apres le depart du papier ;
 /// - l'avenant d'un contrat, a l'instant ou son engagement a ete valide en dernier ;
 /// - les signalements dus, le jour de leur date butoir, a 9 h 30 ;
 /// - le 1er du mois suivant a 9 h, ce qui reste en saisie se valide ;
@@ -497,32 +502,48 @@ fn rattraper_l_horloge(racine: &Path, d: HorlogeFictive, aujourdhui: Option<Jour
 fn les_pas_du_mois(d: &HorlogeFictive, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, calendrier: &mut Vec<Pas>) -> R<bool> {
     let jour = d.jour;
     let mois = le_mois;
-    let debuts: BTreeSet<Jour> = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(le_mois)
-        ?
-        .iter()
-        .filter(|o| !o.importe_seul())
-        .filter_map(|o| engagement::debut_brut(&o.brut))
-        .filter(|debut| debut.mois_civil() == mois && *debut <= jour)
-        .collect();
-    for debut in debuts {
+    let departs = &envois::journal::lu(&ctx.racine)?.departs;
+    // Chaque embauche, l'instant ou ses engagements ont tous ete valides, et celui ou son dernier papier est parti.
+    let mut debuts: BTreeMap<Jour, (Option<Moment>, Option<Moment>)> = BTreeMap::new();
+    for o in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(le_mois)?.iter().filter(|o| !o.importe_seul()) {
+        let Some(debut) = engagement::debut_brut(&o.brut).filter(|debut| debut.mois_civil() == mois && *debut <= jour) else { continue };
+        let (valides, partis) = debuts.entry(debut).or_default();
+        *valides = (*valides).max(o.brut.valide.as_ref().map(|v| v.le));
+        let carte = &o.brut.saisie.carte;
+        if let (Some(cle), Some(numero)) = (&carte.salarie, &carte.numero) {
+            let dernier = departs.papiers(cle, numero).iter().filter_map(|p| match p.le {
+                InstantOuJour::Instant(m) => Some(m),
+                InstantOuJour::Jour(_) => None,
+            }).max();
+            *partis = (*partis).max(dernier);
+        }
+    }
+    for (debut, (valides, partis)) in debuts {
         let j = debut.jj_mm_aaaa();
+        let apres = |heure: HeureDuJour, au_plus_tot: Option<Moment>| -> R<Moment> {
+            let a_l_heure = a_l_heure(debut, heure)?;
+            Ok(match au_plus_tot {
+                Some(m) => m.max(a_l_heure),
+                None => a_l_heure,
+            })
+        };
         calendrier.push(Pas {
             quand: a_l_heure(debut, const { HeureDuJour::a(5, 0) })?,
             quoi: format!("engagements de l'embauche du {} validés", j),
             geste: Geste::Valider { mois: le_mois, jusqu_au: debut },
         });
         calendrier.push(Pas {
-            quand: a_l_heure(debut, const { HeureDuJour::a(6, 0) })?,
+            quand: apres(const { HeureDuJour::a(6, 0) }, valides)?,
             quoi: format!("contrats de l'embauche du {} envoyés à la signature", j),
             geste: Geste::Contrats { mois: le_mois, debut },
         });
         calendrier.push(Pas {
-            quand: a_l_heure(debut, const { HeureDuJour::a(7, 0) })?,
+            quand: apres(const { HeureDuJour::a(7, 0) }, valides)?,
             quoi: format!("DPAE de l'embauche du {} envoyée", j),
             geste: Geste::Dpae { mois: le_mois, debut },
         });
         calendrier.push(Pas {
-            quand: a_l_heure(debut, const { HeureDuJour::a(8, 0) })?,
+            quand: apres(const { HeureDuJour::a(8, 0) }, valides.max(partis))?,
             quoi: format!("contrats de l'embauche du {} revenus signés", j),
             geste: Geste::Signes { mois: le_mois, debut },
         });
@@ -533,7 +554,7 @@ fn les_pas_du_mois(d: &HorlogeFictive, ctx: &Contexte, compagnie: &VariablesDeLa
     let apercu = match crate::contrats::signature_apercu(ctx, compagnie, le_mois, None) {
         Ok(a) => Some(a.contrats),
         Err(e) if est_une_erreur_d_operation(&e) => {
-            calendrier.push(Pas { quand: maintenant_du(jour)?, quoi: format!("avenants de {} regardés", mois_fr(mois)), geste: Geste::Empeche { refus: e } });
+            calendrier.push(Pas { quand: maintenant_du(jour)?, quoi: format!("avenants {} regardés", socle::texte::de(&mois_fr(mois))), geste: Geste::Empeche { refus: e } });
             None
         }
         Err(e) => return Err(e),
@@ -558,7 +579,7 @@ fn les_pas_du_mois(d: &HorlogeFictive, ctx: &Contexte, compagnie: &VariablesDeLa
     };
     calendrier.push(Pas {
         quand: a_l_heure(valide_le, const { HeureDuJour::a(9, 0) })?,
-        quoi: format!("engagements de {} validés", mois_fr(mois)),
+        quoi: format!("engagements {} validés", socle::texte::de(&mois_fr(mois))),
         geste: Geste::Valider { mois: le_mois, jusqu_au: fin },
     });
     // Le jour ou la DSN est due (`echeance_dsn`, reporte au jour ouvre) : elle part ce matin-la, avant midi.
@@ -584,10 +605,10 @@ fn les_pas_du_mois(d: &HorlogeFictive, ctx: &Contexte, compagnie: &VariablesDeLa
         };
         (a_l_heure(echeance, const { HeureDuJour::a(10, 0) })?, documents)
     };
-    calendrier.push(Pas { quand: quand_dsn, quoi: format!("DSN de {} déposée", mois_fr(mois)), geste: Geste::Dsn { mois: le_mois, echeance } });
+    calendrier.push(Pas { quand: quand_dsn, quoi: format!("DSN {} déposée", socle::texte::de(&mois_fr(mois))), geste: Geste::Dsn { mois: le_mois, echeance } });
     calendrier.push(Pas {
         quand: quand_documents,
-        quoi: format!("documents de {} envoyés aux salariés", mois_fr(mois)),
+        quoi: format!("documents {} envoyés aux salariés", socle::texte::de(&mois_fr(mois))),
         geste: Geste::Documents { mois: le_mois },
     });
     Ok(true)
@@ -664,15 +685,18 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             }
             let engagements: Vec<crate::depots::EmbaucheDesignee> = attente.iter().map(|e| crate::depots::EmbaucheDesignee { salarie: e.salarie.clone(), numero: e.numero.clone() }).collect();
             // Une DPAE que rien n'ecrit n'a rien a deposer.
-            let chemin = match crate::depots::dpae(ctx, compagnie, *mois, Some(&engagements))? {
-                crate::depots::Dpae::Ecrite(r) => r.chemin,
+            let ecrite = match crate::depots::dpae(ctx, compagnie, *mois, Some(&engagements))? {
+                crate::depots::Dpae::Ecrite(r) => r,
                 crate::depots::Dpae::Rien(_) => return Ok(Joue::Rien),
             };
             // La DPAE emporte la demande de taux de PAS de ses embauches (`depot_acte::deposer_dpae`).
             for mode in [Mode::Test, Mode::Reel] {
-                deposer_dpae_joue(ctx, &chemin, mode)?;
+                deposer_dpae_joue(ctx, &ecrite.chemin, mode)?;
             }
-            Ok(Joue::Fait)
+            Ok(match ecrite.attend.is_empty() {
+                true => Joue::Fait,
+                false => Joue::FaitSauf(ecrite.attend.into_iter().map(|e| e.phrase).collect::<Vec<_>>().join(" ")),
+            })
         }),
         // UN CONTRAT REVIENT SIGNE S'IL EST PARTI (par courriel ou imprime) : jamais un retour sans son depart.
         Geste::Signes { mois, debut } => pas(d, quoi, quand, |ctx, compagnie| {
@@ -803,7 +827,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             if !sans.is_empty() {
                 let noms = sans.iter().map(|(_, n)| n.as_str()).collect::<Vec<_>>().join(", ");
                 let salaries: Vec<droit::contexte::IdSalarie> = sans.iter().map(|(c, _)| c.clone()).collect();
-                let quoi = format!("documents de {} imprimés pour {} (pas de courriel dans sa fiche), remis en main propre", mois_fr(*mois), noms);
+                let quoi = format!("documents {} imprimés pour {} (pas de courriel dans sa fiche), remis en main propre", socle::texte::de(&mois_fr(*mois)), noms);
                 fait.extend(pas(d, &quoi, quand, |ctx, compagnie| {
                     let charge = crate::documents::ChargeDocumentsImprimer { mois: *mois, salaries: Some(salaries.clone()) };
                     crate::documents::documents_imprimer(ctx, compagnie, charge, QUI_HORLOGE)?;

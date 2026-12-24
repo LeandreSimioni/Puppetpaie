@@ -36,9 +36,14 @@ pub trait Lue<T> {
         self.dite().is_some()
     }
 
-    /// La valeur dite, que l'acte exige : sinon le refus nomme la case (`cle`), un manque (`socle::fichiers::manque`).
-    fn exigee(&self, cle: &str) -> R<&T> {
-        self.dite().ok_or_else(|| socle::fichiers::manque(cle))
+    /// La valeur dite, que l'acte exige : sinon le refus nomme la case `case` de `fiche` comme la page la montre, et y mene
+    /// (`CaseARemplir::manque`).
+    #[track_caller]
+    fn exigee<F: QuiSeRemplit>(&self, fiche: &F, case: F::Case) -> R<&T> {
+        match self.dite() {
+            Some(t) => Ok(t),
+            None => Err(fiche.a_remplir(case).manque()),
+        }
     }
 
     /// La meme case, son texte en `String` : pour une table de cases qui les ecrit toutes de meme.
@@ -65,12 +70,13 @@ pub trait Lue<T> {
         self.dite().map(AsRef::as_ref)
     }
 
-    /// Le texte d'une case que l'acte exige : vide, le refus la nomme (`cle`).
-    fn ecrite<'a>(&'a self, cle: &str) -> R<&'a str>
+    /// Le texte d'une case que l'acte exige : vide, le refus la nomme et y mene (`exigee`).
+    #[track_caller]
+    fn ecrite<'a, F: QuiSeRemplit>(&'a self, fiche: &F, case: F::Case) -> R<&'a str>
     where
         T: AsRef<str> + 'a,
     {
-        self.exigee(cle).map(AsRef::as_ref)
+        self.exigee(fiche, case).map(AsRef::as_ref)
     }
 
     /// Un choix dit, tel qu'il s'ecrit.
@@ -603,7 +609,7 @@ impl CodeEmploiFt {
 /// (C_MT_DCL, positions 938-947 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 485-497) : « Il est
 /// attendu ici un code du type MT+ 3 positions numériques. Ex: MT542 [...] Si vous disposez d'un centre de médecine
 /// interne à l'établissement, renseignez MT999 » ; la zone en a 10, cadree a droite. Il se choisit dans le referentiel
-/// « sst_dpae » de l'Urssaf (`IdentifiantSpst`, `declarations::spst`), dont les codes des services sont de cette forme ;
+/// « sst_dpae » de l'Urssaf (`IdentifiantSpst`, `droit::spst`), dont les codes des services sont de cette forme ;
 /// le referentiel ecrit la medecine interne MT01, la norme DPAE MT999 (`du_referentiel`, `identifiant_spst`). Un code de
 /// la bonne forme absent du referentiel se lit quand meme : ni la norme DPAE ni la fiche consigne 3370 ne donnent de
 /// controle qui le refuse.
@@ -652,7 +658,7 @@ du travail »). Choisissez votre service par son nom dans la liste de l'Urssaf (
     }
 }
 
-// Le service de sante au travail se choisit dans le referentiel de l'Urssaf (`declarations::spst`), que la ligne de sa
+// Le service de sante au travail se choisit dans le referentiel de l'Urssaf (`droit::spst`), que la ligne de sa
 // case dit.
 texte_borne!(@commun CodeMedecine, Choix, "caractères");
 
@@ -1680,6 +1686,16 @@ impl OuRemplir {
         }
     }
 
+    /// De qui elle est, apres « la fiche » : « de l'employeur », « de NOM Prénom », « du spectacle X ».
+    fn de_qui(&self) -> String {
+        match self {
+            OuRemplir::Entreprise => "de l'employeur".to_string(),
+            OuRemplir::Salarie { nom, .. } => format!("de {}", nom),
+            OuRemplir::Spectacle { nom, .. } => format!("du spectacle {}", nom),
+            OuRemplir::Page(p) => format!("de {}", p),
+        }
+    }
+
     /// La page de la Configuration qui l'ouvre.
     pub fn page(&self) -> PageDeLaConfiguration {
         match self {
@@ -1712,22 +1728,25 @@ pub struct CaseARemplir {
     pub case: Option<CaseDeFiche>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dans: Option<NomDeCase>,
+    /// Les autres cases que la meme phrase nomme, chacune avec son lien.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub autres: Vec<CaseARemplir>,
 }
 
 impl CaseARemplir {
     /// La case `case` de la fiche Employeur.
     pub fn de_l_entreprise(case: impl Into<CaseDeFiche>) -> CaseARemplir {
-        CaseARemplir { ou: OuRemplir::Entreprise, case: Some(case.into()), dans: None }
+        CaseARemplir { ou: OuRemplir::Entreprise, case: Some(case.into()), dans: None, autres: Vec::new() }
     }
 
     /// La case `case` de la fiche du salarie `cle`, que l'ecran nomme `nom`.
     pub fn du_salarie(cle: &IdSalarie, nom: &str, case: impl Into<CaseDeFiche>) -> CaseARemplir {
-        CaseARemplir { ou: OuRemplir::Salarie { cle: cle.clone(), nom: nom.to_string() }, case: Some(case.into()), dans: None }
+        CaseARemplir { ou: OuRemplir::Salarie { cle: cle.clone(), nom: nom.to_string() }, case: Some(case.into()), dans: None, autres: Vec::new() }
     }
 
     /// La case `case` de la fiche du spectacle `cle`, que l'ecran nomme `nom`.
     pub fn du_spectacle(cle: &IdSpectacle, nom: &str, case: impl Into<CaseDeFiche>) -> CaseARemplir {
-        CaseARemplir { ou: OuRemplir::Spectacle { cle: cle.clone(), nom: nom.to_string() }, case: Some(case.into()), dans: None }
+        CaseARemplir { ou: OuRemplir::Spectacle { cle: cle.clone(), nom: nom.to_string() }, case: Some(case.into()), dans: None, autres: Vec::new() }
     }
 
     /// La page `page`, sans case a viser.
@@ -1736,7 +1755,7 @@ impl CaseARemplir {
             PageDeLaConfiguration::Employeur => OuRemplir::Entreprise,
             page => OuRemplir::Page(page),
         };
-        CaseARemplir { ou, case: None, dans: None }
+        CaseARemplir { ou, case: None, dans: None, autres: Vec::new() }
     }
 
     /// La meme case, visee a sa case `dans`, une case de sa structure (`CaseCumulsReprise`, `CaseSignataire`...).
@@ -1744,11 +1763,122 @@ impl CaseARemplir {
         CaseARemplir { dans: Some(dans.into()), ..self }
     }
 
+    /// CETTE CASE EST VIDE, ET L'ACTE L'EXIGE : le refus la nomme comme la page la montre (`cases_des_fiches`), dit de qui,
+    /// et la porte a part, ou la route mene. La seule fabrique d'un manque de fiche qui n'a pas de phrase a lui.
+    #[track_caller]
+    pub fn manque(self) -> socle::echec::Echec {
+        let (Some(fiche), Some(case)) = (self.ou.fiche(), self.case) else {
+            let phrase = format!("Il reste à remplir {}.", self.ou.endroit());
+            return self.refus(socle::echec::Classe::Manque, phrase);
+        };
+        let (case, dans, libelle) = match crate::cases_des_fiches::telle_que_montree(fiche.nom(), case, self.dans) {
+            Ok(x) => x,
+            Err(e) => return e,
+        };
+        let ou = match &self.ou {
+            OuRemplir::Page(_) => format!("dans {}", self.ou.endroit()),
+            fiche => format!("à la fiche {}", fiche.de_qui()),
+        };
+        CaseARemplir { ou: self.ou, case: Some(case), dans, autres: self.autres }.refus(socle::echec::Classe::Manque, format!("Il manque « {} » {}.", libelle, ou))
+    }
+
     /// LE REFUS QUI MANQUE DE CETTE CASE : sa classe, sa phrase (ce qui manque, et seulement cela), et la case a part
     /// (`socle::echec::APart::forme`), que la route rend avec l'endroit en mots.
     #[track_caller]
     pub fn refus(self, classe: socle::echec::Classe, phrase: impl Into<String>) -> socle::echec::Echec {
         socle::echec::Echec { a_part: Some(socle::echec::APart::forme(self)), ..socle::echec::erreur(classe, phrase) }
+    }
+}
+
+/// CE QUI SE REMPLIT SUR UNE PAGE : une fiche, ou une structure d'une fiche, qui sait dire ou se remplit chacune de ses
+/// cases. Une case ne s'exige que d'elle (`Lue::exigee`) : un refus qui manque d'une case ne peut pas naitre sans la
+/// nommer ni sans y mener.
+pub trait QuiSeRemplit {
+    /// Ses cases.
+    type Case;
+
+    /// Ou se remplit sa case `case`.
+    fn a_remplir(&self, case: Self::Case) -> CaseARemplir;
+}
+
+impl<F: QuiSeRemplit> QuiSeRemplit for &F {
+    type Case = F::Case;
+    fn a_remplir(&self, case: F::Case) -> CaseARemplir {
+        (**self).a_remplir(case)
+    }
+}
+
+impl QuiSeRemplit for ChampsEntreprise {
+    type Case = CaseEntreprise;
+    fn a_remplir(&self, case: CaseEntreprise) -> CaseARemplir {
+        CaseARemplir::de_l_entreprise(case)
+    }
+}
+
+impl QuiSeRemplit for FicheSalarie {
+    type Case = CaseSalarie;
+    fn a_remplir(&self, case: CaseSalarie) -> CaseARemplir {
+        let nom = match self.nomme() {
+            Some(n) => n,
+            None => self.id.to_string(),
+        };
+        CaseARemplir::du_salarie(&self.id, &nom, case)
+    }
+}
+
+impl QuiSeRemplit for SalarieDuContrat {
+    type Case = CaseSalarie;
+    fn a_remplir(&self, case: CaseSalarie) -> CaseARemplir {
+        self.fiche.a_remplir(case)
+    }
+}
+
+impl QuiSeRemplit for Spectacle {
+    type Case = CaseSpectacle;
+    fn a_remplir(&self, case: CaseSpectacle) -> CaseARemplir {
+        let nom = match self.titre.remplie() {
+            Some(t) => t.to_string(),
+            None => self.cle.to_string(),
+        };
+        CaseARemplir::du_spectacle(&self.cle, &nom, case)
+    }
+}
+
+/// CELUI QUI SIGNE pour la compagnie, une structure de la fiche Employeur.
+pub struct LeSignataire;
+
+impl QuiSeRemplit for LeSignataire {
+    type Case = CaseSignataire;
+    fn a_remplir(&self, case: CaseSignataire) -> CaseARemplir {
+        CaseARemplir::de_l_entreprise(CaseEntreprise::Signataire).a_la_case(case)
+    }
+}
+
+/// CELUI QUE LES ORGANISMES CONTACTENT, une structure de la fiche Employeur.
+pub struct LeContactDsn;
+
+impl QuiSeRemplit for LeContactDsn {
+    type Case = CaseDeclarantDsn;
+    fn a_remplir(&self, case: CaseDeclarantDsn) -> CaseARemplir {
+        CaseARemplir::de_l_entreprise(CaseEntreprise::DeclarantDsn).a_la_case(case)
+    }
+}
+
+/// LE COMPTE DE LA COMPAGNIE, une structure de la fiche Employeur.
+pub struct LaBanque;
+
+impl QuiSeRemplit for LaBanque {
+    type Case = CaseBanque;
+    fn a_remplir(&self, case: CaseBanque) -> CaseARemplir {
+        CaseARemplir::de_l_entreprise(CaseEntreprise::Banque).a_la_case(case)
+    }
+}
+
+/// UN AUTRE ETABLISSEMENT DE LA COMPAGNIE : sa ligne de la fiche Employeur.
+impl QuiSeRemplit for Etablissement {
+    type Case = CaseEtablissement;
+    fn a_remplir(&self, case: CaseEtablissement) -> CaseARemplir {
+        CaseARemplir::de_l_entreprise(CaseEntreprise::Etablissements).a_la_case(case)
     }
 }
 
@@ -2032,7 +2162,7 @@ fn rangee_au_chemin(case: &Declaree, chemin: &[String], texte: &str) -> Option<S
 /// LA SORTE D'UNE CASE DE FICHE : ce que sa valeur est, que le type de la case dit (`FormeDeCase::SORTE`), et lui seul.
 /// Elle dit comment la case se saisit et se montre (la route `fiche` en tire sa forme, `routes::fiches`) et ce que la
 /// table des fiches en verifie (`declarations::champs`). Un texte libre (`String`) ne dit que `Texte` : ce que la table
-/// des fiches dit de plus de lui (des chiffres, un texte declare, du HTML colle) est sa ligne (`champs::SorteDeTexte`),
+/// des fiches dit de plus de lui (des chiffres, un texte declare, du HTML colle) est sa ligne (`cases_des_fiches::SorteDeTexte`),
 /// faute d'un type qui le tienne.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -2073,14 +2203,14 @@ pub enum SorteDeCase {
 }
 
 impl SorteDeCase {
-    /// Ce que la description des fiches en dit (`declarations::champs::Description`).
+    /// Ce que la description des fiches en dit (`droit::cases_des_fiches::Description`).
     pub fn libelle(self) -> &'static str {
         match self {
             SorteDeCase::Texte => "texte libre",
-            SorteDeCase::Officiel => "MAJUSCULES SANS ACCENTS (format declaratif a largeur fixe)",
+            SorteDeCase::Officiel => "MAJUSCULES SANS ACCENTS (format déclaratif à largeur fixe)",
             SorteDeCase::Chiffres => "chiffres uniquement",
             SorteDeCase::Courriel => "adresse de courriel",
-            SorteDeCase::Html => "du HTML colle, nettoye par le moteur, 150 Ko au plus",
+            SorteDeCase::Html => "du HTML collé, nettoyé par le moteur, 150 Ko au plus",
             SorteDeCase::Jour => "JJ/MM/AAAA ou AAAA-MM-JJ",
             SorteDeCase::Mois => "AAAA-MM",
             SorteDeCase::Moment => "un jour et une heure",
@@ -2088,10 +2218,10 @@ impl SorteDeCase {
             SorteDeCase::Taux => "un taux en pourcent",
             SorteDeCase::Nombre => "un nombre",
             SorteDeCase::Choix => "une valeur de la liste",
-            SorteDeCase::Pays => "un pays de la liste (code ISO a deux lettres)",
-            SorteDeCase::CodeRisque => "un code risque AT/MP de l'arrete de l'annee",
+            SorteDeCase::Pays => "un pays de la liste (code ISO à deux lettres)",
+            SorteDeCase::CodeRisque => "un code risque AT/MP de l'arrêté de l'année",
             SorteDeCase::OuiNon => "oui ou non",
-            SorteDeCase::Structure => "sous-objet ou liste : edition libre",
+            SorteDeCase::Structure => "sous-objet ou liste : édition libre",
         }
     }
 }
@@ -4635,22 +4765,6 @@ impl ChampsSalarie {
         self.actif.dite() == Some(&false)
     }
 
-    /// OU HABITE LE SALARIE (`Residence`) : son code postal dit une adresse du systeme postal francais, sa case
-    /// `residence_a_l_etranger` une adresse hors de lui. Les deux se contredisent (CCH-12 de S21.G00.30.009) et la fiche le
-    /// dit ; ni l'un ni l'autre : le code postal manque.
-    pub fn residence(&self) -> R<Residence<'_>> {
-        match (self.code_postal.portee(), &self.residence_a_l_etranger) {
-            (Some(code_postal), None) => Ok(Residence::EnFrance { code_postal }),
-            (None, Some(r)) => Ok(Residence::ALEtranger(r)),
-            (Some(cp), Some(r)) => Err(socle::refus!(
-                "La fiche dit un code postal ({}) et un pays de résidence ({}) : une adresse est en France ou à l'étranger. Videz celui qui n'est plus juste.",
-                cp,
-                r.pays.code()
-            )),
-            (None, None) => Err(socle::fichiers::manque("code_postal")),
-        }
-    }
-
     /// LA FICHE D'UN MOIS, AVEC L'ADRESSE DU PREMIER JOUR DE CE MOIS (`premier`, la fiche ce jour-la) : le mois d'un
     /// depart a l'etranger reste au prelevement a la source, celui d'un retour a la retenue (fiche net-entreprises 2981,
     /// `net-entreprises-fiche2981-ras-pas-non-residents-20260309.txt`, l. 108-118 : « Sur le mois du départ à l'étranger,
@@ -4679,6 +4793,24 @@ impl ChampsSalarie {
             None => DomicileFiscal::EnFrance,
         }
     }
+}
+
+impl FicheSalarie {
+    /// OU HABITE LE SALARIE (`Residence`) : son code postal dit une adresse du systeme postal francais, sa case
+    /// `residence_a_l_etranger` une adresse hors de lui. Les deux se contredisent (CCH-12 de S21.G00.30.009) et la fiche le
+    /// dit ; ni l'un ni l'autre : le code postal manque.
+    pub fn residence(&self) -> R<Residence<'_>> {
+        match (self.code_postal.portee(), &self.residence_a_l_etranger) {
+            (Some(code_postal), None) => Ok(Residence::EnFrance { code_postal }),
+            (None, Some(r)) => Ok(Residence::ALEtranger(r)),
+            (Some(cp), Some(r)) => Err(socle::refus!(
+                "La fiche dit un code postal ({}) et un pays de résidence ({}) : une adresse est en France ou à l'étranger. Videz celui qui n'est plus juste.",
+                cp,
+                r.pays.code()
+            )),
+            (None, None) => Err(self.a_remplir(CaseSalarie::CodePostal).manque()),
+        }
+    }
 
     /// LA VILLE D'UN DOCUMENT QUI IMPRIME L'ADRESSE DU SALARIE, apres sa voie : le code (postal en France, de distribution
     /// a l'etranger, que la DSN exige aussi : `chapitre-4-controles.txt`, l. 723-725) et la localite `commune` (celle que le document choisit, lisible ou
@@ -4687,13 +4819,26 @@ impl ChampsSalarie {
     pub fn ville_de_residence(&self, commune: Option<&str>) -> R<(String, String)> {
         let commune = commune.filter(|c| !c.trim().is_empty());
         match self.residence()? {
-            Residence::EnFrance { code_postal } => Ok((code_postal.to_string(), commune.ok_or_else(|| socle::fichiers::manque("commune"))?.to_string())),
+            Residence::EnFrance { code_postal } => Ok((code_postal.to_string(), commune.ok_or_else(|| self.a_remplir(CaseSalarie::Commune).manque())?.to_string())),
             Residence::ALEtranger(r) => {
-                let code = r.code_distribution.as_ref().ok_or_else(|| socle::fichiers::manque("residence_a_l_etranger.code_distribution"))?;
+                let code = r.code_distribution.as_ref().ok_or_else(|| self.sans_code_de_distribution())?;
                 let ville = [commune.map(str::to_string), Some(r.pays.nom()?)].into_iter().flatten().collect::<Vec<_>>().join(", ");
                 Ok((code.to_string(), ville))
             }
         }
+    }
+
+    /// SA NATIONALITE TELLE QUE LA DSN LA DECLARE (`nationalite::codification_ue`), S21.G00.30.013 : ni code ni pays, elle
+    /// manque a sa fiche.
+    pub fn nationalite_declaree(&self) -> R<CodeNationalite> {
+        crate::nationalite::codification_ue(&self.nationalite())?.ok_or_else(|| self.a_remplir(CaseSalarie::PaysNationalite).manque())
+    }
+
+    /// Son adresse a l'etranger n'a pas de code de distribution.
+    pub fn sans_code_de_distribution(&self) -> socle::echec::Echec {
+        let case = self.a_remplir(CaseSalarie::ResidenceALEtranger);
+        let phrase = format!("Il manque le code de distribution de l'adresse à l'étranger {}.", case.ou.de_qui());
+        case.refus(socle::echec::Classe::Manque, phrase)
     }
 }
 
@@ -4717,7 +4862,7 @@ impl ChampsEntreprise {
     /// Le NIC du siege, puis celui de chaque autre etablissement : une DSN par etablissement. Chacun s'exige : sans lui,
     /// la DSN de l'etablissement ne s'ecrit pas.
     pub fn nics(&self) -> R<Vec<Nic>> {
-        std::iter::once(self.nic.exigee("nic")).chain(self.secondaires().iter().map(|e| e.nic.exigee("etablissements.nic"))).map(|n| n.cloned()).collect()
+        std::iter::once(self.nic.exigee(self, CaseEntreprise::Siret)).chain(self.secondaires().iter().map(|e| e.nic.exigee(*e, CaseEtablissement::Nic))).map(|n| n.cloned()).collect()
     }
 
     /// Les feries qu'elle chome, tels que `crate::feries::chomes` les lit ; `None` : la fiche n'en dit rien.
@@ -4891,7 +5036,37 @@ impl std::ops::DerefMut for SalarieDuContrat {
     }
 }
 
+/// Les cases de la fiche `$de` passent ensemble dans `$vers`, quand `$incomplet` : elles se disent ensemble.
+macro_rules! reprises_ensemble {
+    ($vers:expr, $de:expr, $incomplet:expr, $($case:ident),+ $(,)?) => {
+        if $incomplet {
+            $($vers.$case = $de.$case.clone();)+
+        }
+    };
+}
+
 impl SalarieDuContrat {
+    /// CE QUE LA PERSONNE A DIT D'ELLE APRES LA VALIDATION : une fiche figee ou son sexe, sa naissance, sa nationalite ou son
+    /// adresse manquaient, en tout ou en partie, les prend dans celle d'aujourd'hui (`fiche`) : la DSN partie les
+    /// portait, elle les exige, et les lit dans la fiche du jour ou elle part. Ce qui est dit en entier reste tel quel.
+    /// UNE ADRESSE QUI CHANGERAIT SON DOMICILE FISCAL ne se reprend pas : ses cotisations en dependent, et la paie se
+    /// refait. Le NIR ne se reprend pas non plus : sans lui, la DSN partie a pu declarer un NTT, que la suivante doit
+    /// relier (`ntt::poser_ntt`), et que le sexe qu'il dit refait.
+    pub fn completer_l_etat_civil(&mut self, fiche: &ChampsSalarie) {
+        let c = &mut self.fiche.champs;
+        if c.sexe().is_none() {
+            c.sexe = fiche.sexe();
+        }
+        reprises_ensemble!(c, fiche, c.date_naissance.is_none(), date_naissance);
+        let naissance_incomplete = c.lieu_naissance.is_none() || (c.departement_naissance.is_none() && c.pays_naissance.is_none());
+        reprises_ensemble!(c, fiche, naissance_incomplete, lieu_naissance, lieu_naissance_affichage, departement_naissance, pays_naissance);
+        let sans_nationalite = c.code_nationalite_dsn.is_none() && c.pays_nationalite.is_none() && c.pays_nationalite_hors_liste.is_none();
+        reprises_ensemble!(c, fiche, sans_nationalite, code_nationalite_dsn, pays_nationalite, pays_nationalite_hors_liste);
+        let adresse_incomplete = c.adresse.is_none() || (c.residence_a_l_etranger.is_none() && (c.code_postal.is_none() || c.commune.is_none()));
+        let meme_domicile = c.domicile_fiscal() == fiche.domicile_fiscal();
+        reprises_ensemble!(c, fiche, adresse_incomplete && meme_domicile, adresse, adresse_affichage, code_postal, commune, commune_affichage, residence_a_l_etranger);
+    }
+
     /// La fiche du contrat d'une carte, sans rien d'autre que le contrat ajoute : `metier`, le metier que la carte
     /// choisit, lu ; `None` : elle n'en choisit pas.
     pub fn de_la_carte(fiche: FicheSalarie, metier: Option<crate::emplois::Metier>) -> SalarieDuContrat {

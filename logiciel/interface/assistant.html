@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PuppetPaie · assistant</title>
+<link rel="stylesheet" href="/interface.css?v={{EMPREINTE}}">
+{{STYLE_COMPAGNIE}}
+<script type="application/json" id="phrases-fenetre">{{PHRASES}}</script>
+<!-- CE QUE LE ROND DE L'ASSISTANT OUVRE (`routes::assistant::BoutonDeLAssistant`) : la route de sa conversation. -->
+<script type="application/json" id="bouton">{{BOUTON}}</script>
+</head>
+<!-- LA PETITE FENÊTRE DE L'ASSISTANT, hors du logiciel : la même conversation que dans la page (js/assistant.js). -->
+<body class="assistant-seul" data-jeton="{{JETON}}">
+<!-- `fenetre-boutons` : la page a sa croix, le cadre de la fenêtre n'y pose pas les siennes (fenetre/src/cadre.js). -->
+<section class="assistant" id="assistant"><span class="fenetre-boutons"></span></section>
+<div class="voile cachee" id="voile"><div class="boite" id="boite"></div></div>
+<div id="message" class="message cachee"></div>
+<script src="/js/montrer.js?v={{EMPREINTE}}"></script>
+<script src="/js/tuyau.js?v={{EMPREINTE}}"></script>
+<script src="/js/avance.js?v={{EMPREINTE}}"></script>
+<script src="/js/dates.js?v={{EMPREINTE}}"></script>
+<script src="/js/calendrier.js?v={{EMPREINTE}}"></script>
+<script src="/js/boites.js?v={{EMPREINTE}}"></script>
+<script src="/js/pdf.js?v={{EMPREINTE}}"></script>
+<script src="/js/assistant.js?v={{EMPREINTE}}"></script>
+<script src="/js/assistant-seul.js?v={{EMPREINTE}}"></script>
+</body>
+</html>

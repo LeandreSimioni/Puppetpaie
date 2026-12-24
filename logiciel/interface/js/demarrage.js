@@ -8,7 +8,7 @@
    petit ni derrière une roue qui tourne sans dire pourquoi. UNE demande,
    `demarrage`, une route comme les autres (`etat_garde`) : tout ce que la page lit en
    s'ouvrant, juste — l'accueil, le mois à ouvrir et son écran,
-   l'échéancier, les rappels, ce qui manque pour démarrer, les conseils, la
+   les rappels, ce qui manque pour démarrer, les conseils, la
    mise à jour, les signalements. La page se peint d'un coup avec, et le
    voile s'en va. Ce qu'elle lit est écrit : chaque geste qui écrit l'a
    tenu à jour avant de rendre la main. La veille se lit à la fenêtre. */
@@ -25,6 +25,7 @@ function poserEtat(etat) {
   // Une compagnie fictive : ses boutons qui envoient disent « simulé » (interface.css, `.envoi`).
   document.body.classList.toggle("fictive", !!(etat && etat.simulation));
   peindreEtatGlobal();
+  poserLeRondDeLAssistant(etat.assistant);
   return ETAT;
 }
 /** APRÈS UNE ÉCRITURE, ET D'ELLE SEULE (`appelerMoteur`, la seule porte qui l'appelle) : l'état relu, une fois. Un
@@ -119,6 +120,7 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   e.preventDefault();
   e.stopPropagation();
+  quitterLeRefus(b);
   montrerLaDemande({ route: b.dataset.route, charge: JSON.parse(b.dataset.charge) });
 }, true);
 async function montrerLaDemande(geste) {

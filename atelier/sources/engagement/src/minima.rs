@@ -193,7 +193,7 @@ fn heures_mensuelles(c: &Convention, idcc: &str) -> R<Heures> {
 pub struct SalarieDuMinimum<'a> {
     idcc: &'a Idcc,
     metier: &'a emplois::Metier,
-    fiche: &'a droit::fiche::ChampsSalarie,
+    fiche: &'a droit::fiche::FicheSalarie,
     par_la_grille: droit::minima::ParLaGrille,
     spectacle: Option<&'a droit::fiche::ChampsSpectacle>,
     ent: &'a droit::fiche::ChampsEntreprise,
@@ -242,15 +242,14 @@ impl SalarieDuMinimum<'_> {
         }
         if let Some(a) = c.anciennete {
             let Some(depuis) = a.champ.dans(self.fiche.metier.ouvrir(&self.par_la_grille)) else {
-                return Err(socle::echec::cle(
+                return Err(droit::fiche::CaseARemplir::du_salarie(&self.fiche.id, &crate::qui_de(self.fiche)?.to_string(), a.champ.cle()).refus(
+                    socle::echec::Classe::CaseExigee,
                     format!(
                         "La fiche de {} ne dit pas la date d'où se compte son ancienneté, et un minimum de la convention en dépend : il change après {} ans. La dire sur sa fiche.",
                         crate::qui_de(self.fiche)?,
                         a.ans.ans_revolus_dits()
                     ),
-                    a.champ.cle().nom(),
-                )
-                .reclasser(socle::echec::Classe::CaseExigee));
+                ));
             };
             if socle::date::Anciennete::revolue(&depuis, &self.jour) < a.ans {
                 return Ok(false);
@@ -788,14 +787,13 @@ impl<'a> Cx<'a> {
     /// minimum refuse en nommant la case, et l'avertissement de la ligne la demande (`minimum_dans`).
     fn echelon_3090(&self) -> R<(usize, String)> {
         let Some(depuis) = self.fiche.metier.ouvrir(&self.par_la_grille).poste_depuis.dite() else {
-            return Err(socle::echec::cle(
+            return Err(droit::fiche::CaseARemplir::du_salarie(&self.fiche.id, &crate::qui_de(self.fiche)?.to_string(), CasePieceSalarie::PosteDepuis).refus(
+                    socle::echec::Classe::CaseExigee,
                 format!(
                     "La fiche de {} ne dit pas depuis quand ce poste est le sien, et le minimum de la grille administrative de la 3090 en dépend : un échelon de plus après 5, 10, 15 et 20 ans dans l'entreprise et la fonction. Le dire sur sa fiche (« Dans ce poste depuis »).",
                     crate::qui_de(self.fiche)?
                 ),
-                "poste_depuis",
-            )
-            .reclasser(socle::echec::Classe::CaseExigee));
+                ));
         };
         let veille = jour_de_paie(self.paie)?.avant(Duree::jours(1))?;
         // Un echelon de plus par periode entiere de cinq ans revolus, au plus le cinquieme ; aucun avant la premiere.
@@ -1936,7 +1934,7 @@ impl CeQueFixeAuMetier {
     /// (neuve), ou dont le contrat ne touche pas le mois, n'a pas ce jour : rien, et l'aide dit le minimum sans lui.
     pub fn salarie<'a>(
         &'a self,
-        fiche: &'a droit::fiche::ChampsSalarie,
+        fiche: &'a droit::fiche::FicheSalarie,
         spectacle: Option<&'a droit::fiche::ChampsSpectacle>,
         par_la_grille: droit::minima::ParLaGrille,
         nature: &droit::natures::Nature,
