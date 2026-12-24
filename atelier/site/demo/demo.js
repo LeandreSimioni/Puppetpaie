@@ -75,53 +75,8 @@ const TYPES = { pdf: "application/pdf", txt: "text/plain;charset=utf-8", csv: "t
 let adresseMontree = null;
 let dossierOuvert = null;
 
-// UN PDF SE DESSINE ICI, page après page, par le pdf.js de la page des droits (`/droits/ocr/`) : le lecteur du navigateur
-// ne s'ouvre dans la page d'aucun téléphone. `zone` : où il se pose ; vidée ou retirée entre-temps, le dessin s'arrête.
-const PDF_JS = "/droits/ocr/pdf.min.js";
-let pdfJs = null;
-
-function chargerPdfJs() {
-  pdfJs = pdfJs || new Promise((ok, non) => {
-    const s = document.createElement("script");
-    s.src = PDF_JS;
-    s.onload = () => {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = "/droits/ocr/pdf.worker.min.js";
-      ok(pdfjsLib);
-    };
-    s.onerror = () => { pdfJs = null; non(new Error(PDF_JS)); };
-    document.head.append(s);
-  });
-  return pdfJs;
-}
-
-async function dessinerLePdf(octets, zone) {
-  const pages = zone.ownerDocument.createElement("div");
-  zone.append(pages);
-  try {
-    const lecteur = await chargerPdfJs();
-    // Une copie : pdf.js passe les octets à son travailleur, et le lien « Télécharger » garde les siens.
-    const pdf = await lecteur.getDocument({ data: new Uint8Array(octets.slice(0)), isEvalSupported: false }).promise;
-    for (let n = 1; n <= pdf.numPages && pages.isConnected; n++) {
-      const page = await pdf.getPage(n);
-      const largeur = Math.min(pages.clientWidth, 900);
-      // Deux points par point de l'écran au moins : un bulletin se lit encore quand on l'agrandit du doigt.
-      const vue = page.getViewport({ scale: (largeur * Math.max(2, window.devicePixelRatio)) / page.getViewport({ scale: 1 }).width });
-      const toile = zone.ownerDocument.createElement("canvas");
-      toile.width = Math.round(vue.width);
-      toile.height = Math.round(vue.height);
-      toile.style.cssText = `display:block;width:${largeur}px;margin:0 auto 8px`;
-      pages.append(toile);
-      await page.render({ canvasContext: toile.getContext("2d"), viewport: vue }).promise;
-    }
-    pdf.destroy();
-  } catch (e) {
-    console.error("le PDF ne se dessine pas :", e);
-    if (!pages.isConnected) return;
-    const p = zone.ownerDocument.createElement("p");
-    p.textContent = "Ce PDF ne s'affiche pas ici : ouvrez-le dans un autre onglet, ou téléchargez-le.";
-    pages.replaceChildren(p);
-  }
-}
+// UN PDF SE DESSINE PAR L'AFFICHEUR DU LOGICIEL (`dessinerLePdf`, js/pdf.js) : le lecteur du navigateur ne s'ouvre dans la
+// page d'aucun téléphone.
 
 function fermerLaMontre() {
   $("montre").hidden = true;
@@ -182,8 +137,10 @@ function montrer(m) {
     };
     lien("Ouvrir dans un autre onglet", (a) => { a.target = "_blank"; a.rel = "noopener"; });
     lien("Télécharger", (a) => { a.download = nom; });
-    if (ext === "pdf") {
-      dessinerLePdf(m.octets, corps);
+    // L'accueil des compagnies n'a pas l'afficheur : aucun PDF ne s'y ouvre.
+    const page = $("cadre") && $("cadre").contentWindow;
+    if (ext === "pdf" && page && page.dessinerLePdf) {
+      page.dessinerLePdf(m.octets, corps);
     } else {
       const p = document.createElement("p");
       p.textContent = "Ce fichier ne s'affiche pas ici : ouvrez-le dans un autre onglet, ou téléchargez-le.";
@@ -265,8 +222,8 @@ function ouvrirLeCadre() {
       ouvrirLeCadre();
     };
     page.unPasDePlus = unPasDePlus;
-    // La pièce jointe d'un courriel simulé (js/fictives.js) se dessine comme les autres PDF.
-    page.dessinerUnPdf = async (adresse, zone) => dessinerLePdf(await (await page.fetch(adresse)).arrayBuffer(), zone);
+    // Tout PDF se dessine par l'afficheur du logiciel (js/pdf.js).
+    page.lecteurDePdf = () => false;
     // Une réponse qui n'est pas une page du logiciel (un refus en texte) ne se dira pas peinte : elle paraît telle quelle.
     if (!page.direPeinte || page.document.documentElement.dataset.peinte) faireParaitre(cadre, avant);
     else page.addEventListener("page-peinte", () => faireParaitre(cadre, avant), { once: true });

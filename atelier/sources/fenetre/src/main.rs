@@ -75,8 +75,10 @@ static PROCHAINE_CONVENTION: std::sync::atomic::AtomicUsize = std::sync::atomic:
 
 /// La petite fenetre de l'assistant (`l_assistant`) : une seule, sa taille a l'ouverture et la plus petite.
 const ASSISTANT: &str = "assistant";
-const TAILLE_DE_L_ASSISTANT: (f64, f64) = (380.0, 460.0);
-const TAILLE_MIN_DE_L_ASSISTANT: (f64, f64) = (300.0, 320.0);
+const TAILLE_DE_L_ASSISTANT: (i32, i32) = (380, 460);
+const TAILLE_MIN_DE_L_ASSISTANT: (i32, i32) = (300, 320);
+/// Son ecart au coin de la principale.
+const ECART_DE_L_ASSISTANT: i32 = 20;
 
 /// LA PETITE FENETRE DE L'ASSISTANT (`routes::assistant::CHEMIN`), que son rond ouvre (Leandre, 23/12/2026 : « vraiment
 /// une deuxieme fenetre […] hors de la fenetre ») : toujours au-dessus, en bas a droite de la principale, qu'on pose ou l'on
@@ -91,14 +93,14 @@ fn l_assistant(app: &tauri::AppHandle, profil: std::path::PathBuf, page: Url) ->
         .title("PuppetPaie · assistant")
         .decorations(false)
         .always_on_top(true)
-        .inner_size(largeur, hauteur)
-        .min_inner_size(TAILLE_MIN_DE_L_ASSISTANT.0, TAILLE_MIN_DE_L_ASSISTANT.1)
+        .inner_size(largeur.into(), hauteur.into())
+        .min_inner_size(TAILLE_MIN_DE_L_ASSISTANT.0.into(), TAILLE_MIN_DE_L_ASSISTANT.1.into())
         .initialization_script(CADRE)
         .data_directory(profil);
     if let Some(principale) = app.get_webview_window("principale") {
         let echelle = principale.scale_factor()?;
-        let (coin, taille) = (principale.outer_position()?.to_logical::<f64>(echelle), principale.outer_size()?.to_logical::<f64>(echelle));
-        fenetre = fenetre.position(coin.x + (taille.width - largeur - 20.0).max(0.0), coin.y + (taille.height - hauteur - 20.0).max(0.0));
+        let (coin, taille) = (principale.outer_position()?.to_logical::<i32>(echelle), principale.outer_size()?.to_logical::<i32>(echelle));
+        fenetre = fenetre.position((coin.x + (taille.width - largeur - ECART_DE_L_ASSISTANT).max(0)).into(), (coin.y + (taille.height - hauteur - ECART_DE_L_ASSISTANT).max(0)).into());
     }
     fenetre.build().map(|_| ())
 }

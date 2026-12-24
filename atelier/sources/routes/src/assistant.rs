@@ -48,7 +48,7 @@ const NOUVELLE: Affiche = Affiche::new("Nouvelle conversation");
 pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::AssistantReglages,
-        geste: "Rendre les réglages de l'assistant : s'il est connecté, son fournisseur, son modèle, et si sa clé est posée.",
+        geste: "Rendre les réglages de l'assistant : fournisseur, modèle, clé posée ou non.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "phrase, encarts, cases (actif, fournisseur, modele, cle, adresse), enregistrer, gestes (retirer la clé)",

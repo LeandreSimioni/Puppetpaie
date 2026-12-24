@@ -414,15 +414,13 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
                 assert!(inst.join("fictives/fictive-essai/COPIE-DE-DEVELOPPEMENT.json").is_file(), "{} : hors ligne, la fictive est restée", f.nom());
                 continue;
             }
-            // La fictive de l'exemple est celle de l'installation a part, deja la (rien ne sort de la machine) : elle
-            // s'ouvre telle quelle.
-            // L'exemple de `assistant-enregistrer`, chez un faux fournisseur sur cette machine, qui prend la cle et donne son modele.
+            // Un programme ne pose pas la cle de l'assistant (`Charge::sans_les_secrets`) : la route la demande, meme si sa charge la porte.
             Route::AssistantEnregistrer => {
-                let modele = exemple["modele"].clone();
-                let (faux, _) = crate::outils::serveur(move |_| Some(crate::outils::http_json(200, &json!({"data": [{"id": modele}]}))));
                 let mut charge = exemple;
-                (charge["fournisseur"], charge["adresse"], charge["cle"]) = (json!("autre"), json!(faux), json!("cle-d-essai"));
-                route_avec(&c, f.nom(), charge, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")])
+                charge["cle"] = json!("cle-d-essai");
+                let r = route_avec(&c, f.nom(), charge, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")]);
+                assert!(crate::outils::refus(&r).1.contains("Donnez la clé API"), "{} : {}", f.nom(), r);
+                continue;
             }
             // L'assistant ne repond que dans la fenetre : sa lecture montre la conversation, sa demande dit ou aller.
             Route::AssistantDemander => {
@@ -430,6 +428,8 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
                 assert!(crate::outils::refus(&r).1.contains("dans la fenêtre PuppetPaie"), "{} : {}", f.nom(), r);
                 continue;
             }
+            // La fictive de l'exemple est celle de l'installation a part, deja la (rien ne sort de la machine) : elle
+            // s'ouvre telle quelle.
             Route::FictivesTelecharger => route(&installation_a_part(&c, f.nom()).1, f.nom(), exemple, "2026-11-02"),
             // Le dossier de l'exemple est celui d'un poste ; ici, celui ou l'installation est deja : rien ne bouge.
             Route::LogicielDeplacer => route(&c, f.nom(), json!({ "dossier": inst }), "2026-11-02"),
@@ -2029,5 +2029,10 @@ fn le_lecteur_des_pieces_en_image_a_l_empreinte_du_depot() {
         let chemin = depot().join(DOSSIER_DU_DEPOT).join(f.nom);
         let octets = std::fs::read(&chemin).unwrap_or_else(|e| panic!("{} : {}", chemin.display(), e));
         assert_eq!(socle::fichiers::Empreinte::des_octets(&octets).texte(), f.empreinte, "{} n'a pas l'empreinte que le logiciel attend", f.nom);
+    }
+    // pdf.js, que le logiciel embarque : le meme fichier.
+    for nom in ["pdf.min.js", "pdf.worker.min.js"] {
+        let lire = |d: &str| std::fs::read(depot().join(d).join(nom)).unwrap();
+        assert!(lire("logiciel/interface/pdf") == lire("atelier/site/droits/ocr"), "{} livre n'est pas celui du depot", nom);
     }
 }

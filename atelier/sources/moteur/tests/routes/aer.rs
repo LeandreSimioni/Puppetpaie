@@ -96,8 +96,8 @@ fn la_page_des_droits_lit_l_aer() {
 }
 
 /// L'AER QUI REVIENT APRES L'ENVOI DES DOCUMENTS RESTE A ENVOYER, ELLE SEULE (un bug qui a echappe : personne ne la
-/// rappelait). Les documents de novembre partent le 01/12/2026, avant le retour de la DSN ; au retour, l'etape dit « AER à
-/// envoyer ».
+/// rappelait). Les documents de novembre partent le 01/12/2026, avant la DSN ; elle deposee, l'horloge, qui envoie ce que
+/// l'etape reclame, envoie l'AER, et rien d'autre.
 #[test]
 fn l_aer_arrivee_apres_l_envoi_des_documents_se_rappelle() {
     let d = crate::outils::dossier_de_test("aer", "apres_l_envoi");
@@ -114,6 +114,9 @@ fn l_aer_arrivee_apres_l_envoi_des_documents_se_rappelle() {
     }
     std::fs::write(sc.join("gestes.jsonl"), joues).unwrap();
     let (_, c) = crate::outils::rejeu::rejouer_dossier(&sc, &d);
-    let etat = crate::outils::reussi(&crate::outils::route(&c, "etat-du-mois", serde_json::json!({"mois": "2026-11"}), "2026-12-20")).to_string();
-    assert!(etat.contains("AER à envoyer"), "l'AER revenue après l'envoi ne se rappelle pas : {}", etat);
+    let journal = std::fs::read_to_string(c.join("journal/depots.jsonl")).unwrap();
+    let partis: Vec<serde_json::Value> =
+        journal.lines().map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap()["ligne"].take()).filter(|l| l["quoi"] == "documents").map(|mut l| l["detail"]["salaries"][0]["pieces"].take()).collect();
+    assert_eq!(partis.len(), 2, "{:?}", partis);
+    assert_eq!(partis[1], serde_json::json!(["AER_FULLER_Novembre2026.pdf"]));
 }

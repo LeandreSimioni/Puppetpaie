@@ -453,11 +453,12 @@ async function fenetre(geste, ...args) {
 }
 
 /** Ouvre dans l'explorateur ce qu'une route a rendu (un chemin), et dit lequel : l'explorateur peut s'ouvrir derrière la
- *  fenêtre. `quoi` : ce que le message dit d'abord. `creer` : un dossier de la compagnie qui manque se crée. */
+ *  fenêtre. Un PDF qu'aucun programme n'ouvre s'affiche ici (`montrerUnPdf`, js/pdf.js). `quoi` : ce que le message dit d'abord. `creer` : un dossier de la compagnie qui manque se crée. */
 async function ouvrirEtDire(chemin, quoi = "", creer = false) {
   try {
     const r = await fenetre("ouvrir", chemin, creer);
     dire([quoi, r.phrase].filter(Boolean).join(" "), quoi ? "envoye" : undefined);
+    if (r.pdf) await montrerUnPdf(Uint8Array.from(atob(r.pdf.octets), (c) => c.charCodeAt(0)).buffer, r.pdf.nom);
   } catch (e) { dire(e, "erreur"); }
 }
 

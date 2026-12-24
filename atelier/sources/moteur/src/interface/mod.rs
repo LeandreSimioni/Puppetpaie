@@ -184,7 +184,13 @@ fn oui_non(args: &[Argument], i: usize) -> R<bool> {
 enum Geste {
     /// Fait ; `recharger` : la fenetre revient sur `/`, le serveur sait quelle page montrer.
     Fait { ok: bool, recharger: bool },
-    Dit { ok: bool, phrase: String },
+    /// `pdf` : le PDF qu'aucun programme du poste n'a ouvert ; la page l'affiche.
+    Dit {
+        ok: bool,
+        phrase: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pdf: Option<PdfAMontrer>,
+    },
     /// Le fichier enregistre ou la personne l'a choisi, et la phrase qui le dit ; aucune : on a annule.
     Enregistre {
         ok: bool,
@@ -203,6 +209,20 @@ enum Geste {
     /// (`Fenetre::de_la_ligne_de_commande`), et le dernier numero.
     Servies { ok: bool, dernier: u64, servies: Vec<RouteServie> },
     Refuse { ok: bool, refus: Refus },
+}
+
+impl Geste {
+    /// Ce que rend le geste `ouvrir` : ce que le poste en dit, et le PDF qu'il n'a pas ouvert.
+    fn ouvert(o: poste::OuvertureAuPoste) -> Geste {
+        Geste::Dit { ok: true, phrase: o.phrase, pdf: o.pdf.map(|p| PdfAMontrer { nom: p.nom, octets: socle::base64::ecrire(&p.octets) }) }
+    }
+}
+
+/// UN PDF QUE LA PAGE AFFICHE ELLE-MEME (`js/pdf.js`) : son nom, et ses octets en base64.
+#[derive(Serialize)]
+struct PdfAMontrer {
+    nom: String,
+    octets: String,
 }
 
 /// CE QUE REND UN GESTE DU BANC D'ESSAI (`Fenetre::atelier`).
@@ -941,8 +961,7 @@ impl Fenetre {
             }
             // LES GESTES DU POSTE (`poste.rs`) : ouvrir ce qu'une route a rendu (un chemin).
             ("ouvrir", Phase::Ouverte { racine, .. }) => {
-                let phrase = poste::ouvrir_pour_la_page(&racine, texte(args, 0)?, oui_non(args, 1)?)?;
-                Ok(Geste::Dit { ok: true, phrase })
+                Ok(Geste::ouvert(poste::ouvrir_pour_la_page(&racine, texte(args, 0)?, oui_non(args, 1)?)?))
             }
             // A l'accueil : le seul dossier que la route rend (« Le logiciel sur ce poste ») est celui de l'installation, et
             // seul lui s'ouvre ; tout autre chemin se refuse (l'explorateur lancerait un programme qu'on lui donne).
@@ -957,7 +976,7 @@ impl Fenetre {
                         socle::echec::Lieu { chemin: Some(chemin.clone()), ..Default::default() },
                     ));
                 }
-                Ok(Geste::Dit { ok: true, phrase: poste::ouvrir(&base)? })
+                Ok(Geste::ouvert(poste::ouvrir(&base)?))
             }
             // LE SELECTEUR DE DOSSIER DU SYSTEME, depuis le dossier que la case porte deja s'il en est un : le dossier
             // choisi, ou rien si l'on a annule. Une fenetre sans selecteur ne l'offre pas (`noms`).

@@ -287,7 +287,19 @@ fn la_paie_d_une_version_partie_reste_lisible_quand_la_suivante_change() {
 fn un_engagement_deja_declare_ne_change_pas_de_salarie() {
     let c = fuller_a_cheval("autre_salarie");
     let decembre = crate::outils::le_mois("2026-12");
-    let autre = saisie(&c, decembre)["engagements"].as_array().unwrap().iter().map(|e| e["salarie"].clone()).find(|s| s != "FULLER").unwrap();
+    // Sa voisine, la fiche de FULLER sous un autre nom.
+    let gestes = std::fs::read_to_string(scenario("treteaux-du-banc").join("gestes.jsonl")).unwrap();
+    let fiche = gestes.lines().map(|l| serde_json::from_str::<Value>(l).unwrap()).rfind(|g| g["route"] == "enregistrer-fiche" && g["charge"]["nom"] == "salarie").unwrap();
+    let mut charge = fiche["charge"].clone();
+    for (case, valeur) in [("prenom_affichage", "Jane"), ("nom_affichage", "Avril"), ("nir", ""), ("nir_cle", "")] {
+        let cases = charge["changements"].as_array_mut().unwrap();
+        match valeur {
+            "" => cases.retain(|x| x["case"] != case),
+            v => cases.iter_mut().find(|x| x["case"] == case).unwrap()["valeur"] = json!(v),
+        }
+    }
+    reussi(&route(&c, "enregistrer-fiche", charge, "2026-12-16"));
+    let autre = "AVRIL";
     let id = socle::ecriture::en_valeur(&crate::outils::adresse(&c, decembre, "FULLER", None));
     let r = crate::outils::modifier(&c, "2026-12", &id, &json!({"salarie": autre}), true, None, "2026-12-16");
     assert!(refus(&r).1.contains("Cet engagement est celui de"), "{}", r);

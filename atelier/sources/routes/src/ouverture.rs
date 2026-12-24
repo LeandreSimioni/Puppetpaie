@@ -161,6 +161,7 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("courriel_corps", "Le courriel"),
     ("courriel_revenir", "← revenir au courriel"),
     ("ouvrir_le_pdf", "ouvrir le PDF"),
+    ("pdf_pas_affiche", "Ce PDF ne s'affiche pas : il est peut-être abîmé, ou protégé par un mot de passe."),
     ("etape_suivante", "Étape suivante"),
     ("fiche_enregistrer", "Enregistrer"),
     ("fiche_modifiee", "modifications non enregistrées"),

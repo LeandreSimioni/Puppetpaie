@@ -686,7 +686,7 @@ const CASES = {
     html: (v, o) => {
       const nom = `boutons-${++NUMERO_DES_BOUTONS}`;
       const choisi = v != null ? String(v) : o.prerempli != null ? String(o.prerempli) : null;
-      const exemple = (c) => (c.exemple ? ` <a class="lien" href="${echapper(adresseDuDocument(c.exemple))}" target="_blank" rel="noopener">${
+      const exemple = (c) => (c.exemple ? ` <a class="lien" href="${echapper(adresseDuDocument(c.exemple))}" data-pdf="${echapper(c.exemple.libelle)}" target="_blank" rel="noopener">${
         echapper(c.exemple.libelle)}</a>` : "");
       return `<span class="boutons-choix" role="radiogroup" data-case${o.booleen ? " data-booleen" : ""}${
         v == null && o.prerempli != null ? ` data-prerempli="${echapper(String(o.prerempli))}"` : ""}>${(o.choix || []).filter((c) => c.code !== "")

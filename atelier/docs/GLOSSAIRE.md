@@ -840,8 +840,10 @@ lisent au-dessus du type, dans le code.
 | ce qu'une ligne fermée dit de sa paie | `routes::mois::PaieFermee` | `routes/src/mois.rs` |
 | carré d'une ligne fermée | `routes::etapes::CarreFerme` | `routes/src/etapes.rs` |
 | boîte des DPAE du mois | `routes::etapes::EmbauchesDuMois` | `routes/src/etapes.rs` |
-| embauche dans la boîte des DPAE | `routes::etapes::EmbaucheDeLaBoite` | `routes/src/etapes.rs` |
+| ce qu'une embauche cochée ajoute au geste de la boîte des DPAE | `routes::etapes::PartDeLaDpae` | `routes/src/etapes.rs` |
 | ce qu'un refus porte à part, tel que la route le rend et le relit, la seule forme qu'un refus des routes fabrique | `routes::enveloppe::APart` | `routes/src/enveloppe.rs` |
+| fichier ou dossier que le poste a fait ouvrir | `compagnie::poste::OuvertureAuPoste` | `compagnie/src/poste.rs` |
+| PDF qu'aucun programme du poste n'a ouvert | `compagnie::poste::PdfPasOuvert`, `moteur::interface::PdfAMontrer` (en base64, pour la page) | `compagnie/src/poste.rs`, `moteur/src/interface/mod.rs` |
 | geste qui se confirme | `routes::ecran::ConfirmerLeGeste` | `routes/src/ecran.rs` |
 | ce qu'un écran attend | `routes::ecran::AttenteDeLEcran` | `routes/src/ecran.rs` |
 | boîte du dépôt d'une DSN ou d'une DPAE, rendue par `depot-apercu` | `routes::depots::EcranDuDepot` | `routes/src/depots.rs`, `routes/src/apercu_dsn.rs` |

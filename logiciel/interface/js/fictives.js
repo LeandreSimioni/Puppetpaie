@@ -54,13 +54,12 @@ async function fenetreCourrielsFictifs(genre, repere) {
         <span>${echapper(motDe("courriel_a"))}</span> ${echapper(m.a)}${m.sujet ? `<br><span>${echapper(motDe("courriel_objet"))}</span> <b>${echapper(m.sujet)}</b>` : ""}
         ${m.pieces.length ? `<br><span>${echapper(motDe("courriel_piece"))}</span> ${m.pieces.map((x, i) => x.pages
           ? `<button class="lien fictive-piece" data-courriel="${echapper(m.nom)}" data-rang="${i}"
-              data-pages="${x.pages}" title="${echapper(motDe("courriel_ouvrir_piece"))}">📎 ${echapper(x.nom)}</button>`
+              data-pages="${x.pages}" data-fichier="${echapper(x.nom)}" title="${echapper(motDe("courriel_ouvrir_piece"))}">📎 ${echapper(x.nom)}</button>`
           : `📎 ${echapper(x.nom)}`).join(" ")}` : ""}</div>
       <div class="fictive-pdf" hidden></div>
       <iframe class="fictive-corps" sandbox title="${echapper(motDe("courriel_corps"))}"></iframe>
     </div>`;
-  // LA PIÈCE JOINTE S'OUVRE ICI : le PDF affiché par le lecteur du navigateur, ou dessiné par la page de la démo, qui a
-  // le sien (`dessinerUnPdf`, atelier/site/demo/demo.js) — le contrat tel que le salarié l'ouvre, et signé à l'étape 3.
+  // LA PIÈCE JOINTE S'OUVRE ICI (`poserUnPdf`, js/pdf.js) : le contrat tel que le salarié l'ouvre, et signé à l'étape 3.
   const brancherPieces = () => document.querySelectorAll(".fictive-piece").forEach((b) => {
     b.onclick = () => {
       const zone = b.closest(".fictive-courriel").querySelector(".fictive-pdf");
@@ -71,11 +70,12 @@ async function fenetreCourrielsFictifs(genre, repere) {
       zone.dataset.rang = b.dataset.rang;
       const adresse = `/fictive/page?c=${encodeURIComponent(b.dataset.courriel)}&p=${
         b.dataset.rang}&jeton=${encodeURIComponent(JETON)}`;
+      const nom = echapper(b.dataset.fichier);
       zone.innerHTML = `<button class="lien fictive-retour">${echapper(motDe("courriel_revenir"))}</button>
-        <a class="lien" href="${adresse}" target="_blank" rel="noopener">${echapper(motDe("ouvrir_le_pdf"))}</a>
-        ${window.dessinerUnPdf ? `<div class="fictive-pdf-cadre"></div>` : `<iframe class="fictive-pdf-cadre" title="${echapper(b.textContent.trim())}" src="${adresse}#page=1"></iframe>`}`;
+        <a class="lien" href="${adresse}" data-pdf="${nom}" target="_blank" rel="noopener">${echapper(motDe("ouvrir_le_pdf"))}</a>
+        <div class="fictive-pdf-cadre"></div>`;
       zone.hidden = false; corps.hidden = true;
-      if (window.dessinerUnPdf) window.dessinerUnPdf(adresse, zone.querySelector(".fictive-pdf-cadre"));
+      poserUnPdf(adresse, zone.querySelector(".fictive-pdf-cadre"), b.dataset.fichier);
       zone.querySelector(".fictive-retour").onclick = () => { zone.hidden = true; corps.hidden = false; };
     };
   });

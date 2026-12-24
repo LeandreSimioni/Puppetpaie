@@ -116,6 +116,8 @@ fn chaque_script_de_la_page_est_servi_tel_quel() {
     assert!(!feuilles.is_empty(), "la page a sa feuille de style");
     let mut autres: Vec<(&str, &str)> = vec![
         ("/html2canvas.min.js", "application/javascript; charset=utf-8"),
+        ("/pdf/pdf.min.js", "application/javascript; charset=utf-8"),
+        ("/pdf/pdf.worker.min.js", "application/javascript; charset=utf-8"),
         ("/puppetpaie.png", "image/png"),
         ("/puppetpaie.svg", "image/svg+xml"),
     ];

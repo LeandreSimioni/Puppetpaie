@@ -1329,7 +1329,7 @@ fn geste_lire_les_scans(fichiers: &[import::reponse::FichierVu]) -> Option<Geste
     let lecture = LectureDesImages { lecteur: LECTEUR, injoignable: LECTEUR_INJOIGNABLE, pas_lue: PIECE_PAS_LUE, en_cours: "Lecture des pièces scannées : {} sur {}", pieces };
     Some(
         geste_de_l_import(Route::Importer, LIRE_LES_SCANS)
-            .disant(vec![question, "La lecture se fait sur cet ordinateur : les pièces n'en sortent pas. La première fois, le lecteur se télécharge (5 Mo).".to_string()])
+            .disant(vec![question, "La lecture se fait sur cet ordinateur : les pièces n'en sortent pas. La première fois, le lecteur se télécharge (4 Mo).".to_string()])
             .parti_par(LIRE)
             .lisant(lecture),
     )
