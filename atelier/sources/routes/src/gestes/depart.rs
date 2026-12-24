@@ -1216,7 +1216,7 @@ pub(crate) fn certificat_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
     if contrats.is_empty() {
         return Err(erreur(
             Classe::AucunDocument,
-            format!("{} n'a pas de contrat validé qui finit {} : aucun certificat à montrer.", ctx.nomme(salarie), mois.libelle(Graphie::Accentuee)),
+            format!("{} n'a pas de contrat validé qui finit en {} : aucun certificat à montrer.", ctx.nomme(salarie), mois.libelle(Graphie::Accentuee)),
         ));
     }
     let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));

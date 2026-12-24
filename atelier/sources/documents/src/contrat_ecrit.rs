@@ -451,7 +451,7 @@ const PERMANENTS: &[NatureDeContrat] = &[NatureDeContrat::Cdd, NatureDeContrat::
 
 /// UN CHAMP QU'UN MODELE PEUT CITER : son marqueur, ce dont il parle (`groupe`), le nom court sous lequel l'ecran le montre
 /// (au choix, et dans le texte), ce qu'il imprime en toutes lettres (`quoi`), et les natures ou il vaut.
-pub struct Champ {
+pub struct ChampCitable {
     pub cle: Marqueur,
     pub groupe: &'static str,
     pub nom: &'static str,
@@ -459,12 +459,12 @@ pub struct Champ {
     pub natures: &'static [NatureDeContrat],
 }
 
-const fn champ(cle: Marqueur, groupe: &'static str, nom: &'static str, quoi: &'static str, natures: &'static [NatureDeContrat]) -> Champ {
-    Champ { cle, groupe, nom, quoi, natures }
+const fn champ(cle: Marqueur, groupe: &'static str, nom: &'static str, quoi: &'static str, natures: &'static [NatureDeContrat]) -> ChampCitable {
+    ChampCitable { cle, groupe, nom, quoi, natures }
 }
 
 /// LES CHAMPS D'UN MODELE DE CONTRAT : ce que l'ecran offre a qui ecrit le modele de sa compagnie.
-pub const CHAMPS: &[Champ] = &[
+pub const CHAMPS: &[ChampCitable] = &[
     champ(Marqueur::EmployeurRaisonSociale, "La compagnie", "raison sociale de la compagnie", "la raison sociale de la compagnie", TOUS),
     champ(Marqueur::EmployeurAdresse, "La compagnie", "rue de la compagnie", "l'adresse de la compagnie (la rue)", TOUS),
     champ(Marqueur::EmployeurCodePostal, "La compagnie", "code postal de la compagnie", "le code postal de la compagnie", TOUS),
@@ -523,7 +523,7 @@ pub const CHAMPS: &[Champ] = &[
 
 /// Ce que l'avenant ajoute aux champs du contrat, et ce que chacun imprime : les siens, et ceux de chaque modification
 /// (le bloc MODIFICATION: se repete pour chacune).
-pub const CHAMPS_DE_L_AVENANT: [Champ; 10] = [
+pub const CHAMPS_DE_L_AVENANT: [ChampCitable; 10] = [
     champ(Marqueur::AvenantNumero, "L'avenant", "numéro de l'avenant", "le numéro de l'avenant (1, 2… par contrat)", TOUS),
     champ(Marqueur::AvenantDateContrat, "L'avenant", "date du contrat modifié", "le jour où le contrat modifié a été signé", TOUS),
     champ(Marqueur::AvenantReference, "L'avenant", "référence du contrat modifié", "le contrat modifié : « n° … du … », ou « commencé le … » s'il a été signé ailleurs", TOUS),

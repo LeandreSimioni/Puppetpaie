@@ -438,7 +438,7 @@ lisent au-dessus du type, dans le code.
 | acte qu'une case exige | `droit::cases_des_fiches::ActeExigeant` | `droit/src/cases_des_fiches.rs` |
 | marqueur | `droit::marqueurs::Marqueur` | `droit/src/marqueurs.rs` |
 | modèle de contrat choisi | `IdDeModele` | `engagement/src/carte.rs` |
-| champ qu’un modèle de contrat peut citer | `documents::contrat_ecrit::Champ` | `documents/src/contrat_ecrit.rs` |
+| champ qu’un modèle de contrat peut citer | `documents::contrat_ecrit::ChampCitable` | `documents/src/contrat_ecrit.rs` |
 | carte que le calcul lit | `CarteLue`, `LectureDesCartes`, `PourLaComparaison` | `engagement/src/carte.rs`, `engagement/src/lib.rs`, `engagement/src/ecarts.rs` |
 | fait qui ouvre une case de la carte | `FaitQuiOuvre` | `engagement/src/carte.rs` |
 | fait de la fin qu'un motif appelle | `droit::permanents::FaitDeRupture` | `droit/src/permanents.rs` |

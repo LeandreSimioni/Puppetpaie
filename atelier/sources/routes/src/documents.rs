@@ -171,7 +171,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::ApercuDuCertificat,
         geste: "Montrer le certificat Congés Spectacles d'un salarié, sans rien envoyer.",
         charge: &crate::etapes::ChargeDuSalarieDuMois::CHARGE,
-        exemple: r#"{"mois":"2026-11","salarie":"SVOBODA"}"#,
+        exemple: r#"{"mois":"2026-11","salarie":"FULLER"}"#,
         rend: "la boîte : titre (le certificat, son mois et son salarié), fermer, rangs (le PDF, marqué aperçu à la place du numéro, dans le dossier des aperçus, qui s'ouvre ou se télécharge ; aucun numéro pris, rien au journal, rien ne part)",
         refus: &[Refus { classe: Classe::AucunDocument, corriger: "valider un engagement de ce salarié qui finit ce mois-ci" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
         acte: Acte::Lit,
