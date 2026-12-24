@@ -37,7 +37,7 @@ use crate::usages::strip;
 pub const LONGUEUR: usize = 990;
 
 /// L'heure d'embauche que porte la DPAE : 8 h. Rien ne la demande.
-const HEURE_EMBAUCHE: HeureDuJour = HeureDuJour::a(8, 0);
+pub const HEURE_EMBAUCHE: HeureDuJour = HeureDuJour::a(8, 0);
 
 /// LES ZONES QUE LA DPAE ECRIT, par leur nom au dessin d'enregistrement officiel (Format 120,
 /// `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.pdf`), qui compte a partir de 1 : sa position 122 est la 121e

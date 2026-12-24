@@ -3294,13 +3294,13 @@ function poserLEcranRendu(cible, r, relire) {
   // (`quandVu`).
   if (r.en_se_montrant) api(r.en_se_montrant).then(() => cible.quandVu && cible.quandVu(), (e) => dire(e, "erreur"));
   // UN ÉCRAN QUI ATTEND (`attendre` : le bilan d'un dépôt de test) : dans le délai qu'il dit, sa route d'attente se lit,
-  // puis l'écran se relit ; un écran reposé entre-temps ne l'attend plus.
+  // puis l'écran se relit, ses cases gardant ce que la personne y a coché ; un écran reposé entre-temps ne l'attend plus.
   if (r.attendre && relire) {
     const n = cible.lectureDemandee;
     setTimeout(async () => {
       if (!cible.isConnected || n !== cible.lectureDemandee) return;
       try { await api(r.attendre.route, r.attendre.charge); } catch (e) { dire(e, "erreur"); }
-      if (cible.isConnected && n === cible.lectureDemandee) relire();
+      if (cible.isConnected && n === cible.lectureDemandee) relireEnGardantLesCoches(cible, rangs, relire, []);
     }, r.attendre.relire_ms);
   }
   lesRangsPoses.forEach((b) => {

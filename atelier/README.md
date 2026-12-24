@@ -505,7 +505,7 @@ qui vaut confirmation.
 En ligne de commande, même chose :
 
 ```bash
-route depot-apercu {"quoi": "dpae", "mois": "2026-09"}
+route embauches-du-mois {"mois": "2026-09"}
 ```
 
 Sans `--reel`, rien ne part. Avec, le mois des embauches s'affiche en grand
@@ -1197,7 +1197,7 @@ signature.
    DSN acceptées d'une compagnie retrouvées au centime. Rien à recopier :
 
    ```
-   route depot-apercu {"quoi": "dsn", "mois": "2026-09"}
+   route depot-apercu {"mois": "2026-09"}
    ```
 2. **La DSN en dépôt de test** (`depot-dsn --test`) avant tout dépôt réel.
    C'est le validateur qui fait foi : la même brique de contrôle que DSN-Val,

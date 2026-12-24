@@ -870,12 +870,15 @@ pub struct DetailCasc {
     pub echec_a: Option<Courriel>,
 }
 
-/// Le dossier qu'un salarie a recu : sa piece.
+/// CE QU'UN SALARIE A RECU : la piece de son dossier ; ou, avec le `mois` ou il est range, un papier de son contrat renvoye
+/// en copie, tel qu'il etait parti.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DossierServi {
     pub cle: IdSalarie,
     pub piece: Option<NomDeFichier>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mois: Option<Mois>,
 }
 
 /// LE DETAIL DE L'ENVOI DU DOSSIER AUX SALARIES : la periode, ce qu'il porte, qui l'a recu.
@@ -890,6 +893,13 @@ pub struct DetailDossier {
     pub partis: Option<Vec<Courriel>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub echec_a: Option<Courriel>,
+}
+
+impl DetailDossier {
+    /// Des papiers de contrat renvoyes en copie, et non des dossiers : chacun dit le mois ou il est range.
+    pub fn des_papiers_en_copie(&self) -> bool {
+        !self.salaries.is_empty() && self.salaries.iter().all(|s| s.mois.is_some())
+    }
 }
 
 /// LE DETAIL D'UNE DEMANDE DE FICHE : son code, a qui, et l'identifiant du message parti.

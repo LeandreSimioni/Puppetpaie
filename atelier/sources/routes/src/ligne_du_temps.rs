@@ -342,7 +342,12 @@ fn depart(ctx: &Contexte, l: &Ligne) -> (CategorieDeFait, Dit) {
         }
         Ligne::DossierSalarie(e) => {
             let (etat, mots) = parti_ou_pas(e.accepte, combien(&e.detail.partis), Mots::Accorde("envoyé", ""));
-            let qui = e.detail.salaries.iter().map(|s| qui_de_la_cle(ctx, &s.cle)).collect();
+            let mut qui: Vec<String> = e.detail.salaries.iter().map(|s| qui_de_la_cle(ctx, &s.cle)).collect();
+            qui.dedup();
+            if e.detail.des_papiers_en_copie() {
+                let (etat, mots) = parti_ou_pas(e.accepte, combien(&e.detail.partis), Mots::Accorde("renvoyé", "en copie"));
+                return (C::Contrats, Dit::de("Contrat", "Contrats", Masculin, etat, mots).pour(qui));
+            }
             (C::Bulletins, Dit::de("Dossier de documents", "Dossiers de documents", Masculin, etat, mots).pour(qui))
         }
         Ligne::FicheDemande(e) => {
@@ -624,6 +629,7 @@ fn papiers_de(ctx: &Contexte, l: &Ligne, retour: Option<usize>) -> Vec<Papier> {
             }
         }
         (Ligne::Dsn(_) | Ligne::Dpae(_), None) => l.fichier().map(|f| papier(String::new(), l.mois(), f)).into_iter().collect(),
+        (Ligne::DossierSalarie(e), None) if e.detail.des_papiers_en_copie() => e.detail.salaries.iter().filter_map(|s| s.piece.as_ref().map(|p| papier(qui_de_la_cle(ctx, &s.cle), s.mois, p))).collect(),
         (Ligne::RegularisationCasc(_) | Ligne::DossierSalarie(_) | Ligne::FicheDemande(_), None) => Vec::new(),
     }
 }

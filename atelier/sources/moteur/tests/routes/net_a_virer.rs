@@ -85,6 +85,6 @@ fn un_argent_garde_ne_se_verse_pas_une_seconde_fois() {
     let janvier = virements("2027-01");
     let vire: Montant = crate::outils::lignes_de_l_etat(&janvier).0.iter().filter_map(|l| l["Net à payer"].as_str()).map(grandeur::<Montant>).sum();
     assert_eq!(vire, Montant::ZERO, "janvier vire ce que FULLER a garde : {}", janvier);
-    let dit = reussi(&route(&c, "historique-ecran", json!({"partie": "trop-percus"}), jour)).to_string();
-    assert!(dit.contains("Trop-perçus : 0."), "FULLER devrait encore quelque chose : {}", dit);
+    let dus = reussi(&route(&c, "historique-ecran", json!({"partie": "trop-percus"}), jour)).clone();
+    assert!(dus["rangs"].as_array().is_none_or(|r| r.is_empty()), "FULLER devrait encore quelque chose : {}", dus);
 }

@@ -140,7 +140,7 @@ fn un_engagement_dont_un_envoi_est_parti_ne_se_supprime_pas() {
     let r = outils::route(&racine, "deposer", json!({"quoi": "dpae", "mois": "2026-11", "mode": "reel"}), "2026-12-16");
     assert!(r["refus"]["phrase"].as_str().is_some_and(|p| p.starts_with("Déjà déclarée en réel : FULLER")), "{}", r);
     let a = outils::route(&racine, "embauches-du-mois", json!({"mois": "2026-11"}), "2026-12-16");
-    assert!(outils::reussi(&a)["gestes"].as_array().unwrap().iter().all(|g| g["charge"]["mode"] != json!("reel")), "{}", a);
+    assert!(outils::reussi(&a)["gestes"].as_array().into_iter().flatten().all(|g| g["charge"]["mode"] != json!("reel")), "{}", a);
 }
 
 /// L'engagement des Treteaux, sa DPAE et sa DSN de novembre parties, devient non actif apres la veille de
@@ -171,7 +171,7 @@ fn un_engagement_non_actif_fait_annuler_ce_qui_a_ete_declare_pour_lui() {
     assert!(a_refaire.iter().any(|a| matches!(a, ARefaire::Dsn { mois, .. } if mois.to_string() == "2026-11")), "{:?}", a_refaire);
 
     // La DSN de decembre : le versement de la correction annule celui de novembre, montant pour montant.
-    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-12"}), "2026-12-16"));
+    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"mois": "2026-12"}), "2026-12-16"));
     let lire = |rel: &str| std::fs::read(racine.join(rel)).unwrap().iter().map(|&o| o as char).collect::<String>();
     let (novembre, decembre) = (lire("sorties/2026-11/DSN_Novembre2026.dsn"), lire("sorties/2026-12/DSN_Decembre2026.dsn"));
     let montants = |dsn: &str, rubriques: &[&str]| -> Vec<socle::grandeurs::Montant> {
@@ -232,7 +232,7 @@ fn un_engagement_ajoute_a_un_mois_declare_a_un_seul_bulletin() {
     let second = json!({"salarie": "FULLER", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs", "lignes": lignes(1, &["2026-11-27"])});
     outils::reussi(&outils::valider(&racine, "2026-11", None, &second, jour));
     assert_eq!(documents(), ["fait", "a_faire"], "le bulletin du contrat ajoute est a envoyer, celui du premier est parti");
-    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-12"}), jour));
+    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"mois": "2026-12"}), jour));
     let dsn = std::fs::read(racine.join("sorties/2026-12/DSN_Decembre2026.dsn")).unwrap().iter().map(|&o| o as char).collect::<String>();
     assert!(dsn.contains("S21.G00.40.009,'FU1.26.02'"), "la DSN de décembre déclare le contrat ajouté");
     assert!(bulletins_hors_du_mois().is_empty(), "la DSN a fabrique un bulletin : {:?}", bulletins_hors_du_mois());
@@ -260,7 +260,7 @@ fn un_engagement_ajoute_a_un_mois_declare_a_un_seul_bulletin() {
     outils::reussi(&modifier(lignes(2, &["2026-11-27", "2026-11-28"]), true));
     assert_eq!(documents(), ["fait", "a_faire"], "le bulletin parti du second est a rectifier");
     std::fs::remove_dir_all(racine.join("sorties/2026-12")).unwrap();
-    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-12"}), jour));
+    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"mois": "2026-12"}), jour));
     assert!(bulletins_hors_du_mois().is_empty(), "la DSN a fabrique un bulletin : {:?}", bulletins_hors_du_mois());
     outils::reussi(&outils::route(&racine, "documents-imprimer", json!({"mois": "2026-11"}), jour));
     let p = paie_du_second();
@@ -697,7 +697,7 @@ fn la_fictive_du_fil_de_fer_tient_son_annee_et_se_livre() {
     // LA DSN D'UN MOIS IMPORTE NE SE FABRIQUE PAS ICI (le bug : septembre 2025, sans trace de sa DSN, s'ecrivait « 0
     // salarié ») : sa DSN importee (decembre) ou non (septembre), le refus dit quoi faire et n'ecrit rien.
     for (mois, dit) in [("2025-09", "« Importer »"), ("2025-12", "Elle ne se refait pas ici.")] {
-        let r = outils::route(&racine, "depot-apercu", json!({"quoi": "dsn", "mois": mois}), jour);
+        let r = outils::route(&racine, "depot-apercu", json!({"mois": mois}), jour);
         assert!(r["refus"]["classe"] == json!("DsnDeLAncienLogiciel") && r["refus"]["phrase"].as_str().is_some_and(|e| e.contains(dit)), "{} : {}", mois, r);
         assert!(!racine.join("sorties").join(mois).exists(), "{} : la DSN refusee s'est ecrite", mois);
     }
@@ -736,7 +736,7 @@ fn ce_qui_est_abime_se_refait(racine: &std::path::Path, jour: &str) {
     assert!(o["incidents"].to_string().contains("la ligne 1 ne se lit plus"), "{}", o["incidents"]);
     assert_eq!(outils::lire(racine, avril)["paies"][a], paies_d_avril["paies"][a], "la paie d'avril");
     outils::reussi(&outils::route(racine, "saisie", json!({"mois": "2026-06"}), jour));
-    let r = outils::route(racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-06"}), jour);
+    let r = outils::route(racine, "depot-apercu", json!({"mois": "2026-06"}), jour);
     assert!(outils::refus(&r).1.contains("la ligne 1 ne se lit plus"), "{}", r);
 
     // L'annee est close a la fin du rejeu : elle se rouvre, comme la personne le fait.
@@ -809,7 +809,7 @@ fn ce_qui_est_abime_se_refait_carte_par_carte() {
     let r = outils::modifier(racine, "2026-01", &adresses[1], &json!({}), true, None, jour);
     assert!(outils::refus(&r).1.contains("MOLIÈRE"), "{}", r);
     modifier("2026-01", &adresses[1], lignes(second));
-    let r = outils::route(racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-01"}), jour);
+    let r = outils::route(racine, "depot-apercu", json!({"mois": "2026-01"}), jour);
     assert!(outils::refus(&r).1.contains("la ligne 1 ne se lit plus"), "{}", r);
     modifier("2026-01", &adresses[0], lignes(premier));
     // Le contrat de Vilar : son salaire dans juin, ses heures dans juillet.
@@ -829,7 +829,7 @@ fn ce_qui_est_abime_se_refait_carte_par_carte() {
     modifier("2026-06", &adresses[3], json!({}));
     let refaite = &paies("2026-06")["paies"][champmesle]["presente"]["paie"];
     // La paie que la DSN de juin a declaree reste illisible : la DSN de septembre part sans cette correction, et le dit.
-    let r = outils::route(racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-09"}), jour);
+    let r = outils::route(racine, "depot-apercu", json!({"mois": "2026-09"}), jour);
     assert!(outils::reussi(&r).to_string().contains("ne porte pas sa correction de juin 2026"), "{}", r);
     outils::reussi(&outils::route(racine, "regularisations", json!({}), jour));
     // Celle du dernier mois declare, ou se lisent son identite et son contrat, n'arrete pas davantage la DSN.
@@ -841,7 +841,7 @@ fn ce_qui_est_abime_se_refait_carte_par_carte() {
     let declaree = outils::lire(racine, janvier)["engagements"][rang(janvier, "CH1.22.01")]["versions"].as_array().unwrap().last().unwrap()["version"].to_string();
     abimees["paies"][k]["versions"][declaree] = partie;
     outils::ecrire(racine, "paies/2026-08.json", &abimees);
-    let r = outils::route(racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-09"}), jour);
+    let r = outils::route(racine, "depot-apercu", json!({"mois": "2026-09"}), jour);
     assert!(outils::reussi(&r).to_string().contains("ne porte pas sa correction d'août 2026"), "{}", r);
     outils::ecrire(racine, "paies/2026-08.json", &aout);
     let d_avant = &paies_d_avant[2]["paies"][champmesle]["presente"]["paie"];
@@ -921,7 +921,7 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     assert!(decembre()["gestes"].is_null());
     outils::reussi(&corriger());
     outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-12", "engagement": moliere, "confirme": true, "jour": null}), en_janvier));
-    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2027-01"}), en_janvier));
+    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"mois": "2027-01"}), en_janvier));
     let bloc = outils::rejeu::Soir { jour: en_janvier.to_string(), racine: &racine }.bloc_dsn(le_mois("2027-01"), "MOLIERE");
     let cotisations: Vec<(&str, &str)> = bloc.windows(4).filter(|w| w[0].0 == "S21.G00.81.001" && ["146", "148"].contains(&w[0].1.as_str())).map(|w| (w[0].1.as_str(), w[3].1.as_str())).collect();
     assert_eq!(cotisations, [("146", "-65.21"), ("148", "-1.10"), ("146", "67.07"), ("148", "1.13")], "{:?}", bloc);
@@ -951,7 +951,7 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     let avis = outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-05", "engagement": moliere, "confirme": false, "jour": null}), jour))["avertissement"]["encarts"][0]["phrase"].to_string();
     assert!(avis.contains("la correction dans la DSN de septembre 2026"), "{}", avis);
     outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-05", "engagement": moliere, "confirme": true, "jour": null}), jour));
-    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-09"}), jour));
+    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"mois": "2026-09"}), jour));
     let bloc = outils::rejeu::Soir { jour: jour.to_string(), racine: &racine }.bloc_dsn(le_mois("2026-09"), "MOLIERE");
     let changements: Vec<(&str, &str)> = bloc.iter().skip_while(|(k, v)| !(k == "S21.G00.40.009" && v == "MO4.26.10")).skip_while(|(k, _)| !k.starts_with("S21.G00.41.")).take_while(|(k, _)| k.starts_with("S21.G00.41.")).map(|(k, v)| (k.as_str(), v.as_str())).collect();
     // Les heures supplementaires de Marivaux, declarees en mai, s'annulent et se redeclarent (le bug : leur nombre, S21.G00.51.012,

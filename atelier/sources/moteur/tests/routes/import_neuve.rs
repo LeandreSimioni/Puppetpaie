@@ -413,7 +413,7 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
     // meme numero.
     let etats = reussi(&route("etat-par-engagement", json!({"mois": "2026-12"}))).clone();
     assert_eq!(etats["engagements"][0]["bulletin_dit"], json!("bulletin 2/2026"), "{}", etats["engagements"][0]);
-    let ecrite = reussi(&route("depot-apercu", json!({"quoi": "dsn", "mois": "2026-12"}))).clone();
+    let ecrite = reussi(&route("depot-apercu", json!({"mois": "2026-12"}))).clone();
     let decembre = std::fs::read(ecrite["fichier"].as_str().unwrap()).unwrap();
     let decembre = String::from_utf8_lossy(&decembre);
     // Le taux transmis que la DSN reprise appliquait vaut encore en decembre (CGI, art. 1671, 2) : il continue.

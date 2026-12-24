@@ -68,7 +68,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Relever la boîte liée, puis montrer les contrats du mois et leur signature.",
         charge: &ChargeApercuSignature::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "un écran qui s'ouvre en boîte : titre (et le mois), fermer, mois ; encarts (la signature d'un clic, ou pourquoi rien ne part et où poser la signature de l'employeur ; une compagnie fictive ; ce qui empêche de lire les contrats et les incidents du relevé ; un avenant parti qui n'est plus à signer ; comment la liste se lit ; rien à faire partir) ; rangs, un par contrat du mois qui se fait signer ici (titre : son nom et sa période ; pastille : pourquoi ses papiers ne se comparent pas ; papiers, un par ligne, le contrat puis chaque avenant : dit, son nom ; ouvre, qui l'ouvre, papier-apercu tel qu'il partirait ou piece-partie ; etat, où en est sa signature (code : a_faire, attend, signe, plus_a_signer ; et son jour) ; pastille, le même en mots ; change, ce qu'un clic sur elle fait, contrat-recu : noté signé, ou la note retirée ; coche : sa case, cle, cochee d'avance quand il est à envoyer, part (ce qu'il ajoute, coché, à chaque bouton du bas, case par case : contrats, avenants, renvois ; un papier signé a la sienne : il se réimprime ou se renvoie tel quel)) ; gestes (les boutons du bas, chacun sur les papiers cochés, chacune de ses cases remplie de leur part : imprimer par contrats-imprimer, envoyer / réenvoyer à la signature par demander-signature, qui refuse en disant où poser la boîte courriel ou la signature de l'employeur quand elle manque, et demande sinon le mot de passe ; chacun route, charge, libellé, rang, cases, valeurs)",
+        rend: "un écran qui s'ouvre en boîte : titre (et le mois), fermer, mois ; encarts (sans signature de l'employeur, pourquoi rien ne part et où la poser ; ce qui empêche de lire les contrats et les incidents du relevé ; un avenant parti qui n'est plus à signer ; aucun contrat ce mois-ci) ; rangs, un par contrat du mois qui se fait signer ici (titre : son nom et sa période ; pastille : pourquoi ses papiers ne se comparent pas ; papiers, un par ligne, le contrat puis chaque avenant : dit, son nom ; ouvre, qui l'ouvre, papier-apercu tel qu'il partirait ou piece-partie ; etat, où en est sa signature (code : a_faire, attend, signe, plus_a_signer ; et son jour) ; pastille, le même en mots ; change, ce qu'un clic sur elle fait, contrat-recu : noté signé, ou la note retirée ; coche : sa case, cle, cochee d'avance quand il est à envoyer, part (ce qu'il ajoute, coché, à chaque bouton du bas, case par case : contrats, avenants, renvois ; un papier signé a la sienne : il se réimprime ou se renvoie tel quel)) ; gestes (les boutons du bas, chacun sur les papiers cochés, chacune de ses cases remplie de leur part : imprimer par contrats-imprimer, envoyer / réenvoyer à la signature par demander-signature, qui refuse en disant où poser la boîte courriel ou la signature de l'employeur quand elle manque, et demande sinon le mot de passe ; chacun route, charge, libellé, rang, cases, valeurs)",
         refus: &[MANQUE, ILLISIBLE, CASE_EXIGEE],
         acte: Acte::Ecrit,
         phrase: 0,
@@ -665,6 +665,8 @@ pub(crate) struct PapierRessorti {
     pub(crate) salarie: IdSalarie,
     /// « contrat n° 12 », « avenant n° 1 au contrat n° 12 ».
     pub(crate) dit: String,
+    /// Le mois ou il est range.
+    pub(crate) mois: Mois,
     pub(crate) fichier: std::path::PathBuf,
 }
 
@@ -689,7 +691,7 @@ fn papiers_ressortis(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, vises: 
             };
             let chemin = crate::gestes::depart::piece_partie(ctx, compagnie, mois, &fichier)?;
             let fichier = documents::sorties_du_mois::SortiesDuMois::a_ouvrir(&ctx.racine, &chemin)?.map_err(documents::sorties_du_mois::PasDansLArchive::refus)?;
-            Ok(PapierRessorti { salarie: v.salarie.clone(), dit, fichier })
+            Ok(PapierRessorti { salarie: v.salarie.clone(), dit, mois, fichier })
         })
         .collect()
 }
@@ -1899,10 +1901,8 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             nom,
         });
     }
-    // EN TETE DE LA BOITE : la signature d'un clic, la signature de l'employeur posee (sinon, pourquoi rien ne part se
-    // faire signer, et ou la poser) ; une compagnie fictive, ou rien ne part ; ce
-    // qui empeche de lire les contrats ; un avenant parti qui n'attend plus ; rien a faire
-    // partir.
+    // EN TETE DE LA BOITE, ce qui ne va pas : sans signature de l'employeur, pourquoi rien ne part se faire signer, et ou la
+    // poser ; ce qui empeche de lire les contrats ; un avenant parti qui n'attend plus ; aucun contrat ce mois-ci.
     use socle::ecran::EtatDEcran;
     let signature = (boite_liee && !signee).then(encart_sans_signature);
     let a_envoyer = contrats.iter().any(|c| c.a_envoyer);

@@ -2070,7 +2070,7 @@ fn rang_de_l_embauche(l: &Ligne, choix: &Choix) -> RangDUneEmbauche {
         (None, ContratDit::Complet(_) | ContratDit::Fini(_)) => None,
     };
     let titre = v.nom.iter().cloned().chain(debut.map(|d| format!("embauche le {}", d.jj_mm_aaaa()))).collect::<Vec<_>>().join(" — ");
-    let info = v.spectacle.iter().cloned().chain(numero_dit(v)).chain([HEURE_D_EMBAUCHE.to_string()]).collect::<Vec<_>>().join(", ");
+    let info = v.spectacle.iter().cloned().chain(numero_dit(v)).chain([format!("embauche déclarée {}", declarations::dpae::HEURE_EMBAUCHE.dite())]).collect::<Vec<_>>().join(", ");
     let coche = choix.part.as_ref().map(|e| crate::ecran::Coche {
         cle: format!("{} {}", e.salarie, e.numero),
         cochee: choix.cochee,
@@ -2090,9 +2090,6 @@ fn rang_de_l_embauche(l: &Ligne, choix: &Choix) -> RangDUneEmbauche {
         ..RangDUneEmbauche::dit(titre, v.etats.dpae.date_changee.iter().map(|d| d.phrase.clone()).collect())
     }
 }
-
-/// L'heure que toute DPAE declare (`declarations::dpae`).
-const HEURE_D_EMBAUCHE: &str = "embauche déclarée à 08h00";
 
 /// UN CARRE DE LA LIGNE D'UN ENGAGEMENT (`carres`) : son nom, son etat, sa phrase (l'infobulle), le geste qu'ouvre un
 /// clic, ce que montre son detail (`pieces`, DPAE et Contrat : il ne se rend que dans la boite qu'on ouvre,

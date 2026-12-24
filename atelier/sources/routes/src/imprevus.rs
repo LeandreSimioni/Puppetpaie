@@ -730,10 +730,9 @@ pub(crate) fn case_de_la_note(cle: &'static str, note: Option<&String>) -> CaseD
 
 const NOTE: Affiche = Affiche::new("Note");
 
-/// `suspension-saisie` : la boite qui saisit une absence, et sa phrase.
+/// `suspension-saisie` : la boite qui saisit une absence.
 #[derive(Debug, Serialize)]
 struct ReponseSaisieDUneAbsence {
-    phrase: Phrase,
     #[serde(flatten)]
     boite: SaisieDUnImprevu,
 }
@@ -760,8 +759,7 @@ fn suspension_saisie(ctx: &Contexte, c: ChargeSuspensionSaisie) -> R<ReponseSais
     let salarie_illisible = illisible.is_some();
     let dit: Vec<String> = illisible.into_iter().chain(contrat.dit()).collect();
     let titre = titre_de_la_saisie(ctx, "Une absence", cle.as_ref());
-    let phrase = socle::phrase!("{} : {} cases.", titre, cases.len());
-    Ok(ReponseSaisieDUneAbsence { phrase, boite: SaisieDUnImprevu::de(titre, cases, dit, Route::SuspensionEnregistrer, c.salarie, salarie_illisible, &contrat) })
+    Ok(ReponseSaisieDUneAbsence { boite: SaisieDUnImprevu::de(titre, cases, dit, Route::SuspensionEnregistrer, c.salarie, salarie_illisible, &contrat) })
 }
 
 /// Ce que rend un geste sur un arret : l'arret resume, et ce qui se lit du geste ; un arret qu'on vient d'enregistrer, ce
@@ -952,7 +950,8 @@ macro_rules! dites {
         }
     )*};
 }
-dites!(ReponseSaisieDUneAbsence, ReponseArret, ReponseSuspension, ReponseSignalement, ReponseSignalementFin, ReponsePapiers);
+dites!(ReponseArret, ReponseSuspension, ReponseSignalement, ReponseSignalementFin, ReponsePapiers);
+impl Dite for ReponseSaisieDUneAbsence {}
 impl Dite for ReponseFins {}
 impl Dite for ReponseImprevus {}
 

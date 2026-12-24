@@ -161,7 +161,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::ModelesContrat => {
             let super::SansCharge {} = charge.lire()?;
-            en_json(modeles(ctx, "")?)
+            en_json(modeles(ctx, None)?)
         }
         Route::ModeleContrat => en_json(lire(ctx, charge.lire()?, "")?),
         Route::ApercuModeleContrat => en_json(apercu(ctx, charge.lire()?)?),
@@ -860,7 +860,9 @@ fn rang(bloc: Option<String>, titre: String, dit: Vec<String>, pastille: Option<
 /// Ce que rendent `modeles-contrat`, `modele-contrat` et chaque geste qui change un modele : l'ecran a poser.
 #[derive(Debug, Serialize)]
 struct Modeles {
-    phrase: Phrase,
+    /// Ce qu'un geste vient de faire, et le modele qu'on lit ; la liste des modeles n'en a pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    phrase: Option<Phrase>,
     apres: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranDesModeles,
@@ -874,16 +876,17 @@ struct Apercu {
     fichier_ecrit: socle::ecran::FichierEcrit,
 }
 
-macro_rules! dites {
-    ($($t:ty),*) => {$(
-        impl Dite for $t {
-            fn phrase(&self) -> Option<&Phrase> {
-                Some(&self.phrase)
-            }
-        }
-    )*};
+impl Dite for Modeles {
+    fn phrase(&self) -> Option<&Phrase> {
+        self.phrase.as_ref()
+    }
 }
-dites!(Modeles, Apercu);
+
+impl Dite for Apercu {
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
+    }
+}
 
 // ------------------------------------------------------------------ les gestes
 
@@ -905,9 +908,9 @@ fn manques_des_deux(nat: &Nature, contrat: &str, avenant: &str) -> R<Vec<String>
 
 /// L'ECRAN DES MODELES : ce qu'est un modele (en tete), puis pour chaque nature ses modeles, un rang chacun (la base,
 /// puis les speciaux ; le defaut marque, ce qui manque a chacun, si sa base a change depuis la copie ; l'ouvrir, le
-/// choisir par defaut, le supprimer ; copier la base), et replie, comment faire un modele. `devant` : ce que la phrase
-/// dit avant (le geste qui vient d'etre fait).
-fn modeles(ctx: &Contexte, devant: &str) -> R<Modeles> {
+/// choisir par defaut, le supprimer ; copier la base), et replie, comment faire un modele. `fait` : le geste qui
+/// vient d'etre fait.
+fn modeles(ctx: &Contexte, fait: Option<Phrase>) -> R<Modeles> {
     let m = lus(ctx)?;
     let mut rangs = Vec::new();
     for nat in natures_de(ctx)? {
@@ -950,7 +953,7 @@ fn modeles(ctx: &Contexte, devant: &str) -> R<Modeles> {
         replis: vec![Depliant::de(COMMENT.to_string(), comment)],
         ..EcranRendu::vide()
     };
-    Ok(Modeles { phrase: socle::phrase!("{}Modèles de contrat spéciaux de la compagnie : {}.", devant, m.speciaux.len()), apres: ApresLeGeste::PoserLEcran, ecran })
+    Ok(Modeles { phrase: fait, apres: ApresLeGeste::PoserLEcran, ecran })
 }
 
 /// CE QUI A CHANGE DANS LA BASE depuis la copie d'une partie d'un special (`avant` : la base copiee, `maintenant` :
@@ -1120,7 +1123,7 @@ fn lire(ctx: &Contexte, c: ChargeLire, devant: &str) -> R<Modeles> {
     let quoi = if c.partie == Partie::Avenant { format!("{}, son avenant", nom) } else { nom };
     let phrase = if dits.is_empty() { socle::phrase!("{}{} : complet.", devant, quoi) } else { socle::phrase!("{}{} : {}", devant, quoi, dits.join(" ")) };
     let ecran = EcranRendu { encarts, gestes, rangs, cases, a_inserer, enregistrer, ..EcranRendu::vide() };
-    Ok(Modeles { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
+    Ok(Modeles { phrase: Some(phrase), apres: ApresLeGeste::PoserLEcran, ecran })
 }
 
 /// L'APERCU D'UN MODELE : `{nature, id, partie, engagement}`, le PDF du contrat de cet engagement (le plus recent sans
@@ -1298,9 +1301,9 @@ fn supprimer(ctx: &Contexte, c: ChargeId) -> R<Modeles> {
     ecrire(ctx, &m)?;
     let suite = match qui.len() {
         0 => String::new(),
-        n => format!("{} engagement(s) l'avaient choisi ({}) : leur contrat suit désormais le modèle par défaut de sa nature ; un contrat déjà parti garde son texte. ", n, qui.join(", ")),
+        n => format!(" {} engagement(s) l'avaient choisi ({}) : leur contrat suit désormais le modèle par défaut de sa nature ; un contrat déjà parti garde son texte.", n, qui.join(", ")),
     };
-    modeles(ctx, &format!("Modèle « {} » supprimé. {}", nom, suite))
+    modeles(ctx, Some(socle::phrase!("Modèle « {} » supprimé.{}", nom, suite)))
 }
 
 /// CHOISIR LE MODELE PAR DEFAUT D'UNE NATURE : `{nature, id}` ; sans id, la base.
@@ -1312,15 +1315,15 @@ fn par_defaut(ctx: &Contexte, c: ChargeDefaut) -> R<Modeles> {
             let (nom, _) = designe(&m, &nat, Some(id))?;
             let id = special(&m, id)?.id.clone();
             m.defauts.insert(nat.cle.clone(), id);
-            format!("{} est le modèle par défaut du {}. ", nom, nat.nom_du_contrat())
+            format!("{} est le modèle par défaut du {}.", nom, nat.nom_du_contrat())
         }
         None => {
             m.defauts.remove(&nat.cle);
-            format!("La base est le modèle par défaut du {}. ", nat.nom_du_contrat())
+            format!("La base est le modèle par défaut du {}.", nat.nom_du_contrat())
         }
     };
     ecrire(ctx, &m)?;
-    modeles(ctx, &devant)
+    modeles(ctx, Some(socle::phrase!("{}", devant)))
 }
 
 /// LES MODELES QU'UN ENGAGEMENT DE CETTE NATURE PEUT CHOISIR (sa case `modele_contrat`) : le defaut d'abord (sans id),
